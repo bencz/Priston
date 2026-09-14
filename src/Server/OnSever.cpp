@@ -25834,6 +25834,12 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 	PlayerCount--;
 
 	tpInfo = (rsPLAYINFO *)lpsmSock->ExtData1;
+	if ( !tpInfo ) {
+		// A socket may close before authentication assigned a player record.
+		// Do not dereference an empty ExtData1 while cleaning up that connection.
+		LeaveCriticalSection( &cSerSection );
+		return TRUE;
+	}
 
 	//디버그용 ( 임시 )
 	if ( LoginServer && tpInfo ) {

@@ -289,8 +289,18 @@ int InitLogSql()
     auto connection = Priston::Database::OpenGameDatabase();
     Priston::Database::InitializeSchema(*connection);
     Priston::Database::InitializeServerSchema(*connection);
-    connection->Execute("INSERT INTO server_lifecycle (server_name, state, occurred_at) VALUES ($1, $2, $3)",
-                        {Text(rsServerConfig.szServerName, sizeof(rsServerConfig.szServerName)), "started", Number(Now())});
+    const auto server = Text(rsServerConfig.szServerName, sizeof(rsServerConfig.szServerName));
+    const auto now = Number(Now());
+    {
+        Priston::Database::Transaction transaction(*connection);
+        // A killed process cannot run bSql_ServerExit. Reconcile sessions owned
+        // by this server before accepting logins so accounts do not remain stuck.
+        connection->Execute("UPDATE billing_sessions SET connected = 0, updated_at = $1 WHERE server_name = $2",
+                            {now, server});
+        connection->Execute("INSERT INTO server_lifecycle (server_name, state, occurred_at) VALUES ($1, $2, $3)",
+                            {server, "started", now});
+        transaction.Commit();
+    }
     databaseQueue = std::make_unique<DatabaseQueue>(
         [] { return Priston::Database::OpenGameDatabase(); },
         DatabaseQueue::Limits{1023, LOG_ITEM_QUE_MAX, LOG_EVENT_QUE_MAX});

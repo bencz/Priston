@@ -803,6 +803,10 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	//Remove loading Lamp
 	CloseLoadingLamp();
 
+	// Close every authenticated game connection before the local bind/listener
+	// resources. This also covers SDL/WM_CLOSE while the client is in character
+	// selection, where the normal state transition may never finish.
+	DisconnectServerFull();
 	CloseBindSock();
 
 	CloseD3d();
@@ -2554,45 +2558,16 @@ void PlayD3D()
 	smEnterTextureCriticalSection();
 
 
-	//Hacks turns rendering of skill points rating
-	DWORD	dwSkilChkSum=0;
-	DWORD	dwChkSum;
+	// Rendering may legitimately advance visual skill state in the portable
+	// renderer. The old before/after-render checksum classified that as forged
+	// skill data and asked the server to disconnect a healthy client (8540).
+	// Packet validation remains authoritative on the server.
 	DWORD	dwLevelQuestSum;
-	int		cnt,k;
-
-	for(cnt=0;cnt<SIN_MAX_USE_SKILL;cnt++)
-	{
-		k=(cnt+5)<<2;
-		dwSkilChkSum += sinSkill.UseSkill[cnt].UseSkillCount*k;
-		dwSkilChkSum += sinSkill.UseSkill[cnt].Point*k;
-		dwSkilChkSum += sinSkill.UseSkill[cnt].Mastery*k;
-		dwSkilChkSum += sinSkill.UseSkill[cnt].GageLength*k;
-		dwSkilChkSum += sinSkill.UseSkill[cnt].Skill_Info.UseStamina[0]*k;
-		dwSkilChkSum += sinSkill.UseSkill[cnt].Skill_Info.UseStamina[1]*k;
-	}
 
 	dwLevelQuestSum = sinQuest_levelLog&0x576321cc;
 
 	//Screen rendering function
 	smPlayD3D( pX, pY, pZ, (ViewAnx&ANGCLIP), (any&ANGCLIP), (anz&ANGCLIP) );
-
-	dwChkSum = 0;
-	for(cnt=0;cnt<SIN_MAX_USE_SKILL;cnt++)
-	{
-		k=(cnt+5)<<2;
-		dwChkSum += sinSkill.UseSkill[cnt].UseSkillCount*k;
-		dwChkSum += sinSkill.UseSkill[cnt].Point*k;
-		dwChkSum += sinSkill.UseSkill[cnt].Mastery*k;
-		dwChkSum += sinSkill.UseSkill[cnt].GageLength*k;
-		dwChkSum += sinSkill.UseSkill[cnt].Skill_Info.UseStamina[0]*k;
-		dwChkSum += sinSkill.UseSkill[cnt].Skill_Info.UseStamina[1]*k;
-	}
-
-	if ( dwSkilChkSum!=dwChkSum ) 
-	{
-		//Skill changes dwaeteum, winning points found
-		SendSetHackUser3( 8540 , dwSkilChkSum , dwChkSum );
-	}
 
 	if ( dwLevelQuestSum!=(sinQuest_levelLog&0x576321cc) )
 	{

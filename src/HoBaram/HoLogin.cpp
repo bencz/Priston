@@ -2255,6 +2255,10 @@ int HoLogin::DrawSelectSubState()
 		case SUB_SELECT_BACK:
 		{
 
+			// Release the authenticated session as soon as the player leaves character
+			// selection. Waiting for the fade left the account online if the window was
+			// closed or the state transition did not finish.
+			DisconnectServerFull();
 			SetFade();
 			SelectSubState = SUB_SELECT_NONE;
 			SelectNextState = RETURN_OPENING_STATE;
