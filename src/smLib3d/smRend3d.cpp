@@ -440,12 +440,24 @@ int smRENDER3D::GetRect2D ( int x, int y, int z, int width, int height, RECT *Re
 		kz = cz;//>>FLOATNS;
 		if ( kz<=0 ) return 0;
 
+		// Keep world-space labels and hit rectangles on the same perspective as
+		// the 3D scene. viewdistZ follows the window width in the legacy host,
+		// which increasingly displaces overlays as the aspect ratio gets wider.
+		// SetDxProjection uses the vertical field of view, so its focal length in
+		// pixels is the vertical projection scale times half the window height.
+		const float projectionScale = (s_CenterY > 0 && s_DxProjection_h > 0.0f)
+			? static_cast<float>(s_CenterY) * s_DxProjection_h
+			: static_cast<float>(viewdistZ);
+
+		const float projectedDepth = static_cast<float>(kz);
 		for(cnt=0;cnt<3;cnt++) {
 
 //			p[cnt].x = MidX + ( (p[cnt].x>>FLOATNS) * viewdistZ )/ kz;			// 2D X
 //			p[cnt].y = MidY - ( (p[cnt].y>>FLOATNS) * viewdistZ )/ kz;			// 2D Y
-			p[cnt].x = MidX + ( p[cnt].x * viewdistZ )/ kz;			// 2D X
-			p[cnt].y = MidY - ( p[cnt].y * viewdistZ )/ kz;			// 2D Y
+			p[cnt].x = MidX + static_cast<int>(
+				static_cast<float>(p[cnt].x) * projectionScale / projectedDepth);	// 2D X
+			p[cnt].y = MidY - static_cast<int>(
+				static_cast<float>(p[cnt].y) * projectionScale / projectedDepth);	// 2D Y
 
 		}
 
