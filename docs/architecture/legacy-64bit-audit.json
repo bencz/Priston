@@ -1,0 +1,3218 @@
+{
+  "scope": "Moved original client/server/shared sources; excludes TestEngine and smtoase",
+  "interpretation": "Lexical candidates, including inactive preprocessor branches. Categories overlap. Human inspection and layout fixtures remain required.",
+  "missing_sources": [],
+  "counts": {
+    "binary_io": 169,
+    "narrow_cast": 90,
+    "native_width": 113,
+    "server_switch": 74,
+    "structure_io": 88
+  },
+  "findings": [
+    {
+      "path": "src/client/BellatraFontEffect.cpp",
+      "line": 230,
+      "category": "binary_io",
+      "source": "fread( &s_BL_MinFontEffectInfoBuff, sizeof(s_BL_MinFontEffectInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/BellatraFontEffect.cpp",
+      "line": 230,
+      "category": "structure_io",
+      "source": "fread( &s_BL_MinFontEffectInfoBuff, sizeof(s_BL_MinFontEffectInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/BellatraFontEffect.cpp",
+      "line": 231,
+      "category": "binary_io",
+      "source": "fread( &s_BL_FontEffectInfoBuff, sizeof(s_BL_FontEffectInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/BellatraFontEffect.cpp",
+      "line": 231,
+      "category": "structure_io",
+      "source": "fread( &s_BL_FontEffectInfoBuff, sizeof(s_BL_FontEffectInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 490,
+      "category": "binary_io",
+      "source": "fread( &m_Frame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 490,
+      "category": "structure_io",
+      "source": "fread( &m_Frame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 491,
+      "category": "binary_io",
+      "source": "fread( &m_LastFrame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 491,
+      "category": "structure_io",
+      "source": "fread( &m_LastFrame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 492,
+      "category": "binary_io",
+      "source": "fread( &m_TmPosCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 492,
+      "category": "structure_io",
+      "source": "fread( &m_TmPosCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 493,
+      "category": "binary_io",
+      "source": "fread( &m_RotCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 493,
+      "category": "structure_io",
+      "source": "fread( &m_RotCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 498,
+      "category": "binary_io",
+      "source": "fread( m_lpTmPos, sizeof(smTM_POS) * m_TmPosCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 498,
+      "category": "structure_io",
+      "source": "fread( m_lpTmPos, sizeof(smTM_POS) * m_TmPosCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 505,
+      "category": "binary_io",
+      "source": "fread( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 505,
+      "category": "structure_io",
+      "source": "fread( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 508,
+      "category": "binary_io",
+      "source": "fread( m_lpRotQuat, sizeof(smDTM_ROT) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 508,
+      "category": "structure_io",
+      "source": "fread( m_lpRotQuat, sizeof(smDTM_ROT) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 511,
+      "category": "binary_io",
+      "source": "fread( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 511,
+      "category": "structure_io",
+      "source": "fread( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 531,
+      "category": "binary_io",
+      "source": "fwrite( &m_Frame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 531,
+      "category": "structure_io",
+      "source": "fwrite( &m_Frame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 532,
+      "category": "binary_io",
+      "source": "fwrite( &m_LastFrame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 532,
+      "category": "structure_io",
+      "source": "fwrite( &m_LastFrame, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 533,
+      "category": "binary_io",
+      "source": "fwrite( &m_TmPosCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 533,
+      "category": "structure_io",
+      "source": "fwrite( &m_TmPosCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 534,
+      "category": "binary_io",
+      "source": "fwrite( &m_RotCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 534,
+      "category": "structure_io",
+      "source": "fwrite( &m_RotCnt, sizeof(int), 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 537,
+      "category": "binary_io",
+      "source": "fwrite( m_lpTmPos, sizeof(smTM_POS) * m_TmPosCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 537,
+      "category": "structure_io",
+      "source": "fwrite( m_lpTmPos, sizeof(smTM_POS) * m_TmPosCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 541,
+      "category": "binary_io",
+      "source": "fwrite( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 541,
+      "category": "structure_io",
+      "source": "fwrite( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 542,
+      "category": "binary_io",
+      "source": "fwrite( m_lpRotQuat, sizeof(smDTM_ROT) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 542,
+      "category": "structure_io",
+      "source": "fwrite( m_lpRotQuat, sizeof(smDTM_ROT) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 543,
+      "category": "binary_io",
+      "source": "fwrite( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/CAutoCamera.cpp",
+      "line": 543,
+      "category": "structure_io",
+      "source": "fwrite( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );"
+    },
+    {
+      "path": "src/client/Drawsub.cpp",
+      "line": 70,
+      "category": "native_width",
+      "source": "const std::string bounded(text, static_cast<std::size_t>(count));"
+    },
+    {
+      "path": "src/client/FontImage.cpp",
+      "line": 104,
+      "category": "binary_io",
+      "source": "fread( s_FontImageChInfo, sizeof(s_FontImageChInfo), 1, fp );"
+    },
+    {
+      "path": "src/client/FontImage.cpp",
+      "line": 104,
+      "category": "structure_io",
+      "source": "fread( s_FontImageChInfo, sizeof(s_FontImageChInfo), 1, fp );"
+    },
+    {
+      "path": "src/client/FontImage.cpp",
+      "line": 105,
+      "category": "binary_io",
+      "source": "fread( s_SpecialFontImageChInfo, sizeof(s_SpecialFontImageChInfo), 1, fp );"
+    },
+    {
+      "path": "src/client/FontImage.cpp",
+      "line": 105,
+      "category": "structure_io",
+      "source": "fread( s_SpecialFontImageChInfo, sizeof(s_SpecialFontImageChInfo), 1, fp );"
+    },
+    {
+      "path": "src/client/FullZoomMap.cpp",
+      "line": 943,
+      "category": "binary_io",
+      "source": "fread( s_MapStageInfoBuff, sizeof(s_MapStageInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/FullZoomMap.cpp",
+      "line": 943,
+      "category": "structure_io",
+      "source": "fread( s_MapStageInfoBuff, sizeof(s_MapStageInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/FullZoomMap.cpp",
+      "line": 996,
+      "category": "binary_io",
+      "source": "{\t\t\tfwrite( s_MapStageInfoBuff, sizeof(s_MapStageInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/FullZoomMap.cpp",
+      "line": 996,
+      "category": "structure_io",
+      "source": "{\t\t\tfwrite( s_MapStageInfoBuff, sizeof(s_MapStageInfoBuff), 1, fp );"
+    },
+    {
+      "path": "src/client/HoBaram/HoLinkHeader.cpp",
+      "line": 292,
+      "category": "binary_io",
+      "source": "WriteFile(hFile, &fh, sizeof(fh), &dwWritten, NULL);"
+    },
+    {
+      "path": "src/client/HoBaram/HoLinkHeader.cpp",
+      "line": 292,
+      "category": "structure_io",
+      "source": "WriteFile(hFile, &fh, sizeof(fh), &dwWritten, NULL);"
+    },
+    {
+      "path": "src/client/HoBaram/HoLinkHeader.cpp",
+      "line": 293,
+      "category": "binary_io",
+      "source": "WriteFile(hFile, pih, Size, &dwWritten, NULL);"
+    },
+    {
+      "path": "src/client/HoBaram/HoNewParticle.h",
+      "line": 844,
+      "category": "native_width",
+      "source": "long int TotalParticleLives;"
+    },
+    {
+      "path": "src/client/HoBaram/HoNewParticleMgr.cpp",
+      "line": 71,
+      "category": "binary_io",
+      "source": "fread(particleBuffer, sizeof(particleBuffer), 1, fp);"
+    },
+    {
+      "path": "src/client/HoBaram/HoNewParticleMgr.cpp",
+      "line": 71,
+      "category": "structure_io",
+      "source": "fread(particleBuffer, sizeof(particleBuffer), 1, fp);"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 33,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , buff , lstrlen(buff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 1653,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , inidata0, lstrlen(inidata0) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 1656,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , inidata2, lstrlen(inidata2) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 1659,
+      "category": "binary_io",
+      "source": "chk = WriteFile( hFile , inidata1, lstrlen(inidata1) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 1662,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , inidata2, lstrlen(inidata2) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 4576,
+      "category": "binary_io",
+      "source": "int chk = ReadFile(hFile, (LPVOID)QuestReadBuf, sizeof(QuestReadBuf ), &rbyte, NULL);"
+    },
+    {
+      "path": "src/client/HoBaram/HoParty.cpp",
+      "line": 4576,
+      "category": "structure_io",
+      "source": "int chk = ReadFile(hFile, (LPVOID)QuestReadBuf, sizeof(QuestReadBuf ), &rbyte, NULL);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lauxlib.h",
+      "line": 37,
+      "category": "native_width",
+      "source": "LUALIB_API const char *luaL_checklstring (lua_State *L, int numArg, size_t *l);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lauxlib.h",
+      "line": 39,
+      "category": "native_width",
+      "source": "const char *def, size_t *l);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lauxlib.h",
+      "line": 63,
+      "category": "native_width",
+      "source": "LUALIB_API int luaL_loadbuffer (lua_State *L, const char *buff, size_t sz,"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lauxlib.h",
+      "line": 111,
+      "category": "native_width",
+      "source": "LUALIB_API void luaL_addlstring (luaL_Buffer *B, const char *s, size_t l);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lauxlib.h",
+      "line": 127,
+      "category": "native_width",
+      "source": "LUALIB_API int   lua_dobuffer (lua_State *L, const char *buff, size_t sz,"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lua.h",
+      "line": 52,
+      "category": "native_width",
+      "source": "typedef const char * (*lua_Chunkreader) (lua_State *L, void *ud, size_t *sz);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lua.h",
+      "line": 55,
+      "category": "native_width",
+      "source": "size_t sz, void* ud);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lua.h",
+      "line": 142,
+      "category": "native_width",
+      "source": "LUA_API size_t          lua_strlen (lua_State *L, int idx);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lua.h",
+      "line": 154,
+      "category": "native_width",
+      "source": "LUA_API void  lua_pushlstring (lua_State *L, const char *s, size_t l);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/Script/lua/lua.h",
+      "line": 171,
+      "category": "native_width",
+      "source": "LUA_API void *lua_newuserdata (lua_State *L, size_t sz);"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/COLOR3.H",
+      "line": 40,
+      "category": "native_width",
+      "source": "unsigned long MakeDWord()"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/COLOR3.H",
+      "line": 42,
+      "category": "native_width",
+      "source": "unsigned long iR = (int)(r * 255.f ) << 16;"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/COLOR3.H",
+      "line": 43,
+      "category": "native_width",
+      "source": "unsigned long iG = (int)(g * 255.f ) << 8;"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/COLOR3.H",
+      "line": 44,
+      "category": "native_width",
+      "source": "unsigned long iB = (int)(b * 255.f );"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/COLOR3.H",
+      "line": 48,
+      "category": "native_width",
+      "source": "unsigned long MakeDWordSafe()"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 43,
+      "category": "native_width",
+      "source": "color4( unsigned long color )"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 63,
+      "category": "native_width",
+      "source": "unsigned long MakeDWord()"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 65,
+      "category": "native_width",
+      "source": "unsigned long iA = (int)(a * 255.f ) << 24;"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 66,
+      "category": "native_width",
+      "source": "unsigned long iR = (int)(r * 255.f ) << 16;"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 67,
+      "category": "native_width",
+      "source": "unsigned long iG = (int)(g * 255.f ) << 8;"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 68,
+      "category": "native_width",
+      "source": "unsigned long iB = (int)(b * 255.f );"
+    },
+    {
+      "path": "src/client/HoBaram/NewEffect/math/color4.h",
+      "line": 72,
+      "category": "native_width",
+      "source": "unsigned long MakeDWordSafe()"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 307,
+      "category": "binary_io",
+      "source": "if (fread(pData1, dwData1Size, 1, pFile) != 1)"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 320,
+      "category": "binary_io",
+      "source": "if (fread(pData2, dwData2Size, 1, pFile) != 1)"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 358,
+      "category": "binary_io",
+      "source": "if (fread(&wavHdr, sizeof(wavHdr), 1, pFile) != 1)"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 358,
+      "category": "structure_io",
+      "source": "if (fread(&wavHdr, sizeof(wavHdr), 1, pFile) != 1)"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 367,
+      "category": "binary_io",
+      "source": "fread(&wavHdr1, sizeof(wavHdr1), 1, pFile);"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 367,
+      "category": "structure_io",
+      "source": "fread(&wavHdr1, sizeof(wavHdr1), 1, pFile);"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 394,
+      "category": "binary_io",
+      "source": "fread(&wavHdr2, sizeof(wavHdr2), 1, pFile);"
+    },
+    {
+      "path": "src/client/Sound/Dxwav.cpp",
+      "line": 394,
+      "category": "structure_io",
+      "source": "fread(&wavHdr2, sizeof(wavHdr2), 1, pFile);"
+    },
+    {
+      "path": "src/client/TJBOY/Ygy/Util.cpp",
+      "line": 28,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , Buff, lstrlen(Buff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 129,
+      "category": "binary_io",
+      "source": "fread(&header, 1, sizeof(header), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 129,
+      "category": "structure_io",
+      "source": "fread(&header, 1, sizeof(header), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 133,
+      "category": "binary_io",
+      "source": "fread(&info, 1, sizeof(info), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 133,
+      "category": "structure_io",
+      "source": "fread(&info, 1, sizeof(info), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 140,
+      "category": "binary_io",
+      "source": "fread(sRGB_32, 1, sizeof(sRGB_32), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 140,
+      "category": "structure_io",
+      "source": "fread(sRGB_32, 1, sizeof(sRGB_32), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 184,
+      "category": "binary_io",
+      "source": "fwrite(&header, 1, sizeof(header), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 184,
+      "category": "structure_io",
+      "source": "fwrite(&header, 1, sizeof(header), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 185,
+      "category": "binary_io",
+      "source": "fwrite(&info, 1, sizeof(info), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 185,
+      "category": "structure_io",
+      "source": "fwrite(&info, 1, sizeof(info), fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+      "line": 186,
+      "category": "binary_io",
+      "source": "fwrite(dRGB_16, 1, 16*16*3, fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/GuideHelp.cpp",
+      "line": 1406,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,HelpContent,dwFileSize,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/Help.cpp",
+      "line": 524,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,HelpContent,dwFileSize,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 148,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),  &dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 148,
+      "category": "structure_io",
+      "source": "ReadFile(hFile,&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),  &dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 178,
+      "category": "binary_io",
+      "source": "fread(&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 178,
+      "category": "structure_io",
+      "source": "fread(&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 375,
+      "category": "binary_io",
+      "source": "ReadFile(hFile, &claninfoheader,sizeof(CLANINFOHEADER),  &dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 375,
+      "category": "structure_io",
+      "source": "ReadFile(hFile, &claninfoheader,sizeof(CLANINFOHEADER),  &dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 954,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , &ci->ClanInfoHeader, sizeof(CLANINFOHEADER), &dwWrite , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 954,
+      "category": "structure_io",
+      "source": "WriteFile( hFile , &ci->ClanInfoHeader, sizeof(CLANINFOHEADER), &dwWrite , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 1180,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,&ClanInfo[count].ClanInfoHeader,sizeof(CLANINFOHEADER),  &dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 1180,
+      "category": "structure_io",
+      "source": "ReadFile(hFile,&ClanInfo[count].ClanInfoHeader,sizeof(CLANINFOHEADER),  &dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 1225,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , &ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "line": 1225,
+      "category": "structure_io",
+      "source": "int chk = WriteFile( hFile , &ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2430,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , &MyClanInfo, sizeof(MYCLANINFOHEADER), &dwWrite , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2430,
+      "category": "structure_io",
+      "source": "WriteFile( hFile , &MyClanInfo, sizeof(MYCLANINFOHEADER), &dwWrite , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2599,
+      "category": "binary_io",
+      "source": "bReturn = ReadFile(hFile,szTemp,1,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2631,
+      "category": "binary_io",
+      "source": "bReturn = ReadFile(hFile,szTemp,1,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2662,
+      "category": "binary_io",
+      "source": "bReturn = ReadFile(hFile,szTemp,1,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2725,
+      "category": "binary_io",
+      "source": "bReturn = ReadFile(hFile,szTemp,1,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 2828,
+      "category": "binary_io",
+      "source": "bReturn = ReadFile(hFile,szTemp,1,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 3597,
+      "category": "binary_io",
+      "source": "fread(&MyClanInfo,sizeof(MYCLANINFOHEADER),1,fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 3597,
+      "category": "structure_io",
+      "source": "fread(&MyClanInfo,sizeof(MYCLANINFOHEADER),1,fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 3616,
+      "category": "binary_io",
+      "source": "fread(&myclaninfo,sizeof(MYCLANINFOHEADER),1,fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+      "line": 3616,
+      "category": "structure_io",
+      "source": "fread(&myclaninfo,sizeof(MYCLANINFOHEADER),1,fp);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.cpp",
+      "line": 3556,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,g_ClanMessage,dwFileSize,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.cpp",
+      "line": 4001,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szDebugMsg , lstrlen(szDebugMsg) , &dwWrite , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.cpp",
+      "line": 4006,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szMsg, lstrlen(szMsg) , &dwWrite , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.cpp",
+      "line": 4029,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,&DebugOption,1,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.h",
+      "line": 1337,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,&fh,sizeof(BITMAPFILEHEADER),&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.h",
+      "line": 1337,
+      "category": "structure_io",
+      "source": "ReadFile(hFile,&fh,sizeof(BITMAPFILEHEADER),&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.h",
+      "line": 1340,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,ih,FileSize,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/clanmenu/tjclan.h",
+      "line": 1353,
+      "category": "binary_io",
+      "source": "ReadFile(hFile,pRaster,fh.bfSize-fh.bfOffBits,&dwRead,NULL);"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 387,
+      "category": "native_width",
+      "source": "unsigned long thread_index = -1;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 394,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 395,
+      "category": "native_width",
+      "source": "time( (time_t*)&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 400,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 410,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 603,
+      "category": "native_width",
+      "source": "DWORD thrHandle = (unsigned long)CreateThread(NULL,0,AUTH_MainLoop, (void*)&ThreadS,"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1013,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1014,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1377,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1378,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1411,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1412,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1578,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 1579,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3111,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3112,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3147,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3148,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3180,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3181,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3216,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3217,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3254,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3255,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3287,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3288,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3425,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3426,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3456,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3457,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3485,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3486,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3554,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3555,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3889,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3890,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3922,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 3923,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 4086,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 4087,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 4238,
+      "category": "native_width",
+      "source": "time_t myTime;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/auth.cpp",
+      "line": 4239,
+      "category": "native_width",
+      "source": "time( ( time_t* )&myTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 76,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , buff , lstrlen(buff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 82,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , msg, lstrlen(msg) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 100,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , buff , lstrlen(buff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 105,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , msg, lstrlen(msg) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 705,
+      "category": "native_width",
+      "source": "time_t startTime, endTime ;"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 706,
+      "category": "native_width",
+      "source": "time( ( time_t* )&startTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 767,
+      "category": "native_width",
+      "source": "time( ( time_t* )&endTime );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 3436,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , buff , dataLen , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 3455,
+      "category": "binary_io",
+      "source": "int chk = WriteFile( hFile , buff , dataLen , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+      "line": 3908,
+      "category": "binary_io",
+      "source": "ReadFile( hFile , newBuf , *len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/Winmain.cpp",
+      "line": 347,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/client/Winmain.cpp",
+      "line": 390,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/client/Winmain.cpp",
+      "line": 406,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/client/Winmain.cpp",
+      "line": 3813,
+      "category": "narrow_cast",
+      "source": "checkFrame -= (int)lpCurPlayer->MotionInfo->EventFrame[0];"
+    },
+    {
+      "path": "src/client/Winmain.cpp",
+      "line": 3825,
+      "category": "narrow_cast",
+      "source": "checkFrame -= (int)lpCurPlayer->MotionInfo->EventFrame[0];"
+    },
+    {
+      "path": "src/client/checkdll.cpp",
+      "line": 58,
+      "category": "binary_io",
+      "source": "ReadFile(hSaveFile,mbuf,sizeof(DWORD)*(FindFileData.nFileSizeLow/sizeof(DWORD)),&nBytesRead, NULL);"
+    },
+    {
+      "path": "src/client/checkdll.cpp",
+      "line": 58,
+      "category": "structure_io",
+      "source": "ReadFile(hSaveFile,mbuf,sizeof(DWORD)*(FindFileData.nFileSizeLow/sizeof(DWORD)),&nBytesRead, NULL);"
+    },
+    {
+      "path": "src/client/cracker.cpp",
+      "line": 389,
+      "category": "binary_io",
+      "source": "ReadFile( hFile , szFileBuff , FileLength , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/client/cracker.cpp",
+      "line": 550,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 114,
+      "category": "native_width",
+      "source": "void * __RPC_USER MIDL_user_allocate(size_t);"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 2282,
+      "category": "native_width",
+      "source": "unsigned long             __RPC_USER  BSTR_UserSize(     unsigned long *, unsigned long            , BSTR * );"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 2282,
+      "category": "native_width",
+      "source": "unsigned long             __RPC_USER  BSTR_UserSize(     unsigned long *, unsigned long            , BSTR * );"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 2282,
+      "category": "native_width",
+      "source": "unsigned long             __RPC_USER  BSTR_UserSize(     unsigned long *, unsigned long            , BSTR * );"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 2283,
+      "category": "native_width",
+      "source": "unsigned char * __RPC_USER  BSTR_UserMarshal(  unsigned long *, unsigned char *, BSTR * );"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 2284,
+      "category": "native_width",
+      "source": "unsigned char * __RPC_USER  BSTR_UserUnmarshal(unsigned long *, unsigned char *, BSTR * );"
+    },
+    {
+      "path": "src/client/sinbaram/amstream.h",
+      "line": 2285,
+      "category": "native_width",
+      "source": "void                      __RPC_USER  BSTR_UserFree(     unsigned long *, BSTR * );"
+    },
+    {
+      "path": "src/client/sinbaram/sin3D.cpp",
+      "line": 172,
+      "category": "narrow_cast",
+      "source": "Posi.x = (int)lpCurPlayer->pX;"
+    },
+    {
+      "path": "src/client/sinbaram/sin3D.cpp",
+      "line": 173,
+      "category": "narrow_cast",
+      "source": "Posi.y = (int)lpCurPlayer->pY+13000;"
+    },
+    {
+      "path": "src/client/sinbaram/sin3D.cpp",
+      "line": 174,
+      "category": "narrow_cast",
+      "source": "Posi.z = (int)lpCurPlayer->pZ;"
+    },
+    {
+      "path": "src/client/sinbaram/sinHelp.cpp",
+      "line": 2469,
+      "category": "binary_io",
+      "source": "int chk = ReadFile(hFile, (LPVOID)szFileReadBuf2, sizeof(szFileReadBuf2 ), &rbyte, NULL);"
+    },
+    {
+      "path": "src/client/sinbaram/sinHelp.cpp",
+      "line": 2469,
+      "category": "structure_io",
+      "source": "int chk = ReadFile(hFile, (LPVOID)szFileReadBuf2, sizeof(szFileReadBuf2 ), &rbyte, NULL);"
+    },
+    {
+      "path": "src/client/sinbaram/sinSOD2.cpp",
+      "line": 1601,
+      "category": "narrow_cast",
+      "source": "wsprintf(TempBuff,\"%d\",(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score);"
+    },
+    {
+      "path": "src/client/sinbaram/sinSOD2.cpp",
+      "line": 1602,
+      "category": "narrow_cast",
+      "source": "if(haTempScore[1]==(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score)"
+    },
+    {
+      "path": "src/client/sinbaram/sinSOD2.cpp",
+      "line": 1606,
+      "category": "narrow_cast",
+      "source": "haTempScore[1] = (int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score;"
+    },
+    {
+      "path": "src/client/sinbaram/sinShop.cpp",
+      "line": 2235,
+      "category": "narrow_cast",
+      "source": "if(cInvenTory.InvenItem[index-1].sItemInfo.PotionCount >= (int)lpShopItem->sTime){"
+    },
+    {
+      "path": "src/client/sinbaram/sinSkill.cpp",
+      "line": 5221,
+      "category": "narrow_cast",
+      "source": "SkillMasteryTemp = ((int)pSkill->UseSkillMastery/100);"
+    },
+    {
+      "path": "src/client/sinbaram/sinTrade.cpp",
+      "line": 154,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/client/sinbaram/sinTrade.cpp",
+      "line": 251,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/client/smReg.cpp",
+      "line": 122,
+      "category": "binary_io",
+      "source": "fwrite( line , lstrlen(line) , 1, fp );"
+    },
+    {
+      "path": "src/server/ClientFuncPos.cpp",
+      "line": 74,
+      "category": "binary_io",
+      "source": "fwrite( lpClentFuncPos , lpClentFuncPos->size , 1, fp );"
+    },
+    {
+      "path": "src/server/ClientFuncPos.cpp",
+      "line": 149,
+      "category": "binary_io",
+      "source": "fread( &TransClientFuncPos , sizeof(TRANS_CLIENT_FUNPOS) , 1, fp );"
+    },
+    {
+      "path": "src/server/ClientFuncPos.cpp",
+      "line": 149,
+      "category": "structure_io",
+      "source": "fread( &TransClientFuncPos , sizeof(TRANS_CLIENT_FUNPOS) , 1, fp );"
+    },
+    {
+      "path": "src/server/ClientFuncPos.cpp",
+      "line": 191,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 40,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 62,
+      "category": "native_width",
+      "source": "time_t\tDisuseDay;"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 201,
+      "category": "native_width",
+      "source": "typedef int (*LPFN_SQLLogout)(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t lpszDisuseDay, int lpszUsePeriod, char *s_guid , int PCRNo );"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 202,
+      "category": "native_width",
+      "source": "typedef int (*LPFN_EventSQLLogout)(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t lpszDisuseDay, long lpszUsePeriod, char *s_guid, long PCRNo, char *lpszNewGPCode, char *News_guid);"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 240,
+      "category": "native_width",
+      "source": "typedef\tint (*LPFN_PollRecord)( char *lpszPID , time_t PollTime , struct POLL *PollItem , int Gubun );"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 1296,
+      "category": "native_width",
+      "source": "int\tbSql_Logout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t DisuseDay, int UsePeriod, char *szGuid , int PCRNo)"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 1700,
+      "category": "narrow_cast",
+      "source": "sEventData.Param[1] = (DWORD)lpPlayInfo;"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 1733,
+      "category": "narrow_cast",
+      "source": "sEventData.Param[12] = (DWORD)lpPlayInfo;"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 1789,
+      "category": "narrow_cast",
+      "source": "sEventData.Param[1] = (DWORD)lpPlayInfo;"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 1840,
+      "category": "narrow_cast",
+      "source": "sEventData.Param[1] = (DWORD)lpPlayInfo;"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 1927,
+      "category": "narrow_cast",
+      "source": "sClanEvent.Param[1] = (DWORD)lpPlayInfo;"
+    },
+    {
+      "path": "src/server/DllServer.cpp",
+      "line": 2684,
+      "category": "native_width",
+      "source": "int\tbSql_Logout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t DisuseDay, int UsePeriod, char *szGuid , int PCRNo)"
+    },
+    {
+      "path": "src/server/DllServer.h",
+      "line": 54,
+      "category": "native_width",
+      "source": "int\tbSql_Logout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t DisuseDay, int UsePeriod, char *szGuid , int PCRNo);"
+    },
+    {
+      "path": "src/server/Gamesql.h",
+      "line": 7,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/Gamesql.h",
+      "line": 58,
+      "category": "native_width",
+      "source": "int SQLLogout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t lpszDisuseDay, int lpszUsePeriod, char *s_guid, int PCRNo);"
+    },
+    {
+      "path": "src/server/Gamesql.h",
+      "line": 59,
+      "category": "native_width",
+      "source": "int EventSQLLogout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t lpszDisuseDay, long lpszUsePeriod, char *s_guid, long PCRNo, char *lpszNewGPCode, char *News_guid);"
+    },
+    {
+      "path": "src/server/Gamesql.h",
+      "line": 95,
+      "category": "native_width",
+      "source": "int PollRecord(char *lpszPID, time_t PollTime, struct POLL *PollItem, int Gubun);"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 66,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 496,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 848,
+      "category": "native_width",
+      "source": "time_t\t\ttServerTime=0;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 1429,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 2174,
+      "category": "narrow_cast",
+      "source": "dwCode = (DWORD)lpChar->smMonsterInfo.SellAttackItem[cnt];"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 2185,
+      "category": "narrow_cast",
+      "source": "dwCode = (DWORD)lpChar->smMonsterInfo.SellDefenceItem[cnt];"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 2196,
+      "category": "narrow_cast",
+      "source": "dwCode = (DWORD)lpChar->smMonsterInfo.SellEtcItem[cnt];"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 3155,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 3232,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 3593,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 4180,
+      "category": "server_switch",
+      "source": "#ifdef\t_W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 6462,
+      "category": "binary_io",
+      "source": "fread( TransCharFixed , sizeof(smTRNAS_PLAYERINFO)*FIX_CHAR_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 6462,
+      "category": "structure_io",
+      "source": "fread( TransCharFixed , sizeof(smTRNAS_PLAYERINFO)*FIX_CHAR_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 6476,
+      "category": "binary_io",
+      "source": "fwrite( TransCharFixed , sizeof(smTRNAS_PLAYERINFO)*FIX_CHAR_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 6476,
+      "category": "structure_io",
+      "source": "fwrite( TransCharFixed , sizeof(smTRNAS_PLAYERINFO)*FIX_CHAR_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 7071,
+      "category": "binary_io",
+      "source": "fread( StartPoint , sizeof(STG_START_POINT)*STG_START_POINT_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 7071,
+      "category": "structure_io",
+      "source": "fread( StartPoint , sizeof(STG_START_POINT)*STG_START_POINT_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 7085,
+      "category": "binary_io",
+      "source": "fwrite( StartPoint , sizeof(STG_START_POINT)*STG_START_POINT_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 7085,
+      "category": "structure_io",
+      "source": "fwrite( StartPoint , sizeof(STG_START_POINT)*STG_START_POINT_MAX , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 9225,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 10749,
+      "category": "native_width",
+      "source": "today = localtime( (time_t *)&Add_BillingTime );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 11085,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 12148,
+      "category": "narrow_cast",
+      "source": "smTransCommand.EParam = (int)lpPlayInfo->OpenWarehouseInfoFlag;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 14827,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15081,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15184,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15310,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15521,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15562,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15660,
+      "category": "binary_io",
+      "source": "fwrite( lpItem , sizeof( sITEMINFO ) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15660,
+      "category": "structure_io",
+      "source": "fwrite( lpItem , sizeof( sITEMINFO ) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 15687,
+      "category": "server_switch",
+      "source": "#ifdef\t_W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 16100,
+      "category": "narrow_cast",
+      "source": "smTransCommandEx.LxParam = (int)lpTransItemInfo->Item.ItemName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 16374,
+      "category": "server_switch",
+      "source": "#ifdef\t_W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 16435,
+      "category": "narrow_cast",
+      "source": "if ( (int)lpPlayInfo->dwGameServerExp[cnt]<code )"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 18233,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 19942,
+      "category": "narrow_cast",
+      "source": "cnt = (int)lpPlayInfo->spExp_Start;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 20797,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 20809,
+      "category": "binary_io",
+      "source": "if ( fp ) { fread( rsXTrap_Cmf[0] , sizeof(unsigned char), XC_CMF_SIZE , fp ); fclose(fp); }"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 20809,
+      "category": "structure_io",
+      "source": "if ( fp ) { fread( rsXTrap_Cmf[0] , sizeof(unsigned char), XC_CMF_SIZE , fp ); fclose(fp); }"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 20811,
+      "category": "binary_io",
+      "source": "if ( fp ) { fread( rsXTrap_Cmf[1] , sizeof(unsigned char), XC_CMF_SIZE , fp ); fclose(fp); }"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 20811,
+      "category": "structure_io",
+      "source": "if ( fp ) { fread( rsXTrap_Cmf[1] , sizeof(unsigned char), XC_CMF_SIZE , fp ); fclose(fp); }"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21028,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (int)lpTransChatMessage->szMessage;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21420,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->smCharInfo.szModelName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21421,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpPlayInfo->smCharInfo.szModelName2;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21430,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->smCharInfo.szModelName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21431,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpPlayInfo->smCharInfo.szModelName2;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21461,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->smCharInfo.szModelName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21462,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpPlayInfo->smCharInfo.szModelName2;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21471,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->smCharInfo.szModelName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21472,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpPlayInfo->smCharInfo.szModelName2;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21841,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (int)lpPlayInfo->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21842,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (int)lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 21843,
+      "category": "narrow_cast",
+      "source": "smTransCommand.EParam = (int)lpPlayInfo->smCharInfo.szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22019,
+      "category": "narrow_cast",
+      "source": "if ( abs( ( long )dwTime - (long)lpPlayInfo->dwRecordDataTime )>30 * 60 * 1000 )"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22027,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22049,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22060,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->smCharInfo.Level;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22061,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpPlayInfo->smCharInfo.Exp;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22171,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22172,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpTransCharCommand->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22235,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (int)lpTransCharCommand->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22313,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22314,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpTransCharCommand->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22406,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpRecordBase->TransRecordData.GameSaveInfo.szMasterID;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22407,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpRecordBase->TransRecordData.GameSaveInfo.szMasterID;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22449,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpRecordBase->TransRecordData.smCharInfo.Level;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22450,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpRecordBase->TransRecordData.smCharInfo.Exp;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22466,
+      "category": "narrow_cast",
+      "source": "smTransCommand.SParam = (DWORD)lpRecordBase->TransRecordData.smCharInfo.szModelName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22467,
+      "category": "narrow_cast",
+      "source": "smTransCommand.EParam = (DWORD)lpRecordBase->TransRecordData.smCharInfo.szModelName2;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 22494,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpPlayInfo->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 23938,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24063,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24263,
+      "category": "narrow_cast",
+      "source": "if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial==(DWORD)lpTransCommand->WParam &&"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24333,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpBuff;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24350,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpBuff;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24365,
+      "category": "narrow_cast",
+      "source": "for(cnt=0;cnt<(int)lpTransChatMessage->dwIP;cnt++)"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24369,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpTransChatMessage->szMessage;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24573,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24696,
+      "category": "narrow_cast",
+      "source": "smTransCommand.LParam = (DWORD)lpTransCharCommand->szName;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24731,
+      "category": "binary_io",
+      "source": "WriteFile(hFile,szLog,strlen(szLog),&dwAccess,NULL);"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24761,
+      "category": "binary_io",
+      "source": "WriteFile(hFile,szLog,strlen(szLog),&dwAccess,NULL);"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 24795,
+      "category": "binary_io",
+      "source": "WriteFile(hFile,szLog,strlen(szLog),&dwAccess,NULL);"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 25833,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 26018,
+      "category": "binary_io",
+      "source": "fread( lpPlayInfo->lpRecordDataBuff , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 26018,
+      "category": "structure_io",
+      "source": "fread( lpPlayInfo->lpRecordDataBuff , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 26867,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 26888,
+      "category": "native_width",
+      "source": "time_t\tDisuseDay;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 27662,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 28991,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29032,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29063,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29097,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29128,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29163,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29198,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29245,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29274,
+      "category": "binary_io",
+      "source": "fread( szBuff , 256 , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29285,
+      "category": "binary_io",
+      "source": "fwrite( szBuff , lstrlen(szBuff)+1 , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29300,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29334,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29376,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29411,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29441,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29452,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29478,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29518,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29555,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29593,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29632,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29638,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29663,
+      "category": "binary_io",
+      "source": "fwrite( szLog, lstrlen( szLog ) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 29736,
+      "category": "binary_io",
+      "source": "fwrite( szBuff2, lstrlen( szBuff2 ) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30447,
+      "category": "binary_io",
+      "source": "fwrite( lpItem , sizeof(sITEMINFO) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30447,
+      "category": "structure_io",
+      "source": "fwrite( lpItem , sizeof(sITEMINFO) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30480,
+      "category": "binary_io",
+      "source": "fwrite( &lpItem->ItemInfo , sizeof(sITEMINFO) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30480,
+      "category": "structure_io",
+      "source": "fwrite( &lpItem->ItemInfo , sizeof(sITEMINFO) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30504,
+      "category": "binary_io",
+      "source": "fread( &lpItem->ItemInfo , sizeof( sITEMINFO ) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30504,
+      "category": "structure_io",
+      "source": "fread( &lpItem->ItemInfo , sizeof( sITEMINFO ) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30558,
+      "category": "binary_io",
+      "source": "fread( &sCopiedItems , sizeof(sRECORD_COPIED_ITEM_FILE) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 30558,
+      "category": "structure_io",
+      "source": "fread( &sCopiedItems , sizeof(sRECORD_COPIED_ITEM_FILE) , 1, fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32268,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32392,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32772,
+      "category": "narrow_cast",
+      "source": "if ( rsGetServerPotion( lpPlayInfo2 , lpMyShopItem->CODE )<(int)lpMyShopItem->sTime ) {"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32788,
+      "category": "narrow_cast",
+      "source": "lpPlayInfo->ServerMoney>=(int)lpMyShopItem->Price && PotionFlag==TRUE )"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32822,
+      "category": "narrow_cast",
+      "source": "if ( lpPlayInfo->ServerMoney>=(int)lpMyShopItem->Price ) {"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32841,
+      "category": "narrow_cast",
+      "source": "if ( lpPlayInfo2->ServerMoney>=(int)lpMyShopItem->Price ) {"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 32847,
+      "category": "narrow_cast",
+      "source": "rsServerPotionErrorLog( lpPlayInfo ,  lpMyShopItem->CODE , -(int)lpMyShopItem->sTime , 310 );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33134,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33170,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33207,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33243,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33288,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33966,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 33989,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34013,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34048,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34061,
+      "category": "narrow_cast",
+      "source": "rsBlessCastle.dwMasterClan = (DWORD)lpTransCommand->WParam;"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34329,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34337,
+      "category": "binary_io",
+      "source": "fwrite( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34337,
+      "category": "structure_io",
+      "source": "fwrite( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34348,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34355,
+      "category": "binary_io",
+      "source": "fread( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34355,
+      "category": "structure_io",
+      "source": "fread( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34702,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff2 , lstrlen(szBuff2) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/OnSever.cpp",
+      "line": 34742,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff2 , lstrlen(szBuff2) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/server/PristonSQLDll.h",
+      "line": 18,
+      "category": "native_width",
+      "source": "PRISTONSQLDLL_API int SQLLogoutProcess( char * lpUserID, char * lpCharID, char * lpRace, char * lpOccupation, unsigned long nExpPoint, int nLevel );"
+    },
+    {
+      "path": "src/server/Svr_Damge.cpp",
+      "line": 98,
+      "category": "server_switch",
+      "source": "#ifdef\t_W_SERVER"
+    },
+    {
+      "path": "src/server/Svr_Damge.cpp",
+      "line": 474,
+      "category": "narrow_cast",
+      "source": "if ( abs( ( long )lpPlayInfo->dwLastAttackTime - ( long )dwTime )>1500 )"
+    },
+    {
+      "path": "src/server/Svr_Damge.cpp",
+      "line": 893,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo2->dwSiegeItem_Scroll_Param ) {"
+    },
+    {
+      "path": "src/server/Svr_Damge.cpp",
+      "line": 913,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo2->dwSiegeItem_Scroll_Param ) {"
+    },
+    {
+      "path": "src/server/Svr_Damge.cpp",
+      "line": 1073,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo2->wSkill_HallOfValhalla_Param[0] ) {"
+    },
+    {
+      "path": "src/server/Svr_Damge.cpp",
+      "line": 5552,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/game/PlayerSession.h",
+      "line": 253,
+      "category": "native_width",
+      "source": "time_t\tDisuseDay;"
+    },
+    {
+      "path": "src/server/gameSQL.cpp",
+      "line": 12,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/server/gameSQL.cpp",
+      "line": 269,
+      "category": "native_width",
+      "source": "int ACCOUNTDB::SQLLogout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t lpszDisuseDay, int lpszUsePeriod, char *s_guid, int PCRNo)"
+    },
+    {
+      "path": "src/server/gameSQL.cpp",
+      "line": 274,
+      "category": "native_width",
+      "source": "int ACCOUNTDB::EventSQLLogout(char *lpszPID, char *lpszCID, char *lpszIP, char *lpszGPCode, time_t lpszDisuseDay, long lpszUsePeriod, char *s_guid, long PCRNo, char *lpszNewGPCode, char *News_guid)"
+    },
+    {
+      "path": "src/server/gameSQL.cpp",
+      "line": 415,
+      "category": "native_width",
+      "source": "int ACCOUNTDB::PollRecord(char *lpszPID, time_t PollTime, struct POLL *PollItem, int Gubun)"
+    },
+    {
+      "path": "src/server/onserver.h",
+      "line": 229,
+      "category": "native_width",
+      "source": "extern time_t\t\ttServerTime;"
+    },
+    {
+      "path": "src/shared/AreaServer.cpp",
+      "line": 75,
+      "category": "native_width",
+      "source": "if (field && field->FieldCode >= 0 && static_cast<std::size_t>(field->FieldCode) < TransAreaServer.count)"
+    },
+    {
+      "path": "src/shared/AreaServer.cpp",
+      "line": 154,
+      "category": "native_width",
+      "source": "int RecvAreaServerMap(const char* bytes, std::size_t size)"
+    },
+    {
+      "path": "src/shared/AreaServer.h",
+      "line": 8,
+      "category": "native_width",
+      "source": "int RecvAreaServerMap(const char* bytes, std::size_t size);"
+    },
+    {
+      "path": "src/shared/ItemForm.h",
+      "line": 115,
+      "category": "narrow_cast",
+      "source": "iFormCode += (((DWORD)lpState[cnt])+ITEM_FORM_ADD1)*((iFromCnt&ITEM_FORM_CODE_MASK)+ITEM_FORM_ADD2);"
+    },
+    {
+      "path": "src/shared/ItemForm2.h",
+      "line": 198,
+      "category": "narrow_cast",
+      "source": "iFormCode += (((DWORD)lpState[cnt])+ITEM_FORM_ADD1)*((iFromCnt&ITEM_FORM_CODE_MASK)+ITEM_FORM_ADD2);"
+    },
+    {
+      "path": "src/shared/Language/jts.cpp",
+      "line": 25,
+      "category": "binary_io",
+      "source": "fread(SaveFile,MAXTXTFILE,1,rFile);"
+    },
+    {
+      "path": "src/shared/STRCLASS.CPP",
+      "line": 403,
+      "category": "native_width",
+      "source": "int _wcstombsz(char* mbstr, const wchar_t* wcstr, size_t count)"
+    },
+    {
+      "path": "src/shared/STRCLASS.CPP",
+      "line": 415,
+      "category": "native_width",
+      "source": "int _mbstowcsz(wchar_t* wcstr, const char* mbstr, size_t count)"
+    },
+    {
+      "path": "src/shared/STRCLASS.H",
+      "line": 153,
+      "category": "native_width",
+      "source": "int _wcstombsz(char* mbstr, const wchar_t* wcstr, size_t count);"
+    },
+    {
+      "path": "src/shared/STRCLASS.H",
+      "line": 154,
+      "category": "native_width",
+      "source": "int _mbstowcsz(wchar_t* wcstr, const char* mbstr, size_t count);"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 1322,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 1959,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 2344,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 4341,
+      "category": "narrow_cast",
+      "source": "for( cnt=0; cnt < (int)lpTalkModelParent->TalkMotionCount; cnt++ )"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 11025,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 14819,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 14915,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo->dwSiegeItem_Scroll_Param ) {"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 14936,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo->dwSiegeItem_Scroll_Param ) {"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 15117,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo->wSkill_HallOfValhalla_Param[0] ) {"
+    },
+    {
+      "path": "src/shared/character.cpp",
+      "line": 15191,
+      "category": "narrow_cast",
+      "source": "if ( (rand()%100)<(int)lpPlayInfo->dwBlessSkill_Param ) {"
+    },
+    {
+      "path": "src/shared/checkname.h",
+      "line": 66,
+      "category": "binary_io",
+      "source": "ReadFile(hFind,charlist,sizeof(char)*lowsize,&highsize, NULL);"
+    },
+    {
+      "path": "src/shared/checkname.h",
+      "line": 66,
+      "category": "structure_io",
+      "source": "ReadFile(hFind,charlist,sizeof(char)*lowsize,&highsize, NULL);"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 36,
+      "category": "server_switch",
+      "source": "#ifdef\t_W_SERVER"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 930,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 952,
+      "category": "binary_io",
+      "source": "fwrite( Info , sizeof( smMODELINFO ) , 1, fp);"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 952,
+      "category": "structure_io",
+      "source": "fwrite( Info , sizeof( smMODELINFO ) , 1, fp);"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 1022,
+      "category": "binary_io",
+      "source": "fread( &smModelInfo, sizeof( smMODELINFO ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 1022,
+      "category": "structure_io",
+      "source": "fread( &smModelInfo, sizeof( smMODELINFO ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 1246,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 2856,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 2870,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/fileread.cpp",
+      "line": 3247,
+      "category": "server_switch",
+      "source": "#ifndef _W_SERVER"
+    },
+    {
+      "path": "src/shared/netplay.cpp",
+      "line": 1453,
+      "category": "native_width",
+      "source": "for (std::size_t count = 0; count < Priston::Client::PacketInbox::Capacity && !MessageLoading; ++count)"
+    },
+    {
+      "path": "src/shared/netplay.cpp",
+      "line": 1513,
+      "category": "binary_io",
+      "source": "fwrite( szLogMsg , lstrlen( szLogMsg ) , 1, fpNetLog);"
+    },
+    {
+      "path": "src/shared/netplay.cpp",
+      "line": 6344,
+      "category": "narrow_cast",
+      "source": "TransThrowItem.Item.CODE==(DWORD)lpTransCommand->WParam &&"
+    },
+    {
+      "path": "src/shared/netplay.cpp",
+      "line": 6345,
+      "category": "narrow_cast",
+      "source": "TransThrowItem.Item.ItemHeader.Head==(DWORD)lpTransCommand->LParam &&"
+    },
+    {
+      "path": "src/shared/netplay.cpp",
+      "line": 6346,
+      "category": "narrow_cast",
+      "source": "TransThrowItem.Item.ItemHeader.dwChkSum==(DWORD)lpTransCommand->SParam ) {"
+    },
+    {
+      "path": "src/shared/netplay.cpp",
+      "line": 11805,
+      "category": "native_width",
+      "source": "time_t\t\tttm;"
+    },
+    {
+      "path": "src/shared/playmain.cpp",
+      "line": 1729,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playmain.cpp",
+      "line": 1783,
+      "category": "narrow_cast",
+      "source": "for(cnt=0;cnt<(int)lpCurPlayer->smMotionInfo->MotionCount;cnt++)"
+    },
+    {
+      "path": "src/shared/playmain.cpp",
+      "line": 5007,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 123,
+      "category": "narrow_cast",
+      "source": "return (DWORD)lpCodeVram;"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 553,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 3590,
+      "category": "narrow_cast",
+      "source": "iFormCode += ((DWORD)lpState[cnt])*((iFromCnt&0x1FFF)+1);"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 3828,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 3835,
+      "category": "narrow_cast",
+      "source": "iFormCode += ((DWORD)lpState[cnt])*((iFromCnt&0x7FF)+1);"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4132,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4134,
+      "category": "native_width",
+      "source": "extern time_t\t\ttServerTime;"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4175,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4181,
+      "category": "native_width",
+      "source": "extern time_t\t\ttServerTime;"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4208,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4418,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4447,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 4457,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 5196,
+      "category": "narrow_cast",
+      "source": "if ( sCopyItemList[cnt].ChkSum==(int)lpItem->ItemHeader.dwChkSum &&"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 5197,
+      "category": "narrow_cast",
+      "source": "sCopyItemList[cnt].Header==(int)lpItem->ItemHeader.Head ) {"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 5202,
+      "category": "narrow_cast",
+      "source": "if ( sCopyItemList[cnt].ChkSum==(int)lpItem->BackUpChkSum &&"
+    },
+    {
+      "path": "src/shared/playsub.cpp",
+      "line": 5203,
+      "category": "narrow_cast",
+      "source": "sCopyItemList[cnt].Header==(int)lpItem->BackUpKey ) {"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 48,
+      "category": "native_width",
+      "source": "extern time_t\t\t\t\ttServerTime;"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 896,
+      "category": "narrow_cast",
+      "source": "cHelpPet.PetKind = (int)lpGameSaveInfo->sPetInfo[0];"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 897,
+      "category": "narrow_cast",
+      "source": "cHelpPet.PetShow = (int)lpGameSaveInfo->sPetInfo[1];"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 1117,
+      "category": "narrow_cast",
+      "source": "TransRecordData.size = ((DWORD)lpRecItem)-((DWORD)&TransRecordData);"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 1117,
+      "category": "narrow_cast",
+      "source": "TransRecordData.size = ((DWORD)lpRecItem)-((DWORD)&TransRecordData);"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2219,
+      "category": "binary_io",
+      "source": "fread( lpTransRecord , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2219,
+      "category": "structure_io",
+      "source": "fread( lpTransRecord , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2268,
+      "category": "binary_io",
+      "source": "fwrite( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2268,
+      "category": "structure_io",
+      "source": "fwrite( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2584,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2689,
+      "category": "binary_io",
+      "source": "cnt = fwrite( &TransRecordData , TransRecordData.size , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2938,
+      "category": "binary_io",
+      "source": "cnt = fwrite( &TransRecordData , size , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 2991,
+      "category": "binary_io",
+      "source": "fwrite( lpRecordMemBuff , size , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3215,
+      "category": "binary_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE), 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3215,
+      "category": "structure_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE), 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3440,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3440,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3448,
+      "category": "binary_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3448,
+      "category": "structure_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3459,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3459,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3482,
+      "category": "binary_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3482,
+      "category": "structure_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3562,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3562,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3588,
+      "category": "binary_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3588,
+      "category": "structure_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3596,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3596,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3607,
+      "category": "binary_io",
+      "source": "fwrite( &TransRecordData , srRECORD_MEMORY_SIZE , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3638,
+      "category": "binary_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3638,
+      "category": "structure_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3649,
+      "category": "binary_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3649,
+      "category": "structure_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3660,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3660,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3728,
+      "category": "binary_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3728,
+      "category": "structure_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3742,
+      "category": "binary_io",
+      "source": "fwrite( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3742,
+      "category": "structure_io",
+      "source": "fwrite( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3769,
+      "category": "binary_io",
+      "source": "fwrite( lpTransWareHouse , lpTransWareHouse->size , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3801,
+      "category": "binary_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE), 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3801,
+      "category": "structure_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE), 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3992,
+      "category": "binary_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE), 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 3992,
+      "category": "structure_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE), 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4025,
+      "category": "binary_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4025,
+      "category": "structure_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4439,
+      "category": "narrow_cast",
+      "source": "if ( ((int)lpGameSaveInfo->sPotionCount[cnt1][cnt2])<lpPlayInfo->ServerPotion[cnt1][cnt2]) {"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4495,
+      "category": "binary_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4495,
+      "category": "structure_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4510,
+      "category": "binary_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4510,
+      "category": "structure_io",
+      "source": "fread( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4523,
+      "category": "binary_io",
+      "source": "fwrite( &TransRecordData , size , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4536,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4536,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1 , fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4592,
+      "category": "binary_io",
+      "source": "fwrite( &recDataBuff[cnt].TransRecData , size , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4857,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , strBuff , lstrlen(strBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4888,
+      "category": "binary_io",
+      "source": "ReadFile( hFile , strBuff, len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 4901,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , strBuff , len , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5045,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5071,
+      "category": "binary_io",
+      "source": "WriteFile( hFile , szBuff , lstrlen(szBuff) , &dwAcess , NULL );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5332,
+      "category": "binary_io",
+      "source": "fread( lpTransRecord , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5332,
+      "category": "structure_io",
+      "source": "fread( lpTransRecord , sizeof(TRANS_RECORD_DATA) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5365,
+      "category": "binary_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5365,
+      "category": "structure_io",
+      "source": "fread( &TransWareHouse , sizeof(TRANS_WAREHOUSE) , 1, fp );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5752,
+      "category": "binary_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp2 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5752,
+      "category": "structure_io",
+      "source": "fread( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp2 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5774,
+      "category": "binary_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp2 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5774,
+      "category": "structure_io",
+      "source": "fwrite( &sPlayUserData , sizeof( sPLAY_USER_DATA ) , 1, fp2 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5784,
+      "category": "binary_io",
+      "source": "fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5797,
+      "category": "binary_io",
+      "source": "fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5802,
+      "category": "binary_io",
+      "source": "fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5807,
+      "category": "binary_io",
+      "source": "fwrite( szLogBuff , lstrlen( szLogBuff ) , 1, fp3 );"
+    },
+    {
+      "path": "src/shared/record.cpp",
+      "line": 5825,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/smPacket.h",
+      "line": 1054,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/smPacket.h",
+      "line": 1064,
+      "category": "server_switch",
+      "source": "#ifdef _W_SERVER"
+    },
+    {
+      "path": "src/shared/smwsock.cpp",
+      "line": 49,
+      "category": "native_width",
+      "source": "static_cast<std::size_t>(length) > MaxPendingBytes - pendingBytes_) return 0;"
+    },
+    {
+      "path": "src/shared/smwsock.cpp",
+      "line": 118,
+      "category": "native_width",
+      "source": "if (!framer_.Feed(bytes.data(), result.bytes, [&](const std::uint8_t* packet, std::size_t size)"
+    },
+    {
+      "path": "src/shared/smwsock.h",
+      "line": 34,
+      "category": "native_width",
+      "source": "std::size_t PendingBytes() const { return pendingBytes_; }"
+    },
+    {
+      "path": "src/shared/smwsock.h",
+      "line": 35,
+      "category": "native_width",
+      "source": "static constexpr std::size_t MaxPendingBytes = 1024 * 1024;"
+    },
+    {
+      "path": "src/shared/smwsock.h",
+      "line": 53,
+      "category": "native_width",
+      "source": "struct PendingPacket { std::vector<std::uint8_t> bytes; std::size_t offset = 0; };"
+    },
+    {
+      "path": "src/shared/smwsock.h",
+      "line": 57,
+      "category": "native_width",
+      "source": "std::size_t pendingBytes_ = 0;"
+    }
+  ]
+}

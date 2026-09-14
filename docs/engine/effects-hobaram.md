@@ -1,0 +1,940 @@
+# HoBaram Effect System
+
+## Purpose
+
+The HoBaram subsystem is the client-side visual-effects engine for Priston Tale Classic. It is a **purely client-only** module — there are no server-side `#ifdef` guards in these files, and the server binary never compiles them. HoBaram owns four overlapping layers of effect rendering:
+
+1. **Legacy billboard/primitive effects** (`HoEffect.cpp`) — 2D camera-aligned quads driven by `.ini` animation sequences.
+2. **Old-generation `cASSAEFFECT`/sinbaram particles** (`sinbaram/AssaEffect.h`, `hoAssaParticleEffect.cpp`) — a flat global pool of 5000 sprite objects with per-tick `MOVECODE` flags.
+3. **New-generation script-driven particles** (`HoNewParticle.h/.cpp`, `HoNewParticleMgr`) — a text-script particle emitter system (`.part` files) with per-particle event timelines.
+4. **NewEffect Lua-scripted mesh/billboard groups** (`NewEffect/HoEffectMain`, `NewEffect/HoEffectManager`) — Lua scripts that describe multi-element effect "groups" made from meshes, billboards, and particle controllers.
+
+All four layers are ticked in `MainEffect()` (`src/client/HoBaram/HoEffect.cpp:13794`) and drawn in `DrawEffect()` (`src/client/HoBaram/HoEffect.cpp:13487`).
+
+---
+
+## Key Files
+
+| Path | Role |
+|------|------|
+| `src/client/HoBaram/HoEffect.h` | Declares all effect object base classes, `HoEffectMgr`, global `StartEffect*`/`StartSkill*` free functions, magic-number effect codes, and `ChrInEffectObject[]` |
+| `src/client/HoBaram/HoEffect.cpp` | Implements every class from `HoEffect.h`; also contains `InitEffect()`, `MainEffect()`, `DrawEffect()`, debug key handlers, and the global `EffectMgr`/`PhysicsMgr` singletons (~13 814 lines) |
+| `src/HoBaram/HoAnimData.h/.cpp` | `hoAnimFrame`, `HoAnimSequenceData`, `HoAnimImageData`, `HoAnimDataMgr` — loads `.ini` animation sequences and image lists for billboard effects |
+| `src/client/HoBaram/HoLinkHeader.h` | Master include header that pulls in all HoBaram headers plus `character.h`, `netplay.h`, `smpacket.h`, etc. Include this instead of individual headers |
+| `src/HoBaram/HoPhysics.h/.cpp` | `HoPhysicsObject`, `HoPhysicsDest`, `HoPhysicsParticle`, `HoPhysicsMgr` — simple projectile/particle movement helper used by legacy billboard effects |
+| `src/HoBaram/HoLogic.h/.cpp` | `HoEffectPatDest`, `HoEffectShield`, `HoEffectPower`, `HoEffectHitLine`, `HoEffectStun` — complex multi-component skill effects (shield orbits, tornado hit lines, stun stars, etc.) |
+| `src/HoBaram/HoParticle.h/.cpp` | `HoParticle`, `HoParticleSystem`, `HoParticleBow`, `HoParticleTornado`, `HoParticleDest`, `HoParticleSpark` — a simple particle system layer over `HoEffectObject` |
+| `src/client/HoBaram/HoNewParticle.h` | The full new-generation particle system: `HoNewParticle`, `HoNewParticleEventSequence`, `HoNewParticleEmitter`, token parser, all `HoNewParticleEvent_*` subclasses |
+| `src/HoBaram/HoNewParticleMgr.h/.cpp` | `HoNewParticleResMgr` (script cache), `HoNewParticleMgr` (pool of `HoNewParticleEmitter`), global `g_NewParticleResMgr` / `g_NewParticleMgr` — defined at `src/client/HoBaram/HoNewParticleMgr.cpp:12-13` |
+| `src/client/HoBaram/HoMinMax.h` | `HoMinMax<T>` template — min/max range with `GetRandomNumInRange()`; used pervasively in particle parameters |
+| `src/client/HoBaram/HoNewParticleLinkHeader.h` | Lightweight include bridge for new-particle classes |
+| `src/client/HoBaram/AssaParticle.h` | Declares all "Assa*" composite-effect classes that inherit `cASSAEFFECT` (from sinbaram) or `cASSAFACE` |
+| `src/client/HoBaram/AssaParticle.cpp` | Implements the `AssaParticle*` / `AssaSkill3*` / `ParkAssa*` effect classes |
+| `src/client/HoBaram/hoAssaParticleEffect.h` | Public API: ~200 free functions (`AssaParticle_*`, `ParkAssaParticle_*`, `SkillSaint*`, etc.) that gameplay code calls to trigger named effects |
+| `src/client/HoBaram/hoAssaParticleEffect.cpp` | Implements all `AssaParticle_*` public functions; also `GetAssaEffect()`, `StopAssaCodeEffect()`, `GetAssaUseEffect()`, `GetAssaContinueSkill()`, `AddAssaCodeEffectTime()` (~6 157 lines) |
+| `src/client/sinbaram/AssaEffect.h` | Defines `cASSAEFFECT`, `cASSAFACE`, `cASSAMESH`, `MOVECODE` flags, and `SetAssaEffect()` — the base layer for old-gen effects (cross-system; see `src/sinbaram/`) |
+| `src/client/sinbaram/sinSkill.h` | Declares `sSKILL` struct and `extern sSKILL ContinueSkill[10]` — the active-skill array queried by `GetAssaContinueSkill()` |
+| `src/HoBaram/NewEffect/HoEffectMain.h/.cpp` | `HoEffectMain` — Lua-script runner; exposes `LuaBegin/End/Init*` C++ callbacks called from Lua; loads `HoEffectGroup` trees |
+| `src/HoBaram/NewEffect/HoEffectManager.h/.cpp` | `HoEffectManager` (singleton), `HoEffectTypeInterface` and all its subtypes — manages lifetime of NewEffect objects |
+| `src/HoBaram/NewEffect/HoEffectController.h/.cpp` | `HoEffectModelControllerInterface`, `HoEffectTextureController`, `HoEffectBillboardAxialController`, `HoEffectMeshController`, `HoEffectParticleController`, `HoEffectGroup`, bounding-volume classes |
+| `src/HoBaram/NewEffect/HoEffectModel.h/.cpp` | `HoEffectModelInterface`, `HoEffectTextureModel`, `HoEffectBillboardAxialModel`, `HoEffectMeshModel`, `HoEffectLineListModel`, `HoEffectTextureNameProperty` |
+| `src/HoBaram/NewEffect/HoEffectResMgr.h/.cpp` | `HoEffectResManager` (singleton) — texture/mesh resource cache for NewEffect |
+| `src/HoBaram/NewEffect/HoNewEffectFunction.h/.cpp` | Thin wrappers like `SkillArchMageMeteo`, `SkillMetalionSphere`, `CelestialChainLighting` that wire class-4-skill calls into `HoEffectManager` |
+| `src/HoBaram/NewEffect/Script/PiScript.h/.cpp` | Lua VM bridge; `PiScript::RunScriptFile()` executes Lua scripts that call back into `HoEffectMain`; also registers all Lua global functions via `RegisterFunction()` |
+| `src/HoBaram/NewEffect/Script/PiScriptLuaCommand.h/.cpp` | C implementations of each Lua callback (`luaCommand_Begin`, `luaCommand_End`, `luaCommand_InitPos`, etc.) |
+| `bin/Client/Effect/AnimationData/*.ini` | Per-sprite animation sequences (frames, delays, alpha) consumed by `HoAnimDataMgr::SequenceLoad` |
+| `bin/Client/Effect/ImageData/*.ini` | Texture atlases / animated texture strips consumed by `HoAnimDataMgr::ImageLoad` |
+| `bin/Client/Effect/Particle/Script/*.part` | New-generation particle emitter scripts consumed by `HoNewParticleResMgr::LoadScript` |
+| `bin/Client/Effect/NewEffect/*.lua` | Lua effect-group scripts consumed by `HoEffectMain::LoadScript` |
+
+---
+
+## Layer 1 — Legacy Billboard / Primitive Effects
+
+### `HoEffectObject` (base)
+**File:** `src/client/HoBaram/HoEffect.h:11`
+
+```cpp
+class HoEffectObject
+```
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `WorldX/Y/Z` | `float` | World-space anchor |
+| `LocalX/Y/Z` | `float` | Local offset added to World for final position |
+| `StartFlag` | `int` | Active flag; `0` = dead, non-zero = active |
+| `ClassID` | `int` | `CLASS_NONE` (10000), `CLASS_PRIMITIVE_BILLBOARD` (20000), `CLASS_PAT` (30000), `CLASS_ID_PARTICLE_DEST` (40000) |
+| `SkillCode` | `int` | Skill/effect numeric code, used for lookup by `GetAssaCodeEffect` |
+| `Parent` | `HoEffectObject*` | Optional parent; child follows parent position |
+
+Key virtual methods: `Main()` (update), `Draw(x,y,z,ax,ay,az)` (render), `SetEffectEnd()` (clears `StartFlag`), `GetPos()` (returns world+local as `POINT3D`), `GetSkillCode()`, `SetSkillCode(int)`.
+
+### `HoPrimitiveBillboard`
+**File:** `src/client/HoBaram/HoEffect.h:164`
+
+Camera-aligned sprite quad. Loaded from an `.ini` animation sequence via `StartBillRect()`. Optionally driven by a `HoPhysicsObject` for linear or particle motion.
+
+Key fields: `AniDataIndex` (index into `AnimDataMgr.SequenceDataBuffer`), `AniType` (`ANI_NONE`=0 / `ANI_ONE`=100 / `ANI_LOOP`=300), `WorkState` (bitmask: `PRIMITIVE_DEFAULT_RECT`=1, `PRIMITIVE_PATH_RECT`=2, `MOVE_LINE`=0x10, `MOVE_PARTICLE`=0x20, etc.), `CurrentBlendValue`/`BlendStep` (fade), `SizeWidth`/`SizeHeight`, `DirectionVelocity`.
+
+`Draw()` at `src/client/HoBaram/HoEffect.cpp:1028` sets the material frame from `AnimDataMgr`, pushes a `smFACE2D` into `smRender`, clips and rasterizes via Direct3D Immediate Mode.
+
+WorkState bitmask constants (defined at `src/client/HoBaram/HoEffect.h:144`):
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| `PRIMITIVE_DEFAULT_RECT` | 0x1 | Basic camera-facing billboard |
+| `PRIMITIVE_DEFAULT_RECT_STRETCH` | 0x8 | Stretched from center |
+| `PRIMITIVE_PATH_RECT` | 0x2 | Moves along a path |
+| `PRIMITIVE_PATH_RECT_STRETCH` | 0x4 | Path-following, stretched |
+| `MOVE_LINE` | 0x10 | Linear movement |
+| `MOVE_PARTICLE` | 0x20 | Particle-style movement |
+| `MOVE_ANGLE` | 0x40 | Angle-based rotation movement |
+
+### `HoEffectPat`
+**File:** `src/client/HoBaram/HoEffect.h:365`
+
+Animates a `smPAT3D` mesh object (a loaded `.smd`/`.pat` binary model). Used for skill-projectile mesh animation (e.g., Hawk, Falcon, Meteo impact mesh).
+
+### `HoEffectPatHawk` / `HoEffectPatFalcon`
+**File:** `src/client/HoBaram/HoEffect.h:421`, `:451`
+
+Specialized `HoEffectPat` variants for Scout Hawk and Falcon skills. `HoEffectPatFalcon` has a state machine: `FALCON_GATE_START` → `FALCON_START` → `FALCON_KEEP_ON` → `FALCON_ATTACK` → `FALCON_TURN_*`.
+
+### `HoNewEffectChrMove`
+**File:** `src/client/HoBaram/HoEffect.h:818`
+
+A layer-1 object (inherits `HoEffectObject`) that follows a character and manages a new-particle emitter. Fields: `Character` (`smCHAR*`), `PartEmitterID` (slot in `g_NewParticleMgr`), `LiveCount`, `MyCharacterFlag`, `FlagShow`. `Start(smCHAR* chr, int skillCode, int liveCount)`.
+
+### `HoEffectMgr`
+**File:** `src/client/HoBaram/HoEffect.h:761`, singleton defined at `src/client/HoBaram/HoEffect.cpp:12879`
+
+The central manager for legacy billboard effects. Holds:
+
+| Buffer | Capacity | Purpose |
+|--------|----------|---------|
+| `EffectZSortBuffer[]` | 500 (`MAX_EFFECTOBJECT_BUFFER`) | Effects that need Z-sorting (BMP sprites) |
+| `EffectObjectBuffer[]` | 500 | Effects that don't need Z-sort (TGA / additive) |
+| `EffectTimeObjectBuffer[]` | 500 | `HoEffectTime` delayed-play containers |
+| `MaterialNum[]` | 100 (`MAX_MATERIAL_NUM`) | Loaded material handles |
+| `PatObj[]` | 100 (`MAX_OBJECT_NUM`) | Loaded `smPAT3D` mesh handles |
+
+Global singleton: `extern HoEffectMgr EffectMgr;` declared at `src/client/HoBaram/HoEffect.h:907`, defined at `src/client/HoBaram/HoEffect.cpp:12879`.
+
+Public `Start()` overloads dispatch by effect-code integer to instantiate the correct `HoEffectObject` subclass into a free buffer slot:
+
+```cpp
+// src/client/HoBaram/HoEffect.h:795-814
+int Start(int x, int y, int z, int effectType, int level = 1);
+int Start(int x, int y, int z, int sizeX, int sizeY, int effectType);
+int Start(int x, int y, int z, int r, int g, int b, int a, int effectType);
+int Start(int x, int y, int z, int effectType, smCHAR *character);
+int Start(int x, int y, int z, int effectType, HoEffectObject *parent);
+int StartSkillDest(int x, int y, int z, int destX, int destY, int destZ, int skillType, int level);
+int StartSkill(int x, int y, int z, int angleX, int angleY, int angleZ, int skillType, int level);
+int StartMonsterDest(POINT3D current, POINT3D dest, int effectType);
+int StartChrState(smCHAR *chr, int effectType, int liveCount);
+```
+
+`EmptyObjectBufferIndex()` (line 3654), `EmptyZSortBufferIndex()` (line 3664), `EmptyTimeObjectBufferIndex()` (line 3674) — private helpers that find a free slot. Return -1 if full.
+
+### `hoChrInfoObject` and `ChrInEffectObject`
+**File:** `src/client/HoBaram/HoEffect.h:754`
+
+```cpp
+struct hoChrInfoObject {
+    HoEffectObject *object;
+    smCHAR *character;
+};
+extern hoChrInfoObject ChrInEffectObject[100]; // CHR_IN_EFFECT_OBJECT_MAX=100
+```
+
+Used to associate ongoing billboard effects with specific characters for lookup.
+
+### Global free functions
+**File:** `src/client/HoBaram/HoEffect.h:873`
+
+Gameplay code calls these wrappers rather than `EffectMgr.Start()` directly:
+
+```cpp
+int InitEffect();                                          // loads all AnimDataMgr resources
+int MainEffect();                                          // ticks all 4 layers
+int DrawEffect(int x, int y, int z, int ax, int ay, int az); // draws all 4 layers
+int StartEffect(int x, int y, int z, int effecType, int level = 1);
+int StartEffect(int x, int y, int z, int sizeX, int sizeY, int effectType);
+int StartEffect(int x, int y, int z, int r, int g, int b, int a, int type);
+int StartEffect(int x, int y, int z, int effectType, smCHAR *character);
+int StartEffect(int x, int y, int z, char *iniName);       // direct .ini load
+int StartChildEffect(int x, int y, int z, int effectType, HoEffectObject *parent);
+int StartTerrainEffect(int x, int y, int z, int effectType);
+int StartSkillDest(int x, int y, int z, int destX, int destY, int destZ, int skillType, int level=0);
+int StartSkill(int x, int y, int z, int angleX, int angleY, int angleZ, int skillType, int level=0);
+int StartEffectMonsterDest(int x, int y, int z, int destX, int destY, int destZ, int effectType);
+int StartEffectMonster(int x, int y, int z, int effectType);
+int StartEffectChrState(smCHAR *chr, int effectType, int liveCount);
+int StartTracker(POINT3D currentPos, POINT3D destPos);
+```
+
+These delegate to `EffectMgr.Start*()`. Source usage: ~192 calls in `src/shared/character.cpp`.
+
+---
+
+## Layer 1 — `HoAnimData`: Animation Sequence Data
+
+### `hoAnimFrame`
+**File:** `src/client/HoBaram/HoAnimData.h:29`
+
+Per-frame data loaded from `.ini` files under `bin/Client/Effect/AnimationData/`.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `ImageNum` | `unsigned short` | Which atlas frame to display |
+| `Delay` | `unsigned short` | Frame hold time in ticks |
+| `AlphaValue` | `BYTE` | Per-frame alpha value (mapped from `BlendValue` ini key) |
+| `SizeWidth` | `unsigned short` | Width (used as both width and height in `INFO_ONESIZE` mode) |
+| `SizeHeight` | `unsigned short` | Height override |
+| `Angle` | `float` | Per-frame rotation angle in degrees (-360 to 360) |
+| `ColorRValue`/`G`/`B` | `BYTE` | Per-frame RGB tint |
+
+`InfoFlag` controls which fields are active: `INFO_DEFAULT` (image+delay+alpha), `INFO_ONESIZE` (adds size), `INFO_ONESIZEANGLE` (adds angle).
+
+### `.ini` file format for AnimationData
+
+Example: `bin/Client/Effect/AnimationData/NormalHit1.ini`
+
+```ini
+[ANIMATION]
+BlendType       = 2          ; smMaterial blend mode
+DataFile        = Hit1.ini   ; ImageData ini file to use (looked up by name)
+ImageNum        = 0,1,2,2,2  ; frame indices (comma-separated)
+Delay           = 3,3,4,8,8  ; per-frame delay ticks
+BlendValue      = 180,200,220,100,10  ; per-frame alpha values → AnimFrame[n].AlphaValue
+StartBlendValue = 100        ; initial alpha
+Size            = 30,40,50,10,5   ; per-frame size (width=height when INFO_ONESIZE)
+Angle           = 0,30,60,90,0    ; per-frame rotation (optional)
+```
+
+Parser: `HoAnimSequenceData::Load()` at `src/client/HoBaram/HoAnimData.cpp:46`. Uses `GetPrivateProfileString`/`GetPrivateProfileInt`.
+
+**Key: `BlendValue` → `AlphaValue`** — despite the name "BlendValue" in the .ini, it maps directly to the per-frame `AlphaValue` byte (`src/client/HoBaram/HoAnimData.cpp:160`).
+
+### `HoAnimDataMgr`
+**File:** `src/client/HoBaram/HoAnimData.h:118`
+
+Global singleton: `HoAnimDataMgr AnimDataMgr;` defined at `src/client/HoBaram/HoAnimData.cpp:10`.
+
+Capacity: `MAX_IMAGEDATA_BUFFER`=100 `HoAnimImageData` + `MAX_SEQUENCEDATA_BUFFER`=100 `HoAnimSequenceData`.
+
+Loading call pattern in `InitEffect()` (`src/client/HoBaram/HoEffect.cpp:12883`):
+```cpp
+AnimDataMgr.Init();
+AnimDataMgr.ImageLoad("Effect\\ImageData\\Hit1.ini");
+AnimDataMgr.SequenceLoad("Effect\\AnimationData\\NormalHit1.ini");
+```
+
+`GetSearchSequenceData(name)` does a linear scan by filename; the returned index is stored as `AniDataIndex` in billboard objects.
+
+---
+
+## Layer 2 — Old-Gen `cASSAEFFECT` (sinbaram layer)
+
+### `cASSAEFFECT`
+**File:** `src/client/sinbaram/AssaEffect.h:57`
+
+The base class for all "Assa" sinbaram-style sprite effects. Instances live in the global C-style pool:
+
+```cpp
+// src/client/sinbaram/AssaEffect.h:523-524
+extern int Assa;                           // most-recently-allocated slot index
+extern cASSAEFFECT *cAssaEffect[5000];     // pool of 5000 raw pointers (cASSAEFFECT_MAX=5000)
+```
+
+Key fields:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `MOVECODE` | `DWORD` | Movement mode bitmask (see `ASSA_*` constants) |
+| `MOVECODESUB` | `DWORD` | Secondary code when main is already set |
+| `CODE` | `DWORD` | Effect identity code; used for lookup/stop |
+| `Time` | `int` | Current tick count |
+| `Max_Time` | `int` | Total lifetime in ticks (70 ticks = 1 second) |
+| `Bone` | `int` | Bone attachment index |
+| `szFileName[128]` | `char[]` | Texture filename |
+| `Power` | `int` | Effect power level |
+| `Face` | `smFACE2D` | 2D sprite face descriptor |
+| `PatMesh` | `smPAT3D*` | Optional 3D mesh |
+| `Mat` | `int` | Material number |
+| `Obj` | `smOBJ3D*` | Optional object reference |
+| `Posi` | `POINT3D` | World position |
+| `Angle` | `POINT3D` | Orientation |
+| `DesPosi` | `POINT3D` | Destination (for `ASSA_MOVE`) |
+| `MoveSpeed` | `POINT3D` | Per-tick movement delta |
+| `GatherSpeed` | `int` | Speed for `ASSA_MOVE_GATHER` |
+| `Gravity` | `int` | Gravity value |
+| `pChar` | `smCHAR*` | Attached character (source) |
+| `desChar` | `smCHAR*` | Destination character |
+| `Color` / `BackUpColor` | `sASSACOLOR` | RGBA color state {R,G,B,A} |
+| `Size` / `ReSize` | `sASSASIZE` | Sprite dimensions {SameSize, w, h} and resize animation |
+| `FACE_TYPE` | `int` | `ASSAFACE_BILLBOARD`=0, `ASSAFACE_WORLD`=1, `ASSAFACE_SCALE`=2, `ASSAFACE_TRACE`=3 |
+| `AniCount`/`AniDelayTime`/`AniMaxCount`/`AniMatIndex[10]`/`AniReverse` | various | Frame animation state |
+| `NotFadeIn` / `NotFadeOut` | `int` | Disable fade-in/fade-out |
+| `AlphaAmount` / `MaxAlphaAmount` | `float`/`int` | Current and max alpha |
+| `Temp[10]` / `fTemp[10]` | `int[]`/`float[]` | Scratch for subclass-specific state |
+| `cAssaTrace` | `cASSATrace*` | Linked list for face trace rendering |
+| `MyPointerFlag` | `int` | Whether this effect belongs to the local player |
+
+**`MOVECODE` flag constants** (defined at `src/client/sinbaram/AssaEffect.h:14`):
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| `ASSA_ROTATE` | `0x0000000F` | Self-rotation |
+| `ASSA_MOVE` | `0x000000F0` | Linear movement |
+| `ASSA_ANGLE_ROTATE` | `0x00000F00` | Angular rotation |
+| `ASSA_CHAR_POSI` | `0x0000F000` | Track character position |
+| `ASSA_MOVE_ANGLE_SPEED` | `0x000F0000` | Move at angle+speed |
+| `ASSA_DECRESIZE` | `0x00F00000` | Scale decreasing animation |
+| `ASSA_INCRESIZE` | `0x0F000000` | Scale increasing animation |
+| `ASSA_MOVE_GATHER` | `0xF0000000` | Attract-to-center particle |
+| `ASSA_MOVE_SPREAD` | `0x70000000` | Outward spread (exception bit pattern) |
+| `ASSA_MOVE_RANDOM_ROTATE` | `0x70000001` | Ball rotate (exception) |
+
+The constructor zero-initializes all fields via `memset(this,0,...)` and allocates one `cASSATrace` node.
+
+### `cASSAFACE` (inline `Main` + `Draw`)
+**File:** `src/client/sinbaram/AssaEffect.h:187`
+
+Inherits `cASSAEFFECT`. `Main()` handles fade-in/fade-out over the first and last 25.5% of `Max_Time`, and steps through the `AniMatIndex[]` array at `AniDelayTime` intervals. `Draw()` submits a `smFACE2D` to `smRender` using the Direct3D Immediate Mode path.
+
+### `cASSAMESH`
+**File:** `src/client/sinbaram/AssaEffect.h:358`
+
+Inherits `cASSAEFFECT`. `Main()` animates a `smPAT3D` mesh with fade-in/fade-out. `Draw()` renders via `PatMesh->RenderD3D()`.
+
+### `SetAssaEffect()`
+**File:** `src/client/sinbaram/AssaEffect.h:488`
+
+```cpp
+int SetAssaEffect(int MaxTime, char *FileName, smCHAR *pChar, POINT3D *pPosi,
+                  int AddHeight=0, int BlendType=0);
+```
+
+Allocates a slot in `cAssaEffect[]`, loads the texture, sets `Assa` to the index, returns the index. Callers then configure `cAssaEffect[Assa]->MOVECODE`, `MoveSpeed`, `Size`, etc. directly.
+
+### Pool management functions
+**File:** `src/client/HoBaram/hoAssaParticleEffect.cpp`
+
+```cpp
+int  GetAssaEffect();                                      // line 6089: find first NULL slot in pool; returns -1 if full
+int  StopAssaCodeEffect(smCHAR *pChar, int code, int setTime=0); // line 6058: accelerate effect to near-end
+BOOL GetAssaUseEffect(smCHAR *pChar, int code);           // line 5989: check if pChar has effect with code active
+bool GetAssaContinueSkill(int skillCode);                  // line 5995: check ContinueSkill[] table
+bool AddAssaCodeEffectTime(smCHAR *pChar, int code, int time); // line 6037: extend/reset effect lifetime
+```
+
+`StopAssaCodeEffect` scans the full pool for entries where `pChar` matches and `CODE == code`, then sets:
+- `Time = Max_Time - 70*4` when `setTime==0` (forces fade-out with ~4 seconds left)
+- `Time = Max_Time - setTime` otherwise
+
+`AddAssaCodeEffectTime` resets `Time` to `0` and sets `Max_Time = time` for matching entries — used to extend or refresh persistent buff effects without re-creating them.
+
+`GetAssaContinueSkill` iterates `ContinueSkill[0..9]` (declared `extern sSKILL ContinueSkill[10]` at `src/client/sinbaram/sinSkill.h:570`) and returns `true` if any entry has `Flag != 0` and `CODE == skillCode`. This bridges effect layer 2 to the sinbaram skill system.
+
+---
+
+## Layer 2 — `Assa*` Composite Effect Classes
+
+These classes in `src/client/HoBaram/AssaParticle.h` inherit from `cASSAEFFECT` (or `cASSAFACE`) and add multi-component orchestration. They are instantiated by the `AssaParticle_*` free functions and stored in `cAssaEffect[]` like any other effect.
+
+### `cASSAPARTSHOT`
+**File:** `src/client/HoBaram/AssaParticle.h:30`
+
+Projectile effect (Laser, Spark, Water, Fire, Ice, BigFire, ChainLighting). Contains `ShootingAngle`, `DestAngle`, `Velocity`, `ChainLightingFlag`, `CharList[20]`. Shot-type constants: `ASSA_SHOT_LASER`=100, `ASSA_SHOT_SPARK`=120, ..., `ASSA_SHOT_PARKSPARK`=200. The `SetChainLighting(smCHAR**, count)` method enables chain-lightning behavior.
+
+### `cASSAPARTSPARK`
+**File:** `src/client/HoBaram/AssaParticle.h:66`
+
+Spark/burst effect with radial spread.
+
+### `cASSAChar`
+**File:** `src/client/HoBaram/AssaParticle.h:125`
+
+Persistent character-body effect (enchant glow, class-up particle, etc.). Stores up to 3 `EnchantPartNum[]` particle IDs. `Start(smCHAR*, int code, int maxTime, float delay)`. Code constants are the `ENCHANT_WEAPON*` / `HOLY_ACTION` / etc. values defined at `src/client/HoBaram/AssaParticle.h:88`.
+
+**Code constant table** (`src/client/HoBaram/AssaParticle.h:88`):
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| `ENCHANT_WEAPON` | 80 | Base weapon enchant glow |
+| `ENCHANT_WEAPON_FIRE` | 100 | Fire enchant |
+| `ENCHANT_WEAPON_ICE` | 200 | Ice enchant |
+| `ENCHANT_WEAPON_LIGHT` | 300 | Lightning enchant |
+| `ENCHANT_MEMBER_JIN` | 400 | Member Jin enchant |
+| `IMPULSION_LIGHT` | 500 | Impulsion Light effect |
+| `HOLY_ACTION` | 700 | Holy action body glow |
+| `DRASTIC_ACTION` | 750 | Drastic action body glow |
+| `HOLY_VALOR_JANG` | 800 | Holy Valor (caster) |
+| `HOLY_VALOR_MEMBER` | 900 | Holy Valor (party member) |
+| `DRASTIC_SPIRIT_JANG` | 1000 | Drastic Spirit (caster) |
+| `DRASTIC_SPIRIT_MEMBER` | 1100 | Drastic Spirit (member) |
+| `WINDY_ACTION` | 1200 | Windy action |
+| `HOLY_MIND_ATTACK` | 1300 | Holy Mind Attack |
+| `STOP_PART_FLAG` | 1399 | Sentinel: marks end of persistent-part range |
+| `AGING_BODY` | 1400 | Aging Body debuff visual |
+| `FURY_EYE1` | 1401 | Fury monster eye effect |
+| `CLAN_MONSTER_PART1` | 1402 | Clan monster body particle |
+| `PIGON_HAND_FIRE` | 1403 | Pigon hand fire |
+| `CLASS_UP_PART1` | 1404 | Class-up weapon glow |
+| `IRON_MONSTER_CHAINGOLEM1` | 1405 | Chain Golem body effect |
+| `IRON_MONSTER_RUNIC_GUARDIAN_HAND1` | 1406 | Runic Guardian hand |
+| `SHELLTOM_WEAPON` | 1407 | Shelltom weapon glow |
+| `ICE_MONSTER_CHAOSKARA_STAFF` | 1408 | Chaos Kara staff ice |
+| `ICE_MONSTER_VALENTO_BODY` | 1409 | Valento body ice |
+| `MONSTER_SPIDERTROOPER` | 1410 | Spider Trooper |
+| `EFFECT_FIRECRACKER` | 1411 | Firecracker event effect |
+| `MONSTER_KELVEZU_CIRCLE` | 1412 | Kelvezu circle |
+
+### `cAssaTraceCharMeshParticle`
+**File:** `src/client/HoBaram/AssaParticle.h:193`
+
+Traces a mesh that follows a character. `AttachFlag` controls whether position is locked to the character each frame. `LiveTime=-1` means perpetual. Used for persistent weapon or body trails.
+
+### `cAssaMotionBlur`
+**File:** `src/client/HoBaram/AssaParticle.h:260`
+
+Records two mesh bone positions (`SearchObj1`, `SearchObj2`) and renders a stretched quad between them for a sword-blur effect. `Alpha`, `StartDelay`, and `Scale` control appearance. Default `liveTime`=140 ticks.
+
+### Third-tier skill effect classes
+
+All named `AssaSkill3*` in `src/client/HoBaram/AssaParticle.h`. Each encapsulates one complex skill visual:
+
+| Class | Skill |
+|-------|-------|
+| `AssaSkill3Concentration` | Fighter concentration aura |
+| `AssaSkill3SwiftAxe` | Fighter Swift Axe blur |
+| `AssaSkillWeaponMotionBlur` | Generic weapon motion blur |
+| `AssaSkill3BombShot` | Archer Bomb Shot projectile |
+| `AssaSkill3BombShotExplision` | Bomb Shot explosion |
+| `AssaSkill3ElementalShot` | Elemental Shot (Fire/Lightning) |
+| `AssaSkill3Perforation` | Archer Perforation arrow |
+| `AssaSkill3MetalArmor` | Mechanic Metal Armor mesh |
+| `AssaSkill3SparkShield` | Mechanic Spark Shield |
+| `AssaSkill3Vanish` | Mechanic Vanish |
+| `AssaSkill3EnergyShield` | Magician Energy Shield |
+| `AssaSkill3EnergyShieldDefence` | Energy Shield hit response |
+| `AssaSkill3SpiritElemental` | Magician Spirit Elemental |
+| `AssaSkill3DancingSword` | Magician Dancing Sword (state machine) |
+| `AssaSkill3DivineInhalation` | Knight Divine Inhalation |
+| `AssaSkill3HolyIncantationShot` | Knight Holy Incantation projectile |
+| `AssaSkill3HolyIncantationPart` | Knight Holy Incantation body |
+| `AssaSkill3HolyIncantationPartHand` | Knight Holy Incantation hand glow |
+| `AssaSkill3FlameBrandish` | Knight Flame Brandish (7 particles) |
+| `AssaSkill3VigorBall` | Priestess Vigor Ball |
+| `AssaSkill3ResurrectionShot` | Priestess Resurrection Shot |
+| `AssaSkill3ResurrectionPart` | Resurrection body particle |
+| `AssaSkill3Extinction` | Priestess Extinction |
+| `AssaSkillVirtualLifeMember` | Priestess Virtual Life member |
+| `AssaSkillTriumphOfValhallaPart` | Atalanta Triumph of Valhalla aura |
+| `AssaSkillTriumphOfValhallaShot` | Triumph of Valhalla shot |
+| `AssaSkill3LightingJavelin` | Atalanta Lightning Javelin |
+| `AssaSkill3StormJavelin` | Atalanta Storm Javelin |
+| `AssaSkill3SplitJavelin` | Atalanta Split Javelin |
+| `AssaRunicGuardianShot` | Runic Guardian monster shot |
+| `AssaRunicGuardianBossSkill` | Runic Guardian Boss skill |
+| `AssaRunicGuardianBossShot` | Runic Guardian Boss shot |
+| `AssaRunicGuardianBossHit` | Runic Guardian Boss hit chain |
+| `AssaSkyParticle` / `AssaSkyMeteoParticle` | Sky/Meteo area particles |
+| `AssaShelltomShot` / `AssaShelltomUpWeapon*` | Shelltom monster projectiles/weapon glows |
+| `ParkAssaChaosKaraMeteo` | Chaos Kara Meteo |
+| `ParkAssaLizardfolk` | Lizardfolk projectile mesh |
+| `AssaClassUpWeapon` | Class-up weapon particle group |
+| `AssaNatureSnow` | Nature snow ambient |
+
+### `hoAssaParticleEffect` free functions
+
+**File:** `src/client/HoBaram/hoAssaParticleEffect.h`
+
+This is the public API for triggering Assa effects. Each function typically:
+1. Calls `GetAssaEffect()` to reserve a slot in `cAssaEffect[]`.
+2. `new`s the appropriate `cASSAEFFECT` subclass.
+3. Calls `->Start(...)` on it.
+4. Assigns `cAssaEffect[i] = effect`.
+
+Selected examples:
+
+```cpp
+// Simple positioned particles
+int  AssaParticle_LineIn(POINT3D*, char* texName, int continueTime, int speed);
+int  AssaParticle_LineOut(POINT3D*, char* texName, int continueTime, int speed);
+
+// Skill/buff body effects
+int  AssaParticle_HolyValor_Jang(smCHAR*, int maxTime);
+int  AssaParticle_EnchantWeaponFireJang(smCHAR*, int maxTime);
+int  AssaParticle_Windy(smCHAR*, int maxTime);
+
+// Shot projectiles
+int  AssaParticle_LightShot(POINT3D* pPosi, POINT3D* pDesti);
+int  AssaParticle_FireShot(POINT3D*, POINT3D*);
+int  AssaParticle_IceShot(POINT3D*, POINT3D*);
+
+// Monster effects
+void AssaParticle_MonsterPigonHand(smCHAR*);
+void AssaParticle_MonsterIronRunicGuardian(smCHAR*, smCHAR* destChar);
+
+// Class 4 (newest) skills — note: these are defined in hoAssaParticleEffect.cpp,
+// NOT in HoNewEffectFunction.cpp (which has a separate CelestialChainLighting without the prefix)
+void SkillCelestialChainLighting(smCHAR** pCharList, int charCount); // line 693
+void SkillArchMageFlameWave(smCHAR*);
+void SkillMetalionSphere(smCHAR*, float time, float attackTime);     // in HoNewEffectFunction.cpp
+```
+
+**Note:** `SkillCelestialChainLighting` (`hoAssaParticleEffect.cpp:693`) uses `cASSAPARTSHOT` with `ASSA_SHOT_SPARK` and sets chain-lighting via `SetChainLighting()`. It is separate from `CelestialChainLighting` (no `Skill` prefix) in `HoNewEffectFunction.cpp:663`, which uses `HoEffectType_Attach_AvaterToAvater` and `g_NewParticleMgr`.
+
+---
+
+## Layer 3 — New-Generation Script-Driven Particles
+
+### `HoNewParticle`
+**File:** `src/client/HoBaram/HoNewParticle.h:445`
+
+Individual particle state. All fields are floats. Key fields:
+
+| Field | Meaning |
+|-------|---------|
+| `Weight` | Gravity multiplier |
+| `Size` / `SizeStep` | Size and per-tick delta |
+| `SizeExt` / `SizeExtStep` | Tail-trace length for `TYPE_FOUR` |
+| `LifeTime` / `Age` | Lifetime in seconds and elapsed age |
+| `EventTimer` | Separate timer for event triggering |
+| `Color` / `ColorStep` | RGBA and per-tick delta |
+| `WorldPos` | Emitter-relative world origin |
+| `LocalPos` / `Dir` / `DirStep` | Local position, velocity, acceleration |
+| `PartAngle` / `LocalAngle` | Per-particle and local rotation |
+| `TraceList` | `std::list<D3DVECTOR>` for `TYPE_FOUR` trace segments |
+| `CurrentEvent` | Iterator into `HoNewParticleEventSequence::Events` |
+
+`inline bool Main(float timeDelta, int partType)` (`src/client/HoBaram/HoNewParticle.h:545`) integrates position, color, size, angles, and handles `TYPE_FOUR` trace recording. Returns `false` when dead (`Age >= LifeTime`).
+
+**Particle types** (`ParticleType` enum, defined at `src/client/HoBaram/HoNewParticle.h:436`):
+
+| Constant | Meaning |
+|----------|---------|
+| `TYPE_ONE` | Camera-facing billboard |
+| `TYPE_TWO` | World-aligned, floats upward |
+| `TYPE_THREE` | Camera Y-axis only billboard |
+| `TYPE_FOUR` | Trace ribbon; `SizeExt` controls trace length |
+
+### `HoNewParticleEvent_*` classes
+**File:** `src/client/HoBaram/HoNewParticle.h:110+`
+
+Each subclass modifies one particle property at a given time:
+
+| Class | `EVENT_ID` constant | Value | Property modified |
+|-------|---------------------|-------|-------------------|
+| `HoNewParticleEvent_Alpha` | `EVENT_ID_ALPHA` | 0x01 | Alpha only |
+| `HoNewParticleEvent_Color` | `EVENT_ID_COLOR` | 0x02 | Full RGBA color |
+| `HoNewParticleEvent_RedColor` | `EVENT_ID_REDCOLOR` | 0x03 | Red channel |
+| `HoNewParticleEvent_GreenColor` | `EVENT_ID_GREENCOLOR` | 0x04 | Green channel |
+| `HoNewParticleEvent_BlueColor` | `EVENT_ID_BLUECOLOR` | 0x05 | Blue channel |
+| `HoNewParticleEvent_Velocity` | `EVENT_ID_VELOCITY` | 0x07 | 3D velocity |
+| `HoNewParticleEvent_VelocityX/Y/Z` | `EVENT_ID_VELOCITY[X/Y/Z]` | 0x08/0x09/0x0A | Individual axis velocity |
+| `HoNewParticleEvent_EventTimer` | `EVENT_ID_EVENTTIMER` | 0x12 | Resets `EventTimer` (for looping events) |
+| `HoNewParticleEvent_Size` | `EVENT_ID_SIZE` | 0x13 | `Size` |
+| `HoNewParticleEvent_PartAngle` | `EVENT_ID_PART_ANGLE` | 0x14 | Particle self-rotation |
+| `HoNewParticleEvent_PartAngleX/Y/Z` | `EVENT_ID_PART_ANGLE[X/Y/Z]` | 0x15/0x16/0x17 | Per-axis rotation |
+| `HoNewParticleEvent_SizeExt` | `EVENT_ID_SIZEEXT` | 0x18 | `SizeExt` (trace length) |
+| `HoNewParticleEvent_LocalAngle` | `EVENT_ID_LOCAL_ANGLE` | 0x19 | Local rotation |
+| `HoNewParticleEvent_LocalAngleX/Y/Z` | `EVENT_ID_LOCAL_ANGLE[X/Y/Z]` | 0x20/0x21/0x22 | Per-axis local rotation |
+
+Events marked `IsFade()` have a `NextFadeEvent` pointer to the subsequent event of the same type; `DoItToIt()` interpolates between them over time. Events are sorted by `ActualTime` via `SortEvents()`.
+
+### `HoNewParticleEventSequence`
+**File:** `src/client/HoBaram/HoNewParticle.h:796`
+
+One emitter "sequence" (think: one emitter within a particle system). Key fields:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `Events` | `vector<HoNewParticleEvent*>` | Sorted event list |
+| `EmitRate` | `HoMinMax<float>` | Particles per second (range) |
+| `Lifetime` | `HoMinMax<float>` | Per-particle lifetime in seconds |
+| `Loops` | `int` | 0 = infinite, N = emit N×NumParticles total then stop |
+| `NumParticles` | `int` | Pool capacity |
+| `SpawnDir` | `HoMinMax<D3DVECTOR>` | Initial direction range |
+| `EmitRadius` | `HoMinMax<D3DVECTOR>` | Spawn offset from emitter origin |
+| `Gravity` | `HoMinMax<D3DVECTOR>` | Gravity vector range |
+| `StrTexFileName` | `string` | Texture file path |
+| `SrcBlendMode`/`DestBlendMode` | `int` | D3D blend mode (mapped from `BLEND_*` constants) |
+| `ParticleType` | `int` | `TYPE_ONE..TYPE_FOUR` |
+| `DelayRunningTime` | `float` | Seconds to wait before first emit |
+| `FastStopFlag` | `bool` | Force-kill all particles quickly |
+
+`Main(elapsedTime, timeDelta, pos, fadeStopFlag, attachPosFlag)` iterates alive particles, applies gravity, runs their events, and emits new particles.
+
+### `HoNewParticleEmitter`
+**File:** `src/client/HoBaram/HoNewParticle.h:1376`
+
+Owns a `vector<HoNewParticleEventSequence*>`. `Compile(const char* strScript)` tokenizes a text script and builds the sequence list. Key methods: `Start(startDelay)`, `FadeStop()`, `FastStop()`, `SetPos(D3DVECTOR)`, `SetAttachPos(D3DVECTOR)`.
+
+**Particle script text format** (`.part` files in `bin/Client/Effect/Particle/Script/`), parsed by `HoNewParticleEmitterTokenizer`:
+```
+ParticleSystem "name" <version> {
+  POSITION = (x, y, z)
+  EMITRATE = random(min, max)
+  LIFETIME = random(min, max)
+  NUMPARTICLES = N
+  LOOPS = N
+  GRAVITY = xyz(x, y, z)
+  DELAY = N
+  SOURCEBLENDMODE = BLEND_ADDCOLOR | BLEND_ALPHA | etc.
+  PARTICLETYPE = TYPE_ONE | TYPE_TWO | TYPE_THREE | TYPE_FOUR
+  EventSequence "seqname" {
+    SPAWNDIR = xyz(...)
+    EMITRADIUS = xyz(...)
+    TEXTURE = "filename.tga"
+    ...
+    initial SIZE = N
+    at 0.5 fade SIZE = M
+    at 1.0 final COLOR = color(r, g, b, a)
+  }
+}
+```
+
+Parser source: `HoNewParticleEmitter::Compile()` at `src/client/HoBaram/HoNewParticle.h:1539`.
+
+### `HoNewParticleMgr`
+**File:** `src/client/HoBaram/HoNewParticleMgr.h:61`
+
+Pool of up to `MAX_EMITTER`=150 `HoNewParticleEmitter` objects. Global: `HoNewParticleMgr g_NewParticleMgr` defined at `src/client/HoBaram/HoNewParticleMgr.cpp:13`.
+
+```cpp
+int  Start(char *fileName, POINT3D pos, float startDelay=0.f);    // looks up script by name
+int  Start(HoNewParticleScriptRes*, POINT3D, float);
+void SetPos(int partID, D3DVECTOR pos);        // update emitter world pos
+void SetAttachPos(int partID, D3DVECTOR pos);  // update + mark attached
+void SetStop(int partID);                      // graceful stop
+void SetFastStop(int partID);                  // immediate stop
+void SetAngle(int partID, POINT3D angle);
+bool GetRunning(int partID);
+void Main(float elapsedTime, float timeDelta);
+void Draw(int x, int y, int z, int ax, int ay, int az);
+```
+
+`Start()` at `src/client/HoBaram/HoNewParticleMgr.cpp:229` returns a slot index (`partID`) which callers must retain to `SetPos`/`SetFastStop`. The pool is a `std::vector<HoNewParticleEmitter>` with `reserve(MAX_EMITTER)`.
+
+### `HoNewParticleResMgr`
+**File:** `src/client/HoBaram/HoNewParticleMgr.h:29`
+
+Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=250 parsed token vectors). `LoadScript(char* path)` reads a `.part` file and calls `AddScript`. `FindScript(char* name)` does a linear name-match scan. Global: `HoNewParticleResMgr g_NewParticleResMgr` defined at `src/client/HoBaram/HoNewParticleMgr.cpp:12`.
+
+`SearchingAddTexture(const char* directory)` (`src/client/HoBaram/HoNewParticleMgr.cpp:125`) scans a directory with `FindFirstFile`/`FindNextFile` and calls `AddTexture()` for each file found. This pre-loads the texture name cache. **It is only called conditionally** when `#ifdef _EFFECT_RES_LOADING_` is defined and `HoEffectResLoadingFlag` is true (`src/client/HoBaram/HoEffect.cpp:13470-13474`). Under normal gameplay, textures are loaded on demand.
+
+---
+
+## Layer 4 — NewEffect Lua-Scripted Groups
+
+### Lua Script Format
+
+Scripts live in `bin/Client/Effect/NewEffect/*.lua`. They use C++ callbacks registered by `PiScript::RegisterFunction()` in `src/client/HoBaram/NewEffect/Script/PiScript.cpp:38`. Typical structure:
+
+```lua
+-- SkillArchMageMeteo1.lua
+Begin("Parent");       -- creates HoEffectGroup root
+InitPos(0, 20, 0);
+End();
+
+Begin("Mesh");         -- creates HoEffectMeshController child
+InitMeshName("MG_4-42-20.ASE");  -- prepends "Effect\\NewEffect\\" automatically
+InitMaxFrame(20);
+InitLoop(1);
+InitColor(255,255,255,255);
+EventFadeColor(0, 0,0,0,0);
+EventFadeColor(0.2, 255,255,255,200);
+EventFadeColor(0.4, 0,0,0,0);
+End();
+
+Begin("Billboard");    -- creates HoEffectTextureController with BILLBOARD mode
+InitTextureName("Res\\TextureHit\\B_e20.bmp");
+InitSize(15, 25);
+InitBlendType("BLEND_ADDCOLOR");
+End();
+
+Begin("BillboardAxial");  -- creates HoEffectBillboardAxialController
+...
+End();
+
+Begin("ParticleSystem");  -- creates HoEffectParticleController
+InitParticleNum(50);
+InitEmitRate(10);
+InitVelocity(x1,x2,y1,y2,z1,z2);
+End();
+```
+
+**Important:** The Lua keyword for particle effects is `"ParticleSystem"`, NOT `"Particle"`. `LuaBegin("ParticleSystem")` creates an `HoEffectParticleController` (`src/client/HoBaram/NewEffect/HoEffectMain.cpp:92-97`). `"CreateMesh"` creates a texture controller initialized in `CLASS_EFFECT_CREATE_MESH` mode.
+
+Lua callbacks → C++ mapping (registered at `src/client/HoBaram/NewEffect/Script/PiScript.cpp:38`):
+
+| Lua call | C++ method | Note |
+|----------|-----------|------|
+| `Begin("Parent")` | `HoEffectMain::LuaBegin("Parent")` | Creates `HoEffectGroup` |
+| `Begin("Mesh")` | `LuaBegin("Mesh")` | Creates `HoEffectMeshController` |
+| `Begin("Billboard")` | `LuaBegin("Billboard")` | Creates `HoEffectTextureController` (billboard mode) |
+| `Begin("CreateMesh")` | `LuaBegin("CreateMesh")` | Creates `HoEffectTextureController` (create-mesh mode) |
+| `Begin("BillboardAxial")` | `LuaBegin("BillboardAxial")` | Creates `HoEffectBillboardAxialController` |
+| `Begin("ParticleSystem")` | `LuaBegin("ParticleSystem")` | Creates `HoEffectParticleController` |
+| `End()` | `LuaEnd` | Finalizes current controller |
+| `InitPos(x,y,z)` | `LuaInitPos` | |
+| `InitMeshName(mesh, bone)` | `LuaInitMeshName` | Prepends `"Effect\\NewEffect\\"` |
+| `InitTextureName(tex)` | `LuaInitTextureName` | |
+| `InitAniTextureName(tex, count, delay)` | `LuaInitAniTextureName` | |
+| `InitMaxFrame(f)` | `LuaInitMaxFrame` | |
+| `InitLoop(n)` | `LuaInitLoop` | |
+| `InitStartDelayTime(t)` | `LuaInitStartDelayTime` | |
+| `InitEndTime(t)` / `InitEndTime(t1,t2)` | `LuaInitEndTime` | |
+| `InitSize(x,y)` / `InitSize(x1,x2,y1,y2)` | `LuaInitSize` | |
+| `InitBlendType("BLEND_ADDCOLOR")` | `LuaInitBlendType` | |
+| `InitColor(r,g,b,a)` | `LuaInitColor` | |
+| `InitParticleNum(n)` | `LuaInitParticleNum` | |
+| `InitEmitRate(r)` | `LuaInitEmitRate` | |
+| `InitVelocity(x1,x2,y1,y2,z1,z2)` | `LuaInitVelocity` | |
+| `InitSpawnBoundingBox(...)` | `LuaInitSpawnBoundingBox` | |
+| `InitSpawnBoundingSphere(r1,r2)` | `LuaInitSpawnBoundingSphere` | |
+| `InitSpawnBoundingDoughnut(...)` | `LuaInitSpawnBoundingDoughnut` | |
+| `InitParticleType("TYPE_ONE")` | `LuaInitParticleType` | |
+| `InitVelocityType(...)` | `LuaInitVelocityType` | |
+| `InitAxialPos(...)` | `LuaInitAxialPos` | |
+| `EventColor(t,r,g,b,a)` | `LuaEventColor` | |
+| `EventFadeColor(t,r,g,b,a)` | `LuaEventFadeColor` | |
+| `EventSize(t,x,y,z)` | `LuaEventSize` | |
+| `EventFadeSize(t,x,y,z)` | `LuaEventFadeSize` | |
+
+### `HoEffectGroup`
+**File:** `src/client/HoBaram/NewEffect/HoEffectController.h:482`
+
+A container of `HoEffectModelControllerInterface*`. `Main(elapsed)` drives all children. `UpdateView(x,y,z,ax,ay,az)` repositions. `SetCalcTranslate(trans, ang)` applies a transform from a parent. `CreateFactory(effectType)` allocates the correct `*Controller` subclass based on `CLASS_EFFECT_*` constants.
+
+### `HoEffectManager`
+**File:** `src/client/HoBaram/NewEffect/HoEffectManager.h:390`
+
+Singleton (`HoEffectManager::GetInstance()`). Holds three `std::vector<HoEffectTypeInterface*>`:
+
+| Member | Purpose |
+|--------|---------|
+| `m_PostEffectTypeList` | Effects drawn **before** disabling Z-write (opaque-order effects; rendered first in `UpdateView`) |
+| `m_EffectTypeList` | One-shot effects; drawn with `ZWRITEENABLE=FALSE` (transparent/alpha effects) |
+| `m_MaintainEffectTypeList` | Persistent effects attached to characters; also drawn with `ZWRITEENABLE=FALSE` |
+
+All three lists are ticked in `Main()` (`src/client/HoBaram/NewEffect/HoEffectManager.cpp:1375`). In `UpdateView()` (line 1349), `m_PostEffectTypeList` is processed first (before `SetRenderState(ZWRITEENABLE, FALSE)`), then `m_EffectTypeList` and `m_MaintainEffectTypeList` are drawn with Z-write disabled. This is the key distinction: `m_PostEffectTypeList` is for effects that must write to the Z-buffer (i.e., solid/semi-opaque effects), while the other two lists are for pure alpha-blended effects.
+
+`SetMaintainEffect(code, pChar, time)` extends or adds a persistent effect. `GetSkillCode(pChar, code)` queries all three lists for active effects by character and code.
+
+Add methods: `AddEffect()` → `m_EffectTypeList`, `AddPostEffect()` → `m_PostEffectTypeList`, `AddMaintainEffect()` → `m_MaintainEffectTypeList`.
+
+### `HoEffectTypeInterface` and subtypes
+**File:** `src/client/HoBaram/NewEffect/HoEffectManager.h:13`
+
+| Subtype | Purpose |
+|---------|---------|
+| `HoEffectType_Default` | Static positioned `HoEffectGroup` |
+| `HoEffectType_Attach_Avater` | `HoEffectGroup` that follows a character, has `endTime` |
+| `HoEffectType_Avater_Shot_Default` | Projectile: SHOT_START→SHOT_PROCESS→SHOT_END state, optional line trail |
+| `HoEffectType_Attach_AvaterToAvater` | Chain effect between two characters (e.g., chain lightning bolt); uses `HoEffectBillboardAxialController` |
+| `HoEffectType_Avater_Blade_Blur` | Sword motion blur using `smVERTEX` quads from bone position history |
+| `HoEffectType_Magnetic_Sphere` | 3-orbit sphere (Metalion skill), own state machine |
+| `HoEffectType_PhoneixShot` | Phoenix Shot projectile with mesh + particle trail |
+| `HoEffectType_FireShot` | Simple fire projectile |
+| `HoEffectType_MusPel` | MusPel summon (state machine: SPAWN→IDLE→ATTACK→DEFENCE→WALK→DEAD) |
+| `HoEffectType_RegenerationField` | Celestial Regeneration Field mesh + particle |
+
+---
+
+## Data Flow and Lifecycle
+
+### Initialization
+
+```
+WinMain / game startup
+  └─ InitEffect()                         src/client/HoBaram/HoEffect.cpp:12883
+       ├─ AnimDataMgr.Init()
+       ├─ AnimDataMgr.ImageLoad(...)       (loads all Effect\ImageData\*.ini)
+       ├─ AnimDataMgr.SequenceLoad(...)    (loads all Effect\AnimationData\*.ini)
+       ├─ g_NewParticleResMgr.init()       (clears script/texture caches)
+       ├─ g_NewParticleMgr.Clear()
+       ├─ g_NewParticleResMgr.LoadScript(
+       │     "Effect\\Particle\\Script\\water.part")  (line 13094)
+       │     ... (many more .part files) ...
+       │     "Effect\\Particle\\Script\\Skill4CelestialChainLightingLight.part" (line 13380)
+       │     ... etc.
+       └─ [optional] g_NewParticleResMgr.SearchingAddTexture("Effect\\Particle\\*.*")
+              (only when _EFFECT_RES_LOADING_ defined AND HoEffectResLoadingFlag=true)
+```
+
+`HoEffectResManager` (singleton, `src/client/HoBaram/NewEffect/HoEffectResMgr.cpp`) lazily caches mesh and texture resources on first use via `std::map<string, ...>`.
+
+### Per-frame update
+
+```
+MainEffect()                              src/client/HoBaram/HoEffect.cpp:13794
+  ├─ HoEffectManager::GetInstance()->Main(1.f/70.f)   (NewEffect layer 4)
+  ├─ cSin3D.Main()                        (sinbaram layer 2 — ticks cAssaEffect[])
+  ├─ EffectMgr.Main()                     (layer 1 billboard effects)
+  ├─ PhysicsMgr.Main()                    (physics update for layer 1)
+  ├─ MenuFlame.Main()                     (menu flame effect)
+  ├─ g_NewParticleMgr.Main(0.0f, 1/70)   (layer 3 new particles)
+  ├─ MainSky()
+  ├─ g_MainPetSystem()
+  └─ g_PCBang_MainPetSystem()
+```
+
+### Per-frame draw
+
+```
+DrawEffect(x,y,z, ax,ay,az)              src/client/HoBaram/HoEffect.cpp:13487
+  ├─ [debug key handlers if smConfig.DebugMode]
+  ├─ HoEffectManager::GetInstance()->UpdateView(x,y,z,ax,ay,az)  (line 13782)
+  │     ├─ Renders m_PostEffectTypeList (Z-write ON)
+  │     ├─ SetRenderState(ZWRITEENABLE, FALSE)
+  │     ├─ Renders m_EffectTypeList
+  │     ├─ Renders m_MaintainEffectTypeList
+  │     └─ SetRenderState(ZWRITEENABLE, TRUE)
+  ├─ EffectMgr.Draw(x,y,z,ax,ay,az)
+  ├─ g_NewParticleMgr.Draw(x,y,z,ax,ay,az)
+  ├─ g_DrawPetSystem(x,y,z,ax,ay,az)
+  └─ g_PCBang_DrawPetSystem(x,y,z,ax,ay,az)
+```
+
+Frame rate is hardcoded at 70 fps for effect timing (`1.f/70.f` constant at `src/client/HoBaram/HoEffect.cpp:13803`). This means all `Max_Time` fields in old-gen effects are in units of 1/70 second (one tick = ~14.3 ms).
+
+### Effect trigger flow from gameplay
+
+**Layer 1/2 example** — hit effect when a character attacks (`src/shared/character.cpp:~2822`):
+```cpp
+StartEffect(chrAttackTarget->pX, chrAttackTarget->pY+22*fONE,
+            chrAttackTarget->pZ, EFFECT_CRITICAL_HIT1);
+```
+→ `StartEffect` → `EffectMgr.Start(x,y,z, EFFECT_CRITICAL_HIT1, 1)` → looks up code, allocates a `HoPrimitiveBillboard` into `EffectObjectBuffer[]`, loads `CriticalHit1.ini` sequence.
+
+**Layer 2 example** — enchant weapon effect on equip (`src/shared/character.cpp:~11699`):
+```cpp
+AssaParticle_EnchantWeaponIceJang(this, cnt);
+```
+→ `new cASSAChar` → `Start(pChar, ENCHANT_WEAPON_ICE, cnt)` → `SetAssaEffect(...)` → fill `cAssaEffect[i]` fields → index stored in `PartNum`.
+
+**Layer 3 example** — chain lightning particle glow nodes (from `HoNewEffectFunction.cpp:686`):
+```cpp
+// Called from CelestialChainLighting(), NOT SkillCelestialChainLighting()
+int num1 = g_NewParticleMgr.Start("Skill4CelestialChainLightingLight", partCurPos);
+int num2 = g_NewParticleMgr.Start("Skill4CelestialChainLightingLight", partDesPos);
+// Script file: Effect\Particle\Script\Skill4CelestialChainLightingLight.part
+// (loaded in InitEffect at src/client/HoBaram/HoEffect.cpp:13380)
+```
+
+**Layer 4 example** — Arch Mage Meteo impact (`src/client/HoBaram/NewEffect/HoNewEffectFunction.cpp:395`):
+```cpp
+HoEffectGroup *effectGroup = MainWindow.LoadScript(
+    "Effect\\NewEffect\\SkillArchMageMeteo1.lua");
+// then added to HoEffectManager via AddEffect()
+```
+
+Note: `SkillArchMageMeteo` (`HoNewEffectFunction.cpp:771`) actually spawns `AssaParticle_TerrainFire()` calls, not a Lua script. The Lua script reference for meteo is at line 395 in the same file, inside a different function.
+
+---
+
+## Effect Code Number Spaces
+
+Magic numbers used as `effectType` / `skillType` in `StartEffect*` / `StartSkill*`. Defined in `src/client/HoBaram/HoEffect.h:524`:
+
+| Range | Examples |
+|-------|---------|
+| 100–850 | `EFFECT_NORMAL_HIT1`=100, `EFFECT_CRITICAL_HIT1`=200, `EFFECT_LEVELUP1`=300, `EFFECT_POTION1`=600, `EFFECT_BROKEN1`=850 |
+| 900–5001 | `EFFECT_DAMAGE1`=900, `EFFECT_GAS1`=1000, `EFFECT_BANDI1`=1300, `EFFECT_GATE1`=1350, `EFFECT_SHIELD1_PARTICLE`=5000, `EFFECT_AGING`=5001 |
+| 5500–7000 | `SKILL_HOMING`=5500, `SKILL_METEO`=6000, `SKILL_UP1`=6500, `SKILL_TORNADO2/3`=6800/6801, `SKILL_GREAT_SMASH2/3`=6810/6811 |
+| 7000–24001 | `EFFECT_PHYSICAL_ABSORB_DAMAGE`=7000, `SKILL_SHIELD1`=20000, `SKILL_SHIELD2`=20001, `EFFECT_SPARK1`=24000 |
+| 29000–35635 | Monster-specific ranges (Pigon=29000+, Web=30000+35000, Imp=35100, Mephit=35300, etc.) |
+| 40000–60700 | Arrow-of-Rage, Rage-of-Zecram, Ground Pike, Avalanche, Falcon Gate, Terrain Wave, Metal Armor |
+| 60601–60741 | Park/Ice-field monsters (FrozenMist, Valento, Poison, Mummy, TurtleCanon, FireCracker, Chimera, BloodKnight) |
+| 70000–70011 | Serqbus boss variants |
+
+`SKILL_NONE`=500 (a valid integer in the range but means "no skill selected").
+
+---
+
+## Non-Obvious Conventions and Gotchas
+
+### `fONE` fixed-point scaling
+All world positions inside `cASSAEFFECT`, `HoEffectObject`, etc. are in the engine's fixed-point coordinate system (multiply game-units by `fONE`, which is typically 256 for character positions — observable in `CelestialChainLighting` at `HoNewEffectFunction.cpp:690`: `pChar[index]->pX / 256.f`). The `HoNewParticleEmitter::SetPos` divides by `fONE` when converting to D3D world space.
+
+### Frame rate coupling
+Old-gen `Max_Time` is in 70-fps ticks. The fade-in/out math in `cASSAFACE::Main()` hard-codes `25.5f` (== 255/10) as the per-tick alpha step during the fade phase, computed from the percentage of lifetime. Effects timed to match character animations rely on the game running at 70 fps. `AddAssaCodeEffectTime()` passes `liveCount*70` (e.g., line 1768: `liveCount*70`) to convert seconds to ticks.
+
+### Pool exhaustion
+- `cAssaEffect[5000]` — raw pointer array. If `GetAssaEffect()` returns `-1` (pool full), the caller in `hoAssaParticleEffect.cpp` may crash or silently drop the effect. No graceful fallback exists in most callers.
+- `HoNewParticleMgr::Start()` returns `-1` if pool (150 emitters) is full and all slots are in use.
+- `HoEffectMgr::EmptyObjectBufferIndex()` silently returns -1 if the 500-slot buffer overflows.
+
+### `MyCharacterFlag` vs `smCHAR*` identity
+Many `AssaSkill3*` classes have a `BOOL MyCharacterFlag`. This is set to `TRUE` when the effect's character is `lpCurPlayer` (the local player) so that position updates are only applied on the client that owns the character. Do not confuse this with a server-side check — it is purely a client rendering detail.
+
+### `CODE` field reuse
+`cASSAEFFECT::CODE` stores the same values as the `ENCHANT_WEAPON_*` / `HOLY_ACTION` / etc. constants. `StopAssaCodeEffect()` and `GetAssaUseEffect()` match on this field plus `pChar`. Multiple simultaneous effects with identical `CODE` on the same character are all affected by a single `StopAssaCodeEffect` call.
+
+### `SkillCelestialChainLighting` vs `CelestialChainLighting`
+There are **two different functions** with similar names:
+- `SkillCelestialChainLighting(smCHAR**, int)` at `src/client/HoBaram/hoAssaParticleEffect.cpp:693` — uses the sinbaram/old-gen `cASSAPARTSHOT` with chain lightning. Declared in `hoAssaParticleEffect.h`.
+- `CelestialChainLighting(smCHAR**, int)` at `src/client/HoBaram/NewEffect/HoNewEffectFunction.cpp:663` — uses NewEffect layer 4 (`HoEffectType_Attach_AvaterToAvater`) plus new-particle `g_NewParticleMgr`. Declared in `HoNewEffectFunction.h`.
+
+These are called from different contexts. Do not confuse them.
+
+### Particle script files use `.part` extension
+New-particle scripts live under `bin/Client/Effect/Particle/Script/*.part` (not `.prt`). They are loaded by `g_NewParticleResMgr.LoadScript()` using a path like `"Effect\\Particle\\Script\\water.part"`. The `g_NewParticleMgr.Start("ScriptName", pos)` function looks up the registered script **by name** (the string inside the `ParticleSystem "name" {}` block), not by filename.
+
+### `m_PostEffectTypeList` in HoEffectManager
+This list contains effects that need to be rendered **before** Z-write is disabled. The draw order in `HoEffectManager::UpdateView()` is:
+1. `m_PostEffectTypeList` — rendered with Z-write ON (solid/semi-opaque, writes depth)
+2. `renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE)` — disable Z-write
+3. `m_EffectTypeList` + `m_MaintainEffectTypeList` — rendered without Z-write (transparent blended)
+4. `renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE)` — re-enable
+
+This means `AddPostEffect()` should be called for effects that must occlude/be-occluded correctly in depth, while `AddEffect()` is for pure additive/alpha blended effects.
+
+### Client-only — no server compilation
+HoBaram headers include `character.h`, `netplay.h`, `smlib3d/smd3d.h`, DirectDraw surfaces, and Direct3D device references. They cannot compile in the server build. The server never includes `HoLinkHeader.h` or any `HoBaram/` file. All effect triggering in the server is implied: the server sends skill result packets; the client triggers the visual independently.
+
+### `AddAssaCodeEffectTime()` is fully implemented
+Despite being declared in `hoAssaParticleEffect.h:11`, this function is fully implemented at `hoAssaParticleEffect.cpp:6037`. It finds matching active effects and resets their `Time=0, Max_Time=time` to extend or refresh them without re-creating the effect. This is the primary mechanism for refreshing persistent buff visuals.
+
+### `ContinueSkill[]` array location
+`GetAssaContinueSkill()` (`hoAssaParticleEffect.cpp:5995`) queries `ContinueSkill[10]`, which is declared `extern sSKILL ContinueSkill[10]` at `src/client/sinbaram/sinSkill.h:570`. The `sSKILL` struct (line 334) has `Flag` (active/inactive), `CODE` (skill code), `Point` (skill level), `Time[2]` (start/max time), etc. The array is populated by `sinContinueSkillSet()` and `ContinueSkillUse()` in `src/sinbaram/SkillFunction/`.
+
+### `HoEffectResManager` mesh caching
+`src/client/HoBaram/NewEffect/HoEffectResMgr.cpp` uses `std::map<string, HoEffectResMesh*>` keyed on file path. The same `.ASE` mesh loaded twice returns the same `smPAT3D*`. Destruction calls `delete` on the cached pointers. Be careful about reloading after a device reset.
+
+### NewEffect particle vs. `g_NewParticleMgr` particle
+There are **two** separate particle systems:
+- `HoEffectParticleController` (inside the NewEffect `HoEffectGroup` tree) — controlled via Lua `Begin("ParticleSystem")` calls
+- `g_NewParticleMgr` (`HoNewParticleEmitter`-based) — uses tokenized `.part` text format
+
+They have different file formats and are drawn in different passes. The NewEffect particle system is part of the `HoEffectGroup` hierarchy; the `g_NewParticleMgr` system is standalone and drawn separately in `DrawEffect()`.
+
+---
+
+## Connection to Other Systems
+
+| System | Interaction |
+|--------|------------|
+| `src/shared/character.cpp` | ~192 calls to `StartEffect*`, `AssaParticle_*`, `SkillSaint*`, `ParkAssaParticle_*` on attack hit, skill use, status apply |
+| `src/shared/netplay.cpp` | Receives skill result packets and calls `AssaParticle_*` / `StartSkill*` for network-controlled characters |
+| `src/sinbaram/` | Owns `cASSAEFFECT` base class, `InitAssaEffect()`, `DrawAssaEffect()`, `MainAssaEffect()` — `cSin3D.Main()` is called inside `MainEffect()`; also owns `ContinueSkill[]` array |
+| `src/client/sinbaram/sinSkill.h` | Declares `sSKILL` and `ContinueSkill[10]` queried by `GetAssaContinueSkill()` |
+| `src/smLib3d/` | `smPAT3D`, `smOBJ3D`, `smFACE2D`, `smRender`, `smMaterialGroup` — all rendering primitives consumed by HoBaram |
+| `src/HoBaram/HoSky.h/.cpp` | Sky rendering; `MainSky()` called from `MainEffect()` |
+| `src/HoBaram/HoParty.h/.cpp` | Party UI (lives in HoBaram directory but is UI, not effects) |
+| `src/HoBaram/LowLevelPetSystem.h/.cpp` / `PCBangPetSystem.h/.cpp` | Pet render systems ticked/drawn alongside effects in `MainEffect`/`DrawEffect` |
+
+---
+
+## Cross-References
+
+- **sinbaram effect system** (base classes, `cASSAEFFECT`, `DrawAssaEffect`): `docs/engine/effects-sinbaram.md`
+- **Character skill dispatch**: `docs/gameplay/character-system.md` — `src/shared/character.cpp` skill state machine that calls into HoBaram
+- **Skills system**: `docs/gameplay/skills.md` — `ContinueSkill[]` and `sSKILL` structures
+- **smLib3D rendering pipeline** (Direct3D IM, `smRender`, materials): `docs/engine/smlib3d-overview.md`
+- **Network skill packets** that trigger client effects: `docs/networking/client-netplay.md`

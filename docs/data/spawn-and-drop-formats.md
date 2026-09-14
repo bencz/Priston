@@ -1,0 +1,661 @@
+# Data Formats: Spawn (.spm/.spp/.spc) and Drops (.zhoon / monster .inf)
+
+## Purpose
+
+This document describes the three server-side field data file extensions (`.spm`, `.spp`, `.spc`) and the per-monster drop-table format embedded in `.inf` files (with a secondary localization sidecar called `.zhoon`). These files together control **which monsters appear, where they spawn, how fast they respawn, which NPCs exist**, and **what items monsters drop**. They are loaded exclusively by the server (`_W_SERVER` build) with no client-side parsing.
+
+---
+
+## Key Files
+
+| Path | Role |
+|------|------|
+| `src/shared/fileread.cpp` | Master parser: `DecodeOpenMonster()` parses `.spm`; `smCharDecode()` parses monster `.inf` including drop table; `Open_SODConfig()` parses Bellatra text config |
+| `src/shared/fileread.h` | Declares `rsSTG_MONSTER_LIST`, `rsSTG_MONSTER`, `sBOSS_MONSTER`, `sDEF_ITEMINFO`, `DecodeOpenMonster()`, `Open_SODConfig()` |
+| `src/server/OnSever.cpp` | `STG_AREA::LoadStage()` (line 7745) orchestrates loading all three file types; `STG_AREA::Main()` (line 7410) drives spawn ticks; `rsOpenBossMonster()` (line 17495) handles boss spawn; boss time check at line 6321; `srGetMonsterItem()` (line 2272) executes drop roll |
+| `src/server/onserver.h` | Declares `STG_AREA`, `rsSTG_MONSTER_LIST`, `sBOSS_MONSTER`, `sHCORE_MONSTER`, `_sHCORE_MONSTER`, `STG_START_POINT`, `smTRNAS_PLAYERINFO`; field constants `rsSOD_FIELD=30`, `rsBABEL_FIELD=27`, etc. |
+| `src/shared/smPacket.h` | Defines `smCHAR_MONSTER_INFO` (line 547), `_FALLITEM` (line 536), `smTRNAS_PLAYERINFO` (line 1863), `FALLITEM_MAX=200`, `FALLITEM2_MAX=3`, `smTRANSCODE_PLAYERINFO=0x48470020` |
+| `src/shared/smLib3d/smType.h` | Defines `fONE = 256`, `FLOATNS = 8` — the fixed-point scale factor used in all coordinate math |
+| `src/server/svrEventSpawn.h` | Declares `rsEVENT_SPAWN` class (Bellatra SoD arena monster spawner), `rsEVENT_CODE_SPAWN_FLAG=0x200` |
+| `src/server/svrEventSpawn.cpp` | Implements `rsEVENT_SPAWN::Main()`, `OpenCoreMonsters()`, `InitCoreMonster()` |
+| `src/shared/Language/English/E_Set_EventSpawn.h` | Inline data arrays `sHCoreEvent1`, `sHCoreEvent2`, `sHCoreEvent3` — hardcoded fallback SoD round configurations used when `bellatra.ini` is absent |
+| `bin/Server/GameServer/Field/*.spm` | Monster spawn configuration text files (one per field .ASE) |
+| `bin/Server/GameServer/Field/*.spp` | Monster spawn-point binary files (array of `STG_START_POINT`) |
+| `bin/Server/GameServer/Field/*.spc` | NPC fixed-placement binary files (array of `smTRNAS_PLAYERINFO`) |
+| `bin/Server/GameServer/Monster/*.inf` | Monster definition files; drop table (`*아이템`/`*아이템카운터`) lives here |
+| `bin/Server/GameServer/Monster/name/*.zhoon` | Localized name sidecar files, loaded via `*연결파일` directive inside `.inf` |
+| `bin/Server/GameServer/NPC/name/*.zhoon` | Localized NPC name/chat sidecar files |
+| `bin/Server/GameServer/OpenItem/name/*.zhoon` | Localized item name sidecar files |
+
+---
+
+## The Three File Types Under `Field/`
+
+Each field has a base filename matching its `.ASE` world mesh (e.g., `Dun-1.ase`). The three companion files share that basename with different extensions.
+
+### 1. `.spm` — Monster Spawn Map (text, EUC-KR)
+
+**Parser:** `DecodeOpenMonster()` in `src/shared/fileread.cpp:5382`
+**Called from:** `STG_AREA::LoadStage()` in `src/server/OnSever.cpp:7769`
+
+Text file, one directive per line. Lines beginning with `//` are comments. Keywords are Korean (with English aliases accepted by `lstrcmpi`).
+
+#### Field-by-Field Table
+
+| Korean Key | English Alias | Meaning | C++ Variable | Parser Location |
+|-----------|---------------|---------|--------------|-----------------|
+| `*최대동시출현수` | `*MAX_ACTOR_POS` | Maximum number of monsters that may be simultaneously alive in this field | `rsSTG_MONSTER_LIST::LimitMax` | `src/shared/fileread.cpp:5471` |
+| `*출현간격` | `*DELAY` | Two values: (1) spawn-interval exponent N, (2) per-spawn-point cooldown in seconds | `OpenInterval = (1<<N)-1` (for N>0) or `1` (for N=0); `dwIntervalTime = val2 * 1000` ms | `src/shared/fileread.cpp:5475` |
+| `*출현수` | `*MAX_ACTOR` | Maximum monsters that may be alive at one spawn point simultaneously | `rsSTG_MONSTER_LIST::OpenLimit` | `src/shared/fileread.cpp:5487` |
+| `*출연자` | `*ACTOR` | One regular monster entry: `"Monster Name"  <frequency_weight>` | `rsSTG_MONSTER::szMonsterName`, `OpenPercentage`, `NumOpenStart` | `src/shared/fileread.cpp:5414` |
+| `*출연자두목` | `*BOSS_ACTOR` | Boss monster entry: `"BossName" "SlaveName" <SlaveCount> <hour1> <hour2> ...` | `sBOSS_MONSTER::MasterMonster`, `SlaveMonster`, `SlaveCount`, `bOpenTime[]`, `OpenTimeCount` | `src/shared/fileread.cpp:5434` |
+
+**Default values** (set before parsing, `src/shared/fileread.cpp:5396`):
+- `OpenInterval = 0x7F` (127 — equivalent to N=7 in the formula, triggers every 128 ticks)
+- `OpenLimit = 3`
+
+**Fallback:** If `LimitMax` is still 0 after parsing, it is forced to 10 at `src/server/OnSever.cpp:7773`.
+
+#### How `*출연자` Probability Works
+
+Each `*출연자` entry specifies a relative frequency weight. The parser accumulates them into a cumulative table:
+
+```
+rsMonster[i].NumOpenStart = running_total_before_this_entry
+rsMonster[i].OpenPercentage = this_entry_weight
+PecetageCount = total_of_all_weights
+```
+
+At spawn time (`STG_AREA::Main`, `src/server/OnSever.cpp:7432`):
+```cpp
+rnd = rand() % rsMonsterList.PecetageCount;
+for (cnt = 0; cnt < rsMonsterList.Counter; cnt++) {
+    if (rsMonsterList.rsMonster[cnt].NumOpenStart > rnd) break;
+}
+// use rsMonster[cnt-1]
+```
+
+So monsters with higher weights appear more often proportionally to their weight vs. the sum.
+
+**Example** (`Dun-1.ase.spm`):
+```
+*최대동시출현수  70
+*출현간격        5    15
+*출현수          2
+*출연자  "스켈레톤아처"   15
+*출연자  "스켈레톤워리어" 20
+*출연자  "웹"             5
+*출연자  "구울"           15
+*출연자  "헤드커터"       20
+*출연자  "부마"           25
+*출연자두목 "베가 드미트리" "크립트" 7  14 15 16 17 19 20 21 22 23 24 01 02 03
+```
+Sum = 100. Skeleton Archer has 15% probability, Buma has 25%.
+
+#### `*출현간격` — Spawn Interval Encoding
+
+The actual code (`src/shared/fileread.cpp:5477`):
+```cpp
+lpStgMonList->OpenInterval = (1 << atoi(strBuff));
+if (lpStgMonList->OpenInterval > 1) lpStgMonList->OpenInterval--;
+```
+
+This produces `OpenInterval = (1 << N) - 1` for N ≥ 1, or `1` for N = 0.
+
+`STG_AREA::Main()` triggers a spawn when `(Counter & OpenInterval) == 0`, meaning every `(OpenInterval + 1)` ticks. `Counter` increments once per `STG_AREA::Main()` call, which fires once per `srAutoPlayMain()` call, at the server's 70 fps tick rate.
+
+| `.spm` value N | `OpenInterval` | Ticks between spawns | Approximate wall time |
+|---------------|---------------|---------------------|-----------------------|
+| 0 | 1 | 2 | ~29 ms |
+| 1 | 1 | 2 | ~29 ms |
+| 3 | 7 | 8 | ~114 ms |
+| 5 | 31 | 32 | ~457 ms |
+| 7 | 127 | 128 | ~1.83 s |
+| 9 | 511 | 512 | ~7.3 s |
+
+The second value `M` sets `dwIntervalTime = M * 1000` ms. This is the **per-spawn-point cooldown**: after a monster spawns at a point, that point cannot spawn again for `dwIntervalTime` milliseconds (`src/server/OnSever.cpp:7954` area). Multiple spawn points can each produce monsters independently, so the field-level spawn rate is roughly `dwIntervalTime / activeSpawnPoints`.
+
+#### `*출연자두목` — Boss Monster Entry
+
+Format: `*출연자두목 "<BossName>" "<SlaveName>" <SlaveCount> <hour> [<hour> ...]`
+
+- `BossName`: The boss monster's `szName` from its `.inf` file. Matched with `lstrcmp()` (case-sensitive) against the loaded `chrMonsterList` array (`src/shared/fileread.cpp:5440`).
+- `SlaveName`: Escort/companion monster to spawn alongside the boss.
+- `SlaveCount`: How many slave monsters to spawn.
+- `hour` values (0–23): Real-world server hours at which this boss spawns (matched via `st.wHour` from `GetLocalTime()`).
+
+The actual boss spawn fires when the server system time's minute equals `OpenBossTimeMin` (a random value 1–45, NOT 1–46 as the source comment incorrectly states — `rand()%45+1` at `src/server/OnSever.cpp:6306`) AND the current hour is in `bOpenTime[]` AND the 10-minute debounce has expired. See `src/server/OnSever.cpp:6321`.
+
+**IMPORTANT GOTCHA:** Boss spawn is gated by `EventBossMonsterFlag` with a 10-minute debounce (`dwEventBossMonterTime + 60*1000*10 < dwPlayServTime`). Only one boss event can fire per 10-minute window globally across all fields. `OpenBossTimeMin` is re-randomized daily at midnight (when `wLastCheckDay != st.wDay`).
+
+---
+
+### 2. `.spp` — Spawn Points (binary)
+
+**Parser:** `STG_AREA::LoadStartPoint()` in `src/server/OnSever.cpp:7052`
+**Writer:** `STG_AREA::SaveStartPoint()` in `src/server/OnSever.cpp:7066`
+
+A raw binary dump of exactly `STG_START_POINT_MAX = 200` records of struct `STG_START_POINT` (`src/server/onserver.h:88`):
+
+```cpp
+struct STG_START_POINT {  // 12 bytes
+    int state;  // 0 = inactive, nonzero = active
+    int x;      // world X coordinate (integer, multiply by fONE=256 for 3D world space)
+    int z;      // world Z coordinate (note: named 'x,z' together in declaration)
+};
+```
+
+**File size:** Always exactly `200 × 12 = 2,400 bytes`.
+
+Records with `state == 0` are empty slots. The server iterates all 200 slots and uses only active ones.
+
+**Coordinate conversion:** When placed in 3D world space, spawn coordinates are multiplied by `fONE = 256` (defined in `src/shared/smLib3d/smType.h:21`). For example: `x = StartPoint[cnt].x * fONE` at `src/server/OnSever.cpp:7874`. This is confirmed.
+
+**What spawn points do:**
+- The server selects a spawn point where `StartPointNearPlay[cnt] > 0` (at least one player nearby) AND `StartPointMonCount[cnt] < rsMonsterList.OpenLimit` (under the per-point cap) AND `dwStartPoint_OpenTime[cnt] < dwPlayServTime` (cooldown expired).
+- Monsters track `lpChar->OpenStartPostion` (the index into `StartPoint[]`).
+- After spawning, `dwStartPoint_OpenTime[idx] = dwPlayServTime + rsMonsterList.dwIntervalTime` applies the per-point cooldown.
+
+**Editing:** Spawn points can be added/deleted at runtime by an admin using in-game commands. Changes are immediately persisted by calling `SaveStartPoint()`. The `.spp` file on disk is the live ground truth.
+
+---
+
+### 3. `.spc` — Static NPC Placement (binary)
+
+**Parser:** `STG_AREA::LoadCharInfoFixed()` in `src/server/OnSever.cpp:6443`
+**Writer:** `STG_AREA::SaveCharInfoFixed()` in `src/server/OnSever.cpp:6457`
+
+A raw binary dump of exactly `FIX_CHAR_MAX = 100` records of struct `smTRNAS_PLAYERINFO` (`src/shared/smPacket.h:1863`):
+
+```cpp
+struct smTRNAS_PLAYERINFO {  // 504 bytes total (verified by struct layout calculation)
+    int         size;          // packet size field (used when sent over network)
+    int         code;          // nonzero = active NPC record; 0 = empty slot
+                               // active value is typically smTRANSCODE_PLAYERINFO = 0x48470020
+    smCHAR_INFO smCharInfo;    // full character info (name, model path, stats, etc.) — 464 bytes
+    DWORD       dwObjectSerial;
+    int         x, y, z;      // initial world position (fixed-point, units already include fONE factor)
+    int         ax, ay, az;   // initial world angle
+    int         state;         // NPC attribute type
+};
+```
+
+**Size breakdown:**
+- `smCHAR_INFO` = 464 bytes (verified by manual field summation with 32-bit pointer size)
+- `smTRNAS_PLAYERINFO` = 4 + 4 + 464 + 4 + 12 + 12 + 4 = **504 bytes**
+- **File size:** `100 × 504 = 50,400 bytes`
+
+An NPC record is **active** if and only if `code != 0`. At load time (`src/server/OnSever.cpp:7762`):
+```cpp
+for (cnt = 0; cnt < FIX_CHAR_MAX; cnt++) {
+    if (TransCharFixed[cnt].code)
+        OpenNpc(&TransCharFixed[cnt]);
+}
+dwActiveMode |= 2;
+```
+
+**IMPORTANT NAMING CONFUSION:** Despite the `.spc` extension, these files are **not** the SoD (Bellatra) text configuration files. The Bellatra event config is a completely separate text file (`Bellatra\bellatra.ini`) parsed by `Open_SODConfig()`. See the SoD section below.
+
+---
+
+## Drop Tables (.inf monster files + .zhoon sidecars)
+
+Drop tables are **not** in `.zhoon` files. They live inside the per-monster `.inf` definition files under `bin/Server/GameServer/Monster/`. The `.zhoon` files are **localization name sidecars** only.
+
+### Drop Table Format in `.inf` Files
+
+The relevant section (parsed by `smCharDecode()`, `src/shared/fileread.cpp:4279`) follows this pattern:
+
+```
+//*아이템모두               (optional flag: all players can see dropped items)
+*아이템카운터  <N>         (max items that can drop per kill)
+*아이템  <probability>  없음                         (nothing drop slot)
+*아이템  <probability>  돈  <min_gold>  <max_gold>   (gold drop slot)
+*아이템  <probability>  <code1> [<code2> ...]        (item drop slot, multiple codes = probability split equally)
+*추가아이템  <probability>  <code>                   (bonus drop slot; probability is out of 10000, rolled independently)
+*연결파일  "name\monster.zhoon"                      (switch to zhoon file for localized name)
+```
+
+#### Drop Directives Table
+
+| Korean Key | Meaning | C++ Variable | Parser Location |
+|-----------|---------|--------------|-----------------|
+| `*아이템모두` | Flag: all nearby players can see the dropped item | `lpMonInfo->AllSeeItem = TRUE` | `src/shared/fileread.cpp:5036` |
+| `*아이템카운터` | Max number of items that can drop simultaneously per kill | `lpMonInfo->FallItemMax` | `src/shared/fileread.cpp:5041` |
+| `*아이템` | One drop slot: `<probability> <"없음"|"돈"|item_code(s)>` | `lpMonInfo->FallItems[]` / `FallItemCount` / `FallItemPerMax` | `src/shared/fileread.cpp:5064` |
+| `*추가아이템` | Bonus drop slot: `<probability> <item_code>` (up to `FALLITEM2_MAX=3` slots); probability is **out of 10000** | `lpMonInfo->FallItems_Plus[]` / `FallItemPlusCount` | `src/shared/fileread.cpp:5047` |
+| `*연결파일` | Load additional keys from named file (switch file pointer) | Calls `fclose(fp); fopen(szNextFile)` | `src/shared/fileread.cpp:5354` |
+| `*물약보유수` | Number of potions this monster "carries" (virtual HP shields for special bosses) | `lpMonInfo->PotionCount` | `src/shared/fileread.cpp:5020` |
+| `*물약보유율` | Probability of potion drop | `lpMonInfo->PotionPercent` | `src/shared/fileread.cpp:5027` |
+
+#### `_FALLITEM` Structure
+
+```cpp
+struct _FALLITEM {          // src/shared/smPacket.h:536
+    DWORD dwItemCode;       // item code (0 = empty/nothing slot)
+    int   Percentage;       // probability weight for main table;
+                            // OR per-10000 probability for FallItems_Plus[]
+    short sPrice[2];        // [0]=min gold, [1]=max gold (used when dwItemCode = sinGG1|sin01)
+};
+```
+
+Limits:
+- `FALLITEM_MAX = 200` regular drop slots (`FallItems[]`)
+- `FALLITEM2_MAX = 3` bonus drop slots (`FallItems_Plus[]`)
+
+#### How `*아이템` Probability Works (Main Table)
+
+The parser accumulates `FallItemPerMax` as a running sum of all probability weights. Each slot stores its raw `Percentage` value. At runtime `srGetMonsterItem()` in `src/server/OnSever.cpp:2272` performs the actual drop roll:
+
+```cpp
+// Enhanced RNG (not plain rand() % FallItemPerMax):
+rnd = (rand() << 7) | ((GetCurrentTime() >> 2) & 0x7F);
+rnd = rnd % lpMonInfo->FallItemPerMax;
+
+rcnt = 0;
+for (cnt = 0; cnt < lpMonInfo->FallItemCount; cnt++) {
+    if (rnd >= rcnt && rnd < (rcnt + lpMonInfo->FallItems[cnt].Percentage)) {
+        // this slot wins
+        if (!lpMonInfo->FallItems[cnt].dwItemCode) return FALSE;  // "nothing"
+        // ...create and drop item...
+    }
+    rcnt += lpMonInfo->FallItems[cnt].Percentage;
+}
+```
+
+This is a **linear scan with running accumulation** — NOT a binary search using `NumOpenStart`. The `FallItemPerMax` denominator is whatever the file sets; values are not normalized to any fixed base (though 10000 is a common convention).
+
+**Single-server adjustment** (`src/server/OnSever.cpp:2998`): On single-server builds (`!rsServerConfig.AreaServer.IP_Count`), if `FallItems[0].dwItemCode == 0` (i.e., first slot is "nothing") and `rand()%1000 < 10`, the function returns FALSE early, adding a +1% effective "nothing" chance.
+
+#### How `*추가아이템` Probability Works (Bonus Table)
+
+**Completely different roll:** Each `FallItems_Plus[]` entry is rolled **independently** with `rand() % 10000`, and the entry drops if `rand() % 10000 < FallItems_Plus[cnt].Percentage`. The Percentage value is therefore out of 10000 (e.g., Percentage = 20 means 0.2% chance). Code at `src/server/OnSever.cpp:8811`:
+
+```cpp
+for (cnt = 0; cnt < lpChar->smMonsterInfo.FallItemPlusCount; cnt++) {
+    if ((rand() % 10000) < lpChar->smMonsterInfo.FallItems_Plus[cnt].Percentage) {
+        // drop this bonus item
+    }
+}
+```
+
+Unlike the main table (where exactly one slot wins), bonus items can all drop simultaneously. A monster can drop one main item and up to 3 bonus items in the same kill.
+
+**Special second-argument values for `*아이템`:**
+- `없음` ("nothing"): `dwItemCode = 0` (empty drop, Percentage still counted in `FallItemPerMax`)
+- `돈` ("money"): `dwItemCode = sinGG1|sin01` (gold coin); followed by `<min>` and `<max>` gold values stored in `sPrice[0]` and `sPrice[1]`; actual gold amount is `GetRandomPos(sPrice[0], sPrice[1])` at drop time
+- Any other token: treated as an item `LastCategory` code (e.g., `da114`, `ws115`). Multiple codes on the same line have the probability **divided equally** among them and each becomes a separate `FallItems[]` entry.
+
+**Test server adjustment** (`src/shared/fileread.cpp:5073`): If `rsServerConfig.TestSeverMode` is true and a slot is `없음`, the `FallItemPerMax` contribution for that slot is halved (the "nothing" slot's effective weight is cut in half), increasing overall drop rates on test servers.
+
+#### Full Drop Table Example (Chimera `102_Chimera.inf`)
+
+```
+*아이템카운터    1
+*아이템  1680  없음
+*아이템  3440  돈  1650 2050
+*아이템  3170  pl104 pm104 pm104    ← 3 codes, each gets 3170/3 ≈ 1056 weight; pm104 appears twice
+*아이템  1000  da115 da215 wa113 ...  (20 items equally weighted at 50 each)
+*아이템   500  da116 da216 wa114 ...
+*아이템    80  da217 da117 ...
+*아이템    30  da218 da118 ...
+*아이템    30  da219 da119 ...
+*아이템    30  da220 da120 ...
+*아이템    40  wr107 dr107 pm104 ... (20 items, 2 each)
+*추가아이템  20  pr106              ← 0.2% independent bonus drop (20/10000)
+*연결파일  "name\kimera_A.zhoon"
+```
+
+Total `FallItemPerMax` ≈ 10000. The 10000 base is a common convention enabling "per-ten-thousand" probability reasoning.
+
+#### Monster Drop Stats Fields
+
+These fields in `smCHAR_MONSTER_INFO` govern drop behavior (`src/shared/smPacket.h:547`):
+
+| Field | Type | Meaning | Set by |
+|-------|------|---------|--------|
+| `FallItemCount` | `int` | Number of active `FallItems[]` entries | Filled by parser |
+| `FallItemPerMax` | `int` | Sum of all `Percentage` weights (denominator for main drop roll) | Filled by parser |
+| `FallItemMax` | `int` | Max items dropped per kill (from `*아이템카운터`) | `src/shared/fileread.cpp:5041` |
+| `FallItemPlusCount` | `int` | Number of active `FallItems_Plus[]` entries | Filled by parser |
+| `PotionCount` | `int` | Number of virtual HP shields (Babel/DK/Kelvezu bosses) | `src/shared/fileread.cpp:5020` (`*물약보유수`) |
+| `PotionPercent` | `int` | Probability of potion drop | `src/shared/fileread.cpp:5027` (`*물약보유율`) |
+| `AllSeeItem` | `int` | If nonzero, any player can pick up the drop (not just the killer's party) | `src/shared/fileread.cpp:5036` (`*아이템모두`) |
+
+---
+
+## `.zhoon` Files — Localization Sidecars
+
+`.zhoon` files are **plain text, EUC-KR**, loaded by the same `smCharDecode()` parser when a `*연결파일` directive is encountered. The parser closes the current file and opens the `.zhoon` file, continuing parsing from there (`src/shared/fileread.cpp:5354`).
+
+They contain only localized name and NPC dialogue keys. They are **not** drop tables.
+
+### Localized Name Keys
+
+| Key | Language | C++ target |
+|-----|----------|-----------|
+| `*이름` (default) | Korean | `smCHAR_INFO::szName` or `smCHAR_MONSTER_INFO::szName` |
+| `*C_NAME` | Chinese | Same (conditional `#ifdef _LANGUAGE_CHINESE`) |
+| `*J_NAME` | Japanese | Same (conditional `#ifdef _LANGUAGE_JAPANESE`) |
+| `*T_NAME` | Taiwanese | Same (conditional `#ifdef _LANGUAGE_TAIWAN`) |
+| `*E_NAME` | English | Same (conditional `#ifdef _LANGUAGE_ENGLISH`) |
+| `*TH_NAME` | Thai | Same (conditional `#ifdef _LANGUAGE_THAI`) |
+| `*V_NAME` | Vietnamese | Same (conditional `#ifdef _LANGUAGE_VEITNAM` — typo in source) |
+| `*B_NAME` | Brazilian Portuguese | Same (conditional `#ifdef _LANGUAGE_BRAZIL`) |
+| `*A_NAME` | Argentine Spanish | Same (conditional `#ifdef _LANGUAGE_ARGENTINA`) |
+
+Parser location: `src/shared/fileread.cpp:3337`–`3425` (for items), `4337`–`4408` (for monsters/NPCs).
+
+### NPC Dialogue Chat Keys
+
+| Key | Language | C++ target |
+|-----|----------|-----------|
+| `*C_CHAT` | Chinese | `lpMonInfo->lpNpcMessage[NpcMsgCount++]` |
+| `*E_CHAT` | English | Same |
+| `*TH_CHAT` | Thai | Same |
+| etc. | ... | Same pattern |
+
+NPC message limit: `NPC_MESSAGE_MAX = 20` messages per NPC (`src/shared/smPacket.h:542`). Each message string is interned into a global pool via `SetNPCMsg()` (`src/shared/fileread.cpp:53`).
+
+### zhoon File Locations
+
+- `bin/Server/GameServer/Monster/name/*.zhoon` — monster name overrides
+- `bin/Server/GameServer/NPC/name/*.zhoon` — NPC name and dialogue
+- `bin/Server/GameServer/OpenItem/name/*.zhoon` — item name overrides
+
+The `*연결파일` path in an `.inf` file is relative to the directory of the `.inf` itself (resolved by `GetDirectoryFromFile()`, `src/shared/fileread.cpp:5358`).
+
+---
+
+## SoD (Survival of Darkness / Bellatra) Event Config
+
+The Bellatra arena uses field code `rsSOD_FIELD = 30` (defined in `src/server/onserver.h:40`). Its monster-spawn system is implemented by `rsEVENT_SPAWN` (`src/server/svrEventSpawn.h`), which is a generic event spawner that can be bound to any field via its `FieldCode` member — it is not hardcoded to a single field number.
+
+The arena rounds use a special text-format configuration file `Bellatra\bellatra.ini`, parsed by `Open_SODConfig()` at `src/shared/fileread.cpp:6525`. This is a plain text config file, completely unrelated to the binary `.spc` NPC placement files.
+
+### `sHCORE_MONSTER` Struct (for SoD rounds)
+
+```cpp
+struct _sHCORE_MONSTER {   // src/server/onserver.h:339
+    char        szName[32];     // monster name (looked up in chrMonsterList[])
+    smCHAR_INFO *lpCharInfo;    // resolved pointer (set at runtime by InitCoreMonster)
+    int         perCount;       // weight value — stored but EFFECTIVELY IGNORED at runtime
+};
+
+struct sHCORE_MONSTER {    // src/server/onserver.h:345
+    _sHCORE_MONSTER hCoreMonster1;     // monster type 1
+    _sHCORE_MONSTER hCoreMonster2;     // monster type 2
+    _sHCORE_MONSTER hCoreMonster3;     // monster type 3
+    _sHCORE_MONSTER hCoreMonster4;     // monster type 4
+    _sHCORE_MONSTER hCoreMonsterBoss;  // boss for this round
+    int             PerCount;          // total of all perCount values (computed at init, unused)
+    int             StartHour;         // minutes until boss spawns after round start
+    int             State;             // kill count threshold to advance to next round
+    int             MaxMonster;        // max monsters per spawn wave
+    int             DelayTime;         // seconds between spawn waves
+};
+```
+
+Constants: `rsHARDCORE_COUNT_END = 8` (minimum rounds required for valid config), `hCORE_ROUND_MAX = 9`.
+
+### `bellatra.ini` Key Table
+
+| Key | Meaning | C++ target | Parser location |
+|-----|---------|-----------|-----------------|
+| `*BELATRA_TAX` | Tax percentage (0–99) taken from item value at the arena | `SodTax` | `src/shared/fileread.cpp:6584` |
+| `*BELATRA_TEXT` | Display text/name for the event | `szSodText` | `src/shared/fileread.cpp:6594` |
+| `*BELATRA_DIVSCORE` | Score divisor (used to normalize scores) | `SodScoreDiv` | `src/shared/fileread.cpp:6603` |
+| `*BELATRA_MONSTER` | One round definition: `"mon1" <w1> "mon2" <w2> "mon3" <w3> "mon4" <w4> "boss" <MaxMonster>` | `hcMonster[round].*` | `src/shared/fileread.cpp:6613` |
+
+**Validation:** If fewer than `rsHARDCORE_COUNT_END = 8` `*BELATRA_MONSTER` entries are found, `Open_SODConfig()` returns 0 and the server falls back to hardcoded defaults. Fallback code at `src/server/OnSever.cpp:4512`:
+```cpp
+if (Open_SODConfig("Bellatra\\bellatra.ini", ...) == 0) {
+    memcpy(sHCoreEvent_Bellatra[0], sHCoreEvent1, ...);
+    memcpy(sHCoreEvent_Bellatra[1], sHCoreEvent2, ...);
+    memcpy(sHCoreEvent_Bellatra[2], sHCoreEvent3, ...);
+}
+```
+The hardcoded fallback data is in `src/shared/Language/English/E_Set_EventSpawn.h`.
+
+**Confirmed absent:** The `Bellatra/bellatra.ini` file is not present in this repository. A full `find` across the repository tree returns no match for `bellatra.ini`. When the file is missing `Open_SODConfig()` returns 0 and `InitField()` (`src/server/OnSever.cpp`) falls back to copying the inline arrays from `src/shared/Language/English/E_Set_EventSpawn.h` into `sHCoreEvent_Bellatra`. The hardcoded English fallback is the only SoD event data present in this repo.
+
+### SoD Probability Selection
+
+At runtime, `OpenCoreMonsters()` (`src/server/svrEventSpawn.cpp:137`) uses **hardcoded probability buckets**, ignoring the `perCount` field entirely:
+
+```cpp
+int rnd = rand() % 100;
+// (rand()%100 range, 0-99):
+if (rnd < 50) {
+    if (rnd < 45) lpCharInfo = hCoreMonster1.lpCharInfo;  // 45% chance
+    else          lpCharInfo = hCoreMonster4.lpCharInfo;  // 5% chance
+} else {
+    if (rnd < 80) lpCharInfo = hCoreMonster2.lpCharInfo;  // 30% chance
+    else          lpCharInfo = hCoreMonster3.lpCharInfo;  // 20% chance
+}
+```
+
+The `perCount` fields in the data files are **effectively ignored** at runtime. The commented-out original code used the proportional system — the change was made directly in code without updating the data format.
+
+---
+
+## Spawn System Lifecycle
+
+### File Loading at Field Start
+
+Called from `STG_AREA::LoadStage(char *szFile)` (`src/server/OnSever.cpp:7745`):
+
+```
+szFile = "path/to/Field.ASE"
+  → SetFieldInfoPath(szStartPointFile, szFile, "spp")
+  → LoadStartPoint(szStartPointFile)        // binary: 200 × STG_START_POINT (2400 bytes)
+  → SetFieldInfoPath(szCharFixedFile, szFile, "spc")
+  → LoadCharInfoFixed(szCharFixedFile)      // binary: 100 × smTRNAS_PLAYERINFO (50400 bytes)
+      → for each TransCharFixed[cnt].code != 0: OpenNpc()
+      → dwActiveMode |= 2
+  → SetFieldInfoPath(szCharMonsterFile, szFile, "spm")
+  → DecodeOpenMonster(szCharMonsterFile, &rsMonsterList, chrMonsterList, chrMonsterCnt)
+  → if (!rsMonsterList.LimitMax) rsMonsterList.LimitMax = 10;  // fallback
+```
+
+### Per-Frame Spawn Tick
+
+Server main loop runs at `fps = 70` (`src/server/OnSever.cpp:10992`), calling `srPlayMain()` which calls `srAutoPlayMain()`.
+
+Inside `srAutoPlayMain()` (`src/server/OnSever.cpp:9719`):
+1. Every 4th call (`srAutoPlayCount & 3 == 0`): iterate all active auto-player characters, run `srAutoCharMain()` for nearby/dead/event monsters; decrement `ReopenCount` on distant idle dead monsters.
+2. Always: call `StageArea[cnt].Main()` for each loaded field.
+
+Inside `STG_AREA::Main()` (`src/server/OnSever.cpp:7410`):
+```
+Counter++
+if (Counter & OpenInterval == 0 AND MonsterCount < LimitMax):
+    pick random monster type by probability
+    find a spawn point (player nearby, under OpenLimit, cooldown expired)
+    call OpenMonster() gGroup times
+```
+
+`gGroup = GetRandomPos(GenerateGroup[0], GenerateGroup[1])` from the monster's `.inf` file (`*조직` field), allowing groups of monsters to spawn together.
+
+### Monster Respawn After Death
+
+When a monster dies (`CHRMOTION_STATE_DEAD`), its `ReopenCount` is initialized to `REOPEN_COUNT_NUM = 256` (defined at `src/server/OnSever.cpp:716`). In `srAutoPlayMain()`, dead monsters that have no nearby players and no event code decrement `ReopenCount` on every 4th frame call. When `ReopenCount <= 0`, `lpChar->Close()` is called, freeing the slot.
+
+**Respawn timing:** `ReopenCount` decrements once per 4 server frames (inside the `(srAutoPlayCount&3)==0` block). At 70 fps: `256 × (4/70) ≈ 14.6 seconds` before the corpse is removed and the spawn point becomes eligible again.
+
+**Fixed-point spawn monsters** (`lprsFixedPoint`): If a monster has a hardcoded coordinate (e.g., certain bosses), `ReopenCount = REOPEN_COUNT_NUM * 32 = 8192` (delay: `8192 × 4 / 70 ≈ 468 seconds ≈ 7.8 minutes`). See `src/server/OnSever.cpp:7187`.
+
+### Boss Monster Spawn Timing
+
+Checked inside `EventMonsterTime()` called from `srPlayMain()` (`src/server/OnSever.cpp:6321`):
+```
+if (!EventBossMonsterFlag
+    && st.wMinute == OpenBossTimeMin        // random minute 1–45, chosen daily
+    && dwEventBossMonterTime + 10min < now)
+{
+    for each field: for each sBOSS_MONSTER:
+        if current hour ∈ bOpenTime[]:
+            rsOpenBossMonster(field, bossMonster)
+}
+```
+
+`OpenBossTimeMin` is set at midnight to `rand()%45 + 1` (range 1–45, **not** 1–46 as the source comment incorrectly states). See `src/server/OnSever.cpp:6306`.
+
+`rsOpenBossMonster()` also handles special coordinate positioning for named bosses (field 27 for Babel coordinates, field 42 for a different boss at `src/server/OnSever.cpp:17580`, etc.) using hardcoded `pos3D` values.
+
+---
+
+## Data Structures Summary
+
+### `rsSTG_MONSTER_LIST` (`src/shared/fileread.h:45`)
+
+```cpp
+struct rsSTG_MONSTER_LIST {
+    rsSTG_MONSTER rsMonster[50];      // up to 50 monster types per field (rsSTG_MONSTER_MAX)
+    int           PecetageCount;      // total weight sum
+    int           Counter;            // actual count of active monster entries
+    int           LimitMax;           // max simultaneous monsters in field
+    int           OpenInterval;       // bitmask for spawn trigger frequency
+    int           OpenLimit;          // max monsters per spawn point
+    DWORD         dwIntervalTime;     // per-point cooldown (ms)
+    sBOSS_MONSTER sBossMonsters[16];  // boss configurations (rsBOSS_MONSTER_MAX=16)
+    int           BossMonsterCount;   // number of boss entries
+};
+```
+
+### `rsSTG_MONSTER` (`src/shared/fileread.h:26`)
+
+```cpp
+struct rsSTG_MONSTER {
+    char        szMonsterName[32];   // matched against chrMonsterList[i].szName (case-sensitive)
+    int         OpenPercentage;      // weight (raw, NOT cumulative)
+    smCHAR_INFO *lpCharInfo;         // resolved pointer into global monster list
+    int         NumOpenStart;        // cumulative weight start (for spawn selection binary search)
+};
+```
+
+### `sBOSS_MONSTER` (`src/shared/fileread.h:37`)
+
+```cpp
+struct sBOSS_MONSTER {
+    smCHAR_INFO *MasterMonster;    // the boss itself
+    smCHAR_INFO *SlaveMonster;     // escort monsters
+    int          SlaveCount;       // how many escorts to spawn
+    BYTE         bOpenTime[32];    // list of hours (0–23) when boss may spawn
+    int          OpenTimeCount;    // number of valid entries in bOpenTime
+};
+```
+
+### `STG_START_POINT` (`src/server/onserver.h:88`)
+
+```cpp
+struct STG_START_POINT {
+    int state;    // 0=inactive; nonzero=active
+    int x;        // world X (multiply by fONE=256 for 3D space)
+    int z;        // world Z (declared as "int x,z;" together in source)
+};
+```
+
+### `smCHAR_MONSTER_INFO` drop-relevant fields (`src/shared/smPacket.h:547`)
+
+```cpp
+struct smCHAR_MONSTER_INFO {
+    // ... (many other fields: skills, IQ, pattern, group, exp, etc.) ...
+    int         PotionCount;              // virtual HP shields (*물약보유수)
+    int         PotionPercent;            // potion drop probability (*물약보유율)
+    int         AllSeeItem;              // 1 = any player can pick up (*아이템모두)
+    int         FallItemCount;           // number of populated FallItems[] entries
+    int         FallItemPerMax;          // total probability denominator (sum of all Percentage values)
+    int         FallItemMax;             // max items per kill (*아이템카운터)
+    int         FallItemPlusCount;       // number of bonus drop entries
+    // ... (class code, event model, sight...) ...
+    _FALLITEM   FallItems[200];          // primary drop table (FALLITEM_MAX=200)
+    _FALLITEM   FallItems_Plus[3];       // bonus drop table (FALLITEM2_MAX=3)
+    // ... (NPC sell lists, NPC type flags, event data, NPC messages...) ...
+};
+```
+
+### `smTRNAS_PLAYERINFO` (`src/shared/smPacket.h:1863`)
+
+```cpp
+struct smTRNAS_PLAYERINFO {  // 504 bytes total
+    int         size;          // packet size field
+    int         code;          // 0 = empty; nonzero = active (smTRANSCODE_PLAYERINFO = 0x48470020)
+    smCHAR_INFO smCharInfo;    // 464 bytes: full character descriptor
+    DWORD       dwObjectSerial;
+    int         x, y, z;      // world position
+    int         ax, ay, az;   // world angle
+    int         state;         // NPC type attribute
+};
+```
+
+---
+
+## Non-Obvious Conventions and Gotchas
+
+1. **`.spc` naming collision**: The `.spc` extension is used for binary NPC placement files (`Field/*.spc`, array of `smTRNAS_PLAYERINFO`). The Bellatra SoD configuration is a completely separate text `.ini` file (`Bellatra/bellatra.ini`). Do not confuse them.
+
+2. **Monster name matching is case-sensitive** in `.spm` files: `DecodeOpenMonster()` uses `lstrcmp()` (case-sensitive) to match `.spm` names against `chrMonsterList[i].szName` (line 5418 for regular, line 5440 for boss). If a monster's Korean name in the `.spm` doesn't exactly match the `*이름` field in the `.inf`, the `lpCharInfo` pointer remains `NULL` and the monster type is silently skipped at spawn time.
+
+3. **Event spawn uses `lstrcmpi` (case-insensitive)**: The `Open_SODConfig()` / `InitCoreMonster()` code uses `lstrcmpi()` (lines 4529, 4532, etc. in `OnSever.cpp`). This inconsistency with the `.spm` parser can cause silent failures if names differ only in case.
+
+4. **`OpenBossTimeMin` range is 1–45, not 1–46**: The source comment at line 6306 says "1~46분 중 하나선택" (one of 1–46 minutes) but the code `rand()%45+1` produces values 1–45 only. The comment is wrong.
+
+5. **`*추가아이템` probability scale is per-10000**: Unlike the main `*아이템` table where `FallItemPerMax` is the denominator, the `FallItems_Plus` entries use `rand()%10000 < Percentage` — so a value of 20 means 0.2% chance, and these rolls are each independent. A monster can drop both main and bonus items simultaneously.
+
+6. **Drop RNG is not pure `rand()`**: The main drop roll uses `(rand()<<7)|((GetCurrentTime()>>2)&0x7F)` then `% FallItemPerMax`, mixing the system clock into the random value. This is intentional anti-exploit behavior.
+
+7. **Multiple item codes on one `*아이템` line**: The probability is divided equally among all listed codes. `*아이템 3170 pl104 pm104 pm104` creates three separate entries each with weight `3170/3 ≈ 1056`. Repeated codes accumulate (pm104 appears twice → effectively twice the weight of pl104).
+
+8. **`FALLITEM_MAX = 200` but typical monster files have ~10 entries**: The array is always fully allocated. Most entries are zero-initialized and skipped by `FallItemCount`.
+
+9. **The `.spp` file is modified at runtime**: Admin commands can add/remove spawn points, and changes are immediately written back to the `.spp` file via `SaveStartPoint()`. The file on disk is the live ground truth, not a static asset.
+
+10. **`StartPointNearPlay[]` is dynamic**: The array `StartPointNearPlay[STG_START_POINT_MAX]` is updated as players move. A spawn point only activates if at least one player is within range — monsters do not spawn in empty areas.
+
+11. **`smCHAR_MONSTER_INFO::lpNpcMessage[]` holds pointers into a global pool**: `SetNPCMsg()` (`src/shared/fileread.cpp:53`) interns NPC dialogue strings into `szSvr_NpcMsgs[]`, a global array limited to `SVR_NPC_MSG_MAX = 1024` entries on the server (or `32` on the client). Exceeding 1024 unique NPC lines across all files silently drops subsequent ones.
+
+12. **Event spawn monsters bypass `OpenLimit`**: Monsters spawned via `rsEVENT_SPAWN::OpenCoreMonster()` set `lpStageArea->EvnMonster = TRUE` temporarily, bypassing the normal `StartPointMonCount < OpenLimit` check. They are tracked separately by `rsEVENT_CODE_SPAWN_FLAG` (`0x200`) in `smMonsterInfo.EventCode`.
+
+13. **Server-only**: All `.spm`/`.spp`/`.spc` parsing is inside `#ifdef _W_SERVER` blocks or called from server-only code paths. The client has no awareness of these files. The client only learns about monsters via network packets (`smTRANSCODE_OPENMONSTER`, `smTRANSCODE_PLAYERINFO = 0x48470020`).
+
+14. **`fONE = 256` (FLOATNS = 8)**: The active fixed-point scale. An older commented-out definition used `fONE = 512` (FLOATNS = 9). Defined in `src/shared/smLib3d/smType.h:21`. All spawn coordinates and distances in 3D world space are in fixed-point units where integer 1 = 1/256th of a "world unit". The `.spp` integer coordinates multiplied by `fONE = 256` give actual world positions.
+
+15. **`smCHAR_INFO` size is 464 bytes in 32-bit builds**: The `smTRNAS_PLAYERINFO` struct is 504 bytes total (`464 + 40` overhead). This is verified by field summation (assuming 4-byte pointers, no additional padding due to natural alignment of all fields). The `.spc` file is thus exactly `100 × 504 = 50,400 bytes`.
+
+16. **`FallItemPerMax` is not normalized during parsing**: The sum accumulates whatever weights the `.inf` specifies. Items with probability weights out of 10000 are conventional but not enforced. The test-server "nothing" probability adjustment can cause `FallItemPerMax` to be slightly less than the naive sum of all stated weights.
+
+---
+
+## Connection to Other Domains
+
+- **`gameplay/maps-fields.md`**: Each field (`sFIELD`) has a `FieldCode` integer. Field constants are in `src/server/onserver.h`: `rsSOD_FIELD=30`, `rsBABEL_FIELD=27`, `rsKELVEZU_FIELD=36`, `rsMOKOVA_FIELD=38`, `rsCASTLE_FIELD=33`. The `.spm`/`.spp`/`.spc` filenames are derived from the `.ASE` mesh filename via `SetFieldInfoPath()`. Boss-specific coordinates in `rsOpenBossMonster()` reference field codes directly.
+
+- **`gameplay/items.md`**: Item codes in `*아이템` lines (e.g., `da114`, `ws115`) are `LastCategory` strings from the `sItem[]` table defined in `src/client/sinbaram/sinItem.cpp`. The parser resolves them to `sItem[cnt].CODE` (a `DWORD` item code) at load time. Item definition `.txt` files (parsed by `DecodeItemInfo()`) define item stats.
+
+- **`gameplay/monsters-ai.md`**: `smCHAR_MONSTER_INFO` fields like `IQ`, `MoveRange`, `AttackPattern`, `GenerateGroup` are all parsed from the monster `.inf` files by the same `smCharDecode()` function. The drop table is part of the same parse pass.
+
+- **`data/npc-script-format.md`**: NPC `.NPC` script files (referenced in `smCHAR_INFO::szNpcFile` inside `.spc` records) control NPC shop inventories and behavior. The `.spc` file provides position/identity; the `.NPC` file provides behavior.
+
+- **`data/openitem-format.md`**: Item definition `.txt` files (parsed by `DecodeItemInfo()`) define item base stats. Drop tables in `.inf` files reference these items by their `*코드` value (the `LastCategory` string which resolves to `CODE`).
+
+---
+
+## Complete Example: Loading Dun-1 Field
+
+```
+Terrain: bin/Server/GameServer/Field/Dun-1.ase        (world mesh)
+Spawns:  bin/Server/GameServer/Field/Dun-1.ase.spm    (monster spawn list)
+Points:  bin/Server/GameServer/Field/dun-1.ase.spp    (spawn point coordinates, 2400 bytes)
+NPCs:    (no .spc file for Dun-1 → no static NPCs)
+```
+
+`Dun-1.ase.spm` sets:
+- `LimitMax = 70` (max 70 monsters simultaneously in this field)
+- `OpenInterval = (1<<5)-1 = 31` → spawns every 32 ticks (~0.46s at 70fps)
+- `OpenLimit = 2` → max 2 monsters per spawn point
+- `dwIntervalTime = 15000` ms (15s per-point cooldown after each spawn at that point)
+- 6 monster types with weights summing to 100
+- 1 boss entry: "베가 드미트리" spawns with 7 escort "크립트" at hours 14,15,16,17,19,20,21,22,23,24,01,02,03
+
+`dun-1.ase.spp` (2400 bytes): 200 spawn-point records. Non-zero `state` marks active positions. Coordinates stored as integers; multiplied by `fONE=256` when placed in world space. Players must be within range of a point for it to activate.

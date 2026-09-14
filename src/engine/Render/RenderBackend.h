@@ -1,0 +1,28 @@
+#pragma once
+
+#include "platform/Platform.h"
+#include "platform/Window.h"
+
+namespace Priston
+{
+namespace Render
+{
+	class IRenderBackend
+	{
+	public:
+		virtual ~IRenderBackend() {}
+
+		virtual bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync) = 0;
+		virtual void Shutdown() = 0;
+		virtual bool Resize(int width, int height) = 0;
+
+		virtual bool BeginFrame() = 0;
+		virtual void Clear(float r, float g, float b, float a) = 0;
+		// Clears ONLY the depth buffer (not color), so subsequent draws are never
+		// occluded by what was already drawn this frame (e.g. a depth-cleared
+		// portrait pass that must sit on top of the stage).
+		virtual void ClearDepth() = 0;
+		virtual void EndFrame() = 0;
+	};
+}
+}

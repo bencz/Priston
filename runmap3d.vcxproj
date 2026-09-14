@@ -1,0 +1,807 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="ClientRelease|Win32">
+      <Configuration>ClientRelease</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugClient|Win32">
+      <Configuration>DebugClient</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugServer|Win32">
+      <Configuration>DebugServer</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="ServerRelease|Win32">
+      <Configuration>ServerRelease</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <SccProjectName />
+    <SccLocalPath />
+    <ProjectGuid>{07C4E7A3-1D3D-491E-84FE-9917FE9BAA4D}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ClientRelease|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugServer|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ServerRelease|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseOfMfc>false</UseOfMfc>
+    <CharacterSet>MultiByte</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='DebugClient|Win32'">
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='ClientRelease|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='DebugServer|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='ServerRelease|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <_ProjectFileVersion>12.0.30501.0</_ProjectFileVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <LinkIncremental>true</LinkIncremental>
+    <LibraryPath>$(SolutionDir)\Library;D:\MyProjects\GameDev\Extern Librarys\DirectX8\DXSDK\lib\;$(LibraryPath)</LibraryPath>
+    <OutDir>$(SolutionDir)\bin\Client\</OutDir>
+    <IntDir>$(SolutionDir)\bin\Obj\$(Configuration)\</IntDir>
+    <IncludePath>$(IncludePath)</IncludePath>
+    <TargetName>$(Configuration)Client</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ClientRelease|Win32'">
+    <LinkIncremental>true</LinkIncremental>
+    <LibraryPath>$(SolutionDir)\Library;D:\MyProjects\GameDev\Extern Librarys\DirectX8\DXSDK\lib\;$(LibraryPath)</LibraryPath>
+    <OutDir>$(SolutionDir)\bin\Client\</OutDir>
+    <IntDir>$(SolutionDir)\bin\Obj\$(Configuration)\</IntDir>
+    <IncludePath>$(IncludePath)</IncludePath>
+    <TargetName>game</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugServer|Win32'">
+    <LinkIncremental>true</LinkIncremental>
+    <LibraryPath>$(SolutionDir)\Library;D:\MyProjects\GameDev\Extern Librarys\DirectX8\DXSDK\lib\;$(LibraryPath)</LibraryPath>
+    <OutDir>$(SolutionDir)\bin\Server\</OutDir>
+    <IntDir>$(SolutionDir)\bin\Obj\$(Configuration)\</IntDir>
+    <IncludePath>$(IncludePath)</IncludePath>
+    <TargetName>$(Configuration)</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='ServerRelease|Win32'">
+    <LinkIncremental>true</LinkIncremental>
+    <LibraryPath>$(SolutionDir)\Library;D:\MyProjects\GameDev\Extern Librarys\DirectX8\DXSDK\lib\;$(LibraryPath)</LibraryPath>
+    <OutDir>$(SolutionDir)\bin\Server\</OutDir>
+    <IntDir>$(SolutionDir)\bin\Obj\$(Configuration)\</IntDir>
+    <IncludePath>$(IncludePath)</IncludePath>
+    <TargetName>$(Configuration)</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <OutDir>.\Release\</OutDir>
+    <IntDir>.\Release\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <PrecompiledHeader />
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ProgramDataBaseFileName>$(IntDir)vc$(PlatformToolsetVersion).pdb</ProgramDataBaseFileName>
+      <WarningLevel>Level3</WarningLevel>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
+      <DisableSpecificWarnings>4430;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <StringPooling>true</StringPooling>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <AdditionalIncludeDirectories>$(SolutionDir)\Shared\src\;$(SolutionDir)\src\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalOptions>/MACHINE:I386 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>nprotect\npkcrypt.lib;odbc32.lib;odbccp32.lib;winmm.lib;ddraw.lib;dxguid.lib;dsound.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>libc.lib;libcmt.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ModuleDefinitionFile />
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(TargetDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+    <Midl>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TargetEnvironment>Win32</TargetEnvironment>
+      <TypeLibraryName>.\runmap3d___Win32_Debug/runmap3d.tlb</TypeLibraryName>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0412</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ClientRelease|Win32'">
+    <ClCompile>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ProgramDataBaseFileName>$(IntDir)vc$(PlatformToolsetVersion).pdb</ProgramDataBaseFileName>
+      <WarningLevel>Level3</WarningLevel>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <DisableSpecificWarnings>4430;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <StringPooling>true</StringPooling>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <AdditionalIncludeDirectories>$(SolutionDir)\Shared\src\;$(SolutionDir)\src\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <Optimization>MaxSpeed</Optimization>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+    </ClCompile>
+    <Link>
+      <AdditionalOptions>/MACHINE:I386 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>nprotect\npkcrypt.lib;odbc32.lib;odbccp32.lib;winmm.lib;ddraw.lib;dxguid.lib;dsound.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>libc.lib;libcmt.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ModuleDefinitionFile>
+      </ModuleDefinitionFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(TargetDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+    <Midl>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TargetEnvironment>Win32</TargetEnvironment>
+      <TypeLibraryName>.\runmap3d___Win32_Debug/runmap3d.tlb</TypeLibraryName>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0412</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugServer|Win32'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_CRT_SECURE_NO_WARNINGS;_W_SERVER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ProgramDataBaseFileName>$(IntDir)vc$(PlatformToolsetVersion).pdb</ProgramDataBaseFileName>
+      <WarningLevel>Level3</WarningLevel>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
+      <DisableSpecificWarnings>4430;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <StringPooling>true</StringPooling>
+      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
+      <AdditionalIncludeDirectories>$(SolutionDir)\Shared\src\;$(SolutionDir)\src\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalOptions>/MACHINE:I386 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>nprotect\npkcrypt.lib;odbc32.lib;odbccp32.lib;winmm.lib;ddraw.lib;dxguid.lib;dsound.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>libc.lib;libcmt.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ModuleDefinitionFile>
+      </ModuleDefinitionFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(TargetDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+    <Midl>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TargetEnvironment>Win32</TargetEnvironment>
+      <TypeLibraryName>.\runmap3d___Win32_Debug/runmap3d.tlb</TypeLibraryName>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0412</Culture>
+    </ResourceCompile>
+    <PostBuildEvent>
+      <Command>$(SolutionDir)Bin\copyServer.bat</Command>
+      <Message>copy server files from client</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='ServerRelease|Win32'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_SECURE_NO_WARNINGS;_W_SERVER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <PrecompiledHeaderOutputFile>$(IntDir)$(TargetName).pch</PrecompiledHeaderOutputFile>
+      <AssemblerListingLocation>$(IntDir)</AssemblerListingLocation>
+      <ObjectFileName>$(IntDir)</ObjectFileName>
+      <ProgramDataBaseFileName>$(IntDir)vc$(PlatformToolsetVersion).pdb</ProgramDataBaseFileName>
+      <WarningLevel>Level3</WarningLevel>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <DisableSpecificWarnings>4430;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <StringPooling>true</StringPooling>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <AdditionalIncludeDirectories>$(SolutionDir)\Shared\src\;$(SolutionDir)\src\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+    </ClCompile>
+    <Link>
+      <AdditionalOptions>/MACHINE:I386 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>nprotect\npkcrypt.lib;odbc32.lib;odbccp32.lib;winmm.lib;ddraw.lib;dxguid.lib;dsound.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <IgnoreSpecificDefaultLibraries>libc.lib;libcmt.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <ModuleDefinitionFile>
+      </ModuleDefinitionFile>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(TargetDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+    <Midl>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TargetEnvironment>Win32</TargetEnvironment>
+      <TypeLibraryName>.\runmap3d___Win32_Debug/runmap3d.tlb</TypeLibraryName>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0412</Culture>
+    </ResourceCompile>
+    <PostBuildEvent>
+      <Command>$(SolutionDir)Bin\copyServer.bat</Command>
+      <Message>copy server files from client</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <StringPooling>true</StringPooling>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <PrecompiledHeader />
+      <PrecompiledHeaderOutputFile>.\Release/runmap3d.pch</PrecompiledHeaderOutputFile>
+      <AssemblerListingLocation>.\Release/</AssemblerListingLocation>
+      <ObjectFileName>.\Release/</ObjectFileName>
+      <ProgramDataBaseFileName>.\Release/</ProgramDataBaseFileName>
+      <WarningLevel>Level3</WarningLevel>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <DisableSpecificWarnings>4430;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+    </ClCompile>
+    <Link>
+      <AdditionalOptions>/MACHINE:I386 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalDependencies>nprotect\npkcrypt.lib;dsound.lib;odbc32.lib;odbccp32.lib;C:\DXSDK\lib\ddraw.lib;C:\DXSDK\lib\dxguid.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <IgnoreSpecificDefaultLibraries>libc.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <ProgramDatabaseFile>.\Release/game.pdb</ProgramDatabaseFile>
+      <SubSystem>Windows</SubSystem>
+      <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+    </Link>
+    <Midl>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MkTypLibCompatible>true</MkTypLibCompatible>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TargetEnvironment>Win32</TargetEnvironment>
+      <TypeLibraryName>.\Release/runmap3d.tlb</TypeLibraryName>
+    </Midl>
+    <PostBuildEvent>
+      <Command>cmd</Command>
+    </PostBuildEvent>
+    <ResourceCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Culture>0x0412</Culture>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='DebugClient|Win32'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="nprotect\nProtect.cpp" />
+    <ClCompile Include="nprotect\PT_KeyCrypt.cpp" />
+    <ClCompile Include="src\shared\ActionGame.cpp" />
+    <ClCompile Include="src\shared\AreaServer.cpp" />
+    <ClCompile Include="src\client\avictrl.cpp" />
+    <ClCompile Include="src\client\BellatraFontEffect.cpp" />
+    <ClCompile Include="src\client\CAutoCamera.cpp" />
+    <ClCompile Include="src\shared\character.cpp" />
+    <ClCompile Include="src\client\checkdll.cpp" />
+    <ClCompile Include="src\client\cracker.cpp" />
+    <ClCompile Include="src\shared\CurseFilter.cpp" />
+    <ClCompile Include="src\shared\Damage.cpp" />
+    <ClCompile Include="src\client\Drawsub.cpp" />
+    <ClCompile Include="src\client\effectsnd.cpp" />
+    <ClCompile Include="src\shared\field.cpp" />
+    <ClCompile Include="src\shared\fileread.cpp" />
+    <ClCompile Include="src\client\FontImage.cpp" />
+    <ClCompile Include="src\client\FullZoomMap.cpp" />
+    <ClCompile Include="src\client\HoBaram\AssaParticle.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoAnimData.cpp" />
+    <ClCompile Include="src\client\HoBaram\hoAssaParticleEffect.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoEffect.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoLinkHeader.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoLogic.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoLogin.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoMinMax.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoNewParticle.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoNewParticleMgr.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoOpening.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoParticle.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoParty.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoPhysics.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoSky.cpp" />
+    <ClCompile Include="src\client\HoBaram\HoTextFile.cpp" />
+    <ClCompile Include="src\client\HoBaram\LowLevelPetSystem.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectController.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectMain.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectManager.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectModel.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectResMgr.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectUtil.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoEffectView.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\HoNewEffectFunction.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\math\COLOR3.CPP" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\math\COLOR4.CPP" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\math\MATRIX4.CPP" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\math\POINT3.CPP" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\Script\PiScript.cpp" />
+    <ClCompile Include="src\client\HoBaram\NewEffect\Script\PiScriptLuaCommand.cpp" />
+    <ClCompile Include="src\client\HoBaram\PCBangPetSystem.cpp" />
+    <ClCompile Include="src\client\Ime.cpp" />
+    <ClCompile Include="src\shared\Language\jts.cpp" />
+    <ClCompile Include="src\client\makeshadow.cpp" />
+    <ClCompile Include="src\client\mini_dump.cpp" />
+    <ClCompile Include="src\shared\netplay.cpp" />
+    <ClCompile Include="src\client\Park\HoMessageBox.cpp" />
+    <ClCompile Include="src\client\Particle.cpp" />
+    <ClCompile Include="src\client\pbackground.cpp" />
+    <ClCompile Include="src\shared\playmain.cpp" />
+    <ClCompile Include="src\shared\playsub.cpp" />
+    <ClCompile Include="src\shared\record.cpp" />
+    <ClCompile Include="src\server\ClientFuncPos.cpp" />
+    <ClCompile Include="src\server\DllServer.cpp" />
+    <ClCompile Include="src\server\gameSQL.cpp" />
+    <ClCompile Include="src\server\OnSever.cpp" />
+    <ClCompile Include="src\server\openlive.cpp" />
+    <ClCompile Include="src\server\PartySever.cpp" />
+    <ClCompile Include="src\server\svrEventSpawn.cpp" />
+    <ClCompile Include="src\server\Svr_Damge.cpp" />
+    <ClCompile Include="src\client\sinbaram\AssaEffect.cpp" />
+    <ClCompile Include="src\client\sinbaram\AssaParticle7.cpp" />
+    <ClCompile Include="src\client\sinbaram\AssaTestParticle.cpp" />
+    <ClCompile Include="src\client\sinbaram\AssaUtil.cpp" />
+    <ClCompile Include="src\client\sinbaram\HaPremiumItem.cpp" />
+    <ClCompile Include="src\client\sinbaram\HaQuest.cpp" />
+    <ClCompile Include="src\client\sinbaram\sin3D.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinAssaParticle.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinAssaSkillEffect.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinCharStatus.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinEffect.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinEffect2.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinEvent.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinHelp.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinHelpPet.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinInterFace.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinInvenTory.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinItem.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinMain.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinMessageBox.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinMsg.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinParkPcBangPet.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinParticle.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinPetMessage.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinPublicEffect.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinQuest.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinShop.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinSkill.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinSkillEffect.cpp" />
+    <ClCompile Include="src\shared\game\SkillTables.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinSOD2.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinSubMain.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinTrade.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinUtil.cpp" />
+    <ClCompile Include="src\client\sinbaram\sinWarpGate.cpp" />
+    <ClCompile Include="src\client\sinbaram\SkillFunction\Morayion.cpp" />
+    <ClCompile Include="src\client\sinbaram\SkillFunction\Tempskron.cpp" />
+    <ClCompile Include="src\client\sinbaram\YameEffect.cpp" />
+    <ClCompile Include="src\client\sinHaQuest.cpp" />
+    <ClCompile Include="src\shared\SkillSub.cpp" />
+    <ClCompile Include="src\shared\smLib3d\FilterEffect.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smDsx.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smgeosub.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smJpeg.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smMap3d.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smmatrix.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smObj3d.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smRead3d.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smRend3d.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smSin.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smStage3d.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smStgObj.cpp" />
+    <ClCompile Include="src\shared\smLib3d\smTexture.cpp" />
+    <ClCompile Include="src\client\smReg.cpp" />
+    <ClCompile Include="src\shared\smwsock.cpp" />
+    <ClCompile Include="src\client\Sound\Dxwav.cpp" />
+    <ClCompile Include="src\client\Sound\Wave.cpp" />
+    <ClCompile Include="src\shared\STRCLASS.CPP" />
+    <ClCompile Include="src\client\TextMessage.cpp" />
+    <ClCompile Include="src\shared\timer.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\BMPsmooth.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_chatlist.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_chip.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_CJoin.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_Cmake.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_CViewClanInfo.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_deletecha.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_isclanmember.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_Notice.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_nouser.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_report.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_Updatecldata.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\cE_user.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\clan_Enti.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\GuideHelp.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\Help.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\tjclan.cpp" />
+    <ClCompile Include="src\client\TJBOY\clanmenu\tjScroll.cpp" />
+    <ClCompile Include="src\client\TJBOY\isaocheck\auth.cpp" />
+    <ClCompile Include="src\client\TJBOY\isaocheck\isaocheck.cpp" />
+    <ClCompile Include="src\client\TJBOY\park\MicVolume.cpp" />
+    <ClCompile Include="src\client\TJBOY\park\ParkDXPlayer.cpp" />
+    <ClCompile Include="src\client\TJBOY\Ygy\memmap\memmap.cpp" />
+    <ClCompile Include="src\client\TJBOY\Ygy\Packet\Packet.cpp" />
+    <ClCompile Include="src\client\TJBOY\Ygy\Process\Process.cpp" />
+    <ClCompile Include="src\client\TJBOY\Ygy\Util.cpp" />
+    <ClCompile Include="src\client\WinInt\WavIntHttp.cpp" />
+    <ClCompile Include="src\client\WinInt\WinIntThread.cpp" />
+    <ClCompile Include="src\client\Winmain.cpp" />
+    <ClCompile Include="Xigncode\Server\zwave_sdk_linker.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="nprotect\CSAuth.h" />
+    <ClInclude Include="nprotect\npfgmsdk.h" />
+    <ClInclude Include="nprotect\NPGameLib.h" />
+    <ClInclude Include="nprotect\npkcrypt.h" />
+    <ClInclude Include="nprotect\nProtect.h" />
+    <ClInclude Include="nprotect\PT_KeyCrypt.h" />
+    <ClInclude Include="SrcServer\PristonSQLDll.h" />
+    <ClInclude Include="src\shared\ActionGame.h" />
+    <ClInclude Include="src\shared\AreaServer.h" />
+    <ClInclude Include="src\client\avictrl.h" />
+    <ClInclude Include="src\client\BellatraFontEffect.h" />
+    <ClInclude Include="src\client\CAutoCamera.h" />
+    <ClInclude Include="src\shared\character.h" />
+    <ClInclude Include="src\shared\checkname.h" />
+    <ClInclude Include="src\client\cracker.h" />
+    <ClInclude Include="src\shared\CurseFilter.h" />
+    <ClInclude Include="src\shared\damage.h" />
+    <ClInclude Include="src\client\drawsub.h" />
+    <ClInclude Include="src\client\effectsnd.h" />
+    <ClInclude Include="src\shared\field.h" />
+    <ClInclude Include="src\shared\fileread.h" />
+    <ClInclude Include="src\client\FontImage.h" />
+    <ClInclude Include="src\client\FullZoomMap.h" />
+    <ClInclude Include="src\client\HoBaram\AssaParticle.h" />
+    <ClInclude Include="src\client\HoBaram\HoAnimData.h" />
+    <ClInclude Include="src\client\HoBaram\hoAssaParticleEffect.h" />
+    <ClInclude Include="src\client\HoBaram\HoEffect.h" />
+    <ClInclude Include="src\client\HoBaram\HoLinkHeader.h" />
+    <ClInclude Include="src\client\HoBaram\HoLogic.h" />
+    <ClInclude Include="src\client\HoBaram\HoLogin.h" />
+    <ClInclude Include="src\client\HoBaram\HoMinMax.h" />
+    <ClInclude Include="src\client\HoBaram\HoNewParticle.h" />
+    <ClInclude Include="src\client\HoBaram\HoNewParticleLinkHeader.h" />
+    <ClInclude Include="src\client\HoBaram\HoNewParticleMgr.h" />
+    <ClInclude Include="src\client\HoBaram\HoOpening.h" />
+    <ClInclude Include="src\client\HoBaram\HoParticle.h" />
+    <ClInclude Include="src\client\HoBaram\HoParty.h" />
+    <ClInclude Include="src\client\HoBaram\HoPhysics.h" />
+    <ClInclude Include="src\client\HoBaram\HoSky.h" />
+    <ClInclude Include="src\client\HoBaram\HoTextFile.h" />
+    <ClInclude Include="src\client\HoBaram\LowLevelPetSystem.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectController.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectEvent.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectMain.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectManager.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectModel.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectResMgr.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectUtil.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoEffectView.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoNewEffectFunction.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\HoNewEffectHeader.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\bSphere3.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\COLOR3.H" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\color4.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\lineSeg3.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\mathGlobal.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\MATRIX4.H" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\point3.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\math\POINT4.H" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\Script\lua\lauxlib.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\Script\lua\lua.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\Script\lua\lualib.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\Script\PiScript.h" />
+    <ClInclude Include="src\client\HoBaram\NewEffect\Script\PiScriptLuaCommand.h" />
+    <ClInclude Include="src\client\HoBaram\ParkFireCrackerTable.h" />
+    <ClInclude Include="src\client\HoBaram\PCBangPetSystem.h" />
+    <ClInclude Include="src\client\Ime.h" />
+    <ClInclude Include="src\shared\ItemForm.h" />
+    <ClInclude Include="src\shared\ItemForm2.h" />
+    <ClInclude Include="src\shared\Language\English\e_clanText.h" />
+    <ClInclude Include="src\shared\Language\English\e_HoTextFile.h" />
+    <ClInclude Include="src\shared\Language\English\e_JobCode.h" />
+    <ClInclude Include="src\shared\Language\English\e_PartyMsg.h" />
+    <ClInclude Include="src\shared\Language\English\e_QuestMsg.h" />
+    <ClInclude Include="src\shared\Language\English\e_ServerMsg.h" />
+    <ClInclude Include="src\shared\Language\English\E_Set_EventSpawn.h" />
+    <ClInclude Include="src\shared\Language\English\e_sinCraftItem.h" />
+    <ClInclude Include="src\shared\Language\English\e_sinMsg.h" />
+    <ClInclude Include="src\shared\Language\English\e_sinSkill_Info.h" />
+    <ClInclude Include="src\shared\Language\English\E_TalkText.h" />
+    <ClInclude Include="src\shared\Language\English\e_TextMessage.h" />
+    <ClInclude Include="src\shared\Language\English\E_VolText.h" />
+    <ClInclude Include="src\shared\Language\jts.h" />
+    <ClInclude Include="src\shared\Language\language.h" />
+    <ClInclude Include="src\shared\LevelTable.h" />
+    <ClInclude Include="src\client\makeshadow.h" />
+    <ClInclude Include="src\client\mini_dump.h" />
+    <ClInclude Include="src\shared\netplay.h" />
+    <ClInclude Include="src\shared\NetType.h" />
+    <ClInclude Include="src\shared\npkcrypt.h" />
+    <ClInclude Include="src\client\Park\HoMessageBox.h" />
+    <ClInclude Include="src\client\particle.h" />
+    <ClInclude Include="src\client\pbackground.h" />
+    <ClInclude Include="src\shared\playmain.h" />
+    <ClInclude Include="src\shared\playmodel.h" />
+    <ClInclude Include="src\shared\playsub.h" />
+    <ClInclude Include="src\shared\record.h" />
+    <ClInclude Include="src\client\resource.h" />
+    <ClInclude Include="src\server\AutoDropItem.h" />
+    <ClInclude Include="src\server\BlessCastle.h" />
+    <ClInclude Include="src\server\ClientFuncPos.h" />
+    <ClInclude Include="src\server\DllServer.h" />
+    <ClInclude Include="src\server\E_serverlog.h" />
+    <ClInclude Include="src\server\Gamesql.h" />
+    <ClInclude Include="src\server\HackTrap.h" />
+    <ClInclude Include="src\server\onserver.h" />
+    <ClInclude Include="src\server\openlive.h" />
+    <ClInclude Include="src\server\PartyMsg.h" />
+    <ClInclude Include="src\server\PristonSQLDll.h" />
+    <ClInclude Include="src\server\serverlog.h" />
+    <ClInclude Include="src\server\ServerMsg.h" />
+    <ClInclude Include="src\server\Set_EventSpawn.h" />
+    <ClInclude Include="src\server\SqlStructuresh.h" />
+    <ClInclude Include="src\server\svrEventGame.h" />
+    <ClInclude Include="src\server\svrEventSpawn.h" />
+    <ClInclude Include="src\server\svrHaQuest.h" />
+    <ClInclude Include="src\server\svr_Damage.h" />
+    <ClInclude Include="src\client\sinbaram\amstream.h" />
+    <ClInclude Include="src\client\sinbaram\AssaEffect.h" />
+    <ClInclude Include="src\client\sinbaram\AssaParticle7.h" />
+    <ClInclude Include="src\client\sinbaram\AssaTestParticle.h" />
+    <ClInclude Include="src\client\sinbaram\AssaUtil.h" />
+    <ClInclude Include="src\client\sinbaram\HaPremiumItem.h" />
+    <ClInclude Include="src\client\sinbaram\HaQuest.h" />
+    <ClInclude Include="src\client\sinbaram\HaQuestBoard.h" />
+    <ClInclude Include="src\client\sinbaram\sin3D.h" />
+    <ClInclude Include="src\client\sinbaram\sinAssaParticle.h" />
+    <ClInclude Include="src\client\sinbaram\sinAssaSkillEffect.h" />
+    <ClInclude Include="src\client\sinbaram\sinCharStatus.h" />
+    <ClInclude Include="src\client\sinbaram\sinCraftItem_Server.h" />
+    <ClInclude Include="src\client\sinbaram\sinEffect.h" />
+    <ClInclude Include="src\client\sinbaram\sinEffect2.h" />
+    <ClInclude Include="src\client\sinbaram\sinEvent.h" />
+    <ClInclude Include="src\client\sinbaram\sinHelp.h" />
+    <ClInclude Include="src\client\sinbaram\sinHelpPet.h" />
+    <ClInclude Include="src\client\sinbaram\sinInterFace.h" />
+    <ClInclude Include="src\client\sinbaram\sinInvenTory.h" />
+    <ClInclude Include="src\client\sinbaram\sinItem.h" />
+    <ClInclude Include="src\client\sinbaram\sinLinkHeader.h" />
+    <ClInclude Include="src\client\sinbaram\sinMain.h" />
+    <ClInclude Include="src\client\sinbaram\sinMakeItem.h" />
+    <ClInclude Include="src\client\sinbaram\sinMessageBox.h" />
+    <ClInclude Include="src\client\sinbaram\sinMonster.h" />
+    <ClInclude Include="src\client\sinbaram\sinMsg.h" />
+    <ClInclude Include="src\client\sinbaram\sinParkPcBangPet.h" />
+    <ClInclude Include="src\client\sinbaram\sinParticle.h" />
+    <ClInclude Include="src\client\sinbaram\sinPetMessage.h" />
+    <ClInclude Include="src\client\sinbaram\sinPublicEffect.h" />
+    <ClInclude Include="src\client\sinbaram\sinQuest.h" />
+    <ClInclude Include="src\client\sinbaram\sinShop.h" />
+    <ClInclude Include="src\client\sinbaram\sinSkill.h" />
+    <ClInclude Include="src\client\sinbaram\sinSkillEffect.h" />
+    <ClInclude Include="src\client\sinbaram\sinSkill_Info.h" />
+    <ClInclude Include="src\client\sinbaram\sinSOD2.h" />
+    <ClInclude Include="src\client\sinbaram\sinSubMain.h" />
+    <ClInclude Include="src\client\sinbaram\sinTable.h" />
+    <ClInclude Include="src\client\sinbaram\sinTrade.h" />
+    <ClInclude Include="src\client\sinbaram\sinUtil.h" />
+    <ClInclude Include="src\client\sinbaram\sinWarpGate.h" />
+    <ClInclude Include="src\client\sinbaram\sinWingItem.h" />
+    <ClInclude Include="src\client\sinbaram\SkillFunction\Morayion.h" />
+    <ClInclude Include="src\client\sinbaram\SkillFunction\Tempskron.h" />
+    <ClInclude Include="src\client\sinbaram\YameEffect.h" />
+    <ClInclude Include="src\client\sinbaram\sinCraftItem_Client.h" />
+    <ClInclude Include="src\client\sinHaQuest.h" />
+    <ClInclude Include="src\shared\SkillSub.h" />
+    <ClInclude Include="src\shared\smLib3d\FilterEffect.h" />
+    <ClInclude Include="src\shared\smLib3d\smd3d.h" />
+    <ClInclude Include="src\shared\smLib3d\smDsx.h" />
+    <ClInclude Include="src\shared\smLib3d\smGeosub.h" />
+    <ClInclude Include="src\shared\smLib3d\smJpeg.h" />
+    <ClInclude Include="src\shared\smLib3d\smMap3d.h" />
+    <ClInclude Include="src\shared\smLib3d\smmatrix.h" />
+    <ClInclude Include="src\shared\smLib3d\smObj3d.h" />
+    <ClInclude Include="src\shared\smLib3d\smRead3d.h" />
+    <ClInclude Include="src\shared\smLib3d\smrend3d.h" />
+    <ClInclude Include="src\shared\smLib3d\smSin.h" />
+    <ClInclude Include="src\shared\smLib3d\smStage3d.h" />
+    <ClInclude Include="src\shared\smLib3d\smStgObj.h" />
+    <ClInclude Include="src\shared\smLib3d\smTexture.h" />
+    <ClInclude Include="src\shared\smLib3d\smType.h" />
+    <ClInclude Include="src\shared\smPacket.h" />
+    <ClInclude Include="src\client\smreg.h" />
+    <ClInclude Include="src\shared\smwsock.h" />
+    <ClInclude Include="src\client\Sound\Dxwav.h" />
+    <ClInclude Include="src\client\Sound\SHELL.H" />
+    <ClInclude Include="src\client\Sound\STREAM.H" />
+    <ClInclude Include="src\client\Sound\Wave.h" />
+    <ClInclude Include="src\shared\STRCLASS.H" />
+    <ClInclude Include="src\client\TextMessage.h" />
+    <ClInclude Include="src\shared\timer.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\BMPsmooth.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_chatlist.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_chip.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_CJoin.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_Cmake.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_CViewClanInfo.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_deletecha.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_isclanmember.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_Notice.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_nouser.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_report.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_Updatecldata.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\cE_user.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\clan_Enti.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\GuideHelp.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\Help.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\tjclan.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\tjclanDEF.h" />
+    <ClInclude Include="src\client\TJBOY\clanmenu\tjScroll.h" />
+    <ClInclude Include="src\client\TJBOY\isaocheck\auth.h" />
+    <ClInclude Include="src\client\TJBOY\isaocheck\isaocheck.h" />
+    <ClInclude Include="src\client\TJBOY\park\MicVolume.h" />
+    <ClInclude Include="src\client\TJBOY\park\ParkDXPlayer.h" />
+    <ClInclude Include="src\client\TJBOY\Ygy\memmap\memmap.h" />
+    <ClInclude Include="src\client\TJBOY\Ygy\Packet\Packet.h" />
+    <ClInclude Include="src\client\TJBOY\Ygy\Packet\PacketStruct.h" />
+    <ClInclude Include="src\client\TJBOY\Ygy\Process\Process.h" />
+    <ClInclude Include="src\client\TJBOY\Ygy\Util.h" />
+    <ClInclude Include="src\client\TJBOY\Ygy\YgyHeader.h" />
+    <ClInclude Include="src\client\WinInt\RingBuff.h" />
+    <ClInclude Include="src\client\WinInt\WavIntHttp.h" />
+    <ClInclude Include="src\client\WinInt\WinIntThread.h" />
+    <ClInclude Include="src\client\WinInt\ZipLib.h" />
+    <ClInclude Include="Xigncode\Client\xtypes.h" />
+    <ClInclude Include="Xigncode\Client\zcwave_errors.h" />
+    <ClInclude Include="Xigncode\Client\zwave_sdk_client.h" />
+    <ClInclude Include="Xigncode\Server\xtypes.h" />
+    <ClInclude Include="Xigncode\Server\zwave_sdk_errors.h" />
+    <ClInclude Include="Xigncode\Server\zwave_sdk_helper.h" />
+    <ClInclude Include="Xigncode\Server\zwave_sdk_linker.h" />
+    <ClInclude Include="XTrapSrcD5\ClientExt\XTrap4ClientExt1.h" />
+    <ClInclude Include="XTrapSrcD5\Client\XTrap4Client.h" />
+    <ClInclude Include="XTrapSrcD5\Server\MessageProtocol.h" />
+    <ClInclude Include="XTrapSrcD5\Server\ServerXTrap.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Library Include="HanDes.lib" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Resources\arario.bmp" />
+    <Image Include="Resources\arario2.bmp" />
+    <Image Include="Resources\arario3.bmp" />
+    <Image Include="Resources\argenPT.bmp" />
+    <Image Include="Resources\argenPT1.bmp" />
+    <Image Include="Resources\bitmap1.bmp" />
+    <Image Include="Resources\icon1.ico" />
+    <Image Include="Resources\icon2.ico" />
+    <Image Include="Resources\loadimg.bmp" />
+    <Image Include="Resources\loading.bmp" />
+    <Image Include="Resources\Loading1.bmp" />
+    <Image Include="Resources\loading_japan.bmp" />
+    <Image Include="Resources\logo.bmp" />
+    <Image Include="Resources\SUBAPT.bmp" />
+    <Image Include="Resources\ë¡œë”©ì¤‘.bmp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Script1.aps" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resources\Script1.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="Shared.vcxproj">
+      <Project>{5d237c68-1c48-4f17-a8fa-d8591daa4b4a}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

@@ -1,0 +1,178 @@
+#pragma once
+
+#include "smType.h"
+
+#pragma pack(push, 4)
+
+struct smTEXLINK_FILE32
+{
+	float u[3];
+	float v[3];
+	DWORD hTexture;
+	DWORD NextTex;
+};
+
+struct smFACE_FILE32
+{
+	WORD v[4];
+	smFTPOINT t[3];
+	DWORD lpTexLink;
+};
+
+struct smSTAGE_VERTEX_FILE32
+{
+	DWORD sum;
+	DWORD lpRendVertex;
+	int x;
+	int y;
+	int z;
+	short sDef_Color[4];
+};
+
+struct smSTAGE_FACE_FILE32
+{
+	DWORD sum;
+	int CalcSum;
+	WORD Vertex[4];
+	DWORD lpTexLink;
+	short VectNormal[4];
+};
+
+struct smMATERIAL_GROUP_FILE32
+{
+	DWORD Head;
+	DWORD smMaterial;
+	DWORD MaterialCount;
+	int ReformTexture;
+	int MaxMaterial;
+	int LastSearchMaterial;
+	char szLastSearchName[64];
+};
+
+struct smMATERIAL_FILE32
+{
+	DWORD InUse;
+	DWORD TextureCounter;
+	DWORD smTexture[8];
+	DWORD TextureStageState[8];
+	DWORD TextureFormState[8];
+	int ReformTexture;
+	int MapOpacity;
+	DWORD TextureType;
+	DWORD BlendType;
+	DWORD Shade;
+	DWORD TwoSide;
+	DWORD SerialNum;
+	smFCOLOR Diffuse;
+	float Transparency;
+	float SelfIllum;
+	int TextureSwap;
+	int MatFrame;
+	int TextureClip;
+	int UseState;
+	int MeshState;
+	int WindMeshBottom;
+	DWORD smAnimTexture[32];
+	DWORD AnimTexCounter;
+	DWORD FrameMask;
+	DWORD Shift_FrameSpeed;
+	DWORD AnimationFrame;
+};
+
+struct smOBJ3D_FILE32
+{
+	DWORD Head;
+	DWORD Vertex;
+	DWORD Face;
+	DWORD TexLink;
+	DWORD Physique;
+	smVERTEX ZeroVertex;
+	int maxZ;
+	int minZ;
+	int maxY;
+	int minY;
+	int maxX;
+	int minX;
+	int dBound;
+	int Bound;
+	int MaxVertex;
+	int MaxFace;
+	int nVertex;
+	int nFace;
+	int nTexLink;
+	int ColorEffect;
+	DWORD ClipStates;
+	POINT3D Posi;
+	POINT3D CameraPosi;
+	POINT3D Angle;
+	int Trig[8];
+	char NodeName[32];
+	char NodeParent[32];
+	DWORD pParent;
+	smMATRIX Tm;
+	smMATRIX TmInvert;
+	smFMATRIX TmResult;
+	smMATRIX TmRotate;
+	smMATRIX mWorld;
+	smMATRIX mLocal;
+	int lFrame;
+	float qx;
+	float qy;
+	float qz;
+	float qw;
+	int sx;
+	int sy;
+	int sz;
+	int px;
+	int py;
+	int pz;
+	DWORD TmRot;
+	DWORD TmPos;
+	DWORD TmScale;
+	DWORD TmPrevRot;
+	int TmRotCnt;
+	int TmPosCnt;
+	int TmScaleCnt;
+	smFRAME_POS TmRotFrame[32];
+	smFRAME_POS TmPosFrame[32];
+	smFRAME_POS TmScaleFrame[32];
+	int TmFrameCnt;
+};
+
+struct smSTAGE3D_FILE32
+{
+	DWORD Head;
+	DWORD StageArea[MAP_SIZE][MAP_SIZE];
+	DWORD AreaList;
+	int AreaListCnt;
+	int MemMode;
+	DWORD SumCount;
+	int CalcSumCount;
+	DWORD Vertex;
+	DWORD Face;
+	DWORD TexLink;
+	DWORD smLight;
+	DWORD smMaterialGroup;
+	DWORD StageObject;
+	DWORD smMaterial;
+	int nVertex;
+	int nFace;
+	int nTexLink;
+	int nLight;
+	int nVertColor;
+	int Contrast;
+	int Bright;
+	POINT3D VectLight;
+	DWORD lpwAreaBuff;
+	int wAreaSize;
+	RECT StageMapRect;
+};
+
+#pragma pack(pop)
+
+static_assert(sizeof(smTEXLINK_FILE32) == 32, "Unexpected smTEXLINK file layout");
+static_assert(sizeof(smFACE_FILE32) == 36, "Unexpected smFACE file layout");
+static_assert(sizeof(smSTAGE_VERTEX_FILE32) == 28, "Unexpected smSTAGE_VERTEX file layout");
+static_assert(sizeof(smSTAGE_FACE_FILE32) == 28, "Unexpected smSTAGE_FACE file layout");
+static_assert(sizeof(smMATERIAL_GROUP_FILE32) == 88, "Unexpected smMATERIAL_GROUP file layout");
+static_assert(sizeof(smMATERIAL_FILE32) == 320, "Unexpected smMATERIAL file layout");

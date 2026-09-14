@@ -1,0 +1,2396 @@
+[
+  {
+    "original": "src/.claude/settings.local.json",
+    "path": "src/shared/.claude/settings.local.json",
+    "original_sha256": "feb3b09e088970350af7307e92a00aa2744a4bcb78cc87de43b35d03e8a6fdcd"
+  },
+  {
+    "original": "src/ActionGame.cpp",
+    "path": "src/shared/ActionGame.cpp",
+    "original_sha256": "94aea9af30155c4cb57a0a38c47f435283e07a0c2ee286fd2752189e92d28e77"
+  },
+  {
+    "original": "src/ActionGame.h",
+    "path": "src/shared/ActionGame.h",
+    "original_sha256": "c592024d8326931e89c02549b2fb8797381f6dc82fa8c8383867ff12b78b4b90"
+  },
+  {
+    "original": "src/AreaServer.cpp",
+    "path": "src/shared/AreaServer.cpp",
+    "original_sha256": "a8ca728219cbf2abf5b8f9c09adc73cd5f0801feb7f5407b06afa6fa57f0fd67",
+    "migration_notes": "Area connections updated on client loop with asynchronous completion; compact map parser uses fixed-width wire fields; original consumer not yet compiled."
+  },
+  {
+    "original": "src/AreaServer.h",
+    "path": "src/shared/AreaServer.h",
+    "original_sha256": "f8100d6bd46572f1da2c708c9069eb25e13e26b6f8ab595b577277472c2d5d98"
+  },
+  {
+    "original": "src/BellatraFontEffect.cpp",
+    "path": "src/client/BellatraFontEffect.cpp",
+    "original_sha256": "63e545b59d60125a7b9d6ef9224248864d7666beec54acf7fcf3f229b818507d"
+  },
+  {
+    "original": "src/BellatraFontEffect.h",
+    "path": "src/client/BellatraFontEffect.h",
+    "original_sha256": "3c32acaa637ad3a8a2a2303d0e2dc6574fc15498638f043f32c793f96f2de181"
+  },
+  {
+    "original": "src/CAutoCamera.cpp",
+    "path": "src/client/CAutoCamera.cpp",
+    "original_sha256": "5274334a97fc50fcbd25bb8a5b872c29f5d49046cecb959d8314597d71c15b6b"
+  },
+  {
+    "original": "src/CAutoCamera.h",
+    "path": "src/client/CAutoCamera.h",
+    "original_sha256": "bea1311c40d5d50495eec6f812cad30b843636d618892ba638ec456ca908b3fb"
+  },
+  {
+    "original": "src/CurseFilter.cpp",
+    "path": "src/shared/CurseFilter.cpp",
+    "original_sha256": "1912bf777c150de1e50b86813ceff312efb10ebd343cbc3c87f4e843dac584fc"
+  },
+  {
+    "original": "src/CurseFilter.h",
+    "path": "src/shared/CurseFilter.h",
+    "original_sha256": "0610006112eb1cb0f34e893e3df328e05db7c16ad1d8b43028a505ff26f0f8b2"
+  },
+  {
+    "original": "src/Damage.cpp",
+    "path": "src/shared/Damage.cpp",
+    "original_sha256": "36d9776dc2d10eebc5349d8e489add1c6dcfc51287f0b673e5a954c1e112bbf0"
+  },
+  {
+    "original": "src/Drawsub.cpp",
+    "path": "src/client/Drawsub.cpp",
+    "original_sha256": "e14266ec0aba9950e1cc5f92b1822d1d38b7fa11aee56d6de466a7431d933ca9"
+  },
+  {
+    "original": "src/FontImage.cpp",
+    "path": "src/client/FontImage.cpp",
+    "original_sha256": "dae67fe8f170a622ee842eb8f1e12ca7d3b9ad9e1132fc7d1d0522539d48623a"
+  },
+  {
+    "original": "src/FontImage.h",
+    "path": "src/client/FontImage.h",
+    "original_sha256": "03be362d4ecfb627ff2843ac18f81a531c60f7b25f9bfa0271c8b3313662d155"
+  },
+  {
+    "original": "src/FullZoomMap.cpp",
+    "path": "src/client/FullZoomMap.cpp",
+    "original_sha256": "3768ab564fee82b46d8f8ba3be2f063e553fc1e0e7531d12bf28b7df5ccdfe08"
+  },
+  {
+    "original": "src/FullZoomMap.h",
+    "path": "src/client/FullZoomMap.h",
+    "original_sha256": "90a7d59c8be35dc4e59c22bd9d65108f7f680efec797a84e1a535d4fe31b8811"
+  },
+  {
+    "original": "src/HoBaram/AssaParticle.cpp",
+    "path": "src/client/HoBaram/AssaParticle.cpp",
+    "original_sha256": "a315a4b8b3d350b29b512436a12b446e6b40b2072660aad863b1845e3654f7df"
+  },
+  {
+    "original": "src/HoBaram/AssaParticle.h",
+    "path": "src/client/HoBaram/AssaParticle.h",
+    "original_sha256": "679af1df9e27e58b1e067ba6b1ea649aed5f249c6ddd559d838efbc7e71de160"
+  },
+  {
+    "original": "src/HoBaram/HoAnimData.cpp",
+    "path": "src/client/HoBaram/HoAnimData.cpp",
+    "original_sha256": "495e70759c0eb05b81f9c9a75a6571116a7b2717fbe6c3d1b016b5390f56c8fd"
+  },
+  {
+    "original": "src/HoBaram/HoAnimData.h",
+    "path": "src/client/HoBaram/HoAnimData.h",
+    "original_sha256": "b90886cdaee8924c095576d6d8fefed6f0d5e8f4a865fa8bfe8dd3553fdb7994"
+  },
+  {
+    "original": "src/HoBaram/HoEffect.cpp",
+    "path": "src/client/HoBaram/HoEffect.cpp",
+    "original_sha256": "2976f898ce62e81c880b28377d25ce046f99b0cb08a93451512705b4895346fc"
+  },
+  {
+    "original": "src/HoBaram/HoEffect.h",
+    "path": "src/client/HoBaram/HoEffect.h",
+    "original_sha256": "9fd809389a8c0a15e3e24219e5401c50e404a28ee06328f2f9c513653eb6df29"
+  },
+  {
+    "original": "src/HoBaram/HoLinkHeader.cpp",
+    "path": "src/client/HoBaram/HoLinkHeader.cpp",
+    "original_sha256": "81e33545454dcbfa9b204e85ace402a4e510a8ee6a03401935535c1f166e6834"
+  },
+  {
+    "original": "src/HoBaram/HoLinkHeader.h",
+    "path": "src/client/HoBaram/HoLinkHeader.h",
+    "original_sha256": "06b565d0eeca8a6b6c0f6585d11ffe6986465963bc9c8fa5a54d61b119ab435d"
+  },
+  {
+    "original": "src/HoBaram/HoLogic.cpp",
+    "path": "src/client/HoBaram/HoLogic.cpp",
+    "original_sha256": "0557e906b95effa295ed97dcb9be20ef3749da14c5896ad0bea29f4ea3fcb410"
+  },
+  {
+    "original": "src/HoBaram/HoLogic.h",
+    "path": "src/client/HoBaram/HoLogic.h",
+    "original_sha256": "76f88d24ae455c3ddfeb982424687ab6ca323f60ddc4099aff3f36da42fc8de9"
+  },
+  {
+    "original": "src/HoBaram/HoLogin.cpp",
+    "path": "src/client/HoBaram/HoLogin.cpp",
+    "original_sha256": "ba7f7a7ea347408feccef51ab273aea01dd61f05d9cc9cd5609c1ba003f0d2e2"
+  },
+  {
+    "original": "src/HoBaram/HoLogin.h",
+    "path": "src/client/HoBaram/HoLogin.h",
+    "original_sha256": "81c65c704fa3a4c1675c4003fe466ea85f7db28757d7a7b4c930c14cd4c59580"
+  },
+  {
+    "original": "src/HoBaram/HoMinMax.cpp",
+    "path": "src/client/HoBaram/HoMinMax.cpp",
+    "original_sha256": "f468af21b3cbca3db88a4a984ff13fa190729920a974ae9adf96c65511fdc243"
+  },
+  {
+    "original": "src/HoBaram/HoMinMax.h",
+    "path": "src/client/HoBaram/HoMinMax.h",
+    "original_sha256": "167742e1442d4a32082651a81295cb6e10fb80db1b7e852eb9ef13c3c59f9264"
+  },
+  {
+    "original": "src/HoBaram/HoNewParticle.cpp",
+    "path": "src/client/HoBaram/HoNewParticle.cpp",
+    "original_sha256": "0c19711935e63eeea2533a00720428f95948cbbfe7ca0367bb310f2a7fd8b11f"
+  },
+  {
+    "original": "src/HoBaram/HoNewParticle.h",
+    "path": "src/client/HoBaram/HoNewParticle.h",
+    "original_sha256": "6dd6e99cc144b39697abc99cb77a03cd1e6e81305b7d7adf4c73467386a3bb83"
+  },
+  {
+    "original": "src/HoBaram/HoNewParticleLinkHeader.h",
+    "path": "src/client/HoBaram/HoNewParticleLinkHeader.h",
+    "original_sha256": "7fc72ed7fe2d7d569569137bbd10341e45ce6938804a72e7b13ad9ee09aea0c9"
+  },
+  {
+    "original": "src/HoBaram/HoNewParticleMgr.cpp",
+    "path": "src/client/HoBaram/HoNewParticleMgr.cpp",
+    "original_sha256": "919b45da4ea574e83a3f4e9ecefa79a473168a61655890de4ec266320f3b2a68"
+  },
+  {
+    "original": "src/HoBaram/HoNewParticleMgr.h",
+    "path": "src/client/HoBaram/HoNewParticleMgr.h",
+    "original_sha256": "1117cba3c8c82dcb5985516663c62a3b3b0bddfcd8b1aedf74c89f298078e240"
+  },
+  {
+    "original": "src/HoBaram/HoOpening.cpp",
+    "path": "src/client/HoBaram/HoOpening.cpp",
+    "original_sha256": "c6fbe51bbef430abb1da0bd17502a893ba566f481c3042c930cbd5ae713c69b3"
+  },
+  {
+    "original": "src/HoBaram/HoOpening.h",
+    "path": "src/client/HoBaram/HoOpening.h",
+    "original_sha256": "a05c5a49b020857df265a0e953f7d79c34ec5b2acc148556e86f7b076f46fb9d"
+  },
+  {
+    "original": "src/HoBaram/HoParticle.cpp",
+    "path": "src/client/HoBaram/HoParticle.cpp",
+    "original_sha256": "2df457822b0faabb4b8b318084d984c01c9e2a80ddd96b0c4d6c12ba4dce3e2d"
+  },
+  {
+    "original": "src/HoBaram/HoParticle.h",
+    "path": "src/client/HoBaram/HoParticle.h",
+    "original_sha256": "78786413afdc13595d9ac19214eed5c4a19c780ca4bde6243824892c59e55de5"
+  },
+  {
+    "original": "src/HoBaram/HoParty.cpp",
+    "path": "src/client/HoBaram/HoParty.cpp",
+    "original_sha256": "f72d20746e549d2cd274b2db82331f98545fd8e757ae300912623068d3c6a99e"
+  },
+  {
+    "original": "src/HoBaram/HoParty.h",
+    "path": "src/client/HoBaram/HoParty.h",
+    "original_sha256": "d14a618de49b6736b53715ccc3a9413dcc30c1c5443b20612d267683f809a654"
+  },
+  {
+    "original": "src/HoBaram/HoPhysics.cpp",
+    "path": "src/client/HoBaram/HoPhysics.cpp",
+    "original_sha256": "5c5c3af0cc1b6bca24df4949af12e0355b7d3ca17bc18a15baae102f09167d48"
+  },
+  {
+    "original": "src/HoBaram/HoPhysics.h",
+    "path": "src/client/HoBaram/HoPhysics.h",
+    "original_sha256": "5503603a3201e44c7a5d28267ae1c0f6aa5dc3d7d9d52c5c05a4ef9e5b454940"
+  },
+  {
+    "original": "src/HoBaram/HoSky.cpp",
+    "path": "src/client/HoBaram/HoSky.cpp",
+    "original_sha256": "5856f63d67b7d0d52e34c44d0bc3931646d00f41ba102ec794f46ffc9d91a08d"
+  },
+  {
+    "original": "src/HoBaram/HoSky.h",
+    "path": "src/client/HoBaram/HoSky.h",
+    "original_sha256": "bd58687111d21b0c0ad4dfacc4ba81d450adbcc3cc88b904a6bb5d4023da1ac0"
+  },
+  {
+    "original": "src/HoBaram/HoTextFile.cpp",
+    "path": "src/client/HoBaram/HoTextFile.cpp",
+    "original_sha256": "5e4632e6f2802bc0c7422b8d190f5aa3b245a734d6babc41c22331efa88d311a"
+  },
+  {
+    "original": "src/HoBaram/HoTextFile.h",
+    "path": "src/client/HoBaram/HoTextFile.h",
+    "original_sha256": "581841d5fed9433f367483230d0d5197fdc342643f4493037fdbd42de4c23202"
+  },
+  {
+    "original": "src/HoBaram/LowLevelPetSystem.cpp",
+    "path": "src/client/HoBaram/LowLevelPetSystem.cpp",
+    "original_sha256": "22f5e4f29808696bd8e83002f1163e3269f5eed7580f5b277aa864a3099cb1c9"
+  },
+  {
+    "original": "src/HoBaram/LowLevelPetSystem.h",
+    "path": "src/client/HoBaram/LowLevelPetSystem.h",
+    "original_sha256": "df51cdc43600c3a10e7bf22ec360fd849090220b32f43043bcb4b783bed7e9b8"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectController.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectController.cpp",
+    "original_sha256": "8fef9a24b4d89f558c72446d16871afd5b719a7a73c67728730e90db66e4e0bd"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectController.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectController.h",
+    "original_sha256": "7e0b104c5b417fe69c724ceebfa5144c7e2ad99873944d566afb1d59998ac42c"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectEvent.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectEvent.h",
+    "original_sha256": "d9073958b9010e8459a0c0ab1c9db8b82de4fea3c79e23cd3c3a9f971779389e"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectMain.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectMain.cpp",
+    "original_sha256": "8cc9fc6e7104542a6234efd92d4b06cd0c8d82905dc69952c0e517625a3d339f"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectMain.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectMain.h",
+    "original_sha256": "09b00130e3f0dc3d16cbb834b6323104fea34bcc266e7a3c5e2f9b09bd62bd15"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectManager.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectManager.cpp",
+    "original_sha256": "40d262b57862d151e456469964c72aef13d1ff3a477f76a730545b2f5aa457c0"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectManager.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectManager.h",
+    "original_sha256": "0e22323e19e05d70ef1b0678b59a6f2bfc0419258e5540291bac412882ecd154"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectModel.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectModel.cpp",
+    "original_sha256": "fed73ff95a31bfa6e6e49e2821c965a5e37126ff387e6e8c3bcc67c9ab6ea2ab"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectModel.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectModel.h",
+    "original_sha256": "6fe387bb3a9993df64eba44241dfe512de885fafef774fdedf60c1ccd64f2522"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectResMgr.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectResMgr.cpp",
+    "original_sha256": "c1b8b1a248d1918d927bd9381a61bbc741134c46fd4ed8a71bdb34307bd3a7da"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectResMgr.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectResMgr.h",
+    "original_sha256": "7f3c1f70034cf7706d1b1b95c206b1f6ac20f81258d8aaccd2c298db8fdeacac"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectUtil.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectUtil.cpp",
+    "original_sha256": "adb9b1bba5176f6a20792deae5bee4e473c3e209df8a65bd3c3ee2d873ac7368"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectUtil.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectUtil.h",
+    "original_sha256": "489b7af6254bce2e0040525269e469fc3ea84381f46724ebb6058b04e7ebc385"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectView.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoEffectView.cpp",
+    "original_sha256": "416c378dd4e086f37681e2b1b95dd9f04a6db4cfcec945691e1175b9a1131ca6"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoEffectView.h",
+    "path": "src/client/HoBaram/NewEffect/HoEffectView.h",
+    "original_sha256": "313559702b89a62782d42cedb05d2da71f686567a47c62cb03a382cb19efb558"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoNewEffectFunction.cpp",
+    "path": "src/client/HoBaram/NewEffect/HoNewEffectFunction.cpp",
+    "original_sha256": "17f6fa572aff06476eb5f08c46b44a9a34a833203652412fe8459a69e9b05952"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoNewEffectFunction.h",
+    "path": "src/client/HoBaram/NewEffect/HoNewEffectFunction.h",
+    "original_sha256": "d4996c6b8d7099c02f182efb07b9b0f9464dd53586533a5c6085aca4b5abb674"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/HoNewEffectHeader.h",
+    "path": "src/client/HoBaram/NewEffect/HoNewEffectHeader.h",
+    "original_sha256": "82d3536bf86f5f96b39de2e29a78665c5db5f88e588fdfef7ec87384b6eb499e"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/PiScript.cpp",
+    "path": "src/client/HoBaram/NewEffect/Script/PiScript.cpp",
+    "original_sha256": "84361fd1373db8f72d2fbefb08c1b6ec24475e78d4feb6e13c0ec8552b818a50"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/PiScript.h",
+    "path": "src/client/HoBaram/NewEffect/Script/PiScript.h",
+    "original_sha256": "93321dfad8db2387dbe65b692e7cef7896d0736e5b1432bfad2cfaac70f22bba"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp",
+    "path": "src/client/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp",
+    "original_sha256": "7b5a696d24e172f880d4133a675d69e635e4ea92c18f6a2b2f5ca92a13c6087c"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.h",
+    "path": "src/client/HoBaram/NewEffect/Script/PiScriptLuaCommand.h",
+    "original_sha256": "ee83ff0d871381313235d7adecfb3db65bdbdfa19703f81b230b05494ebca0d0"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/lua/lauxlib.h",
+    "path": "src/client/HoBaram/NewEffect/Script/lua/lauxlib.h",
+    "original_sha256": "b853ec5b2694ae1f2aa86daacf49bf91a0e7857c7d52a36c8ac0abc7a8e77228"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/lua/lua.h",
+    "path": "src/client/HoBaram/NewEffect/Script/lua/lua.h",
+    "original_sha256": "9024a220c88417a637a66c1a28bbd5c9a2fa96a7d667837332446b3b7e02ae6f"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/Script/lua/lualib.h",
+    "path": "src/client/HoBaram/NewEffect/Script/lua/lualib.h",
+    "original_sha256": "57af080cee8b927a22b7af456b3f1dbeec7251f08fdee3bfe0e47b15fb527a55"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/COLOR3.CPP",
+    "path": "src/client/HoBaram/NewEffect/math/COLOR3.CPP",
+    "original_sha256": "a89b997224a21d5a6e51b9c095a8bc00e75218fca932c9dc6dfa4a5f76b844f0"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/COLOR3.H",
+    "path": "src/client/HoBaram/NewEffect/math/COLOR3.H",
+    "original_sha256": "1b5c1b50ef1d5d89542357c245fffc8185b98a3d6ad4388c7a61b6d9df2c0aa1"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/COLOR4.CPP",
+    "path": "src/client/HoBaram/NewEffect/math/COLOR4.CPP",
+    "original_sha256": "63c6ab3572b806b93ff3ce3a6275345b0a871b022053c0d0671cf78afd44a3b9"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/MATRIX4.CPP",
+    "path": "src/client/HoBaram/NewEffect/math/MATRIX4.CPP",
+    "original_sha256": "498c75f57986a5ded8b43df35ac7fd38f28e5858036396d72616b5a0d10b4073"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/MATRIX4.H",
+    "path": "src/client/HoBaram/NewEffect/math/MATRIX4.H",
+    "original_sha256": "9e11608a2b3197dfc2b058054a66b37547e6777e4a6475a49d115f99b0adca2b"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/POINT3.CPP",
+    "path": "src/client/HoBaram/NewEffect/math/POINT3.CPP",
+    "original_sha256": "025fa47bf8ae7db2d1358fba58a5552b74316b5219c7a5479068e38fb07b867b"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/POINT4.H",
+    "path": "src/client/HoBaram/NewEffect/math/POINT4.H",
+    "original_sha256": "991a24da7deffe4e7ecf42ad4bbc14c31a1d14a6542901ff466f43cc2b3bc6b9"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/bSphere3.h",
+    "path": "src/client/HoBaram/NewEffect/math/bSphere3.h",
+    "original_sha256": "09a8a2c9ee4cd492bb6a67b4afcafe284495718c459a60c2ca5fb1e332990edf"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/color4.h",
+    "path": "src/client/HoBaram/NewEffect/math/color4.h",
+    "original_sha256": "3349e2d38323be35d97d4b521c9d043de9ef5b38be1bfa614f64c5d9dea52e12"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/lineSeg3.h",
+    "path": "src/client/HoBaram/NewEffect/math/lineSeg3.h",
+    "original_sha256": "79668d0a84d56953d7d5335cffaee3e4e9fa8022873a452c68861cce231a2e8c"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/mathGlobal.h",
+    "path": "src/client/HoBaram/NewEffect/math/mathGlobal.h",
+    "original_sha256": "3b7951275b4df0423a75c6eae920e61f5dade711ce343bfab5ffd2f58f7bfd33"
+  },
+  {
+    "original": "src/HoBaram/NewEffect/math/point3.h",
+    "path": "src/client/HoBaram/NewEffect/math/point3.h",
+    "original_sha256": "d0aa5a1ce7d5ab6d2e137bb8f7da6d435aa5f54484ee7ab3d20091402da152f7"
+  },
+  {
+    "original": "src/HoBaram/PCBangPetSystem.cpp",
+    "path": "src/client/HoBaram/PCBangPetSystem.cpp",
+    "original_sha256": "82f7d54c17f1169a744f6c275ac91819069efe11d36b6a36398fae71f99e888d"
+  },
+  {
+    "original": "src/HoBaram/PCBangPetSystem.h",
+    "path": "src/client/HoBaram/PCBangPetSystem.h",
+    "original_sha256": "346e0f33f2b6ca9882558b9110ccbe14e9c232e98a917b00e8e97d0a675a82d4"
+  },
+  {
+    "original": "src/HoBaram/ParkFireCrackerTable.h",
+    "path": "src/client/HoBaram/ParkFireCrackerTable.h",
+    "original_sha256": "582d451751a7b0c9ea635a2fefd211c64d30ef7af5b2d0c3139a65bacf1a6e86"
+  },
+  {
+    "original": "src/HoBaram/hoAssaParticleEffect.cpp",
+    "path": "src/client/HoBaram/hoAssaParticleEffect.cpp",
+    "original_sha256": "02b7ca8b17d6d00e53f2041d48162dddce06e6dbf676931d01330688046d8175"
+  },
+  {
+    "original": "src/HoBaram/hoAssaParticleEffect.h",
+    "path": "src/client/HoBaram/hoAssaParticleEffect.h",
+    "original_sha256": "a63bcc71ac91ab51b72fddab4aee7d069e2f97c671eda7ca32a4deefd0e2cf0c"
+  },
+  {
+    "original": "src/Ime.cpp",
+    "path": "src/client/Ime.cpp",
+    "original_sha256": "a2b808d7b1b8be2328c55643c6d751200061625a12be3c2f96d7dbd85af21b07"
+  },
+  {
+    "original": "src/Ime.h",
+    "path": "src/client/Ime.h",
+    "original_sha256": "a58d67219a3a1008e49d15d603d4a73c33a1c9a242e5033a7c6e85922316286b"
+  },
+  {
+    "original": "src/ItemForm.h",
+    "path": "src/shared/ItemForm.h",
+    "original_sha256": "e11bfc1ef23554864f8493a9c3d109dba88ec9482a21d44762e736f23835800e"
+  },
+  {
+    "original": "src/ItemForm2.h",
+    "path": "src/shared/ItemForm2.h",
+    "original_sha256": "cced20ec9462b741ac34a807056e5a1bdc4ec2f9eb1f78d38ac5e68d8be37cf0"
+  },
+  {
+    "original": "src/Language/Argentina/a_HoTextFile.h",
+    "path": "src/shared/Language/Argentina/a_HoTextFile.h",
+    "original_sha256": "b9923cae2fa64006f8ab485ce463039b875c3a185aba6c7c2016f04674a53842"
+  },
+  {
+    "original": "src/Language/Argentina/a_JobCode.h",
+    "path": "src/shared/Language/Argentina/a_JobCode.h",
+    "original_sha256": "7cf89874b52dda199d63b774b551865af99a1ce9b4c3c7c2d3654dc7c9e2e79d"
+  },
+  {
+    "original": "src/Language/Argentina/a_PartyMsg.h",
+    "path": "src/shared/Language/Argentina/a_PartyMsg.h",
+    "original_sha256": "8ce3114d58fda53a3db9dca7ee9a9d99d13e6a632f22789325ba754cc52e0bf3"
+  },
+  {
+    "original": "src/Language/Argentina/a_QuestMsg.h",
+    "path": "src/shared/Language/Argentina/a_QuestMsg.h",
+    "original_sha256": "b16436fa08edb1729dad93c24832163cf8aef958ebecbff10732d5373cc2f536"
+  },
+  {
+    "original": "src/Language/Argentina/a_ServerMsg.h",
+    "path": "src/shared/Language/Argentina/a_ServerMsg.h",
+    "original_sha256": "73f4c0a1cc893afacb48a57a29eab6ff7db9c336a3c2c882074ab9abe2a4e262"
+  },
+  {
+    "original": "src/Language/Argentina/a_TalkText.h",
+    "path": "src/shared/Language/Argentina/a_TalkText.h",
+    "original_sha256": "17ad00788bc8477f598ac4a8e108e2810986b34915eeeb9ab9a68070207316fb"
+  },
+  {
+    "original": "src/Language/Argentina/a_TextMessage.h",
+    "path": "src/shared/Language/Argentina/a_TextMessage.h",
+    "original_sha256": "4c9e136ce104c215c7b9a15f148ed9cd8bf93575dd4f6a029ce615cdbf6e2053"
+  },
+  {
+    "original": "src/Language/Argentina/a_VolText.h",
+    "path": "src/shared/Language/Argentina/a_VolText.h",
+    "original_sha256": "4f74feb88dc4ae8cf90427014bb88d404541cdf238e6b34c7a8828ce87dcb55e"
+  },
+  {
+    "original": "src/Language/Argentina/a_clanText.h",
+    "path": "src/shared/Language/Argentina/a_clanText.h",
+    "original_sha256": "dd8b1f5c9088c5a5e52ad14af16bcb248cd877a6e654eebf57e119c9f4206ba5"
+  },
+  {
+    "original": "src/Language/Argentina/a_sinCraftItem.h",
+    "path": "src/shared/Language/Argentina/a_sinCraftItem.h",
+    "original_sha256": "6eb51979d15550b1ad76b9641d59bb0b222668d00356aff1c9d6fa4a476a8bfd"
+  },
+  {
+    "original": "src/Language/Argentina/a_sinMsg.h",
+    "path": "src/shared/Language/Argentina/a_sinMsg.h",
+    "original_sha256": "e175c572cd3d0804f5be215078c5da47694aacd896ea7b49ebe3543eb6be66f6"
+  },
+  {
+    "original": "src/Language/Argentina/a_sinSkill_Info.h",
+    "path": "src/shared/Language/Argentina/a_sinSkill_Info.h",
+    "original_sha256": "01e98af83894165cbc0b39b7f1f401058ef7f0bf4fe9b93c17945b78d8c1a4ac"
+  },
+  {
+    "original": "src/Language/Brazil/b_HoTextFile.h",
+    "path": "src/shared/Language/Brazil/b_HoTextFile.h",
+    "original_sha256": "f340731983adc2d5d6604333c51fcffefee5824ced845357f125a3abc320a5b1"
+  },
+  {
+    "original": "src/Language/Brazil/b_JobCode.h",
+    "path": "src/shared/Language/Brazil/b_JobCode.h",
+    "original_sha256": "db81335681dcbe4f95a9803af3555b804bb6776b0e3da3331f98c65f042dc793"
+  },
+  {
+    "original": "src/Language/Brazil/b_PartyMsg.h",
+    "path": "src/shared/Language/Brazil/b_PartyMsg.h",
+    "original_sha256": "11294170b7e5401ee34a0c93afbca436e554a6b10e5748b87e76b28cd25049bc"
+  },
+  {
+    "original": "src/Language/Brazil/b_QuestMsg.h",
+    "path": "src/shared/Language/Brazil/b_QuestMsg.h",
+    "original_sha256": "631e3d6bb624e76c30dfbed4025f846f5a145868698d5a2ba4c4721d706e6358"
+  },
+  {
+    "original": "src/Language/Brazil/b_ServerMsg.h",
+    "path": "src/shared/Language/Brazil/b_ServerMsg.h",
+    "original_sha256": "16537c8293f78aef9d26a7f9c727dcca4a6b7f6341878ff38e63d0a61fc6b2a5"
+  },
+  {
+    "original": "src/Language/Brazil/b_TalkText.h",
+    "path": "src/shared/Language/Brazil/b_TalkText.h",
+    "original_sha256": "3108563e788aa220ea4b8a3e244a5c10f332883185bf1c3e4c3ff56d12c49e14"
+  },
+  {
+    "original": "src/Language/Brazil/b_TextMessage.h",
+    "path": "src/shared/Language/Brazil/b_TextMessage.h",
+    "original_sha256": "0858e7c5bd085cd5bcb18f83cf628968a6d2a1c5141fa7187300a980603a9580"
+  },
+  {
+    "original": "src/Language/Brazil/b_VolText.h",
+    "path": "src/shared/Language/Brazil/b_VolText.h",
+    "original_sha256": "8839862356d668951f0fe461c194696ccb4ee7a929fe2d9e1c2033eb0e6cb233"
+  },
+  {
+    "original": "src/Language/Brazil/b_clanText.h",
+    "path": "src/shared/Language/Brazil/b_clanText.h",
+    "original_sha256": "408fd9eaae1b524a6a58ef7c30ac2954c4145d1184d7db67040d04e4a70211ca"
+  },
+  {
+    "original": "src/Language/Brazil/b_font.h",
+    "path": "src/shared/Language/Brazil/b_font.h",
+    "original_sha256": "5a5f2b44a0ff13eacdeaeafbbe4ec79986afef98d93083e30f9a898e1cb3071a"
+  },
+  {
+    "original": "src/Language/Brazil/b_sinCraftItem.h",
+    "path": "src/shared/Language/Brazil/b_sinCraftItem.h",
+    "original_sha256": "f1615ed326db0786076b97ed0f60104d280841e1f9557acf79fbc9092d83ac53"
+  },
+  {
+    "original": "src/Language/Brazil/b_sinMsg.h",
+    "path": "src/shared/Language/Brazil/b_sinMsg.h",
+    "original_sha256": "ff7211d110507693707e0d9d0f1d299aa324ad830a48b48f582f2e4f3fce3cfe"
+  },
+  {
+    "original": "src/Language/Brazil/b_sinSkill_Info.h",
+    "path": "src/shared/Language/Brazil/b_sinSkill_Info.h",
+    "original_sha256": "3e194f0befbada71cdb61e663052ae73f95bf6a4727c769a347260f5579d7aa7"
+  },
+  {
+    "original": "src/Language/Chinese/C_HoTextFile.h",
+    "path": "src/shared/Language/Chinese/C_HoTextFile.h",
+    "original_sha256": "9a8e96c650c87ed171200314204166ff22ff6e237e6b221cdc59f8b396d918c8"
+  },
+  {
+    "original": "src/Language/Chinese/C_JobCode.h",
+    "path": "src/shared/Language/Chinese/C_JobCode.h",
+    "original_sha256": "62b8cd7278e05d91644136ec7741012907e6fe4a7114757737533fb6153c6e52"
+  },
+  {
+    "original": "src/Language/Chinese/C_PartyMsg.h",
+    "path": "src/shared/Language/Chinese/C_PartyMsg.h",
+    "original_sha256": "c818c4bed8f6f3b0b9893b0bb15681205e70c27a2ef95fff88fdb4047ebd77a0"
+  },
+  {
+    "original": "src/Language/Chinese/C_QuestMsg.h",
+    "path": "src/shared/Language/Chinese/C_QuestMsg.h",
+    "original_sha256": "116879d7d15985c1de1b56faf1b842978c214e176c1b0965f84f9898d4c17995"
+  },
+  {
+    "original": "src/Language/Chinese/C_ServerMsg.h",
+    "path": "src/shared/Language/Chinese/C_ServerMsg.h",
+    "original_sha256": "1919b504d589109b2536204aaf7858b70e68e4c65db1b8859befc178ad246d91"
+  },
+  {
+    "original": "src/Language/Chinese/C_TalkText.h",
+    "path": "src/shared/Language/Chinese/C_TalkText.h",
+    "original_sha256": "a9ace6a75f4fc184b51e887ae134d6e0ce0b78e23c09db320fb3983bb7006596"
+  },
+  {
+    "original": "src/Language/Chinese/C_TextMessage.h",
+    "path": "src/shared/Language/Chinese/C_TextMessage.h",
+    "original_sha256": "6b8ae1258c43bd8d147922c47cc40d2fb1ca73c7b8b23a4d0a8f0d43613d5487"
+  },
+  {
+    "original": "src/Language/Chinese/C_TimeLimit.h",
+    "path": "src/shared/Language/Chinese/C_TimeLimit.h",
+    "original_sha256": "c7a78c1792707aee5ef6cabff346650fdcfc75ce2f9d2df2075a436afaedf5f9"
+  },
+  {
+    "original": "src/Language/Chinese/C_VolText.h",
+    "path": "src/shared/Language/Chinese/C_VolText.h",
+    "original_sha256": "d7429437b98f2d8bd3bc4c958a93404dfd0c3088dd8ad25cc27c4082fa39d14a"
+  },
+  {
+    "original": "src/Language/Chinese/C_clanText.h",
+    "path": "src/shared/Language/Chinese/C_clanText.h",
+    "original_sha256": "f9c47f1ec55a98610489cdfd7968dbb4ab2de8bbde24b378220830225574879d"
+  },
+  {
+    "original": "src/Language/Chinese/C_sinCraftItem.h",
+    "path": "src/shared/Language/Chinese/C_sinCraftItem.h",
+    "original_sha256": "b2eaa00e0b7477fc060a31100e7a7954e40c8b6f999608fe05bb7ed163524fd8"
+  },
+  {
+    "original": "src/Language/Chinese/C_sinMsg.h",
+    "path": "src/shared/Language/Chinese/C_sinMsg.h",
+    "original_sha256": "e5fd42fb433df029e9cdd0b6ff846c8f4b50e0c41cd07d4589ac98574e4ae725"
+  },
+  {
+    "original": "src/Language/Chinese/C_sinSkill_Info.h",
+    "path": "src/shared/Language/Chinese/C_sinSkill_Info.h",
+    "original_sha256": "c38d0e5c3c647555954a15c3f92155ff740a73992c6cbbd0d84f1bc7be4d3fba"
+  },
+  {
+    "original": "src/Language/English/E_Set_EventSpawn.h",
+    "path": "src/shared/Language/English/E_Set_EventSpawn.h",
+    "original_sha256": "f44c8d1b96ddca9634cb75108686c939285ae20fe08d7a9c89706a6bde3392d3"
+  },
+  {
+    "original": "src/Language/English/E_TalkText.h",
+    "path": "src/shared/Language/English/E_TalkText.h",
+    "original_sha256": "7e4674c40d06701949a8990b9c0c450cde464afc21a78f233287358f56a87c6e"
+  },
+  {
+    "original": "src/Language/English/E_VolText.h",
+    "path": "src/shared/Language/English/E_VolText.h",
+    "original_sha256": "4fc8feb8bd18fd6cec41a49b2e1beea98ddba320a8d593fcfa2c5e4fb835fbcd"
+  },
+  {
+    "original": "src/Language/English/e_HoTextFile.h",
+    "path": "src/shared/Language/English/e_HoTextFile.h",
+    "original_sha256": "f9a6703910fd4e8e489c05fca279a9d8854234cf35dfb46b76558fb738ba604c"
+  },
+  {
+    "original": "src/Language/English/e_JobCode.h",
+    "path": "src/shared/Language/English/e_JobCode.h",
+    "original_sha256": "019865d10473da6eb0f3c50592f88e2764c666e4c1ac9b3269550228324d99b7"
+  },
+  {
+    "original": "src/Language/English/e_PartyMsg.h",
+    "path": "src/shared/Language/English/e_PartyMsg.h",
+    "original_sha256": "f92d590e72fa7f97580c90081228ded005c04ee4af4ad44f72e344ba4670cf7f"
+  },
+  {
+    "original": "src/Language/English/e_QuestMsg.h",
+    "path": "src/shared/Language/English/e_QuestMsg.h",
+    "original_sha256": "66881b4dd8048926abcc564c9f231d395495c3cbc1d32bb900231750da230a4c"
+  },
+  {
+    "original": "src/Language/English/e_ServerMsg.h",
+    "path": "src/shared/Language/English/e_ServerMsg.h",
+    "original_sha256": "8c62d4e5710a075d62008f622409837a98afd0c908cc635e5654d04bcea4b87e"
+  },
+  {
+    "original": "src/Language/English/e_TextMessage.h",
+    "path": "src/shared/Language/English/e_TextMessage.h",
+    "original_sha256": "1d668193e5670df748e65337c810bd8b83b1493bbf94a3b3dda0fd0c2114c6a7"
+  },
+  {
+    "original": "src/Language/English/e_clanText.h",
+    "path": "src/shared/Language/English/e_clanText.h",
+    "original_sha256": "95e6f5601f22e8673db7b9b5440d9105f2581d25dae7c94f7e4d6da584be5146"
+  },
+  {
+    "original": "src/Language/English/e_sinCraftItem.h",
+    "path": "src/shared/Language/English/e_sinCraftItem.h",
+    "original_sha256": "50b77c4a334963cdc50ea4c2ff80d97aab040fa8acf1a51b6caa38548f4b254f"
+  },
+  {
+    "original": "src/Language/English/e_sinMsg.h",
+    "path": "src/shared/Language/English/e_sinMsg.h",
+    "original_sha256": "21e1cb01c5f21c16d6a04793a487e2e1c18cffa6a227ed072567e8b5ef592bec"
+  },
+  {
+    "original": "src/Language/English/e_sinSkill_Info.h",
+    "path": "src/shared/Language/English/e_sinSkill_Info.h",
+    "original_sha256": "3b0834e58b46d475ddd9d2229e2e0c58a15c5e4e5d0687e81095fc2431292c31"
+  },
+  {
+    "original": "src/Language/Japanese/J_HoTextFile.h",
+    "path": "src/shared/Language/Japanese/J_HoTextFile.h",
+    "original_sha256": "24f2d857354b30a660f80a8a5698b43915c253dc379181309a66981e958c567d"
+  },
+  {
+    "original": "src/Language/Japanese/J_JobCode.h",
+    "path": "src/shared/Language/Japanese/J_JobCode.h",
+    "original_sha256": "3be16e227ec0d8ed844b63805b0bc1062a077a1cd770f5f6e05b33596dd5c229"
+  },
+  {
+    "original": "src/Language/Japanese/J_PartyMsg.h",
+    "path": "src/shared/Language/Japanese/J_PartyMsg.h",
+    "original_sha256": "074b1de8264ae4e90446fc3e4e2882544c825610d6e314d72cd3d3a3d8827b61"
+  },
+  {
+    "original": "src/Language/Japanese/J_ServerMsg.h",
+    "path": "src/shared/Language/Japanese/J_ServerMsg.h",
+    "original_sha256": "d6cf0071a9b27390c24a904d7ad61df7089cbf5ec3af4b7e36419086a754a5a3"
+  },
+  {
+    "original": "src/Language/Japanese/J_Set_EventSpawn.h",
+    "path": "src/shared/Language/Japanese/J_Set_EventSpawn.h",
+    "original_sha256": "8063089e966f99660dc51cb210e3d35cd26d43d415b7cccb96c3a34f92ad11f7"
+  },
+  {
+    "original": "src/Language/Japanese/J_TalkText.h",
+    "path": "src/shared/Language/Japanese/J_TalkText.h",
+    "original_sha256": "d0fe97c78247848583be0d960f7211c271574a42204bdaf5cf13b94489ff8996"
+  },
+  {
+    "original": "src/Language/Japanese/J_TextMessage.h",
+    "path": "src/shared/Language/Japanese/J_TextMessage.h",
+    "original_sha256": "9d83308aa199c328d8cc549ecb1506789b26b3fc949d18db6d5c07102eb73445"
+  },
+  {
+    "original": "src/Language/Japanese/J_VolText.h",
+    "path": "src/shared/Language/Japanese/J_VolText.h",
+    "original_sha256": "b81b9acb3bbd60ca74d68f0409147bd0593996f1ff6e01320726437b507d0ca1"
+  },
+  {
+    "original": "src/Language/Japanese/J_clanText.h",
+    "path": "src/shared/Language/Japanese/J_clanText.h",
+    "original_sha256": "adbaf9cf7edc5f556c8446fe2cdcb1e30e92c24e3d12c97fdc75e291166a08f9"
+  },
+  {
+    "original": "src/Language/Japanese/J_sinCraftItem.h",
+    "path": "src/shared/Language/Japanese/J_sinCraftItem.h",
+    "original_sha256": "0a587330887326c212dfbbc88992b5727bff3ab28c986ed388f11d3a3e1db6ba"
+  },
+  {
+    "original": "src/Language/Japanese/J_sinMsg.h",
+    "path": "src/shared/Language/Japanese/J_sinMsg.h",
+    "original_sha256": "c1802905286ba7790ef4b999f50e2b3dc107bed30384ece7b050762e589c9e14"
+  },
+  {
+    "original": "src/Language/Japanese/J_sinSkill_Info.h",
+    "path": "src/shared/Language/Japanese/J_sinSkill_Info.h",
+    "original_sha256": "683a33031a2f4a3fcc6ccbc8ea8081f0cb36173de8cad016a13f7587a5251e47"
+  },
+  {
+    "original": "src/Language/Japanese/j_QuestMsg.h",
+    "path": "src/shared/Language/Japanese/j_QuestMsg.h",
+    "original_sha256": "91b96e1c24be8c609dec27e95b1fb75568bdf6aa19ddf5d9b900f99a691d313b"
+  },
+  {
+    "original": "src/Language/Japanese/j_font.h",
+    "path": "src/shared/Language/Japanese/j_font.h",
+    "original_sha256": "5a5f2b44a0ff13eacdeaeafbbe4ec79986afef98d93083e30f9a898e1cb3071a"
+  },
+  {
+    "original": "src/Language/Korean/K_TalkText.h",
+    "path": "src/shared/Language/Korean/K_TalkText.h",
+    "original_sha256": "607cd583e3352928a55cf1f33ba12e5c59d75d1873e07d0c92557cde0c2c3f37"
+  },
+  {
+    "original": "src/Language/Korean/K_VolText.h",
+    "path": "src/shared/Language/Korean/K_VolText.h",
+    "original_sha256": "74e7beee18cca297b049c87082bd43e037fb2e3bb59a1642c718022b5fd57843"
+  },
+  {
+    "original": "src/Language/Korean/k_JobCode.h",
+    "path": "src/shared/Language/Korean/k_JobCode.h",
+    "original_sha256": "1d0c38d0c0da4d01e97217887f8ab77d9a3be354c712b32f2d69046c85bc975f"
+  },
+  {
+    "original": "src/Language/Korean/k_PartyMsg.h",
+    "path": "src/shared/Language/Korean/k_PartyMsg.h",
+    "original_sha256": "670839e31c893540e51b49c0a81c9693f7c399b2228c8af1a6bbf80b9d6d203b"
+  },
+  {
+    "original": "src/Language/Korean/k_QuestMsg.h",
+    "path": "src/shared/Language/Korean/k_QuestMsg.h",
+    "original_sha256": "3fe031b99b6d20375f340521624ef78af9e93a8adde99cb567495cfefbf5729b"
+  },
+  {
+    "original": "src/Language/Korean/k_ServerMsg.h",
+    "path": "src/shared/Language/Korean/k_ServerMsg.h",
+    "original_sha256": "b1c9b98200102e0f658555f2f0c9c804e428d88976cb2e089ae0676657d17ba0"
+  },
+  {
+    "original": "src/Language/Korean/k_TextMessage.h",
+    "path": "src/shared/Language/Korean/k_TextMessage.h",
+    "original_sha256": "f3ecf4edd69e92037b5518bb29d28c5556f0c3289bd6ba32f8914fafb2ff7ade"
+  },
+  {
+    "original": "src/Language/Korean/k_clanText.h",
+    "path": "src/shared/Language/Korean/k_clanText.h",
+    "original_sha256": "9b88fe4bc96bbc20b73162ee2f13990bddc5d521c15990f3c90742e9135560c4"
+  },
+  {
+    "original": "src/Language/jts.cpp",
+    "path": "src/shared/Language/jts.cpp",
+    "original_sha256": "7fdfd9a75b13c28313f301af2ce0f4c790accf93e053adb58fd92207e27401fe"
+  },
+  {
+    "original": "src/Language/jts.h",
+    "path": "src/shared/Language/jts.h",
+    "original_sha256": "e58a6ad4fa64ab4695a086ce17888392a62d99e0cf07af8d7c79c7d9774736f0"
+  },
+  {
+    "original": "src/Language/language.h",
+    "path": "src/shared/Language/language.h",
+    "original_sha256": "6c6f1d9fcd2383005c5d6cbde64d00f60277cb796ceaa5bb5be8bd7b1cea7f24"
+  },
+  {
+    "original": "src/Language/taiwan/T_HoTextFile.h",
+    "path": "src/shared/Language/taiwan/T_HoTextFile.h",
+    "original_sha256": "a24df392179c0da772ce38cea9f835566dd58cee1e9b89ad3a092e73501a824a"
+  },
+  {
+    "original": "src/Language/taiwan/T_JobCode.h",
+    "path": "src/shared/Language/taiwan/T_JobCode.h",
+    "original_sha256": "b33e36853c4f0c5b7cd891ece13aa242367a3f987736c87963a547f3e5842e0e"
+  },
+  {
+    "original": "src/Language/taiwan/T_PartyMsg.h",
+    "path": "src/shared/Language/taiwan/T_PartyMsg.h",
+    "original_sha256": "d2cfae15d8a8bdf135a6a829127a0ee17ddb87f68bd1c5130b96a75747234789"
+  },
+  {
+    "original": "src/Language/taiwan/T_ServerMsg.h",
+    "path": "src/shared/Language/taiwan/T_ServerMsg.h",
+    "original_sha256": "0c4b36ce3591e34fd3b765234be848d948badfc7060c8d34c372a39b6a2e4dcc"
+  },
+  {
+    "original": "src/Language/taiwan/T_TextMessage.h",
+    "path": "src/shared/Language/taiwan/T_TextMessage.h",
+    "original_sha256": "2397941829d94b942407ddfc104fa1fcb6c331b6a0f0ae2e417b7abc8c20cb60"
+  },
+  {
+    "original": "src/Language/taiwan/T_clanText.h",
+    "path": "src/shared/Language/taiwan/T_clanText.h",
+    "original_sha256": "93e7f65b9696a03e451fc92b8829d4ab941b8a9fc297b4f395c288b9c5f7419a"
+  },
+  {
+    "original": "src/Language/taiwan/T_sinCraftItem.h",
+    "path": "src/shared/Language/taiwan/T_sinCraftItem.h",
+    "original_sha256": "ee4ba96c6418c9857db458f158f7a5c9a5634b68453c5d5e9853c4d76e552202"
+  },
+  {
+    "original": "src/Language/taiwan/T_sinMsg.h",
+    "path": "src/shared/Language/taiwan/T_sinMsg.h",
+    "original_sha256": "e10229f7351f833004a8e470949bbcc590293e35f0d38afe41875240a0fcc764"
+  },
+  {
+    "original": "src/Language/taiwan/T_sinSkill_Info.h",
+    "path": "src/shared/Language/taiwan/T_sinSkill_Info.h",
+    "original_sha256": "03b3154a5178ea89a83846c0ac6681e12a3fcc3f9d88077e521935f8ad0fa4fd"
+  },
+  {
+    "original": "src/Language/thai/th_HoTextFile.h",
+    "path": "src/shared/Language/thai/th_HoTextFile.h",
+    "original_sha256": "ec9e99d11cd6a38e7444283d0def08836b10f297be5d468e23cf79ed0ddce8cb"
+  },
+  {
+    "original": "src/Language/thai/th_JobCode.h",
+    "path": "src/shared/Language/thai/th_JobCode.h",
+    "original_sha256": "ded08df748a49f6a59ff18534e410ad5e052cc518efb5cdfc660e86960dc171d"
+  },
+  {
+    "original": "src/Language/thai/th_PartyMsg.h",
+    "path": "src/shared/Language/thai/th_PartyMsg.h",
+    "original_sha256": "449120a1ba9464a9eb319269595e6656fc01809a181f01ab219d5f0161c10ac1"
+  },
+  {
+    "original": "src/Language/thai/th_QuestMsg.h",
+    "path": "src/shared/Language/thai/th_QuestMsg.h",
+    "original_sha256": "4679906eac172cc45199541c1d298841767b205c87d53c09d577ee87548e1cf3"
+  },
+  {
+    "original": "src/Language/thai/th_ServerMsg.h",
+    "path": "src/shared/Language/thai/th_ServerMsg.h",
+    "original_sha256": "76ad5a1e34c1e08217aa704ecf9c80aabe553234b887ea4cd3bc4780c6a34e5e"
+  },
+  {
+    "original": "src/Language/thai/th_TalkText.h",
+    "path": "src/shared/Language/thai/th_TalkText.h",
+    "original_sha256": "b6a7629daca917ee3ef34e92da9cafd19cf67386be715ec188ffb06bf0fb4d34"
+  },
+  {
+    "original": "src/Language/thai/th_TextMessage.h",
+    "path": "src/shared/Language/thai/th_TextMessage.h",
+    "original_sha256": "bd964e870a58437474210e1011654dc18d5e17847549bce893adb7b834835121"
+  },
+  {
+    "original": "src/Language/thai/th_VolText.h",
+    "path": "src/shared/Language/thai/th_VolText.h",
+    "original_sha256": "4acfb52893af8be9fa167427f96da9dfa832300aaaf45c7d217a5d90adbb7d54"
+  },
+  {
+    "original": "src/Language/thai/th_clanText.h",
+    "path": "src/shared/Language/thai/th_clanText.h",
+    "original_sha256": "09b03ecfadc9278be04430824989ecbff9dddfba77d30f17d947068a611b1d92"
+  },
+  {
+    "original": "src/Language/thai/th_sinCraftItem.h",
+    "path": "src/shared/Language/thai/th_sinCraftItem.h",
+    "original_sha256": "b311f578d075413076ae3bae203716e39ad48d7964153da10017bf224581fbd8"
+  },
+  {
+    "original": "src/Language/thai/th_sinMsg.h",
+    "path": "src/shared/Language/thai/th_sinMsg.h",
+    "original_sha256": "daafae5a9799f782471ab5eb9b92d4950d27d4b7eb0c08215e8ee144ef4a0b75"
+  },
+  {
+    "original": "src/Language/thai/th_sinSkill_Info.h",
+    "path": "src/shared/Language/thai/th_sinSkill_Info.h",
+    "original_sha256": "23d31e7763d75d10b1b76e372b483e1d4f13bae25374b87e702eb6e14955c7b5"
+  },
+  {
+    "original": "src/Language/thai/th_zhoon.h",
+    "path": "src/shared/Language/thai/th_zhoon.h",
+    "original_sha256": "9e5d0a872fbd551635b26b4adb32015e0ffee17e531554955d28c729074db9de"
+  },
+  {
+    "original": "src/Language/veitnam/v_HoTextFile.h",
+    "path": "src/shared/Language/veitnam/v_HoTextFile.h",
+    "original_sha256": "43d230177e61fd7fa8a14788aabfccccd3ee5824d1249e6945f5b9b8b45fb99d"
+  },
+  {
+    "original": "src/Language/veitnam/v_JobCode.h",
+    "path": "src/shared/Language/veitnam/v_JobCode.h",
+    "original_sha256": "f164f6f38b4f31f31073b4459656ec876bce8b0a573ed32d5f07547fbee2c50d"
+  },
+  {
+    "original": "src/Language/veitnam/v_PartyMsg.h",
+    "path": "src/shared/Language/veitnam/v_PartyMsg.h",
+    "original_sha256": "bf82c3b6cf6cd1697361f26dfa5833fa949b78a0df80c4b04e90532a902f32d2"
+  },
+  {
+    "original": "src/Language/veitnam/v_QuestMsg.h",
+    "path": "src/shared/Language/veitnam/v_QuestMsg.h",
+    "original_sha256": "63ab6f9a1a1b1a4d29a93e2a750d23e1ec70a4a6e6ccfa55a466a9b6ffaab7f4"
+  },
+  {
+    "original": "src/Language/veitnam/v_ServerMsg.h",
+    "path": "src/shared/Language/veitnam/v_ServerMsg.h",
+    "original_sha256": "bb07119f0e4e9867780b74132c50e8be86cc77950568aefa8ec707154be105db"
+  },
+  {
+    "original": "src/Language/veitnam/v_TalkText.h",
+    "path": "src/shared/Language/veitnam/v_TalkText.h",
+    "original_sha256": "a4d7f4068f20934dd4dc59eeec62d6a14949f6f9f024b2de0495b20db235fb58"
+  },
+  {
+    "original": "src/Language/veitnam/v_TextMessage.h",
+    "path": "src/shared/Language/veitnam/v_TextMessage.h",
+    "original_sha256": "afdb7e8699bca7940644a784e206496e4353ce9c4a7d11ac25aae29d9d627524"
+  },
+  {
+    "original": "src/Language/veitnam/v_VolText.h",
+    "path": "src/shared/Language/veitnam/v_VolText.h",
+    "original_sha256": "4fc8feb8bd18fd6cec41a49b2e1beea98ddba320a8d593fcfa2c5e4fb835fbcd"
+  },
+  {
+    "original": "src/Language/veitnam/v_clanText.h",
+    "path": "src/shared/Language/veitnam/v_clanText.h",
+    "original_sha256": "3e36e32effee468e64e83845d1e5d55872a6e41e1f202ff0e4a1cb562329dfe6"
+  },
+  {
+    "original": "src/Language/veitnam/v_event.h",
+    "path": "src/shared/Language/veitnam/v_event.h",
+    "original_sha256": "4b158cc0e54e6d1b23fec3c1b30046b46674c8f2a5220d9b3c43f18d51a97d22"
+  },
+  {
+    "original": "src/Language/veitnam/v_sinCraftItem.h",
+    "path": "src/shared/Language/veitnam/v_sinCraftItem.h",
+    "original_sha256": "a2f396a0fb476728a1a9b0cccfba42306bac4e0ca754cb9d7fabe4d9c147ee01"
+  },
+  {
+    "original": "src/Language/veitnam/v_sinMsg.h",
+    "path": "src/shared/Language/veitnam/v_sinMsg.h",
+    "original_sha256": "795aa37cc4e0b6663c1143b4f156440bf2673ea3bcb5c9b59abb675d62871320"
+  },
+  {
+    "original": "src/Language/veitnam/v_sinSkill_Info.h",
+    "path": "src/shared/Language/veitnam/v_sinSkill_Info.h",
+    "original_sha256": "055e029c53a5333f1037e0d34c47ac444d2024a16cbd343e774720b00c4657a1"
+  },
+  {
+    "original": "src/LevelTable.h",
+    "path": "src/shared/LevelTable.h",
+    "original_sha256": "b2ab526be75f7015137de9c5f35990719fd16ab3e4ab3c0bd6f024f2885bb5ae"
+  },
+  {
+    "original": "src/NetType.h",
+    "path": "src/shared/NetType.h",
+    "original_sha256": "b5dd374cbec1af76a55c9ea10c6bd8df635d9c106fee254daa5fb71ba0873349"
+  },
+  {
+    "original": "src/Park/HoMessageBox.cpp",
+    "path": "src/client/Park/HoMessageBox.cpp",
+    "original_sha256": "63355a80bd0e2fb40e83dd7a9eaeed3226ccea21c23be25a9c65efca6b2be167"
+  },
+  {
+    "original": "src/Park/HoMessageBox.h",
+    "path": "src/client/Park/HoMessageBox.h",
+    "original_sha256": "c91bc5d4612e9bc7a35fb6472e928b7a8c22b80f0524ac442a9cf92f3640ddaf"
+  },
+  {
+    "original": "src/Particle.cpp",
+    "path": "src/client/Particle.cpp",
+    "original_sha256": "546c04ba1d89411f8e9d4f878459b818c09c8f207ef85c0fb51125f47e031bbc"
+  },
+  {
+    "original": "src/STRCLASS.CPP",
+    "path": "src/shared/STRCLASS.CPP",
+    "original_sha256": "22998405affc00bcba98bbb42a021d26ef87ebff462cf4bc775343be46bd6d7c"
+  },
+  {
+    "original": "src/STRCLASS.H",
+    "path": "src/shared/STRCLASS.H",
+    "original_sha256": "616600276e7d86c2f7be73ba3b6e7d370b0cdf5eddb4d04730c2b0815c571d13"
+  },
+  {
+    "original": "src/Server/AutoDropItem.h",
+    "path": "src/server/AutoDropItem.h",
+    "original_sha256": "dd0ca313c40aa5ab34ebd3d3814269b0435ec9bd25cfd0f5df3c526cfd7bca31"
+  },
+  {
+    "original": "src/Server/BlessCastle.h",
+    "path": "src/server/BlessCastle.h",
+    "original_sha256": "4590c82f1ce0583e1096c048e7e04ac2a2c9448934250132464a4f0d1bd6dd48"
+  },
+  {
+    "original": "src/Server/ClientFuncPos.cpp",
+    "path": "src/server/ClientFuncPos.cpp",
+    "original_sha256": "c17f038b158d0304714a95cee261621fccb27a62df277652e88ee51e48fd39de"
+  },
+  {
+    "original": "src/Server/ClientFuncPos.h",
+    "path": "src/server/ClientFuncPos.h",
+    "original_sha256": "c1824b927da10738fcfcd034cb16b2743e24c89a37c11d3eb84adb542515bedb"
+  },
+  {
+    "original": "src/Server/DllServer.cpp",
+    "path": "src/server/DllServer.cpp",
+    "original_sha256": "cbc41cb6f79ac316acc3a6624d4e00259a17f593839e1f983b4045133f52c870"
+  },
+  {
+    "original": "src/Server/DllServer.h",
+    "path": "src/server/DllServer.h",
+    "original_sha256": "c0d2480e7f4f5a6844d4a5178c0da55d3d7a50568246adc8b7be818530bcb2ea"
+  },
+  {
+    "original": "src/Server/E_serverlog.h",
+    "path": "src/server/E_serverlog.h",
+    "original_sha256": "e9f04aecdbf4f8f0cfd1e747dcbbcc964f66c7f0b1ca4fc37c14e6424d4d6dbe"
+  },
+  {
+    "original": "src/Server/Gamesql.h",
+    "path": "src/server/Gamesql.h",
+    "original_sha256": "aecfad25118d78acb65d77cd31e21b5872ebf1b1a24be0a8a753e5cb847e80ed"
+  },
+  {
+    "original": "src/Server/HackTrap.h",
+    "path": "src/server/HackTrap.h",
+    "original_sha256": "7e1540b05bbfffa7eaff9be75a6ecc60aec573e3c6576a03ab3dc1c616aea459"
+  },
+  {
+    "original": "src/Server/OnSever.cpp",
+    "path": "src/server/OnSever.cpp",
+    "original_sha256": "f928286db44ae59c7fdd15492a4c40297b49f4c109afeff5e66b99eb8c483946",
+    "migration_notes": "ServerNetwork dispatch and asynchronous system links adapted; full host, login worker ownership and database services remain pending."
+  },
+  {
+    "original": "src/Server/PartyMsg.h",
+    "path": "src/server/PartyMsg.h",
+    "original_sha256": "261760f2b56970752ba50310f62e0f2fd273fee0675631b2514b1b073b72dd93"
+  },
+  {
+    "original": "src/Server/PartySever.cpp",
+    "path": "src/server/PartySever.cpp",
+    "original_sha256": "0ff6e3717f9b8514b159896f7123736117297642f81b5dcc81eaf2801efce3a8",
+    "extracted_paths": [
+      "src/server/game/PlayerMoney.cpp"
+    ]
+  },
+  {
+    "original": "src/Server/PristonSQLDll.h",
+    "path": "src/server/PristonSQLDll.h",
+    "original_sha256": "45b212d636445a5258724630822914d0e4db9ada21a22be26e19cc3999db9e65"
+  },
+  {
+    "original": "src/Server/ServerMsg.h",
+    "path": "src/server/ServerMsg.h",
+    "original_sha256": "7fda475ef468ee04ba66115ae77d7f7abfad4769896645f6f7217417c30ea290"
+  },
+  {
+    "original": "src/Server/Set_EventSpawn.h",
+    "path": "src/server/Set_EventSpawn.h",
+    "original_sha256": "245009ac9f8523885cda5b08510c7b37e0984eaa2d710491841b0dbc18087ada"
+  },
+  {
+    "original": "src/Server/SqlStructuresh.h",
+    "path": "src/server/SqlStructuresh.h",
+    "original_sha256": "4832b6640a7dcb4b1a6e4577a8d3374c50bf58f76a6891102fe980c7361fd4b5"
+  },
+  {
+    "original": "src/Server/Svr_Damge.cpp",
+    "path": "src/server/Svr_Damge.cpp",
+    "original_sha256": "7b0e9a6718fb3157c055b41a809605cfaaf7fe6614180b6133d0595768c44209"
+  },
+  {
+    "original": "src/Server/gameSQL.cpp",
+    "path": "src/server/gameSQL.cpp",
+    "original_sha256": "c1827f179af7ea11923cfb0e575a2a0c438a33086bd4184a09a945e98aaa0660"
+  },
+  {
+    "original": "src/Server/onserver.h",
+    "path": "src/server/onserver.h",
+    "original_sha256": "04075e55c237feb4042bd6cd51ea76e27a88094a11b170f9b04d33cd881305d1",
+    "extracted_paths": [
+      "src/server/game/MoneySource.h"
+    ]
+  },
+  {
+    "original": "src/Server/openlive.cpp",
+    "path": "src/server/openlive.cpp",
+    "original_sha256": "1ad30289945ce3e628a654b408130c669076e33a374f52c2a43cc76b494c292a"
+  },
+  {
+    "original": "src/Server/openlive.h",
+    "path": "src/server/openlive.h",
+    "original_sha256": "55c3b10c8556cd725591472d3a1e435dc61e458e2343235217799e03163fc19b"
+  },
+  {
+    "original": "src/Server/serverlog.h",
+    "path": "src/server/serverlog.h",
+    "original_sha256": "9f9e3fef52de49b2752dbea98ce23d3a88bd8db24451a79214c1f62c4fa3de12"
+  },
+  {
+    "original": "src/Server/svrEventGame.h",
+    "path": "src/server/svrEventGame.h",
+    "original_sha256": "bacf5a843b24188f4546438fddff8a4ff5c50b1fddf3012496b6718c76f74b33"
+  },
+  {
+    "original": "src/Server/svrEventSpawn.cpp",
+    "path": "src/server/svrEventSpawn.cpp",
+    "original_sha256": "d574f111660418c598a013fa201ba506c84ee89c0ded1226a6485f7a228ff2e9"
+  },
+  {
+    "original": "src/Server/svrEventSpawn.h",
+    "path": "src/server/svrEventSpawn.h",
+    "original_sha256": "8a5a2c4079eec05daae3cb13388427408ef08577202b395273b3a7d6261d591a"
+  },
+  {
+    "original": "src/Server/svrHaQuest.h",
+    "path": "src/server/svrHaQuest.h",
+    "original_sha256": "2bbd040d50658d889a04fe8aed03066549ee3b7bff137fb7fc0bb1f6830f2434"
+  },
+  {
+    "original": "src/Server/svr_Damage.h",
+    "path": "src/server/svr_Damage.h",
+    "original_sha256": "f1b2c37ef81b587283be887ab54e154525185e84a8d6b016510a5c753c4f325a"
+  },
+  {
+    "original": "src/SkillSub.cpp",
+    "path": "src/shared/SkillSub.cpp",
+    "original_sha256": "d7544b3c5667a6291499505258f3c4b6d9369658ff6a9ff6d06d895afde1a158"
+  },
+  {
+    "original": "src/SkillSub.h",
+    "path": "src/shared/SkillSub.h",
+    "original_sha256": "15aef279657ea2d3d7608e6a93a6dafdd07516cad87ef210204568ae1942a840"
+  },
+  {
+    "original": "src/Sound/Dxwav.cpp",
+    "path": "src/client/Sound/Dxwav.cpp",
+    "original_sha256": "907af28860b7a609d1a6d1ac1531de681b0dda0ba711186173896874ed170c9c"
+  },
+  {
+    "original": "src/Sound/Dxwav.h",
+    "path": "src/client/Sound/Dxwav.h",
+    "original_sha256": "c0674c0388045c7c1c28f4d9859ed0e3386371147338dacc47985e701fbabd48"
+  },
+  {
+    "original": "src/Sound/SHELL.H",
+    "path": "src/client/Sound/SHELL.H",
+    "original_sha256": "5bfe7ad44138bea7fcf4028a61921488f84b765b03c5f1a1b2ca3ef89b2a93a0"
+  },
+  {
+    "original": "src/Sound/STREAM.H",
+    "path": "src/client/Sound/STREAM.H",
+    "original_sha256": "760bef05d113ef252d5d0f89bea5242f99a27c0ce0fbd0457e4014ae7685dc41"
+  },
+  {
+    "original": "src/Sound/Wave.cpp",
+    "path": "src/client/Sound/Wave.cpp",
+    "original_sha256": "67fce59f6e9472060d817e74ddb13479f858790f80622a821d30cfece6fc15cc"
+  },
+  {
+    "original": "src/Sound/Wave.h",
+    "path": "src/client/Sound/Wave.h",
+    "original_sha256": "662960ed42dcef81e2697639f01d0984f62c283889532855c2bb6c666e328b17"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Packet/Packet.cpp",
+    "path": "src/client/TJBOY/Ygy/Packet/Packet.cpp",
+    "original_sha256": "b9870eafa14be5a1ed702e573d26cafbba0802d00e0ffc66de5ce6b3fc35fbf2"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Packet/Packet.h",
+    "path": "src/client/TJBOY/Ygy/Packet/Packet.h",
+    "original_sha256": "d683176bf9fd9ef1dda0c927e4e1234b7aa225fe762b99171f87c5fbd27df1b0"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Packet/PacketStruct.h",
+    "path": "src/client/TJBOY/Ygy/Packet/PacketStruct.h",
+    "original_sha256": "40bf223218f7f45ecdff8e60f1a4e763a05dede1756a4006f1d5e797a599b5fc"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Process/Process.cpp",
+    "path": "src/client/TJBOY/Ygy/Process/Process.cpp",
+    "original_sha256": "e67bae6211d22fbf3057e6bf187e6b5031b93e004b1d9c53aa781bb315d95f3d"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Process/Process.h",
+    "path": "src/client/TJBOY/Ygy/Process/Process.h",
+    "original_sha256": "3e3f7f417f8f11de9d5825d15d82ce6d1b0a314c7f818cc5ee76de3d338e75e3"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Util.cpp",
+    "path": "src/client/TJBOY/Ygy/Util.cpp",
+    "original_sha256": "52c5fe97e4dc3472720a62a31ac36baceca5afac3e6b21fbc09d5ec9ca5766e4"
+  },
+  {
+    "original": "src/TJBOY/Ygy/Util.h",
+    "path": "src/client/TJBOY/Ygy/Util.h",
+    "original_sha256": "7be4ffb86f7728a945da829c7c1061674b75fa892d0ece3ddef4976a6f6cdc95"
+  },
+  {
+    "original": "src/TJBOY/Ygy/YgyHeader.h",
+    "path": "src/client/TJBOY/Ygy/YgyHeader.h",
+    "original_sha256": "874d051b500364fc4e6f7b7e7e8596885052f882019c933f31f20d2b597351e4"
+  },
+  {
+    "original": "src/TJBOY/Ygy/memmap/memmap.cpp",
+    "path": "src/client/TJBOY/Ygy/memmap/memmap.cpp",
+    "original_sha256": "d79b2d3d171322311073cef8b17256b0fd7717f0acd2a1693b9c32603a6482af"
+  },
+  {
+    "original": "src/TJBOY/Ygy/memmap/memmap.h",
+    "path": "src/client/TJBOY/Ygy/memmap/memmap.h",
+    "original_sha256": "8c3798f529e575cee2c5a63bba83882c53e8fc7dfeab404e76c3cf30bd2b70c4"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/BMPsmooth.cpp",
+    "path": "src/client/TJBOY/clanmenu/BMPsmooth.cpp",
+    "original_sha256": "4ef4c54cf18818c0c2026eabe0375a51cd0fb2c9d405e07bd85da0859b433c37"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/BMPsmooth.h",
+    "path": "src/client/TJBOY/clanmenu/BMPsmooth.h",
+    "original_sha256": "08c29b9aa255b60d3fe1b35aae8f0fe4dd414c72d4b7728cd3906f99ae60e2f4"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/GuideHelp.cpp",
+    "path": "src/client/TJBOY/clanmenu/GuideHelp.cpp",
+    "original_sha256": "59d4bdf6b151354c87855509f75d639720c9ce5b939535af85e212edbc1d1610"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/GuideHelp.h",
+    "path": "src/client/TJBOY/clanmenu/GuideHelp.h",
+    "original_sha256": "68fd8084ea9c7b167c2897ce6a99300e448f7ff6e302634bffc390b3b739f9cb"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/Help.cpp",
+    "path": "src/client/TJBOY/clanmenu/Help.cpp",
+    "original_sha256": "e86f4904fb83715445b9b764d9f3ec04712b655fe5d033a43010b1eb9a7b8471"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/Help.h",
+    "path": "src/client/TJBOY/clanmenu/Help.h",
+    "original_sha256": "ec418cffe41f87ef4755519448e2faf13891c5a04c9e97b793dc4f0f7fac548e"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_CJoin.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_CJoin.cpp",
+    "original_sha256": "2c3eb7ea442e2b60453419315e790a867fb5638c0266618f08378cf1d93848ab"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_CJoin.h",
+    "path": "src/client/TJBOY/clanmenu/cE_CJoin.h",
+    "original_sha256": "cf2fe7f4ce753688149d99d08d5d46b7239aab2a64ceb548592239be3748246d"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+    "original_sha256": "810549264351c96b3e5cad4146421434745ddd57995631a96c429e9ec8c8601a"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_CViewClanInfo.h",
+    "path": "src/client/TJBOY/clanmenu/cE_CViewClanInfo.h",
+    "original_sha256": "1f33b6f9c94948842b03fcb39a0bb71d7a40da5e3700edb8ee6204dc447d8875"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_Cmake.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_Cmake.cpp",
+    "original_sha256": "253b2ddaa30e793ab53fccb5f1048a5135cb4a880af027a3fb487fc17735e29a"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_Cmake.h",
+    "path": "src/client/TJBOY/clanmenu/cE_Cmake.h",
+    "original_sha256": "24f960a8f279e171670e411d82476a2bcae9295e7777974e80ecb98df231b9da"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_Notice.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_Notice.cpp",
+    "original_sha256": "8df641505216566aa5c877acce8f01dd22d35a61ba036d54a5c0945bfc70ba49"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_Notice.h",
+    "path": "src/client/TJBOY/clanmenu/cE_Notice.h",
+    "original_sha256": "e97cfc354d08212ae21c00256db296e5ad32f845e01fe13cb034db0b7c06be0c"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_Updatecldata.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_Updatecldata.cpp",
+    "original_sha256": "a1c8783289934dd5f4429cb4dea1ddde6d537045ea6a7c4ed1238749ed57a4f1"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_Updatecldata.h",
+    "path": "src/client/TJBOY/clanmenu/cE_Updatecldata.h",
+    "original_sha256": "e90308ab3680cc095538f9c4cc05a2b75b078d3979ac85000c44b43a7a425409"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_chatlist.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_chatlist.cpp",
+    "original_sha256": "5e7883b9b6753f4d8633bba7a7783c41dc2d3cb485eb18084d2e9beb50414e76"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_chatlist.h",
+    "path": "src/client/TJBOY/clanmenu/cE_chatlist.h",
+    "original_sha256": "294fa15f37649905968ad52915354018fdb68145e488e5acfdbbd32877731ae8"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_chip.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_chip.cpp",
+    "original_sha256": "6d669acb4b40f658e0d0b039e227ba746ca5ab679a6089b5b7b664881ea5942e"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_chip.h",
+    "path": "src/client/TJBOY/clanmenu/cE_chip.h",
+    "original_sha256": "b87e20ebbc570dbdc057f98a79eba363eb7940ba50cd125fd4fea1f7823d2c8b"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_deletecha.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_deletecha.cpp",
+    "original_sha256": "217235c07494f8f0a7a3ec2f27e5799c80db3ac7d386e49f2b642799fcb99c7c"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_deletecha.h",
+    "path": "src/client/TJBOY/clanmenu/cE_deletecha.h",
+    "original_sha256": "a42960dde4ccf40226ebd130e6a705740af12ce28b9720b125c739f8f68e6f1c"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_isclanmember.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_isclanmember.cpp",
+    "original_sha256": "b9aafa38a96d6f2bd28417241b59d46279927ea6fc7de09dacd0278e147157e7"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_isclanmember.h",
+    "path": "src/client/TJBOY/clanmenu/cE_isclanmember.h",
+    "original_sha256": "9e55bb6951a98f7c67184a9b197d4676f6afa870f08f5f7ab3771327f78202b3"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_nouser.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_nouser.cpp",
+    "original_sha256": "def6983dc203be54138257b99ae7a7045c223955d2ae8ea1df11c12d6383b15e"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_nouser.h",
+    "path": "src/client/TJBOY/clanmenu/cE_nouser.h",
+    "original_sha256": "24c04b8130f7d0b77242602a3ab64d31b67e03f12f0151c430024021a3a46795"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_report.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_report.cpp",
+    "original_sha256": "ddfc55007b91adbe00989dd3d55c5110d41ca1f382a2fb129d60fadfe9cf099e"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_report.h",
+    "path": "src/client/TJBOY/clanmenu/cE_report.h",
+    "original_sha256": "fd450b5e2d3b89f2fbe1d660961fbdc7179cdb86f83f1063efc045bbae68f95c"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_user.cpp",
+    "path": "src/client/TJBOY/clanmenu/cE_user.cpp",
+    "original_sha256": "f5a850f9ac23ad322f9b77299be8166a2291b8d67957c5c4a7554347ab9e7ea1"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/cE_user.h",
+    "path": "src/client/TJBOY/clanmenu/cE_user.h",
+    "original_sha256": "75f6e85e6c075b13d58e0f806272eb23a498af66148baaad0488c92e82521380"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/clan_Enti.cpp",
+    "path": "src/client/TJBOY/clanmenu/clan_Enti.cpp",
+    "original_sha256": "e92fb4967b8e9552ae56ee609ff1edd8791284c4b9178691d642255457b17b1e"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/clan_Enti.h",
+    "path": "src/client/TJBOY/clanmenu/clan_Enti.h",
+    "original_sha256": "5b09140bcc69b40b1d9524d9a42a57e2fb7d01e54bbcc3fa83a9acec60cd6088"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/tjScroll.cpp",
+    "path": "src/client/TJBOY/clanmenu/tjScroll.cpp",
+    "original_sha256": "6d4b6e701c2aa7e5de64a9db2ea68567287703c28a6c79eb0ada86dd3e87330c"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/tjScroll.h",
+    "path": "src/client/TJBOY/clanmenu/tjScroll.h",
+    "original_sha256": "9d457f06403a2b95916eb50f3c1e2f9b525f29a5920d0f3bfc12f8daf7560679"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/tjclan.cpp",
+    "path": "src/client/TJBOY/clanmenu/tjclan.cpp",
+    "original_sha256": "7e96df77cd425ba064af884a7b0edec4d6fb3829161942fdfde2b26ac5e668cd"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/tjclan.h",
+    "path": "src/client/TJBOY/clanmenu/tjclan.h",
+    "original_sha256": "a5e6eb3e4e0508c660fdbbe6ed2494d4385bde38feb0647e3abddb0c41c8dfc6"
+  },
+  {
+    "original": "src/TJBOY/clanmenu/tjclanDEF.h",
+    "path": "src/client/TJBOY/clanmenu/tjclanDEF.h",
+    "original_sha256": "41c06d57c663f0deaee58a66b48283c2928f2fb85263f6cd6eea908ce60e7a73"
+  },
+  {
+    "original": "src/TJBOY/isaocheck/auth.cpp",
+    "path": "src/client/TJBOY/isaocheck/auth.cpp",
+    "original_sha256": "e461967d4b7ad9dbd970d4e22a71427ce35a2dc660d039f384bb96cb433936f3"
+  },
+  {
+    "original": "src/TJBOY/isaocheck/auth.h",
+    "path": "src/client/TJBOY/isaocheck/auth.h",
+    "original_sha256": "5006b436cbe3d3459f7e2ea83367a132bbc4004a786ac0e1a54d9134697b47dd"
+  },
+  {
+    "original": "src/TJBOY/isaocheck/isaocheck.cpp",
+    "path": "src/client/TJBOY/isaocheck/isaocheck.cpp",
+    "original_sha256": "841328541f0f8664e492419ed1e49611a2ee913e584f7fa68df35256284d2bc7"
+  },
+  {
+    "original": "src/TJBOY/isaocheck/isaocheck.h",
+    "path": "src/client/TJBOY/isaocheck/isaocheck.h",
+    "original_sha256": "fb8b44fdd833e194f75b6d784439be255958bdcdfa57d5566b013cbe691aeb6f"
+  },
+  {
+    "original": "src/TJBOY/park/MicVolume.cpp",
+    "path": "src/client/TJBOY/park/MicVolume.cpp",
+    "original_sha256": "5ac399f4c082a805c63741104c001648d9b9c5bfb575b676a221e55d6b9a7ab5"
+  },
+  {
+    "original": "src/TJBOY/park/MicVolume.h",
+    "path": "src/client/TJBOY/park/MicVolume.h",
+    "original_sha256": "9cec9d77bd86beab2cdbc6557dfe99dd6786d5ea34c98fe95d6625adb10b5388"
+  },
+  {
+    "original": "src/TJBOY/park/ParkDXPlayer.cpp",
+    "path": "src/client/TJBOY/park/ParkDXPlayer.cpp",
+    "original_sha256": "6e1bb1b974c4a2449b71243785ab3c302774f1547848d5e8b5adaa711d5157be"
+  },
+  {
+    "original": "src/TJBOY/park/ParkDXPlayer.h",
+    "path": "src/client/TJBOY/park/ParkDXPlayer.h",
+    "original_sha256": "e71d6db246d92b01ee394d575a5b48ce9fb54ef809c7ab77129413ae3e35be88"
+  },
+  {
+    "original": "src/TextMessage.cpp",
+    "path": "src/client/TextMessage.cpp",
+    "original_sha256": "57d6e6141a4f0dc18d005278bc5654f8644cd34149412edc28bfc5fdf6c61786"
+  },
+  {
+    "original": "src/TextMessage.h",
+    "path": "src/client/TextMessage.h",
+    "original_sha256": "91f878f3966c3a586961d9c3f3c369aacbfbef00d219fe1c0866b3a944b74463"
+  },
+  {
+    "original": "src/WinInt/RingBuff.h",
+    "path": "src/client/WinInt/RingBuff.h",
+    "original_sha256": "cb8aaae96d85e73ae5fcd46d545eff8dc40b8888d912ae8827e105477e93fd25"
+  },
+  {
+    "original": "src/WinInt/WavIntHttp.cpp",
+    "path": "src/client/WinInt/WavIntHttp.cpp",
+    "original_sha256": "f78c8010496b929de72c9f18f14fdb6dd1a12e12dd7478e3b85f0850d4941326"
+  },
+  {
+    "original": "src/WinInt/WavIntHttp.h",
+    "path": "src/client/WinInt/WavIntHttp.h",
+    "original_sha256": "682a4bb564dd26330e209bfc35fc63f263d4cd42867e997f01eca541b65df5bd"
+  },
+  {
+    "original": "src/WinInt/WinIntThread.cpp",
+    "path": "src/client/WinInt/WinIntThread.cpp",
+    "original_sha256": "61bc324cbc36946ca8ff927a9c5f4a053e3f9ddf7f9f387cf4210d769b198fc9"
+  },
+  {
+    "original": "src/WinInt/WinIntThread.h",
+    "path": "src/client/WinInt/WinIntThread.h",
+    "original_sha256": "fb6926ee006c9744f49cf7150561d4371d34a3b39d2d4974282ffc925f54bc82"
+  },
+  {
+    "original": "src/WinInt/ZipLib.h",
+    "path": "src/client/WinInt/ZipLib.h",
+    "original_sha256": "8810a6ec096015bf643f0757373e22c67524673ef73e85d95db5abff75306cbc"
+  },
+  {
+    "original": "src/Winmain.cpp",
+    "path": "src/client/Winmain.cpp",
+    "original_sha256": "c87a4a6280b7a59865da49429fe0b2ea83d2f9594ee6d3d350e282b0bb39d25c",
+    "migration_notes": "Network initialization/dispatch/shutdown use ClientNetwork; full original host remains outside CMake compilation."
+  },
+  {
+    "original": "src/avictrl.cpp",
+    "path": "src/client/avictrl.cpp",
+    "original_sha256": "06e43de028586d347f5f0b864c9f132c64e02d47abe6c748f1a494897528c8be"
+  },
+  {
+    "original": "src/avictrl.h",
+    "path": "src/client/avictrl.h",
+    "original_sha256": "1b4907d177c73c6bd29cb97be93041c04f0ece5ab25bc95269234584f2c32779"
+  },
+  {
+    "original": "src/character.cpp",
+    "path": "src/shared/character.cpp",
+    "original_sha256": "cce20e081f28f20d7456f64681be911478cfaf1dbe3071fad2588c7723d972c5"
+  },
+  {
+    "original": "src/character.h",
+    "path": "src/shared/character.h",
+    "original_sha256": "0ad0a7a636e955732868e1062ebb5000415cf9591865c233b05a0d6c473169f9"
+  },
+  {
+    "original": "src/checkdll.cpp",
+    "path": "src/client/checkdll.cpp",
+    "original_sha256": "67ac82551622cc92a22117abc09febd0c934aa7ba53a03007efd4ef12f68d123"
+  },
+  {
+    "original": "src/checkname.h",
+    "path": "src/shared/checkname.h",
+    "original_sha256": "5f45debd650c305a6b57f70b46f512bc9e97fe36180817650628a1df9d1c2958"
+  },
+  {
+    "original": "src/cracker.cpp",
+    "path": "src/client/cracker.cpp",
+    "original_sha256": "9c7eb04fb9587f3063c8d114f3f613d837e571267afa7aa2a2def78fa6b56af9"
+  },
+  {
+    "original": "src/cracker.h",
+    "path": "src/client/cracker.h",
+    "original_sha256": "de2bf34632aefd2ea25bac5e78e21f3ebd6183480ce0953cee39792da1bd5d63"
+  },
+  {
+    "original": "src/damage.h",
+    "path": "src/shared/damage.h",
+    "original_sha256": "111169d32f7f02637c006905318c285b6439227ad28358f95ceee2ac5488fcbb"
+  },
+  {
+    "original": "src/drawsub.h",
+    "path": "src/client/drawsub.h",
+    "original_sha256": "677d33a3a863c08a595895ebfafed772da21b127a152a720a79519fbc5ce1e9d"
+  },
+  {
+    "original": "src/effectsnd.cpp",
+    "path": "src/client/effectsnd.cpp",
+    "original_sha256": "45beb061998c733560568cfb35dbf6a86b94f867b998ba86db37f7d2f05b1743"
+  },
+  {
+    "original": "src/effectsnd.h",
+    "path": "src/client/effectsnd.h",
+    "original_sha256": "91eda996e25d981aacae0b5ba37146695c020907ee69af83e52bfc882066eae9"
+  },
+  {
+    "original": "src/field.cpp",
+    "path": "src/shared/field.cpp",
+    "original_sha256": "63289941ad9e8ce170c1905fdcae5fcdbd772d6b1aa2a77cc66101c5e5ee32fb"
+  },
+  {
+    "original": "src/field.h",
+    "path": "src/shared/field.h",
+    "original_sha256": "30c31b91211e8f9345cc38f2d20c0566ecb51d3e7f86868c0dfe6d16840088c7"
+  },
+  {
+    "original": "src/fileread.cpp",
+    "path": "src/shared/fileread.cpp",
+    "original_sha256": "e7de11c048e98395ca4f7f72a2ebbe541e8d9ccc9f9685af4238d0cdd0c98040"
+  },
+  {
+    "original": "src/fileread.h",
+    "path": "src/shared/fileread.h",
+    "original_sha256": "529e9b2b88eccf92745be86239df8918410213c139b3a467ea53582cc04dd63b"
+  },
+  {
+    "original": "src/makeshadow.cpp",
+    "path": "src/client/makeshadow.cpp",
+    "original_sha256": "66e5ed910d971f0c6a081ddba2d296f9d25bc0b78def83533f54b9d2613a57ea"
+  },
+  {
+    "original": "src/makeshadow.h",
+    "path": "src/client/makeshadow.h",
+    "original_sha256": "f86e23c39d56c283f0dc3075e511c174ffc07b0dd5d6d3e78b3a13f00cf0d8df"
+  },
+  {
+    "original": "src/mini_dump.cpp",
+    "path": "src/client/mini_dump.cpp",
+    "original_sha256": "7a90e3256f66e8fbaf4a3ddb7a2ed65692d25a334bed7c61e6b649275629e79c"
+  },
+  {
+    "original": "src/mini_dump.h",
+    "path": "src/client/mini_dump.h",
+    "original_sha256": "9094dabbf13295d11b6e137146fc1a0e3400bcd9bcdb7d07c078b9f000a885c2"
+  },
+  {
+    "original": "src/netplay.cpp",
+    "path": "src/shared/netplay.cpp",
+    "original_sha256": "115aa5cbd720f6ad4e3a17cba79f5f9f9e8e604cc13e5051e323c741795e0db1",
+    "migration_notes": "Owned decoded packets and client inbox replace thread buffers; remaining packet families still require explicit wire validation."
+  },
+  {
+    "original": "src/netplay.h",
+    "path": "src/shared/netplay.h",
+    "original_sha256": "a95f44283ac40ffe92dbfedb16ad6befb658f9387d6b29c652e8ee641cba104a"
+  },
+  {
+    "original": "src/npkcrypt.h",
+    "path": "src/shared/npkcrypt.h",
+    "original_sha256": "e72de229e14e9d75c59d10fb1139f90c97dd2fc793c2c492ef2b7972cc362cdc"
+  },
+  {
+    "original": "src/particle.h",
+    "path": "src/client/particle.h",
+    "original_sha256": "674ea0b2324ee57f2506b3adaecad01dabea379b0b907065bacfd8e30960d713"
+  },
+  {
+    "original": "src/pbackground.cpp",
+    "path": "src/client/pbackground.cpp",
+    "original_sha256": "6bb59b38a8350966faaee93ac514939b0e067087390e4aa7505be7f51f2a08e2"
+  },
+  {
+    "original": "src/pbackground.h",
+    "path": "src/client/pbackground.h",
+    "original_sha256": "445cb7570580ce89ca14cca144767448d41abaa16dc0fae3249d705581e1f412"
+  },
+  {
+    "original": "src/playmain.cpp",
+    "path": "src/shared/playmain.cpp",
+    "original_sha256": "8088900850ed7a945c5da3ff6afb90e6765a4fedadff08f0dd20d384e73f1e8a"
+  },
+  {
+    "original": "src/playmain.h",
+    "path": "src/shared/playmain.h",
+    "original_sha256": "3f15302db3d7cafa950b7d99f44b5e97db1a80c883e74c18f089c834b15b955c"
+  },
+  {
+    "original": "src/playmodel.h",
+    "path": "src/shared/playmodel.h",
+    "original_sha256": "466e16022be7d94b0dc5038a23d9b3a440a88abcaf8204a8d7a53f7d93f04998"
+  },
+  {
+    "original": "src/playsub.cpp",
+    "path": "src/shared/playsub.cpp",
+    "original_sha256": "9504d561bdc8dd5d2a870ec7eb0457c95ed98e0400936ca384a6798235897cf6"
+  },
+  {
+    "original": "src/playsub.h",
+    "path": "src/shared/playsub.h",
+    "original_sha256": "c76f580b71acacef6eb3fb87a3e9061416a20d7a1f362a569a0262a27bdfc938"
+  },
+  {
+    "original": "src/record.cpp",
+    "path": "src/shared/record.cpp",
+    "original_sha256": "00057b3137da222a5415069085fb5fb44f13ba98b88bd6806711b256e3554434"
+  },
+  {
+    "original": "src/record.h",
+    "path": "src/shared/record.h",
+    "original_sha256": "d76ca48478671b793c4d7f7d5c46645389cae1e0ef83b5b1a9d0b1a2b7e13bce",
+    "extracted_paths": [
+      "src/shared/game/PremiumItems.h"
+    ]
+  },
+  {
+    "original": "src/resource.h",
+    "path": "src/client/resource.h",
+    "original_sha256": "73a3947f0ea46e525e298e932e16719155768a551fe40c1b11d9d46824f562ba"
+  },
+  {
+    "original": "src/sinHaQuest.cpp",
+    "path": "src/client/sinHaQuest.cpp",
+    "original_sha256": "1e8cded15369a684c3121ff30067c7864b9b2e457f26a25e09092d4b6d90c7b1"
+  },
+  {
+    "original": "src/sinHaQuest.h",
+    "path": "src/client/sinHaQuest.h",
+    "original_sha256": "83959cea49153df3fa3091880fa75d1f7e4b2a8cb853f37465fede72934a4042"
+  },
+  {
+    "original": "src/sinbaram/AssaEffect.cpp",
+    "path": "src/client/sinbaram/AssaEffect.cpp",
+    "original_sha256": "54587cd2799d7417fb18705ed202dc15016689ebd0daac449017c0eaef0c477b"
+  },
+  {
+    "original": "src/sinbaram/AssaEffect.h",
+    "path": "src/client/sinbaram/AssaEffect.h",
+    "original_sha256": "bf57baf45994bd01c8bdccf28b07b8298e6034815f57f7660ea80d6487838795"
+  },
+  {
+    "original": "src/sinbaram/AssaParticle7.cpp",
+    "path": "src/client/sinbaram/AssaParticle7.cpp",
+    "original_sha256": "0bb8dba80fcd304a1f162e99f80ab38d388e300632074d160f17a9b6094ebf64"
+  },
+  {
+    "original": "src/sinbaram/AssaParticle7.h",
+    "path": "src/client/sinbaram/AssaParticle7.h",
+    "original_sha256": "8effb1be003e1578fb7bc8e2eb2cbcbbaa89b4aa1267a9c8f10aa6c426afe066"
+  },
+  {
+    "original": "src/sinbaram/AssaTestParticle.cpp",
+    "path": "src/client/sinbaram/AssaTestParticle.cpp",
+    "original_sha256": "80de677eb5dc21f7592600c5938a3adc88bfa90ed50a19f6ad05f89b968df177"
+  },
+  {
+    "original": "src/sinbaram/AssaTestParticle.h",
+    "path": "src/client/sinbaram/AssaTestParticle.h",
+    "original_sha256": "7b361f0ddebe66152516f93dde9b37caaece1fc52ccaa1256eaa541f5e39d813"
+  },
+  {
+    "original": "src/sinbaram/AssaUtil.cpp",
+    "path": "src/client/sinbaram/AssaUtil.cpp",
+    "original_sha256": "aef4a4fd4d26ae72c631e1572736aefaf0b50295da589ba8b9e8643a24d6d394"
+  },
+  {
+    "original": "src/sinbaram/AssaUtil.h",
+    "path": "src/client/sinbaram/AssaUtil.h",
+    "original_sha256": "6f99304b0d35bad05e5e96067d98438f008ecf171980254ce83ee97573f6d92f"
+  },
+  {
+    "original": "src/sinbaram/HaPremiumItem.cpp",
+    "path": "src/client/sinbaram/HaPremiumItem.cpp",
+    "original_sha256": "e5afcdffad1f22b17a6620a94e0126d63f0a264add31f2aae91ede387d18bbc9"
+  },
+  {
+    "original": "src/sinbaram/HaPremiumItem.h",
+    "path": "src/client/sinbaram/HaPremiumItem.h",
+    "original_sha256": "f352af347164355208374caba61086d9a0528e50f5bea9c6149170f91e54f7f0"
+  },
+  {
+    "original": "src/sinbaram/HaQuest.cpp",
+    "path": "src/client/sinbaram/HaQuest.cpp",
+    "original_sha256": "ed47a1f495ea7592dc93fce25b9eeb12c98abde48cb418b355e5bf8ebd61a9a6"
+  },
+  {
+    "original": "src/sinbaram/HaQuest.h",
+    "path": "src/client/sinbaram/HaQuest.h",
+    "original_sha256": "e4b33aab94663def2d910fc35e7c0a3a835420e1217aa216cf9c18ca2379fcb5"
+  },
+  {
+    "original": "src/sinbaram/HaQuestBoard.h",
+    "path": "src/client/sinbaram/HaQuestBoard.h",
+    "original_sha256": "470ee82a90a5134358d4230ce76c944e5095196ae5c0989de92a9bc4fceb5d4c"
+  },
+  {
+    "original": "src/sinbaram/SkillFunction/Morayion.cpp",
+    "path": "src/client/sinbaram/SkillFunction/Morayion.cpp",
+    "original_sha256": "dc4b8184cef738977a6217a55b0ceb73c317bdbdbc4320e91101ef0911212c0c"
+  },
+  {
+    "original": "src/sinbaram/SkillFunction/Morayion.h",
+    "path": "src/client/sinbaram/SkillFunction/Morayion.h",
+    "original_sha256": "21049ecd010940fd66bd40342aae1f5071fbc0264d462679a5d5e48389bcd326"
+  },
+  {
+    "original": "src/sinbaram/SkillFunction/Tempskron.cpp",
+    "path": "src/client/sinbaram/SkillFunction/Tempskron.cpp",
+    "original_sha256": "80c5c0bbaccd833bc7e4669406b33364773c0d43c7501bc0dc8ff4745bce2523"
+  },
+  {
+    "original": "src/sinbaram/SkillFunction/Tempskron.h",
+    "path": "src/client/sinbaram/SkillFunction/Tempskron.h",
+    "original_sha256": "c96bd1193aa6e7c48366d2850930aaa464cf61fd0f6110262b835d6bd655a649"
+  },
+  {
+    "original": "src/sinbaram/YameEffect.cpp",
+    "path": "src/client/sinbaram/YameEffect.cpp",
+    "original_sha256": "28c0929ef07a4b1c1d318ed88c8878feb5b8dd5a4e865814f10eee74835d9393"
+  },
+  {
+    "original": "src/sinbaram/YameEffect.h",
+    "path": "src/client/sinbaram/YameEffect.h",
+    "original_sha256": "c9679495199c728f31a69596f66411fed7f3dd5d11e6242d36f2a5ec475d572e"
+  },
+  {
+    "original": "src/sinbaram/amstream.h",
+    "path": "src/client/sinbaram/amstream.h",
+    "original_sha256": "b33fc6d868779dc3a8d936c4c8b1392a809e8b5c634bc18e4b8120925680130e"
+  },
+  {
+    "original": "src/sinbaram/sin3D.cpp",
+    "path": "src/client/sinbaram/sin3D.cpp",
+    "original_sha256": "e54e59ba3bf09ba9becd81da19632be9d83b38bb8eb543f3cdd23f5ed072c0eb"
+  },
+  {
+    "original": "src/sinbaram/sin3D.h",
+    "path": "src/client/sinbaram/sin3D.h",
+    "original_sha256": "e23cd260c8ddc46c8d49f819a1445e84736128fb63effe7e547eb77e5057d353"
+  },
+  {
+    "original": "src/sinbaram/sinAssaParticle.cpp",
+    "path": "src/client/sinbaram/sinAssaParticle.cpp",
+    "original_sha256": "4e353553dcbc270b408c4b6d5b57eadc7f3dc4e62cf880047fb6a97a6a0d383c"
+  },
+  {
+    "original": "src/sinbaram/sinAssaParticle.h",
+    "path": "src/client/sinbaram/sinAssaParticle.h",
+    "original_sha256": "a3fdb650beb4285212ca058f74b06f3fe53240f3662dc1ec628ef4abd3d78fa1"
+  },
+  {
+    "original": "src/sinbaram/sinAssaSkillEffect.cpp",
+    "path": "src/client/sinbaram/sinAssaSkillEffect.cpp",
+    "original_sha256": "39d4d7a7a1fe1fdfb5a21a08cc6553026bb0a2cfe2606f3d5b084c5b829eae28"
+  },
+  {
+    "original": "src/sinbaram/sinAssaSkillEffect.h",
+    "path": "src/client/sinbaram/sinAssaSkillEffect.h",
+    "original_sha256": "650d04c52d5b26be92c6b0a60e9807baa259d29796f5ace68b8d12adca600b28"
+  },
+  {
+    "original": "src/sinbaram/sinCharStatus.cpp",
+    "path": "src/client/sinbaram/sinCharStatus.cpp",
+    "original_sha256": "efc605a3cf3fb75cadb92dad36d2f0a130772d21c7c8d536f8ddcb4dc1bec92f"
+  },
+  {
+    "original": "src/sinbaram/sinCharStatus.h",
+    "path": "src/client/sinbaram/sinCharStatus.h",
+    "original_sha256": "a1f1ba765618babe6767994d88d51181211882a5fdf25febdc9b4dedb5850369"
+  },
+  {
+    "original": "src/sinbaram/sinCraftItem_Client.h",
+    "path": "src/client/sinbaram/sinCraftItem_Client.h",
+    "original_sha256": "70a466b5ffdd913efb0a378cb30552c5b1616054e1b5dd0b31a3b9e6b1edbfb8"
+  },
+  {
+    "original": "src/sinbaram/sinCraftItem_Server.h",
+    "path": "src/client/sinbaram/sinCraftItem_Server.h",
+    "original_sha256": "7020b4c4dceef7bc14012c74ff4c4e32f4248a32585fc5ce40effa9bf45b2ce8"
+  },
+  {
+    "original": "src/sinbaram/sinEffect.cpp",
+    "path": "src/client/sinbaram/sinEffect.cpp",
+    "original_sha256": "3606d8eae2370fa1d55fecdec4e96f56079554ed57345ef8302c0d5b37c79bca"
+  },
+  {
+    "original": "src/sinbaram/sinEffect.h",
+    "path": "src/client/sinbaram/sinEffect.h",
+    "original_sha256": "e535c588e4abb451fc2655d81a99e0adeefe254cbe9d597d1e6cce9b112dc0e5"
+  },
+  {
+    "original": "src/sinbaram/sinEffect2.cpp",
+    "path": "src/client/sinbaram/sinEffect2.cpp",
+    "original_sha256": "839773fc0cb4332421af274554cd513d50131c57e6f1eb7982c9755a38f16ef7"
+  },
+  {
+    "original": "src/sinbaram/sinEffect2.h",
+    "path": "src/client/sinbaram/sinEffect2.h",
+    "original_sha256": "45eacc72b075aa746fb679e57fed13e9e82db053b4927a12840674cea210ea18"
+  },
+  {
+    "original": "src/sinbaram/sinEvent.cpp",
+    "path": "src/client/sinbaram/sinEvent.cpp",
+    "original_sha256": "6d02c003ad67978a9c37080ddd81f9d955c778ab82b7e331f648cd2437007dec"
+  },
+  {
+    "original": "src/sinbaram/sinEvent.h",
+    "path": "src/client/sinbaram/sinEvent.h",
+    "original_sha256": "c79d2050aa8d106781a98fac3ec36a3596402e708055ffd6fff9291272531b54"
+  },
+  {
+    "original": "src/sinbaram/sinHelp.cpp",
+    "path": "src/client/sinbaram/sinHelp.cpp",
+    "original_sha256": "c4d99950fde95c1c815aff63b0983685f2aa1c628903e138564b76d24ca5eb8c"
+  },
+  {
+    "original": "src/sinbaram/sinHelp.h",
+    "path": "src/client/sinbaram/sinHelp.h",
+    "original_sha256": "1abc6ba3de0df00809d57a8ae6272d6d83dafea897dd72cc874ec5047ccc22c0"
+  },
+  {
+    "original": "src/sinbaram/sinHelpPet.cpp",
+    "path": "src/client/sinbaram/sinHelpPet.cpp",
+    "original_sha256": "58f102eae6692019e8cff9068408e013ad727270d06c1ee8491f49d82fdddcb4"
+  },
+  {
+    "original": "src/sinbaram/sinHelpPet.h",
+    "path": "src/client/sinbaram/sinHelpPet.h",
+    "original_sha256": "3c8a3cdad14aa5cbc687c4a487762e7685d9983299c3d0e0e0759a7b810282e7"
+  },
+  {
+    "original": "src/sinbaram/sinInterFace.cpp",
+    "path": "src/client/sinbaram/sinInterFace.cpp",
+    "original_sha256": "22daac3398b7138cbf7bc4157d1a67a8f59cd276df928ee5d5df3d33cdaaf152"
+  },
+  {
+    "original": "src/sinbaram/sinInterFace.h",
+    "path": "src/client/sinbaram/sinInterFace.h",
+    "original_sha256": "06aa511b38ee7572d8f77a0abde2837f2fb28621fe2c252631c44debf80f7f1a"
+  },
+  {
+    "original": "src/sinbaram/sinInvenTory.cpp",
+    "path": "src/client/sinbaram/sinInvenTory.cpp",
+    "original_sha256": "f5b3b3db7a676986398eca0c0a1c1a05805954a8f2ee9927311c3eb97687bbaf"
+  },
+  {
+    "original": "src/sinbaram/sinInvenTory.h",
+    "path": "src/client/sinbaram/sinInvenTory.h",
+    "original_sha256": "d686f3e4893d334ac482b1ed068bad1ade999793c9e752a3a3f771d03c41ad39"
+  },
+  {
+    "original": "src/sinbaram/sinItem.cpp",
+    "path": "src/client/sinbaram/sinItem.cpp",
+    "original_sha256": "374d33b351b69704267a31f46dbe892119af88c2160802b3c2d0b588f5db2f6a"
+  },
+  {
+    "original": "src/sinbaram/sinItem.h",
+    "path": "src/client/sinbaram/sinItem.h",
+    "original_sha256": "579a9b8d11205eaab8f80fef1f893b1e6db1173e91879d2c335c428050ae0c17",
+    "extracted_paths": [
+      "src/shared/game/ItemTypes.h"
+    ]
+  },
+  {
+    "original": "src/sinbaram/sinLinkHeader.h",
+    "path": "src/client/sinbaram/sinLinkHeader.h",
+    "original_sha256": "81d8a14519230093e54ab38ee974bb4815164783b70311f5d26fe74fcb38ed38"
+  },
+  {
+    "original": "src/sinbaram/sinMain.cpp",
+    "path": "src/client/sinbaram/sinMain.cpp",
+    "original_sha256": "a3f199b5835959d3e32ca88578cead27315bb18c7b6def0f4c0f94c5d2359e41"
+  },
+  {
+    "original": "src/sinbaram/sinMain.h",
+    "path": "src/client/sinbaram/sinMain.h",
+    "original_sha256": "61defb683cc5cbe90e54114a29ea93cddd697519f331e21a434ef2c9b4a2e44b"
+  },
+  {
+    "original": "src/sinbaram/sinMakeItem.h",
+    "path": "src/client/sinbaram/sinMakeItem.h",
+    "original_sha256": "7f518756b97c3d7bbe972a9f275fbf720705bac7f6fcf3799eb3f3db341990fb"
+  },
+  {
+    "original": "src/sinbaram/sinMessageBox.cpp",
+    "path": "src/client/sinbaram/sinMessageBox.cpp",
+    "original_sha256": "990b9910b6fce3103f93c60ca91f514c1027fbbdad485ae94710a944dac22bf7"
+  },
+  {
+    "original": "src/sinbaram/sinMessageBox.h",
+    "path": "src/client/sinbaram/sinMessageBox.h",
+    "original_sha256": "9004e90d5a5da3f106bd18d015959732145d55216099580d50b62b584096408e"
+  },
+  {
+    "original": "src/sinbaram/sinMonster.h",
+    "path": "src/client/sinbaram/sinMonster.h",
+    "original_sha256": "51a717b91d9da9d2e11840e832afe0dc1a2da3335cce4b15d85cf5227633088b"
+  },
+  {
+    "original": "src/sinbaram/sinMsg.cpp",
+    "path": "src/client/sinbaram/sinMsg.cpp",
+    "original_sha256": "5881b252cbe151fb539218fb2c37a71d85bb6a8fc89382a69178ff26b1d1e477"
+  },
+  {
+    "original": "src/sinbaram/sinMsg.h",
+    "path": "src/client/sinbaram/sinMsg.h",
+    "original_sha256": "9a2eef409b05d06d6dd0ea12e34ae93e9703727d35241c9e93ac01abdb45385c"
+  },
+  {
+    "original": "src/sinbaram/sinParkPcBangPet.cpp",
+    "path": "src/client/sinbaram/sinParkPcBangPet.cpp",
+    "original_sha256": "fce0043531c7d11a9e5d9c35af20b63248a22f6de58e0d327a8918fc7e261845"
+  },
+  {
+    "original": "src/sinbaram/sinParkPcBangPet.h",
+    "path": "src/client/sinbaram/sinParkPcBangPet.h",
+    "original_sha256": "76be9cbfdb658a45ba2eb094944759907c4dc11a173d3c80212cac786bc064d1"
+  },
+  {
+    "original": "src/sinbaram/sinParticle.cpp",
+    "path": "src/client/sinbaram/sinParticle.cpp",
+    "original_sha256": "e14c92b0062bcd6dd1c35d2837eb2ceb1a554e6068b6899f104265c1247e3916"
+  },
+  {
+    "original": "src/sinbaram/sinParticle.h",
+    "path": "src/client/sinbaram/sinParticle.h",
+    "original_sha256": "47e869745fb80aab68e12d9498ecbb2e48e800088250ce9693293659ca85ecf5"
+  },
+  {
+    "original": "src/sinbaram/sinPetMessage.cpp",
+    "path": "src/client/sinbaram/sinPetMessage.cpp",
+    "original_sha256": "0f1a9be6d34c0681014118128e5b71a0c29a269c1eb64b95186e93e151102740"
+  },
+  {
+    "original": "src/sinbaram/sinPetMessage.h",
+    "path": "src/client/sinbaram/sinPetMessage.h",
+    "original_sha256": "9d521040ca909cbc727b0e9ea7fdbf44fce6a0a27ac939c4a3eb48e099272856"
+  },
+  {
+    "original": "src/sinbaram/sinPublicEffect.cpp",
+    "path": "src/client/sinbaram/sinPublicEffect.cpp",
+    "original_sha256": "09c26700132d811f0be0d0aaf26db1947e5a035024071785a20cc9c432455c9e"
+  },
+  {
+    "original": "src/sinbaram/sinPublicEffect.h",
+    "path": "src/client/sinbaram/sinPublicEffect.h",
+    "original_sha256": "213280f50b3d024b9033da69ab17e732f752a3679b2811f38036f067b4230499"
+  },
+  {
+    "original": "src/sinbaram/sinQuest.cpp",
+    "path": "src/client/sinbaram/sinQuest.cpp",
+    "original_sha256": "8b4b43c266b6412ff489ad8aa383dee905b2c967058839b437addb5464b2c362"
+  },
+  {
+    "original": "src/sinbaram/sinQuest.h",
+    "path": "src/client/sinbaram/sinQuest.h",
+    "original_sha256": "179a6114c4aea1b4cf7fc2ce9eee5fa55c7c58f87802afad3891b231b010841b"
+  },
+  {
+    "original": "src/sinbaram/sinSOD2.cpp",
+    "path": "src/client/sinbaram/sinSOD2.cpp",
+    "original_sha256": "4cd9f5820a5e1286ccbafa07eeaa63d039364dd3ceff4e096aeb7d3fe687ab0a"
+  },
+  {
+    "original": "src/sinbaram/sinSOD2.h",
+    "path": "src/client/sinbaram/sinSOD2.h",
+    "original_sha256": "bcd2c29e41569438cd059bdf86847dad7bdb2ac550163fb7ed4ee20fd4dd2cb1"
+  },
+  {
+    "original": "src/sinbaram/sinShop.cpp",
+    "path": "src/client/sinbaram/sinShop.cpp",
+    "original_sha256": "fec7f76c7af9f7ddea4fa18d0e1572c15fe226bd9a154e504765761497704959"
+  },
+  {
+    "original": "src/sinbaram/sinShop.h",
+    "path": "src/client/sinbaram/sinShop.h",
+    "original_sha256": "02986884ae94349c4dc90dc58465e375f5816f28685ed8f45668aa97080fae90"
+  },
+  {
+    "original": "src/sinbaram/sinSkill.cpp",
+    "path": "src/client/sinbaram/sinSkill.cpp",
+    "original_sha256": "a9053f644b30efbdeb40ce4b784d0a4657a05ef2d209753d8c64642aaf5bc69b"
+  },
+  {
+    "original": "src/sinbaram/sinSkill.h",
+    "path": "src/client/sinbaram/sinSkill.h",
+    "original_sha256": "ecd2b7bf649fa272f22213bfc82a8fc18f2ca04f4a06366396c6eaa4a5f96256"
+  },
+  {
+    "original": "src/sinbaram/sinSkillEffect.cpp",
+    "path": "src/client/sinbaram/sinSkillEffect.cpp",
+    "original_sha256": "f6d54e7eeaa4e83e8f099a81f762ba8e8c2a9aa42d1ec5ee6274fffc031ee1d1"
+  },
+  {
+    "original": "src/sinbaram/sinSkillEffect.h",
+    "path": "src/client/sinbaram/sinSkillEffect.h",
+    "original_sha256": "eab0c35d0fcba0d7b7ad9ccae9e39df3b787eafc86f5c65e0ad0fd8caeac06c1"
+  },
+  {
+    "original": "src/sinbaram/sinSkill_Info.cpp",
+    "path": "src/shared/game/SkillTables.cpp",
+    "original_sha256": "b37a739a1c01745f24723043d1afdcafb5d03caa9687b2c83beebe50fc0b2e72"
+  },
+  {
+    "original": "src/sinbaram/sinSkill_Info.h",
+    "path": "src/client/sinbaram/sinSkill_Info.h",
+    "original_sha256": "ff5717d480010abb84bce6a8f0861889d6277c9857747d1b7c1d3a0c5ee54854"
+  },
+  {
+    "original": "src/sinbaram/sinSubMain.cpp",
+    "path": "src/client/sinbaram/sinSubMain.cpp",
+    "original_sha256": "9ed0b0ad8c5e8eb9dbd856eb95de4012d81909ec9f68833cd354f59594831e24"
+  },
+  {
+    "original": "src/sinbaram/sinSubMain.h",
+    "path": "src/client/sinbaram/sinSubMain.h",
+    "original_sha256": "d43e2129b32de58bb62e2353e6088d8c5010b76c877ff5e6d5571fb499c5a46e"
+  },
+  {
+    "original": "src/sinbaram/sinTable.h",
+    "path": "src/shared/game/AccuracyTable.inc",
+    "original_sha256": "cc13ff052622670e25cd30544ffa48d9d3fd10470b15c8076af067e625646974"
+  },
+  {
+    "original": "src/sinbaram/sinTrade.cpp",
+    "path": "src/client/sinbaram/sinTrade.cpp",
+    "original_sha256": "0da673488cea54c8ccdcf276a2d61ad78af5c8b4d1395d596a38ce6812f4485c"
+  },
+  {
+    "original": "src/sinbaram/sinTrade.h",
+    "path": "src/client/sinbaram/sinTrade.h",
+    "original_sha256": "1237a7291a86143007f7c0c55cb1a203ea2c2da7ef97d6331f9201aa70bc73e1"
+  },
+  {
+    "original": "src/sinbaram/sinUtil.cpp",
+    "path": "src/client/sinbaram/sinUtil.cpp",
+    "original_sha256": "502e23b1c7f9d1c623f5cfc1217491f28f88f368eb5e0f3c25e01af906bf7816"
+  },
+  {
+    "original": "src/sinbaram/sinUtil.h",
+    "path": "src/client/sinbaram/sinUtil.h",
+    "original_sha256": "4af45674226f9470bed5b71d455ad425b8c3bbec0e773821718571650c762b75"
+  },
+  {
+    "original": "src/sinbaram/sinWarpGate.cpp",
+    "path": "src/client/sinbaram/sinWarpGate.cpp",
+    "original_sha256": "2cd7001ca446e28e391c6ca03d4034a34d91537600c5625c0ba69ced4766a538"
+  },
+  {
+    "original": "src/sinbaram/sinWarpGate.h",
+    "path": "src/client/sinbaram/sinWarpGate.h",
+    "original_sha256": "326117df6a32874492e2d7f1748ccd24933ee168b4deeb1f9619d2e57916eb29"
+  },
+  {
+    "original": "src/sinbaram/sinWingItem.h",
+    "path": "src/client/sinbaram/sinWingItem.h",
+    "original_sha256": "c5f5e74f4e236b4a1e461bb2319ac7e438ee05e0b948ac6ca2c189ec4273d21f"
+  },
+  {
+    "original": "src/smLib3d/FilterEffect.cpp",
+    "path": null,
+    "original_sha256": "56128f812deebb220c51e86834d53b3c922f0cec080c322040d116321ef5da61",
+    "status": "removed_directdraw_renderer"
+  },
+  {
+    "original": "src/smLib3d/FilterEffect.h",
+    "path": null,
+    "original_sha256": "198371e0effabfeb0161b5f914d534103d39439024cd7c90c513c8586b55cea8",
+    "status": "removed_directdraw_renderer"
+  },
+  {
+    "original": "src/smLib3d/smDsx.cpp",
+    "path": null,
+    "original_sha256": "0a25f854a43e1f6abdc1b239b7848db13bb25d96fccdfdfb7a583f52541d1bbf",
+    "status": "removed_directdraw_renderer"
+  },
+  {
+    "original": "src/smLib3d/smDsx.h",
+    "path": null,
+    "original_sha256": "31745833c12f30bf071cb7b74b369768fa3e51c87a19bc87accdf6c68aeda6c1",
+    "status": "removed_directdraw_renderer"
+  },
+  {
+    "original": "src/smLib3d/smGeosub.h",
+    "path": "src/engine/smLib3d/smGeosub.h",
+    "original_sha256": "8b8bdfbf6f8836a601e2bf71a7e49a21e66169ae539c738e2b8a1eb7b8a7211a",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smJpeg.cpp",
+    "path": "src/engine/smLib3d/smJpeg.cpp",
+    "original_sha256": "9022c93d2d21a2689264a540fa8f8b549dc2dbc9922fd570e22bec8e3354e036",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smJpeg.h",
+    "path": "src/engine/smLib3d/smJpeg.h",
+    "original_sha256": "c5694a0b610cb9df662ec0a9e1257a449867789c1a699f8cf5fa7a6a787e3555",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smMap3d.cpp",
+    "path": "src/engine/smLib3d/smMap3d.cpp",
+    "original_sha256": "0b69335742110355c11df1c8b247cd050937c01e713193d240b98de299ee6732",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smMap3d.h",
+    "path": "src/engine/smLib3d/smMap3d.h",
+    "original_sha256": "55f042a691edf9c34d3768b86ffd83d763b3f599c5b3f5d41e6c86aa093375e9",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smObj3d.cpp",
+    "path": "src/engine/smLib3d/smObj3d.cpp",
+    "original_sha256": "18187486a8409e234671f038745f02d0cb641b5a1a39e5dd60f9b76f70849c0d",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smObj3d.h",
+    "path": "src/engine/smLib3d/smObj3d.h",
+    "original_sha256": "b88b7420c6445c3c550aa124f16f2a02e322f63fadb93578473f01018c8d3e05",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smRead3d.cpp",
+    "path": "src/engine/smLib3d/smRead3d.cpp",
+    "original_sha256": "e105f43308f4d0d168b397e97bfe9cf909c32039bb778526c958c8a51c1736fc",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smRead3d.h",
+    "path": "src/engine/smLib3d/smRead3d.h",
+    "original_sha256": "b0b80a0c061e3e9beb695ae5d5dee627cd73a7422e00da49517bad8b41093e16",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smRend3d.cpp",
+    "path": null,
+    "original_sha256": "7b5b41dd3b6ac58a61bf867f1ab6bc7c2372324cf156a5bf86ec28d8d1cddba4",
+    "status": "removed_directdraw_renderer"
+  },
+  {
+    "original": "src/smLib3d/smSin.cpp",
+    "path": "src/engine/smLib3d/smSin.cpp",
+    "original_sha256": "97ea32e525bbaa883f049f1839a9d66853c799657b591d305423257a9989cf3f",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smSin.h",
+    "path": "src/engine/smLib3d/smSin.h",
+    "original_sha256": "111571cd02166293d4fffec39ebf9849cd338bee84655125c3d46182e3753cfe",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smStage3d.cpp",
+    "path": "src/engine/smLib3d/smStage3d.cpp",
+    "original_sha256": "13821e4941f28cf51df34e47436143983ce29bb7e2a4ae593c48eeeb1d014179",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smStage3d.h",
+    "path": "src/engine/smLib3d/smStage3d.h",
+    "original_sha256": "47164010a302c3d16b06799ce56dcaa9d1923711db350febc25a1576f07072ae",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smStgObj.cpp",
+    "path": "src/engine/smLib3d/smStgObj.cpp",
+    "original_sha256": "809efe79369ef0ee7883fe066aa266cecc3647b689db661b419c6ca41f10ec70",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smStgObj.h",
+    "path": "src/engine/smLib3d/smStgObj.h",
+    "original_sha256": "87899c619679470dc1861728fecf7ddda806bb7479b3cac56f631574d98426a4",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smTexture.cpp",
+    "path": "src/engine/smLib3d/smTexture.cpp",
+    "original_sha256": "94ac61640a435b388bb2938108f2f2f82073006256acf0722e6b530f1324aa14",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smTexture.h",
+    "path": "src/engine/smLib3d/smTexture.h",
+    "original_sha256": "127a3e5a59adcfba125be8e681199b605afc797c8382fecd67a8686544e50b08",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smType.h",
+    "path": "src/engine/smLib3d/smType.h",
+    "original_sha256": "36e4270c7c3a2a4f557ab5b3726a94767ba93e88c949d3e5f0c7701b7e009d51",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smd3d.h",
+    "path": "src/engine/smLib3d/smd3d.h",
+    "original_sha256": "7bf5ca5aa780e80a1bf857da21203d607e82c9af46d17c527db25bcc2d3585ff",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smgeosub.cpp",
+    "path": "src/engine/smLib3d/smgeosub.cpp",
+    "original_sha256": "0e5f17ede5330cecca46daae662cca1e0af5cd94c59d9278650eee9c78cfbee1",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smmatrix.cpp",
+    "path": "src/engine/smLib3d/smmatrix.cpp",
+    "original_sha256": "672f09fe376919c898f76d415abec6bf14511298877f1252ea3395889bd511a2",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smmatrix.h",
+    "path": "src/engine/smLib3d/smmatrix.h",
+    "original_sha256": "c09b80543c0d1642f8d6bcd4d462182e8aec22a2b317ea9290e89558b0484f3f",
+    "status": "replaced_by_corrected_engine"
+  },
+  {
+    "original": "src/smLib3d/smrend3d.h",
+    "path": null,
+    "original_sha256": "562e0d5438af37a9b257728de2010d5dd516fb337ab5115833b43611bedc86bf",
+    "status": "removed_directdraw_renderer"
+  },
+  {
+    "original": "src/smPacket.h",
+    "path": "src/shared/smPacket.h",
+    "original_sha256": "fe57c4c6300cbcdda0456c2b5bc89f2da93904850d0bc0ad4d27052a6e8230f8",
+    "extracted_paths": [
+      "src/server/game/PlayerSession.h"
+    ]
+  },
+  {
+    "original": "src/smReg.cpp",
+    "path": "src/client/smReg.cpp",
+    "original_sha256": "84c44abc7e9ed43cbf4635c72317c99d73ca8182f0bfc229e197aab5c2c10631"
+  },
+  {
+    "original": "src/smreg.h",
+    "path": "src/client/smreg.h",
+    "original_sha256": "fe0b0ccba5eca849ee1bb44f04d7ba69456b4eafb35d75585271d6d88e236c85"
+  },
+  {
+    "original": "src/smwsock.cpp",
+    "path": "src/shared/smwsock.cpp",
+    "original_sha256": "d534e44e1a32779286c439c78d69fe5a433269061b14e56f72d768842e784599",
+    "status": "replaced_by_platform_network"
+  },
+  {
+    "original": "src/smwsock.h",
+    "path": "src/shared/smwsock.h",
+    "original_sha256": "5e09cf98bc43bec8e17e6b01542bb8bbb87c0c75188a089d459cbcf2f84d01eb",
+    "status": "replaced_by_platform_network"
+  },
+  {
+    "original": "src/timer.cpp",
+    "path": "src/shared/timer.cpp",
+    "original_sha256": "3e953dc59c73a6a513d8ebeaf8a3289b918c04cd60acfd6a99bbb57dcd685c75"
+  },
+  {
+    "original": "src/timer.h",
+    "path": "src/shared/timer.h",
+    "original_sha256": "f9b23f1c2366c7b3962aa750648d775537f50ab4a3aff4fb77a9de516153e19f"
+  }
+]

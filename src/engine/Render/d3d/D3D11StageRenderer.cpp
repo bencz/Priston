@@ -1,0 +1,906 @@
+#include "Render/d3d/D3D11StageRenderer.h"
+
+#include <cstddef>
+#include <d3dcompiler.h>
+#include <string.h>
+
+#include "Log/Log.h"
+
+namespace
+{
+	// The constant-buffer layout mirrors StageShaderConstants exactly. smLib3d
+	// supplies vertex colour, while this shader preserves the fixed-function
+	// texture modulation and signed Color_R/G/B/A adjustment.
+const char *kStageShaderSource = R"HLSL(
+Texture2D stageTexture0 : register(t0);
+Texture2D stageTexture1 : register(t1);
+Texture2D stageTexture2 : register(t2);
+Texture2D stageTexture3 : register(t3);
+Texture2D stageTexture4 : register(t4);
+Texture2D stageTexture5 : register(t5);
+Texture2D stageTexture6 : register(t6);
+Texture2D stageTexture7 : register(t7);
+SamplerState stageSampler : register(s0);
+cbuffer StageConstants : register(b0)
+{
+    float4x4 worldViewProjection;
+    float4 colorAdjustment;
+    float4 fogColor;
+    float4 fogParameters;
+    float4 colorClipParameters;
+    float4 colorClipTarget;
+    float alphaRef;
+    float3 padding;
+    float4 textureStages[8];
+};
+struct VSInput
+{
+    float3 position : POSITION;
+    int4 light : COLOR0;
+    float2 uv0 : TEXCOORD0;
+    float2 uv1 : TEXCOORD1;
+    float2 uv2 : TEXCOORD2;
+    float2 uv3 : TEXCOORD3;
+    float2 uv4 : TEXCOORD4;
+    float2 uv5 : TEXCOORD5;
+    float2 uv6 : TEXCOORD6;
+    float2 uv7 : TEXCOORD7;
+};
+struct VSOutput
+{
+    float4 position : SV_POSITION;
+    float4 diffuse : COLOR0;
+    float3 specular : COLOR1;
+    float2 uv0 : TEXCOORD0;
+    float2 uv1 : TEXCOORD1;
+    float2 uv2 : TEXCOORD2;
+    float2 uv3 : TEXCOORD3;
+    float2 uv4 : TEXCOORD4;
+    float2 uv5 : TEXCOORD5;
+    float2 uv6 : TEXCOORD6;
+    float2 uv7 : TEXCOORD7;
+    float fogAmount : TEXCOORD8;
+};
+VSOutput VSMain(VSInput input)
+{
+    VSOutput output;
+    output.position = mul(float4(input.position, 1.0f), worldViewProjection);
+    float4 legacyLight = float4(input.light) + colorAdjustment;
+    output.diffuse = saturate(legacyLight / 255.0f);
+    output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
+    float colorClipLevel = colorClipParameters.x > 0.5f
+        ? saturate(floor(max(output.position.w - colorClipParameters.y, 0.0f)
+            * colorClipParameters.z) / 256.0f)
+        : 0.0f;
+    output.diffuse *= 1.0f - colorClipLevel;
+    output.specular = lerp(output.specular, colorClipTarget.rgb, colorClipLevel);
+    output.uv0 = input.uv0 + textureStages[0].xy;
+    output.uv1 = input.uv1 + textureStages[1].xy;
+    output.uv2 = input.uv2 + textureStages[2].xy;
+    output.uv3 = input.uv3 + textureStages[3].xy;
+    output.uv4 = input.uv4 + textureStages[4].xy;
+    output.uv5 = input.uv5 + textureStages[5].xy;
+    output.uv6 = input.uv6 + textureStages[6].xy;
+    output.uv7 = input.uv7 + textureStages[7].xy;
+    output.fogAmount = fogParameters.x > 0.5f
+        ? saturate((output.position.w - fogParameters.y) * fogParameters.z)
+        : 0.0f;
+    return output;
+}
+float3 ApplyTextureOperation(float encoded, float3 textureColor, float3 currentColor)
+{
+    int operation = int(encoded + 0.5f);
+    float3 result = textureColor * currentColor;
+    if(operation == 2) result = textureColor;
+    else if(operation == 3) result = currentColor;
+    else if(operation == 5) result = textureColor * currentColor * 2.0f;
+    else if(operation == 6) result = textureColor * currentColor * 4.0f;
+    else if(operation == 7) result = textureColor + currentColor;
+    else if(operation == 8) result = textureColor + currentColor - 0.5f;
+    else if(operation == 9) result = (textureColor + currentColor - 0.5f) * 2.0f;
+    else if(operation == 10) result = textureColor - currentColor;
+    return saturate(result);
+}
+float4 PSMain(VSOutput input) : SV_TARGET
+{
+    float4 color = input.diffuse;
+#define APPLY_STAGE(I, TEX, UV) if(textureStages[I].z > 0.5f) { \
+        float4 sampleColor = TEX.Sample(stageSampler, UV); \
+        color.rgb = ApplyTextureOperation(textureStages[I].w, sampleColor.rgb, color.rgb); \
+        color.a *= sampleColor.a; }
+    APPLY_STAGE(0, stageTexture0, input.uv0)
+    APPLY_STAGE(1, stageTexture1, input.uv1)
+    APPLY_STAGE(2, stageTexture2, input.uv2)
+    APPLY_STAGE(3, stageTexture3, input.uv3)
+    APPLY_STAGE(4, stageTexture4, input.uv4)
+    APPLY_STAGE(5, stageTexture5, input.uv5)
+    APPLY_STAGE(6, stageTexture6, input.uv6)
+    APPLY_STAGE(7, stageTexture7, input.uv7)
+#undef APPLY_STAGE
+    color.rgb = saturate(color.rgb + input.specular);
+    clip(color.a - alphaRef);
+    color.rgb = lerp(color.rgb, fogColor.rgb, input.fogAmount);
+    return color;
+}
+)HLSL";
+
+// GPU skinning transforms positions while smLib3d supplies vertex colour.
+const char *kSkinnedShaderSource = R"HLSL(
+cbuffer StageConstants : register(b0)
+{
+    float4x4 worldViewProjection;
+    float4 colorAdjustment;
+    float4 fogColor;
+    float4 fogParameters;
+    float4 colorClipParameters;
+    float4 colorClipTarget;
+    float alphaRef;
+    float3 padding;
+    float4 textureStages[8];
+};
+cbuffer BonePalette : register(b1)
+{
+    float4x4 bones[128];
+};
+struct VSInput
+{
+    float3 position : POSITION;
+    uint boneIndex : BLENDINDICES;
+    int4 light : COLOR0;
+    float2 uv0 : TEXCOORD0;
+    float2 uv1 : TEXCOORD1;
+    float2 uv2 : TEXCOORD2;
+    float2 uv3 : TEXCOORD3;
+    float2 uv4 : TEXCOORD4;
+    float2 uv5 : TEXCOORD5;
+    float2 uv6 : TEXCOORD6;
+    float2 uv7 : TEXCOORD7;
+};
+struct VSOutput
+{
+    float4 position : SV_POSITION;
+    float4 diffuse : COLOR0;
+    float3 specular : COLOR1;
+    float2 uv0 : TEXCOORD0;
+    float2 uv1 : TEXCOORD1;
+    float2 uv2 : TEXCOORD2;
+    float2 uv3 : TEXCOORD3;
+    float2 uv4 : TEXCOORD4;
+    float2 uv5 : TEXCOORD5;
+    float2 uv6 : TEXCOORD6;
+    float2 uv7 : TEXCOORD7;
+    float fogAmount : TEXCOORD8;
+};
+VSOutput VSMain(VSInput input)
+{
+    VSOutput output;
+    float4 world = mul(float4(input.position, 1.0f), bones[input.boneIndex]);
+    output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
+    float4 legacyLight = float4(input.light) + colorAdjustment;
+    output.diffuse = saturate(legacyLight / 255.0f);
+    output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
+    float colorClipLevel = colorClipParameters.x > 0.5f
+        ? saturate(floor(max(output.position.w - colorClipParameters.y, 0.0f)
+            * colorClipParameters.z) / 256.0f)
+        : 0.0f;
+    output.diffuse *= 1.0f - colorClipLevel;
+    output.specular = lerp(output.specular, colorClipTarget.rgb, colorClipLevel);
+    output.uv0 = input.uv0 + textureStages[0].xy;
+    output.uv1 = input.uv1 + textureStages[1].xy;
+    output.uv2 = input.uv2 + textureStages[2].xy;
+    output.uv3 = input.uv3 + textureStages[3].xy;
+    output.uv4 = input.uv4 + textureStages[4].xy;
+    output.uv5 = input.uv5 + textureStages[5].xy;
+    output.uv6 = input.uv6 + textureStages[6].xy;
+    output.uv7 = input.uv7 + textureStages[7].xy;
+    output.fogAmount = fogParameters.x > 0.5f
+        ? saturate((output.position.w - fogParameters.y) * fogParameters.z)
+        : 0.0f;
+    return output;
+}
+)HLSL";
+
+template <typename T> void SafeRelease(T **value)
+{
+	if (value && *value)
+	{
+		(*value)->Release();
+		*value = 0;
+	}
+	}
+
+	bool CompileShader(const char *source, const char *entryPoint, const char *target, ID3DBlob **shaderBlob)
+	{
+		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
+#ifdef NDEBUG
+		flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
+#else
+		flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+#endif
+		ID3DBlob *errorBlob = 0;
+		HRESULT hr = D3DCompile(
+			source,
+			strlen(source),
+			"StageShader",
+			NULL,
+			NULL,
+			entryPoint,
+			target,
+			flags,
+			0,
+			shaderBlob,
+			&errorBlob);
+
+		if(FAILED(hr))
+		{
+			if(errorBlob)
+			{
+				Log::getInstance()->output(LOG_ERROR, "D3DCompile %s failed: %s", entryPoint, (const char *)errorBlob->GetBufferPointer());
+				errorBlob->Release();
+			}
+			else
+			{
+				Log::getInstance()->output(LOG_ERROR, "D3DCompile %s failed: 0x%08X", entryPoint, hr);
+			}
+			return false;
+		}
+
+		SafeRelease(&errorBlob);
+		return true;
+	}
+
+	bool CreateBlendState(
+		ID3D11Device *device,
+		BOOL enable,
+		D3D11_BLEND source,
+		D3D11_BLEND destination,
+		ID3D11BlendState **state)
+	{
+		auto alphaFactor = [](D3D11_BLEND factor) {
+			switch(factor)
+			{
+			case D3D11_BLEND_SRC_COLOR: return D3D11_BLEND_SRC_ALPHA;
+			case D3D11_BLEND_INV_SRC_COLOR: return D3D11_BLEND_INV_SRC_ALPHA;
+			case D3D11_BLEND_DEST_COLOR: return D3D11_BLEND_DEST_ALPHA;
+			case D3D11_BLEND_INV_DEST_COLOR: return D3D11_BLEND_INV_DEST_ALPHA;
+			default: return factor;
+			}
+		};
+
+		D3D11_BLEND_DESC blendDesc = {};
+		blendDesc.RenderTarget[0].BlendEnable = enable;
+		blendDesc.RenderTarget[0].SrcBlend = source;
+		blendDesc.RenderTarget[0].DestBlend = destination;
+		blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+		// D3D11 separates RGB and alpha factors. Legacy D3D and glBlendFunc apply
+		// the selected color factor component-wise, so map color factors to their
+		// alpha equivalents to keep intermediate-target alpha identical.
+		blendDesc.RenderTarget[0].SrcBlendAlpha = alphaFactor(source);
+		blendDesc.RenderTarget[0].DestBlendAlpha = alphaFactor(destination);
+		blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+		blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+
+		HRESULT hr = device->CreateBlendState(&blendDesc, state);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateBlendState failed: 0x%08X", hr);
+			return false;
+		}
+
+		return true;
+	}
+
+	bool CreateDepthState(ID3D11Device *device, D3D11_DEPTH_WRITE_MASK writeMask, ID3D11DepthStencilState **state)
+	{
+		D3D11_DEPTH_STENCIL_DESC depthDesc = {};
+		depthDesc.DepthEnable = TRUE;
+		depthDesc.DepthWriteMask = writeMask;
+		depthDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+
+		HRESULT hr = device->CreateDepthStencilState(&depthDesc, state);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateDepthStencilState failed: 0x%08X", hr);
+			return false;
+		}
+
+		return true;
+	}
+
+	bool ConfigureTextureStages(const Priston::Render::MeshBatch &batch, DWORD renderTime,
+		const Priston::Render::D3D11BatchTextureSet *textures,
+		Priston::Render::StageShaderConstants *constants,
+		ID3D11ShaderResourceView **views, int opacityStage = -1)
+	{
+		using namespace Priston::Render;
+		if(!textures || !constants || !views)
+			return false;
+		bool enabled[kMaxMaterialTextureStages] = {};
+		if(opacityStage >= 0)
+		{
+			if(static_cast<unsigned int>(opacityStage) >= kMaxMaterialTextureStages ||
+				!ResolveBatchTexture(batch, renderTime, static_cast<unsigned int>(opacityStage)) ||
+				!textures->stages[opacityStage])
+				return false;
+			enabled[opacityStage] = true;
+		}
+		else
+		{
+			const unsigned int baseCount = BatchBaseTextureStageCount(batch);
+			if(baseCount == 0 || !ResolveBatchTexture(batch, renderTime, 0) || !textures->stages[0])
+				return false;
+			for(unsigned int stage = 0; stage < baseCount; ++stage)
+			{
+				if(!ResolveBatchTexture(batch, renderTime, stage) || !textures->stages[stage])
+					break;
+				enabled[stage] = true;
+			}
+		}
+
+		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+		{
+			views[stage] = enabled[stage] ? textures->stages[stage] : nullptr;
+			float *state = constants->textureStages[stage];
+			state[0] = state[1] = 0.0f;
+			if(enabled[stage])
+				BatchTextureOffset(batch, stage, renderTime, &state[0], &state[1]);
+			state[2] = enabled[stage] ? 1.0f : 0.0f;
+			state[3] = enabled[stage] ? static_cast<float>(opacityStage >= 0
+				? D3DTOP_MODULATE : batch.textureStageOperation[stage]) : 0.0f;
+		}
+		return true;
+	}
+}
+
+namespace Priston
+{
+namespace Render
+{
+	static_assert(sizeof(StageShaderConstants) == 288,
+		"StageShaderConstants changed without updating the HLSL constant buffer");
+	static_assert(offsetof(StageShaderConstants, colorAdjustment) == 64 &&
+		offsetof(StageShaderConstants, fogColor) == 80 &&
+		offsetof(StageShaderConstants, fogParameters) == 96 &&
+		offsetof(StageShaderConstants, colorClipParameters) == 112 &&
+		offsetof(StageShaderConstants, colorClipTarget) == 128 &&
+		offsetof(StageShaderConstants, alphaRef) == 144 &&
+		offsetof(StageShaderConstants, textureStages) == 160,
+		"StageShaderConstants no longer matches the HLSL packing contract");
+
+	D3D11StageRenderer::D3D11StageRenderer() :
+		vertexShader_(0),
+		pixelShader_(0),
+		inputLayout_(0),
+		constantBuffer_(0),
+		sampler_(0),
+		singleSidedRasterizerState_(0),
+		twoSidedRasterizerState_(0),
+		depthWriteState_(0),
+		depthReadState_(0),
+		skinnedVertexShader_(0),
+		skinnedInputLayout_(0),
+		paletteBuffer_(0)
+	{
+		memset(blendStates_, 0, sizeof(blendStates_));
+	}
+
+	D3D11StageRenderer::~D3D11StageRenderer()
+	{
+		Shutdown();
+	}
+
+	bool D3D11StageRenderer::Initialize(ID3D11Device *device)
+	{
+		if(!device)
+			return false;
+
+		Shutdown();
+
+		ID3DBlob *vertexBlob = 0;
+		ID3DBlob *pixelBlob = 0;
+		if(!CompileShader(kStageShaderSource, "VSMain", "vs_4_0", &vertexBlob) ||
+			!CompileShader(kStageShaderSource, "PSMain", "ps_4_0", &pixelBlob))
+		{
+			SafeRelease(&pixelBlob);
+			SafeRelease(&vertexBlob);
+			return false;
+		}
+
+		HRESULT hr = device->CreateVertexShader(vertexBlob->GetBufferPointer(), vertexBlob->GetBufferSize(), NULL, &vertexShader_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateVertexShader failed: 0x%08X", hr);
+			SafeRelease(&pixelBlob);
+			SafeRelease(&vertexBlob);
+			Shutdown();
+			return false;
+		}
+
+		hr = device->CreatePixelShader(pixelBlob->GetBufferPointer(), pixelBlob->GetBufferSize(), NULL, &pixelShader_);
+		SafeRelease(&pixelBlob);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreatePixelShader failed: 0x%08X", hr);
+			SafeRelease(&vertexBlob);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_INPUT_ELEMENT_DESC elements[] = {
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, x)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R16G16B16A16_SINT, 0, static_cast<UINT>(offsetof(WorldVertex, light)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 0 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 1 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 2 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 3, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 3 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 4, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 4 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 5, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 5 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 6, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 6 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 7, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 7 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 }
+		};
+
+		hr = device->CreateInputLayout(elements, sizeof(elements) / sizeof(elements[0]), vertexBlob->GetBufferPointer(), vertexBlob->GetBufferSize(), &inputLayout_);
+		SafeRelease(&vertexBlob);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateInputLayout failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_BUFFER_DESC constantDesc = {};
+		// Dynamic + Map(WRITE_DISCARD): the constants change for every batch, so a
+		// DEFAULT buffer updated via UpdateSubresource forced a driver rename/stall
+		// per batch. A discard-mapped dynamic buffer lets the driver pipeline it.
+		constantDesc.Usage = D3D11_USAGE_DYNAMIC;
+		constantDesc.ByteWidth = sizeof(StageShaderConstants);
+		constantDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+		constantDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+		hr = device->CreateBuffer(&constantDesc, NULL, &constantBuffer_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateBuffer constants failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_SAMPLER_DESC samplerDesc = {};
+		samplerDesc.Filter = D3D11_FILTER_ANISOTROPIC;
+		samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+		samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+		samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+		samplerDesc.MaxAnisotropy = 16;
+		samplerDesc.MipLODBias = 0.0f; // Match the OpenGL texture footprint without sharpening aliasing.
+		samplerDesc.MinLOD = 0.0f;
+		samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+		hr = device->CreateSamplerState(&samplerDesc, &sampler_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateSamplerState failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_RASTERIZER_DESC rasterizerDesc = {};
+		rasterizerDesc.FillMode = D3D11_FILL_SOLID;
+		rasterizerDesc.CullMode = D3D11_CULL_BACK;
+		// D3D7's D3DCULL_CW removes clockwise triangles, leaving CCW faces.
+		rasterizerDesc.FrontCounterClockwise = TRUE;
+		rasterizerDesc.DepthClipEnable = TRUE;
+		hr = device->CreateRasterizerState(&rasterizerDesc, &singleSidedRasterizerState_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateRasterizerState failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+		rasterizerDesc.CullMode = D3D11_CULL_NONE;
+		hr = device->CreateRasterizerState(&rasterizerDesc, &twoSidedRasterizerState_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateRasterizerState (two-sided) failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		if(!CreateBlendState(device, FALSE, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, &blendStates_[SMMAT_BLEND_NONE]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA, &blendStates_[SMMAT_BLEND_ALPHA]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_COLOR, D3D11_BLEND_INV_SRC_COLOR, &blendStates_[SMMAT_BLEND_COLOR]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_ZERO, D3D11_BLEND_SRC_COLOR, &blendStates_[SMMAT_BLEND_SHADOW]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_ONE, &blendStates_[SMMAT_BLEND_LAMP]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_COLOR, D3D11_BLEND_ONE, &blendStates_[SMMAT_BLEND_ADDCOLOR]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_ZERO, D3D11_BLEND_INV_SRC_COLOR, &blendStates_[SMMAT_BLEND_INVSHADOW]) ||
+			!CreateDepthState(device, D3D11_DEPTH_WRITE_MASK_ALL, &depthWriteState_) ||
+			!CreateDepthState(device, D3D11_DEPTH_WRITE_MASK_ZERO, &depthReadState_))
+		{
+			Shutdown();
+			return false;
+		}
+
+		// GPU skinning pipeline: skinned vertex shader, its input layout, and the
+		// per-frame bone palette constant buffer (bound at b1).
+		ID3DBlob *skinnedBlob = 0;
+		if(!CompileShader(kSkinnedShaderSource, "VSMain", "vs_4_0", &skinnedBlob))
+		{
+			Shutdown();
+			return false;
+		}
+		hr = device->CreateVertexShader(skinnedBlob->GetBufferPointer(), skinnedBlob->GetBufferSize(), NULL, &skinnedVertexShader_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateVertexShader (skinned) failed: 0x%08X", hr);
+			SafeRelease(&skinnedBlob);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_INPUT_ELEMENT_DESC skinnedElements[] = {
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, position)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "BLENDINDICES", 0, DXGI_FORMAT_R32_UINT, 0, static_cast<UINT>(offsetof(SkinnedVertex, boneIndex)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "COLOR", 0, DXGI_FORMAT_R16G16B16A16_SINT, 0, static_cast<UINT>(offsetof(SkinnedVertex, light)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 0 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 1 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 2 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 3, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 3 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 4, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 4 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 5, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 5 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 6, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 6 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 7, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 7 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 }
+		};
+		hr = device->CreateInputLayout(skinnedElements, sizeof(skinnedElements) / sizeof(skinnedElements[0]), skinnedBlob->GetBufferPointer(), skinnedBlob->GetBufferSize(), &skinnedInputLayout_);
+		SafeRelease(&skinnedBlob);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateInputLayout (skinned) failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_BUFFER_DESC paletteDesc = {};
+		paletteDesc.Usage = D3D11_USAGE_DYNAMIC;
+		paletteDesc.ByteWidth = kMaxSkinningBones * 16 * sizeof(float);
+		paletteDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+		paletteDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+		hr = device->CreateBuffer(&paletteDesc, NULL, &paletteBuffer_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateBuffer bone palette failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		return true;
+	}
+
+	void D3D11StageRenderer::Shutdown()
+	{
+		SafeRelease(&paletteBuffer_);
+		SafeRelease(&skinnedInputLayout_);
+		SafeRelease(&skinnedVertexShader_);
+		SafeRelease(&depthReadState_);
+		SafeRelease(&depthWriteState_);
+		for(int i = 0; i < 7; ++i)
+			SafeRelease(&blendStates_[i]);
+		SafeRelease(&twoSidedRasterizerState_);
+		SafeRelease(&singleSidedRasterizerState_);
+		SafeRelease(&sampler_);
+		SafeRelease(&constantBuffer_);
+		SafeRelease(&inputLayout_);
+		SafeRelease(&pixelShader_);
+		SafeRelease(&vertexShader_);
+	}
+
+	static bool UpdateStageConstants(ID3D11DeviceContext *context, ID3D11Buffer *cb, const StageShaderConstants &data)
+	{
+		D3D11_MAPPED_SUBRESOURCE mapped;
+		const HRESULT result = context->Map(cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+		if(FAILED(result))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"D3D11 stage constant-buffer map failed: 0x%08X", result);
+			return false;
+		}
+		memcpy(mapped.pData, &data, sizeof(StageShaderConstants));
+		context->Unmap(cb, 0);
+		return true;
+	}
+
+	void D3D11StageRenderer::Draw(
+		ID3D11DeviceContext *context,
+		const D3D11Mesh &mesh,
+		const StageShaderConstants &constants,
+		DWORD renderTime,
+		bool depthWriteEnabled,
+		const std::vector<D3D11BatchTextureSet> *batchTextures)
+	{
+		if(!context || mesh.Empty() || !vertexShader_ || !pixelShader_ || !inputLayout_ || !constantBuffer_)
+			return;
+
+		UINT stride = mesh.VertexStride();
+		UINT offset = 0;
+		ID3D11Buffer *vertexBuffer = mesh.VertexBuffer();
+		ID3D11Buffer *indexBuffer = mesh.IndexBuffer();
+		context->IASetInputLayout(inputLayout_);
+		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+		context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+
+		context->VSSetShader(vertexShader_, NULL, 0);
+		context->PSSetShader(pixelShader_, NULL, 0);
+		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetSamplers(0, 1, &sampler_);
+		context->RSSetState(singleSidedRasterizerState_);
+		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+		const std::vector<MeshBatch> &batches = mesh.Batches();
+		if(batches.empty())
+		{
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
+			ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
+			context->OMSetDepthStencilState(depthWriteEnabled ? depthWriteState_ : depthReadState_, 0);
+			context->OMSetBlendState(blendStates_[SMMAT_BLEND_NONE], blendFactor, 0xFFFFFFFF);
+			context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);
+			if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+				return;
+			context->DrawIndexed(mesh.IndexCount(), 0, 0);
+			return;
+		}
+
+		// Track the last bound pipeline state so consecutive batches that share it
+		// skip the redundant API calls (a major D3D11 CPU cost). The sentinels force
+		// the first batch to bind.
+		ID3D11DepthStencilState *lastDepth = 0;
+		ID3D11BlendState *lastBlend = 0;
+		ID3D11ShaderResourceView *lastViews[kMaxMaterialTextureStages];
+		for(auto &view : lastViews) view = reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		ID3D11RasterizerState *lastRasterizer = 0;
+		bool stateBound = false;
+
+		// Match smRENDER3D's material-list order exactly: normal front, normal
+		// rear (reverse registration), render_latter front, render_latter rear.
+		for(int pass = 0; pass < 4; ++pass)
+		{
+			for(size_t order = 0; order < batches.size(); ++order)
+			{
+				const bool reverse = (pass & 1) != 0;
+				const size_t i = reverse ? batches.size() - 1 - order : order;
+				const MeshBatch &batch = batches[i];
+				if (!batch.indexCount)
+				{
+					continue;
+				}
+
+				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
+					? &(*batchTextures)[i] : nullptr;
+				const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, renderTime, 0);
+
+				// Mirror of the OpenGL backend: a material with no texture at all
+				// (NULL handle, TextureCounter == 0) is meant to be invisible. Drawing
+				// it would produce an opaque (white) surface from the raw vertex colour.
+				// Skip it so it renders transparent. Keyed on the handle being NULL, not
+				// on a missing SRV (a load-failure of an existing texture still draws).
+				if(!texture || !textures || !textures->stages[0])
+					continue;
+
+				bool alphaTest = BatchUsesAlphaTest(batch, texture);
+				bool latePass = BatchUsesLatePass(batch);
+				const bool renderLatter = BatchUsesRenderLatter(batch);
+				if (latePass != reverse || renderLatter != (pass >= 2))
+				{
+					continue;
+				}
+				if (!VisibleBatch(batch, constants))
+				{
+					continue;
+				}
+
+				int blendType = BatchBlendType(batch);
+				if(blendType < 0 || blendType >= 7 || !blendStates_[blendType])
+					blendType = SMMAT_BLEND_ALPHA;
+
+				StageShaderConstants drawConstants = constants;
+				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
+				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))
+					continue;
+
+				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
+					? depthWriteState_ : depthReadState_;
+				ID3D11BlendState *blendState = blendStates_[blendType];
+				ID3D11RasterizerState *rasterizerState = batch.twoSided ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+				if(!stateBound || depthState != lastDepth)
+				{
+					context->OMSetDepthStencilState(depthState, 0);
+					lastDepth = depthState;
+				}
+				if(!stateBound || blendState != lastBlend)
+				{
+					context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
+					lastBlend = blendState;
+				}
+				if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
+				{
+					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+					memcpy(lastViews, views, sizeof(views));
+				}
+				if(!stateBound || rasterizerState != lastRasterizer)
+				{
+					context->RSSetState(rasterizerState);
+					lastRasterizer = rasterizerState;
+				}
+				stateBound = true;
+
+				if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+					return;
+				statistics_.submittedTriangles += batch.indexCount / 3;
+				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
+
+				const int opacityStage = BatchSecondaryOpacityStage(batch);
+				if(opacityStage >= 0 && ConfigureTextureStages(batch, renderTime, textures,
+					&drawConstants, views, opacityStage))
+				{
+					context->OMSetBlendState(blendStates_[SMMAT_BLEND_ALPHA], blendFactor, 0xFFFFFFFF);
+					lastBlend = blendStates_[SMMAT_BLEND_ALPHA];
+					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+					memcpy(lastViews, views, sizeof(views));
+					if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+						return;
+					statistics_.submittedTriangles += batch.indexCount / 3;
+					context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
+				}
+			}
+		}
+	}
+
+	void D3D11StageRenderer::DrawSkinned(
+		ID3D11DeviceContext *context,
+		ID3D11Buffer *vertexBuffer,
+		ID3D11Buffer *indexBuffer,
+		const std::vector<MeshBatch> &batches,
+		const float *palette,
+		int boneCount,
+		const StageShaderConstants &constants,
+		DWORD renderTime,
+		bool depthWriteEnabled,
+		const std::vector<D3D11BatchTextureSet> *batchTextures)
+	{
+		if(!context || !vertexBuffer || !indexBuffer || !palette || !skinnedVertexShader_ || !pixelShader_ ||
+			!skinnedInputLayout_ || !constantBuffer_ || !paletteBuffer_ || batches.empty() || boneCount <= 0)
+			return;
+
+		// Upload the bone palette (clamped to the shader array size) once for the draw.
+		if(boneCount > kMaxSkinningBones)
+			boneCount = kMaxSkinningBones;
+		D3D11_MAPPED_SUBRESOURCE mappedPalette;
+		const HRESULT paletteMap = context->Map(paletteBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mappedPalette);
+		if(FAILED(paletteMap))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"D3D11 bone-palette map failed: 0x%08X", paletteMap);
+			return;
+		}
+		memcpy(mappedPalette.pData, palette, (size_t)boneCount * 16 * sizeof(float));
+		context->Unmap(paletteBuffer_, 0);
+
+		UINT stride = sizeof(SkinnedVertex);
+		UINT offset = 0;
+		context->IASetInputLayout(skinnedInputLayout_);
+		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+		context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+
+		context->VSSetShader(skinnedVertexShader_, NULL, 0);
+		context->PSSetShader(pixelShader_, NULL, 0);
+		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->VSSetConstantBuffers(1, 1, &paletteBuffer_);
+		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetSamplers(0, 1, &sampler_);
+		context->RSSetState(singleSidedRasterizerState_);
+		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
+		ID3D11DepthStencilState *lastDepth = 0;
+		ID3D11BlendState *lastBlend = 0;
+		ID3D11ShaderResourceView *lastViews[kMaxMaterialTextureStages];
+		for(auto &view : lastViews) view = reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		ID3D11RasterizerState *lastRasterizer = 0;
+		bool stateBound = false;
+
+		for(int pass = 0; pass < 4; ++pass)
+		{
+			for(size_t order = 0; order < batches.size(); ++order)
+			{
+				const bool reverse = (pass & 1) != 0;
+				const size_t i = reverse ? batches.size() - 1 - order : order;
+				const MeshBatch &batch = batches[i];
+				if (!batch.indexCount)
+				{
+					continue;
+				}
+
+				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
+					? &(*batchTextures)[i] : nullptr;
+				const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, renderTime, 0);
+
+				// Mirror of the OpenGL backend: a material with no texture at all
+				// (NULL handle, TextureCounter == 0) is meant to be invisible. Drawing
+				// it would produce an opaque (white) surface from the raw vertex colour.
+				// Skip it so it renders transparent. Keyed on the handle being NULL, not
+				// on a missing SRV (a load-failure of an existing texture still draws).
+				if(!texture || !textures || !textures->stages[0])
+					continue;
+
+				bool alphaTest = BatchUsesAlphaTest(batch, texture);
+				bool latePass = BatchUsesLatePass(batch);
+				const bool renderLatter = BatchUsesRenderLatter(batch);
+				if (latePass != reverse || renderLatter != (pass >= 2))
+				{
+					continue;
+				}
+				if (!VisibleBatch(batch, constants))
+				{
+					continue;
+				}
+
+				int blendType = BatchBlendType(batch);
+				if(blendType < 0 || blendType >= 7 || !blendStates_[blendType])
+					blendType = SMMAT_BLEND_ALPHA;
+
+				StageShaderConstants drawConstants = constants;
+				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
+				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))
+					continue;
+
+				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
+					? depthWriteState_ : depthReadState_;
+				ID3D11BlendState *blendState = blendStates_[blendType];
+				ID3D11RasterizerState *rasterizerState = batch.twoSided ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+				if(!stateBound || depthState != lastDepth)
+				{
+					context->OMSetDepthStencilState(depthState, 0);
+					lastDepth = depthState;
+				}
+				if(!stateBound || blendState != lastBlend)
+				{
+					context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
+					lastBlend = blendState;
+				}
+				if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
+				{
+					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+					memcpy(lastViews, views, sizeof(views));
+				}
+				if(!stateBound || rasterizerState != lastRasterizer)
+				{
+					context->RSSetState(rasterizerState);
+					lastRasterizer = rasterizerState;
+				}
+				stateBound = true;
+
+				if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+					return;
+				statistics_.submittedTriangles += batch.indexCount / 3;
+				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
+
+				const int opacityStage = BatchSecondaryOpacityStage(batch);
+				if(opacityStage >= 0 && ConfigureTextureStages(batch, renderTime, textures,
+					&drawConstants, views, opacityStage))
+				{
+					context->OMSetBlendState(blendStates_[SMMAT_BLEND_ALPHA], blendFactor, 0xFFFFFFFF);
+					lastBlend = blendStates_[SMMAT_BLEND_ALPHA];
+					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+					memcpy(lastViews, views, sizeof(views));
+					if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+						return;
+					statistics_.submittedTriangles += batch.indexCount / 3;
+					context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
+				}
+			}
+		}
+	}
+
+}
+}

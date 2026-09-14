@@ -1,0 +1,396 @@
+#include <cstdlib>
+#include "Log/Log.h"
+#pragma once
+
+#include <vector>
+#include <unordered_map>
+#include <algorithm>
+
+#include "Render/UiDrawList.h"
+
+#if defined(PRISTON_RENDER_OPENGL)
+
+#include "Render/opengl/OpenGLActorResources.h"
+#include "Render/opengl/OpenGLFilterEffect.h"
+#include "Render/opengl/OpenGLRenderBackend.h"
+#include "Render/opengl/OpenGLProjectedPrimitiveRenderer.h"
+#include "Render/opengl/OpenGLStageRenderer.h"
+#include "Render/opengl/OpenGLStageResources.h"
+#include "Render/opengl/OpenGLTextureCache.h"
+#include "Render/opengl/OpenGLUiRenderer.h"
+#include "Render/opengl/OpenGLUiTextureCache.h"
+
+namespace Priston
+{
+namespace Render
+{
+	typedef OpenGLRenderBackend ModernRenderBackend;
+	typedef OpenGLFilterEffect ModernFilterEffect;
+	typedef OpenGLStageRenderer ModernStageRenderer;
+	typedef OpenGLTextureCache ModernTextureCache;
+	typedef OpenGLStageResources ModernStageResources;
+	typedef OpenGLActorResources ModernActorResources;
+	typedef OpenGLUiRenderer ModernUiRenderer;
+	typedef OpenGLUiTextureCache ModernUiTextureCache;
+	typedef OpenGLProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
+}
+}
+
+#elif defined(PRISTON_RENDER_D3D11)
+
+#include "Render/d3d/D3D11ActorResources.h"
+#include "Render/d3d/D3D11FilterEffect.h"
+#include "Render/d3d/D3D11RenderBackend.h"
+#include "Render/d3d/D3D11ProjectedPrimitiveRenderer.h"
+#include "Render/d3d/D3D11StageRenderer.h"
+#include "Render/d3d/D3D11StageResources.h"
+#include "Render/d3d/D3D11TextureCache.h"
+#include "Render/d3d/D3D11UiRenderer.h"
+#include "Render/d3d/D3D11UiTextureCache.h"
+
+namespace Priston
+{
+namespace Render
+{
+	typedef D3D11RenderBackend ModernRenderBackend;
+	typedef D3D11FilterEffect ModernFilterEffect;
+	typedef D3D11StageRenderer ModernStageRenderer;
+	typedef D3D11TextureCache ModernTextureCache;
+	typedef D3D11StageResources ModernStageResources;
+	typedef D3D11ActorResources ModernActorResources;
+	typedef D3D11UiRenderer ModernUiRenderer;
+	typedef D3D11UiTextureCache ModernUiTextureCache;
+	typedef D3D11ProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
+	}
+	}
+
+#else
+
+#error "Select PRISTON_RENDER_OPENGL or PRISTON_RENDER_D3D11 through CMake."
+
+#endif
+
+namespace Priston
+{
+namespace Render
+{
+	class ModernRenderSystem
+	{
+	public:
+		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
+		{
+			if(!backend_.Initialize(window, width, height, vsync))
+				return false;
+			smSetViewportSize(width, height);
+			if(!stageRenderer_.Initialize(backend_.Device()) ||
+			   !filterEffect_.Initialize(backend_.Device()) ||
+			   !projectedPrimitiveRenderer_.Initialize(backend_.Device()))
+			{
+				Shutdown();
+				return false;
+			}
+			if(!uiRenderer_.Initialize(backend_.Device()))
+			{
+				Shutdown();
+				return false;
+			}
+			return true;
+		}
+
+		void Shutdown()
+		{
+			uiTextureCache_.Clear();
+			uiRenderer_.Shutdown();
+			projectedPrimitiveRenderer_.Shutdown();
+			uiTextures_.clear();
+			uiTextureIds_.clear();
+			pendingUi_.Clear();
+			textureCache_.Clear();
+			filterEffect_.Shutdown();
+			stageRenderer_.Shutdown();
+			backend_.Shutdown();
+		}
+
+		bool Resize(int width, int height)
+		{
+			if (!backend_.Resize(width, height)) return false;
+			smSetViewportSize(width, height);
+			return true;
+		}
+
+		const DrawStatistics &Statistics() const
+		{
+			return stageRenderer_.Statistics();
+		}
+		size_t ResidentTextureBytes() const
+		{
+			return textureCache_.ResidentBytes();
+		}
+
+		bool BeginFrame(int width, int height, const float clearColor[4])
+		{
+			stageRenderer_.ResetStatistics();
+			if(!backend_.BeginFrame())
+				return false;
+			return filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
+		}
+
+		void DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
+			DWORD renderTime, bool depthWriteEnabled)
+		{
+			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, renderTime,
+				depthWriteEnabled, &resource.BatchTextures());
+		}
+
+			void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
+				DWORD renderTime, bool depthWriteEnabled)
+			{
+				// Animated actors use the GPU-skinned path (static geometry + per-frame
+				// bone palette); other actor resources keep the CPU-built mesh path.
+				// The call is identical for D3D11 and OpenGL (the getters/DrawSkinned
+				// overloads resolve to each backend's types).
+				if(resource.IsSkinned())
+				{
+					stageRenderer_.DrawSkinned(
+						backend_.Context(),
+						resource.SkinnedVertexBuffer(),
+						resource.SkinnedIndexBuffer(),
+						resource.SkinnedBatches(),
+						resource.PaletteData(),
+						resource.BoneCount(),
+						constants,
+						renderTime,
+						depthWriteEnabled,
+						&resource.BatchTextures());
+					return;
+				}
+				stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, renderTime,
+					depthWriteEnabled, &resource.BatchTextures());
+			}
+
+			bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
+			{
+				return resource.Upload(backend_.Device(), backend_.Context(), mesh, &textureCache_);
+			}
+
+			bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
+			{
+				return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_);
+			}
+
+			bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending = false)
+			{
+				return resource.UpdateTextures(backend_.Device(), backend_.Context(), &textureCache_, renderTime, loadAllPending);
+			}
+
+			bool UpdateActorResources(
+				ModernActorResources &resource,
+				smPAT3D &pattern,
+				const POINT3D &position,
+				const POINT3D &angle,
+				SMotionStEndInfo *frameInfo,
+				smPAT3D *talkPattern,
+				DWORD renderTime)
+			{
+				return resource.Update(backend_.Device(), backend_.Context(), pattern, position, angle,
+					frameInfo, talkPattern, renderTime, &textureCache_);
+			}
+
+			bool UpdateStageObjectResources(ModernActorResources &resource, smSTAGE_OBJ3D &stageObject, DWORD renderTime)
+			{
+				return resource.UpdateStageObject(backend_.Device(), backend_.Context(), stageObject, renderTime, &textureCache_);
+			}
+
+		void EndFrame(int width, int height)
+		{
+			static const bool reportStatistics = std::getenv("PRISTON_RENDER_STATS") != nullptr;
+			if (reportStatistics && ++statisticsFrames_ % 120 == 0)
+			{
+				const auto &stats = stageRenderer_.Statistics();
+				Log::getInstance()->output(LOG_DEBUG, "Render statistics: tested=%llu rejected=%llu submittedTris=%llu textureBytes=%llu", static_cast<unsigned long long>(stats.testedBatches),
+										   static_cast<unsigned long long>(stats.rejectedBatches), static_cast<unsigned long long>(stats.submittedTriangles), static_cast<unsigned long long>(textureCache_.ResidentBytes()));
+			}
+
+			filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
+			// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
+			// off — so the HUD sits on top of the 3D + post passes, before Present.
+			DrawPendingUi(width, height);
+			backend_.EndFrame();
+		}
+
+		// Clears ONLY the depth buffer (passthrough to the backend). Used to draw a
+		// pass on top of everything already rendered this frame (e.g. a focused
+		// portrait that must not be occluded by the stage).
+		void ClearDepth() { filterEffect_.ClearDepth(backend_.Context()); }
+		void Clear(float r, float g, float b, float a) { backend_.Clear(r, g, b, a); }
+
+		// Registers a UI texture by path (cached); returns a stable id or -1.
+		int LoadUiTexture(const char *path)
+		{
+			const UiTexture *tex = uiTextureCache_.Load(backend_.Device(), path);
+			if(!tex)
+				return -1;
+			const auto existing = uiTextureIds_.find(tex);
+			if (existing != uiTextureIds_.end())
+			{
+				return existing->second;
+			}
+			const int id = static_cast<int>(uiTextures_.size());
+			uiTextures_.push_back(tex);
+			uiTextureIds_.emplace(tex, id);
+			return id;
+		}
+		int LoadUiTextureWithOpacity(const char *path, const char *opacityPath)
+		{
+			const UiTexture *tex = uiTextureCache_.LoadWithOpacity(backend_.Device(), path, opacityPath);
+			if(!tex)
+				return -1;
+			const auto existing = uiTextureIds_.find(tex);
+			if(existing != uiTextureIds_.end())
+				return existing->second;
+			const int id = static_cast<int>(uiTextures_.size());
+			uiTextures_.push_back(tex);
+			uiTextureIds_.emplace(tex, id);
+			return id;
+		}
+		// Registers a UI texture from raw RGBA (the decoded font atlas); returns its id.
+		int CreateUiTexture(const char *key, const unsigned char *rgba, int width, int height)
+		{
+			const UiTexture *tex = uiTextureCache_.CreateFromRgba(backend_.Device(), key, rgba, width, height);
+			if(!tex)
+				return -1;
+			const auto existing = uiTextureIds_.find(tex);
+			if (existing != uiTextureIds_.end())
+			{
+				return existing->second;
+			}
+			const int id = static_cast<int>(uiTextures_.size());
+			uiTextures_.push_back(tex);
+			uiTextureIds_.emplace(tex, id);
+			return id;
+		}
+		bool UpdateUiTexture(int id, const unsigned char *rgba, int width, int height)
+		{
+			if(id < 0 || id >= (int)uiTextures_.size() || !uiTextures_[id])
+				return false;
+			return uiTextureCache_.UpdateFromRgba(
+				backend_.Device(), const_cast<UiTexture *>(uiTextures_[id]), rgba, width, height);
+		}
+		bool UiTextureSize(int id, int *width, int *height) const
+		{
+			if(id < 0 || id >= (int)uiTextures_.size() || !uiTextures_[id])
+				return false;
+			if(width)
+				*width = uiTextures_[id]->width;
+			if(height)
+				*height = uiTextures_[id]->height;
+			return true;
+		}
+		// Callers may submit independent legacy and retained-mode UI lists. Copying the
+		// commands keeps their lifetime independent and preserves submission order.
+		void SubmitUi(const UiDrawList *list)
+		{
+			if(!list || list->commands.empty())
+				return;
+			pendingUi_.commands.insert(pendingUi_.commands.end(), list->commands.begin(), list->commands.end());
+		}
+
+		// D3D7 XYZRHW geometry belongs to the active scene whenever depth testing is
+		// enabled. Drawing it here retains the scene depth buffer; deferring it with
+		// the HUD would composite particles after post-processing and discard z.
+		void DrawScreenTriangles(int textureId, const UiSpriteVertex* vertices, std::size_t count,
+			UiBlendMode blendMode, UiDepthMode depthMode, UiSamplingMode samplingMode,
+			UiAddressMode addressU, UiAddressMode addressV,
+			float alphaRef, int width, int height)
+		{
+			if(!vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
+				return;
+			const UiTexture* texture = textureId >= 0 && textureId < static_cast<int>(uiTextures_.size())
+				? uiTextures_[textureId] : nullptr;
+			uiRenderer_.Begin(backend_.Context(), width, height);
+			uiRenderer_.SetBlendMode(blendMode);
+			uiRenderer_.SetDepthMode(depthMode);
+			uiRenderer_.SetSamplingMode(samplingMode);
+			uiRenderer_.SetAddressMode(addressU, addressV);
+			uiRenderer_.SetAlphaRef(alphaRef);
+			uiRenderer_.DrawTriangles(vertices, count, texture);
+			uiRenderer_.End(backend_.Context());
+		}
+
+		void DrawProjectedTriangles(const ProjectedPrimitiveVertex *vertices, std::size_t count,
+			const int textureIds[kMaxMaterialTextureStages], const ProjectedPrimitiveState &state,
+			UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height)
+		{
+			if(!vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
+				return;
+			const UiTexture *textures[kMaxMaterialTextureStages] = {};
+			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+			{
+				const int id = textureIds ? textureIds[stage] : -1;
+				if(id >= 0 && id < static_cast<int>(uiTextures_.size()))
+					textures[stage] = uiTextures_[id];
+			}
+			projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices, count, textures,
+				state, blendMode, depthMode, alphaRef, width, height);
+		}
+
+		bool PreloadTexture(const smTEXTUREHANDLE *texture, const void *owner = nullptr)
+		{
+#if defined(PRISTON_RENDER_OPENGL)
+			return textureCache_.Load(backend_.Device(), backend_.Context(), texture, false, owner) != 0;
+#else
+			return textureCache_.Load(backend_.Device(), backend_.Context(), texture, owner) != 0;
+#endif
+		}
+
+		void ReloadTextures() { textureCache_.Clear(); }
+
+		void ConfigurePostEffects(bool motionBlur, unsigned int motionAlpha,
+			bool brightContrast, unsigned int brightContrastAlpha)
+		{
+			FilterEffectSettings settings = filterEffect_.Settings();
+			settings.motionBlur = motionBlur;
+			settings.brightContrast = brightContrast;
+			settings.motionAlpha = (float)std::min(motionAlpha, 255u) / 255.0f;
+			settings.brightContrastAlpha = (float)std::min(brightContrastAlpha, 255u) / 255.0f;
+			filterEffect_.SetSettings(settings);
+		}
+
+		private:
+		void DrawPendingUi(int width, int height)
+		{
+			if(pendingUi_.commands.empty())
+			{
+				return;
+			}
+			uiRenderer_.Begin(backend_.Context(), width, height);
+			for(size_t i = 0; i < pendingUi_.commands.size(); ++i)
+			{
+				const UiDrawCommand &c = pendingUi_.commands[i];
+				const UiTexture *tex = (c.textureId >= 0 && c.textureId < (int)uiTextures_.size()) ? uiTextures_[c.textureId] : 0;
+				uiRenderer_.SetBlendMode(c.blendMode);
+				uiRenderer_.SetSamplingMode(c.samplingMode);
+				uiRenderer_.SetAddressMode(c.addressU, c.addressV);
+				if(c.triangles.empty())
+					uiRenderer_.DrawQuad(c.dst, c.u0, c.v0, c.u1, c.v1, c.color, tex, c.additive);
+				else
+					uiRenderer_.DrawTriangles(c.triangles.data(), c.triangles.size(), tex);
+			}
+			uiRenderer_.End(backend_.Context());
+			pendingUi_.Clear();
+		}
+
+		ModernRenderBackend backend_;
+		ModernFilterEffect filterEffect_;
+		ModernStageRenderer stageRenderer_;
+		ModernProjectedPrimitiveRenderer projectedPrimitiveRenderer_;
+		ModernTextureCache textureCache_;
+		unsigned int statisticsFrames_ = 0;
+		ModernUiRenderer uiRenderer_;
+		ModernUiTextureCache uiTextureCache_;
+		std::vector<const UiTexture *> uiTextures_;
+		std::unordered_map<const UiTexture *, int> uiTextureIds_;
+		UiDrawList pendingUi_;
+	};
+}
+}

@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "PRISTON_DATABASE_BACKEND": "sqlite"
+      }
+    },
+    {
+      "name": "linux-opengl",
+      "inherits": "base",
+      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl" }
+    },
+    {
+      "name": "linux-scalar",
+      "inherits": "linux-opengl",
+      "cacheVariables": { "PRISTON_ENABLE_X86_SIMD": false }
+    },
+    {
+      "name": "server-sqlite",
+      "inherits": "base",
+      "cacheVariables": {
+        "PRISTON_BUILD_CLIENT": false,
+        "PRISTON_BUILD_SERVER": true
+      }
+    },
+    {
+      "name": "server-postgresql",
+      "inherits": "server-sqlite",
+      "cacheVariables": { "PRISTON_DATABASE_BACKEND": "postgresql" }
+    },
+    {
+      "name": "macos-opengl",
+      "inherits": "base",
+      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl" }
+    },
+    {
+      "name": "windows-d3d11",
+      "inherits": "base",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "cacheVariables": { "PRISTON_RENDER_BACKEND": "d3d11" }
+    },
+    {
+      "name": "windows-opengl",
+      "inherits": "windows-d3d11",
+      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux-opengl", "configurePreset": "linux-opengl" },
+    { "name": "linux-scalar", "configurePreset": "linux-scalar" },
+    { "name": "server-sqlite", "configurePreset": "server-sqlite" },
+    { "name": "server-postgresql", "configurePreset": "server-postgresql" },
+    { "name": "macos-opengl", "configurePreset": "macos-opengl" },
+    { "name": "windows-d3d11", "configurePreset": "windows-d3d11", "configuration": "RelWithDebInfo" },
+    { "name": "windows-opengl", "configurePreset": "windows-opengl", "configuration": "RelWithDebInfo" }
+  ]
+}

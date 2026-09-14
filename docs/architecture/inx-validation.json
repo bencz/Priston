@@ -1,0 +1,13 @@
+{
+  "files": 1265,
+  "passed": 1264,
+  "failures": [
+    {
+      "path": "char/monster/death_night/death_knight.inx",
+      "error": "INX filename keyword mismatch"
+    }
+  ],
+  "sizes": {
+    "67084": 1265
+  }
+}

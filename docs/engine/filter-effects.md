@@ -1,0 +1,726 @@
+# Filter / Full-Screen Post-Processing Effects
+
+**Scope:** The smLib3d post-processing system implemented in
+`src/shared/smLib3d/FilterEffect.cpp` (783 LOC) and `src/shared/smLib3d/FilterEffect.h`.
+This system provides two distinct post-processing effects — **Motion Blur** and
+**Bright-Contrast (glow/bloom)** — plus the separate, higher-level **screen-fade**
+and **cinema-fade** mechanisms implemented directly in the HoBaram presentation layer.
+All effects are implemented using Direct3D 7 / DirectDraw 4 render-to-texture
+techniques; no off-card VRAM blit tricks or software pixel loops are used.
+
+---
+
+## Key Files
+
+| Path | Role |
+|---|---|
+| `src/shared/smLib3d/FilterEffect.cpp` | All render-target allocation, effect state machine, and composite draw logic (783 LOC) |
+| `src/shared/smLib3d/FilterEffect.h` | Public API: enums `eNEW_RENDER_TARGET_TYPE`, `eFILTER_EFFECT_TYPE`; extern declarations |
+| `src/shared/smLib3d/smDsx.cpp` | `RenderDevice` methods called by FilterEffect; Z-pixel-format capture at :395; `CreateNewRenderTarget()` call at :607–608; `ReleaseNewRenderTarget()` call at :243 |
+| `src/shared/smLib3d/smDsx.h` | Typedef `DIRECTDRAWSURFACE` = `LPDIRECTDRAWSURFACE4`, `DRZTEXTURE2` = `LPDIRECT3DTEXTURE2`; `RenderDevice` class declaration |
+| `src/shared/smLib3d/smrend3d.h` | `struct DRZD3DTLVERTEX` (sx,sy,sz,rhw,color,specular,tu,tv) and `D3DFVF_TLVERTEX` macro used by every full-screen quad draw |
+| `src/shared/fileread.cpp` | Reads `HKEY_LOCAL_MACHINE/.../MotionBlur` registry key at :2662–2669 and sets `g_IsCreateFilterEffect` |
+| `src/client/Winmain.cpp` | Main game render loop: activates BRIGHT_CONTRAST on mode switch (:3316–3325), manages `dwM_BlurTime` motion-blur timer (:2244–2248, :4315–4322), redirects rendering to `NEW_TARGET_BACK` (:4325–4329), and calls `RenderFilterEffect()` (:4455–4462; `RenderFilterEffect` at :4459) |
+| `src/shared/character.cpp` | Triggers MOTION_BLUR for Vanish skill (:13267–13270) and Vague skill (:14407–14410) |
+| `src/client/HoBaram/HoLogin.cpp` | Login/character-select render path: BRIGHT_CONTRAST redirect (:2756–2760), `RenderFilterEffect()` call (:2785–2792; `RenderFilterEffect` at :2789); separate `DrawFade()` via `BlackBoxImage` (:3427–3479) |
+| `src/client/HoBaram/HoOpening.cpp` | Opening cinematic render path: BRIGHT_CONTRAST redirect (:521–525), `RenderFilterEffect()` call (:559–566; `RenderFilterEffect` at :563); `DrawCinemaFadeEffect()` (:1180–1191); `DrawFade()` (:1259–1265) |
+| `src/client/Drawsub.cpp` | `dsDrawTexImage()` / `dsDrawTexImageFloat()`: the 2D sprite blit used by all fade overlays; blends via `RGBA_MAKE(255,255,255,alpha)` vertex colour with `SRCALPHA`/`INVSRCALPHA` blend (:136–387) |
+
+---
+
+## Constants and Magic Numbers
+
+| Identifier | Value | Location | Meaning |
+|---|---|---|---|
+| `s_dwBlurRGBAlpha` | `RGBA_MAKE(255,255,255,255/4)` = alpha 63 | `FilterEffect.cpp:38` | Default alpha for each motion-blur accumulation pass (opacity ~25%) |
+| `s_texNum` | `1.f / 1024.f` ≈ 0.000977 | `FilterEffect.cpp:39` | UV offset per blur tap — equals exactly one texel on a 1024-pixel texture |
+| Render-target size (Primary/Back) | 1024 × 1024 | `FilterEffect.cpp:82` | Fixed; engine rejects creation if viewport or hardware caps are below 1024 in either dimension |
+| Render-target size (Rate_Back) | 256 × 256 | `FilterEffect.cpp:133` | Downsampled intermediate target for BRIGHT_CONTRAST glow |
+| `AlphaTestDepth` | 60 | `Drawsub.cpp:221,352`, `smDsx.cpp:646` | Global alpha-test threshold also set during 2D sprite draws |
+| `dwM_BlurTime` initial duration (camera mode) | `dwPlayTime + 600` ms | `Winmain.cpp:2246` | Motion blur persists 600 ms after camera-mode change |
+| MOTION_BLUR alpha (all callers) | 80 | `Winmain.cpp:2247`, `character.cpp:13269,14409` | Passed as `dwAlpha` to `SetFilterEffect()`; stored as `RGBA_MAKE(255,255,255,80)` |
+| BRIGHT_CONTRAST alpha (opening) | 180 | `Winmain.cpp:3317` | Used when entering opening/login screen (GameMode=1) |
+| BRIGHT_CONTRAST alpha (gameplay) | 160 | `Winmain.cpp:3325,4320` | Used during normal gameplay (GameMode=2) |
+
+`RGBA_MAKE(r,g,b,a)` is defined in
+`Dependency/DirectX8/DXSDK/include/d3dtypes.h:78` as
+`(D3DCOLOR)(((a)<<24)|((r)<<16)|((g)<<8)|(b))`.
+
+---
+
+## Enumerations
+
+### `eNEW_RENDER_TARGET_TYPE` (`FilterEffect.h:12`)
+
+```
+ORG_TARGET        = 1  // The original back buffer (renderDevice.lpDDSBack)
+NEW_TARGET_PRIMARY = 2  // 1024×1024 accumulation surface for motion blur
+NEW_TARGET_BACK   = 3  // 1024×1024 working surface: scene is rendered here
+NEW_TARGET_RATE_BACK = 4  // 256×256 downscale intermediate for glow
+```
+
+The logical meaning of "primary" vs "back" is specific to this system and
+does not map to DirectDraw primary/back-buffer terminology. Within FilterEffect:
+- `NEW_TARGET_BACK` always receives the current-frame scene geometry.
+- `NEW_TARGET_PRIMARY` is the motion-blur accumulation buffer (the previous
+  blended result).
+- `NEW_TARGET_RATE_BACK` is a 1/4-resolution blit of the previous target used
+  as the glow source.
+
+### `eFILTER_EFFECT_TYPE` (`FilterEffect.h:23`)
+
+```
+FILTER_EFFECT_NULL                = 0  // Clears s_dwFilterEffectWork entirely
+FILTER_EFFECT_SET_MOTION_BLUR     = 1  // Sets bit 1 in s_dwFilterEffectWork
+FILTER_EFFECT_SET_BRIGHT_CONTRAST = 2  // Sets bit 2 in s_dwFilterEffectWork
+FILTER_EFFECT_DEL_MOTION_BLUR     = 3  // Clears bit 1
+FILTER_EFFECT_DEL_BRIGHT_CONTRAST = 4  // Clears bit 2
+```
+
+`s_dwFilterEffectWork` is a bitmask so both effects can be simultaneously active.
+`RenderFilterEffect()` checks all three combinations: blur-only (==1),
+glow-only (==2), and both (==3).
+
+---
+
+## Global State Variables (file-scope statics)
+
+All variables are defined in `FilterEffect.cpp`.
+
+| Variable | Type | Initial value | Meaning |
+|---|---|---|---|
+| `g_IsCreateFilterEffect` | `int` (extern) | 0 | Set from registry "MotionBlur" key; tells `smDsx.cpp` whether to allocate render targets at device-creation time |
+| `s_lpDDS_NewTarget_Primary` | `LPDIRECTDRAWSURFACE4` | NULL | 1024×1024 DirectDraw surface — motion-blur accumulation target |
+| `s_lpD3D_NewTargetTexture_Primary` | `LPDIRECT3DTEXTURE2` | NULL | D3D texture interface on `s_lpDDS_NewTarget_Primary` |
+| `s_lpDDS_NewTargetZ_Primary` | `LPDIRECTDRAWSURFACE4` | NULL | Z-buffer attached to Primary target (same pixel format as main Z, captured at device init) |
+| `s_lpDDS_NewTarget_Back` | `LPDIRECTDRAWSURFACE4` | NULL | 1024×1024 surface — receives the 3D scene each frame |
+| `s_lpD3D_NewTargetTexture_Back` | `LPDIRECT3DTEXTURE2` | NULL | D3D texture interface on `s_lpDDS_NewTarget_Back` |
+| `s_lpDDS_NewTargetZ_Back` | `LPDIRECTDRAWSURFACE4` | NULL | Z-buffer attached to Back target |
+| `s_lpDDS_NewTarget_Rate_Back` | `LPDIRECTDRAWSURFACE4` | NULL | 256×256 downscale intermediate for glow |
+| `s_lpD3D_NewTargetTexture_Rate_Back` | `LPDIRECT3DTEXTURE2` | NULL | D3D texture interface on Rate_Back |
+| `s_lpDDS_NewTargetZ_Rate_Back` | `LPDIRECTDRAWSURFACE4` | NULL | Z-buffer attached to Rate_Back (256×256) |
+| `s_TLVertex_NewTarget[4]` | `DRZD3DTLVERTEX` | Computed by `CreateFilterEffectTLVertex()` | Full-screen quad (viewport width × height) mapped into `[0,width/1024]×[0,height/1024]` UV space |
+| `s_TLVertex_RateZoomOut[4]` | `DRZD3DTLVERTEX` | Computed by `CreateFilterEffectTLVertex()` | Shrinks full-frame UV into a `width/4 × height/4` screen rect — used to blit the full frame into the 256×256 downscale target |
+| `s_TLVertex_RateZoomIn[4]` | `DRZD3DTLVERTEX` | Computed by `CreateFilterEffectTLVertex()` | Expands the 256×256 texture back to full screen, with UV range `[0, (width/4)/256]×[0, (height/4)/256]` |
+| `s_eWorkTarget` | `eNEW_RENDER_TARGET_TYPE` | `ORG_TARGET` | Tracks which surface is the current D3D render target |
+| `s_dwIsBoolFilterEffect` | `DWORD` | 0 | 1 when all render-target surfaces were successfully allocated |
+| `s_dwFilterEffectWork` | `DWORD` | 0 | Bitmask of active effects |
+| `s_dwFilterEffectRGBAlpha[3]` | `DWORD[3]` | — | Indexed by `eFILTER_EFFECT_TYPE` (indices 1 and 2 are used); stores `RGBA_MAKE(255,255,255,dwAlpha)` |
+| `s_isFirstMotionBlur` | `int` | 0 | Set to 1 by `SetFilterEffect(FILTER_EFFECT_SET_MOTION_BLUR,...)` to mark that the accumulation buffer needs a hard copy on the first frame |
+| `s_dwBlurRGBAlpha` | `DWORD` | `RGBA_MAKE(255,255,255,255/4)` | Vertex colour used in every `RenderBlurDraw()` tap |
+| `s_texNum` | `float` | `1.f/1024.f` | Per-tap UV offset for the 4-sample box blur |
+| `g_ddpfPixelFormatZ` | `DDPIXELFORMAT` | From device enum | Z-buffer pixel format; captured once in `smDsx.cpp:395` during DirectDraw init and used for all FilterEffect Z-surface creation |
+
+---
+
+## Functions
+
+### `CreateNewRenderTarget()` — `FilterEffect.cpp:56`
+
+```cpp
+int CreateNewRenderTarget(void);
+```
+
+Allocates all six render-target surfaces (Primary 1024, Back 1024, Rate_Back 256)
+plus their attached Z-buffers. Called from `RenderDevice::InitD3D()` in
+`smDsx.cpp:607–608` immediately after viewport setup, **only** when
+`g_IsCreateFilterEffect != 0`.
+
+Allocation conditions that abort with an error return:
+- `renderDevice.lpDD == NULL` or no D3D device (`IsDevice() == NULL`)
+- Viewport exceeds 1024×1024 (`renderDevice.D3DRect.x2 > 1024 || .y2 > 1024`)
+- Hardware texture caps below 1024 in either dimension
+
+Surface descriptor for Primary and Back: copies the current render-target's
+pixel format (obtained via `GetRenderTarget()` + `GetSurfaceDesc()`), then
+overrides `dwWidth=1024`, `dwHeight=1024`, caps = `DDSCAPS_TEXTURE |
+DDSCAPS_3DDEVICE | DDSCAPS_VIDEOMEMORY` (hardware) or `DDSCAPS_SYSTEMMEMORY`
+(software).
+
+Rate_Back uses the same descriptor except `dwWidth=256`, `dwHeight=256`.
+
+Z-buffers use `g_ddpfPixelFormatZ` (captured during the main DirectDraw
+Z-buffer creation at `smDsx.cpp:395`). Each Z-buffer is attached to its colour
+target via `AddAttachedSurface()`.
+
+On success sets `s_dwIsBoolFilterEffect = 1` and restores the original back
+buffer as the active render target.
+
+**Callers:** `smDsx.cpp:608` (once at device init).
+
+---
+
+### `ReleaseNewRenderTarget()` — `FilterEffect.cpp:243`
+
+```cpp
+void ReleaseNewRenderTarget(void);
+```
+
+Releases all six surfaces in safe order (texture interface → Z detach and
+release → colour surface release) for all three targets. Sets
+`s_dwIsBoolFilterEffect = 0`.
+
+**Callers:** `smDsx.cpp:243` (inside `RenderDevice::ReleaseD3D()`); also called
+internally from `CreateNewRenderTarget()` on any allocation failure.
+
+---
+
+### `IsCreateNewRenderTarget()` — `FilterEffect.cpp:321`
+
+```cpp
+inline int IsCreateNewRenderTarget(void);
+```
+
+Returns `s_dwIsBoolFilterEffect`. Used as a precondition check before any
+`SetFilterEffect()` call in `Winmain.cpp` and `character.cpp` to avoid
+activating effects when render targets could not be allocated.
+
+---
+
+### `GetRenderTarget()` — `FilterEffect.cpp:333`
+
+```cpp
+inline int GetRenderTarget(void);
+```
+
+Returns the current `eNEW_RENDER_TARGET_TYPE` value. Used in `Winmain.cpp:4455`
+and `HoLogin.cpp:2785` to gate the `RenderFilterEffect()` call: the caller
+only calls `RenderFilterEffect()` if the render target is still `NEW_TARGET_BACK`
+(i.e., a scene was actually drawn there).
+
+---
+
+### `ChangeRenderTarget()` — `FilterEffect.cpp:345`
+
+```cpp
+int ChangeRenderTarget( eNEW_RENDER_TARGET_TYPE eRTtype );
+```
+
+Calls `renderDevice.SetRenderTarget()` with the appropriate surface pointer and
+updates `s_eWorkTarget`. Is a no-op if `s_dwIsBoolFilterEffect == 0` or if the
+requested target is already active. Returns 0 on no-op, 1 on success.
+
+The mapping of enum to surface:
+- `ORG_TARGET` → `renderDevice.lpDDSBack` (the normal window/fullscreen back buffer)
+- `NEW_TARGET_PRIMARY` → `s_lpDDS_NewTarget_Primary`
+- `NEW_TARGET_BACK` → `s_lpDDS_NewTarget_Back`
+- `NEW_TARGET_RATE_BACK` → `s_lpDDS_NewTarget_Rate_Back`
+
+---
+
+### `GetFilterEffect()` — `FilterEffect.cpp:383`
+
+```cpp
+inline int GetFilterEffect(void);
+```
+
+Returns `s_dwFilterEffectWork` (the bitmask). Callers use this to check whether
+any filter is active (`!= 0`) or to check for a specific flag by equality
+(`== FILTER_EFFECT_SET_BRIGHT_CONTRAST`).
+
+---
+
+### `SetFilterEffect()` — `FilterEffect.cpp:395`
+
+```cpp
+void SetFilterEffect( eFILTER_EFFECT_TYPE eFEtype, DWORD dwAlpha );
+```
+
+Updates `s_dwFilterEffectWork` and the associated per-effect colour:
+
+| `eFEtype` | Action |
+|---|---|
+| `FILTER_EFFECT_NULL` | `s_dwFilterEffectWork = 0` (clears all effects) |
+| `FILTER_EFFECT_SET_MOTION_BLUR` | Sets bit 1; sets `s_isFirstMotionBlur = 1`; stores `RGBA_MAKE(255,255,255,dwAlpha)` in `s_dwFilterEffectRGBAlpha[1]` |
+| `FILTER_EFFECT_SET_BRIGHT_CONTRAST` | Sets bit 2; stores `RGBA_MAKE(255,255,255,dwAlpha)` in `s_dwFilterEffectRGBAlpha[2]` |
+| `FILTER_EFFECT_DEL_MOTION_BLUR` | Clears bit 1 (`&= ~1`) |
+| `FILTER_EFFECT_DEL_BRIGHT_CONTRAST` | Clears bit 2 (`&= ~2`) |
+
+`dwAlpha` is the 0–255 alpha used to blend the effect quad. Higher alpha =
+more opaque compositing overlay = stronger effect. `dwAlpha` is **not** clamped
+inside this function.
+
+---
+
+### `SetNewTargetTextureState()` — `FilterEffect.cpp:431`
+
+```cpp
+void SetNewTargetTextureState(void);
+```
+
+Configures D3D texture stage 0 for the full-screen quad draws:
+- Min/Mag filter: `D3DTFN_LINEAR` / `D3DTFN_LINEAR` (bilinear, important for
+  the upscale in BRIGHT_CONTRAST)
+- Address U/V: `D3DTADDRESS_CLAMP` (no tiling; without this, the 1024-texel
+  boundary would wrap into garbage pixels)
+- COLOROP: `D3DTOP_MODULATE` with `D3DTA_TEXTURE` × `D3DTA_CURRENT`
+- ALPHAOP: `D3DTOP_MODULATE` with `D3DTA_TEXTURE` × `D3DTA_CURRENT`
+- Stage 1: both COLOROP and ALPHAOP disabled; texture set to NULL
+- Render states: `D3DRENDERSTATE_CULLMODE = D3DCULL_NONE`,
+  `D3DRENDERSTATE_ZENABLE = FALSE`, `D3DRENDERSTATE_ZWRITEENABLE = FALSE`
+
+The Z disable is critical: the full-screen quads must not interfere with the
+depth buffer.
+
+---
+
+### `DefaultsNewTargetTextureState()` — `FilterEffect.cpp:462`
+
+```cpp
+void DefaultsNewTargetTextureState(void);
+```
+
+Restores texture stage 0 to engine defaults after post-processing:
+- Min filter: `D3DTFG_POINT`, Mag filter: `D3DTFG_POINT`
+- Address U/V: `D3DTADDRESS_WRAP`
+
+Does **not** restore Z-enable, cull mode, or alpha-blend state. Those are
+presumed to be restored by subsequent geometry draw calls or by
+`RenderDevice::InitRender()`.
+
+---
+
+### `CreateFilterEffectTLVertex()` — `FilterEffect.cpp:478` (static)
+
+```cpp
+static int CreateFilterEffectTLVertex(void);
+```
+
+Computes the three static vertex arrays used for all FilterEffect quad draws.
+Returns `TRUE`/`FALSE`. Called only from `CreateNewRenderTarget()`.
+
+Pre-condition: `renderDevice.D3DRect.x2 / 4 <= 256 && .y2 / 4 <= 256`.
+This means the function requires a viewport of at most 1024×1024, consistent
+with the render-target constraint.
+
+All four vertices in every array have `sz = 1.f`, `rhw = 1.f`,
+`color = RGBA_MAKE(255,255,255,255)`, `specular = 0`. The `-0.5f` pixel offset
+on screen coordinates follows the standard Direct3D 7/8 half-pixel texel-to-pixel
+alignment convention to avoid half-texel blur on pixel-exact draws.
+
+**`s_TLVertex_NewTarget[4]`** — full viewport quad:
+```
+[0] sx=-0.5,   sy=-0.5,                   tu=0,                     tv=0
+[1] sx=-0.5,   sy=height-0.5,             tu=0,                     tv=height/1024.f
+[2] sx=width-0.5, sy=-0.5,               tu=width/1024.f,          tv=0
+[3] sx=width-0.5, sy=height-0.5,         tu=width/1024.f,          tv=height/1024.f
+```
+Here `width` = `renderDevice.D3DRect.x2`, `height` = `renderDevice.D3DRect.y2`.
+The UV does not reach `(1,1)`; it only covers `(width/1024, height/1024)`,
+so for a 800×600 viewport: UV ranges are `(0.781, 0.586)`.
+
+**`s_TLVertex_RateZoomOut[4]`** — maps full-frame UV into top-left `width/4 × height/4` screen rect:
+```
+[0] sx=-0.5,       sy=-0.5,               tu=0,           tv=0
+[1] sx=-0.5,       sy=height/4-0.5,       tu=0,           tv=height/1024.f
+[2] sx=width/4-0.5, sy=-0.5,             tu=width/1024.f, tv=0
+[3] sx=width/4-0.5, sy=height/4-0.5,    tu=width/1024.f, tv=height/1024.f
+```
+This draws a quarter-size image of the full scene into the 256×256 Rate_Back
+surface (which has screen-space [0, width/4] × [0, height/4] as its viewport).
+
+**`s_TLVertex_RateZoomIn[4]`** — maps the 256×256 Rate_Back UV into the full viewport:
+```
+[0] sx=-0.5,       sy=-0.5,              tu=0,                     tv=0
+[1] sx=-0.5,       sy=height-0.5,        tu=0,                     tv=(height/4)/256.f
+[2] sx=width-0.5,  sy=-0.5,             tu=(width/4)/256.f,       tv=0
+[3] sx=width-0.5,  sy=height-0.5,       tu=(width/4)/256.f,       tv=(height/4)/256.f
+```
+UV is in `[0, w/4/256]×[0, h/4/256]`. For 800×600: `(0.781, 0.586)` again —
+the same fractional range, just interpreted against the 256-texel texture.
+Combined with bilinear filtering, this produces the visible upscale blur.
+
+---
+
+### `RenderOriginalDraw()` — `FilterEffect.cpp:591` (static)
+
+```cpp
+static void RenderOriginalDraw(DRZTEXTURE2 lpD3D_Texture, DRZD3DTLVERTEX *lpTLVertexBuff);
+```
+
+Opaque blit: disables both alpha test and alpha blend, binds `lpD3D_Texture`
+to stage 0, draws `D3DPT_TRIANGLESTRIP` with 4 vertices (`D3DFVF_TLVERTEX`).
+Used to copy a surface to the render target with no transparency.
+
+---
+
+### `RenderAlphaDraw()` — `FilterEffect.cpp:606` (static)
+
+```cpp
+static void RenderAlphaDraw(DRZTEXTURE2 lpD3D_Texture, DRZD3DTLVERTEX *lpTLVertexBuff, DWORD dwRGBAlpha);
+```
+
+Alpha-blended blit. Enables alpha blend with `SRCALPHA`/`INVSRCALPHA`.
+Temporarily overwrites all four vertex `.color` fields with `dwRGBAlpha`,
+draws the quad, then restores the original colours.
+
+Blend equation applied by hardware:
+```
+out.rgb = src.rgb * src.a + dst.rgb * (1 - src.a)
+```
+where `src.a` comes from the vertex colour alpha (the `dwAlpha` parameter
+originally passed to `SetFilterEffect()`, in range 0–255), scaled by any
+alpha in the texture itself (via `D3DTOP_MODULATE`). Because the render-target
+textures are captured from the 3D scene and typically have `alpha=255` in all
+pixels, the effective `src.a` equals the vertex alpha divided by 255.
+
+---
+
+### `RenderBlurDraw()` — `FilterEffect.cpp:641` (static)
+
+```cpp
+static void RenderBlurDraw(DRZTEXTURE2 lpD3D_Texture, DRZD3DTLVERTEX *lpTLVertexBuff);
+```
+
+Implements a 4-tap box blur by drawing the texture 4 times with UV shifted by
+`±s_texNum` in U or V. The draws are interleaved between opaque and alpha-blend:
+
+1. **First tap** (no alpha blend): U + `s_texNum`, V unchanged. This writes
+   the rightward-shifted version as the base.
+2. **Second tap** (alpha blend, vertex alpha = `s_dwBlurRGBAlpha` = alpha 63):
+   U unchanged, V + `s_texNum`. Blends the downward-shifted version over it.
+3. **Third tap** (alpha blend): U - `s_texNum`, V unchanged. Leftward shift.
+4. **Fourth tap** (alpha blend): U unchanged, V - `s_texNum`. Upward shift.
+
+Alpha blend is disabled at the end. Original vertex colours and UVs are restored.
+
+The UV shift of `1/1024.f` corresponds to exactly one texel on the 1024-wide
+source texture. When the source is the 256-wide Rate_Back (upscaled to full
+screen), one texel of source corresponds to 4 screen pixels, producing a
+visibly soft 4-pixel-radius kernel.
+
+**Consequence:** `RenderBlurDraw()` is always called on the 256-wide
+Rate_Back texture (via `s_TLVertex_RateZoomIn`), never on the full 1024
+texture. This means the blur radius is fixed at approximately 4 output pixels
+for any viewport size.
+
+---
+
+### `RenderFilterEffect()` — `FilterEffect.cpp:730`
+
+```cpp
+void RenderFilterEffect(void);
+```
+
+The main compositor. Branches on `s_dwFilterEffectWork`:
+
+#### Branch 1: Motion Blur only (`== FILTER_EFFECT_SET_MOTION_BLUR`)
+
+**Frame N=0 (first frame, `s_isFirstMotionBlur == 1`):**
+1. `ChangeRenderTarget(NEW_TARGET_PRIMARY)` — switch to accumulation buffer
+2. `ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET)` — clear it
+3. `RenderOriginalDraw(Back texture, NewTarget quad)` — copy current frame into Primary
+4. `s_isFirstMotionBlur = 0`
+5. `ChangeRenderTarget(ORG_TARGET)` — switch back
+6. `RenderOriginalDraw(Primary texture, NewTarget quad)` — display Primary as-is
+
+**Frame N>0:**
+1. `ChangeRenderTarget(NEW_TARGET_PRIMARY)` — switch to accumulation buffer
+2. `RenderAlphaDraw(Back texture, NewTarget quad, s_dwFilterEffectRGBAlpha[1])` —
+   alpha-blend the new frame over the accumulated Primary buffer.
+   With alpha=80/255 ≈ 31%, this blends 31% of the new frame with 69% of
+   the previous accumulated frame.
+3. `ChangeRenderTarget(ORG_TARGET)` — switch back
+4. `RenderOriginalDraw(Primary texture, NewTarget quad)` — display accumulated Primary
+
+**Effect:** An exponential moving average of past frames. Decay factor per frame
+is `(255 - 80) / 255 ≈ 0.686`. After the blur timer expires, the game calls
+`SetFilterEffect(FILTER_EFFECT_DEL_MOTION_BLUR, 0)` and the effect immediately
+ceases (no smooth removal).
+
+**Important:** On frame 0, the Primary buffer is cleared then filled with the
+current frame (no history). If `NEW_TARGET_BACK` is empty (e.g., the scene
+was not rendered to it), the display will show a cleared viewport.
+
+#### Branch 2: Bright-Contrast / Glow only (`== FILTER_EFFECT_SET_BRIGHT_CONTRAST`)
+
+1. `ChangeRenderTarget(NEW_TARGET_RATE_BACK)` — switch to 256×256 intermediate
+2. `RenderOriginalDraw(Back texture, RateZoomOut quad)` — blit the current scene
+   at 1/4 size into the 256-texel target. Hardware bilinear minification during
+   this blit is UNVERIFIED (the texture stage states at this point are those
+   set by `SetNewTargetTextureState()` — bilinear linear filter — but the
+   ZoomOut draw renders into Rate_Back's 256-texel viewport from a 1024-texel
+   source, so the filter applies on the source sampling, not the output).
+3. `ChangeRenderTarget(ORG_TARGET)` — switch back to main buffer
+4. `RenderBlurDraw(Rate_Back texture, RateZoomIn quad)` — draw the 256-texel
+   downscaled scene back at full size with 4-tap box blur. This produces the
+   blurry/glow underlay.
+5. `RenderAlphaDraw(Back texture, NewTarget quad, s_dwFilterEffectRGBAlpha[2])` —
+   alpha-blend the original sharp scene over the blurry underlay.
+
+**Effect:** The blurry underlay is drawn first, then the sharp original is
+composited over it at partial opacity. With alpha=160/255 ≈ 63%, the output
+is 63% original + 37% blurry. This creates a soft-glow "bloom" around bright
+areas visible against dark backgrounds. The downscale/upscale blur radius is
+~4 screen pixels.
+
+#### Branch 3: Both effects active (`== 3`)
+
+Combines both: motion-blur accumulation runs first (into Primary), then the
+glow pass runs on Primary rather than Back:
+
+1. Motion-blur accumulate into Primary (same logic as Branch 1, frames 0 and N>0)
+2. `ChangeRenderTarget(NEW_TARGET_RATE_BACK)` — switch to 256 buffer
+3. `RenderOriginalDraw(Primary texture, RateZoomOut quad)` — downscale the
+   motion-blurred Primary into Rate_Back (not the raw Back scene)
+4. `ChangeRenderTarget(ORG_TARGET)` — switch back
+5. `RenderBlurDraw(Rate_Back texture, RateZoomIn quad)` — expand blurry underlay
+6. `RenderAlphaDraw(Primary texture, NewTarget quad, s_dwFilterEffectRGBAlpha[2])` —
+   composite blurred-motion-blur over the blurry underlay
+
+**Effect:** Bloom is applied to the motion-blurred image, compounding both effects.
+
+---
+
+## Vertex Format
+
+All full-screen quads use `DRZD3DTLVERTEX` (`smrend3d.h:20`):
+
+```cpp
+struct DRZD3DTLVERTEX {
+    float sx;       // Screen X (pixels, left=0)
+    float sy;       // Screen Y (pixels, top=0)
+    float sz;       // Depth (always 1.f for 2D quads)
+    float rhw;      // Reciprocal homogeneous W (always 1.f for pre-projected)
+    D3DCOLOR color;    // Vertex diffuse RGBA — carries the blend alpha
+    D3DCOLOR specular; // Always 0 for filter quads
+    float tu;       // Texture U coordinate
+    float tv;       // Texture V coordinate
+};
+```
+
+Drawn as `D3DPT_TRIANGLESTRIP` with FVF = `D3DFVF_TLVERTEX` (which resolves
+to `D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1`).
+
+---
+
+## Lifecycle and Integration
+
+### Initialization
+
+```
+fileread.cpp:2662-2669:
+  Read registry HKEY_LOCAL_MACHINE/.../MotionBlur (string "true"/"false")
+  → g_IsCreateFilterEffect = 1 or 0
+
+smDsx.cpp:607-608 (inside RenderDevice::InitD3D(), after viewport setup):
+  if (g_IsCreateFilterEffect)
+      CreateNewRenderTarget()
+```
+
+`CreateNewRenderTarget()` will silently fail (return -1 or -2) if the
+hardware or viewport does not meet the 1024×1024 requirement. Callers check
+`IsCreateNewRenderTarget()` before enabling any effect.
+
+### Per-Frame Render Path (main game, `Winmain.cpp`)
+
+```
+// ~line 4325
+if (GetFilterEffect()) {
+    ClearViewport(ZBUFFER | TARGET)  // clear ORG_TARGET (about to be discarded)
+    ChangeRenderTarget(NEW_TARGET_BACK)  // redirect scene rendering
+}
+
+ClearViewport(ZBUFFER | TARGET)  // clear NEW_TARGET_BACK
+
+// ... all 3D scene rendering (smRender, stage, characters, effects) ...
+
+// ~line 4455
+if (GetFilterEffect() && GetRenderTarget() == NEW_TARGET_BACK) {
+    SetNewTargetTextureState()
+    BeginScene()
+    RenderFilterEffect()   // composites into ORG_TARGET
+    EndScene()
+    DefaultsNewTargetTextureState()
+}
+
+// ... 2D UI overlay (map, interface) drawn to ORG_TARGET ...
+```
+
+The `BeginScene()`/`EndScene()` around `RenderFilterEffect()` is separate from
+the scene pair used for 3D rendering. The 3D rendering uses its own
+`BeginScene()`/`EndScene()` (not shown above; see `Winmain.cpp` around line
+4200–4444).
+
+### Motion Blur Timers
+
+In `Winmain.cpp`, the `dwM_BlurTime` global (`DWORD`, line 127) tracks blur
+expiry for camera-mode transitions and spell effects:
+
+```cpp
+// Camera mode changed (line 2244):
+if (!dwM_BlurTime && IsCreateNewRenderTarget()) {
+    dwM_BlurTime = dwPlayTime + 600;  // 600ms duration
+    SetFilterEffect(FILTER_EFFECT_SET_MOTION_BLUR, 80);
+}
+
+// Each frame (line 4315):
+if (dwM_BlurTime && IsCreateNewRenderTarget()) {
+    if (dwM_BlurTime < dwPlayTime) {
+        dwM_BlurTime = 0;
+        SetFilterEffect(FILTER_EFFECT_SET_BRIGHT_CONTRAST, 160);  // revert to glow-only
+        SetFilterEffect(FILTER_EFFECT_DEL_MOTION_BLUR, 0);
+    }
+}
+```
+
+After motion blur expires, BRIGHT_CONTRAST is re-enabled (if it was the
+baseline state). The `character.cpp` callers set `dwM_BlurTime` directly
+(via the global) to `dwPlayTime + Vanish_Time[point-1]*1000`, meaning the
+blur lasts for the skill's full vanish duration in milliseconds.
+
+---
+
+## Screen Fade Effects (HoBaram Layer)
+
+The fade-to-black and fade-from-black effects are **not** part of FilterEffect.
+They are implemented in the HoBaram presentation layer using the 2D sprite
+draw function `dsDrawTexImage()` (`Drawsub.cpp:136`).
+
+### Mechanism
+
+A full-screen opaque black texture (`BlackBox.tga` or `WhiteBox.tga`) is drawn
+with variable alpha over the back buffer inside `BeginScene()`/`EndScene()`.
+`dsDrawTexImage(int Mat, int x, int y, int w, int h, DWORD Transp)` resolves
+`Transp < 256` as `RGBA_MAKE(255,255,255,Transp)` vertex colour with alpha blend
+`SRCALPHA/INVSRCALPHA`. The blend equation is:
+
+```
+out.rgb = black.rgb * alpha/255 + dst.rgb * (1 - alpha/255)
+          = dst.rgb * (1 - alpha/255)   (since black.rgb = 0)
+```
+
+So `alpha=255` produces a fully black screen; `alpha=0` is invisible.
+
+### HoLogin Fade (`HoLogin.cpp`)
+
+Member variables (declared in `HoLogin.h:238-241`):
+- `BOOL FadeCurrentState` — `FADE_OUT (TRUE)` = faded to black, visible scene; `FADE_IN (FALSE)` = fully faded in / scene visible. Note: the `BOOL` naming is inverted from intuition; "FADE_OUT" means the black overlay has faded out (scene is visible).
+
+UNVERIFIED: The actual constants `FADE_IN`/`FADE_OUT` are not shown in the header; only the member names. From usage at `HoLogin.cpp:478-479`, both are initialized to `FADE_OUT` (value 1 / TRUE), confirming FADE_OUT = black screen present.
+
+- `int BlendValue` — 0–255; current black-overlay alpha. 0 = clear, 255 = full black.
+
+**`MainFadeIn()` (`HoLogin.cpp:3496`):**
+Decrements `BlendValue` by 6 per call until 0, then sets `FadeCurrentState = FadeNextState = FADE_IN`.
+Simultaneously ramps `LoginVolume` up by 10 per call to max 350.
+
+**`MainFadeOut()` (`HoLogin.cpp:3520`):**
+Increments `BlendValue` by 8 per call until 255, then sets both states to `FADE_OUT`.
+`LoginVolume` ramps down by 10.
+
+**`DrawFade()` (`HoLogin.cpp:3427`):**
+Called every draw. If `BlendValue > 0 && BlendValue <= 255`:
+```cpp
+dsDrawTexImage(BlackBoxImage, 0, 0, screenW, screenH, BlendValue);
+```
+`BlackBoxImage` is loaded as `CreateTextureMaterial("StartImage\\Login\\BlackBox.tga", 0, TRUE, FALSE, FALSE, SMMAT_BLEND_ALPHA)` at `HoLogin.cpp:915`.
+
+Keypress or left mouse click accelerates the fade instantly to completion
+(`BlendValue = 0` or `255`) in a single frame.
+
+### HoOpening Fades (`HoOpening.cpp`)
+
+**Screen fade:** `ScreenBlendValue` (0–255) drawn via `dsDrawTexImage(BlackBoxImage, ...)` in `DrawFade()` at `HoOpening.cpp:1262`. `MainFadeIn()` decrements by 2 per call; `MainFadeOut()` increments by 3 per call.
+
+**Cinema (white) fade:** `CinemaBlendValue` (0–255) drawn via `dsDrawTexImage(WhiteBoxImage, ...)` in `DrawCinemaFadeEffect()` at `HoOpening.cpp:1187`. `MainCinemaFadeEffect()` increments by 5 per call during STATE_FADE_IN until 255, then transitions to STATE_FADE_OUT and decrements by 5 per call until 0. This produces a symmetric white flash: fade in to white over 51 frames, immediately fade back out over 51 more frames. Used for cutscene transitions.
+
+**Logo blend:** `LogoBlendValue` (0–255) controls the alpha of the game logo
+images (`GameLogo[0..5]`) drawn at `HoOpening.cpp:585–659`.
+
+---
+
+## Implicit and Surprising Behaviors
+
+### 1. Effect activation requires the scene to have been rendered to `NEW_TARGET_BACK`
+
+The outer `if (GetFilterEffect() && GetRenderTarget() == NEW_TARGET_BACK)` guard
+in `Winmain.cpp:4455` and `HoLogin.cpp:2785` means that `RenderFilterEffect()` is
+only called if `ChangeRenderTarget(NEW_TARGET_BACK)` was actually reached. If
+`GetFilterEffect()` returns non-zero but `GetRenderTarget()` is `ORG_TARGET`
+(because `IsCreateNewRenderTarget()` was false, so `ChangeRenderTarget` was
+never called), `RenderFilterEffect()` is silently skipped. No fallback path
+exists.
+
+### 2. First-frame motion blur does a hard copy, not a blend
+
+On the first frame after motion blur is enabled, `s_isFirstMotionBlur == 1`
+causes the Primary accumulation buffer to be **cleared** then filled with the
+raw current frame. No temporal smoothing occurs on frame 0. This means the
+very first frame of blur has no ghost trail. From frame 1 onward, the 31%/69%
+blend applies.
+
+### 3. UV clamping is essential
+
+`SetNewTargetTextureState()` sets `D3DTADDRESS_CLAMP`. Without this, the
+full-screen quad would sample the 1024-texel texture at UV coordinates up to
+`(width/1024, height/1024)` (e.g., 0.781 for 800px), and any wrap artifact
+would be invisible — but `RenderBlurDraw()` shifts UVs by `±1/1024`, which
+would cause the `s_texNum` offset to briefly hit `width/1024 + 1/1024`. If
+wrap were enabled, this would tile from the left edge of the texture. Clamp
+prevents this.
+
+### 4. BRIGHT_CONTRAST does not add luminance; it adds softness
+
+Despite the name, the effect does not apply any per-pixel contrast or
+brightness curve. It is purely a downscale-upscale-blur-composite. The
+"contrast" name is misleading. The visual effect is diffuse softening /
+glow bleed.
+
+### 5. `RenderBlurDraw()` uses a non-uniform accumulation strategy
+
+The 4 taps are not weighted equally. The first tap is written with alpha-blend
+OFF (opaque), establishing the base. The next three taps are blended with alpha
+`255/4 = 63` (≈25%) each. The output is therefore a blend of 4 shifted copies
+with weights approximately `[100%, 25%, 25%, 25%]` relative to the first tap,
+all further modulated by the hardware MODULATE colour op. The exact combined
+weight per pixel depends on the blending chain. This is not a true box filter.
+
+### 6. The `s_dwFilterEffectRGBAlpha` array is indexed by `eFILTER_EFFECT_TYPE` directly
+
+`FILTER_EFFECT_SET_MOTION_BLUR = 1` and `FILTER_EFFECT_SET_BRIGHT_CONTRAST = 2`
+are used as direct array indices into `s_dwFilterEffectRGBAlpha[3]`. Index 0 is
+never written. `FILTER_EFFECT_DEL_*` values (3 and 4) are never used as indices.
+Any call with an enum value outside 0–2 in the switch default path would be a
+no-op (no default case). Using indices 3 or 4 would be an out-of-bounds write
+on the 3-element array.
+
+### 7. The 256×256 Rate_Back surface has an attached Z-buffer that is never used
+
+`s_lpDDS_NewTargetZ_Rate_Back` is a 256×256 Z-buffer attached to Rate_Back.
+`SetNewTargetTextureState()` disables Z-enable, so this buffer is never read or
+written during effect compositing. It exists solely because the surface was
+created with `DDSCAPS_3DDEVICE` and D3D requires an attached Z when targeting it.
+
+### 8. Motion blur does not fade out gracefully
+
+`SetFilterEffect(FILTER_EFFECT_DEL_MOTION_BLUR, 0)` immediately clears bit 1 of
+`s_dwFilterEffectWork`. On the next `RenderFilterEffect()` call, `s_dwFilterEffectWork`
+will match a different branch (or 0 = skip). The Primary accumulation buffer
+retains its blurred content but is never sampled again until motion blur is
+re-enabled. Re-enabling it resets `s_isFirstMotionBlur = 1`, clearing the old
+content.
+
+### 9. BRIGHT_CONTRAST is always set at game/opening mode transitions
+
+Every mode switch to GameMode=1 (opening) sets BRIGHT_CONTRAST alpha=180;
+every switch to GameMode=2 (gameplay) sets it to alpha=160. There is no way
+in the current codebase for gameplay to run without BRIGHT_CONTRAST active
+(unless `IsCreateNewRenderTarget()` returned false, i.e., the player disabled
+MotionBlur in the registry or hardware limits were exceeded).
+
+---
+
+## Cross-References
+
+- [render-device-and-states.md](render-device-and-states.md) — `RenderDevice`
+  class (`smDsx.h`, `smDsx.cpp`); `SetRenderTarget()`, `BeginScene()`,
+  `EndScene()`, `ClearViewport()`, `SetRenderState()`, `SetTextureStageState()`,
+  `DrawPrimitive()` methods called by FilterEffect.
+- [particles-and-shadows.md](particles-and-shadows.md) — `DrawEffect()` and
+  particle rendering (`DrawPat2D()`, `cSin3D.Draw()`) are called inside the
+  `NEW_TARGET_BACK`-redirected scene pass (before `RenderFilterEffect()`); all
+  particle output is captured and post-processed.
+- [effects-hobaram.md](effects-hobaram.md) — HoBaram particle and 2D effect
+  system; `HoEffect`, `HoParticle`, `HoNewParticleMgr` draw inside the
+  redirected render target during the opening cinematic.

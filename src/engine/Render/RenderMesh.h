@@ -1,0 +1,134 @@
+#pragma once
+
+#include <vector>
+#include <cstdint>
+
+#include "smLib3d/smd3d.h"
+
+namespace Priston
+{
+namespace Render
+{
+	constexpr unsigned int kMaxMaterialTextureStages = 8;
+
+	template<typename TextureHandle>
+	struct BatchTextureSet
+	{
+		TextureHandle stages[kMaxMaterialTextureStages] = {};
+	};
+
+	using ResolvedBatchTextureSet = BatchTextureSet<const smTEXTUREHANDLE *>;
+
+	struct WorldVertex
+	{
+		float x;
+		float y;
+		float z;
+		float nx;
+		float ny;
+		float nz;
+		// Logical R,G,B,A legacy light values. Values above 255 carry the
+		// fixed-function specular term and must survive GPU upload intact.
+		short light[4];
+		float uv[kMaxMaterialTextureStages][2];
+	};
+
+	struct MeshBatch
+	{
+		float boundsMin[3] = {};
+		float boundsMax[3] = {};
+		bool hasBounds = false;
+		int materialIndex;
+		unsigned int firstIndex;
+		unsigned int indexCount;
+		const smMATERIAL *material;
+		const smTEXTUREHANDLE *texture;
+		unsigned int textureCount;
+		unsigned int textureFormState[kMaxMaterialTextureStages];
+		unsigned int textureStageOperation[kMaxMaterialTextureStages];
+		unsigned int blendType;
+		float transparency;
+		bool mapOpacity;
+		bool animatedTexture;
+		bool twoSided;
+		bool renderLatter;
+	};
+
+	struct DrawStatistics
+	{
+		std::uint64_t testedBatches = 0;
+		std::uint64_t rejectedBatches = 0;
+		std::uint64_t submittedTriangles = 0;
+	};
+
+	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices);
+	bool BatchIntersectsClip(const MeshBatch &batch, const float *matrix, bool zeroToOneDepth);
+
+	const smTEXTUREHANDLE *ResolveBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
+	unsigned int BatchBaseTextureStageCount(const MeshBatch &batch);
+	int BatchSecondaryOpacityStage(const MeshBatch &batch);
+	bool BatchUsesAlphaTest(const MeshBatch &batch, const smTEXTUREHANDLE *texture);
+	bool BatchUsesLatePass(const MeshBatch &batch);
+	bool BatchUsesRenderLatter(const MeshBatch &batch);
+	int BatchBlendType(const MeshBatch &batch);
+	bool BatchWritesDepth(const MeshBatch &batch);
+	void BatchTextureOffset(const MeshBatch &batch, unsigned int stage, DWORD renderTime, float *uOffset, float *vOffset);
+	void FillMeshBatchMaterial(MeshBatch *batch, smMATERIAL_GROUP *materialGroup, int materialIndex);
+	// NEW_NORMAL stores a point (position + normal); older objects store a vector.
+	// Returns false for a zero normal, allowing the caller to use a geometric fallback.
+	bool DecodeLegacyVertexNormal(const smVERTEX &vertex, bool endpoint, float *normal);
+
+	// Builds one bone-palette matrix (16 floats) for GPU skinning that reproduces
+	// smOBJ3D::WorldForm's per-vertex transform for the given bone world matrix and
+	// actor position. The layout works for both D3D11 (mul(float4(pos,1), M)) and
+	// OpenGL (M * vec4(pos,1)) with the same array. Shared so both backends stay
+	// numerically identical.
+	void BuildBonePaletteMatrix(const smMATRIX &boneWorld, const POINT3D &position, float *outMatrix16, float scale = 1.0f);
+
+	class StageMesh
+	{
+	public:
+		bool BuildFromStage(const smSTAGE3D &stage);
+		bool SetData(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, std::vector<MeshBatch> &batches);
+		void Clear();
+
+		bool Empty() const { return vertices_.empty() || indices_.empty(); }
+		const std::vector<WorldVertex> &Vertices() const { return vertices_; }
+		const std::vector<unsigned int> &Indices() const { return indices_; }
+		const std::vector<MeshBatch> &Batches() const { return batches_; }
+
+	private:
+		std::vector<WorldVertex> vertices_;
+		std::vector<unsigned int> indices_;
+		std::vector<MeshBatch> batches_;
+	};
+
+	class ActorFrameMesh
+	{
+	public:
+		// Accept validated topology once; deformation may subsequently change only
+		// vertex attributes. Callers must recreate GPU resources after SetData.
+		bool SetData(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, std::vector<MeshBatch> &batches);
+		WorldVertex *DeformedVertices()
+		{
+			return vertices_.data();
+		}
+		bool BuildFromPattern(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
+			SMotionStEndInfo *frameInfo, smPAT3D *talkPattern = nullptr);
+		bool BuildFromFixedPattern(smPAT3D &pattern);
+		bool BuildFromStageObject(smSTAGE_OBJ3D &stageObject);
+		void Clear();
+
+		bool Empty() const { return vertices_.empty() || indices_.empty(); }
+		const std::vector<WorldVertex> &Vertices() const { return vertices_; }
+		const std::vector<unsigned int> &Indices() const { return indices_; }
+		const std::vector<MeshBatch> &Batches() const { return batches_; }
+
+	private:
+		std::vector<WorldVertex> vertices_;
+		std::vector<unsigned int> indices_;
+		std::vector<MeshBatch> batches_;
+		std::vector<smVERTEX> worldVertexScratch_;
+	};
+}
+}
