@@ -73,11 +73,25 @@ namespace
 		if(!texture)
 			return false;
 
-		// The old loader sets MapOpacity after merging a separate opacity map.
-		// Modern texture caches perform that merge directly, so NameA is the same
-		// authored signal before the handle is mutated. A TGA extension alone says
-		// nothing about whether fixed-function alpha testing was enabled.
-		return texture->MapOpacity || (unsigned char)texture->NameA[0] > 1;
+		// new_smCreateTexture enabled MapOpacity for every TGA. Many actor textures
+		// (including Guide Ran's face/body) carry their cutout mask in the embedded
+		// TGA alpha channel and therefore have no separate NameA opacity map. Keep
+		// that authored legacy contract for both modern renderers; otherwise fully
+		// transparent texels still write depth and hide later parts of the model.
+		const char *extension = nullptr;
+		for(const char *p = texture->Name; *p; ++p)
+		{
+			if(*p == '\\' || *p == '/')
+				extension = nullptr;
+			else if(*p == '.')
+				extension = p;
+		}
+		const bool tga = extension && strlen(extension) == 4 &&
+			(extension[1] == 't' || extension[1] == 'T') &&
+			(extension[2] == 'g' || extension[2] == 'G') &&
+			(extension[3] == 'a' || extension[3] == 'A') &&
+			extension[4] == '\0';
+		return texture->MapOpacity || (unsigned char)texture->NameA[0] > 1 || tga;
 	}
 
 	void FaceNormal(const smSTAGE_FACE &face, float *nx, float *ny, float *nz)
