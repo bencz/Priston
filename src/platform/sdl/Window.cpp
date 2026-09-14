@@ -650,6 +650,14 @@ std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWOR
 }
 }
 
+namespace Priston::Platform
+{
+void PumpNativeWindowEvents()
+{
+    SDL_PumpEvents();
+}
+}
+
 HGDIOBJ GetStockObject(int object)
 {
     if(object < 0 || object >= static_cast<int>(stockObjects.size()))

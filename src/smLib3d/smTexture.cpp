@@ -4,6 +4,9 @@
 #endif
 #include "smFileFormat.h"
 #include "LegacyBinaryReader.h"
+#if !defined(_WIN32)
+#include "platform/Window.h"
+#endif
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -35,6 +38,18 @@ namespace
 	bool RegisterMaterialTextures()
 	{
 		return materialTextureLoadMode == smMATERIAL_TEXTURE_LOAD_MODE::RenderResources;
+	}
+
+	void PumpWindowDuringTextureLoad(unsigned int &processed)
+	{
+		++processed;
+		if((processed & 0x7u) != 0)
+			return;
+#if defined(_WIN32)
+		smPlayWindowMessage();
+#else
+		Priston::Platform::PumpNativeWindowEvents();
+#endif
 	}
 }
 
@@ -1150,6 +1165,7 @@ int smMATERIAL_GROUP::ReadTextures(int)
 		return 0;
 
 	int loaded = 0;
+	unsigned int processed = 0;
 	TextureLock lock(smTexture.cTextureSection);
 	for(DWORD materialIndex = 0; materialIndex < MaterialCount; ++materialIndex)
 	{
@@ -1160,14 +1176,24 @@ int smMATERIAL_GROUP::ReadTextures(int)
 		if(material.TextureType == SMTEX_TYPE_ANIMATION)
 		{
 			for(DWORD textureIndex = 0; textureIndex < material.AnimTexCounter; ++textureIndex)
-				if(material.smAnimTexture[textureIndex] && texturePreloadCallback(material.smAnimTexture[textureIndex]))
+			{
+				if(!material.smAnimTexture[textureIndex])
+					continue;
+				if(texturePreloadCallback(material.smAnimTexture[textureIndex]))
 					++loaded;
+				PumpWindowDuringTextureLoad(processed);
+			}
 		}
 		else
 		{
 			for(DWORD textureIndex = 0; textureIndex < material.TextureCounter; ++textureIndex)
-				if(material.smTexture[textureIndex] && texturePreloadCallback(material.smTexture[textureIndex]))
+			{
+				if(!material.smTexture[textureIndex])
+					continue;
+				if(texturePreloadCallback(material.smTexture[textureIndex]))
 					++loaded;
+				PumpWindowDuringTextureLoad(processed);
+			}
 		}
 	}
 
@@ -1274,12 +1300,16 @@ int ReadTextures()
 		return 0;
 
 	int loaded = 0;
+	unsigned int processed = 0;
 	TextureLock lock(smTexture.cTextureSection);
 	for(int index = 0; index < MAX_TEXTURE; ++index)
 	{
 		smTEXTUREHANDLE &texture = smTexture.Texture[index];
-		if(texture.UseCounter > 0 && texture.Name[0] && texturePreloadCallback(&texture))
+		if(texture.UseCounter <= 0 || !texture.Name[0])
+			continue;
+		if(texturePreloadCallback(&texture))
 			++loaded;
+		PumpWindowDuringTextureLoad(processed);
 	}
 
 	const std::size_t residentBytes = textureResidentBytesCallback ? textureResidentBytesCallback() : 0;
