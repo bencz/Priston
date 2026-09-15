@@ -1724,8 +1724,17 @@ void RenderDevice::ClearViewport(DWORD flags)
     if(flags & D3DCLEAR_TARGET)
     {
         const float clear[4] = {0, 0, 0, 1};
-        impl_->modern.BeginFrame(impl_->width, impl_->height, clear);
-        impl_->frameActive = true;
+        if(!impl_->frameActive)
+        {
+            if(!impl_->modern.BeginFrame(impl_->width, impl_->height, clear))
+                return;
+            impl_->frameActive = true;
+        }
+        else
+        {
+            if(!impl_->modern.ClearScene(impl_->width, impl_->height, clear))
+                return;
+        }
         impl_->legacyUi.Clear();
     }
     else if(flags & D3DCLEAR_ZBUFFER)

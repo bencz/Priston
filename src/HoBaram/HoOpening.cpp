@@ -601,8 +601,7 @@ int HoOpening::Draw()
 	//작 성 자 : 오 영 석
 	if( GetFilterEffect() == FILTER_EFFECT_SET_BRIGHT_CONTRAST )
 	{
-		renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
-        ChangeRenderTarget( NEW_TARGET_BACK );
+		ChangeRenderTarget( NEW_TARGET_BACK );
 	}
 	//######################################################################################
 

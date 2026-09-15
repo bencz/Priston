@@ -4240,11 +4240,6 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 	SetRendSight();		//Rendering vision set
 
-	if( g_IsDxProjectZoomIn <= 0 )
-        DrawGameState();
-	else
-		VirtualDrawGameState();
-
 	if ( (dwDebugBack^dwDebugXor)==0 )
 	{
 		if ( smConfig.DebugMode ) 
@@ -4309,10 +4304,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	}
 
 	if( GetFilterEffect() )
-	{
-		renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
-        ChangeRenderTarget( NEW_TARGET_BACK );
-	}
+		ChangeRenderTarget( NEW_TARGET_BACK );
 
 	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
 
@@ -4480,6 +4472,14 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 	Disp_tx = MsSelPos.x-32;
 	Disp_ty = MsSelPos.y;
+
+	// Compose labels, portraits and the HUD from the visibility results produced
+	// above, then present this same frame. Keeping presentation at the end gives
+	// post-processing and multisampling one complete 3D scene to consume.
+	if( g_IsDxProjectZoomIn <= 0 )
+		DrawGameState();
+	else
+		VirtualDrawGameState();
 
 	//Increased texture frame
 	IncTextureFrame();

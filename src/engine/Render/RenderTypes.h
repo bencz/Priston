@@ -262,7 +262,11 @@ namespace Render
 		// pass on top of everything already rendered this frame (e.g. a focused
 		// portrait that must not be occluded by the stage).
 		void ClearDepth() { filterEffect_.ClearDepth(backend_.Context()); }
-		void Clear(float r, float g, float b, float a) { backend_.Clear(r, g, b, a); }
+		bool ClearScene(int width, int height, const float clearColor[4])
+		{
+			return filterEffect_.BeginScene(
+				backend_.Device(), backend_.Context(), width, height, clearColor);
+		}
 		void SetScissorRect(bool enabled, int left, int top, int right, int bottom)
 		{
 			backend_.SetScissorRect(enabled, left, top, right, bottom);
