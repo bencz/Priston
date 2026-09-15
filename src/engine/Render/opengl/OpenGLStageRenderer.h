@@ -48,6 +48,15 @@ namespace Render
 			bool depthWriteEnabled,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
 
+		void SetShadowTextures(const GLuint *textures);
+		void DrawShadow(const OpenGLMesh &mesh,
+			const StageShaderConstants &constants, DWORD renderTime,
+			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr);
+		void DrawSkinnedShadow(GLuint vertexArray,
+			const std::vector<MeshBatch> &batches, const float *palette,
+			int boneCount, const StageShaderConstants &constants, DWORD renderTime,
+			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr);
+
 		const DrawStatistics &Statistics() const
 		{
 			return statistics_;
@@ -56,6 +65,7 @@ namespace Render
 		{
 			statistics_ = DrawStatistics();
 		}
+		void RecordShadowCascadeUpdate() { ++statistics_.shadowCascadesUpdated; }
 
 	private:
 	  DrawStatistics statistics_;
@@ -77,6 +87,9 @@ namespace Render
 	  GLuint stageConstantsBuffer_;
 	  GLuint bonePaletteBuffer_;
 	  GLuint actorLightingBuffer_;
+	  GLuint shadowProgram_;
+	  GLuint skinnedShadowProgram_;
+	  GLuint shadowTextures_[kDirectionalShadowCascadeCount] = {};
 
 	  // Skinning program consumes the same StageConstants uniform block and the
 	  // shared 128-matrix actor palette contract.

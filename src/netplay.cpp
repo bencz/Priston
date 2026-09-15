@@ -2290,9 +2290,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			if ( pData->smMySock==smWsockServer ) {
 				//시스템 시간을 게임시간으로 변환
 				dwGameWorldTime = ConvSysTimeToGameTime(lpTransCommand->LParam);
-				dwGameHour = dwGameWorldTime/60;
-				dwGameHour = dwGameHour-(((int)(dwGameHour/24))*24);			//게임내부에서의 시
-				dwGameMin = dwGameWorldTime-(((int)(dwGameWorldTime/60))*60);		//게임내부에서의 분
+				UpdateGameClockFromWorldTime();
 
 
 				//연결 시간 기록
@@ -4782,6 +4780,7 @@ int SendChatMessageToServer( char *szChatMessage )
 				cnt = atoi(szBuff);
 
 				dwGameTimeOffset = cnt;
+				UpdateGameClockFromWorldTime();
 				return TRUE;
 			}
 

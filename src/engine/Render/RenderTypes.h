@@ -7,7 +7,9 @@
 #include <vector>
 #include <unordered_map>
 #include <algorithm>
+#include <utility>
 
+#include "Render/RenderMath.h"
 #include "Render/UiDrawList.h"
 
 #if defined(PRISTON_RENDER_OPENGL)
@@ -15,6 +17,7 @@
 #include "Render/opengl/OpenGLActorResources.h"
 #include "Render/opengl/OpenGLFilterEffect.h"
 #include "Render/opengl/OpenGLRenderBackend.h"
+#include "Render/opengl/OpenGLShadowMap.h"
 #include "Render/opengl/OpenGLProjectedPrimitiveRenderer.h"
 #include "Render/opengl/OpenGLStageRenderer.h"
 #include "Render/opengl/OpenGLStageResources.h"
@@ -35,6 +38,7 @@ namespace Render
 	typedef OpenGLUiRenderer ModernUiRenderer;
 	typedef OpenGLUiTextureCache ModernUiTextureCache;
 	typedef OpenGLProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
+	typedef OpenGLShadowMap ModernShadowMap;
 }
 }
 
@@ -43,6 +47,7 @@ namespace Render
 #include "Render/d3d/D3D11ActorResources.h"
 #include "Render/d3d/D3D11FilterEffect.h"
 #include "Render/d3d/D3D11RenderBackend.h"
+#include "Render/d3d/D3D11ShadowMap.h"
 #include "Render/d3d/D3D11ProjectedPrimitiveRenderer.h"
 #include "Render/d3d/D3D11StageRenderer.h"
 #include "Render/d3d/D3D11StageResources.h"
@@ -63,6 +68,7 @@ namespace Render
 	typedef D3D11UiRenderer ModernUiRenderer;
 	typedef D3D11UiTextureCache ModernUiTextureCache;
 	typedef D3D11ProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
+	typedef D3D11ShadowMap ModernShadowMap;
 	}
 	}
 
@@ -91,6 +97,15 @@ namespace Render
 				Shutdown();
 				return false;
 			}
+			// Shadow allocation is an optional quality capability. A driver that
+			// cannot create the depth targets still runs the complete base renderer.
+#if defined(PRISTON_RENDER_OPENGL)
+			if(shadowMap_.Initialize(kDirectionalShadowResolution))
+				stageRenderer_.SetShadowTextures(shadowMap_.DepthTextures());
+#else
+			if(shadowMap_.Initialize(backend_.Device(), kDirectionalShadowResolution))
+				stageRenderer_.SetShadowTextures(shadowMap_.DepthViews());
+#endif
 			if(!uiRenderer_.Initialize(backend_.Device()))
 			{
 				Shutdown();
@@ -101,6 +116,16 @@ namespace Render
 
 		void Shutdown()
 		{
+			stageRenderer_.SetShadowTextures(nullptr);
+			shadowMap_.Shutdown();
+			stageShadowSubmissions_.clear();
+			actorShadowSubmissions_.clear();
+			shadowPaletteData_.clear();
+			shadowFrameActive_ = false;
+			pendingShadowFrameValid_ = false;
+			shadowSnapOriginValid_ = false;
+			for(bool &valid : shadowCascadeValid_)
+				valid = false;
 			visibilityFades_.clear();
 			renderFrameIndex_ = 0;
 			uiTextureCache_.Clear();
@@ -133,6 +158,11 @@ namespace Render
 
 		bool BeginFrame(int width, int height, const float clearColor[4])
 		{
+			stageShadowSubmissions_.clear();
+			actorShadowSubmissions_.clear();
+			shadowPaletteData_.clear();
+			stageShadowCasters_ = 0;
+			actorShadowCasters_ = 0;
 			stageRenderer_.ResetStatistics();
 			stageSubmissions_ = 0;
 			actorSubmissions_ = 0;
@@ -156,8 +186,15 @@ namespace Render
 			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled)
 		{
 			++stageSubmissions_;
-			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, frameLights, renderTime,
+			StageShaderConstants drawConstants = constants;
+			PopulateDirectionalShadowConstants(&drawConstants);
+			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
 				depthWriteEnabled, &resource.BatchTextures());
+			if(shadowFrameActive_ && depthWriteEnabled)
+			{
+				stageShadowSubmissions_.push_back({&resource, renderTime, constants.alphaRef});
+				++stageShadowCasters_;
+			}
 		}
 
 		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
@@ -165,6 +202,8 @@ namespace Render
 			DWORD renderTime, bool depthWriteEnabled)
 		{
 			++actorSubmissions_;
+			StageShaderConstants drawConstants = constants;
+			PopulateDirectionalShadowConstants(&drawConstants);
 			// Animated actors use the GPU-skinned path (static geometry + per-frame
 			// bone and lighting palettes); other actor resources keep the CPU-built
 			// mesh path. Both backends resolve through this shared contract.
@@ -182,16 +221,64 @@ namespace Render
 					resource.PaletteData(),
 					resource.BoneLightingData(),
 					resource.BoneCount(),
-					constants,
+					drawConstants,
 					frameLights,
 					worldAnchor,
 					renderTime,
 					depthWriteEnabled,
 					&resource.BatchTextures());
+				// The legacy ZWRITE flag describes color-pass compositing. It is not a
+				// physical shadow-caster flag: character/equipment rendering can inherit
+				// ZWRITE=FALSE from a preceding compatibility pass even though this is the
+				// actor's solid presentation. TestEngine redraws actors in its depth pass
+				// independently of that state. Preserve the same contract here and reject
+				// the explicitly faded copies through their signed alpha adjustment.
+				if(ActorPassCastsDirectionalShadow(constants))
+					CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
+						constants.alphaRef);
 				return;
 			}
-			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, frameLights, renderTime,
+			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
 				depthWriteEnabled, &resource.BatchTextures());
+			if(ActorPassCastsDirectionalShadow(constants))
+				CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
+					constants.alphaRef);
+		}
+
+		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame)
+		{
+			shadowFrameActive_ = frame && frame->enabled && frame->strength > 0.001f &&
+				shadowMap_.Ready();
+			if(!frame)
+				return;
+			if(!shadowFrameActive_)
+			{
+				pendingShadowFrameValid_ = false;
+				for(bool &valid : shadowCascadeValid_)
+					valid = false;
+				return;
+			}
+			activeShadowFrame_ = *frame;
+			activeShadowFrame_.strength = std::clamp(activeShadowFrame_.strength, 0.0f, 1.0f);
+			pendingShadowFrame_ = activeShadowFrame_;
+			pendingShadowFrameValid_ = true;
+		}
+
+		void CaptureActorShadow(const ModernActorResources &resource,
+			const float worldAnchor[3], DWORD renderTime, float alphaRef)
+		{
+			if(shadowFrameActive_)
+				CaptureActorShadowSubmission(resource, worldAnchor, renderTime, alphaRef);
+		}
+
+		bool DirectionalShadowsReady() const
+		{
+			if(!shadowFrameActive_ || !shadowMap_.Ready())
+				return false;
+			for(bool valid : shadowCascadeValid_)
+				if(!valid)
+					return false;
+			return true;
 		}
 
 		bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
@@ -237,6 +324,7 @@ namespace Render
 
 		void EndFrame(int width, int height)
 		{
+			UpdateDirectionalShadows();
 			filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
 			// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
 			// off — so the HUD sits on top of the 3D + post passes, before Present.
@@ -261,8 +349,13 @@ namespace Render
 				statisticsActorPaletteBytes_ += stats.actorPaletteBytes;
 				statisticsTextureBindings_ += stats.textureBindings;
 				statisticsPipelineStateChanges_ += stats.pipelineStateChanges;
+				statisticsShadowCascadesUpdated_ += stats.shadowCascadesUpdated;
+				statisticsShadowDraws_ += stats.shadowDraws;
+				statisticsShadowTriangles_ += stats.shadowTriangles;
 				statisticsStageSubmissions_ += stageSubmissions_;
 				statisticsActorSubmissions_ += actorSubmissions_;
+				statisticsStageShadowCasters_ += stageShadowCasters_;
+				statisticsActorShadowCasters_ += actorShadowCasters_;
 				statisticsDepthVisibilityQueries_ += projectedPrimitiveRenderer_.IssuedVisibilityQueries();
 				statisticsUiCommands_ += uiCommands;
 				statisticsRenderMs_ += renderMs;
@@ -273,7 +366,7 @@ namespace Render
 				{
 					const double scale = 1.0 / static_cast<double>(statisticsFrames_);
 					Log::getInstance()->output(LOG_DEBUG,
-						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f depthQueries=%.2f uiCommands=%.2f textureBytes=%llu",
+						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f shadowCascades=%.2f shadowStageCasters=%.2f shadowActorCasters=%.2f shadowDraws=%.2f shadowTris=%.2f depthQueries=%.2f uiCommands=%.2f textureBytes=%llu",
 						statisticsFrames_, statisticsRenderMs_ * scale, statisticsMaxRenderMs_,
 						statisticsStageSubmissions_ * scale, statisticsActorSubmissions_ * scale,
 						statisticsSubmittedDraws_ * scale, statisticsTestedBatches_ * scale,
@@ -285,6 +378,11 @@ namespace Render
 						statisticsActorPaletteBytes_ * scale / 1024.0,
 						statisticsTextureBindings_ * scale,
 						statisticsPipelineStateChanges_ * scale,
+						statisticsShadowCascadesUpdated_ * scale,
+						statisticsStageShadowCasters_ * scale,
+						statisticsActorShadowCasters_ * scale,
+						statisticsShadowDraws_ * scale,
+						statisticsShadowTriangles_ * scale,
 						statisticsDepthVisibilityQueries_ * scale,
 						statisticsUiCommands_ * scale,
 						static_cast<unsigned long long>(textureCache_.ResidentBytes()));
@@ -301,6 +399,11 @@ namespace Render
 					statisticsActorPaletteBytes_ = 0;
 					statisticsTextureBindings_ = 0;
 					statisticsPipelineStateChanges_ = 0;
+					statisticsShadowCascadesUpdated_ = 0;
+					statisticsStageShadowCasters_ = 0;
+					statisticsActorShadowCasters_ = 0;
+					statisticsShadowDraws_ = 0;
+					statisticsShadowTriangles_ = 0;
 					statisticsStageSubmissions_ = 0;
 					statisticsActorSubmissions_ = 0;
 					statisticsDepthVisibilityQueries_ = 0;
@@ -520,6 +623,229 @@ namespace Render
 		}
 
 		private:
+		static constexpr int kDirectionalShadowResolution = 2048;
+		// Receiver coverage follows the values validated by TestEngine against the
+		// complete game maps. Each texture has a guard band so tall/off-centre
+		// geometry continues casting while receivers cross cascade boundaries.
+		inline static constexpr float kShadowReceiverRadius[kDirectionalShadowCascadeCount] = {
+			350.0f, 1250.0f, 5200.0f};
+		inline static constexpr float kShadowCaptureRadius[kDirectionalShadowCascadeCount] = {
+			512.0f, 1536.0f, 5632.0f};
+		inline static constexpr float kShadowCascadeDepth[kDirectionalShadowCascadeCount] = {
+			1800.0f, 3200.0f, 7000.0f};
+		struct StageShadowSubmission
+		{
+			const ModernStageResources *resource = nullptr;
+			DWORD renderTime = 0;
+			float alphaRef = 0.0f;
+		};
+		struct ActorShadowSubmission
+		{
+			const ModernActorResources *resource = nullptr;
+			float worldAnchor[3] = {};
+			DWORD renderTime = 0;
+			float alphaRef = 0.0f;
+			// Offsets address one frame-owned flat palette arena. This retains each
+			// actor transform without a heap allocation per visible MMO entity.
+			std::size_t paletteOffset = 0;
+			std::size_t paletteCount = 0;
+		};
+
+		bool ActorPassCastsDirectionalShadow(const StageShaderConstants &constants) const
+		{
+			// smRender uses negative Color_A for vanish, after-images, projected
+			// shadows and other translucent duplicates. Solid players/NPCs stay at
+			// zero (or a positive flash adjustment) and must cast regardless of the
+			// compatibility color pass's current depth-write flag.
+			return shadowFrameActive_ && constants.colorAdjustment[3] >= -0.5f;
+		}
+
+		void PopulateDirectionalShadowConstants(StageShaderConstants *constants) const
+		{
+			if(!constants)
+				return;
+			std::fill(&constants->lightViewProjection[0][0],
+				&constants->lightViewProjection[0][0] +
+				kDirectionalShadowCascadeCount * 16, 0.0f);
+			std::fill(constants->shadowParameters, constants->shadowParameters + 4, 0.0f);
+			std::fill(constants->shadowCascadeCoverage,
+				constants->shadowCascadeCoverage + 4, 0.0f);
+			if(!DirectionalShadowsReady())
+				return;
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+				std::copy(shadowMatrices_[cascade], shadowMatrices_[cascade] + 16,
+					constants->lightViewProjection[cascade]);
+			constants->shadowParameters[0] = activeShadowFrame_.strength;
+			constants->shadowParameters[1] = 0.0008f;
+			constants->shadowParameters[2] = shadowMap_.TexelSize();
+			constants->shadowParameters[3] =
+				static_cast<float>(kDirectionalShadowCascadeCount);
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+				constants->shadowCascadeCoverage[cascade] =
+					kShadowReceiverRadius[cascade] / kShadowCaptureRadius[cascade];
+			constants->shadowCascadeCoverage[3] = 0.08f;
+		}
+
+		void CaptureActorShadowSubmission(const ModernActorResources &resource,
+			const float worldAnchor[3], DWORD renderTime, float alphaRef)
+		{
+			ActorShadowSubmission submission;
+			submission.resource = &resource;
+			submission.renderTime = renderTime;
+			submission.alphaRef = alphaRef;
+			std::copy(worldAnchor, worldAnchor + 3, submission.worldAnchor);
+			if(resource.IsSkinned() && resource.PaletteData() && resource.BoneCount() > 0)
+			{
+				const std::size_t valueCount = static_cast<std::size_t>(
+					std::min(resource.BoneCount(), static_cast<int>(kMaxSkinningBones))) * 16;
+				submission.paletteOffset = shadowPaletteData_.size();
+				submission.paletteCount = valueCount;
+				shadowPaletteData_.insert(shadowPaletteData_.end(), resource.PaletteData(),
+					resource.PaletteData() + valueCount);
+			}
+			actorShadowSubmissions_.push_back(std::move(submission));
+			++actorShadowCasters_;
+		}
+
+		bool ActorInsideShadowCascade(const ActorShadowSubmission &submission,
+			float radius) const
+		{
+			const float focusX = static_cast<float>(pendingShadowFrame_.focus.x) /
+				static_cast<float>(fONE);
+			const float focusZ = static_cast<float>(pendingShadowFrame_.focus.z) /
+				static_cast<float>(fONE);
+			const float dx = submission.worldAnchor[0] - focusX;
+			const float dz = submission.worldAnchor[2] - focusZ;
+			// Keep off-center casters that can project into the receiver volume.
+			const float casterMargin = 320.0f;
+			const float extent = radius + casterMargin;
+			return dx * dx + dz * dz <= extent * extent;
+		}
+
+		void UpdateDirectionalShadows()
+		{
+			if(!pendingShadowFrameValid_ || !shadowMap_.Ready())
+			{
+				stageShadowSubmissions_.clear();
+				actorShadowSubmissions_.clear();
+				shadowPaletteData_.clear();
+				return;
+			}
+			if(!shadowSnapOriginValid_)
+			{
+				shadowSnapOrigin_ = pendingShadowFrame_.focus;
+				shadowSnapOriginValid_ = true;
+			}
+			else
+			{
+				// Keep the snapping basis local when crossing large maps. Rotating a
+				// texel grid around distant world zero amplifies tiny solar changes.
+				const std::int64_t dx = (static_cast<std::int64_t>(pendingShadowFrame_.focus.x) -
+					shadowSnapOrigin_.x) / fONE;
+				const std::int64_t dy = (static_cast<std::int64_t>(pendingShadowFrame_.focus.y) -
+					shadowSnapOrigin_.y) / fONE;
+				const std::int64_t dz = (static_cast<std::int64_t>(pendingShadowFrame_.focus.z) -
+					shadowSnapOrigin_.z) / fONE;
+				constexpr std::int64_t kShadowOriginRebaseDistance = 4096;
+				if(dx * dx + dy * dy + dz * dz >
+					kShadowOriginRebaseDistance * kShadowOriginRebaseDistance)
+				{
+					shadowSnapOrigin_ = pendingShadowFrame_.focus;
+					for(bool &valid : shadowCascadeValid_)
+						valid = false;
+				}
+			}
+
+			bool beganShadowPass = false;
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			{
+				// A moving directional source changes both projection and depth. Reusing
+				// individual cascades at 1/2/4-frame cadences left adjacent maps with
+				// different sun directions and made the shadow advance in visible steps.
+				// Update the complete set atomically, as the validated TestEngine path.
+				float matrix[16] = {};
+				BuildDirectionalLightViewProjection(matrix,
+					pendingShadowFrame_.lightDirection, pendingShadowFrame_.focus,
+					kShadowCaptureRadius[cascade], kShadowCascadeDepth[cascade],
+					shadowMap_.Resolution(), &shadowSnapOrigin_);
+#if defined(PRISTON_RENDER_OPENGL)
+				shadowMap_.BeginCascade(cascade);
+#else
+				shadowMap_.BeginCascade(backend_.Context(), cascade);
+#endif
+				beganShadowPass = true;
+				StageShaderConstants shadowConstants = {};
+				std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
+				for(const StageShadowSubmission &submission : stageShadowSubmissions_)
+				{
+					if(submission.resource)
+					{
+						StageShaderConstants submissionConstants = shadowConstants;
+						submissionConstants.alphaRef = submission.alphaRef;
+#if defined(PRISTON_RENDER_OPENGL)
+						stageRenderer_.DrawShadow(submission.resource->Mesh(), submissionConstants,
+							submission.renderTime, &submission.resource->BatchTextures());
+#else
+						stageRenderer_.DrawShadow(backend_.Context(), submission.resource->Mesh(),
+							submissionConstants, submission.renderTime,
+							&submission.resource->BatchTextures());
+#endif
+					}
+				}
+				for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
+				{
+					if(!submission.resource ||
+						!ActorInsideShadowCascade(submission, kShadowCaptureRadius[cascade]))
+						continue;
+					const ModernActorResources &resource = *submission.resource;
+					StageShaderConstants submissionConstants = shadowConstants;
+					submissionConstants.alphaRef = submission.alphaRef;
+					if(resource.IsSkinned())
+					{
+						if(submission.paletteCount == 0 ||
+							submission.paletteOffset + submission.paletteCount > shadowPaletteData_.size())
+							continue;
+						const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
+#if defined(PRISTON_RENDER_OPENGL)
+						stageRenderer_.DrawSkinnedShadow(resource.SkinnedVertexArray(),
+#else
+						stageRenderer_.DrawSkinnedShadow(backend_.Context(),
+							resource.SkinnedVertexBuffer(),
+							resource.SkinnedIndexBuffer(),
+#endif
+							resource.SkinnedBatches(), palette,
+							static_cast<int>(submission.paletteCount / 16), submissionConstants,
+							submission.renderTime, &resource.BatchTextures());
+					}
+					else
+					{
+#if defined(PRISTON_RENDER_OPENGL)
+						stageRenderer_.DrawShadow(resource.Mesh(), submissionConstants,
+							submission.renderTime, &resource.BatchTextures());
+#else
+						stageRenderer_.DrawShadow(backend_.Context(), resource.Mesh(),
+							submissionConstants, submission.renderTime, &resource.BatchTextures());
+#endif
+					}
+				}
+				std::copy(matrix, matrix + 16, shadowMatrices_[cascade]);
+				shadowCascadeValid_[cascade] = true;
+				stageRenderer_.RecordShadowCascadeUpdate();
+			}
+			if(beganShadowPass)
+			{
+#if defined(PRISTON_RENDER_OPENGL)
+				shadowMap_.EndCascades();
+#else
+				shadowMap_.EndCascades(backend_.Context());
+#endif
+			}
+			pendingShadowFrameValid_ = false;
+			stageShadowSubmissions_.clear();
+			actorShadowSubmissions_.clear();
+			shadowPaletteData_.clear();
+		}
+
 		void DrawPendingUi(int width, int height)
 		{
 			if(pendingUi_.commands.empty())
@@ -546,6 +872,7 @@ namespace Render
 		ModernRenderBackend backend_;
 		ModernFilterEffect filterEffect_;
 		ModernStageRenderer stageRenderer_;
+		ModernShadowMap shadowMap_;
 		ModernProjectedPrimitiveRenderer projectedPrimitiveRenderer_;
 		ModernTextureCache textureCache_;
 		struct VisibilityFade
@@ -559,6 +886,8 @@ namespace Render
 		unsigned int statisticsFrames_ = 0;
 		std::uint64_t stageSubmissions_ = 0;
 		std::uint64_t actorSubmissions_ = 0;
+		std::uint64_t stageShadowCasters_ = 0;
+		std::uint64_t actorShadowCasters_ = 0;
 		std::uint64_t statisticsTestedBatches_ = 0;
 		std::uint64_t statisticsRejectedBatches_ = 0;
 		std::uint64_t statisticsSubmittedDraws_ = 0;
@@ -571,6 +900,11 @@ namespace Render
 		std::uint64_t statisticsActorPaletteBytes_ = 0;
 		std::uint64_t statisticsTextureBindings_ = 0;
 		std::uint64_t statisticsPipelineStateChanges_ = 0;
+		std::uint64_t statisticsShadowCascadesUpdated_ = 0;
+		std::uint64_t statisticsStageShadowCasters_ = 0;
+		std::uint64_t statisticsActorShadowCasters_ = 0;
+		std::uint64_t statisticsShadowDraws_ = 0;
+		std::uint64_t statisticsShadowTriangles_ = 0;
 		std::uint64_t statisticsStageSubmissions_ = 0;
 		std::uint64_t statisticsActorSubmissions_ = 0;
 		std::uint64_t statisticsDepthVisibilityQueries_ = 0;
@@ -583,6 +917,17 @@ namespace Render
 		std::vector<const UiTexture *> uiTextures_;
 		std::unordered_map<const UiTexture *, int> uiTextureIds_;
 		UiDrawList pendingUi_;
+		std::vector<StageShadowSubmission> stageShadowSubmissions_;
+		std::vector<ActorShadowSubmission> actorShadowSubmissions_;
+		std::vector<float> shadowPaletteData_;
+		DirectionalShadowFrame activeShadowFrame_{};
+		DirectionalShadowFrame pendingShadowFrame_{};
+		POINT3D shadowSnapOrigin_{};
+		float shadowMatrices_[kDirectionalShadowCascadeCount][16] = {};
+		bool shadowCascadeValid_[kDirectionalShadowCascadeCount] = {};
+		bool shadowFrameActive_ = false;
+		bool pendingShadowFrameValid_ = false;
+		bool shadowSnapOriginValid_ = false;
 	};
 }
 }

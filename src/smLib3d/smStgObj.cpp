@@ -19,6 +19,30 @@ void smSetStageObjectRenderCallbacks(smStageObjectDrawCallback drawCallback,
 	stageObjectReleaseCallback = releaseCallback;
 }
 
+void smAdvanceStageObjectFrame(smSTAGE_OBJ3D *object, DWORD now)
+{
+	if(!object || !object->Pattern)
+		return;
+	const DWORD elapsed = now - static_cast<DWORD>(object->LastDrawTime);
+	const int maxFrame = object->Pattern->TmParent
+		? object->Pattern->TmParent->MaxFrame
+		: object->Pattern->MaxFrame;
+	std::int64_t frame = static_cast<std::int64_t>(object->Pattern->Frame) +
+		(static_cast<std::int64_t>(elapsed) << 1);
+	if(maxFrame > 0 && frame > maxFrame)
+	{
+		frame -= maxFrame;
+		if(frame >= maxFrame)
+			frame = 160;
+		if(frame < 160)
+			frame += 160;
+	}
+	if(frame > std::numeric_limits<int>::max())
+		frame = maxFrame > 0 ? 160 : std::numeric_limits<int>::max();
+	object->Pattern->Frame = static_cast<int>(frame);
+	object->LastDrawTime = static_cast<int>(now);
+}
+
 
 smSTAGE_OBJECT::smSTAGE_OBJECT()
 {
@@ -232,26 +256,8 @@ int smSTAGE_OBJECT::Draw(smSTAGE_OBJ3D *object)
 		return FALSE;
 
 	const DWORD now = static_cast<DWORD>(GetCurrentTime());
-	const DWORD elapsed = now - static_cast<DWORD>(object->LastDrawTime);
-	const int maxFrame = object->Pattern->TmParent
-		? object->Pattern->TmParent->MaxFrame
-		: object->Pattern->MaxFrame;
-	std::int64_t frame = static_cast<std::int64_t>(object->Pattern->Frame) +
-		(static_cast<std::int64_t>(elapsed) << 1);
-	if(maxFrame > 0 && frame > maxFrame)
-	{
-		frame -= maxFrame;
-		if(frame >= maxFrame)
-			frame = 160;
-		if(frame < 160)
-			frame += 160;
-	}
-	if(frame > std::numeric_limits<int>::max())
-		frame = maxFrame > 0 ? 160 : std::numeric_limits<int>::max();
-
-	object->Pattern->Frame = static_cast<int>(frame);
+	smAdvanceStageObjectFrame(object, now);
 	object->sum = SumCnt;
-	object->LastDrawTime = static_cast<int>(now);
 
 	if(!stageObjectDrawCallback)
 		return FALSE;

@@ -9,6 +9,7 @@
 #include "common.h"
 
 #include "smLib3d/smd3d.h"
+#include "Render/RenderMesh.h"
 #include "smwsock.h"
 #include "smreg.h"
 
@@ -1865,10 +1866,7 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			if ( (dwTimerCount&3)==0 ) {
 				dwGameWorldTime ++;			//게임의 월드시간
 
-				dwGameHour = dwGameWorldTime+dwGameTimeOffset;
-				dwGameHour = dwGameHour/60;
-				dwGameHour = dwGameHour-(((int)(dwGameHour/24))*24);			//게임내부에서의 시
-				dwGameMin = dwGameWorldTime-(((int)(dwGameWorldTime/60))*60);		//게임내부에서의 분
+				UpdateGameClockFromWorldTime();
 
 				//dwGameHour = 1;		//밤 만들기
 			}
@@ -4390,6 +4388,61 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 	DrawSky( x,  y,  z,  ax, ay, az );	
 
+	// Publish the resolved outdoor-light state from the real game clock and field.
+	// The renderer owns shadow resources only; playmain and HoSky keep ownership
+	// of time, weather, texture switching and field rules.
+	Priston::Render::DirectionalShadowFrame directionalShadow;
+	POINT3D authoredLightDirection{};
+	POINT3D resolvedLightDirection{};
+	float resolvedSunDirection[3] = {};
+	smGetAuthoredRendLightVect(&authoredLightDirection);
+	resolvedLightDirection = authoredLightDirection;
+	if(lpCurPlayer && lpCurPlayer->OnStageField >= 0 &&
+		lpCurPlayer->OnStageField < 2 && StageField[lpCurPlayer->OnStageField])
+	{
+		const int fieldState = StageField[lpCurPlayer->OnStageField]->State;
+		const bool outdoor = fieldState != FIELD_STATE_DUNGEON &&
+			fieldState != FIELD_STATE_ROOM && fieldState != FIELD_STATE_ACTION;
+		const bool daylight = dwGameHour >= GAME_HOUR_DAY &&
+			dwGameHour < GAME_HOUR_DARKNESS;
+		if(outdoor && daylight)
+		{
+			ResolveGameSunDirection(resolvedSunDirection);
+			const float authoredX = static_cast<float>(authoredLightDirection.x);
+			const float authoredY = static_cast<float>(authoredLightDirection.y);
+			const float authoredZ = static_cast<float>(authoredLightDirection.z);
+			float authoredLength = sqrtf(authoredX * authoredX + authoredY * authoredY +
+				authoredZ * authoredZ);
+			if(authoredLength < 0.001f)
+				authoredLength = static_cast<float>(fONE);
+			resolvedLightDirection.x = static_cast<int>(
+				lroundf(resolvedSunDirection[0] * authoredLength));
+			resolvedLightDirection.y = static_cast<int>(
+				lroundf(resolvedSunDirection[1] * authoredLength));
+			resolvedLightDirection.z = static_cast<int>(
+				lroundf(resolvedSunDirection[2] * authoredLength));
+		}
+		if(outdoor && daylight)
+		{
+			directionalShadow.lightDirection[0] = resolvedSunDirection[0];
+			directionalShadow.lightDirection[1] = resolvedSunDirection[1];
+			directionalShadow.lightDirection[2] = resolvedSunDirection[2];
+			float daylightStrength = 1.0f - static_cast<float>(DarkLevel) / 220.0f;
+			if(daylightStrength < 0.0f) daylightStrength = 0.0f;
+			if(daylightStrength > 1.0f) daylightStrength = 1.0f;
+			directionalShadow.strength = daylightStrength * 0.58f;
+			directionalShadow.focus = {
+				lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ};
+			directionalShadow.enabled = directionalShadow.strength > 0.01f;
+		}
+	}
+	// Actor normal lighting and the directional shadow pass consume the same
+	// resolved direction during the world pass. Static stage colours remain the
+	// authored baked values until their normal stream is migrated to the GPU.
+	smSetRuntimeRendLightVect(resolvedLightDirection.x,
+		resolvedLightDirection.y, resolvedLightDirection.z);
+	renderDevice.SetDirectionalShadowFrame(&directionalShadow);
+
 	smRender.DeviceRendMode = FALSE;
 	renderDevice.BeginScene();
 
@@ -4416,10 +4469,15 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smRender.Color_G = 0;
 	smRender.Color_B = 0;
 
-	//Draw Shadows
+	// DrawPatShadow also owns deferred weapon overlays, shields, expansion
+	// effects and footprints. It suppresses only the projected blob once the
+	// cascaded maps contain a complete prior world frame.
 	DrawPatShadow( x, y, z, ax, ay, az );
 
 	renderDevice.EndScene();
+	renderDevice.SetDirectionalShadowFrame(nullptr);
+	smSetRuntimeRendLightVect(authoredLightDirection.x,
+		authoredLightDirection.y, authoredLightDirection.z);
 	smRender.DeviceRendMode = TRUE;
 
 	//Texture options to their default values

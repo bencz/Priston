@@ -16,6 +16,7 @@ namespace Render
 	// smPAT3D caps a pattern at 128 objects. Both GPU backends use the same
 	// palette contract so actor eligibility cannot change with the selected API.
 	constexpr unsigned int kMaxSkinningBones = 128;
+	constexpr unsigned int kDirectionalShadowCascadeCount = 3;
 
 	// Immutable object selection used by actor LODs. Model-index files select up
 	// to four named objects for their high/default/low representation; carrying
@@ -170,6 +171,17 @@ namespace Render
 		unsigned int count = 0;
 	};
 
+	// Immutable input captured from the real game state for one world frame. It
+	// contains no clock, weather rules or mutable gameplay ownership: those remain
+	// in playmain/HoSky and publish only the resolved directional-shadow values.
+	struct DirectionalShadowFrame
+	{
+		float lightDirection[3] = {0.25f, 0.5f, -1.0f};
+		float strength = 0.0f;
+		POINT3D focus{};
+		bool enabled = false;
+	};
+
 	// Per-bone coefficients for the two normal representations accepted by the
 	// current SMD/SMB loader. The vertex shader evaluates one dot product instead
 	// of receiving a second matrix palette; this keeps animated actor submissions
@@ -200,13 +212,23 @@ namespace Render
 		float pointLightColor[kMaxBatchPointLights][4];
 		// x=selected point-light count; remaining components are reserved.
 		float pointLightParameters[4];
+		float lightViewProjection[kDirectionalShadowCascadeCount][16];
+		// x=strength, y=receiver depth bias, z=shadow texel size,
+		// w=number of valid cascades.
+		float shadowParameters[4];
+		// xyz are the receiver coverage limits inside the larger near/middle/far
+		// caster captures; w is the normalized transition width.
+		float shadowCascadeCoverage[4];
 	};
-	static_assert(sizeof(StageShaderConstants) == 560,
+	static_assert(sizeof(StageShaderConstants) == 784,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, textureStages) == 160 &&
 		offsetof(StageShaderConstants, pointLightPositionRange) == 288 &&
 		offsetof(StageShaderConstants, pointLightColor) == 416 &&
-		offsetof(StageShaderConstants, pointLightParameters) == 544,
+		offsetof(StageShaderConstants, pointLightParameters) == 544 &&
+		offsetof(StageShaderConstants, lightViewProjection) == 560 &&
+		offsetof(StageShaderConstants, shadowParameters) == 752 &&
+		offsetof(StageShaderConstants, shadowCascadeCoverage) == 768,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics
@@ -223,6 +245,9 @@ namespace Render
 		std::uint64_t actorPaletteBytes = 0;
 		std::uint64_t textureBindings = 0;
 		std::uint64_t pipelineStateChanges = 0;
+		std::uint64_t shadowCascadesUpdated = 0;
+		std::uint64_t shadowDraws = 0;
+		std::uint64_t shadowTriangles = 0;
 	};
 
 	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices);

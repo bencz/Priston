@@ -7869,7 +7869,7 @@ rendSkip:
 }
 
 //그림자 그리기
-int smCHAR::DrawShadow()
+int smCHAR::DrawShadow(bool drawProjectedShadow)
 {
 	int a;
 	POINT3D	pos;
@@ -7886,7 +7886,7 @@ int smCHAR::DrawShadow()
 	CameraAngle.y = smCHAR_CameraAngY;
 	CameraAngle.z = smCHAR_CameraAngZ;
 
-	if ( Pattern && PatShadow[PatSizeLevel] && MotionInfo->State!=CHRMOTION_STATE_RESTART &&
+	if ( drawProjectedShadow && Pattern && PatShadow[PatSizeLevel] && MotionInfo->State!=CHRMOTION_STATE_RESTART &&
 		RendSucess && RendPoint.z<12*64*fONE && PlayVanish<=0 ) {
 
 		pos.x = pX;

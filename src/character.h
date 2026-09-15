@@ -782,7 +782,7 @@ public:
 	//######################################################################################
 
 	//그림자 그리기
-	int DrawShadow();
+	int DrawShadow(bool drawProjectedShadow = true);
 	// 체력바 그리기
 	int DrawStateBar( int x, int y );
 	int DrawStateBar( int x, int y, int width );

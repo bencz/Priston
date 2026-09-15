@@ -18,6 +18,7 @@ namespace
 		static_cast<GLsizeiptr>(Priston::Render::kMaxSkinningBones * 16 * sizeof(float));
 	constexpr GLsizeiptr kActorLightingBytes = static_cast<GLsizeiptr>(
 		Priston::Render::kMaxSkinningBones * sizeof(Priston::Render::ActorBoneLighting));
+	constexpr float kShadowAlphaReference = 60.0f / 255.0f;
 	static_assert(Priston::Render::kMaxSkinningBones == 128,
 		"Update the GLSL bone palette declaration with the shared renderer contract");
 
@@ -44,6 +45,9 @@ layout(std140) uniform StageConstants
     vec4 uPointLightPositionRange[8];
     vec4 uPointLightColor[8];
     vec4 uPointLightParameters;
+    mat4 uLightViewProjection[3];
+    vec4 uShadowParameters;
+    vec4 uShadowCascadeCoverage;
 };
 )GLSL";
 
@@ -83,6 +87,9 @@ centroid out vec3 vSpecular;
 centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
+out vec4 vLightPosition0;
+out vec4 vLightPosition1;
+out vec4 vLightPosition2;
 vec4 EvaluatePointLights(vec3 worldPosition)
 {
     vec4 contribution = vec4(0.0);
@@ -104,6 +111,9 @@ void main()
     // Shared matrices use Direct3D's [0,1] NDC depth. Convert only the clip
     // coordinate consumed by OpenGL.
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+    vLightPosition0 = uLightViewProjection[0] * vec4(aPosition, 1.0);
+    vLightPosition1 = uLightViewProjection[1] * vec4(aPosition, 1.0);
+    vLightPosition2 = uLightViewProjection[2] * vec4(aPosition, 1.0);
     vec4 legacyLight = aLight + uColorAdjustment;
     legacyLight += EvaluatePointLights(aPosition);
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
@@ -135,11 +145,137 @@ void main()
 const char *kFragmentShaderSource = R"GLSL(
 out vec4 fragmentColor;
 uniform sampler2D uTexture[8];
+uniform sampler2DShadow uShadowMap[3];
 centroid in vec4 vDiffuse;
 centroid in vec3 vSpecular;
 centroid in vec2 vTexCoord[8];
 in vec2 vTexCoordCenter[8];
 in float vFogAmount;
+in vec4 vLightPosition0;
+in vec4 vLightPosition1;
+in vec4 vLightPosition2;
+
+bool InsideShadowCascade(vec3 projected, float coverage)
+{
+    return max(abs(projected.x), abs(projected.y)) < coverage &&
+        projected.z >= 0.0 && projected.z <= 1.0;
+}
+
+float ShadowCascadeBlend(vec3 projected, float coverage)
+{
+    float width = max(uShadowCascadeCoverage.w, 0.001);
+    return smoothstep(max(coverage - width, 0.0), coverage,
+        max(abs(projected.x), abs(projected.y)));
+}
+
+vec2 ShadowReceiverGradient(vec3 projected)
+{
+    vec3 coordinate = vec3(projected.xy * 0.5 + 0.5, projected.z);
+    vec3 dx = dFdx(coordinate);
+    vec3 dy = dFdy(coordinate);
+    // Normalize before testing the Jacobian. An absolute cutoff makes slope
+    // compensation disappear as cascade scale or screen resolution changes.
+    float derivativeScale = max(max(abs(dx.x), abs(dx.y)),
+        max(abs(dy.x), abs(dy.y)));
+    dx /= max(derivativeScale, 1e-20);
+    dy /= max(derivativeScale, 1e-20);
+    float determinant = dx.x * dy.y - dx.y * dy.x;
+    if(abs(determinant) < 0.000001)
+        return vec2(0.0);
+    return vec2(dy.y * dx.z - dx.y * dy.z,
+        dx.x * dy.z - dy.x * dx.z) / determinant;
+}
+
+float CompareShadow(sampler2DShadow depthMap, vec2 uv, float referenceDepth,
+    vec2 gradient, vec2 offset)
+{
+    return texture(depthMap,
+        vec3(uv + offset, referenceDepth + dot(offset, gradient)));
+}
+
+float SampleShadowCascade(sampler2DShadow depthMap, vec3 projected,
+    vec2 gradient)
+{
+    // Reconstruct a continuous 5x5 tent from nine bilinear comparison fetches.
+    // Filtering comparison results preserves narrow alpha-cutout occluders;
+    // averaging stored depths can erase them as the sampling grid moves.
+    float texel = max(uShadowParameters.z, 0.0000001);
+    vec2 uv = projected.xy * 0.5 + 0.5;
+    vec2 grid = uv / texel - 0.5;
+    vec2 fraction = grid - floor(grid);
+    vec2 base = (floor(grid) + 0.5) * texel;
+    vec3 weightX = vec3(3.0 - 2.0 * fraction.x, 5.0,
+        1.0 + 2.0 * fraction.x);
+    vec3 weightY = vec3(3.0 - 2.0 * fraction.y, 5.0,
+        1.0 + 2.0 * fraction.y);
+    vec3 offsetX = vec3(-2.0 + (2.0 - fraction.x) / weightX.x,
+        (2.0 + fraction.x) / 5.0, 2.0 + fraction.x / weightX.z);
+    vec3 offsetY = vec3(-2.0 + (2.0 - fraction.y) / weightY.x,
+        (2.0 + fraction.y) / 5.0, 2.0 + fraction.y / weightY.z);
+    float referenceDepth = projected.z - max(uShadowParameters.y, 0.0);
+    referenceDepth -= texel * (abs(gradient.x) + abs(gradient.y));
+    float visibility = 0.0;
+    visibility += weightX.x * weightY.x * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.x, offsetY.x) * texel - uv);
+    visibility += weightX.y * weightY.x * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.y, offsetY.x) * texel - uv);
+    visibility += weightX.z * weightY.x * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.z, offsetY.x) * texel - uv);
+    visibility += weightX.x * weightY.y * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.x, offsetY.y) * texel - uv);
+    visibility += weightX.y * weightY.y * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.y, offsetY.y) * texel - uv);
+    visibility += weightX.z * weightY.y * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.z, offsetY.y) * texel - uv);
+    visibility += weightX.x * weightY.z * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.x, offsetY.z) * texel - uv);
+    visibility += weightX.y * weightY.z * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.y, offsetY.z) * texel - uv);
+    visibility += weightX.z * weightY.z * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + vec2(offsetX.z, offsetY.z) * texel - uv);
+    return visibility / 81.0;
+}
+
+float EvaluateDirectionalShadow()
+{
+    if(uShadowParameters.w < 0.5 || uShadowParameters.x <= 0.0)
+        return 1.0;
+    vec3 nearPoint = vLightPosition0.xyz / vLightPosition0.w;
+    vec3 middlePoint = vLightPosition1.xyz / vLightPosition1.w;
+    vec3 farPoint = vLightPosition2.xyz / vLightPosition2.w;
+    // Derivatives must be evaluated before divergent cascade branches.
+    vec2 nearGradient = ShadowReceiverGradient(nearPoint);
+    vec2 middleGradient = ShadowReceiverGradient(middlePoint);
+    vec2 farGradient = ShadowReceiverGradient(farPoint);
+    float nearCoverage = uShadowCascadeCoverage.x;
+    float middleCoverage = uShadowCascadeCoverage.y;
+    float farCoverage = uShadowCascadeCoverage.z;
+    if(InsideShadowCascade(nearPoint, nearCoverage))
+    {
+        float visibility = SampleShadowCascade(uShadowMap[0], nearPoint,
+            nearGradient);
+        float blend = ShadowCascadeBlend(nearPoint, nearCoverage);
+        if(blend > 0.0 && InsideShadowCascade(middlePoint, middleCoverage))
+            visibility = mix(visibility,
+                SampleShadowCascade(uShadowMap[1], middlePoint,
+                    middleGradient), blend);
+        return visibility;
+    }
+    if(InsideShadowCascade(middlePoint, middleCoverage))
+    {
+        float visibility = SampleShadowCascade(uShadowMap[1], middlePoint,
+            middleGradient);
+        float blend = ShadowCascadeBlend(middlePoint, middleCoverage);
+        if(blend > 0.0 && InsideShadowCascade(farPoint, farCoverage))
+            visibility = mix(visibility,
+                SampleShadowCascade(uShadowMap[2], farPoint, farGradient), blend);
+        return visibility;
+    }
+    if(InsideShadowCascade(farPoint, farCoverage))
+        return mix(SampleShadowCascade(uShadowMap[2], farPoint, farGradient), 1.0,
+            ShadowCascadeBlend(farPoint, farCoverage));
+    return 1.0;
+}
 
 vec3 ApplyTextureOperation(float encoded, vec3 textureColor, vec3 currentColor)
 {
@@ -177,6 +313,8 @@ void main()
     APPLY_STAGE(7)
 #undef APPLY_STAGE
     color.rgb = clamp(color.rgb + vSpecular, 0.0, 1.0);
+    float shadow = EvaluateDirectionalShadow();
+    color.rgb *= mix(1.0, shadow, clamp(uShadowParameters.x, 0.0, 1.0));
     if (color.a < uAlphaRef)
     {
         discard;
@@ -203,6 +341,9 @@ centroid out vec3 vSpecular;
 centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
+out vec4 vLightPosition0;
+out vec4 vLightPosition1;
+out vec4 vLightPosition2;
 vec4 EvaluatePointLights(vec3 worldPosition)
 {
     vec4 contribution = vec4(0.0);
@@ -245,6 +386,9 @@ void main()
     vec4 worldPosition = bone * vec4(aPosition, 1.0);
     gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+    vLightPosition0 = uLightViewProjection[0] * vec4(worldPosition.xyz, 1.0);
+    vLightPosition1 = uLightViewProjection[1] * vec4(worldPosition.xyz, 1.0);
+    vLightPosition2 = uLightViewProjection[2] * vec4(worldPosition.xyz, 1.0);
     vec4 legacyLight = EvaluateObjectLight(aNormal, boneIndex) + uColorAdjustment;
     legacyLight += EvaluatePointLights(worldPosition.xyz);
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
@@ -268,6 +412,43 @@ void main()
     vFogAmount = uFogParameters.x > 0.5
         ? clamp((gl_Position.w - uFogParameters.y) * uFogParameters.z, 0.0, 1.0)
         : 0.0;
+}
+)GLSL";
+
+const char *kShadowVertexShaderSource = R"GLSL(
+in vec3 aPosition;
+in vec2 aTexCoord0;
+out vec2 vShadowTexCoord;
+void main()
+{
+    gl_Position = uWorldViewProjection * vec4(aPosition, 1.0);
+    gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+    vShadowTexCoord = aTexCoord0 + uTextureStage[0].xy;
+}
+)GLSL";
+
+const char *kSkinnedShadowVertexShaderSource = R"GLSL(
+in vec3 aPosition;
+in float aBoneIndex;
+in vec2 aTexCoord0;
+out vec2 vShadowTexCoord;
+void main()
+{
+    int boneIndex = int(aBoneIndex + 0.5);
+    vec4 worldPosition = uBones[boneIndex] * vec4(aPosition, 1.0);
+    gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
+    gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+    vShadowTexCoord = aTexCoord0 + uTextureStage[0].xy;
+}
+)GLSL";
+
+const char *kShadowFragmentShaderSource = R"GLSL(
+uniform sampler2D uShadowAlphaTexture;
+in vec2 vShadowTexCoord;
+void main()
+{
+    if(uAlphaRef > 0.0 && texture(uShadowAlphaTexture, vShadowTexCoord).a < uAlphaRef)
+        discard;
 }
 )GLSL";
 
@@ -344,6 +525,43 @@ bool CheckShader(GLuint shader, const char *label)
 		glDeleteShader(vertexShader);
 		glDeleteShader(fragmentShader);
 
+		if(!CheckProgram(program))
+		{
+			glDeleteProgram(program);
+			return 0;
+		}
+		return program;
+	}
+
+	GLuint LinkShadowProgram(const char *vsSource, const char *label, bool skinned)
+	{
+		GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vsSource, label,
+			skinned ? kActorInterfaceSource : nullptr);
+		GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER,
+			kShadowFragmentShaderSource, label);
+		if(!vertexShader || !fragmentShader)
+		{
+			if(vertexShader)
+				glDeleteShader(vertexShader);
+			if(fragmentShader)
+				glDeleteShader(fragmentShader);
+			return 0;
+		}
+
+		GLuint program = glCreateProgram();
+		glAttachShader(program, vertexShader);
+		glAttachShader(program, fragmentShader);
+		glBindAttribLocation(program, Priston::Render::OpenGLVertexAttribute::WorldPosition,
+			"aPosition");
+		glBindAttribLocation(program, skinned
+			? Priston::Render::OpenGLVertexAttribute::SkinnedTexCoord
+			: Priston::Render::OpenGLVertexAttribute::WorldTexCoord, "aTexCoord0");
+		if(skinned)
+			glBindAttribLocation(program,
+				Priston::Render::OpenGLVertexAttribute::SkinnedBoneIndex, "aBoneIndex");
+		glLinkProgram(program);
+		glDeleteShader(vertexShader);
+		glDeleteShader(fragmentShader);
 		if(!CheckProgram(program))
 		{
 			glDeleteProgram(program);
@@ -503,6 +721,8 @@ namespace Render
 			stageConstantsBuffer_(0),
 			bonePaletteBuffer_(0),
 			actorLightingBuffer_(0),
+			shadowProgram_(0),
+			skinnedShadowProgram_(0),
 			skinnedProgram_(0)
 		{
 		}
@@ -540,6 +760,17 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		shadowProgram_ = LinkShadowProgram(kShadowVertexShaderSource,
+			"stage shadow", false);
+		skinnedShadowProgram_ = LinkShadowProgram(kSkinnedShadowVertexShaderSource,
+			"skinned shadow", true);
+		if(!shadowProgram_ || !skinnedShadowProgram_)
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"OpenGL shadow shader initialization failed");
+			Shutdown();
+			return false;
+		}
 
 		GLint maxUniformBlockSize = 0;
 		glGetIntegerv(GL_MAX_UNIFORM_BLOCK_SIZE, &maxUniformBlockSize);
@@ -563,7 +794,13 @@ namespace Render
 			!BindUniformBlock(skinnedProgram_, "skinned", "BonePalette", kBonePaletteBinding,
 				static_cast<GLint>(kBonePaletteBytes)) ||
 			!BindUniformBlock(skinnedProgram_, "skinned", "ActorLighting", kActorLightingBinding,
-				static_cast<GLint>(kActorLightingBytes)))
+				static_cast<GLint>(kActorLightingBytes)) ||
+			!BindUniformBlock(shadowProgram_, "stage shadow", "StageConstants",
+				kStageConstantsBinding, static_cast<GLint>(sizeof(StageShaderConstants))) ||
+			!BindUniformBlock(skinnedShadowProgram_, "skinned shadow", "StageConstants",
+				kStageConstantsBinding, static_cast<GLint>(sizeof(StageShaderConstants))) ||
+			!BindUniformBlock(skinnedShadowProgram_, "skinned shadow", "BonePalette",
+				kBonePaletteBinding, static_cast<GLint>(kBonePaletteBytes)))
 		{
 			Shutdown();
 			return false;
@@ -577,6 +814,8 @@ namespace Render
 			glGetAttribLocation(skinnedProgram_, "aBoneIndex") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedBoneIndex);
 		GLint stageSamplers[kMaxMaterialTextureStages] = {};
 		GLint skinnedSamplers[kMaxMaterialTextureStages] = {};
+		GLint stageShadowSamplers[kDirectionalShadowCascadeCount] = {};
+		GLint skinnedShadowSamplers[kDirectionalShadowCascadeCount] = {};
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			char name[32];
@@ -591,6 +830,21 @@ namespace Render
 				skinnedTexCoordAttribute == static_cast<GLint>(OpenGLVertexAttribute::SkinnedTexCoord + stage) &&
 				stageSamplers[stage] >= 0 && skinnedSamplers[stage] >= 0;
 		}
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+		{
+			char name[32];
+			snprintf(name, sizeof(name), "uShadowMap[%u]", cascade);
+			stageShadowSamplers[cascade] = glGetUniformLocation(program_, name);
+			skinnedShadowSamplers[cascade] = glGetUniformLocation(skinnedProgram_, name);
+			completeInterface = completeInterface && stageShadowSamplers[cascade] >= 0 &&
+				skinnedShadowSamplers[cascade] >= 0;
+		}
+		const GLint shadowAlphaSampler = glGetUniformLocation(shadowProgram_,
+			"uShadowAlphaTexture");
+		const GLint skinnedShadowAlphaSampler = glGetUniformLocation(skinnedShadowProgram_,
+			"uShadowAlphaTexture");
+		completeInterface = completeInterface && shadowAlphaSampler >= 0 &&
+			skinnedShadowAlphaSampler >= 0;
 		if(!completeInterface)
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -601,9 +855,17 @@ namespace Render
 		glUseProgram(program_);
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			glUniform1i(stageSamplers[stage], static_cast<GLint>(stage));
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			glUniform1i(stageShadowSamplers[cascade], static_cast<GLint>(8 + cascade));
 		glUseProgram(skinnedProgram_);
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			glUniform1i(skinnedSamplers[stage], static_cast<GLint>(stage));
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			glUniform1i(skinnedShadowSamplers[cascade], static_cast<GLint>(8 + cascade));
+		glUseProgram(shadowProgram_);
+		glUniform1i(shadowAlphaSampler, 0);
+		glUseProgram(skinnedShadowProgram_);
+		glUniform1i(skinnedShadowAlphaSampler, 0);
 		glUseProgram(0);
 
 		while(glGetError() != GL_NO_ERROR) {}
@@ -646,6 +908,14 @@ namespace Render
 		if(actorLightingBuffer_)
 			glDeleteBuffers(1, &actorLightingBuffer_);
 		actorLightingBuffer_ = 0;
+		if(shadowProgram_)
+			glDeleteProgram(shadowProgram_);
+		shadowProgram_ = 0;
+		if(skinnedShadowProgram_)
+			glDeleteProgram(skinnedShadowProgram_);
+		skinnedShadowProgram_ = 0;
+		for(GLuint &texture : shadowTextures_)
+			texture = 0;
 		if (program_)
 		{
 			glDeleteProgram(program_);
@@ -677,6 +947,12 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LEQUAL);
 		glUseProgram(program_);
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+		{
+			glActiveTexture(GL_TEXTURE0 + 8 + cascade);
+			glBindTexture(GL_TEXTURE_2D, shadowTextures_[cascade]);
+		}
+		glActiveTexture(GL_TEXTURE0);
 		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);
@@ -833,6 +1109,12 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LEQUAL);
 		glUseProgram(skinnedProgram_);
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+		{
+			glActiveTexture(GL_TEXTURE0 + 8 + cascade);
+			glBindTexture(GL_TEXTURE_2D, shadowTextures_[cascade]);
+		}
+		glActiveTexture(GL_TEXTURE0);
 		UploadUniformBuffer(bonePaletteBuffer_, palette,
 			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
 		UploadUniformBuffer(actorLightingBuffer_, boneLighting,
@@ -942,6 +1224,167 @@ namespace Render
 		glDepthMask(GL_TRUE);
 		glDisable(GL_CULL_FACE);
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
+		glUseProgram(0);
+	}
+
+	void OpenGLStageRenderer::SetShadowTextures(const GLuint *textures)
+	{
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			shadowTextures_[cascade] = textures ? textures[cascade] : 0;
+	}
+
+	void OpenGLStageRenderer::DrawShadow(const OpenGLMesh &mesh,
+		const StageShaderConstants &constants, DWORD renderTime,
+		const std::vector<OpenGLBatchTextureSet> *batchTextures)
+	{
+		if(!shadowProgram_ || !stageConstantsBuffer_ || mesh.Empty())
+			return;
+
+		glUseProgram(shadowProgram_);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
+		glBindVertexArray(mesh.VertexArray());
+		glDisable(GL_BLEND);
+		glDisable(GL_CULL_FACE);
+		glEnable(GL_DEPTH_TEST);
+		glDepthMask(GL_TRUE);
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(1.5f, 2.0f);
+		GLuint boundTexture = ~GLuint(0);
+
+		const std::vector<MeshBatch> &batches = mesh.Batches();
+		if(batches.empty())
+		{
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
+				sizeof(drawConstants), &statistics_);
+			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh.IndexCount()),
+				GL_UNSIGNED_INT, nullptr);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += mesh.IndexCount() / 3;
+			glDisable(GL_POLYGON_OFFSET_FILL);
+			glBindVertexArray(0);
+			glBindBuffer(GL_UNIFORM_BUFFER, 0);
+			glUseProgram(0);
+			return;
+		}
+		for(std::size_t index = 0; index < batches.size(); ++index)
+		{
+			const MeshBatch &batch = batches[index];
+			if(!batch.indexCount || !BatchWritesDepth(batch) ||
+				!BatchIntersectsClip(batch, constants.worldViewProjection, true))
+				continue;
+
+			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
+			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
+				? &(*batchTextures)[index] : nullptr;
+			if(!baseTexture || !textures || !textures->stages[0])
+				continue;
+			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const int opacityStage = BatchSecondaryOpacityStage(batch);
+			const unsigned int alphaStage = opacityStage >= 0
+				? static_cast<unsigned int>(opacityStage) : 0u;
+			const GLuint alphaTexture = alphaTest && textures
+				? textures->stages[alphaStage] : 0;
+			if(alphaTest && !alphaTexture)
+				continue;
+
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = alphaTest
+				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
+			BatchTextureOffset(batch, alphaStage, renderTime,
+				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
+				sizeof(drawConstants), &statistics_);
+			if(boundTexture != alphaTexture)
+			{
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, alphaTexture);
+				boundTexture = alphaTexture;
+			}
+
+			const void *offset = reinterpret_cast<const void *>(
+				static_cast<std::size_t>(batch.firstIndex) * sizeof(unsigned int));
+			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(batch.indexCount),
+				GL_UNSIGNED_INT, offset);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += batch.indexCount / 3;
+		}
+
+		glDisable(GL_POLYGON_OFFSET_FILL);
+		glBindVertexArray(0);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
+		glUseProgram(0);
+	}
+
+	void OpenGLStageRenderer::DrawSkinnedShadow(GLuint vertexArray,
+		const std::vector<MeshBatch> &batches, const float *palette, int boneCount,
+		const StageShaderConstants &constants, DWORD renderTime,
+		const std::vector<OpenGLBatchTextureSet> *batchTextures)
+	{
+		if(!skinnedShadowProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
+			!vertexArray || !palette || boneCount <= 0 || batches.empty())
+			return;
+		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
+
+		glUseProgram(skinnedShadowProgram_);
+		UploadUniformBuffer(bonePaletteBuffer_, palette,
+			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+		glBindVertexArray(vertexArray);
+		glDisable(GL_BLEND);
+		glDisable(GL_CULL_FACE);
+		glEnable(GL_DEPTH_TEST);
+		glDepthMask(GL_TRUE);
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(1.5f, 2.0f);
+		GLuint boundTexture = ~GLuint(0);
+
+		for(std::size_t index = 0; index < batches.size(); ++index)
+		{
+			const MeshBatch &batch = batches[index];
+			if(!batch.indexCount || !BatchWritesDepth(batch))
+				continue;
+			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
+			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
+				? &(*batchTextures)[index] : nullptr;
+			if(!baseTexture || !textures || !textures->stages[0])
+				continue;
+			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const int opacityStage = BatchSecondaryOpacityStage(batch);
+			const unsigned int alphaStage = opacityStage >= 0
+				? static_cast<unsigned int>(opacityStage) : 0u;
+			const GLuint alphaTexture = alphaTest && textures
+				? textures->stages[alphaStage] : 0;
+			if(alphaTest && !alphaTexture)
+				continue;
+
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = alphaTest
+				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
+			BatchTextureOffset(batch, alphaStage, renderTime,
+				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
+				sizeof(drawConstants), &statistics_);
+			if(boundTexture != alphaTexture)
+			{
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, alphaTexture);
+				boundTexture = alphaTexture;
+			}
+
+			const void *offset = reinterpret_cast<const void *>(
+				static_cast<std::size_t>(batch.firstIndex) * sizeof(unsigned int));
+			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(batch.indexCount),
+				GL_UNSIGNED_INT, offset);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += batch.indexCount / 3;
+		}
+
+		glDisable(GL_POLYGON_OFFSET_FILL);
+		glBindVertexArray(0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glUseProgram(0);
 	}

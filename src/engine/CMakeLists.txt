@@ -51,6 +51,7 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
         Render/opengl/OpenGLMesh.cpp
 		Render/opengl/OpenGLProjectedPrimitiveRenderer.cpp
         Render/opengl/OpenGLRenderBackend.cpp
+		Render/opengl/OpenGLShadowMap.cpp
         Render/opengl/OpenGLStageRenderer.cpp
         Render/opengl/OpenGLStageResources.cpp
         Render/opengl/OpenGLTextureCache.cpp
@@ -69,6 +70,7 @@ elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
         Render/d3d/D3D11Mesh.cpp
 		Render/d3d/D3D11ProjectedPrimitiveRenderer.cpp
         Render/d3d/D3D11RenderBackend.cpp
+		Render/d3d/D3D11ShadowMap.cpp
         Render/d3d/D3D11StageRenderer.cpp
         Render/d3d/D3D11StageResources.cpp
         Render/d3d/D3D11TextureCache.cpp

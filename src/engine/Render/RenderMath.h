@@ -30,5 +30,17 @@ namespace Render
 		float fovRadians,
 		float nearPlane,
 		float farPlane);
+
+	// Builds a stable orthographic view of a world-space region for a directional
+	// shadow cascade. The focus and optional snap origin use the game's fixed-point
+	// coordinates; radius and depthExtent use renderer world units.
+	void BuildDirectionalLightViewProjection(
+		float *outMatrix16,
+		const float lightDirection[3],
+		const POINT3D &focus,
+		float radius,
+		float depthExtent,
+		int snapResolution = 0,
+		const POINT3D *snapOrigin = nullptr);
 }
 }

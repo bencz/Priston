@@ -171,5 +171,75 @@ namespace Render
 		MultiplyRowMajor(outMatrix16, view, projection);
 	}
 
+	void BuildDirectionalLightViewProjection(
+		float *outMatrix16,
+		const float lightDirection[3],
+		const POINT3D &focus,
+		float radius,
+		float depthExtent,
+		int snapResolution,
+		const POINT3D *snapOrigin)
+	{
+		if(!outMatrix16 || !lightDirection)
+			return;
+
+		radius = radius > 1.0f ? radius : 1.0f;
+		depthExtent = depthExtent > 1.0f ? depthExtent : 1.0f;
+		Vec3 center = {FixedToWorld(focus.x), FixedToWorld(focus.y), FixedToWorld(focus.z)};
+		const Vec3 direction = Normalize(
+			{lightDirection[0], lightDirection[1], lightDirection[2]});
+		Vec3 up = {0.0f, 1.0f, 0.0f};
+		const float verticalAlignment = Dot(direction, up);
+		if(verticalAlignment > 0.95f || verticalAlignment < -0.95f)
+			up = {0.0f, 0.0f, 1.0f};
+
+		const Vec3 zAxis = {-direction.x, -direction.y, -direction.z};
+		const Vec3 xAxis = Normalize(Cross(up, zAxis));
+		const Vec3 yAxis = Cross(zAxis, xAxis);
+
+		if(snapResolution > 0)
+		{
+			const float worldPerTexel = (2.0f * radius) / static_cast<float>(snapResolution);
+			if(worldPerTexel > 0.0f)
+			{
+				Vec3 localCenter = center;
+				if(snapOrigin)
+				{
+					localCenter.x -= FixedToWorld(snapOrigin->x);
+					localCenter.y -= FixedToWorld(snapOrigin->y);
+					localCenter.z -= FixedToWorld(snapOrigin->z);
+				}
+				const float centerX = Dot(localCenter, xAxis);
+				const float centerY = Dot(localCenter, yAxis);
+				const float snappedX = floorf(centerX / worldPerTexel + 0.5f) * worldPerTexel;
+				const float snappedY = floorf(centerY / worldPerTexel + 0.5f) * worldPerTexel;
+				const float offsetX = snappedX - centerX;
+				const float offsetY = snappedY - centerY;
+				center.x += xAxis.x * offsetX + yAxis.x * offsetY;
+				center.y += xAxis.y * offsetX + yAxis.y * offsetY;
+				center.z += xAxis.z * offsetX + yAxis.z * offsetY;
+			}
+		}
+
+		const Vec3 eye = {
+			center.x + direction.x * depthExtent,
+			center.y + direction.y * depthExtent,
+			center.z + direction.z * depthExtent};
+		const float view[16] = {
+			xAxis.x, yAxis.x, zAxis.x, 0.0f,
+			xAxis.y, yAxis.y, zAxis.y, 0.0f,
+			xAxis.z, yAxis.z, zAxis.z, 0.0f,
+			-Dot(xAxis, eye), -Dot(yAxis, eye), -Dot(zAxis, eye), 1.0f};
+
+		const float inverseRadius = 1.0f / radius;
+		const float inverseDepth = 1.0f / (depthExtent * 2.0f);
+		const float projection[16] = {
+			inverseRadius, 0.0f, 0.0f, 0.0f,
+			0.0f, inverseRadius, 0.0f, 0.0f,
+			0.0f, 0.0f, inverseDepth, 0.0f,
+			0.0f, 0.0f, 0.0f, 1.0f};
+		MultiplyRowMajor(outMatrix16, view, projection);
+	}
+
 }
 }

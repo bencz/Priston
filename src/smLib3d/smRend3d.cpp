@@ -30,7 +30,8 @@
 //######################################################################################
 //작 성 자 : 오 영 석
 //static POINT3D	pLight = { -fONE, 1, fONE/2 };
-static POINT3D	pLight = { fONE/4 , fONE/2, -fONE };
+static POINT3D	pAuthoredLight = { fONE/4 , fONE/2, -fONE };
+static POINT3D	pLight = pAuthoredLight;
 
 void smEvaluateObjectVertexLight(const smVERTEX *vertex, DWORD objectHead,
 	const POINT3D *light, short output[4])
@@ -4309,15 +4310,29 @@ int smRENDER3D::RenderD3D()
 //렌더링용 라이트 벡터
 void smSetRendLightVect( int x, int y, int z )
 {
-	pLight.x = x;
-	pLight.y = y;
-	pLight.z = z;
+	pAuthoredLight.x = x;
+	pAuthoredLight.y = y;
+	pAuthoredLight.z = z;
+	pLight = pAuthoredLight;
 }
 
 void smGetRendLightVect( POINT3D *light )
 {
 	if(light)
 		*light = pLight;
+}
+
+void smGetAuthoredRendLightVect( POINT3D *light )
+{
+	if(light)
+		*light = pAuthoredLight;
+}
+
+void smSetRuntimeRendLightVect( int x, int y, int z )
+{
+	pLight.x = x;
+	pLight.y = y;
+	pLight.z = z;
 }
 
 // 작 성 자 : 오 영 석

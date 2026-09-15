@@ -107,6 +107,10 @@ using DDSURFACEDESC = DDSURFACEDESC2;
 using LPDDSURFACEDESC2 = DDSURFACEDESC2*;
 
 class smTEXTUREHANDLE;
+namespace Priston::Render
+{
+struct DirectionalShadowFrame;
+}
 
 class GameSurface
 {
@@ -175,6 +179,8 @@ public:
     void ClearViewport(DWORD flags);
     void BeginScene();
     void EndScene();
+	void SetDirectionalShadowFrame(const Priston::Render::DirectionalShadowFrame* frame);
+	bool DirectionalShadowsReady() const;
     void FlushUi();
 	float TestDepthVisibility(std::uintptr_t key, float centerX, float centerY,
 		float depth);

@@ -26,6 +26,7 @@ using smStageObjectReleaseCallback = void (*)(smSTAGE_OBJ3D* object);
 
 void smSetStageObjectRenderCallbacks(smStageObjectDrawCallback drawCallback,
 	smStageObjectReleaseCallback releaseCallback);
+void smAdvanceStageObjectFrame(smSTAGE_OBJ3D *object, DWORD now);
 
 
 class smSTAGE_OBJECT

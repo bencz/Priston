@@ -38,6 +38,7 @@ namespace Render
 		void Flush();
 
 		GLuint program_;
+		GLuint vertexArray_;
 		GLuint vertexBuffer_;
 		GLuint samplers_[2][3][3];
 		GLint positionAttribute_;

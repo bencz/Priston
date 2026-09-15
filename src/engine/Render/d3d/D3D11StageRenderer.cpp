@@ -8,6 +8,7 @@
 
 namespace
 {
+	constexpr float kShadowAlphaReference = 60.0f / 255.0f;
 	// The constant-buffer layout mirrors StageShaderConstants exactly. smLib3d
 	// supplies vertex colour, while this shader preserves the fixed-function
 	// texture modulation and signed Color_R/G/B/A adjustment.
@@ -20,7 +21,11 @@ Texture2D stageTexture4 : register(t4);
 Texture2D stageTexture5 : register(t5);
 Texture2D stageTexture6 : register(t6);
 Texture2D stageTexture7 : register(t7);
+Texture2D<float> shadowMap0 : register(t8);
+Texture2D<float> shadowMap1 : register(t9);
+Texture2D<float> shadowMap2 : register(t10);
 SamplerState stageSampler : register(s0);
+SamplerComparisonState shadowSampler : register(s1);
 cbuffer StageConstants : register(b0)
 {
     float4x4 worldViewProjection;
@@ -35,6 +40,9 @@ cbuffer StageConstants : register(b0)
     float4 pointLightPositionRange[8];
     float4 pointLightColor[8];
     float4 pointLightParameters;
+    float4x4 lightViewProjection[3];
+    float4 shadowParameters;
+    float4 shadowCascadeCoverage;
 };
 struct VSInput
 {
@@ -63,6 +71,9 @@ struct VSOutput
     float2 uv6 : TEXCOORD6;
     float2 uv7 : TEXCOORD7;
     float fogAmount : TEXCOORD8;
+    float4 lightPosition0 : TEXCOORD9;
+    float4 lightPosition1 : TEXCOORD10;
+    float4 lightPosition2 : TEXCOORD11;
 };
 float4 EvaluatePointLights(float3 worldPosition)
 {
@@ -104,7 +115,124 @@ VSOutput VSMain(VSInput input)
     output.fogAmount = fogParameters.x > 0.5f
         ? saturate((output.position.w - fogParameters.y) * fogParameters.z)
         : 0.0f;
+    float4 worldPosition = float4(input.position, 1.0f);
+    output.lightPosition0 = mul(worldPosition, lightViewProjection[0]);
+    output.lightPosition1 = mul(worldPosition, lightViewProjection[1]);
+    output.lightPosition2 = mul(worldPosition, lightViewProjection[2]);
     return output;
+}
+
+bool InsideShadowCascade(float3 projected, float coverage)
+{
+    return max(abs(projected.x), abs(projected.y)) < coverage &&
+        projected.z >= 0.0f && projected.z <= 1.0f;
+}
+float ShadowCascadeBlend(float3 projected, float coverage)
+{
+    float width = max(shadowCascadeCoverage.w, 0.001f);
+    return smoothstep(max(coverage - width, 0.0f), coverage,
+        max(abs(projected.x), abs(projected.y)));
+}
+float2 ShadowReceiverGradient(float3 projected)
+{
+    float3 coordinate = float3(projected.x * 0.5f + 0.5f,
+        -projected.y * 0.5f + 0.5f, projected.z);
+    float3 dx = ddx(coordinate);
+    float3 dy = ddy(coordinate);
+    float derivativeScale = max(max(abs(dx.x), abs(dx.y)),
+        max(abs(dy.x), abs(dy.y)));
+    dx /= max(derivativeScale, 1e-20f);
+    dy /= max(derivativeScale, 1e-20f);
+    float determinant = dx.x * dy.y - dx.y * dy.x;
+    if(abs(determinant) < 0.000001f)
+        return float2(0.0f, 0.0f);
+    return float2(dy.y * dx.z - dx.y * dy.z,
+        dx.x * dy.z - dy.x * dx.z) / determinant;
+}
+float CompareShadow(Texture2D<float> depthMap, float2 uv, float referenceDepth,
+    float2 gradient, float2 offset)
+{
+    return depthMap.SampleCmpLevelZero(shadowSampler, uv + offset,
+        referenceDepth + dot(offset, gradient));
+}
+float SampleShadowCascade(Texture2D<float> depthMap, float3 projected,
+    float2 gradient)
+{
+    float texel = max(shadowParameters.z, 0.0000001f);
+    float2 uv = float2(projected.x * 0.5f + 0.5f, -projected.y * 0.5f + 0.5f);
+    float2 grid = uv / texel - 0.5f;
+    float2 fraction = grid - floor(grid);
+    float2 base = (floor(grid) + 0.5f) * texel;
+    float3 weightX = float3(3.0f - 2.0f * fraction.x, 5.0f,
+        1.0f + 2.0f * fraction.x);
+    float3 weightY = float3(3.0f - 2.0f * fraction.y, 5.0f,
+        1.0f + 2.0f * fraction.y);
+    float3 offsetX = float3(-2.0f + (2.0f - fraction.x) / weightX.x,
+        (2.0f + fraction.x) / 5.0f, 2.0f + fraction.x / weightX.z);
+    float3 offsetY = float3(-2.0f + (2.0f - fraction.y) / weightY.x,
+        (2.0f + fraction.y) / 5.0f, 2.0f + fraction.y / weightY.z);
+    float referenceDepth = projected.z - max(shadowParameters.y, 0.0f);
+    referenceDepth -= texel * (abs(gradient.x) + abs(gradient.y));
+    float visibility = 0.0f;
+    visibility += weightX.x * weightY.x * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.x, offsetY.x) * texel - uv);
+    visibility += weightX.y * weightY.x * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.y, offsetY.x) * texel - uv);
+    visibility += weightX.z * weightY.x * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.z, offsetY.x) * texel - uv);
+    visibility += weightX.x * weightY.y * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.x, offsetY.y) * texel - uv);
+    visibility += weightX.y * weightY.y * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.y, offsetY.y) * texel - uv);
+    visibility += weightX.z * weightY.y * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.z, offsetY.y) * texel - uv);
+    visibility += weightX.x * weightY.z * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.x, offsetY.z) * texel - uv);
+    visibility += weightX.y * weightY.z * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.y, offsetY.z) * texel - uv);
+    visibility += weightX.z * weightY.z * CompareShadow(depthMap, uv,
+        referenceDepth, gradient, base + float2(offsetX.z, offsetY.z) * texel - uv);
+    return visibility / 81.0f;
+}
+float EvaluateDirectionalShadow(VSOutput input)
+{
+    if(shadowParameters.w < 0.5f || shadowParameters.x <= 0.0f)
+        return 1.0f;
+    float3 nearPoint = input.lightPosition0.xyz / input.lightPosition0.w;
+    float3 middlePoint = input.lightPosition1.xyz / input.lightPosition1.w;
+    float3 farPoint = input.lightPosition2.xyz / input.lightPosition2.w;
+    // Evaluate derivatives before the per-pixel cascade branches.
+    float2 nearGradient = ShadowReceiverGradient(nearPoint);
+    float2 middleGradient = ShadowReceiverGradient(middlePoint);
+    float2 farGradient = ShadowReceiverGradient(farPoint);
+    float nearCoverage = shadowCascadeCoverage.x;
+    float middleCoverage = shadowCascadeCoverage.y;
+    float farCoverage = shadowCascadeCoverage.z;
+    if(InsideShadowCascade(nearPoint, nearCoverage))
+    {
+        float visibility = SampleShadowCascade(shadowMap0, nearPoint,
+            nearGradient);
+        float blend = ShadowCascadeBlend(nearPoint, nearCoverage);
+        if(blend > 0.0f && InsideShadowCascade(middlePoint, middleCoverage))
+            visibility = lerp(visibility,
+                SampleShadowCascade(shadowMap1, middlePoint,
+                    middleGradient), blend);
+        return visibility;
+    }
+    if(InsideShadowCascade(middlePoint, middleCoverage))
+    {
+        float visibility = SampleShadowCascade(shadowMap1, middlePoint,
+            middleGradient);
+        float blend = ShadowCascadeBlend(middlePoint, middleCoverage);
+        if(blend > 0.0f && InsideShadowCascade(farPoint, farCoverage))
+            visibility = lerp(visibility,
+                SampleShadowCascade(shadowMap2, farPoint, farGradient), blend);
+        return visibility;
+    }
+    if(InsideShadowCascade(farPoint, farCoverage))
+        return lerp(SampleShadowCascade(shadowMap2, farPoint, farGradient), 1.0f,
+            ShadowCascadeBlend(farPoint, farCoverage));
+    return 1.0f;
 }
 float3 ApplyTextureOperation(float encoded, float3 textureColor, float3 currentColor)
 {
@@ -137,6 +265,8 @@ float4 PSMain(VSOutput input) : SV_TARGET
     APPLY_STAGE(7, stageTexture7, input.uv7)
 #undef APPLY_STAGE
     color.rgb = saturate(color.rgb + input.specular);
+    float shadow = EvaluateDirectionalShadow(input);
+    color.rgb *= lerp(1.0f, shadow, saturate(shadowParameters.x));
     clip(color.a - alphaRef);
     color.rgb = lerp(color.rgb, fogColor.rgb, input.fogAmount);
     return color;
@@ -159,6 +289,9 @@ cbuffer StageConstants : register(b0)
     float4 pointLightPositionRange[8];
     float4 pointLightColor[8];
     float4 pointLightParameters;
+    float4x4 lightViewProjection[3];
+    float4 shadowParameters;
+    float4 shadowCascadeCoverage;
 };
 cbuffer BonePalette : register(b1)
 {
@@ -201,6 +334,9 @@ struct VSOutput
     float2 uv6 : TEXCOORD6;
     float2 uv7 : TEXCOORD7;
     float fogAmount : TEXCOORD8;
+    float4 lightPosition0 : TEXCOORD9;
+    float4 lightPosition1 : TEXCOORD10;
+    float4 lightPosition2 : TEXCOORD11;
 };
 float4 EvaluatePointLights(float3 worldPosition)
 {
@@ -264,7 +400,74 @@ VSOutput VSMain(VSInput input)
     output.fogAmount = fogParameters.x > 0.5f
         ? saturate((output.position.w - fogParameters.y) * fogParameters.z)
         : 0.0f;
+    output.lightPosition0 = mul(world, lightViewProjection[0]);
+    output.lightPosition1 = mul(world, lightViewProjection[1]);
+    output.lightPosition2 = mul(world, lightViewProjection[2]);
     return output;
+}
+)HLSL";
+
+const char *kShadowShaderSource = R"HLSL(
+Texture2D alphaTexture : register(t0);
+SamplerState alphaSampler : register(s0);
+cbuffer StageConstants : register(b0)
+{
+    float4x4 worldViewProjection;
+    float4 colorAdjustment;
+    float4 fogColor;
+    float4 fogParameters;
+    float4 colorClipParameters;
+    float4 colorClipTarget;
+    float alphaRef;
+    float3 padding;
+    float4 textureStages[8];
+    float4 pointLightPositionRange[8];
+    float4 pointLightColor[8];
+    float4 pointLightParameters;
+    float4x4 lightViewProjection[3];
+    float4 shadowParameters;
+    float4 shadowCascadeCoverage;
+};
+cbuffer BonePalette : register(b1)
+{
+    float4x4 bones[128];
+};
+struct StaticInput
+{
+    float3 position : POSITION;
+    float2 uv : TEXCOORD0;
+};
+struct SkinnedInput
+{
+    float3 position : POSITION;
+    float boneIndex : BLENDINDICES;
+    float2 uv : TEXCOORD0;
+};
+struct ShadowOutput
+{
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+ShadowOutput VSStatic(StaticInput input)
+{
+    ShadowOutput output;
+    output.position = mul(float4(input.position, 1.0f), worldViewProjection);
+    output.uv = input.uv + textureStages[0].xy;
+    return output;
+}
+ShadowOutput VSSkinned(SkinnedInput input)
+{
+    ShadowOutput output;
+    uint boneIndex = (uint)(input.boneIndex + 0.5f);
+    float4 world = mul(float4(input.position, 1.0f), bones[boneIndex]);
+    output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
+    output.uv = input.uv + textureStages[0].xy;
+    return output;
+}
+void PSShadow(ShadowOutput input)
+{
+    if(alphaRef > 0.0f)
+        clip(alphaTexture.Sample(alphaSampler, input.uv).a - alphaRef);
 }
 )HLSL";
 
@@ -439,9 +642,18 @@ namespace Render
 		skinnedVertexShader_(0),
 		skinnedInputLayout_(0),
 		paletteBuffer_(0),
-		actorLightingBuffer_(0)
+		actorLightingBuffer_(0),
+		shadowSampler_(0),
+		shadowVertexShader_(0),
+		skinnedShadowVertexShader_(0),
+		shadowPixelShader_(0),
+		shadowInputLayout_(0),
+		skinnedShadowInputLayout_(0),
+		shadowRasterizerState_(0),
+		shadowBlendState_(0)
 	{
 		memset(blendStates_, 0, sizeof(blendStates_));
+		memset(shadowViews_, 0, sizeof(shadowViews_));
 	}
 
 	D3D11StageRenderer::~D3D11StageRenderer()
@@ -537,6 +749,22 @@ namespace Render
 		if(FAILED(hr))
 		{
 			Log::getInstance()->output(LOG_ERROR, "CreateSamplerState failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+		D3D11_SAMPLER_DESC shadowSamplerDesc = {};
+		shadowSamplerDesc.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+		shadowSamplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+		shadowSamplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+		shadowSamplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+		shadowSamplerDesc.ComparisonFunc = D3D11_COMPARISON_LESS_EQUAL;
+		shadowSamplerDesc.MinLOD = 0.0f;
+		shadowSamplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+		hr = device->CreateSamplerState(&shadowSamplerDesc, &shadowSampler_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"CreateSamplerState shadow comparison failed: 0x%08X", hr);
 			Shutdown();
 			return false;
 		}
@@ -644,11 +872,103 @@ namespace Render
 			return false;
 		}
 
+		ID3DBlob *shadowVertexBlob = nullptr;
+		ID3DBlob *skinnedShadowVertexBlob = nullptr;
+		ID3DBlob *shadowPixelBlob = nullptr;
+		if(!CompileShader(kShadowShaderSource, "VSStatic", "vs_4_0", &shadowVertexBlob) ||
+			!CompileShader(kShadowShaderSource, "VSSkinned", "vs_4_0", &skinnedShadowVertexBlob) ||
+			!CompileShader(kShadowShaderSource, "PSShadow", "ps_4_0", &shadowPixelBlob))
+		{
+			SafeRelease(&shadowVertexBlob);
+			SafeRelease(&skinnedShadowVertexBlob);
+			SafeRelease(&shadowPixelBlob);
+			Shutdown();
+			return false;
+		}
+		hr = device->CreateVertexShader(shadowVertexBlob->GetBufferPointer(),
+			shadowVertexBlob->GetBufferSize(), nullptr, &shadowVertexShader_);
+		if(SUCCEEDED(hr))
+			hr = device->CreateVertexShader(skinnedShadowVertexBlob->GetBufferPointer(),
+				skinnedShadowVertexBlob->GetBufferSize(), nullptr, &skinnedShadowVertexShader_);
+		if(SUCCEEDED(hr))
+			hr = device->CreatePixelShader(shadowPixelBlob->GetBufferPointer(),
+				shadowPixelBlob->GetBufferSize(), nullptr, &shadowPixelShader_);
+		SafeRelease(&shadowPixelBlob);
+		if(FAILED(hr))
+		{
+			SafeRelease(&shadowVertexBlob);
+			SafeRelease(&skinnedShadowVertexBlob);
+			Log::getInstance()->output(LOG_ERROR,
+				"CreateShader directional shadow failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		const D3D11_INPUT_ELEMENT_DESC shadowElements[] = {
+			{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,
+				static_cast<UINT>(offsetof(WorldVertex, x)), D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0,
+				static_cast<UINT>(offsetof(WorldVertex, uv)), D3D11_INPUT_PER_VERTEX_DATA, 0}};
+		hr = device->CreateInputLayout(shadowElements,
+			static_cast<UINT>(sizeof(shadowElements) / sizeof(shadowElements[0])),
+			shadowVertexBlob->GetBufferPointer(), shadowVertexBlob->GetBufferSize(),
+			&shadowInputLayout_);
+		SafeRelease(&shadowVertexBlob);
+		const D3D11_INPUT_ELEMENT_DESC skinnedShadowElements[] = {
+			{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,
+				static_cast<UINT>(offsetof(SkinnedVertex, position)), D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"BLENDINDICES", 0, DXGI_FORMAT_R32_FLOAT, 0,
+				static_cast<UINT>(offsetof(SkinnedVertex, boneIndex)), D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0,
+				static_cast<UINT>(offsetof(SkinnedVertex, uv)), D3D11_INPUT_PER_VERTEX_DATA, 0}};
+		if(SUCCEEDED(hr))
+			hr = device->CreateInputLayout(skinnedShadowElements,
+				static_cast<UINT>(sizeof(skinnedShadowElements) / sizeof(skinnedShadowElements[0])),
+				skinnedShadowVertexBlob->GetBufferPointer(),
+				skinnedShadowVertexBlob->GetBufferSize(), &skinnedShadowInputLayout_);
+		SafeRelease(&skinnedShadowVertexBlob);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"CreateInputLayout directional shadow failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		D3D11_RASTERIZER_DESC shadowRasterizer = {};
+		shadowRasterizer.FillMode = D3D11_FILL_SOLID;
+		shadowRasterizer.CullMode = D3D11_CULL_NONE;
+		shadowRasterizer.DepthBias = 700;
+		shadowRasterizer.SlopeScaledDepthBias = 1.5f;
+		shadowRasterizer.DepthBiasClamp = 0.01f;
+		shadowRasterizer.DepthClipEnable = TRUE;
+		hr = device->CreateRasterizerState(&shadowRasterizer, &shadowRasterizerState_);
+		D3D11_BLEND_DESC shadowBlend = {};
+		shadowBlend.RenderTarget[0].RenderTargetWriteMask = 0;
+		if(SUCCEEDED(hr))
+			hr = device->CreateBlendState(&shadowBlend, &shadowBlendState_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"CreateState directional shadow failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
 		return true;
 	}
 
 	void D3D11StageRenderer::Shutdown()
 	{
+		SafeRelease(&shadowBlendState_);
+		SafeRelease(&shadowRasterizerState_);
+		SafeRelease(&skinnedShadowInputLayout_);
+		SafeRelease(&shadowInputLayout_);
+		SafeRelease(&shadowPixelShader_);
+		SafeRelease(&skinnedShadowVertexShader_);
+		SafeRelease(&shadowVertexShader_);
+		SafeRelease(&shadowSampler_);
+		memset(shadowViews_, 0, sizeof(shadowViews_));
 		SafeRelease(&actorLightingBuffer_);
 		SafeRelease(&paletteBuffer_);
 		SafeRelease(&skinnedInputLayout_);
@@ -713,6 +1033,8 @@ namespace Render
 		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetSamplers(0, 1, &sampler_);
+		context->PSSetSamplers(1, 1, &shadowSampler_);
+		context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
 		context->RSSetState(singleSidedRasterizerState_);
 		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
@@ -914,6 +1236,8 @@ namespace Render
 		context->VSSetConstantBuffers(2, 1, &actorLightingBuffer_);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetSamplers(0, 1, &sampler_);
+		context->PSSetSamplers(1, 1, &shadowSampler_);
+		context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
 		context->RSSetState(singleSidedRasterizerState_);
 		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
@@ -1024,6 +1348,181 @@ namespace Render
 				}
 			}
 		}
+	}
+
+	void D3D11StageRenderer::SetShadowTextures(ID3D11ShaderResourceView *const *views)
+	{
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			shadowViews_[cascade] = views ? views[cascade] : nullptr;
+	}
+
+	void D3D11StageRenderer::DrawShadow(ID3D11DeviceContext *context,
+		const D3D11Mesh &mesh, const StageShaderConstants &constants,
+		DWORD renderTime, const std::vector<D3D11BatchTextureSet> *batchTextures)
+	{
+		if(!context || mesh.Empty() || !shadowVertexShader_ || !shadowPixelShader_ ||
+			!shadowInputLayout_ || !constantBuffer_)
+			return;
+
+		UINT stride = mesh.VertexStride();
+		UINT offset = 0;
+		ID3D11Buffer *vertexBuffer = mesh.VertexBuffer();
+		ID3D11Buffer *indexBuffer = mesh.IndexBuffer();
+		context->IASetInputLayout(shadowInputLayout_);
+		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+		context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+		context->VSSetShader(shadowVertexShader_, nullptr, 0);
+		context->PSSetShader(shadowPixelShader_, nullptr, 0);
+		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetSamplers(0, 1, &sampler_);
+		context->RSSetState(shadowRasterizerState_);
+		context->OMSetDepthStencilState(depthWriteState_, 0);
+		const float blendFactor[4] = {};
+		context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
+
+		const std::vector<MeshBatch> &batches = mesh.Batches();
+		if(batches.empty())
+		{
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			if(UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			{
+				ID3D11ShaderResourceView *empty = nullptr;
+				context->PSSetShaderResources(0, 1, &empty);
+				context->DrawIndexed(mesh.IndexCount(), 0, 0);
+				++statistics_.shadowDraws;
+				statistics_.shadowTriangles += mesh.IndexCount() / 3;
+			}
+			return;
+		}
+
+		ID3D11ShaderResourceView *lastAlphaView =
+			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		for(std::size_t index = 0; index < batches.size(); ++index)
+		{
+			const MeshBatch &batch = batches[index];
+			if(!batch.indexCount || !BatchWritesDepth(batch) ||
+				!BatchIntersectsClip(batch, constants.worldViewProjection, true))
+				continue;
+
+			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
+			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
+				? &(*batchTextures)[index] : nullptr;
+			if(!baseTexture || !textures || !textures->stages[0])
+				continue;
+			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const int opacityStage = BatchSecondaryOpacityStage(batch);
+			const unsigned int alphaStage = opacityStage >= 0
+				? static_cast<unsigned int>(opacityStage) : 0u;
+			ID3D11ShaderResourceView *alphaView = alphaTest && textures
+				? textures->stages[alphaStage] : nullptr;
+			if(alphaTest && !alphaView)
+				continue;
+
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = alphaTest
+				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
+			BatchTextureOffset(batch, alphaStage, renderTime,
+				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+				return;
+			if(alphaView != lastAlphaView)
+			{
+				context->PSSetShaderResources(0, 1, &alphaView);
+				lastAlphaView = alphaView;
+			}
+			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += batch.indexCount / 3;
+		}
+		ID3D11ShaderResourceView *empty = nullptr;
+		context->PSSetShaderResources(0, 1, &empty);
+	}
+
+	void D3D11StageRenderer::DrawSkinnedShadow(ID3D11DeviceContext *context,
+		ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
+		const std::vector<MeshBatch> &batches, const float *palette,
+		int boneCount, const StageShaderConstants &constants, DWORD renderTime,
+		const std::vector<D3D11BatchTextureSet> *batchTextures)
+	{
+		if(!context || !vertexBuffer || !indexBuffer || !palette || boneCount <= 0 ||
+			batches.empty() || !skinnedShadowVertexShader_ || !shadowPixelShader_ ||
+			!skinnedShadowInputLayout_ || !constantBuffer_ || !paletteBuffer_)
+			return;
+		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
+		D3D11_MAPPED_SUBRESOURCE mapped = {};
+		const HRESULT paletteResult = context->Map(
+			paletteBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+		if(FAILED(paletteResult))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"D3D11 shadow bone-palette map failed: 0x%08X", paletteResult);
+			return;
+		}
+		memcpy(mapped.pData, palette, static_cast<std::size_t>(boneCount) * 16 * sizeof(float));
+		context->Unmap(paletteBuffer_, 0);
+		++statistics_.actorPaletteUpdates;
+		statistics_.actorPaletteBytes +=
+			static_cast<std::uint64_t>(boneCount) * 16 * sizeof(float);
+
+		UINT stride = sizeof(SkinnedVertex);
+		UINT offset = 0;
+		context->IASetInputLayout(skinnedShadowInputLayout_);
+		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+		context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+		context->VSSetShader(skinnedShadowVertexShader_, nullptr, 0);
+		context->PSSetShader(shadowPixelShader_, nullptr, 0);
+		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->VSSetConstantBuffers(1, 1, &paletteBuffer_);
+		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetSamplers(0, 1, &sampler_);
+		context->RSSetState(shadowRasterizerState_);
+		context->OMSetDepthStencilState(depthWriteState_, 0);
+		const float blendFactor[4] = {};
+		context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
+
+		ID3D11ShaderResourceView *lastAlphaView =
+			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		for(std::size_t index = 0; index < batches.size(); ++index)
+		{
+			const MeshBatch &batch = batches[index];
+			if(!batch.indexCount || !BatchWritesDepth(batch))
+				continue;
+			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
+			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
+				? &(*batchTextures)[index] : nullptr;
+			if(!baseTexture || !textures || !textures->stages[0])
+				continue;
+			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const int opacityStage = BatchSecondaryOpacityStage(batch);
+			const unsigned int alphaStage = opacityStage >= 0
+				? static_cast<unsigned int>(opacityStage) : 0u;
+			ID3D11ShaderResourceView *alphaView = alphaTest && textures
+				? textures->stages[alphaStage] : nullptr;
+			if(alphaTest && !alphaView)
+				continue;
+
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = alphaTest
+				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
+			BatchTextureOffset(batch, alphaStage, renderTime,
+				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+				return;
+			if(alphaView != lastAlphaView)
+			{
+				context->PSSetShaderResources(0, 1, &alphaView);
+				lastAlphaView = alphaView;
+			}
+			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += batch.indexCount / 3;
+		}
+		ID3D11ShaderResourceView *empty = nullptr;
+		context->PSSetShaderResources(0, 1, &empty);
 	}
 
 }

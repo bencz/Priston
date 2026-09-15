@@ -46,6 +46,16 @@ namespace Render
 			bool depthWriteEnabled,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);
 
+		void SetShadowTextures(ID3D11ShaderResourceView *const *views);
+		void DrawShadow(ID3D11DeviceContext *context, const D3D11Mesh &mesh,
+			const StageShaderConstants &constants, DWORD renderTime,
+			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr);
+		void DrawSkinnedShadow(ID3D11DeviceContext *context,
+			ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
+			const std::vector<MeshBatch> &batches, const float *palette,
+			int boneCount, const StageShaderConstants &constants, DWORD renderTime,
+			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr);
+
 		const DrawStatistics &Statistics() const
 		{
 			return statistics_;
@@ -54,6 +64,7 @@ namespace Render
 		{
 			statistics_ = DrawStatistics();
 		}
+		void RecordShadowCascadeUpdate() { ++statistics_.shadowCascadesUpdated; }
 
 	private:
 	  DrawStatistics statistics_;
@@ -82,6 +93,15 @@ namespace Render
 		ID3D11InputLayout *skinnedInputLayout_;
 		ID3D11Buffer *paletteBuffer_;
 		ID3D11Buffer *actorLightingBuffer_;
+		ID3D11ShaderResourceView *shadowViews_[kDirectionalShadowCascadeCount] = {};
+		ID3D11SamplerState *shadowSampler_;
+		ID3D11VertexShader *shadowVertexShader_;
+		ID3D11VertexShader *skinnedShadowVertexShader_;
+		ID3D11PixelShader *shadowPixelShader_;
+		ID3D11InputLayout *shadowInputLayout_;
+		ID3D11InputLayout *skinnedShadowInputLayout_;
+		ID3D11RasterizerState *shadowRasterizerState_;
+		ID3D11BlendState *shadowBlendState_;
 	};
 }
 }

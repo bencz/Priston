@@ -82,6 +82,13 @@ extern DWORD	dwGameHour;			//게임의 시
 extern DWORD	dwGameMin;			//게임의 분
 extern DWORD	dwGameTimeOffset;
 
+// Keep hour and minute derived from the same server-synchronized world time.
+// The offset is a signed 32-bit value stored in the legacy DWORD slot.
+void UpdateGameClockFromWorldTime();
+DWORD GetGameTimeOfDayMinutes();
+float GetInterpolatedGameTimeOfDayMinutes();
+void ResolveGameSunDirection(float resolvedDirection[3]);
+
 extern DWORD	UseEtherCoreCode;	//에티르 코어 사용
 
 

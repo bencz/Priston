@@ -107,9 +107,14 @@ namespace Render
 		}
 		GLint textureUnits = 0;
 		glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
-		if (textureUnits < 8)
+		// Eight authored material stages plus the three directional cascades are
+		// simultaneously visible to the world shaders.
+		constexpr GLint requiredTextureUnits = 11;
+		if (textureUnits < requiredTextureUnits)
 		{
-			Log::getInstance()->output(LOG_ERROR, "OpenGL requires at least eight fragment texture units");
+			Log::getInstance()->output(LOG_ERROR,
+				"OpenGL requires at least %d fragment texture units (driver exposes %d)",
+				requiredTextureUnits, textureUnits);
 			Shutdown();
 			return false;
 		}

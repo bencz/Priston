@@ -36,6 +36,8 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix = nullptr);
 int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
     const POINT3D* cameraAngle, DWORD renderTime);
+Priston::Render::ModernActorResources* PrepareStageObjectResources(
+	smSTAGE_OBJ3D* object, DWORD renderTime);
 }
 
 int smOBJ3D::RenderD3D(POINT3D* camera, POINT3D* angle)
@@ -617,9 +619,66 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
 
     ++stage->SumCount;
     if(drawObjects && stage->StageObject)
+    {
+		const int visibleGeneration = stage->StageObject->SumCnt;
         stage->StageObject->Draw(camera.x, camera.y, camera.z,
             cameraAngle.x, cameraAngle.y, cameraAngle.z);
+
+		// Camera-cell visibility is insufficient for shadow casters: a building
+		// may leave the screen while its shadow still crosses the visible ground.
+		// Retain nearby off-camera stage objects for the light pass and let the
+		// cascade frustum reject their batches. The radius covers the play view plus
+		// long building shadows without updating every object in a loaded map.
+		constexpr std::int64_t kOffCameraShadowRadius = 2800LL * fONE;
+		const std::int64_t radiusSquared =
+			kOffCameraShadowRadius * kOffCameraShadowRadius;
+		for(int index = 0; index < stage->StageObject->nObj; ++index)
+		{
+			smSTAGE_OBJ3D &object = stage->StageObject->mObj[index];
+			if(!object.Pattern || object.sum == visibleGeneration)
+				continue;
+			const std::int64_t dx = static_cast<std::int64_t>(object.Posi.x) - camera.x;
+			const std::int64_t dz = static_cast<std::int64_t>(object.Posi.z) - camera.z;
+			if(dx * dx + dz * dz > radiusSquared)
+				continue;
+			smAdvanceStageObjectFrame(&object, renderTime);
+			Priston::Render::ModernActorResources *resource =
+				PrepareStageObjectResources(&object, renderTime);
+			if(!resource)
+				continue;
+			const float worldAnchor[3] = {
+				static_cast<float>(object.Posi.x) / static_cast<float>(fONE),
+				static_cast<float>(object.Posi.y) / static_cast<float>(fONE),
+				static_cast<float>(object.Posi.z) / static_cast<float>(fONE)};
+			bridge.modern->CaptureActorShadow(*resource, worldAnchor, renderTime,
+				constants.alphaRef);
+		}
+    }
     return TRUE;
+}
+
+Priston::Render::ModernActorResources* PrepareStageObjectResources(
+	smSTAGE_OBJ3D* object, DWORD renderTime)
+{
+	if(!object || !object->Pattern || !bridge.modern || !bridge.owner)
+		return nullptr;
+	auto found = bridge.stageObjects.find(object);
+	if(found == bridge.stageObjects.end())
+	{
+		auto inserted = bridge.stageObjects.emplace(
+			object, std::make_unique<Priston::Render::ModernActorResources>());
+		found = inserted.first;
+	}
+	Priston::Render::ModernActorResources& resource = *found->second;
+	POINT3D lightDirection{};
+	smGetRendLightVect(&lightDirection);
+	const float renderScale = smRender.ObjectVertexScale
+		? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
+		: 1.0f;
+	if(!bridge.modern->UpdateStageObjectResources(resource, *object,
+		lightDirection, renderScale, renderTime))
+		return nullptr;
+	return &resource;
 }
 
 int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
@@ -627,25 +686,15 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
 {
     if(!object || !object->Pattern || !camera || !cameraAngle ||
        !bridge.modern || !bridge.owner)
-        return FALSE;
-
-    EnsureFrame();
-    auto found = bridge.stageObjects.find(object);
-    if(found == bridge.stageObjects.end())
     {
-        auto inserted = bridge.stageObjects.emplace(
-            object, std::make_unique<Priston::Render::ModernActorResources>());
-        found = inserted.first;
-    }
-    Priston::Render::ModernActorResources& resource = *found->second;
-    POINT3D lightDirection{};
-    smGetRendLightVect(&lightDirection);
-    const float renderScale = smRender.ObjectVertexScale
-        ? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
-        : 1.0f;
-    if(!bridge.modern->UpdateStageObjectResources(resource, *object,
-        lightDirection, renderScale, renderTime))
         return FALSE;
+    }
+
+	EnsureFrame();
+	Priston::Render::ModernActorResources *resource =
+		PrepareStageObjectResources(object, renderTime);
+	if(!resource)
+		return FALSE;
 
     auto constants = BuildSceneConstants(*camera, *cameraAngle);
     const auto &frameLights = CaptureFramePointLights();
@@ -656,7 +705,7 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
     };
     const bool depthWriteEnabled = bridge.owner->GetRenderState(
         D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
-    bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
+	bridge.modern->DrawMesh(*resource, constants, frameLights, worldAnchor,
         renderTime, depthWriteEnabled);
     return TRUE;
 }
@@ -2125,6 +2174,18 @@ void RenderDevice::BeginScene()
 }
 
 void RenderDevice::EndScene() { impl_->sceneActive = false; }
+
+void RenderDevice::SetDirectionalShadowFrame(
+    const Priston::Render::DirectionalShadowFrame* frame)
+{
+    if(impl_->initialized)
+        impl_->modern.SetDirectionalShadowFrame(frame);
+}
+
+bool RenderDevice::DirectionalShadowsReady() const
+{
+    return impl_->initialized && impl_->modern.DirectionalShadowsReady();
+}
 
 void RenderDevice::FlushUi()
 {

@@ -44,16 +44,26 @@ algoritmos e testes, não uma base que possa substituir o cliente diretamente.
 O renderer não possui um relógio ou estado de mundo próprio. A integração atual
 captura as luzes locais já resolvidas em `smRender.smRendLight` e
 `smRender.smRendObjLight`, depois que `DynLightApply` e `SetStageDynLight`
-aplicaram as regras existentes do jogo. O futuro bloco de constantes direcionais
-e de ambiente deve ser derivado, uma vez por frame, de:
+aplicaram as regras existentes do jogo. As constantes direcionais atuais e o
+futuro bloco de ambiente são derivados, uma vez por frame, de:
 
 - `dwGameWorldTime + dwGameTimeOffset`, sincronizado pelos pacotes do servidor;
 - `NightDayTime` e a transição suavizada em `DarkLevel`;
 - `WeatherMode`, `DarkLevel_Fix`, estado do campo e overrides de `HoSky`;
 - cor de fundo/neblina que já representa o mapa e o clima ativos.
 
-O renderer não avança relógio próprio. A direção e cor do sol, lua, intensidade
-ambiente, neblina, exposição e força das sombras são derivadas dessas entradas.
+O minuto inteiro continua vindo do servidor. Entre os ticks autoritativos de 800
+ms, somente a apresentação interpola a fração do minuto. A direção solar fica em
+ponto flutuante até chegar à matriz de sombra; apenas a iluminação por vértice
+legada recebe uma cópia convertida para `POINT3D`. Isso evita que o arco solar
+seja reduzido a poucas centenas de direções e avance em saltos visíveis.
+
+Durante o dia, o vetor descreve um arco de leste para oeste com elevação máxima
+ao meio-dia. Uma pequena componente transversal mantém uma sombra curta no pico,
+e a elevação mínima de aproximadamente 25 graus evita que um texel cubra uma
+faixa muito longa do chão ao amanhecer e ao entardecer. O renderer não avança
+relógio próprio. Cor do sol e da lua, intensidade ambiente, neblina, exposição e
+força das sombras continuam derivadas das entradas do jogo.
 Retratos, seleção de personagem e previews usam um ambiente explicitamente
 isolado para não receber luzes da cidade.
 
@@ -83,7 +93,62 @@ Os halos de lâmpadas consultam a profundidade de forma assíncrona e distribuí
 entre quadros. A consulta mede amostras cobertas em uma pequena área, normaliza
 pelo MSAA efetivamente ativo e alimenta uma transição temporal contínua. A
 passagem parcial atrás de paredes e outras bordas deixa de alternar uma resposta
-binária visível/oculta, sem introduzir leitura síncrona da GPU.
+binária visível/oculta, sem introduzir leitura síncrona da GPU. As texturas
+legadas `glow01` e `glow02` preservam seu significado original de fonte visível
+e fonte oclusa; a cobertura da consulta mistura essas duas representações. Elas
+não são níveis de detalhe escolhidos pela distância da câmera.
+
+O cliente real também possui agora um primeiro passe de sombras direcionais
+cascateadas comum aos backends OpenGL e D3D11. `Winmain` publica uma estrutura
+imutável já resolvida a partir de `dwGameHour`, `DarkLevel`, estado do campo,
+`smGetRendLightVect` e posição do jogador. Essa estrutura contém somente direção,
+força e foco; o renderer não duplica o relógio, o clima nem as regras de mapa.
+Retratos, previews e UI encerram explicitamente o contexto de sombra do mundo.
+
+São três depth maps de 2048². Os volumes receptores cobrem raios de 350, 1250 e
+5200 unidades; os volumes de captura usam guard bands de 512, 1536 e 5632 e
+profundidades de 1800, 3200 e 7000. O centro é estabilizado na grade de texels a
+partir de uma origem local persistente, reposicionada somente após 4096 unidades.
+Enquanto o sol se move, as três cascatas são atualizadas como um conjunto para
+que mapas adjacentes nunca representem direções solares diferentes.
+
+Os shaders reconstruem um filtro tent 5x5 com nove comparações bilineares e
+compensação pela inclinação do receptor, e misturam a visibilidade nas bordas das
+cascatas. Materiais cutout usam a mesma textura e animação de UV do passe
+colorido, com o limiar estável de 60/255 validado no `TestEngine`. O filtro opera
+sobre resultados de comparação em vez de profundidades, portanto uma abertura
+da textura não apaga o oclusor vizinho.
+
+Como o cliente ainda submete a cena imediatamente, os casters vistos no frame
+são reaproveitados no fim dele e recebidos no frame seguinte. A geometria
+estática conserva referências aos recursos GPU; poses animadas são copiadas para
+uma única arena linear por frame, sem uma alocação por personagem. O shadow map
+projetado antigo permanece como fallback até as três cascatas terem conteúdo e
+também em interiores sem sol. Essa latência de um frame é uma ponte explícita;
+ela desaparece quando `RenderWorldSnapshot` preparar todos os passes antes do
+desenho colorido.
+
+A participação de players e NPCs no passe direcional é independente do
+`D3DRENDERSTATE_ZWRITEENABLE` herdado. Esse estado controla a composição do
+passe colorido legado e pode estar desligado ao entrar no desenho seguinte; ele
+não descreve se a entidade física projeta sombra. A passagem sólida do ator é
+identificada pelo ajuste de alfa do próprio `smRender`, enquanto invisibilidade,
+after-images e cópias projetadas, que usam alfa negativo, ficam fora da lista de
+casters. A telemetria separa casters estáticos e de atores para tornar uma perda
+desse caminho visível em captura de performance.
+
+Objetos estáticos animados também são mantidos como casters dentro de uma região
+limitada ao redor da câmera mesmo depois de saírem das células visíveis. O
+frustum de cada cascata faz o descarte final. Assim, uma construção fora da tela
+continua projetando a parte da sombra que ainda atravessa o chão visível sem
+obrigar a atualização de todos os objetos carregados no mapa.
+
+`DrawPatShadow` não é somente um passe de sombra: ele também conclui overlays de
+armas, escudos, efeitos de expansão e pegadas. Por isso ele continua sendo
+executado; somente o trecho da sombra projetada é desativado quando as cascatas
+estão válidas. No OpenGL, o passe de profundidade restaura o VAO recebido e a UI
+possui seu próprio VAO, impedindo que sombras, HUD e cursor dependam do estado
+residual de outro passe.
 
 A atenuação desta primeira integração reproduz o domínio de cor e a queda
 quadrática do renderer original. Normais, luz direcional, materiais físicos e
@@ -169,10 +234,10 @@ ser avaliados depois que vetores de movimento e histórico estável existirem.
 
 ## Sombras
 
-As três cascatas direcionais do experimento são uma base útil, após integrar a
-cena real. O agendador separa casters estáticos e dinâmicos. A cascata próxima
-pode atualizar todo frame; cascatas distantes e geometria estática podem ser
-atualizadas com menor frequência quando sol e câmera mudarem pouco.
+As três cascatas direcionais já integradas formam a base do passe solar. A etapa
+seguinte separa casters estáticos e dinâmicos no snapshot retido, elimina a
+latência da ponte imediata e só reutiliza uma cascata distante quando câmera,
+casters e direção da luz permanecerem dentro dos limites de estabilidade.
 
 Personagens usam níveis de sombra:
 
@@ -253,9 +318,10 @@ mas não produzem uma imagem fisicamente coerente.
 
 `PRISTON_RENDER_STATS=1` registra uma janela de 120 frames com tempo de CPU do
 renderer, submissões de cenário/atores, draw calls de mundo, lotes testados e
-rejeitados, triângulos, comandos de UI e memória residente de texturas. Esse é o
-primeiro nível de observabilidade. Timers GPU por pass e contadores de uploads,
-trocas de pipeline/material e casters devem ser adicionados ao render graph.
+rejeitados, triângulos, comandos de UI, memória residente de texturas, cascatas
+atualizadas, draws e triângulos de sombra. Esse é o primeiro nível de
+observabilidade. Timers GPU por pass e contadores de casters devem ser
+adicionados ao render graph.
 
 As comparações usam a mesma build, backend, resolução, câmera, rota, horário,
 clima e população. Cenários mínimos:

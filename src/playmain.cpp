@@ -92,6 +92,103 @@ DWORD	dwGameWorldTime = 0;			//게임의 월드시간
 DWORD	dwGameHour = 12;					//게임의 시
 DWORD	dwGameMin  = 0;					//게임의 분
 DWORD	dwGameTimeOffset = 0;
+namespace
+{
+	DWORD gameClockMinuteTick = 0;
+}
+
+void UpdateGameClockFromWorldTime()
+{
+	constexpr std::int64_t minutesPerDay = 24 * 60;
+	const std::int64_t offset = static_cast<std::int32_t>(dwGameTimeOffset);
+	std::int64_t timeOfDay = (static_cast<std::int64_t>(dwGameWorldTime) + offset) %
+		minutesPerDay;
+	if(timeOfDay < 0)
+		timeOfDay += minutesPerDay;
+	dwGameHour = static_cast<DWORD>(timeOfDay / 60);
+	dwGameMin = static_cast<DWORD>(timeOfDay % 60);
+	// dwGameWorldTime is server time expressed in game minutes. Retain that
+	// synchronized value as the authority and remember only when its current
+	// minute began so presentation can interpolate between 800 ms clock ticks.
+	gameClockMinuteTick = GetCurrentTime();
+}
+
+DWORD GetGameTimeOfDayMinutes()
+{
+	return dwGameHour * 60 + dwGameMin;
+}
+
+float GetInterpolatedGameTimeOfDayMinutes()
+{
+	constexpr float minutesPerDay = 24.0f * 60.0f;
+	float timeOfDay = static_cast<float>(GetGameTimeOfDayMinutes());
+	if(gameClockMinuteTick)
+	{
+		const DWORD elapsed = GetCurrentTime() - gameClockMinuteTick;
+		const float minuteFraction = std::min(
+			static_cast<float>(elapsed) / static_cast<float>(GAME_WORLDTIME_MIN),
+			0.999f);
+		timeOfDay += minuteFraction;
+	}
+	if(timeOfDay >= minutesPerDay)
+		timeOfDay -= minutesPerDay;
+	return timeOfDay;
+}
+
+void ResolveGameSunDirection(float resolvedDirection[3])
+{
+	if(!resolvedDirection)
+		return;
+
+	// Use a symmetric solar day so the highest elevation is exactly 12:00.
+	// The game starts its dawn presentation at 04:00; mirroring that interval
+	// around noon places sunset at 20:00 while the existing glow/darkness rules
+	// continue to own the later texture and ambient transition.
+	constexpr float solarNoonMinutes = 12.0f * 60.0f;
+	constexpr float solarHalfDayMinutes =
+		(12.0f - static_cast<float>(GAME_HOUR_DAY)) * 60.0f;
+	const float solarStartMinutes = solarNoonMinutes - solarHalfDayMinutes;
+	float daylightProgress = (GetInterpolatedGameTimeOfDayMinutes() -
+		solarStartMinutes) / (solarHalfDayMinutes * 2.0f);
+	daylightProgress = std::max(0.0f, std::min(daylightProgress, 1.0f));
+
+	constexpr float pi = 3.14159265358979323846f;
+	const float arc = daylightProgress * pi;
+	float directionX = std::cos(arc);       // east (+X) to west (-X)
+	float directionY = std::sin(arc);
+	float directionZ = 0.35f;              // noon tilt retains a short shadow
+	float directionLength = std::sqrt(directionX * directionX +
+		directionY * directionY + directionZ * directionZ);
+	directionX /= directionLength;
+	directionY /= directionLength;
+	directionZ /= directionLength;
+
+	// The TestEngine shadow investigation established that grazing light makes
+	// one shadow texel cover a long ground strip. Preserve azimuth while lifting
+	// the geometric direction to at least about 25 degrees at dawn and dusk.
+	constexpr float minimumElevation = 0.42f;
+	if(directionY < minimumElevation)
+	{
+		const float horizontalLength = std::sqrt(directionX * directionX +
+			directionZ * directionZ);
+		const float targetHorizontal = std::sqrt(
+			1.0f - minimumElevation * minimumElevation);
+		if(horizontalLength > 0.0001f)
+		{
+			const float scale = targetHorizontal / horizontalLength;
+			directionX *= scale;
+			directionZ *= scale;
+		}
+		directionY = minimumElevation;
+	}
+
+	// Keep this result in floating point. Converting the normalized direction to
+	// the legacy POINT3D here reduced it to roughly 293 distinct steps around the
+	// arc, which made the complete shadow projection jump about once per second.
+	resolvedDirection[0] = directionX;
+	resolvedDirection[1] = directionY;
+	resolvedDirection[2] = directionZ;
+}
 
 int DarkLight = 0;
 
@@ -627,7 +724,6 @@ struct DrawLightEntry
 	int screenX;
 	int screenY;
 	float depth;
-	float nearLod;
 };
 
 constexpr int kMaxLensFlares = 64;
@@ -676,11 +772,6 @@ int DrawLightImage(smSTAGE3D *stage, int cameraX, int cameraY, int cameraZ)
 		draw.screenX = screenPosition.x;
 		draw.screenY = screenPosition.y;
 		draw.depth = projected.zb;
-		// Cross-fade the authored near/far flare textures around the old LOD
-		// boundary. A binary switch made the flare appear to lose part of its
-		// shape after only a small camera movement.
-		draw.nearLod = std::clamp((64.0f*24.0f*fONE - cameraDepth) /
-			(64.0f*4.0f*fONE), 0.0f, 1.0f);
 	}
 
 	return TRUE;
@@ -726,9 +817,13 @@ int DrawLightImage()
 	for(int index = 0; index < DrawLightCnt; ++index)
 	{
 		const DrawLightEntry &draw = DrawLight[index];
-		const float opacity = visibility[index];
-		addFlare(draw, MatLight[0], 160, opacity*draw.nearLod);
-		addFlare(draw, MatLight[1], 40, opacity*(1.0f - draw.nearLod));
+		const float visible = std::clamp(visibility[index], 0.0f, 1.0f);
+		// These are the original visible/occluded representations of one light,
+		// not distance LODs. Blend between them with the asynchronous depth-query
+		// coverage so a fixture or wall cannot remove only the outer halo as the
+		// camera moves across its edge.
+		addFlare(draw, MatLight[0], 160, visible);
+		addFlare(draw, MatLight[1], 40, 1.0f - visible);
 	}
 
 	if(smRender.nRendFace > 0)
@@ -3847,8 +3942,9 @@ int DrawPatShadow(int x, int y, int z, int ax, int ay, int az )
 //   lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_EQUAL            );
 
 	cnt = 0;
+	const bool drawProjectedShadow = !renderDevice.DirectionalShadowsReady();
 
-	lpCurPlayer->DrawShadow();
+	lpCurPlayer->DrawShadow(drawProjectedShadow);
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -3862,7 +3958,7 @@ int DrawPatShadow(int x, int y, int z, int ax, int ay, int az )
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].DisplayAlpha==0 && chrOtherPlayer[cnt].RendAlpha==0 ) {
 			//그림자 그리기
-			chrOtherPlayer[cnt].DrawShadow();
+			chrOtherPlayer[cnt].DrawShadow(drawProjectedShadow);
 		}
 	}
 //    lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );

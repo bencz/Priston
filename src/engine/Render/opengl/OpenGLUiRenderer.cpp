@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "Log/Log.h"
+#include "Render/opengl/OpenGLRenderBackend.h"
 
 namespace Priston
 {
@@ -93,7 +94,7 @@ namespace Render
 	}
 
 	OpenGLUiRenderer::OpenGLUiRenderer() :
-		program_(0), vertexBuffer_(0), positionAttribute_(-1), texCoordAttribute_(-1), colorAttribute_(-1),
+		program_(0), vertexArray_(0), vertexBuffer_(0), positionAttribute_(-1), texCoordAttribute_(-1), colorAttribute_(-1),
 		specularAttribute_(-1), fogColorAttribute_(-1), fogAmountAttribute_(-1), rhwAttribute_(-1),
 		orthoUniform_(-1), useTextureUniform_(-1), textureUniform_(-1),
 		alphaRefUniform_(-1), active_(false),
@@ -173,8 +174,9 @@ namespace Render
 			return false;
 		}
 
+		glGenVertexArrays(1, &vertexArray_);
 		glGenBuffers(1, &vertexBuffer_);
-		if(!vertexBuffer_)
+		if(!vertexArray_ || !vertexBuffer_)
 		{
 			Shutdown();
 			return false;
@@ -220,6 +222,11 @@ namespace Render
 		{
 			glDeleteBuffers(1, &vertexBuffer_);
 			vertexBuffer_ = 0;
+		}
+		if(vertexArray_)
+		{
+			glDeleteVertexArrays(1, &vertexArray_);
+			vertexArray_ = 0;
 		}
 		if(program_)
 		{
@@ -380,6 +387,7 @@ namespace Render
 		if(vertices_.empty())
 			return;
 
+		glBindVertexArray(vertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
 		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(vertices_.size() * sizeof(UiSpriteVertex)), vertices_.data(), GL_STREAM_DRAW);
 
@@ -466,13 +474,14 @@ namespace Render
 		vertices_.insert(vertices_.end(), vertices, vertices + count);
 	}
 
-	void OpenGLUiRenderer::End(OpenGLRenderBackend *)
+	void OpenGLUiRenderer::End(OpenGLRenderBackend *context)
 	{
 		if(!active_)
 			return;
 		Flush();
 		glBindSampler(0, 0);
 		glUseProgram(0);
+		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glDepthMask(GL_TRUE);
 		glEnable(GL_DEPTH_TEST);
 		active_ = false;

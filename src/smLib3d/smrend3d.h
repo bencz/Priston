@@ -341,6 +341,10 @@ extern smRENDER3D	smRender;
 //∑ª¥ı∏µøÎ ∂Û¿Ã∆Æ ∫§≈Õ
 void smSetRendLightVect( int x, int y, int z );
 void smGetRendLightVect( POINT3D *light );
+// The authored vector remains stable while the game publishes a time-of-day
+// direction for one world pass.
+void smGetAuthoredRendLightVect( POINT3D *light );
+void smSetRuntimeRendLightVect( int x, int y, int z );
 
 // Canonical object-light calculation used by the retained software path and by
 // CPU-deformed meshes in the modern renderer. `vertex` must already have passed
