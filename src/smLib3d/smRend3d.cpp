@@ -4478,7 +4478,7 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 	//BYTE dwSpecular[4];
 	BYTE dwColor[4];
 	
-	float   *RenderBuff = RendBuff;
+	float   *renderBuffer = ::RendBuff;
 	smRENDFACE *rendface   = RendMatrial[ MatNum ].StartFace;
 	int		    mcnt       = RendMatrial[ MatNum ].MatrialCounter;
 
@@ -4492,13 +4492,13 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 				smRENDVERTEX *rv = rendface->lpRendVertex[vcnt];
 				smTEXLINK    *tl = rendface->lpTexLink;
 
-				*(RenderBuff++) = (float)rv->xy[0] + (fOutLineX * fOutLineRatio);
-				*(RenderBuff++) = (float)rv->xy[1] + (fOutLineY * fOutLineRatio);
-				*(RenderBuff++) = (float)(rv->zb + (rv->rhw/2.f));
-				*(RenderBuff++) = (float)rv->rhw;
+				*(renderBuffer++) = (float)rv->xy[0] + (fOutLineX * fOutLineRatio);
+				*(renderBuffer++) = (float)rv->xy[1] + (fOutLineY * fOutLineRatio);
+				*(renderBuffer++) = (float)(rv->zb + (rv->rhw/2.f));
+				*(renderBuffer++) = (float)rv->rhw;
 
 				if( smRendMaterial[MatNum].SelfIllum != 0 )
-					*((DWORD*)(RenderBuff++)) = (*((DWORD*)rv->bCol)) | 0x00FFFFFF;
+					*((DWORD*)(renderBuffer++)) = (*((DWORD*)rv->bCol)) | 0x00FFFFFF;
 				else
 				{
 					if( RendAlphaFlag && rv->tz > (ccDistZMin<<FLOATNS) )
@@ -4506,14 +4506,14 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 						*((DWORD*)dwColor) = *((DWORD*)rv->bCol);
 						dwColor[3] = dwColor[3]/2 + dwColor[3]/3;
 
-						*((DWORD*)(RenderBuff++)) = *((DWORD*)dwColor);
+						*((DWORD*)(renderBuffer++)) = *((DWORD*)dwColor);
 					}
 					else
-						*((DWORD*)(RenderBuff++)) = *((DWORD*)rv->bCol);
+						*((DWORD*)(renderBuffer++)) = *((DWORD*)rv->bCol);
 				}
 
-				*(RenderBuff++) = (float)tl->u[vcnt];
-				*(RenderBuff++) = (float)tl->v[vcnt];
+				*(renderBuffer++) = (float)tl->u[vcnt];
+				*(renderBuffer++) = (float)tl->v[vcnt];
 
 				rendcnt++;
 			}
@@ -4523,7 +4523,7 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 	}
 
 	renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1,
-								(void*)RendBuff, rendcnt, 0 );
+								(void*)::RendBuff, rendcnt, 0 );
 	return rendcnt;
 }
 

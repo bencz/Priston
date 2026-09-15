@@ -4597,7 +4597,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		}
 
 		dist += EachCameraPos.y;
-		const int cameraZ = SizeMode && layoutHeight<=0
+		const int cameraZ = SizeMode
 			? FitPortraitCameraZ(&chrEachPlayer, dist+EachCameraPos.z, w, portraitHeight)
 			: dist+EachCameraPos.z;
 
@@ -4712,8 +4712,10 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		else
 			ModeFlag = FALSE;
 
-		//이벤트 NPC 특별 처리
-		if ( ModeFlag && chrEachMaster->smCharInfo.State==smCHAR_STATE_NPC && chrEachPlayer.MotionInfo->State==CHRMOTION_STATE_ATTACK )
+		// NPC portraits use the isolated copy prepared by OpenEachPlayer. Drawing
+		// the world actor here would carry spawn fades and selection effects into
+		// the inspection viewport.
+		if ( ModeFlag && chrEachMaster->smCharInfo.State==smCHAR_STATE_NPC )
 			ModeFlag = FALSE;
 			
 		//if ( chrEachMaster->MotionInfo->State>=0x100 ) {
