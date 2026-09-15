@@ -17,6 +17,41 @@ namespace Render
 	// palette contract so actor eligibility cannot change with the selected API.
 	constexpr unsigned int kMaxSkinningBones = 128;
 
+	// Backend-neutral material state consumed by the modern renderer. Legacy
+	// smMATERIAL values are translated once while a mesh is built; OpenGL and
+	// D3D11 never interpret Direct3D 7/8 blend or texture-operation constants in
+	// the draw loop.
+	enum class BlendMode : std::uint8_t
+	{
+		Opaque,
+		Alpha,
+		Color,
+		Shadow,
+		Additive,
+		AdditiveColor,
+		InverseShadow,
+		Count
+	};
+
+	enum class TextureOperation : std::uint8_t
+	{
+		Modulate,
+		SelectTexture,
+		SelectCurrent,
+		Modulate2X,
+		Modulate4X,
+		Add,
+		AddSigned,
+		AddSigned2X,
+		Subtract
+	};
+
+	enum class CullMode : std::uint8_t
+	{
+		Back,
+		None
+	};
+
 	template<typename TextureHandle>
 	struct BatchTextureSet
 	{
@@ -39,6 +74,32 @@ namespace Render
 		float uv[kMaxMaterialTextureStages][2];
 	};
 
+	// Backend-neutral static vertex source for GPU-skinned actors. A floating
+	// palette index keeps the same input contract on OpenGL 3.3 and D3D11.
+	struct SkinnedVertex
+	{
+		float position[3];
+		float normal[4];
+		float boneIndex;
+		float uv[kMaxMaterialTextureStages][2];
+	};
+	static_assert(sizeof(SkinnedVertex) == 96,
+		"Skinned vertex layout must remain identical across backends");
+
+	struct MaterialDescriptor
+	{
+		unsigned int textureCount = 0;
+		unsigned int textureFormState[kMaxMaterialTextureStages] = {};
+		TextureOperation textureOperation[kMaxMaterialTextureStages] = {};
+		BlendMode blendMode = BlendMode::Opaque;
+		CullMode cullMode = CullMode::Back;
+		bool mapOpacity = false;
+		bool animatedTexture = false;
+		bool latePass = false;
+		bool writesDepth = true;
+		bool renderLatter = false;
+	};
+
 	struct MeshBatch
 	{
 		float boundsMin[3] = {};
@@ -47,18 +108,18 @@ namespace Render
 		int materialIndex;
 		unsigned int firstIndex;
 		unsigned int indexCount;
-		const smMATERIAL *material;
-		const smTEXTUREHANDLE *texture;
-		unsigned int textureCount;
-		unsigned int textureFormState[kMaxMaterialTextureStages];
-		unsigned int textureStageOperation[kMaxMaterialTextureStages];
-		unsigned int blendType;
-		float transparency;
-		bool mapOpacity;
-		bool animatedTexture;
-		bool twoSided;
-		bool renderLatter;
+		// Temporary bridge for mutable legacy texture animation state. All render
+		// state has already been translated into the backend-neutral descriptor.
+		const smMATERIAL *legacyMaterial;
+		MaterialDescriptor descriptor;
 	};
+
+	bool BuildSkinnedMeshSource(smPAT3D &pattern,
+		std::vector<SkinnedVertex> *vertices,
+		std::vector<unsigned int> *indices,
+		std::vector<MeshBatch> *batches,
+		std::vector<smOBJ3D *> *bones,
+		bool *paletteOverflow);
 
 	// Backend-neutral light data captured from smRENDER3D after the game has
 	// applied its existing map, effect and day/night rules. This is render input;
@@ -123,11 +184,19 @@ namespace Render
 		std::uint64_t rejectedBatches = 0;
 		std::uint64_t submittedDraws = 0;
 		std::uint64_t submittedTriangles = 0;
+		std::uint64_t pointLightsTested = 0;
+		std::uint64_t pointLightsSelected = 0;
+		std::uint64_t constantBufferUpdates = 0;
+		std::uint64_t constantBufferBytes = 0;
+		std::uint64_t actorPaletteUpdates = 0;
+		std::uint64_t actorPaletteBytes = 0;
+		std::uint64_t textureBindings = 0;
+		std::uint64_t pipelineStateChanges = 0;
 	};
 
 	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices);
 	bool BatchIntersectsClip(const MeshBatch &batch, const float *matrix, bool zeroToOneDepth);
-	void SelectBatchPointLights(const FramePointLights &frameLights,
+	unsigned int SelectBatchPointLights(const FramePointLights &frameLights,
 		const MeshBatch *batch, const float *worldAnchor,
 		StageShaderConstants *constants);
 
@@ -137,7 +206,7 @@ namespace Render
 	bool BatchUsesAlphaTest(const MeshBatch &batch, const smTEXTUREHANDLE *texture);
 	bool BatchUsesLatePass(const MeshBatch &batch);
 	bool BatchUsesRenderLatter(const MeshBatch &batch);
-	int BatchBlendType(const MeshBatch &batch);
+	BlendMode BatchBlendMode(const MeshBatch &batch);
 	bool BatchWritesDepth(const MeshBatch &batch);
 	void BatchTextureOffset(const MeshBatch &batch, unsigned int stage, DWORD renderTime, float *uOffset, float *vOffset);
 	void FillMeshBatchMaterial(MeshBatch *batch, smMATERIAL_GROUP *materialGroup, int materialIndex);

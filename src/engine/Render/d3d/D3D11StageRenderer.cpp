@@ -110,14 +110,14 @@ float3 ApplyTextureOperation(float encoded, float3 textureColor, float3 currentC
 {
     int operation = int(encoded + 0.5f);
     float3 result = textureColor * currentColor;
-    if(operation == 2) result = textureColor;
-    else if(operation == 3) result = currentColor;
-    else if(operation == 5) result = textureColor * currentColor * 2.0f;
-    else if(operation == 6) result = textureColor * currentColor * 4.0f;
-    else if(operation == 7) result = textureColor + currentColor;
-    else if(operation == 8) result = textureColor + currentColor - 0.5f;
-    else if(operation == 9) result = (textureColor + currentColor - 0.5f) * 2.0f;
-    else if(operation == 10) result = textureColor - currentColor;
+    if(operation == 1) result = textureColor;
+    else if(operation == 2) result = currentColor;
+    else if(operation == 3) result = textureColor * currentColor * 2.0f;
+    else if(operation == 4) result = textureColor * currentColor * 4.0f;
+    else if(operation == 5) result = textureColor + currentColor;
+    else if(operation == 6) result = textureColor + currentColor - 0.5f;
+    else if(operation == 7) result = (textureColor + currentColor - 0.5f) * 2.0f;
+    else if(operation == 8) result = textureColor - currentColor;
     return saturate(result);
 }
 float4 PSMain(VSOutput input) : SV_TARGET
@@ -177,7 +177,7 @@ struct VSInput
 {
     float3 position : POSITION;
     float4 normal : NORMAL;
-    uint boneIndex : BLENDINDICES;
+    float boneIndex : BLENDINDICES;
     float2 uv0 : TEXCOORD0;
     float2 uv1 : TEXCOORD1;
     float2 uv2 : TEXCOORD2;
@@ -240,9 +240,10 @@ float4 EvaluateObjectLight(float4 legacyNormal, uint boneIndex)
 VSOutput VSMain(VSInput input)
 {
     VSOutput output;
-    float4 world = mul(float4(input.position, 1.0f), bones[input.boneIndex]);
+	uint boneIndex = (uint)(input.boneIndex + 0.5f);
+	float4 world = mul(float4(input.position, 1.0f), bones[boneIndex]);
     output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
-    float4 legacyLight = EvaluateObjectLight(input.normal, input.boneIndex) + colorAdjustment;
+	float4 legacyLight = EvaluateObjectLight(input.normal, boneIndex) + colorAdjustment;
     legacyLight += EvaluatePointLights(world.xyz);
     output.diffuse = saturate(legacyLight / 255.0f);
     output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
@@ -412,8 +413,10 @@ template <typename T> void SafeRelease(T **value)
 			if(enabled[stage])
 				BatchTextureOffset(batch, stage, renderTime, &state[0], &state[1]);
 			state[2] = enabled[stage] ? 1.0f : 0.0f;
-			state[3] = enabled[stage] ? static_cast<float>(opacityStage >= 0
-				? D3DTOP_MODULATE : batch.textureStageOperation[stage]) : 0.0f;
+			const TextureOperation operation = opacityStage >= 0
+				? TextureOperation::Modulate : batch.descriptor.textureOperation[stage];
+			state[3] = enabled[stage]
+				? static_cast<float>(static_cast<unsigned int>(operation)) : 0.0f;
 		}
 		return true;
 	}
@@ -561,13 +564,13 @@ namespace Render
 			return false;
 		}
 
-		if(!CreateBlendState(device, FALSE, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, &blendStates_[SMMAT_BLEND_NONE]) ||
-			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA, &blendStates_[SMMAT_BLEND_ALPHA]) ||
-			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_COLOR, D3D11_BLEND_INV_SRC_COLOR, &blendStates_[SMMAT_BLEND_COLOR]) ||
-			!CreateBlendState(device, TRUE, D3D11_BLEND_ZERO, D3D11_BLEND_SRC_COLOR, &blendStates_[SMMAT_BLEND_SHADOW]) ||
-			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_ONE, &blendStates_[SMMAT_BLEND_LAMP]) ||
-			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_COLOR, D3D11_BLEND_ONE, &blendStates_[SMMAT_BLEND_ADDCOLOR]) ||
-			!CreateBlendState(device, TRUE, D3D11_BLEND_ZERO, D3D11_BLEND_INV_SRC_COLOR, &blendStates_[SMMAT_BLEND_INVSHADOW]) ||
+		if(!CreateBlendState(device, FALSE, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, &blendStates_[static_cast<int>(BlendMode::Opaque)]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA, &blendStates_[static_cast<int>(BlendMode::Alpha)]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_COLOR, D3D11_BLEND_INV_SRC_COLOR, &blendStates_[static_cast<int>(BlendMode::Color)]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_ZERO, D3D11_BLEND_SRC_COLOR, &blendStates_[static_cast<int>(BlendMode::Shadow)]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_ONE, &blendStates_[static_cast<int>(BlendMode::Additive)]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_SRC_COLOR, D3D11_BLEND_ONE, &blendStates_[static_cast<int>(BlendMode::AdditiveColor)]) ||
+			!CreateBlendState(device, TRUE, D3D11_BLEND_ZERO, D3D11_BLEND_INV_SRC_COLOR, &blendStates_[static_cast<int>(BlendMode::InverseShadow)]) ||
 			!CreateDepthState(device, D3D11_DEPTH_WRITE_MASK_ALL, &depthWriteState_) ||
 			!CreateDepthState(device, D3D11_DEPTH_WRITE_MASK_ZERO, &depthReadState_))
 		{
@@ -595,7 +598,7 @@ namespace Render
 		D3D11_INPUT_ELEMENT_DESC skinnedElements[] = {
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, position)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, normal)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "BLENDINDICES", 0, DXGI_FORMAT_R32_UINT, 0, static_cast<UINT>(offsetof(SkinnedVertex, boneIndex)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "BLENDINDICES", 0, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, boneIndex)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 0 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 1 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 2 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -652,7 +655,7 @@ namespace Render
 		SafeRelease(&skinnedVertexShader_);
 		SafeRelease(&depthReadState_);
 		SafeRelease(&depthWriteState_);
-		for(int i = 0; i < 7; ++i)
+		for(int i = 0; i < static_cast<int>(BlendMode::Count); ++i)
 			SafeRelease(&blendStates_[i]);
 		SafeRelease(&twoSidedRasterizerState_);
 		SafeRelease(&singleSidedRasterizerState_);
@@ -663,7 +666,8 @@ namespace Render
 		SafeRelease(&vertexShader_);
 	}
 
-	static bool UpdateStageConstants(ID3D11DeviceContext *context, ID3D11Buffer *cb, const StageShaderConstants &data)
+	static bool UpdateStageConstants(ID3D11DeviceContext *context, ID3D11Buffer *cb,
+		const StageShaderConstants &data, DrawStatistics *statistics)
 	{
 		D3D11_MAPPED_SUBRESOURCE mapped;
 		const HRESULT result = context->Map(cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
@@ -675,6 +679,11 @@ namespace Render
 		}
 		memcpy(mapped.pData, &data, sizeof(StageShaderConstants));
 		context->Unmap(cb, 0);
+		if(statistics)
+		{
+			++statistics->constantBufferUpdates;
+			statistics->constantBufferBytes += sizeof(StageShaderConstants);
+		}
 		return true;
 	}
 
@@ -711,14 +720,15 @@ namespace Render
 		if(batches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
-			SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
+			statistics_.pointLightsSelected += SelectBatchPointLights(
+				frameLights, nullptr, nullptr, &drawConstants);
 			drawConstants.alphaRef = 0.0f;
 			memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
 			ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
 			context->OMSetDepthStencilState(depthWriteEnabled ? depthWriteState_ : depthReadState_, 0);
-			context->OMSetBlendState(blendStates_[SMMAT_BLEND_NONE], blendFactor, 0xFFFFFFFF);
+			context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Opaque)], blendFactor, 0xFFFFFFFF);
 			context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);
-			if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 				return;
 			++statistics_.submittedDraws;
 			statistics_.submittedTriangles += mesh.IndexCount() / 3;
@@ -749,6 +759,10 @@ namespace Render
 				{
 					continue;
 				}
+				const bool latePass = BatchUsesLatePass(batch);
+				const bool renderLatter = BatchUsesRenderLatter(batch);
+				if(latePass != reverse || renderLatter != (pass >= 2))
+					continue;
 
 				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
@@ -763,23 +777,17 @@ namespace Render
 					continue;
 
 				bool alphaTest = BatchUsesAlphaTest(batch, texture);
-				bool latePass = BatchUsesLatePass(batch);
-				const bool renderLatter = BatchUsesRenderLatter(batch);
-				if (latePass != reverse || renderLatter != (pass >= 2))
-				{
-					continue;
-				}
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
 				}
 
-				int blendType = BatchBlendType(batch);
-				if(blendType < 0 || blendType >= 7 || !blendStates_[blendType])
-					blendType = SMMAT_BLEND_ALPHA;
+				const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
 				StageShaderConstants drawConstants = constants;
-				SelectBatchPointLights(frameLights, &batch, nullptr, &drawConstants);
+				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))
@@ -787,31 +795,35 @@ namespace Render
 
 				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
 					? depthWriteState_ : depthReadState_;
-				ID3D11BlendState *blendState = blendStates_[blendType];
-				ID3D11RasterizerState *rasterizerState = batch.twoSided ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+				ID3D11BlendState *blendState = blendStates_[blendIndex];
+				ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
 				if(!stateBound || depthState != lastDepth)
 				{
 					context->OMSetDepthStencilState(depthState, 0);
 					lastDepth = depthState;
+					++statistics_.pipelineStateChanges;
 				}
 				if(!stateBound || blendState != lastBlend)
 				{
 					context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
 					lastBlend = blendState;
+					++statistics_.pipelineStateChanges;
 				}
 				if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
 				{
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
+					++statistics_.textureBindings;
 				}
 				if(!stateBound || rasterizerState != lastRasterizer)
 				{
 					context->RSSetState(rasterizerState);
 					lastRasterizer = rasterizerState;
+					++statistics_.pipelineStateChanges;
 				}
 				stateBound = true;
 
-				if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+				if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 					return;
 				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
@@ -821,11 +833,13 @@ namespace Render
 				if(opacityStage >= 0 && ConfigureTextureStages(batch, renderTime, textures,
 					&drawConstants, views, opacityStage))
 				{
-					context->OMSetBlendState(blendStates_[SMMAT_BLEND_ALPHA], blendFactor, 0xFFFFFFFF);
-					lastBlend = blendStates_[SMMAT_BLEND_ALPHA];
+					context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
+					lastBlend = blendStates_[static_cast<int>(BlendMode::Alpha)];
+					++statistics_.pipelineStateChanges;
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
-					if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+					++statistics_.textureBindings;
+					if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 						return;
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
@@ -868,6 +882,8 @@ namespace Render
 		}
 		memcpy(mappedPalette.pData, palette, (size_t)boneCount * 16 * sizeof(float));
 		context->Unmap(paletteBuffer_, 0);
+		++statistics_.actorPaletteUpdates;
+		statistics_.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * 16 * sizeof(float);
 
 		D3D11_MAPPED_SUBRESOURCE mappedLighting;
 		const HRESULT lightingMap = context->Map(actorLightingBuffer_, 0,
@@ -881,6 +897,8 @@ namespace Render
 		memcpy(mappedLighting.pData, boneLighting,
 			(size_t)boneCount * sizeof(ActorBoneLighting));
 		context->Unmap(actorLightingBuffer_, 0);
+		++statistics_.actorPaletteUpdates;
+		statistics_.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * sizeof(ActorBoneLighting);
 
 		UINT stride = sizeof(SkinnedVertex);
 		UINT offset = 0;
@@ -906,7 +924,9 @@ namespace Render
 		ID3D11RasterizerState *lastRasterizer = 0;
 		bool stateBound = false;
 		StageShaderConstants actorConstants = constants;
-		SelectBatchPointLights(frameLights, nullptr, worldAnchor, &actorConstants);
+		statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+		statistics_.pointLightsSelected += SelectBatchPointLights(
+			frameLights, nullptr, worldAnchor, &actorConstants);
 
 		for(int pass = 0; pass < 4; ++pass)
 		{
@@ -919,6 +939,10 @@ namespace Render
 				{
 					continue;
 				}
+				const bool latePass = BatchUsesLatePass(batch);
+				const bool renderLatter = BatchUsesRenderLatter(batch);
+				if(latePass != reverse || renderLatter != (pass >= 2))
+					continue;
 
 				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
@@ -933,20 +957,12 @@ namespace Render
 					continue;
 
 				bool alphaTest = BatchUsesAlphaTest(batch, texture);
-				bool latePass = BatchUsesLatePass(batch);
-				const bool renderLatter = BatchUsesRenderLatter(batch);
-				if (latePass != reverse || renderLatter != (pass >= 2))
-				{
-					continue;
-				}
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
 				}
 
-				int blendType = BatchBlendType(batch);
-				if(blendType < 0 || blendType >= 7 || !blendStates_[blendType])
-					blendType = SMMAT_BLEND_ALPHA;
+				const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
@@ -956,31 +972,35 @@ namespace Render
 
 				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
 					? depthWriteState_ : depthReadState_;
-				ID3D11BlendState *blendState = blendStates_[blendType];
-				ID3D11RasterizerState *rasterizerState = batch.twoSided ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+				ID3D11BlendState *blendState = blendStates_[blendIndex];
+				ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
 				if(!stateBound || depthState != lastDepth)
 				{
 					context->OMSetDepthStencilState(depthState, 0);
 					lastDepth = depthState;
+					++statistics_.pipelineStateChanges;
 				}
 				if(!stateBound || blendState != lastBlend)
 				{
 					context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
 					lastBlend = blendState;
+					++statistics_.pipelineStateChanges;
 				}
 				if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
 				{
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
+					++statistics_.textureBindings;
 				}
 				if(!stateBound || rasterizerState != lastRasterizer)
 				{
 					context->RSSetState(rasterizerState);
 					lastRasterizer = rasterizerState;
+					++statistics_.pipelineStateChanges;
 				}
 				stateBound = true;
 
-				if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+				if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 					return;
 				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
@@ -990,11 +1010,13 @@ namespace Render
 				if(opacityStage >= 0 && ConfigureTextureStages(batch, renderTime, textures,
 					&drawConstants, views, opacityStage))
 				{
-					context->OMSetBlendState(blendStates_[SMMAT_BLEND_ALPHA], blendFactor, 0xFFFFFFFF);
-					lastBlend = blendStates_[SMMAT_BLEND_ALPHA];
+					context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
+					lastBlend = blendStates_[static_cast<int>(BlendMode::Alpha)];
+					++statistics_.pipelineStateChanges;
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
-					if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
+					++statistics_.textureBindings;
+					if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 						return;
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;

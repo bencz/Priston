@@ -1,7 +1,5 @@
 #include "Render/opengl/OpenGLActorResources.h"
 
-#include <map>
-
 namespace Priston
 {
 namespace Render
@@ -103,126 +101,28 @@ namespace Render
 		boneLighting_.clear();
 		skinnedIndexCount_ = 0;
 
-		if(pattern.nObj3d <= 0)
-			return false;
-
-		std::vector<GLSkinnedVertex> vertices;
+		std::vector<SkinnedVertex> vertices;
 		std::vector<unsigned int> indices;
-		std::map<smOBJ3D *, int> boneSlot;
-		int currentMaterial = -1;
-
-		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
-		{
-			if (!pattern.IsObjectSelected(objectIndex))
-			{
-				continue;
-			}
-			smOBJ3D *object = pattern.obj3d[objectIndex];
-			if(!object || !object->Vertex || !object->Face || object->nVertex <= 0 || object->nFace <= 0)
-				continue;
-
-			for(int faceIndex = 0; faceIndex < object->nFace; ++faceIndex)
-			{
-				const smFACE &face = object->Face[faceIndex];
-				bool validFace = true;
-				for(int corner = 0; corner < 3; ++corner)
-				{
-					if(face.v[corner] >= object->nVertex)
-					{
-						validFace = false;
-						break;
-					}
-				}
-				if(!validFace)
-					continue;
-
-				int materialIndex = face.v[3];
-				if(materialIndex != currentMaterial)
-				{
-					MeshBatch batch;
-					batch.firstIndex = (unsigned int)indices.size();
-					batch.indexCount = 0;
-					FillMeshBatchMaterial(&batch, pattern.smMaterialGroup, materialIndex);
-					skinnedBatches_.push_back(batch);
-					currentMaterial = materialIndex;
-				}
-
-				unsigned int baseVertex = (unsigned int)vertices.size();
-				for(int corner = 0; corner < 3; ++corner)
-				{
-					int origVertex = face.v[corner];
-
-					// Bone that transforms this vertex: per-vertex physique bone if the
-					// object is skinned, else the object itself. Matches the position
-					// matrix selection in smOBJ3D::WorldForm (always mWorld).
-					smOBJ3D *bone = (object->Physique && object->Physique[origVertex]) ? object->Physique[origVertex] : object;
-
-					int boneIndex;
-					std::map<smOBJ3D *, int>::iterator it = boneSlot.find(bone);
-					if(it == boneSlot.end())
-					{
-						boneIndex = (int)bones_.size();
-						if(boneIndex < static_cast<int>(kMaxSkinningBones))
-						{
-							boneSlot.insert(std::make_pair(bone, boneIndex));
-							bones_.push_back(bone);
-						}
-						else
-						{
-							paletteOverflow_ = true;
-							skinnedBatches_.clear();
-							bones_.clear();
-							return false;
-						}
-					}
-					else
-					{
-						boneIndex = it->second;
-					}
-
-					GLSkinnedVertex vertex;
-					vertex.position[0] = FixedToWorldF(object->Vertex[origVertex].x);
-					vertex.position[1] = FixedToWorldF(object->Vertex[origVertex].y);
-					vertex.position[2] = FixedToWorldF(object->Vertex[origVertex].z);
-					BuildActorVertexNormal(object->Vertex[origVertex],
-						object->HasNormalEndpoints(), vertex.normal);
-					vertex.boneIndex = (float)boneIndex;
-					const smTEXLINK *textureLink = face.lpTexLink;
-					for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-					{
-						vertex.uv[stage][0] = textureLink ? textureLink->u[corner]
-							: (stage == 0 ? face.t[corner].u : 0.0f);
-						vertex.uv[stage][1] = textureLink ? textureLink->v[corner]
-							: (stage == 0 ? face.t[corner].v : 0.0f);
-						if(textureLink) textureLink = textureLink->NextTex;
-					}
-
-					vertices.push_back(vertex);
-					indices.push_back(baseVertex + (unsigned int)corner);
-				}
-
-				skinnedBatches_.back().indexCount += 3;
-			}
-		}
-
-		if(vertices.empty() || indices.empty())
+		if(!BuildSkinnedMeshSource(pattern, &vertices, &indices,
+			&skinnedBatches_, &bones_, &paletteOverflow_))
 			return false;
 
 		glGenBuffers(1, &skinnedVertexBuffer_);
 		glBindBuffer(GL_ARRAY_BUFFER, skinnedVertexBuffer_);
-		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(vertices.size() * sizeof(GLSkinnedVertex)), &vertices[0], GL_STATIC_DRAW);
+		glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(SkinnedVertex)),
+			vertices.data(), GL_STATIC_DRAW);
 
 		glGenBuffers(1, &skinnedIndexBuffer_);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, skinnedIndexBuffer_);
-		glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)(indices.size() * sizeof(unsigned int)), &indices[0], GL_STATIC_DRAW);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned int)),
+			indices.data(), GL_STATIC_DRAW);
 
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-
 		if(!skinnedVertexBuffer_ || !skinnedIndexBuffer_)
 			return false;
 
-		skinnedIndexCount_ = (unsigned int)indices.size();
+		skinnedIndexCount_ = static_cast<unsigned int>(indices.size());
 		paletteData_.assign(bones_.size() * 16, 0.0f);
 		boneLighting_.assign(bones_.size(), ActorBoneLighting{});
 		return true;
@@ -480,14 +380,14 @@ namespace Render
 		{
 			for(size_t i = 0; i < batches.size(); ++i)
 			{
-				for(unsigned int stage = 0; stage < batches[i].textureCount && stage < kMaxMaterialTextureStages; ++stage)
+				for(unsigned int stage = 0; stage < batches[i].descriptor.textureCount && stage < kMaxMaterialTextureStages; ++stage)
 				{
 					const smTEXTUREHANDLE *texture = ResolveBatchTexture(batches[i], renderTime, stage);
 					resolvedTextures_[i].stages[stage] = texture;
 					if(texture)
 						batchTextures_[i].stages[stage] = textureCache->Load(device, context, texture, false, this);
 				}
-				if(batches[i].animatedTexture)
+				if(batches[i].descriptor.animatedTexture)
 					animatedBatchIndices_.push_back(i);
 			}
 			return true;

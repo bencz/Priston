@@ -5,6 +5,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <unordered_map>
 
 namespace
 {
@@ -148,51 +149,89 @@ namespace
 			return;
 
 		batch->materialIndex = materialIndex;
-		batch->material = 0;
-		batch->texture = 0;
-		batch->textureCount = 0;
+		batch->legacyMaterial = 0;
+		batch->descriptor = Priston::Render::MaterialDescriptor{};
 		for(unsigned int stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
 		{
-			batch->textureFormState[stage] = 0;
-			batch->textureStageOperation[stage] = D3DTOP_MODULATE;
+			batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate;
 		}
-		batch->blendType = 0;
-		batch->transparency = 0.0f;
-		batch->mapOpacity = false;
-		batch->animatedTexture = false;
-		batch->twoSided = false;
-		batch->renderLatter = false;
 
 		if(!materialGroup || !materialGroup->smMaterial || materialIndex < 0 ||
 			(unsigned int)materialIndex >= materialGroup->MaterialCount)
 			return;
 
 		const smMATERIAL *material = &materialGroup->smMaterial[materialIndex];
-		batch->material = material;
-		const smTEXTUREHANDLE *baseTexture = (material->TextureCounter > 0) ? material->smTexture[0] : 0;
-		if(TextureFilenameIsEmpty(baseTexture))
-			baseTexture = 0;
-		batch->texture = baseTexture;
-		batch->textureCount = std::min<unsigned int>(material->TextureCounter,
+		batch->legacyMaterial = material;
+		batch->descriptor.textureCount = std::min<unsigned int>(material->TextureCounter,
 			Priston::Render::kMaxMaterialTextureStages);
-		for(unsigned int stage = 0; stage < batch->textureCount; ++stage)
+		for(unsigned int stage = 0; stage < batch->descriptor.textureCount; ++stage)
 		{
-			batch->textureFormState[stage] = material->TextureFormState[stage];
-			batch->textureStageOperation[stage] = material->TextureStageState[stage]
+			batch->descriptor.textureFormState[stage] = material->TextureFormState[stage];
+			const DWORD legacyOperation = material->TextureStageState[stage]
 				? material->TextureStageState[stage] : D3DTOP_MODULATE;
+			switch(legacyOperation)
+			{
+			case D3DTOP_SELECTARG1: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectTexture; break;
+			case D3DTOP_SELECTARG2: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectCurrent; break;
+			case D3DTOP_MODULATE2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate2X; break;
+			case D3DTOP_MODULATE4X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate4X; break;
+			case D3DTOP_ADD: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Add; break;
+			case D3DTOP_ADDSIGNED: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned; break;
+			case D3DTOP_ADDSIGNED2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned2X; break;
+			case D3DTOP_SUBTRACT: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Subtract; break;
+			case D3DTOP_MODULATE:
+			default: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate; break;
+			}
 		}
-		batch->blendType = material->BlendType;
-		batch->transparency = material->Transparency;
-		batch->mapOpacity = material->MapOpacity != 0;
-		batch->animatedTexture = material->TextureType == SMTEX_TYPE_ANIMATION && material->AnimTexCounter > 0;
-		batch->twoSided = material->TwoSide != 0;
-		batch->renderLatter = (material->MeshState & sMATS_SCRIPT_RENDLATTER) != 0;
+		switch(material->BlendType)
+		{
+		case SMMAT_BLEND_ALPHA: batch->descriptor.blendMode = Priston::Render::BlendMode::Alpha; break;
+		case SMMAT_BLEND_COLOR: batch->descriptor.blendMode = Priston::Render::BlendMode::Color; break;
+		case SMMAT_BLEND_SHADOW: batch->descriptor.blendMode = Priston::Render::BlendMode::Shadow; break;
+		case SMMAT_BLEND_LAMP: batch->descriptor.blendMode = Priston::Render::BlendMode::Additive; break;
+		case SMMAT_BLEND_ADDCOLOR: batch->descriptor.blendMode = Priston::Render::BlendMode::AdditiveColor; break;
+		case SMMAT_BLEND_INVSHADOW: batch->descriptor.blendMode = Priston::Render::BlendMode::InverseShadow; break;
+		case SMMAT_BLEND_NONE:
+		default: batch->descriptor.blendMode = Priston::Render::BlendMode::Opaque; break;
+		}
+		batch->descriptor.mapOpacity = material->MapOpacity != 0;
+		batch->descriptor.animatedTexture = material->TextureType == SMTEX_TYPE_ANIMATION && material->AnimTexCounter > 0;
+		batch->descriptor.cullMode = material->TwoSide ? Priston::Render::CullMode::None : Priston::Render::CullMode::Back;
+		batch->descriptor.latePass = batch->descriptor.mapOpacity || material->Transparency != 0.0f;
+		batch->descriptor.writesDepth = material->Transparency <= 0.2f;
+		batch->descriptor.renderLatter = (material->MeshState & sMATS_SCRIPT_RENDLATTER) != 0;
 	}
 
 	struct StageFaceBucket
 	{
 		int materialIndex;
 		std::vector<int> faces;
+	};
+
+	struct SkinnedVertexHash
+	{
+		std::size_t operator()(const Priston::Render::SkinnedVertex &vertex) const
+		{
+			const unsigned char *bytes = reinterpret_cast<const unsigned char *>(&vertex);
+			std::size_t hash = sizeof(std::size_t) == 8
+				? static_cast<std::size_t>(1469598103934665603ull)
+				: static_cast<std::size_t>(2166136261u);
+			const std::size_t prime = sizeof(std::size_t) == 8
+				? static_cast<std::size_t>(1099511628211ull)
+				: static_cast<std::size_t>(16777619u);
+			for(std::size_t index = 0; index < sizeof(vertex); ++index)
+				hash = (hash ^ bytes[index]) * prime;
+			return hash;
+		}
+	};
+
+	struct SkinnedVertexEqual
+	{
+		bool operator()(const Priston::Render::SkinnedVertex &left,
+			const Priston::Render::SkinnedVertex &right) const
+		{
+			return std::memcmp(&left, &right, sizeof(left)) == 0;
+		}
 	};
 
 	struct StageBatchKey
@@ -258,6 +297,134 @@ namespace Render
 		FillBatchMaterial(batch, materialGroup, materialIndex);
 	}
 
+	bool BuildSkinnedMeshSource(smPAT3D &pattern,
+		std::vector<SkinnedVertex> *vertices,
+		std::vector<unsigned int> *indices,
+		std::vector<MeshBatch> *batches,
+		std::vector<smOBJ3D *> *bones,
+		bool *paletteOverflow)
+	{
+		if(!vertices || !indices || !batches || !bones || !paletteOverflow)
+			return false;
+
+		vertices->clear();
+		indices->clear();
+		batches->clear();
+		bones->clear();
+		*paletteOverflow = false;
+		if(pattern.nObj3d <= 0)
+			return false;
+
+		std::size_t cornerCapacity = 0;
+		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
+		{
+			if(!pattern.IsObjectSelected(objectIndex))
+				continue;
+			const smOBJ3D *object = pattern.obj3d[objectIndex];
+			if(object && object->nFace > 0)
+				cornerCapacity += static_cast<std::size_t>(object->nFace) * 3;
+		}
+		vertices->reserve(cornerCapacity);
+		indices->reserve(cornerCapacity);
+
+		std::map<smOBJ3D *, int> boneSlots;
+		std::unordered_map<SkinnedVertex, unsigned int,
+			SkinnedVertexHash, SkinnedVertexEqual> uniqueVertices;
+		uniqueVertices.reserve(cornerCapacity);
+		int currentMaterial = -1;
+
+		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
+		{
+			if(!pattern.IsObjectSelected(objectIndex))
+				continue;
+			smOBJ3D *object = pattern.obj3d[objectIndex];
+			if(!object || !object->Vertex || !object->Face ||
+				object->nVertex <= 0 || object->nFace <= 0)
+				continue;
+
+			for(int faceIndex = 0; faceIndex < object->nFace; ++faceIndex)
+			{
+				const smFACE &face = object->Face[faceIndex];
+				bool validFace = true;
+				for(int corner = 0; corner < 3; ++corner)
+				{
+					if(face.v[corner] >= object->nVertex)
+					{
+						validFace = false;
+						break;
+					}
+				}
+				if(!validFace)
+					continue;
+
+				const int materialIndex = face.v[3];
+				if(materialIndex != currentMaterial)
+				{
+					MeshBatch batch{};
+					batch.firstIndex = static_cast<unsigned int>(indices->size());
+					FillMeshBatchMaterial(&batch, pattern.smMaterialGroup, materialIndex);
+					batches->push_back(batch);
+					currentMaterial = materialIndex;
+				}
+
+				for(int corner = 0; corner < 3; ++corner)
+				{
+					const int sourceIndex = face.v[corner];
+					smOBJ3D *bone = object->Physique && object->Physique[sourceIndex]
+						? object->Physique[sourceIndex] : object;
+					auto boneIt = boneSlots.find(bone);
+					int boneIndex = 0;
+					if(boneIt == boneSlots.end())
+					{
+						boneIndex = static_cast<int>(bones->size());
+						if(boneIndex >= static_cast<int>(kMaxSkinningBones))
+						{
+							*paletteOverflow = true;
+							vertices->clear();
+							indices->clear();
+							batches->clear();
+							bones->clear();
+							return false;
+						}
+						boneSlots.emplace(bone, boneIndex);
+						bones->push_back(bone);
+					}
+					else
+					{
+						boneIndex = boneIt->second;
+					}
+
+					SkinnedVertex vertex{};
+					vertex.position[0] = FixedToWorld(object->Vertex[sourceIndex].x);
+					vertex.position[1] = FixedToWorld(object->Vertex[sourceIndex].y);
+					vertex.position[2] = FixedToWorld(object->Vertex[sourceIndex].z);
+					BuildActorVertexNormal(object->Vertex[sourceIndex],
+						object->HasNormalEndpoints(), vertex.normal);
+					vertex.boneIndex = static_cast<float>(boneIndex);
+					const smTEXLINK *textureLink = face.lpTexLink;
+					for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+					{
+						vertex.uv[stage][0] = textureLink ? textureLink->u[corner]
+							: (stage == 0 ? face.t[corner].u : 0.0f);
+						vertex.uv[stage][1] = textureLink ? textureLink->v[corner]
+							: (stage == 0 ? face.t[corner].v : 0.0f);
+						if(textureLink)
+							textureLink = textureLink->NextTex;
+					}
+
+					const unsigned int nextIndex = static_cast<unsigned int>(vertices->size());
+					const auto inserted = uniqueVertices.emplace(vertex, nextIndex);
+					if(inserted.second)
+						vertices->push_back(vertex);
+					indices->push_back(inserted.first->second);
+				}
+				batches->back().indexCount += 3;
+			}
+		}
+
+		return !vertices->empty() && !indices->empty();
+	}
+
 	void BuildBonePaletteMatrix(const smMATRIX &m, const POINT3D &position, float *p, float scale)
 	{
 		// Reproduces smOBJ3D::WorldForm exactly: rotation coefficients are scaled by
@@ -282,8 +449,8 @@ namespace Render
 
 	const smTEXTUREHANDLE *ResolveBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage)
 	{
-		const smMATERIAL *material = batch.material;
-		if(stage >= batch.textureCount || stage >= kMaxMaterialTextureStages)
+		const smMATERIAL *material = batch.legacyMaterial;
+		if(stage >= batch.descriptor.textureCount || stage >= kMaxMaterialTextureStages)
 			return nullptr;
 		if(stage == 0 && material && material->TextureType == SMTEX_TYPE_ANIMATION && material->AnimTexCounter > 0)
 		{
@@ -312,7 +479,7 @@ namespace Render
 
 	unsigned int BatchBaseTextureStageCount(const MeshBatch &batch)
 	{
-		unsigned int count = std::min(batch.textureCount, kMaxMaterialTextureStages);
+		unsigned int count = std::min(batch.descriptor.textureCount, kMaxMaterialTextureStages);
 		for(unsigned int stage = 1; stage < count; ++stage)
 		{
 			const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, 0, stage);
@@ -324,7 +491,7 @@ namespace Render
 
 	int BatchSecondaryOpacityStage(const MeshBatch &batch)
 	{
-		const unsigned int count = std::min(batch.textureCount, kMaxMaterialTextureStages);
+		const unsigned int count = std::min(batch.descriptor.textureCount, kMaxMaterialTextureStages);
 		for(unsigned int stage = 1; stage < count; ++stage)
 		{
 			const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, 0, stage);
@@ -338,28 +505,24 @@ namespace Render
 
 	bool BatchUsesAlphaTest(const MeshBatch &batch, const smTEXTUREHANDLE *texture)
 	{
-		return batch.mapOpacity || TextureUsesOpacity(texture);
+		return batch.descriptor.mapOpacity || TextureUsesOpacity(texture);
 	}
 
 	bool BatchUsesLatePass(const MeshBatch &batch)
 	{
 		// Exact AddRendMaterialList contract: only material opacity and non-zero
 		// material transparency select the rear list. Blend mode does not reorder.
-		return batch.mapOpacity || batch.transparency != 0.0f;
+		return batch.descriptor.latePass;
 	}
 
 	bool BatchUsesRenderLatter(const MeshBatch &batch)
 	{
-		return batch.renderLatter;
+		return batch.descriptor.renderLatter;
 	}
 
-	int BatchBlendType(const MeshBatch &batch)
+	BlendMode BatchBlendMode(const MeshBatch &batch)
 	{
-		// SetD3DRendState selects the authored blend mode independently from alpha
-		// testing and transparency. Invalid file data falls back to normal alpha.
-		if (batch.blendType > SMMAT_BLEND_INVSHADOW)
-			return SMMAT_BLEND_ALPHA;
-		return static_cast<int>(batch.blendType);
+		return batch.descriptor.blendMode;
 	}
 
 	bool BatchWritesDepth(const MeshBatch &batch)
@@ -369,7 +532,7 @@ namespace Render
 		// (Transparency == 0) keep writing depth so they self-occlude correctly even
 		// though they are drawn in the late pass; only genuinely translucent surfaces
 		// (Transparency > 0.2) skip the depth write to avoid order-dependent Z-fighting.
-		return batch.transparency <= 0.2f;
+		return batch.descriptor.writesDepth;
 	}
 
 	void BatchTextureOffset(const MeshBatch &batch, unsigned int stage, DWORD renderTime, float *uOffset, float *vOffset)
@@ -379,7 +542,7 @@ namespace Render
 		if(vOffset)
 			*vOffset = 0.0f;
 
-		unsigned int state = stage < kMaxMaterialTextureStages ? batch.textureFormState[stage] : 0;
+		unsigned int state = stage < kMaxMaterialTextureStages ? batch.descriptor.textureFormState[stage] : 0;
 		if(!uOffset || !vOffset || !state)
 			return;
 
@@ -464,12 +627,12 @@ namespace Render
 		return true;
 	}
 
-	void SelectBatchPointLights(const FramePointLights &frameLights,
+	unsigned int SelectBatchPointLights(const FramePointLights &frameLights,
 		const MeshBatch *batch, const float *worldAnchor,
 		StageShaderConstants *constants)
 	{
 		if(!constants)
-			return;
+			return 0;
 
 		std::memset(constants->pointLightPositionRange, 0,
 			sizeof(constants->pointLightPositionRange));
@@ -478,7 +641,7 @@ namespace Render
 		std::memset(constants->pointLightParameters, 0,
 			sizeof(constants->pointLightParameters));
 		if((!batch || !batch->hasBounds) && !worldAnchor)
-			return;
+			return 0;
 
 		struct Candidate
 		{
@@ -539,6 +702,7 @@ namespace Render
 				light.color, sizeof(light.color));
 		}
 		constants->pointLightParameters[0] = static_cast<float>(selectedCount);
+		return selectedCount;
 	}
 
 	bool DecodeLegacyVertexNormal(const smVERTEX &vertex, bool endpoint, float *normal)

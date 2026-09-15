@@ -235,6 +235,14 @@ namespace Render
 				statisticsRejectedBatches_ += stats.rejectedBatches;
 				statisticsSubmittedDraws_ += stats.submittedDraws;
 				statisticsSubmittedTriangles_ += stats.submittedTriangles;
+				statisticsPointLightsTested_ += stats.pointLightsTested;
+				statisticsPointLightsSelected_ += stats.pointLightsSelected;
+				statisticsConstantBufferUpdates_ += stats.constantBufferUpdates;
+				statisticsConstantBufferBytes_ += stats.constantBufferBytes;
+				statisticsActorPaletteUpdates_ += stats.actorPaletteUpdates;
+				statisticsActorPaletteBytes_ += stats.actorPaletteBytes;
+				statisticsTextureBindings_ += stats.textureBindings;
+				statisticsPipelineStateChanges_ += stats.pipelineStateChanges;
 				statisticsStageSubmissions_ += stageSubmissions_;
 				statisticsActorSubmissions_ += actorSubmissions_;
 				statisticsUiCommands_ += uiCommands;
@@ -246,11 +254,18 @@ namespace Render
 				{
 					const double scale = 1.0 / static_cast<double>(statisticsFrames_);
 					Log::getInstance()->output(LOG_DEBUG,
-						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f uiCommands=%.2f textureBytes=%llu",
+						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f uiCommands=%.2f textureBytes=%llu",
 						statisticsFrames_, statisticsRenderMs_ * scale, statisticsMaxRenderMs_,
 						statisticsStageSubmissions_ * scale, statisticsActorSubmissions_ * scale,
 						statisticsSubmittedDraws_ * scale, statisticsTestedBatches_ * scale,
 						statisticsRejectedBatches_ * scale, statisticsSubmittedTriangles_ * scale,
+						statisticsPointLightsTested_ * scale, statisticsPointLightsSelected_ * scale,
+						statisticsConstantBufferUpdates_ * scale,
+						statisticsConstantBufferBytes_ * scale / 1024.0,
+						statisticsActorPaletteUpdates_ * scale,
+						statisticsActorPaletteBytes_ * scale / 1024.0,
+						statisticsTextureBindings_ * scale,
+						statisticsPipelineStateChanges_ * scale,
 						statisticsUiCommands_ * scale,
 						static_cast<unsigned long long>(textureCache_.ResidentBytes()));
 					statisticsFrames_ = 0;
@@ -258,6 +273,14 @@ namespace Render
 					statisticsRejectedBatches_ = 0;
 					statisticsSubmittedDraws_ = 0;
 					statisticsSubmittedTriangles_ = 0;
+					statisticsPointLightsTested_ = 0;
+					statisticsPointLightsSelected_ = 0;
+					statisticsConstantBufferUpdates_ = 0;
+					statisticsConstantBufferBytes_ = 0;
+					statisticsActorPaletteUpdates_ = 0;
+					statisticsActorPaletteBytes_ = 0;
+					statisticsTextureBindings_ = 0;
+					statisticsPipelineStateChanges_ = 0;
 					statisticsStageSubmissions_ = 0;
 					statisticsActorSubmissions_ = 0;
 					statisticsUiCommands_ = 0;
@@ -457,6 +480,14 @@ namespace Render
 		std::uint64_t statisticsRejectedBatches_ = 0;
 		std::uint64_t statisticsSubmittedDraws_ = 0;
 		std::uint64_t statisticsSubmittedTriangles_ = 0;
+		std::uint64_t statisticsPointLightsTested_ = 0;
+		std::uint64_t statisticsPointLightsSelected_ = 0;
+		std::uint64_t statisticsConstantBufferUpdates_ = 0;
+		std::uint64_t statisticsConstantBufferBytes_ = 0;
+		std::uint64_t statisticsActorPaletteUpdates_ = 0;
+		std::uint64_t statisticsActorPaletteBytes_ = 0;
+		std::uint64_t statisticsTextureBindings_ = 0;
+		std::uint64_t statisticsPipelineStateChanges_ = 0;
 		std::uint64_t statisticsStageSubmissions_ = 0;
 		std::uint64_t statisticsActorSubmissions_ = 0;
 		std::uint64_t statisticsUiCommands_ = 0;

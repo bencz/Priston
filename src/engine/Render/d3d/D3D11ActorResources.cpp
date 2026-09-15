@@ -1,7 +1,5 @@
 #include "Render/d3d/D3D11ActorResources.h"
 
-#include <map>
-
 #include "smLib3d/smType.h"
 
 namespace Priston
@@ -107,133 +105,34 @@ namespace Render
 		boneLighting_.clear();
 		skinnedIndexCount_ = 0;
 
-		if(pattern.nObj3d <= 0)
-			return false;
-
 		std::vector<SkinnedVertex> vertices;
 		std::vector<unsigned int> indices;
-		std::map<smOBJ3D *, int> boneSlot;
-		int currentMaterial = -1;
-
-		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
-		{
-			if (!pattern.IsObjectSelected(objectIndex))
-			{
-				continue;
-			}
-			smOBJ3D *object = pattern.obj3d[objectIndex];
-			if(!object || !object->Vertex || !object->Face || object->nVertex <= 0 || object->nFace <= 0)
-				continue;
-
-			for(int faceIndex = 0; faceIndex < object->nFace; ++faceIndex)
-			{
-				const smFACE &face = object->Face[faceIndex];
-				bool validFace = true;
-				for(int corner = 0; corner < 3; ++corner)
-				{
-					if(face.v[corner] >= object->nVertex)
-					{
-						validFace = false;
-						break;
-					}
-				}
-				if(!validFace)
-					continue;
-
-				int materialIndex = face.v[3];
-				if(materialIndex != currentMaterial)
-				{
-					MeshBatch batch;
-					batch.firstIndex = (unsigned int)indices.size();
-					batch.indexCount = 0;
-					FillMeshBatchMaterial(&batch, pattern.smMaterialGroup, materialIndex);
-					skinnedBatches_.push_back(batch);
-					currentMaterial = materialIndex;
-				}
-
-				unsigned int baseVertex = (unsigned int)vertices.size();
-				for(int corner = 0; corner < 3; ++corner)
-				{
-					int origVertex = face.v[corner];
-
-					// Which bone transforms this vertex: the per-vertex physique bone
-					// for skinned objects, else the object itself (rigid). This mirrors
-					// the matrix selection in smOBJ3D::WorldForm (position uses mWorld).
-					smOBJ3D *bone = (object->Physique && object->Physique[origVertex]) ? object->Physique[origVertex] : object;
-
-					int boneIndex;
-					std::map<smOBJ3D *, int>::iterator it = boneSlot.find(bone);
-					if(it == boneSlot.end())
-					{
-						boneIndex = (int)bones_.size();
-						if(boneIndex < static_cast<int>(kMaxSkinningBones))
-						{
-							boneSlot.insert(std::make_pair(bone, boneIndex));
-							bones_.push_back(bone);
-						}
-						else
-						{
-							paletteOverflow_ = true;
-							skinnedBatches_.clear();
-							bones_.clear();
-							return false;
-						}
-					}
-					else
-					{
-						boneIndex = it->second;
-					}
-
-					SkinnedVertex vertex;
-					vertex.position[0] = FixedToWorldF(object->Vertex[origVertex].x);
-					vertex.position[1] = FixedToWorldF(object->Vertex[origVertex].y);
-					vertex.position[2] = FixedToWorldF(object->Vertex[origVertex].z);
-					BuildActorVertexNormal(object->Vertex[origVertex],
-						object->HasNormalEndpoints(), vertex.normal);
-					vertex.boneIndex = (unsigned int)boneIndex;
-					const smTEXLINK *textureLink = face.lpTexLink;
-					for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-					{
-						vertex.uv[stage][0] = textureLink ? textureLink->u[corner]
-							: (stage == 0 ? face.t[corner].u : 0.0f);
-						vertex.uv[stage][1] = textureLink ? textureLink->v[corner]
-							: (stage == 0 ? face.t[corner].v : 0.0f);
-						if(textureLink) textureLink = textureLink->NextTex;
-					}
-
-					vertices.push_back(vertex);
-					indices.push_back(baseVertex + (unsigned int)corner);
-				}
-
-				skinnedBatches_.back().indexCount += 3;
-			}
-		}
-
-		if(vertices.empty() || indices.empty())
+		if(!BuildSkinnedMeshSource(pattern, &vertices, &indices,
+			&skinnedBatches_, &bones_, &paletteOverflow_))
 			return false;
 
 		D3D11_BUFFER_DESC vertexDesc = {};
 		vertexDesc.Usage = D3D11_USAGE_IMMUTABLE;
-		vertexDesc.ByteWidth = (UINT)(vertices.size() * sizeof(SkinnedVertex));
+		vertexDesc.ByteWidth = static_cast<UINT>(vertices.size() * sizeof(SkinnedVertex));
 		vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 		D3D11_SUBRESOURCE_DATA vertexData = {};
-		vertexData.pSysMem = &vertices[0];
+		vertexData.pSysMem = vertices.data();
 		if(FAILED(device->CreateBuffer(&vertexDesc, &vertexData, &skinnedVertexBuffer_)))
 			return false;
 
 		D3D11_BUFFER_DESC indexDesc = {};
 		indexDesc.Usage = D3D11_USAGE_IMMUTABLE;
-		indexDesc.ByteWidth = (UINT)(indices.size() * sizeof(unsigned int));
+		indexDesc.ByteWidth = static_cast<UINT>(indices.size() * sizeof(unsigned int));
 		indexDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
 		D3D11_SUBRESOURCE_DATA indexData = {};
-		indexData.pSysMem = &indices[0];
+		indexData.pSysMem = indices.data();
 		if(FAILED(device->CreateBuffer(&indexDesc, &indexData, &skinnedIndexBuffer_)))
 		{
 			ReleaseCom(&skinnedVertexBuffer_);
 			return false;
 		}
 
-		skinnedIndexCount_ = (unsigned int)indices.size();
+		skinnedIndexCount_ = static_cast<unsigned int>(indices.size());
 		paletteData_.assign(bones_.size() * 16, 0.0f);
 		boneLighting_.assign(bones_.size(), ActorBoneLighting{});
 		return true;
@@ -497,14 +396,14 @@ namespace Render
 
 				for (size_t i = 0; i < batches.size(); ++i)
 				{
-					for(unsigned int stage = 0; stage < batches[i].textureCount && stage < kMaxMaterialTextureStages; ++stage)
+					for(unsigned int stage = 0; stage < batches[i].descriptor.textureCount && stage < kMaxMaterialTextureStages; ++stage)
 					{
 						const smTEXTUREHANDLE *texture = ResolveBatchTexture(batches[i], renderTime, stage);
 						resolvedTextures_[i].stages[stage] = texture;
 						if(texture)
 							batchTextures_[i].stages[stage] = textureCache->Load(device, context, texture, this);
 					}
-					if (batches[i].animatedTexture)
+					if (batches[i].descriptor.animatedTexture)
 					{
 						animatedBatchIndices_.push_back(i);
 					}

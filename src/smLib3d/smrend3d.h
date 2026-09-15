@@ -1,6 +1,8 @@
 #ifndef _SMREND3D_H_
 #define _SMREND3D_H_
 
+#include <cstdint>
+
 //D3D의 TLVERTEX 멀티 텍스쳐 포맷
 struct D3DTLVERTEX8 {
     float sx, sy, sz;
@@ -121,7 +123,8 @@ public:
 	//######################################################################################
 
 	smRENDLIGHT		smRendLight[REND_LIGHT_MAX];	//렌더링용 빛
-	int	nRendLight;									//렌더링할 빛의 수
+	int	nRendLight;
+	std::uint64_t lightStateRevision_;
 
 
 	DWORD SumCount;							// 렌더링 첵크 카운터 
@@ -194,6 +197,11 @@ public:
 	int	AddDynamicLight( int x, int y, int z, int r, int g, int b, int a, int Range );
 	// 빛을 모두 제거 한다
 	int ClearLight();
+
+	// Version owned by the real legacy light source. Modern backends use it
+	// to avoid rebuilding identical GPU light input for every actor.
+	void MarkLightStateDirty();
+	std::uint64_t LightStateRevision() const;
 
 	// 좌표를 2D 영역으로 변환하여 돌려준다  
 	int GetRect2D ( int x, int y, int z, int width, int height, RECT *Rect , POINT *Pos=0 );

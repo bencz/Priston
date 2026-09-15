@@ -167,6 +167,27 @@ struct BridgeState
         int faceCount = 0;
     };
     std::unordered_map<smSTAGE3D*, std::unique_ptr<StageEntry>> stages;
+	struct FrameLightCache
+	{
+		std::uint64_t revision = std::numeric_limits<std::uint64_t>::max();
+		Priston::Render::FramePointLights lights{};
+	};
+	FrameLightCache frameLightCache[2];
+	struct ProjectionCache
+	{
+		bool valid = false;
+		int mode = 0;
+		POINT3D camera{};
+		POINT3D cameraAngle{};
+		smMATRIX cameraMatrix{};
+		int width = 0;
+		int height = 0;
+		int centerX = 0;
+		int centerY = 0;
+		bool projectZoom = false;
+		float worldViewProjection[16] = {};
+	};
+	ProjectionCache projectionCache;
 };
 
 BridgeState bridge;
@@ -285,29 +306,55 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 
     Priston::Render::StageShaderConstants constants{};
     constexpr float kPi = 3.14159265358979323846f;
+	const int width = bridge.owner->GetScreenWidth();
+	const int height = bridge.owner->GetScreenHeight();
+	const int projectionMode = cameraMatrix ? 2 : (smRender.CameraPosiMask ? 1 : 0);
+	smMATRIX projectionCamera{};
 	if(cameraMatrix)
 	{
-		smMATRIX legacyCamera{};
-		static_assert(sizeof(legacyCamera) == sizeof(*cameraMatrix), "Legacy camera matrix layouts differ");
-		std::memcpy(&legacyCamera, cameraMatrix, sizeof(legacyCamera));
-		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
-			constants.worldViewProjection, camera,
-			legacyCamera, static_cast<float>(wfONE),
-			bridge.owner->GetScreenWidth(), bridge.owner->GetScreenHeight(),
-			kPi / 4.4f, 20.0f, 4000.0f);
+		static_assert(sizeof(projectionCamera) == sizeof(*cameraMatrix), "Legacy camera matrix layouts differ");
+		std::memcpy(&projectionCamera, cameraMatrix, sizeof(projectionCamera));
 	}
-	else if(smRender.CameraPosiMask)
+	else if(projectionMode == 1)
+	{
+		projectionCamera = smRender.mCamera;
+	}
+
+	BridgeState::ProjectionCache &projection = bridge.projectionCache;
+	const bool sameCamera = projection.camera.x == camera.x &&
+		projection.camera.y == camera.y && projection.camera.z == camera.z;
+	const bool sameAngle = projection.cameraAngle.x == cameraAngle.x &&
+		projection.cameraAngle.y == cameraAngle.y && projection.cameraAngle.z == cameraAngle.z;
+	const bool sameMatrix = projectionMode == 0 ||
+		std::memcmp(&projection.cameraMatrix, &projectionCamera, sizeof(projectionCamera)) == 0;
+	const bool reuseProjection = projection.valid && projection.mode == projectionMode &&
+		sameCamera && (projectionMode != 0 || sameAngle) && sameMatrix &&
+		projection.width == width && projection.height == height &&
+		projection.centerX == MidX && projection.centerY == MidY &&
+		projection.projectZoom == (g_IsDxProjectZoomIn != FALSE);
+	if(reuseProjection)
+	{
+		std::memcpy(constants.worldViewProjection, projection.worldViewProjection,
+			sizeof(constants.worldViewProjection));
+	}
+	else if(cameraMatrix)
 	{
 		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
-			constants.worldViewProjection, camera, smRender.mCamera,
-			static_cast<float>(1 << (FLOATNS + 3)),
-			bridge.owner->GetScreenWidth(), bridge.owner->GetScreenHeight(),
+			constants.worldViewProjection, camera,
+			projectionCamera, static_cast<float>(wfONE), width, height,
+			kPi / 4.4f, 20.0f, 4000.0f);
+	}
+	else if(projectionMode == 1)
+	{
+		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
+			constants.worldViewProjection, camera, projectionCamera,
+			static_cast<float>(1 << (FLOATNS + 3)), width, height,
 			kPi / 4.4f, 20.0f, 4000.0f);
 	}
 	else
 	{
 		Priston::Render::BuildWorldViewProjection(constants.worldViewProjection,
-			camera, target, bridge.owner->GetScreenWidth(), bridge.owner->GetScreenHeight(),
+			camera, target, width, height,
 			kPi / 4.4f, 20.0f, 4000.0f);
 	}
 
@@ -315,10 +362,8 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 	// MidX/MidY. Keep modern actor meshes on that same contract. With row-vector
 	// matrices, adding centreOffset * clipW to clip X/Y is a post-projection
 	// translation and does not change depth or perspective.
-	if(!g_IsDxProjectZoomIn)
+	if(!reuseProjection && !g_IsDxProjectZoomIn)
 	{
-		const int width = bridge.owner->GetScreenWidth();
-		const int height = bridge.owner->GetScreenHeight();
 		if(width > 0 && height > 0 && (MidX != width / 2 || MidY != height / 2))
 		{
 			const float offsetX = (2.0f * static_cast<float>(MidX) /
@@ -332,6 +377,21 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 				constants.worldViewProjection[row * 4 + 1] += offsetY * clipW;
 			}
 		}
+	}
+	if(!reuseProjection)
+	{
+		projection.valid = true;
+		projection.mode = projectionMode;
+		projection.camera = camera;
+		projection.cameraAngle = cameraAngle;
+		projection.cameraMatrix = projectionCamera;
+		projection.width = width;
+		projection.height = height;
+		projection.centerX = MidX;
+		projection.centerY = MidY;
+		projection.projectZoom = g_IsDxProjectZoomIn != FALSE;
+		std::memcpy(projection.worldViewProjection, constants.worldViewProjection,
+			sizeof(projection.worldViewProjection));
 	}
     // GeomVertex2D adds these signed byte-domain values before SetRendColor
     // splits 0..255 into diffuse and 256..511 into specular. Do not normalize or
@@ -367,9 +427,16 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
     return constants;
 }
 
-Priston::Render::FramePointLights CaptureFramePointLights()
+const Priston::Render::FramePointLights& CaptureFramePointLights()
 {
-	Priston::Render::FramePointLights result{};
+	const bool includeObjectLights = smRender.bApplyRendObjLight != FALSE;
+	BridgeState::FrameLightCache &cache = bridge.frameLightCache[includeObjectLights ? 1 : 0];
+	const std::uint64_t revision = smRender.LightStateRevision();
+	if(cache.revision == revision)
+		return cache.lights;
+
+	cache.lights = {};
+	Priston::Render::FramePointLights &result = cache.lights;
 	const auto append = [&result](const smRENDLIGHT *lights, int count)
 	{
 		if(!lights || count <= 0)
@@ -396,9 +463,10 @@ Priston::Render::FramePointLights CaptureFramePointLights()
 	};
 
 	append(smRender.smRendLight, smRender.nRendLight);
-	if(smRender.bApplyRendObjLight)
+	if(includeObjectLights)
 		append(smRender.smRendObjLight, smRender.nRendObjLight);
-	return result;
+	cache.revision = revision;
+	return cache.lights;
 }
 
 int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
@@ -425,7 +493,7 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
         return FALSE;
 
     const auto constants = BuildSceneConstants(*camera, *cameraAngle);
-    const auto frameLights = CaptureFramePointLights();
+    const auto &frameLights = CaptureFramePointLights();
     const float worldAnchor[3] = {
         static_cast<float>(pattern->Posi.x) / static_cast<float>(fONE),
         static_cast<float>(pattern->Posi.y) / static_cast<float>(fONE),
@@ -510,7 +578,7 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
     if(!bridge.modern->UpdateStageTextures(entry.resources, renderTime))
         return FALSE;
     const auto constants = BuildSceneConstants(camera, cameraAngle, cameraMatrix);
-    const auto frameLights = CaptureFramePointLights();
+    const auto &frameLights = CaptureFramePointLights();
     const bool depthWriteEnabled = bridge.owner->GetRenderState(
         D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
     bridge.modern->DrawMesh(entry.resources, constants, frameLights,
@@ -549,7 +617,7 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
         return FALSE;
 
     auto constants = BuildSceneConstants(*camera, *cameraAngle);
-    const auto frameLights = CaptureFramePointLights();
+    const auto &frameLights = CaptureFramePointLights();
     const float worldAnchor[3] = {
         static_cast<float>(object->Posi.x) / static_cast<float>(fONE),
         static_cast<float>(object->Posi.y) / static_cast<float>(fONE),
@@ -1332,6 +1400,9 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     bridge.modern = &impl_->modern;
     bridge.drawList = &impl_->legacyUi;
     bridge.owner = this;
+	bridge.projectionCache.valid = false;
+	for(auto &cache : bridge.frameLightCache)
+		cache.revision = std::numeric_limits<std::uint64_t>::max();
     smSetStageObjectRenderCallbacks(&DrawStageObject, &ReleaseStageObjectResources);
     smSetPatternReleaseCallback(&ReleasePatternResources);
     smSetStageReleaseCallback(&ReleaseStageResources);

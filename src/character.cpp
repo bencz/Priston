@@ -7315,6 +7315,7 @@ int smCHAR::Draw()
 
 		if ( smRender.nRendLight>0 && smRender.smRendLight[0].Range==DarkLightRange ) {
 			smRender.smRendLight[0].Range = 0;
+			smRender.MarkLightStateDirty();
 			nl = 1;
 		}
 		else
@@ -7491,8 +7492,11 @@ int smCHAR::Draw()
 		smRender.Color_G = cg;
 		smRender.Color_B = cb;
 		smRender.Color_A = ca;
-		if ( nl ) 
+		if ( nl )
+		{
 			smRender.smRendLight[0].Range=DarkLightRange;
+			smRender.MarkLightStateDirty();
+		}
 		smRender.DistortionMesh = FALSE;
 		return TRUE;
 	}
@@ -7854,8 +7858,11 @@ rendSkip:
 	smRender.Color_G = cg;
 	smRender.Color_B = cb;
 	smRender.Color_A = ca;
-	if (nl) 
+	if (nl)
+	{
 		smRender.smRendLight[0].Range=DarkLightRange;
+		smRender.MarkLightStateDirty();
+	}
 	smRender.DistortionMesh = FALSE;
 
 	return TRUE;

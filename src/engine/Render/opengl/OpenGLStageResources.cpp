@@ -34,11 +34,11 @@ namespace Render
 		unsigned int maximumTextureStages = 0;
 		for(const MeshBatch &batch : stageMesh.Batches())
 		{
-			authoredTextureStages += batch.textureCount;
-			if(batch.textureCount > 1)
+			authoredTextureStages += batch.descriptor.textureCount;
+			if(batch.descriptor.textureCount > 1)
 				++multiTextureBatches;
-			if(batch.textureCount > maximumTextureStages)
-				maximumTextureStages = batch.textureCount;
+			if(batch.descriptor.textureCount > maximumTextureStages)
+				maximumTextureStages = batch.descriptor.textureCount;
 		}
 		Log::getInstance()->output(LOG_DEBUG,
 			"OpenGL stage resources uploaded: vertices=%u indices=%u batches=%u "
@@ -67,9 +67,9 @@ namespace Render
 			// GPU texture uploads are streamed in below across frames.
 			for(size_t i = 0; i < batches.size(); ++i)
 			{
-				for(unsigned int stage = 0; stage < batches[i].textureCount && stage < kMaxMaterialTextureStages; ++stage)
+				for(unsigned int stage = 0; stage < batches[i].descriptor.textureCount && stage < kMaxMaterialTextureStages; ++stage)
 					resolvedTextures_[i].stages[stage] = ResolveBatchTexture(batches[i], renderTime, stage);
-				if(batches[i].animatedTexture)
+				if(batches[i].descriptor.animatedTexture)
 					animatedBatchIndices_.push_back(i);
 			}
 			textureLoadCursor_ = 0;
@@ -88,7 +88,7 @@ namespace Render
 		{
 			const size_t batchIndex = textureLoadCursor_ / kMaxMaterialTextureStages;
 			const unsigned int stage = static_cast<unsigned int>(textureLoadCursor_ % kMaxMaterialTextureStages);
-			if(stage >= batches[batchIndex].textureCount)
+			if(stage >= batches[batchIndex].descriptor.textureCount)
 				continue;
 			const smTEXTUREHANDLE *texture = resolvedTextures_[batchIndex].stages[stage];
 			if (texture)

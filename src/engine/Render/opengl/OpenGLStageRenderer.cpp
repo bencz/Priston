@@ -144,14 +144,14 @@ vec3 ApplyTextureOperation(float encoded, vec3 textureColor, vec3 currentColor)
 {
     int operation = int(encoded + 0.5);
     vec3 result = textureColor * currentColor;
-    if(operation == 2) result = textureColor;
-    else if(operation == 3) result = currentColor;
-    else if(operation == 5) result = textureColor * currentColor * 2.0;
-    else if(operation == 6) result = textureColor * currentColor * 4.0;
-    else if(operation == 7) result = textureColor + currentColor;
-    else if(operation == 8) result = textureColor + currentColor - vec3(0.5);
-    else if(operation == 9) result = (textureColor + currentColor - vec3(0.5)) * 2.0;
-    else if(operation == 10) result = textureColor - currentColor;
+    if(operation == 1) result = textureColor;
+    else if(operation == 2) result = currentColor;
+    else if(operation == 3) result = textureColor * currentColor * 2.0;
+    else if(operation == 4) result = textureColor * currentColor * 4.0;
+    else if(operation == 5) result = textureColor + currentColor;
+    else if(operation == 6) result = textureColor + currentColor - vec3(0.5);
+    else if(operation == 7) result = (textureColor + currentColor - vec3(0.5)) * 2.0;
+    else if(operation == 8) result = textureColor - currentColor;
     return clamp(result, vec3(0.0), vec3(1.0));
 }
 
@@ -376,35 +376,37 @@ bool CheckShader(GLuint shader, const char *label)
 		return true;
 	}
 
-	void SetBlendState(int blendType)
+	void SetBlendState(Priston::Render::BlendMode blendMode)
 	{
-		switch(blendType)
+		using Priston::Render::BlendMode;
+		switch(blendMode)
 		{
-		case SMMAT_BLEND_NONE:
+		case BlendMode::Opaque:
 			glDisable(GL_BLEND);
 			glBlendFunc(GL_ONE, GL_ZERO);
 			break;
-		case SMMAT_BLEND_COLOR:
+		case BlendMode::Color:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR);
 			break;
-		case SMMAT_BLEND_SHADOW:
+		case BlendMode::Shadow:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_ZERO, GL_SRC_COLOR);
 			break;
-		case SMMAT_BLEND_LAMP:
+		case BlendMode::Additive:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 			break;
-		case SMMAT_BLEND_ADDCOLOR:
+		case BlendMode::AdditiveColor:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_COLOR, GL_ONE);
 			break;
-		case SMMAT_BLEND_INVSHADOW:
+		case BlendMode::InverseShadow:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
 			break;
-		case SMMAT_BLEND_ALPHA:
+		case BlendMode::Alpha:
+		case BlendMode::Count:
 		default:
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -414,7 +416,8 @@ bool CheckShader(GLuint shader, const char *label)
 
 	bool BindMaterialTextureStages(const Priston::Render::MeshBatch &batch, DWORD renderTime,
 		const Priston::Render::OpenGLBatchTextureSet *textures,
-		Priston::Render::StageShaderConstants *constants, int opacityStage = -1)
+		Priston::Render::StageShaderConstants *constants, GLuint *boundTextures,
+		Priston::Render::DrawStatistics *statistics, int opacityStage = -1)
 	{
 		using namespace Priston::Render;
 		if(!textures || !constants)
@@ -444,28 +447,49 @@ bool CheckShader(GLuint shader, const char *label)
 
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
-			glActiveTexture(GL_TEXTURE0 + stage);
-			glBindTexture(GL_TEXTURE_2D, enabled[stage] ? textures->stages[stage] : 0);
+			const GLuint textureId = enabled[stage] ? textures->stages[stage] : 0;
+			if(!boundTextures || boundTextures[stage] != textureId)
+			{
+				glActiveTexture(GL_TEXTURE0 + stage);
+				glBindTexture(GL_TEXTURE_2D, textureId);
+				if(boundTextures)
+					boundTextures[stage] = textureId;
+				if(statistics)
+					++statistics->textureBindings;
+			}
 			float uOffset = 0.0f;
 			float vOffset = 0.0f;
 			if(enabled[stage])
 				BatchTextureOffset(batch, stage, renderTime, &uOffset, &vOffset);
-			const unsigned int operation = opacityStage >= 0 ? D3DTOP_MODULATE
-				: batch.textureStageOperation[stage];
+			const TextureOperation operation = opacityStage >= 0 ? TextureOperation::Modulate
+				: batch.descriptor.textureOperation[stage];
 			constants->textureStages[stage][0] = uOffset;
 			constants->textureStages[stage][1] = vOffset;
 			constants->textureStages[stage][2] = enabled[stage] ? 1.0f : 0.0f;
 			constants->textureStages[stage][3] = enabled[stage]
-				? static_cast<float>(operation) : 0.0f;
+				? static_cast<float>(static_cast<unsigned int>(operation)) : 0.0f;
 		}
 		glActiveTexture(GL_TEXTURE0);
 		return true;
 	}
 
-	void UploadUniformBuffer(GLuint buffer, const void *data, GLsizeiptr size)
+	void UploadUniformBuffer(GLuint buffer, const void *data, GLsizeiptr size,
+		Priston::Render::DrawStatistics *statistics, bool actorPalette = false)
 	{
 		glBindBuffer(GL_UNIFORM_BUFFER, buffer);
 		glBufferSubData(GL_UNIFORM_BUFFER, 0, size, data);
+		if(!statistics)
+			return;
+		if(actorPalette)
+		{
+			++statistics->actorPaletteUpdates;
+			statistics->actorPaletteBytes += static_cast<std::uint64_t>(size);
+		}
+		else
+		{
+			++statistics->constantBufferUpdates;
+			statistics->constantBufferBytes += static_cast<std::uint64_t>(size);
+		}
 	}
 }
 
@@ -692,12 +716,13 @@ namespace Render
 		if (batches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
-			SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
+			statistics_.pointLightsSelected += SelectBatchPointLights(
+				frameLights, nullptr, nullptr, &drawConstants);
 			drawConstants.alphaRef = 0.0f;
 			memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants));
+			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
 			glDepthMask(depthWriteEnabled ? GL_TRUE : GL_FALSE);
-			SetBlendState(SMMAT_BLEND_NONE);
+			SetBlendState(BlendMode::Opaque);
 			const void *indexOffset = nullptr;
 			++statistics_.submittedDraws;
 			statistics_.submittedTriangles += mesh.IndexCount() / 3;
@@ -713,6 +738,13 @@ namespace Render
 			return;
 		}
 
+		GLuint boundTextures[kMaxMaterialTextureStages];
+		for(GLuint &texture : boundTextures)
+			texture = ~GLuint(0);
+		BlendMode lastBlendMode = BlendMode::Count;
+		int lastDepthWrite = -1;
+		CullMode lastCullMode = static_cast<CullMode>(~0u);
+
 		// smRENDER3D collects ordinary materials first, walks its rear list in
 		// reverse registration order, then repeats both groups for render_latter.
 		// Preserve that contract because layered fog/fire is order dependent.
@@ -727,6 +759,10 @@ namespace Render
 				{
 					continue;
 				}
+				const bool latePass = BatchUsesLatePass(batch);
+				const bool renderLatter = BatchUsesRenderLatter(batch);
+				if(latePass != reverse || renderLatter != (pass >= 2))
+					continue;
 
 				const OpenGLBatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
@@ -738,34 +774,43 @@ namespace Render
 					continue;
 
 				bool alphaTest = BatchUsesAlphaTest(batch, texture);
-				bool latePass = BatchUsesLatePass(batch);
-				const bool renderLatter = BatchUsesRenderLatter(batch);
-				if (latePass != reverse || renderLatter != (pass >= 2))
-				{
-					continue;
-				}
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
 				}
 				StageShaderConstants drawConstants = constants;
-				SelectBatchPointLights(frameLights, &batch, nullptr, &drawConstants);
+				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-				if(!BindMaterialTextureStages(batch, renderTime, textures, &drawConstants))
+				if(!BindMaterialTextureStages(batch, renderTime, textures, &drawConstants,
+					boundTextures, &statistics_))
 					continue;
-				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants));
+				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
 
-				int blendType = BatchBlendType(batch);
-				if (blendType < 0 || blendType >= 7)
+				const BlendMode blendMode = BatchBlendMode(batch);
+				if(blendMode != lastBlendMode)
 				{
-					blendType = SMMAT_BLEND_ALPHA;
+					SetBlendState(blendMode);
+					lastBlendMode = blendMode;
+					++statistics_.pipelineStateChanges;
 				}
-				SetBlendState(blendType);
-				glDepthMask(depthWriteEnabled && BatchWritesDepth(batch) ? GL_TRUE : GL_FALSE);
-				if(batch.twoSided)
-					glDisable(GL_CULL_FACE);
-				else
-					glEnable(GL_CULL_FACE);
+				const int depthWrite = depthWriteEnabled && BatchWritesDepth(batch) ? 1 : 0;
+				if(depthWrite != lastDepthWrite)
+				{
+					glDepthMask(depthWrite ? GL_TRUE : GL_FALSE);
+					lastDepthWrite = depthWrite;
+					++statistics_.pipelineStateChanges;
+				}
+				if(batch.descriptor.cullMode != lastCullMode)
+				{
+					if(batch.descriptor.cullMode == CullMode::None)
+						glDisable(GL_CULL_FACE);
+					else
+						glEnable(GL_CULL_FACE);
+					lastCullMode = batch.descriptor.cullMode;
+					++statistics_.pipelineStateChanges;
+				}
 
 				const void *indexOffset = reinterpret_cast<const void *>(static_cast<size_t>(batch.firstIndex) * sizeof(unsigned int));
 				++statistics_.submittedDraws;
@@ -774,10 +819,15 @@ namespace Render
 
 				const int opacityStage = BatchSecondaryOpacityStage(batch);
 				if(opacityStage >= 0 && BindMaterialTextureStages(batch, renderTime, textures,
-					&drawConstants, opacityStage))
+					&drawConstants, boundTextures, &statistics_, opacityStage))
 				{
-					SetBlendState(SMMAT_BLEND_ALPHA);
-					UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants));
+					if(lastBlendMode != BlendMode::Alpha)
+					{
+						SetBlendState(BlendMode::Alpha);
+						lastBlendMode = BlendMode::Alpha;
+						++statistics_.pipelineStateChanges;
+					}
+					UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
@@ -827,11 +877,13 @@ namespace Render
 		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
 		glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
 		UploadUniformBuffer(bonePaletteBuffer_, palette,
-			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)));
+			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
 		UploadUniformBuffer(actorLightingBuffer_, boneLighting,
-			static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)));
+			static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)), &statistics_, true);
 		StageShaderConstants actorConstants = constants;
-		SelectBatchPointLights(frameLights, nullptr, worldAnchor, &actorConstants);
+		statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+		statistics_.pointLightsSelected += SelectBatchPointLights(
+			frameLights, nullptr, worldAnchor, &actorConstants);
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);
 
@@ -840,15 +892,22 @@ namespace Render
 		glEnableVertexAttribArray((GLuint)skinnedPositionAttribute_);
 		glEnableVertexAttribArray((GLuint)skinnedNormalAttribute_);
 		glEnableVertexAttribArray((GLuint)skinnedBoneIndexAttribute_);
-		glVertexAttribPointer((GLuint)skinnedPositionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, position));
-		glVertexAttribPointer((GLuint)skinnedNormalAttribute_, 4, GL_FLOAT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, normal));
-		glVertexAttribPointer((GLuint)skinnedBoneIndexAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, boneIndex));
+		glVertexAttribPointer((GLuint)skinnedPositionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(SkinnedVertex), (const void *)offsetof(SkinnedVertex, position));
+		glVertexAttribPointer((GLuint)skinnedNormalAttribute_, 4, GL_FLOAT, GL_FALSE, sizeof(SkinnedVertex), (const void *)offsetof(SkinnedVertex, normal));
+		glVertexAttribPointer((GLuint)skinnedBoneIndexAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(SkinnedVertex), (const void *)offsetof(SkinnedVertex, boneIndex));
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			glEnableVertexAttribArray(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]));
 			glVertexAttribPointer(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]), 2, GL_FLOAT, GL_FALSE,
-				sizeof(GLSkinnedVertex), reinterpret_cast<const void *>(offsetof(GLSkinnedVertex, uv) + stage * sizeof(float) * 2));
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, uv) + stage * sizeof(float) * 2));
 		}
+
+		GLuint boundTextures[kMaxMaterialTextureStages];
+		for(GLuint &texture : boundTextures)
+			texture = ~GLuint(0);
+		BlendMode lastBlendMode = BlendMode::Count;
+		int lastDepthWrite = -1;
+		CullMode lastCullMode = static_cast<CullMode>(~0u);
 
 		for(int pass = 0; pass < 4; ++pass)
 		{
@@ -861,6 +920,10 @@ namespace Render
 				{
 					continue;
 				}
+				const bool latePass = BatchUsesLatePass(batch);
+				const bool renderLatter = BatchUsesRenderLatter(batch);
+				if(latePass != reverse || renderLatter != (pass >= 2))
+					continue;
 
 				const OpenGLBatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
@@ -870,12 +933,6 @@ namespace Render
 					continue;
 
 				bool alphaTest = BatchUsesAlphaTest(batch, texture);
-				bool latePass = BatchUsesLatePass(batch);
-				const bool renderLatter = BatchUsesRenderLatter(batch);
-				if (latePass != reverse || renderLatter != (pass >= 2))
-				{
-					continue;
-				}
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
@@ -883,19 +940,34 @@ namespace Render
 
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-				if(!BindMaterialTextureStages(batch, renderTime, textures, &drawConstants))
+				if(!BindMaterialTextureStages(batch, renderTime, textures, &drawConstants,
+					boundTextures, &statistics_))
 					continue;
-				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants));
+				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
 
-				int blendType = BatchBlendType(batch);
-				if(blendType < 0 || blendType >= 7)
-					blendType = SMMAT_BLEND_ALPHA;
-				SetBlendState(blendType);
-				glDepthMask(depthWriteEnabled && BatchWritesDepth(batch) ? GL_TRUE : GL_FALSE);
-				if(batch.twoSided)
-					glDisable(GL_CULL_FACE);
-				else
-					glEnable(GL_CULL_FACE);
+				const BlendMode blendMode = BatchBlendMode(batch);
+				if(blendMode != lastBlendMode)
+				{
+					SetBlendState(blendMode);
+					lastBlendMode = blendMode;
+					++statistics_.pipelineStateChanges;
+				}
+				const int depthWrite = depthWriteEnabled && BatchWritesDepth(batch) ? 1 : 0;
+				if(depthWrite != lastDepthWrite)
+				{
+					glDepthMask(depthWrite ? GL_TRUE : GL_FALSE);
+					lastDepthWrite = depthWrite;
+					++statistics_.pipelineStateChanges;
+				}
+				if(batch.descriptor.cullMode != lastCullMode)
+				{
+					if(batch.descriptor.cullMode == CullMode::None)
+						glDisable(GL_CULL_FACE);
+					else
+						glEnable(GL_CULL_FACE);
+					lastCullMode = batch.descriptor.cullMode;
+					++statistics_.pipelineStateChanges;
+				}
 
 				const void *indexOffset = (const void *)((size_t)batch.firstIndex * sizeof(unsigned int));
 				++statistics_.submittedDraws;
@@ -904,10 +976,15 @@ namespace Render
 
 				const int opacityStage = BatchSecondaryOpacityStage(batch);
 				if(opacityStage >= 0 && BindMaterialTextureStages(batch, renderTime, textures,
-					&drawConstants, opacityStage))
+					&drawConstants, boundTextures, &statistics_, opacityStage))
 				{
-					SetBlendState(SMMAT_BLEND_ALPHA);
-					UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants));
+					if(lastBlendMode != BlendMode::Alpha)
+					{
+						SetBlendState(BlendMode::Alpha);
+						lastBlendMode = BlendMode::Alpha;
+						++statistics_.pipelineStateChanges;
+					}
+					UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);

@@ -33,7 +33,7 @@ namespace Render
 		// GPU-skinned draw: transforms each vertex by uBones[boneIndex] in the vertex
 		// shader. 'palette' is boneCount * 16 floats (row-major; see
 		// BuildBonePaletteMatrix). vertexBuffer/indexBuffer are GL buffer objects of
-		// GLSkinnedVertex / unsigned int built by OpenGLActorResources.
+		// SkinnedVertex / unsigned int built by OpenGLActorResources.
 		void DrawSkinned(
 			OpenGLRenderBackend *context,
 			GLuint vertexBuffer,
@@ -91,17 +91,5 @@ namespace Render
 	  GLint skinnedTexCoordAttributes_[kMaxMaterialTextureStages];
 	};
 
-	// Vertex layout for GPU-skinned actors in the OpenGL backend. boneIndex remains
-	// a float so the uploaded layout stays portable across the supported GL 3.3
-	// drivers; the shader rounds it to the nearest integer before indexing.
-	struct GLSkinnedVertex
-	{
-		float position[3];
-		// xyz stores the unnormalized legacy normal in floating world units;
-		// w is 1 for endpoint normals and 0 for the older vector representation.
-		float normal[4];
-		float boneIndex;
-		float uv[kMaxMaterialTextureStages][2];
-	};
 }
 }

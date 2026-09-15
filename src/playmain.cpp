@@ -1005,6 +1005,7 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 	
 				if ( smRender.nRendLight>0 && smRender.smRendLight[0].Range==DarkLightRange ) {
 					smRender.smRendLight[0].Range = 0;
+					smRender.MarkLightStateDirty();
 					l = 1;
 				}
 				else
@@ -1023,7 +1024,11 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 				smRender.Color_G = g;
 				smRender.Color_B = b;
 
-				if ( l ) smRender.smRendLight[0].Range=DarkLightRange;
+				if ( l )
+				{
+					smRender.smRendLight[0].Range=DarkLightRange;
+					smRender.MarkLightStateDirty();
+				}
 
 
 

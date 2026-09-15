@@ -38,9 +38,9 @@ namespace Render
 		unsigned int maximumTextureStages = 0;
 		for(const MeshBatch &batch : stageMesh.Batches())
 		{
-			authoredTextureStages += batch.textureCount;
-			if(batch.textureCount > 1) ++multiTextureBatches;
-			if(batch.textureCount > maximumTextureStages) maximumTextureStages = batch.textureCount;
+			authoredTextureStages += batch.descriptor.textureCount;
+			if(batch.descriptor.textureCount > 1) ++multiTextureBatches;
+			if(batch.descriptor.textureCount > maximumTextureStages) maximumTextureStages = batch.descriptor.textureCount;
 		}
 		Log::getInstance()->output(LOG_DEBUG,
 			"D3D11 stage resources uploaded: vertices=%u indices=%u batches=%u "
@@ -75,14 +75,14 @@ namespace Render
 		{
 			for(size_t i = 0; i < batches.size(); ++i)
 			{
-				for(unsigned int stage = 0; stage < batches[i].textureCount && stage < kMaxMaterialTextureStages; ++stage)
+				for(unsigned int stage = 0; stage < batches[i].descriptor.textureCount && stage < kMaxMaterialTextureStages; ++stage)
 				{
 					const smTEXTUREHANDLE *texture = ResolveBatchTexture(batches[i], renderTime, stage);
 					resolvedTextures_[i].stages[stage] = texture;
 					if(texture)
 						batchTextures_[i].stages[stage] = textureCache->Load(device, context, texture, this);
 				}
-				if(batches[i].animatedTexture)
+				if(batches[i].descriptor.animatedTexture)
 					animatedBatchIndices_.push_back(i);
 			}
 			return true;

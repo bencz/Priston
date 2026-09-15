@@ -350,6 +350,7 @@ smRENDER3D::smRENDER3D()
 
 	CameraPosiMask = FALSE;
 	nRendLight = 0;
+	lightStateRevision_ = 1;
 
 	SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH;
 	SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
@@ -694,6 +695,7 @@ int	smRENDER3D::AddDynamicLight( int type, int x, int y, int z, int r, int g, in
 			smRendObjLight[ nRendObjLight ].rz = z ;
 
 			nRendObjLight++;
+			MarkLightStateDirty();
 
 			return TRUE;
 		}
@@ -767,6 +769,7 @@ int	smRENDER3D::AddDynamicLight( int type, int x, int y, int z, int r, int g, in
 			smRendLight[ nRendLight ].rz = z ;
 
 			nRendLight++;
+			MarkLightStateDirty();
 
 			return TRUE;
 		}
@@ -780,6 +783,7 @@ int smRENDER3D::ClearObjLight()
 {
 	bApplyRendObjLight = 0;
 	nRendObjLight = 0;
+	MarkLightStateDirty();
 	return TRUE;
 }
 
@@ -856,6 +860,7 @@ int	smRENDER3D::AddDynamicLight( int x, int y, int z, int r, int g, int b, int a
 		smRendLight[ nRendLight ].rz = z ;
 
 		nRendLight++;
+		MarkLightStateDirty();
 
 		return TRUE;
 	}
@@ -867,8 +872,21 @@ int	smRENDER3D::AddDynamicLight( int x, int y, int z, int r, int g, int b, int a
 int smRENDER3D::ClearLight()
 {
 	nRendLight = 0;
+	MarkLightStateDirty();
 
 	return TRUE;
+}
+
+void smRENDER3D::MarkLightStateDirty()
+{
+	++lightStateRevision_;
+	if(lightStateRevision_ == 0)
+		++lightStateRevision_;
+}
+
+std::uint64_t smRENDER3D::LightStateRevision() const
+{
+	return lightStateRevision_;
 }
 
 // 렌더링할 카메라 위치를 입력 
