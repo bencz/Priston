@@ -31,7 +31,6 @@ namespace
 int DrawLegacyObject(smOBJ3D* object, const POINT3D* camera, const POINT3D* cameraAngle);
 int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo);
-void ReleasePatternResources(smPAT3D* pattern);
 int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix = nullptr);
 int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
@@ -46,16 +45,12 @@ int smOBJ3D::RenderD3D(POINT3D* camera, POINT3D* angle)
 int smPAT3D::RenderD3D(POINT3D* camera, POINT3D* angle,
     smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
 {
-	if(SelectAllObjects())
-		ReleasePatternResources(this);
     return DrawModernPattern(this, camera, angle, talkPattern, frameInfo);
 }
 
 int smPAT3D::RenderD3D(POINT3D* camera, POINT3D* angle,
     SMotionStEndInfo* frameInfo)
 {
-	if(SelectAllObjects())
-		ReleasePatternResources(this);
     return DrawModernPattern(this, camera, angle, nullptr, frameInfo);
 }
 
@@ -64,35 +59,29 @@ namespace
 int DrawSelectedPatternObjects(smPAT3D* pattern, POINT3D* camera, POINT3D* angle,
     char** nodeNames, int nodeCount, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
 {
-    if(!pattern || !camera || !angle || !nodeNames || nodeCount <= 0 || nodeCount > 4)
+    if(!pattern || !camera || !angle || !nodeNames || nodeCount <= 0)
         return FALSE;
 
-    bool oldSelection[128] = {};
-    for(int objectIndex = 0; objectIndex < pattern->nObj3d && objectIndex < 128; ++objectIndex)
-        oldSelection[objectIndex] = pattern->IsObjectSelected(objectIndex);
+    if(pattern->smMaterialGroup)
+        smRender.SetMaterialGroup(pattern->smMaterialGroup);
+    if(talkPattern)
+        pattern->SetFrame(pattern->Frame, talkPattern, frameInfo);
+    else
+        pattern->SetFrame(pattern->Frame, frameInfo);
 
-    _MODELGROUP group = {};
-    group.ModelNameCnt = nodeCount;
+    int rendered = 0;
     for(int nameIndex = 0; nameIndex < nodeCount; ++nameIndex)
     {
-		if(!nodeNames[nameIndex])
-			return FALSE;
-		const std::size_t length = std::strlen(nodeNames[nameIndex]);
-		if(length == 0 || length >= sizeof(group.szModelName[nameIndex]))
-			return FALSE;
-		std::memcpy(group.szModelName[nameIndex], nodeNames[nameIndex], length + 1);
+        if(!nodeNames[nameIndex])
+            continue;
+        for(int objectIndex = 0; objectIndex < pattern->nObj3d; ++objectIndex)
+        {
+            smOBJ3D* object = pattern->obj3d[objectIndex];
+            if(object && lstrcmpi(nodeNames[nameIndex], object->NodeName) == 0)
+                rendered += DrawLegacyObject(object, camera, angle) ? 1 : 0;
+        }
     }
-
-	if(!pattern->SelectModelGroup(group))
-		return FALSE;
-
-	bool selectionChanged = false;
-	for(int objectIndex = 0; objectIndex < pattern->nObj3d && objectIndex < 128; ++objectIndex)
-		selectionChanged = selectionChanged || oldSelection[objectIndex] != pattern->IsObjectSelected(objectIndex);
-	if(selectionChanged)
-		ReleasePatternResources(pattern);
-
-	return DrawModernPattern(pattern, camera, angle, talkPattern, frameInfo);
+    return rendered;
 }
 }
 

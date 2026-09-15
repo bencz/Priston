@@ -1,5 +1,4 @@
 #include "LegacyBinaryReader.h"
-#include <algorithm>
 #include <memory>
 #include <cstdint>
 #include <limits>
@@ -2183,7 +2182,6 @@ bool smPAT3D::SelectModelGroup(const _MODELGROUP &group)
 		return false;
 	}
 	bool selected[128] = {};
-	bool selectedAny = false;
 	for (int nameIndex = 0; nameIndex < group.ModelNameCnt; ++nameIndex)
 	{
 		const char *name = group.szModelName[nameIndex];
@@ -2191,31 +2189,23 @@ bool smPAT3D::SelectModelGroup(const _MODELGROUP &group)
 		{
 			return false;
 		}
+		bool found = false;
 		for (int objectIndex = 0; objectIndex < nObj3d; ++objectIndex)
 		{
 			const smOBJ3D *object = obj3d[objectIndex];
 			if (object && memchr(object->NodeName, 0, sizeof(object->NodeName)) && _stricmp(object->NodeName, name) == 0)
 			{
 				selected[objectIndex] = true;
-				selectedAny = true;
+				found = true;
 			}
 		}
-		// The original ChoiseRenderD3D ignored a stale name while still drawing
-		// every matching node from the same group.
+		if (!found)
+		{
+			return false;
+		}
 	}
-	if (!selectedAny)
-		return false;
 	memcpy(selectedObjects_, selected, sizeof(selected));
 	return true;
-}
-
-bool smPAT3D::SelectAllObjects()
-{
-	bool changed = false;
-	for (int index = 0; index < nObj3d && index < 128; ++index)
-		changed = changed || !selectedObjects_[index];
-	std::fill_n(selectedObjects_, 128, true);
-	return changed;
 }
 
 bool smPAT3D::IsObjectSelected(int index) const
