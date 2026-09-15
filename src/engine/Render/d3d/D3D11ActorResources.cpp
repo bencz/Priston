@@ -46,6 +46,7 @@ namespace Render
 		lastFrame_(-1),
 		lastPosition_({ 0, 0, 0 }),
 		lastAngle_({ 0, 0, 0 }),
+		lastLightDirection_({ 0, 0, 0 }),
 		lastFrameInfoStart_(0),
 		lastFrameInfoEnd_(0),
 		skinned_(false),
@@ -74,6 +75,7 @@ namespace Render
 		skinnedBatches_.clear();
 		bones_.clear();
 		paletteData_.clear();
+		boneLighting_.clear();
 		skinnedIndexCount_ = 0;
 		skinned_ = false;
 		skinnedPattern_ = 0;
@@ -102,6 +104,7 @@ namespace Render
 		skinnedBatches_.clear();
 		bones_.clear();
 		paletteData_.clear();
+		boneLighting_.clear();
 		skinnedIndexCount_ = 0;
 
 		if(pattern.nObj3d <= 0)
@@ -185,10 +188,9 @@ namespace Render
 					vertex.position[0] = FixedToWorldF(object->Vertex[origVertex].x);
 					vertex.position[1] = FixedToWorldF(object->Vertex[origVertex].y);
 					vertex.position[2] = FixedToWorldF(object->Vertex[origVertex].z);
-					// Convert endpoint-encoded legacy normals before bone transformation.
-					DecodeLegacyVertexNormal(object->Vertex[origVertex], object->HasNormalEndpoints(), vertex.normal);
+					BuildActorVertexNormal(object->Vertex[origVertex],
+						object->HasNormalEndpoints(), vertex.normal);
 					vertex.boneIndex = (unsigned int)boneIndex;
-					vertex.light[0] = vertex.light[1] = vertex.light[2] = vertex.light[3] = 255;
 					const smTEXLINK *textureLink = face.lpTexLink;
 					for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 					{
@@ -233,11 +235,12 @@ namespace Render
 
 		skinnedIndexCount_ = (unsigned int)indices.size();
 		paletteData_.assign(bones_.size() * 16, 0.0f);
+		boneLighting_.assign(bones_.size(), ActorBoneLighting{});
 		return true;
 	}
 
 	void D3D11ActorResources::GatherPalette(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
-		SMotionStEndInfo *frameInfo, smPAT3D *talkPattern)
+		const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern)
 	{
 		// Run the same animation evaluation the CPU path (ActorFrameMesh::
 		// BuildFromPattern) performed, so every bone's mWorld is current.
@@ -257,9 +260,15 @@ namespace Render
 
 		if(paletteData_.size() != bones_.size() * 16)
 			paletteData_.assign(bones_.size() * 16, 0.0f);
+		if(boneLighting_.size() != bones_.size())
+			boneLighting_.assign(bones_.size(), ActorBoneLighting{});
 
 		for(size_t b = 0; b < bones_.size(); ++b)
+		{
 			BuildBonePaletteMatrix(bones_[b]->mWorld, position, &paletteData_[b * 16], renderScale_);
+			BuildActorBoneLighting(bones_[b]->mWorld, bones_[b]->mLocal,
+				lightDirection, &boneLighting_[b]);
+		}
 	}
 
 	bool D3D11ActorResources::Update(
@@ -268,6 +277,7 @@ namespace Render
 		smPAT3D &pattern,
 		const POINT3D &position,
 		const POINT3D &angle,
+		const POINT3D &lightDirection,
 		SMotionStEndInfo *frameInfo,
 		smPAT3D *talkPattern,
 		DWORD renderTime,
@@ -303,10 +313,11 @@ namespace Render
 			const bool initialize = lastPattern_ != &pattern || mesh_.Empty();
 			const bool changed = initialize || lastFrame_ != pattern.Frame || !SamePoint(lastPosition_, position)
 				|| !SamePoint(lastAngle_, angle) || lastFrameInfoStart_ != frameInfoStart || lastFrameInfoEnd_ != frameInfoEnd
-				|| lastRenderScale_ != renderScale_ || talkPattern != nullptr;
+				|| !SamePoint(lastLightDirection_, lightDirection) || lastRenderScale_ != renderScale_ || talkPattern != nullptr;
 			if (changed)
 			{
-				if (!frameMesh_.BuildFromPattern(pattern, position, angle, frameInfo, talkPattern))
+				if (!frameMesh_.BuildFromPattern(pattern, position, angle,
+					lightDirection, frameInfo, talkPattern))
 				{
 					return false;
 				}
@@ -326,6 +337,7 @@ namespace Render
 				lastFrame_ = pattern.Frame;
 				lastPosition_ = position;
 				lastAngle_ = angle;
+				lastLightDirection_ = lightDirection;
 				lastFrameInfoStart_ = frameInfoStart;
 				lastFrameInfoEnd_ = frameInfoEnd;
 				lastRenderScale_ = renderScale_;
@@ -334,11 +346,12 @@ namespace Render
 		}
 		if (lastPattern_ != &pattern)
 		{
-			GatherPalette(pattern, position, angle, frameInfo, talkPattern);
+			GatherPalette(pattern, position, angle, lightDirection, frameInfo, talkPattern);
 			lastPattern_ = &pattern;
 			lastFrame_ = pattern.Frame;
 			lastPosition_ = position;
 			lastAngle_ = angle;
+			lastLightDirection_ = lightDirection;
 			lastFrameInfoStart_ = frameInfoStart;
 			lastFrameInfoEnd_ = frameInfoEnd;
 			lastRenderScale_ = renderScale_;
@@ -349,6 +362,7 @@ namespace Render
 			lastFrame_ != pattern.Frame ||
 			!SamePoint(lastPosition_, position) ||
 			!SamePoint(lastAngle_, angle) ||
+			!SamePoint(lastLightDirection_, lightDirection) ||
 			lastFrameInfoStart_ != frameInfoStart ||
 			lastFrameInfoEnd_ != frameInfoEnd ||
 			lastRenderScale_ != renderScale_ ||
@@ -356,10 +370,11 @@ namespace Render
 
 		if(poseChanged)
 		{
-			GatherPalette(pattern, position, angle, frameInfo, talkPattern);
+			GatherPalette(pattern, position, angle, lightDirection, frameInfo, talkPattern);
 			lastFrame_ = pattern.Frame;
 			lastPosition_ = position;
 			lastAngle_ = angle;
+			lastLightDirection_ = lightDirection;
 			lastFrameInfoStart_ = frameInfoStart;
 			lastFrameInfoEnd_ = frameInfoEnd;
 			lastRenderScale_ = renderScale_;
@@ -372,6 +387,7 @@ namespace Render
 			ID3D11Device *device,
 			ID3D11DeviceContext *context,
 			smPAT3D &pattern,
+			const POINT3D &lightDirection,
 			DWORD renderTime,
 			D3D11TextureCache *textureCache)
 	{
@@ -381,13 +397,23 @@ namespace Render
 		skinned_ = false;
 		if(lastPattern_ == &pattern &&
 			lastFrame_ == pattern.Frame &&
+			SamePoint(lastLightDirection_, lightDirection) &&
+			lastRenderScale_ == renderScale_ &&
 			!mesh_.Empty())
 		{
 			return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, false);
 		}
 
-		if(!frameMesh_.BuildFromFixedPattern(pattern))
+		if(!frameMesh_.BuildFromFixedPattern(pattern, lightDirection))
 			return false;
+		WorldVertex *fixedVertices = frameMesh_.DeformedVertices();
+		for(std::size_t index = 0; index < frameMesh_.Vertices().size(); ++index)
+		{
+			WorldVertex &vertex = fixedVertices[index];
+			vertex.x *= renderScale_;
+			vertex.y *= renderScale_;
+			vertex.z *= renderScale_;
+		}
 
 		if(!mesh_.UpdateDynamic(device, context, frameMesh_))
 			return false;
@@ -396,17 +422,20 @@ namespace Render
 		lastFrame_ = pattern.Frame;
 		lastPosition_ = { 0, 0, 0 };
 		lastAngle_ = { 0, 0, 0 };
+		lastLightDirection_ = lightDirection;
+		lastRenderScale_ = renderScale_;
 		lastFrameInfoStart_ = 0;
 		lastFrameInfoEnd_ = 0;
 		return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, true);
 	}
 
-		bool D3D11ActorResources::UpdateStageObject(
-			ID3D11Device *device,
-			ID3D11DeviceContext *context,
-			smSTAGE_OBJ3D &stageObject,
-			DWORD renderTime,
-			D3D11TextureCache *textureCache)
+	bool D3D11ActorResources::UpdateStageObject(
+		ID3D11Device *device,
+		ID3D11DeviceContext *context,
+		smSTAGE_OBJ3D &stageObject,
+		const POINT3D &lightDirection,
+		DWORD renderTime,
+		D3D11TextureCache *textureCache)
 		{
 			if(!device || !context || !stageObject.Pattern)
 				return false;
@@ -417,13 +446,26 @@ namespace Render
 				lastFrame_ == pattern.Frame &&
 				SamePoint(lastPosition_, stageObject.Posi) &&
 				SamePoint(lastAngle_, stageObject.Angle) &&
+				SamePoint(lastLightDirection_, lightDirection) &&
+				lastRenderScale_ == renderScale_ &&
 				!mesh_.Empty())
 			{
 				return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, false);
 			}
 
-			if(!frameMesh_.BuildFromStageObject(stageObject))
+			if(!frameMesh_.BuildFromStageObject(stageObject, lightDirection))
 				return false;
+			const float anchorX = FixedToWorldF(stageObject.Posi.x);
+			const float anchorY = FixedToWorldF(stageObject.Posi.y);
+			const float anchorZ = FixedToWorldF(stageObject.Posi.z);
+			WorldVertex *stageVertices = frameMesh_.DeformedVertices();
+			for(std::size_t index = 0; index < frameMesh_.Vertices().size(); ++index)
+			{
+				WorldVertex &vertex = stageVertices[index];
+				vertex.x = anchorX + (vertex.x - anchorX) * renderScale_;
+				vertex.y = anchorY + (vertex.y - anchorY) * renderScale_;
+				vertex.z = anchorZ + (vertex.z - anchorZ) * renderScale_;
+			}
 
 			if(!mesh_.UpdateDynamic(device, context, frameMesh_))
 				return false;
@@ -432,6 +474,8 @@ namespace Render
 			lastFrame_ = pattern.Frame;
 			lastPosition_ = stageObject.Posi;
 			lastAngle_ = stageObject.Angle;
+			lastLightDirection_ = lightDirection;
+			lastRenderScale_ = renderScale_;
 			lastFrameInfoStart_ = 0;
 			lastFrameInfoEnd_ = 0;
 			return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, true);
@@ -494,6 +538,7 @@ namespace Render
 		lastFrame_ = -1;
 		lastPosition_ = { 0, 0, 0 };
 		lastAngle_ = { 0, 0, 0 };
+		lastLightDirection_ = { 0, 0, 0 };
 		lastFrameInfoStart_ = 0;
 		lastFrameInfoEnd_ = 0;
 	}

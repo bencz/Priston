@@ -415,8 +415,13 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
 
     const DWORD renderTime = static_cast<DWORD>(GetCurrentTime());
     Priston::Render::ModernActorResources& resource = *found->second;
+    POINT3D lightDirection{};
+    smGetRendLightVect(&lightDirection);
+    const float renderScale = smRender.ObjectVertexScale
+        ? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
+        : 1.0f;
     if(!bridge.modern->UpdateActorResources(resource, *pattern, pattern->Posi,
-        pattern->Angle, frameInfo, talkPattern, renderTime))
+        pattern->Angle, lightDirection, renderScale, frameInfo, talkPattern, renderTime))
         return FALSE;
 
     const auto constants = BuildSceneConstants(*camera, *cameraAngle);
@@ -534,7 +539,13 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
         found = inserted.first;
     }
     Priston::Render::ModernActorResources& resource = *found->second;
-    if(!bridge.modern->UpdateStageObjectResources(resource, *object, renderTime))
+    POINT3D lightDirection{};
+    smGetRendLightVect(&lightDirection);
+    const float renderScale = smRender.ObjectVertexScale
+        ? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
+        : 1.0f;
+    if(!bridge.modern->UpdateStageObjectResources(resource, *object,
+        lightDirection, renderScale, renderTime))
         return FALSE;
 
     auto constants = BuildSceneConstants(*camera, *cameraAngle);

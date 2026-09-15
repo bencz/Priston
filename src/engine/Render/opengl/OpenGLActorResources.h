@@ -27,22 +27,25 @@ namespace Render
 			smPAT3D &pattern,
 			const POINT3D &position,
 			const POINT3D &angle,
+			const POINT3D &lightDirection,
 			SMotionStEndInfo *frameInfo,
 			smPAT3D *talkPattern,
 			DWORD renderTime,
 			OpenGLTextureCache *textureCache);
-			bool UpdateFixedPattern(
-				OpenGLRenderBackend *device,
-				OpenGLRenderBackend *context,
-				smPAT3D &pattern,
-				DWORD renderTime,
-				OpenGLTextureCache *textureCache);
-			bool UpdateStageObject(
-				OpenGLRenderBackend *device,
-				OpenGLRenderBackend *context,
-				smSTAGE_OBJ3D &stageObject,
-				DWORD renderTime,
-				OpenGLTextureCache *textureCache);
+		bool UpdateFixedPattern(
+			OpenGLRenderBackend *device,
+			OpenGLRenderBackend *context,
+			smPAT3D &pattern,
+			const POINT3D &lightDirection,
+			DWORD renderTime,
+			OpenGLTextureCache *textureCache);
+		bool UpdateStageObject(
+			OpenGLRenderBackend *device,
+			OpenGLRenderBackend *context,
+			smSTAGE_OBJ3D &stageObject,
+			const POINT3D &lightDirection,
+			DWORD renderTime,
+			OpenGLTextureCache *textureCache);
 
 		const OpenGLMesh &Mesh() const { return mesh_; }
 		const std::vector<OpenGLBatchTextureSet> &BatchTextures() const { return batchTextures_; }
@@ -54,6 +57,7 @@ namespace Render
 		GLuint SkinnedIndexBuffer() const { return skinnedIndexBuffer_; }
 		const std::vector<MeshBatch> &SkinnedBatches() const { return skinnedBatches_; }
 		const float *PaletteData() const { return paletteData_.empty() ? 0 : &paletteData_[0]; }
+		const ActorBoneLighting *BoneLightingData() const { return boneLighting_.empty() ? 0 : boneLighting_.data(); }
 		int BoneCount() const { return (int)bones_.size(); }
 
 		// Visual scale of the model about its anchor (a boss is > 1.0). Folded into the
@@ -66,7 +70,7 @@ namespace Render
 	  void MarkDirty();
 	  bool BuildSkinnedStatic(smPAT3D &pattern);
 	  void GatherPalette(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
-		  SMotionStEndInfo *frameInfo, smPAT3D *talkPattern);
+		  const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern);
 
 	  OpenGLMesh mesh_;
 	  ActorFrameMesh frameMesh_;
@@ -74,6 +78,7 @@ namespace Render
 	  int lastFrame_;
 	  POINT3D lastPosition_;
 	  POINT3D lastAngle_;
+	  POINT3D lastLightDirection_;
 	  DWORD lastFrameInfoStart_;
 	  DWORD lastFrameInfoEnd_;
 	  std::vector<OpenGLBatchTextureSet> batchTextures_;
@@ -88,6 +93,7 @@ namespace Render
 	  std::vector<MeshBatch> skinnedBatches_;
 	  std::vector<smOBJ3D *> bones_;
 	  std::vector<float> paletteData_;
+	  std::vector<ActorBoneLighting> boneLighting_;
 	  float renderScale_ = 1.0f;
 	  smPAT3D *skinnedPattern_;
 	  smPAT3D *cpuPattern_ = nullptr;

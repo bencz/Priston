@@ -11,15 +11,16 @@ namespace Render
 {
 	using D3D11BatchTextureSet = BatchTextureSet<ID3D11ShaderResourceView *>;
 
-	// Vertex format for GPU-skinned actors: object-space position + the palette
-	// index of the bone that transforms it. The heavy per-vertex CPU WorldForm and
-	// per-frame vertex-buffer upload are replaced by uploading just the bone palette.
+	// Vertex format for GPU-skinned actors: object-space position, source normal
+	// and the palette index of the transforming bone. Per-vertex CPU WorldForm and
+	// dynamic vertex uploads are replaced by compact transform and light palettes.
 	struct SkinnedVertex
 	{
 		float position[3];
-		float normal[3];
+		// xyz stores the unnormalized legacy normal in floating world units;
+		// w selects endpoint (1) or vector (0) normal encoding.
+		float normal[4];
 		unsigned int boneIndex;
-		short light[4];
 		float uv[kMaxMaterialTextureStages][2];
 	};
 
@@ -49,6 +50,7 @@ namespace Render
 			ID3D11Buffer *indexBuffer,
 			const std::vector<MeshBatch> &batches,
 			const float *palette,
+			const ActorBoneLighting *boneLighting,
 			int boneCount,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
@@ -92,6 +94,7 @@ namespace Render
 		ID3D11VertexShader *skinnedVertexShader_;
 		ID3D11InputLayout *skinnedInputLayout_;
 		ID3D11Buffer *paletteBuffer_;
+		ID3D11Buffer *actorLightingBuffer_;
 	};
 }
 }

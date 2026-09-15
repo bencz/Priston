@@ -164,11 +164,20 @@ cbuffer BonePalette : register(b1)
 {
     float4x4 bones[128];
 };
+struct ActorBoneLighting
+{
+    float4 endpointNormal;
+    float4 legacyNormal;
+};
+cbuffer ActorLighting : register(b2)
+{
+    ActorBoneLighting boneLighting[128];
+};
 struct VSInput
 {
     float3 position : POSITION;
+    float4 normal : NORMAL;
     uint boneIndex : BLENDINDICES;
-    int4 light : COLOR0;
     float2 uv0 : TEXCOORD0;
     float2 uv1 : TEXCOORD1;
     float2 uv2 : TEXCOORD2;
@@ -208,12 +217,32 @@ float4 EvaluatePointLights(float3 worldPosition)
     }
     return contribution;
 }
+float4 EvaluateObjectLight(float4 legacyNormal, uint boneIndex)
+{
+    float4 coefficient = legacyNormal.w > 0.5f
+        ? boneLighting[boneIndex].endpointNormal
+        : boneLighting[boneIndex].legacyNormal;
+    // Both the source normal and the matrix/light coefficients have already
+    // been converted from 24.8 fixed point. Restore the one remaining fONE
+    // factor used by AddObjectVertex; 65536 would apply that conversion twice
+    // and saturate normals facing the light.
+    float shade = floor(dot(float4(legacyNormal.xyz, 1.0f), coefficient) * 256.0f);
+    if(legacyNormal.w > 0.5f)
+    {
+        shade = floor(abs(shade) / 140.0f);
+        return float4(110.0f + shade,
+            110.0f + floor(shade * 0.93f),
+            110.0f + floor(shade * 0.84f), 255.0f);
+    }
+    shade = trunc(shade / 364.0f) + 208.0f;
+    return float4(shade, shade, shade, 255.0f);
+}
 VSOutput VSMain(VSInput input)
 {
     VSOutput output;
     float4 world = mul(float4(input.position, 1.0f), bones[input.boneIndex]);
     output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
-    float4 legacyLight = float4(input.light) + colorAdjustment;
+    float4 legacyLight = EvaluateObjectLight(input.normal, input.boneIndex) + colorAdjustment;
     legacyLight += EvaluatePointLights(world.xyz);
     output.diffuse = saturate(legacyLight / 255.0f);
     output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
@@ -406,7 +435,8 @@ namespace Render
 		depthReadState_(0),
 		skinnedVertexShader_(0),
 		skinnedInputLayout_(0),
-		paletteBuffer_(0)
+		paletteBuffer_(0),
+		actorLightingBuffer_(0)
 	{
 		memset(blendStates_, 0, sizeof(blendStates_));
 	}
@@ -564,8 +594,8 @@ namespace Render
 
 		D3D11_INPUT_ELEMENT_DESC skinnedElements[] = {
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, position)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, normal)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "BLENDINDICES", 0, DXGI_FORMAT_R32_UINT, 0, static_cast<UINT>(offsetof(SkinnedVertex, boneIndex)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "COLOR", 0, DXGI_FORMAT_R16G16B16A16_SINT, 0, static_cast<UINT>(offsetof(SkinnedVertex, light)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 0 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 1 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(SkinnedVertex, uv) + 2 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -597,11 +627,26 @@ namespace Render
 			return false;
 		}
 
+		D3D11_BUFFER_DESC lightingDesc = {};
+		lightingDesc.Usage = D3D11_USAGE_DYNAMIC;
+		lightingDesc.ByteWidth = kMaxSkinningBones * sizeof(ActorBoneLighting);
+		lightingDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+		lightingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+		hr = device->CreateBuffer(&lightingDesc, NULL, &actorLightingBuffer_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"CreateBuffer actor lighting failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
 		return true;
 	}
 
 	void D3D11StageRenderer::Shutdown()
 	{
+		SafeRelease(&actorLightingBuffer_);
 		SafeRelease(&paletteBuffer_);
 		SafeRelease(&skinnedInputLayout_);
 		SafeRelease(&skinnedVertexShader_);
@@ -796,6 +841,7 @@ namespace Render
 		ID3D11Buffer *indexBuffer,
 		const std::vector<MeshBatch> &batches,
 		const float *palette,
+		const ActorBoneLighting *boneLighting,
 		int boneCount,
 		const StageShaderConstants &constants,
 		const FramePointLights &frameLights,
@@ -804,8 +850,9 @@ namespace Render
 		bool depthWriteEnabled,
 		const std::vector<D3D11BatchTextureSet> *batchTextures)
 	{
-		if(!context || !vertexBuffer || !indexBuffer || !palette || !skinnedVertexShader_ || !pixelShader_ ||
-			!skinnedInputLayout_ || !constantBuffer_ || !paletteBuffer_ || batches.empty() || boneCount <= 0)
+		if(!context || !vertexBuffer || !indexBuffer || !palette || !boneLighting ||
+			!skinnedVertexShader_ || !pixelShader_ || !skinnedInputLayout_ || !constantBuffer_ ||
+			!paletteBuffer_ || !actorLightingBuffer_ || batches.empty() || boneCount <= 0)
 			return;
 
 		// Upload the bone palette (clamped to the shader array size) once for the draw.
@@ -822,6 +869,19 @@ namespace Render
 		memcpy(mappedPalette.pData, palette, (size_t)boneCount * 16 * sizeof(float));
 		context->Unmap(paletteBuffer_, 0);
 
+		D3D11_MAPPED_SUBRESOURCE mappedLighting;
+		const HRESULT lightingMap = context->Map(actorLightingBuffer_, 0,
+			D3D11_MAP_WRITE_DISCARD, 0, &mappedLighting);
+		if(FAILED(lightingMap))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"D3D11 actor-lighting map failed: 0x%08X", lightingMap);
+			return;
+		}
+		memcpy(mappedLighting.pData, boneLighting,
+			(size_t)boneCount * sizeof(ActorBoneLighting));
+		context->Unmap(actorLightingBuffer_, 0);
+
 		UINT stride = sizeof(SkinnedVertex);
 		UINT offset = 0;
 		context->IASetInputLayout(skinnedInputLayout_);
@@ -833,6 +893,7 @@ namespace Render
 		context->PSSetShader(pixelShader_, NULL, 0);
 		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->VSSetConstantBuffers(1, 1, &paletteBuffer_);
+		context->VSSetConstantBuffers(2, 1, &actorLightingBuffer_);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetSamplers(0, 1, &sampler_);
 		context->RSSetState(singleSidedRasterizerState_);

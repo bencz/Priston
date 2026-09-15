@@ -147,68 +147,75 @@ namespace Render
 				depthWriteEnabled, &resource.BatchTextures());
 		}
 
-			void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
-				const FramePointLights &frameLights, const float worldAnchor[3],
-				DWORD renderTime, bool depthWriteEnabled)
+		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
+			const FramePointLights &frameLights, const float worldAnchor[3],
+			DWORD renderTime, bool depthWriteEnabled)
+		{
+			++actorSubmissions_;
+			// Animated actors use the GPU-skinned path (static geometry + per-frame
+			// bone and lighting palettes); other actor resources keep the CPU-built
+			// mesh path. Both backends resolve through this shared contract.
+			if(resource.IsSkinned())
 			{
-				++actorSubmissions_;
-				// Animated actors use the GPU-skinned path (static geometry + per-frame
-				// bone palette); other actor resources keep the CPU-built mesh path.
-				// The call is identical for D3D11 and OpenGL (the getters/DrawSkinned
-				// overloads resolve to each backend's types).
-				if(resource.IsSkinned())
-				{
-					stageRenderer_.DrawSkinned(
-						backend_.Context(),
-						resource.SkinnedVertexBuffer(),
-						resource.SkinnedIndexBuffer(),
-						resource.SkinnedBatches(),
-						resource.PaletteData(),
-						resource.BoneCount(),
-						constants,
-						frameLights,
-						worldAnchor,
-						renderTime,
-						depthWriteEnabled,
-						&resource.BatchTextures());
-					return;
-				}
-				stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, frameLights, renderTime,
-					depthWriteEnabled, &resource.BatchTextures());
+				stageRenderer_.DrawSkinned(
+					backend_.Context(),
+					resource.SkinnedVertexBuffer(),
+					resource.SkinnedIndexBuffer(),
+					resource.SkinnedBatches(),
+					resource.PaletteData(),
+					resource.BoneLightingData(),
+					resource.BoneCount(),
+					constants,
+					frameLights,
+					worldAnchor,
+					renderTime,
+					depthWriteEnabled,
+					&resource.BatchTextures());
+				return;
 			}
+			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, frameLights, renderTime,
+				depthWriteEnabled, &resource.BatchTextures());
+		}
 
-			bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
-			{
-				return resource.Upload(backend_.Device(), backend_.Context(), mesh, &textureCache_);
-			}
+		bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
+		{
+			return resource.Upload(backend_.Device(), backend_.Context(), mesh, &textureCache_);
+		}
 
-			bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
-			{
-				return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_);
-			}
+		bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
+		{
+			return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_);
+		}
 
-			bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending = false)
-			{
-				return resource.UpdateTextures(backend_.Device(), backend_.Context(), &textureCache_, renderTime, loadAllPending);
-			}
+		bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending = false)
+		{
+			return resource.UpdateTextures(backend_.Device(), backend_.Context(), &textureCache_, renderTime, loadAllPending);
+		}
 
-			bool UpdateActorResources(
-				ModernActorResources &resource,
-				smPAT3D &pattern,
-				const POINT3D &position,
-				const POINT3D &angle,
-				SMotionStEndInfo *frameInfo,
-				smPAT3D *talkPattern,
-				DWORD renderTime)
-			{
-				return resource.Update(backend_.Device(), backend_.Context(), pattern, position, angle,
-					frameInfo, talkPattern, renderTime, &textureCache_);
-			}
+		bool UpdateActorResources(
+			ModernActorResources &resource,
+			smPAT3D &pattern,
+			const POINT3D &position,
+			const POINT3D &angle,
+			const POINT3D &lightDirection,
+			float renderScale,
+			SMotionStEndInfo *frameInfo,
+			smPAT3D *talkPattern,
+			DWORD renderTime)
+		{
+			resource.SetRenderScale(renderScale);
+			return resource.Update(backend_.Device(), backend_.Context(), pattern, position, angle,
+				lightDirection, frameInfo, talkPattern, renderTime, &textureCache_);
+		}
 
-			bool UpdateStageObjectResources(ModernActorResources &resource, smSTAGE_OBJ3D &stageObject, DWORD renderTime)
-			{
-				return resource.UpdateStageObject(backend_.Device(), backend_.Context(), stageObject, renderTime, &textureCache_);
-			}
+		bool UpdateStageObjectResources(ModernActorResources &resource,
+			smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection,
+			float renderScale, DWORD renderTime)
+		{
+			resource.SetRenderScale(renderScale);
+			return resource.UpdateStageObject(backend_.Device(), backend_.Context(),
+				stageObject, lightDirection, renderTime, &textureCache_);
+		}
 
 		void EndFrame(int width, int height)
 		{

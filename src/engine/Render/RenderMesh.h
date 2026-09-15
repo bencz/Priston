@@ -78,6 +78,18 @@ namespace Render
 		unsigned int count = 0;
 	};
 
+	// Per-bone coefficients for the two normal representations accepted by the
+	// current SMD/SMB loader. The vertex shader evaluates one dot product instead
+	// of receiving a second matrix palette; this keeps animated actor submissions
+	// small while reproducing mWorld (endpoint) and mLocal (legacy) lighting.
+	struct ActorBoneLighting
+	{
+		float endpointNormal[4] = {};
+		float legacyNormal[4] = {};
+	};
+	static_assert(sizeof(ActorBoneLighting) == 32,
+		"Actor bone lighting must remain two packed float4 values");
+
 	// Shared by the OpenGL and D3D11 stage/actor shaders. Keep every member on a
 	// 16-byte boundary so this structure can be uploaded directly to a D3D11
 	// constant buffer and the equivalent OpenGL std140 uniform block.
@@ -132,6 +144,9 @@ namespace Render
 	// NEW_NORMAL stores a point (position + normal); older objects store a vector.
 	// Returns false for a zero normal, allowing the caller to use a geometric fallback.
 	bool DecodeLegacyVertexNormal(const smVERTEX &vertex, bool endpoint, float *normal);
+	void BuildActorVertexNormal(const smVERTEX &vertex, bool endpoint, float output[4]);
+	void BuildActorBoneLighting(const smMATRIX &world, const smMATRIX &local,
+		const POINT3D &lightDirection, ActorBoneLighting *output);
 
 	// Builds one bone-palette matrix (16 floats) for GPU skinning that reproduces
 	// smOBJ3D::WorldForm's per-vertex transform for the given bone world matrix and
@@ -169,9 +184,10 @@ namespace Render
 			return vertices_.data();
 		}
 		bool BuildFromPattern(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
-			SMotionStEndInfo *frameInfo, smPAT3D *talkPattern = nullptr);
-		bool BuildFromFixedPattern(smPAT3D &pattern);
-		bool BuildFromStageObject(smSTAGE_OBJ3D &stageObject);
+			const POINT3D &lightDirection, SMotionStEndInfo *frameInfo,
+			smPAT3D *talkPattern = nullptr);
+		bool BuildFromFixedPattern(smPAT3D &pattern, const POINT3D &lightDirection);
+		bool BuildFromStageObject(smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection);
 		void Clear();
 
 		bool Empty() const { return vertices_.empty() || indices_.empty(); }

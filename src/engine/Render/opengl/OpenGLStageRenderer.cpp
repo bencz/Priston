@@ -12,8 +12,11 @@ namespace
 {
 	constexpr GLuint kStageConstantsBinding = 0;
 	constexpr GLuint kBonePaletteBinding = 1;
+	constexpr GLuint kActorLightingBinding = 2;
 	constexpr GLsizeiptr kBonePaletteBytes =
 		static_cast<GLsizeiptr>(Priston::Render::kMaxSkinningBones * 16 * sizeof(float));
+	constexpr GLsizeiptr kActorLightingBytes = static_cast<GLsizeiptr>(
+		Priston::Render::kMaxSkinningBones * sizeof(Priston::Render::ActorBoneLighting));
 	static_assert(Priston::Render::kMaxSkinningBones == 128,
 		"Update the GLSL bone palette declaration with the shared renderer contract");
 
@@ -43,10 +46,19 @@ layout(std140) uniform StageConstants
 };
 )GLSL";
 
-	const char *kBonePaletteSource = R"GLSL(
+	const char *kActorInterfaceSource = R"GLSL(
 layout(std140) uniform BonePalette
 {
     mat4 uBones[128];
+};
+struct ActorBoneLighting
+{
+    vec4 endpointNormal;
+    vec4 legacyNormal;
+};
+layout(std140) uniform ActorLighting
+{
+    ActorBoneLighting uBoneLighting[128];
 };
 )GLSL";
 
@@ -175,8 +187,8 @@ void main()
 
 const char *kSkinnedVertexShaderSource = R"GLSL(
 in vec3 aPosition;
+in vec4 aNormal;
 in float aBoneIndex;
-in vec4 aLight;
 in vec2 aTexCoord0;
 in vec2 aTexCoord1;
 in vec2 aTexCoord2;
@@ -205,13 +217,34 @@ vec4 EvaluatePointLights(vec3 worldPosition)
     }
     return contribution;
 }
+vec4 EvaluateObjectLight(vec4 legacyNormal, int boneIndex)
+{
+    vec4 coefficient = legacyNormal.w > 0.5
+        ? uBoneLighting[boneIndex].endpointNormal
+        : uBoneLighting[boneIndex].legacyNormal;
+    // Both the source normal and the matrix/light coefficients have already
+    // been converted from 24.8 fixed point. Restore the one remaining fONE
+    // factor used by AddObjectVertex; 65536 would apply that conversion twice
+    // and saturate normals facing the light.
+    float shade = floor(dot(vec4(legacyNormal.xyz, 1.0), coefficient) * 256.0);
+    if(legacyNormal.w > 0.5)
+    {
+        shade = floor(abs(shade) / 140.0);
+        return vec4(110.0 + shade,
+            110.0 + floor(shade * 0.93),
+            110.0 + floor(shade * 0.84), 255.0);
+    }
+    shade = trunc(shade / 364.0) + 208.0;
+    return vec4(shade, shade, shade, 255.0);
+}
 void main()
 {
-    mat4 bone = uBones[int(aBoneIndex + 0.5)];
+    int boneIndex = int(aBoneIndex + 0.5);
+    mat4 bone = uBones[boneIndex];
     vec4 worldPosition = bone * vec4(aPosition, 1.0);
     gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
-    vec4 legacyLight = aLight + uColorAdjustment;
+    vec4 legacyLight = EvaluateObjectLight(aNormal, boneIndex) + uColorAdjustment;
     legacyLight += EvaluatePointLights(worldPosition.xyz);
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
     vSpecular = clamp(legacyLight.rgb - vec3(256.0), 0.0, 255.0) / 255.0;
@@ -446,10 +479,11 @@ namespace Render
 			colorAttribute_(-1),
 			stageConstantsBuffer_(0),
 			bonePaletteBuffer_(0),
+			actorLightingBuffer_(0),
 			skinnedProgram_(0),
 			skinnedPositionAttribute_(-1),
-			skinnedBoneIndexAttribute_(-1),
-			skinnedColorAttribute_(-1)
+			skinnedNormalAttribute_(-1),
+			skinnedBoneIndexAttribute_(-1)
 		{
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			{
@@ -479,11 +513,12 @@ namespace Render
 		if (!program_)
 			return false;
 
-		// Actors share the material fragment shader and add only the bone palette.
-		const char *skinnedAttribs[] = {"aPosition", "aBoneIndex", "aLight", "aTexCoord0", "aTexCoord1",
+		// Actors share the material fragment shader and add the bone transform and
+		// compact directional-light palettes.
+		const char *skinnedAttribs[] = {"aPosition", "aNormal", "aBoneIndex", "aTexCoord0", "aTexCoord1",
 			"aTexCoord2", "aTexCoord3", "aTexCoord4", "aTexCoord5", "aTexCoord6", "aTexCoord7", 0};
 		skinnedProgram_ = LinkProgram(kSkinnedVertexShaderSource, kFragmentShaderSource,
-			"skinned", skinnedAttribs, kBonePaletteSource);
+			"skinned", skinnedAttribs, kActorInterfaceSource);
 		if(!skinnedProgram_)
 		{
 			Log::getInstance()->output(LOG_ERROR, "OpenGL stage initialization failed: actor shader is unavailable");
@@ -494,12 +529,14 @@ namespace Render
 		GLint maxUniformBlockSize = 0;
 		glGetIntegerv(GL_MAX_UNIFORM_BLOCK_SIZE, &maxUniformBlockSize);
 		if(maxUniformBlockSize < static_cast<GLint>(sizeof(StageShaderConstants)) ||
-			maxUniformBlockSize < static_cast<GLint>(kBonePaletteBytes))
+			maxUniformBlockSize < static_cast<GLint>(kBonePaletteBytes) ||
+			maxUniformBlockSize < static_cast<GLint>(kActorLightingBytes))
 		{
 			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL uniform blocks support %d bytes; stage=%u and bone palette=%u are required",
+				"OpenGL uniform blocks support %d bytes; stage=%u, bone palette=%u and actor lighting=%u are required",
 				maxUniformBlockSize, static_cast<unsigned int>(sizeof(StageShaderConstants)),
-				static_cast<unsigned int>(kBonePaletteBytes));
+				static_cast<unsigned int>(kBonePaletteBytes),
+				static_cast<unsigned int>(kActorLightingBytes));
 			Shutdown();
 			return false;
 		}
@@ -509,7 +546,9 @@ namespace Render
 			!BindUniformBlock(skinnedProgram_, "skinned", "StageConstants", kStageConstantsBinding,
 				static_cast<GLint>(sizeof(StageShaderConstants))) ||
 			!BindUniformBlock(skinnedProgram_, "skinned", "BonePalette", kBonePaletteBinding,
-				static_cast<GLint>(kBonePaletteBytes)))
+				static_cast<GLint>(kBonePaletteBytes)) ||
+			!BindUniformBlock(skinnedProgram_, "skinned", "ActorLighting", kActorLightingBinding,
+				static_cast<GLint>(kActorLightingBytes)))
 		{
 			Shutdown();
 			return false;
@@ -518,11 +557,11 @@ namespace Render
 		positionAttribute_ = glGetAttribLocation(program_, "aPosition");
 		colorAttribute_ = glGetAttribLocation(program_, "aLight");
 		skinnedPositionAttribute_ = glGetAttribLocation(skinnedProgram_, "aPosition");
+		skinnedNormalAttribute_ = glGetAttribLocation(skinnedProgram_, "aNormal");
 		skinnedBoneIndexAttribute_ = glGetAttribLocation(skinnedProgram_, "aBoneIndex");
-		skinnedColorAttribute_ = glGetAttribLocation(skinnedProgram_, "aLight");
 		bool completeInterface = positionAttribute_ >= 0 && colorAttribute_ >= 0 &&
-			skinnedPositionAttribute_ >= 0 && skinnedBoneIndexAttribute_ >= 0 &&
-			skinnedColorAttribute_ >= 0;
+			skinnedPositionAttribute_ >= 0 && skinnedNormalAttribute_ >= 0 &&
+			skinnedBoneIndexAttribute_ >= 0;
 		GLint stageSamplers[kMaxMaterialTextureStages] = {};
 		GLint skinnedSamplers[kMaxMaterialTextureStages] = {};
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
@@ -560,9 +599,13 @@ namespace Render
 		glGenBuffers(1, &bonePaletteBuffer_);
 		glBindBuffer(GL_UNIFORM_BUFFER, bonePaletteBuffer_);
 		glBufferData(GL_UNIFORM_BUFFER, kBonePaletteBytes, nullptr, GL_STREAM_DRAW);
+		glGenBuffers(1, &actorLightingBuffer_);
+		glBindBuffer(GL_UNIFORM_BUFFER, actorLightingBuffer_);
+		glBufferData(GL_UNIFORM_BUFFER, kActorLightingBytes, nullptr, GL_STREAM_DRAW);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		const GLenum bufferError = glGetError();
-		if(!stageConstantsBuffer_ || !bonePaletteBuffer_ || bufferError != GL_NO_ERROR)
+		if(!stageConstantsBuffer_ || !bonePaletteBuffer_ || !actorLightingBuffer_ ||
+			bufferError != GL_NO_ERROR)
 		{
 			Log::getInstance()->output(LOG_ERROR,
 				"OpenGL uniform-buffer allocation failed: 0x%04X", bufferError);
@@ -571,9 +614,10 @@ namespace Render
 		}
 
 		Log::getInstance()->output(LOG_DEBUG,
-			"OpenGL uniform blocks: driverMax=%d stage=%u bonePalette=%u bones=%u",
+			"OpenGL uniform blocks: driverMax=%d stage=%u bonePalette=%u actorLighting=%u bones=%u",
 			maxUniformBlockSize, static_cast<unsigned int>(sizeof(StageShaderConstants)),
-			static_cast<unsigned int>(kBonePaletteBytes), kMaxSkinningBones);
+			static_cast<unsigned int>(kBonePaletteBytes),
+			static_cast<unsigned int>(kActorLightingBytes), kMaxSkinningBones);
 		return true;
 	}
 
@@ -585,6 +629,9 @@ namespace Render
 		if(bonePaletteBuffer_)
 			glDeleteBuffers(1, &bonePaletteBuffer_);
 		bonePaletteBuffer_ = 0;
+		if(actorLightingBuffer_)
+			glDeleteBuffers(1, &actorLightingBuffer_);
+		actorLightingBuffer_ = 0;
 		if (program_)
 		{
 			glDeleteProgram(program_);
@@ -756,6 +803,7 @@ namespace Render
 		GLuint indexBuffer,
 		const std::vector<MeshBatch> &batches,
 		const float *palette,
+		const ActorBoneLighting *boneLighting,
 		int boneCount,
 		const StageShaderConstants &constants,
 		const FramePointLights &frameLights,
@@ -765,7 +813,8 @@ namespace Render
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
 		if(!skinnedProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
-			!vertexBuffer || !indexBuffer || batches.empty() || !palette || boneCount <= 0)
+			!actorLightingBuffer_ || !vertexBuffer || !indexBuffer || batches.empty() ||
+			!palette || !boneLighting || boneCount <= 0)
 			return;
 
 		if(boneCount > static_cast<int>(kMaxSkinningBones))
@@ -776,8 +825,11 @@ namespace Render
 		glUseProgram(skinnedProgram_);
 		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
 		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
 		UploadUniformBuffer(bonePaletteBuffer_, palette,
 			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)));
+		UploadUniformBuffer(actorLightingBuffer_, boneLighting,
+			static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)));
 		StageShaderConstants actorConstants = constants;
 		SelectBatchPointLights(frameLights, nullptr, worldAnchor, &actorConstants);
 		glFrontFace(GL_CCW);
@@ -786,11 +838,11 @@ namespace Render
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
 		glEnableVertexAttribArray((GLuint)skinnedPositionAttribute_);
+		glEnableVertexAttribArray((GLuint)skinnedNormalAttribute_);
 		glEnableVertexAttribArray((GLuint)skinnedBoneIndexAttribute_);
-		glEnableVertexAttribArray((GLuint)skinnedColorAttribute_);
 		glVertexAttribPointer((GLuint)skinnedPositionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, position));
+		glVertexAttribPointer((GLuint)skinnedNormalAttribute_, 4, GL_FLOAT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, normal));
 		glVertexAttribPointer((GLuint)skinnedBoneIndexAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, boneIndex));
-		glVertexAttribPointer((GLuint)skinnedColorAttribute_, 4, GL_SHORT, GL_FALSE, sizeof(GLSkinnedVertex), (const void *)offsetof(GLSkinnedVertex, light));
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			glEnableVertexAttribArray(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]));
@@ -866,8 +918,8 @@ namespace Render
 		glDepthMask(GL_TRUE);
 		glDisable(GL_CULL_FACE);
 		glDisableVertexAttribArray((GLuint)skinnedPositionAttribute_);
+		glDisableVertexAttribArray((GLuint)skinnedNormalAttribute_);
 		glDisableVertexAttribArray((GLuint)skinnedBoneIndexAttribute_);
-		glDisableVertexAttribArray((GLuint)skinnedColorAttribute_);
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			glDisableVertexAttribArray(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]));
 		glBindBuffer(GL_ARRAY_BUFFER, 0);

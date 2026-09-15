@@ -40,6 +40,7 @@ namespace Render
 			GLuint indexBuffer,
 			const std::vector<MeshBatch> &batches,
 			const float *palette,
+			const ActorBoneLighting *boneLighting,
 			int boneCount,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
@@ -79,13 +80,14 @@ namespace Render
 	  GLint texCoordAttributes_[kMaxMaterialTextureStages];
 	  GLuint stageConstantsBuffer_;
 	  GLuint bonePaletteBuffer_;
+	  GLuint actorLightingBuffer_;
 
 	  // Skinning program consumes the same StageConstants uniform block and the
 	  // shared 128-matrix actor palette contract.
 	  GLuint skinnedProgram_;
 	  GLint skinnedPositionAttribute_;
+	  GLint skinnedNormalAttribute_;
 	  GLint skinnedBoneIndexAttribute_;
-	  GLint skinnedColorAttribute_;
 	  GLint skinnedTexCoordAttributes_[kMaxMaterialTextureStages];
 	};
 
@@ -95,9 +97,10 @@ namespace Render
 	struct GLSkinnedVertex
 	{
 		float position[3];
-		float normal[3];
+		// xyz stores the unnormalized legacy normal in floating world units;
+		// w is 1 for endpoint normals and 0 for the older vector representation.
+		float normal[4];
 		float boneIndex;
-		short light[4];
 		float uv[kMaxMaterialTextureStages][2];
 	};
 }

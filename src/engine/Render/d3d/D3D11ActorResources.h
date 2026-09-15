@@ -25,22 +25,25 @@ namespace Render
 			smPAT3D &pattern,
 			const POINT3D &position,
 			const POINT3D &angle,
+			const POINT3D &lightDirection,
 			SMotionStEndInfo *frameInfo,
 			smPAT3D *talkPattern,
 			DWORD renderTime,
 			D3D11TextureCache *textureCache);
-			bool UpdateFixedPattern(
-				ID3D11Device *device,
-				ID3D11DeviceContext *context,
-				smPAT3D &pattern,
-				DWORD renderTime,
-				D3D11TextureCache *textureCache);
-			bool UpdateStageObject(
-				ID3D11Device *device,
-				ID3D11DeviceContext *context,
-				smSTAGE_OBJ3D &stageObject,
-				DWORD renderTime,
-				D3D11TextureCache *textureCache);
+		bool UpdateFixedPattern(
+			ID3D11Device *device,
+			ID3D11DeviceContext *context,
+			smPAT3D &pattern,
+			const POINT3D &lightDirection,
+			DWORD renderTime,
+			D3D11TextureCache *textureCache);
+		bool UpdateStageObject(
+			ID3D11Device *device,
+			ID3D11DeviceContext *context,
+			smSTAGE_OBJ3D &stageObject,
+			const POINT3D &lightDirection,
+			DWORD renderTime,
+			D3D11TextureCache *textureCache);
 
 		void Shutdown();
 		bool UpdateDeformed(ID3D11Device *device, ID3D11DeviceContext *context, const ActorFrameMesh &mesh, DWORD renderTime, D3D11TextureCache *textureCache);
@@ -50,12 +53,13 @@ namespace Render
 		bool HasMesh() const { return !mesh_.Empty() || skinned_; }
 
 		// GPU-skinned actor accessors (valid when IsSkinned()). The static geometry
-		// is uploaded once; only the bone palette is refreshed per frame.
+		// is uploaded once; compact transform and lighting palettes change per draw.
 		bool IsSkinned() const { return skinned_; }
 		ID3D11Buffer *SkinnedVertexBuffer() const { return skinnedVertexBuffer_; }
 		ID3D11Buffer *SkinnedIndexBuffer() const { return skinnedIndexBuffer_; }
 		const std::vector<MeshBatch> &SkinnedBatches() const { return skinnedBatches_; }
 		const float *PaletteData() const { return paletteData_.empty() ? 0 : &paletteData_[0]; }
+		const ActorBoneLighting *BoneLightingData() const { return boneLighting_.empty() ? 0 : boneLighting_.data(); }
 		int BoneCount() const { return (int)bones_.size(); }
 
 		// Visual scale of the model about its anchor (a boss is > 1.0). Folded into the
@@ -68,7 +72,7 @@ namespace Render
 	  void MarkDirty();
 	  bool BuildSkinnedStatic(ID3D11Device *device, smPAT3D &pattern);
 	  void GatherPalette(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
-		  SMotionStEndInfo *frameInfo, smPAT3D *talkPattern);
+		  const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern);
 
 	  D3D11Mesh mesh_;
 	  ActorFrameMesh frameMesh_;
@@ -79,6 +83,7 @@ namespace Render
 	  int lastFrame_;
 	  POINT3D lastPosition_;
 	  POINT3D lastAngle_;
+	  POINT3D lastLightDirection_;
 	  DWORD lastFrameInfoStart_;
 	  DWORD lastFrameInfoEnd_;
 
@@ -90,6 +95,7 @@ namespace Render
 	  std::vector<MeshBatch> skinnedBatches_;
 	  std::vector<smOBJ3D *> bones_;
 	  std::vector<float> paletteData_;
+	  std::vector<ActorBoneLighting> boneLighting_;
 	  float renderScale_ = 1.0f;
 	  smPAT3D *skinnedPattern_;
 	  smPAT3D *cpuPattern_ = nullptr;

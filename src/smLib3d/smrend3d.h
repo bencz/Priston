@@ -332,6 +332,13 @@ extern smRENDER3D	smRender;
 
 //∑ª¥ı∏µøÎ ∂Û¿Ã∆Æ ∫§≈Õ
 void smSetRendLightVect( int x, int y, int z );
+void smGetRendLightVect( POINT3D *light );
+
+// Canonical object-light calculation used by the retained software path and by
+// CPU-deformed meshes in the modern renderer. `vertex` must already have passed
+// through smOBJ3D::WorldForm; `objectHead` selects the normal encoding.
+void smEvaluateObjectVertexLight( const smVERTEX *vertex, DWORD objectHead,
+	const POINT3D *light, short output[4] );
 
 
 //######################################################################################

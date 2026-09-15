@@ -31,6 +31,52 @@
 //작 성 자 : 오 영 석
 //static POINT3D	pLight = { -fONE, 1, fONE/2 };
 static POINT3D	pLight = { fONE/4 , fONE/2, -fONE };
+
+void smEvaluateObjectVertexLight(const smVERTEX *vertex, DWORD objectHead,
+	const POINT3D *light, short output[4])
+{
+	if(!vertex || !light || !output)
+		return;
+
+	std::int64_t x = vertex->nx;
+	std::int64_t y = vertex->ny;
+	std::int64_t z = vertex->nz;
+	if(objectHead & OBJ_HEAD_TYPE_NEW_NORMAL)
+	{
+		x -= vertex->x;
+		y -= vertex->y;
+		z -= vertex->z;
+	}
+
+	const std::int64_t dot =
+		x * static_cast<std::int64_t>(light->x) +
+		y * static_cast<std::int64_t>(light->y) +
+		z * static_cast<std::int64_t>(light->z);
+	std::int64_t shade = dot >> FLOATNS;
+	int red;
+	int green;
+	int blue;
+	if(objectHead & OBJ_HEAD_TYPE_NEW_NORMAL)
+	{
+		if(shade < 0)
+			shade = -shade;
+		shade /= 140;
+		red = DEFAULT_BRIGHT - 50 + static_cast<int>(shade);
+		green = DEFAULT_BRIGHT - 50 + static_cast<int>(static_cast<float>(shade) * 0.93f);
+		blue = DEFAULT_BRIGHT - 50 + static_cast<int>(static_cast<float>(shade) * 0.84f);
+	}
+	else
+	{
+		shade /= DEFAULT_CONTRAST + 64;
+		shade += DEFAULT_BRIGHT + 48;
+		red = green = blue = static_cast<int>(shade);
+	}
+
+	output[SMC_R] = static_cast<short>(red);
+	output[SMC_G] = static_cast<short>(green);
+	output[SMC_B] = static_cast<short>(blue);
+	output[SMC_A] = 255;
+}
 //######################################################################################
 
 
@@ -1411,9 +1457,6 @@ smRENDVERTEX *smRENDER3D::AddObjectVertex ( smVERTEX *sv, DWORD dwObjHead )
 
 
 //		POINT3D	pLight;
-		int gShade;
-		DWORD r,g,b;
-		short *sColor;
 /*
 		// 라이트 벡터
 		pLight.x = -fONE;
@@ -1494,36 +1537,8 @@ smRENDVERTEX *smRENDER3D::AddObjectVertex ( smVERTEX *sv, DWORD dwObjHead )
 
 		//######################################################################################
 		//작 성 자 : 오 영 석
-		if( dwObjHead & OBJ_HEAD_TYPE_NEW_NORMAL )
-		{
-			x = sv->nx - sv->x;
-			y = sv->ny - sv->y;
-			z = sv->nz - sv->z;
-			gShade = ((x * pLight.x) + (y * pLight.y) + (z * pLight.z)) >> FLOATNS;
-
-			gShade = abs(gShade);
-			gShade = gShade / 140;												//CONTRAST
-			r = g = b = DEFAULT_BRIGHT-50;										// BRIGHT
-
-			r += gShade;
-			g += int(gShade * 0.93f);
-			b += int(gShade * 0.84f); 
-		}
-		else
-		{
-			gShade = ((sv->nx * pLight.x) + (sv->ny * pLight.y) + (sv->nz * pLight.z)) >> FLOATNS;
-			gShade /= DEFAULT_CONTRAST+64;										//CONTRAST
-			gShade += DEFAULT_BRIGHT+48;										//BRIGHT
-
-			r = g = b = gShade;
-		}
-		//######################################################################################
-		
-		sColor = RendVertex[ nRendVertex ].sLight;
-		*sColor++ = (short)r;
-		*sColor++ = (short)g;
-		*sColor++ = (short)b;
-		*sColor   = 255;
+		smEvaluateObjectVertexLight(sv, dwObjHead, &pLight,
+			RendVertex[nRendVertex].sLight);
 
 		nRendVertex ++;
 
@@ -4279,6 +4294,12 @@ void smSetRendLightVect( int x, int y, int z )
 	pLight.x = x;
 	pLight.y = y;
 	pLight.z = z;
+}
+
+void smGetRendLightVect( POINT3D *light )
+{
+	if(light)
+		*light = pLight;
 }
 
 // 작 성 자 : 오 영 석

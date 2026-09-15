@@ -13,12 +13,11 @@ namespace
 		return (float)value / (float)fONE;
 	}
 
-	void SetWhiteLight(Priston::Render::WorldVertex *vertex)
+	void SetObjectLight(Priston::Render::WorldVertex *vertex,
+		const smVERTEX &source, DWORD objectHead, const POINT3D &lightDirection)
 	{
-		vertex->light[0] = 255;
-		vertex->light[1] = 255;
-		vertex->light[2] = 255;
-		vertex->light[3] = 255;
+		smEvaluateObjectVertexLight(&source, objectHead, &lightDirection,
+			vertex->light);
 	}
 
 	void CopyStageLight(Priston::Render::WorldVertex *target, const smSTAGE_VERTEX &source)
@@ -561,6 +560,51 @@ namespace Render
 		return true;
 	}
 
+	void BuildActorVertexNormal(const smVERTEX &vertex, bool endpoint, float output[4])
+	{
+		const float scale = 1.0f / static_cast<float>(fONE);
+		output[0] = (static_cast<float>(vertex.nx) -
+			(endpoint ? static_cast<float>(vertex.x) : 0.0f)) * scale;
+		output[1] = (static_cast<float>(vertex.ny) -
+			(endpoint ? static_cast<float>(vertex.y) : 0.0f)) * scale;
+		output[2] = (static_cast<float>(vertex.nz) -
+			(endpoint ? static_cast<float>(vertex.z) : 0.0f)) * scale;
+		output[3] = endpoint ? 1.0f : 0.0f;
+	}
+
+	void BuildActorBoneLighting(const smMATRIX &world, const smMATRIX &local,
+		const POINT3D &lightDirection, ActorBoneLighting *output)
+	{
+		if(!output)
+			return;
+
+		const float fixedScale = 1.0f / static_cast<float>(fONE);
+		const float lightX = static_cast<float>(lightDirection.x) * fixedScale;
+		const float lightY = static_cast<float>(lightDirection.y) * fixedScale;
+		const float lightZ = static_cast<float>(lightDirection.z) * fixedScale;
+		const auto build = [fixedScale, lightX, lightY, lightZ](
+			const smMATRIX &matrix, bool includeTranslation, float result[4])
+		{
+			result[0] = (static_cast<float>(matrix._11) * lightX +
+				static_cast<float>(matrix._13) * lightY +
+				static_cast<float>(matrix._12) * lightZ) * fixedScale;
+			result[1] = (static_cast<float>(matrix._21) * lightX +
+				static_cast<float>(matrix._23) * lightY +
+				static_cast<float>(matrix._22) * lightZ) * fixedScale;
+			result[2] = (static_cast<float>(matrix._31) * lightX +
+				static_cast<float>(matrix._33) * lightY +
+				static_cast<float>(matrix._32) * lightZ) * fixedScale;
+			result[3] = includeTranslation
+				? (static_cast<float>(matrix._41) * lightX +
+					static_cast<float>(matrix._43) * lightY +
+					static_cast<float>(matrix._42) * lightZ) * fixedScale
+				: 0.0f;
+		};
+
+		build(world, false, output->endpointNormal);
+		build(local, true, output->legacyNormal);
+	}
+
 	void StageMesh::Clear()
 	{
 		std::vector<WorldVertex>().swap(vertices_);
@@ -690,7 +734,7 @@ namespace Render
 	}
 
 	bool ActorFrameMesh::BuildFromPattern(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
-		SMotionStEndInfo *frameInfo, smPAT3D *talkPattern)
+		const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern)
 	{
 		Clear();
 
@@ -763,7 +807,9 @@ namespace Render
 					vertex.nx = 0.0f;
 					vertex.ny = 1.0f;
 					vertex.nz = 0.0f;
-					SetWhiteLight(&vertex);
+					SetObjectLight(&vertex, source,
+						object->HasNormalEndpoints() ? OBJ_HEAD_TYPE_NEW_NORMAL : 0,
+						lightDirection);
 					CopyTextureCoordinates(&vertex, face.lpTexLink, corner,
 						face.t[corner].u, face.t[corner].v);
 					vertices_.push_back(vertex);
@@ -800,7 +846,8 @@ namespace Render
 		return !vertices_.empty() && !indices_.empty();
 	}
 
-		bool ActorFrameMesh::BuildFromFixedPattern(smPAT3D &pattern)
+	bool ActorFrameMesh::BuildFromFixedPattern(smPAT3D &pattern,
+			const POINT3D &lightDirection)
 		{
 			Clear();
 
@@ -865,7 +912,9 @@ namespace Render
 					vertex.nx = 0.0f;
 					vertex.ny = 1.0f;
 					vertex.nz = 0.0f;
-					SetWhiteLight(&vertex);
+					SetObjectLight(&vertex, source,
+						object->HasNormalEndpoints() ? OBJ_HEAD_TYPE_NEW_NORMAL : 0,
+						lightDirection);
 					CopyTextureCoordinates(&vertex, face.lpTexLink, corner,
 						face.t[corner].u, face.t[corner].v);
 					vertices_.push_back(vertex);
@@ -899,10 +948,11 @@ namespace Render
 			}
 		}
 
-			return !vertices_.empty() && !indices_.empty();
+		return !vertices_.empty() && !indices_.empty();
 		}
 
-		bool ActorFrameMesh::BuildFromStageObject(smSTAGE_OBJ3D &stageObject)
+	bool ActorFrameMesh::BuildFromStageObject(smSTAGE_OBJ3D &stageObject,
+			const POINT3D &lightDirection)
 		{
 			Clear();
 
@@ -965,7 +1015,9 @@ namespace Render
 						vertex.nx = 0.0f;
 						vertex.ny = 1.0f;
 						vertex.nz = 0.0f;
-						SetWhiteLight(&vertex);
+						SetObjectLight(&vertex, source,
+							object->HasNormalEndpoints() ? OBJ_HEAD_TYPE_NEW_NORMAL : 0,
+							lightDirection);
 						CopyTextureCoordinates(&vertex, face.lpTexLink, corner,
 							face.t[corner].u, face.t[corner].v);
 						vertices_.push_back(vertex);
