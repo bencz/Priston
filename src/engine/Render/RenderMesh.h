@@ -13,6 +13,9 @@ namespace Render
 	constexpr unsigned int kMaxMaterialTextureStages = 8;
 	constexpr unsigned int kMaxFramePointLights = 128;
 	constexpr unsigned int kMaxBatchPointLights = 8;
+	// smPAT3D caps a pattern at 128 objects. Both GPU backends use the same
+	// palette contract so actor eligibility cannot change with the selected API.
+	constexpr unsigned int kMaxSkinningBones = 128;
 
 	template<typename TextureHandle>
 	struct BatchTextureSet
@@ -77,7 +80,7 @@ namespace Render
 
 	// Shared by the OpenGL and D3D11 stage/actor shaders. Keep every member on a
 	// 16-byte boundary so this structure can be uploaded directly to a D3D11
-	// constant buffer and mapped to the equivalent OpenGL uniforms.
+	// constant buffer and the equivalent OpenGL std140 uniform block.
 	struct StageShaderConstants
 	{
 		float worldViewProjection[16];

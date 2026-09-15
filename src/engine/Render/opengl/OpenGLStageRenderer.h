@@ -77,44 +77,17 @@ namespace Render
 	  GLint positionAttribute_;
 	  GLint colorAttribute_;
 	  GLint texCoordAttributes_[kMaxMaterialTextureStages];
-	  GLint worldViewProjectionUniform_;
-	  GLint colorAdjustmentUniform_;
-	  GLint fogColorUniform_;
-	  GLint fogParametersUniform_;
-	  GLint colorClipParametersUniform_;
-	  GLint colorClipTargetUniform_;
-	  GLint pointLightPositionRangeUniform_;
-	  GLint pointLightColorUniform_;
-	  GLint pointLightParametersUniform_;
-	  GLint textureUniforms_[kMaxMaterialTextureStages];
-	  GLint textureStageUniforms_[kMaxMaterialTextureStages];
-	  GLint alphaRefUniform_;
+	  GLuint stageConstantsBuffer_;
+	  GLuint bonePaletteBuffer_;
 
-	  // Skinning program (mirrors the fields above plus the bone palette).
+	  // Skinning program consumes the same StageConstants uniform block and the
+	  // shared 128-matrix actor palette contract.
 	  GLuint skinnedProgram_;
 	  GLint skinnedPositionAttribute_;
 	  GLint skinnedBoneIndexAttribute_;
 	  GLint skinnedColorAttribute_;
 	  GLint skinnedTexCoordAttributes_[kMaxMaterialTextureStages];
-	  GLint skinnedWvpUniform_;
-	  GLint skinnedColorAdjustmentUniform_;
-	  GLint skinnedFogColorUniform_;
-	  GLint skinnedFogParametersUniform_;
-	  GLint skinnedColorClipParametersUniform_;
-	  GLint skinnedColorClipTargetUniform_;
-	  GLint skinnedPointLightPositionRangeUniform_;
-	  GLint skinnedPointLightColorUniform_;
-	  GLint skinnedPointLightParametersUniform_;
-	  GLint skinnedTextureUniforms_[kMaxMaterialTextureStages];
-	  GLint skinnedTextureStageUniforms_[kMaxMaterialTextureStages];
-	  GLint skinnedAlphaRefUniform_;
-	  GLint skinnedBonesUniform_;
 	};
-
-	// Max bone palette for the OpenGL skinning shader (GLSL 330 uniform mat4 array).
-	// 64 mat4 = 1024 uniform floats, comfortably within desktop GL limits and far
-	// above any single Priston actor's bone count.
-	const int kOpenGLMaxBones = 64;
 
 	// Vertex layout for GPU-skinned actors in the OpenGL backend. boneIndex remains
 	// a float so the uploaded layout stays portable across the supported GL 3.3

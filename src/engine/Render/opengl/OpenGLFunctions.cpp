@@ -7,6 +7,7 @@ PristonGlActiveTextureFunction PristonGlActiveTexture = nullptr;
 PristonGlAttachShaderFunction PristonGlAttachShader = nullptr;
 PristonGlBindAttribLocationFunction PristonGlBindAttribLocation = nullptr;
 PristonGlBindBufferFunction PristonGlBindBuffer = nullptr;
+PristonGlBindBufferBaseFunction PristonGlBindBufferBase = nullptr;
 PristonGlBindFramebufferFunction PristonGlBindFramebuffer = nullptr;
 PristonGlBindTextureFunction PristonGlBindTexture = nullptr;
 PristonGlBindSamplerFunction PristonGlBindSampler = nullptr;
@@ -45,6 +46,7 @@ PristonGlGenFramebuffersFunction PristonGlGenFramebuffers = nullptr;
 PristonGlGenTexturesFunction PristonGlGenTextures = nullptr;
 PristonGlGenSamplersFunction PristonGlGenSamplers = nullptr;
 PristonGlGenVertexArraysFunction PristonGlGenVertexArrays = nullptr;
+PristonGlGetActiveUniformBlockivFunction PristonGlGetActiveUniformBlockiv = nullptr;
 PristonGlGetAttribLocationFunction PristonGlGetAttribLocation = nullptr;
 PristonGlGetErrorFunction PristonGlGetError = nullptr;
 PristonGlGetFloatvFunction PristonGlGetFloatv = nullptr;
@@ -54,6 +56,7 @@ PristonGlGetProgramivFunction PristonGlGetProgramiv = nullptr;
 PristonGlGetShaderInfoLogFunction PristonGlGetShaderInfoLog = nullptr;
 PristonGlGetShaderivFunction PristonGlGetShaderiv = nullptr;
 PristonGlGetStringFunction PristonGlGetString = nullptr;
+PristonGlGetUniformBlockIndexFunction PristonGlGetUniformBlockIndex = nullptr;
 PristonGlGetUniformLocationFunction PristonGlGetUniformLocation = nullptr;
 PristonGlLinkProgramFunction PristonGlLinkProgram = nullptr;
 PristonGlPixelStoreiFunction PristonGlPixelStorei = nullptr;
@@ -71,6 +74,7 @@ PristonGlUniform3fFunction PristonGlUniform3f = nullptr;
 PristonGlUniform3fvFunction PristonGlUniform3fv = nullptr;
 PristonGlUniform4fFunction PristonGlUniform4f = nullptr;
 PristonGlUniform4fvFunction PristonGlUniform4fv = nullptr;
+PristonGlUniformBlockBindingFunction PristonGlUniformBlockBinding = nullptr;
 PristonGlUniformMatrix4fvFunction PristonGlUniformMatrix4fv = nullptr;
 PristonGlUseProgramFunction PristonGlUseProgram = nullptr;
 PristonGlVertexAttribPointerFunction PristonGlVertexAttribPointer = nullptr;
@@ -100,6 +104,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlBindBuffer)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glBindBuffer");
+        return false;
+    }
+    PristonGlBindBufferBase = reinterpret_cast<PristonGlBindBufferBaseFunction>(SDL_GL_GetProcAddress("glBindBufferBase"));
+    if (!PristonGlBindBufferBase)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glBindBufferBase");
         return false;
     }
     PristonGlBindFramebuffer = reinterpret_cast<PristonGlBindFramebufferFunction>(SDL_GL_GetProcAddress("glBindFramebuffer"));
@@ -330,6 +340,12 @@ bool InitializeOpenGLFunctions()
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGenVertexArrays");
         return false;
     }
+    PristonGlGetActiveUniformBlockiv = reinterpret_cast<PristonGlGetActiveUniformBlockivFunction>(SDL_GL_GetProcAddress("glGetActiveUniformBlockiv"));
+    if (!PristonGlGetActiveUniformBlockiv)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGetActiveUniformBlockiv");
+        return false;
+    }
     PristonGlGetAttribLocation = reinterpret_cast<PristonGlGetAttribLocationFunction>(SDL_GL_GetProcAddress("glGetAttribLocation"));
     if (!PristonGlGetAttribLocation)
     {
@@ -388,6 +404,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlGetUniformLocation)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGetUniformLocation");
+        return false;
+    }
+    PristonGlGetUniformBlockIndex = reinterpret_cast<PristonGlGetUniformBlockIndexFunction>(SDL_GL_GetProcAddress("glGetUniformBlockIndex"));
+    if (!PristonGlGetUniformBlockIndex)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGetUniformBlockIndex");
         return false;
     }
     PristonGlLinkProgram = reinterpret_cast<PristonGlLinkProgramFunction>(SDL_GL_GetProcAddress("glLinkProgram"));
@@ -484,6 +506,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlUniform4fv)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glUniform4fv");
+        return false;
+    }
+    PristonGlUniformBlockBinding = reinterpret_cast<PristonGlUniformBlockBindingFunction>(SDL_GL_GetProcAddress("glUniformBlockBinding"));
+    if (!PristonGlUniformBlockBinding)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glUniformBlockBinding");
         return false;
     }
     PristonGlUniformMatrix4fv = reinterpret_cast<PristonGlUniformMatrix4fvFunction>(SDL_GL_GetProcAddress("glUniformMatrix4fv"));

@@ -159,7 +159,7 @@ namespace Render
 					if(it == boneSlot.end())
 					{
 						boneIndex = (int)bones_.size();
-						if(boneIndex < kOpenGLMaxBones)
+						if(boneIndex < static_cast<int>(kMaxSkinningBones))
 						{
 							boneSlot.insert(std::make_pair(bone, boneIndex));
 							bones_.push_back(bone);

@@ -809,8 +809,8 @@ namespace Render
 			return;
 
 		// Upload the bone palette (clamped to the shader array size) once for the draw.
-		if(boneCount > kMaxSkinningBones)
-			boneCount = kMaxSkinningBones;
+		if(boneCount > static_cast<int>(kMaxSkinningBones))
+			boneCount = static_cast<int>(kMaxSkinningBones);
 		D3D11_MAPPED_SUBRESOURCE mappedPalette;
 		const HRESULT paletteMap = context->Map(paletteBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mappedPalette);
 		if(FAILED(paletteMap))

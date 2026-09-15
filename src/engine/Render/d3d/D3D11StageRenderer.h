@@ -11,10 +11,6 @@ namespace Render
 {
 	using D3D11BatchTextureSet = BatchTextureSet<ID3D11ShaderResourceView *>;
 
-	// Maximum bone palette size for GPU-skinned actors. smPAT3D caps objects at
-	// 128, so this covers any single actor's bone set.
-	const int kMaxSkinningBones = 128;
-
 	// Vertex format for GPU-skinned actors: object-space position + the palette
 	// index of the bone that transforms it. The heavy per-vertex CPU WorldForm and
 	// per-frame vertex-buffer upload are replaced by uploading just the bone palette.

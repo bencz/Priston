@@ -21,6 +21,10 @@ using PristonGlBindBufferFunction = void (APIENTRYP)(GLenum target, GLuint buffe
 extern PristonGlBindBufferFunction PristonGlBindBuffer;
 #define glBindBuffer PristonGlBindBuffer
 
+using PristonGlBindBufferBaseFunction = void (APIENTRYP)(GLenum target, GLuint index, GLuint buffer);
+extern PristonGlBindBufferBaseFunction PristonGlBindBufferBase;
+#define glBindBufferBase PristonGlBindBufferBase
+
 using PristonGlBindFramebufferFunction = void (APIENTRYP)(GLenum target, GLuint framebuffer);
 extern PristonGlBindFramebufferFunction PristonGlBindFramebuffer;
 #define glBindFramebuffer PristonGlBindFramebuffer
@@ -177,6 +181,10 @@ using PristonGlGetAttribLocationFunction = GLint (APIENTRYP)(GLuint program, con
 extern PristonGlGetAttribLocationFunction PristonGlGetAttribLocation;
 #define glGetAttribLocation PristonGlGetAttribLocation
 
+using PristonGlGetActiveUniformBlockivFunction = void (APIENTRYP)(GLuint program, GLuint uniformBlockIndex, GLenum pname, GLint *params);
+extern PristonGlGetActiveUniformBlockivFunction PristonGlGetActiveUniformBlockiv;
+#define glGetActiveUniformBlockiv PristonGlGetActiveUniformBlockiv
+
 using PristonGlGetErrorFunction = GLenum (APIENTRYP)(void);
 extern PristonGlGetErrorFunction PristonGlGetError;
 #define glGetError PristonGlGetError
@@ -212,6 +220,10 @@ extern PristonGlGetStringFunction PristonGlGetString;
 using PristonGlGetUniformLocationFunction = GLint (APIENTRYP)(GLuint program, const GLchar *name);
 extern PristonGlGetUniformLocationFunction PristonGlGetUniformLocation;
 #define glGetUniformLocation PristonGlGetUniformLocation
+
+using PristonGlGetUniformBlockIndexFunction = GLuint (APIENTRYP)(GLuint program, const GLchar *uniformBlockName);
+extern PristonGlGetUniformBlockIndexFunction PristonGlGetUniformBlockIndex;
+#define glGetUniformBlockIndex PristonGlGetUniformBlockIndex
 
 using PristonGlLinkProgramFunction = void (APIENTRYP)(GLuint program);
 extern PristonGlLinkProgramFunction PristonGlLinkProgram;
@@ -280,6 +292,10 @@ extern PristonGlUniform4fvFunction PristonGlUniform4fv;
 using PristonGlUniformMatrix4fvFunction = void (APIENTRYP)(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value);
 extern PristonGlUniformMatrix4fvFunction PristonGlUniformMatrix4fv;
 #define glUniformMatrix4fv PristonGlUniformMatrix4fv
+
+using PristonGlUniformBlockBindingFunction = void (APIENTRYP)(GLuint program, GLuint uniformBlockIndex, GLuint uniformBlockBinding);
+extern PristonGlUniformBlockBindingFunction PristonGlUniformBlockBinding;
+#define glUniformBlockBinding PristonGlUniformBlockBinding
 
 using PristonGlUseProgramFunction = void (APIENTRYP)(GLuint program);
 extern PristonGlUseProgramFunction PristonGlUseProgram;
