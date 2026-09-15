@@ -103,8 +103,7 @@ function(priston_add_game_executable target role)
         "${CMAKE_CURRENT_SOURCE_DIR}"
 		"${CMAKE_CURRENT_SOURCE_DIR}/sinbaram"
         "${CMAKE_CURRENT_SOURCE_DIR}/smLib3d"
-        "${PROJECT_SOURCE_DIR}/Shared/src"
-        "${PROJECT_SOURCE_DIR}/Dependency/DirectX8/DXSDK/include")
+        "${PROJECT_SOURCE_DIR}/Shared/src")
     target_link_libraries(${target} PRIVATE
         PristonBuildOptions
         PristonPlatform

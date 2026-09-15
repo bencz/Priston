@@ -96,41 +96,41 @@ VSOutput VSMain(VSInput input)
 float4 SelectArgument(float encoded, float4 textureColor, float4 currentColor, float4 diffuse)
 {
     int value = int(encoded + 0.5f);
-    int argument = value & 15;
+    int argument = value & 3;
     float4 selected = currentColor;
     if(argument == 0) selected = diffuse;
     else if(argument == 2) selected = textureColor;
     else if(argument == 3) selected = textureFactor;
-    if((value & 16) != 0) selected = 1.0f - selected;
-    if((value & 32) != 0) selected = selected.aaaa;
+    if((value & 4) != 0) selected = 1.0f - selected;
+    if((value & 8) != 0) selected = selected.aaaa;
     return selected;
 }
 float3 ApplyColor(float encoded, float3 argument1, float3 argument2)
 {
     int operation = int(encoded + 0.5f);
     float3 result = argument1 * argument2;
-    if(operation == 2) result = argument1;
-    else if(operation == 3) result = argument2;
-    else if(operation == 5) result = argument1 * argument2 * 2.0f;
-    else if(operation == 6) result = argument1 * argument2 * 4.0f;
-    else if(operation == 7) result = argument1 + argument2;
-    else if(operation == 8) result = argument1 + argument2 - 0.5f;
-    else if(operation == 9) result = (argument1 + argument2 - 0.5f) * 2.0f;
-    else if(operation == 10) result = argument1 - argument2;
+    if(operation == 1) result = argument1;
+    else if(operation == 2) result = argument2;
+    else if(operation == 4) result = argument1 * argument2 * 2.0f;
+    else if(operation == 5) result = argument1 * argument2 * 4.0f;
+    else if(operation == 6) result = argument1 + argument2;
+    else if(operation == 7) result = argument1 + argument2 - 0.5f;
+    else if(operation == 8) result = (argument1 + argument2 - 0.5f) * 2.0f;
+    else if(operation == 9) result = argument1 - argument2;
     return saturate(result);
 }
 float ApplyAlpha(float encoded, float argument1, float argument2)
 {
     int operation = int(encoded + 0.5f);
     float result = argument1 * argument2;
-    if(operation == 2) result = argument1;
-    else if(operation == 3) result = argument2;
-    else if(operation == 5) result = argument1 * argument2 * 2.0f;
-    else if(operation == 6) result = argument1 * argument2 * 4.0f;
-    else if(operation == 7) result = argument1 + argument2;
-    else if(operation == 8) result = argument1 + argument2 - 0.5f;
-    else if(operation == 9) result = (argument1 + argument2 - 0.5f) * 2.0f;
-    else if(operation == 10) result = argument1 - argument2;
+    if(operation == 1) result = argument1;
+    else if(operation == 2) result = argument2;
+    else if(operation == 4) result = argument1 * argument2 * 2.0f;
+    else if(operation == 5) result = argument1 * argument2 * 4.0f;
+    else if(operation == 6) result = argument1 + argument2;
+    else if(operation == 7) result = argument1 + argument2 - 0.5f;
+    else if(operation == 8) result = (argument1 + argument2 - 0.5f) * 2.0f;
+    else if(operation == 9) result = argument1 - argument2;
     return saturate(result);
 }
 void ApplyStage(inout float4 currentColor, float4 textureColor,
@@ -141,7 +141,7 @@ void ApplyStage(inout float4 currentColor, float4 textureColor,
     float4 alpha1 = SelectArgument(alphaState.y, textureColor, currentColor, diffuse);
     float4 alpha2 = SelectArgument(alphaState.z, textureColor, currentColor, diffuse);
     currentColor.rgb = ApplyColor(colorState.x, color1.rgb, color2.rgb);
-    if(int(alphaState.x + 0.5f) != 1)
+    if(int(alphaState.x + 0.5f) != 0)
         currentColor.a = ApplyAlpha(alphaState.x, alpha1.a, alpha2.a);
 }
 float4 PSMain(VSOutput input) : SV_TARGET
@@ -225,6 +225,16 @@ float4 PSMain(VSOutput input) : SV_TARGET
 			case D3D11_BLEND_INV_DEST_COLOR: return D3D11_BLEND_INV_DEST_ALPHA;
 			default: return factor;
 			}
+		}
+
+		float EncodeArgument(const ProjectedTextureArgument &argument)
+		{
+			unsigned int encoded = static_cast<unsigned int>(argument.source);
+			if(argument.complement)
+				encoded |= 4u;
+			if(argument.alphaReplicate)
+				encoded |= 8u;
+			return static_cast<float>(encoded);
 		}
 	}
 
@@ -371,7 +381,8 @@ float4 PSMain(VSOutput input) : SV_TARGET
 		context->PSSetShader(pixelShader_, nullptr, 0);
 		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->RSSetState(state.twoSided ? twoSidedRasterizer_ : singleSidedRasterizer_);
+		context->RSSetState(state.cullMode == CullMode::None
+			? twoSidedRasterizer_ : singleSidedRasterizer_);
 		context->OMSetDepthStencilState(depthStates_[static_cast<int>(depthMode)], 0);
 		const float blendFactor[4] = {};
 		context->OMSetBlendState(blendStates_[static_cast<int>(blendMode)], blendFactor, 0xffffffffu);
@@ -381,11 +392,8 @@ float4 PSMain(VSOutput input) : SV_TARGET
 		const float h = static_cast<float>(height);
 		constants.ortho[0]=2.0f/w; constants.ortho[5]=-2.0f/h; constants.ortho[10]=1.0f;
 		constants.ortho[12]=-1.0f; constants.ortho[13]=1.0f; constants.ortho[15]=1.0f;
-		const float byteScale = 1.0f / 255.0f;
-		constants.textureFactor[0] = static_cast<float>((state.textureFactor >> 16u) & 0xffu) * byteScale;
-		constants.textureFactor[1] = static_cast<float>((state.textureFactor >> 8u) & 0xffu) * byteScale;
-		constants.textureFactor[2] = static_cast<float>(state.textureFactor & 0xffu) * byteScale;
-		constants.textureFactor[3] = static_cast<float>((state.textureFactor >> 24u) & 0xffu) * byteScale;
+		std::copy(std::begin(state.textureFactor), std::end(state.textureFactor),
+			constants.textureFactor);
 		constants.alphaRef = std::clamp(alphaRef, 0.0f, 1.0f);
 		ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 		ID3D11SamplerState *stageSamplers[kMaxMaterialTextureStages] = {};
@@ -397,13 +405,13 @@ float4 PSMain(VSOutput input) : SV_TARGET
 				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)];
 			float *color = constants.colorStates[stage];
 			color[0]=static_cast<float>(stageState.colorOperation);
-			color[1]=static_cast<float>(stageState.colorArgument1);
-			color[2]=static_cast<float>(stageState.colorArgument2);
+			color[1]=EncodeArgument(stageState.colorArgument1);
+			color[2]=EncodeArgument(stageState.colorArgument2);
 			color[3]=stageState.enabled ? 1.0f : 0.0f;
 			float *alpha = constants.alphaStates[stage];
 			alpha[0]=static_cast<float>(stageState.alphaOperation);
-			alpha[1]=static_cast<float>(stageState.alphaArgument1);
-			alpha[2]=static_cast<float>(stageState.alphaArgument2);
+			alpha[1]=EncodeArgument(stageState.alphaArgument1);
+			alpha[2]=EncodeArgument(stageState.alphaArgument2);
 			alpha[3]=views[stage] ? 1.0f : 0.0f;
 		}
 		D3D11_MAPPED_SUBRESOURCE mapped = {};

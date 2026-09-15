@@ -1300,6 +1300,144 @@ int GameSurface::Width() const { return impl_->width; }
 int GameSurface::Height() const { return impl_->height; }
 const char* GameSurface::SourcePath() const { return impl_->sourcePath.c_str(); }
 
+namespace
+{
+struct ProjectedCompatibilityState
+{
+	Priston::Render::ProjectedPrimitiveState primitive;
+	Priston::Render::UiBlendMode blendMode = Priston::Render::UiBlendMode::Alpha;
+	DWORD sourceBlend = D3DBLEND_SRCALPHA;
+	DWORD destinationBlend = D3DBLEND_INVSRCALPHA;
+	bool alphaBlendEnabled = false;
+	bool depthTestEnabled = true;
+	bool depthWriteEnabled = true;
+	bool alphaTestEnabled = false;
+	float alphaReference = 0.0f;
+	bool specularEnabled = false;
+	bool fogEnabled = false;
+	bool linearFog = false;
+	bool hasFogStart = false;
+	bool hasFogEnd = false;
+	bool hasFogColor = false;
+	float fogStart = 0.0f;
+	float fogEnd = 0.0f;
+	std::uint32_t fogColor = 0;
+	Priston::Render::UiAddressMode defaultAddress = Priston::Render::UiAddressMode::Wrap;
+	Priston::Render::UiAddressMode combinedAddress[Priston::Render::kMaxMaterialTextureStages] = {};
+	bool hasCombinedAddress[Priston::Render::kMaxMaterialTextureStages] = {};
+	bool hasAddressU[Priston::Render::kMaxMaterialTextureStages] = {};
+	bool hasAddressV[Priston::Render::kMaxMaterialTextureStages] = {};
+	bool minFilterLinear[Priston::Render::kMaxMaterialTextureStages] = {};
+	bool magFilterLinear[Priston::Render::kMaxMaterialTextureStages] = {};
+	std::uint32_t textureCoordinate[Priston::Render::kMaxMaterialTextureStages] = {};
+
+	ProjectedCompatibilityState()
+	{
+		for(unsigned int stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
+		{
+			textureCoordinate[stage] = stage;
+			combinedAddress[stage] = Priston::Render::UiAddressMode::Wrap;
+		}
+		primitive.textureStages[0].enabled = true;
+		primitive.textureStages[0].colorOperation =
+			Priston::Render::ProjectedTextureOperation::Modulate;
+		primitive.textureStages[0].alphaOperation =
+			Priston::Render::ProjectedTextureOperation::Modulate;
+	}
+};
+
+Priston::Render::UiAddressMode TranslateAddressMode(DWORD value)
+{
+	switch(value)
+	{
+	case D3DTADDRESS_MIRROR: return Priston::Render::UiAddressMode::Mirror;
+	case D3DTADDRESS_CLAMP: return Priston::Render::UiAddressMode::Clamp;
+	case D3DTADDRESS_WRAP:
+	default: return Priston::Render::UiAddressMode::Wrap;
+	}
+}
+
+Priston::Render::ProjectedTextureOperation TranslateTextureOperation(DWORD value)
+{
+	using Operation = Priston::Render::ProjectedTextureOperation;
+	switch(value)
+	{
+	case D3DTOP_DISABLE: return Operation::Disable;
+	case D3DTOP_SELECTARG1: return Operation::SelectArgument1;
+	case D3DTOP_SELECTARG2: return Operation::SelectArgument2;
+	case D3DTOP_MODULATE2X: return Operation::Modulate2X;
+	case D3DTOP_MODULATE4X: return Operation::Modulate4X;
+	case D3DTOP_ADD: return Operation::Add;
+	case D3DTOP_ADDSIGNED: return Operation::AddSigned;
+	case D3DTOP_ADDSIGNED2X: return Operation::AddSigned2X;
+	case D3DTOP_SUBTRACT: return Operation::Subtract;
+	case D3DTOP_MODULATE:
+	default: return Operation::Modulate;
+	}
+}
+
+Priston::Render::ProjectedTextureArgument TranslateTextureArgument(DWORD value)
+{
+	using Source = Priston::Render::ProjectedTextureArgumentSource;
+	Priston::Render::ProjectedTextureArgument result;
+	switch(value & 0x0fu)
+	{
+	case D3DTA_DIFFUSE: result.source = Source::Diffuse; break;
+	case D3DTA_TEXTURE: result.source = Source::Texture; break;
+	case D3DTA_TFACTOR: result.source = Source::TextureFactor; break;
+	case D3DTA_CURRENT:
+	default: result.source = Source::Current; break;
+	}
+	result.complement = (value & D3DTA_COMPLEMENT) != 0;
+	result.alphaReplicate = (value & D3DTA_ALPHAREPLICATE) != 0;
+	return result;
+}
+
+void RefreshBlendMode(ProjectedCompatibilityState &state)
+{
+	if(state.sourceBlend == D3DBLEND_SRCCOLOR &&
+		state.destinationBlend == D3DBLEND_INVSRCCOLOR)
+		state.blendMode = Priston::Render::UiBlendMode::Color;
+	else if(state.sourceBlend == D3DBLEND_ZERO &&
+		state.destinationBlend == D3DBLEND_SRCCOLOR)
+		state.blendMode = Priston::Render::UiBlendMode::Shadow;
+	else if(state.sourceBlend == D3DBLEND_SRCALPHA &&
+		state.destinationBlend == D3DBLEND_ONE)
+		state.blendMode = Priston::Render::UiBlendMode::Lamp;
+	else if(state.sourceBlend == D3DBLEND_SRCCOLOR &&
+		state.destinationBlend == D3DBLEND_ONE)
+		state.blendMode = Priston::Render::UiBlendMode::AddColor;
+	else if(state.sourceBlend == D3DBLEND_ZERO &&
+		state.destinationBlend == D3DBLEND_INVSRCCOLOR)
+		state.blendMode = Priston::Render::UiBlendMode::InverseShadow;
+	else
+		state.blendMode = Priston::Render::UiBlendMode::Alpha;
+}
+
+void StoreArgb(float output[4], DWORD value)
+{
+	constexpr float scale = 1.0f / 255.0f;
+	output[0] = static_cast<float>((value >> 16u) & 0xffu) * scale;
+	output[1] = static_cast<float>((value >> 8u) & 0xffu) * scale;
+	output[2] = static_cast<float>(value & 0xffu) * scale;
+	output[3] = static_cast<float>((value >> 24u) & 0xffu) * scale;
+}
+
+bool DecodeFloatState(DWORD bits, float *output)
+{
+	if(!output)
+		return false;
+	float value = 0.0f;
+	static_assert(sizeof(value) == sizeof(bits),
+		"Legacy floating-point render state must retain its 32-bit representation");
+	std::memcpy(&value, &bits, sizeof(value));
+	if(!std::isfinite(value))
+		return false;
+	*output = value;
+	return true;
+}
+}
+
 struct RenderDevice::Impl
 {
     Priston::Render::ModernRenderSystem modern;
@@ -1316,7 +1454,7 @@ struct RenderDevice::Impl
     const smTEXTUREHANDLE* textures[Priston::Render::kMaxMaterialTextureStages] = {};
     D3DMATRIX projection{};
     std::unordered_map<DWORD, DWORD> renderStates;
-    std::unordered_map<std::uint64_t, DWORD> textureStageStates;
+	ProjectedCompatibilityState projectedState;
 };
 
 RenderDevice renderDevice;
@@ -1459,11 +1597,13 @@ BOOL RenderDevice::Resize(DWORD width, DWORD height)
 
 void RenderDevice::InitRender()
 {
-    impl_->renderStates[D3DRENDERSTATE_ZENABLE] = TRUE;
-    impl_->renderStates[D3DRENDERSTATE_ZWRITEENABLE] = TRUE;
-    impl_->renderStates[D3DRENDERSTATE_SRCBLEND] = D3DBLEND_SRCALPHA;
-    impl_->renderStates[D3DRENDERSTATE_DESTBLEND] = D3DBLEND_INVSRCALPHA;
-	impl_->renderStates[D3DRENDERSTATE_TEXTUREFACTOR] = 0xffffffffu;
+	impl_->renderStates.clear();
+	impl_->projectedState = ProjectedCompatibilityState{};
+	SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
+	SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	SetRenderState(D3DRENDERSTATE_TEXTUREFACTOR, 0xffffffffu);
 	for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
 	{
 		impl_->textures[stage] = nullptr;
@@ -1510,6 +1650,76 @@ BOOL RenderDevice::IsDevice() const { return impl_->initialized ? TRUE : FALSE; 
 void RenderDevice::SetRenderState(D3DRENDERSTATETYPE state, DWORD value)
 {
     impl_->renderStates[state] = value;
+	ProjectedCompatibilityState &projected = impl_->projectedState;
+	switch(state)
+	{
+	case D3DRENDERSTATE_ZENABLE:
+		projected.depthTestEnabled = value != FALSE;
+		break;
+	case D3DRENDERSTATE_ZWRITEENABLE:
+		projected.depthWriteEnabled = value != FALSE;
+		break;
+	case D3DRENDERSTATE_ALPHATESTENABLE:
+		projected.alphaTestEnabled = value != FALSE;
+		break;
+	case D3DRENDERSTATE_ALPHAREF:
+		projected.alphaReference = static_cast<float>(value & 0xffu) / 255.0f;
+		break;
+	case D3DRENDERSTATE_ALPHABLENDENABLE:
+		projected.alphaBlendEnabled = value != FALSE;
+		break;
+	case D3DRENDERSTATE_SRCBLEND:
+		projected.sourceBlend = value;
+		RefreshBlendMode(projected);
+		break;
+	case D3DRENDERSTATE_DESTBLEND:
+		projected.destinationBlend = value;
+		RefreshBlendMode(projected);
+		break;
+	case D3DRENDERSTATE_CULLMODE:
+		projected.primitive.cullMode = value == D3DCULL_NONE
+			? Priston::Render::CullMode::None : Priston::Render::CullMode::Back;
+		break;
+	case D3DRENDERSTATE_SPECULARENABLE:
+		projected.specularEnabled = value != FALSE;
+		break;
+	case D3DRENDERSTATE_FOGENABLE:
+		projected.fogEnabled = value != FALSE;
+		break;
+	case D3DRENDERSTATE_FOGTABLEMODE:
+		projected.linearFog = value == D3DFOG_LINEAR;
+		break;
+	case D3DRENDERSTATE_FOGTABLESTART:
+		projected.hasFogStart = DecodeFloatState(value, &projected.fogStart);
+		break;
+	case D3DRENDERSTATE_FOGTABLEEND:
+		projected.hasFogEnd = DecodeFloatState(value, &projected.fogEnd);
+		break;
+	case D3DRENDERSTATE_FOGCOLOR:
+		projected.hasFogColor = true;
+		projected.fogColor = ArgbToRgba(value);
+		break;
+	case D3DRENDERSTATE_TEXTUREFACTOR:
+		StoreArgb(projected.primitive.textureFactor, value);
+		break;
+	case D3DRENDERSTATE_TEXTUREADDRESS:
+		projected.defaultAddress = TranslateAddressMode(value);
+		for(unsigned int stageIndex = 0;
+			stageIndex < Priston::Render::kMaxMaterialTextureStages; ++stageIndex)
+		{
+			Priston::Render::ProjectedTextureStage &textureStage =
+				projected.primitive.textureStages[stageIndex];
+			if(!projected.hasAddressU[stageIndex] &&
+				!projected.hasCombinedAddress[stageIndex])
+				textureStage.addressU = projected.defaultAddress;
+			if(!projected.hasAddressV[stageIndex] &&
+				!projected.hasCombinedAddress[stageIndex])
+				textureStage.addressV = projected.defaultAddress;
+		}
+		break;
+	default:
+		break;
+	}
 }
 
 DWORD RenderDevice::GetRenderState(D3DRENDERSTATETYPE state, DWORD fallback) const
@@ -1520,7 +1730,64 @@ DWORD RenderDevice::GetRenderState(D3DRENDERSTATETYPE state, DWORD fallback) con
 
 void RenderDevice::SetTextureStageState(DWORD stage, D3DTEXTURESTAGESTATETYPE state, DWORD value)
 {
-    impl_->textureStageStates[(static_cast<std::uint64_t>(stage) << 32u) | state] = value;
+	if(stage >= Priston::Render::kMaxMaterialTextureStages)
+		return;
+	ProjectedCompatibilityState &projected = impl_->projectedState;
+	Priston::Render::ProjectedTextureStage &textureStage = projected.primitive.textureStages[stage];
+	switch(state)
+	{
+	case D3DTSS_COLOROP:
+		textureStage.colorOperation = TranslateTextureOperation(value);
+		textureStage.enabled = textureStage.colorOperation !=
+			Priston::Render::ProjectedTextureOperation::Disable;
+		break;
+	case D3DTSS_COLORARG1:
+		textureStage.colorArgument1 = TranslateTextureArgument(value);
+		break;
+	case D3DTSS_COLORARG2:
+		textureStage.colorArgument2 = TranslateTextureArgument(value);
+		break;
+	case D3DTSS_ALPHAOP:
+		textureStage.alphaOperation = TranslateTextureOperation(value);
+		break;
+	case D3DTSS_ALPHAARG1:
+		textureStage.alphaArgument1 = TranslateTextureArgument(value);
+		break;
+	case D3DTSS_ALPHAARG2:
+		textureStage.alphaArgument2 = TranslateTextureArgument(value);
+		break;
+	case D3DTSS_TEXCOORDINDEX:
+		projected.textureCoordinate[stage] = value & 0xffffu;
+		break;
+	case D3DTSS_ADDRESS:
+		projected.hasCombinedAddress[stage] = true;
+		projected.combinedAddress[stage] = TranslateAddressMode(value);
+		if(!projected.hasAddressU[stage])
+			textureStage.addressU = projected.combinedAddress[stage];
+		if(!projected.hasAddressV[stage])
+			textureStage.addressV = projected.combinedAddress[stage];
+		break;
+	case D3DTSS_ADDRESSU:
+		projected.hasAddressU[stage] = true;
+		textureStage.addressU = TranslateAddressMode(value);
+		break;
+	case D3DTSS_ADDRESSV:
+		projected.hasAddressV[stage] = true;
+		textureStage.addressV = TranslateAddressMode(value);
+		break;
+	case D3DTSS_MINFILTER:
+		projected.minFilterLinear[stage] = value == D3DTFN_LINEAR;
+		textureStage.sampling = projected.minFilterLinear[stage] || projected.magFilterLinear[stage]
+			? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
+		break;
+	case D3DTSS_MAGFILTER:
+		projected.magFilterLinear[stage] = value == D3DTFG_LINEAR;
+		textureStage.sampling = projected.minFilterLinear[stage] || projected.magFilterLinear[stage]
+			? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
+		break;
+	default:
+		break;
+	}
 }
 
 HRESULT RenderDevice::SetTexture(DWORD sampler, DRZTEXTURE2 texture)
@@ -1538,67 +1805,32 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
        (vertexFormat & D3DFVF_XYZRHW) == 0)
         return E_INVALIDARG;
     BeginScene();
-    const auto renderState = [this](D3DRENDERSTATETYPE state, DWORD fallback) {
-        const auto found = impl_->renderStates.find(state);
-        return found != impl_->renderStates.end() ? found->second : fallback;
-    };
-	const auto textureStageState = [this](DWORD stage, D3DTEXTURESTAGESTATETYPE state, DWORD fallback) {
-		const auto found = impl_->textureStageStates.find((static_cast<std::uint64_t>(stage) << 32u) | state);
-		return found != impl_->textureStageStates.end() ? found->second : fallback;
-	};
-	const auto addressMode = [](DWORD value)
+	const ProjectedCompatibilityState &compatibility = impl_->projectedState;
+	const auto operationUsesArgument = [](Priston::Render::ProjectedTextureOperation operation, bool first)
 	{
-		switch(value)
-		{
-		case D3DTADDRESS_MIRROR: return Priston::Render::UiAddressMode::Mirror;
-		case D3DTADDRESS_CLAMP: return Priston::Render::UiAddressMode::Clamp;
-		case D3DTADDRESS_WRAP:
-		default: return Priston::Render::UiAddressMode::Wrap;
-		}
-	};
-	const auto operationUsesArgument = [](DWORD operation, bool first)
-	{
-		if(operation == D3DTOP_DISABLE)
+		using Operation = Priston::Render::ProjectedTextureOperation;
+		if(operation == Operation::Disable)
 			return false;
-		if(operation == D3DTOP_SELECTARG1)
+		if(operation == Operation::SelectArgument1)
 			return first;
-		if(operation == D3DTOP_SELECTARG2)
+		if(operation == Operation::SelectArgument2)
 			return !first;
 		return true;
 	};
-	const auto isTextureArgument = [](DWORD argument)
+	const auto isTextureArgument = [](const Priston::Render::ProjectedTextureArgument &argument)
 	{
-		return (argument & 0x0fu) == D3DTA_TEXTURE;
+		return argument.source == Priston::Render::ProjectedTextureArgumentSource::Texture;
 	};
 
-	Priston::Render::ProjectedPrimitiveState projectedState{};
-	projectedState.textureFactor = renderState(D3DRENDERSTATE_TEXTUREFACTOR, 0xffffffffu);
-	projectedState.twoSided = renderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CW) == D3DCULL_NONE;
+	Priston::Render::ProjectedPrimitiveState projectedState = compatibility.primitive;
 	int textureIds[Priston::Render::kMaxMaterialTextureStages];
 	std::fill_n(textureIds, Priston::Render::kMaxMaterialTextureStages, -1);
 	bool textureChainEnabled = true;
 	for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
 	{
 		Priston::Render::ProjectedTextureStage &state = projectedState.textureStages[stage];
-		state.colorOperation = textureStageState(stage, D3DTSS_COLOROP,
-			stage == 0 ? D3DTOP_MODULATE : D3DTOP_DISABLE);
-		state.colorArgument1 = textureStageState(stage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-		state.colorArgument2 = textureStageState(stage, D3DTSS_COLORARG2, D3DTA_CURRENT);
-		state.alphaOperation = textureStageState(stage, D3DTSS_ALPHAOP,
-			stage == 0 ? D3DTOP_MODULATE : D3DTOP_DISABLE);
-		state.alphaArgument1 = textureStageState(stage, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-		state.alphaArgument2 = textureStageState(stage, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-		const bool linearSampling =
-			textureStageState(stage, D3DTSS_MINFILTER, D3DTFN_POINT) == D3DTFN_LINEAR ||
-			textureStageState(stage, D3DTSS_MAGFILTER, D3DTFG_POINT) == D3DTFG_LINEAR;
-		state.sampling = linearSampling ? Priston::Render::UiSamplingMode::Linear
-			: Priston::Render::UiSamplingMode::Point;
-		const DWORD combinedAddress = textureStageState(stage, D3DTSS_ADDRESS,
-			renderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP));
-		state.addressU = addressMode(textureStageState(stage, D3DTSS_ADDRESSU, combinedAddress));
-		state.addressV = addressMode(textureStageState(stage, D3DTSS_ADDRESSV, combinedAddress));
-
-		if(!textureChainEnabled || state.colorOperation == D3DTOP_DISABLE)
+		if(!textureChainEnabled ||
+			state.colorOperation == Priston::Render::ProjectedTextureOperation::Disable)
 		{
 			state.enabled = false;
 			textureChainEnabled = false;
@@ -1667,26 +1899,14 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
     vertexStride += static_cast<std::size_t>(textureCoordinateCount) * sizeof(float) * 2;
 
     const auto* source = static_cast<const std::uint8_t*>(vertices);
-    const bool specularEnabled = hasSpecular &&
-        renderState(D3DRENDERSTATE_SPECULARENABLE, FALSE) != FALSE;
-	const bool fogEnabled = renderState(D3DRENDERSTATE_FOGENABLE, FALSE) != FALSE &&
-		renderState(D3DRENDERSTATE_FOGTABLEMODE, 0u) == D3DFOG_LINEAR;
-	auto floatRenderState = [&](D3DRENDERSTATETYPE state, float fallback) {
-		const auto found = impl_->renderStates.find(state);
-		if(found == impl_->renderStates.end())
-			return fallback;
-		float value = fallback;
-		const DWORD bits = found->second;
-		static_assert(sizeof(value) == sizeof(bits), "D3D fog state is a 32-bit float bit pattern");
-		std::memcpy(&value, &bits, sizeof(value));
-		return std::isfinite(value) ? value : fallback;
-	};
-	const float fogStart = floatRenderState(D3DRENDERSTATE_FOGTABLESTART, smRender.m_fFogStNum);
-	const float fogEnd = floatRenderState(D3DRENDERSTATE_FOGTABLEEND, smRender.m_fFogEndNum);
-	const unsigned int fogColor = ArgbToRgba(renderState(D3DRENDERSTATE_FOGCOLOR, smRender.m_dwFogColor));
-	DWORD textureCoordinates[Priston::Render::kMaxMaterialTextureStages] = {};
-	for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
-		textureCoordinates[stage] = textureStageState(stage, D3DTSS_TEXCOORDINDEX, stage) & 0xffffu;
+	const bool specularEnabled = hasSpecular && compatibility.specularEnabled;
+	const bool fogEnabled = compatibility.fogEnabled && compatibility.linearFog;
+	const float fogStart = compatibility.hasFogStart
+		? compatibility.fogStart : smRender.m_fFogStNum;
+	const float fogEnd = compatibility.hasFogEnd
+		? compatibility.fogEnd : smRender.m_fFogEndNum;
+	const unsigned int fogColor = compatibility.hasFogColor
+		? compatibility.fogColor : ArgbToRgba(smRender.m_dwFogColor);
 
     std::vector<Priston::Render::ProjectedPrimitiveVertex> triangles;
 	triangles.reserve(vertexCount);
@@ -1732,7 +1952,7 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
 		vertex.position[2] = position[2];
 		for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
 		{
-			const DWORD coordinate = textureCoordinates[stage];
+			const DWORD coordinate = compatibility.textureCoordinate[stage];
 			if(coordinate < textureCoordinateCount)
 			{
 				vertex.uv[stage][0] = sourceUv[coordinate][0];
@@ -1771,30 +1991,12 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
     default:
         return E_INVALIDARG;
     }
-    Priston::Render::UiBlendMode blendMode = Priston::Render::UiBlendMode::Opaque;
-    if(renderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE) != FALSE)
-    {
-        const DWORD source = renderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-        const DWORD destination = renderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        if(source == D3DBLEND_SRCCOLOR && destination == D3DBLEND_INVSRCCOLOR)
-            blendMode = Priston::Render::UiBlendMode::Color;
-        else if(source == D3DBLEND_ZERO && destination == D3DBLEND_SRCCOLOR)
-            blendMode = Priston::Render::UiBlendMode::Shadow;
-        else if(source == D3DBLEND_SRCALPHA && destination == D3DBLEND_ONE)
-            blendMode = Priston::Render::UiBlendMode::Lamp;
-        else if(source == D3DBLEND_SRCCOLOR && destination == D3DBLEND_ONE)
-            blendMode = Priston::Render::UiBlendMode::AddColor;
-        else if(source == D3DBLEND_ZERO && destination == D3DBLEND_INVSRCCOLOR)
-            blendMode = Priston::Render::UiBlendMode::InverseShadow;
-        else
-            blendMode = Priston::Render::UiBlendMode::Alpha;
-    }
-	const bool depthTest = renderState(D3DRENDERSTATE_ZENABLE, TRUE) != FALSE;
-	const bool depthWrite = depthTest && renderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
-	const bool alphaTest = renderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE) != FALSE;
-	const float alphaRef = alphaTest
-		? static_cast<float>(renderState(D3DRENDERSTATE_ALPHAREF, 0) & 0xffu) / 255.0f
-		: 0.0f;
+	const Priston::Render::UiBlendMode blendMode = compatibility.alphaBlendEnabled
+		? compatibility.blendMode : Priston::Render::UiBlendMode::Opaque;
+	const bool depthTest = compatibility.depthTestEnabled;
+	const bool depthWrite = depthTest && compatibility.depthWriteEnabled;
+	const float alphaRef = compatibility.alphaTestEnabled
+		? compatibility.alphaReference : 0.0f;
 	// Several original 2D helpers set ZENABLE even though their four vertices
 	// explicitly use sz=0/rhw=1. They must remain in the ordered HUD list or a
 	// later panel quad will cover them. Projected smRender geometry carries a

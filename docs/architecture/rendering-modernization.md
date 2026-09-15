@@ -267,6 +267,16 @@ usar um VAO já preparado por recurso teve mediana de 1,143 ms. O runtime passou
 a conservar esse layout nos recursos de cenário e atores. Este resultado mede
 somente o custo isolado de submissão/execução desse padrão, não FPS do jogo.
 
+Os projected primitives e efeitos também deixaram de transportar valores crus
+de `D3DTOP_*` e `D3DTA_*` até os backends. A fachada `RenderDevice` traduz o
+estado legado quando recebe `SetRenderState`/`SetTextureStageState`; o contrato
+do frame usa operações, argumentos, culling, sampling e endereçamento tipados.
+O OpenGL conserva os 14 atributos dessa geometria em um VAO próprio. No mesmo
+hardware e metodologia acima, configurar/desabilitar esses atributos em 12.000
+draws teve mediana de 6,511 ms, contra 1,221 ms usando o VAO. O diretório de
+headers do SDK DirectX 8 também foi retirado dos include paths CMake: D3D11 usa
+o SDK atual da plataforma, e o backend OpenGL não depende mais desse pacote.
+
 No mesmo ensaio, trocar a sobrescrita do UBO pequeno por regiões paginadas com
 `glBindBufferRange` aumentou a mediana de 4,414 ms para 48,447 ms. Essa tentativa
 foi rejeitada e não integra o runtime; o dado fica registrado para impedir que a

@@ -9,6 +9,35 @@ namespace Priston
 {
 namespace Render
 {
+	enum class ProjectedTextureOperation : std::uint8_t
+	{
+		Disable,
+		SelectArgument1,
+		SelectArgument2,
+		Modulate,
+		Modulate2X,
+		Modulate4X,
+		Add,
+		AddSigned,
+		AddSigned2X,
+		Subtract
+	};
+
+	enum class ProjectedTextureArgumentSource : std::uint8_t
+	{
+		Diffuse,
+		Current,
+		Texture,
+		TextureFactor
+	};
+
+	struct ProjectedTextureArgument
+	{
+		ProjectedTextureArgumentSource source = ProjectedTextureArgumentSource::Current;
+		bool complement = false;
+		bool alphaReplicate = false;
+	};
+
 	// Backend-neutral representation of a D3D7 pre-transformed primitive. smRender
 	// supplies screen position, reciprocal W, vertex colours and up to eight UV
 	// sets; the backend reproduces the authored fixed-function texture combiner.
@@ -26,12 +55,16 @@ namespace Render
 	struct ProjectedTextureStage
 	{
 		bool enabled = false;
-		std::uint32_t colorOperation = 1;
-		std::uint32_t colorArgument1 = 2;
-		std::uint32_t colorArgument2 = 1;
-		std::uint32_t alphaOperation = 1;
-		std::uint32_t alphaArgument1 = 2;
-		std::uint32_t alphaArgument2 = 1;
+		ProjectedTextureOperation colorOperation = ProjectedTextureOperation::Disable;
+		ProjectedTextureArgument colorArgument1{
+			ProjectedTextureArgumentSource::Texture, false, false};
+		ProjectedTextureArgument colorArgument2{
+			ProjectedTextureArgumentSource::Current, false, false};
+		ProjectedTextureOperation alphaOperation = ProjectedTextureOperation::Disable;
+		ProjectedTextureArgument alphaArgument1{
+			ProjectedTextureArgumentSource::Texture, false, false};
+		ProjectedTextureArgument alphaArgument2{
+			ProjectedTextureArgumentSource::Current, false, false};
 		UiSamplingMode sampling = UiSamplingMode::Point;
 		UiAddressMode addressU = UiAddressMode::Wrap;
 		UiAddressMode addressV = UiAddressMode::Wrap;
@@ -40,8 +73,8 @@ namespace Render
 	struct ProjectedPrimitiveState
 	{
 		ProjectedTextureStage textureStages[kMaxMaterialTextureStages];
-		std::uint32_t textureFactor = 0xffffffffu;
-		bool twoSided = false;
+		float textureFactor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+		CullMode cullMode = CullMode::Back;
 	};
 }
 }

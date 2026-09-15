@@ -27,6 +27,7 @@ namespace Render
 
 	private:
 		GLuint program_ = 0;
+		GLuint vertexArray_ = 0;
 		GLuint vertexBuffer_ = 0;
 		GLuint samplers_[2][3][3] = {};
 		GLint positionAttribute_ = -1;

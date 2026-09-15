@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "Log/Log.h"
+#include "Render/opengl/OpenGLRenderBackend.h"
 
 namespace Priston
 {
@@ -63,13 +64,13 @@ in vec2 vUv[8];
 vec4 SelectArgument(float encoded, vec4 textureColor, vec4 currentColor)
 {
     int value = int(encoded + 0.5);
-    int argument = value & 15;
+    int argument = value & 3;
     vec4 selected = currentColor;
     if(argument == 0) selected = vDiffuse;
     else if(argument == 2) selected = textureColor;
     else if(argument == 3) selected = uTextureFactor;
-    if((value & 16) != 0) selected = vec4(1.0) - selected;
-    if((value & 32) != 0) selected = vec4(selected.a);
+    if((value & 4) != 0) selected = vec4(1.0) - selected;
+    if((value & 8) != 0) selected = vec4(selected.a);
     return selected;
 }
 
@@ -77,14 +78,14 @@ vec3 ApplyColor(float encoded, vec3 argument1, vec3 argument2)
 {
     int operation = int(encoded + 0.5);
     vec3 result = argument1 * argument2;
-    if(operation == 2) result = argument1;
-    else if(operation == 3) result = argument2;
-    else if(operation == 5) result = argument1 * argument2 * 2.0;
-    else if(operation == 6) result = argument1 * argument2 * 4.0;
-    else if(operation == 7) result = argument1 + argument2;
-    else if(operation == 8) result = argument1 + argument2 - vec3(0.5);
-    else if(operation == 9) result = (argument1 + argument2 - vec3(0.5)) * 2.0;
-    else if(operation == 10) result = argument1 - argument2;
+    if(operation == 1) result = argument1;
+    else if(operation == 2) result = argument2;
+    else if(operation == 4) result = argument1 * argument2 * 2.0;
+    else if(operation == 5) result = argument1 * argument2 * 4.0;
+    else if(operation == 6) result = argument1 + argument2;
+    else if(operation == 7) result = argument1 + argument2 - vec3(0.5);
+    else if(operation == 8) result = (argument1 + argument2 - vec3(0.5)) * 2.0;
+    else if(operation == 9) result = argument1 - argument2;
     return clamp(result, vec3(0.0), vec3(1.0));
 }
 
@@ -92,14 +93,14 @@ float ApplyAlpha(float encoded, float argument1, float argument2)
 {
     int operation = int(encoded + 0.5);
     float result = argument1 * argument2;
-    if(operation == 2) result = argument1;
-    else if(operation == 3) result = argument2;
-    else if(operation == 5) result = argument1 * argument2 * 2.0;
-    else if(operation == 6) result = argument1 * argument2 * 4.0;
-    else if(operation == 7) result = argument1 + argument2;
-    else if(operation == 8) result = argument1 + argument2 - 0.5;
-    else if(operation == 9) result = (argument1 + argument2 - 0.5) * 2.0;
-    else if(operation == 10) result = argument1 - argument2;
+    if(operation == 1) result = argument1;
+    else if(operation == 2) result = argument2;
+    else if(operation == 4) result = argument1 * argument2 * 2.0;
+    else if(operation == 5) result = argument1 * argument2 * 4.0;
+    else if(operation == 6) result = argument1 + argument2;
+    else if(operation == 7) result = argument1 + argument2 - 0.5;
+    else if(operation == 8) result = (argument1 + argument2 - 0.5) * 2.0;
+    else if(operation == 9) result = argument1 - argument2;
     return clamp(result, 0.0, 1.0);
 }
 
@@ -110,7 +111,7 @@ void ApplyStage(inout vec4 currentColor, vec4 textureColor, vec4 colorState, vec
     vec4 alpha1 = SelectArgument(alphaState.y, textureColor, currentColor);
     vec4 alpha2 = SelectArgument(alphaState.z, textureColor, currentColor);
     currentColor.rgb = ApplyColor(colorState.x, color1.rgb, color2.rgb);
-    if(int(alphaState.x + 0.5) != 1)
+    if(int(alphaState.x + 0.5) != 0)
         currentColor.a = ApplyAlpha(alphaState.x, alpha1.a, alpha2.a);
 }
 
@@ -171,6 +172,16 @@ void main()
 			default: glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); break;
 			}
 		}
+
+		float EncodeArgument(const ProjectedTextureArgument &argument)
+		{
+			unsigned int encoded = static_cast<unsigned int>(argument.source);
+			if(argument.complement)
+				encoded |= 4u;
+			if(argument.alphaReplicate)
+				encoded |= 8u;
+			return static_cast<float>(encoded);
+		}
 	}
 
 	OpenGLProjectedPrimitiveRenderer::OpenGLProjectedPrimitiveRenderer()
@@ -189,8 +200,10 @@ void main()
 		Shutdown();
 	}
 
-	bool OpenGLProjectedPrimitiveRenderer::Initialize(OpenGLRenderBackend *)
+	bool OpenGLProjectedPrimitiveRenderer::Initialize(OpenGLRenderBackend *device)
 	{
+		if(!device)
+			return false;
 		Shutdown();
 		GLuint vertexShader = Compile(GL_VERTEX_SHADER, kVertexShader, "vertex");
 		GLuint fragmentShader = Compile(GL_FRAGMENT_SHADER, kFragmentShader, "fragment");
@@ -256,6 +269,7 @@ void main()
 			return false;
 		}
 
+		glGenVertexArrays(1, &vertexArray_);
 		glGenBuffers(1, &vertexBuffer_);
 		for(int filter = 0; filter < 2; ++filter)
 			for(int addressU = 0; addressU < 3; ++addressU)
@@ -279,93 +293,18 @@ void main()
 					glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T,
 						AddressMode(static_cast<UiAddressMode>(addressV)));
 				}
-		if(!vertexBuffer_)
+		if(!vertexArray_ || !vertexBuffer_)
 		{
 			Shutdown();
 			return false;
 		}
-		return true;
-	}
 
-	void OpenGLProjectedPrimitiveRenderer::Shutdown()
-	{
-		for(auto &filters : samplers_)
-			for(auto &addressRows : filters)
-				for(GLuint &sampler : addressRows)
-				{
-					if(sampler) glDeleteSamplers(1, &sampler);
-					sampler = 0;
-				}
-		if(vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
-		if(program_) glDeleteProgram(program_);
-		vertexBuffer_ = 0;
-		program_ = 0;
-	}
-
-	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *,
-		const ProjectedPrimitiveVertex *vertices, std::size_t count,
-		const UiTexture *const *textures, const ProjectedPrimitiveState &state,
-		UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height)
-	{
-		if(!program_ || !vertexBuffer_ || !vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
-			return;
-		glViewport(0, 0, width, height);
-		if(depthMode == UiDepthMode::Off)
-		{
-			glDisable(GL_DEPTH_TEST);
-			glDepthMask(GL_FALSE);
-		}
-		else
-		{
-			glEnable(GL_DEPTH_TEST);
-			glDepthFunc(GL_LEQUAL);
-			glDepthMask(depthMode == UiDepthMode::ReadWrite ? GL_TRUE : GL_FALSE);
-		}
-		glFrontFace(GL_CCW);
-		glCullFace(GL_BACK);
-		if(state.twoSided)
-			glDisable(GL_CULL_FACE);
-		else
-			glEnable(GL_CULL_FACE);
-		SetBlendMode(blendMode);
-		glUseProgram(program_);
-
-		const float w = static_cast<float>(width);
-		const float h = static_cast<float>(height);
-		const float ortho[16] = {
-			2.0f / w, 0.0f, 0.0f, 0.0f,
-			0.0f, -2.0f / h, 0.0f, 0.0f,
-			0.0f, 0.0f, 2.0f, 0.0f,
-			-1.0f, 1.0f, -1.0f, 1.0f};
-		glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
-		const float scale = 1.0f / 255.0f;
-		glUniform4f(textureFactorUniform_,
-			static_cast<float>((state.textureFactor >> 16u) & 0xffu) * scale,
-			static_cast<float>((state.textureFactor >> 8u) & 0xffu) * scale,
-			static_cast<float>(state.textureFactor & 0xffu) * scale,
-			static_cast<float>((state.textureFactor >> 24u) & 0xffu) * scale);
-		glUniform1f(alphaRefUniform_, std::clamp(alphaRef, 0.0f, 1.0f));
-
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			const ProjectedTextureStage &stageState = state.textureStages[stage];
-			const GLuint texture = textures && textures[stage] ? textures[stage]->texture : 0;
-			glActiveTexture(GL_TEXTURE0 + stage);
-			glBindTexture(GL_TEXTURE_2D, texture);
-			glBindSampler(stage, samplers_[static_cast<int>(stageState.sampling)]
-				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)]);
-			glUniform1i(textureUniforms_[stage], static_cast<GLint>(stage));
-			glUniform4f(colorStateUniforms_[stage], static_cast<float>(stageState.colorOperation),
-				static_cast<float>(stageState.colorArgument1), static_cast<float>(stageState.colorArgument2),
-				stageState.enabled ? 1.0f : 0.0f);
-			glUniform4f(alphaStateUniforms_[stage], static_cast<float>(stageState.alphaOperation),
-				static_cast<float>(stageState.alphaArgument1), static_cast<float>(stageState.alphaArgument2),
-				texture ? 1.0f : 0.0f);
-		}
-
+		GLint previousVertexArray = 0;
+		GLint previousArrayBuffer = 0;
+		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVertexArray);
+		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousArrayBuffer);
+		glBindVertexArray(vertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
-		glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(count * sizeof(ProjectedPrimitiveVertex)),
-			vertices, GL_STREAM_DRAW);
 		auto attribute = [](GLint location, GLint size, GLenum type, GLboolean normalized,
 			std::size_t offset)
 		{
@@ -382,20 +321,98 @@ void main()
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			attribute(uvAttributes_[stage], 2, GL_FLOAT, GL_FALSE,
 				offsetof(ProjectedPrimitiveVertex, uv) + stage * sizeof(float) * 2);
+		glBindVertexArray(static_cast<GLuint>(previousVertexArray));
+		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousArrayBuffer));
+		return true;
+	}
 
-		glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
-		glDisableVertexAttribArray(static_cast<GLuint>(positionAttribute_));
-		glDisableVertexAttribArray(static_cast<GLuint>(rhwAttribute_));
-		glDisableVertexAttribArray(static_cast<GLuint>(diffuseAttribute_));
-		glDisableVertexAttribArray(static_cast<GLuint>(specularAttribute_));
-		glDisableVertexAttribArray(static_cast<GLuint>(fogColorAttribute_));
-		glDisableVertexAttribArray(static_cast<GLuint>(fogAmountAttribute_));
+	void OpenGLProjectedPrimitiveRenderer::Shutdown()
+	{
+		for(auto &filters : samplers_)
+			for(auto &addressRows : filters)
+				for(GLuint &sampler : addressRows)
+				{
+					if(sampler) glDeleteSamplers(1, &sampler);
+					sampler = 0;
+				}
+		if(vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
+		if(vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
+		if(program_) glDeleteProgram(program_);
+		vertexArray_ = 0;
+		vertexBuffer_ = 0;
+		program_ = 0;
+	}
+
+	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *context,
+		const ProjectedPrimitiveVertex *vertices, std::size_t count,
+		const UiTexture *const *textures, const ProjectedPrimitiveState &state,
+		UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height)
+	{
+		if(!program_ || !vertexArray_ || !vertexBuffer_ || !vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
+			return;
+		glViewport(0, 0, width, height);
+		if(depthMode == UiDepthMode::Off)
+		{
+			glDisable(GL_DEPTH_TEST);
+			glDepthMask(GL_FALSE);
+		}
+		else
+		{
+			glEnable(GL_DEPTH_TEST);
+			glDepthFunc(GL_LEQUAL);
+			glDepthMask(depthMode == UiDepthMode::ReadWrite ? GL_TRUE : GL_FALSE);
+		}
+		glFrontFace(GL_CCW);
+		glCullFace(GL_BACK);
+		if(state.cullMode == CullMode::None)
+			glDisable(GL_CULL_FACE);
+		else
+			glEnable(GL_CULL_FACE);
+		SetBlendMode(blendMode);
+		glUseProgram(program_);
+
+		const float w = static_cast<float>(width);
+		const float h = static_cast<float>(height);
+		const float ortho[16] = {
+			2.0f / w, 0.0f, 0.0f, 0.0f,
+			0.0f, -2.0f / h, 0.0f, 0.0f,
+			0.0f, 0.0f, 2.0f, 0.0f,
+			-1.0f, 1.0f, -1.0f, 1.0f};
+		glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
+		glUniform4f(textureFactorUniform_,
+			state.textureFactor[0], state.textureFactor[1],
+			state.textureFactor[2], state.textureFactor[3]);
+		glUniform1f(alphaRefUniform_, std::clamp(alphaRef, 0.0f, 1.0f));
+
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
-			glDisableVertexAttribArray(static_cast<GLuint>(uvAttributes_[stage]));
+			const ProjectedTextureStage &stageState = state.textureStages[stage];
+			const GLuint texture = textures && textures[stage] ? textures[stage]->texture : 0;
+			glActiveTexture(GL_TEXTURE0 + stage);
+			glBindTexture(GL_TEXTURE_2D, texture);
+			glBindSampler(stage, samplers_[static_cast<int>(stageState.sampling)]
+				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)]);
+			glUniform1i(textureUniforms_[stage], static_cast<GLint>(stage));
+			glUniform4f(colorStateUniforms_[stage], static_cast<float>(stageState.colorOperation),
+				EncodeArgument(stageState.colorArgument1), EncodeArgument(stageState.colorArgument2),
+				stageState.enabled ? 1.0f : 0.0f);
+			glUniform4f(alphaStateUniforms_[stage], static_cast<float>(stageState.alphaOperation),
+				EncodeArgument(stageState.alphaArgument1), EncodeArgument(stageState.alphaArgument2),
+				texture ? 1.0f : 0.0f);
+		}
+
+		glBindVertexArray(vertexArray_);
+		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
+		glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(count * sizeof(ProjectedPrimitiveVertex)),
+			vertices, GL_STREAM_DRAW);
+
+		glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
+		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+		{
 			glBindSampler(stage, 0);
 		}
 		glActiveTexture(GL_TEXTURE0);
+		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glUseProgram(0);
 		glDepthMask(GL_TRUE);
