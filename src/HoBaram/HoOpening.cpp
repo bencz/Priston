@@ -770,38 +770,28 @@ int HoOpening::Draw()
 			
 		SetBkMode( opHdc, TRANSPARENT );
 		
-		HFONT oldFont;
+		HFONT oldFont = NULL;
 		if(hFont != NULL)
 			oldFont = (HFONT)SelectObject( opHdc , hFont );
 		
-		int selectHeight;
-		int selectStartPosX;
-		int selectStartPosY;
+		const int selectHeight = UserServerListInfoCount > 0
+			? 90/UserServerListInfoCount
+			: 0;
+		const int selectStartPosX = 230+startLogoX;
+		const int selectStartPosY = 315+startLogoY+(selectHeight-12)/2;
 		
-  		if(UserServerListInfoCount != 0)
-			selectHeight = 90/UserServerListInfoCount;
- 		selectStartPosX = 230+startLogoX;
-  		selectStartPosY = 315+startLogoY+(selectHeight-12)/2;
- 		
- 		for(int index = 0; index < UserServerListInfoCount; index++)
+		for(int index = 0; index < UserServerListInfoCount; index++)
 		{
 			sprintf(buffer, "%s", UserServerListInfo[index].szServerName);
 			POINT startServerText;
-
-			if(MouseDownServerIndex != index)
-			{
-				startServerText.x = selectStartPosX+65-(strlen(buffer)*6/2);
-				startServerText.y = selectStartPosY+index*selectHeight;//344+index*(14+4);
-			}
-			else
-			{
-				startServerText.x = selectStartPosX+65-(strlen(buffer)*6/2);
-				startServerText.y = selectStartPosY+index*selectHeight;//344+index*(14+4);
-			}
+			const int textLength = static_cast<int>(strlen(buffer));
+			const int textWidth = MeasureLoginText(opHdc, buffer, textLength);
+			startServerText.x = selectStartPosX+65-(textWidth/2);
+			startServerText.y = selectStartPosY+index*selectHeight;
 
 			//±×¸²ÀÚ Âï±â..
 			SetTextColor( opHdc, RGB(0, 0, 0));
-			dsTextLineOut(opHdc, startServerText.x+1, startServerText.y+1, buffer, strlen(buffer));
+			dsTextLineOut(opHdc, startServerText.x+1, startServerText.y+1, buffer, textLength);
 			
  			if(MouseDownServerIndex == -1)
 			{
@@ -819,7 +809,7 @@ int HoOpening::Draw()
 				else
 					SetTextColor( opHdc, RGB(190, 190, 190));
 			}
-			dsTextLineOut(opHdc, startServerText.x, startServerText.y, buffer, strlen(buffer));
+			dsTextLineOut(opHdc, startServerText.x, startServerText.y, buffer, textLength);
 		}
 		if(oldFont)
 			SelectObject(opHdc, oldFont);
