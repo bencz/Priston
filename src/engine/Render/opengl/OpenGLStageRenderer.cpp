@@ -1249,7 +1249,7 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		glDepthMask(GL_TRUE);
 		glEnable(GL_POLYGON_OFFSET_FILL);
-		glPolygonOffset(1.5f, 2.0f);
+		glPolygonOffset(1.0f, 1.0f);
 		GLuint boundTexture = ~GLuint(0);
 
 		const std::vector<MeshBatch> &batches = mesh.Batches();
@@ -1269,6 +1269,24 @@ namespace Render
 			glUseProgram(0);
 			return;
 		}
+		unsigned int opaqueFirst = 0;
+		unsigned int opaqueCount = 0;
+		auto flushOpaque = [&]()
+		{
+			if(!opaqueCount)
+				return;
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
+				sizeof(drawConstants), &statistics_);
+			const void *offset = reinterpret_cast<const void *>(
+				static_cast<std::size_t>(opaqueFirst) * sizeof(unsigned int));
+			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(opaqueCount),
+				GL_UNSIGNED_INT, offset);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += opaqueCount / 3;
+			opaqueCount = 0;
+		};
 		for(std::size_t index = 0; index < batches.size(); ++index)
 		{
 			const MeshBatch &batch = batches[index];
@@ -1282,6 +1300,16 @@ namespace Render
 			if(!baseTexture || !textures || !textures->stages[0])
 				continue;
 			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			if(!alphaTest)
+			{
+				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex)
+					flushOpaque();
+				if(!opaqueCount)
+					opaqueFirst = batch.firstIndex;
+				opaqueCount += batch.indexCount;
+				continue;
+			}
+			flushOpaque();
 			const int opacityStage = BatchSecondaryOpacityStage(batch);
 			const unsigned int alphaStage = opacityStage >= 0
 				? static_cast<unsigned int>(opacityStage) : 0u;
@@ -1311,6 +1339,7 @@ namespace Render
 			++statistics_.shadowDraws;
 			statistics_.shadowTriangles += batch.indexCount / 3;
 		}
+		flushOpaque();
 
 		glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);
@@ -1339,9 +1368,27 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		glDepthMask(GL_TRUE);
 		glEnable(GL_POLYGON_OFFSET_FILL);
-		glPolygonOffset(1.5f, 2.0f);
+		glPolygonOffset(1.0f, 1.0f);
 		GLuint boundTexture = ~GLuint(0);
 
+		unsigned int opaqueFirst = 0;
+		unsigned int opaqueCount = 0;
+		auto flushOpaque = [&]()
+		{
+			if(!opaqueCount)
+				return;
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
+				sizeof(drawConstants), &statistics_);
+			const void *offset = reinterpret_cast<const void *>(
+				static_cast<std::size_t>(opaqueFirst) * sizeof(unsigned int));
+			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(opaqueCount),
+				GL_UNSIGNED_INT, offset);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += opaqueCount / 3;
+			opaqueCount = 0;
+		};
 		for(std::size_t index = 0; index < batches.size(); ++index)
 		{
 			const MeshBatch &batch = batches[index];
@@ -1353,6 +1400,16 @@ namespace Render
 			if(!baseTexture || !textures || !textures->stages[0])
 				continue;
 			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			if(!alphaTest)
+			{
+				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex)
+					flushOpaque();
+				if(!opaqueCount)
+					opaqueFirst = batch.firstIndex;
+				opaqueCount += batch.indexCount;
+				continue;
+			}
+			flushOpaque();
 			const int opacityStage = BatchSecondaryOpacityStage(batch);
 			const unsigned int alphaStage = opacityStage >= 0
 				? static_cast<unsigned int>(opacityStage) : 0u;
@@ -1382,6 +1439,7 @@ namespace Render
 			++statistics_.shadowDraws;
 			statistics_.shadowTriangles += batch.indexCount / 3;
 		}
+		flushOpaque();
 
 		glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);

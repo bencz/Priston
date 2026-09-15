@@ -105,12 +105,14 @@ imutável já resolvida a partir de `dwGameHour`, `DarkLevel`, estado do campo,
 força e foco; o renderer não duplica o relógio, o clima nem as regras de mapa.
 Retratos, previews e UI encerram explicitamente o contexto de sombra do mundo.
 
-São três depth maps de 2048². Os volumes receptores cobrem raios de 350, 1250 e
-5200 unidades; os volumes de captura usam guard bands de 512, 1536 e 5632 e
-profundidades de 1800, 3200 e 7000. O centro é estabilizado na grade de texels a
-partir de uma origem local persistente, reposicionada somente após 4096 unidades.
-Enquanto o sol se move, as três cascatas são atualizadas como um conjunto para
-que mapas adjacentes nunca representem direções solares diferentes.
+São três depth maps de 3072² no perfil alto, com fallback de alocação para 2048².
+Os volumes receptores cobrem raios de 350, 1250 e 5200 unidades; os volumes de
+captura usam guard bands de 384, 1344 e 5376 e profundidades de 1800, 3200 e
+7000. Os guard bands menores aumentam a densidade efetiva perto da câmera sem
+cortar os receptores. O centro é estabilizado na grade de texels a partir de uma
+origem local persistente, reposicionada somente após 4096 unidades. Enquanto o
+sol se move, as três cascatas são atualizadas como um conjunto para que mapas
+adjacentes nunca representem direções solares diferentes.
 
 Os shaders reconstruem um filtro tent 5x5 com nove comparações bilineares e
 compensação pela inclinação do receptor, e misturam a visibilidade nas bordas das
@@ -123,10 +125,12 @@ Como o cliente ainda submete a cena imediatamente, os casters vistos no frame
 são reaproveitados no fim dele e recebidos no frame seguinte. A geometria
 estática conserva referências aos recursos GPU; poses animadas são copiadas para
 uma única arena linear por frame, sem uma alocação por personagem. O shadow map
-projetado antigo permanece como fallback até as três cascatas terem conteúdo e
-também em interiores sem sol. Essa latência de um frame é uma ponte explícita;
-ela desaparece quando `RenderWorldSnapshot` preparar todos os passes antes do
-desenho colorido.
+projetado antigo permanece como fallback em interiores sem sol ou quando o
+sistema direcional não pode ser ativado. A seleção é feita pelo modo do frame,
+não pela validade transitória das cascatas. Assim, uma inicialização ou rebase
+não reinsere o círculo de `bshadow.bmp` sob players e NPCs enquanto o CSM é o
+sistema selecionado. A latência de um frame da cena imediata desaparece quando
+`RenderWorldSnapshot` preparar todos os passes antes do desenho colorido.
 
 A participação de players e NPCs no passe direcional é independente do
 `D3DRENDERSTATE_ZWRITEENABLE` herdado. Esse estado controla a composição do
@@ -146,14 +150,63 @@ obrigar a atualização de todos os objetos carregados no mapa.
 `DrawPatShadow` não é somente um passe de sombra: ele também conclui overlays de
 armas, escudos, efeitos de expansão e pegadas. Por isso ele continua sendo
 executado; somente o trecho da sombra projetada é desativado quando as cascatas
-estão válidas. No OpenGL, o passe de profundidade restaura o VAO recebido e a UI
+estão ativas para o frame. No OpenGL, o passe de profundidade restaura o VAO recebido e a UI
 possui seu próprio VAO, impedindo que sombras, HUD e cursor dependam do estado
 residual de outro passe.
+
+Lotes opacos contíguos compartilham um draw no passe de sombra. Textura e alfa
+continuam sendo avaliados separadamente somente para materiais cutout. Isso
+remove atualizações redundantes de constantes e draws por material de cada ator
+nas três cascatas, sem alterar a cobertura autorada. O bias do receptor é
+0,00022 e o bias de rasterização volta aos valores pequenos validados pelo
+`TestEngine`; os valores maiores usados anteriormente causavam perda de contato
+e silhuetas grossas.
 
 A atenuação desta primeira integração reproduz o domínio de cor e a queda
 quadrática do renderer original. Normais, luz direcional, materiais físicos e
 sombras entram sobre esse contrato; eles não substituem as regras atuais de
 ativação noturna ou de efeitos.
+
+## Auditoria de qualidade e desempenho de setembro de 2026
+
+Esta auditoria separa defeitos já corrigidos de trabalho necessário para a meta
+de qualidade. MSAA e shadow-map filtering resolvem problemas diferentes: 4x
+MSAA suaviza cobertura das arestas da geometria no framebuffer, enquanto a
+qualidade das sombras depende da densidade das cascatas, estabilidade da matriz,
+bias e filtro PCF.
+
+| Item auditado | Evidência | Estado | Próxima condição de aceite |
+|---|---|---|---|
+| Sombra circular de atores | O asset decodificado `bshadow.bmp` corresponde exatamente ao círculo visto sob players/NPCs | Corrigido: fallback escolhido pelo modo do frame | Nenhum decal circular durante CSM ativo; silhueta animada segue a mesma matriz do cenário |
+| Bias solar | Cliente usava 0,0008 no receptor e `DepthBias=700` no D3D11; referência validada usa 0,00022 e 30 | Corrigido e igualado entre backends | Sem acne contínua, peter-panning ou perda de contato nos três níveis |
+| Densidade do CSM | 2048² e guard bands largos reduziam a densidade perto da câmera | Perfil alto elevado a 3072² e volumes apertados; fallback 2048² | Capturas de movimento sem bandas ou ondas visíveis na distância de jogo |
+| Custo de submissão das sombras | Cada material opaco gerava draw e upload de constantes em cada cascata | Corrigido: lotes opacos contíguos são agrupados | Telemetria deve confirmar redução de `shadowDraws` sem reduzir `shadowTris` válidos |
+| MSAA OpenGL | Janela real solicita 4x, consulta `GL_SAMPLE_BUFFERS/GL_SAMPLES` e recua para 1x se o driver rejeitar | Implementado | Expor perfil no menu e guardar o valor efetivo no diagnóstico do usuário |
+| MSAA D3D11 | Cena usa alvo multiamostrado e `ResolveSubresource`; swapchain permanece single-sample | Implementado | Expor perfil no menu e medir custo por resolução |
+| Limite de frames | Apresentação dormia junto com o tick de 14 ms e segurava a seção crítica principal durante a espera | Corrigido na base: apresentação limitada a 144 Hz fora do lock, simulação preservada sem mudar sua cadência | Interpolar câmera, poses e efeitos entre snapshots; validar frame pacing no percentil 99 |
+| Medição de GPU | Estatísticas atuais medem CPU e contadores, sem timestamp por passe | Pendente | Timestamp queries para shadow, world, transparências, pós e UI nos dois backends |
+| Atualização do CSM | As três cascatas redesenham toda a lista de casters em cada apresentação | Pendente e principal risco para 144 FPS | Separar cache estático e casters dinâmicos; invalidar por movimento/luz sem reintroduzir passos solares |
+| Estrutura do frame | Cena ainda é desenhada no momento das chamadas do gameplay | Pendente | `RenderWorldSnapshot`, culling global, ordenação e grafo de passes antes da rasterização |
+| Atores em multidão | Há GPU skinning, mas uma submissão e paleta por ator/parte | Pendente | LOD de sombra, compartilhamento de pose distante e instancing medidos com 100/300/600 atores |
+| Luzes locais | CPU escolhe até oito luzes por lote | Ponte funcional | Forward clustered com listas por tile/cluster e orçamento de sombras locais |
+| Antialiasing temporal | Não há vetores de movimento nem histórico temporal de geometria/sombra | Pendente | TAA opcional após snapshots interpolados; rejeição de histórico para animação e transparências |
+| Cor e materiais | Materiais legados preservados, PBR ainda não é o caminho principal do cliente | Pendente | Linear/sRGB explícito, HDR interno, BRDF, IBL, normal/ORM/emissivo e tone mapping |
+
+A meta de apresentação é 144 FPS, limitada pela frequência do monitor quando
+VSync está ativo. O orçamento por frame é 6,94 ms. A simulação preserva o passo
+legado de 14 ms (aproximadamente 71,43 Hz, historicamente chamado de 70 FPS),
+também usado pelo servidor; alterar esse passo afetaria movimento, rede, skills e
+animações. A apresentação deve consumir dois snapshots e interpolar seus
+estados. Até essa interpolação entrar, o renderer pode apresentar a 144 Hz, mas
+poses e câmera ainda recebem novos estados no passo legado.
+
+Os critérios mínimos de performance são: média abaixo de 6,0 ms de GPU e CPU de
+render para reservar margem; percentil 99 abaixo de 6,94 ms; nenhuma leitura
+síncrona de GPU no frame normal; e cenários repetíveis com 100, 300 e 600 atores,
+luzes noturnas e efeitos. A resolução de sombra, quantidade de luzes com sombra,
+LOD de atores e efeitos precisam de orçamentos independentes. A qualidade pode
+degradar por prioridade estável quando o orçamento estourar, sem reduzir a taxa
+da simulação ou ocultar entidades próximas.
 
 ## Luzes autoradas nos mapas
 

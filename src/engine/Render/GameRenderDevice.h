@@ -180,6 +180,7 @@ public:
     void BeginScene();
     void EndScene();
 	void SetDirectionalShadowFrame(const Priston::Render::DirectionalShadowFrame* frame);
+	bool DirectionalShadowsActive() const;
 	bool DirectionalShadowsReady() const;
     void FlushUi();
 	float TestDepthVisibility(std::uintptr_t key, float centerX, float centerY,

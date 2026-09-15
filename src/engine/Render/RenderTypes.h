@@ -100,10 +100,14 @@ namespace Render
 			// Shadow allocation is an optional quality capability. A driver that
 			// cannot create the depth targets still runs the complete base renderer.
 #if defined(PRISTON_RENDER_OPENGL)
-			if(shadowMap_.Initialize(kDirectionalShadowResolution))
+			if(!shadowMap_.Initialize(kDirectionalShadowResolution))
+				shadowMap_.Initialize(kDirectionalShadowFallbackResolution);
+			if(shadowMap_.Ready())
 				stageRenderer_.SetShadowTextures(shadowMap_.DepthTextures());
 #else
-			if(shadowMap_.Initialize(backend_.Device(), kDirectionalShadowResolution))
+			if(!shadowMap_.Initialize(backend_.Device(), kDirectionalShadowResolution))
+				shadowMap_.Initialize(backend_.Device(), kDirectionalShadowFallbackResolution);
+			if(shadowMap_.Ready())
 				stageRenderer_.SetShadowTextures(shadowMap_.DepthViews());
 #endif
 			if(!uiRenderer_.Initialize(backend_.Device()))
@@ -279,6 +283,15 @@ namespace Render
 				if(!valid)
 					return false;
 			return true;
+		}
+
+		bool DirectionalShadowsActive() const
+		{
+			// This is the frame's presentation policy, independent of whether every
+			// cascade has completed its first update. The legacy character decal must
+			// never be mixed with the directional system: doing so leaves the fixed
+			// bshadow.bmp circle below actors and can also double-darken the CSM result.
+			return shadowFrameActive_;
 		}
 
 		bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
@@ -623,14 +636,17 @@ namespace Render
 		}
 
 		private:
-		static constexpr int kDirectionalShadowResolution = 2048;
+		// The high profile uses 3072 texels per cascade. This raises linear shadow
+		// detail by 50% while the 2048 fallback keeps older GPUs operational.
+		static constexpr int kDirectionalShadowResolution = 3072;
+		static constexpr int kDirectionalShadowFallbackResolution = 2048;
 		// Receiver coverage follows the values validated by TestEngine against the
 		// complete game maps. Each texture has a guard band so tall/off-centre
 		// geometry continues casting while receivers cross cascade boundaries.
 		inline static constexpr float kShadowReceiverRadius[kDirectionalShadowCascadeCount] = {
 			350.0f, 1250.0f, 5200.0f};
 		inline static constexpr float kShadowCaptureRadius[kDirectionalShadowCascadeCount] = {
-			512.0f, 1536.0f, 5632.0f};
+			384.0f, 1344.0f, 5376.0f};
 		inline static constexpr float kShadowCascadeDepth[kDirectionalShadowCascadeCount] = {
 			1800.0f, 3200.0f, 7000.0f};
 		struct StageShadowSubmission
@@ -676,7 +692,10 @@ namespace Render
 				std::copy(shadowMatrices_[cascade], shadowMatrices_[cascade] + 16,
 					constants->lightViewProjection[cascade]);
 			constants->shadowParameters[0] = activeShadowFrame_.strength;
-			constants->shadowParameters[1] = 0.0008f;
+			// Keep the small receiver bias validated by TestEngine. The caster pass
+			// already applies slope bias; a second large constant bias visibly erodes
+			// contact shadows and makes silhouettes look swollen at cascade distance.
+			constants->shadowParameters[1] = 0.00022f;
 			constants->shadowParameters[2] = shadowMap_.TexelSize();
 			constants->shadowParameters[3] =
 				static_cast<float>(kDirectionalShadowCascadeCount);

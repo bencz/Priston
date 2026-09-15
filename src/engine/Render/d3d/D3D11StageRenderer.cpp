@@ -938,9 +938,9 @@ namespace Render
 		D3D11_RASTERIZER_DESC shadowRasterizer = {};
 		shadowRasterizer.FillMode = D3D11_FILL_SOLID;
 		shadowRasterizer.CullMode = D3D11_CULL_NONE;
-		shadowRasterizer.DepthBias = 700;
-		shadowRasterizer.SlopeScaledDepthBias = 1.5f;
-		shadowRasterizer.DepthBiasClamp = 0.01f;
+		shadowRasterizer.DepthBias = 30;
+		shadowRasterizer.SlopeScaledDepthBias = 1.0f;
+		shadowRasterizer.DepthBiasClamp = 0.0f;
 		shadowRasterizer.DepthClipEnable = TRUE;
 		hr = device->CreateRasterizerState(&shadowRasterizer, &shadowRasterizerState_);
 		D3D11_BLEND_DESC shadowBlend = {};
@@ -1400,6 +1400,22 @@ namespace Render
 
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		unsigned int opaqueFirst = 0;
+		unsigned int opaqueCount = 0;
+		auto flushOpaque = [&]() -> bool
+		{
+			if(!opaqueCount)
+				return true;
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+				return false;
+			context->DrawIndexed(opaqueCount, opaqueFirst, 0);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += opaqueCount / 3;
+			opaqueCount = 0;
+			return true;
+		};
 		for(std::size_t index = 0; index < batches.size(); ++index)
 		{
 			const MeshBatch &batch = batches[index];
@@ -1413,6 +1429,18 @@ namespace Render
 			if(!baseTexture || !textures || !textures->stages[0])
 				continue;
 			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			if(!alphaTest)
+			{
+				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex &&
+					!flushOpaque())
+					return;
+				if(!opaqueCount)
+					opaqueFirst = batch.firstIndex;
+				opaqueCount += batch.indexCount;
+				continue;
+			}
+			if(!flushOpaque())
+				return;
 			const int opacityStage = BatchSecondaryOpacityStage(batch);
 			const unsigned int alphaStage = opacityStage >= 0
 				? static_cast<unsigned int>(opacityStage) : 0u;
@@ -1437,6 +1465,8 @@ namespace Render
 			++statistics_.shadowDraws;
 			statistics_.shadowTriangles += batch.indexCount / 3;
 		}
+		if(!flushOpaque())
+			return;
 		ID3D11ShaderResourceView *empty = nullptr;
 		context->PSSetShaderResources(0, 1, &empty);
 	}
@@ -1486,6 +1516,22 @@ namespace Render
 
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		unsigned int opaqueFirst = 0;
+		unsigned int opaqueCount = 0;
+		auto flushOpaque = [&]() -> bool
+		{
+			if(!opaqueCount)
+				return true;
+			StageShaderConstants drawConstants = constants;
+			drawConstants.alphaRef = 0.0f;
+			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+				return false;
+			context->DrawIndexed(opaqueCount, opaqueFirst, 0);
+			++statistics_.shadowDraws;
+			statistics_.shadowTriangles += opaqueCount / 3;
+			opaqueCount = 0;
+			return true;
+		};
 		for(std::size_t index = 0; index < batches.size(); ++index)
 		{
 			const MeshBatch &batch = batches[index];
@@ -1497,6 +1543,18 @@ namespace Render
 			if(!baseTexture || !textures || !textures->stages[0])
 				continue;
 			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			if(!alphaTest)
+			{
+				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex &&
+					!flushOpaque())
+					return;
+				if(!opaqueCount)
+					opaqueFirst = batch.firstIndex;
+				opaqueCount += batch.indexCount;
+				continue;
+			}
+			if(!flushOpaque())
+				return;
 			const int opacityStage = BatchSecondaryOpacityStage(batch);
 			const unsigned int alphaStage = opacityStage >= 0
 				? static_cast<unsigned int>(opacityStage) : 0u;
@@ -1521,6 +1579,8 @@ namespace Render
 			++statistics_.shadowDraws;
 			statistics_.shadowTriangles += batch.indexCount / 3;
 		}
+		if(!flushOpaque())
+			return;
 		ID3D11ShaderResourceView *empty = nullptr;
 		context->PSSetShaderResources(0, 1, &empty);
 	}

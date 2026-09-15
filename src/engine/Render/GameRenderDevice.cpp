@@ -2182,6 +2182,11 @@ void RenderDevice::SetDirectionalShadowFrame(
         impl_->modern.SetDirectionalShadowFrame(frame);
 }
 
+bool RenderDevice::DirectionalShadowsActive() const
+{
+    return impl_->initialized && impl_->modern.DirectionalShadowsActive();
+}
+
 bool RenderDevice::DirectionalShadowsReady() const
 {
     return impl_->initialized && impl_->modern.DirectionalShadowsReady();

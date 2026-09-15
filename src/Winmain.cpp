@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <ZMOUSE.H>
 #include <process.h>
+#include <chrono>
+#include <thread>
 
 #include "common.h"
 
@@ -277,6 +279,7 @@ BYTE VRKeyBuff[256];
 
 LRESULT APIENTRY WndProc(HWND,UINT,WPARAM,LPARAM);
 void PlayD3D();
+namespace { void PacePresentation(); }
 //코멘드 라인 분석 설정
 int DecodeCmdLine( char *lpCmdLine );
 //불법 소프트 웨어 단속에 대비한 레지스트리 조작
@@ -751,6 +754,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	    }
 		else
 		{
+			PacePresentation();
 			EnterCriticalSection( &cSection_Main );	
 
 			PlayD3D();
@@ -1983,11 +1987,35 @@ int RendSightSub( int flag )
 /////////////////////////////////////////////////////////////////////
 
 
-#define	FPS_TIME		(1000/70)
-
 DWORD FrameSkipTimer = 0;
-int fps	= 70;
-int FpsTime;
+
+namespace
+{
+	constexpr unsigned int kNominalSimulationHz = 70;
+	constexpr DWORD kSimulationStepMilliseconds = 1000 / kNominalSimulationHz;
+	constexpr unsigned int kPresentationHz = 144;
+
+	DWORD AdvanceSimulationDeadline(DWORD deadline)
+	{
+		// Preserve the historic 14-ms simulation step exactly. Gameplay, animation
+		// and the server all depend on this cadence; only presentation is decoupled.
+		return deadline + kSimulationStepMilliseconds;
+	}
+
+	void PacePresentation()
+	{
+		using Clock = std::chrono::steady_clock;
+		const auto period = std::chrono::nanoseconds(1000000000LL / kPresentationHz);
+		static auto deadline = Clock::now();
+		auto now = Clock::now();
+		if(now < deadline)
+			std::this_thread::sleep_until(deadline);
+		now = Clock::now();
+		if(now > deadline + period * 4)
+			deadline = now;
+		deadline += period;
+	}
+}
 
 #define AC_MOVE_STEP	4
 #define AC_MOVE_MIN		256
@@ -2358,18 +2386,10 @@ void PlayD3D()
 	if ( FrameSkipTimer==0 ) 
 	{ 
 		FrameSkipTimer = dwTime;
-		FpsTime = 1000/fps;
 	}
 
 	if ( ((int)(dwTime-FrameSkipTimer))>5000 ) 
 		FrameSkipTimer = dwTime;
-
-	if ( FrameSkipTimer>dwTime ) 
-	{
-		Sleep( FrameSkipTimer-dwTime );
-		dwTime = GetCurrentTime();
-		dwLastPlayTime = dwTime;
-	}
 
 	pRealCursorPos.x = pCursorPos.x;
 	pRealCursorPos.y = pCursorPos.y;
@@ -2379,7 +2399,7 @@ void PlayD3D()
 		if ( FrameSkipTimer>=dwTime )
 			break;
 
-		FrameSkipTimer += FPS_TIME;
+		FrameSkipTimer = AdvanceSimulationDeadline(FrameSkipTimer);
 
 		switch( GameMode ) 
 		{
@@ -4470,8 +4490,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smRender.Color_B = 0;
 
 	// DrawPatShadow also owns deferred weapon overlays, shields, expansion
-	// effects and footprints. It suppresses only the projected blob once the
-	// cascaded maps contain a complete prior world frame.
+	// effects and footprints. It suppresses only the projected blob while the
+	// directional shadow mode owns the frame.
 	DrawPatShadow( x, y, z, ax, ay, az );
 
 	renderDevice.EndScene();

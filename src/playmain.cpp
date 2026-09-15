@@ -3942,7 +3942,7 @@ int DrawPatShadow(int x, int y, int z, int ax, int ay, int az )
 //   lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_EQUAL            );
 
 	cnt = 0;
-	const bool drawProjectedShadow = !renderDevice.DirectionalShadowsReady();
+	const bool drawProjectedShadow = !renderDevice.DirectionalShadowsActive();
 
 	lpCurPlayer->DrawShadow(drawProjectedShadow);
 
