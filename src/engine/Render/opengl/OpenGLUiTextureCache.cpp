@@ -60,23 +60,36 @@ namespace Render
 			return &found->second;
 
 		DecodedImage color;
-		DecodedImage opacity;
-		if(!DecodeImageFile(path, &color) || color.rgba.empty() ||
-			!DecodeImageFile(opacityPath, &opacity) || opacity.rgba.empty() ||
-			color.width != opacity.width || color.height != opacity.height)
+		if(!DecodeImageFile(path, &color) || color.rgba.empty())
 		{
 			Log::getInstance()->output(LOG_ERROR, "UI opacity texture decode failed: color=%s opacity=%s", path, opacityPath);
 			return 0;
 		}
 
-		const std::size_t pixels = static_cast<std::size_t>(color.width) * static_cast<std::size_t>(color.height);
-		for(std::size_t pixel = 0; pixel < pixels; ++pixel)
+		// LoadDibSurfaceAlpha in the original D3D7 renderer gives a 32-bit color
+		// TGA precedence over FileAlpha. Some SMD materials put that same TGA in
+		// both Name and NameA; replacing its embedded alpha with RGB luminance makes
+		// dark clothes and skin translucent. Only synthesize alpha for color images
+		// that do not already carry it.
+		if(!color.hasAlpha)
 		{
-			const std::size_t offset = pixel * 4;
-			color.rgba[offset + 3] = static_cast<unsigned char>((
-				static_cast<unsigned int>(opacity.rgba[offset]) +
-				static_cast<unsigned int>(opacity.rgba[offset + 1]) +
-				static_cast<unsigned int>(opacity.rgba[offset + 2])) / 3u);
+			DecodedImage opacity;
+			if(!DecodeImageFile(opacityPath, &opacity) || opacity.rgba.empty() ||
+				color.width != opacity.width || color.height != opacity.height)
+			{
+				Log::getInstance()->output(LOG_ERROR, "UI opacity texture decode failed: color=%s opacity=%s", path, opacityPath);
+				return 0;
+			}
+
+			const std::size_t pixels = static_cast<std::size_t>(color.width) * static_cast<std::size_t>(color.height);
+			for(std::size_t pixel = 0; pixel < pixels; ++pixel)
+			{
+				const std::size_t offset = pixel * 4;
+				color.rgba[offset + 3] = static_cast<unsigned char>((
+					static_cast<unsigned int>(opacity.rgba[offset]) +
+					static_cast<unsigned int>(opacity.rgba[offset + 1]) +
+					static_cast<unsigned int>(opacity.rgba[offset + 2])) / 3u);
+			}
 		}
 		return Upload(key, color.rgba.data(), color.width, color.height);
 	}

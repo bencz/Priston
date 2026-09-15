@@ -76,23 +76,34 @@ namespace Render
 			return &found->second;
 
 		DecodedImage color;
-		DecodedImage opacity;
-		if(!DecodeImageFile(path, &color) || color.rgba.empty() ||
-			!DecodeImageFile(opacityPath, &opacity) || opacity.rgba.empty() ||
-			color.width != opacity.width || color.height != opacity.height)
+		if(!DecodeImageFile(path, &color) || color.rgba.empty())
 		{
 			Log::getInstance()->output(LOG_ERROR, "UI opacity texture decode failed: color=%s opacity=%s", path, opacityPath);
 			return 0;
 		}
 
-		const std::size_t pixels = static_cast<std::size_t>(color.width) * static_cast<std::size_t>(color.height);
-		for(std::size_t pixel = 0; pixel < pixels; ++pixel)
+		// Match LoadDibSurfaceAlpha: a 32-bit color TGA supplies its own alpha.
+		// Legacy SMDs may repeat that file in NameA, where treating RGB luminance as
+		// another mask incorrectly makes every dark part of the actor translucent.
+		if(!color.hasAlpha)
 		{
-			const std::size_t offset = pixel * 4;
-			color.rgba[offset + 3] = static_cast<unsigned char>((
-				static_cast<unsigned int>(opacity.rgba[offset]) +
-				static_cast<unsigned int>(opacity.rgba[offset + 1]) +
-				static_cast<unsigned int>(opacity.rgba[offset + 2])) / 3u);
+			DecodedImage opacity;
+			if(!DecodeImageFile(opacityPath, &opacity) || opacity.rgba.empty() ||
+				color.width != opacity.width || color.height != opacity.height)
+			{
+				Log::getInstance()->output(LOG_ERROR, "UI opacity texture decode failed: color=%s opacity=%s", path, opacityPath);
+				return 0;
+			}
+
+			const std::size_t pixels = static_cast<std::size_t>(color.width) * static_cast<std::size_t>(color.height);
+			for(std::size_t pixel = 0; pixel < pixels; ++pixel)
+			{
+				const std::size_t offset = pixel * 4;
+				color.rgba[offset + 3] = static_cast<unsigned char>((
+					static_cast<unsigned int>(opacity.rgba[offset]) +
+					static_cast<unsigned int>(opacity.rgba[offset + 1]) +
+					static_cast<unsigned int>(opacity.rgba[offset + 2])) / 3u);
+			}
 		}
 		return Upload(device, key, color.rgba.data(), color.width, color.height);
 	}
