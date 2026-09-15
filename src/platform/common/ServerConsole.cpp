@@ -43,6 +43,62 @@ void ReportServerListenFailure(const char* operation, int port, int error)
 #endif
 }
 
+void ReportServerContentLoaded(int monsterDefinitions, int itemDefinitions)
+{
+#ifndef _WIN32
+    std::printf("[SERVER] Content: monster_definitions=%d item_definitions=%d\n",
+                monsterDefinitions,
+                itemDefinitions);
+    std::fflush(stdout);
+#else
+    (void)monsterDefinitions;
+    (void)itemDefinitions;
+#endif
+}
+
+void ReportServerContentLoadFailure(const char* content)
+{
+#ifndef _WIN32
+    std::fprintf(stderr,
+                 "[SERVER] Startup stopped: no valid %s were loaded\n",
+                 content ? content : "content files");
+    std::fflush(stderr);
+#else
+    (void)content;
+#endif
+}
+
+void ReportServerWorldLoaded(int configuredFields,
+                             int loadedStages,
+                             int monsterFiles,
+                             int monsterEntries,
+                             int unresolvedReferences,
+                             int missingMonsterFiles,
+                             int monsterFieldsWithoutStartPoints)
+{
+#ifndef _WIN32
+    std::printf("[SERVER] World: fields=%d stages=%d monster_files=%d "
+                "monster_entries=%d unresolved_monsters=%d "
+                "missing_monster_files=%d monster_fields_without_start_points=%d\n",
+                configuredFields,
+                loadedStages,
+                monsterFiles,
+                monsterEntries,
+                unresolvedReferences,
+                missingMonsterFiles,
+                monsterFieldsWithoutStartPoints);
+    std::fflush(stdout);
+#else
+    (void)configuredFields;
+    (void)loadedStages;
+    (void)monsterFiles;
+    (void)monsterEntries;
+    (void)unresolvedReferences;
+    (void)missingMonsterFiles;
+    (void)monsterFieldsWithoutStartPoints;
+#endif
+}
+
 void ReportServerStatus(int users,
                         int activeMonsters,
                         int receivedMessages,

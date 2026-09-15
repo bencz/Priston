@@ -1054,6 +1054,8 @@ void cMESSAGEBOX::KeyDown()
 							}
 						}
 					}
+					wsprintf(sMessageBox2[i].szCount, "%d", sMessageBox2[i].Count);
+					sMessageBox2[i].Line = lstrlen(sMessageBox2[i].szCount);
 				}	
 			}
 			if(sinGetKeyClick(VK_BACK)){
@@ -1061,6 +1063,8 @@ void cMESSAGEBOX::KeyDown()
 					if(sMessageBox2[i].Count <=0)break;
 					sMessageBox2[i].szCount[sMessageBox2[i].Line-1]=0;
 					sMessageBox2[i].Count = atoi(sMessageBox2[i].szCount);
+					wsprintf(sMessageBox2[i].szCount, "%d", sMessageBox2[i].Count);
+					sMessageBox2[i].Line = lstrlen(sMessageBox2[i].szCount);
 				}
 			}
 			if(sinGetKeyClick(VK_RETURN)){ //확인 버튼 

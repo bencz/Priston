@@ -530,6 +530,8 @@ namespace Render
 			return;
 		}
 
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LEQUAL);
 		glUseProgram(program_);
 		glUniformMatrix4fv(worldViewProjectionUniform_, 1, GL_FALSE, constants.worldViewProjection);
 		glUniform4fv(colorAdjustmentUniform_, 1, constants.colorAdjustment);
@@ -678,6 +680,8 @@ namespace Render
 		if(boneCount > kOpenGLMaxBones)
 			boneCount = kOpenGLMaxBones;
 
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LEQUAL);
 		glUseProgram(skinnedProgram_);
 		glUniformMatrix4fv(skinnedWvpUniform_, 1, GL_FALSE, constants.worldViewProjection);
 		glUniform4fv(skinnedColorAdjustmentUniform_, 1, constants.colorAdjustment);

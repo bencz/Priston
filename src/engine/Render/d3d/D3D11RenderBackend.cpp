@@ -2,6 +2,8 @@
 
 #include "Log/Log.h"
 
+#include <algorithm>
+
 namespace
 {
 	template <typename T>
@@ -134,6 +136,7 @@ namespace Render
 			return false;
 
 		context_->OMSetRenderTargets(1, &renderTargetView_, depthStencilView_);
+		SetScissorRect(false, 0, 0, width_, height_);
 		return true;
 	}
 
@@ -155,6 +158,28 @@ namespace Render
 		// follow-up portrait pass sits on top of everything already drawn this frame.
 		if(context_ && depthStencilView_)
 			context_->ClearDepthStencilView(depthStencilView_, D3D11_CLEAR_DEPTH, 1.0f, 0);
+	}
+
+	void D3D11RenderBackend::SetScissorRect(bool enabled, int left, int top, int right, int bottom)
+	{
+		if(!context_)
+			return;
+		D3D11_RECT rect = {};
+		if(enabled)
+		{
+			const int clampedLeft = std::max(0, std::min(left, width_));
+			const int clampedTop = std::max(0, std::min(top, height_));
+			rect.left = clampedLeft;
+			rect.right = std::max(clampedLeft, std::min(right, width_));
+			rect.top = clampedTop;
+			rect.bottom = std::max(clampedTop, std::min(bottom, height_));
+		}
+		else
+		{
+			rect.right = width_;
+			rect.bottom = height_;
+		}
+		context_->RSSetScissorRects(1, &rect);
 	}
 
 	void D3D11RenderBackend::EndFrame()

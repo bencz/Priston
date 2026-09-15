@@ -1514,6 +1514,8 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 #endif
 			}
 
+			if(wParam < 256 && !VRKeyBuff[wParam])
+				sinQueueKeyClick(static_cast<int>(wParam));
 			VRKeyBuff[ wParam ] = 1;
 			clan_Mouse(WM_KEYDOWN,wParam);
 
@@ -3588,6 +3590,10 @@ int DrawGameState()
 
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) 
 	{
+		// The enlarged conversation portrait owns the NPC name presentation.
+		if ( DispEachMode && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC )
+			continue;
+
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].RendSucess && chrOtherPlayer[cnt].smCharInfo.szName[0] ) 
 		{
 			SelFlag = 0;

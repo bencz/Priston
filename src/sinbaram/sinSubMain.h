@@ -72,7 +72,7 @@ void InitCursor();
 
 void DrawCursor();
 
-int sinRecvMessage( DWORD dwCode , void *RecvBuff ); //서버에서 Data를 받아온다 
+int sinRecvMessage( DWORD dwCode , void *RecvBuff , int RecvSize ); //서버에서 Data를 받아온다
 
 void DrawSprite(int winX ,int winY,DIRECTDRAWSURFACE pdds,int x, int y, int width , int height,int Bltflag=1); //컬러키는 현재 무조건 빼준다
 
@@ -118,6 +118,7 @@ void sinReload(); //그래픽 데이타들을 다시로드한다
 int sinGetMouseButton(int num);//마우스 클릭을 제한 
 void sinMouseMain();
 
+void sinQueueKeyClick(int num);
 int sinGetKeyClick(int num); //키입력을  제한
 void sinKeyClickMain();
 

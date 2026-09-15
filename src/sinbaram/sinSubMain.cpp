@@ -31,6 +31,11 @@ int sinSecretFlag = 0;  //암호 플랙
 
 int sinMouseButton[2] = { 0,0 };
 int sinKeyClick[256];
+static unsigned char sinQueuedKeyClick[256];
+static unsigned int sinQueuedKeyRead;
+static unsigned int sinQueuedKeyCount;
+static int sinActiveQueuedKey = -1;
+static bool sinQueuedKeyCycle;
 
 int MouseButtonUpEvent = 0;   
 
@@ -292,31 +297,91 @@ int sinGetItemInfo(DWORD CODE , char *szImagePath)
 /*----------------------------------------------------------------------------*
 *					   서버에서 Data를 받는다 
 *-----------------------------------------------------------------------------*/	
-extern int DecodeCompress( BYTE *lpSrcData , BYTE *lpDestData ); //압축데이타 해독 ( Z/NZ 방식 )
-int sinRecvMessage( DWORD dwCode , void *RecvBuff )
+namespace
 {
-	sITEMINFO *lpItemInfo;
-	smTRANS_SELL_ITEM		*lpTransSellItem;
-	BYTE *lpBuff;
-	int cnt;
+constexpr int MaxShopItemCount = 32;
 
-	switch(dwCode) {
-	case smTRANSCODE_SHOP_ITEMLIST:
-		lpTransSellItem = (smTRANS_SELL_ITEM *)RecvBuff;
+int DecodeShopItem(const BYTE* source, int sourceSize, sITEMINFO* destination)
+{
+	if (!source || !destination || sourceSize < static_cast<int>(sizeof(int)))
+		return 0;
 
-		lpItemInfo = new sITEMINFO[ lpTransSellItem->ItemCounter ];
-		lpBuff = (BYTE *)RecvBuff+sizeof(smTRANS_SELL_ITEM);
-		for( cnt=0;cnt<lpTransSellItem->ItemCounter;cnt++) {
-			lpBuff += DecodeCompress( lpBuff , (BYTE *)&lpItemInfo[cnt] );
+	int encodedSize = 0;
+	memcpy(&encodedSize, source, sizeof(encodedSize));
+	if (encodedSize != sourceSize)
+		return 0;
+
+	ZeroMemory(destination, sizeof(*destination));
+	int input = sizeof(encodedSize);
+	int output = 0;
+	while (input < encodedSize)
+	{
+		const BYTE control = source[input++];
+		const int length = control & 0x7f;
+		if (length == 0 || output > static_cast<int>(sizeof(*destination)) - length)
+			return 0;
+
+		if (control & 0x80)
+		{
+			memset(reinterpret_cast<BYTE*>(destination) + output, 0, length);
 		}
-		sinSetShopItem(lpItemInfo ,lpTransSellItem->ItemCounter, lpTransSellItem->ItemKind ); //무기만 셋팅 
-
-		delete lpItemInfo;
-		break;
-
+		else
+		{
+			if (input > encodedSize - length)
+				return 0;
+			memcpy(reinterpret_cast<BYTE*>(destination) + output, source + input, length);
+			input += length;
+		}
+		output += length;
 	}
 
-	return TRUE;
+	return output == static_cast<int>(sizeof(*destination)) ? encodedSize : 0;
+}
+}
+
+int sinRecvMessage( DWORD dwCode , void *RecvBuff , int RecvSize )
+{
+	if (dwCode != smTRANSCODE_SHOP_ITEMLIST)
+		return TRUE;
+	if (!RecvBuff || RecvSize < static_cast<int>(sizeof(smTRANS_SELL_ITEM)))
+		return FALSE;
+
+	auto* packet = static_cast<smTRANS_SELL_ITEM*>(RecvBuff);
+	if (packet->size != RecvSize || packet->ItemKind < 1 || packet->ItemKind > 3 ||
+		packet->ItemCounter < 0 || packet->ItemCounter > MaxShopItemCount)
+		return FALSE;
+
+	auto* itemInfo = new sITEMINFO[packet->ItemCounter]();
+	BYTE* cursor = static_cast<BYTE*>(RecvBuff) + sizeof(smTRANS_SELL_ITEM);
+	BYTE* end = static_cast<BYTE*>(RecvBuff) + RecvSize;
+	for (int index = 0; index < packet->ItemCounter; ++index)
+	{
+		if (end - cursor < static_cast<int>(sizeof(int)))
+		{
+			delete[] itemInfo;
+			return FALSE;
+		}
+
+		int encodedSize = 0;
+		memcpy(&encodedSize, cursor, sizeof(encodedSize));
+		if (encodedSize < static_cast<int>(sizeof(int)) || encodedSize > end - cursor ||
+			DecodeShopItem(cursor, encodedSize, &itemInfo[index]) != encodedSize)
+		{
+			delete[] itemInfo;
+			return FALSE;
+		}
+		cursor += encodedSize;
+	}
+
+	if (cursor != end)
+	{
+		delete[] itemInfo;
+		return FALSE;
+	}
+
+	const int result = sinSetShopItem(itemInfo, packet->ItemCounter, packet->ItemKind);
+	delete[] itemInfo;
+	return result;
 }
 int RecvCountFlag = 0; //무기 방어구를 받을때는 초기화를 한번만 한다 
 
@@ -686,8 +751,30 @@ void sinMouseMain()
 /*----------------------------------------------------------------------------*
 *					키보드 입력을 한번만 체크하게한다
 *-----------------------------------------------------------------------------*/	
+void sinQueueKeyClick(int num)
+{
+	if(num < 0 || num >= 256)
+		return;
+	if(sinQueuedKeyCount >= sizeof(sinQueuedKeyClick))
+		return;
+	const unsigned int write = (sinQueuedKeyRead + sinQueuedKeyCount) %
+		static_cast<unsigned int>(sizeof(sinQueuedKeyClick));
+	sinQueuedKeyClick[write] = static_cast<unsigned char>(num);
+	++sinQueuedKeyCount;
+}
+
 int sinGetKeyClick(int num)
 {
+	if(num < 0 || num >= 256)
+		return FALSE;
+	if(sinQueuedKeyCycle)
+	{
+		if(sinActiveQueuedKey != num)
+			return FALSE;
+		sinActiveQueuedKey = -1;
+		sinKeyClick[num] = TRUE;
+		return TRUE;
+	}
 	if ( VRKeyBuff[num] && !sinKeyClick[num] ) {
 		sinKeyClick[num] = TRUE;
 		return TRUE;
@@ -700,6 +787,19 @@ int sinGetKeyClick(int num)
 void sinKeyClickMain()
 {
 	int cnt;
+	// Present one queued key transition per simulation update. This retains SDL's
+	// event order and gives consumers time to advance edit-field cursors between
+	// consecutive key presses delivered by a single event pump.
+	sinActiveQueuedKey = -1;
+	sinQueuedKeyCycle = false;
+	if(sinQueuedKeyCount)
+	{
+		sinQueuedKeyCycle = true;
+		sinActiveQueuedKey = sinQueuedKeyClick[sinQueuedKeyRead];
+		sinQueuedKeyRead = (sinQueuedKeyRead + 1) %
+			static_cast<unsigned int>(sizeof(sinQueuedKeyClick));
+		--sinQueuedKeyCount;
+	}
 	for( cnt=0;cnt<255;cnt++)	{
 		if ( !VRKeyBuff[cnt] ) {
 			if ( sinKeyClick[cnt] ) 

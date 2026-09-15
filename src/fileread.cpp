@@ -5412,128 +5412,152 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 //몬스터 출현 정보 파일에서 해독하여 설정한다
 int DecodeOpenMonster( char *szCharFile , rsSTG_MONSTER_LIST *lpStgMonList , smCHAR_INFO *lpCharInfoList, int ListCnt )
 {
+	if ( !szCharFile || !lpStgMonList || !lpCharInfoList || ListCnt<0 )
+		return FALSE;
 
-	FILE	*fp;
-	char strBuff[64];
-	char *p;
-	char *pb;
-	int NextFlag;
-	int cnt,MonCnt,PercentCnt;
-	sBOSS_MONSTER *lpBossMonster;
-
-	ZeroMemory( lpStgMonList , sizeof( rsSTG_MONSTER ) * rsSTG_MONSTER_MAX );
-
-	//기본 값 설정
+	ZeroMemory( lpStgMonList , sizeof(*lpStgMonList) );
 	lpStgMonList->OpenInterval = 0x7F;
 	lpStgMonList->OpenLimit = 3;
 
-	fp = fopen( szCharFile , "rb" );
-	if ( fp==NULL ) return FALSE;
+	FILE *fp = fopen( szCharFile , "rb" );
+	if ( !fp )
+		return FALSE;
+	lpStgMonList->SourceLoaded = TRUE;
 
-	MonCnt = 0;
-	PercentCnt = 0;
+	char strBuff[64];
+	char *p;
+	char *pb;
+	int MonCnt = 0;
+	int PercentCnt = 0;
 
-	while( !feof( fp ) )//  feof: file end까지 읽어라 
+	while ( fgets( line, 255, fp ) )
 	{
-		if( fgets( line, 255, fp ) == NULL)	break;
+		p = GetConfigWord( decode , line );
 
-		p = GetConfigWord( decode , line);
+		if ( lstrcmp( decode , "*출연자" )==0 || lstrcmpi( decode , "*ACTOR" )==0 )
+		{
+			pb=p; p=GetConfigWord(strBuff,p); if(strBuff[0]==34) p=GetString(strBuff,pb);
+			char actorName[64];
+			strcpy_s( actorName, sizeof(actorName), strBuff );
+			p=GetConfigWord(strBuff,p);
+			const int percentage = atoi(strBuff);
 
-		NextFlag = 0;
-
-		///////////////// 이름 ///////////////////////
-		if ( lstrcmp( decode , "*출연자" )==0 || lstrcmpi( decode , "*ACTOR" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
-			lstrcpy( lpStgMonList->rsMonster[MonCnt].szMonsterName , strBuff );
-			for(cnt=0;cnt<ListCnt;cnt++) {
-				if ( lstrcmp( strBuff , lpCharInfoList[cnt].szName )==0 ) {
-					lpStgMonList->rsMonster[MonCnt].lpCharInfo = &lpCharInfoList[cnt];
-					//출현빈도
-					p=GetConfigWord(strBuff,p);
-					cnt = atoi( strBuff );
-					lpStgMonList->rsMonster[MonCnt].NumOpenStart = PercentCnt;
-					lpStgMonList->rsMonster[MonCnt].OpenPercentage = cnt;
-					PercentCnt += cnt;
-					MonCnt ++;
+			int actorIndex = -1;
+			for ( int cnt=0; cnt<ListCnt; ++cnt )
+			{
+				if ( lstrcmp( actorName, lpCharInfoList[cnt].szName )==0 )
+				{
+					actorIndex = cnt;
 					break;
 				}
 			}
 
-			NextFlag = TRUE;
+			if ( actorIndex>=0 && MonCnt<rsSTG_MONSTER_MAX && percentage>0 &&
+				PercentCnt<=0x7fffffff-percentage )
+			{
+				auto *entry = &lpStgMonList->rsMonster[MonCnt++];
+				strcpy_s( entry->szMonsterName, sizeof(entry->szMonsterName), actorName );
+				entry->lpCharInfo = &lpCharInfoList[actorIndex];
+				entry->NumOpenStart = PercentCnt;
+				entry->OpenPercentage = percentage;
+				PercentCnt += percentage;
+			}
+			else
+			{
+				lpStgMonList->UnresolvedReferenceCount++;
+			}
+			continue;
 		}
 
-		if ( lstrcmp( decode , "*출연자두목" )==0 || lstrcmpi( decode , "*BOSS_ACTOR" )==0 ) {
+		if ( lstrcmp( decode , "*출연자두목" )==0 || lstrcmpi( decode , "*BOSS_ACTOR" )==0 )
+		{
+			pb=p; p=GetConfigWord(strBuff,p); if(strBuff[0]==34) p=GetString(strBuff,pb);
+			char masterName[64];
+			strcpy_s( masterName, sizeof(masterName), strBuff );
+			pb=p; p=GetConfigWord(strBuff,p); if(strBuff[0]==34) p=GetString(strBuff,pb);
+			char slaveName[64];
+			strcpy_s( slaveName, sizeof(slaveName), strBuff );
 
-			lpBossMonster = &lpStgMonList->sBossMonsters[lpStgMonList->BossMonsterCount];
-
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//보스 몬스터 이름
-			for(cnt=0;cnt<ListCnt;cnt++) {
-				if ( lstrcmp( strBuff , lpCharInfoList[cnt].szName )==0 ) {
-					lpBossMonster->MasterMonster = &lpCharInfoList[cnt];
-					break;
-				}
+			smCHAR_INFO *master = 0;
+			smCHAR_INFO *slave = 0;
+			for ( int cnt=0; cnt<ListCnt; ++cnt )
+			{
+				if ( lstrcmp( masterName, lpCharInfoList[cnt].szName )==0 ) master = &lpCharInfoList[cnt];
+				if ( lstrcmp( slaveName, lpCharInfoList[cnt].szName )==0 ) slave = &lpCharInfoList[cnt];
 			}
 
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//보조 몬스터 이름
-			for(cnt=0;cnt<ListCnt;cnt++) {
-				if ( lstrcmp( strBuff , lpCharInfoList[cnt].szName )==0 ) {
-					lpBossMonster->SlaveMonster = &lpCharInfoList[cnt];
-					break;
-				}
-			}
-
-			p=GetConfigWord(strBuff,p);		// 보조 출연 최대인원
-			lpBossMonster->SlaveCount = atoi( strBuff );
-
-
-			for( cnt=0;cnt<32;cnt++) {
-				p=GetConfigWord(strBuff,p);		// 출연 시간
+			p=GetConfigWord(strBuff,p);
+			const int slaveCount = atoi(strBuff);
+			BYTE openTimes[32] = {};
+			int openTimeCount = 0;
+			for ( int cnt=0; cnt<32; ++cnt )
+			{
+				p=GetConfigWord(strBuff,p);
 				if ( !strBuff[0] ) break;
-				lpBossMonster->bOpenTime[ lpBossMonster->OpenTimeCount++ ] = atoi( strBuff );
+				const int hour = atoi(strBuff);
+				if ( hour>=0 && hour<=23 ) openTimes[openTimeCount++] = static_cast<BYTE>(hour);
 			}
 
-			lpStgMonList->BossMonsterCount++;
-			NextFlag = TRUE;
+			if ( !master ) lpStgMonList->UnresolvedReferenceCount++;
+			if ( slaveName[0] && !slave ) lpStgMonList->UnresolvedReferenceCount++;
+			if ( master && lpStgMonList->BossMonsterCount<rsBOSS_MONSTER_MAX )
+			{
+				auto *boss = &lpStgMonList->sBossMonsters[lpStgMonList->BossMonsterCount++];
+				boss->MasterMonster = master;
+				boss->SlaveMonster = slave;
+				boss->SlaveCount = slaveCount>0 ? slaveCount : 0;
+				boss->OpenTimeCount = openTimeCount;
+				memcpy( boss->bOpenTime, openTimes, sizeof(openTimes) );
+			}
+			else if ( master )
+			{
+				lpStgMonList->UnresolvedReferenceCount++;
+			}
+			continue;
 		}
 
-
-		if ( !NextFlag && ( lstrcmp( decode , "*최대동시출현수" )==0 || lstrcmp( decode , "*MAX_ACTOR_POS" )==0 )) {
+		if ( lstrcmp( decode , "*최대동시출연자" )==0 || lstrcmp( decode , "*최대동시출현수" )==0 || lstrcmpi( decode , "*MAX_ACTOR_POS" )==0 )
+		{
 			p=GetConfigWord(strBuff,p);
-			lpStgMonList->LimitMax = atoi( strBuff );		
-			NextFlag = TRUE;
+			const int value = atoi(strBuff);
+			lpStgMonList->LimitMax = value>0 ? value : 0;
+			continue;
 		}
 
-		if ( !NextFlag && ( lstrcmp( decode , "*출현간격" )==0 || lstrcmp( decode , "*DELAY" )==0 ) ) {
+		if ( lstrcmp( decode , "*출연간격" )==0 || lstrcmp( decode , "*출현간격" )==0 || lstrcmpi( decode , "*DELAY" )==0 )
+		{
 			p=GetConfigWord(strBuff,p);
-			lpStgMonList->OpenInterval = (1<<atoi( strBuff ));
-			if (lpStgMonList->OpenInterval>1) lpStgMonList->OpenInterval--;
+			int shift = atoi(strBuff);
+			if ( shift<0 ) shift=0;
+			if ( shift>30 ) shift=30;
+			const unsigned int interval = 1u<<shift;
+			lpStgMonList->OpenInterval = static_cast<int>(interval>1u ? interval-1u : interval);
 
 			p=GetConfigWord(strBuff,p);
 			if ( strBuff[0] )
-				lpStgMonList->dwIntervalTime = atoi( strBuff )*1000;
-
-			NextFlag = TRUE;
+			{
+				const int seconds = atoi(strBuff);
+				lpStgMonList->dwIntervalTime = seconds>0 ? static_cast<DWORD>(seconds)*1000u : 0;
+			}
+			continue;
 		}
 
-		if ( !NextFlag && ( lstrcmp( decode , "*출현수" )==0 || lstrcmp( decode , "*MAX_ACTOR" )==0 ) ) {
+		if ( lstrcmp( decode , "*최대출연" )==0 || lstrcmp( decode , "*출현수" )==0 || lstrcmpi( decode , "*MAX_ACTOR" )==0 )
+		{
 			p=GetConfigWord(strBuff,p);
-			lpStgMonList->OpenLimit = atoi( strBuff );
-			NextFlag = TRUE;
+			const int value = atoi(strBuff);
+			lpStgMonList->OpenLimit = value>0 ? value : 0;
 		}
-
-
 	}
-	lpStgMonList->Counter		= MonCnt;
+
+	lpStgMonList->Counter = MonCnt;
 	lpStgMonList->PecetageCount = PercentCnt;
-
-
 	fclose(fp);
-
 	return TRUE;
 }
 
 
-//최소 최대치에서 랜덤값 산출
+//최소 최대치에서 랜덤값 생성
 int GetRandomPos( int Min , int Max )
 {
 	int sb;

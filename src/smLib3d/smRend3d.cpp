@@ -1,5 +1,6 @@
 #include "smd3d.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <cstdint>
@@ -152,6 +153,25 @@ static float s_DxProjection_q2;
 static int   s_CenterX;
 static int   s_CenterY;
 
+static int PerspectiveWidthMultiplier()
+{
+	// The old power-of-two side plane is exact for the original 4:3 viewport.
+	// The real projection scale must drive the plane on wide displays, otherwise
+	// geometry disappears in the extra horizontal area. Portraits intentionally
+	// increase SMSHIFT_PERSPECTIVE_WIDTH, so preserve their narrow local frustum.
+	if(smRender.SMSHIFT_PERSPECTIVE_WIDTH != RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH)
+		return (1 << smRender.SMSHIFT_PERSPECTIVE_WIDTH) * fONE;
+	if(s_DxProjection_w > 0.0f)
+		return std::max(1, static_cast<int>(std::lround(s_DxProjection_w * fONE)));
+	return (1 << RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH) * fONE;
+}
+
+static int PerspectiveWidthBoundary(int x)
+{
+	return static_cast<int>((static_cast<std::int64_t>(x) *
+		PerspectiveWidthMultiplier()) >> FLOATNS);
+}
+
 //
 int			 g_IsDxProjectZoomIn;
 
@@ -170,6 +190,9 @@ void SetDxProjection( float radians, int SizeX, int SizeY, float near_z, float f
 
 	s_CenterX = SizeX >> 1;
 	s_CenterY = SizeY >> 1;
+	// Keep CPU visibility/projection tests on the same focal length as the
+	// backend matrix. Using SizeX here only matched the original 4:3 mode.
+	viewdistZ = std::max(1, static_cast<int>(std::lround(s_CenterX * s_DxProjection_w)));
 
 	//
 	float fWinSizeOffset_X = float(SizeX) / 800.f;
@@ -1144,7 +1167,7 @@ smRENDVERTEX *smRENDER3D::AddStageVertex ( smSTAGE_VERTEX *sv , smMATERIAL *lpMa
 		//if ( z<=SMFLOAT_DIST_TEXCLIP ) ClipStatus |= SMCLIP_TEXTURE;
 //		else {
 			// 45도 클립핑 , 좌우
-			ad = abs( x )<< SMSHIFT_PERSPECTIVE_WIDTH;
+			ad = PerspectiveWidthBoundary(abs(x));
 
 			if ( x<0 ) {
 				if ( z<=ad ) ClipStatus |=SMCLIP_LEFT;
@@ -1365,7 +1388,7 @@ smRENDVERTEX *smRENDER3D::AddObjectVertex ( smVERTEX *sv, DWORD dwObjHead )
 		//if ( z>0 ) {
 
 			// 45도 클립핑 , 좌우
-			ad = abs( x )<< SMSHIFT_PERSPECTIVE_WIDTH;
+			ad = PerspectiveWidthBoundary(abs(x));
 
 			if ( x<0 ) {
 				if ( z<=ad ) ClipStatus |=SMCLIP_LEFT;
@@ -1887,7 +1910,7 @@ smRENDVERTEX *smRENDER3D::AddRendVertex ( int x, int y, int z, short *pLight, in
 	//if ( z<SMFLOAT_DIST_TEXCLIP ) ClipStatus |= SMCLIP_TEXTURE;
 //	else {
 		// 45도 클립핑 , 좌우
-		ad = abs( x )<< SMSHIFT_PERSPECTIVE_WIDTH;
+		ad = PerspectiveWidthBoundary(abs(x));
 		if ( x<0 ) {
 			if ( z<ad ) ClipStatus |=SMCLIP_LEFT;
 		}
@@ -2759,9 +2782,9 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipLeft( smRENDFACE *rendface , int a,
 	t2 = rendface->lpRendVertex[b];
 
 	x1 = t1->tx   ;
-	z1 = -(x1<<SMSHIFT_PERSPECTIVE_WIDTH) ;
+	z1 = -PerspectiveWidthBoundary(x1);
 	x2 = t2->tx   ;
-	z2 = -(x2<<SMSHIFT_PERSPECTIVE_WIDTH) ;
+	z2 = -PerspectiveWidthBoundary(x2);
 
 	s1 = abs( t1->tz - z1 );
 	s2 = abs( t2->tz - z2 );
@@ -2773,7 +2796,7 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipLeft( smRENDFACE *rendface , int a,
 	// 교점의 좌표 
 	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	z = (-x)<<SMSHIFT_PERSPECTIVE_WIDTH;
+	z = -PerspectiveWidthBoundary(x);
 
 	// 교점의 색상값 
 	for( cnt=0;cnt<4;cnt++ ) {
@@ -2783,7 +2806,7 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipLeft( smRENDFACE *rendface , int a,
 /*
 	x = t1->tx + (int)( ( (double)( t2->tx - t1->tx ) * fMult ));
 	y = t1->ty + (int)( ( (double)( t2->ty - t1->ty ) * fMult ));
-	z = (-x)<<SMSHIFT_PERSPECTIVE_WIDTH;
+	z = -PerspectiveWidthBoundary(x);
 */
 
 	*fMultPoint = fMult;
@@ -2822,9 +2845,9 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipRight( smRENDFACE *rendface , int a
 	t2 = rendface->lpRendVertex[b];
 
 	x1 = t1->tx   ;
-	z1 = (x1<<SMSHIFT_PERSPECTIVE_WIDTH) ;
+	z1 = PerspectiveWidthBoundary(x1);
 	x2 = t2->tx   ;
-	z2 = (x2<<SMSHIFT_PERSPECTIVE_WIDTH) ;
+	z2 = PerspectiveWidthBoundary(x2);
 
 	s1 = abs( t1->tz - z1 );
 	s2 = abs( t2->tz - z2 );
@@ -2836,7 +2859,7 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipRight( smRENDFACE *rendface , int a
 	// 교점의 좌표 
 	x = t1->tx + ( ( ( t2->tx - t1->tx ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	y = t1->ty + ( ( ( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
-	z = x<<SMSHIFT_PERSPECTIVE_WIDTH ;
+	z = PerspectiveWidthBoundary(x);
 
 	// 교점의 색상값 
 	for( cnt=0;cnt<4;cnt++ ) {
@@ -2846,7 +2869,7 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipRight( smRENDFACE *rendface , int a
 /*
 	x = t1->tx + ( ( (double)( t2->tx - t1->tx ) * fMult ) );
 	y = t1->ty + ( ( (double)( t2->ty - t1->ty ) * fMult ) );
-	z = x<<SMSHIFT_PERSPECTIVE_WIDTH ;
+	z = PerspectiveWidthBoundary(x);
 */
 
 	*fMultPoint = fMult;

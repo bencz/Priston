@@ -310,6 +310,29 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 			camera, target, bridge.owner->GetScreenWidth(), bridge.owner->GetScreenHeight(),
 			kPi / 4.4f, 20.0f, 4000.0f);
 	}
+
+	// Portrait and inspection passes move the legacy projection centre through
+	// MidX/MidY. Keep modern actor meshes on that same contract. With row-vector
+	// matrices, adding centreOffset * clipW to clip X/Y is a post-projection
+	// translation and does not change depth or perspective.
+	if(!g_IsDxProjectZoomIn)
+	{
+		const int width = bridge.owner->GetScreenWidth();
+		const int height = bridge.owner->GetScreenHeight();
+		if(width > 0 && height > 0 && (MidX != width / 2 || MidY != height / 2))
+		{
+			const float offsetX = (2.0f * static_cast<float>(MidX) /
+				static_cast<float>(width)) - 1.0f;
+			const float offsetY = 1.0f - (2.0f * static_cast<float>(MidY) /
+				static_cast<float>(height));
+			for(int row = 0; row < 4; ++row)
+			{
+				const float clipW = constants.worldViewProjection[row * 4 + 3];
+				constants.worldViewProjection[row * 4 + 0] += offsetX * clipW;
+				constants.worldViewProjection[row * 4 + 1] += offsetY * clipW;
+			}
+		}
+	}
     // GeomVertex2D adds these signed byte-domain values before SetRendColor
     // splits 0..255 into diffuse and 256..511 into specular. Do not normalize or
     // clamp here; doing so discards bright authored stage vertices.
@@ -1728,6 +1751,25 @@ void RenderDevice::BeginScene()
 }
 
 void RenderDevice::EndScene() { impl_->sceneActive = false; }
+
+void RenderDevice::FlushUi()
+{
+    if(!impl_->initialized)
+        return;
+    if(!impl_->frameActive)
+        BeginScene();
+    impl_->modern.SubmitUi(&impl_->legacyUi);
+    impl_->legacyUi.Clear();
+    impl_->modern.FlushUi(impl_->width, impl_->height);
+}
+
+void RenderDevice::SetSceneScissor(bool enabled, int left, int top, int right, int bottom)
+{
+	if(!impl_->initialized)
+		return;
+	impl_->modern.SetScissorRect(enabled, left, top, right, bottom);
+}
+
 int RenderDevice::GetWindowMode() const { return impl_->windowMode; }
 void RenderDevice::SetWindowMode(int mode) { impl_->windowMode = mode; }
 int RenderDevice::GetTextureBPP() const { return 32; }

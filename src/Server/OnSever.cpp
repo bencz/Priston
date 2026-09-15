@@ -644,7 +644,8 @@ SetWindowText( hwnd , "Hotuk GameServer [ PT_THAILAND ]" );
 	//게임 소켓 초기화
 	InitGameSocket(TRUE);
 
-	InitAll();
+	if ( !InitAll() )
+		return FALSE;
 
 	const int listenPort = smConfig.dwServerPort ?
 		static_cast<int>(smConfig.dwServerPort) : TCP_SERVPORT;
@@ -1625,7 +1626,7 @@ int InitMonster()
 			lstrcpy( szFilePath , MonsterPath );
 			lstrcat( szFilePath, fd.cFileName );
 
-			smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 );
+			if ( smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 ) ) {
 
 			//고속 비교용 코드 구함
 			chrMonInfoList[chrMonsterCnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[chrMonsterCnt].szName );
@@ -1638,7 +1639,8 @@ int InitMonster()
 
 			ReformCharForm( &chrMonsterList[chrMonsterCnt] );			//캐릭터 정보 인증 받기
 
-			chrMonsterCnt++;
+				chrMonsterCnt++;
+			}
 			//다음 파일 찾음
 			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
 			if ( chrMonsterCnt>=CHR_MONSTER_MAX ) break;
@@ -1857,7 +1859,10 @@ int InitItems()
 			lstrcpy( szFilePath , ItemPath );	
 			lstrcat( szFilePath, fd.cFileName );
 
-			DecodeItemInfo( szFilePath , &DefaultItems[DefaultItemCount] );
+			if ( !DecodeItemInfo( szFilePath , &DefaultItems[DefaultItemCount] ) || !DefaultItems[DefaultItemCount].Item.CODE ) {
+				if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
+				continue;
+			}
 
 			memcpy( &DefItem , &DefaultItems[DefaultItemCount] , sizeof(sDEF_ITEMINFO) );
 			SetLowerItem( &DefItem );	//기본 아이템의 설정값을 최하로
@@ -1878,7 +1883,8 @@ int InitItems()
 
 			//데이타 압축 ( Z/NZ 방식 )
 			DefaultItems[DefaultItemCount].DefCompressDataLen = 
-				EecodeCompress( (BYTE *)&DefItem.Item , (BYTE *)DefaultItems[DefaultItemCount].DefCompressData  , sizeof(sITEMINFO) );
+				EecodeCompress( (BYTE *)&DefItem.Item , DefaultItems[DefaultItemCount].DefCompressData,
+					sizeof(sITEMINFO), sizeof(DefaultItems[DefaultItemCount].DefCompressData) );
 
 			//-------------------------------------------------------------< _ignore_bug_fix_0x00000000 //해외
 #ifdef _LANGUAGE_CHINESE
@@ -7064,15 +7070,21 @@ int STG_AREA::SendStartPos( rsPLAYINFO *lpPlayInfo )
 
 int STG_AREA::LoadStartPoint( char *szFile )
 {
-	FILE *fp;
+	FILE *fp = fopen( szFile , "rb" );
+	if ( !fp )
+		return FALSE;
 
-	fp = fopen( szFile , "rb" );
-	if ( fp ) {
-		fread( StartPoint , sizeof(STG_START_POINT)*STG_START_POINT_MAX , 1, fp );
-		fclose(fp);
-		dwActiveMode |= 1;
+	ZeroMemory( StartPoint, sizeof(StartPoint) );
+	const size_t count = fread( StartPoint , sizeof(STG_START_POINT), STG_START_POINT_MAX, fp );
+	const int readError = ferror(fp);
+	fclose(fp);
+	if ( readError || count==0 )
+	{
+		ZeroMemory( StartPoint, sizeof(StartPoint) );
+		return FALSE;
 	}
 
+	dwActiveMode |= 1;
 	return TRUE;
 }
 
@@ -7431,8 +7443,8 @@ int STG_AREA::Main()
 
 	Counter++;
 
-	if ( chrMonsterCnt>0 && MonsterCount<rsMonsterList.LimitMax && 
-		(Counter&rsMonsterList.OpenInterval)==0 && 
+	if ( chrMonsterCnt>0 && rsMonsterList.Counter>0 && rsMonsterList.PecetageCount>0 &&
+		MonsterCount<rsMonsterList.LimitMax && (Counter&rsMonsterList.OpenInterval)==0 &&
 		( lpField->FieldEvent!=FIELD_EVENT_NIGHTMARE || FieldNightDay ) ) {
 		StgCharInfo.PosiState = TRUE;
 		StgCharInfo.smCharInfo.Life[0] = 100;
@@ -7444,9 +7456,11 @@ int STG_AREA::Main()
 			//몬스터 설정이 있을경우
 			rnd = (rand()%rsMonsterList.PecetageCount);
 			for( cnt=0;cnt<rsMonsterList.Counter;cnt++ ) {
-				if ( rsMonsterList.rsMonster[cnt].NumOpenStart>rnd ) break;
+				const rsSTG_MONSTER *entry = &rsMonsterList.rsMonster[cnt];
+				if ( rnd>=entry->NumOpenStart && rnd<(entry->NumOpenStart+entry->OpenPercentage) ) break;
 			}
-			memcpy( &StgCharInfo.smCharInfo , rsMonsterList.rsMonster[cnt-1].lpCharInfo , sizeof( smCHAR_INFO ) );
+			if ( cnt>=rsMonsterList.Counter ) cnt=rsMonsterList.Counter-1;
+			memcpy( &StgCharInfo.smCharInfo , rsMonsterList.rsMonster[cnt].lpCharInfo , sizeof( smCHAR_INFO ) );
 			//memcpy( &StgCharInfo.smMonsterInfo , rsMonsterList.rsMonster[cnt-1].lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
 			if ( EventMonster ) {
 				//이벤트 몬스터 모드
@@ -7757,45 +7771,37 @@ int STG_AREA::Main()
 //배경 메시 로드 
 int STG_AREA::LoadStage( char *szFile )
 {
-	smSTAGE3D *lpRes;
-	int cnt;
-
 	lpStage = new smSTAGE3D;
-	lpRes = smSTAGE3D_ReadASE( szFile , lpStage );
+	if ( !smSTAGE3D_ReadASE( szFile , lpStage ) )
+	{
+		delete lpStage;
+		lpStage = 0;
+		return FALSE;
+	}
 	lpStage->Head = TRUE;
 
+	SetFieldInfoPath( szStartPointFile , szFile , "spp" );
+	LoadStartPoint( szStartPointFile );
 
-	if ( lpRes ) {
-
-		SetFieldInfoPath( szStartPointFile , szFile , "spp" );
-		LoadStartPoint( szStartPointFile );
-
-		SetFieldInfoPath( szCharFixedFile , szFile , "spc" );
-		if ( LoadCharInfoFixed( szCharFixedFile ) ) {
-			for( cnt=0;cnt<FIX_CHAR_MAX;cnt++) {
-				if ( TransCharFixed[cnt].code )	
-					OpenNpc( &TransCharFixed[cnt] );
-			}
-			dwActiveMode |= 2;
+	SetFieldInfoPath( szCharFixedFile , szFile , "spc" );
+	if ( LoadCharInfoFixed( szCharFixedFile ) )
+	{
+		for ( int cnt=0; cnt<FIX_CHAR_MAX; ++cnt )
+		{
+			if ( TransCharFixed[cnt].code )
+				OpenNpc( &TransCharFixed[cnt] );
 		}
-
-		SetFieldInfoPath( szCharMonsterFile , szFile , "spm" );
-
-		//몬스터 출현 정보 파일에서 해독하여 설정한다
-		DecodeOpenMonster( szCharMonsterFile , &rsMonsterList , chrMonsterList, chrMonsterCnt );
-		if ( !rsMonsterList.LimitMax ) rsMonsterList.LimitMax = 10;
-
-		return TRUE;
+		dwActiveMode |= 2;
 	}
 
-	delete lpStage;
-	lpStage = 0;
-
-	return FALSE;
+	SetFieldInfoPath( szCharMonsterFile , szFile , "spm" );
+	DecodeOpenMonster( szCharMonsterFile , &rsMonsterList , chrMonsterList, chrMonsterCnt );
+	if ( !rsMonsterList.LimitMax ) rsMonsterList.LimitMax = 10;
+	return TRUE;
 }
 
 
-//시작 지점 검색
+//몬스터 생성 위치 검색
 int STG_AREA::FindStartPoint( int x, int z )
 {
 	int cnt;
@@ -8110,48 +8116,47 @@ STG_AREA *FindStageField( int x, int z )
 
 int srReadStage()
 {
-	int cnt;
-
-	//배경 로더 초기화
 	InitStageLoader();
 	InitField();
 
+	int configuredFields = 0;
+	int loadedStages = 0;
+	int monsterFiles = 0;
+	int monsterEntries = 0;
+	int unresolvedReferences = 0;
+	int missingMonsterFiles = 0;
+	int monsterFieldsWithoutStartPoints = 0;
 
-//sFIELD	sField[ FIELD_MAX ];
+	while ( configuredFields<STAGE_AREA_MAX && configuredFields<FIELD_MAX &&
+			sField[configuredFields].szName[0] )
+	{
+		STG_AREA *area = &StageArea[configuredFields];
+		area->lpField = &sField[configuredFields];
+		if ( area->LoadStage( sField[configuredFields].szName ) )
+		{
+			loadedStages++;
+			if ( area->rsMonsterList.SourceLoaded ) monsterFiles++;
+			else missingMonsterFiles++;
+			monsterEntries += area->rsMonsterList.Counter;
+			unresolvedReferences += area->rsMonsterList.UnresolvedReferenceCount;
 
-	cnt = 0;
-
-	while(1) {
-		if ( sField[cnt].szName[0]==0 ) break;
-///////////임시
-//		if ( cnt>5 ) break;						
-////////////////////
-
-		StageArea[cnt].LoadStage(  sField[cnt].szName );
-		StageArea[cnt].lpField = &sField[cnt];
-		cnt++;
+			int startPoints = 0;
+			for ( int index=0; index<STG_START_POINT_MAX; ++index )
+			{
+				if ( area->StartPoint[index].state ) startPoints++;
+			}
+			if ( area->rsMonsterList.Counter>0 && startPoints==0 )
+				monsterFieldsWithoutStartPoints++;
+		}
+		configuredFields++;
 	}
-//	StageArea[0].AddStartPoint( -10006 , -10283 , TRUE );
-
 
 	lpsmStage[0] = StageArea[0].lpStage;
 	lpsmStage[1] = StageArea[0].lpStage;
-
-/*
-	for(cnt=0;cnt<STAGE_MAX;cnt++) {
-		lpsmStage[cnt] = 0;
-	}
-
-	lpsmStage[0] = new smSTAGE3D;
-	lpsmStage[0] = smSTAGE3D_ReadASE( "field\\village.ASE" , lpsmStage[0] );
-	lpsmStage[0]->Head = TRUE;
-
-	lpsmStage[1] = new smSTAGE3D;
-	lpsmStage[1] = smSTAGE3D_ReadASE( "field\\forest(attach).ASE" , lpsmStage[1] );
-	lpsmStage[1]->Head = TRUE;
-*/
-
-	return TRUE;
+	Priston::Platform::ReportServerWorldLoaded(
+		configuredFields, loadedStages, monsterFiles, monsterEntries,
+		unresolvedReferences, missingMonsterFiles, monsterFieldsWithoutStartPoints );
+	return loadedStages>0 ? TRUE : FALSE;
 }
 
 int srRemoveStage()
@@ -8179,6 +8184,7 @@ int rsSendCharInfo( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpChar->smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
 	TransPlayerInfo.dwObjectSerial = lpChar->dwObjectSerial;
@@ -8211,6 +8217,7 @@ int rsSendPlayerInfo( smWINSOCK *lpsmsock , smTRANS_COMMAND *lpTransCommand , rs
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpPlayInfo->smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 
 	if ( !lpPlayInfo->AdminMode ) {
 		//일반 유저에겐 가짜 보내기
@@ -8255,6 +8262,7 @@ int rsSendPlayerInfo( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransComman
 	if ( lpPlayInfo && lpPlayInfo->dwObjectSerial && lpSndPlayInfo && lpSndPlayInfo->lpsmSock) {
 		
 		memcpy( &TransPlayerInfo.smCharInfo , &lpPlayInfo->smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 
 		TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 		TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
@@ -8299,6 +8307,7 @@ int rsSendPlayerInfoQuick( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransC
 		}
 		
 		memcpy( &TransPlayerInfoQ.smCharInfo , &lpPlayInfo->smCharInfo , QuickSize );
+		TransPlayerInfoQ.smCharInfo.lpMonInfo = nullptr;
 		TransPlayerInfoQ.size = sizeof( smTRNAS_PLAYERINFO_QUICK )-(sizeof(smCHAR_INFO)-QuickSize);
 		TransPlayerInfoQ.code = smTRANSCODE_PLAYERINFO_Q;
 		TransPlayerInfoQ.dwObjectSerial = lpPlayInfo->dwObjectSerial;
@@ -11074,9 +11083,16 @@ int InitAll()
 	//캐릭터 초기화
 	srInitChar();
 	//몬스터 그룹 초기화
-	InitMonster();
+	if ( !InitMonster() || chrMonsterCnt<=0 ) {
+		Priston::Platform::ReportServerContentLoadFailure("monster definitions");
+		return FALSE;
+	}
 	//아이템 초기화
-	InitItems();
+	if ( !InitItems() || DefaultItemCount<=0 ) {
+		Priston::Platform::ReportServerContentLoadFailure("item definitions");
+		return FALSE;
+	}
+	Priston::Platform::ReportServerContentLoaded( chrMonsterCnt, DefaultItemCount );
 	//NPC 미리 로딩
 	LoadOftenNpc();
 
@@ -11088,7 +11104,10 @@ int InitAll()
 	Stage_StepHeight = fONE*20;
 
 	StageArea = new STG_AREA[STAGE_AREA_MAX];
-	srReadStage();
+	if ( !srReadStage() ) {
+		Priston::Platform::ReportServerContentLoadFailure("world stages");
+		return FALSE;
+	}
 
 	//국가별 몬스터 이름 확인 변환
 	ConvertMonsterNames();
@@ -12520,6 +12539,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 {
 	int cnt;
 	char szBuff[smSOCKBUFF_SIZE];
+	ZeroMemory( szBuff, sizeof(szBuff) );
 	smTRANS_SELL_ITEM	*lpTransSellItem;
 	sDEF_ITEMINFO		*lpDefItem;
 	char *lpBuff;
@@ -12539,7 +12559,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 		TransLen = sizeof(smTRANS_SELL_ITEM);
 		for( cnt=0;cnt<lpChar->smMonsterInfo.SellAttackItemCount;cnt++) {
 			lpDefItem = (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellAttackItem[cnt];
-			if ( lpDefItem && (TransLen+lpDefItem->DefCompressDataLen)<smSOCKBUFF_SIZE ) {
+			if ( lpDefItem && lpDefItem->DefCompressDataLen>=static_cast<int>(sizeof(int)) && (TransLen+lpDefItem->DefCompressDataLen)<=smSOCKBUFF_SIZE ) {
 				memcpy( lpBuff , lpDefItem->DefCompressData , lpDefItem->DefCompressDataLen );
 				TransLen += lpDefItem->DefCompressDataLen;
 				lpBuff += lpDefItem->DefCompressDataLen;
@@ -12560,7 +12580,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 		TransLen = sizeof(smTRANS_SELL_ITEM);
 		for( cnt=0;cnt<lpChar->smMonsterInfo.SellDefenceItemCount;cnt++) {
 			lpDefItem = (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellDefenceItem[cnt];
-			if ( lpDefItem && (TransLen+lpDefItem->DefCompressDataLen)<smSOCKBUFF_SIZE ) {
+			if ( lpDefItem && lpDefItem->DefCompressDataLen>=static_cast<int>(sizeof(int)) && (TransLen+lpDefItem->DefCompressDataLen)<=smSOCKBUFF_SIZE ) {
 				memcpy( lpBuff , lpDefItem->DefCompressData , lpDefItem->DefCompressDataLen );
 				TransLen += lpDefItem->DefCompressDataLen;
 				lpBuff += lpDefItem->DefCompressDataLen;
@@ -12581,7 +12601,7 @@ int SendShopItemList( smWINSOCK *lpsmSock , smCHAR *lpChar )
 		TransLen = sizeof(smTRANS_SELL_ITEM);
 		for( cnt=0;cnt<lpChar->smMonsterInfo.SellEtcItemCount;cnt++) {
 			lpDefItem = (sDEF_ITEMINFO *)lpChar->smMonsterInfo.SellEtcItem[cnt];
-			if ( lpDefItem && (TransLen+lpDefItem->DefCompressDataLen)<smSOCKBUFF_SIZE ) {
+			if ( lpDefItem && lpDefItem->DefCompressDataLen>=static_cast<int>(sizeof(int)) && (TransLen+lpDefItem->DefCompressDataLen)<=smSOCKBUFF_SIZE ) {
 				memcpy( lpBuff , lpDefItem->DefCompressData , lpDefItem->DefCompressDataLen );
 				TransLen += lpDefItem->DefCompressDataLen;
 				lpBuff += lpDefItem->DefCompressDataLen;
@@ -20895,6 +20915,10 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 #ifdef _W_SERVER
 
+	if (!SockInfo || !SockInfo->smMySock ||
+		SockInfo->RecvLen < static_cast<int>(sizeof(DWORD) * 2))
+		return FALSE;
+
 	DWORD *IPData;
 	smWINSOCK *lpsmSock;
 	rsPLAYINFO *lpPlayInfo;
@@ -20940,6 +20964,10 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	lpPlayInfo = (rsPLAYINFO *)lpsmSock->ExtData1;
 	IPData = (DWORD *)( SockInfo->Buff );
 	dwTime = GetCurrentTime();
+	if (IPData[0] < sizeof(DWORD) * 2 ||
+		IPData[0] > static_cast<DWORD>(SockInfo->RecvLen) ||
+		IPData[0] > smSOCKBUFF_SIZE)
+		goto quit;
 
 	if ( !lpPlayInfo || !lpPlayInfo->lpsmSock ) goto quit;
 
@@ -20999,6 +21027,12 @@ pRetry:
 
 		SockInfo = &smEncData;
 		IPData = (DWORD *)( SockInfo->Buff );
+		if (IPData[0] < sizeof(DWORD) * 2 ||
+			IPData[0] > static_cast<DWORD>(smSOCKBUFF_SIZE) ||
+			IPData[0] > static_cast<DWORD>(smEncData.BuffCnt))
+			goto quit;
+		smEncData.RecvLen = static_cast<int>(IPData[0]);
+		smEncData.BuffCnt = smEncData.RecvLen;
 	}
 	else {
 		if ( dwPacketCode>=smTRANSCODE_ENCODE_PACKET2 && !lpPlayInfo->dwDecPacketCode ) {
@@ -21243,6 +21277,8 @@ pRetry:
 		break;
 
 	case smTRANSCODE_ADD_NPC:
+		if (dwTransSize != sizeof(smTRNAS_PLAYERINFO))
+			break;
 		//NPC 추가
 		lpTransPlayerInfo = ( smTRNAS_PLAYERINFO * )SockInfo->Buff;
 
@@ -21255,6 +21291,8 @@ pRetry:
 		break;
 
 	case smTRANSCODE_DEL_NPC:
+		if (dwTransSize != sizeof(smTRNAS_PLAYERINFO))
+			break;
 		//NPC 제거
 		lpTransPlayerInfo = ( smTRNAS_PLAYERINFO * )SockInfo->Buff;
 
@@ -21351,10 +21389,13 @@ pRetry:
 		break;
 
 	case smTRANSCODE_PLAYERINFO:
+		if (dwTransSize != sizeof(smTRNAS_PLAYERINFO))
+			break;
 		//상대 플레이어의 데이타 수신 받음
 		lpTransPlayerInfo = ( smTRNAS_PLAYERINFO * )SockInfo->Buff;
 
 		memcpy( &lpPlayInfo->smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
+		lpPlayInfo->smCharInfo.lpMonInfo = nullptr;
 		lpPlayInfo->dwCode_Name = GetSpeedSum( lpPlayInfo->smCharInfo.szName );		//고속 체크섬
 
 
@@ -21454,10 +21495,13 @@ pRetry:
 		break;
 
 	case smTRANSCODE_PLAYERINFO2:
+		if (dwTransSize != sizeof(smTRNAS_PLAYERINFO))
+			break;
 		//상대 플레이어의 데이타 수신 받음 ( 보조 서버 수신 ->고유번호 함께 수신 )
 		lpTransPlayerInfo = ( smTRNAS_PLAYERINFO * )SockInfo->Buff;
 
 		memcpy( &lpPlayInfo->smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
+		lpPlayInfo->smCharInfo.lpMonInfo = nullptr;
 
 		//스킨핵 방지
 		if ( rsServerConfig.CheckModelFile && !lpPlayInfo->AdminIP ) {

@@ -2,6 +2,7 @@
 
 #include "Log/Log.h"
 #include "Render/opengl/OpenGLHeaders.h"
+#include <algorithm>
 #include <cstdlib>
 
 namespace
@@ -170,6 +171,7 @@ namespace Render
 			Log::getInstance()->output(LOG_ERROR, "OpenGL frame context activation failed: %s", SDL_GetError());
 			return false;
 		}
+		glDisable(GL_SCISSOR_TEST);
 		return true;
 	}
 
@@ -188,6 +190,21 @@ namespace Render
 		// passes), so force it on before clearing.
 		glDepthMask(GL_TRUE);
 		glClear(GL_DEPTH_BUFFER_BIT);
+	}
+
+	void OpenGLRenderBackend::SetScissorRect(bool enabled, int left, int top, int right, int bottom)
+	{
+		if(!enabled)
+		{
+			glDisable(GL_SCISSOR_TEST);
+			return;
+		}
+		left = std::max(0, std::min(left, width_));
+		right = std::max(left, std::min(right, width_));
+		top = std::max(0, std::min(top, height_));
+		bottom = std::max(top, std::min(bottom, height_));
+		glScissor(left, height_ - bottom, right - left, bottom - top);
+		glEnable(GL_SCISSOR_TEST);
 	}
 
 	void OpenGLRenderBackend::EndFrame()

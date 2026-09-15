@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <vector>
 
 struct PristonWin32ThreadState;
 
@@ -19,8 +20,8 @@ struct PristonWin32Handle
 {
     PristonWin32HandleKind kind = PristonWin32HandleKind::File;
     FILE* file = nullptr;
-    bool searchConsumed = false;
-    std::filesystem::path searchPath;
+    std::vector<std::filesystem::path> searchMatches;
+    std::size_t searchIndex = 0;
     std::shared_ptr<PristonWin32ThreadState> thread;
 };
 

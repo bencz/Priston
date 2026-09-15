@@ -3,6 +3,8 @@
 #include "platform/win32_compat/Win32Core.h"
 
 #include <filesystem>
+#include <algorithm>
+#include <cctype>
 #include <limits>
 #include <memory>
 #include <sys/stat.h>
@@ -23,8 +25,11 @@ bool FillFindData(const std::filesystem::path& path, WIN32_FIND_DATA* data)
     const auto status = std::filesystem::status(path, error);
     if(error || !std::filesystem::exists(status))
         return false;
-    const std::uintmax_t size = std::filesystem::is_regular_file(status)
+    const bool regularFile = std::filesystem::is_regular_file(status);
+    const std::uintmax_t size = regularFile
         ? std::filesystem::file_size(path, error) : 0;
+    if(error)
+        return false;
     data->dwFileAttributes = std::filesystem::is_directory(status)
         ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL;
     data->nFileSizeHigh = static_cast<DWORD>(size >> 32u);
@@ -35,6 +40,66 @@ bool FillFindData(const std::filesystem::path& path, WIN32_FIND_DATA* data)
     const std::string name = path.filename().string();
     strcpy_s(data->cFileName, sizeof(data->cFileName), name.c_str());
     return true;
+}
+
+bool HasWildcard(const std::string& pattern)
+{
+    return pattern.find_first_of("*?") != std::string::npos;
+}
+
+char FoldAscii(char character)
+{
+    return static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
+}
+
+bool WildcardMatchCaseInsensitive(const std::string& pattern, const std::string& name)
+{
+    std::size_t patternIndex = 0;
+    std::size_t nameIndex = 0;
+    std::size_t starIndex = std::string::npos;
+    std::size_t starNameIndex = 0;
+
+    while(nameIndex < name.size())
+    {
+        if(patternIndex < pattern.size() &&
+           (pattern[patternIndex] == '?' ||
+            FoldAscii(pattern[patternIndex]) == FoldAscii(name[nameIndex])))
+        {
+            ++patternIndex;
+            ++nameIndex;
+        }
+        else if(patternIndex < pattern.size() && pattern[patternIndex] == '*')
+        {
+            starIndex = patternIndex++;
+            starNameIndex = nameIndex;
+        }
+        else if(starIndex != std::string::npos)
+        {
+            patternIndex = starIndex + 1;
+            nameIndex = ++starNameIndex;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    while(patternIndex < pattern.size() && pattern[patternIndex] == '*')
+        ++patternIndex;
+    return patternIndex == pattern.size();
+}
+
+bool FindNameLess(const std::filesystem::path& left, const std::filesystem::path& right)
+{
+    const std::string leftName = left.filename().string();
+    const std::string rightName = right.filename().string();
+    const bool foldedLess = std::lexicographical_compare(
+        leftName.begin(), leftName.end(), rightName.begin(), rightName.end(),
+        [](char lhs, char rhs) { return FoldAscii(lhs) < FoldAscii(rhs); });
+    const bool foldedGreater = std::lexicographical_compare(
+        rightName.begin(), rightName.end(), leftName.begin(), leftName.end(),
+        [](char lhs, char rhs) { return FoldAscii(lhs) < FoldAscii(rhs); });
+    return foldedLess || (!foldedGreater && leftName < rightName);
 }
 }
 
@@ -161,23 +226,66 @@ DWORD GetFileAttributesA(const char* path)
 
 HANDLE FindFirstFile(const char* path, WIN32_FIND_DATA* data)
 {
-    if(!path)
+    if(!path || !data)
         return INVALID_HANDLE_VALUE;
-    const std::filesystem::path normalized = Priston::Platform::NormalizeAssetPath(path);
-    if(!FillFindData(normalized, data))
-        return INVALID_HANDLE_VALUE;
+
+    std::string portablePath(path);
+    std::replace(portablePath.begin(), portablePath.end(), '\\', '/');
+    const std::filesystem::path requested(portablePath);
+    std::string pattern = requested.filename().string();
+    std::vector<std::filesystem::path> matches;
+
+    if(!HasWildcard(pattern))
+    {
+        const std::filesystem::path resolved =
+            Priston::Platform::NormalizeAssetPath(portablePath.c_str());
+        if(!FillFindData(resolved, data))
+            return INVALID_HANDLE_VALUE;
+        matches.push_back(resolved);
+    }
+    else
+    {
+        // Win32 treats *.* as every directory entry, including names without a dot.
+        if(pattern == "*.*")
+            pattern = "*";
+
+        const std::filesystem::path requestedDirectory = requested.has_parent_path()
+            ? requested.parent_path() : std::filesystem::path(".");
+        const std::filesystem::path directory =
+            Priston::Platform::ResolveCaseInsensitivePath(requestedDirectory.string());
+        std::error_code error;
+        for(std::filesystem::directory_iterator entry(directory, error), end;
+            !error && entry != end; entry.increment(error))
+        {
+            if(WildcardMatchCaseInsensitive(pattern, entry->path().filename().string()))
+                matches.push_back(entry->path());
+        }
+        if(error || matches.empty())
+            return INVALID_HANDLE_VALUE;
+
+        std::sort(matches.begin(), matches.end(), FindNameLess);
+        if(!FillFindData(matches.front(), data))
+            return INVALID_HANDLE_VALUE;
+    }
+
     auto* handle = new PristonWin32Handle;
     handle->kind = PristonWin32HandleKind::Search;
-    handle->searchPath = normalized;
+    handle->searchMatches = std::move(matches);
+    handle->searchIndex = 0;
     return handle;
 }
 
-BOOL FindNextFile(HANDLE handle, WIN32_FIND_DATA*)
+BOOL FindNextFile(HANDLE handle, WIN32_FIND_DATA* data)
 {
-    if(!handle || handle == INVALID_HANDLE_VALUE || handle->kind != PristonWin32HandleKind::Search)
+    if(!handle || handle == INVALID_HANDLE_VALUE ||
+       handle->kind != PristonWin32HandleKind::Search || !data)
         return FALSE;
-    handle->searchConsumed = true;
-    return FALSE;
+    if(handle->searchIndex + 1 >= handle->searchMatches.size())
+        return FALSE;
+    ++handle->searchIndex;
+    if(!FillFindData(handle->searchMatches[handle->searchIndex], data))
+        return FALSE;
+    return TRUE;
 }
 
 BOOL FindClose(HANDLE handle)

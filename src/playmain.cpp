@@ -32,6 +32,10 @@
 
 #include "Server/onserver.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
 extern int WinSizeX;
 extern int WinSizeY;
 extern HWND hwnd;
@@ -4337,6 +4341,11 @@ int OpenEachPlayer( smCHAR *lpChar )
 	if ( EachTradeButton ) return FALSE;
 
 	memcpy( &chrEachPlayer , lpChar , sizeof( smCHAR ) );
+	// Inspection portraits represent the actor itself, not its temporary world
+	// fade/vanish state. Keeping that state made creation and NPC portraits
+	// unexpectedly translucent.
+	chrEachPlayer.DisplayAlpha = 0;
+	chrEachPlayer.RendAlpha = 0;
 	chrEachPlayer.SetMotionFromCode( CHRMOTION_STATE_STAND );
 	chrEachPlayer.ActionPattern = 101;
 	chrEachMaster = lpChar;
@@ -4445,8 +4454,48 @@ int DrawClanMark_EachBox( DIRECTDRAWSURFACE clanMark , int x, int y)
 	return TRUE;
 }
 
+int FitPortraitCameraZ( const smCHAR *actor, int baseCameraZ, int frameWidth, int layoutHeight )
+{
+	if ( !actor || baseCameraZ<=0 || frameWidth<=16 || WinSizeY<=0 )
+		return baseCameraZ;
+
+	// Portraits are projected through the full back buffer even when their UI is
+	// drawn on a smaller logical canvas. Preserve the original 800x600 framing
+	// when that canvas was reduced to fit a narrow or tall window.
+	int fittedCameraZ = baseCameraZ;
+	if ( layoutHeight>0 && layoutHeight<WinSizeY )
+	{
+		const std::int64_t scaled = static_cast<std::int64_t>(baseCameraZ) * WinSizeY;
+		fittedCameraZ = static_cast<int>(scaled / layoutHeight);
+	}
+
+	int halfModelWidth = 0;
+	if ( actor->Pattern )
+		halfModelWidth = std::max(halfModelWidth, actor->Pattern->SizeWidth);
+	if ( actor->Pattern2 )
+		halfModelWidth = std::max(halfModelWidth, actor->Pattern2->SizeWidth);
+	if ( halfModelWidth<=0 )
+		return fittedCameraZ;
+
+	// The actor backend uses this vertical FOV for the full window. Fit the
+	// authored model width into 80% of the frame so broad NPCs do not depend on
+	// clipping to appear contained by the portrait border.
+	constexpr float pi = 3.14159265358979323846f;
+	const float focalPixels = (static_cast<float>(WinSizeY) * 0.5f) /
+		std::tan((pi / 4.4f) * 0.5f);
+	const float availableHalfWidth = static_cast<float>(frameWidth - 16) * 0.40f;
+	const int widthCameraZ = static_cast<int>(std::ceil(
+		static_cast<float>(halfModelWidth) * focalPixels / availableHalfWidth));
+	return std::max(fittedCameraZ, widthCameraZ);
+}
+
 //Enlarge the character drawing
 int DrawEachPlayer( float fx , float fy , int SizeMode )
+{
+	return DrawEachPlayer(fx, fy, SizeMode, 0);
+}
+
+int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 {
 	int x,y,z,w,h;
 	int mx,my,he;
@@ -4476,6 +4525,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 		MidY = (int)((float)WinSizeY * fy );
 
 		int chrHeight;
+		const int portraitHeight = layoutHeight > 0 ? layoutHeight : WinSizeY;
 		
 		if ( chrEachPlayer.smCharInfo.State<=TRUE )  
 			chrHeight = chrEachPlayer.PatHeight - 8*fONE;
@@ -4485,8 +4535,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 		if ( SizeMode )
 		{
 			//w = (int)((float)WinSizeX/4);
-			h = (int)((float)WinSizeY/2);
-			w = (int)((float)WinSizeY*1.34f/4);
+			h = (int)((float)portraitHeight/2);
+			w = (int)((float)portraitHeight*1.34f/4);
 
 			w += 20;
 			h += 20;
@@ -4500,8 +4550,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 		else 
 		{
 			//w = (int)((float)WinSizeX/8);
-			h = (int)((float)WinSizeY/6);
-			w = (int)((float)WinSizeY*1.34f/8);
+			h = (int)((float)portraitHeight/6);
+			w = (int)((float)portraitHeight*1.34f/8);
 
 			w += 10;
 			h += 10;
@@ -4514,6 +4564,9 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 		}
 
 		dist += EachCameraPos.y;
+		const int cameraZ = SizeMode
+			? FitPortraitCameraZ(&chrEachPlayer, dist+EachCameraPos.z, w, portraitHeight)
+			: dist+EachCameraPos.z;
 
 		//테두리 그림 출력
 		if ( MatEachBox>=0 )
@@ -4600,10 +4653,14 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 			renderDevice.EndScene();
 		}
 
+		// The portrait is an immediate 3D pass. Submit its background first.
+		renderDevice.FlushUi();
 		renderDevice.ClearViewport(D3DCLEAR_ZBUFFER);
+		renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
+			MidX+(w>>1)-4, MidY+(h>>1)-4);
 		
 		//Set the camera position used on character
-		smCHAR_SetCameraPosi( EachCameraPos.x , EachCameraPos.y+he, dist+EachCameraPos.z, 0, ANGLE_180,0 );
+		smCHAR_SetCameraPosi( EachCameraPos.x , EachCameraPos.y+he, cameraZ, 0, ANGLE_180,0 );
 
 		if ( chrEachMaster->MotionInfo->State>=0x100 ) 
 			ModeFlag=TRUE;
@@ -4666,6 +4723,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode )
 				renderDevice.EndScene();
 			}
 		}
+
+		renderDevice.SetSceneScissor(false);
 
 		if ( SizeMode ) 
 		{

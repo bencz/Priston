@@ -218,7 +218,9 @@ extern char szExitInfo_URL[128];
 
 int SetIME_Mode( BOOL mode );
 
-int DrawEachPlayer( float fx , float fy , int SizeMode );	//확대 캐릭터 그리기
+int DrawEachPlayer( float fx , float fy , int SizeMode );
+int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight );
+int FitPortraitCameraZ( const smCHAR *actor, int baseCameraZ, int frameWidth, int layoutHeight );
 int EachPlayerMain();					//확대 캐릭터 메인
 int CloseEachPlayer();					//확대 캐릭터 닫기
 int OpenEachPlayer( smCHAR *lpChar );	//확대 캐릭터 오픈

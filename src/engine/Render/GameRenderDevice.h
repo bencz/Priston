@@ -175,6 +175,8 @@ public:
     void ClearViewport(DWORD flags);
     void BeginScene();
     void EndScene();
+    void FlushUi();
+	void SetSceneScissor(bool enabled, int left = 0, int top = 0, int right = 0, int bottom = 0);
 
     int GetWindowMode() const;
     void SetWindowMode(int mode);

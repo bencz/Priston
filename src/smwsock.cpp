@@ -14,6 +14,7 @@
 #include <string.h>        /* for strlen                            */
 #include <memory.h>
 #include <process.h>       /* for _beginthread                      */
+#include <cstdint>
 
 //#include <winsock2.h>
 //#include <mswsock.h>
@@ -46,6 +47,34 @@ static char szIP[16];
 
 //암호화된 패킷
 #define smTRANSCODE_ENCODE_PACKET	0x80010000
+
+namespace
+{
+constexpr int WireFrameHeaderSize = sizeof(std::int32_t) + sizeof(std::uint32_t);
+
+bool ReadWireFrameHeader(const char* buffer, int available, int& frameSize, int& frameCode)
+{
+	static_assert(sizeof(int) == sizeof(std::int32_t),
+		"The packet dispatcher requires a 32-bit int");
+	if (!buffer || available < WireFrameHeaderSize)
+		return false;
+
+	std::int32_t wireSize = 0;
+	std::uint32_t wireCode = 0;
+	memcpy(&wireSize, buffer, sizeof(wireSize));
+	memcpy(&wireCode, buffer + sizeof(wireSize), sizeof(wireCode));
+	if (wireSize < WireFrameHeaderSize || wireSize > smSOCKBUFF_SIZE)
+	{
+		frameSize = -1;
+		frameCode = 0;
+		return false;
+	}
+
+	frameSize = static_cast<int>(wireSize);
+	memcpy(&frameCode, &wireCode, sizeof(frameCode));
+	return true;
+}
+}
 
 
 #ifdef _W_SERVER
@@ -319,12 +348,10 @@ StartPos:
 
 			len = recv( SockInfo->Sock , Buff , BuffSize , 0 );
 
-			if ( BuffCnt<8 ) RecvLen = smSOCKBUFF_SIZE-32;
+			if ( BuffCnt<WireFrameHeaderSize ) RecvLen = smSOCKBUFF_SIZE-32;
 
-			if ( BuffCnt<8 && (BuffCnt+len)>=8 ) {
-				//RecvLen = 1000;
-				RecvLen = (((int *)szBuff)[0]);
-				RecvCode = (((int *)szBuff)[1]);
+			if ( BuffCnt<WireFrameHeaderSize && (BuffCnt+len)>=WireFrameHeaderSize ) {
+				ReadWireFrameHeader(szBuff, BuffCnt + len, RecvLen, RecvCode);
 			}
 
 			if ( len>0 )
@@ -422,7 +449,8 @@ StartPos:
 				{
 					//패킷 수신 완료 
 					memcpy( SockInfo->Buff , szBuff , RecvLen );
-					SockInfo->Buff[ BuffCnt ] = 0;
+					if (RecvLen < smSOCKBUFF_SIZE)
+						SockInfo->Buff[RecvLen] = 0;
 					SockInfo->RecvLen = RecvLen;
 					SockInfo->RecvCode = RecvCode;
 					SockInfo->BuffCnt = BuffCnt;
@@ -436,12 +464,11 @@ StartPos:
 						//받은 길이가 패킷 수신 길이보다 클경우 
 						//..(붙어서 다음 패킷까지 온 경우 )
 						BuffCnt -= RecvLen;
-						memcpy( szBuff , szBuff+RecvLen , BuffCnt );
+						memmove( szBuff , szBuff+RecvLen , BuffCnt );
 
-						if ( BuffCnt>=8 ) 
+						if ( BuffCnt>=WireFrameHeaderSize )
 						{
-							RecvLen = (((int *)szBuff)[0]);
-							RecvCode = (((int *)szBuff)[1]);
+							ReadWireFrameHeader(szBuff, BuffCnt, RecvLen, RecvCode);
 							BuffSize = smSOCKBUFF_SIZE - BuffCnt;
 						}
 						else
@@ -1795,12 +1822,10 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 			}
 */
 
-			if ( BuffCnt<8 ) RecvLen = smSOCKBUFF_SIZE-32;
+			if ( BuffCnt<WireFrameHeaderSize ) RecvLen = smSOCKBUFF_SIZE-32;
 
-			if ( BuffCnt<8 && (BuffCnt+len)>=8 ) {
-				//RecvLen = 1000;
-				RecvLen = (((int *)szBuff)[0]);
-				RecvCode = (((int *)szBuff)[1]);
+			if ( BuffCnt<WireFrameHeaderSize && (BuffCnt+len)>=WireFrameHeaderSize ) {
+				ReadWireFrameHeader(szBuff, BuffCnt + len, RecvLen, RecvCode);
 			}
 
 			if ( len>0 ) {
@@ -1846,11 +1871,25 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 				continue;
 			}
 
+			if (BuffCnt > smSOCKBUFF_SIZE || RecvLen < 0 || RecvLen > smSOCKBUFF_SIZE)
+			{
+				SockInfo->smMySock->RecvPacketErrorCount++;
+				SockInfo->smMySock->WaitReadMessage = -1;
+				closesocket(SockInfo->Sock);
+				SockInfo->smMySock->sock = 0;
+				SockInfo->Sock = 0;
+				ExitThread(FALSE);
+				return FALSE;
+			}
+
 			while(1) 
 			{
+				if (RecvLen <= 0)
+					break;
 				if ( BuffCnt>=RecvLen ) {
 					memcpy( SockInfo->Buff , szBuff , RecvLen );
-					SockInfo->Buff[ BuffCnt ] = 0;
+					if (RecvLen < smSOCKBUFF_SIZE)
+						SockInfo->Buff[RecvLen] = 0;
 					SockInfo->RecvLen = RecvLen;
 					SockInfo->RecvCode = RecvCode;
 					SockInfo->BuffCnt = BuffCnt;
@@ -1861,10 +1900,9 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 
 					if ( RecvLen<BuffCnt ) {
 						BuffCnt -= RecvLen;
-						memcpy( szBuff , szBuff+RecvLen , BuffCnt );
-						if ( BuffCnt>=8 ) {
-							RecvLen = (((int *)szBuff)[0]);
-							RecvCode = (((int *)szBuff)[1]);
+						memmove( szBuff , szBuff+RecvLen , BuffCnt );
+						if ( BuffCnt>=WireFrameHeaderSize ) {
+							ReadWireFrameHeader(szBuff, BuffCnt, RecvLen, RecvCode);
 							BuffSize = smSOCKBUFF_SIZE - BuffCnt;
 						}
 						else{

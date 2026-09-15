@@ -333,6 +333,34 @@ static int	TempFacePos[CHARACTER_JOB_MAX][4] =
 	{ 400 - 64 - 128, 400 - 64, 400 - 64 + 128, -1 }
 };
 
+namespace
+{
+struct FaceSelectLayout
+{
+	float scale;
+	int originX;
+	int originY;
+
+	int X(float value) const { return originX + static_cast<int>(value * scale + 0.5f); }
+	int Y(float value) const { return originY + static_cast<int>(value * scale + 0.5f); }
+	int Size(float value) const { return static_cast<int>(value * scale + 0.5f); }
+};
+
+FaceSelectLayout GetFaceSelectLayout()
+{
+	const int screenWidth = renderDevice.GetScreenWidth();
+	const int screenHeight = renderDevice.GetScreenHeight();
+	float scale = 1.0f;
+	if(screenWidth < 800)
+		scale = static_cast<float>(screenWidth) / 800.0f;
+	if(screenHeight < static_cast<int>(600.0f * scale))
+		scale = static_cast<float>(screenHeight) / 600.0f;
+	const int width = static_cast<int>(800.0f * scale + 0.5f);
+	const int height = static_cast<int>(600.0f * scale + 0.5f);
+	return {scale, (screenWidth - width) / 2, (screenHeight - height) / 2};
+}
+}
+
 
 HoNewCharInfo	NewCharInfo;
 
@@ -1411,7 +1439,7 @@ int HoLogin::Main()
 						memcpy(CharacterName1, szMorMagicianBodyName[0], sizeof(CharacterName1));
 						memcpy(CharacterName2, szMorMagicianFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
 					}
-					else if (JobBodySelectNum == 3)//Shaman
+					else if (JobBodySelectNum == 4)//Shaman
 					{
 						memcpy(CharacterName1, szMorShamanBodyName[0], sizeof(CharacterName1));
 						memcpy(CharacterName2, szMorShamanFaceName[0][JobFaceSelectNum], sizeof(CharacterName2));
@@ -2678,9 +2706,9 @@ int HoLogin::KeyFilter()
 #ifdef	_LANGUAGE_VEITNAM
 			int newTexPosX  = int(((float)smScreenWidth*356.f)/800.f+13);
 #else
-			int newTexPosX = int(((float)renderDevice.GetScreenWidth()*356.f) / 800.f);
+			int newTexPosX = GetFaceSelectLayout().X(356);
 #endif
-			int newTexPosY = int(((float)renderDevice.GetScreenHeight()*397.f) / 600.f);
+			int newTexPosY = GetFaceSelectLayout().Y(397);
 
 			dsTextLineOut(hdc, newTexPosX+start*6, newTexPosY, "|", 1);
 		}
@@ -3036,11 +3064,12 @@ int HoLogin::Draw()
 		}
 		else if(SelectCurrentState == FACE_SELECT_STATE)
 		{
-			OkButton.Draw(threeButtonStartPos, renderDevice.GetScreenHeight() - 40);
-			BackButton.Draw(threeButtonStartPos + 100, renderDevice.GetScreenHeight() - 40);
-			QuitButton.Draw(threeButtonStartPos + 200, renderDevice.GetScreenHeight() - 40);
-
-			dsDrawTexImage( BlackBoxImage, 150, 410, 500, 128+10, 20);
+			const FaceSelectLayout faceLayout = GetFaceSelectLayout();
+			OkButton.Draw(faceLayout.X(250), faceLayout.Y(560));
+			BackButton.Draw(faceLayout.X(350), faceLayout.Y(560));
+			QuitButton.Draw(faceLayout.X(450), faceLayout.Y(560));
+			dsDrawTexImage(BlackBoxImage, faceLayout.X(150), faceLayout.Y(410),
+				faceLayout.Size(500), faceLayout.Size(138), 20);
 		}
 	}
 	
@@ -3122,16 +3151,13 @@ int HoLogin::Draw()
 				OpenEachPlayer(&JobCharacter[JobBodySelectNum]);
 			}
 
-			int addX = renderDevice.GetScreenWidth() / 2 - 800 / 2;
-
-			int newPosX = int(((float)renderDevice.GetScreenWidth()*272.f) / 800.f);
-			int newPosY = int(((float)renderDevice.GetScreenHeight()*82.f) / 600.f);
-			if (renderDevice.GetScreenWidth() == 1280 && renderDevice.GetScreenHeight() == 1024)
-				newPosY = int((float)renderDevice.GetScreenHeight()* (100.f / 600.f));
-			int newWidth = int(((float)renderDevice.GetScreenWidth()*256.f) / 800.f);
-			int newHeight = int(((float)renderDevice.GetScreenHeight()*128.f) / 600.f);
-			
-			int addY = renderDevice.GetScreenHeight() / 2 - 600 / 2;
+			const FaceSelectLayout faceLayout = GetFaceSelectLayout();
+			const int newPosX = faceLayout.X(272);
+			const int newPosY = faceLayout.Y(82);
+			const int newWidth = faceLayout.Size(256);
+			const int newHeight = faceLayout.Size(128);
+			const int faceY = faceLayout.Y(422);
+			const int faceSize = faceLayout.Size(128);
 			//확대 화면 찍기..
 			renderDevice.BeginScene();
 
@@ -3140,7 +3166,11 @@ int HoLogin::Draw()
 
 			renderDevice.EndScene();
 
-			DrawEachPlayer(0.5f, 0.4f, 1);
+			const float portraitX = static_cast<float>(faceLayout.X(400)) /
+				static_cast<float>(renderDevice.GetScreenWidth());
+			const float portraitY = static_cast<float>(faceLayout.Y(240)) /
+				static_cast<float>(renderDevice.GetScreenHeight());
+			DrawEachPlayer(portraitX, portraitY, 1, faceLayout.Size(600));
 			
 			int    mouseMoveFace = -1;
 			bool   selectFaceFlag = false;
@@ -3151,10 +3181,10 @@ int HoLogin::Draw()
 				renderDevice.BeginScene();
 				for(int index = 0; index < TempFaceCount[JobBodySelectNum]; index++)
 				{
-					if( pCursorPos.x > (TempFacePos[JobBodySelectNum][index]+addX) &&
-						pCursorPos.x < (TempFacePos[JobBodySelectNum][index]+128+addX) &&
-						pCursorPos.y >(renderDevice.GetScreenHeight() - (70 + 128)) &&
-						pCursorPos.y < (renderDevice.GetScreenHeight() - (70 + 128) + 128) && ErrorSelect == ERROR_NONE && SelectSubState == SUB_SELECT_NONE)
+					if( pCursorPos.x > faceLayout.X(TempFacePos[JobBodySelectNum][index]) &&
+						pCursorPos.x < (faceLayout.X(TempFacePos[JobBodySelectNum][index]) + faceSize) &&
+						pCursorPos.y >faceY &&
+						pCursorPos.y < (faceY + faceSize) && ErrorSelect == ERROR_NONE && SelectSubState == SUB_SELECT_NONE)
 					{
 						mouseMoveFace = index;
 						if(MouseButton[0])//마우스 버튼을 클릭 했을 경우..
@@ -3189,7 +3219,7 @@ int HoLogin::Draw()
 										SetChangeJobFace(szMorPriestessBodyName[0], szMorPriestessFaceName[0][index], JobBodySelectNum);
 									else if(JobBodySelectNum == 3) // Magician
 										SetChangeJobFace(szMorMagicianBodyName[0], szMorMagicianFaceName[0][index], JobBodySelectNum);
-									else if (JobBodySelectNum == 3) // Shaman
+									else if (JobBodySelectNum == 4) // Shaman
 										SetChangeJobFace(szMorShamanBodyName[0], szMorShamanFaceName[0][index], JobBodySelectNum);
 
 									break;
@@ -3218,16 +3248,16 @@ int HoLogin::Draw()
  					//선택된 얼굴 표시..
  					if(JobFaceSelectNum == index)
 					{		
-						dsDrawTexImage(FaceBoxSmallImage[1], TempFacePos[JobBodySelectNum][JobFaceSelectNum] + addX, renderDevice.GetScreenHeight() - (50 + 128), 128, 128, 255);
+						dsDrawTexImage(FaceBoxSmallImage[1], faceLayout.X(TempFacePos[JobBodySelectNum][JobFaceSelectNum]), faceY, faceSize, faceSize, 255);
 
 						//ktj : 얼굴그림 새로 넣음.
  						switch(tribeNum)
 						{
 						case TRIBE_Tempscron:	
-							dsDrawTexImage(TempFaceImage[JobBodySelectNum][JobFaceSelectNum][1], TempFacePos[JobBodySelectNum][JobFaceSelectNum] + addX, renderDevice.GetScreenHeight() - (50 + 128) + 4, 128, 128, 255);
+							dsDrawTexImage(TempFaceImage[JobBodySelectNum][JobFaceSelectNum][1], faceLayout.X(TempFacePos[JobBodySelectNum][JobFaceSelectNum]), faceY + faceLayout.Size(4), faceSize, faceSize, 255);
 							break;
 						case TRIBE_Moryon:
-							dsDrawTexImage(MorFaceImage[JobBodySelectNum][JobFaceSelectNum][1], TempFacePos[JobBodySelectNum][JobFaceSelectNum] + addX, renderDevice.GetScreenHeight() - (50 + 128), 128, 128, 255);
+							dsDrawTexImage(MorFaceImage[JobBodySelectNum][JobFaceSelectNum][1], faceLayout.X(TempFacePos[JobBodySelectNum][JobFaceSelectNum]), faceY, faceSize, faceSize, 255);
 							break;
 						}
 					}
@@ -3235,45 +3265,46 @@ int HoLogin::Draw()
 					{
 						if(mouseMoveFace != -1 && mouseMoveFace == index)
 						{
-							dsDrawTexImage(FaceBoxSmallImage[1], TempFacePos[JobBodySelectNum][index] + addX, renderDevice.GetScreenHeight() - (50 + 128), 128, 128, 180);
+							dsDrawTexImage(FaceBoxSmallImage[1], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY, faceSize, faceSize, 180);
 
 	 						//ktj : 얼굴그림 새로 넣음.
  							switch(tribeNum)
 							{
 							case TRIBE_Tempscron:	
-								dsDrawTexImage(TempFaceImage[JobBodySelectNum][index][0], TempFacePos[JobBodySelectNum][index] + addX, renderDevice.GetScreenHeight() - (50 + 128) + 4, 128, 128, 200);
+								dsDrawTexImage(TempFaceImage[JobBodySelectNum][index][0], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY + faceLayout.Size(4), faceSize, faceSize, 200);
 								break;
 							case TRIBE_Moryon:
-								dsDrawTexImage(MorFaceImage[JobBodySelectNum][index][0], TempFacePos[JobBodySelectNum][index] + addX, renderDevice.GetScreenHeight() - (50 + 128), 128, 128, 200);
+								dsDrawTexImage(MorFaceImage[JobBodySelectNum][index][0], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY, faceSize, faceSize, 200);
 								break;
 							}	
 						}
 						else
 						{
-							dsDrawTexImage(FaceBoxSmallImage[0], TempFacePos[JobBodySelectNum][index] + addX, renderDevice.GetScreenHeight() - (50 + 128), 128, 128, 255);
+							dsDrawTexImage(FaceBoxSmallImage[0], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY, faceSize, faceSize, 255);
 
 							//ktj : 얼굴그림 새로 넣음.
   							switch(tribeNum)
 							{
 							case TRIBE_Tempscron:	
-								dsDrawTexImage(TempFaceImage[JobBodySelectNum][index][0], TempFacePos[JobBodySelectNum][index] + addX, renderDevice.GetScreenHeight() - (50 + 128) + 4, 128, 128, 150);
+								dsDrawTexImage(TempFaceImage[JobBodySelectNum][index][0], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY + faceLayout.Size(4), faceSize, faceSize, 150);
 								break;
 							case TRIBE_Moryon:
-								dsDrawTexImage(MorFaceImage[JobBodySelectNum][index][0], TempFacePos[JobBodySelectNum][index] + addX, renderDevice.GetScreenHeight() - (50 + 128), 128, 128, 150);
+								dsDrawTexImage(MorFaceImage[JobBodySelectNum][index][0], faceLayout.X(TempFacePos[JobBodySelectNum][index]), faceY, faceSize, faceSize, 150);
 								break;
 							}
 						}
 					}
 				}
 
-				dsDrawTexImage(FaceBoxSmallImage[2], 305 + addX, renderDevice.GetScreenHeight() - (66), 64, 16, 255);
-				dsDrawTexImage(FaceBoxSmallImage[2], 305 + 128 + addX, renderDevice.GetScreenHeight() - (66), 64, 16, 255);
+				dsDrawTexImage(FaceBoxSmallImage[2], faceLayout.X(305), faceLayout.Y(534), faceLayout.Size(64), faceLayout.Size(16), 255);
+				dsDrawTexImage(FaceBoxSmallImage[2], faceLayout.X(433), faceLayout.Y(534), faceLayout.Size(64), faceLayout.Size(16), 255);
  
 				renderDevice.EndScene();
  			}
 
 			if( selectFaceFlag == false && MouseButton[0] && SelectSubState == SUB_SELECT_NONE &&
-				pCursorPos.x > 0 && pCursorPos.x < 800 && pCursorPos.y > 0 && pCursorPos.y < 546)
+				pCursorPos.x > faceLayout.originX && pCursorPos.x < faceLayout.X(800) &&
+				pCursorPos.y > faceLayout.originY && pCursorPos.y < faceLayout.Y(546))
 				JobFaceSelectNum = -1;
 			
 			if(JobBodySelectNum != -1 && JobFaceSelectNum != -1 && SelectSubState == SUB_SELECT_NONE &&
@@ -3311,9 +3342,9 @@ int HoLogin::Draw()
 #ifdef	_LANGUAGE_VEITNAM
 			int newTexPosX  = int(((float)renderDevice.GetScreenWidth()*358.f)/800.f+13);
 #else
-			int newTexPosX = int(((float)renderDevice.GetScreenWidth()*358.f) / 800.f);
+			int newTexPosX = GetFaceSelectLayout().X(358);
 #endif
-			int newTexPosY = int(((float)renderDevice.GetScreenHeight()*398.f) / 600.f);
+			int newTexPosY = GetFaceSelectLayout().Y(398);
 
 			//dsTextLineOut(hdc, 358, 398, UserCharacterNewName, strlen(UserCharacterNewName));
     		dsTextLineOut(hdc, newTexPosX, newTexPosY, UserCharacterNewName, strlen(UserCharacterNewName));

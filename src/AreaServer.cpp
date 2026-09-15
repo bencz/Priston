@@ -40,6 +40,7 @@ int AreaSetObjectSerial( smWINSOCK *lpsmSock )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpCurPlayer->smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 
 	SetMaxDamage( &TransPlayerInfo.smCharInfo );	//최대 데미지 정보구조체에 설정
 

@@ -223,6 +223,10 @@ namespace Render
 		// portrait that must not be occluded by the stage).
 		void ClearDepth() { filterEffect_.ClearDepth(backend_.Context()); }
 		void Clear(float r, float g, float b, float a) { backend_.Clear(r, g, b, a); }
+		void SetScissorRect(bool enabled, int left, int top, int right, int bottom)
+		{
+			backend_.SetScissorRect(enabled, left, top, right, bottom);
+		}
 
 		// Registers a UI texture by path (cached); returns a stable id or -1.
 		int LoadUiTexture(const char *path)
@@ -293,6 +297,13 @@ namespace Render
 			if(!list || list->commands.empty())
 				return;
 			pendingUi_.commands.insert(pendingUi_.commands.end(), list->commands.begin(), list->commands.end());
+		}
+
+		// Preserve legacy draw ordering when an immediate 3D pass is inserted
+		// between two UI passes, as happens for character and NPC portraits.
+		void FlushUi(int width, int height)
+		{
+			DrawPendingUi(width, height);
 		}
 
 		// D3D7 XYZRHW geometry belongs to the active scene whenever depth testing is

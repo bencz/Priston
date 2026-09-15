@@ -487,6 +487,7 @@ namespace Render
 		// D3D7's D3DCULL_CW removes clockwise triangles, leaving CCW faces.
 		rasterizerDesc.FrontCounterClockwise = TRUE;
 		rasterizerDesc.DepthClipEnable = TRUE;
+		rasterizerDesc.ScissorEnable = TRUE;
 		hr = device->CreateRasterizerState(&rasterizerDesc, &singleSidedRasterizerState_);
 		if(FAILED(hr))
 		{

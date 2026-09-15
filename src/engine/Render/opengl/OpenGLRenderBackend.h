@@ -21,6 +21,7 @@ namespace Render
 		bool BeginFrame() override;
 		void Clear(float r, float g, float b, float a) override;
 		void ClearDepth() override;
+		void SetScissorRect(bool enabled, int left, int top, int right, int bottom) override;
 		void EndFrame() override;
 
 		OpenGLRenderBackend *Device() { return this; }

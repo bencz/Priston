@@ -215,6 +215,7 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 	he = -1*fONE;
 
 	dist += TalkCameraPos.y;
+	const int cameraZ = FitPortraitCameraZ(lpChar, dist+TalkCameraPos.z, w, WinSizeY);
 
 	extern int	MatEachBox;
 	if( MatEachBox >= 0 )
@@ -224,9 +225,13 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 		renderDevice.EndScene();
 	}
 
+	// The portrait is an immediate 3D pass. Submit its background first.
+	renderDevice.FlushUi();
 	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER);
+	renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
+		MidX+(w>>1)-4, MidY+(h>>1)-4);
 
-	smCHAR_SetCameraPosi( TalkCameraPos.x , TalkCameraPos.y+he, dist+TalkCameraPos.z, 0, ANGLE_180,0 );
+	smCHAR_SetCameraPosi( TalkCameraPos.x , TalkCameraPos.y+he, cameraZ, 0, ANGLE_180,0 );
 
 	x = lpChar->pX;
 	y = lpChar->pY;
@@ -242,6 +247,7 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 	lpChar->smCharInfo.wPlayClass[1] = 0;
 	
 	lpChar->Draw();
+	renderDevice.SetSceneScissor(false);
 
 	lpChar->smCharInfo.wPlayClass[1] = ObjSizeBack;
 
@@ -9731,6 +9737,7 @@ int smCHAR::FormSetPlayerInfo()
 int smCHAR::SetTransPlayerInfo( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 {
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO ) );
+	smCharInfo.lpMonInfo = nullptr;
 	ResetAttackTrans();
 
 	if ( !PatLoading )
@@ -9767,6 +9774,7 @@ int smCHAR::SetTransPlayerInfoQuick( smTRNAS_PLAYERINFO_QUICK *lpTransPlayerInfo
 	smCharInfo.Life[1] = 50;
 
 	memcpy( &smCharInfo , &lpTransPlayerInfo->smCharInfo , sizeof( smCHAR_INFO )-len );
+	smCharInfo.lpMonInfo = nullptr;
 	ResetAttackTrans();
 
 	if ( !PatLoading )
@@ -11260,6 +11268,7 @@ int smCHAR::SendCharInfo( smWINSOCK *lpsmsock )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO;
 	TransPlayerInfo.dwObjectSerial = dwObjectSerial;

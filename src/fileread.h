@@ -55,6 +55,8 @@ struct	rsSTG_MONSTER_LIST {
 
 	sBOSS_MONSTER	sBossMonsters[rsBOSS_MONSTER_MAX];		//두목급 몬스터 세트
 	int	BossMonsterCount;									//두목급 몬스터 설정 갯수
+	int	SourceLoaded;
+	int	UnresolvedReferenceCount;
 
 };
 
@@ -100,7 +102,7 @@ struct	sDEF_ITEMINFO	{
 
 	short	sGenDay[2];										//하루에 발생할수 있는양/하루동안 발생된수
 
-	BYTE	*DefCompressData[ sizeof(sITEMINFO) ];	//Item 데이타의 압축 정보
+	BYTE	DefCompressData[sizeof(sITEMINFO) + ((sizeof(sITEMINFO) + 126) / 127) + sizeof(int)];	//Item 데이타의 압축 정보
 	int		DefCompressDataLen;						//압축데이타의 길이
 };
 

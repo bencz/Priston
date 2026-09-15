@@ -1471,7 +1471,14 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 	DWORD	dwEncCode;
 	//char	szBuff[128];
 
+	if (!pData || pData->RecvLen < static_cast<int>(sizeof(DWORD) * 2))
+		return FALSE;
+
 	IPData = (DWORD *)( pData->Buff );
+	if (IPData[0] < sizeof(DWORD) * 2 ||
+		IPData[0] > static_cast<DWORD>(pData->RecvLen) ||
+		IPData[0] > smSOCKBUFF_SIZE)
+		return FALSE;
 
 	if ( fpNetLog ) 
 	{
@@ -1556,6 +1563,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 		pData = &smEncData;
 		IPData = (DWORD *)( pData->Buff );
+		if (IPData[0] < sizeof(DWORD) * 2 ||
+			IPData[0] > static_cast<DWORD>(smSOCKBUFF_SIZE) ||
+			IPData[0] > static_cast<DWORD>(smEncData.BuffCnt))
+			return FALSE;
+		smEncData.RecvLen = static_cast<int>(IPData[0]);
+		smEncData.BuffCnt = smEncData.RecvLen;
 
 		lpCharInfo_MsgBack = new smCHAR_INFO;
 		if ( lpCharInfo_MsgBack ) {
@@ -1634,6 +1647,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			break;
 
 		case smTRANSCODE_PLAYERINFO:
+			if (IPData[0] != sizeof(smTRNAS_PLAYERINFO))
+				break;
 			//상대 플레이어의 데이타 수신 받음
 			lpTransPlayerInfo = (smTRNAS_PLAYERINFO *)pData->Buff;
 
@@ -1652,6 +1667,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			break;
 
 		case smTRANSCODE_PLAYERINFO_Q:
+			if (IPData[0] < offsetof(smTRNAS_PLAYERINFO_QUICK, smCharInfo) ||
+				IPData[0] > sizeof(smTRNAS_PLAYERINFO_QUICK))
+				break;
 			//상대 플레이어의 데이타 수신 받음
 			lpChar = FindAutoPlayer( ((smTRNAS_PLAYERINFO_QUICK *)pData->Buff)->dwObjectSerial );
 
@@ -1663,13 +1681,22 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			break;
 
 		case smTRANSCODE_PLAYDATAGROUP:
+		{
 			//플레이어 움직임 정보를 그룹으로 전송 받음
 
 			smPLAYDATA_GROUP *lpPlayDataGroup;
 			char *lpTransBuff;
 
+			if (IPData[0] < sizeof(smPLAYDATA_GROUP))
+				break;
 			lpPlayDataGroup = (smPLAYDATA_GROUP *)pData->Buff;
 			lpTransBuff = pData->Buff+sizeof(smPLAYDATA_GROUP);
+			char *lpGroupEnd = pData->Buff + IPData[0];
+			if (lpPlayDataGroup->PlayDataCnt < 0 ||
+				lpPlayDataGroup->PlayDataCnt >
+					static_cast<int>((lpGroupEnd - lpTransBuff) / (sizeof(DWORD) * 3)))
+				break;
+			bool invalidPlayDataGroup = false;
 
 			if ( !(lpPlayDataGroup->dwSendCode&0x80000000) ) {
 				rsRecvUserServer = TRUE;
@@ -1699,7 +1726,16 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 			for( cnt=0;cnt<lpPlayDataGroup->PlayDataCnt;cnt++) {
 
+				if ((lpGroupEnd - lpTransBuff) < static_cast<int>(sizeof(DWORD) * 3)) {
+					invalidPlayDataGroup = true;
+					break;
+				}
 				lpPlayData1 = (smPLAYDATA *)lpTransBuff;
+				if (lpPlayData1->size < static_cast<int>(sizeof(DWORD) * 3) ||
+					lpPlayData1->size > (lpGroupEnd - lpTransBuff)) {
+					invalidPlayDataGroup = true;
+					break;
+				}
 				lpChar = FindAutoPlayer( lpPlayData1->dwObjectSerial );
 
 				if ( lpChar ) {
@@ -1757,6 +1793,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				lpTransBuff +=lpPlayData1->size;
 			}
 
+			if (invalidPlayDataGroup)
+				break;
+			if ((lpGroupEnd - lpTransBuff) < static_cast<int>(sizeof(smTRANS_COMMAND)))
+				break;
 			lpTransCommand = (smTRANS_COMMAND *)lpTransBuff;
 			if ( lpTransCommand->code==smTRANSCODE_PLAY_COMMAND && lpTransCommand->WParam==lpCurPlayer->dwObjectSerial ) {
 				//지령 전달됬음
@@ -1780,6 +1820,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 						break;
 
 					case smCOMMAND_PLAY_BELSS_CASTLE:
+						if ((lpGroupEnd - lpTransBuff) < static_cast<int>(sizeof(smTRANS_COMMAND_EX)))
+							break;
 						//블레스 캐슬
 						memcpy( &rsBlessCastleOld , &rsBlessCastle , sizeof( rsBLESS_CASTLE ) );
 
@@ -1834,6 +1876,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				}
 			}
 			break;
+		}
 
 		case smTRANSCODE_ATTACKDATA2:
 			#ifdef _USE_DYNAMIC_ENCODE
@@ -2608,7 +2651,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//물약갯수 비교
 			ComparePotion();
 
-			sinRecvMessage( IPData[1] , pData->Buff );
+			sinRecvMessage( IPData[1] , pData->Buff , static_cast<int>(IPData[0]) );
 
 			Send_GetBlessCastleTax();		//세율 정보 요구
 /*
@@ -6957,6 +7000,7 @@ int SendAdd_Npc( smCHAR *lpCharSample , int state )
 	smTransPlayerInfo.code =	smTRANSCODE_ADD_NPC;
 	smTransPlayerInfo.size = sizeof(smTRNAS_PLAYERINFO);
 	memcpy( &smTransPlayerInfo.smCharInfo , &lpCharSample->smCharInfo , sizeof( smCHAR_INFO ) );
+	smTransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	smTransPlayerInfo.smCharInfo.State = 0;
 
 	//NPC 정보파일 을 모델이름2에 넣어서 보냄
@@ -6994,6 +7038,7 @@ int SendDelete_Npc( smCHAR *lpCharSample )
 	smTransPlayerInfo.code =	smTRANSCODE_DEL_NPC;
 	smTransPlayerInfo.size = sizeof(smTRNAS_PLAYERINFO);
 	memcpy( &smTransPlayerInfo.smCharInfo , &lpCharSample->smCharInfo , sizeof( smCHAR_INFO ) );
+	smTransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 
 	smTransPlayerInfo.x = lpCharSample->pX;
 	smTransPlayerInfo.y = lpCharSample->pY;
@@ -7560,6 +7605,7 @@ int SendSetObjectSerial( DWORD dwObjectSerial )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpCurPlayer->smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO2;
 	TransPlayerInfo.dwObjectSerial = lpCurPlayer->dwObjectSerial;
@@ -7591,6 +7637,7 @@ int SendSetObjectSerial_First( DWORD dwObjectSerial )
 	smTRNAS_PLAYERINFO	TransPlayerInfo;
 
 	memcpy( &TransPlayerInfo.smCharInfo , &lpCurPlayer->smCharInfo , sizeof( smCHAR_INFO ) );
+	TransPlayerInfo.smCharInfo.lpMonInfo = nullptr;
 	TransPlayerInfo.size = sizeof( smTRNAS_PLAYERINFO );
 	TransPlayerInfo.code = smTRANSCODE_PLAYERINFO2;
 	TransPlayerInfo.dwObjectSerial = lpCurPlayer->dwObjectSerial;

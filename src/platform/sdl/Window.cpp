@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <cstdio>
 #include <deque>
@@ -16,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -39,6 +41,21 @@ struct WindowState
     std::size_t textLimit = 32767;
     std::size_t selectionStart = 0;
     std::size_t selectionEnd = 0;
+    std::thread::id ownerThread;
+};
+
+constexpr UINT SynchronousDispatchMessage = std::numeric_limits<UINT>::max();
+
+struct SynchronousDispatch
+{
+    HWND window = nullptr;
+    UINT message = WM_NULL;
+    WPARAM wParam = 0;
+    LPARAM lParam = 0;
+    std::mutex mutex;
+    std::condition_variable completedCondition;
+    bool completed = false;
+    LRESULT result = 0;
 };
 
 struct TimerState
@@ -122,6 +139,36 @@ void QueueMessageUnlocked(HWND window, UINT message, WPARAM wParam = 0, LPARAM l
     SDL_GetGlobalMouseState(&x, &y);
     queued.pt = {x, y};
     Host().messages.push_back(queued);
+}
+
+void CompleteSynchronousDispatch(const std::shared_ptr<SynchronousDispatch>& dispatch,
+                                 LRESULT result)
+{
+    {
+        std::lock_guard<std::mutex> lock(dispatch->mutex);
+        dispatch->result = result;
+        dispatch->completed = true;
+    }
+    dispatch->completedCondition.notify_one();
+}
+
+void CancelSynchronousDispatchesUnlocked(HWND window)
+{
+    auto& messages = Host().messages;
+    for (auto message = messages.begin(); message != messages.end();)
+    {
+        if (message->message != SynchronousDispatchMessage ||
+            (window && message->hwnd != window))
+        {
+            ++message;
+            continue;
+        }
+
+        std::unique_ptr<std::shared_ptr<SynchronousDispatch>> queuedDispatch(
+            reinterpret_cast<std::shared_ptr<SynchronousDispatch>*>(message->lParam));
+        CompleteSynchronousDispatch(*queuedDispatch, 0);
+        message = messages.erase(message);
+    }
 }
 
 WPARAM MouseButtonState()
@@ -730,6 +777,7 @@ HWND CreateWindow(const char* className, const char* title, DWORD style,
     state->visible = (style & WS_VISIBLE) != 0;
     state->childRectangle = {x, y, x + width, y + height};
     state->text = title ? title : "";
+    state->ownerThread = std::this_thread::get_id();
 
     RegisteredClass registeredClass{};
     const bool edit = std::strcmp(className, "EDIT") == 0;
@@ -800,6 +848,7 @@ BOOL DestroyWindow(HWND window)
         host.windows.erase(found);
         host.timers.erase(std::remove_if(host.timers.begin(), host.timers.end(),
             [window](const TimerState& timer) { return timer.window == window; }), host.timers.end());
+        CancelSynchronousDispatchesUnlocked(window);
         if (host.logicalFocus == window)
             host.logicalFocus = nullptr;
         if (host.mainWindow == window)
@@ -1125,6 +1174,25 @@ LRESULT DispatchMessage(const MSG* message)
 {
     if (!message || message->message == WM_QUIT)
         return 0;
+    if (message->message == SynchronousDispatchMessage)
+    {
+        std::unique_ptr<std::shared_ptr<SynchronousDispatch>> queuedDispatch(
+            reinterpret_cast<std::shared_ptr<SynchronousDispatch>*>(message->lParam));
+        const std::shared_ptr<SynchronousDispatch> dispatch = *queuedDispatch;
+        WNDPROC procedure = nullptr;
+        {
+            auto& host = Host();
+            std::lock_guard<std::mutex> lock(host.mutex);
+            WindowState* state = FindWindowUnlocked(dispatch->window);
+            if (state)
+                procedure = state->procedure;
+        }
+        const LRESULT result = procedure
+            ? procedure(dispatch->window, dispatch->message, dispatch->wParam, dispatch->lParam)
+            : 0;
+        CompleteSynchronousDispatch(dispatch, result);
+        return result;
+    }
     if (message->message == WM_TIMER)
     {
         void* callback = nullptr;
@@ -1255,6 +1323,7 @@ BOOL AdjustWindowRect(RECT* rectangle, DWORD, BOOL)
 LRESULT SendMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
     WNDPROC procedure = nullptr;
+    std::thread::id ownerThread;
     {
         auto& host = Host();
         std::lock_guard<std::mutex> lock(host.mutex);
@@ -1262,9 +1331,39 @@ LRESULT SendMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
         if (!state)
             return 0;
         procedure = state->procedure;
+        ownerThread = state->ownerThread;
     }
-    return procedure ? procedure(window, message, wParam, lParam)
-                     : DefWindowProc(window, message, wParam, lParam);
+    if (ownerThread == std::this_thread::get_id())
+        return procedure ? procedure(window, message, wParam, lParam)
+                         : DefWindowProc(window, message, wParam, lParam);
+
+    auto dispatch = std::make_shared<SynchronousDispatch>();
+    dispatch->window = window;
+    dispatch->message = message;
+    dispatch->wParam = wParam;
+    dispatch->lParam = lParam;
+
+    auto* queuedDispatch = new std::shared_ptr<SynchronousDispatch>(dispatch);
+    {
+        auto& host = Host();
+        std::lock_guard<std::mutex> lock(host.mutex);
+        WindowState* state = FindWindowUnlocked(window);
+        if (!state || state->ownerThread != ownerThread)
+        {
+            delete queuedDispatch;
+            return 0;
+        }
+        QueueMessageUnlocked(window, SynchronousDispatchMessage, 0,
+                             reinterpret_cast<LPARAM>(queuedDispatch));
+    }
+
+    SDL_Event wakeEvent{};
+    wakeEvent.type = SDL_USEREVENT;
+    SDL_PushEvent(&wakeEvent);
+
+    std::unique_lock<std::mutex> lock(dispatch->mutex);
+    dispatch->completedCondition.wait(lock, [&dispatch] { return dispatch->completed; });
+    return dispatch->result;
 }
 
 std::uintptr_t SetTimer(HWND window, std::uintptr_t timerId, UINT intervalMilliseconds,
@@ -1397,6 +1496,7 @@ void PristonShutdownPortableWindowHost()
             if (entry.second->native)
                 windows.push_back(entry.second->native);
         host.windows.clear();
+        CancelSynchronousDispatchesUnlocked(nullptr);
         host.messages.clear();
         host.timers.clear();
         host.mainWindow = nullptr;

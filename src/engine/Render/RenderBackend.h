@@ -22,6 +22,7 @@ namespace Render
 		// occluded by what was already drawn this frame (e.g. a depth-cleared
 		// portrait pass that must sit on top of the stage).
 		virtual void ClearDepth() = 0;
+		virtual void SetScissorRect(bool enabled, int left, int top, int right, int bottom) = 0;
 		virtual void EndFrame() = 0;
 	};
 }
