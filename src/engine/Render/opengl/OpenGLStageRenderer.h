@@ -32,12 +32,11 @@ namespace Render
 
 		// GPU-skinned draw: transforms each vertex by uBones[boneIndex] in the vertex
 		// shader. 'palette' is boneCount * 16 floats (row-major; see
-		// BuildBonePaletteMatrix). vertexBuffer/indexBuffer are GL buffer objects of
-		// SkinnedVertex / unsigned int built by OpenGLActorResources.
+		// BuildBonePaletteMatrix). The actor resource owns a VAO with the immutable
+		// SkinnedVertex/index-buffer input contract.
 		void DrawSkinned(
 			OpenGLRenderBackend *context,
-			GLuint vertexBuffer,
-			GLuint indexBuffer,
+			GLuint vertexArray,
 			const std::vector<MeshBatch> &batches,
 			const float *palette,
 			const ActorBoneLighting *boneLighting,
@@ -75,9 +74,6 @@ namespace Render
 	  }
 
 	  GLuint program_;
-	  GLint positionAttribute_;
-	  GLint colorAttribute_;
-	  GLint texCoordAttributes_[kMaxMaterialTextureStages];
 	  GLuint stageConstantsBuffer_;
 	  GLuint bonePaletteBuffer_;
 	  GLuint actorLightingBuffer_;
@@ -85,10 +81,6 @@ namespace Render
 	  // Skinning program consumes the same StageConstants uniform block and the
 	  // shared 128-matrix actor palette contract.
 	  GLuint skinnedProgram_;
-	  GLint skinnedPositionAttribute_;
-	  GLint skinnedNormalAttribute_;
-	  GLint skinnedBoneIndexAttribute_;
-	  GLint skinnedTexCoordAttributes_[kMaxMaterialTextureStages];
 	};
 
 }

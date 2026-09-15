@@ -159,8 +159,12 @@ namespace Render
 			{
 				stageRenderer_.DrawSkinned(
 					backend_.Context(),
+#if defined(PRISTON_RENDER_OPENGL)
+					resource.SkinnedVertexArray(),
+#else
 					resource.SkinnedVertexBuffer(),
 					resource.SkinnedIndexBuffer(),
+#endif
 					resource.SkinnedBatches(),
 					resource.PaletteData(),
 					resource.BoneLightingData(),

@@ -30,6 +30,7 @@ namespace Render
 
 		int Width() const { return width_; }
 		int Height() const { return height_; }
+		unsigned int DefaultVertexArray() const { return vertexArray_; }
 
 	private:
 		unsigned int vertexArray_ = 0;

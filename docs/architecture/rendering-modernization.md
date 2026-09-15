@@ -259,6 +259,19 @@ limites e reduzir qualidade antes de ultrapassar persistentemente o orçamento.
 Somente medições numa GPU suportada podem sustentar uma afirmação de ganho de
 FPS.
 
+Em 2026-09-15, um microbenchmark OpenGL 3.3 core na NVIDIA GeForce GTX 1050 Ti
+(driver 580.178.04) executou cinco amostras alternadas após aquecimento, com 12
+frames de 1.000 draws e `glFinish` ao final de cada amostra. Reconfigurar e
+desabilitar os 10 atributos do cenário em cada draw teve mediana de 4,861 ms;
+usar um VAO já preparado por recurso teve mediana de 1,143 ms. O runtime passou
+a conservar esse layout nos recursos de cenário e atores. Este resultado mede
+somente o custo isolado de submissão/execução desse padrão, não FPS do jogo.
+
+No mesmo ensaio, trocar a sobrescrita do UBO pequeno por regiões paginadas com
+`glBindBufferRange` aumentou a mediana de 4,414 ms para 48,447 ms. Essa tentativa
+foi rejeitada e não integra o runtime; o dado fica registrado para impedir que a
+mesma hipótese seja reaplicada sem um perfil diferente de hardware/carga.
+
 ## Sequência de entrega
 
 1. telemetria de CPU/draw calls e cenas reproduzíveis;

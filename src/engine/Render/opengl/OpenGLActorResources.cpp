@@ -1,5 +1,7 @@
 #include "Render/opengl/OpenGLActorResources.h"
 
+#include "Render/opengl/OpenGLVertexArray.h"
+
 namespace Priston
 {
 namespace Render
@@ -36,6 +38,7 @@ namespace Render
 		lastFrameInfoStart_(0),
 		lastFrameInfoEnd_(0),
 		skinned_(false),
+		skinnedVertexArray_(0),
 		skinnedVertexBuffer_(0),
 		skinnedIndexBuffer_(0),
 		skinnedIndexCount_(0),
@@ -56,10 +59,13 @@ namespace Render
 		batchTextures_.clear();
 		resolvedTextures_.clear();
 		animatedBatchIndices_.clear();
+		if(skinnedVertexArray_)
+			glDeleteVertexArrays(1, &skinnedVertexArray_);
 		if(skinnedVertexBuffer_)
 			glDeleteBuffers(1, &skinnedVertexBuffer_);
 		if(skinnedIndexBuffer_)
 			glDeleteBuffers(1, &skinnedIndexBuffer_);
+		skinnedVertexArray_ = 0;
 		skinnedVertexBuffer_ = 0;
 		skinnedIndexBuffer_ = 0;
 		skinnedBatches_.clear();
@@ -89,10 +95,13 @@ namespace Render
 	bool OpenGLActorResources::BuildSkinnedStatic(smPAT3D &pattern)
 	{
 		paletteOverflow_ = false;
+		if(skinnedVertexArray_)
+			glDeleteVertexArrays(1, &skinnedVertexArray_);
 		if(skinnedVertexBuffer_)
 			glDeleteBuffers(1, &skinnedVertexBuffer_);
 		if(skinnedIndexBuffer_)
 			glDeleteBuffers(1, &skinnedIndexBuffer_);
+		skinnedVertexArray_ = 0;
 		skinnedVertexBuffer_ = 0;
 		skinnedIndexBuffer_ = 0;
 		skinnedBatches_.clear();
@@ -108,19 +117,36 @@ namespace Render
 			return false;
 
 		glGenBuffers(1, &skinnedVertexBuffer_);
+		glGenBuffers(1, &skinnedIndexBuffer_);
+		if(!skinnedVertexBuffer_ || !skinnedIndexBuffer_ ||
+			!CreateSkinnedVertexArray(skinnedVertexBuffer_, skinnedIndexBuffer_, &skinnedVertexArray_))
+		{
+			if(skinnedVertexArray_)
+				glDeleteVertexArrays(1, &skinnedVertexArray_);
+			if(skinnedVertexBuffer_)
+				glDeleteBuffers(1, &skinnedVertexBuffer_);
+			if(skinnedIndexBuffer_)
+				glDeleteBuffers(1, &skinnedIndexBuffer_);
+			skinnedVertexArray_ = 0;
+			skinnedVertexBuffer_ = 0;
+			skinnedIndexBuffer_ = 0;
+			return false;
+		}
+
+		GLint previousVertexArray = 0;
+		GLint previousVertexBuffer = 0;
+		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVertexArray);
+		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousVertexBuffer);
+		glBindVertexArray(skinnedVertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, skinnedVertexBuffer_);
 		glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(SkinnedVertex)),
 			vertices.data(), GL_STATIC_DRAW);
 
-		glGenBuffers(1, &skinnedIndexBuffer_);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, skinnedIndexBuffer_);
 		glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned int)),
 			indices.data(), GL_STATIC_DRAW);
-
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-		if(!skinnedVertexBuffer_ || !skinnedIndexBuffer_)
-			return false;
+		glBindVertexArray(static_cast<GLuint>(previousVertexArray));
+		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousVertexBuffer));
 
 		skinnedIndexCount_ = static_cast<unsigned int>(indices.size());
 		paletteData_.assign(bones_.size() * 16, 0.0f);

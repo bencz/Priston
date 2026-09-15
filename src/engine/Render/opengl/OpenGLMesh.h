@@ -33,10 +33,12 @@ namespace Render
 
 		GLuint VertexBuffer() const { return vertexBuffer_; }
 		GLuint IndexBuffer() const { return indexBuffer_; }
-		bool HasGpuBuffers() const { return vertexBuffer_ != 0 && indexBuffer_ != 0; }
+		GLuint VertexArray() const { return vertexArray_; }
+		bool HasGpuBuffers() const { return vertexArray_ != 0 && vertexBuffer_ != 0 && indexBuffer_ != 0; }
 
 	private:
 		std::vector<MeshBatch> batches_;
+		GLuint vertexArray_;
 		GLuint vertexBuffer_;
 		GLuint indexBuffer_;
 		unsigned int vertexCount_;

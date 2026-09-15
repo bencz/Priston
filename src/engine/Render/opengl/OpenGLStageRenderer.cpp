@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "Log/Log.h"
+#include "Render/opengl/OpenGLVertexArray.h"
 #include "smLib3d/smType.h"
 
 namespace
@@ -499,21 +500,11 @@ namespace Render
 {
 		OpenGLStageRenderer::OpenGLStageRenderer() :
 			program_(0),
-			positionAttribute_(-1),
-			colorAttribute_(-1),
 			stageConstantsBuffer_(0),
 			bonePaletteBuffer_(0),
 			actorLightingBuffer_(0),
-			skinnedProgram_(0),
-			skinnedPositionAttribute_(-1),
-			skinnedNormalAttribute_(-1),
-			skinnedBoneIndexAttribute_(-1)
+			skinnedProgram_(0)
 		{
-			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-			{
-				texCoordAttributes_[stage] = -1;
-				skinnedTexCoordAttributes_[stage] = -1;
-			}
 		}
 
 	OpenGLStageRenderer::~OpenGLStageRenderer()
@@ -578,27 +569,26 @@ namespace Render
 			return false;
 		}
 
-		positionAttribute_ = glGetAttribLocation(program_, "aPosition");
-		colorAttribute_ = glGetAttribLocation(program_, "aLight");
-		skinnedPositionAttribute_ = glGetAttribLocation(skinnedProgram_, "aPosition");
-		skinnedNormalAttribute_ = glGetAttribLocation(skinnedProgram_, "aNormal");
-		skinnedBoneIndexAttribute_ = glGetAttribLocation(skinnedProgram_, "aBoneIndex");
-		bool completeInterface = positionAttribute_ >= 0 && colorAttribute_ >= 0 &&
-			skinnedPositionAttribute_ >= 0 && skinnedNormalAttribute_ >= 0 &&
-			skinnedBoneIndexAttribute_ >= 0;
+		bool completeInterface =
+			glGetAttribLocation(program_, "aPosition") == static_cast<GLint>(OpenGLVertexAttribute::WorldPosition) &&
+			glGetAttribLocation(program_, "aLight") == static_cast<GLint>(OpenGLVertexAttribute::WorldLight) &&
+			glGetAttribLocation(skinnedProgram_, "aPosition") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedPosition) &&
+			glGetAttribLocation(skinnedProgram_, "aNormal") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedNormal) &&
+			glGetAttribLocation(skinnedProgram_, "aBoneIndex") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedBoneIndex);
 		GLint stageSamplers[kMaxMaterialTextureStages] = {};
 		GLint skinnedSamplers[kMaxMaterialTextureStages] = {};
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			char name[32];
 			snprintf(name, sizeof(name), "aTexCoord%u", stage);
-			texCoordAttributes_[stage] = glGetAttribLocation(program_, name);
-			skinnedTexCoordAttributes_[stage] = glGetAttribLocation(skinnedProgram_, name);
+			const GLint texCoordAttribute = glGetAttribLocation(program_, name);
+			const GLint skinnedTexCoordAttribute = glGetAttribLocation(skinnedProgram_, name);
 			snprintf(name, sizeof(name), "uTexture[%u]", stage);
 			stageSamplers[stage] = glGetUniformLocation(program_, name);
 			skinnedSamplers[stage] = glGetUniformLocation(skinnedProgram_, name);
-			completeInterface = completeInterface && texCoordAttributes_[stage] >= 0 &&
-				skinnedTexCoordAttributes_[stage] >= 0 &&
+			completeInterface = completeInterface &&
+				texCoordAttribute == static_cast<GLint>(OpenGLVertexAttribute::WorldTexCoord + stage) &&
+				skinnedTexCoordAttribute == static_cast<GLint>(OpenGLVertexAttribute::SkinnedTexCoord + stage) &&
 				stageSamplers[stage] >= 0 && skinnedSamplers[stage] >= 0;
 		}
 		if(!completeInterface)
@@ -668,7 +658,7 @@ namespace Render
 		skinnedProgram_ = 0;
 	}
 
-	void OpenGLStageRenderer::Draw(OpenGLRenderBackend *, const OpenGLMesh &mesh,
+	void OpenGLStageRenderer::Draw(OpenGLRenderBackend *context, const OpenGLMesh &mesh,
 		const StageShaderConstants &constants, const FramePointLights &frameLights,
 		DWORD renderTime,
 		bool depthWriteEnabled,
@@ -691,26 +681,7 @@ namespace Render
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);
 
-		if (mesh.HasGpuBuffers())
-		{
-			glBindBuffer(GL_ARRAY_BUFFER, mesh.VertexBuffer());
-			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.IndexBuffer());
-		}
-		else
-		{
-			glBindBuffer(GL_ARRAY_BUFFER, 0);
-			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-		}
-		glEnableVertexAttribArray((GLuint)positionAttribute_);
-		glEnableVertexAttribArray((GLuint)colorAttribute_);
-		glVertexAttribPointer((GLuint)positionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, x)));
-		glVertexAttribPointer((GLuint)colorAttribute_, 4, GL_SHORT, GL_FALSE, sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, light)));
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			glEnableVertexAttribArray(static_cast<GLuint>(texCoordAttributes_[stage]));
-			glVertexAttribPointer(static_cast<GLuint>(texCoordAttributes_[stage]), 2, GL_FLOAT, GL_FALSE,
-				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, uv) + stage * sizeof(float) * 2));
-		}
+		glBindVertexArray(mesh.VertexArray());
 
 		const std::vector<MeshBatch> &batches = mesh.Batches();
 		if (batches.empty())
@@ -727,12 +698,7 @@ namespace Render
 			++statistics_.submittedDraws;
 			statistics_.submittedTriangles += mesh.IndexCount() / 3;
 			glDrawElements(GL_TRIANGLES, (GLsizei)mesh.IndexCount(), GL_UNSIGNED_INT, indexOffset);
-			glDisableVertexAttribArray((GLuint)positionAttribute_);
-			glDisableVertexAttribArray((GLuint)colorAttribute_);
-			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-				glDisableVertexAttribArray(static_cast<GLuint>(texCoordAttributes_[stage]));
-			glBindBuffer(GL_ARRAY_BUFFER, 0);
-			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+			glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 			glBindBuffer(GL_UNIFORM_BUFFER, 0);
 			glUseProgram(0);
 			return;
@@ -837,20 +803,14 @@ namespace Render
 
 		glDepthMask(GL_TRUE);
 		glDisable(GL_CULL_FACE);
-		glDisableVertexAttribArray((GLuint)positionAttribute_);
-		glDisableVertexAttribArray((GLuint)colorAttribute_);
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-			glDisableVertexAttribArray(static_cast<GLuint>(texCoordAttributes_[stage]));
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glUseProgram(0);
 	}
 
 	void OpenGLStageRenderer::DrawSkinned(
-		OpenGLRenderBackend *,
-		GLuint vertexBuffer,
-		GLuint indexBuffer,
+		OpenGLRenderBackend *context,
+		GLuint vertexArray,
 		const std::vector<MeshBatch> &batches,
 		const float *palette,
 		const ActorBoneLighting *boneLighting,
@@ -863,7 +823,7 @@ namespace Render
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
 		if(!skinnedProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
-			!actorLightingBuffer_ || !vertexBuffer || !indexBuffer || batches.empty() ||
+			!actorLightingBuffer_ || !vertexArray || batches.empty() ||
 			!palette || !boneLighting || boneCount <= 0)
 			return;
 
@@ -873,13 +833,13 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LEQUAL);
 		glUseProgram(skinnedProgram_);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
 		UploadUniformBuffer(bonePaletteBuffer_, palette,
 			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
 		UploadUniformBuffer(actorLightingBuffer_, boneLighting,
 			static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)), &statistics_, true);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
 		StageShaderConstants actorConstants = constants;
 		statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
 		statistics_.pointLightsSelected += SelectBatchPointLights(
@@ -887,20 +847,7 @@ namespace Render
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);
 
-		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-		glEnableVertexAttribArray((GLuint)skinnedPositionAttribute_);
-		glEnableVertexAttribArray((GLuint)skinnedNormalAttribute_);
-		glEnableVertexAttribArray((GLuint)skinnedBoneIndexAttribute_);
-		glVertexAttribPointer((GLuint)skinnedPositionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(SkinnedVertex), (const void *)offsetof(SkinnedVertex, position));
-		glVertexAttribPointer((GLuint)skinnedNormalAttribute_, 4, GL_FLOAT, GL_FALSE, sizeof(SkinnedVertex), (const void *)offsetof(SkinnedVertex, normal));
-		glVertexAttribPointer((GLuint)skinnedBoneIndexAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(SkinnedVertex), (const void *)offsetof(SkinnedVertex, boneIndex));
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			glEnableVertexAttribArray(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]));
-			glVertexAttribPointer(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]), 2, GL_FLOAT, GL_FALSE,
-				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, uv) + stage * sizeof(float) * 2));
-		}
+		glBindVertexArray(vertexArray);
 
 		GLuint boundTextures[kMaxMaterialTextureStages];
 		for(GLuint &texture : boundTextures)
@@ -994,13 +941,7 @@ namespace Render
 
 		glDepthMask(GL_TRUE);
 		glDisable(GL_CULL_FACE);
-		glDisableVertexAttribArray((GLuint)skinnedPositionAttribute_);
-		glDisableVertexAttribArray((GLuint)skinnedNormalAttribute_);
-		glDisableVertexAttribArray((GLuint)skinnedBoneIndexAttribute_);
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-			glDisableVertexAttribArray(static_cast<GLuint>(skinnedTexCoordAttributes_[stage]));
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glUseProgram(0);
 	}

@@ -55,6 +55,7 @@ namespace Render
 		bool IsSkinned() const { return skinned_; }
 		GLuint SkinnedVertexBuffer() const { return skinnedVertexBuffer_; }
 		GLuint SkinnedIndexBuffer() const { return skinnedIndexBuffer_; }
+		GLuint SkinnedVertexArray() const { return skinnedVertexArray_; }
 		const std::vector<MeshBatch> &SkinnedBatches() const { return skinnedBatches_; }
 		const float *PaletteData() const { return paletteData_.empty() ? 0 : &paletteData_[0]; }
 		const ActorBoneLighting *BoneLightingData() const { return boneLighting_.empty() ? 0 : boneLighting_.data(); }
@@ -87,6 +88,7 @@ namespace Render
 
 	  // GPU skinning state (animated-actor Update path).
 	  bool skinned_;
+	  GLuint skinnedVertexArray_;
 	  GLuint skinnedVertexBuffer_;
 	  GLuint skinnedIndexBuffer_;
 	  unsigned int skinnedIndexCount_;

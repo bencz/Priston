@@ -55,7 +55,8 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
         Render/opengl/OpenGLStageResources.cpp
         Render/opengl/OpenGLTextureCache.cpp
         Render/opengl/OpenGLUiRenderer.cpp
-        Render/opengl/OpenGLUiTextureCache.cpp)
+        Render/opengl/OpenGLUiTextureCache.cpp
+        Render/opengl/OpenGLVertexArray.cpp)
     target_link_libraries(PristonEngine PUBLIC
         SDL2::SDL2
         OpenGL::GL
