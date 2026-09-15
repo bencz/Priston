@@ -572,6 +572,8 @@ namespace Render
 			glDepthMask(depthWriteEnabled ? GL_TRUE : GL_FALSE);
 			SetBlendState(SMMAT_BLEND_NONE);
 			const void *indexOffset = nullptr;
+			++statistics_.submittedDraws;
+			statistics_.submittedTriangles += mesh.IndexCount() / 3;
 			glDrawElements(GL_TRIANGLES, (GLsizei)mesh.IndexCount(), GL_UNSIGNED_INT, indexOffset);
 			glDisableVertexAttribArray((GLuint)positionAttribute_);
 			glDisableVertexAttribArray((GLuint)colorAttribute_);
@@ -637,6 +639,7 @@ namespace Render
 					glEnable(GL_CULL_FACE);
 
 				const void *indexOffset = reinterpret_cast<const void *>(static_cast<size_t>(batch.firstIndex) * sizeof(unsigned int));
+				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 
@@ -645,6 +648,7 @@ namespace Render
 					textureUniforms_, textureStageUniforms_, opacityStage))
 				{
 					SetBlendState(SMMAT_BLEND_ALPHA);
+					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 				}
@@ -755,6 +759,7 @@ namespace Render
 					glEnable(GL_CULL_FACE);
 
 				const void *indexOffset = (const void *)((size_t)batch.firstIndex * sizeof(unsigned int));
+				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 
@@ -763,6 +768,7 @@ namespace Render
 					skinnedTextureUniforms_, skinnedTextureStageUniforms_, opacityStage))
 				{
 					SetBlendState(SMMAT_BLEND_ALPHA);
+					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 				}

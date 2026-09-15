@@ -2,6 +2,7 @@
 #include "Log/Log.h"
 #pragma once
 
+#include <chrono>
 #include <vector>
 #include <unordered_map>
 #include <algorithm>
@@ -130,6 +131,9 @@ namespace Render
 		bool BeginFrame(int width, int height, const float clearColor[4])
 		{
 			stageRenderer_.ResetStatistics();
+			stageSubmissions_ = 0;
+			actorSubmissions_ = 0;
+			statisticsFrameStart_ = std::chrono::steady_clock::now();
 			if(!backend_.BeginFrame())
 				return false;
 			return filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
@@ -138,6 +142,7 @@ namespace Render
 		void DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
 			DWORD renderTime, bool depthWriteEnabled)
 		{
+			++stageSubmissions_;
 			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, renderTime,
 				depthWriteEnabled, &resource.BatchTextures());
 		}
@@ -145,6 +150,7 @@ namespace Render
 			void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 				DWORD renderTime, bool depthWriteEnabled)
 			{
+				++actorSubmissions_;
 				// Animated actors use the GPU-skinned path (static geometry + per-frame
 				// bone palette); other actor resources keep the CPU-built mesh path.
 				// The call is identical for D3D11 and OpenGL (the getters/DrawSkinned
@@ -203,18 +209,52 @@ namespace Render
 
 		void EndFrame(int width, int height)
 		{
-			static const bool reportStatistics = std::getenv("PRISTON_RENDER_STATS") != nullptr;
-			if (reportStatistics && ++statisticsFrames_ % 120 == 0)
-			{
-				const auto &stats = stageRenderer_.Statistics();
-				Log::getInstance()->output(LOG_DEBUG, "Render statistics: tested=%llu rejected=%llu submittedTris=%llu textureBytes=%llu", static_cast<unsigned long long>(stats.testedBatches),
-										   static_cast<unsigned long long>(stats.rejectedBatches), static_cast<unsigned long long>(stats.submittedTriangles), static_cast<unsigned long long>(textureCache_.ResidentBytes()));
-			}
-
 			filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
 			// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
 			// off — so the HUD sits on top of the 3D + post passes, before Present.
+			const std::size_t uiCommands = pendingUi_.commands.size();
 			DrawPendingUi(width, height);
+
+			static const bool reportStatistics = std::getenv("PRISTON_RENDER_STATS") != nullptr;
+			if(reportStatistics)
+			{
+				const auto elapsed = std::chrono::steady_clock::now() - statisticsFrameStart_;
+				const double renderMs = std::chrono::duration<double, std::milli>(elapsed).count();
+				const DrawStatistics &stats = stageRenderer_.Statistics();
+				statisticsTestedBatches_ += stats.testedBatches;
+				statisticsRejectedBatches_ += stats.rejectedBatches;
+				statisticsSubmittedDraws_ += stats.submittedDraws;
+				statisticsSubmittedTriangles_ += stats.submittedTriangles;
+				statisticsStageSubmissions_ += stageSubmissions_;
+				statisticsActorSubmissions_ += actorSubmissions_;
+				statisticsUiCommands_ += uiCommands;
+				statisticsRenderMs_ += renderMs;
+				statisticsMaxRenderMs_ = std::max(statisticsMaxRenderMs_, renderMs);
+
+				constexpr unsigned int kStatisticsWindow = 120;
+				if(++statisticsFrames_ == kStatisticsWindow)
+				{
+					const double scale = 1.0 / static_cast<double>(statisticsFrames_);
+					Log::getInstance()->output(LOG_DEBUG,
+						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f uiCommands=%.2f textureBytes=%llu",
+						statisticsFrames_, statisticsRenderMs_ * scale, statisticsMaxRenderMs_,
+						statisticsStageSubmissions_ * scale, statisticsActorSubmissions_ * scale,
+						statisticsSubmittedDraws_ * scale, statisticsTestedBatches_ * scale,
+						statisticsRejectedBatches_ * scale, statisticsSubmittedTriangles_ * scale,
+						statisticsUiCommands_ * scale,
+						static_cast<unsigned long long>(textureCache_.ResidentBytes()));
+					statisticsFrames_ = 0;
+					statisticsTestedBatches_ = 0;
+					statisticsRejectedBatches_ = 0;
+					statisticsSubmittedDraws_ = 0;
+					statisticsSubmittedTriangles_ = 0;
+					statisticsStageSubmissions_ = 0;
+					statisticsActorSubmissions_ = 0;
+					statisticsUiCommands_ = 0;
+					statisticsRenderMs_ = 0.0;
+					statisticsMaxRenderMs_ = 0.0;
+				}
+			}
 			backend_.EndFrame();
 		}
 
@@ -397,6 +437,18 @@ namespace Render
 		ModernProjectedPrimitiveRenderer projectedPrimitiveRenderer_;
 		ModernTextureCache textureCache_;
 		unsigned int statisticsFrames_ = 0;
+		std::uint64_t stageSubmissions_ = 0;
+		std::uint64_t actorSubmissions_ = 0;
+		std::uint64_t statisticsTestedBatches_ = 0;
+		std::uint64_t statisticsRejectedBatches_ = 0;
+		std::uint64_t statisticsSubmittedDraws_ = 0;
+		std::uint64_t statisticsSubmittedTriangles_ = 0;
+		std::uint64_t statisticsStageSubmissions_ = 0;
+		std::uint64_t statisticsActorSubmissions_ = 0;
+		std::uint64_t statisticsUiCommands_ = 0;
+		double statisticsRenderMs_ = 0.0;
+		double statisticsMaxRenderMs_ = 0.0;
+		std::chrono::steady_clock::time_point statisticsFrameStart_{};
 		ModernUiRenderer uiRenderer_;
 		ModernUiTextureCache uiTextureCache_;
 		std::vector<const UiTexture *> uiTextures_;

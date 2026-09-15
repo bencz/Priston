@@ -58,6 +58,7 @@ namespace Render
 	{
 		std::uint64_t testedBatches = 0;
 		std::uint64_t rejectedBatches = 0;
+		std::uint64_t submittedDraws = 0;
 		std::uint64_t submittedTriangles = 0;
 	};
 

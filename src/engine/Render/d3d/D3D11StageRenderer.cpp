@@ -646,6 +646,8 @@ namespace Render
 			context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);
 			if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
 				return;
+			++statistics_.submittedDraws;
+			statistics_.submittedTriangles += mesh.IndexCount() / 3;
 			context->DrawIndexed(mesh.IndexCount(), 0, 0);
 			return;
 		}
@@ -736,6 +738,7 @@ namespace Render
 
 				if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
 					return;
+				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
@@ -749,6 +752,7 @@ namespace Render
 					memcpy(lastViews, views, sizeof(views));
 					if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
 						return;
+					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 				}
@@ -883,6 +887,7 @@ namespace Render
 
 				if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
 					return;
+				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
@@ -896,6 +901,7 @@ namespace Render
 					memcpy(lastViews, views, sizeof(views));
 					if(!UpdateStageConstants(context, constantBuffer_, drawConstants))
 						return;
+					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 				}
