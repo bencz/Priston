@@ -30,6 +30,7 @@ namespace Render
 
 		int Width() const { return width_; }
 		int Height() const { return height_; }
+		unsigned int SampleCount() const { return sampleCount_; }
 		unsigned int DefaultVertexArray() const { return vertexArray_; }
 
 	private:
@@ -40,6 +41,7 @@ namespace Render
 		bool vsync_;
 		int width_;
 		int height_;
+		unsigned int sampleCount_ = 1;
 	};
 }
 }

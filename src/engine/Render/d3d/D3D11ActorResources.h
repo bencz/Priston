@@ -23,6 +23,7 @@ namespace Render
 			ID3D11Device *device,
 			ID3D11DeviceContext *context,
 			smPAT3D &pattern,
+			const PatternObjectSelection &selection,
 			const POINT3D &position,
 			const POINT3D &angle,
 			const POINT3D &lightDirection,
@@ -70,7 +71,8 @@ namespace Render
 	  D3D11TextureCache *textureOwner_ = nullptr;
 	  bool UpdateTextures(ID3D11Device *device, ID3D11DeviceContext *context, const std::vector<MeshBatch> &batches, DWORD renderTime, D3D11TextureCache *textureCache, bool initializeAll);
 	  void MarkDirty();
-	  bool BuildSkinnedStatic(ID3D11Device *device, smPAT3D &pattern);
+	  bool BuildSkinnedStatic(ID3D11Device *device, smPAT3D &pattern,
+		  const PatternObjectSelection &selection);
 	  void GatherPalette(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
 		  const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern);
 
@@ -99,6 +101,8 @@ namespace Render
 	  float renderScale_ = 1.0f;
 	  smPAT3D *skinnedPattern_;
 	  smPAT3D *cpuPattern_ = nullptr;
+	  PatternObjectSelection topologySelection_{};
+	  bool topologySelectionValid_ = false;
 	  bool paletteOverflow_ = false;
 	  float lastRenderScale_ = 1.0f;
 	};

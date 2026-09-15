@@ -30,7 +30,8 @@ namespace
 {
 int DrawLegacyObject(smOBJ3D* object, const POINT3D* camera, const POINT3D* cameraAngle);
 int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
-    const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo);
+    const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo,
+    const Priston::Render::PatternObjectSelection* selection = nullptr);
 int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix = nullptr);
 int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
@@ -62,14 +63,7 @@ int DrawSelectedPatternObjects(smPAT3D* pattern, POINT3D* camera, POINT3D* angle
     if(!pattern || !camera || !angle || !nodeNames || nodeCount <= 0)
         return FALSE;
 
-    if(pattern->smMaterialGroup)
-        smRender.SetMaterialGroup(pattern->smMaterialGroup);
-    if(talkPattern)
-        pattern->SetFrame(pattern->Frame, talkPattern, frameInfo);
-    else
-        pattern->SetFrame(pattern->Frame, frameInfo);
-
-    int rendered = 0;
+    Priston::Render::PatternObjectSelection selection;
     for(int nameIndex = 0; nameIndex < nodeCount; ++nameIndex)
     {
         if(!nodeNames[nameIndex])
@@ -78,10 +72,13 @@ int DrawSelectedPatternObjects(smPAT3D* pattern, POINT3D* camera, POINT3D* angle
         {
             smOBJ3D* object = pattern->obj3d[objectIndex];
             if(object && lstrcmpi(nodeNames[nameIndex], object->NodeName) == 0)
-                rendered += DrawLegacyObject(object, camera, angle) ? 1 : 0;
+                selection.Add(objectIndex);
         }
     }
-    return rendered;
+    if(selection.Empty())
+        return FALSE;
+
+    return DrawModernPattern(pattern, camera, angle, talkPattern, frameInfo, &selection);
 }
 }
 
@@ -151,12 +148,37 @@ constexpr DWORD kWhite = 0xffffffffu;
 
 struct BridgeState
 {
+    struct PatternResourceKey
+    {
+        smPAT3D* pattern = nullptr;
+        Priston::Render::PatternObjectSelection selection{};
+
+        bool operator==(const PatternResourceKey& other) const
+        {
+            return pattern == other.pattern && selection == other.selection;
+        }
+    };
+    struct PatternResourceKeyHash
+    {
+        std::size_t operator()(const PatternResourceKey& key) const
+        {
+            std::size_t hash = std::hash<smPAT3D*>{}(key.pattern);
+            hash ^= std::hash<std::uint64_t>{}(key.selection.words[0]) +
+                0x9e3779b97f4a7c15ull + (hash << 6u) + (hash >> 2u);
+            hash ^= std::hash<std::uint64_t>{}(key.selection.words[1]) +
+                0x9e3779b97f4a7c15ull + (hash << 6u) + (hash >> 2u);
+            return hash;
+        }
+    };
+
     Priston::Render::ModernRenderSystem* modern = nullptr;
     Priston::Render::UiDrawList* drawList = nullptr;
     RenderDevice* owner = nullptr;
     std::uint64_t generation = 0;
     std::unordered_map<smSTAGE_OBJ3D*, std::unique_ptr<Priston::Render::ModernActorResources>> stageObjects;
-    std::unordered_map<smPAT3D*, std::unique_ptr<Priston::Render::ModernActorResources>> patterns;
+    std::unordered_map<PatternResourceKey,
+        std::unique_ptr<Priston::Render::ModernActorResources>,
+        PatternResourceKeyHash> patterns;
     struct StageEntry
     {
         Priston::Render::StageMesh mesh;
@@ -267,11 +289,16 @@ void ClearStageObjectResources()
 
 void ReleasePatternResources(smPAT3D* pattern)
 {
-    const auto found = bridge.patterns.find(pattern);
-    if(found == bridge.patterns.end())
-        return;
-    found->second->Shutdown();
-    bridge.patterns.erase(found);
+    for(auto it = bridge.patterns.begin(); it != bridge.patterns.end();)
+    {
+        if(it->first.pattern != pattern)
+        {
+            ++it;
+            continue;
+        }
+        it->second->Shutdown();
+        it = bridge.patterns.erase(it);
+    }
 }
 
 void ReleaseStageResources(smSTAGE3D* stage)
@@ -470,15 +497,19 @@ const Priston::Render::FramePointLights& CaptureFramePointLights()
 }
 
 int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
-    const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
+    const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo,
+    const Priston::Render::PatternObjectSelection* requestedSelection)
 {
     if(!pattern || !camera || !cameraAngle || !bridge.modern || !bridge.owner)
         return FALSE;
 
     EnsureFrame();
-    auto found = bridge.patterns.find(pattern);
+    const Priston::Render::PatternObjectSelection selection = requestedSelection
+        ? *requestedSelection : Priston::Render::SelectAllPatternObjects(*pattern);
+    const BridgeState::PatternResourceKey key{pattern, selection};
+    auto found = bridge.patterns.find(key);
     if(found == bridge.patterns.end())
-        found = bridge.patterns.emplace(pattern,
+        found = bridge.patterns.emplace(key,
             std::make_unique<Priston::Render::ModernActorResources>()).first;
 
     const DWORD renderTime = static_cast<DWORD>(GetCurrentTime());
@@ -488,7 +519,7 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     const float renderScale = smRender.ObjectVertexScale
         ? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
         : 1.0f;
-    if(!bridge.modern->UpdateActorResources(resource, *pattern, pattern->Posi,
+    if(!bridge.modern->UpdateActorResources(resource, *pattern, selection, pattern->Posi,
         pattern->Angle, lightDirection, renderScale, frameInfo, talkPattern, renderTime))
         return FALSE;
 

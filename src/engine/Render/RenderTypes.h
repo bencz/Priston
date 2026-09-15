@@ -212,6 +212,7 @@ namespace Render
 		bool UpdateActorResources(
 			ModernActorResources &resource,
 			smPAT3D &pattern,
+			const PatternObjectSelection &selection,
 			const POINT3D &position,
 			const POINT3D &angle,
 			const POINT3D &lightDirection,
@@ -221,7 +222,7 @@ namespace Render
 			DWORD renderTime)
 		{
 			resource.SetRenderScale(renderScale);
-			return resource.Update(backend_.Device(), backend_.Context(), pattern, position, angle,
+			return resource.Update(backend_.Device(), backend_.Context(), pattern, selection, position, angle,
 				lightDirection, frameInfo, talkPattern, renderTime, &textureCache_);
 		}
 
@@ -450,7 +451,7 @@ namespace Render
 		{
 			if(width <= 0 || height <= 0)
 				return 1.0f;
-			constexpr float kProbeRadius = 3.0f;
+			constexpr float kProbeRadius = 4.0f;
 			const float left = centerX - kProbeRadius;
 			const float right = centerX + kProbeRadius;
 			const float top = centerY - kProbeRadius;
@@ -469,8 +470,17 @@ namespace Render
 				probe[index].rhw = 1.0f;
 			}
 
-			const bool visible = projectedPrimitiveRenderer_.TestDepthVisibility(
-				backend_.Context(), key, probe, 6, width, height);
+			const float probePixelArea = (right - left) * (bottom - top);
+#if defined(PRISTON_RENDER_OPENGL)
+			const float expectedSamples = probePixelArea *
+				static_cast<float>(backend_.SampleCount());
+#else
+			const float expectedSamples = probePixelArea *
+				static_cast<float>(filterEffect_.SampleCount());
+#endif
+			const float coverage = projectedPrimitiveRenderer_.TestDepthVisibility(
+				backend_.Context(), key, probe, 6, width, height,
+				expectedSamples);
 			const auto now = std::chrono::steady_clock::now();
 			auto inserted = visibilityFades_.emplace(key, VisibilityFade{});
 			VisibilityFade &fade = inserted.first->second;
@@ -478,9 +488,10 @@ namespace Render
 				fade.lastUpdate = now;
 			const float elapsed = std::clamp(
 				std::chrono::duration<float>(now - fade.lastUpdate).count(), 0.0f, 0.1f);
-			const float response = visible ? 12.0f : 8.0f;
+			const float target = std::clamp(coverage, 0.0f, 1.0f);
+			const float response = target > fade.opacity ? 10.0f : 7.0f;
 			const float blend = 1.0f - std::exp(-response * elapsed);
-			fade.opacity += ((visible ? 1.0f : 0.0f) - fade.opacity) * blend;
+			fade.opacity += (target - fade.opacity) * blend;
 			fade.lastUpdate = now;
 			fade.lastUsedFrame = renderFrameIndex_;
 			return std::clamp(fade.opacity, 0.0f, 1.0f);

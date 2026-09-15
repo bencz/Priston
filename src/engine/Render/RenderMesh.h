@@ -17,6 +17,36 @@ namespace Render
 	// palette contract so actor eligibility cannot change with the selected API.
 	constexpr unsigned int kMaxSkinningBones = 128;
 
+	// Immutable object selection used by actor LODs. Model-index files select up
+	// to four named objects for their high/default/low representation; carrying
+	// that choice with the render resource avoids mutating a shared smPAT3D and
+	// keeps the static GPU mesh valid for the lifetime of its cache entry.
+	struct PatternObjectSelection
+	{
+		std::uint64_t words[2] = {};
+
+		bool Contains(int objectIndex) const
+		{
+			return objectIndex >= 0 && objectIndex < 128 &&
+				(words[static_cast<unsigned int>(objectIndex) >> 6u] &
+				 (std::uint64_t{1} << (static_cast<unsigned int>(objectIndex) & 63u))) != 0;
+		}
+		void Add(int objectIndex)
+		{
+			if(objectIndex >= 0 && objectIndex < 128)
+				words[static_cast<unsigned int>(objectIndex) >> 6u] |=
+					std::uint64_t{1} << (static_cast<unsigned int>(objectIndex) & 63u);
+		}
+		bool Empty() const { return words[0] == 0 && words[1] == 0; }
+		bool operator==(const PatternObjectSelection &other) const
+		{
+			return words[0] == other.words[0] && words[1] == other.words[1];
+		}
+		bool operator!=(const PatternObjectSelection &other) const { return !(*this == other); }
+	};
+
+	PatternObjectSelection SelectAllPatternObjects(const smPAT3D &pattern);
+
 	// Backend-neutral material state consumed by the modern renderer. Legacy
 	// smMATERIAL values are translated once while a mesh is built; OpenGL and
 	// D3D11 never interpret Direct3D 7/8 blend or texture-operation constants in
@@ -115,6 +145,7 @@ namespace Render
 	};
 
 	bool BuildSkinnedMeshSource(smPAT3D &pattern,
+		const PatternObjectSelection &selection,
 		std::vector<SkinnedVertex> *vertices,
 		std::vector<unsigned int> *indices,
 		std::vector<MeshBatch> *batches,
@@ -252,7 +283,8 @@ namespace Render
 		{
 			return vertices_.data();
 		}
-		bool BuildFromPattern(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
+		bool BuildFromPattern(smPAT3D &pattern, const PatternObjectSelection &selection,
+			const POINT3D &position, const POINT3D &angle,
 			const POINT3D &lightDirection, SMotionStEndInfo *frameInfo,
 			smPAT3D *talkPattern = nullptr);
 		bool BuildFromFixedPattern(smPAT3D &pattern, const POINT3D &lightDirection);

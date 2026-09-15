@@ -76,6 +76,8 @@ namespace Render
 		skinned_ = false;
 		skinnedPattern_ = 0;
 		cpuPattern_ = nullptr;
+		topologySelection_ = {};
+		topologySelectionValid_ = false;
 		paletteOverflow_ = false;
 		MarkDirty();
 	}
@@ -92,7 +94,8 @@ namespace Render
 		return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, initializeTextures);
 	}
 
-	bool OpenGLActorResources::BuildSkinnedStatic(smPAT3D &pattern)
+	bool OpenGLActorResources::BuildSkinnedStatic(smPAT3D &pattern,
+		const PatternObjectSelection &selection)
 	{
 		paletteOverflow_ = false;
 		if(skinnedVertexArray_)
@@ -112,7 +115,7 @@ namespace Render
 
 		std::vector<SkinnedVertex> vertices;
 		std::vector<unsigned int> indices;
-		if(!BuildSkinnedMeshSource(pattern, &vertices, &indices,
+		if(!BuildSkinnedMeshSource(pattern, selection, &vertices, &indices,
 			&skinnedBatches_, &bones_, &paletteOverflow_))
 			return false;
 
@@ -188,6 +191,7 @@ namespace Render
 		OpenGLRenderBackend *device,
 		OpenGLRenderBackend *context,
 		smPAT3D &pattern,
+		const PatternObjectSelection &selection,
 		const POINT3D &position,
 		const POINT3D &angle,
 		const POINT3D &lightDirection,
@@ -202,9 +206,12 @@ namespace Render
 		DWORD frameInfoStart = FrameInfoStart(frameInfo);
 		DWORD frameInfoEnd = FrameInfoEnd(frameInfo);
 
-		if (cpuPattern_ != &pattern && (!skinned_ || skinnedPattern_ != &pattern || !skinnedVertexBuffer_))
+		const bool topologyChanged = !topologySelectionValid_ ||
+			topologySelection_ != selection ||
+			(cpuPattern_ != &pattern && (!skinned_ || skinnedPattern_ != &pattern || !skinnedVertexBuffer_));
+		if (topologyChanged)
 		{
-			if (!BuildSkinnedStatic(pattern))
+			if (!BuildSkinnedStatic(pattern, selection))
 			{
 				skinned_ = false;
 				if (!paletteOverflow_)
@@ -219,6 +226,8 @@ namespace Render
 				skinnedPattern_ = &pattern;
 				cpuPattern_ = nullptr;
 			}
+			topologySelection_ = selection;
+			topologySelectionValid_ = true;
 			MarkDirty();
 		}
 		if (cpuPattern_ == &pattern)
@@ -229,7 +238,7 @@ namespace Render
 				|| !SamePoint(lastLightDirection_, lightDirection) || lastRenderScale_ != renderScale_ || talkPattern != nullptr;
 			if (changed)
 			{
-				if (!frameMesh_.BuildFromPattern(pattern, position, angle,
+				if (!frameMesh_.BuildFromPattern(pattern, selection, position, angle,
 					lightDirection, frameInfo, talkPattern))
 				{
 					return false;

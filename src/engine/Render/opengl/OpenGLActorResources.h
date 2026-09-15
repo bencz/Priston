@@ -25,6 +25,7 @@ namespace Render
 			OpenGLRenderBackend *device,
 			OpenGLRenderBackend *context,
 			smPAT3D &pattern,
+			const PatternObjectSelection &selection,
 			const POINT3D &position,
 			const POINT3D &angle,
 			const POINT3D &lightDirection,
@@ -69,7 +70,7 @@ namespace Render
 	  OpenGLTextureCache *textureOwner_ = nullptr;
 	  bool UpdateTextures(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const std::vector<MeshBatch> &batches, DWORD renderTime, OpenGLTextureCache *textureCache, bool initializeAll);
 	  void MarkDirty();
-	  bool BuildSkinnedStatic(smPAT3D &pattern);
+	  bool BuildSkinnedStatic(smPAT3D &pattern, const PatternObjectSelection &selection);
 	  void GatherPalette(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
 		  const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern);
 
@@ -99,6 +100,8 @@ namespace Render
 	  float renderScale_ = 1.0f;
 	  smPAT3D *skinnedPattern_;
 	  smPAT3D *cpuPattern_ = nullptr;
+	  PatternObjectSelection topologySelection_{};
+	  bool topologySelectionValid_ = false;
 	  bool paletteOverflow_ = false;
 	  float lastRenderScale_ = 1.0f;
 	};

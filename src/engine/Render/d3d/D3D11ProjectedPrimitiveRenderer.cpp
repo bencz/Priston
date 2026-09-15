@@ -387,14 +387,14 @@ float4 PSMain(VSOutput input) : SV_TARGET
 		}
 	}
 
-	bool D3D11ProjectedPrimitiveRenderer::TestDepthVisibility(
+	float D3D11ProjectedPrimitiveRenderer::TestDepthVisibility(
 		ID3D11DeviceContext *context, std::uint64_t key,
 		const ProjectedPrimitiveVertex *vertices, std::size_t count,
-		int width, int height)
+		int width, int height, float expectedSamples)
 	{
 		if(!device_ || !context || !vertices || count == 0 || count % 3 != 0 ||
-			width <= 0 || height <= 0)
-			return true;
+			width <= 0 || height <= 0 || expectedSamples <= 0.0f)
+			return 1.0f;
 
 		VisibilityQuery &query = visibilityQueries_[key];
 		query.lastUsedFrame = frameIndex_;
@@ -403,7 +403,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
 			D3D11_QUERY_DESC description = {};
 			description.Query = D3D11_QUERY_OCCLUSION;
 			if(FAILED(device_->CreateQuery(&description, &query.object)))
-				return true;
+				return 1.0f;
 		}
 
 		if(query.pending)
@@ -413,7 +413,9 @@ float4 PSMain(VSOutput input) : SV_TARGET
 				sizeof(samplesPassed), D3D11_ASYNC_GETDATA_DONOTFLUSH);
 			if(result == S_OK)
 			{
-				query.visible = samplesPassed != 0;
+				query.coverage = std::clamp(
+					static_cast<float>(samplesPassed) / query.normalizationSamples,
+					0.0f, 1.0f);
 				query.pending = false;
 			}
 		}
@@ -429,12 +431,13 @@ float4 PSMain(VSOutput input) : SV_TARGET
 			Draw(context, vertices, count, nullptr, state, UiBlendMode::Opaque,
 				UiDepthMode::Read, 0.0f, width, height, false);
 			context->End(query.object);
+			query.normalizationSamples = expectedSamples;
 			query.pending = true;
 			query.lastIssuedFrame = frameIndex_;
 			++issuedVisibilityQueries_;
 		}
 
-		return query.visible;
+		return query.coverage;
 	}
 
 	void D3D11ProjectedPrimitiveRenderer::Draw(ID3D11DeviceContext *context,

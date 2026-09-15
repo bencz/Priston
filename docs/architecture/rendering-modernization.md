@@ -72,6 +72,19 @@ skinning usam a posição mundial do ator como volume de seleção. Esse limite 
 avaliar as 64 luzes gerais mais as 64 luzes de objeto em todos os vértices de
 cada personagem.
 
+Os grupos `HighModel`, `DefaultModel` e `LowModel` dos arquivos de índice agora
+são seleções imutáveis associadas ao recurso GPU do ator. Cada variante é
+construída uma vez e reutilizada pelo cache; seus nós deixam de passar pelo
+desenho imediato e pelo recorte legado por objeto. Assim, o frustum não pode
+eliminar somente o tronco ou os membros de um NPC na lateral da tela enquanto a
+arma, enviada separadamente, continua visível.
+
+Os halos de lâmpadas consultam a profundidade de forma assíncrona e distribuída
+entre quadros. A consulta mede amostras cobertas em uma pequena área, normaliza
+pelo MSAA efetivamente ativo e alimenta uma transição temporal contínua. A
+passagem parcial atrás de paredes e outras bordas deixa de alternar uma resposta
+binária visível/oculta, sem introduzir leitura síncrona da GPU.
+
 A atenuação desta primeira integração reproduz o domínio de cor e a queda
 quadrática do renderer original. Normais, luz direcional, materiais físicos e
 sombras entram sobre esse contrato; eles não substituem as regras atuais de

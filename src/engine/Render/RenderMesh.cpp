@@ -292,12 +292,22 @@ namespace Priston
 {
 namespace Render
 {
+	PatternObjectSelection SelectAllPatternObjects(const smPAT3D &pattern)
+	{
+		PatternObjectSelection selection;
+		const int count = std::max(0, std::min(pattern.nObj3d, 128));
+		for(int objectIndex = 0; objectIndex < count; ++objectIndex)
+			selection.Add(objectIndex);
+		return selection;
+	}
+
 	void FillMeshBatchMaterial(MeshBatch *batch, smMATERIAL_GROUP *materialGroup, int materialIndex)
 	{
 		FillBatchMaterial(batch, materialGroup, materialIndex);
 	}
 
 	bool BuildSkinnedMeshSource(smPAT3D &pattern,
+		const PatternObjectSelection &selection,
 		std::vector<SkinnedVertex> *vertices,
 		std::vector<unsigned int> *indices,
 		std::vector<MeshBatch> *batches,
@@ -318,7 +328,7 @@ namespace Render
 		std::size_t cornerCapacity = 0;
 		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
 		{
-			if(!pattern.IsObjectSelected(objectIndex))
+			if(!selection.Contains(objectIndex))
 				continue;
 			const smOBJ3D *object = pattern.obj3d[objectIndex];
 			if(object && object->nFace > 0)
@@ -335,7 +345,7 @@ namespace Render
 
 		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
 		{
-			if(!pattern.IsObjectSelected(objectIndex))
+			if(!selection.Contains(objectIndex))
 				continue;
 			smOBJ3D *object = pattern.obj3d[objectIndex];
 			if(!object || !object->Vertex || !object->Face ||
@@ -897,7 +907,8 @@ namespace Render
 		batches_.clear();
 	}
 
-	bool ActorFrameMesh::BuildFromPattern(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle,
+	bool ActorFrameMesh::BuildFromPattern(smPAT3D &pattern, const PatternObjectSelection &selection,
+		const POINT3D &position, const POINT3D &angle,
 		const POINT3D &lightDirection, SMotionStEndInfo *frameInfo, smPAT3D *talkPattern)
 	{
 		Clear();
@@ -923,7 +934,7 @@ namespace Render
 		int currentMaterial = -1;
 		for(int objectIndex = 0; objectIndex < pattern.nObj3d; ++objectIndex)
 		{
-			if (!pattern.IsObjectSelected(objectIndex))
+			if (!selection.Contains(objectIndex))
 			{
 				continue;
 			}

@@ -132,6 +132,8 @@ namespace Render
 		GLint samples = 0;
 		glGetIntegerv(GL_SAMPLE_BUFFERS, &sampleBuffers);
 		glGetIntegerv(GL_SAMPLES, &samples);
+		sampleCount_ = sampleBuffers > 0 && samples > 0
+			? static_cast<unsigned int>(samples) : 1u;
 		Log::getInstance()->output(LOG_DEBUG,
 			"OpenGL framebuffer multisampling: buffers=%d samples=%d",
 			sampleBuffers, samples);
@@ -151,6 +153,7 @@ namespace Render
 			SDL_GL_DeleteContext(context_);
 		}
 		context_ = 0;
+		sampleCount_ = 1;
 		ownsContext_ = false;
 		window_ = 0;
 		width_ = 0;

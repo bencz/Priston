@@ -367,14 +367,14 @@ void main()
 		}
 	}
 
-	bool OpenGLProjectedPrimitiveRenderer::TestDepthVisibility(
+	float OpenGLProjectedPrimitiveRenderer::TestDepthVisibility(
 		OpenGLRenderBackend *context, std::uint64_t key,
 		const ProjectedPrimitiveVertex *vertices, std::size_t count,
-		int width, int height)
+		int width, int height, float expectedSamples)
 	{
 		if(!program_ || !vertices || count == 0 || count % 3 != 0 ||
-			width <= 0 || height <= 0)
-			return true;
+			width <= 0 || height <= 0 || expectedSamples <= 0.0f)
+			return 1.0f;
 
 		VisibilityQuery &query = visibilityQueries_[key];
 		query.lastUsedFrame = frameIndex_;
@@ -382,7 +382,7 @@ void main()
 		{
 			glGenQueries(1, &query.object);
 			if(!query.object)
-				return true;
+				return 1.0f;
 		}
 
 		if(query.pending)
@@ -393,7 +393,9 @@ void main()
 			{
 				GLuint samplesPassed = 0;
 				glGetQueryObjectuiv(query.object, GL_QUERY_RESULT, &samplesPassed);
-				query.visible = samplesPassed != 0;
+				query.coverage = std::clamp(
+					static_cast<float>(samplesPassed) / query.normalizationSamples,
+					0.0f, 1.0f);
 				query.pending = false;
 			}
 		}
@@ -406,17 +408,18 @@ void main()
 			ProjectedPrimitiveState state = {};
 			state.cullMode = CullMode::None;
 			glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-			glBeginQuery(GL_ANY_SAMPLES_PASSED, query.object);
+			glBeginQuery(GL_SAMPLES_PASSED, query.object);
 			Draw(context, vertices, count, nullptr, state, UiBlendMode::Opaque,
 				UiDepthMode::Read, 0.0f, width, height);
-			glEndQuery(GL_ANY_SAMPLES_PASSED);
+			glEndQuery(GL_SAMPLES_PASSED);
 			glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+			query.normalizationSamples = expectedSamples;
 			query.pending = true;
 			query.lastIssuedFrame = frameIndex_;
 			++issuedVisibilityQueries_;
 		}
 
-		return query.visible;
+		return query.coverage;
 	}
 
 	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *context,

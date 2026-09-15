@@ -22,9 +22,9 @@ namespace Render
 		void Shutdown();
 		void BeginFrame(std::uint64_t frameIndex);
 		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
-		bool TestDepthVisibility(ID3D11DeviceContext *context, std::uint64_t key,
+		float TestDepthVisibility(ID3D11DeviceContext *context, std::uint64_t key,
 			const ProjectedPrimitiveVertex *vertices, std::size_t count,
-			int width, int height);
+			int width, int height, float expectedSamples);
 		void Draw(ID3D11DeviceContext *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
@@ -48,7 +48,8 @@ namespace Render
 		{
 			ID3D11Query *object = nullptr;
 			bool pending = false;
-			bool visible = true;
+			float coverage = 1.0f;
+			float normalizationSamples = 1.0f;
 			std::uint64_t lastIssuedFrame = 0;
 			std::uint64_t lastUsedFrame = 0;
 		};

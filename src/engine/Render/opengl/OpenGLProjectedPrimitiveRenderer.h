@@ -24,9 +24,9 @@ namespace Render
 		void Shutdown();
 		void BeginFrame(std::uint64_t frameIndex);
 		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
-		bool TestDepthVisibility(OpenGLRenderBackend *context, std::uint64_t key,
+		float TestDepthVisibility(OpenGLRenderBackend *context, std::uint64_t key,
 			const ProjectedPrimitiveVertex *vertices, std::size_t count,
-			int width, int height);
+			int width, int height, float expectedSamples);
 		void Draw(OpenGLRenderBackend *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
@@ -54,7 +54,8 @@ namespace Render
 		{
 			GLuint object = 0;
 			bool pending = false;
-			bool visible = true;
+			float coverage = 1.0f;
+			float normalizationSamples = 1.0f;
 			std::uint64_t lastIssuedFrame = 0;
 			std::uint64_t lastUsedFrame = 0;
 		};

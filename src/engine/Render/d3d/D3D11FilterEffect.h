@@ -25,6 +25,7 @@ namespace Render
 		void SetBrightContrastAlpha(unsigned int alpha);
 		const FilterEffectSettings &Settings() const { return settings_; }
 		bool Ready() const { return ready_; }
+		UINT SampleCount() const { return sampleCount_; }
 
 	private:
 		bool ResizeSceneTarget(ID3D11Device *device, int width, int height);
