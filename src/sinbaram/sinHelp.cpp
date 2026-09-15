@@ -2048,7 +2048,9 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 			sinReadFileData(File);
 
 			//읽어들인 파일을 라인별루 버퍼에 저장한다 
-			sinReadFileDataDivide(&szHelpDocBuff[0][0],128,SizeW*8);
+			// The help box advances in 32-pixel cells and the font is about 8 pixels
+			// per stored byte (including each byte of a legacy double-byte glyph).
+			sinReadFileDataDivide(&szHelpDocBuff[0][0],128,SizeW*4);
 
 		
 			for(int t=0 ; t < 80 ; t++){
@@ -2482,27 +2484,70 @@ int cSINHELP::sinReadFileData(char *name)
 *-----------------------------------------------------------------------------*/	
 int cSINHELP::sinReadFileDataDivide(char *SaveBuf , int Linelen , int Size)
 {
+	if ( !SaveBuf || Linelen<=1 )
+		return FALSE;
 
-	int i, bufC=0,cnt=0,cnt2=0; 
-	char c;
-	int CheckByteFlag = 0;
-	int CountType = 0;
-	for(i=0; ; i++) {
+	constexpr int MaxLines = 100;
+	const int wrapLimit = Size>0 && Size<Linelen ? Size : Linelen-1;
+	memset( SaveBuf, 0, MaxLines*Linelen );
 
-		while(1) { 
-			c = szFileReadBuf2[cnt++]; 
-			
-			if(c==0) break;	
-			if(c==13) {
-				cnt++;		//13, 10이 캐리지리턴으로 같이 있음.
-				break;
-			}
-			SaveBuf[i*Linelen + bufC] = c; 
-			bufC++;
+	int outputLine = 0;
+	int inputOffset = 0;
+	const int inputCapacity = sizeof(szFileReadBuf2);
 
+	while ( inputOffset<inputCapacity && szFileReadBuf2[inputOffset] && outputLine<MaxLines )
+	{
+		const int lineStart = inputOffset;
+		while ( inputOffset<inputCapacity && szFileReadBuf2[inputOffset] &&
+			szFileReadBuf2[inputOffset]!='\r' && szFileReadBuf2[inputOffset]!='\n' )
+			inputOffset++;
+
+		int source = lineStart;
+		const int lineEnd = inputOffset;
+		if ( source==lineEnd )
+		{
+			outputLine++;
 		}
-		bufC = 0;
-		if(c==0) break;					//끝이면 끝
+		else
+		{
+			while ( source<lineEnd && outputLine<MaxLines )
+			{
+				const int remaining = lineEnd-source;
+				int copyLength = remaining<wrapLimit ? remaining : wrapLimit;
+
+				if ( remaining>wrapLimit )
+				{
+					int cursor = 0;
+					int lastSafe = 0;
+					int lastSpace = -1;
+					while ( cursor<copyLength )
+					{
+						int charBytes = CheckCode_2Byte(&szFileReadBuf2[source+cursor])==2 ? 2 : 1;
+						if ( source+cursor+charBytes>lineEnd || cursor+charBytes>copyLength )
+							break;
+						if ( charBytes==1 && szFileReadBuf2[source+cursor]==' ' )
+							lastSpace = cursor;
+						cursor += charBytes;
+						lastSafe = cursor;
+					}
+					copyLength = lastSpace>0 ? lastSpace : lastSafe;
+					if ( copyLength<=0 )
+						copyLength = 1;
+				}
+
+				memcpy( SaveBuf+outputLine*Linelen, szFileReadBuf2+source, copyLength );
+				SaveBuf[outputLine*Linelen+copyLength] = 0;
+				outputLine++;
+				source += copyLength;
+				while ( source<lineEnd && szFileReadBuf2[source]==' ' )
+					source++;
+			}
+		}
+
+		if ( inputOffset<inputCapacity && szFileReadBuf2[inputOffset]=='\r' )
+			inputOffset++;
+		if ( inputOffset<inputCapacity && szFileReadBuf2[inputOffset]=='\n' )
+			inputOffset++;
 	}
 	return TRUE;
 }

@@ -221,6 +221,8 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 	if( MatEachBox >= 0 )
 	{
 		renderDevice.BeginScene();
+		dsDrawColorBox( RGBA_MAKE( 8, 10, 12, 255 ), MidX-(w>>1)+4,
+			MidY-(h>>1)+4, w-8, h-8 );
 		dsDrawTexImage( MatEachBox , MidX-(w>>1), MidY-(h>>1), w,h, 255, 0 );
 		renderDevice.EndScene();
 	}
@@ -7488,8 +7490,10 @@ int smCHAR::Draw()
 		smRender.Color_R = cr;
 		smRender.Color_G = cg;
 		smRender.Color_B = cb;
+		smRender.Color_A = ca;
 		if ( nl ) 
 			smRender.smRendLight[0].Range=DarkLightRange;
+		smRender.DistortionMesh = FALSE;
 		return TRUE;
 	}
 
@@ -8253,6 +8257,11 @@ int smCHAR::DrawIceFoot(void)
 // 체력바 그리기
 int smCHAR::DrawStateBar( int x, int y )
 {
+	return DrawStateBar( x, y, STATE_BAR_WIDTH );
+}
+
+int smCHAR::DrawStateBar( int x, int y, int width )
+{
 	int Percent;
 	int	Percent2;
 	int	Percent3;
@@ -8276,7 +8285,8 @@ int smCHAR::DrawStateBar( int x, int y )
 	}
 
 	if ( smCharInfo.Life[1]==0 || ( !DisplayDebug && !EnableStateBar ) ) return NULL;
-	if (x<0 || (x + STATE_BAR_WIDTH) >= renderDevice.GetScreenWidth()) return NULL;
+	if (width<=0) return NULL;
+	if (x<0 || (x + width) >= renderDevice.GetScreenWidth()) return NULL;
 	if (y<0 || (y + STATE_BAR_HEIGHT) >= renderDevice.GetScreenHeight()) return NULL;
 
 	psSetDefaultRenderState();
@@ -8306,15 +8316,13 @@ int smCHAR::DrawStateBar( int x, int y )
 			128 , 16 , (float)Percent+4 , 0, 101 , 16, 255);
 	}
 */
-	float fSize;
-
-	fSize = (float)WinSizeX/800.0f;
-
-
-	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , STATE_BAR_WIDTH*fSize , STATE_BAR_HEIGHT*fSize, 128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
+	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , (float)width , STATE_BAR_HEIGHT,
+		128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
 
 	if ( smCharInfo.Life[0]>0 )
-		dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y , (float)(Percent+3)*fSize , STATE_BAR_HEIGHT*fSize, 128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );
+		dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y ,
+			(float)(Percent+3)*width/STATE_BAR_WIDTH , STATE_BAR_HEIGHT,
+			128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );
 
 	return TRUE;
 }

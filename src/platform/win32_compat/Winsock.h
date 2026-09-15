@@ -75,6 +75,8 @@ int PristonCloseSocket(SOCKET socket);
 int PristonIoctlSocket(SOCKET socket, long command, DWORD* value);
 int PristonGetSockOpt(SOCKET socket, int level, int option, char* value, int* size);
 SOCKET PristonAccept(SOCKET socket, struct sockaddr* address, int* size);
+int PristonRecv(SOCKET socket, char* buffer, int length, int flags);
+int PristonSend(SOCKET socket, const char* buffer, int length, int flags);
 PHOSTENT PristonGetHostByName(const char* name);
 char* PristonInetNtoa(IN_ADDR address);
 
@@ -86,5 +88,7 @@ char* PristonInetNtoa(IN_ADDR address);
 #define ioctlsocket PristonIoctlSocket
 #define getsockopt PristonGetSockOpt
 #define accept PristonAccept
+#define recv PristonRecv
+#define send PristonSend
 #define gethostbyname PristonGetHostByName
 #define inet_ntoa PristonInetNtoa

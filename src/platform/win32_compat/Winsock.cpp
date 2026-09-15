@@ -18,6 +18,8 @@
 #undef gethostbyname
 #undef getsockopt
 #undef inet_ntoa
+#undef recv
+#undef send
 
 namespace
 {
@@ -86,6 +88,15 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex_);
         sockets_.erase(socket);
+        changed_.notify_all();
+    }
+
+    void Rearm(SOCKET socket, std::uint32_t event)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const auto found = sockets_.find(socket);
+        if(found != sockets_.end())
+            found->second.reported &= ~event;
         changed_.notify_all();
     }
 
@@ -235,9 +246,49 @@ SOCKET PristonAccept(SOCKET socket, struct sockaddr* address, int* size)
     {
         accepted = ::accept(socket, address, size ? &nativeSize : nullptr);
     } while(accepted == INVALID_SOCKET && errno == EINTR);
+    Monitor().Rearm(socket, Priston::Platform::NetworkAcceptable);
     if(size)
         *size = static_cast<int>(nativeSize);
     return accepted;
+}
+
+int PristonRecv(SOCKET socket, char* buffer, int length, int flags)
+{
+    if(length < 0)
+    {
+        errno = EINVAL;
+        return SOCKET_ERROR;
+    }
+    int result;
+    do
+    {
+        result = static_cast<int>(::recv(socket, buffer, static_cast<std::size_t>(length), flags));
+    } while(result == SOCKET_ERROR && errno == EINTR);
+
+    // WSAAsyncSelect rearms FD_READ after every recv call. Without this, a
+    // continuously readable POSIX socket never produces the next edge and the
+    // legacy receive worker remains asleep until its timeout recovery runs.
+    Monitor().Rearm(socket, Priston::Platform::NetworkReadable);
+    return result;
+}
+
+int PristonSend(SOCKET socket, const char* buffer, int length, int flags)
+{
+    if(length < 0)
+    {
+        errno = EINVAL;
+        return SOCKET_ERROR;
+    }
+    int result;
+    do
+    {
+        result = static_cast<int>(::send(socket, buffer, static_cast<std::size_t>(length), flags));
+    } while(result == SOCKET_ERROR && errno == EINTR);
+
+    // Windows emits FD_WRITE again only after send reports that it would block.
+    if(result == SOCKET_ERROR && (errno == EAGAIN || errno == EWOULDBLOCK))
+        Monitor().Rearm(socket, Priston::Platform::NetworkWritable);
+    return result;
 }
 
 PHOSTENT PristonGetHostByName(const char* name)

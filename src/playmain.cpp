@@ -3607,9 +3607,6 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 					}
 
 					if ( lpCharSelPlayer && lpCharSelPlayer==&chrOtherPlayer[cnt] ) {
-						smRender.Color_R = r+40;
-						smRender.Color_G = g+60;
-						smRender.Color_B = b+60;
 						//######################################################################################
 						// 작 성 자 : 오 영 석						
 						DWORD OutLineColor;
@@ -4346,6 +4343,12 @@ int OpenEachPlayer( smCHAR *lpChar )
 	// unexpectedly translucent.
 	chrEachPlayer.DisplayAlpha = 0;
 	chrEachPlayer.RendAlpha = 0;
+	chrEachPlayer.AttackAnger = 0;
+	chrEachPlayer.AttackIce = 0;
+	chrEachPlayer.DispPoison = 0;
+	chrEachPlayer.PlayCurseQuest = 0;
+	chrEachPlayer.PlayDistortion = 0;
+	ZeroMemory( chrEachPlayer.sAddColorEffect, sizeof(chrEachPlayer.sAddColorEffect) );
 	chrEachPlayer.SetMotionFromCode( CHRMOTION_STATE_STAND );
 	chrEachPlayer.ActionPattern = 101;
 	chrEachMaster = lpChar;
@@ -4469,24 +4472,54 @@ int FitPortraitCameraZ( const smCHAR *actor, int baseCameraZ, int frameWidth, in
 		fittedCameraZ = static_cast<int>(scaled / layoutHeight);
 	}
 
-	int halfModelWidth = 0;
-	if ( actor->Pattern )
-		halfModelWidth = std::max(halfModelWidth, actor->Pattern->SizeWidth);
-	if ( actor->Pattern2 )
-		halfModelWidth = std::max(halfModelWidth, actor->Pattern2->SizeWidth);
+	auto GetPortraitHalfWidth = []( const smPAT3D *pattern )
+	{
+		if ( !pattern )
+			return 0;
+
+		int maximumFaceCount = 0;
+		for ( int index=0; index<pattern->nObj3d; index++ )
+		{
+			const smOBJ3D *object = pattern->obj3d[index];
+			if ( object )
+				maximumFaceCount = std::max(maximumFaceCount, object->nFace);
+		}
+
+		// Small accessory meshes (weapons, capes and ornaments) often carry the
+		// widest point in old SMD files. Let the main body meshes drive portrait
+		// framing so those accessories are clipped by the frame instead of turning
+		// a close-up into a full-body view.
+		const int minimumFaceCount = std::max(32, maximumFaceCount/4);
+		int halfWidth = 0;
+		for ( int index=0; index<pattern->nObj3d; index++ )
+		{
+			const smOBJ3D *object = pattern->obj3d[index];
+			if ( !object || object->nFace<minimumFaceCount )
+				continue;
+			halfWidth = std::max(halfWidth, std::abs(object->minX));
+			halfWidth = std::max(halfWidth, std::abs(object->maxX));
+			halfWidth = std::max(halfWidth, std::abs(object->minZ));
+			halfWidth = std::max(halfWidth, std::abs(object->maxZ));
+		}
+		return halfWidth>0 ? halfWidth : pattern->SizeWidth;
+	};
+
+	int halfModelWidth = GetPortraitHalfWidth(actor->Pattern);
+	halfModelWidth = std::max(halfModelWidth, GetPortraitHalfWidth(actor->Pattern2));
 	if ( halfModelWidth<=0 )
 		return fittedCameraZ;
 
 	// The actor backend uses this vertical FOV for the full window. Fit the
-	// authored model width into 80% of the frame so broad NPCs do not depend on
-	// clipping to appear contained by the portrait border.
+	// main-body width into most of the frame. Cap the automatic pull-back because
+	// this UI is authored as a close-up and its scissor safely clips accessories.
 	constexpr float pi = 3.14159265358979323846f;
 	const float focalPixels = (static_cast<float>(WinSizeY) * 0.5f) /
 		std::tan((pi / 4.4f) * 0.5f);
-	const float availableHalfWidth = static_cast<float>(frameWidth - 16) * 0.40f;
+	const float availableHalfWidth = static_cast<float>(frameWidth - 16) * 0.47f;
 	const int widthCameraZ = static_cast<int>(std::ceil(
 		static_cast<float>(halfModelWidth) * focalPixels / availableHalfWidth));
-	return std::max(fittedCameraZ, widthCameraZ);
+	const int maximumCameraZ = fittedCameraZ + (fittedCameraZ*45)/100;
+	return std::max(fittedCameraZ, std::min(widthCameraZ, maximumCameraZ));
 }
 
 //Enlarge the character drawing
@@ -4564,7 +4597,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		}
 
 		dist += EachCameraPos.y;
-		const int cameraZ = SizeMode
+		const int cameraZ = SizeMode && layoutHeight<=0
 			? FitPortraitCameraZ(&chrEachPlayer, dist+EachCameraPos.z, w, portraitHeight)
 			: dist+EachCameraPos.z;
 
@@ -4572,6 +4605,10 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		if ( MatEachBox>=0 )
 		{
 			renderDevice.BeginScene();
+			// cw.tga intentionally carries a translucent center. The inspection panel
+			// must still occlude world actors and labels behind the portrait.
+			dsDrawColorBox( RGBA_MAKE( 8, 10, 12, 255 ), MidX-(w>>1)+4,
+				MidY-(h>>1)+4, w-8, h-8 );
 			dsDrawTexImage( MatEachBox , MidX-(w>>1), MidY-(h>>1), w,h, 255, 0 );
 
 			if ( !SizeMode )
@@ -4658,6 +4695,14 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		renderDevice.ClearViewport(D3DCLEAR_ZBUFFER);
 		renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
 			MidX+(w>>1)-4, MidY+(h>>1)-4);
+		const int portraitColorR = smRender.Color_R;
+		const int portraitColorG = smRender.Color_G;
+		const int portraitColorB = smRender.Color_B;
+		const int portraitColorA = smRender.Color_A;
+		smRender.Color_R = 0;
+		smRender.Color_G = 0;
+		smRender.Color_B = 0;
+		smRender.Color_A = 0;
 		
 		//Set the camera position used on character
 		smCHAR_SetCameraPosi( EachCameraPos.x , EachCameraPos.y+he, cameraZ, 0, ANGLE_180,0 );
@@ -4695,7 +4740,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			if ( !SizeMode && chrEachMaster->smCharInfo.State && !EachTradeButton )
 			{
 				renderDevice.BeginScene();
-				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 );
+				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2, w-10 );
 				renderDevice.EndScene();
 			}
 
@@ -4707,8 +4752,6 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		}
 		else 
 		{
-			chrEachPlayer.AttackAnger = chrEachMaster->AttackAnger;
-
 			ObjSizeBack = chrEachPlayer.smCharInfo.wPlayClass[1];			//과장 크기 임시 저장
 			chrEachPlayer.smCharInfo.wPlayClass[1] = 0;
 
@@ -4719,12 +4762,16 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			if ( !SizeMode && chrEachMaster->smCharInfo.State ) 
 			{
 				renderDevice.BeginScene();
-				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2 );
+				chrEachMaster->DrawStateBar( MidX-(w>>1)+5, MidY-(h>>1)+h+2, w-10 );
 				renderDevice.EndScene();
 			}
 		}
 
 		renderDevice.SetSceneScissor(false);
+		smRender.Color_R = portraitColorR;
+		smRender.Color_G = portraitColorG;
+		smRender.Color_B = portraitColorB;
+		smRender.Color_A = portraitColorA;
 
 		if ( SizeMode ) 
 		{
@@ -4879,36 +4926,37 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 				char szBuff[256];
 				int ly;
 
-				ly = MidY+80;
+				const int stateTextX = MidX-(w>>1)+5;
+				ly = MidY+(h>>1)+22;
 				wsprintf( szBuff , "Level   : %d", chrEachPlayer.smCharInfo.Level );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Attack  : %d %d", chrEachPlayer.smCharInfo.Attack_Damage[0],chrEachPlayer.smCharInfo.Attack_Damage[1] );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Defence : %d ", chrEachPlayer.smCharInfo.Defence );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Absorpt : %d ", chrEachPlayer.smCharInfo.Absorption );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Money   : %d ", chrEachPlayer.smCharInfo.Money );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "EXP     : %d ", chrEachPlayer.smCharInfo.Exp );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Rating  : %d ", sinGetAccuracy( chrEachPlayer.smCharInfo.Level , chrEachPlayer.smCharInfo.Defence ) );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Critical: %d ", sinGetCritical( chrEachPlayer.smCharInfo.Level ) );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Update  : %d", chrEachPlayer.smCharInfo.bUpdateInfo[0] );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 				wsprintf( szBuff , "Clan : %d(%d)", chrEachPlayer.smCharInfo.ClassClan , chrEachMaster->ClanInfoNum );
-				dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
+				dsTextLineOut( hdc , stateTextX , ly , szBuff , lstrlen(szBuff) );
 				ly+=16;
 
 				//accuracy = sinGetAccuracy( lpChar->smCharInfo.Level , lpChar->smCharInfo.Defence );
