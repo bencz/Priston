@@ -471,9 +471,15 @@ if ( lpPlayInfo->AdminMode>2 )
 				else {
 					//일반 NPC
 
-					if ( abs( ( long )lpPlayInfo->dwLastAttackTime - ( long )dwTime )>1500 )
-					{		//1.5초 이상 대기후 열기
-						lpPlayInfo->dwLastAttackTime = dwTime;
+					const bool duplicateNpcInteraction =
+						lpPlayInfo->dwLastNpcObjectSerial==lpChar->dwObjectSerial &&
+						(dwTime-lpPlayInfo->dwLastNpcInteractionTime)<300;
+					if ( !duplicateNpcInteraction )
+					{
+						// NPC interaction has its own debounce. Sharing dwLastAttackTime
+						// suppressed dialogs after combat or interaction with another NPC.
+						lpPlayInfo->dwLastNpcObjectSerial = lpChar->dwObjectSerial;
+						lpPlayInfo->dwLastNpcInteractionTime = dwTime;
 
 						if ( lpChar->smMonsterInfo.QuestCode && lpChar->smMonsterInfo.QuestCode==(lpTransAttackData->AttackState>>16) ) {
 							//퀘스트 진행 NPC

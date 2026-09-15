@@ -29,6 +29,7 @@ struct AsyncSocket
     UINT message = 0;
     long requested = 0;
     std::uint32_t reported = 0;
+    std::uint64_t revision = 0;
 };
 
 std::uint32_t PlatformInterest(long requested)
@@ -79,7 +80,7 @@ public:
         if(events == 0)
             sockets_.erase(socket);
         else
-            sockets_[socket] = {window, message, events, 0};
+            sockets_[socket] = {window, message, events, 0, nextRevision_++};
         changed_.notify_all();
         return 0;
     }
@@ -96,7 +97,13 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         const auto found = sockets_.find(socket);
         if(found != sockets_.end())
+        {
             found->second.reported &= ~event;
+            // WaitForSocket runs outside this mutex. A revision prevents an
+            // older poll result from restoring the readiness bit after recv()
+            // has rearmed it on another thread.
+            found->second.revision = nextRevision_++;
+        }
         changed_.notify_all();
     }
 
@@ -125,7 +132,8 @@ private:
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
                     const auto found = sockets_.find(socket);
-                    if(found == sockets_.end())
+                    if(found == sockets_.end() ||
+                       found->second.revision != registration.revision)
                         continue;
                     newlyReady = current & ~found->second.reported;
                     found->second.reported = current;
@@ -158,6 +166,7 @@ private:
     std::mutex mutex_;
     std::condition_variable changed_;
     std::unordered_map<SOCKET, AsyncSocket> sockets_;
+    std::uint64_t nextRevision_ = 1;
     std::atomic<bool> stop_{false};
     std::thread worker_;
 };

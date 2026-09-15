@@ -14,6 +14,7 @@
 #include <string.h>        /* for strlen                            */
 #include <memory.h>
 #include <process.h>       /* for _beginthread                      */
+#include <cerrno>
 #include <cstdint>
 
 //#include <winsock2.h>
@@ -73,6 +74,15 @@ bool ReadWireFrameHeader(const char* buffer, int available, int& frameSize, int&
 	frameSize = static_cast<int>(wireSize);
 	memcpy(&frameCode, &wireCode, sizeof(frameCode));
 	return true;
+}
+
+bool SocketWouldBlock(int error)
+{
+#ifdef _WIN32
+	return error == WSAEWOULDBLOCK;
+#else
+	return error == EAGAIN || error == EWOULDBLOCK;
+#endif
 }
 }
 
@@ -144,11 +154,13 @@ struct PACKET_SEND_QUE
 	smWINSOCK	*lpsmSock;
 	char	PacketQue[ smSOCKBUFF_SIZE ];
 	int		Len;
+	std::uint64_t Sequence;
 };
 
 PACKET_SEND_QUE	PacketSendQue[PACKET_SEND_QUE_MAX];
 
-int	PacketSendQuePush;
+std::uint64_t PacketSendQueSequence;
+int PacketSendQueSearch;
 
 //보내기 패킷 큐를 초기화
 int	InitPacketSendQue()
@@ -158,7 +170,8 @@ int	InitPacketSendQue()
 	//크리티칼 섹션 초기화
 	InitializeCriticalSection( &cPacketQueSection );
 
-	PacketSendQuePush = 0;
+	PacketSendQueSequence = 0;
+	PacketSendQueSearch = 0;
 
 	for( cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++) 
 		PacketSendQue[cnt].lpsmSock = 0;
@@ -177,83 +190,80 @@ int	ClosePacketSendQue()
 //보내기 패킷 큐에 데이타 삽입
 int PushPacketSendQue( smWINSOCK *lpsmSock, char *lpData , int len )
 {
-	int QuePos;
+	int QuePos = -1;
+	if ( !lpsmSock || !lpData || len<=0 || len>smSOCKBUFF_SIZE )
+		return FALSE;
 
-	EnterCriticalSection( &cPacketQueSection );	//크리티칼 섹션 선언
+	EnterCriticalSection( &cPacketQueSection );
 
-	QuePos = PacketSendQuePush & PACKET_SEND_QUE_MASK;
-
-	//아직도 안가구 멈춰 있는 데이타 발견하면 확인하여 밀어버림
-	if ( PacketSendQue[QuePos].lpsmSock ) {
-		PacketSendQue[QuePos].lpsmSock->PacketSendQueCnt --;
+	// The original ring overwrote a live slot. Use every free slot so
+	// backpressure on one connection cannot discard another command.
+	for ( int cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++ ) {
+		const int candidate = (PacketSendQueSearch+cnt)&PACKET_SEND_QUE_MASK;
+		if ( !PacketSendQue[candidate].lpsmSock ) {
+			QuePos = candidate;
+			PacketSendQueSearch = (candidate+1)&PACKET_SEND_QUE_MASK;
+			break;
+		}
+	}
+	if ( QuePos<0 ) {
+		lpsmSock->SendPacketErrorCount++;
+		LeaveCriticalSection( &cPacketQueSection );
+		return FALSE;
 	}
 
-	//큐에 저장
-	memcpy( PacketSendQue[QuePos].PacketQue	, lpData , len );
+	memcpy( PacketSendQue[QuePos].PacketQue, lpData, len );
 	PacketSendQue[QuePos].lpsmSock = lpsmSock;
 	PacketSendQue[QuePos].Len = len;
-
-	PacketSendQuePush++;
+	PacketSendQue[QuePos].Sequence = PacketSendQueSequence++;
 	lpsmSock->PacketSendQueCnt++;
 
-	LeaveCriticalSection( &cPacketQueSection );	//크리티칼 섹션 해제
-
+	LeaveCriticalSection( &cPacketQueSection );
 	return TRUE;
 }
 
 //큐에 있는 소켓 내용 확인 하여 모두 지움 ( 연결이 끈어질 경우 )
 int ClearPacketSendQue( smWINSOCK *lpsmSock )
 {
-	int cnt;
-	int StartQuePos;
-	int QuePos;
+	EnterCriticalSection( &cPacketQueSection );
 
-	EnterCriticalSection( &cPacketQueSection );	//크리티칼 섹션 선언
-
-	StartQuePos=PacketSendQuePush-PACKET_SEND_QUE_MAX;
-	if ( StartQuePos<0 ) StartQuePos=0;
-
-	for( cnt=StartQuePos;cnt<PacketSendQuePush;cnt++) {
-		QuePos = cnt & PACKET_SEND_QUE_MASK;
-		if ( PacketSendQue[QuePos].lpsmSock==lpsmSock ) {
-			PacketSendQue[QuePos].lpsmSock = 0;
-			lpsmSock->PacketSendQueCnt --;
+	for ( int cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++ ) {
+		if ( PacketSendQue[cnt].lpsmSock==lpsmSock ) {
+			PacketSendQue[cnt].lpsmSock = 0;
+			lpsmSock->PacketSendQueCnt--;
 		}
 	}
 
-	LeaveCriticalSection( &cPacketQueSection );	//크리티칼 섹션 해제
-
+	LeaveCriticalSection( &cPacketQueSection );
 	return TRUE;
 }
 
 //보내기 패킷 큐에서 데이타를 찾아 재 전송
 int PopSendPacketQue( smWINSOCK *lpsmSock )
 {
-	int cnt;
-	int StartQuePos;
-	int QuePos;
+	int QuePos = -1;
+	std::uint64_t Sequence = UINT64_MAX;
 
-	EnterCriticalSection( &cPacketQueSection );	//크리티칼 섹션 선언
+	EnterCriticalSection( &cPacketQueSection );
 
-	StartQuePos=PacketSendQuePush-PACKET_SEND_QUE_MAX;
-	if ( StartQuePos<0 ) StartQuePos=0;
-
-	for( cnt=StartQuePos;cnt<PacketSendQuePush;cnt++) {
-		QuePos = cnt & PACKET_SEND_QUE_MASK;
-		if ( PacketSendQue[QuePos].lpsmSock==lpsmSock ) {
-			if ( lpsmSock->Send( PacketSendQue[QuePos].PacketQue , PacketSendQue[QuePos].Len )==TRUE ) {
-				//보내기 성공
-				PacketSendQue[QuePos].lpsmSock = 0;
-				lpsmSock->PacketSendQueCnt--;
-				LeaveCriticalSection( &cPacketQueSection );	//크리티칼 섹션 해제
-				return TRUE;
-			}
-			break;
+	// Physical slots are reused. Sequence retains FIFO order per connection.
+	for ( int cnt=0;cnt<PACKET_SEND_QUE_MAX;cnt++ ) {
+		if ( PacketSendQue[cnt].lpsmSock==lpsmSock &&
+			PacketSendQue[cnt].Sequence<Sequence ) {
+			QuePos = cnt;
+			Sequence = PacketSendQue[cnt].Sequence;
 		}
 	}
 
-	LeaveCriticalSection( &cPacketQueSection );	//크리티칼 섹션 해제
+	if ( QuePos>=0 && lpsmSock->Send( PacketSendQue[QuePos].PacketQue,
+		PacketSendQue[QuePos].Len )==TRUE ) {
+		PacketSendQue[QuePos].lpsmSock = 0;
+		lpsmSock->PacketSendQueCnt--;
+		LeaveCriticalSection( &cPacketQueSection );
+		return TRUE;
+	}
 
+	LeaveCriticalSection( &cPacketQueSection );
 	return FALSE;
 }
 
@@ -688,7 +698,19 @@ StartPos:
 		}
 		else
 		{
-			SockInfo->smMySock->SendPacketErrorCount++;		//보내기 시도 오류 기록
+			SockInfo->smMySock->SendPacketErrorCount++;
+#ifndef _WIN32
+			if ( SocketWouldBlock(WSAGetLastError()) ) {
+				ThreadRoute->Sleep = TRUE;
+				SockInfo->Sleep = TRUE;
+				SuspendThread( hThread );
+				ThreadRoute->Sleep = FALSE;
+				SockInfo = ThreadRoute->smThreadSock;
+				if ( SockInfo ) SockInfo->Sleep = FALSE;
+			}
+			else
+#endif
+				Sleep( 1 );		//보내기 시도 오류 기록
 		}
 
 		//소켓이 닫히거나 해서 에러가 난 경우
@@ -1532,8 +1554,14 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 			ResumeThread( lpsmSendRoute->hThread );
 		}
 
-		if ( !smTransThreadMode && smSendState.Sleep==TRUE && smSendState.Sucess==FALSE ) {
+		if ( !smTransThreadMode && smSendState.Sucess==FALSE ) {
+#ifdef _WIN32
+			if ( smSendState.Sleep==TRUE && hSendThread ) ResumeThread( hSendThread );
+#else
+			// The portable thread API retains this wake if FD_WRITE arrives just
+			// before the sender publishes its sleeping state.
 			if ( hSendThread ) ResumeThread( hSendThread );
+#endif
 		}
 
 		smSendState.SendReady = TRUE;
@@ -1552,6 +1580,8 @@ extern FILE *fpNetLog;
 
 int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 {
+	if ( !SendData || len<=0 || len>smSOCKBUFF_SIZE || !sock )
+		return FALSE;
 
 //	if ( smSendState.SendReady==TRUE && smSendState.Sucess==TRUE ) {
 
@@ -1607,8 +1637,7 @@ int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 	LeaveCriticalSection( &cSendingSection );
 
 	if ( ImpMode ) {
-		PushPacketSendQue( this , SendData , len );
-		return TRUE;
+		return PushPacketSendQue( this , SendData , len );
 	}
 
 	return FALSE;
@@ -1643,10 +1672,10 @@ int smWINSOCK::Send2( char *SendData , int len , int ImpMode )
 			EncodePacket2( dwKey , EncPacketSendCount , (BYTE *)SendData , (BYTE *)EncData , bEncXor );
 		}
 
-		EncPacketSendCount++;
-
 		//Send( EncData , len+8 , ImpMode );			//테스트 하기위함
-		return Send( EncData , len+8 , ImpMode );
+		const int result = Send( EncData , len+8 , ImpMode );
+		if ( result ) EncPacketSendCount++;
+		return result;
 	}
 	else {
 		return Send( SendData , len , ImpMode );
@@ -1674,10 +1703,10 @@ int smWINSOCK::Send3( char *SendData , int len , int ImpMode )
 		//패킷을 암호화 한다
 
 		EncodePacket( dwKey , EncPacketSendCount , (BYTE *)SendData , (BYTE *)EncData );
-		EncPacketSendCount++;
-
 		//Send( EncData , len+8 , ImpMode );			//테스트 하기위함
-		return Send( EncData , len+8 , ImpMode );
+		const int result = Send( EncData , len+8 , ImpMode );
+		if ( result ) EncPacketSendCount++;
+		return result;
 	}
 	else {
 		return Send( SendData , len , ImpMode );
@@ -1998,6 +2027,15 @@ DWORD WINAPI smWinsockSendThreadProc( void *pInfo )
 			}
 			else {
 				SockInfo->smMySock->SendPacketErrorCount++;		//보낸 패킷 카운터
+#ifndef _WIN32
+				if ( SocketWouldBlock(WSAGetLastError()) ) {
+					SockInfo->Sleep = TRUE;
+					SuspendThread( hThread );
+					SockInfo->Sleep = FALSE;
+				}
+				else
+#endif
+					Sleep( 1 );
 #ifdef _DEBUG_SOCKET
 				if (smConfig.DebugMode) {
 					char TempBuff[128];

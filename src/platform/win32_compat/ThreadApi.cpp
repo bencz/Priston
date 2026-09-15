@@ -21,7 +21,11 @@ struct PristonWin32ThreadState
     std::mutex mutex;
     std::condition_variable completion;
     sem_t resumeGate{};
-    std::atomic<DWORD> suspendCount{0};
+    // -1 is one pending wake, 0 is running and positive values are the
+    // Win32-compatible suspend count. The pending wake closes the race in the
+    // legacy worker pattern that publishes its sleeping state immediately
+    // before calling SuspendThread on itself.
+    std::atomic<std::int64_t> suspendState{0};
     std::atomic<bool> terminateRequested{false};
     DWORD identifier = 0;
     DWORD exitCode = STILL_ACTIVE;
@@ -64,7 +68,7 @@ PristonWin32ThreadState* ThreadState(HANDLE handle)
 
 void WaitWhileSuspended(PristonWin32ThreadState* state)
 {
-    while(state && state->suspendCount.load(std::memory_order_acquire) != 0 &&
+    while(state && state->suspendState.load(std::memory_order_acquire) > 0 &&
           !state->terminateRequested.load(std::memory_order_acquire))
     {
         int result;
@@ -140,19 +144,37 @@ DWORD PreviousSuspendCount(PristonWin32ThreadState* state, int change)
     if(!state)
         return 0xffffffffu;
     if(change > 0)
-        return state->suspendCount.fetch_add(1, std::memory_order_acq_rel);
-
-    DWORD count = state->suspendCount.load(std::memory_order_acquire);
-    while(count != 0 &&
-          !state->suspendCount.compare_exchange_weak(count, count - 1,
-              std::memory_order_acq_rel, std::memory_order_acquire))
     {
+        std::int64_t stateValue = state->suspendState.load(std::memory_order_acquire);
+        while(true)
+        {
+            if(stateValue < 0)
+            {
+                if(state->suspendState.compare_exchange_weak(stateValue, 0,
+                    std::memory_order_acq_rel, std::memory_order_acquire))
+                    return 0;
+                continue;
+            }
+            if(state->suspendState.compare_exchange_weak(stateValue, stateValue + 1,
+                std::memory_order_acq_rel, std::memory_order_acquire))
+                return static_cast<DWORD>(stateValue);
+        }
     }
-    if(count == 0)
-        return 0;
-    if(count == 1)
-        sem_post(&state->resumeGate);
-    return count;
+
+    std::int64_t stateValue = state->suspendState.load(std::memory_order_acquire);
+    while(true)
+    {
+        if(stateValue < 0)
+            return 0;
+        const std::int64_t resumed = stateValue > 0 ? stateValue - 1 : -1;
+        if(state->suspendState.compare_exchange_weak(stateValue, resumed,
+            std::memory_order_acq_rel, std::memory_order_acquire))
+        {
+            if(stateValue == 1)
+                sem_post(&state->resumeGate);
+            return static_cast<DWORD>(stateValue);
+        }
+    }
 }
 
 bool JoinFinishedThread(PristonWin32ThreadState& state)
@@ -177,7 +199,7 @@ HANDLE CreateThread(void*, std::size_t stackSize, LPTHREAD_START_ROUTINE startRo
     auto state = std::make_shared<PristonWin32ThreadState>();
     state->identifier = nextThreadIdentifier.fetch_add(1, std::memory_order_relaxed);
     if((creationFlags & CREATE_SUSPENDED) != 0)
-        state->suspendCount.store(1, std::memory_order_release);
+        state->suspendState.store(1, std::memory_order_release);
 
     auto invocation = std::make_unique<ThreadInvocation>();
     invocation->state = state;
@@ -240,9 +262,10 @@ DWORD SuspendThread(HANDLE thread)
     if(!state)
         return 0xffffffffu;
     const DWORD previous = PreviousSuspendCount(state, 1);
-    if(IsCurrentThreadToken(thread) || pthread_equal(pthread_self(), state->native))
+    if((IsCurrentThreadToken(thread) || pthread_equal(pthread_self(), state->native)) &&
+       state->suspendState.load(std::memory_order_acquire) > 0)
         WaitWhileSuspended(state);
-    else if(previous == 0)
+    else if(previous == 0 && state->suspendState.load(std::memory_order_acquire) > 0)
         pthread_kill(state->native, SuspendSignal);
     return previous;
 }
@@ -263,7 +286,7 @@ BOOL TerminateThread(HANDLE thread, DWORD exitCode)
             return FALSE;
         state->exitCode = exitCode;
         state->terminateRequested.store(true, std::memory_order_release);
-        state->suspendCount.store(0, std::memory_order_release);
+        state->suspendState.store(0, std::memory_order_release);
     }
     sem_post(&state->resumeGate);
     return pthread_cancel(state->native) == 0 ? TRUE : FALSE;

@@ -1204,6 +1204,8 @@ public:
 	int				AttackCount;			//공격 카운터			
 	DWORD			dwAttackTime;			//공격 시간
 	DWORD			dwLastAttackTime;		//최근 공격시간
+	DWORD			dwLastNpcInteractionTime;
+	DWORD			dwLastNpcObjectSerial;
 	int				DamagePacketCount;		//공격 패킷 카운터
 	DWORD			dwDamagePacketTime;		//데미지 패킷을 보낸 클라이언트 측 시간
 

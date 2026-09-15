@@ -67,3 +67,11 @@ endif()
 
 include(cmake/RuntimeDirectories.cmake)
 add_subdirectory(src)
+
+include(CTest)
+if(BUILD_TESTING AND NOT WIN32)
+    add_executable(PristonLegacyThreadTests tests/LegacyThreadTests.cpp)
+    target_link_libraries(PristonLegacyThreadTests PRIVATE PristonPlatform Threads::Threads)
+    add_test(NAME legacy-thread-wakeup COMMAND PristonLegacyThreadTests)
+    set_tests_properties(legacy-thread-wakeup PROPERTIES TIMEOUT 5)
+endif()

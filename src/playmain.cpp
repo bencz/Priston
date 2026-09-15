@@ -2126,6 +2126,7 @@ int	DamageExp( smCHAR *lpChar , int AttackDamage )
 int AutoDeathCounter = 0;
 int FixedWidth = 200;
 DWORD	dwClassDelayTime = 0;
+DWORD	dwClassDelayNpcSerial = 0;
 
 //DWORD	dwLastModuleChk = 0;
 
@@ -2432,7 +2433,10 @@ int PlayPat3D()
 										}
 
 										//if ( smConfig.DebugMode ) {		//디버그 모드에서만 테스트중
-											if ( dwClassDelayTime<dwPlayTime ) {
+											const DWORD npcSerial = lpCharMsTrace->dwObjectSerial;
+											const bool duplicateNpcClick = dwClassDelayNpcSerial==npcSerial &&
+												static_cast<std::int32_t>(dwClassDelayTime-dwPlayTime)>0;
+											if ( !duplicateNpcClick ) {
 												if ( lpCharMsTrace->smCharInfo.wPlayClass[0] ) {
 													switch( lpCharMsTrace->smCharInfo.wPlayClass[0] ) {
 														//NPC 퀘스트 처리
@@ -2480,7 +2484,8 @@ int PlayPat3D()
 													//Ha퀘스트 NPC 만났을때의 처리
 													HaCheckQuestNpc( lpCharMsTrace->smCharInfo.wPlayClass[0] );
 
-													dwClassDelayTime = dwPlayTime+1000*5;		//5초 딜레이
+													dwClassDelayNpcSerial = npcSerial;
+													dwClassDelayTime = dwPlayTime+500;
 												}
 											}	
 										//}
