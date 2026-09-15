@@ -345,6 +345,9 @@ public:
 	// Runtime-only mesh selection. Configure before creating render resources;
 	// all objects stay owned and available for skeleton/parent transforms.
 	bool SelectModelGroup(const _MODELGROUP &group);
+	// Restores the complete pattern after a distance-dependent model group was
+	// selected. Returns true only when the selection actually changed.
+	bool SelectAllObjects();
 	bool IsObjectSelected(int index) const;
 
 private:
