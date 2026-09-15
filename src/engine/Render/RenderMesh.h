@@ -1,7 +1,8 @@
 #pragma once
 
-#include <vector>
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "smLib3d/smd3d.h"
 
@@ -10,6 +11,8 @@ namespace Priston
 namespace Render
 {
 	constexpr unsigned int kMaxMaterialTextureStages = 8;
+	constexpr unsigned int kMaxFramePointLights = 128;
+	constexpr unsigned int kMaxBatchPointLights = 8;
 
 	template<typename TextureHandle>
 	struct BatchTextureSet
@@ -54,6 +57,51 @@ namespace Render
 		bool renderLatter;
 	};
 
+	// Backend-neutral light data captured from smRENDER3D after the game has
+	// applied its existing map, effect and day/night rules. This is render input;
+	// it neither owns nor advances gameplay environment state.
+	struct RenderPointLight
+	{
+		// xyz in floating-point world units; w is the influence range.
+		float positionRange[4] = {};
+		// RGB remains in the legacy signed byte domain so the shader can preserve
+		// the current light authoring while the material model is modernized.
+		float color[4] = {};
+	};
+
+	struct FramePointLights
+	{
+		RenderPointLight lights[kMaxFramePointLights] = {};
+		unsigned int count = 0;
+	};
+
+	// Shared by the OpenGL and D3D11 stage/actor shaders. Keep every member on a
+	// 16-byte boundary so this structure can be uploaded directly to a D3D11
+	// constant buffer and mapped to the equivalent OpenGL uniforms.
+	struct StageShaderConstants
+	{
+		float worldViewProjection[16];
+		float colorAdjustment[4];
+		float fogColor[4];
+		float fogParameters[4];
+		float colorClipParameters[4];
+		float colorClipTarget[4];
+		float alphaRef;
+		float padding[3];
+		float textureStages[kMaxMaterialTextureStages][4];
+		float pointLightPositionRange[kMaxBatchPointLights][4];
+		float pointLightColor[kMaxBatchPointLights][4];
+		// x=selected point-light count; remaining components are reserved.
+		float pointLightParameters[4];
+	};
+	static_assert(sizeof(StageShaderConstants) == 560,
+		"Stage shader constant layout must remain 16-byte packed");
+	static_assert(offsetof(StageShaderConstants, textureStages) == 160 &&
+		offsetof(StageShaderConstants, pointLightPositionRange) == 288 &&
+		offsetof(StageShaderConstants, pointLightColor) == 416 &&
+		offsetof(StageShaderConstants, pointLightParameters) == 544,
+		"Stage shader constant offsets no longer match the backend contract");
+
 	struct DrawStatistics
 	{
 		std::uint64_t testedBatches = 0;
@@ -64,6 +112,9 @@ namespace Render
 
 	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices);
 	bool BatchIntersectsClip(const MeshBatch &batch, const float *matrix, bool zeroToOneDepth);
+	void SelectBatchPointLights(const FramePointLights &frameLights,
+		const MeshBatch *batch, const float *worldAnchor,
+		StageShaderConstants *constants);
 
 	const smTEXTUREHANDLE *ResolveBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
 	unsigned int BatchBaseTextureStageCount(const MeshBatch &batch);

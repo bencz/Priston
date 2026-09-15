@@ -12,24 +12,6 @@ namespace Render
 {
 	using OpenGLBatchTextureSet = BatchTextureSet<GLuint>;
 
-	struct StageShaderConstants
-	{
-		float worldViewProjection[16];
-		// Signed legacy Color_R/G/B/A adjustments, normalized by 255.
-		float colorAdjustment[4];
-		float fogColor[4];
-		// x=enabled, y=start, z=1/(end-start), w=reserved.
-		float fogParameters[4];
-		// Original GeomVertex2D distance-color fade (SetColorZclip).
-		// x=enabled, y=start distance, z=level per world unit, w=reserved.
-		float colorClipParameters[4];
-		float colorClipTarget[4];
-		float alphaRef;
-		float padding[3];
-		// xy=animated UV offset, z=stage enabled, w=D3DTOP operation.
-		float textureStages[kMaxMaterialTextureStages][4];
-	};
-
 	class OpenGLStageRenderer
 	{
 	public:
@@ -43,6 +25,7 @@ namespace Render
 			OpenGLRenderBackend *context,
 			const OpenGLMesh &mesh,
 			const StageShaderConstants &constants,
+			const FramePointLights &frameLights,
 			DWORD renderTime,
 			bool depthWriteEnabled,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
@@ -59,6 +42,8 @@ namespace Render
 			const float *palette,
 			int boneCount,
 			const StageShaderConstants &constants,
+			const FramePointLights &frameLights,
+			const float worldAnchor[3],
 			DWORD renderTime,
 			bool depthWriteEnabled,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
@@ -98,6 +83,9 @@ namespace Render
 	  GLint fogParametersUniform_;
 	  GLint colorClipParametersUniform_;
 	  GLint colorClipTargetUniform_;
+	  GLint pointLightPositionRangeUniform_;
+	  GLint pointLightColorUniform_;
+	  GLint pointLightParametersUniform_;
 	  GLint textureUniforms_[kMaxMaterialTextureStages];
 	  GLint textureStageUniforms_[kMaxMaterialTextureStages];
 	  GLint alphaRefUniform_;
@@ -114,6 +102,9 @@ namespace Render
 	  GLint skinnedFogParametersUniform_;
 	  GLint skinnedColorClipParametersUniform_;
 	  GLint skinnedColorClipTargetUniform_;
+	  GLint skinnedPointLightPositionRangeUniform_;
+	  GLint skinnedPointLightColorUniform_;
+	  GLint skinnedPointLightParametersUniform_;
 	  GLint skinnedTextureUniforms_[kMaxMaterialTextureStages];
 	  GLint skinnedTextureStageUniforms_[kMaxMaterialTextureStages];
 	  GLint skinnedAlphaRefUniform_;

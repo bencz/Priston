@@ -11,21 +11,6 @@ namespace Render
 {
 	using D3D11BatchTextureSet = BatchTextureSet<ID3D11ShaderResourceView *>;
 
-	struct StageShaderConstants
-	{
-		float worldViewProjection[16];
-		// Signed legacy Color_R/G/B/A adjustments, normalized by 255.
-		float colorAdjustment[4];
-		float fogColor[4];
-		float fogParameters[4];
-		float colorClipParameters[4];
-		float colorClipTarget[4];
-		float alphaRef;
-		float padding[3];
-		// xy=animated UV offset, z=stage enabled, w=D3DTOP operation.
-		float textureStages[kMaxMaterialTextureStages][4];
-	};
-
 	// Maximum bone palette size for GPU-skinned actors. smPAT3D caps objects at
 	// 128, so this covers any single actor's bone set.
 	const int kMaxSkinningBones = 128;
@@ -55,6 +40,7 @@ namespace Render
 			ID3D11DeviceContext *context,
 			const D3D11Mesh &mesh,
 			const StageShaderConstants &constants,
+			const FramePointLights &frameLights,
 			DWORD renderTime,
 			bool depthWriteEnabled,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);
@@ -69,6 +55,8 @@ namespace Render
 			const float *palette,
 			int boneCount,
 			const StageShaderConstants &constants,
+			const FramePointLights &frameLights,
+			const float worldAnchor[3],
 			DWORD renderTime,
 			bool depthWriteEnabled,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);

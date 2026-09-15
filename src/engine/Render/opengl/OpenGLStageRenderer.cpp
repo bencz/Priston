@@ -32,11 +32,29 @@ uniform vec4 uFogParameters;
 uniform vec4 uColorClipParameters;
 uniform vec4 uColorClipTarget;
 uniform vec4 uTextureStage[8];
+uniform vec4 uPointLightPositionRange[8];
+uniform vec4 uPointLightColor[8];
+uniform vec4 uPointLightParameters;
 centroid out vec4 vDiffuse;
 centroid out vec3 vSpecular;
 centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
+vec4 EvaluatePointLights(vec3 worldPosition)
+{
+    vec4 contribution = vec4(0.0);
+    int lightCount = int(uPointLightParameters.x + 0.5);
+    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
+    {
+        if(lightIndex >= lightCount)
+            break;
+        vec3 offset = worldPosition - uPointLightPositionRange[lightIndex].xyz;
+        float range = uPointLightPositionRange[lightIndex].w;
+        float attenuation = max(1.0 - dot(offset, offset) / (range * range), 0.0);
+        contribution += uPointLightColor[lightIndex] * attenuation;
+    }
+    return contribution;
+}
 void main()
 {
     gl_Position = uWorldViewProjection * vec4(aPosition, 1.0);
@@ -44,6 +62,7 @@ void main()
     // coordinate consumed by OpenGL.
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
     vec4 legacyLight = aLight + uColorAdjustment;
+    legacyLight += EvaluatePointLights(aPosition);
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
     vSpecular = clamp(legacyLight.rgb - vec3(256.0), 0.0, 255.0) / 255.0;
     float colorClipLevel = uColorClipParameters.x > 0.5
@@ -147,11 +166,29 @@ uniform vec4 uColorClipParameters;
 uniform vec4 uColorClipTarget;
 uniform vec4 uTextureStage[8];
 uniform mat4 uBones[64];
+uniform vec4 uPointLightPositionRange[8];
+uniform vec4 uPointLightColor[8];
+uniform vec4 uPointLightParameters;
 centroid out vec4 vDiffuse;
 centroid out vec3 vSpecular;
 centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
+vec4 EvaluatePointLights(vec3 worldPosition)
+{
+    vec4 contribution = vec4(0.0);
+    int lightCount = int(uPointLightParameters.x + 0.5);
+    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
+    {
+        if(lightIndex >= lightCount)
+            break;
+        vec3 offset = worldPosition - uPointLightPositionRange[lightIndex].xyz;
+        float range = uPointLightPositionRange[lightIndex].w;
+        float attenuation = max(1.0 - dot(offset, offset) / (range * range), 0.0);
+        contribution += uPointLightColor[lightIndex] * attenuation;
+    }
+    return contribution;
+}
 void main()
 {
     mat4 bone = uBones[int(aBoneIndex + 0.5)];
@@ -159,6 +196,7 @@ void main()
     gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
     vec4 legacyLight = aLight + uColorAdjustment;
+    legacyLight += EvaluatePointLights(worldPosition.xyz);
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
     vSpecular = clamp(legacyLight.rgb - vec3(256.0), 0.0, 255.0) / 255.0;
     float colorClipLevel = uColorClipParameters.x > 0.5
@@ -339,6 +377,18 @@ bool CheckShader(GLuint shader, const char *label)
 		glActiveTexture(GL_TEXTURE0);
 		return true;
 	}
+
+	void UploadPointLights(const Priston::Render::StageShaderConstants &constants,
+		GLint positionRangeUniform, GLint colorUniform, GLint parametersUniform)
+	{
+		glUniform4fv(positionRangeUniform,
+			Priston::Render::kMaxBatchPointLights,
+			&constants.pointLightPositionRange[0][0]);
+		glUniform4fv(colorUniform,
+			Priston::Render::kMaxBatchPointLights,
+			&constants.pointLightColor[0][0]);
+		glUniform4fv(parametersUniform, 1, constants.pointLightParameters);
+	}
 }
 
 namespace Priston
@@ -355,6 +405,9 @@ namespace Render
 			fogParametersUniform_(-1),
 			colorClipParametersUniform_(-1),
 			colorClipTargetUniform_(-1),
+			pointLightPositionRangeUniform_(-1),
+			pointLightColorUniform_(-1),
+			pointLightParametersUniform_(-1),
 			alphaRefUniform_(-1),
 			skinnedProgram_(0),
 			skinnedPositionAttribute_(-1),
@@ -366,6 +419,9 @@ namespace Render
 			skinnedFogParametersUniform_(-1),
 			skinnedColorClipParametersUniform_(-1),
 			skinnedColorClipTargetUniform_(-1),
+			skinnedPointLightPositionRangeUniform_(-1),
+			skinnedPointLightColorUniform_(-1),
+			skinnedPointLightParametersUniform_(-1),
 			skinnedAlphaRefUniform_(-1),
 			skinnedBonesUniform_(-1)
 		{
@@ -411,6 +467,9 @@ namespace Render
 		fogParametersUniform_ = glGetUniformLocation(program_, "uFogParameters");
 		colorClipParametersUniform_ = glGetUniformLocation(program_, "uColorClipParameters");
 		colorClipTargetUniform_ = glGetUniformLocation(program_, "uColorClipTarget");
+		pointLightPositionRangeUniform_ = glGetUniformLocation(program_, "uPointLightPositionRange[0]");
+		pointLightColorUniform_ = glGetUniformLocation(program_, "uPointLightColor[0]");
+		pointLightParametersUniform_ = glGetUniformLocation(program_, "uPointLightParameters");
 		alphaRefUniform_ = glGetUniformLocation(program_, "uAlphaRef");
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
@@ -426,7 +485,9 @@ namespace Render
 			colorAttribute_ < 0 ||
 			worldViewProjectionUniform_ < 0 || colorAdjustmentUniform_ < 0 ||
 			fogColorUniform_ < 0 || fogParametersUniform_ < 0 ||
-			colorClipParametersUniform_ < 0 || colorClipTargetUniform_ < 0 || alphaRefUniform_ < 0)
+			colorClipParametersUniform_ < 0 || colorClipTargetUniform_ < 0 ||
+			pointLightPositionRangeUniform_ < 0 || pointLightColorUniform_ < 0 ||
+			pointLightParametersUniform_ < 0 || alphaRefUniform_ < 0)
 		{
 			Log::getInstance()->output(LOG_ERROR,
 				"OpenGL stage shader interface is incomplete; refusing a partially initialized renderer");
@@ -449,6 +510,9 @@ namespace Render
 			skinnedFogParametersUniform_ = glGetUniformLocation(skinnedProgram_, "uFogParameters");
 			skinnedColorClipParametersUniform_ = glGetUniformLocation(skinnedProgram_, "uColorClipParameters");
 			skinnedColorClipTargetUniform_ = glGetUniformLocation(skinnedProgram_, "uColorClipTarget");
+			skinnedPointLightPositionRangeUniform_ = glGetUniformLocation(skinnedProgram_, "uPointLightPositionRange[0]");
+			skinnedPointLightColorUniform_ = glGetUniformLocation(skinnedProgram_, "uPointLightColor[0]");
+			skinnedPointLightParametersUniform_ = glGetUniformLocation(skinnedProgram_, "uPointLightParameters");
 			skinnedAlphaRefUniform_ = glGetUniformLocation(skinnedProgram_, "uAlphaRef");
 			skinnedBonesUniform_ = glGetUniformLocation(skinnedProgram_, "uBones");
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
@@ -476,6 +540,8 @@ namespace Render
 			skinnedWvpUniform_ >= 0 && skinnedColorAdjustmentUniform_ >= 0 &&
 			skinnedFogColorUniform_ >= 0 && skinnedFogParametersUniform_ >= 0 &&
 			skinnedColorClipParametersUniform_ >= 0 && skinnedColorClipTargetUniform_ >= 0 &&
+			skinnedPointLightPositionRangeUniform_ >= 0 && skinnedPointLightColorUniform_ >= 0 &&
+			skinnedPointLightParametersUniform_ >= 0 &&
 			skinnedAlphaRefUniform_ >= 0 &&
 			skinnedBonesUniform_ >= 0;
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
@@ -516,7 +582,8 @@ namespace Render
 	}
 
 	void OpenGLStageRenderer::Draw(OpenGLRenderBackend *, const OpenGLMesh &mesh,
-		const StageShaderConstants &constants, DWORD renderTime,
+		const StageShaderConstants &constants, const FramePointLights &frameLights,
+		DWORD renderTime,
 		bool depthWriteEnabled,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
@@ -566,6 +633,10 @@ namespace Render
 		const std::vector<MeshBatch> &batches = mesh.Batches();
 		if (batches.empty())
 		{
+			StageShaderConstants drawConstants = constants;
+			SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
+			UploadPointLights(drawConstants, pointLightPositionRangeUniform_,
+				pointLightColorUniform_, pointLightParametersUniform_);
 			glUniform1f(alphaRefUniform_, 0.0f);
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 				glUniform4f(textureStageUniforms_[stage], 0.0f, 0.0f, 0.0f, 0.0f);
@@ -620,6 +691,10 @@ namespace Render
 				{
 					continue;
 				}
+				StageShaderConstants drawConstants = constants;
+				SelectBatchPointLights(frameLights, &batch, nullptr, &drawConstants);
+				UploadPointLights(drawConstants, pointLightPositionRangeUniform_,
+					pointLightColorUniform_, pointLightParametersUniform_);
 
 				if(!BindMaterialTextureStages(batch, renderTime, textures,
 					textureUniforms_, textureStageUniforms_))
@@ -674,6 +749,8 @@ namespace Render
 		const float *palette,
 		int boneCount,
 		const StageShaderConstants &constants,
+		const FramePointLights &frameLights,
+		const float worldAnchor[3],
 		DWORD renderTime,
 		bool depthWriteEnabled,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
@@ -693,6 +770,10 @@ namespace Render
 		glUniform4fv(skinnedFogParametersUniform_, 1, constants.fogParameters);
 		glUniform4fv(skinnedColorClipParametersUniform_, 1, constants.colorClipParameters);
 		glUniform4fv(skinnedColorClipTargetUniform_, 1, constants.colorClipTarget);
+		StageShaderConstants drawConstants = constants;
+		SelectBatchPointLights(frameLights, nullptr, worldAnchor, &drawConstants);
+		UploadPointLights(drawConstants, skinnedPointLightPositionRangeUniform_,
+			skinnedPointLightColorUniform_, skinnedPointLightParametersUniform_);
 		glUniformMatrix4fv(skinnedBonesUniform_, boneCount, GL_FALSE, palette);
 		glFrontFace(GL_CCW);
 		glCullFace(GL_BACK);

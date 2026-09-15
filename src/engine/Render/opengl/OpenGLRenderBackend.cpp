@@ -128,6 +128,13 @@ namespace Render
 		// (see the MSAA request in SdlHost + the fallback above). Harmless no-op if
 		// the context ended up single-sampled.
 		glEnable(GL_MULTISAMPLE);
+		GLint sampleBuffers = 0;
+		GLint samples = 0;
+		glGetIntegerv(GL_SAMPLE_BUFFERS, &sampleBuffers);
+		glGetIntegerv(GL_SAMPLES, &samples);
+		Log::getInstance()->output(LOG_DEBUG,
+			"OpenGL framebuffer multisampling: buffers=%d samples=%d",
+			sampleBuffers, samples);
 		return glGetError() == GL_NO_ERROR;
 	}
 

@@ -32,6 +32,9 @@ cbuffer StageConstants : register(b0)
     float alphaRef;
     float3 padding;
     float4 textureStages[8];
+    float4 pointLightPositionRange[8];
+    float4 pointLightColor[8];
+    float4 pointLightParameters;
 };
 struct VSInput
 {
@@ -61,11 +64,27 @@ struct VSOutput
     float2 uv7 : TEXCOORD7;
     float fogAmount : TEXCOORD8;
 };
+float4 EvaluatePointLights(float3 worldPosition)
+{
+    float4 contribution = 0.0f;
+    int lightCount = (int)(pointLightParameters.x + 0.5f);
+    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
+    {
+        if(lightIndex >= lightCount)
+            break;
+        float3 offset = worldPosition - pointLightPositionRange[lightIndex].xyz;
+        float range = pointLightPositionRange[lightIndex].w;
+        float attenuation = max(1.0f - dot(offset, offset) / (range * range), 0.0f);
+        contribution += pointLightColor[lightIndex] * attenuation;
+    }
+    return contribution;
+}
 VSOutput VSMain(VSInput input)
 {
     VSOutput output;
     output.position = mul(float4(input.position, 1.0f), worldViewProjection);
     float4 legacyLight = float4(input.light) + colorAdjustment;
+    legacyLight += EvaluatePointLights(input.position);
     output.diffuse = saturate(legacyLight / 255.0f);
     output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
     float colorClipLevel = colorClipParameters.x > 0.5f
@@ -137,6 +156,9 @@ cbuffer StageConstants : register(b0)
     float alphaRef;
     float3 padding;
     float4 textureStages[8];
+    float4 pointLightPositionRange[8];
+    float4 pointLightColor[8];
+    float4 pointLightParameters;
 };
 cbuffer BonePalette : register(b1)
 {
@@ -171,12 +193,28 @@ struct VSOutput
     float2 uv7 : TEXCOORD7;
     float fogAmount : TEXCOORD8;
 };
+float4 EvaluatePointLights(float3 worldPosition)
+{
+    float4 contribution = 0.0f;
+    int lightCount = (int)(pointLightParameters.x + 0.5f);
+    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
+    {
+        if(lightIndex >= lightCount)
+            break;
+        float3 offset = worldPosition - pointLightPositionRange[lightIndex].xyz;
+        float range = pointLightPositionRange[lightIndex].w;
+        float attenuation = max(1.0f - dot(offset, offset) / (range * range), 0.0f);
+        contribution += pointLightColor[lightIndex] * attenuation;
+    }
+    return contribution;
+}
 VSOutput VSMain(VSInput input)
 {
     VSOutput output;
     float4 world = mul(float4(input.position, 1.0f), bones[input.boneIndex]);
     output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
     float4 legacyLight = float4(input.light) + colorAdjustment;
+    legacyLight += EvaluatePointLights(world.xyz);
     output.diffuse = saturate(legacyLight / 255.0f);
     output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
     float colorClipLevel = colorClipParameters.x > 0.5f
@@ -356,17 +394,6 @@ namespace Priston
 {
 namespace Render
 {
-	static_assert(sizeof(StageShaderConstants) == 288,
-		"StageShaderConstants changed without updating the HLSL constant buffer");
-	static_assert(offsetof(StageShaderConstants, colorAdjustment) == 64 &&
-		offsetof(StageShaderConstants, fogColor) == 80 &&
-		offsetof(StageShaderConstants, fogParameters) == 96 &&
-		offsetof(StageShaderConstants, colorClipParameters) == 112 &&
-		offsetof(StageShaderConstants, colorClipTarget) == 128 &&
-		offsetof(StageShaderConstants, alphaRef) == 144 &&
-		offsetof(StageShaderConstants, textureStages) == 160,
-		"StageShaderConstants no longer matches the HLSL packing contract");
-
 	D3D11StageRenderer::D3D11StageRenderer() :
 		vertexShader_(0),
 		pixelShader_(0),
@@ -610,6 +637,7 @@ namespace Render
 		ID3D11DeviceContext *context,
 		const D3D11Mesh &mesh,
 		const StageShaderConstants &constants,
+		const FramePointLights &frameLights,
 		DWORD renderTime,
 		bool depthWriteEnabled,
 		const std::vector<D3D11BatchTextureSet> *batchTextures)
@@ -638,6 +666,7 @@ namespace Render
 		if(batches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
+			SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
 			drawConstants.alphaRef = 0.0f;
 			memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
 			ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
@@ -705,6 +734,7 @@ namespace Render
 					blendType = SMMAT_BLEND_ALPHA;
 
 				StageShaderConstants drawConstants = constants;
+				SelectBatchPointLights(frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))
@@ -768,6 +798,8 @@ namespace Render
 		const float *palette,
 		int boneCount,
 		const StageShaderConstants &constants,
+		const FramePointLights &frameLights,
+		const float worldAnchor[3],
 		DWORD renderTime,
 		bool depthWriteEnabled,
 		const std::vector<D3D11BatchTextureSet> *batchTextures)
@@ -812,6 +844,8 @@ namespace Render
 		for(auto &view : lastViews) view = reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
 		ID3D11RasterizerState *lastRasterizer = 0;
 		bool stateBound = false;
+		StageShaderConstants actorConstants = constants;
+		SelectBatchPointLights(frameLights, nullptr, worldAnchor, &actorConstants);
 
 		for(int pass = 0; pass < 4; ++pass)
 		{
@@ -853,7 +887,7 @@ namespace Render
 				if(blendType < 0 || blendType >= 7 || !blendStates_[blendType])
 					blendType = SMMAT_BLEND_ALPHA;
 
-				StageShaderConstants drawConstants = constants;
+				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))

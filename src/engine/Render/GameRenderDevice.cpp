@@ -367,6 +367,40 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
     return constants;
 }
 
+Priston::Render::FramePointLights CaptureFramePointLights()
+{
+	Priston::Render::FramePointLights result{};
+	const auto append = [&result](const smRENDLIGHT *lights, int count)
+	{
+		if(!lights || count <= 0)
+			return;
+		const int safeCount = std::min(count, REND_LIGHT_MAX);
+		for(int index = 0;
+			index < safeCount && result.count < Priston::Render::kMaxFramePointLights;
+			++index)
+		{
+			const smRENDLIGHT &source = lights[index];
+			if(source.Range <= 0 ||
+				(source.r == 0 && source.g == 0 && source.b == 0))
+				continue;
+			Priston::Render::RenderPointLight &target = result.lights[result.count++];
+			target.positionRange[0] = static_cast<float>(source.x) / static_cast<float>(fONE);
+			target.positionRange[1] = static_cast<float>(source.y) / static_cast<float>(fONE);
+			target.positionRange[2] = static_cast<float>(source.z) / static_cast<float>(fONE);
+			target.positionRange[3] = static_cast<float>(source.Range) / static_cast<float>(fONE);
+			target.color[0] = static_cast<float>(source.r);
+			target.color[1] = static_cast<float>(source.g);
+			target.color[2] = static_cast<float>(source.b);
+			target.color[3] = static_cast<float>(source.a);
+		}
+	};
+
+	append(smRender.smRendLight, smRender.nRendLight);
+	if(smRender.bApplyRendObjLight)
+		append(smRender.smRendObjLight, smRender.nRendObjLight);
+	return result;
+}
+
 int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
 {
@@ -386,9 +420,16 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
         return FALSE;
 
     const auto constants = BuildSceneConstants(*camera, *cameraAngle);
-	const bool depthWriteEnabled = bridge.owner->GetRenderState(
-		D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
-    bridge.modern->DrawMesh(resource, constants, renderTime, depthWriteEnabled);
+    const auto frameLights = CaptureFramePointLights();
+    const float worldAnchor[3] = {
+        static_cast<float>(pattern->Posi.x) / static_cast<float>(fONE),
+        static_cast<float>(pattern->Posi.y) / static_cast<float>(fONE),
+        static_cast<float>(pattern->Posi.z) / static_cast<float>(fONE)
+    };
+    const bool depthWriteEnabled = bridge.owner->GetRenderState(
+        D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
+    bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
+        renderTime, depthWriteEnabled);
     return TRUE;
 }
 
@@ -464,9 +505,11 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
     if(!bridge.modern->UpdateStageTextures(entry.resources, renderTime))
         return FALSE;
     const auto constants = BuildSceneConstants(camera, cameraAngle, cameraMatrix);
-	const bool depthWriteEnabled = bridge.owner->GetRenderState(
-		D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
-    bridge.modern->DrawMesh(entry.resources, constants, renderTime, depthWriteEnabled);
+    const auto frameLights = CaptureFramePointLights();
+    const bool depthWriteEnabled = bridge.owner->GetRenderState(
+        D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
+    bridge.modern->DrawMesh(entry.resources, constants, frameLights,
+        renderTime, depthWriteEnabled);
 
     ++stage->SumCount;
     if(drawObjects && stage->StageObject)
@@ -495,9 +538,16 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
         return FALSE;
 
     auto constants = BuildSceneConstants(*camera, *cameraAngle);
-	const bool depthWriteEnabled = bridge.owner->GetRenderState(
-		D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
-    bridge.modern->DrawMesh(resource, constants, renderTime, depthWriteEnabled);
+    const auto frameLights = CaptureFramePointLights();
+    const float worldAnchor[3] = {
+        static_cast<float>(object->Posi.x) / static_cast<float>(fONE),
+        static_cast<float>(object->Posi.y) / static_cast<float>(fONE),
+        static_cast<float>(object->Posi.z) / static_cast<float>(fONE)
+    };
+    const bool depthWriteEnabled = bridge.owner->GetRenderState(
+        D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
+    bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
+        renderTime, depthWriteEnabled);
     return TRUE;
 }
 }

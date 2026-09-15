@@ -1,10 +1,10 @@
 #include "Render/RenderMesh.h"
 
-#include <math.h>
-#include <map>
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <limits>
-#include <string.h>
+#include <map>
 
 namespace
 {
@@ -463,6 +463,83 @@ namespace Render
 			}
 		}
 		return true;
+	}
+
+	void SelectBatchPointLights(const FramePointLights &frameLights,
+		const MeshBatch *batch, const float *worldAnchor,
+		StageShaderConstants *constants)
+	{
+		if(!constants)
+			return;
+
+		std::memset(constants->pointLightPositionRange, 0,
+			sizeof(constants->pointLightPositionRange));
+		std::memset(constants->pointLightColor, 0,
+			sizeof(constants->pointLightColor));
+		std::memset(constants->pointLightParameters, 0,
+			sizeof(constants->pointLightParameters));
+		if((!batch || !batch->hasBounds) && !worldAnchor)
+			return;
+
+		struct Candidate
+		{
+			float score;
+			unsigned int index;
+		};
+		Candidate selected[kMaxBatchPointLights] = {};
+		unsigned int selectedCount = 0;
+		const unsigned int frameCount = std::min(
+			frameLights.count, kMaxFramePointLights);
+
+		for(unsigned int lightIndex = 0; lightIndex < frameCount; ++lightIndex)
+		{
+			const RenderPointLight &light = frameLights.lights[lightIndex];
+			const float range = light.positionRange[3];
+			if(range <= 0.0f)
+				continue;
+
+			float distanceSquared = 0.0f;
+			for(int axis = 0; axis < 3; ++axis)
+			{
+				float distance = 0.0f;
+				if(worldAnchor)
+					distance = worldAnchor[axis] - light.positionRange[axis];
+				else if(light.positionRange[axis] < batch->boundsMin[axis])
+					distance = batch->boundsMin[axis] - light.positionRange[axis];
+				else if(light.positionRange[axis] > batch->boundsMax[axis])
+					distance = light.positionRange[axis] - batch->boundsMax[axis];
+				distanceSquared += distance * distance;
+			}
+
+			const float rangeSquared = range * range;
+			if(distanceSquared >= rangeSquared)
+				continue;
+			const float strength = std::max(std::fabs(light.color[0]),
+				std::max(std::fabs(light.color[1]), std::fabs(light.color[2])));
+			const float score = strength * (1.0f - distanceSquared / rangeSquared);
+
+			unsigned int insertion = selectedCount;
+			while(insertion > 0 && score > selected[insertion - 1].score)
+				--insertion;
+			if(insertion >= kMaxBatchPointLights)
+				continue;
+			const unsigned int moveEnd = std::min(selectedCount, kMaxBatchPointLights - 1);
+			for(unsigned int move = moveEnd; move > insertion; --move)
+				selected[move] = selected[move - 1];
+			selected[insertion] = {score, lightIndex};
+			if(selectedCount < kMaxBatchPointLights)
+				++selectedCount;
+		}
+
+		for(unsigned int output = 0; output < selectedCount; ++output)
+		{
+			const RenderPointLight &light = frameLights.lights[selected[output].index];
+			std::memcpy(constants->pointLightPositionRange[output],
+				light.positionRange, sizeof(light.positionRange));
+			std::memcpy(constants->pointLightColor[output],
+				light.color, sizeof(light.color));
+		}
+		constants->pointLightParameters[0] = static_cast<float>(selectedCount);
 	}
 
 	bool DecodeLegacyVertexNormal(const smVERTEX &vertex, bool endpoint, float *normal)

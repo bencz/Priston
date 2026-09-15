@@ -140,14 +140,15 @@ namespace Render
 		}
 
 		void DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
-			DWORD renderTime, bool depthWriteEnabled)
+			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled)
 		{
 			++stageSubmissions_;
-			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, renderTime,
+			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, frameLights, renderTime,
 				depthWriteEnabled, &resource.BatchTextures());
 		}
 
 			void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
+				const FramePointLights &frameLights, const float worldAnchor[3],
 				DWORD renderTime, bool depthWriteEnabled)
 			{
 				++actorSubmissions_;
@@ -165,12 +166,14 @@ namespace Render
 						resource.PaletteData(),
 						resource.BoneCount(),
 						constants,
+						frameLights,
+						worldAnchor,
 						renderTime,
 						depthWriteEnabled,
 						&resource.BatchTextures());
 					return;
 				}
-				stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, renderTime,
+				stageRenderer_.Draw(backend_.Context(), resource.Mesh(), constants, frameLights, renderTime,
 					depthWriteEnabled, &resource.BatchTextures());
 			}
 

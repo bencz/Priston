@@ -556,6 +556,9 @@ namespace Render
 			ReleaseSceneTarget();
 			return false;
 		}
+		Log::getInstance()->output(LOG_DEBUG,
+			"D3D11 scene multisampling: samples=%u size=%dx%d",
+			sampleCount_, width_, height_);
 
 		return true;
 	}

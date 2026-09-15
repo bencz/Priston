@@ -41,8 +41,11 @@ algoritmos e testes, não uma base que possa substituir o cliente diretamente.
 
 ## Autoridade de tempo e ambiente
 
-O renderer recebe um `WorldLightingSnapshot` imutável no início do frame. Ele é
-derivado de:
+O renderer não possui um relógio ou estado de mundo próprio. A integração atual
+captura as luzes locais já resolvidas em `smRender.smRendLight` e
+`smRender.smRendObjLight`, depois que `DynLightApply` e `SetStageDynLight`
+aplicaram as regras existentes do jogo. O futuro bloco de constantes direcionais
+e de ambiente deve ser derivado, uma vez por frame, de:
 
 - `dwGameWorldTime + dwGameTimeOffset`, sincronizado pelos pacotes do servidor;
 - `NightDayTime` e a transição suavizada em `DarkLevel`;
@@ -50,9 +53,29 @@ derivado de:
 - cor de fundo/neblina que já representa o mapa e o clima ativos.
 
 O renderer não avança relógio próprio. A direção e cor do sol, lua, intensidade
-ambiente, neblina, exposição e força das sombras são funções desse snapshot.
+ambiente, neblina, exposição e força das sombras são derivadas dessas entradas.
 Retratos, seleção de personagem e previews usam um ambiente explicitamente
 isolado para não receber luzes da cidade.
+
+## Base integrada no cliente real
+
+O frame do jogo agora termina o mundo, as transparências e os efeitos antes de
+compor labels, retratos e HUD e chamar `Flip`. `RenderDevice` mantém um único
+`BeginFrame` por apresentação e limpezas adicionais atingem o alvo de cena do
+backend que está realmente ligado.
+
+`StageShaderConstants` é um contrato único compartilhado por OpenGL e D3D11.
+As luzes locais do jogo são convertidas para `FramePointLights` sem guardar
+ponteiros ou estado de gameplay. A seleção no CPU testa alcance contra os bounds
+de cada lote e envia no máximo oito fontes influentes ao shader. Atores com GPU
+skinning usam a posição mundial do ator como volume de seleção. Esse limite evita
+avaliar as 64 luzes gerais mais as 64 luzes de objeto em todos os vértices de
+cada personagem.
+
+A atenuação desta primeira integração reproduz o domínio de cor e a queda
+quadrática do renderer original. Normais, luz direcional, materiais físicos e
+sombras entram sobre esse contrato; eles não substituem as regras atuais de
+ativação noturna ou de efeitos.
 
 ## Luzes autoradas nos mapas
 
