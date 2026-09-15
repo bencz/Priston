@@ -3,6 +3,7 @@
 #pragma once
 
 #include <chrono>
+#include <cmath>
 #include <vector>
 #include <unordered_map>
 #include <algorithm>
@@ -100,6 +101,8 @@ namespace Render
 
 		void Shutdown()
 		{
+			visibilityFades_.clear();
+			renderFrameIndex_ = 0;
 			uiTextureCache_.Clear();
 			uiRenderer_.Shutdown();
 			projectedPrimitiveRenderer_.Shutdown();
@@ -136,6 +139,16 @@ namespace Render
 			statisticsFrameStart_ = std::chrono::steady_clock::now();
 			if(!backend_.BeginFrame())
 				return false;
+			++renderFrameIndex_;
+			projectedPrimitiveRenderer_.BeginFrame(renderFrameIndex_);
+			constexpr std::uint64_t kVisibilityLifetimeFrames = 300;
+			for(auto it = visibilityFades_.begin(); it != visibilityFades_.end();)
+			{
+				if(it->second.lastUsedFrame + kVisibilityLifetimeFrames >= renderFrameIndex_)
+					++it;
+				else
+					it = visibilityFades_.erase(it);
+			}
 			return filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
 		}
 
@@ -249,6 +262,7 @@ namespace Render
 				statisticsPipelineStateChanges_ += stats.pipelineStateChanges;
 				statisticsStageSubmissions_ += stageSubmissions_;
 				statisticsActorSubmissions_ += actorSubmissions_;
+				statisticsDepthVisibilityQueries_ += projectedPrimitiveRenderer_.IssuedVisibilityQueries();
 				statisticsUiCommands_ += uiCommands;
 				statisticsRenderMs_ += renderMs;
 				statisticsMaxRenderMs_ = std::max(statisticsMaxRenderMs_, renderMs);
@@ -258,7 +272,7 @@ namespace Render
 				{
 					const double scale = 1.0 / static_cast<double>(statisticsFrames_);
 					Log::getInstance()->output(LOG_DEBUG,
-						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f uiCommands=%.2f textureBytes=%llu",
+						"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f depthQueries=%.2f uiCommands=%.2f textureBytes=%llu",
 						statisticsFrames_, statisticsRenderMs_ * scale, statisticsMaxRenderMs_,
 						statisticsStageSubmissions_ * scale, statisticsActorSubmissions_ * scale,
 						statisticsSubmittedDraws_ * scale, statisticsTestedBatches_ * scale,
@@ -270,6 +284,7 @@ namespace Render
 						statisticsActorPaletteBytes_ * scale / 1024.0,
 						statisticsTextureBindings_ * scale,
 						statisticsPipelineStateChanges_ * scale,
+						statisticsDepthVisibilityQueries_ * scale,
 						statisticsUiCommands_ * scale,
 						static_cast<unsigned long long>(textureCache_.ResidentBytes()));
 					statisticsFrames_ = 0;
@@ -287,6 +302,7 @@ namespace Render
 					statisticsPipelineStateChanges_ = 0;
 					statisticsStageSubmissions_ = 0;
 					statisticsActorSubmissions_ = 0;
+					statisticsDepthVisibilityQueries_ = 0;
 					statisticsUiCommands_ = 0;
 					statisticsRenderMs_ = 0.0;
 					statisticsMaxRenderMs_ = 0.0;
@@ -426,6 +442,50 @@ namespace Render
 				state, blendMode, depthMode, alphaRef, width, height);
 		}
 
+		// Tests a small screen-space area at the source depth and returns a temporally
+		// filtered visibility. The GPU result is consumed on a later frame, avoiding
+		// the pipeline stall caused by reading the scene depth buffer synchronously.
+		float TestDepthVisibility(std::uint64_t key, float centerX, float centerY,
+			float depth, int width, int height)
+		{
+			if(width <= 0 || height <= 0)
+				return 1.0f;
+			constexpr float kProbeRadius = 3.0f;
+			const float left = centerX - kProbeRadius;
+			const float right = centerX + kProbeRadius;
+			const float top = centerY - kProbeRadius;
+			const float bottom = centerY + kProbeRadius;
+			const float z = std::clamp(depth, 0.0f, 1.0f);
+			ProjectedPrimitiveVertex probe[6] = {};
+			const float positions[6][2] = {
+				{left, top}, {right, top}, {left, bottom},
+				{right, top}, {right, bottom}, {left, bottom}};
+			for(unsigned int index = 0; index < 6; ++index)
+			{
+				probe[index].position[0] = positions[index][0];
+				probe[index].position[1] = positions[index][1];
+				probe[index].position[2] = z;
+				probe[index].diffuse = 0xffffffffu;
+				probe[index].rhw = 1.0f;
+			}
+
+			const bool visible = projectedPrimitiveRenderer_.TestDepthVisibility(
+				backend_.Context(), key, probe, 6, width, height);
+			const auto now = std::chrono::steady_clock::now();
+			auto inserted = visibilityFades_.emplace(key, VisibilityFade{});
+			VisibilityFade &fade = inserted.first->second;
+			if(inserted.second)
+				fade.lastUpdate = now;
+			const float elapsed = std::clamp(
+				std::chrono::duration<float>(now - fade.lastUpdate).count(), 0.0f, 0.1f);
+			const float response = visible ? 12.0f : 8.0f;
+			const float blend = 1.0f - std::exp(-response * elapsed);
+			fade.opacity += ((visible ? 1.0f : 0.0f) - fade.opacity) * blend;
+			fade.lastUpdate = now;
+			fade.lastUsedFrame = renderFrameIndex_;
+			return std::clamp(fade.opacity, 0.0f, 1.0f);
+		}
+
 		bool PreloadTexture(const smTEXTUREHANDLE *texture, const void *owner = nullptr)
 		{
 #if defined(PRISTON_RENDER_OPENGL)
@@ -477,6 +537,14 @@ namespace Render
 		ModernStageRenderer stageRenderer_;
 		ModernProjectedPrimitiveRenderer projectedPrimitiveRenderer_;
 		ModernTextureCache textureCache_;
+		struct VisibilityFade
+		{
+			float opacity = 1.0f;
+			std::uint64_t lastUsedFrame = 0;
+			std::chrono::steady_clock::time_point lastUpdate{};
+		};
+		std::unordered_map<std::uint64_t, VisibilityFade> visibilityFades_;
+		std::uint64_t renderFrameIndex_ = 0;
 		unsigned int statisticsFrames_ = 0;
 		std::uint64_t stageSubmissions_ = 0;
 		std::uint64_t actorSubmissions_ = 0;
@@ -494,6 +562,7 @@ namespace Render
 		std::uint64_t statisticsPipelineStateChanges_ = 0;
 		std::uint64_t statisticsStageSubmissions_ = 0;
 		std::uint64_t statisticsActorSubmissions_ = 0;
+		std::uint64_t statisticsDepthVisibilityQueries_ = 0;
 		std::uint64_t statisticsUiCommands_ = 0;
 		double statisticsRenderMs_ = 0.0;
 		double statisticsMaxRenderMs_ = 0.0;

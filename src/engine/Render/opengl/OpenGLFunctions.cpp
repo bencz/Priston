@@ -12,6 +12,7 @@ PristonGlBindFramebufferFunction PristonGlBindFramebuffer = nullptr;
 PristonGlBindTextureFunction PristonGlBindTexture = nullptr;
 PristonGlBindSamplerFunction PristonGlBindSampler = nullptr;
 PristonGlBindVertexArrayFunction PristonGlBindVertexArray = nullptr;
+PristonGlBeginQueryFunction PristonGlBeginQuery = nullptr;
 PristonGlBlendFuncFunction PristonGlBlendFunc = nullptr;
 PristonGlBlitFramebufferFunction PristonGlBlitFramebuffer = nullptr;
 PristonGlBufferDataFunction PristonGlBufferData = nullptr;
@@ -31,6 +32,7 @@ PristonGlDeleteShaderFunction PristonGlDeleteShader = nullptr;
 PristonGlDeleteTexturesFunction PristonGlDeleteTextures = nullptr;
 PristonGlDeleteSamplersFunction PristonGlDeleteSamplers = nullptr;
 PristonGlDeleteVertexArraysFunction PristonGlDeleteVertexArrays = nullptr;
+PristonGlDeleteQueriesFunction PristonGlDeleteQueries = nullptr;
 PristonGlDepthFuncFunction PristonGlDepthFunc = nullptr;
 PristonGlDepthMaskFunction PristonGlDepthMask = nullptr;
 PristonGlDisableFunction PristonGlDisable = nullptr;
@@ -38,6 +40,7 @@ PristonGlDisableVertexAttribArrayFunction PristonGlDisableVertexAttribArray = nu
 PristonGlDrawArraysFunction PristonGlDrawArrays = nullptr;
 PristonGlDrawBufferFunction PristonGlDrawBuffer = nullptr;
 PristonGlDrawElementsFunction PristonGlDrawElements = nullptr;
+PristonGlEndQueryFunction PristonGlEndQuery = nullptr;
 PristonGlEnableFunction PristonGlEnable = nullptr;
 PristonGlEnableVertexAttribArrayFunction PristonGlEnableVertexAttribArray = nullptr;
 PristonGlFramebufferTexture2DFunction PristonGlFramebufferTexture2D = nullptr;
@@ -46,6 +49,7 @@ PristonGlGenFramebuffersFunction PristonGlGenFramebuffers = nullptr;
 PristonGlGenTexturesFunction PristonGlGenTextures = nullptr;
 PristonGlGenSamplersFunction PristonGlGenSamplers = nullptr;
 PristonGlGenVertexArraysFunction PristonGlGenVertexArrays = nullptr;
+PristonGlGenQueriesFunction PristonGlGenQueries = nullptr;
 PristonGlGetActiveUniformBlockivFunction PristonGlGetActiveUniformBlockiv = nullptr;
 PristonGlGetAttribLocationFunction PristonGlGetAttribLocation = nullptr;
 PristonGlGetErrorFunction PristonGlGetError = nullptr;
@@ -53,6 +57,7 @@ PristonGlGetFloatvFunction PristonGlGetFloatv = nullptr;
 PristonGlGetIntegervFunction PristonGlGetIntegerv = nullptr;
 PristonGlGetProgramInfoLogFunction PristonGlGetProgramInfoLog = nullptr;
 PristonGlGetProgramivFunction PristonGlGetProgramiv = nullptr;
+PristonGlGetQueryObjectuivFunction PristonGlGetQueryObjectuiv = nullptr;
 PristonGlGetShaderInfoLogFunction PristonGlGetShaderInfoLog = nullptr;
 PristonGlGetShaderivFunction PristonGlGetShaderiv = nullptr;
 PristonGlGetStringFunction PristonGlGetString = nullptr;
@@ -134,6 +139,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlBindVertexArray)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glBindVertexArray");
+        return false;
+    }
+    PristonGlBeginQuery = reinterpret_cast<PristonGlBeginQueryFunction>(SDL_GL_GetProcAddress("glBeginQuery"));
+    if (!PristonGlBeginQuery)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glBeginQuery");
         return false;
     }
     PristonGlBlendFunc = reinterpret_cast<PristonGlBlendFuncFunction>(SDL_GL_GetProcAddress("glBlendFunc"));
@@ -250,6 +261,12 @@ bool InitializeOpenGLFunctions()
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glDeleteVertexArrays");
         return false;
     }
+    PristonGlDeleteQueries = reinterpret_cast<PristonGlDeleteQueriesFunction>(SDL_GL_GetProcAddress("glDeleteQueries"));
+    if (!PristonGlDeleteQueries)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glDeleteQueries");
+        return false;
+    }
     PristonGlDepthFunc = reinterpret_cast<PristonGlDepthFuncFunction>(SDL_GL_GetProcAddress("glDepthFunc"));
     if (!PristonGlDepthFunc)
     {
@@ -290,6 +307,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlDrawElements)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glDrawElements");
+        return false;
+    }
+    PristonGlEndQuery = reinterpret_cast<PristonGlEndQueryFunction>(SDL_GL_GetProcAddress("glEndQuery"));
+    if (!PristonGlEndQuery)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glEndQuery");
         return false;
     }
     PristonGlEnable = reinterpret_cast<PristonGlEnableFunction>(SDL_GL_GetProcAddress("glEnable"));
@@ -340,6 +363,12 @@ bool InitializeOpenGLFunctions()
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGenVertexArrays");
         return false;
     }
+    PristonGlGenQueries = reinterpret_cast<PristonGlGenQueriesFunction>(SDL_GL_GetProcAddress("glGenQueries"));
+    if (!PristonGlGenQueries)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGenQueries");
+        return false;
+    }
     PristonGlGetActiveUniformBlockiv = reinterpret_cast<PristonGlGetActiveUniformBlockivFunction>(SDL_GL_GetProcAddress("glGetActiveUniformBlockiv"));
     if (!PristonGlGetActiveUniformBlockiv)
     {
@@ -380,6 +409,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlGetProgramiv)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGetProgramiv");
+        return false;
+    }
+    PristonGlGetQueryObjectuiv = reinterpret_cast<PristonGlGetQueryObjectuivFunction>(SDL_GL_GetProcAddress("glGetQueryObjectuiv"));
+    if (!PristonGlGetQueryObjectuiv)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGetQueryObjectuiv");
         return false;
     }
     PristonGlGetShaderInfoLog = reinterpret_cast<PristonGlGetShaderInfoLogFunction>(SDL_GL_GetProcAddress("glGetShaderInfoLog"));

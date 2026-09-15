@@ -621,143 +621,66 @@ void CloseStage()
 }
 
 
-struct _DRAW_LIGHTLIST {
-	smLIGHT3D	*smLight;
-	int			x,y,z;
+struct DrawLightEntry
+{
+	smLIGHT3D *light;
+	int screenX;
+	int screenY;
+	float depth;
+	float nearLod;
 };
 
-
-_DRAW_LIGHTLIST	DrawLight[64];
-_DRAW_LIGHTLIST	DrawLightSmall[64];
+constexpr int kMaxLensFlares = 64;
+DrawLightEntry DrawLight[kMaxLensFlares];
 int DrawLightCnt;
-int DrawLightSmallCnt;
 
-
-int DrawLightImage( smSTAGE3D *lpStage , int x, int y, int z )
+int DrawLightImage(smSTAGE3D *stage, int cameraX, int cameraY, int cameraZ)
 {
+	if(!stage)
+		return FALSE;
 
-// 좌표를 2D 영역으로 변환하여 돌려준다  
-//int smRENDER3D::GetRect2D ( int x, int y, int z, int width, int height, RECT *Rect ,POINT *Pos )
+	POINT screenPosition = {};
+	RECT projectedRectangle = {};
+	for(int index = 0; index < stage->nLight; ++index)
+	{
+		smLIGHT3D &light = stage->smLight[index];
+		if((light.type & smLIGHT_TYPE_LENS) == 0 ||
+			((light.type & smLIGHT_TYPE_NIGHT) != 0 && !NightDayTime))
+			continue;
 
-	POINT	Pos;
-	RECT	Rect;
+		const int dx = (cameraX - light.x) >> FLOATNS;
+		const int dy = (cameraY - light.y) >> FLOATNS;
+		const int dz = (cameraZ - light.z) >> FLOATNS;
+		const int distanceSquared = dx*dx + dy*dy + dz*dz;
+		if(distanceSquared >= DIST_TRANSLEVEL_LOW || abs(dx) >= 64*38 ||
+			abs(dz) >= 64*38 || DrawLightCnt >= kMaxLensFlares)
+			continue;
 
-	int cnt,cnt2;
-	int dx,dy,dz,dist;
-	int tz;
+		int cameraDepth = smRender.GetRect2D(light.x, light.y, light.z,
+			0, 0, &projectedRectangle, &screenPosition);
+		if(cameraDepth <= 0 || screenPosition.x <= 0 || screenPosition.x >= WinSizeX ||
+			screenPosition.y <= 0 || screenPosition.y >= WinSizeY)
+			continue;
 
-//	smLIGHT3D	*DrawLight[64];
-//	smLIGHT3D	*DrawLightSmall[64];
+		// Probe in front of the fixture so its housing cannot classify its own lens
+		// as hidden. Actual scene geometry farther toward the camera still occludes it.
+		cameraDepth -= 64*fONE;
+		if(cameraDepth <= 16*fONE)
+			continue;
+		smRENDVERTEX projected = {};
+		projected.tz = cameraDepth;
+		DxProjectionWork(&projected);
 
-	int x1,y1,z1,x2,y2,z2,x3,y3,z3;
-	smRENDFACE *rendface;
-	smRENDVERTEX *rv;
-	int flg;
-
-	//DDSURFACEDESC2		ddsd;
-	//WORD *Dest;
-	//DWORD dwZCode;
-	//DWORD dwZPoint;
-
-	int type;
-
-
-	for(cnt=0;cnt<lpStage->nLight;cnt++) {
-
-	  type = lpStage->smLight[cnt].type;
-
-	  if ( (type&smLIGHT_TYPE_LENS) && 
-			( !(lpStage->smLight[cnt].type&smLIGHT_TYPE_NIGHT) || NightDayTime ) ) {
-
-		dx = (x-lpStage->smLight[cnt].x)>>FLOATNS;
-		dy = (y-lpStage->smLight[cnt].y)>>FLOATNS;
-		dz = (z-lpStage->smLight[cnt].z)>>FLOATNS;
-		dist = dx*dx+dy*dy+dz*dz;
-
-		if ( dist<DIST_TRANSLEVEL_LOW && abs(dx)<64*38 && abs(dz)<64*38 ) {
-			if ( tz=smRender.GetRect2D ( lpStage->smLight[cnt].x,	lpStage->smLight[cnt].y,lpStage->smLight[cnt].z,
-				0,0,&Rect,&Pos ) ) {
-
-				if ( Pos.x>0 && Pos.x<WinSizeX && Pos.y>0 && Pos.y<WinSizeY ) {
-					tz-=64*fONE;
-
-					if ( tz>(64*22*fONE) ) {
-						DrawLightSmall[DrawLightSmallCnt].smLight = &lpStage->smLight[cnt];
-						DrawLightSmall[DrawLightSmallCnt].x = Pos.x;
-						DrawLightSmall[DrawLightSmallCnt].y = Pos.y;
-						DrawLightSmall[DrawLightSmallCnt].z = tz;
-						DrawLightSmallCnt++;
-					}
-					else {
-						//dwZPoint = (DWORD)(	smConvZ3D( tz>>FLOATNS )*65535 );
-						for(cnt2=0;cnt2<smRender.nRendFace;cnt2++) {
-							if ( !(smRender.RendFace[cnt2].ClipStatus&SMCLIP_DISPLAYOUT) ) {
-								rendface = &smRender.RendFace[cnt2];
-
-								rv = rendface->lpRendVertex[0];
-								x1 = (int)rv->xy[0];
-								y1 = (int)rv->xy[1];
-								z1 = rv->tz;
-								rv = rendface->lpRendVertex[1];
-								x2 = (int)rv->xy[0];
-								y2 = (int)rv->xy[1];
-								z2 = rv->tz;
-								rv = rendface->lpRendVertex[2];
-								x3 = (int)rv->xy[0];
-								y3 = (int)rv->xy[1];
-								z3 = rv->tz;
-
-								flg = 0;
-								if ( tz>z1 && tz>z2 && tz>z3 ) {
-
-									if ( Pos.x<x1 && Pos.x<x2 && Pos.x<x3 ) flg++;
-									if ( Pos.x>x1 && Pos.x>x2 && Pos.x>x3 ) flg++;
-									if ( Pos.y<y1 && Pos.y<y2 && Pos.y<y3 ) flg++;
-									if ( Pos.y>y1 && Pos.y>y2 && Pos.y>y3 ) flg++;
-									if ( flg==0 ) break;
-
-//									if ( PointInTri( (float)x1,(float)x2,(float)x3,(float)y1,(float)y2,(float)y3,(float)Pos.x,(float)Pos.y)==true ) 
-//									break;
-								}
-							}
-	
-						}
-
-						if ( cnt2>=smRender.nRendFace ) {
-							DrawLight[DrawLightCnt].smLight = &lpStage->smLight[cnt];
-							DrawLight[DrawLightCnt].x = Pos.x;
-							DrawLight[DrawLightCnt].y = Pos.y;
-							DrawLight[DrawLightCnt].z = tz;
-							DrawLightCnt++;
-						}
-						else {
-							DrawLightSmall[DrawLightSmallCnt].smLight = &lpStage->smLight[cnt];
-							DrawLightSmall[DrawLightSmallCnt].x = Pos.x;
-							DrawLightSmall[DrawLightSmallCnt].y = Pos.y;
-							DrawLightSmall[DrawLightSmallCnt].z = tz;
-							DrawLightSmallCnt++;
-						}
-/*
-						flg = 0;
-						dsDrawColorBox( 65535 , Pos.x-1 , Pos.y-1 , 4,4 );
-						ddsd.dwSize		= sizeof(DDSURFACEDESC2);
-						lpDDSZBuffer->Lock(NULL,&ddsd,DDLOCK_WAIT,NULL);
-						Dest = (WORD *)ddsd.lpSurface;
-						if ( Dest ) {
-							dwZCode = Dest[((Pos.y * ((int)ddsd.lPitch/2))+Pos.x)];
-							if (dwZCode>dwZPoint ) flg = 1;
-
-						}
-						lpDDSZBuffer->Unlock(NULL);
-						if ( flg )
-							DrawLight[DrawLightCnt++] = &lpStage->smLight[cnt];
-*/
-					}
-
-				}
-			}
-		}
-	  }
+		DrawLightEntry &draw = DrawLight[DrawLightCnt++];
+		draw.light = &light;
+		draw.screenX = screenPosition.x;
+		draw.screenY = screenPosition.y;
+		draw.depth = projected.zb;
+		// Cross-fade the authored near/far flare textures around the old LOD
+		// boundary. A binary switch made the flare appear to lose part of its
+		// shape after only a small camera movement.
+		draw.nearLod = std::clamp((64.0f*24.0f*fONE - cameraDepth) /
+			(64.0f*4.0f*fONE), 0.0f, 1.0f);
 	}
 
 	return TRUE;
@@ -765,96 +688,62 @@ int DrawLightImage( smSTAGE3D *lpStage , int x, int y, int z )
 
 int DrawLightImage()
 {
-	smFACE2D face2d;
-	int size;
-	smRENDFACE *RendFace;
-	int cnt;
-
-	smRender.SetMaterialGroup( smMaterialGroup );
-
-	smRender.Init();
-
-	for(cnt=0;cnt<DrawLightSmallCnt;cnt++) {
-
-		size = 40*fONE;
-		/*
-		if ( DrawLightSmall[cnt].z>(64*18*fONE) ) {
-			size -= (DrawLightSmall[cnt].z - (64*18*fONE))*2;
-		}
-		*/
-
-		if ( size>0 ) {
-
-			face2d.TexRect.left = 0;
-			face2d.TexRect.right = 1;
-			face2d.TexRect.top = 0;
-			face2d.TexRect.bottom = 1;
-			face2d.width  = size;
-			face2d.height = size;
-			face2d.Transparency = 255;
-			face2d.r = 255; face2d.g = 255; face2d.b = 255;
-			face2d.x = DrawLightSmall[cnt].smLight->x;
-			face2d.y = DrawLightSmall[cnt].smLight->y;
-			face2d.z = DrawLightSmall[cnt].smLight->z;
-			face2d.MatNum = MatLight[1];
-	
-			RendFace=smRender.AddFace2D ( &face2d );
-		}
+	float visibility[kMaxLensFlares] = {};
+	for(int index = 0; index < DrawLightCnt; ++index)
+	{
+		const DrawLightEntry &draw = DrawLight[index];
+		visibility[index] = renderDevice.TestDepthVisibility(
+			reinterpret_cast<std::uintptr_t>(draw.light),
+			static_cast<float>(draw.screenX), static_cast<float>(draw.screenY),
+			draw.depth);
 	}
 
-	if ( smRender.nRendFace>0 ) {
-		smRender.SetClipStates( SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM );
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환  
+	smRender.SetMaterialGroup(smMaterialGroup);
+	smRender.Init();
+	const auto addFlare = [](const DrawLightEntry &draw, int material, int size, float opacity)
+	{
+		const int intensity = static_cast<int>(std::lround(opacity*255.0f));
+		if(intensity <= 0)
+			return;
+		smFACE2D face = {};
+		face.TexRect.left = 0;
+		face.TexRect.right = 1;
+		face.TexRect.top = 0;
+		face.TexRect.bottom = 1;
+		face.width = size*fONE;
+		face.height = face.width;
+		// ADDCOLOR scales by source RGB, so fade all channels as well as alpha.
+		face.Transparency = intensity;
+		face.r = intensity;
+		face.g = intensity;
+		face.b = intensity;
+		face.x = draw.light->x;
+		face.y = draw.light->y;
+		face.z = draw.light->z;
+		face.MatNum = material;
+		smRender.AddFace2D(&face);
+	};
+	for(int index = 0; index < DrawLightCnt; ++index)
+	{
+		const DrawLightEntry &draw = DrawLight[index];
+		const float opacity = visibility[index];
+		addFlare(draw, MatLight[0], 160, opacity*draw.nearLod);
+		addFlare(draw, MatLight[1], 40, opacity*(1.0f - draw.nearLod));
+	}
+
+	if(smRender.nRendFace > 0)
+	{
+		smRender.SetClipStates(SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM);
+		smRender.ClipRendFace();
+		smRender.GeomVertex2D(FALSE);
+		// Visibility was decided for the source as a whole. Draw the complete flare
+		// in front of the scene instead of allowing the lamp mesh to cut one triangle.
+		for(int index = 0; index < smRender.nRendVertex; ++index)
+			smRender.RendVertex[index].zb = 0.001f;
 		smRender.RenderD3D();
 	}
-
-
-	smRender.Init();
-
-	for(cnt=0;cnt<DrawLightCnt;cnt++) {
-		size = 160*fONE;
-
-		/*
-		if ( DrawLight[cnt].z>(64*18*fONE) ) {
-			size -= (DrawLight[cnt].z - (64*18*fONE))*2;
-		}
-		*/
-
-		if ( size>0 ) {
-
-			face2d.TexRect.left = 0;
-			face2d.TexRect.right = 1;
-			face2d.TexRect.top = 0;
-			face2d.TexRect.bottom = 1;
-			face2d.width  = size;
-			face2d.height = size;
-			face2d.Transparency = 255;
-			face2d.r = 255; face2d.g = 255; face2d.b = 255;
-			face2d.x = DrawLight[cnt].smLight->x;
-			face2d.y = DrawLight[cnt].smLight->y;
-			face2d.z = DrawLight[cnt].smLight->z;
-			face2d.MatNum = MatLight[0];
-				
-			RendFace=smRender.AddFace2D ( &face2d );
-		}
-	}
-
-	if ( smRender.nRendFace>0 ) {
-		smRender.SetClipStates( SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM );
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환  
-		for(cnt=0;cnt<smRender.nRendVertex;cnt++) {
-			smRender.RendVertex[cnt].zb = 0.001f;
-		}
-	    //lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE, FALSE );
-		smRender.RenderD3D();
-	    //lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE, TRUE );
-	}
-
 
 	return TRUE;
-
 }
 
 int SetStageDynLight(smSTAGE3D *lpStage , int x, int y, int z)
@@ -966,7 +855,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 
 
 	DrawLightCnt = 0;
-	DrawLightSmallCnt = 0;
 /*
 	smRender.SetCameraPosi( x, y, z, angX, angY, angZ );
 	if ( smGameStage[0] ) 

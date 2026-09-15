@@ -41,6 +41,10 @@ using PristonGlBindVertexArrayFunction = void (APIENTRYP)(GLuint array);
 extern PristonGlBindVertexArrayFunction PristonGlBindVertexArray;
 #define glBindVertexArray PristonGlBindVertexArray
 
+using PristonGlBeginQueryFunction = void (APIENTRYP)(GLenum target, GLuint id);
+extern PristonGlBeginQueryFunction PristonGlBeginQuery;
+#define glBeginQuery PristonGlBeginQuery
+
 using PristonGlBlendFuncFunction = void (APIENTRYP)(GLenum sfactor, GLenum dfactor);
 extern PristonGlBlendFuncFunction PristonGlBlendFunc;
 #define glBlendFunc PristonGlBlendFunc
@@ -117,6 +121,10 @@ using PristonGlDeleteVertexArraysFunction = void (APIENTRYP)(GLsizei n, const GL
 extern PristonGlDeleteVertexArraysFunction PristonGlDeleteVertexArrays;
 #define glDeleteVertexArrays PristonGlDeleteVertexArrays
 
+using PristonGlDeleteQueriesFunction = void (APIENTRYP)(GLsizei n, const GLuint *ids);
+extern PristonGlDeleteQueriesFunction PristonGlDeleteQueries;
+#define glDeleteQueries PristonGlDeleteQueries
+
 using PristonGlDepthFuncFunction = void (APIENTRYP)(GLenum func);
 extern PristonGlDepthFuncFunction PristonGlDepthFunc;
 #define glDepthFunc PristonGlDepthFunc
@@ -144,6 +152,10 @@ extern PristonGlDrawBufferFunction PristonGlDrawBuffer;
 using PristonGlDrawElementsFunction = void (APIENTRYP)(GLenum mode, GLsizei count, GLenum type, const void *indices);
 extern PristonGlDrawElementsFunction PristonGlDrawElements;
 #define glDrawElements PristonGlDrawElements
+
+using PristonGlEndQueryFunction = void (APIENTRYP)(GLenum target);
+extern PristonGlEndQueryFunction PristonGlEndQuery;
+#define glEndQuery PristonGlEndQuery
 
 using PristonGlEnableFunction = void (APIENTRYP)(GLenum cap);
 extern PristonGlEnableFunction PristonGlEnable;
@@ -177,6 +189,10 @@ using PristonGlGenVertexArraysFunction = void (APIENTRYP)(GLsizei n, GLuint *arr
 extern PristonGlGenVertexArraysFunction PristonGlGenVertexArrays;
 #define glGenVertexArrays PristonGlGenVertexArrays
 
+using PristonGlGenQueriesFunction = void (APIENTRYP)(GLsizei n, GLuint *ids);
+extern PristonGlGenQueriesFunction PristonGlGenQueries;
+#define glGenQueries PristonGlGenQueries
+
 using PristonGlGetAttribLocationFunction = GLint (APIENTRYP)(GLuint program, const GLchar *name);
 extern PristonGlGetAttribLocationFunction PristonGlGetAttribLocation;
 #define glGetAttribLocation PristonGlGetAttribLocation
@@ -204,6 +220,10 @@ extern PristonGlGetProgramInfoLogFunction PristonGlGetProgramInfoLog;
 using PristonGlGetProgramivFunction = void (APIENTRYP)(GLuint program, GLenum pname, GLint *params);
 extern PristonGlGetProgramivFunction PristonGlGetProgramiv;
 #define glGetProgramiv PristonGlGetProgramiv
+
+using PristonGlGetQueryObjectuivFunction = void (APIENTRYP)(GLuint id, GLenum pname, GLuint *params);
+extern PristonGlGetQueryObjectuivFunction PristonGlGetQueryObjectuiv;
+#define glGetQueryObjectuiv PristonGlGetQueryObjectuiv
 
 using PristonGlGetShaderInfoLogFunction = void (APIENTRYP)(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog);
 extern PristonGlGetShaderInfoLogFunction PristonGlGetShaderInfoLog;

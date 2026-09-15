@@ -245,6 +245,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
 	{
 		if(!device) return false;
 		Shutdown();
+		device_ = device;
 		ID3DBlob *vs = nullptr;
 		ID3DBlob *ps = nullptr;
 		if(!Compile("VSMain", "vs_4_0", &vs) || !Compile("PSMain", "ps_4_0", &ps))
@@ -320,6 +321,10 @@ float4 PSMain(VSOutput input) : SV_TARGET
 			desc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 			if(FAILED(device->CreateBlendState(&desc, &blendStates_[index]))) { Shutdown(); return false; }
 		}
+		D3D11_BLEND_DESC noColorDesc = {};
+		noColorDesc.RenderTarget[0].RenderTargetWriteMask = 0;
+		if(FAILED(device->CreateBlendState(&noColorDesc, &colorWriteDisabledState_)))
+		{ Shutdown(); return false; }
 		for(int mode = 0; mode < 3; ++mode)
 		{
 			D3D11_DEPTH_STENCIL_DESC desc = {};
@@ -344,9 +349,16 @@ float4 PSMain(VSOutput input) : SV_TARGET
 
 	void D3D11ProjectedPrimitiveRenderer::Shutdown()
 	{
+		for(auto &entry : visibilityQueries_)
+			Release(&entry.second.object);
+		visibilityQueries_.clear();
+		frameIndex_ = 0;
+		issuedVisibilityQueries_ = 0;
+		device_ = nullptr;
 		Release(&twoSidedRasterizer_);
 		Release(&singleSidedRasterizer_);
 		for(auto &state : depthStates_) Release(&state);
+		Release(&colorWriteDisabledState_);
 		for(auto &state : blendStates_) Release(&state);
 		for(auto &filters : samplers_)
 			for(auto &rows : filters)
@@ -358,10 +370,78 @@ float4 PSMain(VSOutput input) : SV_TARGET
 		Release(&vertexShader_);
 	}
 
+	void D3D11ProjectedPrimitiveRenderer::BeginFrame(std::uint64_t frameIndex)
+	{
+		frameIndex_ = frameIndex;
+		issuedVisibilityQueries_ = 0;
+		constexpr std::uint64_t kQueryLifetimeFrames = 300;
+		for(auto it = visibilityQueries_.begin(); it != visibilityQueries_.end();)
+		{
+			if(it->second.lastUsedFrame + kQueryLifetimeFrames >= frameIndex_)
+			{
+				++it;
+				continue;
+			}
+			Release(&it->second.object);
+			it = visibilityQueries_.erase(it);
+		}
+	}
+
+	bool D3D11ProjectedPrimitiveRenderer::TestDepthVisibility(
+		ID3D11DeviceContext *context, std::uint64_t key,
+		const ProjectedPrimitiveVertex *vertices, std::size_t count,
+		int width, int height)
+	{
+		if(!device_ || !context || !vertices || count == 0 || count % 3 != 0 ||
+			width <= 0 || height <= 0)
+			return true;
+
+		VisibilityQuery &query = visibilityQueries_[key];
+		query.lastUsedFrame = frameIndex_;
+		if(!query.object)
+		{
+			D3D11_QUERY_DESC description = {};
+			description.Query = D3D11_QUERY_OCCLUSION;
+			if(FAILED(device_->CreateQuery(&description, &query.object)))
+				return true;
+		}
+
+		if(query.pending)
+		{
+			UINT64 samplesPassed = 0;
+			const HRESULT result = context->GetData(query.object, &samplesPassed,
+				sizeof(samplesPassed), D3D11_ASYNC_GETDATA_DONOTFLUSH);
+			if(result == S_OK)
+			{
+				query.visible = samplesPassed != 0;
+				query.pending = false;
+			}
+		}
+
+		constexpr std::uint64_t kQueryCadence = 4;
+		const std::uint64_t querySlot = (key >> 4u) & (kQueryCadence - 1u);
+		if(!query.pending && (query.lastIssuedFrame == 0 ||
+			(frameIndex_ & (kQueryCadence - 1u)) == querySlot))
+		{
+			ProjectedPrimitiveState state = {};
+			state.cullMode = CullMode::None;
+			context->Begin(query.object);
+			Draw(context, vertices, count, nullptr, state, UiBlendMode::Opaque,
+				UiDepthMode::Read, 0.0f, width, height, false);
+			context->End(query.object);
+			query.pending = true;
+			query.lastIssuedFrame = frameIndex_;
+			++issuedVisibilityQueries_;
+		}
+
+		return query.visible;
+	}
+
 	void D3D11ProjectedPrimitiveRenderer::Draw(ID3D11DeviceContext *context,
 		const ProjectedPrimitiveVertex *vertices, std::size_t count,
 		const UiTexture *const *textures, const ProjectedPrimitiveState &state,
-		UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height)
+		UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height,
+		bool colorWriteEnabled)
 	{
 		if(!context || !vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0 ||
 			!vertexShader_ || !pixelShader_ || !inputLayout_ || !vertexBuffer_ || !constantBuffer_)
@@ -385,7 +465,9 @@ float4 PSMain(VSOutput input) : SV_TARGET
 			? twoSidedRasterizer_ : singleSidedRasterizer_);
 		context->OMSetDepthStencilState(depthStates_[static_cast<int>(depthMode)], 0);
 		const float blendFactor[4] = {};
-		context->OMSetBlendState(blendStates_[static_cast<int>(blendMode)], blendFactor, 0xffffffffu);
+		context->OMSetBlendState(colorWriteEnabled
+			? blendStates_[static_cast<int>(blendMode)] : colorWriteDisabledState_,
+			blendFactor, 0xffffffffu);
 
 		Constants constants = {};
 		const float w = static_cast<float>(width);

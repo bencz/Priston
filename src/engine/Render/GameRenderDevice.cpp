@@ -2106,6 +2106,17 @@ void RenderDevice::FlushUi()
     impl_->modern.FlushUi(impl_->width, impl_->height);
 }
 
+float RenderDevice::TestDepthVisibility(std::uintptr_t key, float centerX,
+	float centerY, float depth)
+{
+	if(!impl_->initialized || impl_->width <= 0 || impl_->height <= 0)
+		return 1.0f;
+	if(!impl_->frameActive)
+		BeginScene();
+	return impl_->modern.TestDepthVisibility(static_cast<std::uint64_t>(key),
+		centerX, centerY, depth, impl_->width, impl_->height);
+}
+
 void RenderDevice::SetSceneScissor(bool enabled, int left, int top, int right, int bottom)
 {
 	if(!impl_->initialized)

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <unordered_map>
 
 #include "Render/ProjectedPrimitive.h"
 #include "Render/opengl/OpenGLHeaders.h"
@@ -20,6 +22,11 @@ namespace Render
 
 		bool Initialize(OpenGLRenderBackend *device);
 		void Shutdown();
+		void BeginFrame(std::uint64_t frameIndex);
+		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
+		bool TestDepthVisibility(OpenGLRenderBackend *context, std::uint64_t key,
+			const ProjectedPrimitiveVertex *vertices, std::size_t count,
+			int width, int height);
 		void Draw(OpenGLRenderBackend *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
@@ -43,6 +50,17 @@ namespace Render
 		GLint textureUniforms_[kMaxMaterialTextureStages] = {};
 		GLint colorStateUniforms_[kMaxMaterialTextureStages] = {};
 		GLint alphaStateUniforms_[kMaxMaterialTextureStages] = {};
+		struct VisibilityQuery
+		{
+			GLuint object = 0;
+			bool pending = false;
+			bool visible = true;
+			std::uint64_t lastIssuedFrame = 0;
+			std::uint64_t lastUsedFrame = 0;
+		};
+		std::unordered_map<std::uint64_t, VisibilityQuery> visibilityQueries_;
+		std::uint64_t frameIndex_ = 0;
+		std::uint32_t issuedVisibilityQueries_ = 0;
 	};
 }
 }

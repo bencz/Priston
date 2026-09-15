@@ -328,6 +328,12 @@ void main()
 
 	void OpenGLProjectedPrimitiveRenderer::Shutdown()
 	{
+		for(auto &entry : visibilityQueries_)
+			if(entry.second.object)
+				glDeleteQueries(1, &entry.second.object);
+		visibilityQueries_.clear();
+		frameIndex_ = 0;
+		issuedVisibilityQueries_ = 0;
 		for(auto &filters : samplers_)
 			for(auto &addressRows : filters)
 				for(GLuint &sampler : addressRows)
@@ -341,6 +347,76 @@ void main()
 		vertexArray_ = 0;
 		vertexBuffer_ = 0;
 		program_ = 0;
+	}
+
+	void OpenGLProjectedPrimitiveRenderer::BeginFrame(std::uint64_t frameIndex)
+	{
+		frameIndex_ = frameIndex;
+		issuedVisibilityQueries_ = 0;
+		constexpr std::uint64_t kQueryLifetimeFrames = 300;
+		for(auto it = visibilityQueries_.begin(); it != visibilityQueries_.end();)
+		{
+			if(it->second.lastUsedFrame + kQueryLifetimeFrames >= frameIndex_)
+			{
+				++it;
+				continue;
+			}
+			if(it->second.object)
+				glDeleteQueries(1, &it->second.object);
+			it = visibilityQueries_.erase(it);
+		}
+	}
+
+	bool OpenGLProjectedPrimitiveRenderer::TestDepthVisibility(
+		OpenGLRenderBackend *context, std::uint64_t key,
+		const ProjectedPrimitiveVertex *vertices, std::size_t count,
+		int width, int height)
+	{
+		if(!program_ || !vertices || count == 0 || count % 3 != 0 ||
+			width <= 0 || height <= 0)
+			return true;
+
+		VisibilityQuery &query = visibilityQueries_[key];
+		query.lastUsedFrame = frameIndex_;
+		if(!query.object)
+		{
+			glGenQueries(1, &query.object);
+			if(!query.object)
+				return true;
+		}
+
+		if(query.pending)
+		{
+			GLuint available = GL_FALSE;
+			glGetQueryObjectuiv(query.object, GL_QUERY_RESULT_AVAILABLE, &available);
+			if(available == GL_TRUE)
+			{
+				GLuint samplesPassed = 0;
+				glGetQueryObjectuiv(query.object, GL_QUERY_RESULT, &samplesPassed);
+				query.visible = samplesPassed != 0;
+				query.pending = false;
+			}
+		}
+
+		constexpr std::uint64_t kQueryCadence = 4;
+		const std::uint64_t querySlot = (key >> 4u) & (kQueryCadence - 1u);
+		if(!query.pending && (query.lastIssuedFrame == 0 ||
+			(frameIndex_ & (kQueryCadence - 1u)) == querySlot))
+		{
+			ProjectedPrimitiveState state = {};
+			state.cullMode = CullMode::None;
+			glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+			glBeginQuery(GL_ANY_SAMPLES_PASSED, query.object);
+			Draw(context, vertices, count, nullptr, state, UiBlendMode::Opaque,
+				UiDepthMode::Read, 0.0f, width, height);
+			glEndQuery(GL_ANY_SAMPLES_PASSED);
+			glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+			query.pending = true;
+			query.lastIssuedFrame = frameIndex_;
+			++issuedVisibilityQueries_;
+		}
+
+		return query.visible;
 	}
 
 	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *context,
