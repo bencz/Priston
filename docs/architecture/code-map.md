@@ -1,0 +1,100 @@
+# Mapa atual do código
+
+Este é o ponto de entrada da navegação durante a execução do [PLANO.MD](../../PLANO.MD).
+Descreve o checkout CMake atual; documentos históricos com `src/client`,
+`src/shared` ou `src/engine` não representam a estrutura física atual.
+
+- [Índice de todos os fontes e shaders](source-index.md): caminho, linhas,
+  domínio sugerido e participação no build configurado.
+- [Inventário JSON](source-map.json): hashes, condicionais e candidatos locais
+  de includes. Cobre `src/` e `Shared/`, sem TestEngine, OriginalSource ou SDKs.
+- [Pipeline de renderização](render-pipeline.md): ordem real, barreiras,
+  proprietários e pontos que ainda exigem investigação.
+- [Progresso das etapas](modernization-progress.md) e [extração D4](modernization-stage-d4.md).
+
+O índice contém 699 arquivos nesta etapa: 219 unidades de compilação presentes
+no build Linux/OpenGL, 35 ausentes dessa configuração, 420 headers e 25 shaders.
+Ausência do compile database **não significa código morto**: D3D11, outros
+sistemas operacionais e opções desabilitadas aparecem nessa categoria.
+Headers não são classificados como inativos. Includes são indícios lexicais,
+não uma análise transitiva feita pelo compilador. O mapa é completo como
+inventário de caminhos desses dois diretórios, não como prova de alcance de
+todas as funções e ownership de todos os campos.
+
+## Build e fronteiras
+
+| Entrada | Responsabilidade |
+| --- | --- |
+| `CMakeLists.txt`, `CMakePresets.json` | C++17, processo x64, backend e dependências da plataforma |
+| `cmake/GameSources.cmake` | Lista explícita compilada por cliente e servidor; `_W_SERVER` preservado |
+| `cmake/MeshSources.cmake` | Unidades de `smLib3d` pertencentes a PristonEngine |
+| `src/render/CMakeLists.txt` | Cena, passes, recursos, adaptadores e seleção OpenGL/D3D11 |
+| `src/core/CMakeLists.txt` | CPU dispatch e diagnóstico compartilhados |
+| `src/platform/CMakeLists.txt` | Serviços selecionados por sistema operacional e host SDL |
+| `src/CMakeLists.txt` | Executáveis, persistência, suporte compartilhado e fontes específicos de plataforma |
+
+A localização de um arquivo não seleciona o papel do processo. Em particular,
+`presentation/ui/GameHud.cpp` pertence aos dois executáveis, não à biblioteca
+gráfica, porque ainda acessa estado do jogo. Não mover isso implicitamente para
+PristonEngine por estar dentro de `presentation/`.
+
+O SDK DX8 de `Dependency/` foi removido: nenhuma entrada de compilação/linkagem
+do build atual dependia dele. Windows/D3D11 usa as bibliotecas da plataforma.
+Os projetos MSBuild históricos não são o build CMake suportado. A remoção do SDK
+não elimina automaticamente os chamadores da fachada de estados DX7/8 em
+`compat/render`; a migração deles permanece uma entrega explícita da etapa G.
+
+## Domínios e ownership
+
+| Domínio pretendido | Implementação atual / entradas de navegação | Proprietário ou limite |
+| --- | --- | --- |
+| app | `app/WinMain.cpp`, `WorldPresentation.cpp`, `PresentationPacing.cpp` | Bootstrap, mensagens, passo de simulação, câmera e composição; globais compartilhadas declaradas em ApplicationFrameState.h |
+| core | `core/CpuFeatures`, `core/diagnostics` e `Shared/src/Utils` | Detecção/dispatch de CPU, diagnóstico e utilitários; tipos e matemática ainda têm donos em platform/render/smLib3d |
+| platform | `platform/{sdl,posix,linux,windows,macos,win32_compat}` | Janela, entrada, arquivos, threads e serviços nativos; compatibilidade Win32 POSIX ainda existe |
+| assets/legacy | `smLib3d/LegacyBinaryReader.h`, `smRead3d.cpp`, `smObj3d.cpp`, `serialization/LegacyRecordData.cpp` | Layouts persistidos de largura fixa; separar codec de recurso em memória sem alterar formatos |
+| assets/models e animation | `character.cpp` (smPATTERN), `render/scene/RenderMesh.cpp`, recursos ActorResources dos backends | Cache/vida útil do modelo, seleção, pose e paleta; shared_ptr de geometria não representa uma entidade |
+| assets/textures | `assets/textures/ImageDecode.cpp`, TextureCache/UiTextureCache dos backends, `smLib3d/smTexture.cpp` | Pixels decodificados, cache GPU e ponte com materiais existentes |
+| render/scene | `RenderSystem`, `SceneCommands`, `WorldFrameResources`, `ShadowFrameResources`, `ClipVolume`, `SkinnedBounds` | Captura imutável por frame, referências de geometria/textura, bounds e visibilidade |
+| render/passes | `WorldPass`, `SceneReplayPass`, `DirectionalShadowPass`, `PresentationPass` | Execução ordenada e transições; não avançam o relógio do mundo |
+| render/materials e resources | Headers de material/constantes, caches e helpers de recursos | Contratos de alpha, textura, blend e lifetime; parte da alocação ainda mora nos backends |
+| render/backends e shaders | OpenGL/D3D11; `shaders/{glsl,hlsl}` | Objetos GPU, uploads, draws, consultas e programas incorporados ao executável |
+| presentation/ui | `GameHud`, `RenderDebugOverlay`, `UiBitmapFont`; produtores em sinbaram/TJBOY/HoBaram | HUD/labels/retratos; parte dos produtores ainda escreve estado de jogo e precisa ser auditada |
+| presentation/effects | `Particle.cpp`, `HoBaram/*Effect*`, `sinbaram/*Effect*`, `makeshadow.cpp` | Efeitos e composição, com duração/cadência autoradas; migração física pendente |
+| presentation/audio | `Sound/`, `effectsnd.cpp` | Recursos e apresentação de áudio; migração física pendente |
+| game/actors e world | `character.cpp`, `playmain.cpp`, `playsub.cpp`, `field.cpp`, `ActionGame.cpp` | Entidades, mapa, relógio e simulação; possuem trechos de apresentação misturados |
+| game/combat e skills | `Damage.cpp`, `SkillSub.cpp`, `Server/Svr_Damge.cpp`, `sinbaram/sinSkill.cpp` | Regras preservadas; não reorganizar decisões durante otimização gráfica |
+| game/items, quests, social | sinbaram, TJBOY/clanmenu, Server/PartySever e trechos de netplay/OnSever | Regras/UI/despacho misturados; separar por ownership com mapa de símbolos |
+| network/transport | `smwsock.cpp`, `AreaServer.cpp`, `platform/win32_compat/Winsock.cpp`, `WinInt` | Conexões, buffers e workers; epoll/IOCP ainda não entregues |
+| network/protocol e dispatch | `smPacket.h`, `netplay.cpp`, `Server/OnSever.cpp` | Layout/opcodes e despacho no ponto existente; não deduzir cliente/servidor pelo diretório |
+| persistence | `Server/database`, `record.cpp`, `Server/gameSQL.cpp`, serialização | Repositórios, fila de persistência e formatos de registro |
+| compat | `compat/render/GameRenderDevice`, `GameFilterEffect` | Adaptadores a remover migrando produtores para contratos gráficos tipados |
+
+Os nomes com `legacy` nos codecs identificam formatos antigos ainda usados pelos
+assets, não uma exigência de executar DirectX antigo. Novos módulos de aplicação
+e apresentação usam nomes do seu domínio. Uma classe nova só deve ser introduzida
+quando houver estado e vida útil próprios, sem embrulhar as mesmas globais.
+
+## Arquivos grandes e próxima extração
+
+| Arquivo | Linhas aproximadas | Fronteira a auditar antes de extrair |
+| --- | ---: | --- |
+| `Server/OnSever.cpp` | 36155 | Bootstrap/sessões/despacho/persistência/mundo; preservar sequência dos handlers |
+| `character.cpp` | 15950 | smPATTERN e recursos, ciclo de vida, movimento/animação, desenho/equipamentos |
+| `HoBaram/HoEffect.cpp` | 13814 | Ownership dos efeitos, atualização e produtores de comandos gráficos |
+| `netplay.cpp` | 12569 | Enquadramento/despacho e handlers por domínio, mantendo opcodes e ordem |
+| `sinbaram/sinInvenTory.cpp` | 10902 | Estado/regras do inventário versus desenho/entrada |
+| `HoBaram/AssaParticle.cpp` | 10126 | Emissores, simulação de partículas, recursos e submissão |
+| `app/WinMain.cpp` | ~3960 após D4 | Mensagens/IME, bootstrap/encerramento e ciclo/câmera; composição já extraída |
+| `compat/render/GameRenderDevice.cpp` | consultar índice | Superfícies/fontes/tradução de estados e ponte para cena; migrar chamadores antes de remover interfaces |
+
+Antes de mexer em um símbolo: localizar chamadores com `rg`, conferir o target
+no índice, ler os condicionais e identificar quem destrói os recursos. Para
+renderização, seguir o fluxo no documento do pipeline antes de deduplicar draws.
+
+Regeneração após configurar o build:
+
+```sh
+python3 tools/audit_source_inventory.py --compile-commands build/compile_commands.json \
+  --output docs/architecture/source-map.json \
+  --markdown-output docs/architecture/source-index.md
+```

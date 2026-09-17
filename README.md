@@ -3,8 +3,8 @@
 This repository contains the original Priston Tale client/server gameplay code
 being ported to a portable 64-bit build. The current Linux build produces a
 playable OpenGL client and a dedicated server while preserving the original
-`_W_SERVER` source selection until the behavior is stable enough to separate
-by ownership.
+`_W_SERVER` conditionals. Both roles retain shared implementation files;
+physical organization follows domains, without separate client/server trees.
 
 The current port provides:
 
@@ -21,6 +21,15 @@ The client and server are functional enough for local integration testing, but
 visual parity and 64-bit conversion are still in progress. Known work includes
 NPC/HUD rendering, startup responsiveness, remaining legacy file layouts and a
 packet-by-packet network protocol migration.
+
+## Code navigation
+
+Start with the [current code map](docs/architecture/code-map.md), the
+[render pipeline](docs/architecture/render-pipeline.md) and
+[modernization progress](docs/architecture/modernization-progress.md).
+The game and mesh C++ targets use explicit source lists. The bundled DX8 SDK (`Dependency/`)
+was removed and is not required; migration of remaining graphics-adapter calls
+is tracked separately.
 
 ## Linux build
 

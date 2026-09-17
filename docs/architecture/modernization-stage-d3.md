@@ -1,7 +1,8 @@
 # D3: receiver precision, alpha rejection and shader organization
 
 Branch `modernization/stage-d3-shadow-receivers` starts from main `4275a99`,
-which merges the gameplay-approved D2. D3 needs gameplay validation before merge.
+which merges the gameplay-approved D2. The user subsequently validated the
+shadows and approved D3; it was merged and pushed to main at `6f71ff5`.
 No sub-agents or TestEngine edits were used. Gameplay, simulation cadence, disk
 and wire formats, mixed client/server conditionals and translations are unchanged.
 
@@ -127,8 +128,8 @@ fails the tiny-footprint case; its timings-only run skips that known failure.
 - Shader embedding and existing scene/barrier/snapshot/culling tests remain in
   the suite. The client executable is ready for the same-wall daytime check.
 
-Outstanding: verify the supplied Ricarten walls/building base while the sun
-moves and the camera crosses cascade boundaries; compare identical daytime
+The user subsequently checked the shadows and reported them correct. Continue
+coverage while the sun moves and the camera crosses cascade boundaries; compare identical daytime
 sparse/crowded routes with F9 CPU/GPU metrics. Overlapping geometry, authored
 material interactions and all equipment/effect callers are not ruled out by
 this analytic fixture. The broader folder/domain and x64 backlog remains in

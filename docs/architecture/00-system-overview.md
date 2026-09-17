@@ -1,5 +1,10 @@
 # System Overview — PTClassic (Priston Tale Classic)
 
+> Historical document: several paths and pipeline descriptions below predate the
+> current CMake/domain migration. Use [the current code map](code-map.md) and
+> [render pipeline](render-pipeline.md) for the active implementation. The bundled
+> `Dependency/` SDK was removed; it is not required by the current build.
+
 ## Purpose
 
 This document provides a complete high-level map of the PTClassic codebase. The project is a retrofitted private-server distribution of the original Priston Tale MMORPG. A **single C++ source tree** (`src/`) compiles into both the game client (`game.exe`) and the dedicated server (`ServerRelease.exe` / `DebugServer.exe`). Toggling between the two targets is done entirely through the `_W_SERVER` preprocessor define. This document describes how that split works, names every major subsystem, explains runtime topology, lists key files, and cross-links to the sibling documents that cover each domain in depth.
