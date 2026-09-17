@@ -667,7 +667,7 @@ std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWOR
     if (decorated)
         flags |= SDL_WINDOW_RESIZABLE;
     else if ((style & WS_POPUP) != 0)
-        flags |= SDL_WINDOW_BORDERLESS;
+        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     if ((style & WS_VISIBLE) != 0)
         flags |= SDL_WINDOW_SHOWN;
     else
@@ -675,7 +675,8 @@ std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWOR
 
     const int positionX = x == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : x;
     const int positionY = y == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : y;
-    for (const int samples : {4, 0})
+    // Prefer 8x scene coverage, but keep playable fallbacks for older drivers.
+    for (const int samples : {8, 4, 2, 0})
     {
         if (!ConfigureOpenGL(samples))
             continue;

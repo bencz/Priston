@@ -1616,7 +1616,7 @@ DWORD	dwItemCodeFromVillage_Cross[] ={
 int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 {
 	Utils_Log(LOG_DEBUG, "smCHAR::SetTool: dwItemCode: %d   hvPosi: %d ", dwItemCode, hvPosi);
-	char szToolMeshName[64];
+	char szToolMeshName[64] = {};
 	int cnt,szX,szN;
 
 	szX = szN = 0;
@@ -1624,8 +1624,10 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 	if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER ) 
 		return FALSE;
 
-	if ( dwItemCode )
-		sinGetItemInfo( dwItemCode , szToolMeshName );
+	// Unknown item codes must not reuse an uninitialized model path or leave
+	// an older weapon active after an equipment update.
+	if ( dwItemCode && !sinGetItemInfo( dwItemCode , szToolMeshName ) )
+		dwItemCode = 0;
 
 	switch( hvPosi ) 
 	{
@@ -2316,7 +2318,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	int FoundNum2[64];
 	int FindCnt2;
 	int StageVillage;
-	int	dwActItemCode;
+	DWORD	dwActItemCode;
 	int	atSkill = 0;
 	int	skillCode;
 	BYTE	bSkill;
@@ -2418,11 +2420,11 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 		if (itcnt == 0) {
 			FoundNum2[FindCnt2++] = FoundNum[cnt];
 		}
-		else {
+		else if (itcnt > 0 && itcnt <= MOTION_TOOL_MAX) {
 			if (dwActItemCode) {
 				for (cnt2 = 0; cnt2<itcnt; cnt2++) {
 					dwFindCode = lpMotionInfo->MotionInfo[FoundNum[cnt]].ItemCodeList[cnt2];
-					if (dwActItemCode == (int)sItem[dwFindCode].CODE) {
+					if (dwFindCode < MAX_ITEM && dwActItemCode == sItem[dwFindCode].CODE) {
 						FoundNum2[FindCnt2++] = FoundNum[cnt];
 						break;
 					}
@@ -2431,7 +2433,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 			else {
 				for (cnt2 = 0; cnt2<itcnt; cnt2++) {
 					dwFindCode = lpMotionInfo->MotionInfo[FoundNum[cnt]].ItemCodeList[cnt2];
-					if (dwFindCode == 0xFF) {
+					if (dwFindCode == 0xFF || dwFindCode == 0xFFFF) {
 						FoundNum2[FindCnt2++] = FoundNum[cnt];
 						break;
 					}
@@ -2440,22 +2442,48 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 		}
 	}
 
-	if (FindCnt2 == 0) {
-		if (FindCnt == 1) {
-			ChangeMotion(FoundNum[0], AnimDispMode);
-		}
-		else {
-			if (FindCnt) {
-				ChangeMotion(FoundNum[(rand() % FindCnt)], AnimDispMode);
+	// An item added after this INX was authored can use an animation from
+	// the same weapon family and handedness.
+	if (FindCnt2 == 0 && dwActItemCode) {
+		const int activeItem = GetSinItemNumFromCode(dwActItemCode);
+		if (activeItem >= 0) {
+			for (cnt = 0; cnt < FindCnt; cnt++) {
+				const smMOTIONINFO &motion = lpMotionInfo->MotionInfo[FoundNum[cnt]];
+				if (motion.ItemCodeCount <= 0 || motion.ItemCodeCount > MOTION_TOOL_MAX)
+					continue;
+				for (cnt2 = 0; cnt2 < motion.ItemCodeCount; cnt2++) {
+					dwFindCode = motion.ItemCodeList[cnt2];
+					if (dwFindCode < MAX_ITEM && sItem[dwFindCode].CODE &&
+						(sItem[dwFindCode].CODE & sinITEM_MASK2) == (dwActItemCode & sinITEM_MASK2) &&
+						sItem[dwFindCode].Class == sItem[activeItem].Class &&
+						sItem[dwFindCode].WeaponClass == sItem[activeItem].WeaponClass) {
+						FoundNum2[FindCnt2++] = FoundNum[cnt];
+						break;
+					}
+				}
 			}
 		}
-
-		if (atSkill) {
-			AttackSkil = atSkill;
-		}
-
-		return NULL;
 	}
+
+	// Never draw a random attack for an unrelated weapon. Prefer the
+	// unarmed motion when no equipped-item animation exists.
+	if (FindCnt2 == 0) {
+		for (cnt = 0; cnt < FindCnt; cnt++) {
+			const smMOTIONINFO &motion = lpMotionInfo->MotionInfo[FoundNum[cnt]];
+			if (motion.ItemCodeCount <= 0 || motion.ItemCodeCount > MOTION_TOOL_MAX)
+				continue;
+			for (cnt2 = 0; cnt2 < motion.ItemCodeCount; cnt2++) {
+				if (motion.ItemCodeList[cnt2] == 0xFF || motion.ItemCodeList[cnt2] == 0xFFFF) {
+					FoundNum2[FindCnt2++] = FoundNum[cnt];
+					break;
+				}
+			}
+		}
+	}
+	if (FindCnt2 == 0 && FindCnt > 0)
+		FoundNum2[FindCnt2++] = FoundNum[0];
+	if (FindCnt2 == 0)
+		return FALSE;
 
 	//FoundNum2[0] = 115;FindCnt2=1;
 

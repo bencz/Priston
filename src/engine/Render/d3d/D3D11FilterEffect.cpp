@@ -410,7 +410,7 @@ namespace Render
 		quarterWidth_ = std::max(1, width / 4);
 		quarterHeight_ = std::max(1, height / 4);
 
-		// Pick the largest supported MSAA sample count up to 4x. The scene (all 3D
+		// Pick the largest supported MSAA sample count up to 8x. The scene (all 3D
 		// geometry) is rasterized into this offscreen target, so this is where MSAA
 		// actually antialiases edges. Validate both the colour and depth formats; fall
 		// back to 1x (no MSAA) if the driver can't honor it. The swap-chain back
@@ -418,7 +418,7 @@ namespace Render
 		const DXGI_FORMAT kColorFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 		const DXGI_FORMAT kDepthFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 		sampleCount_ = 1;
-		for(UINT samples = 4; samples >= 2; samples >>= 1)
+		for(UINT samples = 8; samples >= 2; samples >>= 1)
 		{
 			UINT colorQuality = 0;
 			UINT depthQuality = 0;

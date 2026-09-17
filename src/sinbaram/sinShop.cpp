@@ -66,8 +66,8 @@ int ShopButtonPosi[9][4] = {
 
 //금액의 위치 
 int ShopGoldEdit[2][4] = {
-	{231,213+5+sinInterHeight2,231+120,213+5+24+sinInterHeight2}, //물건 가격 
-	{231,243+5+sinInterHeight2,231+120,243+5+24+sinInterHeight2}, //내돈 
+	{231,213+3+sinInterHeight2,231+99,213+3+24+sinInterHeight2}, //물건 가격
+	{231,243+3+sinInterHeight2,231+99,243+3+24+sinInterHeight2}, //내돈
 
 };
 
@@ -506,7 +506,6 @@ void cSHOP::Draw()
 
 	int Money2 =0;
 
-	int len3 = 0;
 
 	if(cMyShop.OpenFlag){  
 		for(int i = 0 ; i < 30 ; i++){
@@ -524,25 +523,22 @@ void cSHOP::Draw()
 		}
 
 		NumLineComa(cMyShop.GetLimitMoney(Money2) , strBuff);
-		len3 = lstrlen(strBuff);
 		//wsprintf(strBuff,"%d",cMyShop.GetLimitMoney(Money2)); //소지가능 금액  
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP])-(len3/2),ShopGoldEdit[1][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 
 		memset(strBuff,0,sizeof(strBuff));
 		NumLineComa(Money2 , strBuff);
-		len3 = lstrlen(strBuff);
 		//wsprintf(strBuff,"%d",Money2 ); //판매 총액 
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[0][0],ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP])-(len3/2),ShopGoldEdit[0][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[0][0], ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[0][1],
 					strBuff,lstrlen(strBuff));
 
 	}
 	if(cCharShop.OpenFlag){
 		memset(strBuff,0,sizeof(strBuff));
 		NumLineComa(sinChar->Money , strBuff);
-		len3 = lstrlen(strBuff);
 		//wsprintf(strBuff,"%d",sinChar->Money); //소지가능 금액  
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP])-(len3/2),ShopGoldEdit[1][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 
 	}
@@ -1686,7 +1682,7 @@ void cSHOP::DrawShopText()
 	if(OpenFlag){   
 		NumLineComa(sinChar->Money, strBuff);
 		//wsprintf(strBuff,"%d",sinChar->Money); //내돈 
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[1][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 
 		if(ShopItemPrice){
@@ -1702,7 +1698,7 @@ void cSHOP::DrawShopText()
 			//---------------------------------------------------------------------------//
 			
 			//wsprintf(strBuff,"%d",ShopItemPrice); //물건 가격 
-			dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[0][0],ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[0][1],
+			dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[0][0], ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[0][1],
 					strBuff,lstrlen(strBuff));
 		}
 
@@ -1725,11 +1721,11 @@ void cSHOP::DrawShopText()
 		}
 		/*
 		wsprintf(strBuff,"%d",cMyShop.GetLimitMoney(Money2)); //소지가능 금액  
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 
 		wsprintf(strBuff,"%d",Money2 ); //판매 총액 
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[0][0],ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[0][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[0][0], ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[0][1],
 					strBuff,lstrlen(strBuff));
 					*/
 
@@ -1753,11 +1749,11 @@ void cSHOP::DrawShopText()
 			}
 		}
 		wsprintf(strBuff,"%d",Money2); //내돈 
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[1][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 
 		wsprintf(strBuff,"%d",cMyShop.GetLimitMoney(Money2)); //물건 가격 
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[0][0],ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[0][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[0][0], ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[0][1],
 					strBuff,lstrlen(strBuff));
 
 	}
@@ -1774,7 +1770,7 @@ void cSHOP::DrawShopText()
 		}
 		/*
 		wsprintf(strBuff,"%d",sinChar->Money); //소지가능 금액  
-		dsTextLineOut(hdc,CheckEditSize(ShopGoldEdit[1][0],ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
+		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
 					strBuff,lstrlen(strBuff));
 		*/
 

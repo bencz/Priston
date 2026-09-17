@@ -192,8 +192,8 @@ int ArrowPosi[9][4] = {
 
 
 int InvenTextPosi[2][4] = {
-	{121,579,209,592}, //돈 
-	{322,473,404,486}, //무게 
+	{147,574,257,592}, //돈
+	{326,471,406,486}, //무게
 
 };
 //Force Orb 를 사용한다
@@ -4975,11 +4975,11 @@ int cINVENTORY::DrawInvenText()
 	
 	if(OpenFlag){ 
 		NumLineComa(sinChar->Money,strBuff);
-		dsTextLineOut(hdc,CheckEditSize(InvenTextPosi[0][0]+26,InvenTextPosi[0][2], strBuff),InvenTextPosi[0][1]+(256-sinMoveKindInter[SIN_INVENTORY]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, InvenTextPosi[0][0], InvenTextPosi[0][2], strBuff),InvenTextPosi[0][1]+(256-sinMoveKindInter[SIN_INVENTORY]),
 				strBuff,lstrlen(strBuff));
 	
 		wsprintf(strBuff,"%d/%d",sinChar->Weight[0],sinChar->Weight[1]);
-		dsTextLineOut(hdc,CheckEditSize(InvenTextPosi[1][0],InvenTextPosi[1][2], strBuff),InvenTextPosi[1][1]+(256-sinMoveKindInter[SIN_INVENTORY]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, InvenTextPosi[1][0], InvenTextPosi[1][2], strBuff),InvenTextPosi[1][1]+(256-sinMoveKindInter[SIN_INVENTORY]),
 				strBuff,lstrlen(strBuff));
 	}
 
@@ -10389,8 +10389,8 @@ int cINVENTORY::CheckFindinvestigatorEventItem()
 	// 나인아뮬렛, 테일아뮬렛 둘다 소지하지 않고 있을때
 	if( cnt ==0 && cnt2 == 0 )
 	{
-		cSinHelp.sinShowHelp(SIN_HELP_KIND_BABEL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),Findinvestigator1_1Doc);
-		cMessageBox.ShowMessage3(MESSAGE_FIND_EVENTITEM,FindinvestigatorItem);
+		if (cSinHelp.sinShowHelp(SIN_HELP_KIND_BABEL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),Findinvestigator1_1Doc))
+			cMessageBox.ShowMessage3(MESSAGE_FIND_EVENTITEM,FindinvestigatorItem);
 		
 	}
 
@@ -10424,8 +10424,8 @@ int cINVENTORY::CheckFindinvestigatorKamiuEventItem()
 	// 나인아뮬렛을 소지
 	if( cnt == 1 )
 	{
-		cSinHelp.sinShowHelp(SIN_HELP_KIND_BABEL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),Findinvestigator2_1Doc);
-		cMessageBox.ShowMessage3(MESSAGE_FINDKAMIU_EVENTITEM,FindinvestigatorNineItem);
+		if (cSinHelp.sinShowHelp(SIN_HELP_KIND_BABEL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),Findinvestigator2_1Doc))
+			cMessageBox.ShowMessage3(MESSAGE_FINDKAMIU_EVENTITEM,FindinvestigatorNineItem);
 	}
 
 	// 나인아뮬렛 소지하지 않을 때
@@ -10454,8 +10454,8 @@ int cINVENTORY::CheckFindinvestigatorEtoEventItem()
 	// 테일아뮬렛을 소지
 	if( cnt == 1 )
 	{
-		cSinHelp.sinShowHelp(SIN_HELP_KIND_BABEL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),Findinvestigator3_1Doc);
-		cMessageBox.ShowMessage3(MESSAGE_FINDETO_EVENTITEM,FindinvestigatorTaleItem);
+		if (cSinHelp.sinShowHelp(SIN_HELP_KIND_BABEL,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),Findinvestigator3_1Doc))
+			cMessageBox.ShowMessage3(MESSAGE_FINDETO_EVENTITEM,FindinvestigatorTaleItem);
 	}
 
 	// 테일아뮬렛 소지하지 않을 때

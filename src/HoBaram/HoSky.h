@@ -75,7 +75,7 @@ public:
 		ClippingFlag = TRUE;
 	}
 	
-	void	LoadRes();
+	void	LoadRes(bool doubleSided = false);
 	void	DestroyRes();
 
 };

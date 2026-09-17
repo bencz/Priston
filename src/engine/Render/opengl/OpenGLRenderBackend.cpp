@@ -95,6 +95,16 @@ namespace Render
 		}
 		EnableOpenGLDiagnostics();
 		Log::getInstance()->output(LOG_DEBUG, "OpenGL device: vendor=%s renderer=%s version=%s", glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION));
+		int windowWidth = 0;
+		int windowHeight = 0;
+		int drawableWidth = 0;
+		int drawableHeight = 0;
+		SDL_GetWindowSize(window_, &windowWidth, &windowHeight);
+		SDL_GL_GetDrawableSize(window_, &drawableWidth, &drawableHeight);
+		Log::getInstance()->output(LOG_DEBUG,
+			"SDL video: driver=%s flags=0x%x requested=%dx%d window=%dx%d drawable=%dx%d",
+			SDL_GetCurrentVideoDriver(), SDL_GetWindowFlags(window_),
+			width_, height_, windowWidth, windowHeight, drawableWidth, drawableHeight);
 		GLint major = 0;
 		GLint minor = 0;
 		glGetIntegerv(GL_MAJOR_VERSION, &major);

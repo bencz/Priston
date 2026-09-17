@@ -4533,33 +4533,59 @@ void HoParty_KTJ::Init_questExplane(char *string, int sw)	//퀘스트의 설명글 그리
 
 char QuestReadBuf[64*50];
 //퀘스트의 설명글이 있는 버퍼에서 데이타를 읽어서 각 줄용 데이타로 다시 옮긴다.
-void HoParty_KTJ::ReadFileData_moveBuf(char *savebuf, int lineLen)	
+void HoParty_KTJ::ReadFileData_moveBuf(char *savebuf, int lineLen)
 {
-	int i, bufC=0,cnt=0;
-	char c;
-	for(i=0; ; i++) {
-
-		while(1) {
-			c = QuestReadBuf[cnt++];
-			
-			if(c==0) break;	
-			if(c==13) {
-				cnt++;		//13, 10이 캐리지리턴으로 같이 있음.
-				break;
-			}
-			savebuf[i*lineLen + bufC] = c;
-			bufC++;
-		}
-		//fd2(&savebuf[i*lineLen]);
-
-		bufC = 0;
-		if(c==0) break;					//끝이면 끝
-	}
+    if(!savebuf || lineLen < 2) return;
+    // Quest files can use LF, CRLF, or CR. Keep rows inside the panel.
+    const int maxRows = 64, maxChars = lineLen - 1, maxPixels = 160;
+    int row = 0;
+    std::string line;
+    HDC hdc = 0;
+    const bool hasDC = renderDevice.lpDDSBack &&
+        renderDevice.lpDDSBack->GetDC(&hdc) == S_OK;
+    HFONT oldFont = 0;
+    if(hasDC && hFont) oldFont = (HFONT)SelectObject(hdc, hFont);
+    auto writeLine = [&](const std::string &value) {
+        if(row >= maxRows) return;
+        const size_t count = value.size() < static_cast<size_t>(maxChars)
+            ? value.size() : static_cast<size_t>(maxChars);
+        memcpy(savebuf + row * lineLen, value.data(), count);
+        savebuf[row * lineLen + count] = 0;
+        ++row;
+    };
+    for(const char *p = QuestReadBuf; *p && row < maxRows; ++p) {
+        if(*p == '\r' || *p == '\n') {
+            if(*p == '\r' && p[1] == '\n') ++p;
+            if(!line.empty() || row > 0) writeLine(line);
+            line.clear();
+            continue;
+        }
+        const char ch = *p == '\t' ? ' ' : *p;
+        if(ch == ' ' && line.empty()) continue;
+        line += ch;
+        SIZE extent = {};
+        const bool tooWide = hasDC &&
+            GetTextExtentPoint32(hdc, line.c_str(), static_cast<int>(line.size()), &extent) &&
+            extent.cx > maxPixels;
+        if(static_cast<int>(line.size()) > maxChars || tooWide) {
+            const size_t space = line.find_last_of(' ');
+            if(space != std::string::npos && space > 0) {
+                writeLine(line.substr(0, space));
+                line.erase(0, space + 1);
+            } else if(line.size() > 1) {
+                const char carry = line.back();
+                line.pop_back();
+                writeLine(line);
+                line.assign(1, carry);
+            }
+        }
+    }
+    if(!line.empty() && row < maxRows) writeLine(line);
+    if(oldFont) SelectObject(hdc, oldFont);
+    if(hasDC) renderDevice.lpDDSBack->ReleaseDC(hdc);
 }
 
 
-
-//퀘스트의 설명글의 데이타셋팅함수들 ================= start
 int HoParty_KTJ::ReadFileData(char *fname)	//퀘스트의 설명글 그리기
 {
 
@@ -4573,7 +4599,7 @@ int HoParty_KTJ::ReadFileData(char *fname)	//퀘스트의 설명글 그리기
 
     if( hFile != INVALID_HANDLE_VALUE ) {
 		DWORD rbyte;
-		int chk = ReadFile(hFile, (LPVOID)QuestReadBuf, sizeof(QuestReadBuf ), &rbyte, NULL);
+		int chk = ReadFile(hFile, (LPVOID)QuestReadBuf, sizeof(QuestReadBuf) - 1, &rbyte, NULL);
 
         //파일 닫기
         CloseHandle( hFile );

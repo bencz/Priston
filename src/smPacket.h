@@ -989,6 +989,8 @@ struct smTRANS_COMMAND
 	int SParam;
 	int EParam;
 };
+static_assert(sizeof(smTRANS_COMMAND) == 24,
+	"NPC command packets must keep the fixed six-int wire layout");
 
 //¹ÚÀç¿ø - XignCode
 #define PACKET_SIZE 512

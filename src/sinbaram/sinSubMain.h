@@ -126,7 +126,8 @@ void ShowInterFace(); //각종 인터페이스를 보여준다
 
 int sinCreatFont(); //폰트생성 
 
-extern int CheckEditSize(int x , int lx , char *String); //Text가 놓을 위치를 보정한다 
+extern int CheckEditSize(int x , int lx , char *String);
+int CenterTextInRect(HDC hdc, int left, int right, const char *text); //Text가 놓을 위치를 보정한다
 
 
 /* 아이템 관련 */

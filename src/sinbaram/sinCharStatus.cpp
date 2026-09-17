@@ -865,11 +865,11 @@ void cCHARSTATUS::DrawCharText()
 
 	/*캐릭터 기본 정보 */
 	wsprintf(strBuff,"%s",cInvenTory.JobName); //직업 코드 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[0].Rect.left,sCharRectPosi[0].Rect.right, strBuff),sCharRectPosi[0].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[0].Rect.left,sCharRectPosi[0].Rect.right, strBuff),sCharRectPosi[0].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 	
 	wsprintf(strBuff,"%s",sinCharDisplay.szName); //캐릭터 이름  
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[1].Rect.left,sCharRectPosi[1].Rect.right, strBuff),sCharRectPosi[1].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[1].Rect.left,sCharRectPosi[1].Rect.right, strBuff),sCharRectPosi[1].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 #ifdef  __CLANSUBCHIP__
@@ -880,24 +880,30 @@ void cCHARSTATUS::DrawCharText()
 #endif
 		TempLen = lstrlen(cldata.name);
 		wsprintf(strBuff,"%s",cldata.name ); //캐릭터 이름 
-		dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[1].Rect.left,sCharRectPosi[1].Rect.right, strBuff)+TempLen,sCharRectPosi[1].Rect.top+20+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[1].Rect.left,sCharRectPosi[1].Rect.right, strBuff)+TempLen,sCharRectPosi[1].Rect.top+20+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 	}
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Level); //레벨 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[2].Rect.left,sCharRectPosi[2].Rect.right, strBuff),sCharRectPosi[2].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[2].Rect.left,sCharRectPosi[2].Rect.right, strBuff),sCharRectPosi[2].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	
+	// High-level XP values need a smaller face to fit the original panel.
+	static HFONT experienceFont = CreateFont(12, 0, 0, 0, FW_NORMAL,
+		FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+		CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, VARIABLE_PITCH, "Comic Sans MS");
+	if(experienceFont) SelectObject(hdc, experienceFont);
+
 	if(sinChar->Level > 79){
 		wsprintf(strBuff,"%dM",cCharStatus.sinGetNowExp()); //현재 경험치 
-		dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[3].Rect.left,sCharRectPosi[3].Rect.right, strBuff),sCharRectPosi[3].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[3].Rect.left,sCharRectPosi[3].Rect.right, strBuff),sCharRectPosi[3].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
 	}
 	else{
 		wsprintf(strBuff,"%d",cCharStatus.sinGetNowExp()); //현재 경험치 
-		dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[3].Rect.left,sCharRectPosi[3].Rect.right, strBuff),sCharRectPosi[3].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[3].Rect.left,sCharRectPosi[3].Rect.right, strBuff),sCharRectPosi[3].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
 	}
@@ -905,15 +911,17 @@ void cCHARSTATUS::DrawCharText()
 
 	if(sinChar->Level > 79){
 		wsprintf(strBuff,"%dM",cCharStatus.sinGetNextExp()); //Experience the next level up
-		dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[4].Rect.left,sCharRectPosi[4].Rect.right, strBuff),sCharRectPosi[4].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[4].Rect.left,sCharRectPosi[4].Rect.right, strBuff),sCharRectPosi[4].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 	}
 	else{
 		wsprintf(strBuff,"%d",cCharStatus.sinGetNextExp()); //Experience the next level up
-		dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[4].Rect.left,sCharRectPosi[4].Rect.right, strBuff),sCharRectPosi[4].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[4].Rect.left,sCharRectPosi[4].Rect.right, strBuff),sCharRectPosi[4].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
 	}
+
+	SelectObject(hdc, sinFont);
 
 	if(AddVirtualLife[1]){
 		AddVirtualLife[0] = ((int)sinGetLife() * sinVirtualLifePercent)/100;
@@ -934,20 +942,20 @@ void cCHARSTATUS::DrawCharText()
 
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_LIFE]]); 
 	wsprintf(strBuff,"%d/%d",sinGetLife()+AddVirtualLife[0],sinCharDisplay.Life[1]+AddVirtualLife[1]); // 라이프 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[5].Rect.left,sCharRectPosi[5].Rect.right, strBuff),sCharRectPosi[5].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[5].Rect.left,sCharRectPosi[5].Rect.right, strBuff),sCharRectPosi[5].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 //	SetTextColor( hdc, RGB(255,255,255) );
 	
 	// 박재원 - 부스터 아이템(기력)
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_MANA]]); 
 	wsprintf(strBuff,"%d/%d",sinGetMana(),sinCharDisplay.Mana[1]); //현재 마나  
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[6].Rect.left,sCharRectPosi[6].Rect.right, strBuff),sCharRectPosi[6].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[6].Rect.left,sCharRectPosi[6].Rect.right, strBuff),sCharRectPosi[6].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 		strBuff,lstrlen(strBuff));
 
 	// 박재원 - 부스터 아이템(근력)
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_STAMINA]]); 
 	wsprintf(strBuff,"%d/%d",sinGetStamina(),sinCharDisplay.Stamina[1]); //현재 스테미나  
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[7].Rect.left,sCharRectPosi[7].Rect.right, strBuff),sCharRectPosi[7].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[7].Rect.left,sCharRectPosi[7].Rect.right, strBuff),sCharRectPosi[7].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 		strBuff,lstrlen(strBuff));
 
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -955,33 +963,33 @@ void cCHARSTATUS::DrawCharText()
 	
 	/*캐릭터 능력치 */
 	wsprintf(strBuff,"%d",sinCharDisplay.Strength); //힘 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[8].Rect.left,sCharRectPosi[8].Rect.right, strBuff),sCharRectPosi[8].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[8].Rect.left,sCharRectPosi[8].Rect.right, strBuff),sCharRectPosi[8].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Spirit); //정신력  
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[9].Rect.left,sCharRectPosi[9].Rect.right, strBuff),sCharRectPosi[9].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[9].Rect.left,sCharRectPosi[9].Rect.right, strBuff),sCharRectPosi[9].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Talent); //재능   
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[10].Rect.left,sCharRectPosi[10].Rect.right, strBuff),sCharRectPosi[10].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[10].Rect.left,sCharRectPosi[10].Rect.right, strBuff),sCharRectPosi[10].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Dexterity); //민첩성   
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[11].Rect.left,sCharRectPosi[11].Rect.right, strBuff),sCharRectPosi[11].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[11].Rect.left,sCharRectPosi[11].Rect.right, strBuff),sCharRectPosi[11].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Health); //건강    
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[12].Rect.left,sCharRectPosi[12].Rect.right, strBuff),sCharRectPosi[12].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[12].Rect.left,sCharRectPosi[12].Rect.right, strBuff),sCharRectPosi[12].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	if(sinChar->StatePoint){
 		wsprintf(strBuff,"%d",sinChar->StatePoint); //포인트      
-		dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[23].Rect.left,sCharRectPosi[23].Rect.right, strBuff),sCharRectPosi[23].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[23].Rect.left,sCharRectPosi[23].Rect.right, strBuff),sCharRectPosi[23].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
 	}
@@ -1002,7 +1010,7 @@ void cCHARSTATUS::DrawCharText()
 	
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_ATTACK_RATE]]);
 	wsprintf(strBuff,"%d",sinCharDisplay.Attack_Rating+sDisplayStateShow.Attack_Rate); //어택 레이팅  
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[18].Rect.left,sCharRectPosi[18].Rect.right, strBuff),sCharRectPosi[18].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[18].Rect.left,sCharRectPosi[18].Rect.right, strBuff),sCharRectPosi[18].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	
@@ -1022,23 +1030,23 @@ void cCHARSTATUS::DrawCharText()
 	if(DisplayDamage2[0] < 0 )DisplayDamage2[0] = 0;
 	if(DisplayDamage2[1] < 0 )DisplayDamage2[1] = 0;
 	wsprintf(strBuff,"%d-%d",DisplayDamage2[0],DisplayDamage2[1]); //데미지
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[19].Rect.left,sCharRectPosi[19].Rect.right, strBuff),sCharRectPosi[19].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[19].Rect.left,sCharRectPosi[19].Rect.right, strBuff),sCharRectPosi[19].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_DEFENSE]]);
 	wsprintf(strBuff,"%d",sinCharDisplay.Defence+sDisplayStateShow.Defense); //디펜스 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[20].Rect.left,sCharRectPosi[20].Rect.right, strBuff),sCharRectPosi[20].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[20].Rect.left,sCharRectPosi[20].Rect.right, strBuff),sCharRectPosi[20].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_ABSORB]]);
 	wsprintf(strBuff,"%d",sinCharDisplay.Absorption+sinTempAbsorb+sDisplayStateShow.Absorb); //흡수력 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[21].Rect.left,sCharRectPosi[21].Rect.right, strBuff),sCharRectPosi[21].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[21].Rect.left,sCharRectPosi[21].Rect.right, strBuff),sCharRectPosi[21].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 
 	SetTextColor( hdc, CharStatusColor[SkillTextColor[SIN2_SPEED]]);
 	wsprintf(strBuff,"%d",sinCharDisplay.Move_Speed); //속도 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[22].Rect.left,sCharRectPosi[22].Rect.right, strBuff),sCharRectPosi[22].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[22].Rect.left,sCharRectPosi[22].Rect.right, strBuff),sCharRectPosi[22].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 	
 
@@ -1046,23 +1054,23 @@ void cCHARSTATUS::DrawCharText()
 	//저항력 
 	SetTextColor( hdc, RGB(255,255,255) );
 	wsprintf(strBuff,"%d",sinCharDisplay.Resistance[0]); //생체  
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[13].Rect.left,sCharRectPosi[13].Rect.right, strBuff),sCharRectPosi[13].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[13].Rect.left,sCharRectPosi[13].Rect.right, strBuff),sCharRectPosi[13].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Resistance[5]); //독 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[14].Rect.left,sCharRectPosi[14].Rect.right, strBuff),sCharRectPosi[14].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[14].Rect.left,sCharRectPosi[14].Rect.right, strBuff),sCharRectPosi[14].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Resistance[2]); //불 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[15].Rect.left,sCharRectPosi[15].Rect.right, strBuff),sCharRectPosi[15].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[15].Rect.left,sCharRectPosi[15].Rect.right, strBuff),sCharRectPosi[15].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Resistance[4]); //번개 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[16].Rect.left,sCharRectPosi[16].Rect.right, strBuff),sCharRectPosi[16].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[16].Rect.left,sCharRectPosi[16].Rect.right, strBuff),sCharRectPosi[16].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	wsprintf(strBuff,"%d",sinCharDisplay.Resistance[3]); //냉기 
-	dsTextLineOut(hdc,CheckEditSize(sCharRectPosi[17].Rect.left,sCharRectPosi[17].Rect.right, strBuff),sCharRectPosi[17].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
+	dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[17].Rect.left,sCharRectPosi[17].Rect.right, strBuff),sCharRectPosi[17].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 				strBuff,lstrlen(strBuff));
 
 	///////////글자색을 바꿀수있게 할 예정이다 두둥!!

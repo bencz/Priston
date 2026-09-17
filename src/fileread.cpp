@@ -646,7 +646,8 @@ char *szFallStandSmallWord = "ÀÛÀºÂøÁö";
 
 					if ( lstrcmp( strBuff , "¾øÀ½" )==0 ) 
 					{
-						Info->MotionInfo[MotionLastPos].ItemCodeList[Info->MotionInfo[MotionLastPos].ItemCodeCount++] = 0xFF;
+						if (Info->MotionInfo[MotionLastPos].ItemCodeCount < MOTION_TOOL_MAX)
+								Info->MotionInfo[MotionLastPos].ItemCodeList[Info->MotionInfo[MotionLastPos].ItemCodeCount++] = 0xFFFF;
 					}
 					else 
 					{
@@ -655,7 +656,8 @@ char *szFallStandSmallWord = "ÀÛÀºÂøÁö";
 						{
 							if ( lstrcmp( strBuff , sItem[cnt].LastCategory )==0 ) 
 							{
-								Info->MotionInfo[MotionLastPos].ItemCodeList[Info->MotionInfo[MotionLastPos].ItemCodeCount++] = cnt;
+								if (Info->MotionInfo[MotionLastPos].ItemCodeCount < MOTION_TOOL_MAX)
+									Info->MotionInfo[MotionLastPos].ItemCodeList[Info->MotionInfo[MotionLastPos].ItemCodeCount++] = cnt;
 								break;
 							}
 						}

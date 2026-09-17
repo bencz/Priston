@@ -27,6 +27,7 @@
 
 #include "BellatraFontEffect.h"
 #include "Server/onserver.h"
+#include "ui/ChatTextLayout.h"
 
 //######################################################################################
 //작 성 자 : 오 영 석
@@ -5453,6 +5454,37 @@ int DisplayChatMessage2( HDC hdc , int x, int y , int StrMax , int LineMax )
 //	for( cnt=ChatBuffCnt-1;cnt>=ChatBuffCnt-32;cnt--) {
 
 	DispChatMsgHeight = 0;
+
+#ifdef _LANGUAGE_ENGLISH
+	const auto measure = [hdc](const char* value, int length) {
+		SIZE extent = {};
+		GetTextExtentPoint32(hdc, value, length, &extent);
+		return extent.cx;
+	};
+	SIZE lineExtent = {};
+	GetTextExtentPoint32(hdc, "Ag", 2, &lineExtent);
+	const int lineHeight = std::max(12, static_cast<int>(lineExtent.cy));
+	for (cnt = start; cnt >= end && LineCnt < LineMax; --cnt)
+	{
+		if (cnt < 0)
+			continue;
+		chatCnt = cnt & CHATBUFF_MASK;
+		lpString = ChatBuff2[fl_Count][chatCnt].szMessage;
+		const auto lines = Priston::Ui::WrapChatText(lpString, StrMax * 6,
+			static_cast<std::size_t>(LineMax), 255, measure);
+		++DispChatMsgHeight;
+		for (auto line = lines.rbegin(); line != lines.rend() && LineCnt < LineMax; ++line)
+		{
+			SetTextColor(hdc, shColor);
+			dsTextLineOut(hdc, x - 1, y - 1, line->c_str(), static_cast<int>(line->size()));
+			SetIpColor(hdc, ChatBuff2[fl_Count][chatCnt].dwIP);
+			dsTextLineOut(hdc, x, y, line->c_str(), static_cast<int>(line->size()));
+			y -= lineHeight;
+			++LineCnt;
+		}
+	}
+	return TRUE;
+#endif
 
 	for( cnt=start;cnt>=end;cnt--) {
 		if ( cnt>=0 ) {

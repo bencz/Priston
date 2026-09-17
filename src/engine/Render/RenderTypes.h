@@ -203,11 +203,11 @@ namespace Render
 
 		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
-			DWORD renderTime, bool depthWriteEnabled)
+			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false)
 		{
 			++actorSubmissions_;
 			StageShaderConstants drawConstants = constants;
-			PopulateDirectionalShadowConstants(&drawConstants);
+			PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 			// Animated actors use the GPU-skinned path (static geometry + per-frame
 			// bone and lighting palettes); other actor resources keep the CPU-built
 			// mesh path. Both backends resolve through this shared contract.
@@ -237,14 +237,14 @@ namespace Render
 				// actor's solid presentation. TestEngine redraws actors in its depth pass
 				// independently of that state. Preserve the same contract here and reject
 				// the explicitly faded copies through their signed alpha adjustment.
-				if(ActorPassCastsDirectionalShadow(constants))
+				if(!backdrop && ActorPassCastsDirectionalShadow(constants))
 					CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
 						constants.alphaRef);
 				return;
 			}
 			stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
 				depthWriteEnabled, &resource.BatchTextures());
-			if(ActorPassCastsDirectionalShadow(constants))
+			if(!backdrop && ActorPassCastsDirectionalShadow(constants))
 				CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
 					constants.alphaRef);
 		}
@@ -676,7 +676,8 @@ namespace Render
 			return shadowFrameActive_ && constants.colorAdjustment[3] >= -0.5f;
 		}
 
-		void PopulateDirectionalShadowConstants(StageShaderConstants *constants) const
+		void PopulateDirectionalShadowConstants(StageShaderConstants *constants,
+			bool receiveShadow = true) const
 		{
 			if(!constants)
 				return;
@@ -686,7 +687,7 @@ namespace Render
 			std::fill(constants->shadowParameters, constants->shadowParameters + 4, 0.0f);
 			std::fill(constants->shadowCascadeCoverage,
 				constants->shadowCascadeCoverage + 4, 0.0f);
-			if(!DirectionalShadowsReady())
+			if(!receiveShadow || !DirectionalShadowsReady())
 				return;
 			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
 				std::copy(shadowMatrices_[cascade], shadowMatrices_[cascade] + 16,

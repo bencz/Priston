@@ -841,13 +841,31 @@ void cINTERFACE::Draw()
 		
 		wsprintf( strBuff, "  %s" , strBuff2 );
 
-		len=lstrlen( strBuff );       
-		if ( len>=44 ) {
-			lpInput = &strBuff[len-44];
-			len=44;
+		len = lstrlen(strBuff);
+#ifdef _LANGUAGE_ENGLISH
+		// Keep the editable suffix visible inside the chat input's pixel width.
+		int low = 0;
+		int high = len;
+		while (low < high)
+		{
+			const int count = low + (high - low + 1) / 2;
+			SIZE extent = {};
+			GetTextExtentPoint32(hdc, strBuff + len - count, count, &extent);
+			if (extent.cx <= 282)
+				low = count;
+			else
+				high = count - 1;
 		}
-		else 
+		lpInput = strBuff + len - low;
+		len = low;
+#else
+		if (len >= 44) {
+			lpInput = &strBuff[len - 44];
+			len = 44;
+		}
+		else
 			lpInput = strBuff;
+#endif
 
 		if ( sinChatInputMode==1 ) {
 			x = 16 ; y = 584-SubChatHeight;
@@ -2546,7 +2564,7 @@ void cINTERFACE::DrawInterText()
 	if(ShowExpPercentFlag){  
 		SetTextColor( hdc, RGB(202,254,251) );
 		dsDrawOffsetArray = dsARRAY_BOTTOM;
-		dsTextLineOut(hdc,511,552 , szInfoMsgBuff6,lstrlen(szInfoMsgBuff6));
+		dsTextLineOut(hdc,CenterTextInRect(hdc, 509, 570, szInfoMsgBuff6),548 , szInfoMsgBuff6,lstrlen(szInfoMsgBuff6));
 		dsDrawOffsetArray = dsARRAY_TOP;
 
 	}
@@ -3210,13 +3228,13 @@ void cINTERFACE::ShowExpPercent()
 		}
 
 		if(ExpPercentSpot < 10 ){
-			wsprintf(szInfoMsgBuff6,"%d.00%d%s",ExpPercent,ExpPercentSpot,"%  ");
+			wsprintf(szInfoMsgBuff6,"%d.00%d%s",ExpPercent,ExpPercentSpot,"%");
 		}
 		else if ( ExpPercentSpot >= 10 &&  ExpPercentSpot < 100 ){
-			wsprintf(szInfoMsgBuff6,"%d.0%d%s",ExpPercent,ExpPercentSpot,"%  ");
+			wsprintf(szInfoMsgBuff6,"%d.0%d%s",ExpPercent,ExpPercentSpot,"%");
 		}
 		else
-			wsprintf(szInfoMsgBuff6,"%d.%d%s",ExpPercent,ExpPercentSpot,"%  ");
+			wsprintf(szInfoMsgBuff6,"%d.%d%s",ExpPercent,ExpPercentSpot,"%");
 
 	}
 	else{ 
@@ -3230,13 +3248,13 @@ void cINTERFACE::ShowExpPercent()
 		cHelpPet.PetExp = ExpPercent;
 
 		if(ExpPercentSpot < 10 ){
-			wsprintf(szInfoMsgBuff6,"%d.00%d%s",ExpPercent,ExpPercentSpot,"%  ");
+			wsprintf(szInfoMsgBuff6,"%d.00%d%s",ExpPercent,ExpPercentSpot,"%");
 		}
 		else if ( ExpPercentSpot >= 10 &&  ExpPercentSpot < 100 ){
-			wsprintf(szInfoMsgBuff6,"%d.0%d%s",ExpPercent,ExpPercentSpot,"%  ");
+			wsprintf(szInfoMsgBuff6,"%d.0%d%s",ExpPercent,ExpPercentSpot,"%");
 		}
 		else
-			wsprintf(szInfoMsgBuff6,"%d.%d%s",ExpPercent,ExpPercentSpot,"%  ");
+			wsprintf(szInfoMsgBuff6,"%d.%d%s",ExpPercent,ExpPercentSpot,"%");
 
 	}
 

@@ -1,4 +1,5 @@
 #include "common.h"
+#include <climits>
 
 #include "smLib3d/smd3d.h"
 
@@ -1388,11 +1389,13 @@ int GetDeathPenalty()
 INT64 ExpLevelTable[] = {
 #include "LevelTable.h"
 	-1 };
+static_assert(sizeof(ExpLevelTable) / sizeof(ExpLevelTable[0]) == CHAR_LEVEL_MAX + 2,
+              "XP table needs a threshold above the maximum level and a sentinel");
 
 //int LevelTableSum = 1793134039;
 //INT64 LevelTableSum = -2044845887;
 //INT64 LevelTableSum = 23422506775620;
-INT64 LevelTableSum = 1025409293731028;
+INT64 LevelTableSum = 370337395688190597;
 
 
 //경험치 데이타를 반전
@@ -1435,7 +1438,7 @@ int	CheckLevelExp( int Level , INT64 Exp )
 		xp = ExpLevelTable[Level-1];
 		np = ExpLevelTable[Level];
 
-		if ( Exp>=xp && Exp<=np ) {
+		if ( Exp>=xp && Exp<np ) {
 			return TRUE;
 		}
 
@@ -1454,7 +1457,7 @@ int	GetLevelFromExp( INT64 Exp )
 		}
 	}
 
-	return NULL;
+	return 0;
 }
 
 //64비트 경험치 반환
@@ -1499,63 +1502,50 @@ int	SetExp64( smCHAR_INFO *smCharInfo , INT64 Exp64 )
 //경험치 추가
 int AddExp( int Exp )
 {
-	int Level;
-	INT64 iexp;
-	INT64 ChkSum;
-	INT64 exp64;
-	int mlevel;
+	if ( !lpCurPlayer || lpCurPlayer->smCharInfo.Level<1 ||
+		lpCurPlayer->smCharInfo.Level>CHAR_LEVEL_MAX ) return FALSE;
 
-	//경험치 데이타를 반전
-	exp64 = CodeXorCharInfo_Exp();
-/*
-#ifndef	_LANGUAGE_KOREAN
-	//해와판 레벨 제한 (79까지)
-	if ( exp64<1878000000 )	exp64 += Exp;
-#else
-*/
-		mlevel = CHAR_LEVEL_MAX-2;		//98
+	const int oldLevel = lpCurPlayer->smCharInfo.Level;
+	INT64 exp64 = CodeXorCharInfo_Exp();
+	const INT64 maxExp = ExpLevelTable[CHAR_LEVEL_MAX] - 1;
 
-	if ( exp64<ExpLevelTable[mlevel] ) exp64 += Exp;
+	if ( exp64<maxExp ) {
+		exp64 += Exp;
+		if ( exp64>maxExp ) exp64 = maxExp;
+		if ( exp64<ExpLevelTable[oldLevel-1] )
+			exp64 = ExpLevelTable[oldLevel-1];
+	}
 
-	//나중에 퀘스트 추가 ( 퀘스트를 수행하지 못했을 경우 경험치 증가 못함 )
+	// Keep the third-job progression requirement at the level-100 threshold.
 	if ( exp64>ExpLevelTable[99] && lpCurPlayer->smCharInfo.ChangeJob<3 ) {
 		CodeXorCharInfo_Exp();
 		return TRUE;
 	}
 
-
-	//64비트 경험치 설정
-	SetExp64( &lpCurPlayer->smCharInfo , exp64 );		//lpCurPlayer->smCharInfo.Exp += Exp;
-
+	SetExp64( &lpCurPlayer->smCharInfo , exp64 );
 	CodeXorCharInfo_Exp();
-
-	//캐릭터 정보 인증 받기
 	ReformCharForm();
 
-	Level = lpCurPlayer->smCharInfo.Level;
-	iexp = ExpLevelTable[Level];
+	if ( oldLevel<CHAR_LEVEL_MAX && exp64>=ExpLevelTable[oldLevel] ) {
+		if ( LevelTableSum!=CheckLevelTable() ) return TRUE;
 
-	if ( iexp>=0 && exp64>=iexp && lpCurPlayer->smCharInfo.Level<CHAR_LEVEL_MAX ) {
-		//레벨 상승
-		ChkSum = CheckLevelTable();				//(첵크섬 오류 , 레벨테이블 이상)
-		if (LevelTableSum!=ChkSum) return TRUE;
+		while ( lpCurPlayer->smCharInfo.Level<CHAR_LEVEL_MAX &&
+			exp64>=ExpLevelTable[lpCurPlayer->smCharInfo.Level] )
+			lpCurPlayer->smCharInfo.Level++;
 
-		lpCurPlayer->smCharInfo.Level++;
-		lpCurPlayer->smCharInfo.Next_Exp = (int)ExpLevelTable[Level+1];
-		StartEffect( lpCurPlayer->pX,lpCurPlayer->pY+32*fONE,lpCurPlayer->pZ , EFFECT_LEVELUP1 );
+		lpCurPlayer->smCharInfo.Next_Exp =
+			GetNextExpField( lpCurPlayer->smCharInfo.Level );
+		StartEffect( lpCurPlayer->pX, lpCurPlayer->pY+32*fONE,
+			lpCurPlayer->pZ, EFFECT_LEVELUP1 );
 		esPlaySound( 7, 400 );
-		//캐릭터 정보 인증 받기
 		ReformCharForm();
-
-		//서버에 변경된 캐릭터 정보 보냄 ( 레벨 변경 )
 		SendPlayUpdateInfo();
-		SaveGameData();			//저장
+		SaveGameData();
 	}
 
 	return TRUE;
 }
 
-//필드 재시작 가능한지 확인
 int CheckFieldContExp()
 {
 	int Level;
@@ -1591,7 +1581,14 @@ int CheckFieldContExp()
 //다음 경험치 구하기
 INT64 GetNextExp( int Level )
 {
+	if ( Level<0 || Level>CHAR_LEVEL_MAX ) return 0;
 	return ExpLevelTable[Level];
+}
+
+int GetNextExpField( int Level )
+{
+	const INT64 nextExp = GetNextExp( Level );
+	return nextExp>INT_MAX ? INT_MAX : static_cast<int>(nextExp);
 }
 
 //죽어서 경험치 깍임

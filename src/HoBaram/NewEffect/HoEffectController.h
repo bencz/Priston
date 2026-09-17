@@ -446,9 +446,6 @@ private:
     float                       m_fTimer;               // Loop ¿ë Time
     std::string                 m_TextureName;          // TextureName
 
-    //bool                        m_bLiveFlag;
-    HoEffectEventController     m_EffectEventController;
-
     void    CreateNewParticle(HoEffectTextureModel &part);
 
 public:

@@ -153,7 +153,10 @@ BOOL ReadFile(HANDLE handle, void* buffer, DWORD bytesToRead, DWORD* bytesRead, 
     const std::size_t count = std::fread(buffer, 1, bytesToRead, file->file);
     if(bytesRead)
         *bytesRead = static_cast<DWORD>(count);
-    return count == bytesToRead ? TRUE : FALSE;
+    // Win32 reports a successful read at EOF, even when fewer bytes than
+    // requested were available. The byte count tells the caller how much data
+    // was actually read.
+    return std::ferror(file->file) == 0 ? TRUE : FALSE;
 }
 
 BOOL WriteFile(HANDLE handle, const void* buffer, DWORD bytesToWrite, DWORD* bytesWritten, void*)

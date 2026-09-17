@@ -70,8 +70,38 @@ add_subdirectory(src)
 
 include(CTest)
 if(BUILD_TESTING AND NOT WIN32)
+    add_executable(PristonChatTextLayoutTests tests/ChatTextLayoutTests.cpp)
+    target_include_directories(PristonChatTextLayoutTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    add_test(NAME chat-text-layout COMMAND PristonChatTextLayoutTests)
+
+    set(mechanician_index "${PROJECT_SOURCE_DIR}/bin/Client/char/tmABCD/M1Bip.inx")
+    set(original_index "${PROJECT_SOURCE_DIR}/bin/Client/char/monster/Buma/Monbuma-boss.inx")
+    if(EXISTS "${mechanician_index}" AND EXISTS "${original_index}")
+        add_executable(PristonModelIndexTests tests/ModelIndexTests.cpp)
+        target_link_libraries(PristonModelIndexTests PRIVATE PristonEngine)
+        add_test(NAME mechanic-claw-animation-index COMMAND PristonModelIndexTests
+            "${mechanician_index}" "${original_index}")
+    endif()
+
     add_executable(PristonLegacyThreadTests tests/LegacyThreadTests.cpp)
     target_link_libraries(PristonLegacyThreadTests PRIVATE PristonPlatform Threads::Threads)
     add_test(NAME legacy-thread-wakeup COMMAND PristonLegacyThreadTests)
     set_tests_properties(legacy-thread-wakeup PROPERTIES TIMEOUT 5)
+
+    add_executable(PristonFileApiTests tests/FileApiTests.cpp)
+    target_link_libraries(PristonFileApiTests PRIVATE PristonPlatform)
+    add_test(NAME legacy-file-read COMMAND PristonFileApiTests)
+
+    set(pattern_fixture_dir "${PROJECT_SOURCE_DIR}/bin/Server/char")
+    if(EXISTS "${pattern_fixture_dir}/npc/phl/phl.smd" AND
+       EXISTS "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd" AND
+       EXISTS "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
+        add_executable(PristonLegacyPatternTests tests/LegacyPatternTests.cpp)
+        target_link_libraries(PristonLegacyPatternTests PRIVATE
+            PristonEngine PristonSharedSupport PristonSdlHost)
+        add_test(NAME legacy-pattern-materials COMMAND PristonLegacyPatternTests
+            "${pattern_fixture_dir}/npc/phl/phl.smd"
+            "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd"
+            "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
+    endif()
 endif()

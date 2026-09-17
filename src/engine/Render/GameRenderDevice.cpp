@@ -326,6 +326,9 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 	const POINT3D& camera, const POINT3D& cameraAngle,
 	const smEMATRIX* cameraMatrix = nullptr)
 {
+	// The former 4000-unit projection clipped large backdrop meshes and wide
+	// views. World visibility remains controlled by the scene's own culling.
+	constexpr float farPlane = Priston::Render::kSceneFarPlane;
     GetMoveLocation(0, 0, fONE, cameraAngle.x, cameraAngle.y, cameraAngle.z);
     const POINT3D target = {
         camera.x + GeoResult_X,
@@ -371,20 +374,20 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
 			constants.worldViewProjection, camera,
 			projectionCamera, static_cast<float>(wfONE), width, height,
-			kPi / 4.4f, 20.0f, 4000.0f);
+			kPi / 4.4f, 20.0f, farPlane);
 	}
 	else if(projectionMode == 1)
 	{
 		Priston::Render::BuildWorldViewProjectionFromLegacyCamera(
 			constants.worldViewProjection, camera, projectionCamera,
 			static_cast<float>(1 << (FLOATNS + 3)), width, height,
-			kPi / 4.4f, 20.0f, 4000.0f);
+			kPi / 4.4f, 20.0f, farPlane);
 	}
 	else
 	{
 		Priston::Render::BuildWorldViewProjection(constants.worldViewProjection,
 			camera, target, width, height,
-			kPi / 4.4f, 20.0f, 4000.0f);
+			kPi / 4.4f, 20.0f, farPlane);
 	}
 
 	// Portrait and inspection passes move the legacy projection centre through
@@ -525,7 +528,19 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
         pattern->Angle, lightDirection, renderScale, frameInfo, talkPattern, renderTime))
         return FALSE;
 
-    const auto constants = BuildSceneConstants(*camera, *cameraAngle);
+    bool backdrop = !selection.Empty();
+    for(int index = 0; index < pattern->nObj3d; ++index)
+    {
+        if(!selection.Contains(index))
+            continue;
+        const smOBJ3D* object = pattern->obj3d[index];
+        if(!object || object->ColorEffect != FALSE)
+            backdrop = false;
+    }
+    auto constants = BuildSceneConstants(*camera, *cameraAngle);
+    // The same models also disable distance-colour clipping in the legacy path.
+    if(backdrop)
+        constants.colorClipParameters[0] = 0.0f;
     const auto &frameLights = CaptureFramePointLights();
     const float worldAnchor[3] = {
         static_cast<float>(pattern->Posi.x) / static_cast<float>(fONE),
@@ -535,7 +550,7 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     const bool depthWriteEnabled = bridge.owner->GetRenderState(
         D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
     bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled);
+        renderTime, depthWriteEnabled, backdrop);
     return TRUE;
 }
 

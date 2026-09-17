@@ -1497,8 +1497,9 @@ int smWINSOCK::CloseSocket()
  
 	ClearPacketSendQue( this );
 
-	closesocket( sock );
+	if ( sock ) closesocket( sock );
 	sock = 0;
+	ExtData1 = 0;
 	smRecvState.Sock = 0;
 	smSendState.Sock = 0;
 
@@ -1568,7 +1569,7 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 		break;
 
 	case FD_CLOSE:
-		CloseSocket();
+		if ( sock ) CloseSocket();
 		break;
 	}
 
@@ -1904,9 +1905,10 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 			{
 				SockInfo->smMySock->RecvPacketErrorCount++;
 				SockInfo->smMySock->WaitReadMessage = -1;
-				closesocket(SockInfo->Sock);
-				SockInfo->smMySock->sock = 0;
-				SockInfo->Sock = 0;
+				// Keep the socket registered until the owner thread runs the
+				// regular disconnect callback and releases the player session.
+				PostMessage( hMsgWnd, WSA_READ, (WPARAM)SockInfo->Sock,
+					MAKELPARAM( FD_CLOSE, 0 ) );
 				ExitThread(FALSE);
 				return FALSE;
 			}
@@ -2280,13 +2282,8 @@ int smCheckWaitMessage()
 					smWSock[cnt].mesReceve( 1 );
 					smWSock[cnt].RecvPopCount ++;
 
-#ifdef _DEBUG_SOCKET
-					char TempBuff[128];
-					if ( smConfig.DebugMode ) {
-						wsprintf(TempBuff, "%s Recv TimeOut Message", smWSock[cnt].szIPAddr);
-						AddChatBuff(TempBuff);
-					}
-#endif
+					// A sleeping receive worker is retried here; this is not a
+					// confirmed network timeout. Keep retry counters, not chat spam.
 					MsgRetryCount++;
 					MsgCnt++;
 				}
@@ -2473,7 +2470,8 @@ int WSAMessage_Read( DWORD wParam , DWORD lParam )
 	EnterCriticalSection( &cSocketSection );
 
 	for(cnt=0;cnt<CONNECTMAX;cnt++) {
-		if ( smWSock[cnt].sock==(SOCKET)wParam && smWSock[cnt].WaitReadMessage>=0 ) {
+		if ( smWSock[cnt].sock==(SOCKET)wParam &&
+			(WSAGETSELECTEVENT(lParam)==FD_CLOSE || smWSock[cnt].WaitReadMessage>=0) ) {
 			Result = smWSock[cnt].mesReceve( lParam );
 			break;
 		}

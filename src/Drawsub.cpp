@@ -170,18 +170,20 @@ int dsDrawTexImageFloat( int Mat, float x, float y, float w, float h, float surW
 	tlVertex[1].tu = 1*(tLeft/surW);
 	
 
-	tlVertex[1].tv = 1*((tBottom+1)/surH);
+	// Source right/bottom coordinates are exclusive pixel edges. Adding one
+	// samples the next texel (or wraps past a complete tile), exposing seams.
+	tlVertex[1].tv = tBottom / surH;
 
 	tlVertex[2].sx = (x+w);
 	tlVertex[2].sy = y;
 
-	tlVertex[2].tu = 1*((tRight+1)/surW);
+	tlVertex[2].tu = tRight / surW;
 	tlVertex[2].tv = 1*(tTop/surH);
 
 	tlVertex[3].sx = (x+w);
 	tlVertex[3].sy = (y+h);
-	tlVertex[3].tu = 1*((tRight+1)/surW);
-	tlVertex[3].tv = 1*((tBottom+1)/surH);
+	tlVertex[3].tu = tRight / surW;
+	tlVertex[3].tv = tBottom / surH;
 	
 	//뒤집힌면 그리기
 	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
@@ -202,7 +204,7 @@ int dsDrawTexImageFloat( int Mat, float x, float y, float w, float h, float surW
 		// turn on dithering
 		renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
+		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_CLAMP);
 		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
 
 		// D3DFILTER_LINEAR

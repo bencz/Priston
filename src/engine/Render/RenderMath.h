@@ -6,6 +6,9 @@ namespace Priston
 {
 namespace Render
 {
+	// Shared depth range for the GPU scene and legacy projected effects.
+	constexpr float kSceneFarPlane = 16384.0f;
+
 	void BuildWorldViewProjection(
 		float *outMatrix16,
 		const POINT3D &camera,

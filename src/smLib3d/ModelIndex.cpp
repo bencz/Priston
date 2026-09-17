@@ -13,7 +13,7 @@ namespace Priston::ModelIndex
 {
 namespace
 {
-template<std::size_t MotionToolCount>
+template<typename ItemCode, std::size_t MotionToolCount>
 struct LegacyMotionInfo
 {
     std::uint32_t State;
@@ -23,7 +23,7 @@ struct LegacyMotionInfo
     std::uint32_t EndFrame;
     std::uint32_t EventFrame[4];
     std::int32_t ItemCodeCount;
-    std::uint8_t ItemCodeList[MotionToolCount];
+    ItemCode ItemCodeList[MotionToolCount];
     std::uint32_t dwJobCodeBit;
     std::uint8_t SkillCodeList[MOTION_SKIL_MAX];
     std::int32_t MapPosition;
@@ -39,7 +39,7 @@ struct LegacyModelGroup
     char szModelName[4][16];
 };
 
-template<std::size_t MotionToolCount>
+template<typename ItemCode, std::size_t MotionToolCount>
 struct LegacyModelInfo
 {
     char szModelFile[64];
@@ -48,14 +48,14 @@ struct LegacyModelInfo
     LegacyModelGroup HighModel;
     LegacyModelGroup DefaultModel;
     LegacyModelGroup LowModel;
-    LegacyMotionInfo<MotionToolCount> MotionInfo[MOTION_INFO_MAX];
+    LegacyMotionInfo<ItemCode, MotionToolCount> MotionInfo[MOTION_INFO_MAX];
     std::uint32_t MotionCount;
     std::uint32_t FileTypeKeyWord;
     std::uint32_t LinkFileKeyWord;
     char szLinkFile[64];
     char szTalkLinkFile[64];
     char szTalkMotionFile[64];
-    LegacyMotionInfo<MotionToolCount> TalkMotionInfo[TALK_MOTION_INFO_MAX];
+    LegacyMotionInfo<ItemCode, MotionToolCount> TalkMotionInfo[TALK_MOTION_INFO_MAX];
     std::uint32_t TalkMotionCount;
     std::int32_t NpcMotionRate[NPC_MOTION_INFO_MAX];
     std::int32_t NpcMotionRateCnt[100];
@@ -63,21 +63,21 @@ struct LegacyModelInfo
     std::int32_t TalkMotionRateCnt[TALK_MOTION_FILE_MAX][100];
 };
 
-using LegacyMotionInfo52 = LegacyMotionInfo<52>;
-using LegacyMotionInfo104 = LegacyMotionInfo<104>;
-using LegacyModelInfo52 = LegacyModelInfo<52>;
-using LegacyModelInfo104 = LegacyModelInfo<104>;
+using LegacyMotionInfo52 = LegacyMotionInfo<std::uint8_t, 52>;
+using LegacyMotionInfo104 = LegacyMotionInfo<std::uint16_t, 52>;
+using LegacyModelInfo52 = LegacyModelInfo<std::uint8_t, 52>;
+using LegacyModelInfo104 = LegacyModelInfo<std::uint16_t, 52>;
 
 static_assert(sizeof(LegacyMotionInfo52) == 120,
-              "The 52-tool INX motion record must remain 120 bytes");
+              "The original 52-byte INX motion record must remain 120 bytes");
 static_assert(sizeof(LegacyMotionInfo104) == 172,
-              "The 104-tool INX motion record must remain 172 bytes");
+              "The extended 52-word INX motion record must remain 172 bytes");
 static_assert(sizeof(LegacyModelInfo52) == LegacyFileSize52,
               "The original 52-tool INX model record must remain 67,084 bytes");
 static_assert(sizeof(LegacyModelInfo104) == LegacyFileSize104,
-              "The extended 104-tool INX model record must remain 95,268 bytes");
+              "The extended 52-word INX model record must remain 95,268 bytes");
 static_assert(sizeof(smMOTIONINFO) == sizeof(LegacyMotionInfo104),
-              "The runtime motion layout must preserve every extended item code");
+              "The runtime motion layout must preserve every 16-bit item index");
 static_assert(sizeof(smMODELINFO) == LegacyFileSize104,
               "The runtime model layout must preserve the extended INX format");
 
@@ -145,9 +145,9 @@ void CopyGroup(_MODELGROUP& destination, const LegacyModelGroup& source)
                 sizeof(destination.szModelName));
 }
 
-template<std::size_t MotionToolCount>
+template<typename ItemCode, std::size_t MotionToolCount>
 void CopyMotion(smMOTIONINFO& destination,
-                const LegacyMotionInfo<MotionToolCount>& source)
+                const LegacyMotionInfo<ItemCode, MotionToolCount>& source)
 {
     destination.State = source.State;
     destination.MotionKeyWord_1 = source.MotionKeyWord_1;
@@ -171,8 +171,8 @@ void CopyMotion(smMOTIONINFO& destination,
     destination.MotionFrame = source.MotionFrame;
 }
 
-template<std::size_t MotionToolCount>
-void ConvertLegacy(const LegacyModelInfo<MotionToolCount>& source,
+template<typename ItemCode, std::size_t MotionToolCount>
+void ConvertLegacy(const LegacyModelInfo<ItemCode, MotionToolCount>& source,
                    smMODELINFO& destination)
 {
     std::memset(&destination, 0, sizeof(destination));

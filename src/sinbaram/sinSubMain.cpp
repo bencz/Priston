@@ -1120,7 +1120,7 @@ int sinCreatFont()
 #endif
 
 #ifdef _LANGUAGE_ENGLISH
-	sinFont = CreateFont( 16,
+	sinFont = CreateFont( 14,
                         6,
                         0,
                         0,
@@ -1476,6 +1476,14 @@ int CheckEditSize(int x , int lx , char *String)
 /*----------------------------------------------------------------------------*
 *					모션이 끝난다음에 포션을 사용한다 
 *-----------------------------------------------------------------------------*/	
+int CenterTextInRect(HDC hdc, int left, int right, const char *text)
+{
+	SIZE extent = {};
+	if(text && GetTextExtentPoint32(hdc, text, lstrlen(text), &extent))
+		return left + (right - left - extent.cx) / 2;
+	return left;
+}
+
 #define SIN_POTION_LIFE			1
 #define SIN_POTION_MANA			2
 #define SIN_POTION_STAMINA		3

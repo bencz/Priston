@@ -673,7 +673,7 @@ bool HoEffectParticleController::Main(float elapsedTime)
                     CreateNewParticle(m_ParticleList[i]);
                     m_fParticleLiveNum++;
                     spawnPartNum2--;
-                    m_EffectEventController.Init(&m_ParticleList[i]);
+                    InitEvent(&m_ParticleList[i]);
                 }
             }
         }

@@ -9,6 +9,8 @@
 #endif
 #include <algorithm>
 #include <limits>
+#include <string>
+#include <vector>
 #include <utility>
 #include "Log/Log.h"
 
@@ -274,6 +276,13 @@ smTEXTUREHANDLE *smTEXTURE::Add(char *name, char *nameA)
 	// threads can't hand out the same slot or corrupt codeIndex_/freeSlots_. The
 	// lock is recursive, so the nested Find() below is fine.
 	TextureLock lock(cTextureSection);
+	if(!name || strlen(name) >= sizeof(Texture[0].Name) ||
+		(nameA && strlen(nameA) >= sizeof(Texture[0].NameA)))
+	{
+		Log::getInstance()->output(LOG_ERROR,
+			"Texture name exceeds its storage limit: %s", name ? name : "(null)");
+		return nullptr;
+	}
 
 	int cnt = 0;
 
@@ -303,18 +312,12 @@ smTEXTUREHANDLE *smTEXTURE::Add(char *name, char *nameA)
 	}
 	else
 	{
+		Log::getInstance()->output(LOG_ERROR,
+			"Texture table exhausted (%d entries) while adding %s", MAX_TEXTURE, name);
 		return NULL;
 	}
 
 	TextureCnt = cnt;
-
-	// >= because a name of exactly sizeof(Name) chars still needs one more byte for
-	// the NUL terminator; strcpy_s would otherwise fail/truncate.
-	if(strlen(name) >= sizeof(Texture[TextureCnt].Name))
-	{
-		Log::getInstance()->output(LOG_ERROR, "[smTEXTURE::Add] - [Buffer Overflow][Capacity: %d] - [required: %d] Buffer: (%s)", sizeof(Texture[TextureCnt].Name), strlen(name), name);
-		return NULL;
-	}
 
 
 	strcpy_s(Texture[TextureCnt].Name, sizeof(Texture[TextureCnt].Name), name);
@@ -515,6 +518,77 @@ namespace
 		material->Shift_FrameSpeed = fileMaterial.Shift_FrameSpeed;
 		material->AnimationFrame = fileMaterial.AnimationFrame;
 	}
+
+	using MaterialNamePair = std::pair<std::string, std::string>;
+
+	bool ReadMaterialName(const std::vector<char> &blob, std::size_t &offset, std::string &name)
+	{
+		if (offset >= blob.size())
+			return false;
+		const char *begin = blob.data() + offset;
+		const char *end = static_cast<const char *>(memchr(begin, 0, blob.size() - offset));
+		if (!end || static_cast<std::size_t>(end - begin) >= TEXFILENAME_SIZE)
+			return false;
+		name.assign(begin, end);
+		offset += static_cast<std::size_t>(end - begin) + 1;
+		return true;
+	}
+
+	bool ParseMaterialNames(const std::vector<char> &blob, std::size_t textureCount,
+		std::vector<MaterialNamePair> &parsed)
+	{
+		std::size_t offset = 0;
+		parsed.clear();
+		for (std::size_t index = 0; index < textureCount; ++index)
+		{
+			MaterialNamePair pair;
+			if (!ReadMaterialName(blob, offset, pair.first) ||
+				!ReadMaterialName(blob, offset, pair.second))
+				break;
+			parsed.push_back(std::move(pair));
+		}
+		if (parsed.size() == textureCount && offset == blob.size())
+			return true;
+
+		// A few ZeroPT models serialize one texture pair with zero padding
+		// between the two names. Keep this recovery limited to one pair so
+		// an empty alpha name cannot be confused with the next texture.
+		parsed.clear();
+		if (textureCount != 1)
+			return false;
+		offset = 0;
+		MaterialNamePair pair;
+		if (!ReadMaterialName(blob, offset, pair.first) || pair.first.empty())
+			return false;
+		while (offset < blob.size() && blob[offset] == 0)
+			++offset;
+		if (offset < blob.size())
+		{
+			const char *begin = blob.data() + offset;
+			const char *end = static_cast<const char *>(memchr(begin, 0, blob.size() - offset));
+			if (end)
+			{
+				if (static_cast<std::size_t>(end - begin) >= TEXFILENAME_SIZE)
+					return false;
+				pair.second.assign(begin, end);
+				offset += static_cast<std::size_t>(end - begin) + 1;
+				if (std::any_of(blob.begin() + offset, blob.end(), [](char byte) { return byte != 0; }))
+					return false;
+			}
+			else
+			{
+				// The MPThell/RPThell assets omit the final byte and NUL
+				// of an alpha name otherwise identical to the base name.
+				pair.second.assign(begin, blob.data() + blob.size());
+				if (pair.first.size() != pair.second.size() + 1 ||
+					pair.first.compare(0, pair.second.size(), pair.second) != 0)
+						return false;
+				pair.second = pair.first;
+			}
+		}
+		parsed.push_back(std::move(pair));
+		return true;
+	}
 }
 
 int smMATERIAL_GROUP::GetSaveSize()
@@ -636,35 +710,25 @@ int smMATERIAL_GROUP::LoadFile(HANDLE hFile)
 			const int length = reader.Record<int>();
 			Priston::LegacyBinaryReader::Require(length >= 0 && length <= 4096, "Invalid material name-blob length");
 			auto names = reader.Array<char>(static_cast<std::size_t>(length));
-			std::size_t offset = 0;
-			auto nextName = [&]() -> char *
-			{
-				Priston::LegacyBinaryReader::Require(offset < names.size(), "Missing material texture name");
-				char *name = names.data() + offset;
-				const char *end = static_cast<const char *>(memchr(name, 0, names.size() - offset));
-				Priston::LegacyBinaryReader::Require(end != nullptr && end - name < TEXFILENAME_SIZE, "Invalid material texture name");
-				offset += static_cast<std::size_t>(end - name) + 1;
-				return name;
-			};
+			std::vector<MaterialNamePair> parsedNames;
+			Priston::LegacyBinaryReader::Require(
+				ParseMaterialNames(names, fileMaterial.TextureCounter + fileMaterial.AnimTexCounter, parsedNames),
+				"Invalid material texture names");
+			std::size_t nameIndex = 0;
 			auto loadTexture = [&]() -> smTEXTUREHANDLE *
 			{
-				char *name = nextName();
-				char *alpha = nextName();
+				auto &pair = parsedNames[nameIndex++];
 				if (!RegisterMaterialTextures())
 					return nullptr;
-				smTEXTUREHANDLE *texture = smTexture.Add(name, alpha[0] ? alpha : nullptr);
+				smTEXTUREHANDLE *texture = smTexture.Add(pair.first.data(),
+					pair.second.empty() ? nullptr : pair.second.data());
 				Priston::LegacyBinaryReader::Require(texture != nullptr, "Cannot allocate legacy texture handle");
 				return texture;
 			};
 			for (DWORD texture = 0; texture < fileMaterial.TextureCounter; ++texture)
-			{
 				loaded.smMaterial[index].smTexture[texture] = loadTexture();
-			}
 			for (DWORD texture = 0; texture < fileMaterial.AnimTexCounter; ++texture)
-			{
 				loaded.smMaterial[index].smAnimTexture[texture] = loadTexture();
-			}
-			Priston::LegacyBinaryReader::Require(offset == names.size(), "Unexpected material name data");
 		}
 		Close();
 		std::swap(smMaterial, loaded.smMaterial);
@@ -960,6 +1024,18 @@ int smMATERIAL_GROUP::AddMaterial(ASE_MATERIAL *aseMaterial, char *szScript)
 
 int smMATERIAL_GROUP::CreateTextureMaterial(char *szBitmap, char *szOpacity, int TwoSide, int Shade, DWORD TexSwap, DWORD BlendType)
 {
+	if(MaterialCount >= static_cast<DWORD>(MaxMaterial))
+	{
+		Log::getInstance()->output(LOG_ERROR,
+			"Material table exhausted (%d entries) while adding %s",
+			MaxMaterial, szBitmap ? szBitmap : "(null)");
+		return -1;
+	}
+
+	smTEXTUREHANDLE *texture = smTexture.Add(szBitmap, szOpacity);
+	if(!texture)
+		return -1;
+
 	int MatNum = MaterialCount;
 	MaterialCount++;
 
@@ -967,10 +1043,7 @@ int smMATERIAL_GROUP::CreateTextureMaterial(char *szBitmap, char *szOpacity, int
 	smMaterial[MatNum].Shade = Shade;
 	smMaterial[MatNum].TwoSide = TwoSide;
 
-	if(szOpacity)
-		smMaterial[MatNum].smTexture[0] = smTexture.Add(szBitmap, szOpacity);
-	else
-		smMaterial[MatNum].smTexture[0] = smTexture.Add(szBitmap);
+	smMaterial[MatNum].smTexture[0] = texture;
 
 
 	smMaterial[MatNum].ReformTexture = 0;

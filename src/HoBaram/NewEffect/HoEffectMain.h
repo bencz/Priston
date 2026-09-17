@@ -27,6 +27,8 @@ private:
 	int								  m_SpecificWorkTypeName;
 	//Script ฐüทร
     PiScript						  m_PiScript;
+    std::string                       m_ScriptDirectory;
+    std::string ResolveResourcePath(const char *name) const;
 
 
 public:

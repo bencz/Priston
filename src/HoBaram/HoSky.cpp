@@ -6,9 +6,7 @@
 
 HoSky	SkyBackGround;
 
-
-
-void HoSkyDrawInfo::LoadRes()
+void HoSkyDrawInfo::LoadRes(bool doubleSided)
 {
 	for(unsigned index = 0; index < SkyResInfoList.size(); index++)
 	{
@@ -20,6 +18,15 @@ void HoSkyDrawInfo::LoadRes()
 			if(stageSky)
 			{
  				stageSky->ZeroNormals();
+				// Opening cloud domes have faces wound in both directions.
+				// Render both sides so the GPU path cannot leave sector gaps.
+				if(doubleSided && stageSky->smMaterialGroup)
+				{
+					for(DWORD materialIndex = 0;
+						materialIndex < stageSky->smMaterialGroup->MaterialCount;
+						++materialIndex)
+						stageSky->smMaterialGroup->smMaterial[materialIndex].TwoSide = TRUE;
+				}
  				for(int i = 0; i < stageSky->nObj3d; i++)
 				{
  					if(ClippingFlag)
@@ -568,7 +575,7 @@ void HoSky::LoadRes()
 {
 	for(unsigned int index = 0; index < SkyDrawInfoList.size(); index++)
 	{
-		SkyDrawInfoList[index].LoadRes();
+		SkyDrawInfoList[index].LoadRes(index == 22);
 	}
 
 }

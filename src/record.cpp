@@ -2340,7 +2340,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 #endif
 
 	//다음 경험치 출력 내용 보정
-	lpTransRecord->smCharInfo.Next_Exp = (int)GetNextExp( lpTransRecord->smCharInfo.Level );
+	lpTransRecord->smCharInfo.Next_Exp = GetNextExpField( lpTransRecord->smCharInfo.Level );
 
 	//캐릭터 스테이트 값을 새롭게 보정한다
 	ReformCharStatePoint( &lpTransRecord->smCharInfo , lpTransRecord->GameSaveInfo.dwLevelQuestLog );
@@ -2787,7 +2787,11 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		{
 			sExp = exp-tExp;			//보조 획득 경험치
 
-			exp2 = CheckPlayExpTable[TransRecordData.smCharInfo.Level/10];
+			const int expTableSize = sizeof(CheckPlayExpTable) / sizeof(CheckPlayExpTable[0]);
+			int expTableIndex = TransRecordData.smCharInfo.Level / 10;
+			if ( expTableIndex<0 ) expTableIndex = 0;
+			if ( expTableIndex>=expTableSize ) expTableIndex = expTableSize-1;
+			exp2 = CheckPlayExpTable[expTableIndex];
 
 			if ( rsServerConfig.Event_ExpUp )
 				exp2 = (exp*rsServerConfig.Event_ExpUp)/100;		//경험치업 이벤트일때

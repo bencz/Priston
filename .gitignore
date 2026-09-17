@@ -313,3 +313,5 @@ __pycache__/
 
 # Prebuilt legacy libraries are not inputs of the portable CMake build
 /Library/
+
+/ZeroPT

@@ -1,39 +1,6 @@
 
-//레벨 제한 120
-//레벨 제한 110
-#ifdef _LANGUAGE_VEITNAM
-#define	CHAR_LEVEL_MAX	120
-#else
-#ifdef _LANGUAGE_BRAZIL
-#define	CHAR_LEVEL_MAX	120
-#else
-#ifdef _LANGUAGE_ARGENTINA
-#define	CHAR_LEVEL_MAX	110
-#else
-#ifdef _LANGUAGE_THAI
-#define	CHAR_LEVEL_MAX	110
-#else
-#ifdef _LANGUAGE_CHINESE
-#define	CHAR_LEVEL_MAX	120
-#else
-#ifdef	_LANGUAGE_JAPANESE
-#define	CHAR_LEVEL_MAX	120
-#else
-#ifdef _LANGUAGE_PHILIPIN
-#define	CHAR_LEVEL_MAX	120
-#else
-#ifdef _LANGUAGE_ENGLISH
-#define	CHAR_LEVEL_MAX	120
-#else
-#define	CHAR_LEVEL_MAX	100
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
-#endif
+// Highest attainable character level.
+#define CHAR_LEVEL_MAX 150
 
 #define sinNPC_SHOP				0x00000001	//상점 NPC
 #define sinNPC_MIX				0x00000002	//조합 NPC
@@ -101,6 +68,8 @@ int IsClanChatting();
 int AddExp( int Exp );
 //다음 경험치 구하기
 INT64 GetNextExp( int Level );
+// The legacy wire field is 32-bit; the total XP remains 64-bit.
+int GetNextExpField( int Level );
 //레벨과 경험치가 맞는지 확인
 int	CheckLevelExp( int Level , INT64 Exp );
 //경험치로 레벨 추산

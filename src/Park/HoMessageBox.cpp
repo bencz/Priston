@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include "ui/ChatTextLayout.h"
 
 HoMessage	ChatMessage;
 BOOL    HoMessage::MessageFrameSelectFlag = TRUE;
@@ -129,27 +130,33 @@ int HoMessage::Init( )
 
 void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int Color )
 {
-	int messageSize = strlen( message );
-	int messageWidth = messageSize / 2;
-	if ( messageWidth < 16 )
-		messageWidth = 16;
-
-	int messageHeight = 4;
-
-	TextStartPosY = y + 6;
-	if ( messageWidth == 0 )
+	if (!message)
 		return;
+	const int messageSize = lstrlen(message);
+	HDC measureDC = 0;
+	SIZE textExtent = {};
+	if (SUCCEEDED(renderDevice.lpDDSBack->GetDC(&measureDC)) && measureDC)
+	{
+		HFONT previous = hFont ? (HFONT)SelectObject(measureDC, hFont) : 0;
+		GetTextExtentPoint32(measureDC, message, messageSize, &textExtent);
+		if (previous) SelectObject(measureDC, previous);
+		renderDevice.lpDDSBack->ReleaseDC(measureDC);
+	}
+	if (textExtent.cx <= 0)
+		textExtent.cx = messageSize * 7;
+	const int messageWidth = std::max(16, (textExtent.cx + 12 + 11) / 12);
+	const int messageHeight = 4;
 
 	if ( x <= 0 )
 		x = 0;
 	if ( y <= 0 )
 		y = 0;
 
-	if (x + 16 * 2 + messageWidth * 12 >= renderDevice.GetScreenWidth())
-		x = renderDevice.GetScreenWidth() - messageWidth * 12 - 16 * 2;
-
-	if (y + 16 * 2 + messageHeight * 12 >= renderDevice.GetScreenHeight())
-		y = renderDevice.GetScreenHeight() - messageHeight * 12 - 16 * 2;
+	const int frameWidth = messageWidth * 12 + 32;
+	const int frameHeight = messageHeight * 12 + 32;
+	x = std::clamp(x, 0, std::max(0, renderDevice.GetScreenWidth() - frameWidth));
+	y = std::clamp(y, 0, std::max(0, renderDevice.GetScreenHeight() - frameHeight));
+	TextStartPosY = y + 6;
 
 	renderDevice.BeginScene();
 
@@ -197,7 +204,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	renderDevice.EndScene();
 
 	HDC hdc;
-	HFONT oldFont;
+	HFONT oldFont = 0;
 	renderDevice.lpDDSBack->GetDC(&hdc);
 
 	if ( hFont != NULL )
@@ -206,20 +213,10 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, Color );
 
-	char buffer[ 1024 ];
-	memset( buffer, 0, sizeof( buffer ) );
-	memcpy( buffer, message, sizeof( message ) );
-
-	int	textStartPosX;
-
-	Width = messageWidth * 12 + 16 * 2;
-
-	if ( messageSize <= 16 )
-		textStartPosX = Width / 2 - ( messageSize / 4 ) * 12 - 6;
-	else
-		textStartPosX = Width / 2 - ( messageSize / 4 ) * 12;
-
-	dsTextLineOut( hdc, x + textStartPosX, TextStartPosY + 16, message, lstrlen( message ) );
+	Width = frameWidth;
+	const int textStartPosX = std::max(0, (Width - textExtent.cx) / 2);
+	dsTextLineOut( hdc, x + textStartPosX, TextStartPosY + 16,
+		message, messageSize );
 
 	if ( oldFont )
 		SelectObject( hdc, oldFont );
@@ -1183,6 +1180,35 @@ void HoMessage::DrawCharacterMessageFrame( int x, int y, int messageWidth, int m
 //ÇØ¿Ü
 int HoMessage::textarrange( char *teststr, bool clanm )
 {
+#ifdef _LANGUAGE_ENGLISH
+	ZeroMemory(textdata, sizeof(textdata));
+	textsize.x = 0;
+	textsize.y = 0;
+	if (!teststr)
+		return 0;
+	HDC layoutDC;
+	renderDevice.lpDDSBack->GetDC(&layoutDC);
+	HGDIOBJ oldFont = hFont ? SelectObject(layoutDC, hFont) : nullptr;
+	const std::string content = clanm ? std::string("    ") + teststr : std::string(teststr);
+	const auto measure = [layoutDC](const char* value, int length) {
+		SIZE extent = {};
+		GetTextExtentPoint32(layoutDC, value, length, &extent);
+		return extent.cx;
+	};
+	const auto lines = Priston::Ui::WrapChatText(content.c_str(), 264, 12, 63, measure);
+	for (std::size_t row = 0; row < lines.size(); ++row)
+	{
+		memcpy(textdata[row], lines[row].data(), lines[row].size());
+		SIZE extent = {};
+		GetTextExtentPoint32(layoutDC, textdata[row], static_cast<int>(lines[row].size()), &extent);
+		textsize.x = std::max(textsize.x, static_cast<int>(extent.cx));
+		textsize.y = std::max(textsize.y, static_cast<int>(extent.cy));
+	}
+	if (oldFont)
+		SelectObject(layoutDC, oldFont);
+	renderDevice.lpDDSBack->ReleaseDC(layoutDC);
+	return static_cast<int>(lines.size());
+#endif
 	int		len = 0;
 	int		array1 = 0;
 	int		array2 = 0;
@@ -1699,6 +1725,16 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		else
 			messageWidth = messageLen;
 
+#ifdef _LANGUAGE_ENGLISH
+		if (linesize == 0)
+			return;
+		const int frameWidth = textsize.x + 18;
+		const int frameHeight = 4 + ( std::max( 16, static_cast<int>( textsize.y ) ) * linesize + 6 ) + 2;
+		x = std::clamp(x - frameWidth / 2, 0,
+			std::max(0, renderDevice.GetScreenWidth() - frameWidth));
+		y = std::clamp(y - frameHeight - 12, 0,
+			std::max(0, renderDevice.GetScreenHeight() - frameHeight));
+#else
 		if ( messageWidth != 0 )
 			x -= messageWidth / 2 * 6 + 18 / 2;
 		if ( messageHeight != 0 )
@@ -1709,6 +1745,8 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 			(x + 18 + messageWidth * 6) >= renderDevice.GetScreenWidth() ||
 			(y + 5 * 2 + ((messageHeight - 1) * 16 + 14) >= renderDevice.GetScreenHeight()))
 			 return;
+
+#endif
 
 		//SetMessageFrameSelect(FALSE);
 #ifdef	_LANGUAGE_VEITNAM				
@@ -1858,7 +1896,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 #ifdef	_LANGUAGE_ENGLISH
 		for ( int m = 0; m < linesize; m++ )
 		{
-			TextOut( hdc, x + 9, y + 5 + m*textsize.y + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
+			TextOut( hdc, x + 9, y + 5 + m*std::max( 16, static_cast<int>( textsize.y ) ) + 2, textdata[ m ], lstrlen( textdata[ m ] ) );
 		}
 #else
 #ifdef _LANGUAGE_ENGLISH	//¿µ¹® ÁÙ¹Ù²Þ °ü·Ã kyle
@@ -2600,125 +2638,84 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 //ÇØ¿Ü
 void HoMessage::DrawCharacterMessageFrame1( int x, int y, int messageWidth, int messageHeight, int linecount, bool tailFlag, BOOL selected )
 {
+	if ( messageWidth <= 0 || linecount <= 0 )
+		return;
+
+	const int lineAdvance = std::max( 16, messageHeight );
+	const int contentHeight = lineAdvance * linecount + 6;
+	const int bottomY = y + 4 + contentHeight;
+	const bool drawFrame = MessageFrameSelectFlag == TRUE || tailFlag;
+
 	renderDevice.BeginScene();
-	if ( MessageFrameSelectFlag == TRUE || tailFlag == TRUE )
+
+	// The fill is uniform translucent black. Draw it once, including the space
+	// between the text and the sides, to avoid darker alpha-blended seams.
+	HoDrawTexImage( BoxImage3[ 4 ], x + 4, y + 4, messageWidth + 10, contentHeight,
+		0, 0, 16, 16, 255 );
+
+	if ( drawFrame )
 	{
-		//8.8
-		//¾ç±ÍÅüÀÌ..
-		HoDrawTexImage( BoxImage3[ 0 ], x, y, 0, 0, 11, 5, 255 );
-		HoDrawTexImage( BoxImage3[ 2 ], x + 11 + messageWidth, y, 9, 0, 7, 5, 255 );
-		HoDrawTexImage( BoxImage3[ 6 ], x, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 11, 5, 255 );
-		HoDrawTexImage( BoxImage3[ 8 ], x + 11 + messageWidth, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 9, 3, 7, 5, 255 );
-		if ( selected )
+		// The original art has a green accent at row 4 and at columns 4/11.
+		// Crop those pixels so the visible border stays within the dark panel.
+		for ( int offset = 0; offset < contentHeight; offset += 16 )
 		{
-			//¾ç±ÍÅüÀÌ..
-			HoDrawTexImage( BoxImage4[ 0 ], x, y, 0, 0, 11, 5, 255 );
-			HoDrawTexImage( BoxImage4[ 2 ], x + 11 + messageWidth, y, 9, 0, 7, 5, 255 );
-			HoDrawTexImage( BoxImage4[ 6 ], x, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 11, 5, 255 );
-			HoDrawTexImage( BoxImage4[ 8 ], x + 11 + messageWidth, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 9, 3, 7, 5, 255 );
-		}
-
-		//¼¼·Î ¿ÞÂÊ, ¿À¸¥ÂÊ
-		for ( int m = 0; m < linecount; m++ )
-		{
-			if ( m == 0 )
-			{
-				HoDrawTexImage( BoxImage3[ 3 ], x, y + 5, 0, 0, 8, 14, 255 ); //¿ÞÂÊ ¿À¸¥ÂÊ..
-				HoDrawTexImage( BoxImage3[ 4 ], x + 8, y + 5, 0, 0, 3, 14, 255 ); //¶«»§
-				HoDrawTexImage( BoxImage3[ 5 ], x + 11 + messageWidth, y + 5, 9, 0, 7, 14, 255 );
-			}
-			else
-			{
-				HoDrawTexImage( BoxImage3[ 3 ], x, y + 5 + ( 16 * ( m - 1 ) ) + 14, 0, 0, 8, 16, 255 ); //¿ÞÂÊ ¿À¸¥ÂÊ..
-				HoDrawTexImage( BoxImage3[ 4 ], x + 8, y + 5 + ( 16 * ( m - 1 ) ) + 14, 0, 0, 3, 16, 255 ); //¶«»§
-				HoDrawTexImage( BoxImage3[ 5 ], x + 11 + messageWidth, y + 5 + ( 16 * ( m - 1 ) ) + 14, 9, 0, 7, 16, 255 );
-			}
-
+			const int tileHeight = std::min( 16, contentHeight - offset );
+			const int rowY = y + 4 + offset;
+			HoDrawTexImage( BoxImage3[ 3 ], x, rowY, 0, 0, 4, tileHeight, 255 );
+			HoDrawTexImage( BoxImage3[ 5 ], x + 14 + messageWidth, rowY,
+				12, 0, 4, tileHeight, 255 );
 			if ( selected )
 			{
-				if ( m == 0 )
-				{
-					HoDrawTexImage( BoxImage4[ 3 ], x, y + 5, 0, 0, 8, 14, 255 );
-					//HoDrawTexImage( BoxImage3[4], x+8,                 y+5+(16*m), 0, 0,  3, 16, 255); //¶«»§
-					HoDrawTexImage( BoxImage4[ 5 ], x + 11 + messageWidth, y + 5, 9, 0, 7, 14, 255 );
-				}
-				else
-				{
-					HoDrawTexImage( BoxImage4[ 3 ], x, y + 5 + ( 16 * ( m - 1 ) ) + 14, 0, 0, 8, 16, 255 );
-					//HoDrawTexImage( BoxImage3[4], x+8,                 y+5+(16*m), 0, 0,  3, 16, 255); //¶«»§
-					HoDrawTexImage( BoxImage4[ 5 ], x + 11 + messageWidth, y + 5 + ( 16 * ( m - 1 ) ) + 14, 9, 0, 7, 16, 255 );
-				}
+				HoDrawTexImage( BoxImage4[ 3 ], x, rowY, 0, 0, 4, tileHeight, 255 );
+				HoDrawTexImage( BoxImage4[ 5 ], x + 14 + messageWidth, rowY,
+					12, 0, 4, tileHeight, 255 );
 			}
 		}
 
-		//°¡·Î À§, °¡·Î ¾Æ·¡, °¡¿îµ¥...
-		for ( int m = 0; m < ( messageWidth / 6 ) + 1; m++ )
+		const int tailStart = tailFlag && messageWidth >= 12
+			? std::clamp( ( ( messageWidth / 6 + 1 ) / 2 - 1 ) * 6, 0, messageWidth - 12 )
+			: -1;
+		for ( int offset = 0; offset < messageWidth; offset += 6 )
 		{
+			const int tileWidth = std::min( 6, messageWidth - offset );
+			const int tileX = x + 11 + offset;
+			HoDrawTexImage( BoxImage3[ 1 ], tileX, y, 0, 0, tileWidth, 4, 255 );
+			if ( selected )
+				HoDrawTexImage( BoxImage4[ 1 ], tileX, y, 0, 0, tileWidth, 4, 255 );
 
-			if ( tailFlag )
+			if ( tailStart < 0 || offset < tailStart || offset >= tailStart + 12 )
 			{
-				HoDrawTexImage( BoxImage3[ 1 ], x + 11 + 6 * m, y, 0, 0, 6, 5, 255 );
+				HoDrawTexImage( BoxImage3[ 7 ], tileX, bottomY,
+					0, 4, tileWidth, 2, 255 );
 				if ( selected )
-					HoDrawTexImage( BoxImage4[ 1 ], x + 11 + 6 * m, y, 0, 0, 6, 5, 255 );
-
-				if ( m != ( ( messageWidth / 6 + 1 ) / 2 - 1 ) && m != ( ( messageWidth / 6 + 1 ) / 2 ) )
-				{
-					HoDrawTexImage( BoxImage3[ 7 ], x + 11 + 6 * m, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 6, 5, 255 );
-					if ( selected )
-						HoDrawTexImage( BoxImage4[ 7 ], x + 11 + 6 * m, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 6, 5, 255 );
-				}
-
-				//¸»²¿¸® Âï±â...
-				if ( m == ( messageWidth / 6 + 1 ) / 2 - 1 )
-				{
-
-					HoDrawTexImage( BoxImage3[ 9 ], x + 11 + 6 * m, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 12, 13, 255 );
-					if ( selected )
-						HoDrawTexImage( BoxImage4[ 9 ], x + 11 + 6 * m, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 12, 13, 255 );
-				}
-			}
-			else
-			{
-				HoDrawTexImage( BoxImage3[ 1 ], x + 11 + 6 * m, y, 0, 0, 6, 5, 255 );
-				HoDrawTexImage( BoxImage3[ 7 ], x + 11 + 6 * m, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 6, 5, 255 );
-
-				if ( selected )
-				{
-					HoDrawTexImage( BoxImage4[ 1 ], x + 11 + 6 * m, y, 0, 0, 6, 5, 255 );
-					HoDrawTexImage( BoxImage4[ 7 ], x + 11 + 6 * m, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 6, 5, 255 );
-				}
+					HoDrawTexImage( BoxImage4[ 7 ], tileX, bottomY,
+						0, 4, tileWidth, 2, 255 );
 			}
 		}
-	}
 
-	//Áß°£ ¶Ô¸°°÷...
-	for ( int n = 0; n < linecount; n++ )
-		for ( int m = 0; m < messageWidth + 1; m++ )
+		if ( tailStart >= 0 )
 		{
-			if ( n == 0 )
-			{
-				HoDrawTexImage( BoxImage3[ 4 ], x + 11 + m, y + 5, 0, 0, 6, 14, 255 );
-			}
-			else
-			{
-				HoDrawTexImage( BoxImage3[ 4 ], x + 11 + m, y + 5 + ( n - 1 )*messageHeight + 14, 0, 0, 6, 16, 255 );
-			}
+			HoDrawTexImage( BoxImage3[ 9 ], x + 11 + tailStart, bottomY,
+				0, 4, 12, 10, 255 );
+			if ( selected )
+				HoDrawTexImage( BoxImage4[ 9 ], x + 11 + tailStart, bottomY,
+					0, 4, 12, 10, 255 );
 		}
-	if ( MessageFrameSelectFlag == TRUE || tailFlag == TRUE )
-	{
-		//8.8
-		//¾ç±ÍÅüÀÌ..
-		HoDrawTexImage( BoxImage3[ 0 ], x, y, 0, 0, 11, 5, 255 );
-		HoDrawTexImage( BoxImage3[ 2 ], x + 11 + messageWidth, y, 9, 0, 7, 5, 255 );
-		HoDrawTexImage( BoxImage3[ 6 ], x, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 11, 5, 255 );
-		HoDrawTexImage( BoxImage3[ 8 ], x + 11 + messageWidth, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 9, 3, 7, 5, 255 );
+
+		HoDrawTexImage( BoxImage3[ 0 ], x, y, 0, 0, 11, 4, 255 );
+		HoDrawTexImage( BoxImage3[ 2 ], x + 11 + messageWidth, y,
+			9, 0, 7, 4, 255 );
+		HoDrawTexImage( BoxImage3[ 6 ], x, bottomY, 0, 4, 11, 2, 255 );
+		HoDrawTexImage( BoxImage3[ 8 ], x + 11 + messageWidth, bottomY,
+			9, 4, 7, 2, 255 );
 		if ( selected )
 		{
-			//¾ç±ÍÅüÀÌ..
-			HoDrawTexImage( BoxImage4[ 0 ], x, y, 0, 0, 11, 5, 255 );
-			HoDrawTexImage( BoxImage4[ 2 ], x + 11 + messageWidth, y, 9, 0, 7, 5, 255 );
-			HoDrawTexImage( BoxImage4[ 6 ], x, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 0, 3, 11, 5, 255 );
-			HoDrawTexImage( BoxImage4[ 8 ], x + 11 + messageWidth, y + 5 + ( messageHeight*( linecount - 1 ) ) + 14, 9, 3, 7, 5, 255 );
+			HoDrawTexImage( BoxImage4[ 0 ], x, y, 0, 0, 11, 4, 255 );
+			HoDrawTexImage( BoxImage4[ 2 ], x + 11 + messageWidth, y,
+				9, 0, 7, 4, 255 );
+			HoDrawTexImage( BoxImage4[ 6 ], x, bottomY, 0, 4, 11, 2, 255 );
+			HoDrawTexImage( BoxImage4[ 8 ], x + 11 + messageWidth, bottomY,
+				9, 4, 7, 2, 255 );
 		}
 	}
 	renderDevice.EndScene();

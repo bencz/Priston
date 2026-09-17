@@ -1,6 +1,24 @@
 #include "HoEffectMain.h"
+#include "platform/FileSystem.h"
+
+#include <filesystem>
 
 HoEffectMain	MainWindow;
+
+std::string HoEffectMain::ResolveResourcePath(const char *name) const
+{
+    if(!name)
+        return {};
+    const std::string normalized = Priston::Platform::NormalizeAssetPath(name);
+    const std::filesystem::path requested(normalized);
+    if(requested.is_absolute() || requested.begin() == requested.end() ||
+       *requested.begin() == "Effect" || m_ScriptDirectory.empty())
+        return normalized;
+
+    const std::filesystem::path relative =
+        (std::filesystem::path(m_ScriptDirectory) / requested).lexically_normal();
+    return Priston::Platform::NormalizeAssetPath(relative.string().c_str());
+}
 HoEffectMain::HoEffectMain()
 {
 	m_EffectGroup = NULL;
@@ -28,6 +46,7 @@ void HoEffectMain::Main(float elapsedTime)
 
 HoEffectGroup *HoEffectMain::LoadScript(const char *str)
 {
+	m_ScriptDirectory = std::filesystem::path(Priston::Platform::NormalizeAssetPath(str)).parent_path().string();
 	if(m_EffectGroup)
 		m_EffectGroup = NULL;
 	
@@ -42,6 +61,7 @@ HoEffectGroup *HoEffectMain::LoadScript(const char *str)
 
 HoEffectBillboardAxialController *HoEffectMain::LoadScriptAxial(const char *str)
 {
+	m_ScriptDirectory = std::filesystem::path(Priston::Platform::NormalizeAssetPath(str)).parent_path().string();
 	m_SpecificWorkTypeName = CLASS_EFFECT_BILLBOARD_AXIAL;
 	if(m_PiScript.RunScriptFile(str))
 	{
@@ -141,20 +161,20 @@ void HoEffectMain::LuaInitMeshName(const char *meshName, const char *boneName)
     if(m_WorkTypeName == CLASS_EFFECT_MESH)
     {
         if(boneName == NULL)
-            static_cast<HoEffectMeshController *>(m_ModelController)->Init(meshName);
+            static_cast<HoEffectMeshController *>(m_ModelController)->Init(ResolveResourcePath(meshName));
         else
-            static_cast<HoEffectMeshController *>(m_ModelController)->Init(meshName, boneName);
+            static_cast<HoEffectMeshController *>(m_ModelController)->Init(ResolveResourcePath(meshName), ResolveResourcePath(boneName));
     }
 }
 
 void HoEffectMain::LuaInitTextureName(const char *textureName)
 {
     if(m_WorkTypeName == CLASS_EFFECT_PARTICLE_SYSTEM)
-        static_cast<HoEffectParticleController *>(m_ModelController)->Init(textureName);
+        static_cast<HoEffectParticleController *>(m_ModelController)->Init(ResolveResourcePath(textureName));
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
-        static_cast<HoEffectTextureController *>(m_ModelController)->Init(textureName);
+        static_cast<HoEffectTextureController *>(m_ModelController)->Init(ResolveResourcePath(textureName));
     else if(m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
-        static_cast<HoEffectBillboardAxialController *>(m_ModelController)->Init(textureName);
+        static_cast<HoEffectBillboardAxialController *>(m_ModelController)->Init(ResolveResourcePath(textureName));
 }
 
 void HoEffectMain::LuaInitMaxFrame(float frame)
@@ -213,9 +233,9 @@ void HoEffectMain::LuaInitEndTime(float x1, float x2)
 void HoEffectMain::LuaInitAniTextureName(const char *textureName, int textureCount, float aniDelayTime)
 {
     if(m_WorkTypeName == CLASS_EFFECT_BILLBOARD_AXIAL)
-        static_cast<HoEffectBillboardAxialController *>(m_ModelController)->Init(textureName, textureCount, aniDelayTime);
+        static_cast<HoEffectBillboardAxialController *>(m_ModelController)->Init(ResolveResourcePath(textureName), textureCount, aniDelayTime);
     else if(m_WorkTypeName == CLASS_EFFECT_TEXTURE)
-        static_cast<HoEffectTextureController *>(m_ModelController)->Init(textureName, textureCount, aniDelayTime);
+        static_cast<HoEffectTextureController *>(m_ModelController)->Init(ResolveResourcePath(textureName), textureCount, aniDelayTime);
 }
 
 void HoEffectMain::LuaInitStartDelayTime(float delayTime)

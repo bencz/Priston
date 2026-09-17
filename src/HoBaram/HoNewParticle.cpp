@@ -1636,7 +1636,8 @@ bool HoNewParticleEmitter::ProcessEventSequenceBlock(HoNewParticleEventSequence 
         HoMinMax<float> TimeRange;
 
         // parse the time range section of the event line
-        HoNewParticleEmitterTokenizer::ProcessTime(TimeRange, IsFade, 0, seq.GetLifetime().Max, TokenIter, EndIter);
+        if(!HoNewParticleEmitterTokenizer::ProcessTime(TimeRange, IsFade, 0, seq.GetLifetime().Max, TokenIter, EndIter))
+			return false;
 
         if (TokenIter->Type != ParticleNumericProp &&  TokenIter->Type != ParticleVectorProp &&
             TokenIter->Type != ParticleColorProp && TokenIter->Type != ParticleAngleProp)

@@ -1517,27 +1517,48 @@ void cITEM::Release()
 /*----------------------------------------------------------------------------*
 *							     그리기  
 *-----------------------------------------------------------------------------*/	
+struct ItemTitleLayout
+{
+	int textX;
+	int iconX;
+	int textLength;
+};
+
+static ItemTitleLayout LayoutItemTitle(HDC hdc, const char *title,
+	int boxX, int boxWidth, bool withIcon)
+{
+	int length = title ? static_cast<int>(strcspn(title, "\r")) : 0;
+	while(length > 0 && title[length - 1] == ' ') --length;
+	SIZE size = {};
+	HFONT oldFont = hdc ? (HFONT)SelectObject(hdc, sinBoldFont) : 0;
+	if(!hdc || !GetTextExtentPoint32(hdc, title, length, &size))
+		size.cx = length * 8;
+	if(oldFont) SelectObject(hdc, oldFont);
+	const int groupWidth = size.cx + (withIcon ? 22 : 0);
+	const int textX = boxX + (boxWidth - groupWidth) / 2;
+	return {textX, textX + size.cx + 4, length};
+}
+
 void cITEM::Draw()
 {
-	int t=0,i =0; 
-	char TempBuff[64];
-	int len=0,len2=0;
+	int t=0,i =0;
+	char TempBuff[64] = {};
 	int tSetTextXposi=0;
 	int x,y;
-	len= lstrlen(szInfoBuff);
-
-	memset(&TempBuff,0,sizeof(TempBuff));
-	for( i = 0 ; i < len ; i++)
+	const char *titleEnd = strchr(szInfoBuff, '\r');
+	if(titleEnd)
 	{
-		if(szInfoBuff[i] == '\r')
-		{
-			memcpy(TempBuff,szInfoBuff,i);
-			break;
-		}
-
+		const std::size_t titleLength = std::min<std::size_t>(
+			static_cast<std::size_t>(titleEnd - szInfoBuff), sizeof(TempBuff) - 1);
+		memcpy(TempBuff, szInfoBuff, titleLength);
 	}
-	len2 = lstrlen(TempBuff); 
-	tSetTextXposi = (int)(ItemBoxPosi.x + (((ItemBoxSize.x*16)/2)- ((len2*5.5)/2))+(len2*5.5));
+	if(tWeaponClass && sinShowItemInfoFlag) {
+		HDC titleDC = 0;
+		const bool hasDC = renderDevice.lpDDSBack->GetDC(&titleDC) == S_OK;
+		tSetTextXposi = LayoutItemTitle(hasDC ? titleDC : 0, TempBuff,
+			ItemBoxPosi.x, ItemBoxSize.x * 16, true).iconX;
+		if(hasDC) renderDevice.lpDDSBack->ReleaseDC(titleDC);
+	}
 
 	if(MouseItem.Flag)
 	{        
@@ -1597,16 +1618,16 @@ void cITEM::Draw()
 		//dsDrawTexImage( MatItemInfoBox_TopCenter , ItemBoxPosi.x , ItemBoxPosi.y, 158, 100 , 255 ); 
  
 		if(tWeaponClass == 1)
-			DrawSprite(tSetTextXposi , ItemBoxPosi.y+8 , cInvenTory.lpShowWeaponClass[0] ,0,0,18,16);
+			DrawSprite(tSetTextXposi , ItemBoxPosi.y+13 , cInvenTory.lpShowWeaponClass[0] ,0,0,18,16);
 
 		if(tWeaponClass == 2)
-			DrawSprite(tSetTextXposi , ItemBoxPosi.y+8  , cInvenTory.lpShowWeaponClass[1] ,0,0,18,16);
+			DrawSprite(tSetTextXposi , ItemBoxPosi.y+13  , cInvenTory.lpShowWeaponClass[1] ,0,0,18,16);
 
 		if(tWeaponClass == 3)
-			DrawSprite(tSetTextXposi , ItemBoxPosi.y+8 , cInvenTory.lpShowWeaponClass[2] ,0,0,18,16);
+			DrawSprite(tSetTextXposi , ItemBoxPosi.y+13 , cInvenTory.lpShowWeaponClass[2] ,0,0,18,16);
 
 		if(tWeaponClass == 4)
-			DrawSprite(tSetTextXposi , ItemBoxPosi.y+8  , cInvenTory.lpShowWeaponClass[3] ,0,0,18,16);
+			DrawSprite(tSetTextXposi , ItemBoxPosi.y+13  , cInvenTory.lpShowWeaponClass[3] ,0,0,18,16);
 
 		if(AgingGageFlag)
 		{
@@ -3918,29 +3939,50 @@ int cITEM::ShowItemInfo2(sITEM *pItem ,int Flag,int Index)
 //�ڽ��� ũ�⸦ ���Ѵ� 
 int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 {
-	int ty , tx;
+	// Measure the two text streams with the same fonts used by DrawItemText.
+	// The original 160-pixel box is too narrow for longer English item stats.
+	int widest = 0;
+	HDC hdc = 0;
+	if(renderDevice.lpDDSBack->GetDC(&hdc) == S_OK)
+	{
+		const char *left = szInfoBuff;
+		const char *right = szInfoBuff2;
+		for(int line = 0; line < Col && (*left || *right); ++line)
+		{
+			const char *leftEnd = strchr(left, '\r');
+			const char *rightEnd = strchr(right, '\r');
+			if(!leftEnd) leftEnd = left + lstrlen(left);
+			if(!rightEnd) rightEnd = right + lstrlen(right);
+			SelectObject(hdc, line == 0 ? sinBoldFont : sinFont);
+			SIZE leftSize = {}, rightSize = {};
+			GetTextExtentPoint32(hdc, left, static_cast<int>(leftEnd - left), &leftSize);
+			GetTextExtentPoint32(hdc, right, static_cast<int>(rightEnd - right), &rightSize);
+			const int lineWidth = leftSize.cx + rightSize.cx +
+			(line == 0 && tWeaponClass ? 22 : 0);
+			if(lineWidth > widest) widest = lineWidth;
+			left = *leftEnd ? leftEnd + 1 : leftEnd;
+			right = *rightEnd ? rightEnd + 1 : rightEnd;
+		}
+		renderDevice.lpDDSBack->ReleaseDC(hdc);
+	}
 
-	ItemBoxSize.x = 10;  //���� ���� ������� 256���� �����Ѵ� (��? �����̴ϱ� ��������)
-	ItemBoxSize.y = Col+1; //���� ����ŭ ����� ��´� 
-	
-	ItemBoxPosi.x = (pItem->x+(pItem->w/2))-((ItemBoxSize.x*16)/2);
-	ItemBoxPosi.y = pItem->y - (ItemBoxSize.y*16); //������ �����ڽ��� ���� ��ġ 
+	ItemBoxSize.x = (widest + 28 + 15) / 16;
+	if(ItemBoxSize.x < 10) ItemBoxSize.x = 10;
+	if(ItemBoxSize.x > 49) ItemBoxSize.x = 49;
+	ItemBoxSize.y = Col + 1;
 
+	const int boxWidth = ItemBoxSize.x * 16;
+	const int boxHeight = ItemBoxSize.y * 16;
+	ItemBoxPosi.x = pItem->x + pItem->w / 2 - boxWidth / 2;
+	ItemBoxPosi.y = pItem->y - boxHeight;
 
-	ty = ItemBoxPosi.y + (ItemBoxSize.y*16);
-	tx = ItemBoxPosi.x + (ItemBoxSize.x*16);
-
-	/////////////ȭ������� ������ �ʰ� ��ġ ���� 
-	if(ItemBoxPosi.y < 0)
-		ItemBoxPosi.y = 0;
-	if(ItemBoxPosi.x < 0)
-		ItemBoxPosi.x = 0;
-
-	if(ty > 600)
-		ItemBoxPosi.y -= (ty - 600);
-	if(tx > 800)
-		ItemBoxPosi.x -= (tx - 800);
-
+	// Item coordinates use the original 800x600 HUD space. The bottom draw
+	// offset is applied later, so clamp in that same coordinate system.
+	if(ItemBoxPosi.x < 8) ItemBoxPosi.x = 8;
+	if(ItemBoxPosi.x + boxWidth > 792) ItemBoxPosi.x = 792 - boxWidth;
+	if(ItemBoxPosi.y < 0) ItemBoxPosi.y = 0;
+	if(ItemBoxPosi.y + boxHeight > 600) ItemBoxPosi.y = 600 - boxHeight;
+	if(ItemBoxPosi.y < 0) ItemBoxPosi.y = 0;
 	return TRUE;
 }
 
@@ -4035,8 +4077,8 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 					Textlen = lstrlen(pItemInfo[Count]);        
 					Textlen2 = lstrlen(pItemInfo2[Count]);
 					
-					SetTextXposi = (ItemBoxPosi.x + (158/2)) - (Textlen*6);  
-					SetTextXposi2 = (ItemBoxPosi.x + (158/2));
+					SetTextXposi = (ItemBoxPosi.x + ((ItemBoxSize.x*16)/2)) - (Textlen*6);
+					SetTextXposi2 = (ItemBoxPosi.x + ((ItemBoxSize.x*16)/2));
 
 					//��ġ����
 
@@ -4045,7 +4087,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 
 					//Ưȭ                          //�̸�
 					if(*pItemInfo2[Count] == ' ' || Textlen2 < 1){
-						SetTextXposi  = (ItemBoxPosi.x + (158/2)) - (Textlen*3);
+						SetTextXposi  = (ItemBoxPosi.x + ((ItemBoxSize.x*16)/2)) - (Textlen*3);
 					}
 
 #ifdef	_LANGUAGE_VEITNAM
@@ -4143,7 +4185,10 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 						SelectObject( hdc, sinBoldFont);
 						SetBkMode( hdc, TRANSPARENT );
 
-						dsTextLineOut(hdc,SetTextXposi-3,ItemBoxPosi.y+27+((Count-1)*14), pItemInfo[Count] , Textlen );
+						const ItemTitleLayout title = LayoutItemTitle(hdc, pItemInfo[Count],
+							ItemBoxPosi.x, ItemBoxSize.x * 16, tWeaponClass != 0);
+						dsTextLineOut(hdc, title.textX, ItemBoxPosi.y+27+((Count-1)*14),
+							pItemInfo[Count], title.textLength);
 						BlodCheckFlag = 1;
 
 					}
@@ -4153,9 +4198,9 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 						SetBkMode( hdc, TRANSPARENT );
 						wsprintf(szAgingNum,"+%d",AgingLevel4);
 						if(AgingLevel4 <10)
-							dsTextLineOut(hdc,ItemBoxPosi.x+72,ItemBoxPosi.y+34, szAgingNum , lstrlen(szAgingNum));
+							dsTextLineOut(hdc,ItemBoxPosi.x+(ItemBoxSize.x*16)/2-8,ItemBoxPosi.y+34, szAgingNum , lstrlen(szAgingNum));
 						else
-							dsTextLineOut(hdc,ItemBoxPosi.x+69,ItemBoxPosi.y+34, szAgingNum , lstrlen(szAgingNum));
+							dsTextLineOut(hdc,ItemBoxPosi.x+(ItemBoxSize.x*16)/2-11,ItemBoxPosi.y+34, szAgingNum , lstrlen(szAgingNum));
 
 					}
 					SetTextColor( hdc, RGB(255,255,255) ); //�⺻��  

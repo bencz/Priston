@@ -12,6 +12,7 @@
 
 #include "smLib3d/smd3d.h"
 #include "Render/RenderMesh.h"
+#include "Render/RenderMath.h"
 #include "smwsock.h"
 #include "smreg.h"
 
@@ -392,6 +393,9 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 	ReadShotcutMessage( "ShortCut.ini" );		//단축 메세지 읽어 오기
 	DecodeCmdLine( lpCmdLine );
+	Utils_Log(LOG_GAME, "Video configuration: %dx%d, %d bpp, graphics=%d, windowMode=%d, weather=%d",
+		smConfig.ScreenSize.x, smConfig.ScreenSize.y, smConfig.ScreenColorBit,
+		smConfig.TextureQuality, smConfig.WinMode, smConfig.WeatherSwitch);
 
 	//크리티칼 섹션 초기화
 	InitializeCriticalSection( &cSection );
@@ -1084,13 +1088,14 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			MidY = height / 2;
 			viewdistZ = width;
 
-			SetDxProjection(g_PI / 4.4f, width, height, 20.0f, 4000.0f);
+			SetDxProjection(g_PI / 4.4f, width, height, 20.0f,
+				Priston::Render::kSceneFarPlane);
 			if(renderDevice.IsDevice())
 			{
 				D3DMATRIX projection;
 				D3D_SetProjectionMatrix(projection, g_PI / 4.4f,
 					static_cast<float>(width) / static_cast<float>(height),
-					20.0f, 4000.0f);
+					20.0f, Priston::Render::kSceneFarPlane);
 				renderDevice.SetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
 			}
 			break;
@@ -3018,7 +3023,8 @@ int InitD3D(HWND hWnd)
         smRender.m_FogIsRend = TRUE;
 
 		D3DMATRIX matProj;
-		D3D_SetProjectionMatrix( matProj, (g_PI/4.4f), (float(WinSizeX) / float(WinSizeY)), 20.f, 4000.f );
+		D3D_SetProjectionMatrix( matProj, (g_PI/4.4f), (float(WinSizeX) / float(WinSizeY)),
+			20.f, Priston::Render::kSceneFarPlane );
 		renderDevice.SetTransform(D3DTRANSFORMSTATE_PROJECTION, &matProj);
 
 		renderDevice.SetRenderState(D3DRENDERSTATE_FOGTABLEMODE, D3DFOG_LINEAR);
@@ -3298,7 +3304,8 @@ int SetGameMode( int mode )
 	switch( GameMode )
 	{
 	case 1:
-		SetDxProjection( (g_PI/4.4f), WinSizeX, WinSizeY, 20.f, 4000.f );
+		SetDxProjection( (g_PI/4.4f), WinSizeX, WinSizeY, 20.f,
+			Priston::Render::kSceneFarPlane );
 
 		smRender.CreateRenderBuff(CameraSight);
 

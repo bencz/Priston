@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "sinLinkHeader.h"
+#include "Utils/utils_logging.h"
 #include "TJBOY/clanmenu/tjclanDEF.h"
 #include "TJBOY/clanmenu/tjclan.h"
 #include "../field.h"
@@ -1987,6 +1988,10 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 	int flag = 0;
 	//if( Kind != SIN_HELP_KIND_TELEPORT_SCROLL ) return FALSE;	
 	if(isDrawClanMenu)return FALSE; //클랜메뉴가 있을때는 리턴한다
+	if (!sinReadFileData(File)) {
+		Utils_Log(LOG_ERROR, "Help document missing or empty: %s", File ? File : "(null)");
+		return FALSE;
+	}
 
 	if( Kind != SIN_HELP_KIND_TELEPORT_SCROLL && cSinHelp.sinGetHelpShowFlagNum() )	// 무한 텔레포트 코어 때문에 넣었음
 	{
@@ -2045,7 +2050,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 			
 			//도움말 텍스트를 읽는다 
 			//sinReadFileData("Image\\sinImage\\Help\\Test.txt"); 
-			sinReadFileData(File);
 
 			//읽어들인 파일을 라인별루 버퍼에 저장한다 
 			// The help box advances in 32-pixel cells and the font is about 8 pixels
@@ -2457,26 +2461,33 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 *-----------------------------------------------------------------------------*/	
 int cSINHELP::sinReadFileData(char *name)
 {
-
-	HANDLE hFile;
-    DWORD dwAcess =0;
-	hFile = CreateFile( name, 
-				GENERIC_READ , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_EXISTING , FILE_ATTRIBUTE_NORMAL , NULL );
-
-
 	ZeroMemory((void*)szFileReadBuf2, sizeof(szFileReadBuf2));
+	if (!name || !name[0])
+		return FALSE;
 
-    if( hFile != INVALID_HANDLE_VALUE ) {
-		DWORD rbyte;
-		int chk = ReadFile(hFile, (LPVOID)szFileReadBuf2, sizeof(szFileReadBuf2 ), &rbyte, NULL);
+	HANDLE hFile = CreateFile(name, GENERIC_READ,
+		FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+		FILE_ATTRIBUTE_NORMAL, NULL);
+	if (hFile == INVALID_HANDLE_VALUE)
+		return FALSE;
 
-        //파일 닫기
-        CloseHandle( hFile );
-		return TRUE;
-    }
+	DWORD bytesRead = 0;
+	const BOOL readOk = ReadFile(hFile, (LPVOID)szFileReadBuf2,
+		static_cast<DWORD>(sizeof(szFileReadBuf2) - 1), &bytesRead, NULL);
+	DWORD extraBytes = 0;
+	char extraByte = 0;
+	const BOOL sizeOk = bytesRead < sizeof(szFileReadBuf2) - 1 ||
+		(ReadFile(hFile, &extraByte, 1, &extraBytes, NULL) && extraBytes == 0);
+	CloseHandle(hFile);
+	if (!readOk || !sizeOk || bytesRead == 0)
+		return FALSE;
 
-	return FALSE;		//파일없음.
-
+	for (DWORD i = 0; i < bytesRead; ++i) {
+		const char c = szFileReadBuf2[i];
+		if (c != ' ' && c != '\t' && c != '\r' && c != '\n')
+			return TRUE;
+	}
+	return FALSE;
 }
 
 /*----------------------------------------------------------------------------*

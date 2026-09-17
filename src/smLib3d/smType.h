@@ -405,7 +405,8 @@ struct smSTAGE_FACE
 
 
 
-#define	MOTION_TOOL_MAX			104
+// Extended INX records reserve 104 bytes for 52 little-endian item indices.
+#define	MOTION_TOOL_MAX			52
 
 
 #define	MOTION_SKIL_MAX			8
@@ -442,7 +443,7 @@ struct smMOTIONINFO
 	DWORD	EventFrame[4];
 
 	int		ItemCodeCount;
-	BYTE	ItemCodeList[MOTION_TOOL_MAX];
+	WORD	ItemCodeList[MOTION_TOOL_MAX];
 	DWORD	dwJobCodeBit;
 	BYTE	SkillCodeList[MOTION_SKIL_MAX];
 

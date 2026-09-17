@@ -253,7 +253,8 @@ int HoNewParticleMgr::Start(HoNewParticleScriptRes *tokenRes, POINT3D pos, float
 		{
 			if(!(*i).IsRunning())
 			{
-				(*i).AddScript(tokenRes);
+				if(!(*i).AddScript(tokenRes))
+					return -1;
 				#ifdef _HO_WIN_32_
 					(*i).SetPos(particlePos);
 				#endif
@@ -266,7 +267,8 @@ int HoNewParticleMgr::Start(HoNewParticleScriptRes *tokenRes, POINT3D pos, float
 	}
 	
 	HoNewParticleEmitter emitter;
-	emitter.AddScript(tokenRes);
+	if(!emitter.AddScript(tokenRes))
+		return -1;
 	#ifdef _HO_WIN_32_
 		emitter.SetPos(particlePos);
 	#endif

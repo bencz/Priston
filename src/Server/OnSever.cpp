@@ -6541,7 +6541,11 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 			//채팅 메세지 불러옴
 			lpChar->szChatMessage[0] = 0;
 			ZeroMemory( &lpChar->smMonsterInfo , sizeof( smCHAR_MONSTER_INFO ) );
-			smCharDecode( lpFileName , &lpChar->smCharInfo , &lpChar->smMonsterInfo, lpChar->szChatMessage );
+			if (!smCharDecode( lpFileName , &lpChar->smCharInfo , &lpChar->smMonsterInfo, lpChar->szChatMessage )) {
+				Utils_Log(LOG_ERROR, "NPC definition could not be loaded: %s", lpFileName);
+				lpChar->Flag = 0;
+				return FALSE;
+			}
 
 			if ( rsOpenNPC_RandomPos!=-1 && lpChar->smMonsterInfo.OpenCount[1] ) {
 				if ( (rsOpenNPC_RandomPos%lpChar->smMonsterInfo.OpenCount[1])!=lpChar->smMonsterInfo.OpenCount[0] ) {
@@ -25870,7 +25874,8 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 	smTRANS_COMMAND	smTransCommand;
 
 	if ( !lpsmSock ) return TRUE;
-	if ( !lpsmSock->sock ) return TRUE;
+	tpInfo = (rsPLAYINFO *)lpsmSock->ExtData1;
+	if ( !lpsmSock->sock && (!tpInfo || tpInfo->lpsmSock!=lpsmSock) ) return TRUE;
 
 	//크리티칼 섹션 선언
 	EnterCriticalSection( &cSerSection );
@@ -26012,7 +26017,10 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 
 
 	if ( !lpsmSock ) return TRUE;
-	if ( !lpsmSock->sock ) return TRUE;
+	tpInfo = (rsPLAYINFO *)lpsmSock->ExtData1;
+	// A receive error may already have closed the descriptor. The player
+	// session still needs to be saved and released in that case.
+	if ( !lpsmSock->sock && (!tpInfo || tpInfo->lpsmSock!=lpsmSock) ) return TRUE;
 
 	SecFlag = TRUE;
 
@@ -26187,8 +26195,9 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 
 	ClearPacketSendQue( lpsmSock );
 
-	closesocket( lpsmSock->sock );
+	if ( lpsmSock->sock ) closesocket( lpsmSock->sock );
 	lpsmSock->sock = 0;
+	lpsmSock->ExtData1 = 0;
 
 	//소켓용 크리티칼 섹션 해제
 	if ( SecFlag ) smLeaveCSectionSocket();
@@ -27138,11 +27147,14 @@ skip1:
 						if ( LogAccount->lpPlayInfo->dwCode_ID==rsPlayInfo[cnt].dwCode_ID &&
 							lstrcmpi( LogAccount->szID , rsPlayInfo[cnt].szID )==0 ) {
 
-							if ( (rsPlayInfo[cnt].dwLastRecvTime+60*1000)<dwPlayServTime ) {
+							if ( !rsPlayInfo[cnt].lpsmSock->sock ||
+								(rsPlayInfo[cnt].dwLastRecvTime+60*1000)<dwPlayServTime ) {
 								DisconnectUser( rsPlayInfo[cnt].lpsmSock );
 							}
-							cbCnt = -4;
-							break;
+							if ( rsPlayInfo[cnt].lpsmSock ) {
+								cbCnt = -4;
+								break;
+							}
 						}
 					}
 				}

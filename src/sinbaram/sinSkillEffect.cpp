@@ -39,7 +39,8 @@ int MatMultiSpark[9];
 int MatAgony[9];
 int MatHolyMind[4];
 int MatHolyMindParticle;
-int MatVigorSpear[6];
+constexpr int VigorSpearFrameCount = 7;
+int MatVigorSpear[VigorSpearFrameCount];
 int MatZenith[5];
 int MatFireBolt[3];
 int MatBomb6[6];
@@ -81,7 +82,7 @@ void sinInitSkillEffect()
 	}
 	wsprintf(szBuff,"%s\\HolyMind\\H_Particle.tga",Path,i);
 	MatHolyMindParticle = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
-	for(i = 0 ; i < 7 ; i++){
+	for(i = 0 ; i < VigorSpearFrameCount ; i++){
 		wsprintf(szBuff,"%s\\VigorSpear\\v_spear0%d.tga",Path,i);
 		MatVigorSpear[i] = CreateTextureMaterial( szBuff , 0, 0, 0,0, SMMAT_BLEND_LAMP );	
 	}
@@ -1513,7 +1514,7 @@ int sinEffect_VigorSpear_Particle(POINT3D *pPosi)
 		cSinEffect2[Index2].sinFace.height = Size;
 		cSinEffect2[Index2].sinFace.width  = Size;
 		cSinEffect2[Index2].sinFace.MatNum = MatVigorSpear[0];
-		cSinEffect2[Index2].AniMax = 7;
+		cSinEffect2[Index2].AniMax = VigorSpearFrameCount;
 		cSinEffect2[Index2].AniTime = 3;
 		cSinEffect2[Index2].AniCount = 1;
 		cSinEffect2[Index2].lpMatAni = MatVigorSpear;
