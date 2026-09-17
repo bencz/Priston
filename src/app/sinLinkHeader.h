@@ -20,12 +20,12 @@
 
 
 #include "smLib3d/smd3d.h"
-#include "drawsub.h"
-#include "smwsock.h"
-#include "smPacket.h"
+#include "presentation/ui/drawing/drawsub.h"
+#include "network/transport/smwsock.h"
+#include "network/protocol/smPacket.h"
 #include "app/HoLinkHeader.h" //È£¹Ù¶÷ 
-#include "effectsnd.h"
-#include "playsub.h"
+#include "presentation/audio/effectsnd.h"
+#include "game/world/playsub.h"
 #include "Language/language.h"
 
 #include "app/sinUtil.h"

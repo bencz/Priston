@@ -1,4 +1,4 @@
-#include  "TextMessage.h" 
+#include  "presentation/ui/text/TextMessage.h" 
 char *szAppName= "Priston Tale " ;
 char *mgRequestTrade =  "เสนอการซื้อขายไปยัง %s " ;
 char *mgRequestTrade2 =  "%s อยู่ไกลเกินไปไม่สามารถแลกเปลี่ยนได้ ";

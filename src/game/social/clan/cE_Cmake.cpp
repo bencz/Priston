@@ -23,7 +23,7 @@
 #include "game/social/clan/services/auth.h"
 #include "game/social/clan/services/isaocheck.h"
 #include "presentation/audio/voice/YgyHeader.h"
-#include "CurseFilter.h"	//IsCurse 함수부분(해외)
+#include "game/social/chat/CurseFilter.h"	//IsCurse 함수부분(해외)
 
 //HWND hFocusWnd를 사용하고 있는지의 여부를 알아냄.
 int usehFocus = 0;

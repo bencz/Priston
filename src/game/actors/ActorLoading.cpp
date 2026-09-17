@@ -1,21 +1,21 @@
 #include "common.h"
 
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
 #include "Sound/Dxwav.h"
-#include "particle.h"
-#include "fileread.h"
-#include "playmain.h"
-#include "drawsub.h"
-#include "netplay.h"
+#include "presentation/effects/particle.h"
+#include "app/config/fileread.h"
+#include "app/playmain.h"
+#include "presentation/ui/drawing/drawsub.h"
+#include "network/dispatch/netplay.h"
 #include "game/world/field.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
 
-#include "effectsnd.h"
-#include "playsub.h"
+#include "presentation/audio/effectsnd.h"
+#include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 #include "Language/language.h"
 
@@ -23,10 +23,10 @@
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_CViewClanInfo.h"
 
-#include "damage.h"
+#include "game/combat/damage.h"
 #include "Server/svr_Damage.h"
 #include "Server/onserver.h"
-#include "FullZoomMap.h"		// pluto Try to not open the map when he died
+#include "presentation/ui/maps/FullZoomMap.h"		// pluto Try to not open the map when he died
 
 #include "game/actors/ActorInternalState.h"
 #include "game/actors/ActorLoadingState.h"

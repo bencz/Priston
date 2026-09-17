@@ -65,7 +65,7 @@
 
 
 
-#include "../NetType.h"
+#include "app/config/NetType.h"
 // smTEXTURE lives in the shared engine library, so its object layout must be
 // identical in the client and server translation units. The old build changed
 // this array size with _W_SERVER, which is invalid once both roles link the same

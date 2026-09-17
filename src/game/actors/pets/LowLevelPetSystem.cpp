@@ -1,11 +1,11 @@
 #include "app/sinLinkHeader.h"
 #include "game/actors/pets/LowLevelPetSystem.h"
-#include "playmain.h"
+#include "app/playmain.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
-#include "effectsnd.h"
+#include "presentation/audio/effectsnd.h"
 POINT3D HoPetRenderPoint;
-#include "damage.h"
+#include "game/combat/damage.h"
 
 DWORD	g_LowLevelPetAttackSerial = 0;
 HoLowLevelPet::HoLowLevelPet() : m_Type(HoLowLevelPet::Terry),

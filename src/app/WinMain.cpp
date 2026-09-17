@@ -29,17 +29,17 @@
 #include "render/scene/RenderMath.h"
 #include "render/profiling/GameFrameTiming.h"
 #include "presentation/PresentationSettings.h"
-#include "smwsock.h"
-#include "smreg.h"
+#include "network/transport/smwsock.h"
+#include "platform/settings/smreg.h"
 
 #include "game/actors/character.h"
-#include "playmain.h"
+#include "app/playmain.h"
 #include "Sound/Dxwav.h"
-#include "effectsnd.h"
-#include "fileread.h"
-#include "netplay.h"
-#include "makeshadow.h"
-#include "particle.h"
+#include "presentation/audio/effectsnd.h"
+#include "app/config/fileread.h"
+#include "network/dispatch/netplay.h"
+#include "presentation/effects/makeshadow.h"
+#include "presentation/effects/particle.h"
 #include "game/world/field.h"
 #include "app/HoLinkHeader.h"
 
@@ -51,20 +51,20 @@
 #include "app/sinLinkHeader.h"
 #endif
 
-#include "playsub.h"
+#include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
 
-#include "resource.h"
+#include "presentation/ui/resource.h"
 
-#include "TextMessage.h"		//문자 메세지 헤더
+#include "presentation/ui/text/TextMessage.h"		//문자 메세지 헤더
 #include "Language/language.h"
 #include "Language/jts.h"		//일본어 코드 첵크
 
-#include "CurseFilter.h"		//욕설필터
-#include "damage.h"
-#include "AreaServer.h"
+#include "game/social/chat/CurseFilter.h"		//욕설필터
+#include "game/combat/damage.h"
+#include "network/transport/AreaServer.h"
 
-#include "BellatraFontEffect.h"
+#include "presentation/ui/events/BellatraFontEffect.h"
 
 //------------------------------------< _ignore_xtrap_
 #ifdef _LANGUAGE_VEITNAM
@@ -97,7 +97,7 @@
 #include "XtrapSrc/xtrapgameclient.h"
 #endif
 
-#include "ActionGame.h"
+#include "game/world/action/ActionGame.h"
 
 
 //######################################################################################
@@ -116,8 +116,8 @@ extern int micInit;
 //######################################################################################
 //작 성 자 : 오 영 석
 #include "WinInt/WinIntThread.h"
-#include "FullZoomMap.h"
-#include "FontImage.h"
+#include "presentation/ui/maps/FullZoomMap.h"
+#include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
 
@@ -163,7 +163,7 @@ int smSetMode( HWND hWnd , DWORD Width, DWORD Height, DWORD BPP );
 
 
 ///////////////////////// IME 관련 //////////////////////////////
-#include "Ime.h"
+#include "platform/input/Ime.h"
 
 ImeClass IMETest;
 CStrClass sz;

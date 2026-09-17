@@ -27,8 +27,11 @@ nine units. D6 was approved, merged and pushed at `f28c3f5`.
 [D7](modernization-stage-d7.md) extracts 39 actor combat/skill/message/clan
 functions into 11 units, reduces character.cpp to 3,503 lines and removes the
 six obsolete Visual Studio project/solution/filter files. It also organizes
-skills by tribe/class, with explicit shared and monster execution directories. Gameplay approval
-for D7 is pending.
+skills by tribe/class, with explicit shared and monster execution directories. D7 was approved, merged and pushed to main at `5b27eec`.
+[D8](modernization-stage-d8.md) relocates all 66 root C++/header files by domain
+and extracts 38 definitions from playsub.cpp into six responsibility units.
+The root now contains only CMakeLists.txt and .gitignore. D8 gameplay approval
+is pending; this is mechanical organization, not a measured FPS gain.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |

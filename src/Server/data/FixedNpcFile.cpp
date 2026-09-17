@@ -2,8 +2,8 @@
 
 #include "platform/Platform.h"
 #include "compat/render/GameRenderDevice.h"
-#include "smwsock.h"
-#include "smPacket.h"
+#include "network/transport/smwsock.h"
+#include "network/protocol/smPacket.h"
 
 #include <array>
 #include <cstddef>

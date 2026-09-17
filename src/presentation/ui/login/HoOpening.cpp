@@ -1,7 +1,7 @@
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
-#include "smreg.h"
+#include "platform/settings/smreg.h"
 #include "presentation/ui/text/HoTextFile.h"
 #include "presentation/effects/HoMinMax.h"
 #include "presentation/effects/HoNewParticle.h"
@@ -11,7 +11,7 @@
 
 //######################################################################################
 //작 성 자 : 오 영 석
-#include "CAutoCamera.h"
+#include "presentation/camera/CAutoCamera.h"
 
 static CAutoCamera		s_AutoCamera;
 //######################################################################################

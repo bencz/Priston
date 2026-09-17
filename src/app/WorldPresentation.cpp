@@ -6,13 +6,13 @@
 #include <windows.h>
 #include "common.h"
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "game/actors/character.h"
-#include "playmain.h"
+#include "app/playmain.h"
 #include "game/world/field.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
-#include "playsub.h"
+#include "game/world/playsub.h"
 #include "app/ApplicationFrameState.h"
 
 extern int DispPolyCnt;
@@ -22,9 +22,9 @@ extern int DispPolyCnt;
 #include "app/WorldPresentation.h"
 #include "core/diagnostics/Log.h"
 #include "render/scene/RenderMesh.h"
-#include "FullZoomMap.h"
-#include "ActionGame.h"
-#include "particle.h"
+#include "presentation/ui/maps/FullZoomMap.h"
+#include "game/world/action/ActionGame.h"
+#include "presentation/effects/particle.h"
 
 void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 {

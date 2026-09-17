@@ -1,6 +1,7 @@
 # D7 — Combate, skills e mensagens de atores
 
 Branch: `modernization/stage-d7-actor-gameplay-domains`.
+Aprovada pelo usuário, integrada e publicada na main pelo merge `5b27eec`.
 A D6 foi aprovada, integrada e publicada na main pelo merge `f28c3f5`.
 A referência de conteúdo para esta extração é `3800dd3`.
 

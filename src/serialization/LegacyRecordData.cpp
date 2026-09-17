@@ -2,14 +2,14 @@
 
 #include "platform/Platform.h"
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "game/actors/character.h"
-#include "playmain.h"
-#include "particle.h"
-#include "netplay.h"
+#include "app/playmain.h"
+#include "presentation/effects/particle.h"
+#include "network/dispatch/netplay.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
-#include "record.h"
+#include "persistence/characters/record.h"
 
 #include <algorithm>
 #include <array>

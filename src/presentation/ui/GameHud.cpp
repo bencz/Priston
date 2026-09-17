@@ -6,29 +6,29 @@
 #include <windows.h>
 #include "common.h"
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "game/actors/character.h"
-#include "playmain.h"
+#include "app/playmain.h"
 #include "game/world/field.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
-#include "playsub.h"
+#include "game/world/playsub.h"
 #include "app/ApplicationFrameState.h"
 
 extern int DispPolyCnt;
 #include "presentation/ui/GameHud.h"
 #include "presentation/ui/RenderDebugOverlay.h"
-#include "netplay.h"
+#include "network/dispatch/netplay.h"
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_CViewClanInfo.h"
 #include "game/skills/SkillSub.h"
-#include "TextMessage.h"
+#include "presentation/ui/text/TextMessage.h"
 #include "Language/language.h"
-#include "damage.h"
-#include "AreaServer.h"
-#include "BellatraFontEffect.h"
-#include "Ime.h"
+#include "game/combat/damage.h"
+#include "network/transport/AreaServer.h"
+#include "presentation/ui/events/BellatraFontEffect.h"
+#include "platform/input/Ime.h"
 
 extern ImeClass IMETest;
 extern BOOL DisplayIME;

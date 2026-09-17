@@ -9,8 +9,8 @@
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/clan_Enti.h"
 #include "game/social/clan/services/auth.h"
-#include "FontImage.h"
-#include "BellatraFontEffect.h" //폰트 이펙트
+#include "presentation/ui/text/FontImage.h"
+#include "presentation/ui/events/BellatraFontEffect.h" //폰트 이펙트
 #include "game/world/field.h"
 #include "Server/onserver.h"
 

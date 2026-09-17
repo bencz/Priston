@@ -1,11 +1,11 @@
 #include "app/sinLinkHeader.h"
 #include "game/actors/pets/PCBangPetSystem.h"
-#include "playmain.h"
+#include "app/playmain.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
-#include "effectsnd.h"
+#include "presentation/audio/effectsnd.h"
 POINT3D HoPcBangPetRenderPoint;
-#include "damage.h"
+#include "game/combat/damage.h"
 
 DWORD	g_HoPCBangPetAttackSerial = 0;
 HoPCBangPet::HoPCBangPet() : m_Type(HoPCBangPet::BurstP),

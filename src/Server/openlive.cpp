@@ -5,18 +5,18 @@
 #include <memory.h>
 #include <process.h>       /* for _beginthread                      */
 
-#include "../resource.h"
-#include "../smwsock.h"
+#include "presentation/ui/resource.h"
+#include "network/transport/smwsock.h"
 
 #include "../smLib3d/smd3d.h"
 #include "game/actors/character.h"
-#include "../fileread.h"
-#include "../playmain.h"
+#include "app/config/fileread.h"
+#include "app/playmain.h"
 #include "game/world/field.h"
-#include "../effectsnd.h"
+#include "presentation/audio/effectsnd.h"
 
-#include "../record.h"
-#include "../playsub.h"
+#include "persistence/characters/record.h"
+#include "game/world/playsub.h"
 
 #include "openlive.h"
 #include "onserver.h"

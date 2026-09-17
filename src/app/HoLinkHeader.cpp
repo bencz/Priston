@@ -1,7 +1,7 @@
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
-#include "smreg.h"
+#include "platform/settings/smreg.h"
 #include "Language/language.h"
 
 HoLogin		*lpLogin = 0;

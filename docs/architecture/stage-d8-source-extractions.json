@@ -1,0 +1,116 @@
+{
+  "base_commit": "5b27eec",
+  "source_checkpoint": "After D8 include-path relocation, before extraction",
+  "source_sha256": "e2642fecb6ff410b6e53a8013b7dcde5c9c65600148b118002baf2e07fb3ab44",
+  "remaining_sha256": "64b256fd9398476620766c89600d7bcc8364f61410476d6376e9ce2e9094fc7c",
+  "new_translation_units": [
+    "src/game/actors/progression/Experience.cpp",
+    "src/presentation/environment/Weather.cpp",
+    "src/presentation/ui/LoadingIndicator.cpp",
+    "src/assets/models/ModelRetirement.cpp",
+    "src/presentation/ui/maps/Minimap.cpp",
+    "src/presentation/ui/drawing/TextureDrawing.cpp"
+  ],
+  "blocks": [
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/game/actors/progression/Experience.cpp",
+      "start_byte": 36807,
+      "start_line": 1319,
+      "bytes": 8555,
+      "sha256": "286b6baf29de9ef44bf376ef526253160b6639269ebcecf27f569f09b5664922",
+      "symbols": [
+        "GetDeathPenalty",
+        "CodeXorCharInfo_Exp",
+        "CheckLevelTable",
+        "CheckLevelExp",
+        "GetLevelFromExp",
+        "GetExp64",
+        "GetXorExp64",
+        "SetExp64",
+        "AddExp",
+        "CheckFieldContExp",
+        "GetNextExp",
+        "GetNextExpField",
+        "DeadPlayerExp",
+        "ContGameExp"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/presentation/environment/Weather.cpp",
+      "start_byte": 45863,
+      "start_line": 1727,
+      "bytes": 7895,
+      "sha256": "b00fd5e0f8915f6178dd72a1e1f6a55ec68022c9e328b78a202ff42ae0526211",
+      "symbols": [
+        "InitWeatherSystem",
+        "DrawWeather"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/presentation/ui/LoadingIndicator.cpp",
+      "start_byte": 53758,
+      "start_line": 2002,
+      "bytes": 2005,
+      "sha256": "6a41cc5694cd39db550b6437118f07c2e0d94260b6d3bdd31adb8ca069091110",
+      "symbols": [
+        "PresentLoadingLamp",
+        "InitLoadingLamp",
+        "CloseLoadingLamp",
+        "OpenDispLoading",
+        "CloseDispLoading"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/assets/models/ModelRetirement.cpp",
+      "start_byte": 55763,
+      "start_line": 2078,
+      "bytes": 1891,
+      "sha256": "6d55c93e635856809c1c3536989a3ce8c7f6dba1d41e278a1893b916ee9e29f7",
+      "symbols": [
+        "RemoveDynaPatternThreadProc",
+        "RemoveDynPatSub",
+        "AddRemoveDynPattern"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/presentation/ui/maps/Minimap.cpp",
+      "start_byte": 57654,
+      "start_line": 2181,
+      "bytes": 10106,
+      "sha256": "96cc81182902f08f29d238d274f44ea3876484a2e33250ae9b7a2fbb103f79eb",
+      "symbols": [
+        "InitFieldMap",
+        "LoadFieldMap",
+        "MainFieldMap",
+        "GetFieldMapCursor",
+        "DrawFieldMap",
+        "DrawMapPartyPlayer",
+        "DrawMapNPC",
+        "DrawMapArrow"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/presentation/ui/drawing/TextureDrawing.cpp",
+      "start_byte": 67760,
+      "start_line": 2622,
+      "bytes": 6869,
+      "sha256": "87eb22998138bf3fdf99e0721947515f8013de5d859e29d090c6bbddaa40fdfc",
+      "symbols": [
+        "psSetDefaultRenderState",
+        "psSetDefaultRenderState_PointFilter",
+        "psDrawTexImage",
+        "psDrawTexImage_Point",
+        "psDrawTexImage2"
+      ]
+    }
+  ],
+  "added_includes": [
+    "#include <cstring>"
+  ]
+}
