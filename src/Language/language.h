@@ -11,7 +11,7 @@
 //#define _LANGUAGE_TAIWAN
 
 #ifndef _LANGUAGE_ENGLISH
-#define _LANGUAGE_ENGLISH			 //ÇÊ¸®ÇÉÄÄÆÄÀÏ½Ã ¿µ¹® ÁÖ¼® Ç®°Í
+#define _LANGUAGE_ENGLISH			 //ï¿½Ê¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö¼ï¿½ Ç®ï¿½ï¿½
 #endif
 //#define _LANGUAGE_PHILIPIN
 //#define _LANGUAGE_PHILIPIN_FIELDLEVEL
@@ -20,10 +20,10 @@
 #endif
 
 //#define _LANGUAGE_THAI
-//#define _LANGUAGE_THAI_FIELDLEVEL		//¾ÆÀÌ¾ð2¿Í ¾ÆÀÌ½º ¸·Àº°Å
+//#define _LANGUAGE_THAI_FIELDLEVEL		//ï¿½ï¿½ï¿½Ì¾ï¿½2ï¿½ï¿½ ï¿½ï¿½ï¿½Ì½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //#define _LANGUAGE_THAI_DELETE_RING
-//#define _LANGUAGE_THAILOW				//ÅÂ±¹ÀÇ ÆÐÅ¶ Àü¼Û È½¼ö¸¦ ÁÙÀÎ´Ù.(¾ÈÇÔ)
-//#define _LANGUAGE_THAI_RING			//°æÇèÄ¡ ÀÌº¥Æ® ¹ß¶õÅ¸ÀÎ µ¥ÀÌ ÀÌº¥Æ®¸¦ Â÷¿ëÇØ¼­ »ç¿ëÇÔ(¾ÈÇÔ)
+//#define _LANGUAGE_THAILOW				//ï¿½Â±ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½ È½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î´ï¿½.(ï¿½ï¿½ï¿½ï¿½)
+//#define _LANGUAGE_THAI_RING			//ï¿½ï¿½ï¿½ï¿½Ä¡ ï¿½Ìºï¿½Æ® ï¿½ß¶ï¿½Å¸ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ìºï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½)
 
 //#define _LANGUAGE_VEITNAM
 //#define _LANGUAGE_VEITNAM_FIELDLEVEL
@@ -38,7 +38,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Å¬¶óÀÌ¾ðÆ®°¡ ·Î±×ÀÎ ÇÏ¸é¼­ °Þ´Â °úÁ¤À» ÆÄÀÏ·Î Ãâ·ÂÇÑ´Ù.
+// Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ®ï¿½ï¿½ ï¿½Î±ï¿½ï¿½ï¿½ ï¿½Ï¸é¼­ ï¿½Þ´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï·ï¿½ ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½.
 //#define  _LOG_
 //#define szLOG_FILENAME "_log_.txt"
 
@@ -61,18 +61,18 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-// ¼­¹ö Á¢¼ÓÀ» À§ÇØ nProtect ºí·°(ÄÄÆÄÀÏ½Ã ÁÖ¼®Ã³¸® ÇÒ°Í)
+// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ nProtect ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½Ï½ï¿½ ï¿½Ö¼ï¿½Ã³ï¿½ï¿½ ï¿½Ò°ï¿½)
 //#define _nProtect_For_Debug
 
-//Ã¢¸ðµå Áö¿ø(ÇÊ¸®ÇÉ ÀÏ¹ÝÀ¯Àú/º£Æ®³²/Áß±¹/¿µ¹®)
+//Ã¢ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(ï¿½Ê¸ï¿½ï¿½ï¿½ ï¿½Ï¹ï¿½ï¿½ï¿½ï¿½ï¿½/ï¿½ï¿½Æ®ï¿½ï¿½/ï¿½ß±ï¿½/ï¿½ï¿½ï¿½ï¿½)
 #ifdef _LANGUAGE_VEITNAM
-#define	_LANGUAGE_WINDOW	//º£Æ®³²
+#define	_LANGUAGE_WINDOW	//ï¿½ï¿½Æ®ï¿½ï¿½
 #define	LOG_THE_PK
 #else
 #ifdef _LANGUAGE_ENGLISH
-#define	_LANGUAGE_WINDOW	//¿µ¹®, ÇÊ¸®ÇÉ
+#define	_LANGUAGE_WINDOW	//ï¿½ï¿½ï¿½ï¿½, ï¿½Ê¸ï¿½ï¿½ï¿½
 #else
-#ifdef	_LANGUAGE_CHINESE	//Áß±¹
+#ifdef	_LANGUAGE_CHINESE	//ï¿½ß±ï¿½
 #define	_LANGUAGE_WINDOW
 #else
 
@@ -81,48 +81,48 @@
 #endif
 
 #ifdef	_LANGUAGE_PHILIPIN
-#define _DEATH_PANALTY			//(ÇÊ¸®ÇÉ Ç×»ó/ Å¸±¹°¡´Â µ¥½ºÆä³ÎÆ¼½Ã¸¸)
+#define _DEATH_PANALTY			//(ï¿½Ê¸ï¿½ï¿½ï¿½ ï¿½×»ï¿½/ Å¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¼ï¿½Ã¸ï¿½)
 #endif
 
-//#define _DELETE_FUCKIN_ITEM		// ÀÓ½Ã ¾ÆÀÌÅÛ Á¦°Å(OA121, OR121) Å×½ºÆ®Áß
+//#define _DELETE_FUCKIN_ITEM		// ï¿½Ó½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(OA121, OR121) ï¿½×½ï¿½Æ®ï¿½ï¿½
 
-//#define	_DELETE_RING			//(ÅÂ±¹/ÀÏº»)
+//#define	_DELETE_RING			//(ï¿½Â±ï¿½/ï¿½Ïºï¿½)
 
-//#define	_BEGINNER_EVENT			//(ÀÏº» ÃÊº¸Äù½ºÆ® Ãß°¡¾ÆÀÌÅÛ)
+//#define	_BEGINNER_EVENT			//(ï¿½Ïºï¿½ ï¿½Êºï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ß°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
 
-//Áß±¹ÀÇ È«Äá ¹öÀü ( Å¸ÀÌ¿Ï ¸ðµåÀÏ ¶§¸¸ Àû¿ë )
+//ï¿½ß±ï¿½ï¿½ï¿½ È«ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ( Å¸ï¿½Ì¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ )
 //#define _LANG_HONGKONG
 
-#define	ATTACK_RATE		70	// ¹éºÐÀ²ÀÌ´Ù. 100ÀÌÇÏ·Î(ÇÊ¸®ÇÉ 25%) //  Àåº° - ¸ó½ºÅÍ °ø°Ý·Â ÇÒÀÎ
-#define	DEFENSE_RATE	80	// »óµ¿
+#define	ATTACK_RATE		70	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½. 100ï¿½ï¿½ï¿½Ï·ï¿½(ï¿½Ê¸ï¿½ï¿½ï¿½ 25%) //  ï¿½åº° - ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ý·ï¿½ ï¿½ï¿½ï¿½ï¿½
+#define	DEFENSE_RATE	80	// ï¿½ï¿½
 
-// Áß±¹¾î IME
+// ï¿½ß±ï¿½ï¿½ï¿½ IME
 
 #ifdef	_LANGUAGE_CHINESE
 #define	_IME_ACTIVE
 #endif
 
-//smd ÆÄÀÏÇØÅ· ºí·°
-//#define _CHECK_MESH		//ÇöÀç ÀÓ½Ã º£Æ®³²¸¸ Àû¿ëÁß
+//smd ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å· ï¿½ï¿½ï¿½ï¿½
+//#define _CHECK_MESH		//ï¿½ï¿½ï¿½ï¿½ ï¿½Ó½ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 
-//¸Þ¸ð¸® º¸È£ ±â´É ¼³Á¤  // playsub.cpp¿¡¼­ #define	PLAYSUB_CHECKRESULT		ÄÚµå°ª Àû¿ë½Ã »ç¿ë	
+//ï¿½Þ¸ï¿½ ï¿½ï¿½È£ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½  // playsub.cppï¿½ï¿½ï¿½ï¿½ #define	PLAYSUB_CHECKRESULT		ï¿½Úµå°ª ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½	
 //#define	_SET_PROCTECT_MEM2
 
-//»õ·Î¿î Ä£±¸ Æ®·¹ÀÌµå Àû¿ë
+//ï¿½ï¿½ï¿½Î¿ï¿½ Ä£ï¿½ï¿½ Æ®ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½
 #define	_NEW_PARTRADE
 
 
-//µð¹ö±× ¸ðµå °â¿ëÀÏ °æ¿ì(GM ¸ðµå½Ã)
-#define	_WINMODE_DEBUG	// ¼­¹ö ÆÄÀÏ°ú GM¿ë Å¬¶óÀÌ¾ðÆ® ¸¸µé¶§´Â ÁÖ¼®À» Ç®¾îÁÖ°í ¸¸µç´Ù. À¯Àú ¹èÆ÷¿ëÀº '//' ÇØÁØ´Ù.
+//ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½(GM ï¿½ï¿½ï¿½ï¿½)
+#define	_WINMODE_DEBUG	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ GMï¿½ï¿½ Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ® ï¿½ï¿½ï¿½é¶§ï¿½ï¿½ ï¿½Ö¼ï¿½ï¿½ï¿½ Ç®ï¿½ï¿½ï¿½Ö°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½. ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ '//' ï¿½ï¿½ï¿½Ø´ï¿½.
 
-//¹ÚÀç¿ø - XignCode(Å¬¶óÀÌ¾ðÆ®)
+//ï¿½ï¿½ï¿½ï¿½ï¿½ - XignCode(Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ®)
 //#define _XIGNCODE_CLIENT
 
-//¹ÚÀç¿ø - XignCode(¼­¹ö)
+//ï¿½ï¿½ï¿½ï¿½ï¿½ - XignCode(ï¿½ï¿½ï¿½ï¿½)
 // Xigncode removed: unsupported proprietary anti-cheat dependency
 
-//Å×¼· ÄÄÆÄÀÏ
+//ï¿½×¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //#define	_TEST_SERVER
 
 #ifdef	_LANGUAGE_CHINESE		//C7
@@ -149,7 +149,7 @@
 #define	_PACKET_PASS_XOR	0x6A
 #endif
 
-//64ºñÆ® °æÇèÄ¡ Àû¿ë
+//64ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½
 #define	_MODE_EXP64
 
 /*
@@ -161,39 +161,39 @@
 #define _XTRAP_GUARD_4_SERVER
 
 #ifdef _LANGUAGE_ENGLISH
-#ifndef _LANGUAGE_PHILIPIN	// ¿µ¹®
-//º»¼­¹ö¿ë
+#ifndef _LANGUAGE_PHILIPIN	// ï¿½ï¿½ï¿½ï¿½
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //#define XTRAP_CONFIG_ARG "660970B4780BC97495046D9B49CFE86C26982C43E45EB71ED0EBD52B653028A4B5ED0F668266880479ED9823FEA453E5416381B615F50D6AFB14AE6F1CC4F2060F7D04245246E456FC27430F8D08395C0D626CD77F789837D3E3FE"
 //#define XTRAP_CONFIG_ARG "660970B4780BC97495046D9B49CFE86C26982C43E45EB71ED0EBD52B653028A4B5ED0F668266880479ED9823FEA453E5416381B615F50D6AFB14AE6F1CC4F2060F7D04245246E455F424430F8309395FDA63F47655C2885B8F24CB52CD2077D5450754173004D064"
 #define XTRAP_CONFIG_ARG "660970B4780BC97495046D9B49CFE862A0FBEEC020397AF4C5F5F7F0DCF06AC9DF6F6B8EFA87FEF21255E905DDB74729DF4187DB3ADFA693091D91520D705A2A0F7D04245246E403A925434DCE52760AC85982EDB4D41F3A3479AEF0760E08FB"      //ept Canada
 #endif
 #endif
 
-#ifdef _LANGUAGE_PHILIPIN	// ÇÊ¸®ÇÉ
+#ifdef _LANGUAGE_PHILIPIN	// ï¿½Ê¸ï¿½ï¿½ï¿½
 #define XTRAP_CONFIG_ARG "660970B41809C97495046D9B49CFE86CC78E3473F9DBFC541E6EE5A7748E0A9E63F1D09E98040AA8FF77F824C5369AEF86BEB3C7CE78CE28060E0B1DC513F1190F7D04245246E403A925434DCE52760AC85982EDB4D41F3A3479AEF0760E28FBA4"      //PTP (Canada)
 #endif
 
-#ifdef _LANGUAGE_CHINESE	// Áß±¹
+#ifdef _LANGUAGE_CHINESE	// ï¿½ß±ï¿½
 #define	XTRAP_CONFIG_ARG "660970B44809C974C2076D9B49CFE86CE7B6730B6592D6D043A7633F464B3148373E2AA62F794C9C3AC6A54F842114BDA9AA4686FDE775D7A7DF47E9E96170020F7D04245246E41FB1670C4E9549721940442A129864F074AF87C0C25CAD"	//XtrapD5
 #endif
 
-#ifdef _LANGUAGE_JAPANESE	// ÀÏº»
+#ifdef _LANGUAGE_JAPANESE	// ï¿½Ïºï¿½
 #define	XTRAP_CONFIG_ARG "660970B45809C97495046D9B49CFE862BF02397B1544E5315246D684F578221B05B5ECBCDCE6791C46115827B0E99B6C481F2634CCEBB187F8C54EA483AE0F7A0F7D04245246E456F724430C8E03395802AEEEF424136C654EBC3E302210AE6C57F2705D177457"
 #endif
 
-#ifdef _LANGUAGE_BRAZIL		// ºê¶óÁú
+#ifdef _LANGUAGE_BRAZIL		// ï¿½ï¿½ï¿½ï¿½ï¿½
 #define	XTRAP_CONFIG_ARG "660970B4480BC97495046D9B44CFE86234DF5715CD081A535A5BEFCE20E570443BF3608A9C30F257FCF26965237FD82C5174ECA061610B220567DDF4D9A9CD7F0F7D04245246E403AA620352D4517343EAA58B79D1BC1BF5BD655EFEA86096230C112A024685"
 #endif
 
-#ifdef _LANGUAGE_ARGENTINA	// ¾Æ¸£ÇîÆ¼³ª
+#ifdef _LANGUAGE_ARGENTINA	// ï¿½Æ¸ï¿½ï¿½ï¿½Æ¼ï¿½ï¿½
 #define	XTRAP_CONFIG_ARG "660970B4960BC92295046D9B49CFE86C3E2F7A8EF7B49EFB8D695E95C86A4A7C62F31FF830D4DA63850008A5EDB7ABD7D0C2EAEE8DB8D6EFC459F98F4B6E15460F7D04245246E450F73B59089502245AF69A1ECBCCAEBDAF8453BD0A4A"
 #endif
 
-#ifdef _LANGUAGE_VEITNAM	// º£Æ®³²
+#ifdef _LANGUAGE_VEITNAM	// ï¿½ï¿½Æ®ï¿½ï¿½
 #define	XTRAP_CONFIG_ARG "660970B4E809C97495046D9B49CFE86C57A09D4DAAE9D96CD9B72B69BDB38FA20194850D8EB8ABEFCF5F649B6378B51E3E044920C1EDB5F94CC1CF6598475E410F7D04245246E41FB1670C4E9540631B2783F86643B12A023E199E24FD11F0" //xtrap D5
 #endif
 
-#ifdef _LANGUAGE_THAI	// ÅÂ±¹ Å×½ºÆ®¿ë(¿µ¹®²¨)
+#ifdef _LANGUAGE_THAI	// ï¿½Â±ï¿½ ï¿½×½ï¿½Æ®ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
 #define	XTRAP_CONFIG_ARG "660970B4780BC97495046D9B49CFE86C26982C43E45EB71ED0EBD52B653028A4B5ED0F668266880479ED9823FEA453E5416381B615F50D6AFB14AE6F1CC4F2060F7D04245246E455F424430F8309395FDA63F47655C2885B8F24CB52CD2077D50F4316417054D77F"
 #endif
 */
@@ -205,23 +205,23 @@
 #endif
 #define _QUEST_CHAOS_WING
 #define _ON_PRIVATE_SHOP
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define	_ON_MAP
 #define	_ON_PET
 #define	_CUSTOM_FONT
 #endif
 
-//Áß±¹
+//ï¿½ß±ï¿½
 #ifdef	_LANGUAGE_CHINESE		//C7
 #define _QUEST_CHAOS_WING
 #define _ON_PRIVATE_SHOP
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define	_ON_MAP
 #define	_ON_PET
 #endif
 
 #ifdef	_LANGUAGE_THAI			//C7
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define	_ON_MAP
 #define _ON_PRIVATE_SHOP
 #define	_ON_PET
@@ -230,7 +230,7 @@
 #endif
 
 #ifdef	_LANGUAGE_JAPANESE		//0x57
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define _QUEST_CHAOS_WING
 #define	_ON_MAP
 #define _ON_PRIVATE_SHOP
@@ -238,7 +238,7 @@
 #endif
 
 #ifdef	_LANGUAGE_KOREAN		//0x57
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define _QUEST_CHAOS_WING
 #define	_ON_MAP
 #define _ON_PRIVATE_SHOP
@@ -246,7 +246,7 @@
 #endif
 
 #ifdef	_LANGUAGE_BRAZIL
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //#define _QUEST_CHAOS_WING
 #define	_ON_MAP
 #define _ON_PRIVATE_SHOP
@@ -254,7 +254,7 @@
 #endif
 
 #ifdef	_LANGUAGE_ARGENTINA
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //#define _QUEST_CHAOS_WING
 #define	_ON_MAP
 #define _ON_PRIVATE_SHOP
@@ -262,7 +262,7 @@
 #endif
 
 #ifdef _LANGUAGE_VEITNAM
-#define _LANGUAGE_ENGLISH_NEXTUP    //Èí¼ö·Â ¸·Àº°Å
+#define _LANGUAGE_ENGLISH_NEXTUP    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define _QUEST_CHAOS_WING
 #define _ON_PRIVATE_SHOP
 #define	_ON_MAP
