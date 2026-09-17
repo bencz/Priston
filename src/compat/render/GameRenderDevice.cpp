@@ -2190,6 +2190,12 @@ void RenderDevice::BeginScene()
 
 void RenderDevice::EndScene() { impl_->sceneActive = false; }
 
+void RenderDevice::CompleteWorld()
+{
+    if(impl_->initialized && impl_->frameActive)
+        impl_->modern.CompleteWorld();
+}
+
 void RenderDevice::SetDirectionalShadowFrame(
     const Priston::Render::DirectionalShadowFrame* frame)
 {

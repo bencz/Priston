@@ -71,18 +71,21 @@ void WorldFrameResources::CaptureBatches(Snapshot& snapshot,
 }
 
 void WorldFrameResources::Capture(const ModernStageResources& resource, ModernTextureCache& cache,
-    const StageShaderConstants& constants, const FramePointLights& lights, DWORD time, bool depthWrite)
+    const StageShaderConstants& constants, const FramePointLights& lights, DWORD time, bool depthWrite,
+    bool receiveDirectionalShadow)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
+    snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
     resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.Mesh().Batches(), resource.BatchTextures(), cache, time);
 }
 
 void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights,
-    const float worldAnchor[3], DWORD time, bool depthWrite)
+    const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
+    snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
     std::copy(worldAnchor, worldAnchor + 3, snapshot.worldAnchor);
     if(resource.IsSkinned())
     {

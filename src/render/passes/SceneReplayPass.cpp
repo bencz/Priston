@@ -2,9 +2,28 @@
 
 namespace Priston::Render
 {
+	void ModernRenderSystem::CompleteWorld()
+	{
+		if(worldCompleted_)
+			return;
+		worldCompleted_ = true;
+		// A prior clear/UI/texture barrier may already have drawn color with the
+		// previous shadow maps. Never replace those maps halfway through its scene.
+		if(sceneCaptureActive_ && sceneReplaySegments_ == 0 && shadowFrameActive_ && pendingShadowFrameValid_)
+		{
+			UpdateDirectionalShadows();
+			currentWorldShadows_ = DirectionalShadowsReady();
+		}
+		FlushWorld();
+		SetDirectionalShadowFrame(nullptr);
+	}
+
 	void ModernRenderSystem::ReplayWorldSnapshot(std::size_t index)
 	{
 		const auto &snapshot = worldFrameResources_.Get(index);
+		StageShaderConstants constants = snapshot.constants;
+		if(currentWorldShadows_ && snapshot.receiveDirectionalShadow)
+			PopulateDirectionalShadowConstants(&constants);
 		if(snapshot.skinnedGeometry)
 		{
 			stageRenderer_.DrawSkinned(backend_.Context(),
@@ -14,11 +33,11 @@ namespace Priston::Render
 				snapshot.skinnedGeometry->vertexBuffer, snapshot.skinnedGeometry->indexBuffer,
 #endif
 				snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
-				static_cast<int>(snapshot.boneLighting.size()), snapshot.constants,
+				static_cast<int>(snapshot.boneLighting.size()), constants,
 				snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
 		}
 		else
-			stageRenderer_.Draw(backend_.Context(), snapshot.mesh, snapshot.constants,
+			stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants,
 				snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);
 	}
 
@@ -26,6 +45,9 @@ namespace Priston::Render
 	{
 		if(sceneCommands_.Entries().empty())
 			return;
+		// Begin only at the first scene replay, so early shadow work is not counted
+		// inside the World timing interval. Later segments share that interval.
+		frameMetrics_.Begin(GpuProfilePass::World);
 		++sceneReplaySegments_;
 		sceneReplayedCommands_ += sceneCommands_.Entries().size();
 		sceneCapturedVertexBytes_ += sceneCommands_.VertexBytes();

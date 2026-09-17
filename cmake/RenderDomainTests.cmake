@@ -19,6 +19,15 @@ endif()
 add_test(NAME world-batch-state COMMAND PristonWorldBatchStateTests)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    add_executable(PristonCurrentFrameShadowTests
+        "${PROJECT_SOURCE_DIR}/tests/CurrentFrameShadowTests.cpp")
+    target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME current-frame-shadows COMMAND PristonCurrentFrameShadowTests)
+    set_tests_properties(current-frame-shadows PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonDepthVisibilityTests
         "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
     target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)

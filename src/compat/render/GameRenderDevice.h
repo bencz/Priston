@@ -179,6 +179,7 @@ public:
     void ClearViewport(DWORD flags);
     void BeginScene();
     void EndScene();
+	void CompleteWorld();
 	void SetDirectionalShadowFrame(const Priston::Render::DirectionalShadowFrame* frame);
 	bool DirectionalShadowsActive() const;
 	bool DirectionalShadowsReady() const;

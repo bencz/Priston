@@ -92,6 +92,8 @@ namespace Render
 			glGetIntegerv(GL_READ_BUFFER, &savedReadBuffer_);
 			glGetIntegerv(GL_VIEWPORT, savedViewport_);
 			glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &savedVertexArray_);
+			savedScissorEnabled_ = glIsEnabled(GL_SCISSOR_TEST);
+			glGetIntegerv(GL_SCISSOR_BOX, savedScissorBox_);
 		}
 		for(unsigned int index = 0; index < kDirectionalShadowCascadeCount; ++index)
 		{
@@ -103,6 +105,8 @@ namespace Render
 		glDrawBuffer(GL_NONE);
 		glReadBuffer(GL_NONE);
 		glViewport(0, 0, resolution_, resolution_);
+		// Scene/portrait scissor rectangles must not clip cascade clears or casters.
+		glDisable(GL_SCISSOR_TEST);
 		glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 		glDepthMask(GL_TRUE);
 		glClearDepth(1.0);
@@ -122,6 +126,11 @@ namespace Render
 		glReadBuffer(static_cast<GLenum>(savedReadBuffer_));
 		glViewport(savedViewport_[0], savedViewport_[1], savedViewport_[2], savedViewport_[3]);
 		glBindVertexArray(static_cast<GLuint>(savedVertexArray_));
+		glScissor(savedScissorBox_[0], savedScissorBox_[1], savedScissorBox_[2], savedScissorBox_[3]);
+		if(savedScissorEnabled_)
+			glEnable(GL_SCISSOR_TEST);
+		else
+			glDisable(GL_SCISSOR_TEST);
 		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 		glDepthMask(GL_TRUE);
 		glEnable(GL_DEPTH_TEST);

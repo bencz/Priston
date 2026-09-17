@@ -36,6 +36,8 @@ namespace Render
 		GLint savedReadBuffer_ = GL_BACK;
 		GLint savedViewport_[4] = {};
 		GLint savedVertexArray_ = 0;
+		GLboolean savedScissorEnabled_ = GL_FALSE;
+		GLint savedScissorBox_[4] = {};
 	};
 }
 }
