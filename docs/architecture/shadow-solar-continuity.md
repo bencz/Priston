@@ -58,9 +58,9 @@ three-cascade update cadence remain unchanged. No simulation/network change.
 - The new regression fails with the old snapping calculation; existing receiver,
   caster, current-frame and solar replay tests continue passing.
 
-The local NVIDIA driver is unavailable, so this correction has not been visually
-validated on hardware or against the actual banner. Retest the same daytime
-view after walking to it, hold player/camera stationary, then walk away/back.
-Look separately for positional jumps and surface patches. The reported visual
-regression remains pending that check; this change corrects the reproduced
-projection discontinuity, not every possible source of shadow aliasing.
+The local NVIDIA driver was unavailable during implementation, so automated
+validation used software rendering. On 2026-09-17 the user subsequently reported
+that everything appeared correct and approved merging/pushing the correction
+to main. This is user visual acceptance, not a new hardware benchmark. Continue
+coverage while walking/stopping and through the solar day; this change corrects
+the reproduced projection discontinuity, not every possible source of aliasing.

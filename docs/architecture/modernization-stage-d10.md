@@ -50,3 +50,8 @@ ownership need separate semantic work. In parallel, the user reported banner
 shadow patches/trembling and positional jumps even with a stationary camera and
 player. Rendering/shaders were not edited in this step; that report remains an
 open temporal regression requiring its own reproduction and correction.
+
+Subsequent status: [the separate shadow correction](shadow-solar-continuity.md)
+at `22ae684` reproduces and corrects a solar projection jump. On 2026-09-17 the
+user reported that everything appeared correct and approved D10 and that fix
+for integration into main. The combined build passes 43 CTest.

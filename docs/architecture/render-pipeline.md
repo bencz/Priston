@@ -142,4 +142,5 @@ ou mudar o tamanho de texel. Matrizes e mapas continuam atualizados juntos no
 mesmo passe, respeitando o fallback quando houve replay antecipado.
 
 [Reprodução e limites da correção](shadow-solar-continuity.md): 43 testes passam;
-a validação visual da regressão do estandarte ainda depende do cenário real.
+em 2026-09-17 o usuário relatou que aparentemente estava tudo correto e aprovou
+a integração na main. Manter cobertura visual em outros horários e percursos.

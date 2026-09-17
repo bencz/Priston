@@ -39,12 +39,13 @@ It does not change runtime or establish an integrated FPS/network speedup.
 [D10](modernization-stage-d10.md) extracts model preload, actor appearance/catalog
 and generic/potion codecs, and moves chat layout into the existing text domain.
 Mechanical equivalence, both Linux binaries, 42 CTest and 20 MinGW checks pass.
-User-reported banner shadows tremble/form patches and jump even with a stationary
-camera/player. This reopens temporal shadow validation after D3; the report is
-not yet resolved by the existing synthetic receiver/replay tests.
+The user reported banner shadow patches/trembling and jumps even with a stationary
+camera/player, reopening temporal shadow validation after D3.
 A [separate projection correction](shadow-solar-continuity.md) now removes a
-reproduced one-texel solar snapping discontinuity. 43 tests pass; validation
-against the reported banner on hardware remains pending.
+reproduced one-texel solar snapping discontinuity. 43 tests pass. On 2026-09-17,
+the user reported that everything appeared correct and approved merging D10
+(`59e62b9`) and the shadow correction (`22ae684`) into main. Continue broader
+visual coverage; this acceptance does not establish a performance improvement.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |
