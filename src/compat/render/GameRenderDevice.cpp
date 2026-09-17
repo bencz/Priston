@@ -5,6 +5,7 @@
 #include "render/scene/RenderMath.h"
 #include "render/scene/RenderSystem.h"
 #include "presentation/ui/UiDrawList.h"
+#include "presentation/PresentationSettings.h"
 #include "smLib3d/smd3d.h"
 
 #include <algorithm>
@@ -1623,7 +1624,8 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     impl_->width = static_cast<int>(width);
     impl_->height = static_cast<int>(height);
     auto nativeWindow = static_cast<Priston::Platform::NativeWindowHandle>(window);
-    if(!impl_->modern.Initialize(nativeWindow, impl_->width, impl_->height, true))
+    if(!impl_->modern.Initialize(nativeWindow, impl_->width, impl_->height,
+        Priston::Presentation::CurrentPresentationSettings().UsesVsync()))
         return FALSE;
     impl_->initialized = true;
     this->lpDDSPrimary = new GameSurface(GameSurface::Kind::Primary, impl_->width, impl_->height);
@@ -2245,6 +2247,14 @@ void RenderDevice::SetSceneScissor(bool enabled, int left, int top, int right, i
 int RenderDevice::GetWindowMode() const { return impl_->windowMode; }
 void RenderDevice::SetWindowMode(int mode) { impl_->windowMode = mode; }
 int RenderDevice::GetTextureBPP() const { return 32; }
+Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
+{
+    auto diagnostics = impl_->modern.Diagnostics();
+    const auto& settings = Priston::Presentation::CurrentPresentationSettings();
+    diagnostics.frameRateLimit = settings.UsesManualPacing() ? settings.frameRateLimit : 0;
+    return diagnostics;
+}
+
 int RenderDevice::GetScreenWidth() const { return impl_->width; }
 int RenderDevice::GetScreenHeight() const { return impl_->height; }
 BOOL RenderDevice::GetDeviceDesc_IsHardware() const { return impl_->initialized ? TRUE : FALSE; }

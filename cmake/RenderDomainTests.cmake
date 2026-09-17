@@ -2,6 +2,30 @@ if(NOT BUILD_TESTING)
     return()
 endif()
 
+add_executable(PristonClipVolumeTests "${PROJECT_SOURCE_DIR}/tests/ClipVolumeTests.cpp")
+target_link_libraries(PristonClipVolumeTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonClipVolumeTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME clip-volume COMMAND PristonClipVolumeTests)
+
+add_executable(PristonRenderDiagnosticsTests "${PROJECT_SOURCE_DIR}/tests/RenderDiagnosticsTests.cpp")
+target_include_directories(PristonRenderDiagnosticsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME render-diagnostics COMMAND PristonRenderDiagnosticsTests)
+
+add_executable(PristonPresentationSettingsTests
+    "${PROJECT_SOURCE_DIR}/tests/PresentationSettingsTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/PresentationSettings.cpp")
+target_include_directories(PristonPresentationSettingsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME presentation-settings COMMAND PristonPresentationSettingsTests)
+
+add_executable(PristonRenderDebugOverlayTests "${PROJECT_SOURCE_DIR}/tests/RenderDebugOverlayTests.cpp")
+target_link_libraries(PristonRenderDebugOverlayTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonRenderDebugOverlayTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME render-debug-overlay COMMAND PristonRenderDebugOverlayTests)
+
 add_executable(PristonShadowBatchStateTests
     "${PROJECT_SOURCE_DIR}/tests/ShadowBatchStateTests.cpp")
 target_link_libraries(PristonShadowBatchStateTests PRIVATE PristonEngine)
@@ -19,6 +43,14 @@ endif()
 add_test(NAME world-batch-state COMMAND PristonWorldBatchStateTests)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    add_executable(PristonClipVolumeRenderTests "${PROJECT_SOURCE_DIR}/tests/ClipVolumeRenderTests.cpp")
+    target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME clip-volume-render COMMAND PristonClipVolumeRenderTests)
+    set_tests_properties(clip-volume-render PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonCurrentFrameShadowTests
         "${PROJECT_SOURCE_DIR}/tests/CurrentFrameShadowTests.cpp")
     target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonEngine)

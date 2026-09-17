@@ -46,6 +46,8 @@ namespace Render
 
 	void ModernRenderSystem::Shutdown()
 	{
+		diagnostics_ = {};
+		diagnosticsPresentEnd_ = {};
 		frameMetrics_.Shutdown();
 		stageRenderer_.SetShadowTextures(nullptr);
 		shadowMap_.Shutdown();
@@ -252,7 +254,35 @@ namespace Render
 			measuredCounters.textureBytes = textureCache_.ResidentBytes();
 		}
 		frameMetrics_.BeforePresent();
+		const auto submitEnd = std::chrono::steady_clock::now();
 		backend_.EndFrame();
+		const auto presentEnd = std::chrono::steady_clock::now();
+		RenderDiagnostics completed;
+		completed.valid = true;
+		completed.cpuSubmitMs = std::chrono::duration<double, std::milli>(submitEnd - statisticsFrameStart_).count();
+		completed.presentMs = std::chrono::duration<double, std::milli>(presentEnd - submitEnd).count();
+		if(diagnosticsPresentEnd_ != std::chrono::steady_clock::time_point{})
+			completed.frameMs = std::chrono::duration<double, std::milli>(presentEnd - diagnosticsPresentEnd_).count();
+		diagnosticsPresentEnd_ = presentEnd;
+		const auto &completedStats = stageRenderer_.Statistics();
+		completed.worldDraws = completedStats.submittedDraws;
+		completed.shadowDraws = completedStats.shadowDraws;
+		completed.triangles = completedStats.submittedTriangles;
+		completed.testedBatches = completedStats.testedBatches;
+		completed.rejectedBatches = completedStats.rejectedBatches;
+		completed.constantUpdates = completedStats.constantBufferUpdates;
+		completed.constantBytes = completedStats.constantBufferBytes;
+		completed.paletteBytes = completedStats.actorPaletteBytes;
+		completed.textureBytes = textureCache_.ResidentBytes();
+		completed.width = width;
+		completed.height = height;
+		completed.swapInterval = backend_.SwapInterval();
+#if defined(PRISTON_RENDER_OPENGL)
+		completed.sampleCount = backend_.SampleCount();
+#else
+		completed.sampleCount = filterEffect_.SampleCount();
+#endif
+		diagnostics_.Record(completed);
 		frameMetrics_.AfterPresent(statisticsFrameStart_, measuredCounters);
 	}
 

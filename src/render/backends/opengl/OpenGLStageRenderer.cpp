@@ -596,6 +596,7 @@ namespace Render
 		// smRENDER3D collects ordinary materials first, walks its rear list in
 		// reverse registration order, then repeats both groups for render_latter.
 		// Preserve that contract because layered fog/fire is order dependent.
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		for (int pass = 0; pass < 4; ++pass)
 		{
 			for (size_t order = 0; order < batches.size(); ++order)
@@ -621,7 +622,7 @@ namespace Render
 					continue;
 
 				bool alphaTest = state.alphaTest;
-				if (!VisibleBatch(batch, constants))
+				if (!VisibleBatch(batch, clipVolume))
 				{
 					continue;
 				}
@@ -742,6 +743,7 @@ namespace Render
 		int lastDepthWrite = -1;
 		CullMode lastCullMode = static_cast<CullMode>(~0u);
 
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		for(int pass = 0; pass < 4; ++pass)
 		{
 			for(size_t order = 0; order < batches.size(); ++order)
@@ -765,7 +767,7 @@ namespace Render
 					continue;
 
 				bool alphaTest = state.alphaTest;
-				if (!VisibleBatch(batch, constants))
+				if (!VisibleBatch(batch, clipVolume))
 				{
 					continue;
 				}
@@ -871,6 +873,7 @@ namespace Render
 			glUseProgram(0);
 			return;
 		}
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		unsigned int opaqueFirst = 0;
 		unsigned int opaqueCount = 0;
 		auto flushOpaque = [&]()
@@ -893,7 +896,7 @@ namespace Render
 			const ShadowBatchState &shadowBatch = shadowBatches[index];
 			const MeshBatch &batch = shadowBatch.geometry;
 			if(!batch.indexCount || !BatchWritesDepth(batch) ||
-				!BatchIntersectsClip(batch, constants.worldViewProjection, true))
+				!clipVolume.Intersects(batch))
 				continue;
 
 			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()

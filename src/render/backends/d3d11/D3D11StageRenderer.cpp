@@ -621,6 +621,7 @@ namespace Render
 
 		// Match smRENDER3D's material-list order exactly: normal front, normal
 		// rear (reverse registration), render_latter front, render_latter rear.
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		for(int pass = 0; pass < 4; ++pass)
 		{
 			for(size_t order = 0; order < batches.size(); ++order)
@@ -650,7 +651,7 @@ namespace Render
 					continue;
 
 				const bool alphaTest = batchState.alphaTest;
-				if (!VisibleBatch(batch, constants))
+				if (!VisibleBatch(batch, clipVolume))
 				{
 					continue;
 				}
@@ -802,6 +803,7 @@ namespace Render
 		statistics_.pointLightsSelected += SelectBatchPointLights(
 			frameLights, nullptr, worldAnchor, &actorConstants);
 
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		for(int pass = 0; pass < 4; ++pass)
 		{
 			for(size_t order = 0; order < batches.size(); ++order)
@@ -831,7 +833,7 @@ namespace Render
 					continue;
 
 				const bool alphaTest = batchState.alphaTest;
-				if (!VisibleBatch(batch, constants))
+				if (!VisibleBatch(batch, clipVolume))
 				{
 					continue;
 				}
@@ -950,6 +952,7 @@ namespace Render
 
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		unsigned int opaqueFirst = 0;
 		unsigned int opaqueCount = 0;
 		auto flushOpaque = [&]() -> bool
@@ -971,7 +974,7 @@ namespace Render
 			const ShadowBatchState &shadowBatch = shadowBatches[index];
 			const MeshBatch &batch = shadowBatch.geometry;
 			if(!batch.indexCount || !BatchWritesDepth(batch) ||
-				!BatchIntersectsClip(batch, constants.worldViewProjection, true))
+				!clipVolume.Intersects(batch))
 				continue;
 
 			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()

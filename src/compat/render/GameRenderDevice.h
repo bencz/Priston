@@ -1,6 +1,7 @@
 #pragma once
 
 #include "platform/Platform.h"
+#include "render/profiling/RenderDiagnostics.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -166,6 +167,7 @@ public:
     void InitRender();
     int Flip();
     DWORD GetFlipCount() const;
+    Priston::Render::RenderDiagnostics GetRenderDiagnostics() const;
     BOOL IsDevice() const;
 
     void SetRenderState(D3DRENDERSTATETYPE state, DWORD value);

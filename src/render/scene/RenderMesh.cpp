@@ -612,31 +612,6 @@ namespace Render
 		}
 	}
 
-	bool BatchIntersectsClip(const MeshBatch &batch, const float *matrix, bool zeroToOneDepth)
-	{
-		if (!batch.hasBounds)
-		{
-			return true;
-		}
-		for (int plane = 0; plane < 6; ++plane)
-		{
-			const int axis = plane / 2;
-			const float sign = (plane & 1) ? -1.0f : 1.0f;
-			const bool nearZero = zeroToOneDepth && plane == 4;
-			float distance = nearZero ? matrix[14] : matrix[15] + sign * matrix[12 + axis];
-			for (int component = 0; component < 3; ++component)
-			{
-				const float coefficient = nearZero ? matrix[component * 4 + 2] : matrix[component * 4 + 3] + sign * matrix[component * 4 + axis];
-				distance += coefficient * (coefficient >= 0 ? batch.boundsMax[component] : batch.boundsMin[component]);
-			}
-			if (distance < -0.01f)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
 	unsigned int SelectBatchPointLights(const FramePointLights &frameLights,
 		const MeshBatch *batch, const float *worldAnchor,
 		StageShaderConstants *constants)

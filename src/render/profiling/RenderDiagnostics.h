@@ -1,0 +1,59 @@
+#pragma once
+
+#include <cstdint>
+
+namespace Priston::Render
+{
+// Completed-frame presentation data. CPU submission includes capture and render
+// commands; Present is the CPU time in the backend's swap/present operation.
+// Neither field measures GPU execution time. Counts are from the last frame,
+// while the three timing fields are averaged over approximately 250 ms.
+struct RenderDiagnostics
+{
+    bool valid = false;
+    double frameMs = 0, cpuSubmitMs = 0, presentMs = 0;
+    std::uint64_t worldDraws = 0, shadowDraws = 0, triangles = 0;
+    std::uint64_t testedBatches = 0, rejectedBatches = 0;
+    std::uint64_t constantUpdates = 0, constantBytes = 0, paletteBytes = 0;
+    std::uint64_t textureBytes = 0;
+    int width = 0, height = 0;
+    unsigned int sampleCount = 1;
+    int swapInterval = -1;
+    unsigned int frameRateLimit = 0;
+};
+
+class RenderDiagnosticsWindow
+{
+public:
+    const RenderDiagnostics& Snapshot() const { return snapshot_; }
+
+    void Record(const RenderDiagnostics& sample)
+    {
+        snapshot_ = sample;
+        if(sample.frameMs > 0)
+        {
+            frameSum_ += sample.frameMs;
+            submitSum_ += sample.cpuSubmitMs;
+            presentSum_ += sample.presentMs;
+            ++frames_;
+            if(frameSum_ >= 250.0 || frameAverage_ == 0.0)
+            {
+                frameAverage_ = frameSum_ / frames_;
+                submitAverage_ = submitSum_ / frames_;
+                presentAverage_ = presentSum_ / frames_;
+                frameSum_ = submitSum_ = presentSum_ = 0;
+                frames_ = 0;
+            }
+        }
+        snapshot_.frameMs = frameAverage_;
+        snapshot_.cpuSubmitMs = submitAverage_;
+        snapshot_.presentMs = presentAverage_;
+    }
+
+private:
+    RenderDiagnostics snapshot_{};
+    double frameSum_ = 0, submitSum_ = 0, presentSum_ = 0;
+    double frameAverage_ = 0, submitAverage_ = 0, presentAverage_ = 0;
+    unsigned int frames_ = 0;
+};
+}
