@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <cstring>
 #include <vector>
+#include <chrono>
 
 #ifdef PRISTON_RENDER_D3D11
 #include "render/backends/d3d11/D3D11UiRenderer.h"
@@ -79,7 +80,7 @@ void CheckD3D11(const unsigned char* pixels)
 }
 #endif
 
-void DrawLabel(GameSurface& surface, COLORREF color, bool drawText)
+void DrawLabel(GameSurface& surface, COLORREF color, bool drawText, int x = 8, int y = 8)
 {
     HDC dc = nullptr;
     Require(surface.GetDC(&dc) == S_OK, "GetDC failed");
@@ -93,19 +94,19 @@ void DrawLabel(GameSurface& surface, COLORREF color, bool drawText)
     const char* text = "Priston Tale 123";
     if(drawText)
     {
-        RECT bounds{8, 8, width, height};
+        RECT bounds{x, y, width, height};
         Require(DrawTextA(dc, text, -1, &bounds, DT_LEFT | DT_TOP | DT_SINGLELINE) > 0, "DrawText failed");
     }
     else
-        Require(TextOutA(dc, 8, 8, text, static_cast<int>(std::strlen(text))) != FALSE, "TextOut failed");
+        Require(TextOutA(dc, x, y, text, static_cast<int>(std::strlen(text))) != FALSE, "TextOut failed");
     SelectObject(dc, oldFont);
     DeleteObject(font);
     Require(surface.ReleaseDC(dc) == S_OK, "ReleaseDC failed");
 }
 
-void CheckText(COLORREF color, bool drawText)
+void CheckText(COLORREF color, bool drawText, GameSurface::Kind kind)
 {
-    GameSurface surface(GameSurface::Kind::Dynamic, width, height);
+    GameSurface surface(kind, width, height);
     DrawLabel(surface, color, drawText);
     DDSURFACEDESC2 desc{};
     Require(surface.GetSurfaceDesc(&desc) == S_OK, "surface read failed");
@@ -146,19 +147,57 @@ void CheckSurfaceLifetime()
     Require(std::memcmp(before.data(), writable, before.size()) == 0,
         "untouched dynamic pixels lost their original color or alpha");
 }
+
+void CheckScreenDamage()
+{
+    // Compare the optimized screen path with the full bitmap path, including
+    // partly clipped glyphs and two DCs drawing at different positions.
+    for(const POINT position : {POINT{-9, -3}, POINT{width - 25, height - 10}, POINT{60, 25}})
+    {
+        GameSurface screen(GameSurface::Kind::BackBuffer, width, height);
+        GameSurface reference(GameSurface::Kind::Dynamic, width, height);
+        DrawLabel(screen, RGB(255, 0, 0), false);
+        DrawLabel(screen, RGB(0, 0, 0), false, position.x, position.y);
+        DrawLabel(reference, RGB(0, 0, 0), false, position.x, position.y);
+        DDSURFACEDESC2 actual{}, expected{};
+        Require(screen.GetSurfaceDesc(&actual) == S_OK && reference.GetSurfaceDesc(&expected) == S_OK,
+            "damage comparison read failed");
+        Require(std::memcmp(actual.lpSurface, expected.lpSurface, width * height * 4) == 0,
+            "screen damage tracking clipped text or retained the previous DC's pixels");
+    }
+}
 }
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
+        if(argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
+        {
+            GameSurface screen(GameSurface::Kind::BackBuffer, 1920, 1009);
+            for(int sample = 0; sample < 6; ++sample)
+            {
+                const auto start = std::chrono::steady_clock::now();
+                for(int frame = 0; frame < 10; ++frame)
+                    for(int label = 0; label < 32; ++label)
+                        DrawLabel(screen, RGB(255, 255, 255), false);
+                const double milliseconds = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - start).count() / 10;
+                std::printf("sample=%d contexts=32 width=1920 height=1009 cpu_ms=%.6f\n", sample, milliseconds);
+            }
+            return 0;
+        }
         for(bool drawText : {false, true})
         {
-            CheckText(RGB(255, 255, 255), drawText);
-            CheckText(RGB(220, 60, 30), drawText);
-            CheckText(RGB(0, 0, 0), drawText);
+            for(auto kind : {GameSurface::Kind::Dynamic, GameSurface::Kind::BackBuffer})
+            {
+                CheckText(RGB(255, 255, 255), drawText, kind);
+                CheckText(RGB(220, 60, 30), drawText, kind);
+                CheckText(RGB(0, 0, 0), drawText, kind);
+            }
         }
         CheckSurfaceLifetime();
+        CheckScreenDamage();
     }
     catch(const std::exception& error)
     {

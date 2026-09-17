@@ -755,6 +755,9 @@ struct GameSurface::Impl
     std::size_t nextGdiTexture = 0;
     DWORD gdiFrame = 0;
     std::uint64_t gdiGeneration = 0;
+    RECT gdiDirty{};
+    bool gdiTransient = false;
+    bool gdiBoundsEnabled = false;
 #endif
 };
 
@@ -1134,9 +1137,6 @@ HRESULT GameSurface::GetDC(HDC* context)
     if(!context)
         return E_INVALIDARG;
 #ifdef _WIN32
-    // Screen DCs are transient overlays; retaining last frame's text leaves trails.
-    if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && !impl_->cpuPixelsExposed)
-        std::fill(impl_->rgba.begin(), impl_->rgba.end(), 0);
     if(!impl_->memoryDc)
     {
         BITMAPINFO bitmapInfo{};
@@ -1152,13 +1152,21 @@ HRESULT GameSurface::GetDC(HDC* context)
         if(!impl_->memoryDc || !impl_->bitmap || !impl_->dibPixels)
             return E_FAIL;
         impl_->oldBitmap = SelectObject(impl_->memoryDc, impl_->bitmap);
+        impl_->gdiDirty = FullRectangle(impl_->width, impl_->height);
     }
-    for(int y = 0; y < impl_->height; ++y)
+    impl_->gdiTransient = (impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) &&
+        !impl_->cpuPixelsExposed;
+    // A name/chat label can occupy a few hundred pixels on a two-million-pixel
+    // screen. Clear/copy only the last DC's damage, not the entire screen per label.
+    const RECT copyArea = impl_->gdiTransient ? impl_->gdiDirty : FullRectangle(impl_->width, impl_->height);
+    for(int y = copyArea.top; y < copyArea.bottom; ++y)
     {
-        for(int x = 0; x < impl_->width; ++x)
+        for(int x = copyArea.left; x < copyArea.right; ++x)
         {
-            const unsigned char* source = impl_->rgba.data() + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
+            unsigned char* source = impl_->rgba.data() + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
             unsigned char* destination = impl_->dibPixels + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
+            if(impl_->gdiTransient)
+                std::memset(source, 0, 4);
             destination[0] = source[2];
             destination[1] = source[1];
             destination[2] = source[0];
@@ -1167,6 +1175,7 @@ HRESULT GameSurface::GetDC(HDC* context)
             destination[3] = 255;
         }
     }
+    impl_->gdiBoundsEnabled = SetBoundsRect(impl_->memoryDc, nullptr, DCB_ENABLE | DCB_RESET) != 0;
     *context = impl_->memoryDc;
 #else
     auto* portable = new PortableDc;
@@ -1193,10 +1202,30 @@ HRESULT GameSurface::ReleaseDC(HDC context)
     if(context != impl_->memoryDc || !impl_->dibPixels)
         return E_INVALIDARG;
     GdiFlush(); // Finish batched GDI writes before reading the DIB directly.
-    RECT ink{impl_->width, impl_->height, 0, 0};
-    for(int y = 0; y < impl_->height; ++y)
+    RECT copyArea = FullRectangle(impl_->width, impl_->height);
+    if(impl_->gdiTransient && impl_->gdiBoundsEnabled)
     {
-        for(int x = 0; x < impl_->width; ++x)
+        RECT bounds{};
+        const UINT state = GetBoundsRect(context, &bounds, DCB_RESET);
+        if((state & DCB_SET) == DCB_SET)
+        {
+            POINT corners[2] = {{bounds.left, bounds.top}, {bounds.right, bounds.bottom}};
+            if(LPtoDP(context, corners, 2))
+            {
+                bounds = {std::min(corners[0].x, corners[1].x), std::min(corners[0].y, corners[1].y),
+                    std::max(corners[0].x, corners[1].x), std::max(corners[0].y, corners[1].y)};
+                copyArea = IntersectRectangle(bounds, impl_->width, impl_->height);
+            }
+        }
+        else if(state & DCB_RESET)
+            copyArea = {};
+        // Keep the full bitmap fallback if native damage tracking fails.
+    }
+    impl_->gdiDirty = copyArea;
+    RECT ink{impl_->width, impl_->height, 0, 0};
+    for(int y = copyArea.top; y < copyArea.bottom; ++y)
+    {
+        for(int x = copyArea.left; x < copyArea.right; ++x)
         {
             const unsigned char* source = impl_->dibPixels + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
             unsigned char* destination = impl_->rgba.data() + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
