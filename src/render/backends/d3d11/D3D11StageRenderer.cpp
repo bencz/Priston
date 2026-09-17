@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <d3dcompiler.h>
 #include <string.h>
+#include <string>
 
 #include "core/diagnostics/Log.h"
 
@@ -14,7 +15,11 @@ namespace
 	// The constant-buffer layout mirrors StageShaderConstants exactly. smLib3d
 	// supplies vertex colour, while this shader preserves the fixed-function
 	// texture modulation and signed Color_R/G/B/A adjustment.
-const char *kStageShaderSource = Priston::Render::EmbeddedShaders::d3d11_stage;
+const std::string kStageShaderText =
+    std::string(Priston::Render::EmbeddedShaders::d3d11_stage) +
+    Priston::Render::EmbeddedShaders::d3d11_shadow_receiver +
+    Priston::Render::EmbeddedShaders::d3d11_stage_fragment;
+const char *kStageShaderSource = kStageShaderText.c_str();
 
 // GPU skinning transforms positions while smLib3d supplies vertex colour.
 const char *kSkinnedShaderSource = Priston::Render::EmbeddedShaders::d3d11_stage_skinned;

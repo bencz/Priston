@@ -3,6 +3,7 @@
 #include "priston_render_shaders.h"
 
 #include <stddef.h>
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,7 +43,11 @@ const char *kVertexShaderSource = Priston::Render::EmbeddedShaders::opengl_stage
 
 // Keep derivatives from the unshifted interpolator so animated UV offsets do not
 // perturb mip selection.  The same colour/alpha contract is used by D3D11.
-const char *kFragmentShaderSource = Priston::Render::EmbeddedShaders::opengl_stage_fragment;
+const std::string kFragmentShaderText =
+    std::string(Priston::Render::EmbeddedShaders::opengl_stage_fragment_interface) +
+    Priston::Render::EmbeddedShaders::opengl_shadow_receiver +
+    Priston::Render::EmbeddedShaders::opengl_stage_fragment;
+const char *kFragmentShaderSource = kFragmentShaderText.c_str();
 
 const char *kSkinnedVertexShaderSource = Priston::Render::EmbeddedShaders::opengl_stage_skinned_vertex;
 
