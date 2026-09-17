@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/scene/DepthVisibility.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLUiTextureCache.h"
 
@@ -24,9 +25,8 @@ namespace Render
 		void Shutdown();
 		void BeginFrame(std::uint64_t frameIndex);
 		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
-		float TestDepthVisibility(OpenGLRenderBackend *context, std::uint64_t key,
-			const ProjectedPrimitiveVertex *vertices, std::size_t count,
-			int width, int height, float expectedSamples);
+		DepthVisibilityRequest PrepareDepthVisibility(OpenGLRenderBackend *context, std::uint64_t key);
+		void IssueDepthVisibility(OpenGLRenderBackend *context, const DepthVisibilityProbe &probe);
 		void Draw(OpenGLRenderBackend *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
@@ -54,6 +54,8 @@ namespace Render
 		{
 			GLuint object = 0;
 			bool pending = false;
+			bool scheduled = false;
+			bool hasIssued = false;
 			float coverage = 1.0f;
 			float normalizationSamples = 1.0f;
 			std::uint64_t lastIssuedFrame = 0;

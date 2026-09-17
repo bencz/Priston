@@ -122,9 +122,9 @@ namespace Render
 			const int textureIds[kMaxMaterialTextureStages], const ProjectedPrimitiveState &state,
 			UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height);
 
-		// Tests a small screen-space area at the source depth and returns a temporally
-		// filtered visibility. The GPU result is consumed on a later frame, avoiding
-		// the pipeline stall caused by reading the scene depth buffer synchronously.
+		// Returns filtered prior-frame coverage without flushing the scene. When due,
+		// queues an occlusion probe at this point in the ordered scene; its GPU result
+		// is consumed on a later frame, without waiting for pending work.
 		float TestDepthVisibility(std::uint64_t key, float centerX, float centerY,
 			float depth, int width, int height);
 

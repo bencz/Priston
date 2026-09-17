@@ -19,6 +19,15 @@ endif()
 add_test(NAME world-batch-state COMMAND PristonWorldBatchStateTests)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    add_executable(PristonDepthVisibilityTests
+        "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
+    target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME depth-visibility COMMAND PristonDepthVisibilityTests)
+    set_tests_properties(depth-visibility PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonWorldReplayBarrierTests
         "${PROJECT_SOURCE_DIR}/tests/WorldReplayBarrierTests.cpp")
     target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonEngine)

@@ -1,8 +1,9 @@
 # C4: ordered scene commands
 
 This increment is on `modernization/stage-c4-scene-commands`, based on C3 commit
-`2cb5018`. C3 and C4 remain outside `main` pending gameplay acceptance. The last
-approved merge on `main` is C2 (`e47df49`).
+`2cb5018`. C3 and C4 were subsequently accepted through gameplay testing and
+merged/pushed to `main` in `4c198f1`. Work continues with
+[C5 visibility commands](modernization-stage-c5.md).
 
 ## Production integration
 

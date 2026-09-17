@@ -36,12 +36,19 @@ namespace Priston::Render
 		entries_.push_back({Kind::Scissor, scissors_.size() - 1});
 	}
 
+	void SceneCommands::AddVisibility(DepthVisibilityProbe command)
+	{
+		visibility_.push_back(command);
+		entries_.push_back({Kind::Visibility, visibility_.size() - 1});
+	}
+
 	void SceneCommands::Clear()
 	{
 		entries_.clear();
 		screens_.clear();
 		projected_.clear();
 		scissors_.clear();
+		visibility_.clear();
 		screenVertices_.clear();
 		projectedVertices_.clear();
 	}
