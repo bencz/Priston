@@ -212,6 +212,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/app/timer.h](../../src/app/timer.h) | 15 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/assets/animation/HoAnimData.cpp](../../src/assets/animation/HoAnimData.cpp) | 446 | active | HoAnimSequenceData::Load @ 48 (197) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/assets/animation/HoAnimData.h](../../src/assets/animation/HoAnimData.h) | 151 | header-not-translation-unit | GetAnimInfo @ 72 (17) | 0 / 0 / 0 | header-contrato-ou-dados |
+| [src/assets/models/ModelPreload.cpp](../../src/assets/models/ModelPreload.cpp) | 478 | active | LoadOftenFullPattern @ 120 (86) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/assets/models/ModelRetirement.cpp](../../src/assets/models/ModelRetirement.cpp) | 147 | active | RemoveDynaPatternThreadProc @ 54 (39) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/assets/models/PatternCache.cpp](../../src/assets/models/PatternCache.cpp) | 248 | active | smPATTERN::LoadCharactor @ 153 (94) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/assets/models/checkname.h](../../src/assets/models/checkname.h) | 81 | header-not-translation-unit | c_CheckName @ 36 (46) | 0 / 0 / 1 | header-contrato-ou-dados |
@@ -230,12 +231,14 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/core/text/STRCLASS.CPP](../../src/core/text/STRCLASS.CPP) | 921 | active | CStrClass::Format @ 591 (198) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/core/text/STRCLASS.H](../../src/core/text/STRCLASS.H) | 161 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 425 | active | smCHAR::SetMotionFromCode @ 216 (193) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/actors/ActorAppearance.cpp](../../src/game/actors/ActorAppearance.cpp) | 765 | active | CheckUserModel @ 537 (144) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 441 | active | smCHAR::SetTool @ 200 (241) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorGameplayState.h](../../src/game/actors/ActorGameplayState.h) | 32 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/game/actors/ActorInternalState.h](../../src/game/actors/ActorInternalState.h) | 23 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 370 | active | smCHAR::Init @ 47 (273) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 454 | active | smLoaderThreadProc @ 100 (217) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorLoadingState.h](../../src/game/actors/ActorLoadingState.h) | 31 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
+| [src/game/actors/ActorModelCatalog.cpp](../../src/game/actors/ActorModelCatalog.cpp) | 1172 | active | — | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 329 | active | smCHAR::MoveAngle2 @ 116 (181) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3503 | active | smCHAR::Main @ 410 (2930) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/actors/character.h](../../src/game/actors/character.h) | 1055 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
@@ -243,7 +246,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 158 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/game/actors/pets/PCBangPetSystem.cpp](../../src/game/actors/pets/PCBangPetSystem.cpp) | 1014 | active | HoPCBangPet::OnEvent @ 141 (458) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/actors/pets/PCBangPetSystem.h](../../src/game/actors/pets/PCBangPetSystem.h) | 181 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
-| [src/game/actors/playmodel.h](../../src/game/actors/playmodel.h) | 1126 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
+| [src/game/actors/playmodel.h](../../src/game/actors/playmodel.h) | 18 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados + análise dirigida (JSON) |
 | [src/game/actors/progression/Experience.cpp](../../src/game/actors/progression/Experience.cpp) | 431 | active | GetDeathPenalty @ 45 (68) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/progression/LevelTable.h](../../src/game/actors/progression/LevelTable.h) | 155 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1461 | active | cCHARSTATUS::Main @ 352 (96) | 4 / 0 / 0 | manter-ate-evidencia |
@@ -451,8 +454,8 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/game/world/fields/Sod2.h](../../src/game/world/fields/Sod2.h) | 5 | header-not-translation-unit | — | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/TempskronCave.cpp](../../src/game/world/fields/TempskronCave.cpp) | 48 | active | ConfigureTempskronCave @ 5 (43) | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/TempskronCave.h](../../src/game/world/fields/TempskronCave.h) | 5 | header-not-translation-unit | — | 0 / 0 / 0 | manter-definicao-de-field |
-| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 5067 | active | GetItemAbsorb @ 2549 (390) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
-| [src/game/world/playsub.h](../../src/game/world/playsub.h) | 319 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
+| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 3745 | active | GetItemAbsorb @ 1568 (390) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/world/playsub.h](../../src/game/world/playsub.h) | 316 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/game/world/sinWarpGate.cpp](../../src/game/world/sinWarpGate.cpp) | 421 | active | cSINWARPGATE::LButtonDown @ 212 (87) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/sinWarpGate.h](../../src/game/world/sinWarpGate.h) | 85 | header-not-translation-unit | — | 3 / 0 / 0 | header-contrato-ou-dados |
 | [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 792 | active | smCHAR::RecvPlayData2 @ 35 (457) | 0 / 0 / 0 | candidato-a-extracao |
@@ -466,6 +469,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/network/transport/AreaServer.h](../../src/network/transport/AreaServer.h) | 11 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/network/transport/smwsock.cpp](../../src/network/transport/smwsock.cpp) | 3047 | active | smTransRecvThreadProc @ 286 (297) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/network/transport/smwsock.h](../../src/network/transport/smwsock.h) | 340 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados + análise dirigida (JSON) |
+| [src/persistence/characters/PotionRecordDecode.cpp](../../src/persistence/characters/PotionRecordDecode.cpp) | 120 | active | DecodeCompress_ItemPotion @ 47 (74) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/persistence/characters/record.cpp](../../src/persistence/characters/record.cpp) | 5919 | active | rsRECORD_DBASE::ResotrRecordData @ 1310 (902) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/persistence/characters/record.h](../../src/persistence/characters/record.h) | 347 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/platform/AtomicFile.h](../../src/platform/AtomicFile.h) | 19 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
@@ -685,6 +689,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/presentation/ui/sinMessageBox.h](../../src/presentation/ui/sinMessageBox.h) | 343 | header-not-translation-unit | — | 11 / 0 / 0 | header-contrato-ou-dados |
 | [src/presentation/ui/sinMsg.cpp](../../src/presentation/ui/sinMsg.cpp) | 891 | active | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/sinMsg.h](../../src/presentation/ui/sinMsg.h) | 376 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
+| [src/presentation/ui/text/ChatTextLayout.h](../../src/presentation/ui/text/ChatTextLayout.h) | 77 | header-not-translation-unit | WrapChatText @ 14 (63) | 0 / 0 / 0 | header-contrato-ou-dados + análise dirigida (JSON) |
 | [src/presentation/ui/text/FontImage.cpp](../../src/presentation/ui/text/FontImage.cpp) | 159 | active | DrawFontBackToTexture2D @ 48 (40) | 2 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/text/FontImage.h](../../src/presentation/ui/text/FontImage.h) | 16 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/presentation/ui/text/HoTextFile.cpp](../../src/presentation/ui/text/HoTextFile.cpp) | 105 | active | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -814,6 +819,8 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/shaders/hlsl/d3d11_ui.hlsl](../../src/render/shaders/hlsl/d3d11_ui.hlsl) | 1 | shader-not-translation-unit | register @ 1 (1) | 0 / 0 / 0 | shader |
 | [src/serialization/LegacyRecordData.cpp](../../src/serialization/LegacyRecordData.cpp) | 251 | active | Decode @ 152 (41) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/serialization/LegacyRecordData.h](../../src/serialization/LegacyRecordData.h) | 24 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
+| [src/serialization/ZeroRunCodec.cpp](../../src/serialization/ZeroRunCodec.cpp) | 113 | active | EecodeCompress @ 6 (56) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
+| [src/serialization/ZeroRunCodec.h](../../src/serialization/ZeroRunCodec.h) | 9 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/smLib3d/LegacyBinaryReader.h](../../src/smLib3d/LegacyBinaryReader.h) | 108 | header-not-translation-unit | LegacyBinaryReader @ 16 (12) | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/smLib3d/LegacyLoadContext.cpp](../../src/smLib3d/LegacyLoadContext.cpp) | 24 | active | LegacyLoadScope::LegacyLoadScope @ 13 (6) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/smLib3d/LegacyLoadContext.h](../../src/smLib3d/LegacyLoadContext.h) | 29 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
@@ -844,4 +851,3 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/smLib3d/smmatrix.cpp](../../src/smLib3d/smmatrix.cpp) | 1150 | active | D3DMath_QuaternionSlerp @ 555 (49) | 0 / 107 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/smLib3d/smmatrix.h](../../src/smLib3d/smmatrix.h) | 99 | header-not-translation-unit | — | 0 / 0 / 0 | header-contrato-ou-dados |
 | [src/smLib3d/smrend3d.h](../../src/smLib3d/smrend3d.h) | 375 | header-not-translation-unit | — | 45 / 0 / 0 | header-contrato-ou-dados |
-| [src/ui/ChatTextLayout.h](../../src/ui/ChatTextLayout.h) | 77 | header-not-translation-unit | WrapChatText @ 14 (63) | 0 / 0 / 0 | header-contrato-ou-dados + análise dirigida (JSON) |

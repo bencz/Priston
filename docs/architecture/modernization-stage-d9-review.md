@@ -275,3 +275,13 @@ compilou com -Wall/-Wextra e verificou a prontidão em cada varredura. Nenhum c�
 de runtime do cliente/servidor foi alterado na D9. A validação da D8 permanece
 registrada separadamente: build cliente/servidor, 42 CTest e 62 checagens MinGW.
 Não foram usados subagentes. Não há promessa de ganho sem medição integrada.
+
+## Subsequent status
+
+D8/D9 were approved, merged and pushed at `20251f4`. [D10](modernization-stage-d10.md)
+implements the appearance/catalog/preload/codec split and ChatTextLayout move.
+The 836-file figures above describe the D9 baseline; the current generated map
+contains 842 files. The user has reopened shadow stability: banner shadows
+tremble/form patches and jump with camera/player stationary. Investigation is
+separate from these mechanical changes; previous D3 acceptance is not proof that
+this newly reported case is resolved.

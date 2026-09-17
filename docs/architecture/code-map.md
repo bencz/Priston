@@ -10,15 +10,15 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
   de includes. Cobre `src/` e `Shared/`, sem TestEngine, OriginalSource ou SDKs.
 - [Revisão D9](modernization-stage-d9-review.md): divisões restantes, remoção DX7/8,
   pipeline, SIMD e avaliação de epoll/kqueue/IOCP.
-- [Triagem por arquivo](source-review.md): 836 registros e 55 análises dirigidas;
+- [Triagem por arquivo](source-review.md): 842 registros e 61 análises dirigidas;
   consultar um arquivo com `python3 tools/review_source_structure.py --file src/caminho.cpp`.
 - [Pipeline de renderização](render-pipeline.md): ordem real, barreiras,
   proprietários e pontos que ainda exigem investigação.
 - [Progresso das etapas](modernization-progress.md), [D4](modernization-stage-d4.md),
-  [D5](modernization-stage-d5.md), [D6](modernization-stage-d6.md), [D7](modernization-stage-d7.md) e [D8](modernization-stage-d8.md).
+  [D5](modernization-stage-d5.md), [D6](modernization-stage-d6.md), [D7](modernization-stage-d7.md) [D8](modernization-stage-d8.md) e [D10](modernization-stage-d10.md).
 
-O índice contém 836 arquivos nesta etapa: 299 unidades de compilação presentes
-no build Linux/OpenGL, 34 ausentes dessa configuração, 478 headers e 25 shaders.
+O índice contém 842 arquivos nesta etapa: 304 unidades de compilação presentes
+no build Linux/OpenGL, 34 ausentes dessa configuração, 479 headers e 25 shaders.
 Ausência do compile database **não significa código morto**: D3D11, outros
 sistemas operacionais e opções desabilitadas aparecem nessa categoria.
 Headers não são classificados como inativos. Includes são indícios lexicais,
@@ -58,7 +58,7 @@ não elimina automaticamente os chamadores da fachada de estados DX7/8 em
 | core | `core/CpuFeatures`, `core/diagnostics` e `Shared/src/Utils` | Detecção/dispatch de CPU, diagnóstico e utilitários; tipos e matemática ainda têm donos em platform/render/smLib3d |
 | platform | `platform/{sdl,posix,linux,windows,macos,win32_compat}` | Janela, entrada, arquivos, threads e serviços nativos; compatibilidade Win32 POSIX ainda existe |
 | assets/legacy | `smLib3d/LegacyBinaryReader.h`, `smRead3d.cpp`, `smObj3d.cpp`, `serialization/LegacyRecordData.cpp` | Layouts persistidos de largura fixa; separar codec de recurso em memória sem alterar formatos |
-| assets/models e animation | `assets/models/PatternCache.cpp` (smPATTERN), `render/scene/RenderMesh.cpp`, recursos ActorResources dos backends | Cache/vida útil do modelo, seleção, pose e paleta; shared_ptr de geometria não representa uma entidade |
+| assets/models e animation | `assets/models/{PatternCache,ModelPreload}.cpp` (smPATTERN), `render/scene/RenderMesh.cpp`, recursos ActorResources dos backends | Cache/vida útil do modelo, seleção, pose e paleta; shared_ptr de geometria não representa uma entidade |
 | assets/textures | `assets/textures/ImageDecode.cpp`, TextureCache/UiTextureCache dos backends, `smLib3d/smTexture.cpp` | Pixels decodificados, cache GPU e ponte com materiais existentes |
 | render/scene | `RenderSystem`, `SceneCommands`, `WorldFrameResources`, `ShadowFrameResources`, `ClipVolume`, `SkinnedBounds` | Captura imutável por frame, referências de geometria/textura, bounds e visibilidade |
 | render/passes | `WorldPass`, `SceneReplayPass`, `DirectionalShadowPass`, `PresentationPass` | Execução ordenada e transições; não avançam o relógio do mundo |
@@ -119,9 +119,14 @@ entrada extraídos estão em:
 | `presentation/ui/drawing/TextureDrawing.cpp` | Primitivas texturizadas e estados usados por vários produtores |
 
 As declarações públicas permanecem em `game/world/playsub.h` nesta etapa.
-A tabela de modelos tem uma única definição em playsub, via
-`game/actors/playmodel.h`; não incluir esse header em novos consumidores.
-O código remanescente ainda contém aparência, validação de itens e codecs.
+A D10 reduz playsub.cpp de 5.067 para 3.745 linhas e playmodel.h de 1.126
+para 18 linhas. O header agora declara as dez tabelas cuja única definição está
+em `game/actors/ActorModelCatalog.cpp`. Aparência está em `ActorAppearance.cpp`,
+preload em `assets/models/ModelPreload.cpp`, codecs genéricos em
+`serialization/ZeroRunCodec.{cpp,h}` e o decoder com efeitos sobre poções em
+`persistence/characters/PotionRecordDecode.cpp`. playsub.h encaminha o contrato
+do codec; o restante conserva validação de itens e eventos. ChatTextLayout.h
+agora pertence a `presentation/ui/text`; a pasta vazia `src/ui` foi removida.
 
 Antes de mexer em um símbolo: localizar chamadores com `rg`, conferir o target
 no índice, ler os condicionais e identificar quem destrói os recursos. Para

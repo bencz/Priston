@@ -1,4 +1,4 @@
-#include "ui/ChatTextLayout.h"
+#include "presentation/ui/text/ChatTextLayout.h"
 
 #include <stdexcept>
 

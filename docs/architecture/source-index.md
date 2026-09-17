@@ -211,6 +211,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/app/timer.h](../../src/app/timer.h) | 15 | header-not-translation-unit |  | app |
 | [src/assets/animation/HoAnimData.cpp](../../src/assets/animation/HoAnimData.cpp) | 446 | active | PristonAnimationImageBoundsTests, PristonClient, PristonServer | assets/animation |
 | [src/assets/animation/HoAnimData.h](../../src/assets/animation/HoAnimData.h) | 151 | header-not-translation-unit |  | assets/animation |
+| [src/assets/models/ModelPreload.cpp](../../src/assets/models/ModelPreload.cpp) | 478 | active | PristonClient, PristonServer | assets/models |
 | [src/assets/models/ModelRetirement.cpp](../../src/assets/models/ModelRetirement.cpp) | 147 | active | PristonClient, PristonServer | assets/models |
 | [src/assets/models/PatternCache.cpp](../../src/assets/models/PatternCache.cpp) | 248 | active | PristonClient, PristonServer | assets/models |
 | [src/assets/models/checkname.h](../../src/assets/models/checkname.h) | 81 | header-not-translation-unit |  | assets/models |
@@ -229,12 +230,14 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/core/text/STRCLASS.CPP](../../src/core/text/STRCLASS.CPP) | 921 | active | PristonClient, PristonServer | core/text |
 | [src/core/text/STRCLASS.H](../../src/core/text/STRCLASS.H) | 161 | header-not-translation-unit |  | core/text |
 | [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 425 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorAppearance.cpp](../../src/game/actors/ActorAppearance.cpp) | 765 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 441 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorGameplayState.h](../../src/game/actors/ActorGameplayState.h) | 32 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/ActorInternalState.h](../../src/game/actors/ActorInternalState.h) | 23 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 370 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 454 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorLoadingState.h](../../src/game/actors/ActorLoadingState.h) | 31 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/ActorModelCatalog.cpp](../../src/game/actors/ActorModelCatalog.cpp) | 1172 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 329 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3503 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/character.h](../../src/game/actors/character.h) | 1055 | header-not-translation-unit |  | game/actors |
@@ -242,7 +245,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 158 | header-not-translation-unit |  | game/actors/pets |
 | [src/game/actors/pets/PCBangPetSystem.cpp](../../src/game/actors/pets/PCBangPetSystem.cpp) | 1014 | active | PristonClient, PristonServer | game/actors/pets |
 | [src/game/actors/pets/PCBangPetSystem.h](../../src/game/actors/pets/PCBangPetSystem.h) | 181 | header-not-translation-unit |  | game/actors/pets |
-| [src/game/actors/playmodel.h](../../src/game/actors/playmodel.h) | 1126 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/playmodel.h](../../src/game/actors/playmodel.h) | 18 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/progression/Experience.cpp](../../src/game/actors/progression/Experience.cpp) | 431 | active | PristonClient, PristonServer | game/actors/progression |
 | [src/game/actors/progression/LevelTable.h](../../src/game/actors/progression/LevelTable.h) | 155 | header-not-translation-unit |  | game/actors/progression |
 | [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1461 | active | PristonClient, PristonServer | game/actors |
@@ -450,8 +453,8 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/world/fields/Sod2.h](../../src/game/world/fields/Sod2.h) | 5 | header-not-translation-unit |  | game/world/fields |
 | [src/game/world/fields/TempskronCave.cpp](../../src/game/world/fields/TempskronCave.cpp) | 48 | active | PristonClient, PristonServer | game/world/fields |
 | [src/game/world/fields/TempskronCave.h](../../src/game/world/fields/TempskronCave.h) | 5 | header-not-translation-unit |  | game/world/fields |
-| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 5067 | active | PristonClient, PristonServer | game/world |
-| [src/game/world/playsub.h](../../src/game/world/playsub.h) | 319 | header-not-translation-unit |  | game/world |
+| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 3745 | active | PristonClient, PristonServer | game/world |
+| [src/game/world/playsub.h](../../src/game/world/playsub.h) | 316 | header-not-translation-unit |  | game/world |
 | [src/game/world/sinWarpGate.cpp](../../src/game/world/sinWarpGate.cpp) | 421 | active | PristonClient, PristonServer | game/world |
 | [src/game/world/sinWarpGate.h](../../src/game/world/sinWarpGate.h) | 85 | header-not-translation-unit |  | game/world |
 | [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 792 | active | PristonClient, PristonServer | network/dispatch |
@@ -465,6 +468,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/network/transport/AreaServer.h](../../src/network/transport/AreaServer.h) | 11 | header-not-translation-unit |  | network/transport |
 | [src/network/transport/smwsock.cpp](../../src/network/transport/smwsock.cpp) | 3047 | active | PristonClient, PristonServer | network/transport |
 | [src/network/transport/smwsock.h](../../src/network/transport/smwsock.h) | 340 | header-not-translation-unit |  | network/transport |
+| [src/persistence/characters/PotionRecordDecode.cpp](../../src/persistence/characters/PotionRecordDecode.cpp) | 120 | active | PristonClient, PristonServer | persistence/characters |
 | [src/persistence/characters/record.cpp](../../src/persistence/characters/record.cpp) | 5919 | active | PristonClient, PristonServer | persistence/characters |
 | [src/persistence/characters/record.h](../../src/persistence/characters/record.h) | 347 | header-not-translation-unit |  | persistence/characters |
 | [src/platform/AtomicFile.h](../../src/platform/AtomicFile.h) | 19 | header-not-translation-unit |  | platform |
@@ -684,6 +688,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/ui/sinMessageBox.h](../../src/presentation/ui/sinMessageBox.h) | 343 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/sinMsg.cpp](../../src/presentation/ui/sinMsg.cpp) | 891 | active | PristonClient, PristonServer | presentation/ui |
 | [src/presentation/ui/sinMsg.h](../../src/presentation/ui/sinMsg.h) | 376 | header-not-translation-unit |  | presentation/ui |
+| [src/presentation/ui/text/ChatTextLayout.h](../../src/presentation/ui/text/ChatTextLayout.h) | 77 | header-not-translation-unit |  | presentation/ui/text |
 | [src/presentation/ui/text/FontImage.cpp](../../src/presentation/ui/text/FontImage.cpp) | 159 | active | PristonClient, PristonServer | presentation/ui/text |
 | [src/presentation/ui/text/FontImage.h](../../src/presentation/ui/text/FontImage.h) | 16 | header-not-translation-unit |  | presentation/ui/text |
 | [src/presentation/ui/text/HoTextFile.cpp](../../src/presentation/ui/text/HoTextFile.cpp) | 105 | active | PristonClient, PristonServer | presentation/ui/text |
@@ -813,6 +818,8 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/shaders/hlsl/d3d11_ui.hlsl](../../src/render/shaders/hlsl/d3d11_ui.hlsl) | 1 | shader-not-translation-unit |  | render/shaders/hlsl |
 | [src/serialization/LegacyRecordData.cpp](../../src/serialization/LegacyRecordData.cpp) | 251 | active | PristonClient, PristonLegacyRecordBoundaryTests, PristonServer | legacy/unassigned-review |
 | [src/serialization/LegacyRecordData.h](../../src/serialization/LegacyRecordData.h) | 24 | header-not-translation-unit |  | legacy/unassigned-review |
+| [src/serialization/ZeroRunCodec.cpp](../../src/serialization/ZeroRunCodec.cpp) | 113 | active | PristonClient, PristonServer | legacy/unassigned-review |
+| [src/serialization/ZeroRunCodec.h](../../src/serialization/ZeroRunCodec.h) | 9 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/smLib3d/LegacyBinaryReader.h](../../src/smLib3d/LegacyBinaryReader.h) | 108 | header-not-translation-unit |  | legacy/assets-render-review |
 | [src/smLib3d/LegacyLoadContext.cpp](../../src/smLib3d/LegacyLoadContext.cpp) | 24 | active | PristonEngine | legacy/assets-render-review |
 | [src/smLib3d/LegacyLoadContext.h](../../src/smLib3d/LegacyLoadContext.h) | 29 | header-not-translation-unit |  | legacy/assets-render-review |
@@ -843,4 +850,3 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/smLib3d/smmatrix.cpp](../../src/smLib3d/smmatrix.cpp) | 1150 | active | PristonEngine | legacy/assets-render-review |
 | [src/smLib3d/smmatrix.h](../../src/smLib3d/smmatrix.h) | 99 | header-not-translation-unit |  | legacy/assets-render-review |
 | [src/smLib3d/smrend3d.h](../../src/smLib3d/smrend3d.h) | 375 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/ui/ChatTextLayout.h](../../src/ui/ChatTextLayout.h) | 77 | header-not-translation-unit |  | legacy/unassigned-review |

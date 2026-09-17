@@ -27,7 +27,7 @@
 
 #include "presentation/ui/events/BellatraFontEffect.h"
 #include "Server/onserver.h"
-#include "ui/ChatTextLayout.h"
+#include "presentation/ui/text/ChatTextLayout.h"
 
 //######################################################################################
 //작 성 자 : 오 영 석
