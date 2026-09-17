@@ -497,6 +497,7 @@ namespace Render
 
 	void OpenGLStageRenderer::Shutdown()
 	{
+		constantCache_.Invalidate();
 		if(stageConstantsBuffer_)
 			glDeleteBuffers(1, &stageConstantsBuffer_);
 		stageConstantsBuffer_ = 0;
@@ -524,6 +525,14 @@ namespace Render
 			glDeleteProgram(skinnedProgram_);
 		}
 		skinnedProgram_ = 0;
+	}
+
+	void OpenGLStageRenderer::UpdateStageConstants(const StageShaderConstants &data)
+	{
+		if(constantCache_.Matches(data))
+			return;
+		UploadUniformBuffer(stageConstantsBuffer_, &data, sizeof(data), &statistics_);
+		constantCache_.Commit(data);
 	}
 
 	void OpenGLStageRenderer::Draw(OpenGLRenderBackend *context, const OpenGLMesh &mesh,
@@ -564,7 +573,7 @@ namespace Render
 				frameLights, nullptr, nullptr, &drawConstants);
 			drawConstants.alphaRef = 0.0f;
 			memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
+			UpdateStageConstants(drawConstants);
 			glDepthMask(depthWriteEnabled ? GL_TRUE : GL_FALSE);
 			SetBlendState(BlendMode::Opaque);
 			const void *indexOffset = nullptr;
@@ -624,7 +633,7 @@ namespace Render
 				if(!BindMaterialTextureStages(state, textures, &drawConstants,
 					boundTextures, &statistics_))
 					continue;
-				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
+				UpdateStageConstants(drawConstants);
 
 				const BlendMode blendMode = BatchBlendMode(batch);
 				if(blendMode != lastBlendMode)
@@ -665,7 +674,7 @@ namespace Render
 						lastBlendMode = BlendMode::Alpha;
 						++statistics_.pipelineStateChanges;
 					}
-					UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
+					UpdateStageConstants(drawConstants);
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
@@ -766,7 +775,7 @@ namespace Render
 				if(!BindMaterialTextureStages(state, textures, &drawConstants,
 					boundTextures, &statistics_))
 					continue;
-				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
+				UpdateStageConstants(drawConstants);
 
 				const BlendMode blendMode = BatchBlendMode(batch);
 				if(blendMode != lastBlendMode)
@@ -807,7 +816,7 @@ namespace Render
 						lastBlendMode = BlendMode::Alpha;
 						++statistics_.pipelineStateChanges;
 					}
-					UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
+					UpdateStageConstants(drawConstants);
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
@@ -851,8 +860,7 @@ namespace Render
 		{
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
-				sizeof(drawConstants), &statistics_);
+			UpdateStageConstants(drawConstants);
 			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh.IndexCount()),
 				GL_UNSIGNED_INT, nullptr);
 			++statistics_.shadowDraws;
@@ -871,8 +879,7 @@ namespace Render
 				return;
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
-				sizeof(drawConstants), &statistics_);
+			UpdateStageConstants(drawConstants);
 			const void *offset = reinterpret_cast<const void *>(
 				static_cast<std::size_t>(opaqueFirst) * sizeof(unsigned int));
 			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(opaqueCount),
@@ -915,8 +922,7 @@ namespace Render
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
 			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
 			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
-				sizeof(drawConstants), &statistics_);
+			UpdateStageConstants(drawConstants);
 			if(boundTexture != alphaTexture)
 			{
 				glActiveTexture(GL_TEXTURE0);
@@ -971,8 +977,7 @@ namespace Render
 				return;
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
-				sizeof(drawConstants), &statistics_);
+			UpdateStageConstants(drawConstants);
 			const void *offset = reinterpret_cast<const void *>(
 				static_cast<std::size_t>(opaqueFirst) * sizeof(unsigned int));
 			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(opaqueCount),
@@ -1013,8 +1018,7 @@ namespace Render
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
 			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
 			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
-				sizeof(drawConstants), &statistics_);
+			UpdateStageConstants(drawConstants);
 			if(boundTexture != alphaTexture)
 			{
 				glActiveTexture(GL_TEXTURE0);

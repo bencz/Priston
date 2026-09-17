@@ -3,6 +3,8 @@
 #include <d3d11.h>
 #include <vector>
 
+#include "render/resources/ConstantBufferCache.h"
+
 #include "render/backends/d3d11/D3D11Mesh.h"
 #include "render/scene/ShadowBatchState.h"
 #include "render/scene/WorldBatchState.h"
@@ -70,6 +72,8 @@ namespace Render
 
 	private:
 	  DrawStatistics statistics_;
+	  ConstantBufferCache<StageShaderConstants> constantCache_;
+	  bool UpdateStageConstants(ID3D11DeviceContext *context, const StageShaderConstants &data);
 	  bool VisibleBatch(const MeshBatch &batch, const StageShaderConstants &constants)
 	  {
 		  ++statistics_.testedBatches;

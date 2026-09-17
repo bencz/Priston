@@ -112,3 +112,20 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(source-migration-checker PROPERTIES
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 endif()
+
+add_executable(PristonConstantBufferCacheTests
+    "${PROJECT_SOURCE_DIR}/tests/ConstantBufferCacheTests.cpp")
+target_include_directories(PristonConstantBufferCacheTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+add_test(NAME constant-buffer-cache COMMAND PristonConstantBufferCacheTests)
+
+if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    add_executable(PristonStageUniformUploadTests
+        "${PROJECT_SOURCE_DIR}/tests/StageUniformUploadTests.cpp")
+    target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME stage-uniform-uploads COMMAND PristonStageUniformUploadTests)
+    set_tests_properties(stage-uniform-uploads PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+endif()
