@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <utility>
+#include "core/diagnostics/Log.h"
 
 namespace Priston
 {
@@ -225,6 +226,32 @@ namespace Render
 #endif
 		}
 		pendingShadowFrameValid_ = false;
+		static const bool traceSolarShadows = std::getenv("PRISTON_SHADOW_TRACE") != nullptr;
+		if(traceSolarShadows)
+		{
+			using Clock = std::chrono::steady_clock;
+			static Clock::time_point nextTrace{};
+			static float previousMatrix[16]{};
+			const auto now = Clock::now();
+			if(now >= nextTrace)
+			{
+				nextTrace = now + std::chrono::seconds(5);
+				float matrixDelta = 0.0f;
+				for(unsigned int element = 0; element < 16; ++element)
+					matrixDelta = std::max(matrixDelta,
+						std::fabs(shadowMatrices_[0][element] - previousMatrix[element]));
+				std::copy(shadowMatrices_[0], shadowMatrices_[0] + 16, previousMatrix);
+				const auto &stats = stageRenderer_.Statistics();
+				Log::getInstance()->output(LOG_DEBUG,
+					"Shadow replay: frame=%llu sun=(%.6f,%.6f,%.6f) cascades=%llu draws=%llu stages=%zu actors=%zu matrixDelta=%.9g",
+					static_cast<unsigned long long>(renderFrameIndex_),
+					pendingShadowFrame_.lightDirection[0], pendingShadowFrame_.lightDirection[1],
+					pendingShadowFrame_.lightDirection[2],
+					static_cast<unsigned long long>(stats.shadowCascadesUpdated),
+					static_cast<unsigned long long>(stats.shadowDraws),
+					stageShadowSubmissions_.size(), actorShadowSubmissions_.size(), matrixDelta);
+			}
+		}
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();

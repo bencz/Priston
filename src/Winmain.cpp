@@ -6,6 +6,8 @@
 #include <ZMOUSE.H>
 #include <process.h>
 #include <chrono>
+#include <cstdlib>
+#include "core/diagnostics/Log.h"
 #include <thread>
 
 #include "common.h"
@@ -4471,6 +4473,25 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smSetRuntimeRendLightVect(resolvedLightDirection.x,
 		resolvedLightDirection.y, resolvedLightDirection.z);
 	renderDevice.SetDirectionalShadowFrame(&directionalShadow);
+	// Opt-in presentation diagnostics; never changes the game clock or sunlight.
+	static const bool traceSolarShadows = std::getenv("PRISTON_SHADOW_TRACE") != nullptr;
+	if(traceSolarShadows)
+	{
+		using Clock = std::chrono::steady_clock;
+		static Clock::time_point nextTrace{};
+		const auto now = Clock::now();
+		if(now >= nextTrace)
+		{
+			nextTrace = now + std::chrono::seconds(5);
+			Log::getInstance()->output(LOG_DEBUG,
+				"Shadow clock: minutes=%.3f worldMinute=%u enabled=%d sun=(%.6f,%.6f,%.6f) strength=%.3f",
+				GetInterpolatedGameTimeOfDayMinutes(), static_cast<unsigned int>(dwGameWorldTime),
+				directionalShadow.enabled ? 1 : 0,
+				directionalShadow.lightDirection[0], directionalShadow.lightDirection[1],
+				directionalShadow.lightDirection[2], directionalShadow.strength);
+		}
+	}
+
 
 	smRender.DeviceRendMode = FALSE;
 	renderDevice.BeginScene();

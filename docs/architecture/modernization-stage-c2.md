@@ -72,3 +72,29 @@ or 144 FPS at the required actor count. No fullscreen client was launched.
 Local logs: `/tmp/priston-stage-c2-build.log`,
 `/tmp/priston-stage-c2-tests.log`, `/tmp/priston-stage-c2-mingw.log`, and
 `/tmp/priston-stage-c2-nvidia-tests.log`.
+
+## Follow-up: reported stationary solar shadows
+
+Gameplay feedback reported stationary shadows on buildings, trees and actors.
+The new `solar-shadow-replay` fixture uses `ModernRenderSystem`, submits an
+unchanged caster over three frames, and exercises the game's null-frame marker
+before EndFrame. Equal sun directions yield identical depth maps; reversing the
+sun direction changes the captured depth. It also checks all three cascades were
+updated and casters were drawn. This passes on software Mesa and the GTX 1050 Ti.
+It does not reproduce the reported gameplay issue or establish its cause.
+
+The existing solar resolver clamps its arc at 20:00 although outdoor shadow
+enablement continues until 23:00. That pre-C2 behavior is a possible explanation,
+not a confirmed diagnosis, and has not been changed.
+
+For a real-game reproduction, run from `bin/Client`:
+
+```sh
+PRISTON_SHADOW_TRACE=1 ./PristonClient > /tmp/priston-shadow-trace.log 2>&1
+```
+
+Every five seconds the opt-in trace records game minutes, solar direction and
+enablement, then the replay frame, direction, cascade/draw counts, casters and
+the first cascade matrix's maximum change since the previous log. No file
+configuration, game-time authority or presentation rules are changed. The
+existing window settings apply; this command does not request fullscreen.

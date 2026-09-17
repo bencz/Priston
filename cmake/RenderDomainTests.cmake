@@ -11,6 +11,15 @@ endif()
 add_test(NAME shadow-batch-state COMMAND PristonShadowBatchStateTests)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    add_executable(PristonSolarShadowReplayTests
+        "${PROJECT_SOURCE_DIR}/tests/SolarShadowReplayTests.cpp")
+    target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME solar-shadow-replay COMMAND PristonSolarShadowReplayTests)
+    set_tests_properties(solar-shadow-replay PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonSkinnedSnapshotTests
         "${PROJECT_SOURCE_DIR}/tests/SkinnedSnapshotTests.cpp")
     target_link_libraries(PristonSkinnedSnapshotTests PRIVATE PristonEngine)
