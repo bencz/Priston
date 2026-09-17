@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include "render/scene/SkinnedBounds.h"
 #include "render/backends/opengl/OpenGLSkinnedGeometry.h"
 
 #include "render/backends/opengl/OpenGLHeaders.h"
@@ -99,6 +100,7 @@ namespace Render
 	  GLuint skinnedIndexBuffer_;
 	  unsigned int skinnedIndexCount_;
 	  std::vector<MeshBatch> skinnedBatches_;
+	  SkinnedBounds skinnedBounds_;
 	  std::vector<smOBJ3D *> bones_;
 	  std::vector<float> paletteData_;
 	  std::vector<ActorBoneLighting> boneLighting_;

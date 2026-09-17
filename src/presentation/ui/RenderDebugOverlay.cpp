@@ -167,6 +167,19 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
     y = DrawRenderDebugText(hdc, x, y, width, line);
 
     char constantBytes[40] = {};
+    std::snprintf(line, sizeof(line), "Actors: %llu submissions | %llu skinned draws | shadow cull %llu/%llu",
+        static_cast<unsigned long long>(diagnostics.actorSubmissions),
+        static_cast<unsigned long long>(diagnostics.skinnedDraws),
+        static_cast<unsigned long long>(diagnostics.skinnedShadowRejected),
+        static_cast<unsigned long long>(diagnostics.skinnedShadowTested));
+    y = DrawRenderDebugText(hdc, x, y, width, line);
+    if(diagnostics.actorTimingsValid)
+    {
+        std::snprintf(line, sizeof(line), "Actor CPU (last frame): prepare %.2f ms | capture %.2f ms",
+            diagnostics.actorPrepareMs, diagnostics.actorCaptureMs);
+        y = DrawRenderDebugText(hdc, x, y, width, line);
+    }
+
     char paletteBytes[40] = {};
     char textureBytes[40] = {};
     FormatBytes(constantBytes, sizeof(constantBytes), diagnostics.constantBytes, "KiB", 1024.0);

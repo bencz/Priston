@@ -84,6 +84,7 @@ namespace Render
 		animatedBatchIndices_.clear();
 		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
+		skinnedBounds_.Clear();
 		bones_.clear();
 		paletteData_.clear();
 		boneLighting_.clear();
@@ -115,6 +116,7 @@ namespace Render
 		paletteOverflow_ = false;
 		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
+		skinnedBounds_.Clear();
 		bones_.clear();
 		paletteData_.clear();
 		boneLighting_.clear();
@@ -125,6 +127,7 @@ namespace Render
 		if(!BuildSkinnedMeshSource(pattern, selection, &vertices, &indices,
 			&skinnedBatches_, &bones_, &paletteOverflow_))
 			return false;
+		skinnedBounds_.Build(vertices, indices, skinnedBatches_);
 
 		std::uint32_t vertexByteWidth = 0;
 		std::uint32_t indexByteWidth = 0;
@@ -194,6 +197,7 @@ namespace Render
 			BuildActorBoneLighting(bones_[b]->mWorld, bones_[b]->mLocal,
 				lightDirection, &boneLighting_[b]);
 		}
+		skinnedBounds_.Update(paletteData_, skinnedBatches_);
 	}
 
 	bool D3D11ActorResources::Update(

@@ -106,6 +106,7 @@ namespace Render
 		stageRenderer_.ResetStatistics();
 		stageSubmissions_ = 0;
 		actorSubmissions_ = 0;
+		actorPrepareMs_ = actorCaptureMs_ = 0;
 		statisticsFrameStart_ = std::chrono::steady_clock::now();
 		if(!backend_.BeginFrame())
 			return false;
@@ -273,6 +274,13 @@ namespace Render
 		completed.constantUpdates = completedStats.constantBufferUpdates;
 		completed.constantBytes = completedStats.constantBufferBytes;
 		completed.paletteBytes = completedStats.actorPaletteBytes;
+		completed.actorTimingsValid = frameMetrics_.Enabled();
+		completed.actorPrepareMs = actorPrepareMs_;
+		completed.actorCaptureMs = actorCaptureMs_;
+		completed.actorSubmissions = actorSubmissions_;
+		completed.skinnedDraws = completedStats.skinnedDraws;
+		completed.skinnedShadowTested = completedStats.skinnedShadowTested;
+		completed.skinnedShadowRejected = completedStats.skinnedShadowRejected;
 		completed.textureBytes = textureCache_.ResidentBytes();
 		completed.width = width;
 		completed.height = height;

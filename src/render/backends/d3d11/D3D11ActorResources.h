@@ -3,6 +3,7 @@
 #include <d3d11.h>
 #include <vector>
 #include <memory>
+#include "render/scene/SkinnedBounds.h"
 #include "render/backends/d3d11/D3D11SkinnedGeometry.h"
 
 #include "render/backends/d3d11/D3D11Mesh.h"
@@ -100,6 +101,7 @@ namespace Render
 	  ID3D11Buffer *skinnedIndexBuffer_;
 	  unsigned int skinnedIndexCount_;
 	  std::vector<MeshBatch> skinnedBatches_;
+	  SkinnedBounds skinnedBounds_;
 	  std::vector<smOBJ3D *> bones_;
 	  std::vector<float> paletteData_;
 	  std::vector<ActorBoneLighting> boneLighting_;

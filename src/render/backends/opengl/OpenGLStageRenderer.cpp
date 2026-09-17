@@ -714,30 +714,34 @@ namespace Render
 		if(boneCount > static_cast<int>(kMaxSkinningBones))
 			boneCount = static_cast<int>(kMaxSkinningBones);
 
-		glEnable(GL_DEPTH_TEST);
-		glDepthFunc(GL_LEQUAL);
-		glUseProgram(skinnedProgram_);
-		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
-		{
-			glActiveTexture(GL_TEXTURE0 + 8 + cascade);
-			glBindTexture(GL_TEXTURE_2D, shadowTextures_[cascade]);
-		}
-		glActiveTexture(GL_TEXTURE0);
-		UploadUniformBuffer(bonePaletteBuffer_, palette,
-			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
-		UploadUniformBuffer(actorLightingBuffer_, boneLighting,
-			static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)), &statistics_, true);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
 		StageShaderConstants actorConstants = constants;
-		statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-		statistics_.pointLightsSelected += SelectBatchPointLights(
-			frameLights, nullptr, worldAnchor, &actorConstants);
-		glFrontFace(GL_CCW);
-		glCullFace(GL_BACK);
+		bool prepared = false;
+		auto prepare = [&]()
+		{
+			glEnable(GL_DEPTH_TEST);
+			glDepthFunc(GL_LEQUAL);
+			glUseProgram(skinnedProgram_);
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			{
+				glActiveTexture(GL_TEXTURE0 + 8 + cascade);
+				glBindTexture(GL_TEXTURE_2D, shadowTextures_[cascade]);
+			}
+			glActiveTexture(GL_TEXTURE0);
+			UploadUniformBuffer(bonePaletteBuffer_, palette,
+				static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
+			UploadUniformBuffer(actorLightingBuffer_, boneLighting,
+				static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)), &statistics_, true);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
+			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+			statistics_.pointLightsSelected += SelectBatchPointLights(
+				frameLights, nullptr, worldAnchor, &actorConstants);
+			glFrontFace(GL_CCW);
+			glCullFace(GL_BACK);
 
-		glBindVertexArray(vertexArray);
+			glBindVertexArray(vertexArray);
+		};
 
 		GLuint boundTextures[kMaxMaterialTextureStages];
 		for(GLuint &texture : boundTextures)
@@ -775,6 +779,12 @@ namespace Render
 					continue;
 				}
 
+				if(!prepared)
+				{
+					prepare();
+					prepared = true;
+				}
+
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
@@ -809,6 +819,7 @@ namespace Render
 
 				const void *indexOffset = (const void *)((size_t)batch.firstIndex * sizeof(unsigned int));
 				++statistics_.submittedDraws;
+				++statistics_.skinnedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 
@@ -825,12 +836,14 @@ namespace Render
 					ConfigureShadowReceiver(BlendMode::Alpha, actorConstants, drawConstants);
 					UpdateStageConstants(drawConstants);
 					++statistics_.submittedDraws;
+					++statistics_.skinnedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
 					glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 				}
 			}
 		}
 
+		if(!prepared) return;
 		glDepthMask(GL_TRUE);
 		glDisable(GL_CULL_FACE);
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
@@ -963,18 +976,23 @@ namespace Render
 			return;
 		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
 
-		glUseProgram(skinnedShadowProgram_);
-		UploadUniformBuffer(bonePaletteBuffer_, palette,
-			static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
-		glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
-		glBindVertexArray(vertexArray);
-		glDisable(GL_BLEND);
-		glDisable(GL_CULL_FACE);
-		glEnable(GL_DEPTH_TEST);
-		glDepthMask(GL_TRUE);
-		glEnable(GL_POLYGON_OFFSET_FILL);
-		glPolygonOffset(1.0f, 1.0f);
+		bool prepared = false;
+		auto prepare = [&]()
+		{
+			glUseProgram(skinnedShadowProgram_);
+			UploadUniformBuffer(bonePaletteBuffer_, palette,
+				static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+			glBindVertexArray(vertexArray);
+			glDisable(GL_BLEND);
+			glDisable(GL_CULL_FACE);
+			glEnable(GL_DEPTH_TEST);
+			glDepthMask(GL_TRUE);
+			glEnable(GL_POLYGON_OFFSET_FILL);
+			glPolygonOffset(1.0f, 1.0f);
+		};
+		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		GLuint boundTexture = ~GLuint(0);
 
 		unsigned int opaqueFirst = 0;
@@ -1004,6 +1022,19 @@ namespace Render
 				? &(*batchTextures)[index] : nullptr;
 			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
 				continue;
+			++statistics_.skinnedShadowTested;
+			if(!clipVolume.Intersects(batch))
+			{
+				++statistics_.skinnedShadowRejected;
+				continue;
+			}
+			if(shadowBatch.alphaTest && !textures->stages[shadowBatch.alphaStage])
+				continue;
+			if(!prepared)
+			{
+				prepare();
+				prepared = true;
+			}
 			const bool alphaTest = shadowBatch.alphaTest;
 			if(!alphaTest)
 			{
@@ -1043,6 +1074,7 @@ namespace Render
 		}
 		flushOpaque();
 
+		if(!prepared) return;
 		glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);

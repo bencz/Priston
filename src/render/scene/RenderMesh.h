@@ -194,6 +194,8 @@ namespace Render
 		std::uint64_t constantBufferBytes = 0;
 		std::uint64_t actorPaletteUpdates = 0;
 		std::uint64_t actorPaletteBytes = 0;
+		std::uint64_t skinnedDraws = 0;
+		std::uint64_t skinnedShadowTested = 0, skinnedShadowRejected = 0;
 		std::uint64_t textureBindings = 0;
 		std::uint64_t pipelineStateChanges = 0;
 		std::uint64_t shadowCascadesUpdated = 0;

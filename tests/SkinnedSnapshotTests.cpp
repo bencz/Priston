@@ -2,6 +2,7 @@
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 
 #include <cstdio>
+#include <algorithm>
 #include <stdexcept>
 
 class smCHAR;
@@ -70,6 +71,31 @@ namespace
 		const GLuint indexBuffer = snapshot->indexBuffer;
 		Require(IsVertexArray(vertexArray) && IsBuffer(vertexBuffer) && IsBuffer(indexBuffer),
 			"skinned geometry was not uploaded");
+		const MeshBatch capturedBounds = resource.SkinnedBatches().front();
+		Require(capturedBounds.hasBounds, "real actor resource did not calculate pose bounds");
+		for(int pose = 0; pose < 4; ++pose)
+		{
+			position = { (10 + pose) * fONE, -pose * fONE, 2 * pose * fONE };
+			angle.y = pose * 256;
+			resource.SetRenderScale(pose + 1.0f);
+			Require(resource.Update(&backend, &backend, pattern, selection, position, angle,
+				lightDirection, nullptr, nullptr, 0, nullptr), "actor pose update failed");
+			Require(resource.CaptureSkinnedGeometry() == snapshot, "pose update rebuilt static geometry");
+			const auto& batch = resource.SkinnedBatches().front();
+			Require(batch.hasBounds, "changed pose lost its bounds");
+			const float* matrix = resource.PaletteData();
+			for(int vertex = 0; vertex < 3; ++vertex)
+				for(int axis = 0; axis < 3; ++axis)
+				{
+					float value = matrix[12 + axis];
+					if(vertex == 1) value += matrix[axis];
+					if(vertex == 2) value += matrix[4 + axis];
+					Require(value >= batch.boundsMin[axis] && value <= batch.boundsMax[axis],
+						"resource pose bounds did not follow translation/rotation/scale");
+				}
+		}
+		Require(!std::equal(capturedBounds.boundsMin, capturedBounds.boundsMin + 3,
+			resource.SkinnedBatches().front().boundsMin), "pose cache retained the original bounds");
 
 		resource.Shutdown();
 		Require(IsVertexArray(vertexArray) && IsBuffer(vertexBuffer) && IsBuffer(indexBuffer),
