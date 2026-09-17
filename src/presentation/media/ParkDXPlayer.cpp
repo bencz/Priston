@@ -1,6 +1,7 @@
 #include "presentation/media/ParkDXPlayer.h"
 
 #include "platform/Platform.h"
+#include "platform/sdl/SubsystemLease.h"
 #include "compat/render/GameRenderDevice.h"
 
 #include <SDL.h>
@@ -87,6 +88,7 @@ struct CParkPlayer::Impl
     int videoStream = -1;
     int audioStream = -1;
 
+    Priston::Platform::SdlSubsystemLease audioSubsystem{SDL_INIT_AUDIO};
     SDL_AudioDeviceID audioDevice = 0;
     std::thread decodeThread;
     std::atomic<bool> stopRequested{false};
@@ -159,7 +161,7 @@ struct CParkPlayer::Impl
     {
         if(!audioCodec)
             return false;
-        if((SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO) == 0 && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+        if(!audioSubsystem.Acquire())
         {
             std::fprintf(stderr, "Park player: cannot initialize SDL audio: %s\n", SDL_GetError());
             return false;
@@ -176,6 +178,7 @@ struct CParkPlayer::Impl
         if(audioDevice == 0)
         {
             std::fprintf(stderr, "Park player: cannot open SDL audio device: %s\n", SDL_GetError());
+            audioSubsystem.Reset();
             return false;
         }
         return true;
@@ -189,6 +192,7 @@ struct CParkPlayer::Impl
             SDL_CloseAudioDevice(audioDevice);
             audioDevice = 0;
         }
+        audioSubsystem.Reset();
         swr_free(&resampler);
         av_channel_layout_uninit(&resamplerInputLayout);
         resamplerInputFormat = AV_SAMPLE_FMT_NONE;

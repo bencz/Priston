@@ -1,6 +1,7 @@
 #include "Dxwav.h"
 
 #include "platform/Platform.h"
+#include "platform/sdl/SubsystemLease.h"
 
 #include <SDL.h>
 
@@ -243,14 +244,15 @@ float ReadSample(const SoundBuffer &buffer, std::size_t frame, std::size_t outpu
 class AudioMixer
 {
 public:
+	~AudioMixer() { Shutdown(); }
+
 	bool Initialize()
 	{
 		if (device_ != 0)
 		{
 			return true;
 		}
-		ownsAudioSubsystem_ = (SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO) == 0;
-		if (ownsAudioSubsystem_ && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+		if (!audioSubsystem_.Acquire())
 		{
 			return false;
 		}
@@ -265,11 +267,7 @@ public:
 		device_ = SDL_OpenAudioDevice(nullptr, 0, &requested, &output_, 0);
 		if (device_ == 0)
 		{
-			if (ownsAudioSubsystem_)
-			{
-				SDL_QuitSubSystem(SDL_INIT_AUDIO);
-				ownsAudioSubsystem_ = false;
-			}
+			audioSubsystem_.Reset();
 			return false;
 		}
 		SDL_PauseAudioDevice(device_, 0);
@@ -293,11 +291,7 @@ public:
 			SDL_CloseAudioDevice(device_);
 			device_ = 0;
 		}
-		if (ownsAudioSubsystem_)
-		{
-			SDL_QuitSubSystem(SDL_INIT_AUDIO);
-			ownsAudioSubsystem_ = false;
-		}
+		audioSubsystem_.Reset();
 	}
 
 	bool LoadSlot(std::size_t slot, SoundBuffer buffer)
@@ -623,7 +617,7 @@ private:
 
 	SDL_AudioDeviceID device_ = 0;
 	SDL_AudioSpec output_{};
-	bool ownsAudioSubsystem_ = false;
+	Priston::Platform::SdlSubsystemLease audioSubsystem_{SDL_INIT_AUDIO};
 	std::array<SoundBuffer, NUM_SOUNDS> buffers_{};
 	std::array<Playback, NUM_SOUNDS> voices_{};
 	SoundBuffer bgm_{};

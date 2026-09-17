@@ -2,6 +2,11 @@ if(NOT BUILD_TESTING)
     return()
 endif()
 
+add_executable(PristonSdlSubsystemLifetimeTests "${PROJECT_SOURCE_DIR}/tests/SdlSubsystemLifetimeTests.cpp")
+target_compile_definitions(PristonSdlSubsystemLifetimeTests PRIVATE SDL_MAIN_HANDLED=1)
+target_link_libraries(PristonSdlSubsystemLifetimeTests PRIVATE PristonSdlRuntime)
+add_test(NAME sdl-subsystem-lifetime COMMAND PristonSdlSubsystemLifetimeTests)
+
 add_executable(PristonLegacyAseMemoryTests "${PROJECT_SOURCE_DIR}/tests/LegacyAseMemoryTests.cpp")
 target_link_libraries(PristonLegacyAseMemoryTests PRIVATE
     PristonEngine PristonSharedSupport)

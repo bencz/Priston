@@ -76,7 +76,7 @@ function(priston_add_game_executable target role)
         PristonEngine
         PristonSharedSupport
         Threads::Threads
-        SDL2::SDL2)
+        PristonSdlRuntime)
     target_compile_definitions(${target} PRIVATE SDL_MAIN_HANDLED=1)
     if(MSVC)
         target_compile_options(${target} PRIVATE

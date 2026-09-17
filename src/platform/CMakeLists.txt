@@ -4,6 +4,10 @@ add_library(PristonPlatform STATIC
     common/Http.cpp
     common/ServerConsole.cpp)
 
+add_library(PristonSdlRuntime INTERFACE)
+target_include_directories(PristonSdlRuntime INTERFACE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonSdlRuntime INTERFACE SDL2::SDL2)
+
 if(WIN32)
     target_sources(PristonPlatform PRIVATE
         windows/AtomicFile.cpp
