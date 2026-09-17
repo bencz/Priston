@@ -77,7 +77,7 @@ linha de origem, tamanho e SHA-256 de cada bloco, além dos macros movidos.
 Não há ganho de FPS atribuído a esta reorganização. Validação em jogo ainda deve
 cobrir seleção/login, movimento, troca de equipamentos/modelos, animações/fala,
 sombras, efeitos, barras e itens no chão, incluindo expiração e carregamento.
-A D6 aguarda essa aprovação antes de merge.
+A D6 foi aprovada pelo usuário e integrada/publicada na main no merge `f28c3f5`.
 
 ## Próxima fronteira
 

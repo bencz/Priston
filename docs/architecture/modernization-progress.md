@@ -23,7 +23,11 @@ skill modules, and removes empty source directories plus the user-deleted
 smtoase experiment. D4/D5 were approved, merged and pushed to main at `9c1aec0`.
 [D6](modernization-stage-d6.md) mechanically extracts loading, lifecycle, equipment,
 movement, animation, presentation and world-item methods from character.cpp into
-nine units. It is pending gameplay approval before merge.
+nine units. D6 was approved, merged and pushed at `f28c3f5`.
+[D7](modernization-stage-d7.md) extracts 39 actor combat/skill/message/clan
+functions into 11 units, reduces character.cpp to 3,503 lines and removes the
+six obsolete Visual Studio project/solution/filter files. Gameplay approval
+for D7 is pending.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |

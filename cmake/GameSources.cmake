@@ -2,6 +2,17 @@
 # Both game executables compile these units with their existing role definitions.
 # New sources must be assigned deliberately; keep optional voice membership below.
 set(PRISTON_ORIGINAL_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/game/combat/ActorAttack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/combat/ActorAttackEvents.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/combat/ActorAttackMessages.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/skills/ActorSkillActivation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/skills/ActorSkillEvents.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/skills/MonsterSkillExecution.cpp"
+    "${PROJECT_SOURCE_DIR}/src/network/protocol/ActorPlayBuffers.cpp"
+    "${PROJECT_SOURCE_DIR}/src/network/protocol/ActorPlaySend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/network/dispatch/ActorPlayReceive.cpp"
+    "${PROJECT_SOURCE_DIR}/src/network/protocol/ActorInfoMessages.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/social/clan/ActorClan.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorLoading.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorLifecycle.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorEquipment.cpp"

@@ -1,0 +1,368 @@
+{
+  "base_commit": "3800dd3",
+  "source_sha256": "2e87f16b8027e97f04bca0590a743843736ddcb8a109ca8e78bc424ae7459df4",
+  "blocks": [
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttack.cpp",
+      "symbol": "GetResistancePower",
+      "start_line": 117,
+      "bytes": 254,
+      "sha256": "bba9b54a973fd929dfa71e2d9ca8bb4484086aa8ebdafaaf2f3e85dda7b97081"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttack.cpp",
+      "symbol": "smCHAR::CheckShootingTest_LastAttackTime",
+      "start_line": 450,
+      "bytes": 200,
+      "sha256": "e16eca0402fe700c43d158e467594b14343871df2bd4d845bc0d66b7a3521bc6"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttack.cpp",
+      "symbol": "smCHAR::CheckShootingTest",
+      "start_line": 459,
+      "bytes": 1571,
+      "sha256": "ebee0e2529a1084b922058dd381f349bd4018e6a6438ce0bcd9301965c4230ff"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttack.cpp",
+      "symbol": "smCHAR::ShootingMain",
+      "start_line": 541,
+      "bytes": 5524,
+      "sha256": "a0769050a591a35b70f0ece194f2977e1394b984619c99c984e2f99a562c3831"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttack.cpp",
+      "symbol": "smCHAR::PlayAttack",
+      "start_line": 4854,
+      "bytes": 19985,
+      "sha256": "a165a9f75b958a7b3aaf92f1986fcecf3e25ae5e9ba3872cdfecc41928e4b0a4"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttack.cpp",
+      "symbol": "smCHAR::PlayAttackFromPosi",
+      "start_line": 11558,
+      "bytes": 1309,
+      "sha256": "42aee23a5f65364a9ba62de895e4633be913347dc9fc1141131fc59118ceebc9"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackEvents.cpp",
+      "symbol": "smCHAR::EventAttack",
+      "start_line": 786,
+      "bytes": 32480,
+      "sha256": "fc0dc3d2d7c39ad49cc64ae2ce3a2e11adf8a40bac58c50dc78440b6f27236d8"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackMessages.cpp",
+      "symbol": "smCHAR::GetAttackTrans_XorCode",
+      "start_line": 4817,
+      "bytes": 163,
+      "sha256": "b90b2c28889abc5bac713c2515c54fd05686e6e23e74035fe9f0e213a51b4334"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackMessages.cpp",
+      "symbol": "smCHAR::ResetAttackTrans",
+      "start_line": 4824,
+      "bytes": 95,
+      "sha256": "56a4b679c3cd09a86ecb622139a181ac16761e32f6bc4a8c2229d13af43b2d12"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackMessages.cpp",
+      "symbol": "smCHAR::XorAttackTrans",
+      "start_line": 4832,
+      "bytes": 341,
+      "sha256": "6495ab4845ac25dcca87eecb8f0add85b5011b9a611533029fff0b017a09c7c0"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackMessages.cpp",
+      "symbol": "smCHAR::SendTransAttack",
+      "start_line": 11010,
+      "bytes": 17867,
+      "sha256": "a67e8ad44c222c1cefc4cfcef3117670d221878969c7abc70e0d211d1e2fb3a8"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackMessages.cpp",
+      "symbol": "Ptect_IncAttackCount",
+      "start_line": 11648,
+      "bytes": 702,
+      "sha256": "5561989eba8d6b097deb06ce415259055726c958137747d6693f8753f36721de"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/combat/ActorAttackMessages.cpp",
+      "symbol": "Ptect_GetAttackCount",
+      "start_line": 11684,
+      "bytes": 181,
+      "sha256": "d239c288b4796d19d62297dcc2781f94428b2cdee3aaa5efdd4dca1932ea9a2b"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/ActorSkillActivation.cpp",
+      "symbol": "smCHAR::ChargingSkill",
+      "start_line": 753,
+      "bytes": 775,
+      "sha256": "5065eacaa4bf6fad74ff33b3b07a51bb004e67ac7095d5e06ee5e928668ffd27"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/ActorSkillActivation.cpp",
+      "symbol": "smCHAR::BeginSkill",
+      "start_line": 7479,
+      "bytes": 17258,
+      "sha256": "b952521330f77a06e4fa0502d402b20883e3f729357685f789c1ef1269e5ea6e"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/ActorSkillActivation.cpp",
+      "symbol": "smCHAR::EndSkill",
+      "start_line": 9131,
+      "bytes": 1381,
+      "sha256": "2eb230dd3525ce88534c5f4715e275da692a413d09d1d8c60ba48473658b80c4"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/ActorSkillEvents.cpp",
+      "symbol": "smCHAR::EventSkill",
+      "start_line": 9182,
+      "bytes": 51315,
+      "sha256": "dd202e029be54285d57eb69d47dac93a6dd9ca832b4c5c3b139da6f28309e032"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/MonsterSkillExecution.cpp",
+      "symbol": "smCHAR::BeginAttack_Monster",
+      "start_line": 8075,
+      "bytes": 914,
+      "sha256": "8ff9f34018ee5c88a7898e623775af9d8f7e8ff07944ad5191db9607c4259321"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/MonsterSkillExecution.cpp",
+      "symbol": "smCHAR::BeginSkill_Monster",
+      "start_line": 8122,
+      "bytes": 3350,
+      "sha256": "bc47a1f93b5d139334a5cb74d8d92a3acf2e5294f521658b2be5329a3dbfc5a4"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/skills/MonsterSkillExecution.cpp",
+      "symbol": "smCHAR::EventSkill_Monster",
+      "start_line": 8256,
+      "bytes": 25677,
+      "sha256": "1ff94289a7fbad434a341f6e92ab855d70137d4d25dad52afdf5b62891ecb179"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlayBuffers.cpp",
+      "symbol": "smCHAR::SavePlayBuff",
+      "start_line": 390,
+      "bytes": 701,
+      "sha256": "1cbdcb85361fc0db6a4e10593b19069e8d46e3a4b078d91cf8c9b6724fc61097"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlayBuffers.cpp",
+      "symbol": "smCHAR::SavePlayBuff2",
+      "start_line": 417,
+      "bytes": 793,
+      "sha256": "c58bb2d4ca454e469db782fdfb322d3f74dfe46f5dbed465c89e039f26ab74b1"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlayBuffers.cpp",
+      "symbol": "smCHAR::MakePlayBuffFromPosi",
+      "start_line": 5409,
+      "bytes": 2087,
+      "sha256": "a8f4ba00ea157a3afaab8cbf43205c91f41aba1333b055dd93f390513275a057"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlayBuffers.cpp",
+      "symbol": "smCHAR::MakePlayBuffFromRecvData",
+      "start_line": 5504,
+      "bytes": 3250,
+      "sha256": "2341c9dacd62eddfaa2f177ad0ab674641d5e29b1641eb6ec27d90369c1a36c6"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlaySend.cpp",
+      "symbol": "smCHAR::TransDelayCheck",
+      "start_line": 5633,
+      "bytes": 268,
+      "sha256": "ce33d2286d148e9af5c6d8968afe91e5df9b7bf51c1a14e8b3639b7298558a15"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlaySend.cpp",
+      "symbol": "smCHAR::SetDistSendCnt",
+      "start_line": 5651,
+      "bytes": 807,
+      "sha256": "90dbc69beeba5b08dd29366e013c3128f33ba3cc8050952aa3e701fc8a40cc65"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlaySend.cpp",
+      "symbol": "smCHAR::SendPlayData",
+      "start_line": 6690,
+      "bytes": 3053,
+      "sha256": "e6b38c6a12c1dde342e02bcab745473ffea85eff6848e010972cd16489321cf3"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlaySend.cpp",
+      "symbol": "smCHAR::MakeTransPlayData",
+      "start_line": 6796,
+      "bytes": 15200,
+      "sha256": "0f2ee4c7222087c9e3d0f53ec625868f004261434009692663cd605112de7f76"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorPlaySend.cpp",
+      "symbol": "smCHAR::SendPlayDataSock",
+      "start_line": 7330,
+      "bytes": 3423,
+      "sha256": "bea19cb6acb009a7dd08bdd64c993dc79dad33427192fc1bb4aa50712e2c5437"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/dispatch/ActorPlayReceive.cpp",
+      "symbol": "smCHAR::RecvPlayData2",
+      "start_line": 6000,
+      "bytes": 13222,
+      "sha256": "f4e6b625cbf63ec5ebff480d3f0e92666897780e985255c0f1df23cc6fb1d78f"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/dispatch/ActorPlayReceive.cpp",
+      "symbol": "smCHAR::RecvPlayData",
+      "start_line": 6459,
+      "bytes": 7042,
+      "sha256": "1aa0645a1bdc3f3b0f91412033501c19bd7c199b12a9a07cc0f9c9919d90166d"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/dispatch/ActorPlayReceive.cpp",
+      "symbol": "smCHAR::SetTransEffectItems",
+      "start_line": 7258,
+      "bytes": 1019,
+      "sha256": "dabae523195850028b0e368a4e5987515d82190eec888c6df66c77bd674b0d6b"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/dispatch/ActorPlayReceive.cpp",
+      "symbol": "smCHAR::SetTransEffectWeapon",
+      "start_line": 7287,
+      "bytes": 1410,
+      "sha256": "200d460cbabdfc453ea56a08353dee3cfa4a22dcd73ed665e5bb677b3f0fb821"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorInfoMessages.cpp",
+      "symbol": "smCHAR::FormSetPlayerInfo",
+      "start_line": 5690,
+      "bytes": 6089,
+      "sha256": "770e6695d57e4c2e6100fc3b82ba727d344f0022dcbc0f357c1d58386ac49cb2"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorInfoMessages.cpp",
+      "symbol": "smCHAR::SetTransPlayerInfo",
+      "start_line": 5932,
+      "bytes": 728,
+      "sha256": "e076a70062f404cfe8b96548a2b0b9dab935bba05f2b0ffea4737738efcceb5e"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorInfoMessages.cpp",
+      "symbol": "smCHAR::SetTransPlayerInfoQuick",
+      "start_line": 5963,
+      "bytes": 919,
+      "sha256": "d1557ac6c11702eda38d737f324d6bf41281f84b2f425f970ce9d5946f072ee5"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/network/protocol/ActorInfoMessages.cpp",
+      "symbol": "smCHAR::SendCharInfo",
+      "start_line": 7460,
+      "bytes": 528,
+      "sha256": "16ee663ca4c73bf361ad70ebf8b2f51d8ebaaffba87c0e844c7028bc4d75cd8f"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/social/clan/ActorClan.cpp",
+      "symbol": "UpdateCastleMasterClan",
+      "start_line": 11695,
+      "bytes": 465,
+      "sha256": "e81866b586450359a8c4e849a583db7426aeee54fd84ada621ea113941070269"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/social/clan/ActorClan.cpp",
+      "symbol": "SetClanMaster_Player",
+      "start_line": 11714,
+      "bytes": 299,
+      "sha256": "cac5a89c2e308ad16b699d6b2e14680e029b11d560a56d37eb958d81d96fc765"
+    }
+  ],
+  "new_translation_units": [
+    "src/game/combat/ActorAttack.cpp",
+    "src/game/combat/ActorAttackEvents.cpp",
+    "src/game/combat/ActorAttackMessages.cpp",
+    "src/game/skills/ActorSkillActivation.cpp",
+    "src/game/skills/ActorSkillEvents.cpp",
+    "src/game/skills/MonsterSkillExecution.cpp",
+    "src/network/protocol/ActorPlayBuffers.cpp",
+    "src/network/protocol/ActorPlaySend.cpp",
+    "src/network/dispatch/ActorPlayReceive.cpp",
+    "src/network/protocol/ActorInfoMessages.cpp",
+    "src/game/social/clan/ActorClan.cpp"
+  ],
+  "shared_macros": [
+    "DISP_DAMAGE",
+    "SUCCUBUS_CURSE_TIME",
+    "PKMODE_ABSORB",
+    "AGING_SUB_LEVEL"
+  ],
+  "macro_moves": [
+    {
+      "symbol": "DISP_DAMAGE",
+      "destination": "src/game/actors/ActorGameplayState.h",
+      "sha256": "9cfe176885da441fd1a6731695d736893122961fba102cb7ce0f323dfa9b97ed"
+    },
+    {
+      "symbol": "SUCCUBUS_CURSE_TIME",
+      "destination": "src/game/actors/ActorGameplayState.h",
+      "sha256": "0f90ccd687ec20f7627377831476fe3d43d8b91ff8b791c3857ba555e2519a11"
+    },
+    {
+      "symbol": "PKMODE_ABSORB",
+      "destination": "src/game/actors/ActorGameplayState.h",
+      "sha256": "86f092f87edb588e22b3a0b7f7902b6ec91d59ce6d3c93768527a5bf9feb6eba"
+    },
+    {
+      "symbol": "AGING_SUB_LEVEL",
+      "destination": "src/game/actors/ActorGameplayState.h",
+      "sha256": "a1df8f3145bfd4ea85d7a52cf0bd227d59bc909775a12cd904840da07d15611d"
+    }
+  ],
+  "verification": {
+    "function_definitions_byte_identical": 39,
+    "preprocessed_bodies_identical": [
+      "PristonClient",
+      "PristonServer"
+    ],
+    "remaining_original_unit_byte_identical": true,
+    "build_roles_preserved": true
+  }
+}
