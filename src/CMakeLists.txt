@@ -1,48 +1,11 @@
-# Keep the original translation-unit inventory intact during the first porting
-# stage. Both historical executables were built from this inventory; _W_SERVER
-# selects the server behavior inside the original source.
-file(GLOB_RECURSE PRISTON_ORIGINAL_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/*.CPP")
+include("${PROJECT_SOURCE_DIR}/cmake/GameSources.cmake")
 
-# Server translation units also contain definitions used by the original
-# client build, including clan state, event state and shared validation rules.
-# Keep the original define-selected inventory intact during domain migration;
-# folder organization does not partition the client/server implementations.
-set(PRISTON_SERVER_SOURCES ${PRISTON_ORIGINAL_SOURCES})
-list(FILTER PRISTON_SERVER_SOURCES INCLUDE REGEX "/Server/")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/Server/")
-
-# smtoase was an unrelated experiment. The remaining exclusions are obsolete
-# client-integrity/anticheat implementations whose removal is part of the port.
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/smtoase/")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/checkdll\\.cpp$")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/cracker\\.cpp$")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/Sound/Wave\\.cpp$")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/avictrl\\.cpp$")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/mini_dump\\.cpp$")
-if(NOT PRISTON_ENABLE_LEGACY_VOICE_CHAT)
-    list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/TJBOY/Ygy/")
-    list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/TJBOY/park/MicVolume\\.cpp$")
-endif()
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/Server/ClientFuncPos\\.cpp$")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/platform/")
-# Engine-owned domains retain their original library target membership.
-foreach(domain core render assets presentation compat)
-    list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/${domain}/")
-endforeach()
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/smLib3d/")
 find_package(PkgConfig REQUIRED)
 find_package(ZLIB REQUIRED)
 pkg_check_modules(PRISTON_CURL REQUIRED IMPORTED_TARGET libcurl)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET
     libavformat libavcodec libavutil libswscale libswresample)
 pkg_check_modules(PRISTON_LUA REQUIRED IMPORTED_TARGET lua)
-
-list(FILTER PRISTON_SERVER_SOURCES EXCLUDE REGEX "/Server/ClientFuncPos\.cpp$")
-list(FILTER PRISTON_SERVER_SOURCES EXCLUDE REGEX "/Server/DllServer\.cpp$")
-list(FILTER PRISTON_SERVER_SOURCES EXCLUDE REGEX "/Server/gameSQL\.cpp$")
-list(FILTER PRISTON_SERVER_SOURCES EXCLUDE REGEX "/Server/database/")
 
 add_subdirectory(platform)
 add_subdirectory(core)

@@ -1,5 +1,4 @@
-file(GLOB PRISTON_SMLIB_SOURCES CONFIGURE_DEPENDS
-    "${PROJECT_SOURCE_DIR}/src/smLib3d/*.cpp")
+include("${PROJECT_SOURCE_DIR}/cmake/LegacyMeshSources.cmake")
 
 add_library(PristonEngine STATIC
     scene/RenderSystem.cpp
