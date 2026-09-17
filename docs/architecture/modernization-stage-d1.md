@@ -1,7 +1,7 @@
 # D1: shadow material composition and redundant screen uploads
 
 Branch `modernization/stage-d1-world-rendering` is based on C9 `90ce80c`.
-C9 is published separately and not yet merged into main. This is the first D
+C9 and D1 were merged into main at `d911a04` after user approval. This is the first D
 increment; the [progress map](modernization-progress.md) records unfinished work
 without presenting stage C or the overall performance target as complete.
 

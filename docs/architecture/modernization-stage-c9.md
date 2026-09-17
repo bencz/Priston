@@ -2,6 +2,7 @@
 
 C8 was merged and pushed at `37f7876`. This increment completes presentation
 diagnostics for stage D, not the 144 FPS target. No sub-agents were used.
+After user approval, C9 and D1 were merged and pushed to main at `d911a04`.
 
 ## Gameplay evidence
 

@@ -53,6 +53,10 @@ void Test(int width, int fontHeight, const char* capturePath)
     stats.paletteBytes = 8192; stats.textureBytes = 334ull * 1024 * 1024;
     stats.width = width; stats.height = 600; stats.sampleCount = 8;
     stats.swapInterval = 0; stats.frameRateLimit = 144;
+    stats.actorTimingsValid = true;
+    stats.actorPrepareMs = 1.25; stats.actorCaptureMs = 0.75;
+    stats.actorSubmissions = 50; stats.skinnedDraws = 125;
+    stats.skinnedShadowRejected = 7; stats.skinnedShadowTested = 300;
     stats.gpu.enabled = stats.gpu.available = true;
     stats.gpu.ageFrames = 3;
     stats.gpu.sample.frameId = 101;
@@ -70,12 +74,16 @@ void Test(int width, int fontHeight, const char* capturePath)
     Require(y < 600, "debug fixture overflowed its vertical area");
     Require(draws.size() % 2 == 0 && !draws.empty(), "missing shadow/foreground pairs");
     bool missingShadows = false, gpuAge = false;
+    bool actorCounts = false, actorTimes = false;
     for(const auto& draw : draws)
     {
         if(draw.text.find("n/a / n/a / n/a") != std::string::npos) missingShadows = true;
         if(draw.text.find("sample age: 3 frames") != std::string::npos) gpuAge = true;
+        if(draw.text.find("50 submissions | 125 skinned draws") != std::string::npos) actorCounts = true;
+        if(draw.text.find("prepare 1.25 ms | capture 0.75 ms") != std::string::npos) actorTimes = true;
     }
     Require(missingShadows && gpuAge, "GPU overlay fabricated missing passes or hid query latency");
+    Require(actorCounts && actorTimes, "actor diagnostics are missing or mislabeled");
     for(std::size_t i = 1; i < draws.size(); i += 2)
     {
         const auto& draw = draws[i];

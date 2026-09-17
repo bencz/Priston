@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/profiling/CpuDurationScope.h"
 
 #include <algorithm>
 #include <cmath>
@@ -33,6 +34,7 @@ namespace Render
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop)
 	{
 		++actorSubmissions_;
+		Profiling::CpuDurationScope captureTime(frameMetrics_.Enabled() ? &actorCaptureMs_ : nullptr);
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
@@ -52,6 +54,7 @@ namespace Render
 
 	bool ModernRenderSystem::UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
 	{
+		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
 		return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_);
 	}
 
@@ -73,6 +76,7 @@ namespace Render
 			DWORD renderTime)
 	{
 		resource.SetRenderScale(renderScale);
+		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
 		return resource.Update(backend_.Device(), backend_.Context(), pattern, selection, position, angle,
 			lightDirection, frameInfo, talkPattern, renderTime, &textureCache_);
 	}
@@ -82,6 +86,7 @@ namespace Render
 			float renderScale, DWORD renderTime)
 	{
 		resource.SetRenderScale(renderScale);
+		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
 		return resource.UpdateStageObject(backend_.Device(), backend_.Context(),
 			stageObject, lightDirection, renderTime, &textureCache_);
 	}

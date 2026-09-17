@@ -208,6 +208,7 @@ namespace Render
 		std::uint64_t renderFrameIndex_ = 0;
 		unsigned int statisticsFrames_ = 0;
 		std::uint64_t stageSubmissions_ = 0;
+		double actorPrepareMs_ = 0, actorCaptureMs_ = 0;
 		std::uint64_t actorSubmissions_ = 0;
 		std::uint64_t stageShadowCasters_ = 0;
 		std::uint64_t actorShadowCasters_ = 0;

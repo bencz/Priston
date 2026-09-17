@@ -9,6 +9,7 @@ add_library(PristonEngine STATIC
     scene/WorldFrameResources.cpp
     scene/SceneCommands.cpp
     scene/ClipVolume.cpp
+    scene/SkinnedBounds.cpp
     passes/WorldPass.cpp
     passes/SceneReplayPass.cpp
     passes/DirectionalShadowPass.cpp

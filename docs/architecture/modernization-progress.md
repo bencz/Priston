@@ -1,17 +1,23 @@
 # Modernization progress and current priorities
 
-The approved plan in the user's local `PLANO.MD` remains the scope. This status
+The approved plan in the repository's `PLANO.MD` remains the scope. This status
 distinguishes delivered foundations from unfinished performance work. Gameplay,
 14 ms simulation cadence, mixed client/server conditionals and disk/wire layouts
 remain protected. Rendering quality improvements do not authorize game-rule edits.
 Work now proceeds without sub-agents, as requested.
+
+C9 and D1 are merged and pushed to main (`d911a04`, followed by the user's pending
+files at `1e3337d`). [D2](modernization-stage-d2.md) adds pose bounds, independent
+animated cascade culling, deferred palette uploads and F9 actor CPU measurements.
+It awaits gameplay approval on `modernization/stage-d2-actor-submission`. Its
+all-visible benchmark has a small CPU cost, so it is not a universal FPS gain.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |
 | A: evidence | CPU/async GPU CSV, F9 CPU/GPU diagnostics, regression fixtures | Deterministic full-scene playback, representative 100-actor route and 1% lows, detailed world workload attribution |
 | B: memory/x64 | Initial ownership and fixed-layout corrections documented in stage B | Complete remaining asset/network/persistence boundary audit |
 | C: presentation | One pacing policy, immutable world/resources, ordered replay, current-frame shadows with explicit fallback | Remove unnecessary barriers, improve capture cost, broader pass planning; this is a backlog, not a reason to postpone D |
-| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections | Reported Ricarten wall waves; shader cost, coverage/overdraw, light selection and per-cascade visibility |
+| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections; D2 pose bounds and animated cascade culling | Reported Ricarten wall waves; shader cost, coverage/overdraw, light selection and broader visibility work |
 | E: submission/SIMD | Prepared clip planes, equivalent constant reuse, persistent VAO layouts | Measured buffer streaming and state batching, consolidated SIMD dispatch |
 | Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
 
@@ -45,10 +51,10 @@ preparation, palette uploads, equipment draws and presentation waits. Neither
    texture-stage variants, preserving every authored operation, alpha, fog and
    interpolation rule. Current generic shaders carry eight UV stages plus
    centered gradients; not every material needs all of them. Hypothesis only.
-4. Improve visibility before palette/texture preparation where bounds are valid;
-   preserve conservative animated bounds and independently evaluate off-camera
-   shadow casters. Consider smaller spatial ranges without reordering translucent
-   triangles or changing authored material order. Current batch culling exists.
+4. D2 supplies conservative animated bounds and defers GPU palette uploads until
+   a batch survives camera/light clipping. CPU pose and snapshot preparation still
+   occurs; improving that work safely remains open. Consider smaller spatial
+   ranges without reordering translucent triangles or authored material order.
 5. Reproduce the wall waves with slope, sun movement, overlapping receivers and
    cascade transitions before changing bias/filtering. Keep 3072² cascades and
    MSAA 8x while establishing the reference; no hidden quality reduction.
@@ -85,5 +91,6 @@ forest has 751 Alpha + 1 Additive. D1's mask correction is therefore not claimed
 to explain all wall waves. Stage objects/actors are separate resources, and
 receiver self-shadowing/overlapping geometry still require scene evidence.
 
-See [C9](modernization-stage-c9.md) and [D1](modernization-stage-d1.md) for measured
+See [C9](modernization-stage-c9.md), [D1](modernization-stage-d1.md) and
+[D2](modernization-stage-d2.md) for measured
 changes, validation and outstanding visual checks.

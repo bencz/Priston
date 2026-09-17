@@ -74,6 +74,7 @@ namespace Render
 		animatedBatchIndices_.clear();
 		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
+		skinnedBounds_.Clear();
 		bones_.clear();
 		paletteData_.clear();
 		boneLighting_.clear();
@@ -105,6 +106,7 @@ namespace Render
 		paletteOverflow_ = false;
 		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
+		skinnedBounds_.Clear();
 		bones_.clear();
 		paletteData_.clear();
 		boneLighting_.clear();
@@ -115,6 +117,7 @@ namespace Render
 		if(!BuildSkinnedMeshSource(pattern, selection, &vertices, &indices,
 			&skinnedBatches_, &bones_, &paletteOverflow_))
 			return false;
+		skinnedBounds_.Build(vertices, indices, skinnedBatches_);
 
 		glGenBuffers(1, &skinnedVertexBuffer_);
 		glGenBuffers(1, &skinnedIndexBuffer_);
@@ -176,6 +179,7 @@ namespace Render
 			BuildActorBoneLighting(bones_[b]->mWorld, bones_[b]->mLocal,
 				lightDirection, &boneLighting_[b]);
 		}
+		skinnedBounds_.Update(paletteData_, skinnedBatches_);
 	}
 
 	bool OpenGLActorResources::Update(
