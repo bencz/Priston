@@ -2,6 +2,8 @@
 
 #include <d3d11.h>
 #include <vector>
+#include <memory>
+#include "render/backends/d3d11/D3D11SkinnedGeometry.h"
 
 #include "render/backends/d3d11/D3D11Mesh.h"
 #include "render/backends/d3d11/D3D11StageRenderer.h"
@@ -55,6 +57,7 @@ namespace Render
 
 		// GPU-skinned actor accessors (valid when IsSkinned()). The static geometry
 		// is uploaded once; compact transform and lighting palettes change per draw.
+		std::shared_ptr<const D3D11SkinnedGeometry> CaptureSkinnedGeometry() const { return skinnedGeometry_; }
 		bool IsSkinned() const { return skinned_; }
 		ID3D11Buffer *SkinnedVertexBuffer() const { return skinnedVertexBuffer_; }
 		ID3D11Buffer *SkinnedIndexBuffer() const { return skinnedIndexBuffer_; }
@@ -68,6 +71,8 @@ namespace Render
 		void SetRenderScale(float scale) { renderScale_ = scale; }
 
 	private:
+	  void ReleaseSkinnedGeometry();
+	  std::shared_ptr<D3D11SkinnedGeometry> skinnedGeometry_;
 	  D3D11TextureCache *textureOwner_ = nullptr;
 	  bool UpdateTextures(ID3D11Device *device, ID3D11DeviceContext *context, const std::vector<MeshBatch> &batches, DWORD renderTime, D3D11TextureCache *textureCache, bool initializeAll);
 	  void MarkDirty();

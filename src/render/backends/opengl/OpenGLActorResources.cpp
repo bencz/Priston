@@ -46,6 +46,19 @@ namespace Render
 	{
 	}
 
+	void OpenGLActorResources::ReleaseSkinnedGeometry()
+	{
+		if(skinnedGeometry_)
+			skinnedGeometry_.reset();
+		else
+		{
+			if(skinnedVertexArray_) glDeleteVertexArrays(1, &skinnedVertexArray_);
+			if(skinnedVertexBuffer_) glDeleteBuffers(1, &skinnedVertexBuffer_);
+			if(skinnedIndexBuffer_) glDeleteBuffers(1, &skinnedIndexBuffer_);
+		}
+		skinnedVertexArray_ = skinnedVertexBuffer_ = skinnedIndexBuffer_ = 0;
+	}
+
 	void OpenGLActorResources::Shutdown()
 	{
 		if (textureOwner_)
@@ -59,15 +72,7 @@ namespace Render
 		batchTextures_.clear();
 		resolvedTextures_.clear();
 		animatedBatchIndices_.clear();
-		if(skinnedVertexArray_)
-			glDeleteVertexArrays(1, &skinnedVertexArray_);
-		if(skinnedVertexBuffer_)
-			glDeleteBuffers(1, &skinnedVertexBuffer_);
-		if(skinnedIndexBuffer_)
-			glDeleteBuffers(1, &skinnedIndexBuffer_);
-		skinnedVertexArray_ = 0;
-		skinnedVertexBuffer_ = 0;
-		skinnedIndexBuffer_ = 0;
+		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
 		bones_.clear();
 		paletteData_.clear();
@@ -98,15 +103,7 @@ namespace Render
 		const PatternObjectSelection &selection)
 	{
 		paletteOverflow_ = false;
-		if(skinnedVertexArray_)
-			glDeleteVertexArrays(1, &skinnedVertexArray_);
-		if(skinnedVertexBuffer_)
-			glDeleteBuffers(1, &skinnedVertexBuffer_);
-		if(skinnedIndexBuffer_)
-			glDeleteBuffers(1, &skinnedIndexBuffer_);
-		skinnedVertexArray_ = 0;
-		skinnedVertexBuffer_ = 0;
-		skinnedIndexBuffer_ = 0;
+		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
 		bones_.clear();
 		paletteData_.clear();
@@ -124,15 +121,7 @@ namespace Render
 		if(!skinnedVertexBuffer_ || !skinnedIndexBuffer_ ||
 			!CreateSkinnedVertexArray(skinnedVertexBuffer_, skinnedIndexBuffer_, &skinnedVertexArray_))
 		{
-			if(skinnedVertexArray_)
-				glDeleteVertexArrays(1, &skinnedVertexArray_);
-			if(skinnedVertexBuffer_)
-				glDeleteBuffers(1, &skinnedVertexBuffer_);
-			if(skinnedIndexBuffer_)
-				glDeleteBuffers(1, &skinnedIndexBuffer_);
-			skinnedVertexArray_ = 0;
-			skinnedVertexBuffer_ = 0;
-			skinnedIndexBuffer_ = 0;
+			ReleaseSkinnedGeometry();
 			return false;
 		}
 
@@ -151,6 +140,8 @@ namespace Render
 		glBindVertexArray(static_cast<GLuint>(previousVertexArray));
 		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousVertexBuffer));
 
+		skinnedGeometry_ = std::make_shared<OpenGLSkinnedGeometry>(
+			skinnedVertexArray_, skinnedVertexBuffer_, skinnedIndexBuffer_);
 		skinnedIndexCount_ = static_cast<unsigned int>(indices.size());
 		paletteData_.assign(bones_.size() * 16, 0.0f);
 		boneLighting_.assign(bones_.size(), ActorBoneLighting{});

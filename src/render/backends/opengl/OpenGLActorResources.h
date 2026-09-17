@@ -1,6 +1,8 @@
 #pragma once
 
 #include <vector>
+#include <memory>
+#include "render/backends/opengl/OpenGLSkinnedGeometry.h"
 
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLMesh.h"
@@ -53,6 +55,7 @@ namespace Render
 		bool HasMesh() const { return !mesh_.Empty() || skinned_; }
 
 		// GPU-skinned actor accessors (valid when IsSkinned()).
+		std::shared_ptr<const OpenGLSkinnedGeometry> CaptureSkinnedGeometry() const { return skinnedGeometry_; }
 		bool IsSkinned() const { return skinned_; }
 		GLuint SkinnedVertexBuffer() const { return skinnedVertexBuffer_; }
 		GLuint SkinnedIndexBuffer() const { return skinnedIndexBuffer_; }
@@ -67,6 +70,8 @@ namespace Render
 		void SetRenderScale(float scale) { renderScale_ = scale; }
 
 	private:
+	  void ReleaseSkinnedGeometry();
+	  std::shared_ptr<OpenGLSkinnedGeometry> skinnedGeometry_;
 	  OpenGLTextureCache *textureOwner_ = nullptr;
 	  bool UpdateTextures(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const std::vector<MeshBatch> &batches, DWORD renderTime, OpenGLTextureCache *textureCache, bool initializeAll);
 	  void MarkDirty();

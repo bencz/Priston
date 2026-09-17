@@ -27,6 +27,10 @@ namespace Render
 	typedef OpenGLUiTextureCache ModernUiTextureCache;
 	typedef OpenGLProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
 	typedef OpenGLShadowMap ModernShadowMap;
+	using ModernMesh = OpenGLMesh;
+	using ModernSkinnedGeometry = OpenGLSkinnedGeometry;
+	using ModernBatchTextureSet = OpenGLBatchTextureSet;
+	using ModernTextureResource = OpenGLTextureResource;
 }
 }
 
@@ -57,6 +61,10 @@ namespace Render
 	typedef D3D11UiTextureCache ModernUiTextureCache;
 	typedef D3D11ProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
 	typedef D3D11ShadowMap ModernShadowMap;
+	using ModernMesh = D3D11Mesh;
+	using ModernSkinnedGeometry = D3D11SkinnedGeometry;
+	using ModernBatchTextureSet = D3D11BatchTextureSet;
+	using ModernTextureResource = D3D11TextureResource;
 	}
 	}
 

@@ -4,6 +4,7 @@
 
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLMesh.h"
+#include "render/scene/ShadowBatchState.h"
 #include "platform/Platform.h"
 
 namespace Priston
@@ -50,11 +51,12 @@ namespace Render
 
 		void SetShadowTextures(const GLuint *textures);
 		void DrawShadow(const OpenGLMesh &mesh,
-			const StageShaderConstants &constants, DWORD renderTime,
+			const StageShaderConstants &constants,
+			const std::vector<ShadowBatchState> &shadowBatches,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr);
 		void DrawSkinnedShadow(GLuint vertexArray,
-			const std::vector<MeshBatch> &batches, const float *palette,
-			int boneCount, const StageShaderConstants &constants, DWORD renderTime,
+			const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
+			int boneCount, const StageShaderConstants &constants,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr);
 
 		const DrawStatistics &Statistics() const

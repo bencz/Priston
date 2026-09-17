@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "render/backends/d3d11/D3D11Mesh.h"
+#include "render/scene/ShadowBatchState.h"
 
 namespace Priston
 {
@@ -48,12 +49,13 @@ namespace Render
 
 		void SetShadowTextures(ID3D11ShaderResourceView *const *views);
 		void DrawShadow(ID3D11DeviceContext *context, const D3D11Mesh &mesh,
-			const StageShaderConstants &constants, DWORD renderTime,
+			const StageShaderConstants &constants,
+			const std::vector<ShadowBatchState> &shadowBatches,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr);
 		void DrawSkinnedShadow(ID3D11DeviceContext *context,
 			ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
-			const std::vector<MeshBatch> &batches, const float *palette,
-			int boneCount, const StageShaderConstants &constants, DWORD renderTime,
+			const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
+			int boneCount, const StageShaderConstants &constants,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr);
 
 		const DrawStatistics &Statistics() const

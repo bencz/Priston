@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "render/backends/opengl/OpenGLHeaders.h"
@@ -23,6 +24,10 @@ namespace Render
 		bool Upload(OpenGLRenderBackend *device, const StageMesh &mesh);
 		bool UpdateDynamic(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const ActorFrameMesh &mesh);
 		bool UpdateDeformed(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const ActorFrameMesh &mesh);
+		// The returned mesh owns a point-in-time view of the GPU generation and
+		// draw metadata.  It is safe to keep while the live mesh is updated.
+		std::shared_ptr<const OpenGLMesh> CaptureSnapshot() const;
+		void CaptureSnapshotInto(OpenGLMesh &destination) const;
 
 		bool Empty() const
 		{
@@ -31,16 +36,30 @@ namespace Render
 		unsigned int IndexCount() const { return indexCount_; }
 		const std::vector<MeshBatch> &Batches() const { return batches_; }
 
-		GLuint VertexBuffer() const { return vertexBuffer_; }
-		GLuint IndexBuffer() const { return indexBuffer_; }
-		GLuint VertexArray() const { return vertexArray_; }
-		bool HasGpuBuffers() const { return vertexArray_ != 0 && vertexBuffer_ != 0 && indexBuffer_ != 0; }
+		GLuint VertexBuffer() const;
+		GLuint IndexBuffer() const;
+		GLuint VertexArray() const;
+		bool HasGpuBuffers() const;
 
 	private:
+		struct GpuBuffers
+		{
+			GpuBuffers();
+			~GpuBuffers();
+
+			GLuint vertexArray;
+			GLuint vertexBuffer;
+			GLuint indexBuffer;
+		};
+
+		static std::shared_ptr<GpuBuffers> CreateGpuBuffers();
+		bool UploadDynamicBuffers(const std::shared_ptr<GpuBuffers> &buffers,
+			unsigned int vertexCapacity, unsigned int indexCapacity,
+			const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices,
+			bool reallocate);
+
 		std::vector<MeshBatch> batches_;
-		GLuint vertexArray_;
-		GLuint vertexBuffer_;
-		GLuint indexBuffer_;
+		std::shared_ptr<GpuBuffers> gpuBuffers_;
 		unsigned int vertexCount_;
 		unsigned int indexCount_;
 		unsigned int vertexCapacity_;

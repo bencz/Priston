@@ -19,7 +19,8 @@ namespace Render
 			depthWriteEnabled, &resource.BatchTextures());
 		if(shadowFrameActive_ && depthWriteEnabled)
 		{
-			stageShadowSubmissions_.push_back({&resource, renderTime, constants.alphaRef});
+			stageShadowSubmissions_.push_back({
+				shadowFrameResources_.Capture(resource, textureCache_, renderTime), constants.alphaRef});
 			++stageShadowCasters_;
 		}
 	}

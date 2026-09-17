@@ -171,6 +171,11 @@ namespace Priston
 {
 namespace Render
 {
+	D3D11TextureResource::~D3D11TextureResource()
+	{
+		SafeRelease(&view);
+	}
+
 	D3D11TextureCache::D3D11TextureCache() :
 		wicFactory_(0),
 		comInitialized_(false),
@@ -189,9 +194,8 @@ namespace Render
 
 	void D3D11TextureCache::Clear()
 	{
-		for(std::map<std::string, D3D11TextureResource>::iterator it = textures_.begin(); it != textures_.end(); ++it)
-			SafeRelease(&it->second.view);
 		textures_.clear();
+		pinnedTextures_.clear();
 		owners_.clear();
 		failedTextures_.clear();
 	}
@@ -234,7 +238,7 @@ namespace Render
 			auto entry = textures_.find(lease->first);
 			if (entry != textures_.end())
 			{
-				entry->second.view->Release();
+				pinnedTextures_.erase(entry->second->view);
 				textures_.erase(entry);
 			}
 			failedTextures_.erase(lease->first);
@@ -247,8 +251,8 @@ namespace Render
 		size_t bytes = 0;
 		for (const auto &entry : textures_)
 		{
-			int width = entry.second.width;
-			int height = entry.second.height;
+			int width = entry.second->width;
+			int height = entry.second->height;
 			while (width > 0 && height > 0)
 			{
 				bytes += static_cast<size_t>(width) * height * 4;
@@ -261,6 +265,12 @@ namespace Render
 			}
 		}
 		return bytes;
+	}
+
+	std::shared_ptr<const D3D11TextureResource> D3D11TextureCache::Pin(ID3D11ShaderResourceView *view) const
+	{
+		const auto found = pinnedTextures_.find(view);
+		return found == pinnedTextures_.end() ? std::shared_ptr<const D3D11TextureResource>() : found->second.lock();
 	}
 
 	std::string D3D11TextureCache::TextureKey(const smTEXTUREHANDLE *texture) const
@@ -303,15 +313,15 @@ namespace Render
 
 		std::string key = TextureKey(texture);
 		owners_[key].insert(owner);
-		std::map<std::string, D3D11TextureResource>::iterator found = textures_.find(key);
+		std::map<std::string, std::shared_ptr<D3D11TextureResource>>::iterator found = textures_.find(key);
 		if(found != textures_.end())
 		{
 			// Preserve the smLib3d handle metadata populated by the former D3D7
 			// loader. UI atlas helpers still consume these decoded dimensions.
 			smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
-			legacyTexture->Width = found->second.width;
-			legacyTexture->Height = found->second.height;
-			return found->second.view;
+			legacyTexture->Width = found->second->width;
+			legacyTexture->Height = found->second->height;
+			return found->second->view;
 		}
 		if(failedTextures_.find(key) != failedTextures_.end())
 			return 0;
@@ -423,11 +433,12 @@ namespace Render
 		}
 		SafeRelease(&d3dTexture);
 
-		D3D11TextureResource resource;
-		resource.view = view;
-		resource.width = image.width;
-		resource.height = image.height;
+		std::shared_ptr<D3D11TextureResource> resource(new D3D11TextureResource());
+		resource->view = view;
+		resource->width = image.width;
+		resource->height = image.height;
 		textures_[key] = resource;
+		pinnedTextures_[view] = resource;
 		smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
 		legacyTexture->Width = image.width;
 		legacyTexture->Height = image.height;

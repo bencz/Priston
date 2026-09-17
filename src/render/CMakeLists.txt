@@ -3,6 +3,8 @@ file(GLOB PRISTON_SMLIB_SOURCES CONFIGURE_DEPENDS
 
 add_library(PristonEngine STATIC
     scene/RenderSystem.cpp
+    scene/ShadowBatchState.cpp
+    scene/ShadowFrameResources.cpp
     passes/WorldPass.cpp
     passes/DirectionalShadowPass.cpp
     passes/PresentationPass.cpp

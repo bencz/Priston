@@ -52,8 +52,7 @@ namespace Render
 			const float worldAnchor[3], DWORD renderTime, float alphaRef)
 	{
 		ActorShadowSubmission submission;
-		submission.resource = &resource;
-		submission.renderTime = renderTime;
+		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime);
 		submission.alphaRef = alphaRef;
 		std::copy(worldAnchor, worldAnchor + 3, submission.worldAnchor);
 		if(resource.IsSkinned() && resource.PaletteData() && resource.BoneCount() > 0)
@@ -112,6 +111,7 @@ namespace Render
 			stageShadowSubmissions_.clear();
 			actorShadowSubmissions_.clear();
 			shadowPaletteData_.clear();
+			shadowFrameResources_.Clear();
 			return;
 		}
 		if(!shadowSnapOriginValid_)
@@ -164,53 +164,50 @@ namespace Render
 			std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
 			for(const StageShadowSubmission &submission : stageShadowSubmissions_)
 			{
-				if(submission.resource)
-				{
-					StageShaderConstants submissionConstants = shadowConstants;
-					submissionConstants.alphaRef = submission.alphaRef;
+				const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
+				StageShaderConstants submissionConstants = shadowConstants;
+				submissionConstants.alphaRef = submission.alphaRef;
 #if defined(PRISTON_RENDER_OPENGL)
-					stageRenderer_.DrawShadow(submission.resource->Mesh(), submissionConstants,
-						submission.renderTime, &submission.resource->BatchTextures());
+				stageRenderer_.DrawShadow(snapshot.mesh, submissionConstants,
+					snapshot.batches, &snapshot.textures);
 #else
-					stageRenderer_.DrawShadow(backend_.Context(), submission.resource->Mesh(),
-						submissionConstants, submission.renderTime,
-						&submission.resource->BatchTextures());
+				stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
+					submissionConstants, snapshot.batches, &snapshot.textures);
 #endif
-				}
 			}
 			for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
 			{
-				if(!submission.resource ||
-					!ActorInsideShadowCascade(submission, kShadowCaptureRadius[cascade]))
+				if(!ActorInsideShadowCascade(submission, kShadowCaptureRadius[cascade]))
 					continue;
-				const ModernActorResources &resource = *submission.resource;
+				const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
 				StageShaderConstants submissionConstants = shadowConstants;
 				submissionConstants.alphaRef = submission.alphaRef;
-				if(resource.IsSkinned())
+				if(snapshot.skinnedGeometry)
 				{
 					if(submission.paletteCount == 0 ||
-						submission.paletteOffset + submission.paletteCount > shadowPaletteData_.size())
+						submission.paletteOffset > shadowPaletteData_.size() ||
+						submission.paletteCount > shadowPaletteData_.size() - submission.paletteOffset)
 						continue;
 					const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
 #if defined(PRISTON_RENDER_OPENGL)
-					stageRenderer_.DrawSkinnedShadow(resource.SkinnedVertexArray(),
+					stageRenderer_.DrawSkinnedShadow(snapshot.skinnedGeometry->vertexArray,
 #else
 					stageRenderer_.DrawSkinnedShadow(backend_.Context(),
-						resource.SkinnedVertexBuffer(),
-						resource.SkinnedIndexBuffer(),
+						snapshot.skinnedGeometry->vertexBuffer,
+						snapshot.skinnedGeometry->indexBuffer,
 #endif
-						resource.SkinnedBatches(), palette,
+						snapshot.batches, palette,
 						static_cast<int>(submission.paletteCount / 16), submissionConstants,
-						submission.renderTime, &resource.BatchTextures());
+						&snapshot.textures);
 				}
 				else
 				{
 #if defined(PRISTON_RENDER_OPENGL)
-					stageRenderer_.DrawShadow(resource.Mesh(), submissionConstants,
-						submission.renderTime, &resource.BatchTextures());
+					stageRenderer_.DrawShadow(snapshot.mesh, submissionConstants,
+						snapshot.batches, &snapshot.textures);
 #else
-					stageRenderer_.DrawShadow(backend_.Context(), resource.Mesh(),
-						submissionConstants, submission.renderTime, &resource.BatchTextures());
+					stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
+						submissionConstants, snapshot.batches, &snapshot.textures);
 #endif
 				}
 			}
@@ -231,6 +228,7 @@ namespace Render
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
+		shadowFrameResources_.Clear();
 	}
 
 	bool ModernRenderSystem::ActorInsideShadowCascade(const ActorShadowSubmission &submission,

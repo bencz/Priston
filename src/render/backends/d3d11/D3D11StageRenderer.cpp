@@ -907,7 +907,8 @@ namespace Render
 
 	void D3D11StageRenderer::DrawShadow(ID3D11DeviceContext *context,
 		const D3D11Mesh &mesh, const StageShaderConstants &constants,
-		DWORD renderTime, const std::vector<D3D11BatchTextureSet> *batchTextures)
+		const std::vector<ShadowBatchState> &shadowBatches,
+		const std::vector<D3D11BatchTextureSet> *batchTextures)
 	{
 		if(!context || mesh.Empty() || !shadowVertexShader_ || !shadowPixelShader_ ||
 			!shadowInputLayout_ || !constantBuffer_)
@@ -931,8 +932,7 @@ namespace Render
 		const float blendFactor[4] = {};
 		context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
 
-		const std::vector<MeshBatch> &batches = mesh.Batches();
-		if(batches.empty())
+		if(shadowBatches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
@@ -965,19 +965,19 @@ namespace Render
 			opaqueCount = 0;
 			return true;
 		};
-		for(std::size_t index = 0; index < batches.size(); ++index)
+		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
 		{
-			const MeshBatch &batch = batches[index];
+			const ShadowBatchState &shadowBatch = shadowBatches[index];
+			const MeshBatch &batch = shadowBatch.geometry;
 			if(!batch.indexCount || !BatchWritesDepth(batch) ||
 				!BatchIntersectsClip(batch, constants.worldViewProjection, true))
 				continue;
 
-			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
 			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
 				? &(*batchTextures)[index] : nullptr;
-			if(!baseTexture || !textures || !textures->stages[0])
+			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
 				continue;
-			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const bool alphaTest = shadowBatch.alphaTest;
 			if(!alphaTest)
 			{
 				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex &&
@@ -990,9 +990,7 @@ namespace Render
 			}
 			if(!flushOpaque())
 				return;
-			const int opacityStage = BatchSecondaryOpacityStage(batch);
-			const unsigned int alphaStage = opacityStage >= 0
-				? static_cast<unsigned int>(opacityStage) : 0u;
+			const unsigned int alphaStage = shadowBatch.alphaStage;
 			ID3D11ShaderResourceView *alphaView = alphaTest && textures
 				? textures->stages[alphaStage] : nullptr;
 			if(alphaTest && !alphaView)
@@ -1001,8 +999,8 @@ namespace Render
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = alphaTest
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			BatchTextureOffset(batch, alphaStage, renderTime,
-				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
+			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
 			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 				return;
 			if(alphaView != lastAlphaView)
@@ -1022,12 +1020,12 @@ namespace Render
 
 	void D3D11StageRenderer::DrawSkinnedShadow(ID3D11DeviceContext *context,
 		ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
-		const std::vector<MeshBatch> &batches, const float *palette,
-		int boneCount, const StageShaderConstants &constants, DWORD renderTime,
+		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
+		int boneCount, const StageShaderConstants &constants,
 		const std::vector<D3D11BatchTextureSet> *batchTextures)
 	{
 		if(!context || !vertexBuffer || !indexBuffer || !palette || boneCount <= 0 ||
-			batches.empty() || !skinnedShadowVertexShader_ || !shadowPixelShader_ ||
+			shadowBatches.empty() || !skinnedShadowVertexShader_ || !shadowPixelShader_ ||
 			!skinnedShadowInputLayout_ || !constantBuffer_ || !paletteBuffer_)
 			return;
 		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
@@ -1081,17 +1079,17 @@ namespace Render
 			opaqueCount = 0;
 			return true;
 		};
-		for(std::size_t index = 0; index < batches.size(); ++index)
+		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
 		{
-			const MeshBatch &batch = batches[index];
+			const ShadowBatchState &shadowBatch = shadowBatches[index];
+			const MeshBatch &batch = shadowBatch.geometry;
 			if(!batch.indexCount || !BatchWritesDepth(batch))
 				continue;
-			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
 			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
 				? &(*batchTextures)[index] : nullptr;
-			if(!baseTexture || !textures || !textures->stages[0])
+			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
 				continue;
-			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const bool alphaTest = shadowBatch.alphaTest;
 			if(!alphaTest)
 			{
 				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex &&
@@ -1104,9 +1102,7 @@ namespace Render
 			}
 			if(!flushOpaque())
 				return;
-			const int opacityStage = BatchSecondaryOpacityStage(batch);
-			const unsigned int alphaStage = opacityStage >= 0
-				? static_cast<unsigned int>(opacityStage) : 0u;
+			const unsigned int alphaStage = shadowBatch.alphaStage;
 			ID3D11ShaderResourceView *alphaView = alphaTest && textures
 				? textures->stages[alphaStage] : nullptr;
 			if(alphaTest && !alphaView)
@@ -1115,8 +1111,8 @@ namespace Render
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = alphaTest
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			BatchTextureOffset(batch, alphaStage, renderTime,
-				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
+			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
 			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
 				return;
 			if(alphaView != lastAlphaView)

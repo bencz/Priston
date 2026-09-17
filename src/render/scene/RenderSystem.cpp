@@ -52,6 +52,7 @@ namespace Render
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
+		shadowFrameResources_.Clear();
 		shadowFrameActive_ = false;
 		pendingShadowFrameValid_ = false;
 		shadowSnapOriginValid_ = false;
@@ -83,6 +84,7 @@ namespace Render
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
+		shadowFrameResources_.Clear();
 		stageShadowCasters_ = 0;
 		actorShadowCasters_ = 0;
 		stageRenderer_.ResetStatistics();
