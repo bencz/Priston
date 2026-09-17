@@ -41,7 +41,6 @@
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
-//¹ÚÀç¿ø - XignCode
 
 
 int DecodeCompress_ItemPotion( rsPLAYINFO *lpPlayInfo , BYTE *lpSrcData , BYTE *lpDestData , int deCount , void *lpTransRecdata )

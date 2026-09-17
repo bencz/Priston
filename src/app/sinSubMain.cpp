@@ -13,9 +13,6 @@
 
 #include "presentation/ui/maps/FullZoomMap.h" //오영석
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP TEST MEMORY
-#include "../XTrapSrcD5/ClientExt/XTrap4ClientExt1.h"	//XTrapD5
-#endif
 
 /*----------------------------------------------------------------------------*
 *								전역변수 			
@@ -2752,12 +2749,8 @@ short sinGetStamina()
 	return sinChar->Stamina[0];
 }
 
-//라이프를 셋팅한다				//kyle xtrapHeap
 void sinSetLife(short Life)
 {
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Life), sizeof(sinChar->Life) );	//보호영역 무결성 체크
-#endif
 
 	//CheckCharForm(); //인증 
 	sinChar->Life[0] = Life;
@@ -2766,19 +2759,12 @@ void sinSetLife(short Life)
 	sinChar->Life[0] ^= CodeXorLife;
 	ReformCharForm(); //재인증 
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Life), sizeof(sinChar->Life) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &(sinChar->Life), sizeof(sinChar->Life) );		//보호영역 해제
-#endif
 	
 }
 
 //마나를 셋팅한다 
 void sinSetMana(short Mana)
 {
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Mana), sizeof(sinChar->Mana) );	//보호영역 무결성 체크
-#endif
 
 	//CheckCharForm(); //인증 
 	sinChar->Mana[0] = Mana;
@@ -2786,18 +2772,11 @@ void sinSetMana(short Mana)
 	if(sinChar->Mana[0] >= sinChar->Mana[1] )sinChar->Mana[0] = sinChar->Mana[1];
 	ReformCharForm(); //재인증 
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Mana), sizeof(sinChar->Mana) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &(sinChar->Mana), sizeof(sinChar->Mana) );		//보호영역 해제
-#endif
 }
 
 //스테미나를 셋팅한다 
 void sinSetStamina(short Stamina)
 {
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Stamina), sizeof(sinChar->Stamina) );	//보호영역 무결성 체크
-#endif
 
 	//CheckCharForm(); //인증 
 	sinChar->Stamina[0] = Stamina;
@@ -2805,10 +2784,6 @@ void sinSetStamina(short Stamina)
 	if(sinChar->Stamina[0] >= sinChar->Stamina[1] )sinChar->Stamina[0] = sinChar->Stamina[1];
 	ReformCharForm(); //재인증 
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Stamina), sizeof(sinChar->Stamina) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &(sinChar->Stamina), sizeof(sinChar->Stamina) );		//보호영역 해제
-#endif
 
 }
 

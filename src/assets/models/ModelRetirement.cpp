@@ -40,7 +40,6 @@
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
-//¹ÚÀç¿ø - XignCode
 
 #define DYN_REMOVER_MAX		64
 #define DYN_REMOVER_MASK	(DYN_REMOVER_MAX-1)

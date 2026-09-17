@@ -170,8 +170,5 @@ extern LPFNUSRLOGOUT URSLogoutIP;				// Function pointer
 extern LPFNUSRLOGOUT_IP_BLOCK URSLogoutIPBlock;				// Function pointer
 */
 
-//nSprite 중국 보안코드
-DWORD nSprite_GetResult( DWORD nRecvNum );
-int	nSprite_Init();			//nSprite 초기화
 
 //////////////////////////////////////////////////////////////////////////////

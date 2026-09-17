@@ -5,10 +5,6 @@
 #include	"game/items/sinItem.h"
 
 //게임가드 보안 Lib
-#ifdef	_npGAME_GUARD_AUTH
-#include "nProtect/CSAuth.h"
-#pragma comment(lib,"nprotect\\CSAuth.lib")
-#endif
 
 #define	smTRANSCODE_OPENLIVE		0x38000000
 
@@ -65,8 +61,6 @@
 #define smTRANSCODE_SET_BLACKLIST	0x48470033
 #define smTRANSCODE_SET_ITEMCOPYLIST 0x48470034
 #define smTRANSCODE_SKIL_ATTACKDATA	0x48470035
-#define smTRANSCODE_FINDCRACK		0x48470036
-#define smTRANSCODE_MODULE_WARNIG	0x48470037
 #define smTRANSCODE_UPDATE_CINFO	0x48470038
 #define smTRANSCODE_OPENMONSTER		0x48470039
 #define smTRANSCODE_WARPFIELD		0x48470040
@@ -75,7 +69,6 @@
 #define smTRANSCODE_TRADE_ITEMKEY	0x48470043
 #define smTRANSCODE_TRADE_READYITEM	0x48470044
 #define smTRANSCODE_SKILL_MENU		0x48470045
-#define smTRANSCODE_FINDCRACK2		0x48470046
 #define smTRANSCODE_WAREHOUSE		0x48470047
 
 #define smTRANSCODE_OPEN_WAREHOUSE	0x48470048
@@ -350,11 +343,6 @@
 //클라이언트 프로세스 타임 최대치
 #define smTRANSCODE_PROCESS_TIMEMAX		0x50320500
 
-//nSprite 중국판 보안프로그램
-#define smTRANSCODE_NSPRITE				0x50320600
-//nProtect
-#define smTRANSCODE_NPROTECT			0x50320700
-#define smTRANSCODE_GAMEGUARD_AUTH		0x50320710
 
 
 //공격 기록 비교 요구
@@ -949,12 +937,7 @@ struct	TRANS_POST_ITEM {
 
 struct	TRANS_PARTY_PLAYINFO;
 
-struct	npGAME_GUARD_AUTH_INFO {
-	 DWORD	Auth_Value;		//게임가드 확인코드 ( 값을 리턴 받음 )
-	 DWORD	Auth_Time;		//게임가드 확인시간 ( 다음처리 시간 )
-	 DWORD	Auth_Count;		//게임가드 확인카운터 ( 총 보낸 횟수 )
-	 DWORD	Auth_Retry;		//게임가드 확인 재시도 ( 응답이 60초 안에 안오면 몇번까지 재시도 )
-};
+
 
 //아이템 구매 카운터
 struct	sMYSHOP_SELL_INFO {
@@ -992,103 +975,6 @@ struct smTRANS_COMMAND
 static_assert(sizeof(smTRANS_COMMAND) == 24,
 	"NPC command packets must keep the fixed six-int wire layout");
 
-//박재원 - XignCode
-#define PACKET_SIZE 512
-
-
-//박재원 - XignCode
-typedef struct _XIGNCODE_PACKET {
-	int size;
-	int code;
-	BYTE data[PACKET_SIZE]; //박재원 - XignCode
-} XIGNCODE_PACKET;
-
-typedef struct _XIGNCODE_TempData{
-	BOOL m_type;
-	BOOL m_ceComplete;
-	DWORD	dwWaitTime_NC;
-	DWORD	dwWaitTime_CE;
-	BOOL   dwClientReady;
-	HANDLE xigncode_handle;
-	int m_pcount;
-} XIGNCODE_TempData;
-
-//박재원 - XignCode
-#define smTRANSCODE_XIGNCODE_PACKET		0x48470400
-#define smTRANSCODE_XIGNCODE_START		0x48470500
-
-
-
-
-
-
-//////////////////// 엑스트랩 ////////////////////
-#ifdef _xTrap_GUARD
-
-#include "XTrapSvrSrc/XTrapCC.h"
-//smPacket.h
-#define	smTRANSCODE_XTRAP_PACKET		0x48470300
-#define	smXTRAP_COMMAND_LOGIN			0x00001000
-#define	smXTRAP_COMMAND_SECURITY		0x00001010
-
-struct	smTRANS_XTRAP_ADDR {
-	smTRANS_COMMAND	smTransCommand;
-	char Addr[528];				/* Client CREATEKF_IN_SIZE == Server XC_ADDR_SIZE */
-
-};
-struct	smTRANS_XTRAP_SECURITY {
-
-	smTRANS_COMMAND	smTransCommand;
-	char serialkey[1088];		/* Client CREATEKF_OUT_SIZE == Server XC_CLIENTBUF_SIZE */
-
-};
-
-struct	smXTRAP_PLAYINFO {
-	//XC_CMF				Cmf[2];
-	XC_KEYVALUE			KeyValue[2];
-	DWORD				dwKeyGenTime;
-	int					KeyGenWaitCount;
-};
-
-#ifdef _W_SERVER
-#define _xTrap_GUARD_SERVER
-#endif
-
-#endif
-////////////////////////////////////////////////////
-
-//////////////////// 엑스트랩 ////////////////////
-#ifdef _XTRAP_GUARD_4_
-
-#ifdef _W_SERVER
-
-#define _XTRAP_GUARD_4_SERVER
-#include "XTrapSrcD5/Server/XTrap4Server.h"	//XTrapD5
-
-#else
-
-#define _XTRAP_GUARD_4_CLIENT
-
-#endif
-
-#include "XTrapSrcD5/Server/MessageProtocol.h"
-//smPacket.h
-#define	smTRANSCODE_XTRAP_PACKET		0x48470300
-#define	smXTRAP_COMMAND_LOGIN			0x00001000
-#define	smXTRAP_COMMAND_SECURITY		0x00001010
-
-
-struct	smTRANS_XTRAP_ADDR {
-	smTRANS_COMMAND	smTransCommand;
-	char PacketBuf[XTRAP_CC4_BUFFERSIZE_COMMUNICATION_BASE];
-};
-
-
-#endif
-////////////////////////////////////////////////////
-
-
-/////////////////////// 서버에서의 플레이어 정보 구조체 ////////////////////////////////
 class rsPLAYINFO {
 public:
 
@@ -1291,7 +1177,6 @@ public:
 
 	DWORD			dwGameServerExp[8];			//게임서버 경험치 저장
 
-	DWORD			dwNSpriteTime;				//nSprite 검사한 시간
 
 	//클라이언트 펑션 첵크
 	DWORD			dwClientFuncChk_1;			//첵크한 펑션1
@@ -1617,25 +1502,9 @@ public:
 
 
 //게임가드 보안 Lib
-#ifdef	_npGAME_GUARD_AUTH
-	 CCSAuth csa;
-	npGAME_GUARD_AUTH_INFO	npGameGuard;
-#endif
 
-#ifdef _xTrap_GUARD
-	smXTRAP_PLAYINFO	smXTrapInfo;
-#endif
 
-#ifdef _XTRAP_GUARD_4_SERVER
-	//smXTRAP_PLAYINFO	smXTrapInfo;
-	XTRAPCS_SESSION_BUF		XTrapCS_Session_Buf;
-#endif
 
-// 박재원 - XignCode
-#ifdef _XIGNCODE_SERVER
-	XIGNCODE_TempData	Xigncode_tempdata;
-	int CE_code_count;
-#endif
 
 
 	////////////////////////////////////////////////////////////////
@@ -2261,24 +2130,6 @@ struct	TRANS_USINGITEM {
 //트레이드 아이템 키 구조체
 
 //크랙윈도우 서치 구조체
-#define	FIND_CRACK_LIST_MAX		64
-
-struct	_CRACK_NAME {
-	char	szName1[12];
-	char	szName2[12];
-	char	szClass[12];
-};
-
-struct	TRANS_FIND_CRACKER {
-	int		size,code;
-
-	int		FindCounter;
-
-	_CRACK_NAME	CrackName[FIND_CRACK_LIST_MAX];
-
-	char	szTemp[128];
-};
-
 #define	PARTY_STATE_NONE		0
 #define	PARTY_STATE_MASTER		1
 #define	PARTY_STATE_MEMBER		2
@@ -2462,8 +2313,6 @@ struct rsSERVER_CONFIG	{
 
 	char	szServerName[64];		//서버 이름
 	int		Enable_PK;				//PK허가
-	int		CheckProtect;			//nProtect 수시로 검사유무
-	DWORD	RemoveNProtectTime;		//게임중에 nProtect제거 시간
 
 	char	szDebugIP[10][32];		//디비깅용 IP
 	int		DebugIP_Count;			//디버깅 IP 카운터
@@ -2608,12 +2457,7 @@ struct rsSERVER_CONFIG	{
 
 	int		StartUser_PresentItem;						//시작유저에게 선물 주기
 
-	int		GameGuard_Auth;								//게임가드 보안 설정
 
-#ifdef _XTRAP_GUARD_4_
-	int		XTRAP_Timer;								//XTRAP 검사주기		XTRAP_GUARD
-	int		XTRAP_MaxDealy;								//XTRAP 검사지체 제한치  XTRAP_GUARD
-#endif
 
 	//토너먼트서버 계정 관리
 	int		TT_DataServer_Count;									//토너먼트서버 데이타 경로 갯수

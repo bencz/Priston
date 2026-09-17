@@ -112,8 +112,6 @@
 #define msg8102		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Warning MacroMouse ( %d )( %d )( %d )\r\n"
 #define msg8110		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Warning Avg.Damage( Defence ) ( %d )( %d )/( %d )\r\n"
 #define msg8120		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Warning Avg.Damage( Attack ) ( %d )( %d )/( %d )\r\n"
-#define msg8130		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Disconnected by [nSPRITE] ( %d )( %d )\r\n"
-#define msg8140		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Time Out [nSPRITE] ( %d )( %d )\r\n"
 #define msg8200		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Aging Failed [Copied Item - Sheltom] ( %d )( %d / %d )\r\n"
 #define msg8210		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Aging Failed [Copied Item] ( %d )( %d / %d )( %d / %d )\r\n"
 #define msg8300		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Reconnect Server ( %d )\r\n"
@@ -128,8 +126,6 @@
 #define msg8570		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Too Many Updated [Character Infomation] ( %d %d )( %d )\r\n"
 #define msg8580		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Client Damage Packet Error ( %d )( %d )\r\n"
 #define msg8600		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Warning invincible Mode ( %d )( %d )\r\n"
-#define msg8700		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Disconnected by [np GAMEGUARD] ( %d )( %d )\r\n"
-#define msg8710		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Time Out [np GAMEGUARD] ( %d )( %d )\r\n"
 #define msg8720		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Find Surprise Module ( %s )( %d )\r\n"
 #define msg8730		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Character State Error ( %d )( %d )( %d )\r\n"
 #define msg8800		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Server Potion Error ( %d )( %d )( %d )\r\n"
@@ -145,8 +141,6 @@
 #define msg8900		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Field NPC Warning ( Field: %d )( %d )\r\n"
 #define msg8910		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Item Mesh Error ( %d )( %d )\r\n"
 #define msg8920		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Illegally server connect\r\n"
-// ¹ÚÀç¿ø - XignCode
-#define msg8930		"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) XignCode Report [Return : %s] [detail : %s]\r\n"
 
 #define msg10000	"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Memory SaveName Error 1 ( %s )( %s )\r\n"
 #define msg10001	"%d:%d:%d - ID:( %s ) / Name:( %s ) / IP ( %s ) Memory SaveName Error 2 ( %s )( %s )\r\n"

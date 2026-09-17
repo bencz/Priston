@@ -487,7 +487,6 @@ int LoadLogSqlDLL()
 
 	InitializeCriticalSection( &cSqlSection );
 
-	nSprite_Init();			//nSprite 초기화
 
 	if ( BillSql.Init() ) {
 
@@ -2598,63 +2597,14 @@ struct	LogEVENT_QUE {
 
 
 
-///////////////////// 중국 nSprite //////////////////////
-/*
-#ifdef _LANGUAGE_CHINESE
 
-#include "../nSprite/nsprtsvr.h"
-#pragma comment(lib,"nSprite\\nsprtsvr.lib")
-#define	_nSPRITE
 
-DWORD nSprite_GetResult( DWORD nRecvNum )
-{
 
-	return ParseNSpriteVersion( nRecvNum );
 
-	DWORD dwVersion;
-
-	dwVersion = ParseNSpriteVersion( nRecvNum );
-
-	switch( dwVersion ) {
-		case NSPRITE_OK:
-			return TRUE;
-		case VERSION_OLD:
-			return -1;
-		case EXIST_CHEAT:
-			return -1;
-	}
-
-	return NULL;
-
-}
-
-int	nSprite_Init()
-{
-	InitNSprtsvr();
-	rsNSpriteMode = TRUE;
-	return TRUE;
-}
-
-#else
-*/
-DWORD nSprite_GetResult( DWORD nRecvNum )
-{
-	return TRUE;
-}
-
-int	nSprite_Init()
-{
-	return TRUE;
-}
 
 //#endif
 
-/*
-DWORD nSprite_GetResult( int nRecvNum )
-{
-	return TRUE;
-}
-*/
+
 
 #else
 int			UseDLL_Expined;
@@ -2868,10 +2818,7 @@ int	bClan_InsertPoint( rsPLAYINFO *lpPlayInfo , int point )
 }
 
 
-DWORD nSprite_GetResult( DWORD nRecvNum )
-{
-	return TRUE;
-}
+
 
 #endif
 

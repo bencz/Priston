@@ -479,10 +479,5 @@ int HackTrap_CheckOpenFlag();
 //핵툴 첵크용 함정
 int	SendHackTrapToServer( DWORD dwTrapCode , int Param );
 
-#ifdef _XIGNCODE_CLIENT
-// 박재원 - XignCode
-int Xigncode_Client_Recv(smWINSOCK *lpsmSock, XIGNCODE_PACKET *pack);
-int Xigncode_Client_Start();
-#endif
 
 #endif

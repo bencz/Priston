@@ -15,9 +15,6 @@
 //ReformItem( sITEMINFO *lpItemInfo ); //아이템 인증받기 
 //CheckItemForm( sITEMINFO *lpItemInfo ); //아이템 인증확인 
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP TEST MEMORY
-#include "../XTrapSrcD5/ClientExt/XTrap4ClientExt1.h"	//XTrapD5
-#endif
 
 //ReformCharForm(); //재인증 
 //CheckCharForm(); //인증 
@@ -6023,9 +6020,6 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	////주먹 대미지  **** 생명력함수도 고쳐야함 (주의)
 	//sinTestFlag2++;
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Attack_Damage), sizeof(sinChar->Attack_Damage) );	//보호영역 무결성 체크
-#endif
 
 	//박상열휴가갔네
 	if(sinDamageFunction[0] == 1 && !sInven[0].ItemIndex ){
@@ -6092,10 +6086,6 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	sinChar->Attack_Damage[1] += 1;
    ////////////////////////// 요기까지 
    
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Attack_Damage), sizeof(sinChar->Attack_Damage) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &(sinChar->Attack_Damage), sizeof(sinChar->Attack_Damage) );		//보호영역 해제
-#endif
 
 	//데미지가 올라가는 부분을 보여준다
 	if(ViewDamagePercent){
@@ -6187,9 +6177,6 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 	sinChar->Move_Speed +=1;
 
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Life), sizeof(sinChar->Life) );	//보호영역 무결성 체크
-#endif
 
 	/////////////// 라이프 ////////
 	//sinTestFlag2++;
@@ -6253,25 +6240,16 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		}
 
 	}
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Life), sizeof(sinChar->Life) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &(sinChar->Life), sizeof(sinChar->Life) );		//보호영역 해제
-#endif
 
 //	FILE	*fp;
 //	DWORD testFunc11, testFunc12, testFunc13;
 
-//	fp = fopen("c:\\XTRAPTEST.txt", "a+t");
 
 //	if(fp)
 //	{
 
 	
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Mana), sizeof(sinChar->Mana) );	//보호영역 무결성 체크
-#endif
 
-	/////////////// 마나 //////////		//kyle xtrapHeap
 	switch(sinChar->ManaFunction){
 		case 1:
 			sinChar->Mana[1] = (short)((fLevel * 1.5f+(fSpirit*3.8f)));
@@ -6288,34 +6266,19 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		
 	}
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Mana), sizeof(sinChar->Mana) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &(sinChar->Mana), sizeof(sinChar->Mana) );		//보호영역 해제
-#endif
 
 
 //	FILE *fp;
 //	DWORD	Func11, Func12, Func13;
-//	fp = fopen("c:\\XTRAP.txt", "a+t");
 
 //	if(fp)
 //	{
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &(sinChar->Stamina), sizeof(sinChar->Stamina) );	//보호영역 무결성 체크
-//	Func11 = XTrap_CE1_Func11_Protect( &(sinChar->Stamina[1]), sizeof(sinChar->Stamina[1]) );
-#endif
 
 	//스테미나
 	sinChar->Stamina[1] = (short)((fhealth*1.4) + (fstrength +  ftalent) / 2 + (fLevel*2.3)+80+fSpirit); 
 	sinChar->Stamina[1] += ((short)(sinfIncreStamina)); 
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &(sinChar->Stamina), sizeof(sinChar->Stamina) );	//보호영역 보호
-//	Func12 = XTrap_CE1_Func12_Protect( &(sinChar->Stamina[1]), sizeof(sinChar->Stamina[1]) );
-	XTrap_CE1_Func13_Free( &(sinChar->Stamina), sizeof(sinChar->Stamina) );		//보호영역 해제
-//	Func13 = XTrap_CE1_Func13_Free( &(sinChar->Stamina[1]), sizeof(sinChar->Stamina[1]) );
-#endif
 
 //	fprintf(fp, " Func11 = %d  Func12 = %d  Func13 = %d\n", Func11, Func12, Func13);
 //	}

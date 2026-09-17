@@ -1426,24 +1426,9 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
-	if ( !flag && ( lstrcmp( decode , "*보안검사" )==0 || 
-		lstrcmpi( decode , "*CL_PROTECT" )==0 ) ) {
 
-		rsServerConfig.CheckProtect = TRUE;
-		flag++;
-	}
 
-	if ( !flag && ( lstrcmp( decode , "*게임가드" )==0 || 
-		lstrcmpi( decode , "*GAME_GUARD" )==0 ) ) {
 
-		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		if ( strBuff[0] )
-			rsServerConfig.GameGuard_Auth = atoi(strBuff);
-		else
-			rsServerConfig.GameGuard_Auth = 2;
-
-		flag++;
-	}
 
 	#ifdef LOG_THE_PK
 		//PK 로그 남기는거 //해외
@@ -1454,34 +1439,8 @@ int SetServerConfig( char *decode , char *lpPoint )
 		}
 	#endif
 
-	#ifdef _XTRAP_GUARD_4_
-		if ( !flag && ( lstrcmp( decode , "*엑스트랩" )==0 || 
-			lstrcmpi( decode , "*XTRAP_GUARD" )==0 ) ) 
-		{
-			rsServerConfig.XTRAP_Timer = 200;
-			rsServerConfig.XTRAP_MaxDealy = 1;
 
 
-
-
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-			if ( strBuff[0] ) {
-				rsServerConfig.XTRAP_Timer = atoi(strBuff);
-				OutputDebugString((strBuff));
-				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-				if ( strBuff[0] ) rsServerConfig.XTRAP_MaxDealy = atoi(strBuff);
-			}
-
-			flag++;
-		}
-	#endif
-
-	if ( !flag && ( lstrcmp( decode , "*보안제거" )==0 || 
-		lstrcmpi( decode , "*REMOVE_PROTECT_TIME" )==0 ) ) {
-		pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-		rsServerConfig.RemoveNProtectTime = atoi(strBuff);
-		flag++;
-	}
 
 
 	if ( !flag && ( lstrcmp( decode , "*디버그IP" )==0 || 
@@ -6723,59 +6682,3 @@ int	Open_SODConfig( char *szFileName , void *lphCoreMonster , int *SodTax , char
 
 	return 1;		//나중에 갯수 추가된다면 숫자가 그룹만큼 리턴
 }
-
-
-
-
-//크랙정보파일을 읽어 온다
-int ReadCustomCracker( char *szCrackFile , TRANS_FIND_CRACKER *lpTransFindCrack  )
-{
-	FILE	*fp;
-	char strBuff[64];
-	char *p,*pb;
-	int cnt;
-
-	//fp = fopen( "FindCrack.ini" , "rb" );
-	fp = fopen( szCrackFile , "rb" );
-	if ( fp==NULL ) {
-		return FALSE;					//레지스트리 설정 적용
-	}
-
-	cnt = 0;
-
-	while( !feof( fp ) )//  feof: file end까지 읽어라 
-	{
-
-		if( fgets( line, 255, fp ) == NULL)	break;
-
-		p = GetConfigWord( decode , line);
-
-
-		if ( lstrcmpi( decode , "*CRACK" )==0 ) {
-
-
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-			lstrcpy( lpTransFindCrack->CrackName[cnt].szName1 , strBuff );
-
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-			lstrcpy( lpTransFindCrack->CrackName[cnt].szName2 , strBuff );
-
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
-			lstrcpy( lpTransFindCrack->CrackName[cnt].szClass , strBuff );
-
-			cnt++;
-		}
-		if ( cnt>=FIND_CRACK_LIST_MAX ) break;
-
-	}
-
-	lpTransFindCrack->code = smTRANSCODE_FINDCRACK;
-	lpTransFindCrack->size = sizeof(_CRACK_NAME)*cnt+16;
-	lpTransFindCrack->FindCounter = cnt;
-
-	fclose(fp);
-
-	return cnt;
-}
-
-

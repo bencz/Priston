@@ -1786,9 +1786,6 @@ int HoOpening::Main()
 				&& ConnectError == ERROR_NONE
 				&& GameErrorValue == 0)
 			{
-				#ifdef _XTRAP_GUARD_4_CLIENT
-					XTrap_C_SetUserInfo(UserAccount,szConnServerName,NULL,NULL,0);	//XTrapD5
-				#endif
 
 				StartConnectServerFlag = FALSE;
 				ConnectServerSucessFlag = TRUE;

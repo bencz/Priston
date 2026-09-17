@@ -9,7 +9,6 @@ extern rsSERVER_CONFIG	rsServerConfig;
 smCONFIG *smConfigDecode( char *iniFile );
 
 //크랙정보파일을 읽어 온다
-int ReadCustomCracker( char *szCrackFile , TRANS_FIND_CRACKER *lpTransFindCrack  );
 
 
 //모델 정보 파일을 해독하여 돌려준다 (Info에저장)

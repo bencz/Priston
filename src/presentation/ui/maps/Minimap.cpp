@@ -40,7 +40,6 @@
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
-//¹ÚÀç¿ø - XignCode
 
 struct	sCOMPACT_MAP {
 	smTEXTUREHANDLE	*hTexHandle;

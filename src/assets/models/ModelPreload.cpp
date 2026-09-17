@@ -41,7 +41,6 @@
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
-//¹ÚÀç¿ø - XignCode
 
 #include "game/actors/playmodel.h"
 

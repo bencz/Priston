@@ -40,7 +40,6 @@
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
-//¹ÚÀç¿ø - XignCode
 
 int psSetDefaultRenderState()
 {

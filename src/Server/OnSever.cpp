@@ -116,19 +116,7 @@ char *szEvent_HopeMsg_StateInit;
 
 #endif
 
-//XTRAP 관련파일
-#ifdef _XTRAP_GUARD_4_SERVER
-//#include "..\\XtrapSrc4\XTrapCC.h"		//기존
-//#include "..\\XTrapSrc4\ServerXtrap.h"	//기존
-#include "../XTrapSrcD5/Server/XTrap4Server.h"	//XTrapD5
-#include "../XTrapSrcD5/Server/ServerXtrap.h"	//XTrapD5
-#endif
 
-//박재원 - XignCode
-#ifdef _XIGNCODE_SERVER
-#include "../Xigncode/Server/zwave_sdk_linker.h"
-
-#endif
 
 #include "Language/Chinese/C_TimeLimit.h" //해외
 
@@ -515,7 +503,6 @@ char	szServer_DebugLastUserID[32];			//마지막으로 처리된 계정
 char	szServer_DebugLastUserName[32];			//마지막으로 처리된 이름
 int		Server_DebugCount;						//디버그 처리 카운터
 
-int		rsNSpriteMode = 0;						//nSprite 사용 ( 중국보안 )
 
 int		rsOpenNPC_RandomPos =0;					//NPC오픈 난수설정값
 
@@ -933,7 +920,6 @@ int RecordAgingItem( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpSrcItem , sITEMINFO *
 
 //int RecordHackLogFile( rsPLAYINFO *lpPlayInfo );
 //크랙 찾기 초기화
-int	InitCrackFinding();
 //네트웤 상태 로그 전송
 int rsSendNetLog( rsPLAYINFO *lpPlayInfo );
 //기부금 파일로 기록
@@ -1297,12 +1283,6 @@ int rsOpenKidMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, in
 int rsSendAreaOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smCHAR *lpChar);
 int rsOpenSODGuardMonster(rsPLAYINFO *lpPlayInfo, smTRANS_COMMAND *lpTransCommand, int mon_Num);
 
-// 박재원 - Xigncode
-#ifdef _XIGNCODE_SERVER
-int rsXignCode_selected_code_SendPacket(rsPLAYINFO *lpPlayInfo);
-int rsXignCode_resultCode_Verify(rsPLAYINFO *lpPlayInfo, XIGNCODE_PACKET *packet);
-int rsXignCode_recordLog(rsPLAYINFO *lpPlayInfo, int msg_num, int result_data, char *szReport);
-#endif
 
 //////////////////////////////// 시스템 라인 관련 ///////////////////////
 
@@ -1378,10 +1358,6 @@ int	rsSendMoneyToUser( rsPLAYINFO *lpPlayInfo , int Money );			//돈을 유저에게 �
 
 POINT3D	*lprsFixedPoint = 0;		//몬스터 고정 좌표에서 출현일 경우 위치포인터 설정
 
-#ifdef _xTrap_GUARD_SERVER
-//로그인 성공 (엑스트랩 키생성)
-int rsXTrap_Login( rsPLAYINFO *lpPlayInfo );
-#endif
 
 
 extern int	Server_LimitVersion;				//서버 입장 제한 버전
@@ -1428,9 +1404,6 @@ int Server_RemoveMemory()
 //관리자 및 권한설정
 int InitAdminCommand();
 
-#ifdef _XTRAP_GUARD_4_SERVER
-	rsXTrap_Init();
-#endif
 
 //세팅파일 다시 설정
 int rsRefreshConfig()
@@ -1469,7 +1442,6 @@ int rsRefreshConfig()
 
 
 	//크랙 찾기 초기화
-	InitCrackFinding();
 
 	//크리티칼 섹션 해제
 	LeaveCriticalSection( &cSerSection );
@@ -1482,14 +1454,7 @@ int rsRefreshConfig()
 
 	rsInit_SerToServer();					//다른 서버와 연결 초기화
 
-#ifdef _npGAME_GUARD_AUTH
-	LoadAuthTable("CSAuth.tab" );
-	LoadAuthIndex("CSAuth.idx" );
-#endif
 
-#ifdef _XTRAP_GUARD_4_SERVER
-	rsXTrap_Init();
-#endif
 
 #endif
 
@@ -10514,122 +10479,12 @@ int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo )
 				DisconnectUser( rsPlayInfo[cnt].lpsmSock );
 			}
 
-#ifdef _npGAME_GUARD_AUTH
-				smTRANS_COMMAND_DWORD	smTrnasCommandDword;
-				if ( rsPlayInfo[cnt].lpsmSock && rsServerConfig.GameGuard_Auth && rsPlayInfo[cnt].szID[0] && rsPlayInfo[cnt].npGameGuard.Auth_Time<dwPlayServTime ) {
-					if ( rsPlayInfo[cnt].npGameGuard.Auth_Retry==0 ) {
-						if (!rsPlayInfo[cnt].csa.IsAuth()) {
-							//접속 해제
-
-							smTransCommand.WParam = 8710;
-							smTransCommand.LParam = rsPlayInfo[cnt].npGameGuard.Auth_Value;
-							smTransCommand.SParam = rsPlayInfo[cnt].npGameGuard.Auth_Count;
-							RecordHackLogFile( &rsPlayInfo[cnt] , &smTransCommand );
-
-							rsPlayInfo[cnt].dwHopeDisconnectTime = dwPlayServTime+10*1000;
-						}
-						else {
-							smTrnasCommandDword.code = smTRANSCODE_GAMEGUARD_AUTH;
-							smTrnasCommandDword.size = sizeof( smTRANS_COMMAND_DWORD );
-							smTrnasCommandDword.WParam = rsPlayInfo[cnt].csa.GetAuthDword();
-							smTrnasCommandDword.LParam = 0;
-							smTrnasCommandDword.SParam = 0;
-							smTrnasCommandDword.EParam = 0;
-							rsPlayInfo[cnt].lpsmSock->Send2( (char *)&smTrnasCommandDword , smTrnasCommandDword.size , TRUE );
-							rsPlayInfo[cnt].npGameGuard.Auth_Retry = 4;
-							rsPlayInfo[cnt].npGameGuard.Auth_Value = smTrnasCommandDword.WParam;
-							rsPlayInfo[cnt].npGameGuard.Auth_Count ++;
-						}
-					}
-					else {
-						smTrnasCommandDword.code = smTRANSCODE_GAMEGUARD_AUTH;
-						smTrnasCommandDword.size = sizeof( smTRANS_COMMAND_DWORD );
-						smTrnasCommandDword.WParam = rsPlayInfo[cnt].npGameGuard.Auth_Value;
-						smTrnasCommandDword.LParam = 0;
-						smTrnasCommandDword.SParam = 0;
-						smTrnasCommandDword.EParam = 0;
-						rsPlayInfo[cnt].lpsmSock->Send2( (char *)&smTrnasCommandDword , smTrnasCommandDword.size , TRUE );
-
-						rsPlayInfo[cnt].npGameGuard.Auth_Retry--;
-					}
-
-					rsPlayInfo[cnt].npGameGuard.Auth_Time = dwPlayServTime+40*1000;
-				}
-#endif
-
-#ifdef _XTRAP_GUARD_4_SERVER
-				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] && rsPlayInfo[cnt].XTrapCS_Session_Buf.dwTime<dwPlayServTime )
-				{
-					rsXTrap_SeedKey( &rsPlayInfo[cnt] );
-				}
-#endif	
 
 
-				// 박재원 - Xigncode
-				#ifdef _XIGNCODE_SERVER
-				if(rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].Xigncode_tempdata.dwClientReady == TRUE)
-				{
-					rsXignCode_selected_code_SendPacket(&rsPlayInfo[cnt]);
-				}
-				#endif
 
 
-/*
-				// 박재원 - Xigncode
-				#ifdef _XIGNCODE_SERVER
 
-				if(rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].Xigncode_tempdata.dwClientReady == TRUE)
-				{
-				//	dwWaitTime_CE = rsPlayInfo[cnt].dwLastRecvTime+(1000*60);  // 1분
-				//	dwWaitTime_NC = rsPlayInfo[cnt].dwLastRecvTime+(1000*60*10); //10분
 
-					// 최초 접속시 NC를 보낸다.
-					rsXignCode_selected_code_SendPacket(&rsPlayInfo[cnt], 2);
-					
-					if(rsPlayInfo[cnt].Xigncode_tempdata.m_type == 2)
-					{
-						rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_CE = dwPlayServTime+(1000*60);
-					}
-					
-					if(rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_CE > dwPlayServTime)
-					{
-						rsXignCode_selected_code_SendPacket(&rsPlayInfo[cnt], 1);
-					}
-
-					if(rsPlayInfo[cnt].Xigncode_tempdata.startcode_send_complete == FALSE)
-					{
-						// 최초 NC, CE 코드를 우선 보낸다
-						rsXignCode_selected_code_SendPacket(&rsPlayInfo[cnt], rsPlayInfo[cnt].Xigncode_tempdata.m_type); 
-						
-						// m_type == 1 == Z_SCAN_TYPE_ANTI_CHEAT_ENGINE
-						// m_type == 2 == Z_SCAN_TYPE_ANTI_NONECLIENTBOT
-					
-						if(rsPlayInfo[cnt].Xigncode_tempdata.m_type == 2)
-						{						
-							rsPlayInfo[cnt].Xigncode_tempdata.startcode_send_complete = TRUE;
-							rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_CE = dwPlayServTime+(1000*60);
-							rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_NC = dwPlayServTime+(1000*60*10);
-						}
-
-						rsPlayInfo[cnt].Xigncode_tempdata.m_type = 2;
-
-					}
-					else// startcode_send_complete == TRUE // 처음에 NC, CE를 우선 다 전송한 후,  그 후부터는 NC는 10분, CE는 1분 단위로 보낸다.
-					{
-						if(rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_CE < dwPlayServTime)
-						{
-							rsXignCode_selected_code_SendPacket(&rsPlayInfo[cnt], 1); 
-							rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_CE = dwPlayServTime+(1000*60); // 1분마다
-						}
-						else if(rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_NC < dwPlayServTime)
-						{
-							rsXignCode_selected_code_SendPacket(&rsPlayInfo[cnt], 2); 
-							rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_NC = dwPlayServTime+(1000*60*10); // 10분마다
-						}
-					}
-				}
-				#endif
-*/	
 
 			//클라이언트 펑션 포지션 검사시 10회 이상 실패면 연결 종료 ( 60,80 회마다 초기화 )
 
@@ -11017,22 +10872,6 @@ int InitAll()
 
 	ChatBuffCnt = 0;
 
-	// 박재원 - Xigncode
-	#ifdef _XIGNCODE_SERVER
-	TCHAR buf[256];
-	GetModuleFileName(NULL, buf, 256);
-	TCHAR *ptr = _tcsrchr(buf, '\\');
-	*ptr = '\0';
-	_tcscat(buf, _T("\\Xigncode\\"));
-
-	// 장별 - 싸인코드3
-	if(!ZSWAVE_Initialize(buf))
-	{
-		DWORD err = GetLastError();
-		err = err;
-	}
-
-	#endif
 
 	//테스트 서버 설정
 	GetComputerName( szServerName , &nsize );
@@ -11101,7 +10940,6 @@ int InitAll()
 	LoadOftenNpc();
 
 	//크랙 찾기 초기화
-	InitCrackFinding();
 
 
 	//몬스터는 높은곳도 2배로 잘 올라간다
@@ -11286,23 +11124,8 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 
 	lpsmSock->ExtData1 = (void *)&rsPlayInfo[cnt];
 
-#ifdef _npGAME_GUARD_AUTH
-/*
-	if ( rsServerConfig.GameGuard_Auth && (dwConnectCount&0x1F)==0 ) {
-		SetAuthIndex( rand()%8 );
-	}
-*/
-	rsPlayInfo[cnt].csa.Init();
-	ZeroMemory( &rsPlayInfo[cnt].npGameGuard  , sizeof(npGAME_GUARD_AUTH_INFO) );
-#endif
 
-#ifdef _xTrap_GUARD
-	ZeroMemory( &rsPlayInfo[cnt].smXTrapInfo  , sizeof(smXTRAP_PLAYINFO) );
-#endif
 
-#ifdef _XTRAP_GUARD_4_SERVER
-	rsPlayInfo[cnt].XTrapCS_Session_Buf.Clear();
-#endif
 
 	rsPlayInfo[cnt].lpsmSock = lpsmSock;
 	rsPlayInfo[cnt].ChatBuffCnt = ChatBuffCnt;
@@ -11400,7 +11223,6 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 
 	rsPlayInfo[cnt].ServerMoney = 0;
 	rsPlayInfo[cnt].WareHouseMoney = 0;
-	rsPlayInfo[cnt].dwNSpriteTime = 0;
 
 	for(cnt2=0;cnt2<8;cnt2++) {
 		rsPlayInfo[cnt].dwGameServerExp[cnt2] = 0;
@@ -11683,17 +11505,6 @@ int AddNewPlayInfo( smWINSOCK *lpsmSock )
 	rsPlayInfo[cnt].dwExpGameTimeCheck = 0;
 	//////////////////////////////////////////////////////////
 
-// 박재원 - Xigncode
-#ifdef _XIGNCODE_SERVER
-	rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_CE = 0;
-	rsPlayInfo[cnt].Xigncode_tempdata.dwWaitTime_NC = 0;
-	rsPlayInfo[cnt].Xigncode_tempdata.m_type = 2;
-	rsPlayInfo[cnt].Xigncode_tempdata.m_ceComplete = FALSE;
-	rsPlayInfo[cnt].Xigncode_tempdata.dwClientReady = FALSE;
-	rsPlayInfo[cnt].Xigncode_tempdata.xigncode_handle = NULL;
-	rsPlayInfo[cnt].Xigncode_tempdata.m_pcount = 0;
-	rsPlayInfo[cnt].CE_code_count = 0;
-#endif
 
 	if ( rsPlayInfo[cnt].lpRecordDataBuff ) {
 		((TRANS_RECORD_DATA *)rsPlayInfo[cnt].lpRecordDataBuff)->size = 0;
@@ -18279,88 +18090,12 @@ char *szAdminSucess[4] = {
 
 #endif
 
-//TRANS_FIND_CRACKER	TransCrackFinder
 /*
 	char *temp_Windowname[7] = { "GameWiz3", "Game Mas" , "GameHack" ,
 							"        " , "天空之城" , "스피드핵" };
 	char *temp_Classname[4] = { "#3277" , "TWME1" , "#2770" };
 */
 
-char *szFindCrackNames[][3] = {
-	{	"GameWiz" , "" , "#3277" },			//게임 위자드
-	{	"Game" , "Master" , "TWME1" },		//게임 마스터
-	{	"Game" , "Hack" , "#3277" },		//게임 핵
-
-	{	"        " , "" , "#2770" },		//스피드 핵 1
-	{	"天空之城" , "" , "#2770" },		//스피드 핵 2
-	{	"스피드" , "핵" , "#2770" },		//스피드 핵 3
-
-	{	"Speeder" , "" , "#3277" },			//스피드핵2
-	{	"Speeder" , "" , "#3227" },			//스피드핵2
-	{	"스피드해킹" , "" , "#3277" },		//스피드핵2
-	{	"Game Trainer" , "" , "#3277" },	//게임트레이너
-
-	{	"FPE", "" , "TForm" },	//FPE
-
-	{	"NEVERDIE", "ver" , "#32770" },	//피 채워주는 핵
-
-	//{	"호떡" , "메신저" , "" },			//호떡메신저 테스트
-
-	{	"","","" }							//끝
-};
-
-TRANS_FIND_CRACKER	rsTransFindCracker;
-
-
-//크랙 찾기 초기화
-int	InitCrackFinding()
-{
-	int cnt;
-	char *lpBuff;
-
-	cnt = 0;
-
-	//크랙정보파일을 읽어 온다
-	cnt = ReadCustomCracker( "FindGoodSoft.ini" , &rsTransFindCracker  );
-
-	if ( cnt==0 ) {
-		while(1) {
-			if ( szFindCrackNames[cnt][0][0]==0 ) break;
-			lstrcpy( rsTransFindCracker.CrackName[cnt].szName1 , szFindCrackNames[cnt][0] );
-			lstrcpy( rsTransFindCracker.CrackName[cnt].szName2 , szFindCrackNames[cnt][1] );
-			lstrcpy( rsTransFindCracker.CrackName[cnt].szClass , szFindCrackNames[cnt][2] );
-			cnt++;
-		}
-
-		rsTransFindCracker.code = smTRANSCODE_FINDCRACK;
-		rsTransFindCracker.size = sizeof(_CRACK_NAME)*cnt+16;
-		rsTransFindCracker.FindCounter = cnt;
-	}
-
-	lpBuff = (char *)&rsTransFindCracker.CrackName[cnt];
-
-	if ( rsServerConfig.szNoticeURL[0] ) {
-		//공지 주소 클라이언트에 통보 
-		lstrcpy( lpBuff , rsServerConfig.szNoticeURL );
-		rsTransFindCracker.size+= lstrlen(lpBuff);
-	}
-	else 
-		lpBuff[0] = 0;
-
-	return TRUE;
-}
-
-//크랙 검색 요구
-int	SendFindCrack( smWINSOCK *lpsmSock )
-{
-	if ( lpsmSock ) {
-		return lpsmSock->Send2( (char *)&rsTransFindCracker , rsTransFindCracker.size , TRUE );
-	}
-	return FALSE;
-}
-
-
-//관리자 및 권한설정
 int InitAdminCommand()
 {
 	int cnt;
@@ -20713,15 +20448,9 @@ char *szAdminMessage[4] = { 0,0,0,0 };
 char *szAdminSucess[4] = {0,0,0,0};
 
 //크랙 찾기 초기화
-int	InitCrackFinding()
-{
-	return TRUE;
-}
+
 //크랙 검색 요구
-int	SendFindCrack( smWINSOCK *lpsmSock )
-{
-	return TRUE;
-}
+
 
 int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 {
@@ -20797,121 +20526,6 @@ char *szAngerMonster[CHAT_ANGERMONSTER_MAX] = {
 #endif
 */
 
-#ifdef _xTrap_GUARD
-#ifdef _W_SERVER
-// [XTrapCC #1] XTrapCC.h 파일 인클루드
-#pragma comment(lib,"XTrapSvrSrc/XTrapCC_mt.lib")
-//#include "XTrapSvrSrc/XTrapCC.h"
-
-XC_CMF				rsXTrap_Cmf[2];
-//int					rsXTrap_InitFlag = 0;
-
-int rsXTrap_Init()
-{
-	FILE *fp;
-	fp=fopen(".\\CMF1.dat","rb");
-	if ( fp ) { fread( rsXTrap_Cmf[0] , sizeof(unsigned char), XC_CMF_SIZE , fp ); fclose(fp); }
-	fp=fopen(".\\CMF2.dat","rb");
-	if ( fp ) { fread( rsXTrap_Cmf[1] , sizeof(unsigned char), XC_CMF_SIZE , fp ); fclose(fp); }
-	//rsXTrap_InitFlag = TRUE;
-
-	return TRUE;
-}
-
-//로그인 성공 (엑스트랩 키생성)
-int rsXTrap_Login( rsPLAYINFO *lpPlayInfo )
-{
-
-	smTRANS_XTRAP_ADDR	smTransXTrapAddr;
-	smTRANS_COMMAND		smTransCommand;
-
-	XC_ADDR		Addr[2]	= {0,};
-	SeedKeyGenEx(rsXTrap_Cmf,2, lpPlayInfo->smXTrapInfo.KeyValue, Addr);
-
-	smTransXTrapAddr.smTransCommand.size = sizeof(smTRANS_XTRAP_ADDR);
-	smTransXTrapAddr.smTransCommand.code = smTRANSCODE_XTRAP_PACKET;
-	smTransXTrapAddr.smTransCommand.WParam = smXTRAP_COMMAND_LOGIN;
-	smTransXTrapAddr.smTransCommand.LParam = 0;
-	smTransXTrapAddr.smTransCommand.SParam = 0;
-	smTransXTrapAddr.smTransCommand.EParam = 0;
-
-	memcpy(&smTransXTrapAddr.Addr, Addr, XC_ADDR_SIZE*2);
-
-	lpPlayInfo->lpsmSock->Send2( (char *)&smTransXTrapAddr , smTransXTrapAddr.smTransCommand.size , TRUE );
-#ifdef _LANGUAGE_BRAZIL
-	lpPlayInfo->smXTrapInfo.dwKeyGenTime = dwPlayServTime+60*1000*10;			//제한시간 브라질 10분설정 ( 10분마다 확인 )
-#else
-	lpPlayInfo->smXTrapInfo.dwKeyGenTime = dwPlayServTime+60*1000*5;			//제한시간 5분설정 ( 5분마다 확인 )
-#endif
-	lpPlayInfo->smXTrapInfo.KeyGenWaitCount++;
-
-	if ( lpPlayInfo->smXTrapInfo.KeyGenWaitCount>2 )
-	{
-		//2회 이상 클라이언트에서 XTRAP 응답이 없는경우
-		smTransCommand.WParam = 8710;
-		smTransCommand.LParam = 100;
-		smTransCommand.SParam = lpPlayInfo->smXTrapInfo.KeyGenWaitCount;
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-		lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+10000;		//10초후 종료
-	}
-
-	return TRUE;
-}
-
-int rsXTrap_RecvSecurity( rsPLAYINFO *lpPlayInfo , smTRANS_XTRAP_SECURITY *lpTransXTrapSecurity )
-{
-	smTRANS_COMMAND	smTransCommand;
-
-	XC_CLIENTBUF	ClientBuf[2]	= {0,};
-
-	memcpy(ClientBuf, lpTransXTrapSecurity->serialkey, XC_CLIENTBUF_SIZE * 2);
-	int rest = XCrackCheckEx(rsXTrap_Cmf, 2, lpPlayInfo->smXTrapInfo.KeyValue, ClientBuf);
-
-
-/*
-	FILE *fp;
-	char szBuff[256];
-	fp=fopen("XCrackCheckEx.txt" , "wb" );
-	if ( fp )
-	{
-		wsprintf( szBuff , "%d\r\n" , rest );
-		fwrite( szBuff , lstrlen(szBuff),1,fp );
-		fclose(fp);
-	}
-*/
-	lpPlayInfo->smXTrapInfo.KeyGenWaitCount = 0;
-
-	if(rest == 0)
-	{
-		//클라이언트 종료
-		//클라이언트로 로그 메세지 전송후 종료
-
-
-		smTransCommand.code = smTRANSCODE_XTRAP_PACKET;
-		smTransCommand.size = sizeof(smTRANS_COMMAND);
-		smTransCommand.WParam = smXTRAP_COMMAND_SECURITY;
-		smTransCommand.LParam = rest;
-		smTransCommand.SParam = 0;
-		smTransCommand.EParam = 0;
-		lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-		lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+10000;		//10초후 종료
-
-		smTransCommand.WParam = 8700;
-		smTransCommand.LParam = rest;
-		smTransCommand.SParam = 0;
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-		return FALSE;
-	}
-
-	return TRUE;
-}
-#endif
-
-
-#endif
 
 //클라이언트로 부터 메세지 받음
 int RecvMessage( smTHREADSOCK *SockInfo )
@@ -22309,10 +21923,7 @@ pRetry:
 			break;
 		}
 
-		if ( rsNSpriteMode ) {
-			if ( lpPlayInfo->dwNSpriteTime==0 )
-				lpPlayInfo->dwNSpriteTime = dwTime+1*60000;		//검사 유효 시간 ( 2분간 유효 )
-		}
+
 
 		if ( cnt>=CONNECTMAX ) {//&& ( lpPlayInfo->AdminMode>=4 || !lpPlayInfo->szName[0] ) ) {
 			if ( lpRecordBase->SendRecordDataToClient( lpPlayInfo , lpTransCharCommand->szName , lpsmSock , lpTransCharCommand->LParam )==FALSE ) {
@@ -22676,9 +22287,6 @@ pRetry:
 		//암호 모듈 시행
 		rsProcessSafePacket( lpPlayInfo );
 
-#ifdef _xTrap_GUARD_SERVER
-		rsXTrap_Login(lpPlayInfo);
-#endif
 
 		Server_DebugCount = 0;
 		break;
@@ -24175,10 +23783,7 @@ pRetry:
 		RecordHackLogFile( lpPlayInfo , &smTransCommand );
 		break;
 
-	case smTRANSCODE_FINDCRACK:
-	case smTRANSCODE_FINDCRACK2:
-	case smTRANSCODE_MODULE_WARNIG:
-		break;
+
 
 	case smTRANSCODE_UPDATE_CINFO:
 		//레벨 및 기타 정보 변경
@@ -24931,27 +24536,8 @@ pRetry:
 			rsSendCommandUser( lpPlayInfo , (smTRANS_COMMAND_EX	*)SockInfo->Buff );
 			break;
 
-		case smTRANSCODE_NSPRITE:
-			// Compatibility packet from obsolete nSprite clients.  The retired
-			// anti-cheat payload is intentionally ignored.
-			break;
 
-#ifdef _npGAME_GUARD_AUTH
-		case smTRANSCODE_GAMEGUARD_AUTH:
-			//게임가드 상태 수신
-			if ( lpPlayInfo->csa.CheckAuthDword( ((smTRANS_COMMAND_DWORD *)SockInfo->Buff)->WParam )==FALSE ) {
-				smTransCommand.WParam = 8700;
-				smTransCommand.LParam = ((smTRANS_COMMAND *)SockInfo->Buff)->WParam;
-				smTransCommand.SParam = 0;
-				RecordHackLogFile( lpPlayInfo , &smTransCommand );
 
-				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+10*1000;
-			}
-
-			lpPlayInfo->npGameGuard.Auth_Time = dwPlayServTime+rsServerConfig.GameGuard_Auth*(60*1000*3);		//3분 후에 다시검사
-			lpPlayInfo->npGameGuard.Auth_Retry = 0;
-			break;
-#endif
 
 
 		case smTRANSCODE_REC_DAMAGEDATA:
@@ -25549,45 +25135,12 @@ pRetry:
 			rsRecvCheckItemMesh( lpPlayInfo, (smTRANS_COMMAND *)SockInfo->Buff );
 #endif
 
-#ifdef _xTrap_GUARD
-		case smTRANSCODE_XTRAP_PACKET:	//XTrap 패킷수신
-			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-			switch(lpTransCommand->WParam)
-			{
-			case smXTRAP_COMMAND_LOGIN:
-				break;
-			case smXTRAP_COMMAND_SECURITY:
-				rsXTrap_RecvSecurity(lpPlayInfo , (smTRANS_XTRAP_SECURITY *)lpTransCommand );
-				break;
-			}
-			break;
-#endif
 
 		case smTRANSCODE_MANUFACTURE_WEIGHT_PRICE:	// pluto 제작 아이템 가격, 무게 정보 가져 올려고
 			ManufactureItemInfo( lpPlayInfo );
 			break;
 
-#ifdef _XTRAP_GUARD_4_SERVER
-		case smTRANSCODE_XTRAP_PACKET:	//XTrap 패킷수신
-			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-			rsXTrap_RecvPacket( lpPlayInfo , lpTransCommand );
-			break;
-#endif
 
-// 박재원 - Xigncode
-#ifdef _XIGNCODE_SERVER
-		case smTRANSCODE_XIGNCODE_START:
-			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
-			lpPlayInfo->Xigncode_tempdata.dwClientReady = lpTransCommand->WParam;
-			lpPlayInfo->Xigncode_tempdata.dwWaitTime_NC = GetCurrentTime();
-			break;
-
-		case smTRANSCODE_XIGNCODE_PACKET:
-			XIGNCODE_PACKET *packet = (XIGNCODE_PACKET *)SockInfo->Buff;
-			rsXignCode_resultCode_Verify(lpPlayInfo, packet);
-			break;
-
-#endif
 
 	}
 
@@ -26344,14 +25897,8 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 
 			if ( dwOldTime>0xFFFF0000 && dwPlayServTime<0xFFFF ) {
 				rsShutDown();	//서버 종료	Timer OverFlow 서버 재기동일 위해 서버 종료
-				// 박재원 - Xigncode
-				#ifdef _XIGNCODE_SERVER
-				ZSWAVE_Uninitialize();
-				#endif
 
-				// 박재원 - Xigncode
 				// 장별 - 싸인코드
-				//#ifdef _XIGNCODE_SERVER
 				//ZSWAVE_UnLink();
 				//#endif
 
@@ -26523,25 +26070,7 @@ INT WINAPI ServerWinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,IN
 {
 	MSG Msg{};
 
-	#ifdef _XTRAP_GUARD_4_SERVER
-	{
-		//XTrapCCLoadDll();	//기존
-		XTrap_S_LoadDll();	//XTrapD5
-	}
-	#endif
 	
-	//박재원 - XignCode
-	#ifdef _XIGNCODE_SERVER
-
-	TCHAR buf[256];
-	GetModuleFileName(NULL, buf, 256);
-	TCHAR *ptr = _tcsrchr(buf, '\\');
-	*ptr = '\0';
-	_tcscat(buf, _T("\\Xigncode\\"));
-
-	// 장별 - 싸인코드
-	//ZSWAVE_Link(buf);
-	#endif
 
 //	if ( FindWindow( szAppName , NULL ) ) return FALSE;
 
@@ -26580,24 +26109,8 @@ INT WINAPI ServerWinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,IN
 
 	RemoveAll();
 
-	// 박재원 - Xigncode
-#ifdef _XIGNCODE_SERVER
-	//	ZSWAVE_Uninitialize();
-	if(ZSWAVE_Uninitialize() != TRUE)
-	{
-		return FALSE;
-	}
-#endif
 
-	// 박재원 - Xigncode
 	// 장별 - 싸인코드
-#ifdef _XIGNCODE_SERVER
-		//if(ZSWAVE_UnLink() != TRUE)
-		//{
-		//	return FALSE;
-		//}
-//		ZSWVAE_UnLink();
-#endif	
 
 	return Msg.wParam;
 }
@@ -28499,19 +28012,9 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam );
 	}
 
-	if ( lpTransCommand->WParam==8130 ) {
-		//nSprite 연결종료
-		wsprintf( szBuff,msg8130, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-	}
 
-	if ( lpTransCommand->WParam==8140 ) {
-		//nSprite 연결 유효시간 초과 종료
-		wsprintf( szBuff,msg8140, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-	}
+
+
 
 
 	if ( lpTransCommand->WParam==8200 ) {
@@ -28648,19 +28151,9 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
-	if ( lpTransCommand->WParam==8700 ) {
-		//GameGuard 연결종료
-		wsprintf( szBuff,msg8700, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-	}
 
-	if ( lpTransCommand->WParam==8710 ) {
-		//GameGuard 연결 유효시간 초과 종료
-		wsprintf( szBuff,msg8710, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-	}
+
+
 
 	if ( lpTransCommand->WParam==8720 ) {
 		//수상한 모듈 발견
@@ -28772,15 +28265,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 	}
 #endif
 	
-//박재원 - XignCode
-#ifdef _XIGNCODE_SERVER
-	if(lpTransCommand->WParam==8930)
-	{
-		wsprintf( szBuff,msg8930, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-	}
-#endif
 
 
 	if ( lpTransCommand->WParam==99000 ) {
@@ -35961,195 +35445,3 @@ int SetAgingItem(sITEMINFO *pItem, int AgingNum)
 
 	return TRUE;
 }
-
-
-//박재원 - XignCode
-#ifdef _XIGNCODE_SERVER
-
-int rsXignCode_resultCode_Verify(rsPLAYINFO *lpPlayInfo, XIGNCODE_PACKET *packet)
-{
-	if( ZSWAVE_Verify(lpPlayInfo->Xigncode_tempdata.xigncode_handle, (CPACKETDATA)packet->data, sizeof(packet->data)) != TRUE) // 장별 - 싸인코드3
-	{
-	//	TCHAR szReport[256];
-		char szReport[128];
-		int result_data = ZSWAVE_VerifyEx(lpPlayInfo->Xigncode_tempdata.xigncode_handle, (char *)packet->data, sizeof(packet->data), szReport, sizeof(szReport));
-
-		switch(result_data)
-		{
-		case Z_RTN_NONCLIENT:	
-			rsXignCode_recordLog(lpPlayInfo, 8930, Z_RTN_NONCLIENT, szReport);
-			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+5000;		//5초후 종료
-			break;
-
-		case Z_RTN_BLACK_CODE:				// result of anti-cheat
-			rsXignCode_recordLog(lpPlayInfo, 8930, Z_RTN_BLACK_CODE, szReport); 
-			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+5000;		//5초후 종료
-			break;
-		
-		case Z_RTN_SUSPICIOUS:				
-		// 박재원 - 서버 렉 현상으로 인하여 잠시 막아둠.
-		//	rsXignCode_recordLog(lpPlayInfo, 8930, Z_RTN_SUSPICIOUS, szReport);
-			break;
-
-		case Z_RTN_USERDEFINED:
-		// 박재원 - 서버 렉 현상으로 인하여 잠시 막아둠.
-		//	rsXignCode_recordLog(lpPlayInfo, 8930, Z_RTN_USERDEFINED, szReport); 
-			break;
-
-		case Z_RTN_RESEND:
-			lpPlayInfo->Xigncode_tempdata.m_ceComplete = FALSE;
-			rsXignCode_recordLog(lpPlayInfo, 8930, Z_RTN_RESEND, szReport); 
-			break;
-
-		default:		// Z_RTN_ERROR
-			break;
-		}
-	}
-
-
-	ZSWAVE_Close(lpPlayInfo->Xigncode_tempdata.xigncode_handle);
-	lpPlayInfo->Xigncode_tempdata.xigncode_handle = NULL;
-
-	return TRUE;
-}
-
-//박재원 - XignCode
-int rsXignCode_recordLog(rsPLAYINFO *lpPlayInfo, int msg_num, int result_data, char *szReport)
-{
-	char *return_value[6] = {
-			"0"
-			"Z_RTN_NONCLIENT",
-			"Z_RTN_BLACK_CODE",
-			"Z_RTN_SUSPICIOUS",
-			"Z_RTN_USERDEFINED",
-			"Z_RTN_RESEND"
-		};
-
-		smTRANS_COMMAND		smTransCommand;
-		smTransCommand.WParam = msg_num;
-		smTransCommand.LParam = (DWORD)return_value[result_data-1];
-		smTransCommand.SParam = (DWORD)szReport;
-		smTransCommand.EParam = result_data;
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-		return TRUE;
-}
-
-/*
-//박재원 - XignCode
-DWORD dwXignTime = dwPlayServTime;
-
-int rsXignCode_selected_code_SendPacket(rsPLAYINFO *lpPlayInfo)
-{
-	int scan_Type;
-	
-	if(dwPlayServTime < dwXignTime + 60*1000 )
-		return FALSE;
-
-	if( (lpPlayInfo->Xigncode_Count++%10)!=0 )
-		scan_Type = Z_SCAN_TYPE_ANTI_CHEAT_ENGINE;
-	else
-		scan_Type = Z_SCAN_TYPE_ANTI_NONECLIENTBOT;
-
-	lpPlayInfo->Xigncode_tempdata.xigncode_handle = ZSWAVE_Open(PACKET_SIZE, scan_Type);
-
-	lpPlayInfo->Xigncode_tempdata.m_pcount = ZSWAVE_GetDataCount(lpPlayInfo->Xigncode_tempdata.xigncode_handle);
-
-	XIGNCODE_PACKET pkt;
-	memset(&pkt, 0, sizeof(pkt));
-
-	for(int i=0; i<lpPlayInfo->Xigncode_tempdata.m_pcount; ++i)		
-	{
-		if(ZSWAVE_GetDataAt(lpPlayInfo->Xigncode_tempdata.xigncode_handle, i, (char *)pkt.data) != TRUE)
-		{
-			return FALSE;
-		}
-
-		pkt.code = smTRANSCODE_XIGNCODE_PACKET;
-		pkt.size = sizeof(pkt);
-		lpPlayInfo->lpsmSock->Send2( (char *)&pkt, pkt.size, TRUE);
-
-		if( lpPlayInfo->Xigncode_tempdata.m_ceComplete && scan_Type==Z_SCAN_TYPE_ANTI_CHEAT_ENGINE)	
-		{
-		//	lpPlayInfo->Xigncode_tempdata.m_pcount = 1;
-			break;
-		}
-	}
-
-	if(scan_Type==Z_SCAN_TYPE_ANTI_CHEAT_ENGINE)
-	{
-		lpPlayInfo->Xigncode_tempdata.m_ceComplete = TRUE;
-	}
-	
-	dwXignTime = dwPlayServTime;
-
-	return TRUE;
-
-}
-*/
-
-
-// 박재원 - 싸인코드 수정
-int rsXignCode_selected_code_SendPacket(rsPLAYINFO *lpPlayInfo)
-{
-	XIGNCODE_PACKET pkt;
-	memset(&pkt, 0, sizeof(pkt));
-	int scan_Type = lpPlayInfo->Xigncode_tempdata.m_type;
-
-	if(lpPlayInfo->Xigncode_tempdata.dwWaitTime_NC < dwPlayServTime+1)
-	{
-		switch(scan_Type)
-		{
-		case 1 :  // scan_Type == 1
-			lpPlayInfo->Xigncode_tempdata.xigncode_handle = ZSWAVE_Open(PACKET_SIZE, Z_SCAN_TYPE_ANTI_CHEAT_ENGINE); // CE
-			lpPlayInfo->Xigncode_tempdata.m_pcount = ZSWAVE_GetDataCount(lpPlayInfo->Xigncode_tempdata.xigncode_handle);
-			break;
-		case 2: // scan_Type == 2  최초 NC부터 내려보낸다.
-			lpPlayInfo->Xigncode_tempdata.xigncode_handle = ZSWAVE_Open(PACKET_SIZE, Z_SCAN_TYPE_ANTI_NONECLIENTBOT); // NC
-			lpPlayInfo->Xigncode_tempdata.m_pcount = ZSWAVE_GetDataCount(lpPlayInfo->Xigncode_tempdata.xigncode_handle);
-			break;
-		default:
-			break;
-		}
-
-		for(int i=0 ; i<lpPlayInfo->Xigncode_tempdata.m_pcount ; i++)
-		{	
-			if(ZSWAVE_GetDataAt(lpPlayInfo->Xigncode_tempdata.xigncode_handle, i, (char *)pkt.data) != TRUE)
-			{
-				return FALSE;
-			}
-
-			pkt.code = smTRANSCODE_XIGNCODE_PACKET;
-			pkt.size = sizeof(pkt);
-			lpPlayInfo->lpsmSock->Send2( (char *)&pkt, pkt.size, TRUE);
-
-			if(lpPlayInfo->Xigncode_tempdata.m_ceComplete==TRUE && scan_Type==Z_SCAN_TYPE_ANTI_CHEAT_ENGINE)
-			{
-				lpPlayInfo->CE_code_count++; // ce를 10개 받을 때까지 내려보낸다.
-				break;
-			}
-		}
-
-		if(scan_Type==Z_SCAN_TYPE_ANTI_CHEAT_ENGINE)
-		{
-			lpPlayInfo->Xigncode_tempdata.m_ceComplete = TRUE; // 최초에 CE를 모두 내려보내면 TRUE
-		}
-
-		lpPlayInfo->Xigncode_tempdata.dwWaitTime_NC = lpPlayInfo->Xigncode_tempdata.dwWaitTime_NC + (1000*60);
-		
-		if(lpPlayInfo->Xigncode_tempdata.m_type==2) // NC를 다 내려보낸 후 CE를 내려본낸다.
-		{
-			lpPlayInfo->Xigncode_tempdata.m_type = 1;
-		}
-		else if(lpPlayInfo->Xigncode_tempdata.m_type==1 && lpPlayInfo->CE_code_count==10) // CE를 내려보낸다.
-		{	
-			lpPlayInfo->CE_code_count = 0; // CE를 0으로 초기화해준다.
-			lpPlayInfo->Xigncode_tempdata.m_type = 2; // NC 받을 순서
-		}
-
-	}
-
-	return TRUE;
-}
-
-#endif 

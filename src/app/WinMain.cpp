@@ -66,36 +66,8 @@
 
 #include "presentation/ui/events/BellatraFontEffect.h"
 
-//------------------------------------< _ignore_xtrap_
-#ifdef _LANGUAGE_VEITNAM
-#ifdef _XTRAP_GUARD_4_CLIENT
-	#include "./XTrapSrcD5/Launcher/XTrap4Launcher.h"
-#endif
-#endif
-//------------------------------------  _ignore_xtrap_ >
 
-//XTRAP 라이브러리 적용
-#ifdef _XTRAP_GUARD_4_CLIENT
-#include "XTrapSrcD5/Client/XTrap4Client.h"	
-#pragma comment( lib,"XTrapSrcD5\\Client\\XTrap4Client_mt.lib")
-#endif
 
-#ifdef _XTRAP_GUARD_4_CLIENT // HEAP MEMERY TEST
-#include "XTrapSrcD5/ClientExt/XTrap4ClientExt1.h"	
-#pragma comment( lib,"XTrapSrcD5\\ClientExt\\XTrap4ClientExt1_st.lib")
-#pragma comment( lib,"XTrapSrcD5\\ClientExt\\XTrap4ClientExt1_mt.lib")
-#pragma comment( lib,"XTrapSrcD5\\ClientExt\\XTrap4ClientExt1_mtdll.lib")
-#endif
-
-//박재원 - XignCode
-#ifdef _XIGNCODE_CLIENT
-#include "Xigncode/Client/zwave_sdk_client.h"
-#endif
-
-//중국 xTrap
-#ifdef _xTrap_GUARD
-#include "XtrapSrc/xtrapgameclient.h"
-#endif
 
 #include "game/world/action/ActionGame.h"
 
@@ -376,18 +348,6 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 		freopen("CONOUT$", "w", stdout);
 	#endif
 
-	//------------------------------------< _ignore_xtrap_
-	#ifdef _LANGUAGE_VEITNAM
-	#ifdef _XTRAP_GUARD_4_CLIENT
-	{
-		#pragma comment(lib,".\\XTrapSrcD5\\Launcher\\XTrap4Launcher_mt.lib")
-		#pragma comment( lib, "Urlmon.lib")
-		#pragma comment( lib, "Wininet.lib")
-	    XTrap_L_Patch(XTRAP_CONFIG_ARG, NULL, 60);
-	}
-	#endif
-	#endif
-	//------------------------------------  _ignore_xtrap_ >
 
 
 	Utils_Log(LOG_DEBUG, " ------------ WINMAIN ---------------- ");
@@ -436,35 +396,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	renderDevice.SetWindowMode(smConfig.WinMode);
 
 	sx = WinSizeX;
-	sx = WinSizeY;
-
-	//XTrap
-	#ifdef _XTRAP_GUARD_4_CLIENT
-	{
-		XTrap_C_Start(XTRAP_CONFIG_ARG,NULL);	//XTrapD5
-		XTrap_CE1_Func10_Init();				//XTrap Heap 메모리변조 방지
-
-	#endif
-
-	//XTrap v4,0
-	#ifndef _XTRAP_GUARD_4_
-		#ifndef _xTrap_GUARD
-			//nProtect 실행 //디버그시 동작못하게 막음 kyle
-			sx = WinSizeX;
-			sy = WinSizeY;
-		#else
-			if ( WindowMode ) 
-			{
-				sx = WinSizeX;
-				sy = WinSizeY;
-			}
-			else
-			{
-				sx = GetSystemMetrics(SM_CXSCREEN);
-				sy = GetSystemMetrics(SM_CYSCREEN);
-			}
-		#endif
-	#endif
+	sy = WinSizeY;
 
 	if (!hPreInst)
 	{
@@ -603,31 +535,7 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 #endif
 
 
-	#ifdef _npGAME_GUARD
-		while (1) 
-		{
-			if (PeekMessage(&msg, 0, 0, 0, PM_REMOVE))  
-			{
-				TranslateMessage(&msg);
-				DispatchMessage(&msg);
-			}
-			else
-				break;
-		}
 
-		MoveWindow( hwnd , 0,0, WinSizeX , WinSizeY , FALSE );
-	#endif
-
-	//Bakjaewon - XignCode // chapters - debugging code to give out autograph ZSOPT_USESYSGUARD
-	#ifdef _XIGNCODE_CLIENT
-		if(!ZCWAVE_SysEnter(("_97cpcxcIB3A"),_T("Xigncode"), ZSOPT_USESYSGUARD )) // 장별 - 싸인코드3
-			quit = 1;	
-	#endif
-
-
-	#ifdef _XTRAP_GUARD_4_CLIENT
-		XTrap_C_KeepAlive();	//XTrapD5
-	#endif
 
 	ShowWindow(hwnd,nCmdShow);
 	UpdateWindow(hwnd);
@@ -1224,7 +1132,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			}
 			//}
 #endif
-			//XTRAP HEAP MEMORY TEST
 //			if(wParam == 0x6c || wParam == 0x4b)
 //			{
 //				sinChar->Life[0] -= 100;
@@ -3147,9 +3054,6 @@ int GameInit()
 	InitStage();
 	InitPat3D();
 
-#ifdef _XTRAP_GUARD_4_CLIENT
-	XTrap_C_SetUserInfo(UserAccount,szConnServerName,lpCurPlayer->smCharInfo.szName , "class name" ,1);	//XTrapD5
-#endif
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -3231,16 +3135,6 @@ int GameInit()
 	MouseButton[1] = 0;
 	MouseButton[2] = 0;
 
-	//주인공 캐릭터 포인터 변경		//kyle xtrapHeap
-
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func11_Protect( &sinChar, sizeof(sinChar) );	//보호영역 무결성 체크
-#endif
-
-#ifdef _XIGNCODE_CLIENT
-	// 박재원 - XignCode
-	Xigncode_Client_Start();
-#endif
 
 	smCHAR	*lpTempChar;
 	lpTempChar =  SelectRotPlayer( lpCurPlayer );
@@ -3254,10 +3148,6 @@ int GameInit()
 		sinChar = &lpCurPlayer->smCharInfo;
 	}
 
-#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-	XTrap_CE1_Func12_Protect( &sinChar, sizeof(sinChar) );	//보호영역 보호
-	XTrap_CE1_Func13_Free( &sinChar, sizeof(sinChar) );		//보호영역 해제
-#endif
 
 	SetIME_Mode( 0 );		//IME 모드 전환
 
@@ -3280,11 +3170,6 @@ int GameInit()
 int GameClose()
 {
 
-	#ifdef _XIGNCODE_CLIENT
-	//박재원 - XignCode
-	ZCWAVE_Cleanup();
-	ZCWAVE_SysExit();
-	#endif
 
 	if ( lpDDSMenu ) lpDDSMenu->Release();
 
@@ -3318,16 +3203,9 @@ int SetGameMode( int mode )
 	GameMode = mode;
 	//Pointer to the character set sinbaram
 
-	#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-		XTrap_CE1_Func11_Protect( &sinChar, sizeof(sinChar) );	//보호영역 무결성 체크
-	#endif
 
 	sinChar = &lpCurPlayer->smCharInfo;
 
-	#ifdef _XTRAP_GUARD_4_CLIENT //HEAP MEMORY TEST
-		XTrap_CE1_Func12_Protect( &sinChar, sizeof(sinChar) );	//보호영역 보호
-		XTrap_CE1_Func13_Free( &sinChar, sizeof(sinChar) );		//보호영역 해제
-	#endif
 
 	//Clean up old mode
 	switch( OldMode )

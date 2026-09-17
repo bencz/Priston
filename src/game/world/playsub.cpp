@@ -41,7 +41,6 @@
 #include "presentation/ui/text/FontImage.h"
 //######################################################################################
 
-//박재원 - XignCode
 
 extern HINSTANCE hinst; 
 
@@ -1962,11 +1961,6 @@ float GetItemAbsorb( sITEMINFO *lpItemInfo )
 //게임 종료
 int QuitGame()
 {
-	#ifdef _XIGNCODE_CLIENT
-	//박재원 - XignCode
-	ZCWAVE_Cleanup();
-	ZCWAVE_SysExit();
-	#endif
 
 	if ( quit )
 		return TRUE;

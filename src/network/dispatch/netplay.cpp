@@ -38,15 +38,7 @@
 
 #include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
 
-#ifdef _XTRAP_GUARD_4_
-#include "./XTrapSrcD5/Client/XTrap4Client.h"	//XTrapD5
-//#include ".\\XTrapSrc4\\XTrap.h"
-#endif
 
-//박재원 - XignCode
-#ifdef _XIGNCODE_CLIENT
-#include "Xigncode/Client/zwave_sdk_client.h"
-#endif
 
 extern int WinSizeX;
 extern int WinSizeY;
@@ -384,7 +376,6 @@ int RecvSodGameInfomation( void *Info );
 int RecvForceOrbItem( TRANS_ITEMINFO_GROUP2 *lpTransItemGroup2 );
 
 //엑스트랩 패킷수신
-int XTrap_Recv( smTRANS_COMMAND *lpPacket , smWINSOCK *lpsmSock );
 
 //이전 블레스 캐슬 정보
 rsBLESS_CASTLE	rsBlessCastleOld;
@@ -3983,11 +3974,6 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_HELP_PET: // 박재원 - 빌링 도우미 펫 추가
 			break;
 
-#ifdef _xTrap_GUARD
-		case smTRANSCODE_XTRAP_PACKET:	//XTrap 패킷수신
-			XTrap_Recv( (smTRANS_COMMAND *)pData->Buff , smWsockDataServer );
-			break;
-#endif
 
 		case smTRANSCODE_SMELTINGITEM:	// pluto 제련
 			SmeltingItem.sinRecvSmeltingItemResult( (sSMELTINGITEM_SERVER *)pData->Buff );
@@ -4204,19 +4190,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			}
 			break;
 
-#ifdef _XTRAP_GUARD_4_CLIENT
-		case smTRANSCODE_XTRAP_PACKET:	//XTrap 패킷수신
-			XTrap_Recv( (smTRANS_COMMAND *)pData->Buff , smWsockDataServer );
-			break;
-#endif
 		
-//박재원 - XignCode
-#ifdef _XIGNCODE_CLIENT
-		case smTRANSCODE_XIGNCODE_PACKET:
-			XIGNCODE_PACKET *pack = (XIGNCODE_PACKET *)pData->Buff;
-			Xigncode_Client_Recv(smWsockDataServer, pack);
-			break;
-#endif
 		}
 
 		if ( lpCharInfo_MsgBack ) {
@@ -6079,10 +6053,6 @@ int NetWorkPlay()
 	DWORD	dwTime2;
 	smWINSOCK	*lpsmSock;
 
-	//박재원 - XignCode
-	#ifdef _XIGNCODE_CLIENT
-	ZCWAVE_Init();
-	#endif
 
 	if ( NetWorkInitFlag==0 ) 
 	{
@@ -12230,126 +12200,9 @@ int	SendPublicPollingToServer( int PollCode , int PollCnt , BYTE *bPollingData )
 }
 
 
-#ifdef _xTrap_GUARD
-	#include "XTrapSrc/XTrap.h"
-	//엑스트랩 패킷수신
-	int XTrap_Recv( smTRANS_COMMAND *lpPacket , smWINSOCK *lpsmSock )
-	{
-		smTRANS_XTRAP_ADDR		*lpTransXTrapAddr;
-		smTRANS_XTRAP_SECURITY	*lpTransXTrapSecurity;
-		UCHAR KFBuf[CREATEKF_OUT_SIZE*2] = {0,};
-
-		//FILE *fp;
-		//char szBuff[256];
-
-
-		switch( lpPacket->WParam ) 
-		{
-		case smXTRAP_COMMAND_LOGIN:
-			lpTransXTrapAddr = (smTRANS_XTRAP_ADDR *)lpPacket;
-			lpTransXTrapSecurity = (smTRANS_XTRAP_SECURITY *)lpPacket;
-
-			CreateKFEx(NULL, (PUCHAR)lpTransXTrapAddr->Addr, 2, KFBuf);
-
-			lpTransXTrapSecurity->smTransCommand.size = sizeof(smTRANS_XTRAP_SECURITY);
-			lpTransXTrapSecurity->smTransCommand.code = smTRANSCODE_XTRAP_PACKET;
-			lpTransXTrapSecurity->smTransCommand.WParam = smXTRAP_COMMAND_SECURITY;
-			memcpy( &lpTransXTrapSecurity->serialkey, KFBuf, CREATEKF_OUT_SIZE*2);
-			lpsmSock->Send2( (char *)lpTransXTrapSecurity , lpTransXTrapSecurity->smTransCommand.size , TRUE );
-
-			break;
-
-		case smXTRAP_COMMAND_SECURITY:
-			if ( lpPacket->LParam==0 ) SendLogToMgr();
-			DisconnectServerCode = 4;
-			Utils_Log(LOG_DEBUG, "SetDisconnectFlag: 30");
-			DisconnectFlag = GetCurrentTime();
-			break;
-
-		}
-		return TRUE;
-	};
-#else
-	#ifdef _XTRAP_GUARD_4_CLIENT
-		#include "XTrapSrcD5/Client/XTrap4Client.h"	//XTrapD5
-//		#include "XTrapSrc4\XTrap.h"
 		//엑스트랩 패킷수신
-		int XTrap_Recv( smTRANS_COMMAND *lpPacket , smWINSOCK *lpsmSock )
-		{
-			char debug[512];
-			smTRANS_XTRAP_ADDR		*lpTransXTrapAddr = (smTRANS_XTRAP_ADDR *)lpPacket;
-			
-			sprintf(debug,"XTrap_Recv");
-			OutputDebugString(debug);
 
-			if(lpPacket->WParam == XTRAP_CMD_SEEDKEY)
-			{//서버에서 패킷을 받으면
-				sprintf(debug,"CMD_SEEDKEY");
-				OutputDebugString(debug);
-			
-				sprintf( debug, "before : Packet Buf: %02X %02X %02X %02X %02X %02X", 
-					lpTransXTrapAddr->PacketBuf[0],
-					lpTransXTrapAddr->PacketBuf[1],
-					lpTransXTrapAddr->PacketBuf[2],
-					lpTransXTrapAddr->PacketBuf[3],
-					lpTransXTrapAddr->PacketBuf[4],
-					lpTransXTrapAddr->PacketBuf[5] );
-				OutputDebugString( debug );
-				
-				//----[ 1. 서버로 부터 받은 정보 검사 ]
-				smTRANS_XTRAP_ADDR	smTransXTrapAddr;
-				memset(&smTransXTrapAddr,0,sizeof(smTransXTrapAddr));
 
-				unsigned int usResult = 1;
-				//usResult = XTrapCC_STEP2( (PUCHAR)lpTransXTrapAddr->PacketBuf, (PUCHAR)smTransXTrapAddr.PacketBuf, XTRAP_PROTECT_PE|XTRAP_PROTECT_TEXT);
-				usResult = XTrap_CS_Step2( (PUCHAR)lpTransXTrapAddr->PacketBuf, (PUCHAR)smTransXTrapAddr.PacketBuf,
-					XTRAP_PROTECT_PE|XTRAP_PROTECT_TEXT|XTRAP_PROTECT_EXCEPT_VIRUS);
-				
-				//----[ 2. 결과 정보 서버로 보내기 ]
-				smTransXTrapAddr.smTransCommand.size = sizeof(smTRANS_XTRAP_ADDR);
-				smTransXTrapAddr.smTransCommand.code = smTRANSCODE_XTRAP_PACKET;
-				smTransXTrapAddr.smTransCommand.WParam = XTRAP_CMD_UNIQKEY;
-
-				if ( smWsockDataServer ) 
-					smWsockDataServer->Send( (char *)&smTransXTrapAddr , smTransXTrapAddr.smTransCommand.size , TRUE );		
-
-				//----[ 3. 함수 리턴값 검사 ]
-				if( usResult == 0 )
-				{//정상
-				}
-				else
-				{//비정상
-					DisconnectServerCode = 4;
-					Utils_Log(LOG_DEBUG, "SetDisconnectFlag: 31");
-					DisconnectFlag = GetCurrentTime();
-				}
-
-				sprintf( debug, "after : Packet Buf: %02X %02X %02X %02X %02X %02X", 
-					lpTransXTrapAddr->PacketBuf[0],
-					lpTransXTrapAddr->PacketBuf[1],
-					lpTransXTrapAddr->PacketBuf[2],
-					lpTransXTrapAddr->PacketBuf[3],
-					lpTransXTrapAddr->PacketBuf[4],
-					lpTransXTrapAddr->PacketBuf[5] );
-				OutputDebugString( debug );
-
-			}
-
-			return TRUE;
-		};
-
-		VOID __stdcall XTrapCS_SendUniqKey	(PUCHAR pUniqKey)
-		{}
-
-	#else
-		//엑스트랩 패킷수신
-		int XTrap_Recv( smTRANS_COMMAND *lpPacket , smWINSOCK *lpsmSock )
-		{
-			return TRUE;
-		}
-
-	#endif
-#endif
 
 
 
@@ -12523,43 +12376,6 @@ int SendMixtureResetItemToServer( void *lpsMixtureResetItem_Send )
 	return FALSE;
 }
 
-#ifdef _XIGNCODE_CLIENT
-// 박재원 - XignCode
-
-int Xigncode_Client_Start()
-{
-	smTRANS_COMMAND	smTransCommand;
-
-	ZeroMemory( &smTransCommand , sizeof(smTRANS_COMMAND) );
-
-	smTransCommand.code = smTRANSCODE_XIGNCODE_START;
-	smTransCommand.size = sizeof( smTRANS_COMMAND );
-	smTransCommand.WParam = TRUE;
-
-	if ( smWsockDataServer )
-		smWsockDataServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-	return TRUE;
-}
-
-
-XIGNCODE_PACKET return_packet;
-
-int Xigncode_Client_Recv(smWINSOCK *lpsmSock, XIGNCODE_PACKET *pack)
-{
-//	XIGNCODE_PACKET return_packet;
-	memset(&return_packet, 0, sizeof(return_packet));
-
-	if( ZCWAVE_Probe((char *)pack->data, (char *)return_packet.data, sizeof(return_packet.data)))
-	{
-		return_packet.size = sizeof(return_packet);
-		return_packet.code = smTRANSCODE_XIGNCODE_PACKET;
-		lpsmSock->Send2( (char *)&return_packet, return_packet.size, TRUE);
-	}
-	
-	return TRUE;
-}
-#endif
 /*
 struct smTRANS_COMMAND_POLLING {
 	smTRANS_COMMAND		smTransCommand;
