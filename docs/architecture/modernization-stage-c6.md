@@ -1,7 +1,8 @@
 # C6: explicit world completion and current-frame shadows
 
 C5 was accepted, merged into `main` at `b3c2e67` and pushed. This working
-increment is on `modernization/stage-c6-world-boundary`.
+increment was accepted through gameplay testing, merged and pushed to `main`
+at `6b155de`. Work continues with [C7 constant uploads](modernization-stage-c7.md).
 
 Solar shadow movement was confirmed in gameplay by the user. The initial report
 of stationary solar direction was corrected after rechecking; no reproducible

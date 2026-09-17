@@ -2,6 +2,8 @@
 
 #include <vector>
 
+#include "render/resources/ConstantBufferCache.h"
+
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLMesh.h"
 #include "render/scene/ShadowBatchState.h"
@@ -71,6 +73,8 @@ namespace Render
 
 	private:
 	  DrawStatistics statistics_;
+	  ConstantBufferCache<StageShaderConstants> constantCache_;
+	  void UpdateStageConstants(const StageShaderConstants &data);
 	  bool VisibleBatch(const MeshBatch &batch, const StageShaderConstants &constants)
 	  {
 		  ++statistics_.testedBatches;

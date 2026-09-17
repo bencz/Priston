@@ -273,9 +273,8 @@ namespace Render
 		}
 
 		D3D11_BUFFER_DESC constantDesc = {};
-		// Dynamic + Map(WRITE_DISCARD): the constants change for every batch, so a
-		// DEFAULT buffer updated via UpdateSubresource forced a driver rename/stall
-		// per batch. A discard-mapped dynamic buffer lets the driver pipeline it.
+		// Changed payloads use WRITE_DISCARD so queued draws retain their previous
+		// contents. Byte-identical payloads keep the last successful upload.
 		constantDesc.Usage = D3D11_USAGE_DYNAMIC;
 		constantDesc.ByteWidth = sizeof(StageShaderConstants);
 		constantDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
@@ -512,6 +511,7 @@ namespace Render
 
 	void D3D11StageRenderer::Shutdown()
 	{
+		constantCache_.Invalidate();
 		SafeRelease(&shadowBlendState_);
 		SafeRelease(&shadowRasterizerState_);
 		SafeRelease(&skinnedShadowInputLayout_);
@@ -538,11 +538,13 @@ namespace Render
 		SafeRelease(&vertexShader_);
 	}
 
-	static bool UpdateStageConstants(ID3D11DeviceContext *context, ID3D11Buffer *cb,
-		const StageShaderConstants &data, DrawStatistics *statistics)
+	bool D3D11StageRenderer::UpdateStageConstants(ID3D11DeviceContext *context,
+		const StageShaderConstants &data)
 	{
+		if(constantCache_.Matches(data))
+			return true;
 		D3D11_MAPPED_SUBRESOURCE mapped;
-		const HRESULT result = context->Map(cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+		const HRESULT result = context->Map(constantBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
 		if(FAILED(result))
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -550,12 +552,10 @@ namespace Render
 			return false;
 		}
 		memcpy(mapped.pData, &data, sizeof(StageShaderConstants));
-		context->Unmap(cb, 0);
-		if(statistics)
-		{
-			++statistics->constantBufferUpdates;
-			statistics->constantBufferBytes += sizeof(StageShaderConstants);
-		}
+		context->Unmap(constantBuffer_, 0);
+		constantCache_.Commit(data);
+		++statistics_.constantBufferUpdates;
+		statistics_.constantBufferBytes += sizeof(StageShaderConstants);
 		return true;
 	}
 
@@ -601,7 +601,7 @@ namespace Render
 			context->OMSetDepthStencilState(depthWriteEnabled ? depthWriteState_ : depthReadState_, 0);
 			context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Opaque)], blendFactor, 0xFFFFFFFF);
 			context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);
-			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			if(!UpdateStageConstants(context, drawConstants))
 				return;
 			++statistics_.submittedDraws;
 			statistics_.submittedTriangles += mesh.IndexCount() / 3;
@@ -696,7 +696,7 @@ namespace Render
 				}
 				stateBound = true;
 
-				if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+				if(!UpdateStageConstants(context, drawConstants))
 					return;
 				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
@@ -712,7 +712,7 @@ namespace Render
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
 					++statistics_.textureBindings;
-					if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+					if(!UpdateStageConstants(context, drawConstants))
 						return;
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
@@ -874,7 +874,7 @@ namespace Render
 				}
 				stateBound = true;
 
-				if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+				if(!UpdateStageConstants(context, drawConstants))
 					return;
 				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
@@ -890,7 +890,7 @@ namespace Render
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
 					++statistics_.textureBindings;
-					if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+					if(!UpdateStageConstants(context, drawConstants))
 						return;
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
@@ -937,7 +937,7 @@ namespace Render
 		{
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			if(UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			if(UpdateStageConstants(context, drawConstants))
 			{
 				ID3D11ShaderResourceView *empty = nullptr;
 				context->PSSetShaderResources(0, 1, &empty);
@@ -958,7 +958,7 @@ namespace Render
 				return true;
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			if(!UpdateStageConstants(context, drawConstants))
 				return false;
 			context->DrawIndexed(opaqueCount, opaqueFirst, 0);
 			++statistics_.shadowDraws;
@@ -1002,7 +1002,7 @@ namespace Render
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
 			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
 			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			if(!UpdateStageConstants(context, drawConstants))
 				return;
 			if(alphaView != lastAlphaView)
 			{
@@ -1072,7 +1072,7 @@ namespace Render
 				return true;
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			if(!UpdateStageConstants(context, drawConstants))
 				return false;
 			context->DrawIndexed(opaqueCount, opaqueFirst, 0);
 			++statistics_.shadowDraws;
@@ -1114,7 +1114,7 @@ namespace Render
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
 			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
 			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			if(!UpdateStageConstants(context, constantBuffer_, drawConstants, &statistics_))
+			if(!UpdateStageConstants(context, drawConstants))
 				return;
 			if(alphaView != lastAlphaView)
 			{
