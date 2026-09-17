@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "Log/Log.h"
+#include "Render/BufferBounds.h"
 
 namespace
 {
@@ -16,10 +17,6 @@ namespace
 		}
 	}
 
-	bool FitsD3D11Buffer(size_t count, size_t stride)
-	{
-		return count > 0 && stride > 0 && count <= (size_t)0xFFFFFFFFu / stride;
-	}
 }
 
 namespace Priston
@@ -82,8 +79,8 @@ namespace Render
 
 		const std::vector<WorldVertex> &vertices = mesh.Vertices();
 		const std::vector<unsigned int> &indices = mesh.Indices();
-		if(!FitsD3D11Buffer(vertices.size(), sizeof(WorldVertex)) ||
-			!FitsD3D11Buffer(indices.size(), sizeof(unsigned int)))
+		if(!FitsD3D11ByteWidth(vertices.size(), sizeof(WorldVertex)) ||
+			!FitsD3D11ByteWidth(indices.size(), sizeof(unsigned int)))
 		{
 			Log::getInstance()->output(LOG_ERROR, "D3D11 mesh upload skipped: buffer is too large");
 			return false;
@@ -94,7 +91,7 @@ namespace Render
 
 		D3D11_BUFFER_DESC vertexDesc = {};
 		vertexDesc.Usage = D3D11_USAGE_IMMUTABLE;
-		vertexDesc.ByteWidth = (UINT)(vertices.size() * sizeof(WorldVertex));
+		vertexDesc.ByteWidth = D3D11ByteWidth(vertices.size(), sizeof(WorldVertex));
 		vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 
 		D3D11_SUBRESOURCE_DATA vertexData = {};
@@ -109,7 +106,7 @@ namespace Render
 
 		D3D11_BUFFER_DESC indexDesc = {};
 		indexDesc.Usage = D3D11_USAGE_IMMUTABLE;
-		indexDesc.ByteWidth = (UINT)(indices.size() * sizeof(unsigned int));
+		indexDesc.ByteWidth = D3D11ByteWidth(indices.size(), sizeof(unsigned int));
 		indexDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
 
 		D3D11_SUBRESOURCE_DATA indexData = {};
@@ -143,8 +140,8 @@ namespace Render
 
 		const std::vector<WorldVertex> &vertices = mesh.Vertices();
 		const std::vector<unsigned int> &indices = mesh.Indices();
-		if(!FitsD3D11Buffer(vertices.size(), sizeof(WorldVertex)) ||
-			!FitsD3D11Buffer(indices.size(), sizeof(unsigned int)))
+		if(!FitsD3D11ByteWidth(vertices.size(), sizeof(WorldVertex)) ||
+			!FitsD3D11ByteWidth(indices.size(), sizeof(unsigned int)))
 		{
 			Log::getInstance()->output(LOG_ERROR, "D3D11 dynamic mesh update skipped: buffer is too large");
 			return false;
@@ -162,14 +159,14 @@ namespace Render
 			// GPU buffer reallocation every frame.
 			unsigned int vertexCapacity = requiredVertices + requiredVertices / 2;
 			unsigned int indexCapacity = requiredIndices + requiredIndices / 2;
-			if(!FitsD3D11Buffer(vertexCapacity, sizeof(WorldVertex)))
+			if(!FitsD3D11ByteWidth(vertexCapacity, sizeof(WorldVertex)))
 				vertexCapacity = requiredVertices;
-			if(!FitsD3D11Buffer(indexCapacity, sizeof(unsigned int)))
+			if(!FitsD3D11ByteWidth(indexCapacity, sizeof(unsigned int)))
 				indexCapacity = requiredIndices;
 
 			D3D11_BUFFER_DESC vertexDesc = {};
 			vertexDesc.Usage = D3D11_USAGE_DYNAMIC;
-			vertexDesc.ByteWidth = vertexCapacity * sizeof(WorldVertex);
+			vertexDesc.ByteWidth = D3D11ByteWidth(vertexCapacity, sizeof(WorldVertex));
 			vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 			vertexDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 			HRESULT hr = device->CreateBuffer(&vertexDesc, NULL, &vertexBuffer_);
@@ -182,7 +179,7 @@ namespace Render
 
 			D3D11_BUFFER_DESC indexDesc = {};
 			indexDesc.Usage = D3D11_USAGE_DYNAMIC;
-			indexDesc.ByteWidth = indexCapacity * sizeof(unsigned int);
+			indexDesc.ByteWidth = D3D11ByteWidth(indexCapacity, sizeof(unsigned int));
 			indexDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
 			indexDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 			hr = device->CreateBuffer(&indexDesc, NULL, &indexBuffer_);

@@ -1413,12 +1413,12 @@ int Server_AllocMemory()
 //서버관련 메모리 해제
 int Server_RemoveMemory()
 {
-	//delete	chrAutoPlayer;
-	delete	DefaultItems;
-	delete	ChatBuff;
-	delete	rsPlayInfo;
-	delete	chrMonInfoList;
-	delete	chrMonsterList;
+	delete[] chrAutoPlayer;
+	delete[] DefaultItems;
+	delete[] ChatBuff;
+	delete[] rsPlayInfo;
+	delete[] chrMonInfoList;
+	delete[] chrMonsterList;
 
 	return TRUE;
 }
@@ -9295,7 +9295,7 @@ int srAutoCharMain( smCHAR *lpChar )
 					SelectDamageTop10( lpChar , &rsUserListDamageTop10 );
 				}
 
-				delete lpChar->lpAttackDamageList;
+				delete[] lpChar->lpAttackDamageList;
 				lpChar->lpAttackDamageList = 0;
 			}
 
@@ -11219,7 +11219,7 @@ void RemoveAll()
 	for(cnt=STAGE_AREA_MAX-1;cnt>=0;cnt--) 
 		StageArea[cnt].Close();
 
-	delete StageArea;
+	delete[] StageArea;
 
 	//복사 아이템 목록 제거
 	rsRemoveCopiedItemList();
@@ -30607,8 +30607,8 @@ int rsLoadCopiedItemList()
 //복사 아이템 목록 제거
 int rsRemoveCopiedItemList()
 {
-	if ( lpCopiedItem_List ) { delete lpCopiedItem_List; lpCopiedItem_List=0; }
-	if ( lpCopiedItem_Sheltom_List ) { delete lpCopiedItem_Sheltom_List; lpCopiedItem_Sheltom_List=0; }
+	if ( lpCopiedItem_List ) { delete[] lpCopiedItem_List; lpCopiedItem_List=0; }
+	if ( lpCopiedItem_Sheltom_List ) { delete[] lpCopiedItem_Sheltom_List; lpCopiedItem_Sheltom_List=0; }
 
 	rsCopiedItem_Sheltom_Count = 0;
 	rsCopiedItem_Count = 0;
@@ -33941,7 +33941,7 @@ int	rsEnd_CombatCastle()
 	ZeroMemory( rsBlessCastle.BlessCastleSetup.Tower , sizeof(short)*12 );	//타워설정 초기화
 
 	if ( rsBlessCastle.lpAttackDamageList ) {
-		delete rsBlessCastle.lpAttackDamageList;
+		delete[] rsBlessCastle.lpAttackDamageList;
 		rsBlessCastle.lpAttackDamageList = 0;
 	}
 

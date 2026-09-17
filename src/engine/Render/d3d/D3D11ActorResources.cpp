@@ -1,5 +1,7 @@
 #include "Render/d3d/D3D11ActorResources.h"
 
+#include "Log/Log.h"
+#include "Render/BufferBounds.h"
 #include "smLib3d/smType.h"
 
 namespace Priston
@@ -114,9 +116,18 @@ namespace Render
 			&skinnedBatches_, &bones_, &paletteOverflow_))
 			return false;
 
+		std::uint32_t vertexByteWidth = 0;
+		std::uint32_t indexByteWidth = 0;
+		if(!TryD3D11ByteWidth(vertices.size(), sizeof(SkinnedVertex), &vertexByteWidth) ||
+			!TryD3D11ByteWidth(indices.size(), sizeof(unsigned int), &indexByteWidth))
+		{
+			Log::getInstance()->output(LOG_ERROR, "D3D11 skinned mesh upload skipped: buffer is too large");
+			return false;
+		}
+
 		D3D11_BUFFER_DESC vertexDesc = {};
 		vertexDesc.Usage = D3D11_USAGE_IMMUTABLE;
-		vertexDesc.ByteWidth = static_cast<UINT>(vertices.size() * sizeof(SkinnedVertex));
+		vertexDesc.ByteWidth = vertexByteWidth;
 		vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 		D3D11_SUBRESOURCE_DATA vertexData = {};
 		vertexData.pSysMem = vertices.data();
@@ -125,7 +136,7 @@ namespace Render
 
 		D3D11_BUFFER_DESC indexDesc = {};
 		indexDesc.Usage = D3D11_USAGE_IMMUTABLE;
-		indexDesc.ByteWidth = static_cast<UINT>(indices.size() * sizeof(unsigned int));
+		indexDesc.ByteWidth = indexByteWidth;
 		indexDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
 		D3D11_SUBRESOURCE_DATA indexData = {};
 		indexData.pSysMem = indices.data();

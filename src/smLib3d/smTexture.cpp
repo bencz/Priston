@@ -8,6 +8,7 @@
 #include "platform/Window.h"
 #endif
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <string>
 #include <vector>
@@ -782,6 +783,13 @@ int smMATERIAL_GROUP::AddMaterial(ASE_MATERIAL *aseMaterial, char *szScript)
 	char *lpScript;
 	char szTemp[64];
 
+	if(!aseMaterial || aseMaterial->TextureCounter < 0 || aseMaterial->TextureCounter > 8 ||
+		MaterialCount >= static_cast<DWORD>(MaxMaterial))
+	{
+		Log::getInstance()->output(LOG_ERROR, "Material table exhausted while adding ASE material");
+		return -1;
+	}
+
 	MatNum = MaterialCount;
 	MaterialCount++;
 
@@ -980,7 +988,7 @@ int smMATERIAL_GROUP::AddMaterial(ASE_MATERIAL *aseMaterial, char *szScript)
 					wsprintf(lpAnimFileList[cnt], szTemp, cnt);
 				}
 
-				ChangeMaterialToAnimation(&smMaterial[MatNum], lpAnimFileList, AnimCount, smMaterial[MatNum].BlendType, TRUE);
+				const int animationChanged = ChangeMaterialToAnimation(&smMaterial[MatNum], lpAnimFileList, AnimCount, smMaterial[MatNum].BlendType, TRUE);
 				if(FrameSpeed) smMaterial[MatNum].Shift_FrameSpeed = FrameSpeed;
 
 				smMaterial[MatNum].Transparency = aseMaterial->Transparency;
@@ -993,6 +1001,20 @@ int smMATERIAL_GROUP::AddMaterial(ASE_MATERIAL *aseMaterial, char *szScript)
 						lpAnimFileList[cnt] = nullptr;
 					}
 
+				}
+
+				if(!animationChanged)
+				{
+					for(cnt = 0; cnt < smMaterial[MatNum].TextureCounter; cnt++)
+					{
+						if(smMaterial[MatNum].smTexture[cnt])
+							smTexture.Delete(smMaterial[MatNum].smTexture[cnt]);
+					}
+					if(smMaterial[MatNum].ReformTexture)
+						ReformTexture--;
+					ZeroMemory(&smMaterial[MatNum], sizeof(smMATERIAL));
+					MaterialCount--;
+					return -1;
 				}
 			}
 		}
@@ -1153,11 +1175,50 @@ int smMATERIAL_GROUP::SetMaterialAnimFrame(smMATERIAL *lpMaterial, int frame)
 
 int smMATERIAL_GROUP::ChangeMaterialToAnimation(smMATERIAL *lpMaterial, char **szBitmap, int NumTex, DWORD BlendType, int AutoAnimMode)
 {
+	static const int MaxAnimationTextures = 32;
+	if(!lpMaterial || !szBitmap || NumTex < 1 || NumTex > MaxAnimationTextures)
+		return FALSE;
+
+	std::array<smTEXTUREHANDLE *, MaxAnimationTextures> newTextures = {};
 	for(int cnt = 0; cnt < NumTex; cnt++)
 	{
-		lpMaterial->smAnimTexture[cnt] = smTexture.Add(szBitmap[cnt]);
-		lpMaterial->smAnimTexture[cnt]->TexSwapMode = FALSE;
+		if(!szBitmap[cnt])
+		{
+			for(int index = 0; index < cnt; index++)
+				smTexture.Delete(newTextures[index]);
+			return FALSE;
+		}
+
+		newTextures[cnt] = smTexture.Add(szBitmap[cnt]);
+		if(!newTextures[cnt])
+		{
+			for(int index = 0; index < cnt; index++)
+				smTexture.Delete(newTextures[index]);
+			return FALSE;
+		}
 	}
+
+	for(int cnt = 0; cnt < NumTex; cnt++)
+		newTextures[cnt]->TexSwapMode = FALSE;
+
+	const DWORD oldAnimationCount = std::min<DWORD>(lpMaterial->AnimTexCounter, MaxAnimationTextures);
+	for(DWORD cnt = 0; cnt < oldAnimationCount; cnt++)
+	{
+		if(lpMaterial->smAnimTexture[cnt])
+			smTexture.Delete(lpMaterial->smAnimTexture[cnt]);
+	}
+	// Animation keeps the first base texture; secondary mix layers are no
+	// longer referenced after TextureCounter becomes one. Release their leases.
+	const DWORD oldTextureCount = std::min<DWORD>(lpMaterial->TextureCounter, 8);
+	for(DWORD cnt = 1; cnt < oldTextureCount; ++cnt)
+	{
+		if(lpMaterial->smTexture[cnt])
+			smTexture.Delete(lpMaterial->smTexture[cnt]);
+		lpMaterial->smTexture[cnt] = nullptr;
+	}
+	ZeroMemory(lpMaterial->smAnimTexture, sizeof(lpMaterial->smAnimTexture));
+	for(int cnt = 0; cnt < NumTex; cnt++)
+		lpMaterial->smAnimTexture[cnt] = newTextures[cnt];
 
 
 	lpMaterial->MapOpacity = FALSE;
@@ -1187,18 +1248,24 @@ int smMATERIAL_GROUP::ChangeMaterialToAnimation(smMATERIAL *lpMaterial, char **s
 
 int smMATERIAL_GROUP::CreateAnimationMaterial(char **szBitmap, int NumTex, DWORD BlendType, int AutoAnimMode)
 {
+	if(MaterialCount >= static_cast<DWORD>(MaxMaterial))
+		return -1;
+
 	int cnt = MaterialCount;
-
-	MaterialCount++;
-
 	smMATERIAL* lpMaterial = &smMaterial[cnt];
+	ZeroMemory(lpMaterial, sizeof(smMATERIAL));
 
 	lpMaterial->InUse = TRUE;
 	lpMaterial->Shade = FALSE;
 	lpMaterial->TwoSide = TRUE;
 
-	ChangeMaterialToAnimation(lpMaterial, szBitmap, NumTex, BlendType, AutoAnimMode);
+	if(!ChangeMaterialToAnimation(lpMaterial, szBitmap, NumTex, BlendType, AutoAnimMode))
+	{
+		ZeroMemory(lpMaterial, sizeof(smMATERIAL));
+		return -1;
+	}
 
+	MaterialCount++;
 	return cnt;
 }
 

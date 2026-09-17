@@ -2,6 +2,7 @@
 #include "smd3d.h"
 #include "smLib3d/LegacyLoadContext.h"
 #include "Log/Log.h"
+#include <memory>
 
 namespace
 {
@@ -610,6 +611,16 @@ FILE *ReadASE_MATERIAL(FILE *fp, smMATERIAL_GROUP **MatGroup = 0)
 		else
 			aseMaterial[cnt].RegistNum = aseMaterial[aseMaterialLink[cnt]].RegistNum;
 
+		if(aseMaterial[cnt].RegistNum < 0)
+		{
+			if(MatGroup)
+			{
+				delete MGroup;
+				*MatGroup = nullptr;
+			}
+			fclose(fp);
+			return FALSE;
+		}
 		aseMaterial[cnt].Regist = TRUE;
 
 	}
@@ -1098,6 +1109,16 @@ FILE* ReadASE_LIGHTMAP_MATERIAL(FILE *fp, smMATERIAL_GROUP **MatGroup = 0)
 		else
 			aseMaterial[cnt].RegistNum = aseMaterial[aseMaterialLink[cnt]].RegistNum;
 
+		if(aseMaterial[cnt].RegistNum < 0)
+		{
+			if(MatGroup)
+			{
+				delete MGroup;
+				*MatGroup = nullptr;
+			}
+			fclose(fp);
+			return FALSE;
+		}
 		aseMaterial[cnt].Regist = TRUE;
 	}
 
@@ -1185,10 +1206,10 @@ FILE *ReadASE_GEOMOBJECT(FILE *fp, smOBJ3D *obj, char *szNodeName = 0)
 
 	float qx, qy, qz, qw;
 
-	smFTPOINT	*tPoint;
-	smTFACE		*tFace;
+	std::unique_ptr<smFTPOINT[]> tPoint;
+	std::unique_ptr<smTFACE[]> tFace;
 
-	int *FaceMatrial = 0;
+	std::unique_ptr<int[]> FaceMatrial;
 	int mCount = 0;
 	int MatrialRef = 0;
 	int cnt, cnt2;
@@ -1209,8 +1230,6 @@ FILE *ReadASE_GEOMOBJECT(FILE *fp, smOBJ3D *obj, char *szNodeName = 0)
 	TmPosCnt = 0;
 	TmScaleCnt = 0;
 
-	tPoint = 0;
-	tFace = 0;
 
 	nVertex = -1;
 	nFace = -1;
@@ -1231,8 +1250,8 @@ FILE *ReadASE_GEOMOBJECT(FILE *fp, smOBJ3D *obj, char *szNodeName = 0)
 
 	int			 bLightMap = 0;
 
-	smFTPOINT	*tLightMapPoint = NULL;
-	smTFACE		*tLightMapFace = NULL;
+	std::unique_ptr<smFTPOINT[]> tLightMapPoint;
+	std::unique_ptr<smTFACE[]> tLightMapFace;
 	smFTPOINT	*lpTexVertex = NULL;
 	smTFACE		*lpTexFace = NULL;
 
@@ -1287,19 +1306,19 @@ FILE *ReadASE_GEOMOBJECT(FILE *fp, smOBJ3D *obj, char *szNodeName = 0)
 
 			if(bLightMap)
 			{
-				tLightMapPoint = new smFTPOINT[nTVertex];
-				tLightMapFace = new smTFACE[nFace];
+				tLightMapPoint.reset(new smFTPOINT[nTVertex]);
+				tLightMapFace.reset(new smTFACE[nFace]);
 
-				lpTexVertex = tLightMapPoint;
-				lpTexFace = tLightMapFace;
+				lpTexVertex = tLightMapPoint.get();
+				lpTexFace = tLightMapFace.get();
 			}
 			else
 			{
-				tPoint = new smFTPOINT[nTVertex];
-				tFace = new smTFACE[nFace];
+				tPoint.reset(new smFTPOINT[nTVertex]);
+				tFace.reset(new smTFACE[nFace]);
 
-				lpTexVertex = tPoint;
-				lpTexFace = tFace;
+				lpTexVertex = tPoint.get();
+				lpTexFace = tFace.get();
 			}
 
 			TVertexCnt = TFaceCnt = 0;
@@ -1322,7 +1341,7 @@ FILE *ReadASE_GEOMOBJECT(FILE *fp, smOBJ3D *obj, char *szNodeName = 0)
 			if(smPhysique) obj->Init(nVertex, nFace, 1);
 			else obj->Init(nVertex, nFace, 0);
 
-			FaceMatrial = new int[nFace];
+			FaceMatrial.reset(new int[nFace]);
 			InitFlag++;
 		}
 
@@ -1708,14 +1727,14 @@ FILE *ReadASE_GEOMOBJECT(FILE *fp, smOBJ3D *obj, char *szNodeName = 0)
 
 	}
 
-	if(FaceMatrial) delete FaceMatrial;
-	if(tPoint) delete tPoint;
-	if(tFace) delete tFace;
+	FaceMatrial.reset();
+	tPoint.reset();
+	tFace.reset();
 
 
 
-	if(tLightMapPoint)	 delete tLightMapPoint;
-	if(tLightMapFace)	 delete tLightMapFace;
+	tLightMapPoint.reset();
+	tLightMapFace.reset();
 
 
 
@@ -1986,7 +2005,10 @@ smPAT3D *smASE_Read(char *file, char *szModelName)
 		if(lstrcmp(decode, "*MATERIAL_LIST") == 0)
 		{
 			if((fp = ReadASE_LIGHTMAP_MATERIAL(fp, &lpMaterialGroup)) == FALSE)
+			{
+				delete pat;
 				return FALSE;
+			}
 
 			pat->smMaterialGroup = lpMaterialGroup;
 			smMatPattern = pat->smMaterialGroup->smMaterial;
@@ -2008,6 +2030,12 @@ smPAT3D *smASE_Read(char *file, char *szModelName)
 
 
 			fp = ReadASE_GEOMOBJECT(fp, obj);
+			if(!fp)
+			{
+				delete obj;
+				delete pat;
+				return nullptr;
+			}
 
 
 
@@ -2121,6 +2149,12 @@ smPAT3D *smASE_ReadBone(char *file)
 		{
 			obj = new smOBJ3D;
 			fp = ReadASE_GEOMOBJECT(fp, obj);
+			if(!fp)
+			{
+				delete obj;
+				delete pat;
+				return nullptr;
+			}
 
 			if(obj->NodeName[0] == 'B' && obj->NodeName[1] == 'i' && obj->NodeName[2] == 'p')
 				pat->AddObject(obj);
@@ -2196,6 +2230,12 @@ smPAT3D* smASE_TalkReadBone(char *file)
 		{
 			obj = new smOBJ3D;
 			fp = ReadASE_GEOMOBJECT(fp, obj);
+			if(!fp)
+			{
+				delete obj;
+				delete pat;
+				return nullptr;
+			}
 
 			if(obj->NodeName[0] == 'B' && obj->NodeName[1] == 'i' && obj->NodeName[2] == 'p')
 			{
@@ -2499,17 +2539,17 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 
 	int x, y, z;
 	int a, b, c;
-	smFTPOINT	*tPoint;
-	smTFACE		*tFace;
+	std::unique_ptr<smFTPOINT[]> tPoint;
+	std::unique_ptr<smTFACE[]> tFace;
 
-	smFCPOINT	*cPoint = 0;
-	smTFACE		*cFace = 0;
+	std::unique_ptr<smFCPOINT[]> cPoint;
+	std::unique_ptr<smTFACE[]> cFace;
 	int			ncVert;
 	int			ncFace;
 	int			cvertCnt = 0;
 	int			cfaceCnt = 0;
 
-	int *FaceMatrial = 0;
+	std::unique_ptr<int[]> FaceMatrial;
 	int mCount = 0;
 	int MatrialRef = 0;
 	int cnt, cnt2;
@@ -2519,8 +2559,8 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 
 	int			 bLightMap = 0;
 
-	smFTPOINT	*tLightMapPoint = NULL;
-	smTFACE		*tLightMapFace = NULL;
+	std::unique_ptr<smFTPOINT[]> tLightMapPoint;
+	std::unique_ptr<smTFACE[]> tLightMapFace;
 	smFTPOINT	*lpTexVertex = NULL;
 	smTFACE		*lpTexFace = NULL;
 
@@ -2529,8 +2569,6 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 	ObjFace = smStage->nFace;
 	ObjVertex = smStage->nVertex;
 
-	tPoint = 0;
-	tFace = 0;
 
 	nVertex = -1;
 	nFace = -1;
@@ -2575,7 +2613,7 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 			p = GetWord(strBuff, p);
 			nFace = atoi(strBuff);
 
-			FaceMatrial = new int[nFace];
+			FaceMatrial.reset(new int[nFace]);
 		}
 
 
@@ -2588,19 +2626,19 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 
 			if(bLightMap)
 			{
-				tLightMapPoint = new smFTPOINT[nTVertex];
-				tLightMapFace = new smTFACE[nFace];
+				tLightMapPoint.reset(new smFTPOINT[nTVertex]);
+				tLightMapFace.reset(new smTFACE[nFace]);
 
-				lpTexVertex = tLightMapPoint;
-				lpTexFace = tLightMapFace;
+				lpTexVertex = tLightMapPoint.get();
+				lpTexFace = tLightMapFace.get();
 			}
 			else
 			{
-				tPoint = new smFTPOINT[nTVertex];
-				tFace = new smTFACE[nFace];
+				tPoint.reset(new smFTPOINT[nTVertex]);
+				tFace.reset(new smTFACE[nFace]);
 
-				lpTexVertex = tPoint;
-				lpTexFace = tFace;
+				lpTexVertex = tPoint.get();
+				lpTexFace = tFace.get();
 			}
 
 			TVertexCnt = TFaceCnt = 0;
@@ -2722,14 +2760,14 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 		{
 			p = GetWord(strBuff, p);
 			ncVert = atoi(strBuff);
-			cPoint = new smFCPOINT[ncVert];
+			cPoint.reset(new smFCPOINT[ncVert]);
 		}
 
 		if(lstrcmp(decode, "*MESH_NUMCVFACES") == 0)
 		{
 			p = GetWord(strBuff, p);
 			ncFace = atoi(strBuff);
-			cFace = new smTFACE[ncFace];
+			cFace.reset(new smTFACE[ncFace]);
 		}
 
 
@@ -2921,13 +2959,13 @@ FILE *smSTAGE3D_ReadASE_GEOMOBJECT(FILE *fp, smSTAGE3D *smStage)
 
 
 
-	if(cFace) delete cFace;
-	if(cPoint) delete cPoint;
-	if(FaceMatrial) delete FaceMatrial;
-	if(tPoint) delete tPoint;
-	if(tFace) delete tFace;
-	if(tLightMapPoint)	 delete tLightMapPoint;
-	if(tLightMapFace)	 delete tLightMapFace;
+	cFace.reset();
+	cPoint.reset();
+	FaceMatrial.reset();
+	tPoint.reset();
+	tFace.reset();
+	tLightMapPoint.reset();
+	tLightMapFace.reset();
 
 	return fp;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "smType.h"
+#include <cstddef>
 
 #pragma pack(push, 4)
 
@@ -176,3 +177,12 @@ static_assert(sizeof(smSTAGE_VERTEX_FILE32) == 28, "Unexpected smSTAGE_VERTEX fi
 static_assert(sizeof(smSTAGE_FACE_FILE32) == 28, "Unexpected smSTAGE_FACE file layout");
 static_assert(sizeof(smMATERIAL_GROUP_FILE32) == 88, "Unexpected smMATERIAL_GROUP file layout");
 static_assert(sizeof(smMATERIAL_FILE32) == 320, "Unexpected smMATERIAL file layout");
+
+// Frozen 32-bit asset layouts: native runtime pointers must never enter these
+// structures. Values agree with the original SMD/SMB files and smtoase layouts.
+static_assert(sizeof(smOBJ3D_FILE32) == 2236, "Unexpected model object file layout");
+static_assert(offsetof(smOBJ3D_FILE32, TexLink) == 12, "Model texture relocation offset changed");
+static_assert(offsetof(smOBJ3D_FILE32, TmRot) == 668, "Model animation file offset changed");
+static_assert(offsetof(smOBJ3D_FILE32, TmRotFrame) == 696, "Model frame table file offset changed");
+static_assert(sizeof(smSTAGE3D_FILE32) == 262260, "Unexpected stage file layout");
+static_assert(offsetof(smSTAGE3D_FILE32, lpwAreaBuff) == 262236, "Stage area buffer file offset changed");

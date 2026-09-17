@@ -1,6 +1,7 @@
 #include "Render/d3d/D3D11UiTextureCache.h"
 
 #include "Render/ImageDecode.h"
+#include "Render/BufferBounds.h"
 #include "Log/Log.h"
 
 namespace Priston
@@ -10,6 +11,10 @@ namespace Render
 	const UiTexture *D3D11UiTextureCache::Upload(ID3D11Device *device, const std::string &key, const unsigned char *rgba, int width, int height)
 	{
 		if(!device || !rgba || width <= 0 || height <= 0)
+			return 0;
+
+		std::uint32_t rowPitch = 0;
+		if(!TryD3D11ByteWidth(static_cast<std::size_t>(width), 4, &rowPitch))
 			return 0;
 
 		D3D11_TEXTURE2D_DESC desc = {};
@@ -24,7 +29,7 @@ namespace Render
 
 		D3D11_SUBRESOURCE_DATA init = {};
 		init.pSysMem = rgba;
-		init.SysMemPitch = (UINT)(width * 4);
+		init.SysMemPitch = rowPitch;
 
 		ID3D11Texture2D *texture = 0;
 		if(FAILED(device->CreateTexture2D(&desc, &init, &texture)) || !texture)
@@ -123,6 +128,11 @@ namespace Render
 	{
 		if(!device || !texture || !rgba || width <= 0 || height <= 0)
 			return false;
+
+		std::uint32_t rowPitch = 0;
+		if(!TryD3D11ByteWidth(static_cast<std::size_t>(width), 4, &rowPitch))
+			return false;
+
 		D3D11_TEXTURE2D_DESC description = {};
 		description.Width = static_cast<UINT>(width);
 		description.Height = static_cast<UINT>(height);
@@ -134,7 +144,7 @@ namespace Render
 		description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 		D3D11_SUBRESOURCE_DATA initial = {};
 		initial.pSysMem = rgba;
-		initial.SysMemPitch = static_cast<UINT>(width * 4);
+		initial.SysMemPitch = rowPitch;
 		ID3D11Texture2D *resource = nullptr;
 		ID3D11ShaderResourceView *view = nullptr;
 		if(FAILED(device->CreateTexture2D(&description, &initial, &resource)))

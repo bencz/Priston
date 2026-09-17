@@ -1405,7 +1405,7 @@ int smCHAR::Close()
 	dwDispAppSkill = 0;
 
 	if ( lpAttackDamageList ) {
-		delete	lpAttackDamageList;
+		delete[] lpAttackDamageList;
 		lpAttackDamageList = 0;
 	}
 

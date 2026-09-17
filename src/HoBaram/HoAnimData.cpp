@@ -7,6 +7,8 @@
 */
 
 #include "../HoBaram/HoLinkHeader.h"
+#include <array>
+#include <cstdio>
 HoAnimDataMgr	AnimDataMgr;
 
 //디렉토리명에서 파일이름만 알아오는 함수..
@@ -282,90 +284,76 @@ int HoAnimImageData::Load(char *iniName)
 	
 	GetPrivateProfileString("IMAGE","Name", NULL, dataName,sizeof(dataName), iniName);
 	dataCount = GetPrivateProfileInt("IMAGE","Count",0,iniName);
-	Load(dataName,dataCount);
-	
-	return TRUE;
+	return Load(dataName, dataCount);
 }
 
 int HoAnimImageData::Load(char *textureName, int count)
 {
-	AnimationCount = count;
+	static const int MaxAnimationTextures = 30;
+	if(!textureName || count < 1 || count > MaxAnimationTextures)
+		return FALSE;
 
 	char fileName[256];
 	char fileExt[64];
 	memset(fileName, 0, sizeof(fileName));
 	memset(fileExt, 0, sizeof(fileExt));
 
-	for(int cnt = 0; cnt < lstrlen(textureName); cnt++)
+	const int textureNameLength = lstrlen(textureName);
+	for(int cnt = 0; cnt < textureNameLength; cnt++)
 	{
 		if(textureName[cnt] == '.')
 		{
-			memset(fileName, 0, sizeof(fileName));
+			if(cnt >= static_cast<int>(sizeof(fileName)) || textureNameLength - cnt - 1 < 3)
+				return FALSE;
 			memcpy(fileName, textureName, cnt);
-			memcpy(fileExt, &textureName[cnt+1], 3);
+			memcpy(fileExt, &textureName[cnt + 1], 3);
 			break;
 		}
 	}
-	
-	char *szEffect[30];
-	memset(szEffect, 0, sizeof(szEffect));
-	
-	for ( int cnt = 0; cnt < AnimationCount; cnt++ )
-	{
-		szEffect[cnt] = new char[256];
 
-		if(stricmp(fileExt,"bmp")==0)
-			wsprintf(szEffect[cnt],"%s%d%s", fileName, cnt+1, ".bmp");
-		else if(stricmp(fileExt, "tga")==0)
-			wsprintf(szEffect[cnt], "%s%d%s", fileName, cnt+1, ".tga");
-	}
-	
-	if(stricmp(fileExt, "bmp")==0)
+	if(stricmp(fileExt, "bmp") != 0 && stricmp(fileExt, "tga") != 0)
+		return FALSE;
+
+	std::array<std::array<char, 256>, MaxAnimationTextures> effectStorage = {};
+	std::array<char *, MaxAnimationTextures> effectViews = {};
+	for(int cnt = 0; cnt < count; cnt++)
 	{
-		MaterialNum = CreateTextureMaterial( szEffect[0], 0, 0, 0,0, SMMAT_BLEND_COLOR );
-		if(smMaterial[MaterialNum].smTexture== NULL)
-		{
-			for(int index = 0; index < AnimationCount; index++)
-			{
-				if(szEffect[index] != NULL)
-				{
-					delete szEffect[index];
-					szEffect[index] = NULL;
-				}
-			}
+		effectViews[cnt] = effectStorage[cnt].data();
+		const char *extension = stricmp(fileExt, "bmp") == 0 ? "bmp" : "tga";
+		const int written = snprintf(effectViews[cnt], effectStorage[cnt].size(), "%s%d.%s", fileName,
+			cnt + 1, extension);
+		if(written < 0 || static_cast<size_t>(written) >= effectStorage[cnt].size())
 			return FALSE;
-		}
-		smMaterialGroup->ChangeMaterialToAnimation( &smMaterial[MaterialNum], szEffect, AnimationCount, SMMAT_BLEND_COLOR
-			, FALSE ); //맨끝인자가 TRUE이면 에니메이션 자동..
 	}
-	else if(stricmp(fileExt, "tga")==0)
+
+	const int oldMaterialNum = MaterialNum;
+	const int oldAnimationCount = AnimationCount;
+	const bool isBitmap = stricmp(fileExt, "bmp") == 0;
+	const DWORD blendType = isBitmap ? SMMAT_BLEND_COLOR : SMMAT_BLEND_ALPHA;
+	const int newMaterialNum = CreateTextureMaterial(effectViews[0], 0, 0, 0, 0, blendType);
+	if(newMaterialNum < 0 || !smMaterial[newMaterialNum].smTexture[0] ||
+		!smMaterialGroup->ChangeMaterialToAnimation(&smMaterial[newMaterialNum], effectViews.data(), count,
+			blendType, FALSE))
 	{
-		MaterialNum = CreateTextureMaterial( szEffect[0], 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-		if(smMaterial[MaterialNum].smTexture == NULL)
+		if(newMaterialNum >= 0 && newMaterialNum == static_cast<int>(smMaterialGroup->MaterialCount) - 1)
 		{
-			for(int index = 0; index < AnimationCount; index++)
+			smMATERIAL &material = smMaterial[newMaterialNum];
+			for(DWORD index = 0; index < material.TextureCounter && index < 8; index++)
 			{
-				if(szEffect[index] != NULL)
-				{
-					delete szEffect[index];
-					szEffect[index] = NULL;
-				}
+				if(material.smTexture[index])
+					smTexture.Delete(material.smTexture[index]);
 			}
-			return FALSE;
+			ZeroMemory(&material, sizeof(material));
+			smMaterialGroup->MaterialCount--;
 		}
-		smMaterialGroup->ChangeMaterialToAnimation( &smMaterial[MaterialNum], szEffect, AnimationCount, SMMAT_BLEND_ALPHA, FALSE ); //맨끝인자가 TRUE이면 에니메이션 자동..
+		MaterialNum = oldMaterialNum;
+		AnimationCount = oldAnimationCount;
+		return FALSE;
 	}
-	
-	for(int index = 0; index < AnimationCount; index++)
-	{
-		if(szEffect[index] != NULL)
-		{
-			delete szEffect[index];
-			szEffect[index] = NULL;
-		}
-	}
+
+	MaterialNum = newMaterialNum;
 	smMaterial[MaterialNum].TwoSide = TRUE;
-	
+	AnimationCount = count;
 	return TRUE;
 }
 

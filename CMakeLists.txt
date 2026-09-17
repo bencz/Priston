@@ -107,3 +107,4 @@ if(BUILD_TESTING AND NOT WIN32)
 endif()
 
 include(cmake/StageAMetricsTests.cmake)
+include(cmake/MemoryBoundaryTests.cmake)
