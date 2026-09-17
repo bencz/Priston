@@ -1,4 +1,4 @@
-include("${PROJECT_SOURCE_DIR}/cmake/LegacyMeshSources.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/MeshSources.cmake")
 
 add_library(PristonEngine STATIC
     scene/RenderSystem.cpp

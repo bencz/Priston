@@ -2,6 +2,9 @@
 # Both game executables compile these units with their existing role definitions.
 # New sources must be assigned deliberately; keep optional voice membership below.
 set(PRISTON_ORIGINAL_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/app/WorldPresentation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/PresentationPacing.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/ui/GameHud.cpp"
     "${PROJECT_SOURCE_DIR}/src/ActionGame.cpp"
     "${PROJECT_SOURCE_DIR}/src/AreaServer.cpp"
     "${PROJECT_SOURCE_DIR}/src/BellatraFontEffect.cpp"
@@ -75,7 +78,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/WinInt/WavIntHttp.cpp"
     "${PROJECT_SOURCE_DIR}/src/WinInt/WinIntThread.cpp"
     "${PROJECT_SOURCE_DIR}/src/WinInt/ZipLib.cpp"
-    "${PROJECT_SOURCE_DIR}/src/Winmain.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/WinMain.cpp"
     "${PROJECT_SOURCE_DIR}/src/character.cpp"
     "${PROJECT_SOURCE_DIR}/src/effectsnd.cpp"
     "${PROJECT_SOURCE_DIR}/src/field.cpp"
