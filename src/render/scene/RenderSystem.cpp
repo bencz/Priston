@@ -53,6 +53,7 @@ namespace Render
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
 		shadowFrameResources_.Clear();
+		worldFrameResources_.Clear();
 		shadowFrameActive_ = false;
 		pendingShadowFrameValid_ = false;
 		shadowSnapOriginValid_ = false;
@@ -74,6 +75,7 @@ namespace Render
 
 	bool ModernRenderSystem::Resize(int width, int height)
 	{
+		FlushWorld();
 		if (!backend_.Resize(width, height)) return false;
 		smSetViewportSize(width, height);
 		return true;
@@ -85,6 +87,7 @@ namespace Render
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
 		shadowFrameResources_.Clear();
+		worldFrameResources_.Clear();
 		stageShadowCasters_ = 0;
 		actorShadowCasters_ = 0;
 		stageRenderer_.ResetStatistics();
@@ -115,6 +118,7 @@ namespace Render
 
 	void ModernRenderSystem::EndFrame(int width, int height)
 	{
+		FlushWorld();
 		frameMetrics_.End(GpuProfilePass::World);
 		UpdateDirectionalShadows();
 		frameMetrics_.Begin(GpuProfilePass::Post);

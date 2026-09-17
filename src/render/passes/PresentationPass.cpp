@@ -34,17 +34,20 @@ namespace Render
 
 	void ModernRenderSystem::ClearDepth()
 	{
+		FlushWorld();
 		filterEffect_.ClearDepth(backend_.Context());
 	}
 
 	bool ModernRenderSystem::ClearScene(int width, int height, const float clearColor[4])
 	{
+		FlushWorld();
 		return filterEffect_.BeginScene(
 			backend_.Device(), backend_.Context(), width, height, clearColor);
 	}
 
 	void ModernRenderSystem::SetScissorRect(bool enabled, int left, int top, int right, int bottom)
 	{
+		FlushWorld();
 		backend_.SetScissorRect(enabled, left, top, right, bottom);
 	}
 
@@ -122,6 +125,7 @@ namespace Render
 
 	void ModernRenderSystem::FlushUi(int width, int height)
 	{
+		FlushWorld();
 		DrawPendingUi(width, height);
 	}
 
@@ -134,6 +138,7 @@ namespace Render
 			return;
 		const UiTexture* texture = textureId >= 0 && textureId < static_cast<int>(uiTextures_.size())
 			? uiTextures_[textureId] : nullptr;
+		FlushWorld();
 		uiRenderer_.Begin(backend_.Context(), width, height);
 		uiRenderer_.SetBlendMode(blendMode);
 		uiRenderer_.SetDepthMode(depthMode);
@@ -157,6 +162,7 @@ namespace Render
 			if(id >= 0 && id < static_cast<int>(uiTextures_.size()))
 				textures[stage] = uiTextures_[id];
 		}
+		FlushWorld();
 		projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices, count, textures,
 			state, blendMode, depthMode, alphaRef, width, height);
 	}
@@ -166,6 +172,7 @@ namespace Render
 	{
 		if(width <= 0 || height <= 0)
 			return 1.0f;
+		FlushWorld();
 		constexpr float kProbeRadius = 4.0f;
 		const float left = centerX - kProbeRadius;
 		const float right = centerX + kProbeRadius;

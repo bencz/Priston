@@ -10,6 +10,7 @@
 
 #include "render/backends/BackendTypes.h"
 #include "render/scene/ShadowFrameResources.h"
+#include "render/scene/WorldFrameResources.h"
 
 namespace Priston
 {
@@ -81,6 +82,9 @@ namespace Render
 			float renderScale, DWORD renderTime);
 
 		void EndFrame(int width, int height);
+
+		// Execute queued world draws before an immediate rendering/readback barrier.
+		void FlushWorld();
 
 		// Clears ONLY the depth buffer (passthrough to the backend). Used to draw a
 		// pass on top of everything already rendered this frame (e.g. a focused
@@ -227,6 +231,7 @@ namespace Render
 		std::vector<ActorShadowSubmission> actorShadowSubmissions_;
 		std::vector<float> shadowPaletteData_;
 		ShadowFrameResources shadowFrameResources_;
+		WorldFrameResources worldFrameResources_;
 		DirectionalShadowFrame activeShadowFrame_{};
 		DirectionalShadowFrame pendingShadowFrame_{};
 		POINT3D shadowSnapOrigin_{};

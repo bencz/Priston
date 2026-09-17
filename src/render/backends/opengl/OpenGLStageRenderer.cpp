@@ -232,7 +232,7 @@ bool CheckShader(GLuint shader, const char *label)
 		}
 	}
 
-	bool BindMaterialTextureStages(const Priston::Render::MeshBatch &batch, DWORD renderTime,
+	bool BindMaterialTextureStages(const Priston::Render::WorldBatchState &state,
 		const Priston::Render::OpenGLBatchTextureSet *textures,
 		Priston::Render::StageShaderConstants *constants, GLuint *boundTextures,
 		Priston::Render::DrawStatistics *statistics, int opacityStage = -1)
@@ -241,23 +241,24 @@ bool CheckShader(GLuint shader, const char *label)
 		if(!textures || !constants)
 			return false;
 
-		unsigned int baseCount = BatchBaseTextureStageCount(batch);
+		const MeshBatch &batch = state.geometry;
+		unsigned int baseCount = state.baseTextureCount;
 		bool enabled[kMaxMaterialTextureStages] = {};
 		if(opacityStage >= 0)
 		{
 			if(static_cast<unsigned int>(opacityStage) >= kMaxMaterialTextureStages ||
-				!ResolveBatchTexture(batch, renderTime, static_cast<unsigned int>(opacityStage)) ||
+				!state.texturePresent[opacityStage] ||
 				!textures->stages[opacityStage])
 				return false;
 			enabled[opacityStage] = true;
 		}
 		else
 		{
-			if(baseCount == 0 || !ResolveBatchTexture(batch, renderTime, 0) || !textures->stages[0])
+			if(baseCount == 0 || !state.texturePresent[0] || !textures->stages[0])
 				return false;
 			for(unsigned int stage = 0; stage < baseCount; ++stage)
 			{
-				if(!ResolveBatchTexture(batch, renderTime, stage) || !textures->stages[stage])
+				if(!state.texturePresent[stage] || !textures->stages[stage])
 					break;
 				enabled[stage] = true;
 			}
@@ -275,10 +276,8 @@ bool CheckShader(GLuint shader, const char *label)
 				if(statistics)
 					++statistics->textureBindings;
 			}
-			float uOffset = 0.0f;
-			float vOffset = 0.0f;
-			if(enabled[stage])
-				BatchTextureOffset(batch, stage, renderTime, &uOffset, &vOffset);
+			const float uOffset = enabled[stage] ? state.uvOffset[stage][0] : 0.0f;
+			const float vOffset = enabled[stage] ? state.uvOffset[stage][1] : 0.0f;
 			const TextureOperation operation = opacityStage >= 0 ? TextureOperation::Modulate
 				: batch.descriptor.textureOperation[stage];
 			constants->textureStages[stage][0] = uOffset;
@@ -529,7 +528,7 @@ namespace Render
 
 	void OpenGLStageRenderer::Draw(OpenGLRenderBackend *context, const OpenGLMesh &mesh,
 		const StageShaderConstants &constants, const FramePointLights &frameLights,
-		DWORD renderTime,
+		const std::vector<WorldBatchState> &batches,
 		bool depthWriteEnabled,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
@@ -558,7 +557,6 @@ namespace Render
 
 		glBindVertexArray(mesh.VertexArray());
 
-		const std::vector<MeshBatch> &batches = mesh.Batches();
 		if (batches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
@@ -595,7 +593,8 @@ namespace Render
 			{
 				const bool reverse = (pass & 1) != 0;
 				const size_t i = reverse ? batches.size() - 1 - order : order;
-				const MeshBatch &batch = batches[i];
+				const WorldBatchState &state = batches[i];
+				const MeshBatch &batch = state.geometry;
 				if (!batch.indexCount)
 				{
 					continue;
@@ -607,14 +606,12 @@ namespace Render
 
 				const OpenGLBatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
-				const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, renderTime, 0);
-
 				// Texture-bearing legacy materials must not turn into opaque vertex-
 				// coloured geometry when their image is absent or fails to decode.
-				if (!texture || !textures || !textures->stages[0])
+				if (!state.texturePresent[0] || !textures || !textures->stages[0])
 					continue;
 
-				bool alphaTest = BatchUsesAlphaTest(batch, texture);
+				bool alphaTest = state.alphaTest;
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
@@ -624,7 +621,7 @@ namespace Render
 				statistics_.pointLightsSelected += SelectBatchPointLights(
 					frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-				if(!BindMaterialTextureStages(batch, renderTime, textures, &drawConstants,
+				if(!BindMaterialTextureStages(state, textures, &drawConstants,
 					boundTextures, &statistics_))
 					continue;
 				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
@@ -658,8 +655,8 @@ namespace Render
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 
-				const int opacityStage = BatchSecondaryOpacityStage(batch);
-				if(opacityStage >= 0 && BindMaterialTextureStages(batch, renderTime, textures,
+				const int opacityStage = state.opacityStage;
+				if(opacityStage >= 0 && BindMaterialTextureStages(state, textures,
 					&drawConstants, boundTextures, &statistics_, opacityStage))
 				{
 					if(lastBlendMode != BlendMode::Alpha)
@@ -686,14 +683,13 @@ namespace Render
 	void OpenGLStageRenderer::DrawSkinned(
 		OpenGLRenderBackend *context,
 		GLuint vertexArray,
-		const std::vector<MeshBatch> &batches,
+		const std::vector<WorldBatchState> &batches,
 		const float *palette,
 		const ActorBoneLighting *boneLighting,
 		int boneCount,
 		const StageShaderConstants &constants,
 		const FramePointLights &frameLights,
 		const float worldAnchor[3],
-		DWORD renderTime,
 		bool depthWriteEnabled,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
@@ -743,7 +739,8 @@ namespace Render
 			{
 				const bool reverse = (pass & 1) != 0;
 				const size_t i = reverse ? batches.size() - 1 - order : order;
-				const MeshBatch &batch = batches[i];
+				const WorldBatchState &state = batches[i];
+				const MeshBatch &batch = state.geometry;
 				if (!batch.indexCount)
 				{
 					continue;
@@ -755,12 +752,10 @@ namespace Render
 
 				const OpenGLBatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
-				const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, renderTime, 0);
-
-				if(!texture || !textures || !textures->stages[0])
+				if(!state.texturePresent[0] || !textures || !textures->stages[0])
 					continue;
 
-				bool alphaTest = BatchUsesAlphaTest(batch, texture);
+				bool alphaTest = state.alphaTest;
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
@@ -768,7 +763,7 @@ namespace Render
 
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-				if(!BindMaterialTextureStages(batch, renderTime, textures, &drawConstants,
+				if(!BindMaterialTextureStages(state, textures, &drawConstants,
 					boundTextures, &statistics_))
 					continue;
 				UploadUniformBuffer(stageConstantsBuffer_, &drawConstants, sizeof(drawConstants), &statistics_);
@@ -802,8 +797,8 @@ namespace Render
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				glDrawElements(GL_TRIANGLES, (GLsizei)batch.indexCount, GL_UNSIGNED_INT, indexOffset);
 
-				const int opacityStage = BatchSecondaryOpacityStage(batch);
-				if(opacityStage >= 0 && BindMaterialTextureStages(batch, renderTime, textures,
+				const int opacityStage = state.opacityStage;
+				if(opacityStage >= 0 && BindMaterialTextureStages(state, textures,
 					&drawConstants, boundTextures, &statistics_, opacityStage))
 				{
 					if(lastBlendMode != BlendMode::Alpha)

@@ -5,6 +5,7 @@
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLMesh.h"
 #include "render/scene/ShadowBatchState.h"
+#include "render/scene/WorldBatchState.h"
 #include "platform/Platform.h"
 
 namespace Priston
@@ -27,7 +28,7 @@ namespace Render
 			const OpenGLMesh &mesh,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
-			DWORD renderTime,
+			const std::vector<WorldBatchState> &batches,
 			bool depthWriteEnabled,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
 
@@ -38,14 +39,13 @@ namespace Render
 		void DrawSkinned(
 			OpenGLRenderBackend *context,
 			GLuint vertexArray,
-			const std::vector<MeshBatch> &batches,
+			const std::vector<WorldBatchState> &batches,
 			const float *palette,
 			const ActorBoneLighting *boneLighting,
 			int boneCount,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
 			const float worldAnchor[3],
-			DWORD renderTime,
 			bool depthWriteEnabled,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
 

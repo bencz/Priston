@@ -127,7 +127,7 @@ template <typename T> void SafeRelease(T **value)
 		return true;
 	}
 
-	bool ConfigureTextureStages(const Priston::Render::MeshBatch &batch, DWORD renderTime,
+	bool ConfigureTextureStages(const Priston::Render::WorldBatchState &batch,
 		const Priston::Render::D3D11BatchTextureSet *textures,
 		Priston::Render::StageShaderConstants *constants,
 		ID3D11ShaderResourceView **views, int opacityStage = -1)
@@ -139,19 +139,19 @@ template <typename T> void SafeRelease(T **value)
 		if(opacityStage >= 0)
 		{
 			if(static_cast<unsigned int>(opacityStage) >= kMaxMaterialTextureStages ||
-				!ResolveBatchTexture(batch, renderTime, static_cast<unsigned int>(opacityStage)) ||
+				!batch.texturePresent[opacityStage] ||
 				!textures->stages[opacityStage])
 				return false;
 			enabled[opacityStage] = true;
 		}
 		else
 		{
-			const unsigned int baseCount = BatchBaseTextureStageCount(batch);
-			if(baseCount == 0 || !ResolveBatchTexture(batch, renderTime, 0) || !textures->stages[0])
+			const unsigned int baseCount = batch.baseTextureCount;
+			if(baseCount == 0 || !batch.texturePresent[0] || !textures->stages[0])
 				return false;
 			for(unsigned int stage = 0; stage < baseCount; ++stage)
 			{
-				if(!ResolveBatchTexture(batch, renderTime, stage) || !textures->stages[stage])
+				if(!batch.texturePresent[stage] || !textures->stages[stage])
 					break;
 				enabled[stage] = true;
 			}
@@ -163,10 +163,13 @@ template <typename T> void SafeRelease(T **value)
 			float *state = constants->textureStages[stage];
 			state[0] = state[1] = 0.0f;
 			if(enabled[stage])
-				BatchTextureOffset(batch, stage, renderTime, &state[0], &state[1]);
+			{
+				state[0] = batch.uvOffset[stage][0];
+				state[1] = batch.uvOffset[stage][1];
+			}
 			state[2] = enabled[stage] ? 1.0f : 0.0f;
 			const TextureOperation operation = opacityStage >= 0
-				? TextureOperation::Modulate : batch.descriptor.textureOperation[stage];
+				? TextureOperation::Modulate : batch.geometry.descriptor.textureOperation[stage];
 			state[3] = enabled[stage]
 				? static_cast<float>(static_cast<unsigned int>(operation)) : 0.0f;
 		}
@@ -561,7 +564,7 @@ namespace Render
 		const D3D11Mesh &mesh,
 		const StageShaderConstants &constants,
 		const FramePointLights &frameLights,
-		DWORD renderTime,
+		const std::vector<WorldBatchState> &batches,
 		bool depthWriteEnabled,
 		const std::vector<D3D11BatchTextureSet> *batchTextures)
 	{
@@ -587,7 +590,6 @@ namespace Render
 		context->RSSetState(singleSidedRasterizerState_);
 		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
-		const std::vector<MeshBatch> &batches = mesh.Batches();
 		if(batches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
@@ -625,7 +627,8 @@ namespace Render
 			{
 				const bool reverse = (pass & 1) != 0;
 				const size_t i = reverse ? batches.size() - 1 - order : order;
-				const MeshBatch &batch = batches[i];
+				const WorldBatchState &batchState = batches[i];
+				const MeshBatch &batch = batchState.geometry;
 				if (!batch.indexCount)
 				{
 					continue;
@@ -637,17 +640,16 @@ namespace Render
 
 				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
-				const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, renderTime, 0);
 
 				// Mirror of the OpenGL backend: a material with no texture at all
 				// (NULL handle, TextureCounter == 0) is meant to be invisible. Drawing
 				// it would produce an opaque (white) surface from the raw vertex colour.
 				// Skip it so it renders transparent. Keyed on the handle being NULL, not
 				// on a missing SRV (a load-failure of an existing texture still draws).
-				if(!texture || !textures || !textures->stages[0])
+				if(!batchState.texturePresent[0] || !textures || !textures->stages[0])
 					continue;
 
-				bool alphaTest = BatchUsesAlphaTest(batch, texture);
+				const bool alphaTest = batchState.alphaTest;
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
@@ -661,7 +663,7 @@ namespace Render
 					frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
-				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))
+				if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
 					continue;
 
 				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
@@ -700,8 +702,8 @@ namespace Render
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
-				const int opacityStage = BatchSecondaryOpacityStage(batch);
-				if(opacityStage >= 0 && ConfigureTextureStages(batch, renderTime, textures,
+				const int opacityStage = batchState.opacityStage;
+				if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
 					&drawConstants, views, opacityStage))
 				{
 					context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
@@ -724,14 +726,13 @@ namespace Render
 		ID3D11DeviceContext *context,
 		ID3D11Buffer *vertexBuffer,
 		ID3D11Buffer *indexBuffer,
-		const std::vector<MeshBatch> &batches,
+		const std::vector<WorldBatchState> &batches,
 		const float *palette,
 		const ActorBoneLighting *boneLighting,
 		int boneCount,
 		const StageShaderConstants &constants,
 		const FramePointLights &frameLights,
 		const float worldAnchor[3],
-		DWORD renderTime,
 		bool depthWriteEnabled,
 		const std::vector<D3D11BatchTextureSet> *batchTextures)
 	{
@@ -807,7 +808,8 @@ namespace Render
 			{
 				const bool reverse = (pass & 1) != 0;
 				const size_t i = reverse ? batches.size() - 1 - order : order;
-				const MeshBatch &batch = batches[i];
+				const WorldBatchState &batchState = batches[i];
+				const MeshBatch &batch = batchState.geometry;
 				if (!batch.indexCount)
 				{
 					continue;
@@ -819,17 +821,16 @@ namespace Render
 
 				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
 					? &(*batchTextures)[i] : nullptr;
-				const smTEXTUREHANDLE *texture = ResolveBatchTexture(batch, renderTime, 0);
 
 				// Mirror of the OpenGL backend: a material with no texture at all
 				// (NULL handle, TextureCounter == 0) is meant to be invisible. Drawing
 				// it would produce an opaque (white) surface from the raw vertex colour.
 				// Skip it so it renders transparent. Keyed on the handle being NULL, not
 				// on a missing SRV (a load-failure of an existing texture still draws).
-				if(!texture || !textures || !textures->stages[0])
+				if(!batchState.texturePresent[0] || !textures || !textures->stages[0])
 					continue;
 
-				bool alphaTest = BatchUsesAlphaTest(batch, texture);
+				const bool alphaTest = batchState.alphaTest;
 				if (!VisibleBatch(batch, constants))
 				{
 					continue;
@@ -840,7 +841,7 @@ namespace Render
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
-				if(!ConfigureTextureStages(batch, renderTime, textures, &drawConstants, views))
+				if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
 					continue;
 
 				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
@@ -879,8 +880,8 @@ namespace Render
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
-				const int opacityStage = BatchSecondaryOpacityStage(batch);
-				if(opacityStage >= 0 && ConfigureTextureStages(batch, renderTime, textures,
+				const int opacityStage = batchState.opacityStage;
+				if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
 					&drawConstants, views, opacityStage))
 				{
 					context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);

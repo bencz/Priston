@@ -109,4 +109,5 @@ Separate audit finding for a later correction: `smCHAR::DrawShadow` initializes
 its local `angle` only in the projected-shadow branch, then uses it for deferred
 hand patterns outside that branch. Directional-shadow mode skips that
 initialization. This predates C2 and affects deferred equipment/effects rather
-than the body shadow; it remains outstanding.
+than the body shadow. The subsequent [C3 increment](modernization-stage-c3.md)
+initializes this rotation before the conditional.

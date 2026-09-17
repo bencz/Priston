@@ -1,0 +1,51 @@
+#pragma once
+
+#include <deque>
+#include <memory>
+#include <vector>
+
+#include "render/backends/BackendTypes.h"
+#include "render/scene/WorldBatchState.h"
+
+namespace Priston::Render
+{
+// Ordered color submissions. All source data is copied or pinned at capture;
+// replay and release take place on the render thread with a live device.
+class WorldFrameResources
+{
+public:
+    struct Snapshot
+    {
+        ModernMesh mesh;
+        std::shared_ptr<const ModernSkinnedGeometry> skinnedGeometry;
+        std::vector<WorldBatchState> batches;
+        std::vector<ModernBatchTextureSet> textures;
+        std::vector<std::shared_ptr<const ModernTextureResource>> texturePins;
+        StageShaderConstants constants{};
+        FramePointLights lights{};
+        float worldAnchor[3]{};
+        std::vector<float> palette;
+        std::vector<ActorBoneLighting> boneLighting;
+        bool depthWrite = true;
+        void Clear();
+    };
+
+    void Capture(const ModernStageResources& resource, ModernTextureCache& cache,
+        const StageShaderConstants& constants, const FramePointLights& lights,
+        DWORD time, bool depthWrite);
+    void Capture(const ModernActorResources& resource, ModernTextureCache& cache,
+        const StageShaderConstants& constants, const FramePointLights& lights,
+        const float worldAnchor[3], DWORD time, bool depthWrite);
+    const Snapshot& Get(std::size_t index) const;
+    std::size_t Size() const { return used_; }
+    void Clear();
+
+private:
+    Snapshot& Next(const StageShaderConstants& constants, const FramePointLights& lights,
+        bool depthWrite);
+    void CaptureBatches(Snapshot& snapshot, const std::vector<MeshBatch>& batches,
+        const std::vector<ModernBatchTextureSet>& textures, ModernTextureCache& cache, DWORD time);
+    std::deque<Snapshot> snapshots_;
+    std::size_t used_ = 0;
+};
+}

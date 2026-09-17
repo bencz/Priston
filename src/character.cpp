@@ -7914,6 +7914,11 @@ int smCHAR::DrawShadow(bool drawProjectedShadow)
 	CameraAngle.y = smCHAR_CameraAngY;
 	CameraAngle.z = smCHAR_CameraAngZ;
 
+	// Deferred hand effects use this rotation even when CSM suppresses the blob.
+	angle.x = Angle.x;
+	angle.y = (-Angle.y+ANGLE_180)&ANGCLIP;
+	angle.z = Angle.z;
+
 	if ( drawProjectedShadow && Pattern && PatShadow[PatSizeLevel] && MotionInfo->State!=CHRMOTION_STATE_RESTART &&
 		RendSucess && RendPoint.z<12*64*fONE && PlayVanish<=0 ) {
 
@@ -7922,9 +7927,6 @@ int smCHAR::DrawShadow(bool drawProjectedShadow)
 		pos.z = pZ;
 
 
-		angle.x = Angle.x;
-		angle.y = (-Angle.y+ANGLE_180)&ANGCLIP;
-		angle.z = Angle.z;
 
 		a = smRender.Color_A;
 

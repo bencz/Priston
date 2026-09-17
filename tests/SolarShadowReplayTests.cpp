@@ -106,6 +106,7 @@ namespace
 			}
 			else
 				renderer.DrawMesh(resource, constants, lights, 0, true);
+			renderer.FlushWorld();
 			glActiveTexture(GL_TEXTURE0 + 8);
 			GLint shadowTexture = 0;
 			glGetIntegerv(GL_TEXTURE_BINDING_2D, &shadowTexture);

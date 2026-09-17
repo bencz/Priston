@@ -15,8 +15,7 @@ namespace Render
 		++stageSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants);
-		stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
-			depthWriteEnabled, &resource.BatchTextures());
+		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights, renderTime, depthWriteEnabled);
 		if(shadowFrameActive_ && depthWriteEnabled)
 		{
 			stageShadowSubmissions_.push_back({
@@ -32,45 +31,35 @@ namespace Render
 		++actorSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
-		// Animated actors use the GPU-skinned path (static geometry + per-frame
-		// bone and lighting palettes); other actor resources keep the CPU-built
-		// mesh path. Both backends resolve through this shared contract.
-		if(resource.IsSkinned())
-		{
-			stageRenderer_.DrawSkinned(
-				backend_.Context(),
-#if defined(PRISTON_RENDER_OPENGL)
-				resource.SkinnedVertexArray(),
-#else
-				resource.SkinnedVertexBuffer(),
-				resource.SkinnedIndexBuffer(),
-#endif
-				resource.SkinnedBatches(),
-				resource.PaletteData(),
-				resource.BoneLightingData(),
-				resource.BoneCount(),
-				drawConstants,
-				frameLights,
-				worldAnchor,
-				renderTime,
-				depthWriteEnabled,
-				&resource.BatchTextures());
-			// The legacy ZWRITE flag describes color-pass compositing. It is not a
-			// physical shadow-caster flag: character/equipment rendering can inherit
-			// ZWRITE=FALSE from a preceding compatibility pass even though this is the
-			// actor's solid presentation. TestEngine redraws actors in its depth pass
-			// independently of that state. Preserve the same contract here and reject
-			// the explicitly faded copies through their signed alpha adjustment.
-			if(!backdrop && ActorPassCastsDirectionalShadow(constants))
-				CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
-					constants.alphaRef);
-			return;
-		}
-		stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
-			depthWriteEnabled, &resource.BatchTextures());
+		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
+			worldAnchor, renderTime, depthWriteEnabled);
 		if(!backdrop && ActorPassCastsDirectionalShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
 				constants.alphaRef);
+	}
+
+	void ModernRenderSystem::FlushWorld()
+	{
+		for(std::size_t index = 0; index < worldFrameResources_.Size(); ++index)
+		{
+			const auto &snapshot = worldFrameResources_.Get(index);
+			if(snapshot.skinnedGeometry)
+			{
+				stageRenderer_.DrawSkinned(backend_.Context(),
+#if defined(PRISTON_RENDER_OPENGL)
+					snapshot.skinnedGeometry->vertexArray,
+#else
+					snapshot.skinnedGeometry->vertexBuffer, snapshot.skinnedGeometry->indexBuffer,
+#endif
+					snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
+					static_cast<int>(snapshot.boneLighting.size()), snapshot.constants,
+					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
+			}
+			else
+				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, snapshot.constants,
+					snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);
+		}
+		worldFrameResources_.Clear();
 	}
 
 	bool ModernRenderSystem::UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
