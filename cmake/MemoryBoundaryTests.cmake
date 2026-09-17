@@ -7,6 +7,21 @@ target_compile_definitions(PristonSdlSubsystemLifetimeTests PRIVATE SDL_MAIN_HAN
 target_link_libraries(PristonSdlSubsystemLifetimeTests PRIVATE PristonSdlRuntime)
 add_test(NAME sdl-subsystem-lifetime COMMAND PristonSdlSubsystemLifetimeTests)
 
+add_executable(PristonModelGroupBoundaryTests "${PROJECT_SOURCE_DIR}/tests/ModelGroupBoundaryTests.cpp")
+target_link_libraries(PristonModelGroupBoundaryTests PRIVATE PristonEngine PristonSharedSupport)
+if(WIN32)
+    target_sources(PristonModelGroupBoundaryTests PRIVATE "${PROJECT_SOURCE_DIR}/tests/WindowsEngineTestHost.cpp")
+elseif(TARGET PristonSdlHost)
+    target_link_libraries(PristonModelGroupBoundaryTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME model-group-boundary COMMAND PristonModelGroupBoundaryTests)
+set(thorn_crawler_dir "${PROJECT_SOURCE_DIR}/bin/Server/char/monster/Monthorncrowler")
+if(EXISTS "${thorn_crawler_dir}/Monthorncrowler.inx" AND
+   EXISTS "${thorn_crawler_dir}/monthorncrowler.smd" AND
+   EXISTS "${thorn_crawler_dir}/monthorncrowler.smb")
+    add_test(NAME thorn-crawler-assets COMMAND PristonModelGroupBoundaryTests "${thorn_crawler_dir}")
+endif()
+
 add_executable(PristonLegacyAseMemoryTests "${PROJECT_SOURCE_DIR}/tests/LegacyAseMemoryTests.cpp")
 target_link_libraries(PristonLegacyAseMemoryTests PRIVATE
     PristonEngine PristonSharedSupport)

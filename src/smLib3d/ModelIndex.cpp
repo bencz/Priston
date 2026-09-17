@@ -98,14 +98,11 @@ bool HasTerminator(const char (&value)[Size])
 
 bool IsValidGroup(const _MODELGROUP& group)
 {
-    if(group.ModelNameCnt < 0 || group.ModelNameCnt > 4)
-        return false;
-    for(const auto& name : group.szModelName)
-    {
-        if(!HasTerminator(name))
-            return false;
-    }
-    return true;
+    // INX reserves four 16-byte slots. Legacy writers also let the last
+    // active name spill into unused slots (e.g. Monthorncrowler-H is 17
+    // bytes). Keep the original bytes; selection bounds reads to this group
+    // and requires an exact match against an actual SMD object name.
+    return group.ModelNameCnt >= 0 && group.ModelNameCnt <= 4;
 }
 
 bool IsValid(const smMODELINFO& info)

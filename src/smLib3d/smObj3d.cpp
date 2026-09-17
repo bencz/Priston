@@ -2184,19 +2184,36 @@ bool smPAT3D::SelectModelGroup(const _MODELGROUP &group)
 	bool selected[128] = {};
 	for (int nameIndex = 0; nameIndex < group.ModelNameCnt; ++nameIndex)
 	{
-		const char *name = group.szModelName[nameIndex];
-		if (!name[0] || !memchr(name, 0, sizeof(group.szModelName[nameIndex])))
+		const size_t slotBytes = sizeof(group.szModelName[nameIndex]);
+		char name[sizeof(group.szModelName) + 1] = {};
+		memcpy(name, group.szModelName[nameIndex], slotBytes);
+		if (!name[0])
 		{
 			return false;
 		}
 		bool found = false;
-		for (int objectIndex = 0; objectIndex < nObj3d; ++objectIndex)
+		// Try the fixed-width name first. Only the last active name may extend
+		// into unused slots, as written by the original unbounded INI writer.
+		// Never consume another active name or bytes outside this group.
+		for (int attempt = 0; attempt < 2 && !found; ++attempt)
 		{
-			const smOBJ3D *object = obj3d[objectIndex];
-			if (object && memchr(object->NodeName, 0, sizeof(object->NodeName)) && _stricmp(object->NodeName, name) == 0)
+			if (attempt == 1)
 			{
-				selected[objectIndex] = true;
-				found = true;
+				if (nameIndex != group.ModelNameCnt - 1 || memchr(name, 0, slotBytes))
+					break;
+				const size_t remaining = sizeof(group.szModelName) - nameIndex * slotBytes;
+				memcpy(name, reinterpret_cast<const char*>(group.szModelName) + nameIndex * slotBytes, remaining);
+				if (!memchr(name, 0, remaining))
+					break;
+			}
+			for (int objectIndex = 0; objectIndex < nObj3d; ++objectIndex)
+			{
+				const smOBJ3D *object = obj3d[objectIndex];
+				if (object && memchr(object->NodeName, 0, sizeof(object->NodeName)) && _stricmp(object->NodeName, name) == 0)
+				{
+					selected[objectIndex] = true;
+					found = true;
+				}
 			}
 		}
 		if (!found)

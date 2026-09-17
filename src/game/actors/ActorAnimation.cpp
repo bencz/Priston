@@ -215,6 +215,9 @@ int smCHAR::FindMotionCountFromCode( DWORD MotionCode )
 
 int smCHAR::SetMotionFromCode( DWORD MotionCode )
 {
+	// A failed model load has no animation table to select from.
+	if (!smMotionInfo || smMotionInfo->MotionCount > MOTION_INFO_MAX)
+		return FALSE;
 	int cnt, cnt2, itcnt;
 	int FoundNum[64];
 	int FindCnt;

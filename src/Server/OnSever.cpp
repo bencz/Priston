@@ -7155,7 +7155,13 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			lpChar->ActionPattern = 5;
 			memcpy( &lpChar->smCharInfo , &lpStgCharInfo->smCharInfo , sizeof( smCHAR_INFO ) );
 			memcpy( &lpChar->smMonsterInfo , lpStgCharInfo->smCharInfo.lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
-			lpChar->SetLoadPattern( lpChar->smCharInfo.szModelName );
+			if (!lpChar->SetLoadPattern(lpChar->smCharInfo.szModelName))
+			{
+				Utils_Log(LOG_DEBUG, "Monster spawn cancelled: field=%d model=%s", lpField->FieldCode, lpChar->smCharInfo.szModelName);
+				--MonsterCount;
+				lpChar->Close();
+				return NULL;
+			}
 
 			//구분 코드를 StatePoint 에 설정
 			lpChar->smCharInfo.StatePoint = lpStgCharInfo->smCharInfo.lpMonInfo->ClassCode;
@@ -7285,7 +7291,13 @@ smCHAR *STG_AREA::OpenMonster( STG_CHAR_INFO *lpStgCharInfo , int gGroup )
 			lpChar->ActionPattern = 5;
 			memcpy( &lpChar->smCharInfo , &lpStgCharInfo->smCharInfo , sizeof( smCHAR_INFO ) );
 			memcpy( &lpChar->smMonsterInfo , lpStgCharInfo->smCharInfo.lpMonInfo , sizeof( smCHAR_MONSTER_INFO ) );
-			lpChar->SetLoadPattern( lpChar->smCharInfo.szModelName );
+			if (!lpChar->SetLoadPattern(lpChar->smCharInfo.szModelName))
+			{
+				Utils_Log(LOG_DEBUG, "Monster spawn cancelled: field=%d model=%s", lpField->FieldCode, lpChar->smCharInfo.szModelName);
+				--MonsterCount;
+				lpChar->Close();
+				return NULL;
+			}
 
 			//구분 코드를 StatePoint 에 설정
 			lpChar->smCharInfo.StatePoint = lpStgCharInfo->smCharInfo.lpMonInfo->ClassCode;

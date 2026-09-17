@@ -73,7 +73,8 @@ int	AddLoaderPattern( smCHAR *lpChar , char *szName , char *szName2 )
 	//모델 로딩을 위한 쓰레드 생성
 	CreateLoaderThread();
 
-	return TRUE;
+	// CreateLoaderThread currently completes the request synchronously.
+	return smLoader[cnt].Result;
 }
 
 int	AddLoaderItem( scITEM *lpItem , char *szName )
@@ -227,7 +228,8 @@ DWORD WINAPI smLoaderThreadProc( void *pInfo )
 				if ( smLoader[cnt].szLoadName2[0] )
 				{
 					smDPat2 = smPattern.LoadCharactor( smLoader[cnt].szLoadName2 );
-					lstrcpy( smLoader[cnt].lpChar->smCharInfo.szModelName2 , smDPat2->szPatName );
+					if (smDPat2)
+						lstrcpy( smLoader[cnt].lpChar->smCharInfo.szModelName2 , smDPat2->szPatName );
 				}
 			}
 
@@ -256,51 +258,19 @@ DWORD WINAPI smLoaderThreadProc( void *pInfo )
 
 			smLoader[cnt].lpChar->DisplayFlag = TRUE;
 		}
-		else 
+		else
 		{
-			/*
-			//현재 하드에 없는 캐릭터 스킨
-			smDPat = smPattern.LoadCharactor( szDefaultCharName );
-
-			if ( lpD3DDevice && smDPat->UseCount==1 ) {
-				//wsprintf( szDebugPrint , "TEX_READ:%s",szDefaultCharName );
-				//AddChatBuff( szDebugPrint );
-				ReadTextures();
-				//스왑 텍스쳐 확인
-				if ( smDPat && smDPat->Pat ) smDPat->Pat->smMaterialGroup->CheckMatreialTextureSwap();	
-			}
-
-			smLoader[cnt].lpChar->DisplayFlag = 0;
-
-			//캐릭터 스킨 확인 초기화
-			//smLoader[cnt].lpChar->Init();
-			smLoader[cnt].lpChar->SetDinaPattern( smDPat );
-			smLoader[cnt].lpChar->SetMotionFromCode( CHRMOTION_STATE_STAND );
-
-			//smLoader[cnt].lpChar->SetTool( PatKnife ,  hvPOSI_RHAND );
-			//smLoader[cnt].lpChar->ActionPattern = 99;
-			smLoader[cnt].lpChar->Flag = 1;
-			lstrcpy( smLoader[cnt].lpChar->smCharInfo.szModelName , smDPat->szPatName );
-			smLoader[cnt].lpChar->DisplayFlag = TRUE;		
-			*/
-			Utils_Log(LOG_DEBUG, "SetDisconnectFlag: 7");
-			DisconnectFlag = dwPlayTime;
+			Utils_Log(LOG_DEBUG, "Character model load failed: %s", smLoader[cnt].szLoadName);
+			if (!ServerMode)
+				DisconnectFlag = dwPlayTime;
 		}
-		smLoader[cnt].Result = TRUE;
+		smLoader[cnt].Result = (smDPat != nullptr);
 
-		if ( lpPatOld ) 
-			smDPAT_Delete( lpPatOld );
+		if (smDPat && lpPatOld)
+			smDPAT_Delete(lpPatOld);
+		if (smDPat && lpPatOld2)
+			smDPAT_Delete(lpPatOld2);
 
-		if ( lpPatOld2 ) 
-			smDPAT_Delete( lpPatOld2 );
-		
-		/*
-		if ( smDPat && lpPatOld ) 
-		{
-			if ( smDPat2 && lpPatOld2 ) smDPAT_Delete( lpPatOld2 );
-			smDPAT_Delete( lpPatOld );
-		}
-		*/
 		smLoader[cnt].lpChar->PatLoading = FALSE;
 	}
 
@@ -425,7 +395,8 @@ int SetLoadPattern( smCHAR *smChar , char *szName , char *szName2 , POINT3D *Pos
 			if ( szName2 && szName2[0] ) 
 			{ 
 				smDPat2 = smPattern.LoadCharactor( szName2 );
-				lstrcpy( smChar->smCharInfo.szModelName2 , smDPat2->szPatName );
+				if (smDPat2)
+					lstrcpy( smChar->smCharInfo.szModelName2 , smDPat2->szPatName );
 			}
 		}
 
@@ -446,9 +417,13 @@ int SetLoadPattern( smCHAR *smChar , char *szName , POINT3D *Posi , POINT3D *Ang
 
 int smCHAR::SetLoadPattern( char *szName )
 {
-	Pattern = 0;
-	Flag = 1;
-	return AddLoaderPattern( (smCHAR *)&Head , szName );
+	const int loaded = AddLoaderPattern(this, szName);
+	if (!loaded && !Pattern)
+	{
+		Flag = 0;
+		DisplayFlag = FALSE;
+	}
+	return loaded;
 
 }
 
