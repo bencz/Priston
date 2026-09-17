@@ -12,8 +12,8 @@
 
 #include "smSin.h"
 #include "smType.h"
-#include "Render/GameRenderDevice.h"
-#include "Render/GameFilterEffect.h"
+#include "compat/render/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
 #include "smTexture.h"
 #include "smObj3d.h"
 #include "smStgObj.h"

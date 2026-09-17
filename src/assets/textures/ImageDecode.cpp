@@ -1,0 +1,288 @@
+#include "assets/textures/ImageDecode.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <cstdint>
+#include <limits>
+#include <utility>
+#include <exception>
+#include <memory>
+
+namespace Priston
+{
+namespace Render
+{
+	namespace
+	{
+		struct FileCloser
+		{
+			void operator()(FILE *file) const
+			{
+				fclose(file);
+			}
+		};
+
+		bool ReadFileBytes(const char *path, std::vector<unsigned char> &out)
+		{
+			std::unique_ptr<FILE, FileCloser> file(fopen(path, "rb"));
+			if (!file || fseek(file.get(), 0, SEEK_END) != 0)
+			{
+				return false;
+			}
+			const long size = ftell(file.get());
+			if (size <= 0 || static_cast<unsigned long long>(size) > 512ull * 1024 * 1024 || fseek(file.get(), 0, SEEK_SET) != 0)
+			{
+				return false;
+			}
+			out.resize(static_cast<size_t>(size));
+			return fread(out.data(), 1, out.size(), file.get()) == out.size();
+		}
+
+		bool HasExtension(const char *path, const char *ext)
+		{
+			size_t lp = strlen(path), le = strlen(ext);
+			if(lp < le)
+				return false;
+			const char *t = path + (lp - le);
+			for(size_t i = 0; i < le; ++i)
+			{
+				char a = t[i], b = ext[i];
+				if(a >= 'A' && a <= 'Z') a = (char)(a - 'A' + 'a');
+				if(b >= 'A' && b <= 'Z') b = (char)(b - 'A' + 'a');
+				if(a != b)
+					return false;
+			}
+			return true;
+		}
+
+		// Priston obfuscates the file header of its .bmp ("A8") and .tga ("G8") assets by
+		// ADDING i*i to each header byte; decrypt by subtracting it. Only the file header
+		// is encrypted — the DIB/pixel data is plain. (Identical to the engine's 3D
+		// texture loader, so UI assets decode the same way the world textures do.)
+		void DecodeLegacyHeader(unsigned char *header, size_t size)
+		{
+			for(size_t i = 0; i < size; ++i)
+				header[i] = (unsigned char)((header[i] - (i * i)) & 0xFF);
+		}
+
+		unsigned int U32(const unsigned char *p) { return (unsigned int)p[0] | ((unsigned int)p[1] << 8) | ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24); }
+		unsigned int U16(const unsigned char *p) { return (unsigned int)p[0] | ((unsigned int)p[1] << 8); }
+
+		bool DecodeBmp(const std::vector<unsigned char> &bytes, DecodedImage *out)
+		{
+			if(bytes.size() < 54)
+				return false;
+
+			// The 14-byte BITMAPFILEHEADER, decrypted in-place when it is a legacy "A8".
+			unsigned char fileHeader[14];
+			memcpy(fileHeader, bytes.data(), 14);
+			// Legacy "A8" assets: the file header is encrypted (the decrypted magic is
+			// NOT "BM" — only bfOffBits matters, exactly like the engine's 3D loader).
+			// Plain assets use "BM" or the legacy "C8" marker.
+			bool legacy = fileHeader[0] == 'A' && fileHeader[1] == '8';
+			if(legacy)
+				DecodeLegacyHeader(fileHeader, 14);
+			else if ((fileHeader[0] != 'B' || fileHeader[1] != 'M') && (fileHeader[0] != 'C' || fileHeader[1] != '8'))
+			{
+				return false;
+			}
+
+			unsigned int dataOffset = U32(fileHeader + 10);
+			const unsigned char *info = bytes.data() + 14; // DIB header is plain
+			unsigned int headerSize = U32(info + 0);
+			int width = (int)U32(info + 4);
+			int height = (int)U32(info + 8);
+			unsigned int bpp = U16(info + 14);
+			unsigned int compression = U32(info + 16);
+			unsigned int clrUsed = U32(info + 32);
+			if(headerSize < 40 || width <= 0 || height == 0 || compression != 0)
+				return false;
+			if(bpp != 8 && bpp != 24 && bpp != 32)
+				return false;
+
+			bool topDown = height < 0;
+			if (height == std::numeric_limits<int>::min())
+			{
+				return false;
+			}
+			int h = topDown ? -height : height;
+			int w = width;
+			if (static_cast<std::uint64_t>(w) * h > 64ull * 1024 * 1024)
+			{
+				return false;
+			}
+			const std::uint64_t rowStride = ((static_cast<std::uint64_t>(bpp) * w + 31) / 32) * 4;
+			if (14ull + headerSize > dataOffset || static_cast<std::uint64_t>(dataOffset) + rowStride * h > bytes.size())
+			{
+				return false;
+			}
+
+			const unsigned char *palette = 0;
+			unsigned int paletteCount = 0;
+			if(bpp == 8)
+			{
+				const std::uint64_t paletteOffset = 14ull + headerSize;
+				paletteCount = clrUsed ? clrUsed : 256;
+				if (paletteCount > 256 || paletteOffset + static_cast<std::uint64_t>(paletteCount) * 4 > dataOffset)
+				{
+					return false;
+				}
+				palette = bytes.data() + paletteOffset;
+			}
+
+			out->width = w;
+			out->height = h;
+			// BMP is ALWAYS opaque in Priston Tale (the legacy loader has only a 24-bit
+			// path, forcing alpha=255). Some 32-bit BMPs ship a zeroed alpha byte; honoring
+			// it would make the whole surface transparent. Never treat a BMP's bytes as
+			// alpha — real transparency comes from a separate opacity map.
+			out->hasAlpha = false;
+			out->rgba.assign((size_t)w * h * 4, 255);
+
+			for(int y = 0; y < h; ++y)
+			{
+				int srcY = topDown ? y : (h - 1 - y);
+				const unsigned char *src = bytes.data() + dataOffset + (size_t)srcY * rowStride;
+				unsigned char *dst = out->rgba.data() + (size_t)y * w * 4;
+				for(int x = 0; x < w; ++x)
+				{
+					if(bpp == 8)
+					{
+						if (src[x] >= paletteCount)
+						{
+							return false;
+						}
+						const unsigned char *e = palette + (size_t)src[x] * 4; // BGRA palette
+						dst[0] = e[2];
+						dst[1] = e[1];
+						dst[2] = e[0];
+						dst[3] = 255;
+					}
+					else if(bpp == 24)
+					{
+						const unsigned char *s = src + (size_t)x * 3;
+						dst[0] = s[2];
+						dst[1] = s[1];
+						dst[2] = s[0];
+						dst[3] = 255;
+					}
+					else
+					{
+						// 32-bit BMP: RGB only; alpha stays 255 (BMP is always opaque).
+						const unsigned char *s = src + (size_t)x * 4;
+						dst[0] = s[2];
+						dst[1] = s[1];
+						dst[2] = s[0];
+					}
+					dst += 4;
+				}
+			}
+			return true;
+		}
+
+		bool DecodeTga(const std::vector<unsigned char> &bytes, DecodedImage *out)
+		{
+			if(bytes.size() < 18)
+				return false;
+
+			unsigned char header[18];
+			memcpy(header, bytes.data(), 18);
+			bool legacy = header[0] == 'G' && header[1] == '8';
+			if(legacy)
+				DecodeLegacyHeader(header, 18);
+
+			unsigned int idLength = legacy ? 0u : header[0];
+			unsigned int colorMapType = header[1];
+			unsigned int imageType = header[2];
+			int width = (int)((unsigned int)header[12] | ((unsigned int)header[13] << 8));
+			int height = (int)((unsigned int)header[14] | ((unsigned int)header[15] << 8));
+			unsigned int bpp = header[16];
+			unsigned int descriptor = header[17];
+
+			if(!legacy && (colorMapType != 0 || imageType != 2))
+				return false;
+			if (width <= 0 || height <= 0 || static_cast<std::uint64_t>(width) * height > 64ull * 1024 * 1024)
+			{
+				return false;
+			}
+			if(bpp != 16 && bpp != 24 && bpp != 32)
+				return false;
+
+			unsigned int bytesPP = bpp / 8;
+			size_t srcOffset = 18 + idLength;
+			size_t srcSize = (size_t)width * height * bytesPP;
+			if(srcOffset + srcSize > bytes.size())
+				return false;
+			const unsigned char *pixels = bytes.data() + srcOffset;
+
+			out->width = width;
+			out->height = height;
+			out->hasAlpha = (bpp == 32);
+			out->rgba.assign((size_t)width * height * 4, 255);
+
+			bool topOrigin = (descriptor & 0x20) != 0; // bit5: origin top-left
+			for(int y = 0; y < height; ++y)
+			{
+				int srcY = topOrigin ? y : (height - 1 - y);
+				for(int x = 0; x < width; ++x)
+				{
+					size_t si = ((size_t)srcY * width + x) * bytesPP;
+					unsigned char *dst = out->rgba.data() + ((size_t)y * width + x) * 4;
+					if(bpp == 16)
+					{
+						unsigned short pixel = (unsigned short)(pixels[si] | (pixels[si + 1] << 8));
+						dst[0] = (unsigned char)(((pixel >> 10) & 0x1F) << 3);
+						dst[1] = (unsigned char)(((pixel >> 5) & 0x1F) << 3);
+						dst[2] = (unsigned char)((pixel & 0x1F) << 3);
+						dst[3] = 255;
+					}
+					else
+					{
+						dst[0] = pixels[si + 2];
+						dst[1] = pixels[si + 1];
+						dst[2] = pixels[si + 0];
+						dst[3] = (bpp == 32) ? pixels[si + 3] : 255;
+					}
+				}
+			}
+			return true;
+		}
+	}
+
+	bool DecodeImageFile(const char *path, DecodedImage *out)
+	{
+		if (!path || !out)
+		{
+			return false;
+		}
+		try
+		{
+			std::vector<unsigned char> bytes;
+			if (!ReadFileBytes(path, bytes))
+			{
+				return false;
+			}
+			DecodedImage decoded;
+			bool valid;
+			if (HasExtension(path, ".tga"))
+			{
+				valid = DecodeTga(bytes, &decoded) || DecodeBmp(bytes, &decoded);
+			}
+			else
+			{
+				valid = DecodeBmp(bytes, &decoded) || DecodeTga(bytes, &decoded);
+			}
+			if (!valid)
+			{
+				return false;
+			}
+			*out = std::move(decoded);
+			return true;
+		}
+		catch (const std::exception &)
+		{
+			return false;
+		}
+	}
+}
+}

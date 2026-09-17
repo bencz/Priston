@@ -1,4 +1,4 @@
-#include "Render/opengl/OpenGLGpuFrameProfiler.h"
+#include "render/backends/opengl/OpenGLGpuFrameProfiler.h"
 
 #include <SDL.h>
 

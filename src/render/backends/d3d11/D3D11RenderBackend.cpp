@@ -1,0 +1,266 @@
+#include "render/backends/d3d11/D3D11RenderBackend.h"
+
+#include "core/diagnostics/Log.h"
+
+#include <algorithm>
+
+namespace
+{
+	template <typename T>
+	void SafeRelease(T **value)
+	{
+		if(value && *value)
+		{
+			(*value)->Release();
+			*value = 0;
+		}
+	}
+}
+
+namespace Priston
+{
+namespace Render
+{
+	D3D11RenderBackend::D3D11RenderBackend() :
+		window_(NULL),
+		vsync_(true),
+		width_(0),
+		height_(0),
+		device_(0),
+		context_(0),
+		swapChain_(0),
+		renderTargetView_(0),
+		depthStencil_(0),
+		depthStencilView_(0),
+		deviceLost_(false)
+	{
+	}
+
+	D3D11RenderBackend::~D3D11RenderBackend()
+	{
+		Shutdown();
+	}
+
+	bool D3D11RenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
+	{
+		if(!window || width <= 0 || height <= 0)
+			return false;
+
+		Shutdown();
+
+		window_ = window;
+		width_ = width;
+		height_ = height;
+		vsync_ = vsync;
+
+		DXGI_SWAP_CHAIN_DESC swapDesc = {};
+		swapDesc.BufferCount = 2;
+		swapDesc.BufferDesc.Width = width;
+		swapDesc.BufferDesc.Height = height;
+		swapDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		swapDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+		swapDesc.OutputWindow = window;
+		swapDesc.SampleDesc.Count = 1;
+		swapDesc.SampleDesc.Quality = 0;
+		swapDesc.Windowed = TRUE;
+		swapDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+
+		D3D_FEATURE_LEVEL featureLevels[] = {
+			D3D_FEATURE_LEVEL_11_0,
+			D3D_FEATURE_LEVEL_10_1,
+			D3D_FEATURE_LEVEL_10_0
+		};
+		D3D_FEATURE_LEVEL selectedFeatureLevel = D3D_FEATURE_LEVEL_10_0;
+
+		HRESULT hr = D3D11CreateDeviceAndSwapChain(
+			NULL,
+			D3D_DRIVER_TYPE_HARDWARE,
+			NULL,
+			0,
+			featureLevels,
+			sizeof(featureLevels) / sizeof(featureLevels[0]),
+			D3D11_SDK_VERSION,
+			&swapDesc,
+			&swapChain_,
+			&device_,
+			&selectedFeatureLevel,
+			&context_);
+
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "D3D11CreateDeviceAndSwapChain failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+
+		return CreateBackBufferViews(width, height);
+	}
+
+	void D3D11RenderBackend::Shutdown()
+	{
+		ReleaseBackBufferViews();
+		SafeRelease(&swapChain_);
+		SafeRelease(&context_);
+		SafeRelease(&device_);
+		window_ = NULL;
+		width_ = 0;
+		height_ = 0;
+	}
+
+	bool D3D11RenderBackend::Resize(int width, int height)
+	{
+		if(width <= 0 || height <= 0)
+			return false;
+
+		if(!swapChain_)
+			return false;
+
+		ReleaseBackBufferViews();
+		HRESULT hr = swapChain_->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::ResizeBuffers failed: 0x%08X", hr);
+			return false;
+		}
+
+		if(!CreateBackBufferViews(width, height))
+			return false;
+		width_ = width;
+		height_ = height;
+		return true;
+	}
+
+	bool D3D11RenderBackend::BeginFrame()
+	{
+		if(!context_ || !renderTargetView_ || !depthStencilView_)
+			return false;
+
+		context_->OMSetRenderTargets(1, &renderTargetView_, depthStencilView_);
+		SetScissorRect(false, 0, 0, width_, height_);
+		return true;
+	}
+
+	void D3D11RenderBackend::Clear(float r, float g, float b, float a)
+	{
+		if(!context_)
+			return;
+
+		float color[4] = { r, g, b, a };
+		if(renderTargetView_)
+			context_->ClearRenderTargetView(renderTargetView_, color);
+		if(depthStencilView_)
+			context_->ClearDepthStencilView(depthStencilView_, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+	}
+
+	void D3D11RenderBackend::ClearDepth()
+	{
+		// Depth-only clear of the scene depth-stencil view (leave color intact), so a
+		// follow-up portrait pass sits on top of everything already drawn this frame.
+		if(context_ && depthStencilView_)
+			context_->ClearDepthStencilView(depthStencilView_, D3D11_CLEAR_DEPTH, 1.0f, 0);
+	}
+
+	void D3D11RenderBackend::SetScissorRect(bool enabled, int left, int top, int right, int bottom)
+	{
+		if(!context_)
+			return;
+		D3D11_RECT rect = {};
+		if(enabled)
+		{
+			const int clampedLeft = std::max(0, std::min(left, width_));
+			const int clampedTop = std::max(0, std::min(top, height_));
+			rect.left = clampedLeft;
+			rect.right = std::max(clampedLeft, std::min(right, width_));
+			rect.top = clampedTop;
+			rect.bottom = std::max(clampedTop, std::min(bottom, height_));
+		}
+		else
+		{
+			rect.right = width_;
+			rect.bottom = height_;
+		}
+		context_->RSSetScissorRects(1, &rect);
+	}
+
+	void D3D11RenderBackend::EndFrame()
+	{
+		if(!swapChain_)
+			return;
+
+		HRESULT hr = swapChain_->Present(vsync_ ? 1 : 0, 0);
+		if(hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
+		{
+			// The GPU was reset/removed (driver TDR, GPU hang, removal). Surface the
+			// reason instead of silently no-oping every subsequent frame. Full device
+			// recreation would be the next step.
+			HRESULT reason = device_ ? device_->GetDeviceRemovedReason() : hr;
+			Log::getInstance()->output(LOG_ERROR, "D3D11 device lost on Present: 0x%08X (reason 0x%08X)", hr, reason);
+			deviceLost_ = true;
+		}
+		else if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::Present failed: 0x%08X", hr);
+		}
+	}
+
+	bool D3D11RenderBackend::CreateBackBufferViews(int width, int height)
+	{
+		ID3D11Texture2D *backBuffer = 0;
+		HRESULT hr = swapChain_->GetBuffer(0, __uuidof(ID3D11Texture2D), (void **)&backBuffer);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::GetBuffer failed: 0x%08X", hr);
+			return false;
+		}
+
+		hr = device_->CreateRenderTargetView(backBuffer, NULL, &renderTargetView_);
+		SafeRelease(&backBuffer);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "ID3D11Device::CreateRenderTargetView failed: 0x%08X", hr);
+			return false;
+		}
+
+		D3D11_TEXTURE2D_DESC depthDesc = {};
+		depthDesc.Width = width;
+		depthDesc.Height = height;
+		depthDesc.MipLevels = 1;
+		depthDesc.ArraySize = 1;
+		depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+		depthDesc.SampleDesc.Count = 1;
+		depthDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+
+		hr = device_->CreateTexture2D(&depthDesc, NULL, &depthStencil_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "ID3D11Device::CreateTexture2D depth failed: 0x%08X", hr);
+			return false;
+		}
+
+		hr = device_->CreateDepthStencilView(depthStencil_, NULL, &depthStencilView_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "ID3D11Device::CreateDepthStencilView failed: 0x%08X", hr);
+			return false;
+		}
+
+		D3D11_VIEWPORT viewport = {};
+		viewport.Width = (float)width;
+		viewport.Height = (float)height;
+		viewport.MinDepth = 0.0f;
+		viewport.MaxDepth = 1.0f;
+		context_->RSSetViewports(1, &viewport);
+		return true;
+	}
+
+	void D3D11RenderBackend::ReleaseBackBufferViews()
+	{
+		if(context_)
+			context_->OMSetRenderTargets(0, NULL, NULL);
+
+		SafeRelease(&depthStencilView_);
+		SafeRelease(&depthStencil_);
+		SafeRelease(&renderTargetView_);
+	}
+}
+}

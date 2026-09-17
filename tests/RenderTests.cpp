@@ -1,8 +1,8 @@
-#include "Render/opengl/OpenGLRenderBackend.h"
-#include "Render/opengl/OpenGLStageRenderer.h"
-#include "Render/opengl/OpenGLShadowMap.h"
-#include "Render/opengl/OpenGLFilterEffect.h"
-#include "Render/opengl/OpenGLUiRenderer.h"
+#include "render/backends/opengl/OpenGLRenderBackend.h"
+#include "render/backends/opengl/OpenGLStageRenderer.h"
+#include "render/backends/opengl/OpenGLShadowMap.h"
+#include "render/backends/opengl/OpenGLFilterEffect.h"
+#include "render/backends/opengl/OpenGLUiRenderer.h"
 #include "client/drawsub.h"
 
 #include <iostream>

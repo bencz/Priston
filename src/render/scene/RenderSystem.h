@@ -1,0 +1,240 @@
+#pragma once
+
+#include <chrono>
+#include <vector>
+#include <unordered_map>
+
+#include "render/scene/RenderMath.h"
+#include "presentation/ui/UiDrawList.h"
+#include "render/profiling/RenderFrameMetrics.h"
+
+#include "render/backends/BackendTypes.h"
+
+namespace Priston
+{
+namespace Render
+{
+	class ModernRenderSystem
+	{
+	public:
+		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync);
+
+		void Shutdown();
+
+		bool Resize(int width, int height);
+
+		const DrawStatistics &Statistics() const
+		{
+			return stageRenderer_.Statistics();
+		}
+		size_t ResidentTextureBytes() const
+		{
+			return textureCache_.ResidentBytes();
+		}
+
+		bool BeginFrame(int width, int height, const float clearColor[4]);
+
+		void DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
+			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled);
+
+		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
+			const FramePointLights &frameLights, const float worldAnchor[3],
+			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false);
+
+		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame);
+
+		void CaptureActorShadow(const ModernActorResources &resource,
+			const float worldAnchor[3], DWORD renderTime, float alphaRef);
+
+		bool DirectionalShadowsReady() const;
+
+		bool DirectionalShadowsActive() const
+		{
+			// This is the frame's presentation policy, independent of whether every
+			// cascade has completed its first update. The legacy character decal must
+			// never be mixed with the directional system: doing so leaves the fixed
+			// bshadow.bmp circle below actors and can also double-darken the CSM result.
+			return shadowFrameActive_;
+		}
+
+		bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh);
+
+		bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime);
+
+		bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending = false);
+
+		bool UpdateActorResources(
+			ModernActorResources &resource,
+			smPAT3D &pattern,
+			const PatternObjectSelection &selection,
+			const POINT3D &position,
+			const POINT3D &angle,
+			const POINT3D &lightDirection,
+			float renderScale,
+			SMotionStEndInfo *frameInfo,
+			smPAT3D *talkPattern,
+			DWORD renderTime);
+
+		bool UpdateStageObjectResources(ModernActorResources &resource,
+			smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection,
+			float renderScale, DWORD renderTime);
+
+		void EndFrame(int width, int height);
+
+		// Clears ONLY the depth buffer (passthrough to the backend). Used to draw a
+		// pass on top of everything already rendered this frame (e.g. a focused
+		// portrait that must not be occluded by the stage).
+		void ClearDepth();
+		bool ClearScene(int width, int height, const float clearColor[4]);
+		void SetScissorRect(bool enabled, int left, int top, int right, int bottom);
+
+		// Registers a UI texture by path (cached); returns a stable id or -1.
+		int LoadUiTexture(const char *path);
+		int LoadUiTextureWithOpacity(const char *path, const char *opacityPath);
+		// Registers a UI texture from raw RGBA (the decoded font atlas); returns its id.
+		int CreateUiTexture(const char *key, const unsigned char *rgba, int width, int height);
+		bool UpdateUiTexture(int id, const unsigned char *rgba, int width, int height);
+		bool UiTextureSize(int id, int *width, int *height) const;
+		// Callers may submit independent legacy and retained-mode UI lists. Copying the
+		// commands keeps their lifetime independent and preserves submission order.
+		void SubmitUi(const UiDrawList *list);
+
+		// Preserve legacy draw ordering when an immediate 3D pass is inserted
+		// between two UI passes, as happens for character and NPC portraits.
+		void FlushUi(int width, int height);
+
+		// D3D7 XYZRHW geometry belongs to the active scene whenever depth testing is
+		// enabled. Drawing it here retains the scene depth buffer; deferring it with
+		// the HUD would composite particles after post-processing and discard z.
+		void DrawScreenTriangles(int textureId, const UiSpriteVertex* vertices, std::size_t count,
+			UiBlendMode blendMode, UiDepthMode depthMode, UiSamplingMode samplingMode,
+			UiAddressMode addressU, UiAddressMode addressV,
+			float alphaRef, int width, int height);
+
+		void DrawProjectedTriangles(const ProjectedPrimitiveVertex *vertices, std::size_t count,
+			const int textureIds[kMaxMaterialTextureStages], const ProjectedPrimitiveState &state,
+			UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height);
+
+		// Tests a small screen-space area at the source depth and returns a temporally
+		// filtered visibility. The GPU result is consumed on a later frame, avoiding
+		// the pipeline stall caused by reading the scene depth buffer synchronously.
+		float TestDepthVisibility(std::uint64_t key, float centerX, float centerY,
+			float depth, int width, int height);
+
+		bool PreloadTexture(const smTEXTUREHANDLE *texture, const void *owner = nullptr);
+
+		void ReloadTextures();
+
+		void ConfigurePostEffects(bool motionBlur, unsigned int motionAlpha,
+			bool brightContrast, unsigned int brightContrastAlpha);
+
+	private:
+		// The high profile uses 3072 texels per cascade. This raises linear shadow
+		// detail by 50% while the 2048 fallback keeps older GPUs operational.
+		static constexpr int kDirectionalShadowResolution = 3072;
+		static constexpr int kDirectionalShadowFallbackResolution = 2048;
+		// Receiver coverage follows the values validated by TestEngine against the
+		// complete game maps. Each texture has a guard band so tall/off-centre
+		// geometry continues casting while receivers cross cascade boundaries.
+		inline static constexpr float kShadowReceiverRadius[kDirectionalShadowCascadeCount] = {
+			350.0f, 1250.0f, 5200.0f};
+		inline static constexpr float kShadowCaptureRadius[kDirectionalShadowCascadeCount] = {
+			384.0f, 1344.0f, 5376.0f};
+		inline static constexpr float kShadowCascadeDepth[kDirectionalShadowCascadeCount] = {
+			1800.0f, 3200.0f, 7000.0f};
+		struct StageShadowSubmission
+		{
+			const ModernStageResources *resource = nullptr;
+			DWORD renderTime = 0;
+			float alphaRef = 0.0f;
+		};
+		struct ActorShadowSubmission
+		{
+			const ModernActorResources *resource = nullptr;
+			float worldAnchor[3] = {};
+			DWORD renderTime = 0;
+			float alphaRef = 0.0f;
+			// Offsets address one frame-owned flat palette arena. This retains each
+			// actor transform without a heap allocation per visible MMO entity.
+			std::size_t paletteOffset = 0;
+			std::size_t paletteCount = 0;
+		};
+
+		bool ActorPassCastsDirectionalShadow(const StageShaderConstants &constants) const;
+
+		void PopulateDirectionalShadowConstants(StageShaderConstants *constants,
+			bool receiveShadow = true) const;
+
+		void CaptureActorShadowSubmission(const ModernActorResources &resource,
+			const float worldAnchor[3], DWORD renderTime, float alphaRef);
+
+		bool ActorInsideShadowCascade(const ActorShadowSubmission &submission,
+			float radius) const;
+
+		void UpdateDirectionalShadows();
+
+		void DrawPendingUi(int width, int height);
+
+		Profiling::RenderFrameMetrics frameMetrics_;
+		ModernRenderBackend backend_;
+		ModernFilterEffect filterEffect_;
+		ModernStageRenderer stageRenderer_;
+		ModernShadowMap shadowMap_;
+		ModernProjectedPrimitiveRenderer projectedPrimitiveRenderer_;
+		ModernTextureCache textureCache_;
+		struct VisibilityFade
+		{
+			float opacity = 1.0f;
+			std::uint64_t lastUsedFrame = 0;
+			std::chrono::steady_clock::time_point lastUpdate{};
+		};
+		std::unordered_map<std::uint64_t, VisibilityFade> visibilityFades_;
+		std::uint64_t renderFrameIndex_ = 0;
+		unsigned int statisticsFrames_ = 0;
+		std::uint64_t stageSubmissions_ = 0;
+		std::uint64_t actorSubmissions_ = 0;
+		std::uint64_t stageShadowCasters_ = 0;
+		std::uint64_t actorShadowCasters_ = 0;
+		std::uint64_t statisticsTestedBatches_ = 0;
+		std::uint64_t statisticsRejectedBatches_ = 0;
+		std::uint64_t statisticsSubmittedDraws_ = 0;
+		std::uint64_t statisticsSubmittedTriangles_ = 0;
+		std::uint64_t statisticsPointLightsTested_ = 0;
+		std::uint64_t statisticsPointLightsSelected_ = 0;
+		std::uint64_t statisticsConstantBufferUpdates_ = 0;
+		std::uint64_t statisticsConstantBufferBytes_ = 0;
+		std::uint64_t statisticsActorPaletteUpdates_ = 0;
+		std::uint64_t statisticsActorPaletteBytes_ = 0;
+		std::uint64_t statisticsTextureBindings_ = 0;
+		std::uint64_t statisticsPipelineStateChanges_ = 0;
+		std::uint64_t statisticsShadowCascadesUpdated_ = 0;
+		std::uint64_t statisticsStageShadowCasters_ = 0;
+		std::uint64_t statisticsActorShadowCasters_ = 0;
+		std::uint64_t statisticsShadowDraws_ = 0;
+		std::uint64_t statisticsShadowTriangles_ = 0;
+		std::uint64_t statisticsStageSubmissions_ = 0;
+		std::uint64_t statisticsActorSubmissions_ = 0;
+		std::uint64_t statisticsDepthVisibilityQueries_ = 0;
+		std::uint64_t statisticsUiCommands_ = 0;
+		double statisticsRenderMs_ = 0.0;
+		double statisticsMaxRenderMs_ = 0.0;
+		std::chrono::steady_clock::time_point statisticsFrameStart_{};
+		ModernUiRenderer uiRenderer_;
+		ModernUiTextureCache uiTextureCache_;
+		std::vector<const UiTexture *> uiTextures_;
+		std::unordered_map<const UiTexture *, int> uiTextureIds_;
+		UiDrawList pendingUi_;
+		std::vector<StageShadowSubmission> stageShadowSubmissions_;
+		std::vector<ActorShadowSubmission> actorShadowSubmissions_;
+		std::vector<float> shadowPaletteData_;
+		DirectionalShadowFrame activeShadowFrame_{};
+		DirectionalShadowFrame pendingShadowFrame_{};
+		POINT3D shadowSnapOrigin_{};
+		float shadowMatrices_[kDirectionalShadowCascadeCount][16] = {};
+		bool shadowCascadeValid_[kDirectionalShadowCascadeCount] = {};
+		bool shadowFrameActive_ = false;
+		bool pendingShadowFrameValid_ = false;
+		bool shadowSnapOriginValid_ = false;
+	};
+}
+}

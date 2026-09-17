@@ -3,7 +3,7 @@
 
 #include <cstdio>
 #include <cstdlib>
-#include "Log/Log.h"
+#include "core/diagnostics/Log.h"
 #include "platform/Types.h"
 
 #define GameLogFile "game.log"

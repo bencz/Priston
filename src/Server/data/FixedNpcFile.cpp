@@ -1,7 +1,7 @@
 #include "FixedNpcFile.h"
 
 #include "platform/Platform.h"
-#include "Render/GameRenderDevice.h"
+#include "compat/render/GameRenderDevice.h"
 #include "smwsock.h"
 #include "smPacket.h"
 

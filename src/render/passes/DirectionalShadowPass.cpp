@@ -1,0 +1,251 @@
+#include "render/scene/RenderSystem.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <utility>
+
+namespace Priston
+{
+namespace Render
+{
+	void ModernRenderSystem::PopulateDirectionalShadowConstants(StageShaderConstants *constants,
+			bool receiveShadow) const
+	{
+		if(!constants)
+			return;
+		std::fill(&constants->lightViewProjection[0][0],
+			&constants->lightViewProjection[0][0] +
+			kDirectionalShadowCascadeCount * 16, 0.0f);
+		std::fill(constants->shadowParameters, constants->shadowParameters + 4, 0.0f);
+		std::fill(constants->shadowCascadeCoverage,
+			constants->shadowCascadeCoverage + 4, 0.0f);
+		if(!receiveShadow || !DirectionalShadowsReady())
+			return;
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			std::copy(shadowMatrices_[cascade], shadowMatrices_[cascade] + 16,
+				constants->lightViewProjection[cascade]);
+		constants->shadowParameters[0] = activeShadowFrame_.strength;
+		// Keep the small receiver bias validated by TestEngine. The caster pass
+		// already applies slope bias; a second large constant bias visibly erodes
+		// contact shadows and makes silhouettes look swollen at cascade distance.
+		constants->shadowParameters[1] = 0.00022f;
+		constants->shadowParameters[2] = shadowMap_.TexelSize();
+		constants->shadowParameters[3] =
+			static_cast<float>(kDirectionalShadowCascadeCount);
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			constants->shadowCascadeCoverage[cascade] =
+				kShadowReceiverRadius[cascade] / kShadowCaptureRadius[cascade];
+		constants->shadowCascadeCoverage[3] = 0.08f;
+	}
+
+	bool ModernRenderSystem::ActorPassCastsDirectionalShadow(const StageShaderConstants &constants) const
+	{
+		// smRender uses negative Color_A for vanish, after-images, projected
+		// shadows and other translucent duplicates. Solid players/NPCs stay at
+		// zero (or a positive flash adjustment) and must cast regardless of the
+		// compatibility color pass's current depth-write flag.
+		return shadowFrameActive_ && constants.colorAdjustment[3] >= -0.5f;
+	}
+
+	void ModernRenderSystem::CaptureActorShadowSubmission(const ModernActorResources &resource,
+			const float worldAnchor[3], DWORD renderTime, float alphaRef)
+	{
+		ActorShadowSubmission submission;
+		submission.resource = &resource;
+		submission.renderTime = renderTime;
+		submission.alphaRef = alphaRef;
+		std::copy(worldAnchor, worldAnchor + 3, submission.worldAnchor);
+		if(resource.IsSkinned() && resource.PaletteData() && resource.BoneCount() > 0)
+		{
+			const std::size_t valueCount = static_cast<std::size_t>(
+				std::min(resource.BoneCount(), static_cast<int>(kMaxSkinningBones))) * 16;
+			submission.paletteOffset = shadowPaletteData_.size();
+			submission.paletteCount = valueCount;
+			shadowPaletteData_.insert(shadowPaletteData_.end(), resource.PaletteData(),
+				resource.PaletteData() + valueCount);
+		}
+		actorShadowSubmissions_.push_back(std::move(submission));
+		++actorShadowCasters_;
+	}
+
+	void ModernRenderSystem::SetDirectionalShadowFrame(const DirectionalShadowFrame *frame)
+	{
+		shadowFrameActive_ = frame && frame->enabled && frame->strength > 0.001f &&
+			shadowMap_.Ready();
+		if(!frame)
+			return;
+		if(!shadowFrameActive_)
+		{
+			pendingShadowFrameValid_ = false;
+			for(bool &valid : shadowCascadeValid_)
+				valid = false;
+			return;
+		}
+		activeShadowFrame_ = *frame;
+		activeShadowFrame_.strength = std::clamp(activeShadowFrame_.strength, 0.0f, 1.0f);
+		pendingShadowFrame_ = activeShadowFrame_;
+		pendingShadowFrameValid_ = true;
+	}
+
+	void ModernRenderSystem::CaptureActorShadow(const ModernActorResources &resource,
+			const float worldAnchor[3], DWORD renderTime, float alphaRef)
+	{
+		if(shadowFrameActive_)
+			CaptureActorShadowSubmission(resource, worldAnchor, renderTime, alphaRef);
+	}
+
+	bool ModernRenderSystem::DirectionalShadowsReady() const
+	{
+		if(!shadowFrameActive_ || !shadowMap_.Ready())
+			return false;
+		for(bool valid : shadowCascadeValid_)
+			if(!valid)
+				return false;
+		return true;
+	}
+
+	void ModernRenderSystem::UpdateDirectionalShadows()
+	{
+		if(!pendingShadowFrameValid_ || !shadowMap_.Ready())
+		{
+			stageShadowSubmissions_.clear();
+			actorShadowSubmissions_.clear();
+			shadowPaletteData_.clear();
+			return;
+		}
+		if(!shadowSnapOriginValid_)
+		{
+			shadowSnapOrigin_ = pendingShadowFrame_.focus;
+			shadowSnapOriginValid_ = true;
+		}
+		else
+		{
+			// Keep the snapping basis local when crossing large maps. Rotating a
+			// texel grid around distant world zero amplifies tiny solar changes.
+			const std::int64_t dx = (static_cast<std::int64_t>(pendingShadowFrame_.focus.x) -
+				shadowSnapOrigin_.x) / fONE;
+			const std::int64_t dy = (static_cast<std::int64_t>(pendingShadowFrame_.focus.y) -
+				shadowSnapOrigin_.y) / fONE;
+			const std::int64_t dz = (static_cast<std::int64_t>(pendingShadowFrame_.focus.z) -
+				shadowSnapOrigin_.z) / fONE;
+			constexpr std::int64_t kShadowOriginRebaseDistance = 4096;
+			if(dx * dx + dy * dy + dz * dz >
+				kShadowOriginRebaseDistance * kShadowOriginRebaseDistance)
+			{
+				shadowSnapOrigin_ = pendingShadowFrame_.focus;
+				for(bool &valid : shadowCascadeValid_)
+					valid = false;
+			}
+		}
+
+		bool beganShadowPass = false;
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+		{
+			// A moving directional source changes both projection and depth. Reusing
+			// individual cascades at 1/2/4-frame cadences left adjacent maps with
+			// different sun directions and made the shadow advance in visible steps.
+			// Update the complete set atomically, as the validated TestEngine path.
+			float matrix[16] = {};
+			BuildDirectionalLightViewProjection(matrix,
+				pendingShadowFrame_.lightDirection, pendingShadowFrame_.focus,
+				kShadowCaptureRadius[cascade], kShadowCascadeDepth[cascade],
+				shadowMap_.Resolution(), &shadowSnapOrigin_);
+			const auto measuredPass = static_cast<GpuProfilePass>(
+				static_cast<unsigned int>(GpuProfilePass::Shadow0) + cascade);
+			frameMetrics_.Begin(measuredPass);
+#if defined(PRISTON_RENDER_OPENGL)
+			shadowMap_.BeginCascade(cascade);
+#else
+			shadowMap_.BeginCascade(backend_.Context(), cascade);
+#endif
+			beganShadowPass = true;
+			StageShaderConstants shadowConstants = {};
+			std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
+			for(const StageShadowSubmission &submission : stageShadowSubmissions_)
+			{
+				if(submission.resource)
+				{
+					StageShaderConstants submissionConstants = shadowConstants;
+					submissionConstants.alphaRef = submission.alphaRef;
+#if defined(PRISTON_RENDER_OPENGL)
+					stageRenderer_.DrawShadow(submission.resource->Mesh(), submissionConstants,
+						submission.renderTime, &submission.resource->BatchTextures());
+#else
+					stageRenderer_.DrawShadow(backend_.Context(), submission.resource->Mesh(),
+						submissionConstants, submission.renderTime,
+						&submission.resource->BatchTextures());
+#endif
+				}
+			}
+			for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
+			{
+				if(!submission.resource ||
+					!ActorInsideShadowCascade(submission, kShadowCaptureRadius[cascade]))
+					continue;
+				const ModernActorResources &resource = *submission.resource;
+				StageShaderConstants submissionConstants = shadowConstants;
+				submissionConstants.alphaRef = submission.alphaRef;
+				if(resource.IsSkinned())
+				{
+					if(submission.paletteCount == 0 ||
+						submission.paletteOffset + submission.paletteCount > shadowPaletteData_.size())
+						continue;
+					const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
+#if defined(PRISTON_RENDER_OPENGL)
+					stageRenderer_.DrawSkinnedShadow(resource.SkinnedVertexArray(),
+#else
+					stageRenderer_.DrawSkinnedShadow(backend_.Context(),
+						resource.SkinnedVertexBuffer(),
+						resource.SkinnedIndexBuffer(),
+#endif
+						resource.SkinnedBatches(), palette,
+						static_cast<int>(submission.paletteCount / 16), submissionConstants,
+						submission.renderTime, &resource.BatchTextures());
+				}
+				else
+				{
+#if defined(PRISTON_RENDER_OPENGL)
+					stageRenderer_.DrawShadow(resource.Mesh(), submissionConstants,
+						submission.renderTime, &resource.BatchTextures());
+#else
+					stageRenderer_.DrawShadow(backend_.Context(), resource.Mesh(),
+						submissionConstants, submission.renderTime, &resource.BatchTextures());
+#endif
+				}
+			}
+			std::copy(matrix, matrix + 16, shadowMatrices_[cascade]);
+			shadowCascadeValid_[cascade] = true;
+			stageRenderer_.RecordShadowCascadeUpdate();
+			frameMetrics_.End(measuredPass);
+		}
+		if(beganShadowPass)
+		{
+#if defined(PRISTON_RENDER_OPENGL)
+			shadowMap_.EndCascades();
+#else
+			shadowMap_.EndCascades(backend_.Context());
+#endif
+		}
+		pendingShadowFrameValid_ = false;
+		stageShadowSubmissions_.clear();
+		actorShadowSubmissions_.clear();
+		shadowPaletteData_.clear();
+	}
+
+	bool ModernRenderSystem::ActorInsideShadowCascade(const ActorShadowSubmission &submission,
+			float radius) const
+	{
+		const float focusX = static_cast<float>(pendingShadowFrame_.focus.x) /
+			static_cast<float>(fONE);
+		const float focusZ = static_cast<float>(pendingShadowFrame_.focus.z) /
+			static_cast<float>(fONE);
+		const float dx = submission.worldAnchor[0] - focusX;
+		const float dz = submission.worldAnchor[2] - focusZ;
+		// Keep off-center casters that can project into the receiver volume.
+		const float casterMargin = 320.0f;
+		const float extent = radius + casterMargin;
+		return dx * dx + dz * dz <= extent * extent;
+	}
+}
+}

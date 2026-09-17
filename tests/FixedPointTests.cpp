@@ -1,5 +1,5 @@
 #include "smLib3d/smd3d.h"
-#include "Core/CpuFeatures.h"
+#include "core/CpuFeatures.h"
 #include "shared/math/FixedPoint.h"
 #include <cstring>
 #include <iostream>

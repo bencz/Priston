@@ -14,7 +14,7 @@
 #include <xmmintrin.h>
 #endif
 
-#include "Core/CpuFeatures.h"
+#include "core/CpuFeatures.h"
 
 #if defined(_MSC_VER)
 #define SM_FORCEINLINE __forceinline

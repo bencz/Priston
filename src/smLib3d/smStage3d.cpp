@@ -3,7 +3,7 @@
 #include "smd3d.h"
 #include "smLib3d/LegacyLoadContext.h"
 #include "smFileFormat.h"
-#include "Log/Log.h"
+#include "core/diagnostics/Log.h"
 
 #include <stddef.h>
 #include <utility>

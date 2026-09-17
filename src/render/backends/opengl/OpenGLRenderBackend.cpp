@@ -1,0 +1,241 @@
+#include "render/backends/opengl/OpenGLRenderBackend.h"
+
+#include "core/diagnostics/Log.h"
+#include "render/backends/opengl/OpenGLHeaders.h"
+#include <algorithm>
+#include <cstdlib>
+
+namespace
+{
+void APIENTRY ReportOpenGLMessage(GLenum, GLenum type, GLuint id, GLenum severity, GLsizei, const GLchar *message, const void *)
+{
+	if (type == GL_DEBUG_TYPE_ERROR || type == GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR || severity == GL_DEBUG_SEVERITY_HIGH)
+	{
+		Log::getInstance()->output(LOG_ERROR, "OpenGL debug message %u: %s", id, message);
+	}
+}
+
+void EnableOpenGLDiagnostics()
+{
+	if (!std::getenv("PRISTON_GL_DEBUG"))
+	{
+		return;
+	}
+	if (!SDL_GL_ExtensionSupported("GL_KHR_debug"))
+	{
+		Log::getInstance()->output(LOG_DEBUG, "OpenGL debug callback unavailable: GL_KHR_debug is not exposed");
+		return;
+	}
+	const auto callback = reinterpret_cast<PFNGLDEBUGMESSAGECALLBACKPROC>(SDL_GL_GetProcAddress("glDebugMessageCallback"));
+	if (callback)
+	{
+		glEnable(GL_DEBUG_OUTPUT);
+		glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+		callback(ReportOpenGLMessage, nullptr);
+		Log::getInstance()->output(LOG_DEBUG, "OpenGL synchronous diagnostics enabled");
+	}
+}
+} // namespace
+
+namespace Priston
+{
+namespace Render
+{
+	OpenGLRenderBackend::OpenGLRenderBackend() :
+		window_(0),
+		context_(0),
+		ownsContext_(false),
+		vsync_(false),
+		width_(0),
+		height_(0)
+	{
+	}
+
+	OpenGLRenderBackend::~OpenGLRenderBackend()
+	{
+		Shutdown();
+	}
+
+	bool OpenGLRenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
+	{
+		if (!window || width <= 0 || height <= 0)
+		{
+			return false;
+		}
+
+		Shutdown();
+		window_ = window;
+		width_ = width;
+		height_ = height;
+		vsync_ = vsync;
+
+		context_ = SDL_GL_GetCurrentContext();
+		if (!context_)
+		{
+			context_ = SDL_GL_CreateContext(window_);
+			ownsContext_ = context_ != 0;
+		}
+
+		if (!context_)
+		{
+			Log::getInstance()->output(LOG_ERROR, "SDL_GL_CreateContext failed: %s", SDL_GetError());
+			return false;
+		}
+
+		if (SDL_GL_MakeCurrent(window_, context_) != 0)
+		{
+			Log::getInstance()->output(LOG_ERROR, "SDL_GL_MakeCurrent failed: %s", SDL_GetError());
+			Shutdown();
+			return false;
+		}
+		if (!InitializeOpenGLFunctions())
+		{
+			Shutdown();
+			return false;
+		}
+		EnableOpenGLDiagnostics();
+		Log::getInstance()->output(LOG_DEBUG, "OpenGL device: vendor=%s renderer=%s version=%s", glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION));
+		int windowWidth = 0;
+		int windowHeight = 0;
+		int drawableWidth = 0;
+		int drawableHeight = 0;
+		SDL_GetWindowSize(window_, &windowWidth, &windowHeight);
+		SDL_GL_GetDrawableSize(window_, &drawableWidth, &drawableHeight);
+		Log::getInstance()->output(LOG_DEBUG,
+			"SDL video: driver=%s flags=0x%x requested=%dx%d window=%dx%d drawable=%dx%d",
+			SDL_GetCurrentVideoDriver(), SDL_GetWindowFlags(window_),
+			width_, height_, windowWidth, windowHeight, drawableWidth, drawableHeight);
+		GLint major = 0;
+		GLint minor = 0;
+		glGetIntegerv(GL_MAJOR_VERSION, &major);
+		glGetIntegerv(GL_MINOR_VERSION, &minor);
+		if (major < 3 || (major == 3 && minor < 3))
+		{
+			Log::getInstance()->output(LOG_ERROR, "OpenGL 3.3 core or later is required");
+			Shutdown();
+			return false;
+		}
+		GLint textureUnits = 0;
+		glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
+		// Eight authored material stages plus the three directional cascades are
+		// simultaneously visible to the world shaders.
+		constexpr GLint requiredTextureUnits = 11;
+		if (textureUnits < requiredTextureUnits)
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"OpenGL requires at least %d fragment texture units (driver exposes %d)",
+				requiredTextureUnits, textureUnits);
+			Shutdown();
+			return false;
+		}
+
+		SDL_GL_SetSwapInterval(vsync_ ? 1 : 0);
+		Resize(width_, height_);
+
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LEQUAL);
+		glDisable(GL_CULL_FACE);
+		glGenVertexArrays(1, &vertexArray_);
+		glBindVertexArray(vertexArray_);
+		glEnable(GL_BLEND);
+		glClearDepth(1.0);
+		// Antialias the default framebuffer when a multisample buffer was granted
+		// (see the MSAA request in SdlHost + the fallback above). Harmless no-op if
+		// the context ended up single-sampled.
+		glEnable(GL_MULTISAMPLE);
+		GLint sampleBuffers = 0;
+		GLint samples = 0;
+		glGetIntegerv(GL_SAMPLE_BUFFERS, &sampleBuffers);
+		glGetIntegerv(GL_SAMPLES, &samples);
+		sampleCount_ = sampleBuffers > 0 && samples > 0
+			? static_cast<unsigned int>(samples) : 1u;
+		Log::getInstance()->output(LOG_DEBUG,
+			"OpenGL framebuffer multisampling: buffers=%d samples=%d",
+			sampleBuffers, samples);
+		return glGetError() == GL_NO_ERROR;
+	}
+
+	void OpenGLRenderBackend::Shutdown()
+	{
+		if (vertexArray_ && context_)
+		{
+			SDL_GL_MakeCurrent(window_, context_);
+			glDeleteVertexArrays(1, &vertexArray_);
+			vertexArray_ = 0;
+		}
+		if (ownsContext_ && context_)
+		{
+			SDL_GL_DeleteContext(context_);
+		}
+		context_ = 0;
+		sampleCount_ = 1;
+		ownsContext_ = false;
+		window_ = 0;
+		width_ = 0;
+		height_ = 0;
+	}
+
+	bool OpenGLRenderBackend::Resize(int width, int height)
+	{
+		if(width <= 0 || height <= 0)
+			return false;
+		width_ = width;
+		height_ = height;
+		glViewport(0, 0, width_, height_);
+		return true;
+	}
+
+	bool OpenGLRenderBackend::BeginFrame()
+	{
+		if (!window_ || !context_)
+		{
+			return false;
+		}
+		if (SDL_GL_MakeCurrent(window_, context_) != 0)
+		{
+			Log::getInstance()->output(LOG_ERROR, "OpenGL frame context activation failed: %s", SDL_GetError());
+			return false;
+		}
+		glDisable(GL_SCISSOR_TEST);
+		return true;
+	}
+
+	void OpenGLRenderBackend::Clear(float r, float g, float b, float a)
+	{
+		glDepthMask(GL_TRUE);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		glClearColor(r, g, b, a);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	}
+
+	void OpenGLRenderBackend::ClearDepth()
+	{
+		// Depth-only clear. Depth WRITES must be enabled for glClear to touch the
+		// depth buffer; some draw paths leave glDepthMask(GL_FALSE) (e.g. blended
+		// passes), so force it on before clearing.
+		glDepthMask(GL_TRUE);
+		glClear(GL_DEPTH_BUFFER_BIT);
+	}
+
+	void OpenGLRenderBackend::SetScissorRect(bool enabled, int left, int top, int right, int bottom)
+	{
+		if(!enabled)
+		{
+			glDisable(GL_SCISSOR_TEST);
+			return;
+		}
+		left = std::max(0, std::min(left, width_));
+		right = std::max(left, std::min(right, width_));
+		top = std::max(0, std::min(top, height_));
+		bottom = std::max(top, std::min(bottom, height_));
+		glScissor(left, height_ - bottom, right - left, bottom - top);
+		glEnable(GL_SCISSOR_TEST);
+	}
+
+	void OpenGLRenderBackend::EndFrame()
+	{
+		if(window_)
+			SDL_GL_SwapWindow(window_);
+	}
+}
+}

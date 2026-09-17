@@ -11,9 +11,9 @@
 #include "common.h"
 
 #include "smLib3d/smd3d.h"
-#include "Render/RenderMesh.h"
-#include "Render/RenderMath.h"
-#include "Render/profiling/GameFrameTiming.h"
+#include "render/scene/RenderMesh.h"
+#include "render/scene/RenderMath.h"
+#include "render/profiling/GameFrameTiming.h"
 #include "smwsock.h"
 #include "smreg.h"
 

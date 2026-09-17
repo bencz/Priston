@@ -1,7 +1,7 @@
 #include "ParkDXPlayer.h"
 
 #include "platform/Platform.h"
-#include "engine/Render/GameRenderDevice.h"
+#include "compat/render/GameRenderDevice.h"
 
 #include <SDL.h>
 

@@ -1,7 +1,7 @@
 
 #include "smd3d.h"
 #include "smLib3d/LegacyLoadContext.h"
-#include "Log/Log.h"
+#include "core/diagnostics/Log.h"
 #include <memory>
 
 namespace

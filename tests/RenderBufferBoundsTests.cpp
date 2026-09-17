@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <limits>
 
-#include "Render/BufferBounds.h"
+#include "render/resources/BufferBounds.h"
 
 namespace
 {

@@ -7,8 +7,8 @@ file(GLOB_RECURSE PRISTON_ORIGINAL_SOURCES CONFIGURE_DEPENDS
 
 # Server translation units also contain definitions used by the original
 # client build, including clan state, event state and shared validation rules.
-# Keep the original define-selected inventory intact until those units can be
-# separated by proven ownership without changing either executable's behavior.
+# Keep the original define-selected inventory intact during domain migration;
+# folder organization does not partition the client/server implementations.
 set(PRISTON_SERVER_SOURCES ${PRISTON_ORIGINAL_SOURCES})
 list(FILTER PRISTON_SERVER_SOURCES INCLUDE REGEX "/Server/")
 list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/Server/")
@@ -27,7 +27,10 @@ if(NOT PRISTON_ENABLE_LEGACY_VOICE_CHAT)
 endif()
 list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/Server/ClientFuncPos\\.cpp$")
 list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/platform/")
-list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/engine/")
+# Engine-owned domains retain their original library target membership.
+foreach(domain core render assets presentation compat)
+    list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/${domain}/")
+endforeach()
 list(FILTER PRISTON_ORIGINAL_SOURCES EXCLUDE REGEX "/smLib3d/")
 find_package(PkgConfig REQUIRED)
 find_package(ZLIB REQUIRED)
@@ -42,7 +45,8 @@ list(FILTER PRISTON_SERVER_SOURCES EXCLUDE REGEX "/Server/gameSQL\.cpp$")
 list(FILTER PRISTON_SERVER_SOURCES EXCLUDE REGEX "/Server/database/")
 
 add_subdirectory(platform)
-add_subdirectory(engine)
+add_subdirectory(core)
+add_subdirectory(render)
 
 add_library(PristonServerDatabase STATIC
     Server/database/Database.cpp
@@ -89,7 +93,7 @@ add_library(PristonSharedSupport STATIC
     "${PROJECT_SOURCE_DIR}/Shared/src/Utils/utils_testing.cpp")
 target_include_directories(PristonSharedSupport PUBLIC
     "${PROJECT_SOURCE_DIR}/Shared/src"
-    "${CMAKE_CURRENT_SOURCE_DIR}/engine")
+    "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(PristonSharedSupport PUBLIC
     PristonBuildOptions
     PristonPlatform
@@ -152,9 +156,8 @@ if(PRISTON_BUILD_SERVER)
     target_sources(PristonServer PRIVATE
         Server/gameSQL.cpp
         Server/database/ServerPersistence.cpp)
-    # The original define-selected inventory still contains the in-game movie
-    # and Lua translation units. Keep their real dependencies available until
-    # those client-owned units are separated from the shared/server sources.
+    # Both roles retain the original define-selected movie and Lua units.
+    # Domain migration preserves that inventory and its real dependencies.
     target_link_libraries(PristonServer PRIVATE
         PkgConfig::FFMPEG
         PkgConfig::PRISTON_LUA

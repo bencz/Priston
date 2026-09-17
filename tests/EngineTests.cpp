@@ -1,4 +1,4 @@
-#include "Core/CpuFeatures.h"
+#include "core/CpuFeatures.h"
 #include "smLib3d/smd3d.h"
 #include "smLib3d/smFileFormat.h"
 #include "smLib3d/LegacyServices.h"

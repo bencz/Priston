@@ -108,3 +108,4 @@ endif()
 
 include(cmake/StageAMetricsTests.cmake)
 include(cmake/MemoryBoundaryTests.cmake)
+include(cmake/RenderDomainTests.cmake)

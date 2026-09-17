@@ -1,0 +1,154 @@
+{
+  "format": 1,
+  "description": "Runtime shader literal byte identity manifest. Hashes are raw shader bytes; generated headers must preserve them.",
+  "entries": [
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kShaderVersion",
+      "shader_path": "src/render/shaders/glsl/opengl_stage_version.glsl",
+      "sha256": "b01e49e2f87183ca34acd99f6705f7fefd3f1094cdbf7b04b3d239cc37e36473",
+      "bytes": 18
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kStageConstantsSource",
+      "shader_path": "src/render/shaders/glsl/opengl_stage_constants.glsl",
+      "sha256": "5194c9cbe02f935f1ffbe4dc2dc8ff227cccebf44a98b7654d5aacbf23d7a75a",
+      "bytes": 511
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kActorInterfaceSource",
+      "shader_path": "src/render/shaders/glsl/opengl_actor_interface.glsl",
+      "sha256": "6a0736a6a43c9c8abd67092e9b9bb70ec18a61d8ad45b2582177f3d4d0035fd8",
+      "bytes": 225
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kVertexShaderSource",
+      "shader_path": "src/render/shaders/glsl/opengl_stage_vertex.glsl",
+      "sha256": "f9ec3529aebeb7561298ca81cf4485ba8f214f5dae03809ac59e34275541cb14",
+      "bytes": 2653
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kFragmentShaderSource",
+      "shader_path": "src/render/shaders/glsl/opengl_stage_fragment.glsl",
+      "sha256": "08416bb6d6d21b06e8f994c52e8337ab235c33f43d221d0ddf89788f626b58a1",
+      "bytes": 7879
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kSkinnedVertexShaderSource",
+      "shader_path": "src/render/shaders/glsl/opengl_stage_skinned_vertex.glsl",
+      "sha256": "2f3b5d27bb290b4074cfaf55e000eed8c97dabcf021e1a752b094e836d4f5723",
+      "bytes": 3625
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kShadowVertexShaderSource",
+      "shader_path": "src/render/shaders/glsl/opengl_shadow_vertex.glsl",
+      "sha256": "79221a5fe1d48e7b14a8ff60cf80ca01212600c922c73351f728447489a865bd",
+      "bytes": 258
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kSkinnedShadowVertexShaderSource",
+      "shader_path": "src/render/shaders/glsl/opengl_shadow_skinned_vertex.glsl",
+      "sha256": "1dc43037c018510f4ec99a7d64ff676c30fca598821ddb732c3772caa8d63d7c",
+      "bytes": 397
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLStageRenderer.cpp",
+      "symbol": "kShadowFragmentShaderSource",
+      "shader_path": "src/render/shaders/glsl/opengl_shadow_fragment.glsl",
+      "sha256": "6237ad70c989b6d9514b064856d504c2eae59bf21e0c05f2a1ff46f7b262bb8f",
+      "bytes": 185
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLFilterEffect.cpp",
+      "symbol": "vertex",
+      "shader_path": "src/render/shaders/glsl/opengl_filter_vertex.glsl",
+      "sha256": "d21a3ed7986787077d2962ca45a875d1ba24f9997da011c13de02b355a74c9e3",
+      "bytes": 201
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLFilterEffect.cpp",
+      "symbol": "fragment",
+      "shader_path": "src/render/shaders/glsl/opengl_filter_fragment.glsl",
+      "sha256": "db9201ec95dfde93a06fbd6f320fe4301e29066eaa469b89359265a4567925cd",
+      "bytes": 1348
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLProjectedPrimitiveRenderer.cpp",
+      "symbol": "kVertexShader",
+      "shader_path": "src/render/shaders/glsl/opengl_projected_vertex.glsl",
+      "sha256": "52e7b313d98457f3562f873426d06485754e10356a9590b7423ac9d0ab0c8060",
+      "bytes": 777
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLProjectedPrimitiveRenderer.cpp",
+      "symbol": "kFragmentShader",
+      "shader_path": "src/render/shaders/glsl/opengl_projected_fragment.glsl",
+      "sha256": "552031f55d56363539136b2a5cefc494c8790b4509b5c8ff4d2dfb61ace076af",
+      "bytes": 3298
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLUiRenderer.cpp",
+      "symbol": "kUiVertexShader",
+      "shader_path": "src/render/shaders/glsl/opengl_ui_vertex.glsl",
+      "sha256": "c86ed747e54761b7fbe8798fad7fd507b55ae7366d15f4ffd9bca3d45a05c692",
+      "bytes": 574
+    },
+    {
+      "old_source": "src/engine/Render/opengl/OpenGLUiRenderer.cpp",
+      "symbol": "kUiFragmentShader",
+      "shader_path": "src/render/shaders/glsl/opengl_ui_fragment.glsl",
+      "sha256": "b714adc441d405f32a665d98b6735fa7fdc434a836c9c06b4bdca991cb0c61c6",
+      "bytes": 530
+    },
+    {
+      "old_source": "src/engine/Render/d3d/D3D11StageRenderer.cpp",
+      "symbol": "kStageShaderSource",
+      "shader_path": "src/render/shaders/hlsl/d3d11_stage.hlsl",
+      "sha256": "f6019733e130ef7bfbd4e87e41b31d53c98aa20973babd3f7c56ada38d20ee05",
+      "bytes": 11276
+    },
+    {
+      "old_source": "src/engine/Render/d3d/D3D11StageRenderer.cpp",
+      "symbol": "kSkinnedShaderSource",
+      "shader_path": "src/render/shaders/hlsl/d3d11_stage_skinned.hlsl",
+      "sha256": "ca39663a1310668d64446ef0bce3d2df0b1de3203e9a4c71b7edf394ac861cb5",
+      "bytes": 4600
+    },
+    {
+      "old_source": "src/engine/Render/d3d/D3D11StageRenderer.cpp",
+      "symbol": "kShadowShaderSource",
+      "shader_path": "src/render/shaders/hlsl/d3d11_shadow.hlsl",
+      "sha256": "0cb96558e02079b16ec943c4d995c511055ad336d05369bdd679e8726299088b",
+      "bytes": 1607
+    },
+    {
+      "old_source": "src/engine/Render/d3d/D3D11FilterEffect.cpp",
+      "symbol": "kFilterShaderSource",
+      "shader_path": "src/render/shaders/hlsl/d3d11_filter.hlsl",
+      "sha256": "39fad57a8a347d94023b16c5817076c0ebed1679e577c36f08516c7577506126",
+      "bytes": 1871
+    },
+    {
+      "old_source": "src/engine/Render/d3d/D3D11ProjectedPrimitiveRenderer.cpp",
+      "symbol": "kShaderSource",
+      "shader_path": "src/render/shaders/hlsl/d3d11_projected.hlsl",
+      "sha256": "e2f9eb63924fd0a8fabbc3e8c05eac47d9da4ac4eef7db235f47e0bdb47ea71e",
+      "bytes": 5804
+    },
+    {
+      "old_source": "src/engine/Render/d3d/D3D11UiRenderer.cpp",
+      "symbol": "kUiShaderSource",
+      "shader_path": "src/render/shaders/hlsl/d3d11_ui.hlsl",
+      "sha256": "36c564fc63580e0b0a75031e0c67f7d093c61c208492df21302300ee961cfc5a",
+      "bytes": 1257
+    }
+  ],
+  "source_commit": "930a2ea94f5a08ad77a773d90942c7c0ccb8eafa"
+}

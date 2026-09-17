@@ -1,4 +1,4 @@
-#include "engine/Render/CaptureImage.h"
+#include "render/resources/CaptureImage.h"
 
 #include "platform/Platform.h"
 

@@ -6,7 +6,7 @@
 #include "smd3d.h"
 #include "smLib3d/LegacyLoadContext.h"
 #include "smFileFormat.h"
-#include "Log/Log.h"
+#include "core/diagnostics/Log.h"
 
 #include <map>
 #include <tuple>
@@ -25,7 +25,7 @@
 #endif
 #include <stddef.h>
 
-#include "Core/CpuFeatures.h"
+#include "core/CpuFeatures.h"
 
 #define		CLIP_OUT		-32767
 #define		ANGCLIP			ANGLE_MASK
