@@ -3241,7 +3241,7 @@ int HoEffectLight::Start(int x, int y, int z, int r, int g, int b, int a, int po
 
 
 
-HoEffectMgr::HoEffectMgr()
+HoEffectMgr::HoEffectMgr() : PatMissile(NULL)
 {
 	memset(EffectObjectBuffer, 0, sizeof(EffectObjectBuffer));
 	memset(EffectZSortBuffer, 0, sizeof(EffectZSortBuffer));
@@ -3251,6 +3251,11 @@ HoEffectMgr::HoEffectMgr()
 }
 
 HoEffectMgr::~HoEffectMgr()
+{
+	Shutdown();
+}
+
+void HoEffectMgr::Shutdown()
 {
 	for(int index = 0; index < MAX_EFFECTOBJECT_BUFFER; index++)
 	{
@@ -3280,9 +3285,11 @@ HoEffectMgr::~HoEffectMgr()
 
 	for ( int index = 0; index < MAX_OBJECT_NUM; index++ )
 	{
-		if(PatObj[index] != NULL)
-		PatObj[index]->Close();
+		delete PatObj[index];
+		PatObj[index] = NULL;
 	}
+	delete PatMissile;
+	PatMissile = NULL;
 }
 
 

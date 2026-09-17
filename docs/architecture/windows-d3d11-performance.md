@@ -79,3 +79,34 @@ for further reductions, not a claim that CPU optimization is complete.
 Next changes should measure repeated UI texture allocation, GDI rasterization
 versus retained text, and CPU replay/state submission separately. Do not lower
 MSAA, disable shadows or change gameplay timing to report a performance gain.
+
+## Quit Game: crash after the measured cleanup
+
+The in-game trace received the server's successful RECORDRESULT in 16 ms and
+finished world/network/graphics cleanup in 250 ms. Nevertheless, a fresh
+opening-screen client took 4.6-4.9 seconds to terminate, with exit status
+`0xc0000005`. Windows Error Reporting recorded an access violation. This
+reproduction required no server login, ruling out a save timeout for that case.
+
+The crash dumps and matching linker maps identified late global destructors:
+`SkyBackGround`, `EffectMgr` and, after login, `HoPCBangPetManager`. Their patterns released material references
+through `smTexture.Delete()` after the global texture registry had destroyed
+its critical section. This is a cross-translation-unit destruction-order bug,
+not a DX11-specific graphics call.
+
+`CloseD3d()` now stops the media player and releases effects, both pet systems
+and sky while audio, the texture registry and renderer are alive.
+`HoEffectMgr::Shutdown()` is repeatable and clears its owned pattern
+pointers, so its later destructor has no texture resources left to access.
+After the change, the opening-screen reproduction exited in **165 ms with
+status 0**. An initial in-world retest exposed the pet owner; after including
+both pet systems, the user confirmed a quick Quit Game after entering the world.
+The final in-world phase trace measured 281 ms with a successful save reply,
+and no new Windows crash dump was produced in that retest.
+Server save acknowledgement and its existing timeout remain unchanged.
+
+Run `powershell -File tools/test-windows-client-shutdown.ps1` with assets present
+and no client running to repeat the actual-process regression. It checks both
+time to process exit and exit status, including global destructors that the
+in-process phase trace cannot measure. A logged cleanup duration alone must
+never be interpreted as successful process shutdown.

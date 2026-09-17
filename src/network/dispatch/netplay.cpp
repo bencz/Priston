@@ -2533,6 +2533,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_RECORDRESULT:
 			//저장 결과 입수
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			if(quit)
+				Utils_Log(LOG_GAME, "Quit flow: save reply; success=%d waitMs=%lu", lpTransCommand->WParam != 0,
+					static_cast<unsigned long>(rsRecorder.dwRecordTime ? GetCurrentTime() - rsRecorder.dwRecordTime : 0));
 			rsRecorder.dwRecordTime = 0;
 			rsRecorder.dwNextRecordTime = dwPlayTime+RECORD_TIME_STEP;
 			dwLastRecordTime = dwPlayTime;

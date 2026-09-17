@@ -763,6 +763,7 @@ class HoEffectMgr
 public:
 	HoEffectMgr();
 	~HoEffectMgr();
+	void Shutdown();
 private:
 	//임시 이펙트 한번만 나오고 마는 이펙트들....
 	HoEffectObject		*EffectZSortBuffer[MAX_EFFECTOBJECT_BUFFER];  //Z축 소트를 해야하는 이펙트(bmp)

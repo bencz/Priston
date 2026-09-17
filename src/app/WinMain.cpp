@@ -757,6 +757,8 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 		SetForegroundWindow( hwnd );
 	#endif
 
+	DWORD quitTraceStarted = 0;
+	bool quitTraceActive = false;
 	//Main Loop
 	while (1) 
 	{
@@ -787,6 +789,13 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 		if (quit!=0 && !dwTradeMaskTime ) 
 		{
+			if(!quitTraceActive)
+			{
+				quitTraceActive = true;
+				quitTraceStarted = GetCurrentTime();
+				Utils_Log(LOG_GAME, "Quit flow: requested; mode=%d pendingSave=%d", GameMode,
+					rsRecorder.dwRecordTime != 0);
+			}
 			if ( GameMode!=2 ) 
 				break;
 	
@@ -809,18 +818,32 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 				SaveGameData();				//Game Save and Exit
 				QuitSave = TRUE;
+				Utils_Log(LOG_GAME, "Quit flow: save requested; pending=%d queuedPackets=%d elapsedMs=%lu",
+					rsRecorder.dwRecordTime != 0, smWsockDataServer ? smWsockDataServer->PacketSendQueCnt : 0,
+					static_cast<unsigned long>(GetCurrentTime() - quitTraceStarted));
 			}
 			else 
 			{
-				if ( !smWsockServer || GetSaveResult()==TRUE ) 
+				if ( !smWsockServer || GetSaveResult()==TRUE )
+				{
+					Utils_Log(LOG_GAME, "Quit flow: save wait ended; connected=%d elapsedMs=%lu",
+						smWsockServer != nullptr, static_cast<unsigned long>(GetCurrentTime() - quitTraceStarted));
 					break;
-				if (  (dwPlayTime - rsRecorder.dwRecordTime)>15000 ) 
+				}
+				if (  (dwPlayTime - rsRecorder.dwRecordTime)>15000 )
+				{
+					Utils_Log(LOG_GAME, "Quit flow: save wait timed out; elapsedMs=%lu",
+						static_cast<unsigned long>(GetCurrentTime() - quitTraceStarted));
 					break;
+				}
 			}
 		}
 	}
 
+	DWORD shutdownPhaseStart = GetCurrentTime();
 	SetGameMode( 0 );
+	Utils_Log(LOG_GAME, "Quit flow: world/UI cleanup ms=%lu",
+		static_cast<unsigned long>(GetCurrentTime() - shutdownPhaseStart));
 
 	//Removing Fonts
 	DeleteObject( hFont );
@@ -831,10 +854,17 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 	// Close every authenticated game connection before the local bind/listener
 	// resources. This also covers SDL/WM_CLOSE while the client is in character
 	// selection, where the normal state transition may never finish.
+	shutdownPhaseStart = GetCurrentTime();
 	DisconnectServerFull();
 	CloseBindSock();
+	Utils_Log(LOG_GAME, "Quit flow: socket cleanup ms=%lu",
+		static_cast<unsigned long>(GetCurrentTime() - shutdownPhaseStart));
 
+	shutdownPhaseStart = GetCurrentTime();
 	CloseD3d();
+	Utils_Log(LOG_GAME, "Quit flow: graphics/audio cleanup ms=%lu totalMs=%lu",
+		static_cast<unsigned long>(GetCurrentTime() - shutdownPhaseStart),
+		static_cast<unsigned long>(GetCurrentTime() - quitTraceStarted));
 
 	if ( fpNetLog ) 
 		fclose( fpNetLog );
@@ -3059,6 +3089,15 @@ int InitD3D(HWND hWnd)
 
 void CloseD3d()
 {
+	// Stop media and release model owners before their audio, texture and GPU
+	// dependencies. Global destruction order across source files is unspecified.
+	Stop_ParkPlayer();
+	Priston::Render::SetFrameOverlayCallback(nullptr);
+	EffectMgr.Shutdown();
+	g_PCBang_DestroyPetSystem();
+	g_DestroyPetSystem();
+	DestroySky();
+
 	//TermDX_Wav2();			   //말기화
 	CloseRotPlayer();			//주인공 구조체 포인터 종료
 
