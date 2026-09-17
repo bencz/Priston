@@ -2,6 +2,11 @@
 # Both game executables compile these units with their existing role definitions.
 # New sources must be assigned deliberately; keep optional voice membership below.
 set(PRISTON_ORIGINAL_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/assets/models/ModelPreload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorAppearance.cpp"
+    "${PROJECT_SOURCE_DIR}/src/serialization/ZeroRunCodec.cpp"
+    "${PROJECT_SOURCE_DIR}/src/persistence/characters/PotionRecordDecode.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorModelCatalog.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/progression/Experience.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/environment/Weather.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/LoadingIndicator.cpp"

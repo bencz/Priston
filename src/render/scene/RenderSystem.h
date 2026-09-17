@@ -262,12 +262,11 @@ namespace Render
 		std::uint64_t sceneCapturedVertexBytes_ = 0;
 		DirectionalShadowFrame activeShadowFrame_{};
 		DirectionalShadowFrame pendingShadowFrame_{};
-		POINT3D shadowSnapOrigin_{};
+		DirectionalShadowSnapState shadowSnapStates_[kDirectionalShadowCascadeCount]{};
 		float shadowMatrices_[kDirectionalShadowCascadeCount][16] = {};
 		bool shadowCascadeValid_[kDirectionalShadowCascadeCount] = {};
 		bool shadowFrameActive_ = false;
 		bool pendingShadowFrameValid_ = false;
-		bool shadowSnapOriginValid_ = false;
 	};
 }
 }

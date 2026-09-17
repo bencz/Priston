@@ -1,3 +1,4 @@
+#include "serialization/ZeroRunCodec.h"
 
 // Highest attainable character level.
 #define CHAR_LEVEL_MAX 150
@@ -147,13 +148,9 @@ int psSetDefaultRenderState();
 
 
 //데이타 압축 ( Z/NZ 방식 )
-int EecodeCompress( BYTE *lpSrcData , BYTE *lpDestData , int size );
 //압축데이타 해독 ( Z/NZ 방식 )
-int DecodeCompress( BYTE *lpSrcData , BYTE *lpDestData );
 //압축데이타 해독 ( Z/NZ 방식 )
-int DecodeCompress( BYTE *lpSrcData , BYTE *lpDestData , int dCount );
 //데이타 압축 ( Z/NZ 방식 )
-int EecodeCompress( BYTE *lpSrcData , BYTE *lpDestData , int size , int DestSize );
 
 //압축데이타 서버 아이템 해독용 ( Z/NZ 방식 )
 int DecodeCompress_ItemPotion( rsPLAYINFO *lpPlayInfo , BYTE *lpSrcData , BYTE *lpDestData , int deCount , void *lpTransRecdata );

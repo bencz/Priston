@@ -30,12 +30,22 @@ six obsolete Visual Studio project/solution/filter files. It also organizes
 skills by tribe/class, with explicit shared and monster execution directories. D7 was approved, merged and pushed to main at `5b27eec`.
 [D8](modernization-stage-d8.md) relocates all 66 root C++/header files by domain
 and extracts 38 definitions from playsub.cpp into six responsibility units.
-The root now contains only CMakeLists.txt and .gitignore. D8 gameplay approval
-is pending; this is mechanical organization, not a measured FPS gain.
+The root now contains only CMakeLists.txt and .gitignore. D8/D9 were approved,
+merged and pushed to main at `20251f4`; organization is not a measured FPS gain.
 [D9](modernization-stage-d9-review.md) records structural triage for all 836
 inventoried files, targeted analysis for 55 files, the remaining DX7/8 migration,
 SIMD dispatch gaps, rendering hypotheses and a Linux readiness microbenchmark.
 It does not change runtime or establish an integrated FPS/network speedup.
+[D10](modernization-stage-d10.md) extracts model preload, actor appearance/catalog
+and generic/potion codecs, and moves chat layout into the existing text domain.
+Mechanical equivalence, both Linux binaries, 42 CTest and 20 MinGW checks pass.
+The user reported banner shadow patches/trembling and jumps even with a stationary
+camera/player, reopening temporal shadow validation after D3.
+A [separate projection correction](shadow-solar-continuity.md) now removes a
+reproduced one-texel solar snapping discontinuity. 43 tests pass. On 2026-09-17,
+the user reported that everything appeared correct and approved merging D10
+(`59e62b9`) and the shadow correction (`22ae684`) into main. Continue broader
+visual coverage; this acceptance does not establish a performance improvement.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |

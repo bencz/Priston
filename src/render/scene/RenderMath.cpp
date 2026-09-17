@@ -178,7 +178,7 @@ namespace Render
 		float radius,
 		float depthExtent,
 		int snapResolution,
-		const POINT3D *snapOrigin)
+		DirectionalShadowSnapState *snapState)
 	{
 		if(!outMatrix16 || !lightDirection)
 			return;
@@ -197,28 +197,34 @@ namespace Render
 		const Vec3 xAxis = Normalize(Cross(up, zAxis));
 		const Vec3 yAxis = Cross(zAxis, xAxis);
 
-		if(snapResolution > 0)
+		if(snapResolution > 0 && snapState)
 		{
-			const float worldPerTexel = (2.0f * radius) / static_cast<float>(snapResolution);
-			if(worldPerTexel > 0.0f)
+			const double worldPerTexel = (2.0 * radius) / snapResolution;
+			if(!snapState->initialized || snapState->worldPerTexel != worldPerTexel)
 			{
-				Vec3 localCenter = center;
-				if(snapOrigin)
-				{
-					localCenter.x -= FixedToWorld(snapOrigin->x);
-					localCenter.y -= FixedToWorld(snapOrigin->y);
-					localCenter.z -= FixedToWorld(snapOrigin->z);
-				}
-				const float centerX = Dot(localCenter, xAxis);
-				const float centerY = Dot(localCenter, yAxis);
-				const float snappedX = floorf(centerX / worldPerTexel + 0.5f) * worldPerTexel;
-				const float snappedY = floorf(centerY / worldPerTexel + 0.5f) * worldPerTexel;
-				const float offsetX = snappedX - centerX;
-				const float offsetY = snappedY - centerY;
-				center.x += xAxis.x * offsetX + yAxis.x * offsetY;
-				center.y += xAxis.y * offsetX + yAxis.y * offsetY;
-				center.z += xAxis.z * offsetX + yAxis.z * offsetY;
+				*snapState = {};
+				snapState->previousFocus = focus;
+				snapState->worldPerTexel = worldPerTexel;
+				snapState->initialized = true;
 			}
+			// A distant fixed origin rotated with the sun changed the rounded grid
+			// coordinate even while focus stood still. Integrate focus displacement
+			// instead; its fractional phase stays constant during solar rotation.
+			// Subtract in double before converting fixed point (teleports can span
+			// the full signed coordinate range). Bounded residuals avoid rebasing.
+			const double dx = (double(focus.x) - snapState->previousFocus.x) / fONE;
+			const double dy = (double(focus.y) - snapState->previousFocus.y) / fONE;
+			const double dz = (double(focus.z) - snapState->previousFocus.z) / fONE;
+			snapState->residualTexels[0] += (dx * xAxis.x + dy * xAxis.y + dz * xAxis.z) / worldPerTexel;
+			snapState->residualTexels[1] += (dx * yAxis.x + dy * yAxis.y + dz * yAxis.z) / worldPerTexel;
+			for(double &residual : snapState->residualTexels)
+				residual -= floor(residual + 0.5);
+			snapState->previousFocus = focus;
+			const float offsetX = static_cast<float>(-snapState->residualTexels[0] * worldPerTexel);
+			const float offsetY = static_cast<float>(-snapState->residualTexels[1] * worldPerTexel);
+			center.x += xAxis.x * offsetX + yAxis.x * offsetY;
+			center.y += xAxis.y * offsetX + yAxis.y * offsetY;
+			center.z += xAxis.z * offsetX + yAxis.z * offsetY;
 		}
 
 		const Vec3 eye = {

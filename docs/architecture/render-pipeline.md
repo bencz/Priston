@@ -130,3 +130,17 @@ como duplicação por contagem de loops. As próximas métricas precisam identif
 entidade/seleção/versão, material, passe/cascata e motivo de barreira antes de
 remover trabalho. O inventário de 836 arquivos inclui sinais lexicais; esses
 sinais não são uma captura de GPU nem medição de tempo por função.
+
+## Continuidade temporal das projeções
+
+Cada cascata mantém DirectionalShadowSnapState em ModernRenderSystem. O estado
+acumula deslocamento do foco nos eixos da luz e retém apenas a fase fracionária
+do texel; rotação solar com foco parado não muda essa fase. Isso substitui o
+alinhamento em torno de uma origem distante, que reproduzia saltos de um texel
+após caminhar e parar. A fase reinicia ao desativar sombras, destruir o renderer
+ou mudar o tamanho de texel. Matrizes e mapas continuam atualizados juntos no
+mesmo passe, respeitando o fallback quando houve replay antecipado.
+
+[Reprodução e limites da correção](shadow-solar-continuity.md): 43 testes passam;
+em 2026-09-17 o usuário relatou que aparentemente estava tudo correto e aprovou
+a integração na main. Manter cobertura visual em outros horários e percursos.

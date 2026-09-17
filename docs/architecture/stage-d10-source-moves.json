@@ -1,0 +1,25 @@
+{
+  "base_commit": "20251f4",
+  "mapping": {
+    "src/ui/ChatTextLayout.h": "src/presentation/ui/text/ChatTextLayout.h"
+  },
+  "sha256": "6b56d622d641a9e0d66a5280085fc15b7a2d0565fbec3afd286d7027b1b756d4",
+  "consumers": [
+    {
+      "path": "tests/ChatTextLayoutTests.cpp",
+      "sha256_before": "26b409a7eea499e63ffb80d27587a783ee171d0256f5f9cf715552d039cc1f34",
+      "sha256_after": "028b58759716e0b41796db19e9693e06320602949840f7869c2503049d50b4c5"
+    },
+    {
+      "path": "src/Park/HoMessageBox.cpp",
+      "sha256_before": "bf5da329276b69e5cb659a19d3a4e6fed77eacf750a803e5214bb87d31bd1fac",
+      "sha256_after": "d0739414b2fc09041eaa6bae8a22fc32f7648c516144d5591cf31bc80f36faa4",
+      "additional_change": "Four std::max template types made explicit (int/LONG) to repair a Windows compilation error reproduced before this move; both types remain signed 32-bit."
+    },
+    {
+      "path": "src/network/dispatch/netplay.cpp",
+      "sha256_before": "9000c5165d3b3d8ec9bf01ccf3d2a81a562619a043b509743928a6833c179c50",
+      "sha256_after": "7eacea409d70a54ef7127359de1b48ad3f28cc39c201704930f5a412d6f77c75"
+    }
+  ]
+}

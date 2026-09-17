@@ -62,7 +62,8 @@ namespace Render
 		currentWorldShadows_ = false;
 		shadowFrameActive_ = false;
 		pendingShadowFrameValid_ = false;
-		shadowSnapOriginValid_ = false;
+		for(auto &state : shadowSnapStates_)
+			state = {};
 		for(bool &valid : shadowCascadeValid_)
 			valid = false;
 		visibilityFades_.clear();

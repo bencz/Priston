@@ -34,9 +34,19 @@ namespace Render
 		float nearPlane,
 		float farPlane);
 
-	// Builds a stable orthographic view of a world-space region for a directional
-	// shadow cascade. The focus and optional snap origin use the game's fixed-point
-	// coordinates; radius and depthExtent use renderer world units.
+	// One state per cascade. Accumulate only focus translation in the current
+	// light basis; rotating sunlight must not cross translation snap thresholds.
+	struct DirectionalShadowSnapState
+	{
+		POINT3D previousFocus{};
+		double residualTexels[2]{};
+		double worldPerTexel = 0.0;
+		bool initialized = false;
+	};
+
+	// Builds an orthographic view of a world-space region. Focus uses the game's
+	// fixed-point coordinates; radius/depthExtent use renderer world units. Pass
+	// persistent state and a positive resolution to stabilize focus translation.
 	void BuildDirectionalLightViewProjection(
 		float *outMatrix16,
 		const float lightDirection[3],
@@ -44,6 +54,6 @@ namespace Render
 		float radius,
 		float depthExtent,
 		int snapResolution = 0,
-		const POINT3D *snapOrigin = nullptr);
+		DirectionalShadowSnapState *snapState = nullptr);
 }
 }

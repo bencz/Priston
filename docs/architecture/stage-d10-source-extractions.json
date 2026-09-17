@@ -1,0 +1,182 @@
+{
+  "base_commit": "20251f4ad8c710b18abf0dfe2e578505d2cbb165",
+  "source": "src/game/world/playsub.cpp",
+  "source_sha256": "64b256fd9398476620766c89600d7bcc8364f61410476d6376e9ce2e9094fc7c",
+  "remaining_sha256": "050f4ea52009e5058752148dcaf7fd3c61ec3cad6c0b0d0b5d417a9a4c554e2d",
+  "new_translation_units": [
+    "src/assets/models/ModelPreload.cpp",
+    "src/game/actors/ActorAppearance.cpp",
+    "src/serialization/ZeroRunCodec.cpp",
+    "src/persistence/characters/PotionRecordDecode.cpp",
+    "src/game/actors/ActorModelCatalog.cpp"
+  ],
+  "blocks": [
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/assets/models/ModelPreload.cpp",
+      "start_line": 66,
+      "start_byte": 1883,
+      "bytes": 45,
+      "sha256": "727d12b34f2600b8a2c102f576607a0cc90aec7da590c0a661548387d6bc898e",
+      "symbols": []
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/assets/models/ModelPreload.cpp",
+      "start_line": 74,
+      "start_byte": 2040,
+      "bytes": 92,
+      "sha256": "021b54ea43e472d259ef2947f179c15e51d9b74e969b5a0107aab3eb4d354226",
+      "symbols": []
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/assets/models/ModelPreload.cpp",
+      "start_line": 83,
+      "start_byte": 2186,
+      "bytes": 7793,
+      "sha256": "0c519330e2d0f7d21af79a5fad16c7fb784f581ff4ae7a79e08e205481844414",
+      "symbols": [
+        "LoadOftenMeshPattern",
+        "LoadOftenMeshPatternCheckSum",
+        "Send_OftPatSumToDataServer",
+        "LoadOftenFullPattern",
+        "LoadOftenModels",
+        "Make_CharAll_SMD",
+        "LoadOftenNpc",
+        "LoadOftenFace",
+        "LoadOftenArmor",
+        "LoadOftenItem",
+        "CheckOftenMeshTextureSwap"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/assets/models/ModelPreload.cpp",
+      "start_line": 4575,
+      "start_byte": 124415,
+      "bytes": 1743,
+      "sha256": "6a641505d5c00057cff6d60e63add765596b60a52dd078238aedd59329387427",
+      "symbols": [
+        "LoadFolder_Ini"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/game/actors/ActorAppearance.cpp",
+      "start_line": 70,
+      "start_byte": 1965,
+      "bytes": 74,
+      "sha256": "b5f046972ebf00b4c244795fcac57a68c3cbc6c5d6945da78340aa113fd3fdaa",
+      "symbols": []
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/game/actors/ActorAppearance.cpp",
+      "start_line": 423,
+      "start_byte": 9998,
+      "bytes": 12284,
+      "sha256": "e3a5f49ea632321e2183d441b4018bcee33a643acf61f8b8e2993b5fbe8d8a21",
+      "symbols": [
+        "SetPlayerArmor",
+        "SetChrArmor",
+        "GetHairSkinCode",
+        "CheckHairSkinCode",
+        "GetFaceHairSkin",
+        "FindFaceSkin",
+        "ChangeModelSkin",
+        "ChangeHairModel"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/game/actors/ActorAppearance.cpp",
+      "start_line": 3298,
+      "start_byte": 91726,
+      "bytes": 5942,
+      "sha256": "47e85add7c13f1b21bbe0e971f1d9b52b97f30aba4e54f2eae4edd3ba96a0f2e",
+      "symbols": [
+        "SetJobFace",
+        "CheckUserModel",
+        "ChangeJobFace"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/game/actors/ActorAppearance.cpp",
+      "start_line": 4502,
+      "start_byte": 122694,
+      "bytes": 1107,
+      "sha256": "58397fcf1f7e325ea36a1befe13f33d6ab86bd89f8e329ea510965dbb96cdd65",
+      "symbols": [
+        "ChangeBigHeadMode"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/serialization/ZeroRunCodec.cpp",
+      "start_line": 1342,
+      "start_byte": 37355,
+      "bytes": 1156,
+      "sha256": "795bb942fbb520db5a690abaf00fb220ca33bf23df1b311fb717efe89d040432",
+      "symbols": [
+        "EecodeCompress"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/serialization/ZeroRunCodec.cpp",
+      "start_line": 1479,
+      "start_byte": 40497,
+      "bytes": 1129,
+      "sha256": "3557872b5ab951743b4842e83e22f812f75bd2fbe6353e79176cdf055aaf810e",
+      "symbols": [
+        "DecodeCompress",
+        "EecodeCompress"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/persistence/characters/PotionRecordDecode.cpp",
+      "start_line": 1402,
+      "start_byte": 38560,
+      "bytes": 1903,
+      "sha256": "9e543a6cc51dab0505b57a6fb9d94273e25546a17580ba476c91f7d86d77ca9e",
+      "symbols": [
+        "DecodeCompress_ItemPotion"
+      ]
+    },
+    {
+      "source": "src/game/world/playsub.cpp",
+      "destination": "src/game/actors/ActorModelCatalog.cpp",
+      "start_line": 65,
+      "start_byte": 1833,
+      "bytes": 50,
+      "sha256": "ace6cd2ca8177a170abea39a8b8b413731a04ee440f8d05cf72f0bcac1e51105",
+      "transformation": "remove static to share the same pointer between appearance and preloading",
+      "symbols": []
+    }
+  ],
+  "catalog": {
+    "source": "src/game/actors/playmodel.h",
+    "destination": "src/game/actors/ActorModelCatalog.cpp",
+    "sha256_before": "466e16022be7d94b0dc5038a23d9b3a440a88abcaf8204a8d7a53f7d93f04998",
+    "tables": [
+      "szModel_FighterFaceName",
+      "szModel_MechFaceName",
+      "szModel_ArcherFaceName",
+      "szModel_PikeFaceName",
+      "szModel_KnightFaceName",
+      "szModel_AtalantaFaceName",
+      "szModel_PristessFaceName",
+      "szModel_MagicanFaceName",
+      "szArmorNumFile",
+      "szArmorNumFile_Comic"
+    ],
+    "moved_macros": [
+      "#define\tFACE_MODEL_MAX\t\t7\t//All full-time [0], the first full-time (1), the second full-time [2], the third full-time [3], two eolkeun version [4], [5] // bakjaewon - Add 2010 World events (soccer ball portion [6]) seven kinds",
+      "#define\tHEAREPOTION_MAX\t\t13\t//Hair Potion maximum tint <Tint Hair Potion 060 809 seonggeun Modify>",
+      "#define\tARMOR_FILE_MAX\t\t54"
+    ]
+  }
+}

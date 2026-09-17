@@ -43,8 +43,8 @@
   },
   "src/game/world/playsub.cpp": {
     "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Aparência/equipamentos, GetItemAbsorb e SodScoreMain após D8",
-    "next_step": "Próximos blocos: aparência/modelos em actors, autenticação de itens em items, codecs em serialization, Bellatra em world/events.",
+    "scope": "Validação de itens e SodScoreMain após extração D10 de aparência, catálogo, preload e codecs",
+    "next_step": "Separar autenticação de itens em items e Bellatra em world/events, mantendo efeitos e ordem.",
     "validation": "Mesmas fórmulas, tabelas, ownership e sequência de chamadas; equivalência pré-processada nos dois papéis."
   },
   "src/app/playmain.cpp": {
@@ -323,10 +323,52 @@
     "next_step": "Candidatos a remoção após prova de ausência de consumidores em todas as plataformas suportadas; não confundir com ParkDXPlayer ativo em FFmpeg.",
     "validation": "Busca de includes/símbolos, build Windows/Linux e abertura de vídeos."
   },
-  "src/ui/ChatTextLayout.h": {
+  "src/presentation/ui/text/ChatTextLayout.h": {
     "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Pasta folha isolada",
-    "next_step": "Mover para presentation/ui/text na próxima organização, atualizando consumidor/teste; não criar outro nível.",
+    "scope": "Layout de chat realocado na D10 para o domínio de texto",
+    "next_step": "Manter junto dos produtores de texto; a pasta src/ui isolada foi eliminada.",
     "validation": "Teste de layout de chat e build de consumidores."
+  },
+  "src/assets/models/ModelPreload.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Preload de modelos e checksums _CHECK_MESH; mesmos arrays e chamadas",
+    "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
+    "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/game/actors/ActorAppearance.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Armaduras, cabelo, face e big head; tabelas compartilhadas com catálogo",
+    "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
+    "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/game/actors/ActorModelCatalog.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Único proprietário das dez tabelas e szArmorDirectory",
+    "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
+    "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/game/actors/playmodel.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Declarações das tabelas; definições migradas para ActorModelCatalog.cpp",
+    "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
+    "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/serialization/ZeroRunCodec.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Quatro codecs genéricos extraídos byte a byte; limites antigos ainda exigem auditoria separada",
+    "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
+    "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/persistence/characters/PotionRecordDecode.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Decodificação com efeito em rsAddServerPotion, separada do codec genérico",
+    "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
+    "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/render/scene/RenderMath.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Projeção direcional e continuidade solar após deslocar e parar o foco",
+    "next_step": "Validar estandarte em GPU real; não atribuir toda mancha ao snapping. Estado por cascata acumula apenas deslocamento real do foco.",
+    "validation": "Regressão antes/depois em ShadowProjectionTests, 43 CTest e sintaxe MinGW; ver shadow-solar-continuity.md."
   }
 }

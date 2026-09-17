@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <string>
 #include <vector>
-#include "ui/ChatTextLayout.h"
+#include "presentation/ui/text/ChatTextLayout.h"
 
 HoMessage	ChatMessage;
 BOOL    HoMessage::MessageFrameSelectFlag = TRUE;
@@ -144,7 +144,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	}
 	if (textExtent.cx <= 0)
 		textExtent.cx = messageSize * 7;
-	const int messageWidth = std::max(16, (textExtent.cx + 12 + 11) / 12);
+	const int messageWidth = std::max<int>(16, (textExtent.cx + 12 + 11) / 12);
 	const int messageHeight = 4;
 
 	if ( x <= 0 )
@@ -214,7 +214,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	SetTextColor( hdc, Color );
 
 	Width = frameWidth;
-	const int textStartPosX = std::max(0, (Width - textExtent.cx) / 2);
+	const int textStartPosX = std::max<int>(0, (Width - textExtent.cx) / 2);
 	dsTextLineOut( hdc, x + textStartPosX, TextStartPosY + 16,
 		message, messageSize );
 
@@ -1201,8 +1201,8 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 		memcpy(textdata[row], lines[row].data(), lines[row].size());
 		SIZE extent = {};
 		GetTextExtentPoint32(layoutDC, textdata[row], static_cast<int>(lines[row].size()), &extent);
-		textsize.x = std::max(textsize.x, static_cast<int>(extent.cx));
-		textsize.y = std::max(textsize.y, static_cast<int>(extent.cy));
+		textsize.x = std::max<LONG>(textsize.x, extent.cx);
+		textsize.y = std::max<LONG>(textsize.y, extent.cy);
 	}
 	if (oldFont)
 		SelectObject(layoutDC, oldFont);
