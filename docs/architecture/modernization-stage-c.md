@@ -2,8 +2,9 @@
 
 Stage B was accepted through gameplay testing, fast-forwarded to `main` at
 `930a2ea`, and pushed. Work continues on `modernization/stage-c-render-domains`.
-This document records **C1, the first structural increment**. Full frame capture,
-resource pinning and replay are still pending; this increment does not complete
+This document records **C1, the first structural increment**. The subsequent
+[C2 increment](modernization-stage-c2.md) adds ownership to shadow replay.
+Full world-frame capture and replay remain pending; these increments do not complete
 Stage C or establish the 144 FPS acceptance target.
 
 ## Physical organization delivered in C1

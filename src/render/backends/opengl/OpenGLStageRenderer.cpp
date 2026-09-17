@@ -834,7 +834,8 @@ namespace Render
 	}
 
 	void OpenGLStageRenderer::DrawShadow(const OpenGLMesh &mesh,
-		const StageShaderConstants &constants, DWORD renderTime,
+		const StageShaderConstants &constants,
+		const std::vector<ShadowBatchState> &shadowBatches,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
 		if(!shadowProgram_ || !stageConstantsBuffer_ || mesh.Empty())
@@ -851,8 +852,7 @@ namespace Render
 		glPolygonOffset(1.0f, 1.0f);
 		GLuint boundTexture = ~GLuint(0);
 
-		const std::vector<MeshBatch> &batches = mesh.Batches();
-		if(batches.empty())
+		if(shadowBatches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
@@ -886,19 +886,19 @@ namespace Render
 			statistics_.shadowTriangles += opaqueCount / 3;
 			opaqueCount = 0;
 		};
-		for(std::size_t index = 0; index < batches.size(); ++index)
+		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
 		{
-			const MeshBatch &batch = batches[index];
+			const ShadowBatchState &shadowBatch = shadowBatches[index];
+			const MeshBatch &batch = shadowBatch.geometry;
 			if(!batch.indexCount || !BatchWritesDepth(batch) ||
 				!BatchIntersectsClip(batch, constants.worldViewProjection, true))
 				continue;
 
-			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
 			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
 				? &(*batchTextures)[index] : nullptr;
-			if(!baseTexture || !textures || !textures->stages[0])
+			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
 				continue;
-			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const bool alphaTest = shadowBatch.alphaTest;
 			if(!alphaTest)
 			{
 				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex)
@@ -909,9 +909,7 @@ namespace Render
 				continue;
 			}
 			flushOpaque();
-			const int opacityStage = BatchSecondaryOpacityStage(batch);
-			const unsigned int alphaStage = opacityStage >= 0
-				? static_cast<unsigned int>(opacityStage) : 0u;
+			const unsigned int alphaStage = shadowBatch.alphaStage;
 			const GLuint alphaTexture = alphaTest && textures
 				? textures->stages[alphaStage] : 0;
 			if(alphaTest && !alphaTexture)
@@ -920,8 +918,8 @@ namespace Render
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = alphaTest
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			BatchTextureOffset(batch, alphaStage, renderTime,
-				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
+			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
 			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
 				sizeof(drawConstants), &statistics_);
 			if(boundTexture != alphaTexture)
@@ -947,12 +945,12 @@ namespace Render
 	}
 
 	void OpenGLStageRenderer::DrawSkinnedShadow(GLuint vertexArray,
-		const std::vector<MeshBatch> &batches, const float *palette, int boneCount,
-		const StageShaderConstants &constants, DWORD renderTime,
+		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
+		int boneCount, const StageShaderConstants &constants,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
 		if(!skinnedShadowProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
-			!vertexArray || !palette || boneCount <= 0 || batches.empty())
+			!vertexArray || !palette || boneCount <= 0 || shadowBatches.empty())
 			return;
 		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
 
@@ -988,17 +986,17 @@ namespace Render
 			statistics_.shadowTriangles += opaqueCount / 3;
 			opaqueCount = 0;
 		};
-		for(std::size_t index = 0; index < batches.size(); ++index)
+		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
 		{
-			const MeshBatch &batch = batches[index];
+			const ShadowBatchState &shadowBatch = shadowBatches[index];
+			const MeshBatch &batch = shadowBatch.geometry;
 			if(!batch.indexCount || !BatchWritesDepth(batch))
 				continue;
-			const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
 			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
 				? &(*batchTextures)[index] : nullptr;
-			if(!baseTexture || !textures || !textures->stages[0])
+			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
 				continue;
-			const bool alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+			const bool alphaTest = shadowBatch.alphaTest;
 			if(!alphaTest)
 			{
 				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex)
@@ -1009,9 +1007,7 @@ namespace Render
 				continue;
 			}
 			flushOpaque();
-			const int opacityStage = BatchSecondaryOpacityStage(batch);
-			const unsigned int alphaStage = opacityStage >= 0
-				? static_cast<unsigned int>(opacityStage) : 0u;
+			const unsigned int alphaStage = shadowBatch.alphaStage;
 			const GLuint alphaTexture = alphaTest && textures
 				? textures->stages[alphaStage] : 0;
 			if(alphaTest && !alphaTexture)
@@ -1020,8 +1016,8 @@ namespace Render
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = alphaTest
 				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			BatchTextureOffset(batch, alphaStage, renderTime,
-				&drawConstants.textureStages[0][0], &drawConstants.textureStages[0][1]);
+			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
+			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
 			UploadUniformBuffer(stageConstantsBuffer_, &drawConstants,
 				sizeof(drawConstants), &statistics_);
 			if(boundTexture != alphaTexture)

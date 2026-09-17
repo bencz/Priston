@@ -57,6 +57,18 @@ namespace Render
 	{
 	}
 
+	void D3D11ActorResources::ReleaseSkinnedGeometry()
+	{
+		if(skinnedGeometry_)
+			skinnedGeometry_.reset();
+		else
+		{
+			ReleaseCom(&skinnedVertexBuffer_);
+			ReleaseCom(&skinnedIndexBuffer_);
+		}
+		skinnedVertexBuffer_ = skinnedIndexBuffer_ = nullptr;
+	}
+
 	void D3D11ActorResources::Shutdown()
 	{
 		if (textureOwner_)
@@ -70,8 +82,7 @@ namespace Render
 		batchTextures_.clear();
 		resolvedTextures_.clear();
 		animatedBatchIndices_.clear();
-		ReleaseCom(&skinnedVertexBuffer_);
-		ReleaseCom(&skinnedIndexBuffer_);
+		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
 		bones_.clear();
 		paletteData_.clear();
@@ -102,8 +113,7 @@ namespace Render
 		const PatternObjectSelection &selection)
 	{
 		paletteOverflow_ = false;
-		ReleaseCom(&skinnedVertexBuffer_);
-		ReleaseCom(&skinnedIndexBuffer_);
+		ReleaseSkinnedGeometry();
 		skinnedBatches_.clear();
 		bones_.clear();
 		paletteData_.clear();
@@ -146,6 +156,8 @@ namespace Render
 			return false;
 		}
 
+		skinnedGeometry_ = std::make_shared<D3D11SkinnedGeometry>(
+			skinnedVertexBuffer_, skinnedIndexBuffer_);
 		skinnedIndexCount_ = static_cast<unsigned int>(indices.size());
 		paletteData_.assign(bones_.size() * 16, 0.0f);
 		boneLighting_.assign(bones_.size(), ActorBoneLighting{});

@@ -2,8 +2,10 @@
 
 #include <d3d11.h>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <wincodec.h>
 
 #include "smLib3d/smd3d.h"
@@ -14,9 +16,13 @@ namespace Render
 {
 	struct D3D11TextureResource
 	{
-		ID3D11ShaderResourceView *view;
-		int width;
-		int height;
+		ID3D11ShaderResourceView *view = nullptr;
+		int width = 0;
+		int height = 0;
+		~D3D11TextureResource();
+		D3D11TextureResource() = default;
+		D3D11TextureResource(const D3D11TextureResource &) = delete;
+		D3D11TextureResource &operator=(const D3D11TextureResource &) = delete;
 	};
 
 	class D3D11TextureCache
@@ -29,6 +35,7 @@ namespace Render
 		void Clear();
 		void ReleaseOwner(const void *owner);
 		size_t ResidentBytes() const;
+		std::shared_ptr<const D3D11TextureResource> Pin(ID3D11ShaderResourceView *view) const;
 
 	  private:
 		bool EnsureWicFactory();
@@ -39,7 +46,8 @@ namespace Render
 		bool comInitialized_;
 		bool mipSupportChecked_;
 		bool gpuMipGenerationSupported_;
-		std::map<std::string, D3D11TextureResource> textures_;
+		std::map<std::string, std::shared_ptr<D3D11TextureResource>> textures_;
+		std::unordered_map<ID3D11ShaderResourceView *, std::weak_ptr<const D3D11TextureResource>> pinnedTextures_;
 		std::set<std::string> failedTextures_;
 		std::map<std::string, std::set<const void *>> owners_;
 	};

@@ -200,6 +200,12 @@ namespace Priston
 {
 namespace Render
 {
+	OpenGLTextureResource::~OpenGLTextureResource()
+	{
+		if(texture)
+			glDeleteTextures(1, &texture);
+	}
+
 	OpenGLTextureCache::OpenGLTextureCache()
 	{
 	}
@@ -211,12 +217,8 @@ namespace Render
 
 	void OpenGLTextureCache::Clear()
 	{
-		for(std::map<std::string, OpenGLTextureResource>::iterator it = textures_.begin(); it != textures_.end(); ++it)
-		{
-			if(it->second.texture)
-				glDeleteTextures(1, &it->second.texture);
-		}
 		textures_.clear();
+		pinnedTextures_.clear();
 		owners_.clear();
 		failedTextures_.clear();
 		maxAnisotropy_ = 0.0f;
@@ -239,7 +241,7 @@ namespace Render
 			auto entry = textures_.find(lease->first);
 			if (entry != textures_.end())
 			{
-				glDeleteTextures(1, &entry->second.texture);
+				pinnedTextures_.erase(entry->second->texture);
 				textures_.erase(entry);
 			}
 			failedTextures_.erase(lease->first);
@@ -252,8 +254,8 @@ namespace Render
 		size_t bytes = 0;
 		for (const auto &entry : textures_)
 		{
-			int width = entry.second.width;
-			int height = entry.second.height;
+			int width = entry.second->width;
+			int height = entry.second->height;
 			while (width > 0 && height > 0)
 			{
 				bytes += static_cast<size_t>(width) * height * 4;
@@ -266,6 +268,12 @@ namespace Render
 			}
 		}
 		return bytes;
+	}
+
+	std::shared_ptr<const OpenGLTextureResource> OpenGLTextureCache::Pin(GLuint texture) const
+	{
+		const auto found = pinnedTextures_.find(texture);
+		return found == pinnedTextures_.end() ? std::shared_ptr<const OpenGLTextureResource>() : found->second.lock();
 	}
 
 	std::string OpenGLTextureCache::TextureKey(const smTEXTUREHANDLE *texture) const
@@ -290,7 +298,7 @@ namespace Render
 			key += "|srgb";
 		}
 		owners_[key].insert(owner);
-	std::map<std::string, OpenGLTextureResource>::iterator found = textures_.find(key);
+		std::map<std::string, std::shared_ptr<OpenGLTextureResource>>::iterator found = textures_.find(key);
 		if(found != textures_.end())
 		{
 			// Width/Height are part of smLib3d's texture-handle contract. Legacy
@@ -298,9 +306,9 @@ namespace Render
 			// The modern cache owns image decoding, so publish the decoded dimensions
 			// when the texture becomes resident (including cache hits).
 			smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
-			legacyTexture->Width = found->second.width;
-			legacyTexture->Height = found->second.height;
-			return found->second.texture;
+			legacyTexture->Width = found->second->width;
+			legacyTexture->Height = found->second->height;
+			return found->second->texture;
 		}
 		if(failedTextures_.find(key) != failedTextures_.end())
 			return 0;
@@ -360,11 +368,12 @@ namespace Render
 			return 0;
 		}
 
-		OpenGLTextureResource resource;
-		resource.texture = textureId;
-		resource.width = image.width;
-		resource.height = image.height;
+		std::shared_ptr<OpenGLTextureResource> resource(new OpenGLTextureResource());
+		resource->texture = textureId;
+		resource->width = image.width;
+		resource->height = image.height;
 		textures_[key] = resource;
+		pinnedTextures_[textureId] = resource;
 		smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
 		legacyTexture->Width = image.width;
 		legacyTexture->Height = image.height;

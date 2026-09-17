@@ -9,6 +9,7 @@
 #include "render/profiling/RenderFrameMetrics.h"
 
 #include "render/backends/BackendTypes.h"
+#include "render/scene/ShadowFrameResources.h"
 
 namespace Priston
 {
@@ -144,15 +145,13 @@ namespace Render
 			1800.0f, 3200.0f, 7000.0f};
 		struct StageShadowSubmission
 		{
-			const ModernStageResources *resource = nullptr;
-			DWORD renderTime = 0;
+			std::size_t snapshotIndex = 0;
 			float alphaRef = 0.0f;
 		};
 		struct ActorShadowSubmission
 		{
-			const ModernActorResources *resource = nullptr;
+			std::size_t snapshotIndex = 0;
 			float worldAnchor[3] = {};
-			DWORD renderTime = 0;
 			float alphaRef = 0.0f;
 			// Offsets address one frame-owned flat palette arena. This retains each
 			// actor transform without a heap allocation per visible MMO entity.
@@ -227,6 +226,7 @@ namespace Render
 		std::vector<StageShadowSubmission> stageShadowSubmissions_;
 		std::vector<ActorShadowSubmission> actorShadowSubmissions_;
 		std::vector<float> shadowPaletteData_;
+		ShadowFrameResources shadowFrameResources_;
 		DirectionalShadowFrame activeShadowFrame_{};
 		DirectionalShadowFrame pendingShadowFrame_{};
 		POINT3D shadowSnapOrigin_{};
