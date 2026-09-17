@@ -81,6 +81,8 @@ namespace Render
 		if(!shadowFrameActive_)
 		{
 			pendingShadowFrameValid_ = false;
+			for(auto &state : shadowSnapStates_)
+				state = {};
 			for(bool &valid : shadowCascadeValid_)
 				valid = false;
 			return;
@@ -118,30 +120,6 @@ namespace Render
 			shadowFrameResources_.Clear();
 			return;
 		}
-		if(!shadowSnapOriginValid_)
-		{
-			shadowSnapOrigin_ = pendingShadowFrame_.focus;
-			shadowSnapOriginValid_ = true;
-		}
-		else
-		{
-			// Keep the snapping basis local when crossing large maps. Rotating a
-			// texel grid around distant world zero amplifies tiny solar changes.
-			const std::int64_t dx = (static_cast<std::int64_t>(pendingShadowFrame_.focus.x) -
-				shadowSnapOrigin_.x) / fONE;
-			const std::int64_t dy = (static_cast<std::int64_t>(pendingShadowFrame_.focus.y) -
-				shadowSnapOrigin_.y) / fONE;
-			const std::int64_t dz = (static_cast<std::int64_t>(pendingShadowFrame_.focus.z) -
-				shadowSnapOrigin_.z) / fONE;
-			constexpr std::int64_t kShadowOriginRebaseDistance = 4096;
-			if(dx * dx + dy * dy + dz * dz >
-				kShadowOriginRebaseDistance * kShadowOriginRebaseDistance)
-			{
-				shadowSnapOrigin_ = pendingShadowFrame_.focus;
-				for(bool &valid : shadowCascadeValid_)
-					valid = false;
-			}
-		}
 
 		bool beganShadowPass = false;
 		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
@@ -154,7 +132,7 @@ namespace Render
 			BuildDirectionalLightViewProjection(matrix,
 				pendingShadowFrame_.lightDirection, pendingShadowFrame_.focus,
 				kShadowCaptureRadius[cascade], kShadowCascadeDepth[cascade],
-				shadowMap_.Resolution(), &shadowSnapOrigin_);
+				shadowMap_.Resolution(), &shadowSnapStates_[cascade]);
 			const auto measuredPass = static_cast<GpuProfilePass>(
 				static_cast<unsigned int>(GpuProfilePass::Shadow0) + cascade);
 			frameMetrics_.Begin(measuredPass);

@@ -364,5 +364,11 @@
     "scope": "Decodificação com efeito em rsAddServerPotion, separada do codec genérico",
     "next_step": "Manter fronteira e auditar chamadores antes de alterar comportamento.",
     "validation": "D10: bytes e definições pré-processadas equivalentes nos dois papéis, com e sem _CHECK_MESH; build Linux e sintaxe MinGW."
+  },
+  "src/render/scene/RenderMath.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Projeção direcional e continuidade solar após deslocar e parar o foco",
+    "next_step": "Validar estandarte em GPU real; não atribuir toda mancha ao snapping. Estado por cascata acumula apenas deslocamento real do foco.",
+    "validation": "Regressão antes/depois em ShadowProjectionTests, 43 CTest e sintaxe MinGW; ver shadow-solar-continuity.md."
   }
 }

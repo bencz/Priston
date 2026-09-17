@@ -42,6 +42,9 @@ Mechanical equivalence, both Linux binaries, 42 CTest and 20 MinGW checks pass.
 User-reported banner shadows tremble/form patches and jump even with a stationary
 camera/player. This reopens temporal shadow validation after D3; the report is
 not yet resolved by the existing synthetic receiver/replay tests.
+A [separate projection correction](shadow-solar-continuity.md) now removes a
+reproduced one-texel solar snapping discontinuity. 43 tests pass; validation
+against the reported banner on hardware remains pending.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |

@@ -9,6 +9,13 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME clip-volume COMMAND PristonClipVolumeTests)
 
+add_executable(PristonShadowProjectionTests "${PROJECT_SOURCE_DIR}/tests/ShadowProjectionTests.cpp")
+target_link_libraries(PristonShadowProjectionTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonShadowProjectionTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME shadow-projection COMMAND PristonShadowProjectionTests)
+
 add_executable(PristonSkinnedBoundsTests "${PROJECT_SOURCE_DIR}/tests/SkinnedBoundsTests.cpp")
 target_link_libraries(PristonSkinnedBoundsTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)

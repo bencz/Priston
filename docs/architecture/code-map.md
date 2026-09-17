@@ -10,7 +10,7 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
   de includes. Cobre `src/` e `Shared/`, sem TestEngine, OriginalSource ou SDKs.
 - [Revisão D9](modernization-stage-d9-review.md): divisões restantes, remoção DX7/8,
   pipeline, SIMD e avaliação de epoll/kqueue/IOCP.
-- [Triagem por arquivo](source-review.md): 842 registros e 61 análises dirigidas;
+- [Triagem por arquivo](source-review.md): 842 registros e 62 análises dirigidas;
   consultar um arquivo com `python3 tools/review_source_structure.py --file src/caminho.cpp`.
 - [Pipeline de renderização](render-pipeline.md): ordem real, barreiras,
   proprietários e pontos que ainda exigem investigação.

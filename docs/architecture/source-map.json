@@ -31753,7 +31753,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/passes",
-      "loc": 279,
+      "loc": 257,
       "path": "src/render/passes/DirectionalShadowPass.cpp",
       "quoted_includes": [
         {
@@ -31769,7 +31769,7 @@
           ]
         }
       ],
-      "sha256": "04793941f2c989ef56dd38a5035e1cbe2716d632e4dbb76454c5d807948c6e22",
+      "sha256": "b5c55b68375eb274f0fe2b88970b19360e110f853feee76dd26db92733880afa",
       "target_membership": [
         "PristonEngine"
       ]
@@ -32227,7 +32227,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 245,
+      "loc": 251,
       "path": "src/render/scene/RenderMath.cpp",
       "quoted_includes": [
         {
@@ -32237,7 +32237,7 @@
           ]
         }
       ],
-      "sha256": "4bb8e62710c913005627bde3aef4a1f906fc192acfc5da6f894593ef7ba72b3c",
+      "sha256": "51c605126fd1f58c90db7ac72ce34f6beb9434220b0a44a2093cd06e1bae66e0",
       "target_membership": [
         "PristonEngine"
       ]
@@ -32248,7 +32248,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 49,
+      "loc": 59,
       "path": "src/render/scene/RenderMath.h",
       "quoted_includes": [
         {
@@ -32258,7 +32258,7 @@
           ]
         }
       ],
-      "sha256": "5eeaba6ad20ba8beaf2e0d3ab7d8f0b696847023a88e2dbf5593f13efd47a70d",
+      "sha256": "538107aae5f8287f7602cc4232022b442c26ee719eb526fff51954ffe681918b",
       "target_membership": []
     },
     {
@@ -32323,7 +32323,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/scene",
-      "loc": 309,
+      "loc": 310,
       "path": "src/render/scene/RenderSystem.cpp",
       "quoted_includes": [
         {
@@ -32339,7 +32339,7 @@
           ]
         }
       ],
-      "sha256": "464cc981144a73a4fc67bd6f63542986935464a3775713238bbc9f3ae2a4e94c",
+      "sha256": "43535170cceb12a6ecb1f50df69d84dd322c7430977e0ce302c89f2a4d7ac864",
       "target_membership": [
         "PristonEngine"
       ]
@@ -32350,7 +32350,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 273,
+      "loc": 272,
       "path": "src/render/scene/RenderSystem.h",
       "quoted_includes": [
         {
@@ -32402,7 +32402,7 @@
           ]
         }
       ],
-      "sha256": "02a62aa0e458c41374fe2a6dc988bfd66d0899ea70978cc7ca76e36d9087bcee",
+      "sha256": "d67c9d820d58a3af8c61ad2ea3b75b4a9d28e15e37a21c7cbc13747b1cd0d735",
       "target_membership": []
     },
     {

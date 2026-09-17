@@ -752,7 +752,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/backends/opengl/OpenGLVertexArray.cpp](../../src/render/backends/opengl/OpenGLVertexArray.cpp) | 85 | active | PristonEngine | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLVertexArray.h](../../src/render/backends/opengl/OpenGLVertexArray.h) | 27 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/materials/MaterialDescriptor.h](../../src/render/materials/MaterialDescriptor.h) | 61 | header-not-translation-unit |  | render/materials |
-| [src/render/passes/DirectionalShadowPass.cpp](../../src/render/passes/DirectionalShadowPass.cpp) | 279 | active | PristonEngine | render/passes |
+| [src/render/passes/DirectionalShadowPass.cpp](../../src/render/passes/DirectionalShadowPass.cpp) | 257 | active | PristonEngine | render/passes |
 | [src/render/passes/FilterEffectSettings.h](../../src/render/passes/FilterEffectSettings.h) | 15 | header-not-translation-unit |  | render/passes |
 | [src/render/passes/PresentationPass.cpp](../../src/render/passes/PresentationPass.cpp) | 225 | active | PristonEngine | render/passes |
 | [src/render/passes/SceneReplayPass.cpp](../../src/render/passes/SceneReplayPass.cpp) | 100 | active | PristonEngine | render/passes |
@@ -773,12 +773,12 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/scene/ClipVolume.h](../../src/render/scene/ClipVolume.h) | 25 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/DepthVisibility.h](../../src/render/scene/DepthVisibility.h) | 56 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/ProjectedPrimitive.h](../../src/render/scene/ProjectedPrimitive.h) | 80 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/RenderMath.cpp](../../src/render/scene/RenderMath.cpp) | 245 | active | PristonEngine | render/scene |
-| [src/render/scene/RenderMath.h](../../src/render/scene/RenderMath.h) | 49 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/RenderMath.cpp](../../src/render/scene/RenderMath.cpp) | 251 | active | PristonEngine | render/scene |
+| [src/render/scene/RenderMath.h](../../src/render/scene/RenderMath.h) | 59 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/RenderMesh.cpp](../../src/render/scene/RenderMesh.cpp) | 1207 | active | PristonEngine | render/scene |
 | [src/render/scene/RenderMesh.h](../../src/render/scene/RenderMesh.h) | 287 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/RenderSystem.cpp](../../src/render/scene/RenderSystem.cpp) | 309 | active | PristonEngine | render/scene |
-| [src/render/scene/RenderSystem.h](../../src/render/scene/RenderSystem.h) | 273 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/RenderSystem.cpp](../../src/render/scene/RenderSystem.cpp) | 310 | active | PristonEngine | render/scene |
+| [src/render/scene/RenderSystem.h](../../src/render/scene/RenderSystem.h) | 272 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/SceneCommands.cpp](../../src/render/scene/SceneCommands.cpp) | 61 | active | PristonEngine | render/scene |
 | [src/render/scene/SceneCommands.h](../../src/render/scene/SceneCommands.h) | 79 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/ShadowBatchState.cpp](../../src/render/scene/ShadowBatchState.cpp) | 33 | active | PristonEngine | render/scene |

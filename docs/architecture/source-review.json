@@ -51326,16 +51326,16 @@
     },
     {
       "path": "src/render/passes/DirectionalShadowPass.cpp",
-      "loc": 279,
+      "loc": 257,
       "activity": "active",
       "domain_suggestion": "render/passes",
-      "sha256": "04793941f2c989ef56dd38a5035e1cbe2716d632e4dbb76454c5d807948c6e22",
+      "sha256": "b5c55b68375eb274f0fe2b88970b19360e110f853feee76dd26db92733880afa",
       "review_level": "lexical-structural",
       "function_candidates": [
         {
           "symbol": "ModernRenderSystem::UpdateDirectionalShadows",
-          "line": 111,
-          "lines": 152
+          "line": 113,
+          "lines": 128
         },
         {
           "symbol": "ModernRenderSystem::PopulateDirectionalShadowConstants",
@@ -51343,23 +51343,23 @@
           "lines": 32
         },
         {
+          "symbol": "ModernRenderSystem::SetDirectionalShadowFrame",
+          "line": 75,
+          "lines": 20
+        },
+        {
           "symbol": "ModernRenderSystem::CaptureActorShadowSubmission",
           "line": 55,
           "lines": 19
         },
         {
-          "symbol": "ModernRenderSystem::SetDirectionalShadowFrame",
-          "line": 75,
-          "lines": 18
-        },
-        {
           "symbol": "ModernRenderSystem::ActorInsideShadowCascade",
-          "line": 264,
+          "line": 242,
           "lines": 14
         },
         {
           "symbol": "ModernRenderSystem::DirectionalShadowsReady",
-          "line": 101,
+          "line": 103,
           "lines": 9
         },
         {
@@ -51369,7 +51369,7 @@
         },
         {
           "symbol": "ModernRenderSystem::CaptureActorShadow",
-          "line": 94,
+          "line": 96,
           "lines": 6
         }
       ],
@@ -52348,16 +52348,16 @@
     },
     {
       "path": "src/render/scene/RenderMath.cpp",
-      "loc": 245,
+      "loc": 251,
       "activity": "active",
       "domain_suggestion": "render/scene",
-      "sha256": "4bb8e62710c913005627bde3aef4a1f906fc192acfc5da6f894593ef7ba72b3c",
+      "sha256": "51c605126fd1f58c90db7ac72ce34f6beb9434220b0a44a2093cd06e1bae66e0",
       "review_level": "lexical-structural",
       "function_candidates": [
         {
           "symbol": "BuildDirectionalLightViewProjection",
           "line": 174,
-          "lines": 69
+          "lines": 75
         },
         {
           "symbol": "BuildWorldViewProjectionFromLegacyCamera",
@@ -52408,7 +52408,7 @@
         "copy": 1,
         "sync": 0,
         "network_io": 0,
-        "loops": 2
+        "loops": 3
       },
       "disposition": "manter-ate-evidencia",
       "notes": [
@@ -52416,14 +52416,19 @@
         "Distinguir carga/parse do caminho por quadro antes de otimizar alocações/cópias.",
         "Laços são apenas indícios; SIMD exige dados adequados e custo medido, sem alterar regras."
       ],
-      "targeted_review": null
+      "targeted_review": {
+        "extent": "targeted-analysis; not full semantic coverage",
+        "scope": "Projeção direcional e continuidade solar após deslocar e parar o foco",
+        "next_step": "Validar estandarte em GPU real; não atribuir toda mancha ao snapping. Estado por cascata acumula apenas deslocamento real do foco.",
+        "validation": "Regressão antes/depois em ShadowProjectionTests, 43 CTest e sintaxe MinGW; ver shadow-solar-continuity.md."
+      }
     },
     {
       "path": "src/render/scene/RenderMath.h",
-      "loc": 49,
+      "loc": 59,
       "activity": "header-not-translation-unit",
       "domain_suggestion": "render/scene",
-      "sha256": "5eeaba6ad20ba8beaf2e0d3ab7d8f0b696847023a88e2dbf5593f13efd47a70d",
+      "sha256": "538107aae5f8287f7602cc4232022b442c26ee719eb526fff51954ffe681918b",
       "review_level": "lexical-structural",
       "function_candidates": [],
       "signals": {
@@ -52751,26 +52756,26 @@
     },
     {
       "path": "src/render/scene/RenderSystem.cpp",
-      "loc": 309,
+      "loc": 310,
       "activity": "active",
       "domain_suggestion": "render/scene",
-      "sha256": "464cc981144a73a4fc67bd6f63542986935464a3775713238bbc9f3ae2a4e94c",
+      "sha256": "43535170cceb12a6ecb1f50df69d84dd322c7430977e0ce302c89f2a4d7ac864",
       "review_level": "lexical-structural",
       "function_candidates": [
         {
           "symbol": "ModernRenderSystem::EndFrame",
-          "line": 134,
+          "line": 135,
           "lines": 163
         },
         {
           "symbol": "ModernRenderSystem::BeginFrame",
-          "line": 90,
+          "line": 91,
           "lines": 43
         },
         {
           "symbol": "ModernRenderSystem::Shutdown",
           "line": 47,
-          "lines": 34
+          "lines": 35
         },
         {
           "symbol": "ModernRenderSystem::Initialize",
@@ -52779,12 +52784,12 @@
         },
         {
           "symbol": "ModernRenderSystem::ConfigurePostEffects",
-          "line": 298,
+          "line": 299,
           "lines": 10
         },
         {
           "symbol": "ModernRenderSystem::Resize",
-          "line": 82,
+          "line": 83,
           "lines": 7
         }
       ],
@@ -52796,7 +52801,7 @@
         "copy": 0,
         "sync": 0,
         "network_io": 0,
-        "loops": 2
+        "loops": 3
       },
       "disposition": "manter-ate-evidencia",
       "notes": [
@@ -52807,10 +52812,10 @@
     },
     {
       "path": "src/render/scene/RenderSystem.h",
-      "loc": 273,
+      "loc": 272,
       "activity": "header-not-translation-unit",
       "domain_suggestion": "render/scene",
-      "sha256": "02a62aa0e458c41374fe2a6dc988bfd66d0899ea70978cc7ca76e36d9087bcee",
+      "sha256": "d67c9d820d58a3af8c61ad2ea3b75b4a9d28e15e37a21c7cbc13747b1cd0d735",
       "review_level": "lexical-structural",
       "function_candidates": [
         {
