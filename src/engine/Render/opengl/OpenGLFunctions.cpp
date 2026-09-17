@@ -50,6 +50,7 @@ PristonGlGenTexturesFunction PristonGlGenTextures = nullptr;
 PristonGlGenSamplersFunction PristonGlGenSamplers = nullptr;
 PristonGlGenVertexArraysFunction PristonGlGenVertexArrays = nullptr;
 PristonGlGenQueriesFunction PristonGlGenQueries = nullptr;
+PristonGlQueryCounterFunction PristonGlQueryCounter = nullptr;
 PristonGlGetActiveUniformBlockivFunction PristonGlGetActiveUniformBlockiv = nullptr;
 PristonGlGetAttribLocationFunction PristonGlGetAttribLocation = nullptr;
 PristonGlGetErrorFunction PristonGlGetError = nullptr;
@@ -58,6 +59,7 @@ PristonGlGetIntegervFunction PristonGlGetIntegerv = nullptr;
 PristonGlGetProgramInfoLogFunction PristonGlGetProgramInfoLog = nullptr;
 PristonGlGetProgramivFunction PristonGlGetProgramiv = nullptr;
 PristonGlGetQueryObjectuivFunction PristonGlGetQueryObjectuiv = nullptr;
+PristonGlGetQueryObjectui64vFunction PristonGlGetQueryObjectui64v = nullptr;
 PristonGlGetShaderInfoLogFunction PristonGlGetShaderInfoLog = nullptr;
 PristonGlGetShaderivFunction PristonGlGetShaderiv = nullptr;
 PristonGlGetStringFunction PristonGlGetString = nullptr;
@@ -369,6 +371,7 @@ bool InitializeOpenGLFunctions()
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGenQueries");
         return false;
     }
+    PristonGlQueryCounter = reinterpret_cast<PristonGlQueryCounterFunction>(SDL_GL_GetProcAddress("glQueryCounter"));
     PristonGlGetActiveUniformBlockiv = reinterpret_cast<PristonGlGetActiveUniformBlockivFunction>(SDL_GL_GetProcAddress("glGetActiveUniformBlockiv"));
     if (!PristonGlGetActiveUniformBlockiv)
     {
@@ -417,6 +420,7 @@ bool InitializeOpenGLFunctions()
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGetQueryObjectuiv");
         return false;
     }
+    PristonGlGetQueryObjectui64v = reinterpret_cast<PristonGlGetQueryObjectui64vFunction>(SDL_GL_GetProcAddress("glGetQueryObjectui64v"));
     PristonGlGetShaderInfoLog = reinterpret_cast<PristonGlGetShaderInfoLogFunction>(SDL_GL_GetProcAddress("glGetShaderInfoLog"));
     if (!PristonGlGetShaderInfoLog)
     {

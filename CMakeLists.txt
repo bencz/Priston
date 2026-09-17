@@ -105,3 +105,5 @@ if(BUILD_TESTING AND NOT WIN32)
             "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
     endif()
 endif()
+
+include(cmake/StageAMetricsTests.cmake)

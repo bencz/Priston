@@ -11,6 +11,7 @@
 
 #include "Render/RenderMath.h"
 #include "Render/UiDrawList.h"
+#include "Render/profiling/RenderFrameMetrics.h"
 
 #if defined(PRISTON_RENDER_OPENGL)
 
@@ -115,11 +116,13 @@ namespace Render
 				Shutdown();
 				return false;
 			}
+			frameMetrics_.Initialize(backend_, vsync);
 			return true;
 		}
 
 		void Shutdown()
 		{
+			frameMetrics_.Shutdown();
 			stageRenderer_.SetShadowTextures(nullptr);
 			shadowMap_.Shutdown();
 			stageShadowSubmissions_.clear();
@@ -173,6 +176,7 @@ namespace Render
 			statisticsFrameStart_ = std::chrono::steady_clock::now();
 			if(!backend_.BeginFrame())
 				return false;
+			frameMetrics_.BeginFrame();
 			++renderFrameIndex_;
 			projectedPrimitiveRenderer_.BeginFrame(renderFrameIndex_);
 			constexpr std::uint64_t kVisibilityLifetimeFrames = 300;
@@ -183,7 +187,13 @@ namespace Render
 				else
 					it = visibilityFades_.erase(it);
 			}
-			return filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
+			const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
+#if defined(PRISTON_RENDER_OPENGL)
+			frameMetrics_.Conditions(width, height, backend_.SampleCount());
+#else
+			frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
+#endif
+			return ready;
 		}
 
 		void DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
@@ -337,12 +347,17 @@ namespace Render
 
 		void EndFrame(int width, int height)
 		{
+			frameMetrics_.End(GpuProfilePass::World);
 			UpdateDirectionalShadows();
+			frameMetrics_.Begin(GpuProfilePass::Post);
 			filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
 			// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
 			// off — so the HUD sits on top of the 3D + post passes, before Present.
+			frameMetrics_.End(GpuProfilePass::Post);
+			frameMetrics_.Begin(GpuProfilePass::Ui);
 			const std::size_t uiCommands = pendingUi_.commands.size();
 			DrawPendingUi(width, height);
+			frameMetrics_.End(GpuProfilePass::Ui);
 
 			static const bool reportStatistics = std::getenv("PRISTON_RENDER_STATS") != nullptr;
 			if(reportStatistics)
@@ -425,7 +440,19 @@ namespace Render
 					statisticsMaxRenderMs_ = 0.0;
 				}
 			}
+			Profiling::CpuFrameSample measuredCounters;
+			if(frameMetrics_.Enabled())
+			{
+				const auto& measuredStats = stageRenderer_.Statistics();
+				measuredCounters.actors = static_cast<std::uint32_t>(actorSubmissions_);
+				measuredCounters.draws = static_cast<std::uint32_t>(measuredStats.submittedDraws);
+				measuredCounters.triangles = measuredStats.submittedTriangles;
+				measuredCounters.constantBytes = measuredStats.constantBufferBytes;
+				measuredCounters.textureBytes = textureCache_.ResidentBytes();
+			}
+			frameMetrics_.BeforePresent();
 			backend_.EndFrame();
+			frameMetrics_.AfterPresent(statisticsFrameStart_, measuredCounters);
 		}
 
 		// Clears ONLY the depth buffer (passthrough to the backend). Used to draw a
@@ -788,6 +815,9 @@ namespace Render
 					pendingShadowFrame_.lightDirection, pendingShadowFrame_.focus,
 					kShadowCaptureRadius[cascade], kShadowCascadeDepth[cascade],
 					shadowMap_.Resolution(), &shadowSnapOrigin_);
+				const auto measuredPass = static_cast<GpuProfilePass>(
+					static_cast<unsigned int>(GpuProfilePass::Shadow0) + cascade);
+				frameMetrics_.Begin(measuredPass);
 #if defined(PRISTON_RENDER_OPENGL)
 				shadowMap_.BeginCascade(cascade);
 #else
@@ -851,6 +881,7 @@ namespace Render
 				std::copy(matrix, matrix + 16, shadowMatrices_[cascade]);
 				shadowCascadeValid_[cascade] = true;
 				stageRenderer_.RecordShadowCascadeUpdate();
+				frameMetrics_.End(measuredPass);
 			}
 			if(beganShadowPass)
 			{
@@ -889,6 +920,7 @@ namespace Render
 			pendingUi_.Clear();
 		}
 
+		Profiling::RenderFrameMetrics frameMetrics_;
 		ModernRenderBackend backend_;
 		ModernFilterEffect filterEffect_;
 		ModernStageRenderer stageRenderer_;

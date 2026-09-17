@@ -1,0 +1,61 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string>
+
+namespace Priston::Render::Profiling
+{
+// All durations are milliseconds. frameId belongs to the frame that produced
+// the work, rather than the frame in which a delayed GPU query became ready.
+struct CpuFrameSample
+{
+    std::uint64_t frameId = 0;
+    double simulationMs = 0.0;
+    double submitMs = 0.0;
+    double presentMs = 0.0;
+    double frameIntervalMs = 0.0;
+    // Draw-time actor-resource submissions. This is not a count of unique
+    // visible gameplay entities: an actor may submit more than once.
+    std::uint32_t actors = 0;
+    std::uint32_t draws = 0;
+    std::uint64_t triangles = 0;
+    std::uint64_t constantBytes = 0;
+    std::uint64_t textureBytes = 0;
+};
+
+enum class GpuPass : std::size_t
+{
+    World,
+    Shadow0,
+    Shadow1,
+    Shadow2,
+    Post,
+    Ui,
+    Count
+};
+
+using GpuPassTimes = std::array<double, static_cast<std::size_t>(GpuPass::Count)>;
+
+// An opt-in asynchronous CSV writer. The PRISTON_FRAME_METRICS environment
+// variable supplies its output path; no game behaviour changes when it is unset.
+class FrameMetricsRecorder
+{
+public:
+    FrameMetricsRecorder();
+    ~FrameMetricsRecorder();
+    FrameMetricsRecorder(const FrameMetricsRecorder&) = delete;
+    FrameMetricsRecorder& operator=(const FrameMetricsRecorder&) = delete;
+
+    bool Enabled() const;
+    void WriteMetadata(const char* key, const char* value);
+    void WriteCpu(const CpuFrameSample& sample);
+    void WriteGpu(std::uint64_t frameId, const GpuPassTimes& passMs, bool valid);
+    void Flush();
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+}

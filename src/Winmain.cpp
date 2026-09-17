@@ -13,6 +13,7 @@
 #include "smLib3d/smd3d.h"
 #include "Render/RenderMesh.h"
 #include "Render/RenderMath.h"
+#include "Render/profiling/GameFrameTiming.h"
 #include "smwsock.h"
 #include "smreg.h"
 
@@ -2405,6 +2406,7 @@ void PlayD3D()
 			break;
 
 		FrameSkipTimer = AdvanceSimulationDeadline(FrameSkipTimer);
+		Priston::Render::Profiling::SimulationTimingScope simulationTiming;
 
 		switch( GameMode ) 
 		{

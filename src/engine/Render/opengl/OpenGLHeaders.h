@@ -193,6 +193,10 @@ using PristonGlGenQueriesFunction = void (APIENTRYP)(GLsizei n, GLuint *ids);
 extern PristonGlGenQueriesFunction PristonGlGenQueries;
 #define glGenQueries PristonGlGenQueries
 
+using PristonGlQueryCounterFunction = void (APIENTRYP)(GLuint id, GLenum target);
+extern PristonGlQueryCounterFunction PristonGlQueryCounter;
+#define glQueryCounter PristonGlQueryCounter
+
 using PristonGlGetAttribLocationFunction = GLint (APIENTRYP)(GLuint program, const GLchar *name);
 extern PristonGlGetAttribLocationFunction PristonGlGetAttribLocation;
 #define glGetAttribLocation PristonGlGetAttribLocation
@@ -224,6 +228,10 @@ extern PristonGlGetProgramivFunction PristonGlGetProgramiv;
 using PristonGlGetQueryObjectuivFunction = void (APIENTRYP)(GLuint id, GLenum pname, GLuint *params);
 extern PristonGlGetQueryObjectuivFunction PristonGlGetQueryObjectuiv;
 #define glGetQueryObjectuiv PristonGlGetQueryObjectuiv
+
+using PristonGlGetQueryObjectui64vFunction = void (APIENTRYP)(GLuint id, GLenum pname, GLuint64 *params);
+extern PristonGlGetQueryObjectui64vFunction PristonGlGetQueryObjectui64v;
+#define glGetQueryObjectui64v PristonGlGetQueryObjectui64v
 
 using PristonGlGetShaderInfoLogFunction = void (APIENTRYP)(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog);
 extern PristonGlGetShaderInfoLogFunction PristonGlGetShaderInfoLog;

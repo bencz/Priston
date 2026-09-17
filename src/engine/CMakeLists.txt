@@ -14,6 +14,7 @@ file(GLOB PRISTON_SMLIB_SOURCES CONFIGURE_DEPENDS
 
 add_library(PristonEngine STATIC
     ${PRISTON_SMLIB_SOURCES}
+    Render/profiling/FrameMetrics.cpp
     Render/CaptureImage.cpp
     Render/GameFilterEffect.cpp
     Render/GameRenderDevice.cpp
@@ -21,6 +22,10 @@ add_library(PristonEngine STATIC
     Render/RenderMath.cpp
     Render/RenderMesh.cpp
     Render/UiBitmapFont.cpp)
+
+target_compile_definitions(PristonEngine PUBLIC
+    PRISTON_METRICS_COMPILER="${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
+    PRISTON_METRICS_BUILD_TYPE="$<CONFIG>")
 
 target_include_directories(PristonEngine PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -45,6 +50,7 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
         PRISTON_RENDER_OPENGL=1
         SDL_MAIN_HANDLED=1)
     target_sources(PristonEngine PRIVATE
+        Render/opengl/OpenGLGpuFrameProfiler.cpp
         Render/opengl/OpenGLFunctions.cpp
         Render/opengl/OpenGLActorResources.cpp
         Render/opengl/OpenGLFilterEffect.cpp
@@ -65,6 +71,7 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
 elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     target_compile_definitions(PristonEngine PUBLIC PRISTON_RENDER_D3D11=1)
     target_sources(PristonEngine PRIVATE
+        Render/d3d/D3D11GpuFrameProfiler.cpp
         Render/d3d/D3D11ActorResources.cpp
         Render/d3d/D3D11FilterEffect.cpp
         Render/d3d/D3D11Mesh.cpp
