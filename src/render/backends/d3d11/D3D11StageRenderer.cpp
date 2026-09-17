@@ -1,4 +1,5 @@
 #include "render/backends/d3d11/D3D11StageRenderer.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 #include "priston_render_shaders.h"
 
 #include <cstddef>
@@ -663,6 +664,7 @@ namespace Render
 				statistics_.pointLightsSelected += SelectBatchPointLights(
 					frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+				ConfigureShadowReceiver(BatchBlendMode(batch), constants, drawConstants);
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 				if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
 					continue;
@@ -713,6 +715,7 @@ namespace Render
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
 					++statistics_.textureBindings;
+					ConfigureShadowReceiver(BlendMode::Alpha, constants, drawConstants);
 					if(!UpdateStageConstants(context, drawConstants))
 						return;
 					++statistics_.submittedDraws;
@@ -842,6 +845,7 @@ namespace Render
 
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+				ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 				if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
 					continue;
@@ -892,6 +896,7 @@ namespace Render
 					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
 					memcpy(lastViews, views, sizeof(views));
 					++statistics_.textureBindings;
+					ConfigureShadowReceiver(BlendMode::Alpha, actorConstants, drawConstants);
 					if(!UpdateStageConstants(context, drawConstants))
 						return;
 					++statistics_.submittedDraws;
@@ -973,7 +978,7 @@ namespace Render
 		{
 			const ShadowBatchState &shadowBatch = shadowBatches[index];
 			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchWritesDepth(batch) ||
+			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch) ||
 				!clipVolume.Intersects(batch))
 				continue;
 
@@ -1087,7 +1092,7 @@ namespace Render
 		{
 			const ShadowBatchState &shadowBatch = shadowBatches[index];
 			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchWritesDepth(batch))
+			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch))
 				continue;
 			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
 				? &(*batchTextures)[index] : nullptr;

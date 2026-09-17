@@ -1,0 +1,89 @@
+# Modernization progress and current priorities
+
+The approved plan in the user's local `PLANO.MD` remains the scope. This status
+distinguishes delivered foundations from unfinished performance work. Gameplay,
+14 ms simulation cadence, mixed client/server conditionals and disk/wire layouts
+remain protected. Rendering quality improvements do not authorize game-rule edits.
+Work now proceeds without sub-agents, as requested.
+
+| Area | Delivered | Remaining |
+| --- | --- | --- |
+| A: evidence | CPU/async GPU CSV, F9 CPU/GPU diagnostics, regression fixtures | Deterministic full-scene playback, representative 100-actor route and 1% lows, detailed world workload attribution |
+| B: memory/x64 | Initial ownership and fixed-layout corrections documented in stage B | Complete remaining asset/network/persistence boundary audit |
+| C: presentation | One pacing policy, immutable world/resources, ordered replay, current-frame shadows with explicit fallback | Remove unnecessary barriers, improve capture cost, broader pass planning; this is a backlog, not a reason to postpone D |
+| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections | Reported Ricarten wall waves; shader cost, coverage/overdraw, light selection and per-cascade visibility |
+| E: submission/SIMD | Prepared clip planes, equivalent constant reuse, persistent VAO layouts | Measured buffer streaming and state batching, consolidated SIMD dispatch |
+| Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
+
+Organization happens alongside the owning subsystem, not after every optimization.
+Do not create empty directories or move large files without identifying resource
+owners, shared client/server compilation and compatibility boundaries. Network
+reactors and game-domain moves remain separate branches from rendering fixes.
+
+## Performance priority after the gameplay captures
+
+At 1920x1011 MSAA 8x, the supplied F9 sample reports GPU spans of 26.70 ms/frame,
+24.16 ms/world, 1.29 ms for the three shadow-map updates and 1.21 ms/UI.
+The target of 144 FPS corresponds to 6.94 ms/frame; it is **not achieved**.
+Spans can contain pipeline idle intervals. Shadow sampling is inside world,
+separate from generating the three maps. An isolated VAO benchmark cannot justify
+a game FPS claim, and disabling VSync is not itself a rendering optimization.
+
+After D1 was rebuilt, another gameplay view reached 135.7 FPS (GPU frame 3.43 ms,
+world 1.55 ms, CPU submission 3.08 ms, Present 4.00 ms), still at MSAA 8x. The user
+reports 100–140 FPS varying with actor population. Scenes differ, so this is not
+a controlled speedup ratio. The next measurement must separate animation/pose
+preparation, palette uploads, equipment draws and presentation waits. Neither
+100-actor 1% lows nor stable 144 FPS has been demonstrated.
+
+1. D1 eliminates a confirmed full-screen CPU bitmap upload in the Linux text
+   bridge and corrects double application/casting by multiplicative shadow masks.
+2. Attribute the remaining world cost: static/skinned draws, projected effects,
+   screen barriers, shading and uploads. Compare the same camera/time/entities
+   with F9 on/off and CSV captures. Do not infer a compositor cap from Present.
+3. Benchmark material shader variants, including no-alpha-test and bounded
+   texture-stage variants, preserving every authored operation, alpha, fog and
+   interpolation rule. Current generic shaders carry eight UV stages plus
+   centered gradients; not every material needs all of them. Hypothesis only.
+4. Improve visibility before palette/texture preparation where bounds are valid;
+   preserve conservative animated bounds and independently evaluate off-camera
+   shadow casters. Consider smaller spatial ranges without reordering translucent
+   triangles or changing authored material order. Current batch culling exists.
+5. Reproduce the wall waves with slope, sun movement, overlapping receivers and
+   cascade transitions before changing bias/filtering. Keep 3072² cascades and
+   MSAA 8x while establishing the reference; no hidden quality reduction.
+6. Revisit buffer streaming only with equivalent scene evidence. The earlier
+   range-based UBO experiment regressed on this GPU; persistent mapping/fences
+   must establish benefit and correct lifetime before replacement.
+
+## Read-only TestEngine comparison
+
+Inspected `TestEngine/Engine/Render/{RenderTypes.h,RenderMesh.cpp}`, its
+`opengl/OpenGLStageRenderer.cpp`, `Source/Scene/GameScene.cpp` documentation and
+the receiver/cascade fixture in `Tests/RegressionTests.cpp`. No TestEngine file
+was changed or imported wholesale.
+
+Both renderers already reject bounded batches against camera/cascade frusta and
+use 512-unit opaque material cells. The client prepares the clip planes once;
+unknown animated bounds remain conservative. The real stage files contain mostly
+alpha-blended materials, so opaque-only cell subdivision does not cover every
+material. Camera visibility must not become a shadow-caster visibility list.
+
+TestEngine's material fragment path has one legacy UV/color texture plus explicit
+PBR maps, directional/ambient lighting and optional point shadows. The client's
+generic path preserves eight legacy texture operations and authored vertex
+diffuse/specular, plus fog and compatibility effects. TestEngine applies shadows
+to direct lighting; the client modulates legacy prelit color. These workloads and
+lighting contracts differ; the experiment's high FPS does not establish parity.
+Its independent day/night and 60 Hz gameplay host cannot replace the live client's
+server-authoritative environment and 14 ms simulation.
+
+The four supplied wall crops contain tens of thousands of changing pixels, not
+identical screenshots. The stage material audit found no Shadow/InverseShadow
+blend materials in the two base SMDs: Ricarten has 341 Alpha + 1 Additive material;
+forest has 751 Alpha + 1 Additive. D1's mask correction is therefore not claimed
+to explain all wall waves. Stage objects/actors are separate resources, and
+receiver self-shadowing/overlapping geometry still require scene evidence.
+
+See [C9](modernization-stage-c9.md) and [D1](modernization-stage-d1.md) for measured
+changes, validation and outstanding visual checks.

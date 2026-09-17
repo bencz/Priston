@@ -1,5 +1,10 @@
 # Modernização do renderer
 
+O estado por etapa e as prioridades verificadas estão no
+[mapa de progresso](modernization-progress.md). As tabelas históricas e a
+arquitetura alvo abaixo não significam que cada técnica já esteja implementada.
+O trabalho atual está na etapa D, após os incrementos de apresentação C1–C9.
+
 ## Decisão
 
 O renderer final não deve ser uma cópia do fluxo atual nem do `TestEngine`.
