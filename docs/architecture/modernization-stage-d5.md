@@ -3,7 +3,8 @@
 Branch: `modernization/stage-d5-game-domains`, baseada na D4 (`a10308f`).
 Esta entrega continua a estrutura do [PLANO.MD](../../PLANO.MD). A numeração D5
 identifica o incremento; não significa que todas as tarefas de sombras ou de
-organização já terminaram. D4 e D5 aguardam aprovação para integração à main.
+organização já terminaram. D4 e D5 foram aprovadas pelo usuário e integradas/publicadas na main
+pelo merge `9c1aec0`.
 
 ## Estrutura entregue
 

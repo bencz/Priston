@@ -10,10 +10,10 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
   de includes. Cobre `src/` e `Shared/`, sem TestEngine, OriginalSource ou SDKs.
 - [Pipeline de renderização](render-pipeline.md): ordem real, barreiras,
   proprietários e pontos que ainda exigem investigação.
-- [Progresso das etapas](modernization-progress.md) [extração D4](modernization-stage-d4.md) e [organização D5](modernization-stage-d5.md).
+- [Progresso das etapas](modernization-progress.md) [extração D4](modernization-stage-d4.md) e [organização D5](modernization-stage-d5.md) e [atores D6](modernization-stage-d6.md).
 
-O índice contém 806 arquivos nesta etapa: 273 unidades de compilação presentes
-no build Linux/OpenGL, 34 ausentes dessa configuração, 474 headers e 25 shaders.
+O índice contém 818 arquivos nesta etapa: 282 unidades de compilação presentes
+no build Linux/OpenGL, 34 ausentes dessa configuração, 477 headers e 25 shaders.
 Ausência do compile database **não significa código morto**: D3D11, outros
 sistemas operacionais e opções desabilitadas aparecem nessa categoria.
 Headers não são classificados como inativos. Includes são indícios lexicais,
@@ -61,9 +61,10 @@ não elimina automaticamente os chamadores da fachada de estados DX7/8 em
 | presentation/ui | `GameHud`, `RenderDebugOverlay`, `UiBitmapFont`; produtores em `presentation/ui/{login,help,party,text}` | HUD/labels/retratos; parte dos produtores ainda escreve estado de jogo e precisa ser auditada |
 | presentation/effects | `presentation/effects`, `Particle.cpp`, `makeshadow.cpp` | Efeitos e composição, com duração/cadência autoradas; Particle/makeshadow ainda na raiz |
 | presentation/audio | `presentation/audio/voice`, `Sound/`, `effectsnd.cpp` | Recursos e apresentação de áudio; migração física pendente |
-| game/actors e world | `game/actors/character.cpp`, `game/world/field.cpp`, `game/world/fields`, `playmain.cpp`, `playsub.cpp`, `ActionGame.cpp` | Entidades, mapa, relógio e simulação; possuem trechos de apresentação misturados |
+| presentation/actors | `ActorRender.cpp`, `ActorEffects.cpp`; barras em `presentation/ui/ActorHud.cpp` | Métodos de apresentação de smCHAR; chamadas e efeitos sobre estado preservados |
+| game/actors e world | `game/actors/{character,ActorLoading,ActorLifecycle,ActorEquipment,ActorMovement,ActorAnimation}.cpp`, `game/world/field.cpp`, `game/world/fields`, `playmain.cpp`, `playsub.cpp`, `ActionGame.cpp` | Entidades, mapa, relógio e simulação; possuem trechos de apresentação misturados |
 | game/combat e skills | `Damage.cpp`, `game/skills/{SkillSub,sinSkill}`, `game/skills/classes`, `Server/Svr_Damge.cpp` | Regras preservadas; não reorganizar decisões durante otimização gráfica |
-| game/items, quests, social | `game/items`, `game/quests`, `game/social/{clan,trade}`, Server/PartySever e trechos de netplay/OnSever | Regras/UI/despacho misturados; separar por ownership com mapa de símbolos |
+| game/items, quests, social | `game/items` (inclui `WorldItem.cpp` para scITEM), `game/quests`, `game/social/{clan,trade}`, Server/PartySever e trechos de netplay/OnSever | Regras/UI/despacho misturados; separar por ownership com mapa de símbolos |
 | network/transport | `smwsock.cpp`, `AreaServer.cpp`, `platform/win32_compat/Winsock.cpp`, `WinInt` | Conexões, buffers e workers; epoll/IOCP ainda não entregues |
 | network/protocol e dispatch | `smPacket.h`, `netplay.cpp`, `Server/OnSever.cpp` | Layout/opcodes e despacho no ponto existente; não deduzir cliente/servidor pelo diretório |
 | persistence | `Server/database`, `record.cpp`, `Server/gameSQL.cpp`, serialização | Repositórios, fila de persistência e formatos de registro |
@@ -79,7 +80,7 @@ quando houver estado e vida útil próprios, sem embrulhar as mesmas globais.
 | Arquivo | Linhas aproximadas | Fronteira a auditar antes de extrair |
 | --- | ---: | --- |
 | `Server/OnSever.cpp` | 36155 | Bootstrap/sessões/despacho/persistência/mundo; preservar sequência dos handlers |
-| `game/actors/character.cpp` | ~15725 | Recursos restantes, ciclo de vida, movimento/animação, desenho/equipamentos |
+| `game/actors/character.cpp` | 11722 após D6 | Main, combate, skills e replicação; recursos/ciclo de vida/movimento/animação/desenho já extraídos |
 | `presentation/effects/HoEffect.cpp` | 13814 | Ownership dos efeitos, atualização e produtores de comandos gráficos |
 | `netplay.cpp` | 12569 | Enquadramento/despacho e handlers por domínio, mantendo opcodes e ordem |
 | `game/items/sinInvenTory.cpp` | 10902 | Estado/regras do inventário versus desenho/entrada |
@@ -88,7 +89,8 @@ quando houver estado e vida útil próprios, sem embrulhar as mesmas globais.
 | `compat/render/GameRenderDevice.cpp` | consultar índice | Superfícies/fontes/tradução de estados e ponte para cena; migrar chamadores antes de remover interfaces |
 
 As definições fixas de mapas já estão separadas em `game/world/fields`, e os
-handlers das oito classes em `game/skills/classes`. O estado de atores continua
+handlers das oito classes em `game/skills/classes`. A D6 separa nove blocos de
+atores/itens/apresentação sem alterar a interface smCHAR. O estado de atores continua
 compartilhado; modelos/monstros individuais vêm dos dados, sem cpp por nome.
 
 Antes de mexer em um símbolo: localizar chamadores com `rg`, conferir o target
