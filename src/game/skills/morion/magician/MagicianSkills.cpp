@@ -1,5 +1,5 @@
 #include "app/sinLinkHeader.h"
-#include "game/skills/classes/MagicianSkills.h"
+#include "game/skills/morion/magician/MagicianSkills.h"
 
 int F_Agony()
 {

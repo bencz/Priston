@@ -1,7 +1,7 @@
-#include "game/skills/classes/KnightSkills.h"
-#include "game/skills/classes/AtalantaSkills.h"
-#include "game/skills/classes/PriestessSkills.h"
-#include "game/skills/classes/MagicianSkills.h"
+#include "game/skills/morion/knight/KnightSkills.h"
+#include "game/skills/morion/atalanta/AtalantaSkills.h"
+#include "game/skills/morion/priestess/PriestessSkills.h"
+#include "game/skills/morion/magician/MagicianSkills.h"
 
 /*----------------------------------------------------------------------------*
 *	ÆÄÀÏ¸í :  Morayion.h	

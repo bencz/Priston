@@ -1,0 +1,183 @@
+{
+  "base_commit": "d4d85e3",
+  "mapping": {
+    "src/game/skills/classes/MechanicianSkills.cpp": "src/game/skills/tempskron/mechanician/MechanicianSkills.cpp",
+    "src/game/skills/classes/MechanicianSkills.h": "src/game/skills/tempskron/mechanician/MechanicianSkills.h",
+    "src/game/skills/classes/FighterSkills.cpp": "src/game/skills/tempskron/fighter/FighterSkills.cpp",
+    "src/game/skills/classes/FighterSkills.h": "src/game/skills/tempskron/fighter/FighterSkills.h",
+    "src/game/skills/classes/PikemanSkills.cpp": "src/game/skills/tempskron/pikeman/PikemanSkills.cpp",
+    "src/game/skills/classes/PikemanSkills.h": "src/game/skills/tempskron/pikeman/PikemanSkills.h",
+    "src/game/skills/classes/ArcherSkills.cpp": "src/game/skills/tempskron/archer/ArcherSkills.cpp",
+    "src/game/skills/classes/ArcherSkills.h": "src/game/skills/tempskron/archer/ArcherSkills.h",
+    "src/game/skills/classes/KnightSkills.cpp": "src/game/skills/morion/knight/KnightSkills.cpp",
+    "src/game/skills/classes/KnightSkills.h": "src/game/skills/morion/knight/KnightSkills.h",
+    "src/game/skills/classes/AtalantaSkills.cpp": "src/game/skills/morion/atalanta/AtalantaSkills.cpp",
+    "src/game/skills/classes/AtalantaSkills.h": "src/game/skills/morion/atalanta/AtalantaSkills.h",
+    "src/game/skills/classes/PriestessSkills.cpp": "src/game/skills/morion/priestess/PriestessSkills.cpp",
+    "src/game/skills/classes/PriestessSkills.h": "src/game/skills/morion/priestess/PriestessSkills.h",
+    "src/game/skills/classes/MagicianSkills.cpp": "src/game/skills/morion/magician/MagicianSkills.cpp",
+    "src/game/skills/classes/MagicianSkills.h": "src/game/skills/morion/magician/MagicianSkills.h",
+    "src/game/skills/handlers/Tempskron.h": "src/game/skills/tempskron/TempskronSkills.h",
+    "src/game/skills/handlers/Morayion.h": "src/game/skills/morion/MorionSkills.h",
+    "src/game/skills/handlers/Tempskron.cpp": "src/game/skills/shared/SkillUseState.cpp",
+    "src/game/skills/handlers/Morayion.cpp": "src/game/skills/shared/ContinuousSkills.cpp",
+    "src/game/skills/handlers/SkillUseState.h": "src/game/skills/shared/SkillUseState.h",
+    "src/game/skills/ActorSkillActivation.cpp": "src/game/skills/shared/ActorSkillActivation.cpp",
+    "src/game/skills/ActorSkillEvents.cpp": "src/game/skills/shared/ActorSkillEvents.cpp",
+    "src/game/skills/MonsterSkillExecution.cpp": "src/game/skills/monsters/MonsterSkillExecution.cpp"
+  },
+  "files": [
+    {
+      "source": "src/game/skills/ActorSkillActivation.cpp",
+      "destination": "src/game/skills/shared/ActorSkillActivation.cpp",
+      "before_sha256": "5b20a57a3152f81b0be7defddd31bea8a681c40a95f6cf7ab4caf6466018c5e3",
+      "after_sha256": "5b20a57a3152f81b0be7defddd31bea8a681c40a95f6cf7ab4caf6466018c5e3"
+    },
+    {
+      "source": "src/game/skills/ActorSkillEvents.cpp",
+      "destination": "src/game/skills/shared/ActorSkillEvents.cpp",
+      "before_sha256": "befaa378ccc517e54c58c21305675a8063c037eed169c4382f09acc676dc1432",
+      "after_sha256": "befaa378ccc517e54c58c21305675a8063c037eed169c4382f09acc676dc1432"
+    },
+    {
+      "source": "src/game/skills/MonsterSkillExecution.cpp",
+      "destination": "src/game/skills/monsters/MonsterSkillExecution.cpp",
+      "before_sha256": "b0fc979bb006bb6a6b3602d469022f724bbcc55ff5a939b527483ec105466221",
+      "after_sha256": "b0fc979bb006bb6a6b3602d469022f724bbcc55ff5a939b527483ec105466221"
+    },
+    {
+      "source": "src/game/skills/classes/ArcherSkills.cpp",
+      "destination": "src/game/skills/tempskron/archer/ArcherSkills.cpp",
+      "before_sha256": "bc1546ca618fb8d2fe67520ce252a6160d168dccfbe8a61f979ea746cc9006c9",
+      "after_sha256": "cf82cef25ca2e392b03cf85624e90f11d84fab0106dc53c45bf60904e146d4e8"
+    },
+    {
+      "source": "src/game/skills/classes/AtalantaSkills.cpp",
+      "destination": "src/game/skills/morion/atalanta/AtalantaSkills.cpp",
+      "before_sha256": "7b9a9160dba948ec9b1b9bed3e467d7e569a4c05a389cd773127181340e1249a",
+      "after_sha256": "3820bd16aaf9f98c09075b2adc0fdc5480368777e5ddb26daf10d9b091748f94"
+    },
+    {
+      "source": "src/game/skills/classes/FighterSkills.cpp",
+      "destination": "src/game/skills/tempskron/fighter/FighterSkills.cpp",
+      "before_sha256": "19bf27510a44d0f051b9235c531495b62dd9a8050c4e326d1b5b2ef3792639f8",
+      "after_sha256": "483091d9bd80df2a8adbf1dcdabb9298ac9e4e99d955cd83fac86475c8a8cb0e"
+    },
+    {
+      "source": "src/game/skills/classes/KnightSkills.cpp",
+      "destination": "src/game/skills/morion/knight/KnightSkills.cpp",
+      "before_sha256": "4c2371878f2ff7151ed767afdbbb12f1d2b81d96908df535f42f7be619e9fbb8",
+      "after_sha256": "5cb06445a8151e8f5b314a311fda3d5792c997cdf64c70bb3c53bb971917d848"
+    },
+    {
+      "source": "src/game/skills/classes/MagicianSkills.cpp",
+      "destination": "src/game/skills/morion/magician/MagicianSkills.cpp",
+      "before_sha256": "c97a1b5d1c18fdaefbaf5ba8e6de9bcbd19a1c6fee617ebbcdbc7c389a3ad0d1",
+      "after_sha256": "3315b36a5d6fff855491455fb7cfb1dd75a371b4cf1cf4bc20206629e9c24ea3"
+    },
+    {
+      "source": "src/game/skills/classes/MechanicianSkills.cpp",
+      "destination": "src/game/skills/tempskron/mechanician/MechanicianSkills.cpp",
+      "before_sha256": "e3bca02f1a30226dd2fce41d1605838ecda0da40fc50a2ed6ca4d77837beff9c",
+      "after_sha256": "538f3c7200e5185c406d08db1e7811b30fcffa317033833e03fa61c98ab6636f"
+    },
+    {
+      "source": "src/game/skills/classes/PikemanSkills.cpp",
+      "destination": "src/game/skills/tempskron/pikeman/PikemanSkills.cpp",
+      "before_sha256": "4908ed2d4acdd022e6681a4ef93833056185d66d57c6efd4aa253ef050509fd4",
+      "after_sha256": "ae73b6ce43700b412d586362a254f0d4610bbaaf15f000b01ba003db1773ab5a"
+    },
+    {
+      "source": "src/game/skills/classes/PriestessSkills.cpp",
+      "destination": "src/game/skills/morion/priestess/PriestessSkills.cpp",
+      "before_sha256": "107dafd22c8cde66c41a0f8653acdf150e45396505abac938f73cdec8755dda7",
+      "after_sha256": "78070647019cabaef938fbc18f9735551a5eeda9fb49669574d4d6d1b07d0fbf"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/shared/ContinuousSkills.cpp",
+      "before_sha256": "4ba5491648a7ca146f03b4515ba3271ff16bf9c39a3a74dbb5f883838c2222e3",
+      "after_sha256": "4ba5491648a7ca146f03b4515ba3271ff16bf9c39a3a74dbb5f883838c2222e3"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/shared/SkillUseState.cpp",
+      "before_sha256": "8d8313714f9ca732a1d34f98af4193630b35a8f1b67c76ac3e6bbc8537e214b2",
+      "after_sha256": "8d8313714f9ca732a1d34f98af4193630b35a8f1b67c76ac3e6bbc8537e214b2"
+    },
+    {
+      "source": "src/app/sinLinkHeader.h",
+      "destination": "src/app/sinLinkHeader.h",
+      "before_sha256": "42c6487f9e39cae42e16982f627d19b66e1a34a3b62ab21af32477fcdf412a56",
+      "after_sha256": "5d86ebadbfa0ea9d91167d6c50bdd1f3788f076023ae951c63b4cdd806eb0845"
+    },
+    {
+      "source": "src/game/skills/classes/ArcherSkills.h",
+      "destination": "src/game/skills/tempskron/archer/ArcherSkills.h",
+      "before_sha256": "be02c55fd7710ceb04af38a529c46a5d9fd3608bf38f8a9eb1cabef79b1cab9b",
+      "after_sha256": "be02c55fd7710ceb04af38a529c46a5d9fd3608bf38f8a9eb1cabef79b1cab9b"
+    },
+    {
+      "source": "src/game/skills/classes/AtalantaSkills.h",
+      "destination": "src/game/skills/morion/atalanta/AtalantaSkills.h",
+      "before_sha256": "fddc8d43749a2ede623f5f3edb0aa7b2e0ee60415077650130927c3542acc6a5",
+      "after_sha256": "fddc8d43749a2ede623f5f3edb0aa7b2e0ee60415077650130927c3542acc6a5"
+    },
+    {
+      "source": "src/game/skills/classes/FighterSkills.h",
+      "destination": "src/game/skills/tempskron/fighter/FighterSkills.h",
+      "before_sha256": "1fe5ef4f3df9b879b74b8958706492ccacaa3a26a0b2fc3819a2feab1e326979",
+      "after_sha256": "1fe5ef4f3df9b879b74b8958706492ccacaa3a26a0b2fc3819a2feab1e326979"
+    },
+    {
+      "source": "src/game/skills/classes/KnightSkills.h",
+      "destination": "src/game/skills/morion/knight/KnightSkills.h",
+      "before_sha256": "0199d1ebcede3f9a1db727d678439a5d2d970e57b445166489d2023e7b7bfbbc",
+      "after_sha256": "0199d1ebcede3f9a1db727d678439a5d2d970e57b445166489d2023e7b7bfbbc"
+    },
+    {
+      "source": "src/game/skills/classes/MagicianSkills.h",
+      "destination": "src/game/skills/morion/magician/MagicianSkills.h",
+      "before_sha256": "e93ef6449b2dea8a992ad2db53992b45f6b418cd214af0bd9f4ecb3cc43f3be6",
+      "after_sha256": "e93ef6449b2dea8a992ad2db53992b45f6b418cd214af0bd9f4ecb3cc43f3be6"
+    },
+    {
+      "source": "src/game/skills/classes/MechanicianSkills.h",
+      "destination": "src/game/skills/tempskron/mechanician/MechanicianSkills.h",
+      "before_sha256": "3f80bd3eb29441852044a4408685cc6f38d6105caf6dd84007133deb12ce5e2b",
+      "after_sha256": "3f80bd3eb29441852044a4408685cc6f38d6105caf6dd84007133deb12ce5e2b"
+    },
+    {
+      "source": "src/game/skills/classes/PikemanSkills.h",
+      "destination": "src/game/skills/tempskron/pikeman/PikemanSkills.h",
+      "before_sha256": "be0fbea92588ebb948f11f557ad798cc2c0bd0d0ea075c1326da18821719e112",
+      "after_sha256": "be0fbea92588ebb948f11f557ad798cc2c0bd0d0ea075c1326da18821719e112"
+    },
+    {
+      "source": "src/game/skills/classes/PriestessSkills.h",
+      "destination": "src/game/skills/morion/priestess/PriestessSkills.h",
+      "before_sha256": "5142743ab73d7a252b877367ba01414127db39c792758a4d6ab029182273d4a0",
+      "after_sha256": "5142743ab73d7a252b877367ba01414127db39c792758a4d6ab029182273d4a0"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.h",
+      "destination": "src/game/skills/morion/MorionSkills.h",
+      "before_sha256": "1544e7d6ca80ea8379afa016bdb652b54e811bdc0e472773ea0ccf9feb294d92",
+      "after_sha256": "2482b14d7f19b1382bb83a409b406373f6ab504b89779e0598c604e125ccdd6f"
+    },
+    {
+      "source": "src/game/skills/handlers/SkillUseState.h",
+      "destination": "src/game/skills/shared/SkillUseState.h",
+      "before_sha256": "a496fdd7f599b90c78a77b461bf926904de5c33e9d9a1c97a1272d6c643cd51b",
+      "after_sha256": "900fc051ded1822206030329f0cc8df3bca8087c6480bc33434b3a56f60c8938",
+      "comment_update": "Storage-owner filename follows the source rename; declarations unchanged."
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.h",
+      "destination": "src/game/skills/tempskron/TempskronSkills.h",
+      "before_sha256": "01a706446183d68f88a9dac58102f3d00f73ca57df5c3f57b8eff7ad5ea7afe0",
+      "after_sha256": "86b7637fef13cea4b17fb3df59f5b1658de8faa85ea2d1f19707c3d99a9210d0"
+    }
+  ],
+  "verification": "Source changes are include paths only, plus one storage-owner filename in a comment; all C++ declarations, bodies and data are preserved."
+}

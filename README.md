@@ -27,7 +27,9 @@ packet-by-packet network protocol migration.
 Start with the [current code map](docs/architecture/code-map.md), the
 [render pipeline](docs/architecture/render-pipeline.md) and
 [modernization progress](docs/architecture/modernization-progress.md).
-The game and mesh C++ targets use explicit source lists. The bundled DX8 SDK (`Dependency/`)
+The game and mesh C++ targets use explicit CMake source lists. The obsolete
+`runmap3d.sln`, `.vcproj`, `.vcxproj` and `.filters` projects were removed; use
+`CMakeLists.txt` and the presets below for both platforms. The bundled DX8 SDK (`Dependency/`)
 was removed and is not required; migration of remaining graphics-adapter calls
 is tracked separately.
 

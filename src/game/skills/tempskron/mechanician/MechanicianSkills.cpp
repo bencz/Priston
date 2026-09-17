@@ -1,7 +1,7 @@
 #include "app/sinLinkHeader.h"
-#include "game/skills/handlers/SkillUseState.h"
+#include "game/skills/shared/SkillUseState.h"
 #include "game/world/field.h"
-#include "game/skills/classes/MechanicianSkills.h"
+#include "game/skills/tempskron/mechanician/MechanicianSkills.h"
 
 int F_Extreme_Shield()
 {//익스트림 쉴드 

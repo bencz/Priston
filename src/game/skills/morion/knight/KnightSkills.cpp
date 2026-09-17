@@ -1,5 +1,5 @@
 #include "app/sinLinkHeader.h"
-#include "game/skills/classes/KnightSkills.h"
+#include "game/skills/morion/knight/KnightSkills.h"
 
 int F_Sword_Blast()
 {

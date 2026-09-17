@@ -256,12 +256,13 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/fileread.h](../../src/fileread.h) | 244 | header-not-translation-unit |  | legacy/fileread-mixed-review |
 | [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 425 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 441 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorGameplayState.h](../../src/game/actors/ActorGameplayState.h) | 32 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/ActorInternalState.h](../../src/game/actors/ActorInternalState.h) | 23 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 370 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 454 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/ActorLoadingState.h](../../src/game/actors/ActorLoadingState.h) | 31 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 329 | active | PristonClient, PristonServer | game/actors |
-| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 11723 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3503 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/character.h](../../src/game/actors/character.h) | 1055 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 1039 | active | PristonClient, PristonServer | game/actors/pets |
 | [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 158 | header-not-translation-unit |  | game/actors/pets |
@@ -270,6 +271,9 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1461 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/sinCharStatus.h](../../src/game/actors/sinCharStatus.h) | 116 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/sinMonster.h](../../src/game/actors/sinMonster.h) | 24 | header-not-translation-unit |  | game/actors |
+| [src/game/combat/ActorAttack.cpp](../../src/game/combat/ActorAttack.cpp) | 945 | active | PristonClient, PristonServer | game/combat |
+| [src/game/combat/ActorAttackEvents.cpp](../../src/game/combat/ActorAttackEvents.cpp) | 1095 | active | PristonClient, PristonServer | game/combat |
+| [src/game/combat/ActorAttackMessages.cpp](../../src/game/combat/ActorAttackMessages.cpp) | 660 | active | PristonClient, PristonServer | game/combat |
 | [src/game/items/HaPremiumItem.cpp](../../src/game/items/HaPremiumItem.cpp) | 1872 | active | PristonClient, PristonServer | game/items |
 | [src/game/items/HaPremiumItem.h](../../src/game/items/HaPremiumItem.h) | 165 | header-not-translation-unit |  | game/items |
 | [src/game/items/WorldItem.cpp](../../src/game/items/WorldItem.cpp) | 231 | active | PristonClient, PristonServer | game/items |
@@ -289,32 +293,36 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/quests/sinQuest.h](../../src/game/quests/sinQuest.h) | 294 | header-not-translation-unit |  | game/quests |
 | [src/game/skills/SkillSub.cpp](../../src/game/skills/SkillSub.cpp) | 3927 | active | PristonClient, PristonServer | game/skills |
 | [src/game/skills/SkillSub.h](../../src/game/skills/SkillSub.h) | 18 | header-not-translation-unit |  | game/skills |
-| [src/game/skills/classes/ArcherSkills.cpp](../../src/game/skills/classes/ArcherSkills.cpp) | 397 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/ArcherSkills.h](../../src/game/skills/classes/ArcherSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/AtalantaSkills.cpp](../../src/game/skills/classes/AtalantaSkills.cpp) | 119 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/AtalantaSkills.h](../../src/game/skills/classes/AtalantaSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/FighterSkills.cpp](../../src/game/skills/classes/FighterSkills.cpp) | 413 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/FighterSkills.h](../../src/game/skills/classes/FighterSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/KnightSkills.cpp](../../src/game/skills/classes/KnightSkills.cpp) | 122 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/KnightSkills.h](../../src/game/skills/classes/KnightSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/MagicianSkills.cpp](../../src/game/skills/classes/MagicianSkills.cpp) | 151 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/MagicianSkills.h](../../src/game/skills/classes/MagicianSkills.h) | 19 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/MechanicianSkills.cpp](../../src/game/skills/classes/MechanicianSkills.cpp) | 496 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/MechanicianSkills.h](../../src/game/skills/classes/MechanicianSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/PikemanSkills.cpp](../../src/game/skills/classes/PikemanSkills.cpp) | 396 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/PikemanSkills.h](../../src/game/skills/classes/PikemanSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/classes/PriestessSkills.cpp](../../src/game/skills/classes/PriestessSkills.cpp) | 110 | active | PristonClient, PristonServer | game/skills/classes |
-| [src/game/skills/classes/PriestessSkills.h](../../src/game/skills/classes/PriestessSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
-| [src/game/skills/handlers/Morayion.cpp](../../src/game/skills/handlers/Morayion.cpp) | 409 | active | PristonClient, PristonServer | game/skills/handlers |
-| [src/game/skills/handlers/Morayion.h](../../src/game/skills/handlers/Morayion.h) | 453 | header-not-translation-unit |  | game/skills/handlers |
-| [src/game/skills/handlers/SkillUseState.h](../../src/game/skills/handlers/SkillUseState.h) | 9 | header-not-translation-unit |  | game/skills/handlers |
-| [src/game/skills/handlers/Tempskron.cpp](../../src/game/skills/handlers/Tempskron.cpp) | 315 | active | PristonClient, PristonServer | game/skills/handlers |
-| [src/game/skills/handlers/Tempskron.h](../../src/game/skills/handlers/Tempskron.h) | 481 | header-not-translation-unit |  | game/skills/handlers |
+| [src/game/skills/monsters/MonsterSkillExecution.cpp](../../src/game/skills/monsters/MonsterSkillExecution.cpp) | 1087 | active | PristonClient, PristonServer | game/skills/monsters |
+| [src/game/skills/morion/MorionSkills.h](../../src/game/skills/morion/MorionSkills.h) | 453 | header-not-translation-unit |  | game/skills/morion |
+| [src/game/skills/morion/atalanta/AtalantaSkills.cpp](../../src/game/skills/morion/atalanta/AtalantaSkills.cpp) | 119 | active | PristonClient, PristonServer | game/skills/morion/atalanta |
+| [src/game/skills/morion/atalanta/AtalantaSkills.h](../../src/game/skills/morion/atalanta/AtalantaSkills.h) | 18 | header-not-translation-unit |  | game/skills/morion/atalanta |
+| [src/game/skills/morion/knight/KnightSkills.cpp](../../src/game/skills/morion/knight/KnightSkills.cpp) | 122 | active | PristonClient, PristonServer | game/skills/morion/knight |
+| [src/game/skills/morion/knight/KnightSkills.h](../../src/game/skills/morion/knight/KnightSkills.h) | 18 | header-not-translation-unit |  | game/skills/morion/knight |
+| [src/game/skills/morion/magician/MagicianSkills.cpp](../../src/game/skills/morion/magician/MagicianSkills.cpp) | 151 | active | PristonClient, PristonServer | game/skills/morion/magician |
+| [src/game/skills/morion/magician/MagicianSkills.h](../../src/game/skills/morion/magician/MagicianSkills.h) | 19 | header-not-translation-unit |  | game/skills/morion/magician |
+| [src/game/skills/morion/priestess/PriestessSkills.cpp](../../src/game/skills/morion/priestess/PriestessSkills.cpp) | 110 | active | PristonClient, PristonServer | game/skills/morion/priestess |
+| [src/game/skills/morion/priestess/PriestessSkills.h](../../src/game/skills/morion/priestess/PriestessSkills.h) | 18 | header-not-translation-unit |  | game/skills/morion/priestess |
+| [src/game/skills/shared/ActorSkillActivation.cpp](../../src/game/skills/shared/ActorSkillActivation.cpp) | 711 | active | PristonClient, PristonServer | game/skills/shared |
+| [src/game/skills/shared/ActorSkillEvents.cpp](../../src/game/skills/shared/ActorSkillEvents.cpp) | 1861 | active | PristonClient, PristonServer | game/skills/shared |
+| [src/game/skills/shared/ContinuousSkills.cpp](../../src/game/skills/shared/ContinuousSkills.cpp) | 409 | active | PristonClient, PristonServer | game/skills/shared |
+| [src/game/skills/shared/SkillUseState.cpp](../../src/game/skills/shared/SkillUseState.cpp) | 315 | active | PristonClient, PristonServer | game/skills/shared |
+| [src/game/skills/shared/SkillUseState.h](../../src/game/skills/shared/SkillUseState.h) | 9 | header-not-translation-unit |  | game/skills/shared |
 | [src/game/skills/sinSkill.cpp](../../src/game/skills/sinSkill.cpp) | 7101 | active | PristonClient, PristonServer | game/skills |
 | [src/game/skills/sinSkill.h](../../src/game/skills/sinSkill.h) | 672 | header-not-translation-unit |  | game/skills |
 | [src/game/skills/sinSkill_Info.cpp](../../src/game/skills/sinSkill_Info.cpp) | 712 | active | PristonClient, PristonServer | game/skills |
 | [src/game/skills/sinSkill_Info.h](../../src/game/skills/sinSkill_Info.h) | 850 | header-not-translation-unit |  | game/skills |
 | [src/game/skills/sinTable.h](../../src/game/skills/sinTable.h) | 48 | header-not-translation-unit |  | game/skills |
+| [src/game/skills/tempskron/TempskronSkills.h](../../src/game/skills/tempskron/TempskronSkills.h) | 481 | header-not-translation-unit |  | game/skills/tempskron |
+| [src/game/skills/tempskron/archer/ArcherSkills.cpp](../../src/game/skills/tempskron/archer/ArcherSkills.cpp) | 397 | active | PristonClient, PristonServer | game/skills/tempskron/archer |
+| [src/game/skills/tempskron/archer/ArcherSkills.h](../../src/game/skills/tempskron/archer/ArcherSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/archer |
+| [src/game/skills/tempskron/fighter/FighterSkills.cpp](../../src/game/skills/tempskron/fighter/FighterSkills.cpp) | 413 | active | PristonClient, PristonServer | game/skills/tempskron/fighter |
+| [src/game/skills/tempskron/fighter/FighterSkills.h](../../src/game/skills/tempskron/fighter/FighterSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/fighter |
+| [src/game/skills/tempskron/mechanician/MechanicianSkills.cpp](../../src/game/skills/tempskron/mechanician/MechanicianSkills.cpp) | 496 | active | PristonClient, PristonServer | game/skills/tempskron/mechanician |
+| [src/game/skills/tempskron/mechanician/MechanicianSkills.h](../../src/game/skills/tempskron/mechanician/MechanicianSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/mechanician |
+| [src/game/skills/tempskron/pikeman/PikemanSkills.cpp](../../src/game/skills/tempskron/pikeman/PikemanSkills.cpp) | 396 | active | PristonClient, PristonServer | game/skills/tempskron/pikeman |
+| [src/game/skills/tempskron/pikeman/PikemanSkills.h](../../src/game/skills/tempskron/pikeman/PikemanSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/pikeman |
+| [src/game/social/clan/ActorClan.cpp](../../src/game/social/clan/ActorClan.cpp) | 63 | active | PristonClient, PristonServer | game/social/clan |
 | [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 194 | active | PristonClient, PristonServer | game/social/clan |
 | [src/game/social/clan/BMPsmooth.h](../../src/game/social/clan/BMPsmooth.h) | 9 | header-not-translation-unit |  | game/social/clan |
 | [src/game/social/clan/GuideHelp.cpp](../../src/game/social/clan/GuideHelp.cpp) | 2098 | active | PristonClient, PristonServer | game/social/clan |
@@ -463,6 +471,10 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/mini_dump.h](../../src/mini_dump.h) | 28 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/netplay.cpp](../../src/netplay.cpp) | 12569 | active | PristonClient, PristonServer | network/protocol-dispatch-review |
 | [src/netplay.h](../../src/netplay.h) | 488 | header-not-translation-unit |  | network/protocol-dispatch-review |
+| [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 792 | active | PristonClient, PristonServer | network/dispatch |
+| [src/network/protocol/ActorInfoMessages.cpp](../../src/network/protocol/ActorInfoMessages.cpp) | 359 | active | PristonClient, PristonServer | network/protocol |
+| [src/network/protocol/ActorPlayBuffers.cpp](../../src/network/protocol/ActorPlayBuffers.cpp) | 311 | active | PristonClient, PristonServer | network/protocol |
+| [src/network/protocol/ActorPlaySend.cpp](../../src/network/protocol/ActorPlaySend.cpp) | 784 | active | PristonClient, PristonServer | network/protocol |
 | [src/npkcrypt.h](../../src/npkcrypt.h) | 100 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/particle.h](../../src/particle.h) | 27 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/pbackground.cpp](../../src/pbackground.cpp) | 415 | active | PristonClient, PristonServer | legacy/unassigned-review |

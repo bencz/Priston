@@ -1,5 +1,5 @@
 #include "app/sinLinkHeader.h"
-#include "game/skills/classes/AtalantaSkills.h"
+#include "game/skills/morion/atalanta/AtalantaSkills.h"
 
 int F_S_Strike()
 {

@@ -1,0 +1,63 @@
+#include "common.h"
+
+#include "smLib3d/smd3d.h"
+#include "smwsock.h"
+
+#include "game/actors/character.h"
+#include "Sound/Dxwav.h"
+#include "particle.h"
+#include "fileread.h"
+#include "playmain.h"
+#include "drawsub.h"
+#include "netplay.h"
+#include "game/world/field.h"
+#include "app/HoLinkHeader.h"
+#include "app/sinLinkHeader.h"
+
+#include "effectsnd.h"
+#include "playsub.h"
+#include "game/skills/SkillSub.h"
+#include "Language/language.h"
+
+#include "game/social/clan/tjclanDEF.h"
+#include "game/social/clan/tjclan.h"
+#include "game/social/clan/cE_CViewClanInfo.h"
+
+#include "damage.h"
+#include "Server/svr_Damage.h"
+#include "Server/onserver.h"
+#include "FullZoomMap.h"		// pluto Try to not open the map when he died
+
+#include "game/actors/ActorLoadingState.h"
+#include "presentation/actors/ActorRenderSupport.h"
+#include "game/actors/ActorGameplayState.h"
+
+int UpdateCastleMasterClan( DWORD dwMasterClan )
+{
+	int cnt;
+
+	SetClanMaster_Player(dwMasterClan);
+
+	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++ ) {
+		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial ) {
+			if ( chrOtherPlayer[cnt].smCharInfo.ClassClan && GetClanCode(chrOtherPlayer[cnt].smCharInfo.ClassClan)==dwMasterClan )
+				lpCurPlayer->Clan_CastleMasterFlag = TRUE;
+			else
+				lpCurPlayer->Clan_CastleMasterFlag = FALSE;
+		}
+	}
+
+	return TRUE;
+}
+
+int SetClanMaster_Player( DWORD dwMasterClan )
+{
+	if ( lpCurPlayer->smCharInfo.ClassClan && GetClanCode(lpCurPlayer->smCharInfo.ClassClan)==dwMasterClan )
+		lpCurPlayer->Clan_CastleMasterFlag = TRUE;
+	else
+		lpCurPlayer->Clan_CastleMasterFlag = FALSE;
+
+	return lpCurPlayer->Clan_CastleMasterFlag;
+
+}
+

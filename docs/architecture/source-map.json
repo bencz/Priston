@@ -20,7 +20,7 @@
   "include_policy": "lexical local candidates only; not compiler-resolved or transitive dependencies",
   "root": "/home/bencz/programming/Priston",
   "schema": 2,
-  "source_count": 818,
+  "source_count": 830,
   "sources": [
     {
       "activity": "header-not-translation-unit",
@@ -7383,19 +7383,19 @@
           ]
         },
         {
-          "include": "game/skills/handlers/Tempskron.h",
+          "include": "game/skills/tempskron/TempskronSkills.h",
           "local_candidates": [
-            "src/game/skills/handlers/Tempskron.h"
+            "src/game/skills/tempskron/TempskronSkills.h"
           ]
         },
         {
-          "include": "game/skills/handlers/Morayion.h",
+          "include": "game/skills/morion/MorionSkills.h",
           "local_candidates": [
-            "src/game/skills/handlers/Morayion.h"
+            "src/game/skills/morion/MorionSkills.h"
           ]
         }
       ],
-      "sha256": "42c6487f9e39cae42e16982f627d19b66e1a34a3b62ab21af32477fcdf412a56",
+      "sha256": "5d86ebadbfa0ea9d91167d6c50bdd1f3788f076023ae951c63b4cdd806eb0845",
       "target_membership": []
     },
     {
@@ -9173,6 +9173,18 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/actors",
+      "loc": 32,
+      "path": "src/game/actors/ActorGameplayState.h",
+      "quoted_includes": [],
+      "sha256": "e19f81aecfb5d7855b6489cad62b2b8fd47867ca8f5519a4078a3cb37c7f585e",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/actors",
       "loc": 23,
       "path": "src/game/actors/ActorInternalState.h",
       "quoted_includes": [],
@@ -9716,39 +9728,15 @@
     {
       "activity": "active",
       "cmake_reference": true,
-      "compile_conditionals": [
-        "_W_SERVER"
-      ],
+      "compile_conditionals": [],
       "conditional_directives": [
         "#ifdef\tDISP_DAMAGE",
         "#endif",
         "#ifdef _WINMODE_DEBUG",
-        "#endif",
-        "#ifdef LOG_THE_PK",
-        "#else",
-        "#endif",
-        "#ifdef LOG_THE_PK",
-        "#else",
-        "#endif",
-        "#ifndef _W_SERVER",
-        "#endif",
-        "#ifndef _W_SERVER",
-        "#endif",
-        "#ifdef DISP_DAMAGE",
-        "#endif",
-        "#ifdef DISP_DAMAGE",
-        "#endif",
-        "#ifdef DISP_DAMAGE",
-        "#endif",
-        "#ifdef DISP_DAMAGE",
-        "#endif",
-        "#ifdef DISP_DAMAGE",
-        "#endif",
-        "#ifdef DISP_DAMAGE",
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 11723,
+      "loc": 3503,
       "path": "src/game/actors/character.cpp",
       "quoted_includes": [
         {
@@ -9906,9 +9894,15 @@
           "local_candidates": [
             "src/presentation/actors/ActorRenderSupport.h"
           ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
         }
       ],
-      "sha256": "2e87f16b8027e97f04bca0590a743843736ddcb8a109ca8e78bc424ae7459df4",
+      "sha256": "fd9014d26f91b83b6ec3cf8a90ac1ab6ef103d24715ef0e77a8f470abe8ea3ba",
       "target_membership": [
         "PristonClient",
         "PristonServer"
@@ -10208,6 +10202,564 @@
       "quoted_includes": [],
       "sha256": "51a717b91d9da9d2e11840e832afe0dc1a2da3335cce4b15d85cf5227633088b",
       "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [
+        "#ifdef LOG_THE_PK",
+        "#else",
+        "#endif",
+        "#ifdef LOG_THE_PK",
+        "#else",
+        "#endif"
+      ],
+      "domain_suggestion": "game/combat",
+      "loc": 945,
+      "path": "src/game/combat/ActorAttack.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "2e20de43ee4a3111ef876cdd73c3b81976703cdd71416b2bc3b55369369365e9",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/combat",
+      "loc": 1095,
+      "path": "src/game/combat/ActorAttackEvents.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "77d775e535a4287e19e3f77de035659640a0f4c13eb85921f4753453d0a2ee8b",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [
+        "_W_SERVER"
+      ],
+      "conditional_directives": [
+        "#ifndef _W_SERVER",
+        "#endif",
+        "#ifdef DISP_DAMAGE",
+        "#endif",
+        "#ifdef DISP_DAMAGE",
+        "#endif",
+        "#ifdef DISP_DAMAGE",
+        "#endif",
+        "#ifdef DISP_DAMAGE",
+        "#endif",
+        "#ifdef DISP_DAMAGE",
+        "#endif",
+        "#ifdef DISP_DAMAGE",
+        "#endif"
+      ],
+      "domain_suggestion": "game/combat",
+      "loc": 660,
+      "path": "src/game/combat/ActorAttackMessages.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "9ee966526a7a97c094da97d6b245346298e7515065adf2b00482266b1c85f180",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
     },
     {
       "activity": "active",
@@ -11412,20 +11964,68 @@
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 397,
-      "path": "src/game/skills/classes/ArcherSkills.cpp",
+      "domain_suggestion": "game/skills/monsters",
+      "loc": 1087,
+      "path": "src/game/skills/monsters/MonsterSkillExecution.cpp",
       "quoted_includes": [
         {
-          "include": "app/sinLinkHeader.h",
+          "include": "common.h",
           "local_candidates": [
-            "src/app/sinLinkHeader.h"
+            "Shared/src/common.h"
           ]
         },
         {
-          "include": "game/skills/handlers/SkillUseState.h",
+          "include": "smLib3d/smd3d.h",
           "local_candidates": [
-            "src/game/skills/handlers/SkillUseState.h"
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
           ]
         },
         {
@@ -11435,13 +12035,103 @@
           ]
         },
         {
-          "include": "game/skills/classes/ArcherSkills.h",
+          "include": "app/HoLinkHeader.h",
           "local_candidates": [
-            "src/game/skills/classes/ArcherSkills.h"
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
           ]
         }
       ],
-      "sha256": "bc1546ca618fb8d2fe67520ce252a6160d168dccfbe8a61f979ea746cc9006c9",
+      "sha256": "b0fc979bb006bb6a6b3602d469022f724bbcc55ff5a939b527483ec105466221",
       "target_membership": [
         "PristonClient",
         "PristonServer"
@@ -11452,11 +12142,36 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 18,
-      "path": "src/game/skills/classes/ArcherSkills.h",
-      "quoted_includes": [],
-      "sha256": "be02c55fd7710ceb04af38a529c46a5d9fd3608bf38f8a9eb1cabef79b1cab9b",
+      "domain_suggestion": "game/skills/morion",
+      "loc": 453,
+      "path": "src/game/skills/morion/MorionSkills.h",
+      "quoted_includes": [
+        {
+          "include": "game/skills/morion/knight/KnightSkills.h",
+          "local_candidates": [
+            "src/game/skills/morion/knight/KnightSkills.h"
+          ]
+        },
+        {
+          "include": "game/skills/morion/atalanta/AtalantaSkills.h",
+          "local_candidates": [
+            "src/game/skills/morion/atalanta/AtalantaSkills.h"
+          ]
+        },
+        {
+          "include": "game/skills/morion/priestess/PriestessSkills.h",
+          "local_candidates": [
+            "src/game/skills/morion/priestess/PriestessSkills.h"
+          ]
+        },
+        {
+          "include": "game/skills/morion/magician/MagicianSkills.h",
+          "local_candidates": [
+            "src/game/skills/morion/magician/MagicianSkills.h"
+          ]
+        }
+      ],
+      "sha256": "2482b14d7f19b1382bb83a409b406373f6ab504b89779e0598c604e125ccdd6f",
       "target_membership": []
     },
     {
@@ -11464,9 +12179,9 @@
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/atalanta",
       "loc": 119,
-      "path": "src/game/skills/classes/AtalantaSkills.cpp",
+      "path": "src/game/skills/morion/atalanta/AtalantaSkills.cpp",
       "quoted_includes": [
         {
           "include": "app/sinLinkHeader.h",
@@ -11475,13 +12190,13 @@
           ]
         },
         {
-          "include": "game/skills/classes/AtalantaSkills.h",
+          "include": "game/skills/morion/atalanta/AtalantaSkills.h",
           "local_candidates": [
-            "src/game/skills/classes/AtalantaSkills.h"
+            "src/game/skills/morion/atalanta/AtalantaSkills.h"
           ]
         }
       ],
-      "sha256": "7b9a9160dba948ec9b1b9bed3e467d7e569a4c05a389cd773127181340e1249a",
+      "sha256": "3820bd16aaf9f98c09075b2adc0fdc5480368777e5ddb26daf10d9b091748f94",
       "target_membership": [
         "PristonClient",
         "PristonServer"
@@ -11492,9 +12207,9 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/atalanta",
       "loc": 18,
-      "path": "src/game/skills/classes/AtalantaSkills.h",
+      "path": "src/game/skills/morion/atalanta/AtalantaSkills.h",
       "quoted_includes": [],
       "sha256": "fddc8d43749a2ede623f5f3edb0aa7b2e0ee60415077650130927c3542acc6a5",
       "target_membership": []
@@ -11504,61 +12219,9 @@
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 413,
-      "path": "src/game/skills/classes/FighterSkills.cpp",
-      "quoted_includes": [
-        {
-          "include": "app/sinLinkHeader.h",
-          "local_candidates": [
-            "src/app/sinLinkHeader.h"
-          ]
-        },
-        {
-          "include": "game/skills/handlers/SkillUseState.h",
-          "local_candidates": [
-            "src/game/skills/handlers/SkillUseState.h"
-          ]
-        },
-        {
-          "include": "game/world/field.h",
-          "local_candidates": [
-            "src/game/world/field.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/FighterSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/FighterSkills.h"
-          ]
-        }
-      ],
-      "sha256": "19bf27510a44d0f051b9235c531495b62dd9a8050c4e326d1b5b2ef3792639f8",
-      "target_membership": [
-        "PristonClient",
-        "PristonServer"
-      ]
-    },
-    {
-      "activity": "header-not-translation-unit",
-      "cmake_reference": false,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 18,
-      "path": "src/game/skills/classes/FighterSkills.h",
-      "quoted_includes": [],
-      "sha256": "1fe5ef4f3df9b879b74b8958706492ccacaa3a26a0b2fc3819a2feab1e326979",
-      "target_membership": []
-    },
-    {
-      "activity": "active",
-      "cmake_reference": true,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/knight",
       "loc": 122,
-      "path": "src/game/skills/classes/KnightSkills.cpp",
+      "path": "src/game/skills/morion/knight/KnightSkills.cpp",
       "quoted_includes": [
         {
           "include": "app/sinLinkHeader.h",
@@ -11567,13 +12230,13 @@
           ]
         },
         {
-          "include": "game/skills/classes/KnightSkills.h",
+          "include": "game/skills/morion/knight/KnightSkills.h",
           "local_candidates": [
-            "src/game/skills/classes/KnightSkills.h"
+            "src/game/skills/morion/knight/KnightSkills.h"
           ]
         }
       ],
-      "sha256": "4c2371878f2ff7151ed767afdbbb12f1d2b81d96908df535f42f7be619e9fbb8",
+      "sha256": "5cb06445a8151e8f5b314a311fda3d5792c997cdf64c70bb3c53bb971917d848",
       "target_membership": [
         "PristonClient",
         "PristonServer"
@@ -11584,9 +12247,9 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/knight",
       "loc": 18,
-      "path": "src/game/skills/classes/KnightSkills.h",
+      "path": "src/game/skills/morion/knight/KnightSkills.h",
       "quoted_includes": [],
       "sha256": "0199d1ebcede3f9a1db727d678439a5d2d970e57b445166489d2023e7b7bfbbc",
       "target_membership": []
@@ -11596,9 +12259,9 @@
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/magician",
       "loc": 151,
-      "path": "src/game/skills/classes/MagicianSkills.cpp",
+      "path": "src/game/skills/morion/magician/MagicianSkills.cpp",
       "quoted_includes": [
         {
           "include": "app/sinLinkHeader.h",
@@ -11607,13 +12270,13 @@
           ]
         },
         {
-          "include": "game/skills/classes/MagicianSkills.h",
+          "include": "game/skills/morion/magician/MagicianSkills.h",
           "local_candidates": [
-            "src/game/skills/classes/MagicianSkills.h"
+            "src/game/skills/morion/magician/MagicianSkills.h"
           ]
         }
       ],
-      "sha256": "c97a1b5d1c18fdaefbaf5ba8e6de9bcbd19a1c6fee617ebbcdbc7c389a3ad0d1",
+      "sha256": "3315b36a5d6fff855491455fb7cfb1dd75a371b4cf1cf4bc20206629e9c24ea3",
       "target_membership": [
         "PristonClient",
         "PristonServer"
@@ -11624,9 +12287,9 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/magician",
       "loc": 19,
-      "path": "src/game/skills/classes/MagicianSkills.h",
+      "path": "src/game/skills/morion/magician/MagicianSkills.h",
       "quoted_includes": [],
       "sha256": "e93ef6449b2dea8a992ad2db53992b45f6b418cd214af0bd9f4ecb3cc43f3be6",
       "target_membership": []
@@ -11636,113 +12299,9 @@
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 496,
-      "path": "src/game/skills/classes/MechanicianSkills.cpp",
-      "quoted_includes": [
-        {
-          "include": "app/sinLinkHeader.h",
-          "local_candidates": [
-            "src/app/sinLinkHeader.h"
-          ]
-        },
-        {
-          "include": "game/skills/handlers/SkillUseState.h",
-          "local_candidates": [
-            "src/game/skills/handlers/SkillUseState.h"
-          ]
-        },
-        {
-          "include": "game/world/field.h",
-          "local_candidates": [
-            "src/game/world/field.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/MechanicianSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/MechanicianSkills.h"
-          ]
-        }
-      ],
-      "sha256": "e3bca02f1a30226dd2fce41d1605838ecda0da40fc50a2ed6ca4d77837beff9c",
-      "target_membership": [
-        "PristonClient",
-        "PristonServer"
-      ]
-    },
-    {
-      "activity": "header-not-translation-unit",
-      "cmake_reference": false,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 18,
-      "path": "src/game/skills/classes/MechanicianSkills.h",
-      "quoted_includes": [],
-      "sha256": "3f80bd3eb29441852044a4408685cc6f38d6105caf6dd84007133deb12ce5e2b",
-      "target_membership": []
-    },
-    {
-      "activity": "active",
-      "cmake_reference": true,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 396,
-      "path": "src/game/skills/classes/PikemanSkills.cpp",
-      "quoted_includes": [
-        {
-          "include": "app/sinLinkHeader.h",
-          "local_candidates": [
-            "src/app/sinLinkHeader.h"
-          ]
-        },
-        {
-          "include": "game/skills/handlers/SkillUseState.h",
-          "local_candidates": [
-            "src/game/skills/handlers/SkillUseState.h"
-          ]
-        },
-        {
-          "include": "game/world/field.h",
-          "local_candidates": [
-            "src/game/world/field.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/PikemanSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/PikemanSkills.h"
-          ]
-        }
-      ],
-      "sha256": "4908ed2d4acdd022e6681a4ef93833056185d66d57c6efd4aa253ef050509fd4",
-      "target_membership": [
-        "PristonClient",
-        "PristonServer"
-      ]
-    },
-    {
-      "activity": "header-not-translation-unit",
-      "cmake_reference": false,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
-      "loc": 18,
-      "path": "src/game/skills/classes/PikemanSkills.h",
-      "quoted_includes": [],
-      "sha256": "be0fbea92588ebb948f11f557ad798cc2c0bd0d0ea075c1326da18821719e112",
-      "target_membership": []
-    },
-    {
-      "activity": "active",
-      "cmake_reference": true,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/priestess",
       "loc": 110,
-      "path": "src/game/skills/classes/PriestessSkills.cpp",
+      "path": "src/game/skills/morion/priestess/PriestessSkills.cpp",
       "quoted_includes": [
         {
           "include": "app/sinLinkHeader.h",
@@ -11751,13 +12310,13 @@
           ]
         },
         {
-          "include": "game/skills/classes/PriestessSkills.h",
+          "include": "game/skills/morion/priestess/PriestessSkills.h",
           "local_candidates": [
-            "src/game/skills/classes/PriestessSkills.h"
+            "src/game/skills/morion/priestess/PriestessSkills.h"
           ]
         }
       ],
-      "sha256": "107dafd22c8cde66c41a0f8653acdf150e45396505abac938f73cdec8755dda7",
+      "sha256": "78070647019cabaef938fbc18f9735551a5eeda9fb49669574d4d6d1b07d0fbf",
       "target_membership": [
         "PristonClient",
         "PristonServer"
@@ -11768,9 +12327,9 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/classes",
+      "domain_suggestion": "game/skills/morion/priestess",
       "loc": 18,
-      "path": "src/game/skills/classes/PriestessSkills.h",
+      "path": "src/game/skills/morion/priestess/PriestessSkills.h",
       "quoted_includes": [],
       "sha256": "5142743ab73d7a252b877367ba01414127db39c792758a4d6ab029182273d4a0",
       "target_membership": []
@@ -11780,9 +12339,365 @@
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/handlers",
+      "domain_suggestion": "game/skills/shared",
+      "loc": 711,
+      "path": "src/game/skills/shared/ActorSkillActivation.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "5b20a57a3152f81b0be7defddd31bea8a681c40a95f6cf7ab4caf6466018c5e3",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/shared",
+      "loc": 1861,
+      "path": "src/game/skills/shared/ActorSkillEvents.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "befaa378ccc517e54c58c21305675a8063c037eed169c4382f09acc676dc1432",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/shared",
       "loc": 409,
-      "path": "src/game/skills/handlers/Morayion.cpp",
+      "path": "src/game/skills/shared/ContinuousSkills.cpp",
       "quoted_includes": [
         {
           "include": "app/sinLinkHeader.h",
@@ -11798,62 +12713,13 @@
       ]
     },
     {
-      "activity": "header-not-translation-unit",
-      "cmake_reference": false,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/handlers",
-      "loc": 453,
-      "path": "src/game/skills/handlers/Morayion.h",
-      "quoted_includes": [
-        {
-          "include": "game/skills/classes/KnightSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/KnightSkills.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/AtalantaSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/AtalantaSkills.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/PriestessSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/PriestessSkills.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/MagicianSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/MagicianSkills.h"
-          ]
-        }
-      ],
-      "sha256": "1544e7d6ca80ea8379afa016bdb652b54e811bdc0e472773ea0ccf9feb294d92",
-      "target_membership": []
-    },
-    {
-      "activity": "header-not-translation-unit",
-      "cmake_reference": false,
-      "compile_conditionals": [],
-      "conditional_directives": [],
-      "domain_suggestion": "game/skills/handlers",
-      "loc": 9,
-      "path": "src/game/skills/handlers/SkillUseState.h",
-      "quoted_includes": [],
-      "sha256": "a496fdd7f599b90c78a77b461bf926904de5c33e9d9a1c97a1272d6c643cd51b",
-      "target_membership": []
-    },
-    {
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/handlers",
+      "domain_suggestion": "game/skills/shared",
       "loc": 315,
-      "path": "src/game/skills/handlers/Tempskron.cpp",
+      "path": "src/game/skills/shared/SkillUseState.cpp",
       "quoted_includes": [
         {
           "include": "app/sinLinkHeader.h",
@@ -11879,36 +12745,11 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [],
-      "domain_suggestion": "game/skills/handlers",
-      "loc": 481,
-      "path": "src/game/skills/handlers/Tempskron.h",
-      "quoted_includes": [
-        {
-          "include": "game/skills/classes/MechanicianSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/MechanicianSkills.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/FighterSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/FighterSkills.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/PikemanSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/PikemanSkills.h"
-          ]
-        },
-        {
-          "include": "game/skills/classes/ArcherSkills.h",
-          "local_candidates": [
-            "src/game/skills/classes/ArcherSkills.h"
-          ]
-        }
-      ],
-      "sha256": "01a706446183d68f88a9dac58102f3d00f73ca57df5c3f57b8eff7ad5ea7afe0",
+      "domain_suggestion": "game/skills/shared",
+      "loc": 9,
+      "path": "src/game/skills/shared/SkillUseState.h",
+      "quoted_includes": [],
+      "sha256": "900fc051ded1822206030329f0cc8df3bca8087c6480bc33434b3a56f60c8938",
       "target_membership": []
     },
     {
@@ -12085,6 +12926,429 @@
       "quoted_includes": [],
       "sha256": "cc13ff052622670e25cd30544ffa48d9d3fd10470b15c8076af067e625646974",
       "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron",
+      "loc": 481,
+      "path": "src/game/skills/tempskron/TempskronSkills.h",
+      "quoted_includes": [
+        {
+          "include": "game/skills/tempskron/mechanician/MechanicianSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/mechanician/MechanicianSkills.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/fighter/FighterSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/fighter/FighterSkills.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/pikeman/PikemanSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/pikeman/PikemanSkills.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/archer/ArcherSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/archer/ArcherSkills.h"
+          ]
+        }
+      ],
+      "sha256": "86b7637fef13cea4b17fb3df59f5b1658de8faa85ea2d1f19707c3d99a9210d0",
+      "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/archer",
+      "loc": 397,
+      "path": "src/game/skills/tempskron/archer/ArcherSkills.cpp",
+      "quoted_includes": [
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "game/skills/shared/SkillUseState.h",
+          "local_candidates": [
+            "src/game/skills/shared/SkillUseState.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/archer/ArcherSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/archer/ArcherSkills.h"
+          ]
+        }
+      ],
+      "sha256": "cf82cef25ca2e392b03cf85624e90f11d84fab0106dc53c45bf60904e146d4e8",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/archer",
+      "loc": 18,
+      "path": "src/game/skills/tempskron/archer/ArcherSkills.h",
+      "quoted_includes": [],
+      "sha256": "be02c55fd7710ceb04af38a529c46a5d9fd3608bf38f8a9eb1cabef79b1cab9b",
+      "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/fighter",
+      "loc": 413,
+      "path": "src/game/skills/tempskron/fighter/FighterSkills.cpp",
+      "quoted_includes": [
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "game/skills/shared/SkillUseState.h",
+          "local_candidates": [
+            "src/game/skills/shared/SkillUseState.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/fighter/FighterSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/fighter/FighterSkills.h"
+          ]
+        }
+      ],
+      "sha256": "483091d9bd80df2a8adbf1dcdabb9298ac9e4e99d955cd83fac86475c8a8cb0e",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/fighter",
+      "loc": 18,
+      "path": "src/game/skills/tempskron/fighter/FighterSkills.h",
+      "quoted_includes": [],
+      "sha256": "1fe5ef4f3df9b879b74b8958706492ccacaa3a26a0b2fc3819a2feab1e326979",
+      "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/mechanician",
+      "loc": 496,
+      "path": "src/game/skills/tempskron/mechanician/MechanicianSkills.cpp",
+      "quoted_includes": [
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "game/skills/shared/SkillUseState.h",
+          "local_candidates": [
+            "src/game/skills/shared/SkillUseState.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/mechanician/MechanicianSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/mechanician/MechanicianSkills.h"
+          ]
+        }
+      ],
+      "sha256": "538f3c7200e5185c406d08db1e7811b30fcffa317033833e03fa61c98ab6636f",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/mechanician",
+      "loc": 18,
+      "path": "src/game/skills/tempskron/mechanician/MechanicianSkills.h",
+      "quoted_includes": [],
+      "sha256": "3f80bd3eb29441852044a4408685cc6f38d6105caf6dd84007133deb12ce5e2b",
+      "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/pikeman",
+      "loc": 396,
+      "path": "src/game/skills/tempskron/pikeman/PikemanSkills.cpp",
+      "quoted_includes": [
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "game/skills/shared/SkillUseState.h",
+          "local_candidates": [
+            "src/game/skills/shared/SkillUseState.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "game/skills/tempskron/pikeman/PikemanSkills.h",
+          "local_candidates": [
+            "src/game/skills/tempskron/pikeman/PikemanSkills.h"
+          ]
+        }
+      ],
+      "sha256": "ae73b6ce43700b412d586362a254f0d4610bbaaf15f000b01ba003db1773ab5a",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/skills/tempskron/pikeman",
+      "loc": 18,
+      "path": "src/game/skills/tempskron/pikeman/PikemanSkills.h",
+      "quoted_includes": [],
+      "sha256": "be0fbea92588ebb948f11f557ad798cc2c0bd0d0ea075c1326da18821719e112",
+      "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/social/clan",
+      "loc": 63,
+      "path": "src/game/social/clan/ActorClan.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "1ef21a0cdee731d0fcc6837c1e02dda7e9b3733d6b53c86a02a6a1264e962e90",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
     },
     {
       "activity": "active",
@@ -19166,6 +20430,723 @@
       "quoted_includes": [],
       "sha256": "93b2eb4de165cdc23e195a2457d2a353b9a3e89592e57089e8459437eec5bba8",
       "target_membership": []
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "network/dispatch",
+      "loc": 792,
+      "path": "src/network/dispatch/ActorPlayReceive.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "de90767876f37bbbbd9de1e7329746e08a2667310cdbb596f19cba3c2d5088b9",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "network/protocol",
+      "loc": 359,
+      "path": "src/network/protocol/ActorInfoMessages.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "86363c811043de1d0376a0d0a83d7c1ba3ccddd1696b54993323372c8adcf483",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "network/protocol",
+      "loc": 311,
+      "path": "src/network/protocol/ActorPlayBuffers.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "d160055f79166897cf6ccfd45f34113a2452ba7c035f5735a866d869f36fde57",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
+    },
+    {
+      "activity": "active",
+      "cmake_reference": true,
+      "compile_conditionals": [
+        "_W_SERVER"
+      ],
+      "conditional_directives": [
+        "#ifndef _W_SERVER",
+        "#endif"
+      ],
+      "domain_suggestion": "network/protocol",
+      "loc": 784,
+      "path": "src/network/protocol/ActorPlaySend.cpp",
+      "quoted_includes": [
+        {
+          "include": "common.h",
+          "local_candidates": [
+            "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "smLib3d/smd3d.h",
+          "local_candidates": [
+            "src/smLib3d/smd3d.h"
+          ]
+        },
+        {
+          "include": "smwsock.h",
+          "local_candidates": [
+            "src/smwsock.h"
+          ]
+        },
+        {
+          "include": "game/actors/character.h",
+          "local_candidates": [
+            "src/game/actors/character.h"
+          ]
+        },
+        {
+          "include": "Sound/Dxwav.h",
+          "local_candidates": [
+            "src/Sound/Dxwav.h"
+          ]
+        },
+        {
+          "include": "particle.h",
+          "local_candidates": [
+            "src/particle.h"
+          ]
+        },
+        {
+          "include": "fileread.h",
+          "local_candidates": [
+            "src/fileread.h"
+          ]
+        },
+        {
+          "include": "playmain.h",
+          "local_candidates": [
+            "src/playmain.h"
+          ]
+        },
+        {
+          "include": "drawsub.h",
+          "local_candidates": [
+            "src/drawsub.h"
+          ]
+        },
+        {
+          "include": "netplay.h",
+          "local_candidates": [
+            "src/netplay.h"
+          ]
+        },
+        {
+          "include": "game/world/field.h",
+          "local_candidates": [
+            "src/game/world/field.h"
+          ]
+        },
+        {
+          "include": "app/HoLinkHeader.h",
+          "local_candidates": [
+            "src/app/HoLinkHeader.h"
+          ]
+        },
+        {
+          "include": "app/sinLinkHeader.h",
+          "local_candidates": [
+            "src/app/sinLinkHeader.h"
+          ]
+        },
+        {
+          "include": "effectsnd.h",
+          "local_candidates": [
+            "src/effectsnd.h"
+          ]
+        },
+        {
+          "include": "playsub.h",
+          "local_candidates": [
+            "src/playsub.h"
+          ]
+        },
+        {
+          "include": "game/skills/SkillSub.h",
+          "local_candidates": [
+            "src/game/skills/SkillSub.h"
+          ]
+        },
+        {
+          "include": "Language/language.h",
+          "local_candidates": [
+            "src/Language/language.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclanDEF.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclanDEF.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/tjclan.h",
+          "local_candidates": [
+            "src/game/social/clan/tjclan.h"
+          ]
+        },
+        {
+          "include": "game/social/clan/cE_CViewClanInfo.h",
+          "local_candidates": [
+            "src/game/social/clan/cE_CViewClanInfo.h"
+          ]
+        },
+        {
+          "include": "damage.h",
+          "local_candidates": [
+            "src/damage.h"
+          ]
+        },
+        {
+          "include": "Server/svr_Damage.h",
+          "local_candidates": [
+            "src/Server/svr_Damage.h"
+          ]
+        },
+        {
+          "include": "Server/onserver.h",
+          "local_candidates": [
+            "src/Server/onserver.h"
+          ]
+        },
+        {
+          "include": "FullZoomMap.h",
+          "local_candidates": [
+            "src/FullZoomMap.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorLoadingState.h",
+          "local_candidates": [
+            "src/game/actors/ActorLoadingState.h"
+          ]
+        },
+        {
+          "include": "presentation/actors/ActorRenderSupport.h",
+          "local_candidates": [
+            "src/presentation/actors/ActorRenderSupport.h"
+          ]
+        },
+        {
+          "include": "game/actors/ActorGameplayState.h",
+          "local_candidates": [
+            "src/game/actors/ActorGameplayState.h"
+          ]
+        }
+      ],
+      "sha256": "80204c263fd18a1bcd0cd0c3807768789f3f51e6f28e97cb7c29851c30294328",
+      "target_membership": [
+        "PristonClient",
+        "PristonServer"
+      ]
     },
     {
       "activity": "header-not-translation-unit",

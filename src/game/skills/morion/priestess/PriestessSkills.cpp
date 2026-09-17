@@ -1,5 +1,5 @@
 #include "app/sinLinkHeader.h"
-#include "game/skills/classes/PriestessSkills.h"
+#include "game/skills/morion/priestess/PriestessSkills.h"
 
 int F_Healing()
 {

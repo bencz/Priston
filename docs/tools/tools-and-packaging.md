@@ -1,5 +1,10 @@
 # Tools & Asset Packaging
 
+> Historical toolchain reference. The root Visual Studio projects and bundled
+> DX8 SDK were removed. References below to vcxproj entries describe the old
+> build, not current compilation. See [the current code map](../architecture/code-map.md)
+> and the repository README for the active CMake targets.
+
 ## Purpose
 
 This document covers the operational toolchain surrounding the Priston Tale Classic
