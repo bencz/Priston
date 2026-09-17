@@ -98,3 +98,15 @@ enablement, then the replay frame, direction, cascade/draw counts, casters and
 the first cascade matrix's maximum change since the previous log. No file
 configuration, game-time authority or presentation rules are changed. The
 existing window settings apply; this command does not request fullscreen.
+
+Subsequent gameplay testing confirmed that both environment and player shadows
+follow the sun. The solar replay fixture now also exercises an actual skinned
+actor through UpdateActorResources/DrawMesh, holding its pose fixed while changing
+the sun direction. Both stage and actor cases pass offscreen on software Mesa.
+No visual behavior change was needed for this report.
+
+Separate audit finding for a later correction: `smCHAR::DrawShadow` initializes
+its local `angle` only in the projected-shadow branch, then uses it for deferred
+hand patterns outside that branch. Directional-shadow mode skips that
+initialization. This predates C2 and affects deferred equipment/effects rather
+than the body shadow; it remains outstanding.

@@ -42,7 +42,7 @@ namespace
 		return path;
 	}
 
-	void TestSolarReplay(SDL_Window* window)
+	void TestSolarReplay(SDL_Window* window, bool skinned)
 	{
 		using namespace Priston::Render;
 		ModernRenderSystem renderer;
@@ -67,6 +67,22 @@ namespace
 		Require(mesh.SetData(vertices, indices, batches), "solar caster fixture failed");
 		OpenGLStageResources resource;
 		Require(renderer.UploadStageResources(resource, mesh), "solar caster upload failed");
+		smPAT3D pattern;
+		pattern.smMaterialGroup = new smMATERIAL_GROUP(1);
+		pattern.smMaterialGroup->MaterialCount = 1;
+		pattern.smMaterialGroup->smMaterial[0] = material;
+		auto* object = new smOBJ3D(3, 1);
+		object->AddVertex(35 * fONE, 0, 20 * fONE);
+		object->AddVertex(160 * fONE, 0, 20 * fONE);
+		object->AddVertex(35 * fONE, 0, 150 * fONE);
+		object->AddFace(0, 1, 2);
+		object->Face[0].v[3] = 0;
+		pattern.AddObject(object);
+		OpenGLActorResources actor;
+		const auto selection = SelectAllPatternObjects(pattern);
+		const POINT3D origin{};
+		const POINT3D lightDirection{0, fONE, 0};
+		const float anchor[3]{};
 		StageShaderConstants constants{};
 		for(int axis = 0; axis < 4; ++axis) constants.worldViewProjection[axis * 5] = 1.0f;
 		constants.worldViewProjection[0] = constants.worldViewProjection[5] = 1.0f / 200.0f;
@@ -81,7 +97,15 @@ namespace
 			sun.lightDirection[1] = 0.7f;
 			sun.lightDirection[2] = 0.35f;
 			renderer.SetDirectionalShadowFrame(&sun);
-			renderer.DrawMesh(resource, constants, lights, 0, true);
+			if(skinned)
+			{
+				Require(renderer.UpdateActorResources(actor, pattern, selection, origin, origin,
+					lightDirection, 1.0f, nullptr, nullptr, 0), "actor solar update failed");
+				Require(actor.IsSkinned(), "actor solar fixture is not skinned");
+				renderer.DrawMesh(actor, constants, lights, anchor, 0, true);
+			}
+			else
+				renderer.DrawMesh(resource, constants, lights, 0, true);
 			glActiveTexture(GL_TEXTURE0 + 8);
 			GLint shadowTexture = 0;
 			glGetIntegerv(GL_TEXTURE_BINDING_2D, &shadowTexture);
@@ -106,6 +130,7 @@ namespace
 		const auto afternoon = frame(-0.7f);
 		Require(morning == repeat, "unchanged sun changed shadow depth");
 		Require(morning != afternoon, "moving sun did not update shadow depth");
+		actor.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();
 		std::filesystem::remove(path);
@@ -133,7 +158,8 @@ int main()
 	int result = 0;
 	try
 	{
-		TestSolarReplay(window);
+		TestSolarReplay(window, false);
+		TestSolarReplay(window, true);
 	}
 	catch(const std::exception &error)
 	{
