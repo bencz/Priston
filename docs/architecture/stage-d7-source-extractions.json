@@ -108,7 +108,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/ActorSkillActivation.cpp",
+      "destination": "src/game/skills/shared/ActorSkillActivation.cpp",
       "symbol": "smCHAR::ChargingSkill",
       "start_line": 753,
       "bytes": 775,
@@ -116,7 +116,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/ActorSkillActivation.cpp",
+      "destination": "src/game/skills/shared/ActorSkillActivation.cpp",
       "symbol": "smCHAR::BeginSkill",
       "start_line": 7479,
       "bytes": 17258,
@@ -124,7 +124,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/ActorSkillActivation.cpp",
+      "destination": "src/game/skills/shared/ActorSkillActivation.cpp",
       "symbol": "smCHAR::EndSkill",
       "start_line": 9131,
       "bytes": 1381,
@@ -132,7 +132,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/ActorSkillEvents.cpp",
+      "destination": "src/game/skills/shared/ActorSkillEvents.cpp",
       "symbol": "smCHAR::EventSkill",
       "start_line": 9182,
       "bytes": 51315,
@@ -140,7 +140,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/MonsterSkillExecution.cpp",
+      "destination": "src/game/skills/monsters/MonsterSkillExecution.cpp",
       "symbol": "smCHAR::BeginAttack_Monster",
       "start_line": 8075,
       "bytes": 914,
@@ -148,7 +148,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/MonsterSkillExecution.cpp",
+      "destination": "src/game/skills/monsters/MonsterSkillExecution.cpp",
       "symbol": "smCHAR::BeginSkill_Monster",
       "start_line": 8122,
       "bytes": 3350,
@@ -156,7 +156,7 @@
     },
     {
       "source": "src/game/actors/character.cpp",
-      "destination": "src/game/skills/MonsterSkillExecution.cpp",
+      "destination": "src/game/skills/monsters/MonsterSkillExecution.cpp",
       "symbol": "smCHAR::EventSkill_Monster",
       "start_line": 8256,
       "bytes": 25677,
@@ -319,9 +319,9 @@
     "src/game/combat/ActorAttack.cpp",
     "src/game/combat/ActorAttackEvents.cpp",
     "src/game/combat/ActorAttackMessages.cpp",
-    "src/game/skills/ActorSkillActivation.cpp",
-    "src/game/skills/ActorSkillEvents.cpp",
-    "src/game/skills/MonsterSkillExecution.cpp",
+    "src/game/skills/shared/ActorSkillActivation.cpp",
+    "src/game/skills/shared/ActorSkillEvents.cpp",
+    "src/game/skills/monsters/MonsterSkillExecution.cpp",
     "src/network/protocol/ActorPlayBuffers.cpp",
     "src/network/protocol/ActorPlaySend.cpp",
     "src/network/dispatch/ActorPlayReceive.cpp",

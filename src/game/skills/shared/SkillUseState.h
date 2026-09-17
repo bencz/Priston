@@ -1,6 +1,6 @@
 #pragma once
 
-// Storage remains in Tempskron.cpp; class handlers share the same state.
+// Storage remains in SkillUseState.cpp; class handlers share the same state.
 extern int CheckMana;
 extern int CheckStamina;
 extern int CheckMastery;

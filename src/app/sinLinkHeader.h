@@ -67,8 +67,8 @@
 #include "presentation/ui/help/sinParkPcBangPet.h"   //피시방
 
 ////////// 스킬 함수 파일 
-#include "game/skills/handlers/Tempskron.h"
-#include "game/skills/handlers/Morayion.h"
+#include "game/skills/tempskron/TempskronSkills.h"
+#include "game/skills/morion/MorionSkills.h"
 
 
 #endif

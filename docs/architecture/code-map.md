@@ -65,7 +65,7 @@ não elimina automaticamente os chamadores da fachada de estados DX7/8 em
 | presentation/audio | `presentation/audio/voice`, `Sound/`, `effectsnd.cpp` | Recursos e apresentação de áudio; migração física pendente |
 | presentation/actors | `ActorRender.cpp`, `ActorEffects.cpp`; barras em `presentation/ui/ActorHud.cpp` | Métodos de apresentação de smCHAR; chamadas e efeitos sobre estado preservados |
 | game/actors e world | `game/actors/{character,ActorLoading,ActorLifecycle,ActorEquipment,ActorMovement,ActorAnimation}.cpp`, `game/world/field.cpp`, `game/world/fields`, `playmain.cpp`, `playsub.cpp`, `ActionGame.cpp` | Entidades, mapa, relógio e simulação; possuem trechos de apresentação misturados |
-| game/combat e skills | `game/combat/ActorAttack*.cpp`, `game/skills/{ActorSkill*,MonsterSkillExecution}.cpp`, `Damage.cpp`, `game/skills/{SkillSub,sinSkill}`, `game/skills/classes`, `Server/Svr_Damge.cpp` | Regras preservadas; não reorganizar decisões durante otimização gráfica |
+| game/combat e skills | `game/combat/ActorAttack*.cpp`, `game/skills/shared/ActorSkill*.cpp`, `game/skills/monsters/MonsterSkillExecution.cpp`, `Damage.cpp`, `game/skills/{SkillSub,sinSkill}`, `game/skills/tempskron` e `game/skills/morion`, `Server/Svr_Damge.cpp` | Regras preservadas; não reorganizar decisões durante otimização gráfica |
 | game/items, quests, social | `game/items` (inclui `WorldItem.cpp` para scITEM), `game/quests`, `game/social/{clan,trade}`, Server/PartySever e trechos de netplay/OnSever | Regras/UI/despacho misturados; separar por ownership com mapa de símbolos |
 | network/transport | `smwsock.cpp`, `AreaServer.cpp`, `platform/win32_compat/Winsock.cpp`, `WinInt` | Conexões, buffers e workers; epoll/IOCP ainda não entregues |
 | network/protocol e dispatch | `network/protocol/Actor{PlayBuffers,PlaySend,InfoMessages}.cpp`, `network/dispatch/ActorPlayReceive.cpp`, `smPacket.h`, `netplay.cpp`, `Server/OnSever.cpp` | Layout/opcodes e despacho no ponto existente; não deduzir cliente/servidor pelo diretório |
@@ -91,7 +91,7 @@ quando houver estado e vida útil próprios, sem embrulhar as mesmas globais.
 | `compat/render/GameRenderDevice.cpp` | consultar índice | Superfícies/fontes/tradução de estados e ponte para cena; migrar chamadores antes de remover interfaces |
 
 As definições fixas de mapas já estão separadas em `game/world/fields`, e os
-handlers das oito classes em `game/skills/classes`. A D6 separa nove blocos de
+handlers das oito classes, agrupados por tribo, em `game/skills/tempskron` e `game/skills/morion`. A D6 separa nove blocos de
 atores/itens/apresentação sem alterar a interface smCHAR. A D7 separa também
 combate, skills, mensagens e atualização de clãs. O estado de atores continua
 compartilhado; modelos/monstros individuais vêm dos dados, sem cpp por nome.

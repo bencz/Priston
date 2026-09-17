@@ -1,7 +1,7 @@
-#include "game/skills/classes/MechanicianSkills.h"
-#include "game/skills/classes/FighterSkills.h"
-#include "game/skills/classes/PikemanSkills.h"
-#include "game/skills/classes/ArcherSkills.h"
+#include "game/skills/tempskron/mechanician/MechanicianSkills.h"
+#include "game/skills/tempskron/fighter/FighterSkills.h"
+#include "game/skills/tempskron/pikeman/PikemanSkills.h"
+#include "game/skills/tempskron/archer/ArcherSkills.h"
 
 /*----------------------------------------------------------------------------*
 *	ÆÄÀÏ¸í :  Tempskron.h	

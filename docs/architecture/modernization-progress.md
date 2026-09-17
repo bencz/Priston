@@ -26,7 +26,8 @@ movement, animation, presentation and world-item methods from character.cpp into
 nine units. D6 was approved, merged and pushed at `f28c3f5`.
 [D7](modernization-stage-d7.md) extracts 39 actor combat/skill/message/clan
 functions into 11 units, reduces character.cpp to 3,503 lines and removes the
-six obsolete Visual Studio project/solution/filter files. Gameplay approval
+six obsolete Visual Studio project/solution/filter files. It also organizes
+skills by tribe/class, with explicit shared and monster execution directories. Gameplay approval
 for D7 is pending.
 
 | Area | Delivered | Remaining |

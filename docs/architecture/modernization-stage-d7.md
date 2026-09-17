@@ -16,9 +16,9 @@ na origem e coordena as mesmas operações. Não há nova ordem de processamento
 | `game/combat/ActorAttack.cpp` | Resistência, teste de tiro, ShootingMain, PlayAttack e ataque por posição |
 | `game/combat/ActorAttackEvents.cpp` | EventAttack |
 | `game/combat/ActorAttackMessages.cpp` | XOR/reset da transmissão, SendTransAttack e contadores de proteção |
-| `game/skills/ActorSkillActivation.cpp` | ChargingSkill, BeginSkill e EndSkill |
-| `game/skills/ActorSkillEvents.cpp` | EventSkill, sem reordenar casos nem efeitos |
-| `game/skills/MonsterSkillExecution.cpp` | BeginAttack_Monster, BeginSkill_Monster e EventSkill_Monster |
+| `game/skills/shared/ActorSkillActivation.cpp` | ChargingSkill, BeginSkill e EndSkill |
+| `game/skills/shared/ActorSkillEvents.cpp` | EventSkill, sem reordenar casos nem efeitos |
+| `game/skills/monsters/MonsterSkillExecution.cpp` | BeginAttack_Monster, BeginSkill_Monster e EventSkill_Monster |
 | `network/protocol/ActorPlayBuffers.cpp` | SavePlayBuff/2, MakePlayBuffFromPosi e MakePlayBuffFromRecvData |
 | `network/protocol/ActorPlaySend.cpp` | Controle de atraso/distância e montagem/envio dos dados de movimento |
 | `network/dispatch/ActorPlayReceive.cpp` | RecvPlayData/2 e aplicação de efeitos recebidos nos equipamentos |
@@ -38,6 +38,22 @@ outro formato. `SendTransAttack` ficou em combate porque também calcula/aplica
 regras. Todos os arquivos permanecem compartilhados entre cliente e servidor,
 com `_W_SERVER` preservado. As declarações/layouts de `smCHAR` e dos pacotes não
 foram alterados. Nenhum shader ou arquivo de TestEngine mudou.
+
+## Organização por tribo e classe
+
+Após o pedido do usuário, 24 arquivos de skills foram realocados sem mudar
+código ou dados: `tempskron/{mechanician,fighter,pikeman,archer}` e
+`morion/{knight,atalanta,priestess,magician}` possuem os pares cpp/h das classes.
+Os agregadores de declarações ficam nas respectivas tribos. O estado e os
+auxiliares comuns ficam em `shared`, e a execução de monstros em `monsters`.
+Os dispatchers multiclasse permanecem explicitamente compartilhados; seus
+switches não foram repartidos ou reordenados nesta etapa.
+
+O [guia de skills](../../src/game/skills/README.md) descreve donos e pendências.
+O [manifesto dos movimentos](stage-d7-skill-moves.json) registra os 24 caminhos
+e 25 arquivos movidos/consumidores. Além de includes, apenas um comentário de
+nome de arquivo foi atualizado. Não restaram as pastas vazias `classes` e
+`handlers`. Os nomes públicos das funções e a ordem na lista CMake foram mantidos.
 
 ## Remoção dos projetos antigos
 
@@ -68,7 +84,8 @@ função por origem, destino, símbolo, linha, tamanho e SHA-256.
 - A auditoria do compile database preserva todos os targets/definições anteriores;
   as 11 unidades adicionais têm os mesmos dois papéis e flags da origem.
 - 42/42 testes CTest passaram em OpenGL offscreen por software.
-- 24/24 checagens sintáticas MinGW x64 passaram: 11 novas unidades e a origem,
+- 44/44 checagens sintáticas MinGW x64 passaram: 11 novas unidades, a origem e
+  dez unidades de skills realocadas,
   para cliente e servidor com D3D11. Não equivale a link/execução nativa Windows
   ou à validação de todas as variantes regionais desabilitadas.
 

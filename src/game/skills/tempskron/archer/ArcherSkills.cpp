@@ -1,7 +1,7 @@
 #include "app/sinLinkHeader.h"
-#include "game/skills/handlers/SkillUseState.h"
+#include "game/skills/shared/SkillUseState.h"
 #include "game/world/field.h"
-#include "game/skills/classes/ArcherSkills.h"
+#include "game/skills/tempskron/archer/ArcherSkills.h"
 
 int F_Scout_Hawk()
 {//스카우트 호크 
