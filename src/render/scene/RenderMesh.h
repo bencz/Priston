@@ -157,7 +157,9 @@ namespace Render
 		float colorClipParameters[4];
 		float colorClipTarget[4];
 		float alphaRef;
-		float padding[3];
+		// Camera-local origin for stable receiver-plane derivatives; fills the
+		// existing scalar padding slot without changing the GPU block layout.
+		float shadowReceiverOrigin[3];
 		float textureStages[kMaxMaterialTextureStages][4];
 		float pointLightPositionRange[kMaxBatchPointLights][4];
 		float pointLightColor[kMaxBatchPointLights][4];
@@ -173,7 +175,8 @@ namespace Render
 	};
 	static_assert(sizeof(StageShaderConstants) == 784,
 		"Stage shader constant layout must remain 16-byte packed");
-	static_assert(offsetof(StageShaderConstants, textureStages) == 160 &&
+	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
+		offsetof(StageShaderConstants, textureStages) == 160 &&
 		offsetof(StageShaderConstants, pointLightPositionRange) == 288 &&
 		offsetof(StageShaderConstants, pointLightColor) == 416 &&
 		offsetof(StageShaderConstants, pointLightParameters) == 544 &&

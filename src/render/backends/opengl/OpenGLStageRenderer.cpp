@@ -3,6 +3,7 @@
 #include "priston_render_shaders.h"
 
 #include <stddef.h>
+#include <string>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +28,7 @@ namespace
 	const char *kShaderVersion = Priston::Render::EmbeddedShaders::opengl_stage_version;
 
 	// One OpenGL declaration mirrors StageShaderConstants for both programs and
-	// both shader stages. The three scalar padding members intentionally share the
+	// both shader stages. The three receiver-origin scalars intentionally share the
 	// 16-byte slot that starts with uAlphaRef; a std140 vec3 would start a new slot
 	// and break the backend-neutral C++/HLSL layout.
 	const char *kStageConstantsSource = Priston::Render::EmbeddedShaders::opengl_stage_constants;
@@ -42,7 +43,11 @@ const char *kVertexShaderSource = Priston::Render::EmbeddedShaders::opengl_stage
 
 // Keep derivatives from the unshifted interpolator so animated UV offsets do not
 // perturb mip selection.  The same colour/alpha contract is used by D3D11.
-const char *kFragmentShaderSource = Priston::Render::EmbeddedShaders::opengl_stage_fragment;
+const std::string kFragmentShaderText =
+    std::string(Priston::Render::EmbeddedShaders::opengl_stage_fragment_interface) +
+    Priston::Render::EmbeddedShaders::opengl_shadow_receiver +
+    Priston::Render::EmbeddedShaders::opengl_stage_fragment;
+const char *kFragmentShaderSource = kFragmentShaderText.c_str();
 
 const char *kSkinnedVertexShaderSource = Priston::Render::EmbeddedShaders::opengl_stage_skinned_vertex;
 

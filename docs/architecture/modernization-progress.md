@@ -9,15 +9,18 @@ Work now proceeds without sub-agents, as requested.
 C9 and D1 are merged and pushed to main (`d911a04`, followed by the user's pending
 files at `1e3337d`). [D2](modernization-stage-d2.md) adds pose bounds, independent
 animated cascade culling, deferred palette uploads and F9 actor CPU measurements.
-It awaits gameplay approval on `modernization/stage-d2-actor-submission`. Its
-all-visible benchmark has a small CPU cost, so it is not a universal FPS gain.
+D2 was approved, merged and pushed to main at `4275a99`. Its all-visible
+benchmark has a small CPU cost, so it is not a universal FPS gain.
+[D3](modernization-stage-d3.md), on `modernization/stage-d3-shadow-receivers`,
+separates receiver shaders, fixes a reproduced precision defect and avoids
+shadow sampling for rejected alpha fragments. It awaits gameplay validation.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |
 | A: evidence | CPU/async GPU CSV, F9 CPU/GPU diagnostics, regression fixtures | Deterministic full-scene playback, representative 100-actor route and 1% lows, detailed world workload attribution |
 | B: memory/x64 | Initial ownership and fixed-layout corrections documented in stage B | Complete remaining asset/network/persistence boundary audit |
 | C: presentation | One pacing policy, immutable world/resources, ordered replay, current-frame shadows with explicit fallback | Remove unnecessary barriers, improve capture cost, broader pass planning; this is a backlog, not a reason to postpone D |
-| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections; D2 pose bounds and animated cascade culling | Reported Ricarten wall waves; shader cost, coverage/overdraw, light selection and broader visibility work |
+| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections; D2 pose bounds and animated cascade culling; D3 receiver precision and alpha rejection | Confirm D3 against reported Ricarten wall waves; shader cost, coverage/overdraw, light selection and broader visibility work |
 | E: submission/SIMD | Prepared clip planes, equivalent constant reuse, persistent VAO layouts | Measured buffer streaming and state batching, consolidated SIMD dispatch |
 | Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
 
@@ -42,6 +45,13 @@ a controlled speedup ratio. The next measurement must separate animation/pose
 preparation, palette uploads, equipment draws and presentation waits. Neither
 100-actor 1% lows nor stable 144 FPS has been demonstrated.
 
+The user subsequently approved D2 and reported more stable FPS. The supplied
+143.2 FPS capture has GPU frame 1.73 ms, world 1.61 ms and **zero shadow draws**
+at 01:48; it does not validate daytime shadow cost. The initial report that wall
+waves were gone was superseded by new wall/building crops showing oscillations.
+D3 reproduces and fixes a receiver-gradient precision failure on the actual
+NVIDIA device; confirmation in those exact gameplay views remains outstanding.
+
 1. D1 eliminates a confirmed full-screen CPU bitmap upload in the Linux text
    bridge and corrects double application/casting by multiplicative shadow masks.
 2. Attribute the remaining world cost: static/skinned draws, projected effects,
@@ -56,7 +66,9 @@ preparation, palette uploads, equipment draws and presentation waits. Neither
    occurs; improving that work safely remains open. Consider smaller spatial
    ranges without reordering translucent triangles or authored material order.
 5. Reproduce the wall waves with slope, sun movement, overlapping receivers and
-   cascade transitions before changing bias/filtering. Keep 3072² cascades and
+   cascade transitions before changing bias/filtering. D3 now covers receiver
+   slopes, tiny footprints, alpha holes and a near/middle handoff; the exact
+   gameplay scene and overlapping geometry still need validation. Keep 3072² cascades and
    MSAA 8x while establishing the reference; no hidden quality reduction.
 6. Revisit buffer streaming only with equivalent scene evidence. The earlier
    range-based UBO experiment regressed on this GPU; persistent mapping/fences
@@ -92,5 +104,5 @@ to explain all wall waves. Stage objects/actors are separate resources, and
 receiver self-shadowing/overlapping geometry still require scene evidence.
 
 See [C9](modernization-stage-c9.md), [D1](modernization-stage-d1.md) and
-[D2](modernization-stage-d2.md) for measured
+[D2](modernization-stage-d2.md) and [D3](modernization-stage-d3.md) for measured
 changes, validation and outstanding visual checks.

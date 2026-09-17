@@ -21,6 +21,9 @@ namespace Render
 		std::fill(constants->shadowParameters, constants->shadowParameters + 4, 0.0f);
 		std::fill(constants->shadowCascadeCoverage,
 			constants->shadowCascadeCoverage + 4, 0.0f);
+		constants->shadowReceiverOrigin[0] = static_cast<float>(activeShadowFrame_.focus.x) / fONE;
+		constants->shadowReceiverOrigin[1] = static_cast<float>(activeShadowFrame_.focus.y) / fONE;
+		constants->shadowReceiverOrigin[2] = static_cast<float>(activeShadowFrame_.focus.z) / fONE;
 		if(!receiveShadow || !DirectionalShadowsReady())
 			return;
 		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)

@@ -8,9 +8,9 @@ layout(std140) uniform StageConstants
     vec4 uColorClipParameters;
     vec4 uColorClipTarget;
     float uAlphaRef;
-    float uPadding0;
-    float uPadding1;
-    float uPadding2;
+    float uShadowReceiverOriginX;
+    float uShadowReceiverOriginY;
+    float uShadowReceiverOriginZ;
     vec4 uTextureStage[8];
     vec4 uPointLightPositionRange[8];
     vec4 uPointLightColor[8];
