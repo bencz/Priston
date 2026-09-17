@@ -35,7 +35,7 @@ void main()
     APPLY_STAGE(7)
 #undef APPLY_STAGE
     color.rgb = clamp(color.rgb + vSpecular, 0.0, 1.0);
-    float shadow = EvaluateDirectionalShadow();
+    float shadow = EvaluateDirectionalShadow(color.a < uAlphaRef);
     color.rgb *= mix(1.0, shadow, clamp(uShadowParameters.x, 0.0, 1.0));
     if (color.a < uAlphaRef)
     {

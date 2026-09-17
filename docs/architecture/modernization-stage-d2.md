@@ -3,7 +3,8 @@
 Branch `modernization/stage-d2-actor-submission` starts from main `1e3337d`.
 C9/D1 were merged at `d911a04`; the user's pending `.gitignore`, comment-only
 `language.h` changes and approved `PLANO.MD` were then committed and pushed.
-D2 remains a separate increment for gameplay approval.
+The user approved D2; it was merged and pushed to main at `4275a99`.
+Subsequent wall oscillation reports are tracked in [D3](modernization-stage-d3.md).
 
 ## Executed path and implementation
 

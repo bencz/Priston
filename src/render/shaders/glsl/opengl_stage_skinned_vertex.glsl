@@ -15,6 +15,7 @@ centroid out vec3 vSpecular;
 centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
+out vec3 vShadowReceiverPosition;
 out vec4 vLightPosition0;
 out vec4 vLightPosition1;
 out vec4 vLightPosition2;
@@ -60,6 +61,8 @@ void main()
     vec4 worldPosition = bone * vec4(aPosition, 1.0);
     gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
+    vShadowReceiverPosition = worldPosition.xyz - vec3(uShadowReceiverOriginX,
+        uShadowReceiverOriginY, uShadowReceiverOriginZ);
     vLightPosition0 = uLightViewProjection[0] * vec4(worldPosition.xyz, 1.0);
     vLightPosition1 = uLightViewProjection[1] * vec4(worldPosition.xyz, 1.0);
     vLightPosition2 = uLightViewProjection[2] * vec4(worldPosition.xyz, 1.0);

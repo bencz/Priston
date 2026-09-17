@@ -28,7 +28,7 @@ namespace
 	const char *kShaderVersion = Priston::Render::EmbeddedShaders::opengl_stage_version;
 
 	// One OpenGL declaration mirrors StageShaderConstants for both programs and
-	// both shader stages. The three scalar padding members intentionally share the
+	// both shader stages. The three receiver-origin scalars intentionally share the
 	// 16-byte slot that starts with uAlphaRef; a std140 vec3 would start a new slot
 	// and break the backend-neutral C++/HLSL layout.
 	const char *kStageConstantsSource = Priston::Render::EmbeddedShaders::opengl_stage_constants;

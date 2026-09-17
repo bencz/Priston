@@ -21,7 +21,7 @@ cbuffer StageConstants : register(b0)
     float4 colorClipParameters;
     float4 colorClipTarget;
     float alphaRef;
-    float3 padding;
+    float3 shadowReceiverOrigin;
     float4 textureStages[8];
     float4 pointLightPositionRange[8];
     float4 pointLightColor[8];
@@ -57,6 +57,7 @@ struct VSOutput
     float2 uv6 : TEXCOORD6;
     float2 uv7 : TEXCOORD7;
     float fogAmount : TEXCOORD8;
+    float3 shadowReceiverPosition : TEXCOORD12;
     float4 lightPosition0 : TEXCOORD9;
     float4 lightPosition1 : TEXCOORD10;
     float4 lightPosition2 : TEXCOORD11;
@@ -102,6 +103,7 @@ VSOutput VSMain(VSInput input)
         ? saturate((output.position.w - fogParameters.y) * fogParameters.z)
         : 0.0f;
     float4 worldPosition = float4(input.position, 1.0f);
+    output.shadowReceiverPosition = worldPosition.xyz - shadowReceiverOrigin;
     output.lightPosition0 = mul(worldPosition, lightViewProjection[0]);
     output.lightPosition1 = mul(worldPosition, lightViewProjection[1]);
     output.lightPosition2 = mul(worldPosition, lightViewProjection[2]);

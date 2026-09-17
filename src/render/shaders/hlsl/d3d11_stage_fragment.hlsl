@@ -29,7 +29,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
     APPLY_STAGE(7, stageTexture7, input.uv7)
 #undef APPLY_STAGE
     color.rgb = saturate(color.rgb + input.specular);
-    float shadow = EvaluateDirectionalShadow(input);
+    float shadow = EvaluateDirectionalShadow(input, color.a < alphaRef);
     color.rgb *= lerp(1.0f, shadow, saturate(shadowParameters.x));
     clip(color.a - alphaRef);
     color.rgb = lerp(color.rgb, fogColor.rgb, input.fogAmount);

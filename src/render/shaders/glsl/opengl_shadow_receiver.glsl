@@ -12,11 +12,13 @@ float ShadowCascadeBlend(vec3 projected, float coverage)
         max(abs(projected.x), abs(projected.y)));
 }
 
-vec2 ShadowReceiverGradient(vec3 projected)
+vec2 ShadowReceiverGradient(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
 {
-    vec3 coordinate = vec3(projected.xy * 0.5 + 0.5, projected.z);
-    vec3 dx = dFdx(coordinate);
-    vec3 dy = dFdy(coordinate);
+    // Differentiate local world position, then transform the differentials.
+    // Differencing already translated/normalized shadow depth loses the slope
+    // when its change per screen pixel is smaller than a float ULP near 0.5.
+    vec3 dx = (lightMatrix * vec4(worldDx, 0.0)).xyz * vec3(0.5, 0.5, 1.0);
+    vec3 dy = (lightMatrix * vec4(worldDy, 0.0)).xyz * vec3(0.5, 0.5, 1.0);
     // Normalize before testing the Jacobian. An absolute cutoff makes slope
     // compensation disappear as cascade scale or screen resolution changes.
     float derivativeScale = max(max(abs(dx.x), abs(dx.y)),
@@ -33,8 +35,8 @@ vec2 ShadowReceiverGradient(vec3 projected)
 float CompareShadow(sampler2DShadow depthMap, vec2 uv, float referenceDepth,
     vec2 gradient, vec2 offset)
 {
-    return texture(depthMap,
-        vec3(uv + offset, referenceDepth + dot(offset, gradient)));
+    return textureLod(depthMap,
+        vec3(uv + offset, referenceDepth + dot(offset, gradient)), 0.0);
 }
 
 float SampleShadowCascade(sampler2DShadow depthMap, vec3 projected,
@@ -80,7 +82,7 @@ float SampleShadowCascade(sampler2DShadow depthMap, vec3 projected,
     return visibility / 81.0;
 }
 
-float EvaluateDirectionalShadow()
+float EvaluateDirectionalShadow(bool rejectFragment)
 {
     if(uShadowParameters.w < 0.5 || uShadowParameters.x <= 0.0)
         return 1.0;
@@ -88,35 +90,38 @@ float EvaluateDirectionalShadow()
     vec3 middlePoint = vLightPosition1.xyz / vLightPosition1.w;
     vec3 farPoint = vLightPosition2.xyz / vLightPosition2.w;
     // Derivatives must be evaluated before divergent cascade branches.
-    vec2 nearGradient = ShadowReceiverGradient(nearPoint);
-    vec2 middleGradient = ShadowReceiverGradient(middlePoint);
-    vec2 farGradient = ShadowReceiverGradient(farPoint);
+    vec3 worldDx = dFdx(vShadowReceiverPosition);
+    vec3 worldDy = dFdy(vShadowReceiverPosition);
+    // Derivatives are ready; rejected cutouts need no comparison fetches.
+    if(rejectFragment) discard;
     float nearCoverage = uShadowCascadeCoverage.x;
     float middleCoverage = uShadowCascadeCoverage.y;
     float farCoverage = uShadowCascadeCoverage.z;
     if(InsideShadowCascade(nearPoint, nearCoverage))
     {
         float visibility = SampleShadowCascade(uShadowMap[0], nearPoint,
-            nearGradient);
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[0]));
         float blend = ShadowCascadeBlend(nearPoint, nearCoverage);
         if(blend > 0.0 && InsideShadowCascade(middlePoint, middleCoverage))
             visibility = mix(visibility,
                 SampleShadowCascade(uShadowMap[1], middlePoint,
-                    middleGradient), blend);
+                    ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1])), blend);
         return visibility;
     }
     if(InsideShadowCascade(middlePoint, middleCoverage))
     {
         float visibility = SampleShadowCascade(uShadowMap[1], middlePoint,
-            middleGradient);
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1]));
         float blend = ShadowCascadeBlend(middlePoint, middleCoverage);
         if(blend > 0.0 && InsideShadowCascade(farPoint, farCoverage))
             visibility = mix(visibility,
-                SampleShadowCascade(uShadowMap[2], farPoint, farGradient), blend);
+                SampleShadowCascade(uShadowMap[2], farPoint,
+                    ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])), blend);
         return visibility;
     }
     if(InsideShadowCascade(farPoint, farCoverage))
-        return mix(SampleShadowCascade(uShadowMap[2], farPoint, farGradient), 1.0,
+        return mix(SampleShadowCascade(uShadowMap[2], farPoint,
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])), 1.0,
             ShadowCascadeBlend(farPoint, farCoverage));
     return 1.0;
 }

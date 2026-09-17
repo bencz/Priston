@@ -10,12 +10,12 @@ float ShadowCascadeBlend(float3 projected, float coverage)
     return smoothstep(max(coverage - width, 0.0f), coverage,
         max(abs(projected.x), abs(projected.y)));
 }
-float2 ShadowReceiverGradient(float3 projected)
+float2 ShadowReceiverGradient(float3 worldDx, float3 worldDy, float4x4 lightMatrix)
 {
-    float3 coordinate = float3(projected.x * 0.5f + 0.5f,
-        -projected.y * 0.5f + 0.5f, projected.z);
-    float3 dx = ddx(coordinate);
-    float3 dy = ddy(coordinate);
+    // Preserve small receiver slopes before light-space translation and depth
+    // normalization lose their per-pixel difference. D3D shadow UV flips Y.
+    float3 dx = mul(float4(worldDx, 0.0f), lightMatrix).xyz * float3(0.5f, -0.5f, 1.0f);
+    float3 dy = mul(float4(worldDy, 0.0f), lightMatrix).xyz * float3(0.5f, -0.5f, 1.0f);
     float derivativeScale = max(max(abs(dx.x), abs(dx.y)),
         max(abs(dy.x), abs(dy.y)));
     dx /= max(derivativeScale, 1e-20f);
@@ -71,7 +71,7 @@ float SampleShadowCascade(Texture2D<float> depthMap, float3 projected,
         referenceDepth, gradient, base + float2(offsetX.z, offsetY.z) * texel - uv);
     return visibility / 81.0f;
 }
-float EvaluateDirectionalShadow(VSOutput input)
+float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
 {
     if(shadowParameters.w < 0.5f || shadowParameters.x <= 0.0f)
         return 1.0f;
@@ -79,35 +79,38 @@ float EvaluateDirectionalShadow(VSOutput input)
     float3 middlePoint = input.lightPosition1.xyz / input.lightPosition1.w;
     float3 farPoint = input.lightPosition2.xyz / input.lightPosition2.w;
     // Evaluate derivatives before the per-pixel cascade branches.
-    float2 nearGradient = ShadowReceiverGradient(nearPoint);
-    float2 middleGradient = ShadowReceiverGradient(middlePoint);
-    float2 farGradient = ShadowReceiverGradient(farPoint);
+    float3 worldDx = ddx(input.shadowReceiverPosition);
+    float3 worldDy = ddy(input.shadowReceiverPosition);
+    // Derivatives precede discard; only surviving pixels sample shadows.
+    if(rejectFragment) clip(-1.0f);
     float nearCoverage = shadowCascadeCoverage.x;
     float middleCoverage = shadowCascadeCoverage.y;
     float farCoverage = shadowCascadeCoverage.z;
     if(InsideShadowCascade(nearPoint, nearCoverage))
     {
         float visibility = SampleShadowCascade(shadowMap0, nearPoint,
-            nearGradient);
+            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[0]));
         float blend = ShadowCascadeBlend(nearPoint, nearCoverage);
         if(blend > 0.0f && InsideShadowCascade(middlePoint, middleCoverage))
             visibility = lerp(visibility,
                 SampleShadowCascade(shadowMap1, middlePoint,
-                    middleGradient), blend);
+                    ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[1])), blend);
         return visibility;
     }
     if(InsideShadowCascade(middlePoint, middleCoverage))
     {
         float visibility = SampleShadowCascade(shadowMap1, middlePoint,
-            middleGradient);
+            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[1]));
         float blend = ShadowCascadeBlend(middlePoint, middleCoverage);
         if(blend > 0.0f && InsideShadowCascade(farPoint, farCoverage))
             visibility = lerp(visibility,
-                SampleShadowCascade(shadowMap2, farPoint, farGradient), blend);
+                SampleShadowCascade(shadowMap2, farPoint,
+                    ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])), blend);
         return visibility;
     }
     if(InsideShadowCascade(farPoint, farCoverage))
-        return lerp(SampleShadowCascade(shadowMap2, farPoint, farGradient), 1.0f,
+        return lerp(SampleShadowCascade(shadowMap2, farPoint,
+            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])), 1.0f,
             ShadowCascadeBlend(farPoint, farCoverage));
     return 1.0f;
 }
