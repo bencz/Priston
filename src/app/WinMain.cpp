@@ -32,7 +32,7 @@
 #include "smwsock.h"
 #include "smreg.h"
 
-#include "character.h"
+#include "game/actors/character.h"
 #include "playmain.h"
 #include "Sound/Dxwav.h"
 #include "effectsnd.h"
@@ -40,19 +40,19 @@
 #include "netplay.h"
 #include "makeshadow.h"
 #include "particle.h"
-#include "field.h"
-#include "HoBaram/HoLinkHeader.h"
+#include "game/world/field.h"
+#include "app/HoLinkHeader.h"
 
-#include "TJBOY/clanmenu/tjclanDEF.h"
-#include "TJBOY/clanmenu/tjclan.h"
-#include "TJBOY/clanmenu/cE_CViewClanInfo.h"
+#include "game/social/clan/tjclanDEF.h"
+#include "game/social/clan/tjclan.h"
+#include "game/social/clan/cE_CViewClanInfo.h"
 
 #ifdef _SINBARAM
-#include "sinbaram/sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 #endif
 
 #include "playsub.h"
-#include "SkillSub.h"
+#include "game/skills/SkillSub.h"
 
 #include "resource.h"
 
@@ -105,7 +105,7 @@
 #define WM_CALLMEMMAP				WM_USER+3   //메모리맵에 메세지가 있다가 통보
 
 #ifdef PARKMENU
-#include "TJBOY/park/MicVolume.h"
+#include "presentation/audio/voice/MicVolume.h"
 extern BOOL bMic;
 extern int vrunRuning;
 extern int micInit;
@@ -3932,7 +3932,7 @@ extern int	SOD_StringCount;
 }
 
 //Quest message board where you set
-#include "sinbaram/HaQuestBoard.h"
+#include "game/quests/HaQuestBoard.h"
 
 //Start Quest
 int	StartQuest_Code( DWORD wCode )

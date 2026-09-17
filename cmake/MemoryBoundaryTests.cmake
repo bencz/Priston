@@ -30,7 +30,7 @@ add_test(NAME material-ownership COMMAND PristonMaterialOwnershipTests)
 
 add_executable(PristonAnimationImageBoundsTests
     "${PROJECT_SOURCE_DIR}/tests/AnimationImageBoundsTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/HoBaram/HoAnimData.cpp")
+    "${PROJECT_SOURCE_DIR}/src/assets/animation/HoAnimData.cpp")
 target_link_libraries(PristonAnimationImageBoundsTests PRIVATE
     PristonEngine PristonSharedSupport)
 if(NOT WIN32)

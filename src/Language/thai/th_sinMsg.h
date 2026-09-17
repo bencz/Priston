@@ -5,7 +5,7 @@
 *	ภ๛ผบภฺ :  นฺป๓ฟญ 
 *-----------------------------------------------------------------------------*/	
 
-#include "sinLinkHeader.h"  
+#include "app/sinLinkHeader.h"  
 
 sMESSAGEBOX	sMessageBox[100] = {
 	{  "  พื้นที่เก็บไม่พอ "  },

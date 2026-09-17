@@ -2,9 +2,9 @@
 
 #include "smLib3d/smd3d.h"
 #include "smwsock.h"
-#include "character.h"
+#include "game/actors/character.h"
 #include "fileread.h"
-#include "field.h"
+#include "game/world/field.h"
 #include "effectsnd.h"
 #include "smreg.h"
 #include "playmain.h"

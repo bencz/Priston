@@ -17,6 +17,10 @@ shadow sampling for rejected alpha fragments. The user validated the shadows and
 `6f71ff5`. [D4](modernization-stage-d4.md) now extracts application/world/HUD
 responsibilities and supplies the [current code map](code-map.md) and
 [render pipeline](render-pipeline.md).
+[D5](modernization-stage-d5.md), stacked on D4, relocates 221 files into game/
+presentation/assets/app domains, extracts 45 field definitions and eight class
+skill modules, and removes empty source directories plus the user-deleted
+smtoase experiment. D4/D5 are pending approval for merge.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |
@@ -25,7 +29,7 @@ responsibilities and supplies the [current code map](code-map.md) and
 | C: presentation | One pacing policy, immutable world/resources, ordered replay, current-frame shadows with explicit fallback | Remove unnecessary barriers, improve capture cost, broader pass planning; this is a backlog, not a reason to postpone D |
 | D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections; D2 pose bounds and animated cascade culling; D3 receiver precision and alpha rejection | Continue visual coverage after user-approved D3; shader cost, coverage/overdraw, light selection and broader visibility work |
 | E: submission/SIMD | Prepared clip planes, equivalent constant reuse, persistent VAO layouts | Measured buffer streaming and state batching, consolidated SIMD dispatch |
-| Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
+| Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains; D5 adds game actors/world/skills/items/quests/social and effect/audio/media domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
 
 Organization happens alongside the owning subsystem, not after every optimization.
 Do not create empty directories or move large files without identifying resource

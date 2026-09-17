@@ -5,7 +5,7 @@
 *	Àû¼ºÀÚ :  ¹Ú»ó¿­
 *-----------------------------------------------------------------------------*/
 
-#include "sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 
 sMESSAGEBOX	sMessageBox[100] = {
 	{"Espaço insuficiente"},

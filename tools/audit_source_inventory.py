@@ -74,7 +74,7 @@ def domain_hint(relative: str) -> str:
     parts = Path(relative).parts
     if parts[0] == "Shared":
         return "core/shared-support"
-    if parts[1] in {"app", "core", "platform", "assets", "render", "presentation", "compat"}:
+    if parts[1] in {"app", "core", "platform", "assets", "render", "presentation", "compat", "game", "network", "persistence"}:
         return "/".join(parts[1:-1])
     if parts[1:3] == ("Server", "database"):
         return "persistence"
@@ -169,7 +169,7 @@ def main() -> int:
             name = match.group(1).replace("\\", "/")
             candidates = {(base / name).resolve() for base in
                           (path.parent, root / "src", root / "src/smLib3d",
-                           root / "src/sinbaram", root / "Shared/src")}
+                           root / "Shared/src")}
             includes.append({"include": match.group(1),
                              "local_candidates": sorted(p.relative_to(root).as_posix()
                                                         for p in candidates & known_paths)})

@@ -36,81 +36,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/FontImage.h](../../src/FontImage.h) | 16 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/FullZoomMap.cpp](../../src/FullZoomMap.cpp) | 1660 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/FullZoomMap.h](../../src/FullZoomMap.h) | 29 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/HoBaram/AssaParticle.cpp](../../src/HoBaram/AssaParticle.cpp) | 10126 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/AssaParticle.h](../../src/HoBaram/AssaParticle.h) | 1319 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoAnimData.cpp](../../src/HoBaram/HoAnimData.cpp) | 446 | active | PristonAnimationImageBoundsTests, PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoAnimData.h](../../src/HoBaram/HoAnimData.h) | 151 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoEffect.cpp](../../src/HoBaram/HoEffect.cpp) | 13814 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoEffect.h](../../src/HoBaram/HoEffect.h) | 911 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoLinkHeader.cpp](../../src/HoBaram/HoLinkHeader.cpp) | 535 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoLinkHeader.h](../../src/HoBaram/HoLinkHeader.h) | 180 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoLogic.cpp](../../src/HoBaram/HoLogic.cpp) | 2956 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoLogic.h](../../src/HoBaram/HoLogic.h) | 328 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoLogin.cpp](../../src/HoBaram/HoLogin.cpp) | 3669 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoLogin.h](../../src/HoBaram/HoLogin.h) | 272 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoMinMax.cpp](../../src/HoBaram/HoMinMax.cpp) | 48 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoMinMax.h](../../src/HoBaram/HoMinMax.h) | 117 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoNewParticle.cpp](../../src/HoBaram/HoNewParticle.cpp) | 3288 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoNewParticle.h](../../src/HoBaram/HoNewParticle.h) | 1624 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoNewParticleLinkHeader.h](../../src/HoBaram/HoNewParticleLinkHeader.h) | 9 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoNewParticleMgr.cpp](../../src/HoBaram/HoNewParticleMgr.cpp) | 389 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoNewParticleMgr.h](../../src/HoBaram/HoNewParticleMgr.h) | 153 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoOpening.cpp](../../src/HoBaram/HoOpening.cpp) | 1874 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoOpening.h](../../src/HoBaram/HoOpening.h) | 167 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoParticle.cpp](../../src/HoBaram/HoParticle.cpp) | 2288 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoParticle.h](../../src/HoBaram/HoParticle.h) | 203 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoParty.cpp](../../src/HoBaram/HoParty.cpp) | 4963 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoParty.h](../../src/HoBaram/HoParty.h) | 193 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoPhysics.cpp](../../src/HoBaram/HoPhysics.cpp) | 226 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoPhysics.h](../../src/HoBaram/HoPhysics.h) | 129 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoSky.cpp](../../src/HoBaram/HoSky.cpp) | 1231 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoSky.h](../../src/HoBaram/HoSky.h) | 193 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoTextFile.cpp](../../src/HoBaram/HoTextFile.cpp) | 105 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/HoTextFile.h](../../src/HoBaram/HoTextFile.h) | 20 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/LowLevelPetSystem.cpp](../../src/HoBaram/LowLevelPetSystem.cpp) | 1039 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/LowLevelPetSystem.h](../../src/HoBaram/LowLevelPetSystem.h) | 158 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectController.cpp](../../src/HoBaram/NewEffect/HoEffectController.cpp) | 810 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectController.h](../../src/HoBaram/NewEffect/HoEffectController.h) | 503 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectEvent.h](../../src/HoBaram/NewEffect/HoEffectEvent.h) | 101 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectMain.cpp](../../src/HoBaram/NewEffect/HoEffectMain.cpp) | 462 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectMain.h](../../src/HoBaram/NewEffect/HoEffectMain.h) | 82 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectManager.cpp](../../src/HoBaram/NewEffect/HoEffectManager.cpp) | 1578 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectManager.h](../../src/HoBaram/NewEffect/HoEffectManager.h) | 414 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectModel.cpp](../../src/HoBaram/NewEffect/HoEffectModel.cpp) | 281 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectModel.h](../../src/HoBaram/NewEffect/HoEffectModel.h) | 197 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectResMgr.cpp](../../src/HoBaram/NewEffect/HoEffectResMgr.cpp) | 215 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectResMgr.h](../../src/HoBaram/NewEffect/HoEffectResMgr.h) | 84 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectUtil.cpp](../../src/HoBaram/NewEffect/HoEffectUtil.cpp) | 49 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectUtil.h](../../src/HoBaram/NewEffect/HoEffectUtil.h) | 54 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectView.cpp](../../src/HoBaram/NewEffect/HoEffectView.cpp) | 672 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoEffectView.h](../../src/HoBaram/NewEffect/HoEffectView.h) | 101 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoNewEffectFunction.cpp](../../src/HoBaram/NewEffect/HoNewEffectFunction.cpp) | 900 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoNewEffectFunction.h](../../src/HoBaram/NewEffect/HoNewEffectFunction.h) | 53 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/HoNewEffectHeader.h](../../src/HoBaram/NewEffect/HoNewEffectHeader.h) | 6 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/PiScript.cpp](../../src/HoBaram/NewEffect/Script/PiScript.cpp) | 135 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/PiScript.h](../../src/HoBaram/NewEffect/Script/PiScript.h) | 39 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp](../../src/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp) | 308 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/PiScriptLuaCommand.h](../../src/HoBaram/NewEffect/Script/PiScriptLuaCommand.h) | 47 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/lua/lauxlib.h](../../src/HoBaram/NewEffect/Script/lua/lauxlib.h) | 146 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/lua/lua.h](../../src/HoBaram/NewEffect/Script/lua/lua.h) | 392 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/Script/lua/lualib.h](../../src/HoBaram/NewEffect/Script/lua/lualib.h) | 56 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/COLOR3.CPP](../../src/HoBaram/NewEffect/math/COLOR3.CPP) | 21 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/COLOR3.H](../../src/HoBaram/NewEffect/math/COLOR3.H) | 225 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/COLOR4.CPP](../../src/HoBaram/NewEffect/math/COLOR4.CPP) | 21 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/MATRIX4.CPP](../../src/HoBaram/NewEffect/math/MATRIX4.CPP) | 386 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/MATRIX4.H](../../src/HoBaram/NewEffect/math/MATRIX4.H) | 216 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/POINT3.CPP](../../src/HoBaram/NewEffect/math/POINT3.CPP) | 38 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/POINT4.H](../../src/HoBaram/NewEffect/math/POINT4.H) | 112 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/bSphere3.h](../../src/HoBaram/NewEffect/math/bSphere3.h) | 101 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/color4.h](../../src/HoBaram/NewEffect/math/color4.h) | 319 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/lineSeg3.h](../../src/HoBaram/NewEffect/math/lineSeg3.h) | 25 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/mathGlobal.h](../../src/HoBaram/NewEffect/math/mathGlobal.h) | 46 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/NewEffect/math/point3.h](../../src/HoBaram/NewEffect/math/point3.h) | 303 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/PCBangPetSystem.cpp](../../src/HoBaram/PCBangPetSystem.cpp) | 1014 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/PCBangPetSystem.h](../../src/HoBaram/PCBangPetSystem.h) | 181 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/ParkFireCrackerTable.h](../../src/HoBaram/ParkFireCrackerTable.h) | 31 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
-| [src/HoBaram/hoAssaParticleEffect.cpp](../../src/HoBaram/hoAssaParticleEffect.cpp) | 6158 | active | PristonClient, PristonServer | legacy/HoBaram-mixed-review |
-| [src/HoBaram/hoAssaParticleEffect.h](../../src/HoBaram/hoAssaParticleEffect.h) | 421 | header-not-translation-unit |  | legacy/HoBaram-mixed-review |
 | [src/Ime.cpp](../../src/Ime.cpp) | 385 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/Ime.h](../../src/Ime.h) | 72 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/ItemForm.h](../../src/ItemForm.h) | 214 | header-not-translation-unit |  | legacy/unassigned-review |
@@ -274,69 +199,12 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/Server/svrEventSpawn.h](../../src/Server/svrEventSpawn.h) | 39 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svrHaQuest.h](../../src/Server/svrHaQuest.h) | 296 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svr_Damage.h](../../src/Server/svr_Damage.h) | 40 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/SkillSub.cpp](../../src/SkillSub.cpp) | 3927 | active | PristonClient, PristonServer | legacy/unassigned-review |
-| [src/SkillSub.h](../../src/SkillSub.h) | 18 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/Sound/Dxwav.cpp](../../src/Sound/Dxwav.cpp) | 944 | active | PristonClient, PristonServer | presentation/audio-review |
 | [src/Sound/Dxwav.h](../../src/Sound/Dxwav.h) | 72 | header-not-translation-unit |  | presentation/audio-review |
 | [src/Sound/SHELL.H](../../src/Sound/SHELL.H) | 47 | header-not-translation-unit |  | presentation/audio-review |
 | [src/Sound/STREAM.H](../../src/Sound/STREAM.H) | 162 | header-not-translation-unit |  | presentation/audio-review |
 | [src/Sound/Wave.cpp](../../src/Sound/Wave.cpp) | 723 | not-in-compile-commands |  | presentation/audio-review |
 | [src/Sound/Wave.h](../../src/Sound/Wave.h) | 58 | header-not-translation-unit |  | presentation/audio-review |
-| [src/TJBOY/Ygy/Packet/Packet.cpp](../../src/TJBOY/Ygy/Packet/Packet.cpp) | 201 | not-in-compile-commands |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/Packet/Packet.h](../../src/TJBOY/Ygy/Packet/Packet.h) | 41 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/Packet/PacketStruct.h](../../src/TJBOY/Ygy/Packet/PacketStruct.h) | 353 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/Process/Process.cpp](../../src/TJBOY/Ygy/Process/Process.cpp) | 722 | not-in-compile-commands |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/Process/Process.h](../../src/TJBOY/Ygy/Process/Process.h) | 85 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/Util.cpp](../../src/TJBOY/Ygy/Util.cpp) | 193 | not-in-compile-commands |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/Util.h](../../src/TJBOY/Ygy/Util.h) | 4 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/YgyHeader.h](../../src/TJBOY/Ygy/YgyHeader.h) | 30 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/memmap/memmap.cpp](../../src/TJBOY/Ygy/memmap/memmap.cpp) | 130 | not-in-compile-commands |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/Ygy/memmap/memmap.h](../../src/TJBOY/Ygy/memmap/memmap.h) | 44 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/BMPsmooth.cpp](../../src/TJBOY/clanmenu/BMPsmooth.cpp) | 194 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/BMPsmooth.h](../../src/TJBOY/clanmenu/BMPsmooth.h) | 9 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/GuideHelp.cpp](../../src/TJBOY/clanmenu/GuideHelp.cpp) | 2098 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/GuideHelp.h](../../src/TJBOY/clanmenu/GuideHelp.h) | 138 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/Help.cpp](../../src/TJBOY/clanmenu/Help.cpp) | 1411 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/Help.h](../../src/TJBOY/clanmenu/Help.h) | 102 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_CJoin.cpp](../../src/TJBOY/clanmenu/cE_CJoin.cpp) | 1058 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_CJoin.h](../../src/TJBOY/clanmenu/cE_CJoin.h) | 52 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_CViewClanInfo.cpp](../../src/TJBOY/clanmenu/cE_CViewClanInfo.cpp) | 1253 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_CViewClanInfo.h](../../src/TJBOY/clanmenu/cE_CViewClanInfo.h) | 125 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_Cmake.cpp](../../src/TJBOY/clanmenu/cE_Cmake.cpp) | 2800 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_Cmake.h](../../src/TJBOY/clanmenu/cE_Cmake.h) | 43 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_Notice.cpp](../../src/TJBOY/clanmenu/cE_Notice.cpp) | 791 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_Notice.h](../../src/TJBOY/clanmenu/cE_Notice.h) | 63 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_Updatecldata.cpp](../../src/TJBOY/clanmenu/cE_Updatecldata.cpp) | 83 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_Updatecldata.h](../../src/TJBOY/clanmenu/cE_Updatecldata.h) | 21 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_chatlist.cpp](../../src/TJBOY/clanmenu/cE_chatlist.cpp) | 2961 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_chatlist.h](../../src/TJBOY/clanmenu/cE_chatlist.h) | 233 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_chip.cpp](../../src/TJBOY/clanmenu/cE_chip.cpp) | 9906 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_chip.h](../../src/TJBOY/clanmenu/cE_chip.h) | 74 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_deletecha.cpp](../../src/TJBOY/clanmenu/cE_deletecha.cpp) | 992 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_deletecha.h](../../src/TJBOY/clanmenu/cE_deletecha.h) | 65 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_isclanmember.cpp](../../src/TJBOY/clanmenu/cE_isclanmember.cpp) | 376 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_isclanmember.h](../../src/TJBOY/clanmenu/cE_isclanmember.h) | 41 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_nouser.cpp](../../src/TJBOY/clanmenu/cE_nouser.cpp) | 517 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_nouser.h](../../src/TJBOY/clanmenu/cE_nouser.h) | 40 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_report.cpp](../../src/TJBOY/clanmenu/cE_report.cpp) | 231 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_report.h](../../src/TJBOY/clanmenu/cE_report.h) | 52 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_user.cpp](../../src/TJBOY/clanmenu/cE_user.cpp) | 4199 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/cE_user.h](../../src/TJBOY/clanmenu/cE_user.h) | 55 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/clan_Enti.cpp](../../src/TJBOY/clanmenu/clan_Enti.cpp) | 3828 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/clan_Enti.h](../../src/TJBOY/clanmenu/clan_Enti.h) | 236 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/tjScroll.cpp](../../src/TJBOY/clanmenu/tjScroll.cpp) | 155 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/tjScroll.h](../../src/TJBOY/clanmenu/tjScroll.h) | 44 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/tjclan.cpp](../../src/TJBOY/clanmenu/tjclan.cpp) | 4051 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/tjclan.h](../../src/TJBOY/clanmenu/tjclan.h) | 1406 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/clanmenu/tjclanDEF.h](../../src/TJBOY/clanmenu/tjclanDEF.h) | 28 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/isaocheck/auth.cpp](../../src/TJBOY/isaocheck/auth.cpp) | 4530 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/isaocheck/auth.h](../../src/TJBOY/isaocheck/auth.h) | 370 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/isaocheck/isaocheck.cpp](../../src/TJBOY/isaocheck/isaocheck.cpp) | 3924 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/isaocheck/isaocheck.h](../../src/TJBOY/isaocheck/isaocheck.h) | 199 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/park/MicVolume.cpp](../../src/TJBOY/park/MicVolume.cpp) | 239 | not-in-compile-commands |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/park/MicVolume.h](../../src/TJBOY/park/MicVolume.h) | 47 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
-| [src/TJBOY/park/ParkDXPlayer.cpp](../../src/TJBOY/park/ParkDXPlayer.cpp) | 617 | active | PristonClient, PristonServer | legacy/TJBOY-mixed-review |
-| [src/TJBOY/park/ParkDXPlayer.h](../../src/TJBOY/park/ParkDXPlayer.h) | 29 | header-not-translation-unit |  | legacy/TJBOY-mixed-review |
 | [src/TextMessage.cpp](../../src/TextMessage.cpp) | 57 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/TextMessage.h](../../src/TextMessage.h) | 41 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/WinInt/RingBuff.h](../../src/WinInt/RingBuff.h) | 90 | header-not-translation-unit |  | network/transport-review |
@@ -347,17 +215,27 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/WinInt/ZipLib.cpp](../../src/WinInt/ZipLib.cpp) | 296 | active | PristonClient, PristonServer | network/transport-review |
 | [src/WinInt/ZipLib.h](../../src/WinInt/ZipLib.h) | 45 | header-not-translation-unit |  | network/transport-review |
 | [src/app/ApplicationFrameState.h](../../src/app/ApplicationFrameState.h) | 22 | header-not-translation-unit |  | app |
+| [src/app/HoLinkHeader.cpp](../../src/app/HoLinkHeader.cpp) | 535 | active | PristonClient, PristonServer | app |
+| [src/app/HoLinkHeader.h](../../src/app/HoLinkHeader.h) | 180 | header-not-translation-unit |  | app |
 | [src/app/PresentationPacing.cpp](../../src/app/PresentationPacing.cpp) | 24 | active | PristonClient, PristonServer | app |
 | [src/app/PresentationPacing.h](../../src/app/PresentationPacing.h) | 7 | header-not-translation-unit |  | app |
 | [src/app/WinMain.cpp](../../src/app/WinMain.cpp) | 3961 | active | PristonClient, PristonServer | app |
 | [src/app/WorldPresentation.cpp](../../src/app/WorldPresentation.cpp) | 382 | active | PristonClient, PristonServer | app |
 | [src/app/WorldPresentation.h](../../src/app/WorldPresentation.h) | 5 | header-not-translation-unit |  | app |
+| [src/app/sinLinkHeader.h](../../src/app/sinLinkHeader.h) | 74 | header-not-translation-unit |  | app |
+| [src/app/sinMain.cpp](../../src/app/sinMain.cpp) | 535 | active | PristonClient, PristonServer | app |
+| [src/app/sinMain.h](../../src/app/sinMain.h) | 88 | header-not-translation-unit |  | app |
+| [src/app/sinSubMain.cpp](../../src/app/sinSubMain.cpp) | 5161 | active | PristonClient, PristonServer | app |
+| [src/app/sinSubMain.h](../../src/app/sinSubMain.h) | 302 | header-not-translation-unit |  | app |
+| [src/app/sinUtil.cpp](../../src/app/sinUtil.cpp) | 139 | active | PristonClient, PristonServer | app |
+| [src/app/sinUtil.h](../../src/app/sinUtil.h) | 43 | header-not-translation-unit |  | app |
+| [src/assets/animation/HoAnimData.cpp](../../src/assets/animation/HoAnimData.cpp) | 446 | active | PristonAnimationImageBoundsTests, PristonClient, PristonServer | assets/animation |
+| [src/assets/animation/HoAnimData.h](../../src/assets/animation/HoAnimData.h) | 151 | header-not-translation-unit |  | assets/animation |
+| [src/assets/models/PatternCache.cpp](../../src/assets/models/PatternCache.cpp) | 248 | active | PristonClient, PristonServer | assets/models |
 | [src/assets/textures/ImageDecode.cpp](../../src/assets/textures/ImageDecode.cpp) | 288 | active | PristonEngine | assets/textures |
 | [src/assets/textures/ImageDecode.h](../../src/assets/textures/ImageDecode.h) | 27 | header-not-translation-unit |  | assets/textures |
 | [src/avictrl.cpp](../../src/avictrl.cpp) | 262 | not-in-compile-commands |  | legacy/unassigned-review |
 | [src/avictrl.h](../../src/avictrl.h) | 8 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/character.cpp](../../src/character.cpp) | 15950 | active | PristonClient, PristonServer | legacy/character-mixed-review |
-| [src/character.h](../../src/character.h) | 1055 | header-not-translation-unit |  | legacy/character-mixed-review |
 | [src/checkdll.cpp](../../src/checkdll.cpp) | 134 | not-in-compile-commands |  | legacy/unassigned-review |
 | [src/checkname.h](../../src/checkname.h) | 81 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/compat/render/GameFilterEffect.cpp](../../src/compat/render/GameFilterEffect.cpp) | 115 | active | PristonEngine | compat/render |
@@ -374,10 +252,203 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/drawsub.h](../../src/drawsub.h) | 35 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/effectsnd.cpp](../../src/effectsnd.cpp) | 1776 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/effectsnd.h](../../src/effectsnd.h) | 584 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/field.cpp](../../src/field.cpp) | 2308 | active | PristonClient, PristonServer | legacy/field-mixed-review |
-| [src/field.h](../../src/field.h) | 231 | header-not-translation-unit |  | legacy/field-mixed-review |
 | [src/fileread.cpp](../../src/fileread.cpp) | 6781 | active | PristonClient, PristonServer | legacy/fileread-mixed-review |
 | [src/fileread.h](../../src/fileread.h) | 244 | header-not-translation-unit |  | legacy/fileread-mixed-review |
+| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 15733 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/character.h](../../src/game/actors/character.h) | 1055 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 1039 | active | PristonClient, PristonServer | game/actors/pets |
+| [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 158 | header-not-translation-unit |  | game/actors/pets |
+| [src/game/actors/pets/PCBangPetSystem.cpp](../../src/game/actors/pets/PCBangPetSystem.cpp) | 1014 | active | PristonClient, PristonServer | game/actors/pets |
+| [src/game/actors/pets/PCBangPetSystem.h](../../src/game/actors/pets/PCBangPetSystem.h) | 181 | header-not-translation-unit |  | game/actors/pets |
+| [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1461 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/sinCharStatus.h](../../src/game/actors/sinCharStatus.h) | 116 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/sinMonster.h](../../src/game/actors/sinMonster.h) | 24 | header-not-translation-unit |  | game/actors |
+| [src/game/items/HaPremiumItem.cpp](../../src/game/items/HaPremiumItem.cpp) | 1872 | active | PristonClient, PristonServer | game/items |
+| [src/game/items/HaPremiumItem.h](../../src/game/items/HaPremiumItem.h) | 165 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinCraftItem_Client.h](../../src/game/items/sinCraftItem_Client.h) | 916 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinCraftItem_Server.h](../../src/game/items/sinCraftItem_Server.h) | 996 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinInvenTory.cpp](../../src/game/items/sinInvenTory.cpp) | 10902 | active | PristonClient, PristonServer | game/items |
+| [src/game/items/sinInvenTory.h](../../src/game/items/sinInvenTory.h) | 597 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinItem.cpp](../../src/game/items/sinItem.cpp) | 4434 | active | PristonClient, PristonServer | game/items |
+| [src/game/items/sinItem.h](../../src/game/items/sinItem.h) | 725 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinMakeItem.h](../../src/game/items/sinMakeItem.h) | 10 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinShop.cpp](../../src/game/items/sinShop.cpp) | 2745 | active | PristonClient, PristonServer | game/items |
+| [src/game/items/sinShop.h](../../src/game/items/sinShop.h) | 300 | header-not-translation-unit |  | game/items |
+| [src/game/quests/HaQuest.cpp](../../src/game/quests/HaQuest.cpp) | 903 | active | PristonClient, PristonServer | game/quests |
+| [src/game/quests/HaQuest.h](../../src/game/quests/HaQuest.h) | 119 | header-not-translation-unit |  | game/quests |
+| [src/game/quests/HaQuestBoard.h](../../src/game/quests/HaQuestBoard.h) | 420 | header-not-translation-unit |  | game/quests |
+| [src/game/quests/sinQuest.cpp](../../src/game/quests/sinQuest.cpp) | 2162 | active | PristonClient, PristonServer | game/quests |
+| [src/game/quests/sinQuest.h](../../src/game/quests/sinQuest.h) | 294 | header-not-translation-unit |  | game/quests |
+| [src/game/skills/SkillSub.cpp](../../src/game/skills/SkillSub.cpp) | 3927 | active | PristonClient, PristonServer | game/skills |
+| [src/game/skills/SkillSub.h](../../src/game/skills/SkillSub.h) | 18 | header-not-translation-unit |  | game/skills |
+| [src/game/skills/classes/ArcherSkills.cpp](../../src/game/skills/classes/ArcherSkills.cpp) | 397 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/ArcherSkills.h](../../src/game/skills/classes/ArcherSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/AtalantaSkills.cpp](../../src/game/skills/classes/AtalantaSkills.cpp) | 119 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/AtalantaSkills.h](../../src/game/skills/classes/AtalantaSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/FighterSkills.cpp](../../src/game/skills/classes/FighterSkills.cpp) | 413 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/FighterSkills.h](../../src/game/skills/classes/FighterSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/KnightSkills.cpp](../../src/game/skills/classes/KnightSkills.cpp) | 122 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/KnightSkills.h](../../src/game/skills/classes/KnightSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/MagicianSkills.cpp](../../src/game/skills/classes/MagicianSkills.cpp) | 151 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/MagicianSkills.h](../../src/game/skills/classes/MagicianSkills.h) | 19 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/MechanicianSkills.cpp](../../src/game/skills/classes/MechanicianSkills.cpp) | 496 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/MechanicianSkills.h](../../src/game/skills/classes/MechanicianSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/PikemanSkills.cpp](../../src/game/skills/classes/PikemanSkills.cpp) | 396 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/PikemanSkills.h](../../src/game/skills/classes/PikemanSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/classes/PriestessSkills.cpp](../../src/game/skills/classes/PriestessSkills.cpp) | 110 | active | PristonClient, PristonServer | game/skills/classes |
+| [src/game/skills/classes/PriestessSkills.h](../../src/game/skills/classes/PriestessSkills.h) | 18 | header-not-translation-unit |  | game/skills/classes |
+| [src/game/skills/handlers/Morayion.cpp](../../src/game/skills/handlers/Morayion.cpp) | 409 | active | PristonClient, PristonServer | game/skills/handlers |
+| [src/game/skills/handlers/Morayion.h](../../src/game/skills/handlers/Morayion.h) | 453 | header-not-translation-unit |  | game/skills/handlers |
+| [src/game/skills/handlers/SkillUseState.h](../../src/game/skills/handlers/SkillUseState.h) | 9 | header-not-translation-unit |  | game/skills/handlers |
+| [src/game/skills/handlers/Tempskron.cpp](../../src/game/skills/handlers/Tempskron.cpp) | 315 | active | PristonClient, PristonServer | game/skills/handlers |
+| [src/game/skills/handlers/Tempskron.h](../../src/game/skills/handlers/Tempskron.h) | 481 | header-not-translation-unit |  | game/skills/handlers |
+| [src/game/skills/sinSkill.cpp](../../src/game/skills/sinSkill.cpp) | 7101 | active | PristonClient, PristonServer | game/skills |
+| [src/game/skills/sinSkill.h](../../src/game/skills/sinSkill.h) | 672 | header-not-translation-unit |  | game/skills |
+| [src/game/skills/sinSkill_Info.cpp](../../src/game/skills/sinSkill_Info.cpp) | 712 | active | PristonClient, PristonServer | game/skills |
+| [src/game/skills/sinSkill_Info.h](../../src/game/skills/sinSkill_Info.h) | 850 | header-not-translation-unit |  | game/skills |
+| [src/game/skills/sinTable.h](../../src/game/skills/sinTable.h) | 48 | header-not-translation-unit |  | game/skills |
+| [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 194 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/BMPsmooth.h](../../src/game/social/clan/BMPsmooth.h) | 9 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/GuideHelp.cpp](../../src/game/social/clan/GuideHelp.cpp) | 2098 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/GuideHelp.h](../../src/game/social/clan/GuideHelp.h) | 138 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/Help.cpp](../../src/game/social/clan/Help.cpp) | 1411 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/Help.h](../../src/game/social/clan/Help.h) | 102 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_CJoin.cpp](../../src/game/social/clan/cE_CJoin.cpp) | 1058 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_CJoin.h](../../src/game/social/clan/cE_CJoin.h) | 52 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_CViewClanInfo.cpp](../../src/game/social/clan/cE_CViewClanInfo.cpp) | 1253 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_CViewClanInfo.h](../../src/game/social/clan/cE_CViewClanInfo.h) | 125 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_Cmake.cpp](../../src/game/social/clan/cE_Cmake.cpp) | 2800 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_Cmake.h](../../src/game/social/clan/cE_Cmake.h) | 43 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_Notice.cpp](../../src/game/social/clan/cE_Notice.cpp) | 791 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_Notice.h](../../src/game/social/clan/cE_Notice.h) | 63 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_Updatecldata.cpp](../../src/game/social/clan/cE_Updatecldata.cpp) | 83 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_Updatecldata.h](../../src/game/social/clan/cE_Updatecldata.h) | 21 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_chatlist.cpp](../../src/game/social/clan/cE_chatlist.cpp) | 2961 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_chatlist.h](../../src/game/social/clan/cE_chatlist.h) | 233 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_chip.cpp](../../src/game/social/clan/cE_chip.cpp) | 9906 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_chip.h](../../src/game/social/clan/cE_chip.h) | 74 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_deletecha.cpp](../../src/game/social/clan/cE_deletecha.cpp) | 992 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_deletecha.h](../../src/game/social/clan/cE_deletecha.h) | 65 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_isclanmember.cpp](../../src/game/social/clan/cE_isclanmember.cpp) | 376 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_isclanmember.h](../../src/game/social/clan/cE_isclanmember.h) | 41 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_nouser.cpp](../../src/game/social/clan/cE_nouser.cpp) | 517 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_nouser.h](../../src/game/social/clan/cE_nouser.h) | 40 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_report.cpp](../../src/game/social/clan/cE_report.cpp) | 231 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_report.h](../../src/game/social/clan/cE_report.h) | 52 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/cE_user.cpp](../../src/game/social/clan/cE_user.cpp) | 4199 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/cE_user.h](../../src/game/social/clan/cE_user.h) | 55 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/clan_Enti.cpp](../../src/game/social/clan/clan_Enti.cpp) | 3828 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/clan_Enti.h](../../src/game/social/clan/clan_Enti.h) | 236 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/services/auth.cpp](../../src/game/social/clan/services/auth.cpp) | 4530 | active | PristonClient, PristonServer | game/social/clan/services |
+| [src/game/social/clan/services/auth.h](../../src/game/social/clan/services/auth.h) | 370 | header-not-translation-unit |  | game/social/clan/services |
+| [src/game/social/clan/services/isaocheck.cpp](../../src/game/social/clan/services/isaocheck.cpp) | 3924 | active | PristonClient, PristonServer | game/social/clan/services |
+| [src/game/social/clan/services/isaocheck.h](../../src/game/social/clan/services/isaocheck.h) | 199 | header-not-translation-unit |  | game/social/clan/services |
+| [src/game/social/clan/tjScroll.cpp](../../src/game/social/clan/tjScroll.cpp) | 155 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/tjScroll.h](../../src/game/social/clan/tjScroll.h) | 44 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/tjclan.cpp](../../src/game/social/clan/tjclan.cpp) | 4051 | active | PristonClient, PristonServer | game/social/clan |
+| [src/game/social/clan/tjclan.h](../../src/game/social/clan/tjclan.h) | 1406 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/clan/tjclanDEF.h](../../src/game/social/clan/tjclanDEF.h) | 28 | header-not-translation-unit |  | game/social/clan |
+| [src/game/social/trade/sinTrade.cpp](../../src/game/social/trade/sinTrade.cpp) | 8890 | active | PristonClient, PristonServer | game/social/trade |
+| [src/game/social/trade/sinTrade.h](../../src/game/social/trade/sinTrade.h) | 622 | header-not-translation-unit |  | game/social/trade |
+| [src/game/world/events/sinEvent.cpp](../../src/game/world/events/sinEvent.cpp) | 71 | active | PristonClient, PristonServer | game/world/events |
+| [src/game/world/events/sinEvent.h](../../src/game/world/events/sinEvent.h) | 23 | header-not-translation-unit |  | game/world/events |
+| [src/game/world/events/sinSOD2.cpp](../../src/game/world/events/sinSOD2.cpp) | 2555 | active | PristonClient, PristonServer | game/world/events |
+| [src/game/world/events/sinSOD2.h](../../src/game/world/events/sinSOD2.h) | 301 | header-not-translation-unit |  | game/world/events |
+| [src/game/world/field.cpp](../../src/game/world/field.cpp) | 1011 | active | PristonClient, PristonServer | game/world |
+| [src/game/world/field.h](../../src/game/world/field.h) | 231 | header-not-translation-unit |  | game/world |
+| [src/game/world/fields/Boss.cpp](../../src/game/world/fields/Boss.cpp) | 24 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Boss.h](../../src/game/world/fields/Boss.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Castle.cpp](../../src/game/world/fields/Castle.cpp) | 39 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Castle.h](../../src/game/world/fields/Castle.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dcave.cpp](../../src/game/world/fields/Dcave.cpp) | 41 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dcave.h](../../src/game/world/fields/Dcave.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Desert1.cpp](../../src/game/world/fields/Desert1.cpp) | 24 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Desert1.h](../../src/game/world/fields/Desert1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Desert2.cpp](../../src/game/world/fields/Desert2.cpp) | 21 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Desert2.h](../../src/game/world/fields/Desert2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Desert3.cpp](../../src/game/world/fields/Desert3.cpp) | 32 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Desert3.h](../../src/game/world/fields/Desert3.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Desert4.cpp](../../src/game/world/fields/Desert4.cpp) | 29 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Desert4.h](../../src/game/world/fields/Desert4.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon1.cpp](../../src/game/world/fields/Dungeon1.cpp) | 28 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon1.h](../../src/game/world/fields/Dungeon1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon2.cpp](../../src/game/world/fields/Dungeon2.cpp) | 35 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon2.h](../../src/game/world/fields/Dungeon2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon3.cpp](../../src/game/world/fields/Dungeon3.cpp) | 25 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon3.h](../../src/game/world/fields/Dungeon3.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon4.cpp](../../src/game/world/fields/Dungeon4.cpp) | 94 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon4.h](../../src/game/world/fields/Dungeon4.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon5.cpp](../../src/game/world/fields/Dungeon5.cpp) | 80 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon5.h](../../src/game/world/fields/Dungeon5.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon6.cpp](../../src/game/world/fields/Dungeon6.cpp) | 61 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon6.h](../../src/game/world/fields/Dungeon6.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon7.cpp](../../src/game/world/fields/Dungeon7.cpp) | 31 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon7.h](../../src/game/world/fields/Dungeon7.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon8.cpp](../../src/game/world/fields/Dungeon8.cpp) | 33 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon8.h](../../src/game/world/fields/Dungeon8.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Dungeon9.cpp](../../src/game/world/fields/Dungeon9.cpp) | 27 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Dungeon9.h](../../src/game/world/fields/Dungeon9.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/FieldDefinitionContext.h](../../src/game/world/fields/FieldDefinitionContext.h) | 20 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Forest1.cpp](../../src/game/world/fields/Forest1.cpp) | 26 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Forest1.h](../../src/game/world/fields/Forest1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Forest2.cpp](../../src/game/world/fields/Forest2.cpp) | 38 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Forest2.h](../../src/game/world/fields/Forest2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Forest3.cpp](../../src/game/world/fields/Forest3.cpp) | 50 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Forest3.h](../../src/game/world/fields/Forest3.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/ForestVillage.cpp](../../src/game/world/fields/ForestVillage.cpp) | 31 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/ForestVillage.h](../../src/game/world/fields/ForestVillage.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/ForeverFall1.cpp](../../src/game/world/fields/ForeverFall1.cpp) | 65 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/ForeverFall1.h](../../src/game/world/fields/ForeverFall1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/ForeverFall2.cpp](../../src/game/world/fields/ForeverFall2.cpp) | 37 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/ForeverFall2.h](../../src/game/world/fields/ForeverFall2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/ForeverFall3.cpp](../../src/game/world/fields/ForeverFall3.cpp) | 46 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/ForeverFall3.h](../../src/game/world/fields/ForeverFall3.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/ForeverFall4.cpp](../../src/game/world/fields/ForeverFall4.cpp) | 47 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/ForeverFall4.h](../../src/game/world/fields/ForeverFall4.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Greedy.cpp](../../src/game/world/fields/Greedy.cpp) | 56 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Greedy.h](../../src/game/world/fields/Greedy.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ice1.cpp](../../src/game/world/fields/Ice1.cpp) | 37 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ice1.h](../../src/game/world/fields/Ice1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ice2.cpp](../../src/game/world/fields/Ice2.cpp) | 29 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ice2.h](../../src/game/world/fields/Ice2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/IceUra.cpp](../../src/game/world/fields/IceUra.cpp) | 30 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/IceUra.h](../../src/game/world/fields/IceUra.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Iron1.cpp](../../src/game/world/fields/Iron1.cpp) | 46 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Iron1.h](../../src/game/world/fields/Iron1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Iron2.cpp](../../src/game/world/fields/Iron2.cpp) | 44 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Iron2.h](../../src/game/world/fields/Iron2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/LostIsland.cpp](../../src/game/world/fields/LostIsland.cpp) | 34 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/LostIsland.h](../../src/game/world/fields/LostIsland.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/LostTemple.cpp](../../src/game/world/fields/LostTemple.cpp) | 23 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/LostTemple.h](../../src/game/world/fields/LostTemple.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Mine1.cpp](../../src/game/world/fields/Mine1.cpp) | 24 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Mine1.h](../../src/game/world/fields/Mine1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/MorionCave.cpp](../../src/game/world/fields/MorionCave.cpp) | 51 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/MorionCave.h](../../src/game/world/fields/MorionCave.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Office.cpp](../../src/game/world/fields/Office.cpp) | 20 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Office.h](../../src/game/world/fields/Office.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Pilai.cpp](../../src/game/world/fields/Pilai.cpp) | 102 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Pilai.h](../../src/game/world/fields/Pilai.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/QuestIV.cpp](../../src/game/world/fields/QuestIV.cpp) | 21 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/QuestIV.h](../../src/game/world/fields/QuestIV.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ricarten.cpp](../../src/game/world/fields/Ricarten.cpp) | 59 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ricarten.h](../../src/game/world/fields/Ricarten.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ruin1.cpp](../../src/game/world/fields/Ruin1.cpp) | 29 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ruin1.h](../../src/game/world/fields/Ruin1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ruin2.cpp](../../src/game/world/fields/Ruin2.cpp) | 31 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ruin2.h](../../src/game/world/fields/Ruin2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ruin3.cpp](../../src/game/world/fields/Ruin3.cpp) | 23 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ruin3.h](../../src/game/world/fields/Ruin3.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Ruin4.cpp](../../src/game/world/fields/Ruin4.cpp) | 22 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Ruin4.h](../../src/game/world/fields/Ruin4.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Sod1.cpp](../../src/game/world/fields/Sod1.cpp) | 37 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Sod1.h](../../src/game/world/fields/Sod1.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/Sod2.cpp](../../src/game/world/fields/Sod2.cpp) | 19 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/Sod2.h](../../src/game/world/fields/Sod2.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/TempskronCave.cpp](../../src/game/world/fields/TempskronCave.cpp) | 48 | active | PristonClient, PristonServer | game/world/fields |
+| [src/game/world/fields/TempskronCave.h](../../src/game/world/fields/TempskronCave.h) | 5 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/sinWarpGate.cpp](../../src/game/world/sinWarpGate.cpp) | 421 | active | PristonClient, PristonServer | game/world |
+| [src/game/world/sinWarpGate.h](../../src/game/world/sinWarpGate.h) | 85 | header-not-translation-unit |  | game/world |
 | [src/makeshadow.cpp](../../src/makeshadow.cpp) | 293 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/makeshadow.h](../../src/makeshadow.h) | 1 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/mini_dump.cpp](../../src/mini_dump.cpp) | 118 | not-in-compile-commands |  | legacy/unassigned-review |
@@ -446,6 +517,107 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/playsub.h](../../src/playsub.h) | 319 | header-not-translation-unit |  | legacy/playsub-mixed-review |
 | [src/presentation/PresentationSettings.cpp](../../src/presentation/PresentationSettings.cpp) | 83 | active | PristonEngine, PristonPresentationSettingsTests | presentation |
 | [src/presentation/PresentationSettings.h](../../src/presentation/PresentationSettings.h) | 29 | header-not-translation-unit |  | presentation |
+| [src/presentation/audio/voice/MicVolume.cpp](../../src/presentation/audio/voice/MicVolume.cpp) | 239 | not-in-compile-commands |  | presentation/audio/voice |
+| [src/presentation/audio/voice/MicVolume.h](../../src/presentation/audio/voice/MicVolume.h) | 47 | header-not-translation-unit |  | presentation/audio/voice |
+| [src/presentation/audio/voice/Packet/Packet.cpp](../../src/presentation/audio/voice/Packet/Packet.cpp) | 201 | not-in-compile-commands |  | presentation/audio/voice/Packet |
+| [src/presentation/audio/voice/Packet/Packet.h](../../src/presentation/audio/voice/Packet/Packet.h) | 41 | header-not-translation-unit |  | presentation/audio/voice/Packet |
+| [src/presentation/audio/voice/Packet/PacketStruct.h](../../src/presentation/audio/voice/Packet/PacketStruct.h) | 353 | header-not-translation-unit |  | presentation/audio/voice/Packet |
+| [src/presentation/audio/voice/Process/Process.cpp](../../src/presentation/audio/voice/Process/Process.cpp) | 722 | not-in-compile-commands |  | presentation/audio/voice/Process |
+| [src/presentation/audio/voice/Process/Process.h](../../src/presentation/audio/voice/Process/Process.h) | 85 | header-not-translation-unit |  | presentation/audio/voice/Process |
+| [src/presentation/audio/voice/Util.cpp](../../src/presentation/audio/voice/Util.cpp) | 193 | not-in-compile-commands |  | presentation/audio/voice |
+| [src/presentation/audio/voice/Util.h](../../src/presentation/audio/voice/Util.h) | 4 | header-not-translation-unit |  | presentation/audio/voice |
+| [src/presentation/audio/voice/YgyHeader.h](../../src/presentation/audio/voice/YgyHeader.h) | 30 | header-not-translation-unit |  | presentation/audio/voice |
+| [src/presentation/audio/voice/memmap/memmap.cpp](../../src/presentation/audio/voice/memmap/memmap.cpp) | 130 | not-in-compile-commands |  | presentation/audio/voice/memmap |
+| [src/presentation/audio/voice/memmap/memmap.h](../../src/presentation/audio/voice/memmap/memmap.h) | 44 | header-not-translation-unit |  | presentation/audio/voice/memmap |
+| [src/presentation/effects/AssaEffect.cpp](../../src/presentation/effects/AssaEffect.cpp) | 651 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaEffect.h](../../src/presentation/effects/AssaEffect.h) | 525 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/AssaParticle.cpp](../../src/presentation/effects/AssaParticle.cpp) | 10126 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaParticle.h](../../src/presentation/effects/AssaParticle.h) | 1319 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/AssaParticle7.cpp](../../src/presentation/effects/AssaParticle7.cpp) | 160 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaParticle7.h](../../src/presentation/effects/AssaParticle7.h) | 22 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/AssaTestParticle.cpp](../../src/presentation/effects/AssaTestParticle.cpp) | 79 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaTestParticle.h](../../src/presentation/effects/AssaTestParticle.h) | 26 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/AssaUtil.cpp](../../src/presentation/effects/AssaUtil.cpp) | 1350 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaUtil.h](../../src/presentation/effects/AssaUtil.h) | 86 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoEffect.cpp](../../src/presentation/effects/HoEffect.cpp) | 13814 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoEffect.h](../../src/presentation/effects/HoEffect.h) | 911 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoLogic.cpp](../../src/presentation/effects/HoLogic.cpp) | 2956 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoLogic.h](../../src/presentation/effects/HoLogic.h) | 328 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoMinMax.cpp](../../src/presentation/effects/HoMinMax.cpp) | 48 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoMinMax.h](../../src/presentation/effects/HoMinMax.h) | 117 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoNewParticle.cpp](../../src/presentation/effects/HoNewParticle.cpp) | 3288 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoNewParticle.h](../../src/presentation/effects/HoNewParticle.h) | 1624 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoNewParticleLinkHeader.h](../../src/presentation/effects/HoNewParticleLinkHeader.h) | 9 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoNewParticleMgr.cpp](../../src/presentation/effects/HoNewParticleMgr.cpp) | 389 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoNewParticleMgr.h](../../src/presentation/effects/HoNewParticleMgr.h) | 153 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoParticle.cpp](../../src/presentation/effects/HoParticle.cpp) | 2288 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoParticle.h](../../src/presentation/effects/HoParticle.h) | 203 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoPhysics.cpp](../../src/presentation/effects/HoPhysics.cpp) | 226 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/HoPhysics.h](../../src/presentation/effects/HoPhysics.h) | 129 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/ParkFireCrackerTable.h](../../src/presentation/effects/ParkFireCrackerTable.h) | 31 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/YameEffect.cpp](../../src/presentation/effects/YameEffect.cpp) | 238 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/YameEffect.h](../../src/presentation/effects/YameEffect.h) | 521 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/controllers/HoEffectController.cpp](../../src/presentation/effects/controllers/HoEffectController.cpp) | 810 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectController.h](../../src/presentation/effects/controllers/HoEffectController.h) | 503 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectEvent.h](../../src/presentation/effects/controllers/HoEffectEvent.h) | 101 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectMain.cpp](../../src/presentation/effects/controllers/HoEffectMain.cpp) | 462 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectMain.h](../../src/presentation/effects/controllers/HoEffectMain.h) | 82 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectManager.cpp](../../src/presentation/effects/controllers/HoEffectManager.cpp) | 1578 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectManager.h](../../src/presentation/effects/controllers/HoEffectManager.h) | 414 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectModel.cpp](../../src/presentation/effects/controllers/HoEffectModel.cpp) | 281 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectModel.h](../../src/presentation/effects/controllers/HoEffectModel.h) | 197 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectResMgr.cpp](../../src/presentation/effects/controllers/HoEffectResMgr.cpp) | 215 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectResMgr.h](../../src/presentation/effects/controllers/HoEffectResMgr.h) | 84 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectUtil.cpp](../../src/presentation/effects/controllers/HoEffectUtil.cpp) | 49 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectUtil.h](../../src/presentation/effects/controllers/HoEffectUtil.h) | 54 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectView.cpp](../../src/presentation/effects/controllers/HoEffectView.cpp) | 672 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectView.h](../../src/presentation/effects/controllers/HoEffectView.h) | 101 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoNewEffectFunction.cpp](../../src/presentation/effects/controllers/HoNewEffectFunction.cpp) | 900 | active | PristonClient, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoNewEffectFunction.h](../../src/presentation/effects/controllers/HoNewEffectFunction.h) | 53 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoNewEffectHeader.h](../../src/presentation/effects/controllers/HoNewEffectHeader.h) | 6 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/hoAssaParticleEffect.cpp](../../src/presentation/effects/hoAssaParticleEffect.cpp) | 6158 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/hoAssaParticleEffect.h](../../src/presentation/effects/hoAssaParticleEffect.h) | 421 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/math/COLOR3.CPP](../../src/presentation/effects/math/COLOR3.CPP) | 21 | active | PristonClient, PristonServer | presentation/effects/math |
+| [src/presentation/effects/math/COLOR3.H](../../src/presentation/effects/math/COLOR3.H) | 225 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/COLOR4.CPP](../../src/presentation/effects/math/COLOR4.CPP) | 21 | active | PristonClient, PristonServer | presentation/effects/math |
+| [src/presentation/effects/math/MATRIX4.CPP](../../src/presentation/effects/math/MATRIX4.CPP) | 386 | active | PristonClient, PristonServer | presentation/effects/math |
+| [src/presentation/effects/math/MATRIX4.H](../../src/presentation/effects/math/MATRIX4.H) | 216 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/POINT3.CPP](../../src/presentation/effects/math/POINT3.CPP) | 38 | active | PristonClient, PristonServer | presentation/effects/math |
+| [src/presentation/effects/math/POINT4.H](../../src/presentation/effects/math/POINT4.H) | 112 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/bSphere3.h](../../src/presentation/effects/math/bSphere3.h) | 101 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/color4.h](../../src/presentation/effects/math/color4.h) | 319 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/lineSeg3.h](../../src/presentation/effects/math/lineSeg3.h) | 25 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/mathGlobal.h](../../src/presentation/effects/math/mathGlobal.h) | 46 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/math/point3.h](../../src/presentation/effects/math/point3.h) | 303 | header-not-translation-unit |  | presentation/effects/math |
+| [src/presentation/effects/script/PiScript.cpp](../../src/presentation/effects/script/PiScript.cpp) | 135 | active | PristonClient, PristonServer | presentation/effects/script |
+| [src/presentation/effects/script/PiScript.h](../../src/presentation/effects/script/PiScript.h) | 39 | header-not-translation-unit |  | presentation/effects/script |
+| [src/presentation/effects/script/PiScriptLuaCommand.cpp](../../src/presentation/effects/script/PiScriptLuaCommand.cpp) | 308 | active | PristonClient, PristonServer | presentation/effects/script |
+| [src/presentation/effects/script/PiScriptLuaCommand.h](../../src/presentation/effects/script/PiScriptLuaCommand.h) | 47 | header-not-translation-unit |  | presentation/effects/script |
+| [src/presentation/effects/script/lua/lauxlib.h](../../src/presentation/effects/script/lua/lauxlib.h) | 146 | header-not-translation-unit |  | presentation/effects/script/lua |
+| [src/presentation/effects/script/lua/lua.h](../../src/presentation/effects/script/lua/lua.h) | 392 | header-not-translation-unit |  | presentation/effects/script/lua |
+| [src/presentation/effects/script/lua/lualib.h](../../src/presentation/effects/script/lua/lualib.h) | 56 | header-not-translation-unit |  | presentation/effects/script/lua |
+| [src/presentation/effects/sin3D.cpp](../../src/presentation/effects/sin3D.cpp) | 314 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sin3D.h](../../src/presentation/effects/sin3D.h) | 66 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinAssaParticle.cpp](../../src/presentation/effects/sinAssaParticle.cpp) | 1312 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinAssaParticle.h](../../src/presentation/effects/sinAssaParticle.h) | 129 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinAssaSkillEffect.cpp](../../src/presentation/effects/sinAssaSkillEffect.cpp) | 1148 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinAssaSkillEffect.h](../../src/presentation/effects/sinAssaSkillEffect.h) | 41 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinEffect.cpp](../../src/presentation/effects/sinEffect.cpp) | 676 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinEffect.h](../../src/presentation/effects/sinEffect.h) | 172 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinEffect2.cpp](../../src/presentation/effects/sinEffect2.cpp) | 1580 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinEffect2.h](../../src/presentation/effects/sinEffect2.h) | 217 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinParticle.cpp](../../src/presentation/effects/sinParticle.cpp) | 1256 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinParticle.h](../../src/presentation/effects/sinParticle.h) | 116 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinPublicEffect.cpp](../../src/presentation/effects/sinPublicEffect.cpp) | 1394 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinPublicEffect.h](../../src/presentation/effects/sinPublicEffect.h) | 48 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinSkillEffect.cpp](../../src/presentation/effects/sinSkillEffect.cpp) | 2360 | active | PristonClient, PristonServer | presentation/effects |
+| [src/presentation/effects/sinSkillEffect.h](../../src/presentation/effects/sinSkillEffect.h) | 69 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinWingItem.h](../../src/presentation/effects/sinWingItem.h) | 16 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/environment/HoSky.cpp](../../src/presentation/environment/HoSky.cpp) | 1231 | active | PristonClient, PristonServer | presentation/environment |
+| [src/presentation/environment/HoSky.h](../../src/presentation/environment/HoSky.h) | 193 | header-not-translation-unit |  | presentation/environment |
+| [src/presentation/media/ParkDXPlayer.cpp](../../src/presentation/media/ParkDXPlayer.cpp) | 617 | active | PristonClient, PristonServer | presentation/media |
+| [src/presentation/media/ParkDXPlayer.h](../../src/presentation/media/ParkDXPlayer.h) | 29 | header-not-translation-unit |  | presentation/media |
+| [src/presentation/media/amstream.h](../../src/presentation/media/amstream.h) | 2295 | header-not-translation-unit |  | presentation/media |
 | [src/presentation/ui/GameHud.cpp](../../src/presentation/ui/GameHud.cpp) | 829 | active | PristonClient, PristonServer | presentation/ui |
 | [src/presentation/ui/GameHud.h](../../src/presentation/ui/GameHud.h) | 7 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 202 | active | PristonEngine | presentation/ui |
@@ -454,6 +626,28 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/ui/UiBitmapFont.h](../../src/presentation/ui/UiBitmapFont.h) | 55 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/UiDrawList.h](../../src/presentation/ui/UiDrawList.h) | 110 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/UiSprite.h](../../src/presentation/ui/UiSprite.h) | 35 | header-not-translation-unit |  | presentation/ui |
+| [src/presentation/ui/help/sinHelp.cpp](../../src/presentation/ui/help/sinHelp.cpp) | 3005 | active | PristonClient, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinHelp.h](../../src/presentation/ui/help/sinHelp.h) | 232 | header-not-translation-unit |  | presentation/ui/help |
+| [src/presentation/ui/help/sinHelpPet.cpp](../../src/presentation/ui/help/sinHelpPet.cpp) | 585 | active | PristonClient, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinHelpPet.h](../../src/presentation/ui/help/sinHelpPet.h) | 134 | header-not-translation-unit |  | presentation/ui/help |
+| [src/presentation/ui/help/sinParkPcBangPet.cpp](../../src/presentation/ui/help/sinParkPcBangPet.cpp) | 595 | active | PristonClient, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinParkPcBangPet.h](../../src/presentation/ui/help/sinParkPcBangPet.h) | 134 | header-not-translation-unit |  | presentation/ui/help |
+| [src/presentation/ui/help/sinPetMessage.cpp](../../src/presentation/ui/help/sinPetMessage.cpp) | 7 | active | PristonClient, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinPetMessage.h](../../src/presentation/ui/help/sinPetMessage.h) | 6 | header-not-translation-unit |  | presentation/ui/help |
+| [src/presentation/ui/login/HoLogin.cpp](../../src/presentation/ui/login/HoLogin.cpp) | 3669 | active | PristonClient, PristonServer | presentation/ui/login |
+| [src/presentation/ui/login/HoLogin.h](../../src/presentation/ui/login/HoLogin.h) | 272 | header-not-translation-unit |  | presentation/ui/login |
+| [src/presentation/ui/login/HoOpening.cpp](../../src/presentation/ui/login/HoOpening.cpp) | 1874 | active | PristonClient, PristonServer | presentation/ui/login |
+| [src/presentation/ui/login/HoOpening.h](../../src/presentation/ui/login/HoOpening.h) | 167 | header-not-translation-unit |  | presentation/ui/login |
+| [src/presentation/ui/party/HoParty.cpp](../../src/presentation/ui/party/HoParty.cpp) | 4963 | active | PristonClient, PristonServer | presentation/ui/party |
+| [src/presentation/ui/party/HoParty.h](../../src/presentation/ui/party/HoParty.h) | 193 | header-not-translation-unit |  | presentation/ui/party |
+| [src/presentation/ui/sinInterFace.cpp](../../src/presentation/ui/sinInterFace.cpp) | 3286 | active | PristonClient, PristonServer | presentation/ui |
+| [src/presentation/ui/sinInterFace.h](../../src/presentation/ui/sinInterFace.h) | 198 | header-not-translation-unit |  | presentation/ui |
+| [src/presentation/ui/sinMessageBox.cpp](../../src/presentation/ui/sinMessageBox.cpp) | 2694 | active | PristonClient, PristonServer | presentation/ui |
+| [src/presentation/ui/sinMessageBox.h](../../src/presentation/ui/sinMessageBox.h) | 343 | header-not-translation-unit |  | presentation/ui |
+| [src/presentation/ui/sinMsg.cpp](../../src/presentation/ui/sinMsg.cpp) | 891 | active | PristonClient, PristonServer | presentation/ui |
+| [src/presentation/ui/sinMsg.h](../../src/presentation/ui/sinMsg.h) | 376 | header-not-translation-unit |  | presentation/ui |
+| [src/presentation/ui/text/HoTextFile.cpp](../../src/presentation/ui/text/HoTextFile.cpp) | 105 | active | PristonClient, PristonServer | presentation/ui/text |
+| [src/presentation/ui/text/HoTextFile.h](../../src/presentation/ui/text/HoTextFile.h) | 20 | header-not-translation-unit |  | presentation/ui/text |
 | [src/record.cpp](../../src/record.cpp) | 5919 | active | PristonClient, PristonServer | persistence-review |
 | [src/record.h](../../src/record.h) | 347 | header-not-translation-unit |  | persistence-review |
 | [src/render/backends/BackendTypes.h](../../src/render/backends/BackendTypes.h) | 75 | header-not-translation-unit |  | render/backends |
@@ -582,91 +776,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/serialization/LegacyRecordData.h](../../src/serialization/LegacyRecordData.h) | 24 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/sinHaQuest.cpp](../../src/sinHaQuest.cpp) | 9 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/sinHaQuest.h](../../src/sinHaQuest.h) | 8 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/sinbaram/AssaEffect.cpp](../../src/sinbaram/AssaEffect.cpp) | 651 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaEffect.h](../../src/sinbaram/AssaEffect.h) | 525 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaParticle7.cpp](../../src/sinbaram/AssaParticle7.cpp) | 160 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaParticle7.h](../../src/sinbaram/AssaParticle7.h) | 22 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaTestParticle.cpp](../../src/sinbaram/AssaTestParticle.cpp) | 79 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaTestParticle.h](../../src/sinbaram/AssaTestParticle.h) | 26 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaUtil.cpp](../../src/sinbaram/AssaUtil.cpp) | 1350 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/AssaUtil.h](../../src/sinbaram/AssaUtil.h) | 86 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/HaPremiumItem.cpp](../../src/sinbaram/HaPremiumItem.cpp) | 1872 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/HaPremiumItem.h](../../src/sinbaram/HaPremiumItem.h) | 165 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/HaQuest.cpp](../../src/sinbaram/HaQuest.cpp) | 903 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/HaQuest.h](../../src/sinbaram/HaQuest.h) | 119 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/HaQuestBoard.h](../../src/sinbaram/HaQuestBoard.h) | 420 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/SkillFunction/Morayion.cpp](../../src/sinbaram/SkillFunction/Morayion.cpp) | 896 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/SkillFunction/Morayion.h](../../src/sinbaram/SkillFunction/Morayion.h) | 448 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/SkillFunction/Tempskron.cpp](../../src/sinbaram/SkillFunction/Tempskron.cpp) | 2000 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/SkillFunction/Tempskron.h](../../src/sinbaram/SkillFunction/Tempskron.h) | 476 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/YameEffect.cpp](../../src/sinbaram/YameEffect.cpp) | 238 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/YameEffect.h](../../src/sinbaram/YameEffect.h) | 521 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/amstream.h](../../src/sinbaram/amstream.h) | 2295 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sin3D.cpp](../../src/sinbaram/sin3D.cpp) | 314 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sin3D.h](../../src/sinbaram/sin3D.h) | 66 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinAssaParticle.cpp](../../src/sinbaram/sinAssaParticle.cpp) | 1312 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinAssaParticle.h](../../src/sinbaram/sinAssaParticle.h) | 129 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinAssaSkillEffect.cpp](../../src/sinbaram/sinAssaSkillEffect.cpp) | 1148 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinAssaSkillEffect.h](../../src/sinbaram/sinAssaSkillEffect.h) | 41 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinCharStatus.cpp](../../src/sinbaram/sinCharStatus.cpp) | 1461 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinCharStatus.h](../../src/sinbaram/sinCharStatus.h) | 116 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinCraftItem_Client.h](../../src/sinbaram/sinCraftItem_Client.h) | 916 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinCraftItem_Server.h](../../src/sinbaram/sinCraftItem_Server.h) | 996 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinEffect.cpp](../../src/sinbaram/sinEffect.cpp) | 676 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinEffect.h](../../src/sinbaram/sinEffect.h) | 172 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinEffect2.cpp](../../src/sinbaram/sinEffect2.cpp) | 1580 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinEffect2.h](../../src/sinbaram/sinEffect2.h) | 217 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinEvent.cpp](../../src/sinbaram/sinEvent.cpp) | 71 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinEvent.h](../../src/sinbaram/sinEvent.h) | 23 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinHelp.cpp](../../src/sinbaram/sinHelp.cpp) | 3005 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinHelp.h](../../src/sinbaram/sinHelp.h) | 232 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinHelpPet.cpp](../../src/sinbaram/sinHelpPet.cpp) | 585 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinHelpPet.h](../../src/sinbaram/sinHelpPet.h) | 134 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinInterFace.cpp](../../src/sinbaram/sinInterFace.cpp) | 3286 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinInterFace.h](../../src/sinbaram/sinInterFace.h) | 198 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinInvenTory.cpp](../../src/sinbaram/sinInvenTory.cpp) | 10902 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinInvenTory.h](../../src/sinbaram/sinInvenTory.h) | 597 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinItem.cpp](../../src/sinbaram/sinItem.cpp) | 4434 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinItem.h](../../src/sinbaram/sinItem.h) | 725 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinLinkHeader.h](../../src/sinbaram/sinLinkHeader.h) | 74 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMain.cpp](../../src/sinbaram/sinMain.cpp) | 535 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMain.h](../../src/sinbaram/sinMain.h) | 88 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMakeItem.h](../../src/sinbaram/sinMakeItem.h) | 10 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMessageBox.cpp](../../src/sinbaram/sinMessageBox.cpp) | 2694 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMessageBox.h](../../src/sinbaram/sinMessageBox.h) | 343 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMonster.h](../../src/sinbaram/sinMonster.h) | 24 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMsg.cpp](../../src/sinbaram/sinMsg.cpp) | 891 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinMsg.h](../../src/sinbaram/sinMsg.h) | 376 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinParkPcBangPet.cpp](../../src/sinbaram/sinParkPcBangPet.cpp) | 595 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinParkPcBangPet.h](../../src/sinbaram/sinParkPcBangPet.h) | 134 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinParticle.cpp](../../src/sinbaram/sinParticle.cpp) | 1256 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinParticle.h](../../src/sinbaram/sinParticle.h) | 116 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinPetMessage.cpp](../../src/sinbaram/sinPetMessage.cpp) | 7 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinPetMessage.h](../../src/sinbaram/sinPetMessage.h) | 6 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinPublicEffect.cpp](../../src/sinbaram/sinPublicEffect.cpp) | 1394 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinPublicEffect.h](../../src/sinbaram/sinPublicEffect.h) | 48 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinQuest.cpp](../../src/sinbaram/sinQuest.cpp) | 2162 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinQuest.h](../../src/sinbaram/sinQuest.h) | 294 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSOD2.cpp](../../src/sinbaram/sinSOD2.cpp) | 2555 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSOD2.h](../../src/sinbaram/sinSOD2.h) | 301 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinShop.cpp](../../src/sinbaram/sinShop.cpp) | 2745 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinShop.h](../../src/sinbaram/sinShop.h) | 300 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSkill.cpp](../../src/sinbaram/sinSkill.cpp) | 7101 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSkill.h](../../src/sinbaram/sinSkill.h) | 672 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSkillEffect.cpp](../../src/sinbaram/sinSkillEffect.cpp) | 2360 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSkillEffect.h](../../src/sinbaram/sinSkillEffect.h) | 69 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSkill_Info.cpp](../../src/sinbaram/sinSkill_Info.cpp) | 712 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSkill_Info.h](../../src/sinbaram/sinSkill_Info.h) | 850 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSubMain.cpp](../../src/sinbaram/sinSubMain.cpp) | 5161 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinSubMain.h](../../src/sinbaram/sinSubMain.h) | 302 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinTable.h](../../src/sinbaram/sinTable.h) | 48 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinTrade.cpp](../../src/sinbaram/sinTrade.cpp) | 8890 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinTrade.h](../../src/sinbaram/sinTrade.h) | 622 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinUtil.cpp](../../src/sinbaram/sinUtil.cpp) | 139 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinUtil.h](../../src/sinbaram/sinUtil.h) | 43 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinWarpGate.cpp](../../src/sinbaram/sinWarpGate.cpp) | 421 | active | PristonClient, PristonServer | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinWarpGate.h](../../src/sinbaram/sinWarpGate.h) | 85 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
-| [src/sinbaram/sinWingItem.h](../../src/sinbaram/sinWingItem.h) | 16 | header-not-translation-unit |  | legacy/sinbaram-mixed-review |
 | [src/smLib3d/LegacyBinaryReader.h](../../src/smLib3d/LegacyBinaryReader.h) | 108 | header-not-translation-unit |  | legacy/assets-render-review |
 | [src/smLib3d/LegacyLoadContext.cpp](../../src/smLib3d/LegacyLoadContext.cpp) | 24 | active | PristonEngine | legacy/assets-render-review |
 | [src/smLib3d/LegacyLoadContext.h](../../src/smLib3d/LegacyLoadContext.h) | 29 | header-not-translation-unit |  | legacy/assets-render-review |
@@ -700,8 +809,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/smPacket.h](../../src/smPacket.h) | 2763 | header-not-translation-unit |  | network/protocol-dispatch-review |
 | [src/smReg.cpp](../../src/smReg.cpp) | 239 | active | PristonClient, PristonServer | legacy/unassigned-review |
 | [src/smreg.h](../../src/smreg.h) | 5 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/smtoase/smd_format.h](../../src/smtoase/smd_format.h) | 302 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/smtoase/smtoase.cpp](../../src/smtoase/smtoase.cpp) | 1155 | not-in-compile-commands |  | legacy/unassigned-review |
 | [src/smwsock.cpp](../../src/smwsock.cpp) | 3047 | active | PristonClient, PristonServer | network/transport-review |
 | [src/smwsock.h](../../src/smwsock.h) | 340 | header-not-translation-unit |  | network/transport-review |
 | [src/timer.cpp](../../src/timer.cpp) | 29 | active | PristonClient, PristonServer | legacy/unassigned-review |

@@ -1,4 +1,4 @@
-#include "../HoBaram/HoTextFile.h"
+#include "presentation/ui/text/HoTextFile.h"
 
 char *HoTextLoginMessage[20] =  {
 				"正在连接....",

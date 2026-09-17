@@ -1,7 +1,7 @@
 #include "smLib3d/smd3d.h"
 #include "smwsock.h"
 
-#include "character.h"
+#include "game/actors/character.h"
 #include "Sound/Dxwav.h"
 #include "particle.h"
 #include "fileread.h"
@@ -9,7 +9,7 @@
 #include "drawsub.h"
 #include "netplay.h"
 #include "effectsnd.h"
-#include "field.h"
+#include "game/world/field.h"
 
 
 #include "Language/language.h"

@@ -5,7 +5,7 @@
 *	적성자 :  박상열
 *-----------------------------------------------------------------------------*/
 
-#include "sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 
 sMESSAGEBOX	sMessageBox[100] = {
 	{" No hay suficiente espacio en el inventario "},

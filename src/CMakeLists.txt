@@ -68,7 +68,6 @@ function(priston_add_game_executable target role)
     add_executable(${target} ${role_sources})
     target_include_directories(${target} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}"
-		"${CMAKE_CURRENT_SOURCE_DIR}/sinbaram"
         "${CMAKE_CURRENT_SOURCE_DIR}/smLib3d"
         "${PROJECT_SOURCE_DIR}/Shared/src")
     target_link_libraries(${target} PRIVATE

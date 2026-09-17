@@ -1,0 +1,122 @@
+#include "app/sinLinkHeader.h"
+#include "game/skills/classes/KnightSkills.h"
+
+int F_Sword_Blast()
+{
+	//할일엄따	
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_HolyBody()	
+{
+	pUseSkill->UseTime = HolyBody_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	sinSwitchSkill(pUseSkill);
+	return TRUE;
+}
+
+int F_Physical_Traning()
+{
+	//할일엄따
+	return TRUE;
+}
+
+int F_Double_Crash()
+{
+	//할일엄따
+	sinUseManaStamina(pUseSkill);	
+	return TRUE;
+}
+
+int F_Holy_Valor()
+{
+
+	pUseSkill->UseTime = Holy_Valor_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	sinSwitchSkill(pUseSkill);
+	return TRUE;
+}
+
+int F_Brandish()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Piercing()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Drastic_Spirit()
+{
+	pUseSkill->UseTime = Drastic_Spirit_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	sinSwitchSkill(pUseSkill);
+	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
+	return TRUE;
+}
+
+int F_S_Mastery()
+{
+	
+	return TRUE;
+}
+
+int F_D_Inhalation()
+{
+	pUseSkill->UseTime = D_Inhalation_Time[pUseSkill->Point-1]; 
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	SwitchSkill(pUseSkill);
+	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
+	return TRUE; 
+}
+
+int F_Holy_Incantation()
+{
+	sinUseManaStamina(pUseSkill); 
+	return TRUE;
+}
+
+int F_Grand_Cross()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+
+}
+
+int F_Divine_Piercing()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Godly_Shield()
+{
+	pUseSkill->UseTime = Godly_Shield_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	SwitchSkill(pUseSkill);
+	return TRUE;
+}
+
+int F_God_Bless()
+{
+	pUseSkill->UseTime = God_Bless_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
+	return TRUE;
+}
+
+int F_Sword_Of_Justice()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}

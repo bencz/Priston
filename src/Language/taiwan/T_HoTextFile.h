@@ -1,4 +1,4 @@
-#include "../HoBaram/HoTextFile.h"
+#include "presentation/ui/text/HoTextFile.h"
 
 char *HoTextLoginMessage[16] =  {
 		"      正在連接伺服器，請稍候……    ",

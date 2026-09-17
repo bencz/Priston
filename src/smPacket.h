@@ -2,7 +2,7 @@
 
 #define _SMPACKET_HEADER
 
-#include	"sinbaram/sinItem.h"
+#include	"game/items/sinItem.h"
 
 //게임가드 보안 Lib
 #ifdef	_npGAME_GUARD_AUTH

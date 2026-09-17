@@ -1,6 +1,6 @@
 #include <windows.h>
 #include "smLib3d/smd3d.h"
-#include "HoBaram/HoAnimData.h"
+#include "assets/animation/HoAnimData.h"
 
 #include <chrono>
 #include <cstdio>

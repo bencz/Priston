@@ -2,7 +2,7 @@
 #include "smLib3d/smd3d.h"
 
 #include "smwsock.h"
-#include "character.h"
+#include "game/actors/character.h"
 #include "playmain.h"
 #include "Sound/Dxwav.h"
 #include "fileread.h"
@@ -10,20 +10,20 @@
 #include "particle.h"
 #include "netplay.h"
 
-#include "sinbaram/sinLinkHeader.h"
-#include "HoBaram/HoLinkHeader.h"
+#include "app/sinLinkHeader.h"
+#include "app/HoLinkHeader.h"
 
-#include "field.h"
+#include "game/world/field.h"
 #include "effectsnd.h"
 
 #include "record.h"
 #include "playsub.h"
-#include "SkillSub.h"
+#include "game/skills/SkillSub.h"
 #include "damage.h"
 
-#include "TJBOY/clanmenu/tjclanDEF.h"
-#include "TJBOY/clanmenu/tjclan.h"
-#include "TJBOY/clanmenu/cE_CViewClanInfo.h"
+#include "game/social/clan/tjclanDEF.h"
+#include "game/social/clan/tjclan.h"
+#include "game/social/clan/cE_CViewClanInfo.h"
 
 #include "Language/language.h"
 
@@ -5092,7 +5092,7 @@ int Record_ClinetLogFile( char *szMessage )
 }
 
 //////////////// 박철호 동영상 플레이어 /////////////
-#include "TJBOY/park/ParkDXPlayer.h"
+#include "presentation/media/ParkDXPlayer.h"
 
 int ParkPlayInit = 0;		//초기화 플랙
 int ParkPlayMode = 0;		//-플립금지 0-일반 +슬립시간(최대 1000)
