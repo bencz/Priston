@@ -1,0 +1,75 @@
+#pragma once
+
+#include <cstddef>
+#include <vector>
+
+#include "render/scene/ProjectedPrimitive.h"
+
+namespace Priston::Render
+{
+	struct UiTexture;
+
+	// An ordered segment of the scene, ending at a readback, mutable texture,
+	// target change or explicit UI flush. Geometry lives in flat reusable arenas;
+	// command indices survive vector growth. No sorting or draw merging is allowed.
+	class SceneCommands
+	{
+	public:
+		enum class Kind { World, Screen, Projected, ClearDepth, Scissor };
+		struct Entry
+		{
+			Kind kind;
+			std::size_t index;
+		};
+		struct Primitive
+		{
+			std::size_t offset = 0;
+			std::size_t count = 0;
+			UiBlendMode blend = UiBlendMode::Alpha;
+			UiDepthMode depth = UiDepthMode::Off;
+			float alphaRef = 0.0f;
+			int width = 0;
+			int height = 0;
+		};
+		struct Screen : Primitive
+		{
+			const UiTexture *texture = nullptr;
+			UiSamplingMode sampling = UiSamplingMode::Point;
+			UiAddressMode addressU = UiAddressMode::Clamp;
+			UiAddressMode addressV = UiAddressMode::Clamp;
+		};
+		struct Projected : Primitive
+		{
+			const UiTexture *textures[kMaxMaterialTextureStages] = {};
+			ProjectedPrimitiveState state{};
+		};
+		struct Scissor
+		{
+			bool enabled;
+			int left, top, right, bottom;
+		};
+
+		void AddWorld(std::size_t snapshotIndex);
+		void AddScreen(Screen command, const UiSpriteVertex *vertices, std::size_t count);
+		void AddProjected(Projected command, const ProjectedPrimitiveVertex *vertices, std::size_t count);
+		void AddClearDepth();
+		void AddScissor(Scissor command);
+		void Clear();
+
+		const std::vector<Entry> &Entries() const { return entries_; }
+		const Screen &GetScreen(std::size_t index) const { return screens_[index]; }
+		const Projected &GetProjected(std::size_t index) const { return projected_[index]; }
+		const Scissor &GetScissor(std::size_t index) const { return scissors_[index]; }
+		const UiSpriteVertex *Vertices(const Screen &command) const { return screenVertices_.data() + command.offset; }
+		const ProjectedPrimitiveVertex *Vertices(const Projected &command) const { return projectedVertices_.data() + command.offset; }
+		std::size_t VertexBytes() const;
+
+	private:
+		std::vector<Entry> entries_;
+		std::vector<Screen> screens_;
+		std::vector<Projected> projected_;
+		std::vector<Scissor> scissors_;
+		std::vector<UiSpriteVertex> screenVertices_;
+		std::vector<ProjectedPrimitiveVertex> projectedVertices_;
+	};
+}

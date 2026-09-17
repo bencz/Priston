@@ -15,14 +15,16 @@ namespace Render
 		++stageSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants);
-		stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
-			depthWriteEnabled, &resource.BatchTextures());
+		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights, renderTime, depthWriteEnabled);
+		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(shadowFrameActive_ && depthWriteEnabled)
 		{
 			stageShadowSubmissions_.push_back({
 				shadowFrameResources_.Capture(resource, textureCache_, renderTime), constants.alphaRef});
 			++stageShadowCasters_;
 		}
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
@@ -32,45 +34,14 @@ namespace Render
 		++actorSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
-		// Animated actors use the GPU-skinned path (static geometry + per-frame
-		// bone and lighting palettes); other actor resources keep the CPU-built
-		// mesh path. Both backends resolve through this shared contract.
-		if(resource.IsSkinned())
-		{
-			stageRenderer_.DrawSkinned(
-				backend_.Context(),
-#if defined(PRISTON_RENDER_OPENGL)
-				resource.SkinnedVertexArray(),
-#else
-				resource.SkinnedVertexBuffer(),
-				resource.SkinnedIndexBuffer(),
-#endif
-				resource.SkinnedBatches(),
-				resource.PaletteData(),
-				resource.BoneLightingData(),
-				resource.BoneCount(),
-				drawConstants,
-				frameLights,
-				worldAnchor,
-				renderTime,
-				depthWriteEnabled,
-				&resource.BatchTextures());
-			// The legacy ZWRITE flag describes color-pass compositing. It is not a
-			// physical shadow-caster flag: character/equipment rendering can inherit
-			// ZWRITE=FALSE from a preceding compatibility pass even though this is the
-			// actor's solid presentation. TestEngine redraws actors in its depth pass
-			// independently of that state. Preserve the same contract here and reject
-			// the explicitly faded copies through their signed alpha adjustment.
-			if(!backdrop && ActorPassCastsDirectionalShadow(constants))
-				CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
-					constants.alphaRef);
-			return;
-		}
-		stageRenderer_.Draw(backend_.Context(), resource.Mesh(), drawConstants, frameLights, renderTime,
-			depthWriteEnabled, &resource.BatchTextures());
+		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
+			worldAnchor, renderTime, depthWriteEnabled);
+		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsDirectionalShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
 				constants.alphaRef);
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	bool ModernRenderSystem::UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)

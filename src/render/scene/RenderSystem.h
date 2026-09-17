@@ -10,6 +10,8 @@
 
 #include "render/backends/BackendTypes.h"
 #include "render/scene/ShadowFrameResources.h"
+#include "render/scene/WorldFrameResources.h"
+#include "render/scene/SceneCommands.h"
 
 namespace Priston
 {
@@ -82,7 +84,11 @@ namespace Render
 
 		void EndFrame(int width, int height);
 
-		// Clears ONLY the depth buffer (passthrough to the backend). Used to draw a
+		// Execute the ordered scene (world, effects, depth clears and scissor state)
+		// before an immediate rendering/readback barrier.
+		void FlushWorld();
+
+		// Queues a depth-only clear in the scene. Used to draw a
 		// pass on top of everything already rendered this frame (e.g. a focused
 		// portrait that must not be occluded by the stage).
 		void ClearDepth();
@@ -173,6 +179,7 @@ namespace Render
 		void UpdateDirectionalShadows();
 
 		void DrawPendingUi(int width, int height);
+		void ReplayWorldSnapshot(std::size_t index);
 
 		Profiling::RenderFrameMetrics frameMetrics_;
 		ModernRenderBackend backend_;
@@ -215,6 +222,9 @@ namespace Render
 		std::uint64_t statisticsActorSubmissions_ = 0;
 		std::uint64_t statisticsDepthVisibilityQueries_ = 0;
 		std::uint64_t statisticsUiCommands_ = 0;
+		std::uint64_t statisticsSceneCommands_ = 0;
+		std::uint64_t statisticsSceneSegments_ = 0;
+		std::uint64_t statisticsSceneVertexBytes_ = 0;
 		double statisticsRenderMs_ = 0.0;
 		double statisticsMaxRenderMs_ = 0.0;
 		std::chrono::steady_clock::time_point statisticsFrameStart_{};
@@ -227,6 +237,14 @@ namespace Render
 		std::vector<ActorShadowSubmission> actorShadowSubmissions_;
 		std::vector<float> shadowPaletteData_;
 		ShadowFrameResources shadowFrameResources_;
+		WorldFrameResources worldFrameResources_;
+		// UI cache nodes remain stable until shutdown; texture updates flush this
+		// queue before mutating their GPU contents. Commands never outlive the cache.
+		SceneCommands sceneCommands_;
+		bool sceneCaptureActive_ = false;
+		std::uint64_t sceneReplayedCommands_ = 0;
+		std::uint64_t sceneReplaySegments_ = 0;
+		std::uint64_t sceneCapturedVertexBytes_ = 0;
 		DirectionalShadowFrame activeShadowFrame_{};
 		DirectionalShadowFrame pendingShadowFrame_{};
 		POINT3D shadowSnapOrigin_{};

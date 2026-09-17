@@ -34,18 +34,25 @@ namespace Render
 
 	void ModernRenderSystem::ClearDepth()
 	{
-		filterEffect_.ClearDepth(backend_.Context());
+		sceneCommands_.AddClearDepth();
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	bool ModernRenderSystem::ClearScene(int width, int height, const float clearColor[4])
 	{
-		return filterEffect_.BeginScene(
+		FlushWorld();
+		const bool ready = filterEffect_.BeginScene(
 			backend_.Device(), backend_.Context(), width, height, clearColor);
+		sceneCaptureActive_ = sceneCaptureActive_ && ready;
+		return ready;
 	}
 
 	void ModernRenderSystem::SetScissorRect(bool enabled, int left, int top, int right, int bottom)
 	{
-		backend_.SetScissorRect(enabled, left, top, right, bottom);
+		sceneCommands_.AddScissor({enabled, left, top, right, bottom});
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	int ModernRenderSystem::LoadUiTexture(const char *path)
@@ -98,6 +105,9 @@ namespace Render
 	{
 		if(id < 0 || id >= (int)uiTextures_.size() || !uiTextures_[id])
 			return false;
+		// Projected/screen draws must sample the old pixels before this mutable
+		// atlas/texture is updated. Deferred HUD keeps its existing latest-data policy.
+		FlushWorld();
 		return uiTextureCache_.UpdateFromRgba(
 			backend_.Device(), const_cast<UiTexture *>(uiTextures_[id]), rgba, width, height);
 	}
@@ -122,6 +132,7 @@ namespace Render
 
 	void ModernRenderSystem::FlushUi(int width, int height)
 	{
+		FlushWorld();
 		DrawPendingUi(width, height);
 	}
 
@@ -132,16 +143,20 @@ namespace Render
 	{
 		if(!vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
 			return;
-		const UiTexture* texture = textureId >= 0 && textureId < static_cast<int>(uiTextures_.size())
+		SceneCommands::Screen command;
+		command.texture = textureId >= 0 && textureId < static_cast<int>(uiTextures_.size())
 			? uiTextures_[textureId] : nullptr;
-		uiRenderer_.Begin(backend_.Context(), width, height);
-		uiRenderer_.SetBlendMode(blendMode);
-		uiRenderer_.SetDepthMode(depthMode);
-		uiRenderer_.SetSamplingMode(samplingMode);
-		uiRenderer_.SetAddressMode(addressU, addressV);
-		uiRenderer_.SetAlphaRef(alphaRef);
-		uiRenderer_.DrawTriangles(vertices, count, texture);
-		uiRenderer_.End(backend_.Context());
+		command.blend = blendMode;
+		command.depth = depthMode;
+		command.sampling = samplingMode;
+		command.addressU = addressU;
+		command.addressV = addressV;
+		command.alphaRef = alphaRef;
+		command.width = width;
+		command.height = height;
+		sceneCommands_.AddScreen(command, vertices, count);
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	void ModernRenderSystem::DrawProjectedTriangles(const ProjectedPrimitiveVertex *vertices, std::size_t count,
@@ -150,15 +165,22 @@ namespace Render
 	{
 		if(!vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
 			return;
-		const UiTexture *textures[kMaxMaterialTextureStages] = {};
+		SceneCommands::Projected command;
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			const int id = textureIds ? textureIds[stage] : -1;
 			if(id >= 0 && id < static_cast<int>(uiTextures_.size()))
-				textures[stage] = uiTextures_[id];
+				command.textures[stage] = uiTextures_[id];
 		}
-		projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices, count, textures,
-			state, blendMode, depthMode, alphaRef, width, height);
+		command.state = state;
+		command.blend = blendMode;
+		command.depth = depthMode;
+		command.alphaRef = alphaRef;
+		command.width = width;
+		command.height = height;
+		sceneCommands_.AddProjected(command, vertices, count);
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	float ModernRenderSystem::TestDepthVisibility(std::uint64_t key, float centerX, float centerY,
@@ -166,6 +188,7 @@ namespace Render
 	{
 		if(width <= 0 || height <= 0)
 			return 1.0f;
+		FlushWorld();
 		constexpr float kProbeRadius = 4.0f;
 		const float left = centerX - kProbeRadius;
 		const float right = centerX + kProbeRadius;

@@ -5,7 +5,11 @@ add_library(PristonEngine STATIC
     scene/RenderSystem.cpp
     scene/ShadowBatchState.cpp
     scene/ShadowFrameResources.cpp
+    scene/WorldBatchState.cpp
+    scene/WorldFrameResources.cpp
+    scene/SceneCommands.cpp
     passes/WorldPass.cpp
+    passes/SceneReplayPass.cpp
     passes/DirectionalShadowPass.cpp
     passes/PresentationPass.cpp
     ${PRISTON_SMLIB_SOURCES}

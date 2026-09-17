@@ -5,6 +5,7 @@
 
 #include "render/backends/d3d11/D3D11Mesh.h"
 #include "render/scene/ShadowBatchState.h"
+#include "render/scene/WorldBatchState.h"
 
 namespace Priston
 {
@@ -26,7 +27,7 @@ namespace Render
 			const D3D11Mesh &mesh,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
-			DWORD renderTime,
+			const std::vector<WorldBatchState> &batches,
 			bool depthWriteEnabled,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);
 
@@ -36,14 +37,13 @@ namespace Render
 			ID3D11DeviceContext *context,
 			ID3D11Buffer *vertexBuffer,
 			ID3D11Buffer *indexBuffer,
-			const std::vector<MeshBatch> &batches,
+			const std::vector<WorldBatchState> &batches,
 			const float *palette,
 			const ActorBoneLighting *boneLighting,
 			int boneCount,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
 			const float worldAnchor[3],
-			DWORD renderTime,
 			bool depthWriteEnabled,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);
 

@@ -53,6 +53,9 @@ namespace Render
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
 		shadowFrameResources_.Clear();
+		worldFrameResources_.Clear();
+		sceneCommands_.Clear();
+		sceneCaptureActive_ = false;
 		shadowFrameActive_ = false;
 		pendingShadowFrameValid_ = false;
 		shadowSnapOriginValid_ = false;
@@ -74,6 +77,7 @@ namespace Render
 
 	bool ModernRenderSystem::Resize(int width, int height)
 	{
+		FlushWorld();
 		if (!backend_.Resize(width, height)) return false;
 		smSetViewportSize(width, height);
 		return true;
@@ -85,6 +89,12 @@ namespace Render
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
 		shadowFrameResources_.Clear();
+		worldFrameResources_.Clear();
+		sceneCommands_.Clear();
+		sceneCaptureActive_ = false;
+		sceneReplayedCommands_ = 0;
+		sceneReplaySegments_ = 0;
+		sceneCapturedVertexBytes_ = 0;
 		stageShadowCasters_ = 0;
 		actorShadowCasters_ = 0;
 		stageRenderer_.ResetStatistics();
@@ -110,11 +120,14 @@ namespace Render
 #else
 		frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
 #endif
+		sceneCaptureActive_ = ready;
 		return ready;
 	}
 
 	void ModernRenderSystem::EndFrame(int width, int height)
 	{
+		FlushWorld();
+		sceneCaptureActive_ = false;
 		frameMetrics_.End(GpuProfilePass::World);
 		UpdateDirectionalShadows();
 		frameMetrics_.Begin(GpuProfilePass::Post);
@@ -154,6 +167,9 @@ namespace Render
 			statisticsActorShadowCasters_ += actorShadowCasters_;
 			statisticsDepthVisibilityQueries_ += projectedPrimitiveRenderer_.IssuedVisibilityQueries();
 			statisticsUiCommands_ += uiCommands;
+			statisticsSceneCommands_ += sceneReplayedCommands_;
+			statisticsSceneSegments_ += sceneReplaySegments_;
+			statisticsSceneVertexBytes_ += sceneCapturedVertexBytes_;
 			statisticsRenderMs_ += renderMs;
 			statisticsMaxRenderMs_ = std::max(statisticsMaxRenderMs_, renderMs);
 
@@ -162,7 +178,7 @@ namespace Render
 			{
 				const double scale = 1.0 / static_cast<double>(statisticsFrames_);
 				Log::getInstance()->output(LOG_DEBUG,
-					"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f shadowCascades=%.2f shadowStageCasters=%.2f shadowActorCasters=%.2f shadowDraws=%.2f shadowTris=%.2f depthQueries=%.2f uiCommands=%.2f textureBytes=%llu",
+					"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f shadowCascades=%.2f shadowStageCasters=%.2f shadowActorCasters=%.2f shadowDraws=%.2f shadowTris=%.2f depthQueries=%.2f uiCommands=%.2f sceneCommands=%.2f sceneSegments=%.2f sceneVertexKiB=%.2f textureBytes=%llu",
 					statisticsFrames_, statisticsRenderMs_ * scale, statisticsMaxRenderMs_,
 					statisticsStageSubmissions_ * scale, statisticsActorSubmissions_ * scale,
 					statisticsSubmittedDraws_ * scale, statisticsTestedBatches_ * scale,
@@ -181,6 +197,9 @@ namespace Render
 					statisticsShadowTriangles_ * scale,
 					statisticsDepthVisibilityQueries_ * scale,
 					statisticsUiCommands_ * scale,
+					statisticsSceneCommands_ * scale,
+					statisticsSceneSegments_ * scale,
+					statisticsSceneVertexBytes_ * scale / 1024.0,
 					static_cast<unsigned long long>(textureCache_.ResidentBytes()));
 				statisticsFrames_ = 0;
 				statisticsTestedBatches_ = 0;
@@ -204,6 +223,9 @@ namespace Render
 				statisticsActorSubmissions_ = 0;
 				statisticsDepthVisibilityQueries_ = 0;
 				statisticsUiCommands_ = 0;
+				statisticsSceneCommands_ = 0;
+				statisticsSceneSegments_ = 0;
+				statisticsSceneVertexBytes_ = 0;
 				statisticsRenderMs_ = 0.0;
 				statisticsMaxRenderMs_ = 0.0;
 			}

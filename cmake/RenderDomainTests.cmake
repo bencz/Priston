@@ -10,7 +10,33 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME shadow-batch-state COMMAND PristonShadowBatchStateTests)
 
+add_executable(PristonWorldBatchStateTests
+    "${PROJECT_SOURCE_DIR}/tests/WorldBatchStateTests.cpp")
+target_link_libraries(PristonWorldBatchStateTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonWorldBatchStateTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME world-batch-state COMMAND PristonWorldBatchStateTests)
+
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    add_executable(PristonWorldReplayBarrierTests
+        "${PROJECT_SOURCE_DIR}/tests/WorldReplayBarrierTests.cpp")
+    target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME world-replay-barriers COMMAND PristonWorldReplayBarrierTests)
+    set_tests_properties(world-replay-barriers PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+    add_executable(PristonWorldFrameResourcesTests
+        "${PROJECT_SOURCE_DIR}/tests/WorldFrameResourcesTests.cpp")
+    target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME world-frame-resources COMMAND PristonWorldFrameResourcesTests)
+    set_tests_properties(world-frame-resources PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonSolarShadowReplayTests
         "${PROJECT_SOURCE_DIR}/tests/SolarShadowReplayTests.cpp")
     target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonEngine)
