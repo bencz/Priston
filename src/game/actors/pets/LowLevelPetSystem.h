@@ -12,7 +12,7 @@
 #define _LowLevelPet_H_
 
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 
 #define PET_TERRY	0

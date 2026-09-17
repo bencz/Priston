@@ -2,7 +2,7 @@
 #define _HO_NEW_EFFECT_FUNCTION_H_
 
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 
 void SkillMetalionImpulsionHit(smCHAR **pChar, int charCount);

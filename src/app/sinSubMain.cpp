@@ -11,7 +11,7 @@
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/Help.h"
 
-#include "FullZoomMap.h" //오영석
+#include "presentation/ui/maps/FullZoomMap.h" //오영석
 
 #ifdef _XTRAP_GUARD_4_CLIENT //HEAP TEST MEMORY
 #include "../XTrapSrcD5/ClientExt/XTrap4ClientExt1.h"	//XTrapD5

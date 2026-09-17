@@ -146,7 +146,7 @@ sRECON_ITEM sReconItem[MAX_SEEL_COUNT]={
 #define TRADEBUTTONMAIN_X		513
 #define TRADEBUTTONMAIN_Y		3
 
-#include "NetType.h"
+#include "app/config/NetType.h"
 
 //아이템 크래프트
 sCRAFTITEM_INFO sCraftItem_Info[MAX_CRAFTITEM_INFO] = {

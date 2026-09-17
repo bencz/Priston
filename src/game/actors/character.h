@@ -3,7 +3,7 @@
 #define	_CHARACTER_HEADER
 
 
-#include "smPacket.h"
+#include "network/protocol/smPacket.h"
 
 #define PLAYBUFF_SIZE		256
 #define PLAYBUFF_MASK		255

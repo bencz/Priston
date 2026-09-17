@@ -2,7 +2,7 @@
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "presentation/effects/controllers/HoEffectView.h"
 #include "presentation/effects/controllers/HoNewEffectFunction.h"
-#include "netplay.h"
+#include "network/dispatch/netplay.h"
 #include "presentation/effects/HoMinMax.h"
 #include "presentation/effects/HoNewParticle.h"
 #include "presentation/effects/HoNewParticleMgr.h"

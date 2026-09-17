@@ -3,18 +3,18 @@
 
 #include "smLib3d/smd3d.h"
 
-#include "drawsub.h"
-#include "smwsock.h"
+#include "presentation/ui/drawing/drawsub.h"
+#include "network/transport/smwsock.h"
 
 
 #include "Sound/Dxwav.h"
 #include "game/actors/character.h"
-#include "playmain.h"
+#include "app/playmain.h"
 
-#include "smPacket.h"
-#include "record.h"
-#include "netplay.h"
-#include "fileread.h"
+#include "network/protocol/smPacket.h"
+#include "persistence/characters/record.h"
+#include "network/dispatch/netplay.h"
+#include "app/config/fileread.h"
 
 #include <stdlib.h>
 #include "assets/animation/HoAnimData.h"

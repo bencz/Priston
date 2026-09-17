@@ -1,6 +1,7 @@
 # Pipeline de renderização atual
 
-Mapa do caminho ativo em D4, baseado no código, não na nomenclatura das funções.
+Fluxo levantado na D4, com os caminhos de apresentação atualizados na D8.
+A organização mecânica preserva a ordem e as chamadas descritas aqui.
 O cliente Linux executa OpenGL; Windows seleciona OpenGL ou D3D11. Esta revisão
 não estabelece que todo chamador de efeitos/equipamentos foi validado.
 
@@ -110,3 +111,22 @@ Não foram alterados ordem dos passes, regras, efeitos, política de transparên
 ou shaders nesta extração D4. Uma leitura do pipeline não demonstra um ganho de
 FPS. As próximas otimizações precisam comparar a mesma câmera, população, sol,
 MSAA e assets, usando CPU/GPU e picos de frame.
+
+## Entradas realocadas na D8
+
+Clima está em `presentation/environment/Weather.cpp`; minimapa em
+`presentation/ui/maps/Minimap.cpp`; desenho texturizado compartilhado em
+`presentation/ui/drawing/TextureDrawing.cpp`; indicador de carregamento em
+`presentation/ui/LoadingIndicator.cpp`. Os pontos de chamada permanecem nos
+mesmos locais do fluxo. Esses produtores ainda passam pela fachada
+`compat/render/GameRenderDevice`; movê-los não elimina os contratos DX7/8.
+
+## Revisão D9 e próximo diagnóstico
+
+A [revisão D9](modernization-stage-d9-review.md) conferiu captura/replay,
+barreiras de textura/UI, quatro grupos de materiais, opacity pass, snapshots,
+paletas e seleção de luzes. Não classificou os quatro percursos ou as cascatas
+como duplicação por contagem de loops. As próximas métricas precisam identificar
+entidade/seleção/versão, material, passe/cascata e motivo de barreira antes de
+remover trabalho. O inventário de 836 arquivos inclui sinais lexicais; esses
+sinais não são uma captura de GPU nem medição de tempo por função.

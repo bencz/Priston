@@ -8,7 +8,7 @@
 #include "app/sinLinkHeader.h"
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/clan_Enti.h"
-#include "CurseFilter.h"		//IsCurse 함수(해외)
+#include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
 
 /*----------------------------------------------------------------------------*
 *								전역변수 			

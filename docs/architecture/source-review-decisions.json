@@ -1,0 +1,332 @@
+{
+  "src/Server/OnSever.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "RecvMessage, RecvCommand e bootstrap de transporte",
+    "next_step": "Extrair sessões, despacho e log/persistência antes de repartir handlers; manter a thread autoritativa e ordem dos opcodes.",
+    "validation": "Transcrições de pacotes, RNG/tempo, desconexão e efeitos do dispatcher."
+  },
+  "src/network/dispatch/netplay.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Fila de recepção, integração social/itens e mensagens",
+    "next_step": "Separar montagem/envio, framing/despacho e handlers por domínio; não deduzir responsabilidade pelo nome netplay.",
+    "validation": "Ordem/códigos, criptografia, NPCs, troca e reconexão."
+  },
+  "src/network/transport/smwsock.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "InitTransThread, InitGameSocket, send/recv e estado por conexão",
+    "next_step": "Fronteira para reactor com filas limitadas; 400+200 workers no servidor, 30+10 no cliente quando ThreadMode está habilitado.",
+    "validation": "Framing parcial, EAGAIN, rearm, close/reuso de fd, fila cheia e ordem de criptografia; benchmark TCP integrado pendente."
+  },
+  "src/network/transport/smwsock.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "InitTransThread, InitGameSocket, send/recv e estado por conexão",
+    "next_step": "Fronteira para reactor com filas limitadas; 400+200 workers no servidor, 30+10 no cliente quando ThreadMode está habilitado.",
+    "validation": "Framing parcial, EAGAIN, rearm, close/reuso de fd, fila cheia e ordem de criptografia; benchmark TCP integrado pendente."
+  },
+  "src/platform/win32_compat/Winsock.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "AsyncSocketMonitor::Run/Rearm e WaitForSocket",
+    "next_step": "Eliminar snapshot do mapa e poll por fd em protótipo de espera conjunta; preservar revision/rearm e publicação na fila principal.",
+    "validation": "Microbenchmark local anexado não substitui carga TCP e latência de despacho no jogo."
+  },
+  "src/platform/posix/Network.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "AsyncSocketMonitor::Run/Rearm e WaitForSocket",
+    "next_step": "Eliminar snapshot do mapa e poll por fd em protótipo de espera conjunta; preservar revision/rearm e publicação na fila principal.",
+    "validation": "Microbenchmark local anexado não substitui carga TCP e latência de despacho no jogo."
+  },
+  "src/app/config/fileread.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "SetServerConfig, smCharDecode, AddModelDecode, DecodeItemInfo",
+    "next_step": "Separar configuração, índices/modelos e definições por domínio. Auditar os buffers static decode/line antes de extrair leitores.",
+    "validation": "Arquivos de configuração reais, bytes dos modelos/itens e condicionais regionais; não alterar parsing junto com movimento."
+  },
+  "src/game/world/playsub.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Aparência/equipamentos, GetItemAbsorb e SodScoreMain após D8",
+    "next_step": "Próximos blocos: aparência/modelos em actors, autenticação de itens em items, codecs em serialization, Bellatra em world/events.",
+    "validation": "Mesmas fórmulas, tabelas, ownership e sequência de chamadas; equivalência pré-processada nos dois papéis."
+  },
+  "src/app/playmain.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "DrawEachPlayer, DrawPat3D/Alpha, DisplayStage, InitPat3D",
+    "next_step": "Separar apresentação de atores/cenário e ciclo de mundo; não mover update de animação para um passe opcional.",
+    "validation": "Câmera, seleção, invisibilidade, objetos fora de tela que projetam sombras e mesma cadência."
+  },
+  "src/app/WinMain.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "WndProc e PlayMain",
+    "next_step": "Extrair mensagens/entrada e ciclo de vida com shutdown explícito; conservar passo de 14 ms e eventos de janela/rede.",
+    "validation": "Foco, resize, encerramento, reconexão e ordem simulação/apresentação."
+  },
+  "src/game/actors/character.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "smCHAR::Main (~2930 linhas)",
+    "next_step": "Mapear variáveis locais e early returns por fase antes de extrair auxiliares; divisão por linhas alteraria dependências.",
+    "validation": "Mesmos estados, RNG, temporizadores, movimento, combate e efeitos."
+  },
+  "src/persistence/characters/record.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "ResotrRecordData e validação do inventário persistido",
+    "next_step": "Separar codec, validação e acesso ao armazenamento; não alterar layouts triviais nesta extração.",
+    "validation": "Fixtures de record, round trip e fronteiras/tamanhos de itens."
+  },
+  "src/game/skills/sinSkill.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Tooltip/validação e dispatchers multiclasse",
+    "next_step": "Separar apresentação das regras. Manter handlers por tribo/classe e estado comum explícito; sem uma pasta por skill.",
+    "validation": "Custos, duração, checks e fallthrough dos switches."
+  },
+  "src/game/skills/SkillSub.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Tooltip/validação e dispatchers multiclasse",
+    "next_step": "Separar apresentação das regras. Manter handlers por tribo/classe e estado comum explícito; sem uma pasta por skill.",
+    "validation": "Custos, duração, checks e fallthrough dos switches."
+  },
+  "src/presentation/effects/HoEffect.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Catálogos de efeitos, criação e atualização",
+    "next_step": "Separar construção por família, simulação e submissão; medir alocações e overdraw antes de pool/SIMD.",
+    "validation": "Mesma vida útil, ordem alpha/additive e emissão; CPU ms, uploads, fragmentos por cena."
+  },
+  "src/presentation/effects/AssaParticle.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Catálogos de efeitos, criação e atualização",
+    "next_step": "Separar construção por família, simulação e submissão; medir alocações e overdraw antes de pool/SIMD.",
+    "validation": "Mesma vida útil, ordem alpha/additive e emissão; CPU ms, uploads, fragmentos por cena."
+  },
+  "src/presentation/effects/hoAssaParticleEffect.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Catálogos de efeitos, criação e atualização",
+    "next_step": "Separar construção por família, simulação e submissão; medir alocações e overdraw antes de pool/SIMD.",
+    "validation": "Mesma vida útil, ordem alpha/additive e emissão; CPU ms, uploads, fragmentos por cena."
+  },
+  "src/game/items/sinInvenTory.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Entrada/regras e apresentação de inventário, tooltips e troca",
+    "next_step": "Extrair apresentação e persistir regras no domínio; não vetorizar ou reordenar decisões de itens.",
+    "validation": "Equipar, arrastar, troca, aging e confirmação do servidor."
+  },
+  "src/game/items/sinItem.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Entrada/regras e apresentação de inventário, tooltips e troca",
+    "next_step": "Extrair apresentação e persistir regras no domínio; não vetorizar ou reordenar decisões de itens.",
+    "validation": "Equipar, arrastar, troca, aging e confirmação do servidor."
+  },
+  "src/game/social/trade/sinTrade.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Entrada/regras e apresentação de inventário, tooltips e troca",
+    "next_step": "Extrair apresentação e persistir regras no domínio; não vetorizar ou reordenar decisões de itens.",
+    "validation": "Equipar, arrastar, troca, aging e confirmação do servidor."
+  },
+  "src/game/social/clan/cE_chip.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Main/menuInit/Draw de telas de clã",
+    "next_step": "Separar telas e transporte social sem alterar máquinas de estado; prioridades de organização, não FPS demonstrado.",
+    "validation": "Fluxos de clã e telas; nenhuma pasta por método."
+  },
+  "src/game/social/clan/cE_user.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Main/menuInit/Draw de telas de clã",
+    "next_step": "Separar telas e transporte social sem alterar máquinas de estado; prioridades de organização, não FPS demonstrado.",
+    "validation": "Fluxos de clã e telas; nenhuma pasta por método."
+  },
+  "src/game/social/clan/clan_Enti.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Main/menuInit/Draw de telas de clã",
+    "next_step": "Separar telas e transporte social sem alterar máquinas de estado; prioridades de organização, não FPS demonstrado.",
+    "validation": "Fluxos de clã e telas; nenhuma pasta por método."
+  },
+  "src/Park/HoMessageBox.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Desenho de mensagens de personagens e lojas",
+    "next_step": "Mover apresentação para presentation/ui/text; compartilhar primitiva só após comparar alpha, recorte e fonte.",
+    "validation": "Chat/balões/lojas com escala, recorte e sobreposição."
+  },
+  "src/compat/render/GameRenderDevice.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "BridgeState, GameSurface, RenderDevice e fontes",
+    "next_step": "Separar ponte de cena, superfícies, texto e apresentação; depois migrar chamadores para contratos tipados e remover façade DX7/8.",
+    "validation": "Revisões/pins de textura, Lock/Blt/GetDC, redraw/resize, ordenação e equivalência GL/D3D11."
+  },
+  "src/compat/render/GameRenderDevice.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "BridgeState, GameSurface, RenderDevice e fontes",
+    "next_step": "Separar ponte de cena, superfícies, texto e apresentação; depois migrar chamadores para contratos tipados e remover façade DX7/8.",
+    "validation": "Revisões/pins de textura, Lock/Blt/GetDC, redraw/resize, ordenação e equivalência GL/D3D11."
+  },
+  "src/smLib3d/smRend3d.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Clipping, construção de vértices e SetD3DRendState",
+    "next_step": "Separar construção geométrica de tradução de material/estado; converter material no carregamento, preservando operações de textura.",
+    "validation": "Fixed point, clipping, opacity pass, blend e fixtures de materiais."
+  },
+  "src/core/CpuFeatures.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Detecção CPUID/XGETBV e preferredSimdBackend",
+    "next_step": "Distinguir capacidades de CPU e kernel escolhido. AVX2 detectado não tem backend selecionável nem kernel explícito no escopo.",
+    "validation": "Dispatch scalar/SSE2/SSE4.1/AVX2 futuro; suporte OS e ISA isolada."
+  },
+  "src/core/CpuFeatures.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Detecção CPUID/XGETBV e preferredSimdBackend",
+    "next_step": "Distinguir capacidades de CPU e kernel escolhido. AVX2 detectado não tem backend selecionável nem kernel explícito no escopo.",
+    "validation": "Dispatch scalar/SSE2/SSE4.1/AVX2 futuro; suporte OS e ISA isolada."
+  },
+  "src/smLib3d/smmatrix.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Kernels SSE/SSE2/SSE4.1 e guards PRISTON_CPU_X86_FAMILY",
+    "next_step": "Fazer a opção PRISTON_ENABLE_X86_SIMD controlar o dispatch antes de ampliar ISA; separar kernels da lógica de formato/objeto.",
+    "validation": "Overflow/shift/saturação, aliasing e arredondamento; equivalência scalar, distribuição de resultados e benchmark por kernel."
+  },
+  "src/smLib3d/smObj3d.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Kernels SSE/SSE2/SSE4.1 e guards PRISTON_CPU_X86_FAMILY",
+    "next_step": "Fazer a opção PRISTON_ENABLE_X86_SIMD controlar o dispatch antes de ampliar ISA; separar kernels da lógica de formato/objeto.",
+    "validation": "Overflow/shift/saturação, aliasing e arredondamento; equivalência scalar, distribuição de resultados e benchmark por kernel."
+  },
+  "src/render/scene/ClipVolume.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Testes conservadores de volume e bounds por osso",
+    "next_step": "Candidatos numéricos para lote/SoA/SIMD após medição; manter margens, NaN e ordem numérica que evitam falso descarte.",
+    "validation": "Fixtures de limites e transformações, objetos grandes e margem por cancelamento; rejeições idênticas/conservadoras."
+  },
+  "src/render/scene/ClipVolume.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Testes conservadores de volume e bounds por osso",
+    "next_step": "Candidatos numéricos para lote/SoA/SIMD após medição; manter margens, NaN e ordem numérica que evitam falso descarte.",
+    "validation": "Fixtures de limites e transformações, objetos grandes e margem por cancelamento; rejeições idênticas/conservadoras."
+  },
+  "src/render/scene/SkinnedBounds.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Testes conservadores de volume e bounds por osso",
+    "next_step": "Candidatos numéricos para lote/SoA/SIMD após medição; manter margens, NaN e ordem numérica que evitam falso descarte.",
+    "validation": "Fixtures de limites e transformações, objetos grandes e margem por cancelamento; rejeições idênticas/conservadoras."
+  },
+  "src/render/scene/RenderMesh.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "SelectBatchPointLights",
+    "next_step": "Medir busca até 128 luzes por lote e seleção de oito; considerar índice espacial/candidatos compartilhados antes de SIMD.",
+    "validation": "Mesma classificação, empates e limites; contadores de luzes testadas/selecionadas e CPU por seleção."
+  },
+  "src/render/scene/WorldFrameResources.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Snapshots de batches, pins e paletas",
+    "next_step": "Investigar compartilhar snapshot imutável por recurso/versão/submissão. Há cópias CPU para mundo e sombra; buffers GPU já têm ownership compartilhado.",
+    "validation": "Testes de mutação/reload/eviction e frames correntes; medir bytes CPU e refs, não só draws."
+  },
+  "src/render/scene/ShadowFrameResources.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Snapshots de batches, pins e paletas",
+    "next_step": "Investigar compartilhar snapshot imutável por recurso/versão/submissão. Há cópias CPU para mundo e sombra; buffers GPU já têm ownership compartilhado.",
+    "validation": "Testes de mutação/reload/eviction e frames correntes; medir bytes CPU e refs, não só draws."
+  },
+  "src/render/passes/SceneReplayPass.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Captura, barreiras, replay, cascatas e UI",
+    "next_step": "Instrumentar razão das barreiras e separar captura de execução. Remover barreiras só com contrato de pixels/versionamento; caster fora da câmera pode ser necessário.",
+    "validation": "Current-frame-shadow, world-replay-barrier, textura/mesh snapshot, alpha e resize."
+  },
+  "src/render/passes/PresentationPass.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Captura, barreiras, replay, cascatas e UI",
+    "next_step": "Instrumentar razão das barreiras e separar captura de execução. Remover barreiras só com contrato de pixels/versionamento; caster fora da câmera pode ser necessário.",
+    "validation": "Current-frame-shadow, world-replay-barrier, textura/mesh snapshot, alpha e resize."
+  },
+  "src/render/passes/DirectionalShadowPass.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Captura, barreiras, replay, cascatas e UI",
+    "next_step": "Instrumentar razão das barreiras e separar captura de execução. Remover barreiras só com contrato de pixels/versionamento; caster fora da câmera pode ser necessário.",
+    "validation": "Current-frame-shadow, world-replay-barrier, textura/mesh snapshot, alpha e resize."
+  },
+  "src/render/passes/WorldPass.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Captura, barreiras, replay, cascatas e UI",
+    "next_step": "Instrumentar razão das barreiras e separar captura de execução. Remover barreiras só com contrato de pixels/versionamento; caster fora da câmera pode ser necessário.",
+    "validation": "Current-frame-shadow, world-replay-barrier, textura/mesh snapshot, alpha e resize."
+  },
+  "src/render/backends/opengl/OpenGLStageRenderer.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Quatro grupos de material, culling antes de draw, paletas e opacity pass",
+    "next_step": "Não remover os quatro loops como duplicação: filtros particionam batches. Medir upload de paleta por draw/cascata e ring buffers; opacity pass adicional pode ser necessário.",
+    "validation": "Draws por entidade/material/passe/cascata, bytes e waits; paridade entre backends e imagens de referência."
+  },
+  "src/render/backends/d3d11/D3D11StageRenderer.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Quatro grupos de material, culling antes de draw, paletas e opacity pass",
+    "next_step": "Não remover os quatro loops como duplicação: filtros particionam batches. Medir upload de paleta por draw/cascata e ring buffers; opacity pass adicional pode ser necessário.",
+    "validation": "Draws por entidade/material/passe/cascata, bytes e waits; paridade entre backends e imagens de referência."
+  },
+  "src/render/backends/opengl/OpenGLActorResources.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Atualização/caches de topologia e pose",
+    "next_step": "Conservar cache existente e identificar repetição real em seleções/equipamentos/talk antes de compartilhar pose.",
+    "validation": "Modelos com seleção distinta, conversa, escala, paleta máxima e fallback CPU."
+  },
+  "src/render/backends/d3d11/D3D11ActorResources.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Atualização/caches de topologia e pose",
+    "next_step": "Conservar cache existente e identificar repetição real em seleções/equipamentos/talk antes de compartilhar pose.",
+    "validation": "Modelos com seleção distinta, conversa, escala, paleta máxima e fallback CPU."
+  },
+  "src/render/backends/opengl/OpenGLMesh.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "CaptureSnapshotInto",
+    "next_step": "Buffers compartilhados não equivalem a upload duplicado; metadados de batches ainda são copiados e lifetime precisa permanecer imutável.",
+    "validation": "Mesh mutation/snapshot, recursos liberados/reutilizados entre captura e replay."
+  },
+  "src/render/backends/d3d11/D3D11Mesh.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "CaptureSnapshotInto",
+    "next_step": "Buffers compartilhados não equivalem a upload duplicado; metadados de batches ainda são copiados e lifetime precisa permanecer imutável.",
+    "validation": "Mesh mutation/snapshot, recursos liberados/reutilizados entre captura e replay."
+  },
+  "src/render/backends/opengl/OpenGLFunctions.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Registro de funções OpenGL",
+    "next_step": "Manter tabela/loader coesos; função longa de registro não demonstra gargalo nem exige extração em vários arquivos.",
+    "validation": "Símbolos obrigatórios/opcionais e inicialização do backend."
+  },
+  "src/render/shaders/glsl/opengl_stage_fragment.glsl": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Materiais multistage, alpha, receiver e derivadas",
+    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
+    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
+  },
+  "src/render/shaders/hlsl/d3d11_stage_fragment.hlsl": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Materiais multistage, alpha, receiver e derivadas",
+    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
+    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
+  },
+  "src/render/shaders/glsl/opengl_shadow_receiver.glsl": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Materiais multistage, alpha, receiver e derivadas",
+    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
+    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
+  },
+  "src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Materiais multistage, alpha, receiver e derivadas",
+    "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
+    "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
+  },
+  "src/compat/media/avictrl.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Resíduos com include ddraw.h",
+    "next_step": "Candidatos a remoção após prova de ausência de consumidores em todas as plataformas suportadas; não confundir com ParkDXPlayer ativo em FFmpeg.",
+    "validation": "Busca de includes/símbolos, build Windows/Linux e abertura de vídeos."
+  },
+  "src/presentation/media/amstream.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Resíduos com include ddraw.h",
+    "next_step": "Candidatos a remoção após prova de ausência de consumidores em todas as plataformas suportadas; não confundir com ParkDXPlayer ativo em FFmpeg.",
+    "validation": "Busca de includes/símbolos, build Windows/Linux e abertura de vídeos."
+  },
+  "src/ui/ChatTextLayout.h": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Pasta folha isolada",
+    "next_step": "Mover para presentation/ui/text na próxima organização, atualizando consumidor/teste; não criar outro nível.",
+    "validation": "Teste de layout de chat e build de consumidores."
+  }
+}

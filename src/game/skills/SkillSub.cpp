@@ -1,22 +1,22 @@
 #include <windows.h>
 
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
-#include "playmain.h"
-#include "effectsnd.h"
-#include "fileread.h"
-#include "netplay.h"
-#include "makeshadow.h"
-#include "particle.h"
+#include "app/playmain.h"
+#include "presentation/audio/effectsnd.h"
+#include "app/config/fileread.h"
+#include "network/dispatch/netplay.h"
+#include "presentation/effects/makeshadow.h"
+#include "presentation/effects/particle.h"
 #include "game/world/field.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
-#include "playsub.h"
+#include "game/world/playsub.h"
 #include "game/skills/SkillSub.h"
-#include "damage.h"
-#include "AreaServer.h"
+#include "game/combat/damage.h"
+#include "network/transport/AreaServer.h"
 /*
 //메카닉 범
 int Mechanic_Bomb_Damage[10][2] = {{2,5},{3,8},{4,11},{5,14},{6,17},{7,20},{8,23},{9,26},{10,29},{10,32}};

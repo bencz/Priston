@@ -7,22 +7,22 @@
 
 #include "common.h"
 
-#include "../smwsock.h"
+#include "network/transport/smwsock.h"
 #include "../smLib3d/smd3d.h"
 #include "game/actors/character.h"
-#include "../fileread.h"
-#include "../playmain.h"
+#include "app/config/fileread.h"
+#include "app/playmain.h"
 #include "game/world/field.h"
 #include "app/sinLinkHeader.h"
-#include "../effectsnd.h"
+#include "presentation/audio/effectsnd.h"
 
-#include "../record.h"
-#include "../playsub.h"
+#include "persistence/characters/record.h"
+#include "game/world/playsub.h"
 #include "Language/language.h"
 
 #include "onserver.h"
 #include "svr_Damage.h"
-#include "../damage.h"
+#include "game/combat/damage.h"
 #ifdef _LANGUAGE_VEITNAM
 #include "../veitnam/v_event.h"
 #endif

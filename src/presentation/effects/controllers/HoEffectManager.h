@@ -2,7 +2,7 @@
 #define _HO_EFFECT_MANAGER_
 
 #include "smLib3d/smd3d.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "presentation/effects/controllers/HoEffectController.h"
 #include <vector>

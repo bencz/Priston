@@ -89,7 +89,7 @@ def read_record(path):
 
 def experience_table():
     table = {}
-    source = Path(__file__).resolve().parent.parent / "src/LevelTable.h"
+    source = Path(__file__).resolve().parent.parent / "src/game/actors/progression/LevelTable.h"
     for line in source.read_text().splitlines():
         match = re.fullmatch(r"\s*(\d+),\s*//\s*(\d+)\s*", line)
         if match:

@@ -6,7 +6,7 @@
 *-----------------------------------------------------------------------------*/
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
-#include "AreaServer.h"
+#include "network/transport/AreaServer.h"
 
 #include <string>
 

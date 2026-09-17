@@ -1,9 +1,9 @@
 #include <windows.h>
 #include "serialization/LegacyRecordData.h"
-#include "smwsock.h"
+#include "network/transport/smwsock.h"
 #include "smLib3d/smd3d.h"
-#include "smPacket.h"
-#include "record.h"
+#include "network/protocol/smPacket.h"
+#include "persistence/characters/record.h"
 
 #include <cstddef>
 #include <cstdint>
