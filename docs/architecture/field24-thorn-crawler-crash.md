@@ -75,8 +75,9 @@ installed INX, attaches the real skeleton to the mesh and selects both groups.
 
 Windows x64 Release: 24/24 tests passed. Linux x64 Release/OpenGL: 46/46 tests
 passed, including 18 GPU-labelled tests. Client and server rebuilt on both
-platforms. Post-fix in-game field 24 validation is separate from these parser
-and automated regression tests.
+platforms. The user subsequently confirmed the Thorn Crawler loads and appears
+in field 24. A separate client crash on Grand Smash was traced to effect file
+enumeration, not this model index; see `grand-smash-resource-crash.md`.
 
 Crash dumps are local diagnostics under the ignored build directory; they
 are not committed because they contain process memory.

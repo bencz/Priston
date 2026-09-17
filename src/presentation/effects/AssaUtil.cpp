@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/EffectResourceFiles.h"
 
 /*----------------------------------------------------------------------------*
 * fileNmae: 찾을 파일명
@@ -29,6 +30,8 @@ BOOL FindFileRecursive(char *path, char *fileName)
 	char newpath[MAX_RES_PATH];
 
 	hSrch = FindFirstFile(path,&wfd);
+	if (hSrch == INVALID_HANDLE_VALUE)
+		return FALSE;
 	while (bResult) 
 	{
 		_splitpath(path,drive,dir,NULL,NULL);
@@ -108,40 +111,6 @@ bool GetLoadedFile(char *searchFileName) //true이면 읽은 파일 false이면 읽지 않�
 }
 
 //Ase 파일이 있는지 검사한다.
-bool ExistAseFile(char *directory)
-{
-	HANDLE hSrch;
-	WIN32_FIND_DATA wfd;
-	BOOL bResult = TRUE;
-	
-	char tempFileName[512];
-	char tempExtName[32];
-
-	hSrch = FindFirstFile(directory, &wfd);
-	while (bResult)
-	{
-		strcpy(tempFileName, wfd.cFileName);
-		
-		for(int index = strlen(tempFileName)-1; index > 0; index--)
-		{
-			if(tempFileName[index] == '.')
-			{
-				tempFileName[index] = '\0';
-				strcpy(tempExtName, &tempFileName[index+1]);
-				break;
-			}
-		}
-		
-		//Ase인경우.
-		if( stricmp(tempExtName, "ase") == 0 || stricmp(tempExtName, "smd") == 0)
-			return true;
-
-		bResult = FindNextFile(hSrch, &wfd);
-	}
-	FindClose(hSrch);
-
-	return false;
-}
 
 void LoadResFile(char *path, bool aseExistFlag)
 {
@@ -152,6 +121,8 @@ void LoadResFile(char *path, bool aseExistFlag)
 	char dir[MAX_RES_PATH];
 	char newpath[MAX_RES_PATH];
 	hSrch = FindFirstFile(path,&wfd);
+	if (hSrch == INVALID_HANDLE_VALUE)
+		return;
 	
 	while (bResult) 
 	{
@@ -176,7 +147,7 @@ void LoadResFile(char *path, bool aseExistFlag)
 				wsprintf(fileDirectoryName, "%s%s%s", drive, dir, wfd.cFileName);
 				
 				char tempFileName[256];
-				char tempExtName[10];
+				char tempExtName[10] = {};
 				strcpy(tempFileName, wfd.cFileName);
 				
 				for(int index = strlen(tempFileName)-1; index > 0; index--)

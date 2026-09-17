@@ -7,6 +7,14 @@ target_compile_definitions(PristonSdlSubsystemLifetimeTests PRIVATE SDL_MAIN_HAN
 target_link_libraries(PristonSdlSubsystemLifetimeTests PRIVATE PristonSdlRuntime)
 add_test(NAME sdl-subsystem-lifetime COMMAND PristonSdlSubsystemLifetimeTests)
 
+add_executable(PristonEffectResourceFilesTests
+    "${PROJECT_SOURCE_DIR}/tests/EffectResourceFilesTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/effects/EffectResourceFiles.cpp")
+target_include_directories(PristonEffectResourceFilesTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(PristonEffectResourceFilesTests PRIVATE cxx_std_17)
+target_link_libraries(PristonEffectResourceFilesTests PRIVATE PristonPlatform)
+add_test(NAME effect-resource-files COMMAND PristonEffectResourceFilesTests)
+
 add_executable(PristonModelGroupBoundaryTests "${PROJECT_SOURCE_DIR}/tests/ModelGroupBoundaryTests.cpp")
 target_link_libraries(PristonModelGroupBoundaryTests PRIVATE PristonEngine PristonSharedSupport)
 if(WIN32)

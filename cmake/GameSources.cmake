@@ -180,6 +180,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/AssaParticle7.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/AssaTestParticle.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/AssaUtil.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/effects/EffectResourceFiles.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/items/HaPremiumItem.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/quests/HaQuest.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/shared/ContinuousSkills.cpp"

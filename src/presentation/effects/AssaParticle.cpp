@@ -1,3 +1,5 @@
+#include "common.h"
+
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/AssaParticle.h"
@@ -2982,6 +2984,7 @@ void AssaSkill3SwiftAxe::Main()
 AssaSkillWeaponMotionBlur::AssaSkillWeaponMotionBlur()
 {
 	MyCharacterFlag = FALSE;
+	LiveTime = TimeCount = StartDelay = 0;
 }
 
 AssaSkillWeaponMotionBlur::~AssaSkillWeaponMotionBlur()
@@ -2990,6 +2993,8 @@ AssaSkillWeaponMotionBlur::~AssaSkillWeaponMotionBlur()
 
 void AssaSkillWeaponMotionBlur::Main()
 {
+	if (Max_Time == 0)
+		return;
  	if(MyCharacterFlag)
 	{
 		if(lpCurPlayer != pChar)
@@ -3162,7 +3167,14 @@ void AssaSkillWeaponMotionBlur::Start(smCHAR *character, int liveTime)
 	if(character == lpCurPlayer)
 		MyCharacterFlag = TRUE;
 	
-	int matNum =  *(int *)AssaSearchRes("ft3_boneCrash.bmp", SMMAT_BLEND_LAMP);
+	const int *material = static_cast<const int*>(AssaSearchRes("ft3_boneCrash.bmp", SMMAT_BLEND_LAMP));
+	if (!material)
+	{
+		Utils_Log(LOG_DEBUG, "Grand Smash effect unavailable: ft3_boneCrash.bmp");
+		Max_Time = 0;
+		return;
+	}
+	const int matNum = *material;
 	
 	float fBlurLevel = 1.0f/32;
 	int TlCnt = 0;
