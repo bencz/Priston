@@ -232,6 +232,7 @@ namespace Render
 		{
 			if(it->second.lastUsedFrame + kQueryLifetimeFrames >= frameIndex_)
 			{
+				it->second.scheduled = false;
 				++it;
 				continue;
 			}
@@ -240,14 +241,12 @@ namespace Render
 		}
 	}
 
-	float D3D11ProjectedPrimitiveRenderer::TestDepthVisibility(
-		ID3D11DeviceContext *context, std::uint64_t key,
-		const ProjectedPrimitiveVertex *vertices, std::size_t count,
-		int width, int height, float expectedSamples)
+	DepthVisibilityRequest D3D11ProjectedPrimitiveRenderer::PrepareDepthVisibility(
+		ID3D11DeviceContext *context, std::uint64_t key)
 	{
-		if(!device_ || !context || !vertices || count == 0 || count % 3 != 0 ||
-			width <= 0 || height <= 0 || expectedSamples <= 0.0f)
-			return 1.0f;
+		DepthVisibilityRequest request;
+		if(!device_ || !context)
+			return request;
 
 		VisibilityQuery &query = visibilityQueries_[key];
 		query.lastUsedFrame = frameIndex_;
@@ -256,10 +255,10 @@ namespace Render
 			D3D11_QUERY_DESC description = {};
 			description.Query = D3D11_QUERY_OCCLUSION;
 			if(FAILED(device_->CreateQuery(&description, &query.object)))
-				return 1.0f;
+				return request;
 		}
 
-		if(query.pending)
+		if(query.pending && query.lastIssuedFrame != frameIndex_)
 		{
 			UINT64 samplesPassed = 0;
 			const HRESULT result = context->GetData(query.object, &samplesPassed,
@@ -275,22 +274,42 @@ namespace Render
 
 		constexpr std::uint64_t kQueryCadence = 4;
 		const std::uint64_t querySlot = (key >> 4u) & (kQueryCadence - 1u);
-		if(!query.pending && (query.lastIssuedFrame == 0 ||
-			(frameIndex_ & (kQueryCadence - 1u)) == querySlot))
+		if(!query.pending && !query.scheduled && (!query.hasIssued ||
+			(query.lastIssuedFrame != frameIndex_ &&
+				(frameIndex_ & (kQueryCadence - 1u)) == querySlot)))
 		{
-			ProjectedPrimitiveState state = {};
-			state.cullMode = CullMode::None;
-			context->Begin(query.object);
-			Draw(context, vertices, count, nullptr, state, UiBlendMode::Opaque,
-				UiDepthMode::Read, 0.0f, width, height, false);
-			context->End(query.object);
-			query.normalizationSamples = expectedSamples;
-			query.pending = true;
-			query.lastIssuedFrame = frameIndex_;
-			++issuedVisibilityQueries_;
+			query.scheduled = true;
+			request.issue = true;
 		}
+		request.coverage = query.coverage;
+		return request;
+	}
 
-		return query.coverage;
+	void D3D11ProjectedPrimitiveRenderer::IssueDepthVisibility(
+		ID3D11DeviceContext *context, const DepthVisibilityProbe &probe)
+	{
+		auto found = visibilityQueries_.find(probe.key);
+		if(found == visibilityQueries_.end())
+			return;
+		VisibilityQuery &query = found->second;
+		if(!query.scheduled || query.pending)
+			return;
+		query.scheduled = false;
+		if(!device_ || !context || !probe.Valid() || !query.object)
+			return;
+
+		const std::array<ProjectedPrimitiveVertex, 6> vertices = probe.Vertices();
+		ProjectedPrimitiveState state = {};
+		state.cullMode = CullMode::None;
+		context->Begin(query.object);
+		Draw(context, vertices.data(), vertices.size(), nullptr, state, UiBlendMode::Opaque,
+			UiDepthMode::Read, 0.0f, probe.width, probe.height, false);
+		context->End(query.object);
+		query.normalizationSamples = probe.expectedSamples;
+		query.pending = true;
+		query.hasIssued = true;
+		query.lastIssuedFrame = frameIndex_;
+		++issuedVisibilityQueries_;
 	}
 
 	void D3D11ProjectedPrimitiveRenderer::Draw(ID3D11DeviceContext *context,

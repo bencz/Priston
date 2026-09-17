@@ -6,6 +6,7 @@
 #include <d3d11.h>
 
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/scene/DepthVisibility.h"
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 
 namespace Priston
@@ -22,9 +23,10 @@ namespace Render
 		void Shutdown();
 		void BeginFrame(std::uint64_t frameIndex);
 		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
-		float TestDepthVisibility(ID3D11DeviceContext *context, std::uint64_t key,
-			const ProjectedPrimitiveVertex *vertices, std::size_t count,
-			int width, int height, float expectedSamples);
+		DepthVisibilityRequest PrepareDepthVisibility(ID3D11DeviceContext *context,
+			std::uint64_t key);
+		void IssueDepthVisibility(ID3D11DeviceContext *context,
+			const DepthVisibilityProbe &probe);
 		void Draw(ID3D11DeviceContext *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
@@ -48,6 +50,8 @@ namespace Render
 		{
 			ID3D11Query *object = nullptr;
 			bool pending = false;
+			bool scheduled = false;
+			bool hasIssued = false;
 			float coverage = 1.0f;
 			float normalizationSamples = 1.0f;
 			std::uint64_t lastIssuedFrame = 0;

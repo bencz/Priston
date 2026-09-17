@@ -60,6 +60,10 @@ namespace Priston::Render
 			case SceneCommands::Kind::ClearDepth:
 				filterEffect_.ClearDepth(backend_.Context());
 				break;
+			case SceneCommands::Kind::Visibility:
+				projectedPrimitiveRenderer_.IssueDepthVisibility(backend_.Context(),
+					sceneCommands_.GetVisibility(entry.index));
+				break;
 			case SceneCommands::Kind::Scissor:
 			{
 				const auto &command = sceneCommands_.GetScissor(entry.index);

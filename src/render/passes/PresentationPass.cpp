@@ -186,39 +186,26 @@ namespace Render
 	float ModernRenderSystem::TestDepthVisibility(std::uint64_t key, float centerX, float centerY,
 			float depth, int width, int height)
 	{
-		if(width <= 0 || height <= 0)
-			return 1.0f;
-		FlushWorld();
-		constexpr float kProbeRadius = 4.0f;
-		const float left = centerX - kProbeRadius;
-		const float right = centerX + kProbeRadius;
-		const float top = centerY - kProbeRadius;
-		const float bottom = centerY + kProbeRadius;
-		const float z = std::clamp(depth, 0.0f, 1.0f);
-		ProjectedPrimitiveVertex probe[6] = {};
-		const float positions[6][2] = {
-			{left, top}, {right, top}, {left, bottom},
-			{right, top}, {right, bottom}, {left, bottom}};
-		for(unsigned int index = 0; index < 6; ++index)
-		{
-			probe[index].position[0] = positions[index][0];
-			probe[index].position[1] = positions[index][1];
-			probe[index].position[2] = z;
-			probe[index].diffuse = 0xffffffffu;
-			probe[index].rhw = 1.0f;
-		}
-
-		const float probePixelArea = (right - left) * (bottom - top);
+		DepthVisibilityProbe probe;
+		probe.key = key;
+		probe.centerX = centerX;
+		probe.centerY = centerY;
+		probe.depth = std::clamp(depth, 0.0f, 1.0f);
+		probe.width = width;
+		probe.height = height;
 #if defined(PRISTON_RENDER_OPENGL)
-		const float expectedSamples = probePixelArea *
-			static_cast<float>(backend_.SampleCount());
+		probe.expectedSamples = 64.0f * static_cast<float>(backend_.SampleCount());
 #else
-		const float expectedSamples = probePixelArea *
-			static_cast<float>(filterEffect_.SampleCount());
+		probe.expectedSamples = 64.0f * static_cast<float>(filterEffect_.SampleCount());
 #endif
-		const float coverage = projectedPrimitiveRenderer_.TestDepthVisibility(
-			backend_.Context(), key, probe, 6, width, height,
-			expectedSamples);
+		if(!probe.Valid())
+			return 1.0f;
+		const auto request = projectedPrimitiveRenderer_.PrepareDepthVisibility(backend_.Context(), key);
+		if(request.issue)
+			sceneCommands_.AddVisibility(probe);
+		if(!sceneCaptureActive_)
+			FlushWorld();
+		const float coverage = request.coverage;
 		const auto now = std::chrono::steady_clock::now();
 		auto inserted = visibilityFades_.emplace(key, VisibilityFade{});
 		VisibilityFade &fade = inserted.first->second;

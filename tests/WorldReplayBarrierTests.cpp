@@ -297,6 +297,43 @@ namespace
 		RequireNoGlError("UI texture update frame emitted GL error");
 	}
 
+	void TestDepthVisibilityReplayOrdering(ModernRenderSystem &renderer,
+		ReadPixelsProc readPixels, const ModernStageResources &redBlocker)
+	{
+		constexpr std::uint64_t kBlockedKey = 0x4001u;
+		constexpr std::uint64_t kVisibleKey = 0x4002u;
+
+		Begin(renderer);
+		Draw(renderer, redBlocker);
+		renderer.TestDepthVisibility(kBlockedKey, 16.0f, 16.0f, 0.9f, 32, 32);
+		const auto beforeReplay = ReadPixel(readPixels, 16, 16);
+		Require(beforeReplay[0] < 10 && beforeReplay[1] < 10 && beforeReplay[2] < 10,
+			"TestDepthVisibility replayed queued world rendering before its explicit barrier");
+		renderer.ClearDepth();
+		renderer.TestDepthVisibility(kVisibleKey, 16.0f, 16.0f, 0.9f, 32, 32);
+		renderer.FlushWorld();
+		glFinish(); // Tests may wait for query completion; the game never blocks here.
+		RequireNoGlError("depth-visibility query replay emitted GL error");
+		RequireMostly(ReadPixel(readPixels, 16, 16), 0,
+			"depth-visibility probes changed scene color or lost the preceding world draw");
+		renderer.EndFrame(32, 32);
+		RequireNoGlError("depth-visibility issue frame emitted GL error");
+
+		Begin(renderer);
+		const float blocked = renderer.TestDepthVisibility(kBlockedKey, 16.0f, 16.0f,
+			0.9f, 32, 32);
+		const float visible = renderer.TestDepthVisibility(kVisibleKey, 16.0f, 16.0f,
+			0.9f, 32, 32);
+		Require(blocked < 1.0f,
+			"depth query issued before ClearDepth was not replayed against the blocking world depth");
+		Require(visible == 1.0f,
+			"depth query issued after ClearDepth was not replayed against cleared depth");
+		renderer.FlushWorld();
+		glFinish();
+		RequireNoGlError("depth-visibility result frame emitted GL error");
+		renderer.EndFrame(32, 32);
+	}
+
 	void TestEndFrameUiOrdering(ModernRenderSystem &renderer, ReadPixelsProc readPixels,
 		const ModernStageResources &red)
 	{
@@ -360,6 +397,7 @@ namespace
 		TestWorldEffectWorldOrdering(renderer, readPixels, redFar, greenNear, UiDepthMode::ReadWrite);
 		TestScreenProjectedScissorSnapshots(renderer, readPixels);
 		TestUiTextureUpdateBarrier(renderer, readPixels);
+		TestDepthVisibilityReplayOrdering(renderer, readPixels, redFar);
 
 		greenNear.Shutdown();
 		blueNear.Shutdown();

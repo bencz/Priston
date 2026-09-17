@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/scene/DepthVisibility.h"
 
 namespace Priston::Render
 {
@@ -15,7 +16,7 @@ namespace Priston::Render
 	class SceneCommands
 	{
 	public:
-		enum class Kind { World, Screen, Projected, ClearDepth, Scissor };
+		enum class Kind { World, Screen, Projected, ClearDepth, Scissor, Visibility };
 		struct Entry
 		{
 			Kind kind;
@@ -54,12 +55,14 @@ namespace Priston::Render
 		void AddProjected(Projected command, const ProjectedPrimitiveVertex *vertices, std::size_t count);
 		void AddClearDepth();
 		void AddScissor(Scissor command);
+		void AddVisibility(DepthVisibilityProbe command);
 		void Clear();
 
 		const std::vector<Entry> &Entries() const { return entries_; }
 		const Screen &GetScreen(std::size_t index) const { return screens_[index]; }
 		const Projected &GetProjected(std::size_t index) const { return projected_[index]; }
 		const Scissor &GetScissor(std::size_t index) const { return scissors_[index]; }
+		const DepthVisibilityProbe &GetVisibility(std::size_t index) const { return visibility_[index]; }
 		const UiSpriteVertex *Vertices(const Screen &command) const { return screenVertices_.data() + command.offset; }
 		const ProjectedPrimitiveVertex *Vertices(const Projected &command) const { return projectedVertices_.data() + command.offset; }
 		std::size_t VertexBytes() const;
@@ -69,6 +72,7 @@ namespace Priston::Render
 		std::vector<Screen> screens_;
 		std::vector<Projected> projected_;
 		std::vector<Scissor> scissors_;
+		std::vector<DepthVisibilityProbe> visibility_;
 		std::vector<UiSpriteVertex> screenVertices_;
 		std::vector<ProjectedPrimitiveVertex> projectedVertices_;
 	};
