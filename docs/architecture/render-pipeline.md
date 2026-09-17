@@ -120,3 +120,13 @@ Clima está em `presentation/environment/Weather.cpp`; minimapa em
 `presentation/ui/LoadingIndicator.cpp`. Os pontos de chamada permanecem nos
 mesmos locais do fluxo. Esses produtores ainda passam pela fachada
 `compat/render/GameRenderDevice`; movê-los não elimina os contratos DX7/8.
+
+## Revisão D9 e próximo diagnóstico
+
+A [revisão D9](modernization-stage-d9-review.md) conferiu captura/replay,
+barreiras de textura/UI, quatro grupos de materiais, opacity pass, snapshots,
+paletas e seleção de luzes. Não classificou os quatro percursos ou as cascatas
+como duplicação por contagem de loops. As próximas métricas precisam identificar
+entidade/seleção/versão, material, passe/cascata e motivo de barreira antes de
+remover trabalho. O inventário de 836 arquivos inclui sinais lexicais; esses
+sinais não são uma captura de GPU nem medição de tempo por função.

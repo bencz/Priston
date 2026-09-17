@@ -8,10 +8,14 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
   domínio sugerido e participação no build configurado.
 - [Inventário JSON](source-map.json): hashes, condicionais e candidatos locais
   de includes. Cobre `src/` e `Shared/`, sem TestEngine, OriginalSource ou SDKs.
+- [Revisão D9](modernization-stage-d9-review.md): divisões restantes, remoção DX7/8,
+  pipeline, SIMD e avaliação de epoll/kqueue/IOCP.
+- [Triagem por arquivo](source-review.md): 836 registros e 55 análises dirigidas;
+  consultar um arquivo com `python3 tools/review_source_structure.py --file src/caminho.cpp`.
 - [Pipeline de renderização](render-pipeline.md): ordem real, barreiras,
   proprietários e pontos que ainda exigem investigação.
 - [Progresso das etapas](modernization-progress.md), [D4](modernization-stage-d4.md),
-  [D5](modernization-stage-d5.md), [D6](modernization-stage-d6.md) [D7](modernization-stage-d7.md) e [D8](modernization-stage-d8.md).
+  [D5](modernization-stage-d5.md), [D6](modernization-stage-d6.md), [D7](modernization-stage-d7.md) e [D8](modernization-stage-d8.md).
 
 O índice contém 836 arquivos nesta etapa: 299 unidades de compilação presentes
 no build Linux/OpenGL, 34 ausentes dessa configuração, 478 headers e 25 shaders.

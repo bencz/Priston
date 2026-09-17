@@ -1,0 +1,10 @@
+{
+  "source_baseline": "e032085",
+  "date": "2026-09-17",
+  "cpu": "11th Gen Intel(R) Core(TM) i9-11900K @ 3.50GHz",
+  "os": "Linux-7.2.4-200.fc44.x86_64-x86_64-with-glibc2.43",
+  "compiler": "g++ (GCC) 16.2.1 20260819 (Red Hat 16.2.1-2)",
+  "compile": "g++ -std=c++17 -O2 -Wall -Wextra tools/benchmark_socket_readiness.cpp -o /tmp/priston-readiness-bench",
+  "run": "/tmp/priston-readiness-bench",
+  "method": "AF_UNIX socketpair; fixed registrations; 16 warmup scans, 128 measured scans, three rotated trials; no payload processing. Zero-timeout readiness only. No TCP, kernel wake latency, game tick or FPS measurement."
+}

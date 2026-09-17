@@ -32,6 +32,10 @@ skills by tribe/class, with explicit shared and monster execution directories. D
 and extracts 38 definitions from playsub.cpp into six responsibility units.
 The root now contains only CMakeLists.txt and .gitignore. D8 gameplay approval
 is pending; this is mechanical organization, not a measured FPS gain.
+[D9](modernization-stage-d9-review.md) records structural triage for all 836
+inventoried files, targeted analysis for 55 files, the remaining DX7/8 migration,
+SIMD dispatch gaps, rendering hypotheses and a Linux readiness microbenchmark.
+It does not change runtime or establish an integrated FPS/network speedup.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |
