@@ -1,7 +1,9 @@
 # C7: reuse identical stage constant-buffer contents
 
 C6 was accepted and merged/pushed at `6b155de`. This increment lives on
-`modernization/stage-c7-uniform-uploads`, pending gameplay acceptance.
+`modernization/stage-c7-uniform-uploads`. It was accepted through gameplay
+testing and merged/pushed to `main` at `d74886f`. Work continues with
+[C8 visibility and diagnostics](modernization-stage-c8.md).
 
 ## Executed path and organization
 

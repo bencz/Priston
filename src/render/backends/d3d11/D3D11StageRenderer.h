@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "render/resources/ConstantBufferCache.h"
+#include "render/scene/ClipVolume.h"
 
 #include "render/backends/d3d11/D3D11Mesh.h"
 #include "render/scene/ShadowBatchState.h"
@@ -74,10 +75,10 @@ namespace Render
 	  DrawStatistics statistics_;
 	  ConstantBufferCache<StageShaderConstants> constantCache_;
 	  bool UpdateStageConstants(ID3D11DeviceContext *context, const StageShaderConstants &data);
-	  bool VisibleBatch(const MeshBatch &batch, const StageShaderConstants &constants)
+	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {
 		  ++statistics_.testedBatches;
-		  if (!BatchIntersectsClip(batch, constants.worldViewProjection, true))
+		  if (!clipVolume.Intersects(batch))
 		  {
 			  ++statistics_.rejectedBatches;
 			  return false;

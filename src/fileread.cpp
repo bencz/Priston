@@ -8,6 +8,8 @@
 #include "effectsnd.h"
 #include "smreg.h"
 #include "playmain.h"
+#include "presentation/PresentationSettings.h"
+#include <string>
 #include "playsub.h"
 #include "Language/language.h"
 #include "smLib3d/ModelIndex.h"
@@ -2656,6 +2658,14 @@ smCONFIG *smConfigReg()
 
 	char *buff;
 #ifndef _W_SERVER
+	buff = GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, "PresentationMode");
+	const std::string presentationMode = buff ? buff : "capped";
+	buff = GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, "FrameRateLimit");
+	Priston::Presentation::ConfigurePresentationSettings(presentationMode.c_str(), buff);
+	const auto& presentation = Priston::Presentation::CurrentPresentationSettings();
+	Utils_Log(LOG_DEBUG, "Presentation policy: vsync=%d manualLimit=%u",
+		presentation.UsesVsync() ? 1 : 0,
+		presentation.UsesManualPacing() ? presentation.frameRateLimit : 0);
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "FullMode" );
 	if ( buff )
 	{

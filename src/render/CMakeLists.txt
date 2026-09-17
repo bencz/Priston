@@ -8,6 +8,7 @@ add_library(PristonEngine STATIC
     scene/WorldBatchState.cpp
     scene/WorldFrameResources.cpp
     scene/SceneCommands.cpp
+    scene/ClipVolume.cpp
     passes/WorldPass.cpp
     passes/SceneReplayPass.cpp
     passes/DirectionalShadowPass.cpp
@@ -20,6 +21,8 @@ add_library(PristonEngine STATIC
     ../assets/textures/ImageDecode.cpp
     scene/RenderMath.cpp
     scene/RenderMesh.cpp
+    ../presentation/ui/RenderDebugOverlay.cpp
+    ../presentation/PresentationSettings.cpp
     ../presentation/ui/UiBitmapFont.cpp)
 
 target_compile_definitions(PristonEngine PUBLIC

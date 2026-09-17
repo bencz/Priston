@@ -16,6 +16,8 @@
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
 #include "render/profiling/GameFrameTiming.h"
+#include "presentation/ui/RenderDebugOverlay.h"
+#include "presentation/PresentationSettings.h"
 #include "smwsock.h"
 #include "smreg.h"
 
@@ -2001,7 +2003,6 @@ namespace
 {
 	constexpr unsigned int kNominalSimulationHz = 70;
 	constexpr DWORD kSimulationStepMilliseconds = 1000 / kNominalSimulationHz;
-	constexpr unsigned int kPresentationHz = 144;
 
 	DWORD AdvanceSimulationDeadline(DWORD deadline)
 	{
@@ -2013,7 +2014,10 @@ namespace
 	void PacePresentation()
 	{
 		using Clock = std::chrono::steady_clock;
-		const auto period = std::chrono::nanoseconds(1000000000LL / kPresentationHz);
+		const auto& settings = Priston::Presentation::CurrentPresentationSettings();
+		if(!settings.UsesManualPacing())
+			return;
+		const auto period = std::chrono::nanoseconds(1000000000LL / settings.frameRateLimit);
 		static auto deadline = Clock::now();
 		auto now = Clock::now();
 		if(now < deadline)
@@ -3989,190 +3993,155 @@ int DrawGameState()
 
 #ifdef _WINMODE_DEBUG
 
-	int	rcv1,rcv2,snd1,snd2,arcv1,brcv1,arcv2,brcv2;
+	int rcv1, rcv2, snd1, snd2, arcv1, brcv1, arcv2, brcv2;
 	int LineY;
 
 	if (DisplayDebug)
 	{
-		rcv1=0;
-		rcv2=0;
-		snd1=0;
-		snd2=0;
-		arcv1=0;
-		brcv1=0;
-		arcv2=0;
-		brcv2=0;
-
-		if ( smWsockServer )
+		rcv1 = rcv2 = snd1 = snd2 = arcv1 = brcv1 = arcv2 = brcv2 = 0;
+		if (smWsockServer)
 		{
-			rcv1= smWsockServer->RecvPacketCount;
-			snd1= smWsockServer->SendPacketCount;
+			rcv1 = smWsockServer->RecvPacketCount;
+			snd1 = smWsockServer->SendPacketCount;
 			arcv1 = smWsockServer->RecvPopCount;
 			brcv1 = smWsockServer->RecvPopErrorCount;
 		}
-		else { rcv1=0;snd1=0; }
-
-		if ( smWsockUserServer )
+		if (smWsockUserServer)
 		{
-			rcv2= smWsockUserServer->RecvPacketCount;
-			snd2= smWsockUserServer->SendPacketCount;
+			rcv2 = smWsockUserServer->RecvPacketCount;
+			snd2 = smWsockUserServer->SendPacketCount;
 			arcv2 = smWsockUserServer->RecvPopCount;
 			brcv2 = smWsockUserServer->RecvPopErrorCount;
 		}
-		else 
-		{ 
-			rcv2=0;snd2=0; 
-		}
 
-		wsprintf( strBuff , "%d(%d) %d x=%d z=%d y=%d VRAM=%d R1=%d(%d) R2=%d(%d) S1=%d S2=%d (%d/%d) (%d/%d) RcvTurb( %d )", DispRender ,DispMainLoop , DispPolyCnt , lpCurPlayer->pX>>(FLOATNS) , lpCurPlayer->pZ>>(FLOATNS) , lpCurPlayer->pY>>(FLOATNS), (VramTotal/(1024*1024)) , 
-			rcv1,Debug_RecvCount1,rcv2,Debug_RecvCount2,snd1,snd2 , brcv1,arcv1, brcv2,arcv2 , smTransTurbRcvMode );	//ReconnServer ,ReconnDataServer );
+		const int debugX = 8;
+		const int debugWidth = WinSizeX > 16 ? WinSizeX - 16 : 1;
+		int debugY = 10;
+		const Priston::Render::RenderDiagnostics diagnostics = renderDevice.GetRenderDiagnostics();
+		debugY = Priston::Presentation::DrawRenderDebugOverlay(hdc, debugX, debugY,
+			debugWidth, diagnostics);
 
-		SetTextColor( hdc, RGB(0, 0, 0) );
-		dsTextLineOut( hdc , 11,11, strBuff , lstrlen( strBuff ) );
-		SetTextColor( hdc, RGB(255, 255, 255) );
-		dsTextLineOut( hdc , 10,10, strBuff , lstrlen( strBuff ) );
+		wsprintf(strBuff, "Legacy: render=%d/s updates=%d/s polys=%d x=%d z=%d y=%d VRAM=%d R1=%d(%d) R2=%d(%d) S1=%d S2=%d (%d/%d) (%d/%d) RcvTurb(%d)",
+			DispRender, DispMainLoop, DispPolyCnt, lpCurPlayer->pX >> FLOATNS,
+			lpCurPlayer->pZ >> FLOATNS, lpCurPlayer->pY >> FLOATNS,
+			(VramTotal / (1024 * 1024)), rcv1, Debug_RecvCount1, rcv2,
+			Debug_RecvCount2, snd1, snd2, brcv1, arcv1, brcv2, arcv2,
+			smTransTurbRcvMode);
+		debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+			debugWidth, strBuff);
 
-		wsprintf( strBuff , "Stage : %s , %s", szGameStageName[0] ,szGameStageName[1] );
-		SetTextColor( hdc, RGB(0, 0, 0) );
-		dsTextLineOut( hdc , 11,31, strBuff , lstrlen( strBuff ) );
-		SetTextColor( hdc, RGB(255, 255, 255) );
-		dsTextLineOut( hdc , 10,30, strBuff , lstrlen( strBuff ) );
+		wsprintf(strBuff, "Stage: %s, %s", szGameStageName[0], szGameStageName[1]);
+		debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+			debugWidth, strBuff);
+		wsprintf(strBuff, "World Time: %02u:%02u", static_cast<unsigned int>(dwGameHour), static_cast<unsigned int>(dwGameMin));
+		debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+			debugWidth, strBuff);
 
-		wsprintf( strBuff , "World Time (%d:%d)", dwGameHour ,dwGameMin );
-		SetTextColor( hdc, RGB(0, 0, 0) );
-		dsTextLineOut( hdc , (WinSizeX>>1)+1,31, strBuff , lstrlen( strBuff ) );
-		SetTextColor( hdc, RGB(255, 255, 255) );
-		dsTextLineOut( hdc , (WinSizeX>>1),30, strBuff , lstrlen( strBuff ) );
-
-
-		if ( lpCurPlayer->PatLoading==FALSE ) 
+		if (lpCurPlayer->PatLoading == FALSE)
 		{
-			if ( AdminCharMode ) 
-				wsprintf( strBuff , "%s" , lpCurPlayer->smCharInfo.szName );
+			if (AdminCharMode)
+				wsprintf(strBuff, "Model: %s", lpCurPlayer->smCharInfo.szName);
 			else
-				wsprintf( strBuff , "%s" , lpCurPlayer->lpDinaPattern->szPatName );
+				wsprintf(strBuff, "Model: %s", lpCurPlayer->lpDinaPattern->szPatName);
+			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+				debugWidth, strBuff);
+		}
 
-			SetTextColor( hdc, RGB(0, 0, 0) );
-			dsTextLineOut( hdc , (WinSizeX>>1)+1+120 , 31 , strBuff , lstrlen( strBuff ) );
-			SetTextColor( hdc, RGB(255, 255, 255) );
-			dsTextLineOut( hdc , (WinSizeX>>1)+120 , 30 , strBuff , lstrlen( strBuff ) );
+		if (lpCurPlayer->PatLoading == FALSE)
+		{
+			wsprintf(strBuff, "Damage: %d", LastAttackDamage);
+			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+				debugWidth, strBuff);
+			wsprintf(strBuff, "RcvDamage: (%d) [%d] %d %d", Record_TotalRecvDamageCount,
+				Record_RecvDamageCount, Record_DefenceCount, Record_BlockCount);
+			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+				debugWidth, strBuff);
 
-			wsprintf( strBuff , "Damage : %d" , LastAttackDamage );
-			SetTextColor( hdc, RGB(0, 0, 0) );
-			dsTextLineOut( hdc , 9 , 48 , strBuff , lstrlen( strBuff ) );
-			SetTextColor( hdc, RGB(255, 255, 255) );
-			dsTextLineOut( hdc , 8 , 47 , strBuff , lstrlen( strBuff ) );
-
-			wsprintf( strBuff , "RcvDamage:(%d) [%d] %d %d", Record_TotalRecvDamageCount , Record_RecvDamageCount,Record_DefenceCount,Record_BlockCount );
-			SetTextColor( hdc, RGB(0, 0, 0) );
-			dsTextLineOut( hdc , 9 , 62 , strBuff , lstrlen( strBuff ) );
-			SetTextColor( hdc, RGB(255, 255, 255) );
-			dsTextLineOut( hdc , 8 , 61 , strBuff , lstrlen( strBuff ) );
-
-			if ( AreaServerMode )
+			if (AreaServerMode)
 			{
-				if ( lpWSockServer_Area[0] )
+				if (lpWSockServer_Area[0])
 				{
-					wsprintf( strBuff , "Area Server[0]: (%s)",lpWSockServer_Area[0]->szIPAddr );
-					SetTextColor( hdc, RGB(0, 0, 0) );
-					dsTextLineOut( hdc , 9 , 82 , strBuff , lstrlen( strBuff ) );
-					SetTextColor( hdc, RGB(255, 255, 255) );
-					dsTextLineOut( hdc , 8 , 81 , strBuff , lstrlen( strBuff ) );
+					wsprintf(strBuff, "Area Server[0]: (%s)", lpWSockServer_Area[0]->szIPAddr);
+					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+						debugWidth, strBuff);
 				}
-				if ( lpWSockServer_Area[1] )
+				if (lpWSockServer_Area[1])
 				{
-					wsprintf( strBuff , "Area Server[1]: (%s)",lpWSockServer_Area[1]->szIPAddr );
-					SetTextColor( hdc, RGB(0, 0, 0) );
-					dsTextLineOut( hdc , 9 , 96 , strBuff , lstrlen( strBuff ) );
-					SetTextColor( hdc, RGB(255, 255, 255) );
-					dsTextLineOut( hdc , 8 , 95 , strBuff , lstrlen( strBuff ) );
+					wsprintf(strBuff, "Area Server[1]: (%s)", lpWSockServer_Area[1]->szIPAddr);
+					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+						debugWidth, strBuff);
 				}
-
-				if ( lpWSockServer_DispArea[0] )
+				if (lpWSockServer_DispArea[0])
 				{
-					wsprintf( strBuff , "Area Server[0]: (%s)",lpWSockServer_DispArea[0]->szIPAddr );
-					SetTextColor( hdc, RGB(0, 0, 0) );
-					dsTextLineOut( hdc , 209 , 82 , strBuff , lstrlen( strBuff ) );
-					SetTextColor( hdc, RGB(255, 255, 255) );
-					dsTextLineOut( hdc , 208 , 81 , strBuff , lstrlen( strBuff ) );
+					wsprintf(strBuff, "Display Area[0]: (%s)", lpWSockServer_DispArea[0]->szIPAddr);
+					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+						debugWidth, strBuff);
 				}
-
-				if ( lpWSockServer_DispArea[1] )
+				if (lpWSockServer_DispArea[1])
 				{
-					wsprintf( strBuff , "Area Server[1]: (%s)",lpWSockServer_DispArea[1]->szIPAddr );
-					SetTextColor( hdc, RGB(0, 0, 0) );
-					dsTextLineOut( hdc , 209 , 96 , strBuff , lstrlen( strBuff ) );
-					SetTextColor( hdc, RGB(255, 255, 255) );
-					dsTextLineOut( hdc , 208 , 95 , strBuff , lstrlen( strBuff ) );
+					wsprintf(strBuff, "Display Area[1]: (%s)", lpWSockServer_DispArea[1]->szIPAddr);
+					debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+						debugWidth, strBuff);
 				}
-
-				wsprintf( strBuff , "AreaCount(%d) AreaConn(%d) AreaIP( [%d] %d %d ) Step(%d)" , 
-					dwDebugAreaCount , dwDebugAreaConnCount ,
-					dwDebugAreaIP[0],dwDebugAreaIP[1],dwDebugAreaIP[2] , dwDebugAreaStep );
-
-				SetTextColor( hdc, RGB(0, 0, 0) );
-				dsTextLineOut( hdc , 9 , 108 , strBuff , lstrlen( strBuff ) );
-				SetTextColor( hdc, RGB(255, 255, 255) );
-				dsTextLineOut( hdc , 8 , 108 , strBuff , lstrlen( strBuff ) );
+				wsprintf(strBuff, "AreaCount(%d) AreaConn(%d) AreaIP([%d] %d %d) Step(%d)",
+					dwDebugAreaCount, dwDebugAreaConnCount, dwDebugAreaIP[0],
+					dwDebugAreaIP[1], dwDebugAreaIP[2], dwDebugAreaStep);
+				debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
+					debugWidth, strBuff);
 			}
 		}
 
-		SetTextColor( hdc, RGB(255, 255, 255) );
-
-		LineY=48;
-		for( i=0;i<OTHER_PLAYER_MAX;i++) 
+		SetTextColor(hdc, RGB(255, 255, 255));
+		const int debugBottom = WinSizeY > 16 ? WinSizeY - 16 : WinSizeY;
+		LineY = debugY + 2;
+		const int playerX = WinSizeX > 221 ? WinSizeX - 221 : debugX;
+		for (i = 0; i < OTHER_PLAYER_MAX; i++)
 		{
-			if ( chrOtherPlayer[i].Flag && chrOtherPlayer[i].Pattern && chrOtherPlayer[i].smCharInfo.State==smCHAR_STATE_USER )
+			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].Pattern &&
+				chrOtherPlayer[i].smCharInfo.State == smCHAR_STATE_USER)
 			{
-				wsprintf( strBuff , "%s", chrOtherPlayer[i].smCharInfo.szName );
-				SetTextColor( hdc, RGB(0, 0, 0) );
-				dsTextLineOut( hdc , WinSizeX-220,LineY+1, strBuff , lstrlen( strBuff ) );
-				SetTextColor( hdc, RGB(255, 255, 255) );
-				dsTextLineOut( hdc , WinSizeX-221,LineY, strBuff , lstrlen( strBuff ) );
-				LineY += 16;
-				if ( LineY>460 ) 
+				if (LineY >= debugBottom)
 					break;
+				wsprintf(strBuff, "%s", chrOtherPlayer[i].smCharInfo.szName);
+				SetTextColor(hdc, RGB(0, 0, 0));
+				dsTextLineOut(hdc, playerX + 1, LineY + 1, strBuff, lstrlen(strBuff));
+				SetTextColor(hdc, RGB(255, 255, 255));
+				dsTextLineOut(hdc, playerX, LineY, strBuff, lstrlen(strBuff));
+				LineY += 16;
 			}
 		}
 
-		int	MonCharBuff[OTHER_PLAYER_MAX];
+		int MonCharBuff[OTHER_PLAYER_MAX];
 		int MonCharCnt = 0;
-		int	MonCnt;
-
-		for( i=0;i<OTHER_PLAYER_MAX;i++) 
+		int MonCnt;
+		for (i = 0; i < OTHER_PLAYER_MAX; i++)
 		{
-			if ( chrOtherPlayer[i].Flag && chrOtherPlayer[i].Pattern && chrOtherPlayer[i].smCharInfo.State!=smCHAR_STATE_USER )
+			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].Pattern &&
+				chrOtherPlayer[i].smCharInfo.State != smCHAR_STATE_USER)
 				MonCharBuff[MonCharCnt++] = i;
 		}
 
-		LineY=48;
-		for( i=0;i<MonCharCnt;i++) 
+		LineY = debugY + 2;
+		const int monsterX = debugX;
+		for (i = 0; i < MonCharCnt; i++)
 		{
-			if ( MonCharBuff[i]>=0 ) 
+			if (MonCharBuff[i] < 0 || LineY >= debugBottom)
+				continue;
+			MonCnt = 1;
+			for (cnt = i + 1; cnt < MonCharCnt; cnt++)
 			{
-				MonCnt = 1;
-				for( cnt=i+1;cnt<MonCharCnt;cnt++ ) 
+				if (MonCharBuff[cnt] >= 0 && lstrcmp(chrOtherPlayer[MonCharBuff[cnt]].smCharInfo.szName,
+					chrOtherPlayer[MonCharBuff[i]].smCharInfo.szName) == 0)
 				{
-					if ( MonCharBuff[cnt]>=0 && lstrcmp( chrOtherPlayer[MonCharBuff[cnt]].smCharInfo.szName , 
-						chrOtherPlayer[MonCharBuff[i]].smCharInfo.szName )==0 )
-					{
-						MonCharBuff[cnt] = -1;
-						MonCnt++;
-					}
+					MonCharBuff[cnt] = -1;
+					MonCnt++;
 				}
-
-				wsprintf( strBuff , "%s x %d", chrOtherPlayer[MonCharBuff[i]].smCharInfo.szName , MonCnt );
-				SetTextColor( hdc, RGB(0, 0, 0) );
-				dsTextLineOut( hdc , WinSizeX-380,LineY+1, strBuff , lstrlen( strBuff ) );
-
-				if ( chrOtherPlayer[MonCharBuff[i]].smCharInfo.State==smCHAR_STATE_NPC )
-					SetTextColor( hdc, RGB(192, 192, 255) );
-				else
-					SetTextColor( hdc, RGB(255, 192, 192) );
-				dsTextLineOut( hdc , WinSizeX-381,LineY, strBuff , lstrlen( strBuff ) );
-				LineY += 16;
-				if ( LineY>460 ) break;
 			}
+			wsprintf(strBuff, "%s x %d", chrOtherPlayer[MonCharBuff[i]].smCharInfo.szName, MonCnt);
+			const int monsterWidth = playerX > monsterX + 16 ? playerX - monsterX - 16 : debugWidth;
+			LineY = Priston::Presentation::DrawRenderDebugText(hdc, monsterX, LineY, monsterWidth,
+				strBuff, chrOtherPlayer[MonCharBuff[i]].smCharInfo.State == smCHAR_STATE_NPC
+					? RGB(192, 192, 255) : RGB(255, 192, 192));
 		}
 	}
 #endif

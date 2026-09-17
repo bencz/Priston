@@ -7,6 +7,7 @@
 #include "render/scene/RenderMath.h"
 #include "presentation/ui/UiDrawList.h"
 #include "render/profiling/RenderFrameMetrics.h"
+#include "render/profiling/RenderDiagnostics.h"
 
 #include "render/backends/BackendTypes.h"
 #include "render/scene/ShadowFrameResources.h"
@@ -30,6 +31,7 @@ namespace Render
 		{
 			return stageRenderer_.Statistics();
 		}
+		const RenderDiagnostics &Diagnostics() const { return diagnostics_.Snapshot(); }
 		size_t ResidentTextureBytes() const
 		{
 			return textureCache_.ResidentBytes();
@@ -187,6 +189,8 @@ namespace Render
 		void ReplayWorldSnapshot(std::size_t index);
 
 		Profiling::RenderFrameMetrics frameMetrics_;
+		RenderDiagnosticsWindow diagnostics_;
+		std::chrono::steady_clock::time_point diagnosticsPresentEnd_{};
 		ModernRenderBackend backend_;
 		ModernFilterEffect filterEffect_;
 		ModernStageRenderer stageRenderer_;

@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "render/resources/ConstantBufferCache.h"
+#include "render/scene/ClipVolume.h"
 
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLMesh.h"
@@ -75,13 +76,13 @@ namespace Render
 	  DrawStatistics statistics_;
 	  ConstantBufferCache<StageShaderConstants> constantCache_;
 	  void UpdateStageConstants(const StageShaderConstants &data);
-	  bool VisibleBatch(const MeshBatch &batch, const StageShaderConstants &constants)
+	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {
 		  ++statistics_.testedBatches;
 		  // The shared matrix uses Direct3D's [0,1] depth convention. The GLSL
 		  // vertex shaders remap it to OpenGL clip depth after projection, while
 		  // CPU culling evaluates the original matrix directly.
-		  if (!BatchIntersectsClip(batch, constants.worldViewProjection, true))
+		  if (!clipVolume.Intersects(batch))
 		  {
 			  ++statistics_.rejectedBatches;
 			  return false;

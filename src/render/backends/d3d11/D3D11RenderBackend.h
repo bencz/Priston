@@ -19,6 +19,7 @@ namespace Render
 		bool Resize(int width, int height) override;
 
 		bool BeginFrame() override;
+		int SwapInterval() const { return vsync_ ? 1 : 0; }
 		void Clear(float r, float g, float b, float a) override;
 		void ClearDepth() override;
 		void SetScissorRect(bool enabled, int left, int top, int right, int bottom) override;

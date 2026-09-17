@@ -129,7 +129,11 @@ namespace Render
 			return false;
 		}
 
-		SDL_GL_SetSwapInterval(vsync_ ? 1 : 0);
+		const int swapResult = SDL_GL_SetSwapInterval(vsync_ ? 1 : 0);
+		swapInterval_ = SDL_GL_GetSwapInterval();
+		Log::getInstance()->output(LOG_DEBUG,
+			"OpenGL presentation: requested interval=%d effective interval=%d result=%d",
+			vsync_ ? 1 : 0, swapInterval_, swapResult);
 		Resize(width_, height_);
 
 		glEnable(GL_DEPTH_TEST);
