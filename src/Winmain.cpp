@@ -4923,6 +4923,7 @@ DWORD GameWindowMessage( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam )
 					if ( wParam == VK_F9 && VRKeyBuff[VK_F9]==0 ) {
 						if ( DisplayDebug ) DisplayDebug = FALSE;
 						else DisplayDebug = TRUE;
+						renderDevice.SetRenderDiagnosticsEnabled(DisplayDebug != FALSE);
 					}
 /*
 	E_BL_LODING		   = 0,

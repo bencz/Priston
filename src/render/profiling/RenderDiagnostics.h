@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "render/profiling/GpuFrameProfiler.h"
 
 namespace Priston::Render
 {
@@ -20,6 +21,7 @@ struct RenderDiagnostics
     unsigned int sampleCount = 1;
     int swapInterval = -1;
     unsigned int frameRateLimit = 0;
+    GpuTimingSnapshot gpu;
 };
 
 class RenderDiagnosticsWindow

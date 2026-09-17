@@ -34,22 +34,43 @@ class RenderFrameMetrics
     Clock::time_point previousPresent_{};
     Clock::time_point presentStart_{};
     int width_ = 0, height_ = 0, samples_ = 0;
+    bool diagnosticsRequested_ = false;
+    bool activeFrame_ = false;
+    bool gpuAttempted_ = false;
+    std::uint64_t diagnosticsFirstFrame_ = 0;
+    GpuFrameProfileSample latestGpu_{};
 
 public:
-    bool Enabled() const { return backend_ != nullptr; }
+    bool Enabled() const { return backend_ && activeFrame_; }
+    void SetDiagnosticsEnabled(bool enabled)
+    {
+        if(enabled == diagnosticsRequested_) return;
+        diagnosticsRequested_ = enabled;
+        latestGpu_ = {};
+        diagnosticsFirstFrame_ = frameId_ + 1;
+        // Query allocation and scopes change only at the next frame boundary.
+    }
+    GpuTimingSnapshot GpuTimings() const
+    {
+        GpuTimingSnapshot snapshot;
+        snapshot.enabled = diagnosticsRequested_ || recorder_.Enabled();
+        snapshot.available = gpu_.Ready();
+        snapshot.sample = latestGpu_;
+        snapshot.ageFrames = latestGpu_.frameId ? frameId_ - latestGpu_.frameId : 0;
+        return snapshot;
+    }
 
     void Initialize(Backend& backend, bool vsync)
     {
-        if(!recorder_.Enabled()) return;
         backend_ = &backend;
+        if(!recorder_.Enabled()) return;
+        InitializeGpu();
 #if defined(PRISTON_RENDER_OPENGL)
-        gpu_.Initialize();
         recorder_.WriteMetadata("renderer", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
         recorder_.WriteMetadata("vendor", reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
         recorder_.WriteMetadata("version", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
         recorder_.WriteMetadata("vsync", std::to_string(SDL_GL_GetSwapInterval()).c_str());
 #else
-        gpu_.Initialize(backend.Device());
         recorder_.WriteMetadata("renderer", "D3D11");
         recorder_.WriteMetadata("vendor", "unverified");
         recorder_.WriteMetadata("version", std::to_string(backend.Device()->GetFeatureLevel()).c_str());
@@ -85,6 +106,7 @@ public:
 #endif
         recorder_.WriteMetadata("counterScope", "draws/triangles/constants: world stage renderer; actors: resource submissions; textureBytes: world cache");
         recorder_.WriteMetadata("worldGpuScope", "first scene replay through final scene replay; excludes early shadows and initial capture/uploads");
+        recorder_.WriteMetadata("frameGpuScope", "GPU timestamp span before scene clear through final UI; excludes swap; includes pipeline idle intervals; overlaps passes");
         recorder_.WriteMetadata("pointerBits", std::to_string(sizeof(void*) * 8).c_str());
         previousPresent_ = {};
         width_ = height_ = samples_ = 0;
@@ -96,23 +118,31 @@ public:
         Poll(); // Completed results only; pending tail stays explicitly absent.
         gpu_.Shutdown();
         backend_ = nullptr;
+        gpuAttempted_ = activeFrame_ = false;
+        latestGpu_ = {};
+        frameId_ = 0;
+        diagnosticsFirstFrame_ = 0;
     }
 
     void BeginFrame()
     {
         if(!backend_) return;
-        Poll();
         ++frameId_;
+        activeFrame_ = diagnosticsRequested_ || recorder_.Enabled();
+        if(!activeFrame_) return;
+        InitializeGpu();
+        Poll();
 #if defined(PRISTON_RENDER_OPENGL)
         gpu_.BeginFrame(frameId_);
 #else
         gpu_.BeginFrame(backend_->Context(), frameId_);
 #endif
+        Begin(GpuProfilePass::Frame);
     }
 
     void Conditions(int width, int height, int samples)
     {
-        if(!backend_) return;
+        if(!backend_ || !recorder_.Enabled()) return;
         if(width != width_ || height != height_)
         {
             recorder_.WriteMetadata("resolution", (std::to_string(width) + "x" + std::to_string(height)).c_str());
@@ -127,7 +157,7 @@ public:
 
     void Begin(GpuProfilePass pass)
     {
-        if(!backend_) return;
+        if(!Enabled()) return;
 #if defined(PRISTON_RENDER_OPENGL)
         gpu_.Begin(pass);
 #else
@@ -136,7 +166,7 @@ public:
     }
     void End(GpuProfilePass pass)
     {
-        if(!backend_) return;
+        if(!Enabled()) return;
 #if defined(PRISTON_RENDER_OPENGL)
         gpu_.End(pass);
 #else
@@ -145,7 +175,8 @@ public:
     }
     void BeforePresent()
     {
-        if(!backend_) return;
+        if(!Enabled()) return;
+        End(GpuProfilePass::Frame);
 #if defined(PRISTON_RENDER_OPENGL)
         gpu_.EndFrame();
 #else
@@ -155,7 +186,7 @@ public:
     }
     void AfterPresent(Clock::time_point submitStart, CpuFrameSample counters)
     {
-        if(!backend_) return;
+        if(!Enabled() || !recorder_.Enabled()) return;
         const auto now = Clock::now();
         counters.frameId = frameId_;
         counters.simulationMs = ConsumeSimulationTime();
@@ -168,6 +199,16 @@ public:
     }
 
 private:
+    void InitializeGpu()
+    {
+        if(gpuAttempted_ || !backend_) return;
+        gpuAttempted_ = true;
+#if defined(PRISTON_RENDER_OPENGL)
+        gpu_.Initialize();
+#else
+        gpu_.Initialize(backend_->Device());
+#endif
+    }
     void Poll()
     {
         GpuFrameProfileSample result;
@@ -177,6 +218,11 @@ private:
         while(gpu_.Poll(backend_->Context(), &result))
 #endif
         {
+            // Ring slots are polled in storage order, not frame order. Never
+            // replace newer results with an older slot or a previous F9 run.
+            if(result.frameId >= diagnosticsFirstFrame_ && result.frameId > latestGpu_.frameId)
+                latestGpu_ = result;
+            if(!recorder_.Enabled()) continue;
             GpuPassTimes times;
             times.fill(std::numeric_limits<double>::quiet_NaN());
             static_assert(static_cast<std::size_t>(GpuPass::Count) == kGpuProfilePassCount);

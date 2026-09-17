@@ -277,6 +277,7 @@ namespace Render
 		completed.width = width;
 		completed.height = height;
 		completed.swapInterval = backend_.SwapInterval();
+		completed.gpu = frameMetrics_.GpuTimings();
 #if defined(PRISTON_RENDER_OPENGL)
 		completed.sampleCount = backend_.SampleCount();
 #else

@@ -1,4 +1,5 @@
 #include "render/backends/opengl/OpenGLStageRenderer.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 #include "priston_render_shaders.h"
 
 #include <stddef.h>
@@ -631,6 +632,7 @@ namespace Render
 				statistics_.pointLightsSelected += SelectBatchPointLights(
 					frameLights, &batch, nullptr, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+				ConfigureShadowReceiver(BatchBlendMode(batch), constants, drawConstants);
 				if(!BindMaterialTextureStages(state, textures, &drawConstants,
 					boundTextures, &statistics_))
 					continue;
@@ -675,6 +677,7 @@ namespace Render
 						lastBlendMode = BlendMode::Alpha;
 						++statistics_.pipelineStateChanges;
 					}
+					ConfigureShadowReceiver(BlendMode::Alpha, constants, drawConstants);
 					UpdateStageConstants(drawConstants);
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
@@ -774,6 +777,7 @@ namespace Render
 
 				StageShaderConstants drawConstants = actorConstants;
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+				ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
 				if(!BindMaterialTextureStages(state, textures, &drawConstants,
 					boundTextures, &statistics_))
 					continue;
@@ -818,6 +822,7 @@ namespace Render
 						lastBlendMode = BlendMode::Alpha;
 						++statistics_.pipelineStateChanges;
 					}
+					ConfigureShadowReceiver(BlendMode::Alpha, actorConstants, drawConstants);
 					UpdateStageConstants(drawConstants);
 					++statistics_.submittedDraws;
 					statistics_.submittedTriangles += batch.indexCount / 3;
@@ -895,7 +900,7 @@ namespace Render
 		{
 			const ShadowBatchState &shadowBatch = shadowBatches[index];
 			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchWritesDepth(batch) ||
+			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch) ||
 				!clipVolume.Intersects(batch))
 				continue;
 
@@ -993,7 +998,7 @@ namespace Render
 		{
 			const ShadowBatchState &shadowBatch = shadowBatches[index];
 			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchWritesDepth(batch))
+			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch))
 				continue;
 			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
 				? &(*batchTextures)[index] : nullptr;

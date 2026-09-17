@@ -736,6 +736,9 @@ struct GameSurface::Impl
     std::vector<unsigned char> rgba;
     bool lost = false;
     bool locked = false;
+    // Exposing CPU storage conservatively retains bitmap presentation. Linux
+    // screen text otherwise goes straight to the font atlas/draw list.
+    bool cpuPixelsExposed = false;
     bool colorKeyEnabled = false;
     DWORD colorKeyLow = 0;
     DWORD colorKeyHigh = 0;
@@ -849,6 +852,7 @@ bool GameSurface::Resize(int width, int height)
     impl_->width = width;
     impl_->height = height;
     impl_->rgba = std::move(replacement);
+    impl_->cpuPixelsExposed = false;
     impl_->lost = false;
     impl_->uploadedRevision[0] = impl_->uploadedRevision[1] = 0;
     ++impl_->revision;
@@ -883,6 +887,7 @@ HRESULT GameSurface::GetSurfaceDesc(DDSURFACEDESC2* description) const
 {
     if(!description)
         return E_INVALIDARG;
+    impl_->cpuPixelsExposed = true;
     description->dwSize = sizeof(*description);
     description->dwWidth = static_cast<DWORD>(impl_->width);
     description->dwHeight = static_cast<DWORD>(impl_->height);
@@ -1194,11 +1199,17 @@ HRESULT GameSurface::ReleaseDC(HDC context)
     PortableDc* portable = nullptr;
     if(!IsDc(context, &portable) || portable->surface != this)
         return E_INVALIDARG;
+    const bool atlasOnly = portable->screen && !impl_->cpuPixelsExposed;
     {
         std::lock_guard<std::mutex> lock(gdiMutex);
         contexts.erase(portable);
     }
     delete portable;
+    // TextOut/DrawText on a screen DC only queue glyphs; they never touch rgba.
+    // Uploading that untouched, transparent full-screen bitmap both wastes
+    // bandwidth and introduces an UpdateUiTexture/FlushWorld barrier.
+    if(atlasOnly)
+        return S_OK;
 #endif
     ++impl_->revision;
     if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && bridge.modern && bridge.drawList)
@@ -1231,6 +1242,7 @@ HRESULT GameSurface::Lock(RECT* rectangle, DDSURFACEDESC2* description, DWORD, v
     if(!ValidRectangle(area))
         return E_INVALIDARG;
     impl_->locked = true;
+    impl_->cpuPixelsExposed = true;
     description->dwSize = sizeof(*description);
     description->dwWidth = static_cast<DWORD>(area.right - area.left);
     description->dwHeight = static_cast<DWORD>(area.bottom - area.top);
@@ -2253,6 +2265,11 @@ Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
     const auto& settings = Priston::Presentation::CurrentPresentationSettings();
     diagnostics.frameRateLimit = settings.UsesManualPacing() ? settings.frameRateLimit : 0;
     return diagnostics;
+}
+
+void RenderDevice::SetRenderDiagnosticsEnabled(bool enabled)
+{
+    impl_->modern.SetDiagnosticsEnabled(enabled);
 }
 
 int RenderDevice::GetScreenWidth() const { return impl_->width; }

@@ -32,6 +32,7 @@ namespace Render
 			return stageRenderer_.Statistics();
 		}
 		const RenderDiagnostics &Diagnostics() const { return diagnostics_.Snapshot(); }
+		void SetDiagnosticsEnabled(bool enabled) { frameMetrics_.SetDiagnosticsEnabled(enabled); }
 		size_t ResidentTextureBytes() const
 		{
 			return textureCache_.ResidentBytes();

@@ -33,6 +33,7 @@ enum class GpuPass : std::size_t
     Shadow2,
     Post,
     Ui,
+    Frame,
     Count
 };
 

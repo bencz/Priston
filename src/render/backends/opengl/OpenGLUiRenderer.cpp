@@ -139,6 +139,30 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		// The attribute layout belongs to this VAO and this buffer object.
+		// Replacing its storage in Flush does not invalidate the VAO bindings.
+		GLint previousArray = 0, previousBuffer = 0;
+		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousArray);
+		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousBuffer);
+		glBindVertexArray(vertexArray_);
+		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
+		glEnableVertexAttribArray((GLuint)positionAttribute_);
+		glEnableVertexAttribArray((GLuint)texCoordAttribute_);
+		glEnableVertexAttribArray((GLuint)colorAttribute_);
+		glEnableVertexAttribArray((GLuint)specularAttribute_);
+		glEnableVertexAttribArray((GLuint)fogColorAttribute_);
+		glEnableVertexAttribArray((GLuint)fogAmountAttribute_);
+		glEnableVertexAttribArray((GLuint)rhwAttribute_);
+		glVertexAttribPointer((GLuint)specularAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, specular));
+		glVertexAttribPointer((GLuint)positionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, position));
+		glVertexAttribPointer((GLuint)texCoordAttribute_, 2, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, uv));
+		glVertexAttribPointer((GLuint)colorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, color));
+		glVertexAttribPointer((GLuint)fogColorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogColor));
+		glVertexAttribPointer((GLuint)fogAmountAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogAmount));
+		glVertexAttribPointer((GLuint)rhwAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, rhw));
+
+		glBindVertexArray(static_cast<GLuint>(previousArray));
+		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousBuffer));
 		for(int filter = 0; filter < 2; ++filter)
 		{
 			for(int addressU = 0; addressU < 3; ++addressU)
@@ -349,20 +373,6 @@ namespace Render
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
 		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(vertices_.size() * sizeof(UiSpriteVertex)), vertices_.data(), GL_STREAM_DRAW);
 
-		glEnableVertexAttribArray((GLuint)positionAttribute_);
-		glEnableVertexAttribArray((GLuint)texCoordAttribute_);
-		glEnableVertexAttribArray((GLuint)colorAttribute_);
-		glEnableVertexAttribArray((GLuint)specularAttribute_);
-		glEnableVertexAttribArray((GLuint)fogColorAttribute_);
-		glEnableVertexAttribArray((GLuint)fogAmountAttribute_);
-		glEnableVertexAttribArray((GLuint)rhwAttribute_);
-		glVertexAttribPointer((GLuint)specularAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, specular));
-		glVertexAttribPointer((GLuint)positionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, position));
-		glVertexAttribPointer((GLuint)texCoordAttribute_, 2, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, uv));
-		glVertexAttribPointer((GLuint)colorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, color));
-		glVertexAttribPointer((GLuint)fogColorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogColor));
-		glVertexAttribPointer((GLuint)fogAmountAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogAmount));
-		glVertexAttribPointer((GLuint)rhwAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, rhw));
 
 		glUniform1f(useTextureUniform_, batchHasTexture_ ? 1.0f : 0.0f);
 		glActiveTexture(GL_TEXTURE0);
@@ -370,13 +380,7 @@ namespace Render
 
 		glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vertices_.size());
 
-		glDisableVertexAttribArray((GLuint)positionAttribute_);
-		glDisableVertexAttribArray((GLuint)texCoordAttribute_);
-		glDisableVertexAttribArray((GLuint)colorAttribute_);
-		glDisableVertexAttribArray((GLuint)specularAttribute_);
-		glDisableVertexAttribArray((GLuint)fogColorAttribute_);
-		glDisableVertexAttribArray((GLuint)fogAmountAttribute_);
-		glDisableVertexAttribArray((GLuint)rhwAttribute_);
+
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 		vertices_.clear();
