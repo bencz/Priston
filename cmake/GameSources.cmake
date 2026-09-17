@@ -2,6 +2,15 @@
 # Both game executables compile these units with their existing role definitions.
 # New sources must be assigned deliberately; keep optional voice membership below.
 set(PRISTON_ORIGINAL_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorLoading.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorLifecycle.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorEquipment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorMovement.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/ActorAnimation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorRender.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorEffects.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/ui/ActorHud.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/WorldItem.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/fields/Forest3.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/fields/Forest2.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/world/fields/Forest1.cpp"

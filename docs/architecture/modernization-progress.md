@@ -20,7 +20,10 @@ responsibilities and supplies the [current code map](code-map.md) and
 [D5](modernization-stage-d5.md), stacked on D4, relocates 221 files into game/
 presentation/assets/app domains, extracts 45 field definitions and eight class
 skill modules, and removes empty source directories plus the user-deleted
-smtoase experiment. D4/D5 are pending approval for merge.
+smtoase experiment. D4/D5 were approved, merged and pushed to main at `9c1aec0`.
+[D6](modernization-stage-d6.md) mechanically extracts loading, lifecycle, equipment,
+movement, animation, presentation and world-item methods from character.cpp into
+nine units. It is pending gameplay approval before merge.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |

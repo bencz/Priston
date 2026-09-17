@@ -254,7 +254,14 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/effectsnd.h](../../src/effectsnd.h) | 584 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/fileread.cpp](../../src/fileread.cpp) | 6781 | active | PristonClient, PristonServer | legacy/fileread-mixed-review |
 | [src/fileread.h](../../src/fileread.h) | 244 | header-not-translation-unit |  | legacy/fileread-mixed-review |
-| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 15733 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 425 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 441 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorInternalState.h](../../src/game/actors/ActorInternalState.h) | 23 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 370 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 454 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/ActorLoadingState.h](../../src/game/actors/ActorLoadingState.h) | 31 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 329 | active | PristonClient, PristonServer | game/actors |
+| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 11723 | active | PristonClient, PristonServer | game/actors |
 | [src/game/actors/character.h](../../src/game/actors/character.h) | 1055 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 1039 | active | PristonClient, PristonServer | game/actors/pets |
 | [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 158 | header-not-translation-unit |  | game/actors/pets |
@@ -265,6 +272,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/actors/sinMonster.h](../../src/game/actors/sinMonster.h) | 24 | header-not-translation-unit |  | game/actors |
 | [src/game/items/HaPremiumItem.cpp](../../src/game/items/HaPremiumItem.cpp) | 1872 | active | PristonClient, PristonServer | game/items |
 | [src/game/items/HaPremiumItem.h](../../src/game/items/HaPremiumItem.h) | 165 | header-not-translation-unit |  | game/items |
+| [src/game/items/WorldItem.cpp](../../src/game/items/WorldItem.cpp) | 231 | active | PristonClient, PristonServer | game/items |
 | [src/game/items/sinCraftItem_Client.h](../../src/game/items/sinCraftItem_Client.h) | 916 | header-not-translation-unit |  | game/items |
 | [src/game/items/sinCraftItem_Server.h](../../src/game/items/sinCraftItem_Server.h) | 996 | header-not-translation-unit |  | game/items |
 | [src/game/items/sinInvenTory.cpp](../../src/game/items/sinInvenTory.cpp) | 10902 | active | PristonClient, PristonServer | game/items |
@@ -517,6 +525,9 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/playsub.h](../../src/playsub.h) | 319 | header-not-translation-unit |  | legacy/playsub-mixed-review |
 | [src/presentation/PresentationSettings.cpp](../../src/presentation/PresentationSettings.cpp) | 83 | active | PristonEngine, PristonPresentationSettingsTests | presentation |
 | [src/presentation/PresentationSettings.h](../../src/presentation/PresentationSettings.h) | 29 | header-not-translation-unit |  | presentation |
+| [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 620 | active | PristonClient, PristonServer | presentation/actors |
+| [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 1377 | active | PristonClient, PristonServer | presentation/actors |
+| [src/presentation/actors/ActorRenderSupport.h](../../src/presentation/actors/ActorRenderSupport.h) | 16 | header-not-translation-unit |  | presentation/actors |
 | [src/presentation/audio/voice/MicVolume.cpp](../../src/presentation/audio/voice/MicVolume.cpp) | 239 | not-in-compile-commands |  | presentation/audio/voice |
 | [src/presentation/audio/voice/MicVolume.h](../../src/presentation/audio/voice/MicVolume.h) | 47 | header-not-translation-unit |  | presentation/audio/voice |
 | [src/presentation/audio/voice/Packet/Packet.cpp](../../src/presentation/audio/voice/Packet/Packet.cpp) | 201 | not-in-compile-commands |  | presentation/audio/voice/Packet |
@@ -618,6 +629,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/media/ParkDXPlayer.cpp](../../src/presentation/media/ParkDXPlayer.cpp) | 617 | active | PristonClient, PristonServer | presentation/media |
 | [src/presentation/media/ParkDXPlayer.h](../../src/presentation/media/ParkDXPlayer.h) | 29 | header-not-translation-unit |  | presentation/media |
 | [src/presentation/media/amstream.h](../../src/presentation/media/amstream.h) | 2295 | header-not-translation-unit |  | presentation/media |
+| [src/presentation/ui/ActorHud.cpp](../../src/presentation/ui/ActorHud.cpp) | 175 | active | PristonClient, PristonServer | presentation/ui |
 | [src/presentation/ui/GameHud.cpp](../../src/presentation/ui/GameHud.cpp) | 829 | active | PristonClient, PristonServer | presentation/ui |
 | [src/presentation/ui/GameHud.h](../../src/presentation/ui/GameHud.h) | 7 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 202 | active | PristonEngine | presentation/ui |

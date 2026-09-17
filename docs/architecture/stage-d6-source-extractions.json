@@ -1,0 +1,587 @@
+{
+  "base_commit": "48105db",
+  "source_sha256": "13679bde9c413f2d7d1cf41a8d5b5201e31100b320db4610c9b4b91c7bf2e17b",
+  "blocks": [
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "AddLoaderStage",
+      "start_line": 435,
+      "bytes": 392,
+      "sha256": "4d1d90ce6c55009bdf0067c1f5fb6eae46eaa43a0b39146f05d136dca3bb1d0f"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "AddLoaderPattern",
+      "start_line": 455,
+      "bytes": 551,
+      "sha256": "9eb28720cb367281d6c892922654b0966278bf5eb50211a9960eca7e4ecc7909"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "AddLoaderItem",
+      "start_line": 482,
+      "bytes": 422,
+      "sha256": "8ed450ca5fb2232025e7cf7bc4b7648ddfc2dd487e1ebba33ad7a0d423317b82"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "smLoaderThreadProc",
+      "start_line": 503,
+      "bytes": 5711,
+      "sha256": "7ff28a1eb7dedeb64471c091da9c0f5a8d2309e3570b58d6e099785412e48258"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "CreateLoaderThread",
+      "start_line": 722,
+      "bytes": 304,
+      "sha256": "d85690eb4c9a925e1f770ff4fef9e30a334d0da38c476eb1246c9442dae25270"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "InitLoader",
+      "start_line": 740,
+      "bytes": 71,
+      "sha256": "c51834b4a789b6ecc1812d95e6c53426c7e655d150ab11564e32f7f0e06f3f06"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "InitPatterns",
+      "start_line": 749,
+      "bytes": 224,
+      "sha256": "fb6006a292bdf07f84489fb34ac663e2ee41b3b2186b0d3c95c78a6f8a557d22"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "ClosePatterns",
+      "start_line": 766,
+      "bytes": 81,
+      "sha256": "a200c424cb873dabd75d2ade5b666ff4cd58ab3fa2d30153674fe6f7eb1e8767"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "smDPAT_Delete",
+      "start_line": 775,
+      "bytes": 647,
+      "sha256": "3d1435fc7ef38a85fdb4bbd77c62e299d379ba3f0e82e9d27b1729a84b6460bd"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "SetLoadPattern",
+      "start_line": 803,
+      "bytes": 1111,
+      "sha256": "d869e27209f41cd83888ee25729091eb019c12b58b681b5ad151ed4f2ec7d06a"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "SetLoadPattern",
+      "start_line": 852,
+      "bytes": 149,
+      "sha256": "cf904a9c35d47aae5c92ec44ba17682ee069c0728d7d0542d386f427503eee33"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoading.cpp",
+      "symbol": "smCHAR::SetLoadPattern",
+      "start_line": 8441,
+      "bytes": 126,
+      "sha256": "f17b3944d9044dd138931b3ab67fbf298245e5792d89879c538885f91e2584f7"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLifecycle.cpp",
+      "symbol": "smCHAR::smCHAR",
+      "start_line": 861,
+      "bytes": 59,
+      "sha256": "844d3fb45125559376d9cffd10b72002a862d04e9e246b451402df1ef548d35b"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLifecycle.cpp",
+      "symbol": "smCHAR::~smCHAR",
+      "start_line": 869,
+      "bytes": 22,
+      "sha256": "e37ba731408b361f97bbf4cd6a92ff77ac190eedf85455583fb045189b1b4e43"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLifecycle.cpp",
+      "symbol": "smCHAR::Init",
+      "start_line": 874,
+      "bytes": 5995,
+      "sha256": "fa326ab51ee8b14f61283e9af798cf55fdbe7aa8c9f30682ec013970f7b3f058"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLifecycle.cpp",
+      "symbol": "smCHAR::Close",
+      "start_line": 1148,
+      "bytes": 826,
+      "sha256": "aaeda401668734c259fd0713d72c960b004b9030f42dcd975fe5ddb73e75bd87"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorEquipment.cpp",
+      "symbol": "smCHAR::GetToolBipPoint",
+      "start_line": 1199,
+      "bytes": 852,
+      "sha256": "5e244e955e21600a364c4ba9e1463224e6c86dae5ba645a70198f09692b1bc4b"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorEquipment.cpp",
+      "symbol": "smCHAR::GetAttackPoint",
+      "start_line": 1248,
+      "bytes": 1104,
+      "sha256": "d2b9161aaccfa3f2ae8c2a4c86196b3c767411d4f11e20d0652d0e8b81c302d0"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorEquipment.cpp",
+      "symbol": "smCHAR::SetPattern",
+      "start_line": 1313,
+      "bytes": 1299,
+      "sha256": "13e4f2f804c186ba24e881899f4c35377a2da940a468e46b312a17a448eae77d"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorEquipment.cpp",
+      "symbol": "smCHAR::SetPattern2",
+      "start_line": 1360,
+      "bytes": 97,
+      "sha256": "a5e62ca9cc49bfea2e18a13b6964d3ed1874e881a3c221a1ed31a4a2fd74717c"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorEquipment.cpp",
+      "symbol": "smCHAR::SetTool",
+      "start_line": 1399,
+      "bytes": 6168,
+      "sha256": "aa42946fbbdf9dbde6d9d042c0c63a7dbcce3ee6111c4e07086c2ad2bfe1f0a6"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::SetPosi",
+      "start_line": 1641,
+      "bytes": 471,
+      "sha256": "23923a0517976b4551930f862ce832f2b9ecf9f58f45e4000efcdd1c5248a552"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::SetTargetPosi",
+      "start_line": 1675,
+      "bytes": 314,
+      "sha256": "bcba1b24b6115df944825a459f24108293af71dfa3f8bf02bba2c26023b18944"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::SetTargetPosi2",
+      "start_line": 1694,
+      "bytes": 144,
+      "sha256": "175681cef948d7ab326bef986838a69b30c900fcc3a8ca696cdb0d50aaa4f0f8"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::SetNextTarget",
+      "start_line": 1706,
+      "bytes": 130,
+      "sha256": "64e5be779ade6bf7b48e504d61b5cf5263126b362a268c39b3769fd366a572de"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::SetAction",
+      "start_line": 1715,
+      "bytes": 156,
+      "sha256": "1550480cdeec5af7bf2e4af4749e53cd8d4fb497bef9ddc78ed54fdcaba9576e"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::MoveAngle2",
+      "start_line": 1741,
+      "bytes": 3842,
+      "sha256": "1d535eace5c5b70ae2517d75c24278a30e9d1e8db2d3af43ecfcaea51b082841"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::MoveAngle",
+      "start_line": 1924,
+      "bytes": 70,
+      "sha256": "1d9b5847c5a6f3f5e2e527e6b057e352304e6abbf724970641dbdc27a19ba703"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorMovement.cpp",
+      "symbol": "smCHAR::ChangeMoveMode",
+      "start_line": 2363,
+      "bytes": 584,
+      "sha256": "72dbacd64f44117d5788deb3077d343cefd689df9c4de62af02e8426e453d7ad"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "AnimObjectTree",
+      "start_line": 303,
+      "bytes": 374,
+      "sha256": "f83989a4e24cec306bd37c0c4bac3e29c95850cf2c9e7d15874969ae921959f6"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::SetDinaPattern",
+      "start_line": 1929,
+      "bytes": 638,
+      "sha256": "58e79d4d6941592e572a4e8da1c136f9e2ef380b73954774787f5a61305c7ae9"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::SetDinaPattern2",
+      "start_line": 1956,
+      "bytes": 1358,
+      "sha256": "891ca0fbf4683c4f04acb9db5c30d6ee619f72eec2296162bda3eb75004ffe2d"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::ChangeMotion",
+      "start_line": 2011,
+      "bytes": 1036,
+      "sha256": "c384372f4777fe304220e1deb16562c92ba273ec88dfc42c3f83e83397da8153"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::AutoChangeTalkMotion",
+      "start_line": 2058,
+      "bytes": 473,
+      "sha256": "705666ab6073d655c32826bf9c118cafb29709c14a05f9233402d07e90904699"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::FindMotionCountFromCode",
+      "start_line": 2080,
+      "bytes": 244,
+      "sha256": "25aafddadeeeb28babfe1b6a310b267ad9f7cee51704b3d679d4e169fd608b1a"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::SetMotionFromCode",
+      "start_line": 2095,
+      "bytes": 5024,
+      "sha256": "f036e33db9f6c85170e5dbf8456c17c254506dc3614af76c5866eb8c9fbefa62"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorAnimation.cpp",
+      "symbol": "smCHAR::FindActionFromFrame",
+      "start_line": 2290,
+      "bytes": 310,
+      "sha256": "2a4af7f5e2e81cc4d57f5a6743776b288e0e90866e8fc4e9465dd133ab8e3ea5"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "DrawTalkZoom",
+      "start_line": 149,
+      "bytes": 2848,
+      "sha256": "8304e52763ea8e49bf60dc0fabb78382ef8424255ed9e9ac9418b8b20f911925"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "smCHAR_SetCameraPosi",
+      "start_line": 351,
+      "bytes": 237,
+      "sha256": "6be61aac8c5cdfd269cb8080b97dc1d50f68992deae9f0d023184e588881b6a5"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "SetRenderBlinkColor",
+      "start_line": 2690,
+      "bytes": 1305,
+      "sha256": "21304da0e3a03cf952451496af756781d968d4ce9e0660a2fb1c930bdf8ab10e"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "RestoreRenderBlinkColor",
+      "start_line": 2751,
+      "bytes": 179,
+      "sha256": "59ff476a2d650bd8f420dda7b2f7586b4067283b579c7ee71376023e61002a97"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "smCHAR::VirtualDraw",
+      "start_line": 6907,
+      "bytes": 1254,
+      "sha256": "43017bc7ee7f31b13ddf7aed97c0f7363c2e8291399879fdd37fc8adb200928a"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "smCHAR::Draw",
+      "start_line": 6958,
+      "bytes": 20704,
+      "sha256": "d5b1ae4ff7a296c85531f89eb8076c2f59d355265eb209b5133b1504bd373270"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "smCHAR::DrawShadow",
+      "start_line": 7683,
+      "bytes": 7636,
+      "sha256": "0f7e305264c57896c32ee614f05db0f0084f4bed0fd21fb5680095ab05b5b0a7"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "symbol": "GetProjPosi",
+      "start_line": 15385,
+      "bytes": 1192,
+      "sha256": "54ec83a3b4fe716e67aebe1db9c4541d2eb72d6928494f4308ecfdde8233f1c5"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "smCHAR::SetSmoking",
+      "start_line": 1726,
+      "bytes": 319,
+      "sha256": "30583f6055c4f37d3a98418cc17c0231092780e0085eb237dee55fd060232e9a"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "smCHAR::StartHandEffect",
+      "start_line": 6791,
+      "bytes": 2925,
+      "sha256": "1dd31343196ffab4b7d992030bb8d7f10188059591449417e2153076646e4d3f"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "smCHAR::SetIceFoot",
+      "start_line": 7981,
+      "bytes": 984,
+      "sha256": "2dec9f36c3e85837b7d72be8135becc003d70fadb49eb46dcf4e317c338e77f3"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "smCHAR::DrawIceFoot",
+      "start_line": 8017,
+      "bytes": 1508,
+      "sha256": "088fd4373e8d11df88a2f8cfff85d41e7df21f0c2cb8a6a2b25a2929e937d618"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "smCHAR::DrawMotionBlur",
+      "start_line": 8219,
+      "bytes": 657,
+      "sha256": "5aa3ab850743546f38062ea5154c8be740bcdf438453fd469de2d4bffe3d9f23"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "smCHAR::DrawMotionBlurTool",
+      "start_line": 8244,
+      "bytes": 4437,
+      "sha256": "f3dd83742237494bd91c1d164ce8f5e0c7a0f66a29f16a94c69da025be72663d"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "InitMotionBlur",
+      "start_line": 15249,
+      "bytes": 3165,
+      "sha256": "233998949e81ec395410b46c27c7972e3b087013a5b2e59ce19bbfb4784fcfd9"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/actors/ActorEffects.cpp",
+      "symbol": "motion blur private buffers",
+      "start_line": 47,
+      "bytes": 276,
+      "sha256": "72dbabea78b8f4c720fec52fb57dc928cd89f99da637b610d2e57c241576b1eb"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "symbol": "smCHAR::DrawStateBar",
+      "start_line": 8078,
+      "bytes": 91,
+      "sha256": "3534fd45b0d4bec9502855839380ccb12c2613f439e0a3ca9f049207402ebe95"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "symbol": "smCHAR::DrawStateBar",
+      "start_line": 8083,
+      "bytes": 2307,
+      "sha256": "45752b7dc3784698934bad1707bf5e414a826a175b99c60842bcdb7a78f574bb"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "symbol": "smCHAR::DrawStateBar2",
+      "start_line": 8151,
+      "bytes": 1643,
+      "sha256": "dbbb39d1d400f6f68ace377963d8be8c913f80f8fe90dbd6df75484f8b8e0b08"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "symbol": "smCHAR::DrawChargingBar",
+      "start_line": 8196,
+      "bytes": 862,
+      "sha256": "b19429c3542871bf1bf5adc2e1659ed43fe85ea349f259b9c7a87ac741a3e90c"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::scITEM",
+      "start_line": 15452,
+      "bytes": 29,
+      "sha256": "35ded782e06a9eba2dd7746718df989e6d66fbe45451514ed088f46ba653107e"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::~scITEM",
+      "start_line": 15457,
+      "bytes": 31,
+      "sha256": "152e9308551c4bc5d54afe7260445077c7e1e2f5cca7b4f8dfcce52a0e5bf090"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::Init",
+      "start_line": 15462,
+      "bytes": 64,
+      "sha256": "7ff1613593ded15884f9b443887baac1df081f130684224524a27a12436f3930"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::Close",
+      "start_line": 15467,
+      "bytes": 190,
+      "sha256": "d1b6807e80253b67c82cc472264eb843880571b2ca06ba9c33aa41b862e77330"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::SetPattern",
+      "start_line": 15484,
+      "bytes": 72,
+      "sha256": "d56a6dd6011ce0098e70e9d03058fd944d180501f709eceed8be00c82ad508e7"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::SetPosi",
+      "start_line": 15491,
+      "bytes": 310,
+      "sha256": "f07865e53b0f037652e8c8f504fe2c6864ccdb44b51a398d34687685d9cb6ade"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::SetTransItem",
+      "start_line": 15516,
+      "bytes": 845,
+      "sha256": "94aa69b61f37da0b19403ccbc8e4ea1bf6fa302d9ef81c5b0e918822a6537b05"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/items/WorldItem.cpp",
+      "symbol": "scITEM::Draw",
+      "start_line": 15557,
+      "bytes": 1930,
+      "sha256": "2d321ced64779b948d66e5fdc72c8109071a642ea9fe55c509d4d3c99dd394d0"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/game/actors/ActorLoadingState.h",
+      "symbol": "smDATALOADER layout and queue constants",
+      "start_line": 410,
+      "bytes": 234,
+      "sha256": "465d5df1d75c624e331e80d8f431e5487a2b12c0225aa01d581bf43cfb4d21e1"
+    }
+  ],
+  "new_translation_units": [
+    "src/game/actors/ActorLoading.cpp",
+    "src/game/actors/ActorLifecycle.cpp",
+    "src/game/actors/ActorEquipment.cpp",
+    "src/game/actors/ActorMovement.cpp",
+    "src/game/actors/ActorAnimation.cpp",
+    "src/presentation/actors/ActorRender.cpp",
+    "src/presentation/actors/ActorEffects.cpp",
+    "src/presentation/ui/ActorHud.cpp",
+    "src/game/items/WorldItem.cpp"
+  ],
+  "macro_moves": [
+    {
+      "symbol": "VIEW_HIGH_DIST",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "sha256": "6d58b4a35ac08244293bc8426a130cb662ab6c6d1320837b294d1f45df9929ac"
+    },
+    {
+      "symbol": "VIEW_MID_DIST",
+      "destination": "src/presentation/actors/ActorRender.cpp",
+      "sha256": "9163fbb7d680051ab8dc7e48419b2ae0709290e72efbce1107439f4c66331a7a"
+    },
+    {
+      "symbol": "STATE_BAR_WIDTH",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "sha256": "57c0420b49807b1b177a1f69b3922c7dada5a715ebbb8e6fa53658f9d416e20f"
+    },
+    {
+      "symbol": "STATE_BAR_HEIGHT",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "sha256": "b67ffc2e6d366917bfc96bd00282d63aba1706ad753c2e7a9460bdc85321be57"
+    },
+    {
+      "symbol": "STATE_BAR_SIZE",
+      "destination": "src/presentation/ui/ActorHud.cpp",
+      "sha256": "c1aa9c564dbc68a72eea01bc7c68074356fb5341f67a9cc7ac1ca72362020dc8"
+    },
+    {
+      "symbol": "ITEM_TRANS_LIMIT_TIME",
+      "destination": "src/game/items/WorldItem.cpp",
+      "sha256": "c7cc5edcb832e6f79df891d5af289bfbb42b20e3324e4adb07238b0932d9fe0d"
+    }
+  ],
+  "verification": {
+    "extracted_blocks_byte_identical": 66,
+    "function_definitions": 64,
+    "distinct_function_names": 62,
+    "preprocessed_bodies_identical": [
+      "PristonClient",
+      "PristonServer"
+    ],
+    "original_unit_remaining_bytes_identical": true
+  }
+}
