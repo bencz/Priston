@@ -3,7 +3,9 @@
 > Historical document: several paths and pipeline descriptions below predate the
 > current CMake/domain migration. Use [the current code map](code-map.md) and
 > [render pipeline](render-pipeline.md) for the active implementation. The bundled
-> `Dependency/` SDK was removed; it is not required by the current build.
+> `Dependency/` SDK and the six root-level Visual Studio project/solution/filter
+> files were removed. The project listings below are historical; use the CMake
+> presets documented in the repository README.
 
 ## Purpose
 
