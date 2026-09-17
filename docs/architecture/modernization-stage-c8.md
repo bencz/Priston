@@ -1,7 +1,8 @@
 # C8: prepared clip volumes and in-game presentation diagnostics
 
 C7 was accepted, merged and pushed to `main` at `d74886f`. This increment lives
-on `modernization/stage-c8-clip-volumes`, pending acceptance of the final build.
+on `modernization/stage-c8-clip-volumes`, merged and pushed at `37f7876`.
+Work continues with [C9 GPU diagnostics](modernization-stage-c9.md).
 The F9 layout and presentation policy were added following gameplay feedback
 during this increment. Monster/NPC translation was explicitly left to the user;
 no GameServer configuration or canonical entity name is modified.

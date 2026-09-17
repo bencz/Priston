@@ -168,6 +168,7 @@ public:
     int Flip();
     DWORD GetFlipCount() const;
     Priston::Render::RenderDiagnostics GetRenderDiagnostics() const;
+    void SetRenderDiagnosticsEnabled(bool enabled);
     BOOL IsDevice() const;
 
     void SetRenderState(D3DRENDERSTATETYPE state, DWORD value);

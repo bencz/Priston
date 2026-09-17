@@ -2255,6 +2255,11 @@ Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
     return diagnostics;
 }
 
+void RenderDevice::SetRenderDiagnosticsEnabled(bool enabled)
+{
+    impl_->modern.SetDiagnosticsEnabled(enabled);
+}
+
 int RenderDevice::GetScreenWidth() const { return impl_->width; }
 int RenderDevice::GetScreenHeight() const { return impl_->height; }
 BOOL RenderDevice::GetDeviceDesc_IsHardware() const { return impl_->initialized ? TRUE : FALSE; }

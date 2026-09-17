@@ -53,6 +53,13 @@ void Test(int width, int fontHeight, const char* capturePath)
     stats.paletteBytes = 8192; stats.textureBytes = 334ull * 1024 * 1024;
     stats.width = width; stats.height = 600; stats.sampleCount = 8;
     stats.swapInterval = 0; stats.frameRateLimit = 144;
+    stats.gpu.enabled = stats.gpu.available = true;
+    stats.gpu.ageFrames = 3;
+    stats.gpu.sample.frameId = 101;
+    stats.gpu.sample.validPassMask = Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::World) |
+        Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::Frame);
+    stats.gpu.sample.milliseconds[0] = 4.25;
+    stats.gpu.sample.milliseconds[static_cast<unsigned>(Priston::Render::GpuProfilePass::Frame)] = 8.5;
     int y = DrawRenderDebugOverlay(dc, 8, 10, width - 16, stats);
     y = DrawRenderDebugText(dc, 8, y, width - 16,
         "Stage: field/forest/fore-1.ase, field/ricarten/village-2.ase");
@@ -62,6 +69,13 @@ void Test(int width, int fontHeight, const char* capturePath)
     y = DrawRenderDebugText(dc, 8, y, width - 16, path.c_str());
     Require(y < 600, "debug fixture overflowed its vertical area");
     Require(draws.size() % 2 == 0 && !draws.empty(), "missing shadow/foreground pairs");
+    bool missingShadows = false, gpuAge = false;
+    for(const auto& draw : draws)
+    {
+        if(draw.text.find("n/a / n/a / n/a") != std::string::npos) missingShadows = true;
+        if(draw.text.find("sample age: 3 frames") != std::string::npos) gpuAge = true;
+    }
+    Require(missingShadows && gpuAge, "GPU overlay fabricated missing passes or hid query latency");
     for(std::size_t i = 1; i < draws.size(); i += 2)
     {
         const auto& draw = draws[i];

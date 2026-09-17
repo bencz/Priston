@@ -44,6 +44,17 @@ void FormatBytes(char* output, std::size_t outputSize, std::uint64_t bytes,
 {
     std::snprintf(output, outputSize, "%.1f %s", static_cast<double>(bytes) / divisor, unit);
 }
+
+void FormatGpu(char* output, std::size_t size,
+    const Priston::Render::GpuFrameProfileSample& sample, Priston::Render::GpuProfilePass pass)
+{
+    const auto index = static_cast<std::size_t>(pass);
+    if((sample.validPassMask & Priston::Render::GpuProfilePassBit(pass)) &&
+        std::isfinite(sample.milliseconds[index]))
+        std::snprintf(output, size, "%.2f", sample.milliseconds[index]);
+    else
+        std::snprintf(output, size, "n/a");
+}
 }
 
 namespace Priston::Presentation
@@ -117,6 +128,32 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
     std::snprintf(line, sizeof(line), "CPU submit: %.2f ms | Present (CPU): %.2f ms",
         diagnostics.cpuSubmitMs, diagnostics.presentMs);
     y = DrawRenderDebugText(hdc, x, y, width, line, RGB(255, 240, 180));
+
+    const auto& gpu = diagnostics.gpu;
+    if(gpu.enabled && gpu.available && gpu.sample.validPassMask)
+    {
+        using Priston::Render::GpuProfilePass;
+        char total[32], world[32], post[32], ui[32], shadow[3][32];
+        FormatGpu(total, sizeof(total), gpu.sample, GpuProfilePass::Frame);
+        FormatGpu(world, sizeof(world), gpu.sample, GpuProfilePass::World);
+        FormatGpu(post, sizeof(post), gpu.sample, GpuProfilePass::Post);
+        FormatGpu(ui, sizeof(ui), gpu.sample, GpuProfilePass::Ui);
+        FormatGpu(shadow[0], sizeof(shadow[0]), gpu.sample, GpuProfilePass::Shadow0);
+        FormatGpu(shadow[1], sizeof(shadow[1]), gpu.sample, GpuProfilePass::Shadow1);
+        FormatGpu(shadow[2], sizeof(shadow[2]), gpu.sample, GpuProfilePass::Shadow2);
+        std::snprintf(line, sizeof(line), "GPU spans (ms): frame %s | world %s | post %s | UI %s",
+            total, world, post, ui);
+        y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
+        std::snprintf(line, sizeof(line), "GPU shadows (ms): %s / %s / %s | sample age: %llu frames",
+            shadow[0], shadow[1], shadow[2], static_cast<unsigned long long>(gpu.ageFrames));
+        y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
+    }
+    else
+    {
+        y = DrawRenderDebugText(hdc, x, y, width,
+            !gpu.enabled ? "GPU timing: off" : !gpu.available ? "GPU timing: unavailable" :
+                "GPU timing: waiting for completed queries", RGB(180, 230, 255));
+    }
 
     std::snprintf(line, sizeof(line), "World: %llu draws | %llu triangles | %llu shadow draws",
         static_cast<unsigned long long>(diagnostics.worldDraws),
