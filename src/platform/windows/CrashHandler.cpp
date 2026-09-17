@@ -2,8 +2,8 @@
 
 #include <array>
 #include <cstring>
-#include <dbghelp.h>
 #include <windows.h>
+#include <dbghelp.h>
 
 namespace
 {

@@ -40,13 +40,6 @@ target_link_libraries(PristonEngine PUBLIC
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     find_package(OpenGL REQUIRED)
     find_package(Freetype REQUIRED)
-    find_package(SDL2 CONFIG QUIET)
-    if(NOT TARGET SDL2::SDL2)
-        find_package(PkgConfig REQUIRED)
-        pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
-        add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
-    endif()
-
     target_compile_definitions(PristonEngine PUBLIC
         PRISTON_RENDER_OPENGL=1
         SDL_MAIN_HANDLED=1)

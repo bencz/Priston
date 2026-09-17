@@ -6,15 +6,6 @@
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "presentation/effects/script/PiScript.h"
 
-#ifdef  _HO_NEW_WIN32_
-extern "C"
-{
-   #include "presentation/effects/script/lua/lua.h"
-   #include "presentation/effects/script/lua/lauxlib.h"
-   #include "presentation/effects/script/lua/lualib.h"
-}
-#endif
-
 #include "presentation/effects/controllers/HoEffectModel.h"
 #include "presentation/effects/controllers/HoEffectController.h"
 

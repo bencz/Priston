@@ -2,6 +2,7 @@
 
 #include <direct.h>
 #include <sys/stat.h>
+#include <windows.h>
 
 namespace Priston::Platform
 {
@@ -25,4 +26,3 @@ std::string ResolveCaseInsensitivePath(const std::string& path)
     return path;
 }
 }
-

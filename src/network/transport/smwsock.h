@@ -2,6 +2,10 @@
 
 #define	_SMWSOCK_HEADER
 
+#ifdef _WIN32
+#include <winsock2.h>
+#endif
+
 #include "app/config/NetType.h"
 
 

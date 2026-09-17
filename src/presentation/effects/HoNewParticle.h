@@ -100,7 +100,7 @@ public:
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 };
 
-class HoNewParticleEvent_CompareFunc : public binary_function<HoNewParticleEvent *, HoNewParticleEvent *, bool> 
+class HoNewParticleEvent_CompareFunc
 {
 public:
 	bool operator() (const HoNewParticleEvent* lhs, const HoNewParticleEvent* rhs) const

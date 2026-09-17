@@ -52,9 +52,10 @@ function(priston_embed_render_shaders target)
   string(APPEND generated "} // namespace ${ARG_NAMESPACE}\n")
 
   set(output "${CMAKE_CURRENT_BINARY_DIR}/${ARG_HEADER}")
-  # COPYONLY preserves the shader bytes (including $<...> and @...@ text) and
-  # updates the compiler input only when its contents actually change.
-  file(WRITE "${output}.input" "${generated}")
-  configure_file("${output}.input" "${output}" COPYONLY)
+  # Substitute the complete payload once, without reinterpreting @...@ or
+  # $<...> inside shaders. Explicit LF output matches the source .gitattributes
+  # even when CMake writes intermediate files with Windows line endings.
+  file(WRITE "${output}.input" "@generated@")
+  configure_file("${output}.input" "${output}" @ONLY NEWLINE_STYLE UNIX)
   target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 endfunction()

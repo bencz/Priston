@@ -46,12 +46,17 @@
       "inherits": "base",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "d3d11" }
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "PRISTON_RENDER_BACKEND": "d3d11",
+        "CMAKE_BUILD_TYPE": "Release",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
     },
     {
       "name": "windows-opengl",
       "inherits": "windows-d3d11",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl" }
+      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl", "VCPKG_MANIFEST_FEATURES": "opengl" }
     }
   ],
   "buildPresets": [
@@ -60,7 +65,7 @@
     { "name": "server-sqlite", "configurePreset": "server-sqlite" },
     { "name": "server-postgresql", "configurePreset": "server-postgresql" },
     { "name": "macos-opengl", "configurePreset": "macos-opengl" },
-    { "name": "windows-d3d11", "configurePreset": "windows-d3d11", "configuration": "RelWithDebInfo" },
-    { "name": "windows-opengl", "configurePreset": "windows-opengl", "configuration": "RelWithDebInfo" }
+    { "name": "windows-d3d11", "configurePreset": "windows-d3d11", "configuration": "Release" },
+    { "name": "windows-opengl", "configurePreset": "windows-opengl", "configuration": "Release" }
   ]
 }

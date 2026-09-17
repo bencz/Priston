@@ -63,8 +63,56 @@ cmake --preset server-sqlite
 cmake --build --preset server-sqlite
 ```
 
-Select `server-postgresql`, `windows-opengl` or `windows-d3d11` for the other
-configured backends. Build output, runtime assets/databases and the local
+Select `server-postgresql` for the other database backend.
+
+## Windows x64 / Direct3D 11 build
+
+Install Visual Studio 2022 or 2026 with **Desktop development with C++**, the
+Windows SDK, CMake tools and vcpkg. From PowerShell in the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Test
+```
+
+The script selects the installed Visual Studio, configures `windows-d3d11`
+for **x64**, installs the dependencies declared in `vcpkg.json`, builds
+**Release**, and runs CTest. Omit `-Test` to just build, or use `-ConfigureOnly`
+to install dependencies and generate the solution. The first run downloads
+and compiles the dependencies, including FFmpeg, and takes longer. If using a
+standalone vcpkg installation, set `$env:VCPKG_ROOT` to its directory first.
+The execution policy option applies only to this PowerShell process.
+
+SDL2 is needed for audio even with Direct3D 11. The build uses Lua, SQLite,
+zlib, libcurl and FFmpeg from vcpkg; the old x86 `Library/*.lib` files are not
+used. Generated files and dependency installations stay under `build/`.
+Required dependency DLLs are copied beside the executables by vcpkg.
+
+Run each executable from its asset directory, in separate terminals:
+
+```powershell
+cd bin/Server
+./PristonServer.exe
+```
+
+```powershell
+cd bin/Client
+./PristonClient.exe
+```
+
+For manual CMake usage, use a CMake version supporting your Visual Studio
+generator, set `VCPKG_ROOT`, then run:
+
+```powershell
+cmake --preset windows-d3d11 -G "Visual Studio 18 2026"
+cmake --build --preset windows-d3d11 --parallel 8
+ctest --test-dir build/windows-d3d11 -C Release --output-on-failure
+```
+
+Use `Visual Studio 17 2022` for VS 2022. Multi-configuration Visual Studio
+builds select Release through `--config Release` (already set in the build
+preset), rather than `CMAKE_BUILD_TYPE` alone.
+
+Build output, runtime assets/databases and the local
 `OriginalSource`, `TestEngine` and abandoned port trees are intentionally not
 versioned.
 

@@ -1,11 +1,6 @@
 include("${PROJECT_SOURCE_DIR}/cmake/GameSources.cmake")
 
-find_package(PkgConfig REQUIRED)
-find_package(ZLIB REQUIRED)
-pkg_check_modules(PRISTON_CURL REQUIRED IMPORTED_TARGET libcurl)
-pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET
-    libavformat libavcodec libavutil libswscale libswresample)
-pkg_check_modules(PRISTON_LUA REQUIRED IMPORTED_TARGET lua)
+include("${PROJECT_SOURCE_DIR}/cmake/Dependencies.cmake")
 
 add_subdirectory(platform)
 add_subdirectory(core)
@@ -66,6 +61,11 @@ function(priston_add_game_executable target role)
     set(role_sources ${PRISTON_ORIGINAL_SOURCES})
 	list(APPEND role_sources ${PRISTON_SERVER_SOURCES})
     add_executable(${target} ${role_sources})
+    if(WIN32)
+        set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE TRUE)
+        target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/Resources/Script1.rc")
+        target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/Resources")
+    endif()
     target_include_directories(${target} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}"
         "${CMAKE_CURRENT_SOURCE_DIR}/smLib3d"
@@ -75,7 +75,13 @@ function(priston_add_game_executable target role)
         PristonPlatform
         PristonEngine
         PristonSharedSupport
-        Threads::Threads)
+        Threads::Threads
+        SDL2::SDL2)
+    target_compile_definitions(${target} PRIVATE SDL_MAIN_HANDLED=1)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE
+            /FIplatform/windows/LegacyHeaders.h)
+    endif()
     if(PRISTON_ENABLE_LEGACY_VOICE_CHAT)
         target_compile_definitions(${target} PRIVATE
             PRISTON_ENABLE_LEGACY_VOICE_CHAT=1)
@@ -92,9 +98,9 @@ endfunction()
 if(PRISTON_BUILD_CLIENT)
     priston_add_game_executable(PristonClient Client)
     target_link_libraries(PristonClient PRIVATE
-        PkgConfig::FFMPEG
-		PkgConfig::PRISTON_LUA
-        PkgConfig::PRISTON_CURL
+        ${PRISTON_FFMPEG_TARGET}
+		${PRISTON_LUA_TARGET}
+        ${PRISTON_CURL_TARGET}
         ZLIB::ZLIB
 		PristonServerDatabase)
 	target_sources(PristonClient PRIVATE
@@ -121,14 +127,16 @@ if(PRISTON_BUILD_SERVER)
     # Both roles retain the original define-selected movie and Lua units.
     # Domain migration preserves that inventory and its real dependencies.
     target_link_libraries(PristonServer PRIVATE
-        PkgConfig::FFMPEG
-        PkgConfig::PRISTON_LUA
+        ${PRISTON_FFMPEG_TARGET}
+        ${PRISTON_LUA_TARGET}
         ZLIB::ZLIB
         PristonServerDatabase)
     if(NOT WIN32)
         target_sources(PristonServer PRIVATE
             platform/posix/ServerMain.cpp
             platform/sdl/Capture.cpp)
+    else()
+        target_sources(PristonServer PRIVATE platform/windows/Capture.cpp)
     endif()
     target_compile_definitions(PristonServer PRIVATE _W_SERVER=1)
     if(PRISTON_DATABASE_BACKEND STREQUAL "sqlite")

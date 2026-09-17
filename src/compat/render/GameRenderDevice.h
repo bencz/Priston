@@ -107,7 +107,7 @@ struct DDSURFACEDESC2
 using DDSURFACEDESC = DDSURFACEDESC2;
 using LPDDSURFACEDESC2 = DDSURFACEDESC2*;
 
-class smTEXTUREHANDLE;
+struct smTEXTUREHANDLE;
 namespace Priston::Render
 {
 struct DirectionalShadowFrame;

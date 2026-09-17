@@ -6,9 +6,14 @@ add_executable(PristonFrameMetricsTests
     "${PROJECT_SOURCE_DIR}/tests/FrameMetricsTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/render/profiling/FrameMetrics.cpp")
 target_include_directories(PristonFrameMetricsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_link_libraries(PristonFrameMetricsTests PRIVATE Threads::Threads)
+target_link_libraries(PristonFrameMetricsTests PRIVATE PristonBuildOptions Threads::Threads)
 add_test(NAME frame-metrics COMMAND PristonFrameMetricsTests)
 set_tests_properties(frame-metrics PROPERTIES TIMEOUT 30)
+if(WIN32)
+    # The sustained-write fixture sleeps 1 ms 3,000 times. Windows can round
+    # each sleep up to a scheduler tick (~15.6 ms) without timer-resolution opt-in.
+    set_tests_properties(frame-metrics PROPERTIES TIMEOUT 90)
+endif()
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     add_executable(PristonGpuFrameProfilerTests "${PROJECT_SOURCE_DIR}/tests/GpuFrameProfilerTests.cpp")

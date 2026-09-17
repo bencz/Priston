@@ -3,6 +3,7 @@
 #include "smLib3d/LegacyLoadContext.h"
 #include "core/diagnostics/Log.h"
 #include <memory>
+#include <string>
 
 namespace
 {
@@ -101,37 +102,20 @@ char *SetDirectoryFromFile(char *filename)
 }
 
 
-char szChangeFileExt[64];
-
-
 char *ChangeFileExt(char *filename, const char *FileExt)
 {
-	int cnt, len;
-
-	strcpy_s(szChangeFileExt, sizeof(szChangeFileExt), filename);
-	len = lstrlen(szChangeFileExt);
-
-	for(cnt = len - 1; cnt >= 0; cnt--)
-	{
-		if(szChangeFileExt[cnt] == '.')
-		{
-			strcpy_s(&szChangeFileExt[cnt + 1], sizeof(szChangeFileExt) - (cnt + 1), FileExt);
-			return szChangeFileExt;
-		}
-	}
-
-	szChangeFileExt[len] = '.';
-
-	strcpy_s(szChangeFileExt + len + 1, sizeof(szChangeFileExt) - len - 1, FileExt);
-
-	return szChangeFileExt;
+	// Absolute Windows paths can exceed the old 64-byte scratch buffer.
+	static thread_local std::string changed;
+	changed = filename;
+	const auto separator = changed.find_last_of("/\\");
+	const auto extension = changed.find_last_of('.');
+	if(extension != std::string::npos &&
+		(separator == std::string::npos || extension > separator))
+		changed.resize(extension);
+	changed += '.';
+	changed += FileExt;
+	return changed.data();
 }
-
-
-
-
-
-
 
 ASE_MATERIAL	aseMaterial[MATRIAL_MAX * 2];
 

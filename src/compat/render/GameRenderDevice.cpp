@@ -751,6 +751,10 @@ struct GameSurface::Impl
     HBITMAP bitmap = nullptr;
     HGDIOBJ oldBitmap = nullptr;
     unsigned char* dibPixels = nullptr;
+    std::vector<int> gdiTextures;
+    std::size_t nextGdiTexture = 0;
+    DWORD gdiFrame = 0;
+    std::uint64_t gdiGeneration = 0;
 #endif
 };
 
@@ -1130,6 +1134,9 @@ HRESULT GameSurface::GetDC(HDC* context)
     if(!context)
         return E_INVALIDARG;
 #ifdef _WIN32
+    // Screen DCs are transient overlays; retaining last frame's text leaves trails.
+    if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && !impl_->cpuPixelsExposed)
+        std::fill(impl_->rgba.begin(), impl_->rgba.end(), 0);
     if(!impl_->memoryDc)
     {
         BITMAPINFO bitmapInfo{};
@@ -1155,7 +1162,9 @@ HRESULT GameSurface::GetDC(HDC* context)
             destination[0] = source[2];
             destination[1] = source[1];
             destination[2] = source[0];
-            destination[3] = source[3];
+            // GDI clears this reserved byte on painted pixels. A sentinel also
+            // detects black glyphs, whose RGB matches the transparent background.
+            destination[3] = 255;
         }
     }
     *context = impl_->memoryDc;
@@ -1183,17 +1192,73 @@ HRESULT GameSurface::ReleaseDC(HDC context)
 #ifdef _WIN32
     if(context != impl_->memoryDc || !impl_->dibPixels)
         return E_INVALIDARG;
+    GdiFlush(); // Finish batched GDI writes before reading the DIB directly.
+    RECT ink{impl_->width, impl_->height, 0, 0};
     for(int y = 0; y < impl_->height; ++y)
     {
         for(int x = 0; x < impl_->width; ++x)
         {
             const unsigned char* source = impl_->dibPixels + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
             unsigned char* destination = impl_->rgba.data() + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
+            const bool painted = source[3] != 255 || source[2] != destination[0] ||
+                source[1] != destination[1] || source[0] != destination[2];
             destination[0] = source[2];
             destination[1] = source[1];
             destination[2] = source[0];
-            destination[3] = source[3];
+            if(painted)
+                destination[3] = 255;
+            if(destination[3])
+            {
+                ink.left = std::min<LONG>(ink.left, x);
+                ink.top = std::min<LONG>(ink.top, y);
+                ink.right = std::max<LONG>(ink.right, x + 1);
+                ink.bottom = std::max<LONG>(ink.bottom, y + 1);
+            }
         }
+    }
+    if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) &&
+        bridge.owner && bridge.modern && bridge.drawList)
+    {
+        ++impl_->revision;
+        if(!ValidRectangle(ink))
+            return S_OK;
+        EnsureFrame();
+        if(impl_->gdiGeneration != bridge.generation)
+        {
+            impl_->gdiTextures.clear();
+            impl_->nextGdiTexture = 0;
+            impl_->gdiGeneration = bridge.generation;
+        }
+        if(impl_->gdiFrame != bridge.owner->GetFlipCount())
+        {
+            impl_->gdiFrame = bridge.owner->GetFlipCount();
+            impl_->nextGdiTexture = 0;
+        }
+        // HUD commands are deferred until after the world/post passes. Keep each
+        // DC's pixels intact until then, and reuse its texture on the next frame.
+        const int width = ink.right - ink.left;
+        const int height = ink.bottom - ink.top;
+        std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * height * 4u);
+        for(int y = 0; y < height; ++y)
+            std::memcpy(pixels.data() + static_cast<std::size_t>(y) * width * 4u,
+                impl_->rgba.data() + (static_cast<std::size_t>(ink.top + y) * impl_->width + ink.left) * 4u,
+                static_cast<std::size_t>(width) * 4u);
+        const std::size_t slot = impl_->nextGdiTexture++;
+        if(slot == impl_->gdiTextures.size())
+            impl_->gdiTextures.push_back(-1);
+        int& texture = impl_->gdiTextures[slot];
+        if(texture < 0)
+        {
+            const std::string key = impl_->textureKey + ":gdi:" + std::to_string(slot);
+            texture = bridge.modern->CreateUiTexture(key.c_str(), pixels.data(), width, height);
+        }
+        else if(!bridge.modern->UpdateUiTexture(texture, pixels.data(), width, height))
+            return E_FAIL;
+        if(texture < 0)
+            return E_FAIL;
+        bridge.drawList->Add(texture, {static_cast<float>(ink.left), static_cast<float>(ink.top),
+            static_cast<float>(width), static_cast<float>(height)}, 0, 0, 1, 1, kWhite);
+        return S_OK;
     }
 #else
     PortableDc* portable = nullptr;

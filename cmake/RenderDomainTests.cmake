@@ -2,6 +2,12 @@ if(NOT BUILD_TESTING)
     return()
 endif()
 
+if(WIN32)
+    add_executable(PristonWindowsGdiTextTests "${PROJECT_SOURCE_DIR}/tests/WindowsGdiTextTests.cpp")
+    target_link_libraries(PristonWindowsGdiTextTests PRIVATE PristonEngine)
+    add_test(NAME windows-gdi-text COMMAND PristonWindowsGdiTextTests)
+endif()
+
 add_executable(PristonClipVolumeTests "${PROJECT_SOURCE_DIR}/tests/ClipVolumeTests.cpp")
 target_link_libraries(PristonClipVolumeTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)

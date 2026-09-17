@@ -13,7 +13,8 @@ FILE* ReadASE_GEOMOBJECT(FILE*, smOBJ3D*, char*);
 FILE* smSTAGE3D_ReadASE_GEOMOBJECT(FILE*, smSTAGE3D*);
 
 // No game simulation or render upload is needed by these parser fixtures.
-int CheckOtherPlayPosi(int, int, int) { return 0; }
+class smCHAR;
+smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
 DWORD GetSpeedSum(char*) { return 0; }
 
 namespace

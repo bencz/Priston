@@ -30,20 +30,13 @@ target_include_directories(PristonPlatform PUBLIC
 
 target_link_libraries(PristonPlatform PUBLIC
     PristonBuildOptions
-    PkgConfig::PRISTON_CURL)
+    ${PRISTON_CURL_TARGET})
 
 if(WIN32)
-    target_link_libraries(PristonPlatform PUBLIC dbghelp)
+    target_link_libraries(PristonPlatform PUBLIC dbghelp ws2_32)
 endif()
 
 if(NOT WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
-    find_package(SDL2 CONFIG QUIET)
-    if(NOT TARGET SDL2::SDL2)
-        find_package(PkgConfig REQUIRED)
-        pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
-        add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
-    endif()
-
     add_library(PristonSdlHost STATIC
         sdl/Dialogs.cpp
         sdl/Input.cpp

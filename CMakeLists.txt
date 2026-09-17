@@ -56,7 +56,8 @@ target_compile_definitions(PristonBuildOptions INTERFACE
     $<$<PLATFORM_ID:Windows>:WIN32;_WINDOWS;NOMINMAX;WIN32_LEAN_AND_MEAN;_CRT_SECURE_NO_WARNINGS>)
 
 if(MSVC)
-    target_compile_options(PristonBuildOptions INTERFACE /W3 /permissive-)
+    # Match the legacy string-literal compatibility used by the GCC build.
+    target_compile_options(PristonBuildOptions INTERFACE /W3 /permissive- /Zc:strictStrings- /MP4)
 else()
     # The original code predates current warning sets. Warnings remain visible
     # while the port replaces each platform-dependent boundary.
@@ -109,3 +110,12 @@ endif()
 include(cmake/StageAMetricsTests.cmake)
 include(cmake/MemoryBoundaryTests.cmake)
 include(cmake/RenderDomainTests.cmake)
+
+if(BUILD_TESTING AND WIN32)
+    foreach(engine_test PristonLegacyAseMemoryTests PristonMaterialOwnershipTests
+                        PristonAnimationImageBoundsTests
+                        PristonRenderDebugOverlayTests PristonShadowBatchStateTests
+                        PristonWorldBatchStateTests)
+        target_sources(${engine_test} PRIVATE tests/WindowsEngineTestHost.cpp)
+    endforeach()
+endif()

@@ -110,7 +110,7 @@ public:
     void VisitEffectModel(HoEffectModelInterface &effectModel);
 };
 
-class HoEffectEvent_CompareFunc : public std::binary_function<HoEffectEventInterface *,HoEffectEventInterface *, bool>
+class HoEffectEvent_CompareFunc
 {
 public:
 	bool operator() (const HoEffectEventInterface* lhs, const HoEffectEventInterface* rhs) const

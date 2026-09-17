@@ -288,6 +288,7 @@ bin/Server/FuncBox/*.dat
 /build-*/
 /cmake-build-*/
 /CMakeUserPresets.json
+/vcpkg_installed/
 Priston.log
 core
 core.*
