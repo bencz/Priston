@@ -1,5 +1,10 @@
 # Build & Project Structure
 
+> Historical document: several paths and pipeline descriptions below predate the
+> current CMake/domain migration. Use [the current code map](code-map.md) and
+> [render pipeline](render-pipeline.md) for the active implementation. The bundled
+> `Dependency/` SDK was removed; it is not required by the current build.
+
 ## Purpose
 
 This document describes the physical layout of the PTClassic-master repository,

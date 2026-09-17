@@ -1,0 +1,1831 @@
+{
+  "base_commit": "a10308f",
+  "mapping": {
+    "src/HoBaram/AssaParticle.cpp": "src/presentation/effects/AssaParticle.cpp",
+    "src/HoBaram/AssaParticle.h": "src/presentation/effects/AssaParticle.h",
+    "src/HoBaram/HoAnimData.cpp": "src/assets/animation/HoAnimData.cpp",
+    "src/HoBaram/HoAnimData.h": "src/assets/animation/HoAnimData.h",
+    "src/HoBaram/HoEffect.cpp": "src/presentation/effects/HoEffect.cpp",
+    "src/HoBaram/HoEffect.h": "src/presentation/effects/HoEffect.h",
+    "src/HoBaram/HoLinkHeader.cpp": "src/app/HoLinkHeader.cpp",
+    "src/HoBaram/HoLinkHeader.h": "src/app/HoLinkHeader.h",
+    "src/HoBaram/HoLogic.cpp": "src/presentation/effects/HoLogic.cpp",
+    "src/HoBaram/HoLogic.h": "src/presentation/effects/HoLogic.h",
+    "src/HoBaram/HoLogin.cpp": "src/presentation/ui/login/HoLogin.cpp",
+    "src/HoBaram/HoLogin.h": "src/presentation/ui/login/HoLogin.h",
+    "src/HoBaram/HoMinMax.cpp": "src/presentation/effects/HoMinMax.cpp",
+    "src/HoBaram/HoMinMax.h": "src/presentation/effects/HoMinMax.h",
+    "src/HoBaram/HoNewParticle.cpp": "src/presentation/effects/HoNewParticle.cpp",
+    "src/HoBaram/HoNewParticle.h": "src/presentation/effects/HoNewParticle.h",
+    "src/HoBaram/HoNewParticleLinkHeader.h": "src/presentation/effects/HoNewParticleLinkHeader.h",
+    "src/HoBaram/HoNewParticleMgr.cpp": "src/presentation/effects/HoNewParticleMgr.cpp",
+    "src/HoBaram/HoNewParticleMgr.h": "src/presentation/effects/HoNewParticleMgr.h",
+    "src/HoBaram/HoOpening.cpp": "src/presentation/ui/login/HoOpening.cpp",
+    "src/HoBaram/HoOpening.h": "src/presentation/ui/login/HoOpening.h",
+    "src/HoBaram/HoParticle.cpp": "src/presentation/effects/HoParticle.cpp",
+    "src/HoBaram/HoParticle.h": "src/presentation/effects/HoParticle.h",
+    "src/HoBaram/HoParty.cpp": "src/presentation/ui/party/HoParty.cpp",
+    "src/HoBaram/HoParty.h": "src/presentation/ui/party/HoParty.h",
+    "src/HoBaram/HoPhysics.cpp": "src/presentation/effects/HoPhysics.cpp",
+    "src/HoBaram/HoPhysics.h": "src/presentation/effects/HoPhysics.h",
+    "src/HoBaram/HoSky.cpp": "src/presentation/environment/HoSky.cpp",
+    "src/HoBaram/HoSky.h": "src/presentation/environment/HoSky.h",
+    "src/HoBaram/HoTextFile.cpp": "src/presentation/ui/text/HoTextFile.cpp",
+    "src/HoBaram/HoTextFile.h": "src/presentation/ui/text/HoTextFile.h",
+    "src/HoBaram/LowLevelPetSystem.cpp": "src/game/actors/pets/LowLevelPetSystem.cpp",
+    "src/HoBaram/LowLevelPetSystem.h": "src/game/actors/pets/LowLevelPetSystem.h",
+    "src/HoBaram/NewEffect/HoEffectController.cpp": "src/presentation/effects/controllers/HoEffectController.cpp",
+    "src/HoBaram/NewEffect/HoEffectController.h": "src/presentation/effects/controllers/HoEffectController.h",
+    "src/HoBaram/NewEffect/HoEffectEvent.h": "src/presentation/effects/controllers/HoEffectEvent.h",
+    "src/HoBaram/NewEffect/HoEffectMain.cpp": "src/presentation/effects/controllers/HoEffectMain.cpp",
+    "src/HoBaram/NewEffect/HoEffectMain.h": "src/presentation/effects/controllers/HoEffectMain.h",
+    "src/HoBaram/NewEffect/HoEffectManager.cpp": "src/presentation/effects/controllers/HoEffectManager.cpp",
+    "src/HoBaram/NewEffect/HoEffectManager.h": "src/presentation/effects/controllers/HoEffectManager.h",
+    "src/HoBaram/NewEffect/HoEffectModel.cpp": "src/presentation/effects/controllers/HoEffectModel.cpp",
+    "src/HoBaram/NewEffect/HoEffectModel.h": "src/presentation/effects/controllers/HoEffectModel.h",
+    "src/HoBaram/NewEffect/HoEffectResMgr.cpp": "src/presentation/effects/controllers/HoEffectResMgr.cpp",
+    "src/HoBaram/NewEffect/HoEffectResMgr.h": "src/presentation/effects/controllers/HoEffectResMgr.h",
+    "src/HoBaram/NewEffect/HoEffectUtil.cpp": "src/presentation/effects/controllers/HoEffectUtil.cpp",
+    "src/HoBaram/NewEffect/HoEffectUtil.h": "src/presentation/effects/controllers/HoEffectUtil.h",
+    "src/HoBaram/NewEffect/HoEffectView.cpp": "src/presentation/effects/controllers/HoEffectView.cpp",
+    "src/HoBaram/NewEffect/HoEffectView.h": "src/presentation/effects/controllers/HoEffectView.h",
+    "src/HoBaram/NewEffect/HoNewEffectFunction.cpp": "src/presentation/effects/controllers/HoNewEffectFunction.cpp",
+    "src/HoBaram/NewEffect/HoNewEffectFunction.h": "src/presentation/effects/controllers/HoNewEffectFunction.h",
+    "src/HoBaram/NewEffect/HoNewEffectHeader.h": "src/presentation/effects/controllers/HoNewEffectHeader.h",
+    "src/HoBaram/NewEffect/Script/PiScript.cpp": "src/presentation/effects/script/PiScript.cpp",
+    "src/HoBaram/NewEffect/Script/PiScript.h": "src/presentation/effects/script/PiScript.h",
+    "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp": "src/presentation/effects/script/PiScriptLuaCommand.cpp",
+    "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.h": "src/presentation/effects/script/PiScriptLuaCommand.h",
+    "src/HoBaram/NewEffect/Script/lua/lauxlib.h": "src/presentation/effects/script/lua/lauxlib.h",
+    "src/HoBaram/NewEffect/Script/lua/lua.h": "src/presentation/effects/script/lua/lua.h",
+    "src/HoBaram/NewEffect/Script/lua/lualib.h": "src/presentation/effects/script/lua/lualib.h",
+    "src/HoBaram/NewEffect/math/COLOR3.CPP": "src/presentation/effects/math/COLOR3.CPP",
+    "src/HoBaram/NewEffect/math/COLOR3.H": "src/presentation/effects/math/COLOR3.H",
+    "src/HoBaram/NewEffect/math/COLOR4.CPP": "src/presentation/effects/math/COLOR4.CPP",
+    "src/HoBaram/NewEffect/math/MATRIX4.CPP": "src/presentation/effects/math/MATRIX4.CPP",
+    "src/HoBaram/NewEffect/math/MATRIX4.H": "src/presentation/effects/math/MATRIX4.H",
+    "src/HoBaram/NewEffect/math/POINT3.CPP": "src/presentation/effects/math/POINT3.CPP",
+    "src/HoBaram/NewEffect/math/POINT4.H": "src/presentation/effects/math/POINT4.H",
+    "src/HoBaram/NewEffect/math/bSphere3.h": "src/presentation/effects/math/bSphere3.h",
+    "src/HoBaram/NewEffect/math/color4.h": "src/presentation/effects/math/color4.h",
+    "src/HoBaram/NewEffect/math/lineSeg3.h": "src/presentation/effects/math/lineSeg3.h",
+    "src/HoBaram/NewEffect/math/mathGlobal.h": "src/presentation/effects/math/mathGlobal.h",
+    "src/HoBaram/NewEffect/math/point3.h": "src/presentation/effects/math/point3.h",
+    "src/HoBaram/PCBangPetSystem.cpp": "src/game/actors/pets/PCBangPetSystem.cpp",
+    "src/HoBaram/PCBangPetSystem.h": "src/game/actors/pets/PCBangPetSystem.h",
+    "src/HoBaram/ParkFireCrackerTable.h": "src/presentation/effects/ParkFireCrackerTable.h",
+    "src/HoBaram/hoAssaParticleEffect.cpp": "src/presentation/effects/hoAssaParticleEffect.cpp",
+    "src/HoBaram/hoAssaParticleEffect.h": "src/presentation/effects/hoAssaParticleEffect.h",
+    "src/SkillSub.cpp": "src/game/skills/SkillSub.cpp",
+    "src/SkillSub.h": "src/game/skills/SkillSub.h",
+    "src/TJBOY/Ygy/Packet/Packet.cpp": "src/presentation/audio/voice/Packet/Packet.cpp",
+    "src/TJBOY/Ygy/Packet/Packet.h": "src/presentation/audio/voice/Packet/Packet.h",
+    "src/TJBOY/Ygy/Packet/PacketStruct.h": "src/presentation/audio/voice/Packet/PacketStruct.h",
+    "src/TJBOY/Ygy/Process/Process.cpp": "src/presentation/audio/voice/Process/Process.cpp",
+    "src/TJBOY/Ygy/Process/Process.h": "src/presentation/audio/voice/Process/Process.h",
+    "src/TJBOY/Ygy/Util.cpp": "src/presentation/audio/voice/Util.cpp",
+    "src/TJBOY/Ygy/Util.h": "src/presentation/audio/voice/Util.h",
+    "src/TJBOY/Ygy/YgyHeader.h": "src/presentation/audio/voice/YgyHeader.h",
+    "src/TJBOY/Ygy/memmap/memmap.cpp": "src/presentation/audio/voice/memmap/memmap.cpp",
+    "src/TJBOY/Ygy/memmap/memmap.h": "src/presentation/audio/voice/memmap/memmap.h",
+    "src/TJBOY/clanmenu/BMPsmooth.cpp": "src/game/social/clan/BMPsmooth.cpp",
+    "src/TJBOY/clanmenu/BMPsmooth.h": "src/game/social/clan/BMPsmooth.h",
+    "src/TJBOY/clanmenu/GuideHelp.cpp": "src/game/social/clan/GuideHelp.cpp",
+    "src/TJBOY/clanmenu/GuideHelp.h": "src/game/social/clan/GuideHelp.h",
+    "src/TJBOY/clanmenu/Help.cpp": "src/game/social/clan/Help.cpp",
+    "src/TJBOY/clanmenu/Help.h": "src/game/social/clan/Help.h",
+    "src/TJBOY/clanmenu/cE_CJoin.cpp": "src/game/social/clan/cE_CJoin.cpp",
+    "src/TJBOY/clanmenu/cE_CJoin.h": "src/game/social/clan/cE_CJoin.h",
+    "src/TJBOY/clanmenu/cE_CViewClanInfo.cpp": "src/game/social/clan/cE_CViewClanInfo.cpp",
+    "src/TJBOY/clanmenu/cE_CViewClanInfo.h": "src/game/social/clan/cE_CViewClanInfo.h",
+    "src/TJBOY/clanmenu/cE_Cmake.cpp": "src/game/social/clan/cE_Cmake.cpp",
+    "src/TJBOY/clanmenu/cE_Cmake.h": "src/game/social/clan/cE_Cmake.h",
+    "src/TJBOY/clanmenu/cE_Notice.cpp": "src/game/social/clan/cE_Notice.cpp",
+    "src/TJBOY/clanmenu/cE_Notice.h": "src/game/social/clan/cE_Notice.h",
+    "src/TJBOY/clanmenu/cE_Updatecldata.cpp": "src/game/social/clan/cE_Updatecldata.cpp",
+    "src/TJBOY/clanmenu/cE_Updatecldata.h": "src/game/social/clan/cE_Updatecldata.h",
+    "src/TJBOY/clanmenu/cE_chatlist.cpp": "src/game/social/clan/cE_chatlist.cpp",
+    "src/TJBOY/clanmenu/cE_chatlist.h": "src/game/social/clan/cE_chatlist.h",
+    "src/TJBOY/clanmenu/cE_chip.cpp": "src/game/social/clan/cE_chip.cpp",
+    "src/TJBOY/clanmenu/cE_chip.h": "src/game/social/clan/cE_chip.h",
+    "src/TJBOY/clanmenu/cE_deletecha.cpp": "src/game/social/clan/cE_deletecha.cpp",
+    "src/TJBOY/clanmenu/cE_deletecha.h": "src/game/social/clan/cE_deletecha.h",
+    "src/TJBOY/clanmenu/cE_isclanmember.cpp": "src/game/social/clan/cE_isclanmember.cpp",
+    "src/TJBOY/clanmenu/cE_isclanmember.h": "src/game/social/clan/cE_isclanmember.h",
+    "src/TJBOY/clanmenu/cE_nouser.cpp": "src/game/social/clan/cE_nouser.cpp",
+    "src/TJBOY/clanmenu/cE_nouser.h": "src/game/social/clan/cE_nouser.h",
+    "src/TJBOY/clanmenu/cE_report.cpp": "src/game/social/clan/cE_report.cpp",
+    "src/TJBOY/clanmenu/cE_report.h": "src/game/social/clan/cE_report.h",
+    "src/TJBOY/clanmenu/cE_user.cpp": "src/game/social/clan/cE_user.cpp",
+    "src/TJBOY/clanmenu/cE_user.h": "src/game/social/clan/cE_user.h",
+    "src/TJBOY/clanmenu/clan_Enti.cpp": "src/game/social/clan/clan_Enti.cpp",
+    "src/TJBOY/clanmenu/clan_Enti.h": "src/game/social/clan/clan_Enti.h",
+    "src/TJBOY/clanmenu/tjScroll.cpp": "src/game/social/clan/tjScroll.cpp",
+    "src/TJBOY/clanmenu/tjScroll.h": "src/game/social/clan/tjScroll.h",
+    "src/TJBOY/clanmenu/tjclan.cpp": "src/game/social/clan/tjclan.cpp",
+    "src/TJBOY/clanmenu/tjclan.h": "src/game/social/clan/tjclan.h",
+    "src/TJBOY/clanmenu/tjclanDEF.h": "src/game/social/clan/tjclanDEF.h",
+    "src/TJBOY/isaocheck/auth.cpp": "src/game/social/clan/services/auth.cpp",
+    "src/TJBOY/isaocheck/auth.h": "src/game/social/clan/services/auth.h",
+    "src/TJBOY/isaocheck/isaocheck.cpp": "src/game/social/clan/services/isaocheck.cpp",
+    "src/TJBOY/isaocheck/isaocheck.h": "src/game/social/clan/services/isaocheck.h",
+    "src/TJBOY/park/MicVolume.cpp": "src/presentation/audio/voice/MicVolume.cpp",
+    "src/TJBOY/park/MicVolume.h": "src/presentation/audio/voice/MicVolume.h",
+    "src/TJBOY/park/ParkDXPlayer.cpp": "src/presentation/media/ParkDXPlayer.cpp",
+    "src/TJBOY/park/ParkDXPlayer.h": "src/presentation/media/ParkDXPlayer.h",
+    "src/character.cpp": "src/game/actors/character.cpp",
+    "src/character.h": "src/game/actors/character.h",
+    "src/field.cpp": "src/game/world/field.cpp",
+    "src/field.h": "src/game/world/field.h",
+    "src/sinbaram/AssaEffect.cpp": "src/presentation/effects/AssaEffect.cpp",
+    "src/sinbaram/AssaEffect.h": "src/presentation/effects/AssaEffect.h",
+    "src/sinbaram/AssaParticle7.cpp": "src/presentation/effects/AssaParticle7.cpp",
+    "src/sinbaram/AssaParticle7.h": "src/presentation/effects/AssaParticle7.h",
+    "src/sinbaram/AssaTestParticle.cpp": "src/presentation/effects/AssaTestParticle.cpp",
+    "src/sinbaram/AssaTestParticle.h": "src/presentation/effects/AssaTestParticle.h",
+    "src/sinbaram/AssaUtil.cpp": "src/presentation/effects/AssaUtil.cpp",
+    "src/sinbaram/AssaUtil.h": "src/presentation/effects/AssaUtil.h",
+    "src/sinbaram/HaPremiumItem.cpp": "src/game/items/HaPremiumItem.cpp",
+    "src/sinbaram/HaPremiumItem.h": "src/game/items/HaPremiumItem.h",
+    "src/sinbaram/HaQuest.cpp": "src/game/quests/HaQuest.cpp",
+    "src/sinbaram/HaQuest.h": "src/game/quests/HaQuest.h",
+    "src/sinbaram/HaQuestBoard.h": "src/game/quests/HaQuestBoard.h",
+    "src/sinbaram/SkillFunction/Morayion.cpp": "src/game/skills/handlers/Morayion.cpp",
+    "src/sinbaram/SkillFunction/Morayion.h": "src/game/skills/handlers/Morayion.h",
+    "src/sinbaram/SkillFunction/Tempskron.cpp": "src/game/skills/handlers/Tempskron.cpp",
+    "src/sinbaram/SkillFunction/Tempskron.h": "src/game/skills/handlers/Tempskron.h",
+    "src/sinbaram/YameEffect.cpp": "src/presentation/effects/YameEffect.cpp",
+    "src/sinbaram/YameEffect.h": "src/presentation/effects/YameEffect.h",
+    "src/sinbaram/amstream.h": "src/presentation/media/amstream.h",
+    "src/sinbaram/sin3D.cpp": "src/presentation/effects/sin3D.cpp",
+    "src/sinbaram/sin3D.h": "src/presentation/effects/sin3D.h",
+    "src/sinbaram/sinAssaParticle.cpp": "src/presentation/effects/sinAssaParticle.cpp",
+    "src/sinbaram/sinAssaParticle.h": "src/presentation/effects/sinAssaParticle.h",
+    "src/sinbaram/sinAssaSkillEffect.cpp": "src/presentation/effects/sinAssaSkillEffect.cpp",
+    "src/sinbaram/sinAssaSkillEffect.h": "src/presentation/effects/sinAssaSkillEffect.h",
+    "src/sinbaram/sinCharStatus.cpp": "src/game/actors/sinCharStatus.cpp",
+    "src/sinbaram/sinCharStatus.h": "src/game/actors/sinCharStatus.h",
+    "src/sinbaram/sinCraftItem_Client.h": "src/game/items/sinCraftItem_Client.h",
+    "src/sinbaram/sinCraftItem_Server.h": "src/game/items/sinCraftItem_Server.h",
+    "src/sinbaram/sinEffect.cpp": "src/presentation/effects/sinEffect.cpp",
+    "src/sinbaram/sinEffect.h": "src/presentation/effects/sinEffect.h",
+    "src/sinbaram/sinEffect2.cpp": "src/presentation/effects/sinEffect2.cpp",
+    "src/sinbaram/sinEffect2.h": "src/presentation/effects/sinEffect2.h",
+    "src/sinbaram/sinEvent.cpp": "src/game/world/events/sinEvent.cpp",
+    "src/sinbaram/sinEvent.h": "src/game/world/events/sinEvent.h",
+    "src/sinbaram/sinHelp.cpp": "src/presentation/ui/help/sinHelp.cpp",
+    "src/sinbaram/sinHelp.h": "src/presentation/ui/help/sinHelp.h",
+    "src/sinbaram/sinHelpPet.cpp": "src/presentation/ui/help/sinHelpPet.cpp",
+    "src/sinbaram/sinHelpPet.h": "src/presentation/ui/help/sinHelpPet.h",
+    "src/sinbaram/sinInterFace.cpp": "src/presentation/ui/sinInterFace.cpp",
+    "src/sinbaram/sinInterFace.h": "src/presentation/ui/sinInterFace.h",
+    "src/sinbaram/sinInvenTory.cpp": "src/game/items/sinInvenTory.cpp",
+    "src/sinbaram/sinInvenTory.h": "src/game/items/sinInvenTory.h",
+    "src/sinbaram/sinItem.cpp": "src/game/items/sinItem.cpp",
+    "src/sinbaram/sinItem.h": "src/game/items/sinItem.h",
+    "src/sinbaram/sinLinkHeader.h": "src/app/sinLinkHeader.h",
+    "src/sinbaram/sinMain.cpp": "src/app/sinMain.cpp",
+    "src/sinbaram/sinMain.h": "src/app/sinMain.h",
+    "src/sinbaram/sinMakeItem.h": "src/game/items/sinMakeItem.h",
+    "src/sinbaram/sinMessageBox.cpp": "src/presentation/ui/sinMessageBox.cpp",
+    "src/sinbaram/sinMessageBox.h": "src/presentation/ui/sinMessageBox.h",
+    "src/sinbaram/sinMonster.h": "src/game/actors/sinMonster.h",
+    "src/sinbaram/sinMsg.cpp": "src/presentation/ui/sinMsg.cpp",
+    "src/sinbaram/sinMsg.h": "src/presentation/ui/sinMsg.h",
+    "src/sinbaram/sinParkPcBangPet.cpp": "src/presentation/ui/help/sinParkPcBangPet.cpp",
+    "src/sinbaram/sinParkPcBangPet.h": "src/presentation/ui/help/sinParkPcBangPet.h",
+    "src/sinbaram/sinParticle.cpp": "src/presentation/effects/sinParticle.cpp",
+    "src/sinbaram/sinParticle.h": "src/presentation/effects/sinParticle.h",
+    "src/sinbaram/sinPetMessage.cpp": "src/presentation/ui/help/sinPetMessage.cpp",
+    "src/sinbaram/sinPetMessage.h": "src/presentation/ui/help/sinPetMessage.h",
+    "src/sinbaram/sinPublicEffect.cpp": "src/presentation/effects/sinPublicEffect.cpp",
+    "src/sinbaram/sinPublicEffect.h": "src/presentation/effects/sinPublicEffect.h",
+    "src/sinbaram/sinQuest.cpp": "src/game/quests/sinQuest.cpp",
+    "src/sinbaram/sinQuest.h": "src/game/quests/sinQuest.h",
+    "src/sinbaram/sinSOD2.cpp": "src/game/world/events/sinSOD2.cpp",
+    "src/sinbaram/sinSOD2.h": "src/game/world/events/sinSOD2.h",
+    "src/sinbaram/sinShop.cpp": "src/game/items/sinShop.cpp",
+    "src/sinbaram/sinShop.h": "src/game/items/sinShop.h",
+    "src/sinbaram/sinSkill.cpp": "src/game/skills/sinSkill.cpp",
+    "src/sinbaram/sinSkill.h": "src/game/skills/sinSkill.h",
+    "src/sinbaram/sinSkillEffect.cpp": "src/presentation/effects/sinSkillEffect.cpp",
+    "src/sinbaram/sinSkillEffect.h": "src/presentation/effects/sinSkillEffect.h",
+    "src/sinbaram/sinSkill_Info.cpp": "src/game/skills/sinSkill_Info.cpp",
+    "src/sinbaram/sinSkill_Info.h": "src/game/skills/sinSkill_Info.h",
+    "src/sinbaram/sinSubMain.cpp": "src/app/sinSubMain.cpp",
+    "src/sinbaram/sinSubMain.h": "src/app/sinSubMain.h",
+    "src/sinbaram/sinTable.h": "src/game/skills/sinTable.h",
+    "src/sinbaram/sinTrade.cpp": "src/game/social/trade/sinTrade.cpp",
+    "src/sinbaram/sinTrade.h": "src/game/social/trade/sinTrade.h",
+    "src/sinbaram/sinUtil.cpp": "src/app/sinUtil.cpp",
+    "src/sinbaram/sinUtil.h": "src/app/sinUtil.h",
+    "src/sinbaram/sinWarpGate.cpp": "src/game/world/sinWarpGate.cpp",
+    "src/sinbaram/sinWarpGate.h": "src/game/world/sinWarpGate.h",
+    "src/sinbaram/sinWingItem.h": "src/presentation/effects/sinWingItem.h"
+  },
+  "files": [
+    {
+      "source": "src/ActionGame.cpp",
+      "destination": "src/ActionGame.cpp",
+      "sha256_before": "8a75c65490c3ed4ea0f35169d5ce049da2a8a1936c0963578d415debdd23926d",
+      "sha256_after": "4db0e0f1d4218a3eddb4a92890654531679be996ee7a56b467a40599f3731878"
+    },
+    {
+      "source": "src/AreaServer.cpp",
+      "destination": "src/AreaServer.cpp",
+      "sha256_before": "cd4dce877c3224cb059033b63e25889508ff6b0fa07e7e39e3621dbeb56d9074",
+      "sha256_after": "9ed4caf9cc8901840670f06596070a6e9020ee2f76de85428fc25a29815db87a"
+    },
+    {
+      "source": "src/Damage.cpp",
+      "destination": "src/Damage.cpp",
+      "sha256_before": "e2710bd47cbfb9fcc19fa6baf199e756d0b1f402e151923075608083ad76c676",
+      "sha256_after": "3441d381fcffc6cfb2da900a02a6ed318345603eb218c825b0f52154c26d1b83"
+    },
+    {
+      "source": "src/Drawsub.cpp",
+      "destination": "src/Drawsub.cpp",
+      "sha256_before": "d02ce7fb1138459484c285d8d08078c776778ca676c2c4bcc95e656ad5805b3a",
+      "sha256_after": "595e6a20f9fd06691bbce639e3299c61ee5366a5a7d354d0a18f36252835293b"
+    },
+    {
+      "source": "src/FullZoomMap.cpp",
+      "destination": "src/FullZoomMap.cpp",
+      "sha256_before": "7fbc49e8545993501285b8e5e6ea8139fdd07d15d47948eb813d49d5d6976fd0",
+      "sha256_after": "55f9cd3e4c1143d454579f831e2df6fb4eadbcdafb67542557e63b9a673aff53"
+    },
+    {
+      "source": "src/HoBaram/AssaParticle.cpp",
+      "destination": "src/presentation/effects/AssaParticle.cpp",
+      "sha256_before": "79ab9df121368337b088195cdb5bae8f0f5855725ac6f9029cdcc0093f383298",
+      "sha256_after": "5cbdf179c9503cd1fa1ca0ebe89b1c2871ef1bbfd55d118445e3c9a2e6d8dd88"
+    },
+    {
+      "source": "src/HoBaram/AssaParticle.h",
+      "destination": "src/presentation/effects/AssaParticle.h",
+      "sha256_before": "679af1df9e27e58b1e067ba6b1ea649aed5f249c6ddd559d838efbc7e71de160",
+      "sha256_after": "679af1df9e27e58b1e067ba6b1ea649aed5f249c6ddd559d838efbc7e71de160"
+    },
+    {
+      "source": "src/HoBaram/HoAnimData.cpp",
+      "destination": "src/assets/animation/HoAnimData.cpp",
+      "sha256_before": "410dec050954a10e2c7caee7f7b046d88945d344a5cc9a5793704056ca7b39e2",
+      "sha256_after": "5fd03cb66432f3ec61daab496234dbc06cb925154d20c02fb29ab6c4f076ccd0"
+    },
+    {
+      "source": "src/HoBaram/HoAnimData.h",
+      "destination": "src/assets/animation/HoAnimData.h",
+      "sha256_before": "b90886cdaee8924c095576d6d8fefed6f0d5e8f4a865fa8bfe8dd3553fdb7994",
+      "sha256_after": "b90886cdaee8924c095576d6d8fefed6f0d5e8f4a865fa8bfe8dd3553fdb7994"
+    },
+    {
+      "source": "src/HoBaram/HoEffect.cpp",
+      "destination": "src/presentation/effects/HoEffect.cpp",
+      "sha256_before": "fb1bf9e41a9cf6c8435eeabab232e3095fcd4e08ed2afc84cf342667b3deee5a",
+      "sha256_after": "ac75818216bca980fdcd557bfdb7c3a4f1fc57f20d156ffaf476db62882ebbba"
+    },
+    {
+      "source": "src/HoBaram/HoEffect.h",
+      "destination": "src/presentation/effects/HoEffect.h",
+      "sha256_before": "9fd809389a8c0a15e3e24219e5401c50e404a28ee06328f2f9c513653eb6df29",
+      "sha256_after": "9fd809389a8c0a15e3e24219e5401c50e404a28ee06328f2f9c513653eb6df29"
+    },
+    {
+      "source": "src/HoBaram/HoLinkHeader.cpp",
+      "destination": "src/app/HoLinkHeader.cpp",
+      "sha256_before": "82d7bbe831d53f3e59b1d17cac4ce9b33a201aeb68f21fc85cd72ad7d60995f6",
+      "sha256_after": "fbf489aba9db1a8d282b0ed920d3d308f631231776e3f39bd2339aec67c384c5"
+    },
+    {
+      "source": "src/HoBaram/HoLinkHeader.h",
+      "destination": "src/app/HoLinkHeader.h",
+      "sha256_before": "02bd2dc93dc0e194b103b21bfddc2742619eca962dbdadf7c16b93ee8d611b4f",
+      "sha256_after": "492be28c1e558a176369f4925e7cd931b8b54dcf34ed2c5731a0f8e9b8aa556e"
+    },
+    {
+      "source": "src/HoBaram/HoLogic.cpp",
+      "destination": "src/presentation/effects/HoLogic.cpp",
+      "sha256_before": "44725df711c09f8230872afd314437a67977329a0d67659ab040d439f9fb6dfc",
+      "sha256_after": "9b72a44c177c9328d7ab5784fc8fc75767aee57305e6bcf503ae9b1fe05f2614"
+    },
+    {
+      "source": "src/HoBaram/HoLogic.h",
+      "destination": "src/presentation/effects/HoLogic.h",
+      "sha256_before": "76f88d24ae455c3ddfeb982424687ab6ca323f60ddc4099aff3f36da42fc8de9",
+      "sha256_after": "76f88d24ae455c3ddfeb982424687ab6ca323f60ddc4099aff3f36da42fc8de9"
+    },
+    {
+      "source": "src/HoBaram/HoLogin.cpp",
+      "destination": "src/presentation/ui/login/HoLogin.cpp",
+      "sha256_before": "8c440e212efab114c7878f0cde2754c594713cf450c1887176ac02c73cef9282",
+      "sha256_after": "555e855997759bd65f26e1c08df8a7f557e0d856f906e60d7854d99ddeeffba1"
+    },
+    {
+      "source": "src/HoBaram/HoLogin.h",
+      "destination": "src/presentation/ui/login/HoLogin.h",
+      "sha256_before": "81c65c704fa3a4c1675c4003fe466ea85f7db28757d7a7b4c930c14cd4c59580",
+      "sha256_after": "81c65c704fa3a4c1675c4003fe466ea85f7db28757d7a7b4c930c14cd4c59580"
+    },
+    {
+      "source": "src/HoBaram/HoMinMax.cpp",
+      "destination": "src/presentation/effects/HoMinMax.cpp",
+      "sha256_before": "f468af21b3cbca3db88a4a984ff13fa190729920a974ae9adf96c65511fdc243",
+      "sha256_after": "3e2dbdf9d12ceaecd0a3cc868f9b1858379d5eb2b74c61e904a2f510f2219463"
+    },
+    {
+      "source": "src/HoBaram/HoMinMax.h",
+      "destination": "src/presentation/effects/HoMinMax.h",
+      "sha256_before": "167742e1442d4a32082651a81295cb6e10fb80db1b7e852eb9ef13c3c59f9264",
+      "sha256_after": "167742e1442d4a32082651a81295cb6e10fb80db1b7e852eb9ef13c3c59f9264"
+    },
+    {
+      "source": "src/HoBaram/HoNewParticle.cpp",
+      "destination": "src/presentation/effects/HoNewParticle.cpp",
+      "sha256_before": "588e7da0cc13972956fcbeb6a56a8af87f8fe77cbde3d610c43f782a066bd513",
+      "sha256_after": "3c1efafad54b823ae4fcb82404a2ffc9da0ec262d951921fb60604702cb0e4f4"
+    },
+    {
+      "source": "src/HoBaram/HoNewParticle.h",
+      "destination": "src/presentation/effects/HoNewParticle.h",
+      "sha256_before": "f241011290ffc659c068d400335c3c3a8b452f80ec4ba176c886eaeb653b2e8c",
+      "sha256_after": "f241011290ffc659c068d400335c3c3a8b452f80ec4ba176c886eaeb653b2e8c"
+    },
+    {
+      "source": "src/HoBaram/HoNewParticleLinkHeader.h",
+      "destination": "src/presentation/effects/HoNewParticleLinkHeader.h",
+      "sha256_before": "7fc72ed7fe2d7d569569137bbd10341e45ce6938804a72e7b13ad9ee09aea0c9",
+      "sha256_after": "3946e64021ee4a9e47932bd9b9ce0c483e6edfa9820c4b86a3644096dc7557b7"
+    },
+    {
+      "source": "src/HoBaram/HoNewParticleMgr.cpp",
+      "destination": "src/presentation/effects/HoNewParticleMgr.cpp",
+      "sha256_before": "6929f8a4231fb6fe8872f2d57eb995df7770eefa843871a4ecbf6219a5989852",
+      "sha256_after": "16ea5d8fb7dd5256917e6a70077a0ce397dda3e737ef7f5a0a0b8dc47e78cdec"
+    },
+    {
+      "source": "src/HoBaram/HoNewParticleMgr.h",
+      "destination": "src/presentation/effects/HoNewParticleMgr.h",
+      "sha256_before": "0b350ab0f1a52b39523f45a617cb91c0e16d7e732467b6d3626a13ff80983d2b",
+      "sha256_after": "0b350ab0f1a52b39523f45a617cb91c0e16d7e732467b6d3626a13ff80983d2b"
+    },
+    {
+      "source": "src/HoBaram/HoOpening.cpp",
+      "destination": "src/presentation/ui/login/HoOpening.cpp",
+      "sha256_before": "b52c3e8f40bdbb7670cd7acda6896b3a0cef00b7e556dc34245a7d1e91d4af5e",
+      "sha256_after": "16654525175baa7a0b2f59fd7c2526e10ec6cb920101320c760654727e1487b7"
+    },
+    {
+      "source": "src/HoBaram/HoOpening.h",
+      "destination": "src/presentation/ui/login/HoOpening.h",
+      "sha256_before": "b6d68e5c9d631e9f63eb094c2546d34ed1ef95683c7bff02dd5137563cc80e26",
+      "sha256_after": "b6d68e5c9d631e9f63eb094c2546d34ed1ef95683c7bff02dd5137563cc80e26"
+    },
+    {
+      "source": "src/HoBaram/HoParticle.cpp",
+      "destination": "src/presentation/effects/HoParticle.cpp",
+      "sha256_before": "e33d940314d13174e05c9c77f8c7e3004240512e7daf0b8a1df358d0cb7daf73",
+      "sha256_after": "462eec2c9ac81c2fbe833d8913c046545d53d716b1dff08deffdbd6a373eb28b"
+    },
+    {
+      "source": "src/HoBaram/HoParticle.h",
+      "destination": "src/presentation/effects/HoParticle.h",
+      "sha256_before": "78786413afdc13595d9ac19214eed5c4a19c780ca4bde6243824892c59e55de5",
+      "sha256_after": "78786413afdc13595d9ac19214eed5c4a19c780ca4bde6243824892c59e55de5"
+    },
+    {
+      "source": "src/HoBaram/HoParty.cpp",
+      "destination": "src/presentation/ui/party/HoParty.cpp",
+      "sha256_before": "cdb16aacae1940755e68ceadc7a2cdd29a9ab582c0f0c719946671b030aee645",
+      "sha256_after": "f92b8c66cb0f86ba6368a3dfe893f2fa35d3de923167857d33a657106d2fdc95"
+    },
+    {
+      "source": "src/HoBaram/HoParty.h",
+      "destination": "src/presentation/ui/party/HoParty.h",
+      "sha256_before": "d14a618de49b6736b53715ccc3a9413dcc30c1c5443b20612d267683f809a654",
+      "sha256_after": "d14a618de49b6736b53715ccc3a9413dcc30c1c5443b20612d267683f809a654"
+    },
+    {
+      "source": "src/HoBaram/HoPhysics.cpp",
+      "destination": "src/presentation/effects/HoPhysics.cpp",
+      "sha256_before": "d26cbb462410ac263f3bd9ec4740c6e50fffa1330bc7ac532b1d44b66e9c9fc3",
+      "sha256_after": "b2e2df89d3e9b877f1dda73fb1b93df9b97f27a84d2d802c961d7c5ea42db984"
+    },
+    {
+      "source": "src/HoBaram/HoPhysics.h",
+      "destination": "src/presentation/effects/HoPhysics.h",
+      "sha256_before": "ddfd207b4315c7a535556b49c85da68eea822c779c287b92cc160724d3d148ef",
+      "sha256_after": "ddfd207b4315c7a535556b49c85da68eea822c779c287b92cc160724d3d148ef"
+    },
+    {
+      "source": "src/HoBaram/HoSky.cpp",
+      "destination": "src/presentation/environment/HoSky.cpp",
+      "sha256_before": "f1aefe9fd6f86e6e54e7655754ed83678371d5d71709b1a76739ded049545962",
+      "sha256_after": "06df445d815234018445b5942eb45df8fa23ddc100eaff9bffc874c451c6d83b"
+    },
+    {
+      "source": "src/HoBaram/HoSky.h",
+      "destination": "src/presentation/environment/HoSky.h",
+      "sha256_before": "7e206496bc1c9056245e51f284d03daf796597032ea6d161dc28351d15343cff",
+      "sha256_after": "7e206496bc1c9056245e51f284d03daf796597032ea6d161dc28351d15343cff"
+    },
+    {
+      "source": "src/HoBaram/HoTextFile.cpp",
+      "destination": "src/presentation/ui/text/HoTextFile.cpp",
+      "sha256_before": "fa3a52d3d0b9cad7ade40d2b74ec21c1b203d0c156bfd63cb869f0e59cb4a118",
+      "sha256_after": "59c98ce6b2bc748c93a3a5e6981e5d0719816a69048f8ddb5af95ede48968cd7"
+    },
+    {
+      "source": "src/HoBaram/HoTextFile.h",
+      "destination": "src/presentation/ui/text/HoTextFile.h",
+      "sha256_before": "581841d5fed9433f367483230d0d5197fdc342643f4493037fdbd42de4c23202",
+      "sha256_after": "581841d5fed9433f367483230d0d5197fdc342643f4493037fdbd42de4c23202"
+    },
+    {
+      "source": "src/HoBaram/LowLevelPetSystem.cpp",
+      "destination": "src/game/actors/pets/LowLevelPetSystem.cpp",
+      "sha256_before": "983faa39ba525d5bc74e1b84323f6cb9b20bbf8721ae6eecd0da692936a28a6c",
+      "sha256_after": "158f69e8eb92cd302601ae31cd342163e1c987ca9807fc6ae306d45bca6d2006"
+    },
+    {
+      "source": "src/HoBaram/LowLevelPetSystem.h",
+      "destination": "src/game/actors/pets/LowLevelPetSystem.h",
+      "sha256_before": "1c2ddc9e3a3e2f18b88d1f54f5ca9c40b5b162c5c596a77721cf3252f1f204bf",
+      "sha256_after": "70cff2f8f50cf0fee357b96d75f3fb14500b1139a83d5bf18f605e4378a2ac5c"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectController.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectController.cpp",
+      "sha256_before": "04d37d829b06463f8ef0335d543e610c5414189b8b4d2f5d821b623be08c91d7",
+      "sha256_after": "48bfb09d64046383f75b528cf276a939c918f755c90474522ec7a74277785548"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectController.h",
+      "destination": "src/presentation/effects/controllers/HoEffectController.h",
+      "sha256_before": "ca06df7d34e050d0b2d5a978bbd9e2cef0fdb34b2cb305f6b57632fcceb0b228",
+      "sha256_after": "01025b9358eb3d96c96901a0626c4eb25078e88754c3a5325fef0e8ce1140d17"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectEvent.h",
+      "destination": "src/presentation/effects/controllers/HoEffectEvent.h",
+      "sha256_before": "3f0e8bbd2a628ecfcfd0d93b1916a17e547c920d6d764b1d3ebd5c7ef4e66be9",
+      "sha256_after": "2069f6b0558ba1ac197d47c37a4f9bc8e6dd789e685b4b12c6621cb9d083c7bf"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectMain.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectMain.cpp",
+      "sha256_before": "10c4e42fd45959d06fb54400c2c536bbe82bc3c088d48543e28f2df70fa32ebd",
+      "sha256_after": "5222aea0133db773db7234661db1680696497a3c443cda241a8f39424a1c2ef3"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectMain.h",
+      "destination": "src/presentation/effects/controllers/HoEffectMain.h",
+      "sha256_before": "9a0271eeb425323f0861adcda64a825386ee784c81ec0aed9f5e88ec8e3c8275",
+      "sha256_after": "f8df809d939ca72060c031acbc6b6cd04f91bb5de5ce834867cf55465e2ef60f"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectManager.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectManager.cpp",
+      "sha256_before": "a31b79f029e7d5f86b09337847d2dd8c99b3ac122a62a3d5b812029b07817ee8",
+      "sha256_after": "cd3a896721b5ba53ac883b5f982277f7ca170d57dfe27011affe8da8a85fc2da"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectManager.h",
+      "destination": "src/presentation/effects/controllers/HoEffectManager.h",
+      "sha256_before": "6461c7be1f6af401f66e3374ca0458a02edc64e316ceb3eb8358e595dc779d8e",
+      "sha256_after": "b96fa2de63cae283e69f959ea82a84c0fca8c3cb586300c0a78b98ece6d9ee6c"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectModel.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectModel.cpp",
+      "sha256_before": "ca6d8ac7a554c57fbb2000f69cc5313466b73bc471b4c988e65c2e2fcaa929ea",
+      "sha256_after": "2a4a6ae38bf8e700c5b084333a412b76858797a9947a556d68502fd7ef492914"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectModel.h",
+      "destination": "src/presentation/effects/controllers/HoEffectModel.h",
+      "sha256_before": "32c3af318af6032473bb3a4cfddc858d2706af0868e6528366e7aa6456c2d2ba",
+      "sha256_after": "4475128e56d9783a5d2a61ea60ed8809a534d04aa714ce30323552125db89363"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectResMgr.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectResMgr.cpp",
+      "sha256_before": "c1b8b1a248d1918d927bd9381a61bbc741134c46fd4ed8a71bdb34307bd3a7da",
+      "sha256_after": "d2056155a1b36f07f7bb92045aa6d1b9fa30fd73293c1baf9ac23ebba91876fe"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectResMgr.h",
+      "destination": "src/presentation/effects/controllers/HoEffectResMgr.h",
+      "sha256_before": "286c1221532451063fd80a05a511f7bc05437109b0f9f2b68f236b7c18eb50dd",
+      "sha256_after": "4be2eb54ebb68e3678cdc17230cbdee5f2793604702b567dd2ad58d7ab43a125"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectUtil.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectUtil.cpp",
+      "sha256_before": "adb9b1bba5176f6a20792deae5bee4e473c3e209df8a65bd3c3ee2d873ac7368",
+      "sha256_after": "000139c001193b81714ce1091768f44f54363c7b3fe37603a15b5ddea8668d74"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectUtil.h",
+      "destination": "src/presentation/effects/controllers/HoEffectUtil.h",
+      "sha256_before": "3c0c9dda18c5bdb6d3e092b9924848bbe6d2576182d444875e9385d32ba21667",
+      "sha256_after": "d94e67aa1093cf25030b95d0a63ea92f517750bfdb27af502358cfdd4bbc6301"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectView.cpp",
+      "destination": "src/presentation/effects/controllers/HoEffectView.cpp",
+      "sha256_before": "416c378dd4e086f37681e2b1b95dd9f04a6db4cfcec945691e1175b9a1131ca6",
+      "sha256_after": "65376f615ad1f5cbb2c2d56ab6b1fc97524cbc168ce7bbd23f2f2e2bdf183395"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoEffectView.h",
+      "destination": "src/presentation/effects/controllers/HoEffectView.h",
+      "sha256_before": "76fc63a99e69383c65a04581bd8d1aa9ac55d73c510a7851161df83de0639e58",
+      "sha256_after": "8664f2b64f97976f5cd555a81234d648ae7ea65a13dbc86770aefdbe723ee1ff"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoNewEffectFunction.cpp",
+      "destination": "src/presentation/effects/controllers/HoNewEffectFunction.cpp",
+      "sha256_before": "7ddd322a380fec71788eeeb572797fb22503990b31e6d005b85c73a9d1bdb10f",
+      "sha256_after": "eeb2f05796693f143cf9cd1d7fb1b04d362a3ea13e138e633e1c70df7e70c73e"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoNewEffectFunction.h",
+      "destination": "src/presentation/effects/controllers/HoNewEffectFunction.h",
+      "sha256_before": "8750190939adcc0b5c0afe7589e4bcbe8fada9c6d9cbe5053ed24e3dea495dc3",
+      "sha256_after": "7f91ebd5aa33796f870ae5db5424fade0b28d73353951961439240c25197e4e4"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/HoNewEffectHeader.h",
+      "destination": "src/presentation/effects/controllers/HoNewEffectHeader.h",
+      "sha256_before": "82d3536bf86f5f96b39de2e29a78665c5db5f88e588fdfef7ec87384b6eb499e",
+      "sha256_after": "82d3536bf86f5f96b39de2e29a78665c5db5f88e588fdfef7ec87384b6eb499e"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/PiScript.cpp",
+      "destination": "src/presentation/effects/script/PiScript.cpp",
+      "sha256_before": "c387f4f52501c5c10abfb864210e397ad2b8df4f5831bb6d3b2622ffe47259b9",
+      "sha256_after": "2e5d67b016dc89c2cd4c370bf46b8cad8d1154c963dfdd253048be5ef8a53546"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/PiScript.h",
+      "destination": "src/presentation/effects/script/PiScript.h",
+      "sha256_before": "be6e3c6b1f7ce9ad7231b4eb54a0e124d9c061e0d42e44a7fbb3b804c7b72e8f",
+      "sha256_after": "fb8f1c414354e22939768f1faf0fab98ba8c71f2a54000c810b13a0b3ceeaaa4"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp",
+      "destination": "src/presentation/effects/script/PiScriptLuaCommand.cpp",
+      "sha256_before": "bb1cc059ac147d5c1f00b5a7a917da74729858382276df63f524ec4bd677b19e",
+      "sha256_after": "642e60cf32819b1918cb877a9d63ab07a5af08c1bc594d3b6d261509b76a1a6b"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.h",
+      "destination": "src/presentation/effects/script/PiScriptLuaCommand.h",
+      "sha256_before": "ee83ff0d871381313235d7adecfb3db65bdbdfa19703f81b230b05494ebca0d0",
+      "sha256_after": "ee83ff0d871381313235d7adecfb3db65bdbdfa19703f81b230b05494ebca0d0"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/lua/lauxlib.h",
+      "destination": "src/presentation/effects/script/lua/lauxlib.h",
+      "sha256_before": "b853ec5b2694ae1f2aa86daacf49bf91a0e7857c7d52a36c8ac0abc7a8e77228",
+      "sha256_after": "b161c413329ddacb8cac620473e936c94af2bcb29567fbbc8f3ba8ecc792188c"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/lua/lua.h",
+      "destination": "src/presentation/effects/script/lua/lua.h",
+      "sha256_before": "9024a220c88417a637a66c1a28bbd5c9a2fa96a7d667837332446b3b7e02ae6f",
+      "sha256_after": "9024a220c88417a637a66c1a28bbd5c9a2fa96a7d667837332446b3b7e02ae6f"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/Script/lua/lualib.h",
+      "destination": "src/presentation/effects/script/lua/lualib.h",
+      "sha256_before": "57af080cee8b927a22b7af456b3f1dbeec7251f08fdee3bfe0e47b15fb527a55",
+      "sha256_after": "dbdaf811360a9540b9ce5532bdd14f6c7bdca15ce8848dae9fe2ccd2dc7101c3"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/COLOR3.CPP",
+      "destination": "src/presentation/effects/math/COLOR3.CPP",
+      "sha256_before": "258e09101c39747361d3021c662d359a0e4f7f0af411ef30bc0677945960f5b9",
+      "sha256_after": "368a4bffc00611b01fafbd79d2746c87fc655b98327941f3602cb33b342f8585"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/COLOR3.H",
+      "destination": "src/presentation/effects/math/COLOR3.H",
+      "sha256_before": "1b5c1b50ef1d5d89542357c245fffc8185b98a3d6ad4388c7a61b6d9df2c0aa1",
+      "sha256_after": "d9bd24844a18fde19f4d9681c5e18c413d0af6cb9a38bbbbea271040ce55678e"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/COLOR4.CPP",
+      "destination": "src/presentation/effects/math/COLOR4.CPP",
+      "sha256_before": "63c6ab3572b806b93ff3ce3a6275345b0a871b022053c0d0671cf78afd44a3b9",
+      "sha256_after": "e4213ca264c01cb1a5c129fed363e0df1cab33e558538238417c5c889b96eedc"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/MATRIX4.CPP",
+      "destination": "src/presentation/effects/math/MATRIX4.CPP",
+      "sha256_before": "65daa2b3a185ba74c3315e1f48bbf8ac508e6b2380c8d6da61381475bbb1c9d1",
+      "sha256_after": "466691dbdc3e6bd3326a36d906120372146cd988e15b2ce1bb4bd9e823a26ee0"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/MATRIX4.H",
+      "destination": "src/presentation/effects/math/MATRIX4.H",
+      "sha256_before": "a4cda6f0de60b23482a2076182107d05ce1faabd7ebfb100634165749afdfe79",
+      "sha256_after": "588e73ccf6d6bc992f08f0cbd4d002723859dec8711e94fa01866b8a8cf7a365"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/POINT3.CPP",
+      "destination": "src/presentation/effects/math/POINT3.CPP",
+      "sha256_before": "f2462c43a2d27ae30ffdd960cd7a00ea34500967d7fa3fb09a31c66fc6b655f7",
+      "sha256_after": "d2508f4c544b5820010a839d3a44ee25484707ea9927c6a8dfbe4060c05b280d"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/POINT4.H",
+      "destination": "src/presentation/effects/math/POINT4.H",
+      "sha256_before": "991a24da7deffe4e7ecf42ad4bbc14c31a1d14a6542901ff466f43cc2b3bc6b9",
+      "sha256_after": "356184d84615a267654925ba02ab51800a354a33fa0d5e7de65dd7c9311e202e"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/bSphere3.h",
+      "destination": "src/presentation/effects/math/bSphere3.h",
+      "sha256_before": "09a8a2c9ee4cd492bb6a67b4afcafe284495718c459a60c2ca5fb1e332990edf",
+      "sha256_after": "d01750905dd641ce8e96fe222e5a142ead872ac799db4240e62e8c66e54dc14b"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/color4.h",
+      "destination": "src/presentation/effects/math/color4.h",
+      "sha256_before": "817b70b3a28e35b6c6e0aa67274b8dacdff071c4e1bfa35784d4cb91d0ca3db7",
+      "sha256_after": "8f40795e9daad8344271071bac8669bc6712f9259099ee85cc505b8851e3e0e2"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/lineSeg3.h",
+      "destination": "src/presentation/effects/math/lineSeg3.h",
+      "sha256_before": "79668d0a84d56953d7d5335cffaee3e4e9fa8022873a452c68861cce231a2e8c",
+      "sha256_after": "b2530fe8b360d57389204eb6e4d93cc1cacc7003e3267659a189d9b91a50ddb0"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/mathGlobal.h",
+      "destination": "src/presentation/effects/math/mathGlobal.h",
+      "sha256_before": "3b7951275b4df0423a75c6eae920e61f5dade711ce343bfab5ffd2f58f7bfd33",
+      "sha256_after": "3b7951275b4df0423a75c6eae920e61f5dade711ce343bfab5ffd2f58f7bfd33"
+    },
+    {
+      "source": "src/HoBaram/NewEffect/math/point3.h",
+      "destination": "src/presentation/effects/math/point3.h",
+      "sha256_before": "d0aa5a1ce7d5ab6d2e137bb8f7da6d435aa5f54484ee7ab3d20091402da152f7",
+      "sha256_after": "8ac6bc15793ab7d4ddfeda89deb7b196cae509c580173a33d0a0c3563c3e09f6"
+    },
+    {
+      "source": "src/HoBaram/PCBangPetSystem.cpp",
+      "destination": "src/game/actors/pets/PCBangPetSystem.cpp",
+      "sha256_before": "ce79f2d5e7c14e330977b938987ddabe879683f98140251a6194652412df290e",
+      "sha256_after": "2dbf9df92daa3fffcdf5afd1937ee67a3ed544d0f92558cb6441803c5e4c43f0"
+    },
+    {
+      "source": "src/HoBaram/PCBangPetSystem.h",
+      "destination": "src/game/actors/pets/PCBangPetSystem.h",
+      "sha256_before": "d3f2ebbecc7fa872e6ff5b5cedd74235b530e53760883ef6ee4ebe11bedb7d01",
+      "sha256_after": "2060ab42890729a8b19d1ceb0f586438739c171f8f7a6595cbfcc4a836a5005a"
+    },
+    {
+      "source": "src/HoBaram/ParkFireCrackerTable.h",
+      "destination": "src/presentation/effects/ParkFireCrackerTable.h",
+      "sha256_before": "582d451751a7b0c9ea635a2fefd211c64d30ef7af5b2d0c3139a65bacf1a6e86",
+      "sha256_after": "582d451751a7b0c9ea635a2fefd211c64d30ef7af5b2d0c3139a65bacf1a6e86"
+    },
+    {
+      "source": "src/HoBaram/hoAssaParticleEffect.cpp",
+      "destination": "src/presentation/effects/hoAssaParticleEffect.cpp",
+      "sha256_before": "a5234aa1a8ebc6e21bb652d16aa25ea1bd4bca417fb61419fd26f51016f5209d",
+      "sha256_after": "f07a671fd72b44f31adf8a4fc6de89f630b36dad11ecf8228e5a0c13409c5c77"
+    },
+    {
+      "source": "src/HoBaram/hoAssaParticleEffect.h",
+      "destination": "src/presentation/effects/hoAssaParticleEffect.h",
+      "sha256_before": "a63bcc71ac91ab51b72fddab4aee7d069e2f97c671eda7ca32a4deefd0e2cf0c",
+      "sha256_after": "a63bcc71ac91ab51b72fddab4aee7d069e2f97c671eda7ca32a4deefd0e2cf0c"
+    },
+    {
+      "source": "src/Language/Argentina/a_HoTextFile.h",
+      "destination": "src/Language/Argentina/a_HoTextFile.h",
+      "sha256_before": "468df09fd5a6f4c8a2dc5f21a0dbe8fde6c0f100a08186b9c5936e65936ab496",
+      "sha256_after": "76e18972f3a4e3fc680ce10f2531d6e687c0d4693c8d7e96a36d6f9b141600c1"
+    },
+    {
+      "source": "src/Language/Argentina/a_sinMsg.h",
+      "destination": "src/Language/Argentina/a_sinMsg.h",
+      "sha256_before": "e175c572cd3d0804f5be215078c5da47694aacd896ea7b49ebe3543eb6be66f6",
+      "sha256_after": "5e60dc2bd553f5fcb9009817157b9df86c041ee0fced8ec3dcbf32daa66be824"
+    },
+    {
+      "source": "src/Language/Brazil/b_HoTextFile.h",
+      "destination": "src/Language/Brazil/b_HoTextFile.h",
+      "sha256_before": "88ff4547497bea4e58d00a545cc650034c47ea2d25c38ef560ce372f529687a1",
+      "sha256_after": "28cb2ed279b705d2d71d7982c08c47cc0d58836b44c33df5d10e2181fab39b2e"
+    },
+    {
+      "source": "src/Language/Brazil/b_sinMsg.h",
+      "destination": "src/Language/Brazil/b_sinMsg.h",
+      "sha256_before": "ff7211d110507693707e0d9d0f1d299aa324ad830a48b48f582f2e4f3fce3cfe",
+      "sha256_after": "00e8456a76ba63e55715d91989d91afc4e0e737081723cda2fb52685f9c08569"
+    },
+    {
+      "source": "src/Language/Chinese/C_HoTextFile.h",
+      "destination": "src/Language/Chinese/C_HoTextFile.h",
+      "sha256_before": "1f636ece95267be62c28246fa54ee7494a1f118cece664f99b66a61c9eb8b715",
+      "sha256_after": "a15248300e5aa2041ea2fff189cc7d63188e8fc096a72949d2668f9231005302"
+    },
+    {
+      "source": "src/Language/Chinese/C_sinMsg.h",
+      "destination": "src/Language/Chinese/C_sinMsg.h",
+      "sha256_before": "e5fd42fb433df029e9cdd0b6ff846c8f4b50e0c41cd07d4589ac98574e4ae725",
+      "sha256_after": "70165f3ecb2421a717717b7f94600239aea5fce1da7d832a5238798cba9e9aea"
+    },
+    {
+      "source": "src/Language/English/e_HoTextFile.h",
+      "destination": "src/Language/English/e_HoTextFile.h",
+      "sha256_before": "3f5c9a78d3f2feb077104a6cbcb7aa784096af45dc62c5832602374c53616e5f",
+      "sha256_after": "2b1a4c7e0b6e6ad048974a0c76ec092806e5fa5124bad8d918d5d4abdf5c0289"
+    },
+    {
+      "source": "src/Language/English/e_sinMsg.h",
+      "destination": "src/Language/English/e_sinMsg.h",
+      "sha256_before": "21e1cb01c5f21c16d6a04793a487e2e1c18cffa6a227ed072567e8b5ef592bec",
+      "sha256_after": "95399b1c3c4317473491b3cfbf63a06d2fa0197bedd77d2a7ee5f0cf7da763df"
+    },
+    {
+      "source": "src/Language/Japanese/J_HoTextFile.h",
+      "destination": "src/Language/Japanese/J_HoTextFile.h",
+      "sha256_before": "81e5930ed1a74cb303f2d55bb9190e8317de4c7213123b4624ccffe19f430acc",
+      "sha256_after": "462c0478435215d7cdac830380650a80fd4af46bb6d4a8b782df655cd71c1690"
+    },
+    {
+      "source": "src/Language/taiwan/T_HoTextFile.h",
+      "destination": "src/Language/taiwan/T_HoTextFile.h",
+      "sha256_before": "6d9a0307ab6eaef6ae0d23392b022f6a6ff56707fea88e7d5b946e371387d40e",
+      "sha256_after": "58c5f92d8748afb3060616aeaadc8c034799e37edba884e877634c53ad83aa17"
+    },
+    {
+      "source": "src/Language/thai/th_HoTextFile.h",
+      "destination": "src/Language/thai/th_HoTextFile.h",
+      "sha256_before": "cc983ef1f15d8bdb916d7474570061122fbfa2c9457b2d9cf880924aeddcd1c8",
+      "sha256_after": "6cc694e805ad8ad6cc765ff76ad8d68cfc10a7073b37249e13594ea7210d6793"
+    },
+    {
+      "source": "src/Language/thai/th_sinMsg.h",
+      "destination": "src/Language/thai/th_sinMsg.h",
+      "sha256_before": "daafae5a9799f782471ab5eb9b92d4950d27d4b7eb0c08215e8ee144ef4a0b75",
+      "sha256_after": "794c05412c15a730fc72d73fa923ed002ba53d384b26702bd31a48b06bc1cd64"
+    },
+    {
+      "source": "src/Language/veitnam/v_HoTextFile.h",
+      "destination": "src/Language/veitnam/v_HoTextFile.h",
+      "sha256_before": "b9fc26d6958399918833e4c80f36de90efede92680d539daf9d1ff02df50ff81",
+      "sha256_after": "a978947255a30dbd644b3eb3b0214553747744ca65ac8e56f12c76f9cdf7cd2d"
+    },
+    {
+      "source": "src/Language/veitnam/v_sinMsg.h",
+      "destination": "src/Language/veitnam/v_sinMsg.h",
+      "sha256_before": "795aa37cc4e0b6663c1143b4f156440bf2673ea3bcb5c9b59abb675d62871320",
+      "sha256_after": "f28baed8b56df37647b992cd99d4aea81cf8260f9574143cc282a1200e770c3f"
+    },
+    {
+      "source": "src/Park/HoMessageBox.cpp",
+      "destination": "src/Park/HoMessageBox.cpp",
+      "sha256_before": "34e86aabd875d3c52ee50209ad11c0c715cc2d3a79b57af0234df85ca8c98e7c",
+      "sha256_after": "bf5da329276b69e5cb659a19d3a4e6fed77eacf750a803e5214bb87d31bd1fac"
+    },
+    {
+      "source": "src/Server/ClientFuncPos.cpp",
+      "destination": "src/Server/ClientFuncPos.cpp",
+      "sha256_before": "2e0675eee0ca5954fb16f32067c0d51c8636cef398e17aff4bf1e8fda0fbafed",
+      "sha256_after": "7aa91b98741543890dd5ecd28572fe33c6cfbb4a439527347fcd74cdf5817b4f"
+    },
+    {
+      "source": "src/Server/DllServer.cpp",
+      "destination": "src/Server/DllServer.cpp",
+      "sha256_before": "442c7a41d901733028c8294512d0be5670b0c6eac41ec18839603098e5ea3568",
+      "sha256_after": "c89bfc2fd818c943d9a566ff969179440e0fc12108c948b26b7006545d9ab28a"
+    },
+    {
+      "source": "src/Server/OnSever.cpp",
+      "destination": "src/Server/OnSever.cpp",
+      "sha256_before": "0e4ff6f04b7df65d03dec8d5de7c8ecf9880aabb1375ec4588374c082b3a4e20",
+      "sha256_after": "81dfffe1fb1a9456f7765e12260ee670fb77101a42a95bf743d254c595109f20"
+    },
+    {
+      "source": "src/Server/PartySever.cpp",
+      "destination": "src/Server/PartySever.cpp",
+      "sha256_before": "62bf29ff1b028874c5461ad6b79dddbe0de3ec54fbccfe1e86cd8ea8bdcbf1cd",
+      "sha256_after": "95d7fab4d90d28bc6de7da5284cf0f844f58a7de798b4dc5b42c60f58372d61a"
+    },
+    {
+      "source": "src/Server/Svr_Damge.cpp",
+      "destination": "src/Server/Svr_Damge.cpp",
+      "sha256_before": "2bb59a3c21a90ee328b55f7c651f8b0bcda2495d2dcc7c9f3eedeea0bdd12aa5",
+      "sha256_after": "a1967c354cc5b09466d738540df8ef62c3ad82251a352ca7dd8250be2b2502d2"
+    },
+    {
+      "source": "src/Server/database/ServerPersistence.cpp",
+      "destination": "src/Server/database/ServerPersistence.cpp",
+      "sha256_before": "fde84886cfc98675e76abba3dc56f58f005f9d27f6ab05c95fca1c91520c477e",
+      "sha256_after": "2bc8bd490702e6599bb6d522ad4a0d4aadb4d95b8f556760462cde8c0fbb4f04"
+    },
+    {
+      "source": "src/Server/openlive.cpp",
+      "destination": "src/Server/openlive.cpp",
+      "sha256_before": "95c900b3ddc058cc02bb27185691b8e2c539a30058f48b15a8c4e7663f605132",
+      "sha256_after": "481c3d5cfde414aea3b40221432e80cfcad557bd9cb564bcc49f3f771c32cfee"
+    },
+    {
+      "source": "src/Server/svrEventSpawn.cpp",
+      "destination": "src/Server/svrEventSpawn.cpp",
+      "sha256_before": "b2f3cdb86633ed8eed8a92231cbd63abb295bb54539f5e9ff1c635034b001d82",
+      "sha256_after": "c098f11d291ab4789fd18927a6c4e722da834ebff10da7a2537be01b25a9e05b"
+    },
+    {
+      "source": "src/SkillSub.cpp",
+      "destination": "src/game/skills/SkillSub.cpp",
+      "sha256_before": "0eb546165efe84c83998c8edc79a3b231a664da7113aec370837420d764ddeb4",
+      "sha256_after": "74323181709a79be6563049b4b80e8c1f03b42319a212a009ca7ed859e2c638f"
+    },
+    {
+      "source": "src/SkillSub.h",
+      "destination": "src/game/skills/SkillSub.h",
+      "sha256_before": "15aef279657ea2d3d7608e6a93a6dafdd07516cad87ef210204568ae1942a840",
+      "sha256_after": "15aef279657ea2d3d7608e6a93a6dafdd07516cad87ef210204568ae1942a840"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Packet/Packet.cpp",
+      "destination": "src/presentation/audio/voice/Packet/Packet.cpp",
+      "sha256_before": "a8fb44f89897fb8976b267001e1574de2b2d0080d860c3f0671445c905922366",
+      "sha256_after": "8734a9aca6ca119ddf33746d8e7e922984532b47a9786a60e0c9c9feb661a57a"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Packet/Packet.h",
+      "destination": "src/presentation/audio/voice/Packet/Packet.h",
+      "sha256_before": "b3a764efff5ef84abd29aa061e638d79011d867fccfbe33b5bae7298472abefa",
+      "sha256_after": "a471b4afde61d92cb8b5a1c6e0bbf751ee79c365be151ba6b63efb442b126510"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Packet/PacketStruct.h",
+      "destination": "src/presentation/audio/voice/Packet/PacketStruct.h",
+      "sha256_before": "40bf223218f7f45ecdff8e60f1a4e763a05dede1756a4006f1d5e797a599b5fc",
+      "sha256_after": "40bf223218f7f45ecdff8e60f1a4e763a05dede1756a4006f1d5e797a599b5fc"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Process/Process.cpp",
+      "destination": "src/presentation/audio/voice/Process/Process.cpp",
+      "sha256_before": "981177de8ba1d7588269ce986af69fd691958a457f2a0427eff552575a383d6a",
+      "sha256_after": "a62752e10cf05d35a164a28d7fadb71f010153435a6f45fcae0785fbbd6ec61b"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Process/Process.h",
+      "destination": "src/presentation/audio/voice/Process/Process.h",
+      "sha256_before": "3e3f7f417f8f11de9d5825d15d82ce6d1b0a314c7f818cc5ee76de3d338e75e3",
+      "sha256_after": "3e3f7f417f8f11de9d5825d15d82ce6d1b0a314c7f818cc5ee76de3d338e75e3"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Util.cpp",
+      "destination": "src/presentation/audio/voice/Util.cpp",
+      "sha256_before": "52c5fe97e4dc3472720a62a31ac36baceca5afac3e6b21fbc09d5ec9ca5766e4",
+      "sha256_after": "86b90508054b5d60f60ad6b8b68689794ff392665c3f33a467b3dc0be26a8cf6"
+    },
+    {
+      "source": "src/TJBOY/Ygy/Util.h",
+      "destination": "src/presentation/audio/voice/Util.h",
+      "sha256_before": "7be4ffb86f7728a945da829c7c1061674b75fa892d0ece3ddef4976a6f6cdc95",
+      "sha256_after": "7be4ffb86f7728a945da829c7c1061674b75fa892d0ece3ddef4976a6f6cdc95"
+    },
+    {
+      "source": "src/TJBOY/Ygy/YgyHeader.h",
+      "destination": "src/presentation/audio/voice/YgyHeader.h",
+      "sha256_before": "49ebe5ecf4f1b50d8d4774764afcb7413357a6b28dd1160e9bb7d760c8040f0e",
+      "sha256_after": "390f06043c274f54b56ebca61199db2d52287782e8baf976326d495c480675c2"
+    },
+    {
+      "source": "src/TJBOY/Ygy/memmap/memmap.cpp",
+      "destination": "src/presentation/audio/voice/memmap/memmap.cpp",
+      "sha256_before": "d79b2d3d171322311073cef8b17256b0fd7717f0acd2a1693b9c32603a6482af",
+      "sha256_after": "59b80d9ac75eeababc58656942334d70289a9a56ac5cb851ffbea36abedcac6e"
+    },
+    {
+      "source": "src/TJBOY/Ygy/memmap/memmap.h",
+      "destination": "src/presentation/audio/voice/memmap/memmap.h",
+      "sha256_before": "8c3798f529e575cee2c5a63bba83882c53e8fc7dfeab404e76c3cf30bd2b70c4",
+      "sha256_after": "8c3798f529e575cee2c5a63bba83882c53e8fc7dfeab404e76c3cf30bd2b70c4"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/BMPsmooth.cpp",
+      "destination": "src/game/social/clan/BMPsmooth.cpp",
+      "sha256_before": "33384ebcbd8253262424181d3e505768662a34b27ec7172ebe54f825a58fa1fb",
+      "sha256_after": "9cea432ae27396ec3b8d7fe01dbb86fcc4a0ed4a4e26a1649ca6810b080c99d9"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/BMPsmooth.h",
+      "destination": "src/game/social/clan/BMPsmooth.h",
+      "sha256_before": "08c29b9aa255b60d3fe1b35aae8f0fe4dd414c72d4b7728cd3906f99ae60e2f4",
+      "sha256_after": "08c29b9aa255b60d3fe1b35aae8f0fe4dd414c72d4b7728cd3906f99ae60e2f4"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/GuideHelp.cpp",
+      "destination": "src/game/social/clan/GuideHelp.cpp",
+      "sha256_before": "ccbe90755a03cf94ce81698cd6773f35512efcab38b069714959ea4d0640404b",
+      "sha256_after": "523fd8873b59cb6bfc9e407f74861de23c74e8a49f2e5df6ed6660b947821986"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/GuideHelp.h",
+      "destination": "src/game/social/clan/GuideHelp.h",
+      "sha256_before": "68fd8084ea9c7b167c2897ce6a99300e448f7ff6e302634bffc390b3b739f9cb",
+      "sha256_after": "261782a6273fde4b2c965df660916a88a9e3886fb9ae6d1bb74446e7c1c5c506"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/Help.cpp",
+      "destination": "src/game/social/clan/Help.cpp",
+      "sha256_before": "a283b84e81c72a01f69caf0dfa29284175fdc4c3e39edf6281b86c86cf16af21",
+      "sha256_after": "fc8ec64a503336463c7471dec4a986cdff086125250b3d7913141b568eba1a98"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/Help.h",
+      "destination": "src/game/social/clan/Help.h",
+      "sha256_before": "ec418cffe41f87ef4755519448e2faf13891c5a04c9e97b793dc4f0f7fac548e",
+      "sha256_after": "46ba5e3b61314b8a0ea809bee9cd25c2f77b5c873ca9101e9aaa5f1fb6f98f47"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_CJoin.cpp",
+      "destination": "src/game/social/clan/cE_CJoin.cpp",
+      "sha256_before": "ccf71d912a878bfd8bd0b53b7ec193f4efd218f2f2cea25b7224329ed5429707",
+      "sha256_after": "b60f8e186fcdc56f1966c8b4778100495a142ce145110ce274ad4346f46e6c40"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_CJoin.h",
+      "destination": "src/game/social/clan/cE_CJoin.h",
+      "sha256_before": "cf2fe7f4ce753688149d99d08d5d46b7239aab2a64ceb548592239be3748246d",
+      "sha256_after": "6188ba1a74b751eafa95d6acf44ec245c7fe2497103473cbb8fc3a63691aeec3"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_CViewClanInfo.cpp",
+      "destination": "src/game/social/clan/cE_CViewClanInfo.cpp",
+      "sha256_before": "65b6739cdf81bb07f3dc16f89730fdd904653c834f1cb777c073fcf4ed23870a",
+      "sha256_after": "eac7393de143f3a2fe68d6cecce31396a3bb3ddb3f4ab9a921d46ea82d7fd559"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_CViewClanInfo.h",
+      "destination": "src/game/social/clan/cE_CViewClanInfo.h",
+      "sha256_before": "1f33b6f9c94948842b03fcb39a0bb71d7a40da5e3700edb8ee6204dc447d8875",
+      "sha256_after": "5dacdb239dfa6adfcaef29a35cbbd879b9660659e61b26156e366d28221bb955"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_Cmake.cpp",
+      "destination": "src/game/social/clan/cE_Cmake.cpp",
+      "sha256_before": "94a90736b189ba809e0e1546534e1c30ff66c2875af6888cb5002a4cfdfb262c",
+      "sha256_after": "07648fc7075f81d6f8d99a7da985e445aad8e41b9acc445a2a408411ad9ceb06"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_Cmake.h",
+      "destination": "src/game/social/clan/cE_Cmake.h",
+      "sha256_before": "24f960a8f279e171670e411d82476a2bcae9295e7777974e80ecb98df231b9da",
+      "sha256_after": "9388a49caa0ebc6523da7140ee459347acea442d86ba209cac87cc7e9a984dab"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_Notice.cpp",
+      "destination": "src/game/social/clan/cE_Notice.cpp",
+      "sha256_before": "d923fd752c9fa1c26c4091c9ca011de9b144bfe7155c801c0bea2c2de9c6ef4d",
+      "sha256_after": "bf444390a70162fb849024825cf50a81b9cd7aa1079ffd1b1600a4b277ce8bc8"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_Notice.h",
+      "destination": "src/game/social/clan/cE_Notice.h",
+      "sha256_before": "e97cfc354d08212ae21c00256db296e5ad32f845e01fe13cb034db0b7c06be0c",
+      "sha256_after": "656c061f6724f345d7e5d65fb06827e1890514a5b80de711f66172f9ed63aacc"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_Updatecldata.cpp",
+      "destination": "src/game/social/clan/cE_Updatecldata.cpp",
+      "sha256_before": "c0a160f38d2ed2a5adead6d57d27d00ef6c0caf0aaca6f0a1ba845ad79c80fa9",
+      "sha256_after": "508f2d9ecb1b5df98b496fcd24cc320aba3d30417e84f60c76d462b9ee36f8aa"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_Updatecldata.h",
+      "destination": "src/game/social/clan/cE_Updatecldata.h",
+      "sha256_before": "e90308ab3680cc095538f9c4cc05a2b75b078d3979ac85000c44b43a7a425409",
+      "sha256_after": "e90308ab3680cc095538f9c4cc05a2b75b078d3979ac85000c44b43a7a425409"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_chatlist.cpp",
+      "destination": "src/game/social/clan/cE_chatlist.cpp",
+      "sha256_before": "6ca1fae11276c02266627b19c1e3d222449d582323f46ea878f440700c7de824",
+      "sha256_after": "d4d3cac98a26a3b9787db95f43f693a50abf55eebf7458cafbd248ecb723e277"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_chatlist.h",
+      "destination": "src/game/social/clan/cE_chatlist.h",
+      "sha256_before": "294fa15f37649905968ad52915354018fdb68145e488e5acfdbbd32877731ae8",
+      "sha256_after": "d975bb9c7c87ce85fe2ef2a88832bdc174968892a2223421f3397cb649b3f265"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_chip.cpp",
+      "destination": "src/game/social/clan/cE_chip.cpp",
+      "sha256_before": "daff0ae5eee19f4d5483402d397a711fcd2eae927bfcca8ff49a0790d93a648d",
+      "sha256_after": "88caeef1d638f51ab61f84bba3ee187c817881afb37b874437212977b205fe87"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_chip.h",
+      "destination": "src/game/social/clan/cE_chip.h",
+      "sha256_before": "b87e20ebbc570dbdc057f98a79eba363eb7940ba50cd125fd4fea1f7823d2c8b",
+      "sha256_after": "d84212e79207d8247c360754f84148a861f802255781e2b327dd251d7d6a8709"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_deletecha.cpp",
+      "destination": "src/game/social/clan/cE_deletecha.cpp",
+      "sha256_before": "52df2e6a6bfbbb0c8bc85aafb0343218671d6601dffa8ee324130dd8fefa2a00",
+      "sha256_after": "0cddcba30eebcd6edc5efbe78f07b17a94fed8a86e679f974872a5d5afde60de"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_deletecha.h",
+      "destination": "src/game/social/clan/cE_deletecha.h",
+      "sha256_before": "a42960dde4ccf40226ebd130e6a705740af12ce28b9720b125c739f8f68e6f1c",
+      "sha256_after": "6ba71db09a4f4918dc7bb31bc2530106a4063cda58aaa4c994f49af67a9ba7b7"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_isclanmember.cpp",
+      "destination": "src/game/social/clan/cE_isclanmember.cpp",
+      "sha256_before": "6361a4b8ddc369e33c312314b4f2993322493900763cb5ed1e14c6c4a051dc28",
+      "sha256_after": "91c380c9c2f8930ae110a3d6563bcf8c862e3b6186fd3704fdceec73f01b0343"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_isclanmember.h",
+      "destination": "src/game/social/clan/cE_isclanmember.h",
+      "sha256_before": "9e55bb6951a98f7c67184a9b197d4676f6afa870f08f5f7ab3771327f78202b3",
+      "sha256_after": "b062f1ab711bc42ac3fd85a4b65a010ac4256eacb9a70fdd4091b8c12944fae4"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_nouser.cpp",
+      "destination": "src/game/social/clan/cE_nouser.cpp",
+      "sha256_before": "0621f5656b3c781b6a4e89527deafd0347d0627dbe69bd45e6f2ca0fe8d919f3",
+      "sha256_after": "d073cadaf4db695e2f46f5de5bb54dd840b92e46c179a600aaff75662cd336ec"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_nouser.h",
+      "destination": "src/game/social/clan/cE_nouser.h",
+      "sha256_before": "05985160da5a72187d468042900b1e9755f8440849c86dd99bee5ac229c0d1d9",
+      "sha256_after": "adcc05d8e6e3c423d0be900e82540124b9c1fecfc08b7db2ea29ed7220d579b5"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_report.cpp",
+      "destination": "src/game/social/clan/cE_report.cpp",
+      "sha256_before": "617755408f1ffec0d789f7cd84ef50aa924921d8e26f808e98f4a4baa1e842ad",
+      "sha256_after": "42d4e58f374b53ac07a0a7e90035df4a88e60ababdfe6cc1f6be8e37ca3c3fa8"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_report.h",
+      "destination": "src/game/social/clan/cE_report.h",
+      "sha256_before": "fd450b5e2d3b89f2fbe1d660961fbdc7179cdb86f83f1063efc045bbae68f95c",
+      "sha256_after": "25ece53375039889b758ce6e1192dcee3a99451c5f1173a04bc005a45b56bee9"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_user.cpp",
+      "destination": "src/game/social/clan/cE_user.cpp",
+      "sha256_before": "53e593ff2886e1626cc300763b54594767d0a1c715a6804f3240eb5d67282ffe",
+      "sha256_after": "4ad61ed8558bdc955f57b383027387ffbb4f41545c2f5cd9761d571934c17ee4"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/cE_user.h",
+      "destination": "src/game/social/clan/cE_user.h",
+      "sha256_before": "75f6e85e6c075b13d58e0f806272eb23a498af66148baaad0488c92e82521380",
+      "sha256_after": "17634949aff7971a4c51a71a748fbec124e5385c7fe9f1c9ebb2900191998a1f"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/clan_Enti.cpp",
+      "destination": "src/game/social/clan/clan_Enti.cpp",
+      "sha256_before": "4244d60b2f9eea76e25a2846a2621314875868fc0c7c7da391184b142c2adae9",
+      "sha256_after": "a42991c33037524df6b63d69f0bd2b9306610765985d8fd0153e11464c08814f"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/clan_Enti.h",
+      "destination": "src/game/social/clan/clan_Enti.h",
+      "sha256_before": "5b09140bcc69b40b1d9524d9a42a57e2fb7d01e54bbcc3fa83a9acec60cd6088",
+      "sha256_after": "5b09140bcc69b40b1d9524d9a42a57e2fb7d01e54bbcc3fa83a9acec60cd6088"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/tjScroll.cpp",
+      "destination": "src/game/social/clan/tjScroll.cpp",
+      "sha256_before": "6d4b6e701c2aa7e5de64a9db2ea68567287703c28a6c79eb0ada86dd3e87330c",
+      "sha256_after": "9f598ba3b8bebae4376ac85f41c9649d4af3d4f9ac522c78f99abe37f4b7a415"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/tjScroll.h",
+      "destination": "src/game/social/clan/tjScroll.h",
+      "sha256_before": "9d457f06403a2b95916eb50f3c1e2f9b525f29a5920d0f3bfc12f8daf7560679",
+      "sha256_after": "9d457f06403a2b95916eb50f3c1e2f9b525f29a5920d0f3bfc12f8daf7560679"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/tjclan.cpp",
+      "destination": "src/game/social/clan/tjclan.cpp",
+      "sha256_before": "2726f2f758fffb8a69660340c485eafd9391fc5b7c24168f24771ceccc2f1b07",
+      "sha256_after": "3b8a6f81192c80a2d549a2728a8ea33d27b35044ba0a6283fd84b0b370638aea"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/tjclan.h",
+      "destination": "src/game/social/clan/tjclan.h",
+      "sha256_before": "3cd241c6b5e7ede1d8a99e4c71a10a0f7db9b651a59b426e6c15f84847300493",
+      "sha256_after": "3cd241c6b5e7ede1d8a99e4c71a10a0f7db9b651a59b426e6c15f84847300493"
+    },
+    {
+      "source": "src/TJBOY/clanmenu/tjclanDEF.h",
+      "destination": "src/game/social/clan/tjclanDEF.h",
+      "sha256_before": "92bd69db0da8f6992aa1c93915f98fd55f84bfbf219c650ee72c50d4e55623e9",
+      "sha256_after": "92bd69db0da8f6992aa1c93915f98fd55f84bfbf219c650ee72c50d4e55623e9"
+    },
+    {
+      "source": "src/TJBOY/isaocheck/auth.cpp",
+      "destination": "src/game/social/clan/services/auth.cpp",
+      "sha256_before": "2e530c43ce37dc70b89ee721a094804a1a2ad31b84f8571c6e082e63b8d39505",
+      "sha256_after": "83ea77155af0098053143d7198b472b559cb1eca24ff51fe806eb46b37829f69"
+    },
+    {
+      "source": "src/TJBOY/isaocheck/auth.h",
+      "destination": "src/game/social/clan/services/auth.h",
+      "sha256_before": "bed99e12a0589cb31980b23fcfa999a737df6acacdc8fb1d866ad1a34aacdd92",
+      "sha256_after": "775c26dc9be7a4ca8c1678eef18eda85abe47f33b7f0093003e08023597df59c"
+    },
+    {
+      "source": "src/TJBOY/isaocheck/isaocheck.cpp",
+      "destination": "src/game/social/clan/services/isaocheck.cpp",
+      "sha256_before": "2cd1641c99f06ad36cd6e66843f8a9d8c6fa04aa6b5d98d64f8970b71e5d8b3e",
+      "sha256_after": "b057c1b6f93c9e92c3080f2d8ba2572c258322bfaa53c83b0a54891bc2250ec7"
+    },
+    {
+      "source": "src/TJBOY/isaocheck/isaocheck.h",
+      "destination": "src/game/social/clan/services/isaocheck.h",
+      "sha256_before": "5326509c8f33ffd1f3cfd246fcccbcb4d234e3a56d6fcaadcb4c6baa6a0d6838",
+      "sha256_after": "6fb28986a6fd811feb3ec12ddb6021edd273297507b4568a323a40876db22964"
+    },
+    {
+      "source": "src/TJBOY/park/MicVolume.cpp",
+      "destination": "src/presentation/audio/voice/MicVolume.cpp",
+      "sha256_before": "7f1606ea9560e384d79df048d84f8b96b6679059b844686c8f6aff655f00d917",
+      "sha256_after": "7499f7d4c2009e96dd42ee5b29fe6642e2234806c46fa5468586fa6478fff940"
+    },
+    {
+      "source": "src/TJBOY/park/MicVolume.h",
+      "destination": "src/presentation/audio/voice/MicVolume.h",
+      "sha256_before": "9cec9d77bd86beab2cdbc6557dfe99dd6786d5ea34c98fe95d6625adb10b5388",
+      "sha256_after": "9cec9d77bd86beab2cdbc6557dfe99dd6786d5ea34c98fe95d6625adb10b5388"
+    },
+    {
+      "source": "src/TJBOY/park/ParkDXPlayer.cpp",
+      "destination": "src/presentation/media/ParkDXPlayer.cpp",
+      "sha256_before": "775ddb6ba0d3af5be894a22f779ee8ab4eba812dc806ce4c40cfa24d8b11560e",
+      "sha256_after": "c86bd9a68cbaa6dcff7525fb1e78fe80aca47c793a9314d8710af6352b2ccd92"
+    },
+    {
+      "source": "src/TJBOY/park/ParkDXPlayer.h",
+      "destination": "src/presentation/media/ParkDXPlayer.h",
+      "sha256_before": "a2615508107588758f0c365a29c7f4c0ce5908f1345bc34981fc8f595efeac40",
+      "sha256_after": "a2615508107588758f0c365a29c7f4c0ce5908f1345bc34981fc8f595efeac40"
+    },
+    {
+      "source": "src/app/WinMain.cpp",
+      "destination": "src/app/WinMain.cpp",
+      "sha256_before": "630435d2ba3bb713ca35ea98196fd5a1c9f05088711e61ab3ebb3fb9bce3ff36",
+      "sha256_after": "50f790afd49c2f4ad7a393749e82a58c2d6cdde379506ee936e8416a3d8e39e7"
+    },
+    {
+      "source": "src/app/WorldPresentation.cpp",
+      "destination": "src/app/WorldPresentation.cpp",
+      "sha256_before": "9ac1db294517dc918dc997b2929f384f9ac8c3c1a53ce4b9e018ab9b47836ed9",
+      "sha256_after": "66b3eb6754d1f695c29bb0312634b051dcdb15a518ad7d2eb823eaf66bdead2a"
+    },
+    {
+      "source": "src/character.cpp",
+      "destination": "src/game/actors/character.cpp",
+      "sha256_before": "c5c5956c039076faa2d7f29205c976b09404834b2744b642bd835a87ea4e7c13",
+      "sha256_after": "aed3c83b11f3a31864ea34973497c9f6cf9f60b749a4d07965b8d4bb4515f50f"
+    },
+    {
+      "source": "src/character.h",
+      "destination": "src/game/actors/character.h",
+      "sha256_before": "7d18cb68b306fc237dc6bfd5ea128472271390089b4260871a84c9c4146d72bf",
+      "sha256_after": "7d18cb68b306fc237dc6bfd5ea128472271390089b4260871a84c9c4146d72bf"
+    },
+    {
+      "source": "src/effectsnd.cpp",
+      "destination": "src/effectsnd.cpp",
+      "sha256_before": "4dfcaaa7103de8464a56ea7bed030b459ac71cd10dd401c6d606d4db34d24b84",
+      "sha256_after": "34f52c82ff6ef4a18ce144b329edf0b6a09e308d06246540ed250fee7817385c"
+    },
+    {
+      "source": "src/field.cpp",
+      "destination": "src/game/world/field.cpp",
+      "sha256_before": "e780cf58e5c08c429a2b8ffe384f93c54eeba7ae40772be8e36016d3f2abd228",
+      "sha256_after": "096eeb89614c167a2c9d785e3dbcae2223a05973dd996cfce88cfb7edf5b1fb4"
+    },
+    {
+      "source": "src/field.h",
+      "destination": "src/game/world/field.h",
+      "sha256_before": "30c31b91211e8f9345cc38f2d20c0566ecb51d3e7f86868c0dfe6d16840088c7",
+      "sha256_after": "30c31b91211e8f9345cc38f2d20c0566ecb51d3e7f86868c0dfe6d16840088c7"
+    },
+    {
+      "source": "src/fileread.cpp",
+      "destination": "src/fileread.cpp",
+      "sha256_before": "357bcfced3ba2d4d832f193b95539c8ab725432d9e24c7d12d5e842a6842c282",
+      "sha256_after": "168269c1882a12ddeb1ab529a3da55905622dc22fa4ffa6a4ccc77a1b518b4b9"
+    },
+    {
+      "source": "src/netplay.cpp",
+      "destination": "src/netplay.cpp",
+      "sha256_before": "ec523b0b5489cdb135cfce995d6b608adedfe22a481aa7f2800186d38827d66c",
+      "sha256_after": "cfe0c870ac1789005c4eb5ccb896485b9e305afe038daa8b4c42ec557b30d46b"
+    },
+    {
+      "source": "src/pbackground.cpp",
+      "destination": "src/pbackground.cpp",
+      "sha256_before": "391c0205ec64e0290bd8f2693a4e8ccf707d003995dd90d8572efacb50473dd3",
+      "sha256_after": "65f0213318fcd9510d9f92a7cb7d653023575d209f8e94bff15eafa08b5058e3"
+    },
+    {
+      "source": "src/playmain.cpp",
+      "destination": "src/playmain.cpp",
+      "sha256_before": "66e49c5d708fe9822e7c0e694e8bf57d005f6fb7815f9d8a2f3eb48841a9bf14",
+      "sha256_after": "851f692ce9c1caeb4b5b244fa0d2c6b9c762cca392e15900343a00ff99c21491"
+    },
+    {
+      "source": "src/playsub.cpp",
+      "destination": "src/playsub.cpp",
+      "sha256_before": "17e6bd4e81ce78e9fd1247e38f1b7803bc44e278a3565fe60d565da888b8d2ad",
+      "sha256_after": "a200efbb26fc3a905a8a3318ffc363a0e5dd0adddce35e0038e316329988825a"
+    },
+    {
+      "source": "src/presentation/ui/GameHud.cpp",
+      "destination": "src/presentation/ui/GameHud.cpp",
+      "sha256_before": "48437dae5f34e4aa0a8389a03677e2259f77218a761921a7f83fb5d9a0fb6bb1",
+      "sha256_after": "a16d9814e4c7a170ea09b6f9cf76fe662aac428368a6f7c8ba0c3fbbb9523d6c"
+    },
+    {
+      "source": "src/record.cpp",
+      "destination": "src/record.cpp",
+      "sha256_before": "e8bdbf6469fc0e591faedc3857029df6d48eb6ea2e50a5a5c88a16ba31b9b9cd",
+      "sha256_after": "cec0a35634f99bcf8b241f0a912d84f250f6212cfb909d37772527ffb5ba6406"
+    },
+    {
+      "source": "src/serialization/LegacyRecordData.cpp",
+      "destination": "src/serialization/LegacyRecordData.cpp",
+      "sha256_before": "8f8edbce70bf527392e05557579f5338b6eaa0ff6a9a7e17546d5c638c6ddcc7",
+      "sha256_after": "293d09b5b805272a8c6905863dd463440ab77e9e2a5cf4b7a6c510e5f03a7738"
+    },
+    {
+      "source": "src/sinbaram/AssaEffect.cpp",
+      "destination": "src/presentation/effects/AssaEffect.cpp",
+      "sha256_before": "e258e0d4f16c1da2a9105f24da7917873539d4e4f0e3ca61fbf940153ebc35f8",
+      "sha256_after": "c5b772c1f115db1a3b621070d792a07182209c4e7608bb89e390f0085661533d"
+    },
+    {
+      "source": "src/sinbaram/AssaEffect.h",
+      "destination": "src/presentation/effects/AssaEffect.h",
+      "sha256_before": "bf57baf45994bd01c8bdccf28b07b8298e6034815f57f7660ea80d6487838795",
+      "sha256_after": "bf57baf45994bd01c8bdccf28b07b8298e6034815f57f7660ea80d6487838795"
+    },
+    {
+      "source": "src/sinbaram/AssaParticle7.cpp",
+      "destination": "src/presentation/effects/AssaParticle7.cpp",
+      "sha256_before": "0bb8dba80fcd304a1f162e99f80ab38d388e300632074d160f17a9b6094ebf64",
+      "sha256_after": "4e1cd906d510316f3cd86e0bac5de4df91738b2785e336ff112c20cadd2b3d62"
+    },
+    {
+      "source": "src/sinbaram/AssaParticle7.h",
+      "destination": "src/presentation/effects/AssaParticle7.h",
+      "sha256_before": "8effb1be003e1578fb7bc8e2eb2cbcbbaa89b4aa1267a9c8f10aa6c426afe066",
+      "sha256_after": "8effb1be003e1578fb7bc8e2eb2cbcbbaa89b4aa1267a9c8f10aa6c426afe066"
+    },
+    {
+      "source": "src/sinbaram/AssaTestParticle.cpp",
+      "destination": "src/presentation/effects/AssaTestParticle.cpp",
+      "sha256_before": "80de677eb5dc21f7592600c5938a3adc88bfa90ed50a19f6ad05f89b968df177",
+      "sha256_after": "6e44a7bdf54ae37ef71216a18f511ef08d19a2b6988f40b6a4930c4e412fdfbc"
+    },
+    {
+      "source": "src/sinbaram/AssaTestParticle.h",
+      "destination": "src/presentation/effects/AssaTestParticle.h",
+      "sha256_before": "7b361f0ddebe66152516f93dde9b37caaece1fc52ccaa1256eaa541f5e39d813",
+      "sha256_after": "7b361f0ddebe66152516f93dde9b37caaece1fc52ccaa1256eaa541f5e39d813"
+    },
+    {
+      "source": "src/sinbaram/AssaUtil.cpp",
+      "destination": "src/presentation/effects/AssaUtil.cpp",
+      "sha256_before": "aef4a4fd4d26ae72c631e1572736aefaf0b50295da589ba8b9e8643a24d6d394",
+      "sha256_after": "be41e6994b0853cd9e22700d26fcd29ea7a00c53396af5da11e9f15af5e14d9d"
+    },
+    {
+      "source": "src/sinbaram/AssaUtil.h",
+      "destination": "src/presentation/effects/AssaUtil.h",
+      "sha256_before": "6f99304b0d35bad05e5e96067d98438f008ecf171980254ce83ee97573f6d92f",
+      "sha256_after": "6f99304b0d35bad05e5e96067d98438f008ecf171980254ce83ee97573f6d92f"
+    },
+    {
+      "source": "src/sinbaram/HaPremiumItem.cpp",
+      "destination": "src/game/items/HaPremiumItem.cpp",
+      "sha256_before": "bd606c0a3cd74f1062b86a24da22116cf0c03efe171867d335ef90790e4820b3",
+      "sha256_after": "296b27847b2d3f092b08247ec7c1def10c76287d609f3452a144ddab1abc5659"
+    },
+    {
+      "source": "src/sinbaram/HaPremiumItem.h",
+      "destination": "src/game/items/HaPremiumItem.h",
+      "sha256_before": "2203a8933a79880e886698c77fad2fde449c313949f53c5aa4e9ce286136348b",
+      "sha256_after": "2203a8933a79880e886698c77fad2fde449c313949f53c5aa4e9ce286136348b"
+    },
+    {
+      "source": "src/sinbaram/HaQuest.cpp",
+      "destination": "src/game/quests/HaQuest.cpp",
+      "sha256_before": "4edaa668e225826211e3e6765b91599212234744cc7bd3ebf0a055be1fe2b5ab",
+      "sha256_after": "a935aea59bb4938ecee46af607123842ba47b0b8124fb27e159eb61b2c8edbf3"
+    },
+    {
+      "source": "src/sinbaram/HaQuest.h",
+      "destination": "src/game/quests/HaQuest.h",
+      "sha256_before": "e4b33aab94663def2d910fc35e7c0a3a835420e1217aa216cf9c18ca2379fcb5",
+      "sha256_after": "e4b33aab94663def2d910fc35e7c0a3a835420e1217aa216cf9c18ca2379fcb5"
+    },
+    {
+      "source": "src/sinbaram/HaQuestBoard.h",
+      "destination": "src/game/quests/HaQuestBoard.h",
+      "sha256_before": "470ee82a90a5134358d4230ce76c944e5095196ae5c0989de92a9bc4fceb5d4c",
+      "sha256_after": "470ee82a90a5134358d4230ce76c944e5095196ae5c0989de92a9bc4fceb5d4c"
+    },
+    {
+      "source": "src/sinbaram/SkillFunction/Morayion.cpp",
+      "destination": "src/game/skills/handlers/Morayion.cpp",
+      "sha256_before": "2effd7765fa09341db8be64446c8036342400f0e3e8073a322fbda9f2ae5204e",
+      "sha256_after": "28d291536d132a18951218555bf5824e771e82a7b8b6e57e3ab7938b37c1e2b6"
+    },
+    {
+      "source": "src/sinbaram/SkillFunction/Morayion.h",
+      "destination": "src/game/skills/handlers/Morayion.h",
+      "sha256_before": "21049ecd010940fd66bd40342aae1f5071fbc0264d462679a5d5e48389bcd326",
+      "sha256_after": "21049ecd010940fd66bd40342aae1f5071fbc0264d462679a5d5e48389bcd326"
+    },
+    {
+      "source": "src/sinbaram/SkillFunction/Tempskron.cpp",
+      "destination": "src/game/skills/handlers/Tempskron.cpp",
+      "sha256_before": "41c8bbe2c553371c95a642eec1901594d15d0ebed3d34adb51919ebdd2fc6100",
+      "sha256_after": "8846b2c8184f43309a7ba70e007d5ed5bc4811fcdd0bc811618c7da4a31f4f93"
+    },
+    {
+      "source": "src/sinbaram/SkillFunction/Tempskron.h",
+      "destination": "src/game/skills/handlers/Tempskron.h",
+      "sha256_before": "c96bd1193aa6e7c48366d2850930aaa464cf61fd0f6110262b835d6bd655a649",
+      "sha256_after": "c96bd1193aa6e7c48366d2850930aaa464cf61fd0f6110262b835d6bd655a649"
+    },
+    {
+      "source": "src/sinbaram/YameEffect.cpp",
+      "destination": "src/presentation/effects/YameEffect.cpp",
+      "sha256_before": "28c0929ef07a4b1c1d318ed88c8878feb5b8dd5a4e865814f10eee74835d9393",
+      "sha256_after": "b87932ed4bc56452b3040eb8214ef127b6320258f70474d330e5480d3fdce2d9"
+    },
+    {
+      "source": "src/sinbaram/YameEffect.h",
+      "destination": "src/presentation/effects/YameEffect.h",
+      "sha256_before": "c9679495199c728f31a69596f66411fed7f3dd5d11e6242d36f2a5ec475d572e",
+      "sha256_after": "c9679495199c728f31a69596f66411fed7f3dd5d11e6242d36f2a5ec475d572e"
+    },
+    {
+      "source": "src/sinbaram/amstream.h",
+      "destination": "src/presentation/media/amstream.h",
+      "sha256_before": "b33fc6d868779dc3a8d936c4c8b1392a809e8b5c634bc18e4b8120925680130e",
+      "sha256_after": "b33fc6d868779dc3a8d936c4c8b1392a809e8b5c634bc18e4b8120925680130e"
+    },
+    {
+      "source": "src/sinbaram/sin3D.cpp",
+      "destination": "src/presentation/effects/sin3D.cpp",
+      "sha256_before": "e54e59ba3bf09ba9becd81da19632be9d83b38bb8eb543f3cdd23f5ed072c0eb",
+      "sha256_after": "5276da6782fe86acc735615797c9d26b3992bf3f0c8f188995b897293d4f19b3"
+    },
+    {
+      "source": "src/sinbaram/sin3D.h",
+      "destination": "src/presentation/effects/sin3D.h",
+      "sha256_before": "e23cd260c8ddc46c8d49f819a1445e84736128fb63effe7e547eb77e5057d353",
+      "sha256_after": "e23cd260c8ddc46c8d49f819a1445e84736128fb63effe7e547eb77e5057d353"
+    },
+    {
+      "source": "src/sinbaram/sinAssaParticle.cpp",
+      "destination": "src/presentation/effects/sinAssaParticle.cpp",
+      "sha256_before": "dbcaf8bb0d096564df03e2033c3c7108f6ce9b535a945bf13d7443300d5b04d7",
+      "sha256_after": "7f051df29c184e443d498649ca1642f877126e6e0ffccd1a072af38fda315e19"
+    },
+    {
+      "source": "src/sinbaram/sinAssaParticle.h",
+      "destination": "src/presentation/effects/sinAssaParticle.h",
+      "sha256_before": "a3fdb650beb4285212ca058f74b06f3fe53240f3662dc1ec628ef4abd3d78fa1",
+      "sha256_after": "a3fdb650beb4285212ca058f74b06f3fe53240f3662dc1ec628ef4abd3d78fa1"
+    },
+    {
+      "source": "src/sinbaram/sinAssaSkillEffect.cpp",
+      "destination": "src/presentation/effects/sinAssaSkillEffect.cpp",
+      "sha256_before": "b7029129d446c8c2c41d267cac1b26317efc4c40f907f47838f43bbcd7c87f8b",
+      "sha256_after": "70dad0156c51140519f0b0d86608db5266291f4e7df20bdf4d289e1fc5994813"
+    },
+    {
+      "source": "src/sinbaram/sinAssaSkillEffect.h",
+      "destination": "src/presentation/effects/sinAssaSkillEffect.h",
+      "sha256_before": "650d04c52d5b26be92c6b0a60e9807baa259d29796f5ace68b8d12adca600b28",
+      "sha256_after": "650d04c52d5b26be92c6b0a60e9807baa259d29796f5ace68b8d12adca600b28"
+    },
+    {
+      "source": "src/sinbaram/sinCharStatus.cpp",
+      "destination": "src/game/actors/sinCharStatus.cpp",
+      "sha256_before": "6c5307170f124bb02cb32826f673fa191b5a6e0a0598dd65cccf4fde1aa10d6c",
+      "sha256_after": "0a3b8103d3345f74140c21664b20fd3ec097d5effd2276189a830b423269f88d"
+    },
+    {
+      "source": "src/sinbaram/sinCharStatus.h",
+      "destination": "src/game/actors/sinCharStatus.h",
+      "sha256_before": "a1f1ba765618babe6767994d88d51181211882a5fdf25febdc9b4dedb5850369",
+      "sha256_after": "a1f1ba765618babe6767994d88d51181211882a5fdf25febdc9b4dedb5850369"
+    },
+    {
+      "source": "src/sinbaram/sinCraftItem_Client.h",
+      "destination": "src/game/items/sinCraftItem_Client.h",
+      "sha256_before": "b226c75d4cb6912eb5858f875f35901972e6eef348ec54af860ca4d47b148255",
+      "sha256_after": "b226c75d4cb6912eb5858f875f35901972e6eef348ec54af860ca4d47b148255"
+    },
+    {
+      "source": "src/sinbaram/sinCraftItem_Server.h",
+      "destination": "src/game/items/sinCraftItem_Server.h",
+      "sha256_before": "955bb87a14ff782b4d25163af618c56c154ae9a246870d17a1fc1e1d30a24d06",
+      "sha256_after": "955bb87a14ff782b4d25163af618c56c154ae9a246870d17a1fc1e1d30a24d06"
+    },
+    {
+      "source": "src/sinbaram/sinEffect.cpp",
+      "destination": "src/presentation/effects/sinEffect.cpp",
+      "sha256_before": "3606d8eae2370fa1d55fecdec4e96f56079554ed57345ef8302c0d5b37c79bca",
+      "sha256_after": "9160164ad9aa9f12cbbac89c5a0cda838ddd35f9775690949abbbaf5d9af5970"
+    },
+    {
+      "source": "src/sinbaram/sinEffect.h",
+      "destination": "src/presentation/effects/sinEffect.h",
+      "sha256_before": "e535c588e4abb451fc2655d81a99e0adeefe254cbe9d597d1e6cce9b112dc0e5",
+      "sha256_after": "e535c588e4abb451fc2655d81a99e0adeefe254cbe9d597d1e6cce9b112dc0e5"
+    },
+    {
+      "source": "src/sinbaram/sinEffect2.cpp",
+      "destination": "src/presentation/effects/sinEffect2.cpp",
+      "sha256_before": "839773fc0cb4332421af274554cd513d50131c57e6f1eb7982c9755a38f16ef7",
+      "sha256_after": "8217e72d16163391a6b85bafc66d74898dccf12c60fbfbb124ee13e4e286f527"
+    },
+    {
+      "source": "src/sinbaram/sinEffect2.h",
+      "destination": "src/presentation/effects/sinEffect2.h",
+      "sha256_before": "45eacc72b075aa746fb679e57fed13e9e82db053b4927a12840674cea210ea18",
+      "sha256_after": "45eacc72b075aa746fb679e57fed13e9e82db053b4927a12840674cea210ea18"
+    },
+    {
+      "source": "src/sinbaram/sinEvent.cpp",
+      "destination": "src/game/world/events/sinEvent.cpp",
+      "sha256_before": "6d02c003ad67978a9c37080ddd81f9d955c778ab82b7e331f648cd2437007dec",
+      "sha256_after": "a51618e47ec770d72741c892d78dee4777c7f33c70c1a33d1183586f30167071"
+    },
+    {
+      "source": "src/sinbaram/sinEvent.h",
+      "destination": "src/game/world/events/sinEvent.h",
+      "sha256_before": "c79d2050aa8d106781a98fac3ec36a3596402e708055ffd6fff9291272531b54",
+      "sha256_after": "c79d2050aa8d106781a98fac3ec36a3596402e708055ffd6fff9291272531b54"
+    },
+    {
+      "source": "src/sinbaram/sinHelp.cpp",
+      "destination": "src/presentation/ui/help/sinHelp.cpp",
+      "sha256_before": "ed57a72e07cf850eac6ea8cd0737492c4ad4cb483fe1b7e0937609d416ce4717",
+      "sha256_after": "c40ed2a7c02f81dacc756099fe973d49c719452ad957dddc1fc9418474280f4a"
+    },
+    {
+      "source": "src/sinbaram/sinHelp.h",
+      "destination": "src/presentation/ui/help/sinHelp.h",
+      "sha256_before": "1abc6ba3de0df00809d57a8ae6272d6d83dafea897dd72cc874ec5047ccc22c0",
+      "sha256_after": "1abc6ba3de0df00809d57a8ae6272d6d83dafea897dd72cc874ec5047ccc22c0"
+    },
+    {
+      "source": "src/sinbaram/sinHelpPet.cpp",
+      "destination": "src/presentation/ui/help/sinHelpPet.cpp",
+      "sha256_before": "cfe1f88d90096842a1778804a90ccbf9063c82220d0868e1b982c79a7d9c25e2",
+      "sha256_after": "b79e7fa93f136944160932b6b2063f588d4f12b4d510d93f5e1ee612793ca1cf"
+    },
+    {
+      "source": "src/sinbaram/sinHelpPet.h",
+      "destination": "src/presentation/ui/help/sinHelpPet.h",
+      "sha256_before": "543530d4907579960a0b494963505a7f87782632d8f27477bcfadab4ceb34283",
+      "sha256_after": "543530d4907579960a0b494963505a7f87782632d8f27477bcfadab4ceb34283"
+    },
+    {
+      "source": "src/sinbaram/sinInterFace.cpp",
+      "destination": "src/presentation/ui/sinInterFace.cpp",
+      "sha256_before": "eacd3cef6ee6189534aa9e2d1252742f0bedaf099223526f5501ddecb2479732",
+      "sha256_after": "51648f29be11ae9676232f994fe0a61b77efc09f6970e88dec4e296fe08712a3"
+    },
+    {
+      "source": "src/sinbaram/sinInterFace.h",
+      "destination": "src/presentation/ui/sinInterFace.h",
+      "sha256_before": "06aa511b38ee7572d8f77a0abde2837f2fb28621fe2c252631c44debf80f7f1a",
+      "sha256_after": "06aa511b38ee7572d8f77a0abde2837f2fb28621fe2c252631c44debf80f7f1a"
+    },
+    {
+      "source": "src/sinbaram/sinInvenTory.cpp",
+      "destination": "src/game/items/sinInvenTory.cpp",
+      "sha256_before": "e0753b92cd39d2b4baddf53e13af86bbc67fa8c691b3a9a600b09a884c7ad7c0",
+      "sha256_after": "04704079a9ee3cabefbef121f3c2507ec5aab45880fed4a4cd4c5bba4b2dc6f7"
+    },
+    {
+      "source": "src/sinbaram/sinInvenTory.h",
+      "destination": "src/game/items/sinInvenTory.h",
+      "sha256_before": "647d2d61a4681aa31fe0ecc1d43fc0f19a9adc868025ffe27ecdcf5c99e1718a",
+      "sha256_after": "647d2d61a4681aa31fe0ecc1d43fc0f19a9adc868025ffe27ecdcf5c99e1718a"
+    },
+    {
+      "source": "src/sinbaram/sinItem.cpp",
+      "destination": "src/game/items/sinItem.cpp",
+      "sha256_before": "9c168a7144b9eb772c4200624f24399476bf4bd48c619869df725c2175fd8db3",
+      "sha256_after": "02a0995df6839568e6f14f7b0e4f8691fec751c86c8aa13c8ae6ddba93693529"
+    },
+    {
+      "source": "src/sinbaram/sinItem.h",
+      "destination": "src/game/items/sinItem.h",
+      "sha256_before": "579a9b8d11205eaab8f80fef1f893b1e6db1173e91879d2c335c428050ae0c17",
+      "sha256_after": "579a9b8d11205eaab8f80fef1f893b1e6db1173e91879d2c335c428050ae0c17"
+    },
+    {
+      "source": "src/sinbaram/sinLinkHeader.h",
+      "destination": "src/app/sinLinkHeader.h",
+      "sha256_before": "eb953156ed2112b3f12c162ebac087490933f098bbf574773571b411fd178ca4",
+      "sha256_after": "42c6487f9e39cae42e16982f627d19b66e1a34a3b62ab21af32477fcdf412a56"
+    },
+    {
+      "source": "src/sinbaram/sinMain.cpp",
+      "destination": "src/app/sinMain.cpp",
+      "sha256_before": "a3f199b5835959d3e32ca88578cead27315bb18c7b6def0f4c0f94c5d2359e41",
+      "sha256_after": "70b26e01064e53c06d3c83d7fae5ef41a03763e220c2977c573510966d2f1938"
+    },
+    {
+      "source": "src/sinbaram/sinMain.h",
+      "destination": "src/app/sinMain.h",
+      "sha256_before": "61defb683cc5cbe90e54114a29ea93cddd697519f331e21a434ef2c9b4a2e44b",
+      "sha256_after": "61defb683cc5cbe90e54114a29ea93cddd697519f331e21a434ef2c9b4a2e44b"
+    },
+    {
+      "source": "src/sinbaram/sinMakeItem.h",
+      "destination": "src/game/items/sinMakeItem.h",
+      "sha256_before": "7f518756b97c3d7bbe972a9f275fbf720705bac7f6fcf3799eb3f3db341990fb",
+      "sha256_after": "7f518756b97c3d7bbe972a9f275fbf720705bac7f6fcf3799eb3f3db341990fb"
+    },
+    {
+      "source": "src/sinbaram/sinMessageBox.cpp",
+      "destination": "src/presentation/ui/sinMessageBox.cpp",
+      "sha256_before": "032ce50addf2deabb63010fe615bef0701eaaaf8e907fa08d92d26cfdcbdbb03",
+      "sha256_after": "a6ebe7799e76eb203a40326456acbf7565d58007276a65925b91624e56560139"
+    },
+    {
+      "source": "src/sinbaram/sinMessageBox.h",
+      "destination": "src/presentation/ui/sinMessageBox.h",
+      "sha256_before": "9004e90d5a5da3f106bd18d015959732145d55216099580d50b62b584096408e",
+      "sha256_after": "9004e90d5a5da3f106bd18d015959732145d55216099580d50b62b584096408e"
+    },
+    {
+      "source": "src/sinbaram/sinMonster.h",
+      "destination": "src/game/actors/sinMonster.h",
+      "sha256_before": "51a717b91d9da9d2e11840e832afe0dc1a2da3335cce4b15d85cf5227633088b",
+      "sha256_after": "51a717b91d9da9d2e11840e832afe0dc1a2da3335cce4b15d85cf5227633088b"
+    },
+    {
+      "source": "src/sinbaram/sinMsg.cpp",
+      "destination": "src/presentation/ui/sinMsg.cpp",
+      "sha256_before": "27a5549a9a11f77ab0fbadf52e4e50ca36c3a82e268861b426db8451d893b6f3",
+      "sha256_after": "35209d5ad5d81e9da643af562d7100b3e316ce24505132e7e02e03f39726e543"
+    },
+    {
+      "source": "src/sinbaram/sinMsg.h",
+      "destination": "src/presentation/ui/sinMsg.h",
+      "sha256_before": "9a2eef409b05d06d6dd0ea12e34ae93e9703727d35241c9e93ac01abdb45385c",
+      "sha256_after": "9a2eef409b05d06d6dd0ea12e34ae93e9703727d35241c9e93ac01abdb45385c"
+    },
+    {
+      "source": "src/sinbaram/sinParkPcBangPet.cpp",
+      "destination": "src/presentation/ui/help/sinParkPcBangPet.cpp",
+      "sha256_before": "18f218faf0bfdda960ab4fe0fd01cea6dc12c906b9cf868891c5bab1aff6eb54",
+      "sha256_after": "9906b9da308c54843124667755aa7257b9c36d2ad4478eae63ca1273ff0f6af3"
+    },
+    {
+      "source": "src/sinbaram/sinParkPcBangPet.h",
+      "destination": "src/presentation/ui/help/sinParkPcBangPet.h",
+      "sha256_before": "1dff24cc3d562fb6f5231a91d1cdaf251bc53e83fd618e3582b0b8cef12024b4",
+      "sha256_after": "1dff24cc3d562fb6f5231a91d1cdaf251bc53e83fd618e3582b0b8cef12024b4"
+    },
+    {
+      "source": "src/sinbaram/sinParticle.cpp",
+      "destination": "src/presentation/effects/sinParticle.cpp",
+      "sha256_before": "e14c92b0062bcd6dd1c35d2837eb2ceb1a554e6068b6899f104265c1247e3916",
+      "sha256_after": "580b3ed0e7f5c898febc0f9599eb700e3b2fa212410567cea463da614cb0e83b"
+    },
+    {
+      "source": "src/sinbaram/sinParticle.h",
+      "destination": "src/presentation/effects/sinParticle.h",
+      "sha256_before": "47e869745fb80aab68e12d9498ecbb2e48e800088250ce9693293659ca85ecf5",
+      "sha256_after": "47e869745fb80aab68e12d9498ecbb2e48e800088250ce9693293659ca85ecf5"
+    },
+    {
+      "source": "src/sinbaram/sinPetMessage.cpp",
+      "destination": "src/presentation/ui/help/sinPetMessage.cpp",
+      "sha256_before": "0f1a9be6d34c0681014118128e5b71a0c29a269c1eb64b95186e93e151102740",
+      "sha256_after": "0f1a9be6d34c0681014118128e5b71a0c29a269c1eb64b95186e93e151102740"
+    },
+    {
+      "source": "src/sinbaram/sinPetMessage.h",
+      "destination": "src/presentation/ui/help/sinPetMessage.h",
+      "sha256_before": "9d521040ca909cbc727b0e9ea7fdbf44fce6a0a27ac939c4a3eb48e099272856",
+      "sha256_after": "9d521040ca909cbc727b0e9ea7fdbf44fce6a0a27ac939c4a3eb48e099272856"
+    },
+    {
+      "source": "src/sinbaram/sinPublicEffect.cpp",
+      "destination": "src/presentation/effects/sinPublicEffect.cpp",
+      "sha256_before": "09c26700132d811f0be0d0aaf26db1947e5a035024071785a20cc9c432455c9e",
+      "sha256_after": "80316419bf8e98f0db047654480dc77bf7103dc60fce3bd5d69f4b6cc79dc423"
+    },
+    {
+      "source": "src/sinbaram/sinPublicEffect.h",
+      "destination": "src/presentation/effects/sinPublicEffect.h",
+      "sha256_before": "213280f50b3d024b9033da69ab17e732f752a3679b2811f38036f067b4230499",
+      "sha256_after": "213280f50b3d024b9033da69ab17e732f752a3679b2811f38036f067b4230499"
+    },
+    {
+      "source": "src/sinbaram/sinQuest.cpp",
+      "destination": "src/game/quests/sinQuest.cpp",
+      "sha256_before": "2179b864419c82e4a06181d4c0d51f52b6a08e9963ef69261a044278c7f78023",
+      "sha256_after": "022388931a6befc9e10b6666f489d67c7116df5db5c78510e75a2872e1215ca2"
+    },
+    {
+      "source": "src/sinbaram/sinQuest.h",
+      "destination": "src/game/quests/sinQuest.h",
+      "sha256_before": "179a6114c4aea1b4cf7fc2ce9eee5fa55c7c58f87802afad3891b231b010841b",
+      "sha256_after": "179a6114c4aea1b4cf7fc2ce9eee5fa55c7c58f87802afad3891b231b010841b"
+    },
+    {
+      "source": "src/sinbaram/sinSOD2.cpp",
+      "destination": "src/game/world/events/sinSOD2.cpp",
+      "sha256_before": "8bf200011fc7703607b3a6ea6c13b17242c75b4fbf712937f1f7c501ed1780b5",
+      "sha256_after": "3191a1f965fc3223eb3be4fd954ab7334b8ef8ddc3c0bf1df03459f7befc38dc"
+    },
+    {
+      "source": "src/sinbaram/sinSOD2.h",
+      "destination": "src/game/world/events/sinSOD2.h",
+      "sha256_before": "5e7fc7435febf68ab3ee7c6864127a132c805dc6336e7bfeb1ebb6b311c127bb",
+      "sha256_after": "5e7fc7435febf68ab3ee7c6864127a132c805dc6336e7bfeb1ebb6b311c127bb"
+    },
+    {
+      "source": "src/sinbaram/sinShop.cpp",
+      "destination": "src/game/items/sinShop.cpp",
+      "sha256_before": "114241b3e0560a81939e7b8d1b6fa15c6b5a040b3fdcc104a48f7dba782b82d3",
+      "sha256_after": "03f94ace6574850d8d39611522d89da5dd4ed954ebdc991f662c80d88a4b11c2"
+    },
+    {
+      "source": "src/sinbaram/sinShop.h",
+      "destination": "src/game/items/sinShop.h",
+      "sha256_before": "02986884ae94349c4dc90dc58465e375f5816f28685ed8f45668aa97080fae90",
+      "sha256_after": "02986884ae94349c4dc90dc58465e375f5816f28685ed8f45668aa97080fae90"
+    },
+    {
+      "source": "src/sinbaram/sinSkill.cpp",
+      "destination": "src/game/skills/sinSkill.cpp",
+      "sha256_before": "30402948cf28b7ab6bbe57a0721b9038411ea0bde9c70c55d3858ff8b56bcaf6",
+      "sha256_after": "04b54896f537b369c6be0cbf18790434df86b2c7b8918b0f13f47e1f2c9ed085"
+    },
+    {
+      "source": "src/sinbaram/sinSkill.h",
+      "destination": "src/game/skills/sinSkill.h",
+      "sha256_before": "ecd2b7bf649fa272f22213bfc82a8fc18f2ca04f4a06366396c6eaa4a5f96256",
+      "sha256_after": "ecd2b7bf649fa272f22213bfc82a8fc18f2ca04f4a06366396c6eaa4a5f96256"
+    },
+    {
+      "source": "src/sinbaram/sinSkillEffect.cpp",
+      "destination": "src/presentation/effects/sinSkillEffect.cpp",
+      "sha256_before": "fb062e37851d341201bb42a6e2f9629a847bf017f99df82f252e4bb1daf920c9",
+      "sha256_after": "c2b9ddc2b9064df719de837d28da3bfbf797c3a77112b704b4ad77cff26cbdc7"
+    },
+    {
+      "source": "src/sinbaram/sinSkillEffect.h",
+      "destination": "src/presentation/effects/sinSkillEffect.h",
+      "sha256_before": "eab0c35d0fcba0d7b7ad9ccae9e39df3b787eafc86f5c65e0ad0fd8caeac06c1",
+      "sha256_after": "eab0c35d0fcba0d7b7ad9ccae9e39df3b787eafc86f5c65e0ad0fd8caeac06c1"
+    },
+    {
+      "source": "src/sinbaram/sinSkill_Info.cpp",
+      "destination": "src/game/skills/sinSkill_Info.cpp",
+      "sha256_before": "b37a739a1c01745f24723043d1afdcafb5d03caa9687b2c83beebe50fc0b2e72",
+      "sha256_after": "b37a739a1c01745f24723043d1afdcafb5d03caa9687b2c83beebe50fc0b2e72"
+    },
+    {
+      "source": "src/sinbaram/sinSkill_Info.h",
+      "destination": "src/game/skills/sinSkill_Info.h",
+      "sha256_before": "cdd81c2494863daf30261f05df90970e9f9b79ba70de0a506283e5f917988c27",
+      "sha256_after": "cdd81c2494863daf30261f05df90970e9f9b79ba70de0a506283e5f917988c27"
+    },
+    {
+      "source": "src/sinbaram/sinSubMain.cpp",
+      "destination": "src/app/sinSubMain.cpp",
+      "sha256_before": "bc7611636cd2b5947d83ef3689f29f1f7365c06b51d321d34bf1afb344c3a2e3",
+      "sha256_after": "a50bfd7d0c8d0bd95d374d5245bbaf3133c6b1abecb83db6367a242b086f5103"
+    },
+    {
+      "source": "src/sinbaram/sinSubMain.h",
+      "destination": "src/app/sinSubMain.h",
+      "sha256_before": "903586969646d1722c439816c76dca1d3fe089af80d2324ca9e23803bde35118",
+      "sha256_after": "903586969646d1722c439816c76dca1d3fe089af80d2324ca9e23803bde35118"
+    },
+    {
+      "source": "src/sinbaram/sinTable.h",
+      "destination": "src/game/skills/sinTable.h",
+      "sha256_before": "cc13ff052622670e25cd30544ffa48d9d3fd10470b15c8076af067e625646974",
+      "sha256_after": "cc13ff052622670e25cd30544ffa48d9d3fd10470b15c8076af067e625646974"
+    },
+    {
+      "source": "src/sinbaram/sinTrade.cpp",
+      "destination": "src/game/social/trade/sinTrade.cpp",
+      "sha256_before": "3a385c335d5ea0e024b77f177a5fc65e783700d93345a503759415938f7ab75d",
+      "sha256_after": "07405674e617da55188540385c7837d52f224f6dd26dccd35550bfe7f93cbcf2"
+    },
+    {
+      "source": "src/sinbaram/sinTrade.h",
+      "destination": "src/game/social/trade/sinTrade.h",
+      "sha256_before": "1237a7291a86143007f7c0c55cb1a203ea2c2da7ef97d6331f9201aa70bc73e1",
+      "sha256_after": "1237a7291a86143007f7c0c55cb1a203ea2c2da7ef97d6331f9201aa70bc73e1"
+    },
+    {
+      "source": "src/sinbaram/sinUtil.cpp",
+      "destination": "src/app/sinUtil.cpp",
+      "sha256_before": "502e23b1c7f9d1c623f5cfc1217491f28f88f368eb5e0f3c25e01af906bf7816",
+      "sha256_after": "c77c47fb95f6eb1a76c7e41132afa536c8d26e4ba167c72955081220dd3a9810"
+    },
+    {
+      "source": "src/sinbaram/sinUtil.h",
+      "destination": "src/app/sinUtil.h",
+      "sha256_before": "4af45674226f9470bed5b71d455ad425b8c3bbec0e773821718571650c762b75",
+      "sha256_after": "4af45674226f9470bed5b71d455ad425b8c3bbec0e773821718571650c762b75"
+    },
+    {
+      "source": "src/sinbaram/sinWarpGate.cpp",
+      "destination": "src/game/world/sinWarpGate.cpp",
+      "sha256_before": "2520964f11ea7b468bedb67b7a25c0fc38acc6a4649bf459e2adb0d651a8de50",
+      "sha256_after": "72bd11f48339736a7ce81621f07575d6ea41c79eed437a5f9c35da15d45a79e4"
+    },
+    {
+      "source": "src/sinbaram/sinWarpGate.h",
+      "destination": "src/game/world/sinWarpGate.h",
+      "sha256_before": "326117df6a32874492e2d7f1748ccd24933ee168b4deeb1f9619d2e57916eb29",
+      "sha256_after": "326117df6a32874492e2d7f1748ccd24933ee168b4deeb1f9619d2e57916eb29"
+    },
+    {
+      "source": "src/sinbaram/sinWingItem.h",
+      "destination": "src/presentation/effects/sinWingItem.h",
+      "sha256_before": "c5f5e74f4e236b4a1e461bb2319ac7e438ee05e0b948ac6ca2c189ec4273d21f",
+      "sha256_after": "c5f5e74f4e236b4a1e461bb2319ac7e438ee05e0b948ac6ca2c189ec4273d21f"
+    },
+    {
+      "source": "src/smPacket.h",
+      "destination": "src/smPacket.h",
+      "sha256_before": "1129b71616caa5f80ad8761bde3f284c5f3d4ed94b62196374d2fcd4adc6f531",
+      "sha256_after": "97b82f8405975e213b5fa15902beac4f6aa1359a3956e41d653ab3fa1d9296d3"
+    },
+    {
+      "source": "tests/AnimationImageBoundsTests.cpp",
+      "destination": "tests/AnimationImageBoundsTests.cpp",
+      "sha256_before": "537f8f48ffe90ba00126169d87f64be34aba78de59e53aacf86a38541ef5663a",
+      "sha256_after": "28768d968ff30d25b64f99cc017a8591180286a1d70d87d61ee575f65ad76eb6"
+    }
+  ],
+  "unresolved_includes_before_move": [
+    [
+      "src/HoBaram/HoParty.cpp",
+      "../Japanese/j_font.h"
+    ],
+    [
+      "src/HoBaram/NewEffect/Script/PiScriptLuaCommand.cpp",
+      "../../MainWnd.h"
+    ],
+    [
+      "src/TJBOY/Ygy/Process/Process.cpp",
+      "../../khook.h"
+    ],
+    [
+      "src/sinbaram/sinCraftItem_Server.h",
+      "../VEITNAM/V_sinCraftItem.h"
+    ],
+    [
+      "src/sinbaram/sinInvenTory.cpp",
+      "../XTrapSrcD5/ClientExt/XTrap4ClientExt1.h"
+    ],
+    [
+      "src/sinbaram/sinSubMain.cpp",
+      "../XTrapSrcD5/ClientExt/XTrap4ClientExt1.h"
+    ],
+    [
+      "src/sinbaram/sinSubMain.cpp",
+      "../Japanese/j_font.h"
+    ]
+  ],
+  "hash_scope": "before_sha256 identifies a10308f; after_sha256 identifies the include-only move checkpoint, before subsequent D5 extractions. Final file hashes are in source-map.json."
+}

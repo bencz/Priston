@@ -1,5 +1,10 @@
 # CMake and 64-bit migration
 
+> Historical document: several paths and pipeline descriptions below predate the
+> current CMake/domain migration. Use [the current code map](code-map.md) and
+> [render pipeline](render-pipeline.md) for the active implementation. The bundled
+> `Dependency/` SDK was removed; it is not required by the current build.
+
 ## Current boundary
 
 This change establishes portable engine, render and persistence modules. **It does not yet build a playable original client or multiplayer server.**

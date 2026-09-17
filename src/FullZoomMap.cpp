@@ -6,11 +6,11 @@
 //######################################################################################
 #include "smLib3d/smd3d.h"
 #include "smwsock.h"
-#include "character.h"
+#include "game/actors/character.h"
 #include "playmain.h"
-#include "field.h"
+#include "game/world/field.h"
 #include "FullZoomMap.h"
-#include "sinbaram/sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 
 //######################################################################################
 //

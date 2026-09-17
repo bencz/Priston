@@ -1,4 +1,4 @@
-#include  "../HoBaram/HoTextFile.h"  
+#include  "presentation/ui/text/HoTextFile.h"  
 
 char *HoTextLoginMessage[18] =  { "กำลังติดต่อกับ Server.... "  ,
 			"ไม่สามารถติดต่อกับ Server ได้ ",

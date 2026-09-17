@@ -1,7 +1,7 @@
 #include "common.h"
 #include "smLib3d/smd3d.h"
 #include "drawsub.h"
-#include "sinbaram/sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 
 extern int WinSizeX;
 extern int WinSizeY;

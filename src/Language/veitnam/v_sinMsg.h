@@ -1,4 +1,4 @@
-#include "sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 
 sMESSAGEBOX	sMessageBox[100] = {
 	{"Không ğuÒ khoaÒng trôìng trong ngãn chıìa ğôÌ  "},

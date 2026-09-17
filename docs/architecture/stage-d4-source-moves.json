@@ -1,0 +1,36 @@
+{
+  "base_commit": "6f71ff5",
+  "remainder": "src/app/WinMain.cpp",
+  "moves": [
+    {
+      "symbols": "smPlayD3D",
+      "source": "src/Winmain.cpp",
+      "destination": "src/app/WorldPresentation.cpp",
+      "sha256": "994cb14a65c40462feb4067ea64a005113c1d0dcd18e0c392473f6b7032ae8ac",
+      "original_start_line": 4212,
+      "lines": 354,
+      "verification": "original extracted block preserved byte for byte",
+      "bytes": 10133
+    },
+    {
+      "symbols": "RestoreInterfaceTexture / VirtualDrawGameState / DrawGameState",
+      "source": "src/Winmain.cpp",
+      "destination": "src/presentation/ui/GameHud.cpp",
+      "sha256": "40427128349729778616b826200d8f81693e5f07af33c08c41c3af43b3f65ca1",
+      "original_start_line": 3428,
+      "lines": 784,
+      "verification": "original extracted block preserved byte for byte",
+      "bytes": 22695
+    },
+    {
+      "symbols": "PacePresentation",
+      "source": "src/Winmain.cpp",
+      "destination": "src/app/PresentationPacing.cpp",
+      "sha256": "ad3fd4457df11a536621a85c8a3c4c5661dc34b03b2cee458ca459f8b2e14eda",
+      "original_start_line": 2014,
+      "lines": 15,
+      "verification": "original extracted block preserved byte for byte",
+      "bytes": 514
+    }
+  ]
+}

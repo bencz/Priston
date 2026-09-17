@@ -1,6 +1,6 @@
 #include "smLib3d/smd3d.h"
 #include "pbackground.h"
-#include "field.h"
+#include "game/world/field.h"
 
 extern int ViewPointLen ;
 extern DWORD smBackColor;

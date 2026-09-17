@@ -13,16 +13,23 @@ D2 was approved, merged and pushed to main at `4275a99`. Its all-visible
 benchmark has a small CPU cost, so it is not a universal FPS gain.
 [D3](modernization-stage-d3.md), on `modernization/stage-d3-shadow-receivers`,
 separates receiver shaders, fixes a reproduced precision defect and avoids
-shadow sampling for rejected alpha fragments. It awaits gameplay validation.
+shadow sampling for rejected alpha fragments. The user validated the shadows and approved D3; it was merged and pushed at
+`6f71ff5`. [D4](modernization-stage-d4.md) now extracts application/world/HUD
+responsibilities and supplies the [current code map](code-map.md) and
+[render pipeline](render-pipeline.md).
+[D5](modernization-stage-d5.md), stacked on D4, relocates 221 files into game/
+presentation/assets/app domains, extracts 45 field definitions and eight class
+skill modules, and removes empty source directories plus the user-deleted
+smtoase experiment. D4/D5 are pending approval for merge.
 
 | Area | Delivered | Remaining |
 | --- | --- | --- |
 | A: evidence | CPU/async GPU CSV, F9 CPU/GPU diagnostics, regression fixtures | Deterministic full-scene playback, representative 100-actor route and 1% lows, detailed world workload attribution |
 | B: memory/x64 | Initial ownership and fixed-layout corrections documented in stage B | Complete remaining asset/network/persistence boundary audit |
 | C: presentation | One pacing policy, immutable world/resources, ordered replay, current-frame shadows with explicit fallback | Remove unnecessary barriers, improve capture cost, broader pass planning; this is a backlog, not a reason to postpone D |
-| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections; D2 pose bounds and animated cascade culling; D3 receiver precision and alpha rejection | Confirm D3 against reported Ricarten wall waves; shader cost, coverage/overdraw, light selection and broader visibility work |
+| D: shading/shadows | Embedded GLSL/HLSL, current-frame cascade ownership; D1 mask composition and text upload corrections; D2 pose bounds and animated cascade culling; D3 receiver precision and alpha rejection | Continue visual coverage after user-approved D3; shader cost, coverage/overdraw, light selection and broader visibility work |
 | E: submission/SIMD | Prepared clip planes, equivalent constant reuse, persistent VAO layouts | Measured buffer streaming and state batching, consolidated SIMD dispatch |
-| Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
+| Organization | Real `core`, `assets/textures`, `render/{scene,passes,materials,resources,profiling,backends,shaders}`, `presentation/ui`, `compat/render` domains; D5 adds game actors/world/skills/items/quests/social and effect/audio/media domains | Extract remaining asset/animation/game/network/persistence responsibilities with caller and build-membership audits |
 
 Organization happens alongside the owning subsystem, not after every optimization.
 Do not create empty directories or move large files without identifying resource
@@ -50,7 +57,8 @@ The user subsequently approved D2 and reported more stable FPS. The supplied
 at 01:48; it does not validate daytime shadow cost. The initial report that wall
 waves were gone was superseded by new wall/building crops showing oscillations.
 D3 reproduces and fixes a receiver-gradient precision failure on the actual
-NVIDIA device; confirmation in those exact gameplay views remains outstanding.
+NVIDIA device; the user subsequently checked the shadows, reported them correct and approved
+D3. Wider map/camera coverage remains part of ongoing validation.
 
 1. D1 eliminates a confirmed full-screen CPU bitmap upload in the Linux text
    bridge and corrects double application/casting by multiplicative shadow masks.

@@ -2,7 +2,7 @@
 
 #define _SMPACKET_HEADER
 
-#include	"sinbaram/sinItem.h"
+#include	"game/items/sinItem.h"
 
 //게임가드 보안 Lib
 #ifdef	_npGAME_GUARD_AUTH
@@ -1018,10 +1018,7 @@ typedef struct _XIGNCODE_TempData{
 #define smTRANSCODE_XIGNCODE_START		0x48470500
 
 
-typedef struct _WSABUF {
-	u_long      len;     
-	char FAR *  buf;     
-} WSABUF, FAR * LPWSABUF;
+
 
 
 

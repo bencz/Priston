@@ -1,4 +1,4 @@
-#include "../HoBaram/HoTextFile.h"
+#include "presentation/ui/text/HoTextFile.h"
 
 char *HoTextLoginMessage[20] =  {"      サーバーに接続中･･･    ",
 				 "      サーバーに接続できません  ",

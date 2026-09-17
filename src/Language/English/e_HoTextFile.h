@@ -1,4 +1,4 @@
-#include "../HoBaram/HoTextFile.h"
+#include "presentation/ui/text/HoTextFile.h"
 
 char *HoTextLoginMessage[20] =  {"Establishing Connection....",
 				"Unable to connect to server",

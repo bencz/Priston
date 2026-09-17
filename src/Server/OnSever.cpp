@@ -18,11 +18,11 @@
 //#include "..\\smPacket.h"
 
 #include "../smLib3d/smd3d.h"
-#include "../character.h"
+#include "game/actors/character.h"
 #include "../fileread.h"
 #include "../playmain.h"
-#include "../field.h"
-#include "../sinbaram/sinLinkHeader.h"
+#include "game/world/field.h"
+#include "app/sinLinkHeader.h"
 #include "../effectsnd.h"
 
 #include "../record.h"
@@ -33,7 +33,7 @@
 
 #include "Language/language.h"
 
-#include "../sinbaram/sinItem.h"
+#include "game/items/sinItem.h"
 
 #include "ClientFuncPos.h"
 

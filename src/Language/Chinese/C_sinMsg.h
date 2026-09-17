@@ -1,4 +1,4 @@
-#include "sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 
 sMESSAGEBOX	sMessageBox[100] = {
 	{"物品栏内没有足够的空间"},

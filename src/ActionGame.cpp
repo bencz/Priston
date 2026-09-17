@@ -1,7 +1,7 @@
 #include "smLib3d/smd3d.h"
 
 #include "smwsock.h"
-#include "character.h"
+#include "game/actors/character.h"
 #include "playmain.h"
 #include "Sound/Dxwav.h"
 #include "fileread.h"
@@ -9,17 +9,17 @@
 #include "particle.h"
 #include "netplay.h"
 
-#include "sinbaram/sinLinkHeader.h"
-#include "HoBaram/HoLinkHeader.h"
+#include "app/sinLinkHeader.h"
+#include "app/HoLinkHeader.h"
 
-#include "field.h"
+#include "game/world/field.h"
 #include "effectsnd.h"
 
 #include "record.h"
 #include "playsub.h"
 #include "resource.h"
 #include "drawsub.h"
-#include "SkillSub.h"
+#include "game/skills/SkillSub.h"
 #include "Language/language.h"
 
 #include "Server/onserver.h"

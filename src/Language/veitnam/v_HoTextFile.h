@@ -1,4 +1,4 @@
-#include "../HoBaram/HoTextFile.h"
+#include "presentation/ui/text/HoTextFile.h"
 
 char *HoTextLoginMessage[18] =  {"Kêìt nôìi ğang ğıõòc thiêìt lâòp....",
 				"Không thêÒ kêìt nôìi võìi maìy chuÒ ",

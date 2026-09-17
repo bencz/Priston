@@ -45,7 +45,7 @@ def ricarten_npcs() -> list[str]:
 
 
 def quest_documents() -> list[str]:
-    source = (ROOT / "src/sinbaram/sinQuest.cpp").read_bytes()
+    source = (ROOT / "src/game/quests/sinQuest.cpp").read_bytes()
     paths = re.findall(rb'image\\\\Sinimage\\\\Quest\\\\[^"\r\n]+\.sin', source, re.I)
     return sorted({path.decode("ascii").replace("\\\\", "/")
                    for path in paths}, key=str.casefold)

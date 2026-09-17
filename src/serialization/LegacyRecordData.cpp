@@ -3,12 +3,12 @@
 #include "platform/Platform.h"
 #include "smLib3d/smd3d.h"
 #include "smwsock.h"
-#include "character.h"
+#include "game/actors/character.h"
 #include "playmain.h"
 #include "particle.h"
 #include "netplay.h"
-#include "sinbaram/sinLinkHeader.h"
-#include "HoBaram/HoLinkHeader.h"
+#include "app/sinLinkHeader.h"
+#include "app/HoLinkHeader.h"
 #include "record.h"
 
 #include <algorithm>

@@ -1,0 +1,1287 @@
+{
+  "base_commit": "a10308f",
+  "blocks": [
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Forest3.cpp",
+      "sha256": "c1ce0167029eefb14f3d1818ac8995f1672e053af27a569b75dea583da0782cd",
+      "bytes": 1846,
+      "field_id": 0
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Forest2.cpp",
+      "sha256": "2efd4a423f7b3d57f07a5d00546c8db763195bdbabdf04fcb54e5771bc1bfd56",
+      "bytes": 1209,
+      "field_id": 1
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Forest1.cpp",
+      "sha256": "f259c735086ce50b324282aee0b9a72fd5726367d98525225407b5370c071f38",
+      "bytes": 739,
+      "field_id": 2
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ricarten.cpp",
+      "sha256": "c12841542cd7f5cec6ae184f35ea3e20fcc20edb74aa7f38973d032ed74a76d3",
+      "bytes": 2355,
+      "field_id": 3
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ruin4.cpp",
+      "sha256": "81708146f6407d632db89c5500c4e39bdf19ececa9048ded253ad55aec7b4f52",
+      "bytes": 569,
+      "field_id": 4
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ruin3.cpp",
+      "sha256": "4a2c9a24ba13d12bf38ee2481ebb20a5f582d3c4e1660c634e76e596e247d01b",
+      "bytes": 573,
+      "field_id": 5
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ruin2.cpp",
+      "sha256": "c965f8a354b6fc8a337ef80b712818faf057503984fdb591cfa23923ead7d6a7",
+      "bytes": 1110,
+      "field_id": 6
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ruin1.cpp",
+      "sha256": "07330c7f46aa716f485d668d0671958b00096c22dba52029eff5b37340807c94",
+      "bytes": 960,
+      "field_id": 7
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Desert1.cpp",
+      "sha256": "7eb36d15d26f4fc2f9b2eb95c253c4c088c836266f21c5dee94f254e261b026b",
+      "bytes": 642,
+      "field_id": 8
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/ForestVillage.cpp",
+      "sha256": "76edcdba9ae831ad8c101d1147ec13d9cc42412eb4c35ce2fd4ee3c1c87f1657",
+      "bytes": 1035,
+      "field_id": 9
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Desert2.cpp",
+      "sha256": "657d8c66f38a8f9dd15fdebf6137494916c1d31a75f40a78b3515225fea5916a",
+      "bytes": 528,
+      "field_id": 10
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Desert3.cpp",
+      "sha256": "0d69441f39515d468bc68cc556ea0217430775091931bc47240c999ea92ab068",
+      "bytes": 1119,
+      "field_id": 11
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Desert4.cpp",
+      "sha256": "8e0fd6455e08e27b9ff44acaf126c62236e101450b36c79fba9644afd310f068",
+      "bytes": 966,
+      "field_id": 12
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon1.cpp",
+      "sha256": "2cf4c3bcfcc17a0198e0ade8c1abe8c78ad1ebc4d1dfbf32e875e2371cccf06b",
+      "bytes": 1030,
+      "field_id": 13
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon2.cpp",
+      "sha256": "0522299dd6a01e0b7753f28a9155e46393dc8d6d15c12f988e778715c47e3542",
+      "bytes": 1428,
+      "field_id": 14
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon3.cpp",
+      "sha256": "23237bbc588ec7e4b523838ea20b06bc9b6416342de9a66397e7906621bd8ec6",
+      "bytes": 694,
+      "field_id": 15
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Office.cpp",
+      "sha256": "b00e9f0e5be325ec799c80fef64c16c28679a1865ac396248b0e1b98a46a2df5",
+      "bytes": 416,
+      "field_id": 16
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/ForeverFall4.cpp",
+      "sha256": "66bcc3e8b8501c0b873feb562a90e40080e76a12a3875f92a9c139e7ff90f711",
+      "bytes": 1834,
+      "field_id": 17
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/ForeverFall3.cpp",
+      "sha256": "fda87d51b5635206b327c88d6068a49ba14cd58a95eceae242691018914ed838",
+      "bytes": 1856,
+      "field_id": 18
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/ForeverFall2.cpp",
+      "sha256": "2d54e5fe4cca6566700700db90357bac5092523c8c5076737042f7c95670fc3c",
+      "bytes": 1424,
+      "field_id": 19
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/ForeverFall1.cpp",
+      "sha256": "c10c2d75673a7c64c220ac2d25da05813179986783a8662727cf51cdeba338f9",
+      "bytes": 3102,
+      "field_id": 20
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Pilai.cpp",
+      "sha256": "3df49772d1ac69339b9fa3cb631cc9765a5c8e073727d85758c4ef23a2df9e12",
+      "bytes": 5036,
+      "field_id": 21
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon4.cpp",
+      "sha256": "5155224262ad05770075b897d96ab5ee5dfa07ece88a92f6cea19a898ec214a1",
+      "bytes": 4616,
+      "field_id": 22
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon5.cpp",
+      "sha256": "eb390f780ebce615b624a06ada3fc4b6f88840586d1836a22147e71072e8be59",
+      "bytes": 3924,
+      "field_id": 23
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/TempskronCave.cpp",
+      "sha256": "01081a14e5d5320e6c3a733f8a03b02b03c7af50cde9d01c8ad6f884cf12e1f7",
+      "bytes": 1848,
+      "field_id": 24
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/MorionCave.cpp",
+      "sha256": "05c719f136f20c5fbaac30406c1b44f0a9a6ef44011f19bdf2728a4029bfae68",
+      "bytes": 2001,
+      "field_id": 25
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dcave.cpp",
+      "sha256": "0c2fb55031516ec76ad22bf82e80a5c373c91b77706190017cae5f42af0d3ad6",
+      "bytes": 1458,
+      "field_id": 26
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Iron1.cpp",
+      "sha256": "9bbb3d408af7177e49a2fa903eb36e93ba14d02d185a1594508d8f01008f034f",
+      "bytes": 1599,
+      "field_id": 27
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Iron2.cpp",
+      "sha256": "13d476418c229e09b7a333f7596d27dea6b28ce36d0ba2ab7d6247c473aa0529",
+      "bytes": 1423,
+      "field_id": 28
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/IceUra.cpp",
+      "sha256": "f15d37b15d9003616cd1610548f4d04aa41dbe27fb7502f8f9becec08f688dd7",
+      "bytes": 990,
+      "field_id": 29
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Sod1.cpp",
+      "sha256": "51ee9d589fdf0f05b46aba059d0c8084291c464bc907a266320b337b0a9a58a0",
+      "bytes": 1480,
+      "field_id": 30
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ice1.cpp",
+      "sha256": "49fb865360db4bef47043c1b73a9c8d024efb02d9f5e7fa0422e0d86e1104d2d",
+      "bytes": 1188,
+      "field_id": 31
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/QuestIV.cpp",
+      "sha256": "8b4c6febf5d075b66748d8d20bdbb1dc817e2655e5e7980c14eac4f29c9d3cfd",
+      "bytes": 380,
+      "field_id": 32
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Castle.cpp",
+      "sha256": "da54efb20ed445ae2ee32a83db8a690f07f307057dcdd9bfc891751cf80cf59d",
+      "bytes": 1253,
+      "field_id": 33
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Greedy.cpp",
+      "sha256": "d490a5865648ece85b43b8a47aefd78fb867ee3923dc3f7c5708a183c00f8701",
+      "bytes": 2259,
+      "field_id": 34
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Ice2.cpp",
+      "sha256": "6596d0b289e43fcf89a85e91af293388b8466090bf7996f4a54896734d324d77",
+      "bytes": 693,
+      "field_id": 35
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Boss.cpp",
+      "sha256": "aa0f054641cda03a8d36b4a5a86964b9d3aae9c50b2afc85752b9ad47501c7b7",
+      "bytes": 508,
+      "field_id": 36
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/LostIsland.cpp",
+      "sha256": "20767057614565857caed072e4c1a50a8512afe28ef177a01e09b99bd508b67e",
+      "bytes": 1034,
+      "field_id": 37
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/LostTemple.cpp",
+      "sha256": "c19a4f36941804080a22708745f0316bdbbf37818673e68176d08e88922de2dd",
+      "bytes": 586,
+      "field_id": 38
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon7.cpp",
+      "sha256": "0968a7a1ccd3b32a5943478651eef89b992a6481bd7e08ef345793706cba8266",
+      "bytes": 1058,
+      "field_id": 39
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon8.cpp",
+      "sha256": "101f45ebb99a8268239b703d45c9e7a3fa4f3b571ab45c52c9fc4c67cd3b482d",
+      "bytes": 1325,
+      "field_id": 40
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon6.cpp",
+      "sha256": "07283025585aa8683b2a192e0918811dcd0a4159cc68d0777c3871190ca8cca2",
+      "bytes": 3148,
+      "field_id": 41
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Dungeon9.cpp",
+      "sha256": "530bb7b0303aad86e7c13520ae47350ed60b26c0c05b81e0288e317ba896b9d5",
+      "bytes": 848,
+      "field_id": 42
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Mine1.cpp",
+      "sha256": "fe9e557d1531f19707a39f1ef17cf34af2d7cd45e3241dae4d2cd382fcf37384",
+      "bytes": 662,
+      "field_id": 43
+    },
+    {
+      "source": "src/game/world/field.cpp",
+      "destination": "src/game/world/fields/Sod2.cpp",
+      "sha256": "c42088b93cb8004b85ca6e888ebed4874b991a86d65cf1fe904af298ca885ff0",
+      "bytes": 530,
+      "field_id": 44
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "023fcb95c84f963d8330bb8c09838459250515fdc6b6281df735c1475181532a",
+      "bytes": 2163,
+      "symbol": "F_Extreme_Shield"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "102f4ae1ba144a0646418acc379fd85e8e081de7e461a34c2c1e96cd34c2f600",
+      "bytes": 1542,
+      "symbol": "F_Mechanic_Bomb"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "981dc923595dd7f678345de0f2dfaa2a80660ee25460f6b076ca225c72943df9",
+      "bytes": 2005,
+      "symbol": "F_Physical_Absorption"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "1d326fed41af3dfc55093bebf7e3ba44fdc763be987e04cc0f74849b3dc794e0",
+      "bytes": 126,
+      "symbol": "F_Poison_Attribute"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "87cd0c6d22f85fb1f0200bfec744e91ab28b257a34c2f56463345b5ad6fbc7c6",
+      "bytes": 1702,
+      "symbol": "F_Great_Smash"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "f691687c92cb7aa6472ecadbd84036923c72de7b10b234695425da4666a870a7",
+      "bytes": 1957,
+      "symbol": "F_Maximize"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "9bb8563ce1b1c1a7bbe6caf27de5a125b969c8c6f0b69681b2ac2cc494f3f22d",
+      "bytes": 2203,
+      "symbol": "F_Automation"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "166b3f40014e553ee7367883d905be5e511f90afb47626343b326b603360aa24",
+      "bytes": 1522,
+      "symbol": "F_Spark"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "d024cbcdb5028ef369ed906c654ff5216455a436b4d3f2fc10b801783e604350",
+      "bytes": 217,
+      "symbol": "F_Metal_Armor"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "6346aa61abd9667aa5ac1477daec694ab4570d2f0fbfa41b92a93341960aa99f",
+      "bytes": 69,
+      "symbol": "F_Grand_Smash"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "d4cd35efdc196060e298c0188c905094e6cf331323cee41b042670fce412b991",
+      "bytes": 37,
+      "symbol": "F_M_W_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "e6e88a790f65e4522086660528e492251c2b38d147eee223ec2bd38df071e575",
+      "bytes": 217,
+      "symbol": "F_Spark_Shield"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "8e958d6152a9493dff947e5ec5dc87a7138429697ea9005b3da885fffb9b8fd6",
+      "bytes": 66,
+      "symbol": "F_Impulsion"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "4718d7bb3de6ee737a10f96af77ea64b2f6db4f2dbcc62993f2f49f09e61c43b",
+      "bytes": 194,
+      "symbol": "F_Compulsion"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "3b161a64951077fa154d07e69cbd16601d6a5f682b71e646b611adbd2ab78dc9",
+      "bytes": 198,
+      "symbol": "F_Magnetic_Sphere"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/MechanicianSkills.cpp",
+      "sha256": "84889cd07450653fdfefc7548f4a28192dd1add8b92df99df41b7c90f6e99931",
+      "bytes": 194,
+      "symbol": "F_Metal_Golem"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "0cc9954c3bde304c2e02ed5dd6e453017b440ccf18a7114f03a82a8b9d0efad9",
+      "bytes": 85,
+      "symbol": "F_Melee_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "df54eb03c1a2aee1da21fb2f7543bb44c9a07e01cc75b4da1fc568f078bdd053",
+      "bytes": 124,
+      "symbol": "F_Fire_Attribute"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "711c18cfe528157dfcb7a3b7384796eecb91f3d03592cf01414151cd137195e5",
+      "bytes": 1942,
+      "symbol": "F_Raving"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "cf476b42601f331fe432cd3a79c1163cf46642aae7ccd96e6b4b80e3b139127e",
+      "bytes": 1686,
+      "symbol": "F_Impact"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "b49f2dd527bb4eed0083a00990711a7ae47b881ab1c32cabfa710d31b6f3473d",
+      "bytes": 1703,
+      "symbol": "F_Triple_Impact"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "e945684c7b97c7591264080a8c9d6beaf66aff0b553075510a4cf55ee48d4e0b",
+      "bytes": 1698,
+      "symbol": "F_Brutal_Swing"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "7169593e822176b484897d508a1a2abfb19aaf9073bb9ccb3f6d3a8fecea2c7f",
+      "bytes": 1680,
+      "symbol": "F_Roar"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "a5809a44168cc5ef9737c6040a8e2500ce615a395a736219f820779319bd4c73",
+      "bytes": 1706,
+      "symbol": "F_RageOfZecram"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "72877507bee3a27429740b576da3772e9e192b563ef75805497e95aecf4b3d85",
+      "bytes": 220,
+      "symbol": "F_Concentration"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "d92e4e4d900ca2e12f3c2d7b74b01bbc85ea0d87397c903584a7e8b4e0e34eb3",
+      "bytes": 71,
+      "symbol": "F_Avanging_Crash"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "467cac0285f36f9f904f2c2be75dcb01ca82908a4ebfa990c560fa10c45ea24c",
+      "bytes": 212,
+      "symbol": "F_Swift_Axe"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "6087563ed617ed4933b8f0e177463dda390619c250ebc42174057bfd71ed4242",
+      "bytes": 67,
+      "symbol": "F_Bone_Crash"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "e0888330aefe3ab40099f729442cfabf12944f0562621ccb5003e0a315c09c1e",
+      "bytes": 66,
+      "symbol": "F_Destoryer"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "045babac42df734de8aa7eaed174a188445101d44db075786f8aaa1bd1257e91",
+      "bytes": 186,
+      "symbol": "F_Berserker"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "05874bde48d2e448cf49cfc93775d90d8493c6e025f91e3d7ac28b9a215292a5",
+      "bytes": 71,
+      "symbol": "F_Cyclone_Strike"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/FighterSkills.cpp",
+      "sha256": "5103210e0126f07615e059cabac0628b44e032637d2ad9975f8d5121c8ae02fe",
+      "bytes": 38,
+      "symbol": "F_Boost_Health"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "ad7846454107937dcfe8eec4a806622d35652fb8959ab485650522b4a7659b98",
+      "bytes": 1654,
+      "symbol": "F_Pike_Wind"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "dc0068bca4afd80183e5782f64d603735f4e3fe0adbc07d374130822c3bf1ea8",
+      "bytes": 123,
+      "symbol": "F_Ice_Attribute"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "84cd181043f8755f2d5b7086fc052d55f87cd618d9644163ce4ef53e1f938bde",
+      "bytes": 1526,
+      "symbol": "F_Critical_Hit"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "04e74d73ac85f92a993f742776c08dd1f0e6037da69c883eb76a7c890ca14a65",
+      "bytes": 1709,
+      "symbol": "F_Jumping_Crash"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "c4921b87d84824c0a0f1f483d8e309b89b596600e989fc95ec147281a4d4ea41",
+      "bytes": 1660,
+      "symbol": "F_Ground_Pike"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "570e349622c2d7a03d0b8caa52b723b01d1f46b9f46b67667b5eaaac53a5f109",
+      "bytes": 1654,
+      "symbol": "F_Tornado_Pike"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "8fb50d7d463e11d7963af731028b3cc1868fe42cd1fdd179ee35d997cc09396f",
+      "bytes": 134,
+      "symbol": "F_Weapone_Defence_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "0c3318c3e586a0655af74d0f2293edcb1e242e1010a31e6842340c365a85f71b",
+      "bytes": 1696,
+      "symbol": "F_Expansion"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "bfab460a494bd30f0a1dcadbe7ed956b4cf50d464a6f6377c2606b6f659b4721",
+      "bytes": 68,
+      "symbol": "F_Venom_Spear"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "fa4a2f7664deb127dc1ff97694b032c7dc937538eda509cce70e51bd904df174",
+      "bytes": 155,
+      "symbol": "F_Vanish"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "c5bbcdd3f169ab4d1a073a88ec0a3859e412c0887a0da4fa7e7446ba522275ba",
+      "bytes": 42,
+      "symbol": "F_Critical_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "4303cdefd35cc220a9d020eb378f9acb94587d98ac31e387f89fd0023aa3d2d1",
+      "bytes": 68,
+      "symbol": "F_Chain_Lance"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "1cc4149ee3b3882b741d598033534df6453f11892fc313bb0af31402290d7708",
+      "bytes": 69,
+      "symbol": "F_Assassin_Eye"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "dd815e12e3c57debe2bc2c5052486325ecfbef8a1dd8f04764cc683fc0da5466",
+      "bytes": 72,
+      "symbol": "F_Charging_Strike"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "1a3144ad2cc27ac0985d3605de4ed17b15912ea9b331f567bd082380611a73ed",
+      "bytes": 178,
+      "symbol": "F_Vague"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/PikemanSkills.cpp",
+      "sha256": "22cdffa5fca42610878c3bda6ab3eb5bf0425d70c587ed6ac44cd06492dab148",
+      "bytes": 70,
+      "symbol": "F_Shadow_Master"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "4b3f9021d2b22d3e58a812263a066a24226b999c5c0da3b30ff8fc4862bdf6c0",
+      "bytes": 1728,
+      "symbol": "F_Scout_Hawk"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "fb0aac8a50fd54ebedf5e9e30835f27a45f5be8c47f815f33d832ca88c05be3a",
+      "bytes": 89,
+      "symbol": "F_Shooting_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "41fc16de2863596ec19c0646089bebc50f73f767565e11a6d393e4e4ece8198e",
+      "bytes": 1657,
+      "symbol": "F_Wind_Arrow"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "267ef2606c1effae1be045f7852bb4ab4a991296dc3ea256a15a5d2c32916f9c",
+      "bytes": 1660,
+      "symbol": "F_Perfect_Aim"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "70d40775b5b36aa52827d1ec9d5d08f3cd959267149dfcd0c3fa249063ca1bfe",
+      "bytes": 79,
+      "symbol": "F_Dions_Eye"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "608b92d2a48f7fd3975cd9b168519f8ff1e4af72c3f4899b977792d4d1091c2b",
+      "bytes": 1770,
+      "symbol": "F_Falcon"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "7338561bbf2ad1379931674902a2b44862dbfe58cb288006359fa4de539545e8",
+      "bytes": 1662,
+      "symbol": "F_Arrow_of_Rage"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "2f19d7152ef9aacea7e67a8ac1f0a91fbd4743341f982d253c4d9fc4d2170ec4",
+      "bytes": 1652,
+      "symbol": "F_Avalanche"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "0df3f9900ded03e075c5f9a8fd6eb81752bc0eb80d72942e1dd7704fa34dd9ec",
+      "bytes": 63,
+      "symbol": "F_E_Shot"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "72ebc2e5d40e81feca44bddad9f3c72ff63b2154d0ba835470884da2871707ed",
+      "bytes": 215,
+      "symbol": "F_G_Falcon"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "38943b31c7f1224817b0c3d45285655c60cbdd2e0b99d9d1799f73553113577c",
+      "bytes": 63,
+      "symbol": "F_B_Shot"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "e28b4f08379ef34c232f0643c7e27cefdb28b4a306f07e60b884aca50e5daa40",
+      "bytes": 68,
+      "symbol": "F_Perforation"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "4b80348f6ba7b4cdcb61d02db9c3f19b27b9ba5ba9fac4a9b300a9a87bb52893",
+      "bytes": 192,
+      "symbol": "F_Recall_Wolverin"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "ed272a0165c4af478abf8bb394cdfb8ca37670031525c04ed7c50bba5252fc7a",
+      "bytes": 41,
+      "symbol": "F_Evasion_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "d21ec81d549e1a6e5c84aaf4718d7669a55f16c435195ac98a0e5060459fda8d",
+      "bytes": 69,
+      "symbol": "F_Phoenix_Shot"
+    },
+    {
+      "source": "src/game/skills/handlers/Tempskron.cpp",
+      "destination": "src/game/skills/classes/ArcherSkills.cpp",
+      "sha256": "9a2740b8c2076cd786c2621f44717429ddbc70c182a9c0b4f0a109cd73e8a57e",
+      "bytes": 72,
+      "symbol": "F_Force_Of_Nature"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "2c0c9267b79617326a34ec36718436d2781779a438353d611e6999826324a35b",
+      "bytes": 81,
+      "symbol": "F_Sword_Blast"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "b92541761707f9d35aca385fff3b7bbab7d731448034c6d03eebedbb17dd0185",
+      "bytes": 184,
+      "symbol": "F_HolyBody"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "b7ff59b4ca690591df87b0b86efbbda723322ff7ba6ae974d10698175c5cae5c",
+      "bytes": 54,
+      "symbol": "F_Physical_Traning"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "8d0d94fdbf22169c4802ddb3bab5f4e996d182e45924b2867e3332f07889f37d",
+      "bytes": 82,
+      "symbol": "F_Double_Crash"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "7d62ae34aa9428ccbba970c490b0e5d797f192cbb8d786ef0f0525ec365b563f",
+      "bytes": 188,
+      "symbol": "F_Holy_Valor"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "37ed8888ae5dbf1205dccbff2520daff982b0257713b0ad9a8a27e0bc952058f",
+      "bytes": 65,
+      "symbol": "F_Brandish"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "750d3fa6dec26930c1c553697ebbfcbfc9a67556c9d4e02c43dec3e8b000ac82",
+      "bytes": 65,
+      "symbol": "F_Piercing"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "5130fc78b0eeba5162a91984f2d9b6475f5090ad13cadae4fe3af7095444d0d7",
+      "bytes": 243,
+      "symbol": "F_Drastic_Spirit"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "b2e57a741b5ebf4321f4f34c601c7a71de8a18d5910c5366adbc0965bf8bbfe3",
+      "bytes": 37,
+      "symbol": "F_S_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "350c6084c4468f7e5c81b47d3b1010cb186d1280dbb97481a14f3f15d02201ca",
+      "bytes": 238,
+      "symbol": "F_D_Inhalation"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "b67356de0f0a0fedef8489146087603b3dc8c54f28dbc37fdc8ae699ab20f785",
+      "bytes": 74,
+      "symbol": "F_Holy_Incantation"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "212be783e50cded673c456a1f49f6a98740ce9273747742c76fb87a52c934f74",
+      "bytes": 69,
+      "symbol": "F_Grand_Cross"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "2485222b40c60647d3f762275cda90cafae507a8b396a3d9db1e69d77383374e",
+      "bytes": 72,
+      "symbol": "F_Divine_Piercing"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "dbac84354ff0d5843bc14d3f7f3c5d41aecf42579dda4ec63a01fc6d588b1b6f",
+      "bytes": 188,
+      "symbol": "F_Godly_Shield"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "bdc3921d4f8f2bdb8db14b615ced8df13721054cf7c3bf042b9569cc483dad3d",
+      "bytes": 205,
+      "symbol": "F_God_Bless"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/KnightSkills.cpp",
+      "sha256": "10dedabd750046a6f122a9f3c978ee7cc0f1dbe3ef2e2c4bbf6328f15d782570",
+      "bytes": 73,
+      "symbol": "F_Sword_Of_Justice"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "f46b16f6b5cc90b8c0e447b038b2ac7550c08da515e4c55d3a9987f4a8c38182",
+      "bytes": 78,
+      "symbol": "F_S_Strike"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "a2706ebf0861d505dbe411c5b5e645bf85cf24312ad1999eeb45279aa38fba1b",
+      "bytes": 77,
+      "symbol": "F_Farina"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "486c38e532167dcabcd34a7b8191f080e7ca73de8c076ac24007cf30be3c4ba6",
+      "bytes": 61,
+      "symbol": "F_D_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "7fa75f4089fc27c7c28f6eb949bb6131e1fe0fe955e49ef7ae664fc3b3d77a5f",
+      "bytes": 103,
+      "symbol": "F_V_Spear"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "dd33db7001065944c0d90c1b6e81d193534da76c60120b4f91f97ff522d8d693",
+      "bytes": 200,
+      "symbol": "F_Windy"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "0cc1b7715156b00cd76136d90ba25104eb1916285b488523e77488f58b62b858",
+      "bytes": 70,
+      "symbol": "F_Twist_Javelin"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "9da83a2b22a231767dd6a83ebecb8a4ae4c83825cd72b8e8d54185185d02f0cb",
+      "bytes": 68,
+      "symbol": "F_Soul_Sucker"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "dce3e2bb6abe299ae2bf1759b52fe6bfaec9dc499f73fb8d839d9e389c6aa73c",
+      "bytes": 69,
+      "symbol": "F_Fire_Javelin"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "105d43c76a438a36d73071268ae84f4f3d54f16622e9571bbcf16a1a2e50be0b",
+      "bytes": 70,
+      "symbol": "F_Split_Javelin"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "5f9ef679d5c32f2bc2c38ffc72a2e2dc1b1294b1115c4a5f2de3ff9b107b9a59",
+      "bytes": 345,
+      "symbol": "F_T_Of_Valhalla"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "30f990f8ccc2e5272917f4cca188d0c9f8766f9bfff6c5d1b065bc3b10a66d7e",
+      "bytes": 74,
+      "symbol": "F_Lightning_Javelin"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "6aba0e370033764185e240124be3ea6102a5bb3a4f612eacd98a5153697d2836",
+      "bytes": 70,
+      "symbol": "F_Storm_Javelin"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "c8574582137ee3b0a61143fdddb224c1170d08f7a37e107e84672c779f034f24",
+      "bytes": 85,
+      "symbol": "F_Hall_Of_Valhalla"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "1583034a981b82ebccdc9b34ff6a160215c0bc7ed34e266289bfca91167834ad",
+      "bytes": 63,
+      "symbol": "F_X_Rage"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "3048b1487edc28ae8de70cc54a6dbd474be2084e70824cd066f454c8cb90f993",
+      "bytes": 213,
+      "symbol": "F_Frost_Javelin"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/AtalantaSkills.cpp",
+      "sha256": "fa69f8a3e7c21cd5b092a3970dc2957cb45f3d6835635ff2281804a5dba91f73",
+      "bytes": 66,
+      "symbol": "F_Vengeance"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "0be48f0f5d4e38914de4b1cdadd0813f318b4ff15e69c3dc4e10273f91526cec",
+      "bytes": 92,
+      "symbol": "F_Healing"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "a21ab17c042c49bd09eb071566a60845950c7ea2ac3d5cba25e3525a5d2cb70e",
+      "bytes": 86,
+      "symbol": "F_HolyBolt"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "6728249da3877fa79377de686f43201fd1100638cdd1a779c82892249e487eac",
+      "bytes": 90,
+      "symbol": "F_M_Spark"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "c1aecbc8765988f69040e080376a92e5ba95c99dc0d629d7c08c10f665336327",
+      "bytes": 96,
+      "symbol": "F_HolyMind"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "c190f971578bb82afc3dbb19a2262f19413039423d98b636fd9f58717e55ba36",
+      "bytes": 36,
+      "symbol": "F_Meditation"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "89bfe2f961f8e559137cfe2c763b0e4adc8a0c983cc9738d4fde36a7a9a56f26",
+      "bytes": 73,
+      "symbol": "F_Divine_Lightning"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "9412a7bc484ff059268e3631d1f863116c62dd1a2ab781edfb4c9884c4d7b396",
+      "bytes": 169,
+      "symbol": "F_Holy_Reflection"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "ac905bb14afa7a2c84ec5b2597cb2f5e9106c255746fd764e180bdcbd682459f",
+      "bytes": 70,
+      "symbol": "F_Grand_Healing"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "604a0f9edc3598ec79b51fd84e2844678f48d40db966a0431a2bfab9cc0ca43a",
+      "bytes": 67,
+      "symbol": "F_Vigor_Ball"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "983a86b41c45133a239a2af32b6d9a9c93236e96e464bfce490b4bb008e904d4",
+      "bytes": 72,
+      "symbol": "F_Resurrection"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "56d23c4c1cad75b50eee444c07e64df669c4e7cd7b7ab68b1aa3e882384b7f17",
+      "bytes": 70,
+      "symbol": "F_Extinction"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "b66002be34a9458679311edb4abda599223c6608e53341e8046d0acfc83b35cb",
+      "bytes": 287,
+      "symbol": "F_Virtual_Life"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "3cc4bd8e4b04035cfc6dc9d9a1fa94fb5a41de90b49378d6cf8ad9e7d63eb9cf",
+      "bytes": 70,
+      "symbol": "F_Glacial_Spike"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "07335a57baf150470449261fb5b9d7de17e35d62c8dfd99314598ec3f48fd0f3",
+      "bytes": 144,
+      "symbol": "F_Regeneration_Field"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "9780e2588796039c0b0efd5ce7014308f2a97d4d78a1e0c020e5ca334bc4ac6b",
+      "bytes": 72,
+      "symbol": "F_Chain_Lightning"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/PriestessSkills.cpp",
+      "sha256": "a64d9c5e7c68c094b88cc51150d35aa4d95373dd0403ec6269588c6453a1555c",
+      "bytes": 196,
+      "symbol": "F_Summon_Muspell"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "f851cc64c7607ed9a0d43ffa0674a3692e546090bdb473b121d72b84e37b9ad6",
+      "bytes": 476,
+      "symbol": "F_Agony"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "3b3374200a14348a1170262bcf37bf2716d4675664784d342ca7772d4e539456",
+      "bytes": 74,
+      "symbol": "F_FireBolt"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "03e07d2adec917a29f5b5b1bfea80f223cbf0519ad98e7e4b06273a5e0e95ae0",
+      "bytes": 258,
+      "symbol": "F_Zenith"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "0a14560563b7bac89c9c2b14d84469b3f2c5620069e0b816bd0037f828c24ad1",
+      "bytes": 82,
+      "symbol": "F_FireBall"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "add66e83ea8f7a5310010e326a82f063edf56aef5958260351b61e51045d3409",
+      "bytes": 40,
+      "symbol": "F_Mental_Mastery"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "e118ed6f90fbb7cac2e2d28972d0c8f1c315f393f0a192b33f2aa6126289c743",
+      "bytes": 66,
+      "symbol": "F_Watornado"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "85147436f5031e504bf9a927355883cf1c728d8e25bbdb1b00a0fb23acbd4d69",
+      "bytes": 172,
+      "symbol": "F_Enchant_Weapon"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "f8f2c9fad8617799b644f4066ce06e367c529122cafb3ad7123d85b03f257a19",
+      "bytes": 65,
+      "symbol": "F_Dead_Ray"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "19b513f3e7005939bb9a04409a67ce3f2c0e94a9504a6b47587d93acfa4d43c1",
+      "bytes": 165,
+      "symbol": "F_Energy_Shield"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "fbb322e9286a964ca7a426b296aecac1dfbf40cfa4c545cf632c5eccf76bd3db",
+      "bytes": 69,
+      "symbol": "F_Diastrophism"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "be20d5cf956b41d84618072c0bcdb6f2390cc7c6e9f60491b1b0ac3ea31072eb",
+      "bytes": 219,
+      "symbol": "F_Spirit_Elemental"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "98abf2e0771712090a178ec88a4bb73bb4862ab3d8c0ad174049639e8f01f309",
+      "bytes": 207,
+      "symbol": "F_D_Sword"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "2496608f14640fcf5ee8011cdf3a6aa9b283b1570f45a3279b615e403287fdd4",
+      "bytes": 183,
+      "symbol": "F_Fire_Elemental"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "18dee074e4d42e905a3a98817271b17dad374077329819af4774af9eb3628523",
+      "bytes": 96,
+      "symbol": "F_Flame_Wave"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "e8fa3f9610f125e738baef86cfaff9e36a11cb41454d5c396fc8843b16845c58",
+      "bytes": 213,
+      "symbol": "F_Distortion"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "398ce509b9741f7174a5432a19d784486065fdbd6ec68e96174b5e4c9e9bd526",
+      "bytes": 91,
+      "symbol": "F_Meteo"
+    },
+    {
+      "source": "src/game/actors/character.cpp",
+      "destination": "src/assets/models/PatternCache.cpp",
+      "sha256": "29b05d47706af057c2088efbfd37e3cb9a663b3fc31a4b48e9dca68f432683b2",
+      "bytes": 4361,
+      "symbol": "smPATTERN members"
+    },
+    {
+      "source": "src/game/skills/handlers/Morayion.cpp",
+      "destination": "src/game/skills/classes/MagicianSkills.cpp",
+      "sha256": "285c2c98b3702fde6352bb9ab6507a600d6a2f7024f4e618dc942b6f01da8c73",
+      "bytes": 367,
+      "symbol": "F_ZenithFromServer"
+    }
+  ],
+  "new_translation_units": [
+    "src/game/world/fields/Forest3.cpp",
+    "src/game/world/fields/Forest2.cpp",
+    "src/game/world/fields/Forest1.cpp",
+    "src/game/world/fields/Ricarten.cpp",
+    "src/game/world/fields/Ruin4.cpp",
+    "src/game/world/fields/Ruin3.cpp",
+    "src/game/world/fields/Ruin2.cpp",
+    "src/game/world/fields/Ruin1.cpp",
+    "src/game/world/fields/Desert1.cpp",
+    "src/game/world/fields/ForestVillage.cpp",
+    "src/game/world/fields/Desert2.cpp",
+    "src/game/world/fields/Desert3.cpp",
+    "src/game/world/fields/Desert4.cpp",
+    "src/game/world/fields/Dungeon1.cpp",
+    "src/game/world/fields/Dungeon2.cpp",
+    "src/game/world/fields/Dungeon3.cpp",
+    "src/game/world/fields/Office.cpp",
+    "src/game/world/fields/ForeverFall4.cpp",
+    "src/game/world/fields/ForeverFall3.cpp",
+    "src/game/world/fields/ForeverFall2.cpp",
+    "src/game/world/fields/ForeverFall1.cpp",
+    "src/game/world/fields/Pilai.cpp",
+    "src/game/world/fields/Dungeon4.cpp",
+    "src/game/world/fields/Dungeon5.cpp",
+    "src/game/world/fields/TempskronCave.cpp",
+    "src/game/world/fields/MorionCave.cpp",
+    "src/game/world/fields/Dcave.cpp",
+    "src/game/world/fields/Iron1.cpp",
+    "src/game/world/fields/Iron2.cpp",
+    "src/game/world/fields/IceUra.cpp",
+    "src/game/world/fields/Sod1.cpp",
+    "src/game/world/fields/Ice1.cpp",
+    "src/game/world/fields/QuestIV.cpp",
+    "src/game/world/fields/Castle.cpp",
+    "src/game/world/fields/Greedy.cpp",
+    "src/game/world/fields/Ice2.cpp",
+    "src/game/world/fields/Boss.cpp",
+    "src/game/world/fields/LostIsland.cpp",
+    "src/game/world/fields/LostTemple.cpp",
+    "src/game/world/fields/Dungeon7.cpp",
+    "src/game/world/fields/Dungeon8.cpp",
+    "src/game/world/fields/Dungeon6.cpp",
+    "src/game/world/fields/Dungeon9.cpp",
+    "src/game/world/fields/Mine1.cpp",
+    "src/game/world/fields/Sod2.cpp",
+    "src/game/skills/classes/MechanicianSkills.cpp",
+    "src/game/skills/classes/FighterSkills.cpp",
+    "src/game/skills/classes/PikemanSkills.cpp",
+    "src/game/skills/classes/ArcherSkills.cpp",
+    "src/game/skills/classes/KnightSkills.cpp",
+    "src/game/skills/classes/AtalantaSkills.cpp",
+    "src/game/skills/classes/PriestessSkills.cpp",
+    "src/game/skills/classes/MagicianSkills.cpp",
+    "src/assets/models/PatternCache.cpp"
+  ],
+  "verification": "Extracted blocks retain their bytes, including game data and conditional directives. Sources refer to the post-path-move checkpoint described by stage-d5-source-moves.json."
+}

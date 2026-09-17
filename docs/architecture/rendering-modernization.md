@@ -1,5 +1,10 @@
 # Modernização do renderer
 
+> Historical document: several paths and pipeline descriptions below predate the
+> current CMake/domain migration. Use [the current code map](code-map.md) and
+> [render pipeline](render-pipeline.md) for the active implementation. The bundled
+> `Dependency/` SDK was removed; it is not required by the current build.
+
 O estado por etapa e as prioridades verificadas estão no
 [mapa de progresso](modernization-progress.md). As tabelas históricas e a
 arquitetura alvo abaixo não significam que cada técnica já esteja implementada.

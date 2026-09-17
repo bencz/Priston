@@ -3,25 +3,25 @@
 #include "smLib3d/smd3d.h"
 
 #include "smwsock.h"
-#include "character.h"
+#include "game/actors/character.h"
 #include "playmain.h"
 #include "fileread.h"
 
 #include "particle.h"
-#include "sinbaram/sinLinkHeader.h"
+#include "app/sinLinkHeader.h"
 #include "record.h"
 #include "netplay.h"
 #include "playsub.h"
-#include "field.h"
+#include "game/world/field.h"
 #include "Language/language.h"
 #include "Language/jts.h"
 #include "TextMessage.h"
 
-#include "TJBOY/clanmenu/tjclanDEF.h"
-#include "TJBOY/clanmenu/tjclan.h"
-#include "TJBOY/clanmenu/Help.h"
+#include "game/social/clan/tjclanDEF.h"
+#include "game/social/clan/tjclan.h"
+#include "game/social/clan/Help.h"
 #include "damage.h"
-#include "SkillSub.h"
+#include "game/skills/SkillSub.h"
 
 #include "AreaServer.h"
 

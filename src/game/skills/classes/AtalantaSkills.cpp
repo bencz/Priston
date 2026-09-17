@@ -1,0 +1,119 @@
+#include "app/sinLinkHeader.h"
+#include "game/skills/classes/AtalantaSkills.h"
+
+int F_S_Strike()
+{
+	//할일엄따
+	sinUseManaStamina(pUseSkill);	
+	return TRUE;
+}
+
+int F_Farina()
+{
+	//할일 엄따
+	sinUseManaStamina(pUseSkill);	
+	return TRUE;
+}
+
+int F_D_Mastery()
+{
+	//으앙~~ 나두 할일엄따
+	
+	return TRUE;
+}
+
+int F_V_Spear()
+{
+	//으아아앙 나두 할일이 엄떠여 ㅜ.ㅜ 
+	sinUseManaStamina(pUseSkill);	
+	return TRUE;
+}
+
+int F_Windy()
+{
+	
+	pUseSkill->UseTime = Windy_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill); 
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
+	return TRUE;
+}
+
+int F_Twist_Javelin()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Soul_Sucker()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Fire_Javelin()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Split_Javelin()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_T_Of_Valhalla()
+{
+	//pUseSkill->UseTime = T_Of_Valhalla_Time[pUseSkill->Point-1];
+	//sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	//sinSwitchSkill(pUseSkill); //지금 현제는 스위치할게 엄따 
+	//cInvenTory.SetItemToChar(); //셋팅을 변경한다 
+
+	if(!pUseSkill->SkillTaget_CODE)
+		SetT_Of_ValhallaFlag2 = 1;
+
+
+	return TRUE;
+}
+
+int F_Lightning_Javelin()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Storm_Javelin()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Hall_Of_Valhalla()
+{
+	//잠시대기
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_X_Rage()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}
+
+int F_Frost_Javelin()
+{
+	pUseSkill->UseTime = Frost_Javelin_Time[pUseSkill->Point-1];
+	sinContinueSkillSet(pUseSkill);
+	sinUseManaStamina(pUseSkill);
+	cInvenTory.SetItemToChar(); //셋팅을 변경한다 
+	return TRUE;
+}
+
+int F_Vengeance()
+{
+	sinUseManaStamina(pUseSkill);
+	return TRUE;
+}

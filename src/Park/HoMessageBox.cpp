@@ -1,5 +1,5 @@
-#include "sinbaram/sinLinkHeader.h"
-#include "../HoBaram/HoLinkHeader.h"
+#include "app/sinLinkHeader.h"
+#include "app/HoLinkHeader.h"
 
 #include <algorithm>
 #include <string>
