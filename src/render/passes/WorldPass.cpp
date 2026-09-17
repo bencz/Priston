@@ -16,12 +16,15 @@ namespace Render
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights, renderTime, depthWriteEnabled);
+		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(shadowFrameActive_ && depthWriteEnabled)
 		{
 			stageShadowSubmissions_.push_back({
 				shadowFrameResources_.Capture(resource, textureCache_, renderTime), constants.alphaRef});
 			++stageShadowCasters_;
 		}
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
@@ -33,33 +36,12 @@ namespace Render
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			worldAnchor, renderTime, depthWriteEnabled);
+		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsDirectionalShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
 				constants.alphaRef);
-	}
-
-	void ModernRenderSystem::FlushWorld()
-	{
-		for(std::size_t index = 0; index < worldFrameResources_.Size(); ++index)
-		{
-			const auto &snapshot = worldFrameResources_.Get(index);
-			if(snapshot.skinnedGeometry)
-			{
-				stageRenderer_.DrawSkinned(backend_.Context(),
-#if defined(PRISTON_RENDER_OPENGL)
-					snapshot.skinnedGeometry->vertexArray,
-#else
-					snapshot.skinnedGeometry->vertexBuffer, snapshot.skinnedGeometry->indexBuffer,
-#endif
-					snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
-					static_cast<int>(snapshot.boneLighting.size()), snapshot.constants,
-					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
-			}
-			else
-				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, snapshot.constants,
-					snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);
-		}
-		worldFrameResources_.Clear();
+		if(!sceneCaptureActive_)
+			FlushWorld();
 	}
 
 	bool ModernRenderSystem::UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)

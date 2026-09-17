@@ -2,10 +2,12 @@
 
 Stage B was accepted through gameplay testing, fast-forwarded to `main` at
 `930a2ea`, and pushed. Work continues on `modernization/stage-c-render-domains`.
-This document records **C1, the first structural increment**. The subsequent
-[C2 increment](modernization-stage-c2.md) adds ownership to shadow replay.
-Full world-frame capture and replay remain pending; these increments do not complete
-Stage C or establish the 144 FPS acceptance target.
+This document records **C1, the first structural increment**. Subsequent work adds
+[C2 shadow resource ownership](modernization-stage-c2.md),
+[C3 world capture](modernization-stage-c3.md) and
+[C4 ordered scene commands](modernization-stage-c4.md).
+Complete frame scheduling with shadows before color remains pending; these
+increments do not complete Stage C or establish the 144 FPS acceptance target.
 
 ## Physical organization delivered in C1
 
