@@ -1018,10 +1018,7 @@ typedef struct _XIGNCODE_TempData{
 #define smTRANSCODE_XIGNCODE_START		0x48470500
 
 
-typedef struct _WSABUF {
-	u_long      len;     
-	char FAR *  buf;     
-} WSABUF, FAR * LPWSABUF;
+
 
 
 
