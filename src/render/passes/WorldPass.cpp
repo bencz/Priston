@@ -15,7 +15,8 @@ namespace Render
 		++stageSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants);
-		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights, renderTime, depthWriteEnabled);
+		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
+			renderTime, depthWriteEnabled, shadowFrameActive_);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(shadowFrameActive_ && depthWriteEnabled)
 		{
@@ -35,7 +36,7 @@ namespace Render
 		StageShaderConstants drawConstants = constants;
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
-			worldAnchor, renderTime, depthWriteEnabled);
+			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsDirectionalShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,

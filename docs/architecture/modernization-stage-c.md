@@ -6,9 +6,11 @@ This document records **C1, the first structural increment**. Subsequent work ad
 [C2 shadow resource ownership](modernization-stage-c2.md),
 [C3 world capture](modernization-stage-c3.md) and
 [C4 ordered scene commands](modernization-stage-c4.md), followed by
-[C5 deferred visibility probes](modernization-stage-c5.md).
-Complete frame scheduling with shadows before color remains pending; these
-increments do not complete Stage C or establish the 144 FPS acceptance target.
+[C5 deferred visibility probes](modernization-stage-c5.md) and
+[C6 current-frame shadows at world completion](modernization-stage-c6.md).
+C6 retains a previous-map fallback after early scene execution. Arbitrary frame
+scheduling and measured performance tuning remain; these increments do not
+establish the 144 FPS acceptance target.
 
 ## Physical organization delivered in C1
 

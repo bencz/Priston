@@ -88,7 +88,28 @@ namespace
 		constants.worldViewProjection[0] = constants.worldViewProjection[5] = 1.0f / 200.0f;
 		FramePointLights lights{};
 		const float clear[4] = {0, 0, 0, 1};
-		const auto frame = [&](float sunX)
+		const auto boundShadowTexture = [&]()
+		{
+			glActiveTexture(GL_TEXTURE0 + 8);
+			GLint shadowTexture = 0;
+			glGetIntegerv(GL_TEXTURE_BINDING_2D, &shadowTexture);
+			glActiveTexture(GL_TEXTURE0);
+			Require(shadowTexture != 0, "world did not bind shadow map");
+			return static_cast<GLuint>(shadowTexture);
+		};
+		const auto readShadowDepth = [&](GLuint shadowTexture)
+		{
+			glBindTexture(GL_TEXTURE_2D, shadowTexture);
+			GLint width = 0;
+			glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+			std::vector<float> depth(static_cast<std::size_t>(width) * width);
+			glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+			Require(glGetError() == GL_NO_ERROR, "solar readback emitted GL error");
+			Require(*std::min_element(depth.begin(), depth.end()) < 0.99f,
+				"solar map is empty");
+			return depth;
+		};
+		const auto frame = [&](float sunX, bool completeEarly)
 		{
 			Require(renderer.BeginFrame(32, 32, clear), "solar frame failed");
 			DirectionalShadowFrame sun{};
@@ -106,31 +127,50 @@ namespace
 			}
 			else
 				renderer.DrawMesh(resource, constants, lights, 0, true);
+			if(completeEarly)
+			{
+				renderer.CompleteWorld();
+				Require(renderer.Statistics().shadowCascadesUpdated == 3 &&
+					renderer.Statistics().shadowDraws > 0,
+					"CompleteWorld did not redraw all solar cascades");
+				Require(!renderer.DirectionalShadowsActive(),
+					"CompleteWorld did not end the active directional-shadow frame");
+				const auto shadowTexture = boundShadowTexture();
+				const auto beforeEnd = readShadowDepth(shadowTexture);
+				renderer.CompleteWorld();
+				Require(renderer.Statistics().shadowCascadesUpdated == 3,
+					"second CompleteWorld redrew solar cascades");
+				renderer.EndFrame(32, 32);
+				Require(renderer.Statistics().shadowCascadesUpdated == 3,
+					"EndFrame redrew cascades already completed by CompleteWorld");
+				const auto afterEnd = readShadowDepth(shadowTexture);
+				Require(beforeEnd == afterEnd,
+					"EndFrame changed solar depth already completed by CompleteWorld");
+				return beforeEnd;
+			}
+
+			// A prior scene replay retains the C5 path: CompleteWorld cannot move the
+			// shadow update ahead of it, so EndFrame remains responsible for the update.
 			renderer.FlushWorld();
-			glActiveTexture(GL_TEXTURE0 + 8);
-			GLint shadowTexture = 0;
-			glGetIntegerv(GL_TEXTURE_BINDING_2D, &shadowTexture);
-			glActiveTexture(GL_TEXTURE0);
-			Require(shadowTexture != 0, "world did not bind shadow map");
-			// Match the game's EndScene boundary: stop capture before Flip replay.
-			renderer.SetDirectionalShadowFrame(nullptr);
+			const auto shadowTexture = boundShadowTexture();
+			renderer.CompleteWorld();
+			Require(renderer.Statistics().shadowCascadesUpdated == 0,
+				"CompleteWorld updated shadows after a prior scene replay");
 			renderer.EndFrame(32, 32);
 			Require(renderer.Statistics().shadowCascadesUpdated == 3 &&
-				renderer.Statistics().shadowDraws > 0, "solar frame did not redraw cascades");
-			glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(shadowTexture));
-			GLint width = 0;
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
-			std::vector<float> depth(static_cast<std::size_t>(width) * width);
-			glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
-			Require(glGetError() == GL_NO_ERROR, "solar readback emitted GL error");
-			Require(*std::min_element(depth.begin(), depth.end()) < 0.99f, "solar map is empty");
-			return depth;
+				renderer.Statistics().shadowDraws > 0,
+				"EndFrame did not preserve fallback solar cascade update");
+			Require(!renderer.DirectionalShadowsActive(),
+				"EndFrame did not end the fallback directional-shadow frame");
+			return readShadowDepth(shadowTexture);
 		};
-		const auto morning = frame(0.7f);
-		const auto repeat = frame(0.7f);
-		const auto afternoon = frame(-0.7f);
+		const auto morning = frame(0.7f, true);
+		const auto repeat = frame(0.7f, true);
+		const auto afternoon = frame(-0.7f, true);
 		Require(morning == repeat, "unchanged sun changed shadow depth");
 		Require(morning != afternoon, "moving sun did not update shadow depth");
+		Require(morning == frame(0.7f, false),
+			"fallback EndFrame shadow update differs from CompleteWorld output");
 		actor.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();

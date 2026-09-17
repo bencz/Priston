@@ -84,6 +84,11 @@ namespace Render
 
 		void EndFrame(int width, int height);
 
+		// Ends world/caster collection. With an unexecuted scene, update shadows
+		// before color replay; otherwise retain the previous-map path for this frame.
+		// Then disable world shadow capture/receivers for effects and UI portraits.
+		void CompleteWorld();
+
 		// Execute the ordered scene (world, effects, depth clears and scissor state)
 		// before an immediate rendering/readback barrier.
 		void FlushWorld();
@@ -242,6 +247,10 @@ namespace Render
 		// queue before mutating their GPU contents. Commands never outlive the cache.
 		SceneCommands sceneCommands_;
 		bool sceneCaptureActive_ = false;
+		bool worldCompleted_ = false;
+		bool currentWorldShadows_ = false;
+		std::uint64_t statisticsEarlyShadowFrames_ = 0;
+		std::uint64_t statisticsFallbackShadowFrames_ = 0;
 		std::uint64_t sceneReplayedCommands_ = 0;
 		std::uint64_t sceneReplaySegments_ = 0;
 		std::uint64_t sceneCapturedVertexBytes_ = 0;

@@ -1,7 +1,9 @@
 # C5: deferred visibility probes
 
 C3/C4 were accepted through gameplay testing, merged into `main` at `4c198f1`
-and pushed. This increment lives on `modernization/stage-c5-visibility-commands`.
+and pushed. This increment lives on `modernization/stage-c5-visibility-commands`. It was
+subsequently accepted and merged/pushed to `main` at `b3c2e67`; work continues
+with [C6 world completion](modernization-stage-c6.md).
 
 ## Executed path
 

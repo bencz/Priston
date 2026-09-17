@@ -84,6 +84,7 @@ public:
         recorder_.WriteMetadata("buildMode", PRISTON_METRICS_BUILD_TYPE);
 #endif
         recorder_.WriteMetadata("counterScope", "draws/triangles/constants: world stage renderer; actors: resource submissions; textureBytes: world cache");
+        recorder_.WriteMetadata("worldGpuScope", "first scene replay through final scene replay; excludes early shadows and initial capture/uploads");
         recorder_.WriteMetadata("pointerBits", std::to_string(sizeof(void*) * 8).c_str());
         previousPresent_ = {};
         width_ = height_ = samples_ = 0;
@@ -107,7 +108,6 @@ public:
 #else
         gpu_.BeginFrame(backend_->Context(), frameId_);
 #endif
-        Begin(GpuProfilePass::World);
     }
 
     void Conditions(int width, int height, int samples)

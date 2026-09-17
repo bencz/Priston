@@ -63,9 +63,20 @@ int main(int argc, char** argv)
         Require(projected.Initialize(&backend), "projected shader initialization failed");
         const float clear[4] = {0, 0, 0, 1};
         Require(filter.BeginScene(&backend, &backend, 64, 64, clear), "scene target failed");
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(3, 5, 7, 9);
         for (unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+        {
             shadow.BeginCascade(cascade);
+            Require(glIsEnabled(GL_SCISSOR_TEST) == GL_FALSE, "scene scissor leaked into shadow cascade");
+        }
         shadow.EndCascades();
+        GLint restoredScissor[4]{};
+        glGetIntegerv(GL_SCISSOR_BOX, restoredScissor);
+        Require(glIsEnabled(GL_SCISSOR_TEST) == GL_TRUE && restoredScissor[0] == 3 &&
+            restoredScissor[1] == 5 && restoredScissor[2] == 7 && restoredScissor[3] == 9,
+            "shadow cascade did not restore scene scissor state");
+        glDisable(GL_SCISSOR_TEST);
         ui.Begin(&backend, 64, 64);
         ui.DrawQuad({16, 16, 32, 32}, 0, 0, 1, 1, 0xff0000ffu, nullptr);
         ui.End(&backend);

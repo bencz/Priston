@@ -4525,7 +4525,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	DrawPatShadow( x, y, z, ax, ay, az );
 
 	renderDevice.EndScene();
-	renderDevice.SetDirectionalShadowFrame(nullptr);
+	// Finish caster collection before restoring presentation state for effects/UI.
+	renderDevice.CompleteWorld();
 	smSetRuntimeRendLightVect(authoredLightDirection.x,
 		authoredLightDirection.y, authoredLightDirection.z);
 	smRender.DeviceRendMode = TRUE;

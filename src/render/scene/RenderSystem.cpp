@@ -56,6 +56,8 @@ namespace Render
 		worldFrameResources_.Clear();
 		sceneCommands_.Clear();
 		sceneCaptureActive_ = false;
+		worldCompleted_ = false;
+		currentWorldShadows_ = false;
 		shadowFrameActive_ = false;
 		pendingShadowFrameValid_ = false;
 		shadowSnapOriginValid_ = false;
@@ -92,6 +94,8 @@ namespace Render
 		worldFrameResources_.Clear();
 		sceneCommands_.Clear();
 		sceneCaptureActive_ = false;
+		worldCompleted_ = false;
+		currentWorldShadows_ = false;
 		sceneReplayedCommands_ = 0;
 		sceneReplaySegments_ = 0;
 		sceneCapturedVertexBytes_ = 0;
@@ -129,6 +133,7 @@ namespace Render
 		FlushWorld();
 		sceneCaptureActive_ = false;
 		frameMetrics_.End(GpuProfilePass::World);
+		const bool fallbackShadowUpdate = pendingShadowFrameValid_;
 		UpdateDirectionalShadows();
 		frameMetrics_.Begin(GpuProfilePass::Post);
 		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
@@ -170,6 +175,8 @@ namespace Render
 			statisticsSceneCommands_ += sceneReplayedCommands_;
 			statisticsSceneSegments_ += sceneReplaySegments_;
 			statisticsSceneVertexBytes_ += sceneCapturedVertexBytes_;
+			statisticsEarlyShadowFrames_ += currentWorldShadows_ ? 1 : 0;
+			statisticsFallbackShadowFrames_ += fallbackShadowUpdate ? 1 : 0;
 			statisticsRenderMs_ += renderMs;
 			statisticsMaxRenderMs_ = std::max(statisticsMaxRenderMs_, renderMs);
 
@@ -178,7 +185,7 @@ namespace Render
 			{
 				const double scale = 1.0 / static_cast<double>(statisticsFrames_);
 				Log::getInstance()->output(LOG_DEBUG,
-					"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f shadowCascades=%.2f shadowStageCasters=%.2f shadowActorCasters=%.2f shadowDraws=%.2f shadowTris=%.2f depthQueries=%.2f uiCommands=%.2f sceneCommands=%.2f sceneSegments=%.2f sceneVertexKiB=%.2f textureBytes=%llu",
+					"Render statistics (%u-frame average): cpuRenderMs=%.3f maxCpuRenderMs=%.3f stages=%.2f actors=%.2f worldDraws=%.2f testedBatches=%.2f rejectedBatches=%.2f submittedTris=%.2f pointLightsTested=%.2f pointLightsSelected=%.2f constantUpdates=%.2f constantKiB=%.2f paletteUpdates=%.2f paletteKiB=%.2f textureBindings=%.2f pipelineChanges=%.2f shadowCascades=%.2f shadowStageCasters=%.2f shadowActorCasters=%.2f shadowDraws=%.2f shadowTris=%.2f depthQueries=%.2f uiCommands=%.2f sceneCommands=%.2f sceneSegments=%.2f sceneVertexKiB=%.2f earlyShadowFrames=%llu fallbackShadowFrames=%llu textureBytes=%llu",
 					statisticsFrames_, statisticsRenderMs_ * scale, statisticsMaxRenderMs_,
 					statisticsStageSubmissions_ * scale, statisticsActorSubmissions_ * scale,
 					statisticsSubmittedDraws_ * scale, statisticsTestedBatches_ * scale,
@@ -200,6 +207,8 @@ namespace Render
 					statisticsSceneCommands_ * scale,
 					statisticsSceneSegments_ * scale,
 					statisticsSceneVertexBytes_ * scale / 1024.0,
+					static_cast<unsigned long long>(statisticsEarlyShadowFrames_),
+					static_cast<unsigned long long>(statisticsFallbackShadowFrames_),
 					static_cast<unsigned long long>(textureCache_.ResidentBytes()));
 				statisticsFrames_ = 0;
 				statisticsTestedBatches_ = 0;
@@ -226,6 +235,8 @@ namespace Render
 				statisticsSceneCommands_ = 0;
 				statisticsSceneSegments_ = 0;
 				statisticsSceneVertexBytes_ = 0;
+				statisticsEarlyShadowFrames_ = 0;
+				statisticsFallbackShadowFrames_ = 0;
 				statisticsRenderMs_ = 0.0;
 				statisticsMaxRenderMs_ = 0.0;
 			}
