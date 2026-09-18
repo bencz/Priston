@@ -18,7 +18,9 @@ their existing defaults.
 
 Validation: Release x64 client/server builds succeeded on Windows (DX11) and
 Linux (OpenGL). Existing CTest suites passed: 25/25 on Windows and 47/47 on Linux.
+The user also confirmed that the rebuilt client/server allow the Golem to start
+combat without the owner attacking first.
 
-Manual validation: summon near an enemy without attacking; verify acquisition,
+Manual regression checks: summon near an enemy without attacking; verify acquisition,
 attack animation and damage. Toggle to Manual and summon again; the new Golem
 and tooltip should return to Auto.
