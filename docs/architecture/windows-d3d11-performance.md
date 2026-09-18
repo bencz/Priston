@@ -311,3 +311,22 @@ and no client running to repeat the actual-process regression. It checks both
 time to process exit and exit status, including global destructors that the
 in-process phase trace cannot measure. A logged cleanup duration alone must
 never be interpreted as successful process shutdown.
+
+## City CPU baseline, 2026-09-18
+
+At commit `7fa4b9f`, the user stood in town without moving character/camera.
+The diagnostic overlay and frame CSV recording were off; the configured 144 FPS
+cap and graphics settings were retained. Process CPU time was sampled over
+15 two-second intervals, normalized to the machine's 16 logical processors.
+The 12 intervals with focus at both boundaries averaged **4.475% total CPU**
+(3.883-5.151%). The first three intervals were excluded because focus was absent
+or changed. Focus was checked at interval boundaries, not continuously. The
+legacy `DispRender` counter read 146-147; it is an approximate game counter,
+not a presentation timestamp measurement.
+
+Raw readings: [city baseline CSV](../benchmarks/cpu-city-baseline-20260918.csv).
+No builds, tests or stack sampling ran during the CPU collection. A subsequent
+wall-time stack capture included background waits and is not a reliable CPU
+attribution. This is a baseline, not proof of an optimization gain. The shadow
+correction prepared afterwards requires visual acceptance and makes no claim of
+reducing CPU consumption; further controlled CPU profiling remains necessary.
