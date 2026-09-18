@@ -231,7 +231,7 @@ int nSkillDelay_UseTime[] = {300,10800,86400};
 /*----------------------------------------------------------------------------*
 *						(인벤 토리)인벤  컬러 초기화 
 *-----------------------------------------------------------------------------*/	
-DWORD sinInvenColor[7] = {RGBA_MAKE( 160,235,256,128 ) , RGBA_MAKE( 255,255,255,128 ) ,RGBA_MAKE( 255,0,0,128 ),
+DWORD sinInvenColor[7] = {RGBA_MAKE( 160,235,256,128 ) , RGBA_MAKE( 255,255,255,128 ) ,RGBA_MAKE( 255,0,0,64 ),
 					RGBA_MAKE( 255,255,255,128 ) , RGBA_MAKE( 255,200,0,128 ) ,RGBA_MAKE( 0,231,123,128 ),
 					RGBA_MAKE( 173,203,247,128 )
 
@@ -4198,6 +4198,11 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 					}
 
 					InvenItem[i].Flag = 0; //먼저 아이템을 없애준다
+					if (saleShortcut)
+					{
+						// The confirmation temporarily excludes the item from both inventory and cursor.
+						ResetInvenItemCode();
+					}
 					if(InvenItem[i].ItemPosition){ //착용된 무기일 경우에만 
 						sinSetCharItem(InvenItem[i].CODE , InvenItem[i].SetModelPosi, FALSE); //무기와 갑옷을 셋팅한다 
 						sInven[InvenItem[i].ItemPosition-1].ItemIndex = 0; //사용되지 않는다 					

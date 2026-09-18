@@ -120,11 +120,17 @@ void SaleShortcut(smWINSOCK& socket)
         Require(!item.Flag && !MouseItem.Flag, "Pending sale did not reserve the equipment");
         Require(!socket.smSendState.NewData, "Pending sale sent a packet before confirmation");
         Require(sinChar->Money == 100000, "Pending sale changed the gold");
+        CheckInvenItemCode(); // The game loop also runs while confirmation is open.
+        Require(!socket.smSendState.NewData, "Pending sale triggered an inventory-integrity report");
         MessageButtonPosi = confirm ? 1 : 2;
         cMessageBox.LButtonDown(0, 0);
         if (confirm)
+        {
             Require(socket.smSendState.NewData && !MouseItem.Flag,
                 "Confirmed right-click sale was not sent");
+            Require(Packet<TRANS_ITEMINFO>(socket).code == smTRANSCODE_SHOP_SELLITEM,
+                "Confirmation sent an integrity report instead of a sale");
+        }
         else
         {
             bool restored = false;
@@ -133,6 +139,10 @@ void SaleShortcut(smWINSOCK& socket)
             Require(restored && !MouseItem.Flag && !socket.smSendState.NewData,
                 "Cancelling sale lost the inventory item or sent a sale");
         }
+        ResetQueue(socket);
+        CheckInvenItemCode();
+        cInvenTory.CheckInvenItemForm();
+        Require(!socket.smSendState.NewData, "Completing/cancelling sale left invalid inventory state");
         std::fill(std::begin(cInvenTory.InvenItem), std::end(cInvenTory.InvenItem), sITEM{});
     }
     auto& potion = prepare(true);
