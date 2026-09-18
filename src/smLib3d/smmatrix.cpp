@@ -222,55 +222,34 @@ namespace
     }
 
 #if PRISTON_CPU_X86_FAMILY
-    SM_TARGET_SSE41 SM_FORCEINLINE int smHorizontalSumEpi32(__m128i value)
-    {
-        value = _mm_add_epi32(value, _mm_srli_si128(value, 8));
-        value = _mm_add_epi32(value, _mm_srli_si128(value, 4));
-        return _mm_cvtsi128_si32(value);
-    }
-
-    template <int Shift>
-    SM_TARGET_SSE41 SM_FORCEINLINE int smFixedDotSse41(__m128i left, __m128i right)
-    {
-        __m128i product = _mm_mullo_epi32(left, right);
-        product = _mm_srai_epi32(product, Shift);
-        return smHorizontalSumEpi32(product);
-    }
-
     template <int Shift>
     SM_TARGET_SSE41 SM_NOINLINE void smFixedMatrixMultSse41(int* m, const int* a, const int* b)
     {
-        int pM[16];
+        // Each SIMD lane computes a different output column. Keep the legacy
+        // 32-bit product wrap and per-product arithmetic shift before addition.
+        const __m128i b0 = _mm_loadu_si128((const __m128i*)(b + 0));
+        const __m128i b1 = _mm_loadu_si128((const __m128i*)(b + 4));
+        const __m128i b2 = _mm_loadu_si128((const __m128i*)(b + 8));
+        const __m128i b3 = _mm_loadu_si128((const __m128i*)(b + 12));
+        int result[16];
         for (int row = 0; row < 4; ++row)
         {
-            const int rowBase = row * 4;
-            __m128i rowA = _mm_loadu_si128((const __m128i*)(a + rowBase));
-            pM[rowBase + 0] = smFixedDotSse41<Shift>(rowA, _mm_set_epi32(b[12], b[8], b[4], b[0]));
-            pM[rowBase + 1] = smFixedDotSse41<Shift>(rowA, _mm_set_epi32(b[13], b[9], b[5], b[1]));
-            pM[rowBase + 2] = smFixedDotSse41<Shift>(rowA, _mm_set_epi32(b[14], b[10], b[6], b[2]));
-            pM[rowBase + 3] = smFixedDotSse41<Shift>(rowA, _mm_set_epi32(b[15], b[11], b[7], b[3]));
+            const __m128i ar = _mm_loadu_si128((const __m128i*)(a + row * 4));
+            const __m128i p0 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(0,0,0,0)), b0), Shift);
+            const __m128i p1 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(1,1,1,1)), b1), Shift);
+            const __m128i p2 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(2,2,2,2)), b2), Shift);
+            const __m128i p3 = _mm_srai_epi32(_mm_mullo_epi32(_mm_shuffle_epi32(ar, _MM_SHUFFLE(3,3,3,3)), b3), Shift);
+            _mm_storeu_si128((__m128i*)(result + row * 4),
+                _mm_add_epi32(_mm_add_epi32(p0, p1), _mm_add_epi32(p2, p3)));
         }
-        memcpy(m, pM, sizeof(pM));
+        // Callers frequently reuse either input as the output.
+        memcpy(m, result, sizeof(result));
     }
 
     template <int Shift>
     SM_TARGET_SSE41 SM_NOINLINE void smFixedMatrixMult2Sse41(int* m, const int* a, const int* b)
     {
-        int pM[16];
-        __m128i colA0 = _mm_set_epi32(a[12], a[8], a[4], a[0]);
-        __m128i colA1 = _mm_set_epi32(a[13], a[9], a[5], a[1]);
-        __m128i colA2 = _mm_set_epi32(a[14], a[10], a[6], a[2]);
-        __m128i colA3 = _mm_set_epi32(a[15], a[11], a[7], a[3]);
-        for (int row = 0; row < 4; ++row)
-        {
-            const int rowBase = row * 4;
-            __m128i rowB = _mm_loadu_si128((const __m128i*)(b + rowBase));
-            pM[rowBase + 0] = smFixedDotSse41<Shift>(colA0, rowB);
-            pM[rowBase + 1] = smFixedDotSse41<Shift>(colA1, rowB);
-            pM[rowBase + 2] = smFixedDotSse41<Shift>(colA2, rowB);
-            pM[rowBase + 3] = smFixedDotSse41<Shift>(colA3, rowB);
-        }
-        memcpy(m, pM, sizeof(pM));
+        smFixedMatrixMultSse41<Shift>(m, b, a);
     }
 #endif
 

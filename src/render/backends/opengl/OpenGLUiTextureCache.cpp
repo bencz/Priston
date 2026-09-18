@@ -105,7 +105,7 @@ namespace Render
 		return Upload(k, rgba, width, height);
 	}
 
-	bool OpenGLUiTextureCache::UpdateFromRgba(OpenGLRenderBackend *, UiTexture *texture, const unsigned char *rgba, int width, int height)
+	bool OpenGLUiTextureCache::UpdateFromRgba(OpenGLRenderBackend *, OpenGLRenderBackend *, UiTexture *texture, const unsigned char *rgba, int width, int height)
 	{
 		if(!texture || !texture->texture || !rgba || width <= 0 || height <= 0)
 			return false;

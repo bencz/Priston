@@ -13,6 +13,7 @@ namespace Render
 	struct UiTexture
 	{
 		ID3D11ShaderResourceView *srv = 0;
+		ID3D11Texture2D *dynamicTexture = nullptr;
 		int width = 0;
 		int height = 0;
 	};
@@ -26,11 +27,11 @@ namespace Render
 		const UiTexture *Load(ID3D11Device *device, const char *path);
 		const UiTexture *LoadWithOpacity(ID3D11Device *device, const char *path, const char *opacityPath);
 		const UiTexture *CreateFromRgba(ID3D11Device *device, const char *key, const unsigned char *rgba, int width, int height);
-		bool UpdateFromRgba(ID3D11Device *device, UiTexture *texture, const unsigned char *rgba, int width, int height);
+		bool UpdateFromRgba(ID3D11Device *device, ID3D11DeviceContext *context, UiTexture *texture, const unsigned char *rgba, int width, int height);
 		void Clear();
 
 	private:
-		const UiTexture *Upload(ID3D11Device *device, const std::string &key, const unsigned char *rgba, int width, int height);
+		const UiTexture *Upload(ID3D11Device *device, const std::string &key, const unsigned char *rgba, int width, int height, bool dynamic = false);
 		std::map<std::string, UiTexture> textures_;
 	};
 }

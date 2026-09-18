@@ -195,6 +195,8 @@ namespace Render
 	void D3D11TextureCache::Clear()
 	{
 		textures_.clear();
+		residentBytes_ = 0;
+		residentBytesDirty_ = false;
 		pinnedTextures_.clear();
 		owners_.clear();
 		failedTextures_.clear();
@@ -240,6 +242,7 @@ namespace Render
 			{
 				pinnedTextures_.erase(entry->second->view);
 				textures_.erase(entry);
+				residentBytesDirty_ = true;
 			}
 			failedTextures_.erase(lease->first);
 			lease = owners_.erase(lease);
@@ -248,6 +251,8 @@ namespace Render
 
 	size_t D3D11TextureCache::ResidentBytes() const
 	{
+		// Loading/eviction changes this sum; drawing another frame does not.
+		if (!residentBytesDirty_) return residentBytes_;
 		size_t bytes = 0;
 		for (const auto &entry : textures_)
 		{
@@ -264,7 +269,9 @@ namespace Render
 				height = height > 1 ? height / 2 : 1;
 			}
 		}
-		return bytes;
+		residentBytes_ = bytes;
+		residentBytesDirty_ = false;
+		return residentBytes_;
 	}
 
 	std::shared_ptr<const D3D11TextureResource> D3D11TextureCache::Pin(ID3D11ShaderResourceView *view) const
@@ -438,6 +445,7 @@ namespace Render
 		resource->width = image.width;
 		resource->height = image.height;
 		textures_[key] = resource;
+		residentBytesDirty_ = true;
 		pinnedTextures_[view] = resource;
 		smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
 		legacyTexture->Width = image.width;

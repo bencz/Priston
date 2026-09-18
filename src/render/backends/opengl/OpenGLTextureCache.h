@@ -43,6 +43,8 @@ namespace Render
 		std::string TextureKey(const smTEXTUREHANDLE *texture) const;
 		std::map<std::string, std::shared_ptr<OpenGLTextureResource>> textures_;
 		std::unordered_map<GLuint, std::weak_ptr<const OpenGLTextureResource>> pinnedTextures_;
+		mutable size_t residentBytes_ = 0;
+		mutable bool residentBytesDirty_ = false;
 		std::set<std::string> failedTextures_;
 		std::map<std::string, std::set<const void *>> owners_;
 	};

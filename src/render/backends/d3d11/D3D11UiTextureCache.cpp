@@ -3,12 +3,13 @@
 #include "assets/textures/ImageDecode.h"
 #include "render/resources/BufferBounds.h"
 #include "core/diagnostics/Log.h"
+#include <cstring>
 
 namespace Priston
 {
 namespace Render
 {
-	const UiTexture *D3D11UiTextureCache::Upload(ID3D11Device *device, const std::string &key, const unsigned char *rgba, int width, int height)
+	const UiTexture *D3D11UiTextureCache::Upload(ID3D11Device *device, const std::string &key, const unsigned char *rgba, int width, int height, bool dynamic)
 	{
 		if(!device || !rgba || width <= 0 || height <= 0)
 			return 0;
@@ -24,7 +25,8 @@ namespace Render
 		desc.ArraySize = 1;
 		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 		desc.SampleDesc.Count = 1;
-		desc.Usage = D3D11_USAGE_IMMUTABLE;
+		desc.Usage = dynamic ? D3D11_USAGE_DYNAMIC : D3D11_USAGE_IMMUTABLE;
+		desc.CPUAccessFlags = dynamic ? D3D11_CPU_ACCESS_WRITE : 0;
 		desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 
 		D3D11_SUBRESOURCE_DATA init = {};
@@ -42,7 +44,10 @@ namespace Render
 		entry.width = width;
 		entry.height = height;
 		HRESULT hr = device->CreateShaderResourceView(texture, NULL, &entry.srv);
-		texture->Release();
+		if(dynamic && SUCCEEDED(hr) && entry.srv)
+			entry.dynamicTexture = texture;
+		else
+			texture->Release();
 		if(FAILED(hr) || !entry.srv)
 		{
 			Log::getInstance()->output(LOG_ERROR, "UI SRV create failed: %s", key.c_str());
@@ -121,17 +126,29 @@ namespace Render
 		std::map<std::string, UiTexture>::iterator it = textures_.find(k);
 		if(it != textures_.end())
 			return &it->second;
-		return Upload(device, k, rgba, width, height);
+		return Upload(device, k, rgba, width, height, true);
 	}
 
-	bool D3D11UiTextureCache::UpdateFromRgba(ID3D11Device *device, UiTexture *texture, const unsigned char *rgba, int width, int height)
+	bool D3D11UiTextureCache::UpdateFromRgba(ID3D11Device *device, ID3D11DeviceContext *context, UiTexture *texture, const unsigned char *rgba, int width, int height)
 	{
-		if(!device || !texture || !rgba || width <= 0 || height <= 0)
+		if(!device || !context || !texture || !rgba || width <= 0 || height <= 0)
 			return false;
 
 		std::uint32_t rowPitch = 0;
 		if(!TryD3D11ByteWidth(static_cast<std::size_t>(width), 4, &rowPitch))
 			return false;
+
+		if(texture->dynamicTexture && texture->width == width && texture->height == height)
+		{
+			D3D11_MAPPED_SUBRESOURCE mapped{};
+			if(FAILED(context->Map(texture->dynamicTexture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+				return false;
+			for(int y = 0; y < height; ++y)
+				std::memcpy(static_cast<unsigned char*>(mapped.pData) + static_cast<size_t>(y) * mapped.RowPitch,
+					rgba + static_cast<size_t>(y) * rowPitch, rowPitch);
+			context->Unmap(texture->dynamicTexture, 0);
+			return true;
+		}
 
 		D3D11_TEXTURE2D_DESC description = {};
 		description.Width = static_cast<UINT>(width);
@@ -140,7 +157,8 @@ namespace Render
 		description.ArraySize = 1;
 		description.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 		description.SampleDesc.Count = 1;
-		description.Usage = D3D11_USAGE_IMMUTABLE;
+		description.Usage = D3D11_USAGE_DYNAMIC;
+		description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 		description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 		D3D11_SUBRESOURCE_DATA initial = {};
 		initial.pSysMem = rgba;
@@ -150,11 +168,16 @@ namespace Render
 		if(FAILED(device->CreateTexture2D(&description, &initial, &resource)))
 			return false;
 		const HRESULT result = device->CreateShaderResourceView(resource, nullptr, &view);
-		resource->Release();
 		if(FAILED(result))
+		{
+			resource->Release();
 			return false;
+		}
 		if(texture->srv)
 			texture->srv->Release();
+		if(texture->dynamicTexture)
+			texture->dynamicTexture->Release();
+		texture->dynamicTexture = resource;
 		texture->srv = view;
 		texture->width = width;
 		texture->height = height;
@@ -167,6 +190,8 @@ namespace Render
 		{
 			if(it->second.srv)
 				it->second.srv->Release();
+			if(it->second.dynamicTexture)
+				it->second.dynamicTexture->Release();
 		}
 		textures_.clear();
 	}

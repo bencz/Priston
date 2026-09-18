@@ -218,6 +218,8 @@ namespace Render
 	void OpenGLTextureCache::Clear()
 	{
 		textures_.clear();
+		residentBytes_ = 0;
+		residentBytesDirty_ = false;
 		pinnedTextures_.clear();
 		owners_.clear();
 		failedTextures_.clear();
@@ -243,6 +245,7 @@ namespace Render
 			{
 				pinnedTextures_.erase(entry->second->texture);
 				textures_.erase(entry);
+				residentBytesDirty_ = true;
 			}
 			failedTextures_.erase(lease->first);
 			lease = owners_.erase(lease);
@@ -251,6 +254,8 @@ namespace Render
 
 	size_t OpenGLTextureCache::ResidentBytes() const
 	{
+		// Loading/eviction changes this sum; drawing another frame does not.
+		if (!residentBytesDirty_) return residentBytes_;
 		size_t bytes = 0;
 		for (const auto &entry : textures_)
 		{
@@ -267,7 +272,9 @@ namespace Render
 				height = height > 1 ? height / 2 : 1;
 			}
 		}
-		return bytes;
+		residentBytes_ = bytes;
+		residentBytesDirty_ = false;
+		return residentBytes_;
 	}
 
 	std::shared_ptr<const OpenGLTextureResource> OpenGLTextureCache::Pin(GLuint texture) const
@@ -373,6 +380,7 @@ namespace Render
 		resource->width = image.width;
 		resource->height = image.height;
 		textures_[key] = resource;
+		residentBytesDirty_ = true;
 		pinnedTextures_[textureId] = resource;
 		smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
 		legacyTexture->Width = image.width;

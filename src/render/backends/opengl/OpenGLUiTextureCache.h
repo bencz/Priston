@@ -27,7 +27,7 @@ namespace Render
 		const UiTexture *Load(OpenGLRenderBackend *device, const char *path);
 		const UiTexture *LoadWithOpacity(OpenGLRenderBackend *device, const char *path, const char *opacityPath);
 		const UiTexture *CreateFromRgba(OpenGLRenderBackend *device, const char *key, const unsigned char *rgba, int width, int height);
-		bool UpdateFromRgba(OpenGLRenderBackend *device, UiTexture *texture, const unsigned char *rgba, int width, int height);
+		bool UpdateFromRgba(OpenGLRenderBackend *device, OpenGLRenderBackend *context, UiTexture *texture, const unsigned char *rgba, int width, int height);
 		void Clear();
 
 	private:

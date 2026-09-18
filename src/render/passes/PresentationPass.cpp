@@ -109,7 +109,7 @@ namespace Render
 		// atlas/texture is updated. Deferred HUD keeps its existing latest-data policy.
 		FlushWorld();
 		return uiTextureCache_.UpdateFromRgba(
-			backend_.Device(), const_cast<UiTexture *>(uiTextures_[id]), rgba, width, height);
+			backend_.Device(), backend_.Context(), const_cast<UiTexture *>(uiTextures_[id]), rgba, width, height);
 	}
 
 	bool ModernRenderSystem::UiTextureSize(int id, int *width, int *height) const

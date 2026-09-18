@@ -48,6 +48,8 @@ namespace Render
 		bool gpuMipGenerationSupported_;
 		std::map<std::string, std::shared_ptr<D3D11TextureResource>> textures_;
 		std::unordered_map<ID3D11ShaderResourceView *, std::weak_ptr<const D3D11TextureResource>> pinnedTextures_;
+		mutable size_t residentBytes_ = 0;
+		mutable bool residentBytesDirty_ = false;
 		std::set<std::string> failedTextures_;
 		std::map<std::string, std::set<const void *>> owners_;
 	};

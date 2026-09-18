@@ -69,18 +69,28 @@ namespace
 		smTEXTUREHANDLE legacy = {};
 		std::strncpy(legacy.Name, path.string().c_str(), sizeof(legacy.Name) - 1);
 		OpenGLTextureCache cache;
+		Require(cache.ResidentBytes() == 0, "empty cache size incorrect");
 		const int owner = 1;
 		const GLuint first = cache.Load(&backend, &backend, &legacy, false, &owner);
 		Require(first != 0, "texture cache load failed");
+		for(int i = 0; i < 1000; ++i)
+			Require(cache.ResidentBytes() == 20, "resident mip total incorrect");
+		const int sharedOwner = 3;
+		Require(cache.Load(&backend, &backend, &legacy, false, &sharedOwner) == first, "cache hit failed");
+		cache.ReleaseOwner(&sharedOwner);
+		Require(cache.ResidentBytes() == 20, "shared lease changed resident bytes");
 		auto firstPin = cache.Pin(first);
 		Require(firstPin && firstPin->texture == first, "texture pin failed");
 		cache.ReleaseOwner(&owner);
+		Require(cache.ResidentBytes() == 0, "eviction did not update resident bytes");
 		Require(glIsTexture(first) == GL_TRUE, "owner eviction destroyed pinned texture");
 		const int secondOwner = 2;
 		const GLuint second = cache.Load(&backend, &backend, &legacy, false, &secondOwner);
 		Require(second != 0 && second != first, "pinned texture handle was reused");
+		Require(cache.ResidentBytes() == 20, "reload did not update resident bytes");
 		cache.Clear();
 		Require(glIsTexture(first) == GL_TRUE, "clear destroyed pinned texture");
+		Require(cache.ResidentBytes() == 0, "clear did not reset resident bytes");
 		firstPin.reset();
 		Require(glIsTexture(first) == GL_FALSE, "last pin did not destroy old texture");
 		Require(glIsTexture(second) == GL_FALSE, "clear did not destroy unpinned texture");

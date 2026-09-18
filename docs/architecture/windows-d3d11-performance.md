@@ -1,5 +1,93 @@
 # Windows x64 / D3D11: first measured performance fixes
 
+## CPU follow-up, 2026-09-18
+
+The second review follows the frame loop, GDI conversion, mutable UI uploads,
+texture ownership/statistics, deferred world capture, actor animation and
+fixed-point SIMD. It covers these performance paths, not every gameplay branch.
+
+The user supplied a scene with multiple attacking monsters. A local sampler
+captured 1,276 main-thread stacks and 1,279 NVIDIA worker-thread stacks over
+approximately 20 seconds. Release linker maps resolve application functions;
+inlined calls and driver internals are not individually attributed. These are
+wall-time samples, including sleeping, not ETW CPU-running samples. WPR could
+not acquire the system profiling privilege even outside the sandbox.
+
+Main-thread observations included 822 stacks in presentation pacing (waiting),
+41 leaf samples in `D3D11TextureCache::ResidentBytes`, 54 inclusive samples in
+`GameSurface::ReleaseDC`, and 15 first-application frames in UI texture updates.
+This supports investigating bookkeeping and resource churn before widening all
+math to AVX. An initial CSV capture was unusable because the server inherited
+the same exclusive trace path; subsequent launches give only the client its
+own trace file. No before/after whole-game CPU percentage is claimed from that
+initial capture.
+
+| Area reviewed | Finding and action |
+| --- | --- |
+| `WinMain.cpp`, `PresentationPacing.cpp` | Simulation deadlines remain separate from presentation. Most wall samples were sleeping; changing the tick rate or FPS cap would change the comparison. |
+| `D3D11TextureCache`, `OpenGLTextureCache` | `ResidentBytes()` walked every cached texture and mip level each frame, including with the overlay closed. Cache the result and invalidate on successful load, eviction and clear. Queries in unchanged frames become O(1). Pinned resources retain their existing lifetime and accounting semantics. |
+| `D3D11UiTextureCache`, `PresentationPass.cpp` | Mutable images recreated an immutable texture and SRV for every update. Reuse dynamic resources with WRITE_DISCARD when dimensions match; copy each row using the mapped pitch. Resize and conversion from an immutable image replace resources transactionally. Keep the existing world-command flush before mutation. |
+| `OpenGLUiTextureCache` | Already reuses storage with `glTexSubImage2D` for unchanged dimensions. Its pixels and upload behavior remain the same; the common call now passes the backend context explicitly. |
+| `smmatrix.cpp`, `CpuFeatures.cpp` | Runtime SSE4.1 dispatch already exists. Compute four output columns in SIMD lanes instead of horizontally reducing four separate dot products. Reverse multiplication reuses the same kernel with swapped operands. Preserve wrap, per-product shifts, aliases, scalar fallback and non-x86 compilation. No AVX minimum is introduced. |
+| `WorldFrameResources.cpp`, actor resources | Capture reuses vector capacities and pins resources for deferred replay. Pin lookups and batch-state copies remain visible candidates; removing ownership without a replacement would invalidate captured draws. |
+| `D3D11StageRenderer`, UI renderer | Stage constant uploads already have an equality cache. UI still uploads constants on each batch flush. Further state caching must respect transitions between world, projected effects, UI and shadow passes. |
+| GDI and effects | Rasterization/conversion still consume time. Retaining unchanged text pixels and reducing effect allocations are candidates for the next measured pass. They require visual/order/lifetime coverage; they were not broadly rewritten here. |
+
+### Isolated measurements
+
+On the same i9-11900K / GTX 1050 Ti host, Release x64 MSVC, excluding sample zero:
+
+| Fixture | Previous median | Updated median |
+| --- | ---: | ---: |
+| Fixed-point 4x4 matrix multiplication, 1 million calls/sample | 14.033 ns | 6.885 ns |
+| 256x32 RGBA UI upload, 4,000 updates/sample, hardware D3D11 | 7.165 us | 5.246 us |
+
+The UI fixture compares the former create-texture/create-SRV operation with
+same-size dynamic updates; it does not draw a whole game scene. The matrix
+fixture exercises the actual runtime-dispatched function. These are local
+operation gains, not a claim that game CPU usage or frame time is halved.
+Raw samples: [cpu-pass1-20260918.csv](../benchmarks/cpu-pass1-20260918.csv).
+
+`PristonFixedMatrixTests --benchmark` validates 10,000 deterministic matrix
+pairs at both fixed-point scales, both multiplication orders, output aliases
+and full 32-bit overflow against an independent unsigned reference.
+`PristonD3D11TextureUpdateTests --benchmark` validates row-pitch handling,
+alpha, queued old/new readbacks, resource reuse, resize, invalid updates and
+cache ownership accounting before running the upload measurement. Its default
+test path uses WARP; benchmark mode uses hardware. OpenGL snapshot tests also
+verify accounting across shared owners, pins, eviction, reload and clear.
+
+### Validation and remaining measurement limits
+
+Release builds succeeded for client and server on Windows x64/D3D11 and
+Linux x64/OpenGL. CTest passed 27/27 Windows tests and 48/48 Linux tests,
+including 18 GPU-labelled tests with offscreen software OpenGL. The user
+confirmed normal text, UI, effects and animation during combat on the updated
+Windows client. The last shutdown log recorded 312 ms including save reply.
+
+A second 20-second main-thread capture contained 1,272 stacks: 738 included
+presentation pacing, 65 included GDI ReleaseDC, and none resolved to
+ResidentBytes. UI texture updates appeared as the first application function
+in eight samples. The scene was live combat, not deterministic replay; these
+counts demonstrate remaining work, not a controlled percentage speedup.
+
+Ten two-second process CPU samples with foreground checks at both endpoints
+ranged from 3.07% to 6.73% of the host's 16 logical processors. Automated tests
+ran concurrently during that interval. CSV tracing was enabled only in this
+updated run; profiling itself appeared in 93 stacks through RenderFrameMetrics
+Poll, including 53 through WriteGpu. The earlier trace had failed to open.
+Consequently these process CPU samples cannot substantiate a before/after
+comparison. A later attempted process sample after the client exited is invalid
+and excluded. Normal launches without PRISTON_FRAME_METRICS avoid CSV work.
+
+The complete CSV contains changing activity/focus and unknown entity counts;
+its aggregate FPS is not a fixed combat-scene benchmark. Next measurements
+should isolate GDI text work and capture/replay costs with identical capture
+settings, FPS cap and scene load, without concurrent build/test work.
+
+Dynamic texture update semantics follow Microsoft's
+[dynamic resource guidance](https://learn.microsoft.com/en-us/windows/win32/direct3d11/how-to--use-dynamic-resources).
+
 ## Scope and ownership
 
 This review follows the current [code map](code-map.md) and
@@ -14,7 +102,7 @@ claim that every gameplay path or all 842 inventoried files have been tested.
 | `compat/render/GameRenderDevice.cpp` | Windows GDI produces bitmap overlays; Linux emits font-atlas commands. Whole-screen conversion per Windows DC was the measured bottleneck. |
 | `render/scene/RenderSystem.cpp`, `render/passes/*` | Capture preserves world/material ordering; shadows, replay, post-processing and final UI have distinct owners. Removing passes based only on draw counts would change rendering. |
 | `D3D11StageRenderer.cpp`, `D3D11Mesh.cpp` | Dynamic constants/palettes/geometry use discard updates; byte-identical stage constants are already cached. Further batching requires matching material, depth, blend, palette and cascade state. |
-| `D3D11UiTextureCache.cpp`, `PresentationPass.cpp` | Mutable UI updates recreate immutable textures and can flush captured world work. A candidate for a separately measured resource-reuse change; unchanged here. |
+| `D3D11UiTextureCache.cpp`, `PresentationPass.cpp` | The initial review found mutable UI updates recreating immutable textures. The September 18 follow-up above reuses same-size dynamic resources while preserving the world flush. |
 | `D3D11FilterEffect.cpp`, `D3D11ShadowMap.cpp`, HLSL shaders | Scene targets are reused at a stable resolution; MSAA resolve, authored post effects and all three shadow cascades remain enabled. |
 | `render/profiling/RenderFrameMetrics.h`, `D3D11GpuFrameProfiler.cpp` | GPU queries are polled with DONOTFLUSH. Timestamp spans include pipeline idle time and are not GPU utilization percentages. |
 | `network/dispatch/netplay.cpp`, `persistence/characters/record.cpp` | Exit requests a character save and waits for RECORDRESULT. Save success must remain authoritative; reducing the timeout would hide missing replies. |
