@@ -10,6 +10,33 @@
 #include "app/sinLinkHeader.h"
 #include "game/social/clan/tjclan.h"
 #include "game/world/field.h"
+
+namespace
+{
+// Coordinates use the same 800x600, bottom-anchored space as the HUD buttons.
+constexpr int ExperienceBarX = 572;
+constexpr int ExperienceBarY = 591;
+constexpr int ExperienceBarWidth = 224;
+constexpr int ExperienceBarHeight = 7;
+int experienceFillWidth = 0;
+
+void DrawExperienceBar()
+{
+    dsDrawColorBox(RGBA_MAKE(113, 111, 96, 255), ExperienceBarX, ExperienceBarY,
+        ExperienceBarWidth, ExperienceBarHeight);
+    dsDrawColorBox(RGBA_MAKE(12, 19, 23, 255), ExperienceBarX + 1, ExperienceBarY + 1,
+        ExperienceBarWidth - 2, ExperienceBarHeight - 2);
+    if (experienceFillWidth > 0)
+    {
+        dsDrawColorBox(RGBA_MAKE(45, 143, 176, 255), ExperienceBarX + 1, ExperienceBarY + 1,
+            experienceFillWidth, ExperienceBarHeight - 2);
+        dsDrawColorBox(RGBA_MAKE(137, 221, 235, 255), ExperienceBarX + 1, ExperienceBarY + 1,
+            experienceFillWidth, 1);
+        dsDrawColorBox(RGBA_MAKE(27, 83, 111, 255), ExperienceBarX + 1,
+            ExperienceBarY + ExperienceBarHeight - 2, experienceFillWidth, 1);
+    }
+}
+}
 /*----------------------------------------------------------------------------*
 *								전역변수 			
 *-----------------------------------------------------------------------------*/	
@@ -62,7 +89,6 @@ char szReStartMsg2[128];
 
 int RestartCheckExp = 0;
 int ReStartOptionIndex = 0;
-int ShowExpPercentFlag = 0;
 
 //////////////// 스킬 전업 종료  (다시시작 )
 
@@ -506,6 +532,7 @@ void cINTERFACE::Draw()
 
 	dsDrawTexImage( cInterFace.MatMenu[0] , 800-256-256, 600-128, 256, 128 , 255 );  //인터페이스 메인      
 	dsDrawTexImage( cInterFace.MatMenu[1] , 800-256, 600-64, 256, 64 , 255 );      //인터페이스 메인 
+	DrawExperienceBar();
 
 	//확장 인터페이스 
 	DrawSprite(800,WinSizeY-64,lpGrowInterLeft,0,0,66,64,777);  // 확장인터페이스 플렉         
@@ -1123,12 +1150,11 @@ void cINTERFACE::Draw()
 	}
 	///////// 생명력, 경험치 등등의 글씨를 잘보이게해줄 배경 
 	if(InfoMessageBoxPos.x != 0 || InfoMessageBoxPos.y != 0 ){ //표시위치에 갔을때만 표시한다   
+		const int previousOffset = dsDrawOffsetArray;
+		dsDrawOffsetArray = dsARRAY_BOTTOM;
 		dsDrawTexImage( cItem.MatItemInfoBox_Center , InfoMessageBoxPos.x-5,InfoMessageBoxPos.y-1, lstrlen(szInfoMsgBuff5)*6, 13 , 255 );
+		dsDrawOffsetArray = previousOffset;
 	}
-
-	//경험치 뒷배경은 이제 즐~ (인터페이스 바뀜)
-	//if(ShowExpPercentFlag)  
-	//	dsDrawTexImage( cItem.MatItemInfoBox_Center , 489-5,543-1, lstrlen(szInfoMsgBuff6)*6, 13 , 255 );
 
  
 	//스킬 초기화 박스를 띄운다 
@@ -1383,8 +1409,8 @@ void cINTERFACE::Main()
 	//////////////////////채팅관련 Flag 끝 
 
 	CheckingState(); // 생명력 ,기력 , 근력의 변화치를 체크해서 현재치만큼 Bmp를 보여준다 
-	ShowParaState(); // 생명력 기력 근력 경험치 수치를 표시한다 
 	ShowExpPercent(); //경험치는 계속적으로 보여준다
+	ShowParaState(); // 생명력 기력 근력 경험치 수치를 표시한다
 
 
 	///////////////////// 전사 (게임 다시시작 필드 , 마을 , 종료 )
@@ -2485,19 +2511,14 @@ void cINTERFACE::ShowParaState()
 
 	}	
 
-	if(pCursorPos.x > 483 && pCursorPos.x < 483+10 && pCursorPos.y > 513 && pCursorPos.y < 595){//경험치
-		cHelpPet.PetMessage("*Bar_Exp",0);
-
-	}	
-	if(pCursorPos.x > 500 && pCursorPos.x < 570 && pCursorPos.y > 540 && pCursorPos.y < 594){//경험치 
-		cHelpPet.PetMessage("*Exp_Num",0);
-	}
-
-	//int ExpPercent  = 0;
-	//int ExpPercentSpot = 0;
-	//int ExpSize = 0;
-	//int ExpNowSize  = 0;
-
+    if (pCursorPos.x >= ExperienceBarX && pCursorPos.x < ExperienceBarX + ExperienceBarWidth &&
+        pCursorPos.y >= ExperienceBarY && pCursorPos.y < ExperienceBarY + ExperienceBarHeight)
+    {
+        cHelpPet.PetMessage("*Bar_Exp", 0);
+        std::snprintf(szInfoMsgBuff5, sizeof(szInfoMsgBuff5), "EXP: %s", szInfoMsgBuff6);
+        InfoMessageBoxPos.x = ExperienceBarX + (ExperienceBarWidth - lstrlen(szInfoMsgBuff5) * 6) / 2;
+        InfoMessageBoxPos.y = ExperienceBarY - 20;
+    }
 
 	/*
 	if(pCursorPos.x > 570 && pCursorPos.x < 645 && pCursorPos.y > 586 && pCursorPos.y < 594){//경험치 
@@ -2551,15 +2572,10 @@ void cINTERFACE::DrawInterText()
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
 
+	dsDrawOffsetArray = dsARRAY_BOTTOM;
 	if(InfoMessageBoxPos.x != 0 || InfoMessageBoxPos.y != 0) //표시위치에 갔을때만 표시한다   
 		dsTextLineOut(hdc,InfoMessageBoxPos.x,InfoMessageBoxPos.y , szInfoMsgBuff5,lstrlen(szInfoMsgBuff5));
-	if(ShowExpPercentFlag){  
-		SetTextColor( hdc, RGB(202,254,251) );
-		dsDrawOffsetArray = dsARRAY_BOTTOM;
-		dsTextLineOut(hdc,CenterTextInRect(hdc, 509, 570, szInfoMsgBuff6),548 , szInfoMsgBuff6,lstrlen(szInfoMsgBuff6));
-		dsDrawOffsetArray = dsARRAY_TOP;
-
-	}
+	dsDrawOffsetArray = dsARRAY_TOP;
 
 	/*
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -3189,9 +3205,9 @@ int cINTERFACE::GetWordTimeDisplay()
 //경험치Percent를 보여준다 
 void cINTERFACE::ShowExpPercent()
 {
-    ShowExpPercentFlag = 1;
     const double progress = Priston::Experience::Progress(GetXorExp64(sinChar),
         GetNextExp(sinChar->Level - 1), GetNextExp(sinChar->Level));
+    experienceFillWidth = static_cast<int>(progress * (ExperienceBarWidth - 2));
     const int thousandths = std::min(99999, static_cast<int>(progress * 100000.0));
     if (sinChar->Level <= 79) cHelpPet.PetExp = thousandths / 1000;
     std::snprintf(szInfoMsgBuff6, sizeof(szInfoMsgBuff6), "%d.%03d%%",
