@@ -8,6 +8,7 @@
 #include "app/sinLinkHeader.h"
 #include <climits>
 #include <cstdint>
+#include "core/diagnostics/Log.h"
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/clan_Enti.h"
 #include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
@@ -1566,6 +1567,9 @@ int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 //상점에 아이템을 판다 
 int cSHOP::BeginPotionSale(sITEM* item, int count)
 {
+    Log::getInstance()->output(LOG_DEBUG, "Potion sale request: code=%08X count=%d price=%d money=%d buyPending=%d usingPotion=%d socket=%d",
+        item->sItemInfo.CODE, count, item->sItemInfo.Price, sinChar->Money,
+        BuyItemServerFlag, pUsePotion && pUsePotion->Flag, smWsockDataServer != nullptr);
     // Keep the stack in its slot until the server acknowledges. Inventory
     // input is locked for this round trip; an in-flight potion use must finish.
     if (BuyItemServerFlag || (pUsePotion && pUsePotion->Flag)) return FALSE;
@@ -1589,6 +1593,8 @@ int cSHOP::BeginPotionSale(sITEM* item, int count)
 
 int cSHOP::RecvPotionSale(const smTRANS_COMMAND_EX& reply)
 {
+    Log::getInstance()->output(LOG_DEBUG, "Potion sale reply: serial=%d pending=%d count=%d gold=%d",
+        reply.LxParam, potionSale.serial, reply.WxParam, reply.EParam);
     if (!HasPendingPotionSale() || reply.LxParam != potionSale.serial ||
         static_cast<DWORD>(reply.WParam) != potionSale.code ||
         static_cast<DWORD>(reply.LParam) != potionSale.head ||
@@ -1611,14 +1617,20 @@ int cSHOP::RecvPotionSale(const smTRANS_COMMAND_EX& reply)
     if (!item->sItemInfo.PotionCount)
     {
         item->Flag = 0;
+        if (item == &MouseItem && CursorClass == 0)
+            CursorClass = SIN_CURSOR_DEFAULT;
         if (item->ItemPosition > 0 && item->ItemPosition <= INVENTORY_MAX_POS)
             sInven[item->ItemPosition - 1].ItemIndex = 0;
     }
+    const int moneyBefore = sinChar->Money;
     sinPlusMoney(reply.EParam);
+    Log::getInstance()->output(LOG_DEBUG, "Potion sale applied: count=%d gold=%d moneyBefore=%d moneyAfter=%d",
+        pending.count, reply.EParam, moneyBefore, sinChar->Money);
     ReformCharForm();
     AddInvenMoney(reply.EParam);
     cInvenTory.ReFormInvenItem();
     cInvenTory.ReFormPotionNum();
+    cInvenTory.ReFormMousePotionNum();
     cInvenTory.CheckWeight();
     ResetPotion();
     ResetInvenItemCode();

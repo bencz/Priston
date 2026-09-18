@@ -73,21 +73,28 @@ void Sales(smWINSOCK& socket, rsPLAYINFO& player)
     BuyItemServerFlag = 0;
     sinChar->Level = 50;
     sinChar->ChangeJob = 3;
-    auto& item = cInvenTory.InvenItem[0];
+    for (bool onMouse : {false, true})
+    for (DWORD size : {sin01, sin02, sin03, sin04})
     for (DWORD family : {sinPL1, sinPM1, sinPS1})
     {
-        item = Purchase(family | sin01, 50).sItem;
+        auto& item = onMouse ? MouseItem : cInvenTory.InvenItem[0];
+        item = Purchase(family | size, 50).sItem;
         item.Flag = 1;
         item.SellPrice = 100;
         item.sItemInfo.PotionCount = 50;
         ReformItem(&item.sItemInfo);
         player.ServerMoney = sinChar->Money = 1000;
         const int index = family == sinPL1 ? 0 : family == sinPM1 ? 1 : 2;
-        player.ServerPotion[index][0] = 50;
+        const int sizeIndex = static_cast<int>((size >> 8) - 1);
+        player.ServerPotion[index][sizeIndex] = 50;
+        cInvenTory.ReFormPotionNum();
+        cInvenTory.ReFormMousePotionNum();
+        ResetPotion();
         for (int count : {1, 2, 47})
         {
             const int before = item.sItemInfo.PotionCount;
             const int money = sinChar->Money;
+            CursorClass = onMouse ? 0 : SIN_CURSOR_SELL;
             ResetQueue(socket);
             pMessageItem = &item;
             sMessageBox2[MESSAGE_SELL_ITEM].Count = count;
@@ -101,14 +108,21 @@ void Sales(smWINSOCK& socket, rsPLAYINFO& player)
             const auto reply = Packet<smTRANS_COMMAND_EX>(socket);
             Require(reply.WxParam == count && reply.EParam == count * 100, "Wrong sale price/count");
             Require(cShop.RecvPotionSale(reply), "Client rejected valid sale acknowledgment");
+            Require(CursorClass == (onMouse ? (before == count ? SIN_CURSOR_DEFAULT : 0) : SIN_CURSOR_SELL),
+                "Sale left the cursor hidden or changed a partial-stack/sell cursor");
             Require(!cShop.HasPendingPotionSale() && item.sItemInfo.PotionCount == before - count &&
-                player.ServerPotion[index][0] == before - count &&
+                player.ServerPotion[index][sizeIndex] == before - count &&
                 sinChar->Money == money + count * 100 && player.ServerMoney == sinChar->Money,
                 "Sale desynchronized quantity or money");
             Require(!cShop.RecvPotionSale(reply) && sinChar->Money == player.ServerMoney, "Duplicate sale credited gold twice");
+            ResetQueue(socket);
+            cInvenTory.CheckPotionNumForm();
+            cInvenTory.CheckMousePotionNumForm();
+            Require(!socket.smSendState.NewData, "Sale triggered a potion mismatch/disconnect report on the next input");
         }
         Require(!item.Flag, "Whole-stack sale left an item behind");
     }
+    auto& item = cInvenTory.InvenItem[0];
     item = Purchase(sinPM1 | sin01, 2).sItem;
     item.Flag = 1;
     item.SellPrice = 100;
