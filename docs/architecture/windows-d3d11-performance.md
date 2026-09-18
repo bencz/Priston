@@ -1,5 +1,50 @@
 # Windows x64 / D3D11: first measured performance fixes
 
+## GDI upload buffer reuse, 2026-09-18
+
+`GameSurface::ReleaseDC` previously allocated and initialized a packed RGBA
+vector for every screen text upload. Each Windows surface now owns one scratch
+vector that grows only when a larger crop is needed. Smaller crops overwrite
+the required prefix without shrinking/initializing the unused tail. Resize
+releases the old scratch storage; surface destruction releases it normally.
+This retains scratch memory between draws in exchange for removing repeated
+allocation/free operations.
+
+The upload consumes these CPU bytes synchronously. Deferred HUD commands keep
+their existing, separate GPU texture slots, so reusing the CPU scratch vector
+does not overwrite earlier labels. Cropping, channel conversion, alpha repair,
+row copies, draw order and GPU resource lifetime are unchanged. The production
+change is entirely within Windows branches; Linux's atlas text path is unchanged.
+
+The old `PristonWindowsGdiTextTests --benchmark` uses an unattached surface and
+does not enter this upload branch. The new `--benchmark-upload` initializes the
+real render bridge in a hidden window, submits 32 labels/frame at 1920x1009,
+and measures GetDC/GDI text/crop packing/upload. Deferred draws and presentation
+are outside the timer. Seven 100-frame samples per run, three runs per version,
+alternate baseline/updated ordering. Both binaries use the same fixture and
+test-only allocation counter; sample zero is excluded from medians.
+
+| Measurement per 32-label frame | Before | After |
+| --- | ---: | ---: |
+| Unaligned C++ new calls on the submitting thread, steady state | 32 | 0 |
+| Median CPU time for the measured path | 0.720 ms | 0.726 ms |
+| CPU sample range, excluding warmup | 0.692-0.762 ms | 0.679-0.762 ms |
+
+The confirmed benefit is removal of repeated C++ allocations after warmup.
+Timing ranges overlap; no latency reduction or whole-game FPS gain is claimed.
+The counter excludes native GDI/driver allocations, aligned allocations and
+background threads. Raw samples:
+[windows-gdi-buffer-20260918.csv](../benchmarks/windows-gdi-buffer-20260918.csv).
+
+Existing tests compare glyph pixels/alpha, clipped/black/colored text and
+untouched surfaces, including D3D11 pixel readback. A new bridge smoke check
+exercises several pending labels, varying crop sizes, empty DCs and surface
+resize; it traverses the actual upload path but does not read back the complete
+composited bridge frame. This pass still needs live visual validation.
+Client and server Release builds succeeded on Windows x64/D3D11 and Linux
+x64/OpenGL. All 28 Windows and 48 Linux tests passed, including 18 Linux
+GPU-labelled tests with offscreen software OpenGL.
+
 ## CPU follow-up, pass 2, 2026-09-18
 
 Scope: reduce diagnostic formatting and repeated UI uploads without changing
@@ -65,8 +110,8 @@ external ClearState and renderer reinitialization. It passes with both the
 baseline and optimized implementations. Full client/server builds succeeded
 on Windows x64/D3D11 and Linux x64/OpenGL; all 28 Windows and 48 Linux tests
 passed, including the new Windows UI pixel test and 18 Linux GPU-labelled
-tests using offscreen software OpenGL. Visual validation of this pass in a live
-combat scene has not yet been performed; no whole-game FPS gain is claimed.
+tests using offscreen software OpenGL. The user subsequently reported no
+apparent problems with this pass; no whole-game FPS gain is claimed.
 
 ## CPU follow-up, 2026-09-18
 

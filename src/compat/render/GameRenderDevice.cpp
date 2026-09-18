@@ -751,6 +751,7 @@ struct GameSurface::Impl
     HBITMAP bitmap = nullptr;
     HGDIOBJ oldBitmap = nullptr;
     unsigned char* dibPixels = nullptr;
+    std::vector<unsigned char> gdiUploadPixels;
     std::vector<int> gdiTextures;
     std::size_t nextGdiTexture = 0;
     DWORD gdiFrame = 0;
@@ -854,6 +855,8 @@ bool GameSurface::Resize(int width, int height)
         impl_->bitmap = nullptr;
     }
     impl_->dibPixels = nullptr;
+    // Release the old high-water buffer when the surface dimensions change.
+    std::vector<unsigned char>().swap(impl_->gdiUploadPixels);
 #endif
 
     impl_->width = width;
@@ -1267,7 +1270,13 @@ HRESULT GameSurface::ReleaseDC(HDC context)
         // DC's pixels intact until then, and reuse its texture on the next frame.
         const int width = ink.right - ink.left;
         const int height = ink.bottom - ink.top;
-        std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * height * 4u);
+        // Upload consumes the CPU bytes before returning; deferred commands keep
+        // their own texture slots below. Retain the largest crop buffer between
+        // DCs so smaller labels neither allocate nor zero an overwritten tail.
+        auto& pixels = impl_->gdiUploadPixels;
+        const std::size_t requiredBytes = static_cast<std::size_t>(width) * height * 4u;
+        if(pixels.size() < requiredBytes)
+            pixels.resize(requiredBytes);
         for(int y = 0; y < height; ++y)
             std::memcpy(pixels.data() + static_cast<std::size_t>(y) * width * 4u,
                 impl_->rgba.data() + (static_cast<std::size_t>(ink.top + y) * impl_->width + ink.left) * 4u,

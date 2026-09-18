@@ -5,6 +5,30 @@
 #include <cstring>
 #include <vector>
 #include <chrono>
+#include <cstdlib>
+#include <new>
+
+namespace
+{
+// Count only C++ new calls on the benchmark's submitting thread, not driver/GDI
+// allocations or background threads. This is test instrumentation, not a hook
+// in the renderer. Aligned allocations are outside this counter's scope.
+thread_local bool countAllocations = false;
+thread_local std::size_t allocationCount = 0;
+}
+
+void* operator new(std::size_t bytes)
+{
+    void* memory = std::malloc(bytes ? bytes : 1);
+    if(!memory) throw std::bad_alloc();
+    if(countAllocations) ++allocationCount;
+    return memory;
+}
+void* operator new[](std::size_t bytes) { return ::operator new(bytes); }
+void operator delete(void* memory) noexcept { std::free(memory); }
+void operator delete[](void* memory) noexcept { std::free(memory); }
+void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
+void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
 #ifdef PRISTON_RENDER_D3D11
 #include "render/backends/d3d11/D3D11UiRenderer.h"
@@ -166,12 +190,78 @@ void CheckScreenDamage()
             "screen damage tracking clipped text or retained the previous DC's pixels");
     }
 }
+
+void CheckUploadPath(bool benchmark)
+{
+    struct NativeWindow
+    {
+        HWND handle = CreateWindowExW(0, L"STATIC", L"Priston GDI upload fixture", WS_OVERLAPPEDWINDOW,
+            0, 0, 320, 120, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        ~NativeWindow() { if(handle) DestroyWindow(handle); }
+    } window;
+    Require(window.handle != nullptr, "upload fixture window failed");
+    struct ReleaseRenderer
+    {
+        ~ReleaseRenderer() { countAllocations = false; renderDevice.ReleaseD3D(); }
+    } release;
+    Require(renderDevice.CreateD3D() && renderDevice.SetDisplayMode(window.handle, 320, 120, 32),
+        "GDI upload bridge initialization failed");
+    renderDevice.ConfigurePostEffects(false, 0, false, 0);
+
+    // Exercise multiple pending labels, changing crop sizes, empty draws and
+    // surface recreation. Existing pixel tests verify the conversion/alpha;
+    // this check also traverses the real bridge's texture packing/upload branch.
+    for(int screenWidth : {320,480,240,320})
+    {
+        Require(renderDevice.Resize(screenWidth,120), "GDI surface resize failed");
+        for(int frame = 0; frame < 3; ++frame)
+        {
+            renderDevice.BeginScene();
+            auto& screen = *renderDevice.lpDDSBack;
+            DrawLabel(screen, RGB(255,0,0), false);
+            DrawLabel(screen, RGB(0,0,0), false, width - 25, height - 10);
+            DrawLabel(screen, RGB(255,255,255), true, -9,-3);
+            HDC dc = nullptr;
+            Require(screen.GetDC(&dc) == S_OK && screen.ReleaseDC(dc) == S_OK, "empty upload DC failed");
+            Require(renderDevice.Flip(), "GDI upload frame failed");
+        }
+    }
+    if(!benchmark) return;
+    Require(renderDevice.Resize(1920,1009), "benchmark surface resize failed");
+    constexpr int frames = 100, labels = 32;
+    for(int sample = 0; sample < 7; ++sample)
+    {
+        double elapsed = 0;
+        allocationCount = 0;
+        for(int frame = 0; frame < frames; ++frame)
+        {
+            renderDevice.BeginScene();
+            countAllocations = true;
+            const auto start = std::chrono::steady_clock::now();
+            for(int label = 0; label < labels; ++label)
+                DrawLabel(*renderDevice.lpDDSBack, RGB(255,255,255), false);
+            elapsed += std::chrono::duration<double,std::milli>(
+                std::chrono::steady_clock::now() - start).count();
+            countAllocations = false;
+            // Deferred draws, post composition and presentation are outside the
+            // timer. GetDC, GDI text, crop packing and uploads are included.
+            Require(renderDevice.Flip(), "benchmark frame failed");
+        }
+        std::printf("sample=%d contexts=32 width=1920 height=1009 upload_cpu_ms=%.6f cpp_new_per_frame=%.3f\n",
+            sample, elapsed / frames, double(allocationCount) / frames);
+    }
+}
 }
 
 int main(int argc, char** argv)
 {
     try
     {
+        if(argc == 2 && std::strcmp(argv[1], "--benchmark-upload") == 0)
+        {
+            CheckUploadPath(true);
+            return 0;
+        }
         if(argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
         {
             GameSurface screen(GameSurface::Kind::BackBuffer, 1920, 1009);
@@ -198,6 +288,7 @@ int main(int argc, char** argv)
         }
         CheckSurfaceLifetime();
         CheckScreenDamage();
+        CheckUploadPath(false);
     }
     catch(const std::exception& error)
     {
