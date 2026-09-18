@@ -1886,28 +1886,22 @@ int InitItems()
 }
 
 //필드에 연결된 정보 파일경로를 찾음
-char *SetFieldInfoPath( char *SaveBuff , char *szFieldPath , char *InfoExt )
+char *SetFieldInfoPath(char (&SaveBuff)[64], const char *szFieldPath,
+    const char *InfoExt, const char *configKey = nullptr)
 {
-	int cnt;
-	int len;
-	char *szFile;
-
-	len = lstrlen( szFieldPath );
-	cnt = len-1;
-
-	szFile = szFieldPath;
-
-	while(cnt>0) {
-		if ( szFieldPath[cnt]=='\\' ) {
-			szFile = &szFieldPath[cnt+1];
-			break;
-		}
-		cnt--;
-	}
-
-	wsprintf( SaveBuff , "%s%s.%s" , szFieldInfoPath , szFile , InfoExt );
-
-	return SaveBuff;
+    const char *name = strrchr(szFieldPath, '\\');
+    const char *forward = strrchr(szFieldPath, '/');
+    if (forward && (!name || forward > name)) name = forward;
+    name = name ? name + 1 : szFieldPath;
+    // Explicit keys never fall back to another area when a file is absent.
+    if (configKey && *configKey) name = configKey;
+    const int length = snprintf(SaveBuff, sizeof(SaveBuff), "%s%s.%s", szFieldInfoPath, name, InfoExt);
+    if (length < 0 || static_cast<size_t>(length) >= sizeof(SaveBuff))
+    {
+        SaveBuff[0] = 0;
+        return nullptr;
+    }
+    return SaveBuff;
 }
 
 
@@ -7771,10 +7765,10 @@ int STG_AREA::LoadStage( char *szFile )
 	}
 	lpStage->Head = TRUE;
 
-	SetFieldInfoPath( szStartPointFile , szFile , "spp" );
+	SetFieldInfoPath( szStartPointFile , szFile , "spp", lpField ? lpField->szServerConfig : nullptr );
 	LoadStartPoint( szStartPointFile );
 
-	SetFieldInfoPath( szCharFixedFile , szFile , "spc" );
+	SetFieldInfoPath( szCharFixedFile , szFile , "spc", lpField ? lpField->szServerConfig : nullptr );
 	if ( LoadCharInfoFixed( szCharFixedFile ) )
 	{
 		for ( int cnt=0; cnt<FIX_CHAR_MAX; ++cnt )
@@ -7785,7 +7779,7 @@ int STG_AREA::LoadStage( char *szFile )
 		dwActiveMode |= 2;
 	}
 
-	SetFieldInfoPath( szCharMonsterFile , szFile , "spm" );
+	SetFieldInfoPath( szCharMonsterFile , szFile , "spm", lpField ? lpField->szServerConfig : nullptr );
 	DecodeOpenMonster( szCharMonsterFile , &rsMonsterList , chrMonsterList, chrMonsterCnt );
 	if ( !rsMonsterList.LimitMax ) rsMonsterList.LimitMax = 10;
 	return TRUE;
@@ -8123,7 +8117,7 @@ int srReadStage()
 	{
 		STG_AREA *area = &StageArea[configuredFields];
 		area->lpField = &sField[configuredFields];
-		if ( area->LoadStage( sField[configuredFields].szName ) )
+		if ( !area->lpField->ReservedForFutureUse && area->LoadStage( area->lpField->szName ) )
 		{
 			loadedStages++;
 			if ( area->rsMonsterList.SourceLoaded ) monsterFiles++;

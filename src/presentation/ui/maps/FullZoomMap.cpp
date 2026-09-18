@@ -521,7 +521,7 @@ static SFullZoomMapInfo		s_FzmInfo[ EFzmNameMax ] =
 };
 #endif
 //
-static int s_iFzmFieldCodeInfo[] = 
+static int s_iFzmFieldCodeInfo[FIELD_MAX] =
 {
 	12, // 아카시아 숲.
 	13, // 대나무 숲.
@@ -568,6 +568,8 @@ static int s_iFzmFieldCodeInfo[] =
 	30, // pluto 끝없는 탑 1층
 	20, // 박재원 - 저주받은 신전 3층 추가
 	30, // 박재원 - 끝없는 탑 3층 추가
+	4, // Second Bellatra arena.
+	2, 1, 0, // Ruined variants share their original geographical regions.
 };
 
 //
@@ -941,6 +943,12 @@ static void SetMapStageInfo(void)
 	if( fp )
 	{
 		fread( s_MapStageInfoBuff, sizeof(s_MapStageInfoBuff), 1, fp );
+		for (int field = 0; field < FieldCount && field < FIELD_MAX; ++field)
+		{
+			const int source = sField[field].GuideMapSource;
+			if (source >= 0 && source < FIELD_MAX && source != field)
+				s_MapStageInfoBuff[field] = s_MapStageInfoBuff[source];
+		}
 		fclose(fp);
 	}
 	#ifdef _DEBUG
@@ -1040,6 +1048,7 @@ static void SetFzmCharPos(void)
 			
 			lpRect = &s_MapStageInfoBuff[ iFieldCode ].rcStageMapRect;
 			fRatio = s_MapStageInfoBuff[ iFieldCode ].fRatio;
+			if (fRatio <= 0.0f) return;
 			
 			s_FzmCharPosBuff[ s_iFzmCharPosNum ].eCharType = USER_CHAR;
 		
@@ -1066,7 +1075,7 @@ static void SetFzmCharPos(void)
 			}
 		}
 
-		if( lpRect == NULL )
+		if( lpRect == NULL || fRatio <= 0.0f )
 			return;
 
 		for( cnt=0; cnt < InterfaceParty.PartyMemberCount; cnt++ )

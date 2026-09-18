@@ -74,7 +74,7 @@ sFIELD	*lpLastWarpField = 0;
 
 //필드별 레벨 제한
 #ifdef _LANGUAGE_ENGLISH_FIELDLEVEL
-int FieldLimitLevel_Table[] = {
+int FieldLimitLevel_Table[FIELD_MAX] = {
 	0,0,0,0,					//숲 리카르텐
 	0,0,0,0,					//황무지
 	0,0,0,						//사막 네비스코
@@ -90,7 +90,7 @@ int FieldLimitLevel_Table[] = {
 #endif
 
 
-int sFIELD::SetName( char *lpName , char *lpNameMap )
+int sFIELD::SetName( const char *lpName , const char *lpNameMap )
 {
 	lstrcpy( szName , szFieldDirectory );
 	lstrcat( szName , lpName );
@@ -118,7 +118,7 @@ int sFIELD::SetCenterPos( int x, int z )
 }
 
 //배경 보조 오브젝트 추가
-int	sFIELD::AddStageObject( char *szStgObjName , int BipAnimation )
+int	sFIELD::AddStageObject( const char *szStgObjName , int BipAnimation )
 {
 	if ( StgObjCount>=FIELD_STAGE_OBJ_MAX ) return FALSE;
 
@@ -485,7 +485,10 @@ int InitField()
 	ZeroMemory( sField , sizeof(sFIELD) * FIELD_MAX );
 
 	for (cnt = 0; cnt<FIELD_MAX; cnt++)
+	{
 		sField[cnt].FieldCode = cnt;
+		sField[cnt].GuideMapSource = cnt;
+	}
 
 	Priston::Game::World::Fields::ConfigureForest3(cnt);
 	Priston::Game::World::Fields::ConfigureForest2(cnt);
@@ -533,7 +536,10 @@ int InitField()
 	Priston::Game::World::Fields::ConfigureMine1(cnt);
 	Priston::Game::World::Fields::ConfigureSod2(cnt);
 
-	cnt = 45;
+	Priston::Game::World::Fields::ConfigureForeverFall2(cnt, true);
+	Priston::Game::World::Fields::ConfigureForeverFall1(cnt, true);
+	Priston::Game::World::Fields::ConfigurePilai(cnt, true);
+	++cnt;
 
 
 

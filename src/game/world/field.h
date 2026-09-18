@@ -117,6 +117,9 @@ struct	ACTION_FIELD_CAMERA {
 class sFIELD {
 	DWORD	head;
 public:
+	bool ReservedForFutureUse; // Registered content; do not load its simulation on the server.
+	int GuideMapSource; // Field supplying geographical bounds in StageInfo.dat.
+	char szServerConfig[64]; // Optional key below GameServer/Field; independent of the stage filename.
 	char	szName[64];						//필드 파일 이름
 	char	szNameMap[64];					//지역 지도 이미지 파일
 	char	szNameTitle[64];				//지역 이름 이미지 파일
@@ -140,7 +143,7 @@ public:
 	int		LimitLevel;						//레벨제한
 	int		FieldSight;						//필드시야
 
-	char	*lpStageObjectName[FIELD_STAGE_OBJ_MAX];		//배경 보조 오브젝트
+	const char	*lpStageObjectName[FIELD_STAGE_OBJ_MAX];		//배경 보조 오브젝트
 	DWORD	StgObjBip[FIELD_STAGE_OBJ_MAX];					//배경 보조 오브젝트 BIP애니메이션 사용유무
 	int		StgObjCount;
 
@@ -152,12 +155,12 @@ public:
 	int		StartPointCnt;									//시작 지점 포인트
 
 	ACTION_FIELD_CAMERA	ActionCamera;					//액션필드에서의 카메라 정보
-	int	AddStageObject( char *szStgObjName , int BipAnimation=0 );	//배경 보조 오브젝트 추가
+	int	AddStageObject( const char *szStgObjName , int BipAnimation=0 );	//배경 보조 오브젝트 추가
 	int	GetStageObjectName( int num , char *szNameBuff );			//배경 보조 오브젝트 이름 얻기
 
 	int	SetCenterPos( int x, int z );								//필드 중앙 좌표 입력
 	int AddGate( sFIELD *lpsField , int x, int z, int y );			//게이트 추가
-	int SetName( char *lpName , char *lpNameMap=0 );				//이름 설정
+	int SetName( const char *lpName , const char *lpNameMap=0 );				//이름 설정
 	int AddGate2( sFIELD *lpsField , int x, int z, int y );			//게이트 추가
 
 	int	AddWarpGate( int x, int y, int z, int size , int height );	//워프게이트 추가

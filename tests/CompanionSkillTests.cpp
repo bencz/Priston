@@ -255,6 +255,7 @@ int RunAnimationSkillTests();
 int RunShopPurchaseTests();
 int RunParticleResourceTests();
 int RunExperienceTests();
+int RunMorionFieldTests();
 
 int main(int argc, char** argv)
 {
@@ -268,6 +269,8 @@ int main(int argc, char** argv)
             return RunParticleResourceTests();
         if (argc == 2 && std::string(argv[1]) == "--experience")
             return RunExperienceTests();
+        if (argc == 2 && std::string(argv[1]) == "--morion-fields")
+            return RunMorionFieldTests();
         auto owner = std::make_unique<smCHAR>();
         lpCurPlayer = owner.get();
         initSinCos();
