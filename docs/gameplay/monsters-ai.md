@@ -452,6 +452,11 @@ When `lpMasterPlayInfo != NULL`, the targeting loop scans `lpStgArea->lpCharMons
 - Billing crystal vs. billing crystal: no attack.
 - If `HoSkillCode` is set and `HoSkillMode=0`: only attacks what the master is targeting.
 
+Player-summoned Metal Golems start in Auto mode (`HoSkillMode=1`) and acquire
+nearby enemies through this targeting loop. Double-clicking the active skill
+icon switches between Manual and Auto; a new cast resets the summon and tooltip
+to Auto.
+
 Summons are time-limited: if `dwUpdateCharInfoTime` has expired, `Life[0]=0` and motion is set to `CHRMOTION_STATE_DEAD`.
 
 ---

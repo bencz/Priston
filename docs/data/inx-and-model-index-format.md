@@ -36,15 +36,23 @@ read from disk is `smMODELINFO`; the raw ASE text is never parsed again during n
 
 ---
 
-> Migration note: `src/engine/smLib3d/ModelIndex.cpp` now decodes the original 67,084-byte layout and the TestEngine 95,268-byte variant field by field.
+> `src/smLib3d/ModelIndex.cpp` decodes the original 67,084-byte layout and the extended 95,268-byte variant field by field.
 > The tables below describe the original format. See [64-bit migration](../architecture/cmake-migration.md) for the runtime conversion and its validation.
 
 ## Binary `.inx` Layout
 
-An `.inx` file is an exact flat dump of `sizeof(smMODELINFO)` bytes — **always 67 084 bytes**
-on this codebase (verified against every `.inx` in the repo).  There is no file header or
-version stamp of its own; integrity is verified via two XOR-obfuscated keyword fields embedded
-inside the struct (see [Obfuscation Fields](#obfuscation-fields) below).
+The supported on-disk layouts occupy 67,084 or 95,268 bytes; file size selects
+the layout. Neither contains a dedicated version header. The reader validates
+counts, bounded paths and motion metadata, then converts fields into the runtime
+structure independently of native pointer size. Two XOR-obfuscated keyword
+fields are embedded in the data (see [Obfuscation Fields](#obfuscation-fields)).
+
+LOD groups reserve four 16-byte name slots. Selection first matches the bounded
+slot against actual SMD object names. For compatibility with legacy writers,
+only the last active name may extend into unused slots, with a NUL terminator
+inside the group's 64-byte name storage. It cannot consume another active name
+or cross the group boundary, and the complete name must match an SMD object.
+Failed selection preserves the previous selection.
 
 ### `smMODELINFO` — top-level struct
 

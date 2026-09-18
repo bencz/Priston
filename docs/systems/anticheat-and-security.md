@@ -1,5 +1,14 @@
 # Anti-cheat & Security
 
+The active client/server source has no proprietary XTrap, XignCode,
+nProtect/GameGuard or nSprite integration, nor the obsolete window/module
+scanners. Authoritative server validation of packets, character state, inventory,
+trade and damage remains; names such as `HackTrap` and `RecordHackLogFile` also
+refer to these active checks. Existing packet numbers are not reused.
+
+The sections below describe the historical imported implementation, including
+components that are not part of the active source or build.
+
 ## Purpose
 
 Priston Tale (Classic) layers several independent anti-cheat / anti-tamper

@@ -133,6 +133,15 @@ sinais não são uma captura de GPU nem medição de tempo por função.
 
 ## Continuidade temporal das projeções
 
+O filtro de sombras usa uma distribuição triangular contínua de 5x5, que cobre
+6x6 centros de texels entre posições da grade. Cada texel é comparado com a
+profundidade extrapolada do plano receptor naquele ponto, limitada a [0,1] e
+ajustada por `kShadowReceiverDepthBias`. Compartilhar uma única referência entre
+os quatro texels de uma comparação bilinear não preserva contatos inclinados.
+DX11 usa nove gathers em feature level 10.1 ou superior; OpenGL usa
+`GL_ARB_texture_gather` quando disponível. Os caminhos sem gather fazem leituras
+pontuais equivalentes, preservando suporte a feature level 10.0 e OpenGL 3.3.
+
 Cada cascata mantém DirectionalShadowSnapState em ModernRenderSystem. O estado
 acumula deslocamento do foco nos eixos da luz e retém apenas a fase fracionária
 do texel; rotação solar com foco parado não muda essa fase. Isso substitui o
@@ -140,7 +149,3 @@ alinhamento em torno de uma origem distante, que reproduzia saltos de um texel
 após caminhar e parar. A fase reinicia ao desativar sombras, destruir o renderer
 ou mudar o tamanho de texel. Matrizes e mapas continuam atualizados juntos no
 mesmo passe, respeitando o fallback quando houve replay antecipado.
-
-[Reprodução e limites da correção](shadow-solar-continuity.md): 43 testes passam;
-em 2026-09-17 o usuário relatou que aparentemente estava tudo correto e aprovou
-a integração na main. Manter cobertura visual em outros horários e percursos.
