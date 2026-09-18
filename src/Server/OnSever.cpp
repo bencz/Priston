@@ -3676,7 +3676,8 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 				lpChar->lpMasterPlayInfo = lpPlayInfo;
 				lpChar->smMonsterInfo.dwAutoCharCode = 0;
 				lpChar->HoSkillCode = SkillCode;
-				lpChar->HoSkillMode = 0;							//스킬공격모드 수동 기본옵션
+				// Metal Golem acquires nearby enemies immediately; other summons keep their default.
+				lpChar->HoSkillMode = (SkillCode == SKILL_PLAY_METAL_GOLEM) ? 1 : 0;
 				//lstrcat( lpChar->smCharInfo.szName , "[/]" );		//이름에 표시를..
 				lpChar->smCharInfo.Brood = smCHAR_MONSTER_USER;		//몬스터 종족 (유저편)
 				lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름

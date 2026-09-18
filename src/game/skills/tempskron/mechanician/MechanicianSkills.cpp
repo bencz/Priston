@@ -491,6 +491,6 @@ int F_Metal_Golem()
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
-	SummonSkillCodeIndex[0] = 0;
+	SummonSkillCodeIndex[0] = 1; // Match the server's automatic mode on every summon.
 	return TRUE;
 }

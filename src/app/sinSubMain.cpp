@@ -5114,7 +5114,7 @@ DWORD SummonSkillCode[] = {
 	0,
 
 };
-int SummonSkillCodeIndex[10] = {0,};
+int SummonSkillCodeIndex[10] = {1, 0, 0}; // Metal Golem starts in automatic mode.
 
 //더블클릭이벤트
 int sinDoubleClick()
