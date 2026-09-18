@@ -1,3 +1,4 @@
+#include "game/actors/progression/Experience.h"
 #include <cstdint>
 #include <climits>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
@@ -19739,9 +19740,7 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		cnt = atoi(szCmdBuff)-1;
 		if ( cnt>0 && cnt<CHAR_LEVEL_MAX ) {
 			lpPlayInfo->spExp_Start = GetNextExp( cnt );
-			cnt = (int)lpPlayInfo->spExp_Start;
-
-			wsprintf( TransChatMessage.szMessage , ">Here you go~( %d )" , cnt );
+			std::snprintf(TransChatMessage.szMessage, sizeof(TransChatMessage.szMessage), ">Here you go~( %llu )", static_cast<unsigned long long>(lpPlayInfo->spExp_Start));
 
 			TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
 			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
@@ -21436,7 +21435,7 @@ pRetry:
 
 			//경험치가 오차가 큼
 			smTransCommand.WParam = 6600;
-			smTransCommand.SParam = (int)((lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp-lpPlayInfo->spExp_Start)/1000);
+			smTransCommand.SParam = Priston::Experience::ToWord(Priston::Experience::Subtract(GetExp64(&lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo), lpPlayInfo->spExp_Start)/1000);
 			smTransCommand.LParam = (lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.TotalExp^lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.PosX)/1000;
 			RecordHackLogFile( lpPlayInfo , &smTransCommand );
 			lpPlayInfo->dwTime_Disconnect = 1;

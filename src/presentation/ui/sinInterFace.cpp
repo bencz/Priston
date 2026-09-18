@@ -1,3 +1,5 @@
+#include "game/actors/progression/Experience.h"
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinInterFace.cpp	
 *	하는일 :  인터페이스에 관한 모든걸 관리한다 
@@ -2381,14 +2383,9 @@ void cINTERFACE::InitState()
 
 	}
 
-	if ( sinChar->Level<79 ) {	
-		sinMaxState[3] = (float)(ExpLevelTable[sinChar->Level] - ExpLevelTable[sinChar->Level-1]);
-		sinNowState[3] = (float)((GetXorExp64( sinChar))- ExpLevelTable[sinChar->Level-1]);
-	}
-	else {
-		sinMaxState[3] = (float)((ExpLevelTable[sinChar->Level] - ExpLevelTable[sinChar->Level-1])/1000000);
-		sinNowState[3] = (float)(((GetXorExp64( sinChar))- ExpLevelTable[sinChar->Level-1])/1000000);
-	}
+    sinMaxState[3] = 1.0f;
+    sinNowState[3] = static_cast<float>(Priston::Experience::Progress(GetXorExp64(sinChar),
+        GetNextExp(sinChar->Level - 1), GetNextExp(sinChar->Level)));
 
 	InitStateFlag = 1;
 
@@ -2406,14 +2403,9 @@ void cINTERFACE::CheckingState()
 	//sinMaxState[3] = (float)(ExpLevelTable[sinChar->Level] - ExpLevelTable[sinChar->Level-1]);
 	//sinNowState[3] = (float)((sinChar->Exp^CodeXorExp)- ExpLevelTable[sinChar->Level-1]);
 
-	if ( sinChar->Level<79 ) {	
-		sinMaxState[3] = (float)(ExpLevelTable[sinChar->Level] - ExpLevelTable[sinChar->Level-1]);
-		sinNowState[3] = (float)((GetXorExp64( sinChar))- ExpLevelTable[sinChar->Level-1]);
-	}
-	else {
-		sinMaxState[3] = (float)((ExpLevelTable[sinChar->Level] - ExpLevelTable[sinChar->Level-1])/1000000);
-		sinNowState[3] = (float)(((GetXorExp64( sinChar))- ExpLevelTable[sinChar->Level-1])/1000000);
-	}
+    sinMaxState[3] = 1.0f;
+    sinNowState[3] = static_cast<float>(Priston::Experience::Progress(GetXorExp64(sinChar),
+        GetNextExp(sinChar->Level - 1), GetNextExp(sinChar->Level)));
 
 	for(int i = 0 ; i < 4 ; i++){
 		if(sinOldNowState[i] != sinNowState[i] || sinOldNowState[i] != sinMaxState[i]){ //플러스 수치 
@@ -3197,67 +3189,13 @@ int cINTERFACE::GetWordTimeDisplay()
 //경험치Percent를 보여준다 
 void cINTERFACE::ShowExpPercent()
 {
-
-	/*
-	if(cInvenTory.OpenFlag || cCharStatus.OpenFlag ||cSkill.OpenFlag){
-		ShowExpPercentFlag = 0;
-		return;
-	}
-	else
-		ShowExpPercentFlag = 1;
-	*/
-	ShowExpPercentFlag = 1; 
-
-	int ExpPercent  = 0;
-	int ExpPercentSpot = 0;
-	int ExpSize = 0;
-	int ExpNowSize  = 0;
-
-	szInfoMsgBuff6[0] = 0;
-
-	if(sinChar->Level > 79 ){ 
-		ExpSize = (int)((GetNextExp( sinChar->Level ) - GetNextExp( sinChar->Level-1 ))/1000000);
-		ExpNowSize = (int)(cCharStatus.sinGetNowExp()-(GetNextExp( sinChar->Level-1 )/1000000));
-		ExpPercent = (int)(100000.0f/(float)ExpSize * (float)ExpNowSize); 
-		ExpPercentSpot = (int)(ExpPercent%1000);
-		ExpPercent = ExpPercent/1000; 
-
-		if(ExpPercent >=100){ //순 날치기 땜빵 -_-
-			ExpPercent = 99;
-			ExpPercentSpot =999;
-		}
-
-		if(ExpPercentSpot < 10 ){
-			wsprintf(szInfoMsgBuff6,"%d.00%d%s",ExpPercent,ExpPercentSpot,"%");
-		}
-		else if ( ExpPercentSpot >= 10 &&  ExpPercentSpot < 100 ){
-			wsprintf(szInfoMsgBuff6,"%d.0%d%s",ExpPercent,ExpPercentSpot,"%");
-		}
-		else
-			wsprintf(szInfoMsgBuff6,"%d.%d%s",ExpPercent,ExpPercentSpot,"%");
-
-	}
-	else{ 
-		ExpSize = (int)GetNextExp( sinChar->Level ) - (int)GetNextExp( sinChar->Level-1 );  
-		ExpNowSize = cCharStatus.sinGetNowExp()-(int)GetNextExp( sinChar->Level-1 );
-		ExpPercent = (int)(100000.0f/(float)ExpSize * (float)ExpNowSize); 
-		ExpPercentSpot = (int)(ExpPercent%1000);
-		ExpPercent = ExpPercent/1000;
-
-		//펫을 위해 경험치를 낼름 저장한다
-		cHelpPet.PetExp = ExpPercent;
-
-		if(ExpPercentSpot < 10 ){
-			wsprintf(szInfoMsgBuff6,"%d.00%d%s",ExpPercent,ExpPercentSpot,"%");
-		}
-		else if ( ExpPercentSpot >= 10 &&  ExpPercentSpot < 100 ){
-			wsprintf(szInfoMsgBuff6,"%d.0%d%s",ExpPercent,ExpPercentSpot,"%");
-		}
-		else
-			wsprintf(szInfoMsgBuff6,"%d.%d%s",ExpPercent,ExpPercentSpot,"%");
-
-	}
-
+    ShowExpPercentFlag = 1;
+    const double progress = Priston::Experience::Progress(GetXorExp64(sinChar),
+        GetNextExp(sinChar->Level - 1), GetNextExp(sinChar->Level));
+    const int thousandths = std::min(99999, static_cast<int>(progress * 100000.0));
+    if (sinChar->Level <= 79) cHelpPet.PetExp = thousandths / 1000;
+    std::snprintf(szInfoMsgBuff6, sizeof(szInfoMsgBuff6), "%d.%03d%%",
+                  thousandths / 1000, thousandths % 1000);
 }
 
 

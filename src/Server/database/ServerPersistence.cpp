@@ -194,13 +194,13 @@ void ApplyReservation(rsPLAYINFO& player, const Result& result)
 
 void InsertCharacterEvent(Connection& connection, DWORD code, const std::string& ip,
                           const std::string& account, const std::string& character,
-                          const std::string& product, int job, std::int64_t experience,
+                          const std::string& product, int job, std::uint64_t experience,
                           DWORD level, DWORD money, const std::string& guid, int block)
 {
     connection.Execute(
         "INSERT INTO character_events (event_code, account_id, character_name, ip, product_code, race_name, job_code, occupation, experience, level, money, guid, block_seconds, occurred_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
         {Number(code), account, character, ip, product, RaceName(job), Number(job), Number(Occupation(job)),
-         Number(experience), Number(level), Number(money), guid, Number(block), Number(Now())});
+         std::to_string(experience), Number(level), Number(money), guid, Number(block), Number(Now())});
 }
 
 struct ItemLog
@@ -324,7 +324,7 @@ int CloseLogSql()
 }
 
 int RecordLogSql(DWORD code, char* ip, char* account, char* character, char* product,
-                 int, int job, INT64 experience, DWORD level, DWORD money)
+                 int, int job, std::uint64_t experience, DWORD level, DWORD money)
 {
     const auto ipText = Text(ip, 45), id = Text(account, 32), name = Text(character, 32), gp = Text(product, 16);
     return Submit(WorkClass::Account, "character event", [=](Connection& connection) {

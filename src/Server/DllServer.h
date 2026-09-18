@@ -1,9 +1,10 @@
+#include <cstdint>
 #include "SqlStructuresh.h"
 
 int InitLogSql();
 int CloseLogSql();
 void DispatchLogSqlCompletions();
-int RecordLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName  , char *szGPCode, int Race , int JobCode , INT64 Exp64 , DWORD dwLevel , DWORD dwMoney );
+int RecordLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName  , char *szGPCode, int Race , int JobCode , std::uint64_t Exp64 , DWORD dwLevel , DWORD dwMoney );
 int RecordGameLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName  , char *szGPCode, int JobCode , char *szGuid , int BlockTime );
 
 #define		LOG_SQL_LOGIN			0

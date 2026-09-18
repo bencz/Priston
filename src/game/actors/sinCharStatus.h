@@ -1,3 +1,4 @@
+#include <cstdint>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinCharStatus.h	
 *	하는일 :  캐릭터 스테이터스의 모든설정을 관리한다 
@@ -81,9 +82,9 @@ public:
 
 	void BackUpsinCharState(smCHAR *pChar); //캐릭터 능력치를 백업한다 (해킹방지를 위해)
 	
-	int sinGetNowExp();		//현제의 경험치를 얻어온다 
+	std::uint64_t sinGetNowExp();		//현제의 경험치를 얻어온다
 	
-	int sinGetNextExp();	//다음 레벨의 경험치를 얻어온다 
+	std::uint64_t sinGetNextExp();	//다음 레벨의 경험치를 얻어온다
 
 	int InitCharStatus(int kind=0);   //캐릭터 스텟 초기화
 
@@ -111,6 +112,6 @@ extern  int ChatKindIndexNum;
 extern  int NoticeChatIndexNum;
 extern  int NoticeChatIndex;
 /*외부 extern */
-extern INT64 ExpLevelTable[]; //경험치 테이블 
+extern const std::uint64_t ExpLevelTable[]; //경험치 테이블
 
 

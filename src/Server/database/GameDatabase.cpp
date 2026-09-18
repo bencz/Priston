@@ -74,7 +74,9 @@ void InitializeGameDatabase()
 void InitializeServerSchema(Connection& connection)
 {
     Transaction transaction(connection);
-    connection.Execute("CREATE TABLE IF NOT EXISTS character_events (event_code INTEGER NOT NULL, account_id VARCHAR(32) NOT NULL, character_name VARCHAR(32) NOT NULL, ip VARCHAR(45) NOT NULL, product_code VARCHAR(16) NOT NULL, race_name VARCHAR(16) NOT NULL, job_code INTEGER NOT NULL, occupation INTEGER NOT NULL, experience BIGINT NOT NULL, level INTEGER NOT NULL, money BIGINT NOT NULL, guid VARCHAR(128) NOT NULL, block_seconds INTEGER NOT NULL, occurred_at BIGINT NOT NULL)");
+    // Decimal text preserves all uint64 values on both SQLite and PostgreSQL.
+    constexpr const char* characterEventsSchema = "CREATE TABLE IF NOT EXISTS character_events (event_code INTEGER NOT NULL, account_id VARCHAR(32) NOT NULL, character_name VARCHAR(32) NOT NULL, ip VARCHAR(45) NOT NULL, product_code VARCHAR(16) NOT NULL, race_name VARCHAR(16) NOT NULL, job_code INTEGER NOT NULL, occupation INTEGER NOT NULL, experience TEXT NOT NULL, level INTEGER NOT NULL, money BIGINT NOT NULL, guid VARCHAR(128) NOT NULL, block_seconds INTEGER NOT NULL, occurred_at BIGINT NOT NULL)";
+    connection.Execute(characterEventsSchema);
     connection.Execute("CREATE TABLE IF NOT EXISTS billing_products (product_code VARCHAR(16) PRIMARY KEY, product_type INTEGER NOT NULL, duration_seconds BIGINT NOT NULL DEFAULT 0, expires_at BIGINT NOT NULL DEFAULT 0, enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)))");
     connection.Execute("CREATE TABLE IF NOT EXISTS billing_reservations (reservation_no INTEGER PRIMARY KEY, account_id VARCHAR(32) NOT NULL, product_code VARCHAR(16) NOT NULL, guid VARCHAR(128) NOT NULL, duration_seconds BIGINT NOT NULL DEFAULT 0, expires_at BIGINT NOT NULL DEFAULT 0, consumed INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)))");
     connection.Execute("CREATE TABLE IF NOT EXISTS billing_sessions (account_id VARCHAR(32) PRIMARY KEY, character_name VARCHAR(32) NOT NULL, ip VARCHAR(45) NOT NULL, product_code VARCHAR(16) NOT NULL, guid VARCHAR(128) NOT NULL, reservation_no INTEGER NOT NULL DEFAULT 0, disuse_at BIGINT NOT NULL DEFAULT 0, use_period_seconds BIGINT NOT NULL DEFAULT 0, connected INTEGER NOT NULL DEFAULT 0 CHECK (connected IN (0, 1)), server_name VARCHAR(64) NOT NULL, updated_at BIGINT NOT NULL)");
@@ -96,8 +98,17 @@ void InitializeServerSchema(Connection& connection)
     connection.Execute("CREATE TABLE IF NOT EXISTS item_log_entries (log_token VARCHAR(64) NOT NULL, item_index INTEGER NOT NULL, item_code BIGINT NOT NULL, item_head BIGINT NOT NULL, item_checksum BIGINT NOT NULL, PRIMARY KEY (log_token, item_index))");
     connection.Execute("INSERT INTO priston_schema (component, version) VALUES ($1, $2) ON CONFLICT (component) DO NOTHING", {"server_runtime", "1"});
     const auto version = connection.Execute("SELECT version FROM priston_schema WHERE component = $1", {"server_runtime"});
-    if (version.rows.size() != 1 || version.rows[0].size() != 1 || version.rows[0][0] != Value("1"))
+    if (version.rows.size() != 1 || version.rows[0].size() != 1 ||
+        (version.rows[0][0] != Value("1") && version.rows[0][0] != Value("2")))
         throw Error("Unsupported server runtime schema version");
+    if (version.rows[0][0] == Value("1"))
+    {
+        connection.Execute("ALTER TABLE character_events RENAME TO character_events_v1");
+        connection.Execute(characterEventsSchema);
+        connection.Execute("INSERT INTO character_events (event_code, account_id, character_name, ip, product_code, race_name, job_code, occupation, experience, level, money, guid, block_seconds, occurred_at) SELECT event_code, account_id, character_name, ip, product_code, race_name, job_code, occupation, CAST(experience AS TEXT), level, money, guid, block_seconds, occurred_at FROM character_events_v1");
+        connection.Execute("DROP TABLE character_events_v1");
+        connection.Execute("UPDATE priston_schema SET version = $1 WHERE component = $2", {"2", "server_runtime"});
+    }
     transaction.Commit();
 }
 std::string HashGamePassword(const std::string& password)

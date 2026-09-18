@@ -1,3 +1,4 @@
+#include <cstdint>
 #ifndef	_SMPACKET_HEADER
 
 #define _SMPACKET_HEADER
@@ -1154,7 +1155,7 @@ public:
 
 	////////////// 보완 관련 수치 통계 //////////////////////
 
-	INT64			spExp_Start;				//시작시 경험치
+	std::uint64_t	spExp_Start;				//시작시 경험치
 	int				spMoney_Start;				//시작시 돈
 	int				spLevel_Start;				//시작시 레벨
 

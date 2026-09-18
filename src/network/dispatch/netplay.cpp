@@ -1,3 +1,4 @@
+#include "game/actors/progression/Experience.h"
 #include "common.h"
 
 #include "smLib3d/smd3d.h"
@@ -8891,14 +8892,14 @@ int	SetTotalAddMoney( int Money )
 
 int	SetTotalAddExp( int Exp )
 {
-	TotalAddExp += Exp;
+	TotalAddExp = Priston::Experience::ToWord(std::uint32_t(TotalAddExp) + std::uint32_t(Exp));
 
 	return TRUE;
 }
 
 int	SetTotalSubExp( int Exp )
 {
-	TotalSubExp += Exp;
+	TotalSubExp = Priston::Experience::ToWord(std::uint32_t(TotalSubExp) + std::uint32_t(Exp));
 
 	return TRUE;
 }
@@ -8916,7 +8917,7 @@ int GetTotalSubExp()
 {
 	int m;
 
-	m = (sServerExp[0].InputExp+sServerExp[1].InputExp+sServerExp[2].InputExp)-(TotalAddExp-TotalSubExp);
+	m = Priston::Experience::ToWord(std::uint32_t(sServerExp[0].InputExp) + std::uint32_t(sServerExp[1].InputExp) + std::uint32_t(sServerExp[2].InputExp) - std::uint32_t(TotalAddExp) + std::uint32_t(TotalSubExp));
 
 	return m;
 }
@@ -8925,7 +8926,7 @@ int GetTotalExp()
 {
 	int m;
 
-	m = sServerExp[0].InputExp+sServerExp[1].InputExp+sServerExp[2].InputExp+TotalAddExp-TotalSubExp;
+	m = Priston::Experience::ToWord(std::uint32_t(sServerExp[0].InputExp) + std::uint32_t(sServerExp[1].InputExp) + std::uint32_t(sServerExp[2].InputExp) + std::uint32_t(TotalAddExp) - std::uint32_t(TotalSubExp));
 
 	return m;
 }

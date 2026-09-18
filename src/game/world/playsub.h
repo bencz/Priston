@@ -1,7 +1,8 @@
+#include <cstdint>
 #include "serialization/ZeroRunCodec.h"
 
 // Highest attainable character level.
-#define CHAR_LEVEL_MAX 150
+#define CHAR_LEVEL_MAX 285
 
 #define sinNPC_SHOP				0x00000001	//상점 NPC
 #define sinNPC_MIX				0x00000002	//조합 NPC
@@ -68,21 +69,21 @@ int IsClanChatting();
 //경험치 추가
 int AddExp( int Exp );
 //다음 경험치 구하기
-INT64 GetNextExp( int Level );
+std::uint64_t GetNextExp( int Level );
 // The legacy wire field is 32-bit; the total XP remains 64-bit.
 int GetNextExpField( int Level );
 //레벨과 경험치가 맞는지 확인
-int	CheckLevelExp( int Level , INT64 Exp );
+int	CheckLevelExp( int Level , std::uint64_t Exp );
 //경험치로 레벨 추산
-int	GetLevelFromExp( INT64 Exp );
+int	GetLevelFromExp( std::uint64_t Exp );
 //64비트 경험치 설정
-int	SetExp64( smCHAR_INFO *smCharInfo , INT64 Exp64 );
+int	SetExp64( smCHAR_INFO *smCharInfo , std::uint64_t Exp64 );
 //64비트 경험치 반환
-INT64 GetExp64( smCHAR_INFO *smCharInfo );
+std::uint64_t GetExp64( smCHAR_INFO *smCharInfo );
 //64비트 경험치 반환
-INT64 GetXorExp64( smCHAR_INFO *smCharInfo );
+std::uint64_t GetXorExp64( smCHAR_INFO *smCharInfo );
 //경험치 데이타를 반전
-INT64 CodeXorCharInfo_Exp();
+std::uint64_t CodeXorCharInfo_Exp();
 
 //필드 재시작 가능한지 확인
 int CheckFieldContExp();

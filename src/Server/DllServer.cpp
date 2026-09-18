@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <windows.h>
 #include <io.h>
 #include <stdio.h>         /* for sprintf                           */
@@ -52,7 +53,7 @@ struct sLOG_SQLDATA {
 	char	szOccupation[16];
 	int 	Occupation;
 	DWORD	dwExpPoint;
-	INT64	Exp64;
+	std::uint64_t	Exp64;
 	DWORD	Level;
 	DWORD	dwMoney;
 	char	szIP[16];
@@ -1084,7 +1085,7 @@ int CloseLogSql()
 	return TRUE;
 }
 
-int RecordLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName , char *szGPCode, int Race , int JobCode , INT64 Exp64 , DWORD dwLevel , DWORD dwMoney )
+int RecordLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName , char *szGPCode, int Race , int JobCode , std::uint64_t Exp64 , DWORD dwLevel , DWORD dwMoney )
 {
 
 	int cnt;
@@ -2617,7 +2618,7 @@ int CloseLogSql()
 {
 	return TRUE;
 }
-int RecordLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName , char *szGPCode , int Race , int JobCode , INT64 Exp64 , DWORD dwLevel, DWORD dwMoney )
+int RecordLogSql( DWORD	dwRecCode , char *szIP , char *lpUserID , char *lpCharName , char *szGPCode , int Race , int JobCode , std::uint64_t Exp64 , DWORD dwLevel, DWORD dwMoney )
 {
 	return TRUE;
 }

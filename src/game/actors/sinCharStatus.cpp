@@ -1,3 +1,4 @@
+#include <cstdio>
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinCharStatus.cpp	
 *	하는일 :  캐릭터 스테이터스에 관한 모든걸 관리한다 
@@ -896,13 +897,13 @@ void cCHARSTATUS::DrawCharText()
 	if(experienceFont) SelectObject(hdc, experienceFont);
 
 	if(sinChar->Level > 79){
-		wsprintf(strBuff,"%dM",cCharStatus.sinGetNowExp()); //현재 경험치 
+		std::snprintf(strBuff, sizeof(strBuff), "%lluM", static_cast<unsigned long long>(cCharStatus.sinGetNowExp())); //현재 경험치
 		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[3].Rect.left,sCharRectPosi[3].Rect.right, strBuff),sCharRectPosi[3].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
 	}
 	else{
-		wsprintf(strBuff,"%d",cCharStatus.sinGetNowExp()); //현재 경험치 
+		std::snprintf(strBuff, sizeof(strBuff), "%llu", static_cast<unsigned long long>(cCharStatus.sinGetNowExp())); //현재 경험치
 		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[3].Rect.left,sCharRectPosi[3].Rect.right, strBuff),sCharRectPosi[3].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
@@ -910,12 +911,12 @@ void cCHARSTATUS::DrawCharText()
 	
 
 	if(sinChar->Level > 79){
-		wsprintf(strBuff,"%dM",cCharStatus.sinGetNextExp()); //Experience the next level up
+		std::snprintf(strBuff, sizeof(strBuff), "%lluM", static_cast<unsigned long long>(cCharStatus.sinGetNextExp())); //Experience the next level up
 		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[4].Rect.left,sCharRectPosi[4].Rect.right, strBuff),sCharRectPosi[4].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 	}
 	else{
-		wsprintf(strBuff,"%d",cCharStatus.sinGetNextExp()); //Experience the next level up
+		std::snprintf(strBuff, sizeof(strBuff), "%llu", static_cast<unsigned long long>(cCharStatus.sinGetNextExp())); //Experience the next level up
 		dsTextLineOut(hdc,CenterTextInRect(hdc, sCharRectPosi[4].Rect.left,sCharRectPosi[4].Rect.right, strBuff),sCharRectPosi[4].Rect.top+(256-sinMoveKindInter[SIN_CHARSTATUS]),
 					strBuff,lstrlen(strBuff));
 
@@ -1207,46 +1208,17 @@ void cCHARSTATUS::BackUpsinCharState(smCHAR *pChar)
 }
 
 //현제의 경험치를 얻어온다 
-int cCHARSTATUS::sinGetNowExp()
+std::uint64_t cCHARSTATUS::sinGetNowExp()
 {
-
-	//level<80
-	//INT64 aa = GetXorExp64();
-	//int ab = (int)(aa/1000000);
-	//(int)  /INT64 GetXorExp64( smCHAR_INFO *smCharInfo )
-
-
-	INT64 sinExp64 = 0;
-	int   sinExp = 0;
-	sinExp64 = GetXorExp64(sinChar);
-	if(sinChar->Level > 79 ){
-		sinExp  = (int)(sinExp64/1000000);
-
-	}
-	else{
-		sinExp  = (int)(sinExp64);
-	}
-
-	return sinExp;
-	
+    const auto experience = GetXorExp64(sinChar);
+    return sinChar->Level > 79 ? experience / 1000000 : experience;
 }
 
 //다음 레벨의 경험치를 얻어온다 
-int cCHARSTATUS::sinGetNextExp()
+std::uint64_t cCHARSTATUS::sinGetNextExp()
 {
-	//(int) /INT64 GetNextExp( int Level )
-
-	int sinExp = 0;
-	if(sinChar->Level > 79 ){
-
-		sinExp = (int)((GetNextExp( sinChar->Level )/1000000));
-
-	}
-	else{
-		sinExp  = (int)GetNextExp( sinChar->Level );
-	}
-
-	return sinExp;
+    const auto experience = GetNextExp(sinChar->Level);
+    return sinChar->Level > 79 ? experience / 1000000 : experience;
 }
 
 //캐릭터 스테이터스를 초기화한다 

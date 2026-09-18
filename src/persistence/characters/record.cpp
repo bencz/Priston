@@ -1,3 +1,4 @@
+#include "game/actors/progression/Experience.h"
 
 #include "smLib3d/smd3d.h"
 
@@ -2229,7 +2230,7 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	int len;
 	char szFile[256];
 	FILE *fp;
-	INT64	exp64;
+	std::uint64_t exp64;
 	smTRANS_COMMAND	smTransCommand;
 
 	TRANS_RECORD_DATAS TransRecord;
@@ -2311,10 +2312,10 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 */
 
 	exp64 = GetExp64( &lpTransRecord->smCharInfo );
-	if ( exp64<0 ) {	//경험치 오류 0보다 작다
-		exp64 = 0;
-		SetExp64( &lpTransRecord->smCharInfo , exp64 );
-	}
+    if (exp64 >= ExpLevelTable[CHAR_LEVEL_MAX]) {
+        exp64 = ExpLevelTable[CHAR_LEVEL_MAX] - 1;
+        SetExp64(&lpTransRecord->smCharInfo, exp64);
+    }
 
 	//레벨과 경험치가 맞는지 확인
 	if ( CheckLevelExp( lpTransRecord->smCharInfo.Level , exp64 )==FALSE ) {
@@ -2726,14 +2727,13 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 				return -12;
 			}
 
-		INT64	exp,exp2;
+		std::uint64_t exp,exp2;
 		int		money;
 
 		//돈과 경험치가 서버에서 계산한 수치와 비숫한지 확인
 		exp = GetExp64( &TransRecordData.smCharInfo );
-		if ( exp<0 ) return -6;			//경험치가 0 보다 작다 (오류발생)
 		
-		exp = exp - lpPlayInfo->spExp_Start;
+		exp = Priston::Experience::Subtract(exp, lpPlayInfo->spExp_Start);
 		money = TransRecordData.smCharInfo.Money - lpPlayInfo->spMoney_Start;
 
 
@@ -2767,21 +2767,22 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			else if (TransRecordData.smCharInfo.Level >= 100 && TransRecordData.smCharInfo.Level < CHAR_LEVEL_MAX) exp2 = 1500000;
 
 			if (exp > exp2) {	//경험치 획득량 큰경우만 해당
-				exp2 = exp - TransRecordData.GameSaveInfo.TotalSubExp;		//톡톡 때려얻은 경험치
-				//서버에서 받은 경험치 보다 톡톡때려 얻은 경험치가 더 클경우 ( 2배 보다 큰경우 ) / 약 50%를 생각한다
-				if ((exp2 * 2) > exp) {
+                const int reported = TransRecordData.GameSaveInfo.TotalSubExp;
+                // Compare 2 * (gain - reported) > gain without signed overflow.
+                if (reported < 0 || Priston::Experience::Subtract(exp,
+                    static_cast<std::uint64_t>(reported)) > exp / 2) {
 					TransRecordData.code = 0;
 					return -9;
 				}
 			}
 		}
 
-		INT64 tExp,sExp;
+		std::uint64_t tExp,sExp;
 		///////////////////////////// 게임서버 경험치 확인 ////////////////////
-		tExp = lpPlayInfo->dwGameServerExp[0] + lpPlayInfo->dwGameServerExp[1] + lpPlayInfo->dwGameServerExp[2] + lpPlayInfo->dwGameServerExp[3] +
+		tExp = std::uint64_t{lpPlayInfo->dwGameServerExp[0]} + lpPlayInfo->dwGameServerExp[1] + lpPlayInfo->dwGameServerExp[2] + lpPlayInfo->dwGameServerExp[3] +
 				lpPlayInfo->dwGameServerExp[4] + lpPlayInfo->dwGameServerExp[5] + lpPlayInfo->dwGameServerExp[6] + lpPlayInfo->dwGameServerExp[7];
 		//게임 서버로 부터 받은 경험치
-		exp = GetExp64( &TransRecordData.smCharInfo )-lpPlayInfo->spExp_Start;
+		exp = Priston::Experience::Subtract(GetExp64(&TransRecordData.smCharInfo), lpPlayInfo->spExp_Start);
 		
 		if ( exp>tExp ) 
 		{
@@ -2794,15 +2795,15 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			exp2 = CheckPlayExpTable[expTableIndex];
 
 			if ( rsServerConfig.Event_ExpUp )
-				exp2 = (exp*rsServerConfig.Event_ExpUp)/100;		//경험치업 이벤트일때
+				exp2 = Priston::Experience::Percent(exp, rsServerConfig.Event_ExpUp);		//경험치업 이벤트일때
 
 #ifdef _LANGUAGE_ARGENTINA		//아르헨티나 해외 KYle
 			if ( rsServerConfig.Event_ExpUp_latin )
-				exp2 = (exp*rsServerConfig.Event_ExpUp_latin)/100;		//경험치업 이벤트일때
+				exp2 = Priston::Experience::Percent(exp, rsServerConfig.Event_ExpUp_latin);		//경험치업 이벤트일때
 #endif
 			if ( rsServerConfig.ExpFixMode>0 )
 			{
-				exp2 = (exp2*rsServerConfig.ExpFixMode)/100;
+				exp2 = Priston::Experience::Percent(exp2, rsServerConfig.ExpFixMode);
 			}
 			else
 			{
@@ -2822,7 +2823,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 
 				if ( rsServerConfig.ExpFixMode ) 
 				{
-					SetExp64( &TransRecordData.smCharInfo , lpPlayInfo->spExp_Start+tExp+(tExp/10) );
+					SetExp64( &TransRecordData.smCharInfo , Priston::Experience::Add(lpPlayInfo->spExp_Start, Priston::Experience::Add(tExp, tExp/10), ExpLevelTable[CHAR_LEVEL_MAX]-1) );
 					//TransRecordData.smCharInfo.Exp = (int)(lpPlayInfo->spExp_Start+tExp+(tExp/10));
 				}
 				//return -13;
@@ -5114,8 +5115,8 @@ int ConvertInitGameBetaData( char *szName )
 	lpTransRecord->smCharInfo.Money = level * 1000;						//돈 레벨 * 1000
 
 	//다음 경험치 보정
-	lpTransRecord->smCharInfo.Next_Exp = GetNextExp( lpTransRecord->smCharInfo.Level );
-	lpTransRecord->smCharInfo.Exp = GetNextExp( lpTransRecord->smCharInfo.Level-1 );
+	lpTransRecord->smCharInfo.Next_Exp = GetNextExpField( lpTransRecord->smCharInfo.Level );
+	SetExp64(&lpTransRecord->smCharInfo, GetNextExp(lpTransRecord->smCharInfo.Level-1));
 
 	switch( lpTransRecord->smCharInfo.JOB_CODE ) {
 	case 1:

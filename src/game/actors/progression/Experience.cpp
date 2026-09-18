@@ -1,5 +1,6 @@
 #include "common.h"
 #include <climits>
+#include "game/actors/progression/Experience.h"
 
 #include "smLib3d/smd3d.h"
 
@@ -111,53 +112,34 @@ int GetDeathPenalty()
 }
 
 
-INT64 ExpLevelTable[] = {
+constexpr std::uint64_t ExpLevelTable[] = {
 #include "game/actors/progression/LevelTable.h"
-	-1 };
-static_assert(sizeof(ExpLevelTable) / sizeof(ExpLevelTable[0]) == CHAR_LEVEL_MAX + 2,
-              "XP table needs a threshold above the maximum level and a sentinel");
-
-//int LevelTableSum = 1793134039;
-//INT64 LevelTableSum = -2044845887;
-//INT64 LevelTableSum = 23422506775620;
-INT64 LevelTableSum = 370337395688190597;
-
-
-//경험치 데이타를 반전
-INT64 CodeXorCharInfo_Exp()
+    Priston::Experience::Maximum
+};
+static_assert(sizeof(ExpLevelTable) / sizeof(ExpLevelTable[0]) == CHAR_LEVEL_MAX + 1,
+              "XP table needs one threshold per level and an upper bound");
+constexpr bool ValidExperienceTable()
 {
-	INT64 exp1,exp2;
+    if (ExpLevelTable[0] != 0) return false;
+    for (int level = 1; level <= CHAR_LEVEL_MAX; ++level)
+        if (ExpLevelTable[level] <= ExpLevelTable[level - 1]) return false;
+    return true;
+}
+static_assert(ValidExperienceTable(), "XP thresholds must be strictly increasing");
 
-	lpCurPlayer->smCharInfo.Exp ^= CodeXorExp;
-	lpCurPlayer->smCharInfo.Exp_High ^= CodeXorExp_High;
-
-	exp1 = lpCurPlayer->smCharInfo.Exp;
-	exp2 = lpCurPlayer->smCharInfo.Exp_High;
-
-	return (exp2<<32)|(exp1&0xFFFFFFFF);
+std::uint64_t CodeXorCharInfo_Exp()
+{
+    lpCurPlayer->smCharInfo.Exp ^= CodeXorExp;
+    lpCurPlayer->smCharInfo.Exp_High ^= CodeXorExp_High;
+    return GetExp64(&lpCurPlayer->smCharInfo);
 }
 
 
 //경험치 테이블 첵크
-INT64 CheckLevelTable()
+int	CheckLevelExp( int Level , std::uint64_t Exp )
 {
-	INT64 cnt = 0;
-	INT64 ChkSum = 0;
-
-	while(1) {
-		if (ExpLevelTable[cnt]==-1) break;
-		ChkSum += ExpLevelTable[cnt]*(cnt+1);
-		cnt++;
-	}
-
-	return ChkSum;
-}
-
-//레벨과 경험치가 맞는지 확인
-int	CheckLevelExp( int Level , INT64 Exp )
-{
-	INT64 xp;
-	INT64 np;
+	std::uint64_t xp;
+	std::uint64_t np;
 
 	if ( Level>0 && Level<=CHAR_LEVEL_MAX ) {
 		xp = ExpLevelTable[Level-1];
@@ -172,7 +154,7 @@ int	CheckLevelExp( int Level , INT64 Exp )
 }
 
 //경험치로 레벨 추산
-int	GetLevelFromExp( INT64 Exp )
+int	GetLevelFromExp( std::uint64_t Exp )
 {
 	int	cnt;
 
@@ -186,39 +168,30 @@ int	GetLevelFromExp( INT64 Exp )
 }
 
 //64비트 경험치 반환
-INT64 GetExp64( smCHAR_INFO *smCharInfo )
+std::uint64_t GetExp64( smCHAR_INFO *smCharInfo )
 {
-	INT64 exp1,exp2;
-	exp1 = (INT64)smCharInfo->Exp;
-
 #ifdef _MODE_EXP64
-	exp2 = (INT64)smCharInfo->Exp_High;
+    return Priston::Experience::FromWords(smCharInfo->Exp, smCharInfo->Exp_High);
 #else
-	exp2 = 0;
+    return static_cast<std::uint32_t>(smCharInfo->Exp);
 #endif
-
-	return (exp2<<32)|(exp1&0xFFFFFFFF);
 }
 
 //64비트 경험치 반환
-INT64 GetXorExp64( smCHAR_INFO *smCharInfo )
+std::uint64_t GetXorExp64( smCHAR_INFO *smCharInfo )
 {
-	INT64 exp1,exp2;
-
-	exp1 = (INT64)(smCharInfo->Exp^CodeXorExp);
-	exp2 = (INT64)(smCharInfo->Exp_High^CodeXorExp_High);
-
-	return (exp2<<32)|(exp1&0xFFFFFFFF);
+    return Priston::Experience::FromWords(smCharInfo->Exp ^ CodeXorExp,
+                                         smCharInfo->Exp_High ^ CodeXorExp_High);
 }
 
 
 //64비트 경험치 설정
-int	SetExp64( smCHAR_INFO *smCharInfo , INT64 Exp64 )
+int	SetExp64( smCHAR_INFO *smCharInfo , std::uint64_t Exp64 )
 {
 #ifdef _MODE_EXP64
-	smCharInfo->Exp_High = (int)(Exp64>>32);
+	smCharInfo->Exp_High = Priston::Experience::ToWord(Exp64 >> 32);
 #endif
-	smCharInfo->Exp = (int)(Exp64&0xFFFFFFFF);
+	smCharInfo->Exp = Priston::Experience::ToWord(Exp64);
 
 	return smCharInfo->Exp;
 }
@@ -231,14 +204,15 @@ int AddExp( int Exp )
 		lpCurPlayer->smCharInfo.Level>CHAR_LEVEL_MAX ) return FALSE;
 
 	const int oldLevel = lpCurPlayer->smCharInfo.Level;
-	INT64 exp64 = CodeXorCharInfo_Exp();
-	const INT64 maxExp = ExpLevelTable[CHAR_LEVEL_MAX] - 1;
+	std::uint64_t exp64 = CodeXorCharInfo_Exp();
+	const std::uint64_t maxExp = ExpLevelTable[CHAR_LEVEL_MAX] - 1;
 
 	if ( exp64<maxExp ) {
-		exp64 += Exp;
-		if ( exp64>maxExp ) exp64 = maxExp;
-		if ( exp64<ExpLevelTable[oldLevel-1] )
-			exp64 = ExpLevelTable[oldLevel-1];
+        if (Exp >= 0)
+            exp64 = Priston::Experience::Add(exp64, static_cast<std::uint64_t>(Exp), maxExp);
+        else
+            exp64 = Priston::Experience::Subtract(exp64,
+                static_cast<std::uint64_t>(-static_cast<std::int64_t>(Exp)), ExpLevelTable[oldLevel - 1]);
 	}
 
 	// Keep the third-job progression requirement at the level-100 threshold.
@@ -252,7 +226,6 @@ int AddExp( int Exp )
 	ReformCharForm();
 
 	if ( oldLevel<CHAR_LEVEL_MAX && exp64>=ExpLevelTable[oldLevel] ) {
-		if ( LevelTableSum!=CheckLevelTable() ) return TRUE;
 
 		while ( lpCurPlayer->smCharInfo.Level<CHAR_LEVEL_MAX &&
 			exp64>=ExpLevelTable[lpCurPlayer->smCharInfo.Level] )
@@ -274,21 +247,20 @@ int AddExp( int Exp )
 int CheckFieldContExp()
 {
 	int Level;
-	INT64 LowExp;
-	INT64 HighExp;
-	INT64 exp;
-	INT64 exp64;
+	std::uint64_t LowExp;
+	std::uint64_t HighExp;
+	std::uint64_t exp;
+	std::uint64_t exp64;
 
 	Level = lpCurPlayer->smCharInfo.Level;
-	if ( Level>=11 ) {
+	if ( Level>=11 && Level<=CHAR_LEVEL_MAX ) {
 		LowExp = ExpLevelTable[Level-1];
 		HighExp = ExpLevelTable[Level];
 		exp = (HighExp - LowExp)/100;			//약 1%
 
 		exp64 = GetXorExp64( &lpCurPlayer->smCharInfo );
 
-		exp = exp64 - exp;
-		if ( exp<LowExp ) {
+        if (exp64 < LowExp || exp > exp64 - LowExp) {
 			return FALSE;
 		}
 	}
@@ -304,7 +276,7 @@ int CheckFieldContExp()
 
 
 //다음 경험치 구하기
-INT64 GetNextExp( int Level )
+std::uint64_t GetNextExp( int Level )
 {
 	if ( Level<0 || Level>CHAR_LEVEL_MAX ) return 0;
 	return ExpLevelTable[Level];
@@ -312,7 +284,7 @@ INT64 GetNextExp( int Level )
 
 int GetNextExpField( int Level )
 {
-	const INT64 nextExp = GetNextExp( Level );
+	const std::uint64_t nextExp = GetNextExp( Level );
 	return nextExp>INT_MAX ? INT_MAX : static_cast<int>(nextExp);
 }
 
@@ -320,17 +292,17 @@ int GetNextExpField( int Level )
 int DeadPlayerExp( smCHAR *lpChar )
 {
 	int Level;
-	INT64 LowExp;
-	INT64 HighExp;
-	INT64 exp;
-	INT64 ep;
-	INT64 exp64;
+	std::uint64_t LowExp;
+	std::uint64_t HighExp;
+	std::uint64_t exp;
+	std::uint64_t ep;
+	std::uint64_t exp64;
 	int Money;
 	int ExpLower = 0;
 	int	Penalty = GetDeathPenalty();
 
 	Level = lpChar->smCharInfo.Level;
-	if ( Level>=11 ) {
+	if ( Level>=11 && Level<=CHAR_LEVEL_MAX ) {
 		LowExp = ExpLevelTable[Level-1];
 		HighExp = ExpLevelTable[Level];
 		if ( Penalty )
@@ -341,14 +313,11 @@ int DeadPlayerExp( smCHAR *lpChar )
 		exp64 = CodeXorCharInfo_Exp();
 		if ( exp64>=LowExp ) {
 			ep = exp64;
-			exp64 -= exp;
-			if ( exp64<LowExp ) {
-				exp64=LowExp;
-				ExpLower = TRUE;
-			}
+            ExpLower = exp > exp64 - LowExp;
+            exp64 = Priston::Experience::Subtract(exp64, exp, LowExp);
 			SetExp64( &lpCurPlayer->smCharInfo , exp64 );
 			ep = ep-exp64;
-			SetTotalSubExp( (int)ep );		//경험치 증감 기록
+			SetTotalSubExp( Priston::Experience::ToWord(ep) );		//경험치 증감 기록
 		}
 		CodeXorCharInfo_Exp();				//경험치 코드반전
 
@@ -377,15 +346,15 @@ int DeadPlayerExp( smCHAR *lpChar )
 int ContGameExp( smCHAR *lpChar )
 {
 	int Level;
-	INT64 LowExp;
-	INT64 HighExp;
-	INT64 exp;
-	INT64 ep;
-	INT64 exp64;
+	std::uint64_t LowExp;
+	std::uint64_t HighExp;
+	std::uint64_t exp;
+	std::uint64_t ep;
+	std::uint64_t exp64;
 	int Money;
 
 	Level = lpChar->smCharInfo.Level;
-	if ( Level>=11 ) {
+	if ( Level>=11 && Level<=CHAR_LEVEL_MAX ) {
 		LowExp = ExpLevelTable[Level-1];
 		HighExp = ExpLevelTable[Level];
 		exp = (HighExp - LowExp)/100;			//약 1%
@@ -395,14 +364,12 @@ int ContGameExp( smCHAR *lpChar )
 
 		if ( exp64>LowExp ) {
 			ep = exp64;
-			exp64 -= exp;
-			if ( exp64<LowExp ) 
-				exp64=LowExp;
+            exp64 = Priston::Experience::Subtract(exp64, exp, LowExp);
 
 			SetExp64( &lpCurPlayer->smCharInfo , exp64 );
 
 			ep = ep - exp64;
-			SetTotalSubExp( (int)ep );		//경험치 증감 기록
+			SetTotalSubExp( Priston::Experience::ToWord(ep) );		//경험치 증감 기록
 		}
 
 		CodeXorCharInfo_Exp();
