@@ -68,6 +68,21 @@ float SampleShadowCascade(Texture2D<float> depthMap, float3 projected, float2 gr
     }
     return visibility / 81.0f;
 }
+float ShadowReceiverFacing(float3 worldDx, float3 worldDy, float4x4 lightMatrix)
+{
+    // Face the geometric normal toward the camera. Screen Y is down in D3D.
+    float3 normal = cross(worldDx, worldDy);
+    float3 toLight = -float3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]);
+    float normalLength2 = dot(normal, normal);
+    float lightLength2 = dot(toLight, toLight);
+    if(normalLength2 < 1e-30 || lightLength2 < 1e-30)
+        return 1.0;
+    float cosine = dot(normal, toLight) * rsqrt(normalLength2) * rsqrt(lightLength2);
+    // The direct-light term needs geometric incidence as well as visibility.
+    // Otherwise grazing/back-facing surfaces expose shadow-map sampling bands.
+    // Ambient illumination remains in the unshadowed part of the final blend.
+    return saturate(cosine);
+}
 float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
 {
     if(shadowParameters.w < 0.5f || shadowParameters.x <= 0.0f)
@@ -80,6 +95,7 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
     float3 worldDy = ddy(input.shadowReceiverPosition);
     // Derivatives precede discard; only surviving pixels sample shadows.
     if(rejectFragment) clip(-1.0f);
+    float facing = ShadowReceiverFacing(worldDx, worldDy, lightViewProjection[0]);
     float nearCoverage = shadowCascadeCoverage.x;
     float middleCoverage = shadowCascadeCoverage.y;
     float farCoverage = shadowCascadeCoverage.z;
@@ -92,7 +108,7 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
             visibility = lerp(visibility,
                 SampleShadowCascade(shadowMap1, middlePoint,
                     ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[1])), blend);
-        return visibility;
+        return visibility * facing;
     }
     if(InsideShadowCascade(middlePoint, middleCoverage))
     {
@@ -103,11 +119,11 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
             visibility = lerp(visibility,
                 SampleShadowCascade(shadowMap2, farPoint,
                     ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])), blend);
-        return visibility;
+        return visibility * facing;
     }
     if(InsideShadowCascade(farPoint, farCoverage))
         return lerp(SampleShadowCascade(shadowMap2, farPoint,
-            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])), 1.0f,
+            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])) * facing, 1.0f,
             ShadowCascadeBlend(farPoint, farCoverage));
     return 1.0f;
 }

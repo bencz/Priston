@@ -74,6 +74,21 @@ float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient)
     }
     return visibility / 81.0;
 }
+float ShadowReceiverFacing(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
+{
+    // Face the geometric normal toward the camera. Screen Y is up in GL.
+    vec3 normal = cross(worldDy, worldDx);
+    vec3 toLight = -vec3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]);
+    float normalLength2 = dot(normal, normal);
+    float lightLength2 = dot(toLight, toLight);
+    if(normalLength2 < 1e-30 || lightLength2 < 1e-30)
+        return 1.0;
+    float cosine = dot(normal, toLight) * inversesqrt(normalLength2) * inversesqrt(lightLength2);
+    // The direct-light term needs geometric incidence as well as visibility.
+    // Otherwise grazing/back-facing surfaces expose shadow-map sampling bands.
+    // Ambient illumination remains in the unshadowed part of the final blend.
+    return clamp(cosine, 0.0, 1.0);
+}
 float EvaluateDirectionalShadow(bool rejectFragment)
 {
     if(uShadowParameters.w < 0.5 || uShadowParameters.x <= 0.0)
@@ -86,6 +101,7 @@ float EvaluateDirectionalShadow(bool rejectFragment)
     vec3 worldDy = dFdy(vShadowReceiverPosition);
     // Derivatives are ready; rejected cutouts need no comparison fetches.
     if(rejectFragment) discard;
+    float facing = ShadowReceiverFacing(worldDx, worldDy, uLightViewProjection[0]);
     float nearCoverage = uShadowCascadeCoverage.x;
     float middleCoverage = uShadowCascadeCoverage.y;
     float farCoverage = uShadowCascadeCoverage.z;
@@ -98,7 +114,7 @@ float EvaluateDirectionalShadow(bool rejectFragment)
             visibility = mix(visibility,
                 SampleShadowCascade(uShadowMap[1], middlePoint,
                     ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1])), blend);
-        return visibility;
+        return visibility * facing;
     }
     if(InsideShadowCascade(middlePoint, middleCoverage))
     {
@@ -109,11 +125,11 @@ float EvaluateDirectionalShadow(bool rejectFragment)
             visibility = mix(visibility,
                 SampleShadowCascade(uShadowMap[2], farPoint,
                     ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])), blend);
-        return visibility;
+        return visibility * facing;
     }
     if(InsideShadowCascade(farPoint, farCoverage))
         return mix(SampleShadowCascade(uShadowMap[2], farPoint,
-            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])), 1.0,
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])) * facing, 1.0,
             ShadowCascadeBlend(farPoint, farCoverage));
     return 1.0;
 }

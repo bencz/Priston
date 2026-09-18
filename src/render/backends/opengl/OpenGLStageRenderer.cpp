@@ -889,7 +889,8 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		glDepthMask(GL_TRUE);
 		glEnable(GL_POLYGON_OFFSET_FILL);
-		glPolygonOffset(1.0f, 1.0f);
+		// Receiver-plane comparisons handle slope; retain only roundoff bias.
+		glPolygonOffset(0.0f, 1.0f);
 		GLuint boundTexture = ~GLuint(0);
 
 		if(shadowBatches.empty())
@@ -1006,7 +1007,7 @@ namespace Render
 			glEnable(GL_DEPTH_TEST);
 			glDepthMask(GL_TRUE);
 			glEnable(GL_POLYGON_OFFSET_FILL);
-			glPolygonOffset(1.0f, 1.0f);
+			glPolygonOffset(0.0f, 1.0f);
 		};
 		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		GLuint boundTexture = ~GLuint(0);

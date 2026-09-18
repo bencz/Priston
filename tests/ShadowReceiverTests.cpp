@@ -88,7 +88,8 @@ struct Fixture
             matrix[0]=matrix[5]=footprint;
             matrix[2]=0.5f*footprint*slopeU; matrix[6]=0.5f*footprint*slopeV;
             matrix[12]=shift;
-            matrix[14]=0.5f+0.5f*shift*slopeU; matrix[15]=1;
+            matrix[10]=1.0f;
+            matrix[14]=0.5f*shift*slopeU; matrix[15]=1;
             std::vector<float> values(depthSize*depthSize);
             for(int y=0;y<depthSize;++y) for(int x=0;x<depthSize;++x)
                 values[y*depthSize+x]=0.5f+slopeU*((x+0.5f)/depthSize-0.5f)+
@@ -152,17 +153,18 @@ int main(int argc,char** argv)
             fixture.Plane(0.5f,-0.2f,scale,shift,false); fixture.Alpha(0); fixture.Draw();
             const auto opaque=fixture.Pixels();
             fixture.Alpha(1); fixture.Draw(); const auto cutout=fixture.Pixels();
+            const int expected = int(std::lround(255 * (0.35f + 0.65f / std::sqrt(1 + 0.0725f * scale * scale))));
             unsigned lit=0, holes=0; int darkest=255;
             for(std::size_t i=0;i<opaque.size();i+=4) darkest=std::min(darkest,int(opaque[i]));
             for(int y=height/4;y<height*3/4;++y) for(int x=width/4;x<width*3/4;++x)
             {
                 const auto i=std::size_t(y*width+x)*4;
-                Require(opaque[i]>250,"sloped receiver self-shadowed");
+                Require(std::abs(int(opaque[i])-expected)<=1,"sloped receiver self-shadowed");
                 if(!cutout[i]) ++holes;
                 if(cutout[i]) { ++lit; Require(std::abs(int(cutout[i])-int(opaque[i]))<=1,"alpha discard damaged receiver derivatives"); }
             }
             Require(lit>0 && holes>0,"alpha fixture must contain both holes and surviving samples");
-            Require(darkest==255,"receiver slope changed with subtexel projection motion");
+            Require(std::abs(darkest-expected)<=1,"receiver slope changed with subtexel projection motion");
             std::printf("darkest=%d\n",darkest);
             std::printf("plane scale=%.4f shift=%.3f opaque=%llu cutout=%llu\n",scale,shift,
                 (unsigned long long)fixture.Hash(opaque),(unsigned long long)fixture.Hash(cutout));
@@ -176,6 +178,25 @@ int main(int argc,char** argv)
             Require(contact[(height/2*width+width/4)*4]<120 &&
                 contact[(height/2*width+width*3/4)*4]>250,
                 "bilinear comparison erased a sloped contact shadow");
+        }
+        // A plane viewed from its unlit side must remain shadowed even when
+        // it is also the nearest surface in the light's depth map.
+        for (float cosine : {-0.2f, -0.01f, 0.0f, 0.01f, 0.025f, 0.04f, 0.05f, 0.2f})
+        {
+            fixture.Plane(1.0f, 0.0f, 0.08f, 0.0f, false);
+            fixture.Alpha(0);
+            for (int cascade = 0; cascade < 3; ++cascade)
+            {
+                auto* matrix = fixture.constants.lightViewProjection[cascade];
+                matrix[10] = 0.04f * cosine / std::sqrt(1.0f - cosine * cosine);
+                matrix[14] = 0.5f - 0.5f * matrix[10];
+            }
+            fixture.Draw();
+            const auto pixels = fixture.Pixels();
+            const float t = std::clamp(cosine, 0.0f, 1.0f);
+            const int expected = int(std::lround(255 * (0.35f + 0.65f * t)));
+            Require(std::abs(int(pixels[(height / 2 * width + width / 2) * 4]) - expected) <= 2,
+                "geometric horizon leaked sunlight or changed abruptly");
         }
         fixture.Plane(0,0,0.8f,0,false);
         fixture.Alpha(0);

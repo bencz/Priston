@@ -146,7 +146,8 @@ struct Fixture
             matrix[2] = 0.5f * footprint * slopeU;
             matrix[6] = -0.5f * footprint * slopeV;
             matrix[12] = shift;
-            matrix[14] = 0.5f + 0.5f * shift * slopeU;
+            matrix[10] = 1.0f;
+            matrix[14] = 0.5f * shift * slopeU;
             matrix[15] = 1;
             std::vector<float> values(depthSize * depthSize);
             for (int y = 0; y < depthSize; ++y)
@@ -318,7 +319,7 @@ struct Fixture
         {
             blockerVertices[i].x = origin[0] + ((i & 1) ? 30.0f : -30.0f);
             blockerVertices[i].y = origin[1] + ((i & 2) ? 30.0f : -30.0f);
-            blockerVertices[i].z = origin[2] + 0.25f;
+            blockerVertices[i].z = origin[2] - 0.25f;
         }
         StageMesh blockerSource;
         std::vector<unsigned> blockerIndices{0, 1, 2, 2, 1, 3};
@@ -356,10 +357,10 @@ struct Fixture
             else
                 renderer.Draw(backend.Context(), plane, constants, {}, batches, false, &textures);
         };
-        for (float z : {0.5f, 0.1f, 0.01f, 0.001f, 0.0001f})
+        for (float z : {-0.5f, -0.01f, 0.5f, 0.1f, 0.01f, 0.001f, 0.0001f})
         {
             BeginFrame();
-            const float sun[]{0.7f, 0.5f, z};
+            const float sun[]{0.7f, 0.5f, -z};
             StageShaderConstants caster{};
             BuildDirectionalLightViewProjection(caster.worldViewProjection, sun, focus, radius, depthExtent, 3072,
                                                 nullptr);
@@ -383,25 +384,31 @@ struct Fixture
                 for (int x = width / 4; x < 3 * width / 4; ++x)
                     darkest = std::min(darkest, int(pixels[(y * width + x) * 4]));
             std::printf("rasterized z=%g darkest=%d\n", z, darkest);
-            CheckShadow(darkest > 250, "rasterized plane self-shadowed");
+            const float cosine = z / std::sqrt(0.7f * 0.7f + 0.5f * 0.5f + z * z);
+            const float t = std::clamp(cosine, 0.0f, 1.0f);
+            const int expected = int(std::lround(255 * (0.35f + 0.65f * t)));
+            CheckShadow(std::abs(darkest - expected) <= 2, "rasterized plane differs from geometric horizon");
         }
-        const float sun[]{0, 0, 1};
-        StageShaderConstants caster{};
-        BuildDirectionalLightViewProjection(caster.worldViewProjection, sun, focus, radius, depthExtent, 3072, nullptr);
-        for (unsigned c = 0; c < 3; ++c)
+        for (const auto sun : {std::array<float, 3>{0, 0, -1}, {0.2f, 0.1f, -1}})
         {
-            maps.BeginCascade(backend.Context(), c);
-            renderer.DrawShadow(backend.Context(), blocker, caster, casters, &textures);
-            std::copy_n(caster.worldViewProjection, 16, constants.lightViewProjection[c]);
+            StageShaderConstants caster{};
+            BuildDirectionalLightViewProjection(caster.worldViewProjection, sun.data(), focus, radius, depthExtent,
+                                                3072, nullptr);
+            for (unsigned c = 0; c < 3; ++c)
+            {
+                maps.BeginCascade(backend.Context(), c);
+                renderer.DrawShadow(backend.Context(), blocker, caster, casters, &textures);
+                std::copy_n(caster.worldViewProjection, 16, constants.lightViewProjection[c]);
+            }
+            maps.EndCascades(backend.Context());
+            renderer.SetShadowTextures(maps.DepthViews());
+            Clear();
+            drawReceiver();
+            const auto pixels = Pixels();
+            const int center = pixels[(height / 2 * width + width / 2) * 4];
+            std::printf("contact blocker gap=0.25 sunX=%g radius=%g intensity=%d\n", sun[0], radius, center);
+            CheckShadow(center < 120, "depth bias erased a nearby opaque blocker");
         }
-        maps.EndCascades(backend.Context());
-        renderer.SetShadowTextures(maps.DepthViews());
-        Clear();
-        drawReceiver();
-        const auto pixels = Pixels();
-        const int center = pixels[(height / 2 * width + width / 2) * 4];
-        std::printf("contact blocker gap=0.25 intensity=%d\n", center);
-        CheckShadow(center < 120, "receiver bias erased a nearby opaque blocker");
     }
 };
 } // namespace
@@ -433,6 +440,7 @@ int main(int argc, char **argv)
                 fixture.Draw();
                 const auto cutout = fixture.Pixels();
                 unsigned lit = 0, holes = 0;
+                const int expected = int(std::lround(255 * (0.35f + 0.65f / std::sqrt(1 + 0.0725f * scale * scale))));
                 int darkest = 255;
                 for (std::size_t i = 0; i < opaque.size(); i += 4)
                     darkest = std::min(darkest, int(opaque[i]));
@@ -440,7 +448,7 @@ int main(int argc, char **argv)
                     for (int x = width / 4; x < width * 3 / 4; ++x)
                     {
                         const auto i = std::size_t(y * width + x) * 4;
-                        Require(opaque[i] > 250, "sloped receiver self-shadowed");
+                        Require(std::abs(int(opaque[i]) - expected) <= 1, "sloped receiver self-shadowed");
                         if (!cutout[i])
                             ++holes;
                         if (cutout[i])
@@ -451,7 +459,7 @@ int main(int argc, char **argv)
                         }
                     }
                 Require(lit > 0 && holes > 0, "alpha fixture must contain both holes and surviving samples");
-                Require(darkest == 255, "receiver slope changed with subtexel projection motion");
+                Require(std::abs(darkest - expected) <= 1, "receiver slope changed with subtexel projection motion");
                 std::printf("darkest=%d\n", darkest);
                 std::printf("plane scale=%.4f shift=%.3f opaque=%llu cutout=%llu\n", scale, shift,
                             (unsigned long long)fixture.Hash(opaque), (unsigned long long)fixture.Hash(cutout));
@@ -474,6 +482,25 @@ int main(int argc, char **argv)
             for (std::size_t i = 0; i < contact.size(); ++i)
                 Require(std::abs(int(contact[i]) - int(fallback[i])) <= 1,
                         "SM4.0 fallback differs from the gather receiver");
+        }
+        // A plane viewed from its unlit side must remain shadowed even when
+        // it is also the nearest surface in the light's depth map.
+        for (float cosine : {-0.2f, -0.01f, 0.0f, 0.01f, 0.025f, 0.04f, 0.05f, 0.2f})
+        {
+            fixture.Plane(1.0f, 0.0f, 0.08f, 0.0f, false);
+            fixture.Alpha(0);
+            for (int cascade = 0; cascade < 3; ++cascade)
+            {
+                auto *matrix = fixture.constants.lightViewProjection[cascade];
+                matrix[10] = 0.04f * cosine / std::sqrt(1.0f - cosine * cosine);
+                matrix[14] = 0.5f - 0.5f * matrix[10];
+            }
+            fixture.Draw();
+            const auto pixels = fixture.Pixels();
+            const float t = std::clamp(cosine, 0.0f, 1.0f);
+            const int expected = int(std::lround(255 * (0.35f + 0.65f * t)));
+            Require(std::abs(int(pixels[(height / 2 * width + width / 2) * 4]) - expected) <= 2,
+                    "geometric horizon leaked sunlight or changed abruptly");
         }
         // Smooth handoff from a shadowed near cascade to a lit middle cascade.
         fixture.Plane(0, 0, 0.8f, 0, false);

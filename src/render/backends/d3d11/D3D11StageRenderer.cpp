@@ -500,7 +500,9 @@ namespace Render
 		shadowRasterizer.FillMode = D3D11_FILL_SOLID;
 		shadowRasterizer.CullMode = D3D11_CULL_NONE;
 		shadowRasterizer.DepthBias = 30;
-		shadowRasterizer.SlopeScaledDepthBias = 1.0f;
+		// Receiver-plane comparisons already account for slope at each texel.
+		// A slope-sized caster offset detaches nearby shadows at grazing angles.
+		shadowRasterizer.SlopeScaledDepthBias = 0.0f;
 		shadowRasterizer.DepthBiasClamp = 0.0f;
 		shadowRasterizer.DepthClipEnable = TRUE;
 		hr = device->CreateRasterizerState(&shadowRasterizer, &shadowRasterizerState_);
