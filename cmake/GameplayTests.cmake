@@ -15,6 +15,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/CompanionSkillTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/AnimationSkillTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
     target_sources(PristonCompanionSkillTests PRIVATE
@@ -36,4 +37,7 @@ set_tests_properties(animation-skills PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
 add_test(NAME shop-purchases COMMAND PristonCompanionSkillTests --shop-purchases)
 set_tests_properties(shop-purchases PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+add_test(NAME particle-resources COMMAND PristonCompanionSkillTests --particle-resources)
+set_tests_properties(particle-resources PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

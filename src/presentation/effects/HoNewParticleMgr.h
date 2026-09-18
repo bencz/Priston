@@ -14,7 +14,6 @@ struct HoNewParticleMatRes
 };
 
 #define MAX_TOKEN_VECTORS   250
-#define MAX_MATERIAL        150
 #define MAX_EMITTER         150
 
 class HoNewParticleScriptRes
@@ -44,7 +43,6 @@ class HoNewParticleResMgr
         int NumScriptRes;
         std::vector<HoNewParticleScriptRes> ScriptRes; //스크립트 정보들..
 
-        int NumMaterial;
         std::vector<HoNewParticleMatRes > MatRes; //리소스 정보..
 
     public:

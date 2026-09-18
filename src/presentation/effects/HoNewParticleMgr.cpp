@@ -17,11 +17,10 @@ void HoNewParticleResMgr::init()
     MatRes.clear();
     ScriptRes.clear();
 
-    MatRes.reserve(MAX_MATERIAL);
+    MatRes.reserve(192);
 	ScriptRes.reserve(MAX_TOKEN_VECTORS);
 
     NumScriptRes = 0;
-    NumMaterial = 0;
     
 }
 
@@ -124,79 +123,56 @@ HoNewParticleScriptRes *HoNewParticleResMgr::AddScript(char *scr, char *indexNam
 
 int HoNewParticleResMgr::SearchingAddTexture(const char *directory)
 {
-	HANDLE hSrch;
-    WIN32_FIND_DATA wfd;
-    BOOL    bResult = TRUE;
-    hSrch = FindFirstFile(directory, &wfd);
-    char drive[200];
-    char dir[200];
-    //char newpath[256];
-    //char fileFullName[256];
-    hSrch = FindFirstFile(directory, &wfd);
+    if (!directory || !*directory)
+        return FALSE;
 
-    _splitpath(directory,drive,dir,NULL,NULL);
-    while(bResult)
+    WIN32_FIND_DATA entry{};
+    HANDLE search = FindFirstFile(directory, &entry);
+    if (search == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    bool loaded = true;
+    do
     {
-		if(!(wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
-		{
-			if(strlen(wfd.cFileName) > 3)
-			{
-				//wsprintf(fileFullName, "%s%s",dir, wfd.cFileName);
-				//wsprintf(fileFullName, "%s%s","effect\\\\particle\\\\", wfd.cFileName);
-				std::string texBuffer;
-				texBuffer = wfd.cFileName;//fileFullName;
-				MakeUpperCase(texBuffer);
-				AddTexture(texBuffer.c_str());
-			}
-
-		}
-		
-		bResult = FindNextFile(hSrch, &wfd);
-    }
-    FindClose(hSrch);
-
-	return TRUE;
+        if (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+            continue;
+        const char *extension = strrchr(entry.cFileName, '.');
+        // Ignore Thumbs.db and other files that are not particle textures.
+        if (!extension || (stricmp(extension, ".bmp") != 0 && stricmp(extension, ".tga") != 0))
+            continue;
+        if (AddTexture(entry.cFileName) < 0)
+            loaded = false;
+    } while (FindNextFile(search, &entry));
+    FindClose(search);
+    return loaded ? TRUE : FALSE;
 }
 
 int HoNewParticleResMgr::AddTexture(const char *mat)
 {
-    if(MAX_MATERIAL <= NumMaterial)
-        return false;
-	
-	
-	char testBuffer[256];
-	memset(testBuffer, 0, sizeof(testBuffer));
+    if (!mat || !*mat || !smMaterialGroup)
+        return -1;
 
-	for(int index = 0; index < NumMaterial; index++)
-	{
- 		strcpy(testBuffer, MatRes[index].matName.c_str());
-        
-		if(strcmp(MatRes[index].matName.c_str(), mat) == 0)
-		//if(MatRes[index].matName.compare(mat) == 0)
-               return MatRes[index].matNum;
-    }
-
-    char buffer[256];
-    char FullDirectoryName[500];
-	memset(buffer, 0, sizeof(buffer));
-    strcpy(buffer, mat);
-	
-	HoNewParticleMatRes partScriptRes;
-	partScriptRes.matName = buffer;
-	MakeUpperCase(partScriptRes.matName);
-	
-	wsprintf(FullDirectoryName, "%s%s", "effect\\particle\\", mat);
-	partScriptRes.matNum = CreateTextureMaterial( FullDirectoryName, 0, 0, 0,0, SMMAT_BLEND_LAMP);
-	
-    MatRes.push_back(partScriptRes);
-	if(MatRes[NumMaterial].matNum != -1)
+    std::string name(mat);
+    MakeUpperCase(name);
+    for (const auto &resource : MatRes)
     {
-		//ReadTextures();
-		smMaterialGroup->ReadTextures();
-        NumMaterial++;
-        return MatRes[NumMaterial-1].matNum;
+        if (resource.matName == name)
+            return resource.matNum;
     }
-    return -1;
+
+    std::string path = "effect\\particle\\" + name;
+    if (path.size() >= sizeof(smTEXTUREHANDLE::Name))
+        return -1;
+
+    const int material = CreateTextureMaterial(path.data(), nullptr, 0, 0, 0, SMMAT_BLEND_LAMP);
+    if (material < 0)
+        return -1;
+
+    // Only successful allocations enter the cache. Material zero is valid;
+    // returning it on exhaustion would bind an unrelated texture to effects.
+    MatRes.push_back({material, std::move(name)});
+    smMaterialGroup->ReadTextures();
+    return material;
 }
 
 void HoNewParticleMgr::Main(float elapsedTime, float timeDelta)
