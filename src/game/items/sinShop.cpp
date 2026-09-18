@@ -1437,6 +1437,7 @@ int cSHOP::GetShopItemXY(sITEM *pItem)
 //아이템을 서버에서 산다 
 int cSHOP::SendBuyItemToServer(sITEM *pItem , int ItemCount )
 {
+	if (!pItem || ItemCount <= 0 || BuyItemServerFlag) return FALSE;
 	if(!cInvenTory.CheckSetEmptyArea(pItem)){ 
 		cMessageBox.ShowMessage(MESSAGE_OVER_SPACE); //공간 초과  
 		return FALSE;
@@ -1459,16 +1460,19 @@ int cSHOP::SendBuyItemToServer(sITEM *pItem , int ItemCount )
 	}
 	BuyItemServerFlag = 1; //중복으로 서버에 메세지를 보내지 않기 위해서 플렉을 준다 
 
-	TRANS_BUY_SHOPITEM	TransBuyShopItem;
+	TRANS_BUY_SHOPITEM	TransBuyShopItem{};
 
 	TransBuyShopItem.code = smTRANSCODE_SHOPTITEM;
 	TransBuyShopItem.size = sizeof(TRANS_BUY_SHOPITEM);
 	TransBuyShopItem.ItemCount = ItemCount;
 	memcpy( &TransBuyShopItem.sItem , pItem , sizeof(sITEM) );
-	if ( smWsockDataServer ) {
-		return smWsockDataServer->Send2( (char *)&TransBuyShopItem , TransBuyShopItem.size , TRUE );
-	}
-	return FALSE;
+    dwBuyItemServerTime = 0;
+    if (smWsockDataServer && smWsockDataServer->Send2(
+            reinterpret_cast<char*>(&TransBuyShopItem), TransBuyShopItem.size, TRUE))
+        return TRUE;
+    BuyItemServerFlag = 0;
+    cMessageBox.ShowMessageEvent("The purchase could not be completed. Please try again.");
+    return FALSE;
 }
 
 //아이템 사기 
@@ -1476,6 +1480,12 @@ int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 {
 
 	BuyItemServerFlag = 0;
+    dwBuyItemServerTime = 0;
+    if (!pItem || ItemCount <= 0)
+    {
+        cMessageBox.ShowMessageEvent("The purchase could not be completed. Please try again.");
+        return FALSE;
+    }
 	CheckCharForm();//인증 
 
 	//현재 포션은 잠시 내버려둔다 

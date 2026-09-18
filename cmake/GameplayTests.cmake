@@ -13,6 +13,8 @@ get_target_property(client_libraries PristonClient LINK_LIBRARIES)
 target_link_libraries(PristonCompanionSkillTests PRIVATE ${client_libraries})
 target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/CompanionSkillTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/AnimationSkillTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
     target_sources(PristonCompanionSkillTests PRIVATE
@@ -27,4 +29,11 @@ set_target_properties(PristonCompanionSkillTests PROPERTIES
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets")
 add_test(NAME companion-skills COMMAND PristonCompanionSkillTests)
 set_tests_properties(companion-skills PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+
+add_test(NAME animation-skills COMMAND PristonCompanionSkillTests --animation-skills)
+set_tests_properties(animation-skills PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+add_test(NAME shop-purchases COMMAND PristonCompanionSkillTests --shop-purchases)
+set_tests_properties(shop-purchases PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

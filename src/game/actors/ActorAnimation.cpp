@@ -1,3 +1,4 @@
+#include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
 #include "smLib3d/smd3d.h"
@@ -228,7 +229,6 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	DWORD	dwActItemCode;
 	int	atSkill = 0;
 	int	skillCode;
-	BYTE	bSkill;
 
 	DWORD	dwJobCodeMask;
 
@@ -281,18 +281,8 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 
 			if (atSkill) {
 				//스킬 모션일 경우
-				cnt2 = 0;
 				skillCode = atSkill & 0xFF;
-				while (1) {
-					//스킬 코드 검색
-					bSkill = smMotionInfo->MotionInfo[cnt].SkillCodeList[cnt2];
-					if (bSkill == 0) break;
-					if (SkillDataCode[bSkill].dwPlaySkillCode == skillCode) {
-						break;
-					}
-					cnt2++;
-				}
-				if (bSkill) {
+				if (Priston::Game::MotionSupportsSkill(smMotionInfo->MotionInfo[cnt], skillCode)) {
 					//스킬 검색 성공
 					FoundNum[FindCnt++] = cnt;
 					if (FindCnt >= 32) break;
@@ -306,11 +296,15 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	}
 
 
-	if (FindCnt == 0 && AnimDispMode && lpDinaPattern2) {
+	if (FindCnt == 0 && AnimDispMode && lpDinaPattern2 && smMotionInfo2 &&
+		smMotionInfo2->MotionCount <= MOTION_INFO_MAX) {
 		//2차 모델에서 정보를 찾음
 		for (cnt = 0; cnt<(int)smMotionInfo2->MotionCount; cnt++) {
 			if (smMotionInfo2->MotionInfo[cnt].State == MotionCode &&
-				(!smMotionInfo2->MotionInfo[cnt].MapPosition || (smMotionInfo2->MotionInfo[cnt].MapPosition&StageVillage))) {
+				(!smMotionInfo2->MotionInfo[cnt].MapPosition || (smMotionInfo2->MotionInfo[cnt].MapPosition&StageVillage)) &&
+                (!smMotionInfo2->MotionInfo[cnt].dwJobCodeBit || !dwJobCodeMask ||
+                    (smMotionInfo2->MotionInfo[cnt].dwJobCodeBit & dwJobCodeMask)) &&
+                (!atSkill || Priston::Game::MotionSupportsSkill(smMotionInfo2->MotionInfo[cnt], atSkill & 0xFF))) {
 				FoundNum[FindCnt++] = cnt;
 				if (FindCnt >= 32) break;
 			}

@@ -166,10 +166,17 @@ void CheckMuspell()
 }
 }
 
-int main()
+int RunAnimationSkillTests();
+int RunShopPurchaseTests();
+
+int main(int argc, char** argv)
 {
     try
     {
+        if (argc == 2 && std::string(argv[1]) == "--animation-skills")
+            return RunAnimationSkillTests();
+        if (argc == 2 && std::string(argv[1]) == "--shop-purchases")
+            return RunShopPurchaseTests();
         auto owner = std::make_unique<smCHAR>();
         lpCurPlayer = owner.get();
         initSinCos();

@@ -3411,6 +3411,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			break;
 
 		case smTRANSCODE_SHOPTITEM:
+            if (((TRANS_BUY_SHOPITEM*)pData->Buff)->ItemCount <= 0) {
+                cShop.RecvBuyItemToServer(nullptr, 0);
+                break;
+            }
 			//물약갯수 비교
 			if ( (((TRANS_BUY_SHOPITEM *)pData->Buff)->sItem.sItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1)) {
 				ComparePotion();

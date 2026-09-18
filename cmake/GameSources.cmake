@@ -2,6 +2,7 @@
 # Both game executables compile these units with their existing role definitions.
 # New sources must be assigned deliberately; keep optional voice membership below.
 set(PRISTON_ORIGINAL_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/game/skills/AnimationSkillCatalog.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/CompanionSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/assets/models/ModelPreload.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorAppearance.cpp"

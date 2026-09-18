@@ -234,6 +234,7 @@ struct	SKILL_DATA_CODE {
 
 extern	JOB_DATA_CODE	JobDataBase[];
 extern	SKILL_DATA_CODE	SkillDataCode[];
+extern const unsigned SkillDataCodeCount;
 
 //직업 정보 구하기 ( 기본 직업 [0~3] , 전업 횟수 [0~3] )
 JOB_DATA_CODE	*GetJobDataCode(	DWORD BaseJob	, int	JobCnt );

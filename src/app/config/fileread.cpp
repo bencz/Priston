@@ -1,3 +1,4 @@
+#include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
 #include "smLib3d/smd3d.h"
@@ -1021,6 +1022,7 @@ int smModelDecode( char *iniFile , smMODELINFO *Info )
 			{
 				if( Priston::ModelIndex::Read(lpFile, dwFileLen, smModelInfo) )
 				{
+					Priston::Game::NormalizeImportedAnimationSkills(lpFile, dwFileLen, smModelInfo);
 					DWORD dwCode = GetSpeedSum( lpFile );
 					if( ModelKeyWordDecode( dwCode, &smModelInfo ) == FALSE )
 						return FALSE;
@@ -6380,6 +6382,8 @@ SKILL_DATA_CODE	SkillDataCode[] = {
 
 	{	"",0 }
 };
+
+const unsigned SkillDataCodeCount = sizeof(SkillDataCode) / sizeof(SkillDataCode[0]);
 
 
 

@@ -1,3 +1,5 @@
+#include <cstdint>
+#include <climits>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
 #define _WIN32_WINDOWS  0x0403
 
@@ -15740,20 +15742,31 @@ int	rsCheck_ItemSecCode( rsPLAYINFO *lpPlayInfo , DWORD dwCode , DWORD dwHead , 
 //상점 아이템 구입 받음
 int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyShopItem )
 {
-	int money;
+    if (!lpPlayInfo || !lpTransBuyShopItem) return FALSE;
+    const auto rejectPurchase = [&]() {
+        TRANS_BUY_SHOPITEM reply{};
+        reply.size = sizeof(reply);
+        reply.code = smTRANSCODE_SHOPTITEM;
+        // Zero quantity acknowledges rejection without granting an item.
+        if (lpPlayInfo->lpsmSock)
+            lpPlayInfo->lpsmSock->Send2(reinterpret_cast<char*>(&reply), reply.size, TRUE);
+        return FALSE;
+    };
+    const bool potion = (lpTransBuyShopItem->sItem.sItemInfo.CODE & sinITEM_MASK1) == (sinPM1 & sinITEM_MASK1);
+    const int price = lpTransBuyShopItem->sItem.sItemInfo.Price;
+    const int count = lpTransBuyShopItem->ItemCount;
+    const auto total = static_cast<std::int64_t>(price) * count;
+    if (price < 0 || count <= 0 || (!potion && count != 1) || total > INT_MAX)
+        return rejectPurchase();
+    const int money = static_cast<int>(total);
 
 	if ( !rsServerConfig.ServerInventoryMode ) {
 		lpPlayInfo->ServerMoney = 90000000;
 	}
 
-	//기력약 못사도록 금지 ( 테섭제외)
-	if ( !rsServerConfig.TestSeverMode ) {
-		if ( (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK2)==sinPM1 ) return FALSE;
-		//if ( lpTransBuyShopItem->sItem.sItemInfo.CODE==(sinPL1|sin04) ) return FALSE;
-	}
 
 	if ( CheckItemForm( &lpTransBuyShopItem->sItem.sItemInfo )==TRUE &&
-		lpTransBuyShopItem->sItem.sItemInfo.Price<=lpPlayInfo->ServerMoney &&
+		money<=lpPlayInfo->ServerMoney &&
 		lpTransBuyShopItem->sItem.sItemInfo.dwCreateTime==0 ) {
 
 
@@ -15776,7 +15789,6 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 
 			if ( lpTransBuyShopItem->ItemCount>0 && (lpTransBuyShopItem->sItem.sItemInfo.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
 				//물약은 갯수 만큼 곱한다
-				money = lpTransBuyShopItem->sItem.sItemInfo.Price*lpTransBuyShopItem->ItemCount;
 				lpPlayInfo->SubServerMoney ( money , WHERE_BUY_POTION );		//물건산돈 제하기
 				rsAddServerPotion( lpPlayInfo , lpTransBuyShopItem->sItem.sItemInfo.CODE , lpTransBuyShopItem->ItemCount );	//서버 포션에 물약 추가
 	
@@ -15813,7 +15825,7 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 
 	}
 
-	return FALSE;
+	return rejectPurchase();
 }
 
 //상점 아이템 판매
