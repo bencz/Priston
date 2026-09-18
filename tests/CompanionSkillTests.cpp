@@ -187,15 +187,15 @@ void CheckShieldBuffs()
         secondSkill.CODE = codes[1 - first];
         secondSkill.Point = 10;
         SwitchSkill(&secondSkill);
-        Require(ContinueSkill[0].Flag && ContinueSkill[0].CheckTime == 140 &&
-                ContinueSkill[0].UseTime == 110, "Casting a shield cancelled or refreshed the other shield");
-        Require(ContinueSkillUse(&secondSkill, 210) == 2, "Shields share a timer slot");
-        Require(!CheckContinueSkillUse(&firstSkill) && !CheckContinueSkillUse(&secondSkill),
-                "Active shield can be duplicated");
-        ContinueSkill[0].CheckTime = 110 * 70;
+        Require(!ContinueSkill[0].Flag && !ContinueSkill[0].CheckTime && !ContinueSkill[0].UseTime,
+                "Casting a shield did not cancel the incompatible shield");
+        Require(ContinueSkillUse(&secondSkill, 210) == 1, "Cancelled shield slot was not reused");
+        Require(CheckContinueSkillUse(&firstSkill) && !CheckContinueSkillUse(&secondSkill),
+                "Shield replacement left an incorrect active skill");
+        ContinueSkill[0].CheckTime = 210 * 70;
         CheckContinueSkill();
-        Require(!ContinueSkill[0].Flag && ContinueSkill[1].Flag && ContinueSkill[1].CheckTime == 1,
-                "Expiring one shield cancelled or reset the other shield");
+        Require(!ContinueSkill[0].Flag && !ContinueSkill[1].Flag,
+                "Replacement shield did not expire independently");
     }
     std::fill(std::begin(ContinueSkill), std::end(ContinueSkill), sSKILL{});
 }

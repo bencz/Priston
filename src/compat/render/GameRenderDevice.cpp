@@ -2082,12 +2082,12 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
 		}
 		if(needsTexture && textureIds[stage] < 0)
 		{
-			// A null texture is intentionally used by smRender to omit a secondary
-			// opacity layer from the base pass. End the fixed-function chain here.
-			// If the first layer is unavailable, no authored result can be drawn.
+			// An unbound texture ends the fixed-function chain, leaving diffuse
+			// color at stage zero (inventory cells and other solid UI rectangles).
+			// A bound texture that failed to load still cannot produce its material.
 			state.enabled = false;
 			textureChainEnabled = false;
-			if(stage == 0)
+			if(stage == 0 && texture)
 				return S_OK;
 		}
 	}

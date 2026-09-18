@@ -15,6 +15,7 @@ int InitPacketSendQue();
 int ClosePacketSendQue();
 int rsRecvBuyShopItem(rsPLAYINFO*, TRANS_BUY_SHOPITEM*);
 int rsRecvSellShopItem(rsPLAYINFO*, TRANS_ITEMINFO*);
+extern int MessageButtonPosi;
 
 namespace
 {
@@ -66,6 +67,84 @@ template<class T> T Packet(smWINSOCK& socket)
     std::memcpy(&packet, decoded, sizeof(packet));
     Require(packet.size == sizeof(packet), "Wrong sale packet size");
     return packet;
+}
+
+void SaleShortcut(smWINSOCK& socket)
+{
+    std::fill(std::begin(cInvenTory.InvenItem), std::end(cInvenTory.InvenItem), sITEM{});
+    MouseItem = {};
+    cInvenTory.OpenFlag = cShop.OpenFlag = 1;
+    sinChar->Level = 50;
+    sinChar->JOB_CODE = JOBCODE_MECHANICIAN;
+    sinChar->Money = 100000;
+    sinChar->Weight[1] = 10000;
+    sinChar->ChangeJob = 3;
+    GameSurface icon(GameSurface::Kind::Image, 44, 66);
+    auto prepare = [&](bool potion) -> sITEM& {
+        cMessageBox.CloseMessage();
+        auto& item = cInvenTory.InvenItem[0];
+        item = {};
+        item.Flag = 1;
+        item.CODE = item.sItemInfo.CODE = potion ? (sinPM1 | sin01) : (sinDA1 | sin01);
+        item.Class = potion ? ITEM_CLASS_POTION : ITEM_CLASS_ARMOR;
+        item.x = item.OldX = 21;
+        item.y = item.OldY = 450;
+        item.w = 44; item.h = 66;
+        item.lpItem = &icon;
+        item.SellPrice = 100;
+        item.sItemInfo.Price = 1000;
+        item.sItemInfo.PotionCount = potion ? 2 : 0;
+        item.sItemInfo.Durability[0] = item.sItemInfo.Durability[1] = 100;
+        std::strcpy(item.sItemInfo.ItemName, "Sale fixture");
+        ReformItem(&item.sItemInfo);
+        if (!potion)
+        {
+            item.sItemInfo.ItemHeader.Head = 1;
+            // Fixed authenticated equipment fixture; clients only sign potions/money.
+            item.sItemInfo.ItemHeader.dwChkSum = 13270;
+            Require(CheckItemForm(&item.sItemInfo), "Invalid equipment fixture");
+        }
+        cInvenTory.ReFormInvenItem();
+        ResetInvenItemCode();
+        ReformCharForm();
+        ResetQueue(socket);
+        CursorClass = 1;
+        pCursorPos = {30, 460};
+        return item;
+    };
+    for (bool confirm : {false, true})
+    {
+        auto& item = prepare(false);
+        cInvenTory.RButtonDown(30, 460);
+        Require(sMessageBox3[MESSAGE_SELL_HIGHRANK_ITEM].Flag, "Right click did not open equipment confirmation");
+        Require(!item.Flag && !MouseItem.Flag, "Pending sale did not reserve the equipment");
+        Require(!socket.smSendState.NewData, "Pending sale sent a packet before confirmation");
+        Require(sinChar->Money == 100000, "Pending sale changed the gold");
+        MessageButtonPosi = confirm ? 1 : 2;
+        cMessageBox.LButtonDown(0, 0);
+        if (confirm)
+            Require(socket.smSendState.NewData && !MouseItem.Flag,
+                "Confirmed right-click sale was not sent");
+        else
+        {
+            bool restored = false;
+            for (const auto& entry : cInvenTory.InvenItem)
+                restored |= entry.Flag && entry.CODE == (sinDA1 | sin01);
+            Require(restored && !MouseItem.Flag && !socket.smSendState.NewData,
+                "Cancelling sale lost the inventory item or sent a sale");
+        }
+        std::fill(std::begin(cInvenTory.InvenItem), std::end(cInvenTory.InvenItem), sITEM{});
+    }
+    auto& potion = prepare(true);
+    cInvenTory.RButtonDown(30, 460);
+    Require(sMessageBox2[MESSAGE_SELL_ITEM].Flag && pMessageItem == &potion && potion.Flag &&
+        potion.sItemInfo.PotionCount == 2 && !socket.smSendState.NewData,
+        "Potion shortcut consumed/sold the stack without quantity confirmation");
+    cMessageBox.CloseMessage();
+    potion = {};
+    MouseItem = {};
+    pMessageItem = nullptr;
+    cInvenTory.OpenFlag = cShop.OpenFlag = 0;
 }
 
 void Sales(smWINSOCK& socket, rsPLAYINFO& player)
@@ -213,6 +292,7 @@ int RunShopPurchaseTests()
     Require(cShop.SendBuyItemToServer(&request.sItem, 2) && BuyItemServerFlag, "Next purchase stayed blocked");
     Require(Reply(*socket).ItemCount == 2, "Client sent the wrong quantity");
     Sales(*socket, *player);
+    SaleShortcut(*socket);
     smWsockDataServer = nullptr;
     lpCurPlayer = nullptr;
     sinChar = nullptr;

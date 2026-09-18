@@ -40,6 +40,17 @@ void Require(bool value, const char* message)
 void Draw()
 {
     renderDevice.BeginScene();
+    // dsDrawColorBox uses this untextured FVF path for red inventory cells.
+    struct Vertex { float x, y, z, rhw; DWORD diffuse, specular; float u, v; };
+    const Vertex cells[] = {{300,100,0,1,0x80ff0000u,0,0,0}, {300,140,0,1,0x80ff0000u,0,0,1},
+        {340,100,0,1,0x80ff0000u,0,1,0}, {340,140,0,1,0x80ff0000u,0,1,1}};
+    renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
+    renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+    renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    renderDevice.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    renderDevice.SetTexture(0, nullptr);
+    Require(SUCCEEDED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_TLVERTEX, cells, 4, 0)),
+        "Solid inventory cell rejected");
     for(int i = 0; i < 2; ++i)
     {
         HDC dc = nullptr;
@@ -73,6 +84,8 @@ int main(int argc, char** argv)
         Draw();
         std::vector<unsigned char> pixels(width * height * 4);
         glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        const auto* cell = pixels.data() + ((height - 120) * width + 320) * 4;
+        Require(cell[0] >= 125 && cell[1] < 5 && cell[2] < 5, "Untextured red inventory cell disappeared");
         std::uint64_t hash = 1469598103934665603ull;
         bool hasText = false;
         for(std::size_t i = 0; i < pixels.size(); ++i) hash = (hash ^ pixels[i]) * 1099511628211ull;

@@ -12,6 +12,8 @@
 #include "game/social/clan/tjclan.h"
 #include "game/world/field.h"
 #include "Server/onserver.h"
+
+namespace { constexpr int kNpcShopSalePickup = 3; }
 //ReformItem( sITEMINFO *lpItemInfo ); //아이템 인증받기 
 //CheckItemForm( sITEMINFO *lpItemInfo ); //아이템 인증확인 
 
@@ -1377,8 +1379,19 @@ void cINVENTORY::RButtonDown(int x , int y)
 	//
 	if( MouseItem.Flag )return ;
 	char szBuff[128];
-	if(cWareHouse.OpenFlag || cTrade.OpenFlag ||cCraftItem.OpenFlag || cShop.OpenFlag || cMixtureReset.OpenFlag || // 석지용 - 믹스쳐 리셋 추가
+	if(cWareHouse.OpenFlag || cTrade.OpenFlag ||cCraftItem.OpenFlag || cMixtureReset.OpenFlag || // 석지용 - 믹스쳐 리셋 추가
 		cMyShop.OpenFlag || cCharShop.OpenFlag || SmeltingItem.OpenFlag || ManufactureItem.m_OpenFlag)return; 
+	if (cShop.OpenFlag)
+	{
+		if (!OpenFlag || sinMessageBoxShowFlag || sSinWarpGate.ShowFlag || MyShopSendButton)
+			return;
+		if (lpCurPlayer->MotionInfo && (lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_ATTACK ||
+			lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_SKILL))
+			return;
+		CheckInvenItemForm();
+		PickUpInvenItem(x, y, kNpcShopSalePickup); // NPC sale shortcut; confirmation precedes any sale.
+		return;
+	}
 	UsePotion(x , y);//포션을 사용한다  
 	
 	if(SelectInvenItemIndex){ //귀환 아아템 
@@ -4076,7 +4089,9 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 			if ( InvenItem[i].x < x  && InvenItem[i].x + InvenItem[i].w > x  && 
 				InvenItem[i].y < y  && InvenItem[i].y + InvenItem[i].h > y ){
 				if(!InvenNotOpenCheck(&InvenItem[i]))return FALSE;
-				if(PickUpFlag == 1){ 
+				const bool saleShortcut = PickUpFlag == kNpcShopSalePickup;
+				if (saleShortcut && (!cShop.OpenFlag || InvenItem[i].ItemPosition)) return FALSE;
+				if(PickUpFlag == 1 || saleShortcut){
 					if(MyShopItemIndex[i])return FALSE;
 					/////////////////// 아이템을 초기화했을경우 여기서 무게관련부분을 체크해준다
 					if(InvenItem[i].ItemPosition){
@@ -4121,7 +4136,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 					}
 
 					//if(!CheckSpecialItem(&InvenItem[i]))return FALSE; //특별한 아이템일 경우에는 집을 수가없다 
-					if(CursorClass == SIN_CURSOR_REPAIR){ //아이템 수리이면 
+					if(CursorClass == SIN_CURSOR_REPAIR && !saleShortcut){ //아이템 수리이면
 						sinItemPriceTemp = GetInvenItemPrice(&InvenItem[i]); //아이템의 가격을 구해온다
 						if(RepairInvenItem(&InvenItem[i],sinItemPriceTemp.RepairCost)){
 							sinPlaySound(SIN_SOUND_REPAIR_ITEM);	
@@ -4135,7 +4150,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 					PotionIndex = i+1; //검사를 위해 인덱스 증가 
 					BackUpItemIndex = i+1; 
 					
-					if(CursorClass == SIN_CURSOR_SELL){
+					if(CursorClass == SIN_CURSOR_SELL || saleShortcut){
 						//투핸드 아이템의 허상은 팔수엄따
 						if(!InvenItem[i].sItemInfo.ItemHeader.dwChkSum)return TRUE;
 
@@ -4160,6 +4175,14 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
                         }
                         if (InvenItem[i].sItemInfo.CODE == (sinGF1|sin01)) return TRUE;
 
+						else if (saleShortcut)
+						{
+							// Reuse the existing confirmation/cancel flow for dragged equipment.
+							MouseItem = InvenItem[i];
+							MouseItem.Flag = 0;
+							CursorClass = 1;
+							cMessageBox.ShowMessage3(MESSAGE_SELL_HIGHRANK_ITEM, MouseItem.sItemInfo.ItemName);
+						}
 						else{
 							if(!cShop.SellItemToShop(&InvenItem[i])) //아이템을 판다 (비비 꼬여있음)
 								return TRUE;
