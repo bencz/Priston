@@ -1,6 +1,7 @@
 #include "render/backends/d3d11/D3D11StageRenderer.h"
-#include "render/passes/ShadowMaterialPolicy.h"
 #include "priston_render_shaders.h"
+#include "render/passes/ShadowMaterialPolicy.h"
+#include "render/shared/ShadowBatchTraversal.h"
 
 #include <cstddef>
 #include <d3dcompiler.h>
@@ -11,7 +12,6 @@
 
 namespace
 {
-	constexpr float kShadowAlphaReference = 60.0f / 255.0f;
 	// The constant-buffer layout mirrors StageShaderConstants exactly. smLib3d
 	// supplies vertex colour, while this shader preserves the fixed-function
 	// texture modulation and signed Color_R/G/B/A adjustment.
@@ -982,73 +982,22 @@ namespace Render
 
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
-		const ClipVolume clipVolume(constants.worldViewProjection, true);
-		unsigned int opaqueFirst = 0;
-		unsigned int opaqueCount = 0;
-		auto flushOpaque = [&]() -> bool
-		{
-			if(!opaqueCount)
-				return true;
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = 0.0f;
-			if(!UpdateStageConstants(context, drawConstants))
-				return false;
-			context->DrawIndexed(opaqueCount, opaqueFirst, 0);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += opaqueCount / 3;
-			opaqueCount = 0;
-			return true;
-		};
-		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
-		{
-			const ShadowBatchState &shadowBatch = shadowBatches[index];
-			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch) ||
-				!clipVolume.Intersects(batch))
-				continue;
-
-			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
-				? &(*batchTextures)[index] : nullptr;
-			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
-				continue;
-			const bool alphaTest = shadowBatch.alphaTest;
-			if(!alphaTest)
-			{
-				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex &&
-					!flushOpaque())
-					return;
-				if(!opaqueCount)
-					opaqueFirst = batch.firstIndex;
-				opaqueCount += batch.indexCount;
-				continue;
-			}
-			if(!flushOpaque())
-				return;
-			const unsigned int alphaStage = shadowBatch.alphaStage;
-			ID3D11ShaderResourceView *alphaView = alphaTest && textures
-				? textures->stages[alphaStage] : nullptr;
-			if(alphaTest && !alphaView)
-				continue;
-
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = alphaTest
-				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
-			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			if(!UpdateStageConstants(context, drawConstants))
-				return;
-			if(alphaView != lastAlphaView)
-			{
-				context->PSSetShaderResources(0, 1, &alphaView);
-				lastAlphaView = alphaView;
-			}
-			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += batch.indexCount / 3;
-		}
-		if(!flushOpaque())
-			return;
-		ID3D11ShaderResourceView *empty = nullptr;
+        if (!ReplayShadowBatches(
+                shadowBatches, batchTextures, constants, statistics_, false, [] { return true; },
+                [&](unsigned int first, unsigned int count, const StageShaderConstants &state,
+                    ID3D11ShaderResourceView *alpha) {
+                    if (!UpdateStageConstants(context, state))
+                        return false;
+                    if (state.alphaRef > 0.0f && alpha != lastAlphaView)
+                    {
+                        context->PSSetShaderResources(0, 1, &alpha);
+                        lastAlphaView = alpha;
+                    }
+                    context->DrawIndexed(count, first, 0);
+                    return true;
+                }))
+            return;
+        ID3D11ShaderResourceView *empty = nullptr;
 		context->PSSetShaderResources(0, 1, &empty);
 	}
 
@@ -1099,86 +1048,30 @@ namespace Render
 			context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
 			return true;
 		};
-		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
-		unsigned int opaqueFirst = 0;
-		unsigned int opaqueCount = 0;
-		auto flushOpaque = [&]() -> bool
-		{
-			if(!opaqueCount)
-				return true;
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = 0.0f;
-			if(!UpdateStageConstants(context, drawConstants))
-				return false;
-			context->DrawIndexed(opaqueCount, opaqueFirst, 0);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += opaqueCount / 3;
-			opaqueCount = 0;
-			return true;
-		};
-		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
-		{
-			const ShadowBatchState &shadowBatch = shadowBatches[index];
-			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch))
-				continue;
-			const D3D11BatchTextureSet *textures = batchTextures && index < batchTextures->size()
-				? &(*batchTextures)[index] : nullptr;
-			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
-				continue;
-			++statistics_.skinnedShadowTested;
-			if(!clipVolume.Intersects(batch))
-			{
-				++statistics_.skinnedShadowRejected;
-				continue;
-			}
-			if(shadowBatch.alphaTest && !textures->stages[shadowBatch.alphaStage])
-				continue;
-			if(!prepared)
-			{
-				if(!prepare()) return;
-				prepared = true;
-			}
-			const bool alphaTest = shadowBatch.alphaTest;
-			if(!alphaTest)
-			{
-				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex &&
-					!flushOpaque())
-					return;
-				if(!opaqueCount)
-					opaqueFirst = batch.firstIndex;
-				opaqueCount += batch.indexCount;
-				continue;
-			}
-			if(!flushOpaque())
-				return;
-			const unsigned int alphaStage = shadowBatch.alphaStage;
-			ID3D11ShaderResourceView *alphaView = alphaTest && textures
-				? textures->stages[alphaStage] : nullptr;
-			if(alphaTest && !alphaView)
-				continue;
-
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = alphaTest
-				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
-			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			if(!UpdateStageConstants(context, drawConstants))
-				return;
-			if(alphaView != lastAlphaView)
-			{
-				context->PSSetShaderResources(0, 1, &alphaView);
-				lastAlphaView = alphaView;
-			}
-			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += batch.indexCount / 3;
-		}
-		if(!flushOpaque())
-			return;
-		if(!prepared) return;
+        if (!ReplayShadowBatches(
+                shadowBatches, batchTextures, constants, statistics_, true,
+                [&] {
+                    if (!prepare())
+                        return false;
+                    prepared = true;
+                    return true;
+                },
+                [&](unsigned int first, unsigned int count, const StageShaderConstants &state,
+                    ID3D11ShaderResourceView *alpha) {
+                    if (!UpdateStageConstants(context, state))
+                        return false;
+                    if (state.alphaRef > 0.0f && alpha != lastAlphaView)
+                    {
+                        context->PSSetShaderResources(0, 1, &alpha);
+                        lastAlphaView = alpha;
+                    }
+                    context->DrawIndexed(count, first, 0);
+                    return true;
+                }))
+            return;
+        if(!prepared) return;
 		ID3D11ShaderResourceView *empty = nullptr;
 		context->PSSetShaderResources(0, 1, &empty);
 	}

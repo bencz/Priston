@@ -16,6 +16,7 @@ add_library(PristonEngine STATIC
     ${PRISTON_SMLIB_SOURCES}
     profiling/FrameMetrics.cpp
     resources/CaptureImage.cpp
+    shared/TexturePixels.cpp
     ../compat/render/GameFilterEffect.cpp
     ../compat/render/GameRenderDevice.cpp
     ../assets/textures/ImageDecode.cpp
@@ -46,14 +47,13 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     target_sources(PristonEngine PRIVATE
         backends/opengl/OpenGLGpuFrameProfiler.cpp
         backends/opengl/OpenGLFunctions.cpp
-        backends/opengl/OpenGLActorResources.cpp
+        backends/opengl/OpenGLResourceBackend.cpp
         backends/opengl/OpenGLFilterEffect.cpp
         backends/opengl/OpenGLMesh.cpp
         backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp
         backends/opengl/OpenGLRenderBackend.cpp
         backends/opengl/OpenGLShadowMap.cpp
         backends/opengl/OpenGLStageRenderer.cpp
-        backends/opengl/OpenGLStageResources.cpp
         backends/opengl/OpenGLTextureCache.cpp
         backends/opengl/OpenGLUiRenderer.cpp
         backends/opengl/OpenGLUiTextureCache.cpp
@@ -66,14 +66,13 @@ elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     target_compile_definitions(PristonEngine PUBLIC PRISTON_RENDER_D3D11=1)
     target_sources(PristonEngine PRIVATE
         backends/d3d11/D3D11GpuFrameProfiler.cpp
-        backends/d3d11/D3D11ActorResources.cpp
+        backends/d3d11/D3D11ResourceBackend.cpp
         backends/d3d11/D3D11FilterEffect.cpp
         backends/d3d11/D3D11Mesh.cpp
         backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp
         backends/d3d11/D3D11RenderBackend.cpp
         backends/d3d11/D3D11ShadowMap.cpp
         backends/d3d11/D3D11StageRenderer.cpp
-        backends/d3d11/D3D11StageResources.cpp
         backends/d3d11/D3D11TextureCache.cpp
         backends/d3d11/D3D11UiRenderer.cpp
         backends/d3d11/D3D11UiTextureCache.cpp)

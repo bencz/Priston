@@ -1,4 +1,5 @@
 #pragma once
+#include "render/shared/VisibilityQueries.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -50,16 +51,9 @@ namespace Render
 		GLint textureUniforms_[kMaxMaterialTextureStages] = {};
 		GLint colorStateUniforms_[kMaxMaterialTextureStages] = {};
 		GLint alphaStateUniforms_[kMaxMaterialTextureStages] = {};
-		struct VisibilityQuery
-		{
+        struct VisibilityQuery : VisibilityQueryState
+        {
 			GLuint object = 0;
-			bool pending = false;
-			bool scheduled = false;
-			bool hasIssued = false;
-			float coverage = 1.0f;
-			float normalizationSamples = 1.0f;
-			std::uint64_t lastIssuedFrame = 0;
-			std::uint64_t lastUsedFrame = 0;
 		};
 		std::unordered_map<std::uint64_t, VisibilityQuery> visibilityQueries_;
 		std::uint64_t frameIndex_ = 0;

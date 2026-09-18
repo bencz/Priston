@@ -1,4 +1,5 @@
 #pragma once
+#include "render/shared/VisibilityQueries.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -46,16 +47,9 @@ namespace Render
 		ID3D11RasterizerState *singleSidedRasterizer_ = nullptr;
 		ID3D11RasterizerState *twoSidedRasterizer_ = nullptr;
 		ID3D11Device *device_ = nullptr;
-		struct VisibilityQuery
-		{
+        struct VisibilityQuery : VisibilityQueryState
+        {
 			ID3D11Query *object = nullptr;
-			bool pending = false;
-			bool scheduled = false;
-			bool hasIssued = false;
-			float coverage = 1.0f;
-			float normalizationSamples = 1.0f;
-			std::uint64_t lastIssuedFrame = 0;
-			std::uint64_t lastUsedFrame = 0;
 		};
 		std::unordered_map<std::uint64_t, VisibilityQuery> visibilityQueries_;
 		std::uint64_t frameIndex_ = 0;

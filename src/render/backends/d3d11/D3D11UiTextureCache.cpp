@@ -1,8 +1,8 @@
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 
-#include "assets/textures/ImageDecode.h"
-#include "render/resources/BufferBounds.h"
 #include "core/diagnostics/Log.h"
+#include "render/resources/BufferBounds.h"
+#include "render/shared/TexturePixels.h"
 #include <cstring>
 
 namespace Priston
@@ -58,78 +58,32 @@ namespace Render
 		return &textures_[key];
 	}
 
-	const UiTexture *D3D11UiTextureCache::Load(ID3D11Device *device, const char *path)
-	{
-		if(!path || !path[0])
-			return 0;
-		std::string key(path);
-		std::map<std::string, UiTexture>::iterator it = textures_.find(key);
-		if(it != textures_.end())
-			return &it->second;
+    const UiTexture *D3D11UiTextureCache::Load(ID3D11Device *device, const char *path)
+    {
+        return LoadImage(path, [&](const std::string &k, const unsigned char *pixels, int w, int h) {
+            return Upload(device, k, pixels, w, h);
+        });
+    }
 
-		DecodedImage image;
-		if(!DecodeImageFile(path, &image) || image.rgba.empty())
-		{
-			Log::getInstance()->output(LOG_ERROR, "UI image decode failed: %s", path);
-			return 0;
-		}
-		return Upload(device, key, image.rgba.data(), image.width, image.height);
-	}
+    const UiTexture *D3D11UiTextureCache::LoadWithOpacity(ID3D11Device *device, const char *path,
+                                                          const char *opacityPath)
+    {
+        if (!device)
+            return nullptr;
+        return LoadOpacity(path, opacityPath, [&](const std::string &k, const unsigned char *pixels, int w, int h) {
+            return Upload(device, k, pixels, w, h);
+        });
+    }
 
-	const UiTexture *D3D11UiTextureCache::LoadWithOpacity(ID3D11Device *device, const char *path, const char *opacityPath)
-	{
-		if(!device || !path || !path[0] || !opacityPath || !opacityPath[0])
-			return 0;
-		const std::string key = std::string(path) + "\x1f" + opacityPath;
-		const auto found = textures_.find(key);
-		if(found != textures_.end())
-			return &found->second;
+    const UiTexture *D3D11UiTextureCache::CreateFromRgba(ID3D11Device *device, const char *key,
+                                                         const unsigned char *rgba, int width, int height)
+    {
+        return LoadRgba(key, rgba, width, height, [&](const std::string &k, const unsigned char *pixels, int w, int h) {
+            return Upload(device, k, pixels, w, h, true);
+        });
+    }
 
-		DecodedImage color;
-		if(!DecodeImageFile(path, &color) || color.rgba.empty())
-		{
-			Log::getInstance()->output(LOG_ERROR, "UI opacity texture decode failed: color=%s opacity=%s", path, opacityPath);
-			return 0;
-		}
-
-		// Match LoadDibSurfaceAlpha: a 32-bit color TGA supplies its own alpha.
-		// Legacy SMDs may repeat that file in NameA, where treating RGB luminance as
-		// another mask incorrectly makes every dark part of the actor translucent.
-		if(!color.hasAlpha)
-		{
-			DecodedImage opacity;
-			if(!DecodeImageFile(opacityPath, &opacity) || opacity.rgba.empty() ||
-				color.width != opacity.width || color.height != opacity.height)
-			{
-				Log::getInstance()->output(LOG_ERROR, "UI opacity texture decode failed: color=%s opacity=%s", path, opacityPath);
-				return 0;
-			}
-
-			const std::size_t pixels = static_cast<std::size_t>(color.width) * static_cast<std::size_t>(color.height);
-			for(std::size_t pixel = 0; pixel < pixels; ++pixel)
-			{
-				const std::size_t offset = pixel * 4;
-				color.rgba[offset + 3] = static_cast<unsigned char>((
-					static_cast<unsigned int>(opacity.rgba[offset]) +
-					static_cast<unsigned int>(opacity.rgba[offset + 1]) +
-					static_cast<unsigned int>(opacity.rgba[offset + 2])) / 3u);
-			}
-		}
-		return Upload(device, key, color.rgba.data(), color.width, color.height);
-	}
-
-	const UiTexture *D3D11UiTextureCache::CreateFromRgba(ID3D11Device *device, const char *key, const unsigned char *rgba, int width, int height)
-	{
-		if(!key || !key[0])
-			return 0;
-		std::string k(key);
-		std::map<std::string, UiTexture>::iterator it = textures_.find(k);
-		if(it != textures_.end())
-			return &it->second;
-		return Upload(device, k, rgba, width, height, true);
-	}
-
-	bool D3D11UiTextureCache::UpdateFromRgba(ID3D11Device *device, ID3D11DeviceContext *context, UiTexture *texture, const unsigned char *rgba, int width, int height)
+    bool D3D11UiTextureCache::UpdateFromRgba(ID3D11Device *device, ID3D11DeviceContext *context, UiTexture *texture, const unsigned char *rgba, int width, int height)
 	{
 		if(!device || !context || !texture || !rgba || width <= 0 || height <= 0)
 			return false;

@@ -24,9 +24,8 @@ namespace Render
 			glDeleteBuffers(1, &vertexBuffer);
 	}
 
-	OpenGLMesh::OpenGLMesh() :
-		vertexCount_(0), indexCount_(0), vertexCapacity_(0), indexCapacity_(0)
-	{
+    OpenGLMesh::OpenGLMesh()
+    {
 	}
 
 	OpenGLMesh::~OpenGLMesh()
@@ -78,26 +77,14 @@ namespace Render
 		if(this == &destination)
 			return;
 		destination.gpuBuffers_ = gpuBuffers_;
-		destination.vertexCount_ = vertexCount_;
-		destination.indexCount_ = indexCount_;
-		destination.vertexCapacity_ = vertexCapacity_;
-		destination.indexCapacity_ = indexCapacity_;
-		destination.batches_ = batches_;
-		// Shadow replay owns material state separately; snapshots must not keep a
-		// pointer into mutable legacy material storage.
-		for(std::vector<MeshBatch>::iterator it = destination.batches_.begin(); it != destination.batches_.end(); ++it)
-			it->legacyMaterial = 0;
-	}
+        CaptureMetadataInto(destination);
+    }
 
 	void OpenGLMesh::Shutdown()
 	{
 		gpuBuffers_.reset();
-		vertexCount_ = 0;
-		indexCount_ = 0;
-		vertexCapacity_ = 0;
-		indexCapacity_ = 0;
-		batches_.clear();
-	}
+        ResetMetadata();
+    }
 
 	bool OpenGLMesh::UploadDynamicBuffers(const std::shared_ptr<GpuBuffers> &buffers,
 		unsigned int vertexCapacity, unsigned int indexCapacity,
@@ -162,13 +149,9 @@ namespace Render
 		}
 
 		gpuBuffers_ = newBuffers;
-		vertexCount_ = static_cast<unsigned int>(vertices.size());
-		indexCount_ = static_cast<unsigned int>(indices.size());
-		vertexCapacity_ = vertexCount_;
-		indexCapacity_ = indexCount_;
-		batches_ = mesh.Batches();
-		UpdateBatchBounds(batches_, vertices, indices);
-		return true;
+        SetMetadata(vertices, indices, mesh.Batches(), static_cast<unsigned int>(vertices.size()),
+                    static_cast<unsigned int>(indices.size()));
+        return true;
 	}
 
 	bool OpenGLMesh::UpdateDeformed(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const ActorFrameMesh &mesh)
@@ -235,13 +218,8 @@ namespace Render
 
 		if(needsAllocation)
 			gpuBuffers_ = target;
-		vertexCount_ = requiredVertices;
-		indexCount_ = requiredIndices;
-		vertexCapacity_ = targetVertexCapacity;
-		indexCapacity_ = targetIndexCapacity;
-		batches_ = mesh.Batches();
-		UpdateBatchBounds(batches_, vertices, indices);
-		return true;
+        SetMetadata(vertices, indices, mesh.Batches(), targetVertexCapacity, targetIndexCapacity);
+        return true;
 	}
 } // namespace Render
 } // namespace Priston

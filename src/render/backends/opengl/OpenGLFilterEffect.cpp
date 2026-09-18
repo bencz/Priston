@@ -192,19 +192,12 @@ namespace Render
 		return true;
 	}
 
-	void OpenGLFilterEffect::SetSettings(const FilterEffectSettings &settings)
-	{
-		const bool motionWasEnabled = settings_.motionBlur;
-		settings_ = settings;
-		settings_.motionAlpha = std::clamp(settings.motionAlpha, 0.0f, 1.0f);
-		settings_.brightContrastAlpha = std::clamp(settings.brightContrastAlpha, 0.0f, 1.0f);
-		if(settings_.motionBlur && !motionWasEnabled)
-			historyValid_ = false;
-		if(!settings_.motionBlur)
-			historyValid_ = false;
-	}
+    void OpenGLFilterEffect::SetSettings(const FilterEffectSettings &settings)
+    {
+        ApplyFilterSettings(settings, settings_, historyValid_);
+    }
 
-	void OpenGLFilterEffect::SetBrightContrastAlpha(unsigned int alpha)
+    void OpenGLFilterEffect::SetBrightContrastAlpha(unsigned int alpha)
 	{
 		settings_.brightContrastAlpha = static_cast<float>(std::min(alpha, 255u)) / 255.0f;
 	}

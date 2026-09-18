@@ -1,5 +1,6 @@
 #include "render/backends/d3d11/D3D11UiRenderer.h"
 #include "priston_render_shaders.h"
+#include "render/shared/PrimitiveGeometry.h"
 
 #include <cstddef>
 #include <d3dcompiler.h>
@@ -457,24 +458,8 @@ namespace Render
 			batchHasSrv_ = hasSrv;
 		}
 
-		float x0 = dst.x;
-		float y0 = dst.y;
-		float x1 = dst.x + dst.w;
-		float y1 = dst.y + dst.h;
-
-		const unsigned int channel = static_cast<unsigned int>(additive * 255.0f + 0.5f) & 0xffu;
-		const unsigned int specular = channel | (channel << 8u) | (channel << 16u);
-		UiSpriteVertex tl = { { x0, y0, 0.0f }, { u0, v0 }, rgba, specular };
-		UiSpriteVertex tr = { { x1, y0, 0.0f }, { u1, v0 }, rgba, specular };
-		UiSpriteVertex bl = { { x0, y1, 0.0f }, { u0, v1 }, rgba, specular };
-		UiSpriteVertex br = { { x1, y1, 0.0f }, { u1, v1 }, rgba, specular };
-		vertices_.push_back(tl);
-		vertices_.push_back(tr);
-		vertices_.push_back(bl);
-		vertices_.push_back(bl);
-		vertices_.push_back(tr);
-		vertices_.push_back(br);
-	}
+        AppendUiQuad(vertices_, dst, u0, v0, u1, v1, rgba, additive);
+    }
 
 	void D3D11UiRenderer::DrawTriangles(const UiSpriteVertex *vertices, size_t count, const UiTexture *texture)
 	{

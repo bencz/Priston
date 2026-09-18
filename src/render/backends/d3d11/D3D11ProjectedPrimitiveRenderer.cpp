@@ -1,5 +1,6 @@
 #include "render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h"
 #include "priston_render_shaders.h"
+#include "render/shared/PrimitiveGeometry.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -80,15 +81,6 @@ namespace Render
 			}
 		}
 
-		float EncodeArgument(const ProjectedTextureArgument &argument)
-		{
-			unsigned int encoded = static_cast<unsigned int>(argument.source);
-			if(argument.complement)
-				encoded |= 4u;
-			if(argument.alphaReplicate)
-				encoded |= 8u;
-			return static_cast<float>(encoded);
-		}
 	}
 
 	D3D11ProjectedPrimitiveRenderer::D3D11ProjectedPrimitiveRenderer() = default;
@@ -227,19 +219,8 @@ namespace Render
 	{
 		frameIndex_ = frameIndex;
 		issuedVisibilityQueries_ = 0;
-		constexpr std::uint64_t kQueryLifetimeFrames = 300;
-		for(auto it = visibilityQueries_.begin(); it != visibilityQueries_.end();)
-		{
-			if(it->second.lastUsedFrame + kQueryLifetimeFrames >= frameIndex_)
-			{
-				it->second.scheduled = false;
-				++it;
-				continue;
-			}
-			Release(&it->second.object);
-			it = visibilityQueries_.erase(it);
-		}
-	}
+        AdvanceVisibilityQueries(visibilityQueries_, frameIndex_, [](auto &object) { Release(&object); });
+    }
 
 	DepthVisibilityRequest D3D11ProjectedPrimitiveRenderer::PrepareDepthVisibility(
 		ID3D11DeviceContext *context, std::uint64_t key)
@@ -272,18 +253,8 @@ namespace Render
 			}
 		}
 
-		constexpr std::uint64_t kQueryCadence = 4;
-		const std::uint64_t querySlot = (key >> 4u) & (kQueryCadence - 1u);
-		if(!query.pending && !query.scheduled && (!query.hasIssued ||
-			(query.lastIssuedFrame != frameIndex_ &&
-				(frameIndex_ & (kQueryCadence - 1u)) == querySlot)))
-		{
-			query.scheduled = true;
-			request.issue = true;
-		}
-		request.coverage = query.coverage;
-		return request;
-	}
+        return query.Schedule(key, frameIndex_);
+    }
 
 	void D3D11ProjectedPrimitiveRenderer::IssueDepthVisibility(
 		ID3D11DeviceContext *context, const DepthVisibilityProbe &probe)
@@ -305,11 +276,8 @@ namespace Render
 		Draw(context, vertices.data(), vertices.size(), nullptr, state, UiBlendMode::Opaque,
 			UiDepthMode::Read, 0.0f, probe.width, probe.height, false);
 		context->End(query.object);
-		query.normalizationSamples = probe.expectedSamples;
-		query.pending = true;
-		query.hasIssued = true;
-		query.lastIssuedFrame = frameIndex_;
-		++issuedVisibilityQueries_;
+        query.Issued(frameIndex_, probe.expectedSamples);
+        ++issuedVisibilityQueries_;
 	}
 
 	void D3D11ProjectedPrimitiveRenderer::Draw(ID3D11DeviceContext *context,

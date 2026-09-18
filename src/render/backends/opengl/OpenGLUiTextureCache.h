@@ -1,4 +1,5 @@
 #pragma once
+#include "render/shared/UiTextureStore.h"
 
 #include <map>
 #include <string>
@@ -21,8 +22,8 @@ namespace Render
 		int height = 0;
 	};
 
-	class OpenGLUiTextureCache
-	{
+    class OpenGLUiTextureCache : private UiTextureStore<UiTexture>
+    {
 	public:
 		const UiTexture *Load(OpenGLRenderBackend *device, const char *path);
 		const UiTexture *LoadWithOpacity(OpenGLRenderBackend *device, const char *path, const char *opacityPath);
@@ -32,7 +33,6 @@ namespace Render
 
 	private:
 		const UiTexture *Upload(const std::string &key, const unsigned char *rgba, int width, int height);
-		std::map<std::string, UiTexture> textures_;
 	};
 }
 }

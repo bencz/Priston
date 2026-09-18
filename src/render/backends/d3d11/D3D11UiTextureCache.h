@@ -1,4 +1,5 @@
 #pragma once
+#include "render/shared/UiTextureStore.h"
 
 #include <d3d11.h>
 #include <map>
@@ -21,8 +22,8 @@ namespace Render
 	// Loads UI images by path (cached) into single-mip RGBA textures, and uploads raw
 	// RGBA (the decoded font atlas). Separate from the 3D texture cache so it can key
 	// on path and skip mip generation; owned by ModernRenderSystem.
-	class D3D11UiTextureCache
-	{
+    class D3D11UiTextureCache : private UiTextureStore<UiTexture>
+    {
 	public:
 		const UiTexture *Load(ID3D11Device *device, const char *path);
 		const UiTexture *LoadWithOpacity(ID3D11Device *device, const char *path, const char *opacityPath);
@@ -32,7 +33,6 @@ namespace Render
 
 	private:
 		const UiTexture *Upload(ID3D11Device *device, const std::string &key, const unsigned char *rgba, int width, int height, bool dynamic = false);
-		std::map<std::string, UiTexture> textures_;
 	};
 }
 }

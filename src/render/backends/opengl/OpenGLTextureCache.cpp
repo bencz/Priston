@@ -7,7 +7,12 @@
 #include <vector>
 
 #include "core/diagnostics/Log.h"
-#include "assets/textures/ImageDecode.h"
+#include "render/shared/TexturePixels.h"
+
+using Priston::Render::ApplyAlphaImage;
+using Priston::Render::BuildMipPath;
+using Priston::Render::DownsampleRgba;
+using Priston::Render::HasExtension;
 #include "platform/Platform.h"
 
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
@@ -35,29 +40,8 @@ namespace
 
 	using ImageData = Priston::Render::DecodedImage;
 
-	bool HasExtension(const char *path, const char *extension)
-	{
-		if(!path || !extension)
-			return false;
-		const char *dot = strrchr(path, '.');
-		return dot && _stricmp(dot, extension) == 0;
-	}
-
 	// Builds the hand-authored mipmap filename Priston ships for level N (1..4):
 	// "tex.bmp" -> "tex_mm1.bmp" (matches the legacy smTexture _mm1.._mm4 scheme).
-	bool BuildMipPath(const char *basePath, int level, std::string *out)
-	{
-		if(!basePath || !out || level < 1 || level > 4)
-			return false;
-		const char *dot = strrchr(basePath, '.');
-		if(!dot)
-			return false;
-		out->assign(basePath, (size_t)(dot - basePath));
-		*out += "_mm";
-		*out += (char)('0' + level);
-		*out += dot;
-		return true;
-	}
 
 	bool LoadImage(const char *path, ImageData *image)
 	{
@@ -69,132 +53,15 @@ namespace
 		return Priston::Render::DecodeImageFile(normalized.c_str(), image);
 	}
 
-	void ApplyAlphaImage(ImageData *color, const ImageData &alpha)
-	{
-		if(!color || color->width != alpha.width || color->height != alpha.height)
-			return;
-		color->hasAlpha = true;
-		size_t pixelCount = (size_t)color->width * (size_t)color->height;
-		for(size_t i = 0; i < pixelCount; ++i)
-		{
-			size_t index = i * 4;
-			color->rgba[index + 3] = (unsigned char)(((unsigned int)alpha.rgba[index + 0] +
-				(unsigned int)alpha.rgba[index + 1] +
-				(unsigned int)alpha.rgba[index + 2]) / 3);
-			}
-		}
-
-		void DownsampleRgba(
-			const std::vector<unsigned char> &source,
-			int sourceWidth,
-			int sourceHeight,
-			std::vector<unsigned char> *target,
-			int *targetWidth,
-			int *targetHeight,
-			bool srgb)
-		{
-			*targetWidth = sourceWidth > 1 ? sourceWidth / 2 : 1;
-			*targetHeight = sourceHeight > 1 ? sourceHeight / 2 : 1;
-			target->assign((size_t)(*targetWidth) * (size_t)(*targetHeight) * 4, 0);
-
-			for(int y = 0; y < *targetHeight; ++y)
-			{
-				for(int x = 0; x < *targetWidth; ++x)
-				{
-					unsigned int sum[4] = {};
-					float linearSum[3] = {};
-					unsigned int count = 0;
-					int sourceX0 = x * 2;
-					int sourceY0 = y * 2;
-					int sourceX1 = sourceX0 + 2 < sourceWidth ? sourceX0 + 2 : sourceWidth;
-					int sourceY1 = sourceY0 + 2 < sourceHeight ? sourceY0 + 2 : sourceHeight;
-					for(int sourceY = sourceY0; sourceY < sourceY1; ++sourceY)
-					{
-						for(int sourceX = sourceX0; sourceX < sourceX1; ++sourceX)
-						{
-							size_t sourceIndex = ((size_t)sourceY * (size_t)sourceWidth + (size_t)sourceX) * 4;
-							sum[0] += source[sourceIndex + 0];
-							sum[1] += source[sourceIndex + 1];
-							sum[2] += source[sourceIndex + 2];
-							sum[3] += source[sourceIndex + 3];
-							if (srgb)
-							{
-								for (int channel = 0; channel < 3; ++channel)
-								{
-									const float value = source[sourceIndex + channel] / 255.0f;
-									linearSum[channel] += value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
-								}
-							}
-							++count;
-						}
-					}
-
-					size_t targetIndex = ((size_t)y * (size_t)(*targetWidth) + (size_t)x) * 4;
-					target->at(targetIndex + 0) = (unsigned char)(sum[0] / count);
-					target->at(targetIndex + 1) = (unsigned char)(sum[1] / count);
-					target->at(targetIndex + 2) = (unsigned char)(sum[2] / count);
-					target->at(targetIndex + 3) = (unsigned char)(sum[3] / count);
-					if (srgb)
-					{
-						for (int channel = 0; channel < 3; ++channel)
-						{
-							const float linear = linearSum[channel] / count;
-							const float encoded = linear <= 0.0031308f ? linear * 12.92f : 1.055f * std::pow(linear, 1.0f / 2.4f) - 0.055f;
-							target->at(targetIndex + channel) = static_cast<unsigned char>(std::round(encoded * 255.0f));
-						}
-					}
-				}
-			}
-		}
-
-		void UploadTextureWithMipmaps(const ImageData &image, const char *basePath, bool useAuthoredMips, bool srgb)
-		{
-			int width = image.width;
-			int height = image.height;
-			int level = 0;
-
-			// Pixels backing the current level (level 0 is the base image). Each
-			// subsequent level prefers Priston's hand-authored _mmN file (sharper and
-			// art-directed for distance) when it exists at the exact expected size,
-			// otherwise falls back to a box-downsample of the current level.
-			std::vector<unsigned char> currentPixels = image.rgba;
-			glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, &currentPixels[0]);
-
-			while(!(width == 1 && height == 1))
-			{
-				int nextWidth = width > 1 ? width / 2 : 1;
-				int nextHeight = height > 1 ? height / 2 : 1;
-				std::vector<unsigned char> nextPixels;
-				bool authored = false;
-
-				if(useAuthoredMips && basePath)
-				{
-					std::string mipPath;
-					ImageData mip;
-					if(BuildMipPath(basePath, level + 1, &mipPath) &&
-						LoadImage(mipPath.c_str(), &mip) &&
-						mip.width == nextWidth && mip.height == nextHeight)
-					{
-						nextPixels.swap(mip.rgba);
-						authored = true;
-					}
-				}
-
-				if(!authored)
-				{
-					int downWidth = 1;
-					int downHeight = 1;
-					DownsampleRgba(currentPixels, width, height, &nextPixels, &downWidth, &downHeight, srgb);
-				}
-
-				++level;
-				glTexImage2D(GL_TEXTURE_2D, level, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, nextWidth, nextHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, &nextPixels[0]);
-				currentPixels.swap(nextPixels);
-				width = nextWidth;
-				height = nextHeight;
-			}
-		}
-	}
+    void UploadTextureWithMipmaps(const ImageData &image, const char *path, bool authored, bool srgb)
+    {
+        Priston::Render::ForEachTextureMip(
+            image, path, authored, srgb, LoadImage, [&](int level, const ImageData &mip) {
+                glTexImage2D(GL_TEXTURE_2D, level, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, mip.width, mip.height, 0, GL_RGBA,
+                             GL_UNSIGNED_BYTE, mip.rgba.data());
+            });
+    }
+    }
 
 namespace Priston
 {
@@ -217,81 +84,8 @@ namespace Render
 
 	void OpenGLTextureCache::Clear()
 	{
-		textures_.clear();
-		residentBytes_ = 0;
-		residentBytesDirty_ = false;
-		pinnedTextures_.clear();
-		owners_.clear();
-		failedTextures_.clear();
-		maxAnisotropy_ = 0.0f;
-	}
-
-	void OpenGLTextureCache::ReleaseOwner(const void *owner)
-	{
-		if (!owner)
-		{
-			return;
-		}
-		for (auto lease = owners_.begin(); lease != owners_.end();)
-		{
-			lease->second.erase(owner);
-			if (!lease->second.empty())
-			{
-				++lease;
-				continue;
-			}
-			auto entry = textures_.find(lease->first);
-			if (entry != textures_.end())
-			{
-				pinnedTextures_.erase(entry->second->texture);
-				textures_.erase(entry);
-				residentBytesDirty_ = true;
-			}
-			failedTextures_.erase(lease->first);
-			lease = owners_.erase(lease);
-		}
-	}
-
-	size_t OpenGLTextureCache::ResidentBytes() const
-	{
-		// Loading/eviction changes this sum; drawing another frame does not.
-		if (!residentBytesDirty_) return residentBytes_;
-		size_t bytes = 0;
-		for (const auto &entry : textures_)
-		{
-			int width = entry.second->width;
-			int height = entry.second->height;
-			while (width > 0 && height > 0)
-			{
-				bytes += static_cast<size_t>(width) * height * 4;
-				if (width == 1 && height == 1)
-				{
-					break;
-				}
-				width = width > 1 ? width / 2 : 1;
-				height = height > 1 ? height / 2 : 1;
-			}
-		}
-		residentBytes_ = bytes;
-		residentBytesDirty_ = false;
-		return residentBytes_;
-	}
-
-	std::shared_ptr<const OpenGLTextureResource> OpenGLTextureCache::Pin(GLuint texture) const
-	{
-		const auto found = pinnedTextures_.find(texture);
-		return found == pinnedTextures_.end() ? std::shared_ptr<const OpenGLTextureResource>() : found->second.lock();
-	}
-
-	std::string OpenGLTextureCache::TextureKey(const smTEXTUREHANDLE *texture) const
-	{
-		std::string key = texture && texture->Name[0] ? texture->Name : "";
-		if(texture && (unsigned char)texture->NameA[0] > 1)
-		{
-			key += "|";
-			key += texture->NameA;
-		}
-		return key;
+        ClearResidency();
+        maxAnisotropy_ = 0.0f;
 	}
 
 	GLuint OpenGLTextureCache::Load(OpenGLRenderBackend *, OpenGLRenderBackend *, const smTEXTUREHANDLE *texture, bool srgb, const void *owner)
@@ -299,8 +93,8 @@ namespace Render
 		if(!texture || !texture->Name[0])
 			return 0;
 
-		std::string key = TextureKey(texture);
-		if (srgb)
+        std::string key = LegacyTextureKey(texture);
+        if (srgb)
 		{
 			key += "|srgb";
 		}

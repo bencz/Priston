@@ -1,5 +1,6 @@
 #include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
 #include "priston_render_shaders.h"
+#include "render/shared/PrimitiveGeometry.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -60,15 +61,6 @@ namespace Render
 			}
 		}
 
-		float EncodeArgument(const ProjectedTextureArgument &argument)
-		{
-			unsigned int encoded = static_cast<unsigned int>(argument.source);
-			if(argument.complement)
-				encoded |= 4u;
-			if(argument.alphaReplicate)
-				encoded |= 8u;
-			return static_cast<float>(encoded);
-		}
 	}
 
 	OpenGLProjectedPrimitiveRenderer::OpenGLProjectedPrimitiveRenderer()
@@ -240,20 +232,11 @@ namespace Render
 	{
 		frameIndex_ = frameIndex;
 		issuedVisibilityQueries_ = 0;
-		constexpr std::uint64_t kQueryLifetimeFrames = 300;
-		for(auto it = visibilityQueries_.begin(); it != visibilityQueries_.end();)
-		{
-			if(it->second.lastUsedFrame + kQueryLifetimeFrames >= frameIndex_)
-			{
-				it->second.scheduled = false;
-				++it;
-				continue;
-			}
-			if(it->second.object)
-				glDeleteQueries(1, &it->second.object);
-			it = visibilityQueries_.erase(it);
-		}
-	}
+        AdvanceVisibilityQueries(visibilityQueries_, frameIndex_, [](auto &object) {
+            if (object)
+                glDeleteQueries(1, &object);
+        });
+    }
 
 	DepthVisibilityRequest OpenGLProjectedPrimitiveRenderer::PrepareDepthVisibility(
 		OpenGLRenderBackend *, std::uint64_t key)
@@ -285,15 +268,8 @@ namespace Render
 			}
 		}
 
-		constexpr std::uint64_t kQueryCadence = 4;
-		const std::uint64_t querySlot = (key >> 4u) & (kQueryCadence - 1u);
-		const bool issue = !query.pending && !query.scheduled &&
-			(!query.hasIssued || (query.lastIssuedFrame != frameIndex_ &&
-				(frameIndex_ & (kQueryCadence - 1u)) == querySlot));
-		if(issue)
-			query.scheduled = true;
-		return {query.coverage, issue};
-	}
+        return query.Schedule(key, frameIndex_);
+    }
 
 	void OpenGLProjectedPrimitiveRenderer::IssueDepthVisibility(
 		OpenGLRenderBackend *context, const DepthVisibilityProbe &probe)
@@ -314,11 +290,8 @@ namespace Render
 			UiDepthMode::Read, 0.0f, probe.width, probe.height);
 		glEndQuery(GL_SAMPLES_PASSED);
 		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-		query.normalizationSamples = probe.expectedSamples;
-		query.pending = true;
-		query.hasIssued = true;
-		query.lastIssuedFrame = frameIndex_;
-		++issuedVisibilityQueries_;
+        query.Issued(frameIndex_, probe.expectedSamples);
+        ++issuedVisibilityQueries_;
 	}
 
 	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *context,

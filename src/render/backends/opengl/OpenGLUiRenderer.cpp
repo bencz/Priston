@@ -1,5 +1,6 @@
 #include "render/backends/opengl/OpenGLUiRenderer.h"
 #include "priston_render_shaders.h"
+#include "render/shared/PrimitiveGeometry.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -373,13 +374,11 @@ namespace Render
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
 		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(vertices_.size() * sizeof(UiSpriteVertex)), vertices_.data(), GL_STREAM_DRAW);
 
-
 		glUniform1f(useTextureUniform_, batchHasTexture_ ? 1.0f : 0.0f);
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, batchHasTexture_ ? batchTexture_ : 0);
 
 		glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vertices_.size());
-
 
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 
@@ -400,25 +399,8 @@ namespace Render
 			batchHasTexture_ = hasTex;
 		}
 
-		float x0 = dst.x;
-		float y0 = dst.y;
-		float x1 = dst.x + dst.w;
-		float y1 = dst.y + dst.h;
-
-		const unsigned int channel = static_cast<unsigned int>(additive * 255.0f + 0.5f) & 0xffu;
-		const unsigned int specular = channel | (channel << 8u) | (channel << 16u);
-		UiSpriteVertex tl = { { x0, y0, 0.0f }, { u0, v0 }, rgba, specular };
-		UiSpriteVertex tr = { { x1, y0, 0.0f }, { u1, v0 }, rgba, specular };
-		UiSpriteVertex bl = { { x0, y1, 0.0f }, { u0, v1 }, rgba, specular };
-		UiSpriteVertex br = { { x1, y1, 0.0f }, { u1, v1 }, rgba, specular };
-		// Two triangles (no index buffer): TL,TR,BL and BL,TR,BR.
-		vertices_.push_back(tl);
-		vertices_.push_back(tr);
-		vertices_.push_back(bl);
-		vertices_.push_back(bl);
-		vertices_.push_back(tr);
-		vertices_.push_back(br);
-	}
+        AppendUiQuad(vertices_, dst, u0, v0, u1, v1, rgba, additive);
+    }
 
 	void OpenGLUiRenderer::DrawTriangles(const UiSpriteVertex *vertices, size_t count, const UiTexture *texture)
 	{

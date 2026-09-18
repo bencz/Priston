@@ -33,9 +33,8 @@ namespace Render
 		SafeRelease(&vertexBuffer);
 	}
 
-	D3D11Mesh::D3D11Mesh() :
-		vertexCount_(0), indexCount_(0), vertexCapacity_(0), indexCapacity_(0), dynamic_(false)
-	{
+    D3D11Mesh::D3D11Mesh() : dynamic_(false)
+    {
 	}
 
 	D3D11Mesh::~D3D11Mesh()
@@ -71,28 +70,16 @@ namespace Render
 		if(this == &destination)
 			return;
 		destination.gpuBuffers_ = gpuBuffers_;
-		destination.vertexCount_ = vertexCount_;
-		destination.indexCount_ = indexCount_;
-		destination.vertexCapacity_ = vertexCapacity_;
-		destination.indexCapacity_ = indexCapacity_;
 		destination.dynamic_ = dynamic_;
-		destination.batches_ = batches_;
-		// Shadow replay owns material state separately; snapshots must not keep a
-		// pointer into mutable legacy material storage.
-		for(std::vector<MeshBatch>::iterator it = destination.batches_.begin(); it != destination.batches_.end(); ++it)
-			it->legacyMaterial = 0;
-	}
+        CaptureMetadataInto(destination);
+    }
 
 	void D3D11Mesh::Shutdown()
 	{
 		gpuBuffers_.reset();
-		vertexCount_ = 0;
-		indexCount_ = 0;
-		vertexCapacity_ = 0;
-		indexCapacity_ = 0;
 		dynamic_ = false;
-		batches_.clear();
-	}
+        ResetMetadata();
+    }
 
 	std::shared_ptr<D3D11Mesh::GpuBuffers> D3D11Mesh::CreateDynamicBuffers(ID3D11Device *device,
 		unsigned int vertexCapacity, unsigned int indexCapacity)
@@ -199,14 +186,10 @@ namespace Render
 		}
 
 		gpuBuffers_ = newBuffers;
-		vertexCount_ = static_cast<unsigned int>(vertices.size());
-		indexCount_ = static_cast<unsigned int>(indices.size());
-		vertexCapacity_ = vertexCount_;
-		indexCapacity_ = indexCount_;
 		dynamic_ = false;
-		batches_ = mesh.Batches();
-		UpdateBatchBounds(batches_, vertices, indices);
-		return true;
+        SetMetadata(vertices, indices, mesh.Batches(), static_cast<unsigned int>(vertices.size()),
+                    static_cast<unsigned int>(indices.size()));
+        return true;
 	}
 
 	bool D3D11Mesh::UpdateDynamic(ID3D11Device *device, ID3D11DeviceContext *context, const ActorFrameMesh &mesh)
@@ -265,14 +248,9 @@ namespace Render
 
 		if(needsAllocation)
 			gpuBuffers_ = target;
-		vertexCount_ = requiredVertices;
-		indexCount_ = requiredIndices;
-		vertexCapacity_ = targetVertexCapacity;
-		indexCapacity_ = targetIndexCapacity;
 		dynamic_ = true;
-		batches_ = mesh.Batches();
-		UpdateBatchBounds(batches_, vertices, indices);
-		return true;
+        SetMetadata(vertices, indices, mesh.Batches(), targetVertexCapacity, targetIndexCapacity);
+        return true;
 	}
 }
 }

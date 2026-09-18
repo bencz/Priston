@@ -6,7 +6,12 @@
 #include <vector>
 
 #include "core/diagnostics/Log.h"
-#include "assets/textures/ImageDecode.h"
+#include "render/shared/TexturePixels.h"
+
+using Priston::Render::ApplyAlphaImage;
+using Priston::Render::BuildMipPath;
+using Priston::Render::DownsampleRgba;
+using Priston::Render::HasExtension;
 
 namespace
 {
@@ -21,59 +26,7 @@ template <typename T> void SafeRelease(T **value)
 	}
 	}
 
-	bool HasExtension(const char *path, const char *extension)
-	{
-		if(!path || !extension)
-			return false;
-
-		const char *dot = strrchr(path, '.');
-		return dot && _stricmp(dot, extension) == 0;
-	}
-
 	// "tex.bmp" -> "tex_mm1.bmp": Priston's hand-authored mipmap files (_mm1.._mm4).
-	bool BuildMipPath(const char *basePath, int level, std::string *out)
-	{
-		if(!basePath || !out || level < 1 || level > 4)
-			return false;
-		const char *dot = strrchr(basePath, '.');
-		if(!dot)
-			return false;
-		out->assign(basePath, (size_t)(dot - basePath));
-		*out += "_mm";
-		*out += (char)('0' + level);
-		*out += dot;
-		return true;
-	}
-
-	void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, int sourceHeight, std::vector<unsigned char> *target, int *targetWidth, int *targetHeight)
-	{
-		*targetWidth = sourceWidth > 1 ? sourceWidth / 2 : 1;
-		*targetHeight = sourceHeight > 1 ? sourceHeight / 2 : 1;
-		target->assign((size_t)(*targetWidth) * (size_t)(*targetHeight) * 4, 0);
-		for(int y = 0; y < *targetHeight; ++y)
-		{
-			for(int x = 0; x < *targetWidth; ++x)
-			{
-				unsigned int sum[4] = {};
-				unsigned int count = 0;
-				int sx1 = (x * 2 + 2 < sourceWidth) ? x * 2 + 2 : sourceWidth;
-				int sy1 = (y * 2 + 2 < sourceHeight) ? y * 2 + 2 : sourceHeight;
-				for(int sy = y * 2; sy < sy1; ++sy)
-					for(int sx = x * 2; sx < sx1; ++sx)
-					{
-						size_t si = ((size_t)sy * (size_t)sourceWidth + (size_t)sx) * 4;
-						sum[0] += source[si + 0]; sum[1] += source[si + 1];
-						sum[2] += source[si + 2]; sum[3] += source[si + 3];
-						++count;
-					}
-				size_t ti = ((size_t)y * (size_t)(*targetWidth) + (size_t)x) * 4;
-				(*target)[ti + 0] = (unsigned char)(sum[0] / count);
-				(*target)[ti + 1] = (unsigned char)(sum[1] / count);
-				(*target)[ti + 2] = (unsigned char)(sum[2] / count);
-				(*target)[ti + 3] = (unsigned char)(sum[3] / count);
-			}
-		}
-	}
 
 	bool ToWidePath(const char *path, std::vector<wchar_t> *widePath)
 	{
@@ -149,22 +102,6 @@ template <typename T> void SafeRelease(T **value)
 		return LoadWic(factory, path, image);
 	}
 
-	void ApplyAlphaImage(ImageData *color, const ImageData &alpha)
-	{
-		if(!color || color->width != alpha.width || color->height != alpha.height)
-			return;
-
-		color->hasAlpha = true;
-		size_t pixelCount = (size_t)color->width * (size_t)color->height;
-		for(size_t i = 0; i < pixelCount; ++i)
-		{
-			size_t index = i * 4;
-			color->rgba[index + 3] = (unsigned char)(((unsigned int)alpha.rgba[index + 0] +
-				(unsigned int)alpha.rgba[index + 1] +
-				(unsigned int)alpha.rgba[index + 2]) / 3);
-		}
-	}
-
 }
 
 namespace Priston
@@ -194,13 +131,8 @@ namespace Render
 
 	void D3D11TextureCache::Clear()
 	{
-		textures_.clear();
-		residentBytes_ = 0;
-		residentBytesDirty_ = false;
-		pinnedTextures_.clear();
-		owners_.clear();
-		failedTextures_.clear();
-	}
+        ClearResidency();
+    }
 
 	bool D3D11TextureCache::EnsureWicFactory()
 	{
@@ -221,74 +153,6 @@ namespace Render
 		}
 
 		return true;
-	}
-
-	void D3D11TextureCache::ReleaseOwner(const void *owner)
-	{
-		if (!owner)
-		{
-			return;
-		}
-		for (auto lease = owners_.begin(); lease != owners_.end();)
-		{
-			lease->second.erase(owner);
-			if (!lease->second.empty())
-			{
-				++lease;
-				continue;
-			}
-			auto entry = textures_.find(lease->first);
-			if (entry != textures_.end())
-			{
-				pinnedTextures_.erase(entry->second->view);
-				textures_.erase(entry);
-				residentBytesDirty_ = true;
-			}
-			failedTextures_.erase(lease->first);
-			lease = owners_.erase(lease);
-		}
-	}
-
-	size_t D3D11TextureCache::ResidentBytes() const
-	{
-		// Loading/eviction changes this sum; drawing another frame does not.
-		if (!residentBytesDirty_) return residentBytes_;
-		size_t bytes = 0;
-		for (const auto &entry : textures_)
-		{
-			int width = entry.second->width;
-			int height = entry.second->height;
-			while (width > 0 && height > 0)
-			{
-				bytes += static_cast<size_t>(width) * height * 4;
-				if (width == 1 && height == 1)
-				{
-					break;
-				}
-				width = width > 1 ? width / 2 : 1;
-				height = height > 1 ? height / 2 : 1;
-			}
-		}
-		residentBytes_ = bytes;
-		residentBytesDirty_ = false;
-		return residentBytes_;
-	}
-
-	std::shared_ptr<const D3D11TextureResource> D3D11TextureCache::Pin(ID3D11ShaderResourceView *view) const
-	{
-		const auto found = pinnedTextures_.find(view);
-		return found == pinnedTextures_.end() ? std::shared_ptr<const D3D11TextureResource>() : found->second.lock();
-	}
-
-	std::string D3D11TextureCache::TextureKey(const smTEXTUREHANDLE *texture) const
-	{
-		std::string key = texture && texture->Name[0] ? texture->Name : "";
-		if(texture && (unsigned char)texture->NameA[0] > 1)
-		{
-			key += "|";
-			key += texture->NameA;
-		}
-		return key;
 	}
 
 	bool D3D11TextureCache::SupportsGpuMipGeneration(ID3D11Device *device)
@@ -318,8 +182,8 @@ namespace Render
 		if(!device || !texture || !texture->Name[0])
 			return 0;
 
-		std::string key = TextureKey(texture);
-		owners_[key].insert(owner);
+        std::string key = LegacyTextureKey(texture);
+        owners_[key].insert(owner);
 		std::map<std::string, std::shared_ptr<D3D11TextureResource>>::iterator found = textures_.find(key);
 		if(found != textures_.end())
 		{
@@ -359,52 +223,14 @@ namespace Render
 			}
 		}
 
-		const bool wantMips = image.width > 1 || image.height > 1;
-		const bool useAuthoredMips = static_cast<unsigned char>(texture->NameA[0]) <= 1;
+        const bool useAuthoredMips = static_cast<unsigned char>(texture->NameA[0]) <= 1;
+        std::vector<ImageData> levels;
+        ForEachTextureMip(
+            image, texture->Name, useAuthoredMips, false,
+            [&](const char *path, ImageData *mip) { return LoadImage(wicFactory_, path, mip); },
+            [&](int, const ImageData &mip) { levels.push_back(mip); });
 
-		// Build the full mip chain on the CPU so we can use Priston's hand-authored
-		// _mm mipmaps (sharper/art-directed for distance) where they exist at the
-		// exact expected size, falling back to a box-downsample otherwise. This
-		// also applies to alpha textures: omitting their mip chain causes distant
-		// foliage to shimmer. A separate opacity map must survive every mip.
-		std::vector<ImageData> levels;
-		levels.push_back(image);
-		if(wantMips)
-		{
-			int w = image.width;
-			int h = image.height;
-			int level = 0;
-			while(!(w == 1 && h == 1))
-			{
-				int nw = w > 1 ? w / 2 : 1;
-				int nh = h > 1 ? h / 2 : 1;
-				ImageData mip;
-				std::string mipPath;
-				bool authored = useAuthoredMips && BuildMipPath(texture->Name, level + 1, &mipPath) &&
-					LoadImage(wicFactory_, mipPath.c_str(), &mip) &&
-					mip.width == nw && mip.height == nh;
-				if(authored)
-				{
-					levels.push_back(mip);
-				}
-				else
-				{
-					ImageData down;
-					down.width = nw;
-					down.height = nh;
-					down.hasAlpha = image.hasAlpha;
-					int dw = nw;
-					int dh = nh;
-					DownsampleRgba(levels.back().rgba, w, h, &down.rgba, &dw, &dh);
-					levels.push_back(down);
-				}
-				w = nw;
-				h = nh;
-				++level;
-			}
-		}
-
-		std::vector<D3D11_SUBRESOURCE_DATA> subresources(levels.size());
+        std::vector<D3D11_SUBRESOURCE_DATA> subresources(levels.size());
 		for(size_t i = 0; i < levels.size(); ++i)
 		{
 			subresources[i].pSysMem = &levels[i].rgba[0];

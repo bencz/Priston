@@ -1,6 +1,7 @@
 #include "render/backends/opengl/OpenGLStageRenderer.h"
-#include "render/passes/ShadowMaterialPolicy.h"
 #include "priston_render_shaders.h"
+#include "render/passes/ShadowMaterialPolicy.h"
+#include "render/shared/ShadowBatchTraversal.h"
 
 #include <stddef.h>
 #include <string>
@@ -21,7 +22,6 @@ namespace
 		static_cast<GLsizeiptr>(Priston::Render::kMaxSkinningBones * 16 * sizeof(float));
 	constexpr GLsizeiptr kActorLightingBytes = static_cast<GLsizeiptr>(
 		Priston::Render::kMaxSkinningBones * sizeof(Priston::Render::ActorBoneLighting));
-	constexpr float kShadowAlphaReference = 60.0f / 255.0f;
 	static_assert(Priston::Render::kMaxSkinningBones == 128,
 		"Update the GLSL bone palette declaration with the shared renderer contract");
 
@@ -908,76 +908,24 @@ namespace Render
 			glUseProgram(0);
 			return;
 		}
-		const ClipVolume clipVolume(constants.worldViewProjection, true);
-		unsigned int opaqueFirst = 0;
-		unsigned int opaqueCount = 0;
-		auto flushOpaque = [&]()
-		{
-			if(!opaqueCount)
-				return;
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = 0.0f;
-			UpdateStageConstants(drawConstants);
-			const void *offset = reinterpret_cast<const void *>(
-				static_cast<std::size_t>(opaqueFirst) * sizeof(unsigned int));
-			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(opaqueCount),
-				GL_UNSIGNED_INT, offset);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += opaqueCount / 3;
-			opaqueCount = 0;
-		};
-		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
-		{
-			const ShadowBatchState &shadowBatch = shadowBatches[index];
-			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch) ||
-				!clipVolume.Intersects(batch))
-				continue;
+        if (!ReplayShadowBatches(
+                shadowBatches, batchTextures, constants, statistics_, false, [] { return true; },
+                [&](unsigned int first, unsigned int count, const StageShaderConstants &state, GLuint alpha) {
+                    UpdateStageConstants(state);
+                    if (state.alphaRef > 0.0f && boundTexture != alpha)
+                    {
+                        glActiveTexture(GL_TEXTURE0);
+                        glBindTexture(GL_TEXTURE_2D, alpha);
+                        boundTexture = alpha;
+                    }
+                    const void *offset =
+                        reinterpret_cast<const void *>(static_cast<std::size_t>(first) * sizeof(unsigned int));
+                    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count), GL_UNSIGNED_INT, offset);
+                    return true;
+                }))
+            return;
 
-			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
-				? &(*batchTextures)[index] : nullptr;
-			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
-				continue;
-			const bool alphaTest = shadowBatch.alphaTest;
-			if(!alphaTest)
-			{
-				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex)
-					flushOpaque();
-				if(!opaqueCount)
-					opaqueFirst = batch.firstIndex;
-				opaqueCount += batch.indexCount;
-				continue;
-			}
-			flushOpaque();
-			const unsigned int alphaStage = shadowBatch.alphaStage;
-			const GLuint alphaTexture = alphaTest && textures
-				? textures->stages[alphaStage] : 0;
-			if(alphaTest && !alphaTexture)
-				continue;
-
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = alphaTest
-				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
-			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			UpdateStageConstants(drawConstants);
-			if(boundTexture != alphaTexture)
-			{
-				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, alphaTexture);
-				boundTexture = alphaTexture;
-			}
-
-			const void *offset = reinterpret_cast<const void *>(
-				static_cast<std::size_t>(batch.firstIndex) * sizeof(unsigned int));
-			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(batch.indexCount),
-				GL_UNSIGNED_INT, offset);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += batch.indexCount / 3;
-		}
-		flushOpaque();
-
-		glDisable(GL_POLYGON_OFFSET_FILL);
+        glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glUseProgram(0);
@@ -1009,89 +957,31 @@ namespace Render
 			glEnable(GL_POLYGON_OFFSET_FILL);
 			glPolygonOffset(0.0f, 1.0f);
 		};
-		const ClipVolume clipVolume(constants.worldViewProjection, true);
 		GLuint boundTexture = ~GLuint(0);
 
-		unsigned int opaqueFirst = 0;
-		unsigned int opaqueCount = 0;
-		auto flushOpaque = [&]()
-		{
-			if(!opaqueCount)
-				return;
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = 0.0f;
-			UpdateStageConstants(drawConstants);
-			const void *offset = reinterpret_cast<const void *>(
-				static_cast<std::size_t>(opaqueFirst) * sizeof(unsigned int));
-			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(opaqueCount),
-				GL_UNSIGNED_INT, offset);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += opaqueCount / 3;
-			opaqueCount = 0;
-		};
-		for(std::size_t index = 0; index < shadowBatches.size(); ++index)
-		{
-			const ShadowBatchState &shadowBatch = shadowBatches[index];
-			const MeshBatch &batch = shadowBatch.geometry;
-			if(!batch.indexCount || !BatchCastsDirectionalShadow(batch))
-				continue;
-			const OpenGLBatchTextureSet *textures = batchTextures && index < batchTextures->size()
-				? &(*batchTextures)[index] : nullptr;
-			if(!shadowBatch.hasBaseTexture || !textures || !textures->stages[0])
-				continue;
-			++statistics_.skinnedShadowTested;
-			if(!clipVolume.Intersects(batch))
-			{
-				++statistics_.skinnedShadowRejected;
-				continue;
-			}
-			if(shadowBatch.alphaTest && !textures->stages[shadowBatch.alphaStage])
-				continue;
-			if(!prepared)
-			{
-				prepare();
-				prepared = true;
-			}
-			const bool alphaTest = shadowBatch.alphaTest;
-			if(!alphaTest)
-			{
-				if(opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex)
-					flushOpaque();
-				if(!opaqueCount)
-					opaqueFirst = batch.firstIndex;
-				opaqueCount += batch.indexCount;
-				continue;
-			}
-			flushOpaque();
-			const unsigned int alphaStage = shadowBatch.alphaStage;
-			const GLuint alphaTexture = alphaTest && textures
-				? textures->stages[alphaStage] : 0;
-			if(alphaTest && !alphaTexture)
-				continue;
+        if (!ReplayShadowBatches(
+                shadowBatches, batchTextures, constants, statistics_, true,
+                [&] {
+                    prepare();
+                    prepared = true;
+                    return true;
+                },
+                [&](unsigned int first, unsigned int count, const StageShaderConstants &state, GLuint alpha) {
+                    UpdateStageConstants(state);
+                    if (state.alphaRef > 0.0f && boundTexture != alpha)
+                    {
+                        glActiveTexture(GL_TEXTURE0);
+                        glBindTexture(GL_TEXTURE_2D, alpha);
+                        boundTexture = alpha;
+                    }
+                    const void *offset =
+                        reinterpret_cast<const void *>(static_cast<std::size_t>(first) * sizeof(unsigned int));
+                    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count), GL_UNSIGNED_INT, offset);
+                    return true;
+                }))
+            return;
 
-			StageShaderConstants drawConstants = constants;
-			drawConstants.alphaRef = alphaTest
-				? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
-			drawConstants.textureStages[0][0] = shadowBatch.uvOffset[0];
-			drawConstants.textureStages[0][1] = shadowBatch.uvOffset[1];
-			UpdateStageConstants(drawConstants);
-			if(boundTexture != alphaTexture)
-			{
-				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, alphaTexture);
-				boundTexture = alphaTexture;
-			}
-
-			const void *offset = reinterpret_cast<const void *>(
-				static_cast<std::size_t>(batch.firstIndex) * sizeof(unsigned int));
-			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(batch.indexCount),
-				GL_UNSIGNED_INT, offset);
-			++statistics_.shadowDraws;
-			statistics_.shadowTriangles += batch.indexCount / 3;
-		}
-		flushOpaque();
-
-		if(!prepared) return;
+        if(!prepared) return;
 		glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
