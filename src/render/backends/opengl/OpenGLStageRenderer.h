@@ -97,6 +97,7 @@ namespace Render
 	  GLuint shadowProgram_;
 	  GLuint skinnedShadowProgram_;
 	  GLuint shadowTextures_[kDirectionalShadowCascadeCount] = {};
+	  GLuint shadowSampler_ = 0;
 
 	  // Skinning program consumes the same StageConstants uniform block and the
 	  // shared 128-matrix actor palette contract.

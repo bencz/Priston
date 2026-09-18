@@ -228,8 +228,11 @@ namespace Render
 
 		ID3DBlob *vertexBlob = 0;
 		ID3DBlob *pixelBlob = 0;
+		const bool shadowGather = device->GetFeatureLevel() >= D3D_FEATURE_LEVEL_10_1;
+		const std::string pixelSource = (shadowGather ? "#define PRISTON_SHADOW_GATHER 1\n" : "") +
+			kStageShaderText;
 		if(!CompileShader(kStageShaderSource, "VSMain", "vs_4_0", &vertexBlob) ||
-			!CompileShader(kStageShaderSource, "PSMain", "ps_4_0", &pixelBlob))
+			!CompileShader(pixelSource.c_str(), "PSMain", shadowGather ? "ps_4_1" : "ps_4_0", &pixelBlob))
 		{
 			SafeRelease(&pixelBlob);
 			SafeRelease(&vertexBlob);
@@ -310,7 +313,8 @@ namespace Render
 			return false;
 		}
 		D3D11_SAMPLER_DESC shadowSamplerDesc = {};
-		shadowSamplerDesc.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+		// Receiver-plane comparisons use the depth of each texel independently.
+		shadowSamplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
 		shadowSamplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
 		shadowSamplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
 		shadowSamplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;

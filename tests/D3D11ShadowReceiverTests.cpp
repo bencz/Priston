@@ -1,3 +1,4 @@
+#include "priston_render_shaders.h"
 #include "render/backends/d3d11/D3D11RenderBackend.h"
 #include "render/backends/d3d11/D3D11ShadowMap.h"
 #include "render/backends/d3d11/D3D11StageRenderer.h"
@@ -7,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <d3dcompiler.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -54,6 +56,7 @@ struct Fixture
     Microsoft::WRL::ComPtr<ID3D11Texture2D> readback;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> multisampleColor;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> multisampleView;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> fallbackShader;
     std::vector<WorldBatchState> batches{1};
     std::vector<D3D11BatchTextureSet> textures{1};
     StageShaderConstants constants{};
@@ -133,7 +136,7 @@ struct Fixture
         return view;
     }
 
-    void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder)
+    void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder, float separation = 0.15f)
     {
         for (int cascade = 0; cascade < 3; ++cascade)
         {
@@ -150,7 +153,7 @@ struct Fixture
                 for (int x = 0; x < depthSize; ++x)
                     values[y * depthSize + x] = 0.5f + slopeU * ((x + 0.5f) / depthSize - 0.5f) +
                                                 slopeV * ((y + 0.5f) / depthSize - 0.5f) -
-                                                (occluder && x < depthSize / 2 ? 0.15f : 0);
+                                                (occluder && x < depthSize / 2 ? separation : 0);
             depths[cascade] = Texture(DXGI_FORMAT_R32_FLOAT, depthSize, values.data());
         }
     }
@@ -198,6 +201,30 @@ struct Fixture
         BeginFrame();
         Clear();
         renderer.Draw(backend.Context(), mesh, constants, {}, batches, false, &textures);
+    }
+    void DrawFallback()
+    {
+        if (!fallbackShader)
+        {
+            using namespace Priston::Render::EmbeddedShaders;
+            const std::string source = std::string(d3d11_stage) + d3d11_shadow_receiver + d3d11_stage_fragment;
+            Microsoft::WRL::ComPtr<ID3DBlob> shader, errors;
+            const HRESULT compiled = D3DCompile(
+                source.data(), source.size(), "FallbackReceiver", nullptr, nullptr, "PSMain", "ps_4_0",
+                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_OPTIMIZATION_LEVEL3, 0,
+                &shader, &errors);
+            if (FAILED(compiled) && errors)
+                std::fprintf(stderr, "%s\n", static_cast<const char *>(errors->GetBufferPointer()));
+            Require(SUCCEEDED(compiled), "SM4.0 fallback compilation failed");
+            Require(SUCCEEDED(backend.Device()->CreatePixelShader(shader->GetBufferPointer(), shader->GetBufferSize(),
+                                                                  nullptr, &fallbackShader)),
+                    "fallback shader creation failed");
+        }
+        // Reuse the production draw's bindings, replacing only its pixel shader.
+        // This exercises the FL10.0 path even on a gather-capable GPU.
+        Clear();
+        backend.Context()->PSSetShader(fallbackShader.Get(), nullptr, 0);
+        backend.Context()->DrawIndexed(3, 0, 0);
     }
     std::vector<unsigned char> Pixels()
     {
@@ -429,6 +456,25 @@ int main(int argc, char **argv)
                 std::printf("plane scale=%.4f shift=%.3f opaque=%llu cutout=%llu\n", scale, shift,
                             (unsigned long long)fixture.Hash(opaque), (unsigned long long)fixture.Hash(cutout));
             }
+        // A nearby blocker on a grazing receiver must not disappear as the
+        // sampling grid moves. One reference for four bilinear comparisons
+        // cannot compensate the different receiver depth at each texel.
+        for (float shift : {-0.003f, 0.0f, 0.003f})
+        {
+            fixture.Plane(5.0f, -0.2f, 0.08f, shift, true, 0.0004f);
+            fixture.Alpha(0);
+            fixture.Draw();
+            const auto contact = fixture.Pixels();
+            const int shadowed = contact[(height / 2 * width + width / 4) * 4];
+            const int lit = contact[(height / 2 * width + width * 3 / 4) * 4];
+            std::printf("sloped contact shift=%g shadow=%d lit=%d\n", shift, shadowed, lit);
+            CheckShadow(shadowed < 120 && lit > 250, "bilinear comparison erased a sloped contact shadow");
+            fixture.DrawFallback();
+            const auto fallback = fixture.Pixels();
+            for (std::size_t i = 0; i < contact.size(); ++i)
+                Require(std::abs(int(contact[i]) - int(fallback[i])) <= 1,
+                        "SM4.0 fallback differs from the gather receiver");
+        }
         // Smooth handoff from a shadowed near cascade to a lit middle cascade.
         fixture.Plane(0, 0, 0.8f, 0, false);
         fixture.Alpha(0);

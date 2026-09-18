@@ -11,7 +11,7 @@ Texture2D<float> shadowMap0 : register(t8);
 Texture2D<float> shadowMap1 : register(t9);
 Texture2D<float> shadowMap2 : register(t10);
 SamplerState stageSampler : register(s0);
-SamplerComparisonState shadowSampler : register(s1);
+SamplerState shadowSampler : register(s1);
 cbuffer StageConstants : register(b0)
 {
     float4x4 worldViewProjection;

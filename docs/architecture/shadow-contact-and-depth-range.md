@@ -2,9 +2,9 @@
 
 The user reported moving bands on city stonework and small lit patches on NPCs,
 monsters and the player, including with camera and character stationary. Two
-receiver defects were reproduced independently. Visual acceptance in the reported
-scene is still pending; these fixtures do not establish that every reported
-artifact has the same cause.
+receiver defects were reproduced independently. The user confirmed an improvement
+in the reported scene, but still observed moving bands. These fixtures do not
+establish that every reported artifact has the same cause.
 
 ## Reproductions and corrections
 
@@ -53,3 +53,60 @@ Resolution, PCF taps, cascade cadence, sunlight progression, MSAA settings,
 animation, simulation and game rules are unchanged. No CPU/FPS improvement is
 claimed for this correction. Recheck the reported pillars and NPCs while still
 and through changing sunlight; remaining bands require further scene evidence.
+
+## Captured Ricarten scene: per-texel receiver comparisons
+
+After that partial visual acceptance, RenderDoc 1.46 captured the actual Ricarten
+stairs, pillars and Clever Daemon. The local evidence is retained under ignored
+`build/city-shadow_frame*.rdc`; frame 21961 was used for shader replacement and
+pixel history. Replacing the pixel shader with the same source and row-major
+matrix packing reproduced the original output byte-for-byte. Disabling only
+directional attenuation and displaying only visibility isolated bands in the
+shadow calculation, rather than in the stone texture alone.
+
+At screen pixel (720,490), the near-cascade receiver gradient was approximately
+(4.88403,0.222229) per normalized UV. At 3072 texels and a 3600-unit depth span,
+one horizontal texel corresponds to about 5.72 world units of receiver depth.
+The former additional bias of one texel times the absolute gradient sum could
+therefore erase nearby blockers despite the smaller constant rounding bias.
+Furthermore, a bilinear comparison fetch uses one reference for four different
+texel depths. Correcting that reference at the fetch's interpolated UV cannot
+correct all four comparisons on an inclined receiver. Their changing weights
+produce periodic visibility errors as the light projection moves.
+
+Both backends now compare each texel against its own extrapolated receiver depth,
+then apply the original continuous 5x5 tent weights. Between grid positions that
+tent spans 6x6 texel centers. Nine raw-depth gathers retrieve those 36 values;
+the reference is still clamped to [0,1], with the constant rounding allowance.
+The extra slope-sized receiver bias is removed. Caster rasterizer bias, shadow
+map resolution, cascade coverage/cadence, solar progression, MSAA and game rules
+are unchanged.
+
+DX11 uses Shader Model 4.1 gather on feature level 10.1 and above, and point reads
+on feature level 10.0. OpenGL enables `GL_ARB_texture_gather` when supported;
+OpenGL 3.3 without that extension uses the same point-read fallback. An owned
+OpenGL sampler overrides comparison mode on units 8–10 without changing the
+shadow texture objects. It is released with the renderer.
+
+The new regression places a close blocker on a steep analytic receiver and
+shifts the projection through three subtexel positions. Before the correction,
+all three shadowed samples were 255; afterward they are 89, while unblocked
+samples remain 255. The DX11 test also compiles and executes the SM4.0 fallback
+and compares its full output against gather. OpenGL was additionally exercised
+with Mesa restricted to GL/GLSL 3.3/330 and the gather extension disabled.
+
+In the saved scene, the gather implementation agreed with a 36-independent-read
+reference to within one 8-bit level: only 24 color channels differed in the
+1920x1009 color target. This validates the filter, not complete visual acceptance
+of every remaining rasterization artifact.
+
+This is a correctness change, not a CPU optimization. A four-replay diagnostic
+batch measured approximately 7.91–7.99 ms of summed GPU event durations for the
+old shader and 8.57–8.76 ms for gather; an earlier gather batch was slower. These
+instrumented replays are sensitive to GPU clock state and are not native frame
+times. The independent-read reference was about 9.9 ms. Native FPS and the
+remaining waves at the relevant game time still require user validation.
+
+Final checks: 29/29 Windows tests and 48/48 Linux tests passed. Windows x64 client
+and Linux x64 client/server Release builds passed. The active Windows server did
+not need replacement for this client-side correction.

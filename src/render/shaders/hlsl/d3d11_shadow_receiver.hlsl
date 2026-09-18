@@ -26,52 +26,46 @@ float2 ShadowReceiverGradient(float3 worldDx, float3 worldDy, float4x4 lightMatr
     return float2(dy.y * dx.z - dx.y * dy.z,
         dx.x * dy.z - dy.x * dx.z) / determinant;
 }
-float CompareShadow(Texture2D<float> depthMap, float2 uv, float referenceDepth,
-    float2 gradient, float2 offset)
+// Gather order is lower-left, lower-right, upper-right, upper-left.
+// The fallback preserves the same comparisons on hardware without gather.
+float4 ShadowDepthQuad(Texture2D<float> depthMap, float2 corner, float texel)
 {
-    // R32_FLOAT comparisons do not clamp the reference automatically. At
-    // grazing angles the receiver-plane extrapolation can exceed the far
-    // plane; a cleared texel (1) must still mean no occluder.
-    return depthMap.SampleCmpLevelZero(shadowSampler, uv + offset,
-        saturate(referenceDepth + dot(offset, gradient)));
+#ifdef PRISTON_SHADOW_GATHER
+    return depthMap.Gather(shadowSampler, corner);
+#else
+    float halfTexel = 0.5f * texel;
+    return float4(
+        depthMap.SampleLevel(shadowSampler, corner + float2(-halfTexel, halfTexel), 0).r,
+        depthMap.SampleLevel(shadowSampler, corner + float2(halfTexel, halfTexel), 0).r,
+        depthMap.SampleLevel(shadowSampler, corner + float2(halfTexel, -halfTexel), 0).r,
+        depthMap.SampleLevel(shadowSampler, corner + float2(-halfTexel, -halfTexel), 0).r);
+#endif
 }
-float SampleShadowCascade(Texture2D<float> depthMap, float3 projected,
-    float2 gradient)
+float SampleShadowCascade(Texture2D<float> depthMap, float3 projected, float2 gradient)
 {
     float texel = max(shadowParameters.z, 0.0000001f);
     float2 uv = float2(projected.x * 0.5f + 0.5f, -projected.y * 0.5f + 0.5f);
     float2 grid = uv / texel - 0.5f;
     float2 fraction = grid - floor(grid);
-    float2 base = (floor(grid) + 0.5f) * texel;
-    float3 weightX = float3(3.0f - 2.0f * fraction.x, 5.0f,
-        1.0f + 2.0f * fraction.x);
-    float3 weightY = float3(3.0f - 2.0f * fraction.y, 5.0f,
-        1.0f + 2.0f * fraction.y);
-    float3 offsetX = float3(-2.0f + (2.0f - fraction.x) / weightX.x,
-        (2.0f + fraction.x) / 5.0f, 2.0f + fraction.x / weightX.z);
-    float3 offsetY = float3(-2.0f + (2.0f - fraction.y) / weightY.x,
-        (2.0f + fraction.y) / 5.0f, 2.0f + fraction.y / weightY.z);
+    float2 base = floor(grid);
     float referenceDepth = projected.z - max(shadowParameters.y, 0.0f);
-    referenceDepth -= texel * (abs(gradient.x) + abs(gradient.y));
     float visibility = 0.0f;
-    visibility += weightX.x * weightY.x * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.x, offsetY.x) * texel - uv);
-    visibility += weightX.y * weightY.x * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.y, offsetY.x) * texel - uv);
-    visibility += weightX.z * weightY.x * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.z, offsetY.x) * texel - uv);
-    visibility += weightX.x * weightY.y * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.x, offsetY.y) * texel - uv);
-    visibility += weightX.y * weightY.y * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.y, offsetY.y) * texel - uv);
-    visibility += weightX.z * weightY.y * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.z, offsetY.y) * texel - uv);
-    visibility += weightX.x * weightY.z * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.x, offsetY.z) * texel - uv);
-    visibility += weightX.y * weightY.z * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.y, offsetY.z) * texel - uv);
-    visibility += weightX.z * weightY.z * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + float2(offsetX.z, offsetY.z) * texel - uv);
+    // The continuous 5x5 tent spans 6x6 texel centers between grid positions.
+    // Nine gathers retain all 36 comparisons. Each texel needs its own plane
+    // depth: one reference for a bilinear quartet erases grazing contacts and
+    // introduces bands as the light moves. No slope-sized receiver bias.
+    [unroll] for(int y = -2; y <= 2; y += 2)
+    {
+        [unroll] for(int x = -2; x <= 2; x += 2)
+        {
+            float4 dx = float4(x, x + 1, x + 1, x) - fraction.x;
+            float4 dy = float4(y + 1, y + 1, y, y) - fraction.y;
+            float4 weights = max(3.0f - abs(dx), 0.0f) * max(3.0f - abs(dy), 0.0f);
+            float4 depths = ShadowDepthQuad(depthMap, (base + float2(x + 1, y + 1)) * texel, texel);
+            float4 references = saturate(referenceDepth + texel * (dx * gradient.x + dy * gradient.y));
+            visibility += dot(weights, float4(references <= depths));
+        }
+    }
     return visibility / 81.0f;
 }
 float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)

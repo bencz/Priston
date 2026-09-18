@@ -32,56 +32,48 @@ vec2 ShadowReceiverGradient(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
         dx.x * dy.z - dy.x * dx.z) / determinant;
 }
 
-float CompareShadow(sampler2DShadow depthMap, vec2 uv, float referenceDepth,
-    vec2 gradient, vec2 offset)
+// Gather order is lower-left, lower-right, upper-right, upper-left.
+// The fallback preserves the same comparisons on hardware without gather.
+vec4 ShadowDepthQuad(sampler2D depthMap, vec2 corner, float texel)
 {
-    return textureLod(depthMap,
-        vec3(uv + offset, clamp(referenceDepth + dot(offset, gradient), 0.0, 1.0)), 0.0);
+#ifdef PRISTON_SHADOW_GATHER
+    return textureGather(depthMap, corner);
+#else
+    float halfTexel = 0.5 * texel;
+    return vec4(
+        textureLod(depthMap, corner + vec2(-halfTexel, halfTexel), 0.0).r,
+        textureLod(depthMap, corner + vec2(halfTexel, halfTexel), 0.0).r,
+        textureLod(depthMap, corner + vec2(halfTexel, -halfTexel), 0.0).r,
+        textureLod(depthMap, corner + vec2(-halfTexel, -halfTexel), 0.0).r);
+#endif
 }
-
-float SampleShadowCascade(sampler2DShadow depthMap, vec3 projected,
-    vec2 gradient)
+float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient)
 {
-    // Reconstruct a continuous 5x5 tent from nine bilinear comparison fetches.
-    // Filtering comparison results preserves narrow alpha-cutout occluders;
-    // averaging stored depths can erase them as the sampling grid moves.
     float texel = max(uShadowParameters.z, 0.0000001);
-    vec2 uv = projected.xy * 0.5 + 0.5;
+    vec2 uv = vec2(projected.x * 0.5 + 0.5, projected.y * 0.5 + 0.5);
     vec2 grid = uv / texel - 0.5;
     vec2 fraction = grid - floor(grid);
-    vec2 base = (floor(grid) + 0.5) * texel;
-    vec3 weightX = vec3(3.0 - 2.0 * fraction.x, 5.0,
-        1.0 + 2.0 * fraction.x);
-    vec3 weightY = vec3(3.0 - 2.0 * fraction.y, 5.0,
-        1.0 + 2.0 * fraction.y);
-    vec3 offsetX = vec3(-2.0 + (2.0 - fraction.x) / weightX.x,
-        (2.0 + fraction.x) / 5.0, 2.0 + fraction.x / weightX.z);
-    vec3 offsetY = vec3(-2.0 + (2.0 - fraction.y) / weightY.x,
-        (2.0 + fraction.y) / 5.0, 2.0 + fraction.y / weightY.z);
+    vec2 base = floor(grid);
     float referenceDepth = projected.z - max(uShadowParameters.y, 0.0);
-    referenceDepth -= texel * (abs(gradient.x) + abs(gradient.y));
     float visibility = 0.0;
-    visibility += weightX.x * weightY.x * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.x, offsetY.x) * texel - uv);
-    visibility += weightX.y * weightY.x * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.y, offsetY.x) * texel - uv);
-    visibility += weightX.z * weightY.x * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.z, offsetY.x) * texel - uv);
-    visibility += weightX.x * weightY.y * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.x, offsetY.y) * texel - uv);
-    visibility += weightX.y * weightY.y * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.y, offsetY.y) * texel - uv);
-    visibility += weightX.z * weightY.y * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.z, offsetY.y) * texel - uv);
-    visibility += weightX.x * weightY.z * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.x, offsetY.z) * texel - uv);
-    visibility += weightX.y * weightY.z * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.y, offsetY.z) * texel - uv);
-    visibility += weightX.z * weightY.z * CompareShadow(depthMap, uv,
-        referenceDepth, gradient, base + vec2(offsetX.z, offsetY.z) * texel - uv);
+    // The continuous 5x5 tent spans 6x6 texel centers between grid positions.
+    // Nine gathers retain all 36 comparisons. Each texel needs its own plane
+    // depth: one reference for a bilinear quartet erases grazing contacts and
+    // introduces bands as the light moves. No slope-sized receiver bias.
+    for(int y = -2; y <= 2; y += 2)
+    {
+        for(int x = -2; x <= 2; x += 2)
+        {
+            vec4 dx = vec4(x, x + 1, x + 1, x) - fraction.x;
+            vec4 dy = vec4(y + 1, y + 1, y, y) - fraction.y;
+            vec4 weights = max(3.0 - abs(dx), 0.0) * max(3.0 - abs(dy), 0.0);
+            vec4 depths = ShadowDepthQuad(depthMap, (base + vec2(x + 1, y + 1)) * texel, texel);
+            vec4 references = clamp(referenceDepth + texel * (dx * gradient.x + dy * gradient.y), 0.0, 1.0);
+            visibility += dot(weights, vec4(lessThanEqual(references, depths)));
+        }
+    }
     return visibility / 81.0;
 }
-
 float EvaluateDirectionalShadow(bool rejectFragment)
 {
     if(uShadowParameters.w < 0.5 || uShadowParameters.x <= 0.0)

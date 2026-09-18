@@ -473,6 +473,12 @@ namespace Render
 		glUseProgram(0);
 
 		while(glGetError() != GL_NO_ERROR) {}
+		glGenSamplers(1, &shadowSampler_);
+		glSamplerParameteri(shadowSampler_, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glSamplerParameteri(shadowSampler_, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glSamplerParameteri(shadowSampler_, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glSamplerParameteri(shadowSampler_, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glSamplerParameteri(shadowSampler_, GL_TEXTURE_COMPARE_MODE, GL_NONE);
 		glGenBuffers(1, &stageConstantsBuffer_);
 		glBindBuffer(GL_UNIFORM_BUFFER, stageConstantsBuffer_);
 		glBufferData(GL_UNIFORM_BUFFER, sizeof(StageShaderConstants), nullptr, GL_STREAM_DRAW);
@@ -484,7 +490,7 @@ namespace Render
 		glBufferData(GL_UNIFORM_BUFFER, kActorLightingBytes, nullptr, GL_STREAM_DRAW);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		const GLenum bufferError = glGetError();
-		if(!stageConstantsBuffer_ || !bonePaletteBuffer_ || !actorLightingBuffer_ ||
+		if(!shadowSampler_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ || !actorLightingBuffer_ ||
 			bufferError != GL_NO_ERROR)
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -504,6 +510,9 @@ namespace Render
 	void OpenGLStageRenderer::Shutdown()
 	{
 		constantCache_.Invalidate();
+		if(shadowSampler_)
+			glDeleteSamplers(1, &shadowSampler_);
+		shadowSampler_ = 0;
 		if(stageConstantsBuffer_)
 			glDeleteBuffers(1, &stageConstantsBuffer_);
 		stageConstantsBuffer_ = 0;
@@ -564,6 +573,7 @@ namespace Render
 		{
 			glActiveTexture(GL_TEXTURE0 + 8 + cascade);
 			glBindTexture(GL_TEXTURE_2D, shadowTextures_[cascade]);
+			glBindSampler(8 + cascade, shadowSampler_);
 		}
 		glActiveTexture(GL_TEXTURE0);
 		glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
@@ -730,6 +740,7 @@ namespace Render
 			{
 				glActiveTexture(GL_TEXTURE0 + 8 + cascade);
 				glBindTexture(GL_TEXTURE_2D, shadowTextures_[cascade]);
+				glBindSampler(8 + cascade, shadowSampler_);
 			}
 			glActiveTexture(GL_TEXTURE0);
 			UploadUniformBuffer(bonePaletteBuffer_, palette,

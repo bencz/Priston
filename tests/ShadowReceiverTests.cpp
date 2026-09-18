@@ -168,6 +168,15 @@ int main(int argc,char** argv)
                 (unsigned long long)fixture.Hash(opaque),(unsigned long long)fixture.Hash(cutout));
         }
         // Smooth handoff from a shadowed near cascade to a lit middle cascade.
+        for(float shift : {-0.003f, 0.0f, 0.003f})
+        {
+            fixture.Plane(5.0f,-0.2f,0.08f,shift,true,0.0004f);
+            fixture.Alpha(0); fixture.Draw();
+            const auto contact=fixture.Pixels();
+            Require(contact[(height/2*width+width/4)*4]<120 &&
+                contact[(height/2*width+width*3/4)*4]>250,
+                "bilinear comparison erased a sloped contact shadow");
+        }
         fixture.Plane(0,0,0.8f,0,false);
         fixture.Alpha(0);
         for(int cascade=0;cascade<3;++cascade)
