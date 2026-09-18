@@ -7,7 +7,10 @@
 #include "presentation/effects/AssaParticle.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/effects/controllers/HoEffectManager.h"
+#include "game/skills/shared/SkillUseState.h"
 
+#include <algorithm>
+#include <cstring>
 #include <iostream>
 #include <fstream>
 #include <memory>
@@ -164,6 +167,88 @@ void CheckMuspell()
     for (int tick = 0; tick < 700; ++tick) muspell.Main(1.f / 70.f);
     Require(!muspell.IsLive() && dmAttackCount == 1, "Muspell attacked after owner death");
 }
+
+void CheckShieldBuffs()
+{
+    PrepareCombat();
+    sinChar = &lpCurPlayer->smCharInfo;
+    sinChar->Life[1] = 100;
+    sinSetLife(100);
+    const DWORD codes[] = {SKILL_SPARK_SHIELD, SKILL_EXTREME_SHIELD};
+    for (int first = 0; first < 2; ++first)
+    {
+        std::fill(std::begin(ContinueSkill), std::end(ContinueSkill), sSKILL{});
+        sSKILL firstSkill{};
+        firstSkill.CODE = codes[first];
+        firstSkill.Point = 2;
+        Require(ContinueSkillUse(&firstSkill, 110) == 1, "First shield was not activated");
+        ContinueSkill[0].CheckTime = 140;
+        sSKILL secondSkill{};
+        secondSkill.CODE = codes[1 - first];
+        secondSkill.Point = 10;
+        SwitchSkill(&secondSkill);
+        Require(ContinueSkill[0].Flag && ContinueSkill[0].CheckTime == 140 &&
+                ContinueSkill[0].UseTime == 110, "Casting a shield cancelled or refreshed the other shield");
+        Require(ContinueSkillUse(&secondSkill, 210) == 2, "Shields share a timer slot");
+        Require(!CheckContinueSkillUse(&firstSkill) && !CheckContinueSkillUse(&secondSkill),
+                "Active shield can be duplicated");
+        ContinueSkill[0].CheckTime = 110 * 70;
+        CheckContinueSkill();
+        Require(!ContinueSkill[0].Flag && ContinueSkill[1].Flag && ContinueSkill[1].CheckTime == 1,
+                "Expiring one shield cancelled or reset the other shield");
+    }
+    std::fill(std::begin(ContinueSkill), std::end(ContinueSkill), sSKILL{});
+}
+
+void CheckSparkShieldEffectIsolation()
+{
+    PrepareCombat();
+    g_NewParticleMgr.Init();
+    char script[] = R"(particlesystem "Shield" 1.0 {
+      position = XYZ(0,0,0)
+      eventsequence "Light" {
+        numparticles = 2
+        emitrate = 1
+        lifetime = 1000
+        initial size = 40
+        initial color = RGBA(50,200,200,120)
+      }
+    })";
+    char name[] = "Skill3MechanicianSparkShield1";
+    Require(g_NewParticleResMgr.AddScript(script, name) != nullptr, "Cannot create shield test particles");
+    auto skeleton = std::make_unique<smPAT3D>();
+    auto hand = new smOBJ3D();
+    std::strcpy(hand->NodeName, "Bip01 L Hand");
+    skeleton->AddObject(hand);
+    ContinueSkill[0] = {};
+    ContinueSkill[0].Flag = TRUE;
+    ContinueSkill[0].CODE = SKILL_EXTREME_SHIELD;
+    auto remote = std::make_unique<smCHAR>();
+    for (smCHAR* actor : {lpCurPlayer, remote.get()})
+    {
+        g_NewParticleMgr.Init();
+        actor->Flag = actor->FlagShow = TRUE;
+        actor->OnStageField = -1;
+        actor->MotionInfo = &ownerMotion;
+        actor->AnimPattern = skeleton.get();
+        actor->HvLeftHand.dwItemCode = sinDS1 | sin01;
+        actor->dwDispAppSkill = SKILL_APPMASK_SPARK_SHIELD;
+        AssaSkill3SparkShield effect;
+        effect.Start(actor, 30);
+        Require(g_NewParticleMgr.GetRunning(0), "Shield particle did not start");
+        effect.Time = 100;
+        effect.Main();
+        Require(effect.Time == 100, "Local Extreme Shield stopped an active Spark Shield effect");
+        actor->dwDispAppSkill = 0;
+        effect.Main();
+        Require(effect.Time == effect.Max_Time - 140, "Inactive Spark Shield kept its particles");
+        actor->AnimPattern = nullptr;
+        actor->MotionInfo = nullptr;
+        g_NewParticleMgr.Destroy();
+    }
+    ContinueSkill[0] = {};
+    g_NewParticleMgr.Destroy();
+}
 }
 
 int RunAnimationSkillTests();
@@ -190,6 +275,8 @@ int main(int argc, char** argv)
         CheckDancingSword();
         CheckMuspell();
         CheckBrokenEffectMesh();
+        CheckShieldBuffs();
+        CheckSparkShieldEffectIsolation();
         std::cout << "Companion skill regressions passed without graphics assets or a server.\n";
         return 0;
     }

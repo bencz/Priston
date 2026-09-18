@@ -3775,7 +3775,6 @@ void AssaSkill3SparkShield::Main()
 		
 		//((pChar->HvLeftHand.dwItemCode & sinITEM_MASK2)!=sinDS1 ) || //방패가 아닌 다른것을 들었을 경우
 		!(pChar->dwDispAppSkill&SKILL_APPMASK_SPARK_SHIELD) ||
-		(GetAssaContinueSkill(SKILL_EXTREME_SHIELD) && Time > 70)  || // //ExtremeShield를 쓰고 있을 경우
 		(pChar->OnStageField>=0 && StageField[ pChar->OnStageField ]->State == FIELD_STATE_VILLAGE))                
 		{
  			Time = Max_Time-140;
