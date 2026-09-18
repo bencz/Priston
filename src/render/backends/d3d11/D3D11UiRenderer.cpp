@@ -19,15 +19,6 @@ namespace Render
 		const char *kUiShaderSource =
 			Priston::Render::EmbeddedShaders::d3d11_ui;
 
-		struct UiConstants
-		{
-			float ortho[16];
-			float useTexture;
-			float alphaRef;
-			float pad[2];
-		};
-		static_assert(sizeof(UiConstants) == 80,
-			"UiConstants no longer matches the HLSL constant buffer");
 		static_assert(offsetof(UiSpriteVertex, position) == 0 &&
 			offsetof(UiSpriteVertex, uv) == 12 &&
 			offsetof(UiSpriteVertex, color) == 20 &&
@@ -262,6 +253,7 @@ namespace Render
 
 	void D3D11UiRenderer::Shutdown()
 	{
+		constantCache_.Invalidate();
 		SafeRelease(&rasterizer_);
 		SafeRelease(&depthReadWrite_);
 		SafeRelease(&depthRead_);
@@ -294,6 +286,9 @@ namespace Render
 		if(!context || width <= 0 || height <= 0)
 			return;
 		activeContext_ = context;
+		// Reuse contents within this pass only. Begin still restores all bindings,
+		// and the first upload also remains valid for a new deferred command list.
+		constantCache_.Invalidate();
 		width_ = width;
 		height_ = height;
 		vertices_.clear();
@@ -385,6 +380,24 @@ namespace Render
 		activeContext_->OMSetBlendState(blendStates_[static_cast<int>(mode)], blendFactor, 0xFFFFFFFF);
 	}
 
+	bool D3D11UiRenderer::UpdateConstants(ID3D11DeviceContext *context, const UiConstants &data)
+	{
+		if(constantCache_.Matches(data))
+			return true;
+		D3D11_MAPPED_SUBRESOURCE mapped = {};
+		const HRESULT result = context->Map(constantBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+		if(FAILED(result))
+		{
+			Log::getInstance()->output(LOG_ERROR,
+				"D3D11 UI constant-buffer map failed: 0x%08X", result);
+			return false;
+		}
+		memcpy(mapped.pData, &data, sizeof(data));
+		context->Unmap(constantBuffer_, 0);
+		constantCache_.Commit(data);
+		return true;
+	}
+
 	void D3D11UiRenderer::Flush(ID3D11DeviceContext *context)
 	{
 		if(vertices_.empty() || !context)
@@ -411,17 +424,11 @@ namespace Render
 		cb.ortho[12] = -1.0f;   cb.ortho[13] = 1.0f;       cb.ortho[14] = 0.0f; cb.ortho[15] = 1.0f;
 		cb.useTexture = batchHasSrv_ ? 1.0f : 0.0f;
 		cb.alphaRef = alphaRef_;
-		D3D11_MAPPED_SUBRESOURCE cbMapped = {};
-		const HRESULT constantMap = context->Map(constantBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &cbMapped);
-		if(FAILED(constantMap))
+		if(!UpdateConstants(context, cb))
 		{
-			Log::getInstance()->output(LOG_ERROR,
-				"D3D11 UI constant-buffer map failed: 0x%08X", constantMap);
 			vertices_.clear();
 			return;
 		}
-		memcpy(cbMapped.pData, &cb, sizeof(cb));
-		context->Unmap(constantBuffer_, 0);
 
 		ID3D11ShaderResourceView *srv = batchHasSrv_ ? batchSrv_ : 0;
 		context->PSSetShaderResources(0, 1, &srv);

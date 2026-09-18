@@ -1,5 +1,73 @@
 # Windows x64 / D3D11: first measured performance fixes
 
+## CPU follow-up, pass 2, 2026-09-18
+
+Scope: reduce diagnostic formatting and repeated UI uploads without changing
+game rules, simulation/attack timing, collision, networking, draw order, shaders
+or quality settings. The preceding capture identified diagnostic formatting
+and UI submission as measurable work. GDI text retention and world-resource
+pin deduplication remain separate candidates requiring their own evidence.
+
+### Changes
+
+`FrameMetrics.cpp` now formats numbers with C++17 `std::to_chars`, preserving
+the existing nine significant digits, empty nonfinite CPU values and omitted
+nonfinite GPU rows. Conversion is locale-independent, as documented in
+[Microsoft's charconv reference](https://learn.microsoft.com/en-us/cpp/standard-library/charconv-functions).
+Rows reserve their storage and transfer it into the writer queue with a move;
+the byte budget, row order, drop accounting, flush protocol and asynchronous
+file writer remain unchanged. This optimization benefits opt-in CSV recording
+on both Windows and Linux; normal runs with recording disabled do not execute
+the formatter.
+
+`D3D11UiRenderer` reuses the existing `ConstantBufferCache` abstraction to skip
+byte-identical constant uploads within each UI pass. The HLSL payload is now a
+private renderer type with its 80-byte layout assertion. Upload/error handling
+is in `UpdateConstants`; `Flush` retains vertex upload, texture binding and
+draw order. Changed payloads still use WRITE_DISCARD. Cache validity is committed
+only after successful Map/Unmap and reset on every Begin and Shutdown, so a new
+pass or command list starts with an upload and restores all pipeline bindings.
+Different textures still bind separately even when their constants match.
+OpenGL's submission implementation is unchanged.
+
+### Isolated measurements
+
+Windows x64 Release, i9-11900K / GTX 1050 Ti. Exclude sample zero in each run:
+
+| Fixture | Before median | After median | Reduction |
+| --- | ---: | ---: | ---: |
+| One CPU CSV row + seven GPU rows | 16.905 us/frame | 6.415 us/frame | 62% |
+| UI submission with alternating textures and equal constants | 0.2522 us/batch | 0.2099 us/batch | 17% |
+
+`PristonFrameMetricsTests --benchmark` records 1,024 synthetic frames per
+sample, seven samples. Queue drains are outside the timed producer calls;
+the test checks all 8,192 data rows are present and no drops occurred.
+`PristonD3D11UiSubmissionTests --benchmark` submits 65,536 one-pixel quads per
+sample, split into 128 passes of 512 texture changes. GPU readback drains each
+pass outside the timer. Three runs of seven samples per version alternate
+before/after ordering. Both binaries use the same extended pixel tests and
+benchmark; the baseline uses the preceding renderer source. This measures CPU
+submission in a small fixture, not complete game rendering or GPU throughput.
+The short preliminary UI measurement was noisy and is not used for the claim.
+Raw samples: [cpu-pass2-20260918.csv](../benchmarks/cpu-pass2-20260918.csv).
+
+### Validation
+
+The CSV test compares complete output with an independent classic-locale
+stream reference for 512 deterministic double values, including extreme
+finite values, denormals, signed zero, infinities and NaN, with maximum-width
+integer counters and a comma-decimal process locale. Existing sustained-write,
+flush visibility and no-overwrite checks remain in place.
+
+The UI test reads rendered pixels after alpha-threshold changes, textured and
+solid draws, different textures with matching constants, viewport changes,
+external ClearState and renderer reinitialization. It passes with both the
+baseline and optimized implementations. Full client/server builds succeeded
+on Windows x64/D3D11 and Linux x64/OpenGL; all 28 Windows and 48 Linux tests
+passed, including the new Windows UI pixel test and 18 Linux GPU-labelled
+tests using offscreen software OpenGL. Visual validation of this pass in a live
+combat scene has not yet been performed; no whole-game FPS gain is claimed.
+
 ## CPU follow-up, 2026-09-18
 
 The second review follows the frame loop, GDI conversion, mutable UI uploads,

@@ -5,6 +5,7 @@
 
 #include "presentation/ui/UiDrawList.h"
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
+#include "render/resources/ConstantBufferCache.h"
 
 namespace Priston
 {
@@ -38,6 +39,17 @@ namespace Render
 		void End(ID3D11DeviceContext *context);
 
 	private:
+		struct UiConstants
+		{
+			float ortho[16];
+			float useTexture;
+			float alphaRef;
+			float pad[2];
+		};
+		static_assert(sizeof(UiConstants) == 80,
+			"UiConstants no longer matches the HLSL constant buffer");
+		ConstantBufferCache<UiConstants> constantCache_;
+		bool UpdateConstants(ID3D11DeviceContext *context, const UiConstants &data);
 		void Flush(ID3D11DeviceContext *context);
 
 		ID3D11VertexShader *vertexShader_;
