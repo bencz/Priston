@@ -979,19 +979,19 @@ int smCHAR::Draw()
 	//Arrows fly
 	if ( ShootingFlag ) 
 	{
-		memcpy( &angle, &ShootingAngle , sizeof( POINT3D ) );
-		angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
+		angle = ShootingAngle;
+		angle.y = (-angle.y + ANGLE_180) & ANGCLIP;
 
-		if ( (dwActionItemCode&sinITEM_MASK2)==sinWS1 ) 
+		if ((dwActionItemCode & sinITEM_MASK2) == sinWS1)
+		{
+			// arrow.smd is already aligned with the flight axis.
 			pat = PatArrow;
+		}
 		else
+		{
 			pat = HvRightHand.PatTool;
-			angle.x = (angle.x-ANGLE_90)&ANGCLIP;
-
-		//angle.y = (-angle.y+ANGLE_90)&ANGCLIP;
-		//angle.x = (angle.x+ANGLE_90)&ANGCLIP;
-		//angle.x = (angle.x+ANGLE_90)&ANGCLIP;
-
+			angle.x = (angle.x - ANGLE_90) & ANGCLIP;
+		}
 
 		pat->SetPosi( &ShootingPosi , &angle );
 		pat->Frame = 0;
