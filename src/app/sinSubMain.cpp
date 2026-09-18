@@ -194,7 +194,9 @@ void DrawCursor()
 		sinMousePosi.y = pCursorPos.y;
 	}
 
-	switch(CursorClass)
+	// Modal dialogs temporarily replace the dragged item/shop cursor.
+	const int visibleCursorClass = sinMessageBoxShowFlag ? SIN_CURSOR_DEFAULT : CursorClass;
+	switch(visibleCursorClass)
 	{
 		case SIN_CURSOR_DEFAULT:
 			dsDrawTexImage(MatCursorDefault , sinMousePosi.x , sinMousePosi.y ,32,32,255);

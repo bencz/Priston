@@ -1560,7 +1560,7 @@ void cITEM::Draw()
 		if(hasDC) renderDevice.lpDDSBack->ReleaseDC(titleDC);
 	}
 
-	if(MouseItem.Flag)
+	if(MouseItem.Flag && !sinMessageBoxShowFlag)
 	{        
 		if(!MouseItem.lpItem)
 			dsDrawColorBox( RGBA_MAKE(125,125,255,125) ,MouseItem.x ,MouseItem.y,MouseItem.w ,MouseItem.h); 
