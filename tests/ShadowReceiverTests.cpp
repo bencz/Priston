@@ -1,5 +1,6 @@
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLStageRenderer.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -56,7 +57,7 @@ struct Fixture
         for(int i=0;i<4;++i) constants.worldViewProjection[i*5]=1;
         constants.alphaRef=0.5f;
         constants.shadowParameters[0]=0.65f;
-        constants.shadowParameters[1]=0.00022f;
+        constants.shadowParameters[1]=kShadowReceiverDepthBias;
         constants.shadowParameters[2]=1.0f/depthSize;
         constants.shadowParameters[3]=3;
         constants.shadowCascadeCoverage[0]=constants.shadowCascadeCoverage[1]=constants.shadowCascadeCoverage[2]=0.9f;
@@ -77,7 +78,8 @@ struct Fixture
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,64,64,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
     }
-    void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder)
+    void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder,
+        float separation = 0.15f)
     {
         for(int cascade=0;cascade<3;++cascade)
         {
@@ -90,7 +92,7 @@ struct Fixture
             std::vector<float> values(depthSize*depthSize);
             for(int y=0;y<depthSize;++y) for(int x=0;x<depthSize;++x)
                 values[y*depthSize+x]=0.5f+slopeU*((x+0.5f)/depthSize-0.5f)+
-                    slopeV*((y+0.5f)/depthSize-0.5f)-(occluder && x<depthSize/2 ? 0.15f : 0);
+                    slopeV*((y+0.5f)/depthSize-0.5f)-(occluder && x<depthSize/2 ? separation : 0);
             glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,depths[cascade]);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
@@ -191,6 +193,11 @@ int main(int argc,char** argv)
         fixture.Alpha(0); fixture.Draw(); const auto separated=fixture.Pixels();
         Require(separated[(height/2*width+width/4)*4]<120 && separated[(height/2*width+width*3/4)*4]>250,
             "receiver bias erased a separated caster");
+        fixture.Plane(0,0,0.8f,0,true,0.25f/3600.0f);
+        fixture.Draw(); const auto contact=fixture.Pixels();
+        Require(contact[(height/2*width+width/4)*4]<120 && contact[(height/2*width+width*3/4)*4]>250,
+            "receiver bias erased a nearby opaque blocker");
+        fixture.Plane(0.5f,-0.2f,0.8f,0,true);
         for(unsigned alpha=0;alpha<3;++alpha)
         {
             fixture.Alpha(alpha); fixture.Draw();

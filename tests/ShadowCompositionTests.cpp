@@ -1,6 +1,7 @@
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLStageRenderer.h"
 #include "render/backends/opengl/OpenGLShadowMap.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 
 #include <array>
 #include <cstdio>
@@ -101,7 +102,7 @@ int main()
         }
         constants.shadowCascadeCoverage[3] = 0.08f;
         constants.shadowParameters[0] = 0.5f;
-        constants.shadowParameters[1] = 0.00022f;
+        constants.shadowParameters[1] = kShadowReceiverDepthBias;
         constants.shadowParameters[2] = 1.0f / 256;
         constants.shadowParameters[3] = 3;
         const auto pixel = [] {

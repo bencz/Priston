@@ -36,7 +36,7 @@ float CompareShadow(sampler2DShadow depthMap, vec2 uv, float referenceDepth,
     vec2 gradient, vec2 offset)
 {
     return textureLod(depthMap,
-        vec3(uv + offset, referenceDepth + dot(offset, gradient)), 0.0);
+        vec3(uv + offset, clamp(referenceDepth + dot(offset, gradient), 0.0, 1.0)), 0.0);
 }
 
 float SampleShadowCascade(sampler2DShadow depthMap, vec3 projected,

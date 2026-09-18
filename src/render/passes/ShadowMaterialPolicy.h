@@ -4,6 +4,11 @@
 
 namespace Priston::Render
 {
+// Normalized-depth allowance for rounding, separate from the receiver-plane
+// slope correction in the shaders. 0.00022 displaced the near receiver by
+// 0.792 world units and erased shadows between nearby opaque surfaces.
+inline constexpr float kShadowReceiverDepthBias = 0.00001f;
+
 inline bool IsShadowMask(BlendMode blend)
 {
     return blend == BlendMode::Shadow || blend == BlendMode::InverseShadow;

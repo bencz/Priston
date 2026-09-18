@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,10 +31,7 @@ namespace Render
 			std::copy(shadowMatrices_[cascade], shadowMatrices_[cascade] + 16,
 				constants->lightViewProjection[cascade]);
 		constants->shadowParameters[0] = activeShadowFrame_.strength;
-		// Keep the small receiver bias validated by TestEngine. The caster pass
-		// already applies slope bias; a second large constant bias visibly erodes
-		// contact shadows and makes silhouettes look swollen at cascade distance.
-		constants->shadowParameters[1] = 0.00022f;
+		constants->shadowParameters[1] = kShadowReceiverDepthBias;
 		constants->shadowParameters[2] = shadowMap_.TexelSize();
 		constants->shadowParameters[3] =
 			static_cast<float>(kDirectionalShadowCascadeCount);

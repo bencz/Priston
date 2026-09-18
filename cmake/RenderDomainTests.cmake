@@ -9,6 +9,13 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME fixed-matrix COMMAND PristonFixedMatrixTests)
 
+if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
+    add_executable(PristonD3D11ShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/D3D11ShadowReceiverTests.cpp")
+    target_link_libraries(PristonD3D11ShadowReceiverTests PRIVATE PristonEngine)
+    add_test(NAME d3d11-shadow-receivers COMMAND PristonD3D11ShadowReceiverTests)
+    set_tests_properties(d3d11-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
+endif()
+
 if(WIN32)
     add_executable(PristonD3D11UiSubmissionTests "${PROJECT_SOURCE_DIR}/tests/D3D11UiSubmissionTests.cpp")
     target_link_libraries(PristonD3D11UiSubmissionTests PRIVATE PristonEngine)

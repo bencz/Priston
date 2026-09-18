@@ -29,8 +29,11 @@ float2 ShadowReceiverGradient(float3 worldDx, float3 worldDy, float4x4 lightMatr
 float CompareShadow(Texture2D<float> depthMap, float2 uv, float referenceDepth,
     float2 gradient, float2 offset)
 {
+    // R32_FLOAT comparisons do not clamp the reference automatically. At
+    // grazing angles the receiver-plane extrapolation can exceed the far
+    // plane; a cleared texel (1) must still mean no occluder.
     return depthMap.SampleCmpLevelZero(shadowSampler, uv + offset,
-        referenceDepth + dot(offset, gradient));
+        saturate(referenceDepth + dot(offset, gradient)));
 }
 float SampleShadowCascade(Texture2D<float> depthMap, float3 projected,
     float2 gradient)
