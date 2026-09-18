@@ -2973,17 +2973,17 @@ int InitD3D(HWND hWnd)
 
 	DIRECTDRAWSURFACE LogoImage = LoadDibSurfaceOffscreen("Image\\Logo.bmp");
 
-	LogoImage->SetColorKey(DDCKEY_COLORSPACE, 0);
+	if (LogoImage) LogoImage->SetColorKey(DDCKEY_COLORSPACE, 0);
 
 	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
 
-	DrawSprite(WinSizeX / 2 - 250, WinSizeY / 2 - 150, LogoImage, 0, 0, 500, 300);
+	if (LogoImage) DrawSprite(WinSizeX / 2 - 250, WinSizeY / 2 - 150, LogoImage, 0, 0, 500, 300);
 
 	renderDevice.Flip();
 
 	Sleep(600);
 
-	LogoImage->Release();
+	if (LogoImage) LogoImage->Release();
 
 	InitSoundEffect( hwnd );	//Sound Initialization
 	InitPatterns();

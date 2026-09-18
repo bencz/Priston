@@ -202,6 +202,7 @@ int smCHAR::AutoChangeTalkMotion( int TalkModeType )
 
 int smCHAR::FindMotionCountFromCode( DWORD MotionCode )
 {
+    if (!smMotionInfo || smMotionInfo->MotionCount > MOTION_INFO_MAX) return 0;
 	int cnt;
 	int FindCnt =0;
 

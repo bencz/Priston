@@ -2,6 +2,27 @@
 
 #include "smType.h"
 #include <cstddef>
+#include <cstring>
+
+namespace Priston::LegacyFormat
+{
+// fPT's model exporter changes the signature, not the 32-bit object layout.
+inline constexpr unsigned char ModelSignature[24] = {
+    0xA5, 0x82, 0xAC, 0x58, 0x15, 0x98, 0x29, 0x8C,
+    0x85, 0x9F, 0x12, 0xC8, 0x84, 0x1F, 0x74, 0x8C,
+    0x8F, 0x42, 0x8F, 0xA8, 0x1B, 0x84, 0xAA, 0x00
+};
+inline bool IsModel(const char (&signature)[24])
+{
+    return std::memcmp(signature, "SMD Model data Ver 0.62", 23) == 0 ||
+           std::memcmp(signature, ModelSignature, sizeof(ModelSignature)) == 0;
+}
+inline bool IsStage(const char (&signature)[24])
+{
+    return std::memcmp(signature, "SMD Stage data Ver 0.72", 23) == 0 ||
+           std::memcmp(signature, "SMD Stage data Ver 0.73", 23) == 0;
+}
+}
 
 #pragma pack(push, 4)
 

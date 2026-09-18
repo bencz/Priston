@@ -110,6 +110,7 @@ int RunAnimationSkillTests()
     actor->AttackSkil = SKILL_PLAY_METAL_GOLEM | (1 << 8);
     Require(!actor->SetMotionFromCode(CHRMOTION_STATE_SKILL), "Missing skill selected a random secondary animation");
     actor->smMotionInfo = actor->smMotionInfo2 = nullptr;
+    Require(actor->FindMotionCountFromCode(CHRMOTION_STATE_WALK) == 0, "Missing NPC animation table was dereferenced");
     actor->lpDinaPattern2 = nullptr;
     actor->MotionInfo = nullptr;
     smMOTIONINFO malformed{};

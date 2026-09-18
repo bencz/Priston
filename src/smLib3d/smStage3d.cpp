@@ -2169,7 +2169,7 @@ int smSTAGE3D::LoadFile(char *szFile)
 		HANDLE hFile = file.handle;
 		Priston::LegacyBinaryReader reader(hFile);
 		const auto FileHeader = reader.Record<smDFILE_HEADER>();
-		Priston::LegacyBinaryReader::Require(memcmp(FileHeader.szHeader, szSMDFileHeader, strlen(szSMDFileHeader) + 1) == 0, "Invalid stage signature");
+		Priston::LegacyBinaryReader::Require(Priston::LegacyFormat::IsStage(FileHeader.szHeader), "Invalid stage signature");
 		Priston::LegacyBinaryReader::Require(FileHeader.MatCounter >= 0 && FileHeader.MatCounter <= MATRIAL_MAX, "Invalid stage material count");
 		const auto fileStage = reader.Record<smSTAGE3D_FILE32>();
 		Head = fileStage.Head;

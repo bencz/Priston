@@ -2673,7 +2673,7 @@ int smPAT3D::LoadFile(char *szFile, char *szNodeName)
 		Priston::LegacyFileHandle file(szFile);
 		Priston::LegacyBinaryReader reader(file.handle);
 		const auto header = reader.Record<smDFILE_HEADER>();
-		Priston::LegacyBinaryReader::Require(memcmp(header.szHeader, szSMDFileHeader, strlen(szSMDFileHeader) + 1) == 0, "Invalid pattern signature");
+		Priston::LegacyBinaryReader::Require(Priston::LegacyFormat::IsModel(header.szHeader), "Invalid pattern signature");
 		Priston::LegacyBinaryReader::Require(header.ObjCounter >= 0 && header.ObjCounter <= 128, "Pattern exceeds 128 object slots");
 		Priston::LegacyBinaryReader::Require(header.TmFrameCounter >= 0 && header.TmFrameCounter <= OBJ_FRAME_SEARCH_MAX, "Invalid pattern frame count");
 		Priston::LegacyBinaryReader::Require(header.MatCounter >= 0 && header.MatCounter <= MATRIAL_MAX, "Invalid pattern material count");
@@ -2757,7 +2757,7 @@ int smFindPatFile(char *szfile, char *FileExt)
 		CloseHandle(hFile);
 
 
-		if(lstrcmp(FileHeader.szHeader, szSMDFileHeader) != 0)
+		if(!Priston::LegacyFormat::IsModel(FileHeader.szHeader))
 		{
 			return FALSE;
 		}

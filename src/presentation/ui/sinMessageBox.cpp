@@ -2337,22 +2337,14 @@ int cMESSAGEBOX::CheckOkMessageBox(int Kind)
 			}
 
 		break;
-		case MESSAGE_SELL_ITEM:  //아이템 팔기 
-			memcpy(&MessageBoxItem,pMessageItem,sizeof(sITEM)); //아이템 복사 
-			if(sMessageBox2[Kind].Count >= pMessageItem->sItemInfo.PotionCount){
-				cShop.SellItemToShop(&MessageBoxItem,MessageBoxItem.sItemInfo.PotionCount);
-				pMessageItem->Flag=0; //플랙 초기화 
-				sInven[pMessageItem->ItemPosition-1].ItemIndex = 0; //아이템 인덱스 초기화 
-			}
-			else{
-				pMessageItem->sItemInfo.PotionCount -= sMessageBox2[Kind].Count;
-				MessageBoxItem.sItemInfo.PotionCount = sMessageBox2[Kind].Count;
-				cShop.SellItemToShop(&MessageBoxItem,MessageBoxItem.sItemInfo.PotionCount);
-			}
-			pMessageItem=0; //포인터 초기화 
-			cInvenTory.CheckWeight(); //무게보정 
+        case MESSAGE_SELL_ITEM:
+            if (pMessageItem)
+            {
+                cShop.SellItemToShop(pMessageItem, sMessageBox2[Kind].Count);
+                pMessageItem = nullptr;
+            }
+            break;
 
-		break;
 		case MESSAGE_THROW_ITEM: //아이템 버리기 
 			if(cMixtureReset.OpenFlag)break;	// 석지용 - 믹스쳐 리셋 창 추가
 			if(cWareHouse.OpenFlag)break;

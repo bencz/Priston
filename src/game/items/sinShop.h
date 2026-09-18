@@ -195,6 +195,9 @@ public:
 
 	////////////////////아아템 사고 팔기 
 	int RecvBuyItemToServer(sITEM *pItem ,int ItemCount=1); //아이템을 산다 
+    bool HasPendingPotionSale() const { return potionSale.item != nullptr; }
+    int RecvPotionSale(const struct smTRANS_COMMAND_EX& reply);
+
 	int SellItemToShop(sITEM *pItem,int ItemCount=1); //아아템을 판다 
 
 	int SendBuyItemToServer(sITEM *pItem , int ItemCount=1 ); //서버에서아이템을 사온다 
@@ -207,6 +210,16 @@ public:
 	int haBuyMoneyCheck(int BuyMoney);
 	//상점 아이템 세율적용된 가격을 표시해준다.
 	int haShopItemPrice(int Money);
+private:
+    struct PendingPotionSale
+    {
+        sITEM* item = nullptr;
+        DWORD code = 0, head = 0, checksum = 0;
+        int count = 0, serial = 0;
+    } potionSale;
+    unsigned potionSaleSerial = 0;
+    int BeginPotionSale(sITEM* item, int count);
+
 };
 
 /*----------------------------------------------------------------------------*

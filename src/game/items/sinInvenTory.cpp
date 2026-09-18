@@ -1133,6 +1133,7 @@ int sinButtonFlag=0;
 
 void cINVENTORY::LButtonDown(int x , int y)
 {
+    if (cShop.HasPendingPotionSale()) return;
 
 	// 장별 - 입력창
 	if( nYesButton == 1 )
@@ -1356,6 +1357,7 @@ DWORD dwSkillDelayItemCode[] = {sin30,sin31,sin32, 0}; // 장별 - 스킬 딜레이
 
 void cINVENTORY::RButtonDown(int x , int y)
 {
+    if (cShop.HasPendingPotionSale()) return;
 	
 	if( MouseItem.Flag || sinItemPickUpDelayFlag)return ;		//우클릭시 계속 사용되는 버그 수정 
 	
@@ -2712,6 +2714,7 @@ void cINVENTORY::RButtonUp(int x , int y)
 *-----------------------------------------------------------------------------*/	
 void cINVENTORY::KeyDown()
 {
+    if (cShop.HasPendingPotionSale()) return;
 
 	sITEM TempPotion;
 	
@@ -4150,14 +4153,13 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 
 						}
 						
-						if(InvenItem[i].Class == ITEM_CLASS_POTION || 
-							InvenItem[i].sItemInfo.CODE == (sinGF1|sin01) ){ //|| InvenItem[i].sItemInfo.CODE == (sinGF1|sin02)){
-							//if(pMessageItem){ //인벤토리에서 집은 아이템일경우에만 
-							//	cMessageBox.ShowMessage2(MESSAGE_SELL_ITEM);
-								return TRUE;
-							//}
+                        if (InvenItem[i].Class == ITEM_CLASS_POTION)
+                        {
+                            cMessageBox.ShowMessage2(MESSAGE_SELL_ITEM);
+                            return TRUE;
+                        }
+                        if (InvenItem[i].sItemInfo.CODE == (sinGF1|sin01)) return TRUE;
 
-						}
 						else{
 							if(!cShop.SellItemToShop(&InvenItem[i])) //아이템을 판다 (비비 꼬여있음)
 								return TRUE;
@@ -4620,31 +4622,12 @@ int cINVENTORY::ThrowInvenItemToField(sITEM *pItem)
 
 				}
 
-			   if(pItem->Class == ITEM_CLASS_POTION ){
-					return TRUE; //포션과 상품권은 팔지 않는다 
-				}
-
-				/*
-				if(pItem->sItemInfo.PotionCount == 1){ //포션이 한개일 경우에는 그냥 판다 
-					cShop.SellItemToShop(pItem);
-					return TRUE;
-
-				}
-				if(pMessageItem){ //인벤토리에서 집은 아이템일경우에만 
-					cMessageBox.ShowMessage2(MESSAGE_SELL_ITEM);
-					pItem->Flag=0; //마우스 아이템 초기화
-					pMessageItem->Flag = 1; //아이템을 집을때 저장해뒀던 포인터로 플랙을 살린다
-					sInven[pMessageItem->ItemPosition-1].ItemIndex = BackUpItemIndex;
-					CheckOverlapItem(pMessageItem,BackUpItemIndex);
-					ReSettingPotion();      //포션공간 체크 
-					CheckWeight();          //무게 보정 
-					ReFormPotionNum();		//포션갯수 보정 
-					if(pMessageItem->ItemPosition) //아이템 포지션이 있었을경우에는 위치를 살려준다 
-						sInven[pMessageItem->ItemPosition-1].ItemIndex = PotionIndex;
-					return TRUE;
-
-				}
-				*/
+                if (pItem->Class == ITEM_CLASS_POTION)
+                {
+                    pMessageItem = pItem;
+                    cMessageBox.ShowMessage2(MESSAGE_SELL_ITEM);
+                    return TRUE;
+                }
 
 				else{
 					if(cShop.CheckHighRankItem(pItem)){ 

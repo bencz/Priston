@@ -6533,7 +6533,13 @@ int STG_AREA::OpenNpc( smTRNAS_PLAYERINFO *lpTransPlayerInfo )
 			lpChar->DistAroundDbl =  dist*dist;
 		}
 
-		lpChar->SetLoadPattern( lpChar->smCharInfo.szModelName );
+        if (!lpChar->SetLoadPattern(lpChar->smCharInfo.szModelName) || !lpChar->smMotionInfo)
+        {
+            Utils_Log(LOG_ERROR, "NPC model could not be loaded: %s (%s)",
+                lpChar->smCharInfo.szModelName, lpChar->smCharInfo.szName);
+            lpChar->Close();
+            return FALSE;
+        }
 		lpChar->lpStage = lpStage;
 
 		if ( lpChar->FindMotionCountFromCode(CHRMOTION_STATE_WALK)==0 ) {
@@ -15831,6 +15837,36 @@ int rsRecvBuyShopItem( rsPLAYINFO *lpPlayInfo  , TRANS_BUY_SHOPITEM *lpTransBuyS
 //상점 아이템 판매
 int rsRecvSellShopItem( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo )
 {
+    if (!lpPlayInfo || !lpTransItemInfo) return FALSE;
+    const auto& item = lpTransItemInfo->Item;
+    if ((item.CODE & sinITEM_MASK1) == (sinPM1 & sinITEM_MASK1))
+    {
+        smTRANS_COMMAND_EX reply{};
+        reply.size = sizeof(reply);
+        reply.code = smTRANSCODE_SHOP_SELLITEM;
+        reply.WParam = item.CODE;
+        reply.LParam = item.ItemHeader.Head;
+        reply.SParam = item.ItemHeader.dwChkSum;
+        reply.LxParam = lpTransItemInfo->z;
+        const int count = lpTransItemInfo->x;
+        const auto total = static_cast<std::int64_t>(item.Price / 5) * count;
+        // Potions are counted by family/size, not ordinary inventory item keys.
+        if (count > 0 && lpTransItemInfo->z > 0 && item.Price >= 0 &&
+            CheckItemForm(&lpTransItemInfo->Item) && rsServerConfig.PotionMonitor &&
+            rsGetServerPotion(lpPlayInfo, item.CODE) >= count &&
+            total <= INT_MAX && total + lpPlayInfo->ServerMoney <= INT_MAX)
+        {
+            rsAddServerPotion(lpPlayInfo, item.CODE, -count);
+            reply.WxParam = count;
+            reply.EParam = static_cast<int>(total);
+            lpPlayInfo->AddServerMoney(reply.EParam, WHERE_SELL_ITEM);
+            lpPlayInfo->UnsaveMoney = lpTransItemInfo->y - reply.EParam;
+        }
+        if (lpPlayInfo->lpsmSock)
+            lpPlayInfo->lpsmSock->Send2(reinterpret_cast<char*>(&reply), reply.size, TRUE);
+        return reply.WxParam > 0;
+    }
+
 	smTRANS_COMMAND		smTransCommand;
 	smTRANS_COMMAND_EX	smTransCommandEx;
 
@@ -15840,7 +15876,7 @@ int rsRecvSellShopItem( rsPLAYINFO *lpPlayInfo , TRANS_ITEMINFO *lpTransItemInfo
 	int	  PriceDiv;
 
 
-	if ( (lpTransItemInfo->Item.CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) || lpTransItemInfo->Item.CODE==(sinGF1|sin01) ) {
+	if ( lpTransItemInfo->Item.CODE==(sinGF1|sin01) ) {
 		//물약은 팔수 없도록
 		return FALSE;
 	}

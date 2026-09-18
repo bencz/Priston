@@ -95,6 +95,16 @@ namespace Render
 			unsigned int bpp = U16(info + 14);
 			unsigned int compression = U32(info + 16);
 			unsigned int clrUsed = U32(info + 32);
+			// Some release A8 files leave bfOffBits zero. Their uncompressed
+			// pixels follow the DIB and palette; never infer over a nonzero offset.
+			if (legacy && dataOffset == 0)
+			{
+				const std::uint64_t paletteBytes = bpp == 8 ? 4ull * (clrUsed ? clrUsed : 256) : 0;
+				const std::uint64_t inferred = 14ull + headerSize + paletteBytes;
+				if (inferred > bytes.size() || inferred > std::numeric_limits<unsigned int>::max())
+					return false;
+				dataOffset = static_cast<unsigned int>(inferred);
+			}
 			if(headerSize < 40 || width <= 0 || height == 0 || compression != 0)
 				return false;
 			if(bpp != 8 && bpp != 24 && bpp != 32)

@@ -11,7 +11,10 @@
 
 extern CRITICAL_SECTION cSendingSection;
 extern DWORD dwBuyItemServerTime;
+int InitPacketSendQue();
+int ClosePacketSendQue();
 int rsRecvBuyShopItem(rsPLAYINFO*, TRANS_BUY_SHOPITEM*);
+int rsRecvSellShopItem(rsPLAYINFO*, TRANS_ITEMINFO*);
 
 namespace
 {
@@ -19,6 +22,8 @@ void Require(bool ok, const char* message) { if (!ok) throw std::runtime_error(m
 void ResetQueue(smWINSOCK& socket)
 {
     // Capture the real transport's output queue without a network thread.
+    ClearPacketSendQue(&socket);
+    socket.PacketSendQueCnt = 0;
     socket.sock = 1;
     socket.acc_sin = {};
     socket.hSendThread = nullptr;
@@ -52,11 +57,94 @@ TRANS_BUY_SHOPITEM Purchase(DWORD code, int count)
     ReformItem(&request.sItem.sItemInfo);
     return request;
 }
+template<class T> T Packet(smWINSOCK& socket)
+{
+    Require(socket.smSendState.NewData, "Missing sale packet");
+    BYTE decoded[smSOCKBUFF_SIZE]{};
+    DecodePacket2(reinterpret_cast<BYTE*>(socket.smSendState.Buff), decoded, socket.bEncXor);
+    T packet{};
+    std::memcpy(&packet, decoded, sizeof(packet));
+    Require(packet.size == sizeof(packet), "Wrong sale packet size");
+    return packet;
+}
+
+void Sales(smWINSOCK& socket, rsPLAYINFO& player)
+{
+    BuyItemServerFlag = 0;
+    sinChar->Level = 50;
+    sinChar->ChangeJob = 3;
+    auto& item = cInvenTory.InvenItem[0];
+    for (DWORD family : {sinPL1, sinPM1, sinPS1})
+    {
+        item = Purchase(family | sin01, 50).sItem;
+        item.Flag = 1;
+        item.SellPrice = 100;
+        item.sItemInfo.PotionCount = 50;
+        ReformItem(&item.sItemInfo);
+        player.ServerMoney = sinChar->Money = 1000;
+        const int index = family == sinPL1 ? 0 : family == sinPM1 ? 1 : 2;
+        player.ServerPotion[index][0] = 50;
+        for (int count : {1, 2, 47})
+        {
+            const int before = item.sItemInfo.PotionCount;
+            const int money = sinChar->Money;
+            ResetQueue(socket);
+            pMessageItem = &item;
+            sMessageBox2[MESSAGE_SELL_ITEM].Count = count;
+            Require(cMessageBox.CheckOkMessageBox(MESSAGE_SELL_ITEM), "Sale dialog failed");
+            Require(cShop.HasPendingPotionSale() && item.Flag && item.sItemInfo.PotionCount == before &&
+                sinChar->Money == money, "Sale changed the stack before server acknowledgment");
+            auto request = Packet<TRANS_ITEMINFO>(socket);
+            Require(request.x == count && request.Item.CODE == item.CODE, "Wrong sale quantity/item");
+            ResetQueue(socket);
+            Require(rsRecvSellShopItem(&player, &request), "Valid potion sale rejected");
+            const auto reply = Packet<smTRANS_COMMAND_EX>(socket);
+            Require(reply.WxParam == count && reply.EParam == count * 100, "Wrong sale price/count");
+            Require(cShop.RecvPotionSale(reply), "Client rejected valid sale acknowledgment");
+            Require(!cShop.HasPendingPotionSale() && item.sItemInfo.PotionCount == before - count &&
+                player.ServerPotion[index][0] == before - count &&
+                sinChar->Money == money + count * 100 && player.ServerMoney == sinChar->Money,
+                "Sale desynchronized quantity or money");
+            Require(!cShop.RecvPotionSale(reply) && sinChar->Money == player.ServerMoney, "Duplicate sale credited gold twice");
+        }
+        Require(!item.Flag, "Whole-stack sale left an item behind");
+    }
+    item = Purchase(sinPM1 | sin01, 2).sItem;
+    item.Flag = 1;
+    item.SellPrice = 100;
+    item.sItemInfo.PotionCount = 2;
+    ReformItem(&item.sItemInfo);
+    player.ServerPotion[1][0] = 0;
+    const int beforeMoney = sinChar->Money;
+    ResetQueue(socket);
+    Require(cShop.SellItemToShop(&item, 2), "Could not send rejection fixture");
+    auto request = Packet<TRANS_ITEMINFO>(socket);
+    ResetQueue(socket);
+    Require(!rsRecvSellShopItem(&player, &request), "Server sold potions the player did not own");
+    const auto rejection = Packet<smTRANS_COMMAND_EX>(socket);
+    auto unrelated = rejection;
+    ++unrelated.LxParam;
+    Require(!cShop.RecvPotionSale(unrelated) && cShop.HasPendingPotionSale(), "Unrelated acknowledgment released pending sale");
+    Require(!cShop.RecvPotionSale(rejection) && !cShop.HasPendingPotionSale() && item.Flag &&
+        item.sItemInfo.PotionCount == 2 && sinChar->Money == beforeMoney, "Rejected sale lost items or money");
+    for (int count : {0, -1, INT_MAX})
+    {
+        ResetQueue(socket);
+        request.x = count;
+        Require(!rsRecvSellShopItem(&player, &request) && Packet<smTRANS_COMMAND_EX>(socket).WxParam == 0,
+            "Invalid sale quantity accepted");
+    }
+    smWsockDataServer = nullptr;
+    Require(!cShop.SellItemToShop(&item, 1) && !cShop.HasPendingPotionSale() && item.sItemInfo.PotionCount == 2,
+        "Failed send lost the stack or locked the inventory");
+    smWsockDataServer = &socket;
+}
 }
 
 int RunShopPurchaseTests()
 {
     InitializeCriticalSection(&cSendingSection);
+    InitPacketSendQue();
     smTransThreadMode = 0;
     auto socket = std::make_unique<smWINSOCK>();
     auto player = std::make_unique<rsPLAYINFO>();
@@ -110,10 +198,13 @@ int RunShopPurchaseTests()
     smWsockDataServer = socket.get();
     Require(cShop.SendBuyItemToServer(&request.sItem, 2) && BuyItemServerFlag, "Next purchase stayed blocked");
     Require(Reply(*socket).ItemCount == 2, "Client sent the wrong quantity");
+    Sales(*socket, *player);
     smWsockDataServer = nullptr;
     lpCurPlayer = nullptr;
     sinChar = nullptr;
     DeleteCriticalSection(&cSendingSection);
-    std::cout << "Shop quantities, normal-mode mana, rejection acknowledgment and retry passed.\n";
+    ClearPacketSendQue(socket.get());
+    ClosePacketSendQue();
+    std::cout << "Shop purchases, potion sales, quantities, acknowledgments and rejection preservation passed.\n";
     return 0;
 }

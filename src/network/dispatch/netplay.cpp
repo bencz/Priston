@@ -3432,6 +3432,12 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			break;
 
 		case smTRANSCODE_SHOP_SELLITEM:
+            if (((smTRANS_COMMAND*)pData->Buff)->size == sizeof(smTRANS_COMMAND_EX))
+            {
+                cShop.RecvPotionSale(*reinterpret_cast<smTRANS_COMMAND_EX*>(pData->Buff));
+                break;
+            }
+
 			//아이템 판 대금 받음
 			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
 

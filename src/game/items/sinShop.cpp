@@ -6,6 +6,8 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "app/sinLinkHeader.h"
+#include <climits>
+#include <cstdint>
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/clan_Enti.h"
 #include "game/social/chat/CurseFilter.h"		//IsCurse 함수(해외)
@@ -109,6 +111,7 @@ cSHOP::~cSHOP()
 *-----------------------------------------------------------------------------*/	
 void cSHOP::Init()
 {
+    potionSale = {};
 	//MatShop[0] =  CreateTextureMaterial( "Image\\SinImage\\Shopall\\Shop-1.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	//MatShop[1] =  CreateTextureMaterial( "Image\\SinImage\\Shopall\\Trade-2.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	//MatShop[2] =  CreateTextureMaterial( "Image\\SinImage\\Shopall\\Warehouse-2.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
@@ -1437,7 +1440,7 @@ int cSHOP::GetShopItemXY(sITEM *pItem)
 //아이템을 서버에서 산다 
 int cSHOP::SendBuyItemToServer(sITEM *pItem , int ItemCount )
 {
-	if (!pItem || ItemCount <= 0 || BuyItemServerFlag) return FALSE;
+	if (!pItem || ItemCount <= 0 || BuyItemServerFlag || HasPendingPotionSale()) return FALSE;
 	if(!cInvenTory.CheckSetEmptyArea(pItem)){ 
 		cMessageBox.ShowMessage(MESSAGE_OVER_SPACE); //공간 초과  
 		return FALSE;
@@ -1561,8 +1564,73 @@ int cSHOP::RecvBuyItemToServer(sITEM *pItem ,int ItemCount )
 
 
 //상점에 아이템을 판다 
+int cSHOP::BeginPotionSale(sITEM* item, int count)
+{
+    // Keep the stack in its slot until the server acknowledges. Inventory
+    // input is locked for this round trip; an in-flight potion use must finish.
+    if (BuyItemServerFlag || (pUsePotion && pUsePotion->Flag)) return FALSE;
+    if (!smWsockDataServer) return FALSE;
+    TRANS_ITEMINFO request{};
+    request.size = sizeof(request);
+    request.code = smTRANSCODE_SHOP_SELLITEM;
+    request.Item = item->sItemInfo;
+    request.x = count;
+    request.y = sinChar->Money;
+    potionSaleSerial = (potionSaleSerial + 1) & INT_MAX;
+    if (!potionSaleSerial) ++potionSaleSerial;
+    request.z = static_cast<int>(potionSaleSerial);
+    potionSale = {item, item->sItemInfo.CODE, item->sItemInfo.ItemHeader.Head,
+        item->sItemInfo.ItemHeader.dwChkSum, count, request.z};
+    if (smWsockDataServer->Send2(reinterpret_cast<char*>(&request), request.size, TRUE)) return TRUE;
+    potionSale = {};
+    cMessageBox.ShowMessageEvent("The sale could not be completed. Please try again.");
+    return FALSE;
+}
+
+int cSHOP::RecvPotionSale(const smTRANS_COMMAND_EX& reply)
+{
+    if (!HasPendingPotionSale() || reply.LxParam != potionSale.serial ||
+        static_cast<DWORD>(reply.WParam) != potionSale.code ||
+        static_cast<DWORD>(reply.LParam) != potionSale.head ||
+        static_cast<DWORD>(reply.SParam) != potionSale.checksum) return FALSE;
+    const auto pending = potionSale;
+    potionSale = {};
+    auto* item = pending.item;
+    if (reply.WxParam != pending.count || reply.EParam < 0)
+    {
+        cMessageBox.ShowMessageEvent("The sale could not be completed. Please try again.");
+        return FALSE;
+    }
+    if (!item->Flag || item->sItemInfo.CODE != pending.code ||
+        item->sItemInfo.ItemHeader.Head != pending.head ||
+        item->sItemInfo.ItemHeader.dwChkSum != pending.checksum ||
+        item->sItemInfo.PotionCount < pending.count) return FALSE;
+    ComparePotion();
+    CheckCharForm();
+    item->sItemInfo.PotionCount -= pending.count;
+    if (!item->sItemInfo.PotionCount)
+    {
+        item->Flag = 0;
+        if (item->ItemPosition > 0 && item->ItemPosition <= INVENTORY_MAX_POS)
+            sInven[item->ItemPosition - 1].ItemIndex = 0;
+    }
+    sinPlusMoney(reply.EParam);
+    ReformCharForm();
+    AddInvenMoney(reply.EParam);
+    cInvenTory.ReFormInvenItem();
+    cInvenTory.ReFormPotionNum();
+    cInvenTory.CheckWeight();
+    ResetPotion();
+    ResetInvenItemCode();
+    sinPlaySound(item->SoundIndex);
+    return TRUE;
+}
+
 int cSHOP::SellItemToShop(sITEM *pItem,int ItemCount)
 {
+    if (!pItem || ItemCount <= 0 || HasPendingPotionSale()) return FALSE;
+    if (pItem->Class == ITEM_CLASS_POTION && ItemCount > pItem->sItemInfo.PotionCount) return FALSE;
+    if (pItem->SellPrice < 0 || static_cast<std::int64_t>(pItem->SellPrice) * ItemCount + sinChar->Money > INT_MAX) return FALSE;
 
 	////////////////////////// 치트된 아이템이면 돈을 깍는다 
 	if(!CheckItemForm(&pItem->sItemInfo)){ 
@@ -1638,6 +1706,8 @@ int cSHOP::SellItemToShop(sITEM *pItem,int ItemCount)
 */
 
 	//투핸드 무기체크 
+    if (pItem->Class == ITEM_CLASS_POTION) return BeginPotionSale(pItem, ItemCount);
+
 	if(pItem->Class == ITEM_CLASS_WEAPON_TWO && CursorClass == SIN_CURSOR_SELL) //커서로 아이템을 팔경우에만해당
 		cInvenTory.PickUpTwoHandItem(pItem);
 
