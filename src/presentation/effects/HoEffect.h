@@ -1,6 +1,8 @@
 #ifndef _HO_EFFECT_
 #define _HO_EFFECT_
 
+#include "game/skills/CompanionSkills.h"
+
 //Effect Object들의 기본 클래스..
 #define		CLASS_NONE						10000
 #define		CLASS_PRIMITIVE_BILLBOARD		20000
@@ -450,6 +452,9 @@ public:
 enum {FALCON_GATE_START, FALCON_START, FALCON_KEEP_ON, FALCON_ATTACK, FALCON_TURN_START, FALCON_TURN_PROCESS, FALCON_TURN_END};
 class HoEffectPatFalcon : public HoEffectPat
 {
+private:
+	Priston::Game::FalconTiming timing_;
+
 public:
 	HoEffectPatFalcon();
 	~HoEffectPatFalcon();

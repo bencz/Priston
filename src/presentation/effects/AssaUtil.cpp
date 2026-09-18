@@ -91,6 +91,21 @@ struct cASSARES
 };
 
 
+namespace
+{
+bool PrepareAssaMesh(cASSARES &resource)
+{
+    auto *mesh = static_cast<smPAT3D *>(resource.res);
+    if (!mesh)
+        return false;
+    mesh->ZeroNormals();
+    resource.LoadFlag = TRUE;
+    if (mesh->smMaterialGroup)
+        mesh->smMaterialGroup->ReadTextures();
+    return true;
+}
+}
+
 cASSARES AssaRes[MAX_RES_BUFFER];
 int		 AssaResCount;
 
@@ -283,11 +298,8 @@ void LoadResFile(char *path, bool aseExistFlag)
 								
 								//피지크에 모델을 세팅한다.
 								AssaRes[AssaResCount].res = (void *)smASE_Read( AssaRes[AssaResCount].resFullName);
-								((smPAT3D *)AssaRes[AssaResCount].res)->ZeroNormals();
 								smASE_SetPhysique(NULL);
-
-								AssaRes[AssaResCount].LoadFlag = TRUE;
-								((smPAT3D *)AssaRes[AssaResCount].res)->smMaterialGroup->ReadTextures();
+								PrepareAssaMesh(AssaRes[AssaResCount]);
 							}
 						}
 
@@ -308,9 +320,7 @@ void LoadResFile(char *path, bool aseExistFlag)
 								smASE_SetPhysique(NULL);
 								AssaRes[AssaResCount].res = (void *)smASE_Read(AssaRes[AssaResCount].resFullName);
 								
-								((smPAT3D *)AssaRes[AssaResCount].res)->ZeroNormals();
-								AssaRes[AssaResCount].LoadFlag = TRUE;
-								((smPAT3D *)AssaRes[AssaResCount].res)->smMaterialGroup->ReadTextures();
+								PrepareAssaMesh(AssaRes[AssaResCount]);
 							}	
 						}
 #endif
@@ -399,13 +409,11 @@ void *AssaSearchRes(char *resName, int blendType)
 				{
 					smASE_SetPhysique(NULL);
 					AssaRes[index].res = (void *)smASE_Read(AssaRes[index].resFullName);
-					
-					((smPAT3D *)AssaRes[index].res)->ZeroNormals();
-					AssaRes[index].LoadFlag = TRUE;
-					((smPAT3D *)AssaRes[index].res)->smMaterialGroup->ReadTextures();
+					if (!PrepareAssaMesh(AssaRes[index])) return nullptr;
 					//ReadTextures();
 				}
 
+				if (!AssaRes[index].res) return nullptr;
 				if(((smPAT3D *)AssaRes[index].res)->smMaterialGroup){ //메트리얼이 있을겨우에만 블렌드 셋팅
 					int matCount = ((smPAT3D *)AssaRes[index].res)->smMaterialGroup->MaterialCount;
 					for(int i = 0; i< matCount; i++)
@@ -432,15 +440,13 @@ void *AssaSearchRes(char *resName, int blendType)
 						
 						//피지크에 모델을 세팅한다.
 						AssaRes[index].res = (void *)smASE_Read( AssaRes[index].resFullName);
-						((smPAT3D *)AssaRes[index].res)->ZeroNormals();
 						smASE_SetPhysique(NULL);
-
-						AssaRes[index].LoadFlag = TRUE;
-						((smPAT3D *)AssaRes[index].res)->smMaterialGroup->ReadTextures();
+						if (!PrepareAssaMesh(AssaRes[index])) return nullptr;
 						//ReadTextures();
 					}
 				}
 					
+				if (!AssaRes[index].res) return nullptr;
 				if(((smPAT3D *)AssaRes[index].res)->smMaterialGroup){ //메트리얼이 있을경우에만 블렌드 셋팅
 					int matCount = ((smPAT3D *)AssaRes[index].res)->smMaterialGroup->MaterialCount;
 					for(int i = 0; i< matCount; i++)
@@ -451,6 +457,7 @@ void *AssaSearchRes(char *resName, int blendType)
 			}
 			else if(AssaRes[index].type == TYPE_BONE_ANI)
 			{
+				if (index == 0) return nullptr;
 				if(AssaRes[index-1].LoadFlag == FALSE)
 				{
 						

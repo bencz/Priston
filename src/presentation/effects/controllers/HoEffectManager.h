@@ -1,10 +1,11 @@
-#ifndef _H0_EFFECT_MANAGER_
+#ifndef _HO_EFFECT_MANAGER_
 #define _HO_EFFECT_MANAGER_
 
 #include "smLib3d/smd3d.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "presentation/effects/controllers/HoEffectController.h"
+#include "game/skills/CompanionSkills.h"
 #include <vector>
 #include <string>
 
@@ -220,7 +221,7 @@ private:
 	bool	m_bMyCharacterFlag;
 	
 	smPAT3D	*m_pMesh;         //¸Þ½Ã Pointer
-	smOBJ3D *m_pObj[3];       //Object Pointer
+	smOBJ3D *m_pObj[3]{};       //Object Pointer
 	
 	int		m_ParticleID[3];  //Particle3°³
 	float   m_fElapsedTime;   
@@ -239,7 +240,7 @@ public:
 									 m_fAttackTime(0.f),
 									 m_fAttackTimeCount(0.f)
 									 { 
-										 memset(m_pObj, 0, 4*3); 
+
 										 m_ParticleID[0] = -1;
 										 m_ParticleID[1] = -1;
 										 m_ParticleID[2] = -1;
@@ -335,7 +336,7 @@ private:
 	smCHAR      *m_AttackMonster;
 
 	bool		m_bHandEffectFlag;
-	bool		m_bHitEffectFlag;
+	Priston::Game::CompanionHitEvent m_AttackHit;
 	int			m_HandParticleNum;
 
 	point3		m_CurrentPos;
@@ -355,7 +356,6 @@ public:
 							m_fAttackTimeCount(0.f),
 							m_AttackMonster(NULL),
 							m_bHandEffectFlag(false),
-							m_bHitEffectFlag(false),
 							m_HandParticleNum(-1)
 							{SetState(MUSPEL_SPAWN);};
 	~HoEffectType_MusPel() {};

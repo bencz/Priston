@@ -1159,54 +1159,7 @@ smCHAR *FindDeadPartyUser()
 	return lpChar;
 }
 
-//최근접 몬스터를 찾는다
-smCHAR *FindNearMonster( smCHAR *lpCurChar )
-{
-	int cnt;
-	smCHAR *lpChar;
-	int dist,x,y,z;
-	int	NearDist;
 
-	lpChar = 0;
-	NearDist = 300*300;
-
-	if ( !lpCurChar ) return NULL;
-
-	if ( lpCurChar!=lpCurPlayer ) {
-		x = (lpCurChar->pX-lpCurPlayer->pX)>>FLOATNS;
-		y = (lpCurChar->pY-lpCurPlayer->pY)>>FLOATNS;
-		z = (lpCurChar->pZ-lpCurPlayer->pZ)>>FLOATNS;
-
-		dist = x*x+z*z+y*y;
-		if ( dist<NearDist ) {
-			if ( !lpCurChar->smCharInfo.ClassClan || lpCurChar->smCharInfo.ClassClan!=lpCurPlayer->smCharInfo.ClassClan ) {
-				lpChar = lpCurPlayer;
-				NearDist = dist;
-			}
-		}
-	}
-
-	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
-		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_ENEMY && lpCurChar!=&chrOtherPlayer[cnt] ) {
-			if (chrOtherPlayer[cnt].smCharInfo.Brood!=smCHAR_MONSTER_USER && chrOtherPlayer[cnt].smCharInfo.Life[0]>0 &&
-				(!chrOtherPlayer[cnt].smCharInfo.ClassClan || chrOtherPlayer[cnt].smCharInfo.ClassClan!=lpCurChar->smCharInfo.ClassClan ) ) 
-			{	
-				x = (lpCurChar->pX-chrOtherPlayer[cnt].pX)>>FLOATNS;
-				y = (lpCurChar->pY-chrOtherPlayer[cnt].pY)>>FLOATNS;
-				z = (lpCurChar->pZ-chrOtherPlayer[cnt].pZ)>>FLOATNS;
-
-				dist = x*x+z*z+y*y;
-
-				if ( dist<NearDist ) {
-					lpChar = &chrOtherPlayer[cnt];
-					NearDist = dist;
-				}
-			}
-		}
-	}
-
-	return lpChar;
-}
 
 //빈 플레이어를 찾는다
 smCHAR *FindEmptyChar()
@@ -11155,103 +11108,14 @@ int FiltQuestItem( TRANS_ITEMINFO	*lpTransItemInfo , DWORD dwPacketCode )
 
 
 //모듈검사 하여 서버로 보내기
-//팔곤 데미지 보내기
-int SendFalconDamage( smCHAR *lpChar )
-{
-	DWORD point;
-	int cnt;
-
-	if ( lpChar==lpCurPlayer && lpChar->chrAttackTarget ) {
-		point = (SkillFalconPoint + 1) << 8;
-		point |= SKILL_PLAY_FALCON;
-		cnt = dm_SendTransDamage( lpChar->chrAttackTarget  , 0,0 , 0, 0, point , FALSE );
-		DamageExp( lpChar->chrAttackTarget , cnt );
-		return cnt;
-	}
-	return NULL;
-}
-
-//댄싱소드 데미지 보내기
-int SendDancingSwordDamage( smCHAR *lpChar )
-{
-	DWORD point;
-	int cnt;
-	int wpDamage[2];
-
-	if ( lpChar ) {
-
-		wpDamage[0] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0];
-		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
-
-		point = 1<<8;
-		point |= SKILL_PLAY_DANCING_SWORD;
-		cnt = dm_SendTransDamage( lpChar  , wpDamage[0],wpDamage[1] , 0, 0, point , FALSE );
-		DamageExp( lpChar , cnt );
-
-		if ( (rand()%2)==0 ) 
-			SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD_ATK1 , lpChar->pX,lpChar->pY,lpChar->pZ );
-		else
-			SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD_ATK2 , lpChar->pX,lpChar->pY,lpChar->pZ );
-
-		return cnt;
-	}
-	return FALSE;
-}
 
 
-//메그네틱 스피어 데미지 보내기
-int SendMegneticSphereDamage( smCHAR *lpChar )
-{
-	DWORD point;
-	int cnt;
-	int wpDamage[2];
 
-	if ( lpChar ) {
 
-		wpDamage[0] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0];
-		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
 
-		point = 1<<8;
-		point |= SKILL_PLAY_MAGNETIC_SPHERE;
-		cnt = dm_SendTransDamage( lpChar  , wpDamage[0],wpDamage[1] , 0, 0, point , FALSE );
-		DamageExp( lpChar , cnt );
 
-		if ( (rand()%2)==0 ) 
-			SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD_ATK1 , lpChar->pX,lpChar->pY,lpChar->pZ );
-		else
-			SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD_ATK2 , lpChar->pX,lpChar->pY,lpChar->pZ );
 
-		return cnt;
-	}
-	return FALSE;
-}
 
-//머스펠 데미지 보내기
-int SendMuspellDamage( smCHAR *lpChar )
-{
-	DWORD point;
-	int cnt;
-	int wpDamage[2];
-
-	if ( lpChar ) {
-
-		wpDamage[0] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[0];
-		wpDamage[1] = cInvenTory.InvenItem[ sInven[0].ItemIndex-1 ].sItemInfo.Damage[1];
-
-		point = 1<<8;
-		point |= SKILL_PLAY_SUMMON_MUSPELL;
-		cnt = dm_SendTransDamage( lpChar  , wpDamage[0],wpDamage[1] , 0, 0, point , FALSE );
-		DamageExp( lpChar , cnt );
-
-		if ( (rand()%2)==0 ) 
-			SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD_ATK1 , lpChar->pX,lpChar->pY,lpChar->pZ );
-		else
-			SkillPlaySound( SKILL_SOUND_SKILL_DANCING_SWORD_ATK2 , lpChar->pX,lpChar->pY,lpChar->pZ );
-
-		return cnt;
-	}
-	return FALSE;
-}
 
 
 

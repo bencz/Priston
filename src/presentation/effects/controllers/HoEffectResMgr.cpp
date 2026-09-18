@@ -54,7 +54,8 @@ bool HoEffectResMesh::LoadingRes(const std::string &meshName)
         return false;
 
     m_Mesh->ZeroNormals();
-    m_Mesh->smMaterialGroup->ReadTextures();
+    if (m_Mesh->smMaterialGroup)
+        m_Mesh->smMaterialGroup->ReadTextures();
 
     if(m_Mesh->smMaterialGroup)
     {
@@ -93,8 +94,12 @@ bool HoEffectResMesh::LoadingRes(const std::string &meshName, const std::string 
 	smASE_SetPhysique(m_Bone);
 
     m_Mesh = smASE_Read(tempBuffer1);
+    smASE_SetPhysique(NULL);
+    if (!m_Mesh)
+        return false;
     m_Mesh->ZeroNormals();
-    m_Mesh->smMaterialGroup->ReadTextures();
+    if (m_Mesh->smMaterialGroup)
+        m_Mesh->smMaterialGroup->ReadTextures();
 
     if(m_Mesh->smMaterialGroup)
     {

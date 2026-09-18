@@ -4563,6 +4563,11 @@ void AssaSkill3SpiritElemental::Main()
 
 AssaSkill3DancingSword::AssaSkill3DancingSword()
 {
+	pChar = nullptr;
+	EndFlag = FALSE;
+	AttackTime = 5 * 70;
+	AttackMonster = nullptr;
+	ObjBip4 = nullptr;
 	PatMesh = NULL;
 	CurrentFrame = 0;
 	MyCharacterFlag = FALSE;
@@ -4609,16 +4614,12 @@ void AssaSkill3DancingSword::Start(smCHAR *character,int type, int liveCount, in
  	PatMesh = (smPAT3D *)AssaSearchRes("mg3_danceSd40_110_125.ASE", SMMAT_BLEND_LAMP);
 
 	
- 	ObjBip1 = PatMesh->GetObjectFromName("bip 02");
-	ObjBip2 = PatMesh->GetObjectFromName("bip 03");
-	ObjBip3 = PatMesh->GetObjectFromName("bip 04");
-	ObjBip4 = PatMesh->GetObjectFromName("bip 05");
-
-	if(PatMesh == NULL)
+	if (PatMesh)
 	{
-		Max_Time = 0;
-		Time = 0;
-		return;
+		ObjBip1 = PatMesh->GetObjectFromName("bip 02");
+		ObjBip2 = PatMesh->GetObjectFromName("bip 03");
+		ObjBip3 = PatMesh->GetObjectFromName("bip 04");
+		ObjBip4 = PatMesh->GetObjectFromName("bip 05");
 	}
 	Angle.x = 0;
    	Angle.y = (-character->Angle.y+ANGLE_180)&ANGCLIP;
@@ -4704,13 +4705,8 @@ void AssaSkill3DancingSword::Start(smCHAR *character,int type, int liveCount, in
 
 void AssaSkill3DancingSword::Draw(POINT3D *pPosi , POINT3D *pAngle)
 {
-	if(PatMesh == NULL || EndFlag == TRUE || pChar->FlagShow == 0)
+	if (!PatMesh || EndFlag || !pChar || !pChar->FlagShow)
 		return;
-	if(pChar)
-	{
-		if(pChar->FlagShow == 0)
-			return;
-	}
 
 	PatMesh->Frame = CurrentFrame;
 	POINT3D curPosi;
@@ -4726,12 +4722,6 @@ void AssaSkill3DancingSword::Draw(POINT3D *pPosi , POINT3D *pAngle)
 
 void AssaSkill3DancingSword::Main()
 {
-  	if(PatMesh == NULL)
-	{
-		Time = Max_Time;
-		return;
-	}
-	
  	if(EndFlag)
 	{
 		if(!g_NewParticleMgr.GetRunning(ParticleID1))
@@ -4750,6 +4740,34 @@ void AssaSkill3DancingSword::Main()
 			pChar = lpCurPlayer;
 	}
 	
+	if (!pChar)
+	{
+		Time = Max_Time;
+		return;
+	}
+
+	if(EndFlag == FALSE)
+	{
+		if(Time > Max_Time-140 ||
+		(!MyCharacterFlag && pChar->Flag == 0) ||
+		(!pChar->MotionInfo || pChar->MotionInfo->State == CHRMOTION_STATE_DEAD) ||
+
+		(pChar->OnStageField>=0 && StageField[ pChar->OnStageField ]->State == FIELD_STATE_VILLAGE) )
+		{
+			Time = Max_Time-140;
+			if(ParticleID1 != -1)
+				g_NewParticleMgr.SetStop(ParticleID1);
+			if(ParticleID2 != -1)
+				g_NewParticleMgr.SetStop(ParticleID2);
+			if(ParticleID3 != -1)
+				g_NewParticleMgr.SetStop(ParticleID3);
+			if(ParticleID4 != -1)
+				g_NewParticleMgr.SetStop(ParticleID4);
+
+			EndFlag = TRUE;
+		}
+	}
+
 	if(pChar)
 	{
 		g_NewParticleMgr.SetRendering(ParticleID1, pChar->FlagShow);
@@ -4843,14 +4861,15 @@ void AssaSkill3DancingSword::Main()
 
  	if(State == DANCING_ATTACK_START2)
 	{
-		smMATRIX *mWorld;
-		AnimObjectTree( ObjBip2, CurrentFrame, 0, Angle.y, 0);
-		mWorld = &ObjBip1->mWorld;
-		
-		POINT3D attackCurrent;
-		attackCurrent.x = (Posi.x+mWorld->_41);
-		attackCurrent.y = (Posi.y+mWorld->_43);
-		attackCurrent.z = (Posi.z+mWorld->_42);
+		POINT3D attackCurrent = Posi;
+		if (ObjBip1 && ObjBip2)
+		{
+			AnimObjectTree(ObjBip2, CurrentFrame, 0, Angle.y, 0);
+			const smMATRIX &mWorld = ObjBip1->mWorld;
+			attackCurrent.x += mWorld._41;
+			attackCurrent.y += mWorld._43;
+			attackCurrent.z += mWorld._42;
+		}
 		
 		GetRadian3D( attackCurrent.x, attackCurrent.y, attackCurrent.z, AttackDest.x, AttackDest.y, AttackDest.z);
 		AttackAngle.x = GeoResult_X;
@@ -4879,9 +4898,9 @@ void AssaSkill3DancingSword::Main()
   		if((length-20*fONE) > DetectionLength)
 		{
 			State = DANCING_ATTACK_HIT;
-			if(Type == 0)
+			if(PatMesh && Type == 0)
 				AssaParticle_FireHit1(&AttackDest);
-			else if(Type == 1)
+			else if(PatMesh && Type == 1)
 				AssaParticle_IceHit1(&AttackDest);
 		}
 	}
@@ -4961,27 +4980,7 @@ void AssaSkill3DancingSword::Main()
 		}
 	}
 
-	if(EndFlag == FALSE)
-	{
-		if(Time > Max_Time-140 ||
-		(!MyCharacterFlag && pChar->Flag == 0) ||
-		(!pChar->MotionInfo || pChar->MotionInfo->State == CHRMOTION_STATE_DEAD) ||
-		
-		(pChar->OnStageField>=0 && StageField[ pChar->OnStageField ]->State == FIELD_STATE_VILLAGE) )
-		{
- 			Time = Max_Time-140;
-			if(ParticleID1 != -1)
-				g_NewParticleMgr.SetStop(ParticleID1);
-			if(ParticleID2 != -1)
-				g_NewParticleMgr.SetStop(ParticleID2);
-			if(ParticleID3 != -1)
-				g_NewParticleMgr.SetStop(ParticleID3);
-			if(ParticleID4 != -1)
-				g_NewParticleMgr.SetStop(ParticleID4);
-			
-			EndFlag = TRUE;
-		}
-	}
+
 }
 
 

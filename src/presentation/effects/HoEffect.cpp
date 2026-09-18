@@ -2268,6 +2268,8 @@ int HoEffectPatHawk::StartAni(int x, int y, int z,
 HoEffectPatFalcon::HoEffectPatFalcon()
 {
 	
+	Character = nullptr;
+	ObjBip = nullptr;
 	ParticleGlowID = -1;
 	ParticleStarID = -1;
 }
@@ -2280,6 +2282,8 @@ HoEffectPatFalcon::~HoEffectPatFalcon()
 
 int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *patAni, smCHAR *character, int liveCount)
 {
+	if (!character)
+		return FALSE;
 	if(character != NULL)
 	{
 		Character = character;	
@@ -2293,6 +2297,7 @@ int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int
 		return FALSE;
 
 	HoEffectPat::Init();
+	timing_ = {};
 	PatObj = patAni;
 
 	//종료 시간 계산
@@ -2327,7 +2332,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	
 	StartFlag = TRUE;
 	CurrentFrame = 0;
-	PatObj->Frame = CurrentFrame;
+	if (PatObj) PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = angleY;
@@ -2336,7 +2341,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	BlendStep = -255;
 	
 	WorkState = FALCON_GATE_START;
-	ObjBip = patBone->GetObjectFromName("Bip01");
+	ObjBip = patBone ? patBone->GetObjectFromName("Bip01") : nullptr;
 	
 	WorldX = (float)(Character->pX);
 	WorldY = (float)(Character->pY+20000);
@@ -2365,6 +2370,8 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 
 int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *patAni, smCHAR *character , int SkillPoint )
 {
+	if (!character)
+		return FALSE;
 	
  	if(character != NULL)
 	{
@@ -2379,6 +2386,7 @@ int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int
 		return FALSE;
 
 	HoEffectPat::Init();
+	timing_ = {};
 	PatObj = patAni;
 
 	//종료 시간 계산
@@ -2413,7 +2421,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	
 	StartFlag = TRUE;
 	CurrentFrame = 0;
-	PatObj->Frame = CurrentFrame;
+	if (PatObj) PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = angleY;
@@ -2422,7 +2430,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	BlendStep = -255;
 	
 	WorkState = FALCON_GATE_START;
-	ObjBip = patBone->GetObjectFromName("Bip01");
+	ObjBip = patBone ? patBone->GetObjectFromName("Bip01") : nullptr;
 	
 	WorldX = (float)(Character->pX);
 	WorldY = (float)(Character->pY+20000);
@@ -2450,32 +2458,34 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 
 int HoEffectPatFalcon::Main()
 {
+	smMATRIX missingBoneTransform{};
+	if (!Character || Character->HoSkillCode != SkillCode ||
+		(Character->OnStageField >= 0 && StageField[Character->OnStageField]->State == FIELD_STATE_VILLAGE))
+		StartFlag = FALSE;
 	if(StartFlag)
 	{
  		if(Character != NULL)
 		{
 			if(WorkState == FALCON_GATE_START)
 			{
-				static int delayCount = 0;
+
 				if(CurrentFrame == 0)
 				{
 					CurrentFrame = 159;
 					smMATRIX *mWorld;
-					AnimObjectTree( ObjBip , 0, 0, Angle.y, 0);
-					mWorld = &ObjBip->mWorld;
+					if (ObjBip) AnimObjectTree( ObjBip , 0, 0, Angle.y, 0);
+					mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
 					StartEffect(int(WorldX+mWorld->_41), int(WorldY+mWorld->_43), int(WorldZ+mWorld->_42), EFFECT_FALCON_GATE1);
 
 
 				}
 				
 				BlendStep += 255/40;
-				if(delayCount > 40)
+				if(timing_.AdvanceGate())
 				{
-					delayCount = 0;
 					WorkState = FALCON_START;
 					BlendStep = 0;
 				}
-				delayCount++;
 			}
 
 			if(WorkState == FALCON_START)
@@ -2484,20 +2494,9 @@ int HoEffectPatFalcon::Main()
 					WorkState = FALCON_KEEP_ON;
 			}
 			
-			static int heightCount = 0;
-			static int heightTimeCount = 0;
-			
- 	 		if(WorkState == FALCON_KEEP_ON)
-			{
-				
-				if(heightTimeCount < 120)
-					heightCount += 30;
-				if(heightTimeCount >= 120 && heightTimeCount < 240)
-					heightCount -= 30;
-				heightTimeCount++;
-				if(heightTimeCount >= 240)
-					heightTimeCount = 0;
-			}
+			if(WorkState == FALCON_KEEP_ON)
+				timing_.AdvanceHover();
+			const int heightCount = timing_.hoverOffset;
 			
 
 			if(WorkState != FALCON_GATE_START)
@@ -2602,8 +2601,8 @@ int HoEffectPatFalcon::Main()
 					WorkState = FALCON_TURN_PROCESS;
 					
 					smMATRIX *mWorld;
-					AnimObjectTree( ObjBip , 160*150-1, 0, Angle.y, 0);
-					mWorld = &ObjBip->mWorld;
+					if (ObjBip) AnimObjectTree( ObjBip , 160*150-1, 0, Angle.y, 0);
+					mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
 					
 					LocalX = float(mWorld->_41+LocalX);
 					LocalY = float(mWorld->_43+LocalY);
@@ -2643,26 +2642,12 @@ int HoEffectPatFalcon::Main()
 				float length;
 				length = (float)(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
 				
-				static bool endFlag = false;
-				static int delayCount = 0;
-				if(length < 12000*12000) //충돌 영역 결정..
+				if(timing_.AdvanceReturn(length < 12000*12000))
 				{
-					endFlag = true;
+					WorkState = FALCON_TURN_END;
+					CurrentFrame = 160*180;
 				}
 
-				if(endFlag)
-				{
-					if(delayCount > 8)
-					{
-						//////////////////////////////////
-
-						endFlag = false;
-						delayCount = 0;
-						WorkState = FALCON_TURN_END;
-						CurrentFrame = 160*180;
-					}
-					delayCount++;
-				}
 			}
 			
 			if(WorkState == FALCON_TURN_END)
@@ -2715,7 +2700,7 @@ int HoEffectPatFalcon::Main()
 			if(WorkState == FALCON_KEEP_ON)
 			{
 				//if (Character->ShootingFlag > 1 && Character->chrAttackTarget)
-				if ( Character->chrAttackTarget && Character->chrAttackTarget->Flag && 
+				if ( StartFlag && pCounter <= pEndCounter && Character->MotionInfo && Character->chrAttackTarget && Character->chrAttackTarget->Flag &&
 					Character->chrAttackTarget->smCharInfo.Life[0]>0 &&
 					(Character->MotionInfo->State==CHRMOTION_STATE_ATTACK || Character->MotionInfo->State==CHRMOTION_STATE_SKILL || Character->ShootingFlag ) )
 				{
@@ -2767,8 +2752,8 @@ int HoEffectPatFalcon::Main()
 		if (Character) Character->HoSkillCode = 0;
 		
 		smMATRIX *mWorld;
-		AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
-		mWorld = &ObjBip->mWorld;
+		if (ObjBip) AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
+		mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
 		StartEffect(int(WorldX+LocalX+mWorld->_41), int(WorldY+LocalY+mWorld->_43), int(WorldZ+LocalZ+mWorld->_42), EFFECT_FALCON_GATE1);
 		StartFlag = 0;
 
@@ -2790,8 +2775,8 @@ int HoEffectPatFalcon::Main()
 		//if(ParticleGlowID != -1)
 		//{
 			smMATRIX *mWorld;
-   			AnimObjectTree( ObjBip , CurrentFrame, Angle.x, Angle.y, Angle.z);
-			mWorld = &ObjBip->mWorld;
+			if (ObjBip) AnimObjectTree( ObjBip , CurrentFrame, Angle.x, Angle.y, Angle.z);
+			mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
 
 			ParticleGlowPos.x = (float)(WorldX+LocalX+mWorld->_41);
 			ParticleGlowPos.y = (float)(WorldY+LocalY+mWorld->_43);
@@ -2840,7 +2825,7 @@ int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 	}
 	*/
 
-	if(!StartFlag)
+	if (!StartFlag || !Character || !PatObj)
 		return FALSE;
 
 	if(Character->FlagShow == FALSE)

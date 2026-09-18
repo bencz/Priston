@@ -3,6 +3,8 @@
 
 #define	_NET_PLAY_HEADER
 
+#include "game/skills/CompanionSkills.h"
+
 extern smWINSOCK	*smWsockServer;
 extern smWINSOCK	*smWsockDataServer;
 
@@ -39,8 +41,6 @@ smCHAR *FindAutoPlayer( DWORD dwObjectSerial );
 smCHAR *FindChrPlayer( DWORD dwObjectSerial );
 //죽은파티유저를 찾는다
 smCHAR *FindDeadPartyUser();
-//최근접 몬스터를 찾는다
-smCHAR *FindNearMonster( smCHAR *lpCurChar );
 
 
 //몬스터 코드 큐에 관리
@@ -384,19 +384,11 @@ int	ChangeBigHeadMode( int Mode , int Time );
 //클랜원 정보 해독
 int	RecvClanCommand( TRANS_CLAN_COMMAND_USER *lpTransClanUser , _CLAN_USER_INFO *ClanUserInfo );
 
-//팔곤 데미지 보내기
-int SendFalconDamage( smCHAR *lpChar );
-//댄싱소드 데미지 보내기
-int SendDancingSwordDamage( smCHAR *lpChar );
 //저랩용 펫 데미지
 int SendLowLevelPetDamage( smCHAR *lpChar , int petType );
 //PC방용 펫 데미지
 int SendPCBangPetDamage( smCHAR *lpChar , int petType );
 
-//메그네틱 스피어 데미지 보내기
-int SendMegneticSphereDamage( smCHAR *lpChar );
-//머스펠 데미지 보내기
-int SendMuspellDamage( smCHAR *lpChar );
 
 
 //최대 데미지 확인

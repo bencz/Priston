@@ -1,0 +1,30 @@
+if(NOT BUILD_TESTING OR NOT PRISTON_BUILD_GAMEPLAY_TESTS)
+    return()
+endif()
+if(NOT TARGET PristonClient)
+    message(FATAL_ERROR "Gameplay regression tests require PRISTON_BUILD_CLIENT")
+endif()
+
+# Use the real client controllers and combat path, but a console entry point,
+# no window, no connection and an empty asset directory. This is opt-in because
+# the legacy client is still linked as one application rather than a library.
+priston_add_game_executable(PristonCompanionSkillTests Client)
+get_target_property(client_libraries PristonClient LINK_LIBRARIES)
+target_link_libraries(PristonCompanionSkillTests PRIVATE ${client_libraries})
+target_sources(PristonCompanionSkillTests PRIVATE
+    "${PROJECT_SOURCE_DIR}/tests/CompanionSkillTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
+if(WIN32)
+    target_sources(PristonCompanionSkillTests PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/windows/Capture.cpp")
+else()
+    target_sources(PristonCompanionSkillTests PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/sdl/Capture.cpp")
+endif()
+set_target_properties(PristonCompanionSkillTests PROPERTIES
+    WIN32_EXECUTABLE FALSE
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
+file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets")
+add_test(NAME companion-skills COMMAND PristonCompanionSkillTests)
+set_tests_properties(companion-skills PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

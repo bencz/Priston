@@ -646,15 +646,17 @@ void HoEffectType_Magnetic_Sphere::Init(smCHAR *pChar, float endTime, float atta
 	std::string meshName = "Effect\\NewEffect\\Res\\Object\\MC_4-3.ASE";
 	std::string boneName;
 	m_pMesh = HoEffectResManager::GetInstance()->GetResMesh(meshName, boneName);
-    if(m_pMesh == NULL)
+	if (!pChar)
 	{
 		m_bLiveFlag = false;
-        return;
+		return;
 	}
-	
-	m_pObj[0] = m_pMesh->GetObjectFromName("L-02");
-	m_pObj[1] = m_pMesh->GetObjectFromName("L-03");
-	m_pObj[2] = m_pMesh->GetObjectFromName("L-04");
+	if (m_pMesh)
+	{
+		m_pObj[0] = m_pMesh->GetObjectFromName("L-02");
+		m_pObj[1] = m_pMesh->GetObjectFromName("L-03");
+		m_pObj[2] = m_pMesh->GetObjectFromName("L-04");
+	}
 
 	POINT3D pos;
 	pos.x = 0;
@@ -675,6 +677,9 @@ void HoEffectType_Magnetic_Sphere::Init(smCHAR *pChar, float endTime, float atta
 
 void HoEffectType_Magnetic_Sphere::UpdateView(int x, int y, int z, int ax, int ay, int az)
 {
+	if (!m_pMesh || !m_pAttachChar || !m_bLiveFlag)
+		return;
+
 	SMeshRenderInfo renderInfo;
 	point3 translate;
 	point3 angle;
@@ -712,6 +717,22 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 			m_pAttachChar = lpCurPlayer;
 	}
 	
+	if(!m_pAttachChar || m_fElapsedTime + elapsedTime >= m_fEndTime || m_pAttachChar->Flag == 0 ||
+	   (!m_pAttachChar->MotionInfo || m_pAttachChar->MotionInfo->State == CHRMOTION_STATE_DEAD) ||
+	   (m_pAttachChar->OnStageField>=0 && StageField[ m_pAttachChar->OnStageField ]->State == FIELD_STATE_VILLAGE) )
+	{
+		m_bLiveFlag = false;
+		for(int i = 0; i < 3; i++)
+		{
+			if(m_ParticleID[i] != -1)
+			{
+				g_NewParticleMgr.SetFastStop(m_ParticleID[i]);
+				m_ParticleID[i] = -1;
+			}
+		}
+		return;
+	}
+
 	smCHAR *attackMonster = NULL;
 
 	if(m_fAttackTimeCount >= m_fAttackTime)
@@ -730,12 +751,10 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 	
 	for(int index = 0; index < 3; index++)
 	{
-		smMATRIX *mWorld;
-  		AnimObjectTree(m_pObj[index],(int)m_fCurrentFrame, 0, 0, 0);
-		mWorld = &m_pObj[index]->mWorld;
-
-		if(m_ParticleID[index] != -1)
+		if(m_ParticleID[index] != -1 && m_pObj[index])
 		{
+			AnimObjectTree(m_pObj[index], (int)m_fCurrentFrame, 0, 0, 0);
+			const smMATRIX *mWorld = &m_pObj[index]->mWorld;
 			D3DVECTOR charPos;
 			charPos.x = (float)(m_pAttachChar->pX+mWorld->_41);
 			charPos.y = (float)(m_pAttachChar->pY+mWorld->_43+10000);
@@ -758,28 +777,17 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 						SkillMetalionSphereDefence(&curPos, &desPos, true);
 					else
 						SkillMetalionSphereDefence(&curPos, &desPos, false);
-					if(m_bMyCharacterFlag && attackMonster && index == 0)
-						SendMegneticSphereDamage(attackMonster);
+
 				}
 			}
 			
 		}
+		// Keep the first sphere's request order, even if its visuals failed.
+		if (index == 0 && m_bMyCharacterFlag && attackMonster &&
+			attackMonster->Flag && attackMonster->DisplayFlag)
+			SendMegneticSphereDamage(attackMonster);
 	}
-	
-	if(m_fElapsedTime >= m_fEndTime || m_pAttachChar->Flag == 0 ||
-	   (!m_pAttachChar->MotionInfo || m_pAttachChar->MotionInfo->State == CHRMOTION_STATE_DEAD) ||
-	   (m_pAttachChar->OnStageField>=0 && StageField[ m_pAttachChar->OnStageField ]->State == FIELD_STATE_VILLAGE) )
-	{
-		m_bLiveFlag = false;
-		for(int i = 0; i < 3; i++)
-		{
-			if(m_ParticleID[i] != -1)
-			{
-				g_NewParticleMgr.SetFastStop(m_ParticleID[i]);
-				m_ParticleID[i] = -1;
-			}
-		}
-	}
+
 }
 
 
@@ -787,6 +795,9 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 
 void HoEffectType_MusPel::UpdateView(int x, int y, int z, int ax, int ay, int az)
 {
+	if (!m_pMesh || !m_pAttachChar || !m_bLiveFlag)
+		return;
+
   	SMeshRenderInfo renderInfo;
 	point3 translate;
 	point3 angle;
@@ -825,16 +836,30 @@ void HoEffectType_MusPel::Main(float elapsedTime)
 			m_pAttachChar = lpCurPlayer;
 	}
 
+	if (!m_pAttachChar)
+	{
+		m_bLiveFlag = false;
+		if (m_ParticleID != -1) g_NewParticleMgr.SetStop(m_ParticleID);
+		if (m_HandParticleNum != -1) g_NewParticleMgr.SetStop(m_HandParticleNum);
+		return;
+	}
+
 	m_fCurrentFrame += (160.f*30.f)*elapsedTime;
-	Process();
+	const bool ending = m_fElapsedTime + elapsedTime >= m_fEndTime || m_pAttachChar->Flag == 0 ||
+		!m_pAttachChar->MotionInfo || m_pAttachChar->MotionInfo->State == CHRMOTION_STATE_DEAD ||
+		(m_pAttachChar->OnStageField >= 0 && StageField[m_pAttachChar->OnStageField]->State == FIELD_STATE_VILLAGE);
+	if (ending && m_State != MUSPEL_DEAD)
+	{
+		// Do not process an old attack before applying cancellation.
+		OnEvent(m_State, EVENT_EXIT);
+		m_State = m_NextState = MUSPEL_DEAD;
+		OnEvent(m_State, EVENT_INIT);
+	}
+	else
+		Process();
 	m_fElapsedTime += elapsedTime;
 	m_fAttackTimeCount += elapsedTime;
 
-	if(m_fElapsedTime >= m_fEndTime || m_pAttachChar->Flag == 0 ||
-	   (!m_pAttachChar->MotionInfo || m_pAttachChar->MotionInfo->State == CHRMOTION_STATE_DEAD) ||
- 	   (m_pAttachChar->OnStageField>=0 && StageField[ m_pAttachChar->OnStageField ]->State == FIELD_STATE_VILLAGE) )
-		SetState(MUSPEL_DEAD);
-	
       if(m_ParticleID != -1)
 	{
   		if(m_pObj)
@@ -1021,14 +1046,13 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 					g_NewParticleMgr.SetAttachPos(m_HandParticleNum, pos);
 				}
 			}
- 			if((m_fCurrentFrame >= 340.f * 160.f) && m_bHitEffectFlag == false && m_AttackMonster != NULL)
+			if(m_AttackHit.Consume(m_fCurrentFrame, 340.f * 160.f, m_AttackMonster != nullptr))
 			{
 				POINT3D pos;
 				pos.x = m_AttackMonster->pX;
 				pos.y = m_AttackMonster->pY+m_AttackMonster->PatHeight/2;
 				pos.z = m_AttackMonster->pZ;
 				g_NewParticleMgr.Start("MuspellHit1", pos);
-				m_bHitEffectFlag = true;
 				SetDynLight( m_AttackMonster->pX, m_AttackMonster->pY, m_AttackMonster->pZ, 255, 150,50,0, 180, 3);
 
 				if(m_bMyCharacterFlag)
@@ -1041,7 +1065,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 		else if(curEvent == EVENT_EXIT)
 		{
 			m_bHandEffectFlag = false;
-			m_bHitEffectFlag = false;
+			m_AttackHit.Reset();
 			m_HandParticleNum = -1;
 		}
 	}
@@ -1059,7 +1083,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
 {
 	m_pMesh = (smPAT3D *)AssaSearchRes("muspel.ASE", SMMAT_BLEND_ALPHA);
-    if(m_pMesh == NULL)
+    if(pChar == NULL)
 	{
  		m_bLiveFlag = false;
         return;
@@ -1071,7 +1095,7 @@ void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
 	m_fEndTime = endTime;
 
 	smPAT3D *bone = (smPAT3D *)AssaSearchRes("b_muspel.ASE", SMMAT_BLEND_ALPHA);
-	m_pObj = bone->GetObjectFromName("Bip01");
+	m_pObj = bone ? bone->GetObjectFromName("Bip01") : nullptr;
 	
 	m_fAttackTime = attackTime;
 }

@@ -145,3 +145,5 @@ if(PRISTON_BUILD_SERVER)
         target_compile_definitions(PristonServer PRIVATE PRISTON_DATABASE_POSTGRESQL=1)
     endif()
 endif()
+
+include("${PROJECT_SOURCE_DIR}/cmake/GameplayTests.cmake")
