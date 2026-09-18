@@ -1,17 +1,17 @@
 #include "FrameMetrics.h"
 
+#include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdlib>
 #include <deque>
 #include <fstream>
-#include <iomanip>
-#include <locale>
 #include <mutex>
-#include <sstream>
 #include <thread>
+#include <utility>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -59,15 +59,23 @@ std::string Escape(const char* value)
 }
 
 template<typename T>
-void AppendNumber(std::ostringstream& row, T value)
+void AppendNumber(std::string& row, T value)
 {
-    row << value;
+    // All counters are at most uint64_t: 20 decimal digits fit in this buffer.
+    char buffer[32];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
+    row.append(buffer, result.ptr);
 }
 
-void AppendMs(std::ostringstream& row, double value)
+void AppendMs(std::string& row, double value)
 {
-    row.imbue(std::locale::classic());
-    if(std::isfinite(value)) row << std::setprecision(9) << value;
+    if(!std::isfinite(value)) return;
+    // Preserve defaultfloat/setprecision(9), independent of the process locale.
+    // General notation needs at most 9 digits plus sign, point and exponent.
+    char buffer[32];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value,
+        std::chars_format::general, 9);
+    row.append(buffer, result.ptr);
 }
 }
 
@@ -102,7 +110,7 @@ struct FrameMetricsRecorder::Impl
         writer = std::thread(&Impl::Run, this);
     }
 
-    void Append(const std::string& row)
+    void Append(std::string row)
     {
         if(!enabled.load(std::memory_order_acquire)) return;
         // This lock only updates the bounded queue. The writer swaps it under
@@ -114,8 +122,9 @@ struct FrameMetricsRecorder::Impl
             droppedRows.fetch_add(1, std::memory_order_relaxed);
             return;
         }
-        queue.push_back(row);
-        queuedBytes += row.size();
+        const auto bytes = row.size();
+        queue.push_back(std::move(row));
+        queuedBytes += bytes;
         if(queuedBytes >= kWakeWriterAtBytes)
             workAvailable.notify_one();
     }
@@ -220,20 +229,20 @@ void FrameMetricsRecorder::WriteMetadata(const char* key, const char* value)
 void FrameMetricsRecorder::WriteCpu(const CpuFrameSample& sample)
 {
     if(!Enabled()) return;
-    std::ostringstream row;
-    row.imbue(std::locale::classic());
-    row << "cpu,";
-    AppendNumber(row, sample.frameId); row << ',';
-    AppendMs(row, sample.simulationMs); row << ',';
-    AppendMs(row, sample.submitMs); row << ',';
-    AppendMs(row, sample.presentMs); row << ',';
-    AppendMs(row, sample.frameIntervalMs); row << ',';
-    AppendNumber(row, sample.actors); row << ',';
-    AppendNumber(row, sample.draws); row << ',';
-    AppendNumber(row, sample.triangles); row << ',';
-    AppendNumber(row, sample.constantBytes); row << ',';
-    AppendNumber(row, sample.textureBytes); row << ",,,,\n";
-    impl_->Append(row.str());
+    std::string row;
+    row.reserve(256);
+    row += "cpu,";
+    AppendNumber(row, sample.frameId); row += ',';
+    AppendMs(row, sample.simulationMs); row += ',';
+    AppendMs(row, sample.submitMs); row += ',';
+    AppendMs(row, sample.presentMs); row += ',';
+    AppendMs(row, sample.frameIntervalMs); row += ',';
+    AppendNumber(row, sample.actors); row += ',';
+    AppendNumber(row, sample.draws); row += ',';
+    AppendNumber(row, sample.triangles); row += ',';
+    AppendNumber(row, sample.constantBytes); row += ',';
+    AppendNumber(row, sample.textureBytes); row += ",,,,\n";
+    impl_->Append(std::move(row));
 }
 
 void FrameMetricsRecorder::WriteGpu(std::uint64_t frameId, const GpuPassTimes& passMs, bool valid)
@@ -242,12 +251,16 @@ void FrameMetricsRecorder::WriteGpu(std::uint64_t frameId, const GpuPassTimes& p
     for(std::size_t index = 0; index < passMs.size(); ++index)
     {
         if(!std::isfinite(passMs[index])) continue;
-        std::ostringstream row;
-        row.imbue(std::locale::classic());
-        row << "gpu," << frameId << ",,,,,,,,,," << kPassNames[index] << ',';
+        std::string row;
+        row.reserve(80);
+        row += "gpu,";
+        AppendNumber(row, frameId);
+        row += ",,,,,,,,,,";
+        row += kPassNames[index];
+        row += ',';
         AppendMs(row, passMs[index]);
-        row << ",,\n";
-        impl_->Append(row.str());
+        row += ",,\n";
+        impl_->Append(std::move(row));
     }
 }
 

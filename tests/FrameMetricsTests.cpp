@@ -1,13 +1,20 @@
 #include "render/profiling/FrameMetrics.h"
 
 #include <array>
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <iomanip>
 #include <limits>
+#include <locale>
+#include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -55,13 +62,131 @@ struct TestDirectory
         std::filesystem::remove_all(path, error);
     }
 };
+
+std::string ReadFile(const std::filesystem::path& path)
+{
+    std::ifstream file(path);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
-int main()
+void TestNumericContract(const std::filesystem::path& path)
+{
+    using namespace Priston::Render::Profiling;
+    // CSV numbers must stay independent of the user's decimal separator.
+    struct CommaDecimal : std::numpunct<char>
+    {
+        char do_decimal_point() const override { return ','; }
+        char do_thousands_sep() const override { return '.'; }
+        std::string do_grouping() const override { return "\3"; }
+    };
+    struct RestoreLocale
+    {
+        std::locale saved = std::locale();
+        ~RestoreLocale() { std::locale::global(saved); }
+    } restore;
+    std::locale::global(std::locale(std::locale::classic(), new CommaDecimal));
+    SetMetricsPath(path.string());
+    std::string expected;
+    {
+        FrameMetricsRecorder recorder;
+        Require(recorder.Enabled(), "numeric recorder did not open");
+        std::mt19937_64 random(17);
+        const double edges[] = {0.0, -0.0, 1000.0 / 144.0, 0.00001, 1e9,
+            std::numeric_limits<double>::max(), std::numeric_limits<double>::min(),
+            std::numeric_limits<double>::denorm_min(),
+            std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+            std::numeric_limits<double>::quiet_NaN()};
+        for(std::uint64_t index = 0; index < 512; ++index)
+        {
+            double value;
+            const auto bits = random();
+            std::memcpy(&value, &bits, sizeof(value));
+            if(index < std::size(edges)) value = edges[index];
+            CpuFrameSample cpu{};
+            cpu.frameId = std::numeric_limits<std::uint64_t>::max() - index;
+            cpu.simulationMs = cpu.submitMs = cpu.presentMs = cpu.frameIntervalMs = value;
+            cpu.actors = cpu.draws = std::numeric_limits<std::uint32_t>::max();
+            cpu.triangles = cpu.constantBytes = cpu.textureBytes = std::numeric_limits<std::uint64_t>::max();
+            recorder.WriteCpu(cpu);
+            std::ostringstream row;
+            row.imbue(std::locale::classic());
+            row << std::setprecision(9) << "cpu," << cpu.frameId;
+            for(int field = 0; field < 4; ++field)
+            {
+                row << ',';
+                if(std::isfinite(value)) row << value;
+            }
+            row << ',' << cpu.actors << ',' << cpu.draws << ',' << cpu.triangles
+                << ',' << cpu.constantBytes << ',' << cpu.textureBytes << ",,,,\n";
+            auto gpu = GpuPassTimes{};
+            gpu.fill(std::numeric_limits<double>::quiet_NaN());
+            gpu[0] = value;
+            recorder.WriteGpu(cpu.frameId, gpu, true);
+            recorder.WriteGpu(cpu.frameId, gpu, false);
+            if(std::isfinite(value)) row << "gpu," << cpu.frameId << ",,,,,,,,,,world," << value << ",,\n";
+            expected += row.str();
+        }
+    }
+    const auto text = ReadFile(path);
+    const auto begin = text.find('\n') + 1;
+    Require(text.compare(begin, expected.size(), expected) == 0,
+        "CSV numeric values, precision, order or missing-data representation changed");
+    Require(text.substr(begin + expected.size()) == "metadata,,,,,,,,,,,,,\"captureComplete\",\"true\"\n",
+        "numeric capture had missing or unexpected rows");
+}
+
+void Benchmark(const std::filesystem::path& directory)
+{
+    using namespace Priston::Render::Profiling;
+    for(int sample = 0; sample < 7; ++sample)
+    {
+        const auto path = directory / ("benchmark-" + std::to_string(sample) + ".csv");
+        SetMetricsPath(path.string());
+        double elapsed = 0;
+        {
+            FrameMetricsRecorder recorder;
+            Require(recorder.Enabled(), "benchmark recorder did not open");
+            CpuFrameSample cpu{};
+            cpu.simulationMs = 0.3125; cpu.submitMs = 5.123456789;
+            cpu.presentMs = 0.12; cpu.frameIntervalMs = 1000.0 / 144.0;
+            cpu.actors = 31; cpu.draws = 225; cpu.triangles = 48717;
+            cpu.constantBytes = 17000; cpu.textureBytes = 330000000;
+            GpuPassTimes gpu{2.34, 0.59, 0.81, 0.20, 0.27, 0.08, 4.32};
+            for(int batch = 0; batch < 32; ++batch)
+            {
+                const auto start = std::chrono::steady_clock::now();
+                for(int frame = 0; frame < 32; ++frame)
+                {
+                    cpu.frameId = batch * 32 + frame;
+                    recorder.WriteCpu(cpu);
+                    recorder.WriteGpu(cpu.frameId, gpu, true);
+                }
+                elapsed += std::chrono::duration<double, std::micro>(
+                    std::chrono::steady_clock::now() - start).count();
+                // Drain outside the timed producer work: never benchmark dropping rows.
+                recorder.Flush();
+            }
+        }
+        const auto text = ReadFile(path);
+        Require(text.find("droppedRows") == std::string::npos, "benchmark overflowed its queue");
+        Require(std::count(text.begin(), text.end(), '\n') == 1024 * 8 + 2, "benchmark lost rows");
+        std::printf("sample=%d us_per_frame=%.3f\n", sample, elapsed / 1024);
+    }
+}
+}
+
+int main(int argc, char** argv)
 {
     try
     {
         TestDirectory directory;
+        TestNumericContract(directory.path / "numeric.csv");
+        if(argc == 2 && std::string(argv[1]) == "--benchmark")
+        {
+            Benchmark(directory.path);
+            ClearMetricsPath();
+            return 0;
+        }
         const auto disabledPath = directory.path / "disabled.csv";
         ClearMetricsPath();
         {
