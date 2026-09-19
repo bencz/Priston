@@ -5,9 +5,47 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 
+#include <algorithm>
+#include <cstring>
+
 #include "app/sinLinkHeader.h"
 #include "game/skills/SkillSub.h"
 #include "game/world/field.h" // 박재원 - 부스터 아이템 사용장소를 설정하기 위해
+namespace
+{
+constexpr int SkillTooltipPadding = 16;
+constexpr int SkillTooltipValueGap = 8;
+
+int SkillTextWidth(HDC dc, const char* text, int length)
+{
+    SIZE size{};
+    GetTextExtentPoint32(dc, text, length, &size);
+    return static_cast<int>(size.cx);
+}
+
+int SkillTooltipContentWidth(HDC dc, const char* labels, const char* values)
+{
+    int width = 0;
+    int row = 0;
+    while (*labels && *values)
+    {
+        const char* labelEnd = std::strchr(labels, '\r');
+        const char* valueEnd = std::strchr(values, '\r');
+        if (!labelEnd || !valueEnd) break;
+        SelectObject(dc, row == 0 ? sinBoldFont : sinFont);
+        int rowWidth = SkillTextWidth(dc, labels, static_cast<int>(labelEnd - labels));
+        if (valueEnd != values)
+            rowWidth += SkillTooltipValueGap + 1 +
+                SkillTextWidth(dc, values, static_cast<int>(valueEnd - values));
+        width = std::max(width, rowWidth);
+        labels = labelEnd + 1;
+        values = valueEnd + 1;
+        ++row;
+    }
+    return width;
+}
+}
+
 /*----------------------------------------------------------------------------*
 *								전역변수 			
 *-----------------------------------------------------------------------------*/	
@@ -1542,23 +1580,14 @@ void cSKILL::DrawSkillText()
 						Textlen = lstrlen(pSkillInfo[Count]);
 						Textlen2 = lstrlen(pSkillInfo2[Count]);
 
-						SetTextXposi = (SkillInfoBoxPosi.x + 120) - ((Textlen/2)*11);
-						SetTextXposi2 = (SkillInfoBoxPosi.x + 120)+10;
-						if(Textlen2 > 0){
-							if(Textlen > 8 )
-								SetTextXposi --;
-							if(Textlen > 10)
-								SetTextXposi -= 2;
-						}
-						if(Textlen2 < 1)
-							SetTextXposi = (SkillInfoBoxPosi.x) +  (((SkillBoxSize.x*16)- ((Textlen/2)*11))/2)-10;
+                        SelectObject(hdc, Count == 0 ? sinBoldFont : sinFont);
+                        const int labelWidth = SkillTextWidth(hdc, pSkillInfo[Count], Textlen);
+                        const int valueWidth = Textlen2 > 0 ?
+                            SkillTextWidth(hdc, pSkillInfo2[Count], Textlen2) + 1 : 0;
+                        const int rowWidth = labelWidth + (Textlen2 > 0 ? SkillTooltipValueGap + valueWidth : 0);
+                        SetTextXposi = SkillInfoBoxPosi.x + (SkillBoxSize.x * 16 - rowWidth) / 2;
+                        SetTextXposi2 = SetTextXposi + labelWidth + SkillTooltipValueGap;
 
-						//줄간격을 맞추기 위한 살짝 땡빵 -_-;;
-						if(Textlen2 > 12 ){
-							SetTextXposi -=12;
-							SetTextXposi2 -=12;
-
-						}
 						SelectObject( hdc, sinFont);
 						SetBkMode( hdc, TRANSPARENT );
 						SetTextColor( hdc, RGB(239,190,109) );
@@ -5183,38 +5212,25 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 }
 
-int cSKILL::GetInfoBoxSize(sSKILLBOX *pSkillBox, int Col,int Icon)
+int cSKILL::GetInfoBoxSize(sSKILLBOX *pSkillBox, int Col, int Icon)
 {
+    HDC dc{};
+    renderDevice.lpDDSBack->GetDC(&dc);
+    const int contentWidth = SkillTooltipContentWidth(dc, szSkillInfoBuff, szSkillInfoBuff2);
+    renderDevice.lpDDSBack->ReleaseDC(dc);
 
-	int ty , tx;
-
-	SkillBoxSize.x = 14;  //현제 가로 사이즈는 256으로 고정한다 (왜? 내맘이니까 음하하하)
-	SkillBoxSize.y = Col+1; //글자 수만큼 사이즈를 잡는다 
-	
-	SkillInfoBoxPosi.x = (pSkillBox->BoxRect.left-112)+20;
-	SkillInfoBoxPosi.y = pSkillBox->BoxRect.top - (SkillBoxSize.y*16); //아이템 정보박스의 시작 위치 
-
-	if(Icon){
-		SkillInfoBoxPosi.x = pSkillBox->BoxRect.left;
-		SkillInfoBoxPosi.y = pSkillBox->BoxRect.top;
-	
-	}
-
-	ty = SkillInfoBoxPosi.y + (SkillBoxSize.y*16);
-	tx = SkillInfoBoxPosi.x + (SkillBoxSize.x*16);
-
-	/////////////화면밖으로 나가지 않게 위치 보정 
-	if(SkillInfoBoxPosi.y < 0)
-		SkillInfoBoxPosi.y = 0;
-	if(SkillInfoBoxPosi.x < 0)
-		SkillInfoBoxPosi.x = 0;
-
-	if(ty > 600)
-		SkillInfoBoxPosi.y -= (ty - 600);
-	if(tx > 800)
-		SkillInfoBoxPosi.x -= (tx - 800);
-
-	return TRUE;
+    const int width = std::max(224, contentWidth + 2 * SkillTooltipPadding);
+    SkillBoxSize.x = (width + 15) / 16;
+    SkillBoxSize.y = Col + 1;
+    const int boxWidth = SkillBoxSize.x * 16;
+    const int boxHeight = SkillBoxSize.y * 16;
+    const int viewportWidth = Icon ? WinSizeX : 800;
+    const int viewportHeight = Icon ? WinSizeY : 600;
+    const int x = Icon ? pSkillBox->BoxRect.left : pSkillBox->BoxRect.left + 20 - boxWidth / 2;
+    const int y = Icon ? pSkillBox->BoxRect.top : pSkillBox->BoxRect.top - boxHeight;
+    SkillInfoBoxPosi.x = std::clamp(x, 0, std::max(0, viewportWidth - boxWidth));
+    SkillInfoBoxPosi.y = std::clamp(y, 0, std::max(0, viewportHeight - boxHeight));
+    return TRUE;
 }
 
 

@@ -1143,7 +1143,7 @@ void cINTERFACE::Draw()
 		}
 		for( i = 0 ; i < 10 ; i ++ ) {
 			if(	SkillIconIndex[i]){
-				DrawSprite(SkillInfoBoxPosi.x+SkillIconPosi.x+(i*18),SkillInfoBoxPosi.y+SkillIconPosi.y,cSkill.lpWeaponIcon[SkillIconIndex[i]],0,0,18,24); 
+				DrawSprite(SkillInfoBoxPosi.x+SkillIconPosi.x+(SkillBoxSize.x*16-224)/2+(i*18),SkillInfoBoxPosi.y+SkillIconPosi.y,cSkill.lpWeaponIcon[SkillIconIndex[i]],0,0,18,24);
 
 			}
 		}
