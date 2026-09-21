@@ -3,7 +3,8 @@
 ## Active renderer contract
 
 The active CMake client renders through `src/render` using OpenGL or D3D11.
-It has GPU skinning, per-pixel local lights and three directional shadow maps.
+It has GPU skinning, per-pixel local lights, three directional shadow maps and
+a budgeted omnidirectional shadow atlas for authored local emitters.
 Gameplay submits through the native engine contracts in
 `src/render/bridge/GameRenderDevice.h`, not an emulated DX7/8/9 device.
 Fixed-point asset lighting, ordered texture operations and authored shadow
@@ -19,23 +20,28 @@ GPU implementation. `src/shared/smLib3d` corresponds to today's
 
 ### Producers, capture and selection
 
-`GameRenderDevice.cpp::CaptureFramePointLights` caches separate world-only and
-world-plus-object lists by `smRender.LightStateRevision()`. Object lights are
-included only when `bApplyRendObjLight` is true. Each pool is clamped to
+`GameRenderDevice.cpp::CaptureFramePointLights(includeObjectLights)` caches two
+lists by `smRender.LightStateRevision()`: world-only and world-plus-object.
+Ordinary pattern draws pass `bApplyRendObjLight`; stage props always include
+object lights because their mesh lighting is not baked. Static stages explicitly
+exclude that pool, regardless of the current actor-lighting flag: their authored
+vertex colors already contain its illumination. Each pool is clamped to
 REND_LIGHT_MAX (64), world lights are appended first, and the combined capacity
 is 128. Registration entries with nonpositive Range or all-zero RGB are omitted.
 World position and radius are divided by fONE (256); color RGBA remains in
 signed legacy byte units, not normalized linear radiance.
 
 `FramePointLights` owns `RenderPointLight lights[128]` plus an unsigned count.
-Each light is eight floats (32 bytes): positionRange contains world XYZ and
-radius, color contains RGBA. WorldFrameResources copies count and only its
+Each light contains eight floats followed by the native bool castsShadow:
+positionRange contains world XYZ and radius, color contains RGBA. This is
+runtime data, not a serialized layout. WorldFrameResources copies count and only its
 active records into the frame snapshot. Source cache revisions and later actor
 submissions cannot mutate captured lights. Inactive capacity is unspecified.
 
 `SelectBatchPointLights(frame, batch, anchor, constants)` returns 0 for a null
 output pointer. Otherwise it clears both eight-entry GPU arrays and the count
-while preserving the lighting-quality flag. With neither valid batch bounds
+and the authored-lamp mask and reserved parameter, while preserving the
+lighting-quality flag. With neither valid batch bounds
 nor an anchor it returns no lights. For each of at most 128 candidates:
 
 1. Require positive radius, finite squared radius and reciprocal, and finite
@@ -56,10 +62,17 @@ weapon or large attachment is not rejected merely because the actor pivot is
 outside its radius. Per-batch selection statistics count candidate tests and
 selected lights, not unique lights across the frame. More than eight overlapping
 lights still require prioritization; there is no tiled/clustered light list.
+Solid stage surfaces with `SMMAT_BLEND_NONE` **or** `SMMAT_BLEND_ALPHA`, zero
+Transparency and no render-latter flag are partitioned into 512-world-unit XZ
+cells by triangle centroid. ALPHA is common even on opaque legacy terrain;
+leaving it in one map-wide material batch makes unrelated rooms compete for
+the same eight lights. Spatial grouping changes neither asset triangles nor
+collision geometry. Bounds still cover whole triangles, including those crossing
+cell boundaries; the selector's eight-light limit remains applicable.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 784-byte, 16-byte-register-aligned contract shared
+`StageShaderConstants` is a 1200-byte, 16-byte-register-aligned contract shared
 by C++, HLSL and GLSL std140. Matrices use the existing shared row-vector memory
 convention (HLSL row-major compilation; GLSL's matrix upload interpretation).
 Offsets are asserted in RenderMesh.h; changing a declaration in one backend
@@ -78,13 +91,25 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 160 | 128 | textureStages[8] | xy UV offset, z enable, w TextureOperation |
 | 288 | 128 | pointLightPositionRange[8] | xyz world position; w inverse squared radius |
 | 416 | 128 | pointLightColor[8] | Signed RGBA light contributions |
-| 544 | 16 | pointLightParameters | x count; y pixel lighting when >0.5; z/w reserved |
+| 544 | 16 | pointLightParameters | x count; y pixel lighting when >0.5; z selected authored-lamp bitmask (bits 0..7, exactly represented as float); w reserved zero |
 | 560 | 192 | lightViewProjection[3] | Near/middle/far light transforms |
 | 752 | 16 | shadowParameters | strength, receiver bias, reciprocal map size, valid cascade count |
 | 768 | 16 | shadowCascadeCoverage | xyz receiver/capture ratios; w transition width |
+| 784 | 256 | pointShadowPositionRange[16] | Resident emitter XYZ and raw radius; unused/invalid slots are zero |
+| 1040 | 16 | pointShadowParameters | x exclusive upper slot bound (0..16), not occupied count; y reciprocal face resolution; z near plane; w reserved |
+| 1056 | 32 | pointLightShadowSlots[8] | Two packed float4s; selected batch light to resident layer index, or -1 |
+| 1088 | 64 | pointShadowStrength[16] | Four packed float4s; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
+| 1152 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
+| 1168 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w reserved zero |
+| 1184 | 16 | environmentToSun | xyz surface-to-sun direction; w reserved zero |
 
-The extra interpolators carry raw legacy light RGBA and distance color-clip
-level alongside the existing diffuse/specular, UVs, fog and shadow coordinates.
+The extra interpolators carry raw legacy light RGBA, distance color-clip
+level and smooth world-space shading normal alongside diffuse/specular, UVs,
+fog and shadow coordinates. In environment mode, the diffuse interpolator
+instead carries raw vertex-local RGBA (zero in pixel-local mode); diffuse is
+reconstructed in the fragment program. Reusing this four-component slot keeps
+the GLSL user varying payload at 63 scalar components, including its separate
+centroid UV and center-derivative UV arrays. The mode is uniform per draw.
 Both static and skinned vertex programs provide the same fragment interface.
 Do not interpret the overflow channel called specular as a microfacet BRDF.
 
@@ -99,8 +124,15 @@ For each selected light, at surface position P:
 
 ```text
 attenuation_i = max(1 - dot(P - lightXYZ_i, P - lightXYZ_i) * inverseRangeSquared_i, 0)
-localRGBA     = sum(colorRGBA_i * attenuation_i)
-L             = authoredOrBoneLightRGBA + colorAdjustment + localRGBA
+incidence_i   = max(dot(surfaceNormal, normalize(lightXYZ_i - P)), 0)
+                # pixel-mode authored lamps; otherwise 1
+visibility_i  = eligible pixel-mode atlas shadow, otherwise 1
+local_i       = colorRGBA_i * attenuation_i * incidence_i * visibility_i
+localRGBA     = sum(local_i)
+baseRGBA      = authoredOrBoneLightRGBA + colorAdjustment
+baseRGBA.rgb *= environmentAmbient.rgb + environmentSunlight.rgb * sunIncidence * sunVisibility
+               # only when environmentAmbient.w > 0.5; alpha is unchanged
+L             = baseRGBA + localRGBA
 diffuseRGBA   = clamp(L / 255, 0, 1)
 overflowRGB   = clamp((L.rgb - 256) / 255, 0, 1)
 clipLevel     = clamp(floor(max(clipW - clipStart, 0) * clipRate), 0, 255) / 256
@@ -112,17 +144,373 @@ clipLevel is zero when disabled; its upper limit is 255/256 in both backends,
 matching the legacy ShiftLight bound. Pixel mode interpolates the raw
 authored/bone light and clip level, then evaluates local lights at the
 interpolated world position before the same split. Vertex mode performs the
-sum/split before interpolation. With zero selected lights the pixel shader
-uses the existing interpolated diffuse/overflow instead of recomputing them:
-this preserves clamp order on unlit/baked meshes.
+sum/split before interpolation when environment lighting is disabled. The
+environment path interpolates base light and (in vertex-local mode) local RGBA
+separately, applies the per-pixel sun/sky multiplier, then sums and splits.
+Without environment lighting and with zero selected lights, the pixel shader
+uses the existing interpolated diffuse/overflow instead of recomputing them.
+With selected pixel lights it reconstructs light from interpolated raw channels
+even where the local contribution is zero. This distinguishes the no-light
+vertex clamp order from the per-fragment local-light path.
 
 Texture operations execute in stage order, clamping RGB after each operation;
 alpha always modulates. The overflow channel is then added with saturation.
-Directional visibility scales RGB, alpha below alphaRef is discarded, and fog
+Outside environment mode directional visibility scales RGB; alpha below alphaRef is discarded, and fog
 interpolates RGB toward fogColor. Dynamic alpha therefore still affects cutouts.
-Point lights have no normal-based cosine or own shadow maps, and directional
-visibility currently scales the combined material color, including local light.
+Pixel-mode authored lamps use the same smooth, camera-facing shading
+normal as sunlight (geometric fallback for missing normals). The CPU carries
+their provenance in pointLightParameters.z independently of atlas residency:
+an over-budget lamp still cannot illuminate the back of a thin surface. This
+cosine also applies in interiors; it is not gated by the outdoor sky palette.
+It does not affect untyped effects/player fill or vertex-local mode. Those retain
+the authored distance-only behavior. Object-only lights are not submitted for
+static stage receivers; their baked vertex contribution is left unchanged.
+Eligible emitters apply their own shadow visibility before the local sum.
+Outdoors, directional
+visibility affects only the direct-sun part of base light, not the diffuse sky,
+local lights or texture stages that select/add their own color. Without an
+environment frame the compatibility path scales combined material RGB by
+directional visibility, including local light.
 Those compatibility choices are not an energy-conserving PBR light model.
+
+### Outdoor time-of-day and weather lighting
+
+`app/WorldPresentation.cpp` owns the presentation policy and publishes an
+`EnvironmentLightingFrame` by value through RenderDevice. The policy in
+`presentation/environment/EnvironmentLighting.h` consumes
+`GetInterpolatedGameTimeOfDayMinutes()`, WeatherMode, WeatherSwitch and DarkLevel;
+it never advances or changes the world clock. The shared constants in
+`game/world/GameTime.h` are consumed by both the server/gameplay and presentation:
+800 milliseconds per game minute, dawn at 04:00, glow at 22:00 and darkness at
+23:00. A game day is 1,152,000 ms (19.2 real minutes); presentation does not define
+a different day length or a symmetric 04:00..20:00 solar day.
+
+The main-server `smTRANSCODE_CONNECTED.LParam` initializes dwGameWorldTime via
+integer division by GAME_WORLDTIME_MIN. The existing WM_TIMER path maintains
+the synchronized client minute between messages; the CHECK_NETSTATE reply's
+SParam corrects drift greater than ten game minutes. Accepted corrections
+immediately rebuild hour/minute and reset the interpolation timestamp. The
+optional debug offset is interpreted as signed int32 before positive modulo
+1440. Rendering interpolates at most 0.999 of that current minute; it cannot
+advance a separate clock or cross an hour/night boundary ahead of the maintained
+clock. One sample per world frame feeds colors, solar direction and shadow
+eligibility. See [client clock ownership](../networking/client-netplay.md#world-clock-ownership).
+
+Outdoor means a valid current StageField whose State is not DUNGEON, ROOM or
+ACTION. Indoor fields retain authored lighting, not the outdoor palette. The
+clear-sky BackImageCode index is 0 for 04:00..22:00, 1 for 22:00..23:00 and 2
+otherwise. GAME_HOUR_NIGHT remains the 24-hour boundary, not a later night-start
+rule. Weather and special sky overrides retain their own selection policies.
+
+HoSky owns the authored base-light parameters. In ordinary clear outdoor skies,
+`UpdateSkyLighting` samples `presentation/environment/SkyLighting.h` once per
+four simulation ticks. RGB offsets and darkness interpolate **together**, over
+ten synchronized game minutes (8 seconds at the server rate), using smoothstep.
+The initial sample adopts the current sky immediately. A changed sky code or
+authored target starts from the current floating-point sample; repeated samples
+at a frozen game time cannot advance the blend. Midnight wraps the elapsed
+interval; a small backward clock correction clamps to the start. Long unchanged
+day periods stay at the target, rather than restarting after twelve hours.
+
+During darkening, the target darkness D1 is raised only as necessary to satisfy
+`D1 >= D0 + targetColor[c] - sourceColor[c]` for every channel. This preserves
+authored color offsets while ensuring that `color[c] - darkness` cannot grow
+brighter during the transition. For the standard day/glow sky values (day
+D=1, RGB=0,0,-10; glow D=24, RGB=28,0,-30), the effective glow darkness is 29.
+Night D=145, RGB=-50,0,10 remains unchanged. Globals are rounded to integers
+after evaluating the shared float blend. HoSky's LightDelay does not defer
+color separately in this path. Sky texture/fog fades retain their existing
+animation counters. Debug sky mode, rain/cloud mode, interiors and nonstandard
+sky overrides use the authored fallback; leaving that fallback reinitializes
+the clear-sky blend. DarkLevel_Fix is still applied afterward in debug mode.
+
+These color multipliers operate in the renderer's existing asset byte-color
+domain. They are not Kelvin temperatures, lux, HDR radiance, image-based
+lighting or a post-process tint. At full incidence and zero darkness the clear
+sky and sunlight contributions sum to at most 1.10 in each channel. The sun
+direction comes from ResolveEnvironmentSunDirection, shared with actor base
+lighting and shadow projections: 04:00 dawn, 12:00 solar noon, 23:00 sunset.
+Morning and afternoon each cover half the solar arc but have different
+durations. The normalized direction uses (cos(phase*pi), sin(phase*pi), 0.35),
+then raises Y to at least 0.42 while preserving azimuth and unit length. The
+float direction is never quantized through the legacy fixed-point light vector
+before shadow projection; only the actor compatibility light gets that conversion.
+
+| Game time | Ambient/sky RGB | Sun color RGB | Clear sun strength |
+|---|---|---|---:|
+| 00:00 | 0.64, 0.68, 0.76 | 1.00, 0.84, 0.58 | 0.00 |
+| 04:00 | 0.64, 0.68, 0.76 | 1.00, 0.84, 0.58 | 0.00 |
+| 04:10 | 0.70, 0.68, 0.65 | 1.00, 0.86, 0.62 | 0.34 |
+| 05:00 | 0.70, 0.68, 0.65 | 1.00, 0.86, 0.62 | 0.34 |
+| 07:00 | 0.68, 0.71, 0.77 | 1.00, 0.94, 0.82 | 0.36 |
+| 12:00 | 0.68, 0.71, 0.76 | 1.00, 0.97, 0.90 | 0.34 |
+| 17:00 | 0.68, 0.71, 0.76 | 1.00, 0.97, 0.90 | 0.34 |
+| 22:00 | 0.66, 0.68, 0.76 | 1.00, 0.59, 0.31 | 0.32 |
+| 23:00 | 0.64, 0.68, 0.76 | 1.00, 0.59, 0.31 | 0.00 |
+| 24:00 | same as 00:00 | same as 00:00 | 0.00 |
+
+Time wraps with positive modulo 1440, including negative input. Between the
+two enclosing keys, all components and strength interpolate with
+`s=t*t*(3-2*t)`, where t is normalized segment time. Endpoints and first
+derivatives are continuous, including midnight. A nonfinite clock returns a
+disabled neutral frame. The pure resolver also fills toSun from the same minute.
+From 17:00 through midnight, both ambient RGB and direct-sun RGB are individually
+nonincreasing for fixed weather/darkness, so decreasing direct sun cannot expose
+a brighter ambient plateau. This is a lighting-input invariant, not a guarantee
+that each moving or differently oriented visible pixel has decreasing luminance.
+
+WeatherMode 0/1/2 means clear/cloudy/rain; other values target clear. With
+WeatherSwitch disabled both weather weights target zero. Rain targets cloud
+and rain weights of one; cloudy targets only cloud. Presentation retains two
+weights with `weight += (target-weight)*(1-exp(-elapsedSeconds/2))`. Elapsed time
+is steady-clock real time, not frame count or accelerated game time. The first
+sample adopts current weather immediately. Negative/nonfinite elapsed time
+does not advance a transition; after a long pause the blend converges toward
+current weather. The resolver clamps finite weights to [0,1], substitutes zero
+for nonfinite weights and ensures cloud >= rain.
+
+```text
+daylight     = clamp(1 - DarkLevel/220, 0, 1)
+transmission = (1 - 0.75*cloud) * (1 - 0.68*rain)
+sunRGB       = interpolatedSunColor * interpolatedStrength * daylight * transmission
+skyRGB       = interpolatedAmbient * lerp((1,1,1), (0.96,0.98,1.00), cloud)
+               * (1 - 0.06*rain)
+```
+
+Full cloud retains 25% of clear direct sun; rain retains 8%. Diffuse sky remains
+present, with a modest cool tint and rain dimming, instead of preserving hard
+clear-weather contrast under an overcast sky. WorldPresentation requests sun
+shadows only during the existing 04:00..23:00 interval and while sunRGB.r >0.001;
+the palette itself reaches zero direct sun at 23:00. Dawn reaches its warm direct
+strength within ten game minutes, alongside the authored base-light fade.
+Allocating/enabling maps
+does not control the color gradient: when maps are unavailable, direct light
+still uses smooth incidence with visibility one. No hidden renderer clock or
+new ptReg.rgx keys exist for this policy.
+
+WorldPass copies environment constants into each immutable world snapshot;
+changing the caller's frame later does not recolor queued draws. Backdrop actor
+draws opt out. BeginFrame, Shutdown and CompleteWorld reset the active frame;
+CompleteWorld replays captured world lighting before clearing it for effects
+and UI/hover portraits. Additive/AdditiveColor and Shadow/InverseShadow batches
+disable the environmental base multiplier. The shared material policy restores
+the enable flag from source constants for every subsequent batch. Projected
+particles and screen UI use different shaders and do not consume this frame.
+
+### Smooth shading normals versus geometric shadow planes
+
+WorldVertex carries a float3 normal at byte 12. D3D11 binds NORMAL/R32G32B32_FLOAT;
+OpenGL binds aNormal at attribute 10, after position 0, light 1 and UVs 2..9.
+CPU-deformed actor meshes use decoded authored endpoint normals where available;
+the static stage stream retains its computed surface normals. Neither path
+changes vertex/index counts, authored hard edges or model LOD selection.
+
+The 96-byte SkinnedVertex keeps its existing layout: position at 0, float4 normal
+at 12, bone index at 28, eight UV pairs at 32. BuildActorVertexNormal has already
+subtracted vertex position for endpoint normals and divided xyz by fONE;
+normal.w identifies that encoding. Do not subtract position in the shader.
+For endpoint normals the color vertex program applies the bone linear
+inverse-transpose using cofactors, correcting determinant sign before
+normalizing. Translation is excluded. This supports nonuniform scale and the
+engine's mirrored Y/Z conversion without another matrix palette or CPU pose
+upload. |determinant| <=1e-12, zero normals, or older non-endpoint encoding
+produce a zero shading normal and use the geometric fallback.
+
+The fragment program normalizes the interpolated shading normal for N dot L,
+orienting it into the camera-facing geometric hemisphere for two-sided content.
+If its squared length is <=1e-12 it uses the position-derivative normal.
+Smooth interpolation affects illumination only. Both directional and local
+shadow receiver-plane gradients still come from geometric position derivatives;
+using the smooth normal for depth extrapolation would introduce self-shadowing
+on a flat triangle. This restores smooth light across authored soft edges, not
+extra geometry: silhouette facets in low-polygon assets remain real geometry.
+
+### Authored map lamps and lens sprites
+
+`smLIGHT3D` stores map-light position/radius in fONE fixed-point units, signed
+short RGB channels and the existing type bits: NIGHT 0x00001, LENS 0x00002,
+OBJ 0x00008 and DYNAMIC 0x80000. These file-format fields are unchanged.
+`app/playmain.cpp::SetStageDynLight` registers nearby DYNAMIC entries through
+the typed smRENDER3D overload. Registration preserves type in smRENDLIGHT;
+the untyped effect/player-fill overload explicitly clears type to zero when
+reusing a slot. OBJ selects the separate object-only light pool.
+
+NIGHT lamps use the interpolated DarkLevel, not the binary NightDayTime flag:
+
+```text
+t = clamp((DarkLevel - 24) / 120, 0, 1)
+intensity = 0.90 * t*t * (3 - 2*t)
+registeredChannel = trunc(authoredChannel * intensity)
+```
+
+They are off through darkness 24, fade smoothly during twilight and reach 90%
+of authored intensity at darkness 144. The same curve naturally fades them
+out as the environment brightens. Non-NIGHT dynamic map lights retain their
+existing `(channel * DarkLevel) >> 8` scaling. No world-clock or sky-file values
+are changed by this presentation policy. `presentation/environment/StageLighting.h`
+owns the curve; full-night intensity is not a per-frame normalization against
+the changing sky target.
+
+`DrawLightImage` handles a separate LENS representation: a 160-world-unit
+additive flare and a 40-unit occluded representation, mixed by asynchronous
+source-depth visibility. NIGHT sprite opacity/RGB is multiplied by the same
+intensity curve before byte conversion. ADDCOLOR also multiplies by source RGB,
+so scaling this sprite affects its additive output nonlinearly. The sprite is
+not a physical light, shadow caster or light-volume mesh. Its visibility probe
+does not produce a shadow on the floor; the atlas below performs that job.
+
+### Interior torches and baked-stage receivers
+
+The stage-format OBJ bit identifies a receiver split: `smRendObjLight` supplies
+runtime light to models, while the static stage already contains authored
+lighting in `sDef_Color`. It does not prohibit an emitter from owning a shadow
+atlas slot. The bundled assets illustrate why a visible flame is not sufficient
+evidence that a dynamic light exists:
+
+| Field | Static SMD | Authored `smLight` entries | Light type |
+|---:|---|---:|---|
+| 13 | `field/dungeon/dun-1.smd` | 97 | All `DYNAMIC | OBJ` (`0x80008`) |
+| 14 | `field/dungeon/dun-2.smd` | 0 | No runtime emitter records |
+| 23 | `field/dungeon/dun-5.smd` | 192 | All `DYNAMIC | OBJ` (`0x80008`) |
+
+These are source-asset counts, not simultaneously active lights; registration,
+frame capacity, per-batch selection and atlas residency impose separate limits.
+The flame geometry/material animation and the illumination records are distinct
+representations. The bridge does not select a lighting algorithm by field code.
+
+- Actors that enable object lighting, and animated/static model props, receive
+  the registered OBJ emitter's positive, normal-aware dynamic term. In pixel
+  mode, eligible resident emitters multiply that term by their own visibility.
+- Static stage geometry receives the world-light pool only. OBJ lights are not
+  added again and are not subtracted from its authored vertex colors. The
+  same exclusion applies to vertex and pixel quality. Ordinary non-OBJ stage
+  lights retain their dynamic-light path.
+- Consequently, an OBJ torch cannot project dynamic occlusion into its already
+  baked illumination on a static floor or wall. A moving actor can occlude
+  dynamic light received by other models, but that does not remove the baked
+  glow behind it. With no runtime emitter record, a flame does not by itself
+  illuminate models or allocate a point-shadow slot.
+- Independent emitter visibility affects only the selected dynamic contribution,
+  not a dark overlay on the combined scene color. Untyped player fill and spell
+  lights do not inherit an authored emitter's slot merely by overlapping it.
+  The shader's `pointLightParameters.w` remains reserved zero.
+
+SMD stores accumulated/clamped vertex RGBA, not ambient and per-emitter bake
+layers. Runtime light RGB/radius and current DarkLevel scaling cannot reconstruct
+the original separable contribution or undo clipping and texture-baked occlusion.
+The renderer therefore does not estimate a removable baked-light term. A fully
+dynamic or rebaked interior requires a defined source-lighting/material contract;
+stored vertex color must not be treated as unlit albedo.
+
+### Local point-shadow atlas and scheduling
+
+`PointShadowPass` collects visible candidates and schedules rendering;
+`render/shared/PointShadowCache.h` owns selection, stable layer identity,
+retirement fades and refresh priority. The backend shadow-target
+implementations own allocation, API bindings and viewport restoration. Both
+backends expose the same typed interface to the shared passes. The local and
+directional passes reuse `DrawShadowCasters`, immutable ShadowFrameResources,
+captured skinning palettes, per-face ClipVolume culling and alpha-cutout material
+policy. No extra simulation/animation update occurs for each cube face.
+
+WorldPresentation supplies the player's fixed-point focus for the world pass.
+Collection is independent of DarkLevel and sunlight, including at night when directional
+shadows are disabled. Only map emitters carrying DYNAMIC provenance qualify;
+spell flashes, player fill and other untyped lights do not consume this budget.
+Candidates require finite position/RGBA, radius >4 and <=16384 world units and
+at least one positive RGB channel. Their influence AABB (XYZ plus/minus radius)
+must intersect the submission's camera clip volume; an off-screen emitter can
+therefore still shadow visible ground. Distance to the player ranks candidates
+but is not a shadow cutoff. For focus distance d and radius r:
+
+```text
+reach = min(r + 350, 1600)
+score = max(R,G,B) / (1 + d*d / (reach*reach))
+score *= 1.15  if the same XYZ/radius already owns a resident layer
+```
+
+At most 128 distinct XYZ/radius candidates are retained; duplicates from actor
+and stage submissions update one entry. Stable top-sixteen selection keeps each
+existing emitter in its own layer, even when relative ranking changes. Equal
+scores retain insertion order. The 15% preference reduces slot churn. A losing
+owner retains its depth while strength fades to zero over 0.2 seconds; only then
+can another source acquire the layer. A replacement starts invalid and fades
+in after its first complete render. Fade steps use elapsed steady-clock time,
+clamped to 0..0.1 seconds per update, not simulation ticks or an assumed FPS.
+Initial scene assignments start at full strength once rendered. Emitters beyond
+the resident budget remain unshadowed; this is not an unlimited-light renderer.
+
+At most four complete lights update per frame (24 face views). Invalid desired
+layers have priority, then the least recently rendered desired layer; ties use
+slot order. Non-updated layers remain bound with their depth and source identity
+unchanged, rather than becoming unshadowed. With sixteen stable desired sources,
+each updates every four frames; fewer sources update more often. This bounded
+temporal lag also applies to animated casters. Retiring layers are not refreshed.
+There is no static/dynamic caster split, motion reprojection or dirty-geometry
+invalidation; every scheduled layer captures the current immutable caster set.
+
+A depth texture array contains sixteen 1536x1024 layers, each with six 512x512
+faces. It contains 25,165,824 depth texels (96 MiB at 32 bits/texel, excluding
+driver overhead; actual GL storage is implementation-dependent).
+D3D11 uses R32_TYPELESS storage/D32_FLOAT per-layer DSVs and an R32_FLOAT
+Texture2DArray SRV; OpenGL uses DEPTH_COMPONENT24 with per-layer FBO attachments.
+The resource
+occupies texture unit/register 11, after material stages 0..7 and directional
+maps 8..10. Allocation failure disables local shadows without disabling lighting.
+Every scheduled light updates all six faces with one layer-only clear; other
+cached layers must remain intact. One target/viewport save/restore scope covers
+the scheduled updates and can begin at any layer, not necessarily zero.
+Face order is +X,-X,+Y,-Y,+Z,-Z; cell coordinates are `(face % 3, face/3)` within
+the light's layer, in each API's texture origin.
+Each face uses a 90-degree perspective, near plane 4 and far plane equal to the
+emitter's radius. Geometry closer than the near plane cannot occlude that source.
+
+The receiver chooses the largest absolute component of P-lightXYZ (ties X,
+then Y), projects into that face and compares against its perspective depth:
+`reference = far/(far-near) * (1 - near/faceDepth) - 0.000002`. The final term
+is a normalized-depth rounding allowance, not a world-space slope offset.
+Each PCF tap corrects the reference to the receiver plane at that texel center.
+For geometric normal N, offset P-lightXYZ, D=dot(N,offset), scale=far/(far-near),
+and the normal's face-space right/up components:
+
+```text
+gradientUV = -scale*near/D * (2*Nright, originSign*2*Nup)
+tapReference = reference + dot(gradientUV, tapUV - receiverUV)
+originSign = +1 for GL, -1 for D3D
+```
+
+Geometric derivatives and light offsets are computed in focus-relative space;
+at night the origin follows the point-shadow focus instead of retaining the
+last daytime sun focus. Reconstructing large absolute world coordinates before
+taking derivatives is not equivalent numerically. The gradient is zero when
+abs(D)<=0.00001. Perspective depth is affine over the
+UV projection of a plane, so this corrects the footprint without an ever-larger
+bias that detaches contact shadows. Derivatives are evaluated before per-light
+branches. Four depth comparisons with bilinear weights give continuous 2x2 PCF. Texel
+coordinates clamp to the chosen cell, so adjacent atlas emitters cannot bleed
+into each other. This is not a cross-face seamless cubemap filter.
+
+Batch selection matches each eligible light's XYZ/raw radius to an atlas slot;
+the GPU receives -1 for unshadowed lights. Visibility attenuates only that light's
+RGBA contribution before the authored diffuse/overflow split, preserving ambient
+and other lights. Effective visibility is `lerp(1, filteredVisibility, layerStrength)`.
+Multiplicative Shadow/InverseShadow material masks do not receive local or
+directional visibility again. Vertex-lighting mode does not sample local shadows.
+
+CompleteWorld updates the atlas before color replay when no earlier barrier has
+replayed color. Otherwise the whole frame retains previous-map behavior and the
+scheduled layers update at EndFrame. A first frame without an older map is unshadowed in
+that fallback path. Map identity and constants change together; a new emitter
+must never sample the previous emitter's face. Ending the world disables local
+receiving/capture for effects and UI portraits. Missing candidates clear receiver
+matching metadata; invalid/reassigned slots never publish their previous depth.
+Shutdown clears borrowed backend bindings before destroying the atlas.
+
+Exact `PRISTON_POINT_SHADOWS=off`, or `PRISTON_POINT_LIGHTING=vertex`, disables
+local shadow collection. These environment choices are cached at first focus
+configuration and require restarting the process. Default pixel lighting enables
+local shadows. The extra views/filtering have a GPU/CPU cost; the fixed budget is
+not a promise of a particular game-frame rate or shadows for every city light.
 
 ### Directional shadow lifecycle and filter
 
@@ -166,13 +554,17 @@ texel is receiver depth extrapolated with the plane gradient minus 0.00001,
 clamped to [0,1]. Gradient derivatives use focus-relative positions and a
 scaled Jacobian; they are computed before divergent/discard paths.
 
-Geometric incidence comes from the receiver's screen-space position
-derivatives and light direction. With zero incidence, map sampling is skipped
+Incidence uses the interpolated authored world normal where valid, with a
+camera-facing geometric normal as fallback; depth gradients always use geometry.
+With zero incidence, map sampling is skipped
 inside near/middle coverage; far-edge fading and outside-map visibility are
-still honored. The final modulation is
+still honored. Outside an environment frame the final modulation is
 `RGB *= lerp(1, filteredVisibility * incidence, shadowStrength)`, with the
 far/outside adjustments above. Shadow/InverseShadow masks bypass this modulation
 because the destination has already received directional shadows.
+With an outdoor environment frame, coverage fades only visibility toward one,
+retaining normal incidence beyond the last cascade. Sky and direct sunlight
+combine before local lights and material operations using the equations above.
 
 See [render pipeline](../architecture/render-pipeline.md) for current-frame
 versus early-replay fallback ordering, snapshot ownership, presentation and
@@ -979,13 +1371,14 @@ bSpe (DWORD)  = 0x00000000
 
 ---
 
-## Open Questions / UNVERIFIED Items
+## Additional lighting contracts and verification limits
 
-- **`smSTAGE3D::smLight[]` consumer**: `AddDynLight()` stores lights in the
-  stage's own `smLight[]` array. Where in the draw call path these lights are
-  applied to stage vertices was not traced. It may be that `DrawStage()` calls
-  `smRender.AddDynamicLight()` for each entry, bridging the two pools.
-  UNVERIFIED — `DrawStage()` was not read in full.
+- **`smSTAGE3D::smLight[]` consumer contract**: `app/playmain.cpp::SetStageDynLight`
+  registers eligible nearby DYNAMIC entries through `smRender.AddDynamicLight`.
+  The modern bridge captures their position, radius, color and provenance for
+  world/actor lighting. See [authored map lamps](#authored-map-lamps-and-lens-sprites)
+  for intensity and lens-sprite behavior; registration is not performed by the
+  GPU stage draw itself.
 
 - **Actual `SelfIllum` value range**: `smMATERIAL::SelfIllum` is a `float` and
   only tested for `!= 0`. Whether the numeric value modulates anything (e.g.

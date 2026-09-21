@@ -51,15 +51,12 @@ namespace Render
 	{
 		if(!ready_)
 			return;
-		FrameQueries& frame = frames_[frameId % kFrameRingSize];
-		if(frame.pending)
+		FrameQueries& frame = frames_[frameId % kGpuQueryFrameRingSize];
+		if(!frame.Acquire(frameId))
 		{
 			current_ = nullptr;
 			return;
 		}
-		frame.frameId = frameId;
-		frame.activePassMask = 0;
-		frame.endedPassMask = 0;
 		current_ = &frame;
 	}
 
@@ -68,13 +65,9 @@ namespace Render
 		if(!current_)
 			return;
 		const std::size_t index = static_cast<std::size_t>(pass);
-		if(index >= kGpuProfilePassCount)
-			return;
-		const std::uint32_t passBit = GpuProfilePassBit(pass);
-		if(current_->activePassMask & passBit)
+		if(!current_->Begin(pass))
 			return;
 		glQueryCounter(current_->begin[index], GL_TIMESTAMP);
-		current_->activePassMask |= passBit;
 	}
 
 	void OpenGLGpuFrameProfiler::End(GpuProfilePass pass)
@@ -82,20 +75,15 @@ namespace Render
 		if(!current_)
 			return;
 		const std::size_t index = static_cast<std::size_t>(pass);
-		if(index >= kGpuProfilePassCount)
-			return;
-		const std::uint32_t passBit = GpuProfilePassBit(pass);
-		if(!(current_->activePassMask & passBit) ||
-			(current_->endedPassMask & passBit))
+		if(!current_->End(pass))
 			return;
 		glQueryCounter(current_->end[index], GL_TIMESTAMP);
-		current_->endedPassMask |= passBit;
 	}
 
 	void OpenGLGpuFrameProfiler::EndFrame()
 	{
 		if(current_)
-			current_->pending = current_->endedPassMask != 0;
+			current_->Submit();
 		current_ = nullptr;
 	}
 
@@ -127,12 +115,7 @@ namespace Render
 					GLuint64 end = 0;
 					glGetQueryObjectui64v(frame.begin[pass], GL_QUERY_RESULT, &begin);
 					glGetQueryObjectui64v(frame.end[pass], GL_QUERY_RESULT, &end);
-					if(end >= begin)
-					{
-						sample->milliseconds[pass] =
-							static_cast<double>(end - begin) / 1000000.0;
-						sample->validPassMask |= 1u << pass;
-					}
+					StoreGpuTimestamp(*sample, pass, begin, end, 1000000000);
 				}
 			frame.pending = false;
 			return true;

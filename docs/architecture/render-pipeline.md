@@ -8,7 +8,83 @@ description is not proof that every equipment/effect caller has been exercised.
 Paths below are relative to `src/` unless stated otherwise. Primary owners are
 `app/WorldPresentation.cpp`, `render/bridge/GameRenderDevice.cpp`,
 `render/scene/RenderSystem.cpp`, `render/passes/WorldPass.cpp`,
-`render/passes/SceneReplayPass.cpp`, and `render/passes/PresentationPass.cpp`.
+`render/passes/SceneReplayPass.cpp`, `render/passes/PointShadowPass.cpp`,
+`render/passes/DirectionalShadowPass.cpp`, and `render/passes/PresentationPass.cpp`.
+
+## Backend boundary and common implementation
+
+`render/backends/BackendTypes.h` is the single C++ compile-selection boundary
+for `PRISTON_RENDER_OPENGL` and `PRISTON_RENDER_D3D11`. CMake chooses the actual
+implementation sources and libraries. Passes, scene capture/replay, profiling
+and game producers call the selected typed contracts without backend `#if`
+branches. This is compile-time selection, not two live renderers or virtual
+dispatch for every draw. OS-specific host/input/text branches are a separate
+platform boundary, not permission to select a graphics API in gameplay code.
+
+The backend implementations own native handles and GPU commands. Shared code
+owns decisions whose meaning must be identical in both APIs:
+
+| Common implementation under `render/shared` | Responsibility / backend boundary |
+|---|---|
+| ActorResources / StageResources | Resource preparation, actor pose cache, texture scheduling and lifetime; backend traits upload native geometry |
+| BatchTextures / TextureResidency | Animated-stage selection, bounded upload progress, owner eviction, snapshot pins and resident-byte accounting |
+| TexturePixels / UiTextureStore | Image/mipmap operations and UI texture bookkeeping; native creation/update remains backend-owned |
+| MeshMetadata / PrimitiveGeometry | Retained CPU metadata, snapshot bounds and primitive assembly, independent of buffer handles |
+| VisibilityQueries | Scheduling, reuse and expiry; backend queries supply nonblocking coverage |
+| ShadowBatchTraversal | Caster eligibility, light-volume rejection, alpha stage and contiguous opaque ranges; callbacks bind/draw GPU resources |
+| WorldMaterialStages | Stage enablement, UV offsets and shader operations; backends bind the returned native texture handles |
+| WorldBatchOrder | Allocation-free four-pass material index order shared by static and skinned draws |
+| GpuQueryFrameState | Timestamp-scope masks, pending-slot reuse and tick-to-millisecond conversion; APIs own query allocation/readiness/readback |
+| PointShadowCache | Sixteen stable emitter/layer identities, replacement fades and four-light refresh scheduling; backends preserve non-updated depth-array layers |
+| EnvironmentLighting | Copies the resolved environment frame into identical GPU constants; presentation owns time/weather palette and interpolation |
+
+`WorldBatchOrder` visits ordinary front batches in ascending order, ordinary
+rear/late batches in reverse, render_latter front ascending, then render_latter
+rear in reverse. Zero-index batches are excluded. It neither sorts by material
+nor allocates a reordered list. Missing texture and camera visibility checks
+still precede actual draws; opacity draws stay immediately after their base
+draw. Do not collapse intentionally repeated actor poses or opacity layers.
+
+`ConfigureTextureStages` returns false for missing output/texture pointers,
+a missing base stage, or an invalid/missing requested opacity stage. A base
+chain is clamped to eight stages and stops at its first missing authored or
+resident texture. Enabled stages copy UV offsets and texture operations;
+disabled handles and all four constant components are zeroed. An opacity draw
+enables only its requested stage and forces Modulate. Failure does not issue
+GPU work or authorize a draw with partially prepared constants.
+
+Shadow maps expose `Initialize(device, resolution, pointAtlas)`,
+`BeginCascade(context, index)`, `SetPointFace(context, light, face)`,
+`EndCascades(context)` and borrowed `DepthResources()`. Stage renderers accept
+immutable skinned geometry by reference rather than requiring passes to unpack
+D3D buffers or a GL vertex-array handle. GL adapters use the render thread's
+current context; they do not make arbitrary contexts current. All creation,
+capture/replay and destruction still require the owning live device/context.
+
+Texture preloading uses `LoadLinear(device, context, texture, owner)` in both
+backends. Here linear means a non-sRGB texture resource, preserving authored
+byte-space color; it does not change the cache's filtering or ownership policy.
+Scene MSAA is reported by `FilterEffect::SampleCount`: the GL default framebuffer
+count versus the D3D offscreen scene count, not D3D's single-sample swap chain.
+Visibility coverage and diagnostics use the same accessor.
+
+Profiling obtains renderer/vendor/version/swap-interval metadata from the backend,
+never from GL or DXGI calls embedded in the recorder. Its 16-slot query ring
+refuses to overwrite pending results, begins/ends each pass at most once, and
+submits only frames with ended scopes. Invalid pass indices and reversed or
+zero-frequency timestamps cannot set valid bits. GL nanosecond timestamps and
+D3D disjoint/frequency handling remain in their implementations; neither polling
+path waits for completion or flushes merely to obtain a result. Local shadows
+are included in the overall Frame GPU span, not the three directional-cascade
+timings; pass timings overlap and must not be summed as total frame cost.
+
+HLSL shares `d3d11_stage_constants.hlsl` across static, skinned and shadow
+programs and `d3d11_world_interface.hlsl` across the color vertex programs.
+GLSL uses `opengl_stage_constants.glsl` for its equivalent contract. These
+fragments are embedded/concatenated at build/runtime initialization, not loaded
+from asset paths. HLSL and GLSL syntax, clip-depth conversion and texture-origin
+conventions remain language/API-specific; the shared C++ layout assertions and
+receiver tests constrain their behavior. Changes must preserve both sides.
 
 ## From host to GPU
 
@@ -23,7 +99,7 @@ flowchart TD
     World --> Sky[Clear, lights and sky]
     Sky --> Capture[Actors, stage, alpha and overlays]
     Capture --> Complete[CompleteWorld]
-    Complete --> Shadows[Current cascades if no early replay]
+    Complete --> Shadows[Local atlas then cascades if no early replay]
     Shadows --> Replay[Replay commands in order]
     Replay --> Effects[Effects, particles and map]
     Effects --> Hud[GameHud: labels, portraits, HUD and Flip]
@@ -41,7 +117,9 @@ execute through the same UI pass.
    critical section, executes PlayD3D, processes PlayRecvMessageQue, and exits.
    PlayD3D retains the 14 ms step, lag handling and focus/ParkPlayMode exceptions.
 2. `app/WorldPresentation.cpp`: check renderer availability, prepare camera/lights,
-   clear the target, draw sky, and publish the game-resolved solar direction.
+   clear the target, draw sky, and publish the game-resolved solar direction
+   and outdoor ambient/sun RGB multipliers. Time/color and weather-transition
+   policy live in `presentation/environment/EnvironmentLighting.h`, not in an API backend.
 3. Preserve producer order: **DrawPat3D → DisplayStage → DrawPat3D_Alpha →
    DrawPatShadow**. DrawPatShadow also submits weapons, shields, expansion
    effects and footprints; it is not merely a second shadow pass.
@@ -50,8 +128,9 @@ execute through the same UI pass.
    WorldFrameResources and ShadowFrameResources. SceneCommands retains the
    interleaving of world, projected primitives, screen draws, scissor, depth
    clears and visibility queries.
-5. SceneReplayPass::CompleteWorld updates cascades before replay if no early
-   replay has occurred, then ends caster collection. Authored lighting is
+5. SceneReplayPass::CompleteWorld updates the local atlas and cascades before replay if no early
+   replay has occurred, then ends caster collection and clears active outdoor
+   environment lighting. Captured draws retain their own values. Authored lighting is
    restored before effects and portraits.
 6. Effects, sin3D, DrawPat2D, filters and map retain their call positions.
    GameHud composes labels/portraits/interface and calls Flip. Zoom uses
@@ -90,18 +169,27 @@ metrics, advances renderFrameIndex, updates visibility-query frame state and
 initializes the scene target. Capture becomes active only if BeginScene succeeds.
 
 CompleteWorld first returns if worldCompleted is already true, otherwise sets
-it true. Current-world shadows are updated only when all four conditions hold:
+it true. Current-world shadow updates run before replay when both conditions hold:
 
 - sceneCaptureActive is true;
-- sceneReplaySegments is zero;
-- shadowFrameActive is true;
-- pendingShadowFrameValid is true.
+- sceneReplaySegments is zero.
 
-It then FlushWorld and SetDirectionalShadowFrame(nullptr), ending collection.
+Within that scope, point shadows require pendingPointShadows and a ready atlas;
+directional updates require pendingShadowFrameValid and ready maps. Enabling
+their collection also requires the corresponding active source/focus. The atlas
+updates first because directional completion releases their shared caster arena.
+Current-point metadata is refreshed from cache ownership and fade state even
+when no layer is rendered. Retiring valid owners may fade out; invalid or
+reassigned slots cannot keep the old owner's receiver metadata. Matching still
+requires the exact authored light identity in the captured batch's light list.
+
+It then FlushWorld, SetDirectionalShadowFrame(nullptr) and
+SetPointShadowFocus(nullptr), ending both collection scopes.
 The completion guard is reset by BeginFrame, not by an arbitrary FlushWorld.
 
 EndFrame calls FlushWorld, disables capture, ends World timing, and calls
-UpdateDirectionalShadows for the pending fallback. It then applies post effects
+UpdatePointShadows followed by UpdateDirectionalShadows for pending fallback.
+Both updates consume the same immutable caster submissions. It then applies post effects
 to the backbuffer, draws final pending UI, completes metrics and presents.
 Calling BeginFrame again is not a substitute for consuming an unfinished frame:
 its initial clear would discard queued scene data.
@@ -133,7 +221,10 @@ FlushWorld does nothing for an empty entry vector. Otherwise it begins the
 World GPU interval, increments segment/command/vertex-byte statistics and walks
 entries in insertion order. World snapshots use captured constants; current
 directional shadow constants are populated only when currentWorldShadows is
-true and that snapshot receives shadows. Replay does not advance actor animation.
+true and that snapshot receives directional shadows. The local-atlas constants
+have an independent currentPointShadows/receivePointShadow gate. Effects and
+portraits after world completion do not inherit receiving merely because maps
+exist. Replay does not advance actor animation.
 
 After execution it clears SceneCommands and WorldFrameResources. Multiple
 segments can exist in one frame; later segments share the World timing interval.
@@ -152,9 +243,10 @@ An earlier segment is not automatically replayed again by EndFrame.
   layers and after-images can require additional draws.
 - DrawPat3D_Alpha temporarily changes frame/alpha to produce after-images,
   then restores them. Deduplicating by character address erases intentional poses.
-- The bridge excludes already-marked visible-generation casters before adding
-  nearby off-camera stage objects. Shadow light volumes are independent of the
-  camera frustum.
+- The stage-object manager visits each loaded prop once, without relying on the
+  inactive software MapPosi scanline table. Camera and shadow traversals reject
+  the captured animated batch bounds independently; no duplicate off-camera
+  prop submission is needed. CPU deformation precedes those GPU-view tests.
 - FlushWorld releases segment commands/snapshots after replay; it is not a
   second automatic replay of the complete frame.
 
@@ -171,7 +263,7 @@ An earlier segment is not automatically replayed again by EndFrame.
 | worldAnchor[3] | Copied actor world anchor |
 | palette | Copied boneCount × 16 floats for skinned actors |
 | boneLighting | Copied boneCount ActorBoneLighting records |
-| depthWrite / receiveDirectionalShadow | Per-submission state |
+| depthWrite / receiveDirectionalShadow / receivePointShadow | Independent per-submission state |
 
 Skinned capture clamps boneCount to [0, kMaxSkinningBones] and copies palette and
 lighting only when count is nonzero and both source pointers exist. Texture
@@ -184,8 +276,9 @@ resources and clears used snapshots' vectors, then resets used to zero; the
 container can retain reusable capacity. Get asserts index < used. Capture,
 replay and release belong on the render thread with a live device.
 
-The light count is clamped to 128 at capture. Only that many 32-byte light
-records are copied, not the whole 4,096-byte array; inactive slots may retain
+The light count is clamped to 128 at capture. Only that many native light
+records (eight floats plus castsShadow provenance and native padding) are copied,
+not the whole capacity; inactive slots may retain
 older data and **must never be read beyond count**. The owned active records
 remain immutable even if the bridge cache or later submissions change lights.
 
@@ -277,10 +370,14 @@ for application/platform shutdown dependencies.
 The world renderer is a forward compatibility renderer, not a deferred/PBR
 renderer. Static mesh vertices retain authored signed light values; skinned
 vertices reconstruct the legacy directional component from captured per-bone
-lighting coefficients. Up to eight selected local lights are added to this
-component. The fragment stage then performs the material's ordered texture
-operations, adds the legacy overflow channel, applies directional visibility,
-alpha test and fog. An additive light value is not a physical luminous intensity.
+lighting coefficients. Outdoors, interpolated base light receives the resolved
+sky RGB plus smooth-normal sun incidence times sun RGB and shadow visibility.
+Up to eight selected local lights are added **after** this modulation, preserving
+their colors and preventing a sun shadow from darkening a lamp's contribution.
+The fragment stage then performs the material's ordered texture operations,
+adds the legacy overflow channel, alpha-tests and applies fog. With no environment
+frame the compatibility path applies directional visibility to combined material
+RGB. An additive light value is not a physical luminous intensity.
 
 `PRISTON_POINT_LIGHTING` is read once, on the first world submission:
 
@@ -295,7 +392,30 @@ Direct backend users supply 0 for vertex or 1 for pixel evaluation themselves.
 This does not change presentation pacing, simulation timing, shadow resolution,
 material blend order or the on-disk model/material format. Batches with no
 selected lights retain the original vertex clamp/interpolation path in both
-modes, avoiding a blanket change to baked lighting.
+modes when environmental lighting is disabled. Environment mode reconstructs
+diffuse/overflow per pixel even without local lights so sun incidence can vary
+smoothly across a triangle. In vertex-local mode its diffuse varying carries
+raw local RGBA instead; base RGBA is a separate interpolator.
+
+EnvironmentLightingFrame contains ambient RGB, sunlight RGB, toSun XYZ and a
+bool enable; it is a native render-thread value, not a disk/wire structure.
+SetEnvironmentLightingFrame copies the value; null disables it. WorldPass
+captures it per submission, backdrop actors opt out, and BeginFrame,
+CompleteWorld and Shutdown clear active state. CompleteWorld clears it after
+replay, so portraits/effects cannot inherit daytime or rainy world tint.
+Additive and authored shadow-mask batches opt out through the shared material
+policy. Invalid/indoor fields publish a disabled frame. The full key table,
+cyclic smoothstep, two-second exponential weather blend, transmission factors,
+1200-byte shader block and failure behavior are specified in
+[outdoor lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting).
+
+Color vertex programs now bind WorldVertex normals and transform endpoint
+SkinnedVertex normals with the bone inverse-transpose (cofactors with determinant
+sign correction). Normals are interpolated and normalized for incidence;
+geometric derivatives remain the input to receiver-plane PCF. There is no new
+normal palette upload, tessellation, forced higher LOD, or model-format change.
+The GLSL varying payload is 63 scalars; the environmental branch reuses the
+diffuse interpolator for vertex-local RGBA to avoid adding another float4.
 
 Selection runs after camera-volume rejection for each drawable static or
 skinned batch. Valid world-space batch bounds take precedence over an actor
@@ -315,6 +435,43 @@ representations changes the light radius dramatically. Full formulas, constant
 offsets and overflow/alpha semantics are in
 [lighting and shadows](../engine/lighting-and-shadows.md).
 
+Pixel-mode map lamps also multiply their contribution by smooth-normal
+incidence. The authored-lamp bitmask is carried independently from the shadow
+slot mapping, so an emitter without a resident map does not light a back-facing
+surface, indoors as well as outdoors. Untyped effects/fill and vertex-local
+quality retain distance-only lighting. Shadow gradients always use geometric derivatives,
+not the smoothed normals, and point receivers use focus-relative positions.
+
+Static stages explicitly exclude the object-light pool: its illumination is
+already baked into their vertices and is neither added again nor subtracted.
+Actors that enable object lighting and stage props receive the corresponding
+positive, normal-aware dynamic light. An OBJ emitter's atlas visibility therefore
+cannot occlude its baked glow on static terrain, even when it shadows models.
+The two bridge caches contain world-only or world-plus-object lights; receiver
+type controls which list is captured, not a field-number condition. The shader's
+`pointLightParameters.w` is reserved zero. SMD emitter metadata cannot provide an
+exact decomposition of accumulated baked color; see
+[interior torch receivers](../engine/lighting-and-shadows.md#interior-torches-and-baked-stage-receivers)
+for the asset counts, receiver split and remaining limitations.
+
+`StageMesh::BuildFromStage(stage, hiddenMaterialMask)` excludes material
+`UseState & hiddenMaterialMask` faces from both camera and shadow meshes without
+changing the source collision arrays. Normal gameplay uses `sMATS_SCRIPT_NOTVIEW`
+(`wall:`, `0x0400`); the debug mask may be zero. The bridge invalidates the stage
+mesh cache when that mask changes. No rule depends on a texture filename such
+as WALL. Zero-transparency NONE/ALPHA surfaces without render-latter are grouped
+by 512-unit XZ centroid cells so distant lamps do not share one map-wide batch.
+
+`game/world/GameTime.h` is the shared server/gameplay schedule; environmental
+presentation is a consumer, not another clock. One synchronized minute sample
+drives the color gradient, solar direction and directional-shadow eligibility.
+The clear sky uses day 04:00..22:00, glow 22:00..23:00 and night otherwise.
+HoSky's ordinary outdoor RGB/darkness transition samples that clock together
+over ten game minutes. No extra hour of daytime brightness precedes the dawn
+sun fade. Special skies, weather selection and indoor overrides remain explicit
+fallback paths. Exact time/packet ownership, color keys and authored twilight
+compensation are specified in the linked outdoor-lighting contract.
+
 ## Shadow culling and sampling cost
 
 All three maps update together when a shadow frame is due. Receiver radii are
@@ -330,14 +487,26 @@ can still intersect a cascade. No batches/unknown bounds fail open; normal
 backend per-batch material eligibility and clipping still apply. Fully rejected
 skinned submissions do not upload a palette. Stage culling remains per batch.
 
-The receiver's geometric incidence is multiplied by filtered visibility.
+The receiver's smooth-normal incidence (geometric fallback) is multiplied by filtered visibility.
 When incidence is zero, near/middle receivers return zero without PCF fetches.
 The far cascade still returns its smooth fade toward unshadowed coverage;
-outside all cascades the result is one. Derivatives are computed before
+outside all cascades the compatibility result is one. With environmental
+lighting the fade/outside result retains incidence and fades only visibility.
+Derivatives are computed before
 divergent cascade/alpha branches. The lit path retains the 36 comparisons,
 per-texel receiver-plane correction and cross-cascade blending; this shortcut
 does not lower filter quality or change bias. Multiplicative authored shadow
-masks do not receive directional visibility again.
+masks do not receive directional or local visibility again.
+
+Local shadows retain sixteen resident emitter layers but update at most four per
+frame, each with six 512-square views. Camera-volume influence, not a short
+player-distance cutoff, controls candidacy. Non-updated layers stay shadowed;
+slot replacement fades over 0.2 seconds and cannot expose the old owner's depth
+to the new light. Each stable layer refreshes within four frames at full budget,
+including animated casters. The perspective PCF corrects the receiver plane at
+each texel; a capped slope bias is not a substitute. See the complete
+[local atlas contract](../engine/lighting-and-shadows.md#local-point-shadow-atlas-and-scheduling)
+for projection, allocation, slot holes, latency and failure semantics.
 
 ## Presentation policy and Windows swap-chain contract
 
@@ -397,8 +566,8 @@ OpenGL continues to request and report its SDL swap interval.
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
 | Skinning | One bone per vertex, up to 128 bones; retained CPU-deformed path | Multi-weight skinning requires a new vertex contract and loader compatibility |
 | Materials | Up to eight authored texture stages, signed lighting, seven blend modes, ordered opacity/late passes | Albedo/normal/roughness/metalness/emission are not authored independent PBR inputs |
-| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation | No clustered lists, local-light shadows or physically based BRDF |
-| Sun | Three directional maps, geometric incidence, tent PCF and moving-light continuity | No area-light penumbra model, ray tracing or global illumination |
+| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters, four refreshed per frame | No clustered lists or physically based BRDF; over-budget emitters remain unshadowed and cached casters have bounded frame latency |
+| Sun | Three directional maps, smooth-normal incidence, geometric receiver-plane tent PCF, time/weather RGB and moving-light continuity | No area-light penumbra model, ray tracing or indirect light transport |
 | Textures | Complete mip chain, optional authored levels, trilinear/anisotropic world sampling | Byte-space legacy color is not a globally linear/HDR workflow |
 | Composition | RGBA8 scene, MSAA, legacy accumulation blur and quarter-size bright contrast | No HDR exposure/tone mapping, motion vectors, TAA, SSAO or SSR |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |

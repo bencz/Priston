@@ -4,6 +4,7 @@
 
 #include "render/backends/opengl/OpenGLActorResources.h"
 #include "render/backends/opengl/OpenGLFilterEffect.h"
+#include "render/backends/opengl/OpenGLGpuFrameProfiler.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLShadowMap.h"
 #include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
@@ -18,6 +19,7 @@ namespace Priston
 namespace Render
 {
 	typedef OpenGLRenderBackend ModernRenderBackend;
+	using ModernGpuFrameProfiler = OpenGLGpuFrameProfiler;
 	typedef OpenGLFilterEffect ModernFilterEffect;
 	typedef OpenGLStageRenderer ModernStageRenderer;
 	typedef OpenGLTextureCache ModernTextureCache;
@@ -38,6 +40,7 @@ namespace Render
 
 #include "render/backends/d3d11/D3D11ActorResources.h"
 #include "render/backends/d3d11/D3D11FilterEffect.h"
+#include "render/backends/d3d11/D3D11GpuFrameProfiler.h"
 #include "render/backends/d3d11/D3D11RenderBackend.h"
 #include "render/backends/d3d11/D3D11ShadowMap.h"
 #include "render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h"
@@ -52,6 +55,7 @@ namespace Priston
 namespace Render
 {
 	typedef D3D11RenderBackend ModernRenderBackend;
+	using ModernGpuFrameProfiler = D3D11GpuFrameProfiler;
 	typedef D3D11FilterEffect ModernFilterEffect;
 	typedef D3D11StageRenderer ModernStageRenderer;
 	typedef D3D11TextureCache ModernTextureCache;

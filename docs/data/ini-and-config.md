@@ -219,7 +219,7 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 | Registry Value Name | Maps to | Notes |
 |---------------------|---------|-------|
 | `FullMode` | `WinMode` (value `"off"` = windowed) | Processed by client builds for every language |
-| `Graphic` | `TextureQuality` | Integer |
+| `Graphic` | `TextureQuality` | Integer; texture/weather/effect quality, not character LOD or shadow resolution |
 | `ColorBPP` | `ScreenColorBit` | Only 32 is special-cased; anything else leaves 16 |
 | `Network` | `NetworkQuality` | Integer |
 | `CameraInvert` | global `CameraInvRot` | `"true"` = 1, else 0 |
@@ -250,6 +250,24 @@ zero; synchronized uses VSync, while capped uses an independent CPU frame limit.
 The actual FPS still depends on workload, GPU, driver/compositor and display
 policy. These settings do not change the approximately 70 Hz simulation tick.
 
+`Graphic` does not select character high/default/low mesh groups. WinMain passes
+TextureQuality to smSetTextureLevel: 0 sets TextureSwapMode=false and
+TexturHalfSize=0; 1 sets true/0; 2 sets true/1; 3 sets true/2. Other integers do
+not enter a switch case. Weather particle code rejects quality >=2 and selected
+effect paths distinguish 0/1. These are the retained producer controls, not a
+global geometry simplification setting. Actor LOD instead uses camera distance
+and authored model-group availability; see
+[active model detail](../engine/geometry-models-and-skinning.md#active-gpu-normals-shading-and-model-detail).
+
+Outdoor global colors have no additional ptReg.rgx keys. They consume the
+synchronized game clock, resolved DarkLevel and WeatherMode; RainMode's
+WeatherSwitch controls whether weather contributes. The presentation palette
+uses warm dawn, neutral daytime, orange dusk and cool night, with smoothly
+attenuated direct sunlight under cloud/rain. Its exact time keys, transmission
+and real-time transition are in
+[outdoor lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting).
+Indoor maps and UI portraits do not inherit this outdoor color frame.
+
 `PRISTON_POINT_LIGHTING` is a process environment variable, not a file key.
 Exact lowercase `vertex` selects the lower-cost per-vertex local-light path.
 Unset, `pixel`, differently cased or unknown values select per-pixel lighting.
@@ -260,6 +278,18 @@ small-light response on coarse meshes but adds fragment work; it is not a
 guaranteed FPS optimization. Sun shadows and presentation synchronization are
 independent. See [lighting](../engine/lighting-and-shadows.md) and
 [pipeline](../architecture/render-pipeline.md) for the rendering contracts.
+
+`PRISTON_POINT_SHADOWS` is also a process environment variable, not a ptReg.rgx
+or INI key. Exactly lowercase `off` disables the local-light shadow atlas;
+unset, empty and other values allow it in pixel-lighting mode. The choice is
+cached on the first point-shadow focus configuration. `PRISTON_POINT_LIGHTING=vertex`
+always disables local shadows, independently of this setting. Allocation failure
+also leaves local lights unshadowed. The default cache holds sixteen visible authored
+map emitters, six 512-square faces each, refreshing at most four lights per frame.
+Other layers retain their depth; a full stable cache refreshes in four frames.
+Slot replacement uses a 0.2-second visibility fade. This does not give every particle or
+city lamp a shadow map. Neither variable changes the twilight intensity curve,
+sun shadows, clock, simulation rate or presentation pacing.
 
 ---
 

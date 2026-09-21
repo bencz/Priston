@@ -18,6 +18,7 @@ centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
 out vec3 vShadowReceiverPosition;
+out vec3 vShadingNormal;
 out vec4 vLightPosition0;
 out vec4 vLightPosition1;
 out vec4 vLightPosition2;
@@ -46,6 +47,15 @@ void main()
     int boneIndex = int(aBoneIndex + 0.5);
     mat4 bone = uBones[boneIndex];
     vec4 worldPosition = bone * vec4(aPosition, 1.0);
+    // Cofactor inverse transpose handles nonuniform scale and mirrored Y/Z.
+    // aNormal.xyz is already (endpoint - position)/256, not an endpoint.
+    vec3 bx = bone[0].xyz, by = bone[1].xyz, bz = bone[2].xyz;
+    float determinant = dot(bx, cross(by, bz));
+    vec3 normal = aNormal.x * cross(by, bz) + aNormal.y * cross(bz, bx) +
+        aNormal.z * cross(bx, by);
+    normal *= determinant < 0.0 ? -1.0 : 1.0;
+    vShadingNormal = aNormal.w > 0.5 && abs(determinant) > 1e-12
+        ? normal * inversesqrt(max(dot(normal, normal), 1e-20)) : vec3(0.0);
     gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
     vShadowReceiverPosition = worldPosition.xyz - vec3(uShadowReceiverOriginX,
@@ -55,8 +65,12 @@ void main()
     vLightPosition2 = uLightViewProjection[2] * vec4(worldPosition.xyz, 1.0);
     vec4 legacyLight = EvaluateObjectLight(aNormal, boneIndex) + uColorAdjustment;
     vLegacyLight = legacyLight;
+    vec4 vertexPointLight = vec4(0.0);
     if(uPointLightParameters.y <= 0.5)
-        legacyLight += EvaluatePointLights(worldPosition.xyz);
+    {
+        vertexPointLight = EvaluatePointLights(worldPosition.xyz);
+        legacyLight += vertexPointLight;
+    }
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
     vSpecular = clamp(legacyLight.rgb - vec3(256.0), 0.0, 255.0) / 255.0;
     float colorClipLevel = uColorClipParameters.x > 0.5
@@ -79,4 +93,6 @@ void main()
     vFogAmount = uFogParameters.x > 0.5
         ? clamp((gl_Position.w - uFogParameters.y) * uFogParameters.z, 0.0, 1.0)
         : 0.0;
+    // Reuse this interpolator: environment mode reconstructs diffuse in FS.
+    if(uEnvironmentAmbient.w > 0.5) vDiffuse = vertexPointLight;
 }

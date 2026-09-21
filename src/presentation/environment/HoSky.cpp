@@ -734,6 +734,7 @@ void HoSky::Create()
 
 void HoSky::Init()
 {
+	outdoorLighting_.Reset();
     DrawIndex = -1;
 	DrawOldIndex = -1;
 	DrawAlphaCount = 100;
@@ -990,6 +991,41 @@ int DrawOpeningSky(int x, int y, int z, int ax, int ay, int az)
 
 //static BOOL DungeonInFlag = FALSE;
 //static int  DungeonDarkLightFieldCode = 0;
+
+bool HoSky::ApplyOutdoorLighting(float gameMinutes)
+{
+	const int fieldIndex = lpCurPlayer ? lpCurPlayer->OnStageField : -1;
+	const auto* field = fieldIndex >= 0 && fieldIndex < 2 ? StageField[fieldIndex] : nullptr;
+	if(TestModeFlag || WeatherMode || DrawIndex < 0 ||
+		static_cast<unsigned>(DrawIndex) >= SkyDrawInfoList.size() || !field ||
+		field->State == FIELD_STATE_DUNGEON || field->State == FIELD_STATE_ROOM ||
+		field->State == FIELD_STATE_ACTION ||
+		(field->BackImageCode[0] != CodeID && field->BackImageCode[1] != CodeID && field->BackImageCode[2] != CodeID))
+	{
+		outdoorLighting_.Reset();
+		return false; // Authored interiors, special skies and weather keep their overrides.
+	}
+	const auto& sky = SkyDrawInfoList[DrawIndex];
+	const Priston::Presentation::SkyLightSample requested{
+		static_cast<float>(sky.LightDark), {static_cast<float>(sky.LightColorR),
+		static_cast<float>(sky.LightColorG), static_cast<float>(sky.LightColorB)}};
+	const auto sample = outdoorLighting_.Sample(requested, CodeID, gameMinutes);
+	const auto& target = outdoorLighting_.Target();
+	DarkLevel = static_cast<int>(std::lround(sample.darkness));
+	DarkLight = static_cast<int>(std::lround(target.darkness));
+	BackColor_R = static_cast<int>(std::lround(sample.color[0]));
+	BackColor_G = static_cast<int>(std::lround(sample.color[1]));
+	BackColor_B = static_cast<int>(std::lround(sample.color[2]));
+	BackColor_mR = static_cast<int>(std::lround(target.color[0]));
+	BackColor_mG = static_cast<int>(std::lround(target.color[1]));
+	BackColor_mB = static_cast<int>(std::lround(target.color[2]));
+	return true;
+}
+
+bool UpdateSkyLighting(float gameMinutes)
+{
+	return SkyBackGround.ApplyOutdoorLighting(gameMinutes);
+}
 
 int MainSky()
 {

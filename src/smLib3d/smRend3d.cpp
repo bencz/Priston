@@ -609,6 +609,7 @@ int	smRENDER3D::AddDynamicLight( int type, int x, int y, int z, int r, int g, in
 	{  
 		if( nRendObjLight < REND_LIGHT_MAX )
 		{
+			smRendObjLight[ nRendObjLight ].type = type;
 			smRendObjLight[ nRendObjLight ].x = x;
 			smRendObjLight[ nRendObjLight ].y = y;
 			smRendObjLight[ nRendObjLight ].z = z;
@@ -683,6 +684,7 @@ int	smRENDER3D::AddDynamicLight( int type, int x, int y, int z, int r, int g, in
 	{
 		if( nRendLight < REND_LIGHT_MAX )
 		{
+			smRendLight[ nRendLight ].type = type;
 			smRendLight[ nRendLight ].x = x;
 			smRendLight[ nRendLight ].y = y;
 			smRendLight[ nRendLight ].z = z;
@@ -773,6 +775,7 @@ int	smRENDER3D::AddDynamicLight( int x, int y, int z, int r, int g, int b, int a
 	int dRange;
 
 	if ( nRendLight<REND_LIGHT_MAX ) {
+		smRendLight[ nRendLight ].type = 0;
 		smRendLight[ nRendLight ].x = x;
 		smRendLight[ nRendLight ].y = y;
 		smRendLight[ nRendLight ].z = z;

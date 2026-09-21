@@ -67,15 +67,12 @@ namespace Render
 	{
 		if(!ready_ || !context)
 			return;
-		FrameQueries& frame = frames_[frameId % kFrameRingSize];
-		if(frame.pending)
+		FrameQueries& frame = frames_[frameId % kGpuQueryFrameRingSize];
+		if(!frame.Acquire(frameId))
 		{
 			current_ = nullptr;
 			return;
 		}
-		frame.frameId = frameId;
-		frame.activePassMask = 0;
-		frame.endedPassMask = 0;
 		context->Begin(frame.disjoint);
 		current_ = &frame;
 	}
@@ -86,13 +83,9 @@ namespace Render
 		if(!current_ || !context)
 			return;
 		const std::size_t index = static_cast<std::size_t>(pass);
-		if(index >= kGpuProfilePassCount)
-			return;
-		const std::uint32_t passBit = GpuProfilePassBit(pass);
-		if(current_->activePassMask & passBit)
+		if(!current_->Begin(pass))
 			return;
 		context->End(current_->begin[index]);
-		current_->activePassMask |= passBit;
 	}
 
 	void D3D11GpuFrameProfiler::End(ID3D11DeviceContext* context,
@@ -101,14 +94,9 @@ namespace Render
 		if(!current_ || !context)
 			return;
 		const std::size_t index = static_cast<std::size_t>(pass);
-		if(index >= kGpuProfilePassCount)
-			return;
-		const std::uint32_t passBit = GpuProfilePassBit(pass);
-		if(!(current_->activePassMask & passBit) ||
-			(current_->endedPassMask & passBit))
+		if(!current_->End(pass))
 			return;
 		context->End(current_->end[index]);
-		current_->endedPassMask |= passBit;
 	}
 
 	void D3D11GpuFrameProfiler::EndFrame(ID3D11DeviceContext* context)
@@ -116,7 +104,7 @@ namespace Render
 		if(current_ && context)
 		{
 			context->End(current_->disjoint);
-			current_->pending = current_->endedPassMask != 0;
+			current_->Submit();
 		}
 		current_ = nullptr;
 	}
@@ -172,14 +160,7 @@ namespace Render
 			if(!disjoint.Disjoint && disjoint.Frequency)
 				for(std::size_t pass = 0; pass < kGpuProfilePassCount; ++pass)
 					if(frame.endedPassMask & (1u << pass))
-					{
-						if(end[pass] >= begin[pass])
-						{
-							sample->milliseconds[pass] = static_cast<double>(end[pass] - begin[pass]) *
-								1000.0 / static_cast<double>(disjoint.Frequency);
-							sample->validPassMask |= 1u << pass;
-						}
-					}
+						StoreGpuTimestamp(*sample, pass, begin[pass], end[pass], disjoint.Frequency);
 			frame.pending = false;
 			return true;
 		}

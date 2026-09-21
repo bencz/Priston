@@ -1,5 +1,7 @@
 #pragma once
 
+struct POINT3D;
+
 #include "platform/Platform.h"
 #include "render/profiling/RenderDiagnostics.h"
 #include "render/bridge/RenderTypes.h"
@@ -29,6 +31,7 @@ struct smTEXTUREHANDLE;
 namespace Priston::Render
 {
 struct DirectionalShadowFrame;
+struct EnvironmentLightingFrame;
 }
 
 class GameSurface
@@ -135,6 +138,8 @@ public:
     void EndScene();
 	void CompleteWorld();
 	void SetDirectionalShadowFrame(const Priston::Render::DirectionalShadowFrame* frame);
+	void SetEnvironmentLightingFrame(const Priston::Render::EnvironmentLightingFrame* frame);
+	void SetPointShadowFocus(const POINT3D* focus);
 	bool DirectionalShadowsActive() const;
 	bool DirectionalShadowsReady() const;
     void FlushUi();

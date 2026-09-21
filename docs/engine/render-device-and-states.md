@@ -81,6 +81,18 @@ full GPU-device recovery implemented by GameSurface.
 
 ### Projected input layout and validation
 
+World lighting uses separate typed setters, not projected state IDs:
+`SetDirectionalShadowFrame`, `SetPointShadowFocus` and
+`SetEnvironmentLightingFrame`. Environment input is copied, contains no resource
+handles and does not own the simulation clock/weather. A null environment frame
+disables outdoor tint; CompleteWorld replays captured values before clearing
+the active frame for effects/portraits. BeginFrame and Shutdown also reset it.
+Backdrop actor draws opt out independently. Per-batch material policy excludes
+additive glows and multiplicative shadow overlays from environmental base
+lighting. The native 1200-byte stage/actor GPU block, normal streams and equations
+are specified in [lighting and shadows](lighting-and-shadows.md); none changes
+the projected packed-vertex contract below.
+
 ```cpp
 HRESULT SubmitVertices(PrimitiveTopology topology, ProjectedVertexLayout layout,
     const void* vertices, std::size_t vertexCount, std::size_t byteLength);

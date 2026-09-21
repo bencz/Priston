@@ -6,13 +6,7 @@
 
 #include "render/profiling/FrameMetrics.h"
 #include "render/profiling/GameFrameTiming.h"
-#if defined(PRISTON_RENDER_OPENGL)
-#include "render/backends/opengl/OpenGLGpuFrameProfiler.h"
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#else
-#include "render/backends/d3d11/D3D11GpuFrameProfiler.h"
-#include "render/backends/d3d11/D3D11RenderBackend.h"
-#endif
+#include "render/backends/BackendTypes.h"
 
 namespace Priston::Render::Profiling
 {
@@ -21,13 +15,8 @@ namespace Priston::Render::Profiling
 class RenderFrameMetrics
 {
     using Clock = std::chrono::steady_clock;
-#if defined(PRISTON_RENDER_OPENGL)
-    using Backend = OpenGLRenderBackend;
-    OpenGLGpuFrameProfiler gpu_;
-#else
-    using Backend = D3D11RenderBackend;
-    D3D11GpuFrameProfiler gpu_;
-#endif
+    using Backend = ModernRenderBackend;
+    ModernGpuFrameProfiler gpu_;
     FrameMetricsRecorder recorder_;
     Backend* backend_ = nullptr;
     std::uint64_t frameId_ = 0;
@@ -60,40 +49,16 @@ public:
         return snapshot;
     }
 
-    void Initialize(Backend& backend, bool vsync)
+    void Initialize(Backend& backend)
     {
         backend_ = &backend;
         if(!recorder_.Enabled()) return;
         InitializeGpu();
-#if defined(PRISTON_RENDER_OPENGL)
-        recorder_.WriteMetadata("renderer", reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
-        recorder_.WriteMetadata("vendor", reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
-        recorder_.WriteMetadata("version", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
-        recorder_.WriteMetadata("vsync", std::to_string(SDL_GL_GetSwapInterval()).c_str());
-#else
-        recorder_.WriteMetadata("renderer", "D3D11");
-        recorder_.WriteMetadata("vendor", "unverified");
-        recorder_.WriteMetadata("version", std::to_string(backend.Device()->GetFeatureLevel()).c_str());
-        recorder_.WriteMetadata("vsync", vsync ? "1" : "0");
-        IDXGIDevice* device = nullptr;
-        if(SUCCEEDED(backend.Device()->QueryInterface(__uuidof(IDXGIDevice), reinterpret_cast<void**>(&device))))
-        {
-            IDXGIAdapter* adapter = nullptr;
-            if(SUCCEEDED(device->GetAdapter(&adapter)))
-            {
-                DXGI_ADAPTER_DESC description{};
-                if(SUCCEEDED(adapter->GetDesc(&description)))
-                {
-                    char name[512]{};
-                    WideCharToMultiByte(CP_UTF8, 0, description.Description, -1, name, sizeof(name), nullptr, nullptr);
-                    recorder_.WriteMetadata("renderer", name);
-                    recorder_.WriteMetadata("vendor", std::to_string(description.VendorId).c_str());
-                }
-                adapter->Release();
-            }
-            device->Release();
-        }
-#endif
+        const auto metadata = backend.Metadata();
+        recorder_.WriteMetadata("renderer", metadata.renderer.c_str());
+        recorder_.WriteMetadata("vendor", metadata.vendor.c_str());
+        recorder_.WriteMetadata("version", metadata.version.c_str());
+        recorder_.WriteMetadata("vsync", std::to_string(metadata.swapInterval).c_str());
         recorder_.WriteMetadata("gpuQueries", gpu_.Ready() ? "available" : "unavailable");
         const char* scene = std::getenv("PRISTON_METRICS_SCENE");
         const char* entities = std::getenv("PRISTON_METRICS_ENTITY_COUNT");
@@ -132,11 +97,7 @@ public:
         if(!activeFrame_) return;
         InitializeGpu();
         Poll();
-#if defined(PRISTON_RENDER_OPENGL)
-        gpu_.BeginFrame(frameId_);
-#else
         gpu_.BeginFrame(backend_->Context(), frameId_);
-#endif
         Begin(GpuProfilePass::Frame);
     }
 
@@ -158,30 +119,18 @@ public:
     void Begin(GpuProfilePass pass)
     {
         if(!Enabled()) return;
-#if defined(PRISTON_RENDER_OPENGL)
-        gpu_.Begin(pass);
-#else
         gpu_.Begin(backend_->Context(), pass);
-#endif
     }
     void End(GpuProfilePass pass)
     {
         if(!Enabled()) return;
-#if defined(PRISTON_RENDER_OPENGL)
-        gpu_.End(pass);
-#else
         gpu_.End(backend_->Context(), pass);
-#endif
     }
     void BeforePresent()
     {
         if(!Enabled()) return;
         End(GpuProfilePass::Frame);
-#if defined(PRISTON_RENDER_OPENGL)
-        gpu_.EndFrame();
-#else
         gpu_.EndFrame(backend_->Context());
-#endif
         presentStart_ = Clock::now();
     }
     void AfterPresent(Clock::time_point submitStart, CpuFrameSample counters)
@@ -203,20 +152,12 @@ private:
     {
         if(gpuAttempted_ || !backend_) return;
         gpuAttempted_ = true;
-#if defined(PRISTON_RENDER_OPENGL)
-        gpu_.Initialize();
-#else
         gpu_.Initialize(backend_->Device());
-#endif
     }
     void Poll()
     {
         GpuFrameProfileSample result;
-#if defined(PRISTON_RENDER_OPENGL)
-        while(gpu_.Poll(&result))
-#else
         while(gpu_.Poll(backend_->Context(), &result))
-#endif
         {
             // Ring slots are polled in storage order, not frame order. Never
             // replace newer results with an older slot or a previous F9 run.

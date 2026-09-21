@@ -7,6 +7,7 @@
 #include "render/scene/ClipVolume.h"
 
 #include "render/backends/d3d11/D3D11Mesh.h"
+#include "render/backends/d3d11/D3D11SkinnedGeometry.h"
 #include "render/scene/ShadowBatchState.h"
 #include "render/scene/WorldBatchState.h"
 
@@ -51,6 +52,19 @@ namespace Render
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);
 
 		void SetShadowTextures(ID3D11ShaderResourceView *const *views);
+		void DrawSkinnedShadow(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
+			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
+			const StageShaderConstants& constants, const std::vector<D3D11BatchTextureSet>* textures = nullptr)
+		{ DrawSkinnedShadow(context, geometry.vertexBuffer, geometry.indexBuffer,
+			batches, palette, boneCount, constants, textures); }
+		void DrawSkinned(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
+			const std::vector<WorldBatchState>& batches, const float* palette,
+			const ActorBoneLighting* lighting, int boneCount, const StageShaderConstants& constants,
+			const FramePointLights& lights, const float anchor[3], bool depthWrite,
+			const std::vector<D3D11BatchTextureSet>* textures = nullptr)
+		{ DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches,
+			palette, lighting, boneCount, constants, lights, anchor, depthWrite, textures); }
+		void SetPointShadowTexture(ID3D11ShaderResourceView *view) { pointShadowView_ = view; }
 		void DrawShadow(ID3D11DeviceContext *context, const D3D11Mesh &mesh,
 			const StageShaderConstants &constants,
 			const std::vector<ShadowBatchState> &shadowBatches,
@@ -101,6 +115,7 @@ namespace Render
 		ID3D11Buffer *paletteBuffer_;
 		ID3D11Buffer *actorLightingBuffer_;
 		ID3D11ShaderResourceView *shadowViews_[kDirectionalShadowCascadeCount] = {};
+		ID3D11ShaderResourceView *pointShadowView_ = nullptr;
 		ID3D11SamplerState *shadowSampler_;
 		ID3D11VertexShader *shadowVertexShader_;
 		ID3D11VertexShader *skinnedShadowVertexShader_;

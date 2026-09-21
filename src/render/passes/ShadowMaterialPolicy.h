@@ -16,20 +16,31 @@ inline bool IsShadowMask(BlendMode blend)
 
 // A legacy color-pass depth write is not sufficient evidence that a primitive
 // is a physical occluder: authored shadow masks also write camera depth.
-inline bool BatchCastsDirectionalShadow(const MeshBatch& batch)
+inline bool BatchCastsShadow(const MeshBatch& batch)
 {
     return BatchWritesDepth(batch) && !IsShadowMask(batch.descriptor.blendMode);
 }
 
 // Multiplicative shadow overlays are masks, not illuminated surfaces. Their
-// destination already contains directional visibility. Applying it to the
+// destination already contains light visibility. Applying it to the
 // source again squares the shadow (or distorts inverse-shadow masks).
 inline void ConfigureShadowReceiver(BlendMode blend, const StageShaderConstants& source,
     StageShaderConstants& destination)
 {
     for(unsigned int i = 0; i < 4; ++i)
+    {
         destination.shadowParameters[i] = source.shadowParameters[i];
+        destination.pointShadowParameters[i] = source.pointShadowParameters[i];
+        destination.environmentAmbient[i] = source.environmentAmbient[i];
+    }
+    // Glow/additive overlays and authored shadow masks are not base-lit
+    // surfaces. Restore the flag on each batch: draw constants are reused.
+    if(IsShadowMask(blend) || blend == BlendMode::Additive || blend == BlendMode::AdditiveColor)
+        destination.environmentAmbient[3] = 0.0f;
     if(IsShadowMask(blend))
+    {
         destination.shadowParameters[3] = 0.0f;
+        destination.pointShadowParameters[0] = 0.0f;
+    }
 }
 }

@@ -2666,7 +2666,10 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			dwTime = ConvSysTimeToGameTime(lpTransCommand->SParam);
 			//시간차이가 많이 나면 시계보정
 			if ( abs((long)dwGameWorldTime-(long)dwTime)>10 ) 
+			{
 				dwGameWorldTime=dwTime;
+				UpdateGameClockFromWorldTime();
+			}
 
 			dwLastRecvGameServerTime = GetCurrentTime();
 			rsRecvServer = TRUE;

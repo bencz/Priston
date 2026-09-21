@@ -34,6 +34,9 @@ namespace Render
 		~D3D11TextureCache();
 
 		ID3D11ShaderResourceView *Load(ID3D11Device *device, ID3D11DeviceContext *context, const smTEXTUREHANDLE *texture, const void *owner = nullptr);
+		ID3D11ShaderResourceView* LoadLinear(ID3D11Device* device, ID3D11DeviceContext* context,
+			const smTEXTUREHANDLE* texture, const void* owner = nullptr)
+		{ return Load(device, context, texture, owner); }
 		void Clear();
 
 	  private:

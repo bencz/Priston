@@ -1,0 +1,161 @@
+#include "render/scene/PointShadow.h"
+#include "render/shared/PointShadowCache.h"
+#include "render/passes/ShadowMaterialPolicy.h"
+#include "presentation/environment/StageLighting.h"
+#include <cstdio>
+#include <limits>
+#include <stdexcept>
+
+class smCHAR;
+smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
+DWORD GetSpeedSum(char*) { return 0; }
+DWORD dwPlayTime = 0;
+int smPlayWindowMessage() { return 0; }
+
+namespace
+{
+void Require(bool ok, const char* message) { if(!ok) throw std::runtime_error(message); }
+void Run()
+{
+    using namespace Priston::Render;
+    using Priston::Presentation::NightLampIntensity;
+    Require(NightLampIntensity(-100) == 0 && NightLampIntensity(24) == 0, "lamp lit in daylight");
+    float previous = 0;
+    for(int darkness = 0; darkness <= 300; ++darkness)
+    {
+        const float intensity = NightLampIntensity(darkness);
+        Require(intensity >= previous && intensity <= 0.90001f, "lamp fade is not bounded/monotonic");
+        Require(intensity - previous < 0.012f, "lamp intensity jumped at night boundary");
+        previous = intensity;
+    }
+    Require(std::fabs(NightLampIntensity(144) - 0.9f) < 0.00001f, "full-night lamp intensity changed");
+    Require(NightLampIntensity(60) < 0.2f, "twilight lamp remains too strong");
+
+    const float focus[3]{};
+    RenderPointLight light{{40, 80, 20, 300}, {100, 80, 60, 0}, true};
+    Require(PointShadowScore(light, focus) > 0, "near map light excluded");
+    light.castsShadow = false;
+    Require(PointShadowScore(light, focus) == 0, "effect consumed a shadow slot");
+    light.castsShadow = true;
+    light.positionRange[0] = 20000;
+    const float distantScore = PointShadowScore(light, focus);
+    Require(distantScore > 0, "distance imposed a hard cutoff on a visible lamp");
+    light.positionRange[0] = 40;
+    Require(PointShadowScore(light, focus) > distantScore, "distance did not rank visible lamps");
+    light.color[0] = std::numeric_limits<float>::quiet_NaN();
+    Require(PointShadowScore(light, focus) == 0, "nonfinite light accepted");
+    light.color[0] = 100;
+
+    const float directions[6][3] = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+    for(unsigned face = 0; face < 6; ++face)
+    {
+        float matrix[16]{};
+        Require(BuildPointShadowMatrix(matrix, light.positionRange, face), "point projection failed");
+        for(float depth : {4.0f, 100.0f, 300.0f})
+        {
+            float point[4] = {light.positionRange[0], light.positionRange[1], light.positionRange[2], 1};
+            float projected[4]{};
+            for(int axis = 0; axis < 3; ++axis) point[axis] += directions[face][axis] * depth;
+            for(int col = 0; col < 4; ++col)
+                for(int row = 0; row < 4; ++row) projected[col] += point[row] * matrix[row * 4 + col];
+            Require(std::fabs(projected[0]) < 0.001f && std::fabs(projected[1]) < 0.001f,
+                "face axis did not project to center");
+            Require(std::fabs(projected[3] - depth) < 0.001f, "point projection lost perspective depth");
+            const float expected = 300.0f / 296.0f * (1 - 4.0f / depth);
+            Require(std::fabs(projected[2] / projected[3] - expected) < 0.00001f,
+                "point receiver projection differs from caster");
+        }
+    }
+    float matrix[16]{};
+    Require(!BuildPointShadowMatrix(matrix, light.positionRange, 6), "invalid face accepted");
+    light.positionRange[3] = 4;
+    Require(!BuildPointShadowMatrix(matrix, light.positionRange, 0), "empty depth interval accepted");
+    light.positionRange[3] = 300;
+    FramePointLights lights{};
+    lights.count = 1; lights.lights[0] = light;
+    StageShaderConstants constants{};
+    constants.pointShadowParameters[0] = 2;
+    std::copy_n(light.positionRange, 4, constants.pointShadowPositionRange[1]);
+    Require(SelectBatchPointLights(lights, nullptr, focus, &constants) == 1 &&
+        constants.pointLightShadowSlots[0] == 1 && constants.pointLightParameters[2] == 1,
+        "batch lost its matching shadow slot/provenance");
+    constants.pointLightParameters[3] = 255;
+    SelectBatchPointLights(lights, nullptr, focus, &constants);
+    Require(constants.pointLightParameters[3] == 0,
+        "reserved point-light parameter was not cleared");
+    lights.lights[0].castsShadow = false;
+    SelectBatchPointLights(lights, nullptr, focus, &constants);
+    Require(constants.pointLightShadowSlots[0] == -1, "effect inherited a map shadow slot");
+    lights.count = 0;
+    SelectBatchPointLights(lights, nullptr, focus, &constants);
+    for(float slot : constants.pointLightShadowSlots) Require(slot == -1, "stale shadow slot survived reset");
+    Require(constants.pointLightParameters[3] == 0, "reserved point-light parameter survived reset");
+
+    FramePointLights candidates{};
+    candidates.count = kPointShadowLightCount;
+    for(unsigned i = 0; i < candidates.count; ++i)
+        candidates.lights[i] = {{float(i * 70), 100, 0, 250}, {100, 80, 40, 0}, true};
+    PointShadowCache cache;
+    for(unsigned frame = 0; frame < 8; ++frame)
+    {
+        cache.Select(candidates, focus, 1.0f / 60);
+        for(unsigned update = 0; update < kPointShadowUpdatesPerFrame; ++update)
+        {
+            const int slot = cache.NextUpdate();
+            Require(slot >= 0, "cached lights stopped updating");
+            cache.MarkRendered(static_cast<unsigned>(slot));
+        }
+        if(frame >= 3)
+            for(const auto& slot : cache.Slots())
+                Require(slot.valid && slot.strength == 1 && frame + 1 - slot.lastRendered < 4,
+                    "cached map vanished or refresh scheduling starved a lamp");
+    }
+    const auto stable = cache.Slots();
+    const float farFocus[3]{1800, 0, 0};
+    cache.Select(candidates, farFocus, 1.0f / 60);
+    for(unsigned i = 0; i < stable.size(); ++i)
+        Require(cache.Slots()[i].valid && cache.Slots()[i].strength == 1 &&
+            SamePointShadowLight(cache.Slots()[i].light.positionRange, stable[i].light.positionRange),
+            "moving the player reassigned a still-visible lamp");
+
+    candidates.lights[candidates.count++] = {{0, 120, 0, 400}, {10000, 80, 40, 0}, true};
+    cache.Select(candidates, focus, 0.02f);
+    unsigned retiring = 0;
+    for(const auto& slot : cache.Slots())
+        if(!slot.desired)
+        {
+            ++retiring;
+            Require(slot.valid && slot.strength > 0.85f && slot.strength < 1,
+                "budget eviction discarded the old shadow instead of fading");
+        }
+    Require(retiring == 1, "over-budget fixture did not retire exactly one lamp");
+    for(unsigned frame = 0; frame < 12; ++frame) cache.Select(candidates, focus, 0.02f);
+    bool admitted = false;
+    for(const auto& slot : cache.Slots())
+        if(slot.light.color[0] == 10000)
+        {
+            admitted = true;
+            Require(!slot.valid && slot.strength == 0, "new light inherited cached depth or strength");
+        }
+    Require(admitted, "faded slot was never reusable");
+    StageShaderConstants source{}, destination{};
+    source.shadowParameters[3] = 3;
+    source.pointShadowParameters[0] = kPointShadowLightCount;
+    for(auto blend : {BlendMode::Shadow, BlendMode::InverseShadow})
+    {
+        ConfigureShadowReceiver(blend, source, destination);
+        Require(destination.shadowParameters[3] == 0 && destination.pointShadowParameters[0] == 0,
+            "multiplicative mask received shadows twice");
+    }
+    ConfigureShadowReceiver(BlendMode::Opaque, source, destination);
+    Require(destination.shadowParameters[3] == 3 && destination.pointShadowParameters[0] == kPointShadowLightCount,
+        "opaque receiver failed to restore shadow sources");
+}
+}
+
+int main()
+{
+    try { Run(); }
+    catch(const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 1; }
+    return 0;
+}

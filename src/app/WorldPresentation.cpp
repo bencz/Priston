@@ -25,6 +25,7 @@ extern int DispPolyCnt;
 #include "presentation/ui/maps/FullZoomMap.h"
 #include "game/world/action/ActionGame.h"
 #include "presentation/effects/particle.h"
+#include "presentation/environment/EnvironmentLighting.h"
 
 void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 {
@@ -207,22 +208,36 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	// The renderer owns shadow resources only; playmain and HoSky keep ownership
 	// of time, weather, texture switching and field rules.
 	Priston::Render::DirectionalShadowFrame directionalShadow;
+	Priston::Render::EnvironmentLightingFrame environmentLight;
+	static Priston::Presentation::EnvironmentWeatherBlend weatherBlend;
+	static auto environmentTimestamp = std::chrono::steady_clock::now();
+	const auto environmentNow = std::chrono::steady_clock::now();
+	weatherBlend.Update(WeatherMode, smConfig.WeatherSwitch != 0,
+		std::chrono::duration<float>(environmentNow - environmentTimestamp).count());
+	environmentTimestamp = environmentNow;
 	POINT3D authoredLightDirection{};
 	POINT3D resolvedLightDirection{};
 	float resolvedSunDirection[3] = {};
 	smGetAuthoredRendLightVect(&authoredLightDirection);
 	resolvedLightDirection = authoredLightDirection;
+	// One synchronized sample drives color, sun direction and shadow eligibility.
+	const float environmentMinute = GetInterpolatedGameTimeOfDayMinutes();
 	if(lpCurPlayer && lpCurPlayer->OnStageField >= 0 &&
 		lpCurPlayer->OnStageField < 2 && StageField[lpCurPlayer->OnStageField])
 	{
 		const int fieldState = StageField[lpCurPlayer->OnStageField]->State;
 		const bool outdoor = fieldState != FIELD_STATE_DUNGEON &&
 			fieldState != FIELD_STATE_ROOM && fieldState != FIELD_STATE_ACTION;
-		const bool daylight = dwGameHour >= GAME_HOUR_DAY &&
-			dwGameHour < GAME_HOUR_DARKNESS;
+		const bool daylight = Priston::Game::World::SkyPeriod(environmentMinute) != 2;
+		if(outdoor)
+		{
+			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
+				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain(), DarkLevel);
+		}
 		if(outdoor && daylight)
 		{
-			ResolveGameSunDirection(resolvedSunDirection);
+			for(int axis = 0; axis < 3; ++axis)
+				resolvedSunDirection[axis] = environmentLight.toSun[axis];
 			const float authoredX = static_cast<float>(authoredLightDirection.x);
 			const float authoredY = static_cast<float>(authoredLightDirection.y);
 			const float authoredZ = static_cast<float>(authoredLightDirection.z);
@@ -242,21 +257,22 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			directionalShadow.lightDirection[0] = resolvedSunDirection[0];
 			directionalShadow.lightDirection[1] = resolvedSunDirection[1];
 			directionalShadow.lightDirection[2] = resolvedSunDirection[2];
-			float daylightStrength = 1.0f - static_cast<float>(DarkLevel) / 220.0f;
-			if(daylightStrength < 0.0f) daylightStrength = 0.0f;
-			if(daylightStrength > 1.0f) daylightStrength = 1.0f;
-			directionalShadow.strength = daylightStrength * 0.58f;
+			directionalShadow.strength = environmentLight.sunlight[0];
 			directionalShadow.focus = {
 				lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ};
-			directionalShadow.enabled = directionalShadow.strength > 0.01f;
+			directionalShadow.enabled = directionalShadow.strength > 0.001f;
 		}
 	}
-	// Actor normal lighting and the directional shadow pass consume the same
-	// resolved direction during the world pass. Static stage colours remain the
-	// authored baked values until their normal stream is migrated to the GPU.
+	// Normal lighting and shadows share the resolved solar direction. The GPU
+	// applies sky/sun multipliers to authored base lighting before local lights.
 	smSetRuntimeRendLightVect(resolvedLightDirection.x,
 		resolvedLightDirection.y, resolvedLightDirection.z);
 	renderDevice.SetDirectionalShadowFrame(&directionalShadow);
+	renderDevice.SetEnvironmentLightingFrame(&environmentLight);
+	// Local lights have their own shadow budget, independent of the sun/night
+	// switch. The resolved darkness also drives the authored lamp fade curve.
+	const POINT3D pointShadowFocus{lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ};
+	renderDevice.SetPointShadowFocus(&pointShadowFocus);
 	// Opt-in presentation diagnostics; never changes the game clock or sunlight.
 	static const bool traceSolarShadows = std::getenv("PRISTON_SHADOW_TRACE") != nullptr;
 	if(traceSolarShadows)
@@ -269,7 +285,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			nextTrace = now + std::chrono::seconds(5);
 			Log::getInstance()->output(LOG_DEBUG,
 				"Shadow clock: minutes=%.3f worldMinute=%u enabled=%d sun=(%.6f,%.6f,%.6f) strength=%.3f",
-				GetInterpolatedGameTimeOfDayMinutes(), static_cast<unsigned int>(dwGameWorldTime),
+				environmentMinute, static_cast<unsigned int>(dwGameWorldTime),
 				directionalShadow.enabled ? 1 : 0,
 				directionalShadow.lightDirection[0], directionalShadow.lightDirection[1],
 				directionalShadow.lightDirection[2], directionalShadow.strength);
@@ -377,4 +393,3 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	//Increased texture frame
 	IncTextureFrame();
 }
-

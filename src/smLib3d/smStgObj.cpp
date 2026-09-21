@@ -27,6 +27,14 @@ void smAdvanceStageObjectFrame(smSTAGE_OBJ3D *object, DWORD now)
 	const int maxFrame = object->Pattern->TmParent
 		? object->Pattern->TmParent->MaxFrame
 		: object->Pattern->MaxFrame;
+	if(maxFrame <= 0)
+	{
+		// Texture animation uses renderTime separately. A static mesh must not
+		// become a different deformation/upload just because a frame elapsed.
+		object->Pattern->Frame = 0;
+		object->LastDrawTime = static_cast<int>(now);
+		return;
+	}
 	std::int64_t frame = static_cast<std::int64_t>(object->Pattern->Frame) +
 		(static_cast<std::int64_t>(elapsed) << 1);
 	if(maxFrame > 0 && frame > maxFrame)
@@ -269,22 +277,11 @@ int smSTAGE_OBJECT::Draw(int x, int y, int z, int ax, int ay, int az)
 	Camera = {x, y, z};
 	CameraAngle = {ax, ay, az};
 
-	for(int h = MapPosiTop; h < MapPosiBot; ++h)
-	{
-		int x1 = MapPosiLeft[h & 0xff];
-		int x2 = MapPosiRight[h & 0xff];
-		if(x1 > x2)
-			std::swap(x1, x2);
-		for(int w = x1; w < x2; ++w)
-		{
-			for(smSTAGE_OBJ3D *object = ObjectMap[w & 0xff][h & 0xff];
-				object; object = object->LinkObj)
-			{
-				if(object->sum != SumCnt)
-					Draw(object);
-			}
-		}
-	}
+	// Modern stage rendering no longer builds the software renderer's global
+	// MapPosi scanlines. Visit each prop once and let the shared render path cull
+	// its current animated bounds independently in camera and light views.
+	for(int index = 0; index < nObj; ++index)
+		Draw(&mObj[index]);
 	++SumCnt;
 	return TRUE;
 }

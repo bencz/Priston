@@ -7,16 +7,93 @@ spatial partitioning for visibility and collision, baked and dynamic lighting, p
 (stage objects), and the camera-space visibility tables (`smMap3d`). Together these subsystems answer
 three classes of queries at runtime:
 
-1. **Rendering**: which world cells are visible from the camera, and how to submit their geometry to
-   the D3D7 renderer.
+1. **Rendering**: material/spatial batches submitted to the modern OpenGL or D3D11
+   renderer, with independent camera and shadow visibility.
 2. **Collision / movement**: given a character's current and desired position, what is the floor
    height, and does the move path intersect a solid wall face?
-3. **Prop animation**: which dressing objects (`smSTAGE_OBJECT`) are inside the camera frustum and
-   should have their `smPAT3D` animations ticked and submitted.
+3. **Prop animation**: advancing dressing objects (`smSTAGE_OBJECT`) and submitting
+   their `smPAT3D` poses to camera and shadow passes.
 
 The stage world is distinct from character and monster models: it is a single large mesh (not
 bone-animated), loaded from a binary `.smd` file (magic string `"SMD Stage data Ver 0.72"`) or
 compiled from an ASE text file at first load.
+
+## Active stage-rendering contract
+
+The active client entry points `smSTAGE3D::DrawStage`, `DrawStage2` and
+`DrawOpeningStage` are implemented in `src/render/bridge/GameRenderDevice.cpp`.
+The shared stage representation, loaders and collision code remain in
+`src/smLib3d`. Older software-renderer algorithms retained later in this
+reference explain the asset/spatial representation; they do not describe the
+active GPU submission path. Historical `src/shared/smLib3d` paths map to
+`src/smLib3d`; frozen disk layouts are now `smFileFormat.h`, not runtime pointer
+sizes or the removed smtoase declarations.
+
+### Geometry, visibility and ownership
+
+`DrawModernStage` rejects missing/unready geometry or an unavailable render
+device, then rejects cameras outside StageMapRect expanded by `30*64*fONE`.
+The bridge caches StageMesh and backend resources by stage pointer, source
+vertex/face pointers, counts and hidden-material mask. Stage release invalidates
+that entry through a callback. Uploads do not transfer ownership of the source
+stage arrays; captured frame resources retain their own required GPU versions.
+
+`StageMesh::BuildFromStage(stage, hiddenMaterialMask)` validates triangle vertex
+indices and filters each face's material `UseState` against the supplied mask.
+The default mask is `sMATS_SCRIPT_NOTVIEW = 0x0400`, produced by the ASE `wall:`
+material-name script. The client initializes `smRender.dwMatDispMask` to that
+value. A debug mask of zero includes the otherwise hidden geometry, and a mask
+change invalidates the cached GPU mesh. This is **not** a texture-name filter.
+Collision keeps all original faces and the independent
+`MeshState & SMMAT_STAT_CHECK_FACE` flag. Normal hidden walls therefore neither
+draw colored/checkerboard planes nor cast invisible wall shadows, while still
+blocking movement according to their collision flags.
+
+Depth-writing surfaces authored as `SMMAT_BLEND_NONE` or `SMMAT_BLEND_ALPHA`,
+with zero Transparency and no render-latter flag, use 512-world-unit XZ cells
+in addition to their material batch key. The key divides the sum of the three
+fixed-point corner coordinates by `3*512*fONE` using signed integer division
+(truncation toward zero). A triangle belongs to one centroid cell; it is not
+subdivided and its bounds still include all three corners. Other blend/late
+surfaces preserve material grouping. The shared batch bounds drive camera
+clipping, light selection and shadow clipping. In particular, ALPHA does not
+mean a terrain surface is geometrically transparent: it is also a common
+default material code for opaque floors.
+
+`DrawStage` submits the static mesh and stage objects; `DrawStage2` submits only
+the static mesh. The game calls the latter, draws lens sprites, then explicitly
+calls `StageObject->Draw`. Opening stages use explicit frame-step submission.
+Stage-object submission must not depend on `MapPosi*`: modern terrain rendering
+does not populate those software scanlines. See the prop lifecycle below.
+
+### Static stage versus model lighting
+
+The bridge preserves fixed-point authored vertex light but performs local-light
+selection and shadow visibility in `src/render`. Ordinary dynamic emitters add
+light. `DYNAMIC | OBJ` entries are model lights paired with already-lit stage
+geometry: models receive the positive term, while the static stage excludes
+the object-light pool. Baked vertex illumination is neither added again nor
+subtracted, so these emitters cannot dynamically shadow their baked glow on
+static floors/walls. SMD does not store separable bake layers. See
+[interior torches](lighting-and-shadows.md#interior-torches-and-baked-stage-receivers)
+for the asset counts, receiver split, limits and shader-mode behavior.
+
+### Field asset bindings
+
+Field codes come from `src/game/world/fields`, not from an inferred filename:
+
+| Field | Definition | Static stage request | Additional model requests |
+|---:|---|---|---|
+| 13 | Dungeon1.cpp | `dungeon/dun-1.ase` | `dungeon/dun-1-wheel.ase` |
+| 14 | Dungeon2.cpp | `dungeon/dun-2.ase` | No AddStageObject entries |
+| 23 | Dungeon5.cpp | `dungeon/dun-5.ase` | `dungeon/dun-5-ani-01.ASE` through `-22.ASE` |
+| 33 | Castle.cpp | `castle/castle.ase` | `wf_gate_ani.ASE`, `crystal_ani01.ASE` through `06.ASE` in that directory |
+| 36 | Boss.cpp | `Boss/Boss.ASE` | No AddStageObject entries |
+
+These are requests relative to the field asset root; existing SMD binaries are
+resolved by the loader. An ASE request does not imply the runtime needs to parse
+an ASE text file or that a missing `.ase` means its `.smd` failed to load.
+Fields 13/23 use DUNGEON policy; field 33 uses CASTLE and field 36 DUNGEON.
 
 ---
 
@@ -41,7 +118,8 @@ compiled from an ASE text file at first load.
 
 ### `smSTAGE_VERTEX` (`smType.h:300–311`)
 
-Size: 28 bytes (validated by `F_STAGE_VERTEX` in `smd_format.h:297`).
+Disk size: 28 bytes (`smSTAGE_VERTEX_FILE32` in `smFileFormat.h`). Runtime
+`lpRendVertex` is a native pointer, so do not use native sizeof for disk I/O.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -54,7 +132,8 @@ Size: 28 bytes (validated by `F_STAGE_VERTEX` in `smd_format.h:297`).
 
 ### `smSTAGE_FACE` (`smType.h:315–325`)
 
-Size: 28 bytes (validated by `F_STAGE_FACE` in `smd_format.h:298`).
+Disk size: 28 bytes (`smSTAGE_FACE_FILE32`). Runtime `lpTexLink` is a native
+pointer; its width is not the serialized width.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -66,7 +145,7 @@ Size: 28 bytes (validated by `F_STAGE_FACE` in `smd_format.h:298`).
 
 ### `smTEXLINK` (`smType.h:178–182`)
 
-Size: 32 bytes (validated in `smd_format.h:287`).
+Disk size: 32 bytes (`smTEXLINK_FILE32`). Runtime texture/next pointers are native.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -382,11 +461,13 @@ The additional `>>= 6` divides by 64 to obtain cell indices.
 
 ---
 
-## Visibility Culling — `MakeMapTable()`
+## Retained Software Visibility Math — `MakeMapTable()`
 
 `MakeMapTable()` (`smMap3d.cpp:192–373`) computes the set of visible spatial cells from the current
 camera, storing results in `MapPosiLeft[256]`, `MapPosiRight[256]`, `MapPosiTop`, `MapPosiBot`.
-These are then used as the iteration range in `RenderGeom()` and `smSTAGE_OBJECT::Draw()`.
+They were the iteration range for software terrain/prop rendering. The active
+modern path does not call this function and stage objects do not consume its
+tables; GPU camera/light batch clipping is described above.
 
 ### Algorithm
 
@@ -450,7 +531,11 @@ ccDistZMin   = ViewPointLen - (20 + step/4) * SizeMAPCELL;
 
 ---
 
-## Stage Rendering — `DrawStage` and `RenderGeom`
+## Legacy Software Stage Rendering Reference
+
+The following algorithm describes the earlier CPU geometry path. Current
+DrawStage/DrawStage2 are bridge methods with the contracts stated above; do not
+restore this traversal as a prerequisite for modern stage props.
 
 ### `DrawStage(x, y, z, angX, angY, angZ, eRotMatrix)` (`smStage3d.cpp:2099`)
 
@@ -582,9 +667,11 @@ renderer).
 `InitDynLight(nl)` allocates `smLight = new smLIGHT3D[nl]` and resets `nLight = 0`.
 `AddDynLight(type, pos, r, g, b, range)` appends to `smLight[]`.
 
-The commented-out block in `DrawStage` (`smStage3d.cpp:2145–2160`) shows an unused path that would
-call `smRender.AddDynamicLight()` for close lights. **This code is commented out; dynamic lights
-do not affect stage rendering at runtime.**
+The historical commented-out DrawStage light-registration block is not the
+active producer. `app/playmain.cpp::SetStageDynLight` registers nearby lights
+before world draws; the bridge captures them and the modern shaders apply
+dynamic terms to the appropriate receivers as described above. Object-only
+emitters are excluded from static stage draws; the baked base is unchanged.
 
 ---
 
@@ -855,43 +942,51 @@ Same formula as `StageArea`. Objects are chained via `LinkObj` within each cell.
 
 ### Drawing — `smSTAGE_OBJECT::Draw`
 
-**`Draw(smSTAGE_OBJ3D* mobj)` (`smStgObj.cpp:196`)**: single object draw:
+**`Draw(smSTAGE_OBJ3D* mobj)`** is a shared-engine dispatch without native GPU
+objects. The client installs draw/release callbacks when the render device is
+initialized and clears them on shutdown. A null object/pattern or absent draw
+callback returns FALSE. For a valid object:
 
 1. Compute elapsed time `tm = GetCurrentTime() - mobj->LastDrawTime`.
 2. Advance frame: `Frame = mobj->Pattern->Frame + (tm << 1)` (two frame steps per millisecond).
 3. Wrap to `MaxFrame` (from `TmParent->MaxFrame` or `Pattern->MaxFrame`); if over by a full cycle,
    reset to 160 (a hardcoded "idle" frame).
-4. Set clip states: `SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM`.
-5. `Pattern->SetPosi(&aposi, &mobj->Angle)` → `Pattern->SetFixPosi()` with `smObjFixPos = TRUE`.
-6. `Pattern->RenderD3D(&Camera, &CameraAngle)`.
-7. Update `mobj->sum = SumCnt` and `mobj->LastDrawTime = tm2`.
+4. With `MaxFrame <= 0`, keep Frame at zero; texture animation still uses the
+   separate render timestamp. Static geometry therefore does not acquire a new
+   deformation every frame merely because time advanced.
+5. Store `LastDrawTime = now`, stamp `mobj->sum = SumCnt`, and invoke the draw
+   callback with the object, current Camera/CameraAngle and timestamp.
+6. The bridge prepares shared ActorResources. `ActorFrameMesh::BuildFromStageObject`
+   sets pattern position, applies `SetFixPosi`, invalidates the pattern or
+   TmParent's last-frame cache, and calls `SetFrame`. Per-node `WorldForm`
+   supplies the current world vertices and normals; material/UV grouping is
+   preserved. Fixed placement uses each node's authored matrix, not only the
+   first node's pivot.
+7. The bridge captures ordinary model illumination including object lights and
+   submits the pose. The color and shadow traversals independently test its
+   animated batch bounds; an off-camera prop can still be a light-view caster.
 
-**`Draw(x, y, z, ax, ay, az)` (`smStgObj.cpp:250`)**: bulk draw using the pre-computed
-`MapPosiLeft/Right/Top/Bot` tables (set by `MakeMapTable` in `DrawStage`):
+**`Draw(x, y, z, ax, ay, az)`** stores Camera/CameraAngle and visits the bounded
+`mObj[0..nObj)` array exactly once:
 
 ```cpp
-for (h = MapPosiTop; h < MapPosiBot; h++) {
-    for (w = x1..x2) {
-        mobj = ObjectMap[w&0xFF][h&0xFF];
-        while (mobj) {
-            if (mobj->sum != SumCnt) Draw(mobj);
-            mobj = mobj->LinkObj;
-        }
-    }
-}
+for (int index = 0; index < nObj; ++index)
+    Draw(&mObj[index]);
 SumCnt++;
 ```
 
-The `mobj->sum != SumCnt` guard prevents double-drawing when the same object's cell appears in
-multiple scan lines.
+ObjectMap and LinkObj still describe placement but are not a visibility source.
+No stale/empty MapPosi table may suppress a model. The linear visit is bounded
+by MAX_STAGEOBJ; animated CPU deformation happens before view-specific batch
+rejection, so this is not an assertion that off-camera props have zero CPU cost.
 
-**`Draw2(x, y, z, ax, ay, az)` (`smStgObj.cpp:285`)**: identical to `Draw` but recomputes the
-camera globals and calls `MakeMapTable()` itself first, then iterates. Used when the object
-system must cull independently (e.g. `DrawStage2`).
+There is no active smSTAGE_OBJECT::Draw2 scanline-rebuilding API. DrawStage2's
+caller explicitly invokes the same bulk Draw when props are required.
 
-**`DrawOpening(x, y, z, ax, ay, az, FrameStep)` (`smStgObj.cpp:372`)**: iterates all objects
-in `mObj[0..nObj]` linearly (no spatial filtering) and calls `Pattern->RenderD3dOpening()` with
-the given `FrameStep`. Used for cut-scene sequences.
+**`smSTAGE3D::DrawOpeningStage(..., frameStep)`** submits the static mesh and
+iterates `mObj[0..nObj)`, setting Frame to `min(frameStep, MaxFrame-1)` when a
+positive maximum exists (otherwise frameStep), then invokes the modern prop
+draw callback. It does not advance each prop again through elapsed-time Draw.
 
 ---
 

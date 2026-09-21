@@ -79,7 +79,7 @@ int main()
         Require(finish != nullptr, "test completion function unavailable");
 
         Profiling::RenderFrameMetrics metrics;
-        metrics.Initialize(backend, false);
+        metrics.Initialize(backend);
         metrics.BeginFrame();
         FinishFrame(metrics, backend, true);
         Require(!metrics.Enabled() && timestampWrites == 0, "profiling active while F9/CSV disabled");

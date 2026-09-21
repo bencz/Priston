@@ -13,6 +13,7 @@ namespace Render
 {
 	constexpr unsigned int kMaxFramePointLights = 128;
 	constexpr unsigned int kMaxBatchPointLights = 8;
+	constexpr unsigned int kPointShadowLightCount = 16;
 	// smPAT3D caps a pattern at 128 objects. Both GPU backends use the same
 	// palette contract so actor eligibility cannot change with the selected API.
 	constexpr unsigned int kMaxSkinningBones = 128;
@@ -114,6 +115,8 @@ namespace Render
 		// RGB remains in the legacy signed byte domain so the shader can preserve
 		// the current light authoring while the material model is modernized.
 		float color[4] = {};
+		// Runtime provenance only: authored map lights may receive a shadow slot.
+		bool castsShadow = false;
 	};
 
 	struct FramePointLights
@@ -130,6 +133,16 @@ namespace Render
 		float lightDirection[3] = {0.25f, 0.5f, -1.0f};
 		float strength = 0.0f;
 		POINT3D focus{};
+		bool enabled = false;
+	};
+
+	// Resolved presentation input, never a second owner of game time/weather.
+	// RGB multipliers modulate authored base light before local lights/materials.
+	struct EnvironmentLightingFrame
+	{
+		float ambient[3] = {1.0f, 1.0f, 1.0f};
+		float sunlight[3] = {};
+		float toSun[3] = {0.0f, 1.0f, 0.0f};
 		bool enabled = false;
 	};
 
@@ -164,7 +177,7 @@ namespace Render
 		// xyz=world position, w=1/range^2 (unlike RenderPointLight's raw range).
 		float pointLightPositionRange[kMaxBatchPointLights][4];
 		float pointLightColor[kMaxBatchPointLights][4];
-		// x=selected count; y=per-pixel local lighting (>0.5), z/w reserved.
+		// x=count, y=pixel quality, z=authored-lamp mask, w=reserved (zero).
 		float pointLightParameters[4];
 		float lightViewProjection[kDirectionalShadowCascadeCount][16];
 		// x=strength, y=receiver depth bias, z=shadow texel size,
@@ -173,8 +186,18 @@ namespace Render
 		// xyz are the receiver coverage limits inside the larger near/middle/far
 		// caster captures; w is the normalized transition width.
 		float shadowCascadeCoverage[4];
+		float pointShadowPositionRange[kPointShadowLightCount][4];
+		// x=exclusive valid slot bound, y=1/face resolution, z=near plane, w=reserved.
+		float pointShadowParameters[4];
+		// Two packed float4s: -1 for unshadowed, otherwise atlas light index.
+		float pointLightShadowSlots[8];
+		float pointShadowStrength[kPointShadowLightCount];
+		// RGB sky/base multiplier; w enables world-only environmental lighting.
+		float environmentAmbient[4];
+		float environmentSunlight[4];
+		float environmentToSun[4];
 	};
-	static_assert(sizeof(StageShaderConstants) == 784,
+	static_assert(sizeof(StageShaderConstants) == 1200,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -183,7 +206,14 @@ namespace Render
 		offsetof(StageShaderConstants, pointLightParameters) == 544 &&
 		offsetof(StageShaderConstants, lightViewProjection) == 560 &&
 		offsetof(StageShaderConstants, shadowParameters) == 752 &&
-		offsetof(StageShaderConstants, shadowCascadeCoverage) == 768,
+		offsetof(StageShaderConstants, shadowCascadeCoverage) == 768 &&
+		offsetof(StageShaderConstants, pointShadowPositionRange) == 784 &&
+		offsetof(StageShaderConstants, pointShadowParameters) == 1040 &&
+		offsetof(StageShaderConstants, pointLightShadowSlots) == 1056 &&
+		offsetof(StageShaderConstants, pointShadowStrength) == 1088 &&
+		offsetof(StageShaderConstants, environmentAmbient) == 1152 &&
+		offsetof(StageShaderConstants, environmentSunlight) == 1168 &&
+		offsetof(StageShaderConstants, environmentToSun) == 1184,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics
@@ -240,7 +270,7 @@ namespace Render
 	class StageMesh
 	{
 	public:
-		bool BuildFromStage(const smSTAGE3D &stage);
+		bool BuildFromStage(const smSTAGE3D &stage, DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW);
 		bool SetData(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, std::vector<MeshBatch> &batches);
 		void Clear();
 

@@ -9,13 +9,17 @@ namespace Priston::Render
 		worldCompleted_ = true;
 		// A prior clear/UI/texture barrier may already have drawn color with the
 		// previous shadow maps. Never replace those maps halfway through its scene.
-		if(sceneCaptureActive_ && sceneReplaySegments_ == 0 && shadowFrameActive_ && pendingShadowFrameValid_)
+		if(sceneCaptureActive_ && sceneReplaySegments_ == 0)
 		{
+			UpdatePointShadows();
 			UpdateDirectionalShadows();
 			currentWorldShadows_ = DirectionalShadowsReady();
+			currentPointShadows_ = pointShadowFrameActive_;
 		}
 		FlushWorld();
 		SetDirectionalShadowFrame(nullptr);
+		SetPointShadowFocus(nullptr);
+		SetEnvironmentLightingFrame(nullptr);
 	}
 
 	void ModernRenderSystem::ReplayWorldSnapshot(std::size_t index)
@@ -24,14 +28,12 @@ namespace Priston::Render
 		StageShaderConstants constants = snapshot.constants;
 		if(currentWorldShadows_ && snapshot.receiveDirectionalShadow)
 			PopulateDirectionalShadowConstants(&constants);
+		if(currentPointShadows_ && snapshot.receivePointShadow)
+			PopulatePointShadowConstants(&constants);
 		if(snapshot.skinnedGeometry)
 		{
 			stageRenderer_.DrawSkinned(backend_.Context(),
-#if defined(PRISTON_RENDER_OPENGL)
-				snapshot.skinnedGeometry->vertexArray,
-#else
-				snapshot.skinnedGeometry->vertexBuffer, snapshot.skinnedGeometry->indexBuffer,
-#endif
+				*snapshot.skinnedGeometry,
 				snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
 				static_cast<int>(snapshot.boneLighting.size()), constants,
 				snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);

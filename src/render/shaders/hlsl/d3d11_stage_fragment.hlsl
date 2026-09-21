@@ -18,10 +18,21 @@ float4 PSMain(VSOutput input) : SV_TARGET
     float3 specular = input.specular;
     // Keep the no-light path bit-compatible with vertex clamp/interpolation.
     // Local lights use the interpolated surface position, not triangle corners.
-    if(pointLightParameters.y > 0.5f && pointLightParameters.x > 0.5f)
+    if(environmentAmbient.w > 0.5f)
     {
-        float4 light = input.legacyLight +
-            EvaluatePointLights(input.shadowReceiverPosition + shadowReceiverOrigin);
+        float sunlight = EvaluateDirectionalShadow(input, false);
+        float4 light = input.legacyLight;
+        light.rgb *= environmentAmbient.rgb + environmentSunlight.rgb * sunlight;
+        light += pointLightParameters.y > 0.5f ?
+            EvaluateShadowedPointLights(input.shadowReceiverPosition, input.shadingNormal) : input.diffuse;
+        color = saturate(light / 255.0f) * (1.0f - input.colorClipLevel);
+        specular = lerp(saturate((light.rgb - 256.0f) / 255.0f),
+            colorClipTarget.rgb, input.colorClipLevel);
+    }
+    else if(pointLightParameters.y > 0.5f && pointLightParameters.x > 0.5f)
+    {
+        float4 local = EvaluateShadowedPointLights(input.shadowReceiverPosition, input.shadingNormal);
+        float4 light = input.legacyLight + local;
         color = saturate(light / 255.0f) * (1.0f - input.colorClipLevel);
         specular = lerp(saturate((light.rgb - 256.0f) / 255.0f),
             colorClipTarget.rgb, input.colorClipLevel);
@@ -40,8 +51,11 @@ float4 PSMain(VSOutput input) : SV_TARGET
     APPLY_STAGE(7, stageTexture7, input.uv7)
 #undef APPLY_STAGE
     color.rgb = saturate(color.rgb + specular);
-    float shadow = EvaluateDirectionalShadow(input, color.a < alphaRef);
-    color.rgb *= lerp(1.0f, shadow, saturate(shadowParameters.x));
+    if(environmentAmbient.w <= 0.5f)
+    {
+        float shadow = EvaluateDirectionalShadow(input, color.a < alphaRef);
+        color.rgb *= lerp(1.0f, shadow, saturate(shadowParameters.x));
+    }
     clip(color.a - alphaRef);
     color.rgb = lerp(color.rgb, fogColor.rgb, input.fogAmount);
     return color;

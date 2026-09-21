@@ -230,6 +230,46 @@ NetWorkPlay() first call (NetWorkInitFlag==0):
 
 Note: `Server_LimitVersion = 167` (netplay.cpp:175) is defined as a client variable but is **not used** in `CheckServerInfo()`. The actual minimum version is whatever value the server sends in `WParam` of the VERSION packet.
 
+### World clock ownership
+
+The server is authoritative; rendering never starts its own day/night timer.
+The shared schedule is declared in `src/game/world/GameTime.h` and included by
+`app/playmain.h`: GAME_WORLDTIME_MIN=800 ms per game minute, GAME_HOUR_DAY=4,
+GAME_HOUR_GLOW=22, GAME_HOUR_DARKNESS=23 and GAME_HOUR_NIGHT=24 (day length,
+not a second night-start threshold).
+
+`rsTRANS_SERVER::RecvMessage` handles the following server-time inputs:
+
+| Message | Field | Client operation |
+|---|---|---|
+| `smTRANSCODE_CONNECTED` on `smWsockServer` | LParam, server tick milliseconds | `dwGameWorldTime = DWORD(LParam)/800`; rebuild hour/minute; record connected client/server timestamps |
+| `smTRANSCODE_CHECK_NETSTATE` reply | SParam, server tick milliseconds | Convert with the same divisor; when absolute drift is greater than ten game minutes, replace dwGameWorldTime and immediately rebuild hour/minute |
+
+These fields are int32 slots in the existing 24-byte smTRANS_COMMAND; timestamp
+bits are interpreted through the DWORD conversion. No packet field or unit is
+changed by environmental lighting. The server's CONNECTED sender assigns WParam
+to the object serial and LParam to its current tick. The CHECK_NETSTATE sender
+assigns the current tick to SParam and clears LParam/WParam/EParam in that reply.
+Server gameplay computes its hour using GetCurrentTime()-dwOffsetTime; that
+inter-server synchronization offset remains server-owned.
+
+Between network updates, the existing WinMain WM_TIMER advances the maintained
+client minute once per four 200-ms timer notifications. This timer can drift
+when messages are delayed; CHECK_NETSTATE retains its greater-than-ten-minute
+correction threshold. This is the existing synchronized client clock, not a
+new renderer timer. `UpdateGameClockFromWorldTime` applies the signed int32 debug
+offset, positive modulo 1440 and consistent /60 and %60 extraction. The debug
+`/time_offset` command uses the same update function.
+
+`GetInterpolatedGameTimeOfDayMinutes` reads the maintained world minute and
+adds `min(elapsedSinceMinuteUpdate/800, 0.999)`. The read cannot advance a whole
+minute independently, and accepted server corrections reset its timestamp.
+WorldPresentation reads it once per world frame for the gradient, solar vector
+and shadow eligibility. HoSky's ordinary outdoor RGB/darkness blend samples the
+same clock; weather smoothing is a separate presentation weight and cannot
+advance time of day. See [environment lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting)
+for palette, sky periods, interpolation and fallback contracts.
+
 ### Steady-State Loop (netplay.cpp:6228-6461)
 
 | Trigger | Period | Action |

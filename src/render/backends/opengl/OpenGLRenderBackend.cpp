@@ -117,9 +117,9 @@ namespace Render
 		}
 		GLint textureUnits = 0;
 		glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
-		// Eight authored material stages plus the three directional cascades are
+		// Eight material stages, three directional cascades and the local atlas are
 		// simultaneously visible to the world shaders.
-		constexpr GLint requiredTextureUnits = 11;
+		constexpr GLint requiredTextureUnits = 12;
 		if (textureUnits < requiredTextureUnits)
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -240,6 +240,17 @@ namespace Render
 	{
 		if(window_)
 			SDL_GL_SwapWindow(window_);
+	}
+
+	RenderBackendMetadata OpenGLRenderBackend::Metadata() const
+	{
+		const auto description = [](GLenum field) -> std::string {
+			const auto* value = glGetString(field);
+			return value ? reinterpret_cast<const char*>(value) : "unavailable";
+		};
+		if(!context_) return {"OpenGL", "unavailable", "unavailable", swapInterval_};
+		return {description(GL_RENDERER), description(GL_VENDOR), description(GL_VERSION),
+			SDL_GL_GetSwapInterval()};
 	}
 }
 }

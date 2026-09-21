@@ -18,10 +18,21 @@ void main()
 {
     vec4 color = vDiffuse;
     vec3 specular = vSpecular;
-    if(uPointLightParameters.y > 0.5 && uPointLightParameters.x > 0.5)
+    if(uEnvironmentAmbient.w > 0.5)
     {
-        vec4 light = vLegacyLight + EvaluatePointLights(vShadowReceiverPosition +
-            vec3(uShadowReceiverOriginX, uShadowReceiverOriginY, uShadowReceiverOriginZ));
+        float sunlight = EvaluateDirectionalShadow(false);
+        vec4 light = vLegacyLight;
+        light.rgb *= uEnvironmentAmbient.rgb + uEnvironmentSunlight.rgb * sunlight;
+        light += uPointLightParameters.y > 0.5 ?
+            EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal) : vDiffuse;
+        color = clamp(light / 255.0, 0.0, 1.0) * (1.0 - vColorClipLevel);
+        specular = mix(clamp((light.rgb - vec3(256.0)) / 255.0, 0.0, 1.0),
+            uColorClipTarget.rgb, vColorClipLevel);
+    }
+    else if(uPointLightParameters.y > 0.5 && uPointLightParameters.x > 0.5)
+    {
+        vec4 local = EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal);
+        vec4 light = vLegacyLight + local;
         color = clamp(light / 255.0, 0.0, 1.0) * (1.0 - vColorClipLevel);
         specular = mix(clamp((light.rgb - vec3(256.0)) / 255.0, 0.0, 1.0),
             uColorClipTarget.rgb, vColorClipLevel);
@@ -44,8 +55,11 @@ void main()
     APPLY_STAGE(7)
 #undef APPLY_STAGE
     color.rgb = clamp(color.rgb + specular, 0.0, 1.0);
-    float shadow = EvaluateDirectionalShadow(color.a < uAlphaRef);
-    color.rgb *= mix(1.0, shadow, clamp(uShadowParameters.x, 0.0, 1.0));
+    if(uEnvironmentAmbient.w <= 0.5)
+    {
+        float shadow = EvaluateDirectionalShadow(color.a < uAlphaRef);
+        color.rgb *= mix(1.0, shadow, clamp(uShadowParameters.x, 0.0, 1.0));
+    }
     if (color.a < uAlphaRef)
     {
         discard;

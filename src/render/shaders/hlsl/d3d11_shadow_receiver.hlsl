@@ -68,34 +68,44 @@ float SampleShadowCascade(Texture2D<float> depthMap, float3 projected, float2 gr
     }
     return visibility / 81.0f;
 }
-float ShadowReceiverFacing(float3 worldDx, float3 worldDy, float4x4 lightMatrix)
+float3 SurfaceShadingNormal(float3 worldDx, float3 worldDy, float3 shadingNormal)
 {
     // Face the geometric normal toward the camera. Screen Y is down in D3D.
     float3 normal = cross(worldDx, worldDy);
-    float3 toLight = -float3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]);
+    if(dot(shadingNormal, shadingNormal) > 1e-12f)
+        normal = dot(shadingNormal, normal) < 0.0f ? -shadingNormal : shadingNormal;
+    return normal * rsqrt(max(dot(normal, normal), 1e-30f));
+}
+float ShadowReceiverFacing(float3 worldDx, float3 worldDy, float3 shadingNormal, float4x4 lightMatrix)
+{
+    float3 normal = SurfaceShadingNormal(worldDx, worldDy, shadingNormal);
+    float3 toLight = environmentAmbient.w > 0.5f ? environmentToSun.xyz :
+        -float3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]);
     float normalLength2 = dot(normal, normal);
     float lightLength2 = dot(toLight, toLight);
     if(normalLength2 < 1e-30 || lightLength2 < 1e-30)
         return 1.0;
     float cosine = dot(normal, toLight) * rsqrt(normalLength2) * rsqrt(lightLength2);
-    // The direct-light term needs geometric incidence as well as visibility.
-    // Otherwise grazing/back-facing surfaces expose shadow-map sampling bands.
-    // Ambient illumination remains in the unshadowed part of the final blend.
+    // Authored smooth normals control incidence; geometric derivatives remain
+    // exclusively responsible for receiver-plane depth correction.
     return saturate(cosine);
 }
 float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
 {
-    if(shadowParameters.w < 0.5f || shadowParameters.x <= 0.0f)
+    bool hasShadows = shadowParameters.w >= 0.5f && shadowParameters.x > 0.0f;
+    if(!hasShadows && environmentAmbient.w <= 0.5f)
         return 1.0f;
-    float3 nearPoint = input.lightPosition0.xyz / input.lightPosition0.w;
-    float3 middlePoint = input.lightPosition1.xyz / input.lightPosition1.w;
-    float3 farPoint = input.lightPosition2.xyz / input.lightPosition2.w;
     // Evaluate derivatives before the per-pixel cascade branches.
     float3 worldDx = ddx(input.shadowReceiverPosition);
     float3 worldDy = ddy(input.shadowReceiverPosition);
     // Derivatives precede discard; only surviving pixels sample shadows.
     if(rejectFragment) clip(-1.0f);
-    float facing = ShadowReceiverFacing(worldDx, worldDy, lightViewProjection[0]);
+    float facing = ShadowReceiverFacing(worldDx, worldDy, input.shadingNormal, lightViewProjection[0]);
+    if(!hasShadows) return facing;
+    float3 nearPoint = input.lightPosition0.xyz / input.lightPosition0.w;
+    float3 middlePoint = input.lightPosition1.xyz / input.lightPosition1.w;
+    float3 farPoint = input.lightPosition2.xyz / input.lightPosition2.w;
+    float uncovered = environmentAmbient.w > 0.5f ? facing : 1.0f;
     float nearCoverage = shadowCascadeCoverage.x;
     float middleCoverage = shadowCascadeCoverage.y;
     float farCoverage = shadowCascadeCoverage.z;
@@ -130,10 +140,10 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
     if(InsideShadowCascade(farPoint, farCoverage))
     {
         if(facing <= 0.0f)
-            return ShadowCascadeBlend(farPoint, farCoverage);
+            return uncovered * ShadowCascadeBlend(farPoint, farCoverage);
         return lerp(SampleShadowCascade(shadowMap2, farPoint,
-            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])) * facing, 1.0f,
+            ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])) * facing, uncovered,
             ShadowCascadeBlend(farPoint, farCoverage));
     }
-    return 1.0f;
+    return uncovered;
 }

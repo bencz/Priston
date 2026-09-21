@@ -7,6 +7,7 @@
 
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLMesh.h"
+#include "render/backends/opengl/OpenGLSkinnedGeometry.h"
 #include "render/scene/ShadowBatchState.h"
 #include "render/scene/WorldBatchState.h"
 #include "platform/Platform.h"
@@ -53,6 +54,22 @@ namespace Render
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
 
 		void SetShadowTextures(const GLuint *textures);
+		void DrawShadow(OpenGLRenderBackend*, const OpenGLMesh& mesh,
+			const StageShaderConstants& constants, const std::vector<ShadowBatchState>& batches,
+			const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
+		{ DrawShadow(mesh, constants, batches, textures); }
+		void DrawSkinnedShadow(OpenGLRenderBackend*, const OpenGLSkinnedGeometry& geometry,
+			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
+			const StageShaderConstants& constants, const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
+		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures); }
+		void DrawSkinned(OpenGLRenderBackend* context, const OpenGLSkinnedGeometry& geometry,
+			const std::vector<WorldBatchState>& batches, const float* palette,
+			const ActorBoneLighting* lighting, int boneCount, const StageShaderConstants& constants,
+			const FramePointLights& lights, const float anchor[3], bool depthWrite,
+			const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
+		{ DrawSkinned(context, geometry.vertexArray, batches, palette, lighting, boneCount,
+			constants, lights, anchor, depthWrite, textures); }
+		void SetPointShadowTexture(GLuint texture) { pointShadowTexture_ = texture; }
 		void DrawShadow(const OpenGLMesh &mesh,
 			const StageShaderConstants &constants,
 			const std::vector<ShadowBatchState> &shadowBatches,
@@ -97,6 +114,7 @@ namespace Render
 	  GLuint shadowProgram_;
 	  GLuint skinnedShadowProgram_;
 	  GLuint shadowTextures_[kDirectionalShadowCascadeCount] = {};
+	  GLuint pointShadowTexture_ = 0;
 	  GLuint shadowSampler_ = 0;
 
 	  // Skinning program consumes the same StageConstants uniform block and the

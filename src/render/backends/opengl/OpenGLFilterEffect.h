@@ -19,6 +19,7 @@ namespace Render
 		void SetBrightContrastAlpha(unsigned int alpha);
 		void SetSettings(const FilterEffectSettings &settings);
 		const FilterEffectSettings &Settings() const { return settings_; }
+		unsigned int SampleCount() const { return sampleCount_; }
 
 	private:
 		bool ResizeTargets(int width, int height);
@@ -44,6 +45,7 @@ namespace Render
 		int quarterHeight_ = 0;
 		int historyRead_ = 0;
 		bool historyValid_ = false;
+		unsigned int sampleCount_ = 1;
 	};
 }
 }

@@ -44,6 +44,8 @@ PristonGlEndQueryFunction PristonGlEndQuery = nullptr;
 PristonGlEnableFunction PristonGlEnable = nullptr;
 PristonGlEnableVertexAttribArrayFunction PristonGlEnableVertexAttribArray = nullptr;
 PristonGlFramebufferTexture2DFunction PristonGlFramebufferTexture2D = nullptr;
+PristonGlFramebufferTextureLayerFunction PristonGlFramebufferTextureLayer = nullptr;
+PristonGlTexImage3DFunction PristonGlTexImage3D = nullptr;
 PristonGlGenBuffersFunction PristonGlGenBuffers = nullptr;
 PristonGlGenFramebuffersFunction PristonGlGenFramebuffers = nullptr;
 PristonGlGenTexturesFunction PristonGlGenTextures = nullptr;
@@ -327,6 +329,13 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlEnableVertexAttribArray)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glEnableVertexAttribArray");
+        return false;
+    }
+    PristonGlFramebufferTextureLayer = reinterpret_cast<PristonGlFramebufferTextureLayerFunction>(SDL_GL_GetProcAddress("glFramebufferTextureLayer"));
+    PristonGlTexImage3D = reinterpret_cast<PristonGlTexImage3DFunction>(SDL_GL_GetProcAddress("glTexImage3D"));
+    if (!PristonGlFramebufferTextureLayer || !PristonGlTexImage3D)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL texture-array entry points");
         return false;
     }
     PristonGlFramebufferTexture2D = reinterpret_cast<PristonGlFramebufferTexture2DFunction>(SDL_GL_GetProcAddress("glFramebufferTexture2D"));

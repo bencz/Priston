@@ -1,4 +1,5 @@
 #include "common.h"
+#include "presentation/environment/StageLighting.h"
 #include "smLib3d/smd3d.h"
 
 #include "network/transport/smwsock.h"
@@ -99,95 +100,24 @@ namespace
 
 void UpdateGameClockFromWorldTime()
 {
-	constexpr std::int64_t minutesPerDay = 24 * 60;
-	const std::int64_t offset = static_cast<std::int32_t>(dwGameTimeOffset);
-	std::int64_t timeOfDay = (static_cast<std::int64_t>(dwGameWorldTime) + offset) %
-		minutesPerDay;
-	if(timeOfDay < 0)
-		timeOfDay += minutesPerDay;
-	dwGameHour = static_cast<DWORD>(timeOfDay / 60);
-	dwGameMin = static_cast<DWORD>(timeOfDay % 60);
-	// dwGameWorldTime is server time expressed in game minutes. Retain that
-	// synchronized value as the authority and remember only when its current
-	// minute began so presentation can interpolate between 800 ms clock ticks.
+	const auto timeOfDay = Priston::Game::World::TimeOfDayMinutes(
+		dwGameWorldTime, static_cast<std::int32_t>(dwGameTimeOffset));
+	dwGameHour = timeOfDay / 60;
+	dwGameMin = timeOfDay % 60;
 	gameClockMinuteTick = GetCurrentTime();
 }
 
 DWORD GetGameTimeOfDayMinutes()
 {
-	return dwGameHour * 60 + dwGameMin;
+	return Priston::Game::World::TimeOfDayMinutes(
+		dwGameWorldTime, static_cast<std::int32_t>(dwGameTimeOffset));
 }
 
 float GetInterpolatedGameTimeOfDayMinutes()
 {
-	constexpr float minutesPerDay = 24.0f * 60.0f;
-	float timeOfDay = static_cast<float>(GetGameTimeOfDayMinutes());
-	if(gameClockMinuteTick)
-	{
-		const DWORD elapsed = GetCurrentTime() - gameClockMinuteTick;
-		const float minuteFraction = std::min(
-			static_cast<float>(elapsed) / static_cast<float>(GAME_WORLDTIME_MIN),
-			0.999f);
-		timeOfDay += minuteFraction;
-	}
-	if(timeOfDay >= minutesPerDay)
-		timeOfDay -= minutesPerDay;
-	return timeOfDay;
-}
-
-void ResolveGameSunDirection(float resolvedDirection[3])
-{
-	if(!resolvedDirection)
-		return;
-
-	// Use a symmetric solar day so the highest elevation is exactly 12:00.
-	// The game starts its dawn presentation at 04:00; mirroring that interval
-	// around noon places sunset at 20:00 while the existing glow/darkness rules
-	// continue to own the later texture and ambient transition.
-	constexpr float solarNoonMinutes = 12.0f * 60.0f;
-	constexpr float solarHalfDayMinutes =
-		(12.0f - static_cast<float>(GAME_HOUR_DAY)) * 60.0f;
-	const float solarStartMinutes = solarNoonMinutes - solarHalfDayMinutes;
-	float daylightProgress = (GetInterpolatedGameTimeOfDayMinutes() -
-		solarStartMinutes) / (solarHalfDayMinutes * 2.0f);
-	daylightProgress = std::max(0.0f, std::min(daylightProgress, 1.0f));
-
-	constexpr float pi = 3.14159265358979323846f;
-	const float arc = daylightProgress * pi;
-	float directionX = std::cos(arc);       // east (+X) to west (-X)
-	float directionY = std::sin(arc);
-	float directionZ = 0.35f;              // noon tilt retains a short shadow
-	float directionLength = std::sqrt(directionX * directionX +
-		directionY * directionY + directionZ * directionZ);
-	directionX /= directionLength;
-	directionY /= directionLength;
-	directionZ /= directionLength;
-
-	// The TestEngine shadow investigation established that grazing light makes
-	// one shadow texel cover a long ground strip. Preserve azimuth while lifting
-	// the geometric direction to at least about 25 degrees at dawn and dusk.
-	constexpr float minimumElevation = 0.42f;
-	if(directionY < minimumElevation)
-	{
-		const float horizontalLength = std::sqrt(directionX * directionX +
-			directionZ * directionZ);
-		const float targetHorizontal = std::sqrt(
-			1.0f - minimumElevation * minimumElevation);
-		if(horizontalLength > 0.0001f)
-		{
-			const float scale = targetHorizontal / horizontalLength;
-			directionX *= scale;
-			directionZ *= scale;
-		}
-		directionY = minimumElevation;
-	}
-
-	// Keep this result in floating point. Converting the normalized direction to
-	// the legacy POINT3D here reduced it to roughly 293 distinct steps around the
-	// arc, which made the complete shadow projection jump about once per second.
-	resolvedDirection[0] = directionX;
-	resolvedDirection[1] = directionY;
-	resolvedDirection[2] = directionZ;
+	return Priston::Game::World::InterpolateTimeOfDay(dwGameWorldTime,
+		static_cast<std::int32_t>(dwGameTimeOffset),
+		gameClockMinuteTick ? GetCurrentTime() - gameClockMinuteTick : 0);
 }
 
 int DarkLight = 0;
@@ -740,7 +670,7 @@ int DrawLightImage(smSTAGE3D *stage, int cameraX, int cameraY, int cameraZ)
 	{
 		smLIGHT3D &light = stage->smLight[index];
 		if((light.type & smLIGHT_TYPE_LENS) == 0 ||
-			((light.type & smLIGHT_TYPE_NIGHT) != 0 && !NightDayTime))
+			((light.type & smLIGHT_TYPE_NIGHT) != 0 && Priston::Presentation::NightLampIntensity(DarkLevel) <= 0.0f))
 			continue;
 
 		const int dx = (cameraX - light.x) >> FLOATNS;
@@ -792,6 +722,8 @@ int DrawLightImage()
 	smRender.Init();
 	const auto addFlare = [](const DrawLightEntry &draw, int material, int size, float opacity)
 	{
+		opacity *= (draw.light->type & smLIGHT_TYPE_NIGHT) ?
+			Priston::Presentation::NightLampIntensity(DarkLevel) : 1.0f;
 		const int intensity = static_cast<int>(std::lround(opacity*255.0f));
 		if(intensity <= 0)
 			return;
@@ -861,13 +793,15 @@ int SetStageDynLight(smSTAGE3D *lpStage , int x, int y, int z)
 		type = lpStage->smLight[cnt].type;
 
 		if ( dist<0x300000 && (type&smLIGHT_TYPE_DYNAMIC) && abs(dx)<0x2000 && abs(dz)<0x2000 ) {
-			if ( (lpStage->smLight[cnt].type&smLIGHT_TYPE_NIGHT) && NightDayTime ) {
+			if ( (lpStage->smLight[cnt].type&smLIGHT_TYPE_NIGHT) ) {
 
 				//######################################################################################
 				//작 성 자 : 오 영 석
 				smRender.AddDynamicLight( lpStage->smLight[cnt].type,
 										  lpStage->smLight[cnt].x,lpStage->smLight[cnt].y,lpStage->smLight[cnt].z,
-										  lpStage->smLight[cnt].r,lpStage->smLight[cnt].g,lpStage->smLight[cnt].b,
+										  Priston::Presentation::NightLampChannel(lpStage->smLight[cnt].r, DarkLevel),
+						Priston::Presentation::NightLampChannel(lpStage->smLight[cnt].g, DarkLevel),
+						Priston::Presentation::NightLampChannel(lpStage->smLight[cnt].b, DarkLevel),
 										  0, lpStage->smLight[cnt].Range );
 				//######################################################################################
 			}
@@ -2869,17 +2803,8 @@ int PlayPat3D()
 #endif
 #endif
 
-		if ( WeatherMode==0 ) {
-			if ( dwGameHour<GAME_HOUR_DAY || dwGameHour>=GAME_HOUR_NIGHT ) {
-				BackSel = 2;
-			}
-			else {
-				if ( dwGameHour>=GAME_HOUR_DAY && dwGameHour<GAME_HOUR_GLOW ) 
-					BackSel = 0;
-				else
-					BackSel = 1;
-			}
-		}
+		if ( WeatherMode==0 )
+			BackSel = Priston::Game::World::SkyPeriod(static_cast<float>(GetGameTimeOfDayMinutes()));
 
 		//배경음악 바꾸기
 		if ( lpCurPlayer->OnStageField>=0 ) {
@@ -3004,24 +2929,27 @@ int PlayPat3D()
 			NightDayTime = 0;
 		}
 				
-		cnt = DarkLight;
-		if( DarkLevel < cnt)
-			DarkLevel++;
-		if( DarkLevel > cnt)
-			DarkLevel--;
+		if(!UpdateSkyLighting(GetInterpolatedGameTimeOfDayMinutes()))
+		{
+			cnt = DarkLight;
+			if( DarkLevel < cnt)
+				DarkLevel++;
+			if( DarkLevel > cnt)
+				DarkLevel--;
 
-		if ( (PlayCounter&0x7)==0 ) {
-			if ( BackColor_mR<BackColor_R ) BackColor_R--;
-			if ( BackColor_mR>BackColor_R ) BackColor_R++;
+			if ( (PlayCounter&0x7)==0 ) {
+				if ( BackColor_mR<BackColor_R ) BackColor_R--;
+				if ( BackColor_mR>BackColor_R ) BackColor_R++;
 
-			if ( BackColor_mG<BackColor_G ) BackColor_G--;
-			if ( BackColor_mG>BackColor_G ) BackColor_G++;
+				if ( BackColor_mG<BackColor_G ) BackColor_G--;
+				if ( BackColor_mG>BackColor_G ) BackColor_G++;
 
-			if ( BackColor_mB<BackColor_B ) BackColor_B--;
-			if ( BackColor_mB>BackColor_B ) BackColor_B++;
+				if ( BackColor_mB<BackColor_B ) BackColor_B--;
+				if ( BackColor_mB>BackColor_B ) BackColor_B++;
+			}
 		}
 
-		if ( smConfig.DebugMode ) {
+if ( smConfig.DebugMode ) {
 			if ( DarkLevel_Fix ) DarkLevel = DarkLevel_Fix;
 		}
 /*

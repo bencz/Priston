@@ -540,24 +540,35 @@ Sent when a newly created character has no saved data file yet (first-ever login
 ## 17. Packet: smTRANSCODE_CONNECTED (Enter World Confirmation)
 
 **Opcode:** `0x48470080`  
-**Direction:** DataServer → Client  
-**Socket:** `smWsockDataServer`  
-**Trigger:** Sent by server immediately after successfully delivering all `RECORDDATA` chunks and validating the character (OnSever.cpp:21459–21463)
+**Direction:** Server → Client
+
+**Clock authority:** Only the `smWsockServer` connection initializes world time.
+
+**Trigger:** The server's character-entry path sends the command after loading and validating the character (`src/Server/OnSever.cpp`, `smTRANSCODE_CONNECTED` sender).
 
 **Payload:** `smTRANS_COMMAND` (smPacket.h:983):
 
 ```
 +0   size   = 24
 +4   code   = smTRANSCODE_CONNECTED
-+8   LParam = 0 (unused)
++8   LParam = dwTime (server GetCurrentTime() milliseconds)
 +12  WParam = lpPlayInfo->dwObjectSerial  (unique 32-bit object ID for this session)
-+16  SParam = dwTime  (server timestamp in ms, from dwPlayServTime)
-+20  EParam = 0 (unused)
++16  SParam = not assigned by this sender; not used by this clock handler
++20  EParam = not assigned by this sender; not used by this clock handler
 ```
 
-**Client action:** The client stores `WParam` as `lpCurPlayer->dwObjectSerial`. The value is used for all subsequent per-player identification in play packets. The server also checks for duplicate names at this point (`FindUserFromName`, OnSever.cpp:21465) and disconnects any prior session with the same character name.
+**Client action:** `rsTRANS_SERVER::RecvMessage` in
+`src/network/dispatch/netplay.cpp` handles this opcode directly. The active
+identity assignment uses `lpCurPlayer->smCharInfo.dwObjectSerial`; the older
+assignment from WParam is commented out. On the main-server socket it converts
+LParam to game minutes by division by 800, calls `UpdateGameClockFromWorldTime`
+and stores the connected client/server timestamps. The signed int32 command
+slots retain 32-bit timestamp bits through DWORD conversion. The server also
+checks for duplicate character names with `FindUserFromName` and disconnects
+the prior same-name session. See [world clock ownership](client-netplay.md#world-clock-ownership)
+for heartbeat resynchronization and presentation interpolation.
 
-**Server sender:** `lpsmSock->Send2(...)` at OnSever.cpp:21463.
+**Server sender:** `lpsmSock->Send2(...)` in `src/Server/OnSever.cpp`.
 
 ---
 
@@ -843,7 +854,11 @@ The function first handles the `MessageLoading` state (queuing certain packets w
 | `smTRANSCODE_PLAYERINFO_Q` | netplay.cpp:1705 — quick player data |
 | `smTRANSCODE_PLAYDATAGROUP` | netplay.cpp:1716 — grouped movement data |
 
-**Note:** The opcodes specific to connection/login (`CONNECTED`, `FAILCONNECT`, `SERVER_INFO`, `ID_SETUSERINFO`, `RECORDDATA`, etc.) are **not handled in `RecvMessage`**. They are handled via a separate path through `HoRecvMessage()` (declared at netplay.cpp:352, defined elsewhere) or the login UI state machine in `HoBaram/HoLogin.cpp`. The exact dispatch point for these login-phase packets from within `rsTRANS_SERVER::RecvMessage` was not locatable in the available source — **UNVERIFIED**.
+**Dispatch ownership:** `CONNECTED`, `FAILCONNECT`, `SERVER_INFO`,
+`ID_SETUSERINFO` and `RECORDDATA` have explicit cases in
+`rsTRANS_SERVER::RecvMessage` in `src/network/dispatch/netplay.cpp`. Do not route
+clock synchronization through an assumed separate UI-only handler: the main
+connection's CONNECTED case initializes time directly, as described in section 17.
 
 ### 25.2 Server-Side: RecvMessage (OnSever.cpp:20927)
 
@@ -1000,7 +1015,6 @@ struct RPACKET {
 
 ## 30. Known Gaps / UNVERIFIED Items
 
-- The exact client-side handler for `smTRANSCODE_CONNECTED`, `smTRANSCODE_ID_SETUSERINFO`, `smTRANSCODE_SERVER_INFO`, `smTRANSCODE_FAILCONNECT`, and `smTRANSCODE_RECORDDATA` on the **client** side is not found in `netplay.cpp`'s `RecvMessage` `switch`. These likely dispatch through `HoRecvMessage()` (netplay.cpp:352) or a parallel UI thread — **UNVERIFIED**.
 - `smTRANSCODE_VERSION` (`0x4847008A`) is defined but no send or receive handler was located in the studied source. It may be dead code or part of an older protocol variant — **UNVERIFIED**.
 - `smTRANSCODE_SET_OBJSERIAL` (`0x4847008D`) is defined (smPacket.h:38) but no explicit handler was found — **UNVERIFIED**.
 - `SendUserDataToClient()` (record.h:228, record.cpp) sends `smTRANSCODE_ID_SETUSERINFO`; the exact `Send` / `Send2` call site in `record.cpp` around line 3463–3560 was reviewed but not shown in full detail here.

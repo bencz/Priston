@@ -14,6 +14,7 @@ namespace Render
 		constexpr GLuint WorldPosition = 0;
 		constexpr GLuint WorldLight = 1;
 		constexpr GLuint WorldTexCoord = 2;
+		constexpr GLuint WorldNormal = 10;
 
 		constexpr GLuint SkinnedPosition = 0;
 		constexpr GLuint SkinnedNormal = 1;

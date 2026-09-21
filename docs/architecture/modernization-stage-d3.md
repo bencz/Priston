@@ -30,11 +30,14 @@ normalized Jacobian solve produces the depth gradient in shadow UV coordinates.
 The HLSL transformation preserves its opposite UV Y convention. This relies on
 the existing affine directional-light projection, not a perspective spotlight.
 
-The origin occupies the former three padding floats after alphaRef. The constant
-block remains 784 bytes, texture stages still begin at byte 160, and a new static
-assert verifies the origin offset at byte 148. Both static/skinned vertex paths
-and both fragment implementations use the same layout. It adds one float3
-interpolator; it does not expand per-draw uniform uploads.
+The origin occupies three floats after alphaRef, at byte 148; texture stages
+begin at byte 160. Static assertions verify those offsets. The full current
+constant block is 1200 bytes, with local-shadow metadata at bytes 784..1151
+and environment lighting at bytes 1152..1199;
+see the [complete layout](../engine/lighting-and-shadows.md#shader-data-layout).
+Both static/skinned vertex paths and both fragment implementations use the same
+layout. The receiver-local position uses one float3 interpolator; its origin
+occupies the original register's spare three components.
 
 Derivatives execute before alpha rejection and divergent cascade selection.
 Rejected cutouts then stop before shadow comparisons. Only cascades actually

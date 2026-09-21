@@ -33,7 +33,7 @@ WorldFrameResources::Snapshot& WorldFrameResources::Next(
     snapshot.constants = constants;
     snapshot.lights.count = std::min(lights.count, kMaxFramePointLights);
     // Inactive capacity is not part of the snapshot contract. Avoid copying
-    // 4 KiB per submission when most scenes use few (or no) local lights.
+    // The whole fixed-capacity array per submission when few lights are active.
     std::copy_n(lights.lights, snapshot.lights.count, snapshot.lights.lights);
     snapshot.depthWrite = depthWrite;
     return snapshot;
@@ -75,20 +75,22 @@ void WorldFrameResources::CaptureBatches(Snapshot& snapshot,
 
 void WorldFrameResources::Capture(const ModernStageResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights, DWORD time, bool depthWrite,
-    bool receiveDirectionalShadow)
+    bool receiveDirectionalShadow, bool receivePointShadow)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
     snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
+    snapshot.receivePointShadow = receivePointShadow;
     resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.Mesh().Batches(), resource.BatchTextures(), cache, time);
 }
 
 void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights,
-    const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow)
+    const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow, bool receivePointShadow)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
     snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
+    snapshot.receivePointShadow = receivePointShadow;
     std::copy(worldAnchor, worldAnchor + 3, snapshot.worldAnchor);
     if(resource.IsSkinned())
     {

@@ -83,9 +83,12 @@ sun direction changes the captured depth. It also checks all three cascades were
 updated and casters were drawn. This passes on software Mesa and the GTX 1050 Ti.
 It does not reproduce the reported gameplay issue or establish its cause.
 
-The existing solar resolver clamps its arc at 20:00 although outdoor shadow
-enablement continues until 23:00. That pre-C2 behavior is a possible explanation,
-not a confirmed diagnosis, and has not been changed.
+The active solar resolver uses the shared server/gameplay schedule: dawn at
+04:00, solar noon at 12:00 and sunset at 23:00. Its afternoon arc is longer than
+its morning arc; it does not clamp at a separate 20:00 sunset. Color, direction
+and shadow eligibility use one synchronized minute sample. See
+[environment lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting)
+for the current timing, sky periods and authored-light transition contracts.
 
 For a real-game reproduction, run from `bin/Client`:
 

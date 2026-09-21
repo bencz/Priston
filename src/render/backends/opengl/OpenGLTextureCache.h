@@ -35,6 +35,9 @@ namespace Render
 
 		void Clear();
 		GLuint Load(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const smTEXTUREHANDLE *texture, bool srgb = false, const void *owner = nullptr);
+		GLuint LoadLinear(OpenGLRenderBackend* device, OpenGLRenderBackend* context,
+			const smTEXTUREHANDLE* texture, const void* owner = nullptr)
+		{ return Load(device, context, texture, false, owner); }
 
 	  private:
 		float maxAnisotropy_ = 0.0f;

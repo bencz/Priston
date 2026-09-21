@@ -48,6 +48,9 @@ namespace Render
 			glVertexAttribPointer(OpenGLVertexAttribute::WorldPosition, 3, GL_FLOAT, GL_FALSE,
 				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, x)));
 			glEnableVertexAttribArray(OpenGLVertexAttribute::WorldLight);
+			glEnableVertexAttribArray(OpenGLVertexAttribute::WorldNormal);
+			glVertexAttribPointer(OpenGLVertexAttribute::WorldNormal, 3, GL_FLOAT, GL_FALSE,
+				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, nx)));
 			glVertexAttribPointer(OpenGLVertexAttribute::WorldLight, 4, GL_SHORT, GL_FALSE,
 				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, light)));
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)

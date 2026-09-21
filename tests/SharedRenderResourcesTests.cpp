@@ -3,6 +3,9 @@
 #include "render/shared/TexturePixels.h"
 #include "render/shared/TextureResidency.h"
 #include "render/shared/VisibilityQueries.h"
+#include "render/shared/WorldMaterialStages.h"
+#include "render/shared/WorldBatchOrder.h"
+#include "render/shared/GpuQueryFrameState.h"
 #include "render/passes/LightingQuality.h"
 #include <cmath>
 #include <limits>
@@ -295,6 +298,85 @@ void Shadows()
                 [](auto, auto, const auto &, auto) { return false; }),
             "GPU failure was swallowed");
 }
+
+void MaterialStages()
+{
+    WorldBatchState batch{};
+    batch.baseTextureCount = 3;
+    batch.texturePresent[0] = batch.texturePresent[1] = batch.texturePresent[2] = true;
+    batch.uvOffset[0][0] = 0.25f;
+    batch.uvOffset[2][1] = 0.75f;
+    batch.geometry.descriptor.textureOperation[0] = TextureOperation::Add;
+    batch.geometry.descriptor.textureOperation[2] = TextureOperation::Subtract;
+    BatchTextureSet<unsigned int> textures{};
+    textures.stages[0] = 10;
+    textures.stages[2] = 12;
+    StageShaderConstants constants{};
+    unsigned int handles[kMaxMaterialTextureStages]{};
+    Require(ConfigureTextureStages(batch, &textures, &constants, handles), "Base stage rejected");
+    Require(handles[0] == 10 && handles[1] == 0 && handles[2] == 0 &&
+            constants.textureStages[0][0] == 0.25f && constants.textureStages[0][3] == 5,
+            "Base stages crossed a missing stage or lost offsets/operation");
+    Require(ConfigureTextureStages(batch, &textures, &constants, handles, 2) &&
+            handles[0] == 0 && handles[2] == 12 && constants.textureStages[0][0] == 0 &&
+            constants.textureStages[2][1] == 0.75f && constants.textureStages[2][3] == 0,
+            "Opacity did not isolate its stage and force modulation");
+    Require(!ConfigureTextureStages(batch, &textures, &constants, handles, 1) &&
+            !ConfigureTextureStages(batch, &textures, &constants, handles, 8),
+            "Missing/out-of-range opacity stage was accepted");
+    textures.stages[0] = 0;
+    Require(!ConfigureTextureStages(batch, &textures, &constants, handles), "Missing base accepted");
+    for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+    { textures.stages[stage] = stage + 1; batch.texturePresent[stage] = true; }
+    batch.baseTextureCount = 100;
+    Require(ConfigureTextureStages(batch, &textures, &constants, handles) && handles[7] == 8,
+            "Oversized base count was not clamped to the shader contract");
+}
+
+void MaterialOrder()
+{
+    std::vector<WorldBatchState> batches(9);
+    for(std::size_t i = 0; i < batches.size(); ++i)
+    {
+        batches[i].geometry.indexCount = 3;
+        batches[i].geometry.descriptor.latePass = i % 2 != 0;
+        batches[i].geometry.descriptor.renderLatter = i >= 4;
+    }
+    batches[8].geometry.indexCount = 0;
+    std::vector<std::size_t> order;
+    for(auto index : WorldBatchOrder(batches)) order.push_back(index);
+    Require(order == std::vector<std::size_t>{0, 2, 3, 1, 4, 6, 7, 5},
+            "Authored forward/reverse/latter material order changed");
+    batches.clear();
+    for(auto index : WorldBatchOrder(batches)) { (void)index; Require(false, "Empty order produced a batch"); }
+}
+
+void GpuQueryState()
+{
+    GpuQueryFrameState frame;
+    Require(frame.Acquire(11) && !frame.End(GpuProfilePass::World), "Unbegun scope ended");
+    Require(!frame.Begin(GpuProfilePass::Count) && !frame.End(GpuProfilePass::Count),
+            "Invalid scope changed GPU query state");
+    Require(frame.Begin(GpuProfilePass::World) && !frame.Begin(GpuProfilePass::World) &&
+            frame.End(GpuProfilePass::World) && !frame.End(GpuProfilePass::World),
+            "GPU scope timestamps were duplicated");
+    frame.Submit();
+    Require(frame.pending && !frame.Acquire(27) && frame.frameId == 11,
+            "Pending GPU slot was overwritten");
+    frame.pending = false;
+    Require(frame.Acquire(27) && !frame.activePassMask && !frame.endedPassMask,
+            "Consumed query slot retained previous scopes");
+    frame.Submit();
+    Require(!frame.pending, "Empty query frame became pending");
+    GpuFrameProfileSample sample{};
+    StoreGpuTimestamp(sample, 0, 100, 250100, 1000000000);
+    Require(sample.milliseconds[0] == 0.25 && sample.validPassMask == 1,
+            "Timestamp frequency conversion changed");
+    StoreGpuTimestamp(sample, 1, 10, 0, 1000);
+    StoreGpuTimestamp(sample, 1, 0, 10, 0);
+    StoreGpuTimestamp(sample, kGpuProfilePassCount, 0, 10, 1000);
+    Require(sample.validPassMask == 1, "Invalid timestamps acquired a valid bit");
+}
 } // namespace
 
 int main()
@@ -307,6 +389,9 @@ int main()
         PointLights();
         Visibility();
         Shadows();
+        MaterialStages();
+        MaterialOrder();
+        GpuQueryState();
     }
     catch (const std::exception &error)
     {

@@ -12,6 +12,7 @@ add_library(PristonEngine STATIC
     passes/WorldPass.cpp
     passes/SceneReplayPass.cpp
     passes/DirectionalShadowPass.cpp
+    passes/PointShadowPass.cpp
     passes/PresentationPass.cpp
     ${PRISTON_SMLIB_SOURCES}
     profiling/FrameMetrics.cpp

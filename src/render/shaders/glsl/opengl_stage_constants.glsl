@@ -18,6 +18,13 @@ layout(std140) uniform StageConstants
     mat4 uLightViewProjection[3];
     vec4 uShadowParameters;
     vec4 uShadowCascadeCoverage;
+    vec4 uPointShadowPositionRange[16];
+    vec4 uPointShadowParameters;
+    vec4 uPointLightShadowSlots[2];
+    vec4 uPointShadowStrength[4];
+    vec4 uEnvironmentAmbient;
+    vec4 uEnvironmentSunlight;
+    vec4 uEnvironmentToSun;
 };
 
 vec4 EvaluatePointLights(vec3 worldPosition)

@@ -7,15 +7,16 @@ testing and merged/pushed to `main` at `d74886f`. Work continues with
 
 ## Executed path and organization
 
-`SceneReplayPass` and `DirectionalShadowPass` call the stage renderer for world,
-skinned actor and shadow draws. All four paths use one private 784-byte stage
-constant buffer per backend. Previously every draw uploaded the entire block:
-`glBufferSubData` in OpenGL, `Map(WRITE_DISCARD)` in D3D11. Material, lights and
+`SceneReplayPass`, `DirectionalShadowPass` and `PointShadowPass` call the stage
+renderer for world, skinned actor and shadow draws. Static/skinned color and
+shadow paths share one private 1200-byte stage constant buffer per backend.
+GPU uploads use `glBufferSubData` in OpenGL and `Map(WRITE_DISCARD)` in D3D11.
+Material, lights and
 matrices can differ between batches, but texture identity alone does not change
 this block and many consecutive batches can have identical constants.
 
 `render/resources/ConstantBufferCache.h` owns the last uploaded byte sequence.
-Each backend now routes all ten stage upload sites through its member
+Each backend routes every stage upload site through its member
 `UpdateStageConstants`. Byte-identical contents reuse the existing GPU buffer;
 any changed byte triggers the original upload path. There is no hash collision,
 epsilon, pointer-identity shortcut, draw reordering or shader alteration.
@@ -27,16 +28,23 @@ statistics does not. D3D11 only commits the CPU copy after a successful map and
 unmap. OpenGL retains its existing valid-context, allocated-private-buffer
 contract; it does not add per-draw `glGetError` polling or new context-loss
 recovery. No outside code writes either private buffer. All production constants
-originate from value-initialized instances; layout remains exactly 196 floats,
-including the explicit padding fields.
+originate from value-initialized instances; the layout is exactly 300 floats,
+including reserved fields and local-shadow metadata. See the complete
+[shader data layout](../engine/lighting-and-shadows.md#shader-data-layout)
+for offsets and CPU/HLSL/GLSL agreement requirements.
 
-Storage is bounded to less than 1 KiB per renderer. Palettes and bone lighting
+Storage is one 1200-byte cached payload plus validity bookkeeping per renderer.
+Palettes and bone lighting
 keep their existing uploads. MSAA, cascade resolution, shadow filtering, solar
 movement, animation, game rules, binary formats and client/server conditionals
 remain unchanged. Existing `constantBufferUpdates`/`constantBufferBytes`
 counters now count only actual GPU uploads.
 
 ## Measurements and limits
+
+The recorded workload below uses a 784-byte stage block; its byte counts are
+not the current 1200-byte upload size. The cache compares `sizeof(StageShaderConstants)`
+bytes, including the local-shadow tail, and reports actual uploaded bytes.
 
 Reference for this microbenchmark: Linux x64 Release, GCC 16.2.1 `-O3`,
 i9-11900K, GTX 1050 Ti, NVIDIA 580.178.04. Hidden SDL offscreen OpenGL 3.3 context,

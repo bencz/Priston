@@ -24,23 +24,18 @@ namespace Render
 		}
 		// Shadow allocation is an optional quality capability. A driver that
 		// cannot create the depth targets still runs the complete base renderer.
-#if defined(PRISTON_RENDER_OPENGL)
-		if(!shadowMap_.Initialize(kDirectionalShadowResolution))
-			shadowMap_.Initialize(kDirectionalShadowFallbackResolution);
-		if(shadowMap_.Ready())
-			stageRenderer_.SetShadowTextures(shadowMap_.DepthTextures());
-#else
 		if(!shadowMap_.Initialize(backend_.Device(), kDirectionalShadowResolution))
 			shadowMap_.Initialize(backend_.Device(), kDirectionalShadowFallbackResolution);
 		if(shadowMap_.Ready())
-			stageRenderer_.SetShadowTextures(shadowMap_.DepthViews());
-#endif
+			stageRenderer_.SetShadowTextures(shadowMap_.DepthResources());
+		if(pointShadowMap_.Initialize(backend_.Device(), kPointShadowResolution, true))
+			stageRenderer_.SetPointShadowTexture(pointShadowMap_.DepthResources()[0]);
 		if(!uiRenderer_.Initialize(backend_.Device()))
 		{
 			Shutdown();
 			return false;
 		}
-		frameMetrics_.Initialize(backend_, vsync);
+		frameMetrics_.Initialize(backend_);
 		return true;
 	}
 
@@ -50,6 +45,12 @@ namespace Render
 		diagnosticsPresentEnd_ = {};
 		frameMetrics_.Shutdown();
 		stageRenderer_.SetShadowTextures(nullptr);
+		stageRenderer_.SetPointShadowTexture(0);
+		pointShadowMap_.Shutdown();
+		pointShadowCandidates_.count = 0;
+		pointShadowCache_ = {};
+		pointShadowUpdateTime_ = {};
+		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
 		shadowMap_.Shutdown();
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
@@ -61,6 +62,7 @@ namespace Render
 		worldCompleted_ = false;
 		currentWorldShadows_ = false;
 		shadowFrameActive_ = false;
+		environmentLighting_ = {};
 		pendingShadowFrameValid_ = false;
 		for(auto &state : shadowSnapStates_)
 			state = {};
@@ -90,6 +92,9 @@ namespace Render
 
 	bool ModernRenderSystem::BeginFrame(int width, int height, const float clearColor[4])
 	{
+		environmentLighting_ = {};
+		pointShadowCandidates_.count = 0;
+		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
@@ -123,11 +128,7 @@ namespace Render
 				it = visibilityFades_.erase(it);
 		}
 		const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
-#if defined(PRISTON_RENDER_OPENGL)
-		frameMetrics_.Conditions(width, height, backend_.SampleCount());
-#else
 		frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
-#endif
 		sceneCaptureActive_ = ready;
 		return ready;
 	}
@@ -138,6 +139,7 @@ namespace Render
 		sceneCaptureActive_ = false;
 		frameMetrics_.End(GpuProfilePass::World);
 		const bool fallbackShadowUpdate = pendingShadowFrameValid_;
+		UpdatePointShadows();
 		UpdateDirectionalShadows();
 		frameMetrics_.Begin(GpuProfilePass::Post);
 		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
@@ -287,11 +289,7 @@ namespace Render
 		completed.height = height;
 		completed.swapInterval = backend_.SwapInterval();
 		completed.gpu = frameMetrics_.GpuTimings();
-#if defined(PRISTON_RENDER_OPENGL)
-		completed.sampleCount = backend_.SampleCount();
-#else
 		completed.sampleCount = filterEffect_.SampleCount();
-#endif
 		diagnostics_.Record(completed);
 		frameMetrics_.AfterPresent(statisticsFrameStart_, measuredCounters);
 	}

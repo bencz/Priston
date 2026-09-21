@@ -193,11 +193,7 @@ namespace Render
 		probe.depth = std::clamp(depth, 0.0f, 1.0f);
 		probe.width = width;
 		probe.height = height;
-#if defined(PRISTON_RENDER_OPENGL)
-		probe.expectedSamples = 64.0f * static_cast<float>(backend_.SampleCount());
-#else
 		probe.expectedSamples = 64.0f * static_cast<float>(filterEffect_.SampleCount());
-#endif
 		if(!probe.Valid())
 			return 1.0f;
 		const auto request = projectedPrimitiveRenderer_.PrepareDepthVisibility(backend_.Context(), key);

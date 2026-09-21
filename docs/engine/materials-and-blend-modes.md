@@ -2,6 +2,13 @@
 
 ## Purpose
 
+The active client translates these asset material semantics into typed
+`MaterialDescriptor`, WorldBatchState and shaders in `src/render`; it does not
+execute Direct3D 7 device calls. The historical API equations below explain
+the preserved blend behavior. Current native state contracts are specified in
+[render device and states](render-device-and-states.md) and
+[render pipeline](../architecture/render-pipeline.md).
+
 The smLib3d material system is the bridge between the static data stored in `.smd`/`.smb` model files and the per-frame D3D7 pipeline state that causes a mesh to look like a stone wall, a glowing lamp, a transparent window, or a character shadow.  Every rendered mesh face references exactly one **material slot** (`smMATERIAL`).  That slot carries the full set of parameters that `SetD3DRendState()` translates, each frame, into a sequence of `IDirect3DDevice7::SetRenderState` and `IDirect3DDevice7::SetTextureStageState` calls.
 
 The subsystem covers:
@@ -164,6 +171,15 @@ struct smMATERIAL {                            // smType.h:592
 **`TextureClip`** — when `TRUE`, `SetD3DRendState()` uses `lpD3DTextureLarge` instead of `lpD3DTexture` for each slot where the large texture is available (smRend3d.cpp:3800–3802).  This activates the large-texture VRAM swap path for high-resolution ground tiles.
 
 **`UseState`** — copied from `ASE_MATERIAL::ScriptState`.  Carries `sMATS_SCRIPT_*` bitmask flags for wind effects, water, render-latter ordering, blink-colour script, animation frame counts, collision overrides, ice, etc.
+
+For static stage rendering, `sMATS_SCRIPT_NOTVIEW (0x0400)` is the authoritative
+hidden-material flag. The ASE `wall:` script produces it. StageMesh filters
+`material.UseState & hiddenMaterialMask` before building any color/shadow
+triangles; gameplay initializes that mask to NOTVIEW. Collision keeps the
+original faces and uses the independent MeshState flags. Setting the debug
+mask to zero rebuilds the mesh with hidden faces included. A bitmap named
+WALL or a particular diffuse color is not itself a visibility rule. See
+[stage geometry and visibility](stage-and-map-system.md#geometry-visibility-and-ownership).
 
 **`MeshState`** — mesh collision and render-order state:
 - Bit 0 (`SMMAT_STAT_CHECK_FACE` = 0x00000001): face collision enabled (smType.h:649).

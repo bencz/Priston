@@ -1,5 +1,6 @@
 
 in vec3 aPosition;
+in vec3 aNormal;
 in vec4 aLight;
 in vec2 aTexCoord0;
 in vec2 aTexCoord1;
@@ -17,6 +18,7 @@ centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
 out vec3 vShadowReceiverPosition;
+out vec3 vShadingNormal;
 out vec4 vLightPosition0;
 out vec4 vLightPosition1;
 out vec4 vLightPosition2;
@@ -33,8 +35,13 @@ void main()
     vLightPosition2 = uLightViewProjection[2] * vec4(aPosition, 1.0);
     vec4 legacyLight = aLight + uColorAdjustment;
     vLegacyLight = legacyLight;
+    vShadingNormal = aNormal;
+    vec4 vertexPointLight = vec4(0.0);
     if(uPointLightParameters.y <= 0.5)
-        legacyLight += EvaluatePointLights(aPosition);
+    {
+        vertexPointLight = EvaluatePointLights(aPosition);
+        legacyLight += vertexPointLight;
+    }
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
     vSpecular = clamp(legacyLight.rgb - vec3(256.0), 0.0, 255.0) / 255.0;
     float colorClipLevel = uColorClipParameters.x > 0.5
@@ -57,4 +64,6 @@ void main()
     vFogAmount = uFogParameters.x > 0.5
         ? clamp((gl_Position.w - uFogParameters.y) * uFogParameters.z, 0.0, 1.0)
         : 0.0;
+    // Reuse this interpolator: environment mode reconstructs diffuse in FS.
+    if(uEnvironmentAmbient.w > 0.5) vDiffuse = vertexPointLight;
 }

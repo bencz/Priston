@@ -1,0 +1,143 @@
+#pragma once
+
+#include <cmath>
+#include <array>
+#include <stdexcept>
+#include <vector>
+#include "render/scene/RenderMesh.h"
+
+inline Priston::Render::StageMesh EnvironmentReceiverMesh(bool smooth)
+{
+    using namespace Priston::Render;
+    std::vector<WorldVertex> vertices(3);
+    vertices[0].x = -1; vertices[0].y = -1;
+    vertices[1].x = 3; vertices[1].y = -1;
+    vertices[2].x = -1; vertices[2].y = 3;
+    for(auto& v : vertices)
+    {
+        v.z = 0.5f;
+        for(auto& channel : v.light) channel = 255;
+        v.uv[0][0] = (v.x + 1) * 1.3f; v.uv[0][1] = (v.y + 1) * 1.3f;
+        if(smooth) { v.nx = v.x == 3 ? 0.8f : -0.8f; v.nz = -0.6f; }
+    }
+    MeshBatch batch{}; batch.indexCount = 3; batch.descriptor.textureCount = 1;
+    batch.descriptor.cullMode = CullMode::None;
+    std::vector<MeshBatch> batches{batch}; std::vector<unsigned> indices{0, 1, 2};
+    StageMesh mesh;
+    if(!mesh.SetData(vertices, indices, batches)) throw std::runtime_error("environment mesh failed");
+    return mesh;
+}
+
+struct EnvironmentSkinnedReceiver
+{
+    std::array<Priston::Render::SkinnedVertex, 3> vertices{};
+    std::array<unsigned, 3> indices{0, 1, 2};
+    // Rotate, scale nonuniformly and mirror Z; translating Z preserves the
+    // same receiver plane. An ordinary direction transform gives wrong light.
+    float palette[16] = {0, 2, 0, 0, -0.5f, 0, 0, 0, 0, 0, -1, 0, 0, 0, 1, 1};
+    Priston::Render::ActorBoneLighting lighting{};
+    float anchor[3]{};
+    EnvironmentSkinnedReceiver()
+    {
+        const auto mesh = EnvironmentReceiverMesh(true);
+        for(unsigned i = 0; i < vertices.size(); ++i)
+        {
+            const auto& source = mesh.Vertices()[i];
+            auto& v = vertices[i];
+            v.position[0] = source.y * 0.5f;
+            v.position[1] = source.x * -2.0f;
+            v.position[2] = source.z;
+            v.normal[1] = source.nx * -0.5f;
+            v.normal[2] = -source.nz;
+            v.normal[3] = 1;
+            v.uv[0][0] = source.uv[0][0]; v.uv[0][1] = source.uv[0][1];
+        }
+    }
+};
+
+// Identical pixel assertions exercise both production fragment shaders.
+template<class Fixture>
+void CheckEnvironmentLighting(Fixture& fixture)
+{
+    const auto saved = fixture.constants;
+    const auto savedBatch = fixture.batches[0];
+    const auto check = [](bool value, const char* message) { if(!value) throw std::runtime_error(message); };
+    fixture.Alpha(0);
+    fixture.constants.shadowParameters[0] = 0;
+    fixture.constants.environmentAmbient[0] = 0.2f;
+    fixture.constants.environmentAmbient[1] = 0.3f;
+    fixture.constants.environmentAmbient[2] = 0.4f;
+    fixture.constants.environmentAmbient[3] = 1;
+    fixture.constants.environmentSunlight[0] = 0.4f;
+    fixture.constants.environmentSunlight[1] = 0.2f;
+    fixture.constants.environmentSunlight[2] = 0.1f;
+    fixture.constants.environmentToSun[2] = -1;
+    fixture.SmoothReceiver(true);
+    fixture.Plane(0, 0, 0.8f, 0, false);
+    for(bool shadows : {false, true})
+    for(bool skinned : {false, true})
+    {
+        fixture.constants.shadowParameters[0] = shadows ? 0.65f : 0.0f;
+        if(skinned) fixture.DrawSmoothSkinned(); else fixture.Draw();
+        const auto pixels = fixture.Pixels();
+        for(int x : {fixture.width / 4, fixture.width / 2, fixture.width * 3 / 4})
+        {
+            const float worldX = 2.0f * (x + 0.5f) / fixture.width - 1.0f;
+            const float nx = 0.4f * worldX - 0.4f;
+            const float incidence = 0.6f / std::sqrt(nx * nx + 0.36f);
+            const auto index = (fixture.height / 2 * fixture.width + x) * 4;
+            for(int channel = 0; channel < 3; ++channel)
+            {
+                const int expected = static_cast<int>(std::lround(255 * (fixture.constants.environmentAmbient[channel] +
+                    fixture.constants.environmentSunlight[channel] * incidence)));
+                check(std::abs(int(pixels[index + channel]) - expected) <= 2,
+                    skinned ? "skinned normal transform/interpolation failed" :
+                    "directional lighting ignored interpolated authored normals");
+            }
+        }
+    }
+    fixture.SmoothReceiver(false);
+    fixture.constants.environmentSunlight[0] = fixture.constants.environmentSunlight[1] =
+        fixture.constants.environmentSunlight[2] = 0;
+    auto& batch = fixture.batches[0].geometry;
+    batch.hasBounds = true;
+    batch.boundsMin[0] = batch.boundsMin[1] = -1;
+    batch.boundsMax[0] = batch.boundsMax[1] = 3;
+    batch.boundsMin[2] = batch.boundsMax[2] = 0.5f;
+    // Finite, practically uniform light lets both vertex/pixel modes share
+    // an exact expectation. Local RGB/alpha must not be tinted by the sky.
+    fixture.frameLights.count = 1;
+    fixture.frameLights.lights[0] = {{0, 0, 0.5f, 10000}, {40, 20, 10, 0}};
+    for(float quality : {0.0f, 1.0f})
+    {
+        fixture.constants.pointLightParameters[1] = quality;
+        fixture.Draw();
+        const auto colored = fixture.Pixels();
+        const auto center = (fixture.height / 2 * fixture.width + fixture.width / 2) * 4;
+        for(int channel = 0; channel < 3; ++channel)
+        {
+            const int expected = static_cast<int>(std::lround(255 * fixture.constants.environmentAmbient[channel] +
+                fixture.frameLights.lights[0].color[channel]));
+            check(std::abs(int(colored[center + channel]) - expected) <= 1,
+                "global illumination tinted or suppressed a local light");
+        }
+        check(colored[center + 3] == 255, "environment changed opacity");
+    }
+    fixture.constants.environmentSunlight[0] = 0.4f;
+    fixture.constants.environmentSunlight[1] = 0.2f;
+    fixture.constants.environmentSunlight[2] = 0.1f;
+    fixture.Plane(0, 0, 0.8f, 0, true);
+    fixture.Draw();
+    const auto shadowed = fixture.Pixels();
+    const auto left = (fixture.height / 2 * fixture.width + fixture.width / 4) * 4;
+    for(int channel = 0; channel < 3; ++channel)
+    {
+        const int expected = static_cast<int>(std::lround(255 * fixture.constants.environmentAmbient[channel] +
+            fixture.frameLights.lights[0].color[channel]));
+        check(std::abs(int(shadowed[left + channel]) - expected) <= 1,
+            "sun occlusion incorrectly darkened sky or local lamps");
+    }
+    fixture.constants = saved;
+    fixture.batches[0] = savedBatch;
+    fixture.frameLights = {};
+}

@@ -13,6 +13,8 @@
 #include "render/scene/ShadowFrameResources.h"
 #include "render/scene/WorldFrameResources.h"
 #include "render/scene/SceneCommands.h"
+#include "render/scene/PointShadow.h"
+#include "render/shared/PointShadowCache.h"
 
 namespace Priston
 {
@@ -48,6 +50,11 @@ namespace Render
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false);
 
 		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame);
+		void SetEnvironmentLightingFrame(const EnvironmentLightingFrame *frame)
+		{
+			environmentLighting_ = frame ? *frame : EnvironmentLightingFrame{};
+		}
+		void SetPointShadowFocus(const POINT3D *focus);
 
 		void CaptureActorShadow(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef);
@@ -173,7 +180,7 @@ namespace Render
 			std::size_t paletteCount = 0;
 		};
 
-		bool ActorPassCastsDirectionalShadow(const StageShaderConstants &constants) const;
+		bool ActorPassCastsShadow(const StageShaderConstants &constants) const;
 
 		void PopulateDirectionalShadowConstants(StageShaderConstants *constants,
 			bool receiveShadow = true) const;
@@ -182,6 +189,10 @@ namespace Render
 			const float worldAnchor[3], DWORD renderTime, float alphaRef);
 
 		void UpdateDirectionalShadows();
+		void DrawShadowCasters(const float* matrix);
+		void CollectPointShadowLights(const FramePointLights& lights, const StageShaderConstants& view);
+		void UpdatePointShadows();
+		void PopulatePointShadowConstants(StageShaderConstants* constants, bool receive = true) const;
 
 		void DrawPendingUi(int width, int height);
 		void ReplayWorldSnapshot(std::size_t index);
@@ -193,6 +204,14 @@ namespace Render
 		ModernFilterEffect filterEffect_;
 		ModernStageRenderer stageRenderer_;
 		ModernShadowMap shadowMap_;
+		ModernShadowMap pointShadowMap_;
+		FramePointLights pointShadowCandidates_{};
+		PointShadowCache pointShadowCache_;
+		std::chrono::steady_clock::time_point pointShadowUpdateTime_{};
+		float pointShadowFocus_[3]{};
+		bool pointShadowFrameActive_ = false;
+		bool pendingPointShadows_ = false;
+		bool currentPointShadows_ = false;
 		ModernProjectedPrimitiveRenderer projectedPrimitiveRenderer_;
 		ModernTextureCache textureCache_;
 		struct VisibilityFade
@@ -251,6 +270,7 @@ namespace Render
 		SceneCommands sceneCommands_;
 		bool sceneCaptureActive_ = false;
 		bool worldCompleted_ = false;
+		EnvironmentLightingFrame environmentLighting_{};
 		bool currentWorldShadows_ = false;
 		std::uint64_t statisticsEarlyShadowFrames_ = 0;
 		std::uint64_t statisticsFallbackShadowFrames_ = 0;

@@ -169,6 +169,10 @@ using PristonGlFramebufferTexture2DFunction = void (APIENTRYP)(GLenum target, GL
 extern PristonGlFramebufferTexture2DFunction PristonGlFramebufferTexture2D;
 #define glFramebufferTexture2D PristonGlFramebufferTexture2D
 
+using PristonGlFramebufferTextureLayerFunction = void (APIENTRYP)(GLenum target, GLenum attachment, GLuint texture, GLint level, GLint layer);
+extern PristonGlFramebufferTextureLayerFunction PristonGlFramebufferTextureLayer;
+#define glFramebufferTextureLayer PristonGlFramebufferTextureLayer
+
 using PristonGlGenBuffersFunction = void (APIENTRYP)(GLsizei n, GLuint *buffers);
 extern PristonGlGenBuffersFunction PristonGlGenBuffers;
 #define glGenBuffers PristonGlGenBuffers
@@ -272,6 +276,10 @@ extern PristonGlShaderSourceFunction PristonGlShaderSource;
 using PristonGlTexImage2DFunction = void (APIENTRYP)(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void *pixels);
 extern PristonGlTexImage2DFunction PristonGlTexImage2D;
 #define glTexImage2D PristonGlTexImage2D
+
+using PristonGlTexImage3DFunction = void (APIENTRYP)(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const void *pixels);
+extern PristonGlTexImage3DFunction PristonGlTexImage3D;
+#define glTexImage3D PristonGlTexImage3D
 
 using PristonGlTexSubImage2DFunction = void (APIENTRYP)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void *pixels);
 extern PristonGlTexSubImage2DFunction PristonGlTexSubImage2D;

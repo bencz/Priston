@@ -28,15 +28,17 @@ public:
         std::vector<ActorBoneLighting> boneLighting;
         bool depthWrite = true;
         bool receiveDirectionalShadow = false;
+        bool receivePointShadow = false;
         void Clear();
     };
 
     void Capture(const ModernStageResources& resource, ModernTextureCache& cache,
         const StageShaderConstants& constants, const FramePointLights& lights,
-        DWORD time, bool depthWrite, bool receiveDirectionalShadow = false);
+        DWORD time, bool depthWrite, bool receiveDirectionalShadow = false, bool receivePointShadow = false);
     void Capture(const ModernActorResources& resource, ModernTextureCache& cache,
         const StageShaderConstants& constants, const FramePointLights& lights,
-        const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow = false);
+        const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow = false,
+        bool receivePointShadow = false);
     const Snapshot& Get(std::size_t index) const;
     std::size_t Size() const { return used_; }
     void Clear();

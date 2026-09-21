@@ -8,6 +8,35 @@ This document describes the top-level per-frame assembly that ties the entire sm
 
 ## Key Files
 
+### Active environment timing contract
+
+The detailed historical pass descriptions below retain the software/DX7-era
+names and locations. The active world entry point is `src/app/WorldPresentation.cpp`;
+GPU passes are in `src/render`. See [render pipeline](../architecture/render-pipeline.md)
+for the modern draw/capture/replay ownership and backend contracts.
+
+The environment's time source is the maintained, server-synchronized game clock
+in `app/playmain.cpp`, not presentation FPS or a renderer accumulator. Constants
+in `game/world/GameTime.h` are shared with the server. Day begins at 04:00, glow
+at 22:00 and night at 23:00. WorldPresentation takes one interpolated minute
+sample and derives environmental RGB, the solar direction and shadow enablement
+from it. The sun arc has solar noon at 12:00 and runs until 23:00. A sub-minute
+read is capped below one minute; it cannot change the shared clock's hour.
+
+During each four-tick ambient update, PlayMain first asks
+`HoSky::ApplyOutdoorLighting` to sample ordinary clear outdoor base lighting.
+RGB offsets and darkness move together over ten game minutes using smoothstep;
+authored warm color cannot increase `BackColor-DarkLevel` during darkening.
+Unsupported/special skies, weather and interiors return false and use the
+retained per-tick interpolation/override path. Debug darkness is applied after
+either path. Sky texture animation, rain effects and gameplay day/night flags
+are not advanced by the environmental color resolver. See
+[lighting and shadows](lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting)
+and [clock ownership](../networking/client-netplay.md#world-clock-ownership)
+for exact formulas, source fields, weather behavior and thresholds.
+
+### Historical location mapping
+
 | Path | Role |
 |------|------|
 | `src/client/Winmain.cpp` | Win32 entry point, message loop, `PlayD3D()`, `smPlayD3D()`, `DrawGameState()`, `VirtualDrawGameState()` |

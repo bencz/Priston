@@ -4,6 +4,7 @@
 #include <vector>
 #include <list>
 #include <string>
+#include "presentation/environment/SkyLighting.h"
 
 #define		USER_SKY_ADD_CODE		10000						//코드값이 겹쳐서 더해주는 코드값 (하늘 코드값과 던젼 코드값이 겹쳐서)
 
@@ -85,6 +86,7 @@ public:
 class HoSky
 {
 private:
+	Priston::Presentation::SkyLightingBlend outdoorLighting_;
 	std::vector <HoSkyDrawInfo>		    SkyDrawInfoList;
 
 	int							CodeID;
@@ -137,6 +139,7 @@ private:
 	void		ParticleEffectSpawn();
 
 public:
+	bool ApplyOutdoorLighting(float gameMinutes);
 	HoSky();
 	~HoSky();
 
@@ -185,6 +188,7 @@ extern int ReCreateSky();
 extern int DrawOpeningSky(int x, int y, int z, int ax, int ay, int az);
 extern int DrawSky(int x, int y, int z, int ax, int ay, int az);
 extern int MainSky();
+extern bool UpdateSkyLighting(float gameMinutes);
 extern int ChangeSky(int id);
 extern int SetNextSky();
 extern int DestroySky();

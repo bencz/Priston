@@ -190,6 +190,7 @@ struct BridgeState
         const smSTAGE_FACE* faces = nullptr;
         int vertexCount = 0;
         int faceCount = 0;
+		DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW;
     };
     std::unordered_map<smSTAGE3D*, std::unique_ptr<StageEntry>> stages;
 	struct FrameLightCache
@@ -459,9 +460,8 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
     return constants;
 }
 
-const Priston::Render::FramePointLights& CaptureFramePointLights()
+const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObjectLights)
 {
-	const bool includeObjectLights = smRender.bApplyRendObjLight != FALSE;
 	BridgeState::FrameLightCache &cache = bridge.frameLightCache[includeObjectLights ? 1 : 0];
 	const std::uint64_t revision = smRender.LightStateRevision();
 	if(cache.revision == revision)
@@ -491,6 +491,7 @@ const Priston::Render::FramePointLights& CaptureFramePointLights()
 			target.color[1] = static_cast<float>(source.g);
 			target.color[2] = static_cast<float>(source.b);
 			target.color[3] = static_cast<float>(source.a);
+			target.castsShadow = (source.type & smLIGHT_TYPE_DYNAMIC) != 0;
 		}
 	};
 
@@ -541,7 +542,7 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     // The same models also disable distance-colour clipping in the legacy path.
     if(backdrop)
         constants.colorClipParameters[0] = 0.0f;
-    const auto &frameLights = CaptureFramePointLights();
+    const auto &frameLights = CaptureFramePointLights(smRender.bApplyRendObjLight != FALSE);
     const float worldAnchor[3] = {
         static_cast<float>(pattern->Posi.x) / static_cast<float>(fONE),
         static_cast<float>(pattern->Posi.y) / static_cast<float>(fONE),
@@ -608,24 +609,28 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
         found = bridge.stages.emplace(stage, std::make_unique<BridgeState::StageEntry>()).first;
     BridgeState::StageEntry& entry = *found->second;
     if(entry.vertices != stage->Vertex || entry.faces != stage->Face ||
-       entry.vertexCount != stage->nVertex || entry.faceCount != stage->nFace)
+       entry.vertexCount != stage->nVertex || entry.faceCount != stage->nFace ||
+	   entry.hiddenMaterialMask != smRender.dwMatDispMask)
     {
         entry.resources.Shutdown();
         entry.mesh.Clear();
-        if(!entry.mesh.BuildFromStage(*stage) ||
+        if(!entry.mesh.BuildFromStage(*stage, smRender.dwMatDispMask) ||
            !bridge.modern->UploadStageResources(entry.resources, entry.mesh))
             return FALSE;
         entry.vertices = stage->Vertex;
         entry.faces = stage->Face;
         entry.vertexCount = stage->nVertex;
         entry.faceCount = stage->nFace;
+		entry.hiddenMaterialMask = smRender.dwMatDispMask;
     }
 
     const DWORD renderTime = static_cast<DWORD>(GetCurrentTime());
     if(!bridge.modern->UpdateStageTextures(entry.resources, renderTime))
         return FALSE;
     const auto constants = BuildSceneConstants(camera, cameraAngle, cameraMatrix);
-    const auto &frameLights = CaptureFramePointLights();
+    // Object lights illuminate models; their contribution is already baked
+    // into static stage colors and must not be added or subtracted here.
+    const auto &frameLights = CaptureFramePointLights(false);
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
     bridge.modern->DrawMesh(entry.resources, constants, frameLights,
         renderTime, depthWriteEnabled);
@@ -633,39 +638,8 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
     ++stage->SumCount;
     if(drawObjects && stage->StageObject)
     {
-		const int visibleGeneration = stage->StageObject->SumCnt;
         stage->StageObject->Draw(camera.x, camera.y, camera.z,
             cameraAngle.x, cameraAngle.y, cameraAngle.z);
-
-		// Camera-cell visibility is insufficient for shadow casters: a building
-		// may leave the screen while its shadow still crosses the visible ground.
-		// Retain nearby off-camera stage objects for the light pass and let the
-		// cascade frustum reject their batches. The radius covers the play view plus
-		// long building shadows without updating every object in a loaded map.
-		constexpr std::int64_t kOffCameraShadowRadius = 2800LL * fONE;
-		const std::int64_t radiusSquared =
-			kOffCameraShadowRadius * kOffCameraShadowRadius;
-		for(int index = 0; index < stage->StageObject->nObj; ++index)
-		{
-			smSTAGE_OBJ3D &object = stage->StageObject->mObj[index];
-			if(!object.Pattern || object.sum == visibleGeneration)
-				continue;
-			const std::int64_t dx = static_cast<std::int64_t>(object.Posi.x) - camera.x;
-			const std::int64_t dz = static_cast<std::int64_t>(object.Posi.z) - camera.z;
-			if(dx * dx + dz * dz > radiusSquared)
-				continue;
-			smAdvanceStageObjectFrame(&object, renderTime);
-			Priston::Render::ModernActorResources *resource =
-				PrepareStageObjectResources(&object, renderTime);
-			if(!resource)
-				continue;
-			const float worldAnchor[3] = {
-				static_cast<float>(object.Posi.x) / static_cast<float>(fONE),
-				static_cast<float>(object.Posi.y) / static_cast<float>(fONE),
-				static_cast<float>(object.Posi.z) / static_cast<float>(fONE)};
-			bridge.modern->CaptureActorShadow(*resource, worldAnchor, renderTime,
-				constants.alphaRef);
-		}
     }
     return TRUE;
 }
@@ -710,7 +684,7 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
 		return FALSE;
 
     auto constants = BuildSceneConstants(*camera, *cameraAngle);
-    const auto &frameLights = CaptureFramePointLights();
+    const auto &frameLights = CaptureFramePointLights(true);
     const float worldAnchor[3] = {
         static_cast<float>(object->Posi.x) / static_cast<float>(fONE),
         static_cast<float>(object->Posi.y) / static_cast<float>(fONE),
@@ -1640,6 +1614,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
 	for(auto &cache : bridge.frameLightCache)
 		cache.revision = std::numeric_limits<std::uint64_t>::max();
     smSetStageObjectRenderCallbacks(&DrawStageObject, &ReleaseStageObjectResources);
+	smRender.dwMatDispMask = sMATS_SCRIPT_NOTVIEW;
     smSetPatternReleaseCallback(&ReleasePatternResources);
     smSetStageReleaseCallback(&ReleaseStageResources);
     smSetTextureRenderCallbacks(&PreloadSharedTexture, &SharedResidentTextureBytes,
@@ -2183,11 +2158,24 @@ void RenderDevice::CompleteWorld()
         impl_->modern.CompleteWorld();
 }
 
+void RenderDevice::SetEnvironmentLightingFrame(
+    const Priston::Render::EnvironmentLightingFrame* frame)
+{
+    if(impl_)
+        impl_->modern.SetEnvironmentLightingFrame(frame);
+}
+
 void RenderDevice::SetDirectionalShadowFrame(
     const Priston::Render::DirectionalShadowFrame* frame)
 {
     if(impl_->initialized)
         impl_->modern.SetDirectionalShadowFrame(frame);
+}
+
+void RenderDevice::SetPointShadowFocus(const POINT3D* focus)
+{
+    if(impl_->initialized)
+        impl_->modern.SetPointShadowFocus(focus);
 }
 
 bool RenderDevice::DirectionalShadowsActive() const

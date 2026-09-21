@@ -1,22 +1,4 @@
 
-cbuffer StageConstants : register(b0)
-{
-    float4x4 worldViewProjection;
-    float4 colorAdjustment;
-    float4 fogColor;
-    float4 fogParameters;
-    float4 colorClipParameters;
-    float4 colorClipTarget;
-    float alphaRef;
-    float3 shadowReceiverOrigin;
-    float4 textureStages[8];
-    float4 pointLightPositionRange[8];
-    float4 pointLightColor[8];
-    float4 pointLightParameters;
-    float4x4 lightViewProjection[3];
-    float4 shadowParameters;
-    float4 shadowCascadeCoverage;
-};
 cbuffer BonePalette : register(b1)
 {
     float4x4 bones[128];
@@ -44,42 +26,6 @@ struct VSInput
     float2 uv6 : TEXCOORD6;
     float2 uv7 : TEXCOORD7;
 };
-struct VSOutput
-{
-    float4 position : SV_POSITION;
-    float4 diffuse : COLOR0;
-    float3 specular : COLOR1;
-    float4 legacyLight : TEXCOORD13;
-    float colorClipLevel : TEXCOORD14;
-    float2 uv0 : TEXCOORD0;
-    float2 uv1 : TEXCOORD1;
-    float2 uv2 : TEXCOORD2;
-    float2 uv3 : TEXCOORD3;
-    float2 uv4 : TEXCOORD4;
-    float2 uv5 : TEXCOORD5;
-    float2 uv6 : TEXCOORD6;
-    float2 uv7 : TEXCOORD7;
-    float fogAmount : TEXCOORD8;
-    float3 shadowReceiverPosition : TEXCOORD12;
-    float4 lightPosition0 : TEXCOORD9;
-    float4 lightPosition1 : TEXCOORD10;
-    float4 lightPosition2 : TEXCOORD11;
-};
-float4 EvaluatePointLights(float3 worldPosition)
-{
-    float4 contribution = 0.0f;
-    int lightCount = (int)(pointLightParameters.x + 0.5f);
-    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
-    {
-        if(lightIndex >= lightCount)
-            break;
-        float3 offset = worldPosition - pointLightPositionRange[lightIndex].xyz;
-        float inverseRangeSquared = pointLightPositionRange[lightIndex].w;
-        float attenuation = max(1.0f - dot(offset, offset) * inverseRangeSquared, 0.0f);
-        contribution += pointLightColor[lightIndex] * attenuation;
-    }
-    return contribution;
-}
 float4 EvaluateObjectLight(float4 legacyNormal, uint boneIndex)
 {
     float4 coefficient = legacyNormal.w > 0.5f
@@ -105,11 +51,27 @@ VSOutput VSMain(VSInput input)
     VSOutput output;
 	uint boneIndex = (uint)(input.boneIndex + 0.5f);
 	float4 world = mul(float4(input.position, 1.0f), bones[boneIndex]);
+    // Build the inverse-transpose direction from cofactors. This also handles
+    // nonuniform scale and the mirrored Y/Z coordinate conversion. Source xyz
+    // is already (endpoint - position)/256: never subtract position again.
+    float3 bx = bones[boneIndex][0].xyz;
+    float3 by = bones[boneIndex][1].xyz;
+    float3 bz = bones[boneIndex][2].xyz;
+    float determinant = dot(bx, cross(by, bz));
+    float3 normal = input.normal.x * cross(by, bz) +
+        input.normal.y * cross(bz, bx) + input.normal.z * cross(bx, by);
+    normal *= determinant < 0.0f ? -1.0f : 1.0f;
+    output.shadingNormal = input.normal.w > 0.5f && abs(determinant) > 1e-12f
+        ? normal * rsqrt(max(dot(normal, normal), 1e-20f)) : float3(0, 0, 0);
     output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
 	float4 legacyLight = EvaluateObjectLight(input.normal, boneIndex) + colorAdjustment;
     output.legacyLight = legacyLight;
+    float4 vertexPointLight = 0.0f;
     if(pointLightParameters.y <= 0.5f)
-        legacyLight += EvaluatePointLights(world.xyz);
+    {
+        vertexPointLight = EvaluatePointLights(world.xyz);
+        legacyLight += vertexPointLight;
+    }
     output.diffuse = saturate(legacyLight / 255.0f);
     output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
     float colorClipLevel = colorClipParameters.x > 0.5f
@@ -134,5 +96,6 @@ VSOutput VSMain(VSInput input)
     output.lightPosition0 = mul(world, lightViewProjection[0]);
     output.lightPosition1 = mul(world, lightViewProjection[1]);
     output.lightPosition2 = mul(world, lightViewProjection[2]);
+    if(environmentAmbient.w > 0.5f) output.diffuse = vertexPointLight;
     return output;
 }

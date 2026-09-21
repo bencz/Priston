@@ -2,11 +2,20 @@
 
 #include "platform/Platform.h"
 #include "platform/Window.h"
+#include <string>
 
 namespace Priston
 {
 namespace Render
 {
+	struct RenderBackendMetadata
+	{
+		std::string renderer;
+		std::string vendor;
+		std::string version;
+		int swapInterval = 0;
+	};
+
 	class IRenderBackend
 	{
 	public:

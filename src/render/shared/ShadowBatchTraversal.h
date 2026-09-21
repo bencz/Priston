@@ -39,7 +39,7 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
     {
         const auto &shadow = batches[i];
         const auto &batch = shadow.geometry;
-        if (!batch.indexCount || !BatchCastsDirectionalShadow(batch))
+        if (!batch.indexCount || !BatchCastsShadow(batch))
             continue;
         if (!skinned && !clip.Intersects(batch))
             continue;

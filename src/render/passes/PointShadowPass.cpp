@@ -1,0 +1,108 @@
+#include "render/scene/RenderSystem.h"
+#include "render/passes/LightingQuality.h"
+#include "render/scene/ClipVolume.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+
+namespace Priston::Render
+{
+void ModernRenderSystem::SetPointShadowFocus(const POINT3D* focus)
+{
+    static const bool enabled = [] {
+        const char* setting = std::getenv("PRISTON_POINT_SHADOWS");
+        return (!setting || std::strcmp(setting, "off") != 0) &&
+            ParsePointLightingQuality(std::getenv("PRISTON_POINT_LIGHTING")) > 0.5f;
+    }();
+    pointShadowFrameActive_ = focus && enabled && pointShadowMap_.Ready();
+    if(!focus) return; // End collection, retaining pending work for early-replay fallback.
+    if(!pointShadowFrameActive_)
+    {
+        pendingPointShadows_ = false;
+        pointShadowCache_ = {};
+        pointShadowUpdateTime_ = {};
+        return;
+    }
+    pointShadowFocus_[0] = static_cast<float>(focus->x) / fONE;
+    pointShadowFocus_[1] = static_cast<float>(focus->y) / fONE;
+    pointShadowFocus_[2] = static_cast<float>(focus->z) / fONE;
+    pendingPointShadows_ = true;
+}
+
+void ModernRenderSystem::CollectPointShadowLights(const FramePointLights& lights, const StageShaderConstants& view)
+{
+    if(!pointShadowFrameActive_) return;
+    const ClipVolume visible(view.worldViewProjection, true);
+    for(unsigned int i = 0; i < std::min(lights.count, kMaxFramePointLights); ++i)
+    {
+        const auto& light = lights.lights[i];
+        if(PointShadowScore(light, pointShadowFocus_) <= 0.0f) continue;
+        MeshBatch influence{};
+        influence.hasBounds = true;
+        for(unsigned axis = 0; axis < 3; ++axis)
+        {
+            influence.boundsMin[axis] = light.positionRange[axis] - light.positionRange[3];
+            influence.boundsMax[axis] = light.positionRange[axis] + light.positionRange[3];
+        }
+        if(!visible.Intersects(influence)) continue;
+        unsigned int index = 0;
+        for(; index < pointShadowCandidates_.count; ++index)
+            if(SamePointShadowLight(light.positionRange, pointShadowCandidates_.lights[index].positionRange))
+                break;
+        if(index >= kMaxFramePointLights) continue;
+        pointShadowCandidates_.lights[index] = light;
+        if(index == pointShadowCandidates_.count) ++pointShadowCandidates_.count;
+    }
+}
+
+void ModernRenderSystem::PopulatePointShadowConstants(StageShaderConstants* constants, bool receive) const
+{
+    if(!constants) return;
+    std::fill(constants->pointShadowParameters, constants->pointShadowParameters + 4, 0.0f);
+    for(auto& position : constants->pointShadowPositionRange) std::fill_n(position, 4, 0.0f);
+    std::fill(constants->pointLightShadowSlots, constants->pointLightShadowSlots + 8, -1.0f);
+    std::fill_n(constants->pointShadowStrength, kPointShadowLightCount, 0.0f);
+    if(!receive || !pointShadowFrameActive_) return;
+    constants->pointShadowParameters[1] = pointShadowMap_.TexelSize();
+    constants->pointShadowParameters[2] = kPointShadowNearPlane;
+    for(unsigned i = 0; i < kPointShadowLightCount; ++i)
+    {
+        const auto& slot = pointShadowCache_.Slots()[i];
+        if(!slot.occupied || !slot.valid || slot.strength <= 0) continue;
+        constants->pointShadowParameters[0] = static_cast<float>(i + 1);
+        std::copy_n(slot.light.positionRange, 4, constants->pointShadowPositionRange[i]);
+        constants->pointShadowStrength[i] = slot.strength;
+    }
+}
+
+void ModernRenderSystem::UpdatePointShadows()
+{
+    if(!pendingPointShadows_ || !pointShadowMap_.Ready()) return;
+    pendingPointShadows_ = false;
+    const auto now = std::chrono::steady_clock::now();
+    const float seconds = pointShadowUpdateTime_.time_since_epoch().count()
+        ? std::chrono::duration<float>(now - pointShadowUpdateTime_).count() : 1.0f / 60;
+    pointShadowUpdateTime_ = now;
+    pointShadowCache_.Select(pointShadowCandidates_, pointShadowFocus_, seconds);
+    bool began = false;
+    // Retain other layers unchanged. Four complete lights per frame bound the
+    // work to 24 views and refresh all sixteen stable residents in four frames.
+    for(unsigned update = 0; update < kPointShadowUpdatesPerFrame; ++update)
+    {
+        const int slot = pointShadowCache_.NextUpdate();
+        if(slot < 0) break;
+        pointShadowMap_.BeginCascade(backend_.Context(), static_cast<unsigned>(slot));
+        began = true;
+        for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
+        {
+            float matrix[16]{};
+            if(!BuildPointShadowMatrix(matrix, pointShadowCache_.Slots()[slot].light.positionRange, face)) continue;
+            pointShadowMap_.SetPointFace(backend_.Context(), slot, face);
+            DrawShadowCasters(matrix);
+        }
+        pointShadowCache_.MarkRendered(static_cast<unsigned>(slot));
+    }
+    if(began) pointShadowMap_.EndCascades(backend_.Context());
+}
+}

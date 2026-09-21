@@ -23,6 +23,32 @@ namespace Priston
 {
 namespace Render
 {
+	RenderBackendMetadata D3D11RenderBackend::Metadata() const
+	{
+		RenderBackendMetadata result{"D3D11", "unverified", "unavailable", SwapInterval()};
+		if(!device_) return result;
+		result.version = std::to_string(device_->GetFeatureLevel());
+		IDXGIDevice* dxgiDevice = nullptr;
+		if(SUCCEEDED(device_->QueryInterface(__uuidof(IDXGIDevice), reinterpret_cast<void**>(&dxgiDevice))))
+		{
+			IDXGIAdapter* adapter = nullptr;
+			if(SUCCEEDED(dxgiDevice->GetAdapter(&adapter)))
+			{
+				DXGI_ADAPTER_DESC description{};
+				if(SUCCEEDED(adapter->GetDesc(&description)))
+				{
+					char name[512]{};
+					if(WideCharToMultiByte(CP_UTF8, 0, description.Description, -1,
+						name, sizeof(name), nullptr, nullptr)) result.renderer = name;
+					result.vendor = std::to_string(description.VendorId);
+				}
+				adapter->Release();
+			}
+			dxgiDevice->Release();
+		}
+		return result;
+	}
+
 	D3D11RenderBackend::D3D11RenderBackend() :
 		window_(NULL),
 		vsync_(true),

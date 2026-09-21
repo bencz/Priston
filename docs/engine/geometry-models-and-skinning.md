@@ -2,11 +2,75 @@
 
 ## Purpose
 
+The active renderer uses native GPU vertex/index buffers and skinning in
+`src/render`, through either OpenGL or D3D11. The object, loader, fixed-point and
+normal-encoding details below remain relevant to its input. Descriptions of
+software rasterization, `src/shared/smLib3d` paths and old line numbers in the
+detailed reference are historical; current engine sources are `src/smLib3d`.
+Use [render pipeline](../architecture/render-pipeline.md) for active submission
+and immutable snapshot ownership, not an obsolete device API.
+
 This document describes how 3D character and object models are represented in memory, how the
 node hierarchy is built and animated, how physique (vertex skinning) transforms skinned meshes
 at runtime, and how transformed geometry is submitted to the software rasterizer. The system
 covers two runtime classes (`smOBJ3D` and `smPAT3D`) and the loader code that fills them from
 binary `.smd`/`.smb` files or from raw `.ase` ASCII source.
+
+## Active GPU normals, shading and model detail
+
+`render/scene/RenderMesh.cpp::BuildSkinnedMeshSource` creates immutable geometry
+for a PatternObjectSelection (128-bit object mask) and a palette of at most 128
+single-influence bones. Vertices keep bone-local positions and normals; frame
+snapshots capture the corresponding pose and legacy lighting coefficients.
+Palette overflow rejects this GPU source and permits the existing CPU-deformed
+path; it does not silently drop bones or lower the model LOD.
+
+Both active vertex records are 96 bytes, native floats/shorts, not SMD disk records:
+
+| Offset | WorldVertex | SkinnedVertex |
+|---:|---|---|
+| 0 | float3 world position | float3 bone-local position |
+| 12 | float3 world shading normal | float4 normal: xyz decoded direction/256, w endpoint-encoding flag |
+| 24 | four signed short legacy RGBA light values | last float of the normal above |
+| 28 | remaining light bytes | float bone palette index |
+| 32 | eight float2 UV pairs | eight float2 UV pairs |
+
+The WorldVertex normal attribute uses D3D NORMAL and GL location 10; position,
+light and eight UV pairs occupy GL 0, 1, 2..9. Skinned input remains GL position 0,
+normal 1, bone index 2, UVs 3..10. BuildActorVertexNormal subtracts source position
+only when HasNormalEndpoints is true, converts xyz by 1/256, and writes w=1;
+older direction-only normals are scaled without subtraction and use w=0.
+This representation also feeds the existing legacy per-bone lighting formula;
+changing its magnitude or encoding would alter base brightness.
+
+The skinned color vertex shader derives a normalized world shading direction
+from the endpoint normal using the palette's linear inverse-transpose. Cofactors
+avoid uploading another matrix palette; determinant sign handles mirrored Y/Z
+coordinates, and the transform supports nonuniform scale. It neither translates
+normals nor subtracts position a second time. Determinant magnitude <=1e-12,
+zero normals and old non-endpoint inputs fall back to geometric fragment normals.
+CPU-deformed meshes decode transformed endpoint normals where available, with
+face normals as fallback; no averaging across authored hard edges is invented.
+
+Illumination interpolates these shading normals across triangles, then normalizes
+and orients them to the camera-facing geometric hemisphere for two-sided content.
+Only incidence uses the smooth normal. Shadow receiver-plane depth slopes remain
+geometric derivatives, for directional and local maps alike. The complete formulas
+and zero-length behavior are in [lighting and shadows](lighting-and-shadows.md#smooth-shading-normals-versus-geometric-shadow-planes).
+Smoothing lighting cannot round a polygonal silhouette, change topology or add
+texture/normal-map detail absent from the asset.
+
+`presentation/actors/ActorRender.cpp` chooses model groups using squared 3D
+camera-to-actor distance in integer world units (XYZ differences shifted by
+FLOATNS before squaring): high when dDist <36864 (192 squared) and a HighModel
+group exists; low when dDist >102400 (320 squared) and a LowModel exists;
+otherwise default. Equality uses default. The body and secondary/head pattern
+are checked independently against their own group availability. Group names
+select up to four objects without mutating shared pattern geometry. This policy
+is independent of `ptReg.rgx` Graphic/TextureQuality; that setting controls
+texture-quality state and some weather/effect detail, not character topology.
+World illumination and UI portraits have separate environment/shadow scopes, so
+a brightness/shading difference alone is not proof that different LODs were used.
 
 ---
 

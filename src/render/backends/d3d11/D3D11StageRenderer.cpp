@@ -2,6 +2,8 @@
 #include "priston_render_shaders.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "render/shared/ShadowBatchTraversal.h"
+#include "render/shared/WorldMaterialStages.h"
+#include "render/shared/WorldBatchOrder.h"
 
 #include <cstddef>
 #include <d3dcompiler.h>
@@ -16,15 +18,25 @@ namespace
 	// supplies vertex colour, while this shader preserves the fixed-function
 	// texture modulation and signed Color_R/G/B/A adjustment.
 const std::string kStageShaderText =
-    std::string(Priston::Render::EmbeddedShaders::d3d11_stage) +
+    std::string(Priston::Render::EmbeddedShaders::d3d11_stage_constants) +
+    Priston::Render::EmbeddedShaders::d3d11_world_interface +
+    Priston::Render::EmbeddedShaders::d3d11_stage +
     Priston::Render::EmbeddedShaders::d3d11_shadow_receiver +
+    Priston::Render::EmbeddedShaders::d3d11_point_shadow +
     Priston::Render::EmbeddedShaders::d3d11_stage_fragment;
 const char *kStageShaderSource = kStageShaderText.c_str();
 
 // GPU skinning transforms positions while smLib3d supplies vertex colour.
-const char *kSkinnedShaderSource = Priston::Render::EmbeddedShaders::d3d11_stage_skinned;
+const std::string kSkinnedShaderText =
+    std::string(Priston::Render::EmbeddedShaders::d3d11_stage_constants) +
+    Priston::Render::EmbeddedShaders::d3d11_world_interface +
+    Priston::Render::EmbeddedShaders::d3d11_stage_skinned;
+const char *kSkinnedShaderSource = kSkinnedShaderText.c_str();
 
-const char *kShadowShaderSource = Priston::Render::EmbeddedShaders::d3d11_shadow;
+const std::string kShadowShaderText =
+    std::string(Priston::Render::EmbeddedShaders::d3d11_stage_constants) +
+    Priston::Render::EmbeddedShaders::d3d11_shadow;
+const char *kShadowShaderSource = kShadowShaderText.c_str();
 
 template <typename T> void SafeRelease(T **value)
 {
@@ -133,54 +145,6 @@ template <typename T> void SafeRelease(T **value)
 		return true;
 	}
 
-	bool ConfigureTextureStages(const Priston::Render::WorldBatchState &batch,
-		const Priston::Render::D3D11BatchTextureSet *textures,
-		Priston::Render::StageShaderConstants *constants,
-		ID3D11ShaderResourceView **views, int opacityStage = -1)
-	{
-		using namespace Priston::Render;
-		if(!textures || !constants || !views)
-			return false;
-		bool enabled[kMaxMaterialTextureStages] = {};
-		if(opacityStage >= 0)
-		{
-			if(static_cast<unsigned int>(opacityStage) >= kMaxMaterialTextureStages ||
-				!batch.texturePresent[opacityStage] ||
-				!textures->stages[opacityStage])
-				return false;
-			enabled[opacityStage] = true;
-		}
-		else
-		{
-			const unsigned int baseCount = batch.baseTextureCount;
-			if(baseCount == 0 || !batch.texturePresent[0] || !textures->stages[0])
-				return false;
-			for(unsigned int stage = 0; stage < baseCount; ++stage)
-			{
-				if(!batch.texturePresent[stage] || !textures->stages[stage])
-					break;
-				enabled[stage] = true;
-			}
-		}
-
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			views[stage] = enabled[stage] ? textures->stages[stage] : nullptr;
-			float *state = constants->textureStages[stage];
-			state[0] = state[1] = 0.0f;
-			if(enabled[stage])
-			{
-				state[0] = batch.uvOffset[stage][0];
-				state[1] = batch.uvOffset[stage][1];
-			}
-			state[2] = enabled[stage] ? 1.0f : 0.0f;
-			const TextureOperation operation = opacityStage >= 0
-				? TextureOperation::Modulate : batch.geometry.descriptor.textureOperation[stage];
-			state[3] = enabled[stage]
-				? static_cast<float>(static_cast<unsigned int>(operation)) : 0.0f;
-		}
-		return true;
-	}
 }
 
 namespace Priston
@@ -261,6 +225,7 @@ namespace Render
 
 		D3D11_INPUT_ELEMENT_DESC elements[] = {
 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, x)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, nx)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "COLOR", 0, DXGI_FORMAT_R16G16B16A16_SINT, 0, static_cast<UINT>(offsetof(WorldVertex, light)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 0 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
 			{ "TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(WorldVertex, uv) + 1 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -532,6 +497,7 @@ namespace Render
 		SafeRelease(&skinnedShadowVertexShader_);
 		SafeRelease(&shadowVertexShader_);
 		SafeRelease(&shadowSampler_);
+		pointShadowView_ = nullptr;
 		memset(shadowViews_, 0, sizeof(shadowViews_));
 		SafeRelease(&actorLightingBuffer_);
 		SafeRelease(&paletteBuffer_);
@@ -599,6 +565,7 @@ namespace Render
 		context->PSSetSamplers(0, 1, &sampler_);
 		context->PSSetSamplers(1, 1, &shadowSampler_);
 		context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
+		context->PSSetShaderResources(11, 1, &pointShadowView_);
 		context->RSSetState(singleSidedRasterizerState_);
 		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
@@ -634,105 +601,89 @@ namespace Render
 		// Match smRENDER3D's material-list order exactly: normal front, normal
 		// rear (reverse registration), render_latter front, render_latter rear.
 		const ClipVolume clipVolume(constants.worldViewProjection, true);
-		for(int pass = 0; pass < 4; ++pass)
+		for(const std::size_t i : WorldBatchOrder(batches))
 		{
-			for(size_t order = 0; order < batches.size(); ++order)
+			const WorldBatchState &batchState = batches[i];
+			const MeshBatch &batch = batchState.geometry;
+
+			const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
+				? &(*batchTextures)[i] : nullptr;
+
+			// Missing authored or resident base textures must not become opaque
+			// vertex-colored surfaces, including when image decoding failed.
+			if(!batchState.texturePresent[0] || !textures || !textures->stages[0])
+				continue;
+
+			const bool alphaTest = batchState.alphaTest;
+			if (!VisibleBatch(batch, clipVolume))
 			{
-				const bool reverse = (pass & 1) != 0;
-				const size_t i = reverse ? batches.size() - 1 - order : order;
-				const WorldBatchState &batchState = batches[i];
-				const MeshBatch &batch = batchState.geometry;
-				if (!batch.indexCount)
-				{
-					continue;
-				}
-				const bool latePass = BatchUsesLatePass(batch);
-				const bool renderLatter = BatchUsesRenderLatter(batch);
-				if(latePass != reverse || renderLatter != (pass >= 2))
-					continue;
+				continue;
+			}
 
-				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
-					? &(*batchTextures)[i] : nullptr;
+			const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
-				// Mirror of the OpenGL backend: a material with no texture at all
-				// (NULL handle, TextureCounter == 0) is meant to be invisible. Drawing
-				// it would produce an opaque (white) surface from the raw vertex colour.
-				// Skip it so it renders transparent. Keyed on the handle being NULL, not
-				// on a missing SRV (a load-failure of an existing texture still draws).
-				if(!batchState.texturePresent[0] || !textures || !textures->stages[0])
-					continue;
+			StageShaderConstants drawConstants = constants;
+			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+			statistics_.pointLightsSelected += SelectBatchPointLights(
+				frameLights, &batch, nullptr, &drawConstants);
+			drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+			ConfigureShadowReceiver(BatchBlendMode(batch), constants, drawConstants);
+			ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
+			if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
+				continue;
 
-				const bool alphaTest = batchState.alphaTest;
-				if (!VisibleBatch(batch, clipVolume))
-				{
-					continue;
-				}
+			ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
+				? depthWriteState_ : depthReadState_;
+			ID3D11BlendState *blendState = blendStates_[blendIndex];
+			ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+			if(!stateBound || depthState != lastDepth)
+			{
+				context->OMSetDepthStencilState(depthState, 0);
+				lastDepth = depthState;
+				++statistics_.pipelineStateChanges;
+			}
+			if(!stateBound || blendState != lastBlend)
+			{
+				context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
+				lastBlend = blendState;
+				++statistics_.pipelineStateChanges;
+			}
+			if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
+			{
+				context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+				memcpy(lastViews, views, sizeof(views));
+				++statistics_.textureBindings;
+			}
+			if(!stateBound || rasterizerState != lastRasterizer)
+			{
+				context->RSSetState(rasterizerState);
+				lastRasterizer = rasterizerState;
+				++statistics_.pipelineStateChanges;
+			}
+			stateBound = true;
 
-				const int blendIndex = static_cast<int>(BatchBlendMode(batch));
+			if(!UpdateStageConstants(context, drawConstants))
+				return;
+			++statistics_.submittedDraws;
+			statistics_.submittedTriangles += batch.indexCount / 3;
+			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
-				StageShaderConstants drawConstants = constants;
-				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-				statistics_.pointLightsSelected += SelectBatchPointLights(
-					frameLights, &batch, nullptr, &drawConstants);
-				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-				ConfigureShadowReceiver(BatchBlendMode(batch), constants, drawConstants);
-				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
-				if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
-					continue;
-
-				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
-					? depthWriteState_ : depthReadState_;
-				ID3D11BlendState *blendState = blendStates_[blendIndex];
-				ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
-				if(!stateBound || depthState != lastDepth)
-				{
-					context->OMSetDepthStencilState(depthState, 0);
-					lastDepth = depthState;
-					++statistics_.pipelineStateChanges;
-				}
-				if(!stateBound || blendState != lastBlend)
-				{
-					context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
-					lastBlend = blendState;
-					++statistics_.pipelineStateChanges;
-				}
-				if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
-				{
-					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
-					memcpy(lastViews, views, sizeof(views));
-					++statistics_.textureBindings;
-				}
-				if(!stateBound || rasterizerState != lastRasterizer)
-				{
-					context->RSSetState(rasterizerState);
-					lastRasterizer = rasterizerState;
-					++statistics_.pipelineStateChanges;
-				}
-				stateBound = true;
-
+			const int opacityStage = batchState.opacityStage;
+			if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
+				&drawConstants, views, opacityStage))
+			{
+				context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
+				lastBlend = blendStates_[static_cast<int>(BlendMode::Alpha)];
+				++statistics_.pipelineStateChanges;
+				context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+				memcpy(lastViews, views, sizeof(views));
+				++statistics_.textureBindings;
+				ConfigureShadowReceiver(BlendMode::Alpha, constants, drawConstants);
 				if(!UpdateStageConstants(context, drawConstants))
 					return;
 				++statistics_.submittedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
-
-				const int opacityStage = batchState.opacityStage;
-				if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
-					&drawConstants, views, opacityStage))
-				{
-					context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
-					lastBlend = blendStates_[static_cast<int>(BlendMode::Alpha)];
-					++statistics_.pipelineStateChanges;
-					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
-					memcpy(lastViews, views, sizeof(views));
-					++statistics_.textureBindings;
-					ConfigureShadowReceiver(BlendMode::Alpha, constants, drawConstants);
-					if(!UpdateStageConstants(context, drawConstants))
-						return;
-					++statistics_.submittedDraws;
-					statistics_.submittedTriangles += batch.indexCount / 3;
-					context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
-				}
 			}
 		}
 	}
@@ -808,6 +759,7 @@ namespace Render
 			context->PSSetSamplers(0, 1, &sampler_);
 			context->PSSetSamplers(1, 1, &shadowSampler_);
 			context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
+			context->PSSetShaderResources(11, 1, &pointShadowView_);
 			context->RSSetState(singleSidedRasterizerState_);
 
 			return true;
@@ -821,113 +773,97 @@ namespace Render
 		bool stateBound = false;
 
 		const ClipVolume clipVolume(constants.worldViewProjection, true);
-		for(int pass = 0; pass < 4; ++pass)
+		for(const std::size_t i : WorldBatchOrder(batches))
 		{
-			for(size_t order = 0; order < batches.size(); ++order)
+			const WorldBatchState &batchState = batches[i];
+			const MeshBatch &batch = batchState.geometry;
+
+			const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
+				? &(*batchTextures)[i] : nullptr;
+
+			// Missing authored or resident base textures must not become opaque
+			// vertex-colored surfaces, including when image decoding failed.
+			if(!batchState.texturePresent[0] || !textures || !textures->stages[0])
+				continue;
+
+			const bool alphaTest = batchState.alphaTest;
+			if (!VisibleBatch(batch, clipVolume))
 			{
-				const bool reverse = (pass & 1) != 0;
-				const size_t i = reverse ? batches.size() - 1 - order : order;
-				const WorldBatchState &batchState = batches[i];
-				const MeshBatch &batch = batchState.geometry;
-				if (!batch.indexCount)
-				{
-					continue;
-				}
-				const bool latePass = BatchUsesLatePass(batch);
-				const bool renderLatter = BatchUsesRenderLatter(batch);
-				if(latePass != reverse || renderLatter != (pass >= 2))
-					continue;
+				continue;
+			}
 
-				const D3D11BatchTextureSet *textures = batchTextures && i < batchTextures->size()
-					? &(*batchTextures)[i] : nullptr;
+			if(!prepared)
+			{
+				if(!prepare()) return;
+				prepared = true;
+			}
 
-				// Mirror of the OpenGL backend: a material with no texture at all
-				// (NULL handle, TextureCounter == 0) is meant to be invisible. Drawing
-				// it would produce an opaque (white) surface from the raw vertex colour.
-				// Skip it so it renders transparent. Keyed on the handle being NULL, not
-				// on a missing SRV (a load-failure of an existing texture still draws).
-				if(!batchState.texturePresent[0] || !textures || !textures->stages[0])
-					continue;
+			const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
-				const bool alphaTest = batchState.alphaTest;
-				if (!VisibleBatch(batch, clipVolume))
-				{
-					continue;
-				}
+			StageShaderConstants drawConstants = actorConstants;
+			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+			statistics_.pointLightsSelected += SelectBatchPointLights(
+				frameLights, &batch, worldAnchor, &drawConstants);
+			drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
+			ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
+			ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
+			if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
+				continue;
 
-				if(!prepared)
-				{
-					if(!prepare()) return;
-					prepared = true;
-				}
+			ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
+				? depthWriteState_ : depthReadState_;
+			ID3D11BlendState *blendState = blendStates_[blendIndex];
+			ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+			if(!stateBound || depthState != lastDepth)
+			{
+				context->OMSetDepthStencilState(depthState, 0);
+				lastDepth = depthState;
+				++statistics_.pipelineStateChanges;
+			}
+			if(!stateBound || blendState != lastBlend)
+			{
+				context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
+				lastBlend = blendState;
+				++statistics_.pipelineStateChanges;
+			}
+			if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
+			{
+				context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+				memcpy(lastViews, views, sizeof(views));
+				++statistics_.textureBindings;
+			}
+			if(!stateBound || rasterizerState != lastRasterizer)
+			{
+				context->RSSetState(rasterizerState);
+				lastRasterizer = rasterizerState;
+				++statistics_.pipelineStateChanges;
+			}
+			stateBound = true;
 
-				const int blendIndex = static_cast<int>(BatchBlendMode(batch));
+			if(!UpdateStageConstants(context, drawConstants))
+				return;
+			++statistics_.submittedDraws;
+			++statistics_.skinnedDraws;
+			statistics_.submittedTriangles += batch.indexCount / 3;
+			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
-				StageShaderConstants drawConstants = actorConstants;
-				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-				statistics_.pointLightsSelected += SelectBatchPointLights(
-					frameLights, &batch, worldAnchor, &drawConstants);
-				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-				ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
-				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
-				if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
-					continue;
-
-				ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
-					? depthWriteState_ : depthReadState_;
-				ID3D11BlendState *blendState = blendStates_[blendIndex];
-				ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
-				if(!stateBound || depthState != lastDepth)
-				{
-					context->OMSetDepthStencilState(depthState, 0);
-					lastDepth = depthState;
-					++statistics_.pipelineStateChanges;
-				}
-				if(!stateBound || blendState != lastBlend)
-				{
-					context->OMSetBlendState(blendState, blendFactor, 0xFFFFFFFF);
-					lastBlend = blendState;
-					++statistics_.pipelineStateChanges;
-				}
-				if(!stateBound || memcmp(views, lastViews, sizeof(views)) != 0)
-				{
-					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
-					memcpy(lastViews, views, sizeof(views));
-					++statistics_.textureBindings;
-				}
-				if(!stateBound || rasterizerState != lastRasterizer)
-				{
-					context->RSSetState(rasterizerState);
-					lastRasterizer = rasterizerState;
-					++statistics_.pipelineStateChanges;
-				}
-				stateBound = true;
-
+			const int opacityStage = batchState.opacityStage;
+			if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
+				&drawConstants, views, opacityStage))
+			{
+				context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
+				lastBlend = blendStates_[static_cast<int>(BlendMode::Alpha)];
+				++statistics_.pipelineStateChanges;
+				context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+				memcpy(lastViews, views, sizeof(views));
+				++statistics_.textureBindings;
+				ConfigureShadowReceiver(BlendMode::Alpha, actorConstants, drawConstants);
 				if(!UpdateStageConstants(context, drawConstants))
 					return;
 				++statistics_.submittedDraws;
 				++statistics_.skinnedDraws;
 				statistics_.submittedTriangles += batch.indexCount / 3;
 				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
-
-				const int opacityStage = batchState.opacityStage;
-				if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
-					&drawConstants, views, opacityStage))
-				{
-					context->OMSetBlendState(blendStates_[static_cast<int>(BlendMode::Alpha)], blendFactor, 0xFFFFFFFF);
-					lastBlend = blendStates_[static_cast<int>(BlendMode::Alpha)];
-					++statistics_.pipelineStateChanges;
-					context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
-					memcpy(lastViews, views, sizeof(views));
-					++statistics_.textureBindings;
-					ConfigureShadowReceiver(BlendMode::Alpha, actorConstants, drawConstants);
-					if(!UpdateStageConstants(context, drawConstants))
-						return;
-					++statistics_.submittedDraws;
-					++statistics_.skinnedDraws;
-					statistics_.submittedTriangles += batch.indexCount / 3;
-					context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
-				}
 			}
 		}
 	}

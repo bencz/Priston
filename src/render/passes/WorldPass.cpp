@@ -1,5 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "render/passes/LightingQuality.h"
+#include "render/shared/EnvironmentLighting.h"
 #include "render/profiling/CpuDurationScope.h"
 
 #include <algorithm>
@@ -26,10 +27,13 @@ namespace Render
 		StageShaderConstants drawConstants = constants;
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		PopulateDirectionalShadowConstants(&drawConstants);
+		PopulateEnvironmentLighting(environmentLighting_, drawConstants);
+		PopulatePointShadowConstants(&drawConstants);
+		CollectPointShadowLights(frameLights, constants);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
-			renderTime, depthWriteEnabled, shadowFrameActive_);
+			renderTime, depthWriteEnabled, shadowFrameActive_, pointShadowFrameActive_);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
-		if(shadowFrameActive_ && depthWriteEnabled)
+		if((shadowFrameActive_ || pointShadowFrameActive_) && depthWriteEnabled)
 		{
 			stageShadowSubmissions_.push_back({
 				shadowFrameResources_.Capture(resource, textureCache_, renderTime), constants.alphaRef});
@@ -48,10 +52,14 @@ namespace Render
 		StageShaderConstants drawConstants = constants;
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
+		PopulateEnvironmentLighting(environmentLighting_, drawConstants, !backdrop);
+		PopulatePointShadowConstants(&drawConstants, !backdrop);
+		if(!backdrop) CollectPointShadowLights(frameLights, constants);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
-			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop);
+			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop,
+			pointShadowFrameActive_ && !backdrop);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
-		if(!backdrop && ActorPassCastsDirectionalShadow(constants))
+		if(!backdrop && ActorPassCastsShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
 				constants.alphaRef);
 		if(!sceneCaptureActive_)
@@ -104,11 +112,7 @@ namespace Render
 
 	bool ModernRenderSystem::PreloadTexture(const smTEXTUREHANDLE *texture, const void *owner)
 	{
-#if defined(PRISTON_RENDER_OPENGL)
-		return textureCache_.Load(backend_.Device(), backend_.Context(), texture, false, owner) != 0;
-#else
-		return textureCache_.Load(backend_.Device(), backend_.Context(), texture, owner) != 0;
-#endif
+		return textureCache_.LoadLinear(backend_.Device(), backend_.Context(), texture, owner) != 0;
 	}
 
 	void ModernRenderSystem::ReloadTextures()

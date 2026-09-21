@@ -624,6 +624,9 @@ namespace Render
 		std::memset(constants->pointLightColor, 0,
 			sizeof(constants->pointLightColor));
 		constants->pointLightParameters[0] = 0.0f;
+		constants->pointLightParameters[2] = 0.0f;
+		constants->pointLightParameters[3] = 0.0f;
+		std::fill(constants->pointLightShadowSlots, constants->pointLightShadowSlots + 8, -1.0f);
 		if((!batch || !batch->hasBounds) && !worldAnchor)
 			return 0;
 
@@ -693,6 +696,16 @@ namespace Render
 				1.0f / (light.positionRange[3] * light.positionRange[3]);
 			std::memcpy(constants->pointLightColor[output],
 				light.color, sizeof(light.color));
+			if(light.castsShadow)
+			{
+				// Provenance is independent of atlas residency. A lamp must not
+				// illuminate the back of a surface when its map is out of budget.
+				constants->pointLightParameters[2] += static_cast<float>(1u << output);
+				for(unsigned int slot = 0; slot < kPointShadowLightCount && slot < constants->pointShadowParameters[0]; ++slot)
+					if(std::equal(light.positionRange, light.positionRange + 4,
+						constants->pointShadowPositionRange[slot]))
+						constants->pointLightShadowSlots[output] = static_cast<float>(slot);
+			}
 		}
 		constants->pointLightParameters[0] = static_cast<float>(selectedCount);
 		return selectedCount;
@@ -787,7 +800,7 @@ namespace Render
 		return !Empty();
 	}
 
-	bool StageMesh::BuildFromStage(const smSTAGE3D &stage)
+	bool StageMesh::BuildFromStage(const smSTAGE3D &stage, DWORD hiddenMaterialMask)
 	{
 		Clear();
 
@@ -815,8 +828,18 @@ namespace Render
 				continue;
 
 			int materialIndex = face.Vertex[3];
+			// Invisible collision surfaces remain in smSTAGE3D for movement. They
+			// must not enter color OR shadow geometry; texture names are irrelevant.
+			if(stage.smMaterialGroup && stage.smMaterialGroup->smMaterial &&
+				static_cast<unsigned>(materialIndex) < stage.smMaterialGroup->MaterialCount &&
+				(stage.smMaterialGroup->smMaterial[materialIndex].UseState & hiddenMaterialMask))
+				continue;
 			StageBatchKey batchKey = BuildStageBatchKey(stage.smMaterialGroup, materialIndex);
-			if (batchKey.blendType == SMMAT_BLEND_NONE && batchKey.transparency == 0)
+			// SMMAT_BLEND_ALPHA is also the default for solid authored terrain.
+			// Keeping all its faces in one map-wide batch selects the same eight
+			// lamps everywhere, even when individual floor cells are far apart.
+			if ((batchKey.blendType == SMMAT_BLEND_NONE || batchKey.blendType == SMMAT_BLEND_ALPHA) &&
+				batchKey.transparency == 0 && !batchKey.renderLatter)
 			{
 				std::int64_t x = 0;
 				std::int64_t z = 0;

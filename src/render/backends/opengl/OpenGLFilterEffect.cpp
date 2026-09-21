@@ -117,6 +117,7 @@ namespace Render
 
 	void OpenGLFilterEffect::Shutdown()
 	{
+		sampleCount_ = 1;
 		ReleaseTargets();
 		if(program_)
 			glDeleteProgram(program_);
@@ -208,7 +209,8 @@ namespace Render
 		if(!backend || !clearColor)
 			return false;
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		backend->Resize(width, height);
+		if(!backend->Resize(width, height)) return false;
+		sampleCount_ = backend->SampleCount();
 		backend->Clear(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
 		return true;
 	}

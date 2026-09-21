@@ -172,14 +172,23 @@ Sent every 4 seconds by `TransCheckNetwork()` (`src/shared/netplay.cpp:7394`).
 | `SParam` | `GetSafeCode2() + ((dwMemError ^ dwPlayTime) - 8080)` – obfuscated integrity token |
 | `EParam` | `dwMemFunChkCode` – result of the last `funcCheckMemSum()` call, packed as `(checksum << 16) | (funcAddr & 0xFFFF)` |
 
-**Server receive handler** – UNVERIFIED; the server-side dispatch is in `src/server/OnSever.cpp` (not fully mapped in this analysis).
+**Server receive handler:** `src/Server/OnSever.cpp` handles CHECK_NETSTATE and
+CHECK_NETSTATE2 together. After its notice and experience/money-report timeout
+checks, it puts its current tick in SParam, clears LParam/WParam/EParam, sets
+size to 24 and replies with Send2. The non-old-server timeout branch can schedule
+disconnection and exit before that reply; this is not an unconditional echo.
 
-**Client receive handler** (`src/shared/netplay.cpp:2727-2755`):
+**Client receive handler** (`src/network/dispatch/netplay.cpp`, CHECK_NETSTATE case):
 - Converts `SParam` back to game-world time via `ConvSysTimeToGameTime()`.
 - Adjusts `dwGameWorldTime` if drift > 10 units.
+- An accepted correction immediately calls `UpdateGameClockFromWorldTime`, so
+  hour, minute and the sub-minute presentation timestamp reflect the same
+  received world time. Units here are game minutes (800 server milliseconds),
+  not real minutes; see [world clock ownership](client-netplay.md#world-clock-ownership).
 - Sets `dwLastRecvGameServerTime = GetCurrentTime()` and `rsRecvServer = TRUE`.
-- If `LParam != 0`: calls `Check_nProtect()`; terminates if it fails (sets `quit = TRUE`).
-- If `WParam != 0 && EParam != 0`: calls `dwMemFunChkCode = funcCheckMemSum(WParam, EParam)` then packs it as `(result << 16) | (WParam & 0xFFFF)`.
+- When DebugMode and DisplayDebug are both set, adds the `Recv(1)` chat marker.
+  This active case does not dispatch nProtect or function-checksum work from
+  LParam/WParam/EParam.
 
 ### 4.2 CHECK\_NETSTATE2 / CHECK\_NETSTATE20
 

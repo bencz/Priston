@@ -11,14 +11,9 @@ extern	smPAT3D *PatIceFoot[ ICE_FOOT_PAT_MAX ];
 //######################################################################################
 
 //월드시분 의 실제의 시간
-#define	GAME_WORLDTIME_MIN		800
-//#define	GAME_WORLDTIME_MIN		200
+#include "game/world/GameTime.h"
 
 //게임내 에서의 밤낮 변화 시간
-#define GAME_HOUR_DAY			4
-#define GAME_HOUR_GLOW			22
-#define GAME_HOUR_DARKNESS		23
-#define GAME_HOUR_NIGHT			24
 
 
 extern DWORD	dwBattleTime;				//최근 전투 시간
@@ -87,7 +82,6 @@ extern DWORD	dwGameTimeOffset;
 void UpdateGameClockFromWorldTime();
 DWORD GetGameTimeOfDayMinutes();
 float GetInterpolatedGameTimeOfDayMinutes();
-void ResolveGameSunDirection(float resolvedDirection[3]);
 
 extern DWORD	UseEtherCoreCode;	//에티르 코어 사용
 

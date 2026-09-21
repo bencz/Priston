@@ -32,6 +32,7 @@ namespace Render
 		int Height() const { return height_; }
 		unsigned int SampleCount() const { return sampleCount_; }
 		int SwapInterval() const { return swapInterval_; }
+		RenderBackendMetadata Metadata() const;
 		unsigned int DefaultVertexArray() const { return vertexArray_; }
 
 	private:

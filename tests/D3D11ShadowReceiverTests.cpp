@@ -4,7 +4,10 @@
 #include "render/backends/d3d11/D3D11StageRenderer.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "LocalLightingChecks.h"
+#include "PointShadowReceiverChecks.h"
+#include "EnvironmentLightingChecks.h"
 #include "render/scene/RenderMath.h"
+#include "render/scene/PointShadow.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -50,12 +53,96 @@ void Require(bool value, const char *message)
     if (!value)
         throw std::runtime_error(message);
 }
+void CheckPointShadowTargets(D3D11RenderBackend& backend, D3D11StageRenderer& renderer)
+{
+    using Microsoft::WRL::ComPtr;
+    D3D11ShadowMap atlas;
+    Require(atlas.Initialize(backend.Device(), 256, true), "point atlas allocation failed");
+    const float positionRange[4] = {0, 0, 0, 500};
+    for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
+    {
+        atlas.BeginCascade(backend.Context(), slot);
+        for(unsigned int face = 0; face < 6; ++face)
+        {
+            StageShaderConstants constants{};
+            Require(BuildPointShadowMatrix(constants.worldViewProjection, positionRange, face),
+                "point caster projection failed");
+            const auto* matrix = constants.worldViewProjection;
+            const float depth = 80.0f + slot * 20.0f + face * 5.0f;
+            const float corners[4][2] = {{-20,-20}, {20,-20}, {-20,20}, {20,20}};
+            std::vector<WorldVertex> vertices(4);
+            for(unsigned int vertex = 0; vertex < 4; ++vertex)
+            {
+                float position[3]{};
+                for(unsigned int axis = 0; axis < 3; ++axis)
+                    position[axis] = matrix[axis * 4 + 3] * depth +
+                        matrix[axis * 4] * corners[vertex][0] + matrix[axis * 4 + 1] * corners[vertex][1];
+                vertices[vertex].x = position[0]; vertices[vertex].y = position[1]; vertices[vertex].z = position[2];
+            }
+            std::vector<unsigned int> indices{0, 1, 2, 2, 1, 3};
+            std::vector<MeshBatch> batches;
+            StageMesh source;
+            Require(source.SetData(vertices, indices, batches), "point caster geometry failed");
+            D3D11Mesh mesh;
+            Require(mesh.Upload(backend.Device(), source), "point caster upload failed");
+            atlas.SetPointFace(backend.Context(), slot, face);
+            renderer.DrawShadow(backend.Context(), mesh, constants, {});
+        }
+    }
+    atlas.EndCascades(backend.Context());
+    ComPtr<ID3D11Resource> resource;
+    atlas.DepthResources()[0]->GetResource(&resource);
+    ComPtr<ID3D11Texture2D> depthTexture;
+    Require(SUCCEEDED(resource.As(&depthTexture)), "point atlas resource is not a texture");
+    D3D11_TEXTURE2D_DESC desc{};
+    depthTexture->GetDesc(&desc);
+    Require(desc.Width == 768 && desc.Height == 512 && desc.ArraySize == kPointShadowLightCount,
+        "point atlas dimensions changed");
+    desc.BindFlags = 0;
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Texture2D> readback;
+    Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, nullptr, &readback)), "point readback failed");
+    backend.Context()->CopyResource(readback.Get(), depthTexture.Get());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    bool correct = true;
+    for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
+    {
+        Require(SUCCEEDED(backend.Context()->Map(readback.Get(), slot, D3D11_MAP_READ, 0, &mapped)), "point depth map failed");
+        for(unsigned int face = 0; face < 6; ++face)
+        {
+            const auto x = (face % 3) * 256 + 128;
+            const auto y = (face / 3) * 256 + 128;
+            const auto* row = reinterpret_cast<const float*>(static_cast<const unsigned char*>(mapped.pData) + y * mapped.RowPitch);
+            const float expected = 500.0f / 496.0f * (1.0f - 4.0f / (80.0f + slot * 20.0f + face * 5.0f));
+            correct = correct && std::fabs(row[x] - expected) < 0.00001f;
+        }
+        backend.Context()->Unmap(readback.Get(), slot);
+    }
+    Require(correct, "point caster faces overwrote neighbors or used an incorrect projection");
+    // Clearing a nonzero layer must preserve the cached depths of every other
+    // light, including across independent target/viewport restoration scopes.
+    atlas.BeginCascade(backend.Context(), 3);
+    atlas.EndCascades(backend.Context());
+    backend.Context()->CopyResource(readback.Get(), depthTexture.Get());
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
+    {
+        Require(SUCCEEDED(backend.Context()->Map(readback.Get(), slot, D3D11_MAP_READ, 0, &mapped)), "cached depth map failed");
+        const auto* row = reinterpret_cast<const float*>(static_cast<const unsigned char*>(mapped.pData) + 128 * mapped.RowPitch);
+        const float expected = slot == 3 ? 1.0f : 500.0f / 496.0f * (1.0f - 4.0f / (80.0f + slot * 20.0f));
+        const bool retained = std::fabs(row[128] - expected) < 0.00001f;
+        backend.Context()->Unmap(readback.Get(), slot);
+        Require(retained, "refreshing one light erased another cached layer");
+    }
+}
+
 struct Fixture
 {
     D3D11RenderBackend backend;
     D3D11StageRenderer renderer;
     D3D11Mesh mesh;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> color, depths[3];
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pointAtlas;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> readback;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> multisampleColor;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> multisampleView;
@@ -124,6 +211,35 @@ struct Fixture
         color = Texture(DXGI_FORMAT_R8G8B8A8_UNORM, 64, pixels.data());
         textures[0].stages[0] = color.Get();
     }
+    void SmoothReceiver(bool smooth)
+    {
+        const auto source = EnvironmentReceiverMesh(smooth);
+        Require(mesh.Upload(backend.Device(), source), "smooth receiver upload failed");
+    }
+    void PointReceiver(const float direction[3])
+    {
+        const auto source = PointShadowReceiverMesh(direction, constants);
+        Require(mesh.Upload(backend.Device(), source), "point receiver upload failed");
+        batches[0].geometry = source.Batches()[0];
+    }
+    void DrawSmoothSkinned()
+    {
+        EnvironmentSkinnedReceiver source;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> vertex, index;
+        D3D11_BUFFER_DESC desc{};
+        desc.ByteWidth = sizeof(source.vertices); desc.Usage = D3D11_USAGE_IMMUTABLE;
+        desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+        D3D11_SUBRESOURCE_DATA data{}; data.pSysMem = source.vertices.data();
+        Require(SUCCEEDED(backend.Device()->CreateBuffer(&desc, &data, &vertex)), "skinned receiver vertices failed");
+        desc.ByteWidth = sizeof(source.indices); desc.BindFlags = D3D11_BIND_INDEX_BUFFER;
+        data.pSysMem = source.indices.data();
+        Require(SUCCEEDED(backend.Device()->CreateBuffer(&desc, &data, &index)), "skinned receiver indices failed");
+        auto draw = constants;
+        draw.colorAdjustment[0] = draw.colorAdjustment[1] = draw.colorAdjustment[2] = 145;
+        BeginFrame();
+        renderer.DrawSkinned(backend.Context(), vertex.Get(), index.Get(), batches, source.palette,
+            &source.lighting, 1, draw, {}, source.anchor, false, &textures);
+    }
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Texture(DXGI_FORMAT format, int size, const void *pixels)
     {
         D3D11_TEXTURE2D_DESC desc{};
@@ -140,6 +256,34 @@ struct Fixture
         return view;
     }
 
+    void PointAtlas(unsigned slot, unsigned face)
+    {
+        constexpr unsigned resolution = 8, width = 3 * resolution, height = 2 * resolution;
+        std::vector<float> pixels(width * height * kPointShadowLightCount, 1.0f);
+        for(unsigned y = 0; y < resolution; ++y)
+            for(unsigned x = 0; x < resolution; ++x)
+                pixels[slot * width * height + (face / 3 * resolution + y) * width + face % 3 * resolution + x] = 0;
+        PointAtlasData(resolution, pixels);
+    }
+    void PointAtlasData(unsigned resolution, const std::vector<float>& pixels)
+    {
+        const unsigned width = 3 * resolution, height = 2 * resolution;
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = width; desc.Height = height;
+        desc.MipLevels = desc.SampleDesc.Count = 1;
+        desc.ArraySize = kPointShadowLightCount;
+        desc.Format = DXGI_FORMAT_R32_FLOAT;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        std::array<D3D11_SUBRESOURCE_DATA, kPointShadowLightCount> data{};
+        for(unsigned i = 0; i < data.size(); ++i)
+            data[i] = {pixels.data() + i * width * height, width * sizeof(float), 0};
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+        Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, data.data(), &texture)), "point atlas creation failed");
+        pointAtlas.Reset();
+        Require(SUCCEEDED(backend.Device()->CreateShaderResourceView(texture.Get(), nullptr, &pointAtlas)), "point atlas view failed");
+        renderer.SetPointShadowTexture(pointAtlas.Get());
+    }
+    float PointAtlasYSign() const { return -1; }
     void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder, float separation = 0.15f)
     {
         for (int cascade = 0; cascade < 3; ++cascade)
@@ -212,7 +356,8 @@ struct Fixture
         if (!fallbackShader)
         {
             using namespace Priston::Render::EmbeddedShaders;
-            const std::string source = std::string(d3d11_stage) + d3d11_shadow_receiver + d3d11_stage_fragment;
+            const std::string source = std::string(d3d11_stage_constants) + d3d11_world_interface +
+                d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_stage_fragment;
             Microsoft::WRL::ComPtr<ID3DBlob> shader, errors;
             const HRESULT compiled = D3DCompile(
                 source.data(), source.size(), "FallbackReceiver", nullptr, nullptr, "PSMain", "ps_4_0",
@@ -470,7 +615,8 @@ void Benchmark(Fixture& fixture)
        SUCCEEDED(dxgi->GetAdapter(&adapter)) && SUCCEEDED(adapter->GetDesc(&adapterDesc)))
         std::printf("GPU=%ls resolution=%dx%d samples=1 median=7 batches*16 draws\n",
                     adapterDesc.Description, fixture.width, fixture.height);
-    std::string reference = std::string(d3d11_stage) + d3d11_shadow_receiver + d3d11_stage_fragment;
+    std::string reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
+        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_stage_fragment;
     const std::string earlyOut = "if(facing <= 0.0f)";
     unsigned replacements = 0;
     for(std::size_t pos = 0; (pos = reference.find(earlyOut, pos)) != std::string::npos; ++replacements)
@@ -542,6 +688,11 @@ int main(int argc, char **argv)
         Fixture fixture;
         fixture.Initialize(window, width, height);
         CheckLocalLighting(fixture);
+        CheckEnvironmentLighting(fixture);
+        CheckPointShadowReceivers(fixture);
+        CheckPointShadowReceiverPlane(fixture);
+        CheckOutdoorLampReceivers(fixture);
+        CheckPointShadowTargets(fixture.backend, fixture.renderer);
         CheckBackFacingCoverage(fixture);
         if(benchmark)
         {

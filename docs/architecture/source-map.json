@@ -22,7 +22,7 @@
   "include_policy": "lexical local candidates only; not compiler-resolved or transitive dependencies",
   "root": "/mnt/f/PristonTale/Priston",
   "schema": 2,
-  "source_count": 858,
+  "source_count": 873,
   "sources": [
     {
       "activity": "header-not-translation-unit",
@@ -5714,7 +5714,7 @@
         "#endif"
       ],
       "domain_suggestion": "app",
-      "loc": 380,
+      "loc": 395,
       "path": "src/app/WorldPresentation.cpp",
       "quoted_includes": [
         {
@@ -5818,9 +5818,15 @@
           "local_candidates": [
             "src/presentation/effects/particle.h"
           ]
+        },
+        {
+          "include": "presentation/environment/EnvironmentLighting.h",
+          "local_candidates": [
+            "src/presentation/environment/EnvironmentLighting.h"
+          ]
         }
       ],
-      "sha256": "99e3eb6bdc8a0fb595ca4f1725f3912eac44a034582a3c22bb044163a6c63ab6",
+      "sha256": "7f032f757771e56a0816b6e28be95141a901ffb5ceb197fee3319a09e437e8dc",
       "target_membership": [
         "PristonClient",
         "PristonCompanionSkillTests",
@@ -6238,13 +6244,19 @@
         "#endif"
       ],
       "domain_suggestion": "app",
-      "loc": 5148,
+      "loc": 5076,
       "path": "src/app/playmain.cpp",
       "quoted_includes": [
         {
           "include": "common.h",
           "local_candidates": [
             "Shared/src/common.h"
+          ]
+        },
+        {
+          "include": "presentation/environment/StageLighting.h",
+          "local_candidates": [
+            "src/presentation/environment/StageLighting.h"
           ]
         },
         {
@@ -6398,7 +6410,7 @@
           ]
         }
       ],
-      "sha256": "a9b1bd17bc2b267b8523b61fc17eeabc73909e7a4bfd41293dfe80927c1c5db4",
+      "sha256": "7c739653b8a7013db67db7668a3954931f8e1f5fac75a29d23c78b352c89d911",
       "target_membership": [
         "PristonClient",
         "PristonCompanionSkillTests",
@@ -6411,10 +6423,17 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "app",
-      "loc": 300,
+      "loc": 294,
       "path": "src/app/playmain.h",
-      "quoted_includes": [],
-      "sha256": "44f3db7c7ca89d808b4c7cb5dafc891b420dc8b3a4453880674b81db0680cda5",
+      "quoted_includes": [
+        {
+          "include": "game/world/GameTime.h",
+          "local_candidates": [
+            "src/game/world/GameTime.h"
+          ]
+        }
+      ],
+      "sha256": "ba6721ad7fbf3b306efc89d1cddcd0a0bb4394b197b9dd691e891d433450c04d",
       "target_membership": []
     },
     {
@@ -17663,6 +17682,18 @@
       "target_membership": []
     },
     {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "game/world",
+      "loc": 53,
+      "path": "src/game/world/GameTime.h",
+      "quoted_includes": [],
+      "sha256": "25cf53deaa2a1629f0adc2c7fd7c7632891a11c44e6d9ed76282eb426d460760",
+      "target_membership": []
+    },
+    {
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
@@ -20819,7 +20850,7 @@
         "#endif"
       ],
       "domain_suggestion": "network/dispatch",
-      "loc": 12263,
+      "loc": 12266,
       "path": "src/network/dispatch/netplay.cpp",
       "quoted_includes": [
         {
@@ -21003,7 +21034,7 @@
           ]
         }
       ],
-      "sha256": "a0572613d0e70155b3a448afff088dfe6dc19ee62978919d9db1ee34c7a94355",
+      "sha256": "46eb5ce4c26c87c190835920e89799e228f5d5979654957b737f7a66fef738f1",
       "target_membership": [
         "PristonClient",
         "PristonCompanionSkillTests",
@@ -26910,12 +26941,37 @@
       "target_membership": []
     },
     {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "presentation/environment",
+      "loc": 118,
+      "path": "src/presentation/environment/EnvironmentLighting.h",
+      "quoted_includes": [
+        {
+          "include": "game/world/GameTime.h",
+          "local_candidates": [
+            "src/game/world/GameTime.h"
+          ]
+        },
+        {
+          "include": "render/scene/RenderMesh.h",
+          "local_candidates": [
+            "src/render/scene/RenderMesh.h"
+          ]
+        }
+      ],
+      "sha256": "36ac47bea09137efbdc166e8d25712a2e224e17a67f600c51a4dde60de5fac80",
+      "target_membership": []
+    },
+    {
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/environment",
-      "loc": 1231,
+      "loc": 1267,
       "path": "src/presentation/environment/HoSky.cpp",
       "quoted_includes": [
         {
@@ -26943,7 +26999,7 @@
           ]
         }
       ],
-      "sha256": "f14f015014945d21c2f366b0a04374dc7516775b78557ccdca05c65efe0ecf9e",
+      "sha256": "ad89f07e6d67a115c7cc2d578f0455b14833b0223810d3dcf6ffc9a175b34fe3",
       "target_membership": [
         "PristonClient",
         "PristonCompanionSkillTests",
@@ -26959,10 +27015,48 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/environment",
-      "loc": 193,
+      "loc": 197,
       "path": "src/presentation/environment/HoSky.h",
+      "quoted_includes": [
+        {
+          "include": "presentation/environment/SkyLighting.h",
+          "local_candidates": [
+            "src/presentation/environment/SkyLighting.h"
+          ]
+        }
+      ],
+      "sha256": "e53e39fe51271ae770635178b42b4641eda7c04dba0820841148d1097d815db8",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "presentation/environment",
+      "loc": 71,
+      "path": "src/presentation/environment/SkyLighting.h",
+      "quoted_includes": [
+        {
+          "include": "game/world/GameTime.h",
+          "local_candidates": [
+            "src/game/world/GameTime.h"
+          ]
+        }
+      ],
+      "sha256": "94ed4df84bf92e2cb01ce00e0b929b635eff5813ced1d0a8bced145bfcb1a198",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "presentation/environment",
+      "loc": 19,
+      "path": "src/presentation/environment/StageLighting.h",
       "quoted_includes": [],
-      "sha256": "7e206496bc1c9056245e51f284d03daf796597032ea6d161dc28351d15343cff",
+      "sha256": "07892e4f4d3c0a4d0a286a27ba04e811f90517e8dc55ec405508d40fd7c9282c",
       "target_membership": []
     },
     {
@@ -29782,7 +29876,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/backends",
-      "loc": 75,
+      "loc": 79,
       "path": "src/render/backends/BackendTypes.h",
       "quoted_includes": [
         {
@@ -29795,6 +29889,12 @@
           "include": "render/backends/opengl/OpenGLFilterEffect.h",
           "local_candidates": [
             "src/render/backends/opengl/OpenGLFilterEffect.h"
+          ]
+        },
+        {
+          "include": "render/backends/opengl/OpenGLGpuFrameProfiler.h",
+          "local_candidates": [
+            "src/render/backends/opengl/OpenGLGpuFrameProfiler.h"
           ]
         },
         {
@@ -29858,6 +29958,12 @@
           ]
         },
         {
+          "include": "render/backends/d3d11/D3D11GpuFrameProfiler.h",
+          "local_candidates": [
+            "src/render/backends/d3d11/D3D11GpuFrameProfiler.h"
+          ]
+        },
+        {
           "include": "render/backends/d3d11/D3D11RenderBackend.h",
           "local_candidates": [
             "src/render/backends/d3d11/D3D11RenderBackend.h"
@@ -29906,7 +30012,7 @@
           ]
         }
       ],
-      "sha256": "2983b29e4436bb042c3e33496f7ee29b8e2f5ee5ac4f95895649d5292fc27938",
+      "sha256": "f835f76b7f6d8167489a3642a17adc5c274554d504d6ee7276221084f2b14b0e",
       "target_membership": []
     },
     {
@@ -29915,7 +30021,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends",
-      "loc": 29,
+      "loc": 38,
       "path": "src/render/backends/RenderBackend.h",
       "quoted_includes": [
         {
@@ -29931,7 +30037,7 @@
           ]
         }
       ],
-      "sha256": "4e7c1fcbc817ce69cc4844f7d9e88bcb7dfc2607915165f409eead876007ecff",
+      "sha256": "50af95047c4762147f5909bebebf45b6e260321df3ff24a445991d87e8e9c966",
       "target_membership": []
     },
     {
@@ -30017,7 +30123,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 189,
+      "loc": 170,
       "path": "src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp",
       "quoted_includes": [
         {
@@ -30027,7 +30133,7 @@
           ]
         }
       ],
-      "sha256": "452bed8821db34a1245ae1e089c00c10c31a21a503bc210c043d68f3af085312",
+      "sha256": "7a674974c086eb6f03ae251aae45f199b08106423ad22ef23cfb003a3ac112b1",
       "target_membership": []
     },
     {
@@ -30036,7 +30142,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 45,
+      "loc": 40,
       "path": "src/render/backends/d3d11/D3D11GpuFrameProfiler.h",
       "quoted_includes": [
         {
@@ -30044,9 +30150,15 @@
           "local_candidates": [
             "src/render/profiling/GpuFrameProfiler.h"
           ]
+        },
+        {
+          "include": "render/shared/GpuQueryFrameState.h",
+          "local_candidates": [
+            "src/render/shared/GpuQueryFrameState.h"
+          ]
         }
       ],
-      "sha256": "3e5d59e806376f305eee40d76750fda51d59e2d75a9529f8990108611c29a50a",
+      "sha256": "8750f5a31e866c28b1d0f76a35a91cd33eefb1ae6f0b1f7ece47358814280993",
       "target_membership": []
     },
     {
@@ -30181,7 +30293,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 329,
+      "loc": 355,
       "path": "src/render/backends/d3d11/D3D11RenderBackend.cpp",
       "quoted_includes": [
         {
@@ -30197,7 +30309,7 @@
           ]
         }
       ],
-      "sha256": "f72d5d21d3188d8c9379b999205ea645a3f0121d3bbe750f839492a335efdd76",
+      "sha256": "c57dab14f9094540bc344c4ab93a477cf52952f94dce3139757b745f3f966767",
       "target_membership": []
     },
     {
@@ -30206,7 +30318,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 57,
+      "loc": 58,
       "path": "src/render/backends/d3d11/D3D11RenderBackend.h",
       "quoted_includes": [
         {
@@ -30216,7 +30328,7 @@
           ]
         }
       ],
-      "sha256": "cc1f8dde41367516747d1b33cfe1e5b4c90b63066bd556f828b17a0a80861061",
+      "sha256": "159946faa62536fbe55e4a78dfc496edf660e140c9836bfe9e1ac6ff6bff8d89",
       "target_membership": []
     },
     {
@@ -30287,7 +30399,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 123,
+      "loc": 150,
       "path": "src/render/backends/d3d11/D3D11ShadowMap.cpp",
       "quoted_includes": [
         {
@@ -30303,7 +30415,7 @@
           ]
         }
       ],
-      "sha256": "f231338f4655e7af7ddd6efe1af048920d41f9192431c915277eb0d9da05eb75",
+      "sha256": "47b6834f5404fd039efb58cca5d03ae651c3157872f5f4c342fcd0044b5b6ce9",
       "target_membership": []
     },
     {
@@ -30312,7 +30424,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 41,
+      "loc": 45,
       "path": "src/render/backends/d3d11/D3D11ShadowMap.h",
       "quoted_includes": [
         {
@@ -30322,7 +30434,7 @@
           ]
         }
       ],
-      "sha256": "7d955adf2490edea6b4afdb35c967ead64f7ec38d55907bf4e96bf590f5a9855",
+      "sha256": "009bdef38357c34ef077c364a05886a774371a4b748583ff07efe703dd5fc88a",
       "target_membership": []
     },
     {
@@ -30347,7 +30459,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 1080,
+      "loc": 1016,
       "path": "src/render/backends/d3d11/D3D11StageRenderer.cpp",
       "quoted_includes": [
         {
@@ -30373,13 +30485,25 @@
           ]
         },
         {
+          "include": "render/shared/WorldMaterialStages.h",
+          "local_candidates": [
+            "src/render/shared/WorldMaterialStages.h"
+          ]
+        },
+        {
+          "include": "render/shared/WorldBatchOrder.h",
+          "local_candidates": [
+            "src/render/shared/WorldBatchOrder.h"
+          ]
+        },
+        {
           "include": "core/diagnostics/Log.h",
           "local_candidates": [
             "src/core/diagnostics/Log.h"
           ]
         }
       ],
-      "sha256": "68281185ba79adc64924a53446a78a1b41a42b746ab18ccf1347f18a08fdbcb2",
+      "sha256": "56b524a09308e9d457741762c731811079f3f030d824bb148d9628a3bb0b5e2d",
       "target_membership": []
     },
     {
@@ -30388,7 +30512,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 114,
+      "loc": 129,
       "path": "src/render/backends/d3d11/D3D11StageRenderer.h",
       "quoted_includes": [
         {
@@ -30410,6 +30534,12 @@
           ]
         },
         {
+          "include": "render/backends/d3d11/D3D11SkinnedGeometry.h",
+          "local_candidates": [
+            "src/render/backends/d3d11/D3D11SkinnedGeometry.h"
+          ]
+        },
+        {
           "include": "render/scene/ShadowBatchState.h",
           "local_candidates": [
             "src/render/scene/ShadowBatchState.h"
@@ -30422,7 +30552,7 @@
           ]
         }
       ],
-      "sha256": "348ba54821f7b85ae19fb13a8c24a8434948e6ba7fe5227e715c3e2a5920512d",
+      "sha256": "7643ce4291a86d527537cd67ca42ce96a0eccebb49d52e2f7832b48bd448ce9a",
       "target_membership": []
     },
     {
@@ -30487,7 +30617,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/d3d11",
-      "loc": 49,
+      "loc": 52,
       "path": "src/render/backends/d3d11/D3D11TextureCache.h",
       "quoted_includes": [
         {
@@ -30503,7 +30633,7 @@
           ]
         }
       ],
-      "sha256": "15abc05acc4ec24b6c4660a65726c92595d2b34b140d4920780db992e9e4eef5",
+      "sha256": "9de66af8a1ca0b87f43c001f03fb66e2e13f82817599c9fe80bc44e858559882",
       "target_membership": []
     },
     {
@@ -30663,7 +30793,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 291,
+      "loc": 293,
       "path": "src/render/backends/opengl/OpenGLFilterEffect.cpp",
       "quoted_includes": [
         {
@@ -30683,7 +30813,7 @@
           ]
         }
       ],
-      "sha256": "f5dcb244c1a7058706be4294ad1c02ef589c3f6a657bd3afb1b2ac9bc78e20b3",
+      "sha256": "a58a87427acf5d6672a90cfddcb91daaab59d19b7a0747b48dbb6bbeff492122",
       "target_membership": [
         "PristonEngine"
       ]
@@ -30694,7 +30824,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 49,
+      "loc": 51,
       "path": "src/render/backends/opengl/OpenGLFilterEffect.h",
       "quoted_includes": [
         {
@@ -30716,7 +30846,7 @@
           ]
         }
       ],
-      "sha256": "36f115455d81c178c69ac9ddd9fdecb42604839d2198b4bd01df82bda6e3ab7c",
+      "sha256": "e9bbc87c1d8c27d72299f803c765f6a0a23159ffe8bd4fce0bed7b59147764d9",
       "target_membership": []
     },
     {
@@ -30725,7 +30855,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 581,
+      "loc": 590,
       "path": "src/render/backends/opengl/OpenGLFunctions.cpp",
       "quoted_includes": [
         {
@@ -30741,7 +30871,7 @@
           ]
         }
       ],
-      "sha256": "301fe0f072b5597649759c8baa4e607051d589fa7741eb999a2315d36d528540",
+      "sha256": "36c02f1215d2a46381f30564491b84b6a9f0eefd15007cd88f91e1b916280ebd",
       "target_membership": [
         "PristonEngine"
       ]
@@ -30752,7 +30882,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 143,
+      "loc": 126,
       "path": "src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp",
       "quoted_includes": [
         {
@@ -30762,7 +30892,7 @@
           ]
         }
       ],
-      "sha256": "366e5eeee0f37d5ce2e60861d8fff8ad2d6148ecc8ec8cbcdacd6857ab54637a",
+      "sha256": "a75213199bd3d5e7b3f8221fe56636cf295d4e9c0bf5f72475460ed6a7b70e80",
       "target_membership": [
         "PristonEngine"
       ]
@@ -30773,7 +30903,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 43,
+      "loc": 46,
       "path": "src/render/backends/opengl/OpenGLGpuFrameProfiler.h",
       "quoted_includes": [
         {
@@ -30783,13 +30913,19 @@
           ]
         },
         {
+          "include": "render/shared/GpuQueryFrameState.h",
+          "local_candidates": [
+            "src/render/shared/GpuQueryFrameState.h"
+          ]
+        },
+        {
           "include": "render/backends/opengl/OpenGLHeaders.h",
           "local_candidates": [
             "src/render/backends/opengl/OpenGLHeaders.h"
           ]
         }
       ],
-      "sha256": "dd224316ef31d7999912ec05590a46bdc84f257ba016f1a46ce11e399808b42a",
+      "sha256": "35fa158ff62dbb89c5b97991823ded68f6b85219b630fb162fe74997a9f53e85",
       "target_membership": []
     },
     {
@@ -30798,10 +30934,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 338,
+      "loc": 346,
       "path": "src/render/backends/opengl/OpenGLHeaders.h",
       "quoted_includes": [],
-      "sha256": "302eb61a47d9677578a40348eef69f291583726168ac45f77116002a06ee1733",
+      "sha256": "8f8c239b5da02b99e22217fec86f5e4f36daa83edd8ed394fc2c4c05ec647a64",
       "target_membership": []
     },
     {
@@ -30960,7 +31096,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 245,
+      "loc": 256,
       "path": "src/render/backends/opengl/OpenGLRenderBackend.cpp",
       "quoted_includes": [
         {
@@ -30982,7 +31118,7 @@
           ]
         }
       ],
-      "sha256": "f69cb454a048cc107aae091c07267c2af3f030af5f607a589214d7c41e305730",
+      "sha256": "4f878de9c6a146479d5396a7c200aca015cf0a7862971414496b87cdf19afcff",
       "target_membership": [
         "PristonEngine"
       ]
@@ -30993,7 +31129,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 49,
+      "loc": 50,
       "path": "src/render/backends/opengl/OpenGLRenderBackend.h",
       "quoted_includes": [
         {
@@ -31003,7 +31139,7 @@
           ]
         }
       ],
-      "sha256": "54c629cbbaab2aad427062d438936710ca8a808661b012f4a8371d295cf52ce1",
+      "sha256": "b4894511dccdf7cde0839f371d99d9e5cf7f755c62ecc071948bccd533b3e8d4",
       "target_membership": []
     },
     {
@@ -31070,7 +31206,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 139,
+      "loc": 162,
       "path": "src/render/backends/opengl/OpenGLShadowMap.cpp",
       "quoted_includes": [
         {
@@ -31086,7 +31222,7 @@
           ]
         }
       ],
-      "sha256": "c2b0170a36644cb6f588ded5a75b9b23e21e85d4203adf92438ace833612b157",
+      "sha256": "be7fe8e1f2c9eb2e5652420563dcbc8a9708b344769c2d6d0120a9b9302b1156",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31097,7 +31233,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 43,
+      "loc": 53,
       "path": "src/render/backends/opengl/OpenGLShadowMap.h",
       "quoted_includes": [
         {
@@ -31113,7 +31249,7 @@
           ]
         }
       ],
-      "sha256": "cab2b0bbe957faa50418ab5b9643da1866962a07e1968697f4ea318fde39777c",
+      "sha256": "80ba1d99e94486a4f8c81c041b79737a8f094f187f3e9ccc23e7675e7571f85c",
       "target_membership": []
     },
     {
@@ -31141,7 +31277,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 992,
+      "loc": 949,
       "path": "src/render/backends/opengl/OpenGLStageRenderer.cpp",
       "quoted_includes": [
         {
@@ -31167,6 +31303,18 @@
           ]
         },
         {
+          "include": "render/shared/WorldMaterialStages.h",
+          "local_candidates": [
+            "src/render/shared/WorldMaterialStages.h"
+          ]
+        },
+        {
+          "include": "render/shared/WorldBatchOrder.h",
+          "local_candidates": [
+            "src/render/shared/WorldBatchOrder.h"
+          ]
+        },
+        {
           "include": "core/diagnostics/Log.h",
           "local_candidates": [
             "src/core/diagnostics/Log.h"
@@ -31185,7 +31333,7 @@
           ]
         }
       ],
-      "sha256": "736becf11919046f2203987e1e2bd3fb299ecc52aae8085343ec9de2abc9fd7a",
+      "sha256": "fc166855044e9329268ba0cbca8ba99a7d55b5fea362f93c33377303e10a5053",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31196,7 +31344,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 108,
+      "loc": 126,
       "path": "src/render/backends/opengl/OpenGLStageRenderer.h",
       "quoted_includes": [
         {
@@ -31224,6 +31372,12 @@
           ]
         },
         {
+          "include": "render/backends/opengl/OpenGLSkinnedGeometry.h",
+          "local_candidates": [
+            "src/render/backends/opengl/OpenGLSkinnedGeometry.h"
+          ]
+        },
+        {
           "include": "render/scene/ShadowBatchState.h",
           "local_candidates": [
             "src/render/scene/ShadowBatchState.h"
@@ -31242,7 +31396,7 @@
           ]
         }
       ],
-      "sha256": "6c9f106076de5bb5610ca8827a90fc538b177c8d85b1e0fec8eb22eab42acd8d",
+      "sha256": "e75ddaff445630f0adc8e1a0902394d90db7c3a55b6531e9f2ed2e852b7d3693",
       "target_membership": []
     },
     {
@@ -31320,7 +31474,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 43,
+      "loc": 46,
       "path": "src/render/backends/opengl/OpenGLTextureCache.h",
       "quoted_includes": [
         {
@@ -31342,7 +31496,7 @@
           ]
         }
       ],
-      "sha256": "d88ec0196253ae4ec85afc718907eb3076b6c8b57e2e020fcc56a8e16837c7fc",
+      "sha256": "87793157f7eaec9f24c1a972a4f09d60a1cac1ec990252658c2e94cea1031b96",
       "target_membership": []
     },
     {
@@ -31483,7 +31637,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 85,
+      "loc": 88,
       "path": "src/render/backends/opengl/OpenGLVertexArray.cpp",
       "quoted_includes": [
         {
@@ -31499,7 +31653,7 @@
           ]
         }
       ],
-      "sha256": "c51dcedf80aa49422f5c1c2a1e2ba6ac2de7eefd33765bef3650445fd11849e4",
+      "sha256": "5854edaa0e2bff055e04d007ba8a04cfb1ddb7902608e54c9577477c5bdb5e41",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31510,7 +31664,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/backends/opengl",
-      "loc": 27,
+      "loc": 28,
       "path": "src/render/backends/opengl/OpenGLVertexArray.h",
       "quoted_includes": [
         {
@@ -31520,7 +31674,7 @@
           ]
         }
       ],
-      "sha256": "e2546b180f4bec11249ead47073814d5bf0ebdde5d3f3cae0badc31fecf75a63",
+      "sha256": "508464a33c26d8b3b4358d40d47f6e2afe3dea3ce7864da0fa75e697f45066de",
       "target_membership": []
     },
     {
@@ -31552,7 +31706,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/bridge",
-      "loc": 2526,
+      "loc": 2514,
       "path": "src/render/bridge/GameRenderDevice.cpp",
       "quoted_includes": [
         {
@@ -31610,7 +31764,7 @@
           ]
         }
       ],
-      "sha256": "127a078db916a7975250ec1b1e94f14a78f909cfaa9828bf007b124522bb8fab",
+      "sha256": "fcdedc00537c89b6bc0cadba0a3663c708ce3f5c7adbb217b6854097fa583c6f",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31624,7 +31778,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/bridge",
-      "loc": 187,
+      "loc": 192,
       "path": "src/render/bridge/GameRenderDevice.h",
       "quoted_includes": [
         {
@@ -31652,7 +31806,7 @@
           ]
         }
       ],
-      "sha256": "60d2dc80af7e600188b5bd8cc886aee88eaab2c51fc67d1972105ad4d9973a24",
+      "sha256": "4cf83211bed211e99b7ff9ef82b9769fac87abed766511172abac260633715d7",
       "target_membership": []
     },
     {
@@ -31683,25 +31837,9 @@
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
-      "conditional_directives": [
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif"
-      ],
+      "conditional_directives": [],
       "domain_suggestion": "render/passes",
-      "loc": 248,
+      "loc": 232,
       "path": "src/render/passes/DirectionalShadowPass.cpp",
       "quoted_includes": [
         {
@@ -31729,7 +31867,7 @@
           ]
         }
       ],
-      "sha256": "389ebae660197a701547198df2781a5f1e17db0ed3e849a9d11fb2e0f568ea0b",
+      "sha256": "f92e96d2ba93a250cf28ac4b7d6aab491e2c5548452327e076e1811e5084fac2",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31759,16 +31897,43 @@
       "target_membership": []
     },
     {
+      "activity": "not-in-compile-commands",
+      "cmake_reference": true,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/passes",
+      "loc": 108,
+      "path": "src/render/passes/PointShadowPass.cpp",
+      "quoted_includes": [
+        {
+          "include": "render/scene/RenderSystem.h",
+          "local_candidates": [
+            "src/render/scene/RenderSystem.h"
+          ]
+        },
+        {
+          "include": "render/passes/LightingQuality.h",
+          "local_candidates": [
+            "src/render/passes/LightingQuality.h"
+          ]
+        },
+        {
+          "include": "render/scene/ClipVolume.h",
+          "local_candidates": [
+            "src/render/scene/ClipVolume.h"
+          ]
+        }
+      ],
+      "sha256": "de6bf6c44951be22555ea9f82e920c0815fdb342137095a96aac503172f1bbc0",
+      "target_membership": []
+    },
+    {
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
-      "conditional_directives": [
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif"
-      ],
+      "conditional_directives": [],
       "domain_suggestion": "render/passes",
-      "loc": 225,
+      "loc": 221,
       "path": "src/render/passes/PresentationPass.cpp",
       "quoted_includes": [
         {
@@ -31778,7 +31943,7 @@
           ]
         }
       ],
-      "sha256": "eead44eb56e77c83a5e92a54d181905867d3fd0a410309c960ea713da257b689",
+      "sha256": "30693bdc93644b7aa5532980c2ac31f1b2d6194ba4b28d9d7561eddf4af5716a",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31787,13 +31952,9 @@
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
-      "conditional_directives": [
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif"
-      ],
+      "conditional_directives": [],
       "domain_suggestion": "render/passes",
-      "loc": 100,
+      "loc": 102,
       "path": "src/render/passes/SceneReplayPass.cpp",
       "quoted_includes": [
         {
@@ -31803,7 +31964,7 @@
           ]
         }
       ],
-      "sha256": "b250828d9b44511084e4ad6af5e9b2442d57c36d3ecb21e0d5b6c971a6027fb7",
+      "sha256": "39fe90080cf9930e27c5208f16c17caf4671871fe85d062a4a4f1e45657fb11e",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31814,7 +31975,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/passes",
-      "loc": 35,
+      "loc": 46,
       "path": "src/render/passes/ShadowMaterialPolicy.h",
       "quoted_includes": [
         {
@@ -31824,20 +31985,16 @@
           ]
         }
       ],
-      "sha256": "1c7798c33ab3a80e8b29bbabf89997b5be5b0b12128ab2c5791691119f72b175",
+      "sha256": "90c859123e36b75bf1d5685faa303013d994852a11057f641204d5ae6f6cbc38",
       "target_membership": []
     },
     {
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
-      "conditional_directives": [
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif"
-      ],
+      "conditional_directives": [],
       "domain_suggestion": "render/passes",
-      "loc": 119,
+      "loc": 123,
       "path": "src/render/passes/WorldPass.cpp",
       "quoted_includes": [
         {
@@ -31853,13 +32010,19 @@
           ]
         },
         {
+          "include": "render/shared/EnvironmentLighting.h",
+          "local_candidates": [
+            "src/render/shared/EnvironmentLighting.h"
+          ]
+        },
+        {
           "include": "render/profiling/CpuDurationScope.h",
           "local_candidates": [
             "src/render/profiling/CpuDurationScope.h"
           ]
         }
       ],
-      "sha256": "5a7feecf1444bcd882cf1253eeb7fb15c3d727c515fdb9f78dab9d934fe37325",
+      "sha256": "4592bd0d41b296bf6333bbef204db5deec1327c174abf925de194cfc46f387b7",
       "target_membership": [
         "PristonEngine"
       ]
@@ -31967,38 +32130,11 @@
       "cmake_reference": false,
       "compile_conditionals": [],
       "conditional_directives": [
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
         "#ifdef PRISTON_METRICS_COMPILER",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
         "#endif"
       ],
       "domain_suggestion": "render/profiling",
-      "loc": 235,
+      "loc": 176,
       "path": "src/render/profiling/RenderFrameMetrics.h",
       "quoted_includes": [
         {
@@ -32014,31 +32150,13 @@
           ]
         },
         {
-          "include": "render/backends/opengl/OpenGLGpuFrameProfiler.h",
+          "include": "render/backends/BackendTypes.h",
           "local_candidates": [
-            "src/render/backends/opengl/OpenGLGpuFrameProfiler.h"
-          ]
-        },
-        {
-          "include": "render/backends/opengl/OpenGLRenderBackend.h",
-          "local_candidates": [
-            "src/render/backends/opengl/OpenGLRenderBackend.h"
-          ]
-        },
-        {
-          "include": "render/backends/d3d11/D3D11GpuFrameProfiler.h",
-          "local_candidates": [
-            "src/render/backends/d3d11/D3D11GpuFrameProfiler.h"
-          ]
-        },
-        {
-          "include": "render/backends/d3d11/D3D11RenderBackend.h",
-          "local_candidates": [
-            "src/render/backends/d3d11/D3D11RenderBackend.h"
+            "src/render/backends/BackendTypes.h"
           ]
         }
       ],
-      "sha256": "d9cb1f448a41e9571cf287b91604ce74cb6d5d772e14602acb9f8beca5a18e41",
+      "sha256": "388104df8a8f8bba6b6ea20efa86f2e8179785e3ca2e23b1cfc7d7f3560ea431",
       "target_membership": []
     },
     {
@@ -32180,6 +32298,25 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
+      "loc": 71,
+      "path": "src/render/scene/PointShadow.h",
+      "quoted_includes": [
+        {
+          "include": "render/scene/RenderMesh.h",
+          "local_candidates": [
+            "src/render/scene/RenderMesh.h"
+          ]
+        }
+      ],
+      "sha256": "8bcba77c8fe1be9d10ce60dbe3f92bf14285812f67ae4357346109ef53f42a10",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/scene",
       "loc": 99,
       "path": "src/render/scene/ProjectedPrimitive.h",
       "quoted_includes": [
@@ -32245,7 +32382,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 1215,
+      "loc": 1238,
       "path": "src/render/scene/RenderMesh.cpp",
       "quoted_includes": [
         {
@@ -32255,7 +32392,7 @@
           ]
         }
       ],
-      "sha256": "978840c3452f268d6a97a6a2c1de4d13ec0b2b5d1b93c7c0bfd11f79270bd4f4",
+      "sha256": "d7aa2de8f51fdbe17e35791f426f77380abaaf430c5a53013e5eb7f436200c71",
       "target_membership": [
         "PristonEngine"
       ]
@@ -32266,7 +32403,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 288,
+      "loc": 318,
       "path": "src/render/scene/RenderMesh.h",
       "quoted_includes": [
         {
@@ -32282,26 +32419,16 @@
           ]
         }
       ],
-      "sha256": "2493201e021ec0210c5eaa1e643f05258d023eab5b17eeddb957d5caff36d34a",
+      "sha256": "9b1094cf1c36bd4505ceec0ece4c2c86ccc5cdad56c89f81641f0a328a87be1a",
       "target_membership": []
     },
     {
       "activity": "active",
       "cmake_reference": true,
       "compile_conditionals": [],
-      "conditional_directives": [
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif",
-        "#if defined(PRISTON_RENDER_OPENGL)",
-        "#else",
-        "#endif"
-      ],
+      "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 310,
+      "loc": 308,
       "path": "src/render/scene/RenderSystem.cpp",
       "quoted_includes": [
         {
@@ -32317,7 +32444,7 @@
           ]
         }
       ],
-      "sha256": "43535170cceb12a6ecb1f50df69d84dd322c7430977e0ce302c89f2a4d7ac864",
+      "sha256": "c516e0b989657f2b67776b14783afcd5af951e028a6a5a175ab7c5cf264c2792",
       "target_membership": [
         "PristonEngine"
       ]
@@ -32328,7 +32455,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 269,
+      "loc": 289,
       "path": "src/render/scene/RenderSystem.h",
       "quoted_includes": [
         {
@@ -32378,9 +32505,21 @@
           "local_candidates": [
             "src/render/scene/SceneCommands.h"
           ]
+        },
+        {
+          "include": "render/scene/PointShadow.h",
+          "local_candidates": [
+            "src/render/scene/PointShadow.h"
+          ]
+        },
+        {
+          "include": "render/shared/PointShadowCache.h",
+          "local_candidates": [
+            "src/render/shared/PointShadowCache.h"
+          ]
         }
       ],
-      "sha256": "8496a2451b2ebf58b886ed51ac69ad99fcea19499ca3d4f4d5d12c6353d04589",
+      "sha256": "cf079b59cab28ce5ab6566ae14c27b83841a21abe3f6f1a8c4060c13bff33a92",
       "target_membership": []
     },
     {
@@ -32601,7 +32740,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 108,
+      "loc": 110,
       "path": "src/render/scene/WorldFrameResources.cpp",
       "quoted_includes": [
         {
@@ -32611,7 +32750,7 @@
           ]
         }
       ],
-      "sha256": "1e3554bcac42a9d7c5858f0a44d2a0a7d65707d9796ffc5d0d2e9b9b9f34a2c9",
+      "sha256": "5370ef070b79b2aab73e404e8df6dad9f7af450bb3955df16b185631786c8b63",
       "target_membership": [
         "PristonEngine"
       ]
@@ -32622,7 +32761,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/scene",
-      "loc": 52,
+      "loc": 54,
       "path": "src/render/scene/WorldFrameResources.h",
       "quoted_includes": [
         {
@@ -32638,7 +32777,7 @@
           ]
         }
       ],
-      "sha256": "84e2d36dc3f8ba76e22e2e39cbf08f1d6902b133f95ebcd2ed681c246be8c076",
+      "sha256": "22a180ace27717a60745be6b427115ad181f2929ba68cfd8edf740f355fb5c94",
       "target_membership": []
     },
     {
@@ -32675,6 +32814,18 @@
       "path": "src/render/shaders/glsl/opengl_filter_vertex.glsl",
       "quoted_includes": [],
       "sha256": "d21a3ed7986787077d2962ca45a875d1ba24f9997da011c13de02b355a74c9e3",
+      "target_membership": []
+    },
+    {
+      "activity": "shader-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shaders/glsl",
+      "loc": 81,
+      "path": "src/render/shaders/glsl/opengl_point_shadow.glsl",
+      "quoted_includes": [],
+      "sha256": "0b3927f8f594712a9d0cb473ab782db2b78246160ffd734758a681f7d72c9963",
       "target_membership": []
     },
     {
@@ -32723,10 +32874,10 @@
         "#endif"
       ],
       "domain_suggestion": "render/shaders/glsl",
-      "loc": 145,
+      "loc": 154,
       "path": "src/render/shaders/glsl/opengl_shadow_receiver.glsl",
       "quoted_includes": [],
-      "sha256": "e2d58ccc0adf68a90261be53edbb8d28d8aa16e40cbcb00312e27abab80bf1e2",
+      "sha256": "85dd3184dad094df3d37bab6beedff7a771a68f4b991c10474a110ebe17d2f27",
       "target_membership": []
     },
     {
@@ -32759,10 +32910,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/glsl",
-      "loc": 37,
+      "loc": 44,
       "path": "src/render/shaders/glsl/opengl_stage_constants.glsl",
       "quoted_includes": [],
-      "sha256": "722162a6d3140e9e1c46749b4b5de94a785aeaa600d9c23730de69b15f865a37",
+      "sha256": "f066d1904d946215e8b2c4de1abbdbf9c6e31d8151bb980155f1b8a2b365e289",
       "target_membership": []
     },
     {
@@ -32771,10 +32922,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/glsl",
-      "loc": 55,
+      "loc": 69,
       "path": "src/render/shaders/glsl/opengl_stage_fragment.glsl",
       "quoted_includes": [],
-      "sha256": "698bf1b9a91b76b6eccfaf1874b4360aebc06312f5b9dc81bd348afcc4d1eecc",
+      "sha256": "173666a6662eee32cd575826b40353602983bb2ee96565935f0df3ae3a1a910e",
       "target_membership": []
     },
     {
@@ -32783,10 +32934,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/glsl",
-      "loc": 15,
+      "loc": 17,
       "path": "src/render/shaders/glsl/opengl_stage_fragment_interface.glsl",
       "quoted_includes": [],
-      "sha256": "286add0ca05acb97206a7245de2db5bd5af466cba5fda9d0f984c880c1f4fe88",
+      "sha256": "1f8499972b922007862e85ecd6533f597ee546ea39df0f7455e45cf449aeb836",
       "target_membership": []
     },
     {
@@ -32795,10 +32946,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/glsl",
-      "loc": 82,
+      "loc": 98,
       "path": "src/render/shaders/glsl/opengl_stage_skinned_vertex.glsl",
       "quoted_includes": [],
-      "sha256": "6182072a7c60aae3701260841379af279912f27804024fc43cfca1f4f05dc0bc",
+      "sha256": "c1323e22783a7f91806e3af8c60c11b15af4bf75b0da31dfbb94f34dab9d0f8a",
       "target_membership": []
     },
     {
@@ -32822,10 +32973,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/glsl",
-      "loc": 60,
+      "loc": 69,
       "path": "src/render/shaders/glsl/opengl_stage_vertex.glsl",
       "quoted_includes": [],
-      "sha256": "7bd901239a96d875bb4c0d270bc0b3c05c672af99c764dd3d5d044be0b24e8b8",
+      "sha256": "573bd0273ac1ad93015d8c7c797ae2786fe4f24a6fa42c5cd8c0e9f19b7a5742",
       "target_membership": []
     },
     {
@@ -32870,6 +33021,18 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/hlsl",
+      "loc": 83,
+      "path": "src/render/shaders/hlsl/d3d11_point_shadow.hlsl",
+      "quoted_includes": [],
+      "sha256": "05607bb335c8bf82101fca1c9c298b8e58aa85bfbfab0d22b3b7216b31695b5b",
+      "target_membership": []
+    },
+    {
+      "activity": "shader-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shaders/hlsl",
       "loc": 148,
       "path": "src/render/shaders/hlsl/d3d11_projected.hlsl",
       "quoted_includes": [],
@@ -32882,10 +33045,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/hlsl",
-      "loc": 62,
+      "loc": 44,
       "path": "src/render/shaders/hlsl/d3d11_shadow.hlsl",
       "quoted_includes": [],
-      "sha256": "0cb96558e02079b16ec943c4d995c511055ad336d05369bdd679e8726299088b",
+      "sha256": "2f0ff8e1aad731e2b38e70cf48a72587d661b80c217e8799a35758177a6a2a80",
       "target_membership": []
     },
     {
@@ -32898,10 +33061,10 @@
         "#endif"
       ],
       "domain_suggestion": "render/shaders/hlsl",
-      "loc": 139,
+      "loc": 149,
       "path": "src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl",
       "quoted_includes": [],
-      "sha256": "ffc79804512f869b89888440eb31a05096f64ac833478ea1717ca660636fc4ec",
+      "sha256": "62cdf6a59a8d6a4016ffffb61e598e2e9d9b73e4daf5ee36dc5551c29c6759ae",
       "target_membership": []
     },
     {
@@ -32910,10 +33073,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/hlsl",
-      "loc": 116,
+      "loc": 70,
       "path": "src/render/shaders/hlsl/d3d11_stage.hlsl",
       "quoted_includes": [],
-      "sha256": "e1faef75e357bfebce62dfab254b79f59a275a9daafd4f576d9d2ff2ebae4a25",
+      "sha256": "1eb7f555c4aefa1dc65fdc545066ee6cd040a69063b6f270215bc886ce9cbbde",
       "target_membership": []
     },
     {
@@ -32922,10 +33085,22 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/hlsl",
-      "loc": 48,
+      "loc": 41,
+      "path": "src/render/shaders/hlsl/d3d11_stage_constants.hlsl",
+      "quoted_includes": [],
+      "sha256": "3393432c2ea44db8ae87ce27bfef30000971e3ebc9b5fa9c143d89ce772a596b",
+      "target_membership": []
+    },
+    {
+      "activity": "shader-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shaders/hlsl",
+      "loc": 62,
       "path": "src/render/shaders/hlsl/d3d11_stage_fragment.hlsl",
       "quoted_includes": [],
-      "sha256": "9d2aeeeb8586b2d35bee103d106428ce18e04244c8956a36e70572ccad148001",
+      "sha256": "6990c614be444a89bf61d4e2fb6cec6b1443f657e5d7eb35ed5be00188078eb7",
       "target_membership": []
     },
     {
@@ -32934,10 +33109,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shaders/hlsl",
-      "loc": 138,
+      "loc": 101,
       "path": "src/render/shaders/hlsl/d3d11_stage_skinned.hlsl",
       "quoted_includes": [],
-      "sha256": "c876c39477027908c8852b4e352420e4f43310ff5ba0fdfe743975cfad549475",
+      "sha256": "dfdea078454fcbeedd64777f6aa79284c51d522cbe4daf6d094b179730180e6a",
       "target_membership": []
     },
     {
@@ -32950,6 +33125,18 @@
       "path": "src/render/shaders/hlsl/d3d11_ui.hlsl",
       "quoted_includes": [],
       "sha256": "36c564fc63580e0b0a75031e0c67f7d093c61c208492df21302300ee961cfc5a",
+      "target_membership": []
+    },
+    {
+      "activity": "shader-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shaders/hlsl",
+      "loc": 24,
+      "path": "src/render/shaders/hlsl/d3d11_world_interface.hlsl",
+      "quoted_includes": [],
+      "sha256": "3b03344fd76021d4bc68bc1c922ef502f903bb568877493aaa2508730ddeac34",
       "target_membership": []
     },
     {
@@ -33002,6 +33189,44 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "render/shared",
+      "loc": 19,
+      "path": "src/render/shared/EnvironmentLighting.h",
+      "quoted_includes": [
+        {
+          "include": "render/scene/RenderMesh.h",
+          "local_candidates": [
+            "src/render/scene/RenderMesh.h"
+          ]
+        }
+      ],
+      "sha256": "208089afd0685155f3fe74548167749244a6939b6e24ea36ae55cf96107569a4",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shared",
+      "loc": 50,
+      "path": "src/render/shared/GpuQueryFrameState.h",
+      "quoted_includes": [
+        {
+          "include": "render/profiling/GpuFrameProfiler.h",
+          "local_candidates": [
+            "src/render/profiling/GpuFrameProfiler.h"
+          ]
+        }
+      ],
+      "sha256": "5b60714b18d894185948bfc17c8f9ae4124967872205c1d1c1a6f72b968abab3",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shared",
       "loc": 53,
       "path": "src/render/shared/MeshMetadata.h",
       "quoted_includes": [
@@ -33013,6 +33238,25 @@
         }
       ],
       "sha256": "56c7414c5dfa14ebb3fcc1ffb0f8eb7605cc67c60c535064b4cfbf81b99fd8b5",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shared",
+      "loc": 112,
+      "path": "src/render/shared/PointShadowCache.h",
+      "quoted_includes": [
+        {
+          "include": "render/scene/PointShadow.h",
+          "local_candidates": [
+            "src/render/scene/PointShadow.h"
+          ]
+        }
+      ],
+      "sha256": "f3216b60524d73d61c9656adc5ea1e456e0d43f9bf46d37ba93da6f1da5ec587",
       "target_membership": []
     },
     {
@@ -33068,7 +33312,7 @@
           ]
         }
       ],
-      "sha256": "3b3d67ef8deb1a74aa7966795a12157629e2149120c31ff95448798410d770d2",
+      "sha256": "e1e3136f4b71b0d0eb10d4329c85a76e12c3d46eaa32274cd621f86b49bde23b",
       "target_membership": []
     },
     {
@@ -33202,6 +33446,44 @@
         }
       ],
       "sha256": "5aba04b2e2a660f1966c367d1cd0fedab71abf76fac3f2e787388ad105d2707c",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shared",
+      "loc": 44,
+      "path": "src/render/shared/WorldBatchOrder.h",
+      "quoted_includes": [
+        {
+          "include": "render/scene/WorldBatchState.h",
+          "local_candidates": [
+            "src/render/scene/WorldBatchState.h"
+          ]
+        }
+      ],
+      "sha256": "8edfce26629430cc84301961de8f445f12da39d5017160b245ba9f46e5b720ef",
+      "target_membership": []
+    },
+    {
+      "activity": "header-not-translation-unit",
+      "cmake_reference": false,
+      "compile_conditionals": [],
+      "conditional_directives": [],
+      "domain_suggestion": "render/shared",
+      "loc": 46,
+      "path": "src/render/shared/WorldMaterialStages.h",
+      "quoted_includes": [
+        {
+          "include": "render/scene/WorldBatchState.h",
+          "local_candidates": [
+            "src/render/scene/WorldBatchState.h"
+          ]
+        }
+      ],
+      "sha256": "ea10ab2f34b498eaaeb13abf5f962aad0cefe646a9c6bc11337c69749d8d9430",
       "target_membership": []
     },
     {
@@ -33699,7 +33981,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "legacy/assets-render-review",
-      "loc": 4684,
+      "loc": 4687,
       "path": "src/smLib3d/smRend3d.cpp",
       "quoted_includes": [
         {
@@ -33709,7 +33991,7 @@
           ]
         }
       ],
-      "sha256": "6155d2db2fdab6945ea2b21f9d79c5eaa63a3f426c0ac7dddce8d24f0f1d9602",
+      "sha256": "5d14708a50a9d753b18be8e9c00078f4a4ec8a95681b892d62b3bf9b07ebaec6",
       "target_membership": [
         "PristonEngine"
       ]
@@ -33824,7 +34106,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "legacy/assets-render-review",
-      "loc": 290,
+      "loc": 287,
       "path": "src/smLib3d/smStgObj.cpp",
       "quoted_includes": [
         {
@@ -33840,7 +34122,7 @@
           ]
         }
       ],
-      "sha256": "98ed691d7acd3cd7cea814775711f3979bc48f4b373a41a3373812aa0f2ffaa7",
+      "sha256": "1ccfaa2d1e14af08f6d4b3ed0d411d3f181cab51ff0576456390564455e6c32b",
       "target_membership": [
         "PristonEngine"
       ]

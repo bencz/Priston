@@ -2,6 +2,10 @@
 #include "render/backends/opengl/OpenGLStageRenderer.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "LocalLightingChecks.h"
+#include "PointShadowReceiverChecks.h"
+#include "EnvironmentLightingChecks.h"
+#include "render/backends/opengl/OpenGLVertexArray.h"
+#include "render/backends/opengl/OpenGLSkinnedGeometry.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -26,6 +30,7 @@ struct Fixture
     OpenGLStageRenderer renderer;
     OpenGLMesh mesh;
     GLuint color = 0, depths[3] = {};
+    GLuint pointAtlas = 0;
     std::vector<WorldBatchState> batches{1};
     std::vector<OpenGLBatchTextureSet> textures{1};
     StageShaderConstants constants{};
@@ -80,6 +85,36 @@ struct Fixture
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,64,64,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
     }
+    void SmoothReceiver(bool smooth)
+    {
+        const auto source = EnvironmentReceiverMesh(smooth);
+        Require(mesh.Upload(&backend, source), "smooth receiver upload failed");
+    }
+    void PointReceiver(const float direction[3])
+    {
+        const auto source = PointShadowReceiverMesh(direction, constants);
+        Require(mesh.Upload(&backend, source), "point receiver upload failed");
+        batches[0].geometry = source.Batches()[0];
+    }
+    void DrawSmoothSkinned()
+    {
+        EnvironmentSkinnedReceiver source;
+        GLuint vertex = 0, index = 0, vao = 0;
+        glGenBuffers(1, &vertex); glGenBuffers(1, &index);
+        glBindBuffer(GL_ARRAY_BUFFER, vertex);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(source.vertices), source.vertices.data(), GL_STATIC_DRAW);
+        // Element-array binding belongs to a VAO in core GL. Allocate storage
+        // through ARRAY_BUFFER; CreateSkinnedVertexArray binds the index target.
+        glBindBuffer(GL_ARRAY_BUFFER, index);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(source.indices), source.indices.data(), GL_STATIC_DRAW);
+        Require(CreateSkinnedVertexArray(vertex, index, &vao), "skinned receiver VAO failed");
+        OpenGLSkinnedGeometry geometry(vao, vertex, index);
+        auto draw = constants;
+        draw.colorAdjustment[0] = draw.colorAdjustment[1] = draw.colorAdjustment[2] = 145;
+        backend.Clear(0, 0, 0, 1);
+        renderer.DrawSkinned(&backend, geometry, batches, source.palette, &source.lighting, 1,
+            draw, {}, source.anchor, false, &textures);
+    }
     void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder,
         float separation = 0.15f)
     {
@@ -112,6 +147,27 @@ struct Fixture
         for(unsigned layer=0;layer<layers;++layer)
         renderer.Draw(&backend,mesh,constants,frameLights,batches,false,&textures);
     }
+    void PointAtlas(unsigned slot, unsigned face)
+    {
+        constexpr unsigned resolution = 8, width = 3 * resolution, height = 2 * resolution;
+        std::vector<float> pixels(width * height * kPointShadowLightCount, 1.0f);
+        for(unsigned y = 0; y < resolution; ++y)
+            for(unsigned x = 0; x < resolution; ++x)
+                pixels[slot * width * height + (face / 3 * resolution + y) * width + face % 3 * resolution + x] = 0;
+        PointAtlasData(resolution, pixels);
+    }
+    void PointAtlasData(unsigned resolution, const std::vector<float>& pixels)
+    {
+        const unsigned width = 3 * resolution, height = 2 * resolution;
+        if(!pointAtlas) glGenTextures(1, &pointAtlas);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, pointAtlas);
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, width, height, kPointShadowLightCount, 0, GL_RED, GL_FLOAT, pixels.data());
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        renderer.SetPointShadowTexture(pointAtlas);
+    }
+    float PointAtlasYSign() const { return 1; }
     std::vector<unsigned char> Pixels()
     {
         std::vector<unsigned char> pixels(width*height*4);
@@ -125,6 +181,7 @@ struct Fixture
     }
     void Shutdown()
     {
+		if(pointAtlas) glDeleteTextures(1, &pointAtlas);
         glDeleteTextures(1,&color); glDeleteTextures(3,depths);
         mesh.Shutdown(); renderer.Shutdown(); backend.Shutdown();
     }
@@ -148,6 +205,10 @@ int main(int argc,char** argv)
     {
         Fixture fixture; fixture.Initialize(window,width,height);
         CheckLocalLighting(fixture);
+        CheckEnvironmentLighting(fixture);
+        CheckPointShadowReceivers(fixture);
+        CheckPointShadowReceiverPlane(fixture);
+        CheckOutdoorLampReceivers(fixture);
         CheckBackFacingCoverage(fixture);
         if(benchmark) Require(fixture.backend.SampleCount()==8,"benchmark requires MSAA 8x");
         // Check slopes and subtexel motion at normal and tiny cascade footprints.

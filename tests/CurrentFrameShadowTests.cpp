@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <stdexcept>
 
 class smCHAR;
@@ -102,6 +104,32 @@ namespace
 		const auto unshadowed = frame(-0.8f, false, false, false);
 		Require(morning != unshadowed && afternoon != unshadowed, "receiver fixture did not render shadows");
 		Require(unshadowed == frame(-0.8f, false, true, true), "post-world draw inherited world shadows");
+		const auto environmentFrame = [&](bool enabled, bool mutateAfterCapture, bool portrait)
+		{
+			Require(renderer.BeginFrame(64, 64, black), "environment frame failed");
+			renderer.SetDirectionalShadowFrame(nullptr);
+			EnvironmentLightingFrame lighting{};
+			lighting.enabled = enabled;
+			lighting.ambient[0] = 0.25f; lighting.ambient[1] = 0.5f; lighting.ambient[2] = 0.75f;
+			renderer.SetEnvironmentLightingFrame(&lighting);
+			renderer.DrawMesh(resource, constants, lights, 0, true);
+			if(mutateAfterCapture) renderer.SetEnvironmentLightingFrame(nullptr);
+			renderer.CompleteWorld();
+			if(portrait)
+			{
+				renderer.DrawMesh(resource, constants, lights, 0, true);
+				renderer.FlushWorld();
+			}
+			Pixels pixels{};
+			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			renderer.EndFrame(64, 64);
+			return pixels;
+		};
+		const auto untinted = environmentFrame(false, false, false);
+		const auto tinted = environmentFrame(true, false, false);
+		Require(tinted != untinted, "environment frame was not applied");
+		Require(tinted == environmentFrame(true, true, false), "environment snapshot followed mutable caller state");
+		Require(untinted == environmentFrame(true, false, true), "portrait inherited world environment lighting");
 		// Actor anchors need not lie inside their geometry (large attachments,
 		// deformed meshes, translated pivots). Missing bounds must fail open.
 		auto actorVertices = mesh.Vertices();
@@ -131,6 +159,101 @@ namespace
 		Require(actorShadow == actorFrame(10000, true),
 			"off-center actor anchor discarded geometry inside the light volume");
 		actor.Shutdown();
+
+		// Nighttime must collect local casters even with the directional source disabled.
+		const auto texturePath = std::filesystem::temp_directory_path() /
+			("priston-point-caster-" + std::to_string(SDL_GetTicks()) + ".bmp");
+		SDL_Surface* white = SDL_CreateRGBSurfaceWithFormat(0, 2, 2, 24, SDL_PIXELFORMAT_RGB24);
+		Require(white != nullptr, "point caster texture allocation failed");
+		SDL_FillRect(white, nullptr, SDL_MapRGBA(white->format, 255, 255, 255, 255));
+		const int saved = SDL_SaveBMP(white, texturePath.string().c_str());
+		SDL_FreeSurface(white);
+		Require(saved == 0, "point caster texture write failed");
+		smTEXTUREHANDLE texture{};
+		std::strncpy(texture.Name, texturePath.string().c_str(), sizeof(texture.Name) - 1);
+		smMATERIAL material{};
+		material.TextureCounter = 1;
+		material.smTexture[0] = &texture;
+		MeshBatch pointBatch{};
+		pointBatch.legacyMaterial = &material;
+		pointBatch.descriptor.textureCount = 1;
+		pointBatch.indexCount = static_cast<unsigned int>(mesh.Indices().size());
+		pointBatch.hasBounds = true;
+		pointBatch.boundsMin[0] = pointBatch.boundsMin[2] = -150;
+		pointBatch.boundsMax[0] = pointBatch.boundsMax[2] = 150;
+		pointBatch.boundsMax[1] = 65;
+		pointBatch.descriptor.cullMode = CullMode::None;
+		StageMesh pointMesh;
+		auto pointVertices = mesh.Vertices();
+		for(auto& vertex : pointVertices)
+		{
+			vertex.uv[0][0] = vertex.x / 300.0f;
+			vertex.uv[0][1] = vertex.z / 300.0f;
+		}
+		auto pointIndices = mesh.Indices();
+		std::vector<MeshBatch> pointBatches{pointBatch};
+		Require(pointMesh.SetData(pointVertices, pointIndices, pointBatches), "point fixture failed");
+		ModernStageResources pointResource;
+		Require(renderer.UploadStageResources(pointResource, pointMesh), "point fixture upload failed");
+		Require(renderer.UpdateStageTextures(pointResource, 0, true), "point fixture texture upload failed");
+		Require(pointResource.BatchTextures()[0].stages[0] != 0, "point fixture has no resident texture");
+		std::filesystem::remove(texturePath);
+		const auto pointFrame = [&](bool shadows, float lightX, bool earlyFlush = false,
+			bool lateDraw = false, bool authored = true, float focusX = 0) {
+			Require(renderer.BeginFrame(64, 64, black), "point frame failed");
+			DirectionalShadowFrame noSun{};
+			renderer.SetDirectionalShadowFrame(&noSun);
+			const POINT3D focus{static_cast<int>(focusX * fONE), 0, 0};
+			renderer.SetPointShadowFocus(shadows ? &focus : nullptr);
+			StageShaderConstants localConstants = constants;
+			for(int channel = 0; channel < 3; ++channel) localConstants.colorAdjustment[channel] = -215;
+			FramePointLights lamps{};
+			lamps.count = 1;
+			lamps.lights[0] = {{lightX, 120, 20, 500}, {180, 80, 20, 0}, authored};
+			renderer.DrawMesh(pointResource, localConstants, lamps, 0, true);
+			if(earlyFlush) renderer.FlushWorld();
+			renderer.CompleteWorld();
+			if(lateDraw)
+			{
+				renderer.DrawMesh(pointResource, localConstants, lamps, 0, true);
+				renderer.FlushWorld();
+			}
+			Pixels pixels{};
+			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			Require(glGetError() == GL_NO_ERROR, "point frame emitted OpenGL error");
+			renderer.EndFrame(64, 64);
+			return pixels;
+		};
+		const auto noLocalShadows = pointFrame(false, -40);
+		const auto localShadows = pointFrame(true, -40);
+		unsigned int darker = 0;
+		unsigned int maximumRed = 0;
+		for(std::size_t i = 0; i < localShadows.size(); i += 4)
+		{
+			maximumRed = std::max(maximumRed, static_cast<unsigned int>(noLocalShadows[i]));
+			if(noLocalShadows[i] > localShadows[i] + 15) ++darker;
+		}
+		Require(maximumRed > 150, "point fixture did not illuminate the receiver");
+		Require(darker > 20, "night lamp produced no geometry shadow");
+		Require(localShadows == pointFrame(true, -40), "point shadow lagged its first frame");
+		Require(localShadows == pointFrame(true, -40, false, false, true, 1800),
+			"still-visible lamp lost its shadow when the player moved away");
+		Require(localShadows != pointFrame(true, 40), "moving local light did not move its shadow");
+		Require(noLocalShadows == pointFrame(false, -40), "disabled local shadows retained stale maps");
+		Require(noLocalShadows == pointFrame(true, -40, false, true), "post-world draw inherited local shadows");
+		// Untyped effects retain radial lighting; authored lamps also apply normal
+		// incidence indoors. Compare identical light types when testing atlas removal.
+		const auto untypedLight = pointFrame(false, -40, false, false, false);
+		Require(untypedLight != noLocalShadows, "authored lamp lost normal incidence");
+		Require(localShadows == pointFrame(true, -40), "reenabled lamp lost its shadow");
+		Require(untypedLight == pointFrame(true, -40, false, false, false),
+			"empty selection retained a shadow slot");
+		const auto unshadowedRight = pointFrame(false, 80);
+		pointFrame(true, -40);
+		Require(unshadowedRight == pointFrame(true, 80, true), "early replay sampled another emitter's shadow map");
+		for(unsigned warmup = 0; warmup < 32; ++warmup) pointFrame(true, 80);
+		Require(unshadowedRight != pointFrame(true, 80), "early replay never completed its pending shadow map");
+		pointResource.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();
 	}
