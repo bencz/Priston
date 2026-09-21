@@ -1,6 +1,713 @@
 # Database & SQL Layer
 
-## Purpose
+## Purpose and active implementation
+
+The active CMake runtime uses the in-tree `Priston::Database` layer with either
+SQLite or PostgreSQL. Backend selection is a build decision,
+`PRISTON_DATABASE_BACKEND=sqlite|postgresql`; the location is a runtime decision,
+`PRISTON_DATABASE`. Accounts, billing state, clan state, item audits and gameplay
+event records use this layer. Character, account-character-list, warehouse and
+mail files remain a separate persistence family.
+
+The CMake source list compiles `src/Server/gameSQL.cpp` as the account/clan
+compatibility facade and `src/Server/database/ServerPersistence.cpp` as the
+legacy-named gameplay API implementation. It does not compile the retained
+`src/Server/DllServer.cpp` billing-DLL implementation. `ServerPersistence.cpp`
+is also linked into the client target; compilation alone is not evidence that
+the client initializes the server database worker.
+
+The detailed original ODBC/DLL contracts are retained in the legacy reference
+below, explicitly separated from this active reference. In particular, the
+old `SQLDATA_BASE`, interpolated account queries, three DLL worker queues,
+and external-DLL login dispatch are **not the current implementation**.
+Do not add an ODBC dependency or load DLLs to implement current account operations.
+
+## Active source ownership
+
+| Source | Responsibility |
+|---|---|
+| `src/Server/database/Database.h`, `Database.cpp` | Backend-independent result/value types, connection contract, transaction lifetime |
+| `src/Server/database/SqliteDatabase.cpp` | SQLite connection, statement validation/binding, result conversion |
+| `src/Server/database/PostgresDatabase.cpp` | libpq connection and extended-query execution |
+| `src/Server/database/AccountRepository.h`, `AccountRepository.cpp` | Account schema/version migration, canonical IDs, account CRUD |
+| `src/Server/database/GameDatabase.h`, `GameDatabase.cpp` | Environment configuration, runtime schema, password hashing/verification, account authentication |
+| `src/Server/database/DatabaseQueue.h`, `DatabaseQueue.cpp` | Single worker, category budgets, completions, shutdown and statistics |
+| `src/Server/database/ServerPersistence.cpp` | Gameplay snapshots, account/item/event operations, main-thread state application |
+| `src/Server/gameSQL.cpp`, `src/Server/Gamesql.h` | `ACCOUNTDB` / `CLANDB` compatibility entry points |
+| `src/Server/DllServer.h`, `src/Server/SqlStructuresh.h` | Retained public event constants, function declarations and item-log input structures |
+| `tools/DatabaseTool.cpp` | Database initialization/status and account administration CLI |
+| `src/persistence/characters/record.cpp` | Separate character/account/warehouse file lifecycle |
+| `tests/DatabaseTests.cpp` | Backend, schema, repository and worker boundary tests |
+
+## Connection configuration and lifetime
+
+`OpenGameDatabase()` reads `PRISTON_DATABASE` on each call. Empty/unset selects
+`priston.sqlite3` for SQLite, relative to the process working directory, not the
+executable or repository root. For PostgreSQL it passes the location to libpq as
+an expandable database/connection string; an empty value leaves libpq defaults
+in effect. The schema initializer does not import SQL Server MDF data.
+
+| Backend | Connection initialization | Failure/ownership behavior |
+|---|---|---|
+| SQLite | Read/write + create + `SQLITE_OPEN_NOMUTEX`; extended errors; busy timeout 5000 ms; requests foreign keys ON, WAL journal, synchronous FULL | One owning thread per connection. Constructor errors throw `Database::Error`; RAII closes the handle. `:memory:` opens an independent in-memory database per connection, so it is not a shared runtime store across login and worker connections. PRAGMA execution is checked, but the requested journal mode is not separately asserted against the returned mode. |
+| PostgreSQL | `PQconnectdbParams` with default `connect_timeout=5`, caller connection options may override; client encoding UTF8 | Uses libpq connection status and result status, raising `Database::Error`. The five-second setting concerns establishment, not a general statement timeout. RAII calls `PQfinish`. |
+
+A connection is non-copyable. The interface does not enforce thread ownership
+with runtime thread IDs; callers must honor it. The queue creates and uses its
+connection on its worker thread. Synchronous account and product operations
+open separate connections. Therefore it is inaccurate to say that every database
+operation is queued, or that all database access shares one global transaction.
+
+`ODBC_CONFIG` still exists because the configuration parser accepts old keys.
+Its fields do not select the backend, database location, or active account
+password. `ACCOUNTDB::Initialize(serverName, databaseName)` and the clan
+equivalent ignore those legacy string arguments and call a `std::call_once`
+initializer for the new schemas. `ACCOUNTDB::LogOn` rejects null pointers with
+-1 and delegates to `AuthenticateGameAccount(..., true)`.
+
+## SQL API: parameters, results and errors
+
+`Value = std::optional<std::string>`, `Parameters = std::vector<Value>`.
+`std::nullopt` is SQL NULL; an empty string is a non-null empty text value.
+The API contract is UTF-8 text without embedded NULs. `ValidateText()` actually
+checks embedded NULs only; it is not a UTF-8 validator. Binary data needs a
+separate representation rather than insertion of raw NUL-containing strings.
+
+`Execute(sql, parameters)` accepts one SQL statement with `$1, $2, ...`
+placeholders. Supply values separately; never concatenate user input into SQL
+or allow it to supply identifiers. SQLite rejects additional prepared statements
+before executing the first, verifies parameter count, and binds each index by
+its **name**, so `$2` appearing before `$1` has the same meaning as in libpq.
+The SQLite path rejects gaps or other placeholder naming forms. PostgreSQL uses
+`PQexecParams`, whose extended-query execution likewise disallows multiple
+commands in one call. Backend exceptions are not converted into an empty result.
+
+| Result member | Meaning |
+|---|---|
+| `columns` | Ordered column names from the statement |
+| `rows` | Ordered rows, each containing optional text values; numerical SQL values are returned as strings |
+| `affectedRows` | SQLite reports `sqlite3_changes64` when total changes moved; PostgreSQL reads command tuple count only for `PGRES_COMMAND_OK`. Do not assume a PostgreSQL `RETURNING` tuple result populates this member. |
+
+SQLite materializes all rows while stepping to DONE; PostgreSQL materializes the
+libpq result. Neither API exposes a streaming cursor or an application row-count
+cap. Repository integer parsing requires a complete, valid signed decimal value;
+a missing/null required field or malformed integer raises an error.
+
+### Transaction state machine
+
+1. Construct `Transaction(connection)`: reject an existing transaction; execute
+   BEGIN. The referenced connection must outlive the transaction.
+2. Perform statements on that same connection.
+3. `Commit()` rejects a second commit, an inactive transaction, or a failed
+   backend transaction; otherwise execute COMMIT and mark committed.
+4. Destruction without successful commit attempts ROLLBACK. Rollback exceptions
+   are swallowed to preserve the original exception.
+
+SQLite normally permits a transaction to continue after a statement error;
+its `TransactionFailed()` returns false, while `InTransaction()` detects
+backend auto-rollback. PostgreSQL reports failed-transaction state using
+`PQTRANS_INERROR`. Do not assume these backends make identical promises after
+an error, or that multiple successful standalone Execute calls are atomic.
+Nested transactions/savepoints are not implemented by this wrapper.
+
+## Accounts and credentials
+
+### Account identity and repository operations
+
+Every repository account lookup/update/create canonicalizes the ID: reject NUL,
+require 1–32 **bytes**, and lowercase ASCII A–Z only. There is no Unicode
+normalization or full Unicode case folding. IDs with quotes are parameter values,
+not SQL fragments. Validation does not define an alphanumeric-only alphabet.
+
+| Operation | Result and side effects |
+|---|---|
+| `Create(Account)` | Requires nonempty encoded hash; inserts all supplied timestamps/statuses. Duplicate key is a backend error, not an implicit overwrite. |
+| `Find(id)` | Returns no value if absent; otherwise requires seven result columns and parses timestamps. |
+| `SetPasswordHash(id, hash, updatedAt)` | Requires nonempty hash; updates hash and updated_at; true only for one affected row. Does not verify the hash format itself. |
+| `SetEnabled(id, enabled, updatedAt)` | Changes enabled + updated_at; true for one affected row. |
+| `SetBlocked(id, blocked[, updatedAt])` | Changes blocked + updated_at; overload without timestamp uses current epoch seconds. |
+| `RecordLogin(id, loginAt)` | Updates last_login_at only, not updated_at; true for one affected row. |
+
+### Password representation
+
+The game authentication layer writes this exact ASCII representation:
+
+```text
+pt-pbkdf2-sha256$600000$<32 lowercase hexadecimal salt characters>$<64 lowercase hexadecimal key characters>
+```
+
+The salt is 16 random bytes, the derived key is 32 bytes, and the writer uses
+600,000 PBKDF2-HMAC-SHA256 iterations through the platform crypto API.
+`HashGamePassword` accepts passwords of 1–255 bytes, not character count.
+Hash output is salted independently for each call. The repository stores the
+encoded string and does not compare plaintext passwords.
+
+The verifier requires the exact prefix, two following separators, a fully
+parsed unsigned decimal iteration count in [100000, 2000000], exactly 32 salt
+hex characters, and exactly 64 derived-key hex characters. Its hex decoder
+accepts 0–9 and lowercase a–f only. The recomputed key is compared by accumulating
+all byte differences. An old-format plaintext value, unsupported prefix,
+uppercase hex, invalid count, or malformed length fails verification.
+Successful verification does not automatically rewrite hashes to the writer's
+current iteration count.
+
+### Authentication outcomes
+
+`AuthenticateGameAccount(id, password, requireEnabled)` returns:
+
+| Result | Meaning |
+|---|---|
+| 1 | Account exists, password verified, not blocked, enabled if required; records last_login_at using epoch seconds |
+| -1 | Empty/over-32-byte ID or account not found |
+| -2 | Password over 255 bytes or hash/password verification failure |
+| -3 | Correct credentials but blocked, or disabled when requireEnabled is true |
+| Exception | Database connection/schema/query failure, invalid text, malformed stored timestamps, or crypto failure |
+
+The status check follows password verification. Disabling does not reject
+callers that deliberately pass `requireEnabled=false`; blocking always rejects.
+The active `ACCOUNTDB` facade passes true. A verification call is therefore
+not read-only: a successful call writes last_login_at. Missing schema does not
+mean missing account; database errors remain errors.
+
+## Schema versions and migration
+
+`priston_schema(component VARCHAR(32) PRIMARY KEY, version INTEGER NOT NULL)`
+tracks components independently:
+
+| Component | Current version | Initialization/migration |
+|---|---|---|
+| accounts | 2 | Fresh accounts table + version 2; version 1 adds created_at/updated_at with default 0 and nullable last_login_at, then updates to 2; other versions throw |
+| server_runtime | 2 | Creates runtime tables if absent; inserts version 1 if missing; version 1 rebuilds character_events with experience TEXT using CAST, then records 2; versions other than 1/2 throw |
+
+Each initializer uses its own transaction. `InitializeGameDatabase()` runs the
+account initializer and then the runtime initializer; these are two commits,
+not one transaction covering both components. The runtime migration renames the
+old character_events table to character_events_v1, recreates the table, copies
+the explicit columns, drops the temporary table and updates the version inside
+its transaction. The decimal-text experience column preserves the entire
+unsigned 64-bit range; interpreting it through a signed BIGINT would lose values.
+
+CREATE TABLE IF NOT EXISTS plus a recognized version is not a full schema
+integrity check: it does not compare every existing column/index with expected
+DDL or repair arbitrary manual changes. The schema has no declared foreign keys
+between accounts, sessions, audits and clan tables; enabling SQLite foreign-key
+enforcement does not invent those relationships.
+
+### Accounts table
+
+| Column | SQL type and constraints | Meaning |
+|---|---|---|
+| account_id | VARCHAR(32), primary key | Canonical account identity |
+| password_hash | TEXT NOT NULL | Encoded salted password verifier |
+| enabled | INTEGER NOT NULL DEFAULT 1, CHECK IN (0,1) | Admission flag when enabled status is required |
+| blocked | INTEGER NOT NULL DEFAULT 0, CHECK IN (0,1) | Unconditional account block |
+| created_at | BIGINT NOT NULL | Epoch seconds supplied by creator; 0 for migrated v1 rows |
+| updated_at | BIGINT NOT NULL | Last repository password/status change time |
+| last_login_at | BIGINT NULL | Last successfully authenticated login |
+
+`accounts_status_idx` indexes (enabled, blocked). Length constraints are partly
+application contracts: SQLite does not make VARCHAR(32) a universal 32-byte
+validation rule. Use repository checks, not an assumption about DDL spelling.
+
+### Runtime table field contracts
+
+The following tables list every declared runtime column in source order.
+Unless explicitly marked nullable, columns are NOT NULL; primary-key columns
+follow the backend's primary-key rules. `occurred_at`, `issued_at`,
+`updated_at`, `expires_at` and `disuse_at` store epoch seconds at the
+gameplay boundary; duration/played/measured fields store seconds.
+`VARCHAR(n)` sizes describe SQL declarations, not a C buffer including a NUL.
+Game snapshots often originate in fixed-size legacy character buffers.
+
+
+#### `character_events`
+
+Character/session audit rows; experience is unsigned decimal text, not a signed SQL integer.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `event_code` | `INTEGER NOT NULL` |
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `ip` | `VARCHAR(45) NOT NULL` |
+| `product_code` | `VARCHAR(16) NOT NULL` |
+| `race_name` | `VARCHAR(16) NOT NULL` |
+| `job_code` | `INTEGER NOT NULL` |
+| `occupation` | `INTEGER NOT NULL` |
+| `experience` | `TEXT NOT NULL` |
+| `level` | `INTEGER NOT NULL` |
+| `money` | `BIGINT NOT NULL` |
+| `guid` | `VARCHAR(128) NOT NULL` |
+| `block_seconds` | `INTEGER NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `billing_products`
+
+Product catalog queried by product code; enabled products are required by bSql_GetGPCode.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `product_code` | `VARCHAR(16) PRIMARY KEY` |
+| `product_type` | `INTEGER NOT NULL` |
+| `duration_seconds` | `BIGINT NOT NULL DEFAULT 0` |
+| `expires_at` | `BIGINT NOT NULL DEFAULT 0` |
+| `enabled` | `INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1))` |
+
+#### `billing_reservations`
+
+Pending product reservations; consumed=0 selects available reservations.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `reservation_no` | `INTEGER PRIMARY KEY` |
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `product_code` | `VARCHAR(16) NOT NULL` |
+| `guid` | `VARCHAR(128) NOT NULL` |
+| `duration_seconds` | `BIGINT NOT NULL DEFAULT 0` |
+| `expires_at` | `BIGINT NOT NULL DEFAULT 0` |
+| `consumed` | `INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1))` |
+
+#### `billing_sessions`
+
+One persisted billing/session state per canonical account; startup clears connected only for the current server name.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) PRIMARY KEY` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `ip` | `VARCHAR(45) NOT NULL` |
+| `product_code` | `VARCHAR(16) NOT NULL` |
+| `guid` | `VARCHAR(128) NOT NULL` |
+| `reservation_no` | `INTEGER NOT NULL DEFAULT 0` |
+| `disuse_at` | `BIGINT NOT NULL DEFAULT 0` |
+| `use_period_seconds` | `BIGINT NOT NULL DEFAULT 0` |
+| `connected` | `INTEGER NOT NULL DEFAULT 0 CHECK (connected IN (0, 1))` |
+| `server_name` | `VARCHAR(64) NOT NULL` |
+| `updated_at` | `BIGINT NOT NULL` |
+
+#### `experience_time`
+
+Played seconds per account/character pair; gameplay converts loaded seconds to milliseconds.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `played_seconds` | `BIGINT NOT NULL DEFAULT 0` |
+| `PRIMARY` | `KEY (account_id, character_name)` |
+
+#### `clan_tickets`
+
+One current clan ticket per account; ticket generation produces 1–999 without a global uniqueness guarantee.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) PRIMARY KEY` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `ip` | `VARCHAR(45) NOT NULL` |
+| `ticket_no` | `INTEGER NOT NULL` |
+| `job_code` | `INTEGER NOT NULL` |
+| `level` | `INTEGER NOT NULL` |
+| `issued_at` | `BIGINT NOT NULL` |
+
+#### `clan_members`
+
+Clan mark and accumulated points per account/character pair.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `clan_mark` | `BIGINT NOT NULL DEFAULT 0` |
+| `points` | `BIGINT NOT NULL DEFAULT 0` |
+| `PRIMARY` | `KEY (account_id, character_name)` |
+
+#### `star_points`
+
+Nonnegative account balance; updates and their audit entries are transactional.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) PRIMARY KEY` |
+| `balance` | `BIGINT NOT NULL DEFAULT 0 CHECK (balance >= 0)` |
+
+#### `star_point_events`
+
+History of positive star-point additions with source, class and level.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `points` | `INTEGER NOT NULL` |
+| `source` | `INTEGER NOT NULL` |
+| `job_code` | `INTEGER NOT NULL` |
+| `level` | `INTEGER NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `clan_funds`
+
+Nonnegative balance per fund kind and clan.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `kind` | `INTEGER NOT NULL` |
+| `clan_code` | `BIGINT NOT NULL` |
+| `balance` | `BIGINT NOT NULL DEFAULT 0 CHECK (balance >= 0)` |
+| `PRIMARY` | `KEY (kind, clan_code)` |
+
+#### `clan_fund_events`
+
+Fund mutation audit, signed amount and resulting balance.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `kind` | `INTEGER NOT NULL` |
+| `clan_code` | `BIGINT NOT NULL` |
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `amount` | `BIGINT NOT NULL` |
+| `balance` | `BIGINT NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `contribution_events`
+
+Positive contributions submitted through bSql_GiveMoney.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `amount` | `BIGINT NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `sod_events`
+
+SoD result snapshots, including score/kills/population/reservation identifiers.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `product_code` | `VARCHAR(16) NOT NULL` |
+| `ip` | `VARCHAR(45) NOT NULL` |
+| `job_code` | `INTEGER NOT NULL` |
+| `score` | `INTEGER NOT NULL` |
+| `kills` | `INTEGER NOT NULL` |
+| `level` | `INTEGER NOT NULL` |
+| `total_score` | `INTEGER NOT NULL` |
+| `total_users` | `INTEGER NOT NULL` |
+| `successful_users` | `INTEGER NOT NULL` |
+| `reservation_no` | `INTEGER NOT NULL` |
+| `sod_code` | `INTEGER NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `event_entries`
+
+Deduplicated event entry per account, character and event.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `event_code` | `INTEGER NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+| `PRIMARY` | `KEY (account_id, character_name, event_code)` |
+
+#### `poll_responses`
+
+One response per account/poll; API accepts 0–10 answers and uses zero answers as a lookup.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `poll_code` | `INTEGER NOT NULL` |
+| `answer_count` | `INTEGER NOT NULL` |
+| `answer_0` | `INTEGER` |
+| `answer_1` | `INTEGER` |
+| `answer_2` | `INTEGER` |
+| `answer_3` | `INTEGER` |
+| `answer_4` | `INTEGER` |
+| `answer_5` | `INTEGER` |
+| `answer_6` | `INTEGER` |
+| `answer_7` | `INTEGER` |
+| `answer_8` | `INTEGER` |
+| `answer_9` | `INTEGER` |
+| `occurred_at` | `BIGINT NOT NULL` |
+| `PRIMARY` | `KEY (account_id, poll_code)` |
+
+#### `currency_events`
+
+Currency/tax snapshots; taxed craft/aging/shop/potion amounts and untaxed force/warp/skill amounts.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `master_clan` | `BIGINT NOT NULL` |
+| `craft` | `BIGINT NOT NULL` |
+| `aging` | `BIGINT NOT NULL` |
+| `shop` | `BIGINT NOT NULL` |
+| `potion_0` | `BIGINT NOT NULL` |
+| `potion_1` | `BIGINT NOT NULL` |
+| `potion_2` | `BIGINT NOT NULL` |
+| `force_orb` | `BIGINT NOT NULL` |
+| `warp` | `BIGINT NOT NULL` |
+| `skill` | `BIGINT NOT NULL` |
+| `total` | `BIGINT NOT NULL` |
+| `tax` | `INTEGER NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `server_lifecycle`
+
+Server-name scoped started/down/stopped events.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `server_name` | `VARCHAR(64) NOT NULL` |
+| `state` | `VARCHAR(16) NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `pcbang_usage`
+
+Per-IP snapshots; address-only submissions use measured_seconds=0, timed submissions use 120.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `server_name` | `VARCHAR(64) NOT NULL` |
+| `measured_seconds` | `INTEGER NOT NULL` |
+| `ip_value` | `BIGINT NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `item_log_headers`
+
+One transactional audit header for a single/trade/gift item submission.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `log_token` | `VARCHAR(64) PRIMARY KEY` |
+| `log_type` | `INTEGER NOT NULL` |
+| `account_id` | `VARCHAR(32) NOT NULL` |
+| `character_name` | `VARCHAR(32) NOT NULL` |
+| `ip_value` | `BIGINT NOT NULL` |
+| `flag` | `INTEGER NOT NULL` |
+| `peer_account_id` | `VARCHAR(32) NOT NULL` |
+| `peer_character_name` | `VARCHAR(32) NOT NULL` |
+| `peer_ip_value` | `BIGINT NOT NULL` |
+| `money` | `BIGINT NOT NULL` |
+| `gift_no` | `INTEGER NOT NULL` |
+| `telephone` | `VARCHAR(16) NOT NULL` |
+| `item_count` | `INTEGER NOT NULL` |
+| `occurred_at` | `BIGINT NOT NULL` |
+
+#### `item_log_entries`
+
+Indexed item code/head/checksum values belonging to an audit token; no foreign key is declared.
+
+| Column or table constraint | Declaration |
+|---|---|
+| `log_token` | `VARCHAR(64) NOT NULL` |
+| `item_index` | `INTEGER NOT NULL` |
+| `item_code` | `BIGINT NOT NULL` |
+| `item_head` | `BIGINT NOT NULL` |
+| `item_checksum` | `BIGINT NOT NULL` |
+| `PRIMARY` | `KEY (log_token, item_index)` |
+
+
+## Database worker and completion lifecycle
+
+`InitLogSql()` initializes both schemas, transactionally marks billing sessions
+owned by the configured server name disconnected and inserts a started event,
+then constructs a DatabaseQueue. It sets `UseDLL_Code=LOAD_DLL_SQL`,
+`UseDLL_Expined=FALSE`, and `Server_SqlReady=TRUE` after worker construction.
+These names preserve the gameplay interface; LOAD_DLL_SQL does **not** mean
+SQL.DLL was loaded. Repeated InitLogSql while a queue exists returns true.
+
+DatabaseQueue contains one FIFO request deque, one completion deque and **one
+worker/connection**, not one worker per category:
+
+| WorkClass | Runtime pending limit | Typical work |
+|---|---:|---|
+| Account | 1023 | Character/session events, logout, reservation/time queries, PC-bang and server lifecycle |
+| Item | 1024 (`LOG_ITEM_QUE_MAX`) | Parsed item audit header + entries |
+| Event | 256 (`LOG_EVENT_QUE_MAX`) | Clan, stars, SoD, poll, contribution, currency |
+
+Construction rejects an empty factory or a zero category limit. It waits for
+the worker's factory result before returning; a failed/null connection is
+propagated to the constructor's caller, and the failed worker is joined.
+The factory does not run on the submitting/game thread.
+
+Submit copies/moves a work callback, operation label and optional completion
+under the queue mutex. It rejects invalid categories/empty work with an
+exception; stopping or a full category budget returns false and increments
+rejected. A successful return means accepted, not committed. The worker
+executes requests in FIFO order, outside the queue lock, using its connection.
+There is no durable job journal, retry policy, priority scheduling or automatic
+connection replacement.
+
+A work callback must finish outside a transaction. Leaving an open transaction
+is reported as a failed operation. Exceptions are captured, partial result is
+discarded, and an open transaction is rolled back where possible; the error is
+logged with the operation label. Standalone statements already committed before
+a later failure are not automatically reversed. The worker continues using the
+same connection, so unrecoverable backend failures are not repaired implicitly.
+
+### Pending counts, results and callbacks
+
+A request without a completion leaves pending when SQL execution finishes.
+A request with a completion remains pending until DispatchCompletions drains
+it. Thus the category budget includes queued work, executing work, and completed
+work whose callback has not yet been dispatched. A stalled game loop can exhaust
+a category even when its SQL deque has emptied.
+
+DispatchCompletions swaps the completed deque into a local batch, decrements
+its pending counts under lock, then invokes callbacks outside the lock on the
+calling thread. The server loop calls `DispatchLogSqlCompletions()`; database
+worker code must not mutate live players. A callback receives a pointer to a
+Result on success or null plus error text on failure; the pointer is only valid
+during that callback. Callback exceptions are logged and do not stop other
+callbacks in the batch.
+
+Player-affecting callbacks capture a PlayerReference containing the original
+slot pointer and dwConnectCount. Resolve scans the current rsPlayInfo array and
+requires that exact slot, an active socket, and the same connection generation.
+Work callbacks use copied PlayerSnapshot strings/numbers; stale completion
+targets are ignored. This guards slot reuse, not an atomic transaction between
+the database and the player's later in-memory state.
+
+Stop rejects new submissions, wakes the worker, drains already accepted work,
+and joins. It does not itself execute completion handlers. CloseLogSql calls
+Stop, DispatchCompletions, then destroys the queue and clears readiness.
+Game/session state must remain alive through completion dispatch. Destroying a
+queue alone drains SQL but does not guarantee application callbacks are delivered.
+
+### Statistics
+
+| Field | Definition |
+|---|---|
+| pending | Accepted work not yet released under the callback rules above |
+| rejected | Submissions rejected for full budget or stopping |
+| completed | Executed requests, including failed SQL operations |
+| failed | Executed requests with no successful result |
+| totalMicroseconds / maxMicroseconds | Worker execution/error-cleanup duration; not queue wait or callback duration |
+
+The legacy b_SqlGet*QueSize wrappers report pending, and *LossCount reports
+rejected, not failed. b_SqlGetQueProcessTime reads Account statistics only,
+converts microseconds to milliseconds, clamps DWORD outputs, and returns its
+completed count. Callback failures do not retroactively change SQL failed counts.
+
+## Gameplay operation contracts
+
+| API | Input validation / database mutation | Completion behavior |
+|---|---|---|
+| RecordLogSql / RecordGameLogSql | Copy bounded text and insert character_events; game logout also clears connected | No live-player mutation; returned acceptance is not SQL success |
+| bSql_Logout | Canonical account, copied state; upsert disconnected billing session; maintain pendingLogouts reference count | Completion decrements count even on SQL error; rejected submission decrements immediately |
+| bSql_GetQueLogOut | Mutex-protected canonical-account membership lookup | Indicates pending logout completion, not confirmed persisted state |
+| bSql_GetGPCode | Synchronous lookup of enabled billing_products; missing/empty product gives -1 | Optionally writes product type as decimal into a caller buffer expected to hold 16 bytes |
+| bClan_GetTicket | Platform random uint32 modulo 999, plus 1 | Returns 1–999; not a uniqueness reservation or authentication token |
+| bClan_UserTicket | Requires player and positive ticket; delete or upsert by canonical account | No completion mutation |
+| bClan_InsertPoint | Requires player; upsert/add points and update clan mark | No nonnegative-points invariant is imposed by this API |
+| bClan_GetClanMarkCode | Copies player identity; queries clan_members | Sets check time at submission; callback receives mark or -1 for missing/error if session still resolves |
+| bSql_SODRecord | Copies result fields into sod_events | No scoring recalculation here |
+| bSql_StarPoint | Reject negative points; transaction ensures account balance exists, adds/logs positive amount, reads balance | Sends STARPOINT only on successful result and valid session |
+| bSql_GiveMoney | Requires player and strictly positive amount; inserts contribution_events | This function records the contribution; it does not itself debit player money |
+| bSql_ClanMoney | Require player, clan!=0, cash>=0, cashFlag 0..2; 0=query, 1=withdraw, 2=deposit; transaction updates balance and audit | On success adds/subtracts player money and sends CLANMONEY; insufficient withdrawal balance throws and rolls back |
+| bSql_PollRecord | Require count 0..10 and data for positive count; 0=query, otherwise insert once per account/poll | Query sends polling availability; positive insertion does not overwrite an existing answer |
+| bSql_EventJoin | Insert fixed GAMELOG_SQL_EVENTJOIN entry with conflict-ignore | Duplicate registration is not duplicated |
+| bSql_RecordCurrency | Copy currency counters and tax; skip zero total; insert snapshot | Subtract captured counters only on successful completion, preserving increments accumulated since capture |
+| b_IPRecord / b_IPRecordTime | Require 0..1024 addresses; copy values; transaction inserts each address | Measured seconds are 0 / 120 respectively |
+| bSql_ServerDown / bSql_ServerExit | Down inserts event; exit transaction disconnects sessions owned by server and inserts stopped | Queued success requires normal drain to reach the database |
+
+Occupation mapping in the active implementation is shared by both event
+writers: jobs 1..10 map to 2,1,4,3,7,6,5,8,5,5. Jobs 9/10 no longer use
+different mappings between the two functions. Race is Tempskron for job<=4
+or job==9, otherwise Moryon. Unsupported job values map occupation to zero;
+this function does not validate class legitimacy.
+
+### Item audit boundary and atomicity
+
+b_PushLogItemQue parses/copies the input before queueing:
+
+- Type 1: LogITEM. Require total supplied size equal to
+  `sizeof(LogITEM) - 32*sizeof(_LogITEM) + ItemCount*sizeof(_LogITEM)`;
+  ItemCount must be 0..32 and the embedded size must match.
+- Type 2: LogITEM_TRADE, with the analogous header/count calculation and checks.
+- Type 3: require exactly sizeof(LogGiftITEM) and matching embedded size;
+  capture its single Gitem.
+- Null data, non-positive size, size greater than sizeof(LogITEM_TRADE), unknown
+  type, and mismatched counts/sizes return false without enqueueing.
+
+These sizes are **native ABI sizes for an in-process input**, not a portable
+disk/wire record definition. The retained structures use native long for IP,
+TIP and GNo; long is four bytes on Windows but can be eight on other platforms.
+The parser copies into zero-initialized local objects and then into value-owned
+strings/item vectors. Do not construct these buffers by assuming one platform's
+offsets on every target.
+
+The worker transaction inserts item_log_headers and every item_log_entries row
+together. Item code/head/checksum values are stored as decimal BIGINT parameters.
+The audit token is epoch-seconds plus a process-local atomic sequence separated
+by a hyphen; it is not a distributed unique ID. Multiple server processes using
+one database can collide on this primary key if they generate the same pair,
+causing failure/rollback rather than a silent overwrite.
+
+## Administration tool and operating limitations
+
+The executable exposes:
+
+```text
+PristonDatabaseTool init
+PristonDatabaseTool check
+PristonDatabaseTool account create <account-id>
+PristonDatabaseTool account password <account-id>
+PristonDatabaseTool account verify <account-id>
+PristonDatabaseTool account enable|disable|block|unblock <account-id>
+```
+
+Create/password/verify read one password line from standard input, not argv.
+The program does not disable console echo itself. It returns 0 on success,
+1 on caught operation failure, and 2 on usage error. Account operations call
+InitializeGameDatabase before dispatch; even an unsupported account operation
+with the expected argument count may initialize/migrate before returning usage.
+
+**Current source inconsistency:** CheckSchema in tools/DatabaseTool.cpp expects
+accounts version 2 but server_runtime version **1**, while the initializer
+produces runtime version **2**. Therefore init can successfully commit both
+schemas and then return exit 1 from its stale readiness check; check likewise
+rejects a current runtime schema. Account subcommands initialize but do not
+invoke that stale CheckSchema helper. Do not downgrade a database to satisfy
+the CLI check or document that check as proof of schema health.
+
+The active database and the binary character/warehouse files are not protected
+by a distributed transaction. A queued SQL audit can fail independently of a
+successful character-file save. Server startup reconciliation only clears
+sessions with the same server_name; changing that name changes the scope.
+Queue completion/session-generation checks prevent stale player writes but do
+not guarantee compensation for a DB update whose original player disconnected.
+
+Character record layout, pointer-hole conversion, compression, fragment
+reassembly and save durability are documented in
+[record-replay.md](../systems/record-replay.md). SQL migrations do not migrate
+those binary files. See [build configuration](../architecture/01-build-and-project-structure.md)
+for backend selection and tool targets.
+
+---
+
+## Legacy ODBC and external-DLL reference — not the active runtime
+
+The remaining sections preserve the historical schemas, structs, exports,
+event-code mappings and original flow explanations. Their present-tense
+descriptions apply **only to that legacy design**, not the CMake runtime
+documented above. DllServer.cpp remains in the tree but is excluded from active
+target source lists. The old SQLDATA_BASE/ACCOUNTDB/CLANDB ODBC implementation
+described here has been replaced in gameSQL.cpp/Gamesql.h; its original line
+references are historical evidence, not navigation to current code.
+
+The original file-persistence discussion also predates the explicit character
+record codec. Its native-structure fwrite examples must not be used to produce
+current character saves. The canonical byte-level and current API contracts are
+in [record-replay.md](../systems/record-replay.md).
+
+### Historical purpose
 
 The Priston Tale (Classic) server uses **two completely separate persistence mechanisms** that are
 frequently confused:
@@ -20,7 +727,7 @@ I/O from the game loop, and the connection-lifetime model.
 
 ---
 
-## Key Files
+### Key Files
 
 | Path | Role |
 |------|------|
@@ -43,7 +750,7 @@ I/O from the game loop, and the connection-lifetime model.
 
 ---
 
-## SQL Server Databases
+### SQL Server Databases
 
 All `.mdf` files are present in `bin/Database/DATA/`. Both `SodDb` and `SoD2DB` exist as separate files.
 
@@ -64,7 +771,7 @@ All `.mdf` files are present in `bin/Database/DATA/`. Both `SodDb` and `SoD2DB` 
 
 ---
 
-## Classes and Structs
+### Classes and Structs
 
 ### `SQLDATA_BASE` (`src/server/Gamesql.h:17`)
 
@@ -325,7 +1032,7 @@ struct POLL {
 
 ---
 
-## Event Codes (Queue Message Types)
+### Event Codes (Queue Message Types)
 
 All defined in `src/server/DllServer.h`:
 
@@ -359,7 +1066,7 @@ All defined in `src/server/DllServer.h`:
 
 ---
 
-## Async Threading Architecture
+### Async Threading Architecture
 
 The server uses **three dedicated I/O worker threads**, all suspended when idle (`SuspendThread`/`ResumeThread`). The game loop never blocks on SQL.
 
@@ -392,7 +1099,7 @@ The server uses **three dedicated I/O worker threads**, all suspended when idle 
 
 ---
 
-## Login / Authentication Data Flow
+### Login / Authentication Data Flow
 
 ```
 CLIENT sends login packet
@@ -426,7 +1133,7 @@ and the last receive was > 60 seconds ago, the old session is `DisconnectUser()`
 
 ---
 
-## Logout / Character Save Data Flow
+### Logout / Character Save Data Flow
 
 ```
 Player disconnects or sends logout
@@ -451,7 +1158,7 @@ Billing async thread processes `LOG_SQL_LOGOUT` → `SQLLogoutProcess(ID, charna
 
 ---
 
-## File-Based Character Persistence (`src/shared/record.cpp`)
+### File-Based Character Persistence (`src/shared/record.cpp`)
 
 **This is entirely separate from SQL.** No SQL calls. No ODBC.
 
@@ -586,7 +1293,7 @@ The thread is created in `rsInitDataBase()` (`record.cpp:4604`) and runs forever
 
 ---
 
-## ORM/DLL Abstraction Pattern
+### ORM/DLL Abstraction Pattern
 
 The codebase uses a two-tier abstraction for billing functions:
 
@@ -598,7 +1305,7 @@ The codebase uses a two-tier abstraction for billing functions:
 
 ---
 
-## Billing Log File (Flat File)
+### Billing Log File (Flat File)
 
 `Record_BillingLogFile()` (`src/server/OnSever.cpp:29403`) writes a supplemental flat text log:
 
@@ -608,7 +1315,7 @@ The codebase uses a two-tier abstraction for billing functions:
 
 ---
 
-## Occupation / JOB_CODE Mapping for Billing DLL
+### Occupation / JOB_CODE Mapping for Billing DLL
 
 `RecordLogSql()` (`DllServer.cpp:1088`) and `RecordGameLogSql()` (`DllServer.cpp:1186`) both map
 game `JOB_CODE` (1–10) to a string (`szOccupation`) and a numeric code (`Occupation`) for the billing DLL.
@@ -632,7 +1339,7 @@ This is consistent across both functions.
 
 ---
 
-## Non-Obvious Conventions & Gotchas
+### Non-Obvious Conventions & Gotchas
 
 1. **Per-query ODBC connections**: `SQLDATA_BASE::Start_ODBC()` / `End_ODBC()` are called for every single query in the built-in path. There is no connection pooling. Concurrent calls would race on the shared `stmt_hdl` — protected by `cSqlSection` critical section in `DllServer.cpp`.
 
@@ -660,7 +1367,7 @@ This is consistent across both functions.
 
 ---
 
-## Client vs. Server (`#ifdef _W_SERVER`)
+### Client vs. Server (`#ifdef _W_SERVER`)
 
 - All of `SQLDATA_BASE`, `ACCOUNTDB`, `CLANDB` class bodies and the DLL loading code in `DllServer.cpp` are guarded by `#ifdef _W_SERVER`.
 - The client build compiles stub implementations of all `bSql_*`, `bClan_*`, `b_IPRecord*`, `b_PushLogItemQue`, `b_PushLogEventQue` functions that immediately return `TRUE`. (`DllServer.cpp:2659–2888`).
@@ -669,10 +1376,10 @@ This is consistent across both functions.
 
 ---
 
-## Open Questions (Unresolved)
+### Open Questions (Unresolved)
 
 - **`SodDb` vs `SoD2DB` distinction**: Resolved — see `SodDb` row in the database table and the D10 note above.
-- **`SQL.DLL` and `Clan.DLL` source absent — schemas inferred from `GetProcAddress` imports only.**  
+- **`SQL.DLL` and `Clan.DLL` source absent — schemas inferred from `GetProcAddress` imports only.**
   Source for `SQL.DLL` and `Clan.DLL` is confirmed absent from the repository (no `.cpp`/`.h` file defines any of the imported function names).  The best available evidence is the complete list of `GetProcAddress` calls in `src/server/DllServer.cpp:347–421`:
 
   **`Clan.DLL`** (`LoadLibrary("Clan")`, `DllServer.cpp:350`):
@@ -730,7 +1437,7 @@ This is consistent across both functions.
 
 ---
 
-## Cross-References
+### Cross-References
 
 - [`../web/webserver-billing.md`](../web/webserver-billing.md) — PHP clan endpoints, `ISAOCHECK` HTTP client, `ClanDB`/`SodDb` usage from PHP, `PTClassPortal`, registry keys for external DLL credentials.
 - [`../../docs/gameplay/character-system.md`](../../docs/gameplay/character-system.md) — `smCHAR_INFO` structure that is the main payload in `TRANS_RECORD_DATA`.

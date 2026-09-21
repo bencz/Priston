@@ -12,8 +12,9 @@ files:
 
 The `.inx` is the compiled cache; the engine checks for it first.  If the `.inx` is absent
 or has the wrong size the engine falls back to re-parsing the `.ini` (which in turn may need
-to re-parse the `.ase` and regenerate `.smd`/`.smb` files).  At runtime the only structure
-read from disk is `smMODELINFO`; the raw ASE text is never parsed again during normal play.
+to re-parse the `.ase` and regenerate `.smd`/`.smb` files).  The binary reader converts either supported disk layout into smMODELINFO. ASE
+parsing remains available when a required binary mesh/skeleton cache is absent;
+cache availability, not a universal no-text-at-runtime guarantee, selects the path.
 
 ---
 
@@ -21,18 +22,18 @@ read from disk is `smMODELINFO`; the raw ASE text is never parsed again during n
 
 | File | Role | Source ref |
 |------|------|-----------|
-| `src/shared/fileread.cpp` | Parses `.ini` (`AddModelDecode`), reads/writes `.inx` (`smModelDecode`) | primary |
-| `src/shared/smLib3d/smType.h` | Defines `smMODELINFO`, `smMOTIONINFO`, `_MODELGROUP` | struct defs |
-| `src/shared/smLib3d/smRead3d.cpp` | Implements `smASE_Read`, `smASE_ReadBone`, `smASE_MergeBone`, `smFindFile`, `ChangeFileExt` | ASE→smd/smb |
-| `src/shared/smLib3d/smRead3d.h` | Declares all ASE loader functions and `.smd`/`.smb` related macros | |
-| `src/shared/character.cpp` | `smPATTERN::LoadCharactor` — top-level load entry point | lines 514–607 |
-| `src/shared/character.h` | `CHRMOTION_*` constants, `smPATTERN`/`smDPAT` class declarations | lines 882–930 |
-| `src/shared/playsub.cpp` | `LoadOftenNpc`, `LoadFolder_Ini`, `Make_CharAll_SMD` — batch loaders | lines 541–567, 6735–6808 |
-| `bin/Client/char/tmABCD/A001.inx` | Typical PC-model `.inx` (67 084 bytes) | verified |
-| `bin/Client/char/tmABCD/M1Bip.inx` | Motion-only linked `.inx` (67 084 bytes, 129 motions) | verified |
-| `bin/Client/char/monster/ArmBeetle/ArmBeetle.inx` | Monster `.inx` with LOD node names | verified |
-| `bin/Client/char/Flag/flag.inx` | Simplest prop `.inx` (single model, no motions) | verified |
-| `bin/Client/char/npc/ji_woo/ji_woo.ini` | Single surviving source `.ini` in the repo | verified |
+| `src/app/config/fileread.cpp` | Parses `.ini` (`AddModelDecode`), reads/writes `.inx` (`smModelDecode`) | primary |
+| `src/smLib3d/smType.h` | Defines `smMODELINFO`, `smMOTIONINFO`, `_MODELGROUP` | struct defs |
+| `src/smLib3d/smRead3d.cpp` | Implements `smASE_Read`, `smASE_ReadBone`, `smASE_MergeBone`, `smFindFile`, `ChangeFileExt` | ASE→smd/smb |
+| `src/smLib3d/smRead3d.h` | Declares all ASE loader functions and `.smd`/`.smb` related macros | |
+| `src/assets/models/PatternCache.cpp` | `smPATTERN::LoadCharactor` — top-level load entry point | |
+| `src/game/actors/character.h` | `CHRMOTION_*` constants, `smPATTERN`/`smDPAT` class declarations | |
+| `src/assets/models/ModelPreload.cpp` | `LoadOftenNpc`, `LoadFolder_Ini`, `Make_CharAll_SMD` — batch loaders | |
+| `bin/Client/char/tmABCD/A001.inx` | Typical PC-model `.inx` (67 084 bytes) | asset-pack example |
+| `bin/Client/char/tmABCD/M1Bip.inx` | Motion-only linked index; layout depends on the installed asset pack | fixture-dependent |
+| `bin/Client/char/monster/ArmBeetle/ArmBeetle.inx` | Monster `.inx` with LOD node names | asset-pack example |
+| `bin/Client/char/Flag/flag.inx` | Simplest prop `.inx` (single model, no motions) | asset-pack example |
+| `bin/Client/char/npc/ji_woo/ji_woo.ini` | Example source `.ini` when supplied by the local asset pack | asset-pack example |
 
 ---
 
@@ -43,8 +44,8 @@ read from disk is `smMODELINFO`; the raw ASE text is never parsed again during n
 
 The supported on-disk layouts occupy 67,084 or 95,268 bytes; file size selects
 the layout. Neither contains a dedicated version header. The reader validates
-counts, bounded paths and motion metadata, then converts fields into the runtime
-structure independently of native pointer size. Two XOR-obfuscated keyword
+counts, bounded paths and motion metadata, after converting fields into the runtime
+structure independently of native pointer size. Two filename-derived obfuscation keyword
 fields are embedded in the data (see [Obfuscation Fields](#obfuscation-fields)).
 
 LOD groups reserve four 16-byte name slots. Selection first matches the bounded
@@ -56,7 +57,8 @@ Failed selection preserves the previous selection.
 
 ### `smMODELINFO` — top-level struct
 
-Defined in `src/shared/smLib3d/smType.h` lines 440–480.
+Disk templates are in ModelIndex.cpp; the table below describes the original
+LegacyModelInfo52 layout, not the current native smMODELINFO size.
 
 | Offset (dec) | Offset (hex) | Size (bytes) | C++ field | Type | Notes |
 |---|---|---|---|---|---|
@@ -67,7 +69,7 @@ Defined in `src/shared/smLib3d/smType.h` lines 440–480.
 | 260 | 0x00104 | 68 | `DefaultModel` | `_MODELGROUP` | LOD group: mesh node names used at mid distance (default). |
 | 328 | 0x00148 | 68 | `LowModel` | `_MODELGROUP` | LOD group: mesh node names used at far distance. |
 | 396 | 0x0018C | 61 440 | `MotionInfo[512]` | `smMOTIONINFO[512]` | Animation descriptors (512 × 120 bytes). Entries 0–9 are fixed reserved slots (all zero in practice). Dynamic motions start at index 10 (`CHRMOTION_EXT`). |
-| 61 836 | 0x0F18C | 4 | `MotionCount` | `DWORD` | Number of valid entries in `MotionInfo[]`. Always ≥ 10 (`CHRMOTION_EXT`). |
+| 61 836 | 0x0F18C | 4 | `MotionCount` | `DWORD` | Number of valid entries in `MotionInfo[]`. Text parsing starts dynamic entries at 10 (CHRMOTION_EXT); ModelIndex::Read does not enforce a minimum count. |
 | 61 840 | 0x0F190 | 4 | `FileTypeKeyWord` | `DWORD` | Integrity/obfuscation check word derived from the `.inx` filename hash. |
 | 61 844 | 0x0F194 | 4 | `LinkFileKeyWord` | `DWORD` | Second integrity word; non-zero only when `szLinkFile` is present. |
 | 61 848 | 0x0F198 | 64 | `szLinkFile` | `char[64]` | Optional path to a linked motion `.in` or `.ini` file (`*파일연결`). When set, the engine loads a second `.inx` for motions. |
@@ -79,24 +81,25 @@ Defined in `src/shared/smLib3d/smType.h` lines 440–480.
 | 65 764 | 0x100E4 | 400 | `NpcMotionRateCnt[100]` | `int[100]` | Flattened probability table: each element is a `MotionInfo[]` index, repeated proportionally. Used for O(1) random motion lookup. |
 | 66 164 | 0x10274 | 120 | `TalkMotionRate[30]` | `int[30]` | Per-talk-motion play probability weights. |
 | 66 284 | 0x102EC | 800 | `TalkMotionRateCnt[2][100]` | `int[2][100]` | Flattened probability table for talk motions, split by file index (`TALK_MOTION_FILE`=0 vs `FACIAL_MOTION_FILE`=1). |
-| **67 084** | **0x10600** | — | *(end)* | | Total file size confirmed by `od` on every `.inx` in the repo. |
+| **67 084** | **0x1060C** | — | *(end)* | | Original layout size; the extended layout is 95,268 bytes. |
 
 ### `_MODELGROUP` sub-struct (68 bytes)
 
-Defined in `src/shared/smLib3d/smType.h` lines 435–438.
+Defined in `src/smLib3d/smType.h`.
 
 | Offset within group | Size | C++ field | Notes |
 |---|---|---|---|
 | 0 | 4 | `ModelNameCnt` | `int`, number of valid entries in `szModelName[]`, 0–4. |
 | 4 | 64 | `szModelName[4][16]` | Up to four ASE mesh node names (16 bytes each, null-padded). These are matched against `smOBJ3D.NodeName` during rendering. Example from `A001.inx`: `HighModel` = `["TAHA01","TBHA01","TLHA01",""]`, `DefaultModel` = `["TAMA01","TBMA01","TLMA01",""]`, `LowModel` = `["TALA01","TBLA01","TLLA01",""]`. |
 
-LOD selection logic is in `src/shared/character.cpp` lines 7349–7355: `HighModel` is used when
+LOD selection logic is in `src/presentation/actors/ActorRender.cpp`: `HighModel` is used when
 `dDist < VIEW_HIGH_DIST`, `LowModel` when `dDist > VIEW_MID_DIST`, `DefaultModel` otherwise.
 If `ModelNameCnt == 0` all mesh objects in the pattern are rendered (no filtering).
 
-### `smMOTIONINFO` sub-struct (120 bytes)
+### Original motion record — LegacyMotionInfo52 (120 bytes)
 
-Defined in `src/shared/smLib3d/smType.h` lines 408–433.
+The runtime smMOTIONINFO uses the extended 172-byte layout. The original disk
+record below is converted field by field.
 
 | Offset within entry | Size | C++ field | Type | Notes |
 |---|---|---|---|---|
@@ -104,20 +107,153 @@ Defined in `src/shared/smLib3d/smType.h` lines 408–433.
 | +4 | 4 | `MotionKeyWord_1` | `DWORD` | XOR obfuscation key for `StartFrame`. Non-zero when `StartFrame` is encoded. Zeroed after decode. |
 | +8 | 4 | `StartFrame` | `DWORD` | First animation frame index (stored obfuscated on disk, clear after `MotionKeyWordDecode`). |
 | +12 | 4 | `MotionKeyWord_2` | `DWORD` | XOR obfuscation key for `EndFrame`. |
-| +16 | 4 | `EndFrame` | `DWORD` | Last animation frame index (obfuscated on disk). Note: for `CHRMOTION_STATE_DEAD` entries the engine subtracts 8 from `EndFrame` at parse time (`fileread.cpp:424`). |
+| +16 | 4 | `EndFrame` | `DWORD` | Last animation frame index (obfuscated on disk). Note: for `CHRMOTION_STATE_DEAD` entries the engine subtracts 8 from `EndFrame` at parse time (`fileread.cpp`). |
 | +20 | 16 | `EventFrame[4]` | `DWORD[4]` | Up to four in-animation event trigger points, in units of `(frame - StartFrame) * 160`. Zero = unused. |
 | +36 | 4 | `ItemCodeCount` | `int` | Number of valid entries in `ItemCodeList[]`. `-1` means "applies to all items". `0` with no list = no weapon filter. |
 | +40 | 52 | `ItemCodeList[52]` | `BYTE[52]` | Item category codes that activate this motion (`MOTION_TOOL_MAX = 52`). |
 | +92 | 4 | `dwJobCodeBit` | `DWORD` | Bitmask of applicable character classes (Fighter=0x0001, Mechanician=0x0002, Archer=0x0004, Pikeman=0x0008, Atalanta=0x0010, Knight=0x0020, Magician=0x0040, Priest=0x0080). `0` = all classes. |
 | +96 | 8 | `SkillCodeList[8]` | `BYTE[8]` | Skill codes that trigger this motion when `State == CHRMOTION_STATE_SKILL`. Terminated by `0`. |
-| +104 | 4 | `MapPosition` | `int` | Map area filter: bit 0 = field/open map (값 1), bit 1 = dungeon (값 2). `3` = everywhere. |
+| +104 | 4 | `MapPosition` | `int` | Map area filter: bit 0 = field/open map (value 1), bit 1 = dungeon (value 2). `3` = everywhere. |
 | +108 | 4 | `Repeat` | `DWORD` | `1` = loop animation; `0` = play once. |
 | +112 | 1+3 | `KeyCode` + padding | `CHAR` | Single ASCII hotkey associated with this motion (for tool/debug use). 3 bytes compiler padding follow. |
 | +116 | 4 | `MotionFrame` | `int` | 1-based index into the motion file list (`szMotionFileList[]`) that holds this motion's bone data. `0` = no bone file. After `smPATTERN::LoadCharactor` this is adjusted to add the base frame offset from `AnimPat->TmFrame[]`. |
 
+### Extended layout — LegacyModelInfo104 (95,268 bytes)
+
+The suffix 104 describes **104 bytes of item codes**, not 104 elements.
+Both layouts have 52 ItemCodeList entries. Original entries are uint8; extended
+entries are uint16. Each extended motion therefore grows by 52 bytes:
+120 + 52 = 172. Both ordinary (512) and talk (30) motion arrays grow:
+
+```text
+67084 + (512 + 30) * 52 = 95268
+```
+
+The extended top-level offsets are:
+
+| Offset (decimal) | Offset (hex) | Bytes | Field |
+| ---: | --- | ---: | --- |
+| 0 | 0x00000 | 64 | `szModelFile` |
+| 64 | 0x00040 | 64 | `szMotionFile` |
+| 128 | 0x00080 | 64 | `szSubModelFile` |
+| 192 | 0x000C0 | 68 | `HighModel` |
+| 260 | 0x00104 | 68 | `DefaultModel` |
+| 328 | 0x00148 | 68 | `LowModel` |
+| 396 | 0x0018C | 88064 | `MotionInfo[512]` |
+| 88460 | 0x1598C | 4 | `MotionCount` |
+| 88464 | 0x15990 | 4 | `FileTypeKeyWord` |
+| 88468 | 0x15994 | 4 | `LinkFileKeyWord` |
+| 88472 | 0x15998 | 64 | `szLinkFile` |
+| 88536 | 0x159D8 | 64 | `szTalkLinkFile` |
+| 88600 | 0x15A18 | 64 | `szTalkMotionFile` |
+| 88664 | 0x15A58 | 5160 | `TalkMotionInfo[30]` |
+| 93824 | 0x16E80 | 4 | `TalkMotionCount` |
+| 93828 | 0x16E84 | 120 | `NpcMotionRate[30]` |
+| 93948 | 0x16EFC | 400 | `NpcMotionRateCnt[100]` |
+| 94348 | 0x1708C | 120 | `TalkMotionRate[30]` |
+| 94468 | 0x17104 | 800 | `TalkMotionRateCnt[2][100]` |
+| 95268 | 0x17424 | — | end |
+
+The first 40 bytes of each motion entry are unchanged. Subsequent offsets are:
+
+| Original offset | Extended offset | Extended width | Field |
+| ---: | ---: | ---: | --- |
+| 40 | 40 | 104 | ItemCodeList[52], little-endian uint16 |
+| 92 | 144 | 4 | dwJobCodeBit |
+| 96 | 148 | 8 | SkillCodeList |
+| 104 | 156 | 4 | MapPosition |
+| 108 | 160 | 4 | Repeat |
+| 112 | 164 | 1 | KeyCode |
+| 113 | 165 | 3 | padding |
+| 116 | 168 | 4 | MotionFrame |
+| 120 | 172 | — | end |
+
+Widening item codes must not truncate values above 255. CopyMotion widens original
+bytes and preserves all extended words. SkillCodeList remains byte-sized in both
+layouts; it is a different index domain.
+
+### ModelIndex API and validation contract
+
+```cpp
+bool IsSupportedFileSize(std::size_t fileSize);
+bool Read(const char* path, std::size_t fileSize, smMODELINFO& modelInfo);
+```
+
+IsSupportedFileSize accepts exactly 67084 or 95268. Read opens the supplied path in
+binary mode and reads one corresponding fixed record. The caller supplies the
+size: Read does not stat the file independently or reject trailing bytes after
+the selected record. A truncated fread fails.
+
+Conversion clears the destination and copies all fixed arrays, including inactive
+motion entries, before IsValid runs. Therefore:
+
+- Null path, unsupported size, open failure or short read returns false before
+  conversion and leaves the destination unchanged.
+- A structural validation failure returns false **after replacing destination
+  data**. The caller must not treat that object as validated or expect rollback.
+- Successful conversion does not decode filename/motion keywords, normalize
+  imported skill catalogs, resolve bone files or select mesh objects.
+
+IsValid checks MotionCount <= 512 and TalkMotionCount <= 30; a NUL in each of the
+six 64-byte path fields; group counts in 0..4; and ItemCodeCount in -1..52 for
+active ordinary and talk motions. It does not validate every state enum, probability,
+frame ordering, filename keyword, item index or skill mapping. Group-name
+termination and exact object matching are deferred to model selection.
+
+The original 120-byte and extended 172-byte motion sizes, both complete file
+sizes, and the current native extended runtime sizes are compile-time assertions.
+Changing smMODELINFO or smMOTIONINFO requires revisiting both the conversion and
+the cache-writing path.
+
+### Imported animation catalog normalization
+
+smModelDecode calls NormalizeImportedAnimationSkills after a successful raw
+read and before filename/motion keyword decoding. The implementation is in
+`src/game/skills/AnimationSkillCatalog.cpp`.
+
+It only considers the extended layout and basenames m1bip.inx through m7bip.inx
+(case-insensitive ASCII). Filename alone is insufficient; the following
+distinctive ordinary-motion skill patterns must also be present:
+
+| Catalog | Recognition condition |
+| --- | --- |
+| m1bip.inx | One motion contains both 12 and 15 |
+| m2bip.inx | One motion contains both 69 and 72 |
+| m3bip.inx | A motion contains a code in 143..162 |
+| m4bip.inx | One motion contains both 41 and 50 |
+| m5bip.inx | A motion contains a code in 123..142 |
+| m6bip.inx | A motion contains a code in 163..182 |
+| m7bip.inx | A motion contains a code in 183..202 |
+
+Imported asset indices are mapped by explicit skill names to the local
+SkillDataCode table. Each active ordinary motion is scanned until its first
+zero code, supported mappings are compacted in place, and the remainder is
+zero-filled. Unsupported extra classes, tier-five skills and unmapped passives
+are not invented as local skills. TalkMotionInfo is not transformed by this loop.
+MotionSupportsSkill subsequently resolves local indices to dwPlaySkillCode;
+asset indices must not be compared directly to network SKILL_PLAY values.
+
+### Cache writer and linked-load behavior
+
+AddModelDecode writes sizeof(smMODELINFO), currently asserted to the extended
+95,268-byte layout. The raw reader is version-compatible even though this writer
+uses the current native pointer-free model-index type. Changing runtime fields
+without preserving this assertion changes the writer's file contract.
+
+smModelDecode initializes counts to CHRMOTION_EXT, handles a direct .ase path
+without reading INX, then considers the requested file, its linked motion file,
+and its talk link in three passes. Missing/unsupported caches or raw-reader
+failure invoke AddModelDecode; keyword failure returns FALSE directly.
+
+The normal link can replace szMotionFile, MotionInfo, MotionCount and NPC motion
+probability tables. The talk link supplies the talk paths, motions and probability
+tables. These are selective merges, not three independent full-object replacements.
+No successful return promises that every referenced mesh, skeleton or texture
+will load later.
+
 ### Motion State Constants (`CHRMOTION_STATE_*`)
 
-Defined in `src/shared/character.h` lines 894–930.
+Defined in `src/game/actors/character.h`.
 
 | Constant | Value (hex) | Description |
 |---|---|---|
@@ -151,24 +287,25 @@ Defined in `src/shared/character.h` lines 894–930.
 
 ### Obfuscation Fields
 
-The engine uses a simple byte-shuffle XOR to detect if an `.inx` was generated for a
-different filename (i.e., prevents copying/swapping `.inx` files).
+The engine uses byte shuffling and bitwise mask/OR operations to detect if an `.inx` was generated for a
+different filename It is an obfuscation/compatibility check, not cryptographic authentication.
 
-**File integrity (`FileTypeKeyWord` / `LinkFileKeyWord`)** — `fileread.cpp:6364–6432`:
+**File integrity (`FileTypeKeyWord` / `LinkFileKeyWord`)** — `fileread.cpp`:
 - On encode: `dwCode = GetSpeedSum(szFile)` (checksum of the `.inx` path).  Four byte-wide
   fragments of `dwCode` (and optionally `dwLinkCode`) are shuffled and interleaved into the
   two keyword DWORDs.
 - On decode: the check is reversed; if either word fails to reconstruct `dwCode` the load
-  returns `FALSE` and the engine falls back to re-parsing the `.ini`.
+  returns FALSE from smModelDecode; this keyword-failure branch does not invoke
+the text fallback. A ModelIndex::Read failure takes a different fallback branch.
 
-**Motion frame obfuscation (`MotionKeyWord_1` / `MotionKeyWord_2`)** — `fileread.cpp:6435–6530`:
+**Motion frame obfuscation (`MotionKeyWord_1` / `MotionKeyWord_2`)** — `fileread.cpp`:
 - Only applies to entries at index ≥ `CHRMOTION_EXT` (10) in `MotionInfo[]`.
 - `StartFrame` and `EndFrame` are byte-shuffled with fragments of `dwCode` stored in the
   adjacent `MotionKeyWord_*` fields.
 - After `MotionKeyWordDecode` the keyword fields are zeroed and the plain frame values are
   restored.
 
-**`od` evidence** — First 32 bytes of `A001.inx`:
+**Illustrative original-layout bytes** — first 32 bytes of an A001-style index:
 
 ```
 000000 63 68 61 72 5c 74 6d 41 42 43 44 5c 74 6d 62 41  char\tmABCD\tmbA
@@ -197,12 +334,12 @@ set A, revision 01).
 ### File Overview
 
 `.ini` files live under `bin/Client/char/<category>/<name>/<name>.ini` (EUC-KR encoding,
-Windows line endings).  They are ASCII-compatible for keywords; Korean appears only in
-comments (lines starting with `//`).
+Windows line endings).  The grammar contains Korean keywords as well as comments. Preserve the byte
+encoding expected by the parser rather than assuming only comments are non-ASCII.
 
-The parser is `AddModelDecode` in `src/shared/fileread.cpp:274`.  It reads each line with `fgets`,
+The parser is `AddModelDecode` in `src/app/config/fileread.cpp`.  It reads each line with `fgets`,
 calls `GetWord` to extract the first token as a keyword, then dispatches on either the fixed
-command array `szIniCommand[]` (`fileread.cpp:103`) or a dynamic keyword scan for tokens
+command array `szIniCommand[]` (`fileread.cpp`) or a dynamic keyword scan for tokens
 containing `동작` (motion).
 
 The sentinel keyword `*끝` (literally "end") does not appear in `szIniCommand[]` and simply
@@ -211,7 +348,7 @@ files, not a parsed stop marker.
 
 ### Fixed Command Table
 
-The array `szIniCommand[]` (`fileread.cpp:103–131`) maps keyword index to `switch(CmdNum)`
+The array `szIniCommand[]` (`fileread.cpp`) maps keyword index to `switch(CmdNum)`
 case handlers.
 
 | Index | Korean keyword | Romanisation | English meaning | C++ field filled | `fileread.cpp` case |
@@ -238,7 +375,7 @@ case handlers.
 ### Dynamic Motion Lines
 
 Any keyword beginning with `*` and containing the substring `동작` (motion) but not matching
-the fixed table above is parsed as a **motion descriptor line** (`fileread.cpp:322–438`).
+the fixed table above is parsed as a **motion descriptor line** (`fileread.cpp`).
 These are the gameplay animation entries.
 
 Format:
@@ -256,7 +393,7 @@ Format:
 - `(N)` — an integer in parentheses sets `NpcMotionRate[motionIndex] = N` (play probability
   weight, 0–100).
 
-**Motion keyword → State mapping** (`fileread.cpp:340–419`):
+**Motion keyword → State mapping** (`fileread.cpp`):
 
 | Korean substring | English | `CHRMOTION_STATE_*` constant | Extra effect |
 |---|---|---|---|
@@ -280,7 +417,7 @@ Format:
 ### Facial Expression Motion Lines
 
 Lines whose keyword begins with `*` and contains `표정` (expression) are parsed as
-`TalkMotionInfo[]` entries (`fileread.cpp:442–487`).  The state is set by a further set of
+`TalkMotionInfo[]` entries (`fileread.cpp`).  The state is set by a further set of
 sub-word checks (e.g. `아표정`→`TALK_AR`, `눈깜빡표정`→`TALK_EYE`, etc.).
 
 ### Annotated Example
@@ -315,36 +452,37 @@ From `bin/Client/char/npc/ji_woo/ji_woo.ini`:
 ## Full Load Chain
 
 ```
-smPATTERN::LoadCharactor(szFileName)        character.cpp:514
-  └─ smModelDecode(iniFile, &modelInfo)     fileread.cpp:967
-       ├─ smFindFile(iniFile, "inx")        smRead3d.cpp:1713
+smPATTERN::LoadCharactor(szFileName)        character.cpp
+  └─ smModelDecode(iniFile, &modelInfo)     fileread.cpp
+       ├─ smFindFile(iniFile, "inx")        smRead3d.cpp
        │    ├─ [INX found & correct size]
-       │    │   └─ fread smMODELINFO        fileread.cpp:1021
-       │    │        └─ ModelKeyWordDecode  fileread.cpp:6397  (integrity check)
-       │    │             └─ MotionKeyWordDecode  fileread.cpp:6474  (decode frames)
+       │    │   └─ ModelIndex::Read (fixed-layout conversion)
+       │    │        └─ NormalizeImportedAnimationSkills        fileread.cpp
+       │    │        └─ ModelKeyWordDecode  fileread.cpp  (integrity check)
+       │    │             └─ MotionKeyWordDecode  fileread.cpp  (decode frames)
        │    └─ [INX absent/wrong size]
-       │         └─ AddModelDecode(iniFile) fileread.cpp:274
+       │         └─ AddModelDecode(iniFile) fileread.cpp
        │              ├─ parse .ini line-by-line → fill smMODELINFO fields
-       │              ├─ smASE_MergeBone()  smRead3d.cpp:2084  (merge multi-ASE motions → .smb)
-       │              ├─ ModelKeyWordEncode fileread.cpp:6364
-       │              ├─ MotionKeyWordEncode fileread.cpp:6435
-       │              └─ fwrite smMODELINFO → <name>.inx   fileread.cpp:951
+       │              ├─ smASE_MergeBone()  smRead3d.cpp  (merge multi-ASE motions → .smb)
+       │              ├─ ModelKeyWordEncode fileread.cpp
+       │              ├─ MotionKeyWordEncode fileread.cpp
+       │              └─ fwrite smMODELINFO → <name>.inx   fileread.cpp
        │
        ├─ [szLinkFile set] → repeat smModelDecode for linked file, merge motions
        ├─ [szTalkLinkFile set] → repeat for talk/facial motions
        │
        └─ return smMODELINFO to LoadCharactor
             └─ smASE_SetPhysique(BipPattern)  (set bone rig from .smb)
-            └─ smASE_Read(modelInfo.szModelFile)  smRead3d.cpp:1803
+            └─ smASE_Read(modelInfo.szModelFile)  smRead3d.cpp
                  ├─ smFindFile(file, "smd")   (check for cached .smd)
                  │    ├─ [smd found] → smReadModel()   (deserialise mesh)
                  │    └─ [smd absent] → parse .ASE text → smPAT3D → SaveFile(.smd)
                  └─ return smPAT3D* → stored in smDPAT.Pat
 ```
 
-**Batch loading** is done by `LoadFolder_Ini` (`playsub.cpp:6735`) which walks
+**Batch loading** is done by `LoadFolder_Ini` (`playsub.cpp`) which walks
 `Char\Npc\*\*.ini` (or `*.inx`) and calls `LoadOftenMeshPattern` / `smPattern.LoadCharactor`
-for each entry.  The server-side build tool (`Make_CharAll_SMD`, `playsub.cpp:541`) scans
+for each entry.  The server-side build tool (`Make_CharAll_SMD`, `playsub.cpp`) scans
 `Char\Npc` and `Char\Monster` with `*.ini` to regenerate all `.smd`/`.smb`/`.inx` files in
 one pass.
 
@@ -364,7 +502,7 @@ char/tmABCD/A001.ini
   *정밀모양   "TAHA01" "TBHA01" "TLHA01"
   *보통모양   "TAMA01" "TBMA01" "TLMA01"
   *저질모양   "TALA01" "TBLA01" "TLLA01"
-→  char/tmABCD/A001.inx   (67 084-byte dump of smMODELINFO)
+→  char/tmABCD/A001.inx   (original 67,084-byte or extended 95,268-byte disk layout)
 ```
 
 The mesh node-name prefixes in `.inx` files follow a confirmed LOD naming scheme (verified by

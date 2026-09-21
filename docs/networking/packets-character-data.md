@@ -14,7 +14,7 @@
 
 ## 1. Opcode Table
 
-All opcodes are 32-bit unsigned constants defined in `src/shared/smPacket.h`.
+All opcodes are 32-bit unsigned constants defined in `src/network/protocol/smPacket.h`.
 
 | Constant | Value | Direction | Socket |
 |---|---|---|---|
@@ -30,20 +30,20 @@ All opcodes are 32-bit unsigned constants defined in `src/shared/smPacket.h`.
 | `smTRANSCODE_WAREHOUSE` | `0x48470047` | Client → GameServer | `smWsockServer` |
 | `smTRANSCODE_OPEN_WAREHOUSE` | `0x48470048` | bidirectional | `smWsockServer` |
 
-Source: `src/shared/smPacket.h` lines 19–29, 80–82.
+Source: `src/network/protocol/smPacket.h` lines 19–29, 80–82.
 
 ### Socket identity note
 
-`smWsockDataServer` (declared `src/shared/netplay.cpp:183`) is the Winsock handle for the DataServer
+`smWsockDataServer` (declared `src/network/dispatch/netplay.cpp`) is the Winsock handle for the DataServer
 connection.  If `smConfig.szDataServerIP` is empty, `smWsockDataServer` falls back to
 `smWsockServer` (same TCP connection used for the game server).  See
-`src/shared/netplay.cpp` `ConnectServer_Main()` around line 528.
+`src/network/dispatch/netplay.cpp` `ConnectServer_Main()` around line 528.
 
 ---
 
 ## 2. File Layout on Disk (DataServer)
 
-All paths are relative to the server working directory.  Functions are in `src/shared/record.cpp`.
+All paths are relative to the server working directory.  Functions are in `src/persistence/characters/record.cpp`.
 
 | Type | Path template | Function |
 |---|---|---|
@@ -54,14 +54,15 @@ All paths are relative to the server working directory.  Functions are in `src/s
 | Warehouse | `DataServer\warehouse\{hash}\{id}.war` | `GetWareHouseFile()` line 372 |
 | Post box | `PostBox\{hash}\{id}.dat` | `GetPostBoxFile()` line 187 |
 
-`{hash}` = `GetUserCode(name)` (`src/shared/record.cpp:160`): byte-sum of lowercase name characters
+`{hash}` = `GetUserCode(name)` (`src/persistence/characters/record.cpp`): byte-sum of lowercase name characters
 modulo 256, giving a 0–255 subdirectory that shards 256 buckets.
 
 File names containing non-ASCII characters are hex-encoded by `EncodeFileName()`
-(`src/shared/record.cpp:133`).
+(`src/persistence/characters/record.cpp`).
 
-Binary format: each `.dat` file is a raw `TRANS_RECORD_DATA` struct written with
-`fwrite(..., sizeof(TRANS_RECORD_DATA), 1, fp)`.  `.war` files are raw `TRANS_WAREHOUSE`
+Canonical character .dat records are encoded by LegacyRecordData, with a 1776-byte
+fixed header and variable Data payload; native sizeof is not the schema. Account
+user-info and post-box .dat files are different formats.  `.war` files are raw `TRANS_WAREHOUSE`
 structs.  There is no file header beyond what the structs contain.
 
 ---
@@ -70,7 +71,7 @@ structs.  There is no file header beyond what the structs contain.
 
 ### 3.1 `TRANS_RECORD_DATAS` — chunked transfer envelope
 
-Defined in `src/shared/record.h` line 156.
+Defined in `src/persistence/characters/record.h` line 156.
 
 ```
 TRANS_RECORD_DATAS {
@@ -84,13 +85,13 @@ TRANS_RECORD_DATAS {
 ```
 
 `TRANS_RECORD_LEN` = `smSOCKBUFF_SIZE - 32` = `8192 - 32` = **8160 bytes**
-(`smSOCKBUFF_SIZE` defined as 8192 in `src/shared/smwsock.h:99`).
+(`smSOCKBUFF_SIZE` defined as 8192 in `src/network/transport/smwsock.h`).
 
 Every fragment `size` field = `TransSize + 32`.
 
 ### 3.2 `TRANS_RECORD_DATA` — full character save blob
 
-Defined in `src/shared/record.h` line 134.
+Defined in `src/persistence/characters/record.h` line 134.
 
 ```
 TRANS_RECORD_DATA {
@@ -108,14 +109,14 @@ TRANS_RECORD_DATA {
 }
 ```
 
-`RECORD_ITEM_MAX` = 200 (`src/shared/record.h:10`).
+`RECORD_ITEM_MAX` = 200 (`src/persistence/characters/record.h`).
 
-`dwRecordVersion` = 150 (`src/shared/record.cpp:28`).  The `GameSaveInfo.Head` field stores this
+`dwRecordVersion` = 150 (`src/persistence/characters/record.cpp`).  The `GameSaveInfo.Head` field stores this
 version number; values below 140 indicate legacy format.
 
 ### 3.3 `smCHAR_INFO` — character statistics
 
-Defined in `src/shared/smPacket.h` line 644.  Selected fields:
+Defined in `src/network/protocol/smPacket.h` line 644.  Selected fields:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -183,12 +184,12 @@ Defined in `src/shared/smPacket.h` line 644.  Selected fields:
 | `wVersion[2]` | WORD[] | struct version; [1] cleared to 0 on each load |
 
 `smCHAR_INFO_QUICK_SIZE` = 192 bytes; `smCHAR_INFO_QUICK_SIZE2` = 352 bytes
-(`src/shared/smPacket.h:752-753`).  These abbreviated sizes are used for in-game broadcast
+(`src/network/protocol/smPacket.h`).  These abbreviated sizes are used for in-game broadcast
 packets only, not for save/load.
 
 ### 3.4 `sGAME_SAVE_INFO` — persistent game state
 
-Defined in `src/shared/record.h`.  Key fields:
+Defined in `src/persistence/characters/record.h`.  Key fields:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -200,7 +201,7 @@ Defined in `src/shared/record.h`.  Key fields:
 | `LastMoeny` | int | unsaved money delta flag |
 | `dwChkSum_CharInfo` | DWORD | `GetCharInfoCode()` weighted checksum of `smCHAR_INFO` |
 | `SkillInfo` | RECORD_SKILL | skill point allocation and mastery (see §3.5) |
-| `SaveTime` | time_t | UTC timestamp of last server-side save |
+| `SaveTime` | signed int32 | UTC timestamp of last server-side save |
 | `PCRNo` | int | billing room number (set server-side from `Bl_RNo`) |
 | `EventPlay[2]` | short[] | [0]=billing event flags, [1]=unused |
 | `sPetInfo[2]` | short[] | pet data |
@@ -228,7 +229,7 @@ Defined in `src/shared/record.h`.  Key fields:
 
 ### 3.5 `RECORD_SKILL` — skill allocation
 
-Defined in `src/shared/record.h`.
+Defined in `src/persistence/characters/record.h`.
 
 ```
 RECORD_SKILL {
@@ -239,11 +240,11 @@ RECORD_SKILL {
 }
 ```
 
-`_SIN_MAX_USE_SKILL` = 16 (`src/shared/record.h`).
+`_SIN_MAX_USE_SKILL` = 16 (`src/persistence/characters/record.h`).
 
 ### 3.6 `sRECORD_ITEM` — single inventory item (pre-compression)
 
-Defined in `src/shared/record.h`.
+Defined in `src/persistence/characters/record.h`.
 
 ```
 sRECORD_ITEM {
@@ -255,14 +256,14 @@ sRECORD_ITEM {
 ```
 
 Items are stored in `TRANS_RECORD_DATA.Data[]` compressed with the Z/NZ algorithm via
-`EecodeCompress()` / `DecodeCompress()` (`src/shared/record.cpp` around lines 1062 and in
+`EecodeCompress()` / `DecodeCompress()` (`src/persistence/characters/record.cpp` around lines 1062 and in
 `ResotrRecordData()`).  Inventory items come first (indices 0–`ItemSubStart-1`); equipment
 items follow (indices `ItemSubStart`–`ItemCount-1`).  An item held by the mouse cursor is
 appended last with `ItemPosition = -1`.
 
 ### 3.7 `smTRANS_CHAR_COMMAND` — small named command
 
-Defined in `src/shared/smPacket.h:1834`.
+Defined in `src/network/protocol/smPacket.h`.
 
 ```
 smTRANS_CHAR_COMMAND {
@@ -279,7 +280,7 @@ Used by: `smTRANSCODE_GETRECORDDATA` (client→server).
 
 ### 3.8 `smTRANS_CHAR_COMMAND2` — named command with account ID
 
-Defined in `src/shared/smPacket.h:1847`.
+Defined in `src/network/protocol/smPacket.h`.
 
 ```
 smTRANS_CHAR_COMMAND2 {
@@ -299,7 +300,7 @@ Responses are also cast to this type client-side (`HoLinkHeader.cpp:147`).
 
 ### 3.9 `smTRANS_COMMAND` — generic parameter command
 
-Defined in `src/shared/smPacket.h:983`.
+Defined in `src/network/protocol/smPacket.h`.
 
 ```
 smTRANS_COMMAND {
@@ -316,7 +317,7 @@ Used by: `smTRANSCODE_FAILRECORDDATA`, `smTRANSCODE_RECORDRESULT`.
 
 ### 3.10 `sPLAY_USER_DATA` — account character list on disk
 
-Defined in `src/shared/record.h`.
+Defined in `src/persistence/characters/record.h`.
 
 ```
 sPLAY_USER_DATA {
@@ -326,11 +327,11 @@ sPLAY_USER_DATA {
 }
 ```
 
-`sPLAY_CHAR_MAX` = 6 (`src/shared/record.h`).
+`sPLAY_CHAR_MAX` = 6 (`src/persistence/characters/record.h`).
 
 ### 3.11 `TRANS_USERCHAR_INFO` — character list packet
 
-Defined in `src/shared/record.h`.
+Defined in `src/persistence/characters/record.h`.
 
 ```
 TRANS_USERCHAR_INFO {
@@ -343,7 +344,7 @@ TRANS_USERCHAR_INFO {
 
 ### 3.12 `_TRANS_CHAR_INFO` — per-character summary in account list
 
-Defined in `src/shared/record.h`.
+Defined in `src/persistence/characters/record.h`.
 
 ```
 _TRANS_CHAR_INFO {
@@ -362,7 +363,7 @@ _TRANS_CHAR_INFO {
 
 ### 3.13 `TRANS_WAREHOUSE` — warehouse data packet/file
 
-Defined in `src/shared/smPacket.h:2364`.
+Defined in `src/network/protocol/smPacket.h`.
 
 ```
 TRANS_WAREHOUSE {
@@ -378,10 +379,10 @@ TRANS_WAREHOUSE {
 ```
 
 Warehouse money obfuscation: stored value = `actualMoney + 2023`; decoded as
-`storedValue - 2023` (`src/shared/record.cpp:3303`, `3917`).
+`storedValue - 2023` (`src/persistence/characters/record.cpp`, `3917`).
 
 Warehouse checksum: `dwChkSum = sum( byte[i] * (i+1) )` over all bytes of the decompressed
-`sWAREHOUSE` (`src/shared/record.cpp:3874-3876`, `3237`).
+`sWAREHOUSE` (`src/persistence/characters/record.cpp`, `3237`).
 
 ---
 
@@ -402,17 +403,17 @@ Warehouse checksum: `dwChkSum = sum( byte[i] * (i+1) )` over all bytes of the de
 | `SParam` | `Client_Version` | client version number |
 | `szName[32]` | character name | EUC-KR encoded |
 
-**Sender**: `SendGetRecordData()` in `src/shared/netplay.cpp:7154`.  
+**Sender**: `SendGetRecordData()` in `src/network/dispatch/netplay.cpp`.
 Called when the player selects a character in the login screen or when the game server sends
 a prompt to load the character.
 
 **Server handler**: `case smTRANSCODE_GETRECORDDATA:` in
-`src/server/OnSever.cpp:22171`.
+`src/Server/OnSever.cpp`.
 
 Server-side processing:
 1. Validates no duplicate login for the same character name.
 2. Allocates or reuses a `rsRECORD_DBASE` for the player connection.
-3. Calls `rsRECORD_DBASE::SendRecordDataToClient()` (`src/shared/record.cpp:2152`).
+3. Calls `rsRECORD_DBASE::SendRecordDataToClient()` (`src/persistence/characters/record.cpp`).
    - Reads `.dat` file from `DataServer\userdata\{hash}\{name}.dat`.
    - Validates exp range (negative exp clamped to 0; exp/level mismatch triggers level
      recalculation).
@@ -444,14 +445,15 @@ Server-side processing:
 | `code` | `0x48470081` |
 | `Count` | 0-based fragment index |
 | `Total` | total number of fragments for this transfer |
-| `TransSize` | bytes of raw `TRANS_RECORD_DATA` payload in this fragment |
-| `szData[]` | up to 8160 bytes of `TRANS_RECORD_DATA` content |
+| `TransSize` | bytes of serialized LegacyRecordData payload in this fragment |
+| `szData[]` | up to 8160 bytes of canonical record content |
 
 #### 4.2.1 Fragmentation (sender side)
 
-`rsRECORD_DBASE::SendRecordDataToServer()` (`src/shared/record.cpp:2104`):
+`rsRECORD_DBASE::SendRecordDataToServer()` (`src/persistence/characters/record.cpp`):
 ```
-PartTotal = ceil(TransRecordData.size / TRANS_RECORD_LEN)
+serialized = LegacyRecordData::Encode(TransRecordData)
+PartTotal = ceil(serialized.size / TRANS_RECORD_LEN)
 for each fragment:
     len = min(remaining, TRANS_RECORD_LEN)
     TransRecord.code       = smTRANSCODE_RECORDDATA
@@ -459,29 +461,45 @@ for each fragment:
     TransRecord.Count      = fragment_index
     TransRecord.Total      = PartTotal
     TransRecord.TransSize  = len
-    memcpy(TransRecord.szData, &rawData[offset], len)
+    memcpy(TransRecord.szData, &serialized[offset], len)
     lpsmSock->Send2(...)
 ```
 
-`rsRECORD_DBASE::SendRecordDataToClient()` (`src/shared/record.cpp:2152`) uses identical
-fragmentation logic; see §4.1 for server-side overrides applied before sending.
+`rsRECORD_DBASE::SendRecordDataToClient()` (`src/persistence/characters/record.cpp`) uses the same SendSerializedRecord helper;
+fragmentation takes canonical bytes, not a native memory dump; see §4.1 for server-side overrides applied before sending.
 
 #### 4.2.2 Reassembly (receiver side)
 
 **Client receives** (DataServer → Client):  
-`case smTRANSCODE_RECORDDATA:` in `src/shared/netplay.cpp:2333`.
+`case smTRANSCODE_RECORDDATA:` in `src/network/dispatch/netplay.cpp`.
 
-`rsRECORD_DBASE::RecvRecordDataFromServer()` is defined at `src/shared/record.cpp:2545`.
+`rsRECORD_DBASE::RecvRecordDataFromServer()` is defined at `src/persistence/characters/record.cpp`.
 
+Both directions use ReceiveSerializedRecord in record.cpp:
+
+```text
+reject negative Count or TransSize, TransSize > 8160
+Total <= 0 means one; reject Total > 64 or Count >= Total
+Count == 0: reset assembly and lastPart = -1
+require Count == lastPart + 1
+offset = Count * 8160
+require offset + TransSize <= LegacyRecordData::Capacity
+copy canonical bytes and mark this part received
+on final part: Decode canonical bytes into a separate native object
+require decoded opcode == RECORDDATA, then replace storage
 ```
-rsRECORD_DBASE::RecvRecordDataFromServer(TRANS_RECORD_DATAS *pData):
-    memcpy(&TransRecordData at pData->Count * TRANS_RECORD_LEN,
-           pData->szData, pData->TransSize)
-    TransDataBlock[pData->Count] = 1
-    if all TransDataBlock[0..Total-1] are set → return TRUE (transfer complete)
-```
 
-`TransDataBlock[64]` is a bitmap indexed by fragment number (`src/shared/record.h:225`).
+TransDataBlock[64] is a byte-per-part marker array, not a bit-packed bitmap.
+Sequence enforcement rejects arbitrary reorder and duplicate retransmission.
+The helper does not independently verify available envelope bytes or persist a
+constant Total across parts; the enclosing packet validation remains important.
+
+packet.size is TransSize+32 although szData starts after five int32 fields
+(20 bytes). Preserve that distinction. SendSerializedRecord ignores Send2 return
+values; its successful return is not remote delivery confirmation.
+
+For full byte offsets and codec failure/compatibility semantics, see
+[canonical record ABI](../systems/record-replay.md#canonical-character-record-abi-and-codec).
 
 On completion (`RecvRecordDataFromServer()` returns `TRUE`):
 1. Creates `lpRecorder` (`rsRECORD_DBASE`) if needed.
@@ -490,9 +508,9 @@ On completion (`RecvRecordDataFromServer()` returns `TRUE`):
 4. Sets `rsRecorder.dwNextRecordTime` (begins periodic-save timer).
 
 **Server receives** (Client → DataServer):  
-`case smTRANSCODE_RECORDDATA:` in `src/server/OnSever.cpp:21711`.
+`case smTRANSCODE_RECORDDATA:` in `src/Server/OnSever.cpp`.
 
-Calls `rsRECORD_DBASE::RecvRecordDataFromClient()` (`src/shared/record.cpp:2622`):
+Calls `rsRECORD_DBASE::RecvRecordDataFromClient()` (`src/persistence/characters/record.cpp`):
 
 1. Reassembles fragments using same `TransDataBlock` bitmap.
 2. On complete, runs full anti-cheat validation:
@@ -518,11 +536,11 @@ Calls `rsRECORD_DBASE::RecvRecordDataFromClient()` (`src/shared/record.cpp:2622`
    (`lpRecordDataBuff`, `srRECORD_MEMORY_SIZE` = 24576 bytes), updates `lpPlayInfo`
    level/exp/money, sends `smTRANSCODE_RECORDRESULT`.
 
-**Item integrity check** (`CheckRecordDataItem`, `src/shared/record.cpp:955`): walks
+**Item integrity check** (`CheckRecordDataItem`, `src/persistence/characters/record.cpp`): walks
 `TRANS_RECORD_DATA.Data[]` verifying that the sum of per-record compressed sizes equals
 `DataSize`.
 
-**Checksum** (`GetCharInfoCode`, `src/shared/record.cpp:490`): two-pass algorithm over the raw
+**Checksum** (`GetCharInfoCode`, `src/persistence/characters/record.cpp`): two-pass algorithm over the raw
 bytes of `smCHAR_INFO`.  Pass 1: `dwKey = sum(byte[i])` for all bytes.  Pass 2:
 `dwCode = sum((dwKey + i) * byte[i])` for all bytes.  Returns `dwCode`.  Stored in
 `GameSaveInfo.dwChkSum_CharInfo`.  Any mismatch triggers error code -1.
@@ -544,10 +562,10 @@ bytes of `smCHAR_INFO`.  Pass 1: `dwKey = sum(byte[i])` for all bytes.  Pass 2:
 | `SParam` | 0 | |
 | `EParam` | 0 | |
 
-**Sent by**: server at `src/server/OnSever.cpp:22171` when `SendRecordDataToClient()`
+**Sent by**: server at `src/Server/OnSever.cpp` when `SendRecordDataToClient()`
 returns `FALSE` (file not found).
 
-**Client handler**: `case smTRANSCODE_FAILRECORDDATA:` in `src/shared/netplay.cpp:2515`.
+**Client handler**: `case smTRANSCODE_FAILRECORDDATA:` in `src/network/dispatch/netplay.cpp`.
 
 Client-side processing:
 - Sets `dwObjectSerial = lpTransCommand->WParam`.
@@ -574,9 +592,9 @@ Client-side processing:
 | `SParam` | `rsBlessCastle.Tax` | current Bless Castle tax rate |
 | `EParam` | `rsBlessCastle.dwMasterClan` | Bless Castle master clan ID |
 
-**Sent by**: `src/server/OnSever.cpp:21711` after successful `RecvRecordDataFromClient()`.
+**Sent by**: `src/Server/OnSever.cpp` after successful `RecvRecordDataFromClient()`.
 
-**Client handler**: `case smTRANSCODE_RECORDRESULT:` in `src/shared/netplay.cpp:2546`.
+**Client handler**: `case smTRANSCODE_RECORDRESULT:` in `src/network/dispatch/netplay.cpp`.
 
 Client-side processing:
 - Clears `rsRecorder.dwRecordTime` (marks save as completed, allows next periodic save).
@@ -604,11 +622,11 @@ Client-side processing:
 | `szName[32]` | password (plaintext) | used for billing/SQL auth |
 
 **Sender**: `TransUserCommand(smTRANSCODE_ID_GETUSERINFO, UserAccount, UserPassword)`
-called from `src/client/HoBaram/HoOpening.cpp` during the login flow.  The helper
-`TransUserCommand()` is defined in `src/shared/netplay.cpp:7327`.
+called from `src/presentation/ui/login/HoOpening.cpp` during the login flow.  The helper
+`TransUserCommand()` is defined in `src/network/dispatch/netplay.cpp`.
 
 **Server handler**: `case smTRANSCODE_ID_GETUSERINFO:` in
-`src/server/OnSever.cpp:22709`.
+`src/Server/OnSever.cpp`.
 
 Server-side processing:
 - Stores `szID` on the connection's `lpPlayInfo`.
@@ -631,7 +649,7 @@ Server-side processing:
 | `PlayUserCount` | number of characters (0–6) |
 | `CharInfo[6]` | per-character summary array (see §3.12) |
 
-**Sent by**: `rsRECORD_DBASE::SendUserDataToClient()` (`src/shared/record.cpp:3398`).
+**Sent by**: `rsRECORD_DBASE::SendUserDataToClient()` (`src/persistence/characters/record.cpp`).
 
 Server construction:
 1. Reads `sPLAY_USER_DATA` from `DataServer\userinfo\{hash}\{id}.dat`.
@@ -640,7 +658,7 @@ Server construction:
    `_TRANS_CHAR_INFO` (name, model, job, level, brood, armor code, position).
 4. Sends the assembled `TRANS_USERCHAR_INFO` via `lpsmSock`.
 
-**Client handler**: `HoRecvMessage()` in `src/client/HoBaram/HoLinkHeader.cpp:157`.
+**Client handler**: `HoRecvMessage()` in `src/app/HoLinkHeader.cpp`.
 
 Client-side processing:
 - Iterates `CharInfo[]` up to `PlayUserCount`.
@@ -667,10 +685,10 @@ Client-side processing:
 | `szName[32]` | desired character name | EUC-KR |
 
 **Sender**: `TransUserCommand(smTRANSCODE_INSRECORDDATA, UserAccount, UserCharacterNewName)`
-in `src/client/HoBaram/HoLogin.cpp:2216`.
+in `src/presentation/ui/login/HoLogin.cpp`.
 
 **Server handler**: `case smTRANSCODE_INSRECORDDATA:` in
-`src/server/OnSever.cpp:22788`.
+`src/Server/OnSever.cpp`.
 
 Server-side processing:
 1. Checks that the character name is not already in use (`IsData()`).
@@ -679,7 +697,7 @@ Server-side processing:
    (0) on failure (name in use or write error).
 4. SQL logging.
 
-**Client handler**: `HoRecvMessage()` in `src/client/HoBaram/HoLinkHeader.cpp` (generic branch):
+**Client handler**: `HoRecvMessage()` in `src/app/HoLinkHeader.cpp` (generic branch):
 `ServerReturn = (smTRANS_CHAR_COMMAND2*)RecvBuff`.  The login UI (`HoLogin.cpp`) checks
 `ServerReturn->WParam == 1` for success.
 
@@ -702,10 +720,10 @@ Server-side processing:
 | `szName[32]` | character name to delete | EUC-KR |
 
 **Sender**: `TransUserCommand(smTRANSCODE_DELRECORDDATA, UserAccount, selectedCharName)`
-in `src/client/HoBaram/HoLogin.cpp:2157`.
+in `src/presentation/ui/login/HoLogin.cpp`.
 
 **Server handler**: `case smTRANSCODE_DELRECORDDATA:` in
-`src/server/OnSever.cpp:22817`.
+`src/Server/OnSever.cpp`.
 
 Server-side processing:
 1. Validates that `szId` matches the authenticated account.
@@ -733,7 +751,7 @@ Server-side processing:
 | `szName[32]` | character name to query | EUC-KR |
 
 **Server handler**: `case smTRANSCODE_ISRECORDDATA:` in
-`src/server/OnSever.cpp:22844`.
+`src/Server/OnSever.cpp`.
 
 Server-side processing:
 1. Calls `rsRECORD_DBASE::IsData(szName)`: checks whether `DataServer\userdata\{hash}\{name}.dat`
@@ -755,11 +773,11 @@ Payload: `smTRANS_COMMAND` (24 bytes) with `WParam=LParam=SParam=0`.
 Sent by the client when the player interacts with a warehouse NPC.
 
 **GameServer → Client** (response):  
-`case smTRANSCODE_OPEN_WAREHOUSE:` in `src/server/OnSever.cpp:24720`.  
-Calls `SendWareHouseToClient(lpPlayInfo)` (`src/server/OnSever.cpp:12656`):
+`case smTRANSCODE_OPEN_WAREHOUSE:` in `src/Server/OnSever.cpp`.
+Calls `SendWareHouseToClient(lpPlayInfo)` (`src/Server/OnSever.cpp`):
 - If `dwDataError & rsDATA_ERROR_WAREHOUSE` is set → returns without sending (warehouse
   data is corrupt).
-- Calls `rsLoadWareHouseData(lpPlayInfo)` (`src/shared/record.cpp:3776`):
+- Calls `rsLoadWareHouseData(lpPlayInfo)` (`src/persistence/characters/record.cpp`):
   1. Reads `DataServer\warehouse\{hash}\{id}.war` into `TRANS_WAREHOUSE`.
   2. If file does not exist: initialises an empty `TRANS_WAREHOUSE` with
      `wVersion[0] = Version_WareHouse`.
@@ -780,10 +798,10 @@ Calls `SendWareHouseToClient(lpPlayInfo)` (`src/server/OnSever.cpp:12656`):
 **Socket**: `smWsockServer`  
 **Payload struct**: `TRANS_WAREHOUSE`
 
-`case smTRANSCODE_WAREHOUSE:` in `src/server/OnSever.cpp:24700`:
+`case smTRANSCODE_WAREHOUSE:` in `src/Server/OnSever.cpp`:
 1. Checks `lpPlayInfo->dwFuncChkErrorFlag`; on error logs WParam=1130 and disconnects.
 2. If `OpenWarehouseInfoFlag` is set: calls `rsSaveWareHouseData(lpPlayInfo->szID, TRANS_WAREHOUSE*)` 
-   (`src/shared/record.cpp:3757`) — writes the `TRANS_WAREHOUSE` blob verbatim to the `.war` file.
+   (`src/persistence/characters/record.cpp`) — writes the `TRANS_WAREHOUSE` blob verbatim to the `.war` file.
 3. Sets `lpPlayInfo->dwRecordDataTime = 1` to force an immediate character-data save on
    the same tick (prevents warehouse exploit where items are duplicated by timing the
    character save separately).
@@ -841,7 +859,7 @@ Client                          DataServer
   |                                  |
 ```
 
-`SaveGameData()` guards (`src/shared/netplay.cpp:7258`):
+`SaveGameData()` guards (`src/network/dispatch/netplay.cpp`):
 - `smWsockDataServer` not null
 - `rsRecorder.dwRecordTime == 0` (no save already in flight)
 - `JOB_CODE` is set (character is loaded)
@@ -893,7 +911,7 @@ Client                          GameServer
 ## 7. Anti-Cheat & Validation Summary
 
 All validation is performed in `rsRECORD_DBASE::RecvRecordDataFromClient()`
-(`src/shared/record.cpp:2622`) and `rsRECORD_DBASE::SendRecordDataToClient()` (`src/shared/record.cpp:2152`).
+(`src/persistence/characters/record.cpp`) and `rsRECORD_DBASE::SendRecordDataToClient()` (`src/persistence/characters/record.cpp`).
 
 | Check | Function | Error Code |
 |---|---|---|
@@ -922,14 +940,14 @@ Hack attempts are logged with `RecordHackLogFile()`.  All negative return values
 
 `rsRecordDataBuff` is a global buffer pre-allocated as
 `(srRECORD_MEMORY_SIZE + 256) * CONNECTMAX` bytes at startup
-(`src/shared/record.cpp`, near line 540 of the server strings output).
+(`src/persistence/characters/record.cpp`, near line 540 of the server strings output).
 
-`srRECORD_MEMORY_SIZE` = 24576 bytes (`src/shared/smPacket.h:946`).
+`srRECORD_MEMORY_SIZE` = 24576 bytes (`src/network/protocol/smPacket.h`).
 
 Each player's `lpPlayInfo->lpRecordDataBuff` points into this block.  When
 `TRANS_RECORD_DATA.size <= srRECORD_MEMORY_SIZE`, the validated save data is kept in this
 in-memory buffer rather than immediately written to disk.  The periodic timer
-`rsTimeRecData()` (`src/shared/record.cpp`) flushes memory buffers to disk files, reducing I/O
+`rsTimeRecData()` (`src/persistence/characters/record.cpp`) flushes memory buffers to disk files, reducing I/O
 pressure.
 
 Async save queue: `sREC_DATABUFF` structs in `rsRecordDataBuff`, with `REC_DATABUFF_MAX`
@@ -957,14 +975,14 @@ all file operations and buffer accesses in `record.cpp`.
 
 Post-box data is stored at `PostBox\{hash}\{id}.dat` (plain text, one item record per line).
 
-`rsLoadPostBox(rsPLAYINFO*)` (`src/shared/record.cpp:4707`): reads the post-box file and
+`rsLoadPostBox(rsPLAYINFO*)` (`src/persistence/characters/record.cpp`): reads the post-box file and
 populates `lpPlayInfo->lpPostBoxItem` (a heap-allocated `rsPOST_BOX_ITEM` holding up to
-`POST_ITEM_MAX` = 500 items, `src/shared/smPacket.h:895`).
+`POST_ITEM_MAX` = 500 items, `src/network/protocol/smPacket.h`).
 
-`rsSavePostBox(rsPLAYINFO*)` (`src/shared/record.cpp:4820`): writes back the post-box file.
+`rsSavePostBox(rsPLAYINFO*)` (`src/persistence/characters/record.cpp`): writes back the post-box file.
 
 Post-box items are delivered separately from character saves.  `TRANS_POST_ITEM`
-(`src/shared/smPacket.h:920`) carries individual item grants:
+(`src/network/protocol/smPacket.h`) carries individual item grants:
 
 ```
 TRANS_POST_ITEM {
@@ -983,12 +1001,12 @@ TRANS_POST_ITEM {
 
 ## 10. Version History Notes
 
-- Record version 150 (`dwRecordVersion = 150`, `src/shared/record.cpp:28`).
-- Header string `"RC 1.50"` (`szRecordHeader`, `src/shared/record.cpp:27`).
+- Record version 150 (`dwRecordVersion = 150`, `src/persistence/characters/record.cpp`).
+- Header string `"RC 1.50"` (`szRecordHeader`, `src/persistence/characters/record.cpp`).
 - `sGAME_SAVE_INFO.Head < 140` with mismatched header triggers legacy mode: server
-  regenerates `dwChkSum_CharInfo` from current `smCHAR_INFO` (`src/shared/record.cpp:2374-2378`).
+  regenerates `dwChkSum_CharInfo` from current `smCHAR_INFO` (`src/persistence/characters/record.cpp`).
 - `smCHAR_INFO.szModelName2` was originally 64 bytes; reduced to 60 with a 4-byte
   `ModelNameCode2` DWORD inserted to fix an "얼큰이" (large-head model) bug
-  (`src/shared/smPacket.h:647-648`).
+  (`src/network/protocol/smPacket.h`).
 - `dwTemp[11]` in `smCHAR_INFO` was reduced from 12 to 11 to accommodate
-  `GravityScroolCheck[2]` (`src/shared/smPacket.h:740`).
+  `GravityScroolCheck[2]` (`src/network/protocol/smPacket.h`).

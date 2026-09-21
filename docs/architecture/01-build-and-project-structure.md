@@ -1,24 +1,201 @@
 # Build & Project Structure
 
-> Historical document: several paths and pipeline descriptions below predate the
-> current CMake/domain migration. Use [the current code map](code-map.md) and
-> [render pipeline](render-pipeline.md) for the active implementation. The bundled
-> `Dependency/` SDK and the six root-level Visual Studio project/solution/filter
-> files were removed. The project listings below are historical; use the CMake
-> presets documented in the repository README.
+## Active CMake build contract
 
-## Purpose
+The active build is CMake, C++17, **64-bit only**. Root CMakeLists.txt rejects a
+toolchain whose pointer size is not eight bytes. Disk and protocol compatibility
+are separate from host pointer width and must be handled by their serializers.
 
-This document describes the physical layout of the PTClassic-master repository,
-the Visual Studio build system, every compile-time configuration, all
-third-party libraries and SDKs, and the directory conventions that govern where
-source, data, and binaries live. It is the authoritative reference for any LLM
-task that touches project structure, include paths, linker dependencies, output
-file names, or anti-cheat/security integration.
+The original Visual Studio/SDK reference is retained later in this document for
+interpreting legacy names and dependency assumptions. Its x86 commands, output
+names, absolute SDK paths and proprietary-library lists are **not current setup
+instructions**. The authoritative build inputs are:
 
----
+| File | Responsibility |
+| --- | --- |
+| CMakeLists.txt | Toolchain requirements, options, public definitions, test registration |
+| CMakePresets.json | Configure/build presets and generator-specific configuration |
+| src/CMakeLists.txt | Executables, database target, shared support, role definitions |
+| cmake/GameSources.cmake | Explicit shared gameplay/server source membership and optional voice integration |
+| cmake/MeshSources.cmake | Explicit smLib3d source membership |
+| cmake/Dependencies.cmake | Package discovery and normalized dependency targets |
+| cmake/RuntimeDirectories.cmake | Runtime output paths and debugger working directories |
+| src/platform/CMakeLists.txt | Native/compatibility OS adapters and SDL lifetime/host targets |
+| src/core/CMakeLists.txt | CPU features and diagnostics |
+| src/render/CMakeLists.txt | Shared engine/render sources, backend choice and embedded shaders |
+| cmake/EmbedRenderShaders.cmake | Shader-source embedding into the generated header |
+| vcpkg.json | Windows dependency manifest and optional features |
+| tools/build-windows.ps1 | Visual Studio discovery, vcpkg workspace and configure/build/test wrapper |
 
-## Key Files
+### Options and failure conditions
+
+| Cache option | Default | Meaning / restriction |
+| --- | --- | --- |
+| PRISTON_BUILD_CLIENT | ON | Build PristonClient |
+| PRISTON_BUILD_SERVER | ON | Build PristonServer |
+| PRISTON_RENDER_BACKEND | opengl | opengl or d3d11; d3d11 requires WIN32 |
+| PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
+| PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
+| PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
+| BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
+| PRISTON_BUILD_GAMEPLAY_TESTS | OFF | Optional full-client gameplay regression host |
+
+Turning off the client does not remove all graphics/media dependencies:
+PristonEngine is still defined, both roles share source lists, and the server
+still links the define-selected FFmpeg/Lua implementation. Do not describe the
+server-sqlite preset as a dependency-free minimal server.
+
+### Preset matrix
+
+| Preset | Generator / configuration | Renderer | Database | Roles |
+| --- | --- | --- | --- | --- |
+| linux-opengl | Ninja, RelWithDebInfo | OpenGL | SQLite | both |
+| linux-scalar | inherited Linux configuration | OpenGL, x86 SIMD disabled | SQLite | both |
+| server-sqlite | Ninja, RelWithDebInfo | default OpenGL engine configuration | SQLite | server |
+| server-postgresql | inherited server configuration | default OpenGL engine configuration | PostgreSQL | server |
+| macos-opengl | Ninja, RelWithDebInfo | OpenGL | SQLite | both |
+| windows-d3d11 | Visual Studio 17 2022, x64; Release build preset | D3D11 | SQLite | both |
+| windows-opengl | inherited Windows configuration | OpenGL; vcpkg opengl feature | SQLite | both |
+
+The hidden base uses build/<presetName>, exports compile commands where the
+generator supports them, and sets RelWithDebInfo. Multi-configuration Visual
+Studio generators select configuration at build time; CMAKE_BUILD_TYPE alone
+does not select the compiled configuration. These are configure/build presets,
+not CTest presets.
+
+### Target graph and transitive dependencies
+
+| Target | Contents / dependencies |
+| --- | --- |
+| PristonBuildOptions | INTERFACE C++17, locale and platform definitions, warning/compatibility flags |
+| PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32 |
+| PristonSdlRuntime | INTERFACE SDL2 dependency and shared include visibility |
+| PristonSdlHost | Non-Windows OpenGL window/input/dialog host; platform + SDL2 |
+| PristonEngineCore | CpuFeatures and Log; build options + platform |
+| PristonEngine | Mesh library, scene capture/replay, passes, compatibility graphics, image decode, presentation and chosen backend |
+| PristonSharedSupport | Shared exception/logging/string/testing utilities; platform + engine core |
+| PristonServerDatabase | Database, account repository, game schema, queue, selected SQL adapter and native crypto |
+| PristonDatabaseTool | Database administration executable; server runtime output directory |
+| PristonClient | Shared game source lists, client host/capture, media/Lua/curl/zlib, database and persistence wrappers |
+| PristonServer | Shared game source lists, gameSQL, persistence wrappers, server host/capture, media/Lua/zlib/database; _W_SERVER=1 |
+
+priston_add_game_executable starts from PRISTON_ORIGINAL_SOURCES and appends
+PRISTON_SERVER_SOURCES for **both** roles. A source under Server/ is not proof it
+is absent from the client. Similarly, a visual effect implementation can compile
+in both executables even when its visual work is only invoked by the client.
+
+The server adds PRISTON_DATABASE_SQLITE=1 or PRISTON_DATABASE_POSTGRESQL=1.
+The client and engine use PRISTON_RENDER_OPENGL=1 or PRISTON_RENDER_D3D11=1.
+MSVC forces platform/windows/LegacyHeaders.h into game sources. Non-Windows
+game targets add platform/win32_compat and force-include windows.h. SDL_MAIN_HANDLED
+is set explicitly rather than delegating game entry points to SDL's main wrapper.
+
+### Dependency discovery and platform differences
+
+| Dependency | Discovery / use |
+| --- | --- |
+| Threads | CMake Threads::Threads for executables and database queue |
+| zlib | find_package(ZLIB REQUIRED) |
+| libcurl | MSVC CURL::libcurl; otherwise pkg-config imported libcurl |
+| Lua | MSVC find_package(Lua 5.2 REQUIRED) with PristonLua interface; otherwise pkg-config lua |
+| FFmpeg | MSVC package with PristonFFmpeg interface; otherwise pkg-config avformat, avcodec, avutil, swscale, swresample |
+| SDL2 | Prefer SDL2 CONFIG target; fallback to pkg-config sdl2 aliased as SDL2::SDL2 |
+| SQLite | find_package(SQLite3 3.38 REQUIRED), supports either imported target spelling |
+| PostgreSQL | find_package(PostgreSQL REQUIRED), PostgreSQL::PostgreSQL |
+| Account cryptography on Windows | platform/windows/Crypto.cpp and bcrypt |
+| Account cryptography on macOS | platform/macos/Crypto.cpp, Security/CoreFoundation frameworks |
+| Account cryptography elsewhere | platform/linux/Crypto.cpp and OpenSSL::Crypto |
+| OpenGL backend | OpenGL::GL, SDL2::SDL2, Freetype::Freetype |
+| D3D11 backend | d3d11, dxgi, d3dcompiler, windowscodecs, winmm, shlwapi, user32, gdi32, ole32 |
+
+SDL audio is used independently of the graphics backend. Selecting D3D11 does
+not remove the SDL dependency. The manifest disables FFmpeg default features
+and requests avcodec, avformat, swresample and swscale; curl enables SSL.
+Manifest features opengl and postgresql add FreeType and libpq respectively.
+Selecting the PostgreSQL CMake backend must be accompanied by a provider for
+libpq; changing only the cache string does not install an absent dependency.
+
+### Build commands and working directories
+
+```sh
+cmake --preset linux-opengl
+cmake --build --preset linux-opengl
+ctest --test-dir build/linux-opengl --output-on-failure
+
+cmake --preset server-sqlite
+cmake --build --preset server-sqlite
+```
+
+On Windows:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Test
+```
+
+The helper requires a discovered Visual Studio C++ x64 installation and CMake
+tools. It recognizes VS major 17/18, selects the corresponding generator, uses
+VCPKG_ROOT or Visual Studio's VC/vcpkg, and places downloads/buildtrees/packages
+under build/vcpkg. -ConfigureOnly skips build/test; -Test runs CTest only after
+a successful build; -Jobs accepts 1..64 and defaults to 8. It checks command
+exit codes and restores the previous PowerShell location.
+
+For manual Visual Studio use, select the installed generator and Release:
+
+```powershell
+cmake --preset windows-d3d11 -G "Visual Studio 18 2026"
+cmake --build --preset windows-d3d11
+ctest --test-dir build/windows-d3d11 -C Release --output-on-failure
+```
+
+Use the VS 2022 generator name for VS 2022. Do not change a configured directory
+to another generator; use a separate build directory/configuration.
+
+Runtime outputs go directly to bin/Client and bin/Server for both single- and
+multi-configuration generators; no extra Release subdirectory is appended.
+Debugger working directories are set accordingly. Start the game/server from
+those directories so relative asset/config/save paths resolve correctly.
+PristonDatabaseTool also uses the Server runtime directory.
+
+For MinGW, RuntimeDirectories.cmake locates and copies compiler runtime DLLs
+from that toolchain only: libgcc_s_seh-1.dll, libstdc++-6.dll and libwinpthread-1.dll
+when present. It must not reuse arbitrary original x86 game DLLs.
+
+### Source membership, generated assets, and adding files
+
+C++ game and mesh membership is explicit. Add a file to the appropriate target
+or source-list variable; simply placing it under src/ does not compile it.
+Preserve role/feature conditions when moving code between translation units.
+
+Shader sources are the deliberate exception: the render CMake file collects
+GLSL/HLSL using CONFIGURE_DEPENDS and embeds them into priston_render_shaders.h
+during configuration. Installed binaries do not require shader-file lookup from
+the current working directory. This does not make other game assets embedded.
+
+bin/, build output, local database files, original reference trees and abandoned
+experiments are ignored by Git. Their local existence is not proof they are
+tracked dependencies or reproducible test fixtures.
+
+### Tests and evidence limits
+
+Tests are registered across the root and included CMake modules. Some root
+tests are guarded by BUILD_TESTING AND NOT WIN32; real model fixtures are
+registered only when their assets exist. Memory/render/gameplay modules have
+additional conditions. Use ctest --test-dir <dir> -N to inspect a configured
+graph before selecting test names.
+
+Do not report source-inventory or shader-embedding checks as gameplay coverage,
+and do not report a fixture-gated test as passed merely because it was absent.
+A stale prebuilt test executable does not prove a new source change compiled.
+
+## Retained original Win32 build reference — inactive
+
+The following detailed reference describes the original project/SDK arrangement,
+not the active CMake build. Paths may refer to removed or locally retained
+artifacts. Preserve this distinction when interpreting legacy symbols or
+comparing old asset assumptions. Do not follow these historical commands to
+build the current project.
+
+### Key Files
 
 | Path | Role |
 |------|------|
@@ -39,7 +216,7 @@ file names, or anti-cheat/security integration.
 
 ---
 
-## Solution & Projects
+### Solution & Projects
 
 ### `runmap3d.sln`
 
@@ -175,7 +352,7 @@ See `src/smtoase/README.md` and `src/smtoase/smd_format.h` for the binary format
 
 ---
 
-## Directory Layout
+### Directory Layout
 
 ```
 PTClassic-master/
@@ -384,7 +561,7 @@ PTClassic-master/
 
 ---
 
-## Source File Index (Files Compiled by `runmap3d.vcxproj`)
+### Source File Index (Files Compiled by `runmap3d.vcxproj`)
 
 The project compiles exactly these `.cpp` files (from `runmap3d.vcxproj:376-534`).
 All paths relative to solution root.
@@ -476,7 +653,7 @@ All paths relative to solution root.
 
 ---
 
-## Preprocessor Defines & Feature Flags
+### Preprocessor Defines & Feature Flags
 
 ### `src/shared/NetType.h` — Global Flags
 
@@ -561,7 +738,7 @@ These are runtime configuration values (not compile-time), parsed by
 
 ---
 
-## Linker Dependencies
+### Linker Dependencies
 
 ### `AdditionalDependencies` (explicit in vcxproj for all active client/server configs)
 
@@ -641,7 +818,7 @@ tjboy/HookDll.lib — TJBOY hook DLL (src/client/TJBOY/Ygy/Process/Process.cpp)
 
 ---
 
-## Entry Points
+### Entry Points
 
 ### Client Entry Point
 
@@ -686,7 +863,7 @@ window alongside the game window for debug output.
 
 ---
 
-## Client/Server Code Separation
+### Client/Server Code Separation
 
 The same ~460K LOC source tree compiles both executables. The split is governed
 exclusively by `#ifdef _W_SERVER` in server configurations. Key patterns:
@@ -716,7 +893,7 @@ Notable files with dual-mode code:
 
 ---
 
-## Include Path Configuration
+### Include Path Configuration
 
 Additional include directories for all active configurations (`runmap3d.vcxproj:146,190,240,290`):
 ```
@@ -743,7 +920,7 @@ guards several sinbaram subsystem initializations within Winmain.cpp itself.
 
 ---
 
-## Runtime Data Layout
+### Runtime Data Layout
 
 At runtime (after the post-build copy script runs), both client and server find
 their game data in their respective `bin/` subdirectories:
@@ -781,7 +958,7 @@ render graphics.
 
 ---
 
-## Anti-Cheat Integration
+### Anti-Cheat Integration
 
 Three anti-cheat systems are present in the codebase. Their activation is
 controlled by defines in `language.h`:
@@ -805,7 +982,7 @@ pragma: `nprotect\CSAuth.lib`).
 
 ---
 
-## Build Requirements
+### Build Requirements
 
 1. **Windows only** — Win32 API, DirectDraw, DirectSound, ODBC.
 2. **Visual Studio 2022** (v143 toolset) or any VS that has v143. The `.sln`
@@ -830,7 +1007,7 @@ pragma: `nprotect\CSAuth.lib`).
 
 ---
 
-## Gotchas & Non-Obvious Conventions
+### Gotchas & Non-Obvious Conventions
 
 - **`smlib3d.lib` in Library/ is UNUSED**: The prebuilt static library exists
   alongside the smLib3d source but is never referenced by any `#pragma comment`,
@@ -917,7 +1094,7 @@ pragma: `nprotect\CSAuth.lib`).
 
 ---
 
-## Cross-References
+### Cross-References
 
 - `docs/engine/` — for `smLib3d` rendering engine internals, SMD/SMB format
 - `docs/networking/` — for packet structure, `netplay.cpp`, `smwsock.cpp`

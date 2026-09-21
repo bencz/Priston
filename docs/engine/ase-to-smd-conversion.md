@@ -8,7 +8,32 @@ This document covers the full round-trip between 3ds Max ASCII Scene Export (`.a
 2. **SMD/SMB → ASE export** (`smtoase` tool) — the reverse converter that reconstructs `.ase` from the binary dump, reverting all engine-side transforms.
 3. **smrender viewer** — a standalone Win32 viewer that reuses `smLib3d` to load and render `.smd`/`.smb` files directly.
 
-The binary formats are raw C++ class dumps from a 32-bit VC++ build. See `docs/engine/smd-smb-format.md` for the authoritative byte-level layout.
+The disk ABI originates in 32-bit VC++ layouts, but the current engine uses
+explicit fixed-width FILE32 records and converts them to native 64-bit objects.
+See [SMD/SMB format](smd-smb-format.md) for every disk offset and validation rule.
+
+### Current versus historical tool scope
+
+The live importer is in `src/smLib3d/`. The former `src/smtoase/` and
+`smrender/` directories are not present in this checkout. Their detailed
+export algorithms, command-line options and viewer behavior remain below as
+**historical interoperability references**, not installed tools or current
+build targets. Do not assume a prebuilt smtoase executable or a copied viewer
+engine exists, and do not use a former viewer copy to establish current parser
+behavior.
+
+| Current source | Contract |
+|---|---|
+| `src/smLib3d/smRead3d.cpp` | ASE/model/bone/stage entry points, binary routing and cache selection |
+| `src/smLib3d/smFileFormat.h` | Fixed-width object/material/stage disk records |
+| `src/smLib3d/LegacyBinaryReader.h` | Bounded binary reads and load validation |
+| `src/smLib3d/LegacyLoadContext.h` | Recursive load mutex for shared importer state |
+| `src/smLib3d/smObj3d.cpp` | Native model ownership, hierarchy/reform and binary read/write |
+| `src/smLib3d/smStage3d.cpp` | Native stage ownership, binary conversion and spatial-index rebuild |
+| `src/presentation/effects/controllers/HoEffectResMgr.cpp` | Effect mesh/bone load integration |
+
+The `F_*` names below are historical converter aliases. Their specified byte
+sizes describe the disk family, not sizeof(current native smOBJ3D/smSTAGE3D).
 
 ---
 
@@ -26,19 +51,21 @@ The binary formats are raw C++ class dumps from a 32-bit VC++ build. See `docs/e
 | `src/smtoase/dk.ase` | Example ASE (character) |
 | `src/smtoase/itor122_meu.ase` | Example ASE (character) |
 | `src/smtoase/jiwoo.ase` | Example ASE (character) |
-| `smrender/smLib3d/smRead3d.cpp` | **Engine ASE import** — `smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`, material parser (3332 lines) |
-| `smrender/smLib3d/smRead3d.h` | Declarations for `smASE_Read`, `smASE_SetPhysique`, `smSTAGE3D_ReadASE`, script constants |
-| `smrender/smLib3d/smObj3d.cpp` | `smOBJ3D::ReformTM`, `smOBJ3D::ReformPhysique`, `smPAT3D::SaveFile/LoadFile` (3047 lines) |
-| `smrender/smLib3d/smObj3d.h` | `smOBJ3D`, `smPAT3D` class declarations |
-| `smrender/smLib3d/smType.h` | Core types: `smMATRIX`, `smVERTEX`, `smFACE`, `smTEXLINK`, `smTM_ROT`, etc. Fixed-point constants |
-| `smrender/smLib3d/smmatrix.cpp` | Matrix math implementations: `smMatrixInvert`, `smMatrixMult`, quaternion converters (978 lines) |
-| `smrender/smLib3d/smmatrix.h` | Matrix math declarations |
+| `src/smLib3d/smRead3d.cpp` | **Engine ASE import** — `smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`, material parser (3332 lines) |
+| `src/smLib3d/smRead3d.h` | Declarations for `smASE_Read`, `smASE_SetPhysique`, `smSTAGE3D_ReadASE`, script constants |
+| `src/smLib3d/smObj3d.cpp` | `smOBJ3D::ReformTM`, `smOBJ3D::ReformPhysique`, `smPAT3D::SaveFile/LoadFile` (3047 lines) |
+| `src/smLib3d/smObj3d.h` | `smOBJ3D`, `smPAT3D` class declarations |
+| `src/smLib3d/smType.h` | Core types: `smMATRIX`, `smVERTEX`, `smFACE`, `smTEXLINK`, `smTM_ROT`, etc. Fixed-point constants |
+| `src/smLib3d/smmatrix.cpp` | Matrix math implementations: `smMatrixInvert`, `smMatrixMult`, quaternion converters (978 lines) |
+| `src/smLib3d/smmatrix.h` | Matrix math declarations |
 | `smrender/main.cpp` | smrender Win32 viewer: loads SMD/SMB via engine, orbit camera, stage support (491 lines) |
 | `smrender/glue.cpp` | Stub symbols the engine expects from the game (window handle, key buffer, etc.) |
 | `smrender/README.md` | smrender build and usage guide (note: roadmap section is outdated vs. actual code) |
-| `src/client/HoBaram/NewEffect/HoEffectResMgr.cpp` | Effect system calling `smASE_SetPhysique`/`smASE_ReadBone`/`smASE_Read` |
+| `src/presentation/effects/controllers/HoEffectResMgr.cpp` | Effect system calling `smASE_SetPhysique`/`smASE_ReadBone`/`smASE_Read` |
 
-The `smrender/smLib3d/` directory is a copy of `src/smLib3d/` with minor adjustments for the standalone viewer. The authoritative engine code is in `src/smLib3d/`; the smrender copy is used for spot-checking because both copies are functionally identical for parsing purposes.
+The former smrender copy is historical only; parser equivalence with that copy
+must not be assumed for the current engine. The preceding tool-path rows retain
+the original package layout for interoperability context.
 
 ---
 
@@ -64,12 +91,17 @@ The matrix layout is row-major, row-vector convention (`v * M`):
 
 ## Binary Format Overview (smd_format.h)
 
-Both `.smd` and `.smb` files start with a 24-byte ASCII magic string that identifies the type. They are raw sequential dumps of C++ class/struct instances (no versioning beyond the magic). All pointers stored in the file are the original 32-bit runtime addresses; they are meaningless as pointers after loading but are used as keys to resolve linked-list offsets (see `TexLink` pointer arithmetic below).
+Both file families start with a 24-byte signature field. The usual signatures
+are ASCII; an additional exact binary model signature is accepted by the live
+reader (see the format reference). Frozen 32-bit pointer fields are placeholders
+or relocation values, never usable process addresses. Older files contain
+original address-like values; the current writer uses a synthetic TexLink base
+and clears unused pointer slots. Current native objects are not written verbatim.
 
 | Magic (first 24 bytes) | Type | File extension(s) |
 |---|---|---|
 | `SMD Model data Ver 0.62` | Character/object model | `.smd`, `.smb` |
-| `SMD Stage data Ver 0.72` | Map/terrain stage | `.smd` |
+| `SMD Stage data Ver 0.72` / `0.73` | Map/terrain stage; current writer emits 0.72 | Commonly `.smd`; signature determines family |
 
 ### Model (`SMD Model data`) Layout
 
@@ -77,10 +109,11 @@ Both `.smd` and `.smb` files start with a 24-byte ASCII magic string that identi
 [F_DFILE_HEADER]           — 556 bytes
 [F_DFILE_OBJINFO * n]      — 40 bytes each; n = ObjCounter
 [F_MATERIAL_GROUP]         — 88 bytes, at offset MatFilePoint
-  [F_MATERIAL * count]     — 320 bytes each; count = MaterialCount
-    [int32 strLen]         — byte count of the string block that follows
-    [string block]         — pairs of null-terminated strings: (diffuse_path, alpha_path) * TextureCounter,
-                             then (anim_path, anim_alpha) * AnimTexCounter
+repeat MaterialCount times:
+    [F_MATERIAL]           — 320 bytes
+    [int32 strLen]         — byte count of this material's string block
+    [string block]         — (diffuse_path, alpha_path) pairs for static textures,
+                             then animation pairs; each string is NUL-terminated
 [F_OBJ3D * n]              — 2236 bytes each; offset given by F_DFILE_OBJINFO.ObjFilePoint
   [F_VERTEX * nVertex]     — 24 bytes each
   [F_FACE * nFace]         — 36 bytes each
@@ -114,7 +147,7 @@ The stage layout difference is critical: the model loader uses `MatFilePoint` to
 | Field | Type | Meaning |
 |---|---|---|
 | `Head` | `uint32_t` | Magic `0x41424344`; OR `0x80000000` (`OBJ_HEAD_TYPE_NEW_NORMAL`) if "new normal" mode |
-| `Vertex/Face/TexLink` | `uint32_t` | Runtime pointers (32-bit addresses); used as base for offset arithmetic |
+| `Vertex/Face/TexLink` | `uint32_t` | Frozen pointer placeholders; TexLink is the base for relocation arithmetic, not a native allocation address |
 | `Physique` | `uint32_t` | != 0 means mesh has per-vertex bone assignments |
 | `nVertex/nFace/nTexLink` | `int32_t` | Actual element counts |
 | `NodeName[32]` | `char[]` | Object name; bone detection: `NodeName[0..2] == "Bip"` |
@@ -142,7 +175,7 @@ Stores 3 UV coordinates per face corner (u[3], v[3]) plus a runtime texture poin
 
 ### Entry Points
 
-Declared in `smrender/smLib3d/smRead3d.h`:
+Declared in `src/smLib3d/smRead3d.h`:
 
 ```cpp
 smPAT3D *smASE_Read(char *file, char *szModelName = 0);       // non-bone objects -> .smd
@@ -154,24 +187,34 @@ void smASE_SetPhysique(smPAT3D *p);                           // set global phys
 smPAT3D *smASE_GetPhysique();
 ```
 
-Implementations: `smrender/smLib3d/smRead3d.cpp:1698-1707` (Set/GetPhysique), `smrender/smLib3d/smRead3d.cpp:1803` (smASE_Read), `smrender/smLib3d/smRead3d.cpp:1913` (smASE_ReadBone), `smrender/smLib3d/smRead3d.cpp:2084` (smASE_MergeBone), `smrender/smLib3d/smRead3d.cpp:3123` (smSTAGE3D_ReadASE).
+Implementations: `src/smLib3d/smRead3d.cpp` (Set/GetPhysique), `src/smLib3d/smRead3d.cpp` (smASE_Read), `src/smLib3d/smRead3d.cpp` (smASE_ReadBone), `src/smLib3d/smRead3d.cpp` (smASE_MergeBone), `src/smLib3d/smRead3d.cpp` (smSTAGE3D_ReadASE).
 
 ### Cache Check: ASE or SMD?
 
 `smASE_Read` and `smASE_ReadBone` implement a caching strategy:
 
 1. If `smMeshReload` is true (initialized `TRUE` at `smRead3d.cpp:7`), call `smFindFile(file, "smd")` (or `"smb"` for bones) at `smRead3d.cpp:1713`.
-2. `smFindFile` compares last-write timestamps: if the `.smd` file is newer than or equal to the `.ase` file, it returns the `.smd` path.
+2. `smFindFile` checks whether the requested compiled companion exists and returns its path; it does **not** compare ASE/cache timestamps. Source timestamps are packaging metadata, not runtime invalidation.
 3. If a valid cache exists, call `smReadModel` (which calls `smPAT3D::LoadFile`) at line 1765 to load the binary directly and return early — **no ASE parsing**.
-4. If no cache (or cache is stale), parse the `.ase`, process, and write a fresh `.smd`/`.smb` cache.
+4. If no usable companion loads, try the ASE source path. An existing but invalid binary companion can therefore fall back only when a source-text path was supplied; direct binary inputs use the dedicated binary route.
 
 This means **in production the engine almost never re-reads `.ase` files** — they exist only to (re)generate caches. The game ships with pre-generated `.smd`/`.smb` files.
 
-`smSetMeshReload(int flag, int MeshSave)` at `smRead3d.cpp:3328` can disable caching (`flag=0`) or enable cache writing (`MeshSave=1`).
+`smSetMeshReload(int flag, int MeshSave)` sets two global flags under the recursive
+load mutex. Explicit conversion uses `smSetMeshReload(0, 1)`. This is not a
+universal no-write toggle: the text-model and text-bone import paths call
+SaveFile unconditionally after successful parsing; the stage text path writes
+only when smMeshReload or smMeshSave is true.
+
+Before cache lookup or text parsing, smASE_Read, smASE_ReadBone and
+smSTAGE3D_ReadASE recognize .smd/.smb extensions case-insensitively and call the
+binary reader directly. A malformed direct binary never falls into fgets/ASE
+parsing or automatic cache rewrite. smASE_TalkReadBone is a separate entry point;
+do not assume all wrappers have identical direct-extension routing.
 
 ### ASE Parsing — Model (`smASE_Read`)
 
-`smrender/smLib3d/smRead3d.cpp:1803`:
+`src/smLib3d/smRead3d.cpp`:
 
 ```
 1. SetDirectoryFromFile(file)   — record directory for bitmap path resolution
@@ -191,11 +234,14 @@ This means **in production the engine almost never re-reads `.ase` files** — t
 8. return pat
 ```
 
-Note: `smASE_Read` always deletes the in-memory pat and reloads from the saved binary (step 7). This ensures the returned model's data pointers are consistent with a freshly loaded file.
+After text conversion, `smASE_Read` deletes the temporary pattern and reloads the
+written binary (step 7). Direct-binary and successful-cache early returns do not
+perform this conversion sequence. SaveFile's return is not checked here; reload
+can fail and return null. Do not describe conversion as a transactional round trip.
 
 ### ASE Parsing — Bone (`smASE_ReadBone`)
 
-`smrender/smLib3d/smRead3d.cpp:1913`:
+`src/smLib3d/smRead3d.cpp`:
 
 Same overall structure but inverted filter: only objects where `NodeName[0..2] == "Bip"` are kept (line 1969). After parsing:
 
@@ -211,7 +257,7 @@ Key difference from `smASE_Read`: `smASE_ReadBone` returns the in-memory `pat` d
 
 ### `ReadASE_GEOMOBJECT` — Per-Object Parsing
 
-`smrender/smLib3d/smRead3d.cpp:1031`:
+`src/smLib3d/smRead3d.cpp`:
 
 Key parsing steps (in order of encounter in the ASE file):
 
@@ -239,7 +285,7 @@ Key parsing steps (in order of encounter in the ASE file):
 After the `}` closes, UV data is post-processed and `AddTexLink` is called for each face:
 
 ```
-smrender/smLib3d/smRead3d.cpp:1497-1552
+src/smLib3d/smRead3d.cpp
 for each face:
     fmat = resolve submaterial index (aseMaterial[MatrialRef].SubPoint + FaceMatrial[cnt])
     mNum = aseMaterial[fmat].RegistNum
@@ -260,7 +306,7 @@ The `v = 1 - fv` line (`smread3d.cpp:1548`) is the **model V-flip**. The stored 
 
 ### Stage ASE Parsing (`smSTAGE3D_ReadASE_GEOMOBJECT`)
 
-`smrender/smLib3d/smRead3d.cpp:2315`:
+`src/smLib3d/smRead3d.cpp`:
 
 The stage variant differs in the vertex reading:
 
@@ -294,7 +340,7 @@ The negation already applied during vertex reading handles the coordinate flip.
 
 ### Material Script Parsing
 
-`ReadASE_LIGHTMAP_MATERIAL` at `smrender/smLib3d/smRead3d.cpp:575` handles the `*MATERIAL_LIST` block for both `smASE_Read` and `smSTAGE3D_ReadASE`. It fills the global `aseMaterial[]` array.
+`ReadASE_LIGHTMAP_MATERIAL` at `src/smLib3d/smRead3d.cpp` handles the `*MATERIAL_LIST` block for both `smASE_Read` and `smSTAGE3D_ReadASE`. It fills the global `aseMaterial[]` array.
 
 Material names in ASE files carry embedded script tokens (detected in `*MATERIAL_NAME`). These control runtime behavior. Defined in `smread3d.h` and implemented in `MaterialFormScript[]` at `smread3d.cpp:201`:
 
@@ -340,7 +386,7 @@ UV form-state tokens (also in `*MAP_NAME`), implemented in `szMapFormScript[]` a
 
 ### `ReformTM` — The Inv(TM) Transform
 
-After all objects are parsed, `smPAT3D::ReformTM` is called (`smrender/smLib3d/smObj3d.cpp:2313`):
+After all objects are parsed, `smPAT3D::ReformTM` is called (`src/smLib3d/smObj3d.cpp`):
 
 ```cpp
 int smPAT3D::ReformTM() {
@@ -351,7 +397,7 @@ int smPAT3D::ReformTM() {
 }
 ```
 
-`smOBJ3D::ReformTM` (`smrender/smLib3d/smObj3d.cpp:920`):
+`smOBJ3D::ReformTM` (`src/smLib3d/smObj3d.cpp`):
 
 ```
 1. If root object (no parent): normalize Tm rotation rows by scale (sx+sy+sz)/3
@@ -400,7 +446,7 @@ This is technically wrong for normals (a translation should not affect direction
 
 ### `ReformPhysique` — Skinned Mesh Transform
 
-`smOBJ3D::ReformPhysique` (`smrender/smLib3d/smObj3d.cpp:1009`):
+`smOBJ3D::ReformPhysique` (`src/smLib3d/smObj3d.cpp`):
 
 For skinned meshes (Physique != null), each vertex is transformed by `inv(Tm)` of its **bone** (not the mesh's own TM):
 
@@ -414,7 +460,7 @@ for each vertex v[i]:
 ```
 (`smmatrix.cpp:1020-1037`)
 
-At render time, `WorldForm` (`smrender/smLib3d/smObj3d.cpp:1849`) applies `Physique[i]->mWorld` (the animated bone world matrix) to each vertex.
+At render time, `WorldForm` (`src/smLib3d/smObj3d.cpp`) applies `Physique[i]->mWorld` (the animated bone world matrix) to each vertex.
 
 ---
 
@@ -515,7 +561,7 @@ if s < 1e-6: axis = (0,0,1), angle = 0
 else:        axis = (qx/s, qy/s, qz/s)
 ```
 
-The `SCENE_TICKSPERFRAME = 160` constant (defined at `smrender/smLib3d/smRead3d.cpp:1028`) means animation frames in the ASE are stored in ticks. `smtoase` converts at `smtoase.cpp:1108`: `SCENE_LASTFRAME = maxTick / 160`.
+The `SCENE_TICKSPERFRAME = 160` constant (defined at `src/smLib3d/smRead3d.cpp`) means animation frames in the ASE are stored in ticks. `smtoase` converts at `smtoase.cpp:1108`: `SCENE_LASTFRAME = maxTick / 160`.
 
 ### Physique Block and Skin MAXScript
 
@@ -708,20 +754,35 @@ smPAT3D::LoadFile(path)  [smObj3d.cpp:2937]
 
 ### Pointer Offset Arithmetic in Binary Files
 
-`TexLink` and face-to-TexLink pointers in the binary are the original runtime 32-bit addresses. On load, `smOBJ3D::LoadFile` computes the index as:
+The persisted values are four-byte relocation encodings. The live FILE32
+conversion uses the frozen **32-byte disk TexLink stride**, independent of
+sizeof(native smTEXLINK):
 
-```cpp
-SubTexLink = TexLink[i].NextTex - lpOldTexLink;  // difference of 32-bit addresses
-TexLink[i].NextTex = TexLink + SubTexLink;        // new pointer = base + offset
+```text
+if value == 0: no link
+if value < savedBase: invalid link
+byteDelta = value - savedBase
+if byteDelta % 32 != 0: invalid link
+index = byteDelta / 32
+if index >= nTexLink: invalid link
+otherwise: nativeLink = nativeTexLinks + index
 ```
 
-`lpOldTexLink` is the pointer value read from the header's `TexLink` field before the new allocation. `smtoase` uses the same arithmetic:
+Invalid texture references become null in the current reader. A zero stored
+reference means null even if the saved base is zero. Current writers use
+synthetic base 0x10000000, so index 2 is stored as 0x10000040. Do not subtract
+native pointers originating from unrelated allocations or divide by a 64-bit
+native structure size.
+
+The historical converter expresses the same disk-unit calculation as:
 
 ```cpp
-// smtoase.cpp:130-136
-uint32_t diff = fc.lpTexLink - hdr.TexLink;  // 32-bit ptr difference
-uint32_t idx = diff / sizeof(F_TEXLINK);      // element index
+uint32_t diff = fc.lpTexLink - hdr.TexLink;
+uint32_t idx = diff / sizeof(F_TEXLINK); // historical F_TEXLINK is exactly 32 bytes
 ```
+
+That arithmetic needs underflow/alignment/range validation before dereferencing;
+a formula alone is not a complete safe decoder.
 
 ### Bone Detection by Name Prefix
 
@@ -740,7 +801,9 @@ Bone objects go to the `.smb` file; mesh objects go to `.smd`.
 g_stage->Head = TRUE;   // SaveFile() stored Head=FALSE; DrawStage() no-ops unless TRUE
 ```
 
-For the main game engine, the equivalent reset is performed after `smSTAGE3D_ReadASE` or `smSTAGE3D::LoadFile` returns. The specific location in the main game code (`src/`) was not traced.
+Current stage-load completion sets Head=TRUE in `src/game/actors/ActorLoading.cpp`
+and the synchronous stage-opening path in `src/app/playmain.cpp`. This is caller
+activation after loading; LoadFile itself copies the serialized Head value.
 
 For model objects, `smOBJ3D::SaveFile` at `smObj3d.cpp:2110` writes `Head = 0x41424344 | OBJ_HEAD_TYPE_NEW_NORMAL`.
 
@@ -770,29 +833,35 @@ The `UVW_U_OFFSET`, `UVW_V_OFFSET`, `UVW_U_TILING`, `UVW_V_TILING`, `UVW_ANGLE` 
 
 ### Stage Head Flag Reset
 
-`smSTAGE3D::LoadFile` stores `Head=FALSE` in the serialized `F_STAGE3D.Head` field. After loading, it must be set to `TRUE` before calling `DrawStage`, or `DrawStage` will silently no-op. The smrender viewer does this explicitly (`smrender/main.cpp:157`). The game engine performs the equivalent reset after `smSTAGE3D_ReadASE` or `smSTAGE3D::LoadFile` — the exact call site in the main game `src/` files was not traced.
+`smSTAGE3D::SaveFile`, not LoadFile, sets Head=FALSE before serializing it and also
+changes the source object's Head. LoadFile copies the stored field. Activation
+is performed by ActorLoading.cpp or playmain.cpp as described above. The stage
+reader rebuilds its runtime spatial grid from faces; persisted area markers are
+not native pointers and the old trailer is not its source of runtime ownership.
 
-### x86-Only Constraint for smrender
+### Historical smrender x86 constraint versus current runtime
 
 The engine uses 32-bit pointer-sized members in its serialized structs. `smd_format.h` uses `uint32_t` to represent them portably, but the original binary files were written by 32-bit VC++ processes. `smrender` itself must be compiled as **x86** (Win32) because it uses the 32-bit DirectX8 `ddraw.lib`/`dxguid.lib` from `Dependency/DirectX8/DXSDK/`. `smtoase` can compile as x86 or x64 since it uses `uint32_t` for all pointer fields.
 
-### smrender README Roadmap vs. Actual Code
+### Historical smrender README versus its described implementation
 
-The `smrender/README.md` Roadmap section says Phases 2 and 3 are not yet implemented. However, the current `smrender/main.cpp` already implements stage detection and rendering (via `IsStageFile`, `LoadStageFile`, `FrameStage`, and `DrawStage`). The README is outdated. Trust the code, not the roadmap.
+The `smrender/README.md` Roadmap section says Phases 2 and 3 are not yet implemented. The historical `smrender/main.cpp` described by this reference implements stage detection and rendering (via `IsStageFile`, `LoadStageFile`, `FrameStage`, and `DrawStage`). The README is outdated. Trust the code, not the roadmap.
 
 ### Complete ASE File List
 
-The complete list of ASE files originally used to generate `.smd`/`.smb` caches for the full game is not present in this repository. Only four example ASE files are in `src/smtoase/`: `ArmBeetle.ase`, `dk.ase`, `itor122_meu.ase`, `jiwoo.ase`. The game's asset `.smd`/`.smb` files are the canonical source.
+The complete list of ASE files originally used to generate `.smd`/`.smb` caches for the full game is not present in this repository. The former converter package contained four examples: `ArmBeetle.ase`, `dk.ase`,
+`itor122_meu.ase`, `jiwoo.ase`. Its `src/smtoase/` directory is absent here; do not
+use that historical list as an inventory of available source assets. The game's asset `.smd`/`.smb` files are the canonical source.
 
 ---
 
 ## Connection to Other Subsystems
 
 - **`docs/engine/smd-smb-format.md`** — authoritative binary format reference. The structs in `smd_format.h` exactly mirror those described there.
-- **Effect system** (`src/client/HoBaram/NewEffect/HoEffectResMgr.cpp:51-95`) uses `smASE_SetPhysique`, `smASE_ReadBone`, and `smASE_Read` to load effect mesh models. Same pipeline as character loading. Effect materials have `BlendType` forced to `SMMAT_BLEND_LAMP` after loading (`HoEffectResMgr.cpp:63-68`).
-- **Stage rendering** (`src/shared/smLib3d/smStage3d.cpp`) — the `smSTAGE3D` class's `DrawStage` method is what smrender calls; the stage binary format is described in `smd_format.h:F_STAGE3D`.
-- **Texture system** (`src/shared/smLib3d/smTexture.cpp`) — `ReadTextures()` is called after `LoadFile` to create D3D texture objects from the material bitmap paths stored in the SMD.
-- **Character animation** (`src/shared/smLib3d/smObj3d.cpp`, `TmAnimation`) — uses `TmInvert` (computed during `ReformTM`) to compute child-relative transforms during skeletal animation playback.
+- **Effect system** (`src/presentation/effects/controllers/HoEffectResMgr.cpp:51-95`) uses `smASE_SetPhysique`, `smASE_ReadBone`, and `smASE_Read` to load effect mesh models. Same pipeline as character loading. Effect materials have `BlendType` forced to `SMMAT_BLEND_LAMP` after loading (`HoEffectResMgr.cpp:63-68`).
+- **Stage rendering** (`src/smLib3d/smStage3d.cpp`) — the `smSTAGE3D` class's `DrawStage` method is what smrender calls; the stage binary format is described in `smd_format.h:F_STAGE3D`.
+- **Texture system** (`src/smLib3d/smTexture.cpp`) — `ReadTextures()` is called after `LoadFile` to create D3D texture objects from the material bitmap paths stored in the SMD.
+- **Character animation** (`src/smLib3d/smObj3d.cpp`, `TmAnimation`) — uses `TmInvert` (computed during `ReformTM`) to compute child-relative transforms during skeletal animation playback.
 
 ---
 
@@ -807,3 +876,49 @@ The complete list of ASE files originally used to generate `.smd`/`.smb` caches 
 | Animation TM | Per-object `Tm` / `TmRot/Pos/Scale` | Per-bone `Tm` via `Physique[]` | None (static) |
 | smtoase reversal | `× Tm` per vertex | `× bone.Tm` per vertex | `x=x/256, y=z/256, z=y/256` |
 | smtoase UV reversal | `1 - stored_v` | `1 - stored_v` | `-stored_v` |
+
+## Current importer failure and ownership contract
+
+All three primary import entry points acquire the shared recursive legacy-load
+mutex. They use shared parser state (directory, material selection, physique
+pattern and parser buffers); the mutex makes nested loads possible but does
+not give independently executing parsers separate contexts. Keep setup/use of
+global physique state within the intended serialized load operation.
+
+LegacyLoadScope acquires that mutex, saves the previous physique binding, sets
+the selected binding, and restores the previous value on destruction while
+still holding the lock. Hold it across the complete select-skeleton/read-body/
+read-head sequence, not just one subcall. Do not join a loading worker while
+holding the scope: that worker may need the same mutex.
+
+smReadModel and smReadModel_Bip allocate a new pattern, call LoadFile, delete the
+allocation on failure and return null; on success the caller owns the pattern.
+smReadStage accepts an optional caller-owned stage. On failure it deletes only
+an internally allocated stage. The supplied stage is not deleted by the helper,
+but its LoadFile operation has already closed previous contents, so failure is
+not a rollback to the old stage.
+
+Text-model conversion allocates a pattern and individual objects. A failed
+geometry parse deletes the unfinished object and pattern and returns null.
+Mesh import discards Bip-prefixed objects; bone import discards non-Bip objects.
+For mesh import, the physique global selects ReformPhysique; without it,
+LinkObject then ReformTM establish the hierarchy/bind transforms.
+
+Text-bone import links/reforms the pattern, assigns smPhysique to it, saves a
+.smb and returns the in-memory object without a reload. The caller must not
+free a pattern while later loads still rely on that global reference. Also,
+the fast binary/cache return in smASE_ReadBone does not execute the text path's
+smPhysique assignment; consumers must explicitly establish the intended
+physique model rather than relying on a side effect common to every path.
+
+The writer limitations in [SMD/SMB](smd-smb-format.md) still apply to automatic
+ASE cache generation: OPEN_ALWAYS is not atomic replacement and does not
+truncate a formerly longer file. The text parser's successful processing does
+not prove the cache write completed. Preserve valuable source/binary inputs
+when using conversion tooling.
+
+ASE and binary transformations are not generally information-preserving:
+material script tokens, original UVW parameters after baking, authoring intent,
+and unsupported exporter metadata cannot all be reconstructed from final
+geometry. The detailed transformation/UVW/script sections above remain necessary
+when implementing an independent exporter.

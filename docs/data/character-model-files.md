@@ -27,10 +27,10 @@ Related documents:
 |-----------|-----------|------|
 | `.smd` | SMD Model data | Binary geometry: vertices, faces, UV coordinates, material references. Used for character body parts, monster meshes, weapon meshes, flags, props. Magic string at byte 0: `SMD Model data Ver 0.62`. |
 | `.smb` | SMD Motion/Bone | Identical binary layout to `.smd`; the extension signals that all objects are Biped skeleton nodes (names begin with `Bip01`). Loaded alongside a skinned `.smd` to animate it via physique weighting. Also used for motion-clip files (`M1-motion1.smb`, etc.). |
-| `.inx` | Model Index (compiled binary cache) | XOR-obfuscated binary dump of a `smMODELINFO` struct (declared in `src/shared/smLib3d/smType.h:440`). Written by `smModelDecode()` / `AddModelDecode()` in `src/shared/fileread.cpp` the first time a model `.ini` / `.inf` is parsed; re-read on subsequent loads if its size exactly equals `sizeof(smMODELINFO)`. Stores the path to the source ASE/SMD file, the motion file path, and the full motion table. |
+| `.inx` | Model Index (compiled binary cache) | Filename/motion-keyword-obfuscated fixed-layout model index (declared in `src/smLib3d/smType.h`). Written by `smModelDecode()` / `AddModelDecode()` in `src/app/config/fileread.cpp` the first time a model `.ini` / `.inf` is parsed; re-read on subsequent loads when its size matches one of ModelIndex's supported layouts. Stores the path to the source ASE/SMD file, the motion file path, and the full motion table. |
 | `.inf` | Info / Config text file (model INI) | Plain-text key-value file used in two distinct contexts: (1) as a **head-slot descriptor** in `char/tmABCD/` — contains a few lines pointing to an ASE mesh and naming texture groups; (2) as a **monster/NPC definition** in `GameServer/monster/` — the full stat + AI + loot definition parsed by `smCharDecode()`. See [docs/data/monster-inf-format.md](monster-inf-format.md). |
-| `.ini` | Model ini (armor slot descriptor) | Plain-text file pointed to by `szArmorNumFile[][]` in `src/shared/playmodel.h:805`. One file per armor tier per class; lists the body-mesh ASE path, texture group names, and the Bip link file (e.g. `M1Bip.in`). Parsed by `AddModelDecode()` in `src/shared/fileread.cpp`. The compiled result is cached as a same-name `.inx`. |
-| `.ASE` / `.ase` | 3ds Max ASE scene | ASCII source mesh exported from 3ds Max. Loaded at runtime by `smASE_Read()` / `smASE_ReadBone()` / `smASE_MergeBone()` in `src/shared/smLib3d/smRead3d.cpp`. The engine can compile these to binary `.smd` / `.smb` on first load; in production assets the `.smd`/`.smb` companions usually exist instead. |
+| `.ini` | Model ini (armor slot descriptor) | Plain-text file pointed to by `szArmorNumFile[][]` in `src/game/actors/playmodel.h`. One file per armor tier per class; lists the body-mesh ASE path, texture group names, and the Bip link file (e.g. `M1Bip.in`). Parsed by `AddModelDecode()` in `src/app/config/fileread.cpp`. The compiled result is cached as a same-name `.inx`. |
+| `.ASE` / `.ase` | 3ds Max ASE scene | ASCII source mesh exported from 3ds Max. Loaded at runtime by `smASE_Read()` / `smASE_ReadBone()` / `smASE_MergeBone()` in `src/smLib3d/smRead3d.cpp`. The engine can compile these to binary `.smd` / `.smb` on first load; in production assets the `.smd`/`.smb` companions usually exist instead. |
 | `.bmp` / `.tga` / `.jpg` | Texture maps | 2-D colour / alpha textures. Loaded by `smTexture.cpp`. Referenced by name inside ASE `BITMAP` blocks or by material slot within `.smd` faces. |
 
 ---
@@ -104,9 +104,9 @@ The directory contains **2 664 files** on the client (2 201 on the server) cover
 
 ### Class Letter Codes
 
-The `szArmorNumFile` table in `src/shared/playmodel.h:805` maps the eight playable job codes to letter
+The `szArmorNumFile` table in `src/game/actors/playmodel.h` maps the eight playable job codes to letter
 prefixes used for all armor `.ini` / `.inx` filenames. `MAX_JOBNUM = 8`
-(`src/shared/playmodel.h:989` — actually declared in a build-time macro; confirmed from the 8-row table).
+(`src/game/actors/playmodel.h` — actually declared in a build-time macro; confirmed from the 8-row table).
 
 | Row index | Letter prefix | Class (English name) | JOB_CODE constant | Skeleton Bip group |
 |-----------|--------------|----------------------|------------------|-------------------|
@@ -145,7 +145,7 @@ char/tmABCD/
 ```
 
 The mapping from the player's current armor item to the correct `.ini` / `.inx` is the
-`szArmorNumFile[jobRow][armorIndex]` table (`src/shared/playmodel.h:805`). Each entry is a bare
+`szArmorNumFile[jobRow][armorIndex]` table (`src/game/actors/playmodel.h`). Each entry is a bare
 filename string (no path); the engine prepends `char\tmABCD\` at load time.
 
 The `t` suffix on some `.inx` files (e.g. `A001t.inx`, `B003t.inx`) marks a **two-tone /
@@ -173,11 +173,11 @@ The three model-name groups (`HighModel`, `DefaultModel`, `LowModel`) correspond
 ### Head-Slot `.inf` Files
 
 Separate from armor, each class has a set of face/head descriptors in `char/tmABCD/*.inf`. These
-are referenced by the `szModel_*FaceName` arrays in `src/shared/playmodel.h:4-135` (Fighter through
+are referenced by the `szModel_*FaceName` arrays in `src/game/actors/playmodel.h` (Fighter through
 Magician). There are `FACE_MODEL_MAX = 7` face model variants and `HEAREPOTION_MAX = 13` hair
 potion tint levels for each.
 
-Example for Fighter: `src/shared/playmodel.h:4`
+Example for Fighter: `src/game/actors/playmodel.h`
 
 ```c
 char *szModel_FighterFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX] = {
@@ -254,18 +254,18 @@ char/tmABCD/
 At runtime, a player's visual model is assembled from three independent slots:
 
 1. **Body slot** — driven by the equipped armor item code. The code indexes into
-   `szArmorNumFile[jobRow][armorIndex]` (`src/shared/playmodel.h:992`) to get the `.ini` filename. That
+   `szArmorNumFile[jobRow][armorIndex]` (`src/game/actors/playmodel.h`) to get the `.ini` filename. That
    file (or its `.inx` cache) gives `szModelFile` (the body ASE/SMD path) and `szLinkFile` (the
-   Bip link). `AddModelDecode()` in `src/shared/fileread.cpp` parses the `.ini` and calls
+   Bip link). `AddModelDecode()` in `src/app/config/fileread.cpp` parses the `.ini` and calls
    `smASE_MergeBone()` to merge the motion clips into the skeleton pattern.
 
 2. **Head/face slot** — driven by the player's face index and hair-potion tint. The client selects
-   from `szModel_*FaceName[faceVariant][hairTintIndex]` (`src/shared/playmodel.h:4` ff.) to get an `.inf`
+   from `szModel_*FaceName[faceVariant][hairTintIndex]` (`src/game/actors/playmodel.h` ff.) to get an `.inf`
    filename. That `.inf` file names the head ASE mesh and its texture groups.
 
 3. **Weapon slot** — the equipped weapon item's `DorpItem` code is used to build a path
    `Image\sinImage\Items\DropItem\it<code>.ASE`. For special-effect weapons (arrows, shields,
-   crown), hardcoded paths are loaded at startup (`src/shared/playmain.cpp`):
+   crown), hardcoded paths are loaded at startup (`src/app/playmain.cpp`):
    ```
    PatArrow        = smASE_Read("weapons\\arrow.ase")
    PatEffectShield = smASE_Read("weapons\\Test8.ASE")
@@ -275,7 +275,7 @@ At runtime, a player's visual model is assembled from three independent slots:
    PatCrown        = smASE_Read("weapons\\Crown.ASE")
    ```
 
-   All three slots are fed to `AddLoaderPattern()` in `src/shared/playmain.cpp` which dispatches to
+   All three slots are fed to `AddLoaderPattern()` in `src/app/playmain.cpp` which dispatches to
    `smASE_Read()` / `smModelDecode()` as appropriate.
 
 ### Per-Class File Table
@@ -295,7 +295,7 @@ Note: Head `.inf` files use the `.inf` extension (not `.ini`). Body descriptors 
 (cached as `.inx`). All eight head `.inf` files confirmed present in `bin/Client/char/tmABCD/`.
 Note that the first-pass docs listed the old-world class heads as lowercase (e.g. `tmh-a01.inf`);
 on disk they are capitalised (`tmh-A01.inf`, `tmh-B01.inf`, `tmh-C01.inf`). The naming pattern
-matches the `szModel_*FaceName` arrays in `src/shared/playmodel.h`.
+matches the `szModel_*FaceName` arrays in `src/game/actors/playmodel.h`.
 
 ---
 
@@ -346,11 +346,11 @@ The monster stat definition file (in `bin/Server/GameServer/monster/*.inf`) cont
 *모양파일   "char\monster\Beetle\Beetle.INI"
 ```
 
-This is the `lpCharInfo->szModelName` field set by `smCharDecode()` in `src/shared/fileread.cpp` (line
+This is the `lpCharInfo->szModelName` field set by `smCharDecode()` in `src/app/config/fileread.cpp` (line
 4440-4446 per `docs/data/monster-inf-format.md`). The client reads that string and calls
 `smModelDecode("char\\monster\\Beetle\\Beetle.INI", &modelInfo)`. `smModelDecode()` immediately
 tries `smFindFile(szFile, "inx", &dwFileLen)` — i.e. it looks for `beetle.inx` in the same
-directory. If found and `dwFileLen == sizeof(smMODELINFO)`, the binary cache is used directly.
+directory. If found and ModelIndex::IsSupportedFileSize(dwFileLen), the reader converts the matching fixed disk layout.
 Otherwise it falls back to parsing the `.INI` text form (see INX Cache section below).
 
 ### Dungeon / Dummy Monsters
@@ -395,7 +395,7 @@ char\npc\Ahin\Ahinf.in    ← link to facial motion file
 ```
 
 There are **84** NPC subdirectories on the client (counted from the directory listing). NPC
-models are loaded client-side by `smCharDecode()` called from `src/shared/playmain.cpp` (line 1452
+models are loaded client-side by `smCharDecode()` called from `src/app/playmain.cpp` (line 1452
 per existing docs), passing the `.npc` file path; the `*모양파일` key inside that file gives the
 model INI path which then resolves to the `.inx` cache as described above.
 
@@ -443,13 +443,13 @@ bin/Client/weapons/
 ```
 
 All files in `weapons/` are loaded at startup via hardcoded `smASE_Read()` calls in
-`src/shared/playmain.cpp` (confirmed from strings extraction). There is no runtime index file;
+`src/app/playmain.cpp` (confirmed from strings extraction). There is no runtime index file;
 the weapons directory is purely client-side.
 
 Regular equipped weapons (swords, bows, wands, etc.) are not in `weapons/`; they are part of the
 item system and their 3-D models live in
 `bin/Client/image/Sinimage/Items/DropItem/it<code>.ASE` / `it<code>.smd`
-(590 model files in that directory, confirmed). The path is built at runtime in `src/shared/playsub.cpp`
+(590 model files in that directory, confirmed). The path is built at runtime in `src/game/world/playsub.cpp`
 as `"Image\\sinImage\\Items\\DropItem\\it%s.ASE"` using the item's `DorpItem` code string.
 
 ---
@@ -458,18 +458,19 @@ as `"Image\\sinImage\\Items\\DropItem\\it%s.ASE"` using the item's `DorpItem` co
 
 ### Step 1 — Monster/NPC identification
 
-The server calls `smCharDecode(path, &lpCharInfo, &lpMonInfo, 0)` in `src/shared/fileread.cpp` to load
+The server calls `smCharDecode(path, &lpCharInfo, &lpMonInfo, 0)` in `src/app/config/fileread.cpp` to load
 a `.inf` or `.npc` file. This sets `lpCharInfo->szModelName` to the value of the `*모양파일` key
 (e.g. `"char\\monster\\Beetle\\Beetle.INI"`).
 
 ### Step 2 — Model INX cache lookup (`smModelDecode`)
 
 ```
-smModelDecode(szModelName, &modelInfo)         ← src/shared/fileread.cpp
+smModelDecode(szModelName, &modelInfo)         ← src/app/config/fileread.cpp
     szFile = ChangeFileExt(szModelName, "inx") ← swap extension
     lpFile = smFindFile(szFile, "inx", &dwFileLen)
-    if (lpFile && dwFileLen == sizeof(smMODELINFO))
-        fread(&smModelInfo, sizeof(smMODELINFO), 1, fp)  ← use .inx cache
+    if (lpFile && ModelIndex::IsSupportedFileSize(dwFileLen))
+        ModelIndex::Read(lpFile, dwFileLen, smModelInfo) ← convert and validate
+        NormalizeImportedAnimationSkills(...)            ← compatible imported catalogs only
         ModelKeyWordDecode(dwCode, &smModelInfo)          ← XOR-decode
         return &smModelInfo                               ← done, skip .INI parse
     else
@@ -478,7 +479,7 @@ smModelDecode(szModelName, &modelInfo)         ← src/shared/fileread.cpp
 
 ### Step 3 — Text `.INI` parse (`AddModelDecode`)
 
-`AddModelDecode()` in `src/shared/fileread.cpp` reads the text `.ini` file line by line:
+`AddModelDecode()` in `src/app/config/fileread.cpp` reads the text `.ini` file line by line:
 
 - Sets `Info->szModelFile` to the ASE/SMD mesh path (e.g. `char\tmABCD\tmbA01.ASE`).
 - Collects motion-file list into `szMotionFileList[]`.
@@ -491,19 +492,19 @@ smModelDecode(szModelName, &modelInfo)         ← src/shared/fileread.cpp
 
 `DinaPat[Num].Pat = smASE_ReadBone(szFileName)` (for skeleton `.smb` files) or
 `smASE_Read(modelInfo.szModelFile)` (for body/mesh `.smd` / `.ASE` files) — called from
-`src/shared/character.cpp` — loads the binary or ASCII geometry into the runtime `smPAT3D` scene graph.
+`src/game/actors/character.cpp` — loads the binary or ASCII geometry into the runtime `smPAT3D` scene graph.
 
 ### Step 5 — Player body reassembly
 
 When a player equips armor, the client:
 
-1. Looks up `szArmorNumFile[jobRow][armorIndex]` (`src/shared/playmodel.h:805`) to get the `.ini`
+1. Looks up `szArmorNumFile[jobRow][armorIndex]` (`src/game/actors/playmodel.h`) to get the `.ini`
    filename (e.g. `"A005.ini"`).
 2. Prepends `"char\\tmABCD\\"` and calls `smModelDecode()` on the full path.
 3. Calls `AddLoaderPattern(lpCurPlayer, szBodyFile, lpCurPlayer->smCharInfo.szModelName2)`
-   (`src/shared/playmain.cpp`) where `szModelName2` carries the secondary (face/head) model name.
+   (`src/app/playmain.cpp`) where `szModelName2` carries the secondary (face/head) model name.
 4. Simultaneously, the head `.inf` path from `szModel_*FaceName[face][hair]`
-   (`src/shared/playmodel.h:4` ff.) is passed to `AddLoaderPattern` for the face mesh.
+   (`src/game/actors/playmodel.h` ff.) is passed to `AddLoaderPattern` for the face mesh.
 5. The weapon model is resolved from the item `DorpItem` code → path → `smASE_Read()`.
 
 ### Summary Table
@@ -524,7 +525,7 @@ When a player equips armor, the client:
 ## INX Cache Details
 
 The `.inx` file is a raw binary dump of `struct smMODELINFO` (defined in
-`src/shared/smLib3d/smType.h:440`, size equals `sizeof(smMODELINFO)`). Fields include:
+`src/smLib3d/smType.h`, original disk size 67,084 or extended disk size 95,268 bytes; native smMODELINFO currently matches the extended layout). Fields include:
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -542,9 +543,23 @@ The `.inx` file is a raw binary dump of `struct smMODELINFO` (defined in
 | `TalkMotionInfo[30]` | `smMOTIONINFO[]` | Talk motion table |
 | `NpcMotionRate[]` | int[] | Per-motion idle-rate weights for NPCs |
 
-The cache is XOR-obfuscated with a checksum of the input filename (`ModelKeyWordDecode()` in
-`src/shared/fileread.cpp`). If the `.inx` exists but its file size does not exactly equal
-`sizeof(smMODELINFO)`, it is ignored and the source `.ini` is re-parsed and a new `.inx` written.
+Selected motion fields use a filename-keyed byte permutation/mask operation
+(`ModelKeyWordDecode()` and `MotionKeyWordDecode()` in
+`src/app/config/fileread.cpp`), not whole-file XOR encryption. If the `.inx` exists but its file size does not exactly equal
+a supported ModelIndex disk size, it is ignored and the source `.ini` is re-parsed and a new `.inx` written.
 
-For the full binary layout with `static_assert` validated sizes, see
-`src/smtoase/smd_format.h` and [docs/engine/smd-smb-format.md](../engine/smd-smb-format.md).
+For both complete INX layouts and conversion checks, see
+[INX model index](inx-and-model-index-format.md) and `src/smLib3d/ModelIndex.cpp`.
+Mesh/bone serialization is a separate family documented in
+[SMD/SMB](../engine/smd-smb-format.md); the former smtoase header is not present
+in this checkout.
+
+### Current INX compatibility and failure boundary
+
+ModelIndex accepts both 120-byte and 172-byte motion-entry layouts; the latter
+stores 52 uint16 item codes, not 104 entries. Its structural validation happens
+after destination conversion. Keyword decoding is separate: smModelDecode
+returns failure on a keyword mismatch rather than taking the raw-read fallback.
+AddModelDecode currently writes the extended native layout, pinned by assertions.
+The complete field offsets, validation limits, imported skill-index normalization
+and failure semantics are in [the INX reference](inx-and-model-index-format.md).

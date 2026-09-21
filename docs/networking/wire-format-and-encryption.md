@@ -13,14 +13,25 @@
 
 ## 1. Overview
 
-Priston Tale Classic uses a **raw, length-prefixed, non-framed TCP stream** over Winsock 1.1.  
-Every logical message is a flat C struct whose first two `int` (32-bit LE) fields are always
-`{ size, code }`.  A message is complete once `size` bytes have been received; there are no
-record separators, magic bytes, or sequence numbers at the transport layer.
+Priston Tale Classic uses **application-level, length-prefixed framing over TCP**.
+The transport implementation is `smWINSOCK`; Windows socket operations and the
+non-Windows platform compatibility layer expose the same legacy event model.
+The first eight bytes are a signed 32-bit little-endian total length and a
+32-bit opcode. A message is complete once that many bytes have been accumulated.
+TCP read boundaries are not packet boundaries: a read may contain a partial
+header, a partial payload, or several complete messages.
+
+Many payloads are C/C++ structures, but this is not permission to serialize arbitrary
+native objects. The supported CMake targets are 64-bit; fixed-width fields and
+explicit codecs preserve selected historical 32-bit boundaries. In particular,
+character-record serialization is specified in
+[record-replay.md](../systems/record-replay.md#canonical-character-record-abi-and-codec).
 
 An optional **per-session XOR stream cipher** (`ENCODE_PACKET` / `ENCODE_PACKET2`) is
-applied on top of the raw struct bytes for sensitive operations.  Anti-replay protection
-(rolling send-counter check) prevents packet duplication attacks.
+applied on top of packet bytes for selected operations. A rolling-counter check
+rejects recent duplicates and sufficiently old counters. This is legacy obfuscation,
+not authenticated encryption, and must not be described as a general replay or
+integrity guarantee.
 
 ---
 
@@ -28,18 +39,18 @@ applied on top of the raw struct bytes for sensitive operations.  Anti-replay pr
 
 ### 2.1 Socket Class
 
-The socket layer is encapsulated in `smWINSOCK` (`src/shared/smwsock.h:142`).  The process maintains a
+The socket layer is encapsulated in `smWINSOCK` (`src/network/transport/smwsock.h`).  The process maintains a
 flat array:
 
 ```c
-smWINSOCK  smWSock[CONNECTMAX];          // src/shared/smwsock.cpp:97
+smWINSOCK  smWSock[CONNECTMAX];          // src/network/transport/smwsock.cpp
 ```
 
 | Compilation target | `CONNECTMAX` value | Defined in |
 |---|---|---|
-| Client (`game.exe`) | `64` | `src/shared/smwsock.h:82` |
-| Server, game/area | `1024` | `src/shared/smwsock.h:75` |
-| Server, data server | `4096` | `src/shared/smwsock.h:71` |
+| Client (`game.exe`) | `64` | `src/network/transport/smwsock.h` |
+| Server, game/area | `1024` | `src/network/transport/smwsock.h` |
+| Server, data server | `4096` | `src/network/transport/smwsock.h` |
 
 ### 2.2 Client Connection Topology
 
@@ -53,8 +64,8 @@ They may share the same physical `smWINSOCK` slot when server IPs/ports are iden
 | `smWsockUserServer` | User/player server — player-list, position sync | Same as above unless `szUserServerIP` differs |
 | `smWsockExtendServer` | Extended / overflow area server | Same as above unless `szExtendServerIP` differs |
 
-Declared in `src/shared/netplay.h:6–8` / `src/shared/netplay.cpp:182–185`.  
-Set up in `ConnectServer_Main()` at `src/shared/netplay.cpp:528`.
+Declared in `src/network/dispatch/netplay.h` / `src/network/dispatch/netplay.cpp`.
+Set up in `ConnectServer_Main()` at `src/network/dispatch/netplay.cpp`.
 
 When any of the secondary pointers equals `smWsockServer`, the client reuses the same physical
 TCP connection (only one socket is actually open).  The full separate-socket variant is used
@@ -62,7 +73,7 @@ for multi-zone (area server) deployments.
 
 ### 2.3 Port Numbers
 
-All ports are defined in `src/shared/smwsock.h:13–61`:
+All ports are defined in `src/network/transport/smwsock.h`:
 
 | Language | Game port | Data/login port |
 |---|---|---|
@@ -79,16 +90,16 @@ All ports are defined in `src/shared/smwsock.h:13–61`:
 
 ### 2.4 Server-Side Accept Model
 
-The server calls `InitBindSock(port)` (`src/shared/smwsock.cpp:2430`) which creates the listen socket,
+The server calls `InitBindSock(port)` (`src/network/transport/smwsock.cpp`) which creates the listen socket,
 calls `bind()` then `listen(MAX_PENDING_CONNECTS=32)` and registers `WSAAsyncSelect` for
-`FD_ACCEPT`.  On accept, `WSAMessage_Accept()` (`src/shared/smwsock.cpp:2323`) finds a free
-`smWSock[]` slot and calls `smWINSOCK::mesAccept()` (`src/shared/smwsock.cpp:1162`), which:
+`FD_ACCEPT`.  On accept, `WSAMessage_Accept()` (`src/network/transport/smwsock.cpp`) finds a free
+`smWSock[]` slot and calls `smWINSOCK::mesAccept()` (`src/network/transport/smwsock.cpp`), which:
 
 1. Calls `accept()`.
 2. Registers the new socket for `FD_READ | FD_WRITE | FD_CLOSE` via `WSAAsyncSelect`.
 3. Sets receive buffer = send buffer = `65536` bytes via `setsockopt(SO_RCVBUF / SO_SNDBUF)`.
 4. Initialises encryption counters (`EncPacketSendCount = 0x0010`, `EncPacketRecvCount = 0`).
-5. Calls `ConnectPlayer(MyPoint)` → ultimately `Serv_ConnectPlayer()` (`src/server/OnSever.cpp:26050`).
+5. Calls `ConnectPlayer(MyPoint)` → ultimately `Serv_ConnectPlayer()` (`src/Server/OnSever.cpp`).
 
 ---
 
@@ -103,13 +114,17 @@ Offset  Type  Field  Meaning
 4       int   code   smTRANSCODE_* opcode (32-bit LE). High 16 bits encode the namespace.
 ```
 
-Both fields are native `int` (32-bit little-endian; the game is Windows x86 only).
+The wire widths remain four bytes on 64-bit builds. `ReadWireFrameHeader()` copies
+into `std::int32_t` and `std::uint32_t` and statically requires a 32-bit dispatcher
+`int`; it does not cast the stream to an array of native pointers. No byte-order
+conversion is performed by this helper, so the supported stream interpretation
+is little-endian.
 
 Evidence: dispatch reads `IPData[0]` (size) and `IPData[1]` (code) where
-`IPData = (DWORD *)(SockInfo->Buff)` — `src/shared/netplay.cpp:1525–1526`,
-`src/server/OnSever.cpp:20975`.
+`IPData = (DWORD *)(SockInfo->Buff)` — `src/network/dispatch/netplay.cpp`,
+`src/Server/OnSever.cpp`.
 
-The log format `"Recv %x %d\r\n", IPData[1], IPData[0]` (`src/shared/netplay.cpp:1530`) confirms
+The log format `"Recv %x %d\r\n", IPData[1], IPData[0]` (`src/network/dispatch/netplay.cpp`) confirms
 field order.
 
 **There is no framing byte, transport-layer sequence number, or transport checksum.**
@@ -119,9 +134,9 @@ Any checksums live inside individual struct payloads.
 
 | Constant | Value | Source |
 |---|---|---|
-| `smSOCKBUFF_SIZE` | `8192` | `src/shared/smwsock.h:99` |
-| `smTHREADSOCK::Buff` size | `8192 + 256 = 8448` bytes | `src/shared/smwsock.h:124` |
-| `TRANS_BUFF_SIZE` | `4096` | `src/shared/smPacket.h:498` |
+| `smSOCKBUFF_SIZE` | `8192` | `src/network/transport/smwsock.h` |
+| `smTHREADSOCK::Buff` size | `8192 + 256 = 8448` bytes | `src/network/transport/smwsock.h` |
+| `TRANS_BUFF_SIZE` | `4096` | `src/network/protocol/smPacket.h` |
 
 Packets larger than `smSOCKBUFF_SIZE` are rejected by the recv thread (see §5).
 
@@ -129,7 +144,7 @@ Packets larger than `smSOCKBUFF_SIZE` are rejected by the recv thread (see §5).
 
 ## 4. Opcode Numbering Scheme (`smTRANSCODE_*`)
 
-All opcodes are 32-bit hex constants defined in `src/shared/smPacket.h:14–496`.
+All opcodes are 32-bit hex constants defined in `src/network/protocol/smPacket.h`.
 
 ### 4.1 Namespace / High-16-Bit Groupings
 
@@ -149,10 +164,10 @@ All opcodes are 32-bit hex constants defined in `src/shared/smPacket.h:14–496`
 Two 32-bit constants serve as cipher-envelope identifiers, not real game opcodes:
 
 ```c
-#define smTRANSCODE_ENCODE_PACKET   0x80010000   // src/shared/smPacket.h:214
-#define smTRANSCODE_ENCODE_PACKET2  0x90010000   // src/shared/smPacket.h:215
+#define smTRANSCODE_ENCODE_PACKET   0x80010000   // src/network/protocol/smPacket.h
+#define smTRANSCODE_ENCODE_PACKET2  0x90010000   // src/network/protocol/smPacket.h
 // Also defined locally in smwsock.cpp:
-#define smTRANSCODE_ENCODE_PACKET   0x80010000   // src/shared/smwsock.cpp:46
+#define smTRANSCODE_ENCODE_PACKET   0x80010000   // src/network/transport/smwsock.cpp
 ```
 
 When a received packet's `code & 0xFFFF0000` equals one of these values, the packet is an
@@ -177,11 +192,12 @@ Within each namespace, the low 16 bits form a sub-index.  Examples from `0x4847`
 
 ### 5.1 Threading Model
 
-Each active `smWINSOCK` has a dedicated **receive thread** and **send thread**.
+The implementation supports either per-socket threads or a shared thread pool;
+the runtime `smTransThreadMode` selects the routing path.
 
 **Mode 1 — Per-socket threads** (`smTransThreadMode == 0`, default client mode)
 
-Created by `smWINSOCK::CreateTransThread(TRANSMODE_DUAL)` (`src/shared/smwsock.cpp:1977`):
+Created by `smWINSOCK::CreateTransThread(TRANSMODE_DUAL)` (`src/network/transport/smwsock.cpp`):
 
 ```c
 hRecvThread = CreateThread(..., smWinsockRecvThreadProc, &smRecvState, ...);
@@ -189,13 +205,13 @@ hSendThread = CreateThread(..., smWinsockSendThreadProc, &smSendState, ...);
 // Both set to THREAD_PRIORITY_ABOVE_NORMAL
 ```
 
-The receive thread (`smWinsockRecvThreadProc`, `src/shared/smwsock.cpp:1706`) stays alive for the
+The receive thread (`smWinsockRecvThreadProc`, `src/network/transport/smwsock.cpp`) stays alive for the
 lifetime of the connection, suspending itself (`SuspendThread`) when no data is available and
 resuming when `FD_READ` fires `smRecvState.NewData++` and `ResumeThread(hRecvThread)`.
 
 **Mode 2 — Shared thread pool** (`smTransThreadMode != 0`, server mode)
 
-`InitTransThread()` (`src/shared/smwsock.cpp:689`) creates a pool:
+`InitTransThread()` (`src/network/transport/smwsock.cpp`) creates a pool:
 
 | Pool | Count (server) | Count (client) |
 |---|---|---|
@@ -203,11 +219,13 @@ resuming when `FD_READ` fires `smRecvState.NewData++` and `ResumeThread(hRecvThr
 | Recv threads | `TRANS_THREAD_RECV_MAX = 200` | `10` |
 
 Threads are assigned from the pool to sockets via `RecvThreadRoute()` / `SendThreadRoute()`,
-or queued in `smWaitRecvSocketQue[1024]` / `smWaitSendSocketQue[1024]` when the pool is full.
+or queued in `smWaitRecvSocketQue[]` / `smWaitSendSocketQue[]` when the pool is full.
+Each wait array contains 1024 entries in the server build and 512 in the client
+build (`TRANS_WAIT_QUE_MAX`), independently of the packet-send queue capacity.
 
 ### 5.2 Receive Loop — Stream Reassembly
 
-The receive thread (`smWinsockRecvThreadProc`, `src/shared/smwsock.cpp:1706`) implements a simple
+The receive thread (`smWinsockRecvThreadProc`, `src/network/transport/smwsock.cpp`) implements a simple
 length-prefix reassembly loop:
 
 ```
@@ -222,8 +240,8 @@ loop:
   len = recv(Sock, szBuff+BuffCnt, smSOCKBUFF_SIZE-BuffCnt, 0)
 
   if BuffCnt < 8 AND (BuffCnt+len) >= 8:
-      RecvLen  = ((int*)szBuff)[0]    // read size field
-      RecvCode = ((int*)szBuff)[1]    // read code field
+      ReadWireFrameHeader(szBuff, BuffCnt+len, RecvLen, RecvCode)
+      // invalid size sets RecvLen = -1; incomplete headers are not read
 
   BuffCnt += len
 
@@ -237,43 +255,76 @@ loop:
       // handle pipelining: if more data follows
       if BuffCnt > RecvLen:
           shift remaining bytes to front of szBuff
-          read new RecvLen/RecvCode from first 8 bytes
+          if at least 8 bytes remain:
+              ReadWireFrameHeader(szBuff, remaining, RecvLen, RecvCode)
+          else:
+              RecvLen = 0; RecvCode = 0; wait for more bytes
       else:
           RecvLen = 0; BuffCnt = 0
 ```
 
-Evidence: `src/shared/smwsock.cpp:1797–1887`.
+Evidence: `src/network/transport/smwsock.cpp`.
 
 ### 5.3 Overflow / Error Handling
 
 ```c
-// src/shared/smwsock.cpp:392-412 (transThread variant)
+// src/network/transport/smwsock.cpp (transThread variant)
 if ( BuffCnt > smSOCKBUFF_SIZE || RecvLen < 0 || RecvLen > smSOCKBUFF_SIZE ) {
     CloseSocket();   // disconnect the client
 }
 ```
 
-An incoming `size` field that is negative, zero, or greater than `smSOCKBUFF_SIZE (8192)`
-causes an immediate disconnect. The attacker cannot inject oversized packets.
+The header helper accepts only `8 <= size <= 8192`; negative values, zero,
+and lengths 1 through 7 are invalid as well. It sets `frameSize = -1` on an
+invalid complete header. Fewer than eight available bytes return false without
+reading either field. The surrounding loop handles invalid lengths through its
+error path. In the per-socket variant it increments the receive-error count,
+sets `WaitReadMessage = -1`, posts an `FD_CLOSE` event, and exits the worker;
+the owner thread performs the regular disconnect/session cleanup. Do not replace
+that contract in documentation with a synchronous worker-side socket destruction.
+
+After dispatch, remaining bytes are moved to the front of the accumulation
+buffer. A trailing fragment shorter than eight bytes is retained without parsing
+a speculative header. The helper validates the outer length only: it does not
+validate opcodes, nested array counts, strings, or encrypted-envelope minimum size.
+Those require separate checks at the relevant decoder/handler boundary.
 
 ### 5.4 Send Buffering
 
-The send path uses a per-connection **send queue** (`PACKET_SEND_QUE_MAX = 1024` server /
-`256` client) defined in `src/shared/smwsock.cpp:55–67`.  `PushPacketSendQue()` /
+The send path uses a **process-wide queue** (`PACKET_SEND_QUE_MAX = 1024` server /
+`256` client), with each occupied entry owned by a socket. `PushPacketSendQue()` /
 `PopSendPacketQue()` are guarded by `cPacketQueSection` (critical section).
+An entry contains the owner pointer, an 8192-byte byte buffer, an `int Len`,
+and a `std::uint64_t Sequence`; these are runtime fields, not wire fields.
 
-`smWINSOCK::Send()` (`src/shared/smwsock.cpp:1524`) takes the fast path if `smSendState.Sucess==TRUE`
-(previous send complete), otherwise falls through to `PushPacketSendQue` (if `ImpMode=1`).
+Push searches all slots from the rotating search cursor and uses only an empty
+slot. A full queue returns false and increments the owner's
+`SendPacketErrorCount`; it does not overwrite another connection's live entry.
+Accepted entries copy the input bytes, assign the next global sequence, and
+increment that socket's `PacketSendQueCnt`. Pop selects the smallest sequence
+belonging to the requested socket, preserving FIFO order among its queued
+entries even when physical slots are reused. It clears the slot and decrements
+the count only if `Send()` accepts the entry. `ClearPacketSendQue(socket)`
+removes only entries belonging to that socket. This FIFO rule concerns queued
+entries; it is not an acknowledgement protocol or a persistence guarantee.
+
+`smWINSOCK::Send()` (`src/network/transport/smwsock.cpp`) takes the fast path if `smSendState.Sucess==TRUE`
+(previous send complete), otherwise falls through to `PushPacketSendQue` (if
+`ImpMode != 0`). It rejects a null buffer, a non-positive length, a length over
+8192, or a zero socket before copying. Success means accepted into the send
+state or queue, not received/processed by the peer. With no important flag and a
+busy send state, it returns false. Queue capacity is shared across connections,
+so one connection's backpressure can exhaust available capacity for others.
 
 ### 5.5 Socket Buffers
 
 ```c
-// server accept path — src/shared/smwsock.cpp:1229-1232
+// server accept path — src/network/transport/smwsock.cpp
 sockBufferSize = 65536;
 setsockopt(sock, SOL_SOCKET, SO_RCVBUF, &sockBufferSize, ...);
 setsockopt(sock, SOL_SOCKET, SO_SNDBUF, &sockBufferSize, ...);
 
-// client connect path — src/shared/smwsock.cpp:1373-1380
+// client connect path — src/network/transport/smwsock.cpp
 sockBufferSizeRecv = 16384;
 sockBufferSizeSend = 32768;
 ```
@@ -282,7 +333,7 @@ sockBufferSizeSend = 32768;
 
 When a complete packet is copied to `SockInfo->Buff`, the recv thread sends
 `WM_USER+11` (`SWM_RECVSUCCESS`) to the message window (`hMsgWnd`).  The window procedure
-at `src/client/Winmain.cpp:1073` handles it:
+at `src/app/WinMain.cpp` handles it:
 
 ```c
 case SWM_RECVSUCCESS:
@@ -290,7 +341,7 @@ case SWM_RECVSUCCESS:
     break;
 ```
 
-`RecvPlayData()` (`src/shared/netplay.cpp:4454` per strings-line-number) dispatches to the
+`RecvPlayData()` (`src/network/dispatch/netplay.cpp`) dispatches to the
 appropriate handler or to the server's `RecvMessage()` depending on `ServerMode`.
 
 ---
@@ -299,7 +350,7 @@ appropriate handler or to the server's `RecvMessage()` depending on `ServerMode`
 
 ### 6.1 Design
 
-The cipher is an asymmetric **chained-XOR stream cipher** applied to packet payloads
+The cipher is a **chained-XOR byte transform** applied to packet payloads
 (bytes 4 onward; the plaintext `size` field is visible, but `code` field through end-of-payload
 are obfuscated).  It is NOT applied to every packet — only to packets sent via
 `smWINSOCK::Send2()` or `smWINSOCK::Send3()`.
@@ -313,29 +364,41 @@ There are **two cipher variants**:
 
 `Send2()` is the standard path; `Send3()` uses the original v1 code.
 
-In the current `_W_SERVER` build, both `Send2()` and `Send3()` return immediately without
-encrypting (the `#ifdef __W_SERVER` guard routes them to plain `Send()`):
+Both functions contain a bypass guarded by **`__W_SERVER` (two underscores)**:
 
 ```c
-int smWINSOCK::Send2( char *SendData , int len , int ImpMode ) {
-#ifdef __W_SERVER    // NOTE: double underscore — server build skips encryption
-    return Send( SendData , len , ImpMode );
+#ifdef __W_SERVER
+    return Send(SendData, len, ImpMode);
+#else
+    // optional encoding path
+#endif
 ```
 
-So **server→client packets are sent unencrypted**; **client→server packets that the client
-sends via `Send2()` ARE encrypted** (the `#ifdef __W_SERVER` is absent in the client build).
+The active CMake server target defines `_W_SERVER` (one underscore), not
+`__W_SERVER`; the checked source/build definitions do not define the latter.
+Therefore the ordinary server build does **not** take this bypass merely
+because it is a server. Encryption depends on the selected send function and
+length; many server call sites use plain `Send()`. Do not infer a global
+server-to-client encryption policy from the target name.
 
-> **Note:** `_W_SERVER` (single underscore) is the server compilation flag, but `Send2()` uses
-> `__W_SERVER` (double underscore).  In the released Classic source the double-underscore
-> variant is never defined, so `Send2()` always encrypts in both builds as compiled.
-> `UNVERIFIED` — verify which symbol is actually defined in the build scripts.
+For both wrappers, `len < 8192 - 16` selects encoding. Thus the largest
+encoded input length accepted by this branch is 8175, producing 8183 bytes;
+lengths 8176 through 8192 are passed to plain `Send()`. The eight-byte
+envelope overhead is not the same as the wrapper's sixteen-byte threshold.
+On successful acceptance by `Send()`, and only then, the wrapper increments
+`EncPacketSendCount`. A rejected send does not consume the counter.
+
+The encoder reads its loop bound from the first four input bytes, while the
+wrapper forwards `len + 8`. The caller must supply a non-null valid packet,
+`packet.size == len`, and sufficient input storage. The wrapper does not
+independently establish these preconditions before calling the encoder.
 
 ### 6.2 Key Derivation (both variants)
 
 Before encoding, the key is derived:
 
 ```c
-// src/shared/smwsock.cpp:1601-1602  (Send2 path)
+// src/network/transport/smwsock.cpp  (Send2 path)
 dwKey  = ((acc_sin.sin_addr.S_un.S_addr) << 8) & 0xFFFF;
 // acc_sin.sin_addr.S_un.S_addr is the 32-bit peer IP in network byte order.
 // Left-shift by 8, mask to 16 bits → bits [15:8] = low byte of the IP address.
@@ -352,11 +415,12 @@ dwKey |= dwEncPacketCode;   // smwsock.cpp:1612; dwEncPacketCode = 0x80010000 at
 For v1 (`Send3` / `EncodePacket`):
 
 ```c
-dwKey |= smTRANSCODE_ENCODE_PACKET;   // src/shared/smwsock.cpp:1644
+dwKey |= smTRANSCODE_ENCODE_PACKET;   // src/network/transport/smwsock.cpp
 ```
 
 `EncPacketSendCount` (starts at `0x0010`, increments each encrypted send) provides the
-rolling counter / packet sequence number embedded in the envelope.
+rolling counter / packet sequence number embedded in the envelope. Increment occurs
+only when the underlying send/queue accepts the encoded bytes.
 
 ### 6.3 Encrypted Packet Wire Layout
 
@@ -382,12 +446,12 @@ The cipher **skips the original `size` field** (plaintext bytes 0–3) — those
 starting at offset 12.  The decrypted packet has the same `size`/`code` layout as any
 unencrypted packet.
 
-Evidence: `src/shared/smwsock.cpp:2636–2674` (`EncodePacket`), `src/shared/smwsock.cpp:2728–2763` (`EncodePacket2`).
+Evidence: `src/network/transport/smwsock.cpp` (`EncodePacket`), `src/network/transport/smwsock.cpp` (`EncodePacket2`).
 
 ### 6.4 `EncodePacket` Algorithm (v1)
 
 ```c
-// src/shared/smwsock.cpp:2636-2674
+// src/network/transport/smwsock.cpp
 int EncodePacket( DWORD dwKey, DWORD PacketCnt, BYTE *lpPacket, BYTE *lpEncBuff )
 {
     DWORD sKey = (dwKey << 16) | (PacketCnt & 0xFFFF);
@@ -419,7 +483,7 @@ int EncodePacket( DWORD dwKey, DWORD PacketCnt, BYTE *lpPacket, BYTE *lpEncBuff 
 ### 6.5 `DecodePacket` Algorithm (v1)
 
 ```c
-// src/shared/smwsock.cpp:2677-2722
+// src/network/transport/smwsock.cpp
 DWORD DecodePacket( BYTE *lpPacket, BYTE *lpDecBuff )
 {
     int len = ((int*)lpPacket)[0] - 8;        // decrypt: subtract 8-byte overhead
@@ -463,26 +527,26 @@ DWORD DecodePacket( BYTE *lpPacket, BYTE *lpDecBuff )
 
 Identical to v1 except:
 
-1. `dwKey` has `smTRANSCODE_ENCODE_PACKET (0x80010000)` ORed in before use (`src/shared/smwsock.cpp:2737`).
+1. `dwKey` has `smTRANSCODE_ENCODE_PACKET (0x80010000)` ORed in before use (`src/network/transport/smwsock.cpp`).
 2. The chaining byte uses a **per-session XOR constant** `bEncXor` / `bDecXor` instead of
    the compile-time `_PACKET_PASS_XOR`:
 
 ```c
-// EncodePacket2 — src/shared/smwsock.cpp:2728-2763
+// EncodePacket2 — src/network/transport/smwsock.cpp
 bNear = ch ^ bEncXor;    // per-session XOR, not static _PACKET_PASS_XOR
 
-// DecodePacket2 — src/shared/smwsock.cpp:2766-2807
+// DecodePacket2 — src/network/transport/smwsock.cpp
 bNear = ch2 ^ bDecXor;
 ```
 
 The per-session XOR bytes are stored in `smWINSOCK`:
 
 ```c
-BYTE bEncXor;  // send-side chaining XOR  — src/shared/smwsock.h:199
-BYTE bDecXor;  // recv-side chaining XOR  — src/shared/smwsock.h:200
+BYTE bEncXor;  // send-side chaining XOR  — src/network/transport/smwsock.h
+BYTE bDecXor;  // recv-side chaining XOR  — src/network/transport/smwsock.h
 ```
 
-Initialised at connection time (`src/shared/smwsock.cpp:1214–1220`):
+Initialised at connection time (`src/network/transport/smwsock.cpp`):
 
 ```c
 #ifdef _PACKET_PASS_XOR
@@ -494,13 +558,29 @@ Initialised at connection time (`src/shared/smwsock.cpp:1214–1220`):
 #endif
 ```
 
-`_PACKET_PASS_XOR` is **not defined** in the current `src/shared/NetType.h` (only commented-out
-references at `src/shared/smwsock.cpp:2861`).  In the commented-out `zEncodePacket`/`zDecodePacket`
-inline ASM blob at `src/shared/smwsock.cpp:2859`, the constant would have been `0x33`.  In the
-production build, `bEncXor = 0` — the v2 chaining byte simplifies to `bNear = ch ^ 0 = ch`.
+The macro is selected by `src/Language/language.h`, included through
+smwsock.h. Its absence from NetType.h does **not** mean the macro is undefined.
+The default English configuration defines **0xED**, so both initial bEncXor
+and bDecXor are 0xED, and v1 also uses that compile-time chaining byte.
+
+| Locale macro | _PACKET_PASS_XOR |
+|---|---|
+| _LANGUAGE_CHINESE | 0xAE |
+| _LANGUAGE_TAIWAN | 0xCA |
+| _LANGUAGE_ENGLISH | 0xED |
+| _LANGUAGE_BRAZIL | 0x6E |
+| _LANGUAGE_ARGENTINA | 0x7A |
+| _LANGUAGE_THAI | 0x6A |
+
+The assignments are independent preprocessor branches, not a runtime locale
+negotiation. Do not define multiple locale macros and assume one coherent
+protocol. An undefined-macro build initializes XOR bytes to zero, but that is
+not the current English build. A session can subsequently change its dynamic
+XOR state through the safe-packet path. The commented-out ASM example's 0x33
+constant is not evidence for current compiled initialization.
 
 The server-side per-session key (`dwDecPacketCode`) is separate and set after login via
-`rsProcessSafePacket()` in `src/server/Svr_Damge.cpp`.
+`rsProcessSafePacket()` in `src/Server/Svr_Damge.cpp`.
 
 ### 6.7 Dynamic Encode (DRZ-commented-out path)
 
@@ -508,7 +588,7 @@ The server-side per-session key (`dwDecPacketCode`) is separate and set after lo
 (`fnEncodePacket`/`fnDecodePacket`) loaded from the compiled-in x86 machine-code blob:
 
 ```c
-// src/shared/smwsock.cpp:1604-1615
+// src/network/transport/smwsock.cpp
 fnEncodePacket = NULL;   // DRZ_EDIT — dynamic encode disabled in this build
 if ( fnEncodePacket )
     fnEncodePacket( dwKey, EncPacketSendCount, ... );
@@ -519,12 +599,12 @@ else {
 ```
 
 The function-pointer slots and the 336-byte (`ENC_PACKET_ASM_SIZE = 0x150`) x86 blob are
-declared in `src/shared/smwsock.h:322–337` and the blob itself at `src/shared/smwsock.cpp:2826–2857`.
+declared in `src/network/transport/smwsock.h` and the blob itself at `src/network/transport/smwsock.cpp`.
 The blob implements the same `EncodePacket2`/`DecodePacket2` algorithm as inline machine
 code, with the `_PACKET_PASS_XOR=0x33` constant hardcoded at offset `0x74` (encode) and
-`0x11A` (decode) — `src/shared/smwsock.h:330,333`.
+`0x11A` (decode) — `src/network/transport/smwsock.h,333`.
 
-`_USE_DYNAMIC_ENCODE` is commented out in `src/shared/NetType.h:21`; this path is **inactive**.
+`_USE_DYNAMIC_ENCODE` is commented out in `src/app/config/NetType.h`; this path is **inactive**.
 
 ---
 
@@ -534,16 +614,16 @@ Each `smWINSOCK` tracks cipher state:
 
 | Field | Type | Meaning | Source |
 |---|---|---|---|
-| `dwEncPacketCode` | `DWORD` | Base opcode marker for encrypted packets. Initialised to `smTRANSCODE_ENCODE_PACKET (0x80010000)`. | `src/shared/smwsock.h:198` |
-| `bEncXor` | `BYTE` | Per-session send-side chaining XOR constant. `0` unless `_PACKET_PASS_XOR` is defined. | `src/shared/smwsock.h:199` |
-| `bDecXor` | `BYTE` | Per-session recv-side chaining XOR constant. | `src/shared/smwsock.h:200` |
-| `EncPacketSendCount` | `int` | Rolling counter of encrypted packets sent. Starts at `0x0010`. Incremented per `Send2()`/`Send3()` call. | `src/shared/smwsock.h:177` |
-| `EncPacketRecvCount` | `int` | Maximum encrypted packet counter seen on receive side. | `src/shared/smwsock.h:178` |
-| `EncRecvPackets[16]` | `int[]` | Ring buffer of last 16 received packet counters for anti-replay. | `src/shared/smwsock.h:180` |
-| `EncRecvPacketCnt` | `int` | Write pointer into `EncRecvPackets[]`. | `src/shared/smwsock.h:181` |
+| `dwEncPacketCode` | `DWORD` | Base opcode marker for encrypted packets. Initialised to `smTRANSCODE_ENCODE_PACKET (0x80010000)`. | `src/network/transport/smwsock.h` |
+| `bEncXor` | `BYTE` | Per-session send-side chaining XOR constant. Initially `_PACKET_PASS_XOR` (0xED for English), or zero if undefined. | `src/network/transport/smwsock.h` |
+| `bDecXor` | `BYTE` | Per-session recv-side chaining XOR constant. | `src/network/transport/smwsock.h` |
+| `EncPacketSendCount` | `int` | Rolling counter of encrypted packets sent. Starts at `0x0010`. Incremented after successful acceptance of an encoded `Send2()`/`Send3()` submission. | `src/network/transport/smwsock.h` |
+| `EncPacketRecvCount` | `int` | Maximum encrypted packet counter seen on receive side. | `src/network/transport/smwsock.h` |
+| `EncRecvPackets[16]` | `int[]` | Ring buffer of last 16 received packet counters for anti-replay. | `src/network/transport/smwsock.h` |
+| `EncRecvPacketCnt` | `int` | Write pointer into `EncRecvPackets[]`. | `src/network/transport/smwsock.h` |
 
 Server-side, `rsPLAYINFO::dwDecPacketCode` holds the custom per-session high-16-bit code
-set by `rsProcessSafePacket()` after successful login — see `src/server/Svr_Damge.cpp`.
+set by `rsProcessSafePacket()` after successful login — see `src/Server/Svr_Damge.cpp`.
 
 ---
 
@@ -552,7 +632,7 @@ set by `rsProcessSafePacket()` after successful login — see `src/server/Svr_Da
 On receive (`DecodePacket` returns `sKey`):
 
 ```c
-// Client: src/shared/netplay.cpp:1594-1605
+// Client: src/network/dispatch/netplay.cpp
 cnt = dwDataKey & 0xFFFF;   // low 16 = EncPacketSendCount from sender
 
 // Duplicate check (ring-buffer of last 16 counters)
@@ -566,9 +646,16 @@ if ( cnt < (pData->smMySock->EncPacketRecvCount - ENC_PACKET_REC_MAX) )
 pData->smMySock->PushEncRecvPacket(cnt);  // register counter
 ```
 
-The same logic runs on the server at `src/server/OnSever.cpp:21021–21032`.
+The same logic runs on the server in `RecvMessage()` in `src/Server/OnSever.cpp`.
 
-`ENC_PACKET_REC_MAX = 16` (`src/shared/smwsock.h:139`), `ENC_PACKET_REC_MASK = 15`.
+`PushEncRecvPacket()` stores the counter at `EncRecvPacketCnt & 15` and only
+raises `EncPacketRecvCount`; it does not implement modular 16-bit ordering.
+The envelope carries only the low 16 bits of the send counter. Consequently,
+wrap from 65535 to 0 is not automatically recognized as a new sequence epoch by
+this comparison. Connection initialization resets the state; do not promise
+unlimited wrap-safe replay handling within a long-lived connection.
+
+`ENC_PACKET_REC_MAX = 16` (`src/network/transport/smwsock.h`), `ENC_PACKET_REC_MASK = 15`.
 
 ---
 
@@ -577,7 +664,7 @@ The same logic runs on the server at `src/server/OnSever.cpp:21021–21032`.
 The server also imposes a **packet-rate limit** per connection at the top of `RecvMessage()`:
 
 ```c
-// src/server/OnSever.cpp:20980-20998
+// src/Server/OnSever.cpp
 if ( !lpPlayInfo->SystemLine && (dwTime - lpPlayInfo->dwPacketAttackTime) > 5000 ) {
     if ( lpPlayInfo->dwPacketAttackCount > 251 ) {
         // > 251 packets in 5 seconds → log and disconnect
@@ -591,7 +678,13 @@ if ( !lpPlayInfo->SystemLine && (dwTime - lpPlayInfo->dwPacketAttackTime) > 5000
 }
 ```
 
-Exempted for `lpPlayInfo->SystemLine` (server-to-server connections).
+The disconnect check is exempted for `lpPlayInfo->SystemLine`
+(server-to-server connections). This is a sampled counter, not a sliding-window
+limiter: the first packet observing elapsed time **greater than** 5000 ms tests
+the previous count, then resets it to zero and advances the timestamp. That
+triggering packet is not counted by the `else` increment. A count of exactly
+251 does not satisfy `> 251`. The `else` branch also increments system-line
+counters even though those connections bypass the disconnect condition.
 
 ---
 
@@ -599,16 +692,16 @@ Exempted for `lpPlayInfo->SystemLine` (server-to-server connections).
 
 ```
 Network OS event (FD_READ)
-  → smWINSOCK::mesReceve(FD_READ)              src/shared/smwsock.cpp:1468
+  → smWINSOCK::mesReceve(FD_READ)              src/network/transport/smwsock.cpp
       → smRecvState.NewData++
       → ResumeThread(hRecvThread)
-          → smWinsockRecvThreadProc             src/shared/smwsock.cpp:1706
+          → smWinsockRecvThreadProc             src/network/transport/smwsock.cpp
               → recv() loop (reassembly §5.2)
               → SendMessage(hMsgWnd, SWM_RECVSUCCESS, SockInfo, 0)
-                  → WndProc case SWM_RECVSUCCESS  src/client/Winmain.cpp:1073
-                      → RecvPlayData(SockInfo)    src/shared/netplay.cpp:6032
-                          → rsMainServer.RecvMessage(pData)   src/shared/netplay.cpp:6078
-                              → rsTRANS_SERVER::RecvMessage() src/shared/netplay.cpp:1482
+                  → WndProc case SWM_RECVSUCCESS  src/app/WinMain.cpp
+                      → RecvPlayData(SockInfo)    src/network/dispatch/netplay.cpp
+                          → rsMainServer.RecvMessage(pData)   src/network/dispatch/netplay.cpp
+                              → rsTRANS_SERVER::RecvMessage() src/network/dispatch/netplay.cpp
                                   → decrypt if ENCODE_PACKET (§6)
                                   → switch(IPData[1]) — big opcode dispatch
 ```
@@ -616,18 +709,18 @@ Network OS event (FD_READ)
 When loading is in progress (`MessageLoading == TRUE`), most opcodes are **queued**:
 
 ```c
-// src/shared/netplay.cpp:1552-1568
+// src/network/dispatch/netplay.cpp
 RecvDataQue[cnt] = new smTHREADSOCK;
 memcpy(RecvDataQue[cnt], pData, sizeof(smTHREADSOCK));
 RecvDataQuePush++;
 ```
 
 The queue (`RECV_DATA_QUE_COUNT = 64`) is drained by `rsTRANS_SERVER::RecvMessageQue()`
-(`src/shared/netplay.cpp:1447`) called each game tick.
+(`src/network/dispatch/netplay.cpp`) called each game tick.
 
 Opcodes `smTRANSCODE_ATTACKDATA2`, `smTRANSCODE_ATTACKDATA`, `smTRANSCODE_PLAYDATA1–3`,
 `smTRANSCODE_TRANSPLAYDATA`, `smTRANSCODE_PLAYDATAGROUP`, `smTRANSCODE_PLAYITEM` are
-**silently dropped** during loading (`src/shared/netplay.cpp:1540–1548`).
+**silently dropped** during loading (`src/network/dispatch/netplay.cpp`).
 
 ---
 
@@ -635,13 +728,13 @@ Opcodes `smTRANSCODE_ATTACKDATA2`, `smTRANSCODE_ATTACKDATA`, `smTRANSCODE_PLAYDA
 
 ```
 Network OS event (FD_READ)
-  → smWINSOCK::mesReceve(FD_READ)              src/shared/smwsock.cpp:1487
-      → RecvThreadRoute(MyPoint)               src/shared/smwsock.cpp:1038
-          → smTransRecvThreadProc              src/shared/smwsock.cpp:245
+  → smWINSOCK::mesReceve(FD_READ)              src/network/transport/smwsock.cpp
+      → RecvThreadRoute(MyPoint)               src/network/transport/smwsock.cpp
+          → smTransRecvThreadProc              src/network/transport/smwsock.cpp
               → recv() loop (reassembly §5.2)
               → SendMessage(hMsgWnd, SWM_RECVSUCCESS, SockInfo, 0)
                   → WndProc case SWM_RECVSUCCESS
-                      → RecvMessage(SockInfo)  src/server/OnSever.cpp:20927
+                      → RecvMessage(SockInfo)  src/Server/OnSever.cpp
                           → EnterCriticalSection(&cSerSection)
                           → rate-limit check (§9)
                           → decrypt if ENCODE_PACKET / dwDecPacketCode (§6)
@@ -651,7 +744,7 @@ Network OS event (FD_READ)
 ```
 
 `lpsmSock->ExtData1` is cast to `rsPLAYINFO *` to look up per-player state
-(`src/server/OnSever.cpp:20974`).
+(`src/Server/OnSever.cpp`).
 
 ---
 
@@ -659,18 +752,19 @@ Network OS event (FD_READ)
 
 | Section variable | Guards | Source |
 |---|---|---|
-| `cTransSection` | Thread-pool assignment queues and `TimeOut` flag modifications | `src/shared/smwsock.cpp:37` |
-| `cSocketSection` | `smWSock[]` array access during connect/disconnect and `WaitReadMessage` checks | `src/shared/smwsock.cpp:38` |
-| `cPacketQueSection` | `PacketSendQue[]` push/pop | `src/shared/smwsock.cpp:39` |
-| `cSendingSection` | `smWINSOCK::Send()` when writing `smSendState.Buff` | `src/shared/smwsock.cpp:40` |
-| `cSerSection` | Server-side `RecvMessage()` body | `src/server/OnSever.cpp:20971` |
-| `cSection` | Client-side `rsTRANS_SERVER::RecvMessage()` and player list | `src/shared/netplay.cpp:1455` |
+| `cTransSection` | Thread-pool assignment queues and `TimeOut` flag modifications | `src/network/transport/smwsock.cpp` |
+| `cSocketSection` | `smWSock[]` array access during connect/disconnect and `WaitReadMessage` checks | `src/network/transport/smwsock.cpp` |
+| `cPacketQueSection` | `PacketSendQue[]` push/pop | `src/network/transport/smwsock.cpp` |
+| `cSendingSection` | `smWINSOCK::Send()` when writing `smSendState.Buff` | `src/network/transport/smwsock.cpp` |
+| `cSerSection` | Server-side `RecvMessage()` body | `src/Server/OnSever.cpp` |
+| `cSection` | Client-side `rsTRANS_SERVER::RecvMessage()` and player list | `src/network/dispatch/netplay.cpp` |
 
 ---
 
 ## 13. NetType.h Feature Flags
 
-All flags are in `src/shared/NetType.h`:
+Feature flags are in `src/app/config/NetType.h`; the XOR constant is selected
+by `src/Language/language.h`, as indicated below:
 
 | Flag | Status | Effect |
 |---|---|---|
@@ -682,7 +776,7 @@ All flags are in `src/shared/NetType.h`:
 | `USE_NEW_SQLFUNCTIONS` | **defined** | Server uses new SQL function set |
 | `USE_NEW_FEATURES` | **defined** | Enables miscellaneous new server features |
 | `_USE_DYNAMIC_ENCODE` | **NOT defined** (commented out) | Would enable ASM cipher blob; currently inactive |
-| `_PACKET_PASS_XOR` | **NOT defined** | Static XOR chaining constant; when undefined `bEncXor = 0` and bNear chains without XOR |
+| `_PACKET_PASS_XOR` | Defined by language.h; English = 0xED | Static v1 chaining constant and initial v2 XOR byte; see locale table in §6.6 |
 | `_SERVER_MODE_OLD` | **NOT defined** (commented out) | Old server mode |
 
 ---
@@ -692,11 +786,12 @@ All flags are in `src/shared/NetType.h`:
 | Function | Encrypts? | Used for |
 |---|---|---|
 | `smWINSOCK::Send()` | No | Raw unencrypted send; server→client packets, simple C→S packets |
-| `smWINSOCK::Send2()` | Yes (v2 `EncodePacket2`) | Standard encrypted client→server path; most game packets |
-| `smWINSOCK::Send3()` | Yes (v1 `EncodePacket`) | Legacy encrypted path |
+| `smWINSOCK::Send2()` | v2 for inputs below 8176 bytes; otherwise plain (see §6.1) | Standard encrypted client→server path; most game packets |
+| `smWINSOCK::Send3()` | v1 for inputs below 8176 bytes; otherwise plain (see §6.1) | Legacy encrypted path |
 
-The `ImpMode` parameter (1 = important) causes a failed send to be queued in
-`PacketSendQue[]` for retry rather than dropped.
+A nonzero `ImpMode` requests queueing when the send state is busy. Queue insertion
+can itself fail; invalid input and unavailable sockets are not made reliable by
+this flag. The caller must inspect the returned result.
 
 ---
 
@@ -705,11 +800,11 @@ The `ImpMode` parameter (1 = important) causes a failed send to be queued in
 Both client and server detect encrypted packets using the same high-16-bit mask check:
 
 ```c
-// Client — src/shared/netplay.cpp:1572-1573
+// Client — src/network/dispatch/netplay.cpp
 dwEncCode = (IPData[1] & 0xFFFF0000);
 if ( dwEncCode == smTRANSCODE_ENCODE_PACKET || dwEncCode == smTRANSCODE_ENCODE_PACKET2 )
 
-// Server — src/server/OnSever.cpp:21000-21004
+// Server — src/Server/OnSever.cpp
 dwPacketCode = (IPData[1] & 0xFFFF0000);
 if ( dwPacketCode == smTRANSCODE_ENCODE_PACKET
   || (lpPlayInfo && dwPacketCode == lpPlayInfo->dwDecPacketCode) )
@@ -717,13 +812,13 @@ if ( dwPacketCode == smTRANSCODE_ENCODE_PACKET
 
 The server's additional check against `lpPlayInfo->dwDecPacketCode` supports a
 **per-session custom cipher marker** set after login; `rsCompareSafePacket()` at
-`src/server/Svr_Damge.cpp` auto-detects the key when no code is yet installed.
+`src/Server/Svr_Damge.cpp` auto-detects the key when no code is yet installed.
 
 ---
 
 ## 16. Reconnection
 
-`smWINSOCK::ReconnectSock()` (`src/shared/smwsock.cpp:1252`) closes and reopens the socket with the
+`smWINSOCK::ReconnectSock()` (`src/network/transport/smwsock.cpp`) closes and reopens the socket with the
 stored `szIPAddr`/`dwPort`, then resets all counters (same as `ConnectSock`).  The send
 queue is cleared via `ClearPacketSendQue(this)`.
 
@@ -731,7 +826,7 @@ queue is cleared via `ClearPacketSendQue(this)`.
 
 ## 17. Stale Thread Detection
 
-`CheckLostTransThread()` (`src/shared/smwsock.cpp:916`) is called periodically to detect threads
+`CheckLostTransThread()` (`src/network/transport/smwsock.cpp`) is called periodically to detect threads
 that have been assigned a socket but have not accessed it within `TRANS_LOST_TIME = 15000 ms`.
 Detected sockets are closed.  Also detects sleeping threads whose assigned socket no longer
 matches (`ThreadRoute != sock->lpsmRecvRoute`), and resumes them with `TimeOut = TRUE` to
@@ -769,5 +864,48 @@ bNear  = (BYTE)(EncPacketSendCount + dwKey)
 // Per byte i in [4..size):
 ciphertext[i] = plaintext[i] ^ (BYTE)rKey ^ bNear
 rKey          += i * (i >> 1)
-bNear          = ciphertext[i] ^ bEncXor    // bEncXor=0 in current build
+bNear          = ciphertext[i] ^ bEncXor    // initially 0xED for English
 ```
+
+## 19. Decoder boundary and interoperability requirements
+
+The four encode/decode routines take pointers, not buffer spans. They do not
+receive a separate allocation length and cannot establish that the claimed
+packet length fits the caller's input or output allocation. A correct consumer
+must establish the outer framing bound before decoding, require enough bytes
+for the 12-byte envelope header, and require at least 16 bytes for an envelope
+containing a complete eight-byte plaintext packet. Do not treat the outer
+eight-byte minimum alone as sufficient for an encrypted message.
+
+The routines restore the plaintext length and write decoded bytes before the
+16-bit byte-sum comparison. On checksum failure the return value is zero, but
+the destination has already been modified. The checksum is addition modulo
+65536 over plaintext bytes 4 through `size - 1`; it is neither a keyed MAC
+nor a collision-resistant digest. Success returns `sKey`, not the decoded
+byte count. Callers use a zero return as failure. The seed fields are transmitted
+in the envelope and the transformation is reversible; it does not provide
+modern confidentiality or peer authentication.
+
+For an independent parser or LLM-generated tool:
+
+1. Keep TCP accumulation separate from logical packet decoding; never assume
+   one `recv()` call equals one message.
+2. Read the outer size and opcode as four-byte little-endian values, independent
+   of the host pointer size; retain incomplete headers between reads.
+3. Validate both outer and decoded lengths, then validate the opcode-specific
+   payload before casting/accessing fields. A frame within 8192 bytes can still
+   contain invalid nested counts or truncated structures.
+4. Apply the exact byte arithmetic in §6: unsigned 32-bit key wrapping,
+   unsigned 16-bit checksum wrapping, and low-byte XOR operands.
+5. Match the peer's chaining XOR and envelope marker selection. A v1 marker
+   does not uniquely identify which sending wrapper was used, because v2
+   also ORs the v1 marker into its key.
+6. Treat replay-window rejection, decoder failure, queue rejection, socket
+   closure, and handler-level rejection as different outcomes. None is an
+   application-level delivery acknowledgement.
+
+For example, an eight-byte plaintext message produces a sixteen-byte envelope:
+the original four-byte size is replaced by a twelve-byte envelope prefix, and
+the four opcode bytes become ciphertext at offsets 12 through 15. A 24-byte
+plaintext message produces 32 bytes on the wire. Neither transformation adds
+a terminator or aligns the packet to a pointer-sized boundary.
