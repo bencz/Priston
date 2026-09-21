@@ -186,8 +186,21 @@ select the default appearance. `SetPlayerArmor(appearance, force)` suppresses
 duplicate requests unless forced; loading/headless actors still reject changes.
 `PlayerArmor` stores the typed last-requested appearance, not an item index.
 The big-head expiration path forces a refresh without corrupting that cache.
-The model-loader queue and `PatLoading` lifetime remain unchanged; acceptance
-of a request does not itself guarantee successful asynchronous asset loading.
+The zero-CODE path of `sinSetCharItem` also forces a default-body refresh, even
+if the cached appearance is already default. It is distinct from an ordinary
+duplicate request and writes the unequipped body sentinel `-2`.
+The model-loader queue and `PatLoading` lifetime remain unchanged.
+`CreateLoaderThread()` currently completes the queued request synchronously;
+`AddLoaderPattern()` reports its result. The appearance setters still report
+request acceptance rather than forwarding a failed model-load result.
+
+DA122 (`sinDA1 | sin22`, Dragon Armor) currently selects table slot 22, which
+names the basic body (`mA001.ini` for Knight, corresponding class prefix for
+the other rows), in both ordinary and comic tables. It has no distinct equipped
+body mapping in this catalogue. Its item identity, server attributes and drop
+model are separate from that unresolved equipped appearance. Do not infer a
+replacement body from the item number: for example, slot 23/DA123 already uses
+body asset 022.
 
 For body tiers 025–032, the numeric actor jobs 1–8 use prefixes
 `B`, `A`, `D`, `C`, `mB`, `mA`, `mD`, `mC`, respectively. This order is different

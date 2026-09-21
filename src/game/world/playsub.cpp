@@ -325,7 +325,7 @@ InvenItem[sInven[2].ItemIndex-1] //°©¿Ê
 				}
 			}
 			else{
-				SetPlayerArmor({});
+				SetPlayerArmor({}, true);
 				lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = -2;
 			}
 		break;
