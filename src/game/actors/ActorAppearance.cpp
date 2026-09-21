@@ -47,87 +47,60 @@
 // Existing world clock helper; ownership remains in playsub.cpp.
 DWORD GetPlayTime_T();
 
-int ArmorJobNum[9] = { 0, 1, 0, 3, 2, 5, 4, 7, 6 };
-
-int	PlayerArmor = 0;
-
-int SetPlayerArmor( int armor )
+namespace
 {
-	char szbuff[256];
-
-	if ( PlayerArmor==armor ) 
-		return FALSE;
-	if ( lpCurPlayer->PatLoading ) 
-		return FALSE;
-	if ( !lpCurPlayer->smCharInfo.szModelName2[0] )		//Headless character set gapot prohibited eolkeunyi // Error Correction
-		return FALSE;
-	if ( armor == -1) 
-		armor=0; 
-	
-	int jobNum = lpCurPlayer->smCharInfo.JOB_CODE;
-	if ( armor>ARMOR_FILE_MAX-1 ) 
-		armor=ARMOR_FILE_MAX-1;
-	if ( jobNum>MAX_JOBNUM ) 
-		jobNum=0;
-
-	lstrcpy( szbuff, szArmorDirectory );
-
-	if ( lpCurPlayer->smCharInfo.SizeLevel>0x1000 && lpCurPlayer->smCharInfo.SizeLevel<=0x1002 )
-		lstrcat( szbuff, szArmorNumFile_Comic[ArmorJobNum[jobNum]][ armor ] );
-	else
-		lstrcat( szbuff, szArmorNumFile[ArmorJobNum[jobNum]][ armor ] );
-
-	lpCurPlayer->PatLoading = TRUE;
-	AddLoaderPattern( lpCurPlayer , szbuff , lpCurPlayer->smCharInfo.szModelName2 );
-
-	PlayerArmor = armor;
-
-	return TRUE;
+constexpr int ArmorJobNum[9] = {0, 1, 0, 3, 2, 5, 4, 7, 6};
+bool BuildArmorPath(smCHAR* actor, Priston::Items::ArmorAppearance appearance, char (&path)[256])
+{
+    const int job = actor->smCharInfo.JOB_CODE;
+    if (job < 1 || job > MAX_JOBNUM) return false;
+    char filename[32];
+    if (appearance.assetNumber != 0)
+    {
+        if (!Priston::Items::FormatArmorAsset(appearance, job, filename, sizeof(filename)))
+            return false;
+    }
+    else
+    {
+        const int slot = appearance.legacySlot < 0 ? 0 :
+            (appearance.legacySlot >= ARMOR_FILE_MAX ? ARMOR_FILE_MAX - 1 : appearance.legacySlot);
+        const bool comic = actor->smCharInfo.SizeLevel > 0x1000 && actor->smCharInfo.SizeLevel <= 0x1002;
+        lstrcpy(filename, comic ? szArmorNumFile_Comic[ArmorJobNum[job]][slot] : szArmorNumFile[ArmorJobNum[job]][slot]);
+    }
+    lstrcpy(path, szArmorDirectory);
+    lstrcat(path, filename);
+    return true;
+}
 }
 
-//갑옷 모양 바꾸기
-int SetChrArmor( smCHAR *lpChar , int ItemNum )
+Priston::Items::ArmorAppearance PlayerArmor{};
+
+int SetPlayerArmor(Priston::Items::ArmorAppearance appearance, bool force)
 {
-	char szbuff[256];
-	int armor;
-	int jobNum;
-
-//	if ( lpChar->PlayerArmor==armor ) return FALSE;
-//	if ( lpCurPlayer->PatLoading ) return FALSE;
-
-	if ( !lpChar->DisplayFlag || lpChar->wStickItems[smPLAYBUFF_ITEM_BODY]==ItemNum ) return FALSE;
-	if ( lpChar->PatLoading ) return FALSE; 
-	if ( !lpChar->smCharInfo.szModelName2[0] ) return FALSE;		//머리 없는 캐릭터 값옷 설정 금지 // 얼큰이 오류 수정
-
-	if ( ItemNum>=0 ){
-		//작성자 하 대 용
-		//아이템 코드 수정(sin25 이후엔 -16을 해준다.)---------------------------------
-		if(((sItem[ItemNum].CODE&sinITEM_MASK3)>>8) > 25 )
-			armor = (((sItem[ItemNum].CODE&sinITEM_MASK3)>>8)-17);			
-		else
-			armor = (sItem[ItemNum].CODE&sinITEM_MASK3)>>8;			
-	}
-	else
-		armor = 0;
-
-	jobNum = lpChar->smCharInfo.JOB_CODE;
-	if ( armor>ARMOR_FILE_MAX-1 ) armor=ARMOR_FILE_MAX-1;
-	if ( jobNum>MAX_JOBNUM ) jobNum=0;
-
-	lstrcpy( szbuff, szArmorDirectory );
-
-	if ( lpChar->smCharInfo.SizeLevel>0x1000 && lpChar->smCharInfo.SizeLevel<=0x1002 )
-		lstrcat( szbuff, szArmorNumFile_Comic[ArmorJobNum[jobNum]][ armor ] );
-	else
-		lstrcat( szbuff, szArmorNumFile[ArmorJobNum[jobNum]][ armor ] );
-
-	lpChar->PatLoading = TRUE;
-	AddLoaderPattern( lpChar , szbuff , lpChar->smCharInfo.szModelName2 );
-
-	return TRUE;
+    if ((!force && PlayerArmor == appearance) || lpCurPlayer->PatLoading ||
+        !lpCurPlayer->smCharInfo.szModelName2[0]) return FALSE;
+    char path[256];
+    if (!BuildArmorPath(lpCurPlayer, appearance, path)) return FALSE;
+    lpCurPlayer->PatLoading = TRUE;
+    AddLoaderPattern(lpCurPlayer, path, lpCurPlayer->smCharInfo.szModelName2);
+    PlayerArmor = appearance;
+    return TRUE;
 }
 
-//얼굴 복구용 코드 생성 // 얼큰이 오류 수정
+int SetChrArmor(smCHAR* actor, int itemIndex)
+{
+    if (!actor || !actor->DisplayFlag || actor->wStickItems[smPLAYBUFF_ITEM_BODY] == itemIndex ||
+        actor->PatLoading || !actor->smCharInfo.szModelName2[0]) return FALSE;
+    if (itemIndex >= 0 && (itemIndex >= MAX_ITEM || sItem[itemIndex].CODE == 0 ||
+        sItem[itemIndex].SetModelPosi != INVENTORY_POS_ARMOR)) return FALSE;
+    const auto appearance = Priston::Items::ResolveArmorAppearance(itemIndex < 0 ? 0 : sItem[itemIndex].CODE);
+    char path[256];
+    if (!BuildArmorPath(actor, appearance, path)) return FALSE;
+    actor->PatLoading = TRUE;
+    AddLoaderPattern(actor, path, actor->smCharInfo.szModelName2);
+    return TRUE;
+}
+
 DWORD GetHairSkinCode( int FaceCode , int HairCode )
 {
 	return ((FaceCode&0xFF)<<8) | (HairCode&0xFF) | ((((FaceCode+1)+(HairCode+1)*3)&0xFF)<<16);

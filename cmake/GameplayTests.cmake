@@ -18,6 +18,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ArmorContentTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
     target_sources(PristonCompanionSkillTests PRIVATE
@@ -49,3 +50,6 @@ set_tests_properties(experience PROPERTIES
 add_test(NAME morion-fields COMMAND PristonCompanionSkillTests --morion-fields)
 set_tests_properties(morion-fields PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+add_test(NAME armor-content COMMAND PristonCompanionSkillTests --armor-content)
+set_tests_properties(armor-content PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)

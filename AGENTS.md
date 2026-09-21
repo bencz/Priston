@@ -59,6 +59,23 @@ This is a mandatory completion condition for every agent and every code change.
 - Do not claim the review is complete while required subsystems or contradictory
   documentation remain unreviewed.
 
+## Refactoring — preserve symbolic constants
+
+This is a mandatory rule for all code moves, reorganizations and structural
+refactors. Never replace an existing named constant, macro, enum value or bit
+mask with its raw numeric/string literal. Preserve symbolic names and their
+meaning at call sites, expressions and tests, even when the literal is equivalent.
+
+- Resolve include/dependency problems by organizing declarations in an
+  appropriately scoped shared header; do not inline magic values to make an
+  isolated target compile.
+- Moving a declaration does not authorize renaming it, changing its value,
+  signedness, width or semantics, or duplicating its definition across modules.
+- Review refactor diffs specifically for symbolic-to-literal substitutions and
+  restore the original symbols before considering the refactor complete.
+- Any intentional semantic change must be separately justified within the
+  requested scope; it must not be hidden inside a code-movement refactor.
+
 ## Project orientation and navigation
 
 ## What this project is

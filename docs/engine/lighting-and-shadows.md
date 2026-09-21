@@ -236,18 +236,36 @@ then raises Y to at least 0.42 while preserving azimuth and unit length. The
 float direction is never quantized through the legacy fixed-point light vector
 before shadow projection; only the actor compatibility light gets that conversion.
 
-| Game time | Ambient/sky RGB | Sun color RGB | Clear sun strength |
+The ambient palette uses cool blue at night, warm muted sunrise/sunset colors,
+and a nearly neutral daytime fill. Ambient RGB values below are applied directly
+as multipliers; their magnitude affects ambient brightness as well as hue. They
+are not automatically exposure-matched or normalized. Direct-sun colors retain
+the authored RGB ratios but are divided by their largest component, so a warm
+color such as `(1.20, 0.82, 0.52)` does not increase the independently controlled
+sun strength. This is a color palette, not a separate time, exposure or shadow
+system: phases use the server schedule above, not normalized times from another
+renderer. The ambient column is diffuse fill, **not sky texture coloration**;
+HoSky textures and fog retain their authored behavior. There is no directional
+moonlight source, and no palette-controlled shadow-strength override.
+
+| Game time | Ambient RGB | Normalized sun color RGB | Clear sun strength |
 |---|---|---|---:|
-| 00:00 | 0.64, 0.68, 0.76 | 1.00, 0.84, 0.58 | 0.00 |
-| 04:00 | 0.64, 0.68, 0.76 | 1.00, 0.84, 0.58 | 0.00 |
-| 04:10 | 0.70, 0.68, 0.65 | 1.00, 0.86, 0.62 | 0.34 |
-| 05:00 | 0.70, 0.68, 0.65 | 1.00, 0.86, 0.62 | 0.34 |
-| 07:00 | 0.68, 0.71, 0.77 | 1.00, 0.94, 0.82 | 0.36 |
-| 12:00 | 0.68, 0.71, 0.76 | 1.00, 0.97, 0.90 | 0.34 |
-| 17:00 | 0.68, 0.71, 0.76 | 1.00, 0.97, 0.90 | 0.34 |
-| 22:00 | 0.66, 0.68, 0.76 | 1.00, 0.59, 0.31 | 0.32 |
-| 23:00 | 0.64, 0.68, 0.76 | 1.00, 0.59, 0.31 | 0.00 |
+| 00:00 | 0.10, 0.12, 0.20 | 1.00, 0.82/1.20, 0.52/1.20 | 0.00 |
+| 04:00 | 0.12, 0.13, 0.22 | 1.00, 0.82/1.20, 0.52/1.20 | 0.00 |
+| 04:10 | 0.40, 0.35, 0.34 | 1.00, 0.82/1.20, 0.52/1.20 | 0.34 |
+| 05:00 | 0.40, 0.35, 0.34 | 1.00, 0.82/1.20, 0.52/1.20 | 0.34 |
+| 07:00 | 0.58, 0.57, 0.58 | 1.00, 1.00/1.10, 0.82/1.10 | 0.36 |
+| 12:00 | 0.64, 0.65, 0.68 | 1.00, 0.97, 0.86 | 0.34 |
+| 17:00 | 0.58, 0.56, 0.56 | 1.00, 0.99/1.12, 0.80/1.12 | 0.34 |
+| 22:00 | 0.40, 0.33, 0.32 | 1.00, 0.72/1.25, 0.42/1.25 | 0.32 |
+| 23:00 | 0.16, 0.16, 0.24 | 1.00, 0.72/1.25, 0.42/1.25 | 0.00 |
 | 24:00 | same as 00:00 | same as 00:00 | 0.00 |
+
+The warm sun color stays constant through the sunset fade to zero. At night
+its RGB is inactive because strength is zero; cooling the sun color during that
+fade could otherwise temporarily increase its blue contribution. Night coolness
+comes from ambient fill. Cast shadows attenuate the directional contribution
+only, not this ambient fill or independent local lights.
 
 Time wraps with positive modulo 1440, including negative input. Between the
 two enclosing keys, all components and strength interpolate with

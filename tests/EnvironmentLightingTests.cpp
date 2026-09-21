@@ -13,6 +13,38 @@ void Run()
 {
     using namespace Priston::Presentation;
     using namespace Priston::Render;
+    using namespace Priston::Game::World;
+    // Colors follow the supplied palette; phase times and peak direct strength
+    // stay on the existing server schedule. No nighttime directional source.
+    struct PaletteCase { float minute; float ambient[3]; float sun[3]; float strength; };
+    const PaletteCase palette[] = {
+        {0, {0.10f, 0.12f, 0.20f}, {0.10f, 0.12f, 0.22f}, 0},
+        {kDawnMinute, {0.12f, 0.13f, 0.22f}, {0.12f, 0.13f, 0.24f}, 0},
+        {kDawnMinute + 10, {0.40f, 0.35f, 0.34f}, {1.20f, 0.82f, 0.52f}, 0.34f},
+        {300, {0.40f, 0.35f, 0.34f}, {1.20f, 0.82f, 0.52f}, 0.34f},
+        {420, {0.58f, 0.57f, 0.58f}, {1.10f, 1.00f, 0.82f}, 0.36f},
+        {720, {0.64f, 0.65f, 0.68f}, {1.00f, 0.97f, 0.86f}, 0.34f},
+        {1020, {0.58f, 0.56f, 0.56f}, {1.12f, 0.99f, 0.80f}, 0.34f},
+        {kGlowMinute, {0.40f, 0.33f, 0.32f}, {1.25f, 0.72f, 0.42f}, 0.32f},
+        {kDarknessMinute, {0.16f, 0.16f, 0.24f}, {0.22f, 0.18f, 0.26f}, 0},
+        {1440, {0.10f, 0.12f, 0.20f}, {0.10f, 0.12f, 0.22f}, 0}
+    };
+    for(const auto& expected : palette)
+    {
+        const auto actual = ResolveEnvironmentLighting(expected.minute, 0, 0, 0);
+        const float peak = std::max({expected.sun[0], expected.sun[1], expected.sun[2]});
+        const auto before = ResolveEnvironmentLighting(expected.minute - 0.001f, 0, 0, 0);
+        const auto after = ResolveEnvironmentLighting(expected.minute + 0.001f, 0, 0, 0);
+        for(int c = 0; c < 3; ++c)
+        {
+            Require(std::fabs(actual.ambient[c] - expected.ambient[c]) < 1e-6f &&
+                std::fabs(actual.sunlight[c] - expected.sun[c] / peak * expected.strength) < 1e-6f,
+                "palette color or scheduled sun strength changed");
+            Require(std::fabs(after.ambient[c] - before.ambient[c]) < 1e-5f &&
+                std::fabs(after.sunlight[c] - before.sunlight[c]) < 1e-5f,
+                "palette is discontinuous at a scheduled key");
+        }
+    }
     const auto dawn = ResolveEnvironmentLighting(300, 0, 0, 0);
     const auto noon = ResolveEnvironmentLighting(720, 0, 0, 0);
     const auto dusk = ResolveEnvironmentLighting(Priston::Game::World::kGlowMinute, 0, 0, 0);
@@ -24,7 +56,6 @@ void Run()
     Require(noon.sunlight[2] / noon.sunlight[0] > 0.85f, "noon retained a twilight tint");
     Require(night.sunlight[0] == 0 && night.ambient[2] > night.ambient[0], "night retained sunlight");
     // Server/gameplay time is an input, never a presentation accumulator.
-    using namespace Priston::Game::World;
     Require(GAME_WORLDTIME_MIN == 800 && kDawnMinute == 240 && kGlowMinute == 1320 &&
         kDarknessMinute == 1380, "server schedule changed");
     Require(TimeOfDayMinutes(1440 + 240) == 240 && TimeOfDayMinutes(0, -1) == 1439,
@@ -106,7 +137,10 @@ void Run()
         const auto wrapped = ResolveEnvironmentLighting(step * 0.05f + 1440, 0, 0, 0);
         for(int channel = 0; channel < 3; ++channel)
         {
-            Require(std::fabs(current.ambient[channel] - previous.ambient[channel]) < 0.001f &&
+            // Largest ambient slope: dawn red changes 0.28 in ten minutes;
+            // smoothstep's maximum derivative is 1.5, so a .05-minute step
+            // changes at most .0021 (plus floating-point tolerance).
+            Require(std::fabs(current.ambient[channel] - previous.ambient[channel]) < 0.0022f &&
                 std::fabs(current.sunlight[channel] - previous.sunlight[channel]) < 0.003f,
                 "lighting jumps at a time key or midnight");
             Require(std::fabs(current.ambient[channel] - wrapped.ambient[channel]) < 1e-5f &&

@@ -147,3 +147,4 @@ if(PRISTON_BUILD_SERVER)
 endif()
 
 include("${PROJECT_SOURCE_DIR}/cmake/GameplayTests.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/ItemCatalog.cmake")

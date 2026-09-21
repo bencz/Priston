@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The item system manages every in-game object a player can possess: weapons, armour, accessories, potions, event items, and currency. Items are defined by `sITEMINFO` structs whose fields are sourced at server startup from text files under `bin/Server/GameServer/OpenItem/`. Each live `sITEMINFO` carries a dual-layer cryptographic integrity code (`ItemHeader.dwChkSum` and `ItemHeader.dwTime`) computed by `ReformItem()` on the server and verified by `CheckItemForm()` / `CheckMixItem()`. The client inventory is managed by `cINVENTORY` (src/sinbaram/sinInvenTory.h/.cpp) and the static item catalogue lives in `sItem[MAX_ITEM]` (src/sinbaram/sinItem.h/.cpp). Enchanting (called "aging") and crafting ("mix item") each modify `sITEMINFO` in-place and then re-authenticate the item.
+The item system manages every in-game object a player can possess: weapons, armour, accessories, potions, event items, and currency. Items are defined by `sITEMINFO` structs whose fields are sourced at server startup from text files under `bin/Server/GameServer/OpenItem/`. Each live `sITEMINFO` carries a dual-layer cryptographic integrity code (`ItemHeader.dwChkSum` and `ItemHeader.dwTime`) computed by `ReformItem()` on the server and verified by `CheckItemForm()` / `CheckMixItem()`. The client inventory is managed by `cINVENTORY` (src/game/items/sinInvenTory.h/.cpp) and the shared item catalogue is assembled into `sItem[MAX_ITEM]` by `src/game/items/ItemCatalog.cpp` from type-specific definitions. Enchanting (called "aging") and crafting ("mix item") each modify `sITEMINFO` in-place and then re-authenticate the item.
 
 ---
 
@@ -11,7 +11,10 @@ The item system manages every in-game object a player can possess: weapons, armo
 | Path | Role |
 |------|------|
 | `src/client/sinbaram/sinItem.h` | `sITEMINFO`, `sITEM`, `sITEM_CREATE`, `sITEM_SPECIAL`, `cITEM` class, all `sinWA1`/`sinDA1`/… category constants, `INVENTORY_POS_*` equip-slot masks, `ITEM_KIND_*` and `ITEM_CLASS_*` defines |
-| `src/client/sinbaram/sinItem.cpp` | `sItem[MAX_ITEM]` initialiser (static catalogue of every item), `cITEM` methods (render, tooltip, equip validation), `sinShowItemInfoFlag`, not-sell/not-drop/not-equip lists |
+| `src/game/items/sinItem.cpp` | `cITEM` methods (render, tooltip, equip validation), `sinShowItemInfoFlag`, not-sell/not-drop/not-equip lists |
+| `src/game/items/ItemCatalog.cpp/.h` | Shared catalogue assembly, `sItem[MAX_ITEM]` storage, generated indices, numeric/string lookup and the `GetSinItemNumFromCode` compatibility entry point |
+| `src/game/items/ItemDefinition.h`, `ItemRegistry.h` | Compact immutable metadata and the bounded, allocation-free identity index; neither is a disk or wire format |
+| `src/game/items/<type>/<type>.cpp/.h` | Type-specific definitions and read-only views: armors, robes, axes, claws, hammers, staffs, spears, bows, swords, javelins, boots, gloves, shields, amulets, bracelets, orbs, rings, sheltoms, forces, potions, cores, quests, events, materials, crystals, premium, runes, recipes and currency |
 | `src/client/sinbaram/sinInvenTory.h` | `cINVENTORY` class declaration, `sINVENTORY` slot struct, inventory limits and UI constants |
 | `src/client/sinbaram/sinInvenTory.cpp` | Client inventory logic: auto-place, equip, pick-up, sell, repair, potion use, ForceOrb use, weight check |
 | `src/shared/fileread.h` | `sDEF_ITEMINFO` (min/max ranges for randomised stats), `DecodeItemInfo()`, `CreateDefItem()`, `SetLowerItem()`, `GetRandomPos()`, job code defines |
@@ -34,9 +37,234 @@ The item system manages every in-game object a player can possess: weapons, armo
 
 ---
 
+## Shared catalogue ownership, indices and lookup
+
+The catalogue has three distinct identifiers:
+
+| Identifier | Meaning | Stability |
+| --- | --- | --- |
+| `ItemDefinition::code` / `sITEMINFO::CODE` | Numeric identity, normally a category mask OR a `sinNN` constant | Preserve for existing saved items, gameplay comparisons and data references |
+| `ItemDefinition::category` / `sITEM::LastCategory` | ASCII content code, for example `DA125`; resolved from OpenItem `*코드` | Preserve the association with the numeric identity; lookup folds ASCII A–Z only |
+| Index into `sItem[]` | Dense zero-based position assigned by catalogue assembly | Derived, not an authored identifier; may change when definitions/categories are inserted or reordered |
+
+Each type owns a `constexpr ItemDefinition[]` in its implementation file. Its
+header exposes a `Get<Type>() noexcept` function returning a non-owning
+`CatalogView` (pointer and count). There are no explicit sequence numbers in
+definitions and no per-item registration macros, static registrar objects or
+filesystem-discovery ordering. The provider list in `ItemCatalog.cpp` specifies
+category order; entries within each provider retain declaration order.
+`PRISTON_ITEM_CATALOG_SOURCES` in `cmake/GameSources.cmake` assigns the same
+implementation units to both executable roles.
+
+`ItemDefinition` contains only the initialized catalogue prefix: 32-bit CODE;
+32-byte name; 16-byte content code; integer width/height in pixels (usually
+`ITEMSIZE=22` times grid dimensions); 64-byte image directory; 32-bit item class;
+64-byte drop-model stem; 32-bit equip-position mask; integer sound index; and
+integer weapon class, defaulting to zero when omitted. Arrays must contain a
+NUL terminator. These are native C++ metadata fields, not packed records.
+Do not serialize their native layout or pointers.
+
+`ItemRegistry<Capacity>` builds a contiguous pointer index over immutable
+definitions. Two independent open-addressed tables resolve CODE and content
+code. Each table has the next power-of-two bucket count at least
+`2 * Capacity`, uses linear probing, and stores a 16-bit index plus one
+(zero means empty). Numeric codes use an integer mixing hash; content codes
+use FNV-1a over ASCII-case-folded bytes. Full identities are compared after
+hashing, so collisions do not alias items. There is no allocation, rehash,
+deletion or tombstone during lookup. Expected lookup cost is O(1), with a
+bounded linear-probe worst case; this is not a worst-case constant-time claim.
+At `MAX_ITEM=1300`, the two tables contain 4,096 buckets each and occupy
+16 KiB together, plus the definition-pointer array.
+
+Registry construction rejects zero CODE, empty or unterminated content codes,
+unterminated metadata strings, duplicate numeric IDs, duplicate content codes
+(including case-only differences), missing view storage and capacity overflow.
+A failed build clears the registry. Empty views are valid. Capacity must fit
+the signed 16-bit actor-equipment protocol. Definition arrays must outlive the
+registry. The shared registry is constructed once as a function-local static;
+subsequent access is const. Invalid production definitions print a diagnostic
+and abort initialization instead of exposing a partially valid catalogue.
+
+`BuildItemCatalog(destination, capacity)` copies metadata into fresh
+zero-initialized `sITEM` storage. It first checks capacity and rejects any
+occupied CODE slot before writing. The unused tail remains untouched.
+It does not initialize inventory flags, surfaces, coordinates, item instances
+or random stats. Production `sItem[MAX_ITEM]` is zero-initialized and populated
+before the executable entry point. `cITEM::Init` subsequently prepares the
+client-side resources and embedded instance CODE fields; it does not register
+new definitions. Never rebuild over live catalogue entries holding surfaces.
+
+`FindItemIndex(uint32_t)` and `FindItemIndex(string_view)` return a generated
+index or `-1`. Zero, unknown numeric IDs, empty strings and strings too long
+for the 16-byte content-code field are rejected. `GetSinItemNumFromCode`
+delegates to the numeric lookup; zero no longer resolves to an unused tail
+slot. `DecodeItemInfo` uses the shared string lookup and then obtains the CODE
+from `sItem[index]`. The registry contains definitions only, not the mutable
+server `DefaultItems` stat records.
+
+### Deployment and persistence boundary
+
+Deploy client and server built from the same catalogue together. Actor state
+currently transmits `short wStickItems[4]` in `smPLAYBUFF`
+(`src/network/protocol/smPacket.h`); body/right-hand/left-hand values include
+catalogue indices, with negative sentinel values for absent equipment.
+`SetChrItem` and `smCHAR::SetTool` derive these indices from CODE, and remote
+appearance code resolves them through the local catalogue. Reordering is
+therefore incompatible with an older connected client even if its item CODE
+constants match. There is no catalogue negotiation or automatic mixed-version
+translation in this API.
+
+Saved item identity remains `sITEMINFO::CODE`, with instance authentication,
+stats, inventory slot and equip position retained separately. Do not confuse
+`sITEMINFO::Index` (also used for shop/inventory slot bookkeeping) with the
+generated catalogue index. This organization does not renumber existing CODEs
+or change the save serializer. The numeric checksum comparison inside
+`cITEM::CheckItemTable` is commented out; its old literal is not an active
+catalogue-order compatibility guarantee.
+
+### Extending a category
+
+Add metadata to the appropriate type implementation without an index field.
+The next assembly derives the count and all indices automatically. Keep CODE
+and content-code uniqueness, update OpenItem definitions independently, verify
+image/drop/equipped-model resources, and deploy both roles together. A new type
+also needs a provider in the assembly list and CMake source membership.
+The `item-catalog-Client` and `item-catalog-Server` tests exercise the actual
+providers, metadata preservation independent of order, identity lookups,
+20-entry growth, reordered views, collisions through populated tables,
+duplicates, string bounds and capacity/failure behavior.
+
+## Armor identities, appearance and content requirements
+
+`src/game/items/armors/armors.cpp` registers ordinary body armor and existing
+costumes. Robes remain in `robes/robes.cpp`. A content label beginning with
+`DA3` is **not** a new numeric equipment family: these armor items use `sinDA1`
+and `INVENTORY_POS_ARMOR`, with the existing class restrictions, inventory
+footprint (3 by 4 cells), armor sound and generation/persistence mechanisms.
+
+| Content code | Numeric CODE expression | Numeric CODE | English name | Equipped body asset number |
+| --- | --- | --- | --- | --- |
+| DA126 | `sinDA1 \| sin26` | `0x02012A00` | Magic Armor | 025 |
+| DA127 | `sinDA1 \| sin27` | `0x02012B00` | Cronus Armor | 026 |
+| DA128 | `sinDA1 \| sin28` | `0x02012C00` | Mythology Armor | 027 |
+| DA129 | `sinDA1 \| sin29` | `0x02012D00` | Deadly Armor | 028 |
+| DA301 | `sinDA1 \| sin30` | `0x02012E00` | Flame Armor | 029 |
+| DA302 | `sinDA1 \| sin56` | `0x02014800` | Verus Armor | 030 |
+| DA303 | `sinDA1 \| sin57` | `0x02014900` | Abyssal Armor | 031 |
+| DA304 | `sinDA1 \| sin58` | `0x02014A00` | Verthex Armor | 032 |
+
+These are stable identities, not manually assigned catalogue indices. Slots
+`sin31` through `sin55` retain their existing costume identities. Adding an
+ordinary item must not reuse one of those slots or inherit its gender, expiry,
+trade or costume behavior. The class-specific equipped model number is an
+explicit asset mapping; it is neither the catalogue index nor the numeric
+item ordinal. Existing armor/robe/costume appearance mappings remain unchanged.
+
+`ArmorAppearance` in `armors/ArmorAppearance.h` carries `legacySlot` and
+`assetNumber`. A zero `assetNumber` selects the existing class/costume tables;
+a nonzero value selects the explicitly mapped body tier. The structure is
+runtime-only and is not serialized. `ResolveArmorAppearance(CODE)` checks the
+eight explicit mappings first, then applies the original ordinal mapping to
+existing armor/robes (`ordinal > 25 ? ordinal - 17 : ordinal`); other families
+resolve to the default appearance. `FormatArmorAsset` writes a bounded bare
+filename, rejects jobs outside 1–8 and asset numbers outside 25–32, and clears
+the output on a too-small buffer. Neither function allocates memory.
+
+Both local `SetChrItem` and remote `SetChrArmor` use this resolver. The shared
+path builder in `ActorAppearance.cpp` prepends `char\\tmABCD\\` and validates the
+actor job. Remote catalogue indices must be in bounds, occupied and refer to
+body equipment before dereferencing their metadata. Negative body sentinels
+select the default appearance. `SetPlayerArmor(appearance, force)` suppresses
+duplicate requests unless forced; loading/headless actors still reject changes.
+`PlayerArmor` stores the typed last-requested appearance, not an item index.
+The big-head expiration path forces a refresh without corrupting that cache.
+The model-loader queue and `PatLoading` lifetime remain unchanged; acceptance
+of a request does not itself guarantee successful asynchronous asset loading.
+
+For body tiers 025–032, the numeric actor jobs 1–8 use prefixes
+`B`, `A`, `D`, `C`, `mB`, `mA`, `mD`, `mC`, respectively. This order is different
+from the specialization **bit masks** in OpenItem. The ordinary body assets
+also serve the existing comic/big-head mode, as they do for preceding ordinary
+armor tiers. Magician/Priestess remain unable to equip `sinDA1` in normal
+gameplay; having their model files does not relax equipment restrictions.
+
+### Server balance and set-bonus boundary
+
+Base armor balance follows the standard-server entries in the
+[Priston armor reference](https://wiki.priston.com.br/index.php/ARMADURAS), not
+the separately labelled Cronus-server variants. Names are English in the
+catalogue and through parsed `*E_NAME` overrides. Existing regional aliases
+remain independent. The OpenItem `*Name` token is informational and does not
+set the runtime name.
+
+| Content code | Level | Strength | Talent | Defense | Base absorption | Specialization defense | Specialization absorption shown at one decimal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| DA126 | 103 | 224 | 90 | 470–490 | 29.1–29.4 | 54–66 | 1.5–1.8 |
+| DA127 | 108 | 232 | 90 | 500–520 | 31.8–32.1 | 56–68 | 1.5–1.9 |
+| DA128 | 118 | 240 | 90 | 530–550 | 34.5–34.8 | 58–70 | 1.6–2.0 |
+| DA129 | 123 | 248 | 95 | 660–680 | 37.2–37.5 | 60–72 | 1.7–2.1 |
+| DA301 | 130 | 256 | 95 | 1050–1070 | 39.9–40.2 | 62–74 | 1.8–2.2 |
+| DA302 | 140 | 264 | 95 | 1440–1460 | 42.6–42.9 | 64–76 | 1.9–2.3 |
+| DA303 | 165 | 364 | 100 | 1830–1850 | 45.3–45.6 | 66–78 | 2.0–2.4 |
+| DA304 | 172 | 414 | 105 | 2230–2250 | 55.3–55.6 | 68–80 | 2.1–2.5 |
+
+DA126–DA303 have organic/fire/ice/lightning/poison resistance ranges 11–17.
+DA304 uses 10–16 except fire, which is 13–19. Its operational defaults are
+price 2,800,000, weight 192 and durability 180–210, explicitly provisional
+values taken from the Abissal definition rather than published Verthex stats.
+The source of generated attributes is the installed OpenItem definition;
+changing it affects newly generated items, not already saved item instances.
+
+Raw absorption bounds deliberately include fractional headroom: for example,
+DA302 uses `42.6 42.999` and specialization `1.9 2.399`. The base generator
+works in tenths, while the specialization generator works in hundredths and
+the UI displays one decimal. Do not blindly substitute the printed maximum
+for the parser's upper bound. DA110 has raw base range `2.5 3.299` because
+`GetItemAbsorb` adds 3.0 for that identity, producing visible 5.5–6.2. The new
+armor identities do not receive an additional historical CODE-specific offset.
+
+The published HP bonuses named Ancient Power, Soul Power and Astral Power are
+**set bonuses**, not unconditional `fIncrease_Life` on the armor. In particular,
+the official description of Soul Power requires an Abissal weapon together
+with Abissal armor/robe. The current engine does not implement these equipment
+set bonuses, and `*세트아이템` is not an active OpenItem parser keyword. Their
+presence in data comments must not be described as implemented functionality.
+The armor definitions therefore do not grant the advertised set HP on their
+own. See the [official set activation clarification](https://forum.priston.com.br/forum/equipe-priston-tale/manuten%C3%A7%C3%B5es/48703-atualiza%C3%A7%C3%B5es-da-zforce-otimiza%C3%A7%C3%B5es-e-corre%C3%A7%C3%B5es-da-manuten%C3%A7%C3%A3o-do-dia-02-12).
+
+### Runtime asset and deployment contract
+
+Every registered armor requires the inventory icon
+`image/Sinimage/Items/Defense/it<content-code>.bmp`, the ground model
+`image/Sinimage/Items/DropItem/it<content-code>.smd` and the material textures
+referenced inside that model. A lone TGA is not a replacement for either
+the BMP icon or the SMD geometry. Equipped appearance additionally requires
+the per-class INX, its actual SMD mesh, linked animation INX/SMB and referenced
+textures. Missing text `.ini`/`.ASE` files are acceptable when valid binary
+caches supply the same loader paths. Follow embedded references rather than
+copying a same-tier filename without its dependencies.
+
+Client assets include textures; server model resources need the matching
+INX/SMD/SMB dependencies, not rendering textures. Keep existing shared resources
+unless a content update explicitly requires replacing them. `bin/` is ignored
+by Git: a source-only commit does not package the installed armor definitions,
+localization overrides or binary assets. Deployment must supply those runtime
+files along with both rebuilt executables. Registration makes existing monster
+references to these codes resolvable; it does not insert new monster drop-table
+entries, bypass drop restrictions or rewrite saved items.
+
+`armor-content` exercises the installed OpenItem parser, English overrides,
+generation ranges, DA110 absorption offset, all eight new drop models and all
+64 per-class equipped meshes and their referenced textures. The catalogue
+tests preserve the original metadata fingerprint separately from the additions
+and verify both numeric identities and class-specific appearance resolution.
+
 ## Item CODE Layout
 
-Every item has a 32-bit `CODE` field (DWORD). The three masks from `src/shared/playmain.h` partition it:
+Every item has a 32-bit `CODE` field (DWORD). The three masks in
+`src/game/items/ItemCode.h` partition it. `app/playmain.h` includes that small
+shared header for existing callers; catalogue implementations and tests can
+include it directly without a dependency on the gameplay declarations:
 
 ```
 Bits 31-24  (sinITEM_MASK1 = 0xFF000000)  -- top-level type (weapons, armour, etc.)
@@ -550,7 +778,7 @@ Korean key (raw) → transliteration → meaning → `sDEF_ITEMINFO` or `sITEMIN
 
 ### 1. Server Startup — Catalogue Loading
 
-At startup the server calls `DecodeItemInfo()` for each `.txt` file in `OpenItem/`. The result fills a `sDEF_ITEMINFO` array that is kept in RAM for the entire session. `sItem[MAX_ITEM]` (initialised statically in `sinItem.cpp`) provides the parallel catalogue of model paths, grid sizes, and equip positions.
+At startup the server calls `DecodeItemInfo()` for each `.txt` file in `OpenItem/`. Successful nonzero-CODE definitions fill a `sDEF_ITEMINFO` array kept in RAM for the session; unknown content codes leave a fresh definition's CODE zero and `InitItems()` skips it. `sItem[MAX_ITEM]`, assembled by `ItemCatalog.cpp` from the type providers, supplies model paths, grid sizes and equip positions. A file's existence alone does not register an item.
 
 ### 2. Item Generation
 
@@ -875,7 +1103,7 @@ Weight is tracked via `smCHAR_INFO::Weight[2]` (`[0]` = current, `[1]` = max). `
 | `rsGetItemForm_Server()` | Returns `TRUE` (no-op stub) | Computes via `rsGetItem_ServerForm()` in `ItemForm2.h` |
 | `GetMixItemForm()` | Returns 0 | Computes the 16-bit aging protect code |
 | `ReformMixItem()` | No-op | Sets `ItemAgingProtect[0]` |
-| Item catalogue `sItem[]` | Loaded at startup from `sinItem.cpp` initialiser | Same struct; server reads all OpenItem .txt files at startup |
+| Item catalogue `sItem[]` | Assembled before entry from shared type providers in `ItemCatalog.cpp`; resources initialized by `cITEM` | Identical definitions and generated indices; OpenItem loads separate randomized-stat templates |
 | Inventory | `cINVENTORY` with DirectDraw surfaces and UI | Server has no UI; item tracking via SQL records |
 
 ---

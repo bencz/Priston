@@ -20,18 +20,22 @@ struct EnvironmentLightKey
 };
 
 inline constexpr EnvironmentLightKey kEnvironmentLightKeys[] = {
-    {   0, {0.64f, 0.68f, 0.76f}, {1.00f, 0.84f, 0.58f}, 0.00f},
-    {Game::World::kDawnMinute, {0.64f, 0.68f, 0.76f}, {1.00f, 0.84f, 0.58f}, 0.00f},
+    // Ambient RGB is the authored palette. Sun RGB retains its color ratios,
+    // normalized by its largest component; sunStrength owns direct intensity.
+    // Palette phases are mapped onto this game's schedule, not external times.
+    {   0, {0.10f, 0.12f, 0.20f}, {1.00f, 0.82f / 1.20f, 0.52f / 1.20f}, 0.00f},
+    {Game::World::kDawnMinute, {0.12f, 0.13f, 0.22f}, {1.00f, 0.82f / 1.20f, 0.52f / 1.20f}, 0.00f},
     // Ten game minutes (8 seconds at the server rate), alongside the sky's
     // dawn fade, not an additional game hour of bright sky without direct sun.
-    {Game::World::kDawnMinute + 10, {0.70f, 0.68f, 0.65f}, {1.00f, 0.86f, 0.62f}, 0.34f},
-    { 300, {0.70f, 0.68f, 0.65f}, {1.00f, 0.86f, 0.62f}, 0.34f},
-    { 420, {0.68f, 0.71f, 0.77f}, {1.00f, 0.94f, 0.82f}, 0.36f},
-    { 720, {0.68f, 0.71f, 0.76f}, {1.00f, 0.97f, 0.90f}, 0.34f},
-    {1020, {0.68f, 0.71f, 0.76f}, {1.00f, 0.97f, 0.90f}, 0.34f},
-    {Game::World::kGlowMinute, {0.66f, 0.68f, 0.76f}, {1.00f, 0.59f, 0.31f}, 0.32f},
-    {Game::World::kDarknessMinute, {0.64f, 0.68f, 0.76f}, {1.00f, 0.59f, 0.31f}, 0.00f},
-    {1440, {0.64f, 0.68f, 0.76f}, {1.00f, 0.84f, 0.58f}, 0.00f}
+    {Game::World::kDawnMinute + 10, {0.40f, 0.35f, 0.34f}, {1.00f, 0.82f / 1.20f, 0.52f / 1.20f}, 0.34f},
+    { 300, {0.40f, 0.35f, 0.34f}, {1.00f, 0.82f / 1.20f, 0.52f / 1.20f}, 0.34f},
+    { 420, {0.58f, 0.57f, 0.58f}, {1.00f, 1.00f / 1.10f, 0.82f / 1.10f}, 0.36f},
+    { 720, {0.64f, 0.65f, 0.68f}, {1.00f, 0.97f, 0.86f}, 0.34f},
+    {1020, {0.58f, 0.56f, 0.56f}, {1.00f, 0.99f / 1.12f, 0.80f / 1.12f}, 0.34f},
+    {Game::World::kGlowMinute, {0.40f, 0.33f, 0.32f}, {1.00f, 0.72f / 1.25f, 0.42f / 1.25f}, 0.32f},
+    // Fade the warm sun to zero without introducing a second (moon) source.
+    {Game::World::kDarknessMinute, {0.16f, 0.16f, 0.24f}, {1.00f, 0.72f / 1.25f, 0.42f / 1.25f}, 0.00f},
+    {1440, {0.10f, 0.12f, 0.20f}, {1.00f, 0.82f / 1.20f, 0.52f / 1.20f}, 0.00f}
 };
 
 inline void ResolveEnvironmentSunDirection(float gameMinutes, float direction[3])

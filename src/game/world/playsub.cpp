@@ -310,17 +310,11 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 
 				if ( SetFlag ) {
 					dwCode = CODE;
-					//작성자 하 대 용
-					//아이템 코드 수정(sin25 이후엔 -16을 해준다.)---------------------------------
-					if( (dwCode&sinITEM_MASK3)>>8  > 25 )
-						SetPlayerArmor( ((dwCode&sinITEM_MASK3)>>8)-17 );
-					else
-						SetPlayerArmor( (dwCode&sinITEM_MASK3)>>8 );
-					//-----------------------------------------------------------------------------
+					SetPlayerArmor(Priston::Items::ResolveArmorAppearance(dwCode));
 					lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = GetSinItemNumFromCode( dwCode );
 				}
 				else {
-					SetPlayerArmor( 0 );
+					SetPlayerArmor({});
 					lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = -2;
 				}
 				if ( dwMotionCode==CHRMOTION_STATE_DEAD ) {
@@ -331,7 +325,7 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 				}
 			}
 			else{
-				SetPlayerArmor( -1 );
+				SetPlayerArmor({});
 				lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = -2;
 			}
 		break;

@@ -1,4 +1,7 @@
+#pragma once
+
 #include <cstdint>
+#include "game/items/armors/ArmorAppearance.h"
 #include "serialization/ZeroRunCodec.h"
 
 // Highest attainable character level.
@@ -23,12 +26,12 @@
 
 extern char	szLastWhisperName[32];				//마지막 귓말전송한 사람
 extern int	LastWhisperLen;
-extern int	PlayerArmor;
+extern Priston::Items::ArmorAppearance PlayerArmor;
 
 extern int	PlayUsed_Resurrection;			//부활 아이템 사용
 
 //갑옷 모양 바꾸기
-int SetPlayerArmor( int armor );
+int SetPlayerArmor(Priston::Items::ArmorAppearance appearance, bool force = false);
 
 char *GetFaceHairSkin( smCHAR *lpChar );		//얼굴 복구 // 얼큰이 오류 수정
 

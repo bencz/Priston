@@ -144,9 +144,16 @@ char/tmABCD/
     Cmd012.inx ← Magician, costume tier 12
 ```
 
-The mapping from the player's current armor item to the correct `.ini` / `.inx` is the
-`szArmorNumFile[jobRow][armorIndex]` table (`src/game/actors/playmodel.h`). Each entry is a bare
-filename string (no path); the engine prepends `char\tmABCD\` at load time.
+`ResolveArmorAppearance(CODE)` maps equipment identity to a runtime
+`ArmorAppearance`, independently of its generated catalogue index. Existing
+armor/robes/costumes use `szArmorNumFile[jobRow][legacySlot]` (defined in
+`src/game/actors/ActorModelCatalog.cpp`, declared in `playmodel.h`). DA126–DA129
+and DA301–DA304 instead name body asset numbers 025–032 explicitly, using
+`FormatArmorAsset` and the class prefix. Both paths produce a bare filename;
+the common path builder in `ActorAppearance.cpp` prepends `char\tmABCD\`.
+See [armor identities and appearance contracts](../gameplay/items.md#armor-identities-appearance-and-content-requirements)
+for the exact CODE/asset mappings, input bounds, local/remote callers and
+deployment requirements. Catalogue order must never determine the asset tier.
 
 The `t` suffix on some `.inx` files (e.g. `A001t.inx`, `B003t.inx`) marks a **two-tone /
 alternate-texture variant** of the same armor mesh (used for dyed or upgraded equipment
@@ -253,8 +260,9 @@ char/tmABCD/
 
 At runtime, a player's visual model is assembled from three independent slots:
 
-1. **Body slot** — driven by the equipped armor item code. The code indexes into
-   `szArmorNumFile[jobRow][armorIndex]` (`src/game/actors/playmodel.h`) to get the `.ini` filename. That
+1. **Body slot** — driven by the equipped armor item CODE through
+   `ResolveArmorAppearance`: either a class/costume table slot or an explicit
+   body asset number is used to obtain the `.ini` filename. That
    file (or its `.inx` cache) gives `szModelFile` (the body ASE/SMD path) and `szLinkFile` (the
    Bip link). `AddModelDecode()` in `src/app/config/fileread.cpp` parses the `.ini` and calls
    `smASE_MergeBone()` to merge the motion clips into the skeleton pattern.
@@ -498,20 +506,23 @@ smModelDecode(szModelName, &modelInfo)         ← src/app/config/fileread.cpp
 
 When a player equips armor, the client:
 
-1. Looks up `szArmorNumFile[jobRow][armorIndex]` (`src/game/actors/playmodel.h`) to get the `.ini`
-   filename (e.g. `"A005.ini"`).
-2. Prepends `"char\\tmABCD\\"` and calls `smModelDecode()` on the full path.
-3. Calls `AddLoaderPattern(lpCurPlayer, szBodyFile, lpCurPlayer->smCharInfo.szModelName2)`
-   (`src/app/playmain.cpp`) where `szModelName2` carries the secondary (face/head) model name.
-4. Simultaneously, the head `.inf` path from `szModel_*FaceName[face][hair]`
-   (`src/game/actors/playmodel.h` ff.) is passed to `AddLoaderPattern` for the face mesh.
+1. Resolves the CODE through `ResolveArmorAppearance`, then selects the existing
+   class/costume table or formats the explicit body tier to get a `.ini`
+   filename (e.g. `"A005.ini"` or `"A032.ini"`). Local and remote actors share
+   this mapping; remote catalogue indices are validated before reading their CODE.
+2. Prepends `"char\\tmABCD\\"` and sets `PatLoading` before enqueueing the request.
+3. Calls `AddLoaderPattern(actor, szBodyFile, actor->smCharInfo.szModelName2)`
+   where `szModelName2` carries the secondary (face/head) model name. The queue
+   implementation is in `src/game/actors/ActorLoading.cpp`.
+4. The asynchronous loading path calls `smModelDecode()` for the body and head
+   descriptors. Valid INX caches may satisfy paths whose text files are absent.
 5. The weapon model is resolved from the item `DorpItem` code → path → `smASE_Read()`.
 
 ### Summary Table
 
 | Entity type | Key → path function | Loader function | Primary files |
 |-------------|--------------------|-----------------|----|
-| Player body | `szArmorNumFile[job][tier]` → `char\tmABCD\<X###>.ini` → `.inx` | `smModelDecode()` / `AddModelDecode()` | `<X###>.inx`, `<body>.smd`, `<body>.smb` |
+| Player body | CODE → `ResolveArmorAppearance` → class table or `FormatArmorAsset` → `char\tmABCD\<X###>.ini` → `.inx` | `smModelDecode()` / `AddModelDecode()` | `<X###>.inx`, `<body>.smd`, linked skeleton `.smb` |
 | Player head | `szModel_*FaceName[face][hair]` → `char\tmABCD\<X##>.inf` | `smModelDecode()` | `<head>.smd`, `<head>.smb` |
 | Player skeleton | From `.ini` / `.inf` `szLinkFile` → `char\tmABCD\M#Bip.inx` | `smASE_ReadBone()` | `m#.smb`, `M#-motion#.smb` |
 | Monster | `*모양파일` in `.inf` → `char\monster\<Name>\<Name>.INI` → `.inx` | `smModelDecode()` | `<name>.inx`, `<name>.smd`, `<name>.smb` |

@@ -3039,9 +3039,7 @@ if ( smConfig.DebugMode ) {
 					SkillPlaySound( SKILL_SOUND_LEARN , lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ );			//스킬 효과음
 
 					//갑옷 모양 바꾸기
-					cnt = PlayerArmor;
-					PlayerArmor = -1;
-					SetPlayerArmor( cnt );
+					SetPlayerArmor(PlayerArmor, true);
 
 					cInvenTory.IncreViewDamage ( 0 );			//가상 데미지 초기화
 

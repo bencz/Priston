@@ -124,16 +124,7 @@ int			Debug_TalkRepeatModeType;
 //######################################################################################
 
 //아이템 번호 찾기 코드로
-int GetSinItemNumFromCode( DWORD CODE )
-{
-	for(int j=0 ; j < MAX_ITEM ; j++){
-			if(sItem[j].CODE == CODE){	
-				return j;
-			}
-
-	}
-	return -1;
-}
+// GetSinItemNumFromCode is implemented by game/items/ItemCatalog.cpp.
 
 //2점의 거리를 구한다 ( 반환은 거리의 제곱값 )
 int GetDistanceDbl( int x1, int z1 , int x2, int z2 )

@@ -1,3 +1,4 @@
+#include "game/items/ItemCatalog.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
@@ -3432,10 +3433,9 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 		if ( !NextFlag && lstrcmp( decode , "*코드" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
 
-			for(cnt=0;cnt<MAX_ITEM;cnt++) {
-				if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
-					lpItem->CODE = sItem[cnt].CODE; break; }
-			}
+			const int itemIndex = Priston::Items::FindItemIndex(strBuff);
+			if (itemIndex >= 0)
+				lpItem->CODE = sItem[itemIndex].CODE;
 
 			NextFlag = TRUE;
 		}

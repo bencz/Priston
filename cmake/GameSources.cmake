@@ -1,7 +1,41 @@
 # Explicit migration baseline: folder placement does not select client/server roles.
 # Both game executables compile these units with their existing role definitions.
 # New sources must be assigned deliberately; keep optional voice membership below.
+set(PRISTON_ITEM_CATALOG_SOURCES
+    "${PROJECT_SOURCE_DIR}/src/game/items/ItemCatalog.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/axes/axes.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/claws/claws.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/hammers/hammers.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/staffs/staffs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/spears/spears.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/bows/bows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/swords/swords.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/javelins/javelins.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/amulets/amulets.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/bracelets/bracelets.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/orbs/orbs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/rings/rings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/sheltoms/sheltoms.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/forces/forces.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/armors/armors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/robes/robes.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/boots/boots.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/gloves/gloves.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/shields/shields.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/potions/potions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/cores/cores.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/quests/quests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/events/events.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/materials/materials.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/crystals/crystals.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/premium/premium.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/runes/runes.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/recipes/recipes.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/items/currency/currency.cpp"
+)
+
 set(PRISTON_ORIGINAL_SOURCES
+    ${PRISTON_ITEM_CATALOG_SOURCES}
     "${PROJECT_SOURCE_DIR}/src/game/skills/AnimationSkillCatalog.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/skills/CompanionSkills.cpp"
     "${PROJECT_SOURCE_DIR}/src/assets/models/ModelPreload.cpp"
