@@ -581,6 +581,11 @@ on resize/effect transitions before adding history-dependent effects.
 
 ## Reproducible renderer checks
 
+Changes to shared rendering contracts require compilation and regression checks
+on both OpenGL and D3D11. `render-api-boundary` enforces the compile-selection
+boundary and rejects obsolete graphics API contracts in active source. Shared
+CPU and backend GPU checks must remain applicable to the affected contracts.
+
 `cmake/RenderDomainTests.cmake` registers the active tests. CPU tests cover
 light ranking/invalid inputs, mip filtering, animated bounds and projection
 continuity. Hidden GPU fixtures exercise static/skinned receivers, cutout

@@ -59,29 +59,6 @@ This is a mandatory completion condition for every agent and every code change.
 - Do not claim the review is complete while required subsystems or contradictory
   documentation remain unreviewed.
 
-## Renderer implementation boundary
-
-- The server is authoritative for world time. Sky selection, environmental
-  colors, solar direction, lamp fades and shadow eligibility must consume the
-  synchronized game clock and the shared schedule in `game/world/GameTime.h`.
-  Never add a renderer-owned day/night clock, change the server's day length,
-  or invent different sunrise/sunset hours for a presentation effect. Local
-  elapsed time may smooth weather or interpolate within the current synchronized
-  minute; it must not advance the world schedule independently.
-
-- Keep graphics-backend selection in `src/render/backends/BackendTypes.h` and
-  CMake source selection. Do not add `PRISTON_RENDER_OPENGL`,
-  `PRISTON_RENDER_D3D11` or equivalent backend branches inside shared execution
-  paths, scene passes, profiling or gameplay callers.
-- Implement native graphics operations in their respective `backends/opengl`
-  and `backends/d3d11` areas behind matching typed contracts. Put reusable
-  API-independent algorithms in `src/render/shared`; do not copy policy or
-  traversal logic between backends. Preserve draw order and resource lifetime.
-- Verify both compiled backends when changing shared rendering contracts and
-  keep `render-api-boundary` and shared/GPU regression checks applicable.
-  Consult [render pipeline](docs/architecture/render-pipeline.md) and
-  [lighting and shadows](docs/engine/lighting-and-shadows.md) for exact contracts.
-
 ## Project orientation and navigation
 
 ## What this project is
