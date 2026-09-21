@@ -1,0 +1,23 @@
+// Wiki: https://wiki.priston.com.br/index.php/Machados
+// Price, weight and durability are provisional, copied from WA131 with user approval.
+*내구력	280 300
+*무게	122
+*가격	2650000
+*이름 "Verthex Axe"
+*코드 "WA132"
+**특화 Fighter
+**특화랜덤 Mechanician Pikeman
+*공격력	206 209 218 221
+*공격속도	8
+*명중력	310 320
+*크리티컬	23
+*블럭율	15 15
+*레벨	172
+*힘	249
+*정신력	0
+*재능	115
+**공격력	0 7
+**명중력	1 3
+**크리티컬	5
+**공격속도	0
+*연결파일 "name\WA132.zhoon"

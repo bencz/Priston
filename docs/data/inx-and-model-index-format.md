@@ -275,12 +275,13 @@ its previous block:
 | WS2 | 18 | 18 | 6 |
 | WT1 | 16 | 15 | 6 |
 
-The resulting content names are resolved through `Items::FindItemIndex`, not by
-recreating the item catalogue or assuming contiguous numeric `sinNN` values.
+The resulting content names are resolved by scanning `sItem[].LastCategory`
+case-insensitively, not by recreating the item catalogue or assuming contiguous
+numeric `sinNN` values. Numeric weapon identities use `GetSinItemNumFromCode`.
 For example, reference 17 resolves `WC103`; reference 185 resolves `WM126`,
 whose numeric identity uses `sin26`, not the arithmetic value `26 << 8`.
 The 308-entry runtime lookup occupies 616 bytes, is generated once from the
-immutable shared catalogue and is reused by subsequent model loads.
+static shared catalogue and is reused by subsequent model loads.
 
 Missing content and references outside these blocks become
 `UnavailableMotionItem` (65534), an out-of-catalogue nonmatch. They do not become

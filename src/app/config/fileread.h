@@ -90,6 +90,7 @@ struct	sDEF_ITEMINFO	{
 	float	fSpecial_fSpeed[2];				//이동속도
 
 	float	fSpecial_Magic_Mastery[2];		//마법숙련도
+	float	fSpecial_Life_Regen[2]; // Optional **LifeRegenRange; generated item layout is unchanged.
 	float	fSpecial_Mana_Regen[2];			//기력 재생
 
 	int     Lev_Attack_Rating[2];			//명중력 

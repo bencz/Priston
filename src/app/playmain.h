@@ -257,7 +257,9 @@ extern	POINT	ImePositon;				//IME 위치 저장
 //신바람 마스크
 #define	sinITEM_WEAPON	0x01000000
 #define	sinITEM_DEFENCE	0x02000000
-#include "game/items/ItemCode.h"
+#define	sinITEM_MASK1	0xFF000000
+#define	sinITEM_MASK2	0xFFFF0000
+#define	sinITEM_MASK3	0x0000FFFF
 
 //게임 종료 ( playsub.cpp )
 int QuitGame();

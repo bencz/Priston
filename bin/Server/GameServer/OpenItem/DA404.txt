@@ -1,0 +1,22 @@
+// Official standard-server stats: https://wiki.priston.com.br/index.php/ROUP%C3%95ES
+// Provisional price, weight and durability reuse DA403 (inherited from DA402).
+// Astral Power is a conditional set bonus; it is not unconditional item HP.
+*이름 "Verthex Robe"
+*코드 "DA404"
+*내구력 140 160
+*무게 128
+*가격 2300000
+*생체 10 16
+*불 13 19
+*냉기 10 16
+*번개 10 16
+*독 10 16
+*흡수력 47.4 47.999
+*방어력 2120 2140
+*레벨 172
+*정신력 406
+*재능 100
+**특화랜덤 Priestess Magician
+**흡수력 1.7 2.3
+**방어력 63 68
+**기력재생 5.1 5.4

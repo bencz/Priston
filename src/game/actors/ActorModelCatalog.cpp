@@ -1035,136 +1035,250 @@ char *szModel_MagicanFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX] = {			//Magican
 
 //Plain clothes models list
 char *szArmorNumFile[MAX_JOBNUM][ARMOR_FILE_MAX] = {
-	{ "A001.ini" , "A001.ini",  "A002.ini",  "A003.ini",  "A004.ini",  "A005.ini",  "A006.ini",  "A007.ini", "A008.ini", "A009.ini", "A010.ini", 
-	  "A011.ini" , "A012.ini",  "A013.ini",  "A014.ini",  "A015.ini",  "A016.ini",  "A017.ini",  "A018.ini", "A019.ini", "A020.ini", "A021.ini",  
-	  "A001.ini" , "A022.ini",  "A023.ini",  "A024.ini",  "A001.ini",  "A001.ini",  "A001.ini",  "A001.ini",
-	  "Ca001.ini", "Ca001.ini", "Ca001.ini", "Ca001.ini", "Ca002.ini", "Ca002.ini", "Ca002.ini", "Ca002.ini",
-	  "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca004.ini", "Ca004.ini", "Ca004.ini", "Ca004.ini",
-	  "Ca005.ini", "Ca006.ini", "Ca007.ini", "Ca008.ini", "Ca009.ini", "Ca010.ini", "Ca011.ini", "Ca012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추
+	{ // A; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"A001.ini", "A001.ini", "A002.ini", "A003.ini", "A004.ini", "A005.ini", // 0..5
+		"A006.ini", "A007.ini", "A008.ini", "A009.ini", "A010.ini", "A011.ini", // 6..11
+		"A012.ini", "A013.ini", "A014.ini", "A015.ini", "A016.ini", "A017.ini", // 12..17
+		"A018.ini", "A019.ini", "A020.ini", "A021.ini", "A022.ini", "A022.ini", // 18..23
+		"A023.ini", "A024.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", // 24..29
+		"A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", // 30..35
+		"A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", // 36..41
+		"A025.ini", "A026.ini", "A027.ini", "A028.ini", "A029.ini", "Ca001.ini", // 42..47
+		"Ca001.ini", "Ca001.ini", "Ca001.ini", "Ca002.ini", "Ca002.ini", "Ca002.ini", // 48..53
+		"Ca002.ini", "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca004.ini", // 54..59
+		"Ca004.ini", "Ca004.ini", "Ca004.ini", "Ca005.ini", "Ca006.ini", "Ca007.ini", // 60..65
+		"Ca008.ini", "Ca009.ini", "Ca010.ini", "Ca011.ini", "Ca012.ini", "Ca012.ini", // 66..71
+		"A030.ini", "A031.ini", "A032.ini" // 72..74
 	},
-
-	{ "B001.ini" , "B001.ini",  "B002.ini",  "B003.ini",  "B004.ini" , "B005.ini",  "B006.ini",  "B007.ini", "B008.ini", "B009.ini", "B010.ini" , 
-	  "B011.ini" , "B012.ini",  "B013.ini",  "B014.ini",  "B015.ini" , "B016.ini",  "B017.ini",  "B018.ini", "B019.ini", "B020.ini", "B021.ini" ,
-	  "B001.ini" , "B022.ini" , "B023.ini",  "B024.ini",  "B001.ini",  "B001.ini" , "B001.ini" , "B001.ini",
-	  "Cb001.ini", "Cb001.ini", "Cb001.ini", "Cb001.ini", "Cb002.ini", "Cb002.ini", "Cb002.ini", "Cb002.ini",	
-	  "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb004.ini", "Cb004.ini", "Cb004.ini", "Cb004.ini",
-	  "Cb005.ini", "Cb006.ini", "Cb007.ini", "Cb008.ini", "Cb009.ini", "Cb010.ini", "Cb011.ini", "Cb012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // B; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"B001.ini", "B001.ini", "B002.ini", "B003.ini", "B004.ini", "B005.ini", // 0..5
+		"B006.ini", "B007.ini", "B008.ini", "B009.ini", "B010.ini", "B011.ini", // 6..11
+		"B012.ini", "B013.ini", "B014.ini", "B015.ini", "B016.ini", "B017.ini", // 12..17
+		"B018.ini", "B019.ini", "B020.ini", "B021.ini", "B022.ini", "B022.ini", // 18..23
+		"B023.ini", "B024.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", // 24..29
+		"B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", // 30..35
+		"B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", // 36..41
+		"B025.ini", "B026.ini", "B027.ini", "B028.ini", "B029.ini", "Cb001.ini", // 42..47
+		"Cb001.ini", "Cb001.ini", "Cb001.ini", "Cb002.ini", "Cb002.ini", "Cb002.ini", // 48..53
+		"Cb002.ini", "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb004.ini", // 54..59
+		"Cb004.ini", "Cb004.ini", "Cb004.ini", "Cb005.ini", "Cb006.ini", "Cb007.ini", // 60..65
+		"Cb008.ini", "Cb009.ini", "Cb010.ini", "Cb011.ini", "Cb012.ini", "Cb012.ini", // 66..71
+		"B030.ini", "B031.ini", "B032.ini" // 72..74
 	},
-
-	{ "C001.ini" , "C001.ini",  "C002.ini",  "C003.ini",  "C004.ini",  "C005.ini",  "C006.ini",  "C007.ini",  "C008.ini", "C009.ini", "C010.ini",
-	  "C011.ini" , "C012.ini",  "C013.ini",  "C014.ini",  "C015.ini",  "C016.ini",  "C017.ini",  "C018.ini",  "C019.ini", "C020.ini", "C021.ini",
-	  "C001.ini" , "C022.ini",  "C023.ini",  "C024.ini",  "C001.ini",  "C001.ini",  "C001.ini",  "C001.ini",
-	  "Cc001.ini", "Cc001.ini", "Cc001.ini", "Cc001.ini", "Cc002.ini", "Cc002.ini", "Cc002.ini", "Cc002.ini",
-	  "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc004.ini", "Cc004.ini", "Cc004.ini", "Cc004.ini",
-	  "Cc005.ini", "Cc006.ini", "Cc007.ini", "Cc008.ini", "Cc009.ini", "Cc010.ini", "Cc011.ini", "Cc012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // C; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"C001.ini", "C001.ini", "C002.ini", "C003.ini", "C004.ini", "C005.ini", // 0..5
+		"C006.ini", "C007.ini", "C008.ini", "C009.ini", "C010.ini", "C011.ini", // 6..11
+		"C012.ini", "C013.ini", "C014.ini", "C015.ini", "C016.ini", "C017.ini", // 12..17
+		"C018.ini", "C019.ini", "C020.ini", "C021.ini", "C022.ini", "C022.ini", // 18..23
+		"C023.ini", "C024.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", // 24..29
+		"C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", // 30..35
+		"C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", // 36..41
+		"C025.ini", "C026.ini", "C027.ini", "C028.ini", "C029.ini", "Cc001.ini", // 42..47
+		"Cc001.ini", "Cc001.ini", "Cc001.ini", "Cc002.ini", "Cc002.ini", "Cc002.ini", // 48..53
+		"Cc002.ini", "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc004.ini", // 54..59
+		"Cc004.ini", "Cc004.ini", "Cc004.ini", "Cc005.ini", "Cc006.ini", "Cc007.ini", // 60..65
+		"Cc008.ini", "Cc009.ini", "Cc010.ini", "Cc011.ini", "Cc012.ini", "Cc012.ini", // 66..71
+		"C030.ini", "C031.ini", "C032.ini" // 72..74
 	},
-
-	{ "D001.ini" , "D001.ini",  "D002.ini",  "D003.ini",  "D004.ini",  "D005.ini",  "D006.ini",  "D007.ini", "D008.ini", "D009.ini", "D010.ini", 
-	  "D011.ini" , "D012.ini",  "D013.ini",  "D014.ini",  "D015.ini",  "D016.ini",  "D017.ini",  "D018.ini", "D019.ini", "D020.ini", "D021.ini",
-	  "D001.ini" , "D022.ini",  "D023.ini",  "D024.ini",  "D001.ini",  "D001.ini",  "D001.ini",  "D001.ini",
-	  "Cd001.ini", "Cd001.ini", "Cd001.ini", "Cd001.ini", "Cd002.ini", "Cd002.ini", "Cd002.ini", "Cd002.ini",
-	  "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd004.ini", "Cd004.ini", "Cd004.ini", "Cd004.ini",
-	  "Cd005.ini", "Cd006.ini", "Cd007.ini", "Cd008.ini", "Cd009.ini", "Cd010.ini", "Cd011.ini", "Cd012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // D; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"D001.ini", "D001.ini", "D002.ini", "D003.ini", "D004.ini", "D005.ini", // 0..5
+		"D006.ini", "D007.ini", "D008.ini", "D009.ini", "D010.ini", "D011.ini", // 6..11
+		"D012.ini", "D013.ini", "D014.ini", "D015.ini", "D016.ini", "D017.ini", // 12..17
+		"D018.ini", "D019.ini", "D020.ini", "D021.ini", "D022.ini", "D022.ini", // 18..23
+		"D023.ini", "D024.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", // 24..29
+		"D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", // 30..35
+		"D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", // 36..41
+		"D025.ini", "D026.ini", "D027.ini", "D028.ini", "D029.ini", "Cd001.ini", // 42..47
+		"Cd001.ini", "Cd001.ini", "Cd001.ini", "Cd002.ini", "Cd002.ini", "Cd002.ini", // 48..53
+		"Cd002.ini", "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd004.ini", // 54..59
+		"Cd004.ini", "Cd004.ini", "Cd004.ini", "Cd005.ini", "Cd006.ini", "Cd007.ini", // 60..65
+		"Cd008.ini", "Cd009.ini", "Cd010.ini", "Cd011.ini", "Cd012.ini", "Cd012.ini", // 66..71
+		"D030.ini", "D031.ini", "D032.ini" // 72..74
 	},
-
-	{ "mA001.ini",  "mA001.ini",  "mA002.ini",  "mA003.ini",   "mA004.ini",  "mA005.ini",  "mA006.ini",  "mA007.ini", "mA008.ini", "mA009.ini", "mA010.ini", 
-	  "mA011.ini",  "mA012.ini",  "mA013.ini",  "mA014.ini",   "mA015.ini",  "mA016.ini",  "mA017.ini",  "mA018.ini", "mA019.ini", "mA020.ini", "mA021.ini",
-	  "mA001.ini",  "mA022.ini",  "mA023.ini",  "mA024.ini",  "mA001.ini",   "mA001.ini",  "mA001.ini",  "mA001.ini",
-	  "Cma001.ini", "Cma001.ini", "Cma001.ini", "Cma001.ini",  "Cma002.ini", "Cma002.ini", "Cma002.ini", "Cma002.ini",
-	  "Cma003.ini", "Cma003.ini", "Cma003.ini", "Cma003.ini",  "Cma004.ini", "Cma004.ini", "Cma004.ini", "Cma004.ini",
-	  "Cma005.ini", "Cma006.ini", "Cma007.ini", "Cma008.ini", "Cma009.ini", "Cma010.ini", "Cma011.ini", "Cma012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // mA; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mA001.ini", "mA001.ini", "mA002.ini", "mA003.ini", "mA004.ini", "mA005.ini", // 0..5
+		"mA006.ini", "mA007.ini", "mA008.ini", "mA009.ini", "mA010.ini", "mA011.ini", // 6..11
+		"mA012.ini", "mA013.ini", "mA014.ini", "mA015.ini", "mA016.ini", "mA017.ini", // 12..17
+		"mA018.ini", "mA019.ini", "mA020.ini", "mA021.ini", "mA022.ini", "mA022.ini", // 18..23
+		"mA023.ini", "mA024.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", // 24..29
+		"mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", // 30..35
+		"mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", // 36..41
+		"mA025.ini", "mA026.ini", "mA027.ini", "mA028.ini", "mA029.ini", "Cma001.ini", // 42..47
+		"Cma001.ini", "Cma001.ini", "Cma001.ini", "Cma002.ini", "Cma002.ini", "Cma002.ini", // 48..53
+		"Cma002.ini", "Cma003.ini", "Cma003.ini", "Cma003.ini", "Cma003.ini", "Cma004.ini", // 54..59
+		"Cma004.ini", "Cma004.ini", "Cma004.ini", "Cma005.ini", "Cma006.ini", "Cma007.ini", // 60..65
+		"Cma008.ini", "Cma009.ini", "Cma010.ini", "Cma011.ini", "Cma012.ini", "Cma012.ini", // 66..71
+		"mA030.ini", "mA031.ini", "mA032.ini" // 72..74
 	},
-	
-	{ "mB001.ini",  "mB001.ini",  "mB002.ini",  "mB003.ini",  "mB004.ini",  "mB005.ini",  "mB006.ini",  "mB007.ini", "mB008.ini", "mB009.ini", "mB010.ini", 
-	  "mB011.ini",  "mB012.ini",  "mB013.ini",  "mB014.ini",  "mB015.ini",  "mB016.ini",  "mB017.ini",  "mB018.ini", "mB019.ini", "mB020.ini", "mB021.ini",
-	  "mB001.ini",  "mB022.ini",  "mB023.ini",  "mB024.ini" , "mB001.ini",  "mB001.ini",  "mB001.ini" , "mB001.ini" ,
-	  "Cmb001.ini", "Cmb001.ini", "Cmb001.ini", "Cmb001.ini", "Cmb002.ini", "Cmb002.ini", "Cmb002.ini", "Cmb002.ini",	
-	  "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb004.ini", "Cmb004.ini", "Cmb004.ini", "Cmb004.ini",
-	  "Cmb005.ini", "Cmb006.ini", "Cmb007.ini", "Cmb008.ini", "Cmb009.ini", "Cmb010.ini", "Cmb011.ini", "Cmb012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // mB; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mB001.ini", "mB001.ini", "mB002.ini", "mB003.ini", "mB004.ini", "mB005.ini", // 0..5
+		"mB006.ini", "mB007.ini", "mB008.ini", "mB009.ini", "mB010.ini", "mB011.ini", // 6..11
+		"mB012.ini", "mB013.ini", "mB014.ini", "mB015.ini", "mB016.ini", "mB017.ini", // 12..17
+		"mB018.ini", "mB019.ini", "mB020.ini", "mB021.ini", "mB022.ini", "mB022.ini", // 18..23
+		"mB023.ini", "mB024.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", // 24..29
+		"mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", // 30..35
+		"mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", // 36..41
+		"mB025.ini", "mB026.ini", "mB027.ini", "mB028.ini", "mB029.ini", "Cmb001.ini", // 42..47
+		"Cmb001.ini", "Cmb001.ini", "Cmb001.ini", "Cmb002.ini", "Cmb002.ini", "Cmb002.ini", // 48..53
+		"Cmb002.ini", "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb004.ini", // 54..59
+		"Cmb004.ini", "Cmb004.ini", "Cmb004.ini", "Cmb005.ini", "Cmb006.ini", "Cmb007.ini", // 60..65
+		"Cmb008.ini", "Cmb009.ini", "Cmb010.ini", "Cmb011.ini", "Cmb012.ini", "Cmb012.ini", // 66..71
+		"mB030.ini", "mB031.ini", "mB032.ini" // 72..74
 	},
-
-	{ "mC001.ini",  "mC001.ini",  "mC002.ini",  "mC003.ini",  "mC004.ini",  "mC005.ini",  "mC006.ini",  "mC007.ini", "mC008.ini", "mC009.ini", "mC010.ini", 
-	  "mC011.ini",  "mC012.ini",  "mC013.ini",  "mC014.ini",  "mC015.ini",  "mC016.ini",  "mC017.ini",  "mC018.ini", "mC019.ini", "mC020.ini", "mC021.ini",
-	  "mC001.ini",  "mC022.ini",  "mC023.ini",  "mC024.ini",  "mC001.ini",  "mC001.ini",  "mC001.ini",  "mC001.ini",
-	  "Cmc001.ini", "Cmc001.ini", "Cmc001.ini", "Cmc001.ini", "Cmc002.ini", "Cmc002.ini", "Cmc002.ini", "Cmc002.ini",
-	  "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc004.ini", "Cmc004.ini", "Cmc004.ini", "Cmc004.ini",
-	  "Cmc005.ini", "Cmc006.ini", "Cmc007.ini", "Cmc008.ini", "Cmc009.ini", "Cmc010.ini", "Cmc011.ini", "Cmc012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // mC; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mC001.ini", "mC001.ini", "mC002.ini", "mC003.ini", "mC004.ini", "mC005.ini", // 0..5
+		"mC006.ini", "mC007.ini", "mC008.ini", "mC009.ini", "mC010.ini", "mC011.ini", // 6..11
+		"mC012.ini", "mC013.ini", "mC014.ini", "mC015.ini", "mC016.ini", "mC017.ini", // 12..17
+		"mC018.ini", "mC019.ini", "mC020.ini", "mC021.ini", "mC001.ini", "mC022.ini", // 18..23
+		"mC023.ini", "mC024.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", // 24..29
+		"mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", // 30..35
+		"mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", // 36..41
+		"mC025.ini", "mC026.ini", "mC027.ini", "mC028.ini", "mC029.ini", "Cmc001.ini", // 42..47
+		"Cmc001.ini", "Cmc001.ini", "Cmc001.ini", "Cmc002.ini", "Cmc002.ini", "Cmc002.ini", // 48..53
+		"Cmc002.ini", "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc004.ini", // 54..59
+		"Cmc004.ini", "Cmc004.ini", "Cmc004.ini", "Cmc005.ini", "Cmc006.ini", "Cmc007.ini", // 60..65
+		"Cmc008.ini", "Cmc009.ini", "Cmc010.ini", "Cmc011.ini", "Cmc012.ini", "Cmc012.ini", // 66..71
+		"mC030.ini", "mC031.ini", "mC032.ini" // 72..74
 	},
-
-	{ "mD001.ini",  "mD001.ini",  "mD002.ini",  "mD003.ini",  "mD004.ini",  "mD005.ini",  "mD006.ini",  "mD007.ini", "mD008.ini", "mD009.ini", "mD010.ini",
-	  "mD011.ini",  "mD012.ini",  "mD013.ini",  "mD014.ini",  "mD015.ini",  "mD016.ini",  "mD017.ini",  "mD018.ini", "mD019.ini", "mD020.ini", "mD021.ini",
-	  "mD001.ini",  "mD022.ini",  "mD023.ini",  "mD024.ini",  "mD001.ini",  "mD001.ini",  "mD001.ini",  "mD001.ini",
-	  "Cmd001.ini", "Cmd001.ini", "Cmd001.ini", "Cmd001.ini", "Cmd002.ini", "Cmd002.ini", "Cmd002.ini", "Cmd002.ini",
-	  "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd004.ini", "Cmd004.ini", "Cmd004.ini", "Cmd004.ini",
-	  "Cmd005.ini", "Cmd006.ini", "Cmd007.ini", "Cmd008.ini", "Cmd009.ini", "Cmd010.ini", "Cmd011.ini", "Cmd012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
-	},
+	{ // mD; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mD001.ini", "mD001.ini", "mD002.ini", "mD003.ini", "mD004.ini", "mD005.ini", // 0..5
+		"mD006.ini", "mD007.ini", "mD008.ini", "mD009.ini", "mD010.ini", "mD011.ini", // 6..11
+		"mD012.ini", "mD013.ini", "mD014.ini", "mD015.ini", "mD016.ini", "mD017.ini", // 12..17
+		"mD018.ini", "mD019.ini", "mD020.ini", "mD021.ini", "mD001.ini", "mD022.ini", // 18..23
+		"mD023.ini", "mD024.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", // 24..29
+		"mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", // 30..35
+		"mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", // 36..41
+		"mD025.ini", "mD026.ini", "mD027.ini", "mD028.ini", "mD029.ini", "Cmd001.ini", // 42..47
+		"Cmd001.ini", "Cmd001.ini", "Cmd001.ini", "Cmd002.ini", "Cmd002.ini", "Cmd002.ini", // 48..53
+		"Cmd002.ini", "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd004.ini", // 54..59
+		"Cmd004.ini", "Cmd004.ini", "Cmd004.ini", "Cmd005.ini", "Cmd006.ini", "Cmd007.ini", // 60..65
+		"Cmd008.ini", "Cmd009.ini", "Cmd010.ini", "Cmd011.ini", "Cmd012.ini", "Cmd012.ini", // 66..71
+		"mD030.ini", "mD031.ini", "mD032.ini" // 72..74
+	}
 };
 
 //Comics clothes models list
 char *szArmorNumFile_Comic[MAX_JOBNUM][ARMOR_FILE_MAX] = {
-	{ "A001.ini" , "A001.ini",  "A002.ini",  "A003.ini",  "A004.ini",  "A005.ini",  "A006.ini",  "A007.ini", "A008.ini", "A009.ini", "A010.ini", 
-	  "A011.ini" , "A012.ini",  "A013.ini",  "A014.ini",  "A015.ini",  "A016.ini",  "A017.ini",  "A018.ini", "A019.ini", "A020.ini", "A021.ini",  
-	  "A001.ini" , "A022.ini",  "A023.ini",  "A024.ini",  "A001.ini",  "A001.ini",  "A001.ini",  "A001.ini",
-	  "Ca001.ini", "Ca001.ini", "Ca001.ini", "Ca001.ini", "Ca002.ini", "Ca002.ini", "Ca002.ini", "Ca002.ini",
-	  "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca004.ini", "Ca004.ini", "Ca004.ini", "Ca004.ini",
-	  "Ca005.ini", "Ca006.ini", "Ca007.ini", "Ca008.ini", "Ca009.ini", "Ca010.ini", "Ca011.ini", "Ca012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // A; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"A001.ini", "A001.ini", "A002.ini", "A003.ini", "A004.ini", "A005.ini", // 0..5
+		"A006.ini", "A007.ini", "A008.ini", "A009.ini", "A010.ini", "A011.ini", // 6..11
+		"A012.ini", "A013.ini", "A014.ini", "A015.ini", "A016.ini", "A017.ini", // 12..17
+		"A018.ini", "A019.ini", "A020.ini", "A021.ini", "A022.ini", "A022.ini", // 18..23
+		"A023.ini", "A024.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", // 24..29
+		"A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", // 30..35
+		"A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", "A001.ini", // 36..41
+		"A025.ini", "A026.ini", "A027.ini", "A028.ini", "A029.ini", "Ca001.ini", // 42..47
+		"Ca001.ini", "Ca001.ini", "Ca001.ini", "Ca002.ini", "Ca002.ini", "Ca002.ini", // 48..53
+		"Ca002.ini", "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca003.ini", "Ca004.ini", // 54..59
+		"Ca004.ini", "Ca004.ini", "Ca004.ini", "Ca005.ini", "Ca006.ini", "Ca007.ini", // 60..65
+		"Ca008.ini", "Ca009.ini", "Ca010.ini", "Ca011.ini", "Ca012.ini", "Ca012.ini", // 66..71
+		"A030.ini", "A031.ini", "A032.ini" // 72..74
 	},
-
-	{ "B001.ini" , "B001.ini",  "B002.ini",  "B003.ini",  "B004.ini" , "B005.ini",  "B006.ini",  "B007.ini", "B008.ini", "B009.ini", "B010.ini" , 
-	  "B011.ini" , "B012.ini",  "B013.ini",  "B014.ini",  "B015.ini" , "B016.ini",  "B017.ini",  "B018.ini", "B019.ini", "B020.ini", "B021.ini" ,
-	  "B001.ini" , "B022.ini",  "B023.ini",  "B024.ini",  "B001.ini",  "B001.ini" , "B001.ini" , "B001.ini",
-	  "Cb001.ini", "Cb001.ini", "Cb001.ini", "Cb001.ini", "Cb002.ini", "Cb002.ini", "Cb002.ini", "Cb002.ini",	
-	  "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb004.ini", "Cb004.ini", "Cb004.ini", "Cb004.ini",
-	  "Cb005.ini", "Cb006.ini", "Cb007.ini", "Cb008.ini", "Cb009.ini", "Cb010.ini", "Cb011.ini", "Cb012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // B; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"B001.ini", "B001.ini", "B002.ini", "B003.ini", "B004.ini", "B005.ini", // 0..5
+		"B006.ini", "B007.ini", "B008.ini", "B009.ini", "B010.ini", "B011.ini", // 6..11
+		"B012.ini", "B013.ini", "B014.ini", "B015.ini", "B016.ini", "B017.ini", // 12..17
+		"B018.ini", "B019.ini", "B020.ini", "B021.ini", "B022.ini", "B022.ini", // 18..23
+		"B023.ini", "B024.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", // 24..29
+		"B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", // 30..35
+		"B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", "B001.ini", // 36..41
+		"B025.ini", "B026.ini", "B027.ini", "B028.ini", "B029.ini", "Cb001.ini", // 42..47
+		"Cb001.ini", "Cb001.ini", "Cb001.ini", "Cb002.ini", "Cb002.ini", "Cb002.ini", // 48..53
+		"Cb002.ini", "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb003.ini", "Cb004.ini", // 54..59
+		"Cb004.ini", "Cb004.ini", "Cb004.ini", "Cb005.ini", "Cb006.ini", "Cb007.ini", // 60..65
+		"Cb008.ini", "Cb009.ini", "Cb010.ini", "Cb011.ini", "Cb012.ini", "Cb012.ini", // 66..71
+		"B030.ini", "B031.ini", "B032.ini" // 72..74
 	},
-	
-	{ "C001.ini" , "C001.ini",  "C002.ini",  "C003.ini",  "C004.ini",  "C005.ini",  "C006.ini",  "C007.ini",  "C008.ini", "C009.ini", "C010.ini",
-	  "C011.ini" , "C012.ini",  "C013.ini",  "C014.ini",  "C015.ini",  "C016.ini",  "C017.ini",  "C018.ini",  "C019.ini", "C020.ini", "C021.ini",
-	  "C001.ini" , "C022.ini",  "C023.ini",  "C024.ini",  "C001.ini",  "C001.ini",  "C001.ini",  "C001.ini",
-	  "Cc001.ini", "Cc001.ini", "Cc001.ini", "Cc001.ini", "Cc002.ini", "Cc002.ini", "Cc002.ini", "Cc002.ini",
-	  "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc004.ini", "Cc004.ini", "Cc004.ini", "Cc004.ini",
-	  "Cc005.ini", "Cc006.ini", "Cc007.ini", "Cc008.ini", "Cc009.ini", "Cc010.ini", "Cc011.ini", "Cc012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // C; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"C001.ini", "C001.ini", "C002.ini", "C003.ini", "C004.ini", "C005.ini", // 0..5
+		"C006.ini", "C007.ini", "C008.ini", "C009.ini", "C010.ini", "C011.ini", // 6..11
+		"C012.ini", "C013.ini", "C014.ini", "C015.ini", "C016.ini", "C017.ini", // 12..17
+		"C018.ini", "C019.ini", "C020.ini", "C021.ini", "C022.ini", "C022.ini", // 18..23
+		"C023.ini", "C024.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", // 24..29
+		"C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", // 30..35
+		"C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", "C001.ini", // 36..41
+		"C025.ini", "C026.ini", "C027.ini", "C028.ini", "C029.ini", "Cc001.ini", // 42..47
+		"Cc001.ini", "Cc001.ini", "Cc001.ini", "Cc002.ini", "Cc002.ini", "Cc002.ini", // 48..53
+		"Cc002.ini", "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc003.ini", "Cc004.ini", // 54..59
+		"Cc004.ini", "Cc004.ini", "Cc004.ini", "Cc005.ini", "Cc006.ini", "Cc007.ini", // 60..65
+		"Cc008.ini", "Cc009.ini", "Cc010.ini", "Cc011.ini", "Cc012.ini", "Cc012.ini", // 66..71
+		"C030.ini", "C031.ini", "C032.ini" // 72..74
 	},
-
-	{ "D001.ini" , "D001.ini",  "D002.ini",  "D003.ini",  "D004.ini",  "D005.ini",  "D006.ini",  "D007.ini", "D008.ini", "D009.ini", "D010.ini", 
-	  "D011.ini" , "D012.ini",  "D013.ini",  "D014.ini",  "D015.ini",  "D016.ini",  "D017.ini",  "D018.ini", "D019.ini", "D020.ini", "D021.ini",
-	  "D001.ini" , "D022.ini",  "D023.ini",  "D024.ini",  "D001.ini",  "D001.ini",  "D001.ini",  "D001.ini",
-	  "Cd001.ini", "Cd001.ini", "Cd001.ini", "Cd001.ini", "Cd002.ini", "Cd002.ini", "Cd002.ini", "Cd002.ini",
-	  "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd004.ini", "Cd004.ini", "Cd004.ini", "Cd004.ini",
-	  "Cd005.ini", "Cd006.ini", "Cd007.ini", "Cd008.ini", "Cd009.ini", "Cd010.ini", "Cd011.ini", "Cd012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // D; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"D001.ini", "D001.ini", "D002.ini", "D003.ini", "D004.ini", "D005.ini", // 0..5
+		"D006.ini", "D007.ini", "D008.ini", "D009.ini", "D010.ini", "D011.ini", // 6..11
+		"D012.ini", "D013.ini", "D014.ini", "D015.ini", "D016.ini", "D017.ini", // 12..17
+		"D018.ini", "D019.ini", "D020.ini", "D021.ini", "D022.ini", "D022.ini", // 18..23
+		"D023.ini", "D024.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", // 24..29
+		"D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", // 30..35
+		"D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", "D001.ini", // 36..41
+		"D025.ini", "D026.ini", "D027.ini", "D028.ini", "D029.ini", "Cd001.ini", // 42..47
+		"Cd001.ini", "Cd001.ini", "Cd001.ini", "Cd002.ini", "Cd002.ini", "Cd002.ini", // 48..53
+		"Cd002.ini", "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd003.ini", "Cd004.ini", // 54..59
+		"Cd004.ini", "Cd004.ini", "Cd004.ini", "Cd005.ini", "Cd006.ini", "Cd007.ini", // 60..65
+		"Cd008.ini", "Cd009.ini", "Cd010.ini", "Cd011.ini", "Cd012.ini", "Cd012.ini", // 66..71
+		"D030.ini", "D031.ini", "D032.ini" // 72..74
 	},
-
-	{ "mA001.ini",  "mA001.ini",  "mA002.ini",  "mA003.ini",   "mA004.ini",  "mA005.ini",  "mA006.ini",  "mA007.ini", "mA008.ini", "mA009.ini", "mA010.ini", 
-	  "mA011.ini",  "mA012.ini",  "mA013.ini",  "mA014.ini",   "mA015.ini",  "mA016.ini",  "mA017.ini",  "mA018.ini", "mA019.ini", "mA020.ini", "mA021.ini",
-	  "mA001.ini",  "mA022.ini",  "mA023.ini",  "mA024.ini",  "mA001.ini",   "mA001.ini",  "mA001.ini",  "mA001.ini",
-	  "Cma001.ini", "Cma001.ini", "Cma001.ini", "Cma001.ini",  "Cma002.ini", "Cma002.ini", "Cma002.ini", "Cma002.ini",
-	  "Cma003.ini", "Cma003.ini", "Cma003.ini", "Cma003.ini",  "Cma004.ini", "Cma004.ini", "Cma004.ini", "Cma004.ini",
-	  "Cma005.ini", "Cma006.ini", "Cma007.ini", "Cma008.ini",  "Cma009.ini",  "Cma010.ini", "Cma011.ini", "Cma012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // mA; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mA001.ini", "mA001.ini", "mA002.ini", "mA003.ini", "mA004.ini", "mA005.ini", // 0..5
+		"mA006.ini", "mA007.ini", "mA008.ini", "mA009.ini", "mA010.ini", "mA011.ini", // 6..11
+		"mA012.ini", "mA013.ini", "mA014.ini", "mA015.ini", "mA016.ini", "mA017.ini", // 12..17
+		"mA018.ini", "mA019.ini", "mA020.ini", "mA021.ini", "mA022.ini", "mA022.ini", // 18..23
+		"mA023.ini", "mA024.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", // 24..29
+		"mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", // 30..35
+		"mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", "mA001.ini", // 36..41
+		"mA025.ini", "mA026.ini", "mA027.ini", "mA028.ini", "mA029.ini", "Cma001.ini", // 42..47
+		"Cma001.ini", "Cma001.ini", "Cma001.ini", "Cma002.ini", "Cma002.ini", "Cma002.ini", // 48..53
+		"Cma002.ini", "Cma003.ini", "Cma003.ini", "Cma003.ini", "Cma003.ini", "Cma004.ini", // 54..59
+		"Cma004.ini", "Cma004.ini", "Cma004.ini", "Cma005.ini", "Cma006.ini", "Cma007.ini", // 60..65
+		"Cma008.ini", "Cma009.ini", "Cma010.ini", "Cma011.ini", "Cma012.ini", "Cma012.ini", // 66..71
+		"mA030.ini", "mA031.ini", "mA032.ini" // 72..74
 	},
-	
-	{ "mB001.ini",  "mB001.ini",  "mB002.ini",  "mB003.ini",  "mB004.ini",  "mB005.ini",  "mB006.ini",  "mB007.ini", "mB008.ini", "mB009.ini", "mB010.ini", 
-	  "mB011.ini",  "mB012.ini",  "mB013.ini",  "mB014.ini",  "mB015.ini",  "mB016.ini",  "mB017.ini",  "mB018.ini", "mB019.ini", "mB020.ini", "mB021.ini",
-	  "mB001.ini",  "mB022.ini",  "mB023.ini",  "mB024.ini" , "mB001.ini",  "mB001.ini",  "mB001.ini" , "mB001.ini" ,
-	  "Cmb001.ini", "Cmb001.ini", "Cmb001.ini", "Cmb001.ini", "Cmb002.ini", "Cmb002.ini", "Cmb002.ini", "Cmb002.ini",	
-	  "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb004.ini", "Cmb004.ini", "Cmb004.ini", "Cmb004.ini",
-	  "Cmb005.ini", "Cmb006.ini", "Cmb007.ini", "Cmb008.ini", "Cmb009.ini", "Cmb010.ini", "Cmb011.ini", "Cmb012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // mB; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mB001.ini", "mB001.ini", "mB002.ini", "mB003.ini", "mB004.ini", "mB005.ini", // 0..5
+		"mB006.ini", "mB007.ini", "mB008.ini", "mB009.ini", "mB010.ini", "mB011.ini", // 6..11
+		"mB012.ini", "mB013.ini", "mB014.ini", "mB015.ini", "mB016.ini", "mB017.ini", // 12..17
+		"mB018.ini", "mB019.ini", "mB020.ini", "mB021.ini", "mB022.ini", "mB022.ini", // 18..23
+		"mB023.ini", "mB024.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", // 24..29
+		"mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", // 30..35
+		"mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", "mB001.ini", // 36..41
+		"mB025.ini", "mB026.ini", "mB027.ini", "mB028.ini", "mB029.ini", "Cmb001.ini", // 42..47
+		"Cmb001.ini", "Cmb001.ini", "Cmb001.ini", "Cmb002.ini", "Cmb002.ini", "Cmb002.ini", // 48..53
+		"Cmb002.ini", "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb003.ini", "Cmb004.ini", // 54..59
+		"Cmb004.ini", "Cmb004.ini", "Cmb004.ini", "Cmb005.ini", "Cmb006.ini", "Cmb007.ini", // 60..65
+		"Cmb008.ini", "Cmb009.ini", "Cmb010.ini", "Cmb011.ini", "Cmb012.ini", "Cmb012.ini", // 66..71
+		"mB030.ini", "mB031.ini", "mB032.ini" // 72..74
 	},
-
-	{ "mC001.ini",  "mC001.ini",  "mC002.ini",  "mC003.ini",  "mC004.ini",  "mC005.ini",  "mC006.ini",  "mC007.ini", "mC008.ini", "mC009.ini", "mC010.ini", 
-	  "mC011.ini",  "mC012.ini",  "mC013.ini",  "mC014.ini",  "mC015.ini",  "mC016.ini",  "mC017.ini",  "mC018.ini", "mC019.ini", "mC020.ini", "mC021.ini",
-	  "mC001.ini",  "mC022.ini",  "mC023.ini",  "mC024.ini",  "mC001.ini",  "mC001.ini",  "mC001.ini",  "mC001.ini",
-	  "Cmc001.ini", "Cmc001.ini", "Cmc001.ini", "Cmc001.ini", "Cmc002.ini", "Cmc002.ini", "Cmc002.ini", "Cmc002.ini",
-	  "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc004.ini", "Cmc004.ini", "Cmc004.ini", "Cmc004.ini",
-	  "Cmc005.ini", "Cmc006.ini", "Cmc007.ini", "Cmc008.ini", "Cmc009.ini", "Cmc010.ini", "Cmc011.ini", "Cmc012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
+	{ // mC; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mC001.ini", "mC001.ini", "mC002.ini", "mC003.ini", "mC004.ini", "mC005.ini", // 0..5
+		"mC006.ini", "mC007.ini", "mC008.ini", "mC009.ini", "mC010.ini", "mC011.ini", // 6..11
+		"mC012.ini", "mC013.ini", "mC014.ini", "mC015.ini", "mC016.ini", "mC017.ini", // 12..17
+		"mC018.ini", "mC019.ini", "mC020.ini", "mC021.ini", "mC001.ini", "mC022.ini", // 18..23
+		"mC023.ini", "mC024.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", // 24..29
+		"mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", // 30..35
+		"mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", "mC001.ini", // 36..41
+		"mC025.ini", "mC026.ini", "mC027.ini", "mC028.ini", "mC029.ini", "Cmc001.ini", // 42..47
+		"Cmc001.ini", "Cmc001.ini", "Cmc001.ini", "Cmc002.ini", "Cmc002.ini", "Cmc002.ini", // 48..53
+		"Cmc002.ini", "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc003.ini", "Cmc004.ini", // 54..59
+		"Cmc004.ini", "Cmc004.ini", "Cmc004.ini", "Cmc005.ini", "Cmc006.ini", "Cmc007.ini", // 60..65
+		"Cmc008.ini", "Cmc009.ini", "Cmc010.ini", "Cmc011.ini", "Cmc012.ini", "Cmc012.ini", // 66..71
+		"mC030.ini", "mC031.ini", "mC032.ini" // 72..74
 	},
-
-	{ "mD001.ini",  "mD001.ini",  "mD002.ini",  "mD003.ini",  "mD004.ini",  "mD005.ini",  "mD006.ini",  "mD007.ini", "mD008.ini", "mD009.ini", "mD010.ini",
-	  "mD011.ini",  "mD012.ini",  "mD013.ini",  "mD014.ini",  "mD015.ini",  "mD016.ini",  "mD017.ini",  "mD018.ini", "mD019.ini", "mD020.ini", "mD021.ini",
-	  "mD001.ini",  "mD022.ini",  "mD023.ini",  "mD024.ini",  "mD001.ini",  "mD001.ini",  "mD001.ini",  "mD001.ini",
-	  "Cmd001.ini", "Cmd001.ini", "Cmd001.ini", "Cmd001.ini", "Cmd002.ini", "Cmd002.ini", "Cmd002.ini", "Cmd002.ini",
-	  "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd004.ini", "Cmd004.ini", "Cmd004.ini", "Cmd004.ini",
-	  "Cmd005.ini", "Cmd006.ini", "Cmd007.ini", "Cmd008.ini", "Cmd009.ini", "Cmd010.ini", "Cmd011.ini", "Cmd012.ini" // 박재원 - 2010 월드컵 이벤트(축구복 추가), 수영복 추가
-	},
+	{ // mD; encoded item ordinal (CODE & sinITEM_MASK3) >> 8
+		"mD001.ini", "mD001.ini", "mD002.ini", "mD003.ini", "mD004.ini", "mD005.ini", // 0..5
+		"mD006.ini", "mD007.ini", "mD008.ini", "mD009.ini", "mD010.ini", "mD011.ini", // 6..11
+		"mD012.ini", "mD013.ini", "mD014.ini", "mD015.ini", "mD016.ini", "mD017.ini", // 12..17
+		"mD018.ini", "mD019.ini", "mD020.ini", "mD021.ini", "mD001.ini", "mD022.ini", // 18..23
+		"mD023.ini", "mD024.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", // 24..29
+		"mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", // 30..35
+		"mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", "mD001.ini", // 36..41
+		"mD025.ini", "mD026.ini", "mD027.ini", "mD028.ini", "mD029.ini", "Cmd001.ini", // 42..47
+		"Cmd001.ini", "Cmd001.ini", "Cmd001.ini", "Cmd002.ini", "Cmd002.ini", "Cmd002.ini", // 48..53
+		"Cmd002.ini", "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd003.ini", "Cmd004.ini", // 54..59
+		"Cmd004.ini", "Cmd004.ini", "Cmd004.ini", "Cmd005.ini", "Cmd006.ini", "Cmd007.ini", // 60..65
+		"Cmd008.ini", "Cmd009.ini", "Cmd010.ini", "Cmd011.ini", "Cmd012.ini", "Cmd012.ini", // 66..71
+		"mD030.ini", "mD031.ini", "mD032.ini" // 72..74
+	}
 };
 
 

@@ -1,5 +1,4 @@
 #include "game/actors/AnimationItems.h"
-#include "game/items/ItemCatalog.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
@@ -3436,9 +3435,10 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 		if ( !NextFlag && lstrcmp( decode , "*코드" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
 
-			const int itemIndex = Priston::Items::FindItemIndex(strBuff);
-			if (itemIndex >= 0)
-				lpItem->CODE = sItem[itemIndex].CODE;
+			for(cnt=0;cnt<MAX_ITEM;cnt++) {
+				if ( lstrcmpi( strBuff , sItem[cnt].LastCategory )==0 ) {
+					lpItem->CODE = sItem[cnt].CODE; break; }
+			}
 
 			NextFlag = TRUE;
 		}
@@ -3966,6 +3966,7 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 		if ( !NextFlag && ( lstrcmp( decode , "**라이프재생" )==0 || lstrcmp( decode , "**생명력재생" )==0 )) {
 			p=GetConfigWord(strBuff,p);
 			lpItem->JobItem.Per_Life_Regen = (float)atof(strBuff);
+			lpDefItem->fSpecial_Life_Regen[0] = lpDefItem->fSpecial_Life_Regen[1] = 0;
 			NextFlag = TRUE;
 		}
 		///////////////// *스테미나재생 ///////////////////////
@@ -3975,6 +3976,15 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 			NextFlag = TRUE;
 		}
 
+		// Explicit opt-in range; existing fixed-value HP regeneration tokens retain their meaning.
+		if ( !NextFlag && lstrcmp(decode, "**LifeRegenRange") == 0 ) {
+			p = GetConfigWord(strBuff, p);
+			lpDefItem->fSpecial_Life_Regen[0] = (float)atof(strBuff);
+			p = GetConfigWord(strBuff, p);
+			lpDefItem->fSpecial_Life_Regen[1] = (float)atof(strBuff);
+			lpItem->JobItem.Per_Life_Regen = lpDefItem->fSpecial_Life_Regen[0];
+			NextFlag = TRUE;
+		}
 		if ( !NextFlag && lstrcmp( decode , "*발생제한" )==0 ) {
 			p=GetConfigWord(strBuff,p);
 			lpDefItem->sGenDay[0] = atoi(strBuff);
@@ -5933,6 +5943,10 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 			}
 
 			//기력 재생
+			if (lpDefItem->fSpecial_Life_Regen[1] != 0)
+				lpItem->JobItem.Per_Life_Regen = GetRandomFloatPos(
+					lpDefItem->fSpecial_Life_Regen[0], lpDefItem->fSpecial_Life_Regen[1]);
+
 			if ( lpDefItem->fSpecial_Mana_Regen[1]!=0 ) {
 				lpItem->JobItem.Per_Mana_Regen = GetRandomFloatPos(lpDefItem->fSpecial_Mana_Regen[0],lpDefItem->fSpecial_Mana_Regen[1]);
 			}
@@ -6112,6 +6126,8 @@ int SetLowerItem( sDEF_ITEMINFO *lpDefItem  )
 
 			//기력 재생
 			lpItem->JobItem.Per_Mana_Regen = lpDefItem->fSpecial_Mana_Regen[0];
+			if (lpDefItem->fSpecial_Life_Regen[1] != 0)
+				lpItem->JobItem.Per_Life_Regen = lpDefItem->fSpecial_Life_Regen[0];
 
 			//특화 명중력
 			if ( lpDefItem->Lev_Attack_Rating[1] ) 

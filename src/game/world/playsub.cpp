@@ -310,11 +310,13 @@ InvenItem[sInven[2].ItemIndex-1] //°©¿Ê
 
 				if ( SetFlag ) {
 					dwCode = CODE;
-					SetPlayerArmor(Priston::Items::ResolveArmorAppearance(dwCode));
+					// Body table index, not the runtime catalogue position.
+					SetPlayerArmor((dwCode & sinITEM_MASK3) >> 8);
+					//-----------------------------------------------------------------------------
 					lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = GetSinItemNumFromCode( dwCode );
 				}
 				else {
-					SetPlayerArmor({});
+					SetPlayerArmor( 0 );
 					lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = -2;
 				}
 				if ( dwMotionCode==CHRMOTION_STATE_DEAD ) {
@@ -325,7 +327,7 @@ InvenItem[sInven[2].ItemIndex-1] //°©¿Ê
 				}
 			}
 			else{
-				SetPlayerArmor({}, true);
+				SetPlayerArmor( -1 );
 				lpCurPlayer->wStickItems[smPLAYBUFF_ITEM_BODY] = -2;
 			}
 		break;

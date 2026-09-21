@@ -63,6 +63,34 @@ There is also a daily backup path (`rsServerConfig.szBackupPath/<day>/userdata/<
 
 **Special-case path prefix**: `GetUserInfoFile` / `GetPostBoxFile` detect Windows reserved device names (`com1`–`com9`, `lpt1`–`lpt9`, `prn`, `con`) and prepend `"▣"` to the filename to avoid OS conflicts (`src/persistence/characters/record.cpp`).
 
+### Offline level and tier administration
+
+`tools/set_character_progress.py` updates one existing character record. Stop
+the server and disconnect the character before running it; an active session
+or queued save can overwrite the edited file. Run the tool with Python 3 under
+Linux or WSL, since its atomic replacement procedure uses `os.O_DIRECTORY`
+and directory `fsync`.
+
+```sh
+python3 tools/set_character_progress.py bin/Server/DataServer/userdata/114/Marco.dat --level 250 --tier 3 --dry-run
+```
+
+`--tier` is the zero-based `ChangeJob` value: `0` is tier 1 and `3` is tier 4.
+Remove `--dry-run` to write. The tool reads cumulative XP directly from
+`src/game/actors/progression/LevelTable.h`, accepting decimal entries with or
+without the `ULL` suffix. It validates the record's identity, sizes, checksums
+and existing level/XP agreement, then sets the target level, both XP words,
+the bounded next-XP field, unspent attribute points and `ChangeJob`. Assigned
+attributes, inventory and quest/skill records remain unchanged; available
+attribute points are recomputed using the saved quest flags. The tool does
+not complete advancement quests or allocate skill points.
+
+Before replacement it saves the original as `<name>.dat.bak-YYYYMMDD-HHMMSS`.
+It recomputes both character checksums, writes through a temporary file,
+atomically replaces the target and reads it back for verification. A failed
+validation aborts before replacement; a filesystem error after replacement
+requires inspecting the target and backup before retrying.
+
 ### TT (Transfer) Server Support
 
 For cross-server character migration (`TT_DataServer` in `rsServerConfig`), alternative path functions `GetUserInfoFile2` / `GetUserDataFile2` prepend a remote server path prefix. The server ID is stored in `TRANS_RECORD_DATA.GameSaveInfo.TT_ServerID` and the account ID may have `@serverID` appended. `GetRealID` strips the suffix. (`src/persistence/characters/record.cpp`)

@@ -256,12 +256,45 @@ int RunShopPurchaseTests();
 int RunParticleResourceTests();
 int RunExperienceTests();
 int RunMorionFieldTests();
+int RunItemOrganizationTests(bool dump);
+int RunArmorModelTests();
 int RunArmorContentTests();
+int RunWikiRobesTests();
+int RunWikiEquipmentTests();
+int RunWikiAccessoriesTests();
+int RunWikiMeleeWeaponsTests();
+int RunWikiRangedWeaponsTests();
+int RunWikiMagicWeaponsTests();
+int RunWeaponHandednessTests();
+int RunEquipmentPlacementTests();
 
 int main(int argc, char** argv)
 {
+    if (!Priston::Items::InitializeItemTable()) return 1;
     try
     {
+        if (argc == 2 && std::string(argv[1]) == "--item-organization")
+            return RunItemOrganizationTests(false);
+        if (argc == 2 && std::string(argv[1]) == "--armor-models")
+            return RunArmorModelTests();
+        if (argc == 2 && std::string(argv[1]) == "--armor-content")
+            return RunArmorContentTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-robes")
+            return RunWikiRobesTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-equipment")
+            return RunWikiEquipmentTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-accessories")
+            return RunWikiAccessoriesTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-melee-weapons")
+            return RunWikiMeleeWeaponsTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-ranged-weapons")
+            return RunWikiRangedWeaponsTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-magic-weapons")
+            return RunWikiMagicWeaponsTests();
+        if (argc == 2 && std::string(argv[1]) == "--weapon-handedness")
+            return RunWeaponHandednessTests();
+        if (argc == 2 && std::string(argv[1]) == "--equipment-placement")
+            return RunEquipmentPlacementTests();
         if (argc == 2 && std::string(argv[1]) == "--animation-skills")
             return RunAnimationSkillTests();
         if (argc == 2 && std::string(argv[1]) == "--shop-purchases")
@@ -272,8 +305,6 @@ int main(int argc, char** argv)
             return RunExperienceTests();
         if (argc == 2 && std::string(argv[1]) == "--morion-fields")
             return RunMorionFieldTests();
-        if (argc == 2 && std::string(argv[1]) == "--armor-content")
-            return RunArmorContentTests();
         auto owner = std::make_unique<smCHAR>();
         lpCurPlayer = owner.get();
         initSinCos();

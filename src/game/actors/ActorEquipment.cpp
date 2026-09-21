@@ -352,6 +352,19 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 
 		cnt = 0;
 		dwItemSetting = 1;
+		// Claws stay on the hand in town, including newly registered tiers.
+		const DWORD family = dwActionItemCode & sinITEM_MASK2;
+		if ( family==sinWC1 )
+			dwItemSetting = 0;
+		else if ( family==sinWS1 )
+		{
+			// The existing model attachment distinguishes bows (left hand) from
+			// crossbows (right hand). Back slots 2/3 are in-cro/in-bow respectively.
+			const int item = GetSinItemNumFromCode( dwActionItemCode );
+			if ( item>=0 )
+				dwItemSetting = sItem[item].SetModelPosi==INVENTORY_POS_LHAND ? 3 : 2;
+		}
+		// Preserve the authored per-item exceptions below.
 		
 		while(1) 
 		{

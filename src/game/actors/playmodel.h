@@ -1,9 +1,11 @@
 #pragma once
+#include "game/items/ItemConstants.h"
 // Catalog storage is defined once in ActorModelCatalog.cpp.
 
 #define	FACE_MODEL_MAX		7	//All full-time [0], the first full-time (1), the second full-time [2], the third full-time [3], two eolkeun version [4], [5] // bakjaewon - Add 2010 World events (soccer ball portion [6]) seven kinds
 #define	HEAREPOTION_MAX		13	//Hair Potion maximum tint <Tint Hair Potion 060 809 seonggeun Modify>
-#define	ARMOR_FILE_MAX		54
+// Direct encoded item ordinal; sinNN intentionally contains a reserved gap.
+#define	ARMOR_FILE_MAX		((sin58 >> 8) + 1)
 
 extern char *szArmorDirectory;
 extern char *szModel_FighterFaceName[FACE_MODEL_MAX][HEAREPOTION_MAX];

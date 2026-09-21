@@ -337,6 +337,8 @@ extern "C" WINBASEAPI int WINAPI AllocConsole();
 
 INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmdShow)
 {
+	if (!Priston::Items::InitializeItemTable()) return 1;
+
 #ifdef _W_SERVER
 	Priston::Platform::InstallCrashHandler("PristonServer");
 	smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::SimulationMetadata);

@@ -1,0 +1,22 @@
+// Official standard-server stats: https://wiki.priston.com.br/index.php/ROUP%C3%95ES
+// Provisional price, weight and durability reuse DA402, the preceding robe tier.
+// Soul Power is a conditional set bonus; it is not unconditional item HP.
+*이름 "Abyssal Robe"
+*코드 "DA403"
+*내구력 140 160
+*무게 128
+*가격 2300000
+*생체 11 17
+*불 11 17
+*냉기 11 17
+*번개 11 17
+*독 11 17
+*흡수력 37.4 37.999
+*방어력 1720 1740
+*레벨 165
+*정신력 356
+*재능 95
+**특화랜덤 Priestess Magician
+**흡수력 1.6 2.2
+**방어력 61 66
+**기력재생 4.9 5.2

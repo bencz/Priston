@@ -18,7 +18,17 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ArmorModelTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ArmorContentTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WikiAccessoriesTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WikiMeleeWeaponsTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WikiRangedWeaponsTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WikiMagicWeaponsTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WeaponHandednessTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/EquipmentPlacementTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
     target_sources(PristonCompanionSkillTests PRIVATE
@@ -50,9 +60,30 @@ set_tests_properties(experience PROPERTIES
 add_test(NAME morion-fields COMMAND PristonCompanionSkillTests --morion-fields)
 set_tests_properties(morion-fields PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+
+add_test(NAME item-organization-client COMMAND PristonCompanionSkillTests --item-organization)
+set_tests_properties(item-organization-client PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+add_test(NAME armor-models COMMAND PristonCompanionSkillTests --armor-models)
+set_tests_properties(armor-models PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)
 add_test(NAME armor-content COMMAND PristonCompanionSkillTests --armor-content)
 set_tests_properties(armor-content PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)
+
+add_test(NAME weapon-handedness COMMAND PristonCompanionSkillTests --weapon-handedness)
+set_tests_properties(weapon-handedness PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+
+add_test(NAME equipment-placement COMMAND PristonCompanionSkillTests --equipment-placement)
+set_tests_properties(equipment-placement PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+
+foreach(category robes equipment accessories melee-weapons ranged-weapons magic-weapons)
+    add_test(NAME wiki-${category}-client COMMAND PristonCompanionSkillTests --wiki-${category})
+    set_tests_properties(wiki-${category}-client PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 60)
+endforeach()
 
 # Exercise the server-only spawn/authentication branches, not their client stubs.
 if(TARGET PristonServer)
@@ -63,6 +94,13 @@ if(TARGET PristonServer)
     target_compile_definitions(PristonServerItemUseTests PRIVATE ${server_definitions})
     target_sources(PristonServerItemUseTests PRIVATE
         "${PROJECT_SOURCE_DIR}/tests/ServerItemUseTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/WikiAccessoriesTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/WikiMeleeWeaponsTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/WikiRangedWeaponsTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/WikiMagicWeaponsTests.cpp"
         "${PROJECT_SOURCE_DIR}/src/Server/gameSQL.cpp"
         "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
     if(WIN32)
@@ -75,4 +113,12 @@ if(TARGET PristonServer)
     add_test(NAME server-item-use COMMAND PristonServerItemUseTests)
     set_tests_properties(server-item-use PROPERTIES
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 180)
+    add_test(NAME item-organization-server COMMAND PristonServerItemUseTests --item-organization)
+    set_tests_properties(item-organization-server PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+    foreach(category robes equipment accessories melee-weapons ranged-weapons magic-weapons)
+        add_test(NAME wiki-${category}-server COMMAND PristonServerItemUseTests --wiki-${category})
+        set_tests_properties(wiki-${category}-server PROPERTIES
+            WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 60)
+    endforeach()
 endif()

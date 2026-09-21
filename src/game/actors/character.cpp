@@ -124,7 +124,16 @@ int			Debug_TalkRepeatModeType;
 //######################################################################################
 
 //아이템 번호 찾기 코드로
-// GetSinItemNumFromCode is implemented by game/items/ItemCatalog.cpp.
+int GetSinItemNumFromCode( DWORD CODE )
+{
+	for(int j=0 ; j < MAX_ITEM ; j++){
+			if(sItem[j].CODE == CODE){	
+				return j;
+			}
+
+	}
+	return -1;
+}
 
 //2점의 거리를 구한다 ( 반환은 거리의 제곱값 )
 int GetDistanceDbl( int x1, int z1 , int x2, int z2 )
@@ -738,7 +747,7 @@ int CastleSoulFountain_Area[4] = {	37040*fONE , 37158*fONE , -30286*fONE, -30102
 
 				//프리스티스 공격속도 보정 ( 양손무기 공격동작 프레임이 적어서 느리게 설정 )
 				if ( smCharInfo.JOB_CODE==8 && 
-					MotionInfo->ItemCodeCount > 0 && MotionInfo->ItemCodeList[0] < MAX_ITEM && sItem[MotionInfo->ItemCodeList[0]].CODE==(sinWM1|sin04) )
+					MotionInfo->ItemCodeCount > 0 && MotionInfo->ItemCodeList[0] < MAX_ITEM && sItem[MotionInfo->ItemCodeList[0]].CODE==(sinWM1|sin04) ) 
 					{
 						FrameStep -= 16;
 					}

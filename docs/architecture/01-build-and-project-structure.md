@@ -97,11 +97,55 @@ the actual `_W_SERVER` source branches, role definitions and selected database
 dependencies, also with a console entry point. It does not start a listening
 server or connect a client. The `server-item-use` CTest runs from `bin/Server`
 and requires the installed monster/OpenItem definitions, monster models and
-`Field/forest/fore-3.smd`. The `armor-content` test runs from `bin/Client` and
-uses the installed body/head/drop assets plus the sibling server's OpenItem
-definitions. These are content-dependent integration tests, not asset-free
+`Field/forest/fore-3.smd`. The `armor-models` test runs from `bin/Client` and
+uses the installed body/head/motion assets through the real local and remote
+equipment paths. These are content-dependent integration tests, not asset-free
 unit tests. Both host executables are emitted under the build tree's `tests`
 directory, independently of the production executable locations.
+
+`armor-content` exercises installed armor definitions and asset loading from
+`bin/Client`. The `wiki-robes`, `wiki-equipment`, `wiki-accessories`,
+`wiki-melee-weapons`, `wiki-ranged-weapons` and `wiki-magic-weapons` test groups
+run in both role hosts from `bin/Server`. They use OpenItem text definitions and
+their chained locale files, not graphics assets. They verify registrations,
+parsed requirements/stat ranges, plain and specialized generation, and the
+separation of conditional set bonuses from base attributes. `server-item-use`
+compares the loaded definition count with every decodable registered file,
+including multiple variants of one CODE, to detect capacity truncation.
+
+`weapon-handedness` uses the native catalogue and the real inventory
+`SetTwoHandItem`/`OverlapTwoHandItem` paths without assets. It checks left-hand
+placeholders, equipment position normalization, bow attachment preservation and
+shield overlap for every added weapon, with a one-handed wand control. All
+inventory globals touched by the test are restored. `animation-skills` reads
+the installed player INX files and exercises normal attacks for every registered
+weapon on the Mechanician, plus every added weapon on its associated supported
+class (magic weapons on both Magician and Priestess). It checks compatible
+family, handedness and attack mode, as well as the existing skill/event checks;
+it does not modify INX files.
+
+`equipment-placement` audits all added catalogue entries against the equipment
+presentation route. It calls the real `SetPattern`/`SetTool` methods with a
+synthetic skeleton and cache-owned synthetic tool patterns, so no asset files or
+renderer are required. It checks town carry policy and hand/back node identity
+for new weapons, all registered claws and existing short-weapon/bow/crossbow
+controls; checks shield forearm binding and orbital non-rendering without
+changing the action weapon; and checks that body/stat-only entries do not enter
+the weapon path. It tests policy and binding, not authored mesh geometry or
+visual appearance. `armor-models` separately loads all added armor and robe
+descriptors through local and remote equipment paths for their supported
+classes, including normal/comic body selection.
+
+`item-organization-client` and `item-organization-server` exercise the same
+catalogue/layout assertions in both role hosts without loading game assets.
+The production catalogue uses native static storage in `ItemTable.cpp`.
+`catalog/*.cpp` are separate translation units registered in `GameSources.cmake`;
+each owns immutable category records and exposes a pointer/count view through
+its header. The common application entry point initializes the mutable table
+once before loading configuration. Both console gameplay hosts initialize it
+explicitly at the beginning of `main`, since they bypass that entry point.
+The [item catalogue contract](../gameplay/items.md#catalogue-indices-and-equipped-appearance)
+defines assembly order, capacity failure and repeated-call behavior.
 
 ### Dependency discovery and platform differences
 

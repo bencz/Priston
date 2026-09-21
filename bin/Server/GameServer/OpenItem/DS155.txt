@@ -1,0 +1,25 @@
+// Wiki: https://wiki.priston.com.br/index.php/ESCUDOS
+// Price, weight and durability are provisional, copied from DS128 with user approval.
+*내구력	250 300
+*무게	141
+*가격	2620000
+*이름 "Abyssal Shield"
+*코드 "DS155"
+**특화랜덤 Knight Atalanta Mechanician Fighter Pikeman Archer
+*레벨	165
+*힘	160
+*정신력	0
+*재능	85
+*민첩성	0
+*흡수력	19.2 19.5
+*방어력	294 314
+**흡수력	1.8 2.2
+*생체	3 6
+*불	3 6
+*냉기	3 6
+*번개	3 6
+*독	3 6
+**방어력	58 66
+*블럭율	21 26
+**블럭율	6
+*연결파일 "name\DS155.zhoon"

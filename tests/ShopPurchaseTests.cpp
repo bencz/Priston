@@ -286,11 +286,8 @@ int RunShopPurchaseTests()
     Require(!rsRecvBuyShopItem(player.get(), &forged) && Reply(*socket).ItemCount == 0, "Invalid item authentication was accepted");
 
     auto owner = std::make_unique<smCHAR>();
-    // smCHAR construction does not initialize the persisted stat block.
-    // This fixture has no character loader to supply it.
+    // This fixture has no character/model loader to initialize these fields.
     owner->smCharInfo = {};
-    // No model loader runs in this fixture; the shop's motion-state guard must
-    // not dereference the constructor's uninitialized animation pointer.
     owner->MotionInfo = nullptr;
     lpCurPlayer = owner.get();
     sinChar = &owner->smCharInfo;

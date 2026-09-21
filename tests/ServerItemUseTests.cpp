@@ -3,7 +3,6 @@
 #include "app/playmain.h"
 #include "app/config/fileread.h"
 #include "game/world/playsub.h"
-#include "game/items/ItemCatalog.h"
 #include "game/world/field.h"
 #include "Server/onserver.h"
 #include "presentation/audio/effectsnd.h"
@@ -60,21 +59,28 @@ void TestContentAndCrystalSpawn()
     for (int i = 0; i < DefaultItemCount; ++i)
     {
         const auto code = DefaultItems[i].Item.CODE;
-        Require(Priston::Items::FindItemIndex(code) >= 0, "Server definition has no client catalogue identity");
+        Require(code && GetSinItemNumFromCode(code) >= 0, "Server definition has no client catalogue identity");
         sITEMINFO item{};
         Require(CreateDefItem(&item, &DefaultItems[i], 0) && item.CODE == code && CheckItemForm(&item),
             "Item generation or authentication failed: " + std::to_string(code));
         loadedItems.insert(code);
     }
+    int expectedDefinitions = 0;
     for (const auto& file : std::filesystem::directory_iterator("GameServer/OpenItem"))
     {
         if (!file.is_regular_file() || lstrcmpi(file.path().extension().string().c_str(), ".txt")) continue;
         auto definition = std::make_unique<sDEF_ITEMINFO>();
         std::string path = file.path().string();
         if (DecodeItemInfo(path.data(), definition.get()) && definition->Item.CODE)
+        {
+            ++expectedDefinitions;
             Require(loadedItems.count(definition->Item.CODE) != 0,
                 "Registered server item was omitted: " + path);
+        }
     }
+    Require(DefaultItemCount == expectedDefinitions,
+        "Server truncated registered item variants: loaded " + std::to_string(DefaultItemCount) +
+        ", expected " + std::to_string(expectedDefinitions));
 
     auto areas = std::make_unique<STG_AREA[]>(STAGE_AREA_MAX);
     StageArea = areas.get();
@@ -126,8 +132,33 @@ void TestContentAndCrystalSpawn()
 }
 }
 
-int main()
+int RunItemOrganizationTests(bool dump);
+int RunWikiRobesTests();
+int RunWikiEquipmentTests();
+int RunWikiAccessoriesTests();
+int RunWikiMeleeWeaponsTests();
+int RunWikiRangedWeaponsTests();
+int RunWikiMagicWeaponsTests();
+
+int main(int argc, char** argv)
 {
-    try { TestContentAndCrystalSpawn(); return 0; }
+    if (!Priston::Items::InitializeItemTable()) return 1;
+    try {
+        if (argc == 2 && std::string(argv[1]) == "--item-organization")
+            return RunItemOrganizationTests(false);
+        if (argc == 2 && std::string(argv[1]) == "--wiki-robes")
+            return RunWikiRobesTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-equipment")
+            return RunWikiEquipmentTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-accessories")
+            return RunWikiAccessoriesTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-melee-weapons")
+            return RunWikiMeleeWeaponsTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-ranged-weapons")
+            return RunWikiRangedWeaponsTests();
+        if (argc == 2 && std::string(argv[1]) == "--wiki-magic-weapons")
+            return RunWikiMagicWeaponsTests();
+        TestContentAndCrystalSpawn(); return 0;
+    }
     catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
 }

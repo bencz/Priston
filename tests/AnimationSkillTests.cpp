@@ -4,8 +4,10 @@
 #include "app/config/fileread.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "game/actors/AnimationItems.h"
-#include "game/items/ItemCatalog.h"
 #include "smLib3d/ModelIndex.h"
+#include "WikiMeleeWeaponsFixtures.h"
+#include "WikiRangedWeaponsFixtures.h"
+#include "WikiMagicWeaponsFixtures.h"
 
 #include <algorithm>
 #include <cstring>
@@ -89,7 +91,7 @@ int RunAnimationSkillTests()
         {
             actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
             actor->AttackSkil = 0;
-            for (std::size_t index = 0; index < Priston::Items::ItemCatalogCount(); ++index)
+            for (std::size_t index = 0; index < MAX_ITEM; ++index)
             {
                 const auto code = sItem[index].CODE;
                 if ((code & sinITEM_MASK1) != sinITEM_WEAPON) continue;
@@ -99,7 +101,7 @@ int RunAnimationSkillTests()
                     Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0,
                         "Registered weapon has no Mechanician normal attack");
                     const auto& attack = *actor->MotionInfo;
-                    const int expectedItem = Priston::Items::FindItemIndex(AnimationWeaponCode(code));
+                    const int expectedItem = GetSinItemNumFromCode(AnimationWeaponCode(code));
                     const bool compatible = std::any_of(attack.ItemCodeList,
                         attack.ItemCodeList + attack.ItemCodeCount, [&](unsigned reference) {
                             return reference < MAX_ITEM && sItem[reference].CODE &&
@@ -144,7 +146,13 @@ int RunAnimationSkillTests()
             };
             for (const auto& reference : references)
             {
-                const int expectedItem = Priston::Items::FindItemIndex(reference.category);
+                int expectedItem = -1;
+                for (int index = 0; index < MAX_ITEM; ++index)
+                    if (lstrcmpi(reference.category, sItem[index].LastCategory) == 0)
+                    {
+                        expectedItem = index;
+                        break;
+                    }
                 Require(expectedItem >= 0, "Reference test item is not registered");
                 bool found = false;
                 for (unsigned i = 0; i < raw->MotionCount; ++i)
@@ -180,12 +188,55 @@ int RunAnimationSkillTests()
                 Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0,
                     "Supported class has no equipped normal attack");
                 const auto& motion = *actor->MotionInfo;
-                const int item = Priston::Items::FindItemIndex(weapon.code);
+                const int item = GetSinItemNumFromCode(weapon.code);
                 Require(std::find(motion.ItemCodeList, motion.ItemCodeList + motion.ItemCodeCount, item) !=
                     motion.ItemCodeList + motion.ItemCodeCount, "Normal attack did not match the equipped weapon");
                 ++normalAttacks;
             }
         }
+        // Exercise every added weapon in its class's shipped animation table.
+        // Identity is exact when supplied by the INX; the existing selection
+        // path may otherwise use only same-family/handedness/attack-mode filters.
+        const auto checkAddedWeapons = [&](const auto& additions) {
+            for (const auto& addition : additions)
+            {
+                for (const auto& weapon : equipped)
+                {
+                    if (weapon.catalog != catalog) continue;
+                    const auto family = addition.code & sinITEM_MASK2;
+                    const bool sameFamily = family == (weapon.code & sinITEM_MASK2);
+                    const bool mechanicHammer = weapon.job == JOBCODE_MECHANICIAN && family == sinWH1;
+                    if (!sameFamily && !mechanicHammer) continue;
+                    const int item = GetSinItemNumFromCode(addition.code);
+                    Require(item >= 0 && item < MAX_ITEM && sItem[item].CODE == addition.code,
+                        "New attack fixture is not registered");
+                    actor->smCharInfo.JOB_CODE = weapon.job;
+                    actor->AttackSkil = 0;
+                    actor->dwActionItemCode = addition.code;
+                    for (int repeat = 0; repeat < 32; ++repeat)
+                    {
+                        Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0,
+                            "New weapon has no normal attack for its class");
+                        const auto& motion = *actor->MotionInfo;
+                        const bool compatible = std::any_of(motion.ItemCodeList,
+                            motion.ItemCodeList + motion.ItemCodeCount, [&](unsigned reference) {
+                                return reference < MAX_ITEM && sItem[reference].CODE &&
+                                    (sItem[reference].CODE & sinITEM_MASK2) == family &&
+                                    sItem[reference].Class == sItem[item].Class &&
+                                    sItem[reference].WeaponClass == sItem[item].WeaponClass;
+                            });
+                        if (!compatible)
+                            std::cerr << addition.category << " job=" << weapon.job
+                                << " motion=" << actor->action << '\n';
+                        Require(compatible, "New weapon selected another family's or handedness's attack");
+                        ++normalAttacks;
+                    }
+                }
+            }
+        };
+        checkAddedWeapons(WikiMeleeWeaponsFixtures::Added);
+        checkAddedWeapons(WikiRangedWeaponsFixtures::Added);
+        checkAddedWeapons(WikiMagicWeaponsFixtures::Added);
         actor->dwActionItemCode = 0;
         for (const auto& skill : cases)
         {

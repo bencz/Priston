@@ -4268,7 +4268,7 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 					cItem.GetItemLimitTime(&InvenItem[i]); //아이템의 유통기한을 체크한다  
 					SelectInvenItemIndex = i+1;
 					ColorIndex = SELECT_ITEM_COLOR;
-					sinShowItemInfoFlag = 2; //아이템의 정보를 보여준다 
+					cItem.SetTooltipDisplay(2); //아이템의 정보를 보여준다 
 					cHelpPet.PetMessage("*InvenTory_Item",0);
 					if(cMyShop.OpenFlag){
 						cItem.ShowItemInfo(&InvenItem[i] , 2,i);

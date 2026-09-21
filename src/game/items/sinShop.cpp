@@ -915,7 +915,7 @@ void cSHOP::Main()
 							BackUpY = cInvenTory.InvenItem[Index2-1].y;
 							cInvenTory.InvenItem[Index2-1].x = cMyShop.MyShopItem[i].x;
 							cInvenTory.InvenItem[Index2-1].y = cMyShop.MyShopItem[i].y;
-							sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+							cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 							MyShopItemSellMoney2 = cMyShop.MyShopItem[i].sItemInfo.Money;
 							cItem.ShowItemInfo(&cInvenTory.InvenItem[Index2-1],3,Index2-1);
 							cInvenTory.InvenItem[Index2-1].x = BackUpX;
@@ -934,7 +934,7 @@ void cSHOP::Main()
 						SelectMyShopItemIndex = i+1;
 						Index2 = cCharShop.SearchMyShopItem(cCharShop.CharShopItem[i].sItemInfo.CODE , cCharShop.CharShopItem[i].sItemInfo.ItemHeader.Head ,cCharShop.CharShopItem[i].sItemInfo.ItemHeader.dwChkSum);
 						if(Index2){
-							sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+							cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 							MyShopItemSellMoney2 = sRecvMyShop.sMyShopItem[Index2-1].Price;
 							cItem.ShowItemInfo(&cCharShop.CharShopItem[i],3);
 						}
@@ -980,7 +980,7 @@ void cSHOP::Main()
 						GridCol = ShowShopItem[i].h/22;
 						StartGirdX = ShowShopItem[i].x;
 						StartGirdY = ShowShopItem[i].y;
-						sinShowItemInfoFlag = 1;  
+						cItem.SetTooltipDisplay(1);  
 
 						ShopItemPrice = ShowShopItem[i].sItemInfo.Price; //가격을 넣는다 
 	     				cItem.ShowItemInfo(&ShowShopItem[i] , 1); //상점은 1

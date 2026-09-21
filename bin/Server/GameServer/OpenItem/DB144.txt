@@ -1,0 +1,24 @@
+// Wiki: https://wiki.priston.com.br/index.php/BOTAS
+// Price, weight and durability are provisional, copied from DB129 with user approval.
+*내구력	205 215
+*무게	66
+*가격	950000
+*이름 "Verthex Boots"
+*코드 "DB144"
+**특화랜덤 Knight Atalanta Mechanician Fighter Pikeman Archer Priestess Magician
+*레벨	172
+*힘	110
+*정신력	45
+*재능	0
+*민첩성	110
+*흡수력	29.4 29.9
+*방어력	531 543
+**흡수력	1.5 1.9
+*생체	3 6
+*불	6 9
+*냉기	3 6
+*번개	3 6
+*독	3 6
+*이동속도	4.7 5.1
+**이동속도	1.4 2.0
+*연결파일 "name\DB144.zhoon"

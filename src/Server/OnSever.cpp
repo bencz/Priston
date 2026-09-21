@@ -724,7 +724,7 @@ smSTAGE3D	*lpsmStage[STAGE_MAX];
 DWORD		dwPlayServTime = 0;
 DWORD		dwOffsetTime = 0;
 
-#define	DEF_ITEM_MAX		1000 // 장별
+#define	DEF_ITEM_MAX		2000 // 장별
 
 //다시 시작하는 카운터 ( 슬립 모드 대기시 )
 #define	REOPEN_COUNT_NUM	256

@@ -1,9 +1,8 @@
 #include "AnimationItems.h"
 
-#include "render/bridge/GameRenderDevice.h"
-#include "game/items/sinItem.h"
-#include "game/items/ItemCatalog.h"
-#include "game/items/ItemCode.h"
+#include "common.h"
+#include "app/sinLinkHeader.h"
+#include "app/playmain.h"
 #include "smLib3d/ModelIndex.h"
 #include "smLib3d/smType.h"
 
@@ -76,6 +75,13 @@ std::uint32_t FilterSignature(const smMODELINFO& model)
     return hash;
 }
 
+int FindItemByCategory(const char* category)
+{
+    for (int index = 0; index < MAX_ITEM; ++index)
+        if (lstrcmpi(category, sItem[index].LastCategory) == 0) return index;
+    return -1;
+}
+
 const std::array<std::uint16_t, ImportedWeaponCount>& WeaponIndices()
 {
     static const auto indices = [] {
@@ -93,7 +99,7 @@ const std::array<std::uint16_t, ImportedWeaponCount>& WeaponIndices()
                     // are not contiguous with sin25. Resolve the authored name.
                     char category[16];
                     std::snprintf(category, sizeof(category), "%s%02u", family.category, ordinal);
-                    const int runtimeIndex = Items::FindItemIndex(std::string_view(category));
+                    const int runtimeIndex = FindItemByCategory(category);
                     result[index++] = runtimeIndex < 0 ? UnavailableMotionItem :
                         static_cast<std::uint16_t>(runtimeIndex);
                 }
@@ -134,10 +140,10 @@ bool BindAnimationItems(const char* path, std::size_t fileSize, smMODELINFO& mod
 
 std::uint32_t AnimationWeaponCode(std::uint32_t equippedCode)
 {
-    const int index = Items::FindItemIndex(equippedCode);
+    const int index = GetSinItemNumFromCode(equippedCode);
     if (index < 0) return equippedCode;
     const auto& item = sItem[index];
-    const int modelIndex = Items::FindItemIndex(std::string_view(item.DorpItem));
+    const int modelIndex = FindItemByCategory(item.DorpItem);
     if (modelIndex >= 0)
     {
         const auto& model = sItem[modelIndex];

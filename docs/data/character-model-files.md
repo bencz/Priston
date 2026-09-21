@@ -104,7 +104,8 @@ The directory contains **2 664 files** on the client (2 201 on the server) cover
 
 ### Class Letter Codes
 
-The `szArmorNumFile` table in `src/game/actors/playmodel.h` maps the eight playable job codes to letter
+The `szArmorNumFile` table defined in `src/game/actors/ActorModelCatalog.cpp` and
+declared in `src/game/actors/playmodel.h` maps the eight playable class rows to letter
 prefixes used for all armor `.ini` / `.inx` filenames. `MAX_JOBNUM = 8`
 (`src/game/actors/playmodel.h` — actually declared in a build-time macro; confirmed from the 8-row table).
 
@@ -144,16 +145,36 @@ char/tmABCD/
     Cmd012.inx ← Magician, costume tier 12
 ```
 
-`ResolveArmorAppearance(CODE)` maps equipment identity to a runtime
-`ArmorAppearance`, independently of its generated catalogue index. Existing
-armor/robes/costumes use `szArmorNumFile[jobRow][legacySlot]` (defined in
-`src/game/actors/ActorModelCatalog.cpp`, declared in `playmodel.h`). DA126–DA129
-and DA301–DA304 instead name body asset numbers 025–032 explicitly, using
-`FormatArmorAsset` and the class prefix. Both paths produce a bare filename;
-the common path builder in `ActorAppearance.cpp` prepends `char\tmABCD\`.
-See [armor identities and appearance contracts](../gameplay/items.md#armor-identities-appearance-and-content-requirements)
-for the exact CODE/asset mappings, input bounds, local/remote callers and
-deployment requirements. Catalogue order must never determine the asset tier.
+The mapping from the player's current armor item to the correct `.ini` / `.inx` is the
+`szArmorNumFile[jobRow][armorIndex]` table (`src/game/actors/ActorModelCatalog.cpp`). Each entry is a bare
+filename string (no path); the engine prepends `char\tmABCD\` at load time.
+
+These are body-table slots, not positions in the item catalogue. The local
+equipment path derives a slot from the equipped CODE; the remote path receives
+a runtime `sItem` index and obtains the CODE first. Both use
+`(CODE & sinITEM_MASK3) >> 8` directly, including the reserved interval between
+`sin25` and `sin26`, then `ArmorJobNum` maps
+numeric actor `JOBCODE_*` values to the rows above. The `JOB_CODE_*` constants
+in the table are specialization bit masks, not those numeric actor job values.
+`ActorAppearance.cpp` selects the comic table for `0x1000 < SizeLevel <= 0x1002`.
+
+For Dragon Armor (DA122, `sinDA1 | sin22`), slot 22 in armor rows 0–5 selects
+`<prefix>022.ini` in both normal and comic tables. Priestess/Magician robe rows
+are independent. Do not derive all other filenames arithmetically from the item
+ordinal or shift neighbors when fixing one entry. See
+[catalogue and appearance contracts](../gameplay/items.md#catalogue-indices-and-equipped-appearance)
+for cache/refresh and request-acceptance behavior. A `.ini` lookup can load its
+existing `.inx` cache; absence of the text `.ini` alone is not a missing-model
+diagnosis.
+
+The table has 75 slots (`ARMOR_FILE_MAX = (sin58 >> 8) + 1`). New armor/robe
+ordinals `sin26`–`sin30`, `sin56`–`sin58` select descriptor numbers 025–032 in
+their respective class rows, at encoded slots 42–46 and 72–74. Existing costume
+descriptors retain their normal/comic mappings at slots 47–71. These are explicit
+table entries, not a rule for inferring future item filenames. The current
+Dragon/Phoenix mapping shares descriptor 022 and remains a known appearance
+ambiguity; descriptor 023 is already assigned to Frenzy, so shifting Phoenix
+there does not establish its correct visual identity.
 
 The `t` suffix on some `.inx` files (e.g. `A001t.inx`, `B003t.inx`) marks a **two-tone /
 alternate-texture variant** of the same armor mesh (used for dyed or upgraded equipment
@@ -260,9 +281,8 @@ char/tmABCD/
 
 At runtime, a player's visual model is assembled from three independent slots:
 
-1. **Body slot** — driven by the equipped armor item CODE through
-   `ResolveArmorAppearance`: either a class/costume table slot or an explicit
-   body asset number is used to obtain the `.ini` filename. That
+1. **Body slot** — driven by the equipped armor item CODE, converted to a body-table slot as described above.
+   `szArmorNumFile[jobRow][armorIndex]` (`src/game/actors/ActorModelCatalog.cpp`) supplies the `.ini` filename. That
    file (or its `.inx` cache) gives `szModelFile` (the body ASE/SMD path) and `szLinkFile` (the
    Bip link). `AddModelDecode()` in `src/app/config/fileread.cpp` parses the `.ini` and calls
    `smASE_MergeBone()` to merge the motion clips into the skeleton pattern.
@@ -506,23 +526,27 @@ smModelDecode(szModelName, &modelInfo)         ← src/app/config/fileread.cpp
 
 When a player equips armor, the client:
 
-1. Resolves the CODE through `ResolveArmorAppearance`, then selects the existing
-   class/costume table or formats the explicit body tier to get a `.ini`
-   filename (e.g. `"A005.ini"` or `"A032.ini"`). Local and remote actors share
-   this mapping; remote catalogue indices are validated before reading their CODE.
-2. Prepends `"char\\tmABCD\\"` and sets `PatLoading` before enqueueing the request.
+1. Converts the equipped CODE into a body-table slot, selects the class row via
+   `ArmorJobNum`, and looks up the normal or comic filename in
+   `src/game/actors/ActorModelCatalog.cpp` (e.g. `"A005.ini"`).
+2. Prepends `szArmorDirectory` (`"char\\tmABCD\\"`) and sets `PatLoading`.
 3. Calls `AddLoaderPattern(actor, szBodyFile, actor->smCharInfo.szModelName2)`
-   where `szModelName2` carries the secondary (face/head) model name. The queue
-   implementation is in `src/game/actors/ActorLoading.cpp`.
-4. The asynchronous loading path calls `smModelDecode()` for the body and head
-   descriptors. Valid INX caches may satisfy paths whose text files are absent.
-5. The weapon model is resolved from the item `DorpItem` code → path → `smASE_Read()`.
+   in `src/game/actors/ActorLoading.cpp`. This queues the body and existing head
+   together; it does not independently choose a new face or hair.
+4. `CreateLoaderThread()` currently executes `smLoaderThreadProc()` synchronously.
+   The loader calls `smPattern.LoadCharactor()` for the body; the model decoder
+   can satisfy a text descriptor path through its existing INX cache. An embedded
+   `szSubModelFile` takes precedence over the requested secondary head. Otherwise
+   it loads the supplied head, attaches both patterns and clears `PatLoading`.
+   The appearance setters report request acceptance, not the loader's result.
+5. Weapon attachment is a separate path: the item's `DorpItem` code resolves a
+   ground/equipment model path consumed by `smASE_Read()`.
 
 ### Summary Table
 
 | Entity type | Key → path function | Loader function | Primary files |
 |-------------|--------------------|-----------------|----|
-| Player body | CODE → `ResolveArmorAppearance` → class table or `FormatArmorAsset` → `char\tmABCD\<X###>.ini` → `.inx` | `smModelDecode()` / `AddModelDecode()` | `<X###>.inx`, `<body>.smd`, linked skeleton `.smb` |
+| Player body | CODE → body-table slot → normal/comic class row → `char\tmABCD\<X###>.ini` → `.inx` | `smModelDecode()` / `AddModelDecode()` | `<X###>.inx`, `<body>.smd`, linked skeleton `.smb` |
 | Player head | `szModel_*FaceName[face][hair]` → `char\tmABCD\<X##>.inf` | `smModelDecode()` | `<head>.smd`, `<head>.smb` |
 | Player skeleton | From `.ini` / `.inf` `szLinkFile` → `char\tmABCD\M#Bip.inx` | `smASE_ReadBone()` | `m#.smb`, `M#-motion#.smb` |
 | Monster | `*모양파일` in `.inf` → `char\monster\<Name>\<Name>.INI` → `.inx` | `smModelDecode()` | `<name>.inx`, `<name>.smd`, `<name>.smb` |

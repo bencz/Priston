@@ -18,8 +18,9 @@ Cross-links:
 
 | File | Role |
 |------|------|
-| `src/client/sinbaram/sinItem.h` | `sITEM`, `sITEMINFO`, `sITEM_CREATE`, `sITEM_SPECIAL`, `INVENTORY_POS_*` slot masks, `ITEM_CLASS_*`, item category macros (`sinWA1` … `sinGP2`) |
-| `src/client/sinbaram/sinItem.cpp` | `sItem[MAX_ITEM]` static item catalogue, `cITEM::ShowItemInfo()`, not-sell / not-drop / not-equip lists |
+| `src/game/items/sinItem.h`, `ItemTypes.h`, `ItemConstants.h` | Public facade, `sITEM`, `sITEMINFO`, `sITEM_CREATE`, `sITEM_SPECIAL`, `INVENTORY_POS_*` slot masks, `ITEM_CLASS_*`, item category macros (`sinWA1` … `sinGP2`) |
+| `src/game/items/ItemTable.cpp/.h`, `catalog/*.cpp/.h` | Shared mutable `sItem[MAX_ITEM]` catalogue, assembled once before configuration loading; category modules own immutable source records |
+| `src/game/items/sinItem.cpp`, `ItemController.h`, `tooltip/` | Item controller, privately owned tooltip state and `ShowItemInfo()` implementation; not-sell / not-drop / not-equip lists |
 | `src/client/sinbaram/sinInvenTory.h` | `cINVENTORY` class declaration, `sINVENTORY` slot struct, all constants |
 | `src/client/sinbaram/sinInvenTory.cpp` | 10 901-line implementation: `Init()`, `SetItemToChar()`, `CheckRequireItem()`, `CheckWeight()`, `AutoSetInvenItem()`, `LastSetInvenItem()`, `PickUpInvenItem()`, `ChangeInvenItem()`, `DeleteInvenItemToServer()`, `HackCharStateCheck()`, `CheckInvenItemForm()` / `ReFormInvenItem()`, potion helpers |
 | `src/shared/smPacket.h` | `smCHAR_INFO` struct (stat fields written by `SetItemToChar()`); all `smTRANSCODE_*` item packet codes; `TRANS_ITEMINFO`, `smTRANS_COMMAND_EX` |
@@ -195,6 +196,47 @@ When a two-hand weapon (`ITEM_CLASS_WEAPON_TWO = INVENTORY_POS_RHAND | INVENTORY
 - `PickUpTwoHandItem()` removes both the real and phantom slots when the player picks up the weapon.
 
 **Source:** `src/client/sinbaram/sinInvenTory.cpp`, `SetTwoHandItem()` at strings-line 5360, `PickUpTwoHandItem()` at strings-line 5418, `ClearTwoHandPosiAndItem()` at strings-line 5329.
+
+### Equipped models and town carry positions
+
+`sITEM.SetModelPosi` routes visible equipment through `sinSetCharItem()`:
+`INVENTORY_POS_ARMOR` selects a body descriptor, and the two hand flags call
+`smCHAR::SetTool()` in `game/actors/ActorEquipment.cpp`. Remote equipment
+updates call the same `SetTool()` using the shared catalogue index's CODE.
+Boots, gloves, bracelets, amulets, rings and sheltoms have `SetModelPosi == 0`
+and do not instantiate separately attached equipment models. Their inventory
+slot/stat effects are independent of that presentation routing.
+
+`SetPattern()` binds the skeleton's attachment nodes. `SetTool()` resolves the
+item's `DorpItem` model, sets the active hand/action CODE, and determines
+`dwItemSetting` for presentation in towns:
+
+| Value | Attachment used by the town render branch |
+| ---: | --- |
+| 0 | Keep the active hand attachment (`Bip weapon01` on the right; `Bip01 L Hand` on the left) |
+| 1 | `BackObjBip[0]`, named `Bip in01`, the generic stowed weapon attachment |
+| 2 | `BackObjBip[1]`, named `Bip in-cro`, for crossbows |
+| 3 | `BackObjBip[2]`, named `Bip in-bow`, for bows |
+
+The fallback is 1. All `sinWC1` claws select 0, independently of ordinal or
+catalogue position. For `sinWS1`, the catalogue's left-hand model attachment
+selects 3 and the right-hand attachment selects 2. The existing explicit lists
+in `character.cpp` are then applied in their original order, preserving the
+authored hand-held short-weapon exceptions and bow/crossbow overrides. The
+historical `*_Bow`/`*_Cross` variable names are opposite the actual skeleton
+node suffixes; the node names and `BackObjBip` indices above define the contract.
+Other weapon families retain their existing fallback and explicit exceptions;
+one-handedness alone does not imply that an item remains in the hand in town.
+
+`presentation/actors/ActorRender.cpp` uses the hand branch when
+`dwItemSetting == 0`, or when the actor has a valid non-village field and its
+motion is not `CHRMOTION_STATE_YAHOO`. Otherwise the active weapon is linked to
+`BackObjBip[dwItemSetting - 1]`. This affects attachment only, not CODE, stats,
+inventory slot occupancy or normal-attack animation eligibility. Shields use
+`Bip01 L Forearm` and do not replace the main action weapon. Orbitals retain the
+existing behavior of having no visible equipped tool (`PatTool` and its tool
+CODE are cleared); their stats remain governed by the inventory system. Neither
+an OpenItem stat nor an INX conversion supplies town carry placement.
 
 ### Bag Grid
 

@@ -1,0 +1,22 @@
+// Wiki: https://wiki.priston.com.br/index.php/Martelos
+// Price, weight and durability are provisional, copied from WH132 with user approval.
+*내구력	230 240
+*무게	130
+*가격	2000000
+*이름 "Verthex Hammer"
+*코드 "WH133"
+**특화랜덤 Knight Mechanician Pikeman Fighter
+*공격력	214 217 228 231
+*공격속도	8
+*명중력	305 314
+*크리티컬	23
+*블럭율	16 16
+*레벨	172
+*힘	210
+*정신력	0
+*재능	115
+**공격력	0 6
+**명중력	1 3
+**크리티컬	7
+**공격속도	1
+*연결파일 "name\WH133.zhoon"

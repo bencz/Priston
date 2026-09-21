@@ -2793,7 +2793,7 @@ int cTRADE::PickUpTradeItem(int x , int y , int PickUpFlag)
 					SelectTradeItemIndex = i+1;
 					TradeColorIndex = SELECT_ITEM_COLOR;
 					ItemKindFlag = 1;
-					sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+					cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 					cItem.ShowItemInfo(&sTrade.TradeItem[i] , 2);
 				}
 			}
@@ -2806,7 +2806,7 @@ int cTRADE::PickUpTradeItem(int x , int y , int PickUpFlag)
 				SelectTradeItemIndex = i+1;
 				TradeColorIndex = SELECT_ITEM_COLOR;
 				ItemKindFlag = 2;
-				sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+				cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 				sTradeRecv.TradeItem[i].y -= T_REVISION_Y;
 				cItem.ShowItemInfo(&sTradeRecv.TradeItem[i] , 2);
 				sTradeRecv.TradeItem[i].y += T_REVISION_Y;
@@ -3336,7 +3336,7 @@ int cWAREHOUSE::PickUpWareHouseItem(int x , int y , int PickUpFlag)
 				else{
 					SelectTradeItemIndex = i+1;
 					TradeColorIndex = SELECT_ITEM_COLOR;
-					sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+					cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 					cItem.ShowItemInfo(&sWareHouse.WareHouseItem[i] , 2);
 				}
 			}
@@ -4243,7 +4243,7 @@ int cCRAFTITEM::PickUpCraftItem(int x , int y , int PickUpFlag,int Kind)
 					else{
 						SelectTradeItemIndex = i+1;
 						TradeColorIndex = SELECT_ITEM_COLOR;
-						sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+						cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 						cItem.ShowItemInfo(&sCraftItem.CraftItem[i] , 2);
 					}
 				}
@@ -4309,7 +4309,7 @@ int cCRAFTITEM::PickUpCraftItem(int x , int y , int PickUpFlag,int Kind)
 					else{
 						SelectTradeItemIndex = i+1;
 						TradeColorIndex = SELECT_ITEM_COLOR;
-						sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+						cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 						cItem.ShowItemInfo(&sAgingItem.AgingItem[i] , 2);
 					}
 				}
@@ -6973,7 +6973,7 @@ int cMIXTURERESET::PickUpMixtureResetItem(int x, int y, int PickUpFlag, int Kind
 					{
 						SelectTradeItemIndex = i+1;
 						TradeColorIndex = SELECT_ITEM_COLOR;
-						sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+						cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 						cItem.ShowItemInfo( &sMixtureResetItem.MixtureResetItem[i], 2 );
 					}
 				}
@@ -7598,7 +7598,7 @@ int CSmeltingItem::PickUpSmeltingItem(int x , int y , int PickUpFlag,int Kind)
 					{
 						SelectTradeItemIndex = i+1;
 						TradeColorIndex = SELECT_ITEM_COLOR;
-						sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+						cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 						cItem.ShowItemInfo(&S_smeltingItem.SmeltingItem[i] , 2);
 					}
 				}
@@ -8213,7 +8213,7 @@ int CManufacture::PickUpManufactureItem( int x, int y, int PickUpFlag )
 				{
 					SelectTradeItemIndex = i+1;
 					TradeColorIndex = SELECT_ITEM_COLOR;
-					sinShowItemInfoFlag = 1; //아이템의 정보를 보여준다 
+					cItem.SetTooltipDisplay(1); //아이템의 정보를 보여준다 
 					cItem.ShowItemInfo(&g_sManufactureItem.ManufactureItem[i] , 2);
 				}
 			}
