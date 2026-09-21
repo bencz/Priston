@@ -1,6 +1,9 @@
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
 #include <climits>
+#include <memory>
+#include <string>
+#include <vector>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
 #define _WIN32_WINDOWS  0x0403
 
@@ -721,7 +724,6 @@ smSTAGE3D	*lpsmStage[STAGE_MAX];
 DWORD		dwPlayServTime = 0;
 DWORD		dwOffsetTime = 0;
 
-#define	CHR_MONSTER_MAX		400
 #define	DEF_ITEM_MAX		1000 // 장별
 
 //다시 시작하는 카운터 ( 슬립 모드 대기시 )
@@ -811,8 +813,8 @@ static CHATBUFF ChatBuff[CHATBUFF_MAX];
 sDEF_ITEMINFO	DefaultItems[DEF_ITEM_MAX];
 */
 
-smCHAR_INFO			*chrMonsterList;		//[CHR_MONSTER_MAX];
-smCHAR_MONSTER_INFO	*chrMonInfoList;		//[CHR_MONSTER_MAX];
+smCHAR_INFO			*chrMonsterList;		// Owned until Server_RemoveMemory; allocated by InitMonster.
+smCHAR_MONSTER_INFO	*chrMonInfoList;		// Owned until Server_RemoveMemory; allocated by InitMonster.
 rsPLAYINFO	*rsPlayInfo;				//[CONNECTMAX];
 static CHATBUFF *ChatBuff;					//[CHATBUFF_MAX];
 sDEF_ITEMINFO	*DefaultItems;				//[DEF_ITEM_MAX];
@@ -1368,8 +1370,6 @@ extern int	Server_LimitVersion;				//서버 입장 제한 버전
 //서버관련 메모리 확보
 int Server_AllocMemory()
 {
-	chrMonsterList	=	new	smCHAR_INFO[CHR_MONSTER_MAX];
-	chrMonInfoList	=	new	smCHAR_MONSTER_INFO[CHR_MONSTER_MAX];
 	rsPlayInfo		=	new	rsPLAYINFO[CONNECTMAX];
 	ChatBuff		=	new	CHATBUFF[CHATBUFF_MAX];
 	DefaultItems	=	new	sDEF_ITEMINFO[DEF_ITEM_MAX];
@@ -1398,6 +1398,9 @@ int Server_RemoveMemory()
 	delete[] rsPlayInfo;
 	delete[] chrMonInfoList;
 	delete[] chrMonsterList;
+	chrMonInfoList = nullptr;
+	chrMonsterList = nullptr;
+	chrMonsterCnt = 0;
 
 	return TRUE;
 }
@@ -1574,50 +1577,52 @@ int rsLogOut( rsPLAYINFO *lpPlayInfo )
 //몬스터 그룹 초기화
 int InitMonster()
 {
-
-	HANDLE hFindHandle;
-	WIN32_FIND_DATA	fd;
-	char	szFindPath[64];
-	char	szFilePath[64];
-
-	chrMonsterCnt = 0;
-
-	ZeroMemory( chrMonsterList , sizeof(smCHAR_INFO)*CHR_MONSTER_MAX );
-	ZeroMemory( chrMonInfoList , sizeof(smCHAR_MONSTER_INFO)*CHR_MONSTER_MAX );
-
-	lstrcpy( szFindPath , MonsterPath );
-	lstrcat( szFindPath , "*.inf" );
-
-	hFindHandle = FindFirstFile( szFindPath , &fd );
-	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-		while(1) {
-			lstrcpy( szFilePath , MonsterPath );
-			lstrcat( szFilePath, fd.cFileName );
-
-			if ( smCharDecode( szFilePath , &chrMonsterList[chrMonsterCnt] , &chrMonInfoList[chrMonsterCnt] , 0 ) ) {
-
-			//고속 비교용 코드 구함
-			chrMonInfoList[chrMonsterCnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[chrMonsterCnt].szName );
-
-			//테스트 서버 경험치 4배
-			if ( rsServerConfig.TestSeverMode ) {
-				chrMonsterList[chrMonsterCnt].Exp *= 4;
-				chrMonInfoList[chrMonsterCnt].GetExp *= 4;
-			}
-
-			ReformCharForm( &chrMonsterList[chrMonsterCnt] );			//캐릭터 정보 인증 받기
-
-				chrMonsterCnt++;
-			}
-			//다음 파일 찾음
-			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-			if ( chrMonsterCnt>=CHR_MONSTER_MAX ) break;
-		}
-	}
-	FindClose( hFindHandle );
-
-	//smCharDecode( "char\\monster\\나쁜꼬마.inf" , &chrMonsterList[0] , 0 );
-
+    // Definitions are linked by pointer into spawn/crystal tables below. Allocate
+    // once for the complete file set, before decoding; never grow live storage.
+    if (chrMonsterList || chrMonInfoList) return FALSE;
+    chrMonsterCnt = 0;
+    std::vector<std::string> files;
+    WIN32_FIND_DATA fd;
+    const std::string search = std::string(MonsterPath) + "*.inf";
+    HANDLE handle = FindFirstFile(search.c_str(), &fd);
+    if (handle == INVALID_HANDLE_VALUE) return FALSE;
+    {
+        struct CloseFind
+        {
+            HANDLE handle;
+            ~CloseFind() { FindClose(handle); }
+        } close{handle};
+        do
+        {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+                files.emplace_back(std::string(MonsterPath) + fd.cFileName);
+        } while (FindNextFile(handle, &fd));
+    }
+    if (files.empty() || files.size() > INT_MAX) return FALSE;
+    auto characters = std::make_unique<smCHAR_INFO[]>(files.size());
+    auto monsters = std::make_unique<smCHAR_MONSTER_INFO[]>(files.size());
+    for (auto& file : files)
+    {
+        // smCharDecode's source-path buffer is 64 bytes, including the NUL.
+        if (file.size() >= 64 ||
+            !smCharDecode(file.data(), &characters[chrMonsterCnt], &monsters[chrMonsterCnt], 0))
+        {
+            Utils_Log(LOG_DEBUG, "Monster definition cannot load: %s", file.c_str());
+            continue;
+        }
+        auto& character = characters[chrMonsterCnt];
+        auto& monster = monsters[chrMonsterCnt];
+        monster.dwAutoCharCode = GetSpeedSum(character.szName);
+        if (rsServerConfig.TestSeverMode)
+        {
+            character.Exp *= 4;
+            monster.GetExp *= 4;
+        }
+        ReformCharForm(&character);
+        ++chrMonsterCnt;
+    }
+    chrMonsterList = characters.release();
+    chrMonInfoList = monsters.release();
 	int cnt,cnt2;
 
 

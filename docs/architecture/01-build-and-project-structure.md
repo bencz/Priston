@@ -38,7 +38,7 @@ instructions**. The authoritative build inputs are:
 | PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
 | PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
 | BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
-| PRISTON_BUILD_GAMEPLAY_TESTS | OFF | Optional full-client gameplay regression host |
+| PRISTON_BUILD_GAMEPLAY_TESTS | OFF | Optional gameplay regression hosts; requires the client target, and adds a server-role host when the server target is enabled |
 
 Turning off the client does not remove all graphics/media dependencies:
 PristonEngine is still defined, both roles share source lists, and the server
@@ -89,6 +89,19 @@ The client and engine use PRISTON_RENDER_OPENGL=1 or PRISTON_RENDER_D3D11=1.
 MSVC forces platform/windows/LegacyHeaders.h into game sources. Non-Windows
 game targets add platform/win32_compat and force-include windows.h. SDL_MAIN_HANDLED
 is set explicitly rather than delegating game entry points to SDL's main wrapper.
+
+With `BUILD_TESTING` and `PRISTON_BUILD_GAMEPLAY_TESTS`,
+`PristonCompanionSkillTests` links the client gameplay controllers with a console
+entry point. When `PristonServer` is enabled, `PristonServerItemUseTests` links
+the actual `_W_SERVER` source branches, role definitions and selected database
+dependencies, also with a console entry point. It does not start a listening
+server or connect a client. The `server-item-use` CTest runs from `bin/Server`
+and requires the installed monster/OpenItem definitions, monster models and
+`Field/forest/fore-3.smd`. The `armor-content` test runs from `bin/Client` and
+uses the installed body/head/drop assets plus the sibling server's OpenItem
+definitions. These are content-dependent integration tests, not asset-free
+unit tests. Both host executables are emitted under the build tree's `tests`
+directory, independently of the production executable locations.
 
 ### Dependency discovery and platform differences
 

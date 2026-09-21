@@ -53,3 +53,26 @@ set_tests_properties(morion-fields PROPERTIES
 add_test(NAME armor-content COMMAND PristonCompanionSkillTests --armor-content)
 set_tests_properties(armor-content PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)
+
+# Exercise the server-only spawn/authentication branches, not their client stubs.
+if(TARGET PristonServer)
+    priston_add_game_executable(PristonServerItemUseTests Server)
+    get_target_property(server_libraries PristonServer LINK_LIBRARIES)
+    get_target_property(server_definitions PristonServer COMPILE_DEFINITIONS)
+    target_link_libraries(PristonServerItemUseTests PRIVATE ${server_libraries})
+    target_compile_definitions(PristonServerItemUseTests PRIVATE ${server_definitions})
+    target_sources(PristonServerItemUseTests PRIVATE
+        "${PROJECT_SOURCE_DIR}/tests/ServerItemUseTests.cpp"
+        "${PROJECT_SOURCE_DIR}/src/Server/gameSQL.cpp"
+        "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
+    if(WIN32)
+        target_sources(PristonServerItemUseTests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/windows/Capture.cpp")
+    else()
+        target_sources(PristonServerItemUseTests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/sdl/Capture.cpp")
+    endif()
+    set_target_properties(PristonServerItemUseTests PROPERTIES
+        WIN32_EXECUTABLE FALSE RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
+    add_test(NAME server-item-use COMMAND PristonServerItemUseTests)
+    set_tests_properties(server-item-use PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 180)
+endif()

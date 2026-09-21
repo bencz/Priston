@@ -68,7 +68,7 @@ endif()
 
 include(cmake/RuntimeDirectories.cmake)
 include(CTest)
-option(PRISTON_BUILD_GAMEPLAY_TESTS "Build full-client gameplay regression host" OFF)
+option(PRISTON_BUILD_GAMEPLAY_TESTS "Build client/server gameplay regression hosts" OFF)
 add_subdirectory(src)
 if(BUILD_TESTING AND NOT WIN32)
     add_executable(PristonChatTextLayoutTests tests/ChatTextLayoutTests.cpp)

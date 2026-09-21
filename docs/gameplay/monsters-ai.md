@@ -279,18 +279,34 @@ Parsed by `DecodeOpenMonster()` in `src/shared/fileread.cpp:5382`. One `.spm` fi
 
 ### Server startup
 
-`InitMonster()` in `src/server/OnSever.cpp:1585`:
+`InitMonster()` in `src/Server/OnSever.cpp`:
 
-1. Zeroes `chrMonsterList[CHR_MONSTER_MAX]` and `chrMonInfoList[CHR_MONSTER_MAX]`.
-2. Iterates all `*.inf` files under `MonsterPath` (typically `GameServer/Monster/`) using `FindFirstFile`/`FindNextFile`.
-3. For each file, calls `smCharDecode(szFilePath, &chrMonsterList[n], &chrMonInfoList[n], 0)`.
+1. Enumerates all non-directory `*.inf` entries under `MonsterPath` (typically `GameServer/Monster/`) using `FindFirstFile`/`FindNextFile`, preserving enumeration order.
+2. Allocates one zero-initialized `smCHAR_INFO[]` and one `smCHAR_MONSTER_INFO[]`, each sized to the complete enumerated file set. The arrays do not grow or move during decoding or after their addresses are published.
+3. For each file, calls `smCharDecode` with the corresponding entries in the temporary character/monster arrays. After decoding finishes, these arrays are published as `chrMonsterList` and `chrMonInfoList`; the following steps describe entries by those global names.
 4. Sets `chrMonInfoList[n].dwAutoCharCode = GetSpeedSum(szName)` for fast name lookup.
 5. In test-server mode (`rsServerConfig.TestSeverMode`), multiplies `Exp` and `GetExp` by 4.
 6. Calls `ReformCharForm(&chrMonsterList[n])` (`src/shared/playsub.cpp:4321`) to compute and store an integrity hash of the monster's stat block. The function calls `GetRefromCharState(lpCharInfo, 10)` (`playsub.cpp:4053`), which XORs together the bytes of key fields (Level, Strength, Spirit, Talent, Dexterity, Health, Accuracy, Attack_Rating, Attack_Damage[2], Attack_Speed, Shooting_Range, Critical_Hit, Defence, Chance_Block, Absorption, Move_Speed, Sight, Weight[2], Resistance[8], Attack_Resistance[8], Life[2], Mana[2], Stamina[2], Exp, Next_Exp, Money, StatePoint) using a `Key`-seeded rolling accumulator, then stores the result in `smCHAR_INFO::RefomCode`. The companion `CheckCharForm()` recomputes the hash and compares — a mismatch triggers `SendSetHackUser(81)` and disconnects the client.
-7. Increments `chrMonsterCnt`; stops when `chrMonsterCnt >= CHR_MONSTER_MAX = 400`.
+7. Increments `chrMonsterCnt` for each decoded definition; there is no fixed 400-definition cutoff. Unreadable definitions are logged and skipped without stopping the remaining enumeration. A source path that cannot fit the decoder's 64-byte buffer, including its NUL terminator, is also logged and skipped.
 8. After loading all files, runs `rsInitHardCoreEvent()` then scans `chrMonsterList[]` to link special-purpose monsters (crystals, billing monsters, event NPCs, skill monsters) by name.
 
-Global arrays: `chrMonsterList[400]` and `chrMonInfoList[400]` (confirmed at `OnSever.cpp:795–796`; on server build these are allocated dynamically at `OnSever.cpp:1369–1370`).
+The global pointers `chrMonsterList` and `chrMonInfoList` own the arrays until
+`Server_RemoveMemory()` releases them. Only `[0, chrMonsterCnt)` contains loaded
+definitions. Each character's `lpMonInfo` points to the matching entry in the
+second array; crystal, skill and field tables retain pointers into this storage.
+`InitMonster()` is a startup operation, not a hot-reload API: it rejects calls
+while the arrays are already allocated. An empty/unavailable enumeration or a
+file count beyond `INT_MAX` returns `FALSE`; allocation failure follows the
+normal throwing allocation policy. Startup also rejects a zero loaded count.
+
+This definition count is independent of `AUTOPLAYER_MAX` (concurrent actors)
+and `STG_MONSTER_MAX` (per-field actors). Increasing the installed definition
+set must not silently leave crystal/skill names unresolved. Crystal association
+uses the definition's internal name before `ConvertMonsterNames()` substitutes
+the localized display name. When the required definition is absent,
+`OpenMonsterFromCristal()` returns `FALSE`; the existing `THROWITEM` handler can
+then process the request as an ordinary ground drop. See the
+[item-use packet contract](../networking/packets-items-trade.md).
 
 ### Field startup
 
@@ -607,7 +623,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 | `fONE` | `256` | Fixed-point scale factor (1 world unit = 256 engine units) |
 | `FLOATNS` | `8` | Right-shift to convert fixed-point to integer (`>> 8 == / 256`) |
 | `AUTOPLAYER_MAX` | `2048` | Maximum concurrent monsters + NPCs across all fields (`OnSever.cpp:685`) |
-| `CHR_MONSTER_MAX` | `400` | Maximum monster type definitions loaded from `.inf` files (`OnSever.cpp:712`) |
+| `chrMonsterCnt` | Runtime count | Successfully decoded monster type definitions; storage is sized to the startup file enumeration, not a fixed definition limit |
 | `STG_MONSTER_MAX` | `256` | Maximum monsters per field (`STG_AREA::lpCharMonster[]`) (`onserver.h:125`) |
 | `REOPEN_COUNT_NUM` | `256` | Tick countdown before an off-screen inactive monster is removed (`OnSever.cpp:716`) |
 | `DIST_TRANSLEVEL_LOW` | `0x320000` | Monster targeting scan radius limit and leash-break threshold. Confirmed: `#define DIST_TRANSLEVEL_LOW 0x320000` at `src/shared/character.h:28` with comment `((64*20)^2)*2`. |
