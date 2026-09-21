@@ -3,6 +3,8 @@
 #include "app/playmain.h"
 #include "app/config/fileread.h"
 #include "game/skills/AnimationSkillCatalog.h"
+#include "game/actors/AnimationItems.h"
+#include "game/items/ItemCatalog.h"
 #include "smLib3d/ModelIndex.h"
 
 #include <algorithm>
@@ -50,7 +52,8 @@ int RunAnimationSkillTests()
     actor->OnStageField = -1;
     GameMode = 0;
     unsigned selected = 0;
-    for (int catalog = 1; catalog <= 7; ++catalog)
+    unsigned normalAttacks = 0;
+    for (int catalog = 1; catalog <= 8; ++catalog)
     {
         char path[64];
         std::snprintf(path, sizeof(path), "char/tmABCD/M%d%s.inx", catalog, catalog == 6 ? "bip" : "Bip");
@@ -58,6 +61,8 @@ int RunAnimationSkillTests()
         auto model = std::make_unique<smMODELINFO>();
         const auto bytes = std::filesystem::file_size(path);
         Require(Priston::ModelIndex::Read(path, bytes, *raw), "Cannot read shipped player INX");
+        auto bound = std::make_unique<smMODELINFO>(*raw);
+        Require(BindAnimationItems(path, bytes, *bound), "Cannot bind shipped player weapon filters");
         std::replace(std::begin(path), std::end(path), '/', '\\');
         Require(smModelDecode(path, model.get()), "Cannot decode shipped player INX");
         Require(!NormalizeImportedAnimationSkills(path, bytes, *model), "Import conversion is not idempotent");
@@ -69,11 +74,119 @@ int RunAnimationSkillTests()
             Require(std::equal(std::begin(before.EventFrame), std::end(before.EventFrame), std::begin(after.EventFrame)), "Conversion changed skill event timing");
             Require(before.MotionFrame == after.MotionFrame && before.dwJobCodeBit == after.dwJobCodeBit &&
                     before.ItemCodeCount == after.ItemCodeCount && before.MapPosition == after.MapPosition &&
-                    std::equal(std::begin(before.ItemCodeList), std::end(before.ItemCodeList), std::begin(after.ItemCodeList)), "Conversion changed animation eligibility");
-            for (auto index : after.SkillCodeList)
-                Require(index < SkillDataCodeCount, "Imported skill escaped the runtime table");
+                    std::equal(std::begin(bound->MotionInfo[i].ItemCodeList), std::end(bound->MotionInfo[i].ItemCodeList), std::begin(after.ItemCodeList)), "Decoder did not publish bound animation eligibility");
+            for (int j = 0; j < after.ItemCodeCount; ++j)
+                Require(after.ItemCodeList[j] == UnarmedMotionItem ||
+                    after.ItemCodeList[j] == UnavailableMotionItem ||
+                    (after.ItemCodeList[j] < MAX_ITEM && sItem[after.ItemCodeList[j]].CODE),
+                    "Weapon reference escaped the runtime catalogue");
+            if (catalog <= 7)
+                for (auto index : after.SkillCodeList)
+                    Require(index < SkillDataCodeCount, "Imported skill escaped the runtime table");
         }
         actor->smMotionInfo = model.get();
+        if (catalog == 1)
+        {
+            actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
+            actor->AttackSkil = 0;
+            for (std::size_t index = 0; index < Priston::Items::ItemCatalogCount(); ++index)
+            {
+                const auto code = sItem[index].CODE;
+                if ((code & sinITEM_MASK1) != sinITEM_WEAPON) continue;
+                actor->dwActionItemCode = code;
+                for (int variation = 0; variation < 16; ++variation)
+                {
+                    Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0,
+                        "Registered weapon has no Mechanician normal attack");
+                    const auto& attack = *actor->MotionInfo;
+                    const int expectedItem = Priston::Items::FindItemIndex(AnimationWeaponCode(code));
+                    const bool compatible = std::any_of(attack.ItemCodeList,
+                        attack.ItemCodeList + attack.ItemCodeCount, [&](unsigned reference) {
+                            return reference < MAX_ITEM && sItem[reference].CODE &&
+                                (sItem[reference].CODE & sinITEM_MASK2) == (code & sinITEM_MASK2) &&
+                                sItem[reference].Class == sItem[expectedItem].Class &&
+                                sItem[reference].WeaponClass == sItem[expectedItem].WeaponClass;
+                        });
+                    Require(compatible, "Normal attack crossed weapon family or handedness");
+                    ++normalAttacks;
+                    if ((code & sinITEM_MASK2) == sinWC1)
+                    {
+                        const int expected = code == (sinWC1 | sin05) || code == (sinWC1 | sin08) ? 65 : 64;
+                        if (actor->action != expected)
+                            std::cerr << sItem[index].LastCategory << " motion=" << actor->action << " expected=" << expected << '\n';
+                        Require(actor->action == expected, "Claw selected another weapon's normal attack");
+                    }
+                }
+            }
+            auto altered = std::make_unique<smMODELINFO>(*raw);
+            ++altered->MotionInfo[64].ItemCodeList[0];
+            auto snapshot = std::make_unique<smMODELINFO>(*altered);
+            Require(!BindAnimationItems(path, bytes, *altered) &&
+                std::memcmp(altered.get(), snapshot.get(), sizeof(smMODELINFO)) == 0,
+                "Unknown player filter layout was silently rebound");
+            Require(BindAnimationItems("monster.inx", bytes, *altered) &&
+                std::memcmp(altered.get(), snapshot.get(), sizeof(smMODELINFO)) == 0,
+                "Unrelated model was rebound");
+            altered->MotionCount = MOTION_INFO_MAX + 1;
+            Require(!BindAnimationItems(path, bytes, *altered), "Oversized motion array accepted");
+            *altered = *raw;
+            altered->MotionInfo[64].ItemCodeCount = MOTION_TOOL_MAX + 1;
+            Require(!BindAnimationItems(path, bytes, *altered), "Oversized weapon list accepted");
+            altered->MotionInfo[64].ItemCodeCount = -2;
+            Require(!BindAnimationItems(path, bytes, *altered), "Invalid negative weapon count accepted");
+            actor->dwActionItemCode = 0;
+            struct ReferenceCase { unsigned reference; const char* category; };
+            const ReferenceCase references[] = {
+                {15, "WC101"}, {17, "WC103"}, {19, "WC105"}, {22, "WC108"},
+                {145, "WC116"}, {153, "WC124"}, {160, "WH117"}, {169, "WH126"},
+                {176, "WM117"}, {185, "WM126"}, {208, "WS118"}, {224, "WS219"},
+                {233, "WS228"}, {242, "WT117"},
+            };
+            for (const auto& reference : references)
+            {
+                const int expectedItem = Priston::Items::FindItemIndex(reference.category);
+                Require(expectedItem >= 0, "Reference test item is not registered");
+                bool found = false;
+                for (unsigned i = 0; i < raw->MotionCount; ++i)
+                    for (int j = 0; j < raw->MotionInfo[i].ItemCodeCount; ++j)
+                        if (raw->MotionInfo[i].ItemCodeList[j] == reference.reference)
+                        {
+                            found = true;
+                            Require(model->MotionInfo[i].ItemCodeList[j] == expectedItem,
+                                "Imported reference resolved to the wrong registered item");
+                        }
+                Require(found, "Reference test is not exercised by the asset");
+            }
+        }
+        struct WeaponClassCase { int catalog, job; DWORD code; };
+        const WeaponClassCase equipped[] = {
+            {1, JOBCODE_FIGHTER, sinWA1 | sin01},
+            {1, JOBCODE_MECHANICIAN, sinWC1 | sin03},
+            {1, JOBCODE_KNIGHT, sinWS2 | sin01},
+            {2, JOBCODE_ARCHER, sinWS1 | sin01},
+            {2, JOBCODE_ATALANTA, sinWT1 | sin01},
+            {4, JOBCODE_PIKEMAN, sinWP1 | sin04},
+            {3, JOBCODE_MAGICIAN, sinWM1 | sin01},
+            {5, JOBCODE_PRIESTESS, sinWM1 | sin04},
+        };
+        for (const auto& weapon : equipped)
+        {
+            if (weapon.catalog != catalog) continue;
+            actor->smCharInfo.JOB_CODE = weapon.job;
+            actor->AttackSkil = 0;
+            actor->dwActionItemCode = weapon.code;
+            for (int repeat = 0; repeat < 32; ++repeat)
+            {
+                Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0,
+                    "Supported class has no equipped normal attack");
+                const auto& motion = *actor->MotionInfo;
+                const int item = Priston::Items::FindItemIndex(weapon.code);
+                Require(std::find(motion.ItemCodeList, motion.ItemCodeList + motion.ItemCodeCount, item) !=
+                    motion.ItemCodeList + motion.ItemCodeCount, "Normal attack did not match the equipped weapon");
+                ++normalAttacks;
+            }
+        }
+        actor->dwActionItemCode = 0;
         for (const auto& skill : cases)
         {
             if (skill.catalog != catalog) continue;
@@ -109,6 +222,23 @@ int RunAnimationSkillTests()
             "Secondary model selected an unrelated skill animation");
     actor->AttackSkil = SKILL_PLAY_METAL_GOLEM | (1 << 8);
     Require(!actor->SetMotionFromCode(CHRMOTION_STATE_SKILL), "Missing skill selected a random secondary animation");
+    actor->AnimDispMode = 0;
+    primary->MotionCount = 2;
+    primary->MotionInfo[0].State = primary->MotionInfo[1].State = CHRMOTION_STATE_ATTACK;
+    primary->MotionInfo[0].ItemCodeCount = primary->MotionInfo[1].ItemCodeCount = 1;
+    primary->MotionInfo[0].ItemCodeList[0] = 255; // Valid word index, not the byte-format sentinel.
+    primary->MotionInfo[1].ItemCodeList[0] = UnarmedMotionItem;
+    actor->dwActionItemCode = 0;
+    actor->AttackSkil = 0;
+    Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0 && actor->action == 1,
+        "16-bit reference 255 was treated as unarmed");
+    primary->MotionInfo[0].ItemCodeList[0] = UnavailableMotionItem;
+    actor->dwActionItemCode = sinWC1 | sin03;
+    Require(!actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK),
+        "Missing equipped filter selected an unarmed or arbitrary attack");
+    primary->MotionInfo[0].ItemCodeCount = 0;
+    Require(actor->SetMotionFromCode(CHRMOTION_STATE_ATTACK) > 0 && actor->action == 0,
+        "Unfiltered actor attack was rejected");
     actor->smMotionInfo = actor->smMotionInfo2 = nullptr;
     Require(actor->FindMotionCountFromCode(CHRMOTION_STATE_WALK) == 0, "Missing NPC animation table was dereferenced");
     actor->lpDinaPattern2 = nullptr;
@@ -134,6 +264,7 @@ int RunAnimationSkillTests()
     Require(NormalizeImportedAnimationSkills("CHAR\\tmABCD\\M1BIP.INX", Priston::ModelIndex::LegacyFileSize104, *legacy), "Known imported catalog was not recognized");
     Require(legacy->MotionInfo[1].SkillCodeList[0] == 11 && legacy->MotionInfo[1].SkillCodeList[1] == 14 &&
             legacy->MotionInfo[1].SkillCodeList[2] == 0, "Unsupported entries hid a supported skill");
-    std::cout << selected << " skill selections across eight classes passed; seven catalogs bounded.\n";
+    std::cout << normalAttacks << " equipped normal attacks and " << selected
+        << " skill selections across eight supported classes passed; eight weapon catalogs bounded.\n";
     return 0;
 }

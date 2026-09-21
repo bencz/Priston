@@ -1,3 +1,4 @@
+#include "game/actors/AnimationItems.h"
 #include "game/items/ItemCatalog.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
@@ -1023,6 +1024,8 @@ int smModelDecode( char *iniFile , smMODELINFO *Info )
 			{
 				if( Priston::ModelIndex::Read(lpFile, dwFileLen, smModelInfo) )
 				{
+					if (!Priston::Game::BindAnimationItems(lpFile, dwFileLen, smModelInfo))
+						return FALSE;
 					Priston::Game::NormalizeImportedAnimationSkills(lpFile, dwFileLen, smModelInfo);
 					DWORD dwCode = GetSpeedSum( lpFile );
 					if( ModelKeyWordDecode( dwCode, &smModelInfo ) == FALSE )

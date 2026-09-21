@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <limits>
 #include <memory>
 
 namespace Priston::ModelIndex
@@ -158,6 +159,12 @@ void CopyMotion(smMOTIONINFO& destination,
     std::copy(std::begin(source.ItemCodeList),
               std::end(source.ItemCodeList),
               std::begin(destination.ItemCodeList));
+    // Only the byte layout uses 255 for unarmed. In a word layout 255 is
+    // an ordinary item index; normalize the byte sentinel while widening.
+    if constexpr (sizeof(ItemCode) == 1)
+        for (auto& item : destination.ItemCodeList)
+            if (item == std::numeric_limits<ItemCode>::max())
+                item = std::numeric_limits<std::uint16_t>::max();
     destination.dwJobCodeBit = source.dwJobCodeBit;
     std::copy(std::begin(source.SkillCodeList),
               std::end(source.SkillCodeList),

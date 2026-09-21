@@ -1,3 +1,4 @@
+#include "game/actors/AnimationItems.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
@@ -247,7 +248,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	FindCnt2 = 0;
 	MotionSelectFrame = 0;
 
-	dwActItemCode = dwActionItemCode;
+	dwActItemCode = Priston::Game::AnimationWeaponCode(dwActionItemCode);
 
 	if (OnStageField >= 0) {
 		if (StageField[OnStageField]->State == FIELD_STATE_VILLAGE) {
@@ -335,7 +336,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 			else {
 				for (cnt2 = 0; cnt2<itcnt; cnt2++) {
 					dwFindCode = lpMotionInfo->MotionInfo[FoundNum[cnt]].ItemCodeList[cnt2];
-					if (dwFindCode == 0xFF || dwFindCode == 0xFFFF) {
+					if (dwFindCode == Priston::Game::UnarmedMotionItem) {
 						FoundNum2[FindCnt2++] = FoundNum[cnt];
 						break;
 					}
@@ -367,22 +368,23 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 		}
 	}
 
-	// Never draw a random attack for an unrelated weapon. Prefer the
-	// unarmed motion when no equipped-item animation exists.
-	if (FindCnt2 == 0) {
+	// Equipped normal attacks must match a weapon filter; do not turn an
+	// unresolved weapon into a punch or an arbitrary first attack.
+	const bool equippedAttack = MotionCode == CHRMOTION_STATE_ATTACK && dwActItemCode != 0;
+	if (FindCnt2 == 0 && !equippedAttack) {
 		for (cnt = 0; cnt < FindCnt; cnt++) {
 			const smMOTIONINFO &motion = lpMotionInfo->MotionInfo[FoundNum[cnt]];
 			if (motion.ItemCodeCount <= 0 || motion.ItemCodeCount > MOTION_TOOL_MAX)
 				continue;
 			for (cnt2 = 0; cnt2 < motion.ItemCodeCount; cnt2++) {
-				if (motion.ItemCodeList[cnt2] == 0xFF || motion.ItemCodeList[cnt2] == 0xFFFF) {
+				if (motion.ItemCodeList[cnt2] == Priston::Game::UnarmedMotionItem) {
 					FoundNum2[FindCnt2++] = FoundNum[cnt];
 					break;
 				}
 			}
 		}
 	}
-	if (FindCnt2 == 0 && FindCnt > 0)
+	if (FindCnt2 == 0 && FindCnt > 0 && !equippedAttack)
 		FoundNum2[FindCnt2++] = FoundNum[0];
 	if (FindCnt2 == 0)
 		return FALSE;

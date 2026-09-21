@@ -109,11 +109,11 @@ record below is converted field by field.
 | +12 | 4 | `MotionKeyWord_2` | `DWORD` | XOR obfuscation key for `EndFrame`. |
 | +16 | 4 | `EndFrame` | `DWORD` | Last animation frame index (obfuscated on disk). Note: for `CHRMOTION_STATE_DEAD` entries the engine subtracts 8 from `EndFrame` at parse time (`fileread.cpp`). |
 | +20 | 16 | `EventFrame[4]` | `DWORD[4]` | Up to four in-animation event trigger points, in units of `(frame - StartFrame) * 160`. Zero = unused. |
-| +36 | 4 | `ItemCodeCount` | `int` | Number of valid entries in `ItemCodeList[]`. `-1` means "applies to all items". `0` with no list = no weapon filter. |
-| +40 | 52 | `ItemCodeList[52]` | `BYTE[52]` | Item category codes that activate this motion (`MOTION_TOOL_MAX = 52`). |
+| +36 | 4 | `ItemCodeCount` | `int` | Number of valid entries in `ItemCodeList[]`. The reader accepts -1 through 52; the selector treats 0 as unrestricted, positive counts as filters, and does not match -1 as a wildcard. |
+| +40 | 52 | `ItemCodeList[52]` | `BYTE[52]` | Indices into the author's item catalogue, not category masks (`MOTION_TOOL_MAX = 52`). The byte value 255 denotes unarmed. |
 | +92 | 4 | `dwJobCodeBit` | `DWORD` | Bitmask of applicable character classes (Fighter=0x0001, Mechanician=0x0002, Archer=0x0004, Pikeman=0x0008, Atalanta=0x0010, Knight=0x0020, Magician=0x0040, Priest=0x0080). `0` = all classes. |
 | +96 | 8 | `SkillCodeList[8]` | `BYTE[8]` | Skill codes that trigger this motion when `State == CHRMOTION_STATE_SKILL`. Terminated by `0`. |
-| +104 | 4 | `MapPosition` | `int` | Map area filter: bit 0 = field/open map (value 1), bit 1 = dungeon (value 2). `3` = everywhere. |
+| +104 | 4 | `MapPosition` | `int` | Presentation-area mask: 1 = village, 2 = non-village field (including dungeons), 3 = both; 0 is unrestricted. Without a stage, the client uses 1 in GameMode 1 and 3 otherwise; the server uses 3. |
 | +108 | 4 | `Repeat` | `DWORD` | `1` = loop animation; `0` = play once. |
 | +112 | 1+3 | `KeyCode` + padding | `CHAR` | Single ASCII hotkey associated with this motion (for tool/debug use). 3 bytes compiler padding follow. |
 | +116 | 4 | `MotionFrame` | `int` | 1-based index into the motion file list (`szMotionFileList[]`) that holds this motion's bone data. `0` = no bone file. After `smPATTERN::LoadCharactor` this is adjusted to add the base frame offset from `AnimPat->TmFrame[]`. |
@@ -169,8 +169,9 @@ The first 40 bytes of each motion entry are unchanged. Subsequent offsets are:
 | 120 | 172 | — | end |
 
 Widening item codes must not truncate values above 255. CopyMotion widens original
-bytes and preserves all extended words. SkillCodeList remains byte-sized in both
-layouts; it is a different index domain.
+bytes and canonicalizes their unarmed value 255 to 65535; it preserves all extended
+words, including index 255. SkillCodeList remains byte-sized in both layouts; it
+is a different index domain.
 
 ### ModelIndex API and validation contract
 
@@ -232,6 +233,62 @@ zero-filled. Unsupported extra classes, tier-five skills and unmapped passives
 are not invented as local skills. TalkMotionInfo is not transformed by this loop.
 MotionSupportsSkill subsequently resolves local indices to dwPlaySkillCode;
 asset indices must not be compared directly to network SKILL_PLAY values.
+
+### Player weapon-reference binding
+
+The runtime selector still consumes indices into `sItem[]`. A supplied player
+INX, however, refers to the item order used to author that asset, not the order
+of the executable's current catalogue. Client/server sharing of the current
+catalogue does not make these on-disk references interchangeable.
+
+`game/actors/AnimationItems.cpp::BindAnimationItems` runs in `smModelDecode`
+immediately after a successful raw read, before skill normalization and before
+linked motion tables are copied to their owning model. It binds ordinary motion
+weapon references in memory only. It does not write files or change the INX
+layout, states, frame ranges, events, job masks, map masks, repeat flags, skill
+indices, motion-file indices, filter counts, or talk motions. The function is
+called once per fresh raw read; a bound model must not be submitted again.
+
+The supplied `M1Bip.inx` through `M8Bip.inx` are recognized case-insensitively by
+basename, extended record size and a weapon-filter signature. The signature
+starts at 2166136261 and appends 32-bit integer words with
+`hash = (hash ^ word) * 16777619` modulo 2^32: ordinary motion count, then each
+active motion's signed item count cast to uint32, followed by its active uint16
+item references widened to uint32. This is an accidental-layout-change guard,
+not an authentication hash. Matching the filename or byte length alone is not
+enough. An unrecognized player layout returns false without changing the model;
+`smModelDecode` returns failure rather than writing a replacement cache. Other
+basenames are left untouched.
+
+The accepted supplied layouts enumerate three weapon blocks. Within each block,
+families occur in the order below; each family's content ordinal continues from
+its previous block:
+
+| Content prefix | First block count | Second block count | Third block count |
+| --- | ---: | ---: | ---: |
+| WA1 | 15 | 16 | 6 |
+| WC1 | 15 | 15 | 6 |
+| WH1 | 16 | 16 | 6 |
+| WM1 | 16 | 16 | 9 |
+| WP1 | 16 | 16 | 6 |
+| WS1 | 17 | 16 | 6 |
+| WS2 | 18 | 18 | 6 |
+| WT1 | 16 | 15 | 6 |
+
+The resulting content names are resolved through `Items::FindItemIndex`, not by
+recreating the item catalogue or assuming contiguous numeric `sinNN` values.
+For example, reference 17 resolves `WC103`; reference 185 resolves `WM126`,
+whose numeric identity uses `sin26`, not the arithmetic value `26 << 8`.
+The 308-entry runtime lookup occupies 616 bytes, is generated once from the
+immutable shared catalogue and is reused by subsequent model loads.
+
+Missing content and references outside these blocks become
+`UnavailableMotionItem` (65534), an out-of-catalogue nonmatch. They do not become
+unarmed, index zero, or a zero-length unrestricted filter. `UnarmedMotionItem`
+(65535) is preserved. Importing `M6`/`M7`/`M8` does not register their additional
+classes, skills or weapons as playable content. Supporting a different supplied
+filter layout requires verifying its references before extending the binding;
+do not merely accept a new signature with an assumed item order.
 
 ### Cache writer and linked-load behavior
 

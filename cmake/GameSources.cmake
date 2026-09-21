@@ -65,6 +65,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorEquipment.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorMovement.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorAnimation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/game/actors/AnimationItems.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorRender.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/actors/ActorEffects.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/ActorHud.cpp"

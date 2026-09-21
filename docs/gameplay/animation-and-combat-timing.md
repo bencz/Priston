@@ -64,7 +64,9 @@ Fields that drive the animation state machine (all in `src/shared/character.h`):
 
 ### `smMOTIONINFO` — per-clip descriptor
 
-Defined in `src/shared/smLib3d/smType.h:408–433`.  Each entry is **120 bytes**.  The key fields for gameplay timing:
+Defined in `src/smLib3d/smType.h`. Each runtime entry is **172 bytes**, matching
+the extended INX motion layout. The original byte-index disk record is 120
+bytes and is widened by `ModelIndex::Read`. The key fields for gameplay timing:
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -73,10 +75,10 @@ Defined in `src/shared/smLib3d/smType.h:408–433`.  Each entry is **120 bytes**
 | `EndFrame` | `DWORD` | Last raw frame (exclusive). The engine detects clip-end as `frame >= EndFrame * 160`. For `DEAD` clips `EndFrame -= 8` at parse time (`fileread.cpp:424`). |
 | `EventFrame[4]` | `DWORD[4]` | **Up to four event trigger offsets** expressed as `(raw-frame-within-clip) * 160`.  Zero = unused. Checked in `EventAttack()` and in footstep / eat code. |
 | `Repeat` | `DWORD` | `1` = loop; `0` = play once then transition to STAND. |
-| `ItemCodeCount` / `ItemCodeList[52]` | `int` / `BYTE[52]` | Weapon-category filter for selecting this motion (see inx doc). |
+| `ItemCodeCount` / `ItemCodeList[52]` | `int` / `WORD[52]` | Runtime item-index filter. Supplied player references are bound when loading (see INX reference); 65535 is unarmed and 65534 is an unavailable item. |
 | `dwJobCodeBit` | `DWORD` | Class filter bitmask. |
 | `SkillCodeList[8]` | `BYTE[8]` | Skill codes that select this motion when `State == CHRMOTION_STATE_SKILL`. |
-| `MapPosition` | `int` | `0` = anywhere, `1` = field, `2` = dungeon, `3` = both. Checked against current `StageField` state. |
+| `MapPosition` | `int` | `0` = unrestricted, `1` = village, `2` = non-village field (including dungeons), `3` = both. Checked against current `StageField` state. |
 | `KeyCode` | `CHAR` | Single ASCII key for debug/tool use (e.g. distinguishes multi-variant boss attacks by letter). |
 
 ---
@@ -192,7 +194,8 @@ if ( MotionInfo->State == CHRMOTION_STATE_ATTACK
     if ( !MotionLoop ) {
         FrameStep = (80 * AttackSpeed) >> FLOATNS;   // FLOATNS = 8
         // Priestess wand penalty:
-        if ( smCharInfo.JOB_CODE==8 && MotionInfo->ItemCodeCount &&
+        if ( smCharInfo.JOB_CODE==8 && MotionInfo->ItemCodeCount > 0 &&
+             MotionInfo->ItemCodeList[0] < MAX_ITEM &&
              sItem[MotionInfo->ItemCodeList[0]].CODE==(sinWM1|sin04) )
             FrameStep -= 16;
     }
@@ -376,18 +379,33 @@ through `SetMotionFromCode()`.
 The higher-level lookup that finds the best matching `smMOTIONINFO` entry given the current
 context (weapon, job class, village vs field, skill code) and calls `ChangeMotion()`.
 
-Selection priority:
-1. Filter by `State == MotionCode`.
-2. Filter by `MapPosition` (village vs field).
-3. Filter by `dwJobCodeBit` if the character has a job class.
-4. Filter by `SkillCodeList` if `AttackSkil` is set.
-5. Filter by `ItemCodeList` vs `dwActionItemCode` (equipped weapon category).
-6. If weapon match fails, fall back to `ItemCodeCount == 0` (weapon-agnostic) entries.
-7. If the primary model has no matches, search `smMotionInfo2` (secondary model).
-8. Multiple matches → random selection (`rand() % FindCnt`).
+Selection in `src/game/actors/ActorAnimation.cpp`:
 
-The function returns the match count on success, `NULL`/`FALSE` on failure.  Callers check the
-return value and fall back to STAND if needed.
+1. Filter by state, map mask and job mask. Skill-state requests with `AttackSkil`
+   also require `MotionSupportsSkill`. Collect at most 32 candidates.
+2. If no such candidates exist on the primary model, search the secondary model
+   when enabled and available, using the same eligibility checks.
+3. Resolve the equipped weapon's animation identity. An item whose `DorpItem`
+   names another registered item may use that model's CODE only when family,
+   handedness (`Class`) and `WeaponClass` agree. This covers temporary weapon
+   variants without choosing a different attack subtype. Equipped/network item
+   identity is not changed. Village presentation uses unarmed instead.
+4. Accept unrestricted (`ItemCodeCount == 0`) candidates or exact matches between
+   the resolved CODE and `sItem[ItemCodeList[n]].CODE`, after checking index bounds.
+   For unarmed, only 65535 is the sentinel; 16-bit index 255 is an ordinary index.
+5. If there are no matches for an equipped item, try registered references with
+   the same family, handedness and `WeaponClass`. This supports weapons with no
+   explicit entry in that actor's authored attack set.
+6. An equipped normal attack with no compatible candidate fails. It must not
+   fall back to unarmed or to the first unrelated attack. Other motion states
+   retain the unarmed/first-eligible-candidate fallback after state/job/skill
+   filtering; unrestricted NPC animations remain supported.
+7. Multiple matches use `rand() % FindCnt2` to select among the final candidates.
+
+The function returns the pre-weapon-filter candidate count on success and
+`FALSE` on failure. `ChangeMotion` sets the selected action/frame; callers must
+not treat the return value as the selected motion index. Weapon binding and its
+failure behavior are specified in the [INX reference](../data/inx-and-model-index-format.md#player-weapon-reference-binding).
 
 ---
 

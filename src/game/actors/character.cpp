@@ -738,7 +738,7 @@ int CastleSoulFountain_Area[4] = {	37040*fONE , 37158*fONE , -30286*fONE, -30102
 
 				//프리스티스 공격속도 보정 ( 양손무기 공격동작 프레임이 적어서 느리게 설정 )
 				if ( smCharInfo.JOB_CODE==8 && 
-					MotionInfo->ItemCodeCount && sItem[MotionInfo->ItemCodeList[0]].CODE==(sinWM1|sin04) ) 
+					MotionInfo->ItemCodeCount > 0 && MotionInfo->ItemCodeList[0] < MAX_ITEM && sItem[MotionInfo->ItemCodeList[0]].CODE==(sinWM1|sin04) )
 					{
 						FrameStep -= 16;
 					}

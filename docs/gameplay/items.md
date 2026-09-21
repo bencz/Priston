@@ -114,6 +114,14 @@ therefore incompatible with an older connected client even if its item CODE
 constants match. There is no catalogue negotiation or automatic mixed-version
 translation in this API.
 
+Player INX weapon filters are a separate source of catalogue references.
+`BindAnimationItems` resolves the supplied asset's weapon ordering into current
+`sItem` indices when reading the model, before the animation selector uses it.
+Neither sharing the catalogue between roles nor preserving numeric item CODEs
+alone is enough to interpret an imported asset's positions. See the
+[player weapon-reference binding](../data/inx-and-model-index-format.md#player-weapon-reference-binding)
+for layout identification, unavailable-item behavior and the unchanged writer.
+
 Saved item identity remains `sITEMINFO::CODE`, with instance authentication,
 stats, inventory slot and equip position retained separately. Do not confuse
 `sITEMINFO::Index` (also used for shop/inventory slot bookkeeping) with the
