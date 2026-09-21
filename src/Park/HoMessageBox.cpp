@@ -135,12 +135,12 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	const int messageSize = lstrlen(message);
 	HDC measureDC = 0;
 	SIZE textExtent = {};
-	if (SUCCEEDED(renderDevice.lpDDSBack->GetDC(&measureDC)) && measureDC)
+	if (SUCCEEDED(renderDevice.backSurface->GetDC(&measureDC)) && measureDC)
 	{
 		HFONT previous = hFont ? (HFONT)SelectObject(measureDC, hFont) : 0;
 		GetTextExtentPoint32(measureDC, message, messageSize, &textExtent);
 		if (previous) SelectObject(measureDC, previous);
-		renderDevice.lpDDSBack->ReleaseDC(measureDC);
+		renderDevice.backSurface->ReleaseDC(measureDC);
 	}
 	if (textExtent.cx <= 0)
 		textExtent.cx = messageSize * 7;
@@ -205,7 +205,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 
 	HDC hdc;
 	HFONT oldFont = 0;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 
 	if ( hFont != NULL )
 		oldFont = ( HFONT )SelectObject( hdc, hFont );
@@ -221,7 +221,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	if ( oldFont )
 		SelectObject( hdc, oldFont );
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 	PosX = x;
 	PosY = y;
@@ -268,7 +268,7 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 	float v2 = ( ( float )texY + texH ) / ( float )texSizeHeight;
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	int r, g, b;
@@ -285,9 +285,8 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	DDSURFACEDESC2	ddTemp;
-	memset( &ddTemp, 0, sizeof( DDSURFACEDESC2 ) );
-	ddTemp.dwSize = sizeof( ddTemp );
+	GameSurfacePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
 
 
 
@@ -312,46 +311,36 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 	tlVertex[ 3 ].tv = v2;
 
 	//뒤집힌면 그리기
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		// Turn on Z-buffering
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+		//renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+		// Priston::Render::UiSamplingMode::Linear
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE );
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 		smRender.AlphaTestDepth = 60;
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DFILTER_LINEAR);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DFILTER_LINEAR);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 
 
 		if ( smMaterial[ Mat ].smTexture[ 0 ] != NULL )
@@ -365,21 +354,18 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 				}
 
 
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_TLVERTEX, tlVertex, 4, NULL )))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
 				{
-					OutputDebugString( "DrawPrimitive Error" );
+					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
 				}
 			}
 		}
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-		//D3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_CW );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 	return TRUE;
 
 }
@@ -420,7 +406,7 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 	float v2 = ( ( float )texY + texH ) / ( float )texSizeHeight;
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for ( cnt = 0; cnt < 4; cnt++ )
@@ -431,9 +417,8 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	DDSURFACEDESC2	ddTemp;
-	memset( &ddTemp, 0, sizeof( DDSURFACEDESC2 ) );
-	ddTemp.dwSize = sizeof( ddTemp );
+	GameSurfacePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
 
 
 
@@ -458,46 +443,36 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 	tlVertex[ 3 ].tv = v2;
 
 	//뒤집힌면 그리기
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		// Turn on Z-buffering
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_DITHERENABLE, TRUE );
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+		renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+		// Priston::Render::UiSamplingMode::Linear
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 		smRender.AlphaTestDepth = 60;
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 
 
 		if ( smMaterial[ Mat ].smTexture[ 0 ] != NULL )
@@ -511,25 +486,18 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 				}
 
 
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-					D3DFVF_TLVERTEX,
-					tlVertex,
-					4,
-					NULL ) ) )
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex)) ) )
 				{
-					OutputDebugString( "DrawPrimitive Error" );
+					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
 				}
 			}
 		}
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-		//D3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_CW );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 	return TRUE;
 }
 
@@ -569,7 +537,7 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 	float v2 = ( ( float )texY + texH ) / ( float )texSizeHeight;
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for ( cnt = 0; cnt < 4; cnt++ )
@@ -580,9 +548,8 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	DDSURFACEDESC2	ddTemp;
-	memset( &ddTemp, 0, sizeof( DDSURFACEDESC2 ) );
-	ddTemp.dwSize = sizeof( ddTemp );
+	GameSurfacePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
 
 
 
@@ -607,46 +574,36 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 	tlVertex[ 3 ].tv = v2;
 
 	//뒤집힌면 그리기
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		// Turn on Z-buffering
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_DITHERENABLE, TRUE );
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+		renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+		// Priston::Render::UiSamplingMode::Linear
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 		smRender.AlphaTestDepth = 60;
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 
 
 		if ( smMaterial[ Mat ].smTexture[ 0 ] != NULL )
@@ -660,25 +617,18 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 				}
 
 
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-					D3DFVF_TLVERTEX,
-					tlVertex,
-					4,
-					NULL ) ) )
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex)) ) )
 				{
-					OutputDebugString( "DrawPrimitive Error" );
+					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
 				}
 			}
 		}
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-		//D3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_CW );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 	return TRUE;
 }
@@ -741,7 +691,7 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 	*/
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for ( cnt = 0; cnt < 4; cnt++ )
@@ -752,9 +702,8 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	DDSURFACEDESC2	ddTemp;
-	memset( &ddTemp, 0, sizeof( DDSURFACEDESC2 ) );
-	ddTemp.dwSize = sizeof( ddTemp );
+	GameSurfacePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
 
 
 
@@ -779,46 +728,36 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 	tlVertex[ 3 ].tv = v2;
 
 	//뒤집힌면 그리기
-	//renderDevice.SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		// Turn on Z-buffering
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_DITHERENABLE, TRUE );
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+		renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+		// Priston::Render::UiSamplingMode::Linear
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 		smRender.AlphaTestDepth = 60;
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 
 
 		if ( smMaterial[ Mat ].smTexture[ 0 ] != NULL )
@@ -832,25 +771,18 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 				}
 
 
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-					D3DFVF_TLVERTEX,
-					tlVertex,
-					4,
-					NULL ) ) )
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex)) ) )
 				{
-					OutputDebugString( "DrawPrimitive Error" );
+					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
 				}
 			}
 		}
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}
-	//renderDevice.SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_CW );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 	return TRUE;
 }
@@ -879,7 +811,7 @@ void HoMessage::DrawClanName( int x, int y, char *clanName )
 	renderDevice.EndScene();
 
 	HDC hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( sinFont != NULL )
 		SelectObject( hdc, sinFont );
 
@@ -890,10 +822,10 @@ void HoMessage::DrawClanName( int x, int y, char *clanName )
 	SetTextColor( hdc, RGB( 230, 255, 160 ) );
 	dsTextLineOut( hdc, x + 15, y + 2, clanName, lstrlen( clanName ) );
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
-void HoMessage::DrawClanMark( DIRECTDRAWSURFACE clanMark, char *clanName, int x, int y, BOOL frameFlag )
+void HoMessage::DrawClanMark( GameSurfaceHandle clanMark, char *clanName, int x, int y, BOOL frameFlag )
 {
 	if ( clanMark == NULL )
 		return;
@@ -923,14 +855,13 @@ void HoMessage::DrawClanMark( DIRECTDRAWSURFACE clanMark, char *clanName, int x,
 	surRect.right = 16;
 	surRect.bottom = 16;
 
-	//renderDevice.lpDDSBack->BltFast(x + 4, y + 4, clanMark, &surRect, DDBLTFAST_WAIT);
-	renderDevice.BltFast(renderDevice.lpDDSBack, x + 4, y + 4, clanMark, &surRect, DDBLTFAST_WAIT);
+	renderDevice.CopySurfaceAt(renderDevice.backSurface, x + 4, y + 4, clanMark, &surRect, false);
 
 	if ( clanName != NULL )
 		DrawClanName( x, y, clanName ); //클랜 백그라운드가 세로가 32이기 땜시로..
 }
 
-void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2, DWORD color1, DWORD color2, DIRECTDRAWSURFACE clanMark, BOOL selected, int bellaMarkIndex )
+void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2, DWORD color1, DWORD color2, GameSurfaceHandle clanMark, BOOL selected, int bellaMarkIndex )
 {
 
 	char MessageOne[ 64 ];
@@ -968,7 +899,7 @@ void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2
 		DrawBellaIcon( x + 3 * messageWidth - 6, y - 30, bellaMarkIndex );
 
 	HDC hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -994,7 +925,7 @@ void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2
 	if ( messageTempLen2 > 0 )
 		dsTextLineOut( hdc, x + 9 + messageWidth * 6 / 2 - messageTempLen2 * 6 / 2, y + 5 + 2 + 16, MessageTwo, messageTempLen2 );
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 
 	if ( clanMark != NULL )
@@ -1187,7 +1118,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 	if (!teststr)
 		return 0;
 	HDC layoutDC;
-	renderDevice.lpDDSBack->GetDC(&layoutDC);
+	renderDevice.backSurface->GetDC(&layoutDC);
 	HGDIOBJ oldFont = hFont ? SelectObject(layoutDC, hFont) : nullptr;
 	const std::string content = clanm ? std::string("    ") + teststr : std::string(teststr);
 	const auto measure = [layoutDC](const char* value, int length) {
@@ -1206,7 +1137,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 	}
 	if (oldFont)
 		SelectObject(layoutDC, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(layoutDC);
+	renderDevice.backSurface->ReleaseDC(layoutDC);
 	return static_cast<int>(lines.size());
 #endif
 	int		len = 0;
@@ -1322,7 +1253,7 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 	DrawClanMessageFrame( x, y, messageWidth, messageHeight );
 
 	HDC hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 
 		SelectObject( hdc, hFont );
@@ -1419,10 +1350,10 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 	else
 		dsTextLineOut( hdc, x + 11, y + 13, message, lstrlen( message ) );
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 }
-void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize, DIRECTDRAWSURFACE clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
+void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
 {
 	bool CharNameFlag = false; //캐릭터 이름이 있는지..
 	bool MessageFlag = false; //메시지가 있는지..
@@ -1596,7 +1527,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 
 #ifdef	_LANGUAGE_VEITNAM				
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1611,11 +1542,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_THAI
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1630,11 +1561,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_BRAZIL
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1649,11 +1580,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_ARGENTINA
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1668,11 +1599,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1687,12 +1618,12 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 #endif
 	//중국
 #ifdef	_LANGUAGE_CHINESE
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1707,7 +1638,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 
 	if ( MessageFlag || CharNameFlag )
@@ -1843,7 +1774,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 #endif
 #endif
 #endif
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2039,10 +1970,10 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	}
 
 	//TextReleaseDC();
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
-void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, DIRECTDRAWSURFACE clanMark, DWORD color1, BOOL selected )
+void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, DWORD color1, BOOL selected )
 {
 	bool CharNameFlag = false; //캐릭터 이름이 있는지..
 	bool MessageFlag = false; //메시지가 있는지..
@@ -2215,7 +2146,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 
 #ifdef	_LANGUAGE_VEITNAM				
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2230,11 +2161,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_THAI
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2249,11 +2180,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_BRAZIL
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2268,11 +2199,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_ARGENTINA
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2287,12 +2218,12 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 	//중국
 #ifdef	_LANGUAGE_CHINESE
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2307,11 +2238,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2326,7 +2257,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 #endif
 
 	if ( MessageFlag || CharNameFlag )
@@ -2444,7 +2375,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 #endif
 #endif
 
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2632,7 +2563,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 	}
 
 	//TextReleaseDC();
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
 //해외
@@ -3062,7 +2993,7 @@ void HoMessage::DrawShopSellMessageFrame( int x, int y, int messageWidth, int me
 	renderDevice.EndScene();
 }
 
-void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, DIRECTDRAWSURFACE clanMark, DWORD color1, BOOL selected )
+void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, DWORD color1, BOOL selected )
 {
 	bool CharNameFlag = false; //캐릭터 이름이 있는지..
 	bool MessageFlag = false; //메시지가 있는지..
@@ -3235,7 +3166,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 
 #ifdef	_LANGUAGE_VEITNAM				
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3250,11 +3181,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_THAI
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3269,11 +3200,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_BRAZIL
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3288,11 +3219,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef _LANGUAGE_ARGENTINA
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3307,12 +3238,12 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 	//중국
 #ifdef _LANGUAGE_CHINESE
 	HDC hdc;
-	lpDDSBack->GetDC(&hdc);
+	backSurface->GetDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3327,11 +3258,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	lpDDSBack->ReleaseDC(hdc);
+	backSurface->ReleaseDC(hdc);
 #endif
 #ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3346,7 +3277,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 #endif
 
 	if ( MessageFlag || CharNameFlag )
@@ -3463,7 +3394,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 #endif
 #endif
 
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3651,7 +3582,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, D
 	}
 
 	//TextReleaseDC();
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
 void HoMessage::DrawShopByeMessageFrame( int x, int y, int messageWidth, int messageHeight, bool tailFlag, BOOL selected )
@@ -3815,7 +3746,7 @@ void HoMessage::Draw( int x, int y, char *message, int lineSize, int addLine, in
 		lines.emplace_back();
 
 	HDC hdc = NULL;
-	if ( FAILED( renderDevice.lpDDSBack->GetDC( &hdc ) ) || !hdc )
+	if ( FAILED( renderDevice.backSurface->GetDC( &hdc ) ) || !hdc )
 		return;
 
 	HFONT oldFont = NULL;
@@ -3854,7 +3785,7 @@ void HoMessage::Draw( int x, int y, char *message, int lineSize, int addLine, in
 		{
 			if ( oldFont )
 				SelectObject( hdc, oldFont );
-			renderDevice.lpDDSBack->ReleaseDC( hdc );
+			renderDevice.backSurface->ReleaseDC( hdc );
 			return;
 		}
 		x = std::clamp( x, 0, renderDevice.GetScreenWidth() - totalWidth );
@@ -3908,31 +3839,31 @@ void HoMessage::Draw( int x, int y, char *message, int lineSize, int addLine, in
 
 	if ( oldFont )
 		SelectObject( hdc, oldFont );
-	renderDevice.lpDDSBack->ReleaseDC( hdc );
+	renderDevice.backSurface->ReleaseDC( hdc );
 
 	TextStartPosY = y;
 	Width = totalWidth;
 }
 
-int DrawCharacterShopSellMessage( int x, int y, char*message, int lineSize, DIRECTDRAWSURFACE clanMark, DWORD charColor, BOOL selected )
+int DrawCharacterShopSellMessage( int x, int y, char*message, int lineSize, GameSurfaceHandle clanMark, DWORD charColor, BOOL selected )
 {
 	ChatMessage.DrawShopSellMessage( x, y, message, lineSize, clanMark, charColor, selected );
 	return TRUE;
 }
 
-int DrawCharacterShopByeMessage( int x, int y, char*message, int lineSize, DIRECTDRAWSURFACE clanMark, DWORD charColor, BOOL selected )
+int DrawCharacterShopByeMessage( int x, int y, char*message, int lineSize, GameSurfaceHandle clanMark, DWORD charColor, BOOL selected )
 {
 	ChatMessage.DrawShopByeMessage( x, y, message, lineSize, clanMark, charColor, selected );
 	return TRUE;
 }
 
-int DrawCharacterMessage( int x, int y, char *message, int lineSize, DIRECTDRAWSURFACE clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
+int DrawCharacterMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
 {
 	ChatMessage.DrawCharacterMessage( x, y, message, lineSize, clanMark, clanName, color1, selected, bellaMarkIndex );
 	return TRUE;
 }
 
-int DrawTwoLineMessage( int x, int y, char *messageOne, char *messageTwo, DWORD color1, DWORD color2, DIRECTDRAWSURFACE clanMark, BOOL selected, int bellaMarkIndex )
+int DrawTwoLineMessage( int x, int y, char *messageOne, char *messageTwo, DWORD color1, DWORD color2, GameSurfaceHandle clanMark, BOOL selected, int bellaMarkIndex )
 {
 	ChatMessage.DrawTwoLineMessage( x, y, messageOne, messageTwo, color1, color2, clanMark, selected, bellaMarkIndex );
 	return TRUE;
@@ -3957,7 +3888,7 @@ int DrawMessage( int x, int y, char *message, int lineSize, int boxAttrib )
 
 BOOL TextGetDC( )
 {
-	renderDevice.lpDDSBack->GetDC(&ChatMessage.TextDC);
+	renderDevice.backSurface->GetDC(&ChatMessage.TextDC);
 #ifndef dsTextLineOut_ENGLISH	
 	SetBkMode( ChatMessage.TextDC, TRANSPARENT );
 #endif
@@ -3971,7 +3902,7 @@ BOOL TextReleaseDC( )
 #ifndef dsTextLineOut_ENGLISH
 	if ( ChatMessage.OldFont )
 		SelectObject( ChatMessage.TextDC, ChatMessage.OldFont );
-	renderDevice.lpDDSBack->ReleaseDC(ChatMessage.TextDC);
+	renderDevice.backSurface->ReleaseDC(ChatMessage.TextDC);
 #endif
 	return TRUE;
 }
@@ -3991,7 +3922,7 @@ BOOL TextSelectObject( HFONT font )
 
 	if(ChatMessage.OldFont)
 		SelectObject( ChatMessage.TextDC, ChatMessage.OldFont);
-	lpDDSBack->ReleaseDC(ChatMessage.TextDC);
+	backSurface->ReleaseDC(ChatMessage.TextDC);
 
 	//TextReleaseDC();
 #endif

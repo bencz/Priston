@@ -1591,8 +1591,8 @@ void ParkAssaParticle_SpiderTrooperHit1(smCHAR *pChar)
 	//GetMoveLocation( 0, 0, 30*fONE, 0, pChar->Angle.y, 0);
 
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/15.f);
 	velocity.y = 0.f;
@@ -1739,8 +1739,8 @@ void ParkAssaParticle_StingRay(smCHAR *pChar)
 	pos.z = pChar->pZ+GeoResult_Z;
 	
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/15.f);
 	velocity.y = 0.f;
@@ -1807,7 +1807,7 @@ void ParkAssaParticle_TerrainFire(POINT3D *pCur, POINT3D *pDest, int delay, int 
 
 void ParkAssaParticle_TerrainFireHit(POINT3D *pCur, int nType)
 {
-    D3DVECTOR vector;
+    Priston::Render::Float3 vector;
     vector.x = float(pCur->x - lpCurPlayer->pX)/fONE;
 	vector.y = float(pCur->y - lpCurPlayer->pY)/fONE;
 	vector.z = float(pCur->z - lpCurPlayer->pZ)/fONE;
@@ -1940,8 +1940,8 @@ void ParkAssaParticle_HellHoundSkillAttack(smCHAR *pHellHound)
 	GetMoveLocation( 0, 0, 30*fONE, 0, pHellHound->Angle.y, 0);
 
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/15.f);
 	velocity.y = 0.f;
@@ -2502,7 +2502,7 @@ int AssaParticle_ThornCrawlerShot(smCHAR *pChar, POINT3D *destPos)
 	curPos.y = pChar->pY+9000;
 	curPos.z = pChar->pZ;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = (float)(destPos->x - curPos.x)/(float)fONE;
 	term.y = (float)(destPos->y - curPos.y)/(float)fONE;
 	term.z = (float)(destPos->z - curPos.z)/(float)fONE;
@@ -2797,7 +2797,7 @@ int AssaParticle_SnailShot(smCHAR *pChar, POINT3D *destPos)
 	curPos.z += GeoResult_Z;
 	
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = (float)(destPos->x - curPos.x)/(float)fONE;
 	term.y = (float)(destPos->y - curPos.y)/(float)fONE;
 	term.z = (float)(destPos->z - curPos.z)/(float)fONE;
@@ -3547,8 +3547,8 @@ void AssaParticle_BombHit1(POINT3D *pPosi)
 {
 	POINT3D pos;
 	memcpy(&pos, pPosi, sizeof(POINT3D));
-	D3DVECTOR velocity;
- 	D3DVECTOR gravity;
+	Priston::Render::Float3 velocity;
+    Priston::Render::Float3 gravity;
 	
     
  	for(int index = 0; index < 3; index++)
@@ -3872,7 +3872,7 @@ void AssaParticle_Diastrophism(smCHAR *pChar)
 	/*
 	else
 	{
-		D3DVECTOR vector;
+		Priston::Render::Float3 vector;
   		vector.x = float(pChar->pX - lpCurPlayer->pX)/fONE;
 		vector.y = float(pChar->pY - lpCurPlayer->pY)/fONE;
 		vector.z = float(pChar->pZ - lpCurPlayer->pZ)/fONE;
@@ -4180,7 +4180,7 @@ void AssaParticle_VigorBall(smCHAR* pCurChar, smCHAR* pDestChar)
 	curPos.y = pCurChar->pY+5000;
 	curPos.z = pCurChar->pZ;
 
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	memset(&velocity, 0, sizeof(velocity));
 
 	int motionEvent = pCurChar->MotionEvent;
@@ -4334,7 +4334,7 @@ void AssaParticle_TriumphOfValhallaMember(smCHAR *pCurChar, smCHAR *pDestChar, i
 	int i = GetAssaEffect(); 
 	AssaSkillTriumphOfValhallaShot *triumphOfValhallaShot = new AssaSkillTriumphOfValhallaShot;
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	velocity.x = 0.f;
 	velocity.y = 7.0f;
 	velocity.z = 0.f;
@@ -4458,8 +4458,8 @@ void AssaParticle_MonsterIronSadNessHit1(smCHAR *pChar)
 	GetMoveLocation( 0, 0, 30*fONE, 0, pChar->Angle.y, 0);
 
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/15.f);
 	velocity.y = 0.f;
@@ -4531,8 +4531,8 @@ void AssaParticle_MonsterIronSadNessSkill1(smCHAR *pChar)
 	
 	GetMoveLocation( 0, 0, 30*fONE, 0, pChar->Angle.y, 0);
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/8.f);
 	velocity.y = 0.f;
@@ -4574,8 +4574,8 @@ void SkillArchMageFlameWave(smCHAR *pChar)
 	
 	GetMoveLocation( 0, 0, 30*fONE, 0, pChar->Angle.y-factor/2, 0);
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/6.f);
 	velocity.y = 0.f;
@@ -4756,8 +4756,8 @@ void ParkKelvezuSkill1(smCHAR *pKelvezu)	// 켈베쥬 스킬공격1 사용시 캐릭터 피격�
 	
 	GetMoveLocation( 0, 0, fONE, 0, pKelvezu->Angle.y-factor, 1);
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect(); 
   	velocity.x = float((float)GeoResult_X/fVelocity);
 	velocity.y = -1000;
@@ -5409,8 +5409,8 @@ void AssaParticle_MonsterIronTowerGolemSkill1(smCHAR *pChar)
 	GetMoveLocation( 0, 0, 30*fONE, 0, pChar->Angle.y, 0);
 
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
    	int i = GetAssaEffect();
   	velocity.x = float((float)GeoResult_X/8.f);
 	velocity.y = 0.f;
@@ -5559,7 +5559,7 @@ void AssaParticle_MonsterRunicGuardianBossShot(smCHAR *pChar, int blendType)
 {
 	
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	POINT3D curPos;
 	curPos.x = pChar->pX;
 	curPos.y = pChar->pY + 30000;
@@ -5668,7 +5668,7 @@ void AssaParticle_MonsterRunicGuardianBossHit(smCHAR *pCurChar, smCHAR *pDestCha
 	curPos.y = pCurChar->pY+15000;
 	curPos.z = pCurChar->pZ;
 
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	memset(&velocity, 0, sizeof(velocity));
 
 	int motionEvent = pCurChar->MotionEvent;
@@ -5715,7 +5715,7 @@ void AssaParticle_MonsterRunicGuardianBossHit(smCHAR *pCurChar, smCHAR *pDestCha
 
 void AssaParticle_MonsterRunicGuardianBossSkillHit(POINT3D *pDest)
 {
-	D3DVECTOR vector;
+	Priston::Render::Float3 vector;
     vector.x = float(pDest->x - lpCurPlayer->pX)/fONE;
 	vector.y = float(pDest->y - lpCurPlayer->pY)/fONE;
 	vector.z = float(pDest->z - lpCurPlayer->pZ)/fONE;
@@ -5733,7 +5733,7 @@ void AssaParticle_MonsterRunicGuardianBossSkillHit(POINT3D *pDest)
 
 void AssaParticle_TerrainFireHit(POINT3D *pCur)
 {
-    D3DVECTOR vector;
+    Priston::Render::Float3 vector;
     vector.x = float(pCur->x - lpCurPlayer->pX)/fONE;
 	vector.y = float(pCur->y - lpCurPlayer->pY)/fONE;
 	vector.z = float(pCur->z - lpCurPlayer->pZ)/fONE;
@@ -5853,8 +5853,8 @@ void AssaParticle_MonsterExplision(POINT3D *pPosi)
 {
 	POINT3D pos;
  	memcpy(&pos, pPosi, sizeof(POINT3D));
-	D3DVECTOR velocity;
- 	D3DVECTOR gravity;
+	Priston::Render::Float3 velocity;
+    Priston::Render::Float3 gravity;
 	
     
   	for(int index = 0; index < 3; index++)
@@ -5942,8 +5942,8 @@ void SkillPhoenixShotFlame(smCHAR *pChar, POINT3D *curPos)
 {
      GetMoveLocation( 0, 0, 30*fONE, 0, (ANGLE_45+pChar->Angle.y)&ANGCLIP, 0);
 	//테스트용.
-	D3DVECTOR  velocity;
-	D3DVECTOR  gravity;
+	Priston::Render::Float3  velocity;
+	Priston::Render::Float3  gravity;
 	
  	int i = GetAssaEffect();
 		

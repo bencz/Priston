@@ -66,12 +66,12 @@ extern int CloseOpening();
 
 
 //extern int DrawChatMessage(int x, int y, char *message, int lineSize=0);
-extern int DrawTwoLineMessage(int x, int y, char *messageOne, char *messageTwo, DWORD color1, DWORD color2, DIRECTDRAWSURFACE clanMark = NULL, BOOL selected = FALSE, int bellaMarkIndex = -1);
-extern int DrawCharacterMessage(int x, int y, char *message, int lineSize = 30, DIRECTDRAWSURFACE clanMark = NULL, char *clanName = NULL, DWORD color1 = RGB(0,0,0), BOOL selected = FALSE, int bellaMarkIndex = -1);
+extern int DrawTwoLineMessage(int x, int y, char *messageOne, char *messageTwo, DWORD color1, DWORD color2, GameSurfaceHandle clanMark = NULL, BOOL selected = FALSE, int bellaMarkIndex = -1);
+extern int DrawCharacterMessage(int x, int y, char *message, int lineSize = 30, GameSurfaceHandle clanMark = NULL, char *clanName = NULL, DWORD color1 = RGB(0,0,0), BOOL selected = FALSE, int bellaMarkIndex = -1);
 extern int DrawClanMessage(int x, int y, char *message, int lineSize = 20, DWORD color = RGB(255, 255, 255) );
 
-extern int DrawCharacterShopSellMessage(int x, int y, char*message, int lineSize = 30, DIRECTDRAWSURFACE clanMark = NULL, DWORD charColor = RGB(0,0,0), BOOL selected = FALSE);
-extern int DrawCharacterShopByeMessage(int x, int y, char*message, int lineSize = 30, DIRECTDRAWSURFACE clanMark = NULL, DWORD charColor = RGB(0,0,0), BOOL selected = FALSE);
+extern int DrawCharacterShopSellMessage(int x, int y, char*message, int lineSize = 30, GameSurfaceHandle clanMark = NULL, DWORD charColor = RGB(0,0,0), BOOL selected = FALSE);
+extern int DrawCharacterShopByeMessage(int x, int y, char*message, int lineSize = 30, GameSurfaceHandle clanMark = NULL, DWORD charColor = RGB(0,0,0), BOOL selected = FALSE);
 
 
 
@@ -113,7 +113,7 @@ struct HoUserCharacterInfo
 	char	FaceName[256];
 	char    ClanName[256];
 	bool    ClanFlag;
-	DIRECTDRAWSURFACE ClanMark;
+	GameSurfaceHandle ClanMark;
 	int		Level;	//레벨
 	int		Race;	//종족
 	int		Job;	//직업

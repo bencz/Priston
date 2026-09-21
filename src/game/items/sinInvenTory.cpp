@@ -105,20 +105,20 @@ int sinItemPickUpDelayFlag = 0;
 float   sinAdd_fMagic_Mastery	= 0;			//마법숙련도 
 int sinDamageFunction[3] = {0,0,0};
 
-DIRECTDRAWSURFACE	lpInvenMain;
+GameSurfaceHandle	lpInvenMain;
 
-DIRECTDRAWSURFACE	lpUnionCoreEffect[4];
+GameSurfaceHandle	lpUnionCoreEffect[4];
 
 int MatUnionCoreEffect = 0;
 
-DIRECTDRAWSURFACE   lpGold7=0;
-DIRECTDRAWSURFACE   lpExp7=0;
+GameSurfaceHandle   lpGold7=0;
+GameSurfaceHandle   lpExp7=0;
 
 
-DIRECTDRAWSURFACE   lpSpecialItem[2];
-DIRECTDRAWSURFACE   lpSpecialItemInfo[2];
+GameSurfaceHandle   lpSpecialItem[2];
+GameSurfaceHandle   lpSpecialItemInfo[2];
 
-DIRECTDRAWSURFACE   lpSpecialInven;
+GameSurfaceHandle   lpSpecialInven;
 
 
 int IndiShopIconFlag = 0;
@@ -340,51 +340,51 @@ void cINVENTORY::Load()
 	char szBuff[128];
 	for(int  i = 0 ; i < 4 ; i++){
 		wsprintf(szBuff,"image\\Sinimage\\Effect\\InterEffect\\UC-0%d.bmp",i+1);
-		lpUnionCoreEffect[i] = LoadDibSurfaceOffscreen(szBuff);
+		lpUnionCoreEffect[i] = LoadImageSurface(szBuff);
 
 	}
 
-	lpIndiShopIcon = LoadDibSurfaceOffscreen( "Image\\SinImage\\indishop\\indishop_icon.bmp" );
-	lpMyShopIcon_T = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\inven-SaleT.bmp" );
+	lpIndiShopIcon = LoadImageSurface( "Image\\SinImage\\indishop\\indishop_icon.bmp" );
+	lpMyShopIcon_T = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\inven-SaleT.bmp" );
 
-	lpMyShopIcon = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\inven-Sale.bmp" );
+	lpMyShopIcon = LoadImageSurface( "Image\\SinImage\\Inven\\inven-Sale.bmp" );
 
-	lpSpecialItem[0] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\QuestItem_.bmp" );
-	lpSpecialItem[1] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\QuestItem.bmp" );
+	lpSpecialItem[0] = LoadImageSurface( "Image\\SinImage\\Inven\\QuestItem_.bmp" );
+	lpSpecialItem[1] = LoadImageSurface( "Image\\SinImage\\Inven\\QuestItem.bmp" );
 
-	lpSpecialItemInfo[0] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\Questitem.bmp" );
-	lpSpecialItemInfo[1] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\close.bmp" ); 
+	lpSpecialItemInfo[0] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\Questitem.bmp" );
+	lpSpecialItemInfo[1] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\close.bmp" );
 
-	lpSpecialInven = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\QuestItembox.bmp" ); 
+	lpSpecialInven = LoadImageSurface( "Image\\SinImage\\Inven\\QuestItembox.bmp" );
 	
-	lpInvenMain = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\Inven.bmp" );
-	lpInvenArrow[0] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\LeftArrow.bmp" );
-	lpInvenArrow[1] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\RightArrow.bmp" );
+	lpInvenMain = LoadImageSurface( "Image\\SinImage\\Inven\\Inven.bmp" );
+	lpInvenArrow[0] = LoadImageSurface( "Image\\SinImage\\Inven\\LeftArrow.bmp" );
+	lpInvenArrow[1] = LoadImageSurface( "Image\\SinImage\\Inven\\RightArrow.bmp" );
 
-	lpCoverSmall   = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\CoverSmall.bmp" );
-	lpCoverMiddle  = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\CoverMiddle.bmp" );
-	lpCoverLarge   = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\CoverLarge.bmp" );
+	lpCoverSmall   = LoadImageSurface( "Image\\SinImage\\Inven\\CoverSmall.bmp" );
+	lpCoverMiddle  = LoadImageSurface( "Image\\SinImage\\Inven\\CoverMiddle.bmp" );
+	lpCoverLarge   = LoadImageSurface( "Image\\SinImage\\Inven\\CoverLarge.bmp" );
 
-	lpPotionBack   = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\PotionBack.bmp" ); 
+	lpPotionBack   = LoadImageSurface( "Image\\SinImage\\Inven\\PotionBack.bmp" );
 
-	lpChangeABInfo[0] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\ButtonA.bmp" ); 
-	lpChangeABInfo[1] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\ButtonB.bmp" ); 
+	lpChangeABInfo[0] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonA.bmp" );
+	lpChangeABInfo[1] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonB.bmp" );
 
-	lpExitInfo = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\ButtonExit.bmp" ); 
-	lpWeightInfo = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\ButtonWeight.bmp" ); 
+	lpExitInfo = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonExit.bmp" );
+	lpWeightInfo = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonWeight.bmp" );
 
-	lpItemABInfo[0] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemA.bmp" ); 
-	lpItemABInfo[1] = LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemB.bmp" ); 
+	lpItemABInfo[0] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemA.bmp" );
+	lpItemABInfo[1] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemB.bmp" );
 
-	lpShowWeaponClass[0] =LoadDibSurfaceOffscreen( "Image\\SinImage\\Items\\Weapon_Onehand.bmp" );
-	lpShowWeaponClass[1] =LoadDibSurfaceOffscreen( "Image\\SinImage\\Items\\Weapon_Twohand.bmp" );
-	lpShowWeaponClass[2] =LoadDibSurfaceOffscreen( "Image\\SinImage\\Items\\Weapon_Knight.bmp" );
-	lpShowWeaponClass[3] =LoadDibSurfaceOffscreen( "Image\\SinImage\\Items\\Weapon_Wizard.bmp" );
+	lpShowWeaponClass[0] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Onehand.bmp" );
+	lpShowWeaponClass[1] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Twohand.bmp" );
+	lpShowWeaponClass[2] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Knight.bmp" );
+	lpShowWeaponClass[3] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Wizard.bmp" );
 
 
-	lpPuzzleInven  =LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\NYEAR_00.bmp" );
-	lpPuzzlewidth  =LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\NYEAR_01.bmp" );
-	lpPuzzleHeight =LoadDibSurfaceOffscreen( "Image\\SinImage\\Inven\\NYEAR_02.bmp" );
+	lpPuzzleInven  =LoadImageSurface( "Image\\SinImage\\Inven\\NYEAR_00.bmp" );
+	lpPuzzlewidth  =LoadImageSurface( "Image\\SinImage\\Inven\\NYEAR_01.bmp" );
+	lpPuzzleHeight =LoadImageSurface( "Image\\SinImage\\Inven\\NYEAR_02.bmp" );
 
 }//아이템을 로드한다 
 void cINVENTORY::InvenItemLoad()
@@ -396,7 +396,7 @@ void cINVENTORY::InvenItemLoad()
 				if(InvenItem[i].CODE == sItem[j].CODE){	
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
-						sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath);
+						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 					InvenItem[i].lpItem = sItem[j].lpTempItem;
 					break;
 				}
@@ -407,7 +407,7 @@ void cINVENTORY::InvenItemLoad()
 				if(InvenItemTemp[i].CODE == sItem[j].CODE){	
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
-						sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath);
+						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 					InvenItemTemp[i].lpItem = sItem[j].lpTempItem;
 					break;
 				}
@@ -2901,7 +2901,7 @@ int cINVENTORY::LoadItemInfo()
 					//Money-related Fuzhou
 					if(!sItem[j].lpTempItem) //Loading the image in Temp
 					{
-						sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); 
+						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 
 						if(!sItem[j].lpTempItem)
 							TEstFlag = 0;
@@ -2917,14 +2917,14 @@ int cINVENTORY::LoadItemInfo()
 									break;
 							}
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
-							sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[cnt].w; //크기 보정 
 							sinTempItem.h = sItem[cnt].h;
 						}
 						else
 						{
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-							sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[j].w; //크기 보정 
 							sinTempItem.h = sItem[j].h;
 						}
@@ -2960,7 +2960,7 @@ int cINVENTORY::LoadItemInfo()
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
 					{
-						sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath);
+						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 						
 						if(!sItem[j].lpTempItem)
 							TEstFlag = 0;
@@ -2978,14 +2978,14 @@ int cINVENTORY::LoadItemInfo()
 									break;
 							}
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
-							sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[cnt].w; //크기 보정 
 							sinTempItem.h = sItem[cnt].h;
 						}
 						else
 						{
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-							sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[j].w; //크기 보정 
 							sinTempItem.h = sItem[j].h;
 						}
@@ -3211,7 +3211,7 @@ int cINVENTORY::LoadItemInfo()
 				memcpy(&sinTempItem.sItemInfo,&MouseItem.sItemInfo,sizeof(sITEMINFO));
 				wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 				if(!sItem[j].lpTempItem) //이미지를 템프로 로드 
-					sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); 
+					sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 				sinTempItem.lpItem = sItem[j].lpTempItem;
 				sinTempItem.x = MouseItem.x;
 				sinTempItem.y = MouseItem.y;
@@ -3989,7 +3989,7 @@ int cINVENTORY::SetTwoHandItem(sITEM *pItem)
 		TempTwoHandItem.Class = pItem->Class; 
 		TempTwoHandItem.sItemInfo.CODE = pItem->CODE; //코드를 넣어준다 (아이템Load시 아이템 구분인자로 적합)
 		TempTwoHandItem.sItemInfo.Price = pItem->sItemInfo.Price; //가격을 넣어준다 
-		memcpy(&TempTwoHandItem.lpItem,&pItem->lpItem,sizeof(DIRECTDRAWSURFACE));
+		memcpy(&TempTwoHandItem.lpItem,&pItem->lpItem,sizeof(GameSurfaceHandle));
 		TempTwoHandItem.Flag = 1;
 		for(int j=0 ; j < INVENTORY_MAXITEM ; j++)
 		{
@@ -4973,7 +4973,7 @@ int cINVENTORY::DrawInvenText()
 
 
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -5139,7 +5139,7 @@ int cINVENTORY::DrawInvenText()
 
 	}
 	*/
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 	return TRUE;
 }
@@ -6900,18 +6900,17 @@ int cINVENTORY::CopyItemClear(sITEM *pItem)
 POINT ResultSize;
 
 //Return obtain the size of the picture
-POINT cINVENTORY::CheckImageSize(DIRECTDRAWSURFACE lpdd)
+POINT cINVENTORY::CheckImageSize(GameSurfaceHandle lpdd)
 {
 	ResultSize.x = 0; //초기화 
 	ResultSize.y = 0;
 
-	DDSURFACEDESC2	ddTemp;
-	memset(&ddTemp, 0, sizeof(DDSURFACEDESC2));
-	ddTemp.dwSize = sizeof(ddTemp);
-	lpdd->GetSurfaceDesc(&ddTemp);
+	GameSurfacePixels	ddTemp;
+	memset(&ddTemp, 0, sizeof(GameSurfacePixels));
+	lpdd->ReadPixels(&ddTemp);
 
-	ResultSize.y = ddTemp.dwHeight;
-	ResultSize.x = ddTemp.dwWidth;
+	ResultSize.y = ddTemp.height;
+	ResultSize.x = ddTemp.width;
 
 	return ResultSize;
 }
@@ -6926,7 +6925,7 @@ int cINVENTORY::ImsiCheckItemImageSize()
 	for(int j=0 ; j < MAX_ITEM ; j++){
 		wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 		memcpy(&TestItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
-		TestItem.lpItem = LoadDibSurfaceOffscreen(szFilePath);
+		TestItem.lpItem = LoadImageSurface(szFilePath);
 		TestPoint.x = 0;
 		TestPoint.y = 0;
 		if(TestItem.lpItem){
@@ -7748,7 +7747,7 @@ int cINVENTORY::MoveInvenParticle() //앞으로 절때 건들지 말것!
 int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 {
 	
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 	int x,y;
 
@@ -7787,59 +7786,44 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 
 	/*
     // Turn on Z-buffering
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE, FALSE ); (이걸 해주면 화면 캐릭이 사라진다 오호 신기하구나)
+	//renderDevice.SetDepthTestEnabled(FALSE); (이걸 해주면 화면 캐릭이 사라진다 오호 신기하구나)
 
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
 	// null out the texture handle
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREHANDLE, 0 );
 
 	// turn on dithering
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_DITHERENABLE, TRUE );
 
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP );
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+	// Priston::Render::UiSamplingMode::Linear
 
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_SPECULARENABLE, TRUE );
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_COLORKEYENABLE, FALSE );
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE );
 
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_ALPHABLENDENABLE, TRUE );
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA );
-	lpD3DDevice->SetRenderState( D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA );
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 	smRender.AlphaTestDepth = 60;
 
 
-	lpD3DDevice->SetTextureStageState( 0, D3DTSS_MINFILTER, D3DTFN_POINT  );
-	lpD3DDevice->SetTextureStageState( 0, D3DTSS_MAGFILTER, D3DTFG_POINT  );
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 
 	if(smMaterial[Face->MatNum].smTexture[0] != NULL)
 	{
 		if(smMaterial[Face->MatNum].smTexture[0] != NULL)
 		{
-			if(FAILED(lpD3DDevice->SetTexture( 0, smMaterial[Face->MatNum].smTexture[0] )))
+			if(FAILED(renderDevice.SetTexture( 0, smMaterial[Face->MatNum].smTexture[0] )))
 			{
 				OutputDebugString("SetTexture Error");
 				return FALSE;
 			}
 
 			
-			if(FAILED(lpD3DDevice->DrawPrimitive( D3DPT_TRIANGLESTRIP ,
-							D3DFVF_TLVERTEX  ,
-							tlVertex,
-							4,
-
-							NULL)))
+			if(FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
 			{
-				OutputDebugString("DrawPrimitive Error");
+				OutputDebugString("SubmitVertices Error");
 				return FALSE;
 			}
 		}
@@ -7847,46 +7831,36 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 
 	}
 	*/
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		  // Turn on Z-buffering
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_DITHERENABLE, TRUE );
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+		renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+		// Priston::Render::UiSamplingMode::Linear
  
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 		smRender.AlphaTestDepth = 60;
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 		
 
 		if(smMaterial[Face->MatNum].smTexture[0] != NULL)
@@ -7899,23 +7873,15 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 					return FALSE;
 				}
 
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-								D3DFVF_TLVERTEX  ,
-								tlVertex,
-								4,
-
-								NULL)))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
 				{
-					OutputDebugString("DrawPrimitive Error");
+					OutputDebugString("SubmitVertices Error");
 					return FALSE;
 				}
 			}
 			
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-			//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-			//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
-			//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 		}
 	}	
 
@@ -8790,7 +8756,7 @@ int cINVENTORY::CheckInvenEmpty(sITEM *pItem)
 		if(pItem->CODE == sItem[j].CODE){	
 			wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 			if(!sItem[j].lpTempItem) //이미지가 없으면 로드한다
-				sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath);
+				sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 			pItem->lpItem = sItem[j].lpTempItem; //템프에 있던 이미지 포인터를 넣어준다 
 			pItem->w = sItem[j].w;
 			pItem->h = sItem[j].h;
@@ -8809,12 +8775,12 @@ int cINVENTORY::LoadMoneyExpImage(sITEM *pItem)
 {
 	//돈
 	if(pItem->CODE ==(sinGG1|sin01)){
-		if(!lpGold7)lpGold7 = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Gold7.bmp");
+		if(!lpGold7)lpGold7 = LoadImageSurface("image\\Sinimage\\MessageBox\\Gold7.bmp");
 		pItem->lpItem = lpGold7;
 
 	}
 	if(pItem->CODE ==(sinGG1|sin02)){
-		if(!lpExp7)lpExp7 = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Exp7.bmp");
+		if(!lpExp7)lpExp7 = LoadImageSurface("image\\Sinimage\\MessageBox\\Exp7.bmp");
 		pItem->lpItem = lpExp7;
 
 	}
@@ -9429,7 +9395,7 @@ int cINVENTORY::ChangePuzzle(sITEM *pItem)
 					CheckInvenItemForm(); 
 					//memcpy(pItem,&sItem[j],sizeof(sITEM));
 					wsprintf(szTestBuff2 ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-					sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szTestBuff2);
+					sItem[j].lpTempItem = LoadImageSurface(szTestBuff2);
 					pItem->lpItem = sItem[j].lpTempItem;
 					pItem->w = sItem[j].w;
 					pItem->h = sItem[j].h;

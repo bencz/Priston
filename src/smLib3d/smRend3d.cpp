@@ -304,29 +304,7 @@ smRENDER3D	smRender;
 
 float	RendBuff[64 * 16384];
 
-DWORD D3DFVF_TEXTURE[9] = {
-	D3DFVF_TLVERTEX0 , 
-	D3DFVF_TLVERTEX1 , 
-	D3DFVF_TLVERTEX2 , 
-	D3DFVF_TLVERTEX3 , 
-	D3DFVF_TLVERTEX4 , 
-	D3DFVF_TLVERTEX5 , 
-	D3DFVF_TLVERTEX6 , 
-	D3DFVF_TLVERTEX7 , 
-	D3DFVF_TLVERTEX8
-};
 
-DWORD D3DTLVERTEX_SIZE[9] = {
-	sizeof( D3DFVF_TLVERTEX0 ),
-	sizeof( D3DFVF_TLVERTEX1 ),
-	sizeof( D3DFVF_TLVERTEX2 ),
-	sizeof( D3DFVF_TLVERTEX3 ),
-	sizeof( D3DFVF_TLVERTEX4 ),
-	sizeof( D3DFVF_TLVERTEX5 ),
-	sizeof( D3DFVF_TLVERTEX6 ),
-	sizeof( D3DFVF_TLVERTEX7 ),
-	sizeof( D3DFVF_TLVERTEX8 )
-};
 
 smRENDER3D::smRENDER3D()
 {
@@ -3694,22 +3672,22 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 				TextureFormState[cnt] = s_Item2PassTexFormState;
 
 			//
-			renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, cnt);
+			renderDevice.SetTextureCoordinate(cnt, cnt);
 
 			if( cnt == 0 )
-				renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_MODULATE);
+				renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
 			else // if( cnt == 1 )				
-				renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_ADD);
+				renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Add);
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 
 			//
 			if( cnt == 0 )
@@ -3728,18 +3706,18 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 		//
 		for( cnt=2; cnt < 8; cnt++ )
 		{
-			renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, 0);
+			renderDevice.SetTextureCoordinate(cnt, 0);
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_POINT);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_POINT);
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
 
 			renderDevice.SetTexture(cnt, 0);
 		}		
@@ -3748,88 +3726,86 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 	{
 		for( cnt=0; cnt < 8; cnt++ )
 		{
-			renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, 0);
+			renderDevice.SetTextureCoordinate(cnt, 0);
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_POINT);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_POINT);
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
 
 			renderDevice.SetTexture(cnt, 0);
 		}
 	}
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
 	switch( lpMaterial->BlendType )
 	{
 	case SMMAT_BLEND_NONE:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
+		renderDevice.SetBlendEnabled(FALSE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::One);
 		break;
 	case SMMAT_BLEND_ALPHA:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 		break;
 	case SMMAT_BLEND_COLOR:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
 		break;
 
 	case SMMAT_BLEND_ADDCOLOR:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
 		break;
 
 	case SMMAT_BLEND_SHADOW:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_SRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::SourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
 		break;
 
 	case SMMAT_BLEND_LAMP:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 		break;
 
 	case SMMAT_BLEND_INVSHADOW:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
 		break;
 
 	}
 
 	if ( lpMaterial->TwoSide ) 
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	else 
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CW);
+		renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 	if ( MapOpacity ) {
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAREF, AlphaTestDepth);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+		renderDevice.SetAlphaTestEnabled(TRUE);
+		renderDevice.SetAlphaReference(AlphaTestDepth);
 	}
 	else {
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
+		renderDevice.SetAlphaTestEnabled(FALSE);
 	}
 
 	if ( ZWriteAuto ) {
 		if ( lpMaterial->Transparency>0.2f )
-			renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+			renderDevice.SetDepthWriteEnabled(FALSE);
 		else
-			renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+			renderDevice.SetDepthWriteEnabled(TRUE);
 	}
 
 
@@ -3852,22 +3828,22 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 			TextureFormState[cnt] = lpMaterial->TextureFormState[cnt];
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, cnt);
+			renderDevice.SetTextureCoordinate(cnt, cnt);
 
 			if ( lpMaterial->TextureStageState[cnt] )
-				renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, lpMaterial->TextureStageState[cnt]);
+				renderDevice.SetColorOperation(cnt, Priston::Render::DecodeAssetTextureOperation(lpMaterial->TextureStageState[cnt]));
 			else
-				renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_MODULATE);
+				renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 
 			if ( TexClip==TRUE && lpMaterial->smTexture[cnt] ) 
 				renderDevice.SetTexture(cnt, lpMaterial->smTexture[cnt]);
@@ -3885,19 +3861,19 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 		for( cnt=lpMaterial->TextureCounter; cnt<8; cnt++ ) {
 			
-			renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, 0);
+			renderDevice.SetTextureCoordinate(cnt, 0);
 
 			
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_POINT);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_POINT);
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
 
 			renderDevice.SetTexture(cnt, 0);
 		}
@@ -3908,18 +3884,18 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 		cnt = 0;
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, cnt);
+		renderDevice.SetTextureCoordinate(cnt, cnt);
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_MODULATE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+		renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+		renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+		renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+		renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+		renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+		renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 
 		if ( lpMaterial->AnimationFrame==SMTEX_AUTOANIMATION )
 			cnt = (RendStatTime>>lpMaterial->Shift_FrameSpeed)&lpMaterial->FrameMask;
@@ -3931,19 +3907,19 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 		for( cnt=1; cnt<8; cnt++ )
 		{
-			renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, 0);
+			renderDevice.SetTextureCoordinate(cnt, 0);
 
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_POINT);
-			renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_POINT);
+			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
+			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
 
 			renderDevice.SetTexture(cnt, 0);
 		}
@@ -3952,117 +3928,115 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 		break;
 	}
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
 	switch( lpMaterial->BlendType )
 	{
 	case SMMAT_BLEND_NONE:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
+		renderDevice.SetBlendEnabled(FALSE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::One);
 		break;
 	case SMMAT_BLEND_ALPHA:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 		break;
 	case SMMAT_BLEND_COLOR:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
 		break;
 
 	case SMMAT_BLEND_ADDCOLOR:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
 		break;
 
 	case SMMAT_BLEND_SHADOW:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_SRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::SourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
 		break;
 
 	case SMMAT_BLEND_LAMP:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 		break;
 
 	case SMMAT_BLEND_INVSHADOW:
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
 		break;
 
 	}
 
 /*
-	renderDevice.SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_CW );
-	renderDevice.SetRenderState( D3DRENDERSTATE_ALPHABLENDENABLE, TRUE );
-	renderDevice.SetRenderState( D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA  );
-	renderDevice.SetRenderState( D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA  );
+	renderDevice.SetCullMode(Priston::Render::CullMode::Back);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	renderDevice.SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	renderDevice.SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-	renderDevice.SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+	renderDevice.SetColorArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+	renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::SelectArgument1);
+	renderDevice.SetAlphaArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
-	renderDevice.SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1 );
-	renderDevice.SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
+	renderDevice.SetAlphaOperation(0, Priston::Render::ProjectedTextureOperation::SelectArgument1);
+	renderDevice.SetTextureCoordinate(0, 0);
 
-	renderDevice.SetTextureStageState( 0, D3DTSS_MINFILTER, D3DTFN_LINEAR );
-	renderDevice.SetTextureStageState( 0, D3DTSS_MAGFILTER, D3DTFG_LINEAR );
-
-
-
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_TEXCOORDINDEX, 0 );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_CURRENT );
-
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_MODULATE );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2 );
-
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_MINFILTER, D3DTFN_LINEAR );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_MAGFILTER, D3DTFG_LINEAR );
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
-			lpD3DDevice->SetTexture( 1, lpMaterial->smTexture[1]  );
-			lpD3DDevice->SetTexture( 0, lpMaterial->smTexture[0]  );
+
+            renderDevice.SetTextureCoordinate(1, 0);
+            renderDevice.SetColorArgument1(1, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+            renderDevice.SetColorArgument1(1, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+
+            renderDevice.SetColorOperation(1, Priston::Render::ProjectedTextureOperation::Modulate);
+            renderDevice.SetAlphaArgument2(1, {Priston::Render::ProjectedTextureArgumentSource::Diffuse, false, false});
+            renderDevice.SetAlphaOperation(1, Priston::Render::ProjectedTextureOperation::SelectArgument2);
+
+            renderDevice.SetTextureMinFilter(1, Priston::Render::UiSamplingMode::Linear);
+            renderDevice.SetTextureMagFilter(1, Priston::Render::UiSamplingMode::Linear);
 
 
-            lpD3DDevice->SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
-            lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-            lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_TEXCOORDINDEX, 1 );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-            lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+			renderDevice.SetTexture( 1, lpMaterial->smTexture[1]  );
+			renderDevice.SetTexture( 0, lpMaterial->smTexture[0]  );
 
-			lpD3DDevice->SetTexture( 1, lpMaterial->smTexture[0]  );
-			lpD3DDevice->SetTexture( 0, lpMaterial->smTexture[1]  );
+
+            renderDevice.SetTextureCoordinate(0, 0);
+            renderDevice.SetColorArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+            renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
+            renderDevice.SetTextureCoordinate(1, 1);
+            renderDevice.SetColorArgument1(1, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+            renderDevice.SetColorOperation(1, Priston::Render::ProjectedTextureOperation::Modulate);
+
+			renderDevice.SetTexture( 1, lpMaterial->smTexture[0]  );
+			renderDevice.SetTexture( 0, lpMaterial->smTexture[1]  );
 */
 
 
 	if ( lpMaterial->TwoSide ) 
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	else 
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CW);
+		renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 	if ( MapOpacity ) {
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAREF, AlphaTestDepth);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+		renderDevice.SetAlphaTestEnabled(TRUE);
+		renderDevice.SetAlphaReference(AlphaTestDepth);
 	}
 	else {
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
+		renderDevice.SetAlphaTestEnabled(FALSE);
 	}
 
 	if ( ZWriteAuto ) {
 		if ( lpMaterial->Transparency>0.2f )
-			renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+			renderDevice.SetDepthWriteEnabled(FALSE);
 		else
-			renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+			renderDevice.SetDepthWriteEnabled(TRUE);
 	}
 
 
@@ -4082,18 +4056,18 @@ int smRENDER3D::SetD3DRendStateOnlyAlpha( smMATERIAL *lpMaterial , int TexClip )
 	{
 			if ( lpMaterial->smTexture[cnt]->MapOpacity )
 			{
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_TEXCOORDINDEX, cnt);
+				renderDevice.SetTextureCoordinate(MapCnt, cnt);
 
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_COLOROP, D3DTOP_MODULATE);
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+				renderDevice.SetColorOperation(MapCnt, Priston::Render::ProjectedTextureOperation::Modulate);
+				renderDevice.SetColorArgument1(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+				renderDevice.SetColorArgument2(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+				renderDevice.SetAlphaOperation(MapCnt, Priston::Render::ProjectedTextureOperation::Modulate);
+				renderDevice.SetAlphaArgument2(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+				renderDevice.SetAlphaArgument1(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 	
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-				renderDevice.SetTextureStageState(MapCnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+				renderDevice.SetTextureMinFilter(MapCnt, Priston::Render::UiSamplingMode::Linear);
+				renderDevice.SetTextureMagFilter(MapCnt, Priston::Render::UiSamplingMode::Linear);
 
 				if ( TexClip==TRUE && lpMaterial->smTexture[cnt] )
 					renderDevice.SetTexture(MapCnt, lpMaterial->smTexture[cnt]);
@@ -4109,45 +4083,43 @@ int smRENDER3D::SetD3DRendStateOnlyAlpha( smMATERIAL *lpMaterial , int TexClip )
 
 	for( cnt=MapCnt; cnt<8; cnt++ ) {
 			
-		renderDevice.SetTextureStageState(cnt, D3DTSS_TEXCOORDINDEX, 0);
+		renderDevice.SetTextureCoordinate(cnt, 0);
 
 			
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_DISABLE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+		renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+		renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+		renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+		renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+		renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+		renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_POINT);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_POINT);
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
 
 		renderDevice.SetTexture(cnt, 0);
 	}
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
 	//알파블렌딩 설정
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 	if ( lpMaterial->TwoSide ) 
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	else 
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CW);
+		renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 /*
 	if ( MapOpacity ) {
-		renderDevice.SetRenderState( D3DRENDERSTATE_ALPHATESTENABLE , TRUE );
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAREF, AlphaTestDepth );
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL  );
+		renderDevice.SetAlphaTestEnabled(TRUE);
+		renderDevice.SetAlphaReference(AlphaTestDepth);
 	}
 	else {
-		renderDevice.SetRenderState( D3DRENDERSTATE_ALPHATESTENABLE , FALSE );
+		renderDevice.SetAlphaTestEnabled(FALSE);
 	}
 */
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
+	renderDevice.SetAlphaTestEnabled(FALSE);
 
 	return TRUE;
 }
@@ -4186,19 +4158,14 @@ int smRENDER3D::RenderD3D( int MatNum )
 		else
 			rendcnt = SetD3DRendBuff( RendBuff , MatNum , FALSE );		//드로윙 버퍼 설정 
 
-		renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST, D3DFVF_TEXTURE[smRendMaterial[MatNum].TextureCounter+TexCnt],
-                                   (void*)RendBuff, rendcnt, 0 );
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter+TexCnt), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
 		//######################################################################################
 
 		if ( RendAlphaFlag ) 
 		{
 			//알파 합성 메트리얼일 경우 알파만 다시 렌더링
 			SetD3DRendStateOnlyAlpha( &smRendMaterial[MatNum] , FALSE );
-			renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST,
-								D3DFVF_TEXTURE[ smRendMaterial[MatNum].TextureCounter ] ,
-								(void*)RendBuff,
-								rendcnt,
-								0);
+			renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
 
 		}
 	}
@@ -4218,21 +4185,13 @@ int smRENDER3D::RenderD3D( int MatNum )
 			rendcnt = SetD3DRendBuff( RendBuff , MatNum , TRUE );		//드로윙 버퍼 설정 
 		//######################################################################################
 
-		renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST,
-									D3DFVF_TEXTURE[ smRendMaterial[MatNum].TextureCounter ] ,
-									(void*)RendBuff,
-									rendcnt,
-									0);
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
 
 		if ( RendAlphaFlag ) 
 		{
 			//알파 합성 메트리얼일 경우 알파만 다시 렌더링
 			SetD3DRendStateOnlyAlpha( &smRendMaterial[MatNum] , TRUE );
-			renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST,
-								D3DFVF_TEXTURE[ smRendMaterial[MatNum].TextureCounter ] ,
-								(void*)RendBuff,
-								rendcnt,
-								0);
+			renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
 		}
 	}
 
@@ -4302,7 +4261,7 @@ int smRENDER3D::RenderD3D()
 	if (DeviceRendMode) renderDevice.EndScene();
 
 	if ( ZWriteAuto )
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
 
 	return TotalRendCnt;
 }
@@ -4361,23 +4320,23 @@ int smRENDER3D::RenderD3D_OutLine(void)
 	int MatNum, cnt, TotalRendCnt = 0;
 
 	//
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREFACTOR, OutLineColor);
-	renderDevice.SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-	renderDevice.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-	renderDevice.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TFACTOR);
-	renderDevice.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_CURRENT);
-	renderDevice.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-	renderDevice.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-	renderDevice.SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+	renderDevice.SetTextureFactor(OutLineColor);
+	renderDevice.SetTextureCoordinate(0, 0);
+	renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
+	renderDevice.SetColorArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::TextureFactor, false, false});
+	renderDevice.SetColorArgument2(0, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+	renderDevice.SetAlphaOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
+	renderDevice.SetAlphaArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+	renderDevice.SetAlphaArgument2(0, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 	renderDevice.SetTexture(1, NULL);
-	renderDevice.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
-	renderDevice.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-	renderDevice.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
-	renderDevice.SetTextureStageState(1, D3DTSS_MINFILTER, D3DTFN_POINT);
-	renderDevice.SetTextureStageState(1, D3DTSS_MAGFILTER, D3DTFG_POINT);
+	renderDevice.SetTextureCoordinate(1, 0);
+	renderDevice.SetColorOperation(1, Priston::Render::ProjectedTextureOperation::Disable);
+	renderDevice.SetAlphaOperation(1, Priston::Render::ProjectedTextureOperation::Disable);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
+	renderDevice.SetTextureMinFilter(1, Priston::Render::UiSamplingMode::Point);
+	renderDevice.SetTextureMagFilter(1, Priston::Render::UiSamplingMode::Point);
 
 	//메트리얼 별로 렌더링 및 드로윙
 	for( cnt=0; cnt < RMatListCnt; cnt++ )
@@ -4386,9 +4345,9 @@ int smRENDER3D::RenderD3D_OutLine(void)
 		lpMaterial = &smRendMaterial[ MatNum ];
 		
 		if( lpMaterial->TwoSide ) 
-			renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+			renderDevice.SetCullMode(Priston::Render::CullMode::None);
 		else 
-			renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CW);
+			renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 		if( lpMaterial->smTexture[0] )
 		{
@@ -4396,52 +4355,51 @@ int smRENDER3D::RenderD3D_OutLine(void)
 
 			if( lpMaterial->smTexture[0]->MapOpacity )
 			{
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, TRUE);
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAREF, AlphaTestDepth);
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+				renderDevice.SetAlphaTestEnabled(TRUE);
+				renderDevice.SetAlphaReference(AlphaTestDepth);
 			}
 			else
 			{
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
+				renderDevice.SetAlphaTestEnabled(FALSE);
 			}
 		}
 
 		switch( lpMaterial->BlendType )
 		{
 		case SMMAT_BLEND_NONE:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+			renderDevice.SetBlendEnabled(FALSE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::One);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 			break;
 		case SMMAT_BLEND_ALPHA:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 			break;
 		case SMMAT_BLEND_COLOR:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
 			break;
 		case SMMAT_BLEND_ADDCOLOR:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 			break;
 		case SMMAT_BLEND_SHADOW:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_SRCCOLOR);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::SourceColor);
 			break;
 		case SMMAT_BLEND_LAMP:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 			break;
 		case SMMAT_BLEND_INVSHADOW:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
 			break;
 		}
 
@@ -4455,9 +4413,9 @@ int smRENDER3D::RenderD3D_OutLine(void)
 		lpMaterial = &smRendMaterial[ MatNum ];
 
 		if( lpMaterial->TwoSide ) 
-			renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+			renderDevice.SetCullMode(Priston::Render::CullMode::None);
 		else 
-			renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_CW);
+			renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 		if( lpMaterial->smTexture[0] )
 		{
@@ -4465,52 +4423,51 @@ int smRENDER3D::RenderD3D_OutLine(void)
 
 			if( lpMaterial->smTexture[0]->MapOpacity )
 			{
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, TRUE);
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAREF, AlphaTestDepth);
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+				renderDevice.SetAlphaTestEnabled(TRUE);
+				renderDevice.SetAlphaReference(AlphaTestDepth);
 			}
 			else
 			{
-				renderDevice.SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
+				renderDevice.SetAlphaTestEnabled(FALSE);
 			}
 		}
 
 		switch( lpMaterial->BlendType )
 		{
 		case SMMAT_BLEND_NONE:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+			renderDevice.SetBlendEnabled(FALSE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::One);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 			break;
 		case SMMAT_BLEND_ALPHA:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 			break;
 		case SMMAT_BLEND_COLOR:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
 			break;
 		case SMMAT_BLEND_ADDCOLOR:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 			break;
 		case SMMAT_BLEND_SHADOW:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_SRCCOLOR);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::SourceColor);
 			break;
 		case SMMAT_BLEND_LAMP:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 			break;
 		case SMMAT_BLEND_INVSHADOW:
-			renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-			renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ZERO);
-			renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
+			renderDevice.SetBlendEnabled(TRUE);
+			renderDevice.SetSourceBlend(Priston::Render::BlendFactor::Zero);
+			renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
 			break;
 		}
 
@@ -4576,8 +4533,7 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 		rendface = rendface->NexRendFace;
 	}
 
-	renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1,
-								(void*)::RendBuff, rendcnt, 0 );
+	renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{1, true, false}, (void*)::RendBuff, rendcnt, sizeof(::RendBuff));
 	return rendcnt;
 }
 

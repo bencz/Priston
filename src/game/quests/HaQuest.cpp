@@ -621,19 +621,19 @@ void HaCheckQuestNpc(int NpcCount)
 *-----------------------------------------------------------------------------*/
 void cHaQuest::init()
 {
-	lpQuestItemImage[0] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itwa120.bmp" );
-	lpQuestItemImage[1] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itwc120.bmp" );
-	lpQuestItemImage[2] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itwh121.bmp" );
-	lpQuestItemImage[3] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itwp121.bmp" );
-	lpQuestItemImage[4] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itws122.bmp" );
-	lpQuestItemImage[5] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itws223.bmp" );
-	lpQuestItemImage[6] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itwt121.bmp" );
-	lpQuestItemImage[7] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Items\\Weapon\\itwm121.bmp" );
+	lpQuestItemImage[0] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itwa120.bmp" );
+	lpQuestItemImage[1] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itwc120.bmp" );
+	lpQuestItemImage[2] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itwh121.bmp" );
+	lpQuestItemImage[3] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itwp121.bmp" );
+	lpQuestItemImage[4] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itws122.bmp" );
+	lpQuestItemImage[5] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itws223.bmp" );
+	lpQuestItemImage[6] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itwt121.bmp" );
+	lpQuestItemImage[7] = LoadImageSurface( "image\\Sinimage\\Items\\Weapon\\itwm121.bmp" );
 
-	lpQuestButtonImage[0] = LoadDibSurfaceOffscreen( "image\\Sinimage\\shopall\\LeftArrow.bmp" );
-	lpQuestButtonImage[1] = LoadDibSurfaceOffscreen( "image\\Sinimage\\shopall\\RightArrow.bmp" );
-	lpQuestButtonImage[2] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Inven\\LeftArrow.bmp" );
-	lpQuestButtonImage[3] = LoadDibSurfaceOffscreen( "image\\Sinimage\\Inven\\RightArrow.bmp" );
+	lpQuestButtonImage[0] = LoadImageSurface( "image\\Sinimage\\shopall\\LeftArrow.bmp" );
+	lpQuestButtonImage[1] = LoadImageSurface( "image\\Sinimage\\shopall\\RightArrow.bmp" );
+	lpQuestButtonImage[2] = LoadImageSurface( "image\\Sinimage\\Inven\\LeftArrow.bmp" );
+	lpQuestButtonImage[3] = LoadImageSurface( "image\\Sinimage\\Inven\\RightArrow.bmp" );
 
 
 	//√ ±‚»≠

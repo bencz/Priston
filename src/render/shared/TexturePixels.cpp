@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstring>
+#include <cstdint>
 
 namespace Priston::Render
 {
@@ -55,9 +56,68 @@ void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha)
 void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, int sourceHeight,
                     std::vector<unsigned char> *target, int *targetWidth, int *targetHeight, bool srgb)
 {
+    if(!target || !targetWidth || !targetHeight)
+        return;
+    if(sourceWidth <= 0 || sourceHeight <= 0 ||
+        static_cast<size_t>(sourceWidth) > source.size() / 4 / static_cast<size_t>(sourceHeight))
+    {
+        target->clear();
+        *targetWidth = *targetHeight = 0;
+        return;
+    }
     *targetWidth = sourceWidth > 1 ? sourceWidth / 2 : 1;
     *targetHeight = sourceHeight > 1 ? sourceHeight / 2 : 1;
     target->assign((size_t)(*targetWidth) * (size_t)(*targetHeight) * 4, 0);
+
+    // For odd dimensions, a 2x2 kernel discards the last row/column and shifts
+    // features at every mip. Integrate each destination footprint over the full
+    // source extent. Integer overlap weights avoid seams/roundoff at boundaries.
+    // Keep the common power-of-two path below byte-identical and inexpensive.
+    if((sourceWidth > 1 && sourceWidth % 2) || (sourceHeight > 1 && sourceHeight % 2))
+    {
+        const std::int64_t width = *targetWidth, height = *targetHeight;
+        for(std::int64_t y = 0; y < height; ++y)
+        {
+            const auto top = y * sourceHeight, bottom = (y + 1) * sourceHeight;
+            for(std::int64_t x = 0; x < width; ++x)
+            {
+                const auto left = x * sourceWidth, right = (x + 1) * sourceWidth;
+                std::uint64_t sum[4] = {}, totalWeight = 0;
+                double linearSum[3] = {};
+                for(auto sy = top / height; sy < (bottom + height - 1) / height; ++sy)
+                {
+                    const auto wy = std::min(bottom, (sy + 1) * height) - std::max(top, sy * height);
+                    for(auto sx = left / width; sx < (right + width - 1) / width; ++sx)
+                    {
+                        const auto wx = std::min(right, (sx + 1) * width) - std::max(left, sx * width);
+                        const auto weight = static_cast<std::uint64_t>(wx * wy);
+                        const auto index = static_cast<size_t>(sy * sourceWidth + sx) * 4;
+                        totalWeight += weight;
+                        for(int channel = 0; channel < 4; ++channel)
+                            sum[channel] += weight * source[index + channel];
+                        if(srgb) for(int channel = 0; channel < 3; ++channel)
+                        {
+                            const double value = source[index + channel] / 255.0;
+                            linearSum[channel] += weight * (value <= 0.04045 ? value / 12.92 :
+                                std::pow((value + 0.055) / 1.055, 2.4));
+                        }
+                    }
+                }
+                const auto index = static_cast<size_t>(y * width + x) * 4;
+                for(int channel = 0; channel < 4; ++channel)
+                    (*target)[index + channel] = static_cast<unsigned char>(sum[channel] / totalWeight);
+                if(srgb) for(int channel = 0; channel < 3; ++channel)
+                {
+                    const double linear = linearSum[channel] / totalWeight;
+                    const double encoded = linear <= 0.0031308 ? linear * 12.92 :
+                        1.055 * std::pow(linear, 1.0 / 2.4) - 0.055;
+                    (*target)[index + channel] = static_cast<unsigned char>(
+                        std::clamp(std::lround(encoded * 255.0), 0L, 255L));
+                }
+            }
+        }
+        return;
+    }
 
     for (int y = 0; y < *targetHeight; ++y)
     {

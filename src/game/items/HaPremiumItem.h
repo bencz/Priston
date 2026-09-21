@@ -81,7 +81,7 @@ struct sUpKeepItem{
 class cHaPremiumItem
 {
 public:
-	DIRECTDRAWSURFACE  lpUpKeepItemBackImage[SINUPKEEPITEM_MAX];    //사용돼는 이미
+	GameSurfaceHandle  lpUpKeepItemBackImage[SINUPKEEPITEM_MAX];    //사용돼는 이미
 	sTelePortCore		  TelePortCore;						           //텔레포트 코어
 	sUpKeepItem           UpKeepItem[SINUPKEEPITEM_MAX];               //경험치 상승 아이템	
 	bool                  UseClickPremiumItemFlag;                     //프리미엄 아이템 사용시 모션이 멈추어야하는것체크  

@@ -119,20 +119,20 @@ void cHaPremiumItem::init()
 	UpKeepItemTGAImage[11]     = CreateTextureMaterial( "image\\Sinimage\\Premium\\Vampiric_EX.tga"      ,0 ,0 ,0 ,0 , SMMAT_BLEND_ALPHA ); // 장별 - 뱀피릭 커스핏 EX
 	UpKeepItemTGAImage[12]    = CreateTextureMaterial( "image\\Sinimage\\Premium\\S_Reduce.tga"  ,0 ,0 ,0 ,0 , SMMAT_BLEND_ALPHA );	// 박재원 - 근력 리듀스 포션
 	//
-	lpUpKeepItemBackImage[0]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\ThirdEyes_Back.bmp" );  	
-	lpUpKeepItemBackImage[1]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\ExpUpPotion_Back.bmp" );
-	lpUpKeepItemBackImage[2]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\Vampiric_back.bmp" );
-	lpUpKeepItemBackImage[3]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Rechar_back.bmp" );
+	lpUpKeepItemBackImage[0]  = LoadImageSurface( "image\\Sinimage\\Premium\\ThirdEyes_Back.bmp" );
+	lpUpKeepItemBackImage[1]  = LoadImageSurface( "image\\Sinimage\\Premium\\ExpUpPotion_Back.bmp" );
+	lpUpKeepItemBackImage[2]  = LoadImageSurface( "image\\Sinimage\\Premium\\Vampiric_back.bmp" );
+	lpUpKeepItemBackImage[3]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Rechar_back.bmp" );
 
-	lpUpKeepItemBackImage[4]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Might_back.bmp" );	// pluto 마이트 오브 아웰 이미지
-	lpUpKeepItemBackImage[5]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Reduce_back.bmp" );  	// pluto 마나 리듀스 포션 이미지
-	lpUpKeepItemBackImage[6]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );  	// pluto 펫(해외)
-	lpUpKeepItemBackImage[7]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
-	lpUpKeepItemBackImage[8]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
-	lpUpKeepItemBackImage[9]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
-	lpUpKeepItemBackImage[10]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
-	lpUpKeepItemBackImage[11]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\Vampiric_back_EX.bmp" ); // 장별 - 뱀피릭 커스핏 EX
-	lpUpKeepItemBackImage[12]  = LoadDibSurfaceOffscreen( "image\\Sinimage\\Premium\\S_Reduce_back.bmp" );	// 박재원 - 근력 리듀스 포션
+	lpUpKeepItemBackImage[4]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Might_back.bmp" );	// pluto 마이트 오브 아웰 이미지
+	lpUpKeepItemBackImage[5]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Reduce_back.bmp" );  	// pluto 마나 리듀스 포션 이미지
+	lpUpKeepItemBackImage[6]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );  	// pluto 펫(해외)
+	lpUpKeepItemBackImage[7]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
+	lpUpKeepItemBackImage[8]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
+	lpUpKeepItemBackImage[9]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
+	lpUpKeepItemBackImage[10]  = LoadImageSurface( "image\\Sinimage\\Premium\\M_Phoenix_back.BMP" );	// 박재원 - 빌링 도우미 펫 추가
+	lpUpKeepItemBackImage[11]  = LoadImageSurface( "image\\Sinimage\\Premium\\Vampiric_back_EX.bmp" ); // 장별 - 뱀피릭 커스핏 EX
+	lpUpKeepItemBackImage[12]  = LoadImageSurface( "image\\Sinimage\\Premium\\S_Reduce_back.bmp" );	// 박재원 - 근력 리듀스 포션
 	
 	haItemUseDelayFlag = false;
 }
@@ -1602,7 +1602,7 @@ void cHaPremiumItem::InfoBox(int PoisX,int PosiY,int Width,int Height)
 int cHaPremiumItem::DrawText()
 {
 	HDC	hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinBoldFont);
 	SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );  
@@ -1676,7 +1676,7 @@ int cHaPremiumItem::DrawText()
 		}
 	}
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	return TRUE;
 }
 /*----------------------------------------------------------------------------*

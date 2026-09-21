@@ -429,7 +429,7 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 	}
 
 /*
-	if ( lpD3DDevice ) {
+	if ( renderDevice.IsDevice() ) {
 		ReadTextures();
 		if ( HvRightHand.PatTool ) HvRightHand.PatTool->smMaterialGroup->CheckMatreialTextureSwap();
 		if ( HvLeftHand.PatTool ) HvLeftHand.PatTool->smMaterialGroup->CheckMatreialTextureSwap();

@@ -750,9 +750,6 @@ namespace Render
 			glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
-			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-			statistics_.pointLightsSelected += SelectBatchPointLights(
-				frameLights, nullptr, worldAnchor, &actorConstants);
 			glFrontFace(GL_CCW);
 			glCullFace(GL_BACK);
 
@@ -802,6 +799,9 @@ namespace Render
 				}
 
 				StageShaderConstants drawConstants = actorConstants;
+				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, &batch, worldAnchor, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
 				if(!BindMaterialTextureStages(state, textures, &drawConstants,

@@ -64,12 +64,12 @@ int HoEffectPatDest::Main()
 			LocalZ += GeoResult_Z;
 			
 			//이동할 위치에 대한 벡터의 정규화를 위해서.....
-			D3DVECTOR	attractLocation;
+			Priston::Render::Float3	attractLocation;
 			attractLocation.x = DestX - (WorldX+LocalX);
 			attractLocation.y = DestY - (WorldY+LocalY);
 			attractLocation.z = DestZ - (WorldZ+LocalZ);
 			
-			D3DVECTOR attractDir = attractLocation;
+			Priston::Render::Float3 attractDir = attractLocation;
 			//벡터의 길이를 구한다.
 			float length;
 			length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
@@ -196,12 +196,12 @@ int HoEffectPatDest::Main()
 		else if(SkillType == SKILL_MECHANIC_BOMB)
 		{
 			//이동할 위치에 대한 벡터의 정규화를 위해서.....
-			D3DVECTOR	attractLocation;
+			Priston::Render::Float3	attractLocation;
 			attractLocation.x = DestX - (WorldX+LocalX);
 			attractLocation.y = DestY - (WorldY+LocalY);
 			attractLocation.z = DestZ - (WorldZ+LocalZ);
 			
-			D3DVECTOR attractDir = attractLocation;
+			Priston::Render::Float3 attractDir = attractLocation;
 			//벡터의 길이를 구한다.
 			float length;
 			length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
@@ -372,12 +372,12 @@ int HoEffectPatDest::StartDest(POINT3D currentPos, POINT3D destPos, smPAT3D *pat
 		//이동할 위치에 대한 벡터의 정규화를 위해서.....
 		//WorldY = WorldY+1000;
 		
-		D3DVECTOR	attractLocation;
+		Priston::Render::Float3	attractLocation;
 		attractLocation.x = DestX - (WorldX+LocalX);
 		attractLocation.y = DestY - (WorldY+LocalY);
 		attractLocation.z = DestZ - (WorldZ+LocalZ);
 		
-		D3DVECTOR attractDir = attractLocation;
+		Priston::Render::Float3 attractDir = attractLocation;
 		//벡터의 길이를 구한다.
 		float length;
 		length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
@@ -716,9 +716,9 @@ int HoEffectPatDest::DrawBlur(int x, int y, int z, int ax, int ay, int az)
 	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	//renderDevice.SetDepthWriteEnabled(FALSE);
 		smRender.RenderD3D();
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	//renderDevice.SetDepthWriteEnabled(TRUE);
 
 	SumCount++;
 
@@ -1224,9 +1224,9 @@ int HoEffectShield::Draw(int x, int y, int z, int ax, int ay, int az)
 	smRender.GeomVertex2D(FALSE);
 	smRender.RenderD3D();
 	SumCount++;
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 	BackBillBoard.Draw(x, y, z, ax, ay, az);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 
 	if(ShieldType == SKILL_SHIELD2)
 	{
@@ -1519,7 +1519,7 @@ BOOL HoEffectShield::AddFace2D(smFACE2D *face)
 		dx = dx/oolen*(SizeHeight*10); //넓이.
 		dy = dy/oolen*(SizeHeight*10);
 
-		D3DVECTOR persp;
+		Priston::Render::Float3 persp;
 		persp.x = -dy;
 		persp.y = +dx;
 		persp.z = 0;
@@ -2268,9 +2268,9 @@ int HoEffectHitLine::Draw(int x, int y, int z, int ax, int ay, int az)
 	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	smRender.RenderD3D();
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 
 	SumCount++;
 	return TRUE;
@@ -2759,9 +2759,9 @@ int HoEffectStun::Draw(int x, int y, int z, int ax, int ay, int az)
 	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	smRender.RenderD3D();
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 
 	SumCount++;
 

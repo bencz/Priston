@@ -3,6 +3,8 @@
 #include "core/diagnostics/Log.h"
 
 #include <algorithm>
+#include <dxgi1_5.h>
+#include <wrl/client.h>
 
 namespace
 {
@@ -72,7 +74,7 @@ namespace Render
 		};
 		D3D_FEATURE_LEVEL selectedFeatureLevel = D3D_FEATURE_LEVEL_10_0;
 
-		HRESULT hr = D3D11CreateDeviceAndSwapChain(
+		HRESULT hr = D3D11CreateDevice(
 			NULL,
 			D3D_DRIVER_TYPE_HARDWARE,
 			NULL,
@@ -80,20 +82,75 @@ namespace Render
 			featureLevels,
 			sizeof(featureLevels) / sizeof(featureLevels[0]),
 			D3D11_SDK_VERSION,
-			&swapDesc,
-			&swapChain_,
 			&device_,
 			&selectedFeatureLevel,
 			&context_);
 
 		if(FAILED(hr))
 		{
-			Log::getInstance()->output(LOG_ERROR, "D3D11CreateDeviceAndSwapChain failed: 0x%08X", hr);
+			Log::getInstance()->output(LOG_ERROR, "D3D11CreateDevice failed: 0x%08X", hr);
 			Shutdown();
 			return false;
 		}
 
-		return CreateBackBufferViews(width, height);
+		Microsoft::WRL::ComPtr<IDXGIDevice> dxgiDevice;
+		Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;
+		Microsoft::WRL::ComPtr<IDXGIFactory> factory;
+		if(FAILED(device_->QueryInterface(IID_PPV_ARGS(&dxgiDevice))) ||
+			FAILED(dxgiDevice->GetAdapter(&adapter)) ||
+			FAILED(adapter->GetParent(IID_PPV_ARGS(&factory))))
+		{
+			Shutdown();
+			return false;
+		}
+		Microsoft::WRL::ComPtr<IDXGIFactory2> factory2;
+		Microsoft::WRL::ComPtr<IDXGIFactory5> factory5;
+		BOOL tearingSupported = FALSE;
+		if(SUCCEEDED(factory.As(&factory5)))
+			if(FAILED(factory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING,
+				&tearingSupported, sizeof(tearingSupported))))
+				tearingSupported = FALSE;
+		// With interval zero, use flip only when DXGI explicitly supports
+		// tearing; older compositors otherwise impose synchronization.
+		if((vsync_ || tearingSupported) && SUCCEEDED(factory.As(&factory2)))
+		{
+			DXGI_SWAP_CHAIN_DESC1 flipDesc = {};
+			flipDesc.Width = width;
+			flipDesc.Height = height;
+			flipDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+			flipDesc.SampleDesc.Count = 1; // MSAA lives in the offscreen scene.
+			flipDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+			flipDesc.BufferCount = 2;
+			flipDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+			flipDesc.Flags = tearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+			Microsoft::WRL::ComPtr<IDXGISwapChain1> flipChain;
+			hr = factory2->CreateSwapChainForHwnd(device_, window, &flipDesc, nullptr, nullptr, &flipChain);
+			if(SUCCEEDED(hr))
+			{
+				swapChain_ = flipChain.Detach();
+				flipPresentation_ = true;
+				allowTearing_ = tearingSupported != FALSE;
+			}
+		}
+		if(!swapChain_)
+			hr = factory->CreateSwapChain(device_, &swapDesc, &swapChain_);
+		if(FAILED(hr) || !swapChain_)
+		{
+			Log::getInstance()->output(LOG_ERROR, "DXGI swap-chain creation failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+		// Fullscreen is an application window policy, not DXGI exclusive mode.
+		// Automatic Alt+Enter could violate the windowed-only tearing contract.
+		factory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
+		Log::getInstance()->output(LOG_DEBUG, "D3D11 presentation: flip=%d tearing=%d interval=%d",
+			flipPresentation_, allowTearing_, vsync_ ? 1 : 0);
+		if(!CreateBackBufferViews(width, height))
+		{
+			Shutdown();
+			return false;
+		}
+		return true;
 	}
 
 	void D3D11RenderBackend::Shutdown()
@@ -105,6 +162,9 @@ namespace Render
 		window_ = NULL;
 		width_ = 0;
 		height_ = 0;
+		deviceLost_ = false;
+		flipPresentation_ = allowTearing_ = false;
+		lastPresentResult_ = S_OK;
 	}
 
 	bool D3D11RenderBackend::Resize(int width, int height)
@@ -116,7 +176,8 @@ namespace Render
 			return false;
 
 		ReleaseBackBufferViews();
-		HRESULT hr = swapChain_->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+		HRESULT hr = swapChain_->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN,
+			allowTearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
 		if(FAILED(hr))
 		{
 			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::ResizeBuffers failed: 0x%08X", hr);
@@ -187,7 +248,9 @@ namespace Render
 		if(!swapChain_)
 			return;
 
-		HRESULT hr = swapChain_->Present(vsync_ ? 1 : 0, 0);
+		HRESULT hr = swapChain_->Present(vsync_ ? 1 : 0,
+			!vsync_ && allowTearing_ ? DXGI_PRESENT_ALLOW_TEARING : 0);
+		lastPresentResult_ = hr;
 		if(hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
 		{
 			// The GPU was reset/removed (driver TDR, GPU hang, removal). Surface the

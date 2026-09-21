@@ -266,13 +266,13 @@ public:
 	
 	//PartyInterface 리소스..
 	//int									MatPartyBackGround;
-	DIRECTDRAWSURFACE				BmpMan[3];
+	GameSurfaceHandle				BmpMan[3];
 
-	DIRECTDRAWSURFACE				BmpLifeBlue;
-	DIRECTDRAWSURFACE				BmpLifeRed;
+	GameSurfaceHandle				BmpLifeBlue;
+	GameSurfaceHandle				BmpLifeRed;
 
-	DIRECTDRAWSURFACE				ToolTip[5];
-	DIRECTDRAWSURFACE				Button[5];
+	GameSurfaceHandle				ToolTip[5];
+	GameSurfaceHandle				Button[5];
 
 	
 	//POINT								BackStartPos;
@@ -285,8 +285,8 @@ public:
 	char								PartyMessageBoxChrName[128];
 	DWORD								PartyMessageBoxChrCode;
 
-	DIRECTDRAWSURFACE				BmpMessageOk[2];
-	DIRECTDRAWSURFACE				BmpMessageCancel[2];
+	GameSurfaceHandle				BmpMessageOk[2];
+	GameSurfaceHandle				BmpMessageCancel[2];
 
 	int				MessageBoxDrawCount;
 	BOOL			MessageBoxOpenFlag;			//Message창 오픈 플래그이다.
@@ -676,29 +676,29 @@ void HoParty::Close()
 void HoParty::Load()
 {
 	MatPartyBackGround = CreateTextureMaterial( "Effect\\Party\\PartyBackGround.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-	BmpLifeBlue = LoadDibSurfaceOffscreen( "Effect\\Party\\LifeBlue.bmp");
-	BmpLifeRed  = LoadDibSurfaceOffscreen( "Effect\\Party\\LifeRed.bmp");
+	BmpLifeBlue = LoadImageSurface( "Effect\\Party\\LifeBlue.bmp");
+	BmpLifeRed  = LoadImageSurface( "Effect\\Party\\LifeRed.bmp");
 	
 	char buffer[256];
 	for(int index = 0; index < 5; index++)
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\ToolTip", index+1, ".bmp");
-		ToolTip[index] = LoadDibSurfaceOffscreen(buffer);
+		ToolTip[index] = LoadImageSurface(buffer);
 	}
 	
 	for ( int index = 0; index < 5; index++ )
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\icon-", index+1, ".bmp");
-		Button[index] = LoadDibSurfaceOffscreen(buffer);
+		Button[index] = LoadImageSurface(buffer);
 	}
 	
 	for ( int index = 0; index < 3; index++ )
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Man", index+1, ".bmp");
-		BmpMan[index] = LoadDibSurfaceOffscreen(buffer);
+		BmpMan[index] = LoadImageSurface(buffer);
 	}
 	
 
@@ -709,11 +709,11 @@ void HoParty::Load()
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Ok", index+1, ".bmp");
-		BmpMessageOk[index] = LoadDibSurfaceOffscreen(buffer);
+		BmpMessageOk[index] = LoadImageSurface(buffer);
 
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Cancel", index+1, ".bmp");
-		BmpMessageCancel[index] = LoadDibSurfaceOffscreen(buffer);
+		BmpMessageCancel[index] = LoadImageSurface(buffer);
 	}
 	
 	ReadTextures();
@@ -728,7 +728,7 @@ BOOL buttonMessageFlag = FALSE;
 int HoParty::Draw()
 {
 	/*
-	if(lpD3DDevice == NULL)
+	if(!renderDevice.IsDevice())
 		return FALSE;
 	
 	if(MouseButton[0] == FALSE)
@@ -747,11 +747,11 @@ int HoParty::Draw()
     */
 		//ktj ; 지움.
 		/*
-		lpD3DDevice->BeginScene();
+		renderDevice.BeginScene();
 		//Party창 출력.
 		if(MatPartyBackGround != -1)
 			dsDrawTexImage( MatPartyBackGround, BackStartPos.x, BackStartPos.y, 256, 256, 255);
-		lpD3DDevice->EndScene();
+		renderDevice.EndScene();
 
 
 
@@ -834,7 +834,7 @@ int HoParty::Draw()
 		
 		HDC hdc;
 		HFONT oldFont;
-		lpDDSBack->GetDC(&hdc);
+		backSurface->GetDC(&hdc);
 		if(hFont != NULL)
 			oldFont = (HFONT)SelectObject( hdc , hFont );
 		
@@ -884,7 +884,7 @@ int HoParty::Draw()
 		
 		if(oldFont)
 			SelectObject( hdc, oldFont);
-		lpDDSBack->ReleaseDC(hdc);
+		backSurface->ReleaseDC(hdc);
 		
 		
 		//Button찍기.
@@ -967,7 +967,7 @@ int HoParty::Draw()
 	if(MessageBoxOpenFlag == TRUE)
 	{
 		static int PartySpotTimer = 0;
-		lpD3DDevice->BeginScene();
+		renderDevice.BeginScene();
 		//Message창 출력.
 		if(MatMessageBoxBackGround != -1)
 			dsDrawTexImage( MatMessageBoxBackGround, MessageBoxStartPos.x, MessageBoxStartPos.y, 256, 64, 255);
@@ -979,7 +979,7 @@ int HoParty::Draw()
 			if(PartySpotTimer >30)
 				PartySpotTimer = 0;
 		}
-		lpD3DDevice->EndScene();
+		renderDevice.EndScene();
 		
 		//Message 박스 관련..
 		////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1029,7 +1029,7 @@ int HoParty::Draw()
 		
 		HDC hdc;
 		HFONT oldFont;
-		lpDDSBack->GetDC(&hdc);
+		backSurface->GetDC(&hdc);
 		oldFont = (HFONT)SelectObject( hdc , hFont);
 		
 		SetBkMode( hdc, TRANSPARENT );
@@ -1043,7 +1043,7 @@ int HoParty::Draw()
 		
 		if(oldFont)
 			SelectObject( hdc, oldFont);
-		lpDDSBack->ReleaseDC(hdc);
+		backSurface->ReleaseDC(hdc);
 	}
 	*/
     //DrawPartyMessage(MessageBoxStartPos.x, MessageBoxStartPos.y);
@@ -1091,7 +1091,7 @@ void HoParty::DrawPartyMessage(int x, int y)
 		
 		HDC hdc;
 		HFONT oldFont;
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		oldFont = (HFONT)SelectObject( hdc , hFont);
 		
 		SetBkMode( hdc, TRANSPARENT );
@@ -1103,7 +1103,7 @@ void HoParty::DrawPartyMessage(int x, int y)
 		
 		if(oldFont)
 			SelectObject( hdc, oldFont);
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 
 		//Message 박스 관련..
 		////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1376,9 +1376,9 @@ int chkMenu(int x, int y, RECT *r)
 
 
 #define PARTY_BINFOsu 22
-DIRECTDRAWSURFACE				binfo_Bmp[PARTY_BINFOsu];
+GameSurfaceHandle				binfo_Bmp[PARTY_BINFOsu];
 #define PARTY_BUTTONsu 54
-DIRECTDRAWSURFACE				butt_Bmp[PARTY_BUTTONsu];
+GameSurfaceHandle				butt_Bmp[PARTY_BUTTONsu];
 
 
 //메뉴의 l, t, r, b임.
@@ -2707,7 +2707,7 @@ void HoParty_KTJ::Load()
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "image\\party\\%s", binfoName[i]);
-		binfo_Bmp[i] = LoadDibSurfaceOffscreen(buffer);
+		binfo_Bmp[i] = LoadImageSurface(buffer);
 	}
 
 	char *iconName[] = {
@@ -2788,7 +2788,7 @@ void HoParty_KTJ::Load()
 			i=48;
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "image\\party\\%s", iconName[i]);
-		butt_Bmp[i] = LoadDibSurfaceOffscreen(buffer);
+		butt_Bmp[i] = LoadImageSurface(buffer);
 	}
 
 
@@ -2797,8 +2797,8 @@ void HoParty_KTJ::Load()
 
 	//ktj : 일단 삭제
 	//MatPartyBackGround = CreateTextureMaterial( "Effect\\Party\\PartyBackGround.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-	BmpLifeBlue = LoadDibSurfaceOffscreen( "Effect\\Party\\LifeBlue.bmp");
-	BmpLifeRed  = LoadDibSurfaceOffscreen( "Effect\\Party\\LifeRed.bmp");
+	BmpLifeBlue = LoadImageSurface( "Effect\\Party\\LifeBlue.bmp");
+	BmpLifeRed  = LoadImageSurface( "Effect\\Party\\LifeRed.bmp");
 	
 	
 	//ktj : 일단 삭제
@@ -2808,7 +2808,7 @@ void HoParty_KTJ::Load()
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\ToolTip", index+1, ".bmp");
-		ToolTip[index] = LoadDibSurfaceOffscreen(buffer);
+		ToolTip[index] = LoadImageSurface(buffer);
 	}
 	
 	
@@ -2816,7 +2816,7 @@ void HoParty_KTJ::Load()
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\icon-", index+1, ".bmp");
-		Button[index] = LoadDibSurfaceOffscreen(buffer);
+		Button[index] = LoadImageSurface(buffer);
 	}
 	*/
 	
@@ -2824,7 +2824,7 @@ void HoParty_KTJ::Load()
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Man", index+1, ".bmp");
-		BmpMan[index] = LoadDibSurfaceOffscreen(buffer);
+		BmpMan[index] = LoadImageSurface(buffer);
 	}
 	
 
@@ -2837,11 +2837,11 @@ void HoParty_KTJ::Load()
 	{
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Ok", index+1, ".bmp");
-		BmpMessageOk[index] = LoadDibSurfaceOffscreen(buffer);
+		BmpMessageOk[index] = LoadImageSurface(buffer);
 
 		memset(buffer, 0, sizeof(buffer));
 		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Cancel", index+1, ".bmp");
-		BmpMessageCancel[index] = LoadDibSurfaceOffscreen(buffer);
+		BmpMessageCancel[index] = LoadImageSurface(buffer);
 	}
 	
 	ReadTextures();
@@ -3008,7 +3008,7 @@ int HoParty_KTJ::Draw()
 	qNamePosy =BackStartPos.y+40;
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -3048,7 +3048,7 @@ int HoParty_KTJ::Draw()
 	}
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 
 	qNamePosx =BackStartPos.x+110;			//퀘스트이름앞의 폰트표시 ==start(글자하고 같이 못쓴다 :안그려짐)
@@ -3322,7 +3322,7 @@ jump0:
 		
 		//HDC hdc;
 		//HFONT oldFont;
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		if(hFont != NULL)
 			oldFont = (HFONT)SelectObject( hdc , hFont );
 		
@@ -3371,7 +3371,7 @@ jump0:
 		}
 		if(oldFont)
 			SelectObject( hdc, oldFont);
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 		
 
 
@@ -3589,7 +3589,7 @@ jmp1:
 
 	//동료->친구 id 그린다. ======================================start
 	mSu = 3;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 	if(hFont != NULL)
 		oldFont = (HFONT)SelectObject( hdc , hFont );
@@ -3735,7 +3735,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	//동료->친구 id 그린다. ======================================end
 
 
@@ -4482,7 +4482,7 @@ void HoParty_KTJ::Draw_questExplane(int x, int y)	//퀘스트의 설명글 그리기
 	HFONT oldFont;
 
 	//wsprintf(q_explationTitle, "타이틀이야요");
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -4499,7 +4499,7 @@ void HoParty_KTJ::Draw_questExplane(int x, int y)	//퀘스트의 설명글 그리기
 	}
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
 
@@ -4541,8 +4541,8 @@ void HoParty_KTJ::ReadFileData_moveBuf(char *savebuf, int lineLen)
     int row = 0;
     std::string line;
     HDC hdc = 0;
-    const bool hasDC = renderDevice.lpDDSBack &&
-        renderDevice.lpDDSBack->GetDC(&hdc) == S_OK;
+    const bool hasDC = renderDevice.backSurface &&
+        renderDevice.backSurface->GetDC(&hdc) == S_OK;
     HFONT oldFont = 0;
     if(hasDC && hFont) oldFont = (HFONT)SelectObject(hdc, hFont);
     auto writeLine = [&](const std::string &value) {
@@ -4582,7 +4582,7 @@ void HoParty_KTJ::ReadFileData_moveBuf(char *savebuf, int lineLen)
     }
     if(!line.empty() && row < maxRows) writeLine(line);
     if(oldFont) SelectObject(hdc, oldFont);
-    if(hasDC) renderDevice.lpDDSBack->ReleaseDC(hdc);
+    if(hasDC) renderDevice.backSurface->ReleaseDC(hdc);
 }
 
 

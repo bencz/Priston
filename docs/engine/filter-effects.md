@@ -1,11 +1,113 @@
 # Filter / Full-Screen Post-Processing Effects
 
-**Scope:** The smLib3d post-processing system implemented in
+## Current shader-based composition
+
+The active implementations are `src/render/backends/opengl/OpenGLFilterEffect`
+and `src/render/backends/d3d11/D3D11FilterEffect`, with paired GLSL/HLSL filter
+shaders under `src/render/shaders`. They do not use DirectDraw or DX7/8/9
+render targets, FVF quads, attached legacy Z surfaces or texture interfaces.
+The game-level `src/compat/render/GameFilterEffect` functions configure these
+passes; their target names are logical game state, not graphics API objects.
+
+### Game-facing state and frame boundary
+
+The effect mask uses bit 0 for motion blur and bit 1 for bright-contrast.
+`SetFilterEffect(type, alpha)` clamps alpha to 255, changes the requested mask
+bit and its stored alpha, and publishes both effects to RenderDevice. NULL
+clears the mask; DEL operations clear only the requested bit. Unknown enum
+values leave the settings unchanged. The two effects may be enabled together.
+
+`CreateNewRenderTarget()` sets availability from `renderDevice.IsDevice()`,
+sets ORG_TARGET and publishes settings; it does not allocate fixed-size surfaces
+or query DX6-era texture caps. `ReleaseNewRenderTarget()` clears the mask,
+alphas, logical target and availability. Backend resources are released by
+their renderer owner. `ChangeRenderTarget()` rejects unavailable/out-of-range
+requests and returns FALSE if unchanged; otherwise it only changes the logical
+target tag. It does not immediately bind a different GPU render target.
+
+`SetNewTargetTextureState()`/`DefaultsNewTargetTextureState()` toggle the
+bridge's post-composition marker; they do not issue fixed-function state calls.
+`RenderFilterEffect()` republishes settings and resets the tag to ORG_TARGET.
+The actual backend composition executes once at EndFrame/Flip, after scene
+replay and before pending UI. Screen fade quads retain their independent
+gameplay/UI ordering and are not temporal-history control commands.
+
+### Render targets, formats and resolution
+
+| Resource | Dimensions | Contract |
+|---|---|---|
+| Scene / resolved source | W by H | RGBA8; complete scene before UI |
+| Two temporal history textures | W by H | Single-sample ping-pong; never sample the target currently being written |
+| Glow intermediate | max(1,floor(W/4)) by max(1,floor(H/4)) | RGBA8, single sample, linear sampling and clamped edges |
+| Presentation target | W by H | Receives final filter result, then UI |
+
+There is no 1024x1024 viewport ceiling in these implementations. OpenGL draws
+the scene into the default framebuffer and, only with an enabled effect,
+copies/resolves its color to the scene texture using glBlitFramebuffer before
+filtering. If no effects are enabled, Apply returns without allocating/filtering
+the scene. Invalid dimensions, missing shader program or failed target allocation
+also skip composition; the original default-framebuffer scene remains available.
+
+D3D11 draws into an offscreen RGBA8 scene with D24S8 depth, selecting the largest
+jointly supported color/depth MSAA count from 8,4,2,1. The scene resolves to a
+single-sample shader resource when multisampled; at 1x it is sampled directly.
+The swap chain, temporal history, glow and UI remain single-sample. Even with
+effects disabled, D3D11 must copy the resolved scene to the presentation target.
+Missing required resources or invalid Apply inputs cause an early return, not
+an implicit CPU/legacy renderer fallback. Target creation logs failures and
+cleans its partial allocation. Resize recreates size-dependent targets and
+invalidates temporal history; resource ownership remains backend-local.
+
+### Shader equations and history validity
+
+Normalized motion/sharpness strengths are clamped to [0,1] by
+`FilterEffectSettings::ApplyFilterSettings`. Disabling motion blur, transitioning
+from disabled to enabled, resizing or releasing targets invalidates history.
+Republishing an unchanged enabled setting does **not** reset history each frame.
+The first enabled frame copies the current scene. Later frames composite the
+current scene over the previous accumulated result, then swap read/write indices.
+
+The common operation is applied to RGBA, including alpha:
+
+```text
+modulated = (source.rgb, source.a * strength)
+result = modulated * modulated.a + destination * (1 - modulated.a)
+```
+
+Consequently, the familiar `new*strength + old*(1-strength)` RGB expression
+holds only when source alpha is one. This is not velocity-based motion blur,
+reprojection, temporal antialiasing or exposure-aware HDR accumulation.
+
+With bright-contrast enabled, the current basis (motion history if enabled,
+otherwise raw scene) is first downsampled to the quarter-size texture. The final
+shader reads that intermediate at UV offsets +X, +Y, -X, -Y, where X=1/W and
+Y=1/H of the **full** scene, not the quarter texture. Each tap uses clamped
+linear sampling. The first tap establishes RGB directly with alpha scaled by
+63/255; three subsequent taps use the composite equation above at strength
+63/255. The sharp basis then composites over this blurred result at the
+bright-contrast strength. This sequential weighting is not an equal-weight box
+filter and does not implement a brightness threshold, HDR bloom or a contrast
+curve. At non-opaque alpha the weight changes per sample.
+
+Full-screen passes are shader-generated triangles. D3D11 unbinds SRVs before
+rebinding their resources as targets; OpenGL resolves the scene before writing
+the default framebuffer. Post passes disable depth testing/writes and hardware
+blending because composition is calculated in the fragment shader. Subsequent
+passes bind their own required state. Scene shadow maps are separate resources
+and are neither temporal filter history nor post-process depth attachments.
+
+The older implementation details below retain exact authored effect equations,
+timers and historical layouts. Its DirectDraw allocation/API descriptions and
+fixed target sizes are **not current dependencies or implementation instructions**.
+
+## Historical implementation reference
+
+**Historical scope:** The smLib3d post-processing system implemented in
 `src/shared/smLib3d/FilterEffect.cpp` (783 LOC) and `src/shared/smLib3d/FilterEffect.h`.
 This system provides two distinct post-processing effects — **Motion Blur** and
 **Bright-Contrast (glow/bloom)** — plus the separate, higher-level **screen-fade**
 and **cinema-fade** mechanisms implemented directly in the HoBaram presentation layer.
-All effects are implemented using Direct3D 7 / DirectDraw 4 render-to-texture
+The original effects used Direct3D 7 / DirectDraw 4 render-to-texture
 techniques; no off-card VRAM blit tricks or software pixel loops are used.
 
 ---

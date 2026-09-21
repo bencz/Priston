@@ -1489,9 +1489,9 @@ void cITEM::Init()
 *-----------------------------------------------------------------------------*/	
 void cITEM::Load()
 {
-	AgingBar	= LoadDibSurfaceOffscreen("image\\Sinimage\\shopall\\Aging\\Bar.bmp");
-	AgingGage	= LoadDibSurfaceOffscreen("image\\Sinimage\\shopall\\Aging\\Bar_.bmp");
-	AgingBar2	= LoadDibSurfaceOffscreen("image\\Sinimage\\shopall\\Aging\\Aging.bmp");	
+	AgingBar	= LoadImageSurface("image\\Sinimage\\shopall\\Aging\\Bar.bmp");
+	AgingGage	= LoadImageSurface("image\\Sinimage\\shopall\\Aging\\Bar_.bmp");
+	AgingBar2	= LoadImageSurface("image\\Sinimage\\shopall\\Aging\\Aging.bmp");
 }
 /*----------------------------------------------------------------------------*
 *						     Release
@@ -1554,10 +1554,10 @@ void cITEM::Draw()
 	}
 	if(tWeaponClass && sinShowItemInfoFlag) {
 		HDC titleDC = 0;
-		const bool hasDC = renderDevice.lpDDSBack->GetDC(&titleDC) == S_OK;
+		const bool hasDC = renderDevice.backSurface->GetDC(&titleDC) == S_OK;
 		tSetTextXposi = LayoutItemTitle(hasDC ? titleDC : 0, TempBuff,
 			ItemBoxPosi.x, ItemBoxSize.x * 16, true).iconX;
-		if(hasDC) renderDevice.lpDDSBack->ReleaseDC(titleDC);
+		if(hasDC) renderDevice.backSurface->ReleaseDC(titleDC);
 	}
 
 	if(MouseItem.Flag && !sinMessageBoxShowFlag)
@@ -3943,7 +3943,7 @@ int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 	// The original 160-pixel box is too narrow for longer English item stats.
 	int widest = 0;
 	HDC hdc = 0;
-	if(renderDevice.lpDDSBack->GetDC(&hdc) == S_OK)
+	if(renderDevice.backSurface->GetDC(&hdc) == S_OK)
 	{
 		const char *left = szInfoBuff;
 		const char *right = szInfoBuff2;
@@ -3963,7 +3963,7 @@ int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 			left = *leftEnd ? leftEnd + 1 : leftEnd;
 			right = *rightEnd ? rightEnd + 1 : rightEnd;
 		}
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 	}
 
 	ItemBoxSize.x = (widest + 28 + 15) / 16;
@@ -4028,7 +4028,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	int  BlodCheckFlag =0;
 
 	
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 
@@ -4048,7 +4048,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	dsTextLineOut(hdc,SetTextXposi,ItemBoxPosi.y+32, "testtest" , 8 );
 
 
-    lpDDSBack->ReleaseDC( hdc );
+    backSurface->ReleaseDC( hdc );
 	return TRUE;
 */
 
@@ -4314,7 +4314,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 //	len = lstrlen(Test); 
 //	dsTextLineOut(hdc,ItemBoxPosi.x,ItemBoxPosi.y,Test,len);
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	return TRUE;
 
 }

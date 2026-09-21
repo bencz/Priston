@@ -318,7 +318,7 @@ protected:
 	int CurrentBlendValue;
 	int BlendStep;
 
-	DRZD3DTLVERTEX TLVertex[MAX_2DVERTEX];
+	Priston::Render::ScreenVertex TLVertex[MAX_2DVERTEX];
 	int VertexCount;
 	
 	HoAnimDataMgr	AnimationData;
@@ -473,7 +473,7 @@ public:
 	short	pAttackDamage[2];
 
 	
-	D3DVECTOR	ParticleGlowPos;
+	Priston::Render::Float3	ParticleGlowPos;
 	int		ParticleGlowID;
 	int		ParticleStarID;
 
@@ -853,7 +853,7 @@ private:
 	int			PartEmitterID;
 	int			PartEmitterIDExt;
 	
-	D3DVECTOR   Velocity;
+	Priston::Render::Float3   Velocity;
 	
 	bool		ParticleStartFlag;
 	smOBJ3D     *ObjBip;

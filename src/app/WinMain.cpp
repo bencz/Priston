@@ -166,7 +166,7 @@ int	CameraInvRot = 0;					//카메라 회전 방향
 int	CameraSight = 0;					//카메라 시야 조절
 
 
-DIRECTDRAWSURFACE lpDDSMenu;
+GameSurfaceHandle lpDDSMenu;
 
 int DisplayDebug = 0;
 int DispInterface = TRUE;			//인터페이스 그리기
@@ -1044,14 +1044,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 
 			SetDxProjection(g_PI / 4.4f, width, height, 20.0f,
 				Priston::Render::kSceneFarPlane);
-			if(renderDevice.IsDevice())
-			{
-				D3DMATRIX projection;
-				D3D_SetProjectionMatrix(projection, g_PI / 4.4f,
-					static_cast<float>(width) / static_cast<float>(height),
-					20.0f, Priston::Render::kSceneFarPlane);
-				renderDevice.SetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
-			}
 			break;
 		}
 
@@ -1259,13 +1251,13 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 									{
 										pos = GetWord( szBuff, pos );
 										smRender.m_fFogStNum = (float)atof( szBuff );
-										lpD3DDevice->SetRenderState( D3DRENDERSTATE_FOGTABLESTART, *((DWORD*)(&smRender.m_fFogStNum)) );
+										renderDevice.SetFogStart(smRender.m_fFogStNum);
 									}
 									else if( stricmp( szBuff, "/포그끝") == 0 )
 									{
 										pos = GetWord( szBuff, pos );
 										smRender.m_fFogEndNum = (float)atof( szBuff );
-										lpD3DDevice->SetRenderState( D3DRENDERSTATE_FOGTABLEEND, *((DWORD*)(&smRender.m_fFogEndNum)) );
+										renderDevice.SetFogEnd(smRender.m_fFogEndNum);
 									}
 									else if( stricmp( szBuff, "/포그칼라") == 0 )
 									{
@@ -1280,7 +1272,7 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 										a = atoi( szBuff );
 
 										smRender.m_dwFogColor = RGBA_MAKE(r,g,b,a);
-										lpD3DDevice->SetRenderState( D3DRENDERSTATE_FOGCOLOR, smRender.m_dwFogColor );
+										renderDevice.SetFogColor(smRender.m_dwFogColor);
 									}
 								}
 							}
@@ -2932,7 +2924,7 @@ int InitD3D(HWND hWnd)
 	viewdistZ = WinSizeX;
 
     // Direct3D
-	if (!renderDevice.CreateD3D())
+	if (!renderDevice.Create())
         return FALSE;
 
     //Set the video mode
@@ -2949,33 +2941,16 @@ int InitD3D(HWND hWnd)
 	//Texture quality mode setting (0-3)
 	smSetTextureLevel( smConfig.TextureQuality );
 
-	if (TextureSwapMode == FALSE && renderDevice.GetDeviceDesc_IsHardware())
-	{
-		if (renderDevice.GetDeviceDesc_TextureFilterCaps() & D3DPTFILTERCAPS_LINEARMIPLINEAR)
-		{
-            MipMapModeCreate = NOSQUARE_MODE;
-			if (renderDevice.GetDeviceDesc_TextureCaps() & D3DPTEXTURECAPS_SQUAREONLY)
-                MipMapModeCreate = SQUARE_MODE;
-		}
-	}
-	
-	if (renderDevice.GetDeviceDesc_RasterCaps() & D3DPRASTERCAPS_FOGTABLE) // && (renderDevice.GetDeviceDesc_RasterCaps() & D3DPRASTERCAPS_WFOG) 
-	{
-        smRender.m_FogIsRend = TRUE;
+	// Both shader backends support non-square mipmaps and linear fog.
+	if (TextureSwapMode == FALSE)
+		MipMapModeCreate = NOSQUARE_MODE;
+	smRender.m_FogIsRend = TRUE;
 
-		D3DMATRIX matProj;
-		D3D_SetProjectionMatrix( matProj, (g_PI/4.4f), (float(WinSizeX) / float(WinSizeY)),
-			20.f, Priston::Render::kSceneFarPlane );
-		renderDevice.SetTransform(D3DTRANSFORMSTATE_PROJECTION, &matProj);
+	GameSurfaceHandle LogoImage = LoadImageSurface("Image\\Logo.bmp");
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_FOGTABLEMODE, D3DFOG_LINEAR);
-	}
+	if (LogoImage) LogoImage->SetColorKey();
 
-	DIRECTDRAWSURFACE LogoImage = LoadDibSurfaceOffscreen("Image\\Logo.bmp");
-
-	if (LogoImage) LogoImage->SetColorKey(DDCKEY_COLORSPACE, 0);
-
-	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
+	renderDevice.ClearViewport(Priston::Render::ClearTarget::ColorAndDepth);
 
 	if (LogoImage) DrawSprite(WinSizeX / 2 - 250, WinSizeY / 2 - 150, LogoImage, 0, 0, 500, 300);
 
@@ -3019,7 +2994,7 @@ void CloseD3d()
 //		hOBJ3DTexture->Release();
 
 //	CloseMap();
-	renderDevice.ReleaseD3D();
+	renderDevice.Shutdown();
 }
 
 //게임 초기화
@@ -3073,7 +3048,7 @@ int GameInit()
 	lpDDSMenu = 0;
 	sinInit();
 #else
-	lpDDSMenu =  LoadDibSurfaceOffscreen( smConfig.szFile_Menu );
+	lpDDSMenu =  LoadImageSurface( smConfig.szFile_Menu );
 #endif
 
 	//######################################################################################
@@ -3297,27 +3272,21 @@ int RestoreAll()
 	HDC hdc;
 
     // Back Surface Clear
-    DDBLTFX bltFx;
-    ZeroMemory( &bltFx, sizeof(DDBLTFX) );
-    bltFx.dwSize        = sizeof(DDBLTFX);
-    bltFx.dwFillColor   = 0;
-
-	//renderDevice.lpDDSPrimary->Blt(NULL, NULL, NULL, DDBLT_WAIT | DDBLT_COLORFILL, &bltFx);
-	renderDevice.Blt(renderDevice.lpDDSPrimary, NULL, NULL, NULL, DDBLT_WAIT | DDBLT_COLORFILL, &bltFx);
+	renderDevice.primarySurface->FillRectangle(nullptr, 0);
 
 	VramTotal = 0;
 	
-	renderDevice.lpDDSPrimary->GetDC(&hdc);
+	renderDevice.primarySurface->GetDC(&hdc);
 	SetTextColor( hdc, RGB(255, 255, 255) );
 	SetBkMode( hdc, TRANSPARENT );
 	dsTextLineOut( hdc , 16,WinSizeY-32, szRestore , lstrlen( szRestore ) );
-	renderDevice.lpDDSPrimary->ReleaseDC(hdc);
+	renderDevice.primarySurface->ReleaseDC(hdc);
 
 	RestoreTextures();
 	if ( lpDDSMenu ) 
 	{
 		lpDDSMenu->Release();
-		lpDDSMenu =  LoadDibSurfaceOffscreen( smConfig.szFile_Menu );
+		lpDDSMenu =  LoadImageSurface( smConfig.szFile_Menu );
 	}
 
 	sinReload();

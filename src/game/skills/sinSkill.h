@@ -414,20 +414,20 @@ public:
 	int CheckSkillPointData[SIN_MAX_USE_SKILL]; //0번은 사용되고있지않다
 	int CheckSkillMasteyData[SIN_MAX_USE_SKILL]; //0번은 사용되고있지않다
 
-	DIRECTDRAWSURFACE	lpSkillGage[2];		//0은 통짜 1은 꼭따리 
-	DIRECTDRAWSURFACE	lpSkillGage2[2];	//0은 통짜 1은 꼭따리 
-	DIRECTDRAWSURFACE	lpSkillGage3;		//
-	DIRECTDRAWSURFACE	lpSkillGage4;		//
-	DIRECTDRAWSURFACE	lpSkillGage5;		//
-	DIRECTDRAWSURFACE	lpSkillTitle[4];	//직업 타이틀 
-	DIRECTDRAWSURFACE    lpSkillButton_Gray[17];	//버튼 비활성화 이미지 
-	DIRECTDRAWSURFACE    lpSkillButton[17];	//버튼 이미지 
-	DIRECTDRAWSURFACE    lpSelectSkill;		//버튼 선택 
-	DIRECTDRAWSURFACE    lpShortKey[8];		//펑션키 
-	DIRECTDRAWSURFACE    lpSkillBoxBack;		//스킬 이미지없을때 배경 
-	DIRECTDRAWSURFACE    lpWeaponIcon[10];	//무기 아이콘 
-	DIRECTDRAWSURFACE    lpMasteryInfo;		//숙련도 표시 박스 
-	DIRECTDRAWSURFACE    lpSkillDown;        //스킬 다운 버튼표시
+	GameSurfaceHandle	lpSkillGage[2];		//0은 통짜 1은 꼭따리
+	GameSurfaceHandle	lpSkillGage2[2];	//0은 통짜 1은 꼭따리
+	GameSurfaceHandle	lpSkillGage3;		//
+	GameSurfaceHandle	lpSkillGage4;		//
+	GameSurfaceHandle	lpSkillGage5;		//
+	GameSurfaceHandle	lpSkillTitle[4];	//직업 타이틀
+	GameSurfaceHandle    lpSkillButton_Gray[17];	//버튼 비활성화 이미지
+	GameSurfaceHandle    lpSkillButton[17];	//버튼 이미지
+	GameSurfaceHandle    lpSelectSkill;		//버튼 선택
+	GameSurfaceHandle    lpShortKey[8];		//펑션키
+	GameSurfaceHandle    lpSkillBoxBack;		//스킬 이미지없을때 배경
+	GameSurfaceHandle    lpWeaponIcon[10];	//무기 아이콘
+	GameSurfaceHandle    lpMasteryInfo;		//숙련도 표시 박스
+	GameSurfaceHandle    lpSkillDown;        //스킬 다운 버튼표시
 
 public:
 	cSKILL();

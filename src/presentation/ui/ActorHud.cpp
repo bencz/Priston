@@ -70,7 +70,7 @@ int smCHAR::DrawStateBar( int x, int y, int width )
 	if (y<0 || (y + STATE_BAR_HEIGHT) >= renderDevice.GetScreenHeight()) return NULL;
 
 	psSetDefaultRenderState();
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+	renderDevice.SetBlendEnabled(FALSE);
 
 	Percent = (smCharInfo.Life[0]*STATE_BAR_SIZE)/smCharInfo.Life[1];
 	Percent2 = (smCharInfo.Life[0]*511)/smCharInfo.Life[1];
@@ -120,7 +120,7 @@ int smCHAR::DrawStateBar2( int x, int y )
 	if (y<0 || (y + (STATE_BAR_HEIGHT / 2)) >= renderDevice.GetScreenHeight()) return NULL;
 
 	psSetDefaultRenderState();
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+	renderDevice.SetBlendEnabled(FALSE);
 
 	Percent = (smCharInfo.Life[0]*STATE_BAR_SIZE)/smCharInfo.Life[1];
 	Percent2 = (smCharInfo.Life[0]*511)/smCharInfo.Life[1];
@@ -162,7 +162,7 @@ int smCHAR::DrawChargingBar( int x, int y , int Charging , int ChargingMax )
 	if (y<0 || (y + (STATE_BAR_HEIGHT / 2)) >= renderDevice.GetScreenHeight()) return NULL;
 
 	psSetDefaultRenderState();
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, FALSE);
+	renderDevice.SetBlendEnabled(FALSE);
 
 	Percent = (Charging*STATE_BAR_SIZE)/ChargingMax;
 	dwColor = RGBA_MAKE( 160 , 160 , 255, 255 );

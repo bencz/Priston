@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/passes/LightingQuality.h"
 #include "render/profiling/CpuDurationScope.h"
 
 #include <algorithm>
@@ -10,11 +11,20 @@ namespace Priston
 {
 namespace Render
 {
+	namespace
+	{
+		float PointLightingQuality()
+		{
+			static const float quality = ParsePointLightingQuality(std::getenv("PRISTON_POINT_LIGHTING"));
+			return quality;
+		}
+	}
 	void ModernRenderSystem::DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled)
 	{
 		++stageSubmissions_;
 		StageShaderConstants drawConstants = constants;
+		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		PopulateDirectionalShadowConstants(&drawConstants);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			renderTime, depthWriteEnabled, shadowFrameActive_);
@@ -36,6 +46,7 @@ namespace Render
 		++actorSubmissions_;
 		Profiling::CpuDurationScope captureTime(frameMetrics_.Enabled() ? &actorCaptureMs_ : nullptr);
 		StageShaderConstants drawConstants = constants;
+		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop);

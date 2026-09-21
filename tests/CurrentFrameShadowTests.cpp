@@ -102,6 +102,35 @@ namespace
 		const auto unshadowed = frame(-0.8f, false, false, false);
 		Require(morning != unshadowed && afternoon != unshadowed, "receiver fixture did not render shadows");
 		Require(unshadowed == frame(-0.8f, false, true, true), "post-world draw inherited world shadows");
+		// Actor anchors need not lie inside their geometry (large attachments,
+		// deformed meshes, translated pivots). Missing bounds must fail open.
+		auto actorVertices = mesh.Vertices();
+		auto actorIndices = mesh.Indices();
+		std::vector<MeshBatch> actorBatches;
+		ActorFrameMesh actorMesh;
+		Require(actorMesh.SetData(actorVertices, actorIndices, actorBatches), "actor caster fixture failed");
+		ModernActorResources actor;
+		Require(renderer.UpdateDeformedResources(actor, actorMesh, 0), "actor caster upload failed");
+		const auto actorFrame = [&](float anchorX, bool casts) {
+			Require(renderer.BeginFrame(64, 64, black), "actor shadow frame failed");
+			DirectionalShadowFrame sun{};
+			sun.enabled = true; sun.strength = 0.7f;
+			sun.lightDirection[0] = 0.8f; sun.lightDirection[1] = 0.7f; sun.lightDirection[2] = 0.2f;
+			renderer.SetDirectionalShadowFrame(&sun);
+			renderer.DrawMesh(resource, constants, lights, 0, false);
+			const float anchor[3] = {anchorX, 0, 0};
+			if(casts) renderer.CaptureActorShadow(actor, anchor, 0, 0);
+			renderer.CompleteWorld();
+			Pixels pixels{};
+			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			renderer.EndFrame(64, 64);
+			return pixels;
+		};
+		const auto actorShadow = actorFrame(0, true);
+		Require(actorShadow != actorFrame(0, false), "actor fixture did not cast a shadow");
+		Require(actorShadow == actorFrame(10000, true),
+			"off-center actor anchor discarded geometry inside the light volume");
+		actor.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();
 	}

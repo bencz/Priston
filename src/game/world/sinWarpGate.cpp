@@ -60,9 +60,9 @@ void cSINWARPGATE::Init()
 *-----------------------------------------------------------------------------*/	
 void cSINWARPGATE::Load()
 {
-	lpCancelBox			= LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\msBOX.bmp");
-	lpCancelButton		= LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\c1.bmp");
-	lpCancelButton_G	= LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\c.bmp");
+	lpCancelBox			= LoadImageSurface("image\\clanImage\\chipbutton\\msBOX.bmp");
+	lpCancelButton		= LoadImageSurface("image\\clanImage\\MessageBox\\c1.bmp");
+	lpCancelButton_G	= LoadImageSurface("image\\clanImage\\MessageBox\\c.bmp");
 }
 /*----------------------------------------------------------------------------*
 *						     Release
@@ -336,13 +336,13 @@ void cSINWARPGATE::DrawText()
 /*
 	HDC	hdc;
 	char strBuff[128]; 
-	lpDDSBack->GetDC( &hdc );
+	backSurface->GetDC( &hdc );
 
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT ); 
 	SetTextColor( hdc, RGB(255,255,255) ); 
 
-	lpDDSBack->ReleaseDC( hdc );
+	backSurface->ReleaseDC( hdc );
 	*/
 }
 /*----------------------------------------------------------------------------*

@@ -101,6 +101,10 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
     float farCoverage = shadowCascadeCoverage.z;
     if(InsideShadowCascade(nearPoint, nearCoverage))
     {
+        // Incidence already makes this receiver fully unlit. Skip all PCF
+        // fetches, but only inside coverage (the far edge still fades to lit).
+        if(facing <= 0.0f)
+            return 0.0f;
         float visibility = SampleShadowCascade(shadowMap0, nearPoint,
             ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[0]));
         float blend = ShadowCascadeBlend(nearPoint, nearCoverage);
@@ -112,6 +116,8 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
     }
     if(InsideShadowCascade(middlePoint, middleCoverage))
     {
+        if(facing <= 0.0f)
+            return 0.0f;
         float visibility = SampleShadowCascade(shadowMap1, middlePoint,
             ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[1]));
         float blend = ShadowCascadeBlend(middlePoint, middleCoverage);
@@ -122,8 +128,12 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
         return visibility * facing;
     }
     if(InsideShadowCascade(farPoint, farCoverage))
+    {
+        if(facing <= 0.0f)
+            return ShadowCascadeBlend(farPoint, farCoverage);
         return lerp(SampleShadowCascade(shadowMap2, farPoint,
             ShadowReceiverGradient(worldDx, worldDy, lightViewProjection[2])) * facing, 1.0f,
             ShadowCascadeBlend(farPoint, farCoverage));
+    }
     return 1.0f;
 }

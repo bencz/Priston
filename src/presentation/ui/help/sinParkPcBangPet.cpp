@@ -72,7 +72,7 @@ void cPCBANGPET::DrawText()
 	/*
 	if(!HelpMsgFlag)return;
 	HDC	hdc;
-	lpDDSBack->GetDC( &hdc );     
+	backSurface->GetDC( &hdc );
 	SelectObject( hdc, sinFont); 
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) ); 
@@ -82,7 +82,7 @@ void cPCBANGPET::DrawText()
 
 	}
 
-	lpDDSBack->ReleaseDC( hdc );
+	backSurface->ReleaseDC( hdc );
 	*/
 	
 }

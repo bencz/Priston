@@ -93,7 +93,7 @@ extern float						g_fWinSizeRatio_Y;
 static int							s_IsBellatraFontEffect;
 static HFONT						s_EventScore_Font;
 
-static DIRECTDRAWSURFACE		    s_BL_lpDDSurfaceBuff[ DMAX_BELLATRA_DDS_IMAGELIST ];
+static GameSurfaceHandle		    s_BL_lpDDSurfaceBuff[ DMAX_BELLATRA_DDS_IMAGELIST ];
 static smMATERIAL_GROUP				s_BL_ImageMatGroup( DMAX_BELLATRA_TEX_IMAGELIST );
 
 static SBL_MinFontEffectInfo		s_BL_MinFontEffectInfoBuff[ DMAX_BL_MIN_EFFECT_INFO ];
@@ -143,7 +143,7 @@ static void DrawEventScore(void)
 
 	//
 	HDC hdc = NULL;
-	renderDevice.lpDDSBack->GetDC( &hdc );
+	renderDevice.backSurface->GetDC( &hdc );
 	if( hdc == NULL )
 		return;
 
@@ -207,7 +207,7 @@ static void DrawEventScore(void)
 	}
 
 	//
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
 
@@ -248,7 +248,7 @@ void CreateBellatraFontEffect(void)
 		::CopyMemory( szFullName, szDirectory, 32 );
 		::lstrcat( szFullName, s_lpBL_DDS_ImageNameList[ i ] );
 
-		s_BL_lpDDSurfaceBuff[i] = LoadDibSurfaceOffscreen( szFullName );
+		s_BL_lpDDSurfaceBuff[i] = LoadImageSurface( szFullName );
 	}
 
 	//
@@ -649,7 +649,7 @@ void DrawBellatraFontEffect(void)
 
 						//
 						DrawFzmBackToSurface( dest_x, dest_y, s_BL_lpDDSurfaceBuff[ ImageNum ],											  
-											  x, y, width, height, DDBLT_WAIT | DDBLT_KEYSRC );
+											  x, y, width, height, true );
 					}
 					else // if( lpMinFontEffectInfo->eBL_ImageType == E_BL_MAT_GROUP )
 					{

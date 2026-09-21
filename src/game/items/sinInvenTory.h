@@ -114,29 +114,29 @@ public:
 
 	char JobName[32];
 
-	DIRECTDRAWSURFACE	lpInvenArrow[2];
-	DIRECTDRAWSURFACE	lpCoverSmall;
-	DIRECTDRAWSURFACE	lpCoverMiddle;
-	DIRECTDRAWSURFACE	lpCoverLarge;
-	DIRECTDRAWSURFACE	lpMyShopIcon;
-	DIRECTDRAWSURFACE	lpMyShopIcon_T;
+	GameSurfaceHandle	lpInvenArrow[2];
+	GameSurfaceHandle	lpCoverSmall;
+	GameSurfaceHandle	lpCoverMiddle;
+	GameSurfaceHandle	lpCoverLarge;
+	GameSurfaceHandle	lpMyShopIcon;
+	GameSurfaceHandle	lpMyShopIcon_T;
 
 
 
-	DIRECTDRAWSURFACE	lpPotionBack;
-	DIRECTDRAWSURFACE	lpChangeABInfo[2];
-	DIRECTDRAWSURFACE	lpExitInfo;
-	DIRECTDRAWSURFACE	lpWeightInfo;
-	DIRECTDRAWSURFACE	lpItemABInfo[2];
+	GameSurfaceHandle	lpPotionBack;
+	GameSurfaceHandle	lpChangeABInfo[2];
+	GameSurfaceHandle	lpExitInfo;
+	GameSurfaceHandle	lpWeightInfo;
+	GameSurfaceHandle	lpItemABInfo[2];
 
-	DIRECTDRAWSURFACE	lpShowWeaponClass[4];
+	GameSurfaceHandle	lpShowWeaponClass[4];
 
-	DIRECTDRAWSURFACE	lpIndiShopIcon;
+	GameSurfaceHandle	lpIndiShopIcon;
 
 
-	DIRECTDRAWSURFACE   lpPuzzleInven;     //퍼즐 칸
-	DIRECTDRAWSURFACE   lpPuzzlewidth;     //가로퍼즐 잡을때 마우스이미지 
-	DIRECTDRAWSURFACE   lpPuzzleHeight;    //세로퍼즐 잡을때 마우스이미지 
+	GameSurfaceHandle   lpPuzzleInven;     //퍼즐 칸
+	GameSurfaceHandle   lpPuzzlewidth;     //가로퍼즐 잡을때 마우스이미지
+	GameSurfaceHandle   lpPuzzleHeight;    //세로퍼즐 잡을때 마우스이미지
 
 
 
@@ -241,7 +241,7 @@ public:
 
 	//////////////////////// 아이템 Cheat 관련 
 	int CopyItemClear(sITEM *pItem);//복사된 아이템을 없앤다  
-	POINT CheckImageSize(DIRECTDRAWSURFACE lpdd); //그림의 사이즈를 구해서 리턴한다 
+	POINT CheckImageSize(GameSurfaceHandle lpdd); //그림의 사이즈를 구해서 리턴한다
 	int ImsiCheckItemImageSize();  //임시로 아이템의 사이즈를 체크한다 
 
 	/////////////////////// 잘못된 좌표를 보정해준다 
@@ -531,8 +531,8 @@ extern sITEMINFO TempLinkCoreItem;
 
 extern POINT UnionCorePosi;
 
-extern DIRECTDRAWSURFACE   lpGold7;
-extern DIRECTDRAWSURFACE   lpExp7;
+extern GameSurfaceHandle   lpGold7;
+extern GameSurfaceHandle   lpExp7;
 
 extern sWINGQUEST sWingQuest[MAX_WINGQUEST];
 extern int   sinOverWeightCnt;

@@ -70,8 +70,11 @@ is shared; _W_SERVER selects server branches. Domain directory names do not
 determine which executable compiles a file.
 
 The renderer is selected at configure time: OpenGL or Windows-only D3D11.
-Legacy graphics names remain in compatibility interfaces and do not prove that
-the active renderer is DirectDraw. Server persistence uses SQLite or PostgreSQL;
+The game rendering bridge uses native typed contracts, with no DX7/8/9 state,
+FVF or DirectDraw surface emulation. Preserve frozen material codes only at the
+asset decoding boundary; do not reintroduce obsolete graphics SDK interfaces.
+Some gameplay function names still contain D3D but are backend independent.
+Server persistence uses SQLite or PostgreSQL;
 character save files remain a separate persistence boundary.
 
 ## Essential contracts before editing
@@ -107,7 +110,7 @@ character save files remain a separate persistence boundary.
 | Sound | `src/Sound/Dxwav.cpp`, `src/presentation/audio/effectsnd.cpp` | [docs/engine/sound-system.md](docs/engine/sound-system.md) |
 | Fonts & text | `src/presentation/ui/text/FontImage.cpp`, `src/presentation/ui/sinInterFace.cpp` | [docs/engine/fonts-and-text.md](docs/engine/fonts-and-text.md) |
 | UI, camera, forms | `src/app/WinMain.cpp`, `src/presentation/ui/login/HoOpening.cpp` | [docs/engine/ui-camera-forms.md](docs/engine/ui-camera-forms.md) |
-| Render device & states | `src/compat/render/GameRenderDevice.cpp` | [docs/engine/render-device-and-states.md](docs/engine/render-device-and-states.md) |
+| Render device & states | `src/render/bridge/GameRenderDevice.cpp` | [docs/engine/render-device-and-states.md](docs/engine/render-device-and-states.md) |
 | Software render pipeline | `src/smLib3d/smRend3d.cpp` | [docs/engine/software-render-pipeline.md](docs/engine/software-render-pipeline.md) |
 | Materials & blend modes | `src/smLib3d/smTexture.cpp`, `src/smLib3d/smFileFormat.h` | [docs/engine/materials-and-blend-modes.md](docs/engine/materials-and-blend-modes.md) |
 | Vertex lighting & shadows | `src/smLib3d/smRend3d.cpp`, `src/presentation/effects/makeshadow.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md) |

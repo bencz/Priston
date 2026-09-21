@@ -92,7 +92,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 		if(ColorInfoFlag)
 		{
 			HDC opHdc;
-			renderDevice.lpDDSBack->GetDC(&opHdc);
+			renderDevice.backSurface->GetDC(&opHdc);
 			SetBkMode( opHdc, TRANSPARENT );
 		 	
 			char buffer[256];
@@ -127,7 +127,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			if(oldFont)
 				SelectObject(opHdc, oldFont);
 
-			renderDevice.lpDDSBack->ReleaseDC(opHdc);
+			renderDevice.backSurface->ReleaseDC(opHdc);
 		}
 	}
 	
@@ -272,7 +272,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 						
 					}
 
-					renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+					renderDevice.SetDepthWriteEnabled(FALSE);
   			 		SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->TmAnimation( 0, 0,0,0 );
 					SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->SetPosi(&camera, &angle);
 
@@ -288,7 +288,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
   					smRender.SetCameraPosi(x, y, z, ax, ay, az);
 					SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->RenderD3D( &camera, &angle );
  					
-					renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+					renderDevice.SetDepthWriteEnabled(TRUE);
 				}
 				
 				smRender.Color_R = oldR;
@@ -446,7 +446,7 @@ int HoSky::Main()
 		{
 			GetMoveLocation( 0, 0, 40*fONE, 0, lpCurPlayer->Angle.y, 0);
 		
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
   			charPos.x = (float)lpCurPlayer->pX+GeoResult_X;
 			charPos.y = (float)lpCurPlayer->pY+30000;
 			charPos.z = (float)lpCurPlayer->pZ+GeoResult_Z;
@@ -534,15 +534,15 @@ int HoSky::Main()
 
   		smRender.m_dwFogColor = RGBA_MAKE(FogStartColorR, FogStartColorG, FogStartColorB, FogStartColorA);
 		if( (smRender.m_dwFogColor%10) == 0)
-			renderDevice.SetRenderState(D3DRENDERSTATE_FOGCOLOR, smRender.m_dwFogColor);
+			renderDevice.SetFogColor(smRender.m_dwFogColor);
 		
 		smRender.m_fFogStNum  = (float)FogStartPos1*4.f;
 		if( (FogStartPos1 % 10) == 0)
-			renderDevice.SetRenderState(D3DRENDERSTATE_FOGTABLESTART, *((DWORD*)(&smRender.m_fFogStNum)));
+			renderDevice.SetFogStart(smRender.m_fFogStNum);
 		
 		if( (FogEndPos1 % 10) == 0)
 		smRender.m_fFogEndNum = (float)FogEndPos1*4.f;
-		renderDevice.SetRenderState(D3DRENDERSTATE_FOGTABLEEND, *((DWORD*)(&smRender.m_fFogEndNum)));
+		renderDevice.SetFogEnd(smRender.m_fFogEndNum);
 
 		if( (FogStartColorR == FogEndColorR) &&
 			(FogStartColorG == FogEndColorG) &&
@@ -553,13 +553,13 @@ int HoSky::Main()
 
 		{
 		 	smRender.m_dwFogColor = RGBA_MAKE(FogStartColorR, FogStartColorG, FogStartColorB, FogStartColorA);
-			renderDevice.SetRenderState(D3DRENDERSTATE_FOGCOLOR, smRender.m_dwFogColor);
+			renderDevice.SetFogColor(smRender.m_dwFogColor);
 		
 			smRender.m_fFogStNum  = (float)FogStartPos1*4.f;
-			renderDevice.SetRenderState(D3DRENDERSTATE_FOGTABLESTART, *((DWORD*)(&smRender.m_fFogStNum)));
+			renderDevice.SetFogStart(smRender.m_fFogStNum);
 		
 			smRender.m_fFogEndNum = (float)FogEndPos1*4.f;
-			renderDevice.SetRenderState(D3DRENDERSTATE_FOGTABLEEND, *((DWORD*)(&smRender.m_fFogEndNum)));
+			renderDevice.SetFogEnd(smRender.m_fFogEndNum);
 			
 			if(!SkyDrawInfoList[DrawIndex].FogFlag)
 				if(smRender.m_FogMode)

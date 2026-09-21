@@ -979,8 +979,8 @@ keydownenter:
 					cldata.hClanMark = NULL;
 				}
 
-				cldata.hClanMark16= LoadDibSurfaceOffscreen(szFile2);
-				cldata.hClanMark= LoadDibSurfaceOffscreen(szFile);
+				cldata.hClanMark16= LoadImageSurface(szFile2);
+				cldata.hClanMark= LoadImageSurface(szFile);
 				
 				#else
 				cldata.hClanMark16  = (HBITMAP)LoadImage(NULL,szFile2,

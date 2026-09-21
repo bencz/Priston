@@ -2,10 +2,10 @@
 #include "smLib3d/smd3d.h"
 
 
-BOOL CollisionLineVSPolygon(VECTOR* lpCollisionPoint, VECTOR* lpLineBegin, VECTOR* lpLineEnd, 
-							VECTOR* lpPolygonVtx1, VECTOR* lpPolygonVtx2, VECTOR* lpPolygonVtx3 );
+BOOL CollisionLineVSPolygon(Priston::Render::Float3* lpCollisionPoint, Priston::Render::Float3* lpLineBegin, Priston::Render::Float3* lpLineEnd,
+							Priston::Render::Float3* lpPolygonVtx1, Priston::Render::Float3* lpPolygonVtx2, Priston::Render::Float3* lpPolygonVtx3 );
 
-int smVectMatrix(VECTOR* lpPolygonVtx1, VECTOR* lpPolygonVtx2, VECTOR* lpPolygonVtx3 );
+int smVectMatrix(Priston::Render::Float3* lpPolygonVtx1, Priston::Render::Float3* lpPolygonVtx2, Priston::Render::Float3* lpPolygonVtx3 );
 
 
 float Vertex[3][3] = {
@@ -22,8 +22,8 @@ float fLine[2][3] = {
 void mksInit()
 {
 	int cnt;
-	VECTOR CollisionPoint, Line[2];
-	VECTOR v[3];
+	Priston::Render::Float3 CollisionPoint, Line[2];
+	Priston::Render::Float3 v[3];
 
 	for(cnt=0;cnt<3;cnt++) {
 		v[cnt].x = Vertex[cnt][0];
@@ -104,15 +104,15 @@ void smFRotateZMatrixSin( smFMATRIX &m , float sine , float cosine )
 }
 
 
-int smVectMatrix(VECTOR* lpPolygonVtx1, 
-				 VECTOR* lpPolygonVtx2, 
-				 VECTOR* lpPolygonVtx3 )
+int smVectMatrix(Priston::Render::Float3* lpPolygonVtx1,
+				 Priston::Render::Float3* lpPolygonVtx2,
+				 Priston::Render::Float3* lpPolygonVtx3 )
 
 {
 
         // 1) get Polygon normal vector(CrossProduct)
 
-        D3DVECTOR PolygonNormal, u, v;
+        Priston::Render::Float3 PolygonNormal, u, v;
         u.x = lpPolygonVtx2->x - lpPolygonVtx1->x;
         u.y = lpPolygonVtx2->y - lpPolygonVtx1->y;
         u.z = lpPolygonVtx2->z - lpPolygonVtx1->z;
@@ -246,12 +246,12 @@ int smVectMatrix(VECTOR* lpPolygonVtx1,
 
 
 
-BOOL CollisionLineVSPolygon( VECTOR* lpCollisionPoint, VECTOR*
-lpLineBegin, VECTOR* lpLineEnd, VECTOR* lpPolygonVtx1, VECTOR*
-lpPolygonVtx2, VECTOR* lpPolygonVtx3 )
+BOOL CollisionLineVSPolygon( Priston::Render::Float3* lpCollisionPoint, Priston::Render::Float3*
+lpLineBegin, Priston::Render::Float3* lpLineEnd, Priston::Render::Float3* lpPolygonVtx1, Priston::Render::Float3*
+lpPolygonVtx2, Priston::Render::Float3* lpPolygonVtx3 )
 {
         // 1) get Polygon normal vector(CrossProduct)
-        D3DVECTOR PolygonNormal, u, v;
+        Priston::Render::Float3 PolygonNormal, u, v;
         u.x = lpPolygonVtx2->x - lpPolygonVtx1->x;
         u.y = lpPolygonVtx2->y - lpPolygonVtx1->y;
         u.z = lpPolygonVtx2->z - lpPolygonVtx1->z;

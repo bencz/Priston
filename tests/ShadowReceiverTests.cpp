@@ -1,6 +1,7 @@
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLStageRenderer.h"
 #include "render/passes/ShadowMaterialPolicy.h"
+#include "LocalLightingChecks.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -28,6 +29,7 @@ struct Fixture
     std::vector<WorldBatchState> batches{1};
     std::vector<OpenGLBatchTextureSet> textures{1};
     StageShaderConstants constants{};
+    FramePointLights frameLights{};
     int width = 128, height = 128;
     static constexpr int depthSize = 256;
 
@@ -108,7 +110,7 @@ struct Fixture
     {
         backend.Clear(0,0,0,1);
         for(unsigned layer=0;layer<layers;++layer)
-            renderer.Draw(&backend,mesh,constants,{},batches,false,&textures);
+        renderer.Draw(&backend,mesh,constants,frameLights,batches,false,&textures);
     }
     std::vector<unsigned char> Pixels()
     {
@@ -145,6 +147,8 @@ int main(int argc,char** argv)
     try
     {
         Fixture fixture; fixture.Initialize(window,width,height);
+        CheckLocalLighting(fixture);
+        CheckBackFacingCoverage(fixture);
         if(benchmark) Require(fixture.backend.SampleCount()==8,"benchmark requires MSAA 8x");
         // Check slopes and subtexel motion at normal and tiny cascade footprints.
         // Surviving alpha samples must match the same fully opaque receiver.

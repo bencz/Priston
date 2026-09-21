@@ -18,13 +18,13 @@ int RandomNumber(int iMin, int iMax)
 
 
 
-D3DVECTOR RandomNumber(D3DVECTOR vMin, D3DVECTOR vMax)
+Priston::Render::Float3 RandomNumber(Priston::Render::Float3 vMin, Priston::Render::Float3 vMax)
 {
   float x = RandomNumber(vMin.x, vMax.x);
   float y = RandomNumber(vMin.y, vMax.y);
   float z = RandomNumber(vMin.z, vMax.z);
 
-  D3DVECTOR temp;
+  Priston::Render::Float3 temp;
   temp.x = x;
   temp.y = y;
   temp.z = z;
@@ -32,14 +32,14 @@ D3DVECTOR RandomNumber(D3DVECTOR vMin, D3DVECTOR vMax)
   return(temp);
 }
 
-D3DCOLORVALUE RandomNumber(D3DCOLORVALUE Min, D3DCOLORVALUE Max)
+Priston::Render::Color4 RandomNumber(Priston::Render::Color4 Min, Priston::Render::Color4 Max)
 {
   float r = RandomNumber(Min.r, Max.r);
   float g = RandomNumber(Min.g, Max.g);
   float b = RandomNumber(Min.b, Max.b);
   float a = RandomNumber(Min.a, Max.a);
 
-  D3DCOLORVALUE temp;
+  Priston::Render::Color4 temp;
   temp.r = r;
   temp.g = g;
   temp.b = b;

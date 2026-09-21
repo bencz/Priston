@@ -9,7 +9,7 @@ This document covers the client-side UI and camera subsystems of PTClassic. The 
 3. **FullZoomMap** — the full-screen world map / minimap overlay, showing all 31 named zones and the player's/party's live position.
 4. **ActionGame** — keyboard-driven side-scroll input handler for `FIELD_STATE_ACTION` fields (replaces normal mouse-look movement).
 5. **HoMessage / HoButton / HoMessageBox** — reusable 2-D UI primitives used for chat speech bubbles, system/clan message boxes, and NPC shop dialogue.
-6. **AVI video playback** — thin VFW wrapper (`avictrl`) for intro movie playback.
+6. **Video playback** — FFmpeg/SDL player (`CParkPlayer`); historical VFW pixel conversion is retained below as format context, not an active dependency.
 7. **DrawSub** — low-level 2-D draw helpers (texture-mapped quads, colored rectangles, text output with window-size offset).
 8. **ItemForm / ItemForm2** — per-locale item checksum constants (not UI forms in the visual sense; these are server-side integrity fields embedded in `sITEMINFO`).
 
@@ -31,8 +31,8 @@ All subsystems listed here are **client-only**. None of the symbols in these fil
 | `src/shared/ActionGame.cpp` | Arrow-key + SPACE/CTRL input handler for side-scroll fields (421 lines) |
 | `src/client/drawsub.h` | Header for 2-D draw helpers |
 | `src/client/Drawsub.cpp` | `dsDrawTexImage`, `dsDrawColorBox`, `dsTextLineOut`, cursor adjustment (494 lines) |
-| `src/client/avictrl.h` | AVI playback API (3 public functions) |
-| `src/client/avictrl.cpp` | VFW-based AVI open/draw/close (262 lines) |
+| `src/presentation/media/ParkDXPlayer.h` | Current CParkPlayer interface; the filename does not imply an old DirectX graphics dependency |
+| `src/presentation/media/ParkDXPlayer.cpp` | FFmpeg decode, SDL audio, RGBA frame publication and native image-surface upload |
 | `src/client/Park/HoMessageBox.h` | `HoMessage`, `HoButton`, `HoMessageBox` class declarations |
 | `src/client/Park/HoMessageBox.cpp` | Implementations; loads all tile-based message box textures (4217 lines) |
 | `src/shared/ItemForm.h` | Item integrity checksum constants (version 1), locale-specific |
@@ -468,7 +468,39 @@ Two overloads of a direct blit helper that wraps `dsDrawTexImage` / `HoDrawLinea
 
 ---
 
-## 6. AVI Video Playback (`avictrl`)
+## 6. Video Playback
+
+### Current player and render boundary
+
+`CParkPlayer` in `src/presentation/media/ParkDXPlayer` uses FFmpeg video/audio
+decoders and SDL queued audio. `InitPlayer()` initializes FFmpeg networking once
+and registers a frame-overlay callback with RenderDevice. `LoadPlayerFile()`
+rejects an empty path, stops any previous playback, opens the resolved source
+with interrupt/deadline handling and a 15-second rw_timeout, requires a playable
+video stream and initializes its decoder. Audio is optional: an unavailable
+audio decoder/device disables audio without rejecting valid video. Failures
+close partial media state and return FALSE. The initial destination uses decoded
+video dimensions; `PlaySize(x,y,width,height)` rejects nonpositive extents.
+
+`PlayPlayer()` starts a decode worker only when loaded and not already playing.
+It joins a finished prior worker, resumes queued audio, and clears playing on
+thread-creation failure. `StopPlayer()` requests cancellation, notifies the wait
+condition, joins the worker and releases media. Decoded pixels are converted to
+RGBA8, not 16-bit RGB555/RGB565. A frame mutex protects pending pixel data,
+dimensions and sequence numbers. The worker does not submit GPU commands.
+
+On the rendering side, `Present()` copies a newly published frame under the
+mutex, creates/replaces a Dynamic GameSurface when dimensions change, maps it,
+copies rows using pitchBytes, unmaps to advance the upload revision, and queues
+`RenderDevice::CopySurface(backSurface, destination, surface, nullptr, false)`.
+The last image can be presented again without decoding/uploading a new frame.
+Pixels and texture upload follow [native surface contracts](render-device-and-states.md#cpu-image-surfaces-pixels-and-upload).
+
+The unused VFW avictrl implementation and old amstream/DirectDraw header are
+not part of the current source/build. Their original pixel conversion details
+below are historical; do not restore those APIs for new media integration.
+
+### Historical AVI/VFW reference
 
 ### Purpose
 

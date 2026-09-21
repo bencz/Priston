@@ -161,9 +161,10 @@ namespace Render
 		// existing scalar padding slot without changing the GPU block layout.
 		float shadowReceiverOrigin[3];
 		float textureStages[kMaxMaterialTextureStages][4];
+		// xyz=world position, w=1/range^2 (unlike RenderPointLight's raw range).
 		float pointLightPositionRange[kMaxBatchPointLights][4];
 		float pointLightColor[kMaxBatchPointLights][4];
-		// x=selected point-light count; remaining components are reserved.
+		// x=selected count; y=per-pixel local lighting (>0.5), z/w reserved.
 		float pointLightParameters[4];
 		float lightViewProjection[kDirectionalShadowCascadeCount][16];
 		// x=strength, y=receiver depth bias, z=shadow texel size,

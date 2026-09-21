@@ -79,13 +79,13 @@ private:
 	
 	//PartyInterface ¸®¼Ò½º..
 	int									MatPartyBackGround;
-	DIRECTDRAWSURFACE				BmpMan[3];
+	GameSurfaceHandle				BmpMan[3];
 
-	DIRECTDRAWSURFACE				BmpLifeBlue;
-	DIRECTDRAWSURFACE				BmpLifeRed;
+	GameSurfaceHandle				BmpLifeBlue;
+	GameSurfaceHandle				BmpLifeRed;
 
-	DIRECTDRAWSURFACE				ToolTip[5];
-	DIRECTDRAWSURFACE				Button[5];
+	GameSurfaceHandle				ToolTip[5];
+	GameSurfaceHandle				Button[5];
 
 	POINT								BackStartPos;
 	POINT								TextStartPos;
@@ -97,8 +97,8 @@ private:
 	char								PartyMessageBoxChrName[128];
 	DWORD								PartyMessageBoxChrCode;
 
-	DIRECTDRAWSURFACE				BmpMessageOk[2];
-	DIRECTDRAWSURFACE				BmpMessageCancel[2];
+	GameSurfaceHandle				BmpMessageOk[2];
+	GameSurfaceHandle				BmpMessageCancel[2];
 
 	int				MessageBoxDrawCount;
 public:

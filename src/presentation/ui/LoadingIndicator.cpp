@@ -41,13 +41,13 @@
 //######################################################################################
 
 
-DIRECTDRAWSURFACE loadingLampSurface = nullptr;
+GameSurfaceHandle loadingLampSurface = nullptr;
 int DispLoading = FALSE;
 int loadingLampFrame = 0;
 
 static int PresentLoadingLamp()
 {
-	if (!DispLoading || !loadingLampSurface || !renderDevice.lpDDSPrimary || !renderDevice.IsDevice())
+	if (!DispLoading || !loadingLampSurface || !renderDevice.primarySurface || !renderDevice.IsDevice())
 		return FALSE;
 
 	const int screenWidth = renderDevice.GetScreenWidth();
@@ -71,8 +71,7 @@ static int PresentLoadingLamp()
 	};
 
 	EnterCriticalSection(&cDrawSection);
-	const HRESULT drawResult = renderDevice.lpDDSPrimary->Blt(
-		&destination, loadingLampSurface, &source, DDBLT_WAIT, nullptr);
+	const HRESULT drawResult = renderDevice.primarySurface->CopyRectangle(&destination, loadingLampSurface, &source, false);
 	const int presentResult = SUCCEEDED(drawResult) ? renderDevice.Flip() : FALSE;
 	LeaveCriticalSection(&cDrawSection);
 
@@ -85,7 +84,7 @@ int InitLoadingLamp(HWND)
 	Utils_Log(LOG_DEBUG, "InitLoadingLamp");
 	if (loadingLampSurface)
 		loadingLampSurface->Release();
-	loadingLampSurface = LoadDibSurfaceOffscreen("image\\loadimg.bmp");
+	loadingLampSurface = LoadImageSurface("image\\loadimg.bmp");
 	loadingLampFrame = 0;
 	return loadingLampSurface ? TRUE : FALSE;
 }
@@ -103,7 +102,7 @@ int CloseLoadingLamp()
 
 int OpenDispLoading()
 {
-	if (!renderDevice.lpDDSPrimary || !loadingLampSurface)
+	if (!renderDevice.primarySurface || !loadingLampSurface)
 		return FALSE;
 	DispLoading = TRUE;
 	return PresentLoadingLamp();

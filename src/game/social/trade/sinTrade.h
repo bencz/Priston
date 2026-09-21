@@ -231,7 +231,7 @@ public:
 
 	int OpenFlag;
 	int AgingItemCheckSum;
-	DIRECTDRAWSURFACE	lpGraySheltom[MAX_SHELTOM];
+	GameSurfaceHandle	lpGraySheltom[MAX_SHELTOM];
 
 public:
 	//에이징 에 사용돼는 종류   //1.에이징스톤 
@@ -329,7 +329,7 @@ public:
 	int m_OpenFlag;
 	int m_ManufactureItemCheckSum;
 	int m_ManufacturePrice;
-	DIRECTDRAWSURFACE m_lpGrayRune[MAX_SHELTOM];
+	GameSurfaceHandle m_lpGrayRune[MAX_SHELTOM];
 public:
 	void RuneIndexInit();	// 필요한 룬 회색 이미지
 	int CancelManufactureItem(); // 제작 취소
@@ -454,18 +454,18 @@ public:
 	int MatTradebuttonMain;
 	int MatTradebuttonCancel;
 
-	DIRECTDRAWSURFACE lpbuttonCancel;
+	GameSurfaceHandle lpbuttonCancel;
 
-	DIRECTDRAWSURFACE lpbuttonCancelInfo;
+	GameSurfaceHandle lpbuttonCancelInfo;
 
-	DIRECTDRAWSURFACE lpbuttonOk;
-	DIRECTDRAWSURFACE lpCheck;
+	GameSurfaceHandle lpbuttonOk;
+	GameSurfaceHandle lpCheck;
 
-	DIRECTDRAWSURFACE lpCheck_Glay;
-	DIRECTDRAWSURFACE lpCheckInfo;
-	DIRECTDRAWSURFACE lpDelayCheck;
+	GameSurfaceHandle lpCheck_Glay;
+	GameSurfaceHandle lpCheckInfo;
+	GameSurfaceHandle lpDelayCheck;
 
-	DIRECTDRAWSURFACE lpCenterBox;
+	GameSurfaceHandle lpCenterBox;
 
 	sITEM CheckItem[100];
 	sITEM CheckRecvItem[MAX_TRADE_ITEM];

@@ -29,6 +29,9 @@ namespace Render
 		ID3D11DeviceContext *Context() const { return context_; }
 		ID3D11RenderTargetView *BackBufferView() const { return renderTargetView_; }
 		bool DeviceLost() const { return deviceLost_; }
+		bool UsesFlipPresentation() const { return flipPresentation_; }
+		bool AllowsTearing() const { return allowTearing_; }
+		HRESULT LastPresentResult() const { return lastPresentResult_; }
 
 	private:
 		bool CreateBackBufferViews(int width, int height);
@@ -46,6 +49,9 @@ namespace Render
 		ID3D11Texture2D *depthStencil_;
 		ID3D11DepthStencilView *depthStencilView_;
 		bool deviceLost_;
+		bool flipPresentation_ = false;
+		bool allowTearing_ = false;
+		HRESULT lastPresentResult_ = S_OK;
 	};
 }
 }

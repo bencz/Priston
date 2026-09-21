@@ -2,7 +2,7 @@
 #include "app/HoLinkHeader.h"
 
 
-//#define GRAVITY D3DVECTOR(0.0f, -9.8f, 0.0f)
+//#define GRAVITY Priston::Render::Float3(0.0f, -9.8f, 0.0f)
 int EngineFps = 70;
 HoParticle::HoParticle()
 {
@@ -40,7 +40,7 @@ bool HoParticle::Main()
 			Location.y += Velocity.y*(TimeCount);
 			Location.z += Velocity.z*(TimeCount);
 			
-			D3DVECTOR	initGravity;
+			Priston::Render::Float3	initGravity;
 			initGravity.x =   0.0f;
 			initGravity.y =  -9.8f;
 			initGravity.z =   0.0f;
@@ -61,8 +61,8 @@ bool HoParticle::Main()
 			//날아가는 방향으로 회전을 하는 경우...
 			if ( Parent->GetVelocityRotateState() )
 			{
-				D3DVECTOR velocityLocation;
-				D3DVECTOR localLocation;
+				Priston::Render::Float3 velocityLocation;
+				Priston::Render::Float3 localLocation;
 				Parent->GetLocation(velocityLocation);
 				
 				localLocation.x = Location.x-velocityLocation.x;
@@ -90,13 +90,13 @@ bool HoParticle::Main()
 			
 			if( Parent->GetAttractiveState() )
 			{
-				D3DVECTOR attractLocation;
+				Priston::Render::Float3 attractLocation;
 				Parent->GetLocation(attractLocation);
 				attractLocation.x = attractLocation.x - Location.x;
 				attractLocation.y = attractLocation.y - Location.y;
 				attractLocation.z = attractLocation.z - Location.z;
 
-				D3DVECTOR attractDir = attractLocation; 
+				Priston::Render::Float3 attractDir = attractLocation;
 				
 				float length;
 				length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
@@ -718,7 +718,7 @@ int HoParticleSystem::Main()
 					Particles[i].GravityDelta = ( GravityEnd*9.8f - Particles[i].Gravity ) / (Particles[i].LifeTime*EngineFps);
 					
 					//파티클의 속도 벡터....(파티클이 이동할경우를 대비해서...
-					D3DVECTOR tempVelocity;
+					Priston::Render::Float3 tempVelocity;
 					tempVelocity.x = (Location.x - PrevLocation.x)/(TimeCount/EngineFps);
 					tempVelocity.y = (Location.y - PrevLocation.y)/(TimeCount/EngineFps);
 					tempVelocity.z = (Location.z - PrevLocation.z)/(TimeCount/EngineFps);
@@ -772,7 +772,7 @@ int HoParticleSystem::Main()
 	return true;
 }
 
-void HoParticleSystem::GetLocation(D3DVECTOR& vLocation)
+void HoParticleSystem::GetLocation(Priston::Render::Float3& vLocation)
 {
 	vLocation = Location;
 }
@@ -824,9 +824,7 @@ int HoParticleSystem::Draw(int x, int y, int z, int ax, int ay, int az)
 		}
 	}
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL);
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_LASTPIXEL, TRUE );
+	renderDevice.SetDepthWriteEnabled(FALSE);
 
 	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
 	smRender.ClipRendFace();
@@ -836,8 +834,7 @@ int HoParticleSystem::Draw(int x, int y, int z, int ax, int ay, int az)
 	//if(AttractiveFlag)
 	//SetDynLight(Location.x, Location.y ,Location.z, LightR, LightG, LightB, 255, 100, 1);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_LASTPIXEL, FALSE );
+	renderDevice.SetDepthWriteEnabled(TRUE);
 
 	//if(AttractiveFlag)
 	
@@ -951,7 +948,7 @@ int HoParticleBow::Main()
 					
 				
 					//파티클의 속도 벡터....(파티클이 이동할경우를 대비해서...
-					D3DVECTOR tempVelocity;
+					Priston::Render::Float3 tempVelocity;
 					tempVelocity.x = (Location.x - PrevLocation.x)/(TimeCount/EngineFps);
 					tempVelocity.y = (Location.y - PrevLocation.y)/(TimeCount/EngineFps);
 					tempVelocity.z = (Location.z - PrevLocation.z)/(TimeCount/EngineFps);
@@ -1227,13 +1224,13 @@ int HoParticleTornado::Main()
 
 		//Vector 방향으로 원이 날아가게 한다.
 		// calculate the vector between the particle and the attractor
-		D3DVECTOR	attractLocation;
+		Priston::Render::Float3	attractLocation;
 		attractLocation.x = (LocalX+WorldX)-WorldX;
 		attractLocation.y = (LocalY+WorldY)-WorldY;
 		attractLocation.z = (LocalZ+WorldZ)-WorldZ;
 		
 
-		D3DVECTOR attractDir = attractLocation; 
+		Priston::Render::Float3 attractDir = attractLocation;
 		float length;
 		length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
 		
@@ -1363,12 +1360,12 @@ int HoParticleDest::Main()
 		}
 		
 		//이동할 위치에 대한 벡터의 정규화를 위해서.....
-		D3DVECTOR	attractLocation;
+		Priston::Render::Float3	attractLocation;
 		attractLocation.x = DestX - (WorldX+LocalX);
 		attractLocation.y = DestY - (WorldY+LocalY);
 		attractLocation.z = DestZ - (WorldZ+LocalZ);
 		
-		D3DVECTOR attractDir = attractLocation;
+		Priston::Render::Float3 attractDir = attractLocation;
 		//벡터의 길이를 구한다.
 		float length;
 		length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
@@ -2054,19 +2051,16 @@ int HoParticleSpark::Draw(int x, int y, int z, int ax, int ay, int az)
 		}
 	}
 	
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL);
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_LASTPIXEL, TRUE );
+	//renderDevice.SetDepthWriteEnabled(FALSE);
 
 	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
 	smRender.RenderD3D();
 
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE );
+	//renderDevice.SetDepthWriteEnabled(TRUE);
+	//renderDevice.SetDepthTestEnabled(TRUE);
 
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_LASTPIXEL, FALSE );
 	return TRUE;
 }
 
@@ -2081,9 +2075,9 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 	if(Particles[particleIndex].Age < 0.0f)
 		return false;
 
-	D3DVECTOR begProj=Particles[particleIndex].PrevLocation;
-	//D3DVECTOR endProj=Particles[particleIndex].Location;
-	D3DVECTOR endProj=Location;
+	Priston::Render::Float3 begProj=Particles[particleIndex].PrevLocation;
+	//Priston::Render::Float3 endProj=Particles[particleIndex].Location;
+	Priston::Render::Float3 endProj=Location;
 	
 	
 
@@ -2230,7 +2224,7 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 
 	//float oolen = *0.000005;
 	
-	D3DVECTOR persp;
+	Priston::Render::Float3 persp;
 	persp.x = -dy;
 	persp.y = +dx;
 	persp.z = 0;

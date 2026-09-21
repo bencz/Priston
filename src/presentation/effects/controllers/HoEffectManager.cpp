@@ -114,7 +114,7 @@ void HoEffectType_Attach_Avater::Main(float elapsedTime)
 		m_fElapsedTime += elapsedTime;
 		if(m_iParticleID != -1)
 		{
-			D3DVECTOR partPos;
+			Priston::Render::Float3 partPos;
 			partPos.x = (float)m_pAttachChar->pX;
 			partPos.y = (float)m_pAttachChar->pY + m_fHeight;
 			partPos.z = (float)m_pAttachChar->pZ;
@@ -402,8 +402,8 @@ void HoEffectType_Attach_AvaterToAvater::Main(float elapsed)
 
 	if(m_iParticleID[0] != -1 && m_iParticleID[1] != -1)
 	{
-		D3DVECTOR curPos;
-		D3DVECTOR desPos;
+		Priston::Render::Float3 curPos;
+		Priston::Render::Float3 desPos;
 		curPos.x = m_CurrentPos.x * 256.f;
 		curPos.y = m_CurrentPos.y * 256.f;
 		curPos.z = m_CurrentPos.z * 256.f;
@@ -755,7 +755,7 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 		{
 			AnimObjectTree(m_pObj[index], (int)m_fCurrentFrame, 0, 0, 0);
 			const smMATRIX *mWorld = &m_pObj[index]->mWorld;
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(m_pAttachChar->pX+mWorld->_41);
 			charPos.y = (float)(m_pAttachChar->pY+mWorld->_43+10000);
 			charPos.z = (float)(m_pAttachChar->pZ+mWorld->_42);
@@ -867,7 +867,7 @@ void HoEffectType_MusPel::Main(float elapsedTime)
 			smMATRIX *mWorld;
   			AnimObjectTree(m_pObj,(int)m_fCurrentFrame, 0, (-m_pAttachChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
 			mWorld = &m_pObj->mWorld;
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (m_CurrentPos.x+float(mWorld->_41) );
 			charPos.y = (m_CurrentPos.y+float(mWorld->_43) + 1000);
 			charPos.z = (m_CurrentPos.z+float(mWorld->_42) );
@@ -996,11 +996,11 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 			//if(m_pAttachChar->MotionInfo->State == CHRMOTION_STATE_STAND)
 				//SetState(MUSPEL_IDLE);
 			
-			D3DVECTOR	attractLocation;
+			Priston::Render::Float3	attractLocation;
   			attractLocation.x = float((m_pAttachChar->pX) - m_CurrentPos.x);
 			attractLocation.y = float((m_pAttachChar->pY+10000) - m_CurrentPos.y);
 			attractLocation.z = float(m_pAttachChar->pZ - m_CurrentPos.z);
-			D3DVECTOR attractDir = attractLocation;
+			Priston::Render::Float3 attractDir = attractLocation;
 
 			//벡터의 길이를 구한다.
 			float length;
@@ -1039,7 +1039,7 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 			{
 				if(m_HandParticleNum != -1) 
 				{
-					D3DVECTOR pos;
+					Priston::Render::Float3 pos;
  					pos.x = m_CurrentPos.x;
  					pos.y = m_CurrentPos.y+8000;
 					pos.z = m_CurrentPos.z;
@@ -1269,7 +1269,7 @@ void HoEffectType_PhoneixShot::Main(float elapsedTime)
 	{
 		if(g_NewParticleMgr.GetRunning(m_iParticleID))
 		{
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = m_CurrentPos.x * 256.f;
 			pos.y = m_CurrentPos.y * 256.f;
 			pos.z = m_CurrentPos.z * 256.f;
@@ -1334,7 +1334,7 @@ void HoEffectType_FireShot::Main(float elapsedTime)
 	
 	if(m_iParticleID != -1)
 	{
-		D3DVECTOR pos;
+		Priston::Render::Float3 pos;
 		pos.x = m_CurrentPos.x * 256.f;
 		pos.y = m_CurrentPos.y * 256.f;
 		pos.z = m_CurrentPos.z * 256.f;
@@ -1379,7 +1379,7 @@ void HoEffectManager::UpdateView(int x, int y, int z, int ax, int ay, int az)
 			(*i)->UpdateView(x, y, z, ax, ay, az);
 	}
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	//std::vector<HoEffectTypeInterface *>::iterator i;
 	for (i = m_EffectTypeList.begin();i != m_EffectTypeList.end(); i++)
     {
@@ -1393,7 +1393,7 @@ void HoEffectManager::UpdateView(int x, int y, int z, int ax, int ay, int az)
 			(*i)->UpdateView(x, y, z, ax, ay, az);
 	}
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 }
 
 void HoEffectManager::Main(float elapsedTime)

@@ -235,7 +235,7 @@ void DrawCursor()
 /*----------------------------------------------------------------------------*
 *				     Draw a sprite image
 *-----------------------------------------------------------------------------*/	
-void DrawSprite(int winX ,int winY,DIRECTDRAWSURFACE pdds,int x, int y, int width , int height,int Bltflag)
+void DrawSprite(int winX ,int winY,GameSurfaceHandle pdds,int x, int y, int width , int height,int Bltflag)
 {
 	if(!pdds) 
 		return;
@@ -266,13 +266,11 @@ void DrawSprite(int winX ,int winY,DIRECTDRAWSURFACE pdds,int x, int y, int widt
 
 	if (Bltflag)
 	{
-		renderDevice.BltFast(renderDevice.lpDDSBack, winX + px, winY + py, pdds, &rcRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
-		//renderDevice.lpDDSBack->BltFast(winX + px, winY + py, pdds, &rcRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
+		renderDevice.CopySurfaceAt(renderDevice.backSurface, winX + px, winY + py, pdds, &rcRect, true);
 	}
 	else
 	{
-		renderDevice.BltFast(renderDevice.lpDDSBack, winX, winY, pdds, &rcRect, DDBLTFAST_WAIT);
-		//renderDevice.lpDDSBack->BltFast(winX, winY, pdds, &rcRect, DDBLTFAST_WAIT);
+		renderDevice.CopySurfaceAt(renderDevice.backSurface, winX, winY, pdds, &rcRect, false);
 	}
 }
 
@@ -683,7 +681,7 @@ int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 						if((sinPZ1|sin00)== sItem[k].CODE){
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[k].ItemFilePath,sItem[k].LastCategory);
 							memcpy(TempItem ,&sItem[k],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
-							sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
 						}
 					}
 				}
@@ -691,7 +689,7 @@ int LoadItemImage(sITEMINFO *sItemInfo , sITEM *TempItem)
 
 			memcpy(&TempItem->sItemInfo ,sItemInfo,sizeof(sITEMINFO)); //일단 템프에 저장한다 
 			if(!sItem[j].lpTempItem) //이미지가 없으면 로드한다
-				sItem[j].lpTempItem = LoadDibSurfaceOffscreen(szFilePath);
+				sItem[j].lpTempItem = LoadImageSurface(szFilePath);
 			TempItem->lpItem = sItem[j].lpTempItem; //템프에 있던 이미지 포인터를 넣어준다 
 			TestImageSize.x = TempItem->w;  //이미지 사이즈를 본다 
 			TestImageSize.y = TempItem->h;
@@ -2064,7 +2062,7 @@ void sinTestDrawText()
 
 	HDC	hdc;
 	char strBuff[128];
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
@@ -2121,7 +2119,7 @@ void sinTestDrawText()
 		}
 	}
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 }
 /*

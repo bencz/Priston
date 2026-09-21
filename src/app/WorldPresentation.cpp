@@ -33,14 +33,12 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 	DispPolyCnt = 0;
 
-	if (renderDevice.lpDDSBack->IsLost() == DDERR_SURFACELOST || renderDevice.lpDDSPrimary->IsLost() == DDERR_SURFACELOST)
+	if (!renderDevice.IsDevice())
 	{
 		//Lost connection termination surfaces
 		DisconnectFlag = dwPlayTime;
 		quit = TRUE;
 
-		renderDevice.lpDDSPrimary->Restore();
-		renderDevice.lpDDSBack->Restore();
 		RestoreFlag = TRUE;
 		return;
 	}
@@ -121,7 +119,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	if( GetFilterEffect() )
 		ChangeRenderTarget( NEW_TARGET_BACK );
 
-	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
+	renderDevice.ClearViewport(Priston::Render::ClearTarget::ColorAndDepth);
 
 	y += (32<<FLOATNS);
 
@@ -283,7 +281,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	renderDevice.BeginScene();
 
 	if( smRender.m_FogIsRend && smRender.m_FogMode )
-		renderDevice.SetRenderState(D3DRENDERSTATE_FOGENABLE, TRUE);
+		renderDevice.SetFogEnabled(TRUE);
 
 	smRender.bApplyRendObjLight = TRUE;	
 	DrawPat3D( x, y, z, ax, ay, az );
@@ -297,7 +295,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smRender.ClearObjLight();
 
 	if( smRender.m_FogIsRend && smRender.m_FogMode )
-		renderDevice.SetRenderState(D3DRENDERSTATE_FOGENABLE, FALSE);
+		renderDevice.SetFogEnabled(FALSE);
 
 	smRender.ClearLight();
 	smRender.Color_A = 0;

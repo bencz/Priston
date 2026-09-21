@@ -1,4 +1,4 @@
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 
 #include <cstdio>
 #include <stdexcept>
@@ -132,14 +132,14 @@ void CheckText(COLORREF color, bool drawText, GameSurface::Kind kind)
 {
     GameSurface surface(kind, width, height);
     DrawLabel(surface, color, drawText);
-    DDSURFACEDESC2 desc{};
-    Require(surface.GetSurfaceDesc(&desc) == S_OK, "surface read failed");
-    const auto* pixels = static_cast<const unsigned char*>(desc.lpSurface);
+    GameSurfacePixels desc{};
+    Require(surface.ReadPixels(&desc) == S_OK, "surface read failed");
+    const auto* pixels = static_cast<const unsigned char*>(desc.pixels);
     int covered = 0;
     for(int y = 0; y < height; ++y)
         for(int x = 0; x < width; ++x)
         {
-            const auto* p = pixels + y * desc.lPitch + x * 4;
+            const auto* p = pixels + y * desc.pitchBytes + x * 4;
             if(p[3]) ++covered;
             if(x < 8 || y < 8 || y >= 30)
                 Require(p[3] == 0, "GDI text made the untouched background opaque");
@@ -156,15 +156,15 @@ void CheckSurfaceLifetime()
     DrawLabel(screen, RGB(255, 255, 255), false);
     HDC dc = nullptr;
     Require(screen.GetDC(&dc) == S_OK && screen.ReleaseDC(dc) == S_OK, "empty screen DC failed");
-    DDSURFACEDESC2 desc{};
-    Require(screen.GetSurfaceDesc(&desc) == S_OK, "screen read failed");
-    const auto* pixels = static_cast<const unsigned char*>(desc.lpSurface);
+    GameSurfacePixels desc{};
+    Require(screen.ReadPixels(&desc) == S_OK, "screen read failed");
+    const auto* pixels = static_cast<const unsigned char*>(desc.pixels);
     for(int i = 0; i < width * height; ++i)
         Require(pixels[i * 4 + 3] == 0, "old screen text left a trail");
 
     GameSurface dynamic(GameSurface::Kind::Dynamic, width, height);
-    Require(dynamic.GetSurfaceDesc(&desc) == S_OK, "dynamic read failed");
-    auto* writable = static_cast<unsigned char*>(desc.lpSurface);
+    Require(dynamic.ReadPixels(&desc) == S_OK, "dynamic read failed");
+    auto* writable = static_cast<unsigned char*>(desc.pixels);
     writable[0] = 23; writable[1] = 47; writable[2] = 89; writable[3] = 128;
     const std::vector<unsigned char> before(writable, writable + width * height * 4);
     Require(dynamic.GetDC(&dc) == S_OK && dynamic.ReleaseDC(dc) == S_OK, "empty dynamic DC failed");
@@ -183,10 +183,10 @@ void CheckScreenDamage()
         DrawLabel(screen, RGB(255, 0, 0), false);
         DrawLabel(screen, RGB(0, 0, 0), false, position.x, position.y);
         DrawLabel(reference, RGB(0, 0, 0), false, position.x, position.y);
-        DDSURFACEDESC2 actual{}, expected{};
-        Require(screen.GetSurfaceDesc(&actual) == S_OK && reference.GetSurfaceDesc(&expected) == S_OK,
+        GameSurfacePixels actual{}, expected{};
+        Require(screen.ReadPixels(&actual) == S_OK && reference.ReadPixels(&expected) == S_OK,
             "damage comparison read failed");
-        Require(std::memcmp(actual.lpSurface, expected.lpSurface, width * height * 4) == 0,
+        Require(std::memcmp(actual.pixels, expected.pixels, width * height * 4) == 0,
             "screen damage tracking clipped text or retained the previous DC's pixels");
     }
 }
@@ -202,9 +202,9 @@ void CheckUploadPath(bool benchmark)
     Require(window.handle != nullptr, "upload fixture window failed");
     struct ReleaseRenderer
     {
-        ~ReleaseRenderer() { countAllocations = false; renderDevice.ReleaseD3D(); }
+        ~ReleaseRenderer() { countAllocations = false; renderDevice.Shutdown(); }
     } release;
-    Require(renderDevice.CreateD3D() && renderDevice.SetDisplayMode(window.handle, 320, 120, 32),
+    Require(renderDevice.Create() && renderDevice.SetDisplayMode(window.handle, 320, 120, 32),
         "GDI upload bridge initialization failed");
     renderDevice.ConfigurePostEffects(false, 0, false, 0);
 
@@ -217,7 +217,7 @@ void CheckUploadPath(bool benchmark)
         for(int frame = 0; frame < 3; ++frame)
         {
             renderDevice.BeginScene();
-            auto& screen = *renderDevice.lpDDSBack;
+            auto& screen = *renderDevice.backSurface;
             DrawLabel(screen, RGB(255,0,0), false);
             DrawLabel(screen, RGB(0,0,0), false, width - 25, height - 10);
             DrawLabel(screen, RGB(255,255,255), true, -9,-3);
@@ -239,7 +239,7 @@ void CheckUploadPath(bool benchmark)
             countAllocations = true;
             const auto start = std::chrono::steady_clock::now();
             for(int label = 0; label < labels; ++label)
-                DrawLabel(*renderDevice.lpDDSBack, RGB(255,255,255), false);
+                DrawLabel(*renderDevice.backSurface, RGB(255,255,255), false);
             elapsed += std::chrono::duration<double,std::milli>(
                 std::chrono::steady_clock::now() - start).count();
             countAllocations = false;

@@ -48,7 +48,7 @@ public:
 	
 	cASSAEFFECT  *Effect; //이펙트의 정보를 알고 있어야 할경우..
 	int			 PartNum;
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 
 
 	POINT3D     LocalPos;   //Local위치..
@@ -76,7 +76,7 @@ public:
 	void Draw(POINT3D *pPosi, POINT3D *pAngle);
 
 public:
-	D3DVECTOR Velocity;
+	Priston::Render::Float3 Velocity;
 };
 
 struct WEAPON_PART_POS
@@ -375,16 +375,16 @@ class AssaSkill3BombShotExplision : public cASSAEFFECT
 public:
 	AssaSkill3BombShotExplision();
 	~AssaSkill3BombShotExplision();
-	void Start(POINT3D *pPosi, D3DVECTOR *Velocity, D3DVECTOR *Gravity);
-	void Start(POINT3D *pPosi, D3DVECTOR *Velocity, D3DVECTOR *Gravity, char *particleName);
+	void Start(POINT3D *pPosi, Priston::Render::Float3 *Velocity, Priston::Render::Float3 *Gravity);
+	void Start(POINT3D *pPosi, Priston::Render::Float3 *Velocity, Priston::Render::Float3 *Gravity, char *particleName);
 
 	void Main();
 
 private:
 
-	D3DVECTOR   Pos;
-	D3DVECTOR	Velocity;
-	D3DVECTOR   Gravity;
+	Priston::Render::Float3   Pos;
+	Priston::Render::Float3	Velocity;
+	Priston::Render::Float3   Gravity;
 	
 	int			ParticleID;
 };
@@ -406,7 +406,7 @@ public:
 	void Main();
 
 private:
-	//D3DVECTOR	Velocity;
+	//Priston::Render::Float3	Velocity;
 	int			ParticleID;
 	POINT3D		ShootingAngle;
 	int			Type;
@@ -441,7 +441,7 @@ public:
 
 	void Main();
 private:
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 	POINT3D		ShootingAngle;
 	int			State;
 	int			ParticleID;
@@ -745,15 +745,15 @@ public:
 	AssaSkill3VigorBall();
 	~AssaSkill3VigorBall();
 
-	void Start(POINT3D* pCur, smCHAR* destChar, D3DVECTOR* velocity, int delay);
+	void Start(POINT3D* pCur, smCHAR* destChar, Priston::Render::Float3* velocity, int delay);
 	void Main();
 
 private:
 	int			ParticleID;
 	int			ParticleIDExt1;
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 	smCHAR		*DestChar;
-	D3DVECTOR   Pos;
+	Priston::Render::Float3   Pos;
 };
 
 class AssaSkill3ResurrectionShot : public cASSAEFFECT
@@ -857,16 +857,16 @@ public:
 	AssaSkillTriumphOfValhallaShot();
 	~AssaSkillTriumphOfValhallaShot();
 
-	void Start(smCHAR* curChar, smCHAR* destChar, D3DVECTOR* velocity, int liveCount);
+	void Start(smCHAR* curChar, smCHAR* destChar, Priston::Render::Float3* velocity, int liveCount);
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 	void Main();
 
 private:
 	int			ParticleID;
 	//int			ParticleIDExt1;
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 	smCHAR		*DestChar;
-	D3DVECTOR   Pos;
+	Priston::Render::Float3   Pos;
 	int			LiveCount;
 
 	smOBJ3D     *SearchObj;
@@ -919,7 +919,7 @@ public:
 
 
 	POINT3D		ScalePosExt;
-	D3DVECTOR   ScalePosExtStep;
+	Priston::Render::Float3   ScalePosExtStep;
 };
 
 
@@ -1011,19 +1011,19 @@ public:
 	AssaRunicGuardianBossShot();
 	~AssaRunicGuardianBossShot();
 
-	//void Start(smCHAR* curChar, smCHAR* destChar, D3DVECTOR* velocity, int liveCount);
-	void Start(POINT3D *pShotPos, POINT3D *pAttackPos, D3DVECTOR* velocity);//, int liveCount);
+	//void Start(smCHAR* curChar, smCHAR* destChar, Priston::Render::Float3* velocity, int liveCount);
+	void Start(POINT3D *pShotPos, POINT3D *pAttackPos, Priston::Render::Float3* velocity);//, int liveCount);
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 	void Main();
 
 private:
 	int			ParticleID;
 	
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 	int			LiveCount;
 	
-	D3DVECTOR	CurPos;
-	D3DVECTOR   AttackPos;
+	Priston::Render::Float3	CurPos;
+	Priston::Render::Float3   AttackPos;
 };
 */
 /*
@@ -1061,7 +1061,7 @@ public:
 	AssaRunicGuardianBossShot();
 	~AssaRunicGuardianBossShot();
 	
-	void Start(POINT3D *pShotPos, POINT3D *pAttackPos, D3DVECTOR* velocity, int BlendType = SMMAT_BLEND_INVSHADOW);
+	void Start(POINT3D *pShotPos, POINT3D *pAttackPos, Priston::Render::Float3* velocity, int BlendType = SMMAT_BLEND_INVSHADOW);
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 	void Main();
 	
@@ -1069,11 +1069,11 @@ public:
 private:
 	int			ParticleID;
 	
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 	int			LiveCount;
 	
-	D3DVECTOR	CurPos;
-	D3DVECTOR   AttackPos;
+	Priston::Render::Float3	CurPos;
+	Priston::Render::Float3   AttackPos;
 	bool		HitEffectFlag;
 };
 
@@ -1083,15 +1083,15 @@ public:
 	AssaRunicGuardianBossHit();
 	~AssaRunicGuardianBossHit();
 
-	void Start(POINT3D* pCur, smCHAR* destChar, D3DVECTOR* velocity, int delay, smCHAR **charList = NULL, int charCount = 0);
+	void Start(POINT3D* pCur, smCHAR* destChar, Priston::Render::Float3* velocity, int delay, smCHAR **charList = NULL, int charCount = 0);
 	void Main();
     
 private:
 	int			ParticleID;
 	int			ParticleIDExt1;
-	D3DVECTOR	Velocity;
+	Priston::Render::Float3	Velocity;
 	smCHAR		*DestChar;
-	D3DVECTOR   Pos;
+	Priston::Render::Float3   Pos;
 
 	smCHAR      *CharList[100];
 	int			CharCount;
@@ -1112,8 +1112,8 @@ public:
 	void SetDelay(int delay);
 private:
 	int			ParticleID;
-	D3DVECTOR   Pos;
-    D3DVECTOR   Velocity;
+	Priston::Render::Float3   Pos;
+    Priston::Render::Float3   Velocity;
 	int			TimeCount;
 
 	int			Delay;
@@ -1264,8 +1264,8 @@ public:
 	void SetDelay(int delay);
 private:
 	int			ParticleID;
-	D3DVECTOR   Pos;
-    D3DVECTOR   Velocity;
+	Priston::Render::Float3   Pos;
+    Priston::Render::Float3   Velocity;
 	int			TimeCount;
 
 	int			Delay;
@@ -1305,8 +1305,8 @@ public:
 	void SetDelay(int delay);
 private:
 	int			ParticleID;
-	D3DVECTOR   Pos;
-    D3DVECTOR   Velocity;
+	Priston::Render::Float3   Pos;
+    Priston::Render::Float3   Velocity;
 	int			TimeCount;
 
 	int			Delay;

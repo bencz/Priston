@@ -226,6 +226,8 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 | `MotionBlur` | global `g_IsCreateFilterEffect` | `"true"` = 1, else 0 |
 | `CameraSight` | global `CameraSight` | `"ON"` = 1, else 0 |
 | `ScreenSize` | `ScreenSize` | Legacy presets: 0=800×600, 1=1024×768, 2=1280×1024; widescreen presets 3–9; or direct `WIDTHxHEIGHT` |
+| `PresentationMode` | `PresentationSettings.mode` | ASCII case-insensitive `synchronized`, `unlimited`, or `capped`; missing/unknown uses capped |
+| `FrameRateLimit` | `PresentationSettings.frameRateLimit` | Decimal digits only, 1..1000; invalid/missing/overflow uses 144; consumed only by capped mode |
 | `Sound` | `BGM_Mode` | `"off"` = 0, else 1 |
 | `RainMode` | `WeatherSwitch` | `"Off"` = 0, else 1 |
 | `Server1` | `szDataServerIP` | |
@@ -235,6 +237,29 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 After registry reads, all four port fields (`dwDataServerPort`, `dwServerPort`, `dwUserServerPort`, `dwExtendServerPort`) are set to `TCP_SERVPORT` (`src/shared/fileread.cpp:2756-2759`).
 
 The server build does **not** call `smConfigReg()` after parsing (guarded by `#ifndef _W_SERVER` at `src/shared/fileread.cpp:3246`).
+
+### Current presentation and point-light quality
+
+The active reader is `src/app/config/fileread.cpp::smConfigReg`; presentation
+parsing is in `src/presentation/PresentationSettings.cpp`. The registry-shaped
+values are supplied through the project's `ptReg.rgx` configuration layer; they
+are not new asterisk keys in hotuk.ini. Set ScreenSize to `1920x1080` (preset 6
+also selects this size) or a larger supported size for a minimum 1080p target.
+`PresentationMode=unlimited` disables manual pacing and requests swap interval
+zero; synchronized uses VSync, while capped uses an independent CPU frame limit.
+The actual FPS still depends on workload, GPU, driver/compositor and display
+policy. These settings do not change the approximately 70 Hz simulation tick.
+
+`PRISTON_POINT_LIGHTING` is a process environment variable, not a file key.
+Exact lowercase `vertex` selects the lower-cost per-vertex local-light path.
+Unset, `pixel`, differently cased or unknown values select per-pixel lighting.
+WorldPass caches the selection on its first world draw; changing the environment
+after that draw does not reconfigure the running process. Both modes use the
+same finite-radius lights and strongest-eight selection. Pixel mode improves
+small-light response on coarse meshes but adds fragment work; it is not a
+guaranteed FPS optimization. Sun shadows and presentation synchronization are
+independent. See [lighting](../engine/lighting-and-shadows.md) and
+[pipeline](../architecture/render-pipeline.md) for the rendering contracts.
 
 ---
 

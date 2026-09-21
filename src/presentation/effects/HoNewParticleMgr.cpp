@@ -216,7 +216,7 @@ int HoNewParticleMgr::Start(char *fileName, POINT3D pos, float startDelay)
 
 int HoNewParticleMgr::Start(HoNewParticleScriptRes *tokenRes, POINT3D pos, float startDelay)
 {
-	D3DVECTOR particlePos;
+	Priston::Render::Float3 particlePos;
 	particlePos.x = (float)pos.x;
 	particlePos.y = (float)pos.y;
 	particlePos.z = (float)pos.z;
@@ -259,7 +259,7 @@ int HoNewParticleMgr::Start(HoNewParticleScriptRes *tokenRes, POINT3D pos, float
 	return (-1);
 }
 
-void HoNewParticleMgr::SetPos(int partID, D3DVECTOR pos)
+void HoNewParticleMgr::SetPos(int partID, Priston::Render::Float3 pos)
 {
 	if(partID < 0 || partID >= MAX_EMITTER)
 		return;
@@ -275,7 +275,7 @@ void HoNewParticleMgr::SetAngle(int partID, POINT3D angle)
 
 	if(Emitters[partID].IsRunning())
 	{
-		D3DVECTOR tempAngle;
+		Priston::Render::Float3 tempAngle;
 		tempAngle.x = (float)angle.x;
 		tempAngle.y = (float)angle.y;
 		tempAngle.z = (float)angle.z;
@@ -295,7 +295,7 @@ bool HoNewParticleMgr::GetRunning(int partID)
 }
 
 
-void HoNewParticleMgr::SetAttachPos(int partID, D3DVECTOR pos)
+void HoNewParticleMgr::SetAttachPos(int partID, Priston::Render::Float3 pos)
 {
 	if(partID < 0 || partID >= MAX_EMITTER)
 		return;

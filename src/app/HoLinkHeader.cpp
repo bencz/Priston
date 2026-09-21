@@ -332,7 +332,7 @@ BOOL HoStopCharMotion()
 
 int hoDrawTexImageFloat(int Mat, float putX, float putY, float putSizeX, float putSizeY, float getTexX, float getTexY, float getTexSizeX, float getTexSizeY, float texSizeX, float texSizeY, int alpha)
 {
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for(cnt=0;cnt<4;cnt++)
@@ -370,51 +370,43 @@ int hoDrawTexImageFloat(int Mat, float putX, float putY, float putSizeX, float p
 	tlVertex[3].tv = (1.f/surHeight)*(getTexY+getTexSizeY);
 
 	//뒤집힌면 그리기
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		
 		// Turn on Z-buffering
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
 		
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+		renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+		// Priston::Render::UiSamplingMode::Linear
  
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 		
 		smRender.AlphaTestDepth = 60;
 		
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
+		//renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
+		//renderDevice.SetSourceBlend(Priston::Render::BlendFactor::One);
 		
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_SRCBLEND , D3DBLEND_SRCALPHA );
-		//lpD3DDevice->SetRenderState( D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE );
+		//renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+		//renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::One);
 
 		if(smMaterial[Mat].smTexture[0] != NULL)
 		{
@@ -426,16 +418,16 @@ int hoDrawTexImageFloat(int Mat, float putX, float putY, float putSizeX, float p
 					return FALSE;
 				}
 				
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_TLVERTEX, tlVertex, 4, NULL)))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
 				{
-					OutputDebugString("DrawPrimitive Error");
+					OutputDebugString("SubmitVertices Error");
 					return FALSE;
 				}
 			}
 		}
 		
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}	
 	
 	return TRUE;

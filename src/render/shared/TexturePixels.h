@@ -9,16 +9,28 @@ namespace Priston::Render
 bool HasExtension(const char *path, const char *extension);
 bool BuildMipPath(const char *basePath, int level, std::string *out);
 void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha);
+// Packed straight RGBA8, distinct source/target vectors. Floor-halves each axis
+// to at least one; odd dimensions use full-footprint area integration. sRGB
+// decodes RGB only; alpha is always linear. Invalid/truncated images produce
+// an empty target and zero dimensions; null output pointers are ignored.
 void DownsampleRgba(const std::vector<unsigned char> &source, int width, int height, std::vector<unsigned char> *target,
                     int *targetWidth, int *targetHeight, bool srgb = false);
 std::string LegacyTextureKey(const smTEXTUREHANDLE *texture);
 bool DecodeUiOpacity(const char *path, const char *opacityPath, DecodedImage *color);
+
+inline bool HasCompleteRgbaPixels(const DecodedImage& image)
+{
+    return image.width > 0 && image.height > 0 &&
+        static_cast<size_t>(image.width) <= image.rgba.size() / 4 / static_cast<size_t>(image.height);
+}
 
 // The backend chooses the decoder and consumes each mip (GPU upload or staging).
 // Only two CPU levels are kept here, including when authored mips are absent.
 template <class Load, class Emit>
 void ForEachTextureMip(const DecodedImage &image, const char *path, bool authored, bool srgb, Load &&load, Emit &&emit)
 {
+    if(!HasCompleteRgbaPixels(image))
+        return;
     emit(0, image);
     DecodedImage previous;
     const DecodedImage *current = &image;
@@ -29,7 +41,7 @@ void ForEachTextureMip(const DecodedImage &image, const char *path, bool authore
         DecodedImage next;
         std::string mipPath;
         if (!authored || !BuildMipPath(path, level, &mipPath) || !load(mipPath.c_str(), &next) || next.width != width ||
-            next.height != height)
+            next.height != height || !HasCompleteRgbaPixels(next))
         {
             next.hasAlpha = image.hasAlpha;
             DownsampleRgba(current->rgba, current->width, current->height, &next.rgba, &next.width, &next.height, srgb);

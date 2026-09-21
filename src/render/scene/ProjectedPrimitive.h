@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "render/scene/RenderMesh.h"
+#include "render/materials/MaterialDescriptor.h"
 #include "presentation/ui/UiDrawList.h"
 
 namespace Priston
@@ -31,6 +31,25 @@ namespace Render
 		TextureFactor
 	};
 
+	// smMATERIAL::TextureStageState is a frozen SMD/SMB uint32 field. Decode
+	// asset codes here only; runtime enumerators need not match disk IDs.
+	inline ProjectedTextureOperation DecodeAssetTextureOperation(std::uint32_t code)
+	{
+		switch(code)
+		{
+		case 1: return ProjectedTextureOperation::Disable;
+		case 2: return ProjectedTextureOperation::SelectArgument1;
+		case 3: return ProjectedTextureOperation::SelectArgument2;
+		case 5: return ProjectedTextureOperation::Modulate2X;
+		case 6: return ProjectedTextureOperation::Modulate4X;
+		case 7: return ProjectedTextureOperation::Add;
+		case 8: return ProjectedTextureOperation::AddSigned;
+		case 9: return ProjectedTextureOperation::AddSigned2X;
+		case 10: return ProjectedTextureOperation::Subtract;
+		case 0: case 4: default: return ProjectedTextureOperation::Modulate;
+		}
+	}
+
 	struct ProjectedTextureArgument
 	{
 		ProjectedTextureArgumentSource source = ProjectedTextureArgumentSource::Current;
@@ -38,7 +57,7 @@ namespace Render
 		bool alphaReplicate = false;
 	};
 
-	// Backend-neutral representation of a D3D7 pre-transformed primitive. smRender
+	// Backend-neutral representation of a projected primitive. smRender
 	// supplies screen position, reciprocal W, vertex colours and up to eight UV
 	// sets; the backend reproduces the authored fixed-function texture combiner.
 	struct ProjectedPrimitiveVertex

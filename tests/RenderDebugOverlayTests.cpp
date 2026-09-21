@@ -1,5 +1,5 @@
 #include "presentation/ui/RenderDebugOverlay.h"
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 #include "render/resources/CaptureImage.h"
 
 #include <cstdio>
@@ -108,18 +108,18 @@ void Test(int width, int fontHeight, const char* capturePath)
     DeleteObject(font);
     if(capturePath)
     {
-        DDSURFACEDESC2 pixels{};
-        Require(surface.Lock(nullptr, &pixels, 0, nullptr) == S_OK, "surface readback failed");
+        GameSurfacePixels pixels{};
+        Require(surface.MapPixels(nullptr, &pixels) == S_OK, "surface readback failed");
         const int stride = (width * 3 + 3) & ~3;
         std::vector<unsigned char> bgr(stride * 600);
         for(int row = 0; row < 600; ++row)
             for(int column = 0; column < width; ++column)
             {
-                auto* rgba = static_cast<unsigned char*>(pixels.lpSurface) + row * pixels.lPitch + column * 4;
+                auto* rgba = static_cast<unsigned char*>(pixels.pixels) + row * pixels.pitchBytes + column * 4;
                 auto* output = bgr.data() + row * stride + column * 3;
                 output[0] = rgba[2]; output[1] = rgba[1]; output[2] = rgba[0];
             }
-        surface.Unlock(nullptr);
+        surface.UnmapPixels();
         Require(Priston::Render::Capture::Save(capturePath, width, 600, bgr, false), "capture failed");
     }
 }

@@ -45,43 +45,33 @@ int psSetDefaultRenderState()
 {
 	// Turn on Z-buffering
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-	//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+	renderDevice.SetDepthTestEnabled(TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
+	//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 	// null out the texture handle
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 	// turn on dithering
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+	// Priston::Render::UiSamplingMode::Linear
  
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 	smRender.AlphaTestDepth = 60;
 
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFN_LINEAR);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
-//		renderDevice.SetTextureStageState( 0, D3DTSS_MINFILTER, D3DTFN_POINT  );
-//     renderDevice.SetTextureStageState( 0, D3DTSS_MAGFILTER, D3DTFG_POINT  );
+//		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+//     renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 		
 		return TRUE;
 }
@@ -89,38 +79,30 @@ int psSetDefaultRenderState()
 int psSetDefaultRenderState_PointFilter()
 {
 	// Turn on Z-buffering
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-	//	renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+	renderDevice.SetDepthTestEnabled(TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
+	//	renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 	// null out the texture handle
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 	// turn on dithering
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+	// Priston::Render::UiSamplingMode::Linear
  
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 	smRender.AlphaTestDepth = 60;
 
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 		
 	return TRUE;
 }
@@ -130,7 +112,7 @@ int psDrawTexImage( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, flo
 				   float fx, float fy, float fw, float fh, int Transp , int specular)
 {
 	
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for(cnt=0;cnt<4;cnt++)
@@ -169,11 +151,7 @@ int psDrawTexImage( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, flo
 
 		renderDevice.SetTexture(0, hTexHandle);
 
-		renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-								D3DFVF_TLVERTEX  ,
-								tlVertex,
-								4,
-								NULL);
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
 
 	}
 	return TRUE;
@@ -184,7 +162,7 @@ int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float 
 				   float fx, float fy, float fw, float fh, int Transp , int specular)
 {
 	
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for(cnt=0;cnt<4;cnt++)
@@ -223,11 +201,7 @@ int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float 
 
 		renderDevice.SetTexture(0, hTexHandle);
 
-		renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-								D3DFVF_TLVERTEX  ,
-								tlVertex,
-								4,
-								NULL);
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
 
 	}
 	return TRUE;
@@ -237,7 +211,7 @@ int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float 
 int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular)
 {
 	
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for(cnt=0;cnt<4;cnt++)
@@ -302,11 +276,7 @@ int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx,
 
 		renderDevice.SetTexture(0, hTexHandle);
 
-		renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-								D3DFVF_TLVERTEX  ,
-								tlVertex,
-								4,
-								NULL);
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
 	}
 	return TRUE;
 }

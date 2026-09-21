@@ -235,7 +235,7 @@ int smCHAR::DrawIceFoot(void)
 	smRender.m_dwRenderType = smRENDER_TYPE_ICE;
 
 	smRender.SetMaterialGroup( ::smMaterialGroup );
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	for( int loop=0; loop < ICE_FOOT_COUNT_MAX; loop++ )
 	{
 		if( m_IceFootInfo[loop].Life )
@@ -251,7 +251,7 @@ int smCHAR::DrawIceFoot(void)
 			}
 		}
 	}
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 
 	smRender.Color_R = b_r;
 	smRender.Color_G = b_g;

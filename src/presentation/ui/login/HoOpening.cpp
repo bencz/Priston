@@ -605,7 +605,7 @@ int HoOpening::Draw()
 	}
 	//######################################################################################
 
-	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET);
+	renderDevice.ClearViewport(Priston::Render::ClearTarget::ColorAndDepth);
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -765,7 +765,7 @@ int HoOpening::Draw()
 		char buffer[256];
 		memset(buffer, 0, sizeof(buffer));
 		HDC opHdc;
-		renderDevice.lpDDSBack->GetDC(&opHdc);
+		renderDevice.backSurface->GetDC(&opHdc);
 			
 		SetBkMode( opHdc, TRANSPARENT );
 		
@@ -812,7 +812,7 @@ int HoOpening::Draw()
 		}
 		if(oldFont)
 			SelectObject(opHdc, oldFont);
-		renderDevice.lpDDSBack->ReleaseDC(opHdc);
+		renderDevice.backSurface->ReleaseDC(opHdc);
 	}
 	
 	renderDevice.BeginScene();
@@ -827,7 +827,7 @@ int HoOpening::Draw()
 	char buffer[256];
 	memset(buffer, 0, sizeof(buffer));
 	HDC opHdc;
-	renderDevice.lpDDSBack->GetDC(&opHdc);
+	renderDevice.backSurface->GetDC(&opHdc);
 		
 	SetBkMode( opHdc, TRANSPARENT );
 	SetTextColor( opHdc, RGB(255, 255, 255) );
@@ -857,7 +857,7 @@ int HoOpening::Draw()
 		if(oldFont)
 			SelectObject(opHdc, oldFont);
 	}
-	renderDevice.lpDDSBack->ReleaseDC(opHdc);
+	renderDevice.backSurface->ReleaseDC(opHdc);
 
 	if(CurrentWorkState == STATE_LOGIN_INPUT && NextWorkState == STATE_LOGIN_INPUT && ScreenBlendValue <= 100)
 	{
@@ -924,7 +924,7 @@ int HoOpening::Draw()
 			
 			HDC opHdc;
 			HFONT oldFont = NULL;
-			renderDevice.lpDDSBack->GetDC(&opHdc);
+			renderDevice.backSurface->GetDC(&opHdc);
 			
 			SetBkMode( opHdc, TRANSPARENT );
 			SetTextColor( opHdc, RGB(255, 255, 255) );
@@ -949,7 +949,7 @@ int HoOpening::Draw()
 			if(oldFont)
 				SelectObject(opHdc, oldFont);
 
-			renderDevice.lpDDSBack->ReleaseDC(opHdc);
+			renderDevice.backSurface->ReleaseDC(opHdc);
 		}
 	}
 	

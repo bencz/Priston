@@ -6,7 +6,7 @@ the modern renderer captures and replays scene commands. A source-level pipeline
 description is not proof that every equipment/effect caller has been exercised.
 
 Paths below are relative to `src/` unless stated otherwise. Primary owners are
-`app/WorldPresentation.cpp`, `compat/render/GameRenderDevice.cpp`,
+`app/WorldPresentation.cpp`, `render/bridge/GameRenderDevice.cpp`,
 `render/scene/RenderSystem.cpp`, `render/passes/WorldPass.cpp`,
 `render/passes/SceneReplayPass.cpp`, and `render/passes/PresentationPass.cpp`.
 
@@ -40,12 +40,12 @@ execute through the same UI pass.
 1. `app/WinMain.cpp`: a message-free iteration applies pacing, enters the
    critical section, executes PlayD3D, processes PlayRecvMessageQue, and exits.
    PlayD3D retains the 14 ms step, lag handling and focus/ParkPlayMode exceptions.
-2. `app/WorldPresentation.cpp`: recover surfaces, prepare camera/lights,
+2. `app/WorldPresentation.cpp`: check renderer availability, prepare camera/lights,
    clear the target, draw sky, and publish the game-resolved solar direction.
 3. Preserve producer order: **DrawPat3D → DisplayStage → DrawPat3D_Alpha →
    DrawPatShadow**. DrawPatShadow also submits weapons, shields, expansion
    effects and footprints; it is not merely a second shadow pass.
-4. `compat/render/GameRenderDevice.cpp` prepares resources and translates calls.
+4. `render/bridge/GameRenderDevice.cpp` prepares resources and accepts typed draws.
    WorldPass captures geometry, materials, textures, constants and poses into
    WorldFrameResources and ShadowFrameResources. SceneCommands retains the
    interleaving of world, projected primitives, screen draws, scissor, depth
@@ -167,7 +167,7 @@ An earlier segment is not automatically replayed again by EndFrame.
 | batches | Captured WorldBatchState, including time-dependent material selection |
 | textures | Per-batch captured texture-stage references |
 | texturePins | shared_ptr leases from the texture cache, keeping referenced texture resources alive |
-| constants / lights | Copied StageShaderConstants and FramePointLights |
+| constants / lights | Copied StageShaderConstants and the active prefix of FramePointLights |
 | worldAnchor[3] | Copied actor world anchor |
 | palette | Copied boneCount × 16 floats for skinned actors |
 | boneLighting | Copied boneCount ActorBoneLighting records |
@@ -183,6 +183,11 @@ Snapshots are kept in a reusable deque with a used count. Clear releases
 resources and clears used snapshots' vectors, then resets used to zero; the
 container can retain reusable capacity. Get asserts index < used. Capture,
 replay and release belong on the render thread with a live device.
+
+The light count is clamped to 128 at capture. Only that many 32-byte light
+records are copied, not the whole 4,096-byte array; inactive slots may retain
+older data and **must never be read beyond count**. The owned active records
+remain immutable even if the bridge cache or later submissions change lights.
 
 ### Captured scene draws versus pending UI
 
@@ -226,7 +231,7 @@ BeginFrame removes fade entries unused for more than 300 render frames.
 | World/UI queues coexist with texture/clear barriers | Identify barrier causes and replay segments before combining passes |
 | Pose/material data is copied for color and shadows | Consolidation must preserve lifetime and submission version |
 | Actors intentionally submit multiple poses/passes | Audit by entity + pose/version + state, not address alone |
-| DX7/8-style surface/state facade still has callers | Migrate producers to typed commands/UiDrawList before removing the facade |
+| Projected effects and some UI still originate as CPU-generated geometry | Use typed SubmitVertices/UiDrawList; further GPU migration is separate from graphics API independence |
 
 Performance comparisons must keep camera, population, sun, MSAA and assets
 constant and measure CPU/GPU cost and frame spikes. Neither source-loop count
@@ -266,3 +271,161 @@ to the same early-replay fallback contract.
 See [shadow solar continuity](shadow-solar-continuity.md) for the mathematical
 projection/filter contract and [runtime ownership](shared-runtime-lifetime.md)
 for application/platform shutdown dependencies.
+
+## Local lighting and material evaluation
+
+The world renderer is a forward compatibility renderer, not a deferred/PBR
+renderer. Static mesh vertices retain authored signed light values; skinned
+vertices reconstruct the legacy directional component from captured per-bone
+lighting coefficients. Up to eight selected local lights are added to this
+component. The fragment stage then performs the material's ordered texture
+operations, adds the legacy overflow channel, applies directional visibility,
+alpha test and fog. An additive light value is not a physical luminous intensity.
+
+`PRISTON_POINT_LIGHTING` is read once, on the first world submission:
+
+| Value | Evaluation | Tradeoff |
+|---|---|---|
+| unset, `pixel`, empty or unrecognized | Per fragment for batches with selected lights | Finite-radius lights cover triangle interiors, independent of tessellation |
+| exactly `vertex` | Per vertex | Less fragment arithmetic; small lights can disappear between widely spaced vertices |
+
+The value is case-sensitive and requires restarting the process to change.
+WorldPass captures it in `StageShaderConstants::pointLightParameters[1]`.
+Direct backend users supply 0 for vertex or 1 for pixel evaluation themselves.
+This does not change presentation pacing, simulation timing, shadow resolution,
+material blend order or the on-disk model/material format. Batches with no
+selected lights retain the original vertex clamp/interpolation path in both
+modes, avoiding a blanket change to baked lighting.
+
+Selection runs after camera-volume rejection for each drawable static or
+skinned batch. Valid world-space batch bounds take precedence over an actor
+anchor; an anchor is only a fallback for unknown bounds. Animated bounds are
+computed from per-bone local boxes and the captured pose, not a fixed-radius
+character sphere. Each selected light has finite position/color and a positive,
+representable squared radius and reciprocal. Ranking is by maximum absolute
+RGB contribution at the closest point of the box; ties retain registration
+order. Selection is bounded to the strongest eight and does not allocate.
+Unknown geometry with no anchor selects no lights.
+
+The shader attenuation is `max(1 - distanceSquared * inverseRangeSquared, 0)`.
+The reciprocal is prepared on the CPU once per selected light. In the GPU
+constant buffer, `pointLightPositionRange[i].w` means **1/range²**; in
+`RenderPointLight` it means **range in world units**. Confusing these two
+representations changes the light radius dramatically. Full formulas, constant
+offsets and overflow/alpha semantics are in
+[lighting and shadows](../engine/lighting-and-shadows.md).
+
+## Shadow culling and sampling cost
+
+All three maps update together when a shadow frame is due. Receiver radii are
+350, 1,250 and 5,200 world units; capture radii are 384, 1,344 and 5,376.
+Depth extents are 1,800, 3,200 and 7,000. Map allocation requests 3,072 square,
+then 2,048 on failure. Failure of both attempts leaves directional shadows
+unavailable without disabling ordinary color rendering.
+
+The actor submission pre-test uses the **actual light clip volume** against
+captured batch bounds. It must not reject an actor solely because its anchor
+lies beyond an XZ distance: large meshes, offset pivots and oblique sunlight
+can still intersect a cascade. No batches/unknown bounds fail open; normal
+backend per-batch material eligibility and clipping still apply. Fully rejected
+skinned submissions do not upload a palette. Stage culling remains per batch.
+
+The receiver's geometric incidence is multiplied by filtered visibility.
+When incidence is zero, near/middle receivers return zero without PCF fetches.
+The far cascade still returns its smooth fade toward unshadowed coverage;
+outside all cascades the result is one. Derivatives are computed before
+divergent cascade/alpha branches. The lit path retains the 36 comparisons,
+per-texel receiver-plane correction and cross-cascade blending; this shortcut
+does not lower filter quality or change bias. Multiplicative authored shadow
+masks do not receive directional visibility again.
+
+## Presentation policy and Windows swap-chain contract
+
+The client supports 1,920×1,080 and larger resolutions without a low-resolution
+internal rendering scale. The selected scene dimensions determine rasterization
+and post-effect dimensions; quarter-resolution glow is only an intermediate.
+For uncapped measurements, configure the existing `ptReg.rgx` keys:
+
+```text
+"ScreenSize" "1920x1080"
+"PresentationMode" "unlimited"
+```
+
+`capped` (the compatibility default) uses manual pacing with `FrameRateLimit`
+1..1000, default 144, and swap interval zero. `synchronized` uses interval one
+without manual pacing. `unlimited` disables both waits. Driver/compositor
+policies can still limit delivery. None of these modes changes the 14 ms
+simulation step. Existing installation settings are not overwritten by the
+renderer. See [configuration](../data/ini-and-config.md) for parsing and units.
+
+D3D11RenderBackend creates its hardware device with feature levels 11.0, 10.1,
+then 10.0. It obtains the DXGI factory through that device's adapter rather
+than creating an unrelated factory. The swap-chain selection is:
+
+1. Query IDXGIFactory5 for `DXGI_FEATURE_PRESENT_ALLOW_TEARING`. Missing
+   interface or failed query means unsupported.
+2. If synchronized, or if tearing is supported, try IDXGIFactory2's
+   `CreateSwapChainForHwnd` with `FLIP_DISCARD`, two buffers, RGBA8 UNORM
+   and one sample. MSAA remains in the offscreen scene.
+3. If the modern path is unavailable or creation fails, use the compatible
+   two-buffer `DISCARD` chain. Unsynchronized systems without explicit tearing
+   support use this fallback rather than silently imposing flip synchronization.
+4. Set `ALLOW_TEARING` on creation only when supported and preserve it on
+   every ResizeBuffers call. Present uses `DXGI_PRESENT_ALLOW_TEARING` only
+   with interval zero on that chain. Synchronized Present never uses that flag.
+
+DXGI automatic Alt+Enter is disabled: fullscreen remains the application's
+window policy, not exclusive swap-chain fullscreen. BeginFrame rebinds the
+backbuffer because flip presentation unbinds it. Resize unbinds/releases views,
+resizes, recreates depth/color views and viewport, and returns false on failure.
+Initialization failure releases partial device/target state. Shutdown resets
+flip, tearing, last-present and device-lost state for the next device generation.
+`UsesFlipPresentation`, `AllowsTearing` and `LastPresentResult` expose the
+selected path and latest result, not a guarantee of physical scanout mode.
+Present logs failed results; removed/reset devices set DeviceLost. Automatic
+device recreation is not implemented.
+
+The platform requirements follow Microsoft's
+[flip-model guidance](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model)
+and [tearing/resize contract](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays).
+OpenGL continues to request and report its SDL swap interval.
+
+## Quality boundaries and safe extension points
+
+| Subsystem | Current contract | Constraint for extensions |
+|---|---|---|
+| Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
+| Skinning | One bone per vertex, up to 128 bones; retained CPU-deformed path | Multi-weight skinning requires a new vertex contract and loader compatibility |
+| Materials | Up to eight authored texture stages, signed lighting, seven blend modes, ordered opacity/late passes | Albedo/normal/roughness/metalness/emission are not authored independent PBR inputs |
+| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation | No clustered lists, local-light shadows or physically based BRDF |
+| Sun | Three directional maps, geometric incidence, tent PCF and moving-light continuity | No area-light penumbra model, ray tracing or global illumination |
+| Textures | Complete mip chain, optional authored levels, trilinear/anisotropic world sampling | Byte-space legacy color is not a globally linear/HDR workflow |
+| Composition | RGBA8 scene, MSAA, legacy accumulation blur and quarter-size bright contrast | No HDR exposure/tone mapping, motion vectors, TAA, SSAO or SSR |
+| Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
+| Presentation | Capability-selected DXGI flip or compatible fallback; SDL OpenGL swap | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
+
+PBR, HDR and temporal techniques therefore require explicit material/asset,
+depth/motion and history-validity contracts; a post-effect toggle alone cannot
+provide those features. Preserve the legacy path for assets that do not supply
+the additional data. Keep UI after composition and invalidate temporal history
+on resize/effect transitions before adding history-dependent effects.
+
+## Reproducible renderer checks
+
+`cmake/RenderDomainTests.cmake` registers the active tests. CPU tests cover
+light ranking/invalid inputs, mip filtering, animated bounds and projection
+continuity. Hidden GPU fixtures exercise static/skinned receivers, cutout
+derivatives, grazing contacts, far-cascade fade, coarse-triangle local lights,
+signed light color/alpha, resource lifetimes and current-frame shadow ordering.
+The Windows presentation fixture covers 1080p initialization, 1440p resize,
+repeated Present/BeginFrame and both synchronization policies.
+
+`PristonD3D11ShadowReceiverTests --benchmark` is an opt-in 1080p, single-sample
+microbenchmark. It reports the adapter and median GPU time from seven batches
+of 16 draws using disjoint/timestamp queries. The shadow reference disables
+only the three zero-incidence shortcuts and retains the same shader profile,
+gather support and scene data; pixel buffers must match. Separate zero/one/eight
+light cases expose vertex-versus-pixel cost. It excludes asset loading, full
+gameplay, presentation, MMO population and CPU frame pacing; its reciprocal is
+**not client FPS**. Normal CTest runs do not execute this benchmark. Store local
+measurements in ignored workspace artifacts, not in project documentation.

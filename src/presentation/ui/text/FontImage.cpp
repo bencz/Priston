@@ -47,7 +47,7 @@ static SFontImageChInfo			s_SpecialFontImageChInfo[ DMAX_SPECIAL_FONT_IMAGE ];
 //######################################################################################//
 static int DrawFontBackToTexture2D( SFontImageChInfo *lpFontInfo, float fPos_x, float fPos_y, DWORD rgba, float fRatio )
 {
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 
 	for( int cnt=0; cnt < 4; cnt++ )
 	{
@@ -80,7 +80,7 @@ static int DrawFontBackToTexture2D( SFontImageChInfo *lpFontInfo, float fPos_x, 
 	if (renderDevice.IsDevice() != NULL)
 	{
 		renderDevice.SetTexture(0, smMaterial[s_iFontImageMatNum].smTexture[0]);
-		renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_TLVERTEX, tlVertex, 4, NULL);
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
 	}
 
 	return int( fPos_x + (lpFontInfo->iWidehPixel*fRatio) );

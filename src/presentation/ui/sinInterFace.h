@@ -58,58 +58,58 @@ public:
 	int MatMana;						//마나     잔상효과
 	int MatStamina;						//스테미나 잔상효과 
 
-	DIRECTDRAWSURFACE    lpEXP;      //경험치  
-	DIRECTDRAWSURFACE    lpMP;		//마나  	
- 	DIRECTDRAWSURFACE    lpLIFE;     //라이프 
- 	DIRECTDRAWSURFACE    lpSTM;      //스테미나 
-	DIRECTDRAWSURFACE    lpANGER;    //분노게이지 
+	GameSurfaceHandle    lpEXP;      //경험치
+	GameSurfaceHandle    lpMP;		//마나
+    GameSurfaceHandle    lpLIFE;     //라이프
+    GameSurfaceHandle    lpSTM;      //스테미나
+	GameSurfaceHandle    lpANGER;    //분노게이지
 
- 	DIRECTDRAWSURFACE    lpLIFESpot;     //라이프 
- 	DIRECTDRAWSURFACE    lpSTMSpot;      //스테미나 
-	DIRECTDRAWSURFACE    lpMANASpot;     //마나
+    GameSurfaceHandle    lpLIFESpot;     //라이프
+    GameSurfaceHandle    lpSTMSpot;      //스테미나
+	GameSurfaceHandle    lpMANASpot;     //마나
 
-	DIRECTDRAWSURFACE    lpButton[6];//버튼 아이콘 
-	DIRECTDRAWSURFACE    lpButton2[6];//버튼 아이콘2 
+	GameSurfaceHandle    lpButton[6];//버튼 아이콘
+	GameSurfaceHandle    lpButton2[6];//버튼 아이콘2
 
-	DIRECTDRAWSURFACE    lpMenuButton[3];//메뉴 버튼 
+	GameSurfaceHandle    lpMenuButton[3];//메뉴 버튼
 
-	DIRECTDRAWSURFACE    lpInfoBox[6]; //풍선 도움말 
-	DIRECTDRAWSURFACE    lpWalk;		  //걷기 
+	GameSurfaceHandle    lpInfoBox[6]; //풍선 도움말
+	GameSurfaceHandle    lpWalk;		  //걷기
 
-	DIRECTDRAWSURFACE    lpRunInfo;    //뛰기풍선 도움말 
-	DIRECTDRAWSURFACE    lpWalkInfo;   //걷기풍선 도움말 
+	GameSurfaceHandle    lpRunInfo;    //뛰기풍선 도움말
+	GameSurfaceHandle    lpWalkInfo;   //걷기풍선 도움말
 	
-	DIRECTDRAWSURFACE    lpCameraAutoInfo;   //자동 카메라 풍선 도움말 
-	DIRECTDRAWSURFACE    lpCameraHandInfo;   //수동 카메라 풍선 도움말 
-	DIRECTDRAWSURFACE    lpCameraFixInfo;   //수동 카메라 풍선 도움말 
+	GameSurfaceHandle    lpCameraAutoInfo;   //자동 카메라 풍선 도움말
+	GameSurfaceHandle    lpCameraHandInfo;   //수동 카메라 풍선 도움말
+	GameSurfaceHandle    lpCameraFixInfo;   //수동 카메라 풍선 도움말
 
-	DIRECTDRAWSURFACE    lpMapOnInfo;   //자동 카메라 풍선 도움말 
-	DIRECTDRAWSURFACE    lpMapOffInfo;   //수동 카메라 풍선 도움말 
+	GameSurfaceHandle    lpMapOnInfo;   //자동 카메라 풍선 도움말
+	GameSurfaceHandle    lpMapOffInfo;   //수동 카메라 풍선 도움말
 
-	DIRECTDRAWSURFACE    lpChatShowButton;	//큰채팅창
+	GameSurfaceHandle    lpChatShowButton;	//큰채팅창
 
-	DIRECTDRAWSURFACE    lpSun;	//해
-	DIRECTDRAWSURFACE    lpMoon;	//달
+	GameSurfaceHandle    lpSun;	//해
+	GameSurfaceHandle    lpMoon;	//달
 
-	DIRECTDRAWSURFACE    lpGage[2]; //0전체  1꼭따리 
+	GameSurfaceHandle    lpGage[2]; //0전체  1꼭따리
 
-	DIRECTDRAWSURFACE	lpBar_Anger;
-	DIRECTDRAWSURFACE	lpBar_Time;
-	DIRECTDRAWSURFACE	lpBar_Exp;
-	DIRECTDRAWSURFACE	lpBar_ExpWon;
+	GameSurfaceHandle	lpBar_Anger;
+	GameSurfaceHandle	lpBar_Time;
+	GameSurfaceHandle	lpBar_Exp;
+	GameSurfaceHandle	lpBar_ExpWon;
 
-	DIRECTDRAWSURFACE	lpButton_Anger;
+	GameSurfaceHandle	lpButton_Anger;
 
-	DIRECTDRAWSURFACE	lpMapOnImage;
-	DIRECTDRAWSURFACE	lpCameraImage[2]; //0오토 1 고정 
+	GameSurfaceHandle	lpMapOnImage;
+	GameSurfaceHandle	lpCameraImage[2]; //0오토 1 고정
 
-	DIRECTDRAWSURFACE	lpReStartMain; //다시시작 
-	DIRECTDRAWSURFACE	lpReStartButton[3]; //다시시작 
+	GameSurfaceHandle	lpReStartMain; //다시시작
+	GameSurfaceHandle	lpReStartButton[3]; //다시시작
 
-	DIRECTDRAWSURFACE	lpSelectSkill_Main[2];		//스킬 배우기 0 그레이 1 활성 
-	DIRECTDRAWSURFACE	lpSelectChangeJob[2];   //전업        0 그레이 2 활성 
+	GameSurfaceHandle	lpSelectSkill_Main[2];		//스킬 배우기 0 그레이 1 활성
+	GameSurfaceHandle	lpSelectChangeJob[2];   //전업        0 그레이 2 활성
 
-	DIRECTDRAWSURFACE	lpTime7;
+	GameSurfaceHandle	lpTime7;
 
 
 	int MatClock; //시계 

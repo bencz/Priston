@@ -152,7 +152,7 @@ private:
 	int						JobCharacterCount;
 	
 	//상태에 대한 표시 이미지.
-	//DIRECTDRAWSURFACE	CharacterSelectImage;
+	//GameSurfaceHandle	CharacterSelectImage;
 	int						NewCharacterImage;
 	float					NewCharacterImageBlendCount;
 	bool					NewCharacterImageBlendFlag;
@@ -161,23 +161,23 @@ private:
 	int						UserCharacterInfoBackImage;					
 
 	//Race Select
-	//DIRECTDRAWSURFACE	RaceSelectImage;
+	//GameSurfaceHandle	RaceSelectImage;
 	//int						TempscronMarkImage;	//TempscronMark Image 번호.
 	//int						TempscronLogoImage;	//TempscronLogo Image 번호.
 	
 	//Job Select
-	//DIRECTDRAWSURFACE	JobSelectImage;
+	//GameSurfaceHandle	JobSelectImage;
 	//int						TempscronJobLogoImage[CHARACTER_JOB_MAX];	//TempscronJobLogo Image 번호..
 
 	
 
 	//Face Select 2d 얼굴 이미지들...
-	DIRECTDRAWSURFACE	FaceSelectImage;
+	GameSurfaceHandle	FaceSelectImage;
 	int						TempFaceImage[CHARACTER_JOB_MAX][4][2];	//0:Fighter 1:Mechanician 2:Archer 3: Pikeman //얼굴의 종류.. //0:옆얼굴 1: 정면얼굴.
 	
 
 	//Name Select
-	//DIRECTDRAWSURFACE	NameSelectImage;
+	//GameSurfaceHandle	NameSelectImage;
 	
 	
 	int						MouseDownCharacterNum;
@@ -188,7 +188,7 @@ private:
 	char					UserCharacterNewName[256];
 	
 	//MapImage
-	DIRECTDRAWSURFACE	GameMapImage;
+	GameSurfaceHandle	GameMapImage;
 	int						MapBlendCount;
 	BOOL					MapBlendFlag;
 	

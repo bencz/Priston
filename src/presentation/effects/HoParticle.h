@@ -46,13 +46,13 @@ public:
 	HoParticle();
 	~HoParticle();
 public:
-	D3DVECTOR		PrevLocation;	//마지막으로 업데이트된 파티클의 위치.
-	D3DVECTOR		Location;		//현재의 파티클의 위치.
+	Priston::Render::Float3		PrevLocation;	//마지막으로 업데이트된 파티클의 위치.
+	Priston::Render::Float3		Location;		//현재의 파티클의 위치.
 	
-	D3DVECTOR		Velocity;		//파티클의 속도 벡터.
+	Priston::Render::Float3		Velocity;		//파티클의 속도 벡터.
 	
-	D3DCOLORVALUE	Color;			//현재의 칼라.
-	D3DCOLORVALUE	ColorDelta;     //칼라의 변화율
+	Priston::Render::Color4	Color;			//현재의 칼라.
+	Priston::Render::Color4	ColorDelta;     //칼라의 변화율
 	
 	float			Age;			//파티클의 경과된 시간..
 	float			LifeTime;		//파티클이 살아있을 시간.
@@ -88,7 +88,7 @@ public:
 	virtual int	  Draw(int x, int y, int z, int ax, int ay, int az);
 	virtual void  Init();
 			int	  Start(int x, int y, int z, int matNum, int particleCode = 0);
-	void		  GetLocation(D3DVECTOR& vLocation);
+	void		  GetLocation(Priston::Render::Float3& vLocation);
 	void		  TranslateWorld(int x, int y, int z);
 
 
@@ -107,11 +107,11 @@ public:
 	unsigned int ParticlesAlive;	//파티클이 살아 있는지..
 	unsigned int ParticlesPerSec;	//파티클 초당 뿌리는 갯수...
 
-	D3DVECTOR	 PrevLocation;		//파티클의 이전 위치
-	D3DVECTOR	 Location;			//파티클의 현재 위치
+	Priston::Render::Float3	 PrevLocation;		//파티클의 이전 위치
+	Priston::Render::Float3	 Location;			//파티클의 현재 위치
 
-	D3DVECTOR	 Velocity;			//파티클의 속도
-	D3DVECTOR    Direction;			//파티클의 방향..
+	Priston::Render::Float3	 Velocity;			//파티클의 속도
+	Priston::Render::Float3    Direction;			//파티클의 방향..
 
 	//Var들은 값을 더 주고 싶을 때 쓰면 된다.(기본적으로는 0이다)
 	float	GravityStart;			//중력 시작값.
@@ -123,8 +123,8 @@ public:
 	float   AlphaStart;				//알파 시작값.
 	float	AlphaEnd;
 	
-	D3DCOLORVALUE	ColorStart;		//칼라 스타트 값.
-	D3DCOLORVALUE	ColorEnd;
+	Priston::Render::Color4	ColorStart;		//칼라 스타트 값.
+	Priston::Render::Color4	ColorEnd;
 	
 	//파티클이 튀는 방향을 렌덤하게....(파티클을 생성할 때 필요한 루틴)..
 	float	Theta;

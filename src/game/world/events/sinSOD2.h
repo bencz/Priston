@@ -98,8 +98,8 @@ public:
 	int UserType; //1 일반유저 , 2 클랜원 ,3 클랜마스터
 	int BoxIndex; //현재 보고있는 페이지
 	char sinSod2Buff[65536];
-	DIRECTDRAWSURFACE ClanMark[10];
-	DIRECTDRAWSURFACE ClanMark_32;
+	GameSurfaceHandle ClanMark[10];
+	GameSurfaceHandle ClanMark_32;
 	int  ClanMark_32Time;
 	int  ClanMark_32Index;
 	int  ClanMarkNum[10];
@@ -198,7 +198,7 @@ struct sHACLANDATA{
 
 	DWORD   CLANCODE;     //클랜 코드
 
-	DIRECTDRAWSURFACE lpClanMark;  //클랜 마크	   
+	GameSurfaceHandle lpClanMark;  //클랜 마크
 };
 
 class cHASIEGE{
@@ -240,40 +240,40 @@ public:
 	void ImageLoad();
 	
 public:
-	DIRECTDRAWSURFACE  lpSiegeTax;             //재정메인
-	DIRECTDRAWSURFACE  lpSiegeDefense;         //방어메인
-	DIRECTDRAWSURFACE  lpCastleButton;         //성메인
-	DIRECTDRAWSURFACE  lpMercenary;            //용병메인
+	GameSurfaceHandle  lpSiegeTax;             //재정메인
+	GameSurfaceHandle  lpSiegeDefense;         //방어메인
+	GameSurfaceHandle  lpCastleButton;         //성메인
+	GameSurfaceHandle  lpMercenary;            //용병메인
 
 
-	DIRECTDRAWSURFACE  lpDefenseButton[2];     //성/용병설정 버튼
-	DIRECTDRAWSURFACE  lpTax_Ok[2];            //돈찾기 확인버튼
+	GameSurfaceHandle  lpDefenseButton[2];     //성/용병설정 버튼
+	GameSurfaceHandle  lpTax_Ok[2];            //돈찾기 확인버튼
 	
-	DIRECTDRAWSURFACE  lpSiegeDefeseIcon_[3];     //성의 방어설정 아이콘 그레이
-	DIRECTDRAWSURFACE  lpSiegeMercenaryIcon_[3];  //용병 아이콘 그레이
+	GameSurfaceHandle  lpSiegeDefeseIcon_[3];     //성의 방어설정 아이콘 그레이
+	GameSurfaceHandle  lpSiegeMercenaryIcon_[3];  //용병 아이콘 그레이
 
 
-	DIRECTDRAWSURFACE  lpSiegeDefeseIcon[3];    //성의 방어설정 아이콘
-	DIRECTDRAWSURFACE  lpSiegeClanskillIcon[3]; //클랜 스킬 아이콘
-	DIRECTDRAWSURFACE  lpSiegeMercenaryIcon[3]; //용병아이콘
+	GameSurfaceHandle  lpSiegeDefeseIcon[3];    //성의 방어설정 아이콘
+	GameSurfaceHandle  lpSiegeClanskillIcon[3]; //클랜 스킬 아이콘
+	GameSurfaceHandle  lpSiegeMercenaryIcon[3]; //용병아이콘
 
-	DIRECTDRAWSURFACE  lpSiegeTaxButton;        //재정설정 메인버튼
-	DIRECTDRAWSURFACE  lpSiegeDefenseButton;    //방어설정 메인버튼
-	DIRECTDRAWSURFACE  lpSiegeOkButton;         //확인 버튼 
-	DIRECTDRAWSURFACE  lpSiegeCancelButton;     //취소버튼
+	GameSurfaceHandle  lpSiegeTaxButton;        //재정설정 메인버튼
+	GameSurfaceHandle  lpSiegeDefenseButton;    //방어설정 메인버튼
+	GameSurfaceHandle  lpSiegeOkButton;         //확인 버튼
+	GameSurfaceHandle  lpSiegeCancelButton;     //취소버튼
 
-	DIRECTDRAWSURFACE  lpCastleIcon[6];         //성의 종류 활성화 버튼
-	DIRECTDRAWSURFACE  lpTaxScroll[2];          //스크롤 버튼
-	DIRECTDRAWSURFACE  lpTaxGraph;              //스크롤
-	DIRECTDRAWSURFACE  lpDefenseRect[6];        //방어설정 활성화
+	GameSurfaceHandle  lpCastleIcon[6];         //성의 종류 활성화 버튼
+	GameSurfaceHandle  lpTaxScroll[2];          //스크롤 버튼
+	GameSurfaceHandle  lpTaxGraph;              //스크롤
+	GameSurfaceHandle  lpDefenseRect[6];        //방어설정 활성화
 
-	DIRECTDRAWSURFACE  lpTwoerImage;
+	GameSurfaceHandle  lpTwoerImage;
 
 	//
-	DIRECTDRAWSURFACE haPlayerButton_G[3];
-	DIRECTDRAWSURFACE haPlayerButton[3];
-	DIRECTDRAWSURFACE haPlayerButtonBox[3];
-	DIRECTDRAWSURFACE haPlayerButtonDown[3];
+	GameSurfaceHandle haPlayerButton_G[3];
+	GameSurfaceHandle haPlayerButton[3];
+	GameSurfaceHandle haPlayerButtonBox[3];
+	GameSurfaceHandle haPlayerButtonDown[3];
 };
 
 
@@ -292,8 +292,8 @@ extern int haMovieFlag;
 //////////////////// 공성전  end //////////////////////////////
 extern cSINSOD2 cSinSod2;
 extern sinMESSAGEBOX_NEW sinMessageBox_New;
-extern DIRECTDRAWSURFACE	lpbltr_Button_OK;
-extern DIRECTDRAWSURFACE	lpbltr_Button_OK_G;
+extern GameSurfaceHandle	lpbltr_Button_OK;
+extern GameSurfaceHandle	lpbltr_Button_OK_G;
 extern int haCastleSkillUseFlag;
 extern cSINSIEGE cSinSiege;
 

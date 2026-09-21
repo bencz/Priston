@@ -2869,7 +2869,7 @@ void CLANEntity_user::Draw()
 			//DrawSprite(menuPos[1].left,menuPos[1].top, hMark,  0, 0, 16, 16, 1);
 			//DrawSprite(menuPos[6].left,menuPos[6].top, hMark,  0, 0, 16, 16, 1);
 
-			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 			//DrawSprite_TJB(menuPos[1].left,menuPos[1].top, 16, 16,  hMark,  0, 0, 16, 16, 1);
 			//DrawSprite(menuPos[6].left,menuPos[6].top, hMark,  0, 0, 32, 32, 1);
 			DrawSprite(menuPos[6].left,menuPos[6].top, cldata.hClanMark,  0, 0, 32, 32, 1);
@@ -2948,7 +2948,7 @@ void CLANEntity_user::Draw()
 			//DrawSprite(menuPos[1].left,menuPos[1].top, hMark,  0, 0, 16, 16, 1);
 			//DrawSprite(menuPos[7].left,menuPos[7].top, hMark,  0, 0, 16, 16, 1);
 
-			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 			//DrawSprite_TJB(menuPos[1].left,menuPos[1].top, 16, 16,  hMark,  0, 0, 16, 16, 1);
 			DrawSprite(menuPos[7].left,menuPos[7].top, cldata.hClanMark,  0, 0, 32, 32, 1);
 
@@ -2991,7 +2991,7 @@ void CLANEntity_user::Draw()
 			//DrawSprite(menuPos[1].left,menuPos[1].top, hMark,  0, 0, 16, 16, 1);
 			//DrawSprite(menuPos[7].left,menuPos[7].top, hMark,  0, 0, 16, 16, 1);
 
-			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 			//DrawSprite_TJB(menuPos[1].left,menuPos[1].top, 16, 16,  hMark,  0, 0, 16, 16, 1);
 			DrawSprite(menuPos[7].left,menuPos[7].top,   cldata.hClanMark,  0, 0, 32, 32, 1);
 
@@ -3032,7 +3032,7 @@ void CLANEntity_user::Draw()
 			//DrawSprite(menuPos[1].left,menuPos[1].top, hMark,  0, 0, 16, 16, 1);
 			//DrawSprite(menuPos[7].left,menuPos[7].top, hMark,  0, 0, 16, 16, 1);
 
-			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+			void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 			
 			//DrawSprite_TJB(menuPos[2].left,menuPos[2].top, 16, 16,  hMark,  0, 0, 16, 16, 1);
 			DrawSprite(menuPos[2].left,menuPos[2].top,   cldata.hClanMark,  0, 0, 32, 32, 1);

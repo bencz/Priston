@@ -18,7 +18,7 @@ add_library(PristonEngine STATIC
     resources/CaptureImage.cpp
     shared/TexturePixels.cpp
     ../compat/render/GameFilterEffect.cpp
-    ../compat/render/GameRenderDevice.cpp
+    bridge/GameRenderDevice.cpp
     ../assets/textures/ImageDecode.cpp
     scene/RenderMath.cpp
     scene/RenderMesh.cpp

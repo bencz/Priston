@@ -745,7 +745,7 @@ bool AssaAddFace2DLine(smFACE2D *face, POINT3D *localDestPos, BOOL centerFlag)
     dx = dx/length*width; //날아가는 파티클의 넓이..
     dy = dy/length*width;
 
-    D3DVECTOR persp;
+    Priston::Render::Float3 persp;
     persp.x = -dy;
     persp.y = +dx;
     persp.z = 0;
@@ -1043,7 +1043,7 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
         dx = dx/length*size; //날아가는 파티클의 넓이..
 		dy = dy/length*size;
 
-        D3DVECTOR persp;
+        Priston::Render::Float3 persp;
         persp.x = -dy;
 		persp.y = +dx;
         persp.z = 0;

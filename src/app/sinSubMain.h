@@ -74,7 +74,7 @@ void DrawCursor();
 
 int sinRecvMessage( DWORD dwCode , void *RecvBuff , int RecvSize ); //서버에서 Data를 받아온다
 
-void DrawSprite(int winX ,int winY,DIRECTDRAWSURFACE pdds,int x, int y, int width , int height,int Bltflag=1); //컬러키는 현재 무조건 빼준다
+void DrawSprite(int winX ,int winY,GameSurfaceHandle pdds,int x, int y, int width , int height,int Bltflag=1); //컬러키는 현재 무조건 빼준다
 
 int sinGetItemInfo(DWORD CODE , char *szImagePath); //아이템의 정보(ASE)를 구해와서 포인터(*szImagePath)에 셋팅한다 
 

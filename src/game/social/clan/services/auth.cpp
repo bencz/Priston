@@ -2912,8 +2912,8 @@ int WebDB_Thread::AUTH_proc_Updatcldata_Result( int quenum, int threadindex)
 				cldata.hClanMark = NULL;
 			}
 
-			cldata.hClanMark16= LoadDibSurfaceOffscreen(szFile2);
-			cldata.hClanMark= LoadDibSurfaceOffscreen(szFile);
+			cldata.hClanMark16= LoadImageSurface(szFile2);
+			cldata.hClanMark= LoadImageSurface(szFile);
 #endif
 
 			break;

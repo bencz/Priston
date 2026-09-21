@@ -773,10 +773,10 @@ void HoEffectGroup::SetCalcTranslate(const point3 *trans, const point3 *ang)
 
 bool HoEffectGroup::UpdateView(int x, int y, int z, int ax, int ay, int az)
 {
-    //lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+    //renderDevice.SetDepthWriteEnabled(FALSE);
     for(unsigned int i = 0; i < m_ControllerList.size(); i++)
         m_ControllerList[i]->UpdateView(x, y, z, ax, ay, az);
-    //lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+    //renderDevice.SetDepthWriteEnabled(TRUE);
 
     return true;
 }

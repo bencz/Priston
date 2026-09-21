@@ -41,7 +41,7 @@ extern int ChatMsgSortCnt;
 extern char strBuff[240];
 extern int Disp_rx, Disp_ry;
 extern POINT pHoPartyMsgBox;
-extern DIRECTDRAWSURFACE lpDDSMenu;
+extern GameSurfaceHandle lpDDSMenu;
 
 //Texture options to their default values
 int RestoreInterfaceTexture()
@@ -55,20 +55,20 @@ int RestoreInterfaceTexture()
 
 	cnt = 0;
 
-	renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_MODULATE);
-	renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-	renderDevice.SetTextureStageState(cnt, D3DTSS_COLORARG2, D3DTA_CURRENT);
+	renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+	renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
+	renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-	renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-	renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-	renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+	renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+	renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
 	renderDevice.SetTexture(cnt, 0);
 
 	for( cnt=1; cnt < 8; cnt++ ) 
 	{
-		renderDevice.SetTextureStageState(cnt, D3DTSS_COLOROP, D3DTOP_DISABLE);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+		renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+		renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
 		renderDevice.SetTexture(cnt, 0);
 	}
 
@@ -173,8 +173,7 @@ int DrawGameState()
 
 	if (lpDDSMenu)
 	{
-		i = renderDevice.BltFast(renderDevice.lpDDSBack, 0, WinSizeY - 150, lpDDSMenu, &ddRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
-		//i = renderDevice.lpDDSBack->BltFast(0, WinSizeY - 150, lpDDSMenu, &ddRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
+		i = renderDevice.CopySurfaceAt(renderDevice.backSurface, 0, WinSizeY - 150, lpDDSMenu, &ddRect, true);
 	}
 
 	smRender.ClearLight();
@@ -318,7 +317,7 @@ int DrawGameState()
 		}
 	}
 
-	DIRECTDRAWSURFACE lpDDS_clanMark;
+	GameSurfaceHandle lpDDS_clanMark;
 	char *szClanName;
 	char *szBoxMsg;
 	BOOL  selectedBox;
@@ -554,7 +553,7 @@ int DrawGameState()
 	if ( BellatraEffectInitFlag )		//Bellatra Effect
 		DrawBellatraFontEffect();
 
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 
 	SelectObject( hdc , hFont );
 
@@ -764,7 +763,7 @@ int DrawGameState()
 	}
 #endif
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 	if ( DisconnectFlag )
 	{

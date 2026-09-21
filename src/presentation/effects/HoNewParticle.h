@@ -91,11 +91,11 @@ public:
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
-	static void ProcessPropEqualsValue(HoMinMax<D3DVECTOR> &prop,
+	static void ProcessPropEqualsValue(HoMinMax<Priston::Render::Float3> &prop,
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
-	static void ProcessPropEqualsValue(HoMinMax<D3DCOLORVALUE> &prop,
+	static void ProcessPropEqualsValue(HoMinMax<Priston::Render::Color4> &prop,
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 };
@@ -151,11 +151,11 @@ public:
   bool ProcessTokenStream(std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
                           std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
-  HoMinMax<D3DCOLORVALUE> GetColor(void) const { return(Color); }
-  void SetColor(const HoMinMax<D3DCOLORVALUE> &data) { Color = data; }
+  HoMinMax<Priston::Render::Color4> GetColor(void) const { return(Color); }
+  void SetColor(const HoMinMax<Priston::Render::Color4> &data) { Color = data; }
 
 protected:
-  HoMinMax<D3DCOLORVALUE> Color;
+  HoMinMax<Priston::Render::Color4> Color;
 };
 
 class HoNewParticleEvent_RedColor : public HoNewParticleEvent
@@ -235,10 +235,10 @@ public:
                             std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
 
-    HoMinMax<D3DVECTOR> GetPartAngle(void) const { return(PartAngle); }
-    void SetPartAngle(const HoMinMax<D3DVECTOR> &data) { PartAngle = data; }
+    HoMinMax<Priston::Render::Float3> GetPartAngle(void) const { return(PartAngle); }
+    void SetPartAngle(const HoMinMax<Priston::Render::Float3> &data) { PartAngle = data; }
 protected:
-    HoMinMax<D3DVECTOR> PartAngle;
+    HoMinMax<Priston::Render::Float3> PartAngle;
 };
 
 class HoNewParticleEvent_PartAngleX : public HoNewParticleEvent
@@ -296,10 +296,10 @@ public:
                             std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
 
-    HoMinMax<D3DVECTOR> GetLocalAngle(void) const { return(LocalAngle); }
-    void SetLocalAngle(const HoMinMax<D3DVECTOR> &data) { LocalAngle = data; }
+    HoMinMax<Priston::Render::Float3> GetLocalAngle(void) const { return(LocalAngle); }
+    void SetLocalAngle(const HoMinMax<Priston::Render::Float3> &data) { LocalAngle = data; }
 protected:
-    HoMinMax<D3DVECTOR> LocalAngle;
+    HoMinMax<Priston::Render::Float3> LocalAngle;
 };
 
 class HoNewParticleEvent_LocalAngleX : public HoNewParticleEvent
@@ -357,11 +357,11 @@ public:
   bool ProcessTokenStream(std::vector<HoNewParticleEmitterToken>::iterator &TokenIter,
                           std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
-  HoMinMax<D3DVECTOR> GetVelocity(void) const { return(Velocity); }
-  void SetVelocity(const HoMinMax<D3DVECTOR> &data) { Velocity = data; }
+  HoMinMax<Priston::Render::Float3> GetVelocity(void) const { return(Velocity); }
+  void SetVelocity(const HoMinMax<Priston::Render::Float3> &data) { Velocity = data; }
 
 protected:
-  HoMinMax<D3DVECTOR> Velocity;
+  HoMinMax<Priston::Render::Float3> Velocity;
 
   int Flag;   // 0:None, 1:Out, 2:In
 
@@ -516,27 +516,27 @@ public:
 
 	float EventTimer;		// different from age
 
-	D3DCOLORVALUE Color;     //컬러값.
-	D3DCOLORVALUE ColorStep; //컬러값 변화량
+	Priston::Render::Color4 Color;     //컬러값.
+	Priston::Render::Color4 ColorStep; //컬러값 변화량
 
 
-	D3DVECTOR WorldPos;			// 파티클의 월드에서의 위치..
-    D3DVECTOR LocalPos;         // 파티클의  Local에서의 위치..
+	Priston::Render::Float3 WorldPos;			// 파티클의 월드에서의 위치..
+    Priston::Render::Float3 LocalPos;         // 파티클의  Local에서의 위치..
 
-    D3DVECTOR PartAngle;        // 파티클의 각도..
-    D3DVECTOR PartAngleStep;    // 파티클의 각도의 스텝
+    Priston::Render::Float3 PartAngle;        // 파티클의 각도..
+    Priston::Render::Float3 PartAngleStep;    // 파티클의 각도의 스텝
 
-    D3DVECTOR LocalAngle;       // LocalAngle;
-    D3DVECTOR LocalAngleStep;    // LocalAngelStep;
+    Priston::Render::Float3 LocalAngle;       // LocalAngle;
+    Priston::Render::Float3 LocalAngleStep;    // LocalAngelStep;
     
-	D3DVECTOR Dir;			    // 속도 벡터
-	D3DVECTOR DirStep;		    // 가속도 벡터
+	Priston::Render::Float3 Dir;			    // 속도 벡터
+	Priston::Render::Float3 DirStep;		    // 가속도 벡터
 
-    list<D3DVECTOR> TraceList;
+    list<Priston::Render::Float3> TraceList;
 
     void Init()
     {
-        std::list<D3DVECTOR>::iterator i;
+        std::list<Priston::Render::Float3>::iterator i;
         i = TraceList.begin();
         for(i = TraceList.begin(); i != TraceList.end();)
         {
@@ -586,7 +586,7 @@ public:
             inlocalPos.z = (int)(LocalPos.z*fONE);
 
             POINT3D outlocalPos;
-            D3DVECTOR localPos;
+            Priston::Render::Float3 localPos;
             outlocalPos.x = inlocalPos.x * outMatrix._11+
                             inlocalPos.y * outMatrix._21+
                             inlocalPos.z * outMatrix._31;
@@ -613,7 +613,7 @@ public:
                     {
                         if(!TraceList.empty())
                         {
-                            std::list<D3DVECTOR>::iterator i;
+                            std::list<Priston::Render::Float3>::iterator i;
                             i = TraceList.end();
                             --i;
                             TraceList.erase(i);
@@ -632,7 +632,7 @@ public:
                 }
                 else if(TraceList.size() == 2)
                 {
-                    std::list<D3DVECTOR>::iterator i;
+                    std::list<Priston::Render::Float3>::iterator i;
                     i = TraceList.begin();
                     //--i;
                     TraceList.erase(i);
@@ -830,12 +830,12 @@ private:
 	HoMinMax<float> EmitRate;    // in particles/sec
 
 	int Loops;
-	HoMinMax<D3DVECTOR> SpawnDir;
-	HoMinMax<D3DVECTOR> EmitRadius;
-	HoMinMax<D3DVECTOR> Gravity;
+	HoMinMax<Priston::Render::Float3> SpawnDir;
+	HoMinMax<Priston::Render::Float3> EmitRadius;
+	HoMinMax<Priston::Render::Float3> Gravity;
     std::string StrTexFileName;
 	
-	D3DVECTOR		  Angle;	// 하나의 시퀀스의 회전각도..
+	Priston::Render::Float3		  Angle;	// 하나의 시퀀스의 회전각도..
 
 	
     float DelayRunningTime;		// 처음 시작시 딜레이 시간..
@@ -867,20 +867,20 @@ public:
 
 	BOOL	GetCameraCoord(POINT3D &world);
 
-	void SetAngle(D3DVECTOR angle)
+	void SetAngle(Priston::Render::Float3 angle)
 	{
 		Angle.x = angle.x;
 		Angle.y = angle.y;
 		Angle.z = angle.z;
 	}
 
-    void CreateNewParticle(D3DVECTOR partSysPos)
+    void CreateNewParticle(Priston::Render::Float3 partSysPos)
 	{
 		HoNewParticle *part = Particles->New();
         part->Init();
 		part->LifeTime = Lifetime.GetRandomNumInRange();
 
-		D3DVECTOR emitRadius = EmitRadius.GetRandomNumInRange();
+		Priston::Render::Float3 emitRadius = EmitRadius.GetRandomNumInRange();
         part->LocalPos.x += emitRadius.x;
         part->LocalPos.y += emitRadius.y;
         part->LocalPos.z += emitRadius.z;
@@ -902,16 +902,16 @@ public:
 		TotalParticleLives++;
 	}
 
-    smRENDFACE *AddFace2DBillBoard( smFACE2D *face , D3DVECTOR inAngle);
+    smRENDFACE *AddFace2DBillBoard( smFACE2D *face , Priston::Render::Float3 inAngle);
     smRENDFACE *AddFace2DBillBoard( smFACE2D *face);
 
 	smRENDFACE *AddFace2dPlane(smFACE2D *face);
-	smRENDFACE * AddFace2dPlane(smFACE2D *face, D3DVECTOR inAngle);
+	smRENDFACE * AddFace2dPlane(smFACE2D *face, Priston::Render::Float3 inAngle);
 
-	//smRENDFACE *AddFace2DWorld( smFACE2D *face, D3DVECTOR inAngle);
+	//smRENDFACE *AddFace2DWorld( smFACE2D *face, Priston::Render::Float3 inAngle);
 
     bool        AddFaceTrace(HoNewParticle *part);
-    bool        AddFaceThree(smFACE2D *face, D3DVECTOR inAngle);
+    bool        AddFaceThree(smFACE2D *face, Priston::Render::Float3 inAngle);
 
 	smSTAGE_VERTEX		Vertex[4];
 	smSTAGE_FACE		FlatFace[2];
@@ -924,7 +924,7 @@ public:
 	bool FastStopStateFlag;
 	
 	//시간 변화량...
-	void Main(float fElapsedTime, float fTimeDelta, D3DVECTOR m_vPartSysPos, bool fadeStopFlag, bool attachPosFlag)
+	void Main(float fElapsedTime, float fTimeDelta, Priston::Render::Float3 m_vPartSysPos, bool fadeStopFlag, bool attachPosFlag)
 	{
 
         if(TimeCount > DelayRunningTime)
@@ -961,7 +961,7 @@ public:
                     else
                     {
                         // 파티클에 중력을 적용한다.
-                        D3DVECTOR gravity = Gravity.GetRandomNumInRange();
+                        Priston::Render::Float3 gravity = Gravity.GetRandomNumInRange();
                         gravity.x *= fTimeDelta;
                         gravity.y *= fTimeDelta;
                         gravity.z *= fTimeDelta;
@@ -1096,14 +1096,14 @@ public:
 	int GetLoops(void) { return(Loops); }
 	void SetLoops(const int data) { Loops = data; }
 	
-	HoMinMax<D3DVECTOR> GetSpawnDir(void) const { return(SpawnDir); }
-	void SetSpawnDir(const HoMinMax<D3DVECTOR> &data) { SpawnDir = data; }
+	HoMinMax<Priston::Render::Float3> GetSpawnDir(void) const { return(SpawnDir); }
+	void SetSpawnDir(const HoMinMax<Priston::Render::Float3> &data) { SpawnDir = data; }
 	
-	HoMinMax<D3DVECTOR> GetEmitRadius(void) const { return(EmitRadius); }
-	void SetEmitRadius(const HoMinMax<D3DVECTOR> &data) { EmitRadius = data; }
+	HoMinMax<Priston::Render::Float3> GetEmitRadius(void) const { return(EmitRadius); }
+	void SetEmitRadius(const HoMinMax<Priston::Render::Float3> &data) { EmitRadius = data; }
 
-	HoMinMax<D3DVECTOR> GetGravity(void) const { return(Gravity); }
-	void SetGravity(const HoMinMax<D3DVECTOR> &data) { Gravity = data; }
+	HoMinMax<Priston::Render::Float3> GetGravity(void) const { return(Gravity); }
+	void SetGravity(const HoMinMax<Priston::Render::Float3> &data) { Gravity = data; }
 	
 	int GetSrcBlendMode(void) const { return(SrcBlendMode); }
 	void SetSrcBlendMode(const int data) { SrcBlendMode = data; }
@@ -1344,7 +1344,7 @@ public:
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter,
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
-  static bool ProcessColor(HoMinMax<D3DCOLORVALUE> &c,
+  static bool ProcessColor(HoMinMax<Priston::Render::Color4> &c,
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter,
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
@@ -1353,7 +1353,7 @@ public:
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
-  static bool ProcessVector(HoMinMax<D3DVECTOR> &v, 
+  static bool ProcessVector(HoMinMax<Priston::Render::Float3> &v,
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter);
 
@@ -1393,25 +1393,25 @@ private:
 
 	std::string			StrName;
 	
-	HoMinMax<D3DVECTOR>	PosRange;	//파티클을 방사할 위치의 최소, 최대값.			 
-	D3DVECTOR			Pos;		// 파티클을 방사할 위치
+	HoMinMax<Priston::Render::Float3>	PosRange;	//파티클을 방사할 위치의 최소, 최대값.
+	Priston::Render::Float3			Pos;		// 파티클을 방사할 위치
 	
 	float				StartDelay; //시작시 딜레이..
 	BOOL				Rendering;
 	
-	D3DVECTOR			Angle;		//파티클시퀀스의 각도..
+	Priston::Render::Float3			Angle;		//파티클시퀀스의 각도..
 public:
 	HoNewParticleEmitter() {}
 	virtual ~HoNewParticleEmitter() {}
 	virtual void init();
 	
 	
-	HoMinMax<D3DVECTOR> GetPosRange(void) const { return(PosRange); }
-	void SetPosRange(const HoMinMax<D3DVECTOR> &data) { PosRange = data; }
+	HoMinMax<Priston::Render::Float3> GetPosRange(void) const { return(PosRange); }
+	void SetPosRange(const HoMinMax<Priston::Render::Float3> &data) { PosRange = data; }
 
 	//방사할 위치 설정..
-	D3DVECTOR GetPos(void) const { return(Pos); }
-	void SetPos(const D3DVECTOR &data) 
+	Priston::Render::Float3 GetPos(void) const { return(Pos); }
+	void SetPos(const Priston::Render::Float3 &data)
 	{
 #ifndef _HO_WIN_32_
 		Pos = data;
@@ -1425,7 +1425,7 @@ public:
 		AttachPosFlag = FALSE;
 	}
 
-	void SetAttachPos(const D3DVECTOR &data)
+	void SetAttachPos(const Priston::Render::Float3 &data)
 	{
 #ifndef _HO_WIN_32_
 		Pos = data;
@@ -1461,7 +1461,7 @@ public:
 		DeleteAllParticles(); 
 	}
 
-	void SetAngle(D3DVECTOR angle)
+	void SetAngle(Priston::Render::Float3 angle)
 	{
 		Angle.x = angle.x;
 		Angle.y = angle.y;

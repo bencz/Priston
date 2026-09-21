@@ -181,9 +181,6 @@ namespace Render
 		void CaptureActorShadowSubmission(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef);
 
-		bool ActorInsideShadowCascade(const ActorShadowSubmission &submission,
-			float radius) const;
-
 		void UpdateDirectionalShadows();
 
 		void DrawPendingUi(int width, int height);

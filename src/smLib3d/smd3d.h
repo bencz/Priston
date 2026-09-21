@@ -12,7 +12,7 @@
 
 #include "smSin.h"
 #include "smType.h"
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 #include "compat/render/GameFilterEffect.h"
 #include "smTexture.h"
 #include "smObj3d.h"

@@ -99,8 +99,8 @@ void CHelp::Load()
 	nBox8  = CreateTextureMaterial( "image\\Sinimage\\Help\\GH-Box08.tga", 0, 0, 16,32, SMMAT_BLEND_ALPHA );
 	nBox9  = CreateTextureMaterial( "image\\Sinimage\\Help\\GH-Box09.tga", 0, 0, 32,32, SMMAT_BLEND_ALPHA );
 
-	hClose[0] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\c.bmp");
-	hClose[1] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\c1.bmp");
+	hClose[0] = LoadImageSurface("image\\clanImage\\MessageBox\\c.bmp");
+	hClose[1] = LoadImageSurface("image\\clanImage\\MessageBox\\c1.bmp");
 
 	nGuideHelp = CreateTextureMaterial(  "image\\Sinimage\\Help\\help_icon02t.tga", 0, 0, 64,64, SMMAT_BLEND_ALPHA );
 	
@@ -863,7 +863,7 @@ void CHelp::Draw_Help_Text(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -940,7 +940,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 }
 
@@ -1008,7 +1008,7 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 	*/
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for(cnt=0;cnt<4;cnt++)
@@ -1107,46 +1107,36 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 	*/
 
 	//뒤집힌면 그리기
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_NONE );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
 		  // Turn on Z-buffering
-		renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+		renderDevice.SetCullMode(Priston::Render::CullMode::None);
+		renderDevice.SetDepthTestEnabled(TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 		// null out the texture handle
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 		// turn on dithering
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_DITHERENABLE, TRUE );
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE ); 
+		renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-		// D3DFILTER_LINEAR
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
+		// Priston::Render::UiSamplingMode::Linear
  
-		renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+		renderDevice.SetSpecularEnabled(TRUE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 		smRender.AlphaTestDepth = 60;
 
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 		
 
 		if(GuideImage->smMaterial[Mat].smTexture[0] != NULL)
@@ -1160,25 +1150,18 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 				}
 
 				
-				if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-								D3DFVF_TLVERTEX  ,
-								tlVertex,
-								4,
-								NULL)))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
 				{
-					OutputDebugString("DrawPrimitive Error");
+					OutputDebugString("SubmitVertices Error");
 					return FALSE;
 				}
 			}
 		}
 		
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-		renderDevice.SetTextureStageState(cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
-		//renderDevice.D3DDevice->SetRenderState( D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR );
-		//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR );
+		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}	
-	//renderDevice.SetRenderState( D3DRENDERSTATE_CULLMODE , D3DCULL_CW );
+	//renderDevice.SetCullMode(Priston::Render::CullMode::Back);
 
 	return TRUE;
 }
@@ -1196,7 +1179,7 @@ void CHelp::Draw_Help_Text3(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -1275,7 +1258,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 }
 
@@ -1286,7 +1269,7 @@ void CHelp::Draw_Help_Text2(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -1365,7 +1348,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 
 }
 

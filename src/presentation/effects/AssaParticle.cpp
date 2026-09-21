@@ -97,7 +97,7 @@ bool HoAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
         dx = dx/length*size; //날아가는 파티클의 넓이..
 		dy = dy/length*size;
 
-        D3DVECTOR persp;
+        Priston::Render::Float3 persp;
         persp.x = -dy;
 		persp.y = +dx;
         persp.z = 0;
@@ -170,36 +170,28 @@ void cASSAPARTSHOT::Draw(POINT3D *pPosi , POINT3D *pAngle)
 		return;
 		
 	// Turn on Z-buffering
-	//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, TRUE ); (문제가 생기는거 같아서 빼줬다)
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-	//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+	//renderDevice.SetDepthTestEnabled(TRUE); (문제가 생기는거 같아서 빼줬다)
+	renderDevice.SetDepthWriteEnabled(FALSE);
+	//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 	// null out the texture handle
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 	// turn on dithering
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+	// Priston::Render::UiSamplingMode::Linear
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFN_LINEAR);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
 	smRender.Init(); //데이터 초기화 
@@ -241,7 +233,7 @@ void cASSAPARTSHOT::Draw(POINT3D *pPosi , POINT3D *pAngle)
 	smRender.GeomVertex2D(FALSE);
 	smRender.RenderD3D();
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 }
 
 void cASSAPARTSHOT::Main()
@@ -257,7 +249,7 @@ void cASSAPARTSHOT::Main()
 		pos.y = int(Posi.y);
 		pos.z = int(Posi.z);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - pos.x)/ fONE);
 		term.y = float((DesPosi.y - pos.y)/ fONE);
 		term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -293,7 +285,7 @@ void cASSAPARTSHOT::Main()
 			Effect->Posi.z = Posi.z;
 		}
 		
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		partPos.x = (float)Posi.x;
 		partPos.y = (float)Posi.y;
 		partPos.z = (float)Posi.z;
@@ -314,7 +306,7 @@ void cASSAPARTSHOT::Main()
 		pos.y = int(Posi.y);
 		pos.z = int(Posi.z);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - pos.x)/ fONE);
 		term.y = float((DesPosi.y - pos.y)/ fONE);
 		term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -341,7 +333,7 @@ void cASSAPARTSHOT::Main()
 		Face.y = Posi.y;
 		Face.z = Posi.z;
 
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		partPos.x = (float)Posi.x;
 		partPos.y = (float)Posi.y;
 		partPos.z = (float)Posi.z;
@@ -369,7 +361,7 @@ void cASSAPARTSHOT::Main()
 		*/
 		
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - pos.x)/ fONE);
 		term.y = float((DesPosi.y - pos.y)/ fONE);
 		term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -402,7 +394,7 @@ void cASSAPARTSHOT::Main()
 		Face.y = Posi.y;
 		Face.z = Posi.z;
 
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		partPos.x = (float)Posi.x;
 		partPos.y = (float)Posi.y;
 		partPos.z = (float)Posi.z;
@@ -420,7 +412,7 @@ void cASSAPARTSHOT::Main()
 		pos.y = int(Posi.y);
 		pos.z = int(Posi.z);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - pos.x)/ fONE);
 		term.y = float((DesPosi.y - pos.y)/ fONE);
 		term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -447,7 +439,7 @@ void cASSAPARTSHOT::Main()
 		Face.y = Posi.y;
 		Face.z = Posi.z;
 
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		partPos.x = (float)Posi.x;
 		partPos.y = (float)Posi.y;
 		partPos.z = (float)Posi.z;
@@ -482,7 +474,7 @@ void cASSAPARTSHOT::Main()
 		Effect->Posi.x += (int)Velocity.x;
 		Effect->Posi.z += (int)Velocity.z;
 		
-		D3DVECTOR pos;
+		Priston::Render::Float3 pos;
 		pos.x = (float)Effect->Posi.x;
 		pos.y = (float)Effect->Posi.y;
 		pos.z = (float)Effect->Posi.z;
@@ -490,7 +482,7 @@ void cASSAPARTSHOT::Main()
 		g_NewParticleMgr.SetAttachPos(PartNum, pos);
 		
 		//충돌 체크 부분..
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Effect->Posi.x)/ (float)fONE;
 		term.z = float(DesPosi.z - Effect->Posi.z)/ (float)fONE;
 		
@@ -543,7 +535,7 @@ void cASSAPARTSHOT::Main()
 		pos.y = int(Posi.y);
 		pos.z = int(Posi.z);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - pos.x)/ fONE);
 		term.y = float((DesPosi.y - pos.y)/ fONE);
 		term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -578,7 +570,7 @@ void cASSAPARTSHOT::Main()
 			}
 		}
 		
- 		D3DVECTOR velocity;
+        Priston::Render::Float3 velocity;
 		velocity.x = term.x/length;
 		velocity.y = term.y/length;
 		velocity.z = term.z/length;
@@ -622,7 +614,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, cASSAEFFECT *pE
 		Max_Time = 500;
 		memset(&Velocity, 0, sizeof(Velocity));
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Posi.x)/(float)fONE;
 		term.y = float(DesPosi.y - Posi.y)/(float)fONE;
 		term.z = float(DesPosi.z - Posi.z)/(float)fONE;
@@ -651,7 +643,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, cASSAEFFECT *pE
 		Angle.y = GeoResult_Y;
 		Angle.z = 0;
 		
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - Posi.x)/ fONE);
 		term.y = float((DesPosi.y - Posi.y)/ fONE);
 		term.z = float((DesPosi.z - Posi.z)/ fONE);
@@ -720,7 +712,7 @@ void cASSAPARTSHOT::Start(smCHAR *pChar, POINT3D *pDestPosi, int type)
 		Face.MatNum = *matNum;
 		Max_Time = 150;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Posi.x);
 		term.y = float(DesPosi.y - Posi.y);
 		term.z = float(DesPosi.z - Posi.z);
@@ -791,7 +783,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 			Max_Time = 120;
 		}
 		
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Posi.x);
 		term.y = float(DesPosi.y - Posi.y);
 		term.z = float(DesPosi.z - Posi.z);
@@ -903,7 +895,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		Posi.z += GeoResult_Z;
 
 		/*
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Posi.x);
 		term.y = float(DesPosi.y - Posi.y);
 		term.z = float(DesPosi.z - Posi.z);
@@ -939,7 +931,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		Face.MatNum = *matNum;
 		Max_Time = 150;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Posi.x);
 		term.y = float(DesPosi.y - Posi.y);
 		term.z = float(DesPosi.z - Posi.z);
@@ -968,7 +960,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		
 		State = 0;
 		Max_Time = 150;
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float(DesPosi.x - Posi.x);
 		term.y = float(DesPosi.y - Posi.y);
 		term.z = float(DesPosi.z - Posi.z);
@@ -1108,7 +1100,7 @@ void cASSAPARTSPARK::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -1119,7 +1111,7 @@ void cASSAPARTSPARK::Main()
 	if(Time%2)
 	cAssaTrace->AddData(&Posi);		
  	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	if(length == 0)
 		length = 1;
 	velocity.x = term.x/length;
@@ -1158,36 +1150,28 @@ void cASSAPARTSPARK::Draw(POINT3D *pPosi, POINT3D *pAngle)
 	if(!Face.MatNum)return;
 		
 	// Turn on Z-buffering
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE, TRUE ); (문제가 생기는거 같아서 빼줬다)
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+	//renderDevice.SetDepthTestEnabled(TRUE); (문제가 생기는거 같아서 빼줬다)
+	renderDevice.SetDepthWriteEnabled(FALSE);
+	//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 	// null out the texture handle
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 	// turn on dithering
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+	// Priston::Render::UiSamplingMode::Linear
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFN_LINEAR);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
 	smRender.Init(); //데이터 초기화 
@@ -1210,7 +1194,7 @@ void cASSAPARTSPARK::Draw(POINT3D *pPosi, POINT3D *pAngle)
 	smRender.GeomVertex2D(FALSE);
 	smRender.RenderD3D();
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 }
 
 
@@ -1535,7 +1519,7 @@ void cASSAChar::Main()
 		{
 			if(EnchantPartNum[index] != -1)
 			{
-				D3DVECTOR partPos;
+				Priston::Render::Float3 partPos;
 				memset(&partPos, 0, sizeof(partPos));
 				partPos.x = (float)PART_POS.pos[index].x;
 				partPos.y = (float)PART_POS.pos[index].y;
@@ -1597,7 +1581,7 @@ void cASSAChar::Main()
 	if(EffectType == HOLY_VALOR_JANG || EffectType == HOLY_VALOR_MEMBER ||
 	   EffectType == DRASTIC_SPIRIT_JANG || EffectType == DRASTIC_SPIRIT_MEMBER)
 	{
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
  	 	partPos.x = (float)pChar->pX;
 		partPos.y = (float)pChar->pY+1000;
 		partPos.z = (float)pChar->pZ;
@@ -1627,7 +1611,7 @@ void cASSAChar::Main()
 				g_NewParticleMgr.SetRendering(PartNum, FlagShow);
 		}
 
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
   	 	partPos.x = (float)pChar->pX;
 		partPos.y = (float)pChar->pY+(float)pChar->PatHeight;
 		partPos.z = (float)pChar->pZ;
@@ -1662,7 +1646,7 @@ void cASSAChar::Main()
 		} 
 		
 		
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		WEAPON_PART_POS PART_POS;
 		memset(&PART_POS, 0, sizeof(PART_POS));
 		//무기 좌표가 있을 경우..
@@ -1713,7 +1697,7 @@ void cASSAChar::Main()
 			return;
 		} 
 
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		WEAPON_PART_POS PART_POS;
 		memset(&PART_POS, 0, sizeof(PART_POS));
 		//무기 좌표가 있을 경우..
@@ -1760,7 +1744,7 @@ void cASSAChar::Main()
 
 	if(EffectType == ENCHANT_MEMBER_JIN)
 	{
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		partPos.x = (float)pChar->pX;
 		partPos.y = (float)pChar->pY+1000;
 		partPos.z = (float)pChar->pZ;
@@ -2021,7 +2005,7 @@ void cASSAItem::Main()
 			pChar = lpCurPlayer;
 	}
 
-	D3DVECTOR partPos;
+	Priston::Render::Float3 partPos;
  	partPos.x = (float)pChar->pX;
 	partPos.y = (float)pChar->pY+1000;
 	partPos.z = (float)pChar->pZ;
@@ -2174,7 +2158,7 @@ void cAssaTracePatMeshParticle::Main()
 		localPos.z = mWorld->_42;
 		localPos.y = mWorld->_43;
 		
-		D3DVECTOR worldPos;
+		Priston::Render::Float3 worldPos;
 		worldPos.x = float(Posi.x + localPos.x);
 		worldPos.y = float(Posi.y + localPos.y);
 		worldPos.z = float(Posi.z + localPos.z);
@@ -2285,7 +2269,7 @@ void cAssaTraceCharMeshParticle::Main()
 
 	if(flag)
 	{
-		D3DVECTOR pos;
+		Priston::Render::Float3 pos;
  	 	pos.x = (float)Posi.x*Scale+(float)pChar->pX;
 		pos.y = (float)Posi.y*Scale+(float)pChar->pY;
 		pos.z = (float)Posi.z*Scale+(float)pChar->pZ+Length;
@@ -2376,7 +2360,7 @@ void cAssaTraceMeshDestParticle::Start(smPAT3D *pat, char *meshName, POINT3D *cu
 
 void cAssaTraceMeshDestParticle::Main()
 {
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - (Posi.x+LocalPos.x))/ fONE);
 	term.y = float((DesPosi.y - (Posi.y+LocalPos.y))/ fONE);
 	term.z = float((DesPosi.z - (Posi.z+LocalPos.z))/ fONE);
@@ -2413,7 +2397,7 @@ void cAssaTraceMeshDestParticle::Main()
 		LocalPos.y = mWorld->_43;
 		
 
-		D3DVECTOR partPos;
+		Priston::Render::Float3 partPos;
 		partPos.x = float(Posi.x + LocalPos.x);
 		partPos.y = float(Posi.y + LocalPos.y);
 		partPos.z = float(Posi.z + LocalPos.z);
@@ -2432,9 +2416,9 @@ void cAssaTraceMeshDestParticle::Draw(POINT3D *pPosi, POINT3D *pAngle)
  		PatMesh->Frame = CurFrame;
 		PatMesh->SetPosi(&Posi, &Angle);
 		
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+		renderDevice.SetDepthWriteEnabled(FALSE);
 		PatMesh->RenderD3D(pPosi, pAngle);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
 	}
 }
 
@@ -2865,7 +2849,7 @@ void AssaSkill3Concentration::Main()
 	if(Time == 40)
  		SetDynLight(pChar->pX, pChar->pY, pChar->pZ, 255, 100, 50,0, 150, 1);
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY;
 	charPos.z = (float)pChar->pZ;
@@ -2949,7 +2933,7 @@ void AssaSkill3SwiftAxe::Main()
 	if(Time == 40)
   		SetDynLight(pChar->pX, pChar->pY, pChar->pZ, 50, 100, 255,0, 140, 1);
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY;
 	charPos.z = (float)pChar->pZ;
@@ -3295,7 +3279,7 @@ void AssaSkill3ElementalShot::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -3330,7 +3314,7 @@ void AssaSkill3ElementalShot::Main()
 		}
 	}
 
-	D3DVECTOR partPos;
+	Priston::Render::Float3 partPos;
 	partPos.x = (float)Posi.x;
 	partPos.y = (float)Posi.y;
 	partPos.z = (float)Posi.z;
@@ -3396,7 +3380,7 @@ void AssaSkill3BombShot::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -3415,7 +3399,7 @@ void AssaSkill3BombShot::Main()
 		}
 	}
 	
-	D3DVECTOR partPos;
+	Priston::Render::Float3 partPos;
 	partPos.x = (float)Posi.x;
 	partPos.y = (float)Posi.y;
 	partPos.z = (float)Posi.z;
@@ -3444,9 +3428,9 @@ void AssaSkill3BombShot::Draw(POINT3D *pPosi , POINT3D *pAngle)
 		PatMesh->SetPosi(&Posi, &meshAngle);
 		
 
-		//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+		//renderDevice.SetDepthWriteEnabled(FALSE);
 		PatMesh->RenderD3D(pPosi, pAngle);
-		//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+		//renderDevice.SetDepthWriteEnabled(TRUE);
 		
 	}
 }
@@ -3551,7 +3535,7 @@ void AssaSkill3Perforation::Main()
 	
 	if(ParticleID != -1)
 	{
-		D3DVECTOR pos;
+		Priston::Render::Float3 pos;
 		pos.x = (float)Posi.x;
 		pos.y = (float)Posi.y;
 		pos.z = (float)Posi.z;
@@ -3565,7 +3549,7 @@ void AssaSkill3Perforation::Main()
 		pos.y = int(Posi.y);
 		pos.z = int(Posi.z);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DesPosi.x - pos.x)/ fONE);
 		term.y = float((DesPosi.y - pos.y)/ fONE);
 		term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -3632,7 +3616,7 @@ AssaSkill3BombShotExplision::~AssaSkill3BombShotExplision()
 
 }
 
-void AssaSkill3BombShotExplision::Start(POINT3D *pPosi, D3DVECTOR *velocity, D3DVECTOR *gravity)
+void AssaSkill3BombShotExplision::Start(POINT3D *pPosi, Priston::Render::Float3 *velocity, Priston::Render::Float3 *gravity)
 {
  	Pos.x = (float)pPosi->x;
 	Pos.y = (float)pPosi->y;
@@ -3650,7 +3634,7 @@ void AssaSkill3BombShotExplision::Start(POINT3D *pPosi, D3DVECTOR *velocity, D3D
 	Max_Time = 800;
 }
 
-void AssaSkill3BombShotExplision::Start(POINT3D *pPosi, D3DVECTOR *velocity, D3DVECTOR *gravity, char *particleName)
+void AssaSkill3BombShotExplision::Start(POINT3D *pPosi, Priston::Render::Float3 *velocity, Priston::Render::Float3 *gravity, char *particleName)
 {
   	Pos.x = (float)pPosi->x;
 	Pos.y = (float)pPosi->y;
@@ -3755,7 +3739,7 @@ void AssaSkill3SparkShield::Main()
 	
 	
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX+mWorld->_41;
 	charPos.y = (float)pChar->pY+mWorld->_43;
 	charPos.z = (float)pChar->pZ+mWorld->_42;
@@ -3894,7 +3878,7 @@ void AssaSkill3MetalArmor::Main()
  	Posi.y = pChar->pY+7000;
 	Posi.z = pChar->pZ;
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
  	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY;
 	charPos.z = (float)pChar->pZ;
@@ -3981,7 +3965,7 @@ void AssaSkill3Vanish::Main()
 			pChar = lpCurPlayer;
 	}
 	
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY+1000;
 	charPos.z = (float)pChar->pZ;
@@ -4101,7 +4085,7 @@ void AssaSkill3BladeOfBlaze::Main()
 	
 	if(ParticleID != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
 		charPos.x = (float)(Posi.x+mWorld->_41);
 		charPos.y = (float)(Posi.y+mWorld->_43);
 		charPos.z = (float)(Posi.z+mWorld->_42);
@@ -4254,7 +4238,7 @@ void AssaSkill3EnergyShield::Main()
  	Posi.y = pChar->pY;
 	Posi.z = pChar->pZ;
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
   	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY+500.f;
 	charPos.z = (float)pChar->pZ;
@@ -4359,7 +4343,7 @@ void AssaSkill3EnergyShieldDefence::Main()
  	Posi.y = pChar->pY;
 	Posi.z = pChar->pZ;
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
   	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY+500.f;
 	charPos.z = (float)pChar->pZ;
@@ -4509,7 +4493,7 @@ void AssaSkill3SpiritElemental::Main()
 	
 	if(ParticleID != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
 		charPos.x = (float)(Posi.x+mWorld->_41);
 		charPos.y = (float)(Posi.y+mWorld->_43);
 		charPos.z = (float)(Posi.z+mWorld->_42);
@@ -4519,7 +4503,7 @@ void AssaSkill3SpiritElemental::Main()
 	}
 	if(ParticleIDExt1 != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
 		charPos.x = (float)(Posi.x+mWorld->_41);
 		charPos.y = (float)(Posi.y+mWorld->_43);
 		charPos.z = (float)(Posi.z+mWorld->_42);
@@ -4650,7 +4634,7 @@ void AssaSkill3DancingSword::Start(smCHAR *character,int type, int liveCount, in
 		
 		if(ParticleID1 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41);
 			charPos.y = (float)(Posi.y+mWorld->_43);
 			charPos.z = (float)(Posi.z+mWorld->_42);
@@ -4663,7 +4647,7 @@ void AssaSkill3DancingSword::Start(smCHAR *character,int type, int liveCount, in
 		
 		if(ParticleID2 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41);
 			charPos.y = (float)(Posi.y+mWorld->_43);
 			charPos.z = (float)(Posi.z+mWorld->_42);
@@ -4676,7 +4660,7 @@ void AssaSkill3DancingSword::Start(smCHAR *character,int type, int liveCount, in
 		
 		if(ParticleID3 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41);
 			charPos.y = (float)(Posi.y+mWorld->_43);
 			charPos.z = (float)(Posi.z+mWorld->_42);
@@ -4714,9 +4698,9 @@ void AssaSkill3DancingSword::Draw(POINT3D *pPosi , POINT3D *pAngle)
 	curPosi.z = Posi.z + AttackLocalPosi.z;
 
  	PatMesh->SetPosi(&curPosi, &Angle);
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
+	//renderDevice.SetDepthWriteEnabled(FALSE);
 	PatMesh->RenderD3D(pPosi, pAngle);
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, TRUE );
+	//renderDevice.SetDepthWriteEnabled(TRUE);
 }
 
 void AssaSkill3DancingSword::Main()
@@ -4836,12 +4820,12 @@ void AssaSkill3DancingSword::Main()
 				AttackDest.y = AttackMonster->pY+5000;
 				AttackDest.z = AttackMonster->pZ;
 				
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
 				attractLocation.x = (float)AttackDest.x - float(Posi.x);
 				attractLocation.y = (float)AttackDest.y - float(Posi.y);
 				attractLocation.z = (float)AttackDest.z - float(Posi.z);
 				
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -4931,7 +4915,7 @@ void AssaSkill3DancingSword::Main()
 		
 		if(ParticleID1 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41+AttackLocalPosi.x);
 			charPos.y = (float)(Posi.y+mWorld->_43+AttackLocalPosi.y);
 			charPos.z = (float)(Posi.z+mWorld->_42+AttackLocalPosi.z);
@@ -4944,7 +4928,7 @@ void AssaSkill3DancingSword::Main()
 		
 		if(ParticleID2 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41+AttackLocalPosi.x);
 			charPos.y = (float)(Posi.y+mWorld->_43+AttackLocalPosi.y);
 			charPos.z = (float)(Posi.z+mWorld->_42+AttackLocalPosi.z);
@@ -4957,7 +4941,7 @@ void AssaSkill3DancingSword::Main()
 		
 		if(ParticleID3 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41+AttackLocalPosi.x);
 			charPos.y = (float)(Posi.y+mWorld->_43+AttackLocalPosi.y);
 			charPos.z = (float)(Posi.z+mWorld->_42+AttackLocalPosi.z);
@@ -4970,7 +4954,7 @@ void AssaSkill3DancingSword::Main()
 		
   		if(ParticleID4 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41+AttackLocalPosi.x);
 			charPos.y = (float)(Posi.y+mWorld->_43+AttackLocalPosi.y);
 			charPos.z = (float)(Posi.z+mWorld->_42+AttackLocalPosi.z);
@@ -5049,7 +5033,7 @@ void AssaSkill3DivineInhalation::Main()
 	
 	
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX+mWorld->_41;
 	charPos.y = (float)pChar->pY+mWorld->_43;
 	charPos.z = (float)pChar->pZ+mWorld->_42;
@@ -5128,7 +5112,7 @@ void AssaSkill3HolyIncantationShot::Main()
 			ParticleID = -1;
 		}
 		
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
 		charPos.x = (float)pChar->pX;
 		charPos.y = (float)pChar->pY;
 		charPos.z = (float)pChar->pZ;
@@ -5189,7 +5173,7 @@ void AssaSkill3HolyIncantationPart::Main()
 
 	if(ParticleID != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
  		charPos.x = (float)pChar->pX;
    		charPos.y = float(pChar->pY+pChar->PatHeight+26*fONE);
 		charPos.z = (float)pChar->pZ;
@@ -5279,7 +5263,7 @@ void AssaSkill3HolyIncantationPartHand::Main()
     AnimObjectTree( SearchObj, pChar->frame, 0, (-pChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
 	mWorld = &SearchObj->mWorld;
 	
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX+mWorld->_41;
 	charPos.y = (float)pChar->pY+mWorld->_43;
 	charPos.z = (float)pChar->pZ+mWorld->_42;
@@ -5427,7 +5411,7 @@ void AssaSkill3FlameBrandish::Main()
 	
  		if(ParticleID[index] != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41);
 			charPos.y = (float)(Posi.y+mWorld->_43);
 			charPos.z = (float)(Posi.z+mWorld->_42);
@@ -5460,12 +5444,12 @@ void AssaSkill3VigorBall::Main()
 	if(ParticleID == -1)
 		return;
 	
-	D3DVECTOR destPos;
+	Priston::Render::Float3 destPos;
   	destPos.x = (float)DestChar->pX;
 	destPos.y = float(DestChar->pY+DestChar->PatHeight/2);
 	destPos.z = (float)DestChar->pZ;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((destPos.x - Pos.x)/ fONE);
 	term.y = float((destPos.y - Pos.y)/ fONE);
 	term.z = float((destPos.z - Pos.z)/ fONE);
@@ -5498,7 +5482,7 @@ void AssaSkill3VigorBall::Main()
 		}
 	}
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	velocity.x = term.x/length;
 	velocity.y = term.y/length;
 	velocity.z = term.z/length;
@@ -5539,7 +5523,7 @@ void AssaSkill3VigorBall::Main()
 
 }
 
-void AssaSkill3VigorBall::Start(POINT3D *pCur, smCHAR *destChar, D3DVECTOR *velocity, int delay)
+void AssaSkill3VigorBall::Start(POINT3D *pCur, smCHAR *destChar, Priston::Render::Float3 *velocity, int delay)
 {
  	Pos.x = (float)pCur->x;
 	Pos.y = (float)pCur->y;
@@ -5694,7 +5678,7 @@ void AssaSkill3ResurrectionShot::Main()
 		
 		if(ParticleIDExt1 != -1)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(Posi.x+mWorld->_41);
 			charPos.y = (float)(Posi.y+mWorld->_43+8500);
 			charPos.z = (float)(Posi.z+mWorld->_42);
@@ -5707,7 +5691,7 @@ void AssaSkill3ResurrectionShot::Main()
 
 	if(ParticleID != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
 		charPos.x = (float)(Posi.x);
 		charPos.y = (float)(Posi.y);
 		charPos.z = (float)(Posi.z);
@@ -5768,7 +5752,7 @@ void AssaSkill3ResurrectionPart::Main()
 
   	if(ParticleID != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
   		charPos.x = (float)pChar->pX;
 		charPos.y = float(pChar->pY+pChar->PatHeight+fONE*30);
 		charPos.z = (float)pChar->pZ;
@@ -5848,7 +5832,7 @@ void AssaSkill3Extinction::Main()
 
   	if(ParticleID != -1)
 	{
-		D3DVECTOR charPos;
+		Priston::Render::Float3 charPos;
  		charPos.x = (float)pChar->pX;
 		charPos.y = float(pChar->pY+1500);
 		charPos.z = (float)pChar->pZ;
@@ -5912,7 +5896,7 @@ void AssaSkillVirtualLifeMember::Main()
 	{
 		if(pChar)
 		{
-			D3DVECTOR charPos;
+			Priston::Render::Float3 charPos;
 			charPos.x = (float)(pChar->pX);
  			charPos.y = (float)(pChar->pY+1000);
 			charPos.z = (float)(pChar->pZ);
@@ -6040,7 +6024,7 @@ void AssaSkillTriumphOfValhallaPart::Main()
 	
 			if(ParticleID != -1)
 			{
-				D3DVECTOR charPos;
+				Priston::Render::Float3 charPos;
 				charPos.x = (float)(pChar->pX+mWorld->_41);
 				charPos.y = (float)(pChar->pY+mWorld->_43);
 				charPos.z = (float)(pChar->pZ+mWorld->_42);
@@ -6062,7 +6046,7 @@ void AssaSkillTriumphOfValhallaPart::Main()
 	
 			if(ParticleID != -1)
 			{
-				D3DVECTOR charPos;
+				Priston::Render::Float3 charPos;
 				charPos.x = (float)(pChar->pX+mWorld->_41);
 				charPos.y = (float)(pChar->pY+mWorld->_43);
 				charPos.z = (float)(pChar->pZ+mWorld->_42);
@@ -6116,12 +6100,12 @@ void AssaSkillTriumphOfValhallaShot::Main()
     AnimObjectTree( SearchObj, DestChar->frame, 0, (-DestChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
 	mWorld = &SearchObj->mWorld;
 	
-	D3DVECTOR destPos;
+	Priston::Render::Float3 destPos;
 	destPos.x = float(DestChar->pX+mWorld->_41);
 	destPos.y = float(DestChar->pY+mWorld->_43);
 	destPos.z = float(DestChar->pZ+mWorld->_42);
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((destPos.x - Pos.x)/ fONE);
 	term.y = float((destPos.y - Pos.y)/ fONE);
 	term.z = float((destPos.z - Pos.z)/ fONE);
@@ -6142,7 +6126,7 @@ void AssaSkillTriumphOfValhallaShot::Main()
 		Time = Max_Time;
 	}
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	velocity.x = term.x/length;
 	velocity.y = term.y/length;
 	velocity.z = term.z/length;
@@ -6194,11 +6178,11 @@ void AssaSkillTriumphOfValhallaShot::Draw(POINT3D *pPosi , POINT3D *pAngle)
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
 
- 	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
+    //renderDevice.SetDepthWriteEnabled(FALSE);
   	smRender.RenderD3D();
 }
 
-void AssaSkillTriumphOfValhallaShot::Start(smCHAR *curChar, smCHAR *destChar, D3DVECTOR *velocity, int liveCount)
+void AssaSkillTriumphOfValhallaShot::Start(smCHAR *curChar, smCHAR *destChar, Priston::Render::Float3 *velocity, int liveCount)
 {
 	
 	int *matNum = (int *)AssaSearchRes("shield1.bmp", SMMAT_BLEND_LAMP);
@@ -6274,7 +6258,7 @@ void AssaSkill3LightingJavelin::StartShort(POINT3D *pCur, POINT3D *pDest)
 	
 	Max_Time = 500;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float(DesPosi.x - Posi.x);
 	term.y = float(DesPosi.y - Posi.y);
 	term.z = float(DesPosi.z - Posi.z);
@@ -6335,7 +6319,7 @@ void AssaSkill3LightingJavelin::Start(POINT3D *pCur, POINT3D *pDest)
 	
 	Max_Time = 500;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float(DesPosi.x - Posi.x);
 	term.y = float(DesPosi.y - Posi.y);
 	term.z = float(DesPosi.z - Posi.z);
@@ -6390,7 +6374,7 @@ void AssaSkill3LightingJavelin::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 		
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -6420,7 +6404,7 @@ void AssaSkill3LightingJavelin::Main()
 	Face.y = Posi.y;
 	Face.z = Posi.z;
 	
-	D3DVECTOR partPos;
+	Priston::Render::Float3 partPos;
 	partPos.x = (float)Posi.x;
 	partPos.y = (float)Posi.y;
 	partPos.z = (float)Posi.z;
@@ -6484,7 +6468,7 @@ void AssaSkill3StormJavelin::Start(POINT3D *pCur, POINT3D *pDest)
 
  	DesPosi.y += 4 * fONE;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
  	term.x = float(DesPosi.x - Posi.x);
 	term.y = float(DesPosi.y - Posi.y);
 	term.z = float(DesPosi.z - Posi.z);
@@ -6577,7 +6561,7 @@ void AssaSkill3StormJavelin::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 		
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -6607,7 +6591,7 @@ void AssaSkill3StormJavelin::Main()
 	Face.y = Posi.y;
 	Face.z = Posi.z;
 	
-	D3DVECTOR partPos;
+	Priston::Render::Float3 partPos;
 	partPos.x = (float)Posi.x;
 	partPos.y = (float)Posi.y;
 	partPos.z = (float)Posi.z;
@@ -6631,7 +6615,7 @@ void AssaSkill3StormJavelin::Draw(POINT3D *pPosi , POINT3D *pAngle)
 {
  	if(!Face.MatNum)return;
 	// Turn on Z-buffering
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	
 	smRender.Init(); //데이터 초기화 
 	smMaterialGroup->smMaterial[Face.MatNum].TwoSide = TRUE; //카메라 회전과 상관없이 보이기 
@@ -6681,7 +6665,7 @@ void AssaSkill3StormJavelin::Draw(POINT3D *pPosi , POINT3D *pAngle)
 	smRender.Color_B = b;
 	smRender.Color_A = a;
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 }
 
 
@@ -6716,7 +6700,7 @@ void AssaSkill3SplitJavelin::Start(POINT3D *pCur, POINT3D *pDest, int delay)
 	DesPosi = *pDest;
 	DesPosi.y += 4 * fONE;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
  	term.x = float(DesPosi.x - Posi.x);
 	term.y = float(DesPosi.y - Posi.y);
 	term.z = float(DesPosi.z - Posi.z);
@@ -6791,7 +6775,7 @@ void AssaSkill3SplitJavelin::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 		
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -7143,7 +7127,7 @@ void AssaClassUpWeapon::Main()
 		 part1Pos.y * mWorld->_23 +
 		 part1Pos.z * mWorld->_33 ;
 	
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)(pChar->pX + (rx>>FLOATNS) + mWorld->_41);
 	charPos.z = (float)(pChar->pZ + (ry>>FLOATNS) + mWorld->_42);
 	charPos.y = (float)(pChar->pY + (rz>>FLOATNS) + mWorld->_43);
@@ -7253,7 +7237,7 @@ void AssaNatureSnow::Main()
 	
  	GetMoveLocation( 0, 0, 40*fONE, 0, pChar->Angle.y, 0);
 	
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
   	charPos.x = (float)pChar->pX+GeoResult_X;
 	charPos.y = (float)pChar->pY+30000;
 	charPos.z = (float)pChar->pZ+GeoResult_Z;
@@ -7320,7 +7304,7 @@ void AssaRunicGuardianShot::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -7340,7 +7324,7 @@ void AssaRunicGuardianShot::Main()
 		}
 	}
 	
- 	D3DVECTOR partPos;
+    Priston::Render::Float3 partPos;
 	partPos.x = (float)Posi.x;
 	partPos.y = (float)Posi.y;
 	partPos.z = (float)Posi.z;
@@ -7367,7 +7351,7 @@ AssaRunicGuardianBossShot::~AssaRunicGuardianBossShot()
 	
 }
 
-void AssaRunicGuardianBossShot::Start(POINT3D *pShotPos, POINT3D *pAttackPos, D3DVECTOR* velocity)
+void AssaRunicGuardianBossShot::Start(POINT3D *pShotPos, POINT3D *pAttackPos, Priston::Render::Float3* velocity)
 {
 	
 	int *matNum = (int *)AssaSearchRes("shield1.bmp", SMMAT_BLEND_LAMP);
@@ -7410,7 +7394,7 @@ void AssaRunicGuardianBossShot::Main()
     //AnimObjectTree( SearchObj, DestChar->frame, 0, (-DestChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
 	//mWorld = &SearchObj->mWorld;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = (AttackPos.x - CurPos.x) / fONE;
 	term.y = (AttackPos.y - CurPos.y) / fONE;
 	term.z = (AttackPos.z - CurPos.z) / fONE;
@@ -7428,7 +7412,7 @@ void AssaRunicGuardianBossShot::Main()
 		Time = Max_Time;
 	}
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	velocity.x = term.x / length;
 	velocity.y = term.y / length;
 	velocity.z = term.z / length;
@@ -7485,7 +7469,7 @@ void AssaRunicGuardianBossShot::Draw(POINT3D *pPosi , POINT3D *pAngle)
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
 
- 	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
+    //renderDevice.SetDepthWriteEnabled(FALSE);
   	smRender.RenderD3D();
 }
 */
@@ -7513,7 +7497,7 @@ AssaRunicGuardianBossShot::~AssaRunicGuardianBossShot()
 	
 }
 
-void AssaRunicGuardianBossShot::Start(POINT3D *pShotPos, POINT3D *pAttackPos, D3DVECTOR* velocity, int BlendType)
+void AssaRunicGuardianBossShot::Start(POINT3D *pShotPos, POINT3D *pAttackPos, Priston::Render::Float3* velocity, int BlendType)
 {
 	
     int *matNum;
@@ -7557,7 +7541,7 @@ void AssaRunicGuardianBossShot::Start(POINT3D *pShotPos, POINT3D *pAttackPos, D3
 
 void AssaRunicGuardianBossShot::Main()
 {
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = (AttackPos.x - CurPos.x) / fONE;
 	term.y = (AttackPos.y - CurPos.y) / fONE;
 	term.z = (AttackPos.z - CurPos.z) / fONE;
@@ -7586,7 +7570,7 @@ void AssaRunicGuardianBossShot::Main()
 		Time = Max_Time-20;
 	}
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
    	velocity.x = term.x / length;
  	velocity.y = term.y / length;
 	velocity.z = term.z / length;
@@ -7656,7 +7640,7 @@ void AssaRunicGuardianBossShot::Draw(POINT3D *pPosi , POINT3D *pAngle)
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
 
- 	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );66
+    //renderDevice.SetDepthWriteEnabled(FALSE);66
   	smRender.RenderD3D();
 }
 
@@ -7693,12 +7677,12 @@ void AssaRunicGuardianBossHit::Main()
 		}
 	}
 
-	D3DVECTOR destPos;
+	Priston::Render::Float3 destPos;
   	destPos.x = (float)DestChar->pX;
 	destPos.y = float(DestChar->pY+DestChar->PatHeight/2);
 	destPos.z = (float)DestChar->pZ;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((destPos.x - Pos.x)/ fONE);
 	term.y = float((destPos.y - Pos.y)/ fONE);
 	term.z = float((destPos.z - Pos.z)/ fONE);
@@ -7732,7 +7716,7 @@ void AssaRunicGuardianBossHit::Main()
 		}
 	}
 	
-	D3DVECTOR velocity;
+	Priston::Render::Float3 velocity;
 	velocity.x = term.x/length;
 	velocity.y = term.y/length;
 	velocity.z = term.z/length;
@@ -7773,7 +7757,7 @@ void AssaRunicGuardianBossHit::Main()
 
 }
 
-void AssaRunicGuardianBossHit::Start(POINT3D *pCur, smCHAR *destChar, D3DVECTOR *velocity, int delay, smCHAR **charList, int charCount)
+void AssaRunicGuardianBossHit::Start(POINT3D *pCur, smCHAR *destChar, Priston::Render::Float3 *velocity, int delay, smCHAR **charList, int charCount)
 {
  	Pos.x = (float)pCur->x;
 	Pos.y = (float)pCur->y;
@@ -7892,7 +7876,7 @@ void AssaRunicGuardianBossSkill::Main()
 	//if(Time == 40)
   		//SetDynLight(pChar->pX, pChar->pY, pChar->pZ, 50, 100, 255,0, 140, 1);
 
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)pChar->pX;
 	charPos.y = (float)pChar->pY + 30000;
 	charPos.z = (float)pChar->pZ;
@@ -7980,7 +7964,7 @@ void AssaSkyParticle::Main()
 			hitPos.z = (int)Pos.z;
 
  			AssaParticle_TerrainFireHit(&hitPos);
-			D3DVECTOR vector;
+			Priston::Render::Float3 vector;
 
 			vector.x = float(hitPos.x - lpCurPlayer->pX)/fONE;
 			vector.y = float(hitPos.y - lpCurPlayer->pY)/fONE;
@@ -8022,7 +8006,7 @@ void AssaSkyParticle::Start(POINT3D *pCur, POINT3D *pDest, int delay)
 	Pos.y = (float)pCur->y;
 	Pos.z = (float)pCur->z;
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((pDest->x - Pos.x)/ fONE);
 	term.y = float((pDest->y - Pos.y)/ fONE);
 	term.z = float((pDest->z - Pos.z)/ fONE);
@@ -8058,7 +8042,7 @@ void AssaSkyParticle::Start(POINT3D *pCur, POINT3D *pDest, int delay)
 	
 
 	
-	D3DVECTOR vector;
+	Priston::Render::Float3 vector;
     vector.x = float(partPos.x - lpCurPlayer->pX)/fONE;
 	vector.y = 0.f;
 	vector.z = float(partPos.z - lpCurPlayer->pZ)/fONE;
@@ -8102,9 +8086,9 @@ void AssaRunicGuardianLight::Draw(POINT3D *pPosi, POINT3D *pAngle)
 	smRender.ClipRendFace();
 	smRender.GeomVertex2D(FALSE);
 
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, TRUE );
+	//renderDevice.SetDepthWriteEnabled(TRUE);
  	smRender.RenderD3D();
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
+	//renderDevice.SetDepthWriteEnabled(FALSE);
 
 }
 
@@ -8148,7 +8132,7 @@ void AssaRunicGuardianLight::Main()
 
 		if(ParticleID1 != -1)
 		{
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = (float)CurPos.x;
 			pos.y = (float)CurPos.y;
 			pos.z = (float)CurPos.z;
@@ -8158,7 +8142,7 @@ void AssaRunicGuardianLight::Main()
 		
 		if(ParticleID2 != -1)
 		{
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = (float)DesPos.x;
 			pos.y = (float)DesPos.y;
 			pos.z = (float)DesPos.z;
@@ -8330,7 +8314,7 @@ bool AssaRunicGuardianLight::AddFace2DLine(POINT3D *curPos, POINT3D *desPos, int
     dx = dx/length*width; //날아가는 파티클의 넓이..
     dy = dy/length*width;
 
-    D3DVECTOR persp;
+    Priston::Render::Float3 persp;
     persp.x = -dy;
     persp.y = +dx;
     persp.z = 0;
@@ -8436,7 +8420,7 @@ void AssaShelltomShot::Start(POINT3D *pCur, POINT3D *pDest, int shellType)
 	//이동할 위치에 대한 벡터의 정규화를 위해서.....
 	//WorldY = WorldY+1000;
  	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
  	term.x = float((DesPosi.x - Posi.x)/ fONE);
 	term.y = float((DesPosi.y - Posi.y)/ fONE);
 	term.z = float((DesPosi.z - Posi.z)/ fONE);
@@ -8460,7 +8444,7 @@ void AssaShelltomShot::Main()
 	pos.z = int(Posi.z);
     
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
  	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -8505,7 +8489,7 @@ void AssaShelltomShot::Main()
 		}
 	}
 	
-	D3DVECTOR partPos;
+	Priston::Render::Float3 partPos;
 	partPos.x = (float)Posi.x;
 	partPos.y = (float)Posi.y;
 	partPos.z = (float)Posi.z;
@@ -8792,7 +8776,7 @@ void AssaShelltomUpWeapon::Main()
 	weaponPos2.y = (pChar->pY + (rz>>FLOATNS) + mWorld->_43);
 
 
-	D3DVECTOR pos1, pos2;
+	Priston::Render::Float3 pos1, pos2;
 	pos1.x = (float)weaponPos1.x;
 	pos1.y = (float)weaponPos1.y;
 	pos1.z = (float)weaponPos1.z;
@@ -8884,7 +8868,7 @@ BOOL AssaShelltomUpWeapon::AddFace2DLine(POINT3D *curPos, POINT3D *desPos, int w
     dx = dx/length*width; //날아가는 파티클의 넓이..
     dy = dy/length*width;
 
-    D3DVECTOR persp;
+    Priston::Render::Float3 persp;
     persp.x = -dy;
     persp.y = +dx;
     persp.z = 0;
@@ -9180,7 +9164,7 @@ void AssaShelltomUpWeapon1::Main()
 		 part1Pos.y * mWorld->_23 +
 		 part1Pos.z * mWorld->_33 ;
 	
-	D3DVECTOR charPos;
+	Priston::Render::Float3 charPos;
 	charPos.x = (float)(pChar->pX + (rx>>FLOATNS) + mWorld->_41);
 	charPos.z = (float)(pChar->pZ + (ry>>FLOATNS) + mWorld->_42);
 	charPos.y = (float)(pChar->pY + (rz>>FLOATNS) + mWorld->_43);
@@ -9608,7 +9592,7 @@ void AssaShelltomUpWeapon2::Draw(POINT3D *pPosi, POINT3D *pAngle)
 		return;
 	smMaterialGroup->smMaterial[Face.MatNum].TwoSide = TRUE; //카메라 회전과 상관없이 보이기 
 	
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, FALSE );
+	//renderDevice.SetDepthWriteEnabled(FALSE);
    	for(int index = 0; index < WeaponPosCount; index++)
 	{
 		smRender.Init(); //데이터 초기화 
@@ -9652,7 +9636,7 @@ void AssaShelltomUpWeapon2::Draw(POINT3D *pPosi, POINT3D *pAngle)
 	//smRender.ClipRendFace();
 	//smRender.GeomVertex2D(FALSE);
 	//smRender.RenderD3D();
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZWRITEENABLE, TRUE );
+	//renderDevice.SetDepthWriteEnabled(TRUE);
  }
 
 
@@ -9671,7 +9655,7 @@ ParkAssaChaosKaraMeteo::~ParkAssaChaosKaraMeteo()
 
 void ParkAssaParticle_ChaosKaraTerrainFireHit(POINT3D *pCur)
 {
-    D3DVECTOR vector;
+    Priston::Render::Float3 vector;
     vector.x = float(pCur->x - lpCurPlayer->pX)/fONE;
 	vector.y = float(pCur->y - lpCurPlayer->pY)/fONE;
 	vector.z = float(pCur->z - lpCurPlayer->pZ)/fONE;
@@ -9731,7 +9715,7 @@ void ParkAssaChaosKaraMeteo::Main()
 			hitPos.z = (int)Pos.z;
 
  			ParkAssaParticle_ChaosKaraTerrainFireHit(&hitPos);
-			D3DVECTOR vector;
+			Priston::Render::Float3 vector;
 
 			vector.x = float(hitPos.x - lpCurPlayer->pX)/fONE;
 			vector.y = float(hitPos.y - lpCurPlayer->pY)/fONE;
@@ -9773,7 +9757,7 @@ void ParkAssaChaosKaraMeteo::Start(POINT3D *pCur, POINT3D *pDest, int delay)
 	Pos.y = (float)pCur->y;
 	Pos.z = (float)pCur->z;
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((pDest->x - Pos.x)/ fONE);
 	term.y = float((pDest->y - Pos.y)/ fONE);
 	term.z = float((pDest->z - Pos.z)/ fONE);
@@ -9803,7 +9787,7 @@ void ParkAssaChaosKaraMeteo::Start(POINT3D *pCur, POINT3D *pDest, int delay)
 	
 
 	
-	D3DVECTOR vector;
+	Priston::Render::Float3 vector;
     vector.x = float(partPos.x - lpCurPlayer->pX)/fONE;
 	vector.y = 0.f;
 	vector.z = float(partPos.z - lpCurPlayer->pZ)/fONE;
@@ -9847,7 +9831,7 @@ void ParkAssaLizardfolk::Start(POINT3D *pCur, POINT3D *pDest, int delay)
 	DesPosi = *pDest;
 	DesPosi.y += 4 * fONE;
 	
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
  	term.x = float(DesPosi.x - Posi.x);
 	term.y = float(DesPosi.y - Posi.y);
 	term.z = float(DesPosi.z - Posi.z);
@@ -9922,7 +9906,7 @@ void ParkAssaLizardfolk::Main()
 	pos.y = int(Posi.y);
 	pos.z = int(Posi.z);
 		
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((DesPosi.x - pos.x)/ fONE);
 	term.y = float((DesPosi.y - pos.y)/ fONE);
 	term.z = float((DesPosi.z - pos.z)/ fONE);
@@ -10044,7 +10028,7 @@ void AssaSkyMeteoParticle::Main()
 
 			ParkAssaParticle_TerrainFireHit(&hitPos, nEffectType);
 
-			D3DVECTOR vector;
+			Priston::Render::Float3 vector;
 
 			vector.x = float(hitPos.x - lpCurPlayer->pX)/fONE;
 			vector.y = float(hitPos.y - lpCurPlayer->pY)/fONE;
@@ -10086,7 +10070,7 @@ void AssaSkyMeteoParticle::Start(POINT3D *pCur, POINT3D *pDest, int delay, int n
 	Pos.y = (float)pCur->y;
 	Pos.z = (float)pCur->z;
 
-	D3DVECTOR term;
+	Priston::Render::Float3 term;
 	term.x = float((pDest->x - Pos.x)/ fONE);
 	term.y = float((pDest->y - Pos.y)/ fONE);
 	term.z = float((pDest->z - Pos.z)/ fONE);
@@ -10121,7 +10105,7 @@ void AssaSkyMeteoParticle::Start(POINT3D *pCur, POINT3D *pDest, int delay, int n
 	TimeCount = 70*10;
 	
 	
-	D3DVECTOR vector;
+	Priston::Render::Float3 vector;
     vector.x = float(partPos.x - lpCurPlayer->pX)/fONE;
 	vector.y = 0.f;
 	vector.z = float(partPos.z - lpCurPlayer->pZ)/fONE;

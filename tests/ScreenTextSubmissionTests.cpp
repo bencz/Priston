@@ -1,4 +1,4 @@
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include <SDL.h>
 #include "platform/win32_compat/windows.h"
@@ -44,20 +44,20 @@ void Draw()
     struct Vertex { float x, y, z, rhw; DWORD diffuse, specular; float u, v; };
     const Vertex cells[] = {{300,100,0,1,0x80ff0000u,0,0,0}, {300,140,0,1,0x80ff0000u,0,0,1},
         {340,100,0,1,0x80ff0000u,0,1,0}, {340,140,0,1,0x80ff0000u,0,1,1}};
-    renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-    renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-    renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    renderDevice.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    renderDevice.SetBlendEnabled(TRUE);
+    renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
+    renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+    renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
     renderDevice.SetTexture(0, nullptr);
-    Require(SUCCEEDED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_TLVERTEX, cells, 4, 0)),
+    Require(SUCCEEDED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, cells, 4, sizeof(cells))),
         "Solid inventory cell rejected");
     for(int i = 0; i < 2; ++i)
     {
         HDC dc = nullptr;
-        Require(renderDevice.lpDDSBack->GetDC(&dc) == S_OK, "GetDC failed");
+        Require(renderDevice.backSurface->GetDC(&dc) == S_OK, "GetDC failed");
         SetTextColor(dc, RGB(255, 255, 255));
         Require(TextOut(dc, 8, 8 + i * 18, "GPU atlas text: 0123456789", 26), "TextOut failed");
-        Require(renderDevice.lpDDSBack->ReleaseDC(dc) == S_OK, "ReleaseDC failed");
+        Require(renderDevice.backSurface->ReleaseDC(dc) == S_OK, "ReleaseDC failed");
     }
     renderDevice.FlushUi();
 }
@@ -77,7 +77,7 @@ int main(int argc, char** argv)
     int status = 0;
     try
     {
-        Require(renderDevice.CreateD3D() && renderDevice.SetDisplayMode(window, width, height, 32),
+        Require(renderDevice.Create() && renderDevice.SetDisplayMode(window, width, height, 32),
             "render bridge initialization failed");
         realImage = glTexImage2D; realSubImage = glTexSubImage2D;
         glTexImage2D = Image; glTexSubImage2D = SubImage;
@@ -116,28 +116,28 @@ int main(int argc, char** argv)
             }
         }
         // Explicit CPU pixels must still be presented by the compatibility path.
-        DDSURFACEDESC2 description{};
-        Require(renderDevice.lpDDSBack->Lock(nullptr, &description, 0, nullptr) == S_OK, "screen Lock failed");
-        auto* rgba = static_cast<unsigned char*>(description.lpSurface);
+        GameSurfacePixels description{};
+        Require(renderDevice.backSurface->MapPixels(nullptr, &description) == S_OK, "screen Lock failed");
+        auto* rgba = static_cast<unsigned char*>(description.pixels);
         for(int y = 80; y < 96; ++y)
             for(int x = 80; x < 96; ++x)
             {
-                auto* pixel = rgba + y * description.lPitch + x * 4;
+                auto* pixel = rgba + y * description.pitchBytes + x * 4;
                 pixel[0] = 255; pixel[1] = pixel[2] = 0; pixel[3] = 255;
             }
-        renderDevice.lpDDSBack->Unlock(nullptr);
+        renderDevice.backSurface->UnmapPixels();
         Draw();
         glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
         Require(pixels[((height - 88) * width + 88) * 4] > 240,
             "explicit CPU surface write was not presented");
         Require(glGetError() == GL_NO_ERROR, "screen text emitted GL error");
         glTexImage2D = realImage; glTexSubImage2D = realSubImage;
-        renderDevice.ReleaseD3D();
+        renderDevice.Shutdown();
     }
     catch(const std::exception& error)
     {
         std::fprintf(stderr, "%s\n", error.what()); status = 1;
-        renderDevice.ReleaseD3D();
+        renderDevice.Shutdown();
     }
     SDL_GL_DeleteContext(context);
     SDL_DestroyWindow(window);

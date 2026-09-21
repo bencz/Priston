@@ -46,17 +46,17 @@ int sinInitPointPassFlag = 0; //첫번 한번만 포인트 체크를 패스한다
 
 sMESSAGEBOX_RECVITEM sMessageBox_RecvItem;
 
-DIRECTDRAWSURFACE lpButtonYes07;
-DIRECTDRAWSURFACE lpButtonYesGlay07;
-DIRECTDRAWSURFACE lpButtonNo07;
-DIRECTDRAWSURFACE lpButtonNoGlay07;
-DIRECTDRAWSURFACE lpButtonBox07;
+GameSurfaceHandle lpButtonYes07;
+GameSurfaceHandle lpButtonYesGlay07;
+GameSurfaceHandle lpButtonNo07;
+GameSurfaceHandle lpButtonNoGlay07;
+GameSurfaceHandle lpButtonBox07;
 
 //별아이템
-DIRECTDRAWSURFACE lpStarIcon;
+GameSurfaceHandle lpStarIcon;
 
-DIRECTDRAWSURFACE lpStarShopClose_;
-DIRECTDRAWSURFACE lpStarShopClose;
+GameSurfaceHandle lpStarShopClose_;
+GameSurfaceHandle lpStarShopClose;
 
 
 //별아이템
@@ -100,33 +100,33 @@ void cMESSAGEBOX::Init()
 void cMESSAGEBOX::Load()
 {
 
-	lpButtonYes07		= LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
-	lpButtonYesGlay07	= LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
-	lpButtonNo07		= LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
-	lpButtonNoGlay07	= LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");	
-	lpButtonBox07       = LoadDibSurfaceOffscreen("image\\Sinimage\\Help\\box-test-title2.bmp");
+	lpButtonYes07		= LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
+	lpButtonYesGlay07	= LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
+	lpButtonNo07		= LoadImageSurface("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
+	lpButtonNoGlay07	= LoadImageSurface("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");
+	lpButtonBox07       = LoadImageSurface("image\\Sinimage\\Help\\box-test-title2.bmp");
 
-	lpArrowUpDown[0]  = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Arrow_Up.bmp"); // 0 Up  1 Down
-	lpArrowUpDown[1]  = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Arrow_Down.bmp"); // 0 Up  1 Down
+	lpArrowUpDown[0]  = LoadImageSurface("Image\\SinImage\\MessageBox\\Arrow_Up.bmp"); // 0 Up  1 Down
+	lpArrowUpDown[1]  = LoadImageSurface("Image\\SinImage\\MessageBox\\Arrow_Down.bmp"); // 0 Up  1 Down
 
-	lpButtonNo[0]     = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_No_Glay.bmp"); 
-	lpButtonNo[1]     = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_No_Yellow.bmp"); 
+	lpButtonNo[0]     = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_No_Glay.bmp");
+	lpButtonNo[1]     = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_No_Yellow.bmp");
 
-	lpButtonYes[0]    = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_Yes_Glay.bmp"); 
-	lpButtonYes[1]    = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_Yes_Yellow.bmp"); 
+	lpButtonYes[0]    = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_Yes_Glay.bmp");
+	lpButtonYes[1]    = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_Yes_Yellow.bmp");
 
-	lpButtonOk[0]     = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_Ok_Glay.bmp"); 
-	lpButtonOk[1]     = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_Ok_Yellow.bmp"); 
+	lpButtonOk[0]     = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_Ok_Glay.bmp");
+	lpButtonOk[1]     = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_Ok_Yellow.bmp");
 	
-	lpButtonCancel[0] = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_Cancel_Glay.bmp"); 
-	lpButtonCancel[1] = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\Button_Cancel_Yellow.bmp"); 
+	lpButtonCancel[0] = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_Cancel_Glay.bmp");
+	lpButtonCancel[1] = LoadImageSurface("Image\\SinImage\\MessageBox\\Button_Cancel_Yellow.bmp");
 
-	lpCount = LoadDibSurfaceOffscreen("Image\\SinImage\\MessageBox\\COUNT.bmp"); 
+	lpCount = LoadImageSurface("Image\\SinImage\\MessageBox\\COUNT.bmp");
 
 	//별아이템
-	lpStarIcon = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Star.bmp");
-	lpStarShopClose = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\c.bmp");
-	lpStarShopClose_ = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\c1.bmp");
+	lpStarIcon = LoadImageSurface("image\\Sinimage\\MessageBox\\Star.bmp");
+	lpStarShopClose = LoadImageSurface("image\\Sinimage\\MessageBox\\c.bmp");
+	lpStarShopClose_ = LoadImageSurface("image\\Sinimage\\MessageBox\\c1.bmp");
 
 }
 /*----------------------------------------------------------------------------*
@@ -1321,7 +1321,7 @@ void cMESSAGEBOX::DrawMessageText()
 	//별아이템
 	if(sStarShop.Flag)
 	{                        
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		SelectObject( hdc, sinBoldFont);
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(222,231,255) );
@@ -1339,14 +1339,14 @@ void cMESSAGEBOX::DrawMessageText()
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(222,231,25) );
 		dsTextLineOut(hdc,BackStartPos.x +53,BackStartPos.y+120,ChangeMoney7,lstrlen(ChangeMoney7));
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 
 	}
 
 	char szTempBuff5[128];
 	if(sLost_Item.Flag)
 	{ 
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		SelectObject( hdc, sinMessageFont);
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(128,255,128) );
@@ -1358,21 +1358,21 @@ void cMESSAGEBOX::DrawMessageText()
 		else
 		{
 			dsTextLineOut(hdc,BackStartPos.x +110,BackStartPos.y+90,Quset3ItemDoc15,lstrlen(Quset3ItemDoc15));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 		}
 
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		SelectObject( hdc, sinMessageFont);
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(255,255,255) );
 		dsTextLineOut(hdc,BackStartPos.x +110,BackStartPos.y+120,Quset3ItemDoc16,lstrlen(Quset3ItemDoc16));
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 
 	}
 
 	if(sMessageBox_RecvItem.Flag)
 	{        
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		SelectObject( hdc, sinBoldFont);
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(222,231,255) ); 
@@ -1396,91 +1396,91 @@ void cMESSAGEBOX::DrawMessageText()
 			if(XPosi <10 )XPosi = 10;
 			dsTextLineOut(hdc,BackStartPos.x +XPosi,BackStartPos.y+30,sMessageBox_RecvItem.szDoc,lstrlen(sMessageBox_RecvItem.szDoc));
 		}
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 
 		//요건 돈
 		if(sMessageBox_RecvItem.RecvItem.SellPrice)
 		{
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
 			wsprintf(szBuffDoc,"%d",sMessageBox_RecvItem.RecvItem.SellPrice);
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+90,szBuffDoc,lstrlen(szBuffDoc));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255,255,255) );
 			dsTextLineOut(hdc,BackStartPos.x +130,BackStartPos.y+120,Money5,lstrlen(Money5));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
 
 		}
 		//요건 경험치
 		else if(sMessageBox_RecvItem.RecvItem.OldX)
 		{
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
 			wsprintf(szBuffDoc,"%d",sMessageBox_RecvItem.RecvItem.OldX);
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+90,szBuffDoc,lstrlen(szBuffDoc));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255,255,255) );
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+120,Exp5,lstrlen(Exp5));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
 		}
 		//요건 물약
 		else if(sMessageBox_RecvItem.RecvItem.PotionCount)
 		{
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
 			wsprintf(szBuffDoc,"%d",sMessageBox_RecvItem.RecvItem.PotionCount);
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+90,szBuffDoc,lstrlen(szBuffDoc));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255,255,255) );
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+120,RecvPotion7,lstrlen(RecvPotion7));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
 
 		}
 		//요건 아이템 
 		else
 		{
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(128,255,128) );
 			dsTextLineOut(hdc,BackStartPos.x +110,BackStartPos.y+90,sMessageBox_RecvItem.szItem,lstrlen(sMessageBox_RecvItem.szItem));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc, sinMessageFont);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255,255,255) );
 			dsTextLineOut(hdc,BackStartPos.x +120,BackStartPos.y+120,Itemul,lstrlen(Itemul));
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 		}
 
-		renderDevice.lpDDSBack->GetDC(&hdc);
+		renderDevice.backSurface->GetDC(&hdc);
 		SelectObject( hdc, sinMessageFont);
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(255,255,255) );
 		dsTextLineOut(hdc,BackStartPos.x +110,BackStartPos.y+140,ItemRecvOk,lstrlen(ItemRecvOk));
-		renderDevice.lpDDSBack->ReleaseDC(hdc);
+		renderDevice.backSurface->ReleaseDC(hdc);
 		
 	}
 	
@@ -1490,7 +1490,7 @@ void cMESSAGEBOX::DrawMessageText()
 	int i=0;
 	int TempLenght = 0;
 
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinMessageFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -1583,7 +1583,7 @@ void cMESSAGEBOX::DrawMessageText()
 			}
 		}
 	}
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	}
 
 }

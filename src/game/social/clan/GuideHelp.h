@@ -107,8 +107,8 @@ private:
 	int nLine,nScl_Bar_tj,nScl_icon_tj;
 	int nGuideList;
 
-	DIRECTDRAWSURFACE hOn;
-	DIRECTDRAWSURFACE hOff;
+	GameSurfaceHandle hOn;
+	GameSurfaceHandle hOff;
 
 	char LevelHelp[LEVELHELP_MAX][LEVELHELP_WIDTH];
 	int nLevelHelpCount;

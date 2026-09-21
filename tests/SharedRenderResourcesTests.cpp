@@ -3,6 +3,9 @@
 #include "render/shared/TexturePixels.h"
 #include "render/shared/TextureResidency.h"
 #include "render/shared/VisibilityQueries.h"
+#include "render/passes/LightingQuality.h"
+#include <cmath>
+#include <limits>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -122,6 +125,27 @@ void Pixels()
     Require(width == 1 && height == 1 && output[0] == 127 && output[3] == 127, "Linear mip changed");
     DownsampleRgba(source, 2, 2, &output, &width, &height, true);
     Require(output[0] == 188 && output[3] == 127, "sRGB mip changed color or alpha");
+    // Odd edges must contribute to the complete image footprint, not disappear.
+    std::vector<unsigned char> odd(3 * 3 * 4, 0);
+    std::fill(odd.end() - 4, odd.end(), 255);
+    DownsampleRgba(odd, 3, 3, &output, &width, &height);
+    Require(width == 1 && height == 1 && output[0] == 28 && output[3] == 28,
+            "Odd corner disappeared from the mip");
+    DownsampleRgba(odd, 3, 3, &output, &width, &height, true);
+    Require(output[0] == 94 && output[3] == 28, "Odd sRGB mip averaged encoded colors or alpha incorrectly");
+    std::vector<unsigned char> strip(5 * 4, 0);
+    std::fill(strip.begin() + 8, strip.begin() + 12, 250);
+    DownsampleRgba(strip, 5, 1, &output, &width, &height);
+    Require(width == 2 && height == 1 && output[0] == 50 && output[4] == 50,
+            "Fractional center texel was not shared between footprints");
+    DownsampleRgba(strip, 1, 5, &output, &width, &height);
+    Require(width == 1 && height == 2 && output[0] == 50 && output[4] == 50,
+            "Vertical odd mip differs from horizontal mip");
+    std::fill(strip.begin(), strip.end(), 173);
+    DownsampleRgba(strip, 5, 1, &output, &width, &height);
+    Require(output == std::vector<unsigned char>(8, 173), "Area filter changed a constant color");
+    DownsampleRgba({}, 2, 2, &output, &width, &height);
+    Require(output.empty() && width == 0 && height == 0, "Truncated RGBA input was accepted");
     std::string path;
     Require(BuildMipPath("field/stone.BMP", 3, &path) && path == "field/stone_mm3.BMP", "Authored mip path changed");
     Require(HasExtension(path.c_str(), ".bmp") && !BuildMipPath(path.c_str(), 5, &path),
@@ -144,6 +168,67 @@ void Pixels()
                     "Authored mip or fallback used the wrong predecessor");
         });
     Require(levels == 3 && decoded == 2, "Mip chain was incomplete");
+    levels = 0;
+    ForEachTextureMip(base, "field/stone.bmp", true, false,
+        [](const char*, DecodedImage* mip) {
+            mip->width = mip->height = 2;
+            mip->rgba.clear();
+            return true;
+        },
+        [&](int, const DecodedImage& mip) {
+            ++levels;
+            Require(HasCompleteRgbaPixels(mip) && mip.rgba[0] == 100,
+                    "Truncated authored mip was emitted instead of synthesized");
+        });
+    Require(levels == 3, "Invalid authored mip interrupted the fallback chain");
+    base.rgba.clear();
+    ForEachTextureMip(base, "", false, false, [](const char*, DecodedImage*) { return false; },
+        [&](int, const DecodedImage&) { throw std::runtime_error("Invalid base mip was emitted"); });
+}
+
+void PointLights()
+{
+    Require(ParsePointLightingQuality(nullptr) == 1 && ParsePointLightingQuality("pixel") == 1 &&
+            ParsePointLightingQuality("invalid") == 1 && ParsePointLightingQuality("vertex") == 0,
+            "Local light quality policy changed");
+    FramePointLights lights{};
+    lights.count = 1;
+    lights.lights[0] = {{5, 0, 0, 2}, {120, 60, 30, 0}};
+    MeshBatch batch{};
+    batch.hasBounds = true;
+    batch.boundsMin[0] = 4;
+    batch.boundsMax[0] = 6;
+    const float anchor[3] = {};
+    StageShaderConstants constants{};
+    constants.pointLightParameters[1] = 1;
+    Require(SelectBatchPointLights(lights, nullptr, anchor, &constants) == 0,
+            "Disjoint anchor selected a light");
+    Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 1 &&
+            constants.pointLightPositionRange[0][3] == 0.25f && constants.pointLightParameters[1] == 1,
+            "Animated batch did not override anchor or lost the shader quality mode");
+    lights.lights[0].positionRange[0] = 8;
+    Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 0,
+            "Zero-contribution tangent light was selected");
+    for(float invalid : {0.0f, -1.0f, std::numeric_limits<float>::infinity(),
+                         std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::denorm_min()})
+    {
+        lights.lights[0].positionRange[3] = invalid;
+        Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 0,
+                "Invalid range reached the shader");
+    }
+    lights.count = 12;
+    for(unsigned i = 0; i < lights.count; ++i)
+        lights.lights[i] = {{5, 0, 0, 2}, {float(i + 1), 0, 0, 0}};
+    Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 8 &&
+            constants.pointLightColor[0][0] == 12 && constants.pointLightColor[7][0] == 5,
+            "Bounded top-eight selection changed");
+    lights.lights[11].color[0] = std::numeric_limits<float>::quiet_NaN();
+    Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 8 &&
+            constants.pointLightColor[0][0] == 11, "Nonfinite color reached the shader");
+    lights.count = 0;
+    Require(SelectBatchPointLights(lights, &batch, anchor, &constants) == 0 &&
+            constants.pointLightColor[0][0] == 0 && constants.pointLightPositionRange[0][3] == 0 &&
+            constants.pointLightParameters[1] == 1, "Empty selection retained an old light or lost quality");
 }
 
 void Visibility()
@@ -219,6 +304,7 @@ int main()
         BatchUploads();
         Residency();
         Pixels();
+        PointLights();
         Visibility();
         Shadows();
     }

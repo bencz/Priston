@@ -169,11 +169,11 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 				m_TargetPos.y = m_TargetChar->pY + m_TargetChar->PatHeight + 5*fONE;
 				m_TargetPos.z = m_TargetChar->pZ + GeoResult_Z;
 
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
  				attractLocation.x = float(m_TargetPos.x -	m_CurrentPos.x);
 				attractLocation.y = float(m_TargetPos.y - m_CurrentPos.y);
 				attractLocation.z = float(m_TargetPos.z -	m_CurrentPos.z);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -226,11 +226,11 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 				m_TargetPos.y = m_TargetChar->pY + m_TargetChar->PatHeight + 5*fONE;
 				m_TargetPos.z = m_TargetChar->pZ + GeoResult_Z;
 
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
  				attractLocation.x = float(m_TargetPos.x - m_CurrentPos.x);
 				attractLocation.y = float(m_TargetPos.y - m_CurrentPos.y);
 				attractLocation.z = float(m_TargetPos.z - m_CurrentPos.z);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -348,11 +348,11 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 				if(m_iCurrentFrame >= (145 * 160))
 					m_iCurrentFrame = 80*160;
 				
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
  				attractLocation.x = float(m_TargetPos.x - m_CurrentPos.x);
 				attractLocation.y = float(m_TargetPos.y - m_CurrentPos.y);
 				attractLocation.z = float(m_TargetPos.z - m_CurrentPos.z);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -416,7 +416,7 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 					AnimObjectTree( ObjBip , m_iCurrentFrame, 0, m_TargetChar->Angle.y, 0);
 					mWorld = &ObjBip->mWorld;
 					
-					D3DVECTOR partPos;
+					Priston::Render::Float3 partPos;
 					partPos.x = float(m_CurrentPos.x + mWorld->_41);
 					partPos.y = float(m_CurrentPos.y + mWorld->_43);
 					partPos.z = float(m_CurrentPos.z + mWorld->_42);
@@ -562,11 +562,11 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 				if(m_iCurrentFrame >= (145 * 160))
 					m_iCurrentFrame = 80*160;
 				
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
  				attractLocation.x = float(m_TargetPos.x - m_CurrentPos.x);
 				attractLocation.y = float(m_TargetPos.y - m_CurrentPos.y);
 				attractLocation.z = float(m_TargetPos.z - m_CurrentPos.z);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;

@@ -117,7 +117,7 @@ void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy )
 
 	// The portrait is an immediate 3D pass. Submit its background first.
 	renderDevice.FlushUi();
-	renderDevice.ClearViewport(D3DCLEAR_ZBUFFER);
+	renderDevice.ClearViewport(Priston::Render::ClearTarget::Depth);
 	renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
 		MidX+(w>>1)-4, MidY+(h>>1)-4);
 
@@ -1054,11 +1054,11 @@ int smCHAR::DrawShadow(bool drawProjectedShadow)
 
 		if ( smRender.Color_A>-240 ) 
 		{
-			renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+			renderDevice.SetDepthWriteEnabled(FALSE);
 			smRender.SetMaterialGroup( smMaterialGroup );
 			PatShadow[PatSizeLevel]->SetPosi( &pos, &angle );
 			PatShadow[PatSizeLevel]->RenderD3D( &CameraPosi, &CameraAngle );
-			renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+			renderDevice.SetDepthWriteEnabled(TRUE);
 		}
 
 		smRender.Color_A = a;
@@ -1298,11 +1298,11 @@ int smCHAR::DrawShadow(bool drawProjectedShadow)
 		//a = smRender.Color_A;
 		//smRender.Color_A -=160;
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+		renderDevice.SetDepthWriteEnabled(FALSE);
 		smRender.SetMaterialGroup( smMaterialGroup );
 		PatCrown->SetPosi( &pos, &angle );
 		PatCrown->RenderD3D( &CameraPosi, &CameraAngle );
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
 
 		//smRender.Color_A = a;
 	}

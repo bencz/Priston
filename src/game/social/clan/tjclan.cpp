@@ -2289,7 +2289,7 @@ void CLAN_MENU::Draw_C_Text(char *str, int x, int y, int sw=0)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -2366,7 +2366,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 #else
 
 #endif
@@ -2714,7 +2714,7 @@ void CLAN_MENU::SetJoinData(char *joinclanname, char *joinclanchip)
 
 #ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 
-void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag)
+void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag)
 {
 	if(!pdds) 
 		return;
@@ -2733,8 +2733,7 @@ void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURF
 	rcRect.bottom   = 32;
 	rcRect.right    = 32;
 
-	//renderDevice.lpDDSBack->Blt(&dRect, pdds, &rcRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY, NULL);
-	renderDevice.Blt(renderDevice.lpDDSBack, &dRect, pdds, &rcRect, DDBLTFAST_WAIT|DDBLTFAST_SRCCOLORKEY, NULL);
+	renderDevice.CopySurface(renderDevice.backSurface, &dRect, pdds, &rcRect, true);
 }
 #endif
 
@@ -2933,81 +2932,81 @@ void CLAN_MENU::Load()
 	hScl_Bar_tj= CreateTextureMaterial( "image\\Sinimage\\Help\\scl_bar.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	hScl_icon_tj = CreateTextureMaterial( "image\\Sinimage\\Help\\scl_icon.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
-	hOk_Gray  = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Ok_Glay.bmp");
-	hOk_Yellow= LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Ok_Yellow.bmp");
-	//hCancel_Gray = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp");
-	//hCancel_Yellow = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Cancel_Yellow.bmp");
-	hYes_Gray = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
-	hYes_Yellow = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
-	//hNo_Gray = LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");
-	//hNo_Yellow =  LoadDibSurfaceOffscreen("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
+	hOk_Gray  = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Ok_Glay.bmp");
+	hOk_Yellow= LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Ok_Yellow.bmp");
+	//hCancel_Gray = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp");
+	//hCancel_Yellow = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Cancel_Yellow.bmp");
+	hYes_Gray = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
+	hYes_Yellow = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
+	//hNo_Gray = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");
+	//hNo_Yellow =  LoadImageSurface("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
 
 	//CLAN CHIP
-	//hMark = LoadDibSurfaceOffscreen("image\\Sinimage\\chipbutton\\Mark.bmp");
-	hClanName = LoadDibSurfaceOffscreen("image\\Sinimage\\Help\\box-test-title.bmp");
-	hWareHouse[0]= LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\whc.bmp");
-	hWareHouse[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\whc1.bmp");
-	hWHRight[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\whr.bmp");
-	hWHRight[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\whr1.bmp");
-	//hClanMark[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\m.bmp");
-	hClanMark[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\m1.bmp");
-	hRemove[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\r.bmp");
-	hRemove[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\r1.bmp");
-	hClanRelease[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\cr.bmp");
-	hClanRelease[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\cr1.bmp");
-	hHelp[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\h.bmp");
-	hHelp[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\h1.bmp");
-	hOut[0] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\o.bmp");
-	hOut[1] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\o1.bmp");
+	//hMark = LoadImageSurface("image\\Sinimage\\chipbutton\\Mark.bmp");
+	hClanName = LoadImageSurface("image\\Sinimage\\Help\\box-test-title.bmp");
+	hWareHouse[0]= LoadImageSurface("image\\clanImage\\chipbutton\\whc.bmp");
+	hWareHouse[1] = LoadImageSurface("image\\clanImage\\chipbutton\\whc1.bmp");
+	hWHRight[0] = LoadImageSurface("image\\clanImage\\chipbutton\\whr.bmp");
+	hWHRight[1] = LoadImageSurface("image\\clanImage\\chipbutton\\whr1.bmp");
+	//hClanMark[0] = LoadImageSurface("image\\clanImage\\chipbutton\\m.bmp");
+	hClanMark[1] = LoadImageSurface("image\\clanImage\\chipbutton\\m1.bmp");
+	hRemove[0] = LoadImageSurface("image\\clanImage\\chipbutton\\r.bmp");
+	hRemove[1] = LoadImageSurface("image\\clanImage\\chipbutton\\r1.bmp");
+	hClanRelease[0] = LoadImageSurface("image\\clanImage\\chipbutton\\cr.bmp");
+	hClanRelease[1] = LoadImageSurface("image\\clanImage\\chipbutton\\cr1.bmp");
+	hHelp[0] = LoadImageSurface("image\\clanImage\\chipbutton\\h.bmp");
+	hHelp[1] = LoadImageSurface("image\\clanImage\\chipbutton\\h1.bmp");
+	hOut[0] = LoadImageSurface("image\\clanImage\\MessageBox\\o.bmp");
+	hOut[1] = LoadImageSurface("image\\clanImage\\MessageBox\\o1.bmp");
 	//클랜 구성원
-	hSecession[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\s.bmp");
-	hSecession[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\s1.bmp");
+	hSecession[0] = LoadImageSurface("image\\clanImage\\chipbutton\\s.bmp");
+	hSecession[1] = LoadImageSurface("image\\clanImage\\chipbutton\\s1.bmp");
 	//추방,창고 권한
-	hIcon = LoadDibSurfaceOffscreen("image\\party\\party_man_0.bmp");
-	hIcon_Click = LoadDibSurfaceOffscreen("image\\party\\party_man_1.bmp");
+	hIcon = LoadImageSurface("image\\party\\party_man_0.bmp");
+	hIcon_Click = LoadImageSurface("image\\party\\party_man_1.bmp");
 
 										
-	hClose[0] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\c.bmp");
-	hClose[1] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\c1.bmp");
+	hClose[0] = LoadImageSurface("image\\clanImage\\MessageBox\\c.bmp");
+	hClose[1] = LoadImageSurface("image\\clanImage\\MessageBox\\c1.bmp");
 	//헬프
-	hHelp1 = LoadDibSurfaceOffscreen("image\\Sinimage\\chipbutton\\help1.bmp");
+	hHelp1 = LoadImageSurface("image\\Sinimage\\chipbutton\\help1.bmp");
 
 
-	//hButton_Box = LoadDibSurfaceOffscreen("image\\Sinimage\\Help\\box-test-title2.bmp");
-	hClanTitle = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\title.bmp");
+	//hButton_Box = LoadImageSurface("image\\Sinimage\\Help\\box-test-title2.bmp");
+	hClanTitle = LoadImageSurface("image\\clanImage\\chipbutton\\title.bmp");
 
 
 
 	//추방메뉴안에서 추방 버튼
-	hRemoveToMenu[0]= LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\Button_deport_Glay.bmp");
-	hRemoveToMenu[1] = LoadDibSurfaceOffscreen("image\\clanImage\\MessageBox\\Button_deport_Yellow.bmp");
+	hRemoveToMenu[0]= LoadImageSurface("image\\clanImage\\MessageBox\\Button_deport_Glay.bmp");
+	hRemoveToMenu[1] = LoadImageSurface("image\\clanImage\\MessageBox\\Button_deport_Yellow.bmp");
 
 	//스크롤바
-	hScl_Bar= LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\scl_bar.bmp");
-	hScl_icon = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\msBox.bmp");
+	hScl_Bar= LoadImageSurface("image\\clanImage\\chipbutton\\scl_bar.bmp");
+	hScl_icon = LoadImageSurface("image\\clanImage\\chipbutton\\msBox.bmp");
 	
-	hClanNameInput = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\clan_name.bmp");
+	hClanNameInput = LoadImageSurface("image\\clanImage\\chipbutton\\clan_name.bmp");
 
 	//====클랜 버턴설명 부분
-	hTxt_Remove[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_r_.bmp");
+	hTxt_Remove[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_r_.bmp");
 
-	hTxt_Remove[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_r.bmp");
+	hTxt_Remove[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_r.bmp");
 
-	hTxt_Release[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_cr_.bmp");
+	hTxt_Release[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_cr_.bmp");
 
-	hTxt_Release[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_cr.bmp");
+	hTxt_Release[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_cr.bmp");
 
-	hTxt_Mark[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_m_.bmp");
+	hTxt_Mark[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_m_.bmp");
 
-	hTxt_Mark[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_m.bmp");
+	hTxt_Mark[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_m.bmp");
 
-	hTxt_Help[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_h_.bmp");
+	hTxt_Help[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_h_.bmp");
 
-	hTxt_Help[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_h.bmp");
+	hTxt_Help[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_h.bmp");
 
-	hTxt_Secession[0] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_out_.bmp");
+	hTxt_Secession[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_out_.bmp");
 
-	hTxt_Secession[1] = LoadDibSurfaceOffscreen("image\\clanImage\\chipbutton\\txt_out.bmp");
+	hTxt_Secession[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_out.bmp");
 
 	*/
 

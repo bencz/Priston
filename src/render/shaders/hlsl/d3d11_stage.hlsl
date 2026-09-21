@@ -48,6 +48,8 @@ struct VSOutput
     float4 position : SV_POSITION;
     float4 diffuse : COLOR0;
     float3 specular : COLOR1;
+    float4 legacyLight : TEXCOORD13;
+    float colorClipLevel : TEXCOORD14;
     float2 uv0 : TEXCOORD0;
     float2 uv1 : TEXCOORD1;
     float2 uv2 : TEXCOORD2;
@@ -71,8 +73,8 @@ float4 EvaluatePointLights(float3 worldPosition)
         if(lightIndex >= lightCount)
             break;
         float3 offset = worldPosition - pointLightPositionRange[lightIndex].xyz;
-        float range = pointLightPositionRange[lightIndex].w;
-        float attenuation = max(1.0f - dot(offset, offset) / (range * range), 0.0f);
+        float inverseRangeSquared = pointLightPositionRange[lightIndex].w;
+        float attenuation = max(1.0f - dot(offset, offset) * inverseRangeSquared, 0.0f);
         contribution += pointLightColor[lightIndex] * attenuation;
     }
     return contribution;
@@ -82,13 +84,16 @@ VSOutput VSMain(VSInput input)
     VSOutput output;
     output.position = mul(float4(input.position, 1.0f), worldViewProjection);
     float4 legacyLight = float4(input.light) + colorAdjustment;
-    legacyLight += EvaluatePointLights(input.position);
+    output.legacyLight = legacyLight;
+    if(pointLightParameters.y <= 0.5f)
+        legacyLight += EvaluatePointLights(input.position);
     output.diffuse = saturate(legacyLight / 255.0f);
     output.specular = saturate((legacyLight.rgb - 256.0f) / 255.0f);
     float colorClipLevel = colorClipParameters.x > 0.5f
-        ? saturate(floor(max(output.position.w - colorClipParameters.y, 0.0f)
-            * colorClipParameters.z) / 256.0f)
+        ? clamp(floor(max(output.position.w - colorClipParameters.y, 0.0f)
+            * colorClipParameters.z), 0.0f, 255.0f) / 256.0f
         : 0.0f;
+    output.colorClipLevel = colorClipLevel;
     output.diffuse *= 1.0f - colorClipLevel;
     output.specular = lerp(output.specular, colorClipTarget.rgb, colorClipLevel);
     output.uv0 = input.uv0 + textureStages[0].xy;

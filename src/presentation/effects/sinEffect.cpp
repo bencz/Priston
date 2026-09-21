@@ -15,7 +15,7 @@ sinEFFECT_PROCESS		sinEffect_Process[SIN_MAX_PROCESS];
 smTEXRECT sinTexRect =	{0.0f,1.0f,0.0f,1.0f};
 
 /////////테스트 버텍스 
-DRZD3DTLVERTEX tlVertex[20];
+Priston::Render::ScreenVertex tlVertex[20];
 /*----------------------------------------------------------------------------*
 *						      페이스 셋팅 
 *-----------------------------------------------------------------------------*/	
@@ -471,7 +471,7 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 	for(i = 0 ; i < SIN_MAX_EFFECT ; i++){
 		if(sinEffect[i].State == SIN_EFFECT_ALIVE){
 			if(sinEffect[i].MeshFlag){
-				lpD3DDevice->BeginScene();
+				renderDevice.BeginScene();
 
 				POINT3D angle;
 				memcpy( &angle , &sinEffect[i].MoveAngle , sizeof( POINT3D ) );
@@ -482,7 +482,7 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 				sinEffect[i].sinPatMesh->SetPosi(&sinEffect[i].ObjectPosi,&angle);
 //				sinEffect[i].sinPatMesh->SetPosi(&sinEffect[i].ObjectPosi,&sinEffect[i].MoveAngle);
 				sinEffect[i].sinPatMesh->RenderD3D(&tPosi,&tAngle);
-				lpD3DDevice->EndScene();
+				renderDevice.EndScene();
 
 			}
 
@@ -662,7 +662,7 @@ int EffectTestDrawText()
 
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -670,7 +670,7 @@ int EffectTestDrawText()
 //	wsprintf(strBuff,"%d",Count);
 //	dsTextLineOut(hdc,300,400,strBuff,lstrlen(strBuff));
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	return TRUE;
 
 }

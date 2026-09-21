@@ -207,8 +207,8 @@ int HoEtc2dPrimitive::Draw()
 			return FALSE;
 		}
 		
-		DRZD3DTLVERTEX tlVertex[MAX_2DVERTEX];
-		memcpy(tlVertex, TLVertex, sizeof(DRZD3DTLVERTEX)*VertexCount);
+		Priston::Render::ScreenVertex tlVertex[MAX_2DVERTEX];
+		memcpy(tlVertex, TLVertex, sizeof(Priston::Render::ScreenVertex)*VertexCount);
 		
 		for(int index = 0; index < 4; index++)
 		{
@@ -227,30 +227,26 @@ int HoEtc2dPrimitive::Draw()
 			}
 		}
 		
-		renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-		renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-		renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCCOLOR);
+		renderDevice.SetBlendEnabled(TRUE);
+		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceColor);
+		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceColor);
 		
-		renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DFILTER_LINEAR);
-		renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DFILTER_LINEAR);
-		//renderDevice.SetTextureStageState( 0, D3DTSS_ADDRESS, D3DTADDRESS_MIRROR  );
+		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
+		//renderDevice.SetTextureAddress(0, Priston::Render::UiAddressMode::Mirror);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+		renderDevice.SetDepthWriteEnabled(FALSE);
 			
 		renderDevice.BeginScene();
-		if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-						D3DFVF_TLVERTEX  ,
-						tlVertex,
-						VertexCount,
-						NULL)))
+		if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, VertexCount, sizeof(tlVertex))))
 		{
-			OutputDebugString("DrawPrimitive Error");
+			OutputDebugString("SubmitVertices Error");
 			return FALSE;
 		}
 		
 		renderDevice.EndScene();
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-		//renderDevice.SetTextureStageState( 0, D3DTSS_ADDRESS, D3DTADDRESS_WRAP  );
+		renderDevice.SetDepthWriteEnabled(TRUE);
+		//renderDevice.SetTextureAddress(0, Priston::Render::UiAddressMode::Wrap);
 	}
 	return TRUE;
 }
@@ -909,7 +905,7 @@ BOOL HoPrimitiveBillboard::AddFace2D(smFACE2D *face)
 		dx = dx/oolen*SizeHeight; //넓이.
 		dy = dy/oolen*SizeHeight;
 		
-		D3DVECTOR persp;
+		Priston::Render::Float3 persp;
 		persp.x = -dy;
 		persp.y = +dx;
 		persp.z = 0;
@@ -1058,9 +1054,9 @@ int HoPrimitiveBillboard::Draw(int x, int y, int z, int ax, int ay, int az)
 		smRender.ClipRendFace();
 		smRender.GeomVertex2D(FALSE);
 
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+		renderDevice.SetDepthWriteEnabled(FALSE);
 		smRender.RenderD3D();
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
 	}
 	
 	return TRUE;
@@ -1924,9 +1920,9 @@ int HoEffectPatGetPos::Draw(int x, int y, int z, int ax, int ay, int az)
 	PatObj->SetPosi(&pos, &Angle);
 	
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	PatObj->RenderD3D(&CameraPos, &CameraAngle);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 	
 	smRender.Color_R = 0;
 	smRender.Color_G = 0;
@@ -2064,9 +2060,9 @@ int HoEffectPat::Draw(int x, int y, int z, int ax, int ay, int az)
 	PatObj->SetPosi(&pos, &Angle);
 	
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	PatObj->RenderD3D(&CameraPos, &CameraAngle);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 	
 	smRender.Color_R = 0;
 	smRender.Color_G = 0;
@@ -2501,11 +2497,11 @@ int HoEffectPatFalcon::Main()
 
 			if(WorkState != FALCON_GATE_START)
 			{
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
  				attractLocation.x = (Character->pX) -		(WorldX);
 				attractLocation.y = (Character->pY+17000+heightCount) - (WorldY);
 				attractLocation.z = (Character->pZ) -		(WorldZ);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -2556,12 +2552,12 @@ int HoEffectPatFalcon::Main()
 					LocalZ += GeoResult_Z;
 					CurrentFrame = 160*130-1;
 
-					D3DVECTOR	attractLocation;
+					Priston::Render::Float3	attractLocation;
 					attractLocation.x = AttackDest.x - (WorldX+LocalX);
 					attractLocation.y = AttackDest.y - (WorldY+LocalY);
 					attractLocation.z = AttackDest.z - (WorldZ+LocalZ);
 					
-					D3DVECTOR attractDir = attractLocation;
+					Priston::Render::Float3 attractDir = attractLocation;
 					//벡터의 길이를 구한다.
 					float length;
 					length = (float)(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
@@ -2632,11 +2628,11 @@ int HoEffectPatFalcon::Main()
 				LocalY += GeoResult_Y;
 				LocalZ += GeoResult_Z;
 
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
 				attractLocation.x = (Character->pX) -		(WorldX+LocalX);
 				attractLocation.y = (Character->pY+20000) - (WorldY+LocalY);
 				attractLocation.z = (Character->pZ) -		(WorldZ+LocalZ);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -2658,11 +2654,11 @@ int HoEffectPatFalcon::Main()
 				mWorld = &ObjBip->mWorld;
 				
 
-				D3DVECTOR	attractLocation;
+				Priston::Render::Float3	attractLocation;
 				attractLocation.x = (Character->pX) -		(WorldX+LocalX+mWorld->_41);
 				attractLocation.y = (Character->pY+20000) - (WorldY+LocalY+mWorld->_42);
 				attractLocation.z = (Character->pZ) -		(WorldZ+LocalZ+mWorld->_43);
-				D3DVECTOR attractDir = attractLocation;
+				Priston::Render::Float3 attractDir = attractLocation;
 
 				//벡터의 길이를 구한다.
 				float length;
@@ -2854,9 +2850,9 @@ int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 	PatObj->Frame = CurrentFrame;
 	PatObj->SetPosi(&pos, &Angle);
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 	PatObj->RenderD3D(&CameraPos, &CameraAngle);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 	
 	smRender.Color_R = 0;
 	smRender.Color_G = 0;
@@ -3761,11 +3757,10 @@ void BubbleSort(EFFECT_ZDEPTH *list, int num)
 int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 {
 	// Setup non-texture render states
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
-	//renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+	renderDevice.SetSpecularEnabled(FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
+	//renderDevice.SetDepthTestEnabled(FALSE);
+	renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	
 	
 	int objCount = 0;
@@ -3797,7 +3792,7 @@ int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 		}
 	}
 	
-	//lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE );
+	//renderDevice.SetDepthTestEnabled(TRUE);
 	for ( int index = 0; index < MAX_EFFECTOBJECT_BUFFER; index++ )
 	{
 		if(EffectObjectBuffer[index] != NULL)
@@ -3814,8 +3809,7 @@ int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 			EffectTimeObjectBuffer[index].Draw(x, y, z, ax, ay, az);
 	}
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_LASTPIXEL, FALSE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 	return TRUE;
 }
 
@@ -11532,7 +11526,7 @@ int HoNewEffectChrMove::Main()
 				StartFlag = FALSE;
 				return FALSE;
 			}
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = float(Character->pX);
 			pos.y = float(Character->pY+Character->PatHeight);
 			pos.z = float(Character->pZ);
@@ -11551,7 +11545,7 @@ int HoNewEffectChrMove::Main()
 				return FALSE;
 			}
 			
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = float(Character->pX);
 			pos.y = float(Character->pY+Character->PatHeight);
 			pos.z = float(Character->pZ);
@@ -11569,7 +11563,7 @@ int HoNewEffectChrMove::Main()
 				return FALSE;
 			}
 			
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = float(Character->pX);
 			pos.y = float(Character->pY+Character->PatHeight);
 			pos.z = float(Character->pZ);
@@ -11587,7 +11581,7 @@ int HoNewEffectChrMove::Main()
 				StartFlag = FALSE;
 				return FALSE;
 			}
-			D3DVECTOR pos;
+			Priston::Render::Float3 pos;
 			pos.x = float(Character->pX);
 			pos.y = float(Character->pY+Character->PatHeight);
 			pos.z = float(Character->pZ);
@@ -11698,7 +11692,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, POINT3D angle, smPAT
 			OldPos.y = int(WorldY+LocalY+mWorld->_43);
 			OldPos.z = int(WorldZ+LocalZ+mWorld->_42);
 			
-			D3DVECTOR term;
+			Priston::Render::Float3 term;
 			term.x = float((DestPos.x - OldPos.x)/ fONE);
 			term.y = float((DestPos.y - OldPos.y)/ fONE);
 			term.z = float((DestPos.z - OldPos.z)/ fONE);
@@ -11760,7 +11754,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, int skillCode)
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = (DestPos.x - (WorldX+LocalX))/ fONE;
 		term.y = (DestPos.y - (WorldY+LocalY))/ fONE;
 		term.z = (DestPos.z - (WorldZ+LocalZ))/ fONE;
@@ -11780,7 +11774,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, int skillCode)
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = (DestPos.x - (WorldX+LocalX))/ fONE;
 		term.y = (DestPos.y - (WorldY+LocalY))/ fONE;
 		term.z = (DestPos.z - (WorldZ+LocalZ))/ fONE;
@@ -11849,7 +11843,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int sk
 			OldPos.y = int(WorldY+LocalY+mWorld->_43);
 			OldPos.z = int(WorldZ+LocalZ+mWorld->_42);
 			
-			D3DVECTOR term;
+			Priston::Render::Float3 term;
 			term.x = float((DestPos.x - OldPos.x)/ fONE);
 			term.y = float((DestPos.y - OldPos.y)/ fONE);
 			term.z = float((DestPos.z - OldPos.z)/ fONE);
@@ -11889,7 +11883,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int sk
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = (DestPos.x - (WorldX+LocalX))/ fONE;
 		term.y = (DestPos.y - (WorldY+LocalY))/ fONE;
 		term.z = (DestPos.z - (WorldZ+LocalZ))/ fONE;
@@ -11941,7 +11935,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int sk
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = (DestPos.x - (WorldX+LocalX))/ fONE;
 		term.y = (DestPos.y - (WorldY+LocalY))/ fONE;
 		term.z = (DestPos.z - (WorldZ+LocalZ))/ fONE;
@@ -11970,7 +11964,7 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int sk
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = (DestPos.x - (WorldX+LocalX))/ fONE;
 		term.y = (DestPos.y - (WorldY+LocalY))/ fONE;
 		term.z = (DestPos.z - (WorldZ+LocalZ))/ fONE;
@@ -12002,7 +11996,7 @@ int HoNewEffectMove::Main()
 			pos.y = int(WorldY+LocalY);
 			pos.z = int(WorldZ+LocalZ);
 
-			D3DVECTOR term;
+			Priston::Render::Float3 term;
 			term.x = float((DestPos.x - pos.x)/ fONE);
 			term.y = float((DestPos.y - pos.y)/ fONE);
 			term.z = float((DestPos.z - pos.z)/ fONE);
@@ -12033,7 +12027,7 @@ int HoNewEffectMove::Main()
 				StartFlag = false;
 			}
 			
-			D3DVECTOR velocity;
+			Priston::Render::Float3 velocity;
 			velocity.x = term.x/length;
 			velocity.y = term.y/length;
 			velocity.z = term.z/length;
@@ -12053,7 +12047,7 @@ int HoNewEffectMove::Main()
 			LocalY += Velocity.y * fONE;
 			LocalZ += Velocity.z * fONE;
 			
-			D3DVECTOR data;
+			Priston::Render::Float3 data;
 			POINT3D tempPos;
 			tempPos.x = int(WorldX+LocalX);
 			tempPos.y = int(WorldY+LocalY);
@@ -12102,7 +12096,7 @@ int HoNewEffectMove::Main()
 		pos.y = int(WorldY+LocalY);
 		pos.z = int(WorldZ+LocalZ);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DestPos.x - pos.x)/ fONE);
 		term.y = float((DestPos.y - pos.y)/ fONE);
 		term.z = float((DestPos.z - pos.z)/ fONE);
@@ -12125,7 +12119,7 @@ int HoNewEffectMove::Main()
 		}
 		else
 		{
-			D3DVECTOR velocity;
+			Priston::Render::Float3 velocity;
 			velocity.x = term.x/length;
 			velocity.y = term.y/length;
 			velocity.z = term.z/length;
@@ -12145,7 +12139,7 @@ int HoNewEffectMove::Main()
 			LocalY += Velocity.y * fONE;
 			LocalZ += Velocity.z * fONE;
 
-			D3DVECTOR data;
+			Priston::Render::Float3 data;
 			data.x = WorldX+LocalX;
 			data.y = WorldY+LocalY-fONE;
 			data.z = WorldZ+LocalZ;
@@ -12168,7 +12162,7 @@ int HoNewEffectMove::Main()
 				curPos.y = int(WorldY+LocalY+mWorld->_43);
 				curPos.z = int(WorldZ+LocalZ+mWorld->_42);
 				
-				D3DVECTOR term;
+				Priston::Render::Float3 term;
 				term.x = float((OldPos.x - curPos.x)/ fONE);
 				term.y = float((OldPos.y - curPos.y)/ fONE);
 				term.z = float((OldPos.z - curPos.z)/ fONE);
@@ -12216,7 +12210,7 @@ int HoNewEffectMove::Main()
 
 				if(PartEmitterID != -1)
 				{
-					D3DVECTOR data;
+					Priston::Render::Float3 data;
 					data.x = float(curPos.x);
 					data.y = float(curPos.y);
 					data.z = float(curPos.z);
@@ -12248,7 +12242,7 @@ int HoNewEffectMove::Main()
 		pos.y = int(WorldY+LocalY);
 		pos.z = int(WorldZ+LocalZ);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DestPos.x - pos.x)/ fONE);
 		term.y = float((DestPos.y - pos.y)/ fONE);
 		term.z = float((DestPos.z - pos.z)/ fONE);
@@ -12293,7 +12287,7 @@ int HoNewEffectMove::Main()
 		}
 		else
 		{
-			D3DVECTOR velocity;
+			Priston::Render::Float3 velocity;
 			velocity.x = term.x/length;
 			velocity.y = term.y/length;
 			velocity.z = term.z/length;
@@ -12313,7 +12307,7 @@ int HoNewEffectMove::Main()
 			LocalY += Velocity.y * fONE;
 			LocalZ += Velocity.z * fONE;
 			
-			D3DVECTOR data;
+			Priston::Render::Float3 data;
 			data.x = WorldX+LocalX;
 			data.y = WorldY+LocalY-fONE;
 			data.z = WorldZ+LocalZ;
@@ -12331,7 +12325,7 @@ int HoNewEffectMove::Main()
 		pos.y = int(WorldY+LocalY);
 		pos.z = int(WorldZ+LocalZ);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DestPos.x - pos.x)/ fONE);
 		term.y = float((DestPos.y - pos.y)/ fONE);
 		term.z = float((DestPos.z - pos.z)/ fONE);
@@ -12349,7 +12343,7 @@ int HoNewEffectMove::Main()
 			StartFlag = false;
 		}
 		
-		D3DVECTOR velocity;
+		Priston::Render::Float3 velocity;
 		velocity.x = term.x/length;
 		velocity.y = term.y/length;
 		velocity.z = term.z/length;
@@ -12370,7 +12364,7 @@ int HoNewEffectMove::Main()
 		LocalY += Velocity.y * fONE;
 		LocalZ += Velocity.z * fONE;
 		
-		D3DVECTOR data;
+		Priston::Render::Float3 data;
 		POINT3D tempPos;
 		tempPos.x = int(WorldX+LocalX);
 		tempPos.y = int(WorldY+LocalY);
@@ -12398,7 +12392,7 @@ int HoNewEffectMove::Main()
 		pos.y = int(WorldY+LocalY);
 		pos.z = int(WorldZ+LocalZ);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DestPos.x - pos.x)/ fONE);
 		term.y = float((DestPos.y - pos.y)/ fONE);
 		term.z = float((DestPos.z - pos.z)/ fONE);
@@ -12424,7 +12418,7 @@ int HoNewEffectMove::Main()
 			StartFlag = false;
 		}
 		
-		D3DVECTOR velocity;
+		Priston::Render::Float3 velocity;
 		velocity.x = term.x/length;
 		velocity.y = term.y/length;
 		velocity.z = term.z/length;
@@ -12452,7 +12446,7 @@ int HoNewEffectMove::Main()
 		LocalY += Velocity.y * fONE;
 		LocalZ += Velocity.z * fONE;
 		
-		D3DVECTOR data;
+		Priston::Render::Float3 data;
 		POINT3D tempPos;
 		tempPos.x = int(WorldX+LocalX);
 		tempPos.y = int(WorldY+LocalY);
@@ -12492,7 +12486,7 @@ int HoNewEffectMove::Main()
 		pos.y = int(WorldY+LocalY);
 		pos.z = int(WorldZ+LocalZ);
 
-		D3DVECTOR term;
+		Priston::Render::Float3 term;
 		term.x = float((DestPos.x - pos.x)/ fONE);
 		term.y = float((DestPos.y - pos.y)/ fONE);
 		term.z = float((DestPos.z - pos.z)/ fONE);
@@ -12515,7 +12509,7 @@ int HoNewEffectMove::Main()
 		}
 		else
 		{
-			D3DVECTOR velocity;
+			Priston::Render::Float3 velocity;
 			velocity.x = term.x/length;
 			velocity.y = term.y/length;
 			velocity.z = term.z/length;
@@ -12535,7 +12529,7 @@ int HoNewEffectMove::Main()
 			LocalY += Velocity.y * fONE;
 			LocalZ += Velocity.z * fONE;
 
-			D3DVECTOR data;
+			Priston::Render::Float3 data;
 			data.x = WorldX+LocalX;
 			data.y = WorldY+LocalY-fONE;
 			data.z = WorldZ+LocalZ;
@@ -12577,7 +12571,7 @@ int HoNewEffectMove::Draw(int x, int y, int z, int ax, int ay, int az)
 
 		PatObj->Frame = CurrentFrame;
 		PatObj->SetPosi(&pos, &Angle);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+		renderDevice.SetDepthWriteEnabled(FALSE);
 		POINT3D cameraPos;
 		POINT3D cameraAngle;
 		
@@ -12595,7 +12589,7 @@ int HoNewEffectMove::Draw(int x, int y, int z, int ax, int ay, int az)
 		smRender.Color_A = BlendStep;
 
 		PatObj->RenderD3D(&cameraPos, &cameraAngle);
-		renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+		renderDevice.SetDepthWriteEnabled(TRUE);
 		smRender.Color_R = 0;
 		smRender.Color_G = 0;
 		smRender.Color_B = 0;

@@ -333,7 +333,7 @@ namespace Render
 		D3D11_RASTERIZER_DESC rasterizerDesc = {};
 		rasterizerDesc.FillMode = D3D11_FILL_SOLID;
 		rasterizerDesc.CullMode = D3D11_CULL_BACK;
-		// D3D7's D3DCULL_CW removes clockwise triangles, leaving CCW faces.
+		// Back-face culling preserves the authored counter-clockwise faces.
 		rasterizerDesc.FrontCounterClockwise = TRUE;
 		rasterizerDesc.DepthClipEnable = TRUE;
 		rasterizerDesc.ScissorEnable = TRUE;
@@ -810,9 +810,6 @@ namespace Render
 			context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
 			context->RSSetState(singleSidedRasterizerState_);
 
-			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-			statistics_.pointLightsSelected += SelectBatchPointLights(
-				frameLights, nullptr, worldAnchor, &actorConstants);
 			return true;
 		};
 
@@ -867,6 +864,9 @@ namespace Render
 				const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
 				StageShaderConstants drawConstants = actorConstants;
+				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, &batch, worldAnchor, &drawConstants);
 				drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
 				ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
 				ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};

@@ -827,7 +827,7 @@ int EffectTestDrawText2()
 
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff)); 
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -848,7 +848,7 @@ int EffectTestDrawText2()
 	dsTextLineOut(hdc,300,500,strBuff,lstrlen(strBuff));
 */
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	return TRUE;
 
 }
@@ -871,36 +871,28 @@ int sinDrawTexture2(cSINEFFECT2 *pSinEffect2)
 	if(!pSinEffect2->sinFace.MatNum)return FALSE;
 	
 	// Turn on Z-buffering
-	//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, TRUE ); (문제가 생기는거 같아서 빼줬다)
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-	//renderDevice.SetRenderState( D3DRENDERSTATE_ZENABLE, D3DZB_USEW );//TRUE );
+	//renderDevice.SetDepthTestEnabled(TRUE); (문제가 생기는거 같아서 빼줬다)
+	renderDevice.SetDepthWriteEnabled(TRUE);
+	//renderDevice.SetDepthTestEnabled(true);//TRUE );
 
 
 	// null out the texture handle
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 	// turn on dithering
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+	// Priston::Render::UiSamplingMode::Linear
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_LINEAR);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFN_LINEAR);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
 	smRender.Init(); //데이터 초기화 

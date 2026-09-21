@@ -167,19 +167,19 @@ namespace
 		for(unsigned int stage = 0; stage < batch->descriptor.textureCount; ++stage)
 		{
 			batch->descriptor.textureFormState[stage] = material->TextureFormState[stage];
-			const DWORD legacyOperation = material->TextureStageState[stage]
-				? material->TextureStageState[stage] : D3DTOP_MODULATE;
+			const auto legacyOperation = Priston::Render::DecodeAssetTextureOperation(
+				material->TextureStageState[stage]);
 			switch(legacyOperation)
 			{
-			case D3DTOP_SELECTARG1: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectTexture; break;
-			case D3DTOP_SELECTARG2: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectCurrent; break;
-			case D3DTOP_MODULATE2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate2X; break;
-			case D3DTOP_MODULATE4X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate4X; break;
-			case D3DTOP_ADD: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Add; break;
-			case D3DTOP_ADDSIGNED: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned; break;
-			case D3DTOP_ADDSIGNED2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned2X; break;
-			case D3DTOP_SUBTRACT: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Subtract; break;
-			case D3DTOP_MODULATE:
+			case Priston::Render::ProjectedTextureOperation::SelectArgument1: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectTexture; break;
+			case Priston::Render::ProjectedTextureOperation::SelectArgument2: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectCurrent; break;
+			case Priston::Render::ProjectedTextureOperation::Modulate2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate2X; break;
+			case Priston::Render::ProjectedTextureOperation::Modulate4X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate4X; break;
+			case Priston::Render::ProjectedTextureOperation::Add: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Add; break;
+			case Priston::Render::ProjectedTextureOperation::AddSigned: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned; break;
+			case Priston::Render::ProjectedTextureOperation::AddSigned2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned2X; break;
+			case Priston::Render::ProjectedTextureOperation::Subtract: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Subtract; break;
+			case Priston::Render::ProjectedTextureOperation::Modulate:
 			default: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate; break;
 			}
 		}
@@ -623,8 +623,7 @@ namespace Render
 			sizeof(constants->pointLightPositionRange));
 		std::memset(constants->pointLightColor, 0,
 			sizeof(constants->pointLightColor));
-		std::memset(constants->pointLightParameters, 0,
-			sizeof(constants->pointLightParameters));
+		constants->pointLightParameters[0] = 0.0f;
 		if((!batch || !batch->hasBounds) && !worldAnchor)
 			return 0;
 
@@ -642,14 +641,22 @@ namespace Render
 		{
 			const RenderPointLight &light = frameLights.lights[lightIndex];
 			const float range = light.positionRange[3];
-			if(range <= 0.0f)
+			const float rangeSquared = range * range;
+			if(!(range > 0.0f) || !std::isfinite(rangeSquared) ||
+				!std::isfinite(1.0f / rangeSquared))
+				continue;
+			bool finite = true;
+			for(int component = 0; component < 4; ++component)
+				finite = finite && std::isfinite(light.positionRange[component]) &&
+					std::isfinite(light.color[component]);
+			if(!finite)
 				continue;
 
 			float distanceSquared = 0.0f;
 			for(int axis = 0; axis < 3; ++axis)
 			{
 				float distance = 0.0f;
-				if(worldAnchor)
+				if((!batch || !batch->hasBounds) && worldAnchor)
 					distance = worldAnchor[axis] - light.positionRange[axis];
 				else if(light.positionRange[axis] < batch->boundsMin[axis])
 					distance = batch->boundsMin[axis] - light.positionRange[axis];
@@ -658,7 +665,6 @@ namespace Render
 				distanceSquared += distance * distance;
 			}
 
-			const float rangeSquared = range * range;
 			if(distanceSquared >= rangeSquared)
 				continue;
 			const float strength = std::max(std::fabs(light.color[0]),
@@ -683,6 +689,8 @@ namespace Render
 			const RenderPointLight &light = frameLights.lights[selected[output].index];
 			std::memcpy(constants->pointLightPositionRange[output],
 				light.positionRange, sizeof(light.positionRange));
+			constants->pointLightPositionRange[output][3] =
+				1.0f / (light.positionRange[3] * light.positionRange[3]);
 			std::memcpy(constants->pointLightColor[output],
 				light.color, sizeof(light.color));
 		}

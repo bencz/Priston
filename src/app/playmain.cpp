@@ -296,8 +296,8 @@ int MatMonBroodImage[8];	//몬스터 종족 이미지
 smTRANS_COMMAND	sPartyPosion;
 DWORD			dwPartyPosionTime;
 
-DIRECTDRAWSURFACE	lpDDS_ParTradeButton[4][2];			//메뉴및 트레이드 버튼
-DIRECTDRAWSURFACE	lpDDS_ParTradeToolTip[4];			//메뉴및 트레이드 툴팁
+GameSurfaceHandle	lpDDS_ParTradeButton[4][2];			//메뉴및 트레이드 버튼
+GameSurfaceHandle	lpDDS_ParTradeToolTip[4];			//메뉴및 트레이드 툴팁
 
 
 //불꽃 애니메이션
@@ -689,7 +689,6 @@ void InitStage()
 		}
 	}
 
-	//if ( lpD3DDevice ) ReadTextures();
 
 	smRender.Color_R  = 0;
 	smRender.Color_G  = 0;
@@ -963,7 +962,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	if( MipMapModeCreate )
-		renderDevice.SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTFP_LINEAR);
 	//######################################################################################
 /*
 	smRENDFACE *lpRenderFace[2] = {0,0};
@@ -1075,7 +1073,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	if( MipMapModeCreate )
-		renderDevice.SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTFP_NONE);
 	//######################################################################################
 
 	smRender.ZWriteAuto = FALSE;
@@ -1917,23 +1914,23 @@ int InitPat3D()
 #ifdef	_NEW_PARTRADE
 
 	//파티 트레이드 집합
-	lpDDS_ParTradeButton[0][0] = LoadDibSurfaceOffscreen( "image\\party\\icon-c5_.bmp" );
-	lpDDS_ParTradeButton[0][1] = LoadDibSurfaceOffscreen( "image\\party\\icon-c5.bmp" );
+	lpDDS_ParTradeButton[0][0] = LoadImageSurface( "image\\party\\icon-c5_.bmp" );
+	lpDDS_ParTradeButton[0][1] = LoadImageSurface( "image\\party\\icon-c5.bmp" );
 
-	lpDDS_ParTradeButton[1][0] = LoadDibSurfaceOffscreen( "image\\party\\icon-c1_.bmp" );
-	lpDDS_ParTradeButton[1][1] = LoadDibSurfaceOffscreen( "image\\party\\icon-c1.bmp" );
+	lpDDS_ParTradeButton[1][0] = LoadImageSurface( "image\\party\\icon-c1_.bmp" );
+	lpDDS_ParTradeButton[1][1] = LoadImageSurface( "image\\party\\icon-c1.bmp" );
 
-	lpDDS_ParTradeButton[2][0] = LoadDibSurfaceOffscreen( "image\\party\\icon-c2_.bmp" );
-	lpDDS_ParTradeButton[2][1] = LoadDibSurfaceOffscreen( "image\\party\\icon-c2.bmp" );
+	lpDDS_ParTradeButton[2][0] = LoadImageSurface( "image\\party\\icon-c2_.bmp" );
+	lpDDS_ParTradeButton[2][1] = LoadImageSurface( "image\\party\\icon-c2.bmp" );
 
-	lpDDS_ParTradeButton[3][0] = LoadDibSurfaceOffscreen( "image\\party\\icon_clan_.bmp" );
-	lpDDS_ParTradeButton[3][1] = LoadDibSurfaceOffscreen( "image\\party\\icon_clan.bmp" );
+	lpDDS_ParTradeButton[3][0] = LoadImageSurface( "image\\party\\icon_clan_.bmp" );
+	lpDDS_ParTradeButton[3][1] = LoadImageSurface( "image\\party\\icon_clan.bmp" );
 
 
-	lpDDS_ParTradeToolTip[0] = LoadDibSurfaceOffscreen( "image\\party\\ButtonInfo-c5.bmp" );
-	lpDDS_ParTradeToolTip[1] = LoadDibSurfaceOffscreen( "image\\party\\ButtonInfo-c1.bmp" );
-	lpDDS_ParTradeToolTip[2] = LoadDibSurfaceOffscreen( "image\\party\\ButtonInfo-c0.bmp" );
-	lpDDS_ParTradeToolTip[3] = LoadDibSurfaceOffscreen( "image\\party\\ButtonInfo-c10.bmp" );
+	lpDDS_ParTradeToolTip[0] = LoadImageSurface( "image\\party\\ButtonInfo-c5.bmp" );
+	lpDDS_ParTradeToolTip[1] = LoadImageSurface( "image\\party\\ButtonInfo-c1.bmp" );
+	lpDDS_ParTradeToolTip[2] = LoadImageSurface( "image\\party\\ButtonInfo-c0.bmp" );
+	lpDDS_ParTradeToolTip[3] = LoadImageSurface( "image\\party\\ButtonInfo-c10.bmp" );
 
 
 #endif
@@ -3944,7 +3941,6 @@ int DrawPatShadow(int x, int y, int z, int ax, int ay, int az )
 //	AddDepthZ = -6;
 
 
-//   lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_EQUAL            );
 
 	cnt = 0;
 	const bool drawProjectedShadow = !renderDevice.DirectionalShadowsActive();
@@ -3966,7 +3962,6 @@ int DrawPatShadow(int x, int y, int z, int ax, int ay, int az )
 			chrOtherPlayer[cnt].DrawShadow(drawProjectedShadow);
 		}
 	}
-//    lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZFUNC,   D3DCMP_LESSEQUAL );
 //	AddDepthZ = 0;
 
 	return TRUE;
@@ -4094,11 +4089,11 @@ int BGFace[2][3] = {
 };
 
 
-DRZTEXTURE2 *hBGTexture;
-DRZTEXTURE2 *hBGTexture2;
+const smTEXTUREHANDLE* *hBGTexture;
+const smTEXTUREHANDLE* *hBGTexture2;
 smOBJ3D *smBackGround;
 
-DIRECTDRAWSURFACE *BackVideoSurface;
+GameSurfaceHandle *BackVideoSurface;
 int BackVideoFrame;
 int LastFrame ;
 
@@ -4193,7 +4188,7 @@ int DrawBG( int x, int y, int z, int ax, int ay, int az )
 	if ( StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_DUNGEON ) return TRUE;
 	if ( StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_ROOM ) return TRUE;
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, FALSE);
+	renderDevice.SetDepthTestEnabled(FALSE);
 
 	if ( smBackMesh[0].FadeShowCount>smBackMesh[1].FadeShowCount ) { 
 		smBackMesh[0].Draw( x,y,z,ax,ay,az );
@@ -4204,7 +4199,7 @@ int DrawBG( int x, int y, int z, int ax, int ay, int az )
 		smBackMesh[0].Draw( x,y,z,ax,ay,az );
 	}
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
+	renderDevice.SetDepthTestEnabled(TRUE);
 
 	return TRUE;
 }
@@ -4433,7 +4428,7 @@ int EachPlayerMain()
 	return TRUE;
 }
 
-int DrawClanMark_EachBox( DIRECTDRAWSURFACE clanMark , int x, int y)
+int DrawClanMark_EachBox( GameSurfaceHandle clanMark , int x, int y)
 {
 	RECT ddRect;
 
@@ -4444,8 +4439,7 @@ int DrawClanMark_EachBox( DIRECTDRAWSURFACE clanMark , int x, int y)
 
 	if (clanMark)
 	{
-		//renderDevice.lpDDSBack->BltFast(x, y, clanMark, &ddRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
-		renderDevice.BltFast(renderDevice.lpDDSBack, x, y, clanMark, &ddRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
+		renderDevice.CopySurfaceAt(renderDevice.backSurface, x, y, clanMark, &ddRect, true);
 	}
 
 	return TRUE;
@@ -4686,7 +4680,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 
 		// The portrait is an immediate 3D pass. Submit its background first.
 		renderDevice.FlushUi();
-		renderDevice.ClearViewport(D3DCLEAR_ZBUFFER);
+		renderDevice.ClearViewport(Priston::Render::ClearTarget::Depth);
 		renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
 			MidX+(w>>1)-4, MidY+(h>>1)-4);
 		const int portraitColorR = smRender.Color_R;
@@ -4788,7 +4782,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 					lstrcpy( chrEachPlayer.szChatMessage , chrEachMaster->szChatMessage );
 			}
 
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc , hFont );
 		    SetBkMode( hdc, TRANSPARENT );
 
@@ -4808,7 +4802,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			SetTextColor( hdc, RGB(255, 255, 180) );
 			dsTextLineOut( hdc , MidX-dist , MidY-(h>>1)+h-32 , chrEachPlayer.smCharInfo.szName , len );
 
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 
 		}
 		else
@@ -4871,7 +4865,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 					dsDrawTexImage( MatMonBroodImage[len] , MidX+(w/2)-24, MidY-(h/2)+8, 16,16, 255, 0 );
 			}
 
-			renderDevice.lpDDSBack->GetDC(&hdc);
+			renderDevice.backSurface->GetDC(&hdc);
 			SelectObject( hdc , hFont );
 		    SetBkMode( hdc, TRANSPARENT );
 
@@ -4987,7 +4981,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 #endif
 			}
 
-			renderDevice.lpDDSBack->ReleaseDC(hdc);
+			renderDevice.backSurface->ReleaseDC(hdc);
 		}
 
 		MidX = mx;

@@ -1,4 +1,4 @@
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 
 #include "core/diagnostics/Log.h"
 #include "assets/textures/ImageDecode.h"
@@ -435,15 +435,14 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 	constants.colorAdjustment[2] = static_cast<float>(smRender.Color_B);
 	constants.colorAdjustment[3] = static_cast<float>(smRender.Color_A);
 
-	const DWORD fogPacked = bridge.owner->GetRenderState(D3DRENDERSTATE_FOGCOLOR, smRender.m_dwFogColor);
+	const DWORD fogPacked = bridge.owner->FogColor(smRender.m_dwFogColor);
 	constants.fogColor[0] = static_cast<float>((fogPacked >> 16u) & 0xffu) * kByteScale;
 	constants.fogColor[1] = static_cast<float>((fogPacked >> 8u) & 0xffu) * kByteScale;
 	constants.fogColor[2] = static_cast<float>(fogPacked & 0xffu) * kByteScale;
 	constants.fogColor[3] = static_cast<float>((fogPacked >> 24u) & 0xffu) * kByteScale;
-	const bool fogEnabled = bridge.owner->GetRenderState(D3DRENDERSTATE_FOGENABLE, FALSE) != FALSE &&
-		bridge.owner->GetRenderState(D3DRENDERSTATE_FOGTABLEMODE, 0u) == D3DFOG_LINEAR;
-	const float fogStart = smRender.m_fFogStNum;
-	const float fogEnd = smRender.m_fFogEndNum;
+	const bool fogEnabled = bridge.owner->FogEnabled();
+	const float fogStart = bridge.owner->FogStart(smRender.m_fFogStNum);
+	const float fogEnd = bridge.owner->FogEnd(smRender.m_fFogEndNum);
 	constants.fogParameters[0] = fogEnabled ? 1.0f : 0.0f;
 	constants.fogParameters[1] = fogStart;
 	constants.fogParameters[2] = fogEnd > fogStart ? 1.0f / (fogEnd - fogStart) : 0.0f;
@@ -548,8 +547,7 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
         static_cast<float>(pattern->Posi.y) / static_cast<float>(fONE),
         static_cast<float>(pattern->Posi.z) / static_cast<float>(fONE)
     };
-    const bool depthWriteEnabled = bridge.owner->GetRenderState(
-        D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
+    const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
     bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
         renderTime, depthWriteEnabled, backdrop);
     return TRUE;
@@ -628,8 +626,7 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
         return FALSE;
     const auto constants = BuildSceneConstants(camera, cameraAngle, cameraMatrix);
     const auto &frameLights = CaptureFramePointLights();
-    const bool depthWriteEnabled = bridge.owner->GetRenderState(
-        D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
+    const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
     bridge.modern->DrawMesh(entry.resources, constants, frameLights,
         renderTime, depthWriteEnabled);
 
@@ -719,8 +716,7 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
         static_cast<float>(object->Posi.y) / static_cast<float>(fONE),
         static_cast<float>(object->Posi.z) / static_cast<float>(fONE)
     };
-    const bool depthWriteEnabled = bridge.owner->GetRenderState(
-        D3DRENDERSTATE_ZWRITEENABLE, TRUE) != FALSE;
+    const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
 	bridge.modern->DrawMesh(*resource, constants, frameLights, worldAnchor,
         renderTime, depthWriteEnabled);
     return TRUE;
@@ -734,7 +730,6 @@ struct GameSurface::Impl
     int height;
     std::string sourcePath;
     std::vector<unsigned char> rgba;
-    bool lost = false;
     bool locked = false;
     // Exposing CPU storage conservatively retains bitmap presentation. Linux
     // screen text otherwise goes straight to the font atlas/draw list.
@@ -863,7 +858,6 @@ bool GameSurface::Resize(int width, int height)
     impl_->height = height;
     impl_->rgba = std::move(replacement);
     impl_->cpuPixelsExposed = false;
-    impl_->lost = false;
     impl_->uploadedRevision[0] = impl_->uploadedRevision[1] = 0;
     ++impl_->revision;
     return true;
@@ -875,34 +869,23 @@ std::uint32_t GameSurface::Release()
     return 0;
 }
 
-HRESULT GameSurface::SetColorKey(DWORD, const void* colorKey)
+void GameSurface::SetColorKey(std::uint32_t low, std::uint32_t high)
 {
     impl_->colorKeyEnabled = true;
-    if(colorKey)
-    {
-        const auto* key = static_cast<const DDCOLORKEY*>(colorKey);
-        impl_->colorKeyLow = key->dwColorSpaceLowValue & 0x00ffffffu;
-        impl_->colorKeyHigh = key->dwColorSpaceHighValue & 0x00ffffffu;
-    }
-    else
-    {
-        impl_->colorKeyLow = 0;
-        impl_->colorKeyHigh = 0;
-    }
+    impl_->colorKeyLow = low & 0x00ffffffu;
+    impl_->colorKeyHigh = high & 0x00ffffffu;
     ++impl_->revision;
-    return S_OK;
 }
 
-HRESULT GameSurface::GetSurfaceDesc(DDSURFACEDESC2* description) const
+HRESULT GameSurface::ReadPixels(GameSurfacePixels* description) const
 {
     if(!description)
         return E_INVALIDARG;
     impl_->cpuPixelsExposed = true;
-    description->dwSize = sizeof(*description);
-    description->dwWidth = static_cast<DWORD>(impl_->width);
-    description->dwHeight = static_cast<DWORD>(impl_->height);
-    description->lPitch = impl_->width * 4;
-    description->lpSurface = impl_->rgba.empty() ? nullptr : impl_->rgba.data();
+    description->width = static_cast<DWORD>(impl_->width);
+    description->height = static_cast<DWORD>(impl_->height);
+    description->pitchBytes = impl_->width * 4;
+    description->pixels = impl_->rgba.empty() ? nullptr : impl_->rgba.data();
     return S_OK;
 }
 
@@ -1316,27 +1299,11 @@ HRESULT GameSurface::ReleaseDC(HDC context)
 #endif
     ++impl_->revision;
     if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && bridge.modern && bridge.drawList)
-        return Blt(nullptr, this, nullptr, 0, nullptr);
+        return CopyRectangle(nullptr, this, nullptr);
     return S_OK;
 }
 
-HRESULT GameSurface::IsLost() const
-{
-    if(impl_->lost || ((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && !bridge.modern))
-        return DDERR_SURFACELOST;
-    return S_OK;
-}
-
-HRESULT GameSurface::Restore()
-{
-    if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && !bridge.modern)
-        return DDERR_SURFACELOST;
-    impl_->lost = false;
-    impl_->uploadedRevision[0] = impl_->uploadedRevision[1] = 0;
-    return S_OK;
-}
-
-HRESULT GameSurface::Lock(RECT* rectangle, DDSURFACEDESC2* description, DWORD, void*)
+HRESULT GameSurface::MapPixels(const RECT* rectangle, GameSurfacePixels* description)
 {
     if(!description || impl_->locked || impl_->rgba.empty())
         return E_INVALIDARG;
@@ -1346,16 +1313,15 @@ HRESULT GameSurface::Lock(RECT* rectangle, DDSURFACEDESC2* description, DWORD, v
         return E_INVALIDARG;
     impl_->locked = true;
     impl_->cpuPixelsExposed = true;
-    description->dwSize = sizeof(*description);
-    description->dwWidth = static_cast<DWORD>(area.right - area.left);
-    description->dwHeight = static_cast<DWORD>(area.bottom - area.top);
-    description->lPitch = impl_->width * 4;
-    description->lpSurface = impl_->rgba.data() +
+    description->width = static_cast<DWORD>(area.right - area.left);
+    description->height = static_cast<DWORD>(area.bottom - area.top);
+    description->pitchBytes = impl_->width * 4;
+    description->pixels = impl_->rgba.data() +
         (static_cast<std::size_t>(area.top) * impl_->width + area.left) * 4u;
     return S_OK;
 }
 
-HRESULT GameSurface::Unlock(RECT*)
+HRESULT GameSurface::UnmapPixels()
 {
     if(!impl_->locked)
         return E_FAIL;
@@ -1364,43 +1330,48 @@ HRESULT GameSurface::Unlock(RECT*)
     return S_OK;
 }
 
-HRESULT GameSurface::Blt(RECT* destination, GameSurface* source, RECT* sourceRect, DWORD flags, DDBLTFX* effects)
+HRESULT GameSurface::FillRectangle(const RECT* destination, std::uint32_t fill)
 {
     RECT targetArea = destination ? *destination : FullRectangle(impl_->width, impl_->height);
     targetArea = IntersectRectangle(targetArea, impl_->width, impl_->height);
     if(!ValidRectangle(targetArea))
         return S_OK;
 
-    if(flags & DDBLT_COLORFILL)
+    const unsigned char red = static_cast<unsigned char>(fill & 0xffu);
+    const unsigned char green = static_cast<unsigned char>((fill >> 8u) & 0xffu);
+    const unsigned char blue = static_cast<unsigned char>((fill >> 16u) & 0xffu);
+    if(impl_->kind == Kind::Image || impl_->kind == Kind::Dynamic)
     {
-        const DWORD fill = effects ? effects->dwFillColor : 0;
-        const unsigned char red = static_cast<unsigned char>(fill & 0xffu);
-        const unsigned char green = static_cast<unsigned char>((fill >> 8u) & 0xffu);
-        const unsigned char blue = static_cast<unsigned char>((fill >> 16u) & 0xffu);
-        if(impl_->kind == Kind::Image || impl_->kind == Kind::Dynamic)
+        for(LONG y = targetArea.top; y < targetArea.bottom; ++y)
         {
-            for(LONG y = targetArea.top; y < targetArea.bottom; ++y)
+            for(LONG x = targetArea.left; x < targetArea.right; ++x)
             {
-                for(LONG x = targetArea.left; x < targetArea.right; ++x)
-                {
-                    unsigned char* pixel = impl_->rgba.data() +
-                        (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
-                    pixel[0] = red; pixel[1] = green; pixel[2] = blue; pixel[3] = 255;
-                }
+                unsigned char* pixel = impl_->rgba.data() +
+                    (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
+                pixel[0] = red; pixel[1] = green; pixel[2] = blue; pixel[3] = 255;
             }
-            ++impl_->revision;
         }
-        else if(bridge.drawList)
-        {
-            EnsureFrame();
-            bridge.drawList->AddRect(-1,
-                {static_cast<float>(targetArea.left), static_cast<float>(targetArea.top),
-                 static_cast<float>(targetArea.right - targetArea.left), static_cast<float>(targetArea.bottom - targetArea.top)},
-                0xff000000u | (static_cast<DWORD>(blue) << 16u) |
-                (static_cast<DWORD>(green) << 8u) | red);
-        }
-        return S_OK;
+        ++impl_->revision;
     }
+    else if(bridge.drawList)
+    {
+        EnsureFrame();
+        bridge.drawList->AddRect(-1,
+            {static_cast<float>(targetArea.left), static_cast<float>(targetArea.top),
+             static_cast<float>(targetArea.right - targetArea.left), static_cast<float>(targetArea.bottom - targetArea.top)},
+            0xff000000u | (static_cast<DWORD>(blue) << 16u) |
+            (static_cast<DWORD>(green) << 8u) | red);
+    }
+    return S_OK;
+}
+
+HRESULT GameSurface::CopyRectangle(const RECT* destination, GameSurface* source,
+    const RECT* sourceRect, bool useColorKey)
+{
+    RECT targetArea = destination ? *destination : FullRectangle(impl_->width, impl_->height);
+    targetArea = IntersectRectangle(targetArea, impl_->width, impl_->height);
+    if(!ValidRectangle(targetArea))
+        return S_OK;
 
     if(!source || source->impl_->rgba.empty())
         return E_INVALIDARG;
@@ -1415,7 +1386,7 @@ HRESULT GameSurface::Blt(RECT* destination, GameSurface* source, RECT* sourceRec
         const int destinationHeight = targetArea.bottom - targetArea.top;
         const int sourceWidth = sourceArea.right - sourceArea.left;
         const int sourceHeight = sourceArea.bottom - sourceArea.top;
-        const bool keyed = (flags & (DDBLT_KEYSRC | DDBLTFAST_SRCCOLORKEY)) != 0 && source->impl_->colorKeyEnabled;
+        const bool keyed = useColorKey && source->impl_->colorKeyEnabled;
         for(int y = 0; y < destinationHeight; ++y)
         {
             const int sourceY = sourceArea.top + y * sourceHeight / destinationHeight;
@@ -1438,9 +1409,9 @@ HRESULT GameSurface::Blt(RECT* destination, GameSurface* source, RECT* sourceRec
     }
 
     if(!bridge.modern || !bridge.drawList)
-        return DDERR_SURFACELOST;
+        return E_FAIL;
     EnsureFrame();
-    const bool keyed = (flags & (DDBLT_KEYSRC | DDBLTFAST_SRCCOLORKEY)) != 0 && source->impl_->colorKeyEnabled;
+    const bool keyed = useColorKey && source->impl_->colorKeyEnabled;
     const int variant = keyed ? 1 : 0;
     const unsigned char* uploadPixels = source->impl_->rgba.data();
     std::vector<unsigned char> keyedPixels;
@@ -1485,7 +1456,7 @@ HRESULT GameSurface::Blt(RECT* destination, GameSurface* source, RECT* sourceRec
     return S_OK;
 }
 
-HRESULT GameSurface::BltFast(DWORD x, DWORD y, GameSurface* source, RECT* sourceRect, DWORD flags)
+HRESULT GameSurface::CopyAt(int x, int y, GameSurface* source, const RECT* sourceRect, bool useColorKey)
 {
     if(!source)
         return E_INVALIDARG;
@@ -1495,15 +1466,7 @@ HRESULT GameSurface::BltFast(DWORD x, DWORD y, GameSurface* source, RECT* source
     destination.top = static_cast<LONG>(y);
     destination.right = destination.left + (area.right - area.left);
     destination.bottom = destination.top + (area.bottom - area.top);
-    DWORD bltFlags = flags;
-    if(flags & DDBLTFAST_SRCCOLORKEY)
-        bltFlags |= DDBLT_KEYSRC;
-    return Blt(&destination, source, sourceRect, bltFlags, nullptr);
-}
-
-HRESULT GameSurface::Flip(GameSurface*, DWORD)
-{
-    return renderDevice.Flip() ? S_OK : E_FAIL;
+    return CopyRectangle(&destination, source, sourceRect, useColorKey);
 }
 
 GameSurface::Kind GameSurface::SurfaceKind() const { return impl_->kind; }
@@ -1513,116 +1476,55 @@ const char* GameSurface::SourcePath() const { return impl_->sourcePath.c_str(); 
 
 namespace
 {
-struct ProjectedCompatibilityState
+struct ProjectedDrawState
 {
-	Priston::Render::ProjectedPrimitiveState primitive;
-	Priston::Render::UiBlendMode blendMode = Priston::Render::UiBlendMode::Alpha;
-	DWORD sourceBlend = D3DBLEND_SRCALPHA;
-	DWORD destinationBlend = D3DBLEND_INVSRCALPHA;
-	bool alphaBlendEnabled = false;
-	bool depthTestEnabled = true;
-	bool depthWriteEnabled = true;
-	bool alphaTestEnabled = false;
-	float alphaReference = 0.0f;
-	bool specularEnabled = false;
-	bool fogEnabled = false;
-	bool linearFog = false;
-	bool hasFogStart = false;
-	bool hasFogEnd = false;
-	bool hasFogColor = false;
-	float fogStart = 0.0f;
-	float fogEnd = 0.0f;
-	std::uint32_t fogColor = 0;
-	Priston::Render::UiAddressMode defaultAddress = Priston::Render::UiAddressMode::Wrap;
-	Priston::Render::UiAddressMode combinedAddress[Priston::Render::kMaxMaterialTextureStages] = {};
-	bool hasCombinedAddress[Priston::Render::kMaxMaterialTextureStages] = {};
-	bool hasAddressU[Priston::Render::kMaxMaterialTextureStages] = {};
-	bool hasAddressV[Priston::Render::kMaxMaterialTextureStages] = {};
-	bool minFilterLinear[Priston::Render::kMaxMaterialTextureStages] = {};
-	bool magFilterLinear[Priston::Render::kMaxMaterialTextureStages] = {};
-	std::uint32_t textureCoordinate[Priston::Render::kMaxMaterialTextureStages] = {};
+    Priston::Render::ProjectedPrimitiveState primitive;
+    Priston::Render::UiBlendMode blendMode = Priston::Render::UiBlendMode::Alpha;
+    Priston::Render::BlendFactor sourceBlend = Priston::Render::BlendFactor::SourceAlpha;
+    Priston::Render::BlendFactor destinationBlend = Priston::Render::BlendFactor::InverseSourceAlpha;
+    bool alphaBlendEnabled = false;
+    bool depthTestEnabled = true;
+    bool depthWriteEnabled = true;
+    bool alphaTestEnabled = false;
+    float alphaReference = 0.0f;
+    bool specularEnabled = false;
+    bool fogEnabled = false;
+    bool hasFogStart = false;
+    bool hasFogEnd = false;
+    bool hasFogColor = false;
+    float fogStart = 0.0f;
+    float fogEnd = 0.0f;
+    std::uint32_t fogColor = 0; // ARGB at the game boundary.
+    bool minFilterLinear[Priston::Render::kMaxMaterialTextureStages] = {};
+    bool magFilterLinear[Priston::Render::kMaxMaterialTextureStages] = {};
+    unsigned textureCoordinate[Priston::Render::kMaxMaterialTextureStages] = {};
 
-	ProjectedCompatibilityState()
-	{
-		for(unsigned int stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
-		{
-			textureCoordinate[stage] = stage;
-			combinedAddress[stage] = Priston::Render::UiAddressMode::Wrap;
-		}
-		primitive.textureStages[0].enabled = true;
-		primitive.textureStages[0].colorOperation =
-			Priston::Render::ProjectedTextureOperation::Modulate;
-		primitive.textureStages[0].alphaOperation =
-			Priston::Render::ProjectedTextureOperation::Modulate;
-	}
+    ProjectedDrawState()
+    {
+        for(unsigned stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
+            textureCoordinate[stage] = stage;
+        primitive.textureStages[0].enabled = true;
+        primitive.textureStages[0].colorOperation = Priston::Render::ProjectedTextureOperation::Modulate;
+        primitive.textureStages[0].alphaOperation = Priston::Render::ProjectedTextureOperation::Modulate;
+    }
 };
 
-Priston::Render::UiAddressMode TranslateAddressMode(DWORD value)
+void RefreshBlendMode(ProjectedDrawState& state)
 {
-	switch(value)
-	{
-	case D3DTADDRESS_MIRROR: return Priston::Render::UiAddressMode::Mirror;
-	case D3DTADDRESS_CLAMP: return Priston::Render::UiAddressMode::Clamp;
-	case D3DTADDRESS_WRAP:
-	default: return Priston::Render::UiAddressMode::Wrap;
-	}
-}
-
-Priston::Render::ProjectedTextureOperation TranslateTextureOperation(DWORD value)
-{
-	using Operation = Priston::Render::ProjectedTextureOperation;
-	switch(value)
-	{
-	case D3DTOP_DISABLE: return Operation::Disable;
-	case D3DTOP_SELECTARG1: return Operation::SelectArgument1;
-	case D3DTOP_SELECTARG2: return Operation::SelectArgument2;
-	case D3DTOP_MODULATE2X: return Operation::Modulate2X;
-	case D3DTOP_MODULATE4X: return Operation::Modulate4X;
-	case D3DTOP_ADD: return Operation::Add;
-	case D3DTOP_ADDSIGNED: return Operation::AddSigned;
-	case D3DTOP_ADDSIGNED2X: return Operation::AddSigned2X;
-	case D3DTOP_SUBTRACT: return Operation::Subtract;
-	case D3DTOP_MODULATE:
-	default: return Operation::Modulate;
-	}
-}
-
-Priston::Render::ProjectedTextureArgument TranslateTextureArgument(DWORD value)
-{
-	using Source = Priston::Render::ProjectedTextureArgumentSource;
-	Priston::Render::ProjectedTextureArgument result;
-	switch(value & 0x0fu)
-	{
-	case D3DTA_DIFFUSE: result.source = Source::Diffuse; break;
-	case D3DTA_TEXTURE: result.source = Source::Texture; break;
-	case D3DTA_TFACTOR: result.source = Source::TextureFactor; break;
-	case D3DTA_CURRENT:
-	default: result.source = Source::Current; break;
-	}
-	result.complement = (value & D3DTA_COMPLEMENT) != 0;
-	result.alphaReplicate = (value & D3DTA_ALPHAREPLICATE) != 0;
-	return result;
-}
-
-void RefreshBlendMode(ProjectedCompatibilityState &state)
-{
-	if(state.sourceBlend == D3DBLEND_SRCCOLOR &&
-		state.destinationBlend == D3DBLEND_INVSRCCOLOR)
-		state.blendMode = Priston::Render::UiBlendMode::Color;
-	else if(state.sourceBlend == D3DBLEND_ZERO &&
-		state.destinationBlend == D3DBLEND_SRCCOLOR)
-		state.blendMode = Priston::Render::UiBlendMode::Shadow;
-	else if(state.sourceBlend == D3DBLEND_SRCALPHA &&
-		state.destinationBlend == D3DBLEND_ONE)
-		state.blendMode = Priston::Render::UiBlendMode::Lamp;
-	else if(state.sourceBlend == D3DBLEND_SRCCOLOR &&
-		state.destinationBlend == D3DBLEND_ONE)
-		state.blendMode = Priston::Render::UiBlendMode::AddColor;
-	else if(state.sourceBlend == D3DBLEND_ZERO &&
-		state.destinationBlend == D3DBLEND_INVSRCCOLOR)
-		state.blendMode = Priston::Render::UiBlendMode::InverseShadow;
-	else
-		state.blendMode = Priston::Render::UiBlendMode::Alpha;
+    using Factor = Priston::Render::BlendFactor;
+    using Mode = Priston::Render::UiBlendMode;
+    if(state.sourceBlend == Factor::SourceColor && state.destinationBlend == Factor::InverseSourceColor)
+        state.blendMode = Mode::Color;
+    else if(state.sourceBlend == Factor::Zero && state.destinationBlend == Factor::SourceColor)
+        state.blendMode = Mode::Shadow;
+    else if(state.sourceBlend == Factor::SourceAlpha && state.destinationBlend == Factor::One)
+        state.blendMode = Mode::Lamp;
+    else if(state.sourceBlend == Factor::SourceColor && state.destinationBlend == Factor::One)
+        state.blendMode = Mode::AddColor;
+    else if(state.sourceBlend == Factor::Zero && state.destinationBlend == Factor::InverseSourceColor)
+        state.blendMode = Mode::InverseShadow;
+    else
+        state.blendMode = Mode::Alpha;
 }
 
 void StoreArgb(float output[4], DWORD value)
@@ -1634,19 +1536,6 @@ void StoreArgb(float output[4], DWORD value)
 	output[3] = static_cast<float>((value >> 24u) & 0xffu) * scale;
 }
 
-bool DecodeFloatState(DWORD bits, float *output)
-{
-	if(!output)
-		return false;
-	float value = 0.0f;
-	static_assert(sizeof(value) == sizeof(bits),
-		"Legacy floating-point render state must retain its 32-bit representation");
-	std::memcpy(&value, &bits, sizeof(value));
-	if(!std::isfinite(value))
-		return false;
-	*output = value;
-	return true;
-}
 }
 
 struct RenderDevice::Impl
@@ -1663,15 +1552,12 @@ struct RenderDevice::Impl
     int height = 0;
     DWORD flipCount = 0;
     const smTEXTUREHANDLE* textures[Priston::Render::kMaxMaterialTextureStages] = {};
-    D3DMATRIX projection{};
-    std::unordered_map<DWORD, DWORD> renderStates;
-	ProjectedCompatibilityState projectedState;
+	ProjectedDrawState projectedState;
 };
 
 RenderDevice renderDevice;
-RenderDevice* lpD3DDevice = &renderDevice;
-DIRECTDRAWSURFACE lpDDSPrimary = nullptr;
-DIRECTDRAWSURFACE lpDDSBack = nullptr;
+GameSurfaceHandle primarySurface = nullptr;
+GameSurfaceHandle backSurface = nullptr;
 
 namespace
 {
@@ -1687,17 +1573,17 @@ RenderDevice::RenderDevice() : impl_(new Impl) {}
 
 RenderDevice::~RenderDevice()
 {
-    ReleaseD3D();
+    Shutdown();
     delete impl_;
 }
 
-BOOL RenderDevice::CreateD3D()
+BOOL RenderDevice::Create()
 {
     impl_->created = true;
     return TRUE;
 }
 
-void RenderDevice::ReleaseD3D()
+void RenderDevice::Shutdown()
 {
     if(impl_->frameActive && impl_->initialized)
     {
@@ -1720,11 +1606,11 @@ void RenderDevice::ReleaseD3D()
     bridge.modern = nullptr;
     bridge.drawList = nullptr;
     bridge.owner = nullptr;
-    delete lpDDSBack;
-    delete lpDDSPrimary;
-    lpDDSBack = lpDDSPrimary = nullptr;
-    this->lpDDSBack = this->lpDDSPrimary = nullptr;
-    ::lpDDSBack = ::lpDDSPrimary = nullptr;
+    delete backSurface;
+    delete primarySurface;
+    backSurface = primarySurface = nullptr;
+    this->backSurface = this->primarySurface = nullptr;
+    ::backSurface = ::primarySurface = nullptr;
 }
 
 BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD)
@@ -1734,7 +1620,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
        height > static_cast<DWORD>(std::numeric_limits<int>::max()))
         return FALSE;
     if(impl_->initialized)
-        ReleaseD3D();
+        Shutdown();
     impl_->created = true;
     impl_->width = static_cast<int>(width);
     impl_->height = static_cast<int>(height);
@@ -1743,10 +1629,10 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
         Priston::Presentation::CurrentPresentationSettings().UsesVsync()))
         return FALSE;
     impl_->initialized = true;
-    this->lpDDSPrimary = new GameSurface(GameSurface::Kind::Primary, impl_->width, impl_->height);
-    this->lpDDSBack = new GameSurface(GameSurface::Kind::BackBuffer, impl_->width, impl_->height);
-    ::lpDDSPrimary = this->lpDDSPrimary;
-    ::lpDDSBack = this->lpDDSBack;
+    this->primarySurface = new GameSurface(GameSurface::Kind::Primary, impl_->width, impl_->height);
+    this->backSurface = new GameSurface(GameSurface::Kind::BackBuffer, impl_->width, impl_->height);
+    ::primarySurface = this->primarySurface;
+    ::backSurface = this->backSurface;
     bridge.modern = &impl_->modern;
     bridge.drawList = &impl_->legacyUi;
     bridge.owner = this;
@@ -1773,7 +1659,7 @@ BOOL RenderDevice::Resize(DWORD width, DWORD height)
     const int newHeight = static_cast<int>(height);
     if(newWidth == impl_->width && newHeight == impl_->height)
         return TRUE;
-    if(!lpDDSPrimary || !lpDDSBack)
+    if(!primarySurface || !backSurface)
         return FALSE;
 
     if(impl_->frameActive)
@@ -1787,17 +1673,17 @@ BOOL RenderDevice::Resize(DWORD width, DWORD height)
 
     const int oldWidth = impl_->width;
     const int oldHeight = impl_->height;
-    if(!lpDDSPrimary->Resize(newWidth, newHeight))
+    if(!primarySurface->Resize(newWidth, newHeight))
         return FALSE;
-    if(!lpDDSBack->Resize(newWidth, newHeight))
+    if(!backSurface->Resize(newWidth, newHeight))
     {
-        lpDDSPrimary->Resize(oldWidth, oldHeight);
+        primarySurface->Resize(oldWidth, oldHeight);
         return FALSE;
     }
     if(!impl_->modern.Resize(newWidth, newHeight))
     {
-        lpDDSBack->Resize(oldWidth, oldHeight);
-        lpDDSPrimary->Resize(oldWidth, oldHeight);
+        backSurface->Resize(oldWidth, oldHeight);
+        primarySurface->Resize(oldWidth, oldHeight);
         return FALSE;
     }
 
@@ -1809,30 +1695,8 @@ BOOL RenderDevice::Resize(DWORD width, DWORD height)
 
 void RenderDevice::InitRender()
 {
-	impl_->renderStates.clear();
-	impl_->projectedState = ProjectedCompatibilityState{};
-	SetRenderState(D3DRENDERSTATE_ZENABLE, TRUE);
-	SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
-	SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
-	SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	SetRenderState(D3DRENDERSTATE_TEXTUREFACTOR, 0xffffffffu);
-	for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
-	{
-		impl_->textures[stage] = nullptr;
-		SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, stage);
-		SetTextureStageState(stage, D3DTSS_COLOROP,
-			stage == 0 ? D3DTOP_MODULATE : D3DTOP_DISABLE);
-		SetTextureStageState(stage, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-		SetTextureStageState(stage, D3DTSS_COLORARG2, D3DTA_CURRENT);
-		SetTextureStageState(stage, D3DTSS_ALPHAOP,
-			stage == 0 ? D3DTOP_MODULATE : D3DTOP_DISABLE);
-		SetTextureStageState(stage, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-		SetTextureStageState(stage, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-		SetTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
-		SetTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
-		SetTextureStageState(stage, D3DTSS_MINFILTER, D3DTFN_POINT);
-		SetTextureStageState(stage, D3DTSS_MAGFILTER, D3DTFG_POINT);
-	}
+    impl_->projectedState = ProjectedDrawState{};
+    std::fill(std::begin(impl_->textures), std::end(impl_->textures), nullptr);
 }
 
 int RenderDevice::Flip()
@@ -1859,150 +1723,170 @@ int RenderDevice::Flip()
 DWORD RenderDevice::GetFlipCount() const { return impl_->flipCount; }
 BOOL RenderDevice::IsDevice() const { return impl_->initialized ? TRUE : FALSE; }
 
-void RenderDevice::SetRenderState(D3DRENDERSTATETYPE state, DWORD value)
+void RenderDevice::SetSourceBlend(Priston::Render::BlendFactor factor)
 {
-    impl_->renderStates[state] = value;
-	ProjectedCompatibilityState &projected = impl_->projectedState;
-	switch(state)
-	{
-	case D3DRENDERSTATE_ZENABLE:
-		projected.depthTestEnabled = value != FALSE;
-		break;
-	case D3DRENDERSTATE_ZWRITEENABLE:
-		projected.depthWriteEnabled = value != FALSE;
-		break;
-	case D3DRENDERSTATE_ALPHATESTENABLE:
-		projected.alphaTestEnabled = value != FALSE;
-		break;
-	case D3DRENDERSTATE_ALPHAREF:
-		projected.alphaReference = static_cast<float>(value & 0xffu) / 255.0f;
-		break;
-	case D3DRENDERSTATE_ALPHABLENDENABLE:
-		projected.alphaBlendEnabled = value != FALSE;
-		break;
-	case D3DRENDERSTATE_SRCBLEND:
-		projected.sourceBlend = value;
-		RefreshBlendMode(projected);
-		break;
-	case D3DRENDERSTATE_DESTBLEND:
-		projected.destinationBlend = value;
-		RefreshBlendMode(projected);
-		break;
-	case D3DRENDERSTATE_CULLMODE:
-		projected.primitive.cullMode = value == D3DCULL_NONE
-			? Priston::Render::CullMode::None : Priston::Render::CullMode::Back;
-		break;
-	case D3DRENDERSTATE_SPECULARENABLE:
-		projected.specularEnabled = value != FALSE;
-		break;
-	case D3DRENDERSTATE_FOGENABLE:
-		projected.fogEnabled = value != FALSE;
-		break;
-	case D3DRENDERSTATE_FOGTABLEMODE:
-		projected.linearFog = value == D3DFOG_LINEAR;
-		break;
-	case D3DRENDERSTATE_FOGTABLESTART:
-		projected.hasFogStart = DecodeFloatState(value, &projected.fogStart);
-		break;
-	case D3DRENDERSTATE_FOGTABLEEND:
-		projected.hasFogEnd = DecodeFloatState(value, &projected.fogEnd);
-		break;
-	case D3DRENDERSTATE_FOGCOLOR:
-		projected.hasFogColor = true;
-		projected.fogColor = ArgbToRgba(value);
-		break;
-	case D3DRENDERSTATE_TEXTUREFACTOR:
-		StoreArgb(projected.primitive.textureFactor, value);
-		break;
-	case D3DRENDERSTATE_TEXTUREADDRESS:
-		projected.defaultAddress = TranslateAddressMode(value);
-		for(unsigned int stageIndex = 0;
-			stageIndex < Priston::Render::kMaxMaterialTextureStages; ++stageIndex)
-		{
-			Priston::Render::ProjectedTextureStage &textureStage =
-				projected.primitive.textureStages[stageIndex];
-			if(!projected.hasAddressU[stageIndex] &&
-				!projected.hasCombinedAddress[stageIndex])
-				textureStage.addressU = projected.defaultAddress;
-			if(!projected.hasAddressV[stageIndex] &&
-				!projected.hasCombinedAddress[stageIndex])
-				textureStage.addressV = projected.defaultAddress;
-		}
-		break;
-	default:
-		break;
-	}
+    impl_->projectedState.sourceBlend = factor;
+    RefreshBlendMode(impl_->projectedState);
 }
 
-DWORD RenderDevice::GetRenderState(D3DRENDERSTATETYPE state, DWORD fallback) const
+void RenderDevice::SetDestinationBlend(Priston::Render::BlendFactor factor)
 {
-	const auto found = impl_->renderStates.find(state);
-	return found != impl_->renderStates.end() ? found->second : fallback;
+    impl_->projectedState.destinationBlend = factor;
+    RefreshBlendMode(impl_->projectedState);
 }
 
-void RenderDevice::SetTextureStageState(DWORD stage, D3DTEXTURESTAGESTATETYPE state, DWORD value)
+void RenderDevice::SetAlphaReference(std::uint32_t reference)
 {
-	if(stage >= Priston::Render::kMaxMaterialTextureStages)
-		return;
-	ProjectedCompatibilityState &projected = impl_->projectedState;
-	Priston::Render::ProjectedTextureStage &textureStage = projected.primitive.textureStages[stage];
-	switch(state)
-	{
-	case D3DTSS_COLOROP:
-		textureStage.colorOperation = TranslateTextureOperation(value);
-		textureStage.enabled = textureStage.colorOperation !=
-			Priston::Render::ProjectedTextureOperation::Disable;
-		break;
-	case D3DTSS_COLORARG1:
-		textureStage.colorArgument1 = TranslateTextureArgument(value);
-		break;
-	case D3DTSS_COLORARG2:
-		textureStage.colorArgument2 = TranslateTextureArgument(value);
-		break;
-	case D3DTSS_ALPHAOP:
-		textureStage.alphaOperation = TranslateTextureOperation(value);
-		break;
-	case D3DTSS_ALPHAARG1:
-		textureStage.alphaArgument1 = TranslateTextureArgument(value);
-		break;
-	case D3DTSS_ALPHAARG2:
-		textureStage.alphaArgument2 = TranslateTextureArgument(value);
-		break;
-	case D3DTSS_TEXCOORDINDEX:
-		projected.textureCoordinate[stage] = value & 0xffffu;
-		break;
-	case D3DTSS_ADDRESS:
-		projected.hasCombinedAddress[stage] = true;
-		projected.combinedAddress[stage] = TranslateAddressMode(value);
-		if(!projected.hasAddressU[stage])
-			textureStage.addressU = projected.combinedAddress[stage];
-		if(!projected.hasAddressV[stage])
-			textureStage.addressV = projected.combinedAddress[stage];
-		break;
-	case D3DTSS_ADDRESSU:
-		projected.hasAddressU[stage] = true;
-		textureStage.addressU = TranslateAddressMode(value);
-		break;
-	case D3DTSS_ADDRESSV:
-		projected.hasAddressV[stage] = true;
-		textureStage.addressV = TranslateAddressMode(value);
-		break;
-	case D3DTSS_MINFILTER:
-		projected.minFilterLinear[stage] = value == D3DTFN_LINEAR;
-		textureStage.sampling = projected.minFilterLinear[stage] || projected.magFilterLinear[stage]
-			? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
-		break;
-	case D3DTSS_MAGFILTER:
-		projected.magFilterLinear[stage] = value == D3DTFG_LINEAR;
-		textureStage.sampling = projected.minFilterLinear[stage] || projected.magFilterLinear[stage]
-			? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
-		break;
-	default:
-		break;
-	}
+    impl_->projectedState.alphaReference = static_cast<float>(std::min(reference, 255u)) / 255.0f;
 }
 
-HRESULT RenderDevice::SetTexture(DWORD sampler, DRZTEXTURE2 texture)
+void RenderDevice::SetCullMode(Priston::Render::CullMode mode)
+{
+    impl_->projectedState.primitive.cullMode = mode;
+}
+
+void RenderDevice::SetTextureFactor(std::uint32_t argb)
+{
+    StoreArgb(impl_->projectedState.primitive.textureFactor, argb);
+}
+
+void RenderDevice::SetFogColor(std::uint32_t argb)
+{
+    impl_->projectedState.fogColor = argb;
+    impl_->projectedState.hasFogColor = true;
+}
+
+std::uint32_t RenderDevice::FogColor(std::uint32_t fallback) const
+{
+    return impl_->projectedState.hasFogColor ? impl_->projectedState.fogColor : fallback;
+}
+
+void RenderDevice::SetDepthTestEnabled(bool enabled) { impl_->projectedState.depthTestEnabled = enabled; }
+void RenderDevice::SetDepthWriteEnabled(bool enabled) { impl_->projectedState.depthWriteEnabled = enabled; }
+void RenderDevice::SetAlphaTestEnabled(bool enabled) { impl_->projectedState.alphaTestEnabled = enabled; }
+void RenderDevice::SetBlendEnabled(bool enabled) { impl_->projectedState.alphaBlendEnabled = enabled; }
+void RenderDevice::SetSpecularEnabled(bool enabled) { impl_->projectedState.specularEnabled = enabled; }
+void RenderDevice::SetFogEnabled(bool enabled) { impl_->projectedState.fogEnabled = enabled; }
+
+bool RenderDevice::DepthWriteEnabled() const { return impl_->projectedState.depthWriteEnabled; }
+bool RenderDevice::FogEnabled() const { return impl_->projectedState.fogEnabled; }
+
+void RenderDevice::SetFogStart(float distance)
+{
+    impl_->projectedState.hasFogStart = std::isfinite(distance);
+    if(impl_->projectedState.hasFogStart)
+        impl_->projectedState.fogStart = distance;
+}
+
+float RenderDevice::FogStart(float fallback) const
+{
+    return impl_->projectedState.hasFogStart ? impl_->projectedState.fogStart : fallback;
+}
+
+void RenderDevice::SetFogEnd(float distance)
+{
+    impl_->projectedState.hasFogEnd = std::isfinite(distance);
+    if(impl_->projectedState.hasFogEnd)
+        impl_->projectedState.fogEnd = distance;
+}
+
+float RenderDevice::FogEnd(float fallback) const
+{
+    return impl_->projectedState.hasFogEnd ? impl_->projectedState.fogEnd : fallback;
+}
+
+void RenderDevice::SetDefaultTextureAddress(Priston::Render::UiAddressMode mode)
+{
+    for(unsigned stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
+        SetTextureAddress(stage, mode);
+}
+
+void RenderDevice::SetTextureCoordinate(unsigned stage, unsigned coordinate)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.textureCoordinate[stage] = coordinate;
+}
+
+void RenderDevice::SetTextureAddress(unsigned stage, Priston::Render::UiAddressMode mode)
+{
+    SetTextureAddressU(stage, mode);
+    SetTextureAddressV(stage, mode);
+}
+
+void RenderDevice::SetTextureAddressU(unsigned stage, Priston::Render::UiAddressMode mode)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.primitive.textureStages[stage].addressU = mode;
+}
+
+void RenderDevice::SetTextureAddressV(unsigned stage, Priston::Render::UiAddressMode mode)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.primitive.textureStages[stage].addressV = mode;
+}
+
+void RenderDevice::SetColorOperation(unsigned stage, Priston::Render::ProjectedTextureOperation operation)
+{
+    if(stage >= Priston::Render::kMaxMaterialTextureStages)
+        return;
+    auto& target = impl_->projectedState.primitive.textureStages[stage];
+    target.colorOperation = operation;
+    target.enabled = operation != Priston::Render::ProjectedTextureOperation::Disable;
+}
+
+void RenderDevice::SetColorArgument1(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.primitive.textureStages[stage].colorArgument1 = argument;
+}
+
+void RenderDevice::SetColorArgument2(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.primitive.textureStages[stage].colorArgument2 = argument;
+}
+
+void RenderDevice::SetAlphaOperation(unsigned stage, Priston::Render::ProjectedTextureOperation operation)
+{
+    if(stage >= Priston::Render::kMaxMaterialTextureStages)
+        return;
+    auto& target = impl_->projectedState.primitive.textureStages[stage];
+    target.alphaOperation = operation;
+}
+
+void RenderDevice::SetAlphaArgument1(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.primitive.textureStages[stage].alphaArgument1 = argument;
+}
+
+void RenderDevice::SetAlphaArgument2(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
+{
+    if(stage < Priston::Render::kMaxMaterialTextureStages)
+        impl_->projectedState.primitive.textureStages[stage].alphaArgument2 = argument;
+}
+
+void RenderDevice::SetTextureMinFilter(unsigned stage, Priston::Render::UiSamplingMode mode)
+{
+    if(stage >= Priston::Render::kMaxMaterialTextureStages)
+        return;
+    auto& state = impl_->projectedState;
+    state.minFilterLinear[stage] = mode == Priston::Render::UiSamplingMode::Linear;
+    state.primitive.textureStages[stage].sampling = state.minFilterLinear[stage] || state.magFilterLinear[stage]
+        ? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
+}
+
+void RenderDevice::SetTextureMagFilter(unsigned stage, Priston::Render::UiSamplingMode mode)
+{
+    if(stage >= Priston::Render::kMaxMaterialTextureStages)
+        return;
+    auto& state = impl_->projectedState;
+    state.magFilterLinear[stage] = mode == Priston::Render::UiSamplingMode::Linear;
+    state.primitive.textureStages[stage].sampling = state.minFilterLinear[stage] || state.magFilterLinear[stage]
+        ? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
+}
+
+HRESULT RenderDevice::SetTexture(unsigned sampler, const smTEXTUREHANDLE* texture)
 {
     if(sampler >= Priston::Render::kMaxMaterialTextureStages)
         return E_INVALIDARG;
@@ -2010,14 +1894,20 @@ HRESULT RenderDevice::SetTexture(DWORD sampler, DRZTEXTURE2 texture)
     return S_OK;
 }
 
-HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexFormat,
-    const void* vertices, DWORD vertexCount, DWORD)
+HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitive,
+    Priston::Render::ProjectedVertexLayout layout, const void* vertices,
+    std::size_t vertexCount, std::size_t byteLength)
 {
-    if(!impl_->initialized || !vertices || vertexCount < 3 ||
-       (vertexFormat & D3DFVF_XYZRHW) == 0)
+    std::size_t triangleVertexCount = 0;
+    if(!impl_->initialized || !Priston::Render::ValidateProjectedInput(primitive,
+        layout, vertices, vertexCount, byteLength, &triangleVertexCount))
+        return E_INVALIDARG;
+    if(triangleVertexCount > std::vector<Priston::Render::ProjectedPrimitiveVertex>().max_size())
         return E_INVALIDARG;
     BeginScene();
-	const ProjectedCompatibilityState &compatibility = impl_->projectedState;
+	if(!impl_->frameActive)
+		return E_FAIL;
+	const ProjectedDrawState &compatibility = impl_->projectedState;
 	const auto operationUsesArgument = [](Priston::Render::ProjectedTextureOperation operation, bool first)
 	{
 		using Operation = Priston::Render::ProjectedTextureOperation;
@@ -2092,37 +1982,24 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
 		}
 	}
 
-    // D3D7's pre-transformed FVF is a packed byte contract. In particular, the
-    // smLib3d renderer sends between zero and eight texture-coordinate pairs, so
-    // treating every input as a one-texture D3DTLVERTEX changes the stride and
-    // reads the next vertex from the middle of the current one.
-    const bool hasDiffuse = (vertexFormat & D3DFVF_DIFFUSE) != 0;
-    const bool hasSpecular = (vertexFormat & D3DFVF_SPECULAR) != 0;
-    const DWORD textureCoordinateCount =
-        (vertexFormat & D3DFVF_TEXCOUNT_MASK) >> 8u;
-    if(textureCoordinateCount > 8)
-        return E_INVALIDARG;
-
-    std::size_t vertexStride = sizeof(float) * 4;
-    if(hasDiffuse)
-        vertexStride += sizeof(DWORD);
-    if(hasSpecular)
-        vertexStride += sizeof(DWORD);
-    vertexStride += static_cast<std::size_t>(textureCoordinateCount) * sizeof(float) * 2;
+    const bool hasDiffuse = layout.diffuse;
+    const bool hasSpecular = layout.specular;
+    const unsigned textureCoordinateCount = layout.textureCoordinateCount;
+    const std::size_t vertexStride = layout.Stride();
 
     const auto* source = static_cast<const std::uint8_t*>(vertices);
 	const bool specularEnabled = hasSpecular && compatibility.specularEnabled;
-	const bool fogEnabled = compatibility.fogEnabled && compatibility.linearFog;
+	const bool fogEnabled = compatibility.fogEnabled;
 	const float fogStart = compatibility.hasFogStart
 		? compatibility.fogStart : smRender.m_fFogStNum;
 	const float fogEnd = compatibility.hasFogEnd
 		? compatibility.fogEnd : smRender.m_fFogEndNum;
 	const unsigned int fogColor = compatibility.hasFogColor
-		? compatibility.fogColor : ArgbToRgba(smRender.m_dwFogColor);
+		? ArgbToRgba(compatibility.fogColor) : ArgbToRgba(smRender.m_dwFogColor);
 
     std::vector<Priston::Render::ProjectedPrimitiveVertex> triangles;
-	triangles.reserve(vertexCount);
-    auto append = [&](DWORD index) {
+	triangles.reserve(triangleVertexCount);
+    auto append = [&](std::size_t index) {
         const std::uint8_t* input = source + static_cast<std::size_t>(index) * vertexStride;
         float position[4] = {};
         std::memcpy(position, input, sizeof(position));
@@ -2180,22 +2057,22 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
     };
     switch(primitive)
     {
-    case D3DPT_TRIANGLELIST:
-        for(DWORD index = 0; index + 2 < vertexCount; index += 3)
+    case Priston::Render::PrimitiveTopology::TriangleList:
+        for(std::size_t index = 0; index + 2 < vertexCount; index += 3)
         {
             append(index); append(index + 1); append(index + 2);
         }
         break;
-    case D3DPT_TRIANGLESTRIP:
-        for(DWORD index = 2; index < vertexCount; ++index)
+    case Priston::Render::PrimitiveTopology::TriangleStrip:
+        for(std::size_t index = 2; index < vertexCount; ++index)
         {
             if(index & 1u) { append(index - 1); append(index - 2); }
             else { append(index - 2); append(index - 1); }
             append(index);
         }
         break;
-    case D3DPT_TRIANGLEFAN:
-        for(DWORD index = 2; index < vertexCount; ++index)
+    case Priston::Render::PrimitiveTopology::TriangleFan:
+        for(std::size_t index = 2; index < vertexCount; ++index)
         {
             append(0); append(index - 1); append(index);
         }
@@ -2243,31 +2120,24 @@ HRESULT RenderDevice::DrawPrimitive(D3DPRIMITIVETYPE primitive, DWORD vertexForm
     return S_OK;
 }
 
-HRESULT RenderDevice::SetTransform(D3DTRANSFORMSTATETYPE type, const D3DMATRIX* matrix)
+
+HRESULT RenderDevice::CopySurface(GameSurface* target, const RECT* destination,
+    GameSurface* source, const RECT* sourceRect, bool useColorKey)
 {
-    if(type != D3DTRANSFORMSTATE_PROJECTION || !matrix)
-        return E_INVALIDARG;
-    impl_->projection = *matrix;
-    return S_OK;
+    return target ? target->CopyRectangle(destination, source, sourceRect, useColorKey) : E_INVALIDARG;
 }
 
-HRESULT RenderDevice::Blt(DIRECTDRAWSURFACE target, RECT* destination,
-    DIRECTDRAWSURFACE source, RECT* sourceRect, DWORD flags, DDBLTFX* effects)
+HRESULT RenderDevice::CopySurfaceAt(GameSurface* target, int x, int y,
+    GameSurface* source, const RECT* sourceRect, bool useColorKey)
 {
-    return target ? target->Blt(destination, source, sourceRect, flags, effects) : E_INVALIDARG;
+    return target ? target->CopyAt(x, y, source, sourceRect, useColorKey) : E_INVALIDARG;
 }
 
-HRESULT RenderDevice::BltFast(DIRECTDRAWSURFACE target, DWORD x, DWORD y,
-    DIRECTDRAWSURFACE source, RECT* sourceRect, DWORD flags)
-{
-    return target ? target->BltFast(x, y, source, sourceRect, flags) : E_INVALIDARG;
-}
-
-void RenderDevice::ClearViewport(DWORD flags)
+void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
 {
     if(!impl_->initialized)
         return;
-    if(flags & D3DCLEAR_TARGET)
+    if(target == Priston::Render::ClearTarget::ColorAndDepth)
     {
         const float clear[4] = {0, 0, 0, 1};
         if(!impl_->frameActive)
@@ -2283,7 +2153,7 @@ void RenderDevice::ClearViewport(DWORD flags)
         }
         impl_->legacyUi.Clear();
     }
-    else if(flags & D3DCLEAR_ZBUFFER)
+    else if(target == Priston::Render::ClearTarget::Depth)
     {
         if(!impl_->frameActive)
             BeginScene();
@@ -2377,12 +2247,6 @@ void RenderDevice::SetRenderDiagnosticsEnabled(bool enabled)
 
 int RenderDevice::GetScreenWidth() const { return impl_->width; }
 int RenderDevice::GetScreenHeight() const { return impl_->height; }
-BOOL RenderDevice::GetDeviceDesc_IsHardware() const { return impl_->initialized ? TRUE : FALSE; }
-DWORD RenderDevice::GetDeviceDesc_MaxTextureWidth() const { return 16384; }
-DWORD RenderDevice::GetDeviceDesc_MaxTextureHeight() const { return 16384; }
-DWORD RenderDevice::GetDeviceDesc_TextureFilterCaps() const { return D3DPTFILTERCAPS_LINEARMIPLINEAR; }
-DWORD RenderDevice::GetDeviceDesc_TextureCaps() const { return 0; }
-DWORD RenderDevice::GetDeviceDesc_RasterCaps() const { return D3DPRASTERCAPS_FOGTABLE | D3DPRASTERCAPS_WFOG; }
 
 bool RenderDevice::PreloadTexture(const smTEXTUREHANDLE* texture)
 {
@@ -2439,7 +2303,7 @@ void RenderDevice::SetPostCompositionState(bool enabled)
         BeginScene();
 }
 
-DIRECTDRAWSURFACE LoadDibSurfaceOffscreen(const char* filename)
+GameSurfaceHandle LoadImageSurface(const char* filename)
 {
     if(!filename || !filename[0])
         return nullptr;
@@ -2453,23 +2317,6 @@ DIRECTDRAWSURFACE LoadDibSurfaceOffscreen(const char* filename)
     return surface;
 }
 
-void D3D_SetProjectionMatrix(D3DMATRIX& matrix, float fieldOfView, float aspect,
-    float nearPlane, float farPlane)
-{
-    std::memset(&matrix, 0, sizeof(matrix));
-    if(std::fabs(farPlane - nearPlane) < 0.01f || std::fabs(std::sin(fieldOfView * 0.5f)) < 0.01f || aspect <= 0.0f)
-    {
-        matrix._11 = matrix._22 = matrix._33 = matrix._44 = 1.0f;
-        return;
-    }
-    const float cotangent = std::cos(fieldOfView * 0.5f) / std::sin(fieldOfView * 0.5f);
-    const float depth = farPlane / (farPlane - nearPlane);
-    matrix._11 = aspect * cotangent;
-    matrix._22 = cotangent;
-    matrix._33 = depth;
-    matrix._34 = 1.0f;
-    matrix._43 = -depth * nearPlane;
-}
 
 Priston::Render::ModernRenderSystem* Priston::Render::GetModernRenderSystem()
 {

@@ -26,8 +26,8 @@ typedef struct _tagClanInfo
 	CLANINFOHEADER ClanInfoHeader;
 	
 #ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
-	DIRECTDRAWSURFACE    hClanMark;		//16*16파일로드
-	DIRECTDRAWSURFACE    hClanMark32;	//32*32파일로드(sod에서 보여주기위함)
+	GameSurfaceHandle    hClanMark;		//16*16파일로드
+	GameSurfaceHandle    hClanMark32;	//32*32파일로드(sod에서 보여주기위함)
 #else
 	HBITMAP					hClanMark;
 #endif

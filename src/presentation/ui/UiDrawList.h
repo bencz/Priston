@@ -55,9 +55,9 @@ namespace Render
 		UiSamplingMode samplingMode = UiSamplingMode::Point;
 		UiAddressMode addressU = UiAddressMode::Clamp;
 		UiAddressMode addressV = UiAddressMode::Clamp;
-		// Empty for the common axis-aligned quad. Legacy D3DTLVERTEX callers can
+		// Empty for the common axis-aligned quad. ScreenVertex callers can
 		// provide an already triangulated screen-space mesh without losing rotated
-		// or fan-shaped geometry in the Direct3D 7 compatibility bridge.
+		// or fan-shaped geometry in the game rendering bridge.
 		std::vector<UiSpriteVertex> triangles;
 	};
 

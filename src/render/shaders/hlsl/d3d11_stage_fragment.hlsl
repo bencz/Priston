@@ -15,6 +15,17 @@ float3 ApplyTextureOperation(float encoded, float3 textureColor, float3 currentC
 float4 PSMain(VSOutput input) : SV_TARGET
 {
     float4 color = input.diffuse;
+    float3 specular = input.specular;
+    // Keep the no-light path bit-compatible with vertex clamp/interpolation.
+    // Local lights use the interpolated surface position, not triangle corners.
+    if(pointLightParameters.y > 0.5f && pointLightParameters.x > 0.5f)
+    {
+        float4 light = input.legacyLight +
+            EvaluatePointLights(input.shadowReceiverPosition + shadowReceiverOrigin);
+        color = saturate(light / 255.0f) * (1.0f - input.colorClipLevel);
+        specular = lerp(saturate((light.rgb - 256.0f) / 255.0f),
+            colorClipTarget.rgb, input.colorClipLevel);
+    }
 #define APPLY_STAGE(I, TEX, UV) if(textureStages[I].z > 0.5f) { \
         float4 sampleColor = TEX.Sample(stageSampler, UV); \
         color.rgb = ApplyTextureOperation(textureStages[I].w, sampleColor.rgb, color.rgb); \
@@ -28,7 +39,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
     APPLY_STAGE(6, stageTexture6, input.uv6)
     APPLY_STAGE(7, stageTexture7, input.uv7)
 #undef APPLY_STAGE
-    color.rgb = saturate(color.rgb + input.specular);
+    color.rgb = saturate(color.rgb + specular);
     float shadow = EvaluateDirectionalShadow(input, color.a < alphaRef);
     color.rgb *= lerp(1.0f, shadow, saturate(shadowParameters.x));
     clip(color.a - alphaRef);

@@ -31,7 +31,10 @@ WorldFrameResources::Snapshot& WorldFrameResources::Next(
         snapshots_.emplace_back();
     auto& snapshot = snapshots_[used_++];
     snapshot.constants = constants;
-    snapshot.lights = lights;
+    snapshot.lights.count = std::min(lights.count, kMaxFramePointLights);
+    // Inactive capacity is not part of the snapshot contract. Avoid copying
+    // 4 KiB per submission when most scenes use few (or no) local lights.
+    std::copy_n(lights.lights, snapshot.lights.count, snapshot.lights.lights);
     snapshot.depthWrite = depthWrite;
     return snapshot;
 }

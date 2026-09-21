@@ -1,9 +1,189 @@
 # Vertex Lighting and Shadows
 
+## Active renderer contract
+
+The active CMake client renders through `src/render` using OpenGL or D3D11.
+It has GPU skinning, per-pixel local lights and three directional shadow maps.
+Gameplay submits through the native engine contracts in
+`src/render/bridge/GameRenderDevice.h`, not an emulated DX7/8/9 device.
+Fixed-point asset lighting, ordered texture operations and authored shadow
+polygons are content semantics; none requires an old DirectX SDK or runtime.
+See [Native render contracts](render-device-and-states.md#native-render-contracts)
+for vertex layouts, typed state, fog units and CPU surface ownership.
+The detailed legacy reference below explains the fixed-point lighting and
+authored blend semantics that the modern shaders preserve; its Direct3D 7
+device descriptions, old paths and line numbers are historical, not the active
+GPU implementation. `src/shared/smLib3d` corresponds to today's
+`src/smLib3d`; `src/client/makeshadow.cpp` is now
+`src/presentation/effects/makeshadow.cpp`.
+
+### Producers, capture and selection
+
+`GameRenderDevice.cpp::CaptureFramePointLights` caches separate world-only and
+world-plus-object lists by `smRender.LightStateRevision()`. Object lights are
+included only when `bApplyRendObjLight` is true. Each pool is clamped to
+REND_LIGHT_MAX (64), world lights are appended first, and the combined capacity
+is 128. Registration entries with nonpositive Range or all-zero RGB are omitted.
+World position and radius are divided by fONE (256); color RGBA remains in
+signed legacy byte units, not normalized linear radiance.
+
+`FramePointLights` owns `RenderPointLight lights[128]` plus an unsigned count.
+Each light is eight floats (32 bytes): positionRange contains world XYZ and
+radius, color contains RGBA. WorldFrameResources copies count and only its
+active records into the frame snapshot. Source cache revisions and later actor
+submissions cannot mutate captured lights. Inactive capacity is unspecified.
+
+`SelectBatchPointLights(frame, batch, anchor, constants)` returns 0 for a null
+output pointer. Otherwise it clears both eight-entry GPU arrays and the count
+while preserving the lighting-quality flag. With neither valid batch bounds
+nor an anchor it returns no lights. For each of at most 128 candidates:
+
+1. Require positive radius, finite squared radius and reciprocal, and finite
+   position and all four color channels.
+2. Compute squared distance to the nearest point of the world AABB. A valid
+   AABB takes precedence even if an anchor is supplied. For unknown bounds,
+   use distance to the anchor.
+3. Reject distanceSquared >= rangeSquared. For survivors, score =
+   max(abs(R), abs(G), abs(B)) × (1 - distanceSquared/rangeSquared).
+4. Maintain a descending, fixed-size top-eight array by insertion. Equal
+   scores preserve candidate order. Negative color channels are legitimate.
+5. Copy selected colors and XYZ; convert radius to **1/range²** in the GPU
+   array. Unselected slots stay zero; set the count to the number selected.
+
+Static and skinned draws select after batch visibility/material checks.
+Skinned batches use their animated per-bone AABBs, so a light touching a hand,
+weapon or large attachment is not rejected merely because the actor pivot is
+outside its radius. Per-batch selection statistics count candidate tests and
+selected lights, not unique lights across the frame. More than eight overlapping
+lights still require prioritization; there is no tiled/clustered light list.
+
+### Shader data layout
+
+`StageShaderConstants` is a 784-byte, 16-byte-register-aligned contract shared
+by C++, HLSL and GLSL std140. Matrices use the existing shared row-vector memory
+convention (HLSL row-major compilation; GLSL's matrix upload interpretation).
+Offsets are asserted in RenderMesh.h; changing a declaration in one backend
+alone is invalid. These are runtime GPU constants, **not a serialized format**.
+
+| Offset | Bytes | Field | Meaning |
+|---:|---:|---|---|
+| 0 | 64 | worldViewProjection | Camera transform |
+| 64 | 16 | colorAdjustment | Signed RGBA additions in legacy light units |
+| 80 | 16 | fogColor | Normalized fog color |
+| 96 | 16 | fogParameters | x enable; y start depth; z reciprocal span |
+| 112 | 16 | colorClipParameters | x enable; y start depth; z level rate |
+| 128 | 16 | colorClipTarget | Normalized distance-color target |
+| 144 | 4 | alphaRef | Normalized alpha-test threshold |
+| 148 | 12 | shadowReceiverOrigin | World-space focus subtracted before interpolation/derivatives |
+| 160 | 128 | textureStages[8] | xy UV offset, z enable, w TextureOperation |
+| 288 | 128 | pointLightPositionRange[8] | xyz world position; w inverse squared radius |
+| 416 | 128 | pointLightColor[8] | Signed RGBA light contributions |
+| 544 | 16 | pointLightParameters | x count; y pixel lighting when >0.5; z/w reserved |
+| 560 | 192 | lightViewProjection[3] | Near/middle/far light transforms |
+| 752 | 16 | shadowParameters | strength, receiver bias, reciprocal map size, valid cascade count |
+| 768 | 16 | shadowCascadeCoverage | xyz receiver/capture ratios; w transition width |
+
+The extra interpolators carry raw legacy light RGBA and distance color-clip
+level alongside the existing diffuse/specular, UVs, fog and shadow coordinates.
+Both static and skinned vertex programs provide the same fragment interface.
+Do not interpret the overflow channel called specular as a microfacet BRDF.
+
+### Pixel and vertex local-light modes
+
+WorldPass sets the quality flag from `PRISTON_POINT_LIGHTING`, read once at
+first submission. Exactly `vertex` selects 0; unset/empty/`pixel`/unrecognized
+values select 1. Changing it requires a process restart. Direct backend callers
+control the flag themselves; zero-initialized constants retain vertex mode.
+
+For each selected light, at surface position P:
+
+```text
+attenuation_i = max(1 - dot(P - lightXYZ_i, P - lightXYZ_i) * inverseRangeSquared_i, 0)
+localRGBA     = sum(colorRGBA_i * attenuation_i)
+L             = authoredOrBoneLightRGBA + colorAdjustment + localRGBA
+diffuseRGBA   = clamp(L / 255, 0, 1)
+overflowRGB   = clamp((L.rgb - 256) / 255, 0, 1)
+clipLevel     = clamp(floor(max(clipW - clipStart, 0) * clipRate), 0, 255) / 256
+diffuseRGBA  *= 1 - clipLevel
+overflowRGB   = lerp(overflowRGB, colorClipTarget.rgb, clipLevel)
+```
+
+clipLevel is zero when disabled; its upper limit is 255/256 in both backends,
+matching the legacy ShiftLight bound. Pixel mode interpolates the raw
+authored/bone light and clip level, then evaluates local lights at the
+interpolated world position before the same split. Vertex mode performs the
+sum/split before interpolation. With zero selected lights the pixel shader
+uses the existing interpolated diffuse/overflow instead of recomputing them:
+this preserves clamp order on unlit/baked meshes.
+
+Texture operations execute in stage order, clamping RGB after each operation;
+alpha always modulates. The overflow channel is then added with saturation.
+Directional visibility scales RGB, alpha below alphaRef is discarded, and fog
+interpolates RGB toward fogColor. Dynamic alpha therefore still affects cutouts.
+Point lights have no normal-based cosine or own shadow maps, and directional
+visibility currently scales the combined material color, including local light.
+Those compatibility choices are not an energy-conserving PBR light model.
+
+### Directional shadow lifecycle and filter
+
+ModernRenderSystem owns three map generations plus each cascade's snapping
+phase. SetDirectionalShadowFrame enables collection only for an enabled frame
+with strength >0.001 and allocated maps. Strength is clamped to [0,1]. Passing
+null ends collection without discarding pending work; disabling a frame resets
+pending/valid cascade state and snapping phases.
+
+| Cascade | Receiver radius | Capture radius | Depth extent |
+|---|---:|---:|---:|
+| Near | 350 | 384 | 1800 |
+| Middle | 1250 | 1344 | 3200 |
+| Far | 5200 | 5376 | 7000 |
+
+Units are floating world units. Maps request 3072² each with a 2048² allocation
+fallback. D3D11 uses R32_TYPELESS storage, D32_FLOAT DSVs and R32_FLOAT SRVs;
+OpenGL uses DEPTH_COMPONENT24. All three projections/maps update together.
+Focus-motion phase is retained in bounded fractional texels so stationary
+focus plus moving sunlight does not induce snapping jumps.
+
+Captured stage submissions require active collection and color depth-write
+permission. Ordinary actor color submissions cast with colorAdjustment.a >=
+-0.5, excluding vanish/after-image duplicates independently of the color pass's
+depth-write flag. Explicit CaptureActorShadow supports off-camera collection.
+Backend material eligibility additionally requires writesDepth and excludes
+Shadow/InverseShadow blend masks. Material cutouts use their captured opacity
+texture, UV offset and at least 60/255 alpha reference.
+
+Actor coarse rejection tests captured batch geometry against the cascade's
+six light-space planes, not a circle around the actor anchor. Unknown/no batch
+bounds are not evidence of invisibility. Backend per-batch clipping remains in
+force, and fully rejected skinned draws avoid palette uploads.
+
+The shader selects the first covering cascade (XY extent strictly inside
+receiver/capture ratio and projected Z within [0,1]), with smoothstep
+crossfades over normalized width 0.08. The far edge fades toward visibility 1.
+For each map, a continuous 5×5 tent spans 6×6 texel centers: 36 comparisons,
+implemented as nine gathers or equivalent scalar reads. The reference at each
+texel is receiver depth extrapolated with the plane gradient minus 0.00001,
+clamped to [0,1]. Gradient derivatives use focus-relative positions and a
+scaled Jacobian; they are computed before divergent/discard paths.
+
+Geometric incidence comes from the receiver's screen-space position
+derivatives and light direction. With zero incidence, map sampling is skipped
+inside near/middle coverage; far-edge fading and outside-map visibility are
+still honored. The final modulation is
+`RGB *= lerp(1, filteredVisibility * incidence, shadowStrength)`, with the
+far/outside adjustments above. Shadow/InverseShadow masks bypass this modulation
+because the destination has already received directional shadows.
+
+See [render pipeline](../architecture/render-pipeline.md) for current-frame
+versus early-replay fallback ordering, snapshot ownership, presentation and
+reproducible GPU checks. These invariants apply to both GPU backends.
+
+## Legacy lighting reference
+
 ## Purpose
 
-This document is the authoritative reference for every stage of the smLib3d
-engine's **vertex lighting and shadow pipeline**. It covers the static
+The following sections retain the detailed reference for the smLib3d
+**legacy vertex lighting and authored shadow-polygon pipeline**. They cover the static
 directional light, the two per-vertex N·L computation paths, the sLight
 accumulator and its split into diffuse/specular byte channels, baked stage
 lighting, runtime dynamic lights, the SelfIllum emissive override, blend-mode
@@ -11,9 +191,9 @@ based "shadow" polygons, and the true contents of `makeshadow.cpp`. All claims
 are cited to a file and line number. Items that could not be confirmed by
 reading source are marked UNVERIFIED.
 
-This is a **Direct3D 7 fixed-function, per-vertex software lighting** engine.
-There is no hardware T&L, no stencil shadow volume, no shadow map, and no
-projection matrix shadow. The word "shadow" in material blend-mode names refers
+The original **Direct3D 7 fixed-function, per-vertex software lighting** path
+had no hardware T&L, stencil shadow volume or depth shadow map. This limitation
+does not describe the active modern renderer above. The word "shadow" in material blend-mode names refers
 to a darkening multiply achieved by specific D3D blend-factor pairs.
 
 ---
@@ -652,7 +832,9 @@ The outline-pass (`RenderD3D_OutLine()`) runs before all material passes if
 
 ### What Exists
 
-smLib3d has **no dedicated shadow projection system**. There is no:
+The original shadow-polygon path described in this subsection has **no
+dedicated depth-shadow projection system**. The following are absent from that
+legacy path, not from the modern renderer:
 
 - Stencil shadow volume
 - Shadow map / depth texture
@@ -660,7 +842,7 @@ smLib3d has **no dedicated shadow projection system**. There is no:
 - CASTSHADOW / RECVSHADOW material flags (these constants do not exist anywhere
   in the codebase — confirmed by exhaustive source grep)
 
-Shadow effects visible in the game are produced entirely by **polygon geometry
+Legacy authored shadow effects are produced by **polygon geometry
 with SMMAT_BLEND_SHADOW or SMMAT_BLEND_INVSHADOW material blend types**.
 Artists or the effect system place flat darkening polygons near the ground
 beneath characters or objects. These polygons are drawn as normal mesh geometry

@@ -37,11 +37,11 @@ public:
 	int MatIcon;
 	int MatSelect;
 
-	DIRECTDRAWSURFACE lpCancelBox;
-	DIRECTDRAWSURFACE lpCancelButton;
-	DIRECTDRAWSURFACE lpCancelButton_G;
+	GameSurfaceHandle lpCancelBox;
+	GameSurfaceHandle lpCancelButton;
+	GameSurfaceHandle lpCancelButton_G;
 
-//	DIRECTDRAWSURFACE	lpHelpTitle;
+//	GameSurfaceHandle	lpHelpTitle;
 
 public:
 

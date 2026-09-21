@@ -225,7 +225,7 @@ static bool UpdateBillboardAxial(const SBillboardRenderInfo *renderInfo)
     dx = dx/length*renderInfo->m_Size.x*256.f; //날아가는 파티클의 넓이..
     dy = dy/length*renderInfo->m_Size.x*256.f;
 
-    D3DVECTOR persp;
+    Priston::Render::Float3 persp;
     persp.x = -dy;
     persp.y = +dx;
     persp.z = 0;
@@ -539,7 +539,7 @@ bool HoEffectView::UpdateLineList(const SLineListRenderInfo *renderInfo, int iX,
         dx = dx/length*renderInfo->m_Size.x*256.f;; //날아가는 파티클의 넓이..
 		dy = dy/length*renderInfo->m_Size.x*256.f;;
 
-        D3DVECTOR persp;
+        Priston::Render::Float3 persp;
         persp.x = -dy;
 		persp.y = +dx;
         persp.z = 0;

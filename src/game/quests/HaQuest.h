@@ -89,8 +89,8 @@ public:
 	char                     cItemName[32];
 	bool                     FuryBattleFlag;
 	//아이템 이미지
-	DIRECTDRAWSURFACE     lpQuestItemImage[8];
-	DIRECTDRAWSURFACE     lpQuestButtonImage[4];
+	GameSurfaceHandle     lpQuestItemImage[8];
+	GameSurfaceHandle     lpQuestButtonImage[4];
 
 
 	//필요한것만 테스트

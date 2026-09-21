@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/scene/ClipVolume.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 
 #include <algorithm>
@@ -141,6 +142,7 @@ namespace Render
 #endif
 			beganShadowPass = true;
 			StageShaderConstants shadowConstants = {};
+			const ClipVolume casterVolume(matrix, true);
 			std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
 			for(const StageShadowSubmission &submission : stageShadowSubmissions_)
 			{
@@ -157,9 +159,14 @@ namespace Render
 			}
 			for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
 			{
-				if(!ActorInsideShadowCascade(submission, kShadowCaptureRadius[cascade]))
-					continue;
 				const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
+				// A caster can project into the map even when its anchor lies outside
+				// a world-XZ circle. Test the captured animated bounds in light space.
+				if(!snapshot.batches.empty() && std::none_of(snapshot.batches.begin(), snapshot.batches.end(),
+					[&](const auto &batch) {
+						return batch.geometry.indexCount && casterVolume.Intersects(batch.geometry);
+					}))
+					continue;
 				StageShaderConstants submissionConstants = shadowConstants;
 				submissionConstants.alphaRef = submission.alphaRef;
 				if(snapshot.skinnedGeometry)
@@ -237,19 +244,5 @@ namespace Render
 		shadowFrameResources_.Clear();
 	}
 
-	bool ModernRenderSystem::ActorInsideShadowCascade(const ActorShadowSubmission &submission,
-			float radius) const
-	{
-		const float focusX = static_cast<float>(pendingShadowFrame_.focus.x) /
-			static_cast<float>(fONE);
-		const float focusZ = static_cast<float>(pendingShadowFrame_.focus.z) /
-			static_cast<float>(fONE);
-		const float dx = submission.worldAnchor[0] - focusX;
-		const float dz = submission.worldAnchor[2] - focusZ;
-		// Keep off-center casters that can project into the receiver volume.
-		const float casterMargin = 320.0f;
-		const float extent = radius + casterMargin;
-		return dx * dx + dz * dz <= extent * extent;
-	}
 }
 }

@@ -140,9 +140,9 @@ void sinMain()
 void sinDraw()
 {
 	
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 	renderDevice.BeginScene();
 	DrawSub();
@@ -304,14 +304,14 @@ void sinDrawText()
 	EffectTestDrawText2();
 /*
 	HDC	hdc;
-	lpDDSBack->GetDC( &hdc );
+	backSurface->GetDC( &hdc );
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
 	if(smConfig.DebugMode){
 		dsTextLineOut(hdc,0,0,"i",1);
 	}
-	lpDDSBack->ReleaseDC( hdc );
+	backSurface->ReleaseDC( hdc );
 */
 
 }

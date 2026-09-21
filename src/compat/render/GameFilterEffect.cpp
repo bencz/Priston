@@ -1,6 +1,6 @@
 #include "compat/render/GameFilterEffect.h"
 
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 
 #include <algorithm>
 

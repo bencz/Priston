@@ -28,7 +28,7 @@ void HoNewParticleEvent::ProcessPropEqualsValue(HoMinMax<float> &prop,
   HoNewParticleEmitterTokenizer::ProcessNumber(prop, TokenIter, EndIter);
 }
 
-void HoNewParticleEvent::ProcessPropEqualsValue(HoMinMax<D3DVECTOR> &prop,
+void HoNewParticleEvent::ProcessPropEqualsValue(HoMinMax<Priston::Render::Float3> &prop,
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter)
 {
@@ -45,7 +45,7 @@ void HoNewParticleEvent::ProcessPropEqualsValue(HoMinMax<D3DVECTOR> &prop,
   HoNewParticleEmitterTokenizer::ProcessVector(prop, TokenIter, EndIter);
 }
 
-void HoNewParticleEvent::ProcessPropEqualsValue(HoMinMax<D3DCOLORVALUE> &prop,
+void HoNewParticleEvent::ProcessPropEqualsValue(HoMinMax<Priston::Render::Color4> &prop,
     std::vector<HoNewParticleEmitterToken>::iterator &TokenIter, 
     std::vector<HoNewParticleEmitterToken>::iterator &EndIter)
 {
@@ -397,7 +397,7 @@ void HoNewParticleEvent_PartAngle::DoItToIt(HoNewParticle &part)
 	  part.PartAngle = PartAngle.GetRandomNumInRange();
   if (NextFadeEvent)
   {
-    D3DVECTOR newAngle = static_cast<HoNewParticleEvent_PartAngle *>(NextFadeEvent)->GetPartAngle().GetRandomNumInRange();
+    Priston::Render::Float3 newAngle = static_cast<HoNewParticleEvent_PartAngle *>(NextFadeEvent)->GetPartAngle().GetRandomNumInRange();
     float timedelta = NextFadeEvent->GetActualTime() - GetActualTime();
     if (timedelta == 0) timedelta = 1; // prevent divide by zero errors
 
@@ -453,7 +453,7 @@ void HoNewParticleEvent_LocalAngle::DoItToIt(HoNewParticle &part)
 	  part.LocalAngle = LocalAngle.GetRandomNumInRange();
   if (NextFadeEvent)
   {
-    D3DVECTOR newAngle = static_cast<HoNewParticleEvent_LocalAngle *>(NextFadeEvent)->GetLocalAngle().GetRandomNumInRange();
+    Priston::Render::Float3 newAngle = static_cast<HoNewParticleEvent_LocalAngle *>(NextFadeEvent)->GetLocalAngle().GetRandomNumInRange();
     float timedelta = NextFadeEvent->GetActualTime() - GetActualTime();
     if (timedelta == 0) timedelta = 1; // prevent divide by zero errors
 
@@ -536,7 +536,7 @@ void HoNewParticleEvent_Color::DoItToIt(HoNewParticle &part)
 	  part.Color = Color.GetRandomNumInRange();
   if (NextFadeEvent) 
   {
-    D3DCOLORVALUE newcolor = static_cast<HoNewParticleEvent_Color *>(NextFadeEvent)->GetColor().GetRandomNumInRange();
+    Priston::Render::Color4 newcolor = static_cast<HoNewParticleEvent_Color *>(NextFadeEvent)->GetColor().GetRandomNumInRange();
     float timedelta = NextFadeEvent->GetActualTime() - GetActualTime();
     if (timedelta == 0) timedelta = 1; // prevent divide by zero errors
     // calculate color deltas to get us to the next fade event.
@@ -608,8 +608,8 @@ void HoNewParticleEvent_Velocity::DoItToIt(HoNewParticle &part)
 	        part.Dir = Velocity.GetRandomNumInRange();
         else if(Flag == 1)
         {
-            //D3DVECTOR newvalue = static_cast<HoNewParticleEvent_Velocity *>(NextFadeEvent)->GetVelocity().GetRandomNumInRange();
-            D3DVECTOR newvalue = Velocity.GetRandomNumInRange();
+            //Priston::Render::Float3 newvalue = static_cast<HoNewParticleEvent_Velocity *>(NextFadeEvent)->GetVelocity().GetRandomNumInRange();
+            Priston::Render::Float3 newvalue = Velocity.GetRandomNumInRange();
 
             double length = sqrt(part.LocalPos.x*part.LocalPos.x+part.LocalPos.y*part.LocalPos.y+
                              part.LocalPos.z*part.LocalPos.z);
@@ -619,8 +619,8 @@ void HoNewParticleEvent_Velocity::DoItToIt(HoNewParticle &part)
         }
         else if(Flag = 2)
         {
-             //D3DVECTOR newvalue = static_cast<HoNewParticleEvent_Velocity *>(NextFadeEvent)->GetVelocity().GetRandomNumInRange();
-            D3DVECTOR newvalue = Velocity.GetRandomNumInRange();
+             //Priston::Render::Float3 newvalue = static_cast<HoNewParticleEvent_Velocity *>(NextFadeEvent)->GetVelocity().GetRandomNumInRange();
+            Priston::Render::Float3 newvalue = Velocity.GetRandomNumInRange();
 
             double length = sqrt(part.LocalPos.x*part.LocalPos.x+part.LocalPos.y*part.LocalPos.y+
                              part.LocalPos.z*part.LocalPos.z);
@@ -632,7 +632,7 @@ void HoNewParticleEvent_Velocity::DoItToIt(HoNewParticle &part)
 
     if (NextFadeEvent)
     {
-        D3DVECTOR newvalue = static_cast<HoNewParticleEvent_Velocity *>(NextFadeEvent)->GetVelocity().GetRandomNumInRange();
+        Priston::Render::Float3 newvalue = static_cast<HoNewParticleEvent_Velocity *>(NextFadeEvent)->GetVelocity().GetRandomNumInRange();
 
         float timedelta = NextFadeEvent->GetActualTime() - GetActualTime();
         if (timedelta == 0) timedelta = 1; // prevent divide by zero errors
@@ -706,12 +706,12 @@ const BLENDINGMODE HoNewParticleEmitterTokenizer::BlendingModes[6] =
 const int HoNewParticleEmitterTokenizer::NUMBLENDINGMODES = 11;
 const BLENDINGMODE HoNewParticleEmitterTokenizer::BlendingModes[11] =
 {
-  { "D3DBLEND_ZERO", D3DBLEND_ZERO },
-  { "D3DBLEND_ONE", D3DBLEND_ONE },
-  { "D3DBLEND_SRCCOLOR", D3DBLEND_SRCCOLOR },
-  { "D3DBLEND_INVSRCCOLOR", D3DBLEND_INVSRCCOLOR },
-  { "D3DBLEND_SRCALPHA", D3DBLEND_SRCALPHA },
-  { "D3DBLEND_INVSRCALPHA", D3DBLEND_INVSRCALPHA },
+  { "Priston::Render::BlendFactor::Zero", Priston::Render::BlendFactor::Zero },
+  { "Priston::Render::BlendFactor::One", Priston::Render::BlendFactor::One },
+  { "Priston::Render::BlendFactor::SourceColor", Priston::Render::BlendFactor::SourceColor },
+  { "Priston::Render::BlendFactor::InverseSourceColor", Priston::Render::BlendFactor::InverseSourceColor },
+  { "Priston::Render::BlendFactor::SourceAlpha", Priston::Render::BlendFactor::SourceAlpha },
+  { "Priston::Render::BlendFactor::InverseSourceAlpha", Priston::Render::BlendFactor::InverseSourceAlpha },
   { "D3DBLEND_DESTALPHA", D3DBLEND_DESTALPHA },
   { "D3DBLEND_INVDESTALPHA", D3DBLEND_INVDESTALPHA },
   { "D3DBLEND_DESTCOLOR", D3DBLEND_DESTCOLOR },
@@ -800,7 +800,7 @@ bool HoNewParticleEmitterTokenizer::ProcessNumber(HoMinMax<float> &number, std::
   return(true);
 }
 
-bool HoNewParticleEmitterTokenizer::ProcessVector(HoMinMax<D3DVECTOR> &v,
+bool HoNewParticleEmitterTokenizer::ProcessVector(HoMinMax<Priston::Render::Float3> &v,
                                      std::vector<HoNewParticleEmitterToken>::iterator &TokenIter,
                                      std::vector<HoNewParticleEmitterToken>::iterator &EndIter)
 {
@@ -854,8 +854,8 @@ bool HoNewParticleEmitterTokenizer::ProcessVector(HoMinMax<D3DVECTOR> &v,
   NextToken(TokenIter, EndIter);
   
 
-  //v.Min = D3DVECTOR(x.Min, y.Min, z.Min);
-  //v.Max = D3DVECTOR(x.Max, y.Max, z.Max);
+  //v.Min = Priston::Render::Float3(x.Min, y.Min, z.Min);
+  //v.Max = Priston::Render::Float3(x.Max, y.Max, z.Max);
   v.Min.x = x.Min;
   v.Min.y = y.Min;
   v.Min.z = z.Min;
@@ -867,7 +867,7 @@ bool HoNewParticleEmitterTokenizer::ProcessVector(HoMinMax<D3DVECTOR> &v,
   return(true);
 }
 
-bool HoNewParticleEmitterTokenizer::ProcessColor(HoMinMax<D3DCOLORVALUE> &c, 
+bool HoNewParticleEmitterTokenizer::ProcessColor(HoMinMax<Priston::Render::Color4> &c,
                                      std::vector<HoNewParticleEmitterToken>::iterator &TokenIter,
                                      std::vector<HoNewParticleEmitterToken>::iterator &EndIter)
 {
@@ -925,8 +925,8 @@ bool HoNewParticleEmitterTokenizer::ProcessColor(HoMinMax<D3DCOLORVALUE> &c,
 
   NextToken(TokenIter, EndIter);
   
-  //c.Min = D3DCOLORVALUE(r.Min, g.Min, b.Min, a.Min);
-  //c.Max = D3DCOLORVALUE(r.Max, g.Max, b.Max, a.Max);
+  //c.Min = Priston::Render::Color4(r.Min, g.Min, b.Min, a.Min);
+  //c.Max = Priston::Render::Color4(r.Max, g.Max, b.Max, a.Max);
   
   c.Min.r = r.Min;
   c.Min.g = g.Min;
@@ -947,7 +947,7 @@ bool HoNewParticleEmitterTokenizer::ProcessAlphaBlendMode(int &alphablendmode,
 {
   if (TokenIter->Type != AlphaBlendMode)
   {
-	  OutputDebugString("Expecting alpha blend mode (D3DBLEND_ZERO, D3DBLEND_ONE, etc.).");
+	  OutputDebugString("Expecting alpha blend mode (Priston::Render::BlendFactor::Zero, Priston::Render::BlendFactor::One, etc.).");
       return false;
   }
 
@@ -1320,7 +1320,7 @@ void HoNewParticleEmitter::init()
 	}
 	Sequences.clear();
 	
-	D3DVECTOR temp0,temp1;
+	Priston::Render::Float3 temp0,temp1;
 	temp0.x = 0.0f;
 	temp0.y = 0.0f;
 	temp0.z = 0.0f;
@@ -1329,7 +1329,7 @@ void HoNewParticleEmitter::init()
 	temp1.y = 0.0f;
 	temp1.z = 0.0f;
 
-	SetPosRange(HoMinMax<D3DVECTOR>(temp0, temp1));
+	SetPosRange(HoMinMax<Priston::Render::Float3>(temp0, temp1));
 	Stop();
 	FadeStopFlag  = false;
 	AttachPosFlag = false;
@@ -1512,7 +1512,7 @@ bool HoNewParticleEmitter::ProcessEventSequenceBlock(HoNewParticleEventSequence 
       {
         if (StartedProcessingEvents)
 			OutputDebugString("Cannot specify any sequence properties after specifying events.");
-        HoMinMax<D3DVECTOR> v;
+        HoMinMax<Priston::Render::Float3> v;
         HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter);
         if (TokenIter->Type != Equals)
 		{
@@ -1609,7 +1609,7 @@ bool HoNewParticleEmitter::ProcessEventSequenceBlock(HoNewParticleEventSequence 
 			return false;
 		}
 
-        HoMinMax<D3DVECTOR> v;
+        HoMinMax<Priston::Render::Float3> v;
         HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter); 
         if (TokenIter->Type != Equals) 
 		{
@@ -1739,7 +1739,7 @@ bool HoNewParticleEmitter::ProcessParticleSystemBlock(std::vector<HoNewParticleE
 				}
 					//throw("Cannot specify any particle system properties after specifying sequences.");
 				
-				HoMinMax<D3DVECTOR> v;
+				HoMinMax<Priston::Render::Float3> v;
 				HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter); 
 				if (TokenIter->Type != Equals)
 				{
@@ -1889,7 +1889,7 @@ void HoNewParticleEventSequence::Reset()
 
     DelayRunningTime = 0;
     TimeCount = 0;
-    D3DVECTOR temp0,temp1;
+    Priston::Render::Float3 temp0,temp1;
     temp0.x = 0.0f;
     temp0.y = 0.0f;
     temp0.z = 0.0f;
@@ -1898,8 +1898,8 @@ void HoNewParticleEventSequence::Reset()
     temp1.y = 0.0f;
     temp1.z = 0.0f;
 
-    Gravity = HoMinMax<D3DVECTOR>(temp0,temp0);
-    EmitRadius = HoMinMax<D3DVECTOR>(temp1,temp1);
+    Gravity = HoMinMax<Priston::Render::Float3>(temp0,temp0);
+    EmitRadius = HoMinMax<Priston::Render::Float3>(temp1,temp1);
     for (std::vector<HoNewParticleEvent *>::iterator i = Events.begin(); i != Events.end(); i++)
     {
 			// can't use safe delete here, because it will set i = NULL.
@@ -2026,7 +2026,7 @@ smRENDFACE *HoNewParticleEventSequence::AddFace2dPlane(smFACE2D *face)
 }
 
 //평면 폴리곤을 추가하는 루틴(렌더링이 된후에 찍히는 것들)
-smRENDFACE *HoNewParticleEventSequence::AddFace2dPlane(smFACE2D *face, D3DVECTOR inAngle)
+smRENDFACE *HoNewParticleEventSequence::AddFace2dPlane(smFACE2D *face, Priston::Render::Float3 inAngle)
 {
     int x,y,z;
     int width , height;
@@ -2337,7 +2337,7 @@ BOOL HoNewParticleEventSequence::GetCameraCoord(POINT3D &world)
 	return TRUE;
 }
 
-bool HoNewParticleEventSequence::AddFaceThree(smFACE2D *face, D3DVECTOR inAngle)
+bool HoNewParticleEventSequence::AddFaceThree(smFACE2D *face, Priston::Render::Float3 inAngle)
 {
     int x,y,z;
     int width , height;
@@ -2470,7 +2470,7 @@ bool HoNewParticleEventSequence::AddFaceThree(smFACE2D *face, D3DVECTOR inAngle)
     dx = dx/length*width; //날아가는 파티클의 넓이..
     dy = dy/length*width;
 
-    D3DVECTOR persp;
+    Priston::Render::Float3 persp;
     persp.x = -dy;
     persp.y = +dx;
     persp.z = 0;
@@ -2525,7 +2525,7 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
         POINT3D currentPos;
 
 
-        std::list<D3DVECTOR>::iterator i;
+        std::list<Priston::Render::Float3>::iterator i;
         i = part->TraceList.begin();
 
         destPos.x = int(part->WorldPos.x*fONE+i->x*fONE);
@@ -2584,7 +2584,7 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
         dx = dx/length*size; //날아가는 파티클의 넓이..
 		dy = dy/length*size;
 
-        D3DVECTOR persp;
+        Priston::Render::Float3 persp;
 		persp.x = -dy;
 		persp.y = +dx;
 		persp.z = 0;
@@ -2633,7 +2633,7 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
         POINT3D destPos;
         POINT3D currentPos;
 
-        std::list<D3DVECTOR>::iterator i;
+        std::list<Priston::Render::Float3>::iterator i;
         i = part->TraceList.begin();
         destPos.x = int(part->WorldPos.x*fONE+i->x*fONE);
         destPos.y = int(part->WorldPos.y*fONE+i->y*fONE);
@@ -2761,7 +2761,7 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
     return true;
 }
 
-smRENDFACE *HoNewParticleEventSequence::AddFace2DBillBoard( smFACE2D *face , D3DVECTOR inAngle)
+smRENDFACE *HoNewParticleEventSequence::AddFace2DBillBoard( smFACE2D *face , Priston::Render::Float3 inAngle)
 {
 	int x,y,z;
 	int rx , ry, rz;
@@ -3134,7 +3134,7 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 					{
 						//if(Angle.x != 0 || Angle.y != 0 || Angle.z != 0)
 						//{
-							//D3DVECTOR angle;
+							//Priston::Render::Float3 angle;
 							//angle.x = (float)Angle.x;
 							//angle.y = (float)Angle.y;
 							//angle.z = (float)Angle.z;
@@ -3148,7 +3148,7 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 				}
 				else
 				{
-					D3DVECTOR angle;
+					Priston::Render::Float3 angle;
 					angle.x = part.PartAngle.x + Angle.x;
 					angle.y = part.PartAngle.y + Angle.y;
 					angle.z = part.PartAngle.z + Angle.z;
@@ -3161,7 +3161,7 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 				/*
 				if(Angle.x != 0 || Angle.y != 0 || Angle.z != 0)
 				{
-					D3DVECTOR worldAddAngle;
+					Priston::Render::Float3 worldAddAngle;
  					memcpy(&worldAddAngle, &Angle, sizeof(Angle) );
 
 					worldAddAngle.x = worldAddAngle.x + part.PartAngle.x;
@@ -3182,9 +3182,8 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
         }
     }
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, FALSE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(FALSE);
+	renderDevice.SetDepthWriteEnabled(FALSE);
 
 	//if(ParticleType == TYPE_THREEE)
 	//{
@@ -3196,7 +3195,7 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
     smRender.GeomVertex2D(FALSE);
 	smRender.RenderD3D();
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, TRUE);
+	renderDevice.SetDepthWriteEnabled(TRUE);
 }
 
 

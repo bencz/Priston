@@ -1,5 +1,129 @@
 # Textures and Image Loading
 
+## Active OpenGL/D3D11 texture pipeline
+
+The current GPU path is in `src/render/backends/{opengl,d3d11}`, with shared
+pixel/mip operations in `src/render/shared/TexturePixels.{h,cpp}` and legacy
+BMP/TGA decoding in `src/assets/textures/ImageDecode.cpp`. The DirectDraw
+surface reference below is retained for legacy data/compatibility behavior;
+its SDK interfaces, original source paths and line numbers are not the current
+GPU upload implementation. `src/shared/smLib3d` is now `src/smLib3d`.
+
+### Decode, ownership and upload
+
+World texture lookup starts with the primary legacy Name and, when the first
+unsigned NameA byte is >1, the separate opacity path. OpenGL appends `|srgb`
+for its optional sRGB variant so differently interpreted textures do not alias.
+An empty primary name returns no texture. Failed names are cached until the
+cache is cleared; repeated draws do not continuously retry a missing file.
+Successful loads and cache hits publish Width/Height back to the legacy handle,
+which screen-space atlas helpers need for pixel-to-UV conversion.
+
+Both backends decode BMP/TGA through the shared decoder. D3D11 additionally
+uses WIC for other supported formats. OpenGL's world loader is limited to its
+BMP/TGA branches; WIC behavior is not a cross-platform format guarantee.
+DecodedImage carries integer width/height, an alpha-presence flag and packed
+RGBA8 bytes. Image decoding, legacy near-black/obfuscated-header handling and
+orientation normalization precede mip generation.
+
+If NameA identifies a path and the color image lacks embedded alpha, its
+decoded mask is merged when dimensions match:
+`A = floor((mask.R + mask.G + mask.B) / 3)`. RGB is unchanged. Embedded alpha
+takes precedence over an external mask. Material blend/alpha-test eligibility
+remains independent of loading. UI's DecodeUiOpacity has a stricter failure
+contract: absent embedded alpha plus an undecodable/mismatched requested mask
+returns false.
+
+D3D11 collects the complete chain into subresource data and creates an immutable
+R8G8B8A8_UNORM texture/SRV. OpenGL uploads levels as RGBA8 or its explicit sRGB
+variant. World sampling uses mipmapped linear filtering and supported
+anisotropy; UI sampling/addressing is separately selected per command.
+No compressed-texture container or material PBR interpretation is implied by
+this upload path.
+
+TextureResidency tracks cache generations and owners. Pin returns a shared
+resource lease; captured world/shadow commands keep that exact GPU generation
+alive across owner eviction or cache clearing. Clearing a cache does not
+invalidate an already pinned generation. Releases happen on the render thread
+with a live device/context. Dynamic UI pixels have separate ordered-update and
+pending-HUD rules documented in [render pipeline](../architecture/render-pipeline.md).
+
+### Complete mip-chain contract
+
+`ForEachTextureMip(image, path, authored, srgb, load, emit)` is the shared
+chain iterator. It accepts only positive dimensions with at least
+`width * height * 4` bytes, validating by division to avoid size overflow.
+An invalid base produces no emissions. A valid base is emitted as level zero,
+then dimensions are independently floor-halved to a minimum of one until 1×1.
+Thus a 5×3 image produces 5×3 → 2×1 → 1×1; a 1×8 image produces
+1×8 → 1×4 → 1×2 → 1×1. The current chain is not limited to five levels.
+
+When authored is true, levels 1 through 4 try `name_mmN.ext`, preserving the
+original extension spelling. A level is accepted only if loading succeeds,
+dimensions exactly match the expected next level and RGBA storage is complete.
+Missing, wrong-sized or truncated authored levels are synthesized from the
+**previous emitted level**, which may itself be authored. Later authored levels
+remain eligible. Levels beyond four are synthesized. The iterator retains
+at most two generated/loaded levels; a consumer such as D3D11 may retain copies
+of all emitted levels while constructing the GPU resource.
+
+Backend authored-mip eligibility is explicit:
+
+- D3D11 enables authored levels when the unsigned first NameA byte is <=1.
+- OpenGL enables them when no external-alpha merge was performed and sRGB is
+  false. The current loader marks a decoded external mask as merged before
+  dimensional validation; a mismatched decoded mask therefore still disables
+  authored levels on that path.
+
+These are not interchangeable rules for unusual combinations of embedded alpha
+and external mask metadata. Do not silently change an authored opacity chain
+into an independent color-only chain.
+
+### DownsampleRgba: dimensions, footprint and color space
+
+The API takes packed **straight** RGBA8 input, source width/height, distinct
+output vector and dimension pointers, plus optional srgb (default false).
+Null output pointers return without work. Nonpositive dimensions or truncated
+storage clear the output and set both output dimensions to zero. Source and
+target must not alias. Alpha is averaged, not coverage-remapped or premultiplied.
+
+Even-sized dimensions use the original 2×2 box, including the one-dimensional
+edge cases. RGB and alpha in byte-space mode are truncated integer averages.
+When either dimension greater than one is odd, the destination footprint spans
+the **whole source extent**; dropping the last row/column is incorrect.
+For destination column x, source width S and target width T:
+
+```text
+footprint = [x*S/T, (x+1)*S/T)
+wx(sx)    = min((x+1)*S, (sx+1)*T) - max(x*S, sx*T)
+```
+
+Only overlapping source texels are visited. Y uses the analogous weight.
+Each sample has integer weight wx×wy; each channel is the weighted sum divided
+by the total weight. Unsigned 64-bit channel accumulators preserve exact
+integer weights. A 5→2 reduction shares the middle texel equally between the
+two output footprints instead of cropping/duplicating an edge. A lone white
+corner in a black 3×3 RGBA image contributes floor(255/9)=28 to its 1×1 mip.
+This filtering cost is incurred while building the chain, not per draw/frame.
+
+For srgb=true, RGB bytes are decoded to linear values before averaging:
+
+```text
+c <= 0.04045 : linear = c / 12.92
+otherwise    : linear = ((c + 0.055) / 1.055)^2.4
+l <= 0.0031308 : encoded = 12.92*l
+otherwise     : encoded = 1.055*l^(1/2.4) - 0.055
+```
+
+Encoded RGB is rounded back to bytes. Alpha always remains a truncated linear
+average. Black/white half coverage therefore yields RGB 188 and alpha 127,
+not RGB 127, in sRGB mode. This option does not make the rest of the legacy
+lighting/composition pipeline linear. No alpha-coverage preservation is applied:
+adding it requires a material/threshold-aware texture variant so cutout assets
+do not alter ordinary blended/UI alpha.
+
+## Historical DirectDraw texture reference
+
 ## Purpose
 
 This document is the exhaustive reference for the smLib3d texture subsystem: how texture
@@ -9,7 +133,7 @@ works for BMP surfaces, how the separate-alpha-map (opacity) channel is composed
 upload, how mipmaps are loaded from disk-split files, and how the material-to-texture
 binding layer (`smMATERIAL_GROUP`, `smMATERIAL`) connects textures to renderable faces.
 
-The subsystem is entirely software-driven: there is no hardware texture generation. Every
+The original subsystem described below is software-driven: there is no hardware texture generation. Every
 pixel format conversion is done on the CPU, and the result is blitted into a DirectDraw 4
 (DX6) surface that is then QI'd to `LPDIRECT3DTEXTURE2` for D3D7 immediate-mode binding.
 
@@ -721,7 +845,9 @@ The function returns `NULL` (-1 or -2) in several error cases:
 
 ## Mipmap Loading
 
-The engine uses disk-supplied mipmap levels rather than hardware or software generation.
+The historical DirectDraw path uses disk-supplied mipmap levels rather than
+hardware or software generation. The active backend's complete generated chain
+and odd-dimension area filter are specified above.
 
 ### Naming Convention
 
@@ -948,7 +1074,7 @@ obfuscation layer, which are the only asset-protection mechanisms present in the
    garbage pixel data (the raw packed 16-bit words interpreted as the wrong number of
    bytes). This is a latent bug for any 16-bit TGA asset.
 
-5. **Mipmap chain must be manually created per level.** The engine never generates
+5. **The historical DirectDraw mipmap chain must be manually created per level.** That path never generates
    mipmaps from the base level. If `_mm1` through `_mmN` files do not exist,
    `MipMapCount` stays at 0 and a single-level surface is created. If the files exist
    but are the wrong size, the load fails and returns NULL.

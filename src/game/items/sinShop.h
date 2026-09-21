@@ -76,95 +76,95 @@ public:
 	int RevEtcCnt;
 	int MatMyShop_Button;
 	
-	DIRECTDRAWSURFACE lpGoldEdit;
+	GameSurfaceHandle lpGoldEdit;
 
-	DIRECTDRAWSURFACE lpAllRepair;
-	DIRECTDRAWSURFACE lpRepair;
+	GameSurfaceHandle lpAllRepair;
+	GameSurfaceHandle lpRepair;
 
-	DIRECTDRAWSURFACE lpSell;
-	DIRECTDRAWSURFACE lpBuy;
+	GameSurfaceHandle lpSell;
+	GameSurfaceHandle lpBuy;
 
-	DIRECTDRAWSURFACE lpAllRepair_D;
-	DIRECTDRAWSURFACE lpRepair_D;
+	GameSurfaceHandle lpAllRepair_D;
+	GameSurfaceHandle lpRepair_D;
 
-	DIRECTDRAWSURFACE lpSell_D;
-	DIRECTDRAWSURFACE lpBuy_D;
+	GameSurfaceHandle lpSell_D;
+	GameSurfaceHandle lpBuy_D;
 
-	DIRECTDRAWSURFACE lpRightArrow;
-	DIRECTDRAWSURFACE lpLeftArrow;
+	GameSurfaceHandle lpRightArrow;
+	GameSurfaceHandle lpLeftArrow;
 
 	
-	DIRECTDRAWSURFACE lpTabAttack;
-	DIRECTDRAWSURFACE lpTabDefense;
-	DIRECTDRAWSURFACE lpTabEtc;
+	GameSurfaceHandle lpTabAttack;
+	GameSurfaceHandle lpTabDefense;
+	GameSurfaceHandle lpTabEtc;
 
-	DIRECTDRAWSURFACE lpTabAttack_D;
-	DIRECTDRAWSURFACE lpTabDefense_D;
-	DIRECTDRAWSURFACE lpTabEtc_D;
+	GameSurfaceHandle lpTabAttack_D;
+	GameSurfaceHandle lpTabDefense_D;
+	GameSurfaceHandle lpTabEtc_D;
 
-	DIRECTDRAWSURFACE lpExit;
-	DIRECTDRAWSURFACE lpGrid;
+	GameSurfaceHandle lpExit;
+	GameSurfaceHandle lpGrid;
 
-	DIRECTDRAWSURFACE lpRepairAllInfo;	
-	DIRECTDRAWSURFACE lpRepairInfo;
-	DIRECTDRAWSURFACE lpDefaultRepairAll;	
-	DIRECTDRAWSURFACE lpDefaultRepair;
+	GameSurfaceHandle lpRepairAllInfo;
+	GameSurfaceHandle lpRepairInfo;
+	GameSurfaceHandle lpDefaultRepairAll;
+	GameSurfaceHandle lpDefaultRepair;
 
-	DIRECTDRAWSURFACE lpSellInfo;
-	DIRECTDRAWSURFACE lpBuyInfo;
+	GameSurfaceHandle lpSellInfo;
+	GameSurfaceHandle lpBuyInfo;
 
 
-	DIRECTDRAWSURFACE lpTitle_Attack;
-	DIRECTDRAWSURFACE lpTitle_Etc;
-	DIRECTDRAWSURFACE lpTitle_Trade;
-	DIRECTDRAWSURFACE lpTitle_WareHouse;
+	GameSurfaceHandle lpTitle_Attack;
+	GameSurfaceHandle lpTitle_Etc;
+	GameSurfaceHandle lpTitle_Trade;
+	GameSurfaceHandle lpTitle_WareHouse;
 
-	DIRECTDRAWSURFACE lpWeightEdit;
+	GameSurfaceHandle lpWeightEdit;
 
-	DIRECTDRAWSURFACE lpNoUseBox;
+	GameSurfaceHandle lpNoUseBox;
 
-	DIRECTDRAWSURFACE lpCraftItemMain;
-	DIRECTDRAWSURFACE lpCraftItemButton;
-	DIRECTDRAWSURFACE lpCraftItemButtonInfo;
-	DIRECTDRAWSURFACE lpTitle_CraftItem;
+	GameSurfaceHandle lpCraftItemMain;
+	GameSurfaceHandle lpCraftItemButton;
+	GameSurfaceHandle lpCraftItemButtonInfo;
+	GameSurfaceHandle lpTitle_CraftItem;
 
 	// pluto 제련
-	DIRECTDRAWSURFACE lpSmeltingItemMain;
-	DIRECTDRAWSURFACE lpTitle_SmeltingItem;
-	DIRECTDRAWSURFACE lpSmeltingItemButtonInfo;
+	GameSurfaceHandle lpSmeltingItemMain;
+	GameSurfaceHandle lpTitle_SmeltingItem;
+	GameSurfaceHandle lpSmeltingItemButtonInfo;
 
 	// pluto 제작
-	DIRECTDRAWSURFACE lpManufactureItemMain;
-	DIRECTDRAWSURFACE lpTitle_ManufactureItem;
-	DIRECTDRAWSURFACE lpManufactureItemButtonInfo;
+	GameSurfaceHandle lpManufactureItemMain;
+	GameSurfaceHandle lpTitle_ManufactureItem;
+	GameSurfaceHandle lpManufactureItemButtonInfo;
 
 	// 석지용 - 믹스쳐 리셋용 이미지 로딩 추가
-	DIRECTDRAWSURFACE lpMResetTitle;
-	DIRECTDRAWSURFACE lpMResetMain;
-	DIRECTDRAWSURFACE lpMResetButton;
-	DIRECTDRAWSURFACE lpMResetButtonInfo;
+	GameSurfaceHandle lpMResetTitle;
+	GameSurfaceHandle lpMResetMain;
+	GameSurfaceHandle lpMResetButton;
+	GameSurfaceHandle lpMResetButtonInfo;
 	
-	DIRECTDRAWSURFACE lpTitle_Aging;
-	DIRECTDRAWSURFACE lpAging_Info;
+	GameSurfaceHandle lpTitle_Aging;
+	GameSurfaceHandle lpAging_Info;
 	
 
-	DIRECTDRAWSURFACE	lpShopMain;
-	DIRECTDRAWSURFACE	lpShopMain2;
+	GameSurfaceHandle	lpShopMain;
+	GameSurfaceHandle	lpShopMain2;
 
 
 	//개인 상점
-	DIRECTDRAWSURFACE	lpMyShopExp;
-	DIRECTDRAWSURFACE	lpMyShopExp_;
-	DIRECTDRAWSURFACE	lpMyShopExp_T;
-	DIRECTDRAWSURFACE	lpMyShopNoSale;
-	DIRECTDRAWSURFACE	lpMyShopNoSale_;
-	DIRECTDRAWSURFACE	lpMyShopNoSale_T;
-	DIRECTDRAWSURFACE	lpMyShopSale;
-	DIRECTDRAWSURFACE	lpMyShopSale_;
-	DIRECTDRAWSURFACE	lpMyShopSale_T;
-	DIRECTDRAWSURFACE    lpTitle_MyShop;
-	DIRECTDRAWSURFACE    lpImage_MyShop;
-	DIRECTDRAWSURFACE    lpMyShop_T;
+	GameSurfaceHandle	lpMyShopExp;
+	GameSurfaceHandle	lpMyShopExp_;
+	GameSurfaceHandle	lpMyShopExp_T;
+	GameSurfaceHandle	lpMyShopNoSale;
+	GameSurfaceHandle	lpMyShopNoSale_;
+	GameSurfaceHandle	lpMyShopNoSale_T;
+	GameSurfaceHandle	lpMyShopSale;
+	GameSurfaceHandle	lpMyShopSale_;
+	GameSurfaceHandle	lpMyShopSale_T;
+	GameSurfaceHandle    lpTitle_MyShop;
+	GameSurfaceHandle    lpImage_MyShop;
+	GameSurfaceHandle    lpMyShop_T;
 	
 
 	

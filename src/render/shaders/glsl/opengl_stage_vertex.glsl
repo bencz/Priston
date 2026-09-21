@@ -11,6 +11,8 @@ in vec2 aTexCoord6;
 in vec2 aTexCoord7;
 centroid out vec4 vDiffuse;
 centroid out vec3 vSpecular;
+centroid out vec4 vLegacyLight;
+out float vColorClipLevel;
 centroid out vec2 vTexCoord[8];
 out vec2 vTexCoordCenter[8];
 out float vFogAmount;
@@ -18,21 +20,6 @@ out vec3 vShadowReceiverPosition;
 out vec4 vLightPosition0;
 out vec4 vLightPosition1;
 out vec4 vLightPosition2;
-vec4 EvaluatePointLights(vec3 worldPosition)
-{
-    vec4 contribution = vec4(0.0);
-    int lightCount = int(uPointLightParameters.x + 0.5);
-    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
-    {
-        if(lightIndex >= lightCount)
-            break;
-        vec3 offset = worldPosition - uPointLightPositionRange[lightIndex].xyz;
-        float range = uPointLightPositionRange[lightIndex].w;
-        float attenuation = max(1.0 - dot(offset, offset) / (range * range), 0.0);
-        contribution += uPointLightColor[lightIndex] * attenuation;
-    }
-    return contribution;
-}
 void main()
 {
     gl_Position = uWorldViewProjection * vec4(aPosition, 1.0);
@@ -45,13 +32,16 @@ void main()
     vLightPosition1 = uLightViewProjection[1] * vec4(aPosition, 1.0);
     vLightPosition2 = uLightViewProjection[2] * vec4(aPosition, 1.0);
     vec4 legacyLight = aLight + uColorAdjustment;
-    legacyLight += EvaluatePointLights(aPosition);
+    vLegacyLight = legacyLight;
+    if(uPointLightParameters.y <= 0.5)
+        legacyLight += EvaluatePointLights(aPosition);
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
     vSpecular = clamp(legacyLight.rgb - vec3(256.0), 0.0, 255.0) / 255.0;
     float colorClipLevel = uColorClipParameters.x > 0.5
         ? clamp(floor(max(gl_Position.w - uColorClipParameters.y, 0.0)
             * uColorClipParameters.z), 0.0, 255.0) / 256.0
         : 0.0;
+    vColorClipLevel = colorClipLevel;
     vDiffuse *= 1.0 - colorClipLevel;
     vSpecular = mix(vSpecular, uColorClipTarget.rgb, colorClipLevel);
     vTexCoord[0] = aTexCoord0 + uTextureStage[0].xy;

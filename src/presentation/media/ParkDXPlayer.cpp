@@ -2,7 +2,7 @@
 
 #include "platform/Platform.h"
 #include "platform/sdl/SubsystemLease.h"
-#include "compat/render/GameRenderDevice.h"
+#include "render/bridge/GameRenderDevice.h"
 
 #include <SDL.h>
 
@@ -603,19 +603,18 @@ void CParkPlayer::Present()
     {
         if(!impl_->surface || impl_->surface->Width() != width || impl_->surface->Height() != height)
             impl_->surface = std::make_unique<GameSurface>(GameSurface::Kind::Dynamic, width, height);
-        DDSURFACEDESC2 description{};
-        if(impl_->surface->Lock(nullptr, &description, DDLOCK_WAIT, nullptr) == S_OK)
+        GameSurfacePixels description{};
+        if(impl_->surface->MapPixels(nullptr, &description) == S_OK)
         {
             const std::size_t rowBytes = static_cast<std::size_t>(width) * 4u;
-            auto* destination = static_cast<std::uint8_t*>(description.lpSurface);
+            auto* destination = static_cast<std::uint8_t*>(description.pixels);
             for(int row = 0; row < height; ++row)
-                std::memcpy(destination + static_cast<std::ptrdiff_t>(row) * description.lPitch,
+                std::memcpy(destination + static_cast<std::ptrdiff_t>(row) * description.pitchBytes,
                     pixels.data() + static_cast<std::size_t>(row) * rowBytes, rowBytes);
-            impl_->surface->Unlock(nullptr);
+            impl_->surface->UnmapPixels();
         }
     }
 
-    if(impl_->surface && lpDDSBack)
-        renderDevice.Blt(lpDDSBack, &impl_->destination, impl_->surface.get(), nullptr,
-            DDBLT_WAIT, nullptr);
+    if(impl_->surface && backSurface)
+        renderDevice.CopySurface(backSurface, &impl_->destination, impl_->surface.get(), nullptr, false);
 }

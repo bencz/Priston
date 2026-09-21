@@ -70,7 +70,7 @@ void cHELPPET::DrawText()
 	
 	if(!HelpMsgFlag)return;
 	HDC	hdc;
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinFont); 
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) ); 
@@ -80,7 +80,7 @@ void cHELPPET::DrawText()
 
 	}
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	
 }
 /*----------------------------------------------------------------------------*

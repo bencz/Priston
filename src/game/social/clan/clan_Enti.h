@@ -110,48 +110,48 @@ public:
 	int   hLine;
 	
 
-	inline DIRECTDRAWSURFACE GetClanMark(){return parent->hMark;}
+	inline GameSurfaceHandle GetClanMark(){return parent->hMark;}
 
 
-	DIRECTDRAWSURFACE	hBt_Help;
-	DIRECTDRAWSURFACE	hMark_box;
-	DIRECTDRAWSURFACE	hOk_Gray,hOk_Yellow; //확인
-	DIRECTDRAWSURFACE	hCancel_Gray,hCancel_Yellow; //취소
-	DIRECTDRAWSURFACE	hYes_Gray,hYes_Yellow; // 예
-	DIRECTDRAWSURFACE	hNo_Gray,hNo_Yellow; //아니오
+	GameSurfaceHandle	hBt_Help;
+	GameSurfaceHandle	hMark_box;
+	GameSurfaceHandle	hOk_Gray,hOk_Yellow; //확인
+	GameSurfaceHandle	hCancel_Gray,hCancel_Yellow; //취소
+	GameSurfaceHandle	hYes_Gray,hYes_Yellow; // 예
+	GameSurfaceHandle	hNo_Gray,hNo_Yellow; //아니오
 
-	DIRECTDRAWSURFACE	hMark,hClanName;
-	DIRECTDRAWSURFACE	hSecession[2];
-	DIRECTDRAWSURFACE	hClose[2];
-	DIRECTDRAWSURFACE	hIcon;
-	DIRECTDRAWSURFACE	hIcon_Click;
-	DIRECTDRAWSURFACE	hHelp1;
-	DIRECTDRAWSURFACE	hClinetMark;
-	DIRECTDRAWSURFACE	hServerMark;
-	DIRECTDRAWSURFACE	hWareHouse[2]; //마우스가 위로 올라왔을때
-	DIRECTDRAWSURFACE	hWHRight[2];
-	DIRECTDRAWSURFACE	hClanMark[2];
-	DIRECTDRAWSURFACE	hRemove[2];
-	DIRECTDRAWSURFACE	hClanRelease[2];
-	DIRECTDRAWSURFACE	hHelp[2];
-	DIRECTDRAWSURFACE	hOut[2];
+	GameSurfaceHandle	hMark,hClanName;
+	GameSurfaceHandle	hSecession[2];
+	GameSurfaceHandle	hClose[2];
+	GameSurfaceHandle	hIcon;
+	GameSurfaceHandle	hIcon_Click;
+	GameSurfaceHandle	hHelp1;
+	GameSurfaceHandle	hClinetMark;
+	GameSurfaceHandle	hServerMark;
+	GameSurfaceHandle	hWareHouse[2]; //마우스가 위로 올라왔을때
+	GameSurfaceHandle	hWHRight[2];
+	GameSurfaceHandle	hClanMark[2];
+	GameSurfaceHandle	hRemove[2];
+	GameSurfaceHandle	hClanRelease[2];
+	GameSurfaceHandle	hHelp[2];
+	GameSurfaceHandle	hOut[2];
 
-	DIRECTDRAWSURFACE	hButton_Box;
-	DIRECTDRAWSURFACE	hClanTitle;
-	DIRECTDRAWSURFACE	hRemoveToMenu[2];
-	DIRECTDRAWSURFACE	hScl_Bar;
-	DIRECTDRAWSURFACE	hScl_icon;
-	DIRECTDRAWSURFACE	hClanHelpIcon[CLANHELPICON_NUM][4];
-	DIRECTDRAWSURFACE    hClanNameInput;
+	GameSurfaceHandle	hButton_Box;
+	GameSurfaceHandle	hClanTitle;
+	GameSurfaceHandle	hRemoveToMenu[2];
+	GameSurfaceHandle	hScl_Bar;
+	GameSurfaceHandle	hScl_icon;
+	GameSurfaceHandle	hClanHelpIcon[CLANHELPICON_NUM][4];
+	GameSurfaceHandle    hClanNameInput;
 
-	DIRECTDRAWSURFACE   hTxt_Remove[2]; //추방
-	DIRECTDRAWSURFACE   hTxt_Release[2]; //해체
-	DIRECTDRAWSURFACE   hTxt_Mark[2]; //마크
-	DIRECTDRAWSURFACE   hTxt_Help[2]; //도움말
-	DIRECTDRAWSURFACE   hTxt_Secession[2];//탈퇴
-	DIRECTDRAWSURFACE   hTxt_LeaveClan[2];//이임
-	DIRECTDRAWSURFACE   hTxt_SubChip[2];//부클랜칩
-	DIRECTDRAWSURFACE   hSubChip;
+	GameSurfaceHandle   hTxt_Remove[2]; //추방
+	GameSurfaceHandle   hTxt_Release[2]; //해체
+	GameSurfaceHandle   hTxt_Mark[2]; //마크
+	GameSurfaceHandle   hTxt_Help[2]; //도움말
+	GameSurfaceHandle   hTxt_Secession[2];//탈퇴
+	GameSurfaceHandle   hTxt_LeaveClan[2];//이임
+	GameSurfaceHandle   hTxt_SubChip[2];//부클랜칩
+	GameSurfaceHandle   hSubChip;
 
 	
 

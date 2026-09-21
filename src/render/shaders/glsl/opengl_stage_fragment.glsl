@@ -17,6 +17,15 @@ vec3 ApplyTextureOperation(float encoded, vec3 textureColor, vec3 currentColor)
 void main()
 {
     vec4 color = vDiffuse;
+    vec3 specular = vSpecular;
+    if(uPointLightParameters.y > 0.5 && uPointLightParameters.x > 0.5)
+    {
+        vec4 light = vLegacyLight + EvaluatePointLights(vShadowReceiverPosition +
+            vec3(uShadowReceiverOriginX, uShadowReceiverOriginY, uShadowReceiverOriginZ));
+        color = clamp(light / 255.0, 0.0, 1.0) * (1.0 - vColorClipLevel);
+        specular = mix(clamp((light.rgb - vec3(256.0)) / 255.0, 0.0, 1.0),
+            uColorClipTarget.rgb, vColorClipLevel);
+    }
     // SetD3DRendState uses TEXTURE as argument 1 and CURRENT as argument 2.
     // Preserve every operation accepted by the legacy material file contract;
     // alpha remains MODULATE exactly as configured by smRender.
@@ -34,7 +43,7 @@ void main()
     APPLY_STAGE(6)
     APPLY_STAGE(7)
 #undef APPLY_STAGE
-    color.rgb = clamp(color.rgb + vSpecular, 0.0, 1.0);
+    color.rgb = clamp(color.rgb + specular, 0.0, 1.0);
     float shadow = EvaluateDirectionalShadow(color.a < uAlphaRef);
     color.rgb *= mix(1.0, shadow, clamp(uShadowParameters.x, 0.0, 1.0));
     if (color.a < uAlphaRef)

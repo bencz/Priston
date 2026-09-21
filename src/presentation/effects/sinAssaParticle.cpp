@@ -81,7 +81,7 @@ int sinAssaParticleKeyDown() //파티클 테스트( 이펙트 테스트)
 void sinAssaParticleProcess(cASSAEFFECT *pEffect)
 {
 
-	D3DVECTOR TempVector;
+	Priston::Render::Float3 TempVector;
 
 	//움직임 코드 
 	switch(pEffect->CODE){       

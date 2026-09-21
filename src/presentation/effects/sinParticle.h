@@ -34,7 +34,7 @@ struct sINTER_EFFECT{
 *						   날치기 구조체 
 *-----------------------------------------------------------------------------*/	
 struct sINTER_EFFECT3{
-	DIRECTDRAWSURFACE lpSuccessEffectAging;
+	GameSurfaceHandle lpSuccessEffectAging;
 	int Flag;
 	int x;
 	int y;

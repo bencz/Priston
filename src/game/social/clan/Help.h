@@ -62,7 +62,7 @@ private:
 	int		m_HelpN;
 	BOOL		m_bDraw;
 	HBITMAP hTest;
-	DIRECTDRAWSURFACE	hClose[2];
+	GameSurfaceHandle	hClose[2];
 
 	int nHelp0,nHelp1;
 	int nGuideHelp;

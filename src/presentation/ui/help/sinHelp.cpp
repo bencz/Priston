@@ -126,9 +126,9 @@ void cSINHELP::Init()
 *-----------------------------------------------------------------------------*/	
 void cSINHELP::Load()
 {
-	lpHelpTitle			= LoadDibSurfaceOffscreen( "Image\\SinImage\\Help\\box-test-title.bmp" );
-	lpChangeJobTitle	= LoadDibSurfaceOffscreen( "Image\\SinImage\\Help\\box-test-title.bmp" );
-	lpHelpOk			= LoadDibSurfaceOffscreen( "Image\\SinImage\\Help\\box-test-title2.bmp" );
+	lpHelpTitle			= LoadImageSurface( "Image\\SinImage\\Help\\box-test-title.bmp" );
+	lpChangeJobTitle	= LoadImageSurface( "Image\\SinImage\\Help\\box-test-title.bmp" );
+	lpHelpOk			= LoadImageSurface( "Image\\SinImage\\Help\\box-test-title2.bmp" );
 
 
 }
@@ -1642,7 +1642,7 @@ void cSINHELP::DrawText()
 	int cnt = 0;
 	char strBuff[1024];
 	char strBuff2[1024]; 
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT ); 
@@ -1976,7 +1976,7 @@ void cSINHELP::DrawText()
 			
 		}
 	}
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 }
 
 /*----------------------------------------------------------------------------*
@@ -2331,7 +2331,7 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, float surH, float tLeft, float tTop, float tRight, float tBottom, int Transp)
 {
 	
-	DRZD3DTLVERTEX tlVertex[4];
+	Priston::Render::ScreenVertex tlVertex[4];
 	int cnt;
 
 	for(cnt=0;cnt<4;cnt++)
@@ -2385,39 +2385,30 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 
 
 	// Turn on Z-buffering (이것때문에 이미지가 안나왔따 이유는 모른다 음하하하)
-	//lpD3DDevice->SetRenderState( D3DRENDERSTATE_ZENABLE, FALSE );
+	//renderDevice.SetDepthTestEnabled(FALSE);
 
 
 	// null out the texture handle
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREHANDLE, 0);
 
 	// turn on dithering
-	renderDevice.SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREADDRESS, D3DTADDRESS_WRAP);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
 
-	// D3DFILTER_LINEAR
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEAR);
+	// Priston::Render::UiSamplingMode::Linear
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_SPECULARENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+	renderDevice.SetSpecularEnabled(TRUE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_TEXTUREMAPBLEND, D3DTBLEND_MODULATE);
 
-	renderDevice.SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
-	renderDevice.SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
-	renderDevice.SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+	renderDevice.SetBlendEnabled(TRUE);
+	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
+	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
 	smRender.AlphaTestDepth = 60; 
 
 
-	renderDevice.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTFN_POINT);
-	renderDevice.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
+	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 
-	//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMIN, D3DTFN_POINT );
-	//renderDevice.SetRenderState( D3DRENDERSTATE_TEXTUREMAG, D3DTFN_POINT );
 	
 
 
@@ -2433,14 +2424,9 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 			}
 
 			
-			if (FAILED(renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP,
-							D3DFVF_TLVERTEX  ,
-							tlVertex,
-							4,
-
-							NULL)))
+			if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
 			{
-				OutputDebugString("DrawPrimitive Error");
+				OutputDebugString("SubmitVertices Error");
 				return FALSE;
 			}
 
@@ -2448,8 +2434,8 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 		}
 
 		
-		//renderDevice.SetTextureStageState( cnt, D3DTSS_MINFILTER, D3DTFN_LINEAR  );
-        //renderDevice.SetTextureStageState( cnt, D3DTSS_MAGFILTER, D3DTFG_LINEAR  );
+		//renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
+        //renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 	}	
 
 
@@ -2692,7 +2678,7 @@ int cSINHELP::TonyGetFileData()
 
 			}
 			if(sTonyTest[Count].FileFormat == TONY_BMP)
-				sTonyTest[Count].lpTony =  LoadDibSurfaceOffscreen(szTempBuff);
+				sTonyTest[Count].lpTony =  LoadImageSurface(szTempBuff);
 
 			Count++;
 
@@ -2787,15 +2773,15 @@ int cSINHELP::ShowSodRanking(TRANS_SOD_RESULT *SodResult ,int MyGame)
 	int  i = 0 , j = 0;   
 	//이미지가 필요한경우에만 파일을 로딩한다 
 	if(!lpSodMenu) 
-		lpSodMenu = LoadDibSurfaceOffscreen( "Image\\SinImage\\Help\\sod_list.bmp" );
+		lpSodMenu = LoadImageSurface( "Image\\SinImage\\Help\\sod_list.bmp" );
 	if(!lpSodLine)
-		lpSodLine = LoadDibSurfaceOffscreen( "Image\\SinImage\\Help\\sod_list-line.bmp" );
+		lpSodLine = LoadImageSurface( "Image\\SinImage\\Help\\sod_list-line.bmp" );
 
 	char szBuff[128];	 
 	for( i = 0 ; i < 8 ; i++){
 		if(!lpSodJobFace[i]){
 			wsprintf(szBuff,"Image\\SinImage\\Help\\sod_cr-%d.bmp",i+1);
-			lpSodJobFace[i] = LoadDibSurfaceOffscreen(szBuff );
+			lpSodJobFace[i] = LoadImageSurface(szBuff );
 		}
 	}
 

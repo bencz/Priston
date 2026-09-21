@@ -619,7 +619,7 @@ void CLANEntity_chatting::Main()
 
 				if( strcmp(szFile_hMark, szFile) != 0) {
 					strcpy(szFile_hMark, szFile);
-					hMark = LoadDibSurfaceOffscreen(szFile_hMark);
+					hMark = LoadImageSurface(szFile_hMark);
 
 
 					extern char loadis[256];
@@ -1196,7 +1196,7 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 				WebDB.Suspend();
 				//wsprintf(szFile,"image\\clanDATA\\%s.%s",cldata.name,cldata.ClanMark);
 				//#ifdef  USE_PROSTONTALE
-				//hMark = LoadDibSurfaceOffscreen(szFile);
+				//hMark = LoadImageSurface(szFile);
 				
 				//#else
 				//hMark = (HBITMAP)LoadImage(NULL,szFile,
@@ -1291,7 +1291,7 @@ void CLANEntity_chatting::menuInit(int num)
 
 			if(	hMark  ) {   hMark->Release();  hMark = NULL;}
 			
-			hMark = LoadDibSurfaceOffscreen(szFile_hMark);
+			hMark = LoadImageSurface(szFile_hMark);
 
 			extern char loadis[256];
 			wsprintf(loadis, "로드됨 %s ", szFile_hMark);
@@ -1312,7 +1312,7 @@ void CLANEntity_chatting::menuInit(int num)
 		wsprintf(szFile,"image\\clanDATA\\%c_%s.bmp",server,UniqueClanMark );
 #ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 		if(hMark == NULL){
-			hMark = LoadDibSurfaceOffscreen(szFile);
+			hMark = LoadImageSurface(szFile);
 			
 		}
 		*/
@@ -2056,33 +2056,33 @@ void CLANEntity_chatting::Load()
 	hChatListBoxTitle2 = 
 		CreateTextureMaterial( "image\\party\\title-clan.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
-	hChatListBoxTitle = LoadDibSurfaceOffscreen("image\\party\\title-clan.bmp");
+	hChatListBoxTitle = LoadImageSurface("image\\party\\title-clan.bmp");
 
-	//hChatListBoxTitle = LoadDibSurfaceOffscreen("image\\party\\title-clan.bmp");	
-
-
+	//hChatListBoxTitle = LoadImageSurface("image\\party\\title-clan.bmp");
 
 
-	hButtonClose[0] = LoadDibSurfaceOffscreen("image\\party\\close_.bmp");
-	hButtonClose[1] = LoadDibSurfaceOffscreen("image\\party\\ButtonExit.bmp");
-	hClanWon[0] = LoadDibSurfaceOffscreen("image\\party\\party_man_0.bmp");
-	hClanWon[1] = LoadDibSurfaceOffscreen("image\\party\\party_man_1.bmp");
-	hChatIcon[0] = LoadDibSurfaceOffscreen("image\\party\\ButtonChatting_.bmp");
-	hChatIcon[1] = LoadDibSurfaceOffscreen("image\\party\\ButtonChatting.bmp");
-	hChatClanWon = LoadDibSurfaceOffscreen("image\\party\\chattng-icon-c.bmp");
+
+
+	hButtonClose[0] = LoadImageSurface("image\\party\\close_.bmp");
+	hButtonClose[1] = LoadImageSurface("image\\party\\ButtonExit.bmp");
+	hClanWon[0] = LoadImageSurface("image\\party\\party_man_0.bmp");
+	hClanWon[1] = LoadImageSurface("image\\party\\party_man_1.bmp");
+	hChatIcon[0] = LoadImageSurface("image\\party\\ButtonChatting_.bmp");
+	hChatIcon[1] = LoadImageSurface("image\\party\\ButtonChatting.bmp");
+	hChatClanWon = LoadImageSurface("image\\party\\chattng-icon-c.bmp");
 
 //박철호
 #ifdef PARKMENU
-	hMicOption[0] = LoadDibSurfaceOffscreen("image\\party\\ButtonMike_.bmp");
-	hMicOption[1] = LoadDibSurfaceOffscreen("image\\party\\ButtonMike.bmp");
-	hMicOptTitle = LoadDibSurfaceOffscreen("image\\party\\mike-title.bmp");
-	hMicSortLine = LoadDibSurfaceOffscreen("image\\party\\mike-line.bmp");
-	hMicONBack = LoadDibSurfaceOffscreen("image\\party\\mike-onoffbox.bmp");
-	hMicONChk = LoadDibSurfaceOffscreen("image\\party\\mike-onoff.bmp");
-	hMicVolBar = LoadDibSurfaceOffscreen("image\\party\\mike-updown.bmp");
-	hMicVOLUPDOWN[0] = LoadDibSurfaceOffscreen("image\\party\\mike-btdown.bmp");
-	hMicVOLUPDOWN[1] = LoadDibSurfaceOffscreen("image\\party\\mike-btup.bmp");
-	hMicOptToolTip = LoadDibSurfaceOffscreen("image\\party\\ButtonInfo-clan2.bmp");
+	hMicOption[0] = LoadImageSurface("image\\party\\ButtonMike_.bmp");
+	hMicOption[1] = LoadImageSurface("image\\party\\ButtonMike.bmp");
+	hMicOptTitle = LoadImageSurface("image\\party\\mike-title.bmp");
+	hMicSortLine = LoadImageSurface("image\\party\\mike-line.bmp");
+	hMicONBack = LoadImageSurface("image\\party\\mike-onoffbox.bmp");
+	hMicONChk = LoadImageSurface("image\\party\\mike-onoff.bmp");
+	hMicVolBar = LoadImageSurface("image\\party\\mike-updown.bmp");
+	hMicVOLUPDOWN[0] = LoadImageSurface("image\\party\\mike-btdown.bmp");
+	hMicVOLUPDOWN[1] = LoadImageSurface("image\\party\\mike-btup.bmp");
+	hMicOptToolTip = LoadImageSurface("image\\party\\ButtonInfo-clan2.bmp");
 	hChatMicOpt =	//마이크 옵션 윈도우
 		CreateTextureMaterial( "image\\party\\quest_win.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
@@ -2092,8 +2092,8 @@ void CLANEntity_chatting::Load()
 		 */
 #endif
 	//박철호
-	hClanChatToolTip = LoadDibSurfaceOffscreen("image\\party\\ButtonInfo-chatting.bmp");
-	hBtnCloseToolTip = LoadDibSurfaceOffscreen("image\\party\\ButtonInfo-5.bmp");
+	hClanChatToolTip = LoadImageSurface("image\\party\\ButtonInfo-chatting.bmp");
+	hBtnCloseToolTip = LoadImageSurface("image\\party\\ButtonInfo-5.bmp");
 
 #else
 	hChatListBoxLine = (HBITMAP)LoadImage(NULL,"image\\party\\party_win.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
@@ -2478,7 +2478,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 					if((cldata.SubChip[0] !=0)&&(strcmp(szChatClanWon[i+nScl_Bar], cldata.SubChip) == 0))
 					{
 						//부클랜칩
-						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hSubChip,  0, 0, 13, 17, 1);
 					}
 					else
@@ -2499,7 +2499,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 					if((cldata.SubChip[0] !=0)&&(strcmp(szChatClanWon[i+nScl_Bar], cldata.SubChip) == 0))
 					{
 						//부클랜칩
-						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hSubChip,  0, 0, 13, 17, 1);
 
 						Draw_C_Text(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
@@ -2554,7 +2554,7 @@ void CLANEntity_chatting::Draw_C_menuN()
 					//extern char loadis2[256];
 					//wsprintf(loadis2, "클랜유저 hMark 그린다. %d cnt__00 : %d  ", (int)hMark, cnt__00++);
 
-					void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+					void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 					DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, cldata.hClanMark16,  0, 0, 16, 16, 1);
 					
 				}
@@ -2610,13 +2610,13 @@ void CLANEntity_chatting::Draw_C_menuN()
 						//wsprintf(loadis2, "클랜유저 hMark 그린다. %d cnt__00 : %d  ", (int)hMark, cnt__00++);
 
 						//클랜장그림
-						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, cldata.hClanMark16,  0, 0, 16, 16, 1);
 					}
 					else if((cldata.SubChip[0] !=0)&&(strcmp(szChatClanWon[i+nScl_Bar], cldata.SubChip) == 0))
 					{
 						//부클랜칩
-						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hSubChip,  0, 0, 13, 17, 1);
 					}
 					else
@@ -2641,13 +2641,13 @@ void CLANEntity_chatting::Draw_C_menuN()
 						//wsprintf(loadis2, "클랜유저 hMark 그린다. %d cnt__00 : %d  ", (int)hMark, cnt__00++);
 
 						//클랜장그림
-						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, cldata.hClanMark16,  0, 0, 16, 16, 1);
 					}
 					else if((cldata.SubChip[0] !=0)&&(strcmp(szChatClanWon[i+nScl_Bar], cldata.SubChip) == 0))
 					{
 						//부클랜칩
-						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, DIRECTDRAWSURFACE pdds,int x, int y, int width, int height,int Bltflag);
+						void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
 						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hSubChip,  0, 0, 13, 17, 1);
 					}
 					else

@@ -17,14 +17,15 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
 - [Progresso das etapas](modernization-progress.md), [D4](modernization-stage-d4.md),
   [D5](modernization-stage-d5.md), [D6](modernization-stage-d6.md), [D7](modernization-stage-d7.md) [D8](modernization-stage-d8.md) e [D10](modernization-stage-d10.md).
 
-O índice contém 842 arquivos nesta etapa: 304 unidades de compilação presentes
-no build Linux/OpenGL, 34 ausentes dessa configuração, 479 headers e 25 shaders.
-Ausência do compile database **não significa código morto**: D3D11, outros
-sistemas operacionais e opções desabilitadas aparecem nessa categoria.
-Headers não são classificados como inativos. Includes são indícios lexicais,
-não uma análise transitiva feita pelo compilador. O mapa é completo como
-inventário de caminhos desses dois diretórios, não como prova de alcance de
-todas as funções e ownership de todos os campos.
+The source index contains 858 files: 307 translation units present in the
+Linux/OpenGL compile database, 30 absent from that configuration, 496 headers
+and 25 shaders. Absence from the compile database **does not mean dead code**:
+D3D11, other operating systems and disabled options belong to that category.
+Headers are not classified as inactive. Include candidates are lexical clues,
+not a compiler-generated transitive dependency analysis. The map inventories
+paths in these two directories; it does not prove function reachability or
+ownership of every field. The separately linked source-review records describe
+their own recorded source set, not the live source-index count.
 
 ## Build e fronteiras
 
@@ -43,12 +44,13 @@ A localização de um arquivo não seleciona o papel do processo. Em particular,
 gráfica, porque ainda acessa estado do jogo. Não mover isso implicitamente para
 PristonEngine por estar dentro de `presentation/`.
 
-O SDK DX8 de `Dependency/` foi removido: nenhuma entrada de compilação/linkagem
-do build atual dependia dele. Windows/D3D11 usa as bibliotecas da plataforma.
-Os seis projetos/solução/filtros MSBuild antigos da raiz foram removidos na D7.
-O build suportado usa CMake e suas listas explícitas. A remoção do SDK
-não elimina automaticamente os chamadores da fachada de estados DX7/8 em
-`compat/render`; a migração deles permanece uma entrega explícita da etapa G.
+The supported build uses CMake and its explicit source lists. Windows/D3D11
+uses the platform's modern SDK libraries, with no DX7/8/9 graphics dependency.
+Game producers call the engine-owned API in `render/bridge/GameRenderDevice`:
+typed states, bounded projected vertex layouts and native CPU image operations.
+There is no old DirectDraw surface/state emulation. Material file codes remain
+unchanged at the asset-decoding boundary. See the detailed
+[render contracts](../engine/render-device-and-states.md#native-render-contracts).
 
 ## Domínios e ownership
 
@@ -74,7 +76,8 @@ não elimina automaticamente os chamadores da fachada de estados DX7/8 em
 | network/transport | `network/transport/smwsock.cpp`, `network/transport/AreaServer.cpp`, `platform/win32_compat/Winsock.cpp`, `WinInt` | Conexões, buffers e workers; epoll/IOCP ainda não entregues |
 | network/protocol e dispatch | `network/protocol/Actor{PlayBuffers,PlaySend,InfoMessages}.cpp`, `network/dispatch/ActorPlayReceive.cpp`, `network/protocol/smPacket.h`, `network/dispatch/netplay.cpp`, `Server/OnSever.cpp` | Layout/opcodes e despacho no ponto existente; não deduzir cliente/servidor pelo diretório |
 | persistence | `Server/database`, `persistence/characters/record.cpp`, `Server/gameSQL.cpp`, serialização | Repositórios, fila de persistência e formatos de registro |
-| compat | `compat/render/GameRenderDevice`, `GameFilterEffect` | Adaptadores a remover migrando produtores para contratos gráficos tipados |
+| render/bridge | `render/bridge/{GameRenderDevice,RenderTypes}` | Native game draw contracts, CPU images/text and scene capture; graphics API handles stay in backends |
+| compat/render | `GameFilterEffect` | Game-level filter flags and logical target tags; actual composition belongs to shader passes |
 
 Os nomes com `legacy` nos codecs identificam formatos antigos ainda usados pelos
 assets, não uma exigência de executar DirectX antigo. Novos módulos de aplicação
@@ -92,7 +95,7 @@ quando houver estado e vida útil próprios, sem embrulhar as mesmas globais.
 | `game/items/sinInvenTory.cpp` | 10902 | Estado/regras do inventário versus desenho/entrada |
 | `presentation/effects/AssaParticle.cpp` | 10126 | Emissores, simulação de partículas, recursos e submissão |
 | `app/WinMain.cpp` | ~3960 após D4 | Mensagens/IME, bootstrap/encerramento e ciclo/câmera; composição já extraída |
-| `compat/render/GameRenderDevice.cpp` | consultar índice | Superfícies/fontes/tradução de estados e ponte para cena; migrar chamadores antes de remover interfaces |
+| `render/bridge/GameRenderDevice.cpp` | see source index | CPU images/fonts, typed draw state, asset-to-scene preparation and frame ownership |
 
 As definições fixas de mapas já estão separadas em `game/world/fields`, e os
 handlers das oito classes, agrupados por tribo, em `game/skills/tempskron` e `game/skills/morion`. A D6 separa nove blocos de

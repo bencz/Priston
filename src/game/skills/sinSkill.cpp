@@ -429,11 +429,11 @@ int SkillTitle[4][2] = {
 
 };
 //스킬 메인=======================================
-DIRECTDRAWSURFACE	lpSkillMain;
-DIRECTDRAWSURFACE	lpSkillMain2; //스킬 메인2
+GameSurfaceHandle	lpSkillMain;
+GameSurfaceHandle	lpSkillMain2; //스킬 메인2
 //스킬 메인버튼
-DIRECTDRAWSURFACE    lpSkillMainLeftB;
-DIRECTDRAWSURFACE    lpSkillMainRightB;
+GameSurfaceHandle    lpSkillMainLeftB;
+GameSurfaceHandle    lpSkillMainRightB;
 
 int SkillMain2OpenFlag   = 0;        //스킬 메인 flag
 int SkillMain2ButtonFlag[2] = {0,0};
@@ -505,41 +505,41 @@ void cSKILL::Load()
 	char ShortKeyDirPath[128];
 	char WeaponIconPath[128];
 	
-	lpSkillDown    = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\skilldown.bmp");
+	lpSkillDown    = LoadImageSurface("Image\\SinImage\\skill\\skilldown.bmp");
 
 	//스킬 메인2=========================================================================== 
-	lpSkillMain    = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Skil24.bmp");
-	//lpSkillMain2   = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Skil25.bmp");
+	lpSkillMain    = LoadImageSurface("Image\\SinImage\\skill\\Skil24.bmp");
+	//lpSkillMain2   = LoadImageSurface("Image\\SinImage\\skill\\Skil25.bmp");
 
 	//스킬 메인 버튼
-	lpSkillMainLeftB  = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\LeftArrow.bmp");
-	lpSkillMainRightB = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\RightArrow.bmp");
+	lpSkillMainLeftB  = LoadImageSurface("Image\\SinImage\\skill\\LeftArrow.bmp");
+	lpSkillMainRightB = LoadImageSurface("Image\\SinImage\\skill\\RightArrow.bmp");
 	//======================================================================================
 
 
 
-	lpSkillGage[0] = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage.bmp");
-	lpSkillGage[1] = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage2.bmp");
-	lpSkillGage2[0] = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage-2.bmp");
-	lpSkillGage2[1] = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage-22.bmp");
-	lpSkillGage3 = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage-3.bmp");
-	lpSkillGage4 = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage-4.bmp");
-	lpSkillGage5 = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Gage-5.bmp");
+	lpSkillGage[0] = LoadImageSurface("Image\\SinImage\\skill\\Gage.bmp");
+	lpSkillGage[1] = LoadImageSurface("Image\\SinImage\\skill\\Gage2.bmp");
+	lpSkillGage2[0] = LoadImageSurface("Image\\SinImage\\skill\\Gage-2.bmp");
+	lpSkillGage2[1] = LoadImageSurface("Image\\SinImage\\skill\\Gage-22.bmp");
+	lpSkillGage3 = LoadImageSurface("Image\\SinImage\\skill\\Gage-3.bmp");
+	lpSkillGage4 = LoadImageSurface("Image\\SinImage\\skill\\Gage-4.bmp");
+	lpSkillGage5 = LoadImageSurface("Image\\SinImage\\skill\\Gage-5.bmp");
 
-	lpMasteryInfo = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\MasteryInfo.bmp");
+	lpMasteryInfo = LoadImageSurface("Image\\SinImage\\skill\\MasteryInfo.bmp");
 
-	lpSelectSkill  = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\SelectSkill.bmp");
-	lpSkillBoxBack = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\BOX4040.bmp");
+	lpSelectSkill  = LoadImageSurface("Image\\SinImage\\skill\\SelectSkill.bmp");
+	lpSkillBoxBack = LoadImageSurface("Image\\SinImage\\skill\\BOX4040.bmp");
 
 	for(int i=0;i < 8; i++){
 		wsprintf(ShortKeyDirPath,"Image\\SinImage\\skill\\ShortKey\\f%d.bmp",i+1);
-		lpShortKey[i]= LoadDibSurfaceOffscreen(ShortKeyDirPath);//펑션키 
+		lpShortKey[i]= LoadImageSurface(ShortKeyDirPath);//펑션키
 
 	}
 	for ( int i = 0; i < 10; i++ )
 	{
 		wsprintf(WeaponIconPath,"Image\\SinImage\\skill\\WeaponIcon\\%d.bmp",i+1);
-		lpWeaponIcon[i]= LoadDibSurfaceOffscreen(WeaponIconPath);//무기 아이콘 
+		lpWeaponIcon[i]= LoadImageSurface(WeaponIconPath);//무기 아이콘
 
 	}
 	
@@ -593,11 +593,11 @@ void cSKILL::LoadUseSkillImage()
 		return;
 
 
-	lpSkillButton[0] = LoadDibSurfaceOffscreen("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택 
-	lpSkillButton_Gray[0] = LoadDibSurfaceOffscreen("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택 
+	lpSkillButton[0] = LoadImageSurface("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택
+	lpSkillButton_Gray[0] = LoadImageSurface("Image\\SinImage\\Skill\\Skill_Normal.bmp"); //노멀 어택
 	for(i = 0 ; i < 4 ; i++){
 		wsprintf(TempTitleDirPath,"%s%s%d%s",TempDirPath,"JobTitle\\",i+1,".bmp");
-		lpSkillTitle[i] = LoadDibSurfaceOffscreen(TempTitleDirPath);
+		lpSkillTitle[i] = LoadImageSurface(TempTitleDirPath);
 
 	}
 
@@ -606,9 +606,9 @@ void cSKILL::LoadUseSkillImage()
 		if(sinSkill.UseSkill[i].Flag){
 			if(sinSkill.UseSkill[i].FileName[0]){
 				wsprintf(ButtonImageDirPath,"%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,".bmp");
-				lpSkillButton[i] = 	LoadDibSurfaceOffscreen(ButtonImageDirPath);
+				lpSkillButton[i] = 	LoadImageSurface(ButtonImageDirPath);
 				wsprintf(ButtonImageDirPath,"%s%s%s%s%s",TempDirPath,"Button\\",sinSkill.UseSkill[i].FileName,"_",".bmp");
-				lpSkillButton_Gray[i] = 	LoadDibSurfaceOffscreen(ButtonImageDirPath);
+				lpSkillButton_Gray[i] = 	LoadImageSurface(ButtonImageDirPath);
 			}
 		}
 	}
@@ -1246,7 +1246,7 @@ void cSKILL::LButtonDown(int x , int y)
 		SkillMain2ButtonFlag[1] = 0;
 		SkillMain2OpenFlag=1;
 		if(!lpSkillMain2)
-			lpSkillMain2  = LoadDibSurfaceOffscreen("Image\\SinImage\\skill\\Skil25.bmp");
+			lpSkillMain2  = LoadImageSurface("Image\\SinImage\\skill\\Skil25.bmp");
 	}
 	//왼쪽
 	if(SkillMain2ButtonFlag[0]){
@@ -1512,7 +1512,7 @@ void cSKILL::DrawSkillText()
 
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.lpDDSBack->GetDC(&hdc);
+	renderDevice.backSurface->GetDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -1806,7 +1806,7 @@ void cSKILL::DrawSkillText()
 	}
 */
 
-	renderDevice.lpDDSBack->ReleaseDC(hdc);
+	renderDevice.backSurface->ReleaseDC(hdc);
 	}
 
 }
@@ -5215,9 +5215,9 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 int cSKILL::GetInfoBoxSize(sSKILLBOX *pSkillBox, int Col, int Icon)
 {
     HDC dc{};
-    renderDevice.lpDDSBack->GetDC(&dc);
+    renderDevice.backSurface->GetDC(&dc);
     const int contentWidth = SkillTooltipContentWidth(dc, szSkillInfoBuff, szSkillInfoBuff2);
-    renderDevice.lpDDSBack->ReleaseDC(dc);
+    renderDevice.backSurface->ReleaseDC(dc);
 
     const int width = std::max(224, contentWidth + 2 * SkillTooltipPadding);
     SkillBoxSize.x = (width + 15) / 16;
@@ -6892,7 +6892,7 @@ int cSKILL::SearchSkillDoc(sSKILL *pSkill)
 int cSKILL::SkillBarDraw(sSKILL *pSkill , int x , int y, int Alpha)
 {
 
-	DRZD3DTLVERTEX tlVertex[73];  //4개로 나눠서 노가다 좌표로 구한다 
+	Priston::Render::ScreenVertex tlVertex[73];  //4개로 나눠서 노가다 좌표로 구한다
 
 	int Time = 0;   
 
@@ -6940,11 +6940,7 @@ int cSKILL::SkillBarDraw(sSKILL *pSkill , int x , int y, int Alpha)
 
 
 	renderDevice.SetTexture(0, 0);
-	renderDevice.DrawPrimitive(D3DPT_TRIANGLEFAN,
-							D3DFVF_TLVERTEX  ,
-							tlVertex,
-							i,
-							NULL);
+	renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleFan, Priston::Render::ProjectedVertexLayout{}, tlVertex, i, sizeof(tlVertex));
 
 	return TRUE;
 }
@@ -7045,7 +7041,7 @@ int cSKILL::CheckMaturedSkill(int ChangeJob)
 int cSKILL::SkillBarDraw(sSKILL *pSkill , int x , int y)
 {
 
-	DRZD3DTLVERTEX tlVertex[72][4];  //4개로 나눠서 노가다 좌표로 구한다 
+	Priston::Render::ScreenVertex tlVertex[72][4];  //4개로 나눠서 노가다 좌표로 구한다
 
 	int Time = 0; 
 	float Time2 = 0;
@@ -7104,13 +7100,9 @@ int cSKILL::SkillBarDraw(sSKILL *pSkill , int x , int y)
 	}
 
 
-	lpD3DDevice->SetTexture( 0, 0 );
+	renderDevice.SetTexture( 0, 0 );
 	for( i = 0 ; i < 72 ; i++){
-		lpD3DDevice->DrawPrimitive( D3DPT_TRIANGLEFAN ,
-							D3DFVF_TLVERTEX  ,
-							tlVertex[i],
-							3,
-							NULL);
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleFan, Priston::Render::ProjectedVertexLayout{}, tlVertex[i], 3, sizeof(tlVertex[i]));
 	}
 	return TRUE;
 }

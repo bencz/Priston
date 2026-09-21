@@ -94,8 +94,8 @@ class HoNewParticleMgr
 		int     Start(HoNewParticleScriptRes *scriptRes, POINT3D pos, float startDelay = 0.f);
         int     Start(char *fileName, POINT3D pos, float startDelay = 0.f);
 
-		void    SetPos(int partID, D3DVECTOR pos);
-		void    SetAttachPos(int partID, D3DVECTOR pos);
+		void    SetPos(int partID, Priston::Render::Float3 pos);
+		void    SetAttachPos(int partID, Priston::Render::Float3 pos);
 		void    SetStop(int partID);
 		void    SetFastStop(int partID);
 		void	SetAngle(int partID, POINT3D angle);
@@ -121,7 +121,7 @@ private:
 	POINT3D     Angle;
 	int			PartEmitterID;
 	
-	D3DVECTOR   Velocity;
+	Priston::Render::Float3   Velocity;
 	
 	bool		ParticleStartFlag;
 	smOBJ3D     *ObjBip;

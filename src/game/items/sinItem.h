@@ -581,7 +581,7 @@ struct sITEM
 	int x,y;			        //The item is drawn coordinates
 	int SetX,SetY;				//Gives the item is set to be put in place
 
-	DIRECTDRAWSURFACE	lpItem; //Pointer required to load the picture
+	GameSurfaceHandle	lpItem; //Pointer required to load the picture
 	int		ItemPosition;       //This item gives a position on the presence of inventory (right hand, left hand, both hands, gapot ...)
 
 	int     PotionCount;		//Only when the potion counts
@@ -589,7 +589,7 @@ struct sITEM
 	int     SellPrice;			//Items sold price
 
 	int     OldX,OldY;          //Doetdeon coordinates the item is set in the past
-	DIRECTDRAWSURFACE	lpTempItem; //Pointer required to load the picture
+	GameSurfaceHandle	lpTempItem; //Pointer required to load the picture
 	//int		LimitTimeFlag;		    //Shelf Life
 
 	sITEMINFO sItemInfo;
@@ -638,9 +638,9 @@ public:
 	int MatItemInfoBox_Center;
 
 
-	DIRECTDRAWSURFACE	AgingBar;
-	DIRECTDRAWSURFACE	AgingGage;
-	DIRECTDRAWSURFACE	AgingBar2;
+	GameSurfaceHandle	AgingBar;
+	GameSurfaceHandle	AgingGage;
+	GameSurfaceHandle	AgingBar2;
 
 public:
 	cITEM();
