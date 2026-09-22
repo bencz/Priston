@@ -13,15 +13,22 @@ namespace Render
 	{
 		int width = 0;
 		int height = 0;
-		bool hasAlpha = false; // source carried a real (non-opaque) alpha channel
+		bool hasAlpha = false; // decoded embedded coverage; not inferred from RGB
 		std::vector<unsigned char> rgba;
+	};
+
+	enum class BmpAlphaMode
+	{
+		Opaque, // World textures keep the separate opacity-map contract.
+		UiCoverage // Use 32-bit coverage unless every byte is zero or every byte is 255.
 	};
 
 	// Decodes uncompressed truecolor TGA (16/24/32-bit, including G8 headers)
 	// and indexed/truecolor BMP (8/24/32-bit, including A8/C8 headers).
-	// BMP alpha is always opaque, matching the original Priston texture contract.
+	// BMP defaults to opaque. UiCoverage preserves authored 32-bit UI coverage;
+	// an entirely zero fourth channel is reserved data, not an invisible image.
 	// Shared by world and UI caches; rejects unsupported/truncated/oversized data
 	// without changing 'out'. TGA RLE/color maps are not supported.
-	bool DecodeImageFile(const char *path, DecodedImage *out);
+	bool DecodeImageFile(const char *path, DecodedImage *out, BmpAlphaMode bmpAlpha = BmpAlphaMode::Opaque);
 }
 }

@@ -1,6 +1,34 @@
 # Asset Encryption and Packing
 
-## Purpose
+## Current texture decoding boundary
+
+`src/assets/textures/ImageDecode.cpp` is the active shared BMP/TGA decoder used
+by UI and world texture loading. The current checkout includes obfuscated
+texture headers; assets must not all be assumed to be plaintext. An A8 BMP
+subtracts `i*i` modulo 256 from each of its first 14 bytes; its DIB, palette and
+pixels remain unencrypted. C8 is an alternative plain BMP signature. A G8 TGA
+subtracts the same sequence from its first 18 bytes. These are header
+obfuscation, not encryption of the pixel stream or an archive layer.
+
+BMP DIB and pixels are decoded explicitly rather than through native struct
+layout. A8 `bfOffBits` is used when nonzero; if zero, the reader derives the
+offset from the 14-byte file header, DIB size and indexed palette size. Bounds
+are validated before pixel access. The decoder is a reader only and does not
+rewrite assets. UI may preserve authored 32-bit BMP coverage; world BMPs remain
+opaque until a separate opacity map is applied. Supported encodings, alpha
+interpretation, failure behavior and caller ownership are specified in
+[textures and image loading](textures-and-image-loading.md#decode-ownership-and-upload).
+
+## Historical protection and packaging reference
+
+The following SDK/import descriptions and old source paths describe the former
+build, not current CMake membership or runtime reachability. In particular, its
+claims that textures are all plaintext and that only INX has obfuscation do not
+apply to the current decoder above. Frozen binary SMD/SMB layouts are defined in
+[the current model format reference](smd-smb-format.md), not by the historical
+plaintext description below.
+
+### Purpose
 
 This document describes how Priston Tale Classic protects, packs, and loads its game
 assets — textures (`.bmp`, `.tga`, `.jpg`), 3D models (`.smd`, `.smb`), compiled model

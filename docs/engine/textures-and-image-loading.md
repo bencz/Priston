@@ -23,8 +23,41 @@ Both backends decode BMP/TGA through the shared decoder. D3D11 additionally
 uses WIC for other supported formats. OpenGL's world loader is limited to its
 BMP/TGA branches; WIC behavior is not a cross-platform format guarantee.
 DecodedImage carries integer width/height, an alpha-presence flag and packed
-RGBA8 bytes. Image decoding, legacy near-black/obfuscated-header handling and
+RGBA8 bytes. Image decoding, obfuscated-header handling and
 orientation normalization precede mip generation.
+
+`DecodeImageFile(path, out, BmpAlphaMode)` defaults to `Opaque`: world BMP
+textures have alpha 255 and `hasAlpha=false`, including 32-bit inputs. This
+retains the separate opacity-map contract. The decoder accepts uncompressed
+8-bit indexed and 24/32-bit truecolor BMP, including A8/C8 headers, and
+uncompressed 16/24/32-bit truecolor TGA, including G8 headers. It does not
+support BMP bitfields/RLE or TGA RLE/color maps. A filename extension chooses
+the first parser, not the pixel format: the alternate BMP/TGA parser is tried
+on failure. Unsupported, oversized or truncated data returns false without
+replacing the caller's previous image.
+
+UI consumers (`UiImage`, `UiTextureStore::LoadImage`, `DecodeUiOpacity`)
+explicitly select `BmpAlphaMode::UiCoverage`. In 32-bit BI_RGB BMP data, the
+fourth byte is interpreted as straight coverage only when there is at least
+one nonzero value and at least one value below 255. Fully zero fourth bytes
+are treated as unused storage and replaced with 255; fully 255 bytes stay
+opaque. Both constant cases set `hasAlpha=false`. Mixed or constant partial
+coverage sets `hasAlpha=true` and is retained byte-for-byte, including zero
+background and partial edge samples. RGB is never thresholded or modified.
+This is an explicit convention for shipped UI assets, not a guarantee that
+arbitrary BI_RGB files declare alpha. An intentionally all-transparent BMP
+cannot express that intent under this convention; use an alpha-bearing TGA.
+Palette reserved bytes are not alpha. TGA alpha behavior is unchanged.
+
+For example, the inventory icon `image/Sinimage/Items/Defense/itda304.bmp`
+is an A8 66x88 BI_RGB32 image with authored coverage and a nonblack transparent
+background. It is not the model texture under `Items/DropItem`. Ignoring its
+coverage leaves a rectangle; treating near-black RGB as transparent also
+destroys opaque dark armor detail. UI images with embedded coverage do not
+enable the implicit black color key. Images without coverage retain that key;
+an explicit `SetColorKey` remains authoritative. Direct UI texture-cache loads
+use embedded coverage but do not infer a color key. See
+[CPU image and UI submission contracts](render-device-and-states.md#cpu-images-text-workspace-and-ui-submission).
 
 If NameA identifies a path and the color image lacks embedded alpha, its
 decoded mask is merged when dimensions match:

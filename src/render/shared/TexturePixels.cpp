@@ -185,9 +185,9 @@ std::string LegacyTextureKey(const smTEXTUREHANDLE *texture)
 
 bool DecodeUiOpacity(const char *path, const char *opacityPath, DecodedImage *color)
 {
-    if (!DecodeImageFile(path, color) || color->rgba.empty())
+    if (!DecodeImageFile(path, color, BmpAlphaMode::UiCoverage) || color->rgba.empty())
         return false;
-    // A color TGA with embedded alpha takes precedence over the separate mask.
+    // Embedded color-image coverage takes precedence over the separate mask.
     if (color->hasAlpha)
         return true;
     DecodedImage opacity;

@@ -33,6 +33,21 @@ Cross-links:
 
 ## Structs & Fields
 
+### Inventory icon loading and transparency
+
+`cINVENTORY::LoadItemInfo()` matches the runtime catalogue by item CODE, builds
+`Image/sinImage/Items/{ItemFilePath}/it{LastCategory}.bmp`, and caches the
+decoded `UiImageHandle` in `sItem[j].lpTempItem`; inventory entries reference
+the same image through `lpItem` (this assignment does not add a reference count).
+Drawing calls `DrawSprite`, which delegates to
+`RenderDevice::DrawImageAt` with optional color-keying. Embedded coverage takes
+precedence over the default black key; absent coverage retains black-key
+behavior. Pixel format and alpha interpretation belong to the shared image
+decoder/UI-image boundary, not item-specific code. The item catalogue, grid
+dimensions and serialized item data do not depend on the BMP bit depth. See
+[UI image ownership](../engine/render-device-and-states.md#cpu-images-text-workspace-and-ui-submission)
+and [decode policy](../engine/textures-and-image-loading.md#decode-ownership-and-upload).
+
 ### `sITEM` — Live Inventory Entry (`src/client/sinbaram/sinItem.h:559`)
 
 The live representation of one item slot in the client inventory array. This is a superset of `sITEMINFO`; static catalogue fields are populated by matching on `CODE` against `sItem[MAX_ITEM]`.
@@ -52,13 +67,13 @@ struct sITEM {
     int     Flag;                // 0=empty, 1=active
     int     x, y;                // pixel position in the inventory window
     int     SetX, SetY;          // target pixel position when being set
-    DIRECTDRAWSURFACE lpItem;    // loaded BMP surface for rendering
+    UiImageHandle lpItem;       // alias of decoded inventory image
     int     ItemPosition;        // 0=bag slot, 1-13=equip-slot index (see table)
     int     PotionCount;         // only valid for ITEM_CLASS_POTION items
     int     NotUseFlag;          // 1 if stat requirements not met / time-expired
     int     SellPrice;           // sell price shown in UI
     int     OldX, OldY;         // saved position before drag
-    DIRECTDRAWSURFACE lpTempItem;
+    UiImageHandle lpTempItem;   // decoded image cached in the catalogue entry
     sITEMINFO sItemInfo;        // full item data (auth codes, stats, options, …)
 };
 ```

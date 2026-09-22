@@ -37,6 +37,30 @@ std::vector<unsigned char> Bmp(bool palette, bool legacy, bool zeroOffset)
     }
     return bytes;
 }
+
+std::vector<unsigned char> CoverageBmp(bool legacy, bool topDown, unsigned char constant, bool mixed)
+{
+    auto bytes = Bmp(false, false, false);
+    bytes.resize(70);
+    Put(bytes, 2, static_cast<unsigned>(bytes.size()));
+    Put(bytes, 18, 2); Put(bytes, 22, topDown ? unsigned(-2) : 2);
+    Put(bytes, 28, 32, 2);
+    // Include opaque black details and nonblack transparent background.
+    const unsigned char rgba[] = {4,4,4,0, 0,0,0,255, 100,70,40,128, 90,60,30,255};
+    for(unsigned y = 0; y < 2; ++y) for(unsigned x = 0; x < 2; ++x)
+    {
+        const auto* source = rgba + (y * 2 + x) * 4;
+        auto* target = bytes.data() + 54 + ((topDown ? y : 1-y)*2+x)*4;
+        target[0] = source[2]; target[1] = source[1]; target[2] = source[0];
+        target[3] = mixed ? source[3] : constant;
+    }
+    if(legacy)
+    {
+        for(unsigned i = 2; i < 14; ++i) bytes[i] = static_cast<unsigned char>(bytes[i] + i*i);
+        bytes[0] = 'A'; bytes[1] = '8';
+    }
+    return bytes;
+}
 }
 int main()
 {
@@ -70,7 +94,34 @@ int main()
         write(invalid);
         Priston::Render::DecodedImage image;
         Require(!Priston::Render::DecodeImageFile(path.string().c_str(), &image), "Invalid nonzero offset inferred away");
-        std::cout << "Plain/A8 BMP pixels, inferred offset, palette and truncation passed.\n";
+        using Priston::Render::BmpAlphaMode;
+        for(bool legacy : {false, true}) for(bool topDown : {false, true})
+        for(bool mixed : {false, true}) for(unsigned char constant : {0, 128, 255})
+        {
+            auto bytes = CoverageBmp(legacy, topDown, constant, mixed);
+            write(bytes);
+            Require(Priston::Render::DecodeImageFile(path.string().c_str(), &image), "World BMP32 rejected");
+            Require(!image.hasAlpha, "World BMP32 changed opacity-map policy");
+            for(unsigned i = 3; i < image.rgba.size(); i += 4)
+                Require(image.rgba[i] == 255, "World BMP32 became transparent");
+            const auto rgbReference = image.rgba;
+            Require(Priston::Render::DecodeImageFile(path.string().c_str(), &image, BmpAlphaMode::UiCoverage),
+                "UI BMP32 rejected");
+            Require(image.hasAlpha == (mixed || constant == 128), "UI coverage classification");
+            for(unsigned i = 0; i < 4; ++i)
+            {
+                const unsigned char alpha[] = {0,255,128,255};
+                Require(image.rgba[i*4+3] == (mixed ? alpha[i] : (constant ? constant : 255)),
+                    "UI alpha or orientation changed");
+                for(unsigned c = 0; c < 3; ++c)
+                    Require(image.rgba[i*4+c] == rgbReference[i*4+c], "UI coverage altered RGB");
+            }
+            const auto reference = image.rgba;
+            bytes.pop_back(); write(bytes);
+            Require(!Priston::Render::DecodeImageFile(path.string().c_str(), &image, BmpAlphaMode::UiCoverage) &&
+                image.rgba == reference, "Truncated coverage mutated output");
+        }
+        std::cout << "BMP palette, offsets, orientation, world/UI coverage and truncation passed.\n";
         return 0;
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

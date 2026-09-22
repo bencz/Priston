@@ -29,7 +29,7 @@ template <class Texture> class UiTextureStore
         if (found != textures_.end())
             return &found->second;
         DecodedImage image;
-        if (!DecodeImageFile(path, &image) || image.rgba.empty())
+        if (!DecodeImageFile(path, &image, BmpAlphaMode::UiCoverage) || image.rgba.empty())
         {
             Log::getInstance()->output(LOG_ERROR, "UI image decode failed: %s", path);
             return nullptr;

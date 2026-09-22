@@ -44,6 +44,11 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonNativeRenderContractsTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME native-render-contracts COMMAND PristonNativeRenderContractsTests)
+if(EXISTS "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense/itda304.bmp" AND
+   EXISTS "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense/itda301.bmp")
+    add_test(NAME item-image-alpha COMMAND PristonNativeRenderContractsTests
+        "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense")
+endif()
 add_test(NAME render-api-boundary COMMAND "${CMAKE_COMMAND}"
     "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/RenderApiBoundaryTests.cmake")
 
@@ -73,6 +78,11 @@ if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     target_link_libraries(PristonD3D11UiSubmissionTests PRIVATE PristonEngine)
     add_test(NAME d3d11-ui-submission COMMAND PristonD3D11UiSubmissionTests)
     set_tests_properties(d3d11-ui-submission PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
+    if(EXISTS "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense/itda304.bmp")
+        add_test(NAME gpu-item-image-alpha COMMAND PristonD3D11UiSubmissionTests --item-alpha
+            "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense")
+        set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
+    endif()
     add_executable(PristonD3D11TextureUpdateTests "${PROJECT_SOURCE_DIR}/tests/D3D11TextureUpdateTests.cpp")
     target_link_libraries(PristonD3D11TextureUpdateTests PRIVATE PristonEngine)
     add_test(NAME d3d11-texture-updates COMMAND PristonD3D11TextureUpdateTests)
@@ -214,6 +224,11 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     add_test(NAME ui-submission COMMAND PristonUiSubmissionTests)
     set_tests_properties(ui-submission PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+    if(EXISTS "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense/itda304.bmp")
+        add_test(NAME gpu-item-image-alpha COMMAND PristonUiSubmissionTests --item-alpha
+            "${PROJECT_SOURCE_DIR}/bin/Client/image/Sinimage/Items/Defense")
+        set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
+    endif()
     add_executable(PristonClipVolumeRenderTests "${PROJECT_SOURCE_DIR}/tests/ClipVolumeRenderTests.cpp")
     target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonEngine)
     if(TARGET PristonSdlHost)

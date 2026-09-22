@@ -1,7 +1,9 @@
 #include "render/backends/d3d11/D3D11RenderBackend.h"
 #include "render/backends/d3d11/D3D11UiRenderer.h"
+#include "ItemImageAlphaChecks.h"
 #include <array>
 #include <chrono>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -11,6 +13,7 @@ class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
 DWORD GetSpeedSum(char*) { return 0; }
 DWORD dwPlayTime = 0;
+int smPlayWindowMessage() { return 0; }
 
 namespace
 {
@@ -22,7 +25,7 @@ struct ReleaseCom
 {
     template<class T> void operator()(T* value) const { if (value) value->Release(); }
 };
-std::array<unsigned char, 4> Pixel(Priston::Render::D3D11RenderBackend& backend, int x = 32, int y = 32)
+std::vector<unsigned char> Pixels(Priston::Render::D3D11RenderBackend& backend)
 {
     ID3D11Resource* resource = nullptr;
     backend.BackBufferView()->GetResource(&resource);
@@ -40,12 +43,20 @@ std::array<unsigned char, 4> Pixel(Priston::Render::D3D11RenderBackend& backend,
     backend.Context()->CopyResource(raw, resource);
     D3D11_MAPPED_SUBRESOURCE mapped{};
     Require(SUCCEEDED(backend.Context()->Map(raw, 0, D3D11_MAP_READ, 0, &mapped)), "Readback mapping failed");
-    const auto* pixel = static_cast<const unsigned char*>(mapped.pData) + y * mapped.RowPitch + x * 4;
-    const std::array<unsigned char, 4> result{pixel[0], pixel[1], pixel[2], pixel[3]};
+    std::vector<unsigned char> result(desc.Width * desc.Height * 4);
+    for(unsigned y = 0; y < desc.Height; ++y)
+        std::memcpy(result.data() + y*desc.Width*4,
+            static_cast<const unsigned char*>(mapped.pData) + y*mapped.RowPitch, desc.Width*4);
     backend.Context()->Unmap(raw, 0);
     return result;
 }
-void UiConstantTransitions(HWND window, bool benchmark)
+std::array<unsigned char, 4> Pixel(Priston::Render::D3D11RenderBackend& backend, int x = 32, int y = 32)
+{
+    const auto pixels = Pixels(backend);
+    const auto* p = pixels.data() + (y*64+x)*4;
+    return {p[0],p[1],p[2],p[3]};
+}
+void UiConstantTransitions(HWND window, bool benchmark, const char* itemDirectory)
 {
     using namespace Priston::Render;
     D3D11RenderBackend backend;
@@ -126,6 +137,7 @@ void UiConstantTransitions(HWND window, bool benchmark)
             std::cout << "sample=" << sample << " us_per_batch=" << elapsed / 65536 << '\n';
         }
     textures.Clear();
+    if(itemDirectory) CheckItemImageAlpha(backend, ui, itemDirectory, [&] { return Pixels(backend); });
 }
 }
 
@@ -135,7 +147,8 @@ int main(int argc, char** argv)
         0, 0, 64, 64, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if(!window) return 77;
     int result = 0;
-    try { UiConstantTransitions(window, argc == 2 && std::string(argv[1]) == "--benchmark"); }
+    try { UiConstantTransitions(window, argc == 2 && std::string(argv[1]) == "--benchmark",
+        argc == 3 && std::string(argv[1]) == "--item-alpha" ? argv[2] : nullptr); }
     catch(const std::exception& error) { std::cerr << error.what() << '\n'; result = 1; }
     DestroyWindow(window);
     return result;

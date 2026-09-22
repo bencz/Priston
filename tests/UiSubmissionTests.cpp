@@ -1,11 +1,20 @@
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLUiRenderer.h"
+#include "ItemImageAlphaChecks.h"
 
 #include <array>
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
+
+class smCHAR;
+smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
+DWORD GetSpeedSum(char*) { return 0; }
+DWORD dwPlayTime = 0;
+#ifdef _WIN32
+int smPlayWindowMessage() { return 0; }
+#endif
 
 namespace
 {
@@ -56,7 +65,8 @@ int main(int argc, char** argv)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    auto* window = SDL_CreateWindow("UI submission fixture", 0, 0, 64, 64,
+    const int drawableSize = argc == 3 && std::string(argv[1]) == "--item-alpha" ? 128 : 64;
+    auto* window = SDL_CreateWindow("UI submission fixture", 0, 0, drawableSize, drawableSize,
         SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
     auto context = window ? SDL_GL_CreateContext(window) : nullptr;
     if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
@@ -98,6 +108,13 @@ int main(int argc, char** argv)
                 std::printf("sample=%d batches=256 cpuAndCompletionMs=%.6f\n", sample, ms);
             }
         }
+        if(argc == 3 && std::string(argv[1]) == "--item-alpha")
+            CheckItemImageAlpha(backend, ui, argv[2], [] {
+                std::vector<unsigned char> pixels(128*128*4);
+                glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+                Require(glGetError() == GL_NO_ERROR, "Item alpha GL readback failed");
+                return pixels;
+            });
         glDeleteVertexArrays(1, &unrelated);
         ui.Shutdown();
         backend.Shutdown();

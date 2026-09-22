@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -140,6 +141,55 @@ void SurfaceContracts()
         !ClipUiImageAxis(5, 7, 0, 4, 4, 4, &axis), "empty image mapping accepted");
 }
 
+void ItemImageAlpha(const std::filesystem::path& directory)
+{
+    // This is the catalogue's inventory icon, not the DropItem model texture.
+    const auto path = (directory / "itda304.bmp").string();
+    UiImage icon(0, 0, path.c_str());
+    Require(icon.Width() == 66 && icon.Height() == 88, "DA304 icon dimensions");
+    UiImagePixels pixels{};
+    Require(icon.ReadPixels(&pixels) == S_OK, "DA304 CPU pixels");
+    const auto* rgba = static_cast<const unsigned char*>(pixels.pixels);
+    int transparent = 0, partial = 0, opaque = 0, opaqueBlack = 0;
+    for(int i = 0; i < 66 * 88; ++i)
+    {
+        const auto* p = rgba + i * 4;
+        if(p[3] == 0) ++transparent;
+        else if(p[3] == 255) ++opaque;
+        else ++partial;
+        if(p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 255) ++opaqueBlack;
+    }
+    Require(transparent == 2667 && partial == 317 && opaque == 2824,
+        "DA304 authored coverage was discarded");
+    Require(opaqueBlack > 0, "DA304 black armor detail missing");
+    UiImage copy(66, 88);
+    Require(copy.FillRectangle(nullptr, 0x00806040) == S_OK &&
+        copy.CopyAt(0, 0, &icon, nullptr, true) == S_OK && copy.ReadPixels(&pixels) == S_OK,
+        "DA304 keyed UI copy failed");
+    Require(std::memcmp(pixels.pixels, rgba, 66 * 88 * 4) == 0,
+        "Implicit black key punched holes in authored alpha");
+    icon.SetColorKey(); // Explicit overrides remain supported even on alpha images.
+    Require(copy.FillRectangle(nullptr, 0x00806040) == S_OK &&
+        copy.CopyAt(0, 0, &icon, nullptr, true) == S_OK, "Explicit key failed");
+    const auto* copied = static_cast<const unsigned char*>(pixels.pixels);
+    for(int i = 0; i < 66 * 88; ++i)
+        if(rgba[4*i] == 0 && rgba[4*i+1] == 0 && rgba[4*i+2] == 0)
+            Require(copied[4*i] == 64 && copied[4*i+3] == 255, "Explicit key ignored");
+
+    const auto oldPath = (directory / "itda301.bmp").string();
+    UiImage keyed(0, 0, oldPath.c_str());
+    Require(keyed.Width() == 66 && keyed.Height() == 88, "DA301 icon dimensions");
+    Require(copy.FillRectangle(nullptr, 0x00806040) == S_OK &&
+        copy.CopyAt(0, 0, &keyed, nullptr, true) == S_OK && keyed.ReadPixels(&pixels) == S_OK,
+        "DA301 keyed copy failed");
+    const auto* original = static_cast<const unsigned char*>(pixels.pixels);
+    for(int i = 0; i < 66 * 88; ++i)
+        if(original[4*i] == 0 && original[4*i+1] == 0 && original[4*i+2] == 0)
+            Require(copied[4*i] == 64 && copied[4*i+3] == 255,
+                "All-opaque BMP lost its default black key");
+    std::cout << "DA304: 2667 transparent, 317 partial, 2824 opaque pixels; DA301 key retained\n";
+}
+
 void CpuGeometryProducers()
 {
     smRENDFACE face{};
@@ -233,11 +283,12 @@ void StateContracts()
 }
 }
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
         VertexContracts(); CpuGeometryProducers(); SurfaceContracts(); StateContracts();
+        if(argc == 2) ItemImageAlpha(argv[1]);
         std::cout << "Native render contracts passed\n";
         return 0;
     }

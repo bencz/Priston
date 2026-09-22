@@ -68,7 +68,7 @@ namespace Render
 		unsigned int U32(const unsigned char *p) { return (unsigned int)p[0] | ((unsigned int)p[1] << 8) | ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24); }
 		unsigned int U16(const unsigned char *p) { return (unsigned int)p[0] | ((unsigned int)p[1] << 8); }
 
-		bool DecodeBmp(const std::vector<unsigned char> &bytes, DecodedImage *out)
+		bool DecodeBmp(const std::vector<unsigned char> &bytes, DecodedImage *out, BmpAlphaMode alphaMode)
 		{
 			if(bytes.size() < 54)
 				return false;
@@ -142,12 +142,12 @@ namespace Render
 
 			out->width = w;
 			out->height = h;
-			// BMP is ALWAYS opaque in Priston Tale (the legacy loader has only a 24-bit
-			// path, forcing alpha=255). Some 32-bit BMPs ship a zeroed alpha byte; honoring
-			// it would make the whole surface transparent. Never treat a BMP's bytes as
-			// alpha — real transparency comes from a separate opacity map.
+			// World BMPs keep their separate opacity-map contract. UI assets may carry
+			// authored coverage in BI_RGB32; distinguish it from zeroed reserved bytes.
 			out->hasAlpha = false;
 			out->rgba.assign((size_t)w * h * 4, 255);
+			const bool readCoverage = bpp == 32 && alphaMode == BmpAlphaMode::UiCoverage;
+			bool anyCoverage = false, anyTransparency = false;
 
 			for(int y = 0; y < h; ++y)
 			{
@@ -178,15 +178,24 @@ namespace Render
 					}
 					else
 					{
-						// 32-bit BMP: RGB only; alpha stays 255 (BMP is always opaque).
 						const unsigned char *s = src + (size_t)x * 4;
 						dst[0] = s[2];
 						dst[1] = s[1];
 						dst[2] = s[0];
+						if(readCoverage)
+						{
+							dst[3] = s[3];
+							anyCoverage |= s[3] != 0;
+							anyTransparency |= s[3] != 255;
+						}
 					}
 					dst += 4;
 				}
 			}
+			out->hasAlpha = readCoverage && anyCoverage && anyTransparency;
+			if(readCoverage && !anyCoverage)
+				for(size_t offset = 3; offset < out->rgba.size(); offset += 4)
+					out->rgba[offset] = 255;
 			return true;
 		}
 
@@ -259,7 +268,7 @@ namespace Render
 		}
 	}
 
-	bool DecodeImageFile(const char *path, DecodedImage *out)
+	bool DecodeImageFile(const char *path, DecodedImage *out, BmpAlphaMode bmpAlpha)
 	{
 		if (!path || !out)
 		{
@@ -276,11 +285,11 @@ namespace Render
 			bool valid;
 			if (HasExtension(path, ".tga"))
 			{
-				valid = DecodeTga(bytes, &decoded) || DecodeBmp(bytes, &decoded);
+				valid = DecodeTga(bytes, &decoded) || DecodeBmp(bytes, &decoded, bmpAlpha);
 			}
 			else
 			{
-				valid = DecodeBmp(bytes, &decoded) || DecodeTga(bytes, &decoded);
+				valid = DecodeBmp(bytes, &decoded, bmpAlpha) || DecodeTga(bytes, &decoded);
 			}
 			if (!valid)
 			{

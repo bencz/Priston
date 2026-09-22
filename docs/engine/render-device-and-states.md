@@ -290,6 +290,16 @@ pointer or nullptr on invalid/failed load. Delete exactly once, or use the
 retained Release convenience method (which simply deletes; there is no reference
 count). Image GetDC/ReleaseDC rasterize into that image and never enqueue it.
 
+Loading selects the shared decoder's `BmpAlphaMode::UiCoverage`; meaningful
+32-bit BMP coverage and embedded TGA alpha are retained. If `hasAlpha` is true,
+no implicit black color key is installed: opaque black object detail must not
+become transparent merely because DrawSprite requests keyed drawing. Otherwise
+authored images default to the black key, including BMPs with all-zero reserved
+fourth bytes or all-255 opacity. `SetColorKey` explicitly enables a key even on
+an alpha-bearing image. These are CPU-image defaults shared by both backends;
+world BMP decoding keeps its separate opacity-map policy. See
+[texture decoding](textures-and-image-loading.md#decode-ownership-and-upload).
+
 `RenderDevice::DrawImage(destination, image, sourceRect, useColorKey)` explicitly
 uploads and queues an image in the existing UI list; DrawImageAt derives the
 destination extent from the source crop. FillUiRectangle enqueues a solid RGB
@@ -324,7 +334,7 @@ subrectangle keeps the **parent** pitch, not subrectangleWidth*4.
   revision. Unmapping twice returns E_FAIL. There are no wait/event flags.
 - `SetColorKey(low, high)`: enables an inclusive packed RGB range, masked to
   24 bits (R low byte, G next, B next). Default range is black. Changing the
-  range increments revision. It is used only when copy requests useColorKey.
+  range increments revision. It is used only when a copy/draw requests useColorKey.
 - `FillRectangle(rect, rgb)`: clips destination; empty destination is a successful
   no-op. Image pixels receive RGB with alpha 255. The separate device method
   FillUiRectangle queues UI without modifying any image.

@@ -763,11 +763,15 @@ UiImage::UiImage(int width, int height, const char* sourcePath) :
     if(!impl_->sourcePath.empty())
     {
         Priston::Render::DecodedImage image;
-        if(Priston::Render::DecodeImageFile(impl_->sourcePath.c_str(), &image))
+        if(Priston::Render::DecodeImageFile(impl_->sourcePath.c_str(), &image,
+            Priston::Render::BmpAlphaMode::UiCoverage))
         {
             impl_->width = image.width;
             impl_->height = image.height;
             impl_->rgba = std::move(image.rgba);
+            // Embedded coverage owns the silhouette, including opaque black
+            // details. SetColorKey can still explicitly override this default.
+            impl_->colorKeyEnabled = !image.hasAlpha;
         }
         else
         {
@@ -782,12 +786,6 @@ UiImage::UiImage(int width, int height, const char* sourcePath) :
             impl_->rgba.assign(static_cast<std::size_t>(pixels) * 4u, 0);
         else
             impl_->width = impl_->height = 0;
-    }
-
-    if(!impl_->sourcePath.empty())
-    {
-        // Authored UI images use black as their default optional color key.
-        impl_->colorKeyEnabled = true;
     }
 }
 
