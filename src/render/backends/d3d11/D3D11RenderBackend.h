@@ -24,7 +24,7 @@ namespace Render
 		void Clear(float r, float g, float b, float a) override;
 		void ClearDepth() override;
 		void SetScissorRect(bool enabled, int left, int top, int right, int bottom) override;
-		void EndFrame() override;
+		bool EndFrame() override;
 
 		ID3D11Device *Device() const { return device_; }
 		ID3D11DeviceContext *Context() const { return context_; }

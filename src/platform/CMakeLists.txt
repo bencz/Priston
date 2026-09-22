@@ -37,7 +37,8 @@ target_link_libraries(PristonPlatform PUBLIC
     ${PRISTON_CURL_TARGET})
 
 if(WIN32)
-    target_link_libraries(PristonPlatform PUBLIC dbghelp ws2_32)
+    # Native gameplay/effect clocks use timeGetTime with either renderer.
+    target_link_libraries(PristonPlatform PUBLIC dbghelp ws2_32 winmm)
 endif()
 
 if(NOT WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")

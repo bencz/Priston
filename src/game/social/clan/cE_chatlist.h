@@ -132,28 +132,28 @@ public:
 
 	int	hChatListBoxTitle2;
 
-	//GameSurfaceHandle	hChatListBoxLine; //확인
-	GameSurfaceHandle	hChatListBoxTitle;
-	GameSurfaceHandle	hChatIcon[2];
-	GameSurfaceHandle	hButtonClose[2];
-	GameSurfaceHandle	hClanWon[2];
-	GameSurfaceHandle	hChatClanWon;
+	//UiImageHandle	hChatListBoxLine; //확인
+	UiImageHandle	hChatListBoxTitle;
+	UiImageHandle	hChatIcon[2];
+	UiImageHandle	hButtonClose[2];
+	UiImageHandle	hClanWon[2];
+	UiImageHandle	hChatClanWon;
 	//박철호
 #ifdef PARKMENU
-	GameSurfaceHandle	hMicOption[2];
-	GameSurfaceHandle	hMicOptToolTip;
+	UiImageHandle	hMicOption[2];
+	UiImageHandle	hMicOptToolTip;
     int	hChatMicOpt;	// 마이크 옵션 윈도우
-	GameSurfaceHandle	hMicOptTitle;	// 마이크옵션 타이틀 이미지
-	GameSurfaceHandle	hMicSortLine;	// 마이크옵션 가로줄
-	GameSurfaceHandle	hMicONBack;	// 마이크on,off백그라운드
-	GameSurfaceHandle	hMicONChk;	// 마이크 on체크이미
-	GameSurfaceHandle	hMicVolBar;	// 마이크옵션 볼륨바
-	GameSurfaceHandle	hMicVOLUPDOWN[2];	// 마이크 볼륨 up,down활성화
+	UiImageHandle	hMicOptTitle;	// 마이크옵션 타이틀 이미지
+	UiImageHandle	hMicSortLine;	// 마이크옵션 가로줄
+	UiImageHandle	hMicONBack;	// 마이크on,off백그라운드
+	UiImageHandle	hMicONChk;	// 마이크 on체크이미
+	UiImageHandle	hMicVolBar;	// 마이크옵션 볼륨바
+	UiImageHandle	hMicVOLUPDOWN[2];	// 마이크 볼륨 up,down활성화
 	//int	hMicChatIcon;	// 마이크채팅표시 아이콘
 #endif
 	//박철호
-	GameSurfaceHandle	hClanChatToolTip;
-	GameSurfaceHandle	hBtnCloseToolTip;
+	UiImageHandle	hClanChatToolTip;
+	UiImageHandle	hBtnCloseToolTip;
 
 #else
 	HBITMAP  hChatListBoxLine;

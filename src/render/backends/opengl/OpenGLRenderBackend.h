@@ -3,6 +3,7 @@
 #include <SDL.h>
 
 #include "render/backends/RenderBackend.h"
+#include "platform/sdl/SubsystemLease.h"
 
 namespace Priston
 {
@@ -15,6 +16,10 @@ namespace Render
 		~OpenGLRenderBackend();
 
 		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync) override;
+#ifdef _WIN32
+		// Native SDL fixtures/hosts may lend an existing window and context.
+		bool Initialize(SDL_Window* window, int width, int height, bool vsync);
+#endif
 		void Shutdown() override;
 		bool Resize(int width, int height) override;
 
@@ -22,7 +27,7 @@ namespace Render
 		void Clear(float r, float g, float b, float a) override;
 		void ClearDepth() override;
 		void SetScissorRect(bool enabled, int left, int top, int right, int bottom) override;
-		void EndFrame() override;
+		bool EndFrame() override;
 
 		OpenGLRenderBackend *Device() { return this; }
 		OpenGLRenderBackend *Context() { return this; }
@@ -36,6 +41,9 @@ namespace Render
 		unsigned int DefaultVertexArray() const { return vertexArray_; }
 
 	private:
+		bool InitializeWindow(SDL_Window* window, int width, int height, bool vsync);
+		Priston::Platform::SdlSubsystemLease videoLease_{SDL_INIT_VIDEO};
+		bool ownsWindowWrapper_ = false;
 		unsigned int vertexArray_ = 0;
 		SDL_Window *window_;
 		SDL_GLContext context_;

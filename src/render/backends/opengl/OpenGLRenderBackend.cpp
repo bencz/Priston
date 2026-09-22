@@ -4,6 +4,9 @@
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include <algorithm>
 #include <cstdlib>
+#ifdef _WIN32
+#include <SDL_syswm.h>
+#endif
 
 namespace
 {
@@ -58,18 +61,86 @@ namespace Render
 
 	bool OpenGLRenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
 	{
+		Shutdown();
+		if(!window || width <= 0 || height <= 0) return false;
+#ifdef _WIN32
+		// An SDL host may already own this HWND and its current GL context.
+		if(auto* current = SDL_GL_GetCurrentWindow())
+		{
+			SDL_SysWMinfo info{};
+			SDL_VERSION(&info.version);
+			if(SDL_GetWindowWMInfo(current, &info) && info.subsystem == SDL_SYSWM_WINDOWS &&
+				info.info.win.window == window)
+				return InitializeWindow(current, width, height, vsync);
+		}
+		SDL_SetMainReady();
+		if(!videoLease_.Acquire()) return false;
+		const char* priorHint = SDL_GetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL);
+		const std::string savedHint = priorHint ? priorHint : "";
+		const bool hadHint = priorHint != nullptr;
+		SDL_SetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL, "1");
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+		SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+		// WGL pixel formats cannot be changed after assignment. Retry lower MSAA
+		// requests only when wrapper/context creation fails; report the real count.
+		for(int samples : {8, 4, 2, 0})
+		{
+			SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples ? 1 : 0);
+			SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
+			const auto hostProcedure = GetWindowLongPtrW(window, GWLP_WNDPROC);
+			window_ = SDL_CreateWindowFrom(window);
+			// SDL subclasses foreign windows for its own event/resize model. The
+			// game's Win32 host owns both: in particular SDL's borderless handler
+			// clamps WM_NCCALCSIZE to its uninitialized foreign-windowed bounds.
+			// Keep only SDL's drawable/context ownership, not its window procedure.
+			if(window_) SetWindowLongPtrW(window, GWLP_WNDPROC, hostProcedure);
+			if(window_) context_ = SDL_GL_CreateContext(window_);
+			if(context_) break;
+			if(window_) SDL_DestroyWindow(window_);
+			window_ = nullptr;
+		}
+		if(hadHint) SDL_SetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL, savedHint.c_str());
+		else SDL_ResetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL);
+		ownsWindowWrapper_ = window_ != nullptr;
+		ownsContext_ = context_ != nullptr;
+		if(!context_)
+		{
+			Log::getInstance()->output(LOG_ERROR, "OpenGL Win32 window/context setup failed: %s", SDL_GetError());
+			Shutdown();
+			return false;
+		}
+		return InitializeWindow(window_, width, height, vsync);
+#else
+		return InitializeWindow(window, width, height, vsync);
+#endif
+	}
+
+#ifdef _WIN32
+	bool OpenGLRenderBackend::Initialize(SDL_Window* window, int width, int height, bool vsync)
+	{
+		Shutdown();
+		return InitializeWindow(window, width, height, vsync);
+	}
+#endif
+
+	bool OpenGLRenderBackend::InitializeWindow(SDL_Window* window, int width, int height, bool vsync)
+	{
 		if (!window || width <= 0 || height <= 0)
 		{
 			return false;
 		}
 
-		Shutdown();
 		window_ = window;
 		width_ = width;
 		height_ = height;
 		vsync_ = vsync;
 
-		context_ = SDL_GL_GetCurrentContext();
+		if(!context_ && SDL_GL_GetCurrentWindow() == window_)
+			context_ = SDL_GL_GetCurrentContext();
 		if (!context_)
 		{
 			context_ = SDL_GL_CreateContext(window_);
@@ -79,6 +150,7 @@ namespace Render
 		if (!context_)
 		{
 			Log::getInstance()->output(LOG_ERROR, "SDL_GL_CreateContext failed: %s", SDL_GetError());
+			Shutdown();
 			return false;
 		}
 
@@ -156,7 +228,9 @@ namespace Render
 		Log::getInstance()->output(LOG_DEBUG,
 			"OpenGL framebuffer multisampling: buffers=%d samples=%d",
 			sampleBuffers, samples);
-		return glGetError() == GL_NO_ERROR;
+		if(glGetError() == GL_NO_ERROR) return true;
+		Shutdown();
+		return false;
 	}
 
 	void OpenGLRenderBackend::Shutdown()
@@ -174,7 +248,10 @@ namespace Render
 		context_ = 0;
 		sampleCount_ = 1;
 		ownsContext_ = false;
+		if(ownsWindowWrapper_ && window_) SDL_DestroyWindow(window_);
+		ownsWindowWrapper_ = false;
 		window_ = 0;
+		videoLease_.Reset();
 		width_ = 0;
 		height_ = 0;
 	}
@@ -236,10 +313,13 @@ namespace Render
 		glEnable(GL_SCISSOR_TEST);
 	}
 
-	void OpenGLRenderBackend::EndFrame()
+	bool OpenGLRenderBackend::EndFrame()
 	{
-		if(window_)
-			SDL_GL_SwapWindow(window_);
+		if(!window_ || !context_ || SDL_GL_GetCurrentContext() != context_)
+			return false;
+		// SDL2's swap API has no return status; do not invent driver-loss detection.
+		SDL_GL_SwapWindow(window_);
+		return true;
 	}
 
 	RenderBackendMetadata OpenGLRenderBackend::Metadata() const

@@ -111,7 +111,7 @@ struct sTONY_TEST_IMAGE{
 	int		FileFormat;
 
 	int		Mat;
-	GameSurfaceHandle lpTony;
+	UiImageHandle lpTony;
 
 };
 
@@ -147,12 +147,12 @@ public:
 	int MatScrollBar;
 	int MatScrollButton;
 
-	GameSurfaceHandle	lpHelpTitle;
-	GameSurfaceHandle	lpChangeJobTitle;
-	GameSurfaceHandle	lpHelpOk;
-	GameSurfaceHandle	lpSodMenu;
-	GameSurfaceHandle	lpSodLine;
-	GameSurfaceHandle	lpSodJobFace[8];
+	UiImageHandle	lpHelpTitle;
+	UiImageHandle	lpChangeJobTitle;
+	UiImageHandle	lpHelpOk;
+	UiImageHandle	lpSodMenu;
+	UiImageHandle	lpSodLine;
+	UiImageHandle	lpSodJobFace[8];
 
 	
 

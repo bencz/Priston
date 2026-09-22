@@ -226,8 +226,8 @@ int MatMonBroodImage[8];	//몬스터 종족 이미지
 smTRANS_COMMAND	sPartyPosion;
 DWORD			dwPartyPosionTime;
 
-GameSurfaceHandle	lpDDS_ParTradeButton[4][2];			//메뉴및 트레이드 버튼
-GameSurfaceHandle	lpDDS_ParTradeToolTip[4];			//메뉴및 트레이드 툴팁
+UiImageHandle	partyTradeButtonImages[4][2];			//메뉴및 트레이드 버튼
+UiImageHandle	partyTradeTooltipImages[4];			//메뉴및 트레이드 툴팁
 
 
 //불꽃 애니메이션
@@ -1848,23 +1848,23 @@ int InitPat3D()
 #ifdef	_NEW_PARTRADE
 
 	//파티 트레이드 집합
-	lpDDS_ParTradeButton[0][0] = LoadImageSurface( "image\\party\\icon-c5_.bmp" );
-	lpDDS_ParTradeButton[0][1] = LoadImageSurface( "image\\party\\icon-c5.bmp" );
+	partyTradeButtonImages[0][0] = LoadUiImage( "image\\party\\icon-c5_.bmp" );
+	partyTradeButtonImages[0][1] = LoadUiImage( "image\\party\\icon-c5.bmp" );
 
-	lpDDS_ParTradeButton[1][0] = LoadImageSurface( "image\\party\\icon-c1_.bmp" );
-	lpDDS_ParTradeButton[1][1] = LoadImageSurface( "image\\party\\icon-c1.bmp" );
+	partyTradeButtonImages[1][0] = LoadUiImage( "image\\party\\icon-c1_.bmp" );
+	partyTradeButtonImages[1][1] = LoadUiImage( "image\\party\\icon-c1.bmp" );
 
-	lpDDS_ParTradeButton[2][0] = LoadImageSurface( "image\\party\\icon-c2_.bmp" );
-	lpDDS_ParTradeButton[2][1] = LoadImageSurface( "image\\party\\icon-c2.bmp" );
+	partyTradeButtonImages[2][0] = LoadUiImage( "image\\party\\icon-c2_.bmp" );
+	partyTradeButtonImages[2][1] = LoadUiImage( "image\\party\\icon-c2.bmp" );
 
-	lpDDS_ParTradeButton[3][0] = LoadImageSurface( "image\\party\\icon_clan_.bmp" );
-	lpDDS_ParTradeButton[3][1] = LoadImageSurface( "image\\party\\icon_clan.bmp" );
+	partyTradeButtonImages[3][0] = LoadUiImage( "image\\party\\icon_clan_.bmp" );
+	partyTradeButtonImages[3][1] = LoadUiImage( "image\\party\\icon_clan.bmp" );
 
 
-	lpDDS_ParTradeToolTip[0] = LoadImageSurface( "image\\party\\ButtonInfo-c5.bmp" );
-	lpDDS_ParTradeToolTip[1] = LoadImageSurface( "image\\party\\ButtonInfo-c1.bmp" );
-	lpDDS_ParTradeToolTip[2] = LoadImageSurface( "image\\party\\ButtonInfo-c0.bmp" );
-	lpDDS_ParTradeToolTip[3] = LoadImageSurface( "image\\party\\ButtonInfo-c10.bmp" );
+	partyTradeTooltipImages[0] = LoadUiImage( "image\\party\\ButtonInfo-c5.bmp" );
+	partyTradeTooltipImages[1] = LoadUiImage( "image\\party\\ButtonInfo-c1.bmp" );
+	partyTradeTooltipImages[2] = LoadUiImage( "image\\party\\ButtonInfo-c0.bmp" );
+	partyTradeTooltipImages[3] = LoadUiImage( "image\\party\\ButtonInfo-c10.bmp" );
 
 
 #endif
@@ -1950,19 +1950,19 @@ int ClosePat3D()
 		if( PatShadow[cnt] ) delete PatShadow[cnt];
 
 	//파티 트레이드 버튼 제거
-	if ( lpDDS_ParTradeButton[0][0] )	lpDDS_ParTradeButton[0][0]->Release();
-	if ( lpDDS_ParTradeButton[0][1] )	lpDDS_ParTradeButton[0][1]->Release();
-	if ( lpDDS_ParTradeButton[1][0] )	lpDDS_ParTradeButton[1][0]->Release();
-	if ( lpDDS_ParTradeButton[1][1] )	lpDDS_ParTradeButton[1][1]->Release();
-	if ( lpDDS_ParTradeButton[2][0] )	lpDDS_ParTradeButton[2][0]->Release();
-	if ( lpDDS_ParTradeButton[2][1] )	lpDDS_ParTradeButton[2][1]->Release();
-	if ( lpDDS_ParTradeButton[3][0] )	lpDDS_ParTradeButton[3][0]->Release();
-	if ( lpDDS_ParTradeButton[3][1] )	lpDDS_ParTradeButton[3][1]->Release();
+	if ( partyTradeButtonImages[0][0] )	partyTradeButtonImages[0][0]->Release();
+	if ( partyTradeButtonImages[0][1] )	partyTradeButtonImages[0][1]->Release();
+	if ( partyTradeButtonImages[1][0] )	partyTradeButtonImages[1][0]->Release();
+	if ( partyTradeButtonImages[1][1] )	partyTradeButtonImages[1][1]->Release();
+	if ( partyTradeButtonImages[2][0] )	partyTradeButtonImages[2][0]->Release();
+	if ( partyTradeButtonImages[2][1] )	partyTradeButtonImages[2][1]->Release();
+	if ( partyTradeButtonImages[3][0] )	partyTradeButtonImages[3][0]->Release();
+	if ( partyTradeButtonImages[3][1] )	partyTradeButtonImages[3][1]->Release();
 
-	if ( lpDDS_ParTradeToolTip[0] )	lpDDS_ParTradeToolTip[0]->Release();
-	if ( lpDDS_ParTradeToolTip[1] )	lpDDS_ParTradeToolTip[1]->Release();
-	if ( lpDDS_ParTradeToolTip[2] )	lpDDS_ParTradeToolTip[2]->Release();
-	if ( lpDDS_ParTradeToolTip[3] )	lpDDS_ParTradeToolTip[3]->Release();
+	if ( partyTradeTooltipImages[0] )	partyTradeTooltipImages[0]->Release();
+	if ( partyTradeTooltipImages[1] )	partyTradeTooltipImages[1]->Release();
+	if ( partyTradeTooltipImages[2] )	partyTradeTooltipImages[2]->Release();
+	if ( partyTradeTooltipImages[3] )	partyTradeTooltipImages[3]->Release();
 
 	if ( sBiInfo ) delete sBiInfo;
 
@@ -4021,7 +4021,7 @@ const smTEXTUREHANDLE* *hBGTexture;
 const smTEXTUREHANDLE* *hBGTexture2;
 smOBJ3D *smBackGround;
 
-GameSurfaceHandle *BackVideoSurface;
+UiImageHandle *BackVideoSurface;
 int BackVideoFrame;
 int LastFrame ;
 
@@ -4210,23 +4210,23 @@ int DisplayPartyTradeButton()
 
 	for(cnt=0;cnt<MaxCnt;cnt++) {
 		if ( SelNum==cnt ) {
-			if ( lpDDS_ParTradeButton[cnt][1] ) {
+			if ( partyTradeButtonImages[cnt][1] ) {
 				DrawSprite( PartyTradeButtonRect[cnt].left+AdjustX+wx , PartyTradeButtonRect[cnt].top+wy, 
-				lpDDS_ParTradeButton[cnt][1], 0, 0, PartyTradeButtonRect[cnt].right ,PartyTradeButtonRect[cnt].bottom );
+				partyTradeButtonImages[cnt][1], 0, 0, PartyTradeButtonRect[cnt].right ,PartyTradeButtonRect[cnt].bottom );
 			}
 		}
 		else {
-			if ( lpDDS_ParTradeButton[cnt][0] ) {
+			if ( partyTradeButtonImages[cnt][0] ) {
 				DrawSprite( PartyTradeButtonRect[cnt].left+AdjustX+wx , PartyTradeButtonRect[cnt].top+wy, 
-				lpDDS_ParTradeButton[cnt][0], 0, 0, PartyTradeButtonRect[cnt].right ,PartyTradeButtonRect[cnt].bottom );
+				partyTradeButtonImages[cnt][0], 0, 0, PartyTradeButtonRect[cnt].right ,PartyTradeButtonRect[cnt].bottom );
 			}
 		}
 	}
 
 	if ( SelNum>=0 ) {
-		if ( lpDDS_ParTradeToolTip[SelNum] ) {
+		if ( partyTradeTooltipImages[SelNum] ) {
 			DrawSprite( PartyTradeButtonRect[SelNum].left-60+AdjustX+wx , PartyTradeToolTipRect.top+wy, 
-			lpDDS_ParTradeToolTip[SelNum], 0, 0, PartyTradeToolTipRect.right ,PartyTradeToolTipRect.bottom );
+			partyTradeTooltipImages[SelNum], 0, 0, PartyTradeToolTipRect.right ,PartyTradeToolTipRect.bottom );
 		}
 	}
 
@@ -4356,7 +4356,7 @@ int EachPlayerMain()
 	return TRUE;
 }
 
-int DrawClanMark_EachBox( GameSurfaceHandle clanMark , int x, int y)
+int DrawClanMark_EachBox( UiImageHandle clanMark , int x, int y)
 {
 	RECT ddRect;
 
@@ -4367,7 +4367,7 @@ int DrawClanMark_EachBox( GameSurfaceHandle clanMark , int x, int y)
 
 	if (clanMark)
 	{
-		renderDevice.CopySurfaceAt(renderDevice.backSurface, x, y, clanMark, &ddRect, true);
+		renderDevice.DrawImageAt(x, y, clanMark, &ddRect, true);
 	}
 
 	return TRUE;
@@ -4710,7 +4710,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 					lstrcpy( chrEachPlayer.szChatMessage , chrEachMaster->szChatMessage );
 			}
 
-			renderDevice.backSurface->GetDC(&hdc);
+			renderDevice.GetUiTextDC(&hdc);
 			SelectObject( hdc , hFont );
 		    SetBkMode( hdc, TRANSPARENT );
 
@@ -4730,7 +4730,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			SetTextColor( hdc, RGB(255, 255, 180) );
 			dsTextLineOut( hdc , MidX-dist , MidY-(h>>1)+h-32 , chrEachPlayer.smCharInfo.szName , len );
 
-			renderDevice.backSurface->ReleaseDC(hdc);
+			renderDevice.ReleaseUiTextDC(hdc);
 
 		}
 		else
@@ -4793,7 +4793,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 					dsDrawTexImage( MatMonBroodImage[len] , MidX+(w/2)-24, MidY-(h/2)+8, 16,16, 255, 0 );
 			}
 
-			renderDevice.backSurface->GetDC(&hdc);
+			renderDevice.GetUiTextDC(&hdc);
 			SelectObject( hdc , hFont );
 		    SetBkMode( hdc, TRANSPARENT );
 
@@ -4909,7 +4909,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 #endif
 			}
 
-			renderDevice.backSurface->ReleaseDC(hdc);
+			renderDevice.ReleaseUiTextDC(hdc);
 		}
 
 		MidX = mx;

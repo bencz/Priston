@@ -29,12 +29,15 @@ owns decisions whose meaning must be identical in both APIs:
 | ActorResources / StageResources | Resource preparation, actor pose cache, texture scheduling and lifetime; backend traits upload native geometry |
 | BatchTextures / TextureResidency | Animated-stage selection, bounded upload progress, owner eviction, snapshot pins and resident-byte accounting |
 | TexturePixels / UiTextureStore | Image/mipmap operations and UI texture bookkeeping; native creation/update remains backend-owned |
-| MeshMetadata / PrimitiveGeometry | Retained CPU metadata, snapshot bounds and primitive assembly, independent of buffer handles |
+| ImageMapping | Proportional source/destination rectangle clipping used by CPU image copies and submitted screen quads |
+| MeshMetadata / PrimitiveGeometry | Retained CPU metadata, snapshot bounds, typed UV selection and winding-preserving list/strip/fan expansion, independent of buffer handles |
 | VisibilityQueries | Scheduling, reuse and expiry; backend queries supply nonblocking coverage |
 | ShadowBatchTraversal | Caster eligibility, light-volume rejection, alpha stage and contiguous opaque ranges; callbacks bind/draw GPU resources |
 | WorldMaterialStages | Stage enablement, UV offsets and shader operations; backends bind the returned native texture handles |
+| ProjectedMaterial | Native layer enablement/operation, outline tint and alpha-threshold GPU packing; backends bind native textures/samplers |
 | WorldBatchOrder | Allocation-free four-pass material index order shared by static and skinned draws |
 | GpuQueryFrameState | Timestamp-scope masks, pending-slot reuse and tick-to-millisecond conversion; APIs own query allocation/readiness/readback |
+| StreamDrawStatistics | Issued triangle-list draw and upload-payload counting; backends record native submission events |
 | PointShadowCache | Sixteen stable emitter/layer identities, replacement fades and four-light refresh scheduling; backends preserve non-updated depth-array layers |
 | EnvironmentLighting | Copies the resolved environment frame into identical GPU constants; presentation owns time/weather palette and interpolation |
 
@@ -75,12 +78,50 @@ submits only frames with ended scopes. Invalid pass indices and reversed or
 zero-frequency timestamps cannot set valid bits. GL nanosecond timestamps and
 D3D disjoint/frequency handling remain in their implementations; neither polling
 path waits for completion or flushes merely to obtain a result. Local shadows
-are included in the overall Frame GPU span, not the three directional-cascade
-timings; pass timings overlap and must not be summed as total frame cost.
+have a `pointShadows` scope from the first refreshed light through atlas unbinding,
+independent of the three directional-cascade timings. A frame with no refreshed
+local light has no local-shadow sample, not a fabricated zero. The scope is also
+included in Frame and may overlap World during early-replay fallback; pass
+timings must not be summed as total frame cost. Existing pass indices are stable;
+the local-shadow scope is appended after Frame.
+
+### Frame counter and trace contract
+
+`PRISTON_FRAME_METRICS` opts into an exclusively created CSV, asynchronously
+written through a bounded queue. The existing first fifteen columns keep their
+order; CPU rows append the fields below. GPU/metadata rows leave these columns
+absent. Consumers must treat absent fields in older captures as unmeasured, not
+zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass.
+
+| Appended field | Unit and scope |
+|---|---|
+| uiDraws | Actual UI-renderer draw commands, including ordered screen primitives and final HUD; not UI command count |
+| projectedDraws | Actual projected-renderer draw commands, including depth-visibility probes; D3D chunks count independently |
+| uiVertexBytes / projectedVertexBytes | Streaming vertex upload payload bytes, excluding driver storage/padding; successful D3D maps count even if a later draw fails |
+| shadowDraws / paletteBytes | Existing stage-renderer shadow commands and palette upload payload |
+| textureBindings / pipelineStateChanges | Existing world stage-renderer counters; not all API state changes in the frame |
+| replaySegments / capturedVertexBytes | Ordered scene replay segments and copied vertex payload, not GPU upload or allocator counts |
+| uiTextureBytes | Sum of single-level RGBA8 UI cache dimensions; excludes driver overhead and CPU copies |
+
+The original draws/triangles/constantBytes and textureBytes retain world-only
+scope. Texture bytes exclude retired resources retained solely by snapshot pins,
+render targets and geometry. These counters are not a measurement of total VRAM
+or process allocations. Metadata records these scope limitations. The analyzer
+reports sample count, mean, p50/p95/p99 and maximum for each available CPU field,
+and per-pass GPU distributions. Optional passes have their own sample count;
+their absence must not be filled with zero or their timings summed into Frame.
+An unsuccessful presentation emits `failedPresentationFrame` metadata and no
+CPU completion row for that frame; any completed GPU query remains a work
+measurement, not proof that the frame reached the display. Submission failure
+is latched by ModernRenderSystem and stops subsequent bridge work until shutdown.
 
 HLSL shares `d3d11_stage_constants.hlsl` across static, skinned and shadow
 programs and `d3d11_world_interface.hlsl` across the color vertex programs.
 GLSL uses `opengl_stage_constants.glsl` for its equivalent contract. These
+languages also share their respective `*_material` fragment between world and
+projected programs, so authored RGB layer equations have one implementation per
+language. Projected alpha is always multiplicative; arbitrary fixed-function
+argument/alpha-operation interpretation is not part of the shader contract. These
 fragments are embedded/concatenated at build/runtime initialization, not loaded
 from asset paths. HLSL and GLSL syntax, clip-depth conversion and texture-origin
 conventions remain language/API-specific; the shared C++ layout assertions and
@@ -284,6 +325,23 @@ remain immutable even if the bridge cache or later submissions change lights.
 
 ### Captured scene draws versus pending UI
 
+Actor selection is frozen in `actorOutlineOffset`/`actorOutlineColor` with the
+world snapshot. Replay first draws the underlay using the same retained geometry,
+pose, textures and material ordering, then draws the normal actor. No second CPU
+deformation, snapshot or shadow caster is created. The bridge converts the
+authored pixel displacement to clip XY per W, including the existing distance
+ratio; depth adds 0.5 in [0,1]-convention clip space, equivalent to rhw/2 after
+division. OpenGL doubles this depth addition after its clip-depth conversion.
+
+The underlay uses vertex diffuse times the captured RGB tint, base-image alpha
+point-sampled at mip zero with wrap, the material's alpha threshold/blend/cull,
+and normal fog. Texture RGB, overflow light, environmental lighting, shadow
+receiving, texture-scroll offsets and secondary opacity passes do not tint the
+underlay. Shared `ConfigureTextureStages` enforces the one-image policy for both
+APIs; shared shader-constant fragments apply the offset to static and skinned
+vertices. The normal draw restores captured constants and disables the underlay
+flag. CPU-projected object rendering retains its own existing producer path.
+
 DrawScreenTriangles and DrawProjectedTriangles ignore null/empty input, counts
 not divisible by three, or nonpositive viewport dimensions. They copy vertices
 into scene arenas and flush immediately when scene capture is inactive.
@@ -406,7 +464,7 @@ replay, so portraits/effects cannot inherit daytime or rainy world tint.
 Additive and authored shadow-mask batches opt out through the shared material
 policy. Invalid/indoor fields publish a disabled frame. The full key table,
 cyclic smoothstep, two-second exponential weather blend, transmission factors,
-1200-byte shader block and failure behavior are specified in
+1248-byte shader block and failure behavior are specified in
 [outdoor lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting).
 
 Color vertex programs now bind WorldVertex normals and transform endpoint
@@ -479,6 +537,12 @@ All three maps update together when a shadow frame is due. Receiver radii are
 Depth extents are 1,800, 3,200 and 7,000. Map allocation requests 3,072 square,
 then 2,048 on failure. Failure of both attempts leaves directional shadows
 unavailable without disabling ordinary color rendering.
+Allocation occurs once on the first enabled directional-frame request, with
+failure retained until shutdown. The local atlas is independent and deferred
+until a visible eligible authored light is collected. Initialized maps are
+retained across temporary disable/enable transitions; unused UI/login sessions
+pay neither allocation. See the lifecycle details in
+[lighting and shadows](../engine/lighting-and-shadows.md#directional-shadow-lifecycle-and-filter).
 
 The actor submission pre-test uses the **actual light clip volume** against
 captured batch bounds. It must not reject an actor solely because its anchor
@@ -583,7 +647,11 @@ on resize/effect transitions before adding history-dependent effects.
 
 Changes to shared rendering contracts require compilation and regression checks
 on both OpenGL and D3D11. `render-api-boundary` enforces the compile-selection
-boundary and rejects obsolete graphics API contracts in active source. Shared
+boundary and rejects obsolete graphics API contracts in project-owned C/C++ and
+shader files, including excluded files, as well as old graphics link dependencies
+in CMake metadata. Detection patterns, preserved format provenance and third-party
+attributions are not runtime dependencies. This lexical guard supplements,
+but cannot replace, call-path and import inspection. Shared
 CPU and backend GPU checks must remain applicable to the affected contracts.
 
 `cmake/RenderDomainTests.cmake` registers the active tests. CPU tests cover
@@ -596,10 +664,23 @@ repeated Present/BeginFrame and both synchronization policies.
 
 `PristonD3D11ShadowReceiverTests --benchmark` is an opt-in 1080p, single-sample
 microbenchmark. It reports the adapter and median GPU time from seven batches
-of 16 draws using disjoint/timestamp queries. The shadow reference disables
+of 16 draws using disjoint/timestamp queries. Reference/optimized programs are
+warmed, measured in alternating order, and compared against identical RGBA
+readbacks after each batch. Batch minima/maxima expose measurement spread.
+The shadow reference disables
 only the three zero-incidence shortcuts and retains the same shader profile,
 gather support and scene data; pixel buffers must match. Separate zero/one/eight
-light cases expose vertex-versus-pixel cost. It excludes asset loading, full
+light cases expose vertex-versus-pixel cost and effect-versus-authored-light
+provenance. The local-light reference disables only the no-atlas/non-authored
+fast path, keeping shadow and material equations fixed. It excludes asset loading, full
 gameplay, presentation, MMO population and CPU frame pacing; its reciprocal is
 **not client FPS**. Normal CTest runs do not execute this benchmark. Store local
 measurements in ignored workspace artifacts, not in project documentation.
+
+Set `PRISTON_TEST_RENDER_EVIDENCE` to a fresh ignored output directory when
+running either receiver fixture to retain lossless BMP readbacks for selection
+underlays and static/skinned equipment composites. The shared test helper
+normalizes the GL bottom-up readback to top-down rows and reuses CaptureImage.
+It rejects an existing evidence filename. Normal CTest runs do not request
+files. These controlled shader fixtures are not screenshots of gameplay and
+do not establish scene coverage or an MMO performance target.

@@ -70,6 +70,8 @@ public:
         recorder_.WriteMetadata("buildMode", PRISTON_METRICS_BUILD_TYPE);
 #endif
         recorder_.WriteMetadata("counterScope", "draws/triangles/constants: world stage renderer; actors: resource submissions; textureBytes: world cache");
+        recorder_.WriteMetadata("streamCounterScope", "uiDraws: UI and screen renderer; projectedDraws: effects and visibility probes; vertexBytes: upload payloads; uiTextureBytes: RGBA8 cache; excludes driver storage");
+        recorder_.WriteMetadata("stateCounterScope", "textureBindings/pipelineStateChanges/paletteBytes/shadowDraws: stage renderer; replaySegments/capturedVertexBytes: ordered scene replay; not total allocations");
         recorder_.WriteMetadata("worldGpuScope", "first scene replay through final scene replay; excludes early shadows and initial capture/uploads");
         recorder_.WriteMetadata("frameGpuScope", "GPU timestamp span before scene clear through final UI; excludes swap; includes pipeline idle intervals; overlaps passes");
         recorder_.WriteMetadata("pointerBits", std::to_string(sizeof(void*) * 8).c_str());
@@ -133,9 +135,15 @@ public:
         gpu_.EndFrame(backend_->Context());
         presentStart_ = Clock::now();
     }
-    void AfterPresent(Clock::time_point submitStart, CpuFrameSample counters)
+    void AfterPresent(Clock::time_point submitStart, CpuFrameSample counters, bool presented)
     {
         if(!Enabled() || !recorder_.Enabled()) return;
+        if(!presented)
+        {
+            recorder_.WriteMetadata("failedPresentationFrame", std::to_string(frameId_).c_str());
+            previousPresent_ = {};
+            return; // A failed swap is not a completed CPU frame sample.
+        }
         const auto now = Clock::now();
         counters.frameId = frameId_;
         counters.simulationMs = ConsumeSimulationTime();

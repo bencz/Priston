@@ -1,6 +1,8 @@
 #include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
 #include "priston_render_shaders.h"
 #include "render/shared/PrimitiveGeometry.h"
+#include "render/shared/ProjectedMaterial.h"
+#include <string>
 
 #include <algorithm>
 #include <cstddef>
@@ -17,7 +19,10 @@ namespace Render
 	{
 		const char *kVertexShader = Priston::Render::EmbeddedShaders::opengl_projected_vertex;
 
-		const char *kFragmentShader = Priston::Render::EmbeddedShaders::opengl_projected_fragment;
+		const std::string kFragmentText = std::string("#version 330 core\n") +
+			Priston::Render::EmbeddedShaders::opengl_material +
+			Priston::Render::EmbeddedShaders::opengl_projected_fragment;
+		const char *kFragmentShader = kFragmentText.c_str();
 
 		GLuint Compile(GLenum type, const char *source, const char *label)
 		{
@@ -69,8 +74,7 @@ namespace Render
 		{
 			uvAttributes_[stage] = -1;
 			textureUniforms_[stage] = -1;
-			colorStateUniforms_[stage] = -1;
-			alphaStateUniforms_[stage] = -1;
+			materialLayerUniforms_[stage] = -1;
 		}
 	}
 
@@ -121,11 +125,12 @@ namespace Render
 		fogColorAttribute_ = glGetAttribLocation(program_, "aFogColor");
 		fogAmountAttribute_ = glGetAttribLocation(program_, "aFogAmount");
 		orthoUniform_ = glGetUniformLocation(program_, "uOrtho");
-		textureFactorUniform_ = glGetUniformLocation(program_, "uTextureFactor");
+		outlineColorUniform_ = glGetUniformLocation(program_, "uOutlineColor");
+		outlineUniform_ = glGetUniformLocation(program_, "uOutline");
 		alphaRefUniform_ = glGetUniformLocation(program_, "uAlphaRef");
 		bool complete = positionAttribute_ >= 0 && rhwAttribute_ >= 0 && diffuseAttribute_ >= 0 &&
 			specularAttribute_ >= 0 && fogColorAttribute_ >= 0 && fogAmountAttribute_ >= 0 &&
-			orthoUniform_ >= 0 && textureFactorUniform_ >= 0 && alphaRefUniform_ >= 0;
+			orthoUniform_ >= 0 && outlineColorUniform_ >= 0 && outlineUniform_ >= 0 && alphaRefUniform_ >= 0;
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			char name[32];
@@ -133,12 +138,10 @@ namespace Render
 			uvAttributes_[stage] = glGetAttribLocation(program_, name);
 			std::snprintf(name, sizeof(name), "uTexture[%u]", stage);
 			textureUniforms_[stage] = glGetUniformLocation(program_, name);
-			std::snprintf(name, sizeof(name), "uColorState[%u]", stage);
-			colorStateUniforms_[stage] = glGetUniformLocation(program_, name);
-			std::snprintf(name, sizeof(name), "uAlphaState[%u]", stage);
-			alphaStateUniforms_[stage] = glGetUniformLocation(program_, name);
+			std::snprintf(name, sizeof(name), "uMaterialLayer[%u]", stage);
+			materialLayerUniforms_[stage] = glGetUniformLocation(program_, name);
 			complete = complete && uvAttributes_[stage] >= 0 && textureUniforms_[stage] >= 0 &&
-				colorStateUniforms_[stage] >= 0 && alphaStateUniforms_[stage] >= 0;
+				materialLayerUniforms_[stage] >= 0;
 		}
 		if(!complete)
 		{
@@ -330,10 +333,13 @@ namespace Render
 			0.0f, 0.0f, 2.0f, 0.0f,
 			-1.0f, 1.0f, -1.0f, 1.0f};
 		glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
-		glUniform4f(textureFactorUniform_,
-			state.textureFactor[0], state.textureFactor[1],
-			state.textureFactor[2], state.textureFactor[3]);
-		glUniform1f(alphaRefUniform_, std::clamp(alphaRef, 0.0f, 1.0f));
+		bool hasTexture[kMaxMaterialTextureStages] = {};
+		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+			hasTexture[stage] = textures && textures[stage] && textures[stage]->texture;
+		const auto material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
+		glUniform4fv(outlineColorUniform_, 1, material.outlineColor);
+		glUniform1f(outlineUniform_, material.outline);
+		glUniform1f(alphaRefUniform_, material.alphaRef);
 
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
@@ -344,12 +350,7 @@ namespace Render
 			glBindSampler(stage, samplers_[static_cast<int>(stageState.sampling)]
 				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)]);
 			glUniform1i(textureUniforms_[stage], static_cast<GLint>(stage));
-			glUniform4f(colorStateUniforms_[stage], static_cast<float>(stageState.colorOperation),
-				EncodeArgument(stageState.colorArgument1), EncodeArgument(stageState.colorArgument2),
-				stageState.enabled ? 1.0f : 0.0f);
-			glUniform4f(alphaStateUniforms_[stage], static_cast<float>(stageState.alphaOperation),
-				EncodeArgument(stageState.alphaArgument1), EncodeArgument(stageState.alphaArgument2),
-				texture ? 1.0f : 0.0f);
+			glUniform4fv(materialLayerUniforms_[stage], 1, material.layers[stage]);
 		}
 
 		glBindVertexArray(vertexArray_);
@@ -358,6 +359,8 @@ namespace Render
 			vertices, GL_STREAM_DRAW);
 
 		glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
+		statistics_.Upload(count, sizeof(ProjectedPrimitiveVertex));
+		statistics_.Draw(count);
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			glBindSampler(stage, 0);

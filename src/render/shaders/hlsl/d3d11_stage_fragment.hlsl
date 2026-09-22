@@ -1,20 +1,22 @@
-float3 ApplyTextureOperation(float encoded, float3 textureColor, float3 currentColor)
-{
-    int operation = int(encoded + 0.5f);
-    float3 result = textureColor * currentColor;
-    if(operation == 1) result = textureColor;
-    else if(operation == 2) result = currentColor;
-    else if(operation == 3) result = textureColor * currentColor * 2.0f;
-    else if(operation == 4) result = textureColor * currentColor * 4.0f;
-    else if(operation == 5) result = textureColor + currentColor;
-    else if(operation == 6) result = textureColor + currentColor - 0.5f;
-    else if(operation == 7) result = (textureColor + currentColor - 0.5f) * 2.0f;
-    else if(operation == 8) result = textureColor - currentColor;
-    return saturate(result);
-}
 float4 PSMain(VSOutput input) : SV_TARGET
 {
     float4 color = input.diffuse;
+    if(actorOutlineOffset.w > 0.5f)
+    {
+        // Classic's offset underlay uses the base image only as an alpha mask,
+        // point sampled at level zero; it has no material RGB/overflow/shadows.
+        if(textureStages[0].z > 0.5f)
+        {
+            uint width, height;
+            stageTexture0.GetDimensions(width, height);
+            int2 texel = min(int2(frac(input.uv0) * float2(width, height)), int2(width-1, height-1));
+            color.a *= stageTexture0.Load(int3(texel, 0)).a;
+        }
+        color.rgb *= actorOutlineColor.rgb;
+        clip(color.a - alphaRef);
+        color.rgb = lerp(color.rgb, fogColor.rgb, input.fogAmount);
+        return color;
+    }
     float3 specular = input.specular;
     // Keep the no-light path bit-compatible with vertex clamp/interpolation.
     // Local lights use the interpolated surface position, not triangle corners.

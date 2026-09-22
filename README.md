@@ -30,8 +30,10 @@ Start with the [current code map](docs/architecture/code-map.md), the
 The game and mesh C++ targets use explicit CMake source lists. The obsolete
 `runmap3d.sln`, `.vcproj`, `.vcxproj` and `.filters` projects were removed; use
 `CMakeLists.txt` and the presets below for both platforms. The bundled DX8 SDK (`Dependency/`)
-was removed and is not required; migration of remaining graphics-adapter calls
-is tracked separately.
+was removed and is not required. Project-owned rendering uses native typed
+geometry/material contracts and CPU UI images, not obsolete graphics API or
+display-surface emulation; frozen asset codes remain at the decoding boundary.
+See the render pipeline reference for ownership, backend validation and limits.
 
 ## Linux build
 

@@ -92,7 +92,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 		if(ColorInfoFlag)
 		{
 			HDC opHdc;
-			renderDevice.backSurface->GetDC(&opHdc);
+			renderDevice.GetUiTextDC(&opHdc);
 			SetBkMode( opHdc, TRANSPARENT );
 		 	
 			char buffer[256];
@@ -127,7 +127,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			if(oldFont)
 				SelectObject(opHdc, oldFont);
 
-			renderDevice.backSurface->ReleaseDC(opHdc);
+			renderDevice.ReleaseUiTextDC(opHdc);
 		}
 	}
 	

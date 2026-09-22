@@ -99,8 +99,8 @@ void CHelp::Load()
 	nBox8  = CreateTextureMaterial( "image\\Sinimage\\Help\\GH-Box08.tga", 0, 0, 16,32, SMMAT_BLEND_ALPHA );
 	nBox9  = CreateTextureMaterial( "image\\Sinimage\\Help\\GH-Box09.tga", 0, 0, 32,32, SMMAT_BLEND_ALPHA );
 
-	hClose[0] = LoadImageSurface("image\\clanImage\\MessageBox\\c.bmp");
-	hClose[1] = LoadImageSurface("image\\clanImage\\MessageBox\\c1.bmp");
+	hClose[0] = LoadUiImage("image\\clanImage\\MessageBox\\c.bmp");
+	hClose[1] = LoadUiImage("image\\clanImage\\MessageBox\\c1.bmp");
 
 	nGuideHelp = CreateTextureMaterial(  "image\\Sinimage\\Help\\help_icon02t.tga", 0, 0, 64,64, SMMAT_BLEND_ALPHA );
 	
@@ -863,7 +863,7 @@ void CHelp::Draw_Help_Text(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -940,7 +940,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -1150,7 +1150,7 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 				}
 
 				
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;
@@ -1179,7 +1179,7 @@ void CHelp::Draw_Help_Text3(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -1258,7 +1258,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -1269,7 +1269,7 @@ void CHelp::Draw_Help_Text2(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -1348,7 +1348,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 

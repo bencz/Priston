@@ -13,7 +13,18 @@ This document covers the client-side UI and camera subsystems of PTClassic. The 
 7. **DrawSub** — low-level 2-D draw helpers (texture-mapped quads, colored rectangles, text output with window-size offset).
 8. **ItemForm / ItemForm2** — per-locale item checksum constants (not UI forms in the visual sense; these are server-side integrity fields embedded in `sITEMINFO`).
 
-All subsystems listed here are **client-only**. None of the symbols in these files exist in the server build (`ServerRelease.exe`).
+These visual paths are invoked by the client. Source membership is shared with
+PristonServer through `cmake/GameSources.cmake`; `_W_SERVER` and callers, not
+the directory name, determine which behavior executes. The historical paths
+below are navigation context, not current build-membership evidence.
+
+Current screen drawing accepts CPU-owned `UiImage` objects and explicitly queues
+them through `RenderDevice::DrawImage/DrawImageAt`. The map helper is
+`DrawFzmImage`, shared by FullZoomMap and Bellatra labels; its image parameter
+is a source, never a display surface. There are no primary/back-buffer image
+objects. Offscreen image editing and text rasterization are separate operations;
+see [render device](render-device-and-states.md) for clipping, lifetime, native
+upload generations and the text-canvas contract.
 
 ---
 
@@ -490,11 +501,11 @@ RGBA8, not 16-bit RGB555/RGB565. A frame mutex protects pending pixel data,
 dimensions and sequence numbers. The worker does not submit GPU commands.
 
 On the rendering side, `Present()` copies a newly published frame under the
-mutex, creates/replaces a Dynamic GameSurface when dimensions change, maps it,
+mutex, creates/replaces an owned UiImage when dimensions change, maps it,
 copies rows using pitchBytes, unmaps to advance the upload revision, and queues
-`RenderDevice::CopySurface(backSurface, destination, surface, nullptr, false)`.
+`RenderDevice::DrawImage(destination, image, nullptr, false)`.
 The last image can be presented again without decoding/uploading a new frame.
-Pixels and texture upload follow [native surface contracts](render-device-and-states.md#cpu-image-surfaces-pixels-and-upload).
+Pixels and texture upload follow [native image contracts](render-device-and-states.md#cpu-images-text-workspace-and-ui-submission).
 
 The unused VFW avictrl implementation and old amstream/DirectDraw header are
 not part of the current source/build. Their original pixel conversion details

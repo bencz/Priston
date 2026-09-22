@@ -23,6 +23,11 @@ struct CpuFrameSample
     std::uint64_t triangles = 0;
     std::uint64_t constantBytes = 0;
     std::uint64_t textureBytes = 0;
+    std::uint64_t uiDraws = 0, projectedDraws = 0;
+    std::uint64_t uiVertexBytes = 0, projectedVertexBytes = 0;
+    std::uint64_t shadowDraws = 0, paletteBytes = 0;
+    std::uint64_t textureBindings = 0, pipelineStateChanges = 0;
+    std::uint64_t replaySegments = 0, capturedVertexBytes = 0, uiTextureBytes = 0;
 };
 
 enum class GpuPass : std::size_t
@@ -34,6 +39,7 @@ enum class GpuPass : std::size_t
     Post,
     Ui,
     Frame,
+    PointShadows,
     Count
 };
 

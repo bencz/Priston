@@ -599,10 +599,6 @@ int HoOpening::Draw()
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	if( GetFilterEffect() == FILTER_EFFECT_SET_BRIGHT_CONTRAST )
-	{
-		ChangeRenderTarget( NEW_TARGET_BACK );
-	}
 	//######################################################################################
 
 	renderDevice.ClearViewport(Priston::Render::ClearTarget::ColorAndDepth);
@@ -636,14 +632,6 @@ int HoOpening::Draw()
 	
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	if( GetFilterEffect() == FILTER_EFFECT_SET_BRIGHT_CONTRAST && GetRenderTarget() == NEW_TARGET_BACK )
-	{
-		SetNewTargetTextureState();
-		renderDevice.BeginScene();
-		RenderFilterEffect();
-		renderDevice.EndScene();
-		DefaultsNewTargetTextureState();
-	}
 	//######################################################################################
 
 	//텍스쳐 프레임 증가
@@ -765,7 +753,7 @@ int HoOpening::Draw()
 		char buffer[256];
 		memset(buffer, 0, sizeof(buffer));
 		HDC opHdc;
-		renderDevice.backSurface->GetDC(&opHdc);
+		renderDevice.GetUiTextDC(&opHdc);
 			
 		SetBkMode( opHdc, TRANSPARENT );
 		
@@ -812,7 +800,7 @@ int HoOpening::Draw()
 		}
 		if(oldFont)
 			SelectObject(opHdc, oldFont);
-		renderDevice.backSurface->ReleaseDC(opHdc);
+		renderDevice.ReleaseUiTextDC(opHdc);
 	}
 	
 	renderDevice.BeginScene();
@@ -827,7 +815,7 @@ int HoOpening::Draw()
 	char buffer[256];
 	memset(buffer, 0, sizeof(buffer));
 	HDC opHdc;
-	renderDevice.backSurface->GetDC(&opHdc);
+	renderDevice.GetUiTextDC(&opHdc);
 		
 	SetBkMode( opHdc, TRANSPARENT );
 	SetTextColor( opHdc, RGB(255, 255, 255) );
@@ -857,7 +845,7 @@ int HoOpening::Draw()
 		if(oldFont)
 			SelectObject(opHdc, oldFont);
 	}
-	renderDevice.backSurface->ReleaseDC(opHdc);
+	renderDevice.ReleaseUiTextDC(opHdc);
 
 	if(CurrentWorkState == STATE_LOGIN_INPUT && NextWorkState == STATE_LOGIN_INPUT && ScreenBlendValue <= 100)
 	{
@@ -924,7 +912,7 @@ int HoOpening::Draw()
 			
 			HDC opHdc;
 			HFONT oldFont = NULL;
-			renderDevice.backSurface->GetDC(&opHdc);
+			renderDevice.GetUiTextDC(&opHdc);
 			
 			SetBkMode( opHdc, TRANSPARENT );
 			SetTextColor( opHdc, RGB(255, 255, 255) );
@@ -949,7 +937,7 @@ int HoOpening::Draw()
 			if(oldFont)
 				SelectObject(opHdc, oldFont);
 
-			renderDevice.backSurface->ReleaseDC(opHdc);
+			renderDevice.ReleaseUiTextDC(opHdc);
 		}
 	}
 	

@@ -94,13 +94,13 @@ int TempStatePoint[5] = {0,0,0,0,0}; //저장된 스테이트를 뺄수 있게 하기위해서 Te
 
 int PointButtonPosi =0;
 
-GameSurfaceHandle	lpStatusMain;
+UiImageHandle	lpStatusMain;
 
 ////////////////// 채팅이미지 
 int MatChatBotton_Glay = 0;
-GameSurfaceHandle lpChatButton[5];
-GameSurfaceHandle lpChatButton_Notice[3];
-GameSurfaceHandle lpChatLine;
+UiImageHandle lpChatButton[5];
+UiImageHandle lpChatButton_Notice[3];
+UiImageHandle lpChatLine;
 int NoticeChatIndex = 0;
 int NoticeChatIndexNum = 0;
 int ChatKindIndex = 0;
@@ -154,31 +154,31 @@ void cCHARSTATUS::Init()
 *-----------------------------------------------------------------------------*/	
 void cCHARSTATUS::Load()
 {
-	lpRegiBox[0]    = LoadImageSurface("Image\\SinImage\\Status\\RegiInfo\\BioInfo.bmp");
-	lpRegiBox[1]    = LoadImageSurface("Image\\SinImage\\Status\\RegiInfo\\FireInfo.bmp");
-	lpRegiBox[2]    = LoadImageSurface("Image\\SinImage\\Status\\RegiInfo\\IceInfo.bmp");
-	lpRegiBox[3]    = LoadImageSurface("Image\\SinImage\\Status\\RegiInfo\\PoisonInfo.bmp");
-	lpRegiBox[4]    = LoadImageSurface("Image\\SinImage\\Status\\RegiInfo\\LightInfo.bmp");
+	lpRegiBox[0]    = LoadUiImage("Image\\SinImage\\Status\\RegiInfo\\BioInfo.bmp");
+	lpRegiBox[1]    = LoadUiImage("Image\\SinImage\\Status\\RegiInfo\\FireInfo.bmp");
+	lpRegiBox[2]    = LoadUiImage("Image\\SinImage\\Status\\RegiInfo\\IceInfo.bmp");
+	lpRegiBox[3]    = LoadUiImage("Image\\SinImage\\Status\\RegiInfo\\PoisonInfo.bmp");
+	lpRegiBox[4]    = LoadUiImage("Image\\SinImage\\Status\\RegiInfo\\LightInfo.bmp");
 	
 
-    lpChangeArrow[0]   = LoadImageSurface("Image\\SinImage\\Status\\ChangeArrow.bmp");
-    lpSelectArrow[0]   = LoadImageSurface("Image\\SinImage\\Status\\SelectArrow.bmp");
-	lpSelectArrow[1]   = LoadImageSurface("Image\\SinImage\\Status\\SelectArrow2.bmp");
-	lpStatusPoint	   = LoadImageSurface("Image\\SinImage\\Status\\StatusPoint.bmp");
+    lpChangeArrow[0]   = LoadUiImage("Image\\SinImage\\Status\\ChangeArrow.bmp");
+    lpSelectArrow[0]   = LoadUiImage("Image\\SinImage\\Status\\SelectArrow.bmp");
+	lpSelectArrow[1]   = LoadUiImage("Image\\SinImage\\Status\\SelectArrow2.bmp");
+	lpStatusPoint	   = LoadUiImage("Image\\SinImage\\Status\\StatusPoint.bmp");
 
-	lpStatusMain	   = LoadImageSurface("Image\\SinImage\\Status\\Status.bmp");
+	lpStatusMain	   = LoadUiImage("Image\\SinImage\\Status\\Status.bmp");
 
-	lpChatButton[0]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_01.bmp");
-	lpChatButton[1]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_02.bmp");
-	lpChatButton[2]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_03.bmp");
-	lpChatButton[3]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_04.bmp");
-	lpChatButton[4]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_05.bmp");
+	lpChatButton[0]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_01.bmp");
+	lpChatButton[1]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_02.bmp");
+	lpChatButton[2]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_03.bmp");
+	lpChatButton[3]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_04.bmp");
+	lpChatButton[4]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_05.bmp");
 
-	lpChatButton_Notice[0]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_N11.bmp");
-	lpChatButton_Notice[1]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_N12.bmp");
-	lpChatButton_Notice[2]  = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\ChatTap_N22.bmp");
+	lpChatButton_Notice[0]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_N11.bmp");
+	lpChatButton_Notice[1]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_N12.bmp");
+	lpChatButton_Notice[2]  = LoadUiImage("Image\\SinImage\\Inter\\Chat\\ChatTap_N22.bmp");
 
-	lpChatLine = LoadImageSurface("Image\\SinImage\\Inter\\Chat\\n_line.bmp");
+	lpChatLine = LoadUiImage("Image\\SinImage\\Inter\\Chat\\n_line.bmp");
 }
 /*----------------------------------------------------------------------------*
 *						     Release
@@ -858,7 +858,7 @@ void cCHARSTATUS::DrawCharText()
 	HDC	hdc;
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -1077,7 +1077,7 @@ void cCHARSTATUS::DrawCharText()
 	///////////글자색을 바꿀수있게 할 예정이다 두둥!!
 
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -1087,7 +1087,7 @@ void cCHARSTATUS::OtherStateShow()
 	HDC	hdc;
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
 	wsprintf(strBuff,"공격속도:%d",sinCharDisplay.Attack_Speed); //공격속도
@@ -1102,7 +1102,7 @@ void cCHARSTATUS::OtherStateShow()
 	wsprintf(strBuff,"슈팅길이:%d",sinCharDisplay.Shooting_Range); //사정거리 
 	dsTextLineOut(hdc,400,300,strBuff,lstrlen(strBuff));
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 	
 }
 

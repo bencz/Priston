@@ -25,6 +25,7 @@ namespace Render
     class D3D11UiTextureCache : private UiTextureStore<UiTexture>
     {
 	public:
+		using UiTextureStore<UiTexture>::ResidentBytes;
 		const UiTexture *Load(ID3D11Device *device, const char *path);
 		const UiTexture *LoadWithOpacity(ID3D11Device *device, const char *path, const char *opacityPath);
 		const UiTexture *CreateFromRgba(ID3D11Device *device, const char *key, const unsigned char *rgba, int width, int height);

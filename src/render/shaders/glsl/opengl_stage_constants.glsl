@@ -25,9 +25,22 @@ layout(std140) uniform StageConstants
     vec4 uEnvironmentAmbient;
     vec4 uEnvironmentSunlight;
     vec4 uEnvironmentToSun;
+    vec4 uActorOutlineOffset;
+    vec4 uActorOutlineColor;
+    vec4 uActorMaterialParameters;
 };
 
-vec4 EvaluatePointLights(vec3 worldPosition)
+vec4 ApplyActorOutlineOffset(vec4 position)
+{
+    if(uActorOutlineOffset.w > 0.5)
+    {
+        position.xy += uActorOutlineOffset.xy * position.w;
+        position.z += 2.0 * uActorOutlineOffset.z;
+    }
+    return position;
+}
+
+vec4 EvaluatePointLights(vec3 position, vec3 lightOrigin)
 {
     vec4 contribution = vec4(0.0);
     int lightCount = int(uPointLightParameters.x + 0.5);
@@ -35,10 +48,15 @@ vec4 EvaluatePointLights(vec3 worldPosition)
     {
         if(lightIndex >= lightCount)
             break;
-        vec3 offset = worldPosition - uPointLightPositionRange[lightIndex].xyz;
+        vec3 offset = position - (uPointLightPositionRange[lightIndex].xyz - lightOrigin);
         float inverseRangeSquared = uPointLightPositionRange[lightIndex].w;
         float attenuation = max(1.0 - dot(offset, offset) * inverseRangeSquared, 0.0);
         contribution += uPointLightColor[lightIndex] * attenuation;
     }
     return contribution;
+}
+
+vec4 EvaluatePointLights(vec3 worldPosition)
+{
+    return EvaluatePointLights(worldPosition, vec3(0.0));
 }

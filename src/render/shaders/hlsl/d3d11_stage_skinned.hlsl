@@ -82,7 +82,7 @@ VSOutput VSMain(VSInput input)
     output.diffuse *= 1.0f - colorClipLevel;
     output.specular = lerp(output.specular, colorClipTarget.rgb, colorClipLevel);
     output.uv0 = input.uv0 + textureStages[0].xy;
-    output.uv1 = input.uv1 + textureStages[1].xy;
+    output.uv1 = (actorMaterialParameters.x > 0.5 ? input.uv0 : input.uv1) + textureStages[1].xy;
     output.uv2 = input.uv2 + textureStages[2].xy;
     output.uv3 = input.uv3 + textureStages[3].xy;
     output.uv4 = input.uv4 + textureStages[4].xy;
@@ -97,5 +97,6 @@ VSOutput VSMain(VSInput input)
     output.lightPosition1 = mul(world, lightViewProjection[1]);
     output.lightPosition2 = mul(world, lightViewProjection[2]);
     if(environmentAmbient.w > 0.5f) output.diffuse = vertexPointLight;
+    output.position = ApplyActorOutlineOffset(output.position);
     return output;
 }

@@ -38,10 +38,10 @@ void cITEM::Draw()
 	}
 	if(tooltip_.weaponClass && tooltip_.displayMode) {
 		HDC titleDC = 0;
-		const bool hasDC = renderDevice.backSurface->GetDC(&titleDC) == S_OK;
+		const bool hasDC = renderDevice.GetUiTextDC(&titleDC) == S_OK;
 		tSetTextXposi = LayoutItemTitle(hasDC ? titleDC : 0, TempBuff,
 			tooltip_.boxPosition.x, tooltip_.boxSize.x * 16, true).iconX;
-		if(hasDC) renderDevice.backSurface->ReleaseDC(titleDC);
+		if(hasDC) renderDevice.ReleaseUiTextDC(titleDC);
 	}
 
 	if(MouseItem.Flag && !sinMessageBoxShowFlag)
@@ -133,7 +133,7 @@ int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 	// The original 160-pixel box is too narrow for longer English item stats.
 	int widest = 0;
 	HDC hdc = 0;
-	if(renderDevice.backSurface->GetDC(&hdc) == S_OK)
+	if(renderDevice.GetUiTextDC(&hdc) == S_OK)
 	{
 		const char *left = tooltip_.leftText;
 		const char *right = tooltip_.rightText;
@@ -153,7 +153,7 @@ int cITEM::GetInfoBoxSize(sITEM *pItem , int Col)
 			left = *leftEnd ? leftEnd + 1 : leftEnd;
 			right = *rightEnd ? rightEnd + 1 : rightEnd;
 		}
-		renderDevice.backSurface->ReleaseDC(hdc);
+		renderDevice.ReleaseUiTextDC(hdc);
 	}
 
 	tooltip_.boxSize.x = (widest + 28 + 15) / 16;
@@ -218,7 +218,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	int  BlodCheckFlag =0;
 
 	
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 
@@ -238,7 +238,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 	dsTextLineOut(hdc,SetTextXposi,ItemBoxPosi.y+32, "testtest" , 8 );
 
 
-    backSurface->ReleaseDC( hdc );
+    renderDevice.ReleaseUiTextDC( hdc );
 	return TRUE;
 */
 
@@ -504,7 +504,7 @@ int cITEM::DrawItemText() //������ ���� �ؽ�Ʈ
 //	len = lstrlen(Test); 
 //	dsTextLineOut(hdc,ItemBoxPosi.x,ItemBoxPosi.y,Test,len);
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 	return TRUE;
 
 }

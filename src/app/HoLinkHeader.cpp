@@ -418,7 +418,7 @@ int hoDrawTexImageFloat(int Mat, float putX, float putY, float putSizeX, float p
 					return FALSE;
 				}
 				
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;

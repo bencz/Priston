@@ -12,7 +12,6 @@ constexpr DWORD kBrightContrastBit = 1u << 1;
 DWORD effectMask = 0;
 DWORD motionAlpha = 0;
 DWORD brightContrastAlpha = 0;
-eNEW_RENDER_TARGET_TYPE renderTarget = ORG_TARGET;
 
 void ApplyConfiguration()
 {
@@ -24,49 +23,11 @@ void ApplyConfiguration()
 }
 }
 
-int g_IsCreateFilterEffect = FALSE;
+int g_PostEffectsEnabled = FALSE;
 
-int CreateNewRenderTarget()
+int PostEffectsEnabled()
 {
-    g_IsCreateFilterEffect = renderDevice.IsDevice() ? TRUE : FALSE;
-    renderTarget = ORG_TARGET;
-    ApplyConfiguration();
-    return g_IsCreateFilterEffect;
-}
-
-void ReleaseNewRenderTarget()
-{
-    effectMask = 0;
-    motionAlpha = 0;
-    brightContrastAlpha = 0;
-    renderTarget = ORG_TARGET;
-    ApplyConfiguration();
-    g_IsCreateFilterEffect = FALSE;
-}
-
-int IsCreateNewRenderTarget()
-{
-    return g_IsCreateFilterEffect;
-}
-
-int GetRenderTarget()
-{
-    return renderTarget;
-}
-
-int ChangeRenderTarget(eNEW_RENDER_TARGET_TYPE type)
-{
-    if (!g_IsCreateFilterEffect || type < ORG_TARGET || type > NEW_TARGET_RATE_BACK)
-        return FALSE;
-    if (renderTarget == type)
-        return FALSE;
-    renderTarget = type;
-    return TRUE;
-}
-
-int GetFilterEffect()
-{
-    return static_cast<int>(effectMask);
+    return g_PostEffectsEnabled;
 }
 
 void SetFilterEffect(eFILTER_EFFECT_TYPE type, DWORD alpha)
@@ -93,23 +54,4 @@ void SetFilterEffect(eFILTER_EFFECT_TYPE type, DWORD alpha)
         break;
     }
     ApplyConfiguration();
-}
-
-void SetNewTargetTextureState()
-{
-    renderDevice.SetPostCompositionState(true);
-}
-
-void DefaultsNewTargetTextureState()
-{
-    renderDevice.SetPostCompositionState(false);
-}
-
-void RenderFilterEffect()
-{
-    // The modern backend composites its post-process target exactly once in Flip.
-    // Refreshing the configuration here preserves the original frame boundary:
-    // all world drawing has finished and the UI will be drawn afterward.
-    ApplyConfiguration();
-    renderTarget = ORG_TARGET;
 }

@@ -259,6 +259,7 @@ namespace Render
 	{
 		if(!ready_ || !context || !targetView || !sceneShaderView_ || width <= 0 || height <= 0)
 			return;
+		EnsureEffectTargets(context);
 
 		// Resolve the multisampled scene into the single-sample texture that the copy
 		// pass samples. Unbind it as a target before resolving or sampling it.
@@ -285,7 +286,7 @@ namespace Render
 		context->RSSetState(rasterizerState_);
 
 		ID3D11ShaderResourceView *basis = sceneShaderView_;
-		if(settings_.motionBlur)
+		if(settings_.motionBlur && historyShaderViews_[1])
 		{
 			const int historyWrite = historyValid_ ? 1 - historyRead_ : historyRead_;
 			DrawPass(context, historyTargetViews_[historyWrite], width, height,
@@ -295,7 +296,7 @@ namespace Render
 			basis = historyShaderViews_[historyRead_];
 		}
 
-		if(settings_.brightContrast)
+		if(settings_.brightContrast && quarterShaderView_)
 		{
 			DrawPass(context, quarterTargetView_, quarterWidth_, quarterHeight_, basis, NULL, 0);
 			DrawPass(context, targetView, width, height, basis, quarterShaderView_, 2);
@@ -466,6 +467,20 @@ namespace Render
 			return false;
 		}
 
+		Log::getInstance()->output(LOG_DEBUG,
+			"D3D11 scene multisampling: samples=%u size=%dx%d",
+			sampleCount_, width_, height_);
+		return true;
+	}
+
+	void D3D11FilterEffect::EnsureEffectTargets(ID3D11DeviceContext* context)
+	{
+		const bool history = settings_.motionBlur && !historyAllocationAttempted_;
+		const bool quarter = settings_.brightContrast && !quarterAllocationAttempted_;
+		if(!history && !quarter) return;
+		ID3D11Device* device = nullptr;
+		context->GetDevice(&device);
+		if(!device) return;
 		auto createColorTarget = [device](int targetWidth, int targetHeight,
 			ID3D11Texture2D **texture, ID3D11RenderTargetView **target,
 			ID3D11ShaderResourceView **shaderView) -> HRESULT
@@ -486,36 +501,47 @@ namespace Render
 			return result;
 		};
 
-		for(int index = 0; index < 2; ++index)
+		if(history)
 		{
-			hr = createColorTarget(width, height, &historyTextures_[index],
-				&historyTargetViews_[index], &historyShaderViews_[index]);
+			historyAllocationAttempted_ = true;
+			for(int index = 0; index < 2; ++index)
+			{
+				const HRESULT hr = createColorTarget(width_, height_, &historyTextures_[index],
+					&historyTargetViews_[index], &historyShaderViews_[index]);
+				if(FAILED(hr))
+				{
+					Log::getInstance()->output(LOG_ERROR,
+						"Create filter history target %d failed: 0x%08X; motion accumulation unavailable", index, hr);
+					for(int release = 0; release < 2; ++release)
+					{
+						SafeRelease(&historyShaderViews_[release]);
+						SafeRelease(&historyTargetViews_[release]);
+						SafeRelease(&historyTextures_[release]);
+					}
+					break;
+				}
+			}
+		}
+		if(quarter)
+		{
+			quarterAllocationAttempted_ = true;
+			const HRESULT hr = createColorTarget(quarterWidth_, quarterHeight_, &quarterTexture_,
+				&quarterTargetView_, &quarterShaderView_);
 			if(FAILED(hr))
 			{
 				Log::getInstance()->output(LOG_ERROR,
-					"Create filter history target %d failed: 0x%08X", index, hr);
-				ReleaseSceneTarget();
-				return false;
+					"Create filter quarter-size target failed: 0x%08X; glow unavailable", hr);
+				SafeRelease(&quarterShaderView_);
+				SafeRelease(&quarterTargetView_);
+				SafeRelease(&quarterTexture_);
 			}
 		}
-		hr = createColorTarget(quarterWidth_, quarterHeight_, &quarterTexture_,
-			&quarterTargetView_, &quarterShaderView_);
-		if(FAILED(hr))
-		{
-			Log::getInstance()->output(LOG_ERROR,
-				"Create filter quarter-size target failed: 0x%08X", hr);
-			ReleaseSceneTarget();
-			return false;
-		}
-		Log::getInstance()->output(LOG_DEBUG,
-			"D3D11 scene multisampling: samples=%u size=%dx%d",
-			sampleCount_, width_, height_);
-
-		return true;
+		device->Release();
 	}
 
 	void D3D11FilterEffect::ReleaseSceneTarget()
 	{
+		historyAllocationAttempted_ = quarterAllocationAttempted_ = false;
 		SafeRelease(&quarterShaderView_);
 		SafeRelease(&quarterTargetView_);
 		SafeRelease(&quarterTexture_);

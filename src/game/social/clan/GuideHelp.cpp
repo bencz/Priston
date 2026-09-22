@@ -781,8 +781,8 @@ void CGuideHelp::Load()
 	nDuru1 = CreateTextureMaterial( "image\\Sinimage\\Help\\help_icon02_.tga", 0, 0, 64,64, SMMAT_BLEND_ALPHA );
 	nLine = CreateTextureMaterial( "image\\Sinimage\\Help\\Box_Line.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
-	hOn = LoadImageSurface("image\\Sinimage\\Help\\G_help-On.bmp");
-	hOff = LoadImageSurface("image\\Sinimage\\Help\\G_help-Off.bmp");
+	hOn = LoadUiImage("image\\Sinimage\\Help\\G_help-On.bmp");
+	hOff = LoadUiImage("image\\Sinimage\\Help\\G_help-Off.bmp");
 
 	nScl_icon_tj = CreateTextureMaterial( "image\\Sinimage\\Help\\scl_icon.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	
@@ -1608,7 +1608,7 @@ void CGuideHelp::Draw_Help_Text(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -1687,7 +1687,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -1698,7 +1698,7 @@ void CGuideHelp::Draw_Help_Text2(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -1777,7 +1777,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -1788,7 +1788,7 @@ void CGuideHelp::Draw_Title_Text(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	//if(hFont != NULL)
@@ -1867,7 +1867,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -2052,7 +2052,7 @@ int CGuideHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float 
 				}
 
 				
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;

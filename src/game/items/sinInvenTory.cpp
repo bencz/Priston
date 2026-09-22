@@ -105,20 +105,20 @@ int sinItemPickUpDelayFlag = 0;
 float   sinAdd_fMagic_Mastery	= 0;			//마법숙련도 
 int sinDamageFunction[3] = {0,0,0};
 
-GameSurfaceHandle	lpInvenMain;
+UiImageHandle	lpInvenMain;
 
-GameSurfaceHandle	lpUnionCoreEffect[4];
+UiImageHandle	lpUnionCoreEffect[4];
 
 int MatUnionCoreEffect = 0;
 
-GameSurfaceHandle   lpGold7=0;
-GameSurfaceHandle   lpExp7=0;
+UiImageHandle   lpGold7=0;
+UiImageHandle   lpExp7=0;
 
 
-GameSurfaceHandle   lpSpecialItem[2];
-GameSurfaceHandle   lpSpecialItemInfo[2];
+UiImageHandle   lpSpecialItem[2];
+UiImageHandle   lpSpecialItemInfo[2];
 
-GameSurfaceHandle   lpSpecialInven;
+UiImageHandle   lpSpecialInven;
 
 
 int IndiShopIconFlag = 0;
@@ -340,51 +340,51 @@ void cINVENTORY::Load()
 	char szBuff[128];
 	for(int  i = 0 ; i < 4 ; i++){
 		wsprintf(szBuff,"image\\Sinimage\\Effect\\InterEffect\\UC-0%d.bmp",i+1);
-		lpUnionCoreEffect[i] = LoadImageSurface(szBuff);
+		lpUnionCoreEffect[i] = LoadUiImage(szBuff);
 
 	}
 
-	lpIndiShopIcon = LoadImageSurface( "Image\\SinImage\\indishop\\indishop_icon.bmp" );
-	lpMyShopIcon_T = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\inven-SaleT.bmp" );
+	lpIndiShopIcon = LoadUiImage( "Image\\SinImage\\indishop\\indishop_icon.bmp" );
+	lpMyShopIcon_T = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\inven-SaleT.bmp" );
 
-	lpMyShopIcon = LoadImageSurface( "Image\\SinImage\\Inven\\inven-Sale.bmp" );
+	lpMyShopIcon = LoadUiImage( "Image\\SinImage\\Inven\\inven-Sale.bmp" );
 
-	lpSpecialItem[0] = LoadImageSurface( "Image\\SinImage\\Inven\\QuestItem_.bmp" );
-	lpSpecialItem[1] = LoadImageSurface( "Image\\SinImage\\Inven\\QuestItem.bmp" );
+	lpSpecialItem[0] = LoadUiImage( "Image\\SinImage\\Inven\\QuestItem_.bmp" );
+	lpSpecialItem[1] = LoadUiImage( "Image\\SinImage\\Inven\\QuestItem.bmp" );
 
-	lpSpecialItemInfo[0] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\Questitem.bmp" );
-	lpSpecialItemInfo[1] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\close.bmp" );
+	lpSpecialItemInfo[0] = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\Questitem.bmp" );
+	lpSpecialItemInfo[1] = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\close.bmp" );
 
-	lpSpecialInven = LoadImageSurface( "Image\\SinImage\\Inven\\QuestItembox.bmp" );
+	lpSpecialInven = LoadUiImage( "Image\\SinImage\\Inven\\QuestItembox.bmp" );
 	
-	lpInvenMain = LoadImageSurface( "Image\\SinImage\\Inven\\Inven.bmp" );
-	lpInvenArrow[0] = LoadImageSurface( "Image\\SinImage\\Inven\\LeftArrow.bmp" );
-	lpInvenArrow[1] = LoadImageSurface( "Image\\SinImage\\Inven\\RightArrow.bmp" );
+	lpInvenMain = LoadUiImage( "Image\\SinImage\\Inven\\Inven.bmp" );
+	lpInvenArrow[0] = LoadUiImage( "Image\\SinImage\\Inven\\LeftArrow.bmp" );
+	lpInvenArrow[1] = LoadUiImage( "Image\\SinImage\\Inven\\RightArrow.bmp" );
 
-	lpCoverSmall   = LoadImageSurface( "Image\\SinImage\\Inven\\CoverSmall.bmp" );
-	lpCoverMiddle  = LoadImageSurface( "Image\\SinImage\\Inven\\CoverMiddle.bmp" );
-	lpCoverLarge   = LoadImageSurface( "Image\\SinImage\\Inven\\CoverLarge.bmp" );
+	lpCoverSmall   = LoadUiImage( "Image\\SinImage\\Inven\\CoverSmall.bmp" );
+	lpCoverMiddle  = LoadUiImage( "Image\\SinImage\\Inven\\CoverMiddle.bmp" );
+	lpCoverLarge   = LoadUiImage( "Image\\SinImage\\Inven\\CoverLarge.bmp" );
 
-	lpPotionBack   = LoadImageSurface( "Image\\SinImage\\Inven\\PotionBack.bmp" );
+	lpPotionBack   = LoadUiImage( "Image\\SinImage\\Inven\\PotionBack.bmp" );
 
-	lpChangeABInfo[0] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonA.bmp" );
-	lpChangeABInfo[1] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonB.bmp" );
+	lpChangeABInfo[0] = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\ButtonA.bmp" );
+	lpChangeABInfo[1] = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\ButtonB.bmp" );
 
-	lpExitInfo = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonExit.bmp" );
-	lpWeightInfo = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonWeight.bmp" );
+	lpExitInfo = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\ButtonExit.bmp" );
+	lpWeightInfo = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\ButtonWeight.bmp" );
 
-	lpItemABInfo[0] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemA.bmp" );
-	lpItemABInfo[1] = LoadImageSurface( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemB.bmp" );
+	lpItemABInfo[0] = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemA.bmp" );
+	lpItemABInfo[1] = LoadUiImage( "Image\\SinImage\\Inven\\InfoBox\\ButtonItemB.bmp" );
 
-	lpShowWeaponClass[0] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Onehand.bmp" );
-	lpShowWeaponClass[1] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Twohand.bmp" );
-	lpShowWeaponClass[2] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Knight.bmp" );
-	lpShowWeaponClass[3] =LoadImageSurface( "Image\\SinImage\\Items\\Weapon_Wizard.bmp" );
+	lpShowWeaponClass[0] =LoadUiImage( "Image\\SinImage\\Items\\Weapon_Onehand.bmp" );
+	lpShowWeaponClass[1] =LoadUiImage( "Image\\SinImage\\Items\\Weapon_Twohand.bmp" );
+	lpShowWeaponClass[2] =LoadUiImage( "Image\\SinImage\\Items\\Weapon_Knight.bmp" );
+	lpShowWeaponClass[3] =LoadUiImage( "Image\\SinImage\\Items\\Weapon_Wizard.bmp" );
 
 
-	lpPuzzleInven  =LoadImageSurface( "Image\\SinImage\\Inven\\NYEAR_00.bmp" );
-	lpPuzzlewidth  =LoadImageSurface( "Image\\SinImage\\Inven\\NYEAR_01.bmp" );
-	lpPuzzleHeight =LoadImageSurface( "Image\\SinImage\\Inven\\NYEAR_02.bmp" );
+	lpPuzzleInven  =LoadUiImage( "Image\\SinImage\\Inven\\NYEAR_00.bmp" );
+	lpPuzzlewidth  =LoadUiImage( "Image\\SinImage\\Inven\\NYEAR_01.bmp" );
+	lpPuzzleHeight =LoadUiImage( "Image\\SinImage\\Inven\\NYEAR_02.bmp" );
 
 }//아이템을 로드한다 
 void cINVENTORY::InvenItemLoad()
@@ -396,7 +396,7 @@ void cINVENTORY::InvenItemLoad()
 				if(InvenItem[i].CODE == sItem[j].CODE){	
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					InvenItem[i].lpItem = sItem[j].lpTempItem;
 					break;
 				}
@@ -407,7 +407,7 @@ void cINVENTORY::InvenItemLoad()
 				if(InvenItemTemp[i].CODE == sItem[j].CODE){	
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					InvenItemTemp[i].lpItem = sItem[j].lpTempItem;
 					break;
 				}
@@ -2901,7 +2901,7 @@ int cINVENTORY::LoadItemInfo()
 					//Money-related Fuzhou
 					if(!sItem[j].lpTempItem) //Loading the image in Temp
 					{
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 
 						if(!sItem[j].lpTempItem)
 							TEstFlag = 0;
@@ -2917,14 +2917,14 @@ int cINVENTORY::LoadItemInfo()
 									break;
 							}
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[cnt].w; //크기 보정 
 							sinTempItem.h = sItem[cnt].h;
 						}
 						else
 						{
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[j].w; //크기 보정 
 							sinTempItem.h = sItem[j].h;
 						}
@@ -2960,7 +2960,7 @@ int cINVENTORY::LoadItemInfo()
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
 					{
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 						
 						if(!sItem[j].lpTempItem)
 							TEstFlag = 0;
@@ -2978,14 +2978,14 @@ int cINVENTORY::LoadItemInfo()
 									break;
 							}
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[cnt].w; //크기 보정 
 							sinTempItem.h = sItem[cnt].h;
 						}
 						else
 						{
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sinTempItem.w = sItem[j].w; //크기 보정 
 							sinTempItem.h = sItem[j].h;
 						}
@@ -3211,7 +3211,7 @@ int cINVENTORY::LoadItemInfo()
 				memcpy(&sinTempItem.sItemInfo,&MouseItem.sItemInfo,sizeof(sITEMINFO));
 				wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 				if(!sItem[j].lpTempItem) //이미지를 템프로 로드 
-					sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+					sItem[j].lpTempItem = LoadUiImage(szFilePath);
 				sinTempItem.lpItem = sItem[j].lpTempItem;
 				sinTempItem.x = MouseItem.x;
 				sinTempItem.y = MouseItem.y;
@@ -3989,7 +3989,7 @@ int cINVENTORY::SetTwoHandItem(sITEM *pItem)
 		TempTwoHandItem.Class = pItem->Class; 
 		TempTwoHandItem.sItemInfo.CODE = pItem->CODE; //코드를 넣어준다 (아이템Load시 아이템 구분인자로 적합)
 		TempTwoHandItem.sItemInfo.Price = pItem->sItemInfo.Price; //가격을 넣어준다 
-		memcpy(&TempTwoHandItem.lpItem,&pItem->lpItem,sizeof(GameSurfaceHandle));
+		memcpy(&TempTwoHandItem.lpItem,&pItem->lpItem,sizeof(UiImageHandle));
 		TempTwoHandItem.Flag = 1;
 		for(int j=0 ; j < INVENTORY_MAXITEM ; j++)
 		{
@@ -4973,7 +4973,7 @@ int cINVENTORY::DrawInvenText()
 
 
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -5139,7 +5139,7 @@ int cINVENTORY::DrawInvenText()
 
 	}
 	*/
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 	return TRUE;
 }
@@ -6900,14 +6900,14 @@ int cINVENTORY::CopyItemClear(sITEM *pItem)
 POINT ResultSize;
 
 //Return obtain the size of the picture
-POINT cINVENTORY::CheckImageSize(GameSurfaceHandle lpdd)
+POINT cINVENTORY::CheckImageSize(UiImageHandle image)
 {
 	ResultSize.x = 0; //초기화 
 	ResultSize.y = 0;
 
-	GameSurfacePixels	ddTemp;
-	memset(&ddTemp, 0, sizeof(GameSurfacePixels));
-	lpdd->ReadPixels(&ddTemp);
+	UiImagePixels	ddTemp;
+	memset(&ddTemp, 0, sizeof(UiImagePixels));
+	image->ReadPixels(&ddTemp);
 
 	ResultSize.y = ddTemp.height;
 	ResultSize.x = ddTemp.width;
@@ -6925,7 +6925,7 @@ int cINVENTORY::ImsiCheckItemImageSize()
 	for(int j=0 ; j < MAX_ITEM ; j++){
 		wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 		memcpy(&TestItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
-		TestItem.lpItem = LoadImageSurface(szFilePath);
+		TestItem.lpItem = LoadUiImage(szFilePath);
 		TestPoint.x = 0;
 		TestPoint.y = 0;
 		if(TestItem.lpItem){
@@ -7821,7 +7821,7 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 			}
 
 			
-			if(FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+			if(FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 			{
 				OutputDebugString("SubmitVertices Error");
 				return FALSE;
@@ -7873,7 +7873,7 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 					return FALSE;
 				}
 
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;
@@ -8756,7 +8756,7 @@ int cINVENTORY::CheckInvenEmpty(sITEM *pItem)
 		if(pItem->CODE == sItem[j].CODE){	
 			wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 			if(!sItem[j].lpTempItem) //이미지가 없으면 로드한다
-				sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+				sItem[j].lpTempItem = LoadUiImage(szFilePath);
 			pItem->lpItem = sItem[j].lpTempItem; //템프에 있던 이미지 포인터를 넣어준다 
 			pItem->w = sItem[j].w;
 			pItem->h = sItem[j].h;
@@ -8775,12 +8775,12 @@ int cINVENTORY::LoadMoneyExpImage(sITEM *pItem)
 {
 	//돈
 	if(pItem->CODE ==(sinGG1|sin01)){
-		if(!lpGold7)lpGold7 = LoadImageSurface("image\\Sinimage\\MessageBox\\Gold7.bmp");
+		if(!lpGold7)lpGold7 = LoadUiImage("image\\Sinimage\\MessageBox\\Gold7.bmp");
 		pItem->lpItem = lpGold7;
 
 	}
 	if(pItem->CODE ==(sinGG1|sin02)){
-		if(!lpExp7)lpExp7 = LoadImageSurface("image\\Sinimage\\MessageBox\\Exp7.bmp");
+		if(!lpExp7)lpExp7 = LoadUiImage("image\\Sinimage\\MessageBox\\Exp7.bmp");
 		pItem->lpItem = lpExp7;
 
 	}
@@ -9395,7 +9395,7 @@ int cINVENTORY::ChangePuzzle(sITEM *pItem)
 					CheckInvenItemForm(); 
 					//memcpy(pItem,&sItem[j],sizeof(sITEM));
 					wsprintf(szTestBuff2 ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-					sItem[j].lpTempItem = LoadImageSurface(szTestBuff2);
+					sItem[j].lpTempItem = LoadUiImage(szTestBuff2);
 					pItem->lpItem = sItem[j].lpTempItem;
 					pItem->w = sItem[j].w;
 					pItem->h = sItem[j].h;

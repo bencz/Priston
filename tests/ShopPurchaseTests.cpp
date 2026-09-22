@@ -79,7 +79,7 @@ void SaleShortcut(smWINSOCK& socket)
     sinChar->Money = 100000;
     sinChar->Weight[1] = 10000;
     sinChar->ChangeJob = 3;
-    GameSurface icon(GameSurface::Kind::Image, 44, 66);
+    UiImage icon(44, 66);
     auto prepare = [&](bool potion) -> sITEM& {
         cMessageBox.CloseMessage();
         auto& item = cInvenTory.InvenItem[0];

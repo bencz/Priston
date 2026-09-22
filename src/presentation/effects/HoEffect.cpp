@@ -238,7 +238,7 @@ int HoEtc2dPrimitive::Draw()
 		renderDevice.SetDepthWriteEnabled(FALSE);
 			
 		renderDevice.BeginScene();
-		if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, VertexCount, sizeof(tlVertex))))
+		if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, VertexCount)))
 		{
 			OutputDebugString("SubmitVertices Error");
 			return FALSE;

@@ -100,10 +100,13 @@ int main()
 		profiler.BeginFrame(16);
 		profiler.Begin(GpuProfilePass::Ui);
 		profiler.End(GpuProfilePass::Ui);
+		profiler.Begin(GpuProfilePass::PointShadows);
+		profiler.End(GpuProfilePass::PointShadows);
 		profiler.EndFrame();
 		finish();
 		Require(profiler.Poll(&sample) && sample.frameId == 16 &&
-			sample.validPassMask == GpuProfilePassBit(GpuProfilePass::Ui),
+			sample.validPassMask == (GpuProfilePassBit(GpuProfilePass::Ui) |
+				GpuProfilePassBit(GpuProfilePass::PointShadows)),
 			"profiler ring did not recover after polling");
 		profiler.Shutdown();
 	}

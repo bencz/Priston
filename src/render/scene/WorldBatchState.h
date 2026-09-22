@@ -13,6 +13,7 @@ struct WorldBatchState
     unsigned int baseTextureCount = 0;
     int opacityStage = -1;
     bool alphaTest = false;
+    bool equipmentOverlay = false;
     float uvOffset[kMaxMaterialTextureStages][2] = {};
 };
 

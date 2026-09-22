@@ -6,6 +6,8 @@
 #include "render/shared/WorldMaterialStages.h"
 #include "render/shared/WorldBatchOrder.h"
 #include "render/shared/GpuQueryFrameState.h"
+#include "render/shared/ProjectedMaterial.h"
+#include "render/shared/StreamDrawStatistics.h"
 #include "render/passes/LightingQuality.h"
 #include <cmath>
 #include <limits>
@@ -122,6 +124,47 @@ void Residency()
 
 void Pixels()
 {
+    DecodedImage color;
+    color.width = color.height = 1;
+    color.rgba = {7, 8, 9, 255};
+    auto maskLoader = [](const char*, DecodedImage* mask) {
+        mask->width = mask->height = 1;
+        mask->rgba = {30, 60, 90, 255};
+        return true;
+    };
+    auto policy = PrepareWorldTexture(color, "mask.bmp", false, maskLoader);
+    Require(policy.valid && !policy.authoredMips && !policy.rejectedOpacity &&
+        color.hasAlpha && color.rgba == std::vector<unsigned char>({7, 8, 9, 60}),
+        "External world alpha changed color or authored-mip policy");
+    policy = PrepareWorldTexture(color, "mask.bmp", false,
+        [](const char*, DecodedImage*) -> bool { throw std::runtime_error("Embedded alpha reloaded mask"); });
+    Require(policy.valid && !policy.authoredMips && color.rgba[3] == 60,
+        "Embedded alpha did not take precedence");
+    for(int invalid = 0; invalid < 3; ++invalid)
+    {
+        color.hasAlpha = false;
+        policy = PrepareWorldTexture(color, "mask.bmp", false,
+            [&](const char*, DecodedImage* mask) {
+                mask->width = invalid == 1 ? 2 : 1; mask->height = 1;
+                mask->rgba = invalid == 2 ? std::vector<unsigned char>{} : std::vector<unsigned char>(8, 255);
+                return invalid != 0;
+            });
+        Require(policy.valid && policy.rejectedOpacity && !policy.authoredMips &&
+            !color.hasAlpha && color.rgba[3] == 60, "Invalid external mask changed pixels or enabled authored mips");
+    }
+    for(const char* sentinel : {"", "\1"})
+    {
+        policy = PrepareWorldTexture(color, sentinel, false, maskLoader);
+        Require(policy.valid && policy.authoredMips, "Frozen NameA sentinel interpreted as path");
+        Require(!PrepareWorldTexture(color, sentinel, true, maskLoader).authoredMips,
+            "sRGB policy admitted byte-space authored mips");
+    }
+    DecodedImage truncated;
+    truncated.width = truncated.height = 1;
+    ApplyAlphaImage(&color, truncated);
+    Require(!color.hasAlpha, "Truncated mask mutated valid color");
+    Require(!PrepareWorldTexture(truncated, "", false, maskLoader).valid, "Truncated color admitted for upload");
+
     std::vector<unsigned char> source{0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 255, 255, 255, 255}, output;
     int width, height;
     DownsampleRgba(source, 2, 2, &output, &width, &height);
@@ -331,6 +374,65 @@ void MaterialStages()
     batch.baseTextureCount = 100;
     Require(ConfigureTextureStages(batch, &textures, &constants, handles) && handles[7] == 8,
             "Oversized base count was not clamped to the shader contract");
+    const float scroll[2]{0.5f, 0.125f};
+    ConfigureEquipmentOverlay(batch, scroll, true);
+    Require(batch.opacityStage == -1 && batch.alphaTest && batch.baseTextureCount == 2 &&
+        ConfigureTextureStages(batch, &textures, &constants, handles) &&
+        handles[0] == 1 && handles[1] == 2 && handles[2] == 0 &&
+        constants.textureStages[0][0] == 0.25f && constants.textureStages[1][0] == 0.5f &&
+        constants.textureStages[0][3] == 0 && constants.textureStages[1][3] == 5 &&
+        constants.actorMaterialParameters[0] == 1,
+        "Equipment material lost additive layer, base scroll, alpha or UV fallback");
+    batch.geometry.hasSecondaryUv = true;
+    Require(ConfigureTextureStages(batch, &textures, &constants, handles) &&
+        constants.actorMaterialParameters[0] == 0, "Equipment overrode authored secondary UVs");
+    batch.geometry.hasSecondaryUv = false;
+    constants.actorOutlineOffset[3] = 1;
+    Require(ConfigureTextureStages(batch, &textures, &constants, handles) && handles[1] == 0 &&
+        constants.actorMaterialParameters[0] == 0, "Equipment contaminated selection underlay");
+}
+
+void ActorUvBatches()
+{
+    smPAT3D pattern;
+    auto* object = new smOBJ3D(3, 3);
+    object->AddVertex(0, 0, 0);
+    object->AddVertex(fONE, 0, 0);
+    object->AddVertex(0, fONE, 0);
+    smTEXLINK primary{}, secondary{}, single{};
+    primary.NextTex = &secondary;
+    for(unsigned face = 0; face < 3; ++face)
+    {
+        object->AddFace(0, 1, 2);
+        object->Face[face].v[3] = 0;
+        object->Face[face].lpTexLink = face == 1 ? &primary : &single;
+    }
+    pattern.AddObject(object);
+    const auto selection = SelectAllPatternObjects(pattern);
+    const auto verify = [](const std::vector<MeshBatch>& batches) {
+        Require(batches.size() == 3, "Mixed secondary UVs were merged into one draw");
+        for(unsigned i = 0; i < 3; ++i)
+            Require(batches[i].hasSecondaryUv == (i == 1) && batches[i].firstIndex == i * 3 &&
+                batches[i].indexCount == 3, "Secondary UV batch lost geometry or face order");
+    };
+    std::vector<SkinnedVertex> vertices;
+    std::vector<unsigned> indices;
+    std::vector<MeshBatch> batches;
+    std::vector<smOBJ3D*> bones;
+    bool overflow = false;
+    Require(BuildSkinnedMeshSource(pattern, selection, &vertices, &indices, &batches, &bones, &overflow),
+        "Mixed UV skinned source failed");
+    verify(batches);
+    smIdentityMatrix(object->mWorld);
+    smIdentityMatrix(object->mLocal);
+    ActorFrameMesh deformed;
+    const POINT3D origin{}, light{0, fONE, 0};
+    Require(deformed.BuildFromFixedPattern(pattern, light), "Mixed UV fixed source failed");
+    verify(deformed.Batches());
+    pattern.Frame = -1;
+    Require(deformed.BuildFromPattern(pattern, selection, origin, origin, light, nullptr),
+        "Mixed UV deformed source failed");
+    verify(deformed.Batches());
 }
 
 void MaterialOrder()
@@ -377,6 +479,32 @@ void GpuQueryState()
     StoreGpuTimestamp(sample, kGpuProfilePassCount, 0, 10, 1000);
     Require(sample.validPassMask == 1, "Invalid timestamps acquired a valid bit");
 }
+
+void ProjectedMaterials()
+{
+    ProjectedPrimitiveState state;
+    state.outline = true;
+    state.outlineColor[0] = .25f;
+    state.textureStages[0].enabled = true;
+    state.textureStages[0].colorOperation = TextureOperation::Add;
+    bool textures[kMaxMaterialTextureStages] = {true};
+    const auto constants = BuildProjectedMaterialConstants(state, textures, 2.0f);
+    state.outlineColor[0] = 1;
+    Require(constants.outline == 1 && constants.outlineColor[0] == .25f && constants.alphaRef == 1,
+        "projected material snapshot or alpha bound");
+    Require(constants.layers[0][0] == float(TextureOperation::Add) &&
+        constants.layers[0][1] == 1 && constants.layers[0][2] == 1 && constants.layers[0][3] == 0,
+        "projected native layer packing");
+    for(unsigned i = 1; i < kMaxMaterialTextureStages; ++i)
+        Require(constants.layers[i][1] == 0 && constants.layers[i][2] == 0,
+            "disabled projected layer acquired texture or enablement");
+    StreamDrawStatistics statistics;
+    statistics.Upload(6, 32);
+    statistics.Draw(3);
+    statistics.Draw(3);
+    Require(statistics.draws == 2 && statistics.triangles == 2 && statistics.vertexBytes == 192,
+        "stream counts must describe issued events and uploaded payload");
+}
 } // namespace
 
 int main()
@@ -390,8 +518,10 @@ int main()
         Visibility();
         Shadows();
         MaterialStages();
+        ActorUvBatches();
         MaterialOrder();
         GpuQueryState();
+        ProjectedMaterials();
     }
     catch (const std::exception &error)
     {

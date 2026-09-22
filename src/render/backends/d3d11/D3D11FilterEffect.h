@@ -1,6 +1,7 @@
 #pragma once
 
 #include <d3d11.h>
+#include <cstdint>
 #include <windows.h>
 
 #include "render/passes/FilterEffectSettings.h"
@@ -26,10 +27,16 @@ namespace Render
 		const FilterEffectSettings &Settings() const { return settings_; }
 		bool Ready() const { return ready_; }
 		UINT SampleCount() const { return sampleCount_; }
+		std::uint64_t OptionalTargetTexels() const
+		{
+			return (historyShaderViews_[1] ? std::uint64_t(width_) * height_ * 2 : 0) +
+				(quarterShaderView_ ? std::uint64_t(quarterWidth_) * quarterHeight_ : 0);
+		}
 
 	private:
 		bool ResizeSceneTarget(ID3D11Device *device, int width, int height);
 		void ReleaseSceneTarget();
+		void EnsureEffectTargets(ID3D11DeviceContext* context);
 		void DrawPass(ID3D11DeviceContext *context, ID3D11RenderTargetView *target,
 			int width, int height, ID3D11ShaderResourceView *primary,
 			ID3D11ShaderResourceView *secondary, int mode);
@@ -60,6 +67,8 @@ namespace Render
 		ID3D11DepthStencilView *depthView_;
 		int historyRead_;
 		bool historyValid_;
+		bool historyAllocationAttempted_ = false;
+		bool quarterAllocationAttempted_ = false;
 
 		ID3D11VertexShader *vertexShader_;
 		ID3D11PixelShader *pixelShader_;

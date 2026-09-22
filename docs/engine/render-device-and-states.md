@@ -5,7 +5,7 @@
 The active renderer is selected by CMake: OpenGL or D3D11. The global
 `RenderDevice` interface is implemented by
 `src/render/bridge/GameRenderDevice.cpp`. Its types and setters are engine-owned,
-not aliases for DX7/8/9 or DirectDraw interfaces. The active build neither includes
+not aliases for DX7/8/9 or DirectDraw interfaces. Project-owned rendering code neither includes
 nor links those graphics SDKs; only the D3D11 backend requires modern DirectX.
 `ModernRenderSystem` owns scene capture/replay, backend resources, shadow
 maps, post composition and pending UI. Typed material states are frozen before
@@ -35,7 +35,7 @@ historical; they must not be used to implement a current caller.
 ### Ownership, threading and lifecycle
 
 `render/bridge/GameRenderDevice.h` declares the game-facing `RenderDevice` and
-CPU-side `GameSurface`. `render/bridge/RenderTypes.h` contains independent scalar
+CPU-side `UiImage` and text-only `UiTextCanvas`. `render/bridge/RenderTypes.h` contains independent scalar
 and vertex types. `render/scene/ProjectedPrimitive.h` and
 `render/materials/MaterialDescriptor.h` define shader-facing descriptors.
 Neither runtime enums nor native structures are serialized SMD/SMB records.
@@ -55,31 +55,48 @@ publishes CPU frames under its own mutex; GPU upload occurs on the rendering sid
    `GetTextureBPP()` reports 32, and rendering uses the backend's RGBA8 contracts.
    Reinitialization shuts down the previous renderer. GPU initialization failure
    returns FALSE. Resolution is not silently halved.
-3. Successful initialization creates primary/back **CPU UI surfaces**, connects
-   mesh/texture callbacks, invalidates projection/light caches and advances the
-   resource generation. These objects are not COM swap-chain backbuffers.
+3. Successful initialization connects mesh/texture callbacks, invalidates
+   projection/light caches and advances the resource generation. There are no
+   primary/back CPU surfaces or exported framebuffer-like image handles.
+   Text workspace allocation is deferred until GetUiTextDC first needs it.
 4. `InitRender()` clears texture bindings and resets the typed draw descriptor.
    It is not implicitly called for each frame or material.
 5. `BeginScene()` starts a black-cleared frame if necessary and marks the scene
    active; `EndScene()` only clears that marker. Completion, depth clears,
    scissor and visibility barriers follow the pipeline reference.
 6. `Flip()` invokes the optional overlay callback, submits ordered UI, ends and
-   presents the frame, clears frame/scene activity and increments the flip count.
+   presents the frame and clears frame/scene activity. It returns FALSE on
+   presentation failure; only a successful presentation advances the flip count.
    The count advances for either window policy, not only exclusive fullscreen.
-7. `Resize()` validates dimensions, completes an active frame, resizes both CPU
-   surfaces and the modern renderer. CPU dimensions are rolled back if a later
-   allocation/backend resize fails. Same-size requests are successful no-ops.
+7. `Resize()` validates dimensions, completes an active frame and resizes the
+   modern renderer. The next text call resizes its workspace to the accepted
+   dimensions, retaining reusable label texture IDs. On failure the bridge dimensions and
+   workspace remain unchanged. Same-size requests are successful no-ops. A later
+   CPU text-storage allocation failure returns E_FAIL from GetUiTextDC, leaving
+   the previous CPU storage intact; it does not undo a successful device resize.
 8. `Shutdown()` completes an active frame, disconnects callbacks, releases world
    caches, shuts down modern resources, clears bridge pointers, destroys the CPU
-   screen surfaces and nulls their exported handles. Do not retain their pixels,
+   text workspace. Do not retain its pixels,
    DCs, texture IDs or pointers across this boundary.
 
-`IsDevice()` reports successful bridge initialization, not a guarantee that a
-future GPU operation will succeed. D3D11 detects device loss in its backend;
+`IsDevice()` reports successful bridge initialization with no latched frame
+failure, not a guarantee that a future GPU operation will succeed. BeginFrame
+or presentation failure latches `ModernRenderSystem::RenderingFailed` until
+shutdown/reinitialization. Later BeginFrame calls stop submitting work. Opening
+already checks Flip; world presentation's existing unavailable-device path
+requests normal disconnect/quit on its next iteration. Owned resources remain
+initialized for ordered shutdown even after IsDevice becomes false.
+D3D11 detects device loss in its backend and refuses further BeginFrame/Present;
 there is no fabricated DirectDraw surface-loss/restoration state or implicit
-full GPU-device recovery implemented by GameSurface.
+full GPU-device recovery implemented by UiImage.
 
-### Projected input layout and validation
+Backend and modern-system EndFrame return a success bool. DXGI occlusion is
+nonfatal; failed HRESULTs return false and are logged, including the removal
+reason for device reset/removal. OpenGL checks the window/context and current
+context before swapping. SDL2 provides no swap result, so this contract does not
+claim OpenGL driver-reset detection. Shutdown resets the failure latch.
+
+### Typed projected input and validation
 
 World lighting uses separate typed setters, not projected state IDs:
 `SetDirectionalShadowFrame`, `SetPointShadowFocus` and
@@ -89,19 +106,24 @@ disables outdoor tint; CompleteWorld replays captured values before clearing
 the active frame for effects/portraits. BeginFrame and Shutdown also reset it.
 Backdrop actor draws opt out independently. Per-batch material policy excludes
 additive glows and multiplicative shadow overlays from environmental base
-lighting. The native 1200-byte stage/actor GPU block, normal streams and equations
+lighting. The native 1248-byte stage/actor GPU block, normal streams and equations
 are specified in [lighting and shadows](lighting-and-shadows.md); none changes
-the projected packed-vertex contract below.
+the projected CPU-vertex contract below.
 
 ```cpp
-HRESULT SubmitVertices(PrimitiveTopology topology, ProjectedVertexLayout layout,
-    const void* vertices, std::size_t vertexCount, std::size_t byteLength);
+HRESULT SubmitVertices(PrimitiveTopology topology, const ScreenVertex* vertices,
+    std::size_t vertexCount, std::size_t capacity);
+HRESULT SubmitVertices(PrimitiveTopology topology, const ProjectedMeshVertex* vertices,
+    std::size_t vertexCount, std::size_t capacity);
+// Array overload deduces capacity; pointers require an explicit element count.
+HRESULT SubmitVertices(PrimitiveTopology topology, const Vertex (&vertices)[N],
+    std::size_t vertexCount);
 ```
 
-`ProjectedVertexLayout` contains an unsigned `textureCoordinateCount` (0..8)
-and bool `diffuse`/`specular`. Defaults are one UV pair and both colors.
-It is a CPU description, not an integer FVF mask and not an on-disk header.
-Each packed vertex has the following fields, in native float32/uint32 form:
+ScreenVertex is the single-UV producer type used by UI, skill fans and screen
+effects. ProjectedMeshVertex is the fixed eight-UV producer type used by the
+CPU geometry pipeline. Both are native CPU values, not on-disk records or
+runtime-selectable layouts. Their coordinates and colors have these meanings:
 
 | Byte offset | Size | Field / units |
 |---|---|---|
@@ -109,32 +131,43 @@ Each packed vertex has the following fields, in native float32/uint32 form:
 | 4 | 4 | sy, screen pixels, positive down |
 | 8 | 4 | sz, normalized scene depth |
 | 12 | 4 | rhw, reciprocal homogeneous W |
-| 16, if diffuse | 4 | ARGB diffuse; otherwise defaults to 0xffffffff |
-| 16 + 4*diffuse, if specular | 4 | ARGB overflow/specular; otherwise zero |
-| 16 + 4*diffuse + 4*specular | 8*N | N pairs of float U,V |
+| 16 | 4 | ARGB diffuse/color |
+| 20 | 4 | ARGB overflow/specular |
+| 24 | 8 or 64 | ScreenVertex tu/tv, or ProjectedMeshVertex uv[8][2] |
 
-Stride is `16 + 4*diffuse + 4*specular + 8*N`. The standard `ScreenVertex`
-is exactly 32 bytes, UV at offset 24; an outline with diffuse but no specular
-is 28 bytes; both colors with eight UVs is 88 bytes. The color integer is
-`A<<24 | R<<16 | G<<8 | B`; byte-copy parsing avoids alignment assumptions.
-The bridge converts it to packed RGBA before backend upload. Float3 and Color4
+ScreenVertex is 32 bytes and ProjectedMeshVertex is 88 bytes. There is no raw
+byte-stream parser, optional-color switch or stride argument. Mesh producers
+initialize unused UVs and specular to zero; outline geometry uses this same
+type rather than a separate packed layout. The color integer is
+`A<<24 | R<<16 | G<<8 | B`; the bridge converts it to packed RGBA before backend
+upload. Float3 and Color4
 are respectively 12 and 16 bytes, with zero-initialized x/y/z and r/g/b/a.
 
-Validation occurs before frame start, texture loading or reads: renderer must
-be initialized, data non-null, count at least three, UV count at most eight,
-and `vertexCount <= byteLength / stride`. Division avoids a multiply overflow.
+Validation occurs before frame start, texture loading or reads: data must be
+non-null, count at least three, and `vertexCount <= capacity` in elements.
 A triangle list additionally requires a multiple of three. Strip/fan output
 contains `(vertexCount-2)*3` vertices, with checked arithmetic/capacity.
-Unknown topology, truncated bytes or invalid counts return E_INVALIDARG.
-Failure to begin a frame returns E_FAIL. Validation does not establish that
+Unknown topology, insufficient capacity or invalid counts return E_INVALIDARG.
+An unavailable renderer or failure to begin a frame returns E_FAIL. Validation does not establish that
 an arbitrary caller-supplied pointer is valid or that its positions are finite.
 
 TriangleList consumes consecutive triples. TriangleStrip alternates the first
 two vertices on odd triangles to preserve winding; TriangleFan uses vertex 0
 with each adjacent pair. The output allocation reserves the expanded count,
 not merely the input count. Submission copies geometry/state into the frame's
-owned command storage; callers may reuse their packed input after return.
-Pass the actual array/capacity in bytes, never sizeof(pointer).
+owned command storage; callers may reuse their typed input after return.
+The common primitive expansion and UV selection live in
+`render/shared/PrimitiveGeometry.h`. Missing UV sets on ScreenVertex map to
+zero, as do coordinate selectors beyond the mesh type's eight UVs. Pass the
+actual array, or a pointer with its capacity in elements, never sizeof(pointer).
+
+The CPU face builders own a reusable vector of ProjectedMeshVertex in
+smRend3d.cpp, sized to three times the selected material's face count. They
+reject negative/excess counts against the active 20,000/40,000 face-pool bound
+before resize and return the actual visible vertex count. Capacity is retained
+between material draws, and submission copies the visible prefix. Clipped-out
+faces do not contribute vertices; unused capacity is not submitted. No model
+reader, writer or FILE32 layout uses this scratch type.
 
 ### Typed draw state
 
@@ -155,10 +188,8 @@ submission/resource resolution.
 | SetFogEnabled | false | Linear shader fog, without a separate fixed-function fog-mode state |
 | SetFogStart / SetFogEnd | no overrides | Native float distances; nonfinite values clear the corresponding override |
 | SetFogColor | no override | Packed ARGB; absent override uses smRender.m_dwFogColor |
-| SetTextureFactor | white | ARGB converted to normalized RGBA for TextureFactor arguments |
-| SetColorOperation / SetAlphaOperation | Modulate at stage 0; Disable at 1..7 | Ordered combiner, detailed below |
-| SetColorArgument1 / SetAlphaArgument1 | Texture | Argument descriptor includes source, complement and alphaReplicate |
-| SetColorArgument2 / SetAlphaArgument2 | Current | Current starts from diffuse and then carries the previous stage result |
+| SetProjectedOutline | disabled, white tint | Explicit selection-underlay program: diffuse RGB times captured tint, texture alpha mask |
+| SetMaterialLayer | stage 0 enabled, 1..7 disabled; Modulate | Native TextureOperation plus enable flag; alpha always multiplies texture alpha |
 | SetTextureCoordinate | coordinate i for stage i | Absent/out-of-range UV input gives zero UV for that stage |
 | SetTextureMinFilter / SetTextureMagFilter | Point / Point | The projected backend uses Linear if either is Linear, otherwise Point |
 | SetTextureAddressU / SetTextureAddressV | Wrap / Wrap | Independent Wrap, Mirror or Clamp |
@@ -194,35 +225,55 @@ backend shader/sampler, not by ignored synthetic capability bits. Projection
 comes from camera/RenderMath constants; no separately stored unused SDK matrix
 or SetTransform contract exists.
 
-### Material decoding and texture-chain execution
+### Material decoding and layer execution
 
 `smMATERIAL::TextureStageState[8]` and FILE32 layouts retain their uint32 codes.
-`DecodeAssetTextureOperation()` is the explicit boundary to runtime operations:
+`materials/MaterialDescriptor.h::DecodeAssetTextureOperation()` is the explicit
+boundary to runtime operations, shared by mesh building and CPU material preparation:
 
-| Stored code | Runtime ProjectedTextureOperation |
+| Stored code | Runtime TextureOperation / preparation policy |
 |---|---|
 | 0, 4 or unknown | Modulate |
-| 1 | Disable |
-| 2 / 3 | SelectArgument1 / SelectArgument2 |
+| 1 | CPU material preparation disables the layer; world mesh decoding retains Modulate fallback |
+| 2 / 3 | SelectTexture / SelectCurrent |
 | 5 / 6 | Modulate2X / Modulate4X |
 | 7 | Add |
 | 8 / 9 | AddSigned / AddSigned2X |
 | 10 | Subtract |
 
-Argument sources are Diffuse, Current, Texture and TextureFactor, plus explicit
-complement/alpha-replication booleans. Existing asset blend codes, alpha maps,
-texture animation, late-pass ordering and fixed-point lighting are preserved.
-They are content behavior, not a dependency on the API that first implemented
-them. World MaterialDescriptor translates operations while building batches;
-its supported operation set does not contain Disable, so that value falls back
-to Modulate in that path, as before.
+There are no arbitrary argument sources, complement/alpha-replication flags or
+independent alpha operations. The normal material starts with diffuse RGB and
+executes each enabled texture layer in order. With texture RGB T and accumulated
+RGB C, the operations are T*C, T, C, 2*T*C, 4*T*C, T+C, T+C-0.5,
+2*(T+C-0.5), and T-C respectively; RGB clamps after every layer. Alpha multiplies
+the sampled texture alpha regardless of the RGB operation. Overflow RGB is
+added with saturation, then alpha test and fog execute. Existing asset codes,
+alpha maps, animation, late-pass order and fixed-point lighting remain intact.
 
-For projected draws, the first disabled color stage terminates the chain.
-Only operands actually used by each operation require a texture. A required
-unbound texture terminates the chain, leaving diffuse at stage zero. A bound
+Selection underlays use an explicit outline flag and RGB tint instead of a
+synthetic texture-factor operand. Their RGB is diffuse*tint, with the base
+image used as an alpha mask; CPU material preparation disables higher layers.
+ConfigureProjectedMaterial, ConfigureProjectedOpacity, ConfigureItemOverlayMaterial
+and RestoreInterfaceTexture reset the outline flag before ordinary draws.
+The CPU outline producer leaves overflow zero. Captured state is immutable.
+
+For projected draws, the first disabled layer terminates the chain. Every
+enabled layer uses a texture for alpha even when RGB selects current or tint.
+An unbound texture terminates the chain, leaving diffuse at stage zero. A bound
 stage-zero texture that fails loading skips the primitive and returns S_OK.
 Successful texture resolution writes actual image dimensions back to the game
 handle. Opacity-map paths and normalized asset paths are resolved before capture.
+
+`render/shared/ProjectedMaterial.h` owns packing shared by both backends.
+ProjectedMaterialConstants contains outlineColor at byte 0 (16 bytes), eight
+float4 layers at byte 16 (128 bytes: operation, hasTexture, enabled, reserved),
+alphaRef at 144, outline at 148 and two padding floats at 152; total 160 bytes.
+D3D prepends a 64-byte orthographic matrix for a 224-byte constant buffer. GL
+uploads the same prepared values to named uniforms. Native texture/sampler
+handles are resolved by each backend. The material arithmetic itself is shared
+between world and projected shaders within each language through
+`d3d11_material.hlsl` / `opengl_material.glsl`; serialized operation codes never
+reach those functions.
 
 Scene geometry (any generated vertex sz > 0.000001, with depth enabled) enters
 the ordered scene queue, including material descriptors and all eight UV sets.
@@ -230,54 +281,78 @@ Otherwise it becomes an ordered HUD triangle command using stage-zero UVs,
 sampling/address modes and blend mode. HUD submission is not an arbitrary
 eight-stage material interpreter; do not route world materials through it.
 
-### CPU image surfaces, pixels and upload
+### CPU images, text workspace and UI submission
 
-`GameSurfaceHandle` is `GameSurface*`, not a COM pointer. Image surfaces load
-asset pixels; Dynamic surfaces accept CPU writes; Primary and BackBuffer are
-screen-sized CPU UI destinations. `LoadImageSurface(path)` returns an owning
-pointer or nullptr on invalid/failed image load. Release exactly once with
-delete or the retained `Release()` helper; do not release borrowed screen handles.
-`GetDC`/`ReleaseDC` remain platform text-rasterization contracts (GDI on Windows,
-portable font support otherwise), not graphics-device interfaces.
+`UiImageHandle` is `UiImage*`, not a COM pointer. UiImage owns CPU RGBA pixels,
+with no device target kind or implicit presentation. `UiImage(width,height)`
+allocates zeroed pixels; `LoadUiImage(path)` decodes an asset and returns an owning
+pointer or nullptr on invalid/failed load. Delete exactly once, or use the
+retained Release convenience method (which simply deletes; there is no reference
+count). Image GetDC/ReleaseDC rasterize into that image and never enqueue it.
 
-`GameSurfacePixels` is a native view: int width, int height, int32 pitchBytes,
+`RenderDevice::DrawImage(destination, image, sourceRect, useColorKey)` explicitly
+uploads and queues an image in the existing UI list; DrawImageAt derives the
+destination extent from the source crop. FillUiRectangle enqueues a solid RGB
+rectangle with alpha 255. None copies a framebuffer or presents immediately.
+The source CPU image remains independently owned. GPU upload IDs are invalidated
+on renderer-generation changes, so surviving CPU images can be submitted again.
+
+`GetUiTextDC` / `ReleaseUiTextDC` use the device's lazy UiTextCanvas. A null output
+is E_INVALIDARG; an unavailable device is E_FAIL and writes a null DC. All text
+contexts must be released before resize/shutdown. Windows rasterizes GDI into
+a top-down DIB, detects damage including black glyphs, and uploads only the ink
+crop; each outstanding deferred label has a separate reusable texture slot.
+Portable screen text queues glyph-atlas geometry without uploading a transparent
+screen bitmap. UiTextCanvas has no image-copy, map or framebuffer operations;
+its ReadPixels exposes only the CPU text raster for inspection. See
+[fonts and text](fonts-and-text.md) for encoding and platform differences.
+
+`UiImagePixels` is a native view: int width, int height, int32 pitchBytes,
 then void* pixels (pointer alignment/size are native, not a disk ABI). Pixels
 are RGBA8 in top-to-bottom rows. A full row uses `Width()*4` bytes. A mapped
 subrectangle keeps the **parent** pitch, not subrectangleWidth*4.
 
-- `ReadPixels(view*)`: publishes the full CPU view and opts the surface into
-  CPU-backed text behavior. Null output returns E_INVALIDARG. Reading does not
+- `ReadPixels(view*)`: publishes the full CPU image view, without changing
+  text or presentation policy. Null output returns E_INVALIDARG. Reading does not
   increment the revision; use mapping when writes must invalidate uploads.
 - `MapPixels(rect, view*)`: null rect means full image; rectangles are clipped
   to bounds. Null output, empty pixels, double-map or empty clipped rectangle
   returns E_INVALIDARG. The borrowed view remains valid only until unmap,
-  resize/destruction; never retain it across those operations.
+  destruction; never retain it across that operation. Images have fixed dimensions;
+  video decoding replaces its owned image when the frame size changes.
 - `UnmapPixels()`: requires an active map, clears it and increments the pixel
   revision. Unmapping twice returns E_FAIL. There are no wait/event flags.
 - `SetColorKey(low, high)`: enables an inclusive packed RGB range, masked to
   24 bits (R low byte, G next, B next). Default range is black. Changing the
   range increments revision. It is used only when copy requests useColorKey.
 - `FillRectangle(rect, rgb)`: clips destination; empty destination is a successful
-  no-op. CPU image/dynamic targets receive RGB with alpha 255; screen targets
-  enqueue a solid UI rectangle. This is a distinct operation, not a blit flag.
+  no-op. Image pixels receive RGB with alpha 255. The separate device method
+  FillUiRectangle queues UI without modifying any image.
 - `CopyRectangle(destination, source, sourceRect, useColorKey)` and `CopyAt`
   copy/scale source pixels; CopyAt derives extent from the source rectangle.
   Coordinates are signed, so negative screen placement clips normally. Empty
   destination is a successful no-op; missing/empty source or empty source crop
-  returns E_INVALIDARG. CPU copies use nearest resampling of the clipped source
-  into the clipped destination; clipping does not preserve an unclipped scale
-  transform. Overlapping self-copies are not an established API guarantee.
-- CPU targets skip keyed RGB samples; screen copies upload a keyed variant with
+  returns E_INVALIDARG. `render/shared/ImageMapping.h::ClipUiImageAxis`
+  intersects a shared [0,1] parameter
+  interval with source and destination bounds on each axis. Both resulting
+  rectangles retain the original scale/offset, including fractional screen
+  endpoints when the source is clipped. CPU copies use nearest resampling
+  (`floor(sourceBegin + (pixel - destinationBegin) * sourceSize/destinationSize)`)
+  of the original mapping, visiting integer destination coordinates within the
+  clipped interval. DrawImage uses its clipped positions and normalized source
+  coordinates. Overlapping self-copies are not an established API guarantee.
+- CPU image copies skip keyed RGB samples; DrawImage uploads a keyed variant with
   alpha zero for matches. Original source pixels are not modified. Keyed/opaque
   GPU variants are separate and update only when their revision changes.
-  Missing renderer or failed upload returns E_FAIL. Screen copies enqueue UI;
+  Keyed CPU conversion is also skipped when that GPU variant is already current;
+  changing pixels or the key range invalidates it through the same revision.
+  Missing renderer or failed upload returns E_FAIL. Image draws enqueue UI;
   they do not copy a GPU framebuffer or present immediately.
 
-Surface ownership is independent of smTEXTUREHANDLE ownership. Texture IDs and
-pending commands are renderer-generation resources; reload/recreate game image
-surfaces when reinitializing the owning renderer. Mapped pointers and native DCs
-must not cross threads or survive a resize. Resize refuses a currently mapped
-surface, preventing dangling CPU writes into a replaced allocation.
+Image ownership is independent of smTEXTUREHANDLE ownership. Texture IDs and
+pending commands are renderer-generation resources; CPU image ownership is not.
+Mapped pointers and native DCs must not cross threads or outlive their owner.
+Device resize does not resize any user image or invalidate its CPU pixel storage.
 
 ### Boundary checks
 

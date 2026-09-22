@@ -1,6 +1,8 @@
 #include "render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h"
 #include "priston_render_shaders.h"
 #include "render/shared/PrimitiveGeometry.h"
+#include "render/shared/ProjectedMaterial.h"
+#include <string>
 
 #include <algorithm>
 #include <cstddef>
@@ -18,18 +20,16 @@ namespace Render
 	{
 		constexpr std::size_t kVertexCapacity = 65535;
 
-		const char *kShaderSource = Priston::Render::EmbeddedShaders::d3d11_projected;
+		const std::string kShaderText = std::string(Priston::Render::EmbeddedShaders::d3d11_material) +
+			Priston::Render::EmbeddedShaders::d3d11_projected;
+		const char *kShaderSource = kShaderText.c_str();
 
 		struct Constants
 		{
 			float ortho[16];
-			float textureFactor[4];
-			float colorStates[kMaxMaterialTextureStages][4];
-			float alphaStates[kMaxMaterialTextureStages][4];
-			float alphaRef;
-			float padding[3];
+			ProjectedMaterialConstants material;
 		};
-		static_assert(sizeof(Constants) == 352, "Projected HLSL constant layout changed");
+		static_assert(sizeof(Constants) == 224, "Projected HLSL constant layout changed");
 
 		template<typename T> void Release(T **value)
 		{
@@ -317,9 +317,7 @@ namespace Render
 		const float h = static_cast<float>(height);
 		constants.ortho[0]=2.0f/w; constants.ortho[5]=-2.0f/h; constants.ortho[10]=1.0f;
 		constants.ortho[12]=-1.0f; constants.ortho[13]=1.0f; constants.ortho[15]=1.0f;
-		std::copy(std::begin(state.textureFactor), std::end(state.textureFactor),
-			constants.textureFactor);
-		constants.alphaRef = std::clamp(alphaRef, 0.0f, 1.0f);
+		bool hasTexture[kMaxMaterialTextureStages] = {};
 		ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 		ID3D11SamplerState *stageSamplers[kMaxMaterialTextureStages] = {};
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
@@ -328,17 +326,9 @@ namespace Render
 			views[stage] = textures && textures[stage] ? textures[stage]->srv : nullptr;
 			stageSamplers[stage] = samplers_[static_cast<int>(stageState.sampling)]
 				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)];
-			float *color = constants.colorStates[stage];
-			color[0]=static_cast<float>(stageState.colorOperation);
-			color[1]=EncodeArgument(stageState.colorArgument1);
-			color[2]=EncodeArgument(stageState.colorArgument2);
-			color[3]=stageState.enabled ? 1.0f : 0.0f;
-			float *alpha = constants.alphaStates[stage];
-			alpha[0]=static_cast<float>(stageState.alphaOperation);
-			alpha[1]=EncodeArgument(stageState.alphaArgument1);
-			alpha[2]=EncodeArgument(stageState.alphaArgument2);
-			alpha[3]=views[stage] ? 1.0f : 0.0f;
+			hasTexture[stage] = views[stage] != nullptr;
 		}
+		constants.material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
 		D3D11_MAPPED_SUBRESOURCE mapped = {};
 		if(FAILED(context->Map(constantBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
 		{
@@ -362,6 +352,8 @@ namespace Render
 			std::memcpy(vertexMap.pData, vertices + first, chunk * sizeof(ProjectedPrimitiveVertex));
 			context->Unmap(vertexBuffer_, 0);
 			context->Draw(static_cast<UINT>(chunk), 0);
+			statistics_.Upload(chunk, sizeof(ProjectedPrimitiveVertex));
+			statistics_.Draw(chunk);
 		}
 		ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
 		context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);

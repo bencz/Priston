@@ -92,7 +92,7 @@ int sinSTRING::GetLength(void)
 }
 
 //인자값의 서페이스를 제거 해준다.
-int halpRelease(GameSurfaceHandle lpTemp)
+int halpRelease(UiImageHandle lpTemp)
 {
 	if(!lpTemp) return FALSE;
 

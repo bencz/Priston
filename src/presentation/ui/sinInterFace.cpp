@@ -160,9 +160,9 @@ int ChangeJobButtonclick = 0;
 //PK관련
 int sinPKWarningExpFlag = 0;
 int sinPKWarnigExpTime = 0;
-GameSurfaceHandle lpGrowInterLeft;
-GameSurfaceHandle lpGrowInterMiddle;
-GameSurfaceHandle lpGrowInterRight;
+UiImageHandle lpGrowInterLeft;
+UiImageHandle lpGrowInterMiddle;
+UiImageHandle lpGrowInterRight;
 
 
 //글자 이펙트관련 ===================================================================
@@ -258,88 +258,88 @@ void cINTERFACE::Init()
 *-----------------------------------------------------------------------------*/	
 void cINTERFACE::Load()
 {
-	lpLIFE   =  LoadImageSurface( "Image\\SinImage\\Inter\\Bar_Life.bmp" );
-	lpMP     =  LoadImageSurface( "Image\\SinImage\\Inter\\Bar_Mana.bmp" );
-	lpSTM    =  LoadImageSurface( "Image\\SinImage\\Inter\\Bar_Stamina.bmp" );
+	lpLIFE   =  LoadUiImage( "Image\\SinImage\\Inter\\Bar_Life.bmp" );
+	lpMP     =  LoadUiImage( "Image\\SinImage\\Inter\\Bar_Mana.bmp" );
+	lpSTM    =  LoadUiImage( "Image\\SinImage\\Inter\\Bar_Stamina.bmp" );
 
-	lpButton[0] = LoadImageSurface( "Image\\SinImage\\Inter\\bStatus.bmp" ); //무브 이미지
-	lpButton[1] = LoadImageSurface( "Image\\SinImage\\Inter\\bInvenTory.bmp" );
-	lpButton[2] = LoadImageSurface( "Image\\SinImage\\Inter\\bSkill.bmp" );
-	lpButton[3] = LoadImageSurface( "Image\\SinImage\\Inter\\bParty.bmp" );
-	lpButton[4] = LoadImageSurface( "Image\\SinImage\\Inter\\bQuest.bmp" );
-	lpButton[5] = LoadImageSurface( "Image\\SinImage\\Inter\\bSystem.bmp" );
+	lpButton[0] = LoadUiImage( "Image\\SinImage\\Inter\\bStatus.bmp" ); //무브 이미지
+	lpButton[1] = LoadUiImage( "Image\\SinImage\\Inter\\bInvenTory.bmp" );
+	lpButton[2] = LoadUiImage( "Image\\SinImage\\Inter\\bSkill.bmp" );
+	lpButton[3] = LoadUiImage( "Image\\SinImage\\Inter\\bParty.bmp" );
+	lpButton[4] = LoadUiImage( "Image\\SinImage\\Inter\\bQuest.bmp" );
+	lpButton[5] = LoadUiImage( "Image\\SinImage\\Inter\\bSystem.bmp" );
 
-	lpButton2[0] = LoadImageSurface( "Image\\SinImage\\Inter\\bStatus-1.bmp" ); //클릭 이미지
-	lpButton2[1] = LoadImageSurface( "Image\\SinImage\\Inter\\bInvenTory-1.bmp" );
-	lpButton2[2] = LoadImageSurface( "Image\\SinImage\\Inter\\bSkill-1.bmp" );
-	lpButton2[3] = LoadImageSurface( "Image\\SinImage\\Inter\\bParty-1.bmp" );
-	lpButton2[4] = LoadImageSurface( "Image\\SinImage\\Inter\\bQuest-1.bmp" );
-	lpButton2[5] = LoadImageSurface( "Image\\SinImage\\Inter\\bSystem-1.bmp" );
+	lpButton2[0] = LoadUiImage( "Image\\SinImage\\Inter\\bStatus-1.bmp" ); //클릭 이미지
+	lpButton2[1] = LoadUiImage( "Image\\SinImage\\Inter\\bInvenTory-1.bmp" );
+	lpButton2[2] = LoadUiImage( "Image\\SinImage\\Inter\\bSkill-1.bmp" );
+	lpButton2[3] = LoadUiImage( "Image\\SinImage\\Inter\\bParty-1.bmp" );
+	lpButton2[4] = LoadUiImage( "Image\\SinImage\\Inter\\bQuest-1.bmp" );
+	lpButton2[5] = LoadUiImage( "Image\\SinImage\\Inter\\bSystem-1.bmp" );
 
-	lpInfoBox[0] = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\StatusInfo.bmp" ); //풍선 도움말
-	lpInfoBox[1] = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\InvenInfo.bmp" ); //풍선 도움말
-	lpInfoBox[2] = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\SkillInfo.bmp" ); //풍선 도움말
-	lpInfoBox[3] = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\PartyInfo.bmp" ); //풍선 도움말
-	lpInfoBox[4] = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\QuestInfo.bmp" ); //풍선 도움말
-	lpInfoBox[5] = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\SystemInfo.bmp" ); //풍선 도움말
-
-
-	lpMenuButton[0] = LoadImageSurface( "Image\\SinImage\\Inter\\Option.bmp" ); //옵션
-	lpMenuButton[1] = LoadImageSurface( "Image\\SinImage\\Inter\\Replay.bmp" ); //다시시작
-	lpMenuButton[2] = LoadImageSurface( "Image\\SinImage\\Inter\\Exit.bmp" ); //나가기
+	lpInfoBox[0] = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\StatusInfo.bmp" ); //풍선 도움말
+	lpInfoBox[1] = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\InvenInfo.bmp" ); //풍선 도움말
+	lpInfoBox[2] = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\SkillInfo.bmp" ); //풍선 도움말
+	lpInfoBox[3] = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\PartyInfo.bmp" ); //풍선 도움말
+	lpInfoBox[4] = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\QuestInfo.bmp" ); //풍선 도움말
+	lpInfoBox[5] = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\SystemInfo.bmp" ); //풍선 도움말
 
 
-	lpWalk = LoadImageSurface( "Image\\SinImage\\Inter\\Button\\Walk.bmp" ); //걷기
+	lpMenuButton[0] = LoadUiImage( "Image\\SinImage\\Inter\\Option.bmp" ); //옵션
+	lpMenuButton[1] = LoadUiImage( "Image\\SinImage\\Inter\\Replay.bmp" ); //다시시작
+	lpMenuButton[2] = LoadUiImage( "Image\\SinImage\\Inter\\Exit.bmp" ); //나가기
 
-	lpChatShowButton = LoadImageSurface( "Image\\SinImage\\Inter\\Chat\\ChatDownButton.bmp" ); //채팅버튼
+
+	lpWalk = LoadUiImage( "Image\\SinImage\\Inter\\Button\\Walk.bmp" ); //걷기
+
+	lpChatShowButton = LoadUiImage( "Image\\SinImage\\Inter\\Chat\\ChatDownButton.bmp" ); //채팅버튼
 	
 
-	lpSun  = LoadImageSurface( "Image\\SinImage\\Inter\\Flash\\Sun.bmp" ); //해
-	lpMoon = LoadImageSurface( "Image\\SinImage\\Inter\\Flash\\Moon.bmp" ); //달
+	lpSun  = LoadUiImage( "Image\\SinImage\\Inter\\Flash\\Sun.bmp" ); //해
+	lpMoon = LoadUiImage( "Image\\SinImage\\Inter\\Flash\\Moon.bmp" ); //달
 
-	lpGage[0] = LoadImageSurface( "Image\\SinImage\\Skill\\P-skill.bmp" );  //왼쪽  스킬게이지
-	lpGage[1] = LoadImageSurface( "Image\\SinImage\\Skill\\P-skill2.bmp" );  //오른쪽 스킬게이지
+	lpGage[0] = LoadUiImage( "Image\\SinImage\\Skill\\P-skill.bmp" );  //왼쪽  스킬게이지
+	lpGage[1] = LoadUiImage( "Image\\SinImage\\Skill\\P-skill2.bmp" );  //오른쪽 스킬게이지
 
-	lpBar_Anger		= LoadImageSurface( "Image\\SinImage\\Inter\\sinGage\\Bar_Anger.bmp" );  //게이지 전체
-	lpBar_Time		= LoadImageSurface( "Image\\SinImage\\Inter\\sinGage\\Bar_Time.bmp" );  //게이지 전체
-	lpBar_Exp		= LoadImageSurface( "Image\\SinImage\\Inter\\sinGage\\Bar_Exp.bmp" );  //게이지 전체
-	lpButton_Anger	= LoadImageSurface( "Image\\SinImage\\Inter\\sinGage\\Button_Anger.bmp" );  //게이지 전체
+	lpBar_Anger		= LoadUiImage( "Image\\SinImage\\Inter\\sinGage\\Bar_Anger.bmp" );  //게이지 전체
+	lpBar_Time		= LoadUiImage( "Image\\SinImage\\Inter\\sinGage\\Bar_Time.bmp" );  //게이지 전체
+	lpBar_Exp		= LoadUiImage( "Image\\SinImage\\Inter\\sinGage\\Bar_Exp.bmp" );  //게이지 전체
+	lpButton_Anger	= LoadUiImage( "Image\\SinImage\\Inter\\sinGage\\Button_Anger.bmp" );  //게이지 전체
 	
-	lpRunInfo		= LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\Run.bmp");  //뛰기풍선 도움말
-	lpWalkInfo      = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\Walk.bmp"); //걷기풍선 도움말
+	lpRunInfo		= LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\Run.bmp");  //뛰기풍선 도움말
+	lpWalkInfo      = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\Walk.bmp"); //걷기풍선 도움말
 	
-	lpCameraHandInfo= LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\Camera_Hand.bmp");   //수동 카메라 풍선 도움말
-	lpCameraFixInfo = LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\Camera_Fix.bmp");   //수동 카메라 풍선 도움말
-	lpCameraAutoInfo= LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\Camera_Auto.bmp");   //자동 카메라 풍선 도움말
+	lpCameraHandInfo= LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\Camera_Hand.bmp");   //수동 카메라 풍선 도움말
+	lpCameraFixInfo = LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\Camera_Fix.bmp");   //수동 카메라 풍선 도움말
+	lpCameraAutoInfo= LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\Camera_Auto.bmp");   //자동 카메라 풍선 도움말
 	
-	lpMapOnInfo		= LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\MapOn.bmp");   //자동 카메라 풍선 도움말
-	lpMapOffInfo	= LoadImageSurface( "Image\\SinImage\\Inter\\ButtonInfo\\MapOff.bmp");   //수동 카메라 풍선 도움말
+	lpMapOnInfo		= LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\MapOn.bmp");   //자동 카메라 풍선 도움말
+	lpMapOffInfo	= LoadUiImage( "Image\\SinImage\\Inter\\ButtonInfo\\MapOff.bmp");   //수동 카메라 풍선 도움말
 
-	lpMapOnImage		= LoadImageSurface( "Image\\SinImage\\Inter\\Button\\MapOnImage.bmp");  //맵표시 온 이미지
-	lpCameraImage[0]	= LoadImageSurface( "Image\\SinImage\\Inter\\Button\\AutoCameraImage.bmp"); //카메라 Auto이미지
-	lpCameraImage[1]	= LoadImageSurface( "Image\\SinImage\\Inter\\Button\\PixCameraImage.bmp"); //카메라 고정 이미지
+	lpMapOnImage		= LoadUiImage( "Image\\SinImage\\Inter\\Button\\MapOnImage.bmp");  //맵표시 온 이미지
+	lpCameraImage[0]	= LoadUiImage( "Image\\SinImage\\Inter\\Button\\AutoCameraImage.bmp"); //카메라 Auto이미지
+	lpCameraImage[1]	= LoadUiImage( "Image\\SinImage\\Inter\\Button\\PixCameraImage.bmp"); //카메라 고정 이미지
 
-    lpLIFESpot		= LoadImageSurface( "Image\\SinImage\\Inter\\Bar_LifeSpot.bmp");        //라이프
-    lpSTMSpot		= LoadImageSurface( "Image\\SinImage\\Inter\\Bar_StaminaSpot.bmp");        //스테미나
-    lpMANASpot		= LoadImageSurface( "Image\\SinImage\\Inter\\Bar_ManaSpot.bmp");        //분노게이지
+    lpLIFESpot		= LoadUiImage( "Image\\SinImage\\Inter\\Bar_LifeSpot.bmp");        //라이프
+    lpSTMSpot		= LoadUiImage( "Image\\SinImage\\Inter\\Bar_StaminaSpot.bmp");        //스테미나
+    lpMANASpot		= LoadUiImage( "Image\\SinImage\\Inter\\Bar_ManaSpot.bmp");        //분노게이지
 
-	lpReStartMain		= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStartMain.bmp"); //다시시작 메인
-	lpReStartButton[0]	= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStart_Field.bmp"); //다시시작 버튼
-	lpReStartButton[1]	= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStart_Town.bmp"); //다시시작 버튼
-	lpReStartButton[2]	= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStart_Exit.bmp"); //다시시작 버튼
+	lpReStartMain		= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStartMain.bmp"); //다시시작 메인
+	lpReStartButton[0]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Field.bmp"); //다시시작 버튼
+	lpReStartButton[1]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Town.bmp"); //다시시작 버튼
+	lpReStartButton[2]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Exit.bmp"); //다시시작 버튼
 
 
-	lpSelectSkill_Main[0]     = LoadImageSurface( "Image\\SinImage\\Inter\\SkillIcon\\G_Select_Skill.bmp"); //스킬 배우기 0 그레이 1 활성
-	lpSelectSkill_Main[1]     = LoadImageSurface( "Image\\SinImage\\Inter\\SkillIcon\\Select_Skill.bmp"); //스킬 배우기 0 그레이 1 활성
+	lpSelectSkill_Main[0]     = LoadUiImage( "Image\\SinImage\\Inter\\SkillIcon\\G_Select_Skill.bmp"); //스킬 배우기 0 그레이 1 활성
+	lpSelectSkill_Main[1]     = LoadUiImage( "Image\\SinImage\\Inter\\SkillIcon\\Select_Skill.bmp"); //스킬 배우기 0 그레이 1 활성
 	
-	lpSelectChangeJob[0] = LoadImageSurface( "Image\\SinImage\\Inter\\SkillIcon\\G_Select_ChangeJob.bmp"); //전업        0 그레이 2 활성
-	lpSelectChangeJob[1] = LoadImageSurface( "Image\\SinImage\\Inter\\SkillIcon\\Select_ChangeJob.bmp"); //전업        0 그레이 2 활성
+	lpSelectChangeJob[0] = LoadUiImage( "Image\\SinImage\\Inter\\SkillIcon\\G_Select_ChangeJob.bmp"); //전업        0 그레이 2 활성
+	lpSelectChangeJob[1] = LoadUiImage( "Image\\SinImage\\Inter\\SkillIcon\\Select_ChangeJob.bmp"); //전업        0 그레이 2 활성
 
-	lpTime7 = LoadImageSurface( "Image\\SinImage\\Inter\\SkillIcon\\Select_ChangeJob.bmp"); //시간 게이지
+	lpTime7 = LoadUiImage( "Image\\SinImage\\Inter\\SkillIcon\\Select_ChangeJob.bmp"); //시간 게이지
 
-	lpGrowInterLeft = LoadImageSurface( "Image\\SinImage\\Inter\\inter_01.bmp"); //확장 인터페이스
-	lpGrowInterMiddle = LoadImageSurface( "Image\\SinImage\\Inter\\inter_02.bmp");
-	lpGrowInterRight = LoadImageSurface( "Image\\SinImage\\Inter\\inter_03.bmp");
+	lpGrowInterLeft = LoadUiImage( "Image\\SinImage\\Inter\\inter_01.bmp"); //확장 인터페이스
+	lpGrowInterMiddle = LoadUiImage( "Image\\SinImage\\Inter\\inter_02.bmp");
+	lpGrowInterRight = LoadUiImage( "Image\\SinImage\\Inter\\inter_03.bmp");
 
 
 }
@@ -850,7 +850,7 @@ void cINTERFACE::Draw()
 	int len=0;
 	int x=0,y=0;
 
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 
 	SelectObject( hdc , hFont ); 
     SetBkMode( hdc, TRANSPARENT );
@@ -982,7 +982,7 @@ void cINTERFACE::Draw()
 		//	DisplayChatMessage2( hdc , x , y , 44 , i );
 	}
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 	int dsDrawOffsetArrayBackup = dsDrawOffsetArray;
 
@@ -1036,7 +1036,7 @@ void cINTERFACE::Draw()
 
 		char strBuff[128];
 		memset(strBuff,0,sizeof(strBuff));
-		renderDevice.backSurface->GetDC(&hdc);
+		renderDevice.GetUiTextDC(&hdc);
 		SelectObject( hdc, sinFont);
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(255,255,255) );
@@ -1079,7 +1079,7 @@ void cINTERFACE::Draw()
 
 
 		}
-		renderDevice.backSurface->ReleaseDC(hdc);
+		renderDevice.ReleaseUiTextDC(hdc);
 		renderDevice.BeginScene();
 	}
 
@@ -2567,7 +2567,7 @@ void cINTERFACE::DrawInterText()
 {
 	HDC	hdc;
 
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -2606,7 +2606,7 @@ void cINTERFACE::DrawInterText()
 
 	}
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
 
@@ -3123,10 +3123,10 @@ int cINTERFACE::DrawCompass(int x , int y ,int Angle)
 //이미지를 로딩한다 
 void cINTERFACE::LoadReStartImage()
 {
-	lpReStartMain		= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStartMain.bmp"); //다시시작 메인
-	lpReStartButton[0]	= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStart_Field.bmp"); //다시시작 버튼
-	lpReStartButton[1]	= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStart_Town.bmp"); //다시시작 버튼
-	lpReStartButton[2]	= LoadImageSurface( "Image\\SinImage\\Inter\\ReStart\\ReStart_Exit.bmp"); //다시시작 버튼
+	lpReStartMain		= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStartMain.bmp"); //다시시작 메인
+	lpReStartButton[0]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Field.bmp"); //다시시작 버튼
+	lpReStartButton[1]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Town.bmp"); //다시시작 버튼
+	lpReStartButton[2]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Exit.bmp"); //다시시작 버튼
 	
 }
 

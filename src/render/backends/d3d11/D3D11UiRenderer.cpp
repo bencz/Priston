@@ -414,6 +414,7 @@ namespace Render
 		}
 		memcpy(mapped.pData, vertices_.data(), vertices_.size() * sizeof(UiSpriteVertex));
 		context->Unmap(vertexBuffer_, 0);
+		statistics_.Upload(vertices_.size(), sizeof(UiSpriteVertex));
 
 		// Pixel->NDC ortho (row-major; matches PACK_MATRIX_ROW_MAJOR): top-left origin.
 		UiConstants cb = {};
@@ -434,6 +435,7 @@ namespace Render
 		ID3D11ShaderResourceView *srv = batchHasSrv_ ? batchSrv_ : 0;
 		context->PSSetShaderResources(0, 1, &srv);
 		context->Draw((UINT)vertices_.size(), 0);
+		statistics_.Draw(vertices_.size());
 
 		vertices_.clear();
 	}

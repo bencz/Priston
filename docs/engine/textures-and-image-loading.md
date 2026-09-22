@@ -67,17 +67,21 @@ remain eligible. Levels beyond four are synthesized. The iterator retains
 at most two generated/loaded levels; a consumer such as D3D11 may retain copies
 of all emitted levels while constructing the GPU resource.
 
-Backend authored-mip eligibility is explicit:
+`PrepareWorldTexture` owns authored-mip eligibility for both backends. It first
+rejects incomplete base RGBA storage. NameA first-byte values 0 and 1 remain
+frozen no-path sentinels. Authored levels are eligible only without an external
+mask request and with sRGB disabled. A mask request disables independent authored
+color mips even when embedded alpha wins or the requested mask cannot be used.
+This conservative rule avoids replacing a decoded opacity chain with unrelated
+color-only mip data. It preserves the D3D11 policy on unusual metadata and makes
+OpenGL follow the same rule.
 
-- D3D11 enables authored levels when the unsigned first NameA byte is <=1.
-- OpenGL enables them when no external-alpha merge was performed and sRGB is
-  false. The current loader marks a decoded external mask as merged before
-  dimensional validation; a mismatched decoded mask therefore still disables
-  authored levels on that path.
-
-These are not interchangeable rules for unusual combinations of embedded alpha
-and external mask metadata. Do not silently change an authored opacity chain
-into an independent color-only chain.
+Without embedded alpha, a requested mask must decode completely and match both
+base dimensions. Invalid masks leave base pixels/alpha-presence unchanged,
+produce a load diagnostic and use generated mips; they do not mark an alpha merge
+as successful. `ApplyAlphaImage` also validates both RGBA buffers before writing.
+World loading remains tolerant of a bad optional mask, unlike the stricter UI
+opacity loader. Platform decoder availability itself is unchanged.
 
 ### DownsampleRgba: dimensions, footprint and color space
 

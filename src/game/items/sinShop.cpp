@@ -128,89 +128,89 @@ void cSHOP::Init()
 void cSHOP::Load()
 {
 
-	lpShopMain = LoadImageSurface("Image\\SinImage\\Shopall\\shop-1.bmp");
-	lpShopMain2 = LoadImageSurface("Image\\SinImage\\Shopall\\shop-2.bmp");
+	lpShopMain = LoadUiImage("Image\\SinImage\\Shopall\\shop-1.bmp");
+	lpShopMain2 = LoadUiImage("Image\\SinImage\\Shopall\\shop-2.bmp");
 
-	lpGoldEdit = LoadImageSurface("Image\\SinImage\\Shopall\\my_money.bmp");
+	lpGoldEdit = LoadUiImage("Image\\SinImage\\Shopall\\my_money.bmp");
 
-	lpAllRepair = LoadImageSurface("Image\\SinImage\\Shopall\\AllRepair.bmp");
-	lpRepair    = LoadImageSurface("Image\\SinImage\\Shopall\\Repair.bmp");
+	lpAllRepair = LoadUiImage("Image\\SinImage\\Shopall\\AllRepair.bmp");
+	lpRepair    = LoadUiImage("Image\\SinImage\\Shopall\\Repair.bmp");
 
-	lpSell      = LoadImageSurface("Image\\SinImage\\Shopall\\Sell.bmp");
-	lpBuy       = LoadImageSurface("Image\\SinImage\\Shopall\\Buy.bmp") ;
+	lpSell      = LoadUiImage("Image\\SinImage\\Shopall\\Sell.bmp");
+	lpBuy       = LoadUiImage("Image\\SinImage\\Shopall\\Buy.bmp") ;
 
-	lpAllRepair_D = LoadImageSurface("Image\\SinImage\\Shopall\\DefaultAllRepair.bmp");
-	lpRepair_D    = LoadImageSurface("Image\\SinImage\\Shopall\\DefaultRepair.bmp");
+	lpAllRepair_D = LoadUiImage("Image\\SinImage\\Shopall\\DefaultAllRepair.bmp");
+	lpRepair_D    = LoadUiImage("Image\\SinImage\\Shopall\\DefaultRepair.bmp");
 
-	lpSell_D      = LoadImageSurface("Image\\SinImage\\Shopall\\Sell0.bmp");
-	lpBuy_D       = LoadImageSurface("Image\\SinImage\\Shopall\\Buy0.bmp") ;
+	lpSell_D      = LoadUiImage("Image\\SinImage\\Shopall\\Sell0.bmp");
+	lpBuy_D       = LoadUiImage("Image\\SinImage\\Shopall\\Buy0.bmp") ;
 
-	lpRightArrow = LoadImageSurface("Image\\SinImage\\Shopall\\RightArrow.bmp");
-	lpLeftArrow  = LoadImageSurface("Image\\SinImage\\Shopall\\LeftArrow.bmp");
+	lpRightArrow = LoadUiImage("Image\\SinImage\\Shopall\\RightArrow.bmp");
+	lpLeftArrow  = LoadUiImage("Image\\SinImage\\Shopall\\LeftArrow.bmp");
 
-	lpTabAttack  = LoadImageSurface("Image\\SinImage\\Shopall\\TabAttack.bmp");
-	lpTabDefense = LoadImageSurface("Image\\SinImage\\Shopall\\TabDefense.bmp");
-	lpTabEtc     = LoadImageSurface("Image\\SinImage\\Shopall\\TabEtc.bmp");
+	lpTabAttack  = LoadUiImage("Image\\SinImage\\Shopall\\TabAttack.bmp");
+	lpTabDefense = LoadUiImage("Image\\SinImage\\Shopall\\TabDefense.bmp");
+	lpTabEtc     = LoadUiImage("Image\\SinImage\\Shopall\\TabEtc.bmp");
 
-	lpTabAttack_D  = LoadImageSurface("Image\\SinImage\\Shopall\\TabAttack0.bmp");
-	lpTabDefense_D = LoadImageSurface("Image\\SinImage\\Shopall\\TabDefense0.bmp");
-	lpTabEtc_D     = LoadImageSurface("Image\\SinImage\\Shopall\\TabEtc.bmp");
+	lpTabAttack_D  = LoadUiImage("Image\\SinImage\\Shopall\\TabAttack0.bmp");
+	lpTabDefense_D = LoadUiImage("Image\\SinImage\\Shopall\\TabDefense0.bmp");
+	lpTabEtc_D     = LoadUiImage("Image\\SinImage\\Shopall\\TabEtc.bmp");
 
-	lpExit       = LoadImageSurface("Image\\SinImage\\Shopall\\ButtonExit.bmp");
-	lpGrid       = LoadImageSurface("Image\\SinImage\\Shopall\\Grid.bmp");
+	lpExit       = LoadUiImage("Image\\SinImage\\Shopall\\ButtonExit.bmp");
+	lpGrid       = LoadUiImage("Image\\SinImage\\Shopall\\Grid.bmp");
 
-	lpRepairAllInfo	= LoadImageSurface("Image\\SinImage\\Shopall\\ButtonInfo\\RepairAllInfo.bmp");
-	lpRepairInfo	= LoadImageSurface("Image\\SinImage\\Shopall\\ButtonInfo\\RepairInfo.bmp");
-	lpSellInfo		= LoadImageSurface("Image\\SinImage\\Shopall\\ButtonInfo\\SellInfo.bmp");
-	lpBuyInfo		= LoadImageSurface("Image\\SinImage\\Shopall\\ButtonInfo\\BuyInfo.bmp");
+	lpRepairAllInfo	= LoadUiImage("Image\\SinImage\\Shopall\\ButtonInfo\\RepairAllInfo.bmp");
+	lpRepairInfo	= LoadUiImage("Image\\SinImage\\Shopall\\ButtonInfo\\RepairInfo.bmp");
+	lpSellInfo		= LoadUiImage("Image\\SinImage\\Shopall\\ButtonInfo\\SellInfo.bmp");
+	lpBuyInfo		= LoadUiImage("Image\\SinImage\\Shopall\\ButtonInfo\\BuyInfo.bmp");
 
-	lpDefaultRepairAll = LoadImageSurface("Image\\SinImage\\Shopall\\DefaultAllRepair.bmp");
-	lpDefaultRepair    = LoadImageSurface("Image\\SinImage\\Shopall\\DefaultRepair.bmp");
+	lpDefaultRepairAll = LoadUiImage("Image\\SinImage\\Shopall\\DefaultAllRepair.bmp");
+	lpDefaultRepair    = LoadUiImage("Image\\SinImage\\Shopall\\DefaultRepair.bmp");
 
-	lpTitle_Attack = LoadImageSurface("Image\\SinImage\\Shopall\\title-shop.bmp");
-	lpTitle_Etc = LoadImageSurface("Image\\SinImage\\Shopall\\title-TabEtc.bmp");
-	lpTitle_Trade = LoadImageSurface("Image\\SinImage\\Shopall\\Trade.bmp");
-	lpTitle_WareHouse = LoadImageSurface("Image\\SinImage\\Shopall\\Warehouse.bmp");
+	lpTitle_Attack = LoadUiImage("Image\\SinImage\\Shopall\\title-shop.bmp");
+	lpTitle_Etc = LoadUiImage("Image\\SinImage\\Shopall\\title-TabEtc.bmp");
+	lpTitle_Trade = LoadUiImage("Image\\SinImage\\Shopall\\Trade.bmp");
+	lpTitle_WareHouse = LoadUiImage("Image\\SinImage\\Shopall\\Warehouse.bmp");
 
-	lpWeightEdit = LoadImageSurface("Image\\SinImage\\Shopall\\weight.bmp");
+	lpWeightEdit = LoadUiImage("Image\\SinImage\\Shopall\\weight.bmp");
 
-	lpNoUseBox = LoadImageSurface("Image\\SinImage\\Shopall\\NoUseBox.bmp");
+	lpNoUseBox = LoadUiImage("Image\\SinImage\\Shopall\\NoUseBox.bmp");
 
-	lpCraftItemMain			= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\CraftItemMain.bmp");
-	lpCraftItemButton		= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\Button.bmp");
-	lpCraftItemButtonInfo	= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\ButtonInfo.bmp");
-	lpTitle_CraftItem		= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\Title.bmp");
-	lpTitle_Aging			= LoadImageSurface("Image\\SinImage\\Shopall\\Aging\\Aging_Title.bmp");
-	lpAging_Info			= LoadImageSurface("Image\\SinImage\\Shopall\\Aging\\ButtonInfo.bmp");
+	lpCraftItemMain			= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\CraftItemMain.bmp");
+	lpCraftItemButton		= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\Button.bmp");
+	lpCraftItemButtonInfo	= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\ButtonInfo.bmp");
+	lpTitle_CraftItem		= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\Title.bmp");
+	lpTitle_Aging			= LoadUiImage("Image\\SinImage\\Shopall\\Aging\\Aging_Title.bmp");
+	lpAging_Info			= LoadUiImage("Image\\SinImage\\Shopall\\Aging\\ButtonInfo.bmp");
 
 	// pluto 제련
-	lpSmeltingItemMain		= LoadImageSurface( "Image\\SinImage\\Shopall\\SmeltingItem\\SmeltingMain.bmp" );
-	lpTitle_SmeltingItem	= LoadImageSurface( "Image\\SinImage\\Shopall\\SmeltingItem\\SmeltingTitle.bmp");
-	lpSmeltingItemButtonInfo = LoadImageSurface( "Image\\SinImage\\Shopall\\SmeltingItem\\ButtonInfo.bmp");
+	lpSmeltingItemMain		= LoadUiImage( "Image\\SinImage\\Shopall\\SmeltingItem\\SmeltingMain.bmp" );
+	lpTitle_SmeltingItem	= LoadUiImage( "Image\\SinImage\\Shopall\\SmeltingItem\\SmeltingTitle.bmp");
+	lpSmeltingItemButtonInfo = LoadUiImage( "Image\\SinImage\\Shopall\\SmeltingItem\\ButtonInfo.bmp");
 
 	// pluto 제작
-	lpManufactureItemMain	= LoadImageSurface("Image\\SinImage\\Shopall\\Manufacture\\ManufactureMain.bmp" );
-	lpTitle_ManufactureItem = LoadImageSurface( "Image\\SinImage\\Shopall\\Manufacture\\ManufactureTitle.bmp" );
-	lpManufactureItemButtonInfo = LoadImageSurface( "Image\\SinImage\\Shopall\\Manufacture\\ButtonInfo.bmp" );
+	lpManufactureItemMain	= LoadUiImage("Image\\SinImage\\Shopall\\Manufacture\\ManufactureMain.bmp" );
+	lpTitle_ManufactureItem = LoadUiImage( "Image\\SinImage\\Shopall\\Manufacture\\ManufactureTitle.bmp" );
+	lpManufactureItemButtonInfo = LoadUiImage( "Image\\SinImage\\Shopall\\Manufacture\\ButtonInfo.bmp" );
 
 	// 석지용 - 믹스쳐 리셋을 위한 이미지 로딩 ( 위의 lpCraftItemButton(버튼) 변수 필요할듯 )
-	lpMResetTitle			= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\MResetTitle.bmp");
-	lpMResetMain			= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\MResetMain.bmp");
-	lpMResetButton			= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\MResetButton.bmp");
-	lpMResetButtonInfo		= LoadImageSurface("Image\\SinImage\\Shopall\\CraftItem\\MResetButtonInfo.bmp");
+	lpMResetTitle			= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\MResetTitle.bmp");
+	lpMResetMain			= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\MResetMain.bmp");
+	lpMResetButton			= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\MResetButton.bmp");
+	lpMResetButtonInfo		= LoadUiImage("Image\\SinImage\\Shopall\\CraftItem\\MResetButtonInfo.bmp");
 
-	lpMyShopExp				= LoadImageSurface("Image\\SinImage\\indishop\\indishop_exp.bmp");
-	lpMyShopExp_			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_exp_.bmp");
-	lpMyShopExp_T			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_expT.bmp");
-	lpMyShopNoSale			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_nosale.bmp");
-	lpMyShopNoSale_			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_nosale_.bmp");
-	lpMyShopNoSale_T		= LoadImageSurface("Image\\SinImage\\indishop\\indishop_nosaleT.bmp");
-	lpMyShopSale			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_sale.bmp");
-	lpMyShopSale_			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_sale_.bmp");
-	lpMyShopSale_T			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_saleT.bmp");
-	lpTitle_MyShop			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_title.bmp");
-	lpImage_MyShop			= LoadImageSurface("Image\\SinImage\\indishop\\indishop_image.bmp");
-	lpMyShop_T				= LoadImageSurface("Image\\SinImage\\indishop\\indishop_T.bmp");
+	lpMyShopExp				= LoadUiImage("Image\\SinImage\\indishop\\indishop_exp.bmp");
+	lpMyShopExp_			= LoadUiImage("Image\\SinImage\\indishop\\indishop_exp_.bmp");
+	lpMyShopExp_T			= LoadUiImage("Image\\SinImage\\indishop\\indishop_expT.bmp");
+	lpMyShopNoSale			= LoadUiImage("Image\\SinImage\\indishop\\indishop_nosale.bmp");
+	lpMyShopNoSale_			= LoadUiImage("Image\\SinImage\\indishop\\indishop_nosale_.bmp");
+	lpMyShopNoSale_T		= LoadUiImage("Image\\SinImage\\indishop\\indishop_nosaleT.bmp");
+	lpMyShopSale			= LoadUiImage("Image\\SinImage\\indishop\\indishop_sale.bmp");
+	lpMyShopSale_			= LoadUiImage("Image\\SinImage\\indishop\\indishop_sale_.bmp");
+	lpMyShopSale_T			= LoadUiImage("Image\\SinImage\\indishop\\indishop_saleT.bmp");
+	lpTitle_MyShop			= LoadUiImage("Image\\SinImage\\indishop\\indishop_title.bmp");
+	lpImage_MyShop			= LoadUiImage("Image\\SinImage\\indishop\\indishop_image.bmp");
+	lpMyShop_T				= LoadUiImage("Image\\SinImage\\indishop\\indishop_T.bmp");
 
 }
 /*----------------------------------------------------------------------------*
@@ -503,7 +503,7 @@ void cSHOP::Draw()
 	HDC	hdc;
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -546,7 +546,7 @@ void cSHOP::Draw()
 					strBuff,lstrlen(strBuff));
 
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 
 	switch(SelectCharShopButtonPosi){    
@@ -1741,7 +1741,7 @@ void cSHOP::DrawShopText()
 		HDC	hdc;
 		char strBuff[128];
 		memset(strBuff,0,sizeof(strBuff));
-		renderDevice.backSurface->GetDC(&hdc);
+		renderDevice.GetUiTextDC(&hdc);
 		SelectObject( hdc, sinFont);
 		SetBkMode( hdc, TRANSPARENT ); 
 		SetTextColor( hdc, RGB(255,255,255) );
@@ -1757,7 +1757,7 @@ void cSHOP::DrawShopText()
 		if(szReStartMsg2[0]){
 			dsTextLineOut(hdc,ReStartTextXY.x,ReStartTextXY.y+18 , szReStartMsg2,lstrlen(szReStartMsg2));
 		}
-		renderDevice.backSurface->ReleaseDC(hdc);
+		renderDevice.ReleaseUiTextDC(hdc);
 
 	}
 
@@ -1766,7 +1766,7 @@ void cSHOP::DrawShopText()
 	HDC	hdc;
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT ); 
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -1938,7 +1938,7 @@ void cSHOP::DrawShopText()
 		BackStartPos.y = BackUpPosY;
 
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
 //상점아이템을 지운다 
@@ -2615,14 +2615,14 @@ int cCHARSHOP::RecvShopItem(sMYSHOP *sMyShop)
 						if(sMyShop->sMyShopItem[i].sItem.PotionCount==2){
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 							memcpy(&TempItem ,&sItem[j],sizeof(sITEM));  //구조체에 정의된 정보를 저장한다 
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 						}
 						
 					}
 
 					memcpy(&TempItem.sItemInfo ,&sMyShop->sMyShopItem[i].sItem,sizeof(sITEMINFO)); //일단 템프에 저장한다 
 					if(!sItem[j].lpTempItem) //이미지가 없으면 로드한다
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					TempItem.lpItem = sItem[j].lpTempItem; //템프에 있던 이미지 포인터를 넣어준다 
 					TempItem.x = sMyShop->sMyShopItem[i].Posi[0];
 					TempItem.y = sMyShop->sMyShopItem[i].Posi[1];
@@ -2666,7 +2666,7 @@ int cCHARSHOP::SetCharShopItemToInven(sITEMINFO *pItem_Info)
 		if(pItem_Info->CODE == sItem[j].CODE){	
 			wsprintf(szTestBuff2 ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 			if(!sItem[j].lpTempItem)
-				sItem[j].lpTempItem = LoadImageSurface(szTestBuff2);
+				sItem[j].lpTempItem = LoadUiImage(szTestBuff2);
 			memcpy(&TempItem,&sItem[j],sizeof(sITEM));
 			memcpy(&TempItem.sItemInfo,pItem_Info,sizeof(sITEMINFO));
 			TempItem.lpItem = sItem[j].lpTempItem;

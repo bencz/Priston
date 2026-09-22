@@ -16,6 +16,7 @@ namespace Render
 		Post,
 		Ui,
 		Frame,
+		PointShadows,
 		Count
 	};
 

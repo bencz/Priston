@@ -19,23 +19,23 @@ cSINSOD2 cSinSod2;
 cSINSIEGE cSinSiege;
 sinMESSAGEBOX_NEW sinMessageBox_New;
 
-GameSurfaceHandle	lpbltr_clanN;
-GameSurfaceHandle	lpbltr_clanB;
+UiImageHandle	lpbltr_clanN;
+UiImageHandle	lpbltr_clanB;
 int Matbltr_Paper291;
 int Matbltr_Paper291_Text;
 
-GameSurfaceHandle	lpbltr_ButtonBox;
-GameSurfaceHandle	lpbltr_Button_Clan;
-GameSurfaceHandle	lpbltr_Button_Clan_G;
-GameSurfaceHandle	lpbltr_Button_Prize;
-GameSurfaceHandle	lpbltr_Button_Prize_G;
-GameSurfaceHandle	lpbltr_Button_OK;
-GameSurfaceHandle	lpbltr_Button_OK_G;
+UiImageHandle	lpbltr_ButtonBox;
+UiImageHandle	lpbltr_Button_Clan;
+UiImageHandle	lpbltr_Button_Clan_G;
+UiImageHandle	lpbltr_Button_Prize;
+UiImageHandle	lpbltr_Button_Prize_G;
+UiImageHandle	lpbltr_Button_OK;
+UiImageHandle	lpbltr_Button_OK_G;
 
 int Matbltr_Logo;
-GameSurfaceHandle    lpbltr_ClanRank_Title;
+UiImageHandle    lpbltr_ClanRank_Title;
 int Matbltr_ClanRank_KindBar;
-GameSurfaceHandle    Matbltr_ClanRank_ListLine;
+UiImageHandle    Matbltr_ClanRank_ListLine;
 
 
 RECT SodButtonRect[3] = {
@@ -71,17 +71,17 @@ void cSINSOD2::Load()
 {
 
 	//벨라트라 운영클랜
-	lpbltr_clanN = LoadImageSurface( "Image\\SinImage\\Help\\bltr_clanN.bmp" );
-	lpbltr_clanB = LoadImageSurface( "Image\\SinImage\\Help\\bltr_clanB.bmp" );
-	lpbltr_ButtonBox = LoadImageSurface( "Image\\SinImage\\Help\\bltr_box.bmp" );
-	lpbltr_Button_Clan = LoadImageSurface( "Image\\SinImage\\Help\\bltr_bt1.bmp" );
-	lpbltr_Button_Clan_G = LoadImageSurface( "Image\\SinImage\\Help\\bltr_bt1_.bmp" );
-	lpbltr_Button_Prize = LoadImageSurface( "Image\\SinImage\\Help\\bltr_bt2.bmp" );
-	lpbltr_Button_Prize_G = LoadImageSurface( "Image\\SinImage\\Help\\bltr_bt2_.bmp" );
-	lpbltr_Button_OK = LoadImageSurface( "Image\\SinImage\\Help\\bltr_bt3.bmp" );
-	lpbltr_Button_OK_G = LoadImageSurface( "Image\\SinImage\\Help\\bltr_bt3_.bmp" );
-	lpbltr_ClanRank_Title = LoadImageSurface( "Image\\SinImage\\Help\\bltr_list-title.bmp" );
-	Matbltr_ClanRank_ListLine = LoadImageSurface( "Image\\SinImage\\Help\\bltr_list-line.bmp" );
+	lpbltr_clanN = LoadUiImage( "Image\\SinImage\\Help\\bltr_clanN.bmp" );
+	lpbltr_clanB = LoadUiImage( "Image\\SinImage\\Help\\bltr_clanB.bmp" );
+	lpbltr_ButtonBox = LoadUiImage( "Image\\SinImage\\Help\\bltr_box.bmp" );
+	lpbltr_Button_Clan = LoadUiImage( "Image\\SinImage\\Help\\bltr_bt1.bmp" );
+	lpbltr_Button_Clan_G = LoadUiImage( "Image\\SinImage\\Help\\bltr_bt1_.bmp" );
+	lpbltr_Button_Prize = LoadUiImage( "Image\\SinImage\\Help\\bltr_bt2.bmp" );
+	lpbltr_Button_Prize_G = LoadUiImage( "Image\\SinImage\\Help\\bltr_bt2_.bmp" );
+	lpbltr_Button_OK = LoadUiImage( "Image\\SinImage\\Help\\bltr_bt3.bmp" );
+	lpbltr_Button_OK_G = LoadUiImage( "Image\\SinImage\\Help\\bltr_bt3_.bmp" );
+	lpbltr_ClanRank_Title = LoadUiImage( "Image\\SinImage\\Help\\bltr_list-title.bmp" );
+	Matbltr_ClanRank_ListLine = LoadUiImage( "Image\\SinImage\\Help\\bltr_list-line.bmp" );
 
 }
 /*----------------------------------------------------------------------------*
@@ -276,7 +276,7 @@ void cSINSOD2::DrawText()
 	int i = 0, k=0;
 	vector<string>::size_type j = 0;
 	HDC	hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont); 
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,244,201) ); 
@@ -441,7 +441,7 @@ void cSINSOD2::DrawText()
 
 		}
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 /*----------------------------------------------------------------------------*
 *						Main
@@ -1161,55 +1161,55 @@ void cHASIEGE::init()
 void cHASIEGE::ImageLoad()
 {
  
-	lpSiegeTax     = LoadImageSurface("image\\Sinimage\\Siege\\war_tax.bmp");    //재정메인
-	lpSiegeDefense = LoadImageSurface("image\\Sinimage\\Siege\\war_menu.bmp");   //방어메인
-	lpCastleButton = LoadImageSurface("image\\Sinimage\\Siege\\war_button.bmp"); //성메인
-	lpMercenary    = LoadImageSurface("image\\Sinimage\\Siege\\war_box.bmp");//용병메인
+	lpSiegeTax     = LoadUiImage("image\\Sinimage\\Siege\\war_tax.bmp");    //재정메인
+	lpSiegeDefense = LoadUiImage("image\\Sinimage\\Siege\\war_menu.bmp");   //방어메인
+	lpCastleButton = LoadUiImage("image\\Sinimage\\Siege\\war_button.bmp"); //성메인
+	lpMercenary    = LoadUiImage("image\\Sinimage\\Siege\\war_box.bmp");//용병메인
 
-	lpDefenseButton[0] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_text.bmp");//방어/용병 설정
-	lpDefenseButton[1] = LoadImageSurface("image\\Sinimage\\Siege\\war_tower_text.bmp");
+	lpDefenseButton[0] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_text.bmp");//방어/용병 설정
+	lpDefenseButton[1] = LoadUiImage("image\\Sinimage\\Siege\\war_tower_text.bmp");
 
-	lpTax_Ok[0] = LoadImageSurface("image\\Sinimage\\Siege\\war_button_ok01_.bmp"); //돈찾기 확인버튼
-	//lpTax_Ok[1] = LoadImageSurface("image\\Sinimage\\Siege\\war_button_ok01.bmp");
+	lpTax_Ok[0] = LoadUiImage("image\\Sinimage\\Siege\\war_button_ok01_.bmp"); //돈찾기 확인버튼
+	//lpTax_Ok[1] = LoadUiImage("image\\Sinimage\\Siege\\war_button_ok01.bmp");
 	
-	lpSiegeMercenaryIcon[0] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_ricaM.bmp");
-	lpSiegeMercenaryIcon[1] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_ricaY.bmp");
-	lpSiegeMercenaryIcon[2] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_bress.bmp");
+	lpSiegeMercenaryIcon[0] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_ricaM.bmp");
+	lpSiegeMercenaryIcon[1] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_ricaY.bmp");
+	lpSiegeMercenaryIcon[2] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_bress.bmp");
 
-	lpSiegeMercenaryIcon_[0] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_ricaM_01.bmp");
-	lpSiegeMercenaryIcon_[1] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_ricaY_01.bmp");
-	lpSiegeMercenaryIcon_[2] = LoadImageSurface("image\\Sinimage\\Siege\\war_soldier_bress_01.bmp");
+	lpSiegeMercenaryIcon_[0] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_ricaM_01.bmp");
+	lpSiegeMercenaryIcon_[1] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_ricaY_01.bmp");
+	lpSiegeMercenaryIcon_[2] = LoadUiImage("image\\Sinimage\\Siege\\war_soldier_bress_01.bmp");
 
-	lpSiegeDefeseIcon[0]	= LoadImageSurface("image\\Sinimage\\Siege\\war_ice.bmp");
-	lpSiegeDefeseIcon[1]	= LoadImageSurface("image\\Sinimage\\Siege\\war_ele.bmp");
-	lpSiegeDefeseIcon[2]	= LoadImageSurface("image\\Sinimage\\Siege\\war_fire.bmp");
+	lpSiegeDefeseIcon[0]	= LoadUiImage("image\\Sinimage\\Siege\\war_ice.bmp");
+	lpSiegeDefeseIcon[1]	= LoadUiImage("image\\Sinimage\\Siege\\war_ele.bmp");
+	lpSiegeDefeseIcon[2]	= LoadUiImage("image\\Sinimage\\Siege\\war_fire.bmp");
 
-	lpSiegeDefeseIcon_[0]  = LoadImageSurface("image\\Sinimage\\Siege\\war_ice01.bmp");
-	lpSiegeDefeseIcon_[1]  = LoadImageSurface("image\\Sinimage\\Siege\\war_ele01.bmp");
-	lpSiegeDefeseIcon_[2]  = LoadImageSurface("image\\Sinimage\\Siege\\war_fire01.bmp");
+	lpSiegeDefeseIcon_[0]  = LoadUiImage("image\\Sinimage\\Siege\\war_ice01.bmp");
+	lpSiegeDefeseIcon_[1]  = LoadUiImage("image\\Sinimage\\Siege\\war_ele01.bmp");
+	lpSiegeDefeseIcon_[2]  = LoadUiImage("image\\Sinimage\\Siege\\war_fire01.bmp");
 
-    lpSiegeClanskillIcon[0]	= LoadImageSurface("image\\Sinimage\\Siege\\war_hp.bmp");
-    lpSiegeClanskillIcon[1]	= LoadImageSurface("image\\Sinimage\\Siege\\war_attack.bmp");
-    lpSiegeClanskillIcon[2]	= LoadImageSurface("image\\Sinimage\\Siege\\war_eva.bmp");
-
-
-	lpSiegeTaxButton      = LoadImageSurface("image\\Sinimage\\Siege\\war_button_creat.bmp");
-	lpSiegeDefenseButton  = LoadImageSurface("image\\Sinimage\\Siege\\war_tax_button_defense.bmp");
-	lpSiegeOkButton       = LoadImageSurface("image\\Sinimage\\Siege\\war_button_ok.bmp");
-	lpSiegeCancelButton   = LoadImageSurface("image\\Sinimage\\Siege\\war_button_cancel.bmp");
-
-	lpCastleIcon[0] = LoadImageSurface("image\\Sinimage\\Siege\\war_castle_outa.bmp");
-	lpCastleIcon[1] = LoadImageSurface("image\\Sinimage\\Siege\\war_castle_outb.bmp");
-	lpCastleIcon[2] = LoadImageSurface("image\\Sinimage\\Siege\\war_castle_ina.bmp");
-	lpCastleIcon[3] = LoadImageSurface("image\\Sinimage\\Siege\\war_castle_inb.bmp");
-	lpCastleIcon[4] = LoadImageSurface("image\\Sinimage\\Siege\\war_castle_inc.bmp");
-	lpCastleIcon[5] = LoadImageSurface("image\\Sinimage\\Siege\\war_castle_ind.bmp");
+    lpSiegeClanskillIcon[0]	= LoadUiImage("image\\Sinimage\\Siege\\war_hp.bmp");
+    lpSiegeClanskillIcon[1]	= LoadUiImage("image\\Sinimage\\Siege\\war_attack.bmp");
+    lpSiegeClanskillIcon[2]	= LoadUiImage("image\\Sinimage\\Siege\\war_eva.bmp");
 
 
-	lpTaxScroll[0]   =  LoadImageSurface("image\\Sinimage\\Siege\\war_arrow01.bmp");
-	lpTaxScroll[1]   =  LoadImageSurface("image\\Sinimage\\Siege\\war_arrow02.bmp");
+	lpSiegeTaxButton      = LoadUiImage("image\\Sinimage\\Siege\\war_button_creat.bmp");
+	lpSiegeDefenseButton  = LoadUiImage("image\\Sinimage\\Siege\\war_tax_button_defense.bmp");
+	lpSiegeOkButton       = LoadUiImage("image\\Sinimage\\Siege\\war_button_ok.bmp");
+	lpSiegeCancelButton   = LoadUiImage("image\\Sinimage\\Siege\\war_button_cancel.bmp");
 
-	lpTaxGraph       =  LoadImageSurface("image\\Sinimage\\Siege\\war_tax_graph.bmp");
+	lpCastleIcon[0] = LoadUiImage("image\\Sinimage\\Siege\\war_castle_outa.bmp");
+	lpCastleIcon[1] = LoadUiImage("image\\Sinimage\\Siege\\war_castle_outb.bmp");
+	lpCastleIcon[2] = LoadUiImage("image\\Sinimage\\Siege\\war_castle_ina.bmp");
+	lpCastleIcon[3] = LoadUiImage("image\\Sinimage\\Siege\\war_castle_inb.bmp");
+	lpCastleIcon[4] = LoadUiImage("image\\Sinimage\\Siege\\war_castle_inc.bmp");
+	lpCastleIcon[5] = LoadUiImage("image\\Sinimage\\Siege\\war_castle_ind.bmp");
+
+
+	lpTaxScroll[0]   =  LoadUiImage("image\\Sinimage\\Siege\\war_arrow01.bmp");
+	lpTaxScroll[1]   =  LoadUiImage("image\\Sinimage\\Siege\\war_arrow02.bmp");
+
+	lpTaxGraph       =  LoadUiImage("image\\Sinimage\\Siege\\war_tax_graph.bmp");
 }
 
 /*----------------------------------------------------------------------------*
@@ -1625,7 +1625,7 @@ void cHASIEGE::Draw()
 			if(haCrystalTowerCount[i] && i<4){
 				TempCount+= haCrystalTowerCount[i];
 				if(lpTwoerImage==NULL){
-					lpTwoerImage = LoadImageSurface("image\\Sinimage\\Siege\\Tower_image.bmp");
+					lpTwoerImage = LoadUiImage("image\\Sinimage\\Siege\\Tower_image.bmp");
 				}			
 			}
 		}
@@ -1664,19 +1664,19 @@ void cHASIEGE::Draw()
 		for(i =0;i<3;i++){
 			wsprintf(szBuff,"Image\\SinImage\\Player\\habox_0%d.bmp",i+1);
 			if(haPlayerButtonBox[i]==NULL){
-				haPlayerButtonBox[i] = LoadImageSurface(szBuff);
+				haPlayerButtonBox[i] = LoadUiImage(szBuff);
 			}
 			wsprintf(szBuff,"Image\\SinImage\\Player\\ha_S%d_.bmp",i+1);
 			if(haPlayerButton_G[i]==NULL){
-				haPlayerButton_G[i] = LoadImageSurface(szBuff);
+				haPlayerButton_G[i] = LoadUiImage(szBuff);
 			}
 			wsprintf(szBuff,"Image\\SinImage\\Player\\ha_S%d.bmp",i+1);
 			if(haPlayerButton[i]==NULL){
-				haPlayerButton[i] = LoadImageSurface(szBuff);
+				haPlayerButton[i] = LoadUiImage(szBuff);
 			}
 			wsprintf(szBuff,"Image\\SinImage\\Player\\ha0%d.bmp",i+1);
 			if(haPlayerButtonDown[i]==NULL){
-				haPlayerButtonDown[i] = LoadImageSurface(szBuff);
+				haPlayerButtonDown[i] = LoadUiImage(szBuff);
 			}
 			DrawSprite(haPlayerPosi[0][0]+(i*34),haPlayerPosi[0][1],haPlayerButton_G[i],0, 0,haPlayerPosi[0][2],haPlayerPosi[0][3], 1); 
 			
@@ -2197,7 +2197,7 @@ void cHASIEGE::LButtonUp(int x,int y)
 void cHASIEGE::DrawText()
 {
 	HDC	hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont); 
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) ); 
@@ -2504,7 +2504,7 @@ void cHASIEGE::DrawText()
 		dsTextLineOut(hdc,152,80,haMovieName, lstrlen(haMovieName));
 	}
 	
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
 /*----------------------------------------------------------------------------*

@@ -2,6 +2,7 @@
 #define _SMREND3D_H_
 
 #include <cstdint>
+#include <vector>
 
 #include "render/bridge/RenderTypes.h"
 
@@ -266,23 +267,23 @@ public:
 	// TEXTURE 클리핑점을 구하여 렌더링 버텍스에 추가한다 ( fMultPoint 교점 좌표를 구하기 위한 방정식의 값  ) 
 	smRENDVERTEX * AddRendVertex_ClipTexture( smRENDFACE *rendface , int a, int b , float *fMultPoint );
 
-	int SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip);
-	int SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip);
+	int BuildProjectedVertices(std::vector<Priston::Render::ProjectedMeshVertex>& RenderBuff, int matrial, int TexClip);
+	int BuildUnlitProjectedVertices(std::vector<Priston::Render::ProjectedMeshVertex>& RenderBuff, int matrial, int TexClip);
 
 	//######################################################################################
 	// 작 성 자 : 오 영 석
-	int SetD3DRendBuff3(float *RenderBuff, int matrial, int TexClip, short sColors[4]);
+	int BuildBlinkProjectedVertices(std::vector<Priston::Render::ProjectedMeshVertex>& RenderBuff, int matrial, int TexClip, short sColors[4]);
 	//######################################################################################
 
 	//######################################################################################
 	// 작 성 자 : 오 영 석
-	int SetItem2PassD3DRendState( smMATERIAL *lpMaterial );
+	int ConfigureItemOverlayMaterial( smMATERIAL *lpMaterial );
 	//######################################################################################
 
 	// D3D렌더링 속성 설정 
-	int SetD3DRendState( smMATERIAL *lpMaterial , int TexClip );
+	int ConfigureProjectedMaterial( smMATERIAL *lpMaterial , int TexClip );
 	// D3D렌더링 속성 설정 알파만 설정
-	int SetD3DRendStateOnlyAlpha( smMATERIAL *lpMaterial , int TexClip );
+	int ConfigureProjectedOpacity( smMATERIAL *lpMaterial , int TexClip );
 
 	//메트리얼 블록을 D3D로 렌더링
 	int RenderD3D( int MatNum );
@@ -334,6 +335,7 @@ extern void DxProjectionWork( smRENDVERTEX *lpRendVer );
 
 //######################################################################################
 //작 성 자 : 오 영 석
+const smTEXTUREHANDLE* GetItemOverlayTexture(unsigned int* form);
 extern int  CreateItem2PassTexture(void);
 extern void SetItem2PassTexture( int TexHandleNum, int TexFormState = smTEXSTATE_FS_SCROLL10 );
 //######################################################################################

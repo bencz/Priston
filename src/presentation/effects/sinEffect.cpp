@@ -662,7 +662,7 @@ int EffectTestDrawText()
 
 	char strBuff[128];
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -670,7 +670,7 @@ int EffectTestDrawText()
 //	wsprintf(strBuff,"%d",Count);
 //	dsTextLineOut(hdc,300,400,strBuff,lstrlen(strBuff));
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 	return TRUE;
 
 }

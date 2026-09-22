@@ -41,11 +41,12 @@ extern int ChatMsgSortCnt;
 extern char strBuff[240];
 extern int Disp_rx, Disp_ry;
 extern POINT pHoPartyMsgBox;
-extern GameSurfaceHandle lpDDSMenu;
+extern UiImageHandle menuImage;
 
 //Texture options to their default values
 int RestoreInterfaceTexture()
 {
+	renderDevice.SetProjectedOutline(false);
 	int cnt;
 
 	smRender.Color_R  = 0;
@@ -55,20 +56,14 @@ int RestoreInterfaceTexture()
 
 	cnt = 0;
 
-	renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
-	renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-	renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+	renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate);
 
-	renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
-	renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
-	renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
 	renderDevice.SetTexture(cnt, 0);
 
 	for( cnt=1; cnt < 8; cnt++ ) 
 	{
-		renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-		renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
+		renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate, false);
 		renderDevice.SetTexture(cnt, 0);
 	}
 
@@ -171,9 +166,9 @@ int DrawGameState()
 	ddRect.top    = 0;
 	ddRect.bottom = 150;
 
-	if (lpDDSMenu)
+	if (menuImage)
 	{
-		i = renderDevice.CopySurfaceAt(renderDevice.backSurface, 0, WinSizeY - 150, lpDDSMenu, &ddRect, true);
+		i = renderDevice.DrawImageAt(0, WinSizeY - 150, menuImage, &ddRect, true);
 	}
 
 	smRender.ClearLight();
@@ -317,7 +312,7 @@ int DrawGameState()
 		}
 	}
 
-	GameSurfaceHandle lpDDS_clanMark;
+	UiImageHandle clanMarkImage;
 	char *szClanName;
 	char *szBoxMsg;
 	BOOL  selectedBox;
@@ -371,7 +366,7 @@ int DrawGameState()
 			if ( lpCharMsgSort[cnt]==lpCharSelPlayer && lpCharMsgSort[cnt]->szChatMessage[0] ) selectedBox = TRUE;
 		}
 
-		lpDDS_clanMark = 0;
+		clanMarkImage = 0;
 		szClanName = 0;
 		DWORD	dwClanMgrBit;
 
@@ -379,12 +374,12 @@ int DrawGameState()
 		{
 			if ( lpCharMsgSort[cnt]==lpCurPlayer  )
 			{
-				lpDDS_clanMark =  cldata.hClanMark16;
+				clanMarkImage =  cldata.hClanMark16;
 				szClanName	   =  cldata.name;
 			}
 			else if ( lpCharMsgSort[cnt]->ClanInfoNum>=0 )
 			{
-				lpDDS_clanMark = ClanInfo[lpCharMsgSort[cnt]->ClanInfoNum].hClanMark;
+				clanMarkImage = ClanInfo[lpCharMsgSort[cnt]->ClanInfoNum].hClanMark;
 				szClanName = ClanInfo[lpCharMsgSort[cnt]->ClanInfoNum].ClanInfoHeader.ClanName;
 			}
 		}
@@ -402,14 +397,14 @@ int DrawGameState()
 			if ( lpCharMsgSort[cnt]->szChatMessage[0] )
 			{
 				DrawCharacterMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
-					lpCharMsgSort[cnt]->szChatMessage ,30 , lpDDS_clanMark, szClanName ,dwColor , selectedBox );
+					lpCharMsgSort[cnt]->szChatMessage ,30 , clanMarkImage, szClanName ,dwColor , selectedBox );
 			}
 			else
 			{
 				if ( lpCharMsgSort[cnt]->szTradeMessage[0] ) 
 				{
 					DrawCharacterShopByeMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
-						lpCharMsgSort[cnt]->szTradeMessage ,30 , lpDDS_clanMark, dwColor , selectedBox );
+						lpCharMsgSort[cnt]->szTradeMessage ,30 , clanMarkImage, dwColor , selectedBox );
 				}
 			}
 		}
@@ -438,13 +433,13 @@ int DrawGameState()
 						wsprintf( strBuff , "[%s]" , szClanName );
 
 					DrawTwoLineMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
-						strBuff , lpCharMsgSort[cnt]->smCharInfo.szName , RGB(150, 255, 200) ,dwColor ,lpDDS_clanMark , selectedBox , dwClanMgrBit );
+						strBuff , lpCharMsgSort[cnt]->smCharInfo.szName , RGB(150, 255, 200) ,dwColor ,clanMarkImage , selectedBox , dwClanMgrBit );
 				}
 				else
 				{
 					szBoxMsg = lpCharMsgSort[cnt]->smCharInfo.szName;
 					DrawCharacterMessage( lpCharMsgSort[cnt]->RendPoint.x, lpCharMsgSort[cnt]->RendRect2D.top+y,
-						szBoxMsg ,30 , lpDDS_clanMark, szClanName ,dwColor , selectedBox , dwClanMgrBit );
+						szBoxMsg ,30 , clanMarkImage, szClanName ,dwColor , selectedBox , dwClanMgrBit );
 				}
 			}
 		}
@@ -553,7 +548,7 @@ int DrawGameState()
 	if ( BellatraEffectInitFlag )		//Bellatra Effect
 		DrawBellatraFontEffect();
 
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 
 	SelectObject( hdc , hFont );
 
@@ -763,7 +758,7 @@ int DrawGameState()
 	}
 #endif
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 	if ( DisconnectFlag )
 	{

@@ -57,7 +57,19 @@ int main(int argc, char** argv)
         OpenGLUiRenderer ui;
         OpenGLProjectedPrimitiveRenderer projected;
         Require(stage.Initialize(&backend), "world/skinning/shadow shader initialization failed");
+        GLuint bindingProbe = 0;
+        glGenFramebuffers(1, &bindingProbe);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, bindingProbe);
+        glActiveTexture(GL_TEXTURE3);
         Require(shadow.Initialize(64), "shadow target initialization failed");
+        GLint restoredDraw = 0, restoredTextureUnit = 0;
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &restoredDraw);
+        glGetIntegerv(GL_ACTIVE_TEXTURE, &restoredTextureUnit);
+        Require(restoredDraw == static_cast<GLint>(bindingProbe) && restoredTextureUnit == GL_TEXTURE3,
+            "on-demand shadow allocation changed active-frame bindings");
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        glDeleteFramebuffers(1, &bindingProbe);
+        glActiveTexture(GL_TEXTURE0);
         Require(filter.Initialize(&backend), "post shader initialization failed");
         Require(ui.Initialize(&backend), "UI shader initialization failed");
         Require(projected.Initialize(&backend), "projected shader initialization failed");

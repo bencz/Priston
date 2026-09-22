@@ -135,12 +135,12 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	const int messageSize = lstrlen(message);
 	HDC measureDC = 0;
 	SIZE textExtent = {};
-	if (SUCCEEDED(renderDevice.backSurface->GetDC(&measureDC)) && measureDC)
+	if (SUCCEEDED(renderDevice.GetUiTextDC(&measureDC)) && measureDC)
 	{
 		HFONT previous = hFont ? (HFONT)SelectObject(measureDC, hFont) : 0;
 		GetTextExtentPoint32(measureDC, message, messageSize, &textExtent);
 		if (previous) SelectObject(measureDC, previous);
-		renderDevice.backSurface->ReleaseDC(measureDC);
+		renderDevice.ReleaseUiTextDC(measureDC);
 	}
 	if (textExtent.cx <= 0)
 		textExtent.cx = messageSize * 7;
@@ -205,7 +205,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 
 	HDC hdc;
 	HFONT oldFont = 0;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 
 	if ( hFont != NULL )
 		oldFont = ( HFONT )SelectObject( hdc, hFont );
@@ -221,7 +221,7 @@ void HoMessage::DrawMessageBox( int x, int y, char *message, int boxAttrib, int 
 	if ( oldFont )
 		SelectObject( hdc, oldFont );
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 	PosX = x;
 	PosY = y;
@@ -285,8 +285,8 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	GameSurfacePixels	ddTemp;
-	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
+	UiImagePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( UiImagePixels ) );
 
 
 
@@ -354,7 +354,7 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 				}
 
 
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
@@ -417,8 +417,8 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	GameSurfacePixels	ddTemp;
-	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
+	UiImagePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( UiImagePixels ) );
 
 
 
@@ -486,7 +486,7 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 				}
 
 
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex)) ) )
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4) ) )
 				{
 					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
@@ -548,8 +548,8 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	GameSurfacePixels	ddTemp;
-	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
+	UiImagePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( UiImagePixels ) );
 
 
 
@@ -617,7 +617,7 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 				}
 
 
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex)) ) )
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4) ) )
 				{
 					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
@@ -702,8 +702,8 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 		tlVertex[ cnt ].sz = 0;
 	}
 
-	GameSurfacePixels	ddTemp;
-	memset( &ddTemp, 0, sizeof( GameSurfacePixels ) );
+	UiImagePixels	ddTemp;
+	memset( &ddTemp, 0, sizeof( UiImagePixels ) );
 
 
 
@@ -771,7 +771,7 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 				}
 
 
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex)) ) )
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4) ) )
 				{
 					OutputDebugString( "SubmitVertices Error" );
 					return FALSE;
@@ -811,7 +811,7 @@ void HoMessage::DrawClanName( int x, int y, char *clanName )
 	renderDevice.EndScene();
 
 	HDC hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( sinFont != NULL )
 		SelectObject( hdc, sinFont );
 
@@ -822,10 +822,10 @@ void HoMessage::DrawClanName( int x, int y, char *clanName )
 	SetTextColor( hdc, RGB( 230, 255, 160 ) );
 	dsTextLineOut( hdc, x + 15, y + 2, clanName, lstrlen( clanName ) );
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
-void HoMessage::DrawClanMark( GameSurfaceHandle clanMark, char *clanName, int x, int y, BOOL frameFlag )
+void HoMessage::DrawClanMark( UiImageHandle clanMark, char *clanName, int x, int y, BOOL frameFlag )
 {
 	if ( clanMark == NULL )
 		return;
@@ -855,13 +855,13 @@ void HoMessage::DrawClanMark( GameSurfaceHandle clanMark, char *clanName, int x,
 	surRect.right = 16;
 	surRect.bottom = 16;
 
-	renderDevice.CopySurfaceAt(renderDevice.backSurface, x + 4, y + 4, clanMark, &surRect, false);
+	renderDevice.DrawImageAt(x + 4, y + 4, clanMark, &surRect, false);
 
 	if ( clanName != NULL )
 		DrawClanName( x, y, clanName ); //클랜 백그라운드가 세로가 32이기 땜시로..
 }
 
-void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2, DWORD color1, DWORD color2, GameSurfaceHandle clanMark, BOOL selected, int bellaMarkIndex )
+void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2, DWORD color1, DWORD color2, UiImageHandle clanMark, BOOL selected, int bellaMarkIndex )
 {
 
 	char MessageOne[ 64 ];
@@ -899,7 +899,7 @@ void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2
 		DrawBellaIcon( x + 3 * messageWidth - 6, y - 30, bellaMarkIndex );
 
 	HDC hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -925,7 +925,7 @@ void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2
 	if ( messageTempLen2 > 0 )
 		dsTextLineOut( hdc, x + 9 + messageWidth * 6 / 2 - messageTempLen2 * 6 / 2, y + 5 + 2 + 16, MessageTwo, messageTempLen2 );
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 
 	if ( clanMark != NULL )
@@ -1118,7 +1118,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 	if (!teststr)
 		return 0;
 	HDC layoutDC;
-	renderDevice.backSurface->GetDC(&layoutDC);
+	renderDevice.GetUiTextDC(&layoutDC);
 	HGDIOBJ oldFont = hFont ? SelectObject(layoutDC, hFont) : nullptr;
 	const std::string content = clanm ? std::string("    ") + teststr : std::string(teststr);
 	const auto measure = [layoutDC](const char* value, int length) {
@@ -1137,7 +1137,7 @@ int HoMessage::textarrange( char *teststr, bool clanm )
 	}
 	if (oldFont)
 		SelectObject(layoutDC, oldFont);
-	renderDevice.backSurface->ReleaseDC(layoutDC);
+	renderDevice.ReleaseUiTextDC(layoutDC);
 	return static_cast<int>(lines.size());
 #endif
 	int		len = 0;
@@ -1253,7 +1253,7 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 	DrawClanMessageFrame( x, y, messageWidth, messageHeight );
 
 	HDC hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 
 		SelectObject( hdc, hFont );
@@ -1350,10 +1350,10 @@ void HoMessage::DrawClanMessage( int x, int y, char *message, int lineSize, DWOR
 	else
 		dsTextLineOut( hdc, x + 11, y + 13, message, lstrlen( message ) );
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 }
-void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
+void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize, UiImageHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
 {
 	bool CharNameFlag = false; //캐릭터 이름이 있는지..
 	bool MessageFlag = false; //메시지가 있는지..
@@ -1527,7 +1527,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 
 #ifdef	_LANGUAGE_VEITNAM				
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1542,11 +1542,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_THAI
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1561,11 +1561,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_BRAZIL
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1580,11 +1580,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_ARGENTINA
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1599,11 +1599,11 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1618,12 +1618,12 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 	//중국
 #ifdef	_LANGUAGE_CHINESE
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1638,7 +1638,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 
 	if ( MessageFlag || CharNameFlag )
@@ -1774,7 +1774,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 #endif
 #endif
 #endif
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -1970,10 +1970,10 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 	}
 
 	//TextReleaseDC();
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
-void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, DWORD color1, BOOL selected )
+void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, UiImageHandle clanMark, DWORD color1, BOOL selected )
 {
 	bool CharNameFlag = false; //캐릭터 이름이 있는지..
 	bool MessageFlag = false; //메시지가 있는지..
@@ -2146,7 +2146,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 
 #ifdef	_LANGUAGE_VEITNAM				
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2161,11 +2161,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_THAI
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2180,11 +2180,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_BRAZIL
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2199,11 +2199,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_ARGENTINA
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2218,12 +2218,12 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 	//중국
 #ifdef	_LANGUAGE_CHINESE
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2238,11 +2238,11 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2257,7 +2257,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 
 	if ( MessageFlag || CharNameFlag )
@@ -2375,7 +2375,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 #endif
 #endif
 
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -2563,7 +2563,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 	}
 
 	//TextReleaseDC();
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
 //해외
@@ -2993,7 +2993,7 @@ void HoMessage::DrawShopSellMessageFrame( int x, int y, int messageWidth, int me
 	renderDevice.EndScene();
 }
 
-void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, DWORD color1, BOOL selected )
+void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, UiImageHandle clanMark, DWORD color1, BOOL selected )
 {
 	bool CharNameFlag = false; //캐릭터 이름이 있는지..
 	bool MessageFlag = false; //메시지가 있는지..
@@ -3166,7 +3166,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 
 #ifdef	_LANGUAGE_VEITNAM				
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3181,11 +3181,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_THAI
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3200,11 +3200,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_BRAZIL
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3219,11 +3219,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef _LANGUAGE_ARGENTINA
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3238,12 +3238,12 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 	//중국
 #ifdef _LANGUAGE_CHINESE
 	HDC hdc;
-	backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if(hFont != NULL)
 		SelectObject( hdc , hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3258,11 +3258,11 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 		if(textsize.x<sizecheck.cx) textsize.x = sizecheck.cx;
 		if(textsize.y<sizecheck.cy) textsize.y = sizecheck.cy;
 	}
-	backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 #ifdef	_LANGUAGE_ENGLISH
 	HDC hdc;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3277,7 +3277,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 		if ( textsize.x < sizecheck.cx ) textsize.x = sizecheck.cx;
 		if ( textsize.y < sizecheck.cy ) textsize.y = sizecheck.cy;
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #endif
 
 	if ( MessageFlag || CharNameFlag )
@@ -3394,7 +3394,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 #endif
 #endif
 
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	if ( hFont != NULL )
 		SelectObject( hdc, hFont );
 	SetBkMode( hdc, TRANSPARENT );
@@ -3582,7 +3582,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, G
 	}
 
 	//TextReleaseDC();
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
 void HoMessage::DrawShopByeMessageFrame( int x, int y, int messageWidth, int messageHeight, bool tailFlag, BOOL selected )
@@ -3746,7 +3746,7 @@ void HoMessage::Draw( int x, int y, char *message, int lineSize, int addLine, in
 		lines.emplace_back();
 
 	HDC hdc = NULL;
-	if ( FAILED( renderDevice.backSurface->GetDC( &hdc ) ) || !hdc )
+	if ( FAILED( renderDevice.GetUiTextDC( &hdc ) ) || !hdc )
 		return;
 
 	HFONT oldFont = NULL;
@@ -3785,7 +3785,7 @@ void HoMessage::Draw( int x, int y, char *message, int lineSize, int addLine, in
 		{
 			if ( oldFont )
 				SelectObject( hdc, oldFont );
-			renderDevice.backSurface->ReleaseDC( hdc );
+			renderDevice.ReleaseUiTextDC( hdc );
 			return;
 		}
 		x = std::clamp( x, 0, renderDevice.GetScreenWidth() - totalWidth );
@@ -3839,31 +3839,31 @@ void HoMessage::Draw( int x, int y, char *message, int lineSize, int addLine, in
 
 	if ( oldFont )
 		SelectObject( hdc, oldFont );
-	renderDevice.backSurface->ReleaseDC( hdc );
+	renderDevice.ReleaseUiTextDC( hdc );
 
 	TextStartPosY = y;
 	Width = totalWidth;
 }
 
-int DrawCharacterShopSellMessage( int x, int y, char*message, int lineSize, GameSurfaceHandle clanMark, DWORD charColor, BOOL selected )
+int DrawCharacterShopSellMessage( int x, int y, char*message, int lineSize, UiImageHandle clanMark, DWORD charColor, BOOL selected )
 {
 	ChatMessage.DrawShopSellMessage( x, y, message, lineSize, clanMark, charColor, selected );
 	return TRUE;
 }
 
-int DrawCharacterShopByeMessage( int x, int y, char*message, int lineSize, GameSurfaceHandle clanMark, DWORD charColor, BOOL selected )
+int DrawCharacterShopByeMessage( int x, int y, char*message, int lineSize, UiImageHandle clanMark, DWORD charColor, BOOL selected )
 {
 	ChatMessage.DrawShopByeMessage( x, y, message, lineSize, clanMark, charColor, selected );
 	return TRUE;
 }
 
-int DrawCharacterMessage( int x, int y, char *message, int lineSize, GameSurfaceHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
+int DrawCharacterMessage( int x, int y, char *message, int lineSize, UiImageHandle clanMark, char *clanName, DWORD color1, BOOL selected, int bellaMarkIndex )
 {
 	ChatMessage.DrawCharacterMessage( x, y, message, lineSize, clanMark, clanName, color1, selected, bellaMarkIndex );
 	return TRUE;
 }
 
-int DrawTwoLineMessage( int x, int y, char *messageOne, char *messageTwo, DWORD color1, DWORD color2, GameSurfaceHandle clanMark, BOOL selected, int bellaMarkIndex )
+int DrawTwoLineMessage( int x, int y, char *messageOne, char *messageTwo, DWORD color1, DWORD color2, UiImageHandle clanMark, BOOL selected, int bellaMarkIndex )
 {
 	ChatMessage.DrawTwoLineMessage( x, y, messageOne, messageTwo, color1, color2, clanMark, selected, bellaMarkIndex );
 	return TRUE;
@@ -3888,7 +3888,7 @@ int DrawMessage( int x, int y, char *message, int lineSize, int boxAttrib )
 
 BOOL TextGetDC( )
 {
-	renderDevice.backSurface->GetDC(&ChatMessage.TextDC);
+	renderDevice.GetUiTextDC(&ChatMessage.TextDC);
 #ifndef dsTextLineOut_ENGLISH	
 	SetBkMode( ChatMessage.TextDC, TRANSPARENT );
 #endif
@@ -3902,7 +3902,7 @@ BOOL TextReleaseDC( )
 #ifndef dsTextLineOut_ENGLISH
 	if ( ChatMessage.OldFont )
 		SelectObject( ChatMessage.TextDC, ChatMessage.OldFont );
-	renderDevice.backSurface->ReleaseDC(ChatMessage.TextDC);
+	renderDevice.ReleaseUiTextDC(ChatMessage.TextDC);
 #endif
 	return TRUE;
 }
@@ -3922,7 +3922,7 @@ BOOL TextSelectObject( HFONT font )
 
 	if(ChatMessage.OldFont)
 		SelectObject( ChatMessage.TextDC, ChatMessage.OldFont);
-	backSurface->ReleaseDC(ChatMessage.TextDC);
+	renderDevice.ReleaseUiTextDC(ChatMessage.TextDC);
 
 	//TextReleaseDC();
 #endif

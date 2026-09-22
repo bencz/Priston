@@ -39,7 +39,8 @@ bool BuildMipPath(const char *basePath, int level, std::string *out)
 
 void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha)
 {
-    if (!color || color->width != alpha.width || color->height != alpha.height)
+    if (!color || !HasCompleteRgbaPixels(*color) || !HasCompleteRgbaPixels(alpha) ||
+        color->width != alpha.width || color->height != alpha.height)
         return;
     color->hasAlpha = true;
     size_t pixelCount = (size_t)color->width * (size_t)color->height;

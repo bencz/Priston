@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "NativeTestWindow.h"
 
 #include <algorithm>
 #include <array>
@@ -49,7 +50,7 @@ namespace
 	void Run(SDL_Window *window)
 	{
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(window, 64, 64, false), "renderer initialization failed");
+		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "renderer initialization failed");
 		const auto mesh = MakeScene();
 		ModernStageResources resource;
 		Require(renderer.UploadStageResources(resource, mesh), "receiver scene upload failed");

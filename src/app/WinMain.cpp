@@ -166,7 +166,7 @@ int	CameraInvRot = 0;					//카메라 회전 방향
 int	CameraSight = 0;					//카메라 시야 조절
 
 
-GameSurfaceHandle lpDDSMenu;
+UiImageHandle menuImage;
 
 int DisplayDebug = 0;
 int DispInterface = TRUE;			//인터페이스 그리기
@@ -1279,7 +1279,7 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 								}
 							}
 
-							if( IsCreateNewRenderTarget() )
+							if( PostEffectsEnabled() )
 							{
 								if( stricmp( szBuff, "/정상모드") == 0 )
 									SetFilterEffect( FILTER_EFFECT_NULL, 0 );
@@ -2227,7 +2227,7 @@ void PlayMain()
 			any=ANGLE_45;
 		PlayCameraMode = cInterFace.sInterFlags.CameraAutoFlag;
 
-		if( !dwM_BlurTime && IsCreateNewRenderTarget() ) 
+		if( !dwM_BlurTime && PostEffectsEnabled() )
 		{
 			dwM_BlurTime=dwPlayTime+600;
 			SetFilterEffect( FILTER_EFFECT_SET_MOTION_BLUR, 80 );
@@ -2948,7 +2948,7 @@ int InitD3D(HWND hWnd)
 		MipMapModeCreate = NOSQUARE_MODE;
 	smRender.m_FogIsRend = TRUE;
 
-	GameSurfaceHandle LogoImage = LoadImageSurface("Image\\Logo.bmp");
+	UiImageHandle LogoImage = LoadUiImage("Image\\Logo.bmp");
 
 	if (LogoImage) LogoImage->SetColorKey();
 
@@ -3047,10 +3047,10 @@ int GameInit()
 
 
 #ifdef _SINBARAM
-	lpDDSMenu = 0;
+	menuImage = 0;
 	sinInit();
 #else
-	lpDDSMenu =  LoadImageSurface( smConfig.szFile_Menu );
+	menuImage =  LoadUiImage( smConfig.szFile_Menu );
 #endif
 
 	//######################################################################################
@@ -3148,7 +3148,7 @@ int GameClose()
 {
 
 
-	if ( lpDDSMenu ) lpDDSMenu->Release();
+	if ( menuImage ) menuImage->Release();
 
 	//메모리 첵크 종료
 	//CloseKeepMem();
@@ -3221,7 +3221,7 @@ int SetGameMode( int mode )
 
 		// Check running processes.
 
-		if (IsCreateNewRenderTarget())
+		if (PostEffectsEnabled())
 			SetFilterEffect(FILTER_EFFECT_SET_BRIGHT_CONTRAST, 180);
 
 		dwM_BlurTime = 0;
@@ -3229,7 +3229,7 @@ int SetGameMode( int mode )
 		break;
 
 	case 2:
-		if( IsCreateNewRenderTarget() )
+		if( PostEffectsEnabled() )
 			SetFilterEffect( FILTER_EFFECT_SET_BRIGHT_CONTRAST, 160 );
 
 
@@ -3274,21 +3274,21 @@ int RestoreAll()
 	HDC hdc;
 
     // Back Surface Clear
-	renderDevice.primarySurface->FillRectangle(nullptr, 0);
+	renderDevice.FillUiRectangle(nullptr, 0);
 
 	VramTotal = 0;
 	
-	renderDevice.primarySurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetTextColor( hdc, RGB(255, 255, 255) );
 	SetBkMode( hdc, TRANSPARENT );
 	dsTextLineOut( hdc , 16,WinSizeY-32, szRestore , lstrlen( szRestore ) );
-	renderDevice.primarySurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 
 	RestoreTextures();
-	if ( lpDDSMenu ) 
+	if ( menuImage )
 	{
-		lpDDSMenu->Release();
-		lpDDSMenu =  LoadImageSurface( smConfig.szFile_Menu );
+		menuImage->Release();
+		menuImage =  LoadUiImage( smConfig.szFile_Menu );
 	}
 
 	sinReload();

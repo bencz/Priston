@@ -104,10 +104,8 @@ void CheckD3D11(const unsigned char* pixels)
 }
 #endif
 
-void DrawLabel(GameSurface& surface, COLORREF color, bool drawText, int x = 8, int y = 8)
+void PaintLabel(HDC dc, COLORREF color, bool drawText, int x, int y)
 {
-    HDC dc = nullptr;
-    Require(surface.GetDC(&dc) == S_OK, "GetDC failed");
     HFONT font = CreateFontA(16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
         ANTIALIASED_QUALITY, DEFAULT_PITCH, "Comic Sans MS");
@@ -125,14 +123,31 @@ void DrawLabel(GameSurface& surface, COLORREF color, bool drawText, int x = 8, i
         Require(TextOutA(dc, x, y, text, static_cast<int>(std::strlen(text))) != FALSE, "TextOut failed");
     SelectObject(dc, oldFont);
     DeleteObject(font);
+}
+
+template<class Canvas>
+void DrawLabel(Canvas& surface, COLORREF color, bool drawText, int x = 8, int y = 8)
+{
+    HDC dc = nullptr;
+    Require(surface.GetDC(&dc) == S_OK, "GetDC failed");
+    PaintLabel(dc, color, drawText, x, y);
     Require(surface.ReleaseDC(dc) == S_OK, "ReleaseDC failed");
 }
 
-void CheckText(COLORREF color, bool drawText, GameSurface::Kind kind)
+void DrawScreenLabel(COLORREF color, bool drawText, int x = 8, int y = 8)
 {
-    GameSurface surface(kind, width, height);
+    HDC dc = nullptr;
+    Require(renderDevice.GetUiTextDC(&dc) == S_OK, "screen DC failed");
+    PaintLabel(dc, color, drawText, x, y);
+    Require(renderDevice.ReleaseUiTextDC(dc) == S_OK, "screen upload failed");
+}
+
+template<class Canvas>
+void CheckText(COLORREF color, bool drawText)
+{
+    Canvas surface(width, height);
     DrawLabel(surface, color, drawText);
-    GameSurfacePixels desc{};
+    UiImagePixels desc{};
     Require(surface.ReadPixels(&desc) == S_OK, "surface read failed");
     const auto* pixels = static_cast<const unsigned char*>(desc.pixels);
     int covered = 0;
@@ -152,17 +167,17 @@ void CheckText(COLORREF color, bool drawText, GameSurface::Kind kind)
 
 void CheckSurfaceLifetime()
 {
-    GameSurface screen(GameSurface::Kind::BackBuffer, width, height);
+    UiTextCanvas screen(width, height);
     DrawLabel(screen, RGB(255, 255, 255), false);
     HDC dc = nullptr;
     Require(screen.GetDC(&dc) == S_OK && screen.ReleaseDC(dc) == S_OK, "empty screen DC failed");
-    GameSurfacePixels desc{};
+    UiImagePixels desc{};
     Require(screen.ReadPixels(&desc) == S_OK, "screen read failed");
     const auto* pixels = static_cast<const unsigned char*>(desc.pixels);
     for(int i = 0; i < width * height; ++i)
         Require(pixels[i * 4 + 3] == 0, "old screen text left a trail");
 
-    GameSurface dynamic(GameSurface::Kind::Dynamic, width, height);
+    UiImage dynamic(width, height);
     Require(dynamic.ReadPixels(&desc) == S_OK, "dynamic read failed");
     auto* writable = static_cast<unsigned char*>(desc.pixels);
     writable[0] = 23; writable[1] = 47; writable[2] = 89; writable[3] = 128;
@@ -178,12 +193,12 @@ void CheckScreenDamage()
     // partly clipped glyphs and two DCs drawing at different positions.
     for(const POINT position : {POINT{-9, -3}, POINT{width - 25, height - 10}, POINT{60, 25}})
     {
-        GameSurface screen(GameSurface::Kind::BackBuffer, width, height);
-        GameSurface reference(GameSurface::Kind::Dynamic, width, height);
+        UiTextCanvas screen(width, height);
+        UiImage reference(width, height);
         DrawLabel(screen, RGB(255, 0, 0), false);
         DrawLabel(screen, RGB(0, 0, 0), false, position.x, position.y);
         DrawLabel(reference, RGB(0, 0, 0), false, position.x, position.y);
-        GameSurfacePixels actual{}, expected{};
+        UiImagePixels actual{}, expected{};
         Require(screen.ReadPixels(&actual) == S_OK && reference.ReadPixels(&expected) == S_OK,
             "damage comparison read failed");
         Require(std::memcmp(actual.pixels, expected.pixels, width * height * 4) == 0,
@@ -217,12 +232,11 @@ void CheckUploadPath(bool benchmark)
         for(int frame = 0; frame < 3; ++frame)
         {
             renderDevice.BeginScene();
-            auto& screen = *renderDevice.backSurface;
-            DrawLabel(screen, RGB(255,0,0), false);
-            DrawLabel(screen, RGB(0,0,0), false, width - 25, height - 10);
-            DrawLabel(screen, RGB(255,255,255), true, -9,-3);
+            DrawScreenLabel(RGB(255,0,0), false);
+            DrawScreenLabel(RGB(0,0,0), false, width - 25, height - 10);
+            DrawScreenLabel(RGB(255,255,255), true, -9,-3);
             HDC dc = nullptr;
-            Require(screen.GetDC(&dc) == S_OK && screen.ReleaseDC(dc) == S_OK, "empty upload DC failed");
+            Require(renderDevice.GetUiTextDC(&dc) == S_OK && renderDevice.ReleaseUiTextDC(dc) == S_OK, "empty upload DC failed");
             Require(renderDevice.Flip(), "GDI upload frame failed");
         }
     }
@@ -239,7 +253,7 @@ void CheckUploadPath(bool benchmark)
             countAllocations = true;
             const auto start = std::chrono::steady_clock::now();
             for(int label = 0; label < labels; ++label)
-                DrawLabel(*renderDevice.backSurface, RGB(255,255,255), false);
+                DrawScreenLabel(RGB(255,255,255), false);
             elapsed += std::chrono::duration<double,std::milli>(
                 std::chrono::steady_clock::now() - start).count();
             countAllocations = false;
@@ -264,7 +278,7 @@ int main(int argc, char** argv)
         }
         if(argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
         {
-            GameSurface screen(GameSurface::Kind::BackBuffer, 1920, 1009);
+            UiTextCanvas screen(1920, 1009);
             for(int sample = 0; sample < 6; ++sample)
             {
                 const auto start = std::chrono::steady_clock::now();
@@ -279,11 +293,10 @@ int main(int argc, char** argv)
         }
         for(bool drawText : {false, true})
         {
-            for(auto kind : {GameSurface::Kind::Dynamic, GameSurface::Kind::BackBuffer})
+            for(auto color : {RGB(255,255,255), RGB(220,60,30), RGB(0,0,0)})
             {
-                CheckText(RGB(255, 255, 255), drawText, kind);
-                CheckText(RGB(220, 60, 30), drawText, kind);
-                CheckText(RGB(0, 0, 0), drawText, kind);
+                CheckText<UiImage>(color, drawText);
+                CheckText<UiTextCanvas>(color, drawText);
             }
         }
         CheckSurfaceLifetime();

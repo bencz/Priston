@@ -45,7 +45,7 @@ namespace Render
 
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
-			DWORD renderTime, bool depthWriteEnabled, bool backdrop)
+			DWORD renderTime, bool depthWriteEnabled, bool backdrop, const ActorMaterialOverlay& overlay)
 	{
 		++actorSubmissions_;
 		Profiling::CpuDurationScope captureTime(frameMetrics_.Enabled() ? &actorCaptureMs_ : nullptr);
@@ -55,9 +55,12 @@ namespace Render
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants, !backdrop);
 		PopulatePointShadowConstants(&drawConstants, !backdrop);
 		if(!backdrop) CollectPointShadowLights(frameLights, constants);
+		const auto overlayTexture = overlay.texture
+			? textureCache_.LoadLinear(backend_.Device(), backend_.Context(), overlay.texture)
+			: ModernTextureHandle{};
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop,
-			pointShadowFrameActive_ && !backdrop);
+			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,

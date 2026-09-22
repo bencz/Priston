@@ -47,7 +47,8 @@ namespace Render
 
 		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
-			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false);
+			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false,
+			const ActorMaterialOverlay& overlay = {});
 
 		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame);
 		void SetEnvironmentLightingFrame(const EnvironmentLightingFrame *frame)
@@ -60,6 +61,14 @@ namespace Render
 			const float worldAnchor[3], DWORD renderTime, float alphaRef);
 
 		bool DirectionalShadowsReady() const;
+		// Allocated texel count, not driver VRAM: depth formats/padding differ.
+		std::uint64_t ShadowTargetTexels() const
+		{
+			const auto directional = static_cast<std::uint64_t>(shadowMap_.Resolution());
+			const auto point = static_cast<std::uint64_t>(pointShadowMap_.Resolution());
+			return directional * directional * kDirectionalShadowCascadeCount +
+				point * point * kPointShadowLightCount * kPointShadowFaceCount;
+		}
 
 		bool DirectionalShadowsActive() const
 		{
@@ -92,7 +101,8 @@ namespace Render
 			smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection,
 			float renderScale, DWORD renderTime);
 
-		void EndFrame(int width, int height);
+		bool EndFrame(int width, int height);
+		bool RenderingFailed() const { return renderingFailed_; }
 
 		// Ends world/caster collection. With an unexecuted scene, update shadows
 		// before color replay; otherwise retain the previous-map path for this frame.
@@ -125,7 +135,7 @@ namespace Render
 		// between two UI passes, as happens for character and NPC portraits.
 		void FlushUi(int width, int height);
 
-		// D3D7 XYZRHW geometry belongs to the active scene whenever depth testing is
+		// CPU-projected geometry belongs to the active scene whenever depth testing is
 		// enabled. Drawing it here retains the scene depth buffer; deferring it with
 		// the HUD would composite particles after post-processing and discard z.
 		void DrawScreenTriangles(int textureId, const UiSpriteVertex* vertices, std::size_t count,
@@ -201,10 +211,13 @@ namespace Render
 		RenderDiagnosticsWindow diagnostics_;
 		std::chrono::steady_clock::time_point diagnosticsPresentEnd_{};
 		ModernRenderBackend backend_;
+		bool renderingFailed_ = false;
 		ModernFilterEffect filterEffect_;
 		ModernStageRenderer stageRenderer_;
 		ModernShadowMap shadowMap_;
 		ModernShadowMap pointShadowMap_;
+		bool directionalShadowAllocationAttempted_ = false;
+		bool pointShadowAllocationAttempted_ = false;
 		FramePointLights pointShadowCandidates_{};
 		PointShadowCache pointShadowCache_;
 		std::chrono::steady_clock::time_point pointShadowUpdateTime_{};

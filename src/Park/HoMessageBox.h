@@ -55,10 +55,10 @@ public:
 	int Init();
 	
 	//message1과 message2가 아래,위로 그려지는 메시지창
-	void DrawTwoLineMessage(int x, int y, char *message1, char *message2, DWORD color1 = RGB(0,0,0), DWORD color2 = RGB(0,0,0), GameSurfaceHandle clanMark = NULL, BOOL selected = FALSE, int bellaMarkIndex = -1);
+	void DrawTwoLineMessage(int x, int y, char *message1, char *message2, DWORD color1 = RGB(0,0,0), DWORD color2 = RGB(0,0,0), UiImageHandle clanMark = NULL, BOOL selected = FALSE, int bellaMarkIndex = -1);
 	
 	//일반적인 채팅 메시지 창(message에 들어오는 사람이름에서 :로 사람이름 구별해서 사람이름을 color1값으로 찍고 나머지 문자는 디폴트 색으로 칠한다.)
-	void DrawCharacterMessage(int x, int y, char *message, int lineSize = 30, GameSurfaceHandle clanMark = NULL, char *clanName = NULL, DWORD color1 = RGB(0,0,0), BOOL selected = FALSE, int bellaMarkIndex = -1);
+	void DrawCharacterMessage(int x, int y, char *message, int lineSize = 30, UiImageHandle clanMark = NULL, char *clanName = NULL, DWORD color1 = RGB(0,0,0), BOOL selected = FALSE, int bellaMarkIndex = -1);
 	//일반적인 채팅 메시지를 출력할 때 껍데기를 찍는다.
 	void DrawCharacterMessageFrame(int x, int y, int messageWidth, int messageHeight, bool tailFlag = false, BOOL selected = FALSE); 
 	//채팅 메시지에서 클랜 메시지가 있는 경우 클랜 메시지를 찍는 함수
@@ -66,7 +66,7 @@ public:
 	//클랜 메시지 메시지창 이미지
 	void DrawClanMessageFrame(int x, int y, int messageWidth, int messageHeight);
 	//클랜 마크
-	void DrawClanMark(GameSurfaceHandle clanMark, char *clanName, int x, int y, BOOL frameFlag = FALSE);
+	void DrawClanMark(UiImageHandle clanMark, char *clanName, int x, int y, BOOL frameFlag = FALSE);
 	//클랜 이름 
 	void DrawClanName(int x, int y, char *clanName);
 	//벨라 트라 마크 찍는 함수.
@@ -74,11 +74,11 @@ public:
 	
 
 	//개인 상점 살때 메시지
-	void DrawShopSellMessage(int x, int y, char *message, int lineSize = 30, GameSurfaceHandle clanMark = NULL,DWORD color1 = RGB(0,0,0), BOOL selected = FALSE);
+	void DrawShopSellMessage(int x, int y, char *message, int lineSize = 30, UiImageHandle clanMark = NULL,DWORD color1 = RGB(0,0,0), BOOL selected = FALSE);
 	void DrawShopSellMessageFrame(int x, int y, int messageWidth, int messageHeight, bool tailFlag = false, BOOL selected = FALSE);
 	
 	//개임 상점 팔때 메시지
-	void DrawShopByeMessage(int x, int y, char *message, int lineSize = 30, GameSurfaceHandle clanMark = NULL,DWORD color1 = RGB(0,0,0), BOOL selected = FALSE);
+	void DrawShopByeMessage(int x, int y, char *message, int lineSize = 30, UiImageHandle clanMark = NULL,DWORD color1 = RGB(0,0,0), BOOL selected = FALSE);
 	void DrawShopByeMessageFrame(int x, int y, int messageWidth,  int messageHeight, bool tailFlag = false, BOOL selected = FALSE);
 	
 	

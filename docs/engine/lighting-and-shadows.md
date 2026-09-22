@@ -72,7 +72,7 @@ cell boundaries; the selector's eight-light limit remains applicable.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1200-byte, 16-byte-register-aligned contract shared
+`StageShaderConstants` is a 1248-byte, 16-byte-register-aligned contract shared
 by C++, HLSL and GLSL std140. Matrices use the existing shared row-vector memory
 convention (HLSL row-major compilation; GLSL's matrix upload interpretation).
 Offsets are asserted in RenderMesh.h; changing a declaration in one backend
@@ -102,6 +102,9 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 1152 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
 | 1168 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w reserved zero |
 | 1184 | 16 | environmentToSun | xyz surface-to-sun direction; w reserved zero |
+| 1200 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
+| 1216 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
+| 1232 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; yzw reserved zero |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -165,6 +168,14 @@ cosine also applies in interiors; it is not gated by the outdoor sky palette.
 It does not affect untyped effects/player fill or vertex-local mode. Those retain
 the authored distance-only behavior. Object-only lights are not submitted for
 static stage receivers; their baked vertex contribution is left unchanged.
+The HLSL and GLSL local-light fragment functions evaluate receiver derivatives
+and geometric/smooth normal normalization only when the draw has an authored
+lamp mask or a nonzero atlas slot bound. The branch uses uniform constants,
+not per-fragment attenuation, so derivatives are defined for the whole quad.
+Distance-only, unshadowed effects need neither normal; attenuation, light
+selection, signed colors and the final clamp order remain identical. This
+eliminates unnecessary arithmetic in source; actual GPU benefit depends on
+compiler scheduling and must be measured with identical pixels and workloads.
 Eligible emitters apply their own shadow visibility before the local sum.
 Outdoors, directional
 visibility affects only the direct-sun part of base light, not the diffuse sky,
@@ -516,7 +527,13 @@ not a promise of a particular game-frame rate or shadows for every city light.
 
 ModernRenderSystem owns three map generations plus each cascade's snapping
 phase. SetDirectionalShadowFrame enables collection only for an enabled frame
-with strength >0.001 and allocated maps. Strength is clamped to [0,1]. Passing
+with strength >0.001 and allocated maps. The first such request attempts map
+allocation, with the resolution fallback below. Failure is retained until
+renderer shutdown/reinitialization, rather than retrying an expensive failed
+allocation every frame. Login/UI-only or disabled-shadow sessions do not allocate
+these maps. Once created, maps remain resident until shutdown; disabling a frame
+invalidates content but does not cause repeated allocate/free churn.
+Strength is clamped to [0,1]. Passing
 null ends collection without discarding pending work; disabling a frame resets
 pending/valid cascade state and snapping phases.
 
@@ -529,6 +546,13 @@ pending/valid cascade state and snapping phases.
 Units are floating world units. Maps request 3072² each with a 2048² allocation
 fallback. D3D11 uses R32_TYPELESS storage, D32_FLOAT DSVs and R32_FLOAT SRVs;
 OpenGL uses DEPTH_COMPONENT24. All three projections/maps update together.
+The sixteen-light local atlas is allocated independently, only after collection
+finds a visible eligible authored lamp, not merely when a focus is supplied.
+Disabled local shadows, vertex-local lighting, no lamps and effect-only lights
+therefore allocate no atlas. Allocation failure disables local collection until
+reinitialization; unshadowed local lighting remains available. OpenGL allocation
+preserves the current read/draw framebuffer and texture-unit bindings so first
+use during an active frame cannot redirect color submission.
 Focus-motion phase is retained in bounded fractional texels so stationary
 focus plus moving sunlight does not induce snapping jumps.
 

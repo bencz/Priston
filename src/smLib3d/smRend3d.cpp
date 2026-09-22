@@ -111,6 +111,12 @@ int CreateItem2PassTexture(void)
 static  int						 s_Item2PassTexFormState;
 static  smTEXTUREHANDLE			*s_lpItem2PassTexHandle;
 
+const smTEXTUREHANDLE* GetItemOverlayTexture(unsigned int* form)
+{
+	if(form) *form = static_cast<unsigned int>(s_Item2PassTexFormState);
+	return s_lpItem2PassTexHandle;
+}
+
 void SetItem2PassTexture( int TexHandleNum, int TexFormState )
 {
 	if( TexHandleNum < 0 || TexHandleNum >= MAX_ITEM2PASS_TEX || s_Item2PassTexHandleBuff[TexHandleNum] == NULL )
@@ -302,7 +308,7 @@ void DxProjectionWork( smRENDVERTEX *lpRendVer )
 //렌더링 클래스 
 smRENDER3D	smRender;
 
-float	RendBuff[64 * 16384];
+static std::vector<Priston::Render::ProjectedMeshVertex> projectedVertices;
 
 
 
@@ -3175,7 +3181,7 @@ smRENDVERTEX * smRENDER3D::AddRendVertex_ClipTexture( smRENDFACE *rendface , int
 }
 
 // D3D 렌더링을 위한 버퍼값 설정
-int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
+int smRENDER3D::BuildProjectedVertices(std::vector<Priston::Render::ProjectedMeshVertex>& RenderBuff, int matrial, int TexClip)
 {
 	smRENDFACE *rendface;
 	smRENDVERTEX *rv;
@@ -3203,6 +3209,8 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 		mcnt = RendMatrial[ matrial ].MatrialCounter;
 	}
 
+	if(mcnt < 0 || mcnt > (m_GameFieldView ? 40000 : RENDER_FACE_MAX)) return 0;
+	RenderBuff.resize(static_cast<std::size_t>(mcnt) * 3);
 	rendcnt = 0;
 
 	for ( cnt=0; cnt<mcnt; cnt++ )
@@ -3212,11 +3220,13 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 			for( vcnt=0;vcnt<3;vcnt++ )
 			{
 				rv = rendface->lpRendVertex[vcnt];
+				auto& vertex = RenderBuff[rendcnt];
+				vertex = {};
 
-				*(RenderBuff++) = (float)rv->xy[0];
-				*(RenderBuff++) = (float)rv->xy[1];
-				*(RenderBuff++) = (float)rv->zb;
-				*(RenderBuff++) = (float)rv->rhw;
+				vertex.sx = (float)rv->xy[0];
+				vertex.sy = (float)rv->xy[1];
+				vertex.sz = (float)rv->zb;
+				vertex.rhw = (float)rv->rhw;
 
 				if ( RendAlphaFlag && rv->tz>(ccDistZMin<<FLOATNS) ) 
 				{
@@ -3225,13 +3235,13 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 					dwSpecular[3] = dwSpecular[3]/2 + dwSpecular[3]/3;
 					dwColor[3] = dwColor[3]/2 + dwColor[3]/3;
 
-					*((DWORD *)(RenderBuff++)) = *((DWORD *)dwColor) ;
-					*((DWORD *)(RenderBuff++)) = *((DWORD *)dwSpecular) ;
+					vertex.color = *((DWORD *)dwColor) ;
+					vertex.specular = *((DWORD *)dwSpecular) ;
 				}
 				else 
 				{
-					*((DWORD *)(RenderBuff++)) = *((DWORD *)rv->bCol) ;
-					*((DWORD *)(RenderBuff++)) = *((DWORD *)rv->bSpe) ;
+					vertex.color = *((DWORD *)rv->bCol) ;
+					vertex.specular = *((DWORD *)rv->bSpe) ;
 				}
 
 				tl = rendface->lpTexLink;
@@ -3262,8 +3272,8 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 							fz -= 0.5;
 							fy -= 0.5;
 
-							*(RenderBuff++) = (float)fz;
-							*(RenderBuff++) = (float)fy;
+							vertex.uv[tcnt][0] = (float)fz;
+							vertex.uv[tcnt][1] = (float)fy;
 							break;
 							*/
 						case smTEXSTATE_FS_FORMY:
@@ -3271,23 +3281,23 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 
 						case smTEXSTATE_FS_NONE:
 							//변형 없음
-							*(RenderBuff++) = (float)tl->u[vcnt];
-							*(RenderBuff++) = (float)tl->v[vcnt];
+							vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+							vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 							break;
 
 						case smTEXSTATE_FS_SCROLL:
 							//스크롤
-							*(RenderBuff++) = (float)(tl->u[vcnt] + fwtime);
-							*(RenderBuff++) = (float)(tl->v[vcnt]);//+fwtime);					
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt] + fwtime);
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);//+fwtime);
 							break;
 
 						case smTEXSTATE_FS_REFLEX:
-							//*(RenderBuff++) = (float)( tl->u[vcnt] + ((float)(rv->tx+(rv->tz>>12)))/65536) ;
-							//*(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty+(rv->tz>>12)))/65536) ;
-							//기존에 원본. *(RenderBuff++) = (float)( tl->u[vcnt] + ((float)(rv->tx>>1)/65536)) ;
-							//기존에 원본. *(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty>>2)/65536)) ;
-							//*(RenderBuff++) = (float)tl->v[vcnt];
-							//*(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty)/65536)) ;
+							//vertex.uv[tcnt][0] = (float)( tl->u[vcnt] + ((float)(rv->tx+(rv->tz>>12)))/65536) ;
+							//vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty+(rv->tz>>12)))/65536) ;
+							//기존에 원본. vertex.uv[tcnt][0] = (float)( tl->u[vcnt] + ((float)(rv->tx>>1)/65536)) ;
+							//기존에 원본. vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty>>2)/65536)) ;
+							//vertex.uv[tcnt][1] = (float)tl->v[vcnt];
+							//vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty)/65536)) ;
 							//######################################################################################
 							//작 성 자 : 오 영 석
 							{
@@ -3307,8 +3317,8 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 								float fx = fEx - (fDotNum * fNx * 2);
 								float fy = fEy - (fDotNum * fNy * 2);
 								
-								*(RenderBuff++) = (fx * 0.5f) + 0.5f;
-								*(RenderBuff++) = (-fy * 0.5f) + 0.5f;
+								vertex.uv[tcnt][0] = (fx * 0.5f) + 0.5f;
+								vertex.uv[tcnt][1] = (-fy * 0.5f) + 0.5f;
 							}
 							//######################################################################################
 							break;
@@ -3318,8 +3328,8 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 						if ( TextureFormState[tcnt]>=smTEXSTATE_FS_SCROLL2 && TextureFormState[tcnt]<=smTEXSTATE_FS_SCROLL10 )
 						{
 							//스크롤 ( 배속 2~10 )
-							*(RenderBuff++) = (float)(tl->u[vcnt] + fwtime* (TextureFormState[tcnt] - (smTEXSTATE_FS_SCROLL2 - 2)));
-							*(RenderBuff++) = (float)(tl->v[vcnt]);
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt] + fwtime* (TextureFormState[tcnt] - (smTEXSTATE_FS_SCROLL2 - 2)));
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);
 						}
 						//######################################################################################
 						//작 성 자 : 동동동
@@ -3329,15 +3339,15 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 							wtime  = (RendStatTime >> 6) & (0xFFFF >> factor);
 
 							fwtime = float(wtime) / float(0xFFFF >> factor);
-							*(RenderBuff++) = (float)(tl->u[vcnt] + fwtime);
-							*(RenderBuff++) = (float)(tl->v[vcnt]);
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt] + fwtime);
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);
 						}
 						//######################################################################################
 					}
 					else {
 						//변형 없음
-						*(RenderBuff++) = (float)tl->u[vcnt];
-						*(RenderBuff++) = (float)tl->v[vcnt];
+						vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+						vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 					}
 
 					tl = tl->NextTex;
@@ -3352,7 +3362,7 @@ int smRENDER3D::SetD3DRendBuff(float *RenderBuff, int matrial, int TexClip)
 }
 
 // D3D 렌더링을 위한 버퍼값 설정
-int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
+int smRENDER3D::BuildUnlitProjectedVertices(std::vector<Priston::Render::ProjectedMeshVertex>& RenderBuff, int matrial, int TexClip)
 {
 	smRENDFACE *rendface;
 	smRENDVERTEX *rv;
@@ -3376,6 +3386,8 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 		mcnt = RendMatrial[ matrial ].MatrialCounter;
 	}
 
+	if(mcnt < 0 || mcnt > (m_GameFieldView ? 40000 : RENDER_FACE_MAX)) return 0;
+	RenderBuff.resize(static_cast<std::size_t>(mcnt) * 3);
 	rendcnt = 0;
 
 	for ( cnt=0; cnt<mcnt; cnt++ ) {
@@ -3384,14 +3396,16 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 			for( vcnt=0;vcnt<3;vcnt++ ) {
 
 				rv = rendface->lpRendVertex[vcnt];
+				auto& vertex = RenderBuff[rendcnt];
+				vertex = {};
 
-				*(RenderBuff++) = (float)rv->xy[0];
-				*(RenderBuff++) = (float)rv->xy[1];
-				*(RenderBuff++) = (float)rv->zb;
-				*(RenderBuff++) = (float)rv->rhw;
+				vertex.sx = (float)rv->xy[0];
+				vertex.sy = (float)rv->xy[1];
+				vertex.sz = (float)rv->zb;
+				vertex.rhw = (float)rv->rhw;
 
-				*((DWORD *)(RenderBuff++)) = (*((DWORD *)rv->bCol))|0x00FFFFFF;
-				*((DWORD *)(RenderBuff++)) = 0x00000000;
+				vertex.color = (*((DWORD *)rv->bCol))|0x00FFFFFF;
+				vertex.specular = 0x00000000;
 
 				tl = rendface->lpTexLink;
 				for ( tcnt=0;tcnt<8;tcnt++ )
@@ -3427,8 +3441,8 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 							fz -= 0.5;
 							fy -= 0.5;
 
-							*(RenderBuff++) = (float)fz;
-							*(RenderBuff++) = (float)fy;
+							vertex.uv[tcnt][0] = (float)fz;
+							vertex.uv[tcnt][1] = (float)fy;
 							break;
 							*/
 						case smTEXSTATE_FS_FORMY:
@@ -3436,23 +3450,23 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 
 						case smTEXSTATE_FS_NONE:
 							//변형 없음
-							*(RenderBuff++) = (float)tl->u[vcnt];
-							*(RenderBuff++) = (float)tl->v[vcnt];
+							vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+							vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 							break;
 
 						case smTEXSTATE_FS_SCROLL:
 							//스크롤
-							*(RenderBuff++) = (float)(tl->u[vcnt]+fwtime);
-							*(RenderBuff++) = (float)(tl->v[vcnt]);//+fwtime);					
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt]+fwtime);
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);//+fwtime);
 							break;
 
 						case smTEXSTATE_FS_REFLEX:
-							//*(RenderBuff++) = (float)( tl->u[vcnt] + ((float)(rv->tx+(rv->tz>>12)))/65536) ;
-							//*(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty+(rv->tz>>12)))/65536) ;
-							//기존에 원본. *(RenderBuff++) = (float)( tl->u[vcnt] + ((float)(rv->tx>>1)/65536)) ;
-							//기존에 원본. *(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty>>2)/65536)) ;
-							//*(RenderBuff++) = (float)tl->v[vcnt];
-							//*(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty)/65536)) ;
+							//vertex.uv[tcnt][0] = (float)( tl->u[vcnt] + ((float)(rv->tx+(rv->tz>>12)))/65536) ;
+							//vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty+(rv->tz>>12)))/65536) ;
+							//기존에 원본. vertex.uv[tcnt][0] = (float)( tl->u[vcnt] + ((float)(rv->tx>>1)/65536)) ;
+							//기존에 원본. vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty>>2)/65536)) ;
+							//vertex.uv[tcnt][1] = (float)tl->v[vcnt];
+							//vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty)/65536)) ;
 							//######################################################################################
 							//작 성 자 : 오 영 석
 							{
@@ -3472,8 +3486,8 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 								float fx = fEx - (fDotNum * fNx * 2);
 								float fy = fEy - (fDotNum * fNy * 2);
 								
-								*(RenderBuff++) = (fx * 0.5f) + 0.5f;
-								*(RenderBuff++) = (-fy * 0.5f) + 0.5f;
+								vertex.uv[tcnt][0] = (fx * 0.5f) + 0.5f;
+								vertex.uv[tcnt][1] = (-fy * 0.5f) + 0.5f;
 							}
 							//######################################################################################
 							break;
@@ -3481,8 +3495,8 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 
 						if ( TextureFormState[tcnt]>=smTEXSTATE_FS_SCROLL2 && TextureFormState[tcnt]<=smTEXSTATE_FS_SCROLL10 ) {
 							//스크롤 ( 배속 2~10 )
-							*(RenderBuff++) = (float)(tl->u[vcnt]+fwtime* (TextureFormState[tcnt]-(smTEXSTATE_FS_SCROLL2-2)) );
-							*(RenderBuff++) = (float)(tl->v[vcnt]);
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt]+fwtime* (TextureFormState[tcnt]-(smTEXSTATE_FS_SCROLL2-2)) );
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);
 						}
 						//######################################################################################
 						//작 성 자 : 동동동
@@ -3492,21 +3506,21 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 							wtime  = (RendStatTime >> 6) & (0xFFFF >> factor);
 
 							fwtime = float(wtime) / float(0xFFFF >> factor);
-							*(RenderBuff++) = (float)(tl->u[vcnt] + fwtime);
-							*(RenderBuff++) = (float)(tl->v[vcnt]);
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt] + fwtime);
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);
 						}
 						//######################################################################################
 					}
 					else {
 						//변형 없음
-						*(RenderBuff++) = (float)tl->u[vcnt];
-						*(RenderBuff++) = (float)tl->v[vcnt];
+						vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+						vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 					}
 					//////////////////////////////////////////////////////////////////
 
 					//변형 없음
-					//*(RenderBuff++) = (float)tl->u[vcnt];
-					//*(RenderBuff++) = (float)tl->v[vcnt];
+					//vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+					//vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 
 					tl = tl->NextTex;
 				}
@@ -3521,7 +3535,7 @@ int smRENDER3D::SetD3DRendBuff2(float *RenderBuff, int matrial, int TexClip)
 
 // 작 성 자 : 오 영 석
 // D3D 렌더링을 위한 버퍼값 설정  : smD3D 버전. 맵 특수 효과 설정
-int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, short sColors[4] )
+int smRENDER3D::BuildBlinkProjectedVertices( std::vector<Priston::Render::ProjectedMeshVertex>& RenderBuff , int matrial , int TexClip, short sColors[4] )
 {
 	smRENDFACE *rendface;
 	smRENDVERTEX *rv;
@@ -3547,6 +3561,8 @@ int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, 
 		mcnt = RendMatrial[ matrial ].MatrialCounter;
 	}
 
+	if(mcnt < 0 || mcnt > (m_GameFieldView ? 40000 : RENDER_FACE_MAX)) return 0;
+	RenderBuff.resize(static_cast<std::size_t>(mcnt) * 3);
 	rendcnt = 0;
 
 	for ( cnt=0; cnt<mcnt; cnt++ )
@@ -3557,11 +3573,13 @@ int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, 
 			{
 
 				rv = rendface->lpRendVertex[vcnt];
+				auto& vertex = RenderBuff[rendcnt];
+				vertex = {};
 
-				*(RenderBuff++) = (float)rv->xy[0];
-				*(RenderBuff++) = (float)rv->xy[1];
-				*(RenderBuff++) = (float)rv->zb;
-				*(RenderBuff++) = (float)rv->rhw;
+				vertex.sx = (float)rv->xy[0];
+				vertex.sy = (float)rv->xy[1];
+				vertex.sz = (float)rv->zb;
+				vertex.rhw = (float)rv->rhw;
 
 
 				if ( RendAlphaFlag && rv->tz>(ccDistZMin<<FLOATNS) )
@@ -3571,20 +3589,20 @@ int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, 
 					dwSpecular[3] = dwSpecular[3]/2 + dwSpecular[3]/3;
 					dwColor[3] = dwColor[3]/2 + dwColor[3]/3;
 
-					*((DWORD *)(RenderBuff++)) = *((DWORD *)dwColor) ;
-					*((DWORD *)(RenderBuff++)) = *((DWORD *)dwSpecular) ;
+					vertex.color = *((DWORD *)dwColor) ;
+					vertex.specular = *((DWORD *)dwSpecular) ;
 				}
 				else
 				{
 					if( SetBlinkColorVertex(rv, sColors, dwColor, dwSpecular) )
 					{
-                        *((DWORD *)(RenderBuff++)) = *((DWORD *)dwColor) ;
-                        *((DWORD *)(RenderBuff++)) = *((DWORD *)dwSpecular) ;
+                        vertex.color = *((DWORD *)dwColor) ;
+                        vertex.specular = *((DWORD *)dwSpecular) ;
 					}
 					else
 					{
-						*((DWORD *)(RenderBuff++)) = *((DWORD *)rv->bCol) ;
-						*((DWORD *)(RenderBuff++)) = *((DWORD *)rv->bSpe) ;
+						vertex.color = *((DWORD *)rv->bCol) ;
+						vertex.specular = *((DWORD *)rv->bSpe) ;
 					}
 				}
 
@@ -3601,27 +3619,27 @@ int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, 
 
 						case smTEXSTATE_FS_NONE:
 							//변형 없음
-							*(RenderBuff++) = (float)tl->u[vcnt];
-							*(RenderBuff++) = (float)tl->v[vcnt];
+							vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+							vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 							break;
 
 						case smTEXSTATE_FS_SCROLL:
 							//스크롤
-							*(RenderBuff++) = (float)(tl->u[vcnt]+fwtime);
-							*(RenderBuff++) = (float)(tl->v[vcnt]);//+fwtime);					
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt]+fwtime);
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);//+fwtime);
 							break;
 
 						case smTEXSTATE_FS_REFLEX:
-							*(RenderBuff++) = (float)( tl->u[vcnt] + ((float)(rv->tx>>1)/65536)) ;
-							*(RenderBuff++) = (float)( tl->v[vcnt] + ((float)(rv->ty>>2)/65536)) ;
+							vertex.uv[tcnt][0] = (float)( tl->u[vcnt] + ((float)(rv->tx>>1)/65536)) ;
+							vertex.uv[tcnt][1] = (float)( tl->v[vcnt] + ((float)(rv->ty>>2)/65536)) ;
 							break;
 
 						}
 
 						if ( TextureFormState[tcnt]>=smTEXSTATE_FS_SCROLL2 && TextureFormState[tcnt]<=smTEXSTATE_FS_SCROLL10 ) {
 							//스크롤 ( 배속 2~10 )
-							*(RenderBuff++) = (float)(tl->u[vcnt]+fwtime* (TextureFormState[tcnt]-(smTEXSTATE_FS_SCROLL2-2)) );
-							*(RenderBuff++) = (float)(tl->v[vcnt]);
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt]+fwtime* (TextureFormState[tcnt]-(smTEXSTATE_FS_SCROLL2-2)) );
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);
 						}
 						//######################################################################################
 						//작 성 자 : 동동동
@@ -3631,15 +3649,15 @@ int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, 
 							wtime  = (RendStatTime >> 6) & (0xFFFF >> factor);
 
 							fwtime = float(wtime) / float(0xFFFF >> factor);
-							*(RenderBuff++) = (float)(tl->u[vcnt] + fwtime);
-							*(RenderBuff++) = (float)(tl->v[vcnt]);
+							vertex.uv[tcnt][0] = (float)(tl->u[vcnt] + fwtime);
+							vertex.uv[tcnt][1] = (float)(tl->v[vcnt]);
 						}
 						//######################################################################################
 					}
 					else {
 						//변형 없음
-						*(RenderBuff++) = (float)tl->u[vcnt];
-						*(RenderBuff++) = (float)tl->v[vcnt];
+						vertex.uv[tcnt][0] = (float)tl->u[vcnt];
+						vertex.uv[tcnt][1] = (float)tl->v[vcnt];
 					}
 
 					tl = tl->NextTex;
@@ -3654,8 +3672,9 @@ int smRENDER3D::SetD3DRendBuff3( float *RenderBuff , int matrial , int TexClip, 
 }
 
 // 작 성 자 : 오 영 석
-int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
+int smRENDER3D::ConfigureItemOverlayMaterial( smMATERIAL *lpMaterial )
 {
+	renderDevice.SetProjectedOutline(false);
 	DWORD cnt;
 	int	MapOpacity;
 	int MapDualRend;
@@ -3678,16 +3697,11 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 			renderDevice.SetTextureCoordinate(cnt, cnt);
 
 			if( cnt == 0 )
-				renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+				renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate);
 			else // if( cnt == 1 )				
-				renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Add);
+				renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Add);
 
-			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
-			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
@@ -3711,13 +3725,8 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 		{
 			renderDevice.SetTextureCoordinate(cnt, 0);
 
-			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+			renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate, false);
 
-			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
 			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
@@ -3731,13 +3740,8 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 		{
 			renderDevice.SetTextureCoordinate(cnt, 0);
 
-			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+			renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate, false);
 
-			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
 			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
@@ -3816,8 +3820,9 @@ int smRENDER3D::SetItem2PassD3DRendState( smMATERIAL *lpMaterial )
 }
 
 // D3D렌더링 속성 설정 
-int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
+int smRENDER3D::ConfigureProjectedMaterial( smMATERIAL *lpMaterial , int TexClip )
 {
+	renderDevice.SetProjectedOutline(false);
 	DWORD cnt;
 	int	MapOpacity;
 	int MapDualRend;
@@ -3834,16 +3839,11 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 			renderDevice.SetTextureCoordinate(cnt, cnt);
 
 			if ( lpMaterial->TextureStageState[cnt] )
-				renderDevice.SetColorOperation(cnt, Priston::Render::DecodeAssetTextureOperation(lpMaterial->TextureStageState[cnt]));
+				renderDevice.SetMaterialLayer(cnt, Priston::Render::DecodeAssetTextureOperation(lpMaterial->TextureStageState[cnt]), lpMaterial->TextureStageState[cnt] != 1);
 			else
-				renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
+				renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate);
 
-			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
-			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
-			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
-			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
 			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
@@ -3867,13 +3867,8 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 			renderDevice.SetTextureCoordinate(cnt, 0);
 
 			
-			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+			renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate, false);
 
-			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
 			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
@@ -3889,13 +3884,8 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 		renderDevice.SetTextureCoordinate(cnt, cnt);
 
-		renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
-		renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-		renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+		renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate);
 
-		renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Modulate);
-		renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
-		renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 
 		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Linear);
 		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Linear);
@@ -3913,13 +3903,8 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 			renderDevice.SetTextureCoordinate(cnt, 0);
 
 
-			renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+			renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate, false);
 
-			renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-			renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-			renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 			renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
 			renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
@@ -3976,50 +3961,7 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 	}
 
-/*
-	renderDevice.SetCullMode(Priston::Render::CullMode::Back);
-	renderDevice.SetBlendEnabled(TRUE);
-	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
-	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	renderDevice.SetColorArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-	renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::SelectArgument1);
-	renderDevice.SetAlphaArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-
-	renderDevice.SetAlphaOperation(0, Priston::Render::ProjectedTextureOperation::SelectArgument1);
-	renderDevice.SetTextureCoordinate(0, 0);
-
-	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
-	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
-
-
-
-            renderDevice.SetTextureCoordinate(1, 0);
-            renderDevice.SetColorArgument1(1, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-            renderDevice.SetColorArgument1(1, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
-
-            renderDevice.SetColorOperation(1, Priston::Render::ProjectedTextureOperation::Modulate);
-            renderDevice.SetAlphaArgument2(1, {Priston::Render::ProjectedTextureArgumentSource::Diffuse, false, false});
-            renderDevice.SetAlphaOperation(1, Priston::Render::ProjectedTextureOperation::SelectArgument2);
-
-            renderDevice.SetTextureMinFilter(1, Priston::Render::UiSamplingMode::Linear);
-            renderDevice.SetTextureMagFilter(1, Priston::Render::UiSamplingMode::Linear);
-
-
-			renderDevice.SetTexture( 1, lpMaterial->smTexture[1]  );
-			renderDevice.SetTexture( 0, lpMaterial->smTexture[0]  );
-
-
-            renderDevice.SetTextureCoordinate(0, 0);
-            renderDevice.SetColorArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-            renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
-            renderDevice.SetTextureCoordinate(1, 1);
-            renderDevice.SetColorArgument1(1, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-            renderDevice.SetColorOperation(1, Priston::Render::ProjectedTextureOperation::Modulate);
-
-			renderDevice.SetTexture( 1, lpMaterial->smTexture[0]  );
-			renderDevice.SetTexture( 0, lpMaterial->smTexture[1]  );
-*/
 
 
 	if ( lpMaterial->TwoSide ) 
@@ -4048,8 +3990,9 @@ int smRENDER3D::SetD3DRendState( smMATERIAL *lpMaterial , int TexClip )
 
 
 // D3D렌더링 속성 설정 알파만 설정
-int smRENDER3D::SetD3DRendStateOnlyAlpha( smMATERIAL *lpMaterial , int TexClip )
+int smRENDER3D::ConfigureProjectedOpacity( smMATERIAL *lpMaterial , int TexClip )
 {
+	renderDevice.SetProjectedOutline(false);
 	DWORD cnt;
 	DWORD MapCnt;
 
@@ -4061,13 +4004,8 @@ int smRENDER3D::SetD3DRendStateOnlyAlpha( smMATERIAL *lpMaterial , int TexClip )
 			{
 				renderDevice.SetTextureCoordinate(MapCnt, cnt);
 
-				renderDevice.SetColorOperation(MapCnt, Priston::Render::ProjectedTextureOperation::Modulate);
-				renderDevice.SetColorArgument1(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-				renderDevice.SetColorArgument2(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+				renderDevice.SetMaterialLayer(MapCnt, Priston::Render::TextureOperation::Modulate);
 
-				renderDevice.SetAlphaOperation(MapCnt, Priston::Render::ProjectedTextureOperation::Modulate);
-				renderDevice.SetAlphaArgument2(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
-				renderDevice.SetAlphaArgument1(MapCnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
 	
 				renderDevice.SetTextureMinFilter(MapCnt, Priston::Render::UiSamplingMode::Linear);
 				renderDevice.SetTextureMagFilter(MapCnt, Priston::Render::UiSamplingMode::Linear);
@@ -4089,13 +4027,8 @@ int smRENDER3D::SetD3DRendStateOnlyAlpha( smMATERIAL *lpMaterial , int TexClip )
 		renderDevice.SetTextureCoordinate(cnt, 0);
 
 			
-		renderDevice.SetColorOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-		renderDevice.SetColorArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-		renderDevice.SetColorArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+		renderDevice.SetMaterialLayer(cnt, Priston::Render::TextureOperation::Modulate, false);
 
-		renderDevice.SetAlphaOperation(cnt, Priston::Render::ProjectedTextureOperation::Disable);
-		renderDevice.SetAlphaArgument1(cnt, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-		renderDevice.SetAlphaArgument2(cnt, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
 
 		renderDevice.SetTextureMinFilter(cnt, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(cnt, Priston::Render::UiSamplingMode::Point);
@@ -4143,32 +4076,32 @@ int smRENDER3D::RenderD3D( int MatNum )
 	if ( RendMatrial[MatNum].MatrialCounter )
 	{
 
-		int TexCnt = 0;
+
 		if( s_lpItem2PassTexHandle )
 		{
-            RendAlphaFlag = SetItem2PassD3DRendState( &smRendMaterial[ MatNum ] );	//메트리얼로 렌더링 설정
-			TexCnt = 1;
+            RendAlphaFlag = ConfigureItemOverlayMaterial( &smRendMaterial[ MatNum ] );	//메트리얼로 렌더링 설정
+
 		}
 		else
 		{
-			RendAlphaFlag = SetD3DRendState(&smRendMaterial[MatNum], FALSE);		//메트리얼로 렌더링 설정
+			RendAlphaFlag = ConfigureProjectedMaterial(&smRendMaterial[MatNum], FALSE);		//메트리얼로 렌더링 설정
 		}
 
 		if ( smRendMaterial[MatNum].SelfIllum!=0 )
-			rendcnt = SetD3DRendBuff2( RendBuff , MatNum , FALSE );		//드로윙 버퍼 설정 
+			rendcnt = BuildUnlitProjectedVertices( projectedVertices , MatNum , FALSE );		//드로윙 버퍼 설정
 		else if( smRendMaterial[MatNum].UseState & sMATS_SCRIPT_BLINK_COLOR )
-			rendcnt = SetD3DRendBuff3( RendBuff , MatNum , FALSE, sColors ); //드로윙 버퍼 설정 
+			rendcnt = BuildBlinkProjectedVertices( projectedVertices , MatNum , FALSE, sColors ); //드로윙 버퍼 설정
 		else
-			rendcnt = SetD3DRendBuff( RendBuff , MatNum , FALSE );		//드로윙 버퍼 설정 
+			rendcnt = BuildProjectedVertices( projectedVertices , MatNum , FALSE );		//드로윙 버퍼 설정
 
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter+TexCnt), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, projectedVertices.data(), rendcnt, projectedVertices.size());
 		//######################################################################################
 
 		if ( RendAlphaFlag ) 
 		{
 			//알파 합성 메트리얼일 경우 알파만 다시 렌더링
-			SetD3DRendStateOnlyAlpha( &smRendMaterial[MatNum] , FALSE );
-			renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
+			ConfigureProjectedOpacity( &smRendMaterial[MatNum] , FALSE );
+			renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, projectedVertices.data(), rendcnt, projectedVertices.size());
 
 		}
 	}
@@ -4176,25 +4109,25 @@ int smRENDER3D::RenderD3D( int MatNum )
 	//텍스쳐 클리핑된 큰 텍스쳐 페이스 그리기 
 	if ( RendMatrial[MatNum].TexClip_MatrialCounter )
 	{
-		RendAlphaFlag = SetD3DRendState( &smRendMaterial[MatNum] , TRUE );				//메트리얼로 렌더링 설정
-		//if ( RendAlphaFlag ) SetD3DRendStateOnlyAlpha( &smRendMaterial[MatNum] , TRUE );
+		RendAlphaFlag = ConfigureProjectedMaterial( &smRendMaterial[MatNum] , TRUE );				//메트리얼로 렌더링 설정
+		//if ( RendAlphaFlag ) ConfigureProjectedOpacity( &smRendMaterial[MatNum] , TRUE );
 		if ( smRendMaterial[MatNum].SelfIllum!=0 )
-			rendcnt = SetD3DRendBuff2( RendBuff , MatNum , TRUE );		//드로윙 버퍼 설정 
+			rendcnt = BuildUnlitProjectedVertices( projectedVertices , MatNum , TRUE );		//드로윙 버퍼 설정
 		//######################################################################################
 		// 작 성 자 : 오 영 석
 		else if( smRendMaterial[MatNum].UseState & sMATS_SCRIPT_BLINK_COLOR )
-			rendcnt = SetD3DRendBuff3( RendBuff , MatNum , TRUE, sColors ); //드로윙 버퍼 설정 
+			rendcnt = BuildBlinkProjectedVertices( projectedVertices , MatNum , TRUE, sColors ); //드로윙 버퍼 설정
 		else
-			rendcnt = SetD3DRendBuff( RendBuff , MatNum , TRUE );		//드로윙 버퍼 설정 
+			rendcnt = BuildProjectedVertices( projectedVertices , MatNum , TRUE );		//드로윙 버퍼 설정
 		//######################################################################################
 
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, projectedVertices.data(), rendcnt, projectedVertices.size());
 
 		if ( RendAlphaFlag ) 
 		{
 			//알파 합성 메트리얼일 경우 알파만 다시 렌더링
-			SetD3DRendStateOnlyAlpha( &smRendMaterial[MatNum] , TRUE );
-			renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{static_cast<unsigned>(smRendMaterial[MatNum].TextureCounter), true, true}, (void*)RendBuff, rendcnt, sizeof(RendBuff));
+			ConfigureProjectedOpacity( &smRendMaterial[MatNum] , TRUE );
+			renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, projectedVertices.data(), rendcnt, projectedVertices.size());
 		}
 	}
 
@@ -4323,19 +4256,13 @@ int smRENDER3D::RenderD3D_OutLine(void)
 	int MatNum, cnt, TotalRendCnt = 0;
 
 	//
-	renderDevice.SetTextureFactor(OutLineColor);
+	renderDevice.SetProjectedOutline(true, OutLineColor);
 	renderDevice.SetTextureCoordinate(0, 0);
-	renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
-	renderDevice.SetColorArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::TextureFactor, false, false});
-	renderDevice.SetColorArgument2(0, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
-	renderDevice.SetAlphaOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
-	renderDevice.SetAlphaArgument1(0, {Priston::Render::ProjectedTextureArgumentSource::Texture, false, false});
-	renderDevice.SetAlphaArgument2(0, {Priston::Render::ProjectedTextureArgumentSource::Current, false, false});
+	renderDevice.SetMaterialLayer(0, Priston::Render::TextureOperation::Modulate);
 
 	renderDevice.SetTexture(1, NULL);
 	renderDevice.SetTextureCoordinate(1, 0);
-	renderDevice.SetColorOperation(1, Priston::Render::ProjectedTextureOperation::Disable);
-	renderDevice.SetAlphaOperation(1, Priston::Render::ProjectedTextureOperation::Disable);
+	renderDevice.SetMaterialLayer(1, Priston::Render::TextureOperation::Modulate, false);
 	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
 	renderDevice.SetTextureMinFilter(1, Priston::Render::UiSamplingMode::Point);
@@ -4492,10 +4419,12 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 	//BYTE dwSpecular[4];
 	BYTE dwColor[4];
 	
-	float   *renderBuffer = ::RendBuff;
+	auto& renderBuffer = ::projectedVertices;
 	smRENDFACE *rendface   = RendMatrial[ MatNum ].StartFace;
 	int		    mcnt       = RendMatrial[ MatNum ].MatrialCounter;
 
+	if(mcnt > (m_GameFieldView ? 40000 : RENDER_FACE_MAX)) return 0;
+	renderBuffer.resize(static_cast<std::size_t>(mcnt) * 3);
 	int   rendcnt = 0;
 	for( int cnt=0; cnt < mcnt; cnt++ )
 	{
@@ -4505,14 +4434,16 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 			{
 				smRENDVERTEX *rv = rendface->lpRendVertex[vcnt];
 				smTEXLINK    *tl = rendface->lpTexLink;
+				auto& vertex = renderBuffer[rendcnt];
+				vertex = {};
 
-				*(renderBuffer++) = (float)rv->xy[0] + (fOutLineX * fOutLineRatio);
-				*(renderBuffer++) = (float)rv->xy[1] + (fOutLineY * fOutLineRatio);
-				*(renderBuffer++) = (float)(rv->zb + (rv->rhw/2.f));
-				*(renderBuffer++) = (float)rv->rhw;
+				vertex.sx = (float)rv->xy[0] + (fOutLineX * fOutLineRatio);
+				vertex.sy = (float)rv->xy[1] + (fOutLineY * fOutLineRatio);
+				vertex.sz = (float)(rv->zb + (rv->rhw/2.f));
+				vertex.rhw = (float)rv->rhw;
 
 				if( smRendMaterial[MatNum].SelfIllum != 0 )
-					*((DWORD*)(renderBuffer++)) = (*((DWORD*)rv->bCol)) | 0x00FFFFFF;
+					vertex.color = (*((DWORD*)rv->bCol)) | 0x00FFFFFF;
 				else
 				{
 					if( RendAlphaFlag && rv->tz > (ccDistZMin<<FLOATNS) )
@@ -4520,14 +4451,14 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 						*((DWORD*)dwColor) = *((DWORD*)rv->bCol);
 						dwColor[3] = dwColor[3]/2 + dwColor[3]/3;
 
-						*((DWORD*)(renderBuffer++)) = *((DWORD*)dwColor);
+						vertex.color = *((DWORD*)dwColor);
 					}
 					else
-						*((DWORD*)(renderBuffer++)) = *((DWORD*)rv->bCol);
+						vertex.color = *((DWORD*)rv->bCol);
 				}
 
-				*(renderBuffer++) = (float)tl->u[vcnt];
-				*(renderBuffer++) = (float)tl->v[vcnt];
+				vertex.uv[0][0] = (float)tl->u[vcnt];
+				vertex.uv[0][1] = (float)tl->v[vcnt];
 
 				rendcnt++;
 			}
@@ -4536,7 +4467,7 @@ int smRENDER3D::RenderD3D_OutLine( int MatNum )
 		rendface = rendface->NexRendFace;
 	}
 
-	renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, Priston::Render::ProjectedVertexLayout{1, true, false}, (void*)::RendBuff, rendcnt, sizeof(::RendBuff));
+	renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleList, ::projectedVertices.data(), rendcnt, ::projectedVertices.size());
 	return rendcnt;
 }
 

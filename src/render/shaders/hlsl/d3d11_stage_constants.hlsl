@@ -22,9 +22,22 @@ cbuffer StageConstants : register(b0)
     float4 environmentAmbient;
     float4 environmentSunlight;
     float4 environmentToSun;
+    float4 actorOutlineOffset;
+    float4 actorOutlineColor;
+    float4 actorMaterialParameters;
 };
 
-float4 EvaluatePointLights(float3 worldPosition)
+float4 ApplyActorOutlineOffset(float4 position)
+{
+    if(actorOutlineOffset.w > 0.5f)
+    {
+        position.xy += actorOutlineOffset.xy * position.w;
+        position.z += actorOutlineOffset.z;
+    }
+    return position;
+}
+
+float4 EvaluatePointLights(float3 position, float3 lightOrigin)
 {
     float4 contribution = 0.0f;
     int lightCount = (int)(pointLightParameters.x + 0.5f);
@@ -32,10 +45,15 @@ float4 EvaluatePointLights(float3 worldPosition)
     {
         if(lightIndex >= lightCount)
             break;
-        float3 offset = worldPosition - pointLightPositionRange[lightIndex].xyz;
+        float3 offset = position - (pointLightPositionRange[lightIndex].xyz - lightOrigin);
         float inverseRangeSquared = pointLightPositionRange[lightIndex].w;
         float attenuation = max(1.0f - dot(offset, offset) * inverseRangeSquared, 0.0f);
         contribution += pointLightColor[lightIndex] * attenuation;
     }
     return contribution;
+}
+
+float4 EvaluatePointLights(float3 worldPosition)
+{
+    return EvaluatePointLights(worldPosition, 0.0f);
 }

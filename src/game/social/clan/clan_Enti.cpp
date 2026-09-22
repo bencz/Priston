@@ -454,9 +454,9 @@ void CLANEntity::Main()
 					}
 					
 
-					cldata.hClanMark16= LoadImageSurface(szFile2);
+					cldata.hClanMark16= LoadUiImage(szFile2);
 					
-					cldata.hClanMark= LoadImageSurface(szFile);
+					cldata.hClanMark= LoadUiImage(szFile);
 					
 					#else
 					hMark = (HBITMAP)LoadImage(NULL,szFile,
@@ -475,8 +475,8 @@ void CLANEntity::Main()
 								memcpy(&chacldata[i],&cldata,sizeof(CLANDATA));	
 								#ifdef  USE_PROSTONTALE
 
-								chacldata[i].hClanMark16= LoadImageSurface(szFile2);
-								chacldata[i].hClanMark= LoadImageSurface(szFile);
+								chacldata[i].hClanMark16= LoadUiImage(szFile2);
+								chacldata[i].hClanMark= LoadUiImage(szFile);
 								#endif
 
 								if(bGetChaClan) ++nStatusCount;								
@@ -599,8 +599,8 @@ void CLANEntity::Main()
 						wsprintf(szFile2,"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 
 						#ifdef  USE_PROSTONTALE
-						cldata.hClanMark = LoadImageSurface(szFile);
-						cldata.hClanMark16 = LoadImageSurface(szFile2);
+						cldata.hClanMark = LoadUiImage(szFile);
+						cldata.hClanMark16 = LoadUiImage(szFile2);
 						
 						#else
 						cldata.hClanMark = (HBITMAP)LoadImage(NULL,szFile,
@@ -745,8 +745,8 @@ void CLANEntity::Main()
 					cldata.hClanMark = NULL;
 				}
 
-				cldata.hClanMark16= LoadImageSurface(szFile2);
-				cldata.hClanMark= LoadImageSurface(szFile);
+				cldata.hClanMark16= LoadUiImage(szFile2);
+				cldata.hClanMark= LoadUiImage(szFile);
 				
 				#else
 				hMark = (HBITMAP)LoadImage(NULL,szFile,
@@ -994,9 +994,9 @@ void CLANEntity::Main()
 				{
 					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark == NULL)					
-						cldata.hClanMark = LoadImageSurface(szFile);
+						cldata.hClanMark = LoadUiImage(szFile);
 					if(cldata.hClanMark16 == NULL)					
-						cldata.hClanMark16 = LoadImageSurface(szFile2);
+						cldata.hClanMark16 = LoadUiImage(szFile2);
 					
 					#else
 					hMark = (HBITMAP)LoadImage(NULL,szFile,
@@ -1081,9 +1081,9 @@ void CLANEntity::Main()
 				{
 					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark == NULL)					
-						cldata.hClanMark = LoadImageSurface(szFile);
+						cldata.hClanMark = LoadUiImage(szFile);
 					if(cldata.hClanMark16 == NULL)					
-						cldata.hClanMark16 = LoadImageSurface(szFile2);
+						cldata.hClanMark16 = LoadUiImage(szFile2);
 					#else
 					cldata.hClanMark = (HBITMAP)LoadImage(NULL,szFile,
 							IMAGE_BITMAP,
@@ -1194,9 +1194,9 @@ void CLANEntity::Main()
 				{
 					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark == NULL)					
-						cldata.hClanMark = LoadImageSurface(szFile);
+						cldata.hClanMark = LoadUiImage(szFile);
 					if(cldata.hClanMark16 == NULL)					
-						cldata.hClanMark16 = LoadImageSurface(szFile2);
+						cldata.hClanMark16 = LoadUiImage(szFile2);
 					
 					#else
 					hMark = (HBITMAP)LoadImage(NULL,szFile,
@@ -1393,95 +1393,95 @@ void CLANEntity::Load()
 
 	hLine = CreateTextureMaterial( "image\\Sinimage\\help\\Box_Line.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
-	hMark_box= LoadImageSurface("image\\clanimage\\chipbutton\\mark-box.bmp");
+	hMark_box= LoadUiImage("image\\clanimage\\chipbutton\\mark-box.bmp");
 
-	hBt_Help= LoadImageSurface("image\\clanimage\\chipbutton\\bt_help.bmp");
+	hBt_Help= LoadUiImage("image\\clanimage\\chipbutton\\bt_help.bmp");
 
 
-	hOk_Gray  = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Ok_Glay.bmp");
-	hOk_Yellow= LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Ok_Yellow.bmp");
-	hCancel_Gray = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp");
-	hCancel_Yellow = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Cancel_Yellow.bmp");
-	hYes_Gray = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
-	hYes_Yellow = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
-	hNo_Gray = LoadImageSurface("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");
-	hNo_Yellow =  LoadImageSurface("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
+	hOk_Gray  = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Ok_Glay.bmp");
+	hOk_Yellow= LoadUiImage("image\\Sinimage\\MessageBox\\Button_Ok_Yellow.bmp");
+	hCancel_Gray = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp");
+	hCancel_Yellow = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Cancel_Yellow.bmp");
+	hYes_Gray = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
+	hYes_Yellow = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
+	hNo_Gray = LoadUiImage("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");
+	hNo_Yellow =  LoadUiImage("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
 
 
 
 		//CLAN CHIP
-	//hMark = LoadImageSurface("image\\Sinimage\\chipbutton\\Mark.bmp");
-	hClanName = LoadImageSurface("image\\Sinimage\\Help\\box-test-title.bmp");
-	hWareHouse[0]= LoadImageSurface("image\\clanImage\\chipbutton\\whc.bmp");
-	hWareHouse[1] = LoadImageSurface("image\\clanImage\\chipbutton\\whc1.bmp");
-	hWHRight[0] = LoadImageSurface("image\\clanImage\\chipbutton\\whr.bmp");
-	hWHRight[1] = LoadImageSurface("image\\clanImage\\chipbutton\\whr1.bmp");
-	hClanMark[0] = LoadImageSurface("image\\clanImage\\chipbutton\\m.bmp");
-	hClanMark[1] = LoadImageSurface("image\\clanImage\\chipbutton\\m1.bmp");
-	hRemove[0] = LoadImageSurface("image\\clanImage\\chipbutton\\r.bmp");
-	hRemove[1] = LoadImageSurface("image\\clanImage\\chipbutton\\r1.bmp");
-	hClanRelease[0] = LoadImageSurface("image\\clanImage\\chipbutton\\cr.bmp");
-	hClanRelease[1] = LoadImageSurface("image\\clanImage\\chipbutton\\cr1.bmp");
-	hHelp[0] = LoadImageSurface("image\\clanImage\\chipbutton\\h.bmp");
-	hHelp[1] = LoadImageSurface("image\\clanImage\\chipbutton\\h1.bmp");
-	hOut[0] = LoadImageSurface("image\\clanImage\\MessageBox\\o.bmp");
-	hOut[1] = LoadImageSurface("image\\clanImage\\MessageBox\\o1.bmp");
+	//hMark = LoadUiImage("image\\Sinimage\\chipbutton\\Mark.bmp");
+	hClanName = LoadUiImage("image\\Sinimage\\Help\\box-test-title.bmp");
+	hWareHouse[0]= LoadUiImage("image\\clanImage\\chipbutton\\whc.bmp");
+	hWareHouse[1] = LoadUiImage("image\\clanImage\\chipbutton\\whc1.bmp");
+	hWHRight[0] = LoadUiImage("image\\clanImage\\chipbutton\\whr.bmp");
+	hWHRight[1] = LoadUiImage("image\\clanImage\\chipbutton\\whr1.bmp");
+	hClanMark[0] = LoadUiImage("image\\clanImage\\chipbutton\\m.bmp");
+	hClanMark[1] = LoadUiImage("image\\clanImage\\chipbutton\\m1.bmp");
+	hRemove[0] = LoadUiImage("image\\clanImage\\chipbutton\\r.bmp");
+	hRemove[1] = LoadUiImage("image\\clanImage\\chipbutton\\r1.bmp");
+	hClanRelease[0] = LoadUiImage("image\\clanImage\\chipbutton\\cr.bmp");
+	hClanRelease[1] = LoadUiImage("image\\clanImage\\chipbutton\\cr1.bmp");
+	hHelp[0] = LoadUiImage("image\\clanImage\\chipbutton\\h.bmp");
+	hHelp[1] = LoadUiImage("image\\clanImage\\chipbutton\\h1.bmp");
+	hOut[0] = LoadUiImage("image\\clanImage\\MessageBox\\o.bmp");
+	hOut[1] = LoadUiImage("image\\clanImage\\MessageBox\\o1.bmp");
 	//클랜 구성원
-	hSecession[0] = LoadImageSurface("image\\clanImage\\chipbutton\\s.bmp");
-	hSecession[1] = LoadImageSurface("image\\clanImage\\chipbutton\\s1.bmp");
+	hSecession[0] = LoadUiImage("image\\clanImage\\chipbutton\\s.bmp");
+	hSecession[1] = LoadUiImage("image\\clanImage\\chipbutton\\s1.bmp");
 	//추방,창고 권한
-	hIcon = LoadImageSurface("image\\party\\party_man_0.bmp");
-	hIcon_Click = LoadImageSurface("image\\party\\party_man_1.bmp");
+	hIcon = LoadUiImage("image\\party\\party_man_0.bmp");
+	hIcon_Click = LoadUiImage("image\\party\\party_man_1.bmp");
 
 										
-	hClose[0] = LoadImageSurface("image\\clanImage\\MessageBox\\c.bmp");
-	hClose[1] = LoadImageSurface("image\\clanImage\\MessageBox\\c1.bmp");
+	hClose[0] = LoadUiImage("image\\clanImage\\MessageBox\\c.bmp");
+	hClose[1] = LoadUiImage("image\\clanImage\\MessageBox\\c1.bmp");
 	//헬프
-	hHelp1 = LoadImageSurface("image\\Sinimage\\chipbutton\\help1.bmp");
+	hHelp1 = LoadUiImage("image\\Sinimage\\chipbutton\\help1.bmp");
 
 
-	hButton_Box = LoadImageSurface("image\\Sinimage\\Help\\box-test-title2.bmp");
-	hClanTitle = LoadImageSurface("image\\clanImage\\chipbutton\\title.bmp");
+	hButton_Box = LoadUiImage("image\\Sinimage\\Help\\box-test-title2.bmp");
+	hClanTitle = LoadUiImage("image\\clanImage\\chipbutton\\title.bmp");
 
 
 
 	//추방메뉴안에서 추방 버튼
-	hRemoveToMenu[0]= LoadImageSurface("image\\clanImage\\MessageBox\\Button_deport_Glay.bmp");
-	hRemoveToMenu[1] = LoadImageSurface("image\\clanImage\\MessageBox\\Button_deport_Yellow.bmp");
+	hRemoveToMenu[0]= LoadUiImage("image\\clanImage\\MessageBox\\Button_deport_Glay.bmp");
+	hRemoveToMenu[1] = LoadUiImage("image\\clanImage\\MessageBox\\Button_deport_Yellow.bmp");
 
 	//스크롤바
-	hScl_Bar= LoadImageSurface("image\\clanImage\\chipbutton\\scl_bar.bmp");
-	hScl_icon = LoadImageSurface("image\\clanImage\\chipbutton\\msBox.bmp");
+	hScl_Bar= LoadUiImage("image\\clanImage\\chipbutton\\scl_bar.bmp");
+	hScl_icon = LoadUiImage("image\\clanImage\\chipbutton\\msBox.bmp");
 	
-	hClanNameInput = LoadImageSurface("image\\clanImage\\chipbutton\\clan_name.bmp");
+	hClanNameInput = LoadUiImage("image\\clanImage\\chipbutton\\clan_name.bmp");
 
 	//====클랜 버턴설명 부분
 #ifndef _LANGUAGE_BRAZIL //브라질 클랜 //해외
-	hTxt_Remove[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_r_.bmp");
+	hTxt_Remove[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_r_.bmp");
 
-	hTxt_Remove[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_r.bmp");
+	hTxt_Remove[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_r.bmp");
 
-	hTxt_Release[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_cr_.bmp");
+	hTxt_Release[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_cr_.bmp");
 
-	hTxt_Release[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_cr.bmp");
+	hTxt_Release[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_cr.bmp");
 #endif
-	hTxt_Mark[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_m_.bmp");
+	hTxt_Mark[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_m_.bmp");
 
-	hTxt_Mark[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_m.bmp");
+	hTxt_Mark[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_m.bmp");
 
-	hTxt_Help[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_h_.bmp");
+	hTxt_Help[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_h_.bmp");
 
-	hTxt_Help[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_h.bmp");
+	hTxt_Help[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_h.bmp");
 
-	hTxt_Secession[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_out_.bmp");
-	hTxt_Secession[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_out.bmp");
+	hTxt_Secession[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_out_.bmp");
+	hTxt_Secession[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_out.bmp");
 
-	hTxt_LeaveClan[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_lc_.bmp");
-	hTxt_LeaveClan[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_lc.bmp");
+	hTxt_LeaveClan[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_lc_.bmp");
+	hTxt_LeaveClan[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_lc.bmp");
 
-	hTxt_SubChip[0] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_sub_.bmp");
-	hTxt_SubChip[1] = LoadImageSurface("image\\clanImage\\chipbutton\\txt_sub.bmp");
-	hSubChip = LoadImageSurface("image\\party\\party_man_jang.bmp");
+	hTxt_SubChip[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_sub_.bmp");
+	hTxt_SubChip[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_sub.bmp");
+	hSubChip = LoadUiImage("image\\party\\party_man_jang.bmp");
 
 
 #else
@@ -2765,10 +2765,10 @@ void CLANEntity::LoadHelpImage()
 	for(i=0; i < g_nClanIconNum; i++)
 	{		
 		#ifdef  USE_PROSTONTALE
-		hClanHelpIcon[i][0] = LoadImageSurface(ClanHelpIcon[i].ImagePath);
-		hClanHelpIcon[i][1] = LoadImageSurface(ClanHelpIcon[i].ImagePath2);
-		hClanHelpIcon[i][2] = LoadImageSurface(ClanHelpIcon[i].ImagePath3);
-		//hClanHelpIcon[i][3] = LoadImageSurface(ClanHelpIcon[i].ImagePath4);
+		hClanHelpIcon[i][0] = LoadUiImage(ClanHelpIcon[i].ImagePath);
+		hClanHelpIcon[i][1] = LoadUiImage(ClanHelpIcon[i].ImagePath2);
+		hClanHelpIcon[i][2] = LoadUiImage(ClanHelpIcon[i].ImagePath3);
+		//hClanHelpIcon[i][3] = LoadUiImage(ClanHelpIcon[i].ImagePath4);
 		#else
 		hClanHelpIcon[i][0]
 		= (HBITMAP)LoadImage(NULL,ClanHelpIcon[i].ImagePath,IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
@@ -3322,7 +3322,7 @@ void CLANEntity::Draw_C_Text(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -3399,7 +3399,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #else
 
 #endif
@@ -3413,7 +3413,7 @@ void CLANEntity::Draw_C_Text2(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -3490,7 +3490,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #else
 
 #endif
@@ -3504,7 +3504,7 @@ void CLANEntity::Draw_C_Text3(char *str, int x, int y, int sw)
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -3581,7 +3581,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #else
 
 #endif
@@ -3638,8 +3638,8 @@ int CLANEntity::CheckMark(BOOL bFlag)
 				if(chacldata[i].name[0]==0)
 				{
 					memcpy(&chacldata[i],&cldata,sizeof(CLANDATA));	
-					chacldata[i].hClanMark16= LoadImageSurface(szFile2);
-					chacldata[i].hClanMark= LoadImageSurface(szFile);
+					chacldata[i].hClanMark16= LoadUiImage(szFile2);
+					chacldata[i].hClanMark= LoadUiImage(szFile);
 
 					//수정 2003.12.2
 					if((chacldata[i].hClanMark16 == 0) ||(chacldata[i].hClanMark == 0))
@@ -3756,7 +3756,7 @@ void CLANEntity::Draw_C_TextPark(char *str, int x, int y, int RedColor, int Gree
 
 	HDC hdc;
 	HFONT oldFont;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 
 	if(hFont != NULL)
@@ -3821,7 +3821,7 @@ jmp1:
 
 	if(oldFont)
 		SelectObject( hdc, oldFont);
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 #else
 
 #endif

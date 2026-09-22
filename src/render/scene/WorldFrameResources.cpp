@@ -1,4 +1,5 @@
 #include "render/scene/WorldFrameResources.h"
+#include "render/shared/WorldMaterialStages.h"
 
 #include <algorithm>
 #include <cassert>
@@ -47,11 +48,13 @@ const WorldFrameResources::Snapshot& WorldFrameResources::Get(std::size_t index)
 
 void WorldFrameResources::CaptureBatches(Snapshot& snapshot,
     const std::vector<MeshBatch>& batches, const std::vector<ModernBatchTextureSet>& textures,
-    ModernTextureCache& cache, DWORD time)
+    ModernTextureCache& cache, DWORD time, ModernTextureHandle overlay, const float* overlayOffset)
 {
     snapshot.batches.reserve(batches.size());
     snapshot.textures.resize(batches.size());
     snapshot.texturePins.reserve(batches.size() * kMaxMaterialTextureStages);
+    auto overlayLease = overlayOffset ? cache.Pin(overlay) : nullptr;
+    if(overlayLease) snapshot.texturePins.push_back(overlayLease);
     for(std::size_t index = 0; index < batches.size(); ++index)
     {
         snapshot.batches.push_back(CaptureWorldBatchState(batches[index], time));
@@ -59,10 +62,20 @@ void WorldFrameResources::CaptureBatches(Snapshot& snapshot,
         captured = {};
         if(index >= textures.size())
             continue;
+        auto& state = snapshot.batches.back();
+        const auto* base = ResolveBatchTexture(batches[index], time, 0);
+        if(overlayLease && base && batches[index].legacyMaterial &&
+            batches[index].legacyMaterial->TextureType == SMTEX_TYPE_MULTIMIX)
+            ConfigureEquipmentOverlay(state, overlayOffset, base->MapOpacity != 0);
         for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
         {
-            if(!snapshot.batches.back().texturePresent[stage])
+            if(!state.texturePresent[stage])
                 continue;
+            if(state.equipmentOverlay && stage == 1)
+            {
+                captured.stages[stage] = overlay;
+                continue;
+            }
             auto lease = cache.Pin(textures[index].stages[stage]);
             if(lease)
             {
@@ -86,7 +99,8 @@ void WorldFrameResources::Capture(const ModernStageResources& resource, ModernTe
 
 void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights,
-    const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow, bool receivePointShadow)
+    const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow, bool receivePointShadow,
+    ModernTextureHandle overlay, const float* overlayOffset)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
     snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
@@ -105,6 +119,6 @@ void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTe
     else
         resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.IsSkinned() ? resource.SkinnedBatches() : resource.Mesh().Batches(),
-        resource.BatchTextures(), cache, time);
+        resource.BatchTextures(), cache, time, overlay, overlayOffset);
 }
 }

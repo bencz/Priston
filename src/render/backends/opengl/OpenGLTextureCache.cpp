@@ -43,7 +43,7 @@ namespace
 	// Builds the hand-authored mipmap filename Priston ships for level N (1..4):
 	// "tex.bmp" -> "tex_mm1.bmp" (matches the legacy smTexture _mm1.._mm4 scheme).
 
-	bool LoadImage(const char *path, ImageData *image)
+	bool DecodeWorldImage(const char *path, ImageData *image)
 	{
 		if (!HasExtension(path, ".bmp") && !HasExtension(path, ".tga"))
 		{
@@ -56,7 +56,7 @@ namespace
     void UploadTextureWithMipmaps(const ImageData &image, const char *path, bool authored, bool srgb)
     {
         Priston::Render::ForEachTextureMip(
-            image, path, authored, srgb, LoadImage, [&](int level, const ImageData &mip) {
+            image, path, authored, srgb, DecodeWorldImage, [&](int level, const ImageData &mip) {
                 glTexImage2D(GL_TEXTURE_2D, level, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, mip.width, mip.height, 0, GL_RGBA,
                              GL_UNSIGNED_BYTE, mip.rgba.data());
             });
@@ -115,24 +115,22 @@ namespace Render
 			return 0;
 
 		ImageData image;
-		if(!LoadImage(texture->Name, &image))
+		if(!DecodeWorldImage(texture->Name, &image))
 		{
 			Log::getInstance()->output(LOG_ERROR, "OpenGL texture load failed: %s", texture->Name);
 			failedTextures_.insert(key);
 			return 0;
 		}
 
-		bool mergedAlpha = false;
-		if ((unsigned char)texture->NameA[0] > 1 && !image.hasAlpha)
+		const auto policy = PrepareWorldTexture(image, texture->NameA, srgb, DecodeWorldImage);
+		if(!policy.valid)
 		{
-			ImageData alpha;
-			if(LoadImage(texture->NameA, &alpha))
-			{
-				ApplyAlphaImage(&image, alpha);
-				mergedAlpha = true;
-			}
-			else
-				Log::getInstance()->output(LOG_ERROR, "OpenGL alpha texture load failed: %s", texture->NameA);
+			failedTextures_.insert(key);
+			return 0;
+		}
+		if(policy.rejectedOpacity)
+		{
+			Log::getInstance()->output(LOG_ERROR, "Invalid world opacity image: %s", texture->NameA);
 		}
 
 			GLuint textureId = 0;
@@ -160,7 +158,7 @@ namespace Render
 			// Hand-authored _mm mipmaps are color-only, so they cannot represent an
 			// alpha channel merged from a separate NameA file; fall back to
 			// downsampling in that case to preserve the synthesized alpha.
-			UploadTextureWithMipmaps(image, texture->Name, !mergedAlpha && !srgb, srgb);
+			UploadTextureWithMipmaps(image, texture->Name, policy.authoredMips, srgb);
 
 		if(glGetError() != GL_NO_ERROR)
 		{

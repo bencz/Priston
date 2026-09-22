@@ -37,11 +37,11 @@ public:
 	int MatIcon;
 	int MatSelect;
 
-	GameSurfaceHandle lpCancelBox;
-	GameSurfaceHandle lpCancelButton;
-	GameSurfaceHandle lpCancelButton_G;
+	UiImageHandle lpCancelBox;
+	UiImageHandle lpCancelButton;
+	UiImageHandle lpCancelButton_G;
 
-//	GameSurfaceHandle	lpHelpTitle;
+//	UiImageHandle	lpHelpTitle;
 
 public:
 

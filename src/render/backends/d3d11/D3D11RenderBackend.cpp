@@ -219,7 +219,7 @@ namespace Render
 
 	bool D3D11RenderBackend::BeginFrame()
 	{
-		if(!context_ || !renderTargetView_ || !depthStencilView_)
+		if(deviceLost_ || !context_ || !renderTargetView_ || !depthStencilView_)
 			return false;
 
 		context_->OMSetRenderTargets(1, &renderTargetView_, depthStencilView_);
@@ -269,10 +269,10 @@ namespace Render
 		context_->RSSetScissorRects(1, &rect);
 	}
 
-	void D3D11RenderBackend::EndFrame()
+	bool D3D11RenderBackend::EndFrame()
 	{
-		if(!swapChain_)
-			return;
+		if(deviceLost_ || !swapChain_)
+			return false;
 
 		HRESULT hr = swapChain_->Present(vsync_ ? 1 : 0,
 			!vsync_ && allowTearing_ ? DXGI_PRESENT_ALLOW_TEARING : 0);
@@ -290,6 +290,7 @@ namespace Render
 		{
 			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::Present failed: 0x%08X", hr);
 		}
+		return SUCCEEDED(hr);
 	}
 
 	bool D3D11RenderBackend::CreateBackBufferViews(int width, int height)

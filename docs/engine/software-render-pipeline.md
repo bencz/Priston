@@ -3,9 +3,10 @@
 ## Purpose
 
 `smRend3d.cpp` implements the core geometry-submission and per-frame rendering pipeline
-for the smLib3d engine. It is **not** a software rasterizer in the traditional sense: the
-final triangle rasterization is performed by the hardware through Direct3D 7 immediate-mode
-`DrawPrimitive` calls. What this file provides is everything *before* that call:
+for the retained CPU geometry path in smLib3d. It is **not** a software rasterizer:
+the active RenderDevice submits typed geometry to the selected OpenGL or D3D11
+backend. Ordinary stage/actor draws use retained modern mesh resources; effects
+and CPU fallback geometry still use this path. Its responsibilities are:
 
 - A fixed-point camera transform that converts world-space vertices into camera-space using
   integer arithmetic with an 8-bit fractional part (`FLOATNS = 8`, `fONE = 256`).
@@ -16,17 +17,25 @@ final triangle rasterization is performed by the hardware through Direct3D 7 imm
 - Per-vertex directional lighting via a single global static light vector `pLight`, plus
   up to 64 dynamic point lights per frame.
 - A perspective-projection step (using floating-point math, via `DxProjectionWork`) that
-  converts clipped camera-space vertices to screen-space (sx, sy, zb, rhw) for the D3D
-  vertex buffer.
+  converts clipped camera-space vertices to screen-space (sx, sy, zb, rhw) for
+  projected geometry submission.
 - Sorting rendered faces into per-material linked lists, differentiating opaque materials
   (front bucket) from transparent/opacity-mapped materials (rear bucket), and handling
   `sMATS_SCRIPT_RENDLATTER` materials as a deferred pass.
-- Packing the screen-space vertices plus UV coordinates into a flat `float` render buffer
-  (`RendBuff`) and submitting one `DrawPrimitive` call per material.
+- Writing screen-space coordinates, packed colors and eight typed UV pairs into
+  the reusable `projectedVertices` vector and submitting each material through
+  `RenderDevice::SubmitVertices`.
 
 The pipeline operates on the global singleton `smRender` (type `smRENDER3D`, declared in
-`smrend3d.h:331`). There is no intermediate hardware vertex buffer object; every frame,
-`smRender` is re-initialized (`Init()`) and filled from scratch.
+`smrend3d.h`). CPU face lists are re-initialized by `Init()` and filled from
+scratch. The bridge copies visible vertices into ordered scene commands; backend
+streaming buffers own GPU upload and rasterization. This does not replace the
+world renderer's retained geometry/cache ownership.
+
+The fixed-point algorithms below remain relevant to CPU callers. Historical
+line numbers and older device-state descriptions are navigation context, not
+evidence of active graphics SDK dependencies. The current submission contract
+is [typed projected input](render-device-and-states.md#typed-projected-input-and-validation).
 
 ---
 
@@ -279,7 +288,7 @@ The singleton render state class (`extern smRENDER3D smRender`, `smRend3d.cpp:23
 | `ClipStates` | `DWORD` | Which clip planes are active (bitmask of `SMCLIP_*`) |
 | `Color_R/G/B/A` | `int` | Per-frame global light addition applied to every vertex |
 | `TextureFormState[8]` | `int[8]` | Per-texture-stage UV transform modes (`smTEXSTATE_FS_*`) |
-| `RendAlphaFlag` | `int` | Set by `SetD3DRendState` when dual-pass alpha opacity is needed |
+| `RendAlphaFlag` | `int` | Set by `ConfigureProjectedMaterial` when dual-pass alpha opacity is needed |
 | `ObjectVertexScale` | `int` | Non-zero: scale object vertices by this/fONE before transform |
 | `ZWriteAuto` | `int` | When TRUE: disable Z-write for materials with Transparency > 0.2 |
 | `DistortionMesh` | `int` | Non-zero: apply sinusoidal vertex distortion to objects |
@@ -371,11 +380,12 @@ The render vertex and face pools are created by `CreateRenderBuff()` (`smRend3d.
 The temporary UV pool `TempTexLink[TEMPTEXLINK_MAX]` is static, with
 `TEMPTEXLINK_MAX = 20000` (`smrend3d.h:47`).
 
-The flat render buffer `RendBuff` is a static global:
-`float RendBuff[64 * 16384]` (`smRend3d.cpp:232`). This can hold at most
-`64 * 16384 / (4 + 4 + 4 + 4 + 4 + 4 + 2*2) = 64 * 16384 / 32 = 32768` vertices at
-8 texture stages (sx, sy, sz, rhw, color, specular, u*8, v*8 = 32 floats = 128 bytes per
-vertex with 8 UV pairs). In practice with fewer UV stages the limit is larger.
+`projectedVertices` is a reusable vector of 88-byte ProjectedMeshVertex values.
+Each builder resizes it to `materialFaceCount * 3`, rejecting negative counts or
+counts beyond the active face pool (20,000 normal; 40,000 expanded). Only the
+returned visible prefix is submitted. Capacity is retained across draws; maximum
+payload is 5,280,000 or 10,560,000 bytes respectively, excluding allocator overhead.
+This scratch storage is independent of serialized model vertex layouts.
 
 ---
 
@@ -495,14 +505,14 @@ smRender.RenderD3D();
 1. Skips if material has no textures.
 2. If material has `sMATS_SCRIPT_BLINK_COLOR`: calls `SetBlinkColor()` to compute the
    time-pulsed color `sColors[4]`.
-3. Calls `SetD3DRendState()` (or `SetItem2PassD3DRendState()` for two-pass drop items).
+3. Calls `ConfigureProjectedMaterial()` (or `ConfigureItemOverlayMaterial()` for two-layer items).
 4. Selects render buffer fill function:
-   - `SelfIllum != 0` → `SetD3DRendBuff2()` (forces `bCol[A] = 0xFF`, ignores specular).
-   - `sMATS_SCRIPT_BLINK_COLOR` set → `SetD3DRendBuff3()` (applies blinking color overlay).
-   - Otherwise → `SetD3DRendBuff()`.
-5. Calls `renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST, ...)`.
+   - `SelfIllum != 0` → `BuildUnlitProjectedVertices()` (forces RGB white, preserves alpha, ignores specular).
+   - `sMATS_SCRIPT_BLINK_COLOR` set → `BuildBlinkProjectedVertices()` (applies blinking color overlay).
+   - Otherwise → `BuildProjectedVertices()`.
+5. Calls `renderDevice.SubmitVertices(PrimitiveTopology::TriangleList, ...)`.
 6. If `RendAlphaFlag` (dual-pass needed for opacity texture):
-   calls `SetD3DRendStateOnlyAlpha()` and `DrawPrimitive` again with the same buffer.
+   calls `ConfigureProjectedOpacity()` and SubmitVertices again with the same typed buffer.
 
 ---
 
@@ -644,10 +654,10 @@ bCol[cnt] = col;   bSpe[cnt] = spe;
 ```
 
 This means a vertex that receives `sLight[R] = 300` from dynamic lights will output
-`bCol[R] = 255` and `bSpe[R] = 44`. The specular channels (`bSpe`) are passed to D3D as the
-`D3DFVF_SPECULAR` component and are added to the final fragment color by D3D's specular
-blending, effectively allowing over-bright highlights up to `255 + 255 = 510` per channel
-before hardware clamping.
+`bCol[R] = 255` and `bSpe[R] = 44`. The overflow channels (`bSpe`) are stored in
+ProjectedMeshVertex.specular and added by the fragment shader when enabled,
+allowing authored over-bright highlights up to `255 + 255 = 510` per channel
+before clamping. This is not a physical specular BRDF or an SDK vertex-layout flag.
 
 ### Dynamic Point Lights (`SetDynamicLight` / `SetDynamicObjLight`)
 
@@ -763,20 +773,19 @@ normal vector (not the direction directly).
 
 ---
 
-## Render Buffer Packing (`SetD3DRendBuff`)
+## Typed Projected Geometry (`BuildProjectedVertices`)
 
-`smRend3d.cpp:3125-3298`:
-
-Walks the face linked list for a given material and writes D3D TL-vertex data sequentially
-into `RendBuff` as an interleaved stream. Layout per vertex (number of floats varies by
-texture count):
+Walks the face linked list for a given material and writes native fields in
+`projectedVertices`. Each vertex contains:
 
 ```
-[sx] [sy] [sz] [rhw] [color:DWORD] [specular:DWORD] [u0] [v0] [u1] [v1] ... [u7] [v7]
+[sx] [sy] [sz] [rhw] [color:uint32] [specular:uint32] [uv:float[8][2]]
 ```
 
-The FVF format index used for `DrawPrimitive` is `D3DFVF_TEXTURE[TextureCounter]` where
-index 0 = no textures, index 1 = 1 UV pair, etc. (`smrend3d.h:31-39`).
+There is no selectable layout or raw float/color stream. A vertex is initialized
+before assignment, so missing UV links remain zero without shifting the next
+vertex's coordinates. The unlit and blink builders use the same native type.
+The outline path also uses this type with zero overflow and only UV pair zero.
 
 For stages with `RendAlphaFlag` set and a vertex with `rv->tz > (ccDistZMin << FLOATNS)`:
 ```c
@@ -785,7 +794,7 @@ dwSpecular[3] = dwSpecular[3]/2 + dwSpecular[3]/3;
 ```
 This reduces the alpha of distant transparent objects to soften distance artifacts.
 
-The time-based UV scrolling in `SetD3DRendBuff`:
+The time-based UV scrolling in `BuildProjectedVertices`:
 ```c
 int wtime = (RendStatTime >> 6) & 0xFF;
 float fwtime = (float)wtime / 256;
@@ -808,23 +817,28 @@ float fEx = rv->tx / fONE;  // view direction
 // ... (normalize)
 float fNx = (rv->nx - rv->tx) / 32767.f;  // normal (encoded as displacement from position)
 // R = E - 2*(E·N)*N
-*(RenderBuff++) = (fx * 0.5f) + 0.5f;   // U
-*(RenderBuff++) = (-fy * 0.5f) + 0.5f;  // V
+vertex.uv[tcnt][0] = (fx * 0.5f) + 0.5f;   // U
+vertex.uv[tcnt][1] = (-fy * 0.5f) + 0.5f;  // V
 ```
 
 ---
 
-## Material Render State Setup (`SetD3DRendState`)
+## CPU Material Preparation (`ConfigureProjectedMaterial`)
 
-`smRend3d.cpp:3768-3998`:
-
-Sets D3D7 render and texture-stage states per material before each `DrawPrimitive`.
+`smRend3d.cpp::ConfigureProjectedMaterial` prepares native material layers,
+texture bindings, blend/depth/cull/alpha state before typed submission.
+The matching opacity and item-overlay functions share those engine contracts;
+there is no general argument-selector or alpha-combiner interpreter. See the
+[material execution contract](render-device-and-states.md#material-decoding-and-layer-execution)
+for decoding and shader equations. The SDK names in the historical equation
+table below describe asset provenance, not calls emitted by this function.
 
 ### Texture Type Dispatch
 
 - `SMTEX_TYPE_MULTIMIX` (0x0000): up to 8 textures bound to stages 0–7. Each stage uses
-  `D3DTOP_MODULATE` unless `TextureStageState[cnt]` overrides. Filter is `D3DTFN_LINEAR`.
-  If `TexClip == TRUE` and a `lpD3DTextureLarge` exists, the large texture is used.
+  TextureOperation::Modulate unless the frozen TextureStageState code overrides;
+  filter is Linear. TexClip selects the CPU face list, not a second obsolete GPU
+  texture surface; both material branches bind the same texture handle.
 - `SMTEX_TYPE_ANIMATION` (0x0001): only stage 0; selects animation frame either from
   `AnimationFrame` or auto-compute `(RendStatTime >> Shift_FrameSpeed) & FrameMask`.
 
@@ -908,7 +922,9 @@ and on most effects not requiring precise ordering.
 The vertex and face pools (`RendVertex`, `RendFace`) are allocated once and never bounds-checked
 during submission. If `nRendVertex` reaches the pool limit (20000 or 40000), subsequent
 `AddObjectVertex`/`AddStageVertex` calls write past the end of the allocation. The same
-applies to `TempTexLink[20000]` and `RendBuff` (float array with fixed size).
+applies to `TempTexLink[20000]`. The projected output vector is separately
+bounded/resized from the selected material face count; that check does not make
+earlier writes into the input face, vertex or temporary-UV pools safe.
 
 **No guard is present.** Submitting more than the pool capacity is undefined behavior.
 

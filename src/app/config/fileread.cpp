@@ -2681,10 +2681,10 @@ smCONFIG *smConfigReg()
 	if ( buff ) 
 	{
 		if ( lstrcmpi( buff , "true" )==0 ) 
-			g_IsCreateFilterEffect = 1;
+			g_PostEffectsEnabled = 1;
 		else
-			g_IsCreateFilterEffect = 0;
-		Utils_Log(LOG_DEBUG, "Use MotionBlur: %d", g_IsCreateFilterEffect);
+			g_PostEffectsEnabled = 0;
+		Utils_Log(LOG_DEBUG, "Use MotionBlur: %d", g_PostEffectsEnabled);
 	}
 
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "CameraSight" );

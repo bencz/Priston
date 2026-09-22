@@ -1,11 +1,12 @@
 # Shared runtime ownership
 
-Windows uses native Win32 windows and DX11; Linux uses the SDL window host and
-OpenGL. Both platforms use SDL audio and FFmpeg decoding. SDL audio does not
+Windows uses native Win32 windows with D3D11 or OpenGL; Linux uses the SDL window
+host and OpenGL. Both platforms use SDL audio and FFmpeg decoding. SDL audio does not
 require an SDL window or an OpenGL context.
 
-FFmpeg decodes video to CPU pixels. `CParkPlayer` uploads through `GameSurface`,
-which selects the renderer. Gameplay and media code must use these interfaces
+FFmpeg decodes video to CPU pixels. `CParkPlayer` owns a CPU `UiImage` and submits
+it through `RenderDevice::DrawImage`; it does not obtain a backbuffer-like image.
+RenderDevice selects the renderer. Gameplay and media code must use these interfaces
 rather than own backend-specific OpenGL objects or DX11 interfaces.
 
 ## Resource lifetime
@@ -21,6 +22,22 @@ must not determine application shutdown.
 | Effects, sky and pet managers | Patterns and material references | Texture registry and renderer teardown |
 | `RenderDevice` / `RenderSystem` | Captured draws, textures and backend objects | Native window/GL context destruction |
 | Portable window host | SDL windows, GL context and host subsystems | Final `SDL_Quit()` |
+| Windows OpenGL backend | SDL foreign-window wrapper, GL context and video lease when the host supplies a bare HWND | Borrowed Win32 window destruction |
+
+The Windows OpenGL backend wraps, but never owns, a host HWND. It acquires the
+existing SdlSubsystemLease for video, requests a core 3.3 context, 24-bit depth,
+8-bit stencil, double buffering and MSAA 8/4/2/0 fallback. WGL cannot change a
+pixel format once assigned; the actual sample count is queried and reported,
+not inferred from the request. The foreign-window hint is restored after use.
+The original Win32 window procedure is restored immediately after wrapping:
+the host retains input and resize dispatch. SDL's foreign borderless-window
+procedure must not intercept `WM_NCCALCSIZE` (its windowed bounds start empty).
+The backend uses host-provided viewport dimensions and SDL's native drawable
+query; it does not depend on SDL window-event size tracking for a borrowed HWND.
+Shutdown deletes backend GL objects, then its context and SDL wrapper, then
+releases its video reference; the native HWND remains alive. SDL hosts/tests
+may lend their existing SDL window/current context instead. Those borrowed
+objects are not destroyed. Initialization failures release acquired resources.
 
 `CloseD3d()` stops the player, removes its overlay callback, and releases effects,
 pets and sky before audio, textures and the rendering device. The normal game-save

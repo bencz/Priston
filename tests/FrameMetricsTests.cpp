@@ -117,7 +117,7 @@ void TestNumericContract(const std::filesystem::path& path)
                 if(std::isfinite(value)) row << value;
             }
             row << ',' << cpu.actors << ',' << cpu.draws << ',' << cpu.triangles
-                << ',' << cpu.constantBytes << ',' << cpu.textureBytes << ",,,,\n";
+                << ',' << cpu.constantBytes << ',' << cpu.textureBytes << ",,,,,0,0,0,0,0,0,0,0,0,0,0\n";
             auto gpu = GpuPassTimes{};
             gpu.fill(std::numeric_limits<double>::quiet_NaN());
             gpu[0] = value;
@@ -151,7 +151,7 @@ void Benchmark(const std::filesystem::path& directory)
             cpu.presentMs = 0.12; cpu.frameIntervalMs = 1000.0 / 144.0;
             cpu.actors = 31; cpu.draws = 225; cpu.triangles = 48717;
             cpu.constantBytes = 17000; cpu.textureBytes = 330000000;
-            GpuPassTimes gpu{2.34, 0.59, 0.81, 0.20, 0.27, 0.08, 4.32};
+            GpuPassTimes gpu{2.34, 0.59, 0.81, 0.20, 0.27, 0.08, 4.32, 0.42};
             for(int batch = 0; batch < 32; ++batch)
             {
                 const auto start = std::chrono::steady_clock::now();
@@ -169,7 +169,8 @@ void Benchmark(const std::filesystem::path& directory)
         }
         const auto text = ReadFile(path);
         Require(text.find("droppedRows") == std::string::npos, "benchmark overflowed its queue");
-        Require(std::count(text.begin(), text.end(), '\n') == 1024 * 8 + 2, "benchmark lost rows");
+        Require(std::count(text.begin(), text.end(), '\n') ==
+            1024 * (1 + static_cast<int>(GpuPass::Count)) + 2, "benchmark lost rows");
         std::printf("sample=%d us_per_frame=%.3f\n", sample, elapsed / 1024);
     }
 }
@@ -206,10 +207,15 @@ int main(int argc, char** argv)
             cpu.frameId = 42; cpu.simulationMs = 3.25; cpu.submitMs = 1.5;
             cpu.presentMs = 0.5; cpu.frameIntervalMs = 16.0; cpu.actors = 4;
             cpu.draws = 8; cpu.triangles = 12; cpu.constantBytes = 16; cpu.textureBytes = 20;
+            cpu.uiDraws = 2; cpu.projectedDraws = 3; cpu.uiVertexBytes = 24;
+            cpu.projectedVertexBytes = 48; cpu.shadowDraws = 6; cpu.paletteBytes = 64;
+            cpu.textureBindings = 7; cpu.pipelineStateChanges = 8; cpu.replaySegments = 9;
+            cpu.capturedVertexBytes = 80; cpu.uiTextureBytes = 96;
             recorder.WriteCpu(cpu);
             auto gpu = Priston::Render::Profiling::GpuPassTimes{};
             gpu.fill(std::numeric_limits<double>::quiet_NaN());
             gpu[0] = 2.0; gpu[5] = 0.25;
+            gpu[static_cast<std::size_t>(Priston::Render::Profiling::GpuPass::PointShadows)] = 0.75;
             recorder.WriteGpu(40, gpu, true);
             recorder.Flush();
             std::ifstream visible(path);
@@ -219,8 +225,12 @@ int main(int argc, char** argv)
         std::ifstream file(path);
         const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
         Require(text.find("cpu,42,3.25,1.5,0.5,16,4,8,12,16,20") != std::string::npos, "CPU row was not recorded");
+        Require(text.find("20,,,,,2,3,24,48,6,64,7,8,9,80,96\n") != std::string::npos,
+            "streaming and replay counters lost their CSV column order");
         Require(text.find("gpu,40,,,,,,,,,,world,2") != std::string::npos, "delayed GPU world row lost source frame id");
         Require(text.find("gpu,40,,,,,,,,,,ui,0.25") != std::string::npos, "GPU UI row was not recorded");
+        Require(text.find("gpu,40,,,,,,,,,,pointShadows,0.75") != std::string::npos,
+            "local shadow timing lost its own scope");
         Require(text.find("metadata,,,,,,,,,,,,,\"renderer\",\"opengl\"") != std::string::npos, "metadata row did not preserve fixed conditions");
         const auto existingPath = directory.path / "existing.csv";
         {

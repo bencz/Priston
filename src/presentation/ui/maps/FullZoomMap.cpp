@@ -88,7 +88,7 @@ struct SFullZoomMapImage
 {
 	int						iCheckWideh;
 	int						iCheckHeight;
-	GameSurfaceHandle	lpDDS_Name;
+	UiImageHandle	nameImage;
 
 	int						iMapOffset_x;
 	int						iMapOffset_y;
@@ -782,11 +782,11 @@ static int						s_iMouseLButtonState[2] = {-1,-1};
 static POINT					s_CurPlayerPos;
 static int						s_iFzmActiveName = -1;
 static int						s_iFzmFocusName  = -1;
-static GameSurfaceHandle		s_lpDDS_FzmActiveMap;
+static UiImageHandle		s_activeMapImage;
 
-static GameSurfaceHandle		s_lpDDS_Exit;
-static GameSurfaceHandle		s_lpDDS_ExitImage;
-static GameSurfaceHandle		s_lpDDS_ExitFocusImage;
+static UiImageHandle		s_exitImage;
+static UiImageHandle		s_exitNormalImage;
+static UiImageHandle		s_exitFocusedImage;
 static POINT					s_ExitButtonPos;
 
 static SFullZoomMapEffect		s_NameEffectBuff[ dMAX_NAME_EFFECT ];
@@ -797,7 +797,7 @@ static int						s_iFzmCharPosNameEffectTime;
 static SFzmCharPos				s_FzmCharPosBuff[ dMAX_FZM_CHAR_POS ];
 static int						s_iFzmCharPosNum;
 
-static GameSurfaceHandle		s_lpDDS_FullMapImage;
+static UiImageHandle		s_fullMapImage;
 static int						s_iFzmUserLargeMatNum;
 static int						s_iFzmPartyLargeMatNum;
 static int						s_iFzmUserSmallMatNum;
@@ -1120,21 +1120,21 @@ static void CreateFullZoomMap(void)
 	//
 	::CopyMemory( szFullName, szDirectory, 32 );
 	::lstrcat( szFullName, "_AFull.bmp" );
-	s_lpDDS_FullMapImage = LoadImageSurface( szFullName );
+	s_fullMapImage = LoadUiImage( szFullName );
 
 	//
 	::CopyMemory( szFullName, szDirectory, 32 );
 	::lstrcat( szFullName, "exit_1.bmp" );
-	s_lpDDS_ExitImage = LoadImageSurface( szFullName );
+	s_exitNormalImage = LoadUiImage( szFullName );
 
-	s_lpDDS_Exit      = s_lpDDS_ExitImage;
+	s_exitImage      = s_exitNormalImage;
 	s_ExitButtonPos.x = 682;
 	s_ExitButtonPos.y = 547;
 
 	//
 	::CopyMemory( szFullName, szDirectory, 32 );
 	::lstrcat( szFullName, "exit_2.bmp" );
-	s_lpDDS_ExitFocusImage = LoadImageSurface( szFullName );
+	s_exitFocusedImage = LoadUiImage( szFullName );
 
 	//
 	for( int i=0; i < EFzmNameMax; i++ )
@@ -1142,9 +1142,9 @@ static void CreateFullZoomMap(void)
 		//
 		::CopyMemory( szFullName, szDirectory, 32 );
 		::lstrcat( szFullName, s_lpFzmINamePtrBuff[i*2] );
-		s_FzmImage[i].lpDDS_Name   = LoadImageSurface( szFullName );
-		s_FzmImage[i].iCheckWideh  = s_FzmImage[i].lpDDS_Name ? s_FzmImage[i].lpDDS_Name->Width() : 0;
-		s_FzmImage[i].iCheckHeight = s_FzmImage[i].lpDDS_Name ? s_FzmImage[i].lpDDS_Name->Height() : 0;
+		s_FzmImage[i].nameImage   = LoadUiImage( szFullName );
+		s_FzmImage[i].iCheckWideh  = s_FzmImage[i].nameImage ? s_FzmImage[i].nameImage->Width() : 0;
+		s_FzmImage[i].iCheckHeight = s_FzmImage[i].nameImage ? s_FzmImage[i].nameImage->Height() : 0;
 
 		//
 		s_FzmImage[i].iMapOffset_x = s_iFzmMapOffset[i][0];
@@ -1166,41 +1166,41 @@ static void CreateFullZoomMap(void)
 static void DestroyFullZoomMap(void)
 {
 	//
-	if( s_lpDDS_FullMapImage )
+	if( s_fullMapImage )
 	{
-		s_lpDDS_FullMapImage->Release();
-		s_lpDDS_FullMapImage = NULL;
+		s_fullMapImage->Release();
+		s_fullMapImage = NULL;
 	}
 
 	//
-	if( s_lpDDS_ExitImage )
+	if( s_exitNormalImage )
 	{
-		s_lpDDS_ExitImage->Release();
-		s_lpDDS_ExitImage = NULL;
+		s_exitNormalImage->Release();
+		s_exitNormalImage = NULL;
 	}
 
 	//
-	if( s_lpDDS_ExitFocusImage )
+	if( s_exitFocusedImage )
 	{
-		s_lpDDS_ExitFocusImage->Release();
-		s_lpDDS_ExitFocusImage = NULL;
+		s_exitFocusedImage->Release();
+		s_exitFocusedImage = NULL;
 	}
 
 	//
 	for( int i=0; i < EFzmNameMax; i++ )
 	{
-		if( s_FzmImage[i].lpDDS_Name )
+		if( s_FzmImage[i].nameImage )
 		{
-			s_FzmImage[i].lpDDS_Name->Release();
-			s_FzmImage[i].lpDDS_Name = NULL;
+			s_FzmImage[i].nameImage->Release();
+			s_FzmImage[i].nameImage = NULL;
 		}
 	}
 
 	//
-	if( s_lpDDS_FzmActiveMap )
+	if( s_activeMapImage )
 	{
-		s_lpDDS_FzmActiveMap->Release();
-		s_lpDDS_FzmActiveMap = NULL;
+		s_activeMapImage->Release();
+		s_activeMapImage = NULL;
 	}
 }
 
@@ -1228,18 +1228,18 @@ static int LoadZoomInMap( SFullZoomMapInfo  *lpZoomMapInfo )
 		::lstrcat( szFullName, s_lpFzmINamePtrBuff[ (index << 1) + 1 ] );
 	}
 
-	GameSurfaceHandle lpDDS_FzmActiveMap = LoadImageSurface( szFullName );
-	if( lpDDS_FzmActiveMap == NULL )
+	UiImageHandle activeMapImage = LoadUiImage( szFullName );
+	if( activeMapImage == NULL )
 		return FALSE;
 
 	//
-	if( s_lpDDS_FzmActiveMap )
+	if( s_activeMapImage )
 	{
-		s_lpDDS_FzmActiveMap->Release();
-		s_lpDDS_FzmActiveMap = NULL;
+		s_activeMapImage->Release();
+		s_activeMapImage = NULL;
 	}
 
-	s_lpDDS_FzmActiveMap = lpDDS_FzmActiveMap;
+	s_activeMapImage = activeMapImage;
 	return TRUE;
 }
 
@@ -1268,7 +1268,7 @@ void CreateBeforeFullZoomMap(void)
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
-void DrawFzmBackToSurface( int dest_x, int dest_y, GameSurfaceHandle lpDDS, int x, int y, int width, int height, bool useColorKey )
+void DrawFzmImage( int dest_x, int dest_y, UiImageHandle image, int x, int y, int width, int height, bool useColorKey )
 {
 	RECT destRect;	
 	destRect.left   = int(dest_x * g_fWinSizeRatio_X);
@@ -1282,7 +1282,7 @@ void DrawFzmBackToSurface( int dest_x, int dest_y, GameSurfaceHandle lpDDS, int 
 	srcRect.right  = width;
 	srcRect.bottom = height;
 
-	renderDevice.CopySurface(renderDevice.backSurface, &destRect, lpDDS, &srcRect, useColorKey);
+	renderDevice.DrawImage(&destRect, image, &srcRect, useColorKey);
 }
 
 
@@ -1473,17 +1473,17 @@ void DrawFullZoomMap(void)
 	SFullZoomMapImage *lpZoomMapImage;
 
 	//
-	if( s_lpDDS_FzmActiveMap )
-		DrawFzmBackToSurface( 30, 15, s_lpDDS_FzmActiveMap, 0, 0, 320, 320, false );
+	if( s_activeMapImage )
+		DrawFzmImage( 30, 15, s_activeMapImage, 0, 0, 320, 320, false );
 
 	//
 	DrawFullZoomMapCharPos();
 
 	//
-	DrawFzmBackToSurface( 0, 0, s_lpDDS_FullMapImage, 0, 0, 800, 600, true );
+	DrawFzmImage( 0, 0, s_fullMapImage, 0, 0, 800, 600, true );
 
 	//
-	DrawFzmBackToSurface( s_ExitButtonPos.x, s_ExitButtonPos.y, s_lpDDS_Exit, 0, 0, 64, 34, true  );
+	DrawFzmImage( s_ExitButtonPos.x, s_ExitButtonPos.y, s_exitImage, 0, 0, 64, 34, true  );
 
 	//
 	if( s_iFzmFocusName >= 0 && s_iFzmFocusName != s_iFzmActiveName )
@@ -1491,7 +1491,7 @@ void DrawFullZoomMap(void)
 		lpZoomMapInfo  = &s_FzmInfo[ s_iFzmFocusName ];
 		lpZoomMapImage = &s_FzmImage[ lpZoomMapInfo->eNameType-1 ];
 
-		DrawFzmBackToSurface( lpZoomMapInfo->iNamePosX-1, lpZoomMapInfo->iNamePosY, lpZoomMapImage->lpDDS_Name,
+		DrawFzmImage( lpZoomMapInfo->iNamePosX-1, lpZoomMapInfo->iNamePosY, lpZoomMapImage->nameImage,
 							  0, 0, lpZoomMapImage->iCheckWideh, lpZoomMapImage->iCheckHeight, true );
 	}
 
@@ -1501,7 +1501,7 @@ void DrawFullZoomMap(void)
 		lpZoomMapInfo  = &s_FzmInfo[ s_iFzmActiveName ];
 		lpZoomMapImage = &s_FzmImage[ lpZoomMapInfo->eNameType-1 ];
 
-		DrawFzmBackToSurface( lpZoomMapInfo->iNamePosX, lpZoomMapInfo->iNamePosY, lpZoomMapImage->lpDDS_Name,
+		DrawFzmImage( lpZoomMapInfo->iNamePosX, lpZoomMapInfo->iNamePosY, lpZoomMapImage->nameImage,
 							  0, 0, lpZoomMapImage->iCheckWideh, lpZoomMapImage->iCheckHeight, true );
 	}
 
@@ -1548,9 +1548,9 @@ void MainFullZoomMap(void)
 	if( g_iFzmCursorPosX > st_x && g_iFzmCursorPosX < end_x &&
 		g_iFzmCursorPosY > st_y && g_iFzmCursorPosY < end_y )
 	{
-		if( s_lpDDS_Exit == s_lpDDS_ExitImage )
+		if( s_exitImage == s_exitNormalImage )
 		{
-			s_lpDDS_Exit = s_lpDDS_ExitFocusImage;
+			s_exitImage = s_exitFocusedImage;
 
 			s_iMouseLButtonState[0] = g_FzmMouseButton[0];
 			s_iMouseLButtonState[1] = -1;
@@ -1574,7 +1574,7 @@ void MainFullZoomMap(void)
 	}
 	else
 	{
-		s_lpDDS_Exit      = s_lpDDS_ExitImage;
+		s_exitImage      = s_exitNormalImage;
 		s_ExitButtonPos.x = 682;
 		s_ExitButtonPos.y = 547;
 	}

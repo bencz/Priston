@@ -6134,7 +6134,7 @@ BOOL CLANEntity_chip::SearchMarkClient(char *clanName)
 	}
 
 	#ifdef USE_PROSTONTALE
-	hClinetMark =  LoadImageSurface(szTemp);
+	hClinetMark =  LoadUiImage(szTemp);
 	#else
 	hClinetMark =  (HBITMAP)LoadImage(NULL,szTemp,
 						IMAGE_BITMAP,
@@ -6162,7 +6162,7 @@ BOOL CLANEntity_chip::SearchMarkServer(char *clanName)
 		return FALSE;
 	}		
 	#ifdef USE_PROSTONTALE
-	hServerMark =  LoadImageSurface(szTemp);
+	hServerMark =  LoadUiImage(szTemp);
 	#else
 	hServerMark =  (HBITMAP)LoadImage(NULL,szTemp,
 						IMAGE_BITMAP,
@@ -6207,7 +6207,7 @@ void CLANEntity_chip::Draw()
 #endif
 	char string[500];
 #ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-	//void DrawSprite(int winX ,int winY,GameSurfaceHandle pdds,int x, int y, int width , int height,int Bltflag=1); //컬러키는 현재 무조건 빼준다
+	//void DrawSprite(int winX ,int winY,UiImageHandle pdds,int x, int y, int width , int height,int Bltflag=1); //컬러키는 현재 무조건 빼준다
 	
 	switch(C_menuN) {			
 
@@ -6505,7 +6505,7 @@ void CLANEntity_chip::Draw()
 			//DrawSprite(menuPos[1].left,menuPos[1].top, hMark,  0, 0, 32, 32, 1);
 			//DrawSprite(menuPos[9].left,menuPos[9].top, hMark,  0, 0, 32, 32, 1);
 
-			//void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, GameSurfaceHandle pdds,int x, int y, int width, int height,int Bltflag);
+			//void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, UiImageHandle pdds,int x, int y, int width, int height,int Bltflag);
 			//DrawSprite_TJB(menuPos[1].left,menuPos[1].top, 16, 16,  hMark,  0, 0, 16, 16, 1);
 			//DrawSprite_TJB(menuPos[9].left,menuPos[9].top, 16, 16,  hMark,  0, 0, 16, 16, 1);
 

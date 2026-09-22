@@ -30,17 +30,30 @@ namespace Priston::Render
 			PopulateDirectionalShadowConstants(&constants);
 		if(currentPointShadows_ && snapshot.receivePointShadow)
 			PopulatePointShadowConstants(&constants);
-		if(snapshot.skinnedGeometry)
+		const auto draw = [&]
 		{
-			stageRenderer_.DrawSkinned(backend_.Context(),
-				*snapshot.skinnedGeometry,
-				snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
-				static_cast<int>(snapshot.boneLighting.size()), constants,
-				snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
+			if(snapshot.skinnedGeometry)
+				stageRenderer_.DrawSkinned(backend_.Context(),
+					*snapshot.skinnedGeometry,
+					snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
+					static_cast<int>(snapshot.boneLighting.size()), constants,
+					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
+			else
+				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants,
+					snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);
+		};
+		if(constants.actorOutlineOffset[3] > 0.5f)
+		{
+			const auto baseConstants = constants;
+			constants.environmentAmbient[3] = 0;
+			constants.pointLightParameters[1] = 0; // The authored underlay uses vertex diffuse.
+			constants.shadowParameters[0] = constants.shadowParameters[3] = 0;
+			constants.pointShadowParameters[0] = 0;
+			draw();
+			constants = baseConstants;
+			constants.actorOutlineOffset[3] = 0;
 		}
-		else
-			stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants,
-				snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);
+		draw();
 	}
 
 	void ModernRenderSystem::FlushWorld()

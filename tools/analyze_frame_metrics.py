@@ -41,6 +41,7 @@ def main():
         raise SystemExit("--claim-fps must be finite and positive")
 
     metadata, metadata_values, cpu, gpu = {}, {}, [], []
+    cpu_details = {}
     with open(args.csv_path, newline="", encoding="utf-8") as source:
         for row in csv.DictReader(source):
             kind = row.get("recordType")
@@ -52,6 +53,7 @@ def main():
                 interval = number(row, "frameIntervalMs")
                 if interval is not None and math.isfinite(interval) and interval > 0:
                     cpu.append((int(row["frameId"]), interval))
+                    cpu_details[int(row["frameId"])] = row
             elif kind == "gpu":
                 sample = number(row, "gpuMs")
                 if sample is not None and math.isfinite(sample) and sample >= 0:
@@ -110,11 +112,26 @@ def main():
             raise SystemExit("1% low FPS does not support the requested FPS claim")
     print("conditions=" + ", ".join(f"{key}={metadata.get(key, 'unverified')}" for key in required))
     print(f"frames={len(intervals)} mean_ms={statistics.mean(intervals):.4f} p50_ms={percentile(intervals, .50):.4f} p95_ms={percentile(intervals, .95):.4f} p99_ms={percentile(intervals, .99):.4f} one_percent_low_fps={1000.0 / slowest_mean:.3f}")
+    for field in ("simulationMs", "submitMs", "presentMs", "actorSubmissions", "draws",
+                  "triangles", "constantBytes", "textureBytes", "uiDraws", "projectedDraws",
+                  "uiVertexBytes", "projectedVertexBytes", "shadowDraws", "paletteBytes",
+                  "textureBindings", "pipelineStateChanges", "replaySegments",
+                  "capturedVertexBytes", "uiTextureBytes"):
+        values = [number(cpu_details[frame_id], field) for frame_id in cpu_frame_ids]
+        values = [value for value in values if value is not None and math.isfinite(value) and value >= 0]
+        if values:
+            print(f"cpu.{field} samples={len(values)} mean={statistics.mean(values):.4f} "
+                  f"p50={percentile(values, .50):.4f} p95={percentile(values, .95):.4f} "
+                  f"p99={percentile(values, .99):.4f} max={max(values):.4f}")
     if retained_gpu:
         by_pass = {}
         for _, name, value in retained_gpu:
             by_pass.setdefault(name, []).append(value)
         print("gpu_mean_ms=" + ", ".join(f"{name}:{statistics.mean(values):.4f}" for name, values in sorted(by_pass.items())))
+        for name, values in sorted(by_pass.items()):
+            print(f"gpu.{name} samples={len(values)} p50_ms={percentile(values, .50):.4f} "
+                  f"p95_ms={percentile(values, .95):.4f} p99_ms={percentile(values, .99):.4f} "
+                  f"max_ms={max(values):.4f}")
 
 
 if __name__ == "__main__":

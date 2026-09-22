@@ -149,9 +149,9 @@ void cITEM::Init()
 *-----------------------------------------------------------------------------*/	
 void cITEM::Load()
 {
-	AgingBar	= LoadImageSurface("image\\Sinimage\\shopall\\Aging\\Bar.bmp");
-	AgingGage	= LoadImageSurface("image\\Sinimage\\shopall\\Aging\\Bar_.bmp");
-	AgingBar2	= LoadImageSurface("image\\Sinimage\\shopall\\Aging\\Aging.bmp");
+	AgingBar	= LoadUiImage("image\\Sinimage\\shopall\\Aging\\Bar.bmp");
+	AgingGage	= LoadUiImage("image\\Sinimage\\shopall\\Aging\\Bar_.bmp");
+	AgingBar2	= LoadUiImage("image\\Sinimage\\shopall\\Aging\\Aging.bmp");
 }
 /*----------------------------------------------------------------------------*
 *						     Release

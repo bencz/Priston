@@ -37,8 +37,8 @@ namespace
 
 	std::filesystem::path WriteFixtureBitmap()
 	{
-		const std::filesystem::path path = std::filesystem::temp_directory_path() /
-			("priston-frame-resource-" + std::to_string(SDL_GetTicks()) + ".bmp");
+		// Keep the relative fixture name inside the frozen 64-byte asset field.
+		const std::filesystem::path path = "pt-snapshot-" + std::to_string(SDL_GetPerformanceCounter()) + ".bmp";
 		const std::array<unsigned char, 70> bmp = {
 			'B','M',70,0,0,0,0,0,0,0,54,0,0,0,40,0,0,0,2,0,0,0,2,0,0,0,
 			1,0,32,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,

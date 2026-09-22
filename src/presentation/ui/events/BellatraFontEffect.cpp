@@ -21,7 +21,7 @@ inline int smToDegree( float degree )
 
 
 //
-static char	*s_lpBL_DDS_ImageNameList[ DMAX_BELLATRA_DDS_IMAGELIST ] = 
+static char	*s_bellatraImageNames[ BELLATRA_IMAGE_COUNT ] =
 {
 	"BL_loding.bmp",			// 0
 	"BL_loding_00.bmp",			// 1
@@ -93,7 +93,7 @@ extern float						g_fWinSizeRatio_Y;
 static int							s_IsBellatraFontEffect;
 static HFONT						s_EventScore_Font;
 
-static GameSurfaceHandle		    s_BL_lpDDSurfaceBuff[ DMAX_BELLATRA_DDS_IMAGELIST ];
+static UiImageHandle		    s_bellatraImages[ BELLATRA_IMAGE_COUNT ];
 static smMATERIAL_GROUP				s_BL_ImageMatGroup( DMAX_BELLATRA_TEX_IMAGELIST );
 
 static SBL_MinFontEffectInfo		s_BL_MinFontEffectInfoBuff[ DMAX_BL_MIN_EFFECT_INFO ];
@@ -143,7 +143,7 @@ static void DrawEventScore(void)
 
 	//
 	HDC hdc = NULL;
-	renderDevice.backSurface->GetDC( &hdc );
+	renderDevice.GetUiTextDC( &hdc );
 	if( hdc == NULL )
 		return;
 
@@ -207,7 +207,7 @@ static void DrawEventScore(void)
 	}
 
 	//
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
 
@@ -243,12 +243,12 @@ void CreateBellatraFontEffect(void)
 	int i;
 
 	//
-	for( i=0; i< DMAX_BELLATRA_DDS_IMAGELIST; i++ )
+	for( i=0; i< BELLATRA_IMAGE_COUNT; i++ )
 	{
 		::CopyMemory( szFullName, szDirectory, 32 );
-		::lstrcat( szFullName, s_lpBL_DDS_ImageNameList[ i ] );
+		::lstrcat( szFullName, s_bellatraImageNames[ i ] );
 
-		s_BL_lpDDSurfaceBuff[i] = LoadImageSurface( szFullName );
+		s_bellatraImages[i] = LoadUiImage( szFullName );
 	}
 
 	//
@@ -312,12 +312,12 @@ void DestroyBellatraFontEffect(void)
 		return;
 
 	//
-	for( int i=0; i< DMAX_BELLATRA_DDS_IMAGELIST; i++ )
+	for( int i=0; i< BELLATRA_IMAGE_COUNT; i++ )
 	{
-		if( s_BL_lpDDSurfaceBuff[i] )
+		if( s_bellatraImages[i] )
 		{
-			s_BL_lpDDSurfaceBuff[i]->Release();
-			s_BL_lpDDSurfaceBuff[i] = NULL;
+			s_bellatraImages[i]->Release();
+			s_bellatraImages[i] = NULL;
 		}
 	}
 
@@ -648,7 +648,7 @@ void DrawBellatraFontEffect(void)
 							y = 0;
 
 						//
-						DrawFzmBackToSurface( dest_x, dest_y, s_BL_lpDDSurfaceBuff[ ImageNum ],											  
+						DrawFzmImage( dest_x, dest_y, s_bellatraImages[ ImageNum ],
 											  x, y, width, height, true );
 					}
 					else // if( lpMinFontEffectInfo->eBL_ImageType == E_BL_MAT_GROUP )

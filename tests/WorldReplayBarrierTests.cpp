@@ -3,6 +3,7 @@
 #include "render/scene/ProjectedPrimitive.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderSystem.h"
+#include "NativeTestWindow.h"
 
 #include <array>
 #include <cstdio>
@@ -244,11 +245,10 @@ namespace
 		ProjectedPrimitiveState state{};
 		state.cullMode = CullMode::None;
 		state.textureStages[0].enabled = true;
-		state.textureStages[0].colorOperation = ProjectedTextureOperation::SelectArgument1;
-		state.textureStages[0].colorArgument1.source = ProjectedTextureArgumentSource::TextureFactor;
-		state.textureFactor[0] = 0.0f;
-		state.textureFactor[1] = 1.0f;
-		state.textureFactor[2] = 0.0f;
+		state.outline = true;
+		state.outlineColor[0] = 0.0f;
+		state.outlineColor[1] = 1.0f;
+		state.outlineColor[2] = 0.0f;
 		renderer.DrawProjectedTriangles(green.data(), green.size(), nullptr, state,
 			UiBlendMode::Opaque, UiDepthMode::Off, 0.0f, 32, 32);
 		for(ProjectedPrimitiveVertex &vertex : green)
@@ -257,8 +257,8 @@ namespace
 			vertex.position[0] = 64.0f;
 		}
 		state.cullMode = CullMode::Back;
-		state.textureFactor[0] = 1.0f;
-		state.textureFactor[1] = 0.0f;
+		state.outlineColor[0] = 1.0f;
+		state.outlineColor[1] = 0.0f;
 		renderer.SetScissorRect(false, 0, 0, 0, 0);
 		renderer.FlushWorld();
 		RequireMostly(ReadPixel(readPixels, 4, 16), 2,
@@ -338,12 +338,28 @@ namespace
 		const ModernStageResources &red)
 	{
 		Begin(renderer);
+		// A hidden default framebuffer may not be presented at all (X11), and
+		// its back buffer is undefined after a swap (WGL). Test composition into
+		// an owned color target; presentation itself has separate backend tests.
+		GLuint target = 0, color = 0;
+		glGenFramebuffers(1, &target);
+		glGenTextures(1, &color);
+		glBindTexture(GL_TEXTURE_2D, color);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 32, 32, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		glBindFramebuffer(GL_FRAMEBUFFER, target);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+		Require(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE,
+			"UI composition target is incomplete");
+		glClear(GL_COLOR_BUFFER_BIT);
 		const UiDrawList overlay = GreenOverlay();
 		renderer.SubmitUi(&overlay);
 		Draw(renderer, red);
 		renderer.EndFrame(32, 32);
 		RequireMostly(ReadPixel(readPixels, 16, 16), 1,
 			"EndFrame did not composite deferred UI over queued world rendering");
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glDeleteFramebuffers(1, &target);
+		glDeleteTextures(1, &color);
 		RequireNoGlError("EndFrame UI frame emitted GL error");
 	}
 
@@ -365,7 +381,7 @@ namespace
 	void RunTests(SDL_Window *window)
 	{
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(window, 32, 32, false), "render system initialization failed");
+		Require(renderer.Initialize(NativeTestWindow(window), 32, 32, false), "render system initialization failed");
 		RequireNoGlError("render system initialization emitted GL error");
 		const auto readPixels = reinterpret_cast<ReadPixelsProc>(SDL_GL_GetProcAddress("glReadPixels"));
 		Require(readPixels != nullptr, "glReadPixels is unavailable");

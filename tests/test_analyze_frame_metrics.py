@@ -53,6 +53,9 @@ class AnalyzeFrameMetricsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("p99_ms=10.1000", result.stdout)
         self.assertIn("one_percent_low_fps=50.000", result.stdout)
+        self.assertIn("cpu.submitMs samples=100 mean=1.0000", result.stdout)
+        self.assertIn("gpu.world samples=100 p50_ms=2.0000", result.stdout)
+        self.assertNotIn("cpu.uiDraws", result.stdout)  # Old captures have no such measurement.
 
     def test_rejects_incomplete_gpu_coverage(self):
         rows = self.base_rows()

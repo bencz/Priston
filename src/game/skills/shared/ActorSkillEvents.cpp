@@ -322,7 +322,7 @@ int smCHAR::EventSkill()
 			PlayVague = 0;
 			SendProcessSKillToServer( SKILL_PLAY_VANISH , point , 0, 0 );
 
-			if( IsCreateNewRenderTarget() ) {
+			if( PostEffectsEnabled() ) {
 				dwM_BlurTime=dwPlayTime+Vanish_Time[point-1]*1000;
 				SetFilterEffect( FILTER_EFFECT_SET_MOTION_BLUR, 80 );
 			}
@@ -1462,7 +1462,7 @@ int A_Rage_Area[10]	  = {60,65,70,75,80,85,90,95,100,110};
 			PlayVague = point;
 			SendProcessSKillToServer( SKILL_PLAY_VAGUE , point , 0, 0 );
 
-			if( IsCreateNewRenderTarget() ) {
+			if( PostEffectsEnabled() ) {
 				dwM_BlurTime=dwPlayTime+Vanish_Time[point-1]*1000;
 				SetFilterEffect( FILTER_EFFECT_SET_MOTION_BLUR, 80 );
 			}

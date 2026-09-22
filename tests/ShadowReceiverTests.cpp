@@ -4,6 +4,11 @@
 #include "LocalLightingChecks.h"
 #include "PointShadowReceiverChecks.h"
 #include "EnvironmentLightingChecks.h"
+#include "ActorPresentationChecks.h"
+#include "ProjectedMaterialChecks.h"
+#include "OptionalShadowAllocationChecks.h"
+#include "PostProcessResourceChecks.h"
+#include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
 #include "render/backends/opengl/OpenGLVertexArray.h"
 #include "render/backends/opengl/OpenGLSkinnedGeometry.h"
 #include <algorithm>
@@ -28,6 +33,7 @@ struct Fixture
 {
     OpenGLRenderBackend backend;
     OpenGLStageRenderer renderer;
+    OpenGLProjectedPrimitiveRenderer projected;
     OpenGLMesh mesh;
     GLuint color = 0, depths[3] = {};
     GLuint pointAtlas = 0;
@@ -42,6 +48,7 @@ struct Fixture
     {
         width=w; height=h;
         Require(backend.Initialize(window,w,h,false) && renderer.Initialize(&backend), "renderer failed");
+        Require(projected.Initialize(&backend), "projected renderer failed");
         std::vector<WorldVertex> vertices(3);
         vertices[0].x=-1; vertices[0].y=-1;
         vertices[1].x=3; vertices[1].y=-1;
@@ -70,6 +77,27 @@ struct Fixture
         constants.shadowCascadeCoverage[0]=constants.shadowCascadeCoverage[1]=constants.shadowCascadeCoverage[2]=0.9f;
         constants.shadowCascadeCoverage[3]=0.08f;
     }
+    void DrawProjected(const std::array<ProjectedPrimitiveVertex, 3>& vertices,
+        const ProjectedPrimitiveState& state,
+        const std::array<std::array<unsigned char, 4>, 8>& colors, float alphaRef)
+    {
+        GLuint names[8]{};
+        glGenTextures(8, names);
+        UiTexture images[8]{};
+        const UiTexture* bindings[8]{};
+        for(unsigned i = 0; i < 8; ++i)
+        {
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, names[i]);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, colors[i].data());
+            images[i].texture = names[i]; images[i].width = images[i].height = 1;
+            bindings[i] = &images[i];
+        }
+        backend.Clear(0, 0, 0, 1);
+        projected.Draw(&backend, vertices.data(), vertices.size(), bindings, state,
+            UiBlendMode::Opaque, UiDepthMode::Off, alphaRef, width, height);
+        glDeleteTextures(8, names);
+    }
     void Alpha(unsigned mode)
     {
         std::array<unsigned char,64*64*4> pixels;
@@ -78,12 +106,18 @@ struct Fixture
             auto* pixel=&pixels[(y*64+x)*4]; pixel[0]=pixel[1]=pixel[2]=255;
             pixel[3]=(mode==0 || (mode==1 ? (x+y)%2==0 : x%8==0 && y%8==0)) ? 255 : 0;
         }
+        ColorPixels(pixels.data(), 64);
+    }
+    void ColorPixels(const unsigned char* pixels, int size)
+    {
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,color);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+        // Match the production world cache and D3D fixture sampler. Outline
+        // alpha and shadow casters explicitly fetch mip-zero texels themselves.
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
-        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,64,64,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,size,size,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
     }
     void SmoothReceiver(bool smooth)
     {
@@ -183,7 +217,7 @@ struct Fixture
     {
 		if(pointAtlas) glDeleteTextures(1, &pointAtlas);
         glDeleteTextures(1,&color); glDeleteTextures(3,depths);
-        mesh.Shutdown(); renderer.Shutdown(); backend.Shutdown();
+        projected.Shutdown(); mesh.Shutdown(); renderer.Shutdown(); backend.Shutdown();
     }
 };
 }
@@ -203,9 +237,14 @@ int main(int argc,char** argv)
     int result=0;
     try
     {
+        if(!benchmark) CheckOptionalShadowAllocation(window);
         Fixture fixture; fixture.Initialize(window,width,height);
+        CheckProjectedMaterials(fixture);
+        if(!benchmark) CheckPostProcessResources(fixture);
         CheckLocalLighting(fixture);
         CheckEnvironmentLighting(fixture);
+        CheckActorOutline(fixture);
+        CheckActorEquipmentOverlay(fixture);
         CheckPointShadowReceivers(fixture);
         CheckPointShadowReceiverPlane(fixture);
         CheckOutdoorLampReceivers(fixture);

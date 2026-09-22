@@ -12,6 +12,7 @@ namespace Render
 {
 	bool ModernRenderSystem::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
 	{
+		renderingFailed_ = false;
 		if(!backend_.Initialize(window, width, height, vsync))
 			return false;
 		smSetViewportSize(width, height);
@@ -22,14 +23,8 @@ namespace Render
 			Shutdown();
 			return false;
 		}
-		// Shadow allocation is an optional quality capability. A driver that
-		// cannot create the depth targets still runs the complete base renderer.
-		if(!shadowMap_.Initialize(backend_.Device(), kDirectionalShadowResolution))
-			shadowMap_.Initialize(backend_.Device(), kDirectionalShadowFallbackResolution);
-		if(shadowMap_.Ready())
-			stageRenderer_.SetShadowTextures(shadowMap_.DepthResources());
-		if(pointShadowMap_.Initialize(backend_.Device(), kPointShadowResolution, true))
-			stageRenderer_.SetPointShadowTexture(pointShadowMap_.DepthResources()[0]);
+		// Optional shadow targets are allocated by their pass at first use, not
+		// for login/UI-only sessions or disabled shadow/vertex-lighting settings.
 		if(!uiRenderer_.Initialize(backend_.Device()))
 		{
 			Shutdown();
@@ -47,11 +42,13 @@ namespace Render
 		stageRenderer_.SetShadowTextures(nullptr);
 		stageRenderer_.SetPointShadowTexture(0);
 		pointShadowMap_.Shutdown();
+		pointShadowAllocationAttempted_ = false;
 		pointShadowCandidates_.count = 0;
 		pointShadowCache_ = {};
 		pointShadowUpdateTime_ = {};
 		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
 		shadowMap_.Shutdown();
+		directionalShadowAllocationAttempted_ = false;
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();
@@ -80,10 +77,12 @@ namespace Render
 		filterEffect_.Shutdown();
 		stageRenderer_.Shutdown();
 		backend_.Shutdown();
+		renderingFailed_ = false;
 	}
 
 	bool ModernRenderSystem::Resize(int width, int height)
 	{
+		if(renderingFailed_) return false;
 		FlushWorld();
 		if (!backend_.Resize(width, height)) return false;
 		smSetViewportSize(width, height);
@@ -92,6 +91,7 @@ namespace Render
 
 	bool ModernRenderSystem::BeginFrame(int width, int height, const float clearColor[4])
 	{
+		if(renderingFailed_) return false;
 		environmentLighting_ = {};
 		pointShadowCandidates_.count = 0;
 		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
@@ -110,12 +110,17 @@ namespace Render
 		stageShadowCasters_ = 0;
 		actorShadowCasters_ = 0;
 		stageRenderer_.ResetStatistics();
+		uiRenderer_.ResetStatistics();
+		projectedPrimitiveRenderer_.ResetStatistics();
 		stageSubmissions_ = 0;
 		actorSubmissions_ = 0;
 		actorPrepareMs_ = actorCaptureMs_ = 0;
 		statisticsFrameStart_ = std::chrono::steady_clock::now();
 		if(!backend_.BeginFrame())
+		{
+			renderingFailed_ = true;
 			return false;
+		}
 		frameMetrics_.BeginFrame();
 		++renderFrameIndex_;
 		projectedPrimitiveRenderer_.BeginFrame(renderFrameIndex_);
@@ -130,11 +135,13 @@ namespace Render
 		const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
 		frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
 		sceneCaptureActive_ = ready;
+		renderingFailed_ = !ready;
 		return ready;
 	}
 
-	void ModernRenderSystem::EndFrame(int width, int height)
+	bool ModernRenderSystem::EndFrame(int width, int height)
 	{
+		if(renderingFailed_) return false;
 		FlushWorld();
 		sceneCaptureActive_ = false;
 		frameMetrics_.End(GpuProfilePass::World);
@@ -256,13 +263,25 @@ namespace Render
 			measuredCounters.triangles = measuredStats.submittedTriangles;
 			measuredCounters.constantBytes = measuredStats.constantBufferBytes;
 			measuredCounters.textureBytes = textureCache_.ResidentBytes();
+			measuredCounters.uiDraws = uiRenderer_.Statistics().draws;
+			measuredCounters.projectedDraws = projectedPrimitiveRenderer_.Statistics().draws;
+			measuredCounters.uiVertexBytes = uiRenderer_.Statistics().vertexBytes;
+			measuredCounters.projectedVertexBytes = projectedPrimitiveRenderer_.Statistics().vertexBytes;
+			measuredCounters.shadowDraws = measuredStats.shadowDraws;
+			measuredCounters.paletteBytes = measuredStats.actorPaletteBytes;
+			measuredCounters.textureBindings = measuredStats.textureBindings;
+			measuredCounters.pipelineStateChanges = measuredStats.pipelineStateChanges;
+			measuredCounters.replaySegments = sceneReplaySegments_;
+			measuredCounters.capturedVertexBytes = sceneCapturedVertexBytes_;
+			measuredCounters.uiTextureBytes = uiTextureCache_.ResidentBytes();
 		}
 		frameMetrics_.BeforePresent();
 		const auto submitEnd = std::chrono::steady_clock::now();
-		backend_.EndFrame();
+		const bool presented = backend_.EndFrame();
+		renderingFailed_ = !presented;
 		const auto presentEnd = std::chrono::steady_clock::now();
 		RenderDiagnostics completed;
-		completed.valid = true;
+		completed.valid = presented;
 		completed.cpuSubmitMs = std::chrono::duration<double, std::milli>(submitEnd - statisticsFrameStart_).count();
 		completed.presentMs = std::chrono::duration<double, std::milli>(presentEnd - submitEnd).count();
 		if(diagnosticsPresentEnd_ != std::chrono::steady_clock::time_point{})
@@ -291,7 +310,8 @@ namespace Render
 		completed.gpu = frameMetrics_.GpuTimings();
 		completed.sampleCount = filterEffect_.SampleCount();
 		diagnostics_.Record(completed);
-		frameMetrics_.AfterPresent(statisticsFrameStart_, measuredCounters);
+		frameMetrics_.AfterPresent(statisticsFrameStart_, measuredCounters, presented);
+		return presented;
 	}
 
 	void ModernRenderSystem::ConfigurePostEffects(bool motionBlur, unsigned int motionAlpha,

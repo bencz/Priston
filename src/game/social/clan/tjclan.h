@@ -521,8 +521,8 @@ typedef struct {
 
 
 #ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-	GameSurfaceHandle	hClanMark;
-	GameSurfaceHandle	hClanMark16;
+	UiImageHandle	hClanMark;
+	UiImageHandle	hClanMark16;
 
 #else
 	HBITMAP				hClanMark;
@@ -595,42 +595,42 @@ public:
 
 
 	/*
-	GameSurfaceHandle				hBox1_ktj; //확인
+	UiImageHandle				hBox1_ktj; //확인
 
-	GameSurfaceHandle				hOk_Gray,hOk_Yellow; //확인
-	GameSurfaceHandle				hCancel_Gray,hCancel_Yellow; //취소
-	GameSurfaceHandle				hYes_Gray,hYes_Yellow; // 예
-	GameSurfaceHandle				hNo_Gray,hNo_Yellow; //아니오
+	UiImageHandle				hOk_Gray,hOk_Yellow; //확인
+	UiImageHandle				hCancel_Gray,hCancel_Yellow; //취소
+	UiImageHandle				hYes_Gray,hYes_Yellow; // 예
+	UiImageHandle				hNo_Gray,hNo_Yellow; //아니오
 
-	GameSurfaceHandle	hMark,hClanName;
-	GameSurfaceHandle	hSecession[2];
-	GameSurfaceHandle	hClose[2];
-	GameSurfaceHandle	hIcon;
-	GameSurfaceHandle	hIcon_Click;
-	GameSurfaceHandle	hHelp1;
-	GameSurfaceHandle	hClinetMark;
-	GameSurfaceHandle	hServerMark;
-	GameSurfaceHandle	hWareHouse[2]; //마우스가 위로 올라왔을때
-	GameSurfaceHandle	hWHRight[2];
-	GameSurfaceHandle	hClanMark[2];
-	GameSurfaceHandle	hRemove[2];
-	GameSurfaceHandle	hClanRelease[2];
-	GameSurfaceHandle	hHelp[2];
-	GameSurfaceHandle	hOut[2];
+	UiImageHandle	hMark,hClanName;
+	UiImageHandle	hSecession[2];
+	UiImageHandle	hClose[2];
+	UiImageHandle	hIcon;
+	UiImageHandle	hIcon_Click;
+	UiImageHandle	hHelp1;
+	UiImageHandle	hClinetMark;
+	UiImageHandle	hServerMark;
+	UiImageHandle	hWareHouse[2]; //마우스가 위로 올라왔을때
+	UiImageHandle	hWHRight[2];
+	UiImageHandle	hClanMark[2];
+	UiImageHandle	hRemove[2];
+	UiImageHandle	hClanRelease[2];
+	UiImageHandle	hHelp[2];
+	UiImageHandle	hOut[2];
 
-	GameSurfaceHandle	hButton_Box;
-	GameSurfaceHandle	hClanTitle;
-	GameSurfaceHandle	hRemoveToMenu[2];
-	GameSurfaceHandle	hScl_Bar;
-	GameSurfaceHandle	hScl_icon;
-	GameSurfaceHandle	hClanHelpIcon[CLANHELPICON_NUM][4];
-	GameSurfaceHandle    hClanNameInput;
+	UiImageHandle	hButton_Box;
+	UiImageHandle	hClanTitle;
+	UiImageHandle	hRemoveToMenu[2];
+	UiImageHandle	hScl_Bar;
+	UiImageHandle	hScl_icon;
+	UiImageHandle	hClanHelpIcon[CLANHELPICON_NUM][4];
+	UiImageHandle    hClanNameInput;
 
-	GameSurfaceHandle   hTxt_Remove[2]; //추방
-	GameSurfaceHandle   hTxt_Release[2]; //해체
-	GameSurfaceHandle   hTxt_Mark[2]; //마크
-	GameSurfaceHandle   hTxt_Help[2]; //도움말
-	GameSurfaceHandle   hTxt_Secession[2];//탈퇴
+	UiImageHandle   hTxt_Remove[2]; //추방
+	UiImageHandle   hTxt_Release[2]; //해체
+	UiImageHandle   hTxt_Mark[2]; //마크
+	UiImageHandle   hTxt_Help[2]; //도움말
+	UiImageHandle   hTxt_Secession[2];//탈퇴
 	*/
 
 	

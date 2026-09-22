@@ -1,4 +1,6 @@
 #include "render/bridge/GameRenderDevice.h"
+#include "render/shared/ImageMapping.h"
+#include "render/shared/PrimitiveGeometry.h"
 
 #include "core/diagnostics/Log.h"
 #include "assets/textures/ImageDecode.h"
@@ -29,6 +31,7 @@
 
 namespace
 {
+void StoreArgb(float output[4], DWORD value);
 int DrawLegacyObject(smOBJ3D* object, const POINT3D* camera, const POINT3D* cameraAngle);
 int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo,
@@ -269,10 +272,11 @@ RECT IntersectRectangle(const RECT& rectangle, int width, int height)
     return clipped;
 }
 
-void EnsureFrame()
+bool EnsureFrame()
 {
-    if(bridge.owner)
-        bridge.owner->BeginScene();
+    if(!bridge.owner || !bridge.owner->IsDevice()) return false;
+    bridge.owner->BeginScene();
+    return bridge.owner->IsDevice() != FALSE;
 }
 
 void ReleaseStageObjectResources(smSTAGE_OBJ3D* object)
@@ -509,7 +513,7 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
     if(!pattern || !camera || !cameraAngle || !bridge.modern || !bridge.owner)
         return FALSE;
 
-    EnsureFrame();
+    if(!EnsureFrame()) return FALSE;
     const Priston::Render::PatternObjectSelection selection = requestedSelection
         ? *requestedSelection : Priston::Render::SelectAllPatternObjects(*pattern);
     const BridgeState::PatternResourceKey key{pattern, selection};
@@ -549,8 +553,28 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
         static_cast<float>(pattern->Posi.z) / static_cast<float>(fONE)
     };
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
+    if(smRender.isRenderOutLine > 0 && smRender.fOutLineRatio > 0)
+    {
+        constants.actorOutlineOffset[0] = 2.0f * smRender.fOutLineX * smRender.fOutLineRatio /
+            bridge.owner->GetScreenWidth();
+        constants.actorOutlineOffset[1] = -2.0f * smRender.fOutLineY * smRender.fOutLineRatio /
+            bridge.owner->GetScreenHeight();
+        constants.actorOutlineOffset[2] = 0.5f; // Post-projection depth adds rhw/2.
+        constants.actorOutlineOffset[3] = 1.0f;
+        StoreArgb(constants.actorOutlineColor, smRender.OutLineColor);
+    }
+    Priston::Render::ActorMaterialOverlay overlay;
+    unsigned int overlayForm = 0;
+    overlay.texture = GetItemOverlayTexture(&overlayForm);
+    if(overlay.texture)
+    {
+        Priston::Render::MeshBatch overlayBatch{};
+        overlayBatch.descriptor.textureFormState[1] = overlayForm;
+        Priston::Render::BatchTextureOffset(overlayBatch, 1, renderTime,
+            &overlay.uvOffset[0], &overlay.uvOffset[1]);
+    }
     bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled, backdrop);
+        renderTime, depthWriteEnabled, backdrop, overlay);
     return TRUE;
 }
 
@@ -603,7 +627,7 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
        camera.x > stage->StageMapRect.right + kStageRectLimit)
         return FALSE;
 
-    EnsureFrame();
+    if(!EnsureFrame()) return FALSE;
     auto found = bridge.stages.find(stage);
     if(found == bridge.stages.end())
         found = bridge.stages.emplace(stage, std::make_unique<BridgeState::StageEntry>()).first;
@@ -677,7 +701,7 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
         return FALSE;
     }
 
-	EnsureFrame();
+	if(!EnsureFrame()) return FALSE;
 	Priston::Render::ModernActorResources *resource =
 		PrepareStageObjectResources(object, renderTime);
 	if(!resource)
@@ -697,22 +721,19 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
 }
 }
 
-struct GameSurface::Impl
+struct UiImage::Impl
 {
-    Kind kind;
     int width;
     int height;
     std::string sourcePath;
     std::vector<unsigned char> rgba;
     bool locked = false;
-    // Exposing CPU storage conservatively retains bitmap presentation. Linux
-    // screen text otherwise goes straight to the font atlas/draw list.
-    bool cpuPixelsExposed = false;
     bool colorKeyEnabled = false;
     DWORD colorKeyLow = 0;
     DWORD colorKeyHigh = 0;
     std::uint64_t revision = 1;
     std::uint64_t uploadedRevision[2] = {};
+    std::uint64_t textureGeneration = 0;
     int textureId[2] = {-1, -1};
     std::string textureKey;
 #ifdef _WIN32
@@ -731,10 +752,9 @@ struct GameSurface::Impl
 #endif
 };
 
-GameSurface::GameSurface(Kind kind, int width, int height, const char* sourcePath) :
+UiImage::UiImage(int width, int height, const char* sourcePath) :
     impl_(new Impl)
 {
-    impl_->kind = kind;
     impl_->width = std::max(width, 0);
     impl_->height = std::max(height, 0);
     impl_->sourcePath = sourcePath ? Priston::Platform::NormalizeAssetPath(sourcePath) : "";
@@ -764,15 +784,14 @@ GameSurface::GameSurface(Kind kind, int width, int height, const char* sourcePat
             impl_->width = impl_->height = 0;
     }
 
-    if(kind == Kind::Image)
+    if(!impl_->sourcePath.empty())
     {
-        // new_LoadBmpSurfaceOffscreen used black as the source color key for every
-        // UI bitmap. Preserve that default while retaining per-surface overrides.
+        // Authored UI images use black as their default optional color key.
         impl_->colorKeyEnabled = true;
     }
 }
 
-GameSurface::~GameSurface()
+UiImage::~UiImage()
 {
 #ifdef _WIN32
     if(impl_->memoryDc)
@@ -787,63 +806,44 @@ GameSurface::~GameSurface()
     delete impl_;
 }
 
-bool GameSurface::Resize(int width, int height)
-{
-    if(width <= 0 || height <= 0 || impl_->kind == Kind::Image || impl_->locked)
-        return false;
-    if(width == impl_->width && height == impl_->height)
-        return true;
-
-    const std::uint64_t pixels = static_cast<std::uint64_t>(width) *
-        static_cast<std::uint64_t>(height);
-    if(pixels > std::numeric_limits<std::size_t>::max() / 4u)
-        return false;
-
-    std::vector<unsigned char> replacement;
-    try
-    {
-        replacement.assign(static_cast<std::size_t>(pixels) * 4u, 0);
-    }
-    catch(const std::bad_alloc&)
-    {
-        return false;
-    }
-
-#ifdef _WIN32
-    if(impl_->memoryDc)
-    {
-        if(impl_->oldBitmap)
-            SelectObject(impl_->memoryDc, impl_->oldBitmap);
-        DeleteDC(impl_->memoryDc);
-        impl_->memoryDc = nullptr;
-        impl_->oldBitmap = nullptr;
-    }
-    if(impl_->bitmap)
-    {
-        DeleteObject(impl_->bitmap);
-        impl_->bitmap = nullptr;
-    }
-    impl_->dibPixels = nullptr;
-    // Release the old high-water buffer when the surface dimensions change.
-    std::vector<unsigned char>().swap(impl_->gdiUploadPixels);
-#endif
-
-    impl_->width = width;
-    impl_->height = height;
-    impl_->rgba = std::move(replacement);
-    impl_->cpuPixelsExposed = false;
-    impl_->uploadedRevision[0] = impl_->uploadedRevision[1] = 0;
-    ++impl_->revision;
-    return true;
-}
-
-std::uint32_t GameSurface::Release()
+std::uint32_t UiImage::Release()
 {
     delete this;
     return 0;
 }
 
-void GameSurface::SetColorKey(std::uint32_t low, std::uint32_t high)
+bool UiImage::ResizeTextStorage(int width, int height)
+{
+    if(width <= 0 || height <= 0 || impl_->locked) return false;
+    if(width == impl_->width && height == impl_->height) return true;
+    const auto pixels = static_cast<std::uint64_t>(width) * height;
+    if(pixels > std::numeric_limits<std::size_t>::max() / 4u) return false;
+    std::vector<unsigned char> replacement;
+    try { replacement.resize(static_cast<std::size_t>(pixels) * 4u); }
+    catch(const std::bad_alloc&) { return false; }
+#ifdef _WIN32
+    if(impl_->memoryDc)
+    {
+        if(impl_->oldBitmap) SelectObject(impl_->memoryDc, impl_->oldBitmap);
+        DeleteDC(impl_->memoryDc);
+        impl_->memoryDc = nullptr;
+        impl_->oldBitmap = nullptr;
+    }
+    if(impl_->bitmap) DeleteObject(impl_->bitmap);
+    impl_->bitmap = nullptr;
+    impl_->dibPixels = nullptr;
+    std::vector<unsigned char>().swap(impl_->gdiUploadPixels);
+    // Keep slot IDs and the cache key stable. Resizing must not strand all
+    // previous label textures in the UI cache until device shutdown.
+#endif
+    impl_->rgba = std::move(replacement);
+    impl_->width = width;
+    impl_->height = height;
+    ++impl_->revision;
+    return true;
+}
+
+void UiImage::SetColorKey(std::uint32_t low, std::uint32_t high)
 {
     impl_->colorKeyEnabled = true;
     impl_->colorKeyLow = low & 0x00ffffffu;
@@ -851,11 +851,10 @@ void GameSurface::SetColorKey(std::uint32_t low, std::uint32_t high)
     ++impl_->revision;
 }
 
-HRESULT GameSurface::ReadPixels(GameSurfacePixels* description) const
+HRESULT UiImage::ReadPixels(UiImagePixels* description) const
 {
     if(!description)
         return E_INVALIDARG;
-    impl_->cpuPixelsExposed = true;
     description->width = static_cast<DWORD>(impl_->width);
     description->height = static_cast<DWORD>(impl_->height);
     description->pitchBytes = impl_->width * 4;
@@ -901,7 +900,7 @@ struct PortableFont
 struct PortableDc
 {
     std::uint64_t magic = kDcMagic;
-    GameSurface* surface = nullptr;
+    UiImage* surface = nullptr;
     PortableFont* font = nullptr;
     DWORD color = 0x00ffffffu;
     int backgroundMode = TRANSPARENT;
@@ -1092,7 +1091,12 @@ void BlendGlyph(PortableDc* context, const PortableFont* font, const Glyph& glyp
 }
 #endif
 
-HRESULT GameSurface::GetDC(HDC* context)
+HRESULT UiImage::GetDC(HDC* context)
+{
+    return GetTextDC(context, false);
+}
+
+HRESULT UiImage::GetTextDC(HDC* context, bool transient)
 {
     if(!context)
         return E_INVALIDARG;
@@ -1114,8 +1118,7 @@ HRESULT GameSurface::GetDC(HDC* context)
         impl_->oldBitmap = SelectObject(impl_->memoryDc, impl_->bitmap);
         impl_->gdiDirty = FullRectangle(impl_->width, impl_->height);
     }
-    impl_->gdiTransient = (impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) &&
-        !impl_->cpuPixelsExposed;
+    impl_->gdiTransient = transient;
     // A name/chat label can occupy a few hundred pixels on a two-million-pixel
     // screen. Clear/copy only the last DC's damage, not the entire screen per label.
     const RECT copyArea = impl_->gdiTransient ? impl_->gdiDirty : FullRectangle(impl_->width, impl_->height);
@@ -1146,7 +1149,7 @@ HRESULT GameSurface::GetDC(HDC* context)
     portable->width = impl_->width;
     portable->height = impl_->height;
     portable->pitch = impl_->width * 4;
-    portable->screen = impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer;
+    portable->screen = transient;
     {
         std::lock_guard<std::mutex> lock(gdiMutex);
         contexts.insert(portable);
@@ -1156,7 +1159,12 @@ HRESULT GameSurface::GetDC(HDC* context)
     return S_OK;
 }
 
-HRESULT GameSurface::ReleaseDC(HDC context)
+HRESULT UiImage::ReleaseDC(HDC context)
+{
+    return ReleaseTextDC(context, false);
+}
+
+HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
 {
 #ifdef _WIN32
     if(context != impl_->memoryDc || !impl_->dibPixels)
@@ -1205,13 +1213,12 @@ HRESULT GameSurface::ReleaseDC(HDC context)
             }
         }
     }
-    if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) &&
-        bridge.owner && bridge.modern && bridge.drawList)
+    if(transient && bridge.owner && bridge.modern && bridge.drawList)
     {
         ++impl_->revision;
         if(!ValidRectangle(ink))
             return S_OK;
-        EnsureFrame();
+        if(!EnsureFrame()) return E_FAIL;
         if(impl_->gdiGeneration != bridge.generation)
         {
             impl_->gdiTextures.clear();
@@ -1259,7 +1266,7 @@ HRESULT GameSurface::ReleaseDC(HDC context)
     PortableDc* portable = nullptr;
     if(!IsDc(context, &portable) || portable->surface != this)
         return E_INVALIDARG;
-    const bool atlasOnly = portable->screen && !impl_->cpuPixelsExposed;
+    const bool atlasOnly = portable->screen;
     {
         std::lock_guard<std::mutex> lock(gdiMutex);
         contexts.erase(portable);
@@ -1272,12 +1279,10 @@ HRESULT GameSurface::ReleaseDC(HDC context)
         return S_OK;
 #endif
     ++impl_->revision;
-    if((impl_->kind == Kind::Primary || impl_->kind == Kind::BackBuffer) && bridge.modern && bridge.drawList)
-        return CopyRectangle(nullptr, this, nullptr);
     return S_OK;
 }
 
-HRESULT GameSurface::MapPixels(const RECT* rectangle, GameSurfacePixels* description)
+HRESULT UiImage::MapPixels(const RECT* rectangle, UiImagePixels* description)
 {
     if(!description || impl_->locked || impl_->rgba.empty())
         return E_INVALIDARG;
@@ -1286,7 +1291,6 @@ HRESULT GameSurface::MapPixels(const RECT* rectangle, GameSurfacePixels* descrip
     if(!ValidRectangle(area))
         return E_INVALIDARG;
     impl_->locked = true;
-    impl_->cpuPixelsExposed = true;
     description->width = static_cast<DWORD>(area.right - area.left);
     description->height = static_cast<DWORD>(area.bottom - area.top);
     description->pitchBytes = impl_->width * 4;
@@ -1295,7 +1299,7 @@ HRESULT GameSurface::MapPixels(const RECT* rectangle, GameSurfacePixels* descrip
     return S_OK;
 }
 
-HRESULT GameSurface::UnmapPixels()
+HRESULT UiImage::UnmapPixels()
 {
     if(!impl_->locked)
         return E_FAIL;
@@ -1304,7 +1308,7 @@ HRESULT GameSurface::UnmapPixels()
     return S_OK;
 }
 
-HRESULT GameSurface::FillRectangle(const RECT* destination, std::uint32_t fill)
+HRESULT UiImage::FillRectangle(const RECT* destination, std::uint32_t fill)
 {
     RECT targetArea = destination ? *destination : FullRectangle(impl_->width, impl_->height);
     targetArea = IntersectRectangle(targetArea, impl_->width, impl_->height);
@@ -1314,7 +1318,6 @@ HRESULT GameSurface::FillRectangle(const RECT* destination, std::uint32_t fill)
     const unsigned char red = static_cast<unsigned char>(fill & 0xffu);
     const unsigned char green = static_cast<unsigned char>((fill >> 8u) & 0xffu);
     const unsigned char blue = static_cast<unsigned char>((fill >> 16u) & 0xffu);
-    if(impl_->kind == Kind::Image || impl_->kind == Kind::Dynamic)
     {
         for(LONG y = targetArea.top; y < targetArea.bottom; ++y)
         {
@@ -1327,46 +1330,44 @@ HRESULT GameSurface::FillRectangle(const RECT* destination, std::uint32_t fill)
         }
         ++impl_->revision;
     }
-    else if(bridge.drawList)
-    {
-        EnsureFrame();
-        bridge.drawList->AddRect(-1,
-            {static_cast<float>(targetArea.left), static_cast<float>(targetArea.top),
-             static_cast<float>(targetArea.right - targetArea.left), static_cast<float>(targetArea.bottom - targetArea.top)},
-            0xff000000u | (static_cast<DWORD>(blue) << 16u) |
-            (static_cast<DWORD>(green) << 8u) | red);
-    }
     return S_OK;
 }
 
-HRESULT GameSurface::CopyRectangle(const RECT* destination, GameSurface* source,
+HRESULT UiImage::CopyRectangle(const RECT* destination, UiImage* source,
     const RECT* sourceRect, bool useColorKey)
 {
-    RECT targetArea = destination ? *destination : FullRectangle(impl_->width, impl_->height);
-    targetArea = IntersectRectangle(targetArea, impl_->width, impl_->height);
+    const RECT originalTarget = destination ? *destination : FullRectangle(impl_->width, impl_->height);
+    const RECT targetArea = IntersectRectangle(originalTarget, impl_->width, impl_->height);
     if(!ValidRectangle(targetArea))
         return S_OK;
 
     if(!source || source->impl_->rgba.empty())
         return E_INVALIDARG;
-    RECT sourceArea = sourceRect ? *sourceRect : FullRectangle(source->impl_->width, source->impl_->height);
-    sourceArea = IntersectRectangle(sourceArea, source->impl_->width, source->impl_->height);
-    if(!ValidRectangle(sourceArea))
+    const RECT sourceArea = sourceRect ? *sourceRect : FullRectangle(source->impl_->width, source->impl_->height);
+    if(!ValidRectangle(IntersectRectangle(sourceArea, source->impl_->width, source->impl_->height)))
         return E_INVALIDARG;
 
-    if(impl_->kind == Kind::Image || impl_->kind == Kind::Dynamic)
+    Priston::Render::UiImageAxis horizontal, vertical;
+    if(!Priston::Render::ClipUiImageAxis(originalTarget.left, originalTarget.right,
+        sourceArea.left, sourceArea.right, impl_->width, source->impl_->width, &horizontal) ||
+        !Priston::Render::ClipUiImageAxis(originalTarget.top, originalTarget.bottom,
+        sourceArea.top, sourceArea.bottom, impl_->height, source->impl_->height, &vertical))
+        return S_OK;
+
     {
-        const int destinationWidth = targetArea.right - targetArea.left;
-        const int destinationHeight = targetArea.bottom - targetArea.top;
-        const int sourceWidth = sourceArea.right - sourceArea.left;
-        const int sourceHeight = sourceArea.bottom - sourceArea.top;
+        const double scaleX = (double(sourceArea.right) - sourceArea.left) /
+            (double(originalTarget.right) - originalTarget.left);
+        const double scaleY = (double(sourceArea.bottom) - sourceArea.top) /
+            (double(originalTarget.bottom) - originalTarget.top);
         const bool keyed = useColorKey && source->impl_->colorKeyEnabled;
-        for(int y = 0; y < destinationHeight; ++y)
+        for(int y = static_cast<int>(std::ceil(vertical.destinationBegin)); y < vertical.destinationEnd; ++y)
         {
-            const int sourceY = sourceArea.top + y * sourceHeight / destinationHeight;
-            for(int x = 0; x < destinationWidth; ++x)
+            const int sourceY = std::clamp(static_cast<int>(std::floor(sourceArea.top +
+                (double(y) - originalTarget.top) * scaleY)), 0, source->impl_->height - 1);
+            for(int x = static_cast<int>(std::ceil(horizontal.destinationBegin)); x < horizontal.destinationEnd; ++x)
             {
-                const int sourceX = sourceArea.left + x * sourceWidth / destinationWidth;
+                const int sourceX = std::clamp(static_cast<int>(std::floor(sourceArea.left +
+                    (double(x) - originalTarget.left) * scaleX)), 0, source->impl_->width - 1);
                 const unsigned char* input = source->impl_->rgba.data() +
                     (static_cast<std::size_t>(sourceY) * source->impl_->width + sourceX) * 4u;
                 const DWORD rgb = static_cast<DWORD>(input[0]) |
@@ -1374,22 +1375,45 @@ HRESULT GameSurface::CopyRectangle(const RECT* destination, GameSurface* source,
                 if(keyed && rgb >= source->impl_->colorKeyLow && rgb <= source->impl_->colorKeyHigh)
                     continue;
                 unsigned char* output = impl_->rgba.data() +
-                    (static_cast<std::size_t>(targetArea.top + y) * impl_->width + targetArea.left + x) * 4u;
+                    (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
                 std::memcpy(output, input, 4);
             }
         }
         ++impl_->revision;
         return S_OK;
     }
+}
+
+HRESULT RenderDevice::DrawImage(const RECT* destination, UiImage* source,
+    const RECT* sourceRect, bool useColorKey)
+{
+    if(!IsDevice()) return E_FAIL;
+    if(!source || source->impl_->rgba.empty()) return E_INVALIDARG;
+    const RECT target = destination ? *destination : FullRectangle(GetScreenWidth(), GetScreenHeight());
+    const RECT area = sourceRect ? *sourceRect : FullRectangle(source->Width(), source->Height());
+    if(!ValidRectangle(IntersectRectangle(area, source->Width(), source->Height()))) return E_INVALIDARG;
+    Priston::Render::UiImageAxis horizontal, vertical;
+    if(!Priston::Render::ClipUiImageAxis(target.left, target.right, area.left, area.right,
+        GetScreenWidth(), source->Width(), &horizontal) ||
+        !Priston::Render::ClipUiImageAxis(target.top, target.bottom, area.top, area.bottom,
+        GetScreenHeight(), source->Height(), &vertical)) return S_OK;
 
     if(!bridge.modern || !bridge.drawList)
         return E_FAIL;
-    EnsureFrame();
+    if(!EnsureFrame()) return E_FAIL;
     const bool keyed = useColorKey && source->impl_->colorKeyEnabled;
+    if(source->impl_->textureGeneration != bridge.generation)
+    {
+        source->impl_->textureGeneration = bridge.generation;
+        source->impl_->textureId[0] = source->impl_->textureId[1] = -1;
+        source->impl_->uploadedRevision[0] = source->impl_->uploadedRevision[1] = 0;
+    }
     const int variant = keyed ? 1 : 0;
     const unsigned char* uploadPixels = source->impl_->rgba.data();
     std::vector<unsigned char> keyedPixels;
-    if(keyed)
+    const bool needsUpload = source->impl_->textureId[variant] < 0 ||
+        source->impl_->uploadedRevision[variant] != source->impl_->revision;
+    if(keyed && needsUpload)
     {
         keyedPixels = source->impl_->rgba;
         for(std::size_t offset = 0; offset < keyedPixels.size(); offset += 4)
@@ -1423,14 +1447,15 @@ HRESULT GameSurface::CopyRectangle(const RECT* destination, GameSurface* source,
     const float inverseWidth = 1.0f / source->impl_->width;
     const float inverseHeight = 1.0f / source->impl_->height;
     bridge.drawList->Add(source->impl_->textureId[variant],
-        {static_cast<float>(targetArea.left), static_cast<float>(targetArea.top),
-         static_cast<float>(targetArea.right - targetArea.left), static_cast<float>(targetArea.bottom - targetArea.top)},
-        sourceArea.left * inverseWidth, sourceArea.top * inverseHeight,
-        sourceArea.right * inverseWidth, sourceArea.bottom * inverseHeight, kWhite);
+        {static_cast<float>(horizontal.destinationBegin), static_cast<float>(vertical.destinationBegin),
+         static_cast<float>(horizontal.destinationEnd - horizontal.destinationBegin),
+         static_cast<float>(vertical.destinationEnd - vertical.destinationBegin)},
+        static_cast<float>(horizontal.sourceBegin) * inverseWidth, static_cast<float>(vertical.sourceBegin) * inverseHeight,
+        static_cast<float>(horizontal.sourceEnd) * inverseWidth, static_cast<float>(vertical.sourceEnd) * inverseHeight, kWhite);
     return S_OK;
 }
 
-HRESULT GameSurface::CopyAt(int x, int y, GameSurface* source, const RECT* sourceRect, bool useColorKey)
+HRESULT UiImage::CopyAt(int x, int y, UiImage* source, const RECT* sourceRect, bool useColorKey)
 {
     if(!source)
         return E_INVALIDARG;
@@ -1443,10 +1468,9 @@ HRESULT GameSurface::CopyAt(int x, int y, GameSurface* source, const RECT* sourc
     return CopyRectangle(&destination, source, sourceRect, useColorKey);
 }
 
-GameSurface::Kind GameSurface::SurfaceKind() const { return impl_->kind; }
-int GameSurface::Width() const { return impl_->width; }
-int GameSurface::Height() const { return impl_->height; }
-const char* GameSurface::SourcePath() const { return impl_->sourcePath.c_str(); }
+int UiImage::Width() const { return impl_->width; }
+int UiImage::Height() const { return impl_->height; }
+const char* UiImage::SourcePath() const { return impl_->sourcePath.c_str(); }
 
 namespace
 {
@@ -1478,8 +1502,6 @@ struct ProjectedDrawState
         for(unsigned stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
             textureCoordinate[stage] = stage;
         primitive.textureStages[0].enabled = true;
-        primitive.textureStages[0].colorOperation = Priston::Render::ProjectedTextureOperation::Modulate;
-        primitive.textureStages[0].alphaOperation = Priston::Render::ProjectedTextureOperation::Modulate;
     }
 };
 
@@ -1516,11 +1538,11 @@ struct RenderDevice::Impl
 {
     Priston::Render::ModernRenderSystem modern;
     Priston::Render::UiDrawList legacyUi;
+    std::unique_ptr<UiTextCanvas> textCanvas;
     bool created = false;
     bool initialized = false;
     bool frameActive = false;
     bool sceneActive = false;
-    bool postComposition = false;
     int windowMode = 1;
     int width = 0;
     int height = 0;
@@ -1530,8 +1552,6 @@ struct RenderDevice::Impl
 };
 
 RenderDevice renderDevice;
-GameSurfaceHandle primarySurface = nullptr;
-GameSurfaceHandle backSurface = nullptr;
 
 namespace
 {
@@ -1580,11 +1600,7 @@ void RenderDevice::Shutdown()
     bridge.modern = nullptr;
     bridge.drawList = nullptr;
     bridge.owner = nullptr;
-    delete backSurface;
-    delete primarySurface;
-    backSurface = primarySurface = nullptr;
-    this->backSurface = this->primarySurface = nullptr;
-    ::backSurface = ::primarySurface = nullptr;
+    impl_->textCanvas.reset();
 }
 
 BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD)
@@ -1603,10 +1619,6 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
         Priston::Presentation::CurrentPresentationSettings().UsesVsync()))
         return FALSE;
     impl_->initialized = true;
-    this->primarySurface = new GameSurface(GameSurface::Kind::Primary, impl_->width, impl_->height);
-    this->backSurface = new GameSurface(GameSurface::Kind::BackBuffer, impl_->width, impl_->height);
-    ::primarySurface = this->primarySurface;
-    ::backSurface = this->backSurface;
     bridge.modern = &impl_->modern;
     bridge.drawList = &impl_->legacyUi;
     bridge.owner = this;
@@ -1625,7 +1637,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
 
 BOOL RenderDevice::Resize(DWORD width, DWORD height)
 {
-    if(!impl_->initialized || width == 0 || height == 0 ||
+    if(!IsDevice() || width == 0 || height == 0 ||
        width > static_cast<DWORD>(std::numeric_limits<int>::max()) ||
        height > static_cast<DWORD>(std::numeric_limits<int>::max()))
         return FALSE;
@@ -1634,33 +1646,19 @@ BOOL RenderDevice::Resize(DWORD width, DWORD height)
     const int newHeight = static_cast<int>(height);
     if(newWidth == impl_->width && newHeight == impl_->height)
         return TRUE;
-    if(!primarySurface || !backSurface)
-        return FALSE;
 
     if(impl_->frameActive)
     {
         impl_->modern.SubmitUi(&impl_->legacyUi);
-        impl_->modern.EndFrame(impl_->width, impl_->height);
+        const bool presented = impl_->modern.EndFrame(impl_->width, impl_->height);
         impl_->legacyUi.Clear();
         impl_->frameActive = false;
         impl_->sceneActive = false;
+        if(!presented) return FALSE;
     }
 
-    const int oldWidth = impl_->width;
-    const int oldHeight = impl_->height;
-    if(!primarySurface->Resize(newWidth, newHeight))
-        return FALSE;
-    if(!backSurface->Resize(newWidth, newHeight))
-    {
-        primarySurface->Resize(oldWidth, oldHeight);
-        return FALSE;
-    }
     if(!impl_->modern.Resize(newWidth, newHeight))
-    {
-        backSurface->Resize(oldWidth, oldHeight);
-        primarySurface->Resize(oldWidth, oldHeight);
         return FALSE;
-    }
 
     impl_->width = newWidth;
     impl_->height = newHeight;
@@ -1676,7 +1674,7 @@ void RenderDevice::InitRender()
 
 int RenderDevice::Flip()
 {
-    if(!impl_->initialized)
+    if(!IsDevice())
         return FALSE;
     if(!impl_->frameActive)
     {
@@ -1688,15 +1686,19 @@ int RenderDevice::Flip()
         frameOverlayCallback();
     impl_->modern.SubmitUi(&impl_->legacyUi);
     impl_->legacyUi.Clear();
-    impl_->modern.EndFrame(impl_->width, impl_->height);
+    const bool presented = impl_->modern.EndFrame(impl_->width, impl_->height);
     impl_->frameActive = false;
     impl_->sceneActive = false;
+    if(!presented) return FALSE;
     ++impl_->flipCount;
     return TRUE;
 }
 
 DWORD RenderDevice::GetFlipCount() const { return impl_->flipCount; }
-BOOL RenderDevice::IsDevice() const { return impl_->initialized ? TRUE : FALSE; }
+BOOL RenderDevice::IsDevice() const
+{
+    return impl_->initialized && !impl_->modern.RenderingFailed() ? TRUE : FALSE;
+}
 
 void RenderDevice::SetSourceBlend(Priston::Render::BlendFactor factor)
 {
@@ -1720,9 +1722,10 @@ void RenderDevice::SetCullMode(Priston::Render::CullMode mode)
     impl_->projectedState.primitive.cullMode = mode;
 }
 
-void RenderDevice::SetTextureFactor(std::uint32_t argb)
+void RenderDevice::SetProjectedOutline(bool enabled, std::uint32_t argb)
 {
-    StoreArgb(impl_->projectedState.primitive.textureFactor, argb);
+    impl_->projectedState.primitive.outline = enabled;
+    StoreArgb(impl_->projectedState.primitive.outlineColor, argb);
 }
 
 void RenderDevice::SetFogColor(std::uint32_t argb)
@@ -1800,45 +1803,13 @@ void RenderDevice::SetTextureAddressV(unsigned stage, Priston::Render::UiAddress
         impl_->projectedState.primitive.textureStages[stage].addressV = mode;
 }
 
-void RenderDevice::SetColorOperation(unsigned stage, Priston::Render::ProjectedTextureOperation operation)
+void RenderDevice::SetMaterialLayer(unsigned stage, Priston::Render::TextureOperation operation, bool enabled)
 {
     if(stage >= Priston::Render::kMaxMaterialTextureStages)
         return;
     auto& target = impl_->projectedState.primitive.textureStages[stage];
     target.colorOperation = operation;
-    target.enabled = operation != Priston::Render::ProjectedTextureOperation::Disable;
-}
-
-void RenderDevice::SetColorArgument1(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
-{
-    if(stage < Priston::Render::kMaxMaterialTextureStages)
-        impl_->projectedState.primitive.textureStages[stage].colorArgument1 = argument;
-}
-
-void RenderDevice::SetColorArgument2(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
-{
-    if(stage < Priston::Render::kMaxMaterialTextureStages)
-        impl_->projectedState.primitive.textureStages[stage].colorArgument2 = argument;
-}
-
-void RenderDevice::SetAlphaOperation(unsigned stage, Priston::Render::ProjectedTextureOperation operation)
-{
-    if(stage >= Priston::Render::kMaxMaterialTextureStages)
-        return;
-    auto& target = impl_->projectedState.primitive.textureStages[stage];
-    target.alphaOperation = operation;
-}
-
-void RenderDevice::SetAlphaArgument1(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
-{
-    if(stage < Priston::Render::kMaxMaterialTextureStages)
-        impl_->projectedState.primitive.textureStages[stage].alphaArgument1 = argument;
-}
-
-void RenderDevice::SetAlphaArgument2(unsigned stage, Priston::Render::ProjectedTextureArgument argument)
-{
-    if(stage < Priston::Render::kMaxMaterialTextureStages)
-        impl_->projectedState.primitive.textureStages[stage].alphaArgument2 = argument;
+    target.enabled = enabled;
 }
 
 void RenderDevice::SetTextureMinFilter(unsigned stage, Priston::Render::UiSamplingMode mode)
@@ -1870,34 +1841,32 @@ HRESULT RenderDevice::SetTexture(unsigned sampler, const smTEXTUREHANDLE* textur
 }
 
 HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitive,
-    Priston::Render::ProjectedVertexLayout layout, const void* vertices,
-    std::size_t vertexCount, std::size_t byteLength)
+    const Priston::Render::ScreenVertex* vertices, std::size_t vertexCount, std::size_t capacity)
+{
+    return SubmitTypedVertices(primitive, vertices, vertexCount, capacity);
+}
+
+HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitive,
+    const Priston::Render::ProjectedMeshVertex* vertices, std::size_t vertexCount, std::size_t capacity)
+{
+    return SubmitTypedVertices(primitive, vertices, vertexCount, capacity);
+}
+
+template<typename Vertex>
+HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology primitive,
+    const Vertex* vertices, std::size_t vertexCount, std::size_t capacity)
 {
     std::size_t triangleVertexCount = 0;
-    if(!impl_->initialized || !Priston::Render::ValidateProjectedInput(primitive,
-        layout, vertices, vertexCount, byteLength, &triangleVertexCount))
+    if(!vertices || !Priston::Render::ValidatePrimitiveCount(primitive,
+        vertexCount, capacity, &triangleVertexCount))
         return E_INVALIDARG;
     if(triangleVertexCount > std::vector<Priston::Render::ProjectedPrimitiveVertex>().max_size())
         return E_INVALIDARG;
+    if(!IsDevice()) return E_FAIL;
     BeginScene();
 	if(!impl_->frameActive)
 		return E_FAIL;
 	const ProjectedDrawState &compatibility = impl_->projectedState;
-	const auto operationUsesArgument = [](Priston::Render::ProjectedTextureOperation operation, bool first)
-	{
-		using Operation = Priston::Render::ProjectedTextureOperation;
-		if(operation == Operation::Disable)
-			return false;
-		if(operation == Operation::SelectArgument1)
-			return first;
-		if(operation == Operation::SelectArgument2)
-			return !first;
-		return true;
-	};
-	const auto isTextureArgument = [](const Priston::Render::ProjectedTextureArgument &argument)
-	{
-		return argument.source == Priston::Render::ProjectedTextureArgumentSource::Texture;
-	};
 
 	Priston::Render::ProjectedPrimitiveState projectedState = compatibility.primitive;
 	int textureIds[Priston::Render::kMaxMaterialTextureStages];
@@ -1906,19 +1875,13 @@ HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitiv
 	for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
 	{
 		Priston::Render::ProjectedTextureStage &state = projectedState.textureStages[stage];
-		if(!textureChainEnabled ||
-			state.colorOperation == Priston::Render::ProjectedTextureOperation::Disable)
+		if(!textureChainEnabled || !state.enabled)
 		{
 			state.enabled = false;
 			textureChainEnabled = false;
 			continue;
 		}
 		state.enabled = true;
-		const bool needsTexture =
-			(operationUsesArgument(state.colorOperation, true) && isTextureArgument(state.colorArgument1)) ||
-			(operationUsesArgument(state.colorOperation, false) && isTextureArgument(state.colorArgument2)) ||
-			(operationUsesArgument(state.alphaOperation, true) && isTextureArgument(state.alphaArgument1)) ||
-			(operationUsesArgument(state.alphaOperation, false) && isTextureArgument(state.alphaArgument2));
 		const smTEXTUREHANDLE *texture = impl_->textures[stage];
 		if(texture && texture->Name[0])
 		{
@@ -1945,9 +1908,9 @@ HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitiv
 				}
 			}
 		}
-		if(needsTexture && textureIds[stage] < 0)
+		if(textureIds[stage] < 0)
 		{
-			// An unbound texture ends the fixed-function chain, leaving diffuse
+			// An unbound texture ends the material layers, leaving diffuse
 			// color at stage zero (inventory cells and other solid UI rectangles).
 			// A bound texture that failed to load still cannot produce its material.
 			state.enabled = false;
@@ -1957,13 +1920,7 @@ HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitiv
 		}
 	}
 
-    const bool hasDiffuse = layout.diffuse;
-    const bool hasSpecular = layout.specular;
-    const unsigned textureCoordinateCount = layout.textureCoordinateCount;
-    const std::size_t vertexStride = layout.Stride();
-
-    const auto* source = static_cast<const std::uint8_t*>(vertices);
-	const bool specularEnabled = hasSpecular && compatibility.specularEnabled;
+	const bool specularEnabled = compatibility.specularEnabled;
 	const bool fogEnabled = compatibility.fogEnabled;
 	const float fogStart = compatibility.hasFogStart
 		? compatibility.fogStart : smRender.m_fFogStNum;
@@ -1975,35 +1932,12 @@ HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitiv
     std::vector<Priston::Render::ProjectedPrimitiveVertex> triangles;
 	triangles.reserve(triangleVertexCount);
     auto append = [&](std::size_t index) {
-        const std::uint8_t* input = source + static_cast<std::size_t>(index) * vertexStride;
-        float position[4] = {};
-        std::memcpy(position, input, sizeof(position));
-        std::size_t offset = sizeof(position);
-
-        DWORD diffuse = 0xffffffffu;
-        if(hasDiffuse)
-        {
-            std::memcpy(&diffuse, input + offset, sizeof(diffuse));
-            offset += sizeof(diffuse);
-        }
-
-        DWORD specular = 0;
-        if(hasSpecular)
-        {
-            if(specularEnabled)
-                std::memcpy(&specular, input + offset, sizeof(specular));
-            offset += sizeof(specular);
-        }
-
-		float sourceUv[Priston::Render::kMaxMaterialTextureStages][2] = {};
-		if(textureCoordinateCount != 0)
-			std::memcpy(sourceUv, input + offset,
-				static_cast<std::size_t>(textureCoordinateCount) * sizeof(sourceUv[0]));
+        const Vertex& input = vertices[index];
 
 		float fogAmount = 0.0f;
-		if(fogEnabled && position[3] > std::numeric_limits<float>::epsilon())
+		if(fogEnabled && input.rhw > std::numeric_limits<float>::epsilon())
 		{
-			const float viewDepth = 1.0f / position[3];
+			const float viewDepth = 1.0f / input.rhw;
 			if(fogEnd > fogStart)
 				fogAmount = std::clamp((viewDepth - fogStart) / (fogEnd - fogStart), 0.0f, 1.0f);
 			else
@@ -2011,50 +1945,23 @@ HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitiv
 		}
 
 		Priston::Render::ProjectedPrimitiveVertex vertex{};
-		vertex.position[0] = position[0];
-		vertex.position[1] = position[1];
-		vertex.position[2] = position[2];
+		vertex.position[0] = input.sx;
+		vertex.position[1] = input.sy;
+		vertex.position[2] = input.sz;
 		for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
 		{
-			const DWORD coordinate = compatibility.textureCoordinate[stage];
-			if(coordinate < textureCoordinateCount)
-			{
-				vertex.uv[stage][0] = sourceUv[coordinate][0];
-				vertex.uv[stage][1] = sourceUv[coordinate][1];
-			}
+			const auto uv = Priston::Render::ProjectedUv(input, compatibility.textureCoordinate[stage]);
+			vertex.uv[stage][0] = uv[0];
+			vertex.uv[stage][1] = uv[1];
 		}
-		vertex.diffuse = ArgbToRgba(diffuse);
-		vertex.specular = ArgbToRgba(specular);
+		vertex.diffuse = ArgbToRgba(input.color);
+		vertex.specular = specularEnabled ? ArgbToRgba(input.specular) : 0;
 		vertex.fogColor = fogColor;
 		vertex.fogAmount = fogAmount;
-		vertex.rhw = position[3];
+		vertex.rhw = input.rhw;
 		triangles.push_back(vertex);
     };
-    switch(primitive)
-    {
-    case Priston::Render::PrimitiveTopology::TriangleList:
-        for(std::size_t index = 0; index + 2 < vertexCount; index += 3)
-        {
-            append(index); append(index + 1); append(index + 2);
-        }
-        break;
-    case Priston::Render::PrimitiveTopology::TriangleStrip:
-        for(std::size_t index = 2; index < vertexCount; ++index)
-        {
-            if(index & 1u) { append(index - 1); append(index - 2); }
-            else { append(index - 2); append(index - 1); }
-            append(index);
-        }
-        break;
-    case Priston::Render::PrimitiveTopology::TriangleFan:
-        for(std::size_t index = 2; index < vertexCount; ++index)
-        {
-            append(0); append(index - 1); append(index);
-        }
-        break;
-    default:
-        return E_INVALIDARG;
-    }
+    Priston::Render::ExpandPrimitive(primitive, vertexCount, append);
 	const Priston::Render::UiBlendMode blendMode = compatibility.alphaBlendEnabled
 		? compatibility.blendMode : Priston::Render::UiBlendMode::Opaque;
 	const bool depthTest = compatibility.depthTestEnabled;
@@ -2096,21 +2003,45 @@ HRESULT RenderDevice::SubmitVertices(Priston::Render::PrimitiveTopology primitiv
 }
 
 
-HRESULT RenderDevice::CopySurface(GameSurface* target, const RECT* destination,
-    GameSurface* source, const RECT* sourceRect, bool useColorKey)
+HRESULT RenderDevice::GetUiTextDC(HDC* context)
 {
-    return target ? target->CopyRectangle(destination, source, sourceRect, useColorKey) : E_INVALIDARG;
+    if(!context) return E_INVALIDARG;
+    *context = nullptr;
+    if(!IsDevice()) return E_FAIL;
+    if(!impl_->textCanvas)
+        impl_->textCanvas = std::make_unique<UiTextCanvas>(impl_->width, impl_->height);
+    if(!impl_->textCanvas->Resize(impl_->width, impl_->height)) return E_FAIL;
+    return impl_->textCanvas->GetDC(context);
 }
 
-HRESULT RenderDevice::CopySurfaceAt(GameSurface* target, int x, int y,
-    GameSurface* source, const RECT* sourceRect, bool useColorKey)
+HRESULT RenderDevice::ReleaseUiTextDC(HDC context)
 {
-    return target ? target->CopyAt(x, y, source, sourceRect, useColorKey) : E_INVALIDARG;
+    return impl_->textCanvas ? impl_->textCanvas->ReleaseDC(context) : E_INVALIDARG;
+}
+
+HRESULT RenderDevice::DrawImageAt(int x, int y,
+    UiImage* source, const RECT* sourceRect, bool useColorKey)
+{
+    if(!source) return E_INVALIDARG;
+    const RECT area = sourceRect ? *sourceRect : FullRectangle(source->Width(), source->Height());
+    const RECT target{x, y, x + area.right - area.left, y + area.bottom - area.top};
+    return DrawImage(&target, source, sourceRect, useColorKey);
+}
+
+HRESULT RenderDevice::FillUiRectangle(const RECT* destination, std::uint32_t fill)
+{
+    if(!IsDevice() || !EnsureFrame()) return E_FAIL;
+    const RECT target = IntersectRectangle(destination ? *destination :
+        FullRectangle(impl_->width, impl_->height), impl_->width, impl_->height);
+    if(ValidRectangle(target))
+        impl_->legacyUi.AddRect(-1, {float(target.left), float(target.top),
+            float(target.right - target.left), float(target.bottom - target.top)}, 0xff000000u | fill);
+    return S_OK;
 }
 
 void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
 {
-    if(!impl_->initialized)
+    if(!IsDevice())
         return;
     if(target == Priston::Render::ClearTarget::ColorAndDepth)
     {
@@ -2130,15 +2061,14 @@ void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
     }
     else if(target == Priston::Render::ClearTarget::Depth)
     {
-        if(!impl_->frameActive)
-            BeginScene();
+        if(!EnsureFrame()) return;
         impl_->modern.ClearDepth();
     }
 }
 
 void RenderDevice::BeginScene()
 {
-    if(!impl_->initialized)
+    if(!IsDevice())
         return;
     if(!impl_->frameActive)
     {
@@ -2284,18 +2214,11 @@ void RenderDevice::ConfigurePostEffects(bool motionBlur, DWORD motionAlpha,
         impl_->modern.ConfigurePostEffects(motionBlur, motionAlpha, brightContrast, brightContrastAlpha);
 }
 
-void RenderDevice::SetPostCompositionState(bool enabled)
-{
-    impl_->postComposition = enabled;
-    if(enabled)
-        BeginScene();
-}
-
-GameSurfaceHandle LoadImageSurface(const char* filename)
+UiImageHandle LoadUiImage(const char* filename)
 {
     if(!filename || !filename[0])
         return nullptr;
-    auto* surface = new GameSurface(GameSurface::Kind::Image, 0, 0, filename);
+    auto* surface = new UiImage(0, 0, filename);
     if(surface->Width() <= 0 || surface->Height() <= 0)
     {
         delete surface;
@@ -2415,7 +2338,7 @@ BOOL TextOut(HDC handle, int x, int y, const char* text, int count)
         count = static_cast<int>(std::strlen(text));
     if(context->screen)
     {
-        EnsureFrame();
+        if(!EnsureFrame()) return FALSE;
         const int texture = EnsureFontTexture(font);
         if(texture < 0 || !bridge.drawList)
             return FALSE;

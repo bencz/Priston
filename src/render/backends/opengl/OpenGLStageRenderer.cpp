@@ -49,6 +49,7 @@ const std::string kFragmentShaderText =
     std::string(Priston::Render::EmbeddedShaders::opengl_stage_fragment_interface) +
     Priston::Render::EmbeddedShaders::opengl_shadow_receiver +
     Priston::Render::EmbeddedShaders::opengl_point_shadow +
+    Priston::Render::EmbeddedShaders::opengl_material +
     Priston::Render::EmbeddedShaders::opengl_stage_fragment;
 const char *kFragmentShaderSource = kFragmentShaderText.c_str();
 

@@ -35,7 +35,7 @@ int  GetLength(void);
 };
 
 //
-int halpRelease(GameSurfaceHandle lpTemp);
+int halpRelease(UiImageHandle lpTemp);
 int haSearchString(char *strBuffer,char KeyBuffer);
 int haStringCenter(int PosiX,char *strbuff);
 

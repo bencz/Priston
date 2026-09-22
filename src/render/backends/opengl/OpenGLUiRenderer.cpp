@@ -379,6 +379,8 @@ namespace Render
 		glBindTexture(GL_TEXTURE_2D, batchHasTexture_ ? batchTexture_ : 0);
 
 		glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vertices_.size());
+		statistics_.Upload(vertices_.size(), sizeof(UiSpriteVertex));
+		statistics_.Draw(vertices_.size());
 
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 

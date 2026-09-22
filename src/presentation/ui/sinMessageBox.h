@@ -258,20 +258,20 @@ public:
 
 	int MatBoxMain;
 	
-	GameSurfaceHandle	lpArrowUpDown[2]; // 0 Up  1 Down
+	UiImageHandle	lpArrowUpDown[2]; // 0 Up  1 Down
 
-	GameSurfaceHandle	lpButtonNo[2];     // 0 Yes 1 No
-	GameSurfaceHandle	lpButtonYes[2];    // 0 Yes 1 No
+	UiImageHandle	lpButtonNo[2];     // 0 Yes 1 No
+	UiImageHandle	lpButtonYes[2];    // 0 Yes 1 No
 
-	GameSurfaceHandle	lpButtonOk[2];     // 0 Ok 1 Cancel
-	GameSurfaceHandle	lpButtonCancel[2]; // 0 Ok 1 Cancel
-	GameSurfaceHandle    lpCount;		   //아이템 갯수 창
+	UiImageHandle	lpButtonOk[2];     // 0 Ok 1 Cancel
+	UiImageHandle	lpButtonCancel[2]; // 0 Ok 1 Cancel
+	UiImageHandle    lpCount;		   //아이템 갯수 창
 
-	GameSurfaceHandle lpButtonYes07;
-	GameSurfaceHandle lpButtonYesGlay07;
-	GameSurfaceHandle lpButtonNo07;
-	GameSurfaceHandle lpButtonNoGlay07;
-	GameSurfaceHandle lpButtonBox07;
+	UiImageHandle lpButtonYes07;
+	UiImageHandle lpButtonYesGlay07;
+	UiImageHandle lpButtonNo07;
+	UiImageHandle lpButtonNoGlay07;
+	UiImageHandle lpButtonBox07;
 
 public:
 	cMESSAGEBOX();

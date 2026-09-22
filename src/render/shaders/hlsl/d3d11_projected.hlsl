@@ -2,11 +2,11 @@
 cbuffer ProjectedConstants : register(b0)
 {
     float4x4 ortho;
-    float4 textureFactor;
-    float4 colorStates[8];
-    float4 alphaStates[8];
+    float4 outlineColor;
+    float4 materialLayers[8];
     float alphaRef;
-    float3 padding;
+    float outline;
+    float2 padding;
 };
 Texture2D stageTexture0 : register(t0);
 Texture2D stageTexture1 : register(t1);
@@ -75,63 +75,13 @@ VSOutput VSMain(VSInput input)
     return output;
 }
 
-float4 SelectArgument(float encoded, float4 textureColor, float4 currentColor, float4 diffuse)
-{
-    int value = int(encoded + 0.5f);
-    int argument = value & 3;
-    float4 selected = currentColor;
-    if(argument == 0) selected = diffuse;
-    else if(argument == 2) selected = textureColor;
-    else if(argument == 3) selected = textureFactor;
-    if((value & 4) != 0) selected = 1.0f - selected;
-    if((value & 8) != 0) selected = selected.aaaa;
-    return selected;
-}
-float3 ApplyColor(float encoded, float3 argument1, float3 argument2)
-{
-    int operation = int(encoded + 0.5f);
-    float3 result = argument1 * argument2;
-    if(operation == 1) result = argument1;
-    else if(operation == 2) result = argument2;
-    else if(operation == 4) result = argument1 * argument2 * 2.0f;
-    else if(operation == 5) result = argument1 * argument2 * 4.0f;
-    else if(operation == 6) result = argument1 + argument2;
-    else if(operation == 7) result = argument1 + argument2 - 0.5f;
-    else if(operation == 8) result = (argument1 + argument2 - 0.5f) * 2.0f;
-    else if(operation == 9) result = argument1 - argument2;
-    return saturate(result);
-}
-float ApplyAlpha(float encoded, float argument1, float argument2)
-{
-    int operation = int(encoded + 0.5f);
-    float result = argument1 * argument2;
-    if(operation == 1) result = argument1;
-    else if(operation == 2) result = argument2;
-    else if(operation == 4) result = argument1 * argument2 * 2.0f;
-    else if(operation == 5) result = argument1 * argument2 * 4.0f;
-    else if(operation == 6) result = argument1 + argument2;
-    else if(operation == 7) result = argument1 + argument2 - 0.5f;
-    else if(operation == 8) result = (argument1 + argument2 - 0.5f) * 2.0f;
-    else if(operation == 9) result = argument1 - argument2;
-    return saturate(result);
-}
-void ApplyStage(inout float4 currentColor, float4 textureColor,
-    float4 colorState, float4 alphaState, float4 diffuse)
-{
-    float4 color1 = SelectArgument(colorState.y, textureColor, currentColor, diffuse);
-    float4 color2 = SelectArgument(colorState.z, textureColor, currentColor, diffuse);
-    float4 alpha1 = SelectArgument(alphaState.y, textureColor, currentColor, diffuse);
-    float4 alpha2 = SelectArgument(alphaState.z, textureColor, currentColor, diffuse);
-    currentColor.rgb = ApplyColor(colorState.x, color1.rgb, color2.rgb);
-    if(int(alphaState.x + 0.5f) != 0)
-        currentColor.a = ApplyAlpha(alphaState.x, alpha1.a, alpha2.a);
-}
 float4 PSMain(VSOutput input) : SV_TARGET
 {
     float4 color = input.diffuse;
-#define APPLY_STAGE(I, TEX, SAMP, UV) if(colorStates[I].w > 0.5f) { \
-        float4 textureColor = alphaStates[I].w > 0.5f ? TEX.Sample(SAMP, UV) : float4(1,1,1,1); \
-        ApplyStage(color, textureColor, colorStates[I], alphaStates[I], input.diffuse); }
+#define APPLY_STAGE(I, TEX, SAMP, UV) if(materialLayers[I].z > 0.5f) { \
+        float4 textureColor = materialLayers[I].y > 0.5f ? TEX.Sample(SAMP, UV) : float4(1,1,1,1); \
+        if(outline < 0.5f) color.rgb = ApplyTextureOperation(materialLayers[I].x, textureColor.rgb, color.rgb); \
+        color.a *= textureColor.a; }
     APPLY_STAGE(0, stageTexture0, stageSampler0, input.uv0)
     APPLY_STAGE(1, stageTexture1, stageSampler1, input.uv1)
     APPLY_STAGE(2, stageTexture2, stageSampler2, input.uv2)
@@ -141,6 +91,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
     APPLY_STAGE(6, stageTexture6, stageSampler6, input.uv6)
     APPLY_STAGE(7, stageTexture7, stageSampler7, input.uv7)
 #undef APPLY_STAGE
+    if(outline > 0.5f) color.rgb *= outlineColor.rgb;
     color.rgb = saturate(color.rgb + input.specular);
     clip(color.a - alphaRef);
     color.rgb = lerp(color.rgb, input.fogColor.rgb, saturate(input.fogAmount));

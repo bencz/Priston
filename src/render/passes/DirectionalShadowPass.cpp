@@ -75,6 +75,15 @@ namespace Render
 
 	void ModernRenderSystem::SetDirectionalShadowFrame(const DirectionalShadowFrame *frame)
 	{
+		if(frame && frame->enabled && frame->strength > 0.001f &&
+			!directionalShadowAllocationAttempted_ && !renderingFailed_)
+		{
+			directionalShadowAllocationAttempted_ = true;
+			if(!shadowMap_.Initialize(backend_.Device(), kDirectionalShadowResolution))
+				shadowMap_.Initialize(backend_.Device(), kDirectionalShadowFallbackResolution);
+			if(shadowMap_.Ready())
+				stageRenderer_.SetShadowTextures(shadowMap_.DepthResources());
+		}
 		shadowFrameActive_ = frame && frame->enabled && frame->strength > 0.001f &&
 			shadowMap_.Ready();
 		if(!frame)

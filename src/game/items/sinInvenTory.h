@@ -114,29 +114,29 @@ public:
 
 	char JobName[32];
 
-	GameSurfaceHandle	lpInvenArrow[2];
-	GameSurfaceHandle	lpCoverSmall;
-	GameSurfaceHandle	lpCoverMiddle;
-	GameSurfaceHandle	lpCoverLarge;
-	GameSurfaceHandle	lpMyShopIcon;
-	GameSurfaceHandle	lpMyShopIcon_T;
+	UiImageHandle	lpInvenArrow[2];
+	UiImageHandle	lpCoverSmall;
+	UiImageHandle	lpCoverMiddle;
+	UiImageHandle	lpCoverLarge;
+	UiImageHandle	lpMyShopIcon;
+	UiImageHandle	lpMyShopIcon_T;
 
 
 
-	GameSurfaceHandle	lpPotionBack;
-	GameSurfaceHandle	lpChangeABInfo[2];
-	GameSurfaceHandle	lpExitInfo;
-	GameSurfaceHandle	lpWeightInfo;
-	GameSurfaceHandle	lpItemABInfo[2];
+	UiImageHandle	lpPotionBack;
+	UiImageHandle	lpChangeABInfo[2];
+	UiImageHandle	lpExitInfo;
+	UiImageHandle	lpWeightInfo;
+	UiImageHandle	lpItemABInfo[2];
 
-	GameSurfaceHandle	lpShowWeaponClass[4];
+	UiImageHandle	lpShowWeaponClass[4];
 
-	GameSurfaceHandle	lpIndiShopIcon;
+	UiImageHandle	lpIndiShopIcon;
 
 
-	GameSurfaceHandle   lpPuzzleInven;     //퍼즐 칸
-	GameSurfaceHandle   lpPuzzlewidth;     //가로퍼즐 잡을때 마우스이미지
-	GameSurfaceHandle   lpPuzzleHeight;    //세로퍼즐 잡을때 마우스이미지
+	UiImageHandle   lpPuzzleInven;     //퍼즐 칸
+	UiImageHandle   lpPuzzlewidth;     //가로퍼즐 잡을때 마우스이미지
+	UiImageHandle   lpPuzzleHeight;    //세로퍼즐 잡을때 마우스이미지
 
 
 
@@ -241,7 +241,7 @@ public:
 
 	//////////////////////// 아이템 Cheat 관련 
 	int CopyItemClear(sITEM *pItem);//복사된 아이템을 없앤다  
-	POINT CheckImageSize(GameSurfaceHandle lpdd); //그림의 사이즈를 구해서 리턴한다
+	POINT CheckImageSize(UiImageHandle image); //그림의 사이즈를 구해서 리턴한다
 	int ImsiCheckItemImageSize();  //임시로 아이템의 사이즈를 체크한다 
 
 	/////////////////////// 잘못된 좌표를 보정해준다 
@@ -531,8 +531,8 @@ extern sITEMINFO TempLinkCoreItem;
 
 extern POINT UnionCorePosi;
 
-extern GameSurfaceHandle   lpGold7;
-extern GameSurfaceHandle   lpExp7;
+extern UiImageHandle   lpGold7;
+extern UiImageHandle   lpExp7;
 
 extern sWINGQUEST sWingQuest[MAX_WINGQUEST];
 extern int   sinOverWeightCnt;

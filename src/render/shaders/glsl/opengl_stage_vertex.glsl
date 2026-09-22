@@ -52,7 +52,7 @@ void main()
     vDiffuse *= 1.0 - colorClipLevel;
     vSpecular = mix(vSpecular, uColorClipTarget.rgb, colorClipLevel);
     vTexCoord[0] = aTexCoord0 + uTextureStage[0].xy;
-    vTexCoord[1] = aTexCoord1 + uTextureStage[1].xy;
+    vTexCoord[1] = (uActorMaterialParameters.x > 0.5 ? aTexCoord0 : aTexCoord1) + uTextureStage[1].xy;
     vTexCoord[2] = aTexCoord2 + uTextureStage[2].xy;
     vTexCoord[3] = aTexCoord3 + uTextureStage[3].xy;
     vTexCoord[4] = aTexCoord4 + uTextureStage[4].xy;
@@ -66,4 +66,5 @@ void main()
         : 0.0;
     // Reuse this interpolator: environment mode reconstructs diffuse in FS.
     if(uEnvironmentAmbient.w > 0.5) vDiffuse = vertexPointLight;
+    gl_Position = ApplyActorOutlineOffset(gl_Position);
 }

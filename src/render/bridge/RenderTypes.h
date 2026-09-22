@@ -17,8 +17,17 @@ struct ScreenVertex
     std::uint32_t color, specular; // Packed ARGB, not the GPU's packed RGBA.
     float tu, tv;
 };
+// Fixed CPU geometry contract, not a serialized record or selectable layout.
+// Unused UV pairs and overflow colors are explicitly initialized by producers.
+struct ProjectedMeshVertex
+{
+    float sx = 0, sy = 0, sz = 0, rhw = 1;
+    std::uint32_t color = 0xffffffffu, specular = 0;
+    float uv[8][2] = {};
+};
 static_assert(sizeof(Float3) == 12 && sizeof(Color4) == 16);
 static_assert(sizeof(ScreenVertex) == 32 && offsetof(ScreenVertex, tu) == 24);
+static_assert(sizeof(ProjectedMeshVertex) == 88 && offsetof(ProjectedMeshVertex, uv) == 24);
 
 enum class PrimitiveTopology : std::uint8_t { TriangleList, TriangleStrip, TriangleFan };
 enum class BlendFactor : std::uint8_t
@@ -27,28 +36,11 @@ enum class BlendFactor : std::uint8_t
 };
 enum class ClearTarget : std::uint8_t { Depth, ColorAndDepth };
 
-// Projected CPU geometry has four position floats, optional packed colors,
-// then 0..8 float2 UVs. Layout is explicit; there is no API-specific FVF mask.
-struct ProjectedVertexLayout
-{
-    unsigned int textureCoordinateCount = 1;
-    bool diffuse = true;
-    bool specular = true;
-
-    constexpr std::size_t Stride() const
-    {
-        return 16u + (diffuse ? 4u : 0u) + (specular ? 4u : 0u) +
-            static_cast<std::size_t>(textureCoordinateCount) * 8u;
-    }
-
-    constexpr bool Valid() const { return textureCoordinateCount <= 8; }
-};
-
-inline bool ValidateProjectedInput(PrimitiveTopology topology, ProjectedVertexLayout layout,
-    const void* vertices, std::size_t vertexCount, std::size_t byteLength,
+inline bool ValidatePrimitiveCount(PrimitiveTopology topology,
+    std::size_t vertexCount, std::size_t capacity,
     std::size_t* triangleVertexCount = nullptr)
 {
-    if(!vertices || !layout.Valid() || vertexCount < 3 || vertexCount > byteLength / layout.Stride())
+    if(vertexCount < 3 || vertexCount > capacity)
         return false;
     std::size_t outputCount = 0;
     switch(topology)

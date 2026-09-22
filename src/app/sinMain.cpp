@@ -304,14 +304,14 @@ void sinDrawText()
 	EffectTestDrawText2();
 /*
 	HDC	hdc;
-	backSurface->GetDC( &hdc );
+	renderDevice.GetUiTextDC( &hdc );
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
 	if(smConfig.DebugMode){
 		dsTextLineOut(hdc,0,0,"i",1);
 	}
-	backSurface->ReleaseDC( hdc );
+	renderDevice.ReleaseUiTextDC( hdc );
 */
 
 }

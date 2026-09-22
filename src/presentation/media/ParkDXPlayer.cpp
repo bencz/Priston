@@ -104,7 +104,7 @@ struct CParkPlayer::Impl
     int pendingHeight = 0;
     std::uint64_t pendingSequence = 0;
     std::uint64_t displayedSequence = 0;
-    std::unique_ptr<GameSurface> surface;
+    std::unique_ptr<UiImage> surface;
     RECT destination{};
 
     static int InterruptIo(void* opaque)
@@ -602,8 +602,8 @@ void CParkPlayer::Present()
     if(!pixels.empty())
     {
         if(!impl_->surface || impl_->surface->Width() != width || impl_->surface->Height() != height)
-            impl_->surface = std::make_unique<GameSurface>(GameSurface::Kind::Dynamic, width, height);
-        GameSurfacePixels description{};
+            impl_->surface = std::make_unique<UiImage>(width, height);
+        UiImagePixels description{};
         if(impl_->surface->MapPixels(nullptr, &description) == S_OK)
         {
             const std::size_t rowBytes = static_cast<std::size_t>(width) * 4u;
@@ -615,6 +615,6 @@ void CParkPlayer::Present()
         }
     }
 
-    if(impl_->surface && backSurface)
-        renderDevice.CopySurface(backSurface, &impl_->destination, impl_->surface.get(), nullptr, false);
+    if(impl_->surface && renderDevice.IsDevice())
+        renderDevice.DrawImage(&impl_->destination, impl_->surface.get(), nullptr, false);
 }

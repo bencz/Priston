@@ -24,6 +24,35 @@ inline bool HasCompleteRgbaPixels(const DecodedImage& image)
         static_cast<size_t>(image.width) <= image.rgba.size() / 4 / static_cast<size_t>(image.height);
 }
 
+struct WorldTexturePolicy
+{
+    bool valid = false;
+    bool authoredMips = false;
+    bool rejectedOpacity = false;
+};
+
+// NameA bytes 0/1 are frozen sentinels, not paths. An external-mask request
+// always excludes independent authored color mips, even if the mask is invalid
+// or embedded alpha takes precedence. Both APIs use this same fallback policy.
+template<class Load>
+WorldTexturePolicy PrepareWorldTexture(DecodedImage& image, const char* opacityPath,
+    bool srgb, Load&& load)
+{
+    if(!HasCompleteRgbaPixels(image)) return {};
+    const bool external = opacityPath && static_cast<unsigned char>(opacityPath[0]) > 1;
+    WorldTexturePolicy policy{true, !external && !srgb, false};
+    if(external && !image.hasAlpha)
+    {
+        DecodedImage mask;
+        if(load(opacityPath, &mask) && HasCompleteRgbaPixels(mask) &&
+            mask.width == image.width && mask.height == image.height)
+            ApplyAlphaImage(&image, mask);
+        else
+            policy.rejectedOpacity = true;
+    }
+    return policy;
+}
+
 // The backend chooses the decoder and consumes each mip (GPU upload or staging).
 // Only two CPU levels are kept here, including when authored mips are absent.
 template <class Load, class Emit>

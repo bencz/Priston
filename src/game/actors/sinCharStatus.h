@@ -52,10 +52,10 @@ public:
 	int OpenFlag;       //포인터 로 접근하기 때문에 위치가 절대루 바뀌면 안된다 
 	int MatStatus[4];   //캐릭터 스테이터스 메트리얼 넘버를 저장한다 
 
-	GameSurfaceHandle    lpRegiBox[5];
-	GameSurfaceHandle    lpChangeArrow[2];
-	GameSurfaceHandle    lpSelectArrow[2];
-	GameSurfaceHandle	lpStatusPoint;
+	UiImageHandle    lpRegiBox[5];
+	UiImageHandle    lpChangeArrow[2];
+	UiImageHandle    lpSelectArrow[2];
+	UiImageHandle	lpStatusPoint;
 
 
 public:

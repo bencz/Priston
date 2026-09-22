@@ -10,6 +10,15 @@ namespace Priston::Render
 // Image identity/decoding is shared; Upload and Clear stay with the GPU owner.
 template <class Texture> class UiTextureStore
 {
+  public:
+    std::size_t ResidentBytes() const
+    {
+        std::size_t bytes = 0;
+        for(const auto& entry : textures_)
+            bytes += static_cast<std::size_t>(entry.second.width) * entry.second.height * 4;
+        return bytes;
+    }
+
   protected:
     template <class Upload> const Texture *LoadImage(const char *path, Upload &&upload)
     {

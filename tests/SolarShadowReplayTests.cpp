@@ -3,6 +3,7 @@
 #include "render/backends/opengl/OpenGLTextureCache.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderSystem.h"
+#include "NativeTestWindow.h"
 
 #include <array>
 #include <cstdio>
@@ -30,8 +31,8 @@ namespace
 
 	std::filesystem::path WriteFixtureBitmap()
 	{
-		const std::filesystem::path path = std::filesystem::temp_directory_path() /
-			("priston-frame-resource-" + std::to_string(SDL_GetTicks()) + ".bmp");
+		// Keep the relative fixture name inside the frozen 64-byte asset field.
+		const std::filesystem::path path = "pt-solar-" + std::to_string(SDL_GetPerformanceCounter()) + ".bmp";
 		const std::array<unsigned char, 70> bmp = {
 			'B','M',70,0,0,0,0,0,0,0,54,0,0,0,40,0,0,0,2,0,0,0,2,0,0,0,
 			1,0,32,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -46,7 +47,7 @@ namespace
 	{
 		using namespace Priston::Render;
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(window, 32, 32, false), "render system initialization failed");
+		Require(renderer.Initialize(NativeTestWindow(window), 32, 32, false), "render system initialization failed");
 		const auto path = WriteFixtureBitmap();
 		smTEXTUREHANDLE texture{};
 		std::strncpy(texture.Name, path.string().c_str(), sizeof(texture.Name) - 1);

@@ -43,6 +43,25 @@ namespace Render
 		None
 	};
 
+	// Frozen SMD/SMB material codes are decoded at mesh/CPU-material preparation,
+	// never interpreted as API state by a backend. Code 1 is a disabled layer in
+	// the CPU path; retained world meshes preserve their existing Modulate fallback.
+	inline TextureOperation DecodeAssetTextureOperation(std::uint32_t code)
+	{
+		switch(code)
+		{
+		case 2: return TextureOperation::SelectTexture;
+		case 3: return TextureOperation::SelectCurrent;
+		case 5: return TextureOperation::Modulate2X;
+		case 6: return TextureOperation::Modulate4X;
+		case 7: return TextureOperation::Add;
+		case 8: return TextureOperation::AddSigned;
+		case 9: return TextureOperation::AddSigned2X;
+		case 10: return TextureOperation::Subtract;
+		default: return TextureOperation::Modulate;
+		}
+	}
+
 	struct MaterialDescriptor
 	{
 		unsigned int textureCount = 0;

@@ -33,6 +33,7 @@ namespace Render
 	using ModernSkinnedGeometry = OpenGLSkinnedGeometry;
 	using ModernBatchTextureSet = OpenGLBatchTextureSet;
 	using ModernTextureResource = OpenGLTextureResource;
+	using ModernTextureHandle = GLuint;
 }
 }
 
@@ -69,6 +70,7 @@ namespace Render
 	using ModernSkinnedGeometry = D3D11SkinnedGeometry;
 	using ModernBatchTextureSet = D3D11BatchTextureSet;
 	using ModernTextureResource = D3D11TextureResource;
+	using ModernTextureHandle = ID3D11ShaderResourceView*;
 	}
 	}
 

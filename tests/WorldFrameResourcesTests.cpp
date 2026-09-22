@@ -27,8 +27,8 @@ void Require(bool value, const char* message)
 
 std::filesystem::path WriteBitmap()
 {
-    const auto path = std::filesystem::temp_directory_path() /
-        ("priston-world-frame-" + std::to_string(SDL_GetTicks()) + ".bmp");
+    // The asset name is fixed at 64 bytes; do not embed the user's TEMP path.
+    const std::filesystem::path path = "pt-world-" + std::to_string(SDL_GetPerformanceCounter()) + ".bmp";
     const std::array<unsigned char, 70> bmp = {
         'B','M',70,0,0,0,0,0,0,0,54,0,0,0,40,0,0,0,2,0,0,0,2,0,0,0,
         1,0,32,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -46,6 +46,7 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     auto texture = std::make_unique<smTEXTUREHANDLE>();
     std::strncpy(texture->Name, path.string().c_str(), sizeof(texture->Name) - 1);
     auto material = std::make_unique<smMATERIAL>();
+    material->TextureType = SMTEX_TYPE_MULTIMIX;
     material->TextureCounter = 1;
     material->smTexture[0] = texture.get();
 
@@ -85,6 +86,30 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     const GLuint pinnedTexture = first.textures[0].stages[0];
     const GLuint pinnedBuffer = first.mesh.VertexBuffer();
 
+    const auto overlayPath = path.string() + ".overlay.bmp";
+    std::filesystem::copy_file(path, overlayPath);
+    smTEXTUREHANDLE overlaySource{};
+    Require(overlayPath.size() < sizeof(overlaySource.Name), "overlay fixture name exceeds asset boundary");
+    std::strncpy(overlaySource.Name, overlayPath.c_str(), sizeof(overlaySource.Name) - 1);
+    const auto overlayHandle = cache.LoadLinear(&backend, &backend, &overlaySource);
+    Require(overlayHandle && overlayHandle != pinnedTexture, "overlay texture fixture failed");
+    auto actorVertices = mesh.Vertices();
+    auto actorIndices = mesh.Indices();
+    auto actorBatches = mesh.Batches();
+    ActorFrameMesh actorMesh;
+    Require(actorMesh.SetData(actorVertices, actorIndices, actorBatches), "overlay mesh fixture failed");
+    OpenGLActorResources actor;
+    Require(actor.UpdateDeformed(&backend, &backend, actorMesh, 0, &cache), "overlay actor upload failed");
+    WorldFrameResources overlays;
+    const float anchor[3]{}, offset[2]{0.25f, 0.5f};
+    overlays.Capture(actor, cache, constants, lights, anchor, 0, true, false, false, overlayHandle, offset);
+    const auto& capturedOverlay = overlays.Get(0);
+    Require(capturedOverlay.batches[0].equipmentOverlay &&
+        capturedOverlay.batches[0].geometry.legacyMaterial == nullptr &&
+        capturedOverlay.batches[0].uvOffset[1][0] == 0.25f &&
+        capturedOverlay.textures[0].stages[1] == overlayHandle,
+        "equipment overlay was not resolved and pinned at capture");
+
     constants.alphaRef = 0.875f;
     lights.count = 0;
     material->TextureCounter = 0;
@@ -99,11 +124,15 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
         "second world capture did not retain its submission values");
 
     source.Shutdown();
+    actor.Shutdown();
     cache.Clear();
     material.reset();
     texture.reset();
     mesh.Clear();
     Require(glIsTexture(pinnedTexture) == GL_TRUE, "world texture pin did not survive cache eviction");
+    Require(glIsTexture(overlayHandle) == GL_TRUE, "equipment overlay pin did not survive cache eviction");
+    overlays.Clear();
+    Require(glIsTexture(overlayHandle) == GL_FALSE, "equipment overlay pin leaked after frame release");
     using IsBuffer = GLboolean(APIENTRYP)(GLuint);
     const auto isBuffer = reinterpret_cast<IsBuffer>(SDL_GL_GetProcAddress("glIsBuffer"));
     Require(isBuffer && isBuffer(pinnedBuffer) == GL_TRUE, "world mesh snapshot did not survive source shutdown");
@@ -112,6 +141,7 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
         "world frame clear did not release pins");
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
+    std::filesystem::remove(overlayPath, ignored);
 }
 
 void PopulateSkinnedPattern(smPAT3D* pattern)

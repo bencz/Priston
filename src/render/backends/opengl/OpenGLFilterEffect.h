@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #include "render/passes/FilterEffectSettings.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
@@ -20,10 +21,16 @@ namespace Render
 		void SetSettings(const FilterEffectSettings &settings);
 		const FilterEffectSettings &Settings() const { return settings_; }
 		unsigned int SampleCount() const { return sampleCount_; }
+		std::uint64_t OptionalTargetTexels() const
+		{
+			return (historyFramebuffers_[1] ? std::uint64_t(width_) * height_ * 2 : 0) +
+				(quarterFramebuffer_ ? std::uint64_t(quarterWidth_) * quarterHeight_ : 0);
+		}
 
 	private:
 		bool ResizeTargets(int width, int height);
 		void ReleaseTargets();
+		void EnsureEffectTargets();
 		void DrawPass(GLuint target, int width, int height, GLuint primary,
 			GLuint secondary, int mode);
 
@@ -45,6 +52,8 @@ namespace Render
 		int quarterHeight_ = 0;
 		int historyRead_ = 0;
 		bool historyValid_ = false;
+		bool historyAllocationAttempted_ = false;
+		bool quarterAllocationAttempted_ = false;
 		unsigned int sampleCount_ = 1;
 	};
 }

@@ -164,7 +164,7 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 		ClanInfo[nCount].hClanMark32 = NULL;
 	}
 
-	ClanInfo[nCount].hClanMark = LoadImageSurface(szTemp);
+	ClanInfo[nCount].hClanMark = LoadUiImage(szTemp);
 	if(ClanInfo[nCount].hClanMark != NULL){
 		ClanInfo[nCount].nStatus =2;
 		return nCount;
@@ -383,8 +383,8 @@ int CViewClanInfo::Search_Files(char *clanNum)
 		else{	
 			#ifdef  USE_PROSTONTALE
 			wsprintf(szTemp,"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
-			GameSurfaceHandle ld = NULL;
-			ld = LoadImageSurface(szTemp);
+			UiImageHandle ld = NULL;
+			ld = LoadUiImage(szTemp);
 			if(ld != NULL){
 
 				ld->Release();
@@ -580,7 +580,7 @@ int CViewClanInfo::SearchClan(DWORD dwClanNum )//char *MarkNum)
 			wsprintf(szTemp,"%s\\%s\\%c_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
 
 	#ifdef  USE_PROSTONTALE
-			ClanInfo[ClanInfo_nNum].hClanMark = LoadImageSurface(szTemp);
+			ClanInfo[ClanInfo_nNum].hClanMark = LoadUiImage(szTemp);
 	#else			
 			ClanInfo[ClanInfo_nNum].hClanMark = (HBITMAP)LoadImage(NULL,szTemp,
 						IMAGE_BITMAP,
@@ -645,7 +645,7 @@ int clanINFO_result2(int ret_code, char *marknum,CLANINFO *ci)
 		ci->hClanMark->Release();
 		ci->hClanMark = NULL;
 	}
-	 ci->hClanMark = LoadImageSurface(szTemp);
+	 ci->hClanMark = LoadUiImage(szTemp);
 #else
 #endif
 
@@ -674,7 +674,7 @@ int clanINFO_Load32X32(int clinfo_n)
 		ci->hClanMark32->Release();
 		ci->hClanMark32 = NULL;
 	}
-	 ci->hClanMark32 = LoadImageSurface(szTemp);
+	 ci->hClanMark32 = LoadUiImage(szTemp);
 	 return 0;
 }
 
@@ -709,7 +709,7 @@ int clanINFO_result2(int ret_code, char *marknum,CLANINFO *ci)
 		ci->hClanMark = NULL;
 	}			
 
-	ci->hClanMark = LoadImageSurface(szTemp);
+	ci->hClanMark = LoadUiImage(szTemp);
 	
 
 	
@@ -1187,7 +1187,7 @@ void CViewClanInfo::ReadToImage(char *file,int count)
 {	
 					
 	#ifdef  USE_PROSTONTALE
-	ClanInfo[count].hClanMark = LoadImageSurface(file);
+	ClanInfo[count].hClanMark = LoadUiImage(file);
 	#else			
 	ClanInfo[count].hClanMark = (HBITMAP)LoadImage(NULL,file,
 				IMAGE_BITMAP,
@@ -1234,7 +1234,7 @@ BOOL CViewClanInfo::CheckWhere(char *MarkNum)
 	wsprintf(szTemp,"%s\\%c_%s.bmp",ClanMarkNum[0],ClanMarkNum[3]);
 
 #ifdef  USE_PROSTONTALE
-	ClanInfo[ClanInfo_nNum].hClanMark = LoadImageSurface(szTemp);
+	ClanInfo[ClanInfo_nNum].hClanMark = LoadUiImage(szTemp);
 #else			
 	ClanInfo[ClanInfo_nNum].hClanMark = (HBITMAP)LoadImage(NULL,szTemp,
 				IMAGE_BITMAP,

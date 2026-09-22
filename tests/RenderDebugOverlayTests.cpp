@@ -34,7 +34,7 @@ int dsTextLineOut(HDC dc, int x, int y, const char* text, int count)
 void Test(int width, int fontHeight, const char* capturePath)
 {
     using namespace Priston::Presentation;
-    GameSurface surface(GameSurface::Kind::Image, width, 600);
+    UiImage surface(width, 600);
     HDC dc = nullptr;
     Require(surface.GetDC(&dc) == S_OK, "surface context creation failed");
     HFONT font = CreateFont(fontHeight, 0, 0, 0, FW_THIN, FALSE, FALSE, FALSE,
@@ -108,7 +108,7 @@ void Test(int width, int fontHeight, const char* capturePath)
     DeleteObject(font);
     if(capturePath)
     {
-        GameSurfacePixels pixels{};
+        UiImagePixels pixels{};
         Require(surface.MapPixels(nullptr, &pixels) == S_OK, "surface readback failed");
         const int stride = (width * 3 + 3) & ~3;
         std::vector<unsigned char> bgr(stride * 600);

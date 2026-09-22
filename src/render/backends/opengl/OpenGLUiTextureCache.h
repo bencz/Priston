@@ -25,6 +25,7 @@ namespace Render
     class OpenGLUiTextureCache : private UiTextureStore<UiTexture>
     {
 	public:
+		using UiTextureStore<UiTexture>::ResidentBytes;
 		const UiTexture *Load(OpenGLRenderBackend *device, const char *path);
 		const UiTexture *LoadWithOpacity(OpenGLRenderBackend *device, const char *path, const char *opacityPath);
 		const UiTexture *CreateFromRgba(OpenGLRenderBackend *device, const char *key, const unsigned char *rgba, int width, int height);

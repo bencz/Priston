@@ -68,7 +68,7 @@ not CTest presets.
 | Target | Contents / dependencies |
 | --- | --- |
 | PristonBuildOptions | INTERFACE C++17, locale and platform definitions, warning/compatibility flags |
-| PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32 |
+| PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32/winmm (the gameplay clock dependency applies to both renderers) |
 | PristonSdlRuntime | INTERFACE SDL2 dependency and shared include visibility |
 | PristonSdlHost | Non-Windows OpenGL window/input/dialog host; platform + SDL2 |
 | PristonEngineCore | CpuFeatures and Log; build options + platform |

@@ -1,4 +1,7 @@
 #include "render/bridge/GameRenderDevice.h"
+#include "render/shared/ImageMapping.h"
+#include "render/shared/PrimitiveGeometry.h"
+#include "smLib3d/smd3d.h"
 
 #include <array>
 #include <cmath>
@@ -26,54 +29,62 @@ void Require(bool condition, const char* message)
 
 void VertexContracts()
 {
-    std::array<unsigned char, 3 * 88> bytes{};
-    for(unsigned uv = 0; uv <= 8; ++uv)
-    {
-        const ProjectedVertexLayout layout{uv, true, true};
-        Require(layout.Stride() == 24 + uv * 8, "projected layout stride");
-        std::size_t count = 0;
-        Require(ValidateProjectedInput(PrimitiveTopology::TriangleList, layout,
-            bytes.data(), 3, 3 * layout.Stride(), &count) && count == 3, "valid packed triangle");
-        Require(!ValidateProjectedInput(PrimitiveTopology::TriangleList, layout,
-            bytes.data(), 3, 3 * layout.Stride() - 1), "truncated packed input");
-    }
-    Require(ProjectedVertexLayout{1, true, false}.Stride() == 28, "outline stride");
-    Require(ProjectedVertexLayout{0, false, false}.Stride() == 16, "position-only stride");
-    Require(ProjectedVertexLayout{}.Stride() == sizeof(ScreenVertex), "screen vertex stride");
+    std::size_t count = 0;
+    Require(ValidatePrimitiveCount(PrimitiveTopology::TriangleList, 3, 3, &count) && count == 3,
+        "valid typed triangle");
+    Require(!ValidatePrimitiveCount(PrimitiveTopology::TriangleList, 3, 2), "truncated typed input");
     for(auto topology : {PrimitiveTopology::TriangleStrip, PrimitiveTopology::TriangleFan})
     {
-        std::size_t count = 0;
-        Require(ValidateProjectedInput(topology, {}, bytes.data(), 4, 128, &count) && count == 6,
+        Require(ValidatePrimitiveCount(topology, 4, 4, &count) && count == 6,
             "strip/fan output count");
     }
-    Require(!ValidateProjectedInput(PrimitiveTopology::TriangleList, {}, bytes.data(), 4, 128),
+    Require(!ValidatePrimitiveCount(PrimitiveTopology::TriangleList, 4, 4),
         "incomplete triangle list must fail");
-    Require(!ValidateProjectedInput(PrimitiveTopology::TriangleList, {9, true, true}, bytes.data(), 3, bytes.size()),
-        "ninth UV rejected");
-    Require(!ValidateProjectedInput(PrimitiveTopology::TriangleList, {}, nullptr, 3, bytes.size()), "null data");
-    Require(!ValidateProjectedInput(PrimitiveTopology::TriangleList, {}, bytes.data(), 2, bytes.size()), "short list");
-    Require(!ValidateProjectedInput(static_cast<PrimitiveTopology>(255), {}, bytes.data(), 3, bytes.size()), "invalid topology");
-    Require(!ValidateProjectedInput(PrimitiveTopology::TriangleFan, {}, bytes.data(),
+    Require(!ValidatePrimitiveCount(PrimitiveTopology::TriangleList, 2, 3), "short list");
+    Require(!ValidatePrimitiveCount(static_cast<PrimitiveTopology>(255), 3, 3), "invalid topology");
+    Require(!ValidatePrimitiveCount(PrimitiveTopology::TriangleFan,
         std::numeric_limits<std::size_t>::max(), std::numeric_limits<std::size_t>::max()), "count overflow");
+    ProjectedMeshVertex vertices[3]{};
+    Require(renderDevice.SubmitVertices(PrimitiveTopology::TriangleList,
+        static_cast<const ProjectedMeshVertex*>(nullptr), 3, 3) == E_INVALIDARG, "null typed input");
+    Require(renderDevice.SubmitVertices(PrimitiveTopology::TriangleList, vertices, 6) == E_INVALIDARG,
+        "array capacity must be checked before frame start");
+    vertices[0].uv[7][0] = .25f;
+    vertices[0].uv[7][1] = .75f;
+    Require(ProjectedUv(vertices[0], 7) == std::array<float, 2>{.25f, .75f} &&
+        ProjectedUv(vertices[0], 8) == std::array<float, 2>{}, "typed mesh UV mapping");
+    ScreenVertex screen{0, 0, 0, 1, 0xffffffffu, 0, .5f, .25f};
+    Require(ProjectedUv(screen, 0) == std::array<float, 2>{.5f, .25f} &&
+        ProjectedUv(screen, 1) == std::array<float, 2>{}, "screen UV mapping");
+    std::vector<std::size_t> indices;
+    auto append = [&](std::size_t index) { indices.push_back(index); };
+    ExpandPrimitive(PrimitiveTopology::TriangleStrip, 5, append);
+    Require(indices == std::vector<std::size_t>{0, 1, 2, 2, 1, 3, 2, 3, 4}, "strip winding");
+    indices.clear();
+    ExpandPrimitive(PrimitiveTopology::TriangleFan, 5, append);
+    Require(indices == std::vector<std::size_t>{0, 1, 2, 0, 2, 3, 0, 3, 4}, "fan anchor");
+    indices.clear();
+    ExpandPrimitive(PrimitiveTopology::TriangleList, 6, append);
+    Require(indices == std::vector<std::size_t>{0, 1, 2, 3, 4, 5}, "list order");
 
-    constexpr ProjectedTextureOperation decoded[] = {
-        ProjectedTextureOperation::Modulate, ProjectedTextureOperation::Disable,
-        ProjectedTextureOperation::SelectArgument1, ProjectedTextureOperation::SelectArgument2,
-        ProjectedTextureOperation::Modulate, ProjectedTextureOperation::Modulate2X,
-        ProjectedTextureOperation::Modulate4X, ProjectedTextureOperation::Add,
-        ProjectedTextureOperation::AddSigned, ProjectedTextureOperation::AddSigned2X,
-        ProjectedTextureOperation::Subtract};
+    constexpr TextureOperation decoded[] = {
+        TextureOperation::Modulate, TextureOperation::Modulate,
+        TextureOperation::SelectTexture, TextureOperation::SelectCurrent,
+        TextureOperation::Modulate, TextureOperation::Modulate2X,
+        TextureOperation::Modulate4X, TextureOperation::Add,
+        TextureOperation::AddSigned, TextureOperation::AddSigned2X,
+        TextureOperation::Subtract};
     for(unsigned code = 0; code < std::size(decoded); ++code)
         Require(DecodeAssetTextureOperation(code) == decoded[code], "frozen material operation code");
-    Require(DecodeAssetTextureOperation(0xffffffffu) == ProjectedTextureOperation::Modulate, "unknown asset operation");
+    Require(DecodeAssetTextureOperation(0xffffffffu) == TextureOperation::Modulate, "unknown asset operation");
 }
 
 void SurfaceContracts()
 {
-    GameSurface source(GameSurface::Kind::Dynamic, 3, 2);
-    GameSurface target(GameSurface::Kind::Dynamic, 3, 2);
+    UiImage source(3, 2);
+    UiImage target(3, 2);
     Require(source.FillRectangle(nullptr, 0x00030201u) == S_OK, "RGB fill");
-    GameSurfacePixels pixels{};
+    UiImagePixels pixels{};
     Require(source.MapPixels(nullptr, &pixels) == S_OK, "map RGBA pixels");
     Require(pixels.width == 3 && pixels.height == 2 && pixels.pitchBytes == 12, "map dimensions");
     const unsigned char expected[] = {1, 2, 3, 255};
@@ -97,6 +108,106 @@ void SurfaceContracts()
     Require(target.ReadPixels(nullptr) == E_INVALIDARG, "null description rejected");
     RECT empty{5, 5, 6, 6};
     Require(target.MapPixels(&empty, &pixels) == E_INVALIDARG, "empty clipped map rejected");
+
+    UiImage strip(4, 1);
+    UiImage clipped(4, 1);
+    Require(strip.MapPixels(nullptr, &pixels) == S_OK, "strip map");
+    auto* stripPixels = static_cast<unsigned char*>(pixels.pixels);
+    for(int x = 0; x < 4; ++x) { stripPixels[4*x] = static_cast<unsigned char>(10+x); stripPixels[4*x+3] = 255; }
+    Require(strip.UnmapPixels() == S_OK, "strip unmap");
+    RECT offscreen{-2, 0, 2, 1};
+    Require(clipped.CopyRectangle(&offscreen, &strip, nullptr) == S_OK, "clipped copy");
+    Require(clipped.ReadPixels(&pixels) == S_OK, "clipped read");
+    const auto* result = static_cast<const unsigned char*>(pixels.pixels);
+    Require(result[0] == 12 && result[4] == 13 && result[8] == 0, "destination clipping rescaled the source");
+    RECT croppedSource{-2, 0, 2, 1};
+    Require(clipped.FillRectangle(nullptr, 0) == S_OK &&
+        clipped.CopyRectangle(nullptr, &strip, &croppedSource) == S_OK, "source clipping");
+    Require(result[0] == 0 && result[4] == 0 && result[8] == 10 && result[12] == 11,
+        "source clipping rescaled or moved the destination");
+    RECT scaled{-4, 0, 4, 1};
+    Require(clipped.CopyRectangle(&scaled, &strip, nullptr) == S_OK &&
+        result[0] == 12 && result[4] == 12 && result[8] == 13 && result[12] == 13,
+        "scaled clipping lost the original sampling transform");
+    UiImageAxis axis;
+    Require(ClipUiImageAxis(-2, 2, 0, 4, 4, 4, &axis) && axis.destinationBegin == 0 &&
+        axis.destinationEnd == 2 && axis.sourceBegin == 2 && axis.sourceEnd == 4,
+        "screen mapping differs from CPU copy");
+    Require(ClipUiImageAxis(0, 4, -1, 7, 4, 4, &axis) && axis.destinationBegin == .5 &&
+        axis.destinationEnd == 2.5 && axis.sourceBegin == 0 && axis.sourceEnd == 4,
+        "fractional source crop changed scale");
+    Require(!ClipUiImageAxis(0, 0, 0, 4, 4, 4, &axis) &&
+        !ClipUiImageAxis(5, 7, 0, 4, 4, 4, &axis), "empty image mapping accepted");
+}
+
+void CpuGeometryProducers()
+{
+    smRENDFACE face{};
+    smRENDVERTEX input[3]{};
+    smTEXLINK links[8]{};
+    const std::uint32_t color = 0xa0403020u, overflow = 0x10030201u;
+    for(unsigned v = 0; v < 3; ++v)
+    {
+        input[v].xy[0] = 10.0f + v;
+        input[v].xy[1] = 20.0f + v;
+        input[v].zb = .5f;
+        input[v].rhw = .25f;
+        std::memcpy(input[v].bCol, &color, 4);
+        std::memcpy(input[v].bSpe, &overflow, 4);
+        face.lpRendVertex[v] = &input[v];
+        for(unsigned stage = 0; stage < 8; ++stage)
+        {
+            links[stage].u[v] = float(stage + v) / 16;
+            links[stage].v[v] = float(stage + v + 1) / 16;
+        }
+    }
+    for(unsigned stage = 0; stage < 7; ++stage) links[stage].NextTex = &links[stage + 1];
+    face.lpTexLink = links;
+    smRender.RendMatrial[0] = {};
+    smRender.RendMatrial[0].StartFace = &face;
+    smRender.RendMatrial[0].TexClip_StartFace = &face;
+    smRender.RendMatrial[0].MatrialCounter = 1;
+    smRender.RendMatrial[0].TexClip_MatrialCounter = 1;
+    std::fill_n(smRender.TextureFormState, 8, 0);
+    smRender.RendAlphaFlag = 0;
+    smRender.RendStatTime = 4096;
+    std::vector<ProjectedMeshVertex> output;
+    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 3 && output.size() == 3,
+        "typed CPU face output count");
+    for(unsigned v = 0; v < 3; ++v)
+    {
+        Require(output[v].sx == 10.0f + v && output[v].sy == 20.0f + v &&
+            output[v].sz == .5f && output[v].rhw == .25f &&
+            output[v].color == color && output[v].specular == overflow, "typed CPU position/color");
+        for(unsigned stage = 0; stage < 8; ++stage)
+            Require(output[v].uv[stage][0] == links[stage].u[v] &&
+                output[v].uv[stage][1] == links[stage].v[v], "eight-stage CPU UV output");
+    }
+    links[0].NextTex = nullptr;
+    smRender.TextureFormState[0] = smTEXSTATE_FS_SCROLL;
+    Require(smRender.BuildProjectedVertices(output, 0, TRUE) == 3 &&
+        output[1].uv[0][0] == links[0].u[1] + .25f && output[1].sx == 11 &&
+        output[1].uv[7][0] == 0, "clipped face UV scroll/missing-link initialization");
+    Require(smRender.BuildUnlitProjectedVertices(output, 0, FALSE) == 3 &&
+        output[0].color == (color | 0x00ffffffu) && output[0].specular == 0,
+        "unlit producer must preserve alpha and suppress overflow");
+    short blink[4]{};
+    Require(smRender.BuildBlinkProjectedVertices(output, 0, FALSE, blink) == 3 &&
+        output[0].color == color && output[0].specular == overflow, "zero blink changed colors");
+    face.ClipStatus = SMCLIP_DISPLAYOUT;
+    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 0, "culled face was submitted");
+    face.ClipStatus = 0;
+    smRender.RendMatrial[0].MatrialCounter = -1;
+    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 0, "negative face count accepted");
+    smRender.RendMatrial[0].MatrialCounter = RENDER_FACE_MAX + 1;
+    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 0, "normal face-pool bound");
+    smRender.m_GameFieldView = 1;
+    face.NexRendFace = &face;
+    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == (RENDER_FACE_MAX + 1) * 3,
+        "expanded face pool was restricted to normal capacity");
+    smRender.m_GameFieldView = 0;
+    smRender.RendMatrial[0] = {};
+    std::fill_n(smRender.TextureFormState, 8, 0);
 }
 
 void StateContracts()
@@ -115,7 +226,7 @@ void StateContracts()
     renderDevice.SetFogEnd(std::numeric_limits<float>::infinity());
     Require(renderDevice.FogStart(7) == 7 && renderDevice.FogEnd(8) == 8, "nonfinite fog fallback");
     Require(renderDevice.SetTexture(8, nullptr) == E_INVALIDARG, "texture stage bound");
-    renderDevice.SetColorOperation(8, ProjectedTextureOperation::Add); // Guarded, no out-of-bounds write.
+    renderDevice.SetMaterialLayer(8, TextureOperation::Add); // Guarded, no out-of-bounds write.
     renderDevice.InitRender();
     Require(renderDevice.DepthWriteEnabled() && !renderDevice.FogEnabled() && renderDevice.FogColor(17) == 17,
         "state reset clears overrides");
@@ -126,7 +237,7 @@ int main()
 {
     try
     {
-        VertexContracts(); SurfaceContracts(); StateContracts();
+        VertexContracts(); CpuGeometryProducers(); SurfaceContracts(); StateContracts();
         std::cout << "Native render contracts passed\n";
         return 0;
     }

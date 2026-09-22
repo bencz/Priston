@@ -15,7 +15,7 @@
 namespace
 {
 	// The constant-buffer layout mirrors StageShaderConstants exactly. smLib3d
-	// supplies vertex colour, while this shader preserves the fixed-function
+	// supplies vertex colour, while this shader preserves authored
 	// texture modulation and signed Color_R/G/B/A adjustment.
 const std::string kStageShaderText =
     std::string(Priston::Render::EmbeddedShaders::d3d11_stage_constants) +
@@ -23,6 +23,7 @@ const std::string kStageShaderText =
     Priston::Render::EmbeddedShaders::d3d11_stage +
     Priston::Render::EmbeddedShaders::d3d11_shadow_receiver +
     Priston::Render::EmbeddedShaders::d3d11_point_shadow +
+    Priston::Render::EmbeddedShaders::d3d11_material +
     Priston::Render::EmbeddedShaders::d3d11_stage_fragment;
 const char *kStageShaderSource = kStageShaderText.c_str();
 

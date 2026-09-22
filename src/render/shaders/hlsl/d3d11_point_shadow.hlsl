@@ -60,6 +60,11 @@ float PointShadowVisibility(int slot, float3 offset, float3 normal)
 
 float4 EvaluateShadowedPointLights(float3 relativePosition, float3 shadingNormal)
 {
+    // Effects use distance-only lighting. Derivatives and normalization are
+    // needed only for authored lamp incidence or a resident shadow atlas.
+    // This condition is uniform per draw, keeping derivatives well-defined.
+    [branch] if(pointShadowParameters.x <= 0.0f && pointLightParameters.z <= 0.0f)
+        return EvaluatePointLights(relativePosition, shadowReceiverOrigin);
     float3 worldDx = ddx(relativePosition), worldDy = ddy(relativePosition);
     float3 normal = cross(worldDx, worldDy);
     normal *= rsqrt(max(dot(normal, normal), 0.00000001f));

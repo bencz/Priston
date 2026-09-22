@@ -7,7 +7,7 @@ and `src/render/backends/d3d11/D3D11FilterEffect`, with paired GLSL/HLSL filter
 shaders under `src/render/shaders`. They do not use DirectDraw or DX7/8/9
 render targets, FVF quads, attached legacy Z surfaces or texture interfaces.
 The game-level `src/compat/render/GameFilterEffect` functions configure these
-passes; their target names are logical game state, not graphics API objects.
+passes; game callers do not select, emulate or name GPU render targets.
 
 ### Game-facing state and frame boundary
 
@@ -17,18 +17,14 @@ bit and its stored alpha, and publishes both effects to RenderDevice. NULL
 clears the mask; DEL operations clear only the requested bit. Unknown enum
 values leave the settings unchanged. The two effects may be enabled together.
 
-`CreateNewRenderTarget()` sets availability from `renderDevice.IsDevice()`,
-sets ORG_TARGET and publishes settings; it does not allocate fixed-size surfaces
-or query DX6-era texture caps. `ReleaseNewRenderTarget()` clears the mask,
-alphas, logical target and availability. Backend resources are released by
-their renderer owner. `ChangeRenderTarget()` rejects unavailable/out-of-range
-requests and returns FALSE if unchanged; otherwise it only changes the logical
-target tag. It does not immediately bind a different GPU render target.
-
-`SetNewTargetTextureState()`/`DefaultsNewTargetTextureState()` toggle the
-bridge's post-composition marker; they do not issue fixed-function state calls.
-`RenderFilterEffect()` republishes settings and resets the tag to ORG_TARGET.
-The actual backend composition executes once at EndFrame/Flip, after scene
+`PostEffectsEnabled()` returns the configuration flag `g_PostEffectsEnabled`,
+loaded by fileread's existing MotionBlur setting. It is not an allocation or
+capability query. Gameplay camera/skill timers and login brightness transitions
+consult this flag before calling SetFilterEffect. Each setting change is
+published immediately through RenderDevice::ConfigurePostEffects; there is no
+additional target-state or texture-state protocol for callers to maintain.
+The backend owns allocation, history validity and shutdown. Composition executes
+once at EndFrame/Flip, after scene
 replay and before pending UI. Screen fade quads retain their independent
 gameplay/UI ordering and are not temporal-history control commands.
 
@@ -40,6 +36,23 @@ gameplay/UI ordering and are not temporal-history control commands.
 | Two temporal history textures | W by H | Single-sample ping-pong; never sample the target currently being written |
 | Glow intermediate | max(1,floor(W/4)) by max(1,floor(H/4)) | RGBA8, single sample, linear sampling and clamped edges |
 | Presentation target | W by H | Receives final filter result, then UI |
+
+History and glow are independently demand-allocated on the first Apply that
+enables their effect. A disabled session allocates neither; glow-only needs no
+temporal history. After successful allocation, temporary effect disable retains
+storage, avoiding churn during short gameplay toggles. Resize/reinitialization
+releases size-dependent storage and resets allocation attempts/history. GL
+performs its size check when composition is next required; disabled GL composition
+does not allocate replacement targets merely because the window size changed.
+An optional allocation failure releases its partial resources, logs once and
+skips only that effect until resize/reinitialization; the unfiltered scene and
+any other available effect remain usable. Requested settings are not overwritten.
+The initial D3D scene/depth/resolve resources remain mandatory for presentation.
+
+OptionalTargetTexels reports allocated single-sample RGBA8 history/glow texels,
+excluding scene, depth, MSAA, swap chain and driver overhead. Thus glow contributes
+max(1,floor(W/4))*max(1,floor(H/4)); history contributes 2*W*H. This is a resource
+dimension count, not measured device memory or a frame-time improvement.
 
 There is no 1024x1024 viewport ceiling in these implementations. OpenGL draws
 the scene into the default framebuffer and, only with an enabled effect,

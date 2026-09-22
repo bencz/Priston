@@ -18,8 +18,8 @@ struct POINT3D;
 #endif
 
 // Borrowed, tightly packed RGBA8 CPU pixels. Mapping a subrectangle preserves
-// the parent row pitch. Ownership remains with GameSurface until resize/release.
-struct GameSurfacePixels
+// the parent row pitch. Ownership remains with UiImage until resize/release.
+struct UiImagePixels
 {
     int width = 0;
     int height = 0;
@@ -34,43 +34,58 @@ struct DirectionalShadowFrame;
 struct EnvironmentLightingFrame;
 }
 
-class GameSurface
+class UiImage
 {
 public:
-    enum class Kind { Primary, BackBuffer, Image, Dynamic };
-
-    GameSurface(Kind kind, int width, int height, const char* sourcePath = nullptr);
-    ~GameSurface();
-    GameSurface(const GameSurface&) = delete;
-    GameSurface& operator=(const GameSurface&) = delete;
+    UiImage(int width, int height, const char* sourcePath = nullptr);
+    ~UiImage();
+    UiImage(const UiImage&) = delete;
+    UiImage& operator=(const UiImage&) = delete;
 
     std::uint32_t Release();
     void SetColorKey(std::uint32_t low = 0, std::uint32_t high = 0);
-    HRESULT ReadPixels(GameSurfacePixels* description) const;
+    HRESULT ReadPixels(UiImagePixels* description) const;
     HRESULT GetDC(HDC* context);
     HRESULT ReleaseDC(HDC context);
-    HRESULT MapPixels(const RECT* rectangle, GameSurfacePixels* description);
+    HRESULT MapPixels(const RECT* rectangle, UiImagePixels* description);
     HRESULT UnmapPixels();
     HRESULT FillRectangle(const RECT* destination, std::uint32_t rgb);
-    HRESULT CopyRectangle(const RECT* destination, GameSurface* source,
+    HRESULT CopyRectangle(const RECT* destination, UiImage* source,
         const RECT* sourceRect, bool useColorKey = false);
-    HRESULT CopyAt(int x, int y, GameSurface* source,
+    HRESULT CopyAt(int x, int y, UiImage* source,
         const RECT* sourceRect, bool useColorKey = false);
 
-    Kind SurfaceKind() const;
     int Width() const;
     int Height() const;
     const char* SourcePath() const;
 
 private:
     friend class RenderDevice;
-    bool Resize(int width, int height);
+    friend class UiTextCanvas;
+    bool ResizeTextStorage(int width, int height);
+    HRESULT GetTextDC(HDC* context, bool transient);
+    HRESULT ReleaseTextDC(HDC context, bool transient);
 
     struct Impl;
     Impl* impl_;
 };
 
-using GameSurfaceHandle = GameSurface*;
+using UiImageHandle = UiImage*;
+
+// Text-only CPU rasterization workspace. It is neither a presentation target
+// nor an image copy destination. Windows uploads damage crops; portable text
+// queues glyphs from its font atlas. The image snapshot is for CPU consumers.
+class UiTextCanvas
+{
+public:
+    UiTextCanvas(int width, int height) : pixels_(width, height) {}
+    bool Resize(int width, int height) { return pixels_.ResizeTextStorage(width, height); }
+    HRESULT GetDC(HDC* context) { return pixels_.GetTextDC(context, true); }
+    HRESULT ReleaseDC(HDC context) { return pixels_.ReleaseTextDC(context, true); }
+    HRESULT ReadPixels(UiImagePixels* pixels) const { return pixels_.ReadPixels(pixels); }
+private:
+    UiImage pixels_;
+};
 
 class RenderDevice
 {
@@ -111,14 +126,9 @@ public:
     float FogEnd(float fallback) const;
     void SetFogColor(std::uint32_t argb);
     std::uint32_t FogColor(std::uint32_t fallback) const;
-    void SetTextureFactor(std::uint32_t argb);
+    void SetProjectedOutline(bool enabled, std::uint32_t argb = 0xffffffffu);
     void SetDefaultTextureAddress(Priston::Render::UiAddressMode mode);
-    void SetColorOperation(unsigned stage, Priston::Render::ProjectedTextureOperation operation);
-    void SetAlphaOperation(unsigned stage, Priston::Render::ProjectedTextureOperation operation);
-    void SetColorArgument1(unsigned stage, Priston::Render::ProjectedTextureArgument argument);
-    void SetColorArgument2(unsigned stage, Priston::Render::ProjectedTextureArgument argument);
-    void SetAlphaArgument1(unsigned stage, Priston::Render::ProjectedTextureArgument argument);
-    void SetAlphaArgument2(unsigned stage, Priston::Render::ProjectedTextureArgument argument);
+    void SetMaterialLayer(unsigned stage, Priston::Render::TextureOperation operation, bool enabled = true);
     void SetTextureCoordinate(unsigned stage, unsigned coordinate);
     void SetTextureAddress(unsigned stage, Priston::Render::UiAddressMode mode);
     void SetTextureAddressU(unsigned stage, Priston::Render::UiAddressMode mode);
@@ -127,12 +137,22 @@ public:
     void SetTextureMagFilter(unsigned stage, Priston::Render::UiSamplingMode mode);
     HRESULT SetTexture(unsigned sampler, const smTEXTUREHANDLE* texture);
     HRESULT SubmitVertices(Priston::Render::PrimitiveTopology topology,
-        Priston::Render::ProjectedVertexLayout layout, const void* vertices,
-        std::size_t vertexCount, std::size_t byteLength);
-    HRESULT CopySurface(GameSurface* target, const RECT* destination,
-        GameSurface* source, const RECT* sourceRect, bool useColorKey = false);
-    HRESULT CopySurfaceAt(GameSurface* target, int x, int y,
-        GameSurface* source, const RECT* sourceRect, bool useColorKey = false);
+        const Priston::Render::ScreenVertex* vertices, std::size_t vertexCount, std::size_t capacity);
+    HRESULT SubmitVertices(Priston::Render::PrimitiveTopology topology,
+        const Priston::Render::ProjectedMeshVertex* vertices, std::size_t vertexCount, std::size_t capacity);
+    template<typename Vertex, std::size_t N>
+    HRESULT SubmitVertices(Priston::Render::PrimitiveTopology topology,
+        const Vertex (&vertices)[N], std::size_t vertexCount)
+    {
+        return SubmitVertices(topology, vertices, vertexCount, N);
+    }
+    HRESULT DrawImage(const RECT* destination,
+        UiImage* source, const RECT* sourceRect, bool useColorKey = false);
+    HRESULT DrawImageAt(int x, int y,
+        UiImage* source, const RECT* sourceRect, bool useColorKey = false);
+    HRESULT FillUiRectangle(const RECT* destination, std::uint32_t rgb);
+    HRESULT GetUiTextDC(HDC* context);
+    HRESULT ReleaseUiTextDC(HDC context);
     void ClearViewport(Priston::Render::ClearTarget target);
     void BeginScene();
     void EndScene();
@@ -165,20 +185,17 @@ public:
         float u0, float v0, float u1, float v1, DWORD color, float additive = 0.0f);
     void ConfigurePostEffects(bool motionBlur, DWORD motionAlpha,
                               bool brightContrast, DWORD brightContrastAlpha);
-    void SetPostCompositionState(bool enabled);
-
-    GameSurfaceHandle primarySurface = nullptr;
-    GameSurfaceHandle backSurface = nullptr;
 
 private:
-    friend class GameSurface;
+    friend class UiImage;
+    template<typename Vertex>
+    HRESULT SubmitTypedVertices(Priston::Render::PrimitiveTopology topology,
+        const Vertex* vertices, std::size_t vertexCount, std::size_t capacity);
     struct Impl;
     Impl* impl_;
 };
 
 extern RenderDevice renderDevice;
-extern GameSurfaceHandle primarySurface;
-extern GameSurfaceHandle backSurface;
 
 namespace Priston::Render
 {
@@ -189,4 +206,4 @@ using FrameOverlayCallback = void (*)();
 void SetFrameOverlayCallback(FrameOverlayCallback callback);
 }
 
-GameSurfaceHandle LoadImageSurface(const char* filename);
+UiImageHandle LoadUiImage(const char* filename);

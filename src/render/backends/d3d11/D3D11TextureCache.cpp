@@ -187,8 +187,8 @@ namespace Render
 		std::map<std::string, std::shared_ptr<D3D11TextureResource>>::iterator found = textures_.find(key);
 		if(found != textures_.end())
 		{
-			// Preserve the smLib3d handle metadata populated by the former D3D7
-			// loader. UI atlas helpers still consume these decoded dimensions.
+			// UI atlas helpers consume decoded dimensions on the smLib3d handle,
+			// including cache hits from a different handle for the same image.
 			smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
 			legacyTexture->Width = found->second->width;
 			legacyTexture->Height = found->second->height;
@@ -211,22 +211,18 @@ namespace Render
 			return 0;
 		}
 
-		if((unsigned char)texture->NameA[0] > 1)
-		{
-			if (!image.hasAlpha)
-			{
-				ImageData alpha;
-				if(LoadImage(wicFactory_, texture->NameA, &alpha))
-					ApplyAlphaImage(&image, alpha);
-				else
-					Log::getInstance()->output(LOG_ERROR, "D3D11 alpha texture load failed: %s", texture->NameA);
-			}
-		}
-
-        const bool useAuthoredMips = static_cast<unsigned char>(texture->NameA[0]) <= 1;
+        const auto policy = PrepareWorldTexture(image, texture->NameA, false,
+            [&](const char* path, ImageData* mask) { return LoadImage(wicFactory_, path, mask); });
+        if(!policy.valid)
+        {
+            failedTextures_.insert(key);
+            return 0;
+        }
+        if(policy.rejectedOpacity)
+            Log::getInstance()->output(LOG_ERROR, "Invalid world opacity image: %s", texture->NameA);
         std::vector<ImageData> levels;
         ForEachTextureMip(
-            image, texture->Name, useAuthoredMips, false,
+            image, texture->Name, policy.authoredMips, false,
             [&](const char *path, ImageData *mip) { return LoadImage(wicFactory_, path, mip); },
             [&](int, const ImageData &mip) { levels.push_back(mip); });
 

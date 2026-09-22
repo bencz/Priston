@@ -196,7 +196,7 @@ struct sITEM
 	int x,y;			        //The item is drawn coordinates
 	int SetX,SetY;				//Gives the item is set to be put in place
 
-	GameSurfaceHandle	lpItem; //Pointer required to load the picture
+	UiImageHandle	lpItem; //Pointer required to load the picture
 	int		ItemPosition;       //This item gives a position on the presence of inventory (right hand, left hand, both hands, gapot ...)
 
 	int     PotionCount;		//Only when the potion counts
@@ -204,7 +204,7 @@ struct sITEM
 	int     SellPrice;			//Items sold price
 
 	int     OldX,OldY;          //Doetdeon coordinates the item is set in the past
-	GameSurfaceHandle	lpTempItem; //Pointer required to load the picture
+	UiImageHandle	lpTempItem; //Pointer required to load the picture
 	//int		LimitTimeFlag;		    //Shelf Life
 
 	sITEMINFO sItemInfo;

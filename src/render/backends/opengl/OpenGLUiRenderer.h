@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "presentation/ui/UiDrawList.h"
+#include "render/shared/StreamDrawStatistics.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLUiTextureCache.h"
 
@@ -23,6 +24,8 @@ namespace Render
 
 		bool Initialize(OpenGLRenderBackend *device);
 		void Shutdown();
+		void ResetStatistics() { statistics_ = {}; }
+		const StreamDrawStatistics& Statistics() const { return statistics_; }
 
 		void Begin(OpenGLRenderBackend *context, int width, int height);
 		void SetBlendMode(UiBlendMode mode);
@@ -35,6 +38,7 @@ namespace Render
 		void End(OpenGLRenderBackend *context);
 
 	private:
+		StreamDrawStatistics statistics_{};
 		void Flush();
 
 		GLuint program_;

@@ -76,95 +76,95 @@ public:
 	int RevEtcCnt;
 	int MatMyShop_Button;
 	
-	GameSurfaceHandle lpGoldEdit;
+	UiImageHandle lpGoldEdit;
 
-	GameSurfaceHandle lpAllRepair;
-	GameSurfaceHandle lpRepair;
+	UiImageHandle lpAllRepair;
+	UiImageHandle lpRepair;
 
-	GameSurfaceHandle lpSell;
-	GameSurfaceHandle lpBuy;
+	UiImageHandle lpSell;
+	UiImageHandle lpBuy;
 
-	GameSurfaceHandle lpAllRepair_D;
-	GameSurfaceHandle lpRepair_D;
+	UiImageHandle lpAllRepair_D;
+	UiImageHandle lpRepair_D;
 
-	GameSurfaceHandle lpSell_D;
-	GameSurfaceHandle lpBuy_D;
+	UiImageHandle lpSell_D;
+	UiImageHandle lpBuy_D;
 
-	GameSurfaceHandle lpRightArrow;
-	GameSurfaceHandle lpLeftArrow;
+	UiImageHandle lpRightArrow;
+	UiImageHandle lpLeftArrow;
 
 	
-	GameSurfaceHandle lpTabAttack;
-	GameSurfaceHandle lpTabDefense;
-	GameSurfaceHandle lpTabEtc;
+	UiImageHandle lpTabAttack;
+	UiImageHandle lpTabDefense;
+	UiImageHandle lpTabEtc;
 
-	GameSurfaceHandle lpTabAttack_D;
-	GameSurfaceHandle lpTabDefense_D;
-	GameSurfaceHandle lpTabEtc_D;
+	UiImageHandle lpTabAttack_D;
+	UiImageHandle lpTabDefense_D;
+	UiImageHandle lpTabEtc_D;
 
-	GameSurfaceHandle lpExit;
-	GameSurfaceHandle lpGrid;
+	UiImageHandle lpExit;
+	UiImageHandle lpGrid;
 
-	GameSurfaceHandle lpRepairAllInfo;
-	GameSurfaceHandle lpRepairInfo;
-	GameSurfaceHandle lpDefaultRepairAll;
-	GameSurfaceHandle lpDefaultRepair;
+	UiImageHandle lpRepairAllInfo;
+	UiImageHandle lpRepairInfo;
+	UiImageHandle lpDefaultRepairAll;
+	UiImageHandle lpDefaultRepair;
 
-	GameSurfaceHandle lpSellInfo;
-	GameSurfaceHandle lpBuyInfo;
+	UiImageHandle lpSellInfo;
+	UiImageHandle lpBuyInfo;
 
 
-	GameSurfaceHandle lpTitle_Attack;
-	GameSurfaceHandle lpTitle_Etc;
-	GameSurfaceHandle lpTitle_Trade;
-	GameSurfaceHandle lpTitle_WareHouse;
+	UiImageHandle lpTitle_Attack;
+	UiImageHandle lpTitle_Etc;
+	UiImageHandle lpTitle_Trade;
+	UiImageHandle lpTitle_WareHouse;
 
-	GameSurfaceHandle lpWeightEdit;
+	UiImageHandle lpWeightEdit;
 
-	GameSurfaceHandle lpNoUseBox;
+	UiImageHandle lpNoUseBox;
 
-	GameSurfaceHandle lpCraftItemMain;
-	GameSurfaceHandle lpCraftItemButton;
-	GameSurfaceHandle lpCraftItemButtonInfo;
-	GameSurfaceHandle lpTitle_CraftItem;
+	UiImageHandle lpCraftItemMain;
+	UiImageHandle lpCraftItemButton;
+	UiImageHandle lpCraftItemButtonInfo;
+	UiImageHandle lpTitle_CraftItem;
 
 	// pluto 제련
-	GameSurfaceHandle lpSmeltingItemMain;
-	GameSurfaceHandle lpTitle_SmeltingItem;
-	GameSurfaceHandle lpSmeltingItemButtonInfo;
+	UiImageHandle lpSmeltingItemMain;
+	UiImageHandle lpTitle_SmeltingItem;
+	UiImageHandle lpSmeltingItemButtonInfo;
 
 	// pluto 제작
-	GameSurfaceHandle lpManufactureItemMain;
-	GameSurfaceHandle lpTitle_ManufactureItem;
-	GameSurfaceHandle lpManufactureItemButtonInfo;
+	UiImageHandle lpManufactureItemMain;
+	UiImageHandle lpTitle_ManufactureItem;
+	UiImageHandle lpManufactureItemButtonInfo;
 
 	// 석지용 - 믹스쳐 리셋용 이미지 로딩 추가
-	GameSurfaceHandle lpMResetTitle;
-	GameSurfaceHandle lpMResetMain;
-	GameSurfaceHandle lpMResetButton;
-	GameSurfaceHandle lpMResetButtonInfo;
+	UiImageHandle lpMResetTitle;
+	UiImageHandle lpMResetMain;
+	UiImageHandle lpMResetButton;
+	UiImageHandle lpMResetButtonInfo;
 	
-	GameSurfaceHandle lpTitle_Aging;
-	GameSurfaceHandle lpAging_Info;
+	UiImageHandle lpTitle_Aging;
+	UiImageHandle lpAging_Info;
 	
 
-	GameSurfaceHandle	lpShopMain;
-	GameSurfaceHandle	lpShopMain2;
+	UiImageHandle	lpShopMain;
+	UiImageHandle	lpShopMain2;
 
 
 	//개인 상점
-	GameSurfaceHandle	lpMyShopExp;
-	GameSurfaceHandle	lpMyShopExp_;
-	GameSurfaceHandle	lpMyShopExp_T;
-	GameSurfaceHandle	lpMyShopNoSale;
-	GameSurfaceHandle	lpMyShopNoSale_;
-	GameSurfaceHandle	lpMyShopNoSale_T;
-	GameSurfaceHandle	lpMyShopSale;
-	GameSurfaceHandle	lpMyShopSale_;
-	GameSurfaceHandle	lpMyShopSale_T;
-	GameSurfaceHandle    lpTitle_MyShop;
-	GameSurfaceHandle    lpImage_MyShop;
-	GameSurfaceHandle    lpMyShop_T;
+	UiImageHandle	lpMyShopExp;
+	UiImageHandle	lpMyShopExp_;
+	UiImageHandle	lpMyShopExp_T;
+	UiImageHandle	lpMyShopNoSale;
+	UiImageHandle	lpMyShopNoSale_;
+	UiImageHandle	lpMyShopNoSale_T;
+	UiImageHandle	lpMyShopSale;
+	UiImageHandle	lpMyShopSale_;
+	UiImageHandle	lpMyShopSale_T;
+	UiImageHandle    lpTitle_MyShop;
+	UiImageHandle    lpImage_MyShop;
+	UiImageHandle    lpMyShop_T;
 	
 
 	

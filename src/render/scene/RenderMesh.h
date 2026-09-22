@@ -57,6 +57,13 @@ namespace Render
 
 	using ResolvedBatchTextureSet = BatchTextureSet<const smTEXTUREHANDLE *>;
 
+	// Borrowed only during submission; WorldFrameResources pins the native image.
+	struct ActorMaterialOverlay
+	{
+		const smTEXTUREHANDLE* texture = nullptr;
+		float uvOffset[2] = {};
+	};
+
 	struct WorldVertex
 	{
 		float x;
@@ -66,7 +73,7 @@ namespace Render
 		float ny;
 		float nz;
 		// Logical R,G,B,A legacy light values. Values above 255 carry the
-		// fixed-function specular term and must survive GPU upload intact.
+		// authored overflow-light contribution and must survive GPU upload intact.
 		short light[4];
 		float uv[kMaxMaterialTextureStages][2];
 	};
@@ -88,6 +95,7 @@ namespace Render
 		float boundsMin[3] = {};
 		float boundsMax[3] = {};
 		bool hasBounds = false;
+		bool hasSecondaryUv = false;
 		int materialIndex;
 		unsigned int firstIndex;
 		unsigned int indexCount;
@@ -196,8 +204,14 @@ namespace Render
 		float environmentAmbient[4];
 		float environmentSunlight[4];
 		float environmentToSun[4];
+		// Selection underlay: xy clip displacement per W, z clip-depth offset,
+		// w enabled. RGB tint multiplies vertex diffuse; alpha uses base texture.
+		float actorOutlineOffset[4];
+		float actorOutlineColor[4];
+		// x selects UV0 for an equipment overlay without authored UV1; yzw zero.
+		float actorMaterialParameters[4];
 	};
-	static_assert(sizeof(StageShaderConstants) == 1200,
+	static_assert(sizeof(StageShaderConstants) == 1248,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -213,7 +227,10 @@ namespace Render
 		offsetof(StageShaderConstants, pointShadowStrength) == 1088 &&
 		offsetof(StageShaderConstants, environmentAmbient) == 1152 &&
 		offsetof(StageShaderConstants, environmentSunlight) == 1168 &&
-		offsetof(StageShaderConstants, environmentToSun) == 1184,
+		offsetof(StageShaderConstants, environmentToSun) == 1184 &&
+		offsetof(StageShaderConstants, actorOutlineOffset) == 1200 &&
+		offsetof(StageShaderConstants, actorOutlineColor) == 1216 &&
+		offsetof(StageShaderConstants, actorMaterialParameters) == 1232,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics

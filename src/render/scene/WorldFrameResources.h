@@ -38,7 +38,7 @@ public:
     void Capture(const ModernActorResources& resource, ModernTextureCache& cache,
         const StageShaderConstants& constants, const FramePointLights& lights,
         const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow = false,
-        bool receivePointShadow = false);
+        bool receivePointShadow = false, ModernTextureHandle overlay = {}, const float* overlayOffset = nullptr);
     const Snapshot& Get(std::size_t index) const;
     std::size_t Size() const { return used_; }
     void Clear();
@@ -47,7 +47,8 @@ private:
     Snapshot& Next(const StageShaderConstants& constants, const FramePointLights& lights,
         bool depthWrite);
     void CaptureBatches(Snapshot& snapshot, const std::vector<MeshBatch>& batches,
-        const std::vector<ModernBatchTextureSet>& textures, ModernTextureCache& cache, DWORD time);
+        const std::vector<ModernBatchTextureSet>& textures, ModernTextureCache& cache, DWORD time,
+        ModernTextureHandle overlay = {}, const float* overlayOffset = nullptr);
     std::deque<Snapshot> snapshots_;
     std::size_t used_ = 0;
 };

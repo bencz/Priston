@@ -9,7 +9,63 @@ the preserved blend behavior. Current native state contracts are specified in
 [render device and states](render-device-and-states.md) and
 [render pipeline](../architecture/render-pipeline.md).
 
-The smLib3d material system is the bridge between the static data stored in `.smd`/`.smb` model files and the per-frame D3D7 pipeline state that causes a mesh to look like a stone wall, a glowing lamp, a transparent window, or a character shadow.  Every rendered mesh face references exactly one **material slot** (`smMATERIAL`).  That slot carries the full set of parameters that `SetD3DRendState()` translates, each frame, into a sequence of `IDirect3DDevice7::SetRenderState` and `IDirect3DDevice7::SetTextureStageState` calls.
+Each rendered face references one material slot (`smMATERIAL`). Retained world
+meshes decode the slot into MaterialDescriptor during mesh building. The CPU
+geometry path uses ConfigureProjectedMaterial, ConfigureProjectedOpacity and
+ConfigureItemOverlayMaterial in `src/smLib3d/smRend3d.cpp` to prepare native
+projected layers. Both consume the shared TextureOperation decoder. Arbitrary
+argument selection, complement/alpha replication and programmable alpha
+combiners are absent: alpha multiplies texture alpha; the selection underlay
+has an explicit tint program. World and projected shaders share the RGB
+arithmetic fragment within each shader language.
+
+The historical implementation names and SDK constants below describe asset
+provenance and the original equations, not active device calls. Current typed
+submission, layer packing, disabled-code policy and shader execution are
+specified in [material decoding and layer execution](render-device-and-states.md#material-decoding-and-layer-execution).
+None of these runtime changes alters frozen material bytes or FILE32 layout.
+
+## Equipment overlay capture
+
+`presentation/actors/ActorRender.cpp` brackets the equipment pattern draw with
+`SetItem2PassTexture(smCharToolTexMixCode, smCharToolTexScroll)` and a reset.
+The source selection remains owned by smLib3d; `GetItemOverlayTexture` borrows
+the selected texture and form code only during bridge submission. Aging/craft
+callers in `game/world/playsub.cpp` select SCROLL4 through SCROLL10. The bridge
+uses the existing `BatchTextureOffset` formula at captured render time:
+`u = (((time >> 6) & 255) / 256.0) * scrollMultiplier`, `v = 0`.
+It passes the resolved pair, not a mutable global or form code, with the actor.
+
+WorldPass loads the image through the existing linear world texture cache.
+WorldFrameResources pins its native texture resource and captures the material
+override while the source material is live. Resetting equipment selection,
+reusing a pattern for another actor, or evicting the cache cannot change an
+already captured draw. The pin is released with the frame snapshot on the
+render thread while the device/context still exists.
+
+For a MULTIMIX material with a base image and a successfully loaded overlay:
+
+- Stage 0 modulates base image by vertex diffuse and retains its authored UV
+  offset; stage 1 adds the overlay RGB. Alpha multiplies both image alphas.
+- Stages 2 through 7 and the separate secondary-opacity pass are disabled.
+  Alpha testing is selected by the base image's MapOpacity. Material blend,
+  culling and depth-write policy remain unchanged.
+- Stage 1 uses authored UV1 when present, otherwise UV0, then adds the captured
+  overlay scroll. Actor batches split on secondary-UV availability to make this
+  choice uniform for every face in a draw. Static and skinned programs use the
+  same contract without an extra geometry copy or CPU-skinning fallback.
+- Selection underlays use only the base image and tint; the overlay does not
+  contaminate that pass. Shadow caster capture remains the original material
+  silhouette, not the colored equipment overlay.
+
+Absent/failed overlay images retain the ordinary material. Animated materials
+also retain their ordinary world path; current equipment callers do not request
+an animated overlay material. This is not an implementation of arbitrary UV
+generation: reflection/projection forms outside the active equipment scroll
+callers are not added by this contract. The retained projected-geometry path
+continues to prepare its own UVs in smRENDER3D.
+
+## Asset and historical reference
 
 The subsystem covers:
 

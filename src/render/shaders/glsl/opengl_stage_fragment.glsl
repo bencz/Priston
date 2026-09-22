@@ -1,22 +1,21 @@
 
-vec3 ApplyTextureOperation(float encoded, vec3 textureColor, vec3 currentColor)
-{
-    int operation = int(encoded + 0.5);
-    vec3 result = textureColor * currentColor;
-    if(operation == 1) result = textureColor;
-    else if(operation == 2) result = currentColor;
-    else if(operation == 3) result = textureColor * currentColor * 2.0;
-    else if(operation == 4) result = textureColor * currentColor * 4.0;
-    else if(operation == 5) result = textureColor + currentColor;
-    else if(operation == 6) result = textureColor + currentColor - vec3(0.5);
-    else if(operation == 7) result = (textureColor + currentColor - vec3(0.5)) * 2.0;
-    else if(operation == 8) result = textureColor - currentColor;
-    return clamp(result, vec3(0.0), vec3(1.0));
-}
 
 void main()
 {
     vec4 color = vDiffuse;
+    if(uActorOutlineOffset.w > 0.5)
+    {
+        if(uTextureStage[0].z > 0.5)
+        {
+            ivec2 size = textureSize(uTexture[0], 0);
+            ivec2 texel = min(ivec2(fract(vTexCoord[0]) * vec2(size)), size - ivec2(1));
+            color.a *= texelFetch(uTexture[0], texel, 0).a;
+        }
+        color.rgb *= uActorOutlineColor.rgb;
+        if(color.a < uAlphaRef) discard;
+        fragmentColor = vec4(mix(color.rgb, uFogColor.rgb, vFogAmount), color.a);
+        return;
+    }
     vec3 specular = vSpecular;
     if(uEnvironmentAmbient.w > 0.5)
     {

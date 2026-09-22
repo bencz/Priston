@@ -107,7 +107,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	smRender.Color_B = -DarkLevel+BackColor_B;
 
 
-	if( dwM_BlurTime && IsCreateNewRenderTarget() ) 
+	if( dwM_BlurTime && PostEffectsEnabled() )
 	{
 		if ( dwM_BlurTime<dwPlayTime ) 
 		{
@@ -117,8 +117,6 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		}
 	}
 
-	if( GetFilterEffect() )
-		ChangeRenderTarget( NEW_TARGET_BACK );
 
 	renderDevice.ClearViewport(Priston::Render::ClearTarget::ColorAndDepth);
 
@@ -339,14 +337,6 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	DrawPat2D( x, y, z, ax, ay, az );
 
 
-	if( GetFilterEffect() && GetRenderTarget() == NEW_TARGET_BACK )
-	{
-		SetNewTargetTextureState();
-		renderDevice.BeginScene();
-		RenderFilterEffect();
-		renderDevice.EndScene();
-		DefaultsNewTargetTextureState();
-	}
 
 
 	if( g_IsDxProjectZoomIn )

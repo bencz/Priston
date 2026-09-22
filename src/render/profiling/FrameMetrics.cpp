@@ -27,8 +27,9 @@ namespace
 constexpr std::size_t kMaximumBufferedBytes = 1024 * 1024;
 constexpr std::size_t kWakeWriterAtBytes = 64 * 1024;
 constexpr const char* kHeader =
-    "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue\n";
-constexpr const char* kPassNames[] = {"world", "shadow0", "shadow1", "shadow2", "post", "ui", "frame"};
+    "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue,uiDraws,projectedDraws,uiVertexBytes,projectedVertexBytes,shadowDraws,paletteBytes,textureBindings,pipelineStateChanges,replaySegments,capturedVertexBytes,uiTextureBytes\n";
+constexpr const char* kPassNames[] = {"world", "shadow0", "shadow1", "shadow2", "post", "ui", "frame", "pointShadows"};
+static_assert(std::size(kPassNames) == static_cast<std::size_t>(GpuPass::Count));
 
 bool CreateNewTrace(const char* path)
 {
@@ -241,7 +242,16 @@ void FrameMetricsRecorder::WriteCpu(const CpuFrameSample& sample)
     AppendNumber(row, sample.draws); row += ',';
     AppendNumber(row, sample.triangles); row += ',';
     AppendNumber(row, sample.constantBytes); row += ',';
-    AppendNumber(row, sample.textureBytes); row += ",,,,\n";
+    AppendNumber(row, sample.textureBytes); row += ",,,,";
+    for(const auto value : {sample.uiDraws, sample.projectedDraws,
+        sample.uiVertexBytes, sample.projectedVertexBytes, sample.shadowDraws,
+        sample.paletteBytes, sample.textureBindings, sample.pipelineStateChanges,
+        sample.replaySegments, sample.capturedVertexBytes, sample.uiTextureBytes})
+    {
+        row += ',';
+        AppendNumber(row, value);
+    }
+    row += '\n';
     impl_->Append(std::move(row));
 }
 

@@ -119,7 +119,7 @@ int dsDrawColorBoxFloat( DWORD Color ,float x, float y, float sizeX, float sizeY
 
 	renderDevice.SetTexture(0, 0);
 	
-	renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
+	renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4);
 
 	return TRUE;
 }
@@ -232,7 +232,7 @@ int dsDrawTexImageFloat( int Mat, float x, float y, float w, float h, float surW
 					return FALSE;
 				}
 				
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;
@@ -351,7 +351,7 @@ int dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , DWORD dw
 					return FALSE;
 				}
 				
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;
@@ -452,7 +452,7 @@ int dsDrawTexImageFloatColor( int Mat, float x, float y, float w, float h, float
 					return FALSE;
 				}
 
-				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+				if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 				{
 					OutputDebugString("SubmitVertices Error");
 					return FALSE;

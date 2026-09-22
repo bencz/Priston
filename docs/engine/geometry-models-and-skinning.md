@@ -25,6 +25,16 @@ snapshots capture the corresponding pose and legacy lighting coefficients.
 Palette overflow rejects this GPU source and permits the existing CPU-deformed
 path; it does not silently drop bones or lower the model LOD.
 
+Actor batch construction also records whether each face supplies a second UV
+link. A run splits when material or secondary-UV availability changes; this
+applies to GPU-skinned, CPU-deformed, fixed-pattern and stage-object actor
+builders. Vertex records and serialized assets do not change. The runtime-only
+`MeshBatch::hasSecondaryUv` lets an equipment overlay choose UV0 when UV1 is
+absent, without duplicating meshes or changing other materials' UVs. The choice
+is draw-uniform in both vertex programs. See
+[equipment material capture](materials-and-blend-modes.md#equipment-overlay-capture)
+for material/texture ownership and scrolling.
+
 Both active vertex records are 96 bytes, native floats/shorts, not SMD disk records:
 
 | Offset | WorldVertex | SkinnedVertex |

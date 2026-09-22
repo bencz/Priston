@@ -15,7 +15,8 @@ void ModernRenderSystem::SetPointShadowFocus(const POINT3D* focus)
         return (!setting || std::strcmp(setting, "off") != 0) &&
             ParsePointLightingQuality(std::getenv("PRISTON_POINT_LIGHTING")) > 0.5f;
     }();
-    pointShadowFrameActive_ = focus && enabled && pointShadowMap_.Ready();
+    pointShadowFrameActive_ = focus && enabled && !renderingFailed_ &&
+        (!pointShadowAllocationAttempted_ || pointShadowMap_.Ready());
     if(!focus) return; // End collection, retaining pending work for early-replay fallback.
     if(!pointShadowFrameActive_)
     {
@@ -53,6 +54,16 @@ void ModernRenderSystem::CollectPointShadowLights(const FramePointLights& lights
         if(index >= kMaxFramePointLights) continue;
         pointShadowCandidates_.lights[index] = light;
         if(index == pointShadowCandidates_.count) ++pointShadowCandidates_.count;
+    }
+    // Focus alone does not imply an authored visible lamp. Effect-only scenes
+    // and empty candidate sets must not allocate the sixteen-light atlas.
+    if(pointShadowCandidates_.count && !pointShadowAllocationAttempted_)
+    {
+        pointShadowAllocationAttempted_ = true;
+        if(pointShadowMap_.Initialize(backend_.Device(), kPointShadowResolution, true))
+            stageRenderer_.SetPointShadowTexture(pointShadowMap_.DepthResources()[0]);
+        else
+            pointShadowFrameActive_ = pendingPointShadows_ = false;
     }
 }
 
@@ -92,6 +103,7 @@ void ModernRenderSystem::UpdatePointShadows()
     {
         const int slot = pointShadowCache_.NextUpdate();
         if(slot < 0) break;
+        if(!began) frameMetrics_.Begin(GpuProfilePass::PointShadows);
         pointShadowMap_.BeginCascade(backend_.Context(), static_cast<unsigned>(slot));
         began = true;
         for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
@@ -103,6 +115,10 @@ void ModernRenderSystem::UpdatePointShadows()
         }
         pointShadowCache_.MarkRendered(static_cast<unsigned>(slot));
     }
-    if(began) pointShadowMap_.EndCascades(backend_.Context());
+    if(began)
+    {
+        pointShadowMap_.EndCascades(backend_.Context());
+        frameMetrics_.End(GpuProfilePass::PointShadows);
+    }
 }
 }

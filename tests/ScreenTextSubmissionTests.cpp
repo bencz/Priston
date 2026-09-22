@@ -40,24 +40,23 @@ void Require(bool value, const char* message)
 void Draw()
 {
     renderDevice.BeginScene();
-    // dsDrawColorBox uses this untextured FVF path for red inventory cells.
-    struct Vertex { float x, y, z, rhw; DWORD diffuse, specular; float u, v; };
-    const Vertex cells[] = {{300,100,0,1,0x80ff0000u,0,0,0}, {300,140,0,1,0x80ff0000u,0,0,1},
+    // dsDrawColorBox uses these typed untextured vertices for inventory cells.
+    const Priston::Render::ScreenVertex cells[] = {{300,100,0,1,0x80ff0000u,0,0,0}, {300,140,0,1,0x80ff0000u,0,0,1},
         {340,100,0,1,0x80ff0000u,0,1,0}, {340,140,0,1,0x80ff0000u,0,1,1}};
     renderDevice.SetBlendEnabled(TRUE);
     renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
     renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
-    renderDevice.SetColorOperation(0, Priston::Render::ProjectedTextureOperation::Modulate);
+    renderDevice.SetMaterialLayer(0, Priston::Render::TextureOperation::Modulate);
     renderDevice.SetTexture(0, nullptr);
-    Require(SUCCEEDED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, cells, 4, sizeof(cells))),
+    Require(SUCCEEDED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, cells, 4)),
         "Solid inventory cell rejected");
     for(int i = 0; i < 2; ++i)
     {
         HDC dc = nullptr;
-        Require(renderDevice.backSurface->GetDC(&dc) == S_OK, "GetDC failed");
+        Require(renderDevice.GetUiTextDC(&dc) == S_OK, "GetDC failed");
         SetTextColor(dc, RGB(255, 255, 255));
         Require(TextOut(dc, 8, 8 + i * 18, "GPU atlas text: 0123456789", 26), "TextOut failed");
-        Require(renderDevice.backSurface->ReleaseDC(dc) == S_OK, "ReleaseDC failed");
+        Require(renderDevice.ReleaseUiTextDC(dc) == S_OK, "ReleaseDC failed");
     }
     renderDevice.FlushUi();
 }
@@ -115,9 +114,11 @@ int main(int argc, char** argv)
                     static_cast<unsigned long long>(fullSurfaceBytes / 30));
             }
         }
-        // Explicit CPU pixels must still be presented by the compatibility path.
-        GameSurfacePixels description{};
-        Require(renderDevice.backSurface->MapPixels(nullptr, &description) == S_OK, "screen Lock failed");
+        // CPU-produced images (including video) require explicit UI submission;
+        // acquiring/releasing a text context cannot publish image pixels.
+        UiImage image(width, height);
+        UiImagePixels description{};
+        Require(image.MapPixels(nullptr, &description) == S_OK, "image map failed");
         auto* rgba = static_cast<unsigned char*>(description.pixels);
         for(int y = 80; y < 96; ++y)
             for(int x = 80; x < 96; ++x)
@@ -125,11 +126,26 @@ int main(int argc, char** argv)
                 auto* pixel = rgba + y * description.pitchBytes + x * 4;
                 pixel[0] = 255; pixel[1] = pixel[2] = 0; pixel[3] = 255;
             }
-        renderDevice.backSurface->UnmapPixels();
+        image.UnmapPixels();
         Draw();
+        Require(renderDevice.DrawImage(nullptr, &image, nullptr) == S_OK, "CPU image submission failed");
+        renderDevice.FlushUi();
         glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
         Require(pixels[((height - 88) * width + 88) * 4] > 240,
-            "explicit CPU surface write was not presented");
+            "explicit CPU image write was not presented");
+        // The CPU image outlives the device; cached GPU IDs must not alias an
+        // unrelated texture registered at the same index after reinitializing.
+        renderDevice.Shutdown();
+        Require(renderDevice.Create() && renderDevice.SetDisplayMode(window, width, height, 32),
+            "image lifetime reinitialization failed");
+        UiImage decoy(1, 1);
+        decoy.FillRectangle(nullptr, 0x00ff0000u); // blue in CPU RGB byte order
+        Require(renderDevice.DrawImage(nullptr, &decoy, nullptr) == S_OK &&
+            renderDevice.DrawImage(nullptr, &image, nullptr) == S_OK, "image generation submission failed");
+        renderDevice.FlushUi();
+        glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        const auto* restored = pixels.data() + ((height - 88) * width + 88) * 4;
+        Require(restored[0] > 240 && restored[2] < 5, "CPU image reused a stale GPU texture ID");
         Require(glGetError() == GL_NO_ERROR, "screen text emitted GL error");
         glTexImage2D = realImage; glTexSubImage2D = realSubImage;
         renderDevice.Shutdown();

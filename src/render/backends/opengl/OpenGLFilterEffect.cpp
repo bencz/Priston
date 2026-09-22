@@ -130,6 +130,7 @@ namespace Render
 
 	void OpenGLFilterEffect::ReleaseTargets()
 	{
+		historyAllocationAttempted_ = quarterAllocationAttempted_ = false;
 		if(quarterFramebuffer_)
 			glDeleteFramebuffers(1, &quarterFramebuffer_);
 		if(quarterTexture_)
@@ -164,26 +165,14 @@ namespace Render
 
 		glGenTextures(1, &sceneTexture_);
 		glGenFramebuffers(1, &sceneFramebuffer_);
-		glGenTextures(2, historyTextures_);
-		glGenFramebuffers(2, historyFramebuffers_);
-		glGenTextures(1, &quarterTexture_);
-		glGenFramebuffers(1, &quarterFramebuffer_);
-		if(!sceneTexture_ || !sceneFramebuffer_ || !historyTextures_[0] ||
-			!historyTextures_[1] || !historyFramebuffers_[0] ||
-			!historyFramebuffers_[1] || !quarterTexture_ || !quarterFramebuffer_)
+		if(!sceneTexture_ || !sceneFramebuffer_)
 		{
 			ReleaseTargets();
 			return false;
 		}
 
 		AllocateTexture(sceneTexture_, width, height);
-		AllocateTexture(historyTextures_[0], width, height);
-		AllocateTexture(historyTextures_[1], width, height);
-		AllocateTexture(quarterTexture_, quarterWidth_, quarterHeight_);
-		const bool complete = AttachTarget(sceneFramebuffer_, sceneTexture_, "scene") &&
-			AttachTarget(historyFramebuffers_[0], historyTextures_[0], "history 0") &&
-			AttachTarget(historyFramebuffers_[1], historyTextures_[1], "history 1") &&
-			AttachTarget(quarterFramebuffer_, quarterTexture_, "quarter-size");
+		const bool complete = AttachTarget(sceneFramebuffer_, sceneTexture_, "scene");
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		if(!complete)
 		{
@@ -192,6 +181,52 @@ namespace Render
 		}
 		return true;
 	}
+
+    void OpenGLFilterEffect::EnsureEffectTargets()
+    {
+        if(settings_.motionBlur && !historyAllocationAttempted_)
+        {
+            historyAllocationAttempted_ = true;
+            glGenTextures(2, historyTextures_);
+            glGenFramebuffers(2, historyFramebuffers_);
+            bool complete = true;
+            for(unsigned index = 0; index < 2; ++index)
+            {
+                if(!historyTextures_[index] || !historyFramebuffers_[index]) { complete = false; break; }
+                AllocateTexture(historyTextures_[index], width_, height_);
+                if(!AttachTarget(historyFramebuffers_[index], historyTextures_[index], "history"))
+                { complete = false; break; }
+            }
+            if(!complete)
+            {
+                glDeleteTextures(2, historyTextures_);
+                glDeleteFramebuffers(2, historyFramebuffers_);
+                historyTextures_[0] = historyTextures_[1] = 0;
+                historyFramebuffers_[0] = historyFramebuffers_[1] = 0;
+                Log::getInstance()->output(LOG_ERROR, "OpenGL motion accumulation allocation failed");
+            }
+        }
+        if(settings_.brightContrast && !quarterAllocationAttempted_)
+        {
+            quarterAllocationAttempted_ = true;
+            glGenTextures(1, &quarterTexture_);
+            glGenFramebuffers(1, &quarterFramebuffer_);
+            bool complete = quarterTexture_ && quarterFramebuffer_;
+            if(complete)
+            {
+                AllocateTexture(quarterTexture_, quarterWidth_, quarterHeight_);
+                complete = AttachTarget(quarterFramebuffer_, quarterTexture_, "quarter-size");
+            }
+            if(!complete)
+            {
+                if(quarterTexture_) glDeleteTextures(1, &quarterTexture_);
+                if(quarterFramebuffer_) glDeleteFramebuffers(1, &quarterFramebuffer_);
+                quarterTexture_ = quarterFramebuffer_ = 0;
+                Log::getInstance()->output(LOG_ERROR, "OpenGL glow allocation failed");
+            }
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
 
     void OpenGLFilterEffect::SetSettings(const FilterEffectSettings &settings)
     {
@@ -241,6 +276,7 @@ namespace Render
 			return;
 		if(!ResizeTargets(width, height))
 			return;
+		EnsureEffectTargets();
 
 		// Preserve the complete scene before any pass writes back to the default
 		// framebuffer. UI is submitted only after this composition.
@@ -260,7 +296,7 @@ namespace Render
 			settings_.brightContrastAlpha, 1.0f / width, 1.0f / height);
 
 		GLuint basis = sceneTexture_;
-		if(settings_.motionBlur)
+		if(settings_.motionBlur && historyFramebuffers_[1])
 		{
 			const int historyWrite = historyValid_ ? 1 - historyRead_ : historyRead_;
 			DrawPass(historyFramebuffers_[historyWrite], width, height,
@@ -270,7 +306,7 @@ namespace Render
 			basis = historyTextures_[historyRead_];
 		}
 
-		if(settings_.brightContrast)
+		if(settings_.brightContrast && quarterFramebuffer_)
 		{
 			DrawPass(quarterFramebuffer_, quarterWidth_, quarterHeight_, basis, 0, 0);
 			DrawPass(0, width, height, basis, quarterTexture_, 2);

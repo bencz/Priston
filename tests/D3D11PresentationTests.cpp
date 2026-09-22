@@ -19,6 +19,7 @@ int main()
     try
     {
         Priston::Render::D3D11RenderBackend backend;
+        Require(!backend.BeginFrame() && !backend.EndFrame(), "Uninitialized device reported a presented frame");
         for(bool vsync : {false, true})
         {
             Require(backend.Initialize(window, 1920, 1080, vsync), "Presentation initialization failed");
@@ -34,11 +35,12 @@ int main()
                     Require(backend.Resize(2560, 1440), "Resize lost swap-chain flags or retained backbuffer");
                 Require(backend.BeginFrame(), "Backbuffer was not rebound after flip/resize");
                 backend.Clear(0.2f, 0.4f, 0.6f, 1);
-                backend.EndFrame();
+                Require(backend.EndFrame(), "Presentation failure was not propagated");
                 Require(SUCCEEDED(backend.LastPresentResult()) && !backend.DeviceLost(),
                         "Present rejected synchronization/tearing policy");
             }
             backend.Shutdown();
+            Require(!backend.BeginFrame() && !backend.EndFrame(), "Destroyed device accepted frame submission");
             Require(!backend.DeviceLost() && !backend.UsesFlipPresentation() && !backend.AllowsTearing(),
                     "Shutdown retained device-generation flags");
         }

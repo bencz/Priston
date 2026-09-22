@@ -853,7 +853,7 @@ int HoLogin::Load()
 	//MoryonJobLogoImage[4] = CreateTextureMaterial("StartImage\\Login\\Moryon\\LogoAssa.tga", 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
 
 	//Face Select(얼굴 선택)
-	FaceSelectImage			= LoadImageSurface( "StartImage\\Login\\SelectFace.bmp");
+	FaceSelectImage			= LoadUiImage( "StartImage\\Login\\SelectFace.bmp");
 	
 
 	//Tempskron
@@ -1027,13 +1027,13 @@ int HoLogin::Load()
 void HoLogin::LoadLoadingImage(int level)
 {
 #ifdef _LANGUAGE_BRAZIL
-	GameMapImage = LoadImageSurface( LoadingImageName[rand()%MAX_LOADING_IMAGE]);
+	GameMapImage = LoadUiImage( LoadingImageName[rand()%MAX_LOADING_IMAGE]);
 #else
 	if(level <= 10)
-		GameMapImage = LoadImageSurface( LoadingImageName[0]);
+		GameMapImage = LoadUiImage( LoadingImageName[0]);
 	else
 	{
-		GameMapImage = LoadImageSurface( LoadingImageName[rand()%MAX_LOADING_IMAGE]);
+		GameMapImage = LoadUiImage( LoadingImageName[rand()%MAX_LOADING_IMAGE]);
 	}
 #endif
 }
@@ -2071,7 +2071,7 @@ int HoLogin::DrawCharacterInfo()
  	
 	HDC hdc;
 	char *szJobName;
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SetBkMode( hdc, TRANSPARENT );
 	SelectObject( hdc , Font );
 
@@ -2107,7 +2107,7 @@ int HoLogin::DrawCharacterInfo()
 	wsprintf(buffer, "%s", szJobName );//"파이터");
 	dsTextLineOut(hdc, textX, textY+80, buffer, strlen(buffer));
 	
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 	
 	//마크 찍기..
  	if(DownUserCharacterInfo[MouseMoveCharacterNum].ClanFlag)
@@ -2120,20 +2120,20 @@ int HoLogin::DrawCharacterInfo()
 			tempRect.right = tempRect.left + 16;
 			tempRect.bottom = tempRect.top + 16;
 		
-			renderDevice.CopySurfaceAt(renderDevice.backSurface, textX - 3, textY - 3, DownUserCharacterInfo[MouseMoveCharacterNum].ClanMark, &tempRect, true);
+			renderDevice.DrawImageAt(textX - 3, textY - 3, DownUserCharacterInfo[MouseMoveCharacterNum].ClanMark, &tempRect, true);
 
 			POINT ResultSize;
 			ResultSize.x = 0; //초기화 
 			ResultSize.y = 0;
 
-			GameSurfacePixels	ddTemp;
-			memset(&ddTemp, 0, sizeof(GameSurfacePixels));
+			UiImagePixels	ddTemp;
+			memset(&ddTemp, 0, sizeof(UiImagePixels));
 			DownUserCharacterInfo[MouseMoveCharacterNum].ClanMark->ReadPixels(&ddTemp);
 
 			ResultSize.y = ddTemp.height;
 			ResultSize.x = ddTemp.width;
 
-			memset(&ddTemp, 0, sizeof(GameSurfacePixels));
+			memset(&ddTemp, 0, sizeof(UiImagePixels));
 
 			if (chacldata[0].hClanMark16 != NULL) //2007.03.27 EPT에서 디버깅모드와 클라이언트배포판에서 에러남
 			{
@@ -2690,7 +2690,7 @@ int HoLogin::KeyFilter()
 
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);
 		HDC hdc;
-		renderDevice.backSurface->GetDC(&hdc);
+		renderDevice.GetUiTextDC(&hdc);
 
 		SetBkMode( hdc, TRANSPARENT );
 		SetTextColor( hdc, RGB(255, 255, 255) );
@@ -2714,7 +2714,7 @@ int HoLogin::KeyFilter()
 		if(i > 12)
 			i = 0;
 		//dsTextLineOut(hdc, 358, 398, UserCharacterNewName, strlen(UserCharacterNewName));
-		renderDevice.backSurface->ReleaseDC(hdc);
+		renderDevice.ReleaseUiTextDC(hdc);
 	}
 	return TRUE;
 }
@@ -2783,10 +2783,6 @@ int HoLogin::Draw()
 	
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	if( GetFilterEffect() == FILTER_EFFECT_SET_BRIGHT_CONTRAST )
-	{
-		ChangeRenderTarget( NEW_TARGET_BACK );
-	}
 	//######################################################################################
 	
 
@@ -2811,14 +2807,6 @@ int HoLogin::Draw()
 	
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	if( GetFilterEffect() == FILTER_EFFECT_SET_BRIGHT_CONTRAST && GetRenderTarget() == NEW_TARGET_BACK )
-	{
-		SetNewTargetTextureState();
-		renderDevice.BeginScene();
-		RenderFilterEffect();
-		renderDevice.EndScene();
-		DefaultsNewTargetTextureState();
-	}
 	//######################################################################################
 	
 
@@ -3331,7 +3319,7 @@ int HoLogin::Draw()
 			}
 			
 			HDC hdc;
-			renderDevice.backSurface->GetDC(&hdc);
+			renderDevice.GetUiTextDC(&hdc);
 			SetBkMode( hdc, TRANSPARENT );
 			SetTextColor( hdc, RGB(255, 255, 255) );
 			SelectObject( hdc , Font );
@@ -3345,7 +3333,7 @@ int HoLogin::Draw()
 			//dsTextLineOut(hdc, 358, 398, UserCharacterNewName, strlen(UserCharacterNewName));
     		dsTextLineOut(hdc, newTexPosX, newTexPosY, UserCharacterNewName, strlen(UserCharacterNewName));
 
-			renderDevice.backSurface->ReleaseDC(hdc);
+			renderDevice.ReleaseUiTextDC(hdc);
 			
 			if(JobFaceSelectNum >= 0)
 			{
@@ -3598,7 +3586,7 @@ int HoLogin::ReLoad()
 	{
 		GameMapImage->Release();
 		GameMapImage = NULL;
-		GameMapImage = LoadImageSurface( "StartImage\\Login\\Map.bmp");
+		GameMapImage = LoadUiImage( "StartImage\\Login\\Map.bmp");
 	}
 
 	return TRUE;

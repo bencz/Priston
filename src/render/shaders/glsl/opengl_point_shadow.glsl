@@ -57,11 +57,15 @@ float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
 
 vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
 {
+    vec3 origin = vec3(uShadowReceiverOriginX, uShadowReceiverOriginY, uShadowReceiverOriginZ);
+    // Effects use distance-only lighting. Keep derivatives in a draw-uniform
+    // branch so only authored lamp incidence or atlas shadows require them.
+    if(uPointShadowParameters.x <= 0.0 && uPointLightParameters.z <= 0.0)
+        return EvaluatePointLights(relativePosition, origin);
     vec3 worldDx = dFdx(relativePosition), worldDy = dFdy(relativePosition);
     vec3 normal = cross(worldDx, worldDy);
     normal *= inversesqrt(max(dot(normal, normal), 0.00000001));
     vec3 surfaceNormal = SurfaceShadingNormal(worldDx, worldDy, shadingNormal);
-    vec3 origin = vec3(uShadowReceiverOriginX, uShadowReceiverOriginY, uShadowReceiverOriginZ);
     vec4 contribution = vec4(0.0);
     for(int i = 0; i < 8; ++i)
     {

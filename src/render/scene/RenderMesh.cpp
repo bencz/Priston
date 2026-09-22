@@ -167,21 +167,8 @@ namespace
 		for(unsigned int stage = 0; stage < batch->descriptor.textureCount; ++stage)
 		{
 			batch->descriptor.textureFormState[stage] = material->TextureFormState[stage];
-			const auto legacyOperation = Priston::Render::DecodeAssetTextureOperation(
+			batch->descriptor.textureOperation[stage] = Priston::Render::DecodeAssetTextureOperation(
 				material->TextureStageState[stage]);
-			switch(legacyOperation)
-			{
-			case Priston::Render::ProjectedTextureOperation::SelectArgument1: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectTexture; break;
-			case Priston::Render::ProjectedTextureOperation::SelectArgument2: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::SelectCurrent; break;
-			case Priston::Render::ProjectedTextureOperation::Modulate2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate2X; break;
-			case Priston::Render::ProjectedTextureOperation::Modulate4X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate4X; break;
-			case Priston::Render::ProjectedTextureOperation::Add: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Add; break;
-			case Priston::Render::ProjectedTextureOperation::AddSigned: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned; break;
-			case Priston::Render::ProjectedTextureOperation::AddSigned2X: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::AddSigned2X; break;
-			case Priston::Render::ProjectedTextureOperation::Subtract: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Subtract; break;
-			case Priston::Render::ProjectedTextureOperation::Modulate:
-			default: batch->descriptor.textureOperation[stage] = Priston::Render::TextureOperation::Modulate; break;
-			}
 		}
 		switch(material->BlendType)
 		{
@@ -368,9 +355,12 @@ namespace Render
 					continue;
 
 				const int materialIndex = face.v[3];
-				if(materialIndex != currentMaterial)
+				const bool hasSecondaryUv = face.lpTexLink && face.lpTexLink->NextTex;
+				if(materialIndex != currentMaterial || batches->empty() ||
+					batches->back().hasSecondaryUv != hasSecondaryUv)
 				{
 					MeshBatch batch{};
+					batch.hasSecondaryUv = hasSecondaryUv;
 					batch.firstIndex = static_cast<unsigned int>(indices->size());
 					FillMeshBatchMaterial(&batch, pattern.smMaterialGroup, materialIndex);
 					batches->push_back(batch);
@@ -967,9 +957,12 @@ namespace Render
 					continue;
 
 				int materialIndex = face.v[3];
-				if(materialIndex != currentMaterial)
+				const bool hasSecondaryUv = face.lpTexLink && face.lpTexLink->NextTex;
+				if(materialIndex != currentMaterial || batches_.empty() ||
+					batches_.back().hasSecondaryUv != hasSecondaryUv)
 				{
 					MeshBatch batch;
+					batch.hasSecondaryUv = hasSecondaryUv;
 					batch.firstIndex = (unsigned int)indices_.size();
 					batch.indexCount = 0;
 					FillBatchMaterial(&batch, pattern.smMaterialGroup, materialIndex);
@@ -1072,9 +1065,12 @@ namespace Render
 					continue;
 
 				int materialIndex = face.v[3];
-				if(materialIndex != currentMaterial)
+				const bool hasSecondaryUv = face.lpTexLink && face.lpTexLink->NextTex;
+				if(materialIndex != currentMaterial || batches_.empty() ||
+					batches_.back().hasSecondaryUv != hasSecondaryUv)
 				{
 					MeshBatch batch;
+					batch.hasSecondaryUv = hasSecondaryUv;
 					batch.firstIndex = (unsigned int)indices_.size();
 					batch.indexCount = 0;
 					FillBatchMaterial(&batch, pattern.smMaterialGroup, materialIndex);
@@ -1175,9 +1171,12 @@ namespace Render
 						continue;
 
 					int materialIndex = face.v[3];
-					if(materialIndex != currentMaterial)
+					const bool hasSecondaryUv = face.lpTexLink && face.lpTexLink->NextTex;
+					if(materialIndex != currentMaterial || batches_.empty() ||
+						batches_.back().hasSecondaryUv != hasSecondaryUv)
 					{
 						MeshBatch batch;
+						batch.hasSecondaryUv = hasSecondaryUv;
 						batch.firstIndex = (unsigned int)indices_.size();
 						batch.indexCount = 0;
 						FillBatchMaterial(&batch, pattern->smMaterialGroup, materialIndex);

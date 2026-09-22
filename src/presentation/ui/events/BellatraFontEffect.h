@@ -7,7 +7,7 @@
 #pragma once
 
 //
-#define	DMAX_BELLATRA_DDS_IMAGELIST				9
+#define	BELLATRA_IMAGE_COUNT				9
 #define	DMAX_BELLATRA_TEX_IMAGELIST				21
 
 #define DMAX_BL_MIN_EFFECT_INFO_SUBNUM			40

@@ -64,10 +64,11 @@ if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     target_link_libraries(PristonD3D11ShadowReceiverTests PRIVATE PristonEngine)
     target_include_directories(PristonD3D11ShadowReceiverTests PRIVATE "${PROJECT_BINARY_DIR}/src/render")
     add_test(NAME d3d11-shadow-receivers COMMAND PristonD3D11ShadowReceiverTests)
-    set_tests_properties(d3d11-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
+    set_tests_properties(d3d11-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu
+        ENVIRONMENT "PRISTON_POINT_LIGHTING=pixel;PRISTON_POINT_SHADOWS=on")
 endif()
 
-if(WIN32)
+if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     add_executable(PristonD3D11UiSubmissionTests "${PROJECT_SOURCE_DIR}/tests/D3D11UiSubmissionTests.cpp")
     target_link_libraries(PristonD3D11UiSubmissionTests PRIVATE PristonEngine)
     add_test(NAME d3d11-ui-submission COMMAND PristonD3D11UiSubmissionTests)
@@ -75,6 +76,8 @@ if(WIN32)
     add_executable(PristonD3D11TextureUpdateTests "${PROJECT_SOURCE_DIR}/tests/D3D11TextureUpdateTests.cpp")
     target_link_libraries(PristonD3D11TextureUpdateTests PRIVATE PristonEngine)
     add_test(NAME d3d11-texture-updates COMMAND PristonD3D11TextureUpdateTests)
+endif()
+if(WIN32)
     add_executable(PristonWindowsGdiTextTests "${PROJECT_SOURCE_DIR}/tests/WindowsGdiTextTests.cpp")
     target_link_libraries(PristonWindowsGdiTextTests PRIVATE PristonEngine)
     add_test(NAME windows-gdi-text COMMAND PristonWindowsGdiTextTests)
@@ -159,13 +162,20 @@ endif()
 add_test(NAME world-batch-state COMMAND PristonWorldBatchStateTests)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    if(WIN32)
+        add_executable(PristonWindowsOpenGLWindowTests "${PROJECT_SOURCE_DIR}/tests/WindowsOpenGLWindowTests.cpp")
+        target_link_libraries(PristonWindowsOpenGLWindowTests PRIVATE PristonEngine)
+        add_test(NAME windows-opengl-window COMMAND PristonWindowsOpenGLWindowTests)
+        set_tests_properties(windows-opengl-window PROPERTIES TIMEOUT 30 LABELS gpu)
+    endif()
     add_executable(PristonShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/ShadowReceiverTests.cpp")
     target_link_libraries(PristonShadowReceiverTests PRIVATE PristonEngine)
     if(TARGET PristonSdlHost)
         target_link_libraries(PristonShadowReceiverTests PRIVATE PristonSdlHost)
     endif()
     add_test(NAME shadow-receivers COMMAND PristonShadowReceiverTests)
-    set_tests_properties(shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+    set_tests_properties(shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu"
+        ENVIRONMENT "PRISTON_POINT_LIGHTING=pixel;PRISTON_POINT_SHADOWS=on")
     add_executable(PristonSkinnedVisibilityTests "${PROJECT_SOURCE_DIR}/tests/SkinnedVisibilityTests.cpp")
     target_link_libraries(PristonSkinnedVisibilityTests PRIVATE PristonEngine)
     if(TARGET PristonSdlHost)
@@ -321,4 +331,18 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     add_test(NAME stage-uniform-uploads COMMAND PristonStageUniformUploadTests)
     set_tests_properties(stage-uniform-uploads PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+endif()
+
+if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
+    # These asset-capable GL hosts omit the application message loop, just like
+    # the existing parser fixtures. Keep the single platform test-host stub.
+    foreach(engine_test PristonShadowReceiverTests PristonSkinnedVisibilityTests
+            PristonShadowCompositionTests PristonClipVolumeRenderTests
+            PristonCurrentFrameShadowTests PristonWorldReplayBarrierTests
+            PristonWorldFrameResourcesTests PristonSolarShadowReplayTests
+            PristonSkinnedSnapshotTests PristonMeshSnapshotMutationTests
+            PristonFrameResourceSnapshotTests PristonRenderPipelineSmokeTests
+            PristonStageUniformUploadTests)
+        target_sources(${engine_test} PRIVATE "${PROJECT_SOURCE_DIR}/tests/WindowsEngineTestHost.cpp")
+    endforeach()
 endif()

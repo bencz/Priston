@@ -7,6 +7,7 @@
 #include <d3d11.h>
 
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/shared/StreamDrawStatistics.h"
 #include "render/scene/DepthVisibility.h"
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 
@@ -22,6 +23,8 @@ namespace Render
 
 		bool Initialize(ID3D11Device *device);
 		void Shutdown();
+		void ResetStatistics() { statistics_ = {}; }
+		const StreamDrawStatistics& Statistics() const { return statistics_; }
 		void BeginFrame(std::uint64_t frameIndex);
 		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
 		DepthVisibilityRequest PrepareDepthVisibility(ID3D11DeviceContext *context,
@@ -35,6 +38,7 @@ namespace Render
 			bool colorWriteEnabled = true);
 
 	private:
+		StreamDrawStatistics statistics_{};
 		ID3D11VertexShader *vertexShader_ = nullptr;
 		ID3D11PixelShader *pixelShader_ = nullptr;
 		ID3D11InputLayout *inputLayout_ = nullptr;

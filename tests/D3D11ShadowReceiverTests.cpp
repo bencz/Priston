@@ -6,6 +6,11 @@
 #include "LocalLightingChecks.h"
 #include "PointShadowReceiverChecks.h"
 #include "EnvironmentLightingChecks.h"
+#include "ActorPresentationChecks.h"
+#include "ProjectedMaterialChecks.h"
+#include "OptionalShadowAllocationChecks.h"
+#include "PostProcessResourceChecks.h"
+#include "render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h"
 #include "render/scene/RenderMath.h"
 #include "render/scene/PointShadow.h"
 #include <algorithm>
@@ -140,6 +145,7 @@ struct Fixture
 {
     D3D11RenderBackend backend;
     D3D11StageRenderer renderer;
+    D3D11ProjectedPrimitiveRenderer projected;
     D3D11Mesh mesh;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> color, depths[3];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pointAtlas;
@@ -159,6 +165,7 @@ struct Fixture
         width = w;
         height = h;
         Require(backend.Initialize(window, w, h, false) && renderer.Initialize(backend.Device()), "renderer failed");
+        Require(projected.Initialize(backend.Device()), "projected renderer failed");
         std::vector<WorldVertex> vertices(3);
         vertices[0].x = -1;
         vertices[0].y = -1;
@@ -198,6 +205,23 @@ struct Fixture
             0.9f;
         constants.shadowCascadeCoverage[3] = 0.08f;
     }
+    void DrawProjected(const std::array<ProjectedPrimitiveVertex, 3>& vertices,
+        const ProjectedPrimitiveState& state,
+        const std::array<std::array<unsigned char, 4>, 8>& colors, float alphaRef)
+    {
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> views[8];
+        UiTexture images[8]{};
+        const UiTexture* bindings[8]{};
+        for(unsigned i = 0; i < 8; ++i)
+        {
+            views[i] = Texture(DXGI_FORMAT_R8G8B8A8_UNORM, 1, colors[i].data());
+            images[i].srv = views[i].Get(); images[i].width = images[i].height = 1;
+            bindings[i] = &images[i];
+        }
+        BeginFrame(); Clear();
+        projected.Draw(backend.Context(), vertices.data(), vertices.size(), bindings, state,
+            UiBlendMode::Opaque, UiDepthMode::Off, alphaRef, width, height);
+    }
     void Alpha(unsigned mode)
     {
         std::array<unsigned char, 64 * 64 * 4> pixels;
@@ -208,7 +232,11 @@ struct Fixture
                 pixel[0] = pixel[1] = pixel[2] = 255;
                 pixel[3] = (mode == 0 || (mode == 1 ? (x + y) % 2 == 0 : x % 8 == 0 && y % 8 == 0)) ? 255 : 0;
             }
-        color = Texture(DXGI_FORMAT_R8G8B8A8_UNORM, 64, pixels.data());
+        ColorPixels(pixels.data(), 64);
+    }
+    void ColorPixels(const unsigned char* pixels, int size)
+    {
+        color = Texture(DXGI_FORMAT_R8G8B8A8_UNORM, size, pixels);
         textures[0].stages[0] = color.Get();
     }
     void SmoothReceiver(bool smooth)
@@ -237,6 +265,7 @@ struct Fixture
         auto draw = constants;
         draw.colorAdjustment[0] = draw.colorAdjustment[1] = draw.colorAdjustment[2] = 145;
         BeginFrame();
+        Clear();
         renderer.DrawSkinned(backend.Context(), vertex.Get(), index.Get(), batches, source.palette,
             &source.lighting, 1, draw, {}, source.anchor, false, &textures);
     }
@@ -357,7 +386,7 @@ struct Fixture
         {
             using namespace Priston::Render::EmbeddedShaders;
             const std::string source = std::string(d3d11_stage_constants) + d3d11_world_interface +
-                d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_stage_fragment;
+                d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_stage_fragment;
             Microsoft::WRL::ComPtr<ID3DBlob> shader, errors;
             const HRESULT compiled = D3DCompile(
                 source.data(), source.size(), "FallbackReceiver", nullptr, nullptr, "PSMain", "ps_4_0",
@@ -414,6 +443,7 @@ struct Fixture
     void Shutdown()
     {
 
+        projected.Shutdown();
         mesh.Shutdown();
         renderer.Shutdown();
         backend.Shutdown();
@@ -562,12 +592,12 @@ struct Fixture
 };
 // Explicit opt-in microbenchmark: no present, asset loading or CPU frame limiter
 // in the GPU interval. Compare identical geometry, samplers, maps and MSAA.
-double MeasureDraw(Fixture& fixture, ID3D11PixelShader* shader)
+double MeasureDraw(Fixture& fixture, ID3D11PixelShader* shader, unsigned batches = 7)
 {
     auto* device = fixture.backend.Device();
     auto* context = fixture.backend.Context();
     context->PSSetShader(shader, nullptr, 0);
-    std::array<double, 7> samples{};
+    std::vector<double> samples(batches);
     for(auto& sample : samples)
     {
         Microsoft::WRL::ComPtr<ID3D11Query> disjoint, start, finish;
@@ -605,6 +635,30 @@ double MeasureDraw(Fixture& fixture, ID3D11PixelShader* shader)
     return samples[samples.size() / 2];
 }
 
+std::array<double, 2> MeasureComparison(Fixture& fixture, ID3D11PixelShader* reference,
+    ID3D11PixelShader* optimized, const std::vector<unsigned char>& expected)
+{
+    // Warm both programs, then alternate order to reduce clock/order bias.
+    MeasureDraw(fixture, reference, 1);
+    MeasureDraw(fixture, optimized, 1);
+    std::array<double, 7> before{}, after{};
+    for(unsigned i = 0; i < before.size(); ++i)
+    {
+        for(unsigned order = 0; order < 2; ++order)
+        {
+            const bool current = ((i + order) & 1u) != 0;
+            const double duration = MeasureDraw(fixture, current ? optimized : reference, 1);
+            (current ? after : before)[i] = duration;
+            Require(fixture.Pixels() == expected, "Interleaved shader comparison changed RGBA pixels");
+        }
+    }
+    std::sort(before.begin(), before.end());
+    std::sort(after.begin(), after.end());
+    std::printf("batch_range reference_min_ms=%.6f reference_max_ms=%.6f optimized_min_ms=%.6f optimized_max_ms=%.6f\n",
+        before.front(), before.back(), after.front(), after.back());
+    return {before[3], after[3]};
+}
+
 void Benchmark(Fixture& fixture)
 {
     using namespace Priston::Render::EmbeddedShaders;
@@ -616,7 +670,7 @@ void Benchmark(Fixture& fixture)
         std::printf("GPU=%ls resolution=%dx%d samples=1 median=7 batches*16 draws\n",
                     adapterDesc.Description, fixture.width, fixture.height);
     std::string reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
-        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_stage_fragment;
+        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_stage_fragment;
     const std::string earlyOut = "if(facing <= 0.0f)";
     unsigned replacements = 0;
     for(std::size_t pos = 0; (pos = reference.find(earlyOut, pos)) != std::string::npos; ++replacements)
@@ -644,29 +698,48 @@ void Benchmark(Fixture& fixture)
         fixture.Draw();
         fixture.backend.Context()->PSGetShader(&currentShader, nullptr, nullptr);
         const auto expected = fixture.Pixels();
-        const auto oldMs = MeasureDraw(fixture, oldShader.Get());
-        Require(fixture.Pixels() == expected, "Reference changed shadow pixels");
-        const auto newMs = MeasureDraw(fixture, currentShader.Get());
-        Require(fixture.Pixels() == expected, "Shadow fast path changed pixels");
+        const auto comparison = MeasureComparison(fixture, oldShader.Get(), currentShader.Get(), expected);
         std::printf("shadow back_facing=%d reference_gpu_ms=%.6f optimized_gpu_ms=%.6f\n",
-                    backFacing, oldMs, newMs);
+                    backFacing, comparison[0], comparison[1]);
         currentShader.Reset();
     }
+    // A separate reference changes only the local-light normal guard, not
+    // directional visibility, material operations, sampling or light counts.
+    reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
+        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_stage_fragment;
+    const std::string normalGuard =
+        "[branch] if(pointShadowParameters.x <= 0.0f && pointLightParameters.z <= 0.0f)";
+    const auto guardPosition = reference.find(normalGuard);
+    Require(guardPosition != std::string::npos, "Local-light benchmark guard not found");
+    reference.replace(guardPosition, normalGuard.size(), "if(false)");
+    code.Reset();
+    errors.Reset();
+    Require(SUCCEEDED(D3DCompile(reference.data(), reference.size(), "LocalLightNormalReference",
+        gather ? defines : nullptr, nullptr, "PSMain", gather ? "ps_4_1" : "ps_4_0",
+        D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_OPTIMIZATION_LEVEL3,
+        0, &code, &errors)), "Local-light reference compilation failed");
+    oldShader.Reset();
+    Require(SUCCEEDED(fixture.backend.Device()->CreatePixelShader(code->GetBufferPointer(),
+        code->GetBufferSize(), nullptr, &oldShader)), "Local-light reference shader creation failed");
     fixture.constants.shadowParameters[0] = 0;
+    fixture.constants.pointShadowParameters[0] = 0;
     fixture.batches[0].geometry.hasBounds = true;
     fixture.batches[0].geometry.boundsMin[0] = fixture.batches[0].geometry.boundsMin[1] = -1;
     fixture.batches[0].geometry.boundsMax[0] = fixture.batches[0].geometry.boundsMax[1] = 3;
     fixture.batches[0].geometry.boundsMin[2] = fixture.batches[0].geometry.boundsMax[2] = 0.5f;
+    for(bool authored : {false, true})
     for(unsigned lights : {0u, 1u, 8u}) for(int pixel : {0, 1})
     {
         fixture.frameLights.count = lights;
         for(unsigned i = 0; i < lights; ++i)
-            fixture.frameLights.lights[i] = {{float(i) * 0.05f, 0, 0.5f, 0.75f}, {10, 15, 20, 0}};
+            fixture.frameLights.lights[i] = {{float(i) * 0.05f, 0, 0.25f, 0.75f}, {10, 15, 20, 0}, authored};
         fixture.constants.pointLightParameters[1] = float(pixel);
         fixture.Draw();
         fixture.backend.Context()->PSGetShader(&currentShader, nullptr, nullptr);
-        std::printf("lights=%u mode=%s gpu_ms=%.6f\n", lights, pixel ? "pixel" : "vertex",
-                    MeasureDraw(fixture, currentShader.Get()));
+        const auto expected = fixture.Pixels();
+        const auto comparison = MeasureComparison(fixture, oldShader.Get(), currentShader.Get(), expected);
+        std::printf("lights=%u authored=%d mode=%s reference_gpu_ms=%.6f optimized_gpu_ms=%.6f\n",
+                    lights, authored, pixel ? "pixel" : "vertex", comparison[0], comparison[1]);
         currentShader.Reset();
     }
 }
@@ -685,10 +758,15 @@ int main(int argc, char **argv)
     int result = 0;
     try
     {
+        if(!benchmark) CheckOptionalShadowAllocation(window);
         Fixture fixture;
         fixture.Initialize(window, width, height);
         CheckLocalLighting(fixture);
         CheckEnvironmentLighting(fixture);
+        CheckActorOutline(fixture);
+        CheckActorEquipmentOverlay(fixture);
+        CheckProjectedMaterials(fixture);
+        if(!benchmark) CheckPostProcessResources(fixture);
         CheckPointShadowReceivers(fixture);
         CheckPointShadowReceiverPlane(fixture);
         CheckOutdoorLampReceivers(fixture);

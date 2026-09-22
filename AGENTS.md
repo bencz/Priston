@@ -1,65 +1,111 @@
-# Project instructions
+# AGENTS.md
 
-## Documentation — mandatory rule
+## Working agreement
 
-**`docs` is project documentation, not a work diary.** This rule applies to all
-agents and all work in this repository.
+Complete the requested change within the existing architecture. Success means
+the requested behavior or organization is delivered, existing contracts are
+preserved unless explicitly changed, and validation supports the result.
+Reusing the correct implementation and placing code with its existing owner
+are part of correctness in this repository.
 
-- Document the project's architecture, current behavior, APIs, file formats,
-  dependencies, build/setup procedures and operating contracts.
-- Do not create or update documentation merely because a commit was made or a
-  task was completed.
-- Do not put conversation summaries, user feedback, session chronology,
-  before/after implementation reports, commit summaries, test-run reports or
-  ad hoc profiling logs in `docs`.
-- Explain changes and validation in commit messages or PR descriptions. Keep
-  temporary investigation artifacts in ignored workspace directories.
-- Update documentation only when project knowledge needs to be added or
-  corrected. Prefer the existing document for the relevant subsystem; describe
-  the resulting system directly, without narrating the work that produced it.
-- Do not replace removed work diaries with new reports about the cleanup.
+Read documentation according to the subsystem and risk involved. Use the
+navigation table below and `docs/README.md` as lookup aids; a small local edit
+does not require reading every reference or mapping the entire repository.
 
-## Documentation maintenance — hard rule
+## Reuse, ownership and local patterns
 
-This is a mandatory completion condition for every agent and every code change.
+- Before introducing behavior, look for its existing implementation, related
+  helpers and call sites. Search by domain concepts as well as symbols; legacy
+  spelling, aliases and backend-independent names can hide an existing path.
+  Read plausible matches before deciding to add another implementation.
+- Prefer using or extending the current owner when its contracts fit. If reuse
+  would violate role, lifetime, threading, encoding or dependency boundaries,
+  explain that concrete mismatch and use the smallest compatible alternative.
+  Similar-looking code alone does not justify merging distinct responsibilities.
+- For a non-trivial implementation, identify a representative existing example
+  in the affected subsystem. Match its naming, file organization, interface
+  style, error handling and ownership conventions. If several patterns coexist,
+  follow the one used by the relevant active call path, subject to the explicit
+  contracts in this file. Do not propagate a known bug merely for consistency.
+- Choose locations by responsibility, callers and existing dependency direction.
+  The navigation table is a starting point, not proof of ownership, reachability
+  or target membership. Confirm paths in the current checkout.
+- Extend an existing file when it already owns the responsibility. A new file
+  is appropriate for a cohesive extraction or new responsibility that fits the
+  established module layout. Do not create another owner for behavior already
+  implemented elsewhere, or introduce a generic utilities folder to avoid
+  deciding which subsystem owns the code.
+- A new directory, manager, service, wrapper, compatibility layer or dependency
+  needs a concrete requirement that the current structure cannot satisfy.
+  For structural changes, briefly name the existing owner, the pattern being
+  followed and why any new boundary is necessary in the plan or progress update.
+  This is an explanation, not a request for routine approval.
+- Preserve the project's C++17 baseline and local conventions. Modernization,
+  mass renaming, formatting and cleanup outside the requested scope belong in
+  separate work. Do not rewrite neighboring code simply because it is old.
 
-- Read the relevant existing documentation before editing a subsystem.
-- In the **same change**, update documentation whenever behavior, architecture,
-  APIs, ownership, threading, configuration, dependencies, build/setup, file
-  formats, database schemas, protocol fields or operating contracts change.
-  Do not defer required updates to an unspecified future task.
-- Documentation prose must be **English** and written as a detailed technical
-  reference usable by LLM agents. Preserve literal identifiers, byte encodings
-  and data tokens when translation would change their meaning.
-- **Preserve technical depth. Do not replace detailed documentation with
-  summaries.** Keep and verify field tables, byte offsets, sizes, signedness,
-  units, formulas, algorithms, state transitions, examples, edge cases and
-  failure behavior. Correct obsolete details in place and deepen missing areas.
-- A shorter replacement, source-code dump, generated inventory or link to an
-  implementation is not a substitute for an existing technical explanation.
-  Navigation summaries may supplement, never replace, subsystem references.
-- Remove a technical statement only when source evidence establishes it is
-  wrong, obsolete or genuinely duplicated with equivalent detail retained at
-  a clearly linked canonical location. Do not delete entire sections merely
-  because some statements in them need correction.
-- For binary formats and protocols, document reader and writer independently:
-  field order/width/offset, byte order, packing, version/signature, length/count
-  bounds, encoding, units, optional fields, compatibility, validation, failure
-  effects and ownership. Separate native memory layout from serialized layout.
-- For APIs and subsystems, document entry points, callers, inputs/outputs,
-  invariants, lifecycle, concurrency, dependencies and failure semantics.
-- Confirm claims in the current implementation and active build configuration.
-  Distinguish compiled, invoked, optional, disabled and retained legacy code.
-  Mark uncertainty explicitly; do not turn assumptions into guarantees.
-- Review the documentation diff for lost technical content as well as stale
-  claims. Check referenced paths and links. Tests and generated checks support
-  this review; they do not replace it or prove complete semantic coverage.
-- Preserve unrelated user changes. Do not perform a broad documentation cleanup,
-  relocation or deletion as a side effect of updating a subsystem.
-- Do not claim the review is complete while required subsystems or contradictory
-  documentation remain unreviewed.
+## Scope and execution
 
-## Project orientation and navigation
+- Inspect the working tree before editing and preserve unrelated user changes.
+  Do not reset, overwrite or remove changes you did not make to obtain a clean
+  baseline. Distinguish existing failures from failures introduced by this task.
+- For work spanning multiple files or responsibilities, maintain a concise plan
+  with the intended outcome, affected owners, preserved contracts and relevant
+  validation. Ground structural decisions in actual paths and symbols.
+- Carry forward the user's corrections and the decisions already accepted.
+  If source evidence invalidates a decision, state what changed and adjust the
+  plan before proceeding. Do not silently replace the agreed architecture.
+- Work in coherent increments. At each meaningful boundary, compare the
+  accumulated diff with the intended scope and inspect new symbols, files and
+  dependencies for duplication or misplaced responsibility. A boundary should
+  follow a responsibility or buildable extraction, not an arbitrary file count.
+- Continue through implementation, integration and fixes caused by the change
+  until the completion criteria below are met. Routine edits and applicable
+  local build/test work within the authorized task do not need repeated approval.
+  Respect environment permissions and inspect test configuration before using
+  anything that could access live databases, accounts or services.
+- Resolve ordinary implementation choices from repository evidence. Ask only
+  when an unresolved choice materially changes scope or a required contract and
+  the request does not settle it. Continue independent work while it is unresolved.
+- Keep optional findings separate from required fixes. An unrelated defect or
+  documentation gap is not permission to broaden the implementation.
+- For long tasks, retain the goal, decisions, current increment, relevant paths,
+  validation results and remaining blockers in the available task state. If a
+  local note is necessary, use an ignored workspace location, never `docs`.
+  After a context reset or handoff, reconcile that state with the current diff
+  and source before editing; do not recreate work from a remembered outline.
+
+## File extraction and repository reorganization
+
+Apply this section when moving code, splitting files or changing directory
+layout. A request to organize code authorizes the necessary extractions and
+build/reference updates within that scope, while preserving runtime behavior.
+
+- Define a cohesive responsibility for each extraction and use the established
+  domain hierarchy. Directory symmetry or shorter files alone are not sufficient
+  reasons to separate code that shares invariants and lifetime.
+- Identify the declarations, definitions, callers, shared state and build targets
+  affected by a move. Keep one authoritative implementation of the responsibility;
+  remove the old definition when moving it rather than leaving a second path.
+- Separate mechanical moves from intentional semantic changes into reviewable
+  increments. Preserve public signatures, serialization, arithmetic, side effects
+  and control flow unless their change is explicitly part of the task.
+- Inspect translation-unit dependencies: `static` and anonymous-namespace state,
+  macros, conditional compilation, include ordering, initialization/destruction
+  order, inline/template definitions and linkage. A move must not duplicate
+  state, change symbol visibility or create multiple definitions inadvertently.
+- Use the smallest interface that preserves encapsulation. Do not solve an
+  extraction by scattering `extern` declarations, exposing private state,
+  introducing dependency cycles or including implementation `.cpp` files.
+  If a safe split requires a wider interface redesign, make that dependency
+  explicit before expanding the change.
+- Update affected source lists, include paths, registrations, tests, scripts and
+  documentation references in the same change. Preserve which targets compile
+  each source and the relevant `_W_SERVER` and renderer branches.
+- Diagnose compilation failures at the dependency or build-membership boundary.
+  Do not make the build pass by dropping required sources, disabling a target,
+  suppressing the error, adding a duplicate helper or replacing behavior with a
+  stub. A successful build alone does not establish behavioral equivalence.
 
 ## What this project is
 
@@ -91,9 +137,162 @@ character save files remain a separate persistence boundary.
 | ActionPattern | Exact integer role discriminator, not a flags bitmask. Inspect the relevant actor dispatch before changing behavior. |
 | Working directory | Runtime paths are generally relative to bin/Client or bin/Server. Build output alone does not supply assets or configuration. |
 
----
+## Critical conventions for this codebase
 
-## Where things live
+1. Read both role branches and callers before changing shared gameplay. Check
+   target membership separately from whether a function is invoked at runtime.
+2. Keep server authorization, range validation and session identity checks at
+   receive boundaries; client-side UI restrictions are not authorization.
+3. Use symbolic smTRANSCODE names. Equal numeric values require inspection of
+   conditional definitions and dispatch context; the compiler does not silently
+   resolve duplicate switch cases for you.
+4. Preserve encoding in existing source and assets. Do not impose a blanket ban
+   on wide platform APIs, or silently convert legacy byte-string protocol fields.
+5. Keep coordinate, angle, animation-frame and elapsed-time units explicit.
+   Legacy 70 Hz logic often uses integer 1000/70 timing; it is distinct from
+   presentation pacing and does not imply every loop runs at exactly 70 Hz.
+6. Treat binary assets as versioned formats. Update readers, writers, validation,
+   fixtures and documentation together; do not rely on removed converters/viewers.
+7. Inspect ActionPattern-based actor dispatch and state transitions rather than
+   assuming every smCHAR instance is a player.
+8. Packet obfuscation is not authenticated encryption. Read both transport
+   framing and handler validation before changing cipher or size fields.
+9. Runtime smCHAR_INFO contains pointer-bearing state. LegacyRecordData converts
+   character-save records explicitly; other direct packet uses must be reviewed
+   individually. A corrected save codec does not prove every packet is ABI-safe.
+10. Preserve ownership and shutdown ordering. Render snapshots may outlive their
+    gameplay/cache source; asynchronous database callbacks must resolve the
+    current session rather than blindly dereference a captured player pointer.
+11. Treat test results, documentation and lexical inventories as different kinds
+    of evidence. A file listing is not a semantic review or a runtime reachability
+    proof.
+
+## Validation and completion
+
+Select validation from the changed behavior and affected build configuration.
+Use the commands below as entry points and confirm them against current presets
+and test registration. For shared sources, identify both client and server impact;
+for renderer or persistence changes, identify the affected backend variants.
+Run the applicable checks available in the environment and state any gaps.
+
+- Exercise the changed contract or bug using existing tests where possible.
+  Add a focused regression test when it provides meaningful behavioral coverage.
+  Pure file moves generally call for affected builds, existing tests and semantic
+  diff review, not tests that merely assert filenames or mirror the implementation.
+- Investigate failures introduced by the change and rerun affected checks after
+  fixing them. Repeat or broaden validation only for a concrete remaining risk,
+  a changed input or a repository-required gate. Do not weaken checks to pass.
+- Review the complete diff, including newly created files, for duplicate behavior,
+  misplaced ownership, stale references, accidental encoding changes and unrelated
+  edits. For an extraction, compare old and new definitions and their state/lifetime
+  dependencies, not only the resulting folder tree.
+- Tests, source inspection and documentation establish different facts. Do not
+  claim that compilation proves compatibility, that a text search proves a path
+  unreachable, or that an excluded test passed.
+
+An implementation is complete when the requested result is integrated into the
+intended call paths and build targets, required documentation is current, the
+diff stays within scope, and applicable validation has passed. If a check is
+blocked, report the exact limitation and remaining risk; do not present the
+result as fully validated. Finish all unblocked work before handing it back.
+
+The final response should briefly describe the result, meaningful structural
+choices, checks actually run and unresolved limitations. Do not stop at a plan
+or first draft when implementation was requested. For a planning-only request,
+deliver the grounded plan without editing the implementation.
+
+## How to build
+
+Use the root README and current CMake presets, not removed Visual Studio projects.
+
+```sh
+cmake --preset linux-opengl
+cmake --build --preset linux-opengl
+ctest --test-dir build/linux-opengl --output-on-failure
+```
+
+Server-only presets are server-sqlite and server-postgresql. linux-scalar disables
+the optional x86 SIMD paths. Windows presets are windows-d3d11 and windows-opengl;
+they use x64 and the vcpkg toolchain. The checked-in Windows build helper is:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Test
+```
+
+Run binaries from their asset directories. Read CMake test registration before
+claiming a test ran: platform guards, optional targets and missing runtime fixtures
+can exclude tests. There are configure/build presets, not CTest test presets.
+
+## Documentation purpose
+
+**`docs` is project documentation, not a work diary.** This rule applies to all
+agents and all work in this repository.
+
+- Document the project's architecture, current behavior, APIs, file formats,
+  dependencies, build/setup procedures and operating contracts.
+- Do not create or update documentation merely because a commit was made or a
+  task was completed.
+- Do not put conversation summaries, user feedback, session chronology,
+  before/after implementation reports, commit summaries, test-run reports or
+  ad hoc profiling logs in `docs`.
+- Explain changes and validation in commit messages or PR descriptions. Keep
+  temporary investigation artifacts in ignored workspace directories.
+- Update documentation only when project knowledge needs to be added or
+  corrected. Prefer the existing document for the relevant subsystem; describe
+  the resulting system directly, without narrating the work that produced it.
+- Do not replace removed work diaries with new reports about the cleanup.
+
+## Documentation maintenance
+
+Apply these requirements to the subsystems and contracts affected by the task.
+A documentation-only task follows its explicitly requested scope.
+
+- For changes to behavior, architecture or contracts, read the relevant
+  subsystem reference before editing. A spelling or formatting correction does
+  not require unrelated subsystem research.
+- In the **same change**, update documentation whenever behavior, architecture,
+  APIs, ownership, threading, configuration, dependencies, build/setup, file
+  formats, database schemas, protocol fields or operating contracts change.
+  Do not defer required updates to an unspecified future task.
+- Documentation prose must be **English** and written as a detailed technical
+  reference usable by LLM agents. Preserve literal identifiers, byte encodings
+  and data tokens when translation would change their meaning.
+- **Preserve technical depth. Do not replace detailed documentation with
+  summaries.** Keep and verify field tables, byte offsets, sizes, signedness,
+  units, formulas, algorithms, state transitions, examples, edge cases and
+  failure behavior. Correct obsolete details in place and fill gaps needed to
+  explain the affected behavior or contract.
+- A shorter replacement, source-code dump, generated inventory or link to an
+  implementation is not a substitute for an existing technical explanation.
+  Navigation summaries may supplement, never replace, subsystem references.
+- Remove a technical statement only when source evidence establishes it is
+  wrong, obsolete or genuinely duplicated with equivalent detail retained at
+  a clearly linked canonical location. Do not delete entire sections merely
+  because some statements in them need correction.
+- For binary formats and protocols, document reader and writer independently:
+  field order/width/offset, byte order, packing, version/signature, length/count
+  bounds, encoding, units, optional fields, compatibility, validation, failure
+  effects and ownership. Separate native memory layout from serialized layout.
+- For APIs and subsystems, document entry points, callers, inputs/outputs,
+  invariants, lifecycle, concurrency, dependencies and failure semantics.
+- Confirm claims in the current implementation and active build configuration.
+  Distinguish compiled, invoked, optional, disabled and retained legacy code.
+  Mark uncertainty explicitly; do not turn assumptions into guarantees.
+- Review the documentation diff for lost technical content as well as stale
+  claims. Check referenced paths and links. Tests and generated checks support
+  this review; they do not replace it or prove complete semantic coverage.
+- Preserve unrelated user changes. Do not perform a broad documentation cleanup,
+  relocation or deletion as a side effect of updating a subsystem.
+- Resolve contradictions relevant to the changed behavior before claiming that
+  behavior is documented. If evidence is unavailable, state the uncertainty.
+  Report unrelated gaps separately; do not expand the task into a documentation
+  audit unless that audit was requested.
+
+## Subsystem navigation
+
+Use these references for the task at hand. Verify paths against the checkout;
+this map does not establish runtime reachability or architectural ownership.
+The full documentation index is [docs/README.md](docs/README.md).
 
 | Subsystem | Key paths | Detailed doc |
 |---|---|---|
@@ -164,70 +363,3 @@ character save files remain a separate persistence boundary.
 | Data: item .txt | `bin/Server/GameServer/OpenItem/*.txt` | [docs/data/openitem-format.md](docs/data/openitem-format.md) |
 | Data: spawn files | `bin/Server/GameServer/Field/*.spm/.spp/.spc` | [docs/data/spawn-and-drop-formats.md](docs/data/spawn-and-drop-formats.md) |
 | Data: config files | `bin/Client/hotuk.ini`, `bin/Server/hotuk_server.ini` | [docs/data/ini-and-config.md](docs/data/ini-and-config.md) |
-
----
-
-## How to build
-
-Use the root README and current CMake presets, not removed Visual Studio projects.
-
-```sh
-cmake --preset linux-opengl
-cmake --build --preset linux-opengl
-ctest --test-dir build/linux-opengl --output-on-failure
-```
-
-Server-only presets are server-sqlite and server-postgresql. linux-scalar disables
-the optional x86 SIMD paths. Windows presets are windows-d3d11 and windows-opengl;
-they use x64 and the vcpkg toolchain. The checked-in Windows build helper is:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Test
-```
-
-Run binaries from their asset directories. Read CMake test registration before
-claiming a test ran: platform guards, optional targets and missing runtime fixtures
-can exclude tests. There are configure/build presets, not CTest test presets.
-
----
-
-## Critical conventions & gotchas for LLMs editing this code
-
-1. Read both role branches and callers before changing shared gameplay. Check
-   target membership separately from whether a function is invoked at runtime.
-2. Keep server authorization, range validation and session identity checks at
-   receive boundaries; client-side UI restrictions are not authorization.
-3. Use symbolic smTRANSCODE names. Equal numeric values require inspection of
-   conditional definitions and dispatch context; the compiler does not silently
-   resolve duplicate switch cases for you.
-4. Preserve encoding in existing source and assets. Do not impose a blanket ban
-   on wide platform APIs, or silently convert legacy byte-string protocol fields.
-5. Keep coordinate, angle, animation-frame and elapsed-time units explicit.
-   Legacy 70 Hz logic often uses integer 1000/70 timing; it is distinct from
-   presentation pacing and does not imply every loop runs at exactly 70 Hz.
-6. Treat binary assets as versioned formats. Update readers, writers, validation,
-   fixtures and documentation together; do not rely on removed converters/viewers.
-7. Inspect ActionPattern-based actor dispatch and state transitions rather than
-   assuming every smCHAR instance is a player.
-8. Packet obfuscation is not authenticated encryption. Read both transport
-   framing and handler validation before changing cipher or size fields.
-9. Runtime smCHAR_INFO contains pointer-bearing state. LegacyRecordData converts
-   character-save records explicitly; other direct packet uses must be reviewed
-   individually. A corrected save codec does not prove every packet is ABI-safe.
-10. Preserve ownership and shutdown ordering. Render snapshots may outlive their
-    gameplay/cache source; asynchronous database callbacks must resolve the
-    current session rather than blindly dereference a captured player pointer.
-11. Treat test results, documentation and lexical inventories as different kinds
-    of evidence. A file listing is not a semantic review or a runtime reachability
-    proof.
-
----
-
-## Read the docs first
-
-For anything non-trivial — a new feature, a bug that spans multiple files, or any change to a wire-format struct or data file format — **read the relevant doc in `docs/` before making changes**.
-
-Full documentation index: [docs/README.md](docs/README.md)
-
-Use the index to select the subsystem reference. Verify its claims against current
-source before relying on an ABI, build command, lifecycle or validation guarantee.

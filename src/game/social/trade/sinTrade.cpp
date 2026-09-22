@@ -394,9 +394,9 @@ POINT AgingLevelSheltomXY[4][3] = {
 
 // Force Orb
 int ForceItemPrice2 = 0;
-GameSurfaceHandle	lpForceMain;
-GameSurfaceHandle	lpForceButtonInfo;
-GameSurfaceHandle	lpForceTitle;
+UiImageHandle	lpForceMain;
+UiImageHandle	lpForceButtonInfo;
+UiImageHandle	lpForceTitle;
 
 
 /*----------------------------------------------------------------------------*
@@ -437,31 +437,31 @@ void cTRADE::Init()
 void cTRADE::Load()
 {
 	
-	//lpWareHouseMain = LoadImageSurface("Image\\SinImage\\shopall\\Trade_Check.bmp");
+	//lpWareHouseMain = LoadUiImage("Image\\SinImage\\shopall\\Trade_Check.bmp");
 	char szTemp[256];
 
-	lpCheck = LoadImageSurface("Image\\SinImage\\shopall\\Trade_Check.bmp");
-	lpCheckInfo = LoadImageSurface("Image\\SinImage\\shopall\\Trade_Check_Info.bmp");
-	lpDelayCheck = LoadImageSurface("Image\\SinImage\\shopall\\Trade_Check_Delay.bmp");
+	lpCheck = LoadUiImage("Image\\SinImage\\shopall\\Trade_Check.bmp");
+	lpCheckInfo = LoadUiImage("Image\\SinImage\\shopall\\Trade_Check_Info.bmp");
+	lpDelayCheck = LoadUiImage("Image\\SinImage\\shopall\\Trade_Check_Delay.bmp");
 	
-	lpbuttonOk = LoadImageSurface("Image\\SinImage\\shopall\\TradeButton\\ButtonOk.bmp");
+	lpbuttonOk = LoadUiImage("Image\\SinImage\\shopall\\TradeButton\\ButtonOk.bmp");
 
-	lpbuttonCancel		=LoadImageSurface("Image\\SinImage\\shopall\\Trade_Cancel.bmp");
-	lpbuttonCancelInfo	=LoadImageSurface("Image\\SinImage\\shopall\\Trade_CancelInfo.bmp");
+	lpbuttonCancel		=LoadUiImage("Image\\SinImage\\shopall\\Trade_Cancel.bmp");
+	lpbuttonCancelInfo	=LoadUiImage("Image\\SinImage\\shopall\\Trade_CancelInfo.bmp");
 
-	lpCheck_Glay = LoadImageSurface("Image\\SinImage\\shopall\\Trade_Check_Glay.bmp");
-	lpCenterBox = LoadImageSurface("Image\\SinImage\\shopall\\Trade_0.bmp");
+	lpCheck_Glay = LoadUiImage("Image\\SinImage\\shopall\\Trade_Check_Glay.bmp");
+	lpCenterBox = LoadUiImage("Image\\SinImage\\shopall\\Trade_0.bmp");
 
 	for(int i=0; i < MAX_SHELTOM ; i++){
 		wsprintf(szTemp,"Image\\SinImage\\shopall\\Aging\\itos%d_.bmp",100+i+1);
-		cAging.lpGraySheltom[i] = LoadImageSurface(szTemp);
+		cAging.lpGraySheltom[i] = LoadUiImage(szTemp);
 	}
 	// pluto 제작 아이템 제작 필요한 룬
 	/*
 	for( int j = 0; j < MAX_SHELTOM; j++ )	// 모양이 같아서 안쓴다
 	{
 		wsprintf( szTemp, "Image\\SinImage\\shopall\\Manufacture\\itos%d_.bmp",100+j+1 );
-		ManufactureItem.m_lpGrayRune[j] = LoadImageSurface( szTemp );
+		ManufactureItem.m_lpGrayRune[j] = LoadUiImage( szTemp );
 	}
 	*/
 }
@@ -537,9 +537,9 @@ void cTRADE::Draw()
 
 	if(cCraftItem.ForceFlag){   
 		if(!lpForceMain){
-			lpForceMain = LoadImageSurface("Image\\SinImage\\shopall\\shop_alchemy.bmp");
-			lpForceButtonInfo = LoadImageSurface("Image\\SinImage\\shopall\\Bt_alchemy.bmp");
-			lpForceTitle = LoadImageSurface("Image\\SinImage\\shopall\\title_alchemy.bmp");
+			lpForceMain = LoadUiImage("Image\\SinImage\\shopall\\shop_alchemy.bmp");
+			lpForceButtonInfo = LoadUiImage("Image\\SinImage\\shopall\\Bt_alchemy.bmp");
+			lpForceTitle = LoadUiImage("Image\\SinImage\\shopall\\title_alchemy.bmp");
 		}
 		DrawSprite(17-(256+128-sinMoveKindInter[SIN_CRAFTITEM]),134+sinInterHeight2,lpForceMain , 0,0,217,208);
 		DrawSprite(225-(256+128-sinMoveKindInter[SIN_CRAFTITEM]),47,lpForceTitle,0,0,111,32);	
@@ -2170,7 +2170,7 @@ void cTRADE::DrawTradeText()
 	char strBuff[128];
 	
 	memset(strBuff,0,sizeof(strBuff));
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT );
 	SetTextColor( hdc, RGB(255,255,255) );
@@ -2417,7 +2417,7 @@ void cTRADE::DrawTradeText()
 	}
 	
 
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 	}
 
 }
@@ -3059,11 +3059,11 @@ int cTRADE::LoadTradeItemIamge()
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 
 					if(!sItem[j].lpTempItem)
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 
 					//복주 머니 관련
 					if((sTradeRecv.TradeItem[i].sItemInfo.CODE & sinITEM_MASK2) == sinPZ1 || (sTradeRecv.TradeItem[i].sItemInfo.CODE & sinITEM_MASK2) == sinPZ2){
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath); //퍼즐은 로드한다
+						sItem[j].lpTempItem = LoadUiImage(szFilePath); //퍼즐은 로드한다
 						if(sTradeRecv.TradeItem[i].sItemInfo.PotionCount <= 1){
 							//복주머니를 찾는다.
 							for(cnt = 0 ; cnt < MAX_ITEM ; cnt++){
@@ -3072,7 +3072,7 @@ int cTRADE::LoadTradeItemIamge()
 								}
 							}
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 						}
 					}
 					sTradeRecv.TradeItem[i].lpItem = sItem[j].lpTempItem;
@@ -3421,12 +3421,12 @@ int cWAREHOUSE::LoadWareHouseItemIamge()
 					sWareHouse.WareHouseItem[i].h = sItem[j].h;
 					wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
 					if(!sItem[j].lpTempItem)
-						sItem[j].lpTempItem = LoadImageSurface(szFilePath);
+						sItem[j].lpTempItem = LoadUiImage(szFilePath);
 					//복주 머니 관련
 					if((sWareHouse.WareHouseItem[i].sItemInfo.CODE & sinITEM_MASK2) == sinPZ1 || (sWareHouse.WareHouseItem[i].sItemInfo.CODE & sinITEM_MASK2) == sinPZ2){
 						if(sWareHouse.WareHouseItem[i].sItemInfo.PotionCount == 2){
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[j].ItemFilePath,sItem[j].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sWareHouse.WareHouseItem[i].w = sItem[j].w; //크기 보정 
 							sWareHouse.WareHouseItem[i].h = sItem[j].h;
 
@@ -3439,7 +3439,7 @@ int cWAREHOUSE::LoadWareHouseItemIamge()
 								}
 							}
 							wsprintf(szFilePath ,"Image\\sinImage\\Items\\%s\\it%s.bmp",sItem[cnt].ItemFilePath,sItem[cnt].LastCategory);
-							sItem[j].lpTempItem = LoadImageSurface(szFilePath); //이미지를 먼저읽어준다
+							sItem[j].lpTempItem = LoadUiImage(szFilePath); //이미지를 먼저읽어준다
 							sWareHouse.WareHouseItem[i].w = sItem[cnt].w; //크기 보정 
 							sWareHouse.WareHouseItem[i].h = sItem[cnt].h;
 						}

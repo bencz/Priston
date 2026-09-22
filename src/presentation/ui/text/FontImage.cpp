@@ -80,7 +80,7 @@ static int DrawFontBackToTexture2D( SFontImageChInfo *lpFontInfo, float fPos_x, 
 	if (renderDevice.IsDevice() != NULL)
 	{
 		renderDevice.SetTexture(0, smMaterial[s_iFontImageMatNum].smTexture[0]);
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4);
 	}
 
 	return int( fPos_x + (lpFontInfo->iWidehPixel*fRatio) );

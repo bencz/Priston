@@ -2,7 +2,52 @@
 
 ## Purpose
 
-Priston Tale Classic uses **three entirely separate text-rendering mechanisms** operating in parallel: a custom bitmap-font pipeline (`FontImage`) for styled HUD overlays; Win32 GDI `TextOut` over a DirectDraw back-buffer DC for all in-game UI text, chat, and item tooltips; and the Windows Edit control (`hTextWnd`) backed by the Win32 IME API for live keyboard and multibyte character composition. On top of these sits a profanity filter (`CurseFilter`) and a lightweight custom string class (`CStrClass`). All text is raw multibyte in the region's codepage; there is no Unicode anywhere in this subsystem. Every font, charset, and face name is selected at **compile time** by the `_LANGUAGE_*` switch in `src/shared/Language/language.h`.
+Priston Tale Classic uses a custom bitmap-font pipeline (`FontImage`) for styled
+HUD overlays and a platform text path for chat, tooltips and other UI. Windows
+GDI rasterizes into a CPU text canvas, never a DirectDraw backbuffer. The portable
+path uses FreeType glyph atlases. Windows Edit controls (`hTextWnd`) and IME APIs
+handle live input/composition separately from rendering. CurseFilter and
+CStrClass operate on the game's byte strings; rendering changes do not transcode
+network fields or assets. Language-selected fonts and charset choices are
+controlled by `_LANGUAGE_*` in `src/Language/language.h`.
+
+### Active text ownership and submission
+
+`render/bridge/GameRenderDevice.cpp` owns platform text rasterization and the
+device's lazy `UiTextCanvas`. `GetUiTextDC` obtains a context and
+`ReleaseUiTextDC` queues the resulting text into the existing UI list. There is
+no exported primary/back image, target-kind selector or implicit framebuffer
+mapping. Calls use the render thread/drawing critical section and must pair
+acquire/release before resize or shutdown. After the backend accepts new dimensions,
+the next acquisition resizes CPU text storage while retaining reusable texture
+slots/cache keys. Allocation failure preserves the old storage and reports
+E_FAIL; it does not silently submit text at the wrong size.
+
+On Windows, the canvas uses a top-down 32-bit BGRA DIB and CPU RGBA storage.
+Acquisition clears the previous damage area and writes a 255 sentinel in the
+DIB's reserved byte. GDI writes clear that byte; release calls GdiFlush before
+examining pixels. A changed RGB value **or** changed sentinel identifies ink,
+including black glyphs on transparent black. Painted pixels receive alpha 255;
+untouched pixels remain transparent. SetBoundsRect/GetBoundsRect track damage;
+LPtoDP converts its corners to device coordinates before clipping. Failure to
+obtain reliable damage uses the full bitmap. Only the nonempty ink rectangle
+is packed/uploaded, and successive pending labels use distinct texture slots
+until the frame is presented. The crop buffer and texture slots retain capacity
+between frames. A text-measurement-only DC with no ink queues no quad.
+
+The portable path stores a native PortableDc and uses the font's 256-entry
+glyph table, indexed by unsigned source bytes. Screen TextOut queues atlas
+glyph quads; releasing that context does not upload the unused full-screen CPU
+bitmap. It does not implement Unicode shaping or guarantee Windows codepage/GDI
+metric equivalence. Offscreen `UiImage::GetDC/ReleaseDC` instead rasterizes into
+that image's CPU pixels; it never submits UI. `RenderDevice::DrawImage` is the
+explicit submission boundary for these images and decoded video frames.
+Mapping/reading an image cannot switch the device's text path into framebuffer
+emulation. Pixel layout, revisions and image mapping are specified in
+[native image contracts](render-device-and-states.md#cpu-images-text-workspace-and-ui-submission).
+
+The detailed language/content tables below retain historical source locations
+where indicated; they are not evidence of an active obsolete graphics API.
 
 ---
 
@@ -10,8 +55,8 @@ Priston Tale Classic uses **three entirely separate text-rendering mechanisms** 
 
 | Path | Role |
 |---|---|
-| `src/client/FontImage.h` / `src/client/FontImage.cpp` | Bitmap (texture-atlas) font: load atlas + glyph metrics, render ASCII glyphs as D3D triangle-strips. Client only. |
-| `src/client/BellatraFontEffect.h` / `src/client/BellatraFontEffect.cpp` | Animated "Bellatra" event-banner font-effects: sequenced frame animations (scale, rotate, blend) over DDS/TGA images; calls `DrawFontImage` for seal-name overlays. Client only. |
+| `src/presentation/ui/text/FontImage.h` / `FontImage.cpp` | Bitmap atlas and glyph metrics; typed triangle-strip submission. Client rendering caller, shared target membership. |
+| `src/presentation/ui/events/BellatraFontEffect.h` / `BellatraFontEffect.cpp` | Animated event banners (scale, rotate, blend) over CPU BMP images and TGA materials; calls `DrawFontImage` for seal names. Client rendering caller, shared target membership. |
 | `src/client/TextMessage.h` / `src/client/TextMessage.cpp` | Compile-time dispatcher: defines the `mg*` UI message globals (`mgRequestTrade`, `mgDiconnect*`, etc.) by `#include`ing the per-language header. |
 | `src/client/Ime.h` / `src/client/Ime.cpp` | `ImeClass`: thin wrapper over `imm.h` APIs; reads composition string, candidate list, and IME info. Used only when `_IME_ACTIVE` is defined (currently Chinese). |
 | `src/shared/CurseFilter.h` / `src/shared/CurseFilter.cpp` | Profanity filter: loads XOR-obfuscated word-lists (`.cht`), scans DBCS-aware, masks/replaces matches. Used for chat and character-name validation. |
@@ -59,7 +104,7 @@ Called once at game startup from `Winmain.cpp:3127` (inside `playmain`'s init bl
 int DrawFontImage(char *lpStr, int xPos, int yPos, DWORD rgba, float fRatio=1.f);
 // src/client/FontImage.cpp:117
 ```
-Iterates the string byte by byte (single-byte only; **not DBCS-safe**). For each character, looks up `s_FontImageChInfo[lpStr[i]]`. If `IsCh` is set, calls `DrawFontBackToTexture2D` to emit a D3D `TRIANGLESTRIP` quad scaled by `fRatio`. Space (`lpStr[i] == 32`) advances `retNum` by `int(16*fRatio)` without drawing (but note: `xOffset = retNum` so this also advances position). Wraps the entire loop in `BeginScene`/`EndScene`. Returns the right edge pixel of the last glyph drawn.
+Iterates the string byte by byte (single-byte only; **not DBCS-safe**). For each character, looks up `s_FontImageChInfo[lpStr[i]]`. If `IsCh` is set, calls `DrawFontBackToTexture2D` to emit a native `PrimitiveTopology::TriangleStrip` quad scaled by `fRatio`. Space (`lpStr[i] == 32`) advances `retNum` by `int(16*fRatio)` without drawing (but note: `xOffset = retNum` so this also advances position). Wraps the entire loop in `BeginScene`/`EndScene`. Returns the right edge pixel of the last glyph drawn.
 
 ```cpp
 int DrawSpecialFontImage(int SpecialNum, int xPos, int yPos, DWORD rgba, float fRatio=1.f);
@@ -73,13 +118,25 @@ Renders a single special glyph (0 to `DMAX_SPECIAL_FONT_IMAGE-1`) from `s_Specia
 static int DrawFontBackToTexture2D(SFontImageChInfo *lpFontInfo, float fPos_x, float fPos_y,
                                     DWORD rgba, float fRatio);
 ```
-Builds a 4-vertex `DRZD3DTLVERTEX` strip in screen-space (pre-transformed, `rhw=1`, `sz=0`). Positions use the standard DirectX `- 0.5f` half-pixel offset to align texels to pixels. Binds the atlas texture with `renderDevice.SetTexture(0, smMaterial[s_iFontImageMatNum].smTexture[0]->lpD3DTexture)`, then calls `renderDevice.DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_TLVERTEX, tlVertex, 4, NULL)`. Guards: checks `renderDevice.IsDevice() != NULL` before drawing. Returns the right-edge X pixel coordinate.
+Builds four `Priston::Render::ScreenVertex` values in screen space (`rhw=1`,
+`sz=0`, packed color, zero overflow and one UV pair). The authored `-0.5f`
+position offset is retained. Binds the borrowed asset texture handle using
+`renderDevice.SetTexture(0, smMaterial[s_iFontImageMatNum].smTexture[0])`, then
+calls `SubmitVertices(PrimitiveTopology::TriangleStrip, tlVertex, 4)`; the array
+overload supplies capacity. The bridge performs native triangle expansion and
+copies the vertices. There is no SDK vertex flag or interface dereference.
+`IsDevice()` is checked before submission. Return remains the right-edge X pixel.
 
-**Gotcha:** This font is ASCII-only. The glyph array has 126 slots (indices 0-125). Any byte > 125 silently maps to a slot where `IsCh` is zero and is skipped. Attempting to pass multibyte Korean/Japanese strings into `DrawFontImage` will produce garbage or silence (character bytes above 125 are silently skipped). The function is used only for English-language labels like `"Quake seal"`, `"5000 Point UP"` in `BellatraFontEffect.cpp:693-722`.
+**Gotcha:** This font has 126 slots (indices 0-125), and DrawFontImage indexes
+them with an unchecked plain `char`. Values above 125, or negative signed-char
+values, can read outside the array; they are **not safely skipped**. Callers must
+provide the existing single-byte atlas domain, not multibyte Korean/Japanese
+strings. Bellatra uses authored labels such as `"Quake seal"` and `"5000 Point UP"`.
+Typed vertex validation does not validate these earlier glyph-table accesses.
 
 ---
 
-## Font system 2: Win32 GDI over DirectDraw back-buffer
+## Font system 2: Platform text rasterization and UI composition
 
 This is the dominant text path for all in-game UI: chat messages, item tooltips, inventory text, skill descriptions, status display, NPC dialog, quest text.
 
@@ -127,13 +184,13 @@ Nearly all UI text follows this exact GDI pattern:
 
 ```cpp
 HDC hdc;
-renderDevice.lpDDSBack->GetDC(&hdc);      // Lock back-buffer for GDI
+renderDevice.GetUiTextDC(&hdc);           // Acquire the CPU text workspace
 SelectObject(hdc, sinFont);               // or sinBoldFont, hFont, etc.
 SetBkMode(hdc, TRANSPARENT);
 SetTextColor(hdc, RGB(r, g, b));
 dsTextLineOut(hdc, x, y, szText, len);    // wraps TextOut() with offset
 // ... more text with color changes ...
-renderDevice.lpDDSBack->ReleaseDC(hdc);   // Unlock
+renderDevice.ReleaseUiTextDC(hdc);        // Queue the text, without presenting
 ```
 
 `dsTextLineOut` is defined at `src/client/Drawsub.cpp:13`:
@@ -191,8 +248,8 @@ A separate animation system for Bellatra dungeon event banners (loading, countdo
 ### Constants (`src/client/BellatraFontEffect.h`)
 
 ```
-DMAX_BELLATRA_DDS_IMAGELIST   = 9    // DirectDraw surfaces (BMP)
-DMAX_BELLATRA_TEX_IMAGELIST   = 21   // D3D texture materials (TGA)
+BELLATRA_IMAGE_COUNT         = 9    // CPU UiImage objects (BMP)
+DMAX_BELLATRA_TEX_IMAGELIST   = 21   // texture materials (TGA)
 DMAX_BL_MIN_EFFECT_INFO_SUBNUM = 40  // keyframes per min-effect
 DMAX_BL_MIN_EFFECT_INFO        = 50  // total min-effect descriptors
 DMAX_BL_EFFECT_INFO_SUBNUM     = 20  // sub-effects per composite
@@ -225,8 +282,8 @@ DELAY_STOP = -2   // special sentinel: hold last frame
 ### Image type enum `EBL_IMAGE_TYPE` (`src/client/BellatraFontEffect.h:62-67`)
 
 ```
-E_BL_SURFACE       = 0  // DirectDraw BLT from BMP surface
-E_BL_MAT_GROUP     = 1  // D3D textured quad (TGA material)
+E_BL_SURFACE       = 0  // CPU BMP image submitted through DrawFzmImage
+E_BL_MAT_GROUP     = 1  // typed textured quad (TGA material)
 E_BL_FONT_MAT_GROUP = 2 // calls DrawFontImage() for ASCII seal name
 ```
 
@@ -294,7 +351,7 @@ static SBL_MinFontEffect s_BL_MinFontEffectBuff_3[20]; // E_BL_PRIORITY_3
 
 3. `MainBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:443`) — called once per game tick. Advances `FrameTime` for each live instance; transitions keyframes (computing new interpolation deltas on frame advance). Handles `DELAY_LOOP` by resetting to frame 0 with new deltas; handles `DELAY_STOP` by freezing. Kills instances that exhaust `MaxFrameNum`. Sweeps `s_IsSetFontEffectBuff` and calls `CheckBellatraFontEffect` to clean up dead composites.
 
-4. `DrawBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:575`) — renders live instances. For `E_BL_SURFACE`: does bounds-clipping and calls `DrawFzmBackToSurface` (DirectDraw BLT with color-key). For `E_BL_MAT_GROUP`: builds a 4-corner rotation matrix from `fAng_*`, scales `size + fScale`, calls `DrawBellatraBackToTexture2D`. For `E_BL_FONT_MAT_GROUP`: calls `psSetDefaultRenderState()` then `DrawFontImage()` for the seal name string.
+4. `DrawBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp`) — renders live instances. For the preserved data discriminator `E_BL_SURFACE=0`: clips bounds and calls `DrawFzmImage` to submit the CPU image with color-keying. For `E_BL_MAT_GROUP`: builds a 4-corner rotation matrix from `fAng_*`, scales `size + fScale`, calls `DrawBellatraBackToTexture2D`. For `E_BL_FONT_MAT_GROUP`: calls `psSetDefaultRenderState()` then `DrawFontImage()` for the seal name string. These enum numbers remain compatible with Bellatra.dat; they do not select obsolete graphics APIs.
 
 5. `CheckBellatraFontEffect(lpCheckFontEffect, isKill)` (`src/client/BellatraFontEffect.cpp:786`) — returns 0 (dead/invalid), 1 (all sub-effects stopped/held at `DELAY_STOP`), or 2 (still animating). Pass `isKill=1` to forcibly terminate.
 
@@ -308,7 +365,11 @@ Renders a texture-mapped quad centered at `(X, Y)` with half-extents `(HalfSize_
 
 ### Event score display (`DrawEventScore`, `src/client/BellatraFontEffect.cpp:125`)
 
-Draws team scores using `s_EventScore_Font` (GDI) on the back-buffer DC (selected at `src/client/BellatraFontEffect.cpp:150`). Calls `DrawSpecialFontImage` for team-mark icons and `dsTextLineOut` + Win32 `DrawText` for team names/scores. Hardcoded positions designed for 800x600; scaled by `g_fWinSizeRatio_X/Y` at render time.
+Draws team scores using `s_EventScore_Font` and the CPU text context acquired
+from `GetUiTextDC`; `ReleaseUiTextDC` submits the result. Calls
+`DrawSpecialFontImage` for team marks and `dsTextLineOut` plus `DrawText` for
+names/scores. Positions are authored for 800x600 and scaled by
+`g_fWinSizeRatio_X/Y` at render time. The context is not a backbuffer mapping.
 
 ---
 
@@ -652,13 +713,20 @@ WinMain / WndProc
 
 ## Client vs. server
 
-All font and text-rendering code is **client-only**. None of `FontImage.cpp`, `BellatraFontEffect.cpp`, `sinSubMain.cpp` (font creation), `sinInterFace.cpp`, `CurseFilter.cpp`, or `Ime.cpp` are compiled into the server. The server does use `TextMessage.h` (`extern char*`) for some server-side message strings (srMsg_* and srPartyMsg_* are in separate `Server/ServerMsg.h` and `Server/PartyMsg.h`). Profanity filtering (`ConvertString`) occurs client-side in `netplay.cpp` receive handlers — there is no server-side profanity filtering.
+The rendering entry points above are client presentation paths, but their
+files are in shared `cmake/GameSources.cmake` membership and also compile for
+PristonServer. `_W_SERVER` and actual callers distinguish execution from
+membership. The server uses message declarations (`extern char*`); srMsg_* and
+srPartyMsg_* remain in `Server/ServerMsg.h` and `Server/PartyMsg.h`. Client
+`netplay.cpp` receive handlers call ConvertString. A claim about server-side
+filtering requires reviewing server/dispatch callers, not inferring it from
+these presentation directory names.
 
 ---
 
 ## Non-obvious conventions and gotchas
 
-1. **`DrawFontImage` is ASCII-only.** The glyph array has 126 slots (indices 0-125). Any byte > 125 silently maps to a slot where `IsCh == 0` and is skipped. Never pass multibyte strings to this function.
+1. **`DrawFontImage` requires byte indices 0-125.** The plain-char index is unchecked; out-of-range and negative values are unsafe, not silently skipped. Never pass multibyte strings to this function.
 
 2. **Three separate `HFONT` handles for the same conceptual role.** `hFont` (global at `Winmain.cpp:288`, for chat/login), `sinFont` (game UI), and `HoLogin`'s local font are all created separately with slightly different parameters. They are not interchangeable. Code that uses the wrong handle will render at the wrong size.
 
@@ -688,7 +756,7 @@ All font and text-rendering code is **client-only**. None of `FontImage.cpp`, `B
 
 - `docs/systems/localization.md` — compile-time `_LANGUAGE_*` switch, per-language string table structure, charset/codepage matrix, JTS text validators, `#include`-dispatch pattern
 - `docs/systems/anticheat-and-security.md` — XOR obfuscation of `.cht` files, checksum verification
-- `src/shared/smLib3d/smd3d.h` — `renderDevice`, `DRZD3DTLVERTEX`, `smMaterial`, `D3DPT_TRIANGLESTRIP` used by `FontImage` and `BellatraFontEffect`
+- `src/render/bridge/GameRenderDevice.h` and `RenderTypes.h` — native image/text submission, ScreenVertex and PrimitiveTopology used by bitmap-font and Bellatra producers; smMaterial remains owned by smLib3d
 - `src/client/sinbaram/sinInterFace.cpp` — primary chat input rendering, calling `sinFont`/`hFont`/`dsTextLineOut`
 - `src/shared/netplay.cpp` — receives chat messages and calls `ConvertString`/`ConvertStringTHAI`
 - `src/client/HoBaram/HoLogin.cpp` — login/character-select font creation and IME mode toggling

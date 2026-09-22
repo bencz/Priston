@@ -126,9 +126,9 @@ void cSINHELP::Init()
 *-----------------------------------------------------------------------------*/	
 void cSINHELP::Load()
 {
-	lpHelpTitle			= LoadImageSurface( "Image\\SinImage\\Help\\box-test-title.bmp" );
-	lpChangeJobTitle	= LoadImageSurface( "Image\\SinImage\\Help\\box-test-title.bmp" );
-	lpHelpOk			= LoadImageSurface( "Image\\SinImage\\Help\\box-test-title2.bmp" );
+	lpHelpTitle			= LoadUiImage( "Image\\SinImage\\Help\\box-test-title.bmp" );
+	lpChangeJobTitle	= LoadUiImage( "Image\\SinImage\\Help\\box-test-title.bmp" );
+	lpHelpOk			= LoadUiImage( "Image\\SinImage\\Help\\box-test-title2.bmp" );
 
 
 }
@@ -1642,7 +1642,7 @@ void cSINHELP::DrawText()
 	int cnt = 0;
 	char strBuff[1024];
 	char strBuff2[1024]; 
-	renderDevice.backSurface->GetDC(&hdc);
+	renderDevice.GetUiTextDC(&hdc);
 
 	SelectObject( hdc, sinFont);
     SetBkMode( hdc, TRANSPARENT ); 
@@ -1976,7 +1976,7 @@ void cSINHELP::DrawText()
 			
 		}
 	}
-	renderDevice.backSurface->ReleaseDC(hdc);
+	renderDevice.ReleaseUiTextDC(hdc);
 }
 
 /*----------------------------------------------------------------------------*
@@ -2424,7 +2424,7 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 			}
 
 			
-			if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex))))
+			if (FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
 			{
 				OutputDebugString("SubmitVertices Error");
 				return FALSE;
@@ -2678,7 +2678,7 @@ int cSINHELP::TonyGetFileData()
 
 			}
 			if(sTonyTest[Count].FileFormat == TONY_BMP)
-				sTonyTest[Count].lpTony =  LoadImageSurface(szTempBuff);
+				sTonyTest[Count].lpTony =  LoadUiImage(szTempBuff);
 
 			Count++;
 
@@ -2773,15 +2773,15 @@ int cSINHELP::ShowSodRanking(TRANS_SOD_RESULT *SodResult ,int MyGame)
 	int  i = 0 , j = 0;   
 	//이미지가 필요한경우에만 파일을 로딩한다 
 	if(!lpSodMenu) 
-		lpSodMenu = LoadImageSurface( "Image\\SinImage\\Help\\sod_list.bmp" );
+		lpSodMenu = LoadUiImage( "Image\\SinImage\\Help\\sod_list.bmp" );
 	if(!lpSodLine)
-		lpSodLine = LoadImageSurface( "Image\\SinImage\\Help\\sod_list-line.bmp" );
+		lpSodLine = LoadUiImage( "Image\\SinImage\\Help\\sod_list-line.bmp" );
 
 	char szBuff[128];	 
 	for( i = 0 ; i < 8 ; i++){
 		if(!lpSodJobFace[i]){
 			wsprintf(szBuff,"Image\\SinImage\\Help\\sod_cr-%d.bmp",i+1);
-			lpSodJobFace[i] = LoadImageSurface(szBuff );
+			lpSodJobFace[i] = LoadUiImage(szBuff );
 		}
 	}
 

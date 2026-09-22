@@ -5,6 +5,27 @@
 
 namespace Priston::Render
 {
+// Resolved at capture, before the live material and equipment selection expire.
+inline void ConfigureEquipmentOverlay(WorldBatchState& batch, const float offset[2], bool baseOpacity)
+{
+    batch.equipmentOverlay = true;
+    batch.baseTextureCount = 2;
+    batch.opacityStage = -1;
+    batch.alphaTest = baseOpacity;
+    for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+    {
+        batch.texturePresent[stage] = stage < 2;
+        if(stage != 0)
+        {
+            batch.uvOffset[stage][0] = stage == 1 ? offset[0] : 0.0f;
+            batch.uvOffset[stage][1] = stage == 1 ? offset[1] : 0.0f;
+        }
+    }
+    batch.geometry.descriptor.textureCount = 2;
+    batch.geometry.descriptor.textureOperation[0] = TextureOperation::Modulate;
+    batch.geometry.descriptor.textureOperation[1] = TextureOperation::Add;
+}
+
 // Prepare native texture handles and the shared shader state without issuing
 // GPU commands. A base chain stops at its first missing stage; opacity layers
 // enable only their selected stage and always use modulation.
@@ -13,6 +34,10 @@ bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<
     StageShaderConstants* constants, Handle* handles, int opacityStage = -1)
 {
     if(!textures || !constants || !handles) return false;
+    const bool outline = constants->actorOutlineOffset[3] > 0.5f;
+    constants->actorMaterialParameters[0] =
+        batch.equipmentOverlay && !batch.geometry.hasSecondaryUv && !outline ? 1.0f : 0.0f;
+    if(outline && opacityStage >= 0) return false;
     bool enabled[kMaxMaterialTextureStages]{};
     if(opacityStage >= 0)
     {
@@ -23,7 +48,7 @@ bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<
     else
     {
         if(!batch.baseTextureCount || !batch.texturePresent[0] || !textures->stages[0]) return false;
-        const auto count = std::min(batch.baseTextureCount, kMaxMaterialTextureStages);
+        const auto count = outline ? 1u : std::min(batch.baseTextureCount, kMaxMaterialTextureStages);
         for(unsigned int stage = 0; stage < count; ++stage)
         {
             if(!batch.texturePresent[stage] || !textures->stages[stage]) break;
@@ -34,8 +59,8 @@ bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<
     {
         handles[stage] = enabled[stage] ? textures->stages[stage] : Handle{};
         auto* state = constants->textureStages[stage];
-        state[0] = enabled[stage] ? batch.uvOffset[stage][0] : 0.0f;
-        state[1] = enabled[stage] ? batch.uvOffset[stage][1] : 0.0f;
+        state[0] = enabled[stage] && !outline ? batch.uvOffset[stage][0] : 0.0f;
+        state[1] = enabled[stage] && !outline ? batch.uvOffset[stage][1] : 0.0f;
         state[2] = enabled[stage] ? 1.0f : 0.0f;
         const auto operation = opacityStage >= 0 ? TextureOperation::Modulate
             : batch.geometry.descriptor.textureOperation[stage];

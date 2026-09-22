@@ -78,7 +78,7 @@ elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
         backends/d3d11/D3D11UiRenderer.cpp
         backends/d3d11/D3D11UiTextureCache.cpp)
     target_link_libraries(PristonEngine PUBLIC
-        d3d11 dxgi d3dcompiler windowscodecs winmm shlwapi user32 gdi32 ole32)
+        d3d11 dxgi d3dcompiler windowscodecs shlwapi user32 gdi32 ole32)
 endif()
 
 # Source files are embedded during configuration: installed clients need no

@@ -23,9 +23,9 @@ public:
 	int MatItemInfoBox_Center;
 
 
-	GameSurfaceHandle	AgingBar;
-	GameSurfaceHandle	AgingGage;
-	GameSurfaceHandle	AgingBar2;
+	UiImageHandle	AgingBar;
+	UiImageHandle	AgingGage;
+	UiImageHandle	AgingBar2;
 
 public:
 	// Existing display modes: 0 hidden, 1 above UI, 2 below UI.

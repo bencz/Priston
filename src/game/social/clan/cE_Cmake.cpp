@@ -979,8 +979,8 @@ keydownenter:
 					cldata.hClanMark = NULL;
 				}
 
-				cldata.hClanMark16= LoadImageSurface(szFile2);
-				cldata.hClanMark= LoadImageSurface(szFile);
+				cldata.hClanMark16= LoadUiImage(szFile2);
+				cldata.hClanMark= LoadUiImage(szFile);
 				
 				#else
 				cldata.hClanMark16  = (HBITMAP)LoadImage(NULL,szFile2,

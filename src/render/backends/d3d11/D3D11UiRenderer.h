@@ -6,6 +6,7 @@
 #include "presentation/ui/UiDrawList.h"
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 #include "render/resources/ConstantBufferCache.h"
+#include "render/shared/StreamDrawStatistics.h"
 
 namespace Priston
 {
@@ -23,6 +24,8 @@ namespace Render
 
 		bool Initialize(ID3D11Device *device);
 		void Shutdown();
+		void ResetStatistics() { statistics_ = {}; }
+		const StreamDrawStatistics& Statistics() const { return statistics_; }
 
 		// Begin a UI pass: bind the pipeline state and set the pixel->NDC ortho for the
 		// current backbuffer size. The caller must have the backbuffer RTV bound.
@@ -39,6 +42,7 @@ namespace Render
 		void End(ID3D11DeviceContext *context);
 
 	private:
+		StreamDrawStatistics statistics_{};
 		struct UiConstants
 		{
 			float ortho[16];

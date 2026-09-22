@@ -16,10 +16,22 @@ namespace Render
 	bool OpenGLShadowMap::Initialize(int resolution, bool pointAtlas)
 	{
 		Shutdown();
+		GLint drawFramebuffer = 0, readFramebuffer = 0, activeTexture = 0, textureBinding = 0;
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer);
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
 		resolution_ = std::max(256, resolution);
 		pointAtlas_ = pointAtlas;
 		glActiveTexture(GL_TEXTURE0);
 		const GLenum target = pointAtlas_ ? GL_TEXTURE_2D_ARRAY : GL_TEXTURE_2D;
+		glGetIntegerv(pointAtlas_ ? GL_TEXTURE_BINDING_2D_ARRAY : GL_TEXTURE_BINDING_2D, &textureBinding);
+		const auto restoreBindings = [&]
+		{
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(drawFramebuffer));
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(readFramebuffer));
+			glBindTexture(target, static_cast<GLuint>(textureBinding));
+			glActiveTexture(static_cast<GLenum>(activeTexture));
+		};
 		for(unsigned int cascade = 0; cascade < (pointAtlas_ ? 1u : kDirectionalShadowCascadeCount); ++cascade)
 		{
 			glGenTextures(1, &depthTextures_[cascade]);
@@ -49,14 +61,13 @@ namespace Render
 				if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
 				{
 					Log::getInstance()->output(LOG_ERROR, "OpenGL shadow target %u is incomplete", index);
-					glBindFramebuffer(GL_FRAMEBUFFER, 0);
 					Shutdown();
+					restoreBindings();
 					return false;
 				}
 			}
 		}
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		glBindTexture(target, 0);
+		restoreBindings();
 		ready_ = glGetError() == GL_NO_ERROR;
 		if(!ready_)
 		{

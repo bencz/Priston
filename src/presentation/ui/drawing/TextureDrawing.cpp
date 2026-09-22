@@ -151,7 +151,7 @@ int psDrawTexImage( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, flo
 
 		renderDevice.SetTexture(0, hTexHandle);
 
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4);
 
 	}
 	return TRUE;
@@ -201,7 +201,7 @@ int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float 
 
 		renderDevice.SetTexture(0, hTexHandle);
 
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4);
 
 	}
 	return TRUE;
@@ -276,7 +276,7 @@ int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx,
 
 		renderDevice.SetTexture(0, hTexHandle);
 
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, Priston::Render::ProjectedVertexLayout{}, tlVertex, 4, sizeof(tlVertex));
+		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4);
 	}
 	return TRUE;
 }

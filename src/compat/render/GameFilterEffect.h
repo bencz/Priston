@@ -2,14 +2,6 @@
 
 #include "platform/Platform.h"
 
-enum eNEW_RENDER_TARGET_TYPE
-{
-    ORG_TARGET = 1,
-    NEW_TARGET_PRIMARY = 2,
-    NEW_TARGET_BACK = 3,
-    NEW_TARGET_RATE_BACK = 4,
-};
-
 enum eFILTER_EFFECT_TYPE
 {
     FILTER_EFFECT_NULL = 0,
@@ -19,15 +11,8 @@ enum eFILTER_EFFECT_TYPE
     FILTER_EFFECT_DEL_BRIGHT_CONTRAST = 4,
 };
 
-extern int g_IsCreateFilterEffect;
+extern int g_PostEffectsEnabled;
 
-int CreateNewRenderTarget();
-void ReleaseNewRenderTarget();
-int IsCreateNewRenderTarget();
-int GetRenderTarget();
-int ChangeRenderTarget(eNEW_RENDER_TARGET_TYPE type);
-int GetFilterEffect();
+// User configuration gate, not a claim about allocated GPU targets.
+int PostEffectsEnabled();
 void SetFilterEffect(eFILTER_EFFECT_TYPE type, DWORD alpha);
-void SetNewTargetTextureState();
-void DefaultsNewTargetTextureState();
-void RenderFilterEffect();
