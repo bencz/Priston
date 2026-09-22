@@ -19,8 +19,11 @@ The environment's time source is the maintained, server-synchronized game clock
 in `app/playmain.cpp`, not presentation FPS or a renderer accumulator. Constants
 in `game/world/GameTime.h` are shared with the server. Day begins at 04:00, glow
 at 22:00 and night at 23:00. WorldPresentation takes one interpolated minute
-sample and derives environmental RGB, the solar direction and shadow enablement
-from it. The sun arc has solar noon at 12:00 and runs until 23:00. A sub-minute
+sample and derives environmental RGB, the sun/moon direction and shadow enablement
+from it. The sun arc has solar noon at 12:00 and runs until 23:00; the moon
+returns across the sky until 04:00. Both reuse the directional cascades, with
+ten-game-minute fades at the night endpoints and a cool ambient-to-direct
+transfer that does not increase the full-incidence night brightness. A sub-minute
 read is capped below one minute; it cannot change the shared clock's hour.
 
 During each four-tick ambient update, PlayMain first asks

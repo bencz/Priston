@@ -149,6 +149,8 @@ namespace Render
 	struct EnvironmentLightingFrame
 	{
 		float ambient[3] = {1.0f, 1.0f, 1.0f};
+		// Dominant outdoor directional light: sun by day, moon by night. The
+		// historical field names also match the shared shader constant slots.
 		float sunlight[3] = {};
 		float toSun[3] = {0.0f, 1.0f, 0.0f};
 		bool enabled = false;

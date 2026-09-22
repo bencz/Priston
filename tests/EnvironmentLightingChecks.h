@@ -5,6 +5,9 @@
 #include <stdexcept>
 #include <vector>
 #include "render/scene/RenderMesh.h"
+#include "render/shared/EnvironmentLighting.h"
+#include "presentation/environment/EnvironmentLighting.h"
+#include "RenderEvidence.h"
 
 inline Priston::Render::StageMesh EnvironmentReceiverMesh(bool smooth)
 {
@@ -80,6 +83,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
         fixture.constants.shadowParameters[0] = shadows ? 0.65f : 0.0f;
         if(skinned) fixture.DrawSmoothSkinned(); else fixture.Draw();
         const auto pixels = fixture.Pixels();
+        SaveRenderEvidence(pixels, fixture.width, fixture.height,
+            std::string("environment-smooth-") + (skinned ? "skinned-" : "static-") + (shadows ? "shadow" : "sun"));
         for(int x : {fixture.width / 4, fixture.width / 2, fixture.width * 3 / 4})
         {
             const float worldX = 2.0f * (x + 0.5f) / fixture.width - 1.0f;
@@ -113,6 +118,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
         fixture.constants.pointLightParameters[1] = quality;
         fixture.Draw();
         const auto colored = fixture.Pixels();
+        SaveRenderEvidence(colored, fixture.width, fixture.height,
+            quality > 0.5f ? "environment-night-pixel" : "environment-night-vertex");
         const auto center = (fixture.height / 2 * fixture.width + fixture.width / 2) * 4;
         for(int channel = 0; channel < 3; ++channel)
         {
@@ -129,6 +136,7 @@ void CheckEnvironmentLighting(Fixture& fixture)
     fixture.Plane(0, 0, 0.8f, 0, true);
     fixture.Draw();
     const auto shadowed = fixture.Pixels();
+    SaveRenderEvidence(shadowed, fixture.width, fixture.height, "environment-sun-occlusion");
     const auto left = (fixture.height / 2 * fixture.width + fixture.width / 4) * 4;
     for(int channel = 0; channel < 3; ++channel)
     {
@@ -136,6 +144,31 @@ void CheckEnvironmentLighting(Fixture& fixture)
             fixture.frameLights.lights[0].color[channel]));
         check(std::abs(int(shadowed[left + channel]) - expected) <= 1,
             "sun occlusion incorrectly darkened sky or local lamps");
+    }
+    fixture.frameLights = {};
+    for(bool rain : {false, true})
+    for(bool blocked : {false, true})
+    {
+        const auto moon = Priston::Presentation::ResolveEnvironmentLighting(0, rain ? 1.0f : 0.0f,
+            rain ? 1.0f : 0.0f, 145);
+        Priston::Render::PopulateEnvironmentLighting(moon, fixture.constants);
+        // Orient the real night palette toward this fixture's receiver plane.
+        // Arc continuity is tested separately in the pure environment contract.
+        fixture.constants.environmentToSun[0] = fixture.constants.environmentToSun[1] = 0;
+        fixture.constants.environmentToSun[2] = -1;
+        fixture.constants.shadowParameters[0] = moon.sunlight[2];
+        fixture.Plane(0, 0, 0.8f, 0, blocked);
+        fixture.Draw();
+        const auto pixels = fixture.Pixels();
+        SaveRenderEvidence(pixels, fixture.width, fixture.height,
+            std::string("environment-moon-") + (rain ? "rain-" : "clear-") + (blocked ? "shadow" : "lit"));
+        for(int c = 0; c < 3; ++c)
+        {
+            const int expected = static_cast<int>(std::lround(255 *
+                (moon.ambient[c] + (blocked ? 0.0f : moon.sunlight[c]))));
+            check(std::abs(int(pixels[left + c]) - expected) <= 1,
+                "night shadow failed to remove only moonlight from the sky budget");
+        }
     }
     fixture.constants = saved;
     fixture.batches[0] = savedBatch;

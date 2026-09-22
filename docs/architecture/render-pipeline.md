@@ -553,7 +553,7 @@ by 512-unit XZ centroid cells so distant lamps do not share one map-wide batch.
 
 `game/world/GameTime.h` is the shared server/gameplay schedule; environmental
 presentation is a consumer, not another clock. One synchronized minute sample
-drives the color gradient, solar direction and directional-shadow eligibility.
+drives the color gradient, sun/moon direction and directional-shadow eligibility.
 The clear sky uses day 04:00..22:00, glow 22:00..23:00 and night otherwise.
 HoSky's ordinary outdoor RGB/darkness transition samples that clock together
 over ten game minutes. No extra hour of daytime brightness precedes the dawn
@@ -561,6 +561,11 @@ sun fade. The cloud/rain dome retains the map's clock-selected base profile;
 weather transmission and tint remain independent. Special skies and indoor
 overrides retain explicit fallback paths. Exact time/packet ownership, color keys and authored twilight
 compensation are specified in the linked outdoor-lighting contract.
+Nighttime moonlight transfers a bounded cool part of diffuse sky into the
+dominant directional slot and reuses all three cascades. It does not add a
+second atlas or change shader layouts. Shadow-enabled nights consequently pay
+directional rendering cost as well as local-lamp cost. Ten-minute fades and a
+continuous night arc prevent a discontinuity at the synchronized boundaries.
 
 ## Shadow culling and sampling cost
 
@@ -666,7 +671,7 @@ OpenGL continues to request and report its SDL swap interval.
 | Skinning | One bone per vertex, up to 128 bones; retained CPU-deformed path | Multi-weight skinning requires a new vertex contract and loader compatibility |
 | Materials | Up to eight authored texture stages, signed lighting, seven blend modes, ordered opacity/late passes | Albedo/normal/roughness/metalness/emission are not authored independent PBR inputs |
 | Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters, four background refreshes plus pose-dirty residents | No clustered lists or physically based BRDF; over-budget emitters remain unshadowed; moving actors can require up to sixteen refreshes |
-| Sun | Three directional maps, smooth-normal incidence, geometric receiver-plane tent PCF, time/weather RGB and moving-light continuity | No area-light penumbra model, ray tracing or indirect light transport |
+| Sun/moon | Three reused directional maps, smooth-normal incidence, geometric receiver-plane tent PCF, time/weather RGB and moving-light continuity | No area-light penumbra model, simulated lunar phase, ray tracing or indirect light transport |
 | Textures | Complete mip chain, optional authored levels, trilinear/anisotropic world sampling | Byte-space legacy color is not a globally linear/HDR workflow |
 | Composition | RGBA8 scene, MSAA, legacy accumulation blur and quarter-size bright contrast | No HDR exposure/tone mapping, motion vectors, TAA, SSAO or SSR |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
@@ -714,7 +719,9 @@ measurements in ignored workspace artifacts, not in project documentation.
 
 Set `PRISTON_TEST_RENDER_EVIDENCE` to a fresh ignored output directory when
 running either receiver fixture to retain lossless BMP readbacks for selection
-underlays and static/skinned equipment composites. The shared test helper
+underlays, static/skinned equipment composites, smooth environment lighting,
+night local-light modes, clear/rain moonlight occlusion and independent overlapping-lamp
+occlusion. The shared test helper
 normalizes the GL bottom-up readback to top-down rows and reuses CaptureImage.
 It rejects an existing evidence filename. Normal CTest runs do not request
 files. These controlled shader fixtures are not screenshots of gameplay and

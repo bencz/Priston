@@ -22,7 +22,8 @@ void Run()
     Require(dusk.sunlight[1] / dusk.sunlight[0] < dawn.sunlight[1] / dawn.sunlight[0],
         "sunset is not more orange than dawn");
     Require(noon.sunlight[2] / noon.sunlight[0] > 0.85f, "noon retained a twilight tint");
-    Require(night.sunlight[0] == 0 && night.ambient[2] > night.ambient[0], "night retained sunlight");
+    Require(night.sunlight[0] > 0.001f && night.sunlight[2] > night.sunlight[1] &&
+        night.sunlight[1] > night.sunlight[0], "clear night lacks cool directional moonlight");
     // Server/gameplay time is an input, never a presentation accumulator.
     using namespace Priston::Game::World;
     Require(GAME_WORLDTIME_MIN == 800 && kDawnMinute == 240 && kGlowMinute == 1320 &&
@@ -57,7 +58,7 @@ void Run()
     for(int darkness : {0, 24, 145})
     {
         auto last = ResolveEnvironmentLighting(1020, weather, weather, darkness);
-        for(int step = 1; step <= 8400; ++step)
+        for(int step = 1; step <= 7200; ++step)
         {
             const auto next = ResolveEnvironmentLighting(1020 + step * 0.05f, weather, weather, darkness);
             for(int c = 0; c < 3; ++c)
@@ -67,6 +68,21 @@ void Run()
             last = next;
         }
     }
+    // Night introduces directionality by transferring ambient energy, not by
+    // adding daylight to a bright baked map. Clouds/rain suppress that contrast.
+    for(float minute : {1380.0f, 1385.0f, 1390.0f, 0.0f, 90.0f, 230.0f, 235.0f, 240.0f})
+    {
+        const auto moon = ResolveEnvironmentLighting(minute, 0, 0, 145);
+        constexpr float budget[] = {0.64f, 0.68f, 0.76f};
+        for(int c = 0; c < 3; ++c)
+            Require(std::fabs(moon.ambient[c] + moon.sunlight[c] - budget[c]) < 1e-6f,
+                "moonlight brightened the full-incidence night budget");
+    }
+    const auto clearMoon = ResolveEnvironmentLighting(0, 0, 0, 145);
+    const auto rainMoon = ResolveEnvironmentLighting(0, 1, 1, 145);
+    Require(std::fabs(rainMoon.sunlight[2] / clearMoon.sunlight[2] - 0.08f) < 1e-6f &&
+        ResolveEnvironmentLighting(0, 0, 0, 220).sunlight[2] == 0,
+        "rain/darkness override does not suppress moonlight");
     // Authored Ricarten sky endpoints, including the warm additive red that
     // used to start several seconds after its independent darkness fade.
     SkyLightingBlend authoredSky;
@@ -113,13 +129,27 @@ void Run()
     Require(rain.ambient[0] < cloud.ambient[0] && cloud.ambient[0] < noon.ambient[0],
         "weather did not dim diffuse sky");
     auto previous = ResolveEnvironmentLighting(-0.05f, 0, 0, 0);
+    float maximumAmbientStep = 0;
     for(int step = 0; step <= 28800; ++step)
     {
         const auto current = ResolveEnvironmentLighting(step * 0.05f, 0, 0, 0);
         const auto wrapped = ResolveEnvironmentLighting(step * 0.05f + 1440, 0, 0, 0);
+        float directionLength = 0;
+        for(int axis = 0; axis < 3; ++axis)
+        {
+            directionLength += current.toSun[axis] * current.toSun[axis];
+            Require(std::fabs(current.toSun[axis] - previous.toSun[axis]) < 0.001f,
+                "sun/moon direction jumps at handoff or midnight");
+        }
+        Require(std::fabs(directionLength - 1.0f) < 1e-5f && current.toSun[1] >= 0.4199f,
+            "sun/moon direction lost normalization or minimum elevation");
         for(int channel = 0; channel < 3; ++channel)
         {
-            Require(std::fabs(current.ambient[channel] - previous.ambient[channel]) < 0.001f &&
+            maximumAmbientStep = std::max(maximumAmbientStep,
+                std::fabs(current.ambient[channel] - previous.ambient[channel]));
+            // Smoothstep's maximum derivative is 1.5. A 0.18 transfer over
+            // ten minutes permits 0.00135 per 0.05-minute step, plus rounding.
+            Require(std::fabs(current.ambient[channel] - previous.ambient[channel]) < 0.0015f &&
                 std::fabs(current.sunlight[channel] - previous.sunlight[channel]) < 0.003f,
                 "lighting jumps at a time key or midnight");
             Require(std::fabs(current.ambient[channel] - wrapped.ambient[channel]) < 1e-5f &&
@@ -130,6 +160,7 @@ void Run()
         }
         previous = current;
     }
+    std::printf("Full day/night cycle: maximum ambient step %.6f per 0.05 minute\n", maximumAmbientStep);
     Require(!ResolveEnvironmentLighting(std::numeric_limits<float>::quiet_NaN(), 0, 0, 0).enabled,
         "nonfinite clock accepted");
     Require(ResolveEnvironmentLighting(720, 0, 0, 220).sunlight[0] == 0,

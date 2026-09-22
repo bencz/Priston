@@ -252,13 +252,16 @@ These color multipliers operate in the renderer's existing asset byte-color
 domain. They are not Kelvin temperatures, lux, HDR radiance, image-based
 lighting or a post-process tint. At full incidence and zero darkness the clear
 sky and sunlight contributions sum to at most 1.10 in each channel. The sun
-direction comes from ResolveEnvironmentSunDirection, shared with actor base
+direction comes from ResolveEnvironmentDirection, shared with actor base
 lighting and shadow projections: 04:00 dawn, 12:00 solar noon, 23:00 sunset.
 Morning and afternoon each cover half the solar arc but have different
 durations. The normalized direction uses (cos(phase*pi), sin(phase*pi), 0.35),
 then raises Y to at least 0.42 while preserving azimuth and unit length. The
 float direction is never quantized through the legacy fixed-point light vector
 before shadow projection; only the actor compatibility light gets that conversion.
+
+The following keys describe the solar/sky palette before the nighttime
+ambient-to-moon transfer below.
 
 | Game time | Ambient/sky RGB | Sun color RGB | Clear sun strength |
 |---|---|---|---:|
@@ -278,7 +281,7 @@ two enclosing keys, all components and strength interpolate with
 `s=t*t*(3-2*t)`, where t is normalized segment time. Endpoints and first
 derivatives are continuous, including midnight. A nonfinite clock returns a
 disabled neutral frame. The pure resolver also fills toSun from the same minute.
-From 17:00 through midnight, both ambient RGB and direct-sun RGB are individually
+From 17:00 through 23:00, both ambient RGB and direct-sun RGB are individually
 nonincreasing for fixed weather/darkness, so decreasing direct sun cannot expose
 a brighter ambient plateau. This is a lighting-input invariant, not a guarantee
 that each moving or differently oriented visible pixel has decreasing luminance.
@@ -303,10 +306,42 @@ skyRGB       = interpolatedAmbient * lerp((1,1,1), (0.96,0.98,1.00), cloud)
 
 Full cloud retains 25% of clear direct sun; rain retains 8%. Diffuse sky remains
 present, with a modest cool tint and rain dimming, instead of preserving hard
-clear-weather contrast under an overcast sky. WorldPresentation requests sun
-shadows only during the existing 04:00..23:00 interval and while sunRGB.r >0.001;
-the palette itself reaches zero direct sun at 23:00. Dawn reaches its warm direct
-strength within ten game minutes, alongside the authored base-light fade.
+clear-weather contrast under an overcast sky. The solar palette reaches zero
+direct sun at 23:00. Dawn reaches its warm direct strength within ten game
+minutes, alongside the authored base-light fade.
+
+At night, one cool directional moon reuses the same three shadow cascades;
+there is no second directional renderer, additional atlas or shader variant.
+`EnvironmentLightingFrame::sunlight/toSun` and the matching GPU constant names
+hold the **dominant directional light**, sun by day or moon by night. For a
+night minute N, add 1440 when N <240. Then:
+
+```text
+t             = clamp(min(N-1380, 1680-N) / 10, 0, 1)
+moonFade      = t*t*(3-2*t)
+moonStrength  = 0.18 * moonFade * transmission * clamp((220-DarkLevel)/75, 0, 1)
+moonRGB       = (0.65, 0.78, 1.00) * moonStrength
+ambientRGB    = skyRGB - moonRGB
+directionalRGB = moonRGB
+```
+
+The clear full-night transfer at DarkLevel <=145 is (0.117, 0.1404, 0.18).
+Full-incidence unoccluded `ambientRGB + directionalRGB` equals the previous
+sky budget, not a brighter daytime map. Occlusion removes only the directional
+part. Cloud/rain transmission reduces this contrast and returns its missing
+energy to diffuse sky; the weather tint/dimming still applies. DarkLevel >=220
+suppresses direct moonlight. These values remain artistic byte-color-domain
+multipliers, not a physical moon illuminance or simulated lunar phase.
+
+The night direction uses phase `(N-1380)/300`, vector
+`(-cos(phase*pi), sin(phase*pi), 0.35)`, and the same normalization/minimum Y=0.42
+as the sun. It moves west-to-east over 23:00..04:00, continuously across midnight
+and at the shared solar endpoints. Ten-game-minute moon fades at both ends
+avoid an instantaneous color/contrast handoff. Exactly at 23:00 and 04:00 the
+direct components are zero. WorldPresentation requests directional shadows
+outdoors whenever max(directionalRGB)>0.001, regardless of SkyPeriod; interiors
+retain authored lighting. Thus nighttime shadows have the same three-map
+update cost as daytime, subject to existing culling, rather than being free.
 Allocating/enabling maps
 does not control the color gradient: when maps are unavailable, direct light
 still uses smooth incidence with visibility one. No hidden renderer clock or

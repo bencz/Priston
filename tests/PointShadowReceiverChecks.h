@@ -108,6 +108,8 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
         fixture.constants.pointShadowParameters[0] = kPointShadowLightCount;
         fixture.Draw();
         pixels = fixture.Pixels();
+        SaveRenderEvidence(pixels, fixture.width, fixture.height,
+            std::string(outdoor ? "lamps-outdoor-" : "lamps-indoor-") + std::to_string(blocked));
         check((blocked & 1) ? std::abs(int(pixels[center]) - 40) <= 1 : pixels[center] > 130,
             "first overlapping lamp has incorrect visibility");
         check((blocked & 2) ? std::abs(int(pixels[center + 2]) - 40) <= 1 : pixels[center + 2] > 130,

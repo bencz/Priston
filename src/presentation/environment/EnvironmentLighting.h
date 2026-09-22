@@ -34,20 +34,25 @@ inline constexpr EnvironmentLightKey kEnvironmentLightKeys[] = {
     {1440, {0.64f, 0.68f, 0.76f}, {1.00f, 0.84f, 0.58f}, 0.00f}
 };
 
-inline void ResolveEnvironmentSunDirection(float gameMinutes, float direction[3])
+inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
 {
     if(!direction) return;
     const float minute = Game::World::WrapTimeOfDay(gameMinutes);
     // Preserve noon at 12:00 without assuming equal morning/evening lengths.
     // The server's day lasts from 04:00 until 23:00, not until 20:00.
     constexpr float noon = 12 * 60;
-    const float phase = minute <= noon
+    const bool night = Game::World::SkyPeriod(minute) == 2;
+    const float nightMinute = minute < Game::World::kDawnMinute ? minute + 1440 : minute;
+    const float nightDuration = 1440 + Game::World::kDawnMinute - Game::World::kDarknessMinute;
+    const float phase = night ? (nightMinute - Game::World::kDarknessMinute) / nightDuration : minute <= noon
         ? 0.5f * std::clamp((minute - Game::World::kDawnMinute) /
             (noon - Game::World::kDawnMinute), 0.0f, 1.0f)
         : 0.5f + 0.5f * std::clamp((minute - noon) /
             (Game::World::kDarknessMinute - noon), 0.0f, 1.0f);
     constexpr float pi = 3.14159265358979323846f;
-    direction[0] = std::cos(phase * pi);
+    // One dominant light: sun east-to-west by day, moon west-to-east at night.
+    // The endpoints coincide and the night arc crosses midnight continuously.
+    direction[0] = (night ? -1.0f : 1.0f) * std::cos(phase * pi);
     direction[1] = std::sin(phase * pi);
     direction[2] = 0.35f;
     const float inverseLength = 1.0f / std::sqrt(1.0f + 0.35f * 0.35f);
@@ -81,16 +86,34 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     const float transmission = (1.0f - 0.75f * cloudCover) * (1.0f - 0.68f * rainCover);
     const float daylight = std::clamp(1.0f - static_cast<float>(darkness) / 220.0f, 0.0f, 1.0f);
     const float strength = blend(left->sunStrength, right->sunStrength) * transmission * daylight;
+    float moonStrength = 0.0f;
+    if(Game::World::SkyPeriod(minute) == 2)
+    {
+        const float nightMinute = minute < Game::World::kDawnMinute ? minute + 1440 : minute;
+        // Smooth ten-minute handoffs while sunlight is zero. Moonlight divides
+        // the existing night sky budget; it does not brighten the whole map.
+        float moonFade = std::clamp(std::min(nightMinute - Game::World::kDarknessMinute,
+            1440 + Game::World::kDawnMinute - nightMinute) / 10.0f, 0.0f, 1.0f);
+        moonFade = moonFade * moonFade * (3.0f - 2.0f * moonFade);
+        moonStrength = 0.18f * moonFade * transmission *
+            std::clamp((220.0f - darkness) / 75.0f, 0.0f, 1.0f);
+    }
     constexpr float overcastTint[3] = {0.96f, 0.98f, 1.00f};
+    constexpr float moonColor[3] = {0.65f, 0.78f, 1.00f};
     for(int channel = 0; channel < 3; ++channel)
     {
         result.ambient[channel] = blend(left->ambient[channel], right->ambient[channel]) *
             (1.0f + (overcastTint[channel] - 1.0f) * cloudCover) * (1.0f - 0.06f * rainCover);
         // Clouds suppress the warm direct component while retaining diffuse sky.
         result.sunlight[channel] = blend(left->sunColor[channel], right->sunColor[channel]) * strength;
+        // The existing GPU 'sunlight' slot holds the dominant directional light.
+        // Return cloud-suppressed moon energy to diffuse sky, never to lamps.
+        const float moon = moonColor[channel] * moonStrength;
+        result.ambient[channel] -= moon;
+        result.sunlight[channel] += moon;
     }
     result.enabled = true;
-    ResolveEnvironmentSunDirection(minute, result.toSun);
+    ResolveEnvironmentDirection(minute, result.toSun);
     return result;
 }
 

@@ -226,13 +226,12 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		const int fieldState = StageField[lpCurPlayer->OnStageField]->State;
 		const bool outdoor = fieldState != FIELD_STATE_DUNGEON &&
 			fieldState != FIELD_STATE_ROOM && fieldState != FIELD_STATE_ACTION;
-		const bool daylight = Priston::Game::World::SkyPeriod(environmentMinute) != 2;
 		if(outdoor)
 		{
 			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
 				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain(), DarkLevel);
 		}
-		if(outdoor && daylight)
+		if(outdoor)
 		{
 			for(int axis = 0; axis < 3; ++axis)
 				resolvedSunDirection[axis] = environmentLight.toSun[axis];
@@ -250,18 +249,19 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			resolvedLightDirection.z = static_cast<int>(
 				lroundf(resolvedSunDirection[2] * authoredLength));
 		}
-		if(outdoor && daylight)
+		if(outdoor)
 		{
 			directionalShadow.lightDirection[0] = resolvedSunDirection[0];
 			directionalShadow.lightDirection[1] = resolvedSunDirection[1];
 			directionalShadow.lightDirection[2] = resolvedSunDirection[2];
-			directionalShadow.strength = environmentLight.sunlight[0];
+			directionalShadow.strength = std::max({environmentLight.sunlight[0],
+				environmentLight.sunlight[1], environmentLight.sunlight[2]});
 			directionalShadow.focus = {
 				lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ};
 			directionalShadow.enabled = directionalShadow.strength > 0.001f;
 		}
 	}
-	// Normal lighting and shadows share the resolved solar direction. The GPU
+	// Normal lighting and shadows share the resolved sun/moon direction. The GPU
 	// applies sky/sun multipliers to authored base lighting before local lights.
 	smSetRuntimeRendLightVect(resolvedLightDirection.x,
 		resolvedLightDirection.y, resolvedLightDirection.z);
