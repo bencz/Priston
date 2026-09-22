@@ -8,7 +8,7 @@
 namespace Priston::Render
 {
 inline constexpr float kShadowAlphaReference = 60.0f / 255.0f;
-// Culling, alpha selection and contiguous opaque ranges must agree across APIs.
+// Culling, alpha selection and contiguous compatible ranges agree across APIs.
 // Prepare and Draw perform only the backend's GPU work and propagate failures.
 template <class Handle, class Prepare, class Draw>
 bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
@@ -16,7 +16,9 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                          DrawStatistics &statistics, bool skinned, Prepare &&prepare, Draw &&draw)
 {
     const ClipVolume clip(constants.worldViewProjection, true);
-    unsigned int opaqueFirst = 0, opaqueCount = 0;
+    unsigned int pendingFirst = 0, pendingCount = 0;
+    StageShaderConstants pendingState = constants;
+    Handle pendingTexture{};
     bool prepared = false;
     auto submit = [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Handle texture) {
         if (!draw(first, count, state, texture))
@@ -26,13 +28,11 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         return true;
     };
     auto flush = [&] {
-        if (!opaqueCount)
+        if (!pendingCount)
             return true;
-        auto state = constants;
-        state.alphaRef = 0.0f;
-        if (!submit(opaqueFirst, opaqueCount, state, Handle{}))
+        if (!submit(pendingFirst, pendingCount, pendingState, pendingTexture))
             return false;
-        opaqueCount = 0;
+        pendingCount = 0;
         return true;
     };
     for (std::size_t i = 0; i < batches.size(); ++i)
@@ -63,26 +63,26 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                 return false;
             prepared = true;
         }
-        if (!shadow.alphaTest)
+        const Handle alpha = shadow.alphaTest ? texture->stages[shadow.alphaStage] : Handle{};
+        if (shadow.alphaTest && !alpha)
+            continue;
+        const float alphaRef = shadow.alphaTest ? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
+        const bool sameState = pendingState.alphaRef == alphaRef && pendingTexture == alpha &&
+            (!shadow.alphaTest || (pendingState.textureStages[0][0] == shadow.uvOffset[0] &&
+                                  pendingState.textureStages[0][1] == shadow.uvOffset[1]));
+        // Color material and spatial-cell boundaries need not split a depth
+        // draw. Never bridge an index gap, change cutout state, or reorder work.
+        if (pendingCount && (pendingFirst + pendingCount != batch.firstIndex || !sameState) && !flush())
+            return false;
+        if (!pendingCount)
         {
-            if (opaqueCount && opaqueFirst + opaqueCount != batch.firstIndex && !flush())
-                return false;
-            if (!opaqueCount)
-                opaqueFirst = batch.firstIndex;
-            opaqueCount += batch.indexCount;
-            continue;
+            pendingFirst = batch.firstIndex;
+            pendingState.alphaRef = alphaRef;
+            pendingState.textureStages[0][0] = shadow.alphaTest ? shadow.uvOffset[0] : constants.textureStages[0][0];
+            pendingState.textureStages[0][1] = shadow.alphaTest ? shadow.uvOffset[1] : constants.textureStages[0][1];
+            pendingTexture = alpha;
         }
-        if (!flush())
-            return false;
-        const Handle alpha = texture->stages[shadow.alphaStage];
-        if (!alpha)
-            continue;
-        auto state = constants;
-        state.alphaRef = std::max(constants.alphaRef, kShadowAlphaReference);
-        state.textureStages[0][0] = shadow.uvOffset[0];
-        state.textureStages[0][1] = shadow.uvOffset[1];
-        if (!submit(batch.firstIndex, batch.indexCount, state, alpha))
-            return false;
+        pendingCount += batch.indexCount;
     }
     return flush();
 }

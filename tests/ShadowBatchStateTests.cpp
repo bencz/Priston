@@ -1,15 +1,24 @@
 #include "render/scene/ShadowBatchState.h"
+#include "render/shared/ShadowBatchTraversal.h"
+#include "render/scene/RenderMath.h"
+#include "render/scene/PointShadow.h"
+#include "core/CpuFeatures.h"
+#include "smLib3d/smFileFormat.h"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
+#include <chrono>
+#include <string>
 
 // Link-only game hooks from the legacy mesh translation unit.
 class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("unexpected collision call"); }
-DWORD GetSpeedSum(char*) { throw std::runtime_error("unexpected asset hash call"); }
+// The asset cache also compares full names, so a colliding hash preserves image
+// identity in this isolated fixture; loading is outside the timed traversal.
+DWORD GetSpeedSum(char*) { return 0; }
 DWORD dwPlayTime = 0;
 
 namespace
@@ -168,10 +177,117 @@ namespace
 	}
 }
 
-int main()
+// Optional real-asset submission benchmark. CPU traversal only: texture handles
+// stand in for already resident GPU images. It neither simulates gameplay nor
+// reports a GPU/FPS result. Run from bin/Client with an unchanged SMD.
+void BenchmarkStage(const char* file)
+{
+    using namespace Priston::Render;
+    Priston::InitializeCpuFeatures();
+    initSinCos();
+    Priston::LegacyLoadScope load;
+    auto stage = std::make_unique<smSTAGE3D>();
+    std::string path = file;
+    Require(stage->LoadFile(path.data()) != 0, "Stage benchmark load failed");
+    StageMesh mesh;
+    Require(mesh.BuildFromStage(*stage), "Stage benchmark mesh failed");
+    std::vector<ShadowBatchState> batches;
+    std::vector<BatchTextureSet<const smTEXTUREHANDLE*>> textures;
+    auto boundedBatches = mesh.Batches();
+    // GPU resource metadata performs this same step on upload.
+    UpdateBatchBounds(boundedBatches, mesh.Vertices(), mesh.Indices());
+    for (const auto& batch : boundedBatches)
+    {
+        batches.push_back(CaptureShadowBatchState(batch, 0));
+        BatchTextureSet<const smTEXTUREHANDLE*> set{};
+        for (unsigned s = 0; s < kMaxMaterialTextureStages; ++s)
+            set.stages[s] = ResolveBatchTexture(batch, 0, s);
+        textures.push_back(set);
+    }
+    Require(stage->nVertex > 0, "Empty stage benchmark");
+    // ActorLoading's stage path activates Head after loading. Bundled stages
+    // can serialize FALSE; it is runtime activation, not an asset-height value.
+    // Match that runtime step before asking the stage collision grid for height.
+    stage->Head = TRUE;
+    POINT3D focus{stage->Vertex[0].x, stage->Vertex[0].y, stage->Vertex[0].z};
+    const smLIGHT3D* lamp = nullptr;
+    unsigned dynamicLights = 0, objectLights = 0;
+    for (int i = 0; i < stage->nLight; ++i)
+    {
+        const auto& light = stage->smLight[i];
+        if (!(light.type & smLIGHT_TYPE_DYNAMIC)) continue;
+        ++dynamicLights;
+        if (light.type & SMLIGHT_TYPE_OBJ) ++objectLights;
+        if (!lamp) lamp = &light;
+    }
+    if (lamp) focus = {lamp->x, lamp->y, lamp->z};
+    std::printf("asset=%s vertices=%d faces=%d batches=%zu lights=%d dynamic=%u objectOnly=%u focus=(%d,%d,%d)\n",
+        file, stage->nVertex, stage->nFace, batches.size(), stage->nLight,
+        dynamicLights, objectLights, focus.x, focus.y, focus.z);
+    if (lamp)
+    {
+        std::printf("firstLamp type=%x position=(%.3f,%.3f,%.3f) radius=%.3f RGB=(%d,%d,%d)\n",
+            lamp->type, float(lamp->x)/fONE, float(lamp->y)/fONE, float(lamp->z)/fONE,
+            float(lamp->Range)/fONE, lamp->r, lamp->g, lamp->b);
+        for (int offset : {16, 32, 64, 96})
+            std::printf("lampGround xOffset=%d height=%.3f verticalDistance=%.3f\n", offset,
+                float(stage->GetHeight(lamp->x + offset*fONE, lamp->z))/fONE,
+                float(lamp->y-stage->GetHeight(lamp->x + offset*fONE, lamp->z))/fONE);
+    }
+    const float direction[3]{0.5f, 0.8f, 0.3f};
+    const float radii[3]{384, 1344, 5376}, depths[3]{1800, 3200, 7000};
+    for (unsigned view = 0; view < (lamp ? 9u : 3u); ++view)
+    {
+        StageShaderConstants constants{};
+        if (view < 3)
+            BuildDirectionalLightViewProjection(constants.worldViewProjection, direction, focus,
+                radii[view], depths[view], 3072);
+        else
+        {
+            const float light[4]{float(lamp->x)/fONE, float(lamp->y)/fONE,
+                float(lamp->z)/fONE, float(lamp->Range)/fONE};
+            Require(BuildPointShadowMatrix(constants.worldViewProjection, light, view-3), "Lamp matrix failed");
+        }
+        DrawStatistics counts{};
+        std::uint64_t separateCutoutDraws = 0;
+        Require(ReplayShadowBatches(batches, &textures, constants, counts, false, [] { return true; },
+            [&](unsigned first, unsigned count, const auto& state, auto) {
+                if (state.alphaRef <= 0) ++separateCutoutDraws;
+                else for (const auto& batch : batches)
+                    if (batch.geometry.indexCount && batch.geometry.firstIndex >= first &&
+                        batch.geometry.firstIndex < first + count) ++separateCutoutDraws;
+                return true;
+            }), "Baseline draw count failed");
+        std::uint64_t rangeHash = 0;
+        const auto start = std::chrono::steady_clock::now();
+        constexpr int repeats = 1000;
+        for (int repeat = 0; repeat < repeats; ++repeat)
+        {
+            counts = {};
+            Require(ReplayShadowBatches(batches, &textures, constants, counts, false, [] { return true; },
+                [&](unsigned first, unsigned count, const auto&, auto) {
+                    rangeHash += first + count;
+                    return true;
+                }), "Benchmark traversal failed");
+        }
+        const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count()/repeats;
+        std::printf("view=%u separateCutoutDraws=%llu draws=%llu triangles=%llu traversalUs=%.3f rangeHash=%llu\n", view,
+            static_cast<unsigned long long>(separateCutoutDraws),
+            static_cast<unsigned long long>(counts.shadowDraws),
+            static_cast<unsigned long long>(counts.shadowTriangles), us,
+            static_cast<unsigned long long>(rangeHash));
+    }
+}
+
+int main(int argc, char** argv)
 {
 	try
 	{
+		if (argc == 3 && std::string(argv[1]) == "--benchmark-stage")
+		{
+			BenchmarkStage(argv[2]);
+			return 0;
+		}
 		TestAutomaticAnimationSurvivesSourceDestruction();
 		TestCaptureUsesCurrentAnimationFrameAndTime();
 		TestSecondaryOpacityAndMissingBase();

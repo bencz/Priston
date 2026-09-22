@@ -312,6 +312,7 @@ void Shadows()
     }
     batches[2].alphaTest = true;
     batches[2].uvOffset[0] = 0.25f;
+    batches[3].uvOffset[0] = 0.75f; // Unused opaque UVs must not dirty the constant cache.
     StageShaderConstants constants{};
     for (int i = 0; i < 16; i += 5)
         constants.worldViewProjection[i] = 1.0f;
@@ -330,6 +331,9 @@ void Shadows()
                         Require(first == 6 && count == 3 && texture == 1 && state.alphaRef == kShadowAlphaReference &&
                                     state.textureStages[0][0] == 0.25f,
                                 "Alpha shadow lost state/order");
+                    if (draws == 2)
+                        Require(state.alphaRef == 0 && state.textureStages[0][0] == 0,
+                            "Opaque shadow inherited unused animated/cutout UV state");
                     ++draws;
                     return true;
                 }),
@@ -340,6 +344,31 @@ void Shadows()
                 batches, &textures, constants, statistics, false, [] { return true; },
                 [](auto, auto, const auto &, auto) { return false; }),
             "GPU failure was swallowed");
+
+    // Opaque terrain often has cutout material codes. Spatial partitions with
+    // the same alpha image/UV transform may share a depth draw, not color state.
+    for (auto &batch : batches)
+    {
+        batch.alphaTest = true;
+        batch.uvOffset[0] = 0.25f;
+    }
+    auto countDraws = [&] {
+        DrawStatistics counts{};
+        Require(ReplayShadowBatches(batches, &textures, constants, counts, false, [] { return true; },
+            [](auto, auto, const auto &, auto) { return true; }), "Cutout traversal failed");
+        return counts;
+    };
+    Require(countDraws().shadowDraws == 1 && countDraws().shadowTriangles == 4,
+        "Contiguous identical cutouts did not merge");
+    batches[2].uvOffset[0] = 0.5f;
+    Require(countDraws().shadowDraws == 3, "Different cutout UVs merged");
+    batches[2].uvOffset[0] = 0.25f;
+    textures[2].stages[0] = 2;
+    Require(countDraws().shadowDraws == 3, "Different cutout images merged");
+    textures[2].stages[0] = 1;
+    batches[2].geometry.indexCount = 0;
+    Require(countDraws().shadowDraws == 2 && countDraws().shadowTriangles == 3,
+        "Cutout batching crossed a skipped index range");
 }
 
 void MaterialStages()

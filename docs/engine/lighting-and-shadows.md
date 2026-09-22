@@ -424,6 +424,20 @@ directional passes reuse `DrawShadowCasters`, immutable ShadowFrameResources,
 captured skinning palettes, per-face ClipVolume culling and alpha-cutout material
 policy. No extra simulation/animation update occurs for each cube face.
 
+`ShadowBatchTraversal` merges adjacent index ranges after eligibility and
+per-view culling. Opaque ranges do not require a common color material. Cutout
+ranges additionally require the same resolved opacity image, alpha reference
+and both UV offsets. A culled/absent range creates an index gap that cannot be
+bridged. Range order, surviving triangles, texture identity and animated UVs
+remain unchanged. The same policy is used for static and skinned geometry and
+both backends; it never merges across geometry buffers, poses or submissions.
+Draw counters count resulting GPU commands; triangle counters count submitted
+triangles. The optional `PristonShadowBatchStateTests --benchmark-stage FILE`
+mode, run from `bin/Client`, loads actual frozen stage bytes and reports CPU
+traversal, draw ranges and triangles for three sun projections and six faces of
+the first dynamic lamp. It models resident texture identities without uploading
+them, so it is not a gameplay FPS or GPU benchmark.
+
 WorldPresentation supplies the player's fixed-point focus for the world pass.
 Collection is independent of DarkLevel and sunlight, including at night when directional
 shadows are disabled. Only map emitters carrying DYNAMIC provenance qualify;
