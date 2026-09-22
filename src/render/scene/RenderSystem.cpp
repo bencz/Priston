@@ -94,6 +94,7 @@ namespace Render
 		if(renderingFailed_) return false;
 		environmentLighting_ = {};
 		pointShadowCandidates_.count = 0;
+		pointShadowUpdates_ = 0;
 		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
@@ -303,6 +304,11 @@ namespace Render
 		completed.skinnedDraws = completedStats.skinnedDraws;
 		completed.skinnedShadowTested = completedStats.skinnedShadowTested;
 		completed.skinnedShadowRejected = completedStats.skinnedShadowRejected;
+		completed.pointShadowCandidates = pointShadowCandidates_.count;
+		completed.pointShadowUpdates = pointShadowUpdates_;
+		for(const auto& slot : pointShadowCache_.Slots())
+			if(slot.occupied && slot.valid && slot.strength > 0)
+				++completed.pointShadowResidents;
 		completed.textureBytes = textureCache_.ResidentBytes();
 		completed.width = width;
 		completed.height = height;

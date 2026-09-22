@@ -1,6 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "render/passes/LightingQuality.h"
 #include "render/scene/ClipVolume.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -96,12 +97,32 @@ void ModernRenderSystem::UpdatePointShadows()
         ? std::chrono::duration<float>(now - pointShadowUpdateTime_).count() : 1.0f / 60;
     pointShadowUpdateTime_ = now;
     pointShadowCache_.Select(pointShadowCandidates_, pointShadowFocus_, seconds);
-    bool began = false;
-    // Retain other layers unchanged. Four complete lights per frame bound the
-    // work to 24 views and refresh all sixteen stable residents in four frames.
-    for(unsigned update = 0; update < kPointShadowUpdatesPerFrame; ++update)
+    pointShadowCasterScratch_.reserve(actorShadowSubmissions_.size());
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
     {
-        const int slot = pointShadowCache_.NextUpdate();
+        const auto& resident = pointShadowCache_.Slots()[slot];
+        if(!resident.occupied) continue;
+        pointShadowCasterScratch_.clear();
+        for(const auto& submission : actorShadowSubmissions_)
+        {
+            const auto& snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
+            if(std::any_of(snapshot.batches.begin(), snapshot.batches.end(), [&](const auto& batch) {
+                return batch.geometry.indexCount && batch.hasBaseTexture && BatchCastsShadow(batch.geometry) &&
+                    PointShadowInfluenceIntersects(resident.light.positionRange, batch.geometry);
+            })) pointShadowCasterScratch_.push_back(submission.poseRevision);
+        }
+        std::sort(pointShadowCasterScratch_.begin(), pointShadowCasterScratch_.end());
+        pointShadowCasterScratch_.erase(std::unique(pointShadowCasterScratch_.begin(), pointShadowCasterScratch_.end()),
+            pointShadowCasterScratch_.end());
+        pointShadowCache_.SetCasterRevisions(slot, pointShadowCasterScratch_);
+    }
+    bool began = false;
+    // Four background updates retain bounded static-scene work. A changed pose
+    // cannot receive yesterday's own silhouette: refresh affected resident maps
+    // this frame, including retiring maps, before replaying current geometry.
+    for(unsigned update = 0; update < kPointShadowLightCount; ++update)
+    {
+        const int slot = pointShadowCache_.NextUpdate(update >= kPointShadowUpdatesPerFrame);
         if(slot < 0) break;
         if(!began) frameMetrics_.Begin(GpuProfilePass::PointShadows);
         pointShadowMap_.BeginCascade(backend_.Context(), static_cast<unsigned>(slot));
@@ -114,6 +135,7 @@ void ModernRenderSystem::UpdatePointShadows()
             DrawShadowCasters(matrix);
         }
         pointShadowCache_.MarkRendered(static_cast<unsigned>(slot));
+        ++pointShadowUpdates_;
     }
     if(began)
     {

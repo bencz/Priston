@@ -138,6 +138,59 @@ void Run()
             Require(!slot.valid && slot.strength == 0, "new light inherited cached depth or strength");
         }
     Require(admitted, "faded slot was never reusable");
+
+    PointShadowCache animatedCache;
+    candidates.count = 9;
+    const std::vector<std::uint64_t> oldPose{42}, movedPose{43};
+    for(unsigned frame = 0; frame < 4; ++frame)
+    {
+        animatedCache.Select(candidates, focus, 1.0f / 60);
+        for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetCasterRevisions(i, oldPose);
+        for(unsigned update = 0; update < kPointShadowUpdatesPerFrame; ++update)
+        {
+            const int slot = animatedCache.NextUpdate();
+            if(slot >= 0) animatedCache.MarkRendered(static_cast<unsigned>(slot));
+        }
+    }
+    animatedCache.Select(candidates, focus, 1.0f / 60);
+    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetCasterRevisions(i, movedPose);
+    unsigned refreshed = 0;
+    for(; refreshed < kPointShadowLightCount; ++refreshed)
+    {
+        const int slot = animatedCache.NextUpdate(refreshed >= kPointShadowUpdatesPerFrame);
+        if(slot < 0) break;
+        animatedCache.MarkRendered(static_cast<unsigned>(slot));
+    }
+    Require(refreshed == 9, "changed poses remained stale behind the four-map background budget");
+    animatedCache.Select(candidates, focus, 1.0f / 60);
+    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetCasterRevisions(i, movedPose);
+    Require(animatedCache.NextUpdate(true) < 0, "unchanged poses forced extra shadow renders");
+    animatedCache.SetCasterRevisions(8, {});
+    Require(animatedCache.NextUpdate(true) == 8, "removed caster did not invalidate its old silhouette");
+    animatedCache.MarkRendered(8);
+    Require(animatedCache.NextUpdate(true) < 0, "refreshed pose stayed dirty");
+    FramePointLights noCandidates{};
+    animatedCache.Select(noCandidates, focus, 1.0f / 60);
+    animatedCache.SetCasterRevisions(0, {});
+    Require(animatedCache.NextUpdate() == 0 && animatedCache.NextUpdate(true) == 0,
+        "retiring dirty map was skipped when no desired maps remained");
+    const float retiringStrength = animatedCache.Slots()[0].strength;
+    animatedCache.MarkRendered(0);
+    Require(animatedCache.Slots()[0].strength == retiringStrength,
+        "pose refresh restarted a retiring lamp's fade");
+
+    MeshBatch influence{};
+    influence.hasBounds = true;
+    influence.boundsMin[0] = 10000;
+    influence.boundsMax[0] = 10001;
+    Require(!PointShadowInfluenceIntersects(candidates.lights[0].positionRange, influence),
+        "distant animated geometry dirtied a local lamp");
+    influence.boundsMin[0] = -10000;
+    Require(PointShadowInfluenceIntersects(candidates.lights[0].positionRange, influence),
+        "off-center geometry was rejected by its pivot instead of bounds");
+    influence.hasBounds = false;
+    Require(PointShadowInfluenceIntersects(candidates.lights[0].positionRange, influence),
+        "missing caster bounds did not fail open");
     StageShaderConstants source{}, destination{};
     source.shadowParameters[3] = 3;
     source.pointShadowParameters[0] = kPointShadowLightCount;

@@ -22,6 +22,7 @@ struct RenderDiagnostics
     double actorPrepareMs = 0, actorCaptureMs = 0;
     std::uint64_t actorSubmissions = 0, skinnedDraws = 0;
     std::uint64_t skinnedShadowTested = 0, skinnedShadowRejected = 0;
+    unsigned pointShadowCandidates = 0, pointShadowResidents = 0, pointShadowUpdates = 0;
     std::uint64_t textureBytes = 0;
     int width = 0, height = 0;
     unsigned int sampleCount = 1;

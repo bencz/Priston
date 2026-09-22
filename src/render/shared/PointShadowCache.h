@@ -3,6 +3,7 @@
 #include "render/scene/PointShadow.h"
 #include <array>
 #include <cstdint>
+#include <vector>
 
 namespace Priston::Render
 {
@@ -20,6 +21,8 @@ public:
         bool occupied = false;
         bool desired = false;
         bool valid = false;
+        bool poseDirty = false;
+        std::vector<std::uint64_t> casterRevisions;
     };
 
     void Select(const FramePointLights& candidates, const float focus[3], float seconds)
@@ -80,13 +83,27 @@ public:
         if(count) initialized_ = true;
     }
 
-    int NextUpdate() const
+    // Caller supplies sorted unique pose generations for intersecting actors.
+    // Removal is a change too: the old silhouette must not stay in the map.
+    void SetCasterRevisions(unsigned index, const std::vector<std::uint64_t>& revisions)
+    {
+        if(index >= slots_.size() || !slots_[index].occupied) return;
+        auto& slot = slots_[index];
+        if(slot.casterRevisions != revisions)
+        {
+            slot.casterRevisions = revisions;
+            slot.poseDirty = slot.valid;
+        }
+    }
+
+    int NextUpdate(bool dirtyOnly = false) const
     {
         int best = -1;
         for(unsigned i = 0; i < slots_.size(); ++i)
         {
             const auto& slot = slots_[i];
-            if(!slot.occupied || !slot.desired || slot.lastRendered == frame_) continue;
+            if(!slot.occupied || slot.lastRendered == frame_ ||
+                (dirtyOnly ? !slot.poseDirty : (!slot.desired && !slot.poseDirty))) continue;
             if(best < 0 || (slots_[best].valid && !slot.valid) ||
                 (slots_[best].valid == slot.valid && slot.lastRendered < slots_[best].lastRendered))
                 best = static_cast<int>(i);
@@ -98,6 +115,7 @@ public:
         if(index >= slots_.size()) return;
         auto& slot = slots_[index];
         slot.valid = true;
+        slot.poseDirty = false;
         slot.lastRendered = frame_;
         if(slot.strength == 0 && slot.desired) slot.strength = std::min(1.0f, fadeStep_);
     }

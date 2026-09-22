@@ -32,13 +32,13 @@ owns decisions whose meaning must be identical in both APIs:
 | ImageMapping | Proportional source/destination rectangle clipping used by CPU image copies and submitted screen quads |
 | MeshMetadata / PrimitiveGeometry | Retained CPU metadata, snapshot bounds, typed UV selection and winding-preserving list/strip/fan expansion, independent of buffer handles |
 | VisibilityQueries | Scheduling, reuse and expiry; backend queries supply nonblocking coverage |
-| ShadowBatchTraversal | Caster eligibility, light-volume rejection, alpha stage and contiguous opaque ranges; callbacks bind/draw GPU resources |
+| ShadowBatchTraversal | Caster eligibility, light-volume rejection, alpha stage and contiguous compatible depth ranges; callbacks bind/draw GPU resources |
 | WorldMaterialStages | Stage enablement, UV offsets and shader operations; backends bind the returned native texture handles |
 | ProjectedMaterial | Native layer enablement/operation, outline tint and alpha-threshold GPU packing; backends bind native textures/samplers |
 | WorldBatchOrder | Allocation-free four-pass material index order shared by static and skinned draws |
 | GpuQueryFrameState | Timestamp-scope masks, pending-slot reuse and tick-to-millisecond conversion; APIs own query allocation/readiness/readback |
 | StreamDrawStatistics | Issued triangle-list draw and upload-payload counting; backends record native submission events |
-| PointShadowCache | Sixteen stable emitter/layer identities, replacement fades and four-light refresh scheduling; backends preserve non-updated depth-array layers |
+| PointShadowCache | Sixteen stable emitter/layer identities, replacement fades, four-light background refresh and same-frame pose invalidation; backends preserve non-updated depth-array layers |
 | EnvironmentLighting | Copies the resolved environment frame into identical GPU constants; presentation owns time/weather palette and interpolation |
 
 `WorldBatchOrder` visits ordinary front batches in ascending order, ordinary
@@ -290,6 +290,37 @@ An earlier segment is not automatically replayed again by EndFrame.
   prop submission is needed. CPU deformation precedes those GPU-view tests.
 - FlushWorld releases segment commands/snapshots after replay; it is not a
   second automatic replay of the complete frame.
+
+### Thread ownership and parallel-work constraints
+
+The current client does not have a separate render-consumer thread. In the
+Windows host loop, `app/WinMain.cpp` calls `PacePresentation`, enters
+`cSection_Main`, runs `PlayD3D` (simulation and presentation), drains
+`PlayRecvMessageQue`, then leaves the section. The render-thread references in
+this document mean that owning host thread and its live graphics context.
+`PresentationPacing.cpp` returns immediately when `UsesManualPacing()` is false;
+Unlimited disables the application cap, not the CPU/GPU cost of a scene.
+GPU timestamps and CPU submit durations overlap in execution and must not be
+added together to predict frame time.
+
+Frame snapshots retain resource versions for ordered replay, but do not alone
+establish a thread-safe producer/consumer queue. `shared/ActorResources.h`'s
+`GatherPalette` changes the shared pattern position, invalidates `TmLastFrame`
+and calls `smPAT3D::SetFrame` before copying matrices and computing bounds.
+After-image producers temporarily mutate animation/alpha; UI/game presentation
+also has gameplay side effects. Concurrently evaluating actors that share a
+pattern is therefore unsafe. GPU uploads, texture-cache mutation and final
+resource release still belong to the graphics-context owner.
+
+`game/actors/ActorLoading.cpp::CreateLoaderThread` currently calls
+`smLoaderThreadProc(0)` synchronously; its OS thread-creation block is disabled.
+The name is not evidence of asynchronous loading. The existing audio callback,
+network workers and metrics writer have separate ownership; their existence
+does not make model caches or scene producers generally concurrent. A future
+parallel evaluation path must first separate immutable animation/topology input
+from per-instance pose output, preserve ordered capture/barriers, and publish
+CPU results before context-owned uploads. Frozen asset layouts need not change
+for that boundary; sharing mutable `smPAT3D` state between jobs is not valid.
 
 ### WorldFrameResources snapshot contract
 
@@ -562,12 +593,15 @@ per-texel receiver-plane correction and cross-cascade blending; this shortcut
 does not lower filter quality or change bias. Multiplicative authored shadow
 masks do not receive directional or local visibility again.
 
-Local shadows retain sixteen resident emitter layers but update at most four per
-frame, each with six 512-square views. Camera-volume influence, not a short
+Local shadows retain sixteen resident emitter layers, each with six 512-square
+views. The background budget is four updates per frame; pose-dirty residents
+also refresh before current-frame receivers, up to sixteen total. Camera-volume influence, not a short
 player-distance cutoff, controls candidacy. Non-updated layers stay shadowed;
 slot replacement fades over 0.2 seconds and cannot expose the old owner's depth
-to the new light. Each stable layer refreshes within four frames at full budget,
-including animated casters. The perspective PCF corrects the receiver plane at
+to the new light. Unchanged layers refresh within four frames at full budget.
+Captured actor pose generations and world bounds invalidate affected maps when
+geometry moves, appears or disappears, including retiring maps; they do not
+force all sixteen lights to refresh in an unchanged scene. The perspective PCF corrects the receiver plane at
 each texel; a capped slope bias is not a substitute. See the complete
 [local atlas contract](../engine/lighting-and-shadows.md#local-point-shadow-atlas-and-scheduling)
 for projection, allocation, slot holes, latency and failure semantics.
@@ -630,7 +664,7 @@ OpenGL continues to request and report its SDL swap interval.
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
 | Skinning | One bone per vertex, up to 128 bones; retained CPU-deformed path | Multi-weight skinning requires a new vertex contract and loader compatibility |
 | Materials | Up to eight authored texture stages, signed lighting, seven blend modes, ordered opacity/late passes | Albedo/normal/roughness/metalness/emission are not authored independent PBR inputs |
-| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters, four refreshed per frame | No clustered lists or physically based BRDF; over-budget emitters remain unshadowed and cached casters have bounded frame latency |
+| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters, four background refreshes plus pose-dirty residents | No clustered lists or physically based BRDF; over-budget emitters remain unshadowed; moving actors can require up to sixteen refreshes |
 | Sun | Three directional maps, smooth-normal incidence, geometric receiver-plane tent PCF, time/weather RGB and moving-light continuity | No area-light penumbra model, ray tracing or indirect light transport |
 | Textures | Complete mip chain, optional authored levels, trilinear/anisotropic world sampling | Byte-space legacy color is not a globally linear/HDR workflow |
 | Composition | RGBA8 scene, MSAA, legacy accumulation blur and quarter-size bright contrast | No HDR exposure/tone mapping, motion vectors, TAA, SSAO or SSR |

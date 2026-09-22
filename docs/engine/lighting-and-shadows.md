@@ -438,9 +438,15 @@ traversal, draw ranges and triangles for three sun projections and six faces of
 the first dynamic lamp. It models resident texture identities without uploading
 them, so it is not a gameplay FPS or GPU benchmark.
 
+The F9 overlay reports the three sun GPU spans and the independent `local`
+point-shadow span. `n/a` means that pass was not measured in that completed
+sample, not zero cost. The asynchronous sample age applies to all displayed
+GPU passes; their spans can overlap the world interval and must not be summed
+as independent portions of the frame.
+
 WorldPresentation supplies the player's fixed-point focus for the world pass.
-Collection is independent of DarkLevel and sunlight, including at night when directional
-shadows are disabled. Only map emitters carrying DYNAMIC provenance qualify;
+Collection is independent of directional-light enablement, including indoor
+and night frames. Only map emitters carrying DYNAMIC provenance qualify;
 spell flashes, player fill and other untyped lights do not consume this budget.
 Candidates require finite position/RGBA, radius >4 and <=16384 world units and
 at least one positive RGB channel. Their influence AABB (XYZ plus/minus radius)
@@ -465,14 +471,48 @@ clamped to 0..0.1 seconds per update, not simulation ticks or an assumed FPS.
 Initial scene assignments start at full strength once rendered. Emitters beyond
 the resident budget remain unshadowed; this is not an unlimited-light renderer.
 
-At most four complete lights update per frame (24 face views). Invalid desired
-layers have priority, then the least recently rendered desired layer; ties use
-slot order. Non-updated layers remain bound with their depth and source identity
-unchanged, rather than becoming unshadowed. With sixteen stable desired sources,
-each updates every four frames; fewer sources update more often. This bounded
-temporal lag also applies to animated casters. Retiring layers are not refreshed.
-There is no static/dynamic caster split, motion reprojection or dirty-geometry
-invalidation; every scheduled layer captures the current immutable caster set.
+The background schedule updates up to four complete lights per frame (24 face
+views). Invalid desired layers have priority, then the least recently rendered
+eligible layer; ties use slot order. Desired layers and pose-dirty retiring
+layers are eligible. Non-updated layers retain their depth and source identity
+instead of becoming unshadowed. With sixteen unchanged desired sources, each
+updates every four frames; fewer sources update more often. Moving poses use
+the same-frame correctness exception below, not that periodic latency.
+There is no static/dynamic atlas split or motion reprojection. Each scheduled
+layer captures the current immutable caster set. `ActorResources::PoseRevision`
+is a render-thread, backend-local monotonically assigned generation: successful
+CPU deformation/upload and skinned-palette evaluation assign a new value;
+unchanged pose-cache hits retain it. Resource replacement cannot reuse an old
+pose generation. The revision is runtime-only and changes no model bytes.
+
+Actor shadow submissions capture that revision alongside their geometry and
+palette. Before scheduling local maps, the point pass collects sorted unique
+revisions of shadow-eligible actor batches intersecting each resident light's
+cube of influence. It uses captured world bounds, not object pivots; absent or
+malformed bounds fail open. The cache compares exact revision lists rather than
+a hash. Appearance, deformation, movement and removal therefore dirty existing
+maps, including a retiring map still being faded out.
+
+The first four updates keep the ordinary admission/oldest-map schedule. After
+that budget, all remaining pose-dirty resident maps refresh in the same frame,
+before color replay, at most sixteen maps (96 face views) total. An unchanged
+scene retains four updates (24 views), with no additional atlas allocation.
+This exception is necessary because a current animated receiver cannot safely
+sample its own previous-pose silhouette. It may increase CPU submission/GPU cost
+when many moving actors intersect many lights; it is not a demonstrated FPS
+optimization. Revision vectors and a shared scratch vector reuse capacity.
+Static material/UV animation still follows the periodic refresh schedule; pose
+invalidation does not establish a general texture-content revision contract.
+
+F9's `Local shadows` row reports the last completed frame's distinct collected
+candidates, valid occupied maps with nonzero strength (including retiring maps),
+and fully refreshed emitters. These are light counts, not faces, draws, all map
+lamps or proof that a particular visible receiver has a shadowed light. At most
+sixteen maps and sixteen refreshes are possible; more than four refreshes means
+the pose-correctness exception is active. A disabled collection has zero
+candidates; retained cache maps may still exist after leaving the world. This
+row and the independent local GPU span help distinguish budget pressure from
+caster/receiver errors without synchronous GPU readback.
 
 A depth texture array contains sixteen 1536x1024 layers, each with six 512x512
 faces. It contains 25,165,824 depth texels (96 MiB at 32 bits/texel, excluding

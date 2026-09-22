@@ -11,6 +11,20 @@ constexpr unsigned int kPointShadowUpdatesPerFrame = 4;
 constexpr int kPointShadowResolution = 512;
 constexpr float kPointShadowNearPlane = 4.0f;
 
+// Conservative cube-of-influence overlap, matching the six shadow frusta's
+// extent. Missing/malformed bounds fail open; object pivots are not geometry.
+inline bool PointShadowInfluenceIntersects(const float light[4], const MeshBatch& batch)
+{
+    if(!batch.hasBounds) return true;
+    for(unsigned axis = 0; axis < 3; ++axis)
+        if(!std::isfinite(batch.boundsMin[axis]) || !std::isfinite(batch.boundsMax[axis]) ||
+            batch.boundsMin[axis] > batch.boundsMax[axis]) return true;
+    for(unsigned axis = 0; axis < 3; ++axis)
+        if(batch.boundsMin[axis] > light[axis] + light[3] ||
+            batch.boundsMax[axis] < light[axis] - light[3]) return false;
+    return true;
+}
+
 inline bool SamePointShadowLight(const float* a, const float* b)
 {
     return std::equal(a, a + 4, b);

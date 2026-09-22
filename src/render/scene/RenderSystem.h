@@ -182,6 +182,7 @@ namespace Render
 		struct ActorShadowSubmission
 		{
 			std::size_t snapshotIndex = 0;
+			std::uint64_t poseRevision = 0;
 			float worldAnchor[3] = {};
 			float alphaRef = 0.0f;
 			// Offsets address one frame-owned flat palette arena. This retains each
@@ -219,6 +220,8 @@ namespace Render
 		bool directionalShadowAllocationAttempted_ = false;
 		bool pointShadowAllocationAttempted_ = false;
 		FramePointLights pointShadowCandidates_{};
+		std::vector<std::uint64_t> pointShadowCasterScratch_;
+		unsigned pointShadowUpdates_ = 0;
 		PointShadowCache pointShadowCache_;
 		std::chrono::steady_clock::time_point pointShadowUpdateTime_{};
 		float pointShadowFocus_[3]{};

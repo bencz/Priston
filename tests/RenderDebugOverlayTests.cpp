@@ -57,13 +57,16 @@ void Test(int width, int fontHeight, const char* capturePath)
     stats.actorPrepareMs = 1.25; stats.actorCaptureMs = 0.75;
     stats.actorSubmissions = 50; stats.skinnedDraws = 125;
     stats.skinnedShadowRejected = 7; stats.skinnedShadowTested = 300;
+    stats.pointShadowCandidates = 23; stats.pointShadowResidents = 16; stats.pointShadowUpdates = 4;
     stats.gpu.enabled = stats.gpu.available = true;
     stats.gpu.ageFrames = 3;
     stats.gpu.sample.frameId = 101;
     stats.gpu.sample.validPassMask = Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::World) |
+        Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::PointShadows) |
         Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::Frame);
     stats.gpu.sample.milliseconds[0] = 4.25;
     stats.gpu.sample.milliseconds[static_cast<unsigned>(Priston::Render::GpuProfilePass::Frame)] = 8.5;
+    stats.gpu.sample.milliseconds[static_cast<unsigned>(Priston::Render::GpuProfilePass::PointShadows)] = 1.25;
     int y = DrawRenderDebugOverlay(dc, 8, 10, width - 16, stats);
     y = DrawRenderDebugText(dc, 8, y, width - 16,
         "Stage: field/forest/fore-1.ase, field/ricarten/village-2.ase");
@@ -73,17 +76,20 @@ void Test(int width, int fontHeight, const char* capturePath)
     y = DrawRenderDebugText(dc, 8, y, width - 16, path.c_str());
     Require(y < 600, "debug fixture overflowed its vertical area");
     Require(draws.size() % 2 == 0 && !draws.empty(), "missing shadow/foreground pairs");
-    bool missingShadows = false, gpuAge = false;
-    bool actorCounts = false, actorTimes = false;
+    bool missingShadows = false, gpuAge = false, localShadow = false;
+    bool actorCounts = false, actorTimes = false, localMaps = false;
     for(const auto& draw : draws)
     {
         if(draw.text.find("n/a / n/a / n/a") != std::string::npos) missingShadows = true;
         if(draw.text.find("sample age: 3 frames") != std::string::npos) gpuAge = true;
+        if(draw.text.find("local 1.25") != std::string::npos) localShadow = true;
+        if(draw.text.find("23 candidates | 16 valid maps | 4 refreshed") != std::string::npos) localMaps = true;
         if(draw.text.find("50 submissions | 125 skinned draws") != std::string::npos) actorCounts = true;
         if(draw.text.find("prepare 1.25 ms | capture 0.75 ms") != std::string::npos) actorTimes = true;
     }
-    Require(missingShadows && gpuAge, "GPU overlay fabricated missing passes or hid query latency");
+    Require(missingShadows && gpuAge && localShadow, "GPU overlay fabricated missing passes or hid local shadows/query latency");
     Require(actorCounts && actorTimes, "actor diagnostics are missing or mislabeled");
+    Require(localMaps, "local shadow residency/scheduling diagnostics are missing");
     for(std::size_t i = 1; i < draws.size(); i += 2)
     {
         const auto& draw = draws[i];

@@ -1,5 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "NativeTestWindow.h"
+#include "RenderEvidence.h"
 
 #include <algorithm>
 #include <array>
@@ -198,7 +199,6 @@ namespace
 		Require(renderer.UploadStageResources(pointResource, pointMesh), "point fixture upload failed");
 		Require(renderer.UpdateStageTextures(pointResource, 0, true), "point fixture texture upload failed");
 		Require(pointResource.BatchTextures()[0].stages[0] != 0, "point fixture has no resident texture");
-		std::filesystem::remove(texturePath);
 		const auto pointFrame = [&](bool shadows, float lightX, bool earlyFlush = false,
 			bool lateDraw = false, bool authored = true, float focusX = 0) {
 			Require(renderer.BeginFrame(64, 64, black), "point frame failed");
@@ -257,6 +257,71 @@ namespace
 		pointResource.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();
+
+		// Fixed camera/lights, moving opaque prop. More than four residents exposes
+		// a stale cached self-shadow even when light selection never changes.
+		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "moving prop renderer failed");
+		pointVertices = pointMesh.Vertices();
+		pointIndices = pointMesh.Indices();
+		pointBatches = pointMesh.Batches();
+		std::vector<unsigned int> floorIndices(pointIndices.begin(), pointIndices.begin() + 6);
+		std::vector<unsigned int> propIndices(pointIndices.begin() + 6, pointIndices.end());
+		pointBatches[0].indexCount = 6;
+		StageMesh floorMesh;
+		Require(floorMesh.SetData(pointVertices, floorIndices, pointBatches), "moving prop floor failed");
+		Require(renderer.UploadStageResources(pointResource, floorMesh), "moving prop floor upload failed");
+		ActorFrameMesh movingMesh;
+		pointVertices = pointMesh.Vertices();
+		pointBatches = floorMesh.Batches();
+		Require(movingMesh.SetData(pointVertices, propIndices, pointBatches), "moving prop mesh failed");
+		Require(renderer.UpdateDeformedResources(actor, movingMesh, 0), "moving prop upload failed");
+		FramePointLights fixedLamps{};
+		fixedLamps.count = 9;
+		for(unsigned i = 0; i < fixedLamps.count; ++i)
+			fixedLamps.lights[i] = {{80.0f + i, 120, 0, 300}, {18, 18, 18, 0}, true};
+		auto localConstants = constants;
+		for(int c = 0; c < 3; ++c) localConstants.colorAdjustment[c] = -220;
+		const float anchor[3]{};
+		const auto propFrame = [&](bool drawProp) {
+			Require(renderer.BeginFrame(64, 64, black), "moving prop frame failed");
+			POINT3D focus{};
+			renderer.SetPointShadowFocus(&focus);
+			renderer.DrawMesh(pointResource, localConstants, fixedLamps, 0, true);
+			if(drawProp) renderer.DrawMesh(actor, localConstants, fixedLamps, anchor, 0, true);
+			renderer.CompleteWorld();
+			Pixels pixels{};
+			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			Require(glGetError() == GL_NO_ERROR, "moving prop frame emitted GL error");
+			renderer.EndFrame(64, 64);
+			return pixels;
+		};
+		for(int frame = 0; frame < 8; ++frame) propFrame(true);
+		pointVertices = movingMesh.Vertices();
+		propIndices = movingMesh.Indices();
+		pointBatches = movingMesh.Batches();
+		for(auto& vertex : pointVertices) if(vertex.y > 0) vertex.y -= 3;
+		Require(movingMesh.SetData(pointVertices, propIndices, pointBatches), "moving prop deformation failed");
+		Require(renderer.UpdateDeformedResources(actor, movingMesh, 1), "moving prop reupload failed");
+		const auto moving = propFrame(true);
+		const auto movingUpdates = renderer.Diagnostics().pointShadowUpdates;
+		Require(movingUpdates == fixedLamps.count, "moving prop did not refresh all intersecting resident lamps");
+		for(int frame = 0; frame < 4; ++frame) propFrame(true);
+		const auto settled = propFrame(true);
+		Require(renderer.Diagnostics().pointShadowUpdates == kPointShadowUpdatesPerFrame,
+			"stationary prop forced more than the background refresh budget");
+		SaveRenderEvidence(std::vector<unsigned char>(moving.begin(), moving.end()), 64, 64, "prop-first-pose-frame");
+		SaveRenderEvidence(std::vector<unsigned char>(settled.begin(), settled.end()), 64, 64, "prop-settled-pose-frame");
+		Require(moving == settled, "moving prop received cached shadows from its previous pose");
+		const auto removed = propFrame(false);
+		for(int frame = 0; frame < 4; ++frame) propFrame(false);
+		Require(removed == propFrame(false), "removed prop left cached ghost shadows on the floor");
+		Require(removed != settled, "moving prop fixture did not draw the prop");
+		std::printf("Point shadow pose test: changed=%u maps, unchanged=%u maps; fixed camera, nine lamps.\n",
+			movingUpdates, renderer.Diagnostics().pointShadowUpdates);
+		actor.Shutdown();
+		pointResource.Shutdown();
+		renderer.Shutdown();
+		std::filesystem::remove(texturePath);
 	}
 }
 

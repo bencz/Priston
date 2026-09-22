@@ -62,6 +62,8 @@ namespace
 			lightDirection, nullptr, nullptr, 0, nullptr),
 			"actual actor resource did not build skinned geometry");
 		Require(resource.IsSkinned(), "fixture took the CPU-deformed actor path");
+		auto poseRevision = resource.PoseRevision();
+		Require(poseRevision != 0, "initial skinned pose has no shadow generation");
 		auto snapshot = resource.CaptureSkinnedGeometry();
 		Require(snapshot != nullptr && snapshot->vertexArray != 0 &&
 			snapshot->vertexBuffer != 0 && snapshot->indexBuffer != 0,
@@ -80,6 +82,8 @@ namespace
 			resource.SetRenderScale(pose + 1.0f);
 			Require(resource.Update(&backend, &backend, pattern, selection, position, angle,
 				lightDirection, nullptr, nullptr, 0, nullptr), "actor pose update failed");
+			Require(resource.PoseRevision() != poseRevision, "changed palette retained its shadow generation");
+			poseRevision = resource.PoseRevision();
 			Require(resource.CaptureSkinnedGeometry() == snapshot, "pose update rebuilt static geometry");
 			const auto& batch = resource.SkinnedBatches().front();
 			Require(batch.hasBounds, "changed pose lost its bounds");

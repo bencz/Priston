@@ -58,6 +58,7 @@ namespace Render
 	{
 		ActorShadowSubmission submission;
 		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime);
+		submission.poseRevision = resource.PoseRevision();
 		submission.alphaRef = alphaRef;
 		std::copy(worldAnchor, worldAnchor + 3, submission.worldAnchor);
 		if(resource.IsSkinned() && resource.PaletteData() && resource.BoneCount() > 0)

@@ -2,6 +2,7 @@
 
 #include "render/scene/SkinnedBounds.h"
 #include "render/shared/BatchTextures.h"
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -39,6 +40,9 @@ template <class Backend> class ActorResources
     {
         return skinned_;
     }
+    // Render-thread generation of the successfully uploaded/evaluated pose.
+    // Globally distinct within this backend, including resource destruction/reuse.
+    std::uint64_t PoseRevision() const { return poseRevision_; }
     std::shared_ptr<const Geometry> CaptureSkinnedGeometry() const
     {
         return skinnedGeometry_;
@@ -107,6 +111,7 @@ template <class Backend> class ActorResources
         {
             return false;
         }
+        poseRevision_ = ++nextPoseRevision_;
         return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, initializeTextures);
     }
 
@@ -171,6 +176,7 @@ template <class Backend> class ActorResources
                 {
                     return false;
                 }
+                poseRevision_ = ++nextPoseRevision_;
                 lastPattern_ = &pattern;
                 lastFrame_ = pattern.Frame;
                 lastPosition_ = position;
@@ -244,6 +250,7 @@ template <class Backend> class ActorResources
         if (!mesh_.UpdateDynamic(device, context, frameMesh_))
             return false;
 
+        poseRevision_ = ++nextPoseRevision_;
         lastPattern_ = &pattern;
         lastFrame_ = pattern.Frame;
         lastPosition_ = {0, 0, 0};
@@ -287,6 +294,7 @@ template <class Backend> class ActorResources
         if (!mesh_.UpdateDynamic(device, context, frameMesh_))
             return false;
 
+        poseRevision_ = ++nextPoseRevision_;
         lastPattern_ = &pattern;
         lastFrame_ = pattern.Frame;
         lastPosition_ = stageObject.Posi;
@@ -335,6 +343,7 @@ template <class Backend> class ActorResources
             BuildActorBoneLighting(bones_[b]->mWorld, bones_[b]->mLocal, lightDirection, &boneLighting_[b]);
         }
         skinnedBounds_.Update(paletteData_, skinnedBatches_);
+        poseRevision_ = ++nextPoseRevision_;
     }
 
     void MarkDirty()
@@ -398,6 +407,8 @@ template <class Backend> class ActorResources
     }
 
     std::shared_ptr<Geometry> skinnedGeometry_;
+    inline static std::uint64_t nextPoseRevision_ = 0;
+    std::uint64_t poseRevision_ = 0;
     TextureCache *textureOwner_ = nullptr;
     MeshType mesh_;
     ActorFrameMesh frameMesh_;
