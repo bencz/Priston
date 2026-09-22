@@ -1,5 +1,92 @@
 # Sound System
 
+## Active audio and map-music contract
+
+The current CMake build compiles `src/Sound/Dxwav.cpp` and
+`src/presentation/audio/effectsnd.cpp` through the shared game source list in
+`cmake/GameSources.cmake`, for both roles. Client startup invokes audio; source
+membership is not proof that the server opens an audio device. Both OpenGL and
+D3D11 clients use the same SDL2 mixer, independently of their graphics API.
+There are no DirectSound objects or multimedia streaming timers in this active
+implementation. The older implementation reference below is historical: its
+`src/client` paths, COM objects, MMIO streaming, line numbers and client-only
+build-membership claims do not describe the current executable. Its sound-code
+tables and asset names remain useful content references; the active contract in
+this section takes precedence for playback, lifetime and transitions.
+
+### Mixer, decoding and lifetime
+
+`InitDirectSound`, `InitDX_Wav`, `InitDX_Wav2` and `Init_BGM` retain callable game
+names but initialize the same `AudioMixer`, not separate devices. It acquires
+`SdlSubsystemLease(SDL_INIT_AUDIO)` and opens one SDL playback device requesting
+48,000 Hz, interleaved native-endian float32 stereo, 1,024 samples per callback.
+Opening failure releases the lease and returns failure. Shutdown pauses and
+locks the device, clears voices and sample buffers, closes it and releases its
+lease. It must not terminate video or another SDL subsystem owner's lease.
+
+`SoundBuffer` owns its sample bytes; no pointer into an open file survives load.
+`ReadWaveFile` normalizes the relative asset path, requires a file size between
+12 bytes and 512 MiB, reads the complete file, then
+walks RIFF/JODO WAVE chunks using explicit little-endian integers and odd-byte
+chunk padding. Every chunk must fit in the supplied file. It accepts PCM
+8/16/24/32-bit and IEEE float32, 1..8 channels, positive sample rate, and a block
+alignment at least channels times bytes per sample. Incomplete final sample
+frames are discarded. Extensible format reads the embedded subformat value.
+This parser does not infer serialized widths from native structures.
+
+The callback sums active voices and the separate BGM voice, linearly
+interpolates samples at each voice's fractional source-frame cursor and clamps
+stereo output to [-1,1]. Mono feeds both channels; multichannel input uses its
+first two channels. Nonfinite float samples become zero. One-shot voices stop
+at the end; looping voices wrap, including interpolation across the last/first
+sample boundary. BGM is decoded into memory and loops at its original sample
+rate; it is **not** currently file-streamed. Loading a large track is synchronous
+on the caller and temporarily holds both file bytes and decoded sample storage.
+
+`OpenBGM(path)` initializes audio if needed, decodes outside the device lock,
+then replaces the BGM buffer/voice under `SDL_LockAudioDevice`. Failure returns
+FALSE without replacing the previous buffer. `PlayBGM()` resets the cursor and
+starts that buffer in a loop; `StopBGM()` stops and resets the cursor;
+`Uninit_BGM()` clears only BGM. The mixer gain persists across `OpenBGM` and
+`PlayBGM`. `SetVolumeBGM(v)` clamps v to 0..400 and applies
+`gain = pow(10, (v - 400) / 200)`; zero is -40 dB, not digital silence.
+Normal game music uses v=360 (-4 dB). State changes use the device lock to
+exclude the SDL callback. Game-level music requests and updates are owned by
+the gameplay thread; these APIs do not establish arbitrary concurrent control
+or a render-thread audio owner.
+
+### Map transitions and failure behavior
+
+`WinMain.cpp` starts the initial field track using `PlayBGM_Direct`.
+`playmain.cpp` periodically requests the current field's nonzero
+`sFIELD::BackMusicCode` using `ChangeBGM`; `BGM_Main` runs from the gameplay
+update and also drains the existing SoD voice queue. It is not tied to unlimited
+presentation FPS. Track codes index `szMusicFile` (0..11); -1 means stop. Other
+negative codes, the null sentinel at 12, and larger indices are rejected before
+access. Neither these runtime changes nor mixer operation modify assets.
+
+`ChangeBGM` starts a 3,600 ms fade unless the requested track is already playing.
+While a fade is pending, a newer destination replaces only the pending track,
+not its deadline. Volume is `360 - floor(elapsedMilliseconds / 10)` until the
+deadline. A separate active flag allows a fade at timestamp zero; unsigned
+32-bit subtraction handles millisecond wrap for this short interval.
+At completion the destination is loaded, gain is restored to **360 before
+playback**, then the playing index is published. For -1 it stops instead.
+Direct playback cancels an outstanding fade and follows the same load/gain/play
+sequence. A failed load stops the previous track, records no playing track and
+returns failure for a direct request. Periodic requests may retry the same
+destination through another fade; a failed filename is never marked playing.
+Disabling `smConfig.BGM_Mode` cancels pending playback and stops music at the
+next update. Re-enabling allows subsequent map requests to resume it.
+
+The `bgm-transitions` opt-in gameplay test uses the actual transition functions,
+asset decoder and SDL dummy audio device. It checks published track/volume
+state, repeated transitions, retargeting, invalid indices, missing-file recovery,
+clock zero/wrap and disabling during a fade. It does not measure audible output
+quality, OS device latency or playback under real device loss.
+
+## Historical implementation and content reference
+
 ## Purpose
 
 The sound system provides all audio output for the Priston Tale Classic client: background music (BGM), 3D-attenuated character/monster effect sounds, weapon swing sounds, footsteps, ambient environment loops, skill sounds, UI interaction sounds, and voice-over "talk" sounds. It is a **client-only subsystem** — no server code references any sound API. The entire system is built on top of DirectSound (dsound.h) and Windows Multimedia I/O (mmsystem.h), with no third-party audio middleware. The codebase contains no `#ifdef` guards separating client and server for sound; server compilation simply never includes these translation units.

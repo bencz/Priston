@@ -1592,81 +1592,100 @@ char *szMusicFile[] = {
 	OpenBGM("wav\\Field - Desert - Pilgrim.wav");
 	PlayBGM();
 */
-int	NextMusicNum;
-DWORD	dwFadeStartTime =0;
-int LastMusicVolume;
-int	PlayingBgmNum =-1;
+int NextMusicNum = -1;
+DWORD dwFadeStartTime = 0;
+int LastMusicVolume = 360;
+int PlayingBgmNum = -1;
 
-
-//음악 연주
-int PlayBGM_Direct( int MusicNum )
+namespace
 {
+constexpr int BgmPlaybackVolume = 360;
+constexpr DWORD BgmFadeMilliseconds = 3600;
+bool bgmFading = false;
 
-	if ( smConfig.BGM_Mode && MusicNum>=0 ) {
-		OpenBGM( szMusicFile[MusicNum] );
-		PlayBGM();
-		dwFadeStartTime = 0;
-		PlayingBgmNum = MusicNum;
-		NextMusicNum = MusicNum;
-		SetVolumeBGM( 360 );
-		LastMusicVolume = 360;
-	}
-	return TRUE;
+bool ValidMusicNumber(int number)
+{
+	return number == -1 || (number >= 0 &&
+		number < static_cast<int>(sizeof(szMusicFile) / sizeof(szMusicFile[0])) - 1);
 }
 
-
-//배경 음악 변경
-int ChangeBGM( int MusicNum )
+bool StartMusic(int number)
 {
-	if ( smConfig.BGM_Mode ) {
-		if ( !dwFadeStartTime ) {
-			if ( NextMusicNum==MusicNum ) return FALSE;
-			NextMusicNum = MusicNum;
-			dwFadeStartTime = dwPlayTime;
-			//페이드후 연주
-		}
-		else {
-			NextMusicNum = MusicNum;
-		}
+	if (number < 0)
+	{
+		StopBGM();
+		PlayingBgmNum = -1;
+		return true;
 	}
 
+	// Opening a file does not reset the SDL mixer's persistent gain. Restore it
+	// before starting so the first callback of the new track is also audible.
+	if (!OpenBGM(szMusicFile[number]))
+	{
+		StopBGM();
+		PlayingBgmNum = -1;
+		return false;
+	}
+	SetVolumeBGM(BgmPlaybackVolume);
+	LastMusicVolume = BgmPlaybackVolume;
+	PlayBGM();
+	PlayingBgmNum = number;
+	return true;
+}
+}
+
+int PlayBGM_Direct(int MusicNum)
+{
+	if (!smConfig.BGM_Mode || !ValidMusicNumber(MusicNum)) return FALSE;
+	bgmFading = false;
+	dwFadeStartTime = 0;
+	NextMusicNum = MusicNum;
+	return StartMusic(MusicNum) ? TRUE : FALSE;
+}
+
+int ChangeBGM(int MusicNum)
+{
+	if (!smConfig.BGM_Mode || !ValidMusicNumber(MusicNum)) return FALSE;
+	if (!bgmFading)
+	{
+		if (PlayingBgmNum == MusicNum) return FALSE;
+		dwFadeStartTime = dwPlayTime;
+		bgmFading = true;
+	}
+	// A newer destination replaces the pending track without restarting its fade.
+	NextMusicNum = MusicNum;
 	return TRUE;
 }
 
 int BGM_Main()
 {
-	int vol;
-
-	if ( dwFadeStartTime ) { 
-		vol = (dwPlayTime-dwFadeStartTime)/10;
-		vol = 360-vol;
-
-		if ( vol<=0 ) {
-			if ( NextMusicNum>=0 ) {
-				OpenBGM( szMusicFile[NextMusicNum] );
-				PlayBGM();
-			}
-			else {
-				StopBGM();
-			}
-
-			dwFadeStartTime = 0;
-			PlayingBgmNum = NextMusicNum;
-		}
-		else {
-			if ( LastMusicVolume!=vol ) {
-				SetVolumeBGM( vol );
-			}
-		}
-
-		LastMusicVolume = vol;
+	if (!smConfig.BGM_Mode)
+	{
+		if (PlayingBgmNum >= 0 || bgmFading) StopBGM();
+		bgmFading = false;
+		dwFadeStartTime = 0;
+		PlayingBgmNum = NextMusicNum = -1;
 	}
-
+	else if (bgmFading)
+	{
+		// Unsigned elapsed time also handles the 32-bit millisecond clock wrap.
+		const DWORD elapsed = dwPlayTime - dwFadeStartTime;
+		if (elapsed >= BgmFadeMilliseconds)
+		{
+			bgmFading = false;
+			dwFadeStartTime = 0;
+			StartMusic(NextMusicNum);
+		}
+		else
+		{
+			const int volume = BgmPlaybackVolume - static_cast<int>(elapsed / 10);
+			if (LastMusicVolume != volume) SetVolumeBGM(volume);
+			LastMusicVolume = volume;
+		}
+	}
 	esContSound();
-
 	return TRUE;
 }
-
 int GetDistVolume( int dx, int dy, int dz )
 {
 	int vol;
