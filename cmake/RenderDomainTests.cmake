@@ -9,6 +9,28 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME fixed-matrix COMMAND PristonFixedMatrixTests)
 
+# These math-only hosts need neither game assets nor a render backend. Compile
+# the same production source with and without the optional SIMD path.
+foreach(variant IN ITEMS Native Scalar CpuFallback)
+    add_executable(PristonEffectMatrix${variant}Tests
+        "${PROJECT_SOURCE_DIR}/tests/EffectMatrixTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/EffectMatrixReference.cpp"
+        "${PROJECT_SOURCE_DIR}/src/presentation/effects/math/MATRIX4.CPP")
+    target_include_directories(PristonEffectMatrix${variant}Tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_compile_features(PristonEffectMatrix${variant}Tests PRIVATE cxx_std_17)
+endforeach()
+target_link_libraries(PristonEffectMatrixNativeTests PRIVATE PristonEngineCore)
+# Compile SIMD normally, but replace only CPU detection in this isolated host.
+# This verifies the runtime fallback independently of the build-time OFF path.
+target_sources(PristonEffectMatrixCpuFallbackTests PRIVATE
+    "${PROJECT_SOURCE_DIR}/tests/EffectMatrixCpuFeaturesStub.cpp")
+target_compile_definitions(PristonEffectMatrixCpuFallbackTests PRIVATE
+    PRISTON_TEST_CPU_FALLBACK=1
+    $<$<BOOL:${PRISTON_ENABLE_X86_SIMD}>:PRISTON_ENABLE_X86_SIMD=1>)
+add_test(NAME effect-matrix COMMAND PristonEffectMatrixNativeTests)
+add_test(NAME effect-matrix-scalar COMMAND PristonEffectMatrixScalarTests)
+add_test(NAME effect-matrix-cpu-fallback COMMAND PristonEffectMatrixCpuFallbackTests)
+
 add_executable(PristonSharedRenderResourcesTests "${PROJECT_SOURCE_DIR}/tests/SharedRenderResourcesTests.cpp")
 target_link_libraries(PristonSharedRenderResourcesTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)

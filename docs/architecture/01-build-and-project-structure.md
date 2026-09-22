@@ -149,6 +149,16 @@ defines assembly order, capacity failure and repeated-call behavior.
 
 ### Dependency discovery and platform differences
 
+`cmake/RenderDomainTests.cmake` also registers three asset-free effect-matrix
+hosts: `effect-matrix` links the real CPU detector, `effect-matrix-scalar`
+compiles the production matrix source without the optional SIMD definition,
+and `effect-matrix-cpu-fallback` keeps the configured SIMD kernel but links a
+test-only detector reporting no SSE. The latter verifies cached runtime
+selection independently of compile-time exclusion. They compare arithmetic
+and alias behavior against an independent scalar reference; `--benchmark` runs
+a local matrix microbenchmark without asserting a timing threshold. These hosts
+do not start the client/server or require a render context.
+
 | Dependency | Discovery / use |
 | --- | --- |
 | Threads | CMake Threads::Threads for executables and database queue |

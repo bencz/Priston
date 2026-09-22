@@ -788,6 +788,56 @@ validate bone attachments or prove attack/cast synchronization.
 
 ## Layer 4 — NewEffect Lua-Scripted Groups
 
+### Effect matrix multiplication and CPU selection
+
+`src/presentation/effects/math/MATRIX4.H` defines the effect-local `matrix4`;
+`MATRIX4.CPP` implements its matrix products. This is a separate type from
+`smFMATRIX`, not an interchangeable object accessed through a cast. Its storage
+is 16 contiguous `float` values (64 bytes), row-major, exposed as `m[4][4]` and
+`_11` through `_44`. Its alignment is the natural alignment of `float`, not
+16 bytes. The default constructor leaves the elements uninitialized; callers
+must initialize every element read by an operation.
+
+`operator*(a, b)` returns the full 4×4 product `a * b`, including the fourth
+column. Each element sums four products in the order `((p0 + p1) + p2) + p3`.
+The SIMD kernel computes the four columns of a result row in parallel with
+separate SSE multiply/add instructions, preserving that order rather than
+using a pairwise reduction or fused multiply-add. The normal build's
+floating-point rules must be retained; reassociation/fast-math is not part of
+this contract. The pairwise `smFMatrixMult` SIMD kernel is therefore not a
+drop-in replacement. Unaligned loads/stores access exactly four floats per row;
+there is no padding requirement, heap allocation, or matrix-format change.
+
+Runtime selection belongs to `Priston::GetCpuFeatures()` in
+`src/core/CpuFeatures.cpp`. On the first non-aliased product, the local selector
+queries `CpuFeatureSet::sse` and caches either the SSE or scalar function in a
+thread-safe function-local static. Later products use that function without
+repeating the CPU query. Architecture/compiler guards only determine whether
+the SSE intrinsics can be compiled; they do not substitute for that runtime
+capability check. With `PRISTON_ENABLE_X86_SIMD=OFF`, or on a non-x64 target,
+this implementation compiles only the scalar kernel. It does not require
+AVX/FMA, choose instructions based on vendor, or change global CPU detection.
+The math has no mutable shared scratch storage; callers remain responsible for
+synchronizing concurrent access to their input/output matrices.
+
+`MatMult(a, b, result)` uses the same selected kernel when the destination is
+distinct from both inputs. A destination equal to either input retains the
+scalar column-first write order, including reads of already-overwritten values.
+That behavior is **not a mathematically correct general in-place product**.
+Callers needing one must use `a = a * b` or a separate temporary. A null
+destination is invalid; this API has no error return or argument validation.
+
+`HoEffectBoundingSphere::GetPos` and `HoEffectBoundingDoughnut::GetPos` in
+`presentation/effects/controllers/HoEffectController.h` compose translation
+and rotation matrices with `operator*`, then read `GetLoc`. The row-vector
+convention stores translation in `_41/_42/_43`; translating then multiplying
+by a rotation rotates that translation. `HoEffectParticleController` invokes
+these bounding-volume methods when creating particles. Rotation angles remain
+radians, and rotation, look-at, inverse, vector multiplication, random sampling
+and emitter timing retain their own implementations. The matrix source is
+compiled into both game roles through `cmake/GameSources.cmake`; that membership
+does not imply the server runs the visual particle controllers.
+
 ### Lua Script Format
 
 Scripts live in `bin/Client/Effect/NewEffect/*.lua`. They use C++ callbacks registered by `PiScript::RegisterFunction()` in `src/client/HoBaram/NewEffect/Script/PiScript.cpp:38`. Typical structure:
