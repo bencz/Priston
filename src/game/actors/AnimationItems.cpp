@@ -15,28 +15,35 @@ namespace Priston::Game
 namespace
 {
 static_assert(MAX_ITEM < UnavailableMotionItem, "Motion sentinels must remain outside the item catalogue");
-// The supplied player assets index weapons in three family-ordered blocks.
-// Counts describe that asset layout, NOT positions in the live item catalogue.
-// Resolve each ordinal through the shared catalogue; do not copy sItem here.
+// Verified regular weapons occupy two family-ordered blocks in these assets.
+// Some families have additional, unidentified references after their regular
+// items. Neither those slots nor the later block continue the content ordinals:
+// e.g. 240 and 275 select one-hand sword/wand clips, NOT WS235/WM133.
+// Keep unknown references unavailable so the existing family/handedness motion
+// selection can handle newer weapons without manufacturing exact matches.
 struct WeaponFamily
 {
     const char* category;
-    unsigned counts[3];
+    unsigned counts[2];
+    unsigned unresolvedTail;
 };
 constexpr WeaponFamily families[] = {
-    {"WA1", {15, 16, 6}},
-    {"WC1", {15, 15, 6}},
-    {"WH1", {16, 16, 6}},
-    {"WM1", {16, 16, 9}},
-    {"WP1", {16, 16, 6}},
-    {"WS1", {17, 16, 6}},
-    {"WS2", {18, 18, 6}},
-    {"WT1", {16, 15, 6}},
+    {"WA1", {15, 16}, 0},
+    {"WC1", {15, 15}, 0},
+    {"WH1", {16, 16}, 0},
+    {"WM1", {16, 16}, 0},
+    {"WP1", {16, 15}, 1},
+    {"WS1", {17, 15}, 1},
+    {"WS2", {18, 16}, 2},
+    {"WT1", {16, 15}, 0},
 };
 constexpr std::size_t ImportedWeaponCount = [] {
     std::size_t count = 0;
     for (const auto& family : families)
+    {
         for (const auto block : family.counts) count += block;
+        count += family.unresolvedTail;
+    }
     return count;
 }();
 
@@ -86,8 +93,9 @@ const std::array<std::uint16_t, ImportedWeaponCount>& WeaponIndices()
 {
     static const auto indices = [] {
         std::array<std::uint16_t, ImportedWeaponCount> result{};
+        result.fill(UnavailableMotionItem);
         std::size_t index = 0;
-        for (unsigned block = 0; block < 3; ++block)
+        for (unsigned block = 0; block < 2; ++block)
             for (const auto& family : families)
             {
                 unsigned ordinal = 1;
@@ -103,6 +111,7 @@ const std::array<std::uint16_t, ImportedWeaponCount>& WeaponIndices()
                     result[index++] = runtimeIndex < 0 ? UnavailableMotionItem :
                         static_cast<std::uint16_t>(runtimeIndex);
                 }
+                if (block == 1) index += family.unresolvedTail;
             }
         return result;
     }();
@@ -140,17 +149,36 @@ bool BindAnimationItems(const char* path, std::size_t fileSize, smMODELINFO& mod
 
 std::uint32_t AnimationWeaponCode(std::uint32_t equippedCode)
 {
+    if (!equippedCode) return equippedCode;
     const int index = GetSinItemNumFromCode(equippedCode);
     if (index < 0) return equippedCode;
-    const auto& item = sItem[index];
-    const int modelIndex = FindItemByCategory(item.DorpItem);
+    const sITEM* item = &sItem[index];
+    const int modelIndex = FindItemByCategory(item->DorpItem);
     if (modelIndex >= 0)
     {
         const auto& model = sItem[modelIndex];
         if ((model.CODE & sinITEM_MASK2) == (equippedCode & sinITEM_MASK2) &&
-            model.Class == item.Class && model.WeaponClass == item.WeaponClass)
-            return model.CODE;
+            model.Class == item->Class && model.WeaponClass == item->WeaponClass)
+            item = &model;
     }
-    return equippedCode;
+
+    // New tiers absent from the authored regular-weapon ranges inherit the
+    // preceding compatible tier's animation identity only. Do not randomly
+    // include older special attack subtypes (e.g. WC105/WC108), or infer a
+    // reference by extending the asset's item order. CODE ordering within a
+    // family is independent of the current sItem[] assembly order and gaps.
+    std::uint32_t precedingCode = 0;
+    for (const auto reference : WeaponIndices())
+    {
+        if (reference >= MAX_ITEM) continue;
+        const auto& candidate = sItem[reference];
+        if (candidate.CODE == item->CODE) return item->CODE;
+        if (candidate.CODE > precedingCode && candidate.CODE < item->CODE &&
+            (candidate.CODE & sinITEM_MASK2) == (item->CODE & sinITEM_MASK2) &&
+            candidate.Class == item->Class && candidate.WeaponClass == item->WeaponClass &&
+            candidate.SetModelPosi == item->SetModelPosi)
+            precedingCode = candidate.CODE;
+    }
+    return precedingCode ? precedingCode : item->CODE;
 }
 }

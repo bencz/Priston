@@ -257,9 +257,15 @@ slots. `cINVENTORY::SetTwoHandItem` creates the left-hand inventory placeholder
 and normalizes an item dropped into equipment position 2 to position 1 without
 changing its model attachment. See
 [inventory equipment](inventory-and-equipment.md) for slot/placeholder behavior.
-The existing animation binding resolves imported weapon categories to current
-catalogue indices, and fallback selection is restricted to the same family,
-handedness and attack mode; new registrations do not require asset conversion.
+The animation binding resolves only verified imported weapon references to
+current catalogue indices. Unidentified references are not assigned newly
+registered items by extending content ordinals. A new tier outside the verified
+ranges uses the preceding bound CODE with the same family, handedness, attack
+mode and attachment for animation only; exact authored subtypes and temporary
+model aliases remain distinct. Subsequent fallback selection is restricted to
+the same family, handedness and attack mode. New registrations do not require
+asset conversion or a different equipped model. See the
+[weapon binding contract](../data/inx-and-model-index-format.md#player-weapon-reference-binding).
 
 English display names are provided through the existing `*E_NAME` keyword,
 normally in the chained `name/*.zhoon` file; there is no name override table in

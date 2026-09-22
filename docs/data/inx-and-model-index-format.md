@@ -260,36 +260,58 @@ enough. An unrecognized player layout returns false without changing the model;
 `smModelDecode` returns failure rather than writing a replacement cache. Other
 basenames are left untouched.
 
-The accepted supplied layouts enumerate three weapon blocks. Within each block,
-families occur in the order below; each family's content ordinal continues from
-its previous block:
+The supported regular-weapon ranges occupy two family-ordered blocks. Content
+ordinals continue from the first block into the regular prefix of the second.
+Some second-block families have unidentified trailing references; these consume
+asset indices but do **not** advance the regular content ordinal:
 
-| Content prefix | First block count | Second block count | Third block count |
-| --- | ---: | ---: | ---: |
-| WA1 | 15 | 16 | 6 |
-| WC1 | 15 | 15 | 6 |
-| WH1 | 16 | 16 | 6 |
-| WM1 | 16 | 16 | 9 |
-| WP1 | 16 | 16 | 6 |
-| WS1 | 17 | 16 | 6 |
-| WS2 | 18 | 18 | 6 |
-| WT1 | 16 | 15 | 6 |
+| Content prefix | First-block references | Second-block regular references | Unidentified tail | Last bound content |
+| --- | --- | --- | --- | --- |
+| WA1 | 0–14 | 129–144 | None | WA131 |
+| WC1 | 15–29 | 145–159 | None | WC130 |
+| WH1 | 30–45 | 160–175 | None | WH132 |
+| WM1 | 46–61 | 176–191 | None | WM132 |
+| WP1 | 62–77 | 192–206 | 207 | WP131 |
+| WS1 | 78–94 | 208–222 | 223 | WS132 |
+| WS2 | 95–112 | 224–239 | 240–241 | WS234 |
+| WT1 | 113–128 | 242–256 | None | WT131 |
+
+The later references (257 onward) are also unidentified. They must not be
+assigned subsequent regular item names by arithmetic. In the supplied filters,
+240 occurs with one-hand swords and 275 with one-hand wands; they cannot identify
+the two-hand WS235 and WM133. A valid filter signature proves the asset layout
+is recognized, not that every reference has a known item identity.
 
 The resulting content names are resolved by scanning `sItem[].LastCategory`
 case-insensitively, not by recreating the item catalogue or assuming contiguous
 numeric `sinNN` values. Numeric weapon identities use `GetSinItemNumFromCode`.
 For example, reference 17 resolves `WC103`; reference 185 resolves `WM126`,
 whose numeric identity uses `sin26`, not the arithmetic value `26 << 8`.
-The 308-entry runtime lookup occupies 616 bytes, is generated once from the
-static shared catalogue and is reused by subsequent model loads.
+The 257-entry runtime lookup occupies 514 bytes, including the four unavailable
+tail slots. It is generated once from the static shared catalogue and reused by
+subsequent model loads. Do not populate it from uninitialized catalogue storage.
 
-Missing content and references outside these blocks become
+Unidentified tails, missing content and references outside these blocks become
 `UnavailableMotionItem` (65534), an out-of-catalogue nonmatch. They do not become
 unarmed, index zero, or a zero-length unrestricted filter. `UnarmedMotionItem`
 (65535) is preserved. Importing `M6`/`M7`/`M8` does not register their additional
 classes, skills or weapons as playable content. Supporting a different supplied
 filter layout requires verifying its references before extending the binding;
 do not merely accept a new signature with an assumed item order.
+
+`AnimationWeaponCode` resolves presentation identity before motion selection.
+It first applies a registered `DorpItem` model alias only when family, `Class`
+and `WeaponClass` agree. If that identity is bound above, it remains unchanged.
+Otherwise it selects the greatest lower CODE among bound weapons with identical
+family, `Class`, `WeaponClass` and `SetModelPosi`. This selects the preceding
+compatible authored tier, independently of `sItem[]` position and without assuming
+contiguous `sinNN` values. With no such tier, the resolved CODE is returned
+unchanged for the existing selector to handle. For example, WM133 uses WM132's
+animation identity; it still equips WM133's model and occupies two hand slots.
+WC131 uses WC130's normal claw clips, not the distinct WC105/WC108 attack subtype.
+Exact authored subtypes and temporary model aliases retain their own selection.
+This substitution does not change equipped/network CODEs, stats, models, INX
+files, frame/event metadata or motion filter counts.
 
 ### Cache writer and linked-load behavior
 

@@ -20,6 +20,43 @@ namespace
 {
 void Require(bool ok, const char* message) { if (!ok) throw std::runtime_error(message); }
 struct SkillCase { int catalog; int job; unsigned imported; unsigned play; };
+// Independent INX anchors from the original weapon block, not identities
+// produced by BindAnimationItems. New entries must not validate themselves
+// merely by appearing in an incorrectly rebound filter.
+unsigned AuthoredWeaponReference(DWORD family)
+{
+    switch (family)
+    {
+    case sinWA1: return 4;   // WA105: two-hand axe
+    case sinWC1: return 17;  // WC103: claw
+    case sinWH1: return 35;  // WH106: two-hand hammer
+    case sinWM1: return 49;  // WM104: two-hand staff
+    case sinWP1: return 65;  // WP104: two-hand polearm
+    case sinWS1: return 78;  // WS101: bow, not crossbow
+    case sinWS2: return 99;  // WS205: two-hand sword
+    case sinWT1: return 113; // WT101: javelin
+    default: throw std::runtime_error("Missing authored weapon control");
+    }
+}
+
+bool SharesAuthoredClip(const smMODELINFO& raw, const smMODELINFO& decoded,
+    const smMOTIONINFO& selected, unsigned reference)
+{
+    for (unsigned i = 0; i < raw.MotionCount; ++i)
+    {
+        const auto& filter = raw.MotionInfo[i];
+        const auto& clip = decoded.MotionInfo[i];
+        // A long equipment list can occupy multiple records for the same clip.
+        if (clip.State == selected.State && clip.MotionFrame == selected.MotionFrame &&
+            clip.StartFrame == selected.StartFrame && clip.EndFrame == selected.EndFrame &&
+            filter.ItemCodeCount > 0 && filter.ItemCodeCount <= MOTION_TOOL_MAX &&
+            std::find(filter.ItemCodeList, filter.ItemCodeList + filter.ItemCodeCount, reference) !=
+                filter.ItemCodeList + filter.ItemCodeCount)
+            return true;
+    }
+    return false;
+}
+
 // Exercise the actual model decoder and animation selector for every supported
 // class, including the shared body and all three Divine Piercing variants.
 const SkillCase cases[] = {
@@ -50,11 +87,27 @@ const SkillCase cases[] = {
 int RunAnimationSkillTests()
 {
     using namespace Priston::Game;
+    Require(AnimationWeaponCode(0) == 0, "Unarmed animation identity changed");
+    const DWORD newTiers[][2] = {
+        {sinWA1 | sin32, sinWA1 | sin31}, {sinWC1 | sin31, sinWC1 | sin30},
+        {sinWH1 | sin33, sinWH1 | sin32}, {sinWM1 | sin33, sinWM1 | sin32},
+        {sinWP1 | sin32, sinWP1 | sin31}, {sinWS1 | sin33, sinWS1 | sin32},
+        {sinWS2 | sin35, sinWS2 | sin34}, {sinWT1 | sin32, sinWT1 | sin31},
+    };
+    for (const auto& tier : newTiers)
+        Require(AnimationWeaponCode(tier[0]) == tier[1],
+            "New tier did not retain its preceding compatible animation identity");
+    for (DWORD code : {sinWC1 | sin05, sinWC1 | sin08, sinWM1 | sin26})
+        Require(AnimationWeaponCode(code) == code, "Authored weapon subtype changed");
+    Require(AnimationWeaponCode(sinWM1 | sin51) == (sinWM1 | sin20) &&
+        AnimationWeaponCode(sinWM1 | sin52) == (sinWM1 | sin22) &&
+        AnimationWeaponCode(sinWM1 | sin53) == (sinWM1 | sin23), "Timed weapon model aliases changed");
     auto actor = std::make_unique<smCHAR>();
     actor->OnStageField = -1;
     GameMode = 0;
     unsigned selected = 0;
     unsigned normalAttacks = 0;
+    unsigned equipmentPoses = 0;
     for (int catalog = 1; catalog <= 8; ++catalog)
     {
         char path[64];
@@ -78,10 +131,17 @@ int RunAnimationSkillTests()
                     before.ItemCodeCount == after.ItemCodeCount && before.MapPosition == after.MapPosition &&
                     std::equal(std::begin(bound->MotionInfo[i].ItemCodeList), std::end(bound->MotionInfo[i].ItemCodeList), std::begin(after.ItemCodeList)), "Decoder did not publish bound animation eligibility");
             for (int j = 0; j < after.ItemCodeCount; ++j)
+            {
                 Require(after.ItemCodeList[j] == UnarmedMotionItem ||
                     after.ItemCodeList[j] == UnavailableMotionItem ||
                     (after.ItemCodeList[j] < MAX_ITEM && sItem[after.ItemCodeList[j]].CODE),
                     "Weapon reference escaped the runtime catalogue");
+                const unsigned reference = before.ItemCodeList[j];
+                if (reference == 207 || reference == 223 || reference == 240 || reference == 241 ||
+                    (reference >= 257 && reference != UnarmedMotionItem))
+                    Require(after.ItemCodeList[j] == UnavailableMotionItem,
+                        "Unidentified asset reference was assigned a regular item identity");
+            }
             if (catalog <= 7)
                 for (auto index : after.SkillCodeList)
                     Require(index < SkillDataCodeCount, "Imported skill escaped the runtime table");
@@ -143,6 +203,8 @@ int RunAnimationSkillTests()
                 {145, "WC116"}, {153, "WC124"}, {160, "WH117"}, {169, "WH126"},
                 {176, "WM117"}, {185, "WM126"}, {208, "WS118"}, {224, "WS219"},
                 {233, "WS228"}, {242, "WT117"},
+                {144, "WA131"}, {159, "WC130"}, {175, "WH132"}, {191, "WM132"},
+                {206, "WP131"}, {222, "WS132"}, {239, "WS234"}, {256, "WT131"},
             };
             for (const auto& reference : references)
             {
@@ -194,6 +256,35 @@ int RunAnimationSkillTests()
                 ++normalAttacks;
             }
         }
+        if (catalog == 5)
+        {
+            actor->smCharInfo.JOB_CODE = JOBCODE_PRIESTESS;
+            actor->dwActionItemCode = sinWM1 | sin33;
+            // WM133 must use the same authored two-hand clips as WM104.
+            // In particular, raw reference 275 belongs to a one-hand group.
+            for (DWORD state : {CHRMOTION_STATE_STAND, CHRMOTION_STATE_WALK,
+                CHRMOTION_STATE_RUN, CHRMOTION_STATE_ATTACK})
+            {
+                actor->AttackSkil = 0;
+                Require(actor->SetMotionFromCode(state) > 0, "WM133 has no equipment motion");
+                Require(SharesAuthoredClip(*raw, *model, *actor->MotionInfo, 49),
+                    "WM133 selected a one-hand clip instead of the authored staff clip");
+            }
+        }
+        if (catalog == 3 || catalog == 5)
+        {
+            actor->smCharInfo.JOB_CODE = catalog == 3 ? JOBCODE_MAGICIAN : JOBCODE_PRIESTESS;
+            for (DWORD code : {sinWM1 | sin26, sinWM1 | sin51, sinWM1 | sin52})
+                for (DWORD state : {CHRMOTION_STATE_STAND, CHRMOTION_STATE_WALK,
+                    CHRMOTION_STATE_RUN, CHRMOTION_STATE_ATTACK})
+                {
+                    actor->dwActionItemCode = code;
+                    actor->AttackSkil = 0;
+                    Require(actor->SetMotionFromCode(state) > 0, "One-hand wand lost its motion");
+                    Require(SharesAuthoredClip(*raw, *model, *actor->MotionInfo, 46),
+                        "One-hand wand selected a staff clip");
+                }
+        }
         // Exercise every added weapon in its class's shipped animation table.
         // Identity is exact when supplied by the INX; the existing selection
         // path may otherwise use only same-family/handedness/attack-mode filters.
@@ -229,8 +320,27 @@ int RunAnimationSkillTests()
                             std::cerr << addition.category << " job=" << weapon.job
                                 << " motion=" << actor->action << '\n';
                         Require(compatible, "New weapon selected another family's or handedness's attack");
+                        const bool authored = SharesAuthoredClip(*raw, *model, motion, AuthoredWeaponReference(family));
+                        if (!authored)
+                            std::cerr << addition.category << " job=" << weapon.job
+                                << " attack motion=" << actor->action << '\n';
+                        Require(authored,
+                            "New weapon attack differs from the independently authored weapon clip");
                         ++normalAttacks;
                     }
+                    for (DWORD state : {CHRMOTION_STATE_STAND, CHRMOTION_STATE_WALK, CHRMOTION_STATE_RUN})
+                        for (int repeat = 0; repeat < 16; ++repeat)
+                        {
+                            actor->AttackSkil = 0;
+                            Require(actor->SetMotionFromCode(state) > 0, "New weapon has no equipment pose");
+                            const bool authored = SharesAuthoredClip(*raw, *model, *actor->MotionInfo,
+                                AuthoredWeaponReference(family));
+                            if (!authored)
+                                std::cerr << addition.category << " job=" << weapon.job
+                                    << " state=" << state << " motion=" << actor->action << '\n';
+                            Require(authored, "New weapon pose differs from the independently authored weapon clip");
+                            ++equipmentPoses;
+                        }
                 }
             }
         };
@@ -315,7 +425,7 @@ int RunAnimationSkillTests()
     Require(NormalizeImportedAnimationSkills("CHAR\\tmABCD\\M1BIP.INX", Priston::ModelIndex::LegacyFileSize104, *legacy), "Known imported catalog was not recognized");
     Require(legacy->MotionInfo[1].SkillCodeList[0] == 11 && legacy->MotionInfo[1].SkillCodeList[1] == 14 &&
             legacy->MotionInfo[1].SkillCodeList[2] == 0, "Unsupported entries hid a supported skill");
-    std::cout << normalAttacks << " equipped normal attacks and " << selected
+    std::cout << normalAttacks << " equipped normal attacks, " << equipmentPoses << " equipment poses and " << selected
         << " skill selections across eight supported classes passed; eight weapon catalogs bounded.\n";
     return 0;
 }

@@ -388,8 +388,13 @@ Selection in `src/game/actors/ActorAnimation.cpp`:
 3. Resolve the equipped weapon's animation identity. An item whose `DorpItem`
    names another registered item may use that model's CODE only when family,
    handedness (`Class`) and `WeaponClass` agree. This covers temporary weapon
-   variants without choosing a different attack subtype. Equipped/network item
-   identity is not changed. Village presentation uses unarmed instead.
+   variants without choosing a different attack subtype. An identity outside
+   the verified regular INX ranges uses the highest bound CODE below it with the
+   same family, `Class`, `WeaponClass` and `SetModelPosi`; if none exists it stays
+   unchanged. New tiers therefore inherit the preceding compatible tier's
+   clips rather than manufacturing an exact INX reference or mixing older
+   special attack subtypes. Equipped/network identity, model and stats are not
+   changed. Village presentation uses unarmed instead.
 4. Accept unrestricted (`ItemCodeCount == 0`) candidates or exact matches between
    the resolved CODE and `sItem[ItemCodeList[n]].CODE`, after checking index bounds.
    For unarmed, only 65535 is the sentinel; 16-bit index 255 is an ordinary index.

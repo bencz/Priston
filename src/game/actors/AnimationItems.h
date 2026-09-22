@@ -17,5 +17,8 @@ inline constexpr std::uint16_t UnavailableMotionItem = 0xfffe;
 bool BindAnimationItems(const char* path, std::size_t fileSize, smMODELINFO& model);
 
 // Equipment that shares a weapon model also shares its authored animation.
+// Tiers without a verified asset reference use the preceding authored tier of
+// the same family, handedness, attack mode and model attachment. Equipment
+// identity/model/stats are never changed. If no compatible tier exists, keep CODE.
 std::uint32_t AnimationWeaponCode(std::uint32_t equippedCode);
 }
