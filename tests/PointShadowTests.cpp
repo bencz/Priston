@@ -43,9 +43,9 @@ void Run()
         const float visible = step / 100.0f;
         const auto glow = ResolveLampGlow(visible, NightLampIntensity(144));
         Require(std::fabs(glow.haloAmplitude * glow.haloAmplitude - 0.18f * 0.9f * visible) < 1e-6f &&
-            std::fabs(glow.coreAmplitude * glow.coreAmplitude - 0.10f * 0.9f * visible) < 1e-6f,
+            std::fabs(glow.coreAmplitude * glow.coreAmplitude - 0.60f * 0.9f * visible) < 1e-6f,
             "ADDCOLOR squared the lamp visibility/twilight fade");
-        Require(glow.haloAmplitude * glow.haloAmplitude + glow.coreAmplitude * glow.coreAmplitude < 0.253f,
+        Require(glow.haloAmplitude * glow.haloAmplitude + glow.coreAmplitude * glow.coreAmplitude < 0.703f,
             "Lamp glow exceeded its additive brightness budget");
     }
     Require(ResolveLampGlow(-1, 2).haloAmplitude == 0 &&

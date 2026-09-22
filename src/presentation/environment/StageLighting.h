@@ -34,7 +34,9 @@ inline LampGlow ResolveLampGlow(float visibility, float intensity)
 {
     if(!std::isfinite(visibility) || !std::isfinite(intensity)) return {};
     const float energy = std::clamp(visibility, 0.0f, 1.0f) * std::clamp(intensity, 0.0f, 1.0f);
-    return {std::sqrt(0.18f * energy), std::sqrt(0.10f * energy)};
+    // Keep a legible emitter distinct from its weak peripheral halo. The
+    // shipped radial texture is also squared by ADDCOLOR, reducing its peak.
+    return {std::sqrt(0.18f * energy), std::sqrt(0.60f * energy)};
 }
 
 inline std::array<float, 3> LampGlowTint(int red, int green, int blue)

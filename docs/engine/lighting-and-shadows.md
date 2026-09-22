@@ -418,17 +418,26 @@ a hidden source has no replacement sprite drawn through the occluder. NIGHT
 lamps use the same intensity curve as registration; other LENS entries use one.
 For finite visibility V and lamp intensity I, clamp both to [0,1] and set
 `energy = V*I`, halo RGB amplitude `sqrt(0.18*energy)` and core amplitude
-`sqrt(0.10*energy)`. Round each amplitude times 255 into a diffuse intensity
+`sqrt(0.60*energy)`. Round each amplitude times 255 into a diffuse intensity
 byte. For authored emitter channels C, normalize each nonnegative channel by
 `M = max(R,G,B,0)` and multiply its diffuse intensity by `sqrt(max(C,0)/M)`,
 rounding again into bytes. When M is zero, use a neutral white tint: LENS-only
 records need not contain dynamic-light color. Alpha retains the intensity byte.
 ADDCOLOR contributes source RGB squared, so this makes each sprite's added
 energy linear in visibility and twilight, apart from byte quantization. With
-white texture centers, their summed contribution is bounded by `0.28*V*I`
-before byte rounding (0.252 at full night), with the authored light's normalized
+white texture centers, their summed contribution is bounded by `0.78*V*I`
+before byte rounding (0.702 at full night), with the authored light's normalized
 chromaticity in added RGB energy. The texture retains its radial shape. These are artistic
 byte-domain exposure limits, not physical radiance, bloom or tone mapping.
+The compact core carries most of the source energy; the wider halo stays weak.
+The actual radial texture is not white at its center, and ADDCOLOR squares that
+texture sample as well as the diffuse amplitude. A bound on peak exposure alone
+does not establish that a lamp reads as lit. The asset-backed GPU fixture therefore
+checks both source contrast (at least 85 byte-domain luminance units above its
+dark reference background, weights 0.2126/0.7152/0.0722) and a center RGB ceiling
+of 219, plus at most 12 added channel units outside the compact core. These are
+controlled reference-scene acceptance limits, not HDR photometry or a promise
+that additive overlap can never saturate an arbitrary bright background.
 
 `playmain.cpp::InitStageLightMaterials` creates the two runtime materials with
 ADDCOLOR and **SelfIllum zero**. It does not modify any loaded model material.

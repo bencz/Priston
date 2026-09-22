@@ -62,18 +62,33 @@ void CheckLampGlowTextures(Fixture& fixture)
     };
     const auto old = render(true, 1), full = render(false, 1), quarter = render(false, .25f), hidden = render(false, 0);
     const auto center = std::size_t((fixture.height / 2) * fixture.width + fixture.width / 2) * 4;
+    SaveRenderEvidence(old, fixture.width, fixture.height, "lamp-authored-old-white-flare");
+    SaveRenderEvidence(full, fixture.width, fixture.height, "lamp-authored-soft-warm");
+    SaveRenderEvidence(quarter, fixture.width, fixture.height, "lamp-authored-quarter-visible");
+    SaveRenderEvidence(hidden, fixture.width, fixture.height, "lamp-authored-hidden");
+    // Source legibility matters as well as the upper exposure bound. These
+    // pixel checks use the actual shipped texture and both production shaders.
+    const float luminance = full[center]*.2126f + full[center+1]*.7152f + full[center+2]*.0722f;
+    const float backgroundLuminance = hidden[center]*.2126f + hidden[center+1]*.7152f + hidden[center+2]*.0722f;
+    if(luminance - backgroundLuminance < 85)
+        throw std::runtime_error("visible lamp source lacks luminance contrast against its night background");
     for(int channel = 0; channel < 3; ++channel)
     {
-        if(full[center+channel] >= 140 || full[center+channel] <= hidden[center+channel])
+        if(full[center+channel] >= 220 || full[center+channel] <= hidden[center+channel])
             throw std::runtime_error("lamp soft glow is clipped or absent");
         if(std::abs((quarter[center+channel]-hidden[center+channel])*4 -
             (full[center+channel]-hidden[center+channel])) > 5)
             throw std::runtime_error("lamp shader/blend lost the visibility fade");
     }
-    SaveRenderEvidence(old, fixture.width, fixture.height, "lamp-authored-old-white-flare");
-    SaveRenderEvidence(full, fixture.width, fixture.height, "lamp-authored-soft-warm");
-    SaveRenderEvidence(quarter, fixture.width, fixture.height, "lamp-authored-quarter-visible");
-    SaveRenderEvidence(hidden, fixture.width, fixture.height, "lamp-authored-hidden");
+    // A brighter source must not turn the entire halo into a larger white ball.
+    // Outside the 24-pixel core, only the restrained 56-pixel halo contributes.
+    for(int distance : {16, 24})
+    {
+        const auto offset = center + distance * 4;
+        for(int channel = 0; channel < 3; ++channel)
+            if(full[offset+channel] - hidden[offset+channel] > 12)
+                throw std::runtime_error("source exposure expanded into an overbright halo");
+    }
     std::printf("Lamp asset GPU center RGB: old %u,%u,%u; soft %u,%u,%u; quarter %u,%u,%u; hidden %u,%u,%u.\n",
         old[center],old[center+1],old[center+2],full[center],full[center+1],full[center+2],
         quarter[center],quarter[center+1],quarter[center+2],hidden[center],hidden[center+1],hidden[center+2]);
