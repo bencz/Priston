@@ -353,6 +353,21 @@ These classes in `src/client/HoBaram/AssaParticle.h` inherit from `cASSAEFFECT` 
 
 Projectile effect (Laser, Spark, Water, Fire, Ice, BigFire, ChainLighting). Contains `ShootingAngle`, `DestAngle`, `Velocity`, `ChainLightingFlag`, `CharList[20]`. Shot-type constants: `ASSA_SHOT_LASER`=100, `ASSA_SHOT_SPARK`=120, ..., `ASSA_SHOT_PARKSPARK`=200. The `SetChainLighting(smCHAR**, count)` method enables chain-lightning behavior.
 
+`SetChainLighting` copies `count` native `smCHAR*` elements into the projectile's
+own target array, preserving order, then sets `CharCount` and `ChainLightingFlag`.
+The copy size is `sizeof(CharList[0]) * count`, not four bytes per target. These
+are in-process pointers (eight bytes in the supported builds), not serialized
+object IDs. Callers must supply a readable list with `0 <= count <= 20`; the
+setter neither clamps the count nor selects targets. Actors are borrowed, not
+owned, and must remain valid when the projectile reaches its impact branch.
+For `ASSA_SHOT_SPARK`, that branch calls `CelestialChainLighting` only when
+`CharCount >= 2`; it still emits the first-impact spark with a single target.
+
+`AssaRunicGuardianBossHit::Start` has the same native-pointer copy contract for
+its separate `CharList[100]` when `charCount > 0`. Its caller owns target
+selection and must keep the count within that capacity. Neither array is a
+packet or disk representation; fixed-width target serials remain separate.
+
 ### `cASSAPARTSPARK`
 **File:** `src/client/HoBaram/AssaParticle.h:66`
 
@@ -1020,10 +1035,16 @@ Many `AssaSkill3*` classes have a `BOOL MyCharacterFlag`. This is set to `TRUE` 
 
 ### `SkillCelestialChainLighting` vs `CelestialChainLighting`
 There are **two different functions** with similar names:
-- `SkillCelestialChainLighting(smCHAR**, int)` at `src/client/HoBaram/hoAssaParticleEffect.cpp:693` — uses the sinbaram/old-gen `cASSAPARTSHOT` with chain lightning. Declared in `hoAssaParticleEffect.h`.
-- `CelestialChainLighting(smCHAR**, int)` at `src/client/HoBaram/NewEffect/HoNewEffectFunction.cpp:663` — uses NewEffect layer 4 (`HoEffectType_Attach_AvaterToAvater`) plus new-particle `g_NewParticleMgr`. Declared in `HoNewEffectFunction.h`.
+- `SkillCelestialChainLighting(smCHAR**, int)` in `src/presentation/effects/hoAssaParticleEffect.cpp` creates the initial `cASSAPARTSHOT` above the first selected monster and copies the target list into it. Declared in `hoAssaParticleEffect.h`.
+- `CelestialChainLighting(smCHAR**, int)` in `src/presentation/effects/controllers/HoNewEffectFunction.cpp` creates one `HoEffectType_Attach_AvaterToAvater` between each consecutive pair and starts the associated endpoint particles through `g_NewParticleMgr`. Declared in `HoNewEffectFunction.h`.
 
-These are called from different contexts. Do not confuse them.
+They are successive stages of the Chain Lightning effect. The skill event in
+`game/skills/shared/ActorSkillEvents.cpp` first calls
+`dm_SelectDamageChainCount`, which selects the nearest eligible next monster
+within range of the previous target, without duplicates. The local actor sends
+the existing range-damage request; the effect then retains the selected pointer
+order until impact. Server damage validation/formulas and the fixed-width target
+serials in that request are independent of the effect's native pointer array.
 
 ### Particle script files use `.part` extension
 New-particle scripts live under `bin/Client/Effect/Particle/Script/*.part` (not `.prt`). They are loaded by `g_NewParticleResMgr.LoadScript()` using a path like `"Effect\\Particle\\Script\\water.part"`. The `g_NewParticleMgr.Start("ScriptName", pos)` function looks up the registered script **by name** (the string inside the `ParticleSystem "name" {}` block), not by filename.

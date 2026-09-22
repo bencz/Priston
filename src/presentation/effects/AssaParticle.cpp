@@ -661,7 +661,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, cASSAEFFECT *pE
 
 void cASSAPARTSHOT::SetChainLighting(smCHAR **pCharList, int count)
 {
- 	memcpy(CharList, pCharList, 4*count);
+	memcpy(CharList, pCharList, sizeof(CharList[0]) * count);
 	CharCount = count;
 	ChainLightingFlag = true;
 }
@@ -7786,7 +7786,7 @@ void AssaRunicGuardianBossHit::Start(POINT3D *pCur, smCHAR *destChar, Priston::R
 	TempMyIndex = -1;
 	if(charCount > 0)
 	{
-		memcpy(CharList, charList, 4*charCount);
+		memcpy(CharList, charList, sizeof(CharList[0]) * charCount);
 		CharCount = charCount;
 
 		for(int index = 0; index < CharCount; index++)

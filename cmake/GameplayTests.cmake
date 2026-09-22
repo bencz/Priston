@@ -17,6 +17,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ClassSkillAssetsTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ChainLightningTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
@@ -44,6 +45,10 @@ set_target_properties(PristonCompanionSkillTests PROPERTIES
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets")
 add_test(NAME companion-skills COMMAND PristonCompanionSkillTests)
 set_tests_properties(companion-skills PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+
+add_test(NAME chain-lightning COMMAND PristonCompanionSkillTests --chain-lightning)
+set_tests_properties(chain-lightning PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 
 add_test(NAME animation-skills COMMAND PristonCompanionSkillTests --animation-skills)

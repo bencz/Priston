@@ -255,6 +255,7 @@ int RunAnimationSkillTests();
 int RunShopPurchaseTests();
 int RunParticleResourceTests();
 int RunClassSkillAssetsTests();
+int RunChainLightningTests();
 int RunExperienceTests();
 int RunMorionFieldTests();
 int RunItemOrganizationTests(bool dump);
@@ -304,6 +305,8 @@ int main(int argc, char** argv)
             return RunParticleResourceTests();
         if (argc == 2 && std::string(argv[1]) == "--class-skill-assets")
             return RunClassSkillAssetsTests();
+        if (argc == 2 && std::string(argv[1]) == "--chain-lightning")
+            return RunChainLightningTests();
         if (argc == 2 && std::string(argv[1]) == "--experience")
             return RunExperienceTests();
         if (argc == 2 && std::string(argv[1]) == "--morion-fields")
