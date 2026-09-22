@@ -12,7 +12,17 @@ struct SkyLightSample
     float color[3]{};
 };
 
-// Authored clear-sky light and darkness share one server-time transition.
+// Weather changes the visible dome, not the map's day/glow/night base-light
+// profile. Unrecognized/special sky overrides keep their separate owner.
+inline int OutdoorLightingCode(int drawnCode, bool weatherDome,
+    const int (&fieldCodes)[3], float minutes)
+{
+    if(weatherDome) return fieldCodes[Game::World::SkyPeriod(minutes)];
+    for(int code : fieldCodes) if(code == drawnCode) return drawnCode;
+    return -1;
+}
+
+// Authored sky light and darkness share one server-time transition.
 // Changing channels in independent tick/delay loops can brighten twilight
 // again after darkness has already reached its target.
 class SkyLightingBlend

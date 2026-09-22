@@ -206,7 +206,10 @@ public:
 	smRENDFACE *AddObjectFace ( smFACE *face );
 
 	//2D 이미지 오브젝트 추가
-	smRENDFACE *AddFace2D ( smFACE2D *face );
+	// Source anchoring leaves the perspective center on the authored emitter.
+	// Other effects retain their existing 24-world-unit forward offset.
+	enum class BillboardDepth { EffectOffset, Source };
+	smRENDFACE *AddFace2D ( smFACE2D *face, BillboardDepth depth = BillboardDepth::EffectOffset );
 	//2D 이미지 오브젝트 추가 ( 회전 적용 )
 	smRENDFACE *AddFace2D ( smFACE2D *face , int angle );
 

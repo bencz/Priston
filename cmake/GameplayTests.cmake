@@ -32,6 +32,8 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/WeaponHandednessTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/EquipmentPlacementTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/BgmTransitionTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WeatherLightingTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/LampProjectionTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
     target_sources(PristonCompanionSkillTests PRIVATE
@@ -52,6 +54,12 @@ add_test(NAME chain-lightning COMMAND PristonCompanionSkillTests --chain-lightni
 add_test(NAME bgm-transitions COMMAND PristonCompanionSkillTests --bgm-transitions)
 set_tests_properties(bgm-transitions PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+add_test(NAME weather-lighting COMMAND PristonCompanionSkillTests --weather-lighting)
+add_test(NAME lamp-projection COMMAND PristonCompanionSkillTests --lamp-projection)
+set_tests_properties(lamp-projection PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+set_tests_properties(weather-lighting PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 60)
 set_tests_properties(chain-lightning PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 

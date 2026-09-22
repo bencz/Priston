@@ -31,6 +31,27 @@ void Run()
     Require(std::fabs(NightLampIntensity(144) - 0.9f) < 0.00001f, "full-night lamp intensity changed");
     Require(NightLampIntensity(60) < 0.2f, "twilight lamp remains too strong");
 
+    using Priston::Presentation::ResolveLampGlow;
+    const auto hiddenGlow = ResolveLampGlow(0, 1);
+    Require(hiddenGlow.haloAmplitude == 0 && hiddenGlow.coreAmplitude == 0,
+        "Occluded lamp still draws a screen-space glow through the wall");
+    const auto daylightGlow = ResolveLampGlow(1, NightLampIntensity(24));
+    Require(daylightGlow.haloAmplitude == 0 && daylightGlow.coreAmplitude == 0,
+        "Night lamp glows in daylight");
+    for(int step = 0; step <= 100; ++step)
+    {
+        const float visible = step / 100.0f;
+        const auto glow = ResolveLampGlow(visible, NightLampIntensity(144));
+        Require(std::fabs(glow.haloAmplitude * glow.haloAmplitude - 0.18f * 0.9f * visible) < 1e-6f &&
+            std::fabs(glow.coreAmplitude * glow.coreAmplitude - 0.28f * 0.9f * visible) < 1e-6f,
+            "ADDCOLOR squared the lamp visibility/twilight fade");
+        Require(glow.haloAmplitude * glow.haloAmplitude + glow.coreAmplitude * glow.coreAmplitude < 0.42f,
+            "Lamp glow exceeded its additive brightness budget");
+    }
+    Require(ResolveLampGlow(-1, 2).haloAmplitude == 0 &&
+        ResolveLampGlow(std::numeric_limits<float>::quiet_NaN(), 1).coreAmplitude == 0,
+        "Invalid coverage created a lamp flare");
+
     const float focus[3]{};
     RenderPointLight light{{40, 80, 20, 300}, {100, 80, 60, 0}, true};
     Require(PointShadowScore(light, focus) > 0, "near map light excluded");

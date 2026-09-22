@@ -71,6 +71,19 @@ void Run()
     // used to start several seconds after its independent darkness fade.
     SkyLightingBlend authoredSky;
     const SkyLightSample dayBase{1, {0, 0, -10}}, glowBase{24, {28, 0, -30}}, nightBase{145, {-50, 0, 10}};
+    const int fieldCodes[3]{2, 3, 1}; // Forest/Ricarten day, glow and night codes.
+    Require(OutdoorLightingCode(0, true, fieldCodes, 720) == 2 &&
+        OutdoorLightingCode(0, true, fieldCodes, 1320) == 3 &&
+        OutdoorLightingCode(0, true, fieldCodes, 1380) == 1 &&
+        OutdoorLightingCode(0, true, fieldCodes, 1439) == 1,
+        "weather dome replaced the map's clock-dependent lighting profile");
+    Require(OutdoorLightingCode(2, false, fieldCodes, 720) == 2 &&
+        OutdoorLightingCode(128, false, fieldCodes, 720) == -1,
+        "special sky override was captured as ordinary outdoor lighting");
+    SkyLightingBlend rainyNight;
+    rainyNight.Sample(nightBase, OutdoorLightingCode(1, false, fieldCodes, 1400), 1400);
+    Require(rainyNight.Sample(nightBase, OutdoorLightingCode(0, true, fieldCodes, 1410), 1410).darkness == 145,
+        "rain during the night reset darkness and extinguished night lamps");
     authoredSky.Sample(dayBase, 0, 1300);
     auto previousBase = authoredSky.Sample(glowBase, 1, 1320);
     for(int step = 0; step <= 600; ++step)

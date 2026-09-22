@@ -213,7 +213,7 @@ clear-sky BackImageCode index is 0 for 04:00..22:00, 1 for 22:00..23:00 and 2
 otherwise. GAME_HOUR_NIGHT remains the 24-hour boundary, not a later night-start
 rule. Weather and special sky overrides retain their own selection policies.
 
-HoSky owns the authored base-light parameters. In ordinary clear outdoor skies,
+HoSky owns the authored base-light parameters. In ordinary outdoor skies,
 `UpdateSkyLighting` samples `presentation/environment/SkyLighting.h` once per
 four simulation ticks. RGB offsets and darkness interpolate **together**, over
 ten synchronized game minutes (8 seconds at the server rate), using smoothstep.
@@ -231,9 +231,22 @@ D=1, RGB=0,0,-10; glow D=24, RGB=28,0,-30), the effective glow darkness is 29.
 Night D=145, RGB=-50,0,10 remains unchanged. Globals are rounded to integers
 after evaluating the shared float blend. HoSky's LightDelay does not defer
 color separately in this path. Sky texture/fog fades retain their existing
-animation counters. Debug sky mode, rain/cloud mode, interiors and nonstandard
-sky overrides use the authored fallback; leaving that fallback reinitializes
-the clear-sky blend. DarkLevel_Fix is still applied afterward in debug mode.
+animation counters. For the cloud/rain dome (`FIELD_BACKIMAGE_RAIN`, weather
+mode 1/2), lighting instead resolves the current map's `BackImageCode[SkyPeriod]`
+through HoSky's shared code-to-profile mapping. Rain's visual dome profile has
+`LightDark=1` in the bundled sky file; it is not a night-lighting target.
+Thus entering/leaving rain retains the current day/glow/night lighting blend
+and night-lamp intensity instead of restarting at daylight darkness. The
+environment resolver applies cloud/rain transmission and tint separately.
+The opt-in gameplay `weather-lighting` test parses the actual sky configuration
+through `HoSky::Create` and checks clear/cloud/rain night, dawn while the rain
+dome remains selected, and interior/special-sky exclusions. It exercises profile
+selection and darkness, not a rendered gameplay scene or precipitation timing.
+Changing dome textures does not itself change the lighting-profile identity.
+Debug skies, interiors and nonstandard overrides use the authored fallback;
+leaving that fallback reinitializes the outdoor blend. DarkLevel_Fix is still
+applied afterward in debug mode. Sky selection, fog and precipitation retain
+their existing owners and authored settings.
 
 These color multipliers operate in the renderer's existing asset byte-color
 domain. They are not Kelvin temperatures, lux, HDR radiance, image-based
@@ -362,13 +375,34 @@ are changed by this presentation policy. `presentation/environment/StageLighting
 owns the curve; full-night intensity is not a per-frame normalization against
 the changing sky target.
 
-`DrawLightImage` handles a separate LENS representation: a 160-world-unit
-additive flare and a 40-unit occluded representation, mixed by asynchronous
-source-depth visibility. NIGHT sprite opacity/RGB is multiplied by the same
-intensity curve before byte conversion. ADDCOLOR also multiplies by source RGB,
-so scaling this sprite affects its additive output nonlinearly. The sprite is
-not a physical light, shadow caster or light-volume mesh. Its visibility probe
-does not produce a shadow on the floor; the atlas below performs that job.
+`DrawLightImage` handles a separate LENS representation. `StageLighting.h` owns
+the presentation policy: an 80-world-unit halo using `glow01.bmp` and a compact
+24-unit core using `glow02.bmp`. Both use asynchronous source-depth visibility;
+a hidden source has no replacement sprite drawn through the occluder. NIGHT
+lamps use the same intensity curve as registration; other LENS entries use one.
+For finite visibility V and lamp intensity I, clamp both to [0,1] and set
+`energy = V*I`, halo RGB amplitude `sqrt(0.18*energy)` and core amplitude
+`sqrt(0.28*energy)`. Round each amplitude times 255 into diffuse RGBA bytes.
+ADDCOLOR contributes source RGB squared, so this makes each sprite's added
+energy linear in visibility and twilight, apart from byte quantization. With
+white texture centers, their summed contribution is bounded by `0.46*V*I`;
+the authored textures retain their own color/radial shape. These are artistic
+byte-domain exposure limits, not physical radiance, bloom or tone mapping.
+
+The glow policy does not reduce the actual emitter's range or illumination.
+Its visibility query retains the existing 64-world-unit camera-facing depth
+offset, clamped at the 16-unit near plane instead of discarding sources within
+80 units. Screen XY stays at the original emitter projection. The quad uses
+`smRENDER3D::BillboardDepth::Source`: unlike ordinary particle billboards, it
+does not subtract 24 units from view Z before projecting X/Y. Both core and
+halo therefore remain centered on the emitter as the camera moves. The
+opt-in gameplay `lamp-projection` test exercises the actual smLib3d quad builder
+against GetRect2D at multiple resolutions, signed map translations and near/far
+distances; ordinary particle offsets retain their existing default behavior.
+The probe avoids treating the fixture as its own occluder. This is an approximate
+source proxy, not glass transmission or exact geometry visibility. The sprites
+are not physical lights, shadow casters or light-volume meshes. Their visibility
+probe does not produce a shadow on the floor; the atlas below performs that job.
 
 ### Interior torches and baked-stage receivers
 
@@ -529,6 +563,15 @@ Face order is +X,-X,+Y,-Y,+Z,-Z; cell coordinates are `(face % 3, face/3)` withi
 the light's layer, in each API's texture origin.
 Each face uses a 90-degree perspective, near plane 4 and far plane equal to the
 emitter's radius. Geometry closer than the near plane cannot occlude that source.
+
+The emitter position and caster mesh must be authored consistently. An opaque
+housing enclosing the point source blocks its rays to the ground just like any
+other opaque geometry; the independent LENS flare does not open a hole in that
+mesh. A visible bright flare is therefore not proof of ground illumination.
+The runtime does not shift emitters out of housings, enlarge the near plane to
+ignore a fixture, or exclude materials by texture filename. Correcting enclosed
+emitters requires explicit content/light placement or material transmission
+semantics, not an arbitrary global shadow-bias increase.
 
 The receiver chooses the largest absolute component of P-lightXYZ (ties X,
 then Y), projects into that face and compares against its perspective depth:

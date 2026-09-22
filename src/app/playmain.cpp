@@ -689,9 +689,9 @@ int DrawLightImage(smSTAGE3D *stage, int cameraX, int cameraY, int cameraZ)
 
 		// Probe in front of the fixture so its housing cannot classify its own lens
 		// as hidden. Actual scene geometry farther toward the camera still occludes it.
-		cameraDepth -= 64*fONE;
-		if(cameraDepth <= 16*fONE)
-			continue;
+		// Bias the visibility depth only. Do not discard nearby sources when
+		// the proxy crosses the near plane; the sprite keeps its real depth.
+		cameraDepth = std::max(cameraDepth - 64 * fONE, 16 * fONE);
 		smRENDVERTEX projected = {};
 		projected.tz = cameraDepth;
 		DxProjectionWork(&projected);
@@ -722,8 +722,6 @@ int DrawLightImage()
 	smRender.Init();
 	const auto addFlare = [](const DrawLightEntry &draw, int material, int size, float opacity)
 	{
-		opacity *= (draw.light->type & smLIGHT_TYPE_NIGHT) ?
-			Priston::Presentation::NightLampIntensity(DarkLevel) : 1.0f;
 		const int intensity = static_cast<int>(std::lround(opacity*255.0f));
 		if(intensity <= 0)
 			return;
@@ -743,18 +741,19 @@ int DrawLightImage()
 		face.y = draw.light->y;
 		face.z = draw.light->z;
 		face.MatNum = material;
-		smRender.AddFace2D(&face);
+		smRender.AddFace2D(&face, smRENDER3D::BillboardDepth::Source);
 	};
 	for(int index = 0; index < DrawLightCnt; ++index)
 	{
 		const DrawLightEntry &draw = DrawLight[index];
 		const float visible = std::clamp(visibility[index], 0.0f, 1.0f);
-		// These are the original visible/occluded representations of one light,
-		// not distance LODs. Blend between them with the asynchronous depth-query
-		// coverage so a fixture or wall cannot remove only the outer halo as the
-		// camera moves across its edge.
-		addFlare(draw, MatLight[0], 160, visible);
-		addFlare(draw, MatLight[1], 40, 1.0f - visible);
+		const float lampIntensity = (draw.light->type & smLIGHT_TYPE_NIGHT) ?
+			Priston::Presentation::NightLampIntensity(DarkLevel) : 1.0f;
+		const auto glow = Priston::Presentation::ResolveLampGlow(visible, lampIntensity);
+		// A compact core and restrained halo share the source's visibility. Do not
+		// replace an occluded source with a bright sprite drawn through the wall.
+		addFlare(draw, MatLight[0], Priston::Presentation::kLampHaloSize, glow.haloAmplitude);
+		addFlare(draw, MatLight[1], Priston::Presentation::kLampCoreSize, glow.coreAmplitude);
 	}
 
 	if(smRender.nRendFace > 0)

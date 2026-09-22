@@ -557,8 +557,9 @@ drives the color gradient, solar direction and directional-shadow eligibility.
 The clear sky uses day 04:00..22:00, glow 22:00..23:00 and night otherwise.
 HoSky's ordinary outdoor RGB/darkness transition samples that clock together
 over ten game minutes. No extra hour of daytime brightness precedes the dawn
-sun fade. Special skies, weather selection and indoor overrides remain explicit
-fallback paths. Exact time/packet ownership, color keys and authored twilight
+sun fade. The cloud/rain dome retains the map's clock-selected base profile;
+weather transmission and tint remain independent. Special skies and indoor
+overrides retain explicit fallback paths. Exact time/packet ownership, color keys and authored twilight
 compensation are specified in the linked outdoor-lighting contract.
 
 ## Shadow culling and sampling cost

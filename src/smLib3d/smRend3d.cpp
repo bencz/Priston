@@ -1577,7 +1577,7 @@ smRENDFACE *smRENDER3D::AddObjectFace ( smFACE *face )
 }
 
 //2D 이미지 오브젝트 추가
-smRENDFACE *smRENDER3D::AddFace2D ( smFACE2D *face )
+smRENDFACE *smRENDER3D::AddFace2D ( smFACE2D *face, BillboardDepth depth )
 {
 	int x,y,z;
 	//int rx , ry, rz;
@@ -1645,8 +1645,8 @@ smRENDFACE *smRENDER3D::AddFace2D ( smFACE2D *face )
 	*/
 	//######################################################################################
 
-//	z -= 12*fONE;
-	z -= 24*fONE;
+	if(depth == BillboardDepth::EffectOffset)
+		z -= 24*fONE;
 
 
 	if ( z<SMFLOAT_DIST_NEARZ ) return 0;

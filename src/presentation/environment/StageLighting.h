@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 
 namespace Priston::Presentation
 {
@@ -15,5 +16,23 @@ inline float NightLampIntensity(int darkness)
 inline int NightLampChannel(int channel, int darkness)
 {
     return static_cast<int>(channel * NightLampIntensity(darkness));
+}
+
+// Presentation-only lens glow, independent of the lamp's range/light energy.
+// ADDCOLOR adds source RGB squared. Taking the square root here makes the
+// additive energy follow visibility and twilight linearly instead of squaring
+// the fade. The authored texture still supplies its own color and radial shape.
+inline constexpr int kLampHaloSize = 80;
+inline constexpr int kLampCoreSize = 24;
+struct LampGlow
+{
+    float haloAmplitude = 0;
+    float coreAmplitude = 0;
+};
+inline LampGlow ResolveLampGlow(float visibility, float intensity)
+{
+    if(!std::isfinite(visibility) || !std::isfinite(intensity)) return {};
+    const float energy = std::clamp(visibility, 0.0f, 1.0f) * std::clamp(intensity, 0.0f, 1.0f);
+    return {std::sqrt(0.18f * energy), std::sqrt(0.28f * energy)};
 }
 }

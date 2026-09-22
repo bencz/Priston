@@ -270,6 +270,8 @@ int RunWikiMagicWeaponsTests();
 int RunWeaponHandednessTests();
 int RunEquipmentPlacementTests();
 int RunBgmTransitionTests();
+int RunWeatherLightingTests();
+int RunLampProjectionTests();
 
 int main(int argc, char** argv)
 {
@@ -278,6 +280,10 @@ int main(int argc, char** argv)
     {
         if (argc == 2 && std::string(argv[1]) == "--bgm-transitions")
             return RunBgmTransitionTests();
+        if (argc == 2 && std::string(argv[1]) == "--weather-lighting")
+            return RunWeatherLightingTests();
+        if (argc == 2 && std::string(argv[1]) == "--lamp-projection")
+            return RunLampProjectionTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
             return RunItemOrganizationTests(false);
         if (argc == 2 && std::string(argv[1]) == "--armor-models")

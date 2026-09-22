@@ -24,10 +24,13 @@ from it. The sun arc has solar noon at 12:00 and runs until 23:00. A sub-minute
 read is capped below one minute; it cannot change the shared clock's hour.
 
 During each four-tick ambient update, PlayMain first asks
-`HoSky::ApplyOutdoorLighting` to sample ordinary clear outdoor base lighting.
+`HoSky::ApplyOutdoorLighting` to sample ordinary outdoor base lighting.
 RGB offsets and darkness move together over ten game minutes using smoothstep;
 authored warm color cannot increase `BackColor-DarkLevel` during darkening.
-Unsupported/special skies, weather and interiors return false and use the
+Cloud/rain domes select the current field's clock-dependent base-light profile,
+not the dome's daylight darkness; the existing environmental resolver applies
+weather transmission/tint. This keeps night lamps active during rain.
+Unsupported/special skies and interiors return false and use the
 retained per-tick interpolation/override path. Debug darkness is applied after
 either path. Sky texture animation, rain effects and gameplay day/night flags
 are not advanced by the environmental color resolver. See

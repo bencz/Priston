@@ -25,6 +25,33 @@ submission, layer packing, disabled-code policy and shader execution are
 specified in [material decoding and layer execution](render-device-and-states.md#material-decoding-and-layer-execution).
 None of these runtime changes alters frozen material bytes or FILE32 layout.
 
+## Active opacity and shadow interpretation
+
+Material names, apparent glass painted into RGB, and a visible LENS flare do
+not establish optical transmission. The active boundaries are:
+
+| Authored input | Current interpretation and owner |
+|---|---|
+| `SMMAT_BLEND_ALPHA` | Source-alpha compositing, not a declaration that the surface is transparent. `smMATERIAL_GROUP::AddMaterial` also defaults ordinary opaque materials to this code. With texture and vertex alpha 255, the surface remains opaque. |
+| `MapOpacity`, a usable `NameA`, or a `.tga` primary image | `RenderMesh.cpp::BatchUsesAlphaTest` enables cutout testing. `CaptureShadowBatchState` captures the opacity stage and UV offset for both backends. A material-level opacity flag does not make all its texels transparent. |
+| Embedded TGA alpha | `ImageDecode` preserves it; `PrepareWorldTexture` gives it precedence over an external opacity image, including a `NameA` that repeats the same TGA path. RGB brightness is not substituted for embedded alpha. |
+| BMP without an opacity image | World decoding supplies alpha 255. Neither black RGB nor an unused fourth BMP channel is a world-transparency contract. |
+| `Transparency` | The ASE stage's `SetVertexShade` bakes positive transparency into vertex alpha as `255 - BYTE(Transparency * 255)`. SMD loading preserves serialized vertex alpha; it does not repeat this bake. `FillBatchMaterial` selects the late pass for nonzero transparency and disables depth writes above 0.2. |
+| `TwoSide` | Controls color-pass face culling, not transmission. Shadow casters use two-sided rasterization to retain thin geometry. |
+| `pass:` / `notpass:` and `SMMAT_STAT_CHECK_FACE` | Collision policy, not a light-pass-through flag. `wall:` / `sMATS_SCRIPT_NOTVIEW` instead removes stage faces from rendered geometry under the gameplay display mask. |
+| `SelfIllum` | The projected CPU path selects the full-white RGB override described below. It preserves alpha and is not a transmission or emitted-light declaration. The retained world descriptor does not currently carry this override; do not assume that path implements self-illumination because the FILE32 field is loaded. |
+
+`ShadowMaterialPolicy::BatchCastsShadow` includes depth-writing materials except
+authored multiplicative shadow masks. For cutouts, HLSL `PSShadow` and the GLSL
+shadow fragment shader discard sampled alpha below `max(alphaRef, 60/255)`;
+surviving samples write ordinary opaque depth. Partial alpha above that threshold
+does **not** produce proportionally attenuated or colored transmitted light.
+Consequently the camera's blended appearance and a depth-map shadow are different
+contracts. Neither transmissive glass nor volumetric absorption is implemented by
+the current shadow map. A future material transmission contract must distinguish
+glass from opaque frames without changing frozen material codes or interpreting
+every alpha-blended surface as glass.
+
 ## Equipment overlay capture
 
 `presentation/actors/ActorRender.cpp` brackets the equipment pattern draw with
@@ -75,7 +102,7 @@ The subsystem covers:
 - The `MapOpacity` flag and its interaction with alpha testing.
 - The `SelfIllum` float and its effect on vertex colour assembly.
 - The `Transparency` float and its control of depth-buffer writes.
-- The BMP colour-key mechanism (RGB 0,0,0 transparent) and the near-black avoidance clamp.
+- The historical BMP offscreen colour-key mechanism, its separation from world textures, and the near-black avoidance clamp.
 - The TGA / alpha-paired transparency mechanism.
 - The animation material frame-cycling system.
 - Material creation paths (`AddMaterial`, `CreateTextureMaterial`, `CreateAnimationMaterial`).
@@ -597,7 +624,7 @@ The consequence: a `SelfIllum != 0` material appears as if it emits its own ligh
 
 `smMATERIAL::Transparency` is a float copied from `ASE_MATERIAL::Transparency` (smTexture.cpp:870).
 
-It has two observable effects:
+In addition to the stage vertex-alpha bake described above, it affects:
 
 1. **Collision (MeshState):** When `Transparency == 0.0f` and no overriding script flags are set, `AddMaterial()` sets `MeshState = SMMAT_STAT_CHECK_FACE` (0x00000001), enabling floor-collision geometry checking (smTexture.cpp:881–882).  A non-zero `Transparency` clears this bit (smTexture.cpp:887), so transparent materials are not used as collision surfaces by default.
 
@@ -609,7 +636,7 @@ It has two observable effects:
 
 ---
 
-## Colour-Key Transparency (BMP Textures)
+## Historical Offscreen Colour Key (Not World-Texture Alpha)
 
 BMP files loaded by `LoadDibSurface()` do not have an alpha channel in the file.  To support transparency, the engine sets a DirectDraw colour key on the resulting surface immediately after rasterising the bitmap data (smTexture.cpp:2656–2658):
 
@@ -620,9 +647,13 @@ ColKey.dwColorSpaceHighValue = RGB(255, 255, 255);
 lpDDSurface->SetColorKey(DDCKEY_SRCBLT, &ColKey);
 ```
 
-The `DDCKEY_SRCBLT` flag tells DirectDraw to treat any pixel matching the colour key as transparent during blitting.  With `dwColorSpaceLowValue=0` and `dwColorSpaceHighValue=RGB(255,255,255)`, the full colour range is specified as the key range, but for D3D7's purposes (`DDCKEY_SRCBLT`) the effective transparent colour is `RGB(0,0,0)` — pure black.  Non-black pixels are opaque.
-
-The `dwColorSpaceHighValue=RGB(255,255,255)` value is unusual.  In standard DirectDraw blt colour-keying, the range `[low, high]` defines a band of transparent colours.  However in D3D7 texture colour-keying the range semantics depend on the hardware and surface format; in practice on the target hardware (late-1990s/early-2000s PCs) `DDCKEY_SRCBLT` with a full-range key is equivalent to keying only on the exact low value when applied as a D3D7 texture.  UNVERIFIED: the exact behaviour of the full-range key on all target hardware — but the code's intent is clearly to key on `RGB(0,0,0)`.
+This was an offscreen-surface source-blit key. The specified range covers all
+RGB colors; it is not evidence of a black-only alpha rule for 3D materials.
+Its effective behavior also depended on the blit's flags, and the historical
+UI callers commonly used `NOCOLORKEY`. The world texture creation path did not
+apply this surface key. See the [texture loading reference](textures-and-image-loading.md)
+for the separate offscreen and world paths. Current world BMP decoding explicitly
+sets alpha to 255; an opacity image, not this removed API call, supplies cutouts.
 
 ### Near-Black Avoidance Clamp
 
@@ -638,7 +669,12 @@ if ( (r+g+b) > 0 && r < 9 && g < 9 && b < 9 ) {
 
 **Action:** all three channels are set to 9, producing `RGB(9,9,9)` — dark grey, not black, not colour-key transparent.
 
-**Consequence:** no BMP pixel with any of r, g, or b in the range [1,8] will ever be transparent.  Only exact `RGB(0,0,0)` pixels become transparent.  Any "near-black" pixel that the artist drew intending to be very dark will be pushed to RGB(9,9,9), which is slightly lighter than intended but visible.  This clamp applies to every BMP texture loaded through `DrawSurfaceFromDib()`, including those used as alpha images.
+**Consequence:** pixels satisfying the stated three-channel predicate are
+brightened to RGB(9,9,9), while pure black is unchanged. This is an RGB decoding
+rule, not proof that black texels become transparent. It also affects opacity
+images whose RGB is later converted into alpha. A pixel with only one channel
+below 9 does not necessarily satisfy the predicate and must not be described
+as universally clamped.
 
 ### Alpha-Texture Transparency (TGA and Opacity-Map Paired)
 

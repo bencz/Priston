@@ -992,24 +992,82 @@ int DrawOpeningSky(int x, int y, int z, int ax, int ay, int az)
 //static BOOL DungeonInFlag = FALSE;
 //static int  DungeonDarkLightFieldCode = 0;
 
+namespace
+{
+int SkyDrawIndexForCode(int code)
+{
+    switch(code)
+    {
+    case FIELD_BACKIMAGE_RUIN1: return 0;
+    case FIELD_BACKIMAGE_RUIN2: return 1;
+    case FIELD_BACKIMAGE_GLOWRUIN1:
+    case FIELD_BACKIMAGE_GLOWRUIN2: return 2;
+    case FIELD_BACKIMAGE_NIGHTRUIN1:
+    case FIELD_BACKIMAGE_NIGHTRUIN2: return 3;
+    case FIELD_BACKIMAGE_DAY: return 4;
+    case FIELD_BACKIMAGE_GLOWDAY: return 5;
+    case FIELD_BACKIMAGE_NIGHT: return 6;
+    case FIELD_BACKIMAGE_RAIN: return 7;
+    case FIELD_BACKIMAGE_DESERT: return 8;
+    case FIELD_BACKIMAGE_GLOWDESERT:
+    case FIELD_BACKIMAGE_SODSUN: return 9;
+    case FIELD_BACKIMAGE_NIGHTDESERT: return 10;
+    case FIELD_BACKIMAGE_DAYFALL: return 11;
+    case FIELD_BACKIMAGE_GLOWFALL: return 12;
+    case FIELD_BACKIMAGE_NIGHTFALL: return 13;
+    case FIELD_BACKIMAGE_DAYIRON: return 14;
+    case FIELD_BACKIMAGE_GLOWIRON: return 15;
+    case FIELD_BACKIMAGE_NIGHTIRON1:
+    case FIELD_BACKIMAGE_NIGHTIRON2: return 16;
+    case FIELD_BACKIMAGE_AURORA: return 17;
+    case FIELD_BACKIMAGE_SODSKY: return 18;
+    case FIELD_BACKIMAGE_SODMOON: return 19;
+    case FIELD_BACKIMAGE_SODNONE: return 20;
+    case FIELD_BACKIMAGE_IRONBOSS: return 21;
+    case 0x80: return 22; // Opening sky.
+    case FIELD_BACKIMAGE_DAYSNOW: return 23;
+    case FIELD_BACKIMAGE_GLOWSNOW: return 24;
+    case FIELD_BACKIMAGE_NIGHTSNOW: return 25;
+    case FIELD_BACKIMAGE_DAYGREDDY: return 26;
+    case FIELD_BACKIMAGE_GLOWGREDDY: return 27;
+    case FIELD_BACKIMAGE_NIGHTGREDDY: return 28;
+    case FIELD_BACKIMAGE_DAYLOST: return 29;
+    case FIELD_BACKIMAGE_GLOWLOST: return 30;
+    case FIELD_BACKIMAGE_NIGHTLOST: return 31;
+    case FIELD_BACKIMAGE_DAYTEMPLE: return 32;
+    case FIELD_BACKIMAGE_GLOWTEMPLE: return 33;
+    case FIELD_BACKIMAGE_NIGHTTEMPLE: return 34;
+    default: return -1;
+    }
+}
+}
+
 bool HoSky::ApplyOutdoorLighting(float gameMinutes)
 {
 	const int fieldIndex = lpCurPlayer ? lpCurPlayer->OnStageField : -1;
 	const auto* field = fieldIndex >= 0 && fieldIndex < 2 ? StageField[fieldIndex] : nullptr;
-	if(TestModeFlag || WeatherMode || DrawIndex < 0 ||
+	if(TestModeFlag || DrawIndex < 0 ||
 		static_cast<unsigned>(DrawIndex) >= SkyDrawInfoList.size() || !field ||
 		field->State == FIELD_STATE_DUNGEON || field->State == FIELD_STATE_ROOM ||
-		field->State == FIELD_STATE_ACTION ||
-		(field->BackImageCode[0] != CodeID && field->BackImageCode[1] != CodeID && field->BackImageCode[2] != CodeID))
+		field->State == FIELD_STATE_ACTION)
 	{
 		outdoorLighting_.Reset();
-		return false; // Authored interiors, special skies and weather keep their overrides.
+		return false; // Authored interiors and debug skies keep their overrides.
 	}
-	const auto& sky = SkyDrawInfoList[DrawIndex];
+	const bool weatherDome = CodeID == FIELD_BACKIMAGE_RAIN && (WeatherMode == 1 || WeatherMode == 2);
+	const int lightingCode = Priston::Presentation::OutdoorLightingCode(
+		CodeID, weatherDome, field->BackImageCode, gameMinutes);
+	const int lightingIndex = weatherDome ? SkyDrawIndexForCode(lightingCode) : DrawIndex;
+	if(lightingCode < 0 || lightingIndex < 0 || static_cast<unsigned>(lightingIndex) >= SkyDrawInfoList.size())
+	{
+		outdoorLighting_.Reset();
+		return false;
+	}
+	const auto& sky = SkyDrawInfoList[lightingIndex];
 	const Priston::Presentation::SkyLightSample requested{
 		static_cast<float>(sky.LightDark), {static_cast<float>(sky.LightColorR),
 		static_cast<float>(sky.LightColorG), static_cast<float>(sky.LightColorB)}};
-	const auto sample = outdoorLighting_.Sample(requested, CodeID, gameMinutes);
+	const auto sample = outdoorLighting_.Sample(requested, lightingCode, gameMinutes);
 	const auto& target = outdoorLighting_.Target();
 	DarkLevel = static_cast<int>(std::lround(sample.darkness));
 	DarkLight = static_cast<int>(std::lround(target.darkness));
@@ -1148,116 +1206,21 @@ int DestroySky()
 
 int ChangeSky(int codeID)
 {
-   	if(SkyBackGround.TestModeFlag == FALSE)
-	{
-		if(codeID == FIELD_BACKIMAGE_NIGHTIRON1 ||
-	 	   codeID == FIELD_BACKIMAGE_NIGHTIRON2)
-		{
-			if(dwGameHour >= 1 && dwGameHour < 3)
-				codeID = FIELD_BACKIMAGE_AURORA;
-		}
-  		
-		if(SkyBackGround.GetCodeID() != codeID) //필드에 변화가 생겼을 경우만 변하게 한다.
-		{
-	 	 	//던젼의 경우는 갑자기 필드가 변하므로 조명을 완전히 바꾼다..
-			//게임에서 넘어오는 하늘 상태 값들 
-   	  		if(codeID == FIELD_BACKIMAGE_RUIN1)
-				SkyBackGround.SetDrawIndex(0, codeID);   //0번 하늘
-			else if(codeID == FIELD_BACKIMAGE_RUIN2)
-				SkyBackGround.SetDrawIndex(1, codeID);   //1번 하늘
-			else if(codeID == FIELD_BACKIMAGE_GLOWRUIN1)
-				SkyBackGround.SetDrawIndex(2, codeID);   //2번 하늘
-			else if(codeID == FIELD_BACKIMAGE_GLOWRUIN2)
-				SkyBackGround.SetDrawIndex(2, codeID);   //2번 하늘
-			else if(codeID == FIELD_BACKIMAGE_NIGHTRUIN1)
-				SkyBackGround.SetDrawIndex(3, codeID);	 //3번 하늘
-			else if(codeID == FIELD_BACKIMAGE_NIGHTRUIN2)
-				SkyBackGround.SetDrawIndex(3, codeID);   //3번 하늘
-			else if(codeID == FIELD_BACKIMAGE_DAY)
-				SkyBackGround.SetDrawIndex(4, codeID);   //4번 하늘
-			else if(codeID == FIELD_BACKIMAGE_GLOWDAY)
-				SkyBackGround.SetDrawIndex(5, codeID);   //5번 하늘
-			else if(codeID == FIELD_BACKIMAGE_NIGHT)
-				SkyBackGround.SetDrawIndex(6, codeID);   //6번 하늘
-			else if(codeID == FIELD_BACKIMAGE_DESERT)
-				SkyBackGround.SetDrawIndex(8, codeID);   //8번 하늘
-			else if(codeID == FIELD_BACKIMAGE_GLOWDESERT)
-				SkyBackGround.SetDrawIndex(9, codeID);   //9번 하늘
-			else if(codeID == FIELD_BACKIMAGE_NIGHTDESERT)
-				SkyBackGround.SetDrawIndex(10, codeID);   //10번 하늘
-			else if(codeID == FIELD_BACKIMAGE_DAYFALL)
-				SkyBackGround.SetDrawIndex(11, codeID);   //11번 하늘
-			else if(codeID == FIELD_BACKIMAGE_GLOWFALL)
-				SkyBackGround.SetDrawIndex(12, codeID);   //12번 하늘
-			else if(codeID == FIELD_BACKIMAGE_NIGHTFALL)
-				SkyBackGround.SetDrawIndex(13, codeID);   //13번 하늘
-			else if(codeID == FIELD_BACKIMAGE_DAYIRON)
-				SkyBackGround.SetDrawIndex(14, codeID);   //14번 하늘
-			else if(codeID == FIELD_BACKIMAGE_GLOWIRON)
-				SkyBackGround.SetDrawIndex(15, codeID);   //15번 하늘
-			else if(codeID == FIELD_BACKIMAGE_NIGHTIRON1 || codeID == FIELD_BACKIMAGE_NIGHTIRON2)
-				SkyBackGround.SetDrawIndex(16, codeID);   //16번 하늘
-			else if(codeID == FIELD_BACKIMAGE_AURORA)
-				SkyBackGround.SetDrawIndex(17, codeID);   //17번 하늘
-			else if(codeID == FIELD_BACKIMAGE_SODSKY)     //천공의 홀
-				SkyBackGround.SetDrawIndex(18, codeID);   
-			else if(codeID == FIELD_BACKIMAGE_SODMOON)     //달의 장
-				SkyBackGround.SetDrawIndex(19, codeID);
-			else if(codeID == FIELD_BACKIMAGE_SODSUN)      //태양의 장
-				SkyBackGround.SetDrawIndex(9, codeID);
-			else if(codeID == FIELD_BACKIMAGE_SODNONE)     //아무것두 안나오는 소드
-				SkyBackGround.SetDrawIndex(20, codeID);
-			else if(codeID == FIELD_BACKIMAGE_IRONBOSS)    //아이언 보스몹 하늘
-				SkyBackGround.SetDrawIndex(21, codeID);
-			else if(codeID == FIELD_BACKIMAGE_DAYSNOW)
-				SkyBackGround.SetDrawIndex(23, codeID);
-			else if(codeID == FIELD_BACKIMAGE_GLOWSNOW)
-				SkyBackGround.SetDrawIndex(24, codeID);
-			else if(codeID == FIELD_BACKIMAGE_NIGHTSNOW)
-				SkyBackGround.SetDrawIndex(25, codeID);
-			else if(codeID == FIELD_BACKIMAGE_DAYGREDDY)    //그리디 호수
-				SkyBackGround.SetDrawIndex(26, codeID);
-			else if(codeID == FIELD_BACKIMAGE_GLOWGREDDY)   //그리디 호수
-				SkyBackGround.SetDrawIndex(27, codeID);
-			else if(codeID == FIELD_BACKIMAGE_NIGHTGREDDY)  //그리디 호수
-				SkyBackGround.SetDrawIndex(28, codeID);	
-			
-			else if(codeID == FIELD_BACKIMAGE_DAYLOST)		//로스트월드 
-				SkyBackGround.SetDrawIndex(29, codeID);
-			else if(codeID == FIELD_BACKIMAGE_GLOWLOST)		//로스트월드
-				SkyBackGround.SetDrawIndex(30, codeID);
-			else if(codeID == FIELD_BACKIMAGE_NIGHTLOST)	//로스트월드
-				SkyBackGround.SetDrawIndex(31, codeID);	
-			else if(codeID == FIELD_BACKIMAGE_DAYTEMPLE )	//로스트템플
-				SkyBackGround.SetDrawIndex(32, codeID);
-			else if(codeID == FIELD_BACKIMAGE_GLOWTEMPLE)	//로스트템플
-				SkyBackGround.SetDrawIndex(33, codeID);		
-			else if(codeID == FIELD_BACKIMAGE_NIGHTTEMPLE)	//로스트템플
-				SkyBackGround.SetDrawIndex(34, codeID);		
-
-			else if(codeID == 0x80)
-				SkyBackGround.SetDrawIndex(22, 0x80);    //Opening 하늘
-			else if(codeID == FIELD_BACKIMAGE_RAIN)
-			{
-				int OnStageField;
-				if ( !lpCurPlayer ) 
-					OnStageField=0;
-				else 
-					OnStageField = lpCurPlayer->OnStageField;
-				
-				if(StageField[OnStageField] != NULL) 
-				{
-					//던젼이 아닐 경우에만 비가 오게 한다.
-					if( StageField[OnStageField]->State != FIELD_STATE_DUNGEON && StageField[OnStageField]->State!=FIELD_STATE_ROOM)
-						SkyBackGround.SetDrawIndex(7, codeID);   //1번 비올때..
-				}
-				else//NULL일 경우는 필드를 처음 읽을때 이다..
-					SkyBackGround.SetDrawIndex(7, codeID);   //1번 비올때..
-			}
-		}
-	}
-
-	return TRUE;
+    if(SkyBackGround.TestModeFlag) return TRUE;
+    if((codeID == FIELD_BACKIMAGE_NIGHTIRON1 || codeID == FIELD_BACKIMAGE_NIGHTIRON2) &&
+        dwGameHour >= 1 && dwGameHour < 3)
+        codeID = FIELD_BACKIMAGE_AURORA;
+    if(SkyBackGround.GetCodeID() == codeID) return TRUE;
+    if(codeID == FIELD_BACKIMAGE_RAIN)
+    {
+        const int fieldIndex = lpCurPlayer ? lpCurPlayer->OnStageField : 0;
+        const auto* field = fieldIndex >= 0 && fieldIndex < 2 ? StageField[fieldIndex] : nullptr;
+        if(field && (field->State == FIELD_STATE_DUNGEON || field->State == FIELD_STATE_ROOM))
+            return TRUE;
+    }
+    const int index = SkyDrawIndexForCode(codeID);
+    if(index >= 0) SkyBackGround.SetDrawIndex(static_cast<unsigned>(index), codeID);
+    return TRUE;
 }
 
 int SetNextSky() 

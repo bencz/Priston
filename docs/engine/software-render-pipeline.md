@@ -627,6 +627,19 @@ into a sub-rectangle of the screen (the "project view" minimap feature).
 legacy variable from the commented-out software projection path. The active path uses the
 floating-point projection matrix computed by `SetDxProjection`.
 
+### Source-anchored billboards
+
+The nonrotating `smRENDER3D::AddFace2D(face, BillboardDepth)` transforms Q8
+world XYZ with the current camera matrix before constructing its quad.
+`EffectOffset`, the default, subtracts `24*fONE` from view Z and preserves
+existing particle presentation. `Source` leaves Z unchanged; map-lamp cores
+and halos explicitly select it so their perspective center matches GetRect2D.
+Width/height are still Q8 world extents, not pixels. Both paths share the quad
+builder, near rejection, UVs, clipping and projection. The rotated integer-angle
+overload and AddFace2D_Direct retain their previous behavior. No file structure
+or material code contains this runtime-only enum. Source visibility may query
+a nearer depth, but that bias must not move the billboard's projected center.
+
 ---
 
 ## Per-Vertex Lighting Detail
