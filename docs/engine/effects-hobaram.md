@@ -625,9 +625,9 @@ void Draw(int x, int y, int z, int ax, int ay, int az);
 `Start()` at `src/client/HoBaram/HoNewParticleMgr.cpp:229` returns a slot index (`partID`) which callers must retain to `SetPos`/`SetFastStop`. The pool is a `std::vector<HoNewParticleEmitter>` with `reserve(MAX_EMITTER)`.
 
 ### `HoNewParticleResMgr`
-**File:** `src/client/HoBaram/HoNewParticleMgr.h:29`
+**File:** `src/presentation/effects/HoNewParticleMgr.h`
 
-Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=250 parsed token vectors).
+Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=320 parsed token vectors).
 The current implementation is `src/presentation/effects/HoNewParticleMgr.cpp`.
 `LoadScript(char* path)` opens a `.part` file read-only in text mode and assembles
 the complete translated payload in a string. Reads append only the byte count
@@ -638,10 +638,17 @@ count which are not part of the text. The string supplies the terminating NUL;
 The cache key is the filename without its extension. Existing cached names are
 retained; loading the same name again succeeds without replacing the token
 vector or reloading its contents. Open/read failures and registration failure
-(including the 250-script capacity) return false. `FindScript(char* name)` uses
+(including the 320-script capacity) return false. `FindScript(char* name)` uses
 a case-insensitive linear name-match scan. Pointers into the cache remain valid
 until `init()` clears it; the vector reserves its entire allowed capacity.
 Global: `HoNewParticleResMgr g_NewParticleResMgr`.
+
+The shared startup list, including Assassin/Shaman particles, contains 297
+script-load calls. The capacity includes room for these registrations without
+evicting older class or world effects. Duplicate names still reuse one entry;
+failed file loads do not consume a slot. The reserve and hard limit use the same
+`MAX_TOKEN_VECTORS` constant to prevent vector growth from invalidating cached
+script pointers. This limit is separate from the 150 active-emitter pool.
 
 Successful `LoadScript` means **tokenized and cached**, not semantically compiled.
 `HoNewParticleEmitter::AddScript` performs the separate emitter compilation when
@@ -652,27 +659,60 @@ valid event syntax, complete effect composition, or correct gameplay timing.
 
 ---
 
-## Assassin and Shaman presentation assets
+## Assassin and Shaman skill resources
 
-`src/presentation/effects/ClassSkillAssets.h/.cpp` exposes an immutable T1–T4
-resource catalog. It is compiled with the shared gameplay source set for both
-roles, but is not connected to character creation, skill activation, server
-damage processing, or startup preloading. Its current consumer is the
-`class-skill-assets` gameplay test. Looking up an entry does not play audio,
-allocate an emitter, or register a playable class.
+`InitEffect()` in `src/presentation/effects/HoEffect.cpp` registers 17 Assassin
+and 29 Shaman particle scripts directly through `g_NewParticleResMgr.LoadScript`,
+alongside the existing class and world-effect registrations. These calls follow
+the existing startup order: shared cache initialization, script registration,
+then optional texture preloading. They do not belong in the class gameplay
+handlers under `src/game/skills/tempskron` or `src/game/skills/morion`.
 
-| Asset set | Animation index | Button directory | Skill sound directory |
+Registration uses the same cache and lifecycle as all other `.part` effects.
+`LoadScript` reports failure as documented above; `InitEffect()` does not check
+individual script-load return values or abort startup when a script is missing.
+Calls are synchronous on the effect initialization thread; concurrent
+loading/reset is not supported. There is no second resource manager, class
+discriminator or class-specific resource lookup API.
+
+These calls register particle tokens only. They do not allocate active emitters,
+choose attachments, play audio, enable a character, define skill IDs, bind
+animations, or execute a combat handler. `Haunt1` is deliberately absent from
+startup registration because its event syntax is invalid as described below.
+Registering the other components does not make Assombrar complete.
+
+The other parts of a skill retain their existing owners: `sinSkill_Info.h/.cpp`
+hold definitions and stat tables, class modules hold `F_*` handlers,
+`sinSkill.cpp` owns skill-button mappings and `LoadUseSkillImage`, and
+`presentation/audio/effectsnd.cpp` owns `SkillSoundWav`. `SkillSub.cpp` dispatches
+gameplay use; `shared/ActorSkillActivation.cpp` and `ActorSkillEvents.cpp` trigger
+presentation through `presentation/effects` controllers. Resource registration
+does not replace those activation, animation-event or server-validation paths.
+
+### Asset fixtures and validation
+
+`tests/ClassSkillAssetsTests.cpp` owns the T1–T4 resource fixtures for the
+`class-skill-assets` test. These are private test data, not a production API or
+an alternative skill registration system. They are compiled only into
+`PristonCompanionSkillTests`; neither game executable includes the fixtures.
+They do not enable character creation, skill activation, server damage
+processing, or startup preloading.
+
+Runtime skills follow the existing ownership described in
+[`src/game/skills/README.md`](../../src/game/skills/README.md): class handlers
+belong to the tribe/class modules, shared actor activation and animation events
+dispatch presentation, and the effect managers own resource loading and effect
+lifetimes. The fixtures do not replace any of these paths.
+
+| Class fixture | Animation index | Button directory | Skill sound directory |
 | --- | --- | --- | --- |
-| `ClassAssetSet::Assassin` | `char/tmABCD/M6bip.inx` | `image/Sinimage/skill/Assassin/Button/` | `wav/Effects/Skill/Tempskron/` |
-| `ClassAssetSet::Shaman` | `char/tmABCD/M7Bip.inx` | `image/Sinimage/skill/Shaman/Button/` | `wav/Effects/Skill/Morion/` |
+| Assassin | `char/tmABCD/M6bip.inx` | `image/Sinimage/skill/Assassin/Button/` | `wav/Effects/Skill/Tempskron/` |
+| Shaman | `char/tmABCD/M7Bip.inx` | `image/Sinimage/skill/Shaman/Button/` | `wav/Effects/Skill/Morion/` |
 
-All paths are relative to `bin/Client`. `FindClassPresentationAssets(set)` returns
-a process-lifetime const descriptor. `FindClassSkillAssets(set, name)` performs
-an exact, case-sensitive lookup of the internal asset key in that descriptor.
-Unknown sets, empty names, names belonging to the other class, and unknown names
-return `nullptr`; there is no fallback to a different class or skill.
+All paths are relative to `bin/Client`. The test iterates the immutable fixtures
+directly; there is no runtime class/name lookup API or fallback selection.
 
-Each descriptor contains 16 entries in skill-button order: four entries per
+Each class fixture contains 16 entries in skill-button order: four entries per
 tier, T1 through T4. Each entry provides a button stem, candidate particle stems,
 and candidate sound filenames. Normal buttons append `.bmp`; selected buttons
 append `_.bmp`. Particle stems resolve to
@@ -682,16 +722,16 @@ entry. Sound filenames retain the asset pack's spelling, including `Infes`,
 largest recorded bundle (three components); unused entries are null. This is
 not a particle-manager capacity or a limit on the eventual skill controller.
 
-`ClassAssetSet` is a presentation-only discriminator, **not** a numeric
-`JOBCODE_*`, `JobBitMask`, `GROUP_*`, imported INX skill index, or `SKILL_PLAY_*`.
-Neither the enum nor the array offsets are wire/save identifiers. The M6/M7
-references in the catalog identify files to inspect; they do not bind imported
-animation IDs to executable skills. Unsupported class skill bindings remain
-disabled in `AnimationSkillCatalog.cpp`.
+Fixture names and array offsets are not numeric `JOBCODE_*`, `JobBitMask`,
+`GROUP_*`, `SKILL_PLAY_*`, or wire/save identifiers. The animation check looks
+for imported skill references 163–182 in M6 and 183–202 in M7, then verifies
+that normalization clears their unsupported bindings. These ranges identify
+input records to inspect; they do not bind imported IDs to executable skills.
+Unsupported class skill bindings remain disabled in `AnimationSkillCatalog.cpp`.
 
 Particle and sound associations are **candidates inferred from matching resource
 names and skill-button labels**. Parser compatibility is tracked separately from
-that association. `ParticleAssetStatus::Loadable` means the component is expected
+that association. `ParticleExpectation::Compiles` means the component is expected
 to compile in the current emitter parser; it does not mean its visual behavior
 has been approved in game. Empty bundles record no candidate, not a claim that a
 skill has no visual effect. In particular, the mastery entries and Inner Peace
@@ -704,18 +744,24 @@ cast, travel, impact, member-buff, attachment, duration, or cancellation behavio
 Those roles require an explicit skill controller and verification against the
 animation events. A summon particle such as `RecallBloodyKnight` is not the
 summoned actor model or the server-side companion implementation. Lua mesh groups
-are also a separate resource system; this catalog does not infer Lua scripts
+are also a separate resource system; these fixtures do not infer Lua scripts
 from particle names.
 
-`Haunt1` is recorded as `ParticleAssetStatus::InvalidEventTiming`. Two of its
+`Haunt1` is recorded as `ParticleExpectation::InvalidEventTiming`. Two of its
 sequences contain `fade so partanglez = random(500,1000)` without an `at`,
 `initial`, or `final` time selector. The current parser rejects it. No corrected
-time, substitute particle, or asset rewrite is implied by the catalog. A consumer
+time, substitute particle, or asset rewrite is implied by the fixture. A controller
 must resolve this pending component before treating Assombrar's presentation as
 complete; `Haunt2` being loadable does not resolve `Haunt1`.
 
-The `class-skill-assets` CTest entry runs from `bin/Client`. It checks unique
-names/button stems and class-scoped lookup; decodes normal/selected buttons and
+The `class-skill-assets` CTest entry runs from `bin/Client`. It first populates
+250 script slots, then loads the candidate scripts through `LoadScript`, checking
+that existing pointers survive and repeated loads reuse cached data. It invokes
+the resource manager and emitter directly, not the full `InitEffect()` startup.
+Only the test loads the invalid `Haunt1` to verify parser rejection.
+
+The test also checks unique
+names/button stems within each class fixture; decodes normal/selected buttons and
 the texture basenames referenced by tokenized scripts through `DecodeImageFile`;
 compares cached tokens against a complete text-mode read; compiles, advances and
 stops loadable emitters; and explicitly verifies rejection of known invalid

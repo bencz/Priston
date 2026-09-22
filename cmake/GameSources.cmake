@@ -111,7 +111,6 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoMinMax.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoNewParticle.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoNewParticleMgr.cpp"
-    "${PROJECT_SOURCE_DIR}/src/presentation/effects/ClassSkillAssets.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/login/HoOpening.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/HoParticle.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/party/HoParty.cpp"

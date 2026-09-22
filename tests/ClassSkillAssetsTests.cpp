@@ -1,11 +1,11 @@
 #include "app/HoLinkHeader.h"
 #include "assets/textures/ImageDecode.h"
 #include "game/skills/AnimationSkillCatalog.h"
-#include "presentation/effects/ClassSkillAssets.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "smLib3d/ModelIndex.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -19,7 +19,92 @@
 namespace
 {
 namespace fs = std::filesystem;
-using namespace Priston::Presentation;
+
+// Test fixtures only: candidate resources from the client pack, not skill
+// definitions, runtime dispatch, or an alternate class registration system.
+enum class ParticleExpectation { Compiles, InvalidEventTiming };
+
+struct ParticleFixture
+{
+    const char* name = nullptr;
+    ParticleExpectation expectation = ParticleExpectation::Compiles;
+    constexpr ParticleFixture() = default;
+    constexpr ParticleFixture(const char* name, ParticleExpectation expectation = ParticleExpectation::Compiles)
+        : name(name), expectation(expectation) {}
+};
+
+struct SkillFixture
+{
+    const char* name;
+    const char* buttonStem;
+    // Candidate order does not specify execution order or attachment. Three is
+    // the largest bundle in these fixtures, not a limit on gameplay effects.
+    std::array<ParticleFixture, 3> particles;
+    std::array<const char*, 3> sounds;
+};
+
+struct ClassFixture
+{
+    const char* name;
+    const char* animationIndex;
+    const char* buttonDirectory;
+    const char* soundDirectory;
+    const SkillFixture* skills;
+    std::size_t skillCount;
+    unsigned firstImportedSkill;
+    unsigned lastImportedSkill;
+};
+
+// Preserve on-disk spellings. Empty bundles mean no candidate is recorded,
+// not that the skill has no effect. Each class lists four skills per T1-T4.
+constexpr SkillFixture assassinSkills[] = {
+    {"Stinger", "TA10 Stingger", {"Stingger"}, {"Stinger 01.wav"}},
+    {"RunningHit", "TA12 R_Hit", {"RunningHit"}, {"RunningHit 01.wav"}},
+    {"DualWieldMastery", "TA14 D_Mastery", {}, {}},
+    {"Wisp", "TA17 Wisp", {"Wisp1", "Wisp2"}, {"Wisp 01.wav"}},
+    {"VenomThorn", "TA20 V_Throne", {"VenomThrone"}, {"VenomThorn 01.wav"}},
+    {"Alas", "TA23 Alas", {"Alas"}, {"Alas 01.wav"}},
+    {"SoulShock", "TA26 S_Shock", {"SoulShock"}, {"SoulShork 01.wav"}},
+    {"AttackMastery", "TA30 A_Mastery", {}, {}},
+    {"SoreSword", "TA40 S_Sword", {"SoreSword"}, {"SoreSword 01.wav"}},
+    {"BeatUp", "TA43 B_Up", {"BeatUp"}, {"BeatUp 01.wav"}},
+    {"Inpes", "TA46 Inpes", {"Inpes"}, {"Infes 01.wav"}},
+    {"Blind", "TA50 Blind", {"Blind"}, {"Blind 01.wav"}},
+    {"FrostWind", "TA60 F_Wind", {"FrostWindBegin", "FrostWindAttack"}, {"FrostWind 01.wav"}},
+    {"FatalMastery", "TA63 F_Mastery", {}, {}},
+    {"Polluted", "TA66 Polluted", {"PollutedBegin", "PollutedAttack"}, {"Polluted 01.wav"}},
+    {"PastingShadow", "TA70 P_Shadow", {"PastingShadowBegin", "PastingShadowAttack"}, {"FastingShadow 01.wav"}},
+};
+
+constexpr SkillFixture shamanSkills[] = {
+    {"DarkBolt", "MS10 Darkbolt", {"DarkBolt", "DarkBoltHit"}, {"Darkbolt01.wav", "Darkbolt02.wav"}},
+    {"DarkWave", "MS12 Darkwave", {"DarkWave1", "DarkWave2", "DarkWaveHit"}, {"Darkwave01.wav", "Darkwave02.wav", "Darkwave03.wav"}},
+    {"CurseLazy", "MS14 Curselazy", {"CurseLazy1", "CurseLazy2"}, {"Curselazy01.wav", "Curselazy02.wav"}},
+    {"InnerPeace", "MS17 I_peace", {}, {}},
+    {"SpiritualFlare", "MS20 S_Flare", {"SpiritualFlare"}, {"SFlare01.wav", "SFlare02.wav"}},
+    {"SoulManacle", "MS23 S_Manacle", {"SoulManacle"}, {"SManacle01.wav", "SManacle02.wav"}},
+    {"ChasingHunt", "MS26 C_Hunt", {"ChasingHunt"}, {"CHunt01.wav", "CHunt02.wav"}},
+    {"AdventMigal", "MS30 A_Migal", {"MigalStart", "MigalMember", "MigalEnd"}, {"AMichal01.wav", "AMichal02.wav"}},
+    {"RainMaker", "MS40 R_Maker", {"RainMaker1", "RainMaker2"}, {"Rainmaker01.wav", "Rainmaker02.wav"}},
+    {"LandOfGhost", "MS43 L_Ghost", {"LandOfGhost1", "LandOfGhost2"}, {"LOGhost01.wav", "LOGhost02.wav"}},
+    // Haunt1 contains "fade so partanglez" without at/initial/final timing.
+    {"Haunt", "MS46 Haunt", {ParticleFixture{"Haunt1", ParticleExpectation::InvalidEventTiming}, "Haunt2"}, {"Haunt01.wav", "Haunt02.wav"}},
+    {"Scratch", "MS50 Scratch", {"ScratchAura", "Scratch1", "Scratch2"}, {"Scratch01.wav", "Scratch02.wav"}},
+    {"RecallBloodyKnight", "MS60 R_Knight", {"RecallBloodyKnight"}, {"BloodyKinght01.wav", "BloodyKinght02.wav"}},
+    {"Judgement", "MS63 Judge", {"JudgementStart", "JudgementHit"}, {"Judgement01.wav", "Judgement02.wav"}},
+    {"AdventMidranda", "MS66 A_Midranda", {"MidrandaStart", "MidrandaMember", "MidrandaEnd"}, {"AMidranda01.wav", "AMidranda02.wav"}},
+    {"MourningOfPray", "MS70 M_pray", {"MourningOfPreyStart", "MourningOfPreyHit"}, {"MOPray01.wav", "MOPray02.wav"}},
+};
+
+static_assert(std::size(assassinSkills) == 16 && std::size(shamanSkills) == 16,
+    "Test fixtures cover four skills in each of T1-T4");
+
+constexpr ClassFixture classes[] = {
+    {"Assassin", "char/tmABCD/M6bip.inx", "image/Sinimage/skill/Assassin/Button/",
+        "wav/Effects/Skill/Tempskron/", assassinSkills, std::size(assassinSkills), 163, 182},
+    {"Shaman", "char/tmABCD/M7Bip.inx", "image/Sinimage/skill/Shaman/Button/",
+        "wav/Effects/Skill/Morion/", shamanSkills, std::size(shamanSkills), 183, 202},
+};
 
 void Require(bool condition, const std::string& message)
 {
@@ -60,7 +145,7 @@ fs::path FindParticleTexture(std::string reference)
     throw std::runtime_error("Missing particle texture: " + reference);
 }
 
-void CheckParticle(ClassParticleAsset asset, std::set<std::string>& textures)
+void CheckParticle(ParticleFixture asset, std::set<std::string>& textures)
 {
     const auto* name = asset.name;
     std::cout << "Validating particle " << name << std::endl;
@@ -68,13 +153,16 @@ void CheckParticle(ClassParticleAsset asset, std::set<std::string>& textures)
     std::string hostPath = path;
     std::replace(hostPath.begin(), hostPath.end(), '\\', '/');
     const auto original = ReadFile(hostPath);
-    Require(g_NewParticleResMgr.LoadScript(path.data()), "Cannot load " + path);
     std::string key(name);
+    Require(g_NewParticleResMgr.LoadScript(path.data()), "Cannot load " + path);
     auto* script = g_NewParticleResMgr.FindScript(key.data());
     Require(script != nullptr, "Particle resource was not registered: " + key);
+    Require(g_NewParticleResMgr.LoadScript(path.data()) &&
+        g_NewParticleResMgr.FindScript(key.data()) == script,
+        "Repeated particle load replaced its cached script: " + key);
 
-    // LoadScript can report success without registering, and its file buffer is
-    // bounded. Compare the actual cached tokens with a complete-file tokenizer.
+    // Guard against successful loads with missing or truncated cached tokens by
+    // comparing the actual cached tokens with a complete-file tokenizer.
     // Match its text-mode CRLF translation; keep original bytes for the
     // separate read-only check below.
     std::ifstream textInput(hostPath);
@@ -104,9 +192,9 @@ void CheckParticle(ClassParticleAsset asset, std::set<std::string>& textures)
     } scope;
     const bool compiled = scope.emitter.AddScript(script);
     Require(ReadFile(hostPath) == original, "Particle compilation modified an asset: " + key);
-    if (asset.status == ParticleAssetStatus::InvalidEventTiming)
+    if (asset.expectation == ParticleExpectation::InvalidEventTiming)
     {
-        Require(!compiled, "Known invalid timing no longer rejected; review its catalog status: " + key);
+        Require(!compiled, "Known invalid timing no longer rejected; review the test expectation: " + key);
         std::cout << "  Pending asset correction: event timing is missing; not started." << std::endl;
         return;
     }
@@ -124,7 +212,7 @@ void CheckParticle(ClassParticleAsset asset, std::set<std::string>& textures)
     Require(ReadFile(hostPath) == original, "Particle validation modified an asset: " + key);
 }
 
-void CheckAnimation(const ClassPresentationAssets& assets, unsigned first, unsigned last)
+void CheckAnimation(const ClassFixture& assets)
 {
     const auto original = ReadFile(assets.animationIndex);
     auto model = std::make_unique<smMODELINFO>();
@@ -133,7 +221,7 @@ void CheckAnimation(const ClassPresentationAssets& assets, unsigned first, unsig
     unsigned references = 0;
     for (unsigned i = 0; i < model->MotionCount; ++i)
         for (auto code : model->MotionInfo[i].SkillCodeList)
-            if (code >= first && code <= last) ++references;
+            if (code >= assets.firstImportedSkill && code <= assets.lastImportedSkill) ++references;
     Require(references != 0, std::string("Missing imported skill references: ") + assets.name);
     // Presentation preparation must not make unsupported skills selectable or
     // change their INX files. Gameplay bindings are a separate implementation.
@@ -156,50 +244,59 @@ int RunClassSkillAssetsTests()
         MaterialScope() { smMaterialGroup = &group; g_NewParticleResMgr.init(); }
         ~MaterialScope() { g_NewParticleResMgr.init(); smMaterialGroup = previous; }
     } materials;
+
+    // Keep the former cache capacity occupied before registering the two new
+    // classes. New scripts must not evict resources or invalidate their pointers.
+    constexpr unsigned previousCapacity = 250;
+    auto baselineScript = ReadFile("Effect/Particle/Script/water.part");
+    std::array<HoNewParticleScriptRes*, previousCapacity> baseline{};
+    for (unsigned i = 0; i < baseline.size(); ++i)
+    {
+        auto name = "existing-" + std::to_string(i);
+        baseline[i] = g_NewParticleResMgr.AddScript(baselineScript.data(), name.data());
+        Require(baseline[i] != nullptr, "Cannot prepare the existing script-cache population");
+    }
     std::set<std::string> particles, textures, sounds;
     unsigned buttons = 0, pendingParticles = 0;
-    for (const auto set : {ClassAssetSet::Assassin, ClassAssetSet::Shaman})
+    for (const auto& assets : classes)
     {
-        const auto* assets = FindClassPresentationAssets(set);
-        Require(assets && assets->skillCount == 16, "T1-T4 asset set is incomplete");
+        Require(assets.skillCount == 16, "T1-T4 asset set is incomplete");
         std::set<std::string> names, stems;
-        for (std::size_t i = 0; i < assets->skillCount; ++i)
+        for (std::size_t i = 0; i < assets.skillCount; ++i)
         {
-            const auto& skill = assets->skills[i];
+            const auto& skill = assets.skills[i];
             Require(names.insert(skill.name).second && stems.insert(skill.buttonStem).second,
                 "Duplicate class skill or button mapping");
-            Require(FindClassSkillAssets(set, skill.name) == &skill, "Skill lookup selected another entry");
             for (const auto suffix : {".bmp", "_.bmp"})
             {
-                DecodeImage(std::string(assets->buttonDirectory) + skill.buttonStem + suffix);
+                DecodeImage(std::string(assets.buttonDirectory) + skill.buttonStem + suffix);
                 ++buttons;
             }
             for (const auto particle : skill.particles)
                 if (particle.name && particles.insert(particle.name).second)
                 {
                     CheckParticle(particle, textures);
-                    if (particle.status != ParticleAssetStatus::Loadable) ++pendingParticles;
+                    if (particle.expectation != ParticleExpectation::Compiles) ++pendingParticles;
                 }
             for (const auto name : skill.sounds)
             {
                 if (!name) continue;
-                const std::string path = std::string(assets->soundDirectory) + name;
+                const std::string path = std::string(assets.soundDirectory) + name;
                 const auto bytes = ReadFile(path);
                 Require(bytes.size() >= 12 && (bytes.compare(0, 4, "RIFF") == 0 || bytes.compare(0, 4, "JODO") == 0) &&
                     bytes.compare(8, 4, "WAVE") == 0, "Invalid WAVE header: " + path);
                 sounds.insert(path);
             }
         }
-        Require(FindClassSkillAssets(set, "not-a-skill") == nullptr &&
-            FindClassSkillAssets(set, "") == nullptr, "Unknown skill silently selected a fallback");
-        CheckAnimation(*assets, set == ClassAssetSet::Assassin ? 163 : 183,
-            set == ClassAssetSet::Assassin ? 182 : 202);
+        CheckAnimation(assets);
     }
-    const auto unknown = static_cast<ClassAssetSet>(-1);
-    Require(FindClassPresentationAssets(unknown) == nullptr &&
-        FindClassSkillAssets(unknown, "DarkBolt") == nullptr, "Unknown class silently selected a fallback");
-    Require(FindClassSkillAssets(ClassAssetSet::Assassin, "DarkBolt") == nullptr &&
-        FindClassSkillAssets(ClassAssetSet::Shaman, "Stinger") == nullptr, "Class asset lookup crossed owners");
+
+    for (unsigned i = 0; i < baseline.size(); ++i)
+    {
+        auto name = "existing-" + std::to_string(i);
+        Require(g_NewParticleResMgr.FindScript(name.data()) == baseline[i],
+            "Additional particle loads invalidated an existing script pointer");
+    }
     std::cout << "Class presentation: " << buttons << " buttons, " << particles.size()
         << " particle scripts (" << pendingParticles << " pending), " << textures.size() << " textures, " << sounds.size()
         << " sound headers; M6/M7 gameplay bindings remain disabled.\n";

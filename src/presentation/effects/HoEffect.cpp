@@ -13453,6 +13453,56 @@ int InitEffect()
 	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\TerrainFireSmall.part");	// 메테오 작은거
 	
 	
+	// Assassin skill particles.
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Stingger.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RunningHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Wisp1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Wisp2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\VenomThrone.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Alas.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\SoulShock.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\SoreSword.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\BeatUp.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Inpes.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Blind.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\FrostWindBegin.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\FrostWindAttack.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PollutedBegin.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PollutedAttack.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PastingShadowBegin.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\PastingShadowAttack.part");
+
+	// Shaman skill particles. Haunt1 is excluded: its event timing is invalid.
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkBolt.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkBoltHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkWave1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkWave2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\DarkWaveHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\CurseLazy1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\CurseLazy2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\SpiritualFlare.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\SoulManacle.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ChasingHunt.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MigalStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MigalMember.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MigalEnd.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RainMaker1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RainMaker2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\LandOfGhost1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\LandOfGhost2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Haunt2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\ScratchAura.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Scratch1.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\Scratch2.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\RecallBloodyKnight.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\JudgementStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\JudgementHit.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MidrandaStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MidrandaMember.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MidrandaEnd.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MourningOfPreyStart.part");
+	g_NewParticleResMgr.LoadScript("Effect\\Particle\\Script\\MourningOfPreyHit.part");
+
 #ifdef _EFFECT_RES_LOADING_
 	if(HoEffectResLoadingFlag)
 	{

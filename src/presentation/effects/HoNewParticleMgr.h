@@ -13,7 +13,9 @@ struct HoNewParticleMatRes
     string  matName;
 };
 
-#define MAX_TOKEN_VECTORS   250
+// Shared startup scripts plus Assassin/Shaman exceed 250 entries. Reserve the
+// full bound up front so cached script pointers remain stable during preloading.
+#define MAX_TOKEN_VECTORS   320
 #define MAX_EMITTER         150
 
 class HoNewParticleScriptRes
