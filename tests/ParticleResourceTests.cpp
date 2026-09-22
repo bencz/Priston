@@ -1,6 +1,8 @@
 #include "app/HoLinkHeader.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 
+#include <algorithm>
+#include <iterator>
 #include <filesystem>
 #include <chrono>
 #include <fstream>
@@ -76,6 +78,66 @@ int RunParticleResourceTests()
         const int reused = preload.AddTexture("preload-1.tga");
         Require(reused >= 0 && preloadMaterials.group.MaterialCount == count,
             "Preloaded texture cannot be reused");
+
+        const std::string script =
+            "particlesystem \"ReadBoundary\" 1.00 {\r\n"
+            " position = XYZ(0,0,0)\r\n"
+            " eventsequence \"Sprite\" {\r\n"
+            "  sourceblendmode = BLEND_LAMP\r\n"
+            "  numparticles = 1\r\n"
+            "  emitrate = 1\r\n"
+            "  lifetime = 1\r\n"
+            "  texture = \"flare.bmp\"\r\n"
+            "  initial size = 20\r\n"
+            "  fade so final size = 1\r\n"
+            " }\r\n"
+            "}\r\n";
+        const auto scriptPath = root / "read-boundary.part";
+        { std::ofstream output(scriptPath, std::ios::binary); output << script; }
+        std::ifstream input(scriptPath); // Same text-mode translation as LoadScript.
+        const std::string expectedText{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+        HoNewParticleEmitterTokenizer expected;
+        expected.Tokenize(expectedText.c_str());
+        auto loadPath = scriptPath.string();
+        std::replace(loadPath.begin(), loadPath.end(), '/', '\\');
+        Require(preload.LoadScript(loadPath.data()), "Cannot read CRLF particle fixture");
+        char resourceName[] = "read-boundary";
+        const auto* resource = preload.FindScript(resourceName);
+        Require(resource && resource->emitterTokenizer.TokenVector.size() == expected.TokenVector.size(),
+            "Particle loader tokenized bytes after the text-mode read boundary");
+        for (std::size_t i = 0; i < expected.TokenVector.size(); ++i)
+            Require(resource->emitterTokenizer.TokenVector[i].StrValue == expected.TokenVector[i].StrValue &&
+                resource->emitterTokenizer.TokenVector[i].Type == expected.TokenVector[i].Type,
+                "Particle loader changed the source token stream");
+
+        // The complete payload must also survive beyond the former 6000-byte
+        // file buffer. Repetition is whitespace, not invented particle syntax.
+        const auto longPath = root / "large-script.part";
+        { std::ofstream output(longPath, std::ios::binary); output << std::string(8192, ' ') << script; }
+        auto longLoadPath = longPath.string();
+        std::replace(longLoadPath.begin(), longLoadPath.end(), '/', '\\');
+        Require(preload.LoadScript(longLoadPath.data()), "Cannot load a complete large particle script");
+        char longName[] = "large-script";
+        const auto* large = preload.FindScript(longName);
+        Require(large && large->emitterTokenizer.TokenVector.size() == expected.TokenVector.size(),
+            "Particle script was truncated at the old file buffer limit");
+        Require(preload.LoadScript(longLoadPath.data()) && preload.FindScript(longName) == large,
+            "Repeated load must preserve the cached script");
+
+        auto fixtureText = expectedText;
+        for (int i = 2; i < MAX_TOKEN_VECTORS; ++i)
+        {
+            auto cacheName = "capacity-" + std::to_string(i);
+            Require(preload.AddScript(fixtureText.data(), cacheName.data()) != nullptr,
+                "Could not fill particle script cache to its declared capacity");
+        }
+        const auto fullPath = root / "cache-full.part";
+        { std::ofstream output(fullPath, std::ios::binary); output << script; }
+        auto fullLoadPath = fullPath.string();
+        std::replace(fullLoadPath.begin(), fullLoadPath.end(), '/', '\\');
+        Require(!preload.LoadScript(fullLoadPath.data()), "Full script cache falsely reported a successful load");
+        Require(preload.LoadScript(longLoadPath.data()) && preload.FindScript(longName) == large,
+            "Cache exhaustion invalidated an already loaded script");
     }
     std::cout << "Particle texture capacity, reuse and failure recovery passed.\n";
     return 0;

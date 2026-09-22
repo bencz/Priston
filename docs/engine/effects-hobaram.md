@@ -2,7 +2,11 @@
 
 ## Purpose
 
-The HoBaram subsystem is the client-side visual-effects engine for Priston Tale Classic. It is a **purely client-only** module — there are no server-side `#ifdef` guards in these files, and the server binary never compiles them. HoBaram owns four overlapping layers of effect rendering:
+The HoBaram subsystem is the visual-effects engine for Priston Tale Classic.
+Its presentation runs on the client. Source membership is separate from runtime
+use: `cmake/GameSources.cmake` compiles the effect units into both game targets;
+their directory does not exclude them from the server build. HoBaram owns four
+overlapping layers of effect rendering:
 
 1. **Legacy billboard/primitive effects** (`HoEffect.cpp`) — 2D camera-aligned quads driven by `.ini` animation sequences.
 2. **Old-generation `cASSAEFFECT`/sinbaram particles** (`sinbaram/AssaEffect.h`, `hoAssaParticleEffect.cpp`) — a flat global pool of 5000 sprite objects with per-tick `MOVECODE` flags.
@@ -623,11 +627,103 @@ void Draw(int x, int y, int z, int ax, int ay, int az);
 ### `HoNewParticleResMgr`
 **File:** `src/client/HoBaram/HoNewParticleMgr.h:29`
 
-Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=250 parsed token vectors). `LoadScript(char* path)` reads a `.part` file and calls `AddScript`. `FindScript(char* name)` does a linear name-match scan. Global: `HoNewParticleResMgr g_NewParticleResMgr` defined at `src/client/HoBaram/HoNewParticleMgr.cpp:12`.
+Script + texture resource cache (up to `MAX_TOKEN_VECTORS`=250 parsed token vectors).
+The current implementation is `src/presentation/effects/HoNewParticleMgr.cpp`.
+`LoadScript(char* path)` opens a `.part` file read-only in text mode and assembles
+the complete translated payload in a string. Reads append only the byte count
+returned by `fread`: on Windows, CRLF translation can leave bytes after that
+count which are not part of the text. The string supplies the terminating NUL;
+4096-byte read blocks are an I/O granularity, not a script-length limit.
+
+The cache key is the filename without its extension. Existing cached names are
+retained; loading the same name again succeeds without replacing the token
+vector or reloading its contents. Open/read failures and registration failure
+(including the 250-script capacity) return false. `FindScript(char* name)` uses
+a case-insensitive linear name-match scan. Pointers into the cache remain valid
+until `init()` clears it; the vector reserves its entire allowed capacity.
+Global: `HoNewParticleResMgr g_NewParticleResMgr`.
+
+Successful `LoadScript` means **tokenized and cached**, not semantically compiled.
+`HoNewParticleEmitter::AddScript` performs the separate emitter compilation when
+the effect is started. Consumers must not treat a cached script as proof of
+valid event syntax, complete effect composition, or correct gameplay timing.
 
 `SearchingAddTexture(const char* directory)` (`src/client/HoBaram/HoNewParticleMgr.cpp:125`) scans a directory with `FindFirstFile`/`FindNextFile` and calls `AddTexture()` for each file found. This pre-loads the texture name cache. **It is only called conditionally** when `#ifdef _EFFECT_RES_LOADING_` is defined and `HoEffectResLoadingFlag` is true (`src/client/HoBaram/HoEffect.cpp:13470-13474`). Under normal gameplay, textures are loaded on demand.
 
 ---
+
+## Assassin and Shaman presentation assets
+
+`src/presentation/effects/ClassSkillAssets.h/.cpp` exposes an immutable T1–T4
+resource catalog. It is compiled with the shared gameplay source set for both
+roles, but is not connected to character creation, skill activation, server
+damage processing, or startup preloading. Its current consumer is the
+`class-skill-assets` gameplay test. Looking up an entry does not play audio,
+allocate an emitter, or register a playable class.
+
+| Asset set | Animation index | Button directory | Skill sound directory |
+| --- | --- | --- | --- |
+| `ClassAssetSet::Assassin` | `char/tmABCD/M6bip.inx` | `image/Sinimage/skill/Assassin/Button/` | `wav/Effects/Skill/Tempskron/` |
+| `ClassAssetSet::Shaman` | `char/tmABCD/M7Bip.inx` | `image/Sinimage/skill/Shaman/Button/` | `wav/Effects/Skill/Morion/` |
+
+All paths are relative to `bin/Client`. `FindClassPresentationAssets(set)` returns
+a process-lifetime const descriptor. `FindClassSkillAssets(set, name)` performs
+an exact, case-sensitive lookup of the internal asset key in that descriptor.
+Unknown sets, empty names, names belonging to the other class, and unknown names
+return `nullptr`; there is no fallback to a different class or skill.
+
+Each descriptor contains 16 entries in skill-button order: four entries per
+tier, T1 through T4. Each entry provides a button stem, candidate particle stems,
+and candidate sound filenames. Normal buttons append `.bmp`; selected buttons
+append `_.bmp`. Particle stems resolve to
+`Effect/Particle/Script/<stem>.part` and also name the particle resource-cache
+entry. Sound filenames retain the asset pack's spelling, including `Infes`,
+`SoulShork`, `AMichal`, and `BloodyKinght`. Resource bundles have room for the
+largest recorded bundle (three components); unused entries are null. This is
+not a particle-manager capacity or a limit on the eventual skill controller.
+
+`ClassAssetSet` is a presentation-only discriminator, **not** a numeric
+`JOBCODE_*`, `JobBitMask`, `GROUP_*`, imported INX skill index, or `SKILL_PLAY_*`.
+Neither the enum nor the array offsets are wire/save identifiers. The M6/M7
+references in the catalog identify files to inspect; they do not bind imported
+animation IDs to executable skills. Unsupported class skill bindings remain
+disabled in `AnimationSkillCatalog.cpp`.
+
+Particle and sound associations are **candidates inferred from matching resource
+names and skill-button labels**. Parser compatibility is tracked separately from
+that association. `ParticleAssetStatus::Loadable` means the component is expected
+to compile in the current emitter parser; it does not mean its visual behavior
+has been approved in game. Empty bundles record no candidate, not a claim that a
+skill has no visual effect. In particular, the mastery entries and Inner Peace
+do not substitute an unrelated class's particles.
+
+Components such as `DarkBolt`/`DarkBoltHit`, `FrostWindBegin`/`FrostWindAttack`,
+`MigalStart`/`MigalMember`/`MigalEnd`, and `ScratchAura`/`Scratch1`/`Scratch2` are
+not automatically played together. Their order in the bundle does not assign
+cast, travel, impact, member-buff, attachment, duration, or cancellation behavior.
+Those roles require an explicit skill controller and verification against the
+animation events. A summon particle such as `RecallBloodyKnight` is not the
+summoned actor model or the server-side companion implementation. Lua mesh groups
+are also a separate resource system; this catalog does not infer Lua scripts
+from particle names.
+
+`Haunt1` is recorded as `ParticleAssetStatus::InvalidEventTiming`. Two of its
+sequences contain `fade so partanglez = random(500,1000)` without an `at`,
+`initial`, or `final` time selector. The current parser rejects it. No corrected
+time, substitute particle, or asset rewrite is implied by the catalog. A consumer
+must resolve this pending component before treating Assombrar's presentation as
+complete; `Haunt2` being loadable does not resolve `Haunt1`.
+
+The `class-skill-assets` CTest entry runs from `bin/Client`. It checks unique
+names/button stems and class-scoped lookup; decodes normal/selected buttons and
+the texture basenames referenced by tokenized scripts through `DecodeImageFile`;
+compares cached tokens against a complete text-mode read; compiles, advances and
+stops loadable emitters; and explicitly verifies rejection of known invalid
+components. Sound checks cover the `RIFF` or `JODO` signature and `WAVE` form,
+not audible playback or full audio decoding. It reads M6/M7 via `ModelIndex::Read`
+and checks that normalization still disables unsupported skill bindings. INX and
+particle bytes must remain unchanged. These checks do not render the effects,
+validate bone attachments or prove attack/cast synchronization.
 
 ## Layer 4 — NewEffect Lua-Scripted Groups
 
@@ -895,8 +991,14 @@ This list contains effects that need to be rendered **before** Z-write is disabl
 
 This means `AddPostEffect()` should be called for effects that must occlude/be-occluded correctly in depth, while `AddEffect()` is for pure additive/alpha blended effects.
 
-### Client-only — no server compilation
-HoBaram headers include `character.h`, `netplay.h`, `smlib3d/smd3d.h`, DirectDraw surfaces, and Direct3D device references. They cannot compile in the server build. The server never includes `HoLinkHeader.h` or any `HoBaram/` file. All effect triggering in the server is implied: the server sends skill result packets; the client triggers the visual independently.
+### Presentation versus server authority
+Effect source files and `app/HoLinkHeader.h` participate in the shared gameplay
+build for both executables. Native renderer dependencies pass through the current
+render bridge, not DirectDraw or old Direct3D surfaces. Compilation into the
+server is not authorization to run client effects as gameplay: server-side skill
+handlers validate state and damage, and transmitted gameplay state drives the
+client presentation. Asset lookup, successful particle compilation, and visual
+completion must never stand in for the server's hit or skill validation.
 
 ### `AddAssaCodeEffectTime()` is fully implemented
 Despite being declared in `hoAssaParticleEffect.h:11`, this function is fully implemented at `hoAssaParticleEffect.cpp:6037`. It finds matching active effects and resets their `Time=0, Max_Time=time` to extend or refresh them without re-creating the effect. This is the primary mechanism for refreshing persistent buff visuals.

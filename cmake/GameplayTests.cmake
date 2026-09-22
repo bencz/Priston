@@ -16,6 +16,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/AnimationSkillTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ShopPurchaseTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ParticleResourceTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ClassSkillAssetsTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ExperienceTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/MorionFieldTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
@@ -54,6 +55,9 @@ set_tests_properties(shop-purchases PROPERTIES
 add_test(NAME particle-resources COMMAND PristonCompanionSkillTests --particle-resources)
 set_tests_properties(particle-resources PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+add_test(NAME class-skill-assets COMMAND PristonCompanionSkillTests --class-skill-assets)
+set_tests_properties(class-skill-assets PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 60)
 add_test(NAME experience COMMAND PristonCompanionSkillTests --experience)
 set_tests_properties(experience PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

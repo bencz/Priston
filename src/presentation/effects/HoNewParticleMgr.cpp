@@ -61,14 +61,20 @@ bool HoNewParticleResMgr::LoadScript(char *scr)
 		return false;
 	
 	
-	char particleBuffer[6000];
-	memset(particleBuffer, 0, sizeof(particleBuffer));
+	std::string particleScript;
+	char readBuffer[4096];
 	FILE *fp;
-	fp = fopen(scr, "r+t");
+	fp = fopen(scr, "rt");
 	if(fp == NULL)
 		return false;
-	fread(particleBuffer, sizeof(particleBuffer), 1, fp);
+	// Only bytes returned after text-mode CRLF translation belong to the script.
+	// The string supplies the terminator and does not truncate larger emitters.
+	while (const size_t bytesRead = fread(readBuffer, 1, sizeof(readBuffer), fp))
+		particleScript.append(readBuffer, bytesRead);
+	const bool readFailed = ferror(fp) != 0;
 	fclose(fp);
+	if (readFailed)
+		return false;
 	
 	char directoryBuffer[1024];
 	char fileBuffer[256];
@@ -95,8 +101,9 @@ bool HoNewParticleResMgr::LoadScript(char *scr)
 		}
 	}
 
-	AddScript(particleBuffer, fileBuffer);
-	return true;
+	if (FindScript(fileBuffer))
+		return true;
+	return AddScript(particleScript.data(), fileBuffer) != nullptr;
 }
 
 HoNewParticleScriptRes *HoNewParticleResMgr::AddScript(char *scr, char *indexName)
@@ -356,9 +363,6 @@ void HoNewParticleMgr::Destroy()
 		(*i).init();
 	}
 }
-
-
-
 
 
 
