@@ -411,18 +411,47 @@ owns the curve; full-night intensity is not a per-frame normalization against
 the changing sky target.
 
 `DrawLightImage` handles a separate LENS representation. `StageLighting.h` owns
-the presentation policy: an 80-world-unit halo using `glow01.bmp` and a compact
-24-unit core using `glow02.bmp`. Both use asynchronous source-depth visibility;
+the presentation policy: a 56-world-unit halo and a compact 24-unit core, both
+using the existing smooth radial `glow02.bmp`. `glow01.bmp`'s photographic ring
+and star streaks are not used by map lamps. Both use asynchronous source-depth visibility;
 a hidden source has no replacement sprite drawn through the occluder. NIGHT
 lamps use the same intensity curve as registration; other LENS entries use one.
 For finite visibility V and lamp intensity I, clamp both to [0,1] and set
 `energy = V*I`, halo RGB amplitude `sqrt(0.18*energy)` and core amplitude
-`sqrt(0.28*energy)`. Round each amplitude times 255 into diffuse RGBA bytes.
+`sqrt(0.10*energy)`. Round each amplitude times 255 into a diffuse intensity
+byte. For authored emitter channels C, normalize each nonnegative channel by
+`M = max(R,G,B,0)` and multiply its diffuse intensity by `sqrt(max(C,0)/M)`,
+rounding again into bytes. When M is zero, use a neutral white tint: LENS-only
+records need not contain dynamic-light color. Alpha retains the intensity byte.
 ADDCOLOR contributes source RGB squared, so this makes each sprite's added
 energy linear in visibility and twilight, apart from byte quantization. With
-white texture centers, their summed contribution is bounded by `0.46*V*I`;
-the authored textures retain their own color/radial shape. These are artistic
+white texture centers, their summed contribution is bounded by `0.28*V*I`
+before byte rounding (0.252 at full night), with the authored light's normalized
+chromaticity in added RGB energy. The texture retains its radial shape. These are artistic
 byte-domain exposure limits, not physical radiance, bloom or tone mapping.
+
+`playmain.cpp::InitStageLightMaterials` creates the two runtime materials with
+ADDCOLOR and **SelfIllum zero**. It does not modify any loaded model material.
+The projected SelfIllum path forces diffuse RGB to white and therefore cannot
+represent a fading ADDCOLOR sprite: alpha alone does not attenuate that blend.
+A failed material allocation leaves the corresponding layer absent; submission
+rejects negative material indices. `DrawLightImage` clips source-anchored quads,
+then uses `DxProjectionWork` and `SetRendColor` directly, without applying surface
+lighting. `GeomVertex2D(FALSE)` is not an unlit API: it still applies dynamic,
+object and global light before color packing. Lamp emission must not receive
+illumination from other lamps or inherit a gameplay light adjustment.
+
+The lens proxy uses projected depth 0.001 after projection, but **never writes
+scene depth**. A local scope disables both explicit depth writing and smRender's
+`ZWriteAuto` material override, restoring both previous values even on unwind.
+Thus an additive quad, including its black texture border, cannot occlude a
+second lens or subsequent effects. This scope changes neither world-material
+depth policy nor the depth used by the source visibility query. Queries for all
+sources are captured before these quads. Their shared scheduling/fade behavior
+is specified in [depth visibility smoothing](../architecture/render-pipeline.md#depth-visibility-smoothing).
+Completed falling coverage applies immediately; only reappearance is smoothed.
+Unknown coverage starts hidden. GPU query latency and the four-frame refresh
+cadence remain; this is not a synchronous, zero-latency visibility guarantee.
 
 The glow policy does not reduce the actual emitter's range or illumination.
 Its visibility query retains the existing 64-world-unit camera-facing depth
@@ -433,7 +462,16 @@ does not subtract 24 units from view Z before projecting X/Y. Both core and
 halo therefore remain centered on the emitter as the camera moves. The
 opt-in gameplay `lamp-projection` test exercises the actual smLib3d quad builder
 against GetRect2D at multiple resolutions, signed map translations and near/far
-distances; ordinary particle offsets retain their existing default behavior.
+distances. It also invokes production material initialization and DrawLightImage,
+checks packed RGB with nonzero global surface-light adjustments, and checks
+automatic/explicit depth-write restoration. Ordinary particle offsets retain
+their existing default behavior. Shared GL/D3D projected-material GPU checks
+exercise overlapping proxies in either draw order, later depth-tested effects,
+and independent front/back source queries followed by a moving blocker.
+Setting `PRISTON_TEST_LAMP_ASSETS` to the client asset directory additionally
+decodes the actual glow textures and verifies full/partial/hidden shader output;
+`PRISTON_TEST_RENDER_EVIDENCE` optionally stores lossless reference captures.
+Those controlled fixtures are not representative in-game visual acceptance.
 The probe avoids treating the fixture as its own occluder. This is an approximate
 source proxy, not glass transmission or exact geometry visibility. The sprites
 are not physical lights, shadow casters or light-volume meshes. Their visibility

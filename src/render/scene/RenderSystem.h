@@ -232,7 +232,7 @@ namespace Render
 		ModernTextureCache textureCache_;
 		struct VisibilityFade
 		{
-			float opacity = 1.0f;
+			float opacity = 0.0f;
 			std::uint64_t lastUsedFrame = 0;
 			std::chrono::steady_clock::time_point lastUpdate{};
 		};

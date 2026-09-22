@@ -99,14 +99,18 @@ desenho imediato e pelo recorte legado por objeto. Assim, o frustum não pode
 eliminar somente o tronco ou os membros de um NPC na lateral da tela enquanto a
 arma, enviada separadamente, continua visível.
 
-Os halos de lâmpadas consultam a profundidade de forma assíncrona e distribuída
-entre quadros. A consulta mede amostras cobertas em uma pequena área, normaliza
-pelo MSAA efetivamente ativo e alimenta uma transição temporal contínua. A
-passagem parcial atrás de paredes e outras bordas deixa de alternar uma resposta
-binária visível/oculta, sem introduzir leitura síncrona da GPU. As texturas
-legadas `glow01` e `glow02` preservam seu significado original de fonte visível
-e fonte oclusa; a cobertura da consulta mistura essas duas representações. Elas
-não são níveis de detalhe escolhidos pela distância da câmera.
+Lamp halos use asynchronous, frame-distributed depth queries. The query measures
+coverage over an 8x8 screen area, normalized by the active MSAA sample count.
+Unknown sources start hidden; completed falling coverage applies immediately,
+while reappearance is smoothed. Partial coverage retains a fractional result
+without a synchronous GPU readback. Both core and halo use the smooth radial
+`glow02` texture with bounded, authored-color diffuse intensity. They are neither
+distance LODs nor visible/occluded replacement sprites: an occluded source adds
+no glow. The lamp pass never writes scene depth and does not apply surface
+lighting or SelfIllum's full-white override to emission. The exact exposure,
+projection proxy, latency and lifetime contracts are documented in
+[lighting and shadows](../engine/lighting-and-shadows.md#authored-map-lamps-and-lens-sprites)
+and [depth visibility](render-pipeline.md#depth-visibility-smoothing).
 
 O cliente real também possui agora um primeiro passe de sombras direcionais
 cascateadas comum aos backends OpenGL e D3D11. `Winmain` publica uma estrutura

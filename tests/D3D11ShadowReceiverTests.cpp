@@ -205,22 +205,41 @@ struct Fixture
             0.9f;
         constants.shadowCascadeCoverage[3] = 0.08f;
     }
-    void DrawProjected(const std::array<ProjectedPrimitiveVertex, 3>& vertices,
+    template<std::size_t N>
+    void DrawProjected(const std::array<ProjectedPrimitiveVertex, N>& vertices,
         const ProjectedPrimitiveState& state,
-        const std::array<std::array<unsigned char, 4>, 8>& colors, float alphaRef)
+        const std::array<std::array<unsigned char, 4>, 8>& colors, float alphaRef,
+        UiBlendMode blend = UiBlendMode::Opaque, UiDepthMode depth = UiDepthMode::Off, bool clear = true,
+        const DecodedImage* texture = nullptr)
     {
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> views[8];
         UiTexture images[8]{};
         const UiTexture* bindings[8]{};
         for(unsigned i = 0; i < 8; ++i)
         {
-            views[i] = Texture(DXGI_FORMAT_R8G8B8A8_UNORM, 1, colors[i].data());
+            const bool image = i == 0 && texture;
+            views[i] = Texture(DXGI_FORMAT_R8G8B8A8_UNORM, image ? texture->width : 1,
+                image ? texture->rgba.data() : colors[i].data());
             images[i].srv = views[i].Get(); images[i].width = images[i].height = 1;
             bindings[i] = &images[i];
         }
-        BeginFrame(); Clear();
+        if(clear) { BeginFrame(); Clear(); }
         projected.Draw(backend.Context(), vertices.data(), vertices.size(), bindings, state,
-            UiBlendMode::Opaque, UiDepthMode::Off, alphaRef, width, height);
+            blend, depth, alphaRef, width, height);
+    }
+    DepthVisibilityRequest PrepareVisibility(std::uint64_t key) { return projected.PrepareDepthVisibility(backend.Context(), key); }
+    void IssueVisibility(const DepthVisibilityProbe& probe) { projected.IssueDepthVisibility(backend.Context(), probe); }
+    void FinishVisibility()
+    {
+        Microsoft::WRL::ComPtr<ID3D11Query> complete;
+        D3D11_QUERY_DESC description{D3D11_QUERY_EVENT, 0};
+        Require(SUCCEEDED(backend.Device()->CreateQuery(&description, &complete)), "test fence allocation failed");
+        backend.Context()->End(complete.Get());
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        HRESULT result;
+        while((result = backend.Context()->GetData(complete.Get(), nullptr, 0, 0)) == S_FALSE &&
+            std::chrono::steady_clock::now() < deadline) Sleep(1);
+        Require(result == S_OK, "test-only GPU fence did not complete");
     }
     void Alpha(unsigned mode)
     {

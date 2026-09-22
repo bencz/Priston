@@ -41,6 +41,12 @@ not establish optical transmission. The active boundaries are:
 | `pass:` / `notpass:` and `SMMAT_STAT_CHECK_FACE` | Collision policy, not a light-pass-through flag. `wall:` / `sMATS_SCRIPT_NOTVIEW` instead removes stage faces from rendered geometry under the gameplay display mask. |
 | `SelfIllum` | The projected CPU path selects the full-white RGB override described below. It preserves alpha and is not a transmission or emitted-light declaration. The retained world descriptor does not currently carry this override; do not assume that path implements self-illumination because the FILE32 field is loaded. |
 
+Runtime map-lamp glows explicitly leave SelfIllum zero: ADDCOLOR uses source
+RGB squared and ignores alpha as a blend factor, so a full-white override would
+erase their visibility/exposure fade. Their emitter-colored emission is packed
+without surface lighting and submitted without depth writes. This policy does
+not reinterpret any SMD material; see [map-lamp compositing](lighting-and-shadows.md#authored-map-lamps-and-lens-sprites).
+
 `ShadowMaterialPolicy::BatchCastsShadow` includes depth-writing materials except
 authored multiplicative shadow masks. For cutouts, HLSL `PSShadow` and the GLSL
 shadow fragment shader discard sampled alpha below `max(alphaRef, 60/255)`;

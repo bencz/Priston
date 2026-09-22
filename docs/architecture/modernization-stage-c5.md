@@ -27,9 +27,11 @@ Neither caller pointers nor references into mutable draw data survive capture.
 
 ## Query lifecycle
 
-The existing initial probe, four-frame key-based cadence, 300-frame unused-entry
-lifetime and exponential visibility fade are retained. A query now distinguishes
-CPU-scheduled work from a GPU-pending result:
+Queries use an initial probe, four-frame key-based cadence and 300-frame
+unused-entry lifetime. Unknown coverage starts hidden; falling coverage is
+immediate, with an exponential fade only for reappearance. The authoritative
+numeric policy is [depth visibility smoothing](render-pipeline.md#depth-visibility-smoothing).
+A query distinguishes CPU-scheduled work from a GPU-pending result:
 
 - A reservation prevents duplicate commands for the same key before replay.
 - Issue consumes that reservation and marks the GPU result pending.

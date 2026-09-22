@@ -285,6 +285,7 @@ void Visibility()
     };
     std::unordered_map<std::uint64_t, Query> queries;
     auto &query = queries[16];
+    Require(query.coverage == 0, "Unknown query flashes through an occluder");
     Require(query.Schedule(16, 0).issue && !query.Schedule(16, 0).issue, "Query scheduled twice");
     query.scheduled = false;
     query.Issued(0, 64);
@@ -296,6 +297,17 @@ void Visibility()
     Require(queries.size() == 1 && !query.scheduled && releases == 0, "Live query was evicted");
     AdvanceVisibilityQueries(queries, 301, [&](int) { ++releases; });
     Require(queries.empty() && releases == 1, "Unused query was not released");
+    Require(ResolveVisibilityOpacity(1, 0, 0) == 0 && ResolveVisibilityOpacity(1, 0.25f, 0.001f) == 0.25f,
+        "Completed occlusion result leaves a fading glow through the blocker");
+    for(float fps : {30, 60, 120, 250})
+    {
+        float opacity = 0;
+        for(int frame = 0; frame < int(fps); ++frame)
+            opacity = ResolveVisibilityOpacity(opacity, 1, 1 / fps);
+        Require(std::fabs(opacity - (1 - std::exp(-12.0f))) < 1e-5f,
+            "Visibility reappearance depends on presentation rate");
+        Require(ResolveVisibilityOpacity(opacity, 0, 1 / fps) == 0, "Occlusion disappearance is delayed");
+    }
 }
 
 void Shadows()

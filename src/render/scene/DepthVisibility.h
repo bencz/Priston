@@ -10,7 +10,7 @@ namespace Priston::Render
 {
 	struct DepthVisibilityRequest
 	{
-		float coverage = 1.0f;
+		float coverage = 0.0f;
 		bool issue = false;
 	};
 

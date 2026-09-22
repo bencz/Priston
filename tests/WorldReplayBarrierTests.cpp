@@ -324,9 +324,9 @@ namespace
 			0.9f, 32, 32);
 		const float visible = renderer.TestDepthVisibility(kVisibleKey, 16.0f, 16.0f,
 			0.9f, 32, 32);
-		Require(blocked < 1.0f,
+		Require(blocked == 0.0f,
 			"depth query issued before ClearDepth was not replayed against the blocking world depth");
-		Require(visible == 1.0f,
+		Require(visible > 0.0f && visible <= 1.0f,
 			"depth query issued after ClearDepth was not replayed against cleared depth");
 		renderer.FlushWorld();
 		glFinish();

@@ -394,15 +394,30 @@ changing atlas updates or merging submission paths.
 ### Depth visibility smoothing
 
 TestDepthVisibility clamps depth to [0,1], computes expectedSamples as
-64 × sampleCount, and returns 1 for an invalid probe. A valid probe asks the
+64 × sampleCount, and returns 0 for an invalid probe. A valid probe asks the
 projected renderer for a query request and its available coverage; it enqueues
 Visibility only when request.issue is true. The returned opacity is smoothed
 from that coverage, not a synchronous read of the newly queued query.
 
-Elapsed seconds are clamped to [0,0.1]. The response coefficient is 10 when
-coverage rises and 7 when it falls; blend = 1 - exp(-response × elapsed).
-Opacity is interpolated toward clamped coverage and returned in [0,1].
-BeginFrame removes fade entries unused for more than 300 render frames.
+Query coverage and presentation opacity both initialize to zero, including a
+recreated/expired source or a backend query allocation failure. Unknown sources
+must not flash through geometry. `shared/VisibilityQueries.h` owns scheduling and
+`ResolveVisibilityOpacity`: falling coverage is applied immediately, including
+zero elapsed time; rising coverage uses `blend = 1 - exp(-12 * elapsed)` with
+elapsed seconds clamped to [0,0.1]. Nonfinite coverage is treated as zero.
+Only reappearance interpolates; retaining an old bright value after a confirmed
+occlusion is not a permitted aesthetic fade. Values remain in [0,1].
+
+Queries refresh in one of four render-frame slots, selected by `(key >> 4) & 3`.
+Initial queries issue immediately; an already pending/reserved query cannot be
+reissued. Results are polled only after their issuing frame without a GPU wait
+or forced flush. Therefore visibility still contains query completion and
+refresh latency (the refresh interval alone is four frames, about 67 ms at
+60 fps); the policy does not promise same-frame occlusion. BeginFrame removes
+query/fade entries unused for more than 300 render frames. The map-lamp producer
+uses a stable source pointer key while the stage is alive, an 8x8 screen probe
+and a camera-facing depth proxy; see [lamp compositing](../engine/lighting-and-shadows.md#authored-map-lamps-and-lens-sprites)
+for its geometric approximation, source anchoring and non-depth-writing quads.
 
 ## Cross-subsystem constraints
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace Priston::Presentation
@@ -22,7 +23,7 @@ inline int NightLampChannel(int channel, int darkness)
 // ADDCOLOR adds source RGB squared. Taking the square root here makes the
 // additive energy follow visibility and twilight linearly instead of squaring
 // the fade. The authored texture still supplies its own color and radial shape.
-inline constexpr int kLampHaloSize = 80;
+inline constexpr int kLampHaloSize = 56;
 inline constexpr int kLampCoreSize = 24;
 struct LampGlow
 {
@@ -33,6 +34,15 @@ inline LampGlow ResolveLampGlow(float visibility, float intensity)
 {
     if(!std::isfinite(visibility) || !std::isfinite(intensity)) return {};
     const float energy = std::clamp(visibility, 0.0f, 1.0f) * std::clamp(intensity, 0.0f, 1.0f);
-    return {std::sqrt(0.18f * energy), std::sqrt(0.28f * energy)};
+    return {std::sqrt(0.18f * energy), std::sqrt(0.10f * energy)};
+}
+
+inline std::array<float, 3> LampGlowTint(int red, int green, int blue)
+{
+    const int maximum = std::max({red, green, blue, 0});
+    if(maximum == 0) return {1, 1, 1}; // LENS-only entries may have no light RGB.
+    return {std::sqrt(float(std::max(red, 0)) / maximum),
+        std::sqrt(float(std::max(green, 0)) / maximum),
+        std::sqrt(float(std::max(blue, 0)) / maximum)};
 }
 }

@@ -84,7 +84,7 @@ namespace
 
 		renderer.BeginFrame(311); // Unused query lifetime is still 300 frames.
 		const auto expired = renderer.PrepareDepthVisibility(&backend, probe.key);
-		Require(expired.issue && expired.coverage == 1.0f, "expired query state survived eviction");
+		Require(expired.issue && expired.coverage == 0.0f, "expired query state survived eviction");
 		probe.width = 0;
 		renderer.IssueDepthVisibility(&backend, probe);
 		Require(renderer.IssuedVisibilityQueries() == 0, "invalid probe issued GPU work");

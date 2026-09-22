@@ -43,14 +43,19 @@ void Run()
         const float visible = step / 100.0f;
         const auto glow = ResolveLampGlow(visible, NightLampIntensity(144));
         Require(std::fabs(glow.haloAmplitude * glow.haloAmplitude - 0.18f * 0.9f * visible) < 1e-6f &&
-            std::fabs(glow.coreAmplitude * glow.coreAmplitude - 0.28f * 0.9f * visible) < 1e-6f,
+            std::fabs(glow.coreAmplitude * glow.coreAmplitude - 0.10f * 0.9f * visible) < 1e-6f,
             "ADDCOLOR squared the lamp visibility/twilight fade");
-        Require(glow.haloAmplitude * glow.haloAmplitude + glow.coreAmplitude * glow.coreAmplitude < 0.42f,
+        Require(glow.haloAmplitude * glow.haloAmplitude + glow.coreAmplitude * glow.coreAmplitude < 0.253f,
             "Lamp glow exceeded its additive brightness budget");
     }
     Require(ResolveLampGlow(-1, 2).haloAmplitude == 0 &&
         ResolveLampGlow(std::numeric_limits<float>::quiet_NaN(), 1).coreAmplitude == 0,
         "Invalid coverage created a lamp flare");
+    const auto tint = Priston::Presentation::LampGlowTint(116, 108, 79);
+    Require(tint[0] == 1 && std::fabs(tint[1]*tint[1] - 108.0f/116) < 1e-6f &&
+        std::fabs(tint[2]*tint[2] - 79.0f/116) < 1e-6f, "Lamp tint lost authored energy ratios");
+    Require(Priston::Presentation::LampGlowTint(0,0,0)[0] == 1 &&
+        Priston::Presentation::LampGlowTint(-1,1,0)[0] == 0, "Lamp tint invalid-channel fallback failed");
 
     const float focus[3]{};
     RenderPointLight light{{40, 80, 20, 300}, {100, 80, 60, 0}, true};

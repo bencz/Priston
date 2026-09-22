@@ -647,6 +647,18 @@ void CloseStage()
 }
 
 
+void InitStageLightMaterials()
+{
+	// Both layers use the existing smooth radial texture, not the photographic
+	// star/ring flare. Preserve diffuse RGB: SelfIllum forces it to white.
+	for(int layer = 0; layer < 2; ++layer)
+	{
+		MatLight[layer] = CreateTextureMaterial("image\\glow02.bmp", 0, TRUE, FALSE, FALSE, SMMAT_BLEND_ADDCOLOR);
+		if(MatLight[layer] >= 0)
+			smMaterial[MatLight[layer]].SelfIllum = FALSE;
+	}
+}
+
 struct DrawLightEntry
 {
 	smLIGHT3D *light;
@@ -723,7 +735,7 @@ int DrawLightImage()
 	const auto addFlare = [](const DrawLightEntry &draw, int material, int size, float opacity)
 	{
 		const int intensity = static_cast<int>(std::lround(opacity*255.0f));
-		if(intensity <= 0)
+		if(intensity <= 0 || material < 0)
 			return;
 		smFACE2D face = {};
 		face.TexRect.left = 0;
@@ -734,9 +746,12 @@ int DrawLightImage()
 		face.height = face.width;
 		// ADDCOLOR scales by source RGB, so fade all channels as well as alpha.
 		face.Transparency = intensity;
-		face.r = intensity;
-		face.g = intensity;
-		face.b = intensity;
+		// Preserve the emitter's authored chromaticity in additive energy, not
+		// a white photographic flash. Do not change the actual point light.
+		const auto tint = Priston::Presentation::LampGlowTint(draw.light->r, draw.light->g, draw.light->b);
+		face.r = static_cast<int>(std::lround(intensity * tint[0]));
+		face.g = static_cast<int>(std::lround(intensity * tint[1]));
+		face.b = static_cast<int>(std::lround(intensity * tint[2]));
 		face.x = draw.light->x;
 		face.y = draw.light->y;
 		face.z = draw.light->z;
@@ -760,11 +775,31 @@ int DrawLightImage()
 	{
 		smRender.SetClipStates(SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM);
 		smRender.ClipRendFace();
-		smRender.GeomVertex2D(FALSE);
-		// Visibility was decided for the source as a whole. Draw the complete flare
-		// in front of the scene instead of allowing the lamp mesh to cut one triangle.
+		// GeomVertex2D(FALSE) still applies dynamic/object/global surface lighting.
+		// Emission keeps the clipped face's own RGB and visibility, with no relighting.
 		for(int index = 0; index < smRender.nRendVertex; ++index)
-			smRender.RendVertex[index].zb = 0.001f;
+		{
+			auto &vertex = smRender.RendVertex[index];
+			DxProjectionWork(&vertex);
+			smRender.SetRendColor(&vertex);
+			// Source visibility controls the complete lens, not each quad triangle.
+			vertex.zb = 0.001f;
+		}
+		struct LampDepthScope
+		{
+			int automatic = smRender.ZWriteAuto;
+			bool write = renderDevice.DepthWriteEnabled();
+			LampDepthScope()
+			{
+				smRender.ZWriteAuto = FALSE;
+				renderDevice.SetDepthWriteEnabled(false);
+			}
+			~LampDepthScope()
+			{
+				smRender.ZWriteAuto = automatic;
+				renderDevice.SetDepthWriteEnabled(write);
+			}
+		} depthScope;
 		smRender.RenderD3D();
 	}
 
@@ -1873,10 +1908,7 @@ int InitPat3D()
 	MatEnergyBox[1] = CreateTextureMaterial( "image\\Energy_Blue.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
 
 	//Α¶Έν
-	MatLight[0] = CreateTextureMaterial( "image\\glow01.bmp" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ADDCOLOR );
-	smMaterial[ MatLight[0] ].SelfIllum = TRUE;
-	MatLight[1] = CreateTextureMaterial( "image\\glow02.bmp" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ADDCOLOR );
-	smMaterial[ MatLight[1] ].SelfIllum = TRUE;
+	InitStageLightMaterials();
 
 	MatMonBroodImage[0] = CreateTextureMaterial( "image\\M_Nm.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
 	MatMonBroodImage[1] = CreateTextureMaterial( "image\\M_Mt.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );

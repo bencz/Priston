@@ -77,9 +77,12 @@ struct Fixture
         constants.shadowCascadeCoverage[0]=constants.shadowCascadeCoverage[1]=constants.shadowCascadeCoverage[2]=0.9f;
         constants.shadowCascadeCoverage[3]=0.08f;
     }
-    void DrawProjected(const std::array<ProjectedPrimitiveVertex, 3>& vertices,
+    template<std::size_t N>
+    void DrawProjected(const std::array<ProjectedPrimitiveVertex, N>& vertices,
         const ProjectedPrimitiveState& state,
-        const std::array<std::array<unsigned char, 4>, 8>& colors, float alphaRef)
+        const std::array<std::array<unsigned char, 4>, 8>& colors, float alphaRef,
+        UiBlendMode blend = UiBlendMode::Opaque, UiDepthMode depth = UiDepthMode::Off, bool clear = true,
+        const DecodedImage* texture = nullptr)
     {
         GLuint names[8]{};
         glGenTextures(8, names);
@@ -89,15 +92,20 @@ struct Fixture
         {
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, names[i]);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, colors[i].data());
+            const bool image = i == 0 && texture;
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image ? texture->width : 1, image ? texture->height : 1,
+                0, GL_RGBA, GL_UNSIGNED_BYTE, image ? texture->rgba.data() : colors[i].data());
             images[i].texture = names[i]; images[i].width = images[i].height = 1;
             bindings[i] = &images[i];
         }
-        backend.Clear(0, 0, 0, 1);
+        if(clear) backend.Clear(0, 0, 0, 1);
         projected.Draw(&backend, vertices.data(), vertices.size(), bindings, state,
-            UiBlendMode::Opaque, UiDepthMode::Off, alphaRef, width, height);
+            blend, depth, alphaRef, width, height);
         glDeleteTextures(8, names);
     }
+    DepthVisibilityRequest PrepareVisibility(std::uint64_t key) { return projected.PrepareDepthVisibility(&backend, key); }
+    void IssueVisibility(const DepthVisibilityProbe& probe) { projected.IssueDepthVisibility(&backend, probe); }
+    void FinishVisibility() { glFinish(); } // Test-only completion fence.
     void Alpha(unsigned mode)
     {
         std::array<unsigned char,64*64*4> pixels;

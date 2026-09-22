@@ -1,15 +1,26 @@
 #pragma once
 
+#include <algorithm>
 #include "render/scene/DepthVisibility.h"
 
 namespace Priston::Render
 {
+// A completed occlusion result is a visibility bound, not an aesthetic fade
+// target. Apply falling coverage immediately; smooth only reappearance.
+inline float ResolveVisibilityOpacity(float current, float coverage, float elapsedSeconds)
+{
+    const float target = std::isfinite(coverage) ? std::clamp(coverage, 0.0f, 1.0f) : 0.0f;
+    if(!std::isfinite(current) || target <= current) return target;
+    const float elapsed = std::isfinite(elapsedSeconds) ? std::clamp(elapsedSeconds, 0.0f, 0.1f) : 0.0f;
+    return current + (target - current) * (1.0f - std::exp(-12.0f * elapsed));
+}
+
 struct VisibilityQueryState
 {
     bool pending = false;
     bool scheduled = false;
     bool hasIssued = false;
-    float coverage = 1.0f;
+    float coverage = 0.0f; // Unknown sources cannot flash through an occluder.
     float normalizationSamples = 1.0f;
     std::uint64_t lastIssuedFrame = 0;
     std::uint64_t lastUsedFrame = 0;

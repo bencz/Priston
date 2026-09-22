@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/shared/VisibilityQueries.h"
 
 #include <algorithm>
 #include <cmath>
@@ -195,7 +196,7 @@ namespace Render
 		probe.height = height;
 		probe.expectedSamples = 64.0f * static_cast<float>(filterEffect_.SampleCount());
 		if(!probe.Valid())
-			return 1.0f;
+			return 0.0f;
 		const auto request = projectedPrimitiveRenderer_.PrepareDepthVisibility(backend_.Context(), key);
 		if(request.issue)
 			sceneCommands_.AddVisibility(probe);
@@ -209,10 +210,7 @@ namespace Render
 			fade.lastUpdate = now;
 		const float elapsed = std::clamp(
 			std::chrono::duration<float>(now - fade.lastUpdate).count(), 0.0f, 0.1f);
-		const float target = std::clamp(coverage, 0.0f, 1.0f);
-		const float response = target > fade.opacity ? 10.0f : 7.0f;
-		const float blend = 1.0f - std::exp(-response * elapsed);
-		fade.opacity += (target - fade.opacity) * blend;
+		fade.opacity = ResolveVisibilityOpacity(fade.opacity, coverage, elapsed);
 		fade.lastUpdate = now;
 		fade.lastUsedFrame = renderFrameIndex_;
 		return std::clamp(fade.opacity, 0.0f, 1.0f);
