@@ -109,7 +109,12 @@ void ModernRenderSystem::UpdatePointShadows()
         {
             const auto& snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
             if(std::any_of(snapshot.batches.begin(), snapshot.batches.end(), [&](const auto& batch) {
-                return batch.geometry.indexCount && batch.hasBaseTexture && BatchCastsShadow(batch.geometry) &&
+                // ReplayShadowBatches accepts native PBR/unlit casters without
+                // a base image. Their pose changes must invalidate the same
+                // resident maps as textured casters, including on removal.
+                const bool nativeMaterial = batch.geometry.asset &&
+                    batch.geometry.descriptor.shadingModel != ShadingModel::Priston;
+                return batch.geometry.indexCount && (batch.hasBaseTexture || nativeMaterial) && BatchCastsShadow(batch.geometry) &&
                     PointShadowInfluenceIntersects(resident.light.positionRange, batch.geometry);
             })) pointShadowCasterScratch_.push_back(submission.poseRevision);
         }

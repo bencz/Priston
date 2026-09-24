@@ -62,9 +62,9 @@ namespace Render
 		void DrawSkinnedShadow(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
 			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
 			const StageShaderConstants& constants, const std::vector<D3D11BatchTextureSet>* textures = nullptr,
-			std::uint64_t poseRevision = 0)
+			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr)
 		{ DrawSkinnedShadow(context, geometry.vertexBuffer, geometry.indexBuffer,
-			batches, palette, boneCount, constants, textures, poseRevision); }
+			batches, palette, boneCount, constants, textures, poseRevision, groups); }
 		void DrawSkinned(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
 			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
@@ -76,13 +76,14 @@ namespace Render
 		void DrawShadow(ID3D11DeviceContext *context, const D3D11Mesh &mesh,
 			const StageShaderConstants &constants,
 			const std::vector<ShadowBatchState> &shadowBatches,
-			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr);
+			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr,
+			const std::vector<ShadowBatchGroup>* groups = nullptr);
 		void DrawSkinnedShadow(ID3D11DeviceContext *context,
 			ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
 			const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 			int boneCount, const StageShaderConstants &constants,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr,
-			std::uint64_t poseRevision = 0);
+			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr);
 
 		const DrawStatistics &Statistics() const
 		{

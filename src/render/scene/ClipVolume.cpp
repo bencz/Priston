@@ -26,13 +26,18 @@ bool ClipVolume::Intersects(const MeshBatch& batch) const
 {
     if(!batch.hasBounds)
         return true;
+    return Intersects(batch.boundsMin, batch.boundsMax);
+}
+
+bool ClipVolume::Intersects(const float minimum[3], const float maximum[3]) const
+{
     for(const auto& plane : planes_)
     {
         float distance = plane.offset;
         for(int component = 0; component < 3; ++component)
         {
             distance += plane.coefficients[component] * (plane.selectMaximum[component]
-                ? batch.boundsMax[component] : batch.boundsMin[component]);
+                ? maximum[component] : minimum[component]);
         }
         if(distance < -0.01f)
             return false;

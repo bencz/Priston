@@ -16,9 +16,12 @@ template <class Handle, class Prepare, class Draw, class NativePrepare = std::nu
 bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                          const std::vector<BatchTextureSet<Handle>> *textures, const StageShaderConstants &constants,
                          DrawStatistics &statistics, bool skinned, Prepare &&prepare, Draw &&draw,
-                         NativePrepare nativePrepare = nullptr)
+                         NativePrepare nativePrepare = nullptr,
+                         const std::vector<ShadowBatchGroup>* groups = nullptr)
 {
     const ClipVolume clip(constants.worldViewProjection, true);
+    const auto* groupData = groups && groups->size() ==
+        (batches.size() + kShadowBatchGroupSize - 1) / kShadowBatchGroupSize ? groups->data() : nullptr;
     unsigned int pendingFirst = 0, pendingCount = 0;
     StageShaderConstants pendingState = constants;
     Handle pendingTexture{};
@@ -40,6 +43,15 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
     };
     for (std::size_t i = 0; i < batches.size(); ++i)
     {
+        if(groupData && i % kShadowBatchGroupSize == 0)
+        {
+            const auto& group = groupData[i / kShadowBatchGroupSize];
+            if(group.hasBounds && !clip.Intersects(group.minimum, group.maximum))
+            {
+                i += std::min(kShadowBatchGroupSize, batches.size() - i) - 1;
+                continue;
+            }
+        }
         const auto &shadow = batches[i];
         const auto &batch = shadow.geometry;
         if (!batch.indexCount || !BatchCastsShadow(batch))

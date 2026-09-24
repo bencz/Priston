@@ -304,15 +304,23 @@ namespace Priston
 {
 namespace Render
 {
-	bool OpenGLStageRenderer::BindAssetSamplers(const MaterialDescriptor &material)
+	bool OpenGLStageRenderer::BindAssetSamplers(const MaterialDescriptor &material, GLuint *boundSamplers)
 	{
+		const auto bind = [boundSamplers](unsigned stage, GLuint sampler)
+		{
+			if(!boundSamplers || boundSamplers[stage] != sampler)
+			{
+				glBindSampler(stage, sampler);
+				if(boundSamplers) boundSamplers[stage] = sampler;
+			}
+		};
+		if(material.shadingModel == ShadingModel::Priston)
+		{
+			for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) bind(stage, 0);
+			return true;
+		}
 		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
-			if(material.shadingModel == ShadingModel::Priston)
-			{
-				glBindSampler(stage, 0);
-				continue;
-			}
 			const auto &source = material.textureSampling[stage];
 			auto found = assetSamplers_.find(source.Key());
 			if(found == assetSamplers_.end())
@@ -330,7 +338,7 @@ namespace Render
 				glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, filters[static_cast<unsigned>(source.mip)][source.minLinear]);
 				found = assetSamplers_.emplace(source.Key(), sampler).first;
 			}
-			glBindSampler(stage, found->second);
+			bind(stage, found->second);
 		}
 		return true;
 	}
@@ -675,6 +683,10 @@ namespace Render
 			return;
 		}
 
+		// Local to this replay: UI, shadows and other renderer instances may
+		// change sampler bindings between submissions. Always bind the first batch.
+		GLuint boundSamplers[kMaxMaterialTextureStages];
+		for(GLuint &sampler : boundSamplers) sampler = ~GLuint(0);
 		GLuint boundTextures[kMaxMaterialTextureStages];
 		for(GLuint &texture : boundTextures)
 			texture = ~GLuint(0);
@@ -713,7 +725,7 @@ namespace Render
 			if(!BindMaterialTextureStages(state, textures, &drawConstants,
 				boundTextures, &statistics_))
 				continue;
-			if(!BindAssetSamplers(batch.descriptor))
+			if(!BindAssetSamplers(batch.descriptor, boundSamplers))
 			{
 				for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
 				return;
@@ -828,6 +840,10 @@ namespace Render
 			return true;
 		};
 
+		// Local to this replay: UI, shadows and other renderer instances may
+		// change sampler bindings between submissions. Always bind the first batch.
+		GLuint boundSamplers[kMaxMaterialTextureStages];
+		for(GLuint &sampler : boundSamplers) sampler = ~GLuint(0);
 		GLuint boundTextures[kMaxMaterialTextureStages];
 		for(GLuint &texture : boundTextures)
 			texture = ~GLuint(0);
@@ -868,7 +884,7 @@ namespace Render
 			if(!BindMaterialTextureStages(state, textures, &drawConstants,
 				boundTextures, &statistics_))
 				continue;
-			if(!BindAssetSamplers(batch.descriptor))
+			if(!BindAssetSamplers(batch.descriptor, boundSamplers))
 			{
 				for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
 				return;
@@ -942,7 +958,8 @@ namespace Render
 	void OpenGLStageRenderer::DrawShadow(const OpenGLMesh &mesh,
 		const StageShaderConstants &constants,
 		const std::vector<ShadowBatchState> &shadowBatches,
-		const std::vector<OpenGLBatchTextureSet> *batchTextures)
+		const std::vector<OpenGLBatchTextureSet> *batchTextures,
+		const std::vector<ShadowBatchGroup>* groups)
 	{
 		if(!shadowProgram_ || !stageConstantsBuffer_ || mesh.Empty())
 			return;
@@ -993,7 +1010,7 @@ namespace Render
                     glActiveTexture(GL_TEXTURE6);
                     glBindTexture(GL_TEXTURE_2D, textures ? textures->stages[6] : 0);
                     return BindAssetSamplers(material);
-                }))
+                }, groups))
             return;
 
         for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
@@ -1007,7 +1024,7 @@ namespace Render
 		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 		int boneCount, const StageShaderConstants &constants,
 		const std::vector<OpenGLBatchTextureSet> *batchTextures,
-		std::uint64_t poseRevision)
+		std::uint64_t poseRevision, const std::vector<ShadowBatchGroup>* groups)
 	{
 		if(!skinnedShadowProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
 			!vertexArray || !palette || boneCount <= 0 || shadowBatches.empty())
@@ -1057,7 +1074,7 @@ namespace Render
                     glActiveTexture(GL_TEXTURE6);
                     glBindTexture(GL_TEXTURE_2D, textures ? textures->stages[6] : 0);
                     return BindAssetSamplers(material);
-                }))
+                }, groups))
             return;
 
         if(!prepared) return;

@@ -12,6 +12,7 @@ class ClipVolume
 public:
     ClipVolume(const float* matrix, bool zeroToOneDepth);
     bool Intersects(const MeshBatch& batch) const;
+    bool Intersects(const float minimum[3], const float maximum[3]) const;
 
 private:
     struct Plane

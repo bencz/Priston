@@ -22,6 +22,7 @@ public:
         ModernMesh mesh;
         std::shared_ptr<const ModernSkinnedGeometry> skinnedGeometry;
         std::vector<ShadowBatchState> batches;
+        std::vector<ShadowBatchGroup> groups;
         std::vector<ModernBatchTextureSet> textures;
         std::vector<std::shared_ptr<const ModernTextureResource>> texturePins;
 

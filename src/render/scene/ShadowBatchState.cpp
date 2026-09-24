@@ -1,9 +1,32 @@
 #include "render/scene/ShadowBatchState.h"
+#include <algorithm>
+#include <cmath>
 
 namespace Priston
 {
 namespace Render
 {
+    void ShadowBatchGroup::Include(const MeshBatch& batch)
+    {
+        if(!hasBounds || !batch.indexCount) return;
+        if(!batch.hasBounds)
+        {
+            hasBounds = false;
+            return;
+        }
+        for(unsigned axis = 0; axis < 3; ++axis)
+        {
+            if(!std::isfinite(batch.boundsMin[axis]) || !std::isfinite(batch.boundsMax[axis]) ||
+                batch.boundsMin[axis] > batch.boundsMax[axis])
+            {
+                hasBounds = false;
+                return;
+            }
+            minimum[axis] = std::min(minimum[axis], batch.boundsMin[axis]);
+            maximum[axis] = std::max(maximum[axis], batch.boundsMax[axis]);
+        }
+    }
+
 	ShadowBatchState CaptureShadowBatchState(const MeshBatch &batch, DWORD renderTime)
 	{
 		ShadowBatchState state = {};

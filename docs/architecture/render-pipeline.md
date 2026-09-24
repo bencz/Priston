@@ -180,6 +180,20 @@ from asset paths. HLSL and GLSL syntax, clip-depth conversion and texture-origin
 conventions remain language/API-specific; the shared C++ layout assertions and
 receiver tests constrain their behavior. Changes must preserve both sides.
 
+OpenGL world and skinned color submissions cache material sampler bindings
+alongside their existing texture/state caches. The eight-entry cache is local to
+one `Draw` or `DrawSkinned` replay and starts unknown: UI, projected rendering,
+shadow passes, another renderer instance or an external context user may have
+changed the bindings. The first accepted material binds every material slot;
+subsequent batches bind only changed sampler objects. Priston sampling binds
+sampler zero, retaining texture-owned filtering/wrapping; native materials use
+their decoded sampling descriptors and the renderer's existing sampler-object
+cache. Native-to-Priston and reverse transitions are resolved per slot, including
+unused material slots. Exit/error cleanup still clears material sampler bindings.
+Shadow samplers on units 8--11 and shadow-material replay retain their own binding
+paths. No cache state is shared across submissions or GL contexts, and no
+material, light-selection, opacity-pass or transparent-order policy changes.
+
 ## From host to GPU
 
 ```mermaid
@@ -686,7 +700,13 @@ captured batch bounds. It must not reject an actor solely because its anchor
 lies beyond an XZ distance: large meshes, offset pivots and oblique sunlight
 can still intersect a cascade. No batches/unknown bounds fail open; normal
 backend per-batch material eligibility and clipping still apply. Fully rejected
-skinned submissions do not upload a palette. Stage culling remains per batch.
+skinned submissions do not upload a palette. Captured shadow submissions with
+at least sixteen batches also carry contiguous group bounds, rejecting whole
+groups before per-batch traversal in both backends. Group construction belongs
+to `ShadowFrameResources`; `ClipVolume` owns the unchanged clip arithmetic.
+Unknown or malformed group bounds retain ordinary per-batch behavior. See
+[the shadow traversal contract](../engine/lighting-and-shadows.md#local-point-shadow-atlas-and-scheduling)
+for capture lifetime, partial groups, ordering and counter semantics.
 
 The receiver's smooth-normal incidence (geometric fallback) is multiplied by filtered visibility.
 When incidence is zero, near/middle receivers return zero without PCF fetches.

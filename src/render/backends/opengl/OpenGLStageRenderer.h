@@ -61,13 +61,14 @@ namespace Render
 		void SetShadowTextures(const GLuint *textures);
 		void DrawShadow(OpenGLRenderBackend*, const OpenGLMesh& mesh,
 			const StageShaderConstants& constants, const std::vector<ShadowBatchState>& batches,
-			const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
-		{ DrawShadow(mesh, constants, batches, textures); }
+			const std::vector<OpenGLBatchTextureSet>* textures = nullptr,
+			const std::vector<ShadowBatchGroup>* groups = nullptr)
+		{ DrawShadow(mesh, constants, batches, textures, groups); }
 		void DrawSkinnedShadow(OpenGLRenderBackend*, const OpenGLSkinnedGeometry& geometry,
 			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
 			const StageShaderConstants& constants, const std::vector<OpenGLBatchTextureSet>* textures = nullptr,
-			std::uint64_t poseRevision = 0)
-		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures, poseRevision); }
+			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr)
+		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures, poseRevision, groups); }
 		void DrawSkinned(OpenGLRenderBackend* context, const OpenGLSkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
 			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
@@ -79,12 +80,13 @@ namespace Render
 		void DrawShadow(const OpenGLMesh &mesh,
 			const StageShaderConstants &constants,
 			const std::vector<ShadowBatchState> &shadowBatches,
-			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr);
+			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr,
+			const std::vector<ShadowBatchGroup>* groups = nullptr);
 		void DrawSkinnedShadow(GLuint vertexArray,
 			const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 			int boneCount, const StageShaderConstants &constants,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr,
-			std::uint64_t poseRevision = 0);
+			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr);
 
 		const DrawStatistics &Statistics() const
 		{
@@ -103,7 +105,7 @@ namespace Render
 	  std::array<GLuint, SkinningPaletteCache::Capacity> framePaletteBuffers_{};
 	  GLuint PrepareSkinningPalette(const float* palette, int boneCount, std::uint64_t poseRevision);
 	  std::unordered_map<unsigned, GLuint> assetSamplers_;
-	  bool BindAssetSamplers(const MaterialDescriptor &);
+	  bool BindAssetSamplers(const MaterialDescriptor &, GLuint *boundSamplers = nullptr);
 	  void UpdateStageConstants(const StageShaderConstants &data);
 	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {

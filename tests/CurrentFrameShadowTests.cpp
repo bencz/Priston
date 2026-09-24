@@ -328,6 +328,69 @@ namespace
 		actor.Shutdown();
 		pointResource.Shutdown();
 		renderer.Shutdown();
+		// Native opaque materials do not require a base image. They must still
+		// invalidate every resident lamp touched by a changed or removed pose.
+		for(const auto modelType : {smLib3d::MaterialModel::MetallicRoughness, smLib3d::MaterialModel::Unlit})
+		for(const bool gpu : {false, true})
+		{
+			Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "native prop renderer failed");
+			Require(renderer.UploadStageResources(pointResource, floorMesh), "native prop floor upload failed");
+			smLib3d::Asset asset;
+			asset.nodes.resize(1);
+			asset.materials.resize(1);
+			asset.materials[0].model = modelType;
+			asset.materials[0].alphaMode = smLib3d::AlphaMode::Opaque;
+			asset.materials[0].doubleSided = true;
+			asset.materials[0].baseColor = {0.25, 0.25, 0.25, 1};
+			asset.meshes.resize(1);
+			auto& geometry = asset.meshes[0];
+			geometry.node = 0;
+			geometry.positions = {{-25, 65, -25}, {25, 65, -25}, {-25, 65, 25}, {25, 65, 25}};
+			geometry.normals.resize(4, {0, 1, 0});
+			geometry.indices = {0, 1, 2, 2, 1, 3};
+			geometry.primitives = {{0, 6, 0}};
+			const auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+			ActorFrameMesh nativeMesh;
+			nativeMesh.InitializeAsset(model, {});
+			smLib3d::Pose pose(model);
+			const POINT3D direction{0, 256, 0};
+			const auto update = [&](DWORD time) {
+				if(gpu)
+					Require(renderer.UpdateActorResources(actor, nativeMesh, pose, direction, 1, time),
+						"native prop palette upload failed");
+				else
+				{
+					nativeMesh.UpdateAssetPose(pose, &direction);
+					Require(renderer.UpdateDeformedResources(actor, nativeMesh, time), "native prop deformation failed");
+				}
+				Require(actor.IsSkinned() == gpu, "native prop used the wrong deformation path");
+			};
+			update(0);
+			for(unsigned frame = 0; frame < 8; ++frame) propFrame(true);
+			const auto original = propFrame(true);
+			smLib3d::Matrix moved;
+			moved(1, 3) = -3;
+			pose.SetRootTransform(moved);
+			update(1);
+			const auto firstMoved = propFrame(true);
+			Require(renderer.Diagnostics().pointShadowUpdates == fixedLamps.count,
+				"untextured native prop did not refresh all intersecting resident lamps");
+			for(unsigned frame = 0; frame < 4; ++frame) propFrame(true);
+			const auto settledNative = propFrame(true);
+			Require(firstMoved == settledNative && firstMoved != original,
+				"untextured native prop received a stale pose shadow");
+			Require(renderer.Diagnostics().pointShadowUpdates == kPointShadowUpdatesPerFrame,
+				"stationary native prop exceeded the background refresh budget");
+			const auto firstRemoved = propFrame(false);
+			Require(renderer.Diagnostics().pointShadowUpdates == fixedLamps.count,
+				"removed native prop did not invalidate resident shadows");
+			for(unsigned frame = 0; frame < 4; ++frame) propFrame(false);
+			Require(firstRemoved == propFrame(false) && firstRemoved != settledNative,
+				"removed native prop left a cached silhouette");
+			actor.Shutdown();
+			pointResource.Shutdown();
+			renderer.Shutdown();
+		}
 		std::filesystem::remove(texturePath);
 	}
 }

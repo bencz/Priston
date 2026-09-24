@@ -397,6 +397,84 @@ void InstanceSnapshots(Fixture &fixture)
                     "Native model root changed the game's rotation precision or axis order");
     }
 }
+void GroupedShadowSnapshots(Fixture& fixture)
+{
+    for(bool skinned : {false, true})
+    {
+        auto asset = Triangle();
+        const auto triangle = asset.meshes[0];
+        asset.meshes.assign(33, triangle);
+        for(unsigned i = 0; i < 16; ++i)
+            for(auto& position : asset.meshes[i].positions) position.x += 100;
+        auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+        smLib3d::Pose pose(model);
+        ActorFrameMesh source;
+        source.InitializeAsset(model, {});
+        ModernActorResources resource;
+        const POINT3D light{};
+        const auto update = [&] {
+            if(skinned)
+                Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source,
+                    pose, light, 1, 0, &fixture.textures), "Grouped actor preparation failed");
+            else
+            {
+                source.UpdateAssetPose(pose);
+                Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), source,
+                    0, &fixture.textures), "Grouped deformed preparation failed");
+            }
+        };
+        update();
+        ShadowFrameResources frames;
+        const auto slot = frames.Capture(resource, fixture.textures, 0, BlendMode::Opaque);
+        const auto& snapshot = frames.Get(slot);
+        Require(snapshot.groups.size() == 3 && snapshot.groups[0].minimum[0] > 90 &&
+            snapshot.groups[1].minimum[0] < 0, "Snapshot lost contiguous group bounds");
+        std::vector<float> palette;
+        if(skinned) palette.assign(resource.PaletteData(), resource.PaletteData() + resource.BoneCount() * 16);
+        smLib3d::Matrix root;
+        root(0, 3) = 400;
+        pose.SetRootTransform(root);
+        update();
+        resource.Shutdown();
+        source.Clear();
+        // Replay must use captured bounds and buffers after source reuse/retirement.
+        ModernShadowMap map;
+        Require(map.Initialize(fixture.backend.Device(), Fixture::size), "Grouped depth target failed");
+        smLib3d::Image reference;
+        std::uint64_t referenceDraws = 0;
+        for(bool grouped : {false, true})
+        {
+            Require(fixture.backend.BeginFrame(), "Grouped snapshot frame failed");
+            fixture.renderer.ResetStatistics();
+            map.BeginCascade(fixture.backend.Context(), 0);
+            if(skinned)
+                fixture.renderer.DrawSkinnedShadow(fixture.backend.Context(), *snapshot.skinnedGeometry,
+                    snapshot.batches, palette.data(), static_cast<int>(palette.size() / 16),
+                    fixture.constants, &snapshot.textures, 0, grouped ? &snapshot.groups : nullptr);
+            else
+                fixture.renderer.DrawShadow(fixture.backend.Context(), snapshot.mesh, fixture.constants,
+                    snapshot.batches, &snapshot.textures, grouped ? &snapshot.groups : nullptr);
+            map.EndCascades(fixture.backend.Context());
+            const auto image = fixture.ReadDepth(map);
+            Require(Center(image) < 250, "Grouped snapshot omitted the retained caster");
+            if(!grouped)
+            {
+                reference = image;
+                referenceDraws = fixture.renderer.Statistics().shadowDraws;
+            }
+            else Require(reference.rgba == image.rgba &&
+                referenceDraws == fixture.renderer.Statistics().shadowDraws,
+                "Grouped replay changed depth pixels or draw commands");
+        }
+        frames.Clear();
+        Require(snapshot.groups.empty(), "Cleared snapshot retained stale group bounds");
+        source.InitializeAsset(std::make_shared<const smLib3d::Model>(Triangle()), {});
+        Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), source,
+            0, &fixture.textures), "Small shadow resource preparation failed");
+        Require(frames.Capture(resource, fixture.textures, 0) == slot && frames.Get(slot).groups.empty(),
+            "Reused small snapshot inherited another model's culling groups");
+    }
+}
 void ProceduralSnapshots(Fixture &fixture)
 {
     auto quad = Triangle();
@@ -550,6 +628,53 @@ void PaletteReplay(Fixture &fixture)
 void Materials(Fixture &fixture)
 {
     auto asset = Triangle();
+    // Adjacent draws share texture bytes but change sampler policy. Include
+    // returning from native samplers to texture-owned Priston sampling, then
+    // restoring a native sampler within the same static/skinned submission.
+    {
+        auto tiles = Triangle();
+        tiles.materials[0].baseColor = {1, 1, 1, 1};
+        AddTexture(tiles, smLib3d::TextureSemantic::BaseColor,
+            {255, 0, 0, 255, 0, 0, 255, 255}, 2);
+        tiles.materials.resize(4, tiles.materials[0]);
+        tiles.meshes.resize(4, tiles.meshes[0]);
+        for(unsigned tile = 0; tile < 4; ++tile)
+        {
+            auto& material = tiles.materials[tile];
+            material.textures[0].wrapS = tile == 1 ? 10497 : 33071;
+            material.textures[0].minFilter = material.textures[0].magFilter = 9728;
+            if(tile == 2) material.model = smLib3d::MaterialModel::Priston;
+            auto& mesh = tiles.meshes[tile];
+            const double left = -1.0 + tile * 0.5;
+            mesh.positions = {{left, -1, 0.5}, {left + 0.5, -1, 0.5},
+                {left + 0.5, 1, 0.5}, {left, 1, 0.5}};
+            mesh.normals.resize(4, {0, 0, -1});
+            mesh.tangents.resize(4, {1, 0, 0, -1});
+            // Exact wrapped texel center also works with Priston's linear
+            // texture-owned filter; 1.2 would interpolate the red/blue seam.
+            mesh.uvSets = {std::vector<smLib3d::Vec2>(4, {1.25, 0.5})};
+            mesh.indices = {0, 1, 2, 0, 2, 3};
+            mesh.primitives = {{0, 6, tile}};
+        }
+        const auto model = std::make_shared<const smLib3d::Model>(std::move(tiles));
+        for(bool gpu : {false, true})
+        {
+            const auto image = fixture.Draw(model, -1, false, gpu);
+            for(unsigned tile = 0; tile < 4; ++tile)
+            {
+                const auto pixel = ((image.height / 2) * image.width +
+                    (tile * 2 + 1) * image.width / 8) * 4;
+                const bool red = tile == 1 || tile == 2;
+                const bool matches = image.rgba[pixel + (red ? 0 : 2)] > 100 &&
+                    image.rgba[pixel + (red ? 2 : 0)] < 5;
+                if(!matches)
+                    std::fprintf(stderr, "Sampler tile %u (GPU=%d): RGBA=%u,%u,%u,%u\n",
+                        tile, gpu, image.rgba[pixel], image.rgba[pixel + 1], image.rgba[pixel + 2], image.rgba[pixel + 3]);
+                Require(matches,
+                    "Adjacent native/Priston batches retained another material's sampler");
+            }
+        }
+    }
     // One depth submission alternates discarded masks and opaque casters.
     // Check both CPU-deformed and GPU-skinned paths: a shader binding retained
     // from an opaque range must not turn the next cutout into a solid surface.
@@ -852,6 +977,7 @@ int main(int argc, char **argv)
         Require(fixture.backend.Initialize(window, Fixture::size, Fixture::size, false), "Backend initialization failed");
         Require(fixture.renderer.Initialize(fixture.backend.Device()), "Shader initialization failed");
         InstanceSnapshots(fixture);
+        GroupedShadowSnapshots(fixture);
         ProceduralSnapshots(fixture);
         NativeEquipmentOverlay(fixture);
         PaletteReplay(fixture);

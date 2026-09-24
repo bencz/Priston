@@ -972,7 +972,8 @@ namespace Render
 	void D3D11StageRenderer::DrawShadow(ID3D11DeviceContext *context,
 		const D3D11Mesh &mesh, const StageShaderConstants &constants,
 		const std::vector<ShadowBatchState> &shadowBatches,
-		const std::vector<D3D11BatchTextureSet> *batchTextures)
+		const std::vector<D3D11BatchTextureSet> *batchTextures,
+		const std::vector<ShadowBatchGroup>* groups)
 	{
 		if(!context || mesh.Empty() || !shadowVertexShader_ || !shadowPixelShader_ ||
 			!shadowInputLayout_ || !constantBuffer_)
@@ -1039,7 +1040,7 @@ namespace Render
                     ID3D11ShaderResourceView *opacity = textures ? textures->stages[6] : nullptr;
                     context->PSSetShaderResources(6, 1, &opacity);
                     return BindAssetSamplers(context, material);
-                }))
+                }, groups))
             return;
         ID3D11ShaderResourceView *empty = nullptr;
 		context->PSSetShaderResources(0, 1, &empty);
@@ -1050,7 +1051,7 @@ namespace Render
 		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 		int boneCount, const StageShaderConstants &constants,
 		const std::vector<D3D11BatchTextureSet> *batchTextures,
-		std::uint64_t poseRevision)
+		std::uint64_t poseRevision, const std::vector<ShadowBatchGroup>* groups)
 	{
 		if(!context || !vertexBuffer || !indexBuffer || !palette || boneCount <= 0 ||
 			shadowBatches.empty() || !skinnedShadowVertexShader_ || !shadowPixelShader_ ||
@@ -1113,7 +1114,7 @@ namespace Render
                     ID3D11ShaderResourceView *opacity = textures ? textures->stages[6] : nullptr;
                     context->PSSetShaderResources(6, 1, &opacity);
                     return BindAssetSamplers(context, material);
-                }))
+                }, groups))
             return;
         if(!prepared) return;
 		ID3D11ShaderResourceView *empty = nullptr;

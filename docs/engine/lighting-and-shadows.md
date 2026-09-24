@@ -619,6 +619,38 @@ directional passes reuse `DrawShadowCasters`, immutable ShadowFrameResources,
 captured skinning palettes, per-face ClipVolume culling and alpha-cutout material
 policy. No extra simulation/animation update occurs for each cube face.
 
+`ShadowFrameResources::CaptureBatches` also captures a compact broad phase in
+`ShadowBatchGroup` records. Submissions with at least sixteen batches get one
+group per sixteen consecutive entries, including a partial last group. Each
+record holds float XYZ minima/maxima and a validity flag, without material,
+texture or model ownership. The union is accumulated during the existing capture
+loop, not by another per-face geometry scan. Zero-index-count entries contribute
+no bounds. Any nonempty entry with unknown, non-finite or reversed bounds
+disables rejection for its entire group. Grouping includes every nonempty
+batch regardless of material eligibility, so a per-submission blend override
+cannot invalidate the bounds.
+
+The shared `ReplayShadowBatches` first rejects a group wholly outside the current
+light clip volume. Accepted or unbounded groups still use the original per-batch
+eligibility and clip tests. The coordinate-array overload of `ClipVolume::Intersects`
+uses the same support vertex, plane order and `-0.01f` tolerance as its MeshBatch
+overload; there is no normalized-plane or center/extents arithmetic replacement.
+Skipping a group does not flush or combine pending ranges by itself: the next
+accepted batch must still pass the original contiguous-index and material-state
+checks. Texture slots retain their original batch indices. No sorting, geometry
+copy, GPU readback or per-face allocation is introduced.
+
+Both backends receive these groups from the same captured snapshot for static,
+CPU-deformed and GPU-skinned shadow submissions. The metadata must correspond
+to the exact captured batch order and pose; it is not valid for a subsequently
+updated source resource. Snapshot clear discards group contents while retaining
+capacity, including when a later small submission reuses the slot. Direct
+backend callers can omit group metadata; an absent or incorrectly sized group
+array uses the ordinary traversal. Empty-batch whole-mesh draws retain their
+existing path. The skinned-shadow tested/rejected counters describe executed
+per-batch clip tests; groups rejected beforehand do not add synthetic tests.
+Actual shadow draw/triangle counters retain their command meanings.
+
 In D3D11, static and skinned depth submissions bind `PSShadow` only for ranges
 whose resolved `alphaRef` is positive. Opaque ranges bind no pixel shader:
 `PSShadow` has no color/depth output or side effects outside its alpha-discard
@@ -639,7 +671,7 @@ Draw counters count resulting GPU commands; triangle counters count submitted
 triangles. The optional `PristonShadowBatchStateTests --benchmark-stage FILE`
 mode, run from `bin/Client`, loads actual frozen stage bytes and reports CPU
 traversal, draw ranges and triangles for three sun projections and six faces of
-the first dynamic lamp. It models resident texture identities without uploading
+the first dynamic lamp, with and without grouped rejection. It models resident texture identities without uploading
 them, so it is not a gameplay FPS or GPU benchmark.
 
 The F9 overlay reports the three sun GPU spans and the independent `local`
@@ -696,6 +728,15 @@ cube of influence. It uses captured world bounds, not object pivots; absent or
 malformed bounds fail open. The cache compares exact revision lists rather than
 a hash. Appearance, deformation, movement and removal therefore dirty existing
 maps, including a retiring map still being faded out.
+
+Native metallic/roughness and unlit batches participate even without a base
+texture: their material factors can define an opaque or masked caster by
+themselves. Requiring `ShadowBatchState::hasBaseTexture` for these batches would
+exclude poses that the native shadow replay accepts. Priston batches retain
+their base-image requirement. This collection is conservative: final mask-image
+availability and alpha coverage remain the responsibility of shadow replay;
+collecting a revision does not force an otherwise ineligible batch to draw.
+The rule applies to both CPU-deformed and GPU-skinned actor resources.
 
 The first four updates keep the ordinary admission/oldest-map schedule. After
 that budget, all remaining pose-dirty resident maps refresh in the same frame,

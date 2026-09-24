@@ -134,7 +134,7 @@ namespace Render
 			StageShaderConstants submissionConstants = shadowConstants;
 			submissionConstants.alphaRef = submission.alphaRef;
 			stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
-				submissionConstants, snapshot.batches, &snapshot.textures);
+				submissionConstants, snapshot.batches, &snapshot.textures, &snapshot.groups);
 		}
 		for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
 		{
@@ -160,12 +160,12 @@ namespace Render
 					*snapshot.skinnedGeometry,
 					snapshot.batches, palette,
 					static_cast<int>(submission.paletteCount / 16), submissionConstants,
-					&snapshot.textures, submission.poseRevision);
+					&snapshot.textures, submission.poseRevision, &snapshot.groups);
 			}
 			else
 			{
 				stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
-					submissionConstants, snapshot.batches, &snapshot.textures);
+					submissionConstants, snapshot.batches, &snapshot.textures, &snapshot.groups);
 			}
 		}
 	}

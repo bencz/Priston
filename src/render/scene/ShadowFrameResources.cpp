@@ -10,6 +10,7 @@ void ShadowFrameResources::Snapshot::Clear()
     mesh.Shutdown();
     skinnedGeometry.reset();
     batches.clear();
+    groups.clear();
     textures.clear();
     texturePins.clear();
 }
@@ -41,8 +42,18 @@ void ShadowFrameResources::CaptureBatches(Snapshot& snapshot,
     snapshot.batches.reserve(batches.size());
     snapshot.textures.resize(batches.size());
     snapshot.texturePins.reserve(batches.size() * 2);
+    // Small submissions keep the direct traversal. Build groups in this same
+    // capture pass; vectors retain capacity through replay and frame reset.
+    const bool groupBounds = batches.size() >= kShadowBatchGroupSize;
+    if(groupBounds)
+        snapshot.groups.reserve((batches.size() + kShadowBatchGroupSize - 1) / kShadowBatchGroupSize);
     for(std::size_t index = 0; index < batches.size(); ++index)
     {
+        if(groupBounds)
+        {
+            if(index % kShadowBatchGroupSize == 0) snapshot.groups.emplace_back();
+            snapshot.groups.back().Include(batches[index]);
+        }
         const auto state = CaptureShadowBatchState(batches[index], time);
         snapshot.batches.push_back(state);
         auto& captured = snapshot.textures[index];

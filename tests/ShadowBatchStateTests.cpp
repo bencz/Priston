@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <chrono>
 #include <string>
+#include <limits>
 
 // Link-only game hooks from the legacy mesh translation unit.
 class smCHAR;
@@ -177,6 +178,90 @@ namespace
 		Require(missing.geometry.legacyMaterial == nullptr,
 			"missing-base snapshot retained legacy material pointer");
 	}
+
+    void TestGroupedTraversal()
+    {
+        using namespace Priston::Render;
+        struct Draw
+        {
+            unsigned first, count, texture;
+            StageShaderConstants state;
+        };
+        const auto native = std::make_shared<const smLib3d::Model>(smLib3d::Asset{});
+        // Exercise partial groups, index gaps, masks, native/untextured ranges,
+        // zero counts and unknown/malformed bounds without a graphics device.
+        for(unsigned size : {0u, 1u, 15u, 16u, 17u, 127u, 129u})
+        for(unsigned malformed = 0; malformed < 5; ++malformed)
+        {
+            std::vector<ShadowBatchState> batches(size);
+            std::vector<BatchTextureSet<unsigned>> textures(size);
+            std::vector<ShadowBatchGroup> groups((size + kShadowBatchGroupSize - 1) / kShadowBatchGroupSize);
+            for(unsigned i = 0; i < size; ++i)
+            {
+                auto& state = batches[i];
+                auto& batch = state.geometry;
+                batch.firstIndex = i * 6; batch.indexCount = i % 11 ? 6 : 0;
+                batch.descriptor.writesDepth = i % 13 != 0;
+                batch.hasBounds = true;
+                for(unsigned axis = 0; axis < 3; ++axis)
+                {
+                    batch.boundsMin[axis] = float(int(i / 16) * 250 - 1000 + int(axis) * 10);
+                    batch.boundsMax[axis] = batch.boundsMin[axis] + (i % 5 == 0 ? 2000 : 1);
+                }
+                if(i % 16 == 3 && malformed)
+                {
+                    if(malformed == 1) batch.hasBounds = false;
+                    if(malformed == 2) batch.boundsMin[1] = std::numeric_limits<float>::quiet_NaN();
+                    if(malformed == 3) batch.boundsMax[2] = std::numeric_limits<float>::infinity();
+                    if(malformed == 4) batch.boundsMax[0] = batch.boundsMin[0] - 1;
+                }
+                state.hasBaseTexture = i % 7 != 0;
+                state.alphaTest = i % 3 == 0;
+                state.alphaStage = i % 2;
+                state.uvOffset[0] = float(i % 3) / 4;
+                textures[i].stages[0] = i % 9 ? 1 : 0;
+                textures[i].stages[1] = 2;
+                if(i % 17 == 0)
+                {
+                    batch.asset = native;
+                    batch.descriptor.shadingModel = ShadingModel::MetallicRoughness;
+                    batch.descriptor.alphaMode = static_cast<unsigned>(i % 2 ?
+                        smLib3d::AlphaMode::Mask : smLib3d::AlphaMode::Opaque);
+                }
+                groups[i / kShadowBatchGroupSize].Include(batch);
+            }
+            for(bool skinned : {false, true})
+            for(unsigned view = 0; view < 24; ++view)
+            {
+                StageShaderConstants constants{};
+                const float lamp[]{float(int(view) * 80 - 800), -1000.f, -1000.f, 600.f};
+                Require(BuildPointShadowMatrix(constants.worldViewProjection, lamp, view % 6), "Group test view failed");
+                std::vector<Draw> expected, actual;
+                std::vector<unsigned> bindings[2];
+                int prepares[2]{};
+                DrawStatistics counts[2]{};
+                for(unsigned mode = 0; mode < 2; ++mode)
+                {
+                    auto& output = mode ? actual : expected;
+                    Require(ReplayShadowBatches(batches, &textures, constants, counts[mode], skinned,
+                        [&] { ++prepares[mode]; return true; },
+                        [&](unsigned first, unsigned count, const StageShaderConstants& state, unsigned texture) {
+                            output.push_back({first, count, texture, state}); return true;
+                        }, [&](const MaterialDescriptor& material, const auto*) {
+                            bindings[mode].push_back(material.alphaMode); return true;
+                        }, mode ? &groups : nullptr), "Group test replay failed");
+                }
+                Require(prepares[0] == prepares[1] && bindings[0] == bindings[1] && actual.size() == expected.size() &&
+                    counts[0].shadowDraws == counts[1].shadowDraws && counts[0].shadowTriangles == counts[1].shadowTriangles,
+                    "Grouped culling changed preparation, native bindings or draw counts");
+                for(std::size_t i = 0; i < actual.size(); ++i)
+                    Require(actual[i].first == expected[i].first && actual[i].count == expected[i].count &&
+                        actual[i].texture == expected[i].texture &&
+                        std::memcmp(&actual[i].state, &expected[i].state, sizeof(StageShaderConstants)) == 0,
+                        "Grouped culling changed range order, material constants or texture identity");
+            }
+        }
+    }
 }
 
 // Optional real-asset submission benchmark. CPU traversal only: texture handles
@@ -210,6 +295,8 @@ void BenchmarkStage(const char* file)
         textures.push_back(set);
     }
     Require(!mesh.Vertices().empty(), "Empty stage benchmark");
+    std::vector<ShadowBatchGroup> groups((batches.size() + kShadowBatchGroupSize - 1) / kShadowBatchGroupSize);
+    for(std::size_t i = 0; i < batches.size(); ++i) groups[i / kShadowBatchGroupSize].Include(batches[i].geometry);
     const auto &first = mesh.Vertices().front();
     POINT3D focus{Priston::WorldToFixed(first.x), Priston::WorldToFixed(first.y), Priston::WorldToFixed(first.z)};
     const smLib3d::Light* lamp = nullptr;
@@ -263,24 +350,27 @@ void BenchmarkStage(const char* file)
                         batch.geometry.firstIndex < first + count) ++separateCutoutDraws;
                 return true;
             }), "Baseline draw count failed");
-        std::uint64_t rangeHash = 0;
-        const auto start = std::chrono::steady_clock::now();
-        constexpr int repeats = 1000;
-        for (int repeat = 0; repeat < repeats; ++repeat)
+        for(unsigned variant = 0; variant < 2; ++variant)
         {
-            counts = {};
-            Require(ReplayShadowBatches(batches, &textures, constants, counts, false, [] { return true; },
-                [&](unsigned first, unsigned count, const auto&, auto) {
-                    rangeHash += first + count;
-                    return true;
-                }), "Benchmark traversal failed");
+            std::uint64_t rangeHash = 0;
+            const auto start = std::chrono::steady_clock::now();
+            constexpr int repeats = 1000;
+            for (int repeat = 0; repeat < repeats; ++repeat)
+            {
+                counts = {};
+                Require(ReplayShadowBatches(batches, &textures, constants, counts, false, [] { return true; },
+                    [&](unsigned first, unsigned count, const auto&, auto) {
+                        rangeHash += first + count;
+                        return true;
+                    }, nullptr, variant ? &groups : nullptr), "Benchmark traversal failed");
+            }
+            const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count()/repeats;
+            std::printf("view=%u grouped=%u separateCutoutDraws=%llu draws=%llu triangles=%llu traversalUs=%.3f rangeHash=%llu\n", view, variant,
+                static_cast<unsigned long long>(separateCutoutDraws),
+                static_cast<unsigned long long>(counts.shadowDraws),
+                static_cast<unsigned long long>(counts.shadowTriangles), us,
+                static_cast<unsigned long long>(rangeHash));
         }
-        const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count()/repeats;
-        std::printf("view=%u separateCutoutDraws=%llu draws=%llu triangles=%llu traversalUs=%.3f rangeHash=%llu\n", view,
-            static_cast<unsigned long long>(separateCutoutDraws),
-            static_cast<unsigned long long>(counts.shadowDraws),
-            static_cast<unsigned long long>(counts.shadowTriangles), us,
-            static_cast<unsigned long long>(rangeHash));
     }
 }
 
@@ -296,6 +386,7 @@ int main(int argc, char** argv)
 		TestAutomaticAnimationSurvivesSourceDestruction();
 		TestCaptureUsesCurrentAnimationFrameAndTime();
 		TestSecondaryOpacityAndMissingBase();
+        TestGroupedTraversal();
 	}
 	catch(const std::exception &error)
 	{
