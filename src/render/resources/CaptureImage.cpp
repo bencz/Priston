@@ -1,7 +1,7 @@
 #include "render/resources/CaptureImage.h"
 
 #include "platform/Platform.h"
-#include "smLib3d/smJpeg.h"
+#include <smLib3d/Library.h>
 
 #include <array>
 #include <chrono>
@@ -104,12 +104,39 @@ bool Save(const std::string& path, int width, int height,
     if (!jpeg)
         return SaveBmp(path, width, height, bgr);
 
-    CJpeg encoder;
-    std::vector<std::uint8_t> writable = bgr;
-    std::string normalized = Platform::NormalizeAssetPath(path.c_str());
-    encoder.SaveJPG(const_cast<char*>(normalized.c_str()), width, height, writable.data());
-    std::ifstream result(normalized, std::ios::binary | std::ios::ate);
-    return result && result.tellg() > 0;
+    try
+    {
+        const std::uint64_t pixels = static_cast<std::uint64_t>(width) * height;
+        if (width > 65535 || height > 65535 || pixels > 64ull * 1024 * 1024)
+        {
+            return false;
+        }
+        smLib3d::Image image;
+        image.width = static_cast<std::uint32_t>(width);
+        image.height = static_cast<std::uint32_t>(height);
+        image.rgba.resize(static_cast<std::size_t>(pixels) * 4);
+        for (int y = 0; y < height; ++y)
+        {
+            const auto *source = bgr.data() + RowStride(width) * y;
+            auto *destination = image.rgba.data() + static_cast<std::size_t>(width) * y * 4;
+            for (int x = 0; x < width; ++x)
+            {
+                destination[x * 4] = source[x * 3 + 2];
+                destination[x * 4 + 1] = source[x * 3 + 1];
+                destination[x * 4 + 2] = source[x * 3];
+                destination[x * 4 + 3] = 255;
+            }
+        }
+        const auto bytes = smLib3d::EncodeJpeg(image);
+        std::ofstream output(Platform::NormalizeAssetPath(path.c_str()), std::ios::binary | std::ios::trunc);
+        output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        output.close();
+        return !output.fail();
+    }
+    catch (const std::exception &)
+    {
+        return false;
+    }
 }
 
 void DrawTimestamp(std::vector<std::uint8_t>& bgr, int width, int height,

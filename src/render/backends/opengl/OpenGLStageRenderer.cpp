@@ -13,18 +13,18 @@
 
 #include "core/diagnostics/Log.h"
 #include "render/backends/opengl/OpenGLVertexArray.h"
-#include "smLib3d/smType.h"
+#include "render/materials/EffectMaterials.h"
 
 namespace
 {
 	constexpr GLuint kStageConstantsBinding = 0;
 	constexpr GLuint kBonePaletteBinding = 1;
-	constexpr GLuint kActorLightingBinding = 2;
+	constexpr GLuint kActorNormalsBinding = 2;
 	constexpr GLsizeiptr kBonePaletteBytes =
 		static_cast<GLsizeiptr>(Priston::Render::kMaxSkinningBones * 16 * sizeof(float));
-	constexpr GLsizeiptr kActorLightingBytes = static_cast<GLsizeiptr>(
-		Priston::Render::kMaxSkinningBones * sizeof(Priston::Render::ActorBoneLighting));
-	static_assert(Priston::Render::kMaxSkinningBones == 128,
+	constexpr GLsizeiptr kActorNormalsBytes = static_cast<GLsizeiptr>(
+		Priston::Render::kMaxSkinningBones * sizeof(Priston::Render::ActorNormalMatrix));
+	static_assert(Priston::Render::kMaxSkinningBones == 256,
 		"Update the GLSL bone palette declaration with the shared renderer contract");
 
 	const char *kShaderVersion = Priston::Render::EmbeddedShaders::opengl_stage_version;
@@ -50,6 +50,7 @@ const std::string kFragmentShaderText =
     Priston::Render::EmbeddedShaders::opengl_shadow_receiver +
     Priston::Render::EmbeddedShaders::opengl_point_shadow +
     Priston::Render::EmbeddedShaders::opengl_material +
+    Priston::Render::EmbeddedShaders::opengl_pbr +
     Priston::Render::EmbeddedShaders::opengl_stage_fragment;
 const char *kFragmentShaderSource = kFragmentShaderText.c_str();
 
@@ -166,8 +167,19 @@ bool CheckShader(GLuint shader, const char *label)
 			? Priston::Render::OpenGLVertexAttribute::SkinnedTexCoord
 			: Priston::Render::OpenGLVertexAttribute::WorldTexCoord, "aTexCoord0");
 		if(skinned)
-			glBindAttribLocation(program,
-				Priston::Render::OpenGLVertexAttribute::SkinnedBoneIndex, "aBoneIndex");
+		{
+			using namespace Priston::Render::OpenGLVertexAttribute;
+			glBindAttribLocation(program, SkinnedJoints, "aJoints");
+			glBindAttribLocation(program, SkinnedWeights, "aWeights");
+			glBindAttribLocation(program, SkinnedLight, "aLight");
+			glBindAttribLocation(program, SkinnedLightingMode, "aLightingMode");
+			glBindAttribLocation(program, SkinnedTexCoord + 6, "aTexCoord6");
+		}
+		else
+		{
+			glBindAttribLocation(program, Priston::Render::OpenGLVertexAttribute::WorldLight, "aLight");
+			glBindAttribLocation(program, Priston::Render::OpenGLVertexAttribute::WorldTexCoord + 6, "aTexCoord6");
+		}
 		glLinkProgram(program);
 		glDeleteShader(vertexShader);
 		glDeleteShader(fragmentShader);
@@ -292,11 +304,41 @@ namespace Priston
 {
 namespace Render
 {
+	bool OpenGLStageRenderer::BindAssetSamplers(const MaterialDescriptor &material)
+	{
+		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+		{
+			if(material.shadingModel == ShadingModel::Priston)
+			{
+				glBindSampler(stage, 0);
+				continue;
+			}
+			const auto &source = material.textureSampling[stage];
+			auto found = assetSamplers_.find(source.Key());
+			if(found == assetSamplers_.end())
+			{
+				GLuint sampler = 0;
+				glGenSamplers(1, &sampler);
+				if(!sampler) return false;
+				const GLint addresses[] = {GL_REPEAT, GL_CLAMP_TO_EDGE, GL_MIRRORED_REPEAT};
+				glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, addresses[static_cast<unsigned>(source.u)]);
+				glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, addresses[static_cast<unsigned>(source.v)]);
+				glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, source.magLinear ? GL_LINEAR : GL_NEAREST);
+				const GLint filters[][2] = {{GL_NEAREST, GL_LINEAR},
+					{GL_NEAREST_MIPMAP_NEAREST, GL_LINEAR_MIPMAP_NEAREST},
+					{GL_NEAREST_MIPMAP_LINEAR, GL_LINEAR_MIPMAP_LINEAR}};
+				glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, filters[static_cast<unsigned>(source.mip)][source.minLinear]);
+				found = assetSamplers_.emplace(source.Key(), sampler).first;
+			}
+			glBindSampler(stage, found->second);
+		}
+		return true;
+	}
 		OpenGLStageRenderer::OpenGLStageRenderer() :
 			program_(0),
 			stageConstantsBuffer_(0),
 			bonePaletteBuffer_(0),
-			actorLightingBuffer_(0),
+			actorNormalsBuffer_(0),
 			shadowProgram_(0),
 			skinnedShadowProgram_(0),
 			skinnedProgram_(0)
@@ -319,15 +361,15 @@ namespace Render
 								   (const char *)glGetString(GL_SHADING_LANGUAGE_VERSION) ? (const char *)glGetString(GL_SHADING_LANGUAGE_VERSION) : "(null)");
 
 		const char *stageAttribs[] = {"aPosition", "aLight", "aTexCoord0", "aTexCoord1",
-			"aTexCoord2", "aTexCoord3", "aTexCoord4", "aTexCoord5", "aTexCoord6", "aTexCoord7", "aNormal", 0};
+			"aTexCoord2", "aTexCoord3", "aTexCoord4", "aTexCoord5", "aTexCoord6", "aTexCoord7", "aNormal", "aTangent", 0};
 		program_ = LinkProgram(kVertexShaderSource, kFragmentShaderSource, "stage", stageAttribs);
 		if (!program_)
 			return false;
 
-		// Actors share the material fragment shader and add the bone transform and
-		// compact directional-light palettes.
-		const char *skinnedAttribs[] = {"aPosition", "aNormal", "aBoneIndex", "aTexCoord0", "aTexCoord1",
-			"aTexCoord2", "aTexCoord3", "aTexCoord4", "aTexCoord5", "aTexCoord6", "aTexCoord7", 0};
+		// Native actor attributes consume exactly the GL 3.3 minimum of 16 slots.
+		const char *skinnedAttribs[] = {"aPosition", "aNormal", "aLight", "aTexCoord0", "aTexCoord1",
+			"aTexCoord2", "aTexCoord3", "aTexCoord4", "aTexCoord5", "aTexCoord6", "aTexCoord7",
+			"aTangent", "aJoints", "aWeights", "aLightingVector", "aLightingMode", 0};
 		skinnedProgram_ = LinkProgram(kSkinnedVertexShaderSource, kFragmentShaderSource,
 			"skinned", skinnedAttribs, kActorInterfaceSource);
 		if(!skinnedProgram_)
@@ -352,13 +394,13 @@ namespace Render
 		glGetIntegerv(GL_MAX_UNIFORM_BLOCK_SIZE, &maxUniformBlockSize);
 		if(maxUniformBlockSize < static_cast<GLint>(sizeof(StageShaderConstants)) ||
 			maxUniformBlockSize < static_cast<GLint>(kBonePaletteBytes) ||
-			maxUniformBlockSize < static_cast<GLint>(kActorLightingBytes))
+			maxUniformBlockSize < static_cast<GLint>(kActorNormalsBytes))
 		{
 			Log::getInstance()->output(LOG_ERROR,
 				"OpenGL uniform blocks support %d bytes; stage=%u, bone palette=%u and actor lighting=%u are required",
 				maxUniformBlockSize, static_cast<unsigned int>(sizeof(StageShaderConstants)),
 				static_cast<unsigned int>(kBonePaletteBytes),
-				static_cast<unsigned int>(kActorLightingBytes));
+				static_cast<unsigned int>(kActorNormalsBytes));
 			Shutdown();
 			return false;
 		}
@@ -369,8 +411,8 @@ namespace Render
 				static_cast<GLint>(sizeof(StageShaderConstants))) ||
 			!BindUniformBlock(skinnedProgram_, "skinned", "BonePalette", kBonePaletteBinding,
 				static_cast<GLint>(kBonePaletteBytes)) ||
-			!BindUniformBlock(skinnedProgram_, "skinned", "ActorLighting", kActorLightingBinding,
-				static_cast<GLint>(kActorLightingBytes)) ||
+			!BindUniformBlock(skinnedProgram_, "skinned", "ActorNormals", kActorNormalsBinding,
+				static_cast<GLint>(kActorNormalsBytes)) ||
 			!BindUniformBlock(shadowProgram_, "stage shadow", "StageConstants",
 				kStageConstantsBinding, static_cast<GLint>(sizeof(StageShaderConstants))) ||
 			!BindUniformBlock(skinnedShadowProgram_, "skinned shadow", "StageConstants",
@@ -388,7 +430,12 @@ namespace Render
 			glGetAttribLocation(program_, "aNormal") == static_cast<GLint>(OpenGLVertexAttribute::WorldNormal) &&
 			glGetAttribLocation(skinnedProgram_, "aPosition") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedPosition) &&
 			glGetAttribLocation(skinnedProgram_, "aNormal") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedNormal) &&
-			glGetAttribLocation(skinnedProgram_, "aBoneIndex") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedBoneIndex);
+			glGetAttribLocation(skinnedProgram_, "aLight") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedLight) &&
+			glGetAttribLocation(skinnedProgram_, "aTangent") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedTangent) &&
+			glGetAttribLocation(skinnedProgram_, "aJoints") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedJoints) &&
+			glGetAttribLocation(skinnedProgram_, "aWeights") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedWeights) &&
+			glGetAttribLocation(skinnedProgram_, "aLightingVector") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedLightingVector) &&
+			glGetAttribLocation(skinnedProgram_, "aLightingMode") == static_cast<GLint>(OpenGLVertexAttribute::SkinnedLightingMode);
 		GLint stageSamplers[kMaxMaterialTextureStages] = {};
 		GLint skinnedSamplers[kMaxMaterialTextureStages] = {};
 		GLint stageShadowSamplers[kDirectionalShadowCascadeCount] = {};
@@ -445,8 +492,10 @@ namespace Render
 			glUniform1i(skinnedShadowSamplers[cascade], static_cast<GLint>(8 + cascade));
 		glUseProgram(shadowProgram_);
 		glUniform1i(shadowAlphaSampler, 0);
+		glUniform1i(glGetUniformLocation(shadowProgram_, "uShadowOpacityTexture"), 6);
 		glUseProgram(skinnedShadowProgram_);
 		glUniform1i(skinnedShadowAlphaSampler, 0);
+		glUniform1i(glGetUniformLocation(skinnedShadowProgram_, "uShadowOpacityTexture"), 6);
 		glUseProgram(0);
 
 		while(glGetError() != GL_NO_ERROR) {}
@@ -462,12 +511,12 @@ namespace Render
 		glGenBuffers(1, &bonePaletteBuffer_);
 		glBindBuffer(GL_UNIFORM_BUFFER, bonePaletteBuffer_);
 		glBufferData(GL_UNIFORM_BUFFER, kBonePaletteBytes, nullptr, GL_STREAM_DRAW);
-		glGenBuffers(1, &actorLightingBuffer_);
-		glBindBuffer(GL_UNIFORM_BUFFER, actorLightingBuffer_);
-		glBufferData(GL_UNIFORM_BUFFER, kActorLightingBytes, nullptr, GL_STREAM_DRAW);
+		glGenBuffers(1, &actorNormalsBuffer_);
+		glBindBuffer(GL_UNIFORM_BUFFER, actorNormalsBuffer_);
+		glBufferData(GL_UNIFORM_BUFFER, kActorNormalsBytes, nullptr, GL_STREAM_DRAW);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		const GLenum bufferError = glGetError();
-		if(!shadowSampler_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ || !actorLightingBuffer_ ||
+		if(!shadowSampler_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ || !actorNormalsBuffer_ ||
 			bufferError != GL_NO_ERROR)
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -480,7 +529,7 @@ namespace Render
 			"OpenGL uniform blocks: driverMax=%d stage=%u bonePalette=%u actorLighting=%u bones=%u",
 			maxUniformBlockSize, static_cast<unsigned int>(sizeof(StageShaderConstants)),
 			static_cast<unsigned int>(kBonePaletteBytes),
-			static_cast<unsigned int>(kActorLightingBytes), kMaxSkinningBones);
+			static_cast<unsigned int>(kActorNormalsBytes), kMaxSkinningBones);
 		return true;
 	}
 
@@ -490,15 +539,17 @@ namespace Render
 		if(shadowSampler_)
 			glDeleteSamplers(1, &shadowSampler_);
 		shadowSampler_ = 0;
+		for(const auto &entry : assetSamplers_) glDeleteSamplers(1, &entry.second);
+		assetSamplers_.clear();
 		if(stageConstantsBuffer_)
 			glDeleteBuffers(1, &stageConstantsBuffer_);
 		stageConstantsBuffer_ = 0;
 		if(bonePaletteBuffer_)
 			glDeleteBuffers(1, &bonePaletteBuffer_);
 		bonePaletteBuffer_ = 0;
-		if(actorLightingBuffer_)
-			glDeleteBuffers(1, &actorLightingBuffer_);
-		actorLightingBuffer_ = 0;
+		if(actorNormalsBuffer_)
+			glDeleteBuffers(1, &actorNormalsBuffer_);
+		actorNormalsBuffer_ = 0;
 		if(shadowProgram_)
 			glDeleteProgram(shadowProgram_);
 		shadowProgram_ = 0;
@@ -603,7 +654,8 @@ namespace Render
 				? &(*batchTextures)[i] : nullptr;
 			// Texture-bearing legacy materials must not turn into opaque vertex-
 			// coloured geometry when their image is absent or fails to decode.
-			if (!state.texturePresent[0] || !textures || !textures->stages[0])
+			if (batch.descriptor.shadingModel == ShadingModel::Priston &&
+				(!state.texturePresent[0] || !textures || !textures->stages[0]))
 				continue;
 
 			bool alphaTest = state.alphaTest;
@@ -620,6 +672,11 @@ namespace Render
 			if(!BindMaterialTextureStages(state, textures, &drawConstants,
 				boundTextures, &statistics_))
 				continue;
+			if(!BindAssetSamplers(batch.descriptor))
+			{
+				for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
+				return;
+			}
 			UpdateStageConstants(drawConstants);
 
 			const BlendMode blendMode = BatchBlendMode(batch);
@@ -670,6 +727,7 @@ namespace Render
 		}
 
 		glDepthMask(GL_TRUE);
+		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
 		glDisable(GL_CULL_FACE);
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
@@ -681,7 +739,7 @@ namespace Render
 		GLuint vertexArray,
 		const std::vector<WorldBatchState> &batches,
 		const float *palette,
-		const ActorBoneLighting *boneLighting,
+		const ActorNormalMatrix *normalMatrices,
 		int boneCount,
 		const StageShaderConstants &constants,
 		const FramePointLights &frameLights,
@@ -690,8 +748,8 @@ namespace Render
 		const std::vector<OpenGLBatchTextureSet> *batchTextures)
 	{
 		if(!skinnedProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
-			!actorLightingBuffer_ || !vertexArray || batches.empty() ||
-			!palette || !boneLighting || boneCount <= 0)
+			!actorNormalsBuffer_ || !vertexArray || batches.empty() ||
+			!palette || !normalMatrices || boneCount <= 0)
 			return;
 
 		if(boneCount > static_cast<int>(kMaxSkinningBones))
@@ -716,11 +774,11 @@ namespace Render
 			glActiveTexture(GL_TEXTURE0);
 			UploadUniformBuffer(bonePaletteBuffer_, palette,
 				static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
-			UploadUniformBuffer(actorLightingBuffer_, boneLighting,
-				static_cast<GLsizeiptr>(boneCount * sizeof(ActorBoneLighting)), &statistics_, true);
+			UploadUniformBuffer(actorNormalsBuffer_, normalMatrices,
+				static_cast<GLsizeiptr>(boneCount * sizeof(ActorNormalMatrix)), &statistics_, true);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
-			glBindBufferBase(GL_UNIFORM_BUFFER, kActorLightingBinding, actorLightingBuffer_);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kActorNormalsBinding, actorNormalsBuffer_);
 			glFrontFace(GL_CCW);
 			glCullFace(GL_BACK);
 
@@ -742,7 +800,8 @@ namespace Render
 
 			const OpenGLBatchTextureSet *textures = batchTextures && i < batchTextures->size()
 				? &(*batchTextures)[i] : nullptr;
-			if(!state.texturePresent[0] || !textures || !textures->stages[0])
+			if(batch.descriptor.shadingModel == ShadingModel::Priston &&
+				(!state.texturePresent[0] || !textures || !textures->stages[0]))
 				continue;
 
 			bool alphaTest = state.alphaTest;
@@ -766,6 +825,11 @@ namespace Render
 			if(!BindMaterialTextureStages(state, textures, &drawConstants,
 				boundTextures, &statistics_))
 				continue;
+			if(!BindAssetSamplers(batch.descriptor))
+			{
+				for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
+				return;
+			}
 			UpdateStageConstants(drawConstants);
 
 			const BlendMode blendMode = BatchBlendMode(batch);
@@ -818,6 +882,7 @@ namespace Render
 		}
 
 		if(!prepared) return;
+		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
 		glDepthMask(GL_TRUE);
 		glDisable(GL_CULL_FACE);
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
@@ -870,6 +935,7 @@ namespace Render
                 shadowBatches, batchTextures, constants, statistics_, false, [] { return true; },
                 [&](unsigned int first, unsigned int count, const StageShaderConstants &state, GLuint alpha) {
                     UpdateStageConstants(state);
+                    if(state.materialParameters[0] < 0.5f) glBindSampler(0, 0);
                     if (state.alphaRef > 0.0f && boundTexture != alpha)
                     {
                         glActiveTexture(GL_TEXTURE0);
@@ -880,9 +946,14 @@ namespace Render
                         reinterpret_cast<const void *>(static_cast<std::size_t>(first) * sizeof(unsigned int));
                     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count), GL_UNSIGNED_INT, offset);
                     return true;
+                }, [&](const MaterialDescriptor &material, const OpenGLBatchTextureSet *textures) {
+                    glActiveTexture(GL_TEXTURE6);
+                    glBindTexture(GL_TEXTURE_2D, textures ? textures->stages[6] : 0);
+                    return BindAssetSamplers(material);
                 }))
             return;
 
+        for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
         glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);
@@ -926,6 +997,7 @@ namespace Render
                 },
                 [&](unsigned int first, unsigned int count, const StageShaderConstants &state, GLuint alpha) {
                     UpdateStageConstants(state);
+                    if(state.materialParameters[0] < 0.5f) glBindSampler(0, 0);
                     if (state.alphaRef > 0.0f && boundTexture != alpha)
                     {
                         glActiveTexture(GL_TEXTURE0);
@@ -936,10 +1008,15 @@ namespace Render
                         reinterpret_cast<const void *>(static_cast<std::size_t>(first) * sizeof(unsigned int));
                     glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(count), GL_UNSIGNED_INT, offset);
                     return true;
+                }, [&](const MaterialDescriptor &material, const OpenGLBatchTextureSet *textures) {
+                    glActiveTexture(GL_TEXTURE6);
+                    glBindTexture(GL_TEXTURE_2D, textures ? textures->stages[6] : 0);
+                    return BindAssetSamplers(material);
                 }))
             return;
 
         if(!prepared) return;
+		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage) glBindSampler(stage, 0);
 		glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindVertexArray(0);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);

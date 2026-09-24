@@ -1,4 +1,6 @@
 #include "assets/textures/ImageDecode.h"
+#include "platform/FileSystem.h"
+#include <smLib3d/Library.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -22,9 +24,9 @@ namespace Render
 			}
 		};
 
-		bool ReadFileBytes(const char *path, std::vector<unsigned char> &out)
+		template<class Path> bool ReadFileBytes(const Path &path, std::vector<unsigned char> &out)
 		{
-			std::unique_ptr<FILE, FileCloser> file(fopen(path, "rb"));
+			std::unique_ptr<FILE, FileCloser> file(Platform::OpenFile(path, "rb"));
 			if (!file || fseek(file.get(), 0, SEEK_END) != 0)
 			{
 				return false;
@@ -268,6 +270,22 @@ namespace Render
 		}
 	}
 
+	bool DecodeImageFile(const std::filesystem::path &path, smLib3d::Image *out)
+	{
+		if (!out) return false;
+		try
+		{
+			std::vector<unsigned char> bytes;
+			if (!ReadFileBytes(path, bytes)) return false;
+			*out = smLib3d::DecodeImage(bytes);
+			return true;
+		}
+		catch (const std::exception &)
+		{
+			return false;
+		}
+	}
+
 	bool DecodeImageFile(const char *path, DecodedImage *out, BmpAlphaMode bmpAlpha)
 	{
 		if (!path || !out)
@@ -283,7 +301,19 @@ namespace Render
 			}
 			DecodedImage decoded;
 			bool valid;
-			if (HasExtension(path, ".tga"))
+			const bool png = bytes.size() >= 8 &&
+				memcmp(bytes.data(), "\x89PNG\r\n\x1a\n", 8) == 0;
+			const bool jpeg = bytes.size() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+			if (png || jpeg)
+			{
+				auto image = smLib3d::DecodeImage(bytes);
+				decoded.width = static_cast<int>(image.width);
+				decoded.height = static_cast<int>(image.height);
+				decoded.hasAlpha = image.hasAlpha;
+				decoded.rgba = std::move(image.rgba);
+				valid = true;
+			}
+			else if (HasExtension(path, ".tga"))
 			{
 				valid = DecodeTga(bytes, &decoded) || DecodeBmp(bytes, &decoded, bmpAlpha);
 			}

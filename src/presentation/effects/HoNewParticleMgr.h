@@ -109,43 +109,7 @@ class HoNewParticleMgr
 		
 };
 
-/*
-//움직이는 이펙트들...
-class HoNewEffectMove : public HoEffectObject
-{
-public:
-	HoNewEffectMove();
-	~HoNewEffectMove();
-private:
-	smPAT3D		*PatObj;
-	int			CurrentFrame;
-	POINT3D		DestPos;		//목적 위치..
-	POINT3D     Angle;
-	int			PartEmitterID;
-	
-	Priston::Render::Float3   Velocity;
-	
-	bool		ParticleStartFlag;
-	smOBJ3D     *ObjBip;
 
-	float       Length;
-	POINT3D     OldPos;
-	BOOL		BlendFlag;
-
-	int         BlendStep;
-	int			BlendCount;
-	
-	int			TimeCount;
-public:
-	int Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int skillCode);
-	int Start(POINT3D curPos, POINT3D destPos, int skillCode);
-	int Start(POINT3D curPos, POINT3D destPos, POINT3D angle, smPAT3D *pat, int skillCode);
-
-	int Main();
-	int Draw(int x, int y, int z, int ax, int ay, int az);
-
-};
-*/
 
 extern HoNewParticleResMgr  g_NewParticleResMgr; //파티클 리소스 메니저..
 extern HoNewParticleMgr     g_NewParticleMgr; //파티클 에미터 메니저...

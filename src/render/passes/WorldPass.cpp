@@ -45,7 +45,8 @@ namespace Render
 
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
-			DWORD renderTime, bool depthWriteEnabled, bool backdrop, const ActorMaterialOverlay& overlay)
+			DWORD renderTime, bool depthWriteEnabled, bool backdrop, const ActorMaterialOverlay& overlay,
+			std::optional<BlendMode> blend)
 	{
 		++actorSubmissions_;
 		Profiling::CpuDurationScope captureTime(frameMetrics_.Enabled() ? &actorCaptureMs_ : nullptr);
@@ -60,11 +61,11 @@ namespace Render
 			: ModernTextureHandle{};
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop,
-			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset);
+			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset, blend);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
-				constants.alphaRef);
+				constants.alphaRef, blend);
 		if(!sceneCaptureActive_)
 			FlushWorld();
 	}
@@ -74,10 +75,16 @@ namespace Render
 		return resource.Upload(backend_.Device(), backend_.Context(), mesh, &textureCache_);
 	}
 
-	bool ModernRenderSystem::UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
+	bool ModernRenderSystem::UpdateDynamicResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
 	{
 		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
-		return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_);
+		return resource.UpdateDynamic(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_);
+	}
+
+	bool ModernRenderSystem::UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime, bool deformationChanged)
+	{
+		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
+		return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_, deformationChanged);
 	}
 
 	bool ModernRenderSystem::UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending)
@@ -87,35 +94,57 @@ namespace Render
 
 	bool ModernRenderSystem::UpdateActorResources(
 			ModernActorResources &resource,
-			smPAT3D &pattern,
-			const PatternObjectSelection &selection,
-			const POINT3D &position,
-			const POINT3D &angle,
+			ActorFrameMesh &source,
+			const smLib3d::Pose &pose,
 			const POINT3D &lightDirection,
-			float renderScale,
-			SMotionStEndInfo *frameInfo,
-			smPAT3D *talkPattern,
+			double presentationScale,
 			DWORD renderTime)
 	{
-		resource.SetRenderScale(renderScale);
 		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
-		return resource.Update(backend_.Device(), backend_.Context(), pattern, selection, position, angle,
-			lightDirection, frameInfo, talkPattern, renderTime, &textureCache_);
+		return resource.UpdateAsset(backend_.Device(), backend_.Context(), source, pose,
+			lightDirection, presentationScale, renderTime, &textureCache_);
 	}
 
-	bool ModernRenderSystem::UpdateStageObjectResources(ModernActorResources &resource,
-			smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection,
-			float renderScale, DWORD renderTime)
+	bool ModernRenderSystem::UpdateActorTextures(ModernActorResources &resource, DWORD renderTime)
 	{
-		resource.SetRenderScale(renderScale);
-		Profiling::CpuDurationScope prepareTime(frameMetrics_.Enabled() ? &actorPrepareMs_ : nullptr);
-		return resource.UpdateStageObject(backend_.Device(), backend_.Context(),
-			stageObject, lightDirection, renderTime, &textureCache_);
+		return resource.UpdateTextures(backend_.Device(), backend_.Context(), &textureCache_, renderTime);
 	}
 
-	bool ModernRenderSystem::PreloadTexture(const smTEXTUREHANDLE *texture, const void *owner)
+
+	bool ModernRenderSystem::PreloadTexture(const Priston::Render::TextureReference *texture, const void *owner)
 	{
 		return textureCache_.LoadLinear(backend_.Device(), backend_.Context(), texture, owner) != 0;
+	}
+
+	bool ModernRenderSystem::PreloadAssetTextures(const smLib3d::Model &model,
+		const std::filesystem::path &directory, const void *owner)
+	{
+		const auto &asset = model.Data();
+		std::vector<unsigned char> requested(asset.textures.size());
+		bool ready = true;
+		const auto load = [&](smLib3d::Index index, AssetTextureUsage usage) {
+			if (index == smLib3d::NoIndex) return;
+			const auto bit = 1u << static_cast<unsigned>(usage);
+			if (requested[index] & bit) return;
+			requested[index] |= bit;
+			if (!textureCache_.LoadAsset(backend_.Device(), backend_.Context(),
+				asset.textures[index], directory, usage, owner)) ready = false;
+		};
+		for (const auto &material : asset.materials)
+		{
+			if (!material.enabled) continue;
+			const auto shading = static_cast<ShadingModel>(material.model);
+			for (const auto &binding : material.textures)
+				load(binding.texture, ResolveAssetTextureUsage(shading, binding.semantic));
+			for (const auto frame : material.animationTextures)
+				load(frame, ResolveAssetTextureUsage(shading, smLib3d::TextureSemantic::BaseColor));
+		}
+		return ready;
+	}
+
+	void ModernRenderSystem::ReleaseTextureOwner(const void *owner)
+	{
+		textureCache_.ReleaseOwner(owner);
 	}
 
 	void ModernRenderSystem::ReloadTextures()

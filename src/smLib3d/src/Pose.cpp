@@ -1,0 +1,468 @@
+#include <smLib3d/Library.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include "ImportSupport.h"
+
+namespace smLib3d
+{
+namespace
+{
+Vec3 Sample(const std::vector<VectorKey> &keys, double time, Vec3 fallback, bool quantized, bool clampBeforeFirst, Interpolation mode)
+{
+	if (keys.empty())
+	{
+		return fallback;
+	}
+	const auto next = std::upper_bound(keys.begin(), keys.end(), time, [](double value, const VectorKey &key)
+	{
+		return value < key.time;
+	});
+	if (next == keys.begin())
+	{
+		return clampBeforeFirst ? next->value : fallback;
+	}
+	if (next == keys.end())
+	{
+		return keys.back().value;
+	}
+	const auto &previous = *(next - 1);
+	if (mode == Interpolation::Step)
+	{
+		return previous.value;
+	}
+	double alpha = (time - previous.time) / (next->time - previous.time);
+	if (mode == Interpolation::CubicSpline)
+	{
+		const double square = alpha * alpha;
+		const double cube = square * alpha;
+		const double interval = next->time - previous.time;
+		return previous.value * (2 * cube - 3 * square + 1) + previous.outTangent * ((cube - 2 * square + alpha) * interval)
+			+ next->value * (-2 * cube + 3 * square) + next->inTangent * ((cube - square) * interval);
+	}
+	if (quantized)
+	{
+		double scaled = alpha * 256;
+		// Source ticks become fractional seconds in the native asset. Division
+		// can put an exact Q8 boundary just below its integer (e.g. 720/1920).
+		// Snap only within the rounding uncertainty of those time operands.
+		const double nearest = std::round(scaled);
+		const double uncertainty = std::numeric_limits<double>::epsilon() * 512 *
+			(std::abs(time) + std::abs(previous.time) + std::abs(next->time)) / (next->time - previous.time);
+		if (std::abs(scaled - nearest) <= uncertainty) scaled = nearest;
+		alpha = std::floor(scaled) / 256;
+	}
+	Vec3 value = previous.value + (next->value - previous.value) * alpha;
+	if (quantized)
+	{
+		value = {std::floor(value.x * 256) / 256, std::floor(value.y * 256) / 256, std::floor(value.z * 256) / 256};
+	}
+	return value;
+}
+
+Quaternion Sample(const std::vector<RotationKey> &keys, double time, Quaternion fallback, Interpolation mode)
+{
+	if (keys.empty())
+	{
+		return fallback;
+	}
+	const auto next = std::upper_bound(keys.begin(), keys.end(), time, [](double value, const RotationKey &key)
+	{
+		return value < key.time;
+	});
+	if (next == keys.begin())
+	{
+		return next->value;
+	}
+	if (next == keys.end())
+	{
+		return keys.back().value;
+	}
+	const auto &previous = *(next - 1);
+	if (mode == Interpolation::Step)
+	{
+		return previous.value;
+	}
+	if (mode == Interpolation::CubicSpline)
+	{
+		const double interval = next->time - previous.time;
+		const double alpha = (time - previous.time) / interval;
+		const double square = alpha * alpha;
+		const double cube = square * alpha;
+		const double a = 2 * cube - 3 * square + 1;
+		const double b = (cube - 2 * square + alpha) * interval;
+		const double c = -2 * cube + 3 * square;
+		const double d = (cube - square) * interval;
+		return Normalize(Quaternion{
+			previous.value.x * a + previous.outTangent.x * b + next->value.x * c + next->inTangent.x * d,
+			previous.value.y * a + previous.outTangent.y * b + next->value.y * c + next->inTangent.y * d,
+			previous.value.z * a + previous.outTangent.z * b + next->value.z * c + next->inTangent.z * d,
+			previous.value.w * a + previous.outTangent.w * b + next->value.w * c + next->inTangent.w * d});
+	}
+	return Slerp(previous.value, next->value, (time - previous.time) / (next->time - previous.time));
+}
+
+Matrix Sample(const std::vector<MatrixSegment> &segments, double time, Matrix fallback,
+	std::optional<double> rotationEnd)
+{
+	const auto next = std::upper_bound(segments.begin(), segments.end(), time, [](double value, const MatrixSegment &segment)
+	{
+		return value < segment.start;
+	});
+	if (next == segments.begin())
+	{
+		return fallback;
+	}
+	const auto &segment = *(next - 1);
+	const Matrix from = segment.From();
+	if (rotationEnd && segment.end > *rotationEnd)
+	{
+		return from;
+	}
+	double alpha = std::clamp((time - segment.start) / (segment.end - segment.start), 0.0, 1.0);
+	if (segment.interpolation == Interpolation::Step)
+	{
+		alpha = 0;
+	}
+	else if (segment.interpolation == Interpolation::SineSquared)
+	{
+		const double sine = std::sin(alpha * Pi * 0.5);
+		alpha = sine * sine;
+	}
+	const Matrix to = segment.To();
+	for (std::size_t i = 0; i < fallback.values.size(); ++i)
+	{
+		fallback.values[i] = from.values[i] + (to.values[i] - from.values[i]) * alpha;
+	}
+	return fallback;
+}
+}
+
+Model::Model(Asset asset, const Limits &limits) : asset_(std::move(asset))
+{
+	Validate(asset_, limits);
+	order_ = HierarchyOrder(asset_, limits);
+	names_.reserve(asset_.nodes.size());
+	for (Index i = 0; i < asset_.nodes.size(); ++i)
+	{
+		names_.push_back({detail::Fold(asset_.nodes[i].name), i});
+	}
+	std::sort(names_.begin(), names_.end());
+}
+
+const Asset &Model::Data() const noexcept
+{
+	return asset_;
+}
+
+const std::vector<Index> &Model::Order() const noexcept
+{
+	return order_;
+}
+
+Index Model::FindNode(std::string_view name) const
+{
+	const auto folded = detail::Fold(std::string(name));
+	const auto found = std::lower_bound(names_.begin(), names_.end(), folded, [](const auto &entry, const std::string &value)
+	{
+		return entry.first < value;
+	});
+	return found != names_.end() && found->first == folded ? found->second : NoIndex;
+}
+
+Index Model::FindMaterialByTexture(std::string_view path) const
+{
+	if (path.empty()) return NoIndex;
+	const auto folded = detail::Fold(std::string(path));
+	const auto matches = [&](Index index) {
+		const auto &texture = asset_.textures[index];
+		return detail::Fold(texture.sourcePath.empty() ? texture.path : texture.sourcePath) == folded;
+	};
+	for (Index index = 0; index < asset_.materials.size(); ++index)
+	{
+		const auto &material = asset_.materials[index];
+		if (!material.enabled) continue;
+		for (const auto &binding : material.textures)
+			if (matches(binding.texture)) return index;
+		for (const auto texture : material.animationTextures)
+			if (matches(texture)) return index;
+	}
+	return NoIndex;
+}
+
+Pose::Pose(std::shared_ptr<const Model> model) : model_(std::move(model))
+{
+	if (!model_)
+	{
+		throw Error("Pose requires a model");
+	}
+	const auto count = model_->Data().nodes.size();
+	local_.resize(count);
+	world_.resize(count);
+	palette_.resize(count);
+	normalPalette_.resize(count);
+	Evaluate(NoIndex, 0, false);
+}
+
+void Pose::Evaluate(Index clip, double seconds, bool loop, std::optional<double> rotationEnd)
+{
+	if (!std::isfinite(seconds))
+	{
+		throw Error("Animation time must be finite");
+	}
+	if (rotationEnd && (!std::isfinite(*rotationEnd) || *rotationEnd < 0))
+	{
+		throw Error("Rotation end must be finite and nonnegative");
+	}
+	const auto &asset = model_->Data();
+	for (std::size_t i = 0; i < local_.size(); ++i)
+	{
+		local_[i] = asset.nodes[i].local;
+	}
+	if (clip != NoIndex)
+	{
+		if (clip >= asset.animations.size())
+		{
+			throw Error("Animation clip index out of range");
+		}
+		const auto &animation = asset.animations[clip];
+		if (loop && animation.duration > 0)
+		{
+			seconds = std::fmod(seconds, animation.duration);
+			if (seconds < 0)
+			{
+				seconds += animation.duration;
+			}
+		}
+		else
+		{
+			seconds = std::clamp(seconds, 0.0, animation.duration);
+		}
+		for (const auto &entry : animation.tracks)
+		{
+			const auto &track = *entry;
+			if (!track.constant && (seconds < track.start || seconds > track.end || (track.endExclusive && seconds == track.end)))
+			{
+				continue;
+			}
+			Transform transform = track.rest;
+			transform.translation = Sample(track.translations, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
+			transform.scale = Sample(track.scales, seconds, transform.scale, track.quantizedScale, track.clampBeforeFirstKey, track.scaleInterpolation);
+			if (track.affineRotation)
+			{
+				Matrix rotation = Sample(track.matrixRotations, seconds, track.restRotation, rotationEnd);
+				const double scales[] = {transform.scale.x, transform.scale.y, transform.scale.z};
+				for (std::size_t column = 0; column < 3; ++column)
+				{
+					for (std::size_t row = 0; row < 3; ++row)
+					{
+						rotation(row, column) *= scales[track.scaleBeforeRotation ? row : column];
+					}
+				}
+				rotation(0, 3) = transform.translation.x;
+				rotation(1, 3) = transform.translation.y;
+				rotation(2, 3) = transform.translation.z;
+				local_[track.node] = rotation;
+			}
+			else
+			{
+				transform.rotation = Sample(track.rotations, seconds, transform.rotation, track.rotationInterpolation);
+				local_[track.node] = Compose(transform);
+			}
+		}
+	}
+	UpdateWorld();
+}
+
+void Pose::UpdateWorld()
+{
+	const auto &asset = model_->Data();
+	for (const auto nodeIndex : model_->Order())
+	{
+		const auto &node = asset.nodes[nodeIndex];
+		world_[nodeIndex] = local_[nodeIndex];
+		if (node.parent != NoIndex)
+		{
+			world_[nodeIndex] = Multiply(world_[node.parent], local_[nodeIndex]);
+		}
+		else
+		{
+			world_[nodeIndex] = Multiply(rootTransform_, local_[nodeIndex]);
+		}
+		palette_[nodeIndex] = Multiply(world_[nodeIndex], node.inverseBind);
+		const auto inverse = Inverse(palette_[nodeIndex]);
+		normalPalette_[nodeIndex] = inverse.value_or(Matrix{});
+	}
+}
+
+void Pose::SetRootTransform(const Matrix &transform)
+{
+	for (const auto value : transform.values)
+	{
+		if (!std::isfinite(value))
+		{
+			throw Error("Root transform contains a non-finite value");
+		}
+	}
+	if (transform(3, 0) != 0 || transform(3, 1) != 0 || transform(3, 2) != 0 || transform(3, 3) != 1)
+	{
+		throw Error("Root transform must be affine");
+	}
+	rootTransform_ = transform;
+	UpdateWorld();
+}
+
+void Pose::SetNodeWorldTransform(Index node, const Matrix &transform)
+{
+	if (node >= local_.size()) throw Error("Node transform index out of range");
+	for (const auto value : transform.values)
+		if (!std::isfinite(value)) throw Error("Node transform must be finite");
+	if (transform(3, 0) != 0 || transform(3, 1) != 0 || transform(3, 2) != 0 || transform(3, 3) != 1)
+		throw Error("Node transform must be affine");
+	const auto parent = model_->Data().nodes[node].parent;
+	const auto inverse = Inverse(parent == NoIndex ? rootTransform_ : world_[parent]);
+	if (!inverse) throw Error("Cannot constrain a node below a singular parent");
+	local_[node] = Multiply(*inverse, transform);
+	UpdateWorld();
+}
+
+void Pose::ApplyOverlay(const Pose &overlay, const std::vector<Index> &targetNodes, double weight)
+{
+	if (!std::isfinite(weight) || weight < 0 || weight > 1 || targetNodes.size() != overlay.local_.size())
+	{
+		throw Error("Invalid animation overlay mapping or weight");
+	}
+	for (Index source = 0; source < targetNodes.size(); ++source)
+	{
+		const Index target = targetNodes[source];
+		if (target == NoIndex)
+		{
+			continue;
+		}
+		if (target >= local_.size())
+		{
+			throw Error("Animation overlay target is out of range");
+		}
+		for (std::size_t component = 0; component < 16; ++component)
+		{
+			local_[target].values[component] += (overlay.local_[source].values[component] - local_[target].values[component]) * weight;
+		}
+	}
+	UpdateWorld();
+}
+
+void Pose::Blend(const Pose &other, double amount)
+{
+	if (model_.get() != other.model_.get() || !std::isfinite(amount) || amount < 0 || amount > 1)
+	{
+		throw Error("Pose blend requires the same model and a weight in [0, 1]");
+	}
+	// Affine crossfade preserves imported nonorthonormal source animation.
+	// Evaluate produces ordinary quaternion interpolation for authored TRS tracks.
+	for (std::size_t node = 0; node < local_.size(); ++node)
+	{
+		for (std::size_t component = 0; component < 16; ++component)
+		{
+			local_[node].values[component] += (other.local_[node].values[component] - local_[node].values[component]) * amount;
+		}
+	}
+	UpdateWorld();
+}
+
+const std::vector<Matrix> &Pose::World() const noexcept
+{
+	return world_;
+}
+
+void Pose::Skin(Index meshIndex, std::vector<Vec3> &positions, std::vector<Vec3> *normals,
+	std::vector<Vec4> *tangents, std::vector<Vec3> *lightingVectors) const
+{
+	const auto &asset = model_->Data();
+	if (meshIndex >= asset.meshes.size())
+	{
+		throw Error("Skin mesh index out of range");
+	}
+	const auto &mesh = asset.meshes[meshIndex];
+	positions.resize(mesh.positions.size());
+	if (normals != nullptr)
+	{
+		normals->resize(mesh.normals.size());
+	}
+	if (tangents != nullptr)
+	{
+		tangents->resize(mesh.tangents.size());
+	}
+	if (lightingVectors != nullptr)
+	{
+		lightingVectors->resize(mesh.lightingVectors.size());
+	}
+	const Matrix rigid = mesh.node == NoIndex ? rootTransform_ : world_[mesh.node];
+	const Matrix rigidInverse = Inverse(rigid).value_or(Matrix{});
+	for (std::size_t vertex = 0; vertex < mesh.positions.size(); ++vertex)
+	{
+		Vec3 position;
+		Vec3 normal;
+		Vec3 tangent;
+		Vec3 lighting;
+		const bool deformLighting = lightingVectors != nullptr && !mesh.lightingVectors.empty() &&
+			mesh.vertexLighting == VertexLighting::PristonEndpoint;
+		Vec3 linear[3]{};
+		const bool hasTangent = tangents != nullptr && !mesh.tangents.empty();
+		const bool hasNormal = (normals != nullptr || hasTangent) && !mesh.normals.empty();
+		const auto addTangent = [&](const Matrix &matrix, double weight)
+		{
+			const auto &source = mesh.tangents[vertex];
+			tangent = tangent + TransformVector(matrix, {source.x, source.y, source.z}) * weight;
+			for (std::size_t column = 0; column < 3; ++column)
+				linear[column] = linear[column] + Vec3{matrix(0, column), matrix(1, column), matrix(2, column)} * weight;
+		};
+		if (mesh.skin.empty())
+		{
+			position = TransformPoint(rigid, mesh.positions[vertex]);
+			if (deformLighting)
+				lighting = TransformVector(rigid, mesh.lightingVectors[vertex]);
+			if (hasNormal)
+			{
+				normal = TransformNormal(rigidInverse, mesh.normals[vertex]);
+			}
+			if (hasTangent)
+				addTangent(rigid, 1);
+		}
+		else
+		{
+			const auto &range = mesh.skin[vertex];
+			for (Index i = range.first; i < range.first + range.count; ++i)
+			{
+				const auto &influence = mesh.influences[i];
+				position = position + TransformPoint(palette_[influence.joint], mesh.positions[vertex]) * influence.weight;
+				if (deformLighting)
+					lighting = lighting + TransformVector(palette_[influence.joint], mesh.lightingVectors[vertex]) * influence.weight;
+				if (hasNormal)
+				{
+					normal = normal + TransformNormal(normalPalette_[influence.joint], mesh.normals[vertex]) * influence.weight;
+				}
+				if (hasTangent)
+					addTangent(palette_[influence.joint], influence.weight);
+			}
+		}
+		positions[vertex] = position + asset.origin;
+		if (lightingVectors != nullptr && !mesh.lightingVectors.empty())
+			(*lightingVectors)[vertex] = deformLighting ? lighting :
+				TransformVector(rootTransform_, mesh.lightingVectors[vertex]);
+		if (hasNormal)
+		{
+			normal = Normalize(normal);
+			if (normals != nullptr)
+				(*normals)[vertex] = normal;
+		}
+		if (hasTangent)
+		{
+			tangent = Normalize(tangent - normal * Dot(normal, tangent));
+			const double determinant = Dot(linear[0], Cross(linear[1], linear[2]));
+			const double handedness = mesh.tangents[vertex].w * (determinant < 0 ? -1 : 1);
+			(*tangents)[vertex] = {tangent.x, tangent.y, tangent.z, handedness};
+		}
+	}
+}
+}

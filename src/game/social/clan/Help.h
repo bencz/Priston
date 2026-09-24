@@ -82,7 +82,7 @@ private:
 	RECT HelpMenu[30];
 	int  HelpMenuSu;
 	int			   nGuideImageNum;
-	smMATERIAL_GROUP*  GuideImage;
+	Priston::Render::EffectMaterialGroup*  GuideImage;
 	BOOL		m_bTime;
 	BOOL		m_bOnce;
 	DWORD       m_dwTime;

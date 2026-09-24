@@ -1,3 +1,6 @@
+// Application event routing while synchronous texture loads are in progress.
+int smPlayWindowMessage();
+
 #include <cstdint>
 #include "serialization/ZeroRunCodec.h"
 
@@ -107,7 +110,6 @@ int OpenDispLoading();
 //로딩 표시종료
 int CloseDispLoading();
 //나이나믹 패턴 삭제 추가
-int AddRemoveDynPattern( smDPAT *lpDinaPattern );
 
 //로딩 램프 제거
 int CloseLoadingLamp();
@@ -128,7 +130,6 @@ int LoadOftenNpc();
 //얼굴파일 미리 로딩
 int LoadOftenFace();
 //자주쓸 메시 텍스쳐 스왑첵크
-int CheckOftenMeshTextureSwap();
 //모델 스킨 변경
 int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *szArmor , char *szHead );
 //머리모양 바꿔버리기

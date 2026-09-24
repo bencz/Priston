@@ -1,6 +1,20 @@
+#include "game/world/Stage.h"
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -158,16 +172,16 @@ int smCHAR::MoveAngle2( int step )
 
 	if ( step==0 || PHeight<y  ) {
 		if ( lpStage ) {
-			he = lpStage->GetFloorHeight( x,y,z , Pattern->SizeHeight );
+			he = lpStage->GetFloorHeight( x,y,z , BodyModel->heightFixed );
 		}
 		else {
 			if ( smGameStage[0] ) {
-				he = smGameStage[0]->GetFloorHeight( x,y,z , Pattern->SizeHeight );	
+				he = smGameStage[0]->GetFloorHeight( x,y,z , BodyModel->heightFixed );
 				OnStageField = 0;
 			}
 
 			if ( smGameStage[1] ) {
-				hy = smGameStage[1]->GetFloorHeight( x,y,z , Pattern->SizeHeight );	
+				hy = smGameStage[1]->GetFloorHeight( x,y,z , BodyModel->heightFixed );
 				if ( he<hy ) {
 					he = hy;
 					OnStageField = 1;
@@ -203,7 +217,9 @@ int smCHAR::MoveAngle2( int step )
 		return TRUE;
 	}
 	else {
-		if ( lpStage && lpStage->CheckNextMove( &Posi, &Angle , &MovePosi, step , Pattern->SizeWidth , Pattern->SizeHeight , OverLapPosi2 )>0 ) {
+        const Priston::World::Stage::OccupancyQuery occupied = OverLapPosi2 ?
+            +[](int x, int y, int z) { return CheckOtherPlayPosi(x, y, z) != nullptr; } : nullptr;
+		if ( lpStage && lpStage->CheckNextMove( &Posi, &Angle , &MovePosi, step , BodyModel->widthFixed , BodyModel->heightFixed , occupied )>0 ) {
 			x = MovePosi.x;
 			y = MovePosi.y;
 			z = MovePosi.z;
@@ -212,10 +228,10 @@ int smCHAR::MoveAngle2( int step )
 			MovLevel[0] = 0;
 			MovLevel[1] = 0;
 
-			if ( smGameStage[0] && (MovLevel[0]=smGameStage[0]->CheckNextMove( &Posi, &Angle , &MovePosi , step , Pattern->SizeWidth , Pattern->SizeHeight, OverLapPosi2 ))>0 ) {
+			if ( smGameStage[0] && (MovLevel[0]=smGameStage[0]->CheckNextMove( &Posi, &Angle , &MovePosi , step , BodyModel->widthFixed , BodyModel->heightFixed, occupied ))>0 ) {
 
-				if ( smStage_WaterChk!=CLIP_OUT ) 
-					WaterHeight = smStage_WaterChk;
+				if ( smGameStage[0]->WaterHeight()!=CLIP_OUT )
+					WaterHeight = smGameStage[0]->WaterHeight();
 
 
 				if ( StageField[0]->LimitLevel<=smCharInfo.Level ) {
@@ -229,10 +245,10 @@ int smCHAR::MoveAngle2( int step )
 				}
 
 			}
-			if ( smGameStage[1] && (MovLevel[1]=smGameStage[1]->CheckNextMove( &Posi, &Angle , &MovePosi, step , Pattern->SizeWidth , Pattern->SizeHeight,OverLapPosi2 )>0) ) {
+			if ( smGameStage[1] && (MovLevel[1]=smGameStage[1]->CheckNextMove( &Posi, &Angle , &MovePosi, step , BodyModel->widthFixed , BodyModel->heightFixed,occupied )>0) ) {
 
-				if ( smStage_WaterChk!=CLIP_OUT ) 
-					WaterHeight = smStage_WaterChk;
+				if ( smGameStage[1]->WaterHeight()!=CLIP_OUT )
+					WaterHeight = smGameStage[1]->WaterHeight();
 
 				if ( StageField[1]->LimitLevel<=smCharInfo.Level ) {
 					if ( MovLevel[0] && abs(he-MovePosi.y)<fONE*8 ) {

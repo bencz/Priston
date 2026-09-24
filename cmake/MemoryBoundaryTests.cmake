@@ -2,6 +2,24 @@ if(NOT BUILD_TESTING)
     return()
 endif()
 
+add_executable(PristonAssetMigrationTests "${PROJECT_SOURCE_DIR}/tests/AssetMigrationTests.cpp")
+target_link_libraries(PristonAssetMigrationTests PRIVATE PristonEngine)
+add_test(NAME asset-migration COMMAND PristonAssetMigrationTests)
+
+add_executable(PristonFixedPointTests "${PROJECT_SOURCE_DIR}/tests/FixedPointTests.cpp")
+target_link_libraries(PristonFixedPointTests PRIVATE PristonEngineCore)
+add_test(NAME fixed-point-contracts COMMAND PristonFixedPointTests)
+
+set(hq_fixture_dir "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")
+if(EXISTS "${hq_fixture_dir}/glb/base_basic_pbr.glb" AND
+   EXISTS "${hq_fixture_dir}/glb/base_basic_shaded.glb" AND
+   EXISTS "${hq_fixture_dir}/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
+    add_executable(PristonHqAssetTests "${PROJECT_SOURCE_DIR}/tests/HqAssetTests.cpp")
+    target_link_libraries(PristonHqAssetTests PRIVATE PristonEngine)
+    add_test(NAME hq-assets COMMAND PristonHqAssetTests "${hq_fixture_dir}")
+    set_tests_properties(hq-assets PROPERTIES TIMEOUT 120)
+endif()
+
 add_executable(PristonSdlSubsystemLifetimeTests "${PROJECT_SOURCE_DIR}/tests/SdlSubsystemLifetimeTests.cpp")
 target_compile_definitions(PristonSdlSubsystemLifetimeTests PRIVATE SDL_MAIN_HANDLED=1)
 target_link_libraries(PristonSdlSubsystemLifetimeTests PRIVATE PristonSdlRuntime)
@@ -31,8 +49,8 @@ elseif(TARGET PristonSdlHost)
     target_link_libraries(PristonLegacyAssetCompatibilityTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME legacy-asset-compatibility COMMAND PristonLegacyAssetCompatibilityTests)
-add_executable(PristonImageDecodeTests "${PROJECT_SOURCE_DIR}/tests/ImageDecodeTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/assets/textures/ImageDecode.cpp")
+add_executable(PristonImageDecodeTests "${PROJECT_SOURCE_DIR}/tests/ImageDecodeTests.cpp")
+target_link_libraries(PristonImageDecodeTests PRIVATE PristonEngine)
 target_include_directories(PristonImageDecodeTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_features(PristonImageDecodeTests PRIVATE cxx_std_17)
 add_test(NAME image-decode COMMAND PristonImageDecodeTests)

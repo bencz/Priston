@@ -306,12 +306,12 @@ void sinPublicEffectMove(cSINEFFECT2 *pEffect)
 			sinEffect_MutentTree_Attack_Particle(&pEffect->Posi);
 			if(sinEfect_CheckCrash(pEffect)){ //충돌체크
 				sinEffect_MutentTree_Fire(&pEffect->Posi);
-				memset(pEffect,0,sizeof(cSINEFFECT2)); //초기화 한다 
+				*pEffect = {}; //초기화 한다
 			}
 
 			if(pEffect->Flag && pEffect->Time >= pEffect->Max_Time-1){
 				sinEffect_MutentTree_Fire(&pEffect->Posi);
-				memset(pEffect,0,sizeof(cSINEFFECT2)); //초기화 한다 
+				*pEffect = {}; //초기화 한다
 			}
 
 			
@@ -729,7 +729,7 @@ int sinEffect_Hit2(POINT3D *pPosi ,int Mat )
 	cSinEffect2[Index2].SizeAmount = 1000; 
 	TempIndex = Index2;
 	Index2 = sinSearchEmptyIndex();                                 
-	memcpy(&cSinEffect2[Index2],&cSinEffect2[TempIndex],sizeof(cSINEFFECT2));
+	cSinEffect2[Index2] = cSinEffect2[TempIndex];
 
 
 	Index2 = sinSearchEmptyIndex();                              
@@ -750,7 +750,7 @@ int sinEffect_Hit2(POINT3D *pPosi ,int Mat )
 
 	TempIndex = Index2;
 	Index2 = sinSearchEmptyIndex();                                 
-	memcpy(&cSinEffect2[Index2],&cSinEffect2[TempIndex],sizeof(cSINEFFECT2));
+	cSinEffect2[Index2] = cSinEffect2[TempIndex];
 
 	for(int i = 0 ; i < 20 ; i++){
 		Index2 = sinSearchEmptyIndex();                              
@@ -1215,116 +1215,10 @@ int sinEffect_Ratoo(smCHAR *pChar) //라투 (현제 미적용)
 	
 
 
-	/*
-	int i = 0 , j = 0;  
-	char szBuff[128];
-	char *Path = "image\\Sinimage\\Effect\\MonsterEffect\\Ratoo\\ratohit";  
-	for(i = 0 ; i < 2 ; i++){          
-		smASE_SetPhysique( 0 ); //physique 초기화                                                                             
-		Index2 = sinSearchEmptyIndex();                                                       
-		sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,7000);
-		wsprintf(szBuff,"%s%d.ASE",Path,i+1);
-		cSinEffect2[Index2].sinPatMesh = smASE_Read(szBuff);
-		for(j = 0; j< int(cSinEffect2[Index2].sinPatMesh->smMaterialGroup->MaterialCount); j++){
-			cSinEffect2[Index2].sinPatMesh->smMaterialGroup->smMaterial[j].BlendType = SMMAT_BLEND_LAMP;
-
-		}
-		//cSinEffect2[Index2].CODE = SIN_EFFECT_RATOO; //잠시 대기 
-		cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-		cSinEffect2[Index2].Max_Time = 30;
-		cSinEffect2[Index2].AniTime = 4;
-		cSinEffect2[Index2].AniMax = 8+i;
-		cSinEffect2[Index2].AniCount = i;
-		cSinEffect2[Index2].AlphaAmount = 8;
-		cSinEffect2[Index2].AlphaCount = 1;
-		cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 30;
-
-	}
-	*/
 
 
-/*
-	int i = 0 , j = 0; 
-	char szBuff[128];
-	int TempIndex=0;
-	char *Path = "image\\Sinimage\\Effect\\MonsterEffect\\Ratoo\\ratooblade";  
-	//SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,255, 255, 255, 255, 200 ,1);          
-	for(i = 0 ; i < 11 ; i++){          
-		smASE_SetPhysique( 0 ); //physique 초기화                                                                             
-		Index2 = sinSearchEmptyIndex();                                                       
-		sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,0);
-		wsprintf(szBuff,"%s%d.ASE",Path,i+1);
-		cSinEffect2[Index2].sinPatMesh = smASE_Read(szBuff);
-		for(j = 0; j< int(cSinEffect2[Index2].sinPatMesh->smMaterialGroup->MaterialCount); j++){
-			cSinEffect2[Index2].sinPatMesh->smMaterialGroup->smMaterial[j].BlendType = SMMAT_BLEND_LAMP;
-		}
-		//cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\h_bodyteg.ASE");
-		cSinEffect2[Index2].CODE = SIN_EFFECT_RATOO;
-		cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-		cSinEffect2[Index2].Max_Time = 30;
-		cSinEffect2[Index2].AniTime = 4;
-		cSinEffect2[Index2].AniMax = 8+i;
-		cSinEffect2[Index2].AniCount = i;
-		cSinEffect2[Index2].AlphaAmount = 8;
-		cSinEffect2[Index2].AlphaCount = 1;
-		cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 30;
-		cSinEffect2[Index2].Time = - i*1;
-
-		/////////////////// 요기는 HIT (현제 잠쉬 대기 )
-		if(i == 9 ){  
-			cSinEffect2[Index2].Max_Time = 100;      
-			cSinEffect2[Index2].AniTime = 5;
-			cSinEffect2[Index2].AniMax = 20;
-			cSinEffect2[Index2].AniCount = 1;
-			cSinEffect2[Index2].Posi.y += 7000;
-
-			cSinEffect2[Index2].AlphaAmount = 8;
-			cSinEffect2[Index2].AlphaCount = 1;
-			cSinEffect2[Index2].AlphaTime = 1;
-			cSinEffect2[Index2].Time = -20;
-			cSinEffect2[Index2].ActionTime[0] = 1;
-
-			
-		}
-		if(i == 10 ){
-			cSinEffect2[Index2].Max_Time = 20;            
-			cSinEffect2[Index2].AniTime = 2;
-			cSinEffect2[Index2].AniMax = 15;
-			cSinEffect2[Index2].AniCount = 1;
-			cSinEffect2[Index2].Posi.y += 7000;
 
 
-			cSinEffect2[Index2].AlphaAmount = 13;
-			cSinEffect2[Index2].AlphaCount = 1;
-			cSinEffect2[Index2].AlphaTime = 1;
-			cSinEffect2[Index2].Time =-20;
-			cSinEffect2[Index2].ActionTime[0] = 3;
-
-
-		}
-		if(i == 11 ){
-			cSinEffect2[Index2].Max_Time = 17*3;                  
-			cSinEffect2[Index2].AniTime = 3;
-			cSinEffect2[Index2].AniMax = 17;
-			cSinEffect2[Index2].AniCount = 1;
-			cSinEffect2[Index2].Posi.y += 3000;
-
-
-			cSinEffect2[Index2].AlphaAmount = 10;
-			cSinEffect2[Index2].AlphaCount = 1;
-			cSinEffect2[Index2].AlphaTime = 3;
-			cSinEffect2[Index2].Time =-20;
-			
-			sinGetMoveLocation2(&cSinEffect2[Index2]);   
-			GetMoveLocation(  0, 0,256*32*4 , cSinEffect2[Index2].Angle.x, (-(cSinEffect2[Index2].Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP, 0 );
-			cSinEffect2[Index2].Posi.x += GeoResult_X;
-			cSinEffect2[Index2].Posi.y += GeoResult_Y;
-			cSinEffect2[Index2].Posi.z += GeoResult_Z;
-
-		}
-		
-	}
-	*/
 	//ReadTextures();	//텍스쳐 로딩 
 
 	return TRUE;

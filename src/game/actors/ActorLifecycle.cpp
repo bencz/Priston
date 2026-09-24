@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -33,8 +46,10 @@
 
 smCHAR::smCHAR()
 {
-	Pattern = 0;
-	Pattern2 = 0;
+	BodyModel.reset();
+    BodyPose.reset();
+	HeadModel.reset();
+    HeadPose.reset();
 
 	Init();
 }
@@ -48,7 +63,11 @@ void smCHAR::Init()
 {
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	TalkPattern = NULL;	
+	TalkPose.reset();
+    SocketPose.reset();
+    SocketFrame = -1;
+    BodyTalkNodes.clear();
+    HeadTalkNodes.clear();
 	TalkFrame = TalkSoundSum= 0;
 	lpTalkModelParent = NULL;
 	lpTalkMotionInfo = NULL;
@@ -56,6 +75,9 @@ void smCHAR::Init()
 	::ZeroMemory( &FrameInfo, sizeof(SMotionStEndInfo) );
 	//######################################################################################
 
+    BodyPose.reset(); HeadPose.reset();
+    BodyModel.reset(); HeadModel.reset();
+    MotionInfo = nullptr;
 	frame = 0;
 	action = 0;
 	Flag = 0;
@@ -74,16 +96,10 @@ void smCHAR::Init()
 	TransMinCnt = 8;
 	TransLevel  = 0;
 	TransDelayMax = PLAYCOUNT_PER_SECOND * 5;
-
-	lpDinaPattern = 0;
-	lpDinaPattern2 = 0;
 	PatLoading = 0;
 
-	lpDinaLeftPattern = 0;
-	lpDinaRightPattern = 0;
-
-	HvLeftHand.PatTool = 0;
-	HvRightHand.PatTool = 0;
+	HvLeftHand = {};
+	HvRightHand = {};
 	HvLeftHand.dwItemCode = 0;
 	HvRightHand.dwItemCode = 0;
 
@@ -187,7 +203,9 @@ void smCHAR::Init()
 
 	TargetMoveCount = 0;		//목표 이동좌표 카운터
 
-	AttackObjBip = 0;
+	AttackSocket = smLib3d::NoIndex;
+    ShieldSocket = smLib3d::NoIndex;
+    std::fill(std::begin(BackSockets), std::end(BackSockets), smLib3d::NoIndex);
 
 	NearPlayCount = 256;		//근처에 유저 확인 카운터 ( 서버에서 사용 )
 	AttackCritcal = 0;			//크리티컬 힛 설정
@@ -322,38 +340,23 @@ int smCHAR::Close()
 {
 	Flag = 0;
 
-	if ( lpDinaPattern2 ) {
-		AddRemoveDynPattern( lpDinaPattern2 );
-		//smDPAT_Delete( lpDinaPattern2 );
-		lpDinaPattern2 = 0;
-	}
+    TalkPose.reset();
+    SocketPose.reset();
+    SocketFrame = -1;
+    BodyTalkNodes.clear();
+    HeadTalkNodes.clear();
+    MotionInfo = nullptr;
+    lpTalkMotionInfo = nullptr;
+    lpTalkModelParent = nullptr;
+    DisplayFlag = FALSE;
+    BodyPose.reset(); HeadPose.reset();
+    Priston::Assets::RetireCharacterModel(std::move(HeadModel));
+    Priston::Assets::RetireCharacterModel(std::move(BodyModel));
+    Priston::Assets::RetireCharacterModel(std::move(HvLeftHand.Model));
+    Priston::Assets::RetireCharacterModel(std::move(HvRightHand.Model));
 
-
-
-	if ( lpDinaPattern ) {
-		AddRemoveDynPattern( lpDinaPattern );
-		//smDPAT_Delete( lpDinaPattern );
-		lpDinaPattern = 0;
-	}
-
-	if ( lpDinaLeftPattern ) {
-		AddRemoveDynPattern( lpDinaLeftPattern );
-		//smDPAT_Delete( lpDinaLeftPattern );
-		lpDinaLeftPattern = 0;
-	}
-
-	if ( lpDinaRightPattern ) {
-		AddRemoveDynPattern( lpDinaRightPattern );
-		//smDPAT_Delete( lpDinaRightPattern );
-		lpDinaRightPattern = 0;
-	}
-
-
-	Pattern = 0;
-	Pattern2 = 0;
-
-	HvLeftHand.PatTool = 0;
-	HvRightHand.PatTool = 0;
+	HvLeftHand = {};
+	HvRightHand = {};
 
 	smMotionInfo = 0;
 	smMotionInfo2 = 0;

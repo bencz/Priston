@@ -171,9 +171,9 @@ namespace
 		const int saved = SDL_SaveBMP(white, texturePath.string().c_str());
 		SDL_FreeSurface(white);
 		Require(saved == 0, "point caster texture write failed");
-		smTEXTUREHANDLE texture{};
+		Priston::Render::TextureReference texture{};
 		std::strncpy(texture.Name, texturePath.string().c_str(), sizeof(texture.Name) - 1);
-		smMATERIAL material{};
+		Priston::Render::EffectMaterial material{};
 		material.TextureCounter = 1;
 		material.smTexture[0] = &texture;
 		MeshBatch pointBatch{};

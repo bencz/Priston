@@ -1,3 +1,4 @@
+#include "core/AngleTables.h"
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
@@ -8,6 +9,8 @@
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/effects/controllers/HoEffectManager.h"
 #include "game/skills/shared/SkillUseState.h"
+#include "game/actors/pets/LowLevelPetSystem.h"
+#include "game/actors/pets/PCBangPetSystem.h"
 
 #include <algorithm>
 #include <cstring>
@@ -147,9 +150,215 @@ void CheckBrokenEffectMesh()
     LoadResFile(path, false);
     HoEffectResLoadingFlag = previousLoading;
     char name[] = "broken.ase";
-    Require(AssaSearchRes(name, SMMAT_BLEND_LAMP) == nullptr,
+    Require(!AssaSearchModel(name),
         "Corrupt effect mesh was accepted or dereferenced during loading");
+    std::string mesh, skeleton;
+    Require(AssaModelFiles(name, mesh, skeleton) && skeleton.empty(),
+        "Native effect lookup lost a registered mesh symbol");
+    Require(!HoEffectResManager::GetInstance()->GetResMesh(mesh, skeleton),
+        "Corrupt registered mesh was accepted by the native effect owner");
     std::remove(path);
+}
+
+void CheckFalconController(const std::shared_ptr<const HoEffectResMesh> &resource)
+{
+    PrepareCombat();
+    HoEffectPatFalcon falcon;
+    falcon.SetSkillCode(SKILL_FALCON);
+    Require(falcon.StartAni(0, 0, 0, 0, 0, 0, resource, lpCurPlayer, 0),
+        "Falcon controller could not start");
+    for (int tick = 0; tick < 41; ++tick) falcon.Main();
+    Require(falcon.WorkState == FALCON_GATE_START && dmAttackCount == 0,
+        "Falcon gate ended before its original tick");
+    falcon.Main();
+    Require(falcon.WorkState == FALCON_START, "Falcon gate did not complete");
+    for (int tick = 0; tick < 100 && falcon.WorkState == FALCON_START; ++tick) falcon.Main();
+    Require(falcon.WorkState == FALCON_KEEP_ON && dmAttackCount == 0,
+        "Falcon did not finish its entry animation before attacking");
+    ownerMotion.State = CHRMOTION_STATE_ATTACK;
+    falcon.Main();
+    Require(falcon.WorkState == FALCON_ATTACK && dmAttackCount == 1,
+        "Native/missing Falcon geometry changed its combat request");
+    falcon.Draw(0, 0, 0, 0, 0, 0);
+    lpCurPlayer->HoSkillCode = 0;
+    falcon.Main();
+    Require(!falcon.GetState() && dmAttackCount == 1,
+        "Cancelled Falcon retained its active state or attacked again");
+    EffectMgr.Shutdown();
+}
+
+void CheckPetTiming(const std::shared_ptr<const HoEffectResMesh> &resource)
+{
+    PrepareCombat();
+    sinChar = &lpCurPlayer->smCharInfo;
+    sinChar->Life[1] = 200;
+    sinChar->Level = 20;
+    sinSetLife(50);
+    HoPCBangPet healer;
+    healer.SetIdle(lpCurPlayer, HoPCBangPet::Type::BurstD, resource, nullptr);
+    healer.SetFsmState(HoPCBangPet::PCBang_FsmState::Skill);
+    healer.FsmEventProcess(HoPCBangPet::PCBang_FsmStateEvent::EVENT_INIT);
+    for (int tick = 0; tick < 59; ++tick) healer.Main();
+    Require(sinGetLife() == 50, "PC-bang pet healed before frame 180");
+    healer.Draw(0, 0, -100 * fONE, 0, 0, 0);
+    healer.Main();
+    Require(sinGetLife() == 70, "PC-bang pet resource migration changed its heal marker or amount");
+    for (int tick = 60; tick < 100; ++tick) healer.Main();
+    Require(sinGetLife() == 70 && healer.GetFsmState() == HoPCBangPet::PCBang_FsmState::Idle,
+        "PC-bang pet repeated its heal or failed to exit at frame 200");
+
+    // Remote pets run the same animation cycle without sending local damage.
+    auto &remote = chrOtherPlayer[0];
+    remote.Angle.y = 777;
+    HoLowLevelPet pet;
+    pet.SetIdle(&remote, HoLowLevelPet::Type::Terry, resource, nullptr);
+    pet.SetFsmAttackState(lpCurPlayer);
+    pet.SetFsmState(HoLowLevelPet::FsmState::Skill);
+    pet.FsmEventProcess(HoLowLevelPet::FsmStateEvent::EVENT_INIT);
+    const auto activeShots = [] {
+        return std::count_if(std::begin(cAssaEffect), std::end(cAssaEffect),
+            [](const cASSAEFFECT *effect) { return effect != nullptr; });
+    };
+    const auto initialShots = activeShots();
+    for (int tick = 0; tick < 29; ++tick) pet.Main();
+    Require(activeShots() == initialShots, "Low-level pet emitted before frame 270");
+    pet.Main();
+    Require(activeShots() == initialShots + 1, "Low-level pet lost its frame-270 projectile");
+    for (int tick = 30; tick < 59; ++tick) pet.Main();
+    Require(pet.GetFsmState() == HoLowLevelPet::FsmState::Skill, "Low-level pet exited its skill early");
+    pet.Draw(0, 0, -100 * fONE, 0, 0, 0);
+    pet.Main();
+    Require(pet.GetFsmState() == HoLowLevelPet::FsmState::Idle && activeShots() == initialShots + 1,
+        "Low-level pet repeated its projectile or lost its frame-300 transition");
+    for (auto *&effect : cAssaEffect)
+    {
+        delete effect;
+        effect = nullptr;
+    }
+}
+
+void CheckEffectMeshInstances()
+{
+    smLib3d::Asset asset;
+    asset.nodes.resize(1);
+    asset.nodes[0].name = "Bip01";
+    smLib3d::AnimationClip clip;
+    clip.duration = 1;
+    smLib3d::NodeTrack track;
+    track.node = 0;
+    track.end = 1;
+    track.translations = {{0, {0, 0, 0}, {}, {}}, {1, {2, 0, 0}, {}, {}}};
+    clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(std::move(track)));
+    asset.animations.push_back(std::move(clip));
+    asset.materials.resize(2);
+    asset.materials[0].model = smLib3d::MaterialModel::MetallicRoughness;
+    asset.materials[1].model = smLib3d::MaterialModel::Priston;
+    smLib3d::Mesh mesh;
+    mesh.node = 0;
+    mesh.positions = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
+    mesh.normals.resize(3, {0, 0, 1});
+    mesh.tangents.resize(3, {1, 0, 0, 1});
+    mesh.indices = {0, 1, 2};
+    mesh.primitives.push_back({0, 3, 0});
+    asset.meshes.push_back(mesh);
+    mesh.primitives[0].material = 1;
+    asset.meshes.push_back(std::move(mesh));
+    const char *file = "effect-instances.smd";
+    struct RemoveFile { const char *path; ~RemoveFile() { std::remove(path); } } cleanup{file};
+    smLib3d::Save(file, asset);
+    const BOOL previousLoading = HoEffectResLoadingFlag;
+    HoEffectResLoadingFlag = TRUE;
+    char search[] = "effect-instances.smd";
+    LoadResFile(search, false);
+    HoEffectResLoadingFlag = previousLoading;
+    const auto resource = AssaSearchModel("effect-instances.ase");
+    Require(resource != nullptr, "Native effect fixture failed to load");
+    const auto &prepared = resource->model->Data();
+    Require(prepared.meshes[0].normals.size() == 3 && prepared.meshes[0].tangents.size() == 3,
+        "Priston effect lighting discarded a native PBR mesh's normal/tangent data");
+    Require(prepared.meshes[1].normals.empty() && prepared.meshes[1].colors[0].x == 208.0 / 255.0,
+        "Priston effect lost its zero-normal brightness policy");
+    const auto authored = HoEffectResManager::GetInstance()->GetResMesh(file, {}, HoEffectMeshMaterial::Authored);
+    const auto authoredNormals = HoEffectResManager::GetInstance()->GetResMesh(file, {},
+        HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored);
+    Require(authoredNormals && authoredNormals != authored &&
+        authoredNormals->model->Data().meshes[1].normals.size() == 3 &&
+        authoredNormals->model->Data().meshes[1].tangents.size() == 3 &&
+        authoredNormals->model->Data().meshes[1].colors.empty(),
+        "SinBaram authored normals reused the zero-normal resource variant");
+    cSINEFFECT2 original{};
+    original.SetMesh(authoredNormals);
+    auto copied = original;
+    copied.MeshPose->Evaluate(0, 0.5, false);
+    Require(original.MeshPose->World()[0](0, 3) == 0 && copied.MeshPose->World()[0](0, 3) == 1,
+        "Copying a SinBaram effect shared mutable animation state");
+    original = {};
+    Require(copied.MeshPose && copied.Mesh == authoredNormals && !original.Mesh && !original.MeshPose,
+        "Resetting a SinBaram slot invalidated a copied effect or retained its model");
+    const auto firstLamp = HoEffectResManager::GetInstance()->GetResMesh(file, {}, HoEffectMeshMaterial::FirstLamp);
+    const auto shadow = HoEffectResManager::GetInstance()->GetResMesh(file, {}, HoEffectMeshMaterial::Shadow);
+    Require(authored && firstLamp && shadow &&
+        authored->model->Data().materials[0].blend == smLib3d::BlendMode::Opaque &&
+        firstLamp->model->Data().materials[0].blend == smLib3d::BlendMode::Lamp &&
+        firstLamp->model->Data().materials[1].blend == smLib3d::BlendMode::Opaque &&
+        shadow->model->Data().materials[1].blend == smLib3d::BlendMode::Shadow &&
+        shadow->model->Data().materials[1].emissive.x == 1 &&
+        resource->model->Data().materials[1].blend == smLib3d::BlendMode::Lamp,
+        "HoEffect material preparation leaked between resources or changed its material selection");
+    cASSAMESH first, second;
+    first.SetMesh(resource, Priston::Render::BlendMode::Alpha);
+    second.SetMesh(resource, Priston::Render::BlendMode::Additive);
+    first.Posi.x = 10 * fONE;
+    first.AniCount = 30;
+    first.Color = {-20, -30, -40, -50};
+    Priston::Render::projectedGeometry.Color_R = 1;
+    Priston::Render::projectedGeometry.Color_G = 2;
+    Priston::Render::projectedGeometry.Color_B = 3;
+    Priston::Render::projectedGeometry.Color_A = 4;
+    POINT3D camera{};
+    first.Draw(&camera, &camera);
+    second.Draw(&camera, &camera);
+    Require(first.MeshPose->World()[0](0, 3) == 12 && second.MeshPose->World()[0](0, 3) == 0,
+        "Assa instances share animation/placement state");
+    Require(first.MeshBlend == Priston::Render::BlendMode::Alpha &&
+        second.MeshBlend == Priston::Render::BlendMode::Additive,
+        "Assa instances share blend state");
+    Require(Priston::Render::projectedGeometry.Color_R == 1 && Priston::Render::projectedGeometry.Color_G == 2 &&
+        Priston::Render::projectedGeometry.Color_B == 3 && Priston::Render::projectedGeometry.Color_A == 4,
+        "Native Assa mesh draw leaked its tint");
+    first.SetMesh({}, Priston::Render::BlendMode::Additive);
+    Require(!first.MeshPose && second.MeshPose && second.Mesh == resource,
+        "Replacing an Assa resource invalidated another instance");
+    CloseAssaRes();
+    Require(!AssaSearchModel("effect-instances.ase") && second.MeshPose->World()[0](0, 3) == 0,
+        "Closing the alias registry retained aliases or invalidated a live effect");
+    LoadResFile(search, false);
+    Require(AssaSearchModel("EFFECT-INSTANCES.ASE") == resource,
+        "Reloading aliases changed case-insensitive lookup or duplicated the shared resource");
+
+    // b_ aliases bind the same file in geometry and skeleton roles.
+    const char *boneFile = "b_effect-alias.smd";
+    RemoveFile boneCleanup{boneFile};
+    smLib3d::Save(boneFile, asset);
+    HoEffectResLoadingFlag = FALSE;
+    char boneSearch[] = "b_effect-alias.smd";
+    LoadResFile(boneSearch, false);
+    HoEffectResLoadingFlag = previousLoading;
+    std::string geometry, skeleton;
+    Require(AssaModelFiles("effect-alias.ase", geometry, skeleton) &&
+        geometry == "b_effect-alias.ase" && skeleton == geometry,
+        "Bone discovery changed the effect's geometry/skeleton alias");
+    CloseAssaRes();
+    Priston::Render::projectedGeometry.Color_R = Priston::Render::projectedGeometry.Color_G = Priston::Render::projectedGeometry.Color_B = Priston::Render::projectedGeometry.Color_A = 0;
+
+    // Yame initialization used to clear memory using sizeof(cASSAEFFECT).
+    auto yame = std::make_unique<cYAMEFACE>();
+    Require(yame->cAssaTrace && yame->Time == 0 && !yame->Mesh,
+        "Yame did not initialize its own state after the Assa layout change");
+    CheckFalconController(resource);
+    CheckFalconController({});
+    CheckPetTiming(authoredNormals);
+    CheckPetTiming({});
 }
 
 void CheckMuspell()
@@ -216,10 +425,11 @@ void CheckSparkShieldEffectIsolation()
     })";
     char name[] = "Skill3MechanicianSparkShield1";
     Require(g_NewParticleResMgr.AddScript(script, name) != nullptr, "Cannot create shield test particles");
-    auto skeleton = std::make_unique<smPAT3D>();
-    auto hand = new smOBJ3D();
-    std::strcpy(hand->NodeName, "Bip01 L Hand");
-    skeleton->AddObject(hand);
+    smLib3d::Asset skeleton;
+    skeleton.nodes.resize(1);
+    skeleton.nodes[0].name = "Bip01 L Hand";
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(skeleton));
     ContinueSkill[0] = {};
     ContinueSkill[0].Flag = TRUE;
     ContinueSkill[0].CODE = SKILL_EXTREME_SHIELD;
@@ -230,7 +440,8 @@ void CheckSparkShieldEffectIsolation()
         actor->Flag = actor->FlagShow = TRUE;
         actor->OnStageField = -1;
         actor->MotionInfo = &ownerMotion;
-        actor->AnimPattern = skeleton.get();
+        actor->SetModels(model);
+        actor->MotionInfo = &ownerMotion;
         actor->HvLeftHand.dwItemCode = sinDS1 | sin01;
         actor->dwDispAppSkill = SKILL_APPMASK_SPARK_SHIELD;
         AssaSkill3SparkShield effect;
@@ -242,7 +453,8 @@ void CheckSparkShieldEffectIsolation()
         actor->dwDispAppSkill = 0;
         effect.Main();
         Require(effect.Time == effect.Max_Time - 140, "Inactive Spark Shield kept its particles");
-        actor->AnimPattern = nullptr;
+        actor->BodyPose.reset();
+        actor->BodyModel.reset();
         actor->MotionInfo = nullptr;
         g_NewParticleMgr.Destroy();
     }
@@ -272,12 +484,25 @@ int RunEquipmentPlacementTests();
 int RunBgmTransitionTests();
 int RunWeatherLightingTests();
 int RunLampProjectionTests();
+int RunWorldItemTests();
+int RunActorModelTests();
+int RunOpeningTests();
+int RunModelLoadingTests();
 
 int main(int argc, char** argv)
 {
+    initSinCos();
     if (!Priston::Items::InitializeItemTable()) return 1;
     try
     {
+        if (argc == 2 && std::string(argv[1]) == "--opening-loading")
+            return RunOpeningTests();
+        if (argc == 2 && std::string(argv[1]) == "--model-loading")
+            return RunModelLoadingTests();
+        if (argc == 2 && std::string(argv[1]) == "--actor-models")
+            return RunActorModelTests();
+        if (argc == 2 && std::string(argv[1]) == "--world-items")
+            return RunWorldItemTests();
         if (argc == 2 && std::string(argv[1]) == "--bgm-transitions")
             return RunBgmTransitionTests();
         if (argc == 2 && std::string(argv[1]) == "--weather-lighting")
@@ -322,7 +547,6 @@ int main(int argc, char** argv)
             return RunMorionFieldTests();
         auto owner = std::make_unique<smCHAR>();
         lpCurPlayer = owner.get();
-        initSinCos();
         g_NewParticleMgr.Init();
         CheckFalconIsolation();
         CheckHitMarker();
@@ -330,6 +554,7 @@ int main(int argc, char** argv)
         CheckDancingSword();
         CheckMuspell();
         CheckBrokenEffectMesh();
+        CheckEffectMeshInstances();
         CheckShieldBuffs();
         CheckSparkShieldEffectIsolation();
         std::cout << "Companion skill regressions passed without graphics assets or a server.\n";

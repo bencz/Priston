@@ -37,10 +37,43 @@ namespace Render
 		Subtract
 	};
 
+	// Source material/Lua blend codes are decoded before native submission.
+	inline BlendMode DecodeAssetBlendMode(std::uint32_t code)
+	{
+		switch(code)
+		{
+		case 1: return BlendMode::Alpha;
+		case 2: return BlendMode::Color;
+		case 3: return BlendMode::Shadow;
+		case 4: return BlendMode::Additive;
+		case 5: return BlendMode::AdditiveColor;
+		case 6: return BlendMode::InverseShadow;
+		default: return BlendMode::Opaque;
+		}
+	}
+
 	enum class CullMode : std::uint8_t
 	{
 		Back,
 		None
+	};
+
+	enum class ShadingModel : std::uint8_t { Priston, MetallicRoughness, Unlit };
+	// Priston modulation consumes display-encoded bytes; PBR consumes linear light.
+	enum class AssetTextureUsage : std::uint8_t { Source, Normal, PristonColor };
+	enum class TextureAddress : std::uint8_t { Repeat, Clamp, Mirror };
+	enum class MipFilter : std::uint8_t { None, Nearest, Linear };
+	struct TextureSampling
+	{
+		TextureAddress u = TextureAddress::Repeat, v = TextureAddress::Repeat;
+		bool minLinear = true, magLinear = true;
+		MipFilter mip = MipFilter::Linear;
+		unsigned Key() const noexcept
+		{
+			return static_cast<unsigned>(u) | (static_cast<unsigned>(v) << 2) |
+				(static_cast<unsigned>(minLinear) << 4) | (static_cast<unsigned>(magLinear) << 5) |
+				(static_cast<unsigned>(mip) << 6);
+		}
 	};
 
 	// Frozen SMD/SMB material codes are decoded at mesh/CPU-material preparation,
@@ -74,6 +107,18 @@ namespace Render
 		bool latePass = false;
 		bool writesDepth = true;
 		bool renderLatter = false;
+		ShadingModel shadingModel = ShadingModel::Priston;
+		float baseColor[4] = {1, 1, 1, 1};
+		float emissive[3] = {};
+		float roughness = 1, metallic = 0, normalScale = 1, occlusionStrength = 1;
+		float alphaCutoff = 0.5f;
+		bool derivativeNormalFrame = false;
+		// 0=source policy, 1=opaque, 2=mask, 3=blend (native AlphaMode).
+		unsigned int alphaMode = 0;
+		unsigned int textureSemantic[kMaxMaterialTextureStages] = {};
+		unsigned int textureChannel[kMaxMaterialTextureStages] = {};
+		int textureBindingIndex[kMaxMaterialTextureStages] = {-1, -1, -1, -1, -1, -1, -1, -1};
+		TextureSampling textureSampling[kMaxMaterialTextureStages];
 	};
 
 }

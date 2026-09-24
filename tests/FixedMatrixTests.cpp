@@ -1,4 +1,5 @@
-#include "smLib3d/smd3d.h"
+#include "core/GameMath.h"
+#include "core/AngleTables.h"
 #include "core/CpuFeatures.h"
 
 #include <array>

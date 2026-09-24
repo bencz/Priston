@@ -23,15 +23,23 @@ Related documents:
 
 ## File-Extension Glossary
 
+The common model loader preserves the mesh/motion split for players, NPCs,
+monsters and other externally skinned objects. Native SMDs reference their SMB
+by a relative path and bone names; they do not embed that SMB's hierarchy or
+animation keys. INX motion selection remains authoritative, including composed
+source ranges. Replacing a body/head mesh can reuse the same cached immutable
+SMB while each actor retains its own pose. Self-contained models retain their
+own hierarchy and local animation. See the [native binding contract](../engine/smd-smb-v2-format.md#external-smb-binding-metadata-version-6).
+
 | Extension | Full Name | Role |
 |-----------|-----------|------|
-| `.smd` | SMD Model data | Binary geometry: vertices, faces, UV coordinates, material references. Used for character body parts, monster meshes, weapon meshes, flags, props. Magic string at byte 0: `SMD Model data Ver 0.62`. |
-| `.smb` | SMD Motion/Bone | Identical binary layout to `.smd`; the extension signals that all objects are Biped skeleton nodes (names begin with `Bip01`). Loaded alongside a skinned `.smd` to animate it via physique weighting. Also used for motion-clip files (`M1-motion1.smb`, etc.). |
-| `.inx` | Model Index (compiled binary cache) | Filename/motion-keyword-obfuscated fixed-layout model index (declared in `src/smLib3d/smType.h`). Written by `smModelDecode()` / `AddModelDecode()` in `src/app/config/fileread.cpp` the first time a model `.ini` / `.inf` is parsed; re-read on subsequent loads when its size matches one of ModelIndex's supported layouts. Stores the path to the source ASE/SMD file, the motion file path, and the full motion table. |
+| `.smd` | SMD Model data | Binary geometry, UVs, materials and optional animation. The native version-2 container is described in [SMD/SMB V2](../engine/smd-smb-v2-format.md). Original `SMD Model data Ver 0.62` records are also decoded; signature, not extension alone, selects the decoder. |
+| `.smb` | SMD Motion/Bone | Skeleton and motion assets using the same versioned container family as `.smd`. Original files commonly contain Biped nodes; the native API does not restrict names to `Bip01`. Loaded alongside a skinned mesh, including composed motion lists and their source range table. |
+| `.inx` | Model Index (compiled binary cache) | Filename/motion-keyword-obfuscated fixed-layout model index (declared in `src/assets/models/ModelMetadata.h`). Written by `smModelDecode()` / `AddModelDecode()` in `src/app/config/fileread.cpp` the first time a model `.ini` / `.inf` is parsed; re-read on subsequent loads when its size matches one of ModelIndex's supported layouts. Stores the path to the source ASE/SMD file, the motion file path, and the full motion table. |
 | `.inf` | Info / Config text file (model INI) | Plain-text key-value file used in two distinct contexts: (1) as a **head-slot descriptor** in `char/tmABCD/` — contains a few lines pointing to an ASE mesh and naming texture groups; (2) as a **monster/NPC definition** in `GameServer/monster/` — the full stat + AI + loot definition parsed by `smCharDecode()`. See [docs/data/monster-inf-format.md](monster-inf-format.md). |
 | `.ini` | Model ini (armor slot descriptor) | Plain-text file pointed to by `szArmorNumFile[][]` in `src/game/actors/playmodel.h`. One file per armor tier per class; lists the body-mesh ASE path, texture group names, and the Bip link file (e.g. `M1Bip.in`). Parsed by `AddModelDecode()` in `src/app/config/fileread.cpp`. The compiled result is cached as a same-name `.inx`. |
-| `.ASE` / `.ase` | 3ds Max ASE scene | ASCII source mesh exported from 3ds Max. Loaded at runtime by `smASE_Read()` / `smASE_ReadBone()` / `smASE_MergeBone()` in `src/smLib3d/smRead3d.cpp`. The engine can compile these to binary `.smd` / `.smb` on first load; in production assets the `.smd`/`.smb` companions usually exist instead. |
-| `.bmp` / `.tga` / `.jpg` | Texture maps | 2-D colour / alpha textures. Loaded by `smTexture.cpp`. Referenced by name inside ASE `BITMAP` blocks or by material slot within `.smd` faces. |
+| `.ASE` / `.ase` | 3ds Max ASE scene | Source geometry, materials, hierarchy and animation imported by `smLib3d::Load` through `ImportAse.cpp`. Game loading uses the native cache/publication policy; tools can select `ReadOnly`. A valid SMD/SMB companion can satisfy a source path without requiring the ASE file. |
+| `.bmp` / `.tga` / `.jpg` / `.png` | Texture maps | Material images imported by native `ImageCodec.cpp`; effect/UI references use `EffectMaterials.cpp`. GPU image loading reuses the shared image decoder and backend texture caches. |
 
 ---
 
@@ -285,7 +293,9 @@ At runtime, a player's visual model is assembled from three independent slots:
    `szArmorNumFile[jobRow][armorIndex]` (`src/game/actors/ActorModelCatalog.cpp`) supplies the `.ini` filename. That
    file (or its `.inx` cache) gives `szModelFile` (the body ASE/SMD path) and `szLinkFile` (the
    Bip link). `AddModelDecode()` in `src/app/config/fileread.cpp` parses the `.ini` and calls
-   `smASE_MergeBone()` to merge the motion clips into the skeleton pattern.
+   native `MergeSkeletons` with `FirstSourceReference` to create an absent SMB.
+   The first occurrence of each joint supplies its reference data; later files
+   contribute channels and source ranges in declaration order.
 
 2. **Head/face slot** — driven by the player's face index and hair-potion tint. The client selects
    from `szModel_*FaceName[faceVariant][hairTintIndex]` (`src/game/actors/playmodel.h` ff.) to get an `.inf`
@@ -295,16 +305,20 @@ At runtime, a player's visual model is assembled from three independent slots:
    `Image\sinImage\Items\DropItem\it<code>.ASE`. For special-effect weapons (arrows, shields,
    crown), hardcoded paths are loaded at startup (`src/app/playmain.cpp`):
    ```
-   PatArrow        = smASE_Read("weapons\\arrow.ase")
-   PatEffectShield = smASE_Read("weapons\\Test8.ASE")
-   PatSparkShield  = smASE_Read("weapons\\Mc3_sparkShield.ASE")
-   PatDivineShield = smASE_Read("weapons\\Nt3_DivineI.ASE")
-   PatGodlyShield  = smASE_Read("weapons\\Godly_Shield.ASE")
-   PatCrown        = smASE_Read("weapons\\Crown.ASE")
+   PatArrow        = loadEquipment("weapons\\arrow.ase")
+   PatEffectShield = loadEquipment("weapons\\Test8.ASE")
+   PatSparkShield  = loadEquipment("weapons\\Mc3_sparkShield.ASE")
+   PatDivineShield = loadEquipment("weapons\\Nt3_DivineI.ASE")
+   PatGodlyShield  = loadEquipment("weapons\\Godly_Shield.ASE")
+   PatCrown        = loadEquipment("weapons\\Crown.ASE")
    ```
 
-   All three slots are fed to `AddLoaderPattern()` in `src/app/playmain.cpp` which dispatches to
-   `smASE_Read()` / `smModelDecode()` as appropriate.
+   Body and head use `AddLoaderPattern()` in `src/game/actors/ActorLoading.cpp`.
+   It loads immutable `CharacterModel` resources and installs independent actor
+   poses through `SetModels`. Equipment resources use `LoadCharacterModel`
+   separately and retain their own attachment state. `loadEquipment` is the
+   startup-local load/error boundary; the crown also supplies `szClowImage` as
+   its material override.
 
 ### Per-Class File Table
 
@@ -470,9 +484,10 @@ bin/Client/weapons/
     bang2.bmp          ← bang/hit splash sprite
 ```
 
-All files in `weapons/` are loaded at startup via hardcoded `smASE_Read()` calls in
-`src/app/playmain.cpp` (confirmed from strings extraction). There is no runtime index file;
-the weapons directory is purely client-side.
+The listed special equipment models are requested by `loadEquipment` in
+`src/app/playmain.cpp`, using `Priston::Assets::LoadCharacterModel`. This is an
+explicit path list, not an enumeration of every file in `weapons/` or a separate
+runtime index. Missing resources are logged at that boundary.
 
 Regular equipped weapons (swords, bows, wands, etc.) are not in `weapons/`; they are part of the
 item system and their 3-D models live in
@@ -511,16 +526,29 @@ smModelDecode(szModelName, &modelInfo)         ← src/app/config/fileread.cpp
 
 - Sets `Info->szModelFile` to the ASE/SMD mesh path (e.g. `char\tmABCD\tmbA01.ASE`).
 - Collects motion-file list into `szMotionFileList[]`.
-- Calls `smASE_MergeBone(Info->szMotionFile, szMotionFileList, count)` to build the combined
-  skeleton + motion pattern (`smPAT3D*`).
-- On success, writes back `fwrite(Info, sizeof(smMODELINFO), 1, fp)` to create the `.inx` cache
-  for next time.
+- For each absent body/talk SMB target, loads the declared motion sources in
+  order with native `Skeleton` or `Talk` import roles. `MergeSkeletons` with
+  `FirstSourceReference` preserves each joint's first reference and emits
+  `sourceMotionRanges`; `Save` publishes the native SMB. Existing SMB files are
+  left for the native loader to decode and validate. Composition failure is
+  logged and causes metadata loading to fail.
+- The existing role/debug policy controls INX writing: a non-server client with
+  debug mode disabled returns after parsing/merging. Otherwise the writer
+  applies the filename/motion keyword encodings and writes the extended
+  95,268-byte `smMODELINFO` layout. This remains an independent fixed-width
+  metadata boundary; native model objects are never serialized this way.
 
-### Step 4 — Mesh load (`smASE_Read` / `smASE_ReadBone`)
+### Step 4 — Native mesh and skeleton load
 
-`DinaPat[Num].Pat = smASE_ReadBone(szFileName)` (for skeleton `.smb` files) or
-`smASE_Read(modelInfo.szModelFile)` (for body/mesh `.smd` / `.ASE` files) — called from
-`src/game/actors/character.cpp` — loads the binary or ASCII geometry into the runtime `smPAT3D` scene graph.
+`Priston::Assets::LoadCharacterModel` in `src/assets/models/PatternCache.cpp`
+decodes INI/INX metadata, passes the mesh path and optional skeleton dependency
+to `smLib3d::Load`, and owns the result as `shared_ptr<const smLib3d::Model>`.
+The native loader selects V1, V2, ASE or GLB decoding, resolves the skeleton
+and applies its upgrade policy. Cache identity includes the normalized model
+and skeleton paths and import role. Cache entries are weak; live resources
+retain ownership. Each actor has independent poses, motion state and group
+selection. One-based INX `MotionFrame` selectors are checked against source
+ranges and offset once; they are not independent clip indices.
 
 ### Step 5 — Player body reassembly
 
@@ -534,13 +562,15 @@ When a player equips armor, the client:
    in `src/game/actors/ActorLoading.cpp`. This queues the body and existing head
    together; it does not independently choose a new face or hair.
 4. `CreateLoaderThread()` currently executes `smLoaderThreadProc()` synchronously.
-   The loader calls `smPattern.LoadCharactor()` for the body; the model decoder
+   The loader calls `LoadCharacterModel()` for the body; the model decoder
    can satisfy a text descriptor path through its existing INX cache. An embedded
    `szSubModelFile` takes precedence over the requested secondary head. Otherwise
-   it loads the supplied head, attaches both patterns and clears `PatLoading`.
-   The appearance setters report request acceptance, not the loader's result.
+   it loads the supplied head, installs the models and clears `PatLoading`.
+   `AddLoaderPattern` returns the completed synchronous request's `Result`.
+   A secondary model failure is logged; a successfully loaded body can still
+   be installed without it. A body load failure retains the previous models.
 5. Weapon attachment is a separate path: the item's `DorpItem` code resolves a
-   ground/equipment model path consumed by `smASE_Read()`.
+   ground/equipment model path consumed by the native model loader.
 
 ### Summary Table
 
@@ -548,19 +578,19 @@ When a player equips armor, the client:
 |-------------|--------------------|-----------------|----|
 | Player body | CODE → body-table slot → normal/comic class row → `char\tmABCD\<X###>.ini` → `.inx` | `smModelDecode()` / `AddModelDecode()` | `<X###>.inx`, `<body>.smd`, linked skeleton `.smb` |
 | Player head | `szModel_*FaceName[face][hair]` → `char\tmABCD\<X##>.inf` | `smModelDecode()` | `<head>.smd`, `<head>.smb` |
-| Player skeleton | From `.ini` / `.inf` `szLinkFile` → `char\tmABCD\M#Bip.inx` | `smASE_ReadBone()` | `m#.smb`, `M#-motion#.smb` |
+| Player skeleton | From `.ini` / `.inf` `szLinkFile` → `char\tmABCD\M#Bip.inx` | `smLib3d::Load` skeleton dependency / `MergeSkeletons` for an absent target | `m#.smb`, `M#-motion#.smb` |
 | Monster | `*모양파일` in `.inf` → `char\monster\<Name>\<Name>.INI` → `.inx` | `smModelDecode()` | `<name>.inx`, `<name>.smd`, `<name>.smb` |
 | NPC | `*모양파일` in `.npc` → `char\npc\<Name>\<Name>.INI` → `.inx` | `smModelDecode()` | `<name>.inx`, `<name>.smd`, `<name>.smb` |
 | Flag | hardcoded path `char\Flag\flag.inx` | `smModelDecode()` | `flag.inx`, `wow.smd` |
-| Weapon overlay | hardcoded `smASE_Read("weapons\\<name>.ASE")` | `smASE_Read()` | `<weapon>.smd` / `.ASE` |
-| Equip weapon | `DorpItem` code → `Image\sinImage\Items\DropItem\it<code>.ASE` | `smASE_Read()` | `it<code>.ASE` / `.smd` |
+| Weapon overlay | hardcoded `LoadCharacterModel("weapons\\<name>.ASE")` | `LoadCharacterModel()` | `<weapon>.smd` / `.ASE` |
+| Equip weapon | `DorpItem` code → `Image\sinImage\Items\DropItem\it<code>.ASE` | `LoadCharacterModel()` | `it<code>.ASE` / `.smd` |
 
 ---
 
 ## INX Cache Details
 
 The `.inx` file is a raw binary dump of `struct smMODELINFO` (defined in
-`src/smLib3d/smType.h`, original disk size 67,084 or extended disk size 95,268 bytes; native smMODELINFO currently matches the extended layout). Fields include:
+`src/assets/models/ModelMetadata.h`, original disk size 67,084 or extended disk size 95,268 bytes; native smMODELINFO currently matches the extended layout). Fields include:
 
 | Field | Type | Meaning |
 |-------|------|---------|

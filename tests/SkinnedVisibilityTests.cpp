@@ -41,7 +41,7 @@ struct Fixture
     std::vector<float> palette = std::vector<float>(boneCount * 16);
     std::array<std::vector<float>, actorCount> framePalettes;
     std::array<MeshBatch, actorCount> frameGeometry;
-    std::array<ActorBoneLighting, boneCount> lighting{};
+    std::array<ActorNormalMatrix, boneCount> lighting{};
     std::vector<WorldBatchState> world{1};
     std::vector<ShadowBatchState> caster{1};
     std::vector<OpenGLBatchTextureSet> textures{1};
@@ -62,7 +62,9 @@ struct Fixture
                     vertex.position[0] = float(bone % 4) * 0.015f + (corner == 1 ? 0.01f : 0);
                     vertex.position[1] = float(bone / 4) * 0.015f + (corner == 2 ? 0.01f : 0);
                     vertex.position[2] = triangle * 0.0001f;
-                    vertex.boneIndex = static_cast<float>(bone);
+                    vertex.joints[0] = static_cast<float>(bone);
+                    vertex.weights[0] = 1;
+                    for(auto &channel : vertex.light) channel = 255;
                     indices.push_back(static_cast<unsigned>(vertices.size()));
                     vertices.push_back(vertex);
                 }

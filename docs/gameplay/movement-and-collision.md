@@ -14,11 +14,11 @@ Cross-links: [Character System](character-system.md) | [Players Classes Stats](p
 |---|---|
 | `src/shared/character.cpp` | `smCHAR::MoveAngle2()`, speed formula, fall/overlap logic, `SavePlayBuff()`, `RecvPlayData()`, `SendPlayData()`, server-side monster step (ActionPattern 5) |
 | `src/shared/character.h` | `smCHAR` fields: `pX/pY/pZ`, `Angle`, `MoveSpeed`, `MoveFlag`, `MoveMode`, `PlaySlowSpeed`, `CHRMOTION_STATE_*` defines, `DIST_TRANSLEVEL_*` constants |
-| `src/shared/smLib3d/smStage3d.cpp` | `smSTAGE3D::CheckNextMove()`, `GetFloorHeight()`, `MakeAreaFaceList()`, `GetTriangleImact()`, `smMakeTLine()` |
-| `src/shared/smLib3d/smStage3d.h` | `smSTAGE3D` class; `StageArea[256][256]` spatial hash; `Stage_StepHeight` |
+| `src/game/world/Stage.cpp` | `Priston::World::Stage::CheckNextMove()`, `GetFloorHeight()`, `MakeAreaFaceList()`, `GetTriangleImact()`, `MovementLines()` |
+| `src/game/world/Stage.h` | `Priston::World::Stage` class; instance-owned 256 by 256 cell grid; `Stage::stepHeight` |
 | `src/shared/smLib3d/smType.h` | `fONE=256`, `FLOATNS=8`, `CLIP_OUT=-32767`, `ANGCLIP=ANGLE_MASK`, `SizeMAPCELL=64` |
 | `src/shared/smLib3d/smSin.h` | `ANGLE_360=4096`, trig table pointers `GetSin`/`GetCos` |
-| `src/shared/smLib3d/smgeosub.cpp` | `GetMoveLocation()` (rotation of a local-space offset into world space), `GetRadian2D()` |
+| `src/core/GameMath.cpp` | `GetMoveLocation()` (rotation of a local-space offset into world space), `GetRadian2D()` |
 | `src/shared/field.cpp` | `sFIELD::CheckWarpGate()`, `WarpField()`, `FieldMain()`, `PlayNearGateField()`, gate/warp transition, `dwWarpDelayTime` |
 | `src/shared/field.h` | `sFIELD`, `sWARPGATE`, `sFGATE`, `FIELD_STATE_*` constants |
 | `src/shared/netplay.cpp` | `rsTRANS_SERVER::SendPlayData()`, `SendPlayDataToServer()`, P2P position relay |
@@ -192,7 +192,7 @@ int smCHAR::MoveAngle2(int step)
 
 2. **Zero step or character is airborne** (`step==0 || PHeight < y`): Only height-correct (floor snap), do NOT translate (x,z). Call `GetFloorHeight()` on current (x,z) from available stage meshes. If `he != CLIP_OUT`, set `pY = he`. If character is more than `8*fONE` (8 world units) above floor, descend by `8*fONE` per tick rather than snapping. If gap exceeds `32*fONE`, enter `CHRMOTION_STATE_FALLDOWN`. On landing, if `FallHeight > 200*fONE`, trigger `CHRMOTION_STATE_FALLDAMAGE`, else `CHRMOTION_STATE_FALLSTAND`.
 
-3. **Non-zero step**: Invoke `smSTAGE3D::CheckNextMove()` on `lpStage` (single-stage path) or up to two stages `smGameStage[0]` and `smGameStage[1]`. Higher `y` result wins, with tie-breaking by `MovLevel` priority. Update `pX`, `pZ`, `pY` from `MovePosi` if `CheckNextMove` succeeds.
+3. **Non-zero step**: Invoke `Priston::World::Stage::CheckNextMove()` on `lpStage` (single-stage path) or up to two stages `smGameStage[0]` and `smGameStage[1]`. The two slots have different result assignments and a strict 8-unit height comparison; section 12 specifies their selection order. Update `pX`, `pZ`, `pY` from the selected `MovePosi` when movement succeeds.
 
 4. **Fall handling after move**: Same 8-unit step-down per tick if gap > 8, or snap if ≤ 8.
 
@@ -204,16 +204,16 @@ Source: `src/shared/character.cpp:1948-2128`
 
 ## 5. Stage Collision: `CheckNextMove()`
 
-**Signature** (`src/shared/smLib3d/smStage3d.cpp:584`):
+**Signature** (`src/game/world/Stage.cpp`):
 ```cpp
-int smSTAGE3D::CheckNextMove(
+int Priston::World::Stage::CheckNextMove(
     POINT3D *Posi,      // current position (fixed-point)
     POINT3D *Angle,     // current orientation
     POINT3D *MovePosi,  // output: accepted destination position
     int dist,           // movement distance (fixed-point)
     int ObjWidth,       // character collision width (fixed-point)
     int ObjHeight,      // character collision height (fixed-point)
-    int CheckOverLap    // if TRUE, reject moves onto other characters
+    OccupancyQuery occupied = nullptr // true result means destination occupied
 )
 ```
 
@@ -221,43 +221,58 @@ Returns: `0` (blocked), `1` (primary direction accepted), `2` or `3` (side-defle
 
 ### Spatial partitioning
 
-`MakeAreaFaceList()` (`src/shared/smLib3d/smStage3d.cpp:1480`) builds a candidate list of up to `SMSFACE_MAX=1000` faces from the spatial hash `StageArea[256][256]` (one `WORD*` bucket per 64-unit map cell). The query window is `±64 world units` around `Posi` in x/z, and `±16384 world units` vertically (very large to handle any terrain height). A `CalcSumCount` stamp deduplicate faces across multiple queries in the same tick.
+`Stage::MakeAreaFaceList` builds an instance-owned candidate vector from the
+256 by 256 toroidal cell grid. Each cell spans 64 world units (`64*fONE` Q8
+units); stored triangle indices are native 64-bit values. Candidate order follows
+X then Z cell traversal and source face order within each cell. Per-instance
+epochs suppress duplicates. There is no 1000-face truncation. Movement queries
+use a `±64` world-unit XZ window and a vertical half-span of
+`ObjHeight+16384*fONE`; any vertex strictly inside the vertical band admits a
+face. The detailed grid construction and query formulas are in
+[stage and map system](../engine/stage-and-map-system.md).
 
 ### Three-direction probe
 
 `CheckNextMove` probes **three heading variants** (ccnt=0,1,2):
 - `ccnt=0`: Primary heading (`Angle.y`)
-- `ccnt=1`: `Angle.y - 768` (45° left, since 768/4096 ≈ 67.5° — UNVERIFIED exact intent)  
-- `ccnt=2`: `Angle.y + 768` (45° right)
+- `ccnt=1`: `Angle.y - 768` (67.5° left)
+- `ccnt=2`: `Angle.y + 768` (67.5° right)
 
-If ccnt=1 or ccnt=2 succeeds, the character deflects around an obstacle (returns 2 or 3). After ccnt=0 fails, `dist` is halved (`dist >>= 1`) before trying the side angles. Source: `src/shared/smLib3d/smStage3d.cpp:610-718`
+If ccnt=1 or ccnt=2 succeeds, the character deflects around an obstacle (returns 2 or 3). After ccnt=0 fails, `dist` is halved (`dist >>= 1`) before trying the side angles. Source: `src/game/world/Stage.cpp`
 
-### Segment line probes: `smMakeTLine()`
+### Segment line probes: `MovementLines()`
 
-For each heading variant, `smMakeTLine()` (`src/shared/smLib3d/smStage3d.cpp:229`) generates 4 line segments representing the character's bounding capsule:
-- Two vertical lines at (0, `PosiMinY=12*fONE`) and (0, `PosiMaxY=ObjHeight-(ObjHeight>>2)`) along the movement direction
+For each heading variant, `MovementLines()` (`src/game/world/Stage.cpp`) generates the four source movement probes:
+- Two forward lines at heights `PosiMinY=12*fONE` and `PosiMaxY=ObjHeight-(ObjHeight>>2)`
 - Two horizontal lines at the same y-levels spanning `±(ObjWidth>>2)` sideways
 
-The endpoint `ep` at distance `dist + 12*fONE` beyond the center is used for floor-height lookup.
+The center endpoint `ep` at distance `dist` is used for floor-height lookup.
+The forward wall probes extend to `dist+12*fONE`.
 
 ### Floor height acceptance
 
 For each candidate face:
-- Face must have `smMaterial.MeshState & SMMAT_STAT_CHECK_FACE` (`0x00000001`) — defined in `src/shared/smLib3d/smType.h` via `SMMAT_STAT_CHECK_FACE` flag
+- Face must be solid: native `material.surfaceFlags & smLib3d::SurfaceSolid` (`0x01`), preserving the source `MeshState` bit
 - `GetPolyHeight(face, ep.x, ep.z)` computes interpolated y at the projected destination
-- Accept if: `he != CLIP_OUT` AND `he - ep.y < Stage_StepHeight` (= `10*fONE`, 10 world units max step-up — `src/shared/smLib3d/smStage3d.cpp:11,652`)
+- Accept if: `he != CLIP_OUT` AND `he - ep.y < Stage::stepHeight` (default `10*fONE`; server initialization sets `20*fONE`)
 
 ### Wall blocking: `GetTriangleImact()`
 
-If a candidate floor height is found, each face is checked for line-segment intersection via `GetTriangleImact()` (`src/shared/smLib3d/smStage3d.cpp:453`). If any wall-type face intersects any of the 4 probe segments (`cnt2 == -1`), the move in that direction is blocked.
+If a candidate floor height is found, each face is checked for line-segment intersection via `GetTriangleImact()` (`src/game/world/Stage.cpp`). If any wall-type face intersects any of the 4 probe segments (`cnt2 == -1`), the move in that direction is blocked.
 
 ### Water detection
 
-Faces with `Transparency > 0.1` OR `MeshState & sMATS_SCRIPT_ORG_WATER` (`0x10000`, defined `src/shared/smLib3d/smRead3d.h:77`) are treated as water surfaces. Their y-coordinate is tracked in `WaterHeight` and exported to `smStage_WaterChk` for visual effects. Source: `src/shared/smLib3d/smStage3d.cpp:667-678`
+Non-solid faces with `1-material.baseColor.w > 0.1` or
+`material.surfaceFlags & SurfaceWater` (`0x10000`) contribute to the maximum
+water height. Each ready movement query resets `Stage::WaterHeight()` to
+`noHeight=-32767`, then updates it when a floor is available, before wall and
+occupancy rejection. Water can therefore be present even on a failed query.
+The two-slot actor path reads water only after that slot succeeds; this occurs
+before that slot's level-limit check, preserving the original order.
 
 ### Ice surface flag
 
-`sMATS_SCRIPT_CHECK_ICE = 0x8000` (`src/shared/smLib3d/smRead3d.h:71`) marks ice-floor faces; checked in `smSTAGE3D` at line 1419 but the behavior (slip effect) is outside the scope of the core move path.
+`sMATS_SCRIPT_CHECK_ICE = 0x8000` (`src/shared/smLib3d/smRead3d.h:71`) marks ice-floor faces; projected to `CollisionFace::ice` and queried by `Stage::CheckFaceIceFoot` but the behavior (slip effect) is outside the scope of the core move path.
 
 ---
 
@@ -269,7 +284,12 @@ Faces with `Transparency > 0.1` OR `MeshState & sMATS_SCRIPT_ORG_WATER` (`0x1000
 2. If still blocked, set `OverLapPosi=TRUE` and `OverLapPosi2=FALSE`: the character is glued (cannot advance).
 3. If the collision check passes, set `OverLapPosi=FALSE` and `OverLapPosi2=TRUE`: the character can pass through (phased).
 
-The `OverLapPosi2=TRUE` flag is passed to `CheckNextMove()` as the `CheckOverLap` parameter; when `CheckOverLap` is set, the function additionally checks `CheckOtherPlayPosi()` on the destination and rejects the move if occupied (line 698-705).
+`ActorMovement.cpp` supplies a noncapturing predicate that calls the existing
+`CheckOtherPlayPosi(x,y,z)` only when `OverLapPosi2` is true. A null predicate
+preserves the no-overlap-query path. With a predicate, `CheckNextMove` requires
+`ccnt>0` and an unoccupied destination: the primary direction is neither checked
+nor accepted in this mode. Do not replace this with an unconditional occupancy
+check on all three directions; that changes movement behavior.
 
 When two player characters collide (`smCHAR_STATE_USER`), `OpenEachPlayer()` is called to initiate the "each" trade/interact UI (`src/shared/character.cpp:4194-4206`).
 
@@ -286,9 +306,9 @@ When two player characters collide (`smCHAR_STATE_USER`), `OpenEachPlayer()` is 
 **`smCHAR::SetTargetPosi2(int x, int z)`** (`src/shared/character.cpp:1901`):
 - Same angle calculation but does NOT set `MoveFlag` (used for mid-chase steering without interrupting current motion state)
 
-`GetRadian2D()` (`src/shared/smLib3d/smgeosub.cpp:720`) uses octant decomposition with fixed-point atan approximation to return an angle in `[0, ANGLE_360)`. It operates on integer coordinates (no fixed-point shift needed for the ratio).
+`GetRadian2D()` (`src/core/GameMath.cpp`) uses octant decomposition with fixed-point atan approximation to return an angle in `[0, ANGLE_360)`. It operates on integer coordinates (no fixed-point shift needed for the ratio).
 
-`GetMoveLocation(x, y, z, AngX, AngY, AngZ)` (`src/shared/smLib3d/smgeosub.cpp:269`) computes 3D rotation of offset (x,y,z) by the Euler angles and stores result in globals `GeoResult_X/Y/Z`. Used internally by `smMakeTLine` and by particle/dust effects during movement.
+`GetMoveLocation(x, y, z, AngX, AngY, AngZ)` (`src/core/GameMath.cpp`) computes 3D rotation of offset (x,y,z) by the Euler angles and stores result in globals `GeoResult_X/Y/Z`. Used internally by `MovementLines` and by particle/dust effects during movement.
 
 ---
 
@@ -466,12 +486,25 @@ The server has **no geometric speed-hack check** (no comparison of position delt
 
 ## 12. `smGameStage[2]` Dual-Stage System
 
-Two `smSTAGE3D*` pointers (`smGameStage[0]`, `smGameStage[1]`, declared at `src/shared/playmain.cpp:48`) hold at most two stage meshes simultaneously. The collision query in `MoveAngle2()` queries both:
+Two `Priston::World::Stage*` pointers (`smGameStage[0]`, `smGameStage[1]`,
+declared in `src/app/playmain.cpp`) hold at most two field stages. The shared
+`ActorMovement.cpp` keeps the following evaluation order:
 
-- `smGameStage[0]` result at `he` stored; `OnStageField = 0`
-- `smGameStage[1]` result also computed; if height is strictly greater than `smGameStage[0]`'s result, switch to it (or if they are within `8*fONE` height of each other, the higher `MovLevel` takes precedence)
+1. Try `lpStage` first. If it succeeds, use its destination directly.
+2. Otherwise initialize both `MovLevel` values to zero and query slot zero.
+   Its full `CheckNextMove` result is assigned to `MovLevel[0]`. On success,
+   copy non-sentinel water, then apply `StageField[0]->LimitLevel`. An allowed
+   hit selects slot zero and saves its destination height in `he`.
+3. Query slot one. The source expression assigns the boolean comparison
+   `CheckNextMove(...)>0` to `MovLevel[1]`, not the complete return code.
+   On success, copy water, then apply its level limit. If slot zero succeeded
+   and `abs(he-MovePosi.y)<8*fONE`, select slot one only when
+   `MovLevel[0]>MovLevel[1]`. Otherwise select it only when `he<MovePosi.y`.
+4. Apply the existing fall/landing and field-motion state transitions.
 
-The `StageField[2]` (`src/shared/field.h:224`) are the corresponding `sFIELD*` pointers; the `LimitLevel` field on the field prevents the player from entering terrain that exceeds their level (`src/shared/character.cpp:2053,2069`).
+The different assignment parentheses in the two slot conditions and the strict
+8-unit comparison are part of the current game behavior. This is not a generic
+"choose the highest priority or highest floor" algorithm.
 
 ---
 
@@ -493,9 +526,9 @@ Fall detection is in `MoveAngle2()`:
 
 1. **`CLIP_OUT = -32767`**: The sentinel value returned by `GetFloorHeight()` when no floor polygon is found under the character. On receiving `CLIP_OUT`, `y` is set to `-80*fONE` (fall into the void). Any system that reads `he` must check `he != CLIP_OUT` before using it.
 
-2. **`SMSFACE_MAX = 1000`**: The face candidate list is statically limited. In dense geometry or very large characters, this cap could be hit, silently truncating the face list and producing incorrect collision. Source: `src/shared/smLib3d/smStage3d.cpp:4,7`
+2. **Collision scratch and concurrency**: Candidate storage is an instance-owned vector with native indices, not a 1000-face array. A stage's queries run on the game thread; shared `GeoResult_*` math and mutable query scratch do not support concurrent queries on the same stage.
 
-3. **Dual-stage height priority**: When both `smGameStage[0]` and `smGameStage[1]` have valid floor hits within `8*fONE` of each other, the higher `MovLevel` (return value of `CheckNextMove`) wins — not the higher floor. If they are more than `8*fONE` apart vertically, whichever is higher takes precedence. Mismatched level priorities between overlapping fields can create invisible floors.
+3. **Dual-stage selection**: The exact slot order, boolean assignment to `MovLevel[1]`, level checks and strict height comparisons are described in section 12. Do not normalize the two assignment expressions during a model/rendering migration.
 
 4. **Over-encumbered walk**: Exceeding `Weight[1]` (max carry weight) forces `MoveMode=0` (walk) permanently regardless of the toggle key state (`src/shared/character.cpp:4140`). No speed penalty beyond this is applied at the movement level; stamina depletion (`Stamina[0]==0`) also forces walk.
 
@@ -523,14 +556,14 @@ Fall detection is in `MoveAngle2()`:
 | `ANGCLIP` | 4095 | Angle bitmask |
 | `CLIP_OUT` | -32767 | "No floor found" sentinel |
 | `SizeMAPCELL` | 64 | Spatial grid cell size in world units |
-| `Stage_StepHeight` | `10*fONE` = 2560 | Max step-up (10 world units) |
+| `Stage::stepHeight` | Client `10*fONE`, server `20*fONE` | Strict maximum step-up threshold |
 | `PLAYCOUNT_PER_SECOND` | 70 | Game ticks per second |
 | `FPS_TIME` | `1000/70` ≈ 14 ms | Frame period |
 | `SERVER_CHAR_SKIP` | 4 | Server monster move units/tick (pre-fONE) |
 | `SERVER_CHAR_FRAME_STEP` | 320 | Server monster animation step/tick |
 | `PLAYBUFF_SIZE` | 256 | PlayBuff ring buffer size |
 | `FILED_GATE_MAX` | 12 | Max gates/warps per field |
-| `SMSFACE_MAX` | 1000 | Max collision faces per query |
+| Collision query capacity | Signed-int face count | Instance-owned candidate vector; no 1000-face truncation |
 | `OVER_TRANS_TIME` | 1500 ms | Server player-alive window |
 | `DIST_TRANSLEVEL_CONNECT` | `0x120000` | Near-view threshold (squared, ~`(64*12)^2 * 2`) |
 | `DIST_TRANSLEVEL_LOW` | `0x320000` | Far-view threshold (squared, ~`(64*20)^2 * 2`) |

@@ -9,10 +9,13 @@ the preserved blend behavior. Current native state contracts are specified in
 [render device and states](render-device-and-states.md) and
 [render pipeline](../architecture/render-pipeline.md).
 
-Each rendered face references one material slot (`smMATERIAL`). Retained world
-meshes decode the slot into MaterialDescriptor during mesh building. The CPU
+Each native model mesh references a `smLib3d::Material`; retained world meshes
+decode it into `MaterialDescriptor` during mesh building. Procedural effects
+use mutable `Priston::Render::EffectMaterial` slots, owned by
+`EffectMaterialGroup` in `src/render/materials/EffectMaterials.{h,cpp}`. These
+records are not native model materials or serialized FILE32 records. Their CPU
 geometry path uses ConfigureProjectedMaterial, ConfigureProjectedOpacity and
-ConfigureItemOverlayMaterial in `src/smLib3d/smRend3d.cpp` to prepare native
+ConfigureItemOverlayMaterial in `src/render/scene/ProjectedGeometry.cpp` to prepare native
 projected layers. Both consume the shared TextureOperation decoder. Arbitrary
 argument selection, complement/alpha replication and programmable alpha
 combiners are absent: alpha multiplies texture alpha; the selection underlay
@@ -25,6 +28,138 @@ submission, layer packing, disabled-code policy and shader execution are
 specified in [material decoding and layer execution](render-device-and-states.md#material-decoding-and-layer-execution).
 None of these runtime changes alters frozen material bytes or FILE32 layout.
 
+## Procedural material ownership
+
+`EffectMaterialGroup` owns a zero-initialized material-slot array. Slot indices
+remain stable until `Close`; closing releases each retained base/animation
+texture reference before freeing the array. Copy construction and assignment
+are forbidden. `CreateTextureMaterial` rejects exhausted capacity or a failed
+texture acquisition before publishing a slot. `AddTexture` requires an existing
+nonnegative material index and fewer than eight base layers; failure leaves the
+layer count and reference ownership unchanged. Animation replacement acquires
+all requested frames before releasing the previous animation, preserving the
+original material when acquisition fails. Frame masks, frame-speed shifts and
+the automatic-animation flag retain their procedural timing semantics.
+
+`TextureRegistry` owns the shared effect/UI texture references; actual GPU
+images belong to the existing backend texture caches. The registry's recursive
+mutex exists for the entire registry lifetime, including `Init`/`Remove` cycles.
+Insertion, lookup, release and reset hold that mutex. Recursion preserves the
+existing outer critical-section calls and insertion's nested name lookup.
+Reset is an application lifetime boundary: callers must release materials and
+other references before invalidating the registry's slots. It is not eviction
+of a GPU cache generation or a concurrent asset reload operation.
+
+The process-wide material entry points still own the game effect/UI table.
+`CloseMaterial` clears both the group and its public slot pointer.
+`IncTextureFrame` advances the frame counter; `ReSwapMaterial` stamps a material
+with that counter and clears its obsolete reduced-surface flag. Neither performs
+GPU eviction. Texture preloading/restoration delegates to the callbacks installed
+by `RenderDevice`; dedicated servers leave those GPU callbacks unset. The image
+decoder, path resolution, mip generation and frame-pinned GPU residency remain
+with their existing owners, as described in [texture loading](textures-and-image-loading.md).
+
+The Windows application registers `smPlayWindowMessage` with
+`SetTextureLoadPump` during `InitD3D`, after initializing the registry. Every
+eight preload attempts the material loader calls this application callback,
+if registered, to preserve message processing during synchronous loading.
+The callback has application lifetime and is independent of GPU preload
+callbacks; it must not outlive its owning module. The non-Windows path uses
+the existing `Platform::PumpNativeWindowEvents` service at the same cadence.
+
+## Native metallic/roughness and unlit materials
+
+The Model/Pose mesh path decodes native materials into the existing
+`MaterialDescriptor`. The stage renderers share their draw ordering, bounds,
+texture residency and frame lifetime with Priston draws. Shading model 0 keeps
+the historical equations below; 1 selects metallic/roughness and 2 selects
+unlit. Importing a Priston model retains its material model; it does not
+automatically replace the authored shading with PBR.
+
+Native Priston textures carry `Texture::alphaCoverage` independently of blend
+mode. The source import boundary sets this for TGA images and separate opacity
+maps, retaining it after conversion to PNG. The base image's flag selects alpha
+testing; animated materials use the currently selected image. Starting at stage
+1, the first coverage image terminates the base modulation chain and is drawn
+by the existing secondary alpha pass. Subsequent stages are not folded into
+that pass. A missing preceding stage still terminates the chain. Material
+`opacityMap` and transparency continue to control late-pass ordering and depth
+writing independently; coverage alone does not reorder a material. World and
+shadow batch capture consume the same coverage metadata. Native PBR/unlit
+materials instead retain their explicit `AlphaMode` and semantic opacity map.
+See the [texture chunk schema](smd-smb-v2-format.md#directory-nine-32-byte-entries)
+for serialization and the limitation of already-converted older PNG references.
+
+Priston color submission requires a present, resident base texture, for both
+static and skinned geometry. A missing binding, empty/directory-only source
+entry, failed image decode or pending upload suppresses the surface; it cannot
+fall back to an opaque vertex-colored polygon. The shadow path applies the same
+base requirement. Secondary modulation stops at the first absent or unavailable
+stage, and a secondary opacity pass requires its selected texture. These rules
+depend on `ShadingModel::Priston`, not on whether the batch uses the native asset
+container. Native PBR/unlit materials retain their explicit untextured behavior.
+
+Native non-Priston bindings use canonical GPU slots: 0 base color, 1 normal,
+2 roughness, 3 metallic, 4 occlusion, 5 emissive, 6 opacity and 7 height.
+The current shader does not perform height displacement/parallax. Duplicate
+semantics, more than eight bindings and unsupported Lightmap/Layer semantics
+are rejected by mesh preparation. A missing authored GPU texture suppresses
+that batch; an authored material without any textures is rendered normally.
+Roughness, metallic, occlusion and opacity each retain their independent RGBA
+channel selector, even when bindings share one image. Per-binding UV-set and
+transform selection is baked into the native vertex UVs.
+
+Sampling state belongs to each material binding, independently of cached image
+identity. Repeat, clamp-to-edge and mirrored-repeat, nearest/linear magnification
+and all six glTF minification modes are decoded into typed TextureSampling.
+Each stage renderer caches the finite sampler combinations for its device/context
+and releases them on shutdown. D3D11 uses s2..s9 for these samplers, preserving
+s0/s1 for legacy material/shadow sampling; OpenGL binds sampler objects on texture
+units 0..7 and clears them when the draw pass ends.
+
+PBR samples sRGB color/emissive textures through hardware decoding; normal and
+scalar maps use linear formats. `AssetTextureUsage` makes upload interpretation
+explicit: Source honors the image color space, Normal forces a linear format
+and renormalized mip filtering, and PristonColor retains display-encoded RGB in
+a linear-format GPU texture with byte-domain mip filtering. Native Priston
+materials select PristonColor; their existing modulation shader must not receive
+hardware-linearized sRGB values. Cache identity distinguishes these effective
+formats/filtering policies without copying an embedded image for each usage.
+The BRDF uses GGX with perceptual roughness
+clamped to [0.045,1], alpha=roughness^2, correlated Smith visibility and Schlick
+Fresnel with F0=mix(0.04,baseColor,metallic). Diffuse is
+`(1-F)*(1-metallic)*baseColor/pi`; directional and selected local lights evaluate
+incidence once and multiply their own shadow visibility. Directional receiver
+evaluation omits its legacy incidence factor in this branch. Normal maps affect
+illumination only; depth-plane shadow bias uses geometric derivatives.
+
+The tangent is orthogonalized against the interpolated normal. Missing/degenerate
+tangents, nonzero normal UV set, rotation or nonidentity UV scale select a
+cotangent frame from the actual normal-map UV derivatives. A degenerate derivative
+frame uses the unperturbed normal. XY normal-map components multiply normalScale.
+Camera direction uses cameraPosition, not the independently chosen shadow focus.
+
+Ambient is a uniform approximation:
+`ambientRGB * (base*(1-metal)*(1-F0) + F0*(1-0.5*roughness)) * AO`, where
+`AO=mix(1,occlusionSample,occlusionStrength)`. Emission adds the linear emissive
+factor times its optional map. Unlit uses base plus emission without lighting.
+There is no environment probe, prefiltered reflection map or screen-space
+reflection implied by this approximation. The result is encoded once to sRGB
+before mixing with the existing display-encoded fog and scene target.
+
+OPAQUE ignores source coverage, MASK compares combined vertex/base-factor/base-
+texture/opacity alpha with the authored cutoff, and BLEND uses source-alpha
+compositing with depth writes disabled. OPAQUE/MASK output alpha one after the
+cutout decision. Native masked shadow casters use the same factor, vertex alpha,
+base alpha, opacity channel and binding samplers; untextured opaque meshes also
+cast depth. Blend materials are excluded by the existing depth-write caster
+policy. These runtime contracts do not alter frozen Priston disk material codes.
+
+`asset-rendering` checks rendered pixels and depth on the configured backend.
+Optional `hq-rendering` uses the GLB fixtures and saves color captures under the
+build directory. CPU GLB/SMD equality, GPU texture readback and rendered output
+are separate checks; captures do not prove gameplay or post-processing parity.
+
 ## Active opacity and shadow interpretation
 
 Material names, apparent glass painted into RGB, and a visible LENS flare do
@@ -32,7 +167,7 @@ not establish optical transmission. The active boundaries are:
 
 | Authored input | Current interpretation and owner |
 |---|---|
-| `SMMAT_BLEND_ALPHA` | Source-alpha compositing, not a declaration that the surface is transparent. `smMATERIAL_GROUP::AddMaterial` also defaults ordinary opaque materials to this code. With texture and vertex alpha 255, the surface remains opaque. |
+| `SMMAT_BLEND_ALPHA` | Source-alpha compositing, not a declaration that the surface is transparent. `ImportAse.cpp::ReadMaterial` defaults ordinary Priston materials to the corresponding native `BlendMode::Alpha`, preserving the removed group's default. With texture and vertex alpha 255, the surface remains opaque. |
 | `MapOpacity`, a usable `NameA`, or a `.tga` primary image | `RenderMesh.cpp::BatchUsesAlphaTest` enables cutout testing. `CaptureShadowBatchState` captures the opacity stage and UV offset for both backends. A material-level opacity flag does not make all its texels transparent. |
 | Embedded TGA alpha | `ImageDecode` preserves it; `PrepareWorldTexture` gives it precedence over an external opacity image, including a `NameA` that repeats the same TGA path. RGB brightness is not substituted for embedded alpha. |
 | BMP without an opacity image | World decoding supplies alpha 255. Neither black RGB nor an unused fourth BMP channel is a world-transparency contract. |
@@ -76,6 +211,13 @@ reusing a pattern for another actor, or evicting the cache cannot change an
 already captured draw. The pin is released with the frame snapshot on the
 render thread while the device/context still exists.
 
+Native Priston materials use the same rule when `Material::textureMode == 0`
+and `ResolveAssetBatchTexture` resolves a base image. Capture reads the native
+base texture's `alphaCoverage` in place of `smTEXTUREHANDLE::MapOpacity` and
+modifies only the frozen batch descriptor. The native Model and actor resource
+remain unchanged. This capture path supports both GPU skinning and the CPU
+fallback; it does not require a legacy material or texture-handle adapter.
+
 For a MULTIMIX material with a base image and a successfully loaded overlay:
 
 - Stage 0 modulates base image by vertex diffuse and retains its authored UV
@@ -96,7 +238,7 @@ also retain their ordinary world path; current equipment callers do not request
 an animated overlay material. This is not an implementation of arbitrary UV
 generation: reflection/projection forms outside the active equipment scroll
 callers are not added by this contract. The retained projected-geometry path
-continues to prepare its own UVs in smRENDER3D.
+continues to prepare its own UVs in `Priston::Render::ProjectedGeometry`.
 
 ## Asset and historical reference
 

@@ -500,10 +500,17 @@ The fade duration is approximately 3.6 seconds (360 vol units × 10 ms/unit = 36
 ### Character Sound
 
 ```c
-int CharPlaySound(smCHAR *lpChar)   // effectsnd.cpp:1276
+int CharPlaySound(smCHAR *lpChar, DWORD motionOverride = 0)
 ```
 
 Selects which sound to play for a character's current motion state:
+
+The implementation is `src/presentation/audio/effectsnd.cpp`. A zero override
+uses `MotionInfo->State`; a nonzero override selects that state for this sound
+request only. The network warp/restart effects pass `CHRMOTION_STATE_RESTART`
+explicitly. They do not mutate the immutable cached motion record or change the
+actor's animation state. Distance, job/monster selection, candidate randomization
+and frequency rules below apply to the selected sound state.
 
 1. Computes squared Euclidean distance from `lpCurPlayer` to `lpChar` in fixed-point space, divides by 1100, clamps to 0–400 to get `vol`. Result 400 = at player position; 0 = beyond range.
 2. Walk/run sounds are suppressed when `vol < 300` (only very close characters audible while walking).

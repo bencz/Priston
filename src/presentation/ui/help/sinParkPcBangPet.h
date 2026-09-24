@@ -32,8 +32,6 @@ public:
 	PcBangPetMessageIndexList NormalMsg_Index;
 
 	///////////// ¸ðµ¨ 
-	smPAT3D		*PatPetMesh_Bone; //Pet¸ðµ¨ Bone
-	smPAT3D		*PatPetMesh; //Pet¸ðµ¨
 
 	///////////// ÁÂÇ¥ , Angle 
 	POINT3D		PetPosi;	   //PetÁÂÇ¥

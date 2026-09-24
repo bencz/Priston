@@ -282,7 +282,6 @@ struct Fixture
         data.pSysMem = source.indices.data();
         Require(SUCCEEDED(backend.Device()->CreateBuffer(&desc, &data, &index)), "skinned receiver indices failed");
         auto draw = constants;
-        draw.colorAdjustment[0] = draw.colorAdjustment[1] = draw.colorAdjustment[2] = 145;
         BeginFrame();
         Clear();
         renderer.DrawSkinned(backend.Context(), vertex.Get(), index.Get(), batches, source.palette,
@@ -405,7 +404,7 @@ struct Fixture
         {
             using namespace Priston::Render::EmbeddedShaders;
             const std::string source = std::string(d3d11_stage_constants) + d3d11_world_interface +
-                d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_stage_fragment;
+                d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_pbr + d3d11_stage_fragment;
             Microsoft::WRL::ComPtr<ID3DBlob> shader, errors;
             const HRESULT compiled = D3DCompile(
                 source.data(), source.size(), "FallbackReceiver", nullptr, nullptr, "PSMain", "ps_4_0",
@@ -497,6 +496,8 @@ struct Fixture
         {
             skinVertices[i].position[0] = (i & 1) ? 30.0f : -30.0f;
             skinVertices[i].position[1] = (i & 2) ? 30.0f : -30.0f;
+            skinVertices[i].weights[0] = 1;
+            for(auto &channel : skinVertices[i].light) channel = 255;
         }
         Microsoft::WRL::ComPtr<ID3D11Buffer> skinBuffer;
         D3D11_BUFFER_DESC skinDesc{};
@@ -508,7 +509,7 @@ struct Fixture
         for (int i = 0; i < 4; ++i)
             palette[5 * i] = 1;
         std::copy_n(origin, 3, palette + 12);
-        ActorBoneLighting lighting{};
+        ActorNormalMatrix lighting{{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}};
         // A nearby opaque parallel surface must retain its contact shadow.
         // The former analytic fixture placed its blocker 0.15 normalized
         // depth units away (540 world units in the near cascade).
@@ -539,8 +540,6 @@ struct Fixture
         constants.worldViewProjection[14] = 0.5f - origin[2] * 0.01f;
         constants.worldViewProjection[15] = 1;
         std::copy_n(origin, 3, constants.shadowReceiverOrigin);
-        if (skinned)
-            constants.colorAdjustment[0] = constants.colorAdjustment[1] = constants.colorAdjustment[2] = 47;
         constants.shadowParameters[0] = 0.65f;
         constants.shadowParameters[1] = receiverBias;
         constants.shadowParameters[2] = 1.0f / 3072;
@@ -689,7 +688,7 @@ void Benchmark(Fixture& fixture)
         std::printf("GPU=%ls resolution=%dx%d samples=1 median=7 batches*16 draws\n",
                     adapterDesc.Description, fixture.width, fixture.height);
     std::string reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
-        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_stage_fragment;
+        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_pbr + d3d11_stage_fragment;
     const std::string earlyOut = "if(facing <= 0.0f)";
     unsigned replacements = 0;
     for(std::size_t pos = 0; (pos = reference.find(earlyOut, pos)) != std::string::npos; ++replacements)
@@ -725,7 +724,7 @@ void Benchmark(Fixture& fixture)
     // A separate reference changes only the local-light normal guard, not
     // directional visibility, material operations, sampling or light counts.
     reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
-        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_stage_fragment;
+        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_pbr + d3d11_stage_fragment;
     const std::string normalGuard =
         "[branch] if(pointShadowParameters.x <= 0.0f && pointLightParameters.z <= 0.0f)";
     const auto guardPosition = reference.find(normalGuard);

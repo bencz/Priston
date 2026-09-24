@@ -1,6 +1,21 @@
+#include "assets/models/PatternCache.h"
+#include "render/scene/RenderMath.h"
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -38,36 +53,43 @@ scITEM::scITEM()
 	Init();
 }
 
-scITEM::~scITEM()
-{
-	Close();
-}
+// Shared members release themselves; global teardown must not re-enter a
+// cache whose static lifetime may already have ended. Game removal uses Close.
+scITEM::~scITEM() = default;
 
 void scITEM::Init()
 {
-	ZeroMemory( &Head , sizeof( scITEM ) );
+    Model.reset();
+    Pose.reset();
+    Head = 0;
+    DisplayFlag = Flag = pX = pY = pZ = 0;
+    szModelName[0] = szName[0] = 0;
+    lpStgArea = nullptr;
+    PatLoading = ItemCode = ServerCode = 0;
+    dwLastTransTime = 0;
+    RendPoint = Posi = Angle = {};
 }
 
 int scITEM::Close()
 {
-
-	Flag = 0;
-
-	if ( lpDinaPattern ) {
-		AddRemoveDynPattern( lpDinaPattern );
-		//smDPAT_Delete( lpDinaPattern );
-		lpDinaPattern = 0;
-	}
-
-	Pattern = 0;
-
-	return TRUE;
+    Flag = DisplayFlag = 0;
+    Pose.reset();
+    Priston::Assets::RetireCharacterModel(std::move(Model));
+    return TRUE;
 }
 
-int scITEM::SetPattern( smPAT3D *pat )
+void scITEM::SetModel(std::shared_ptr<const Priston::Assets::CharacterModel> model)
 {
-	Pattern = pat;
-	return TRUE;
+    // Construct before replacing the current item so a failed allocation leaves
+    // its published model and independent pose intact.
+    std::optional<smLib3d::Pose> pose;
+    if (model)
+    {
+        pose.emplace(model->model);
+        if (!model->model->Data().animations.empty()) pose->Evaluate(0, 0, false);
+    }
+    Model = std::move(model);
+    Pose = std::move(pose);
 }
 
 int scITEM::SetPosi( int x, int y, int z )
@@ -147,7 +169,7 @@ int scITEM::Draw()
 		return FALSE;
 
 	//Check whether the pattern (if you received this communication model for file untested)
-	if ( !DisplayFlag || !Pattern ) 
+	if ( !DisplayFlag || !Model || !Pose )
 		return FALSE;
 
 	//The update removes the item requested timeout
@@ -195,37 +217,25 @@ int scITEM::Draw()
 			if ( (ItemCode&sinITEM_MASK2)==sinPM1 )
 				scale *= 3;
 
-			smRender.ObjectVertexScale = scale+fONE;
+			Priston::Render::projectedGeometry.ObjectVertexScale = scale+fONE;
 		}
 	}
 
-	if ( BlinkFlag ) 
-	{
-		r = smRender.Color_R;
-		g = smRender.Color_G;
-		b = smRender.Color_B;
-
-		smRender.Color_R +=100;
-		smRender.Color_G +=100;
-		smRender.Color_B +=100;
-
-		Pattern->SetPosi( &Posi , &angle );
-		Pattern->Frame = 0;
-		Pattern->RenderD3D( &CameraPosi , &CameraAngle );
-
-		smRender.Color_R =r;
-		smRender.Color_G =g;
-		smRender.Color_B =b;
-	}
-	else 
-	{
-		Pattern->SetPosi( &Posi , &angle );
-		Pattern->Frame = 0;
-		Pattern->RenderD3D( &CameraPosi , &CameraAngle );
-	}
-
-	smRender.ObjectVertexScale = 0;
-
-	return TRUE;
+    r = Priston::Render::projectedGeometry.Color_R;
+    g = Priston::Render::projectedGeometry.Color_G;
+    b = Priston::Render::projectedGeometry.Color_B;
+    if (BlinkFlag)
+    {
+        Priston::Render::projectedGeometry.Color_R += 100;
+        Priston::Render::projectedGeometry.Color_G += 100;
+        Priston::Render::projectedGeometry.Color_B += 100;
+    }
+    Pose->SetRootTransform(Priston::Render::BuildModelTransform(Posi, angle,
+        Priston::Render::projectedGeometry.ObjectVertexScale ? double(Priston::Render::projectedGeometry.ObjectVertexScale) / fONE : 1.0));
+    const bool drawn = renderDevice.DrawModel(Model->model, *Pose, Model->directory, Posi, CameraPosi, CameraAngle);
+    Priston::Render::projectedGeometry.Color_R = r;
+    Priston::Render::projectedGeometry.Color_G = g;
+    Priston::Render::projectedGeometry.Color_B = b;
+    Priston::Render::projectedGeometry.ObjectVertexScale = 0;
+    return drawn ? TRUE : FALSE;
 }
-

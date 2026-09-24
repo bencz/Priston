@@ -15,8 +15,8 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [Shared/src/Utils/utils_filesystem.h](../../Shared/src/Utils/utils_filesystem.h) | 15 | header-not-translation-unit |  | core/shared-support |
 | [Shared/src/Utils/utils_logging.cpp](../../Shared/src/Utils/utils_logging.cpp) | 61 | active | PristonSharedSupport | core/shared-support |
 | [Shared/src/Utils/utils_logging.h](../../Shared/src/Utils/utils_logging.h) | 21 | header-not-translation-unit |  | core/shared-support |
-| [Shared/src/Utils/utils_string.cpp](../../Shared/src/Utils/utils_string.cpp) | 1 | active | PristonSharedSupport | core/shared-support |
-| [Shared/src/Utils/utils_string.h](../../Shared/src/Utils/utils_string.h) | 5 | header-not-translation-unit |  | core/shared-support |
+| [Shared/src/Utils/utils_string.cpp](../../Shared/src/Utils/utils_string.cpp) | 43 | active | PristonSharedSupport | core/shared-support |
+| [Shared/src/Utils/utils_string.h](../../Shared/src/Utils/utils_string.h) | 11 | header-not-translation-unit |  | core/shared-support |
 | [Shared/src/Utils/utils_testing.cpp](../../Shared/src/Utils/utils_testing.cpp) | 787 | active | PristonSharedSupport | core/shared-support |
 | [Shared/src/Utils/utils_testing.h](../../Shared/src/Utils/utils_testing.h) | 8 | header-not-translation-unit |  | core/shared-support |
 | [Shared/src/common.h](../../Shared/src/common.h) | 10 | header-not-translation-unit |  | core/shared-support |
@@ -136,21 +136,21 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/Server/AuditText.h](../../src/Server/AuditText.h) | 43 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/AutoDropItem.h](../../src/Server/AutoDropItem.h) | 102 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/BlessCastle.h](../../src/Server/BlessCastle.h) | 125 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/ClientFuncPos.cpp](../../src/Server/ClientFuncPos.cpp) | 419 | not-in-compile-commands |  | legacy/Server-mixed-review |
+| [src/Server/ClientFuncPos.cpp](../../src/Server/ClientFuncPos.cpp) | 432 | not-in-compile-commands |  | legacy/Server-mixed-review |
 | [src/Server/ClientFuncPos.h](../../src/Server/ClientFuncPos.h) | 17 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/DllServer.cpp](../../src/Server/DllServer.cpp) | 2836 | not-in-compile-commands |  | persistence-review |
+| [src/Server/DllServer.cpp](../../src/Server/DllServer.cpp) | 2849 | not-in-compile-commands |  | persistence-review |
 | [src/Server/DllServer.h](../../src/Server/DllServer.h) | 175 | header-not-translation-unit |  | persistence-review |
 | [src/Server/E_serverlog.h](../../src/Server/E_serverlog.h) | 180 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/Gamesql.h](../../src/Server/Gamesql.h) | 38 | header-not-translation-unit |  | persistence-review |
 | [src/Server/HackTrap.h](../../src/Server/HackTrap.h) | 62 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/OnSever.cpp](../../src/Server/OnSever.cpp) | 35501 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
+| [src/Server/OnSever.cpp](../../src/Server/OnSever.cpp) | 35520 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
 | [src/Server/PartyMsg.h](../../src/Server/PartyMsg.h) | 38 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/PartySever.cpp](../../src/Server/PartySever.cpp) | 1057 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
+| [src/Server/PartySever.cpp](../../src/Server/PartySever.cpp) | 1070 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
 | [src/Server/PristonSQLDll.h](../../src/Server/PristonSQLDll.h) | 18 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/ServerMsg.h](../../src/Server/ServerMsg.h) | 44 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/Set_EventSpawn.h](../../src/Server/Set_EventSpawn.h) | 24 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/SqlStructuresh.h](../../src/Server/SqlStructuresh.h) | 55 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/Svr_Damge.cpp](../../src/Server/Svr_Damge.cpp) | 6212 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
+| [src/Server/Svr_Damge.cpp](../../src/Server/Svr_Damge.cpp) | 6225 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
 | [src/Server/data/FixedNpcFile.cpp](../../src/Server/data/FixedNpcFile.cpp) | 194 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
 | [src/Server/data/FixedNpcFile.h](../../src/Server/data/FixedNpcFile.h) | 11 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/database/AccountRepository.cpp](../../src/Server/database/AccountRepository.cpp) | 133 | active | PristonServerDatabase | persistence |
@@ -162,15 +162,15 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/Server/database/GameDatabase.cpp](../../src/Server/database/GameDatabase.cpp) | 172 | active | PristonServerDatabase | persistence |
 | [src/Server/database/GameDatabase.h](../../src/Server/database/GameDatabase.h) | 16 | header-not-translation-unit |  | persistence |
 | [src/Server/database/PostgresDatabase.cpp](../../src/Server/database/PostgresDatabase.cpp) | 116 | not-in-compile-commands |  | persistence |
-| [src/Server/database/ServerPersistence.cpp](../../src/Server/database/ServerPersistence.cpp) | 824 | active | PristonClient, PristonCompanionSkillTests, PristonServer | persistence |
+| [src/Server/database/ServerPersistence.cpp](../../src/Server/database/ServerPersistence.cpp) | 837 | active | PristonClient, PristonCompanionSkillTests, PristonServer | persistence |
 | [src/Server/database/SqliteDatabase.cpp](../../src/Server/database/SqliteDatabase.cpp) | 168 | active | PristonServerDatabase | persistence |
 | [src/Server/gameSQL.cpp](../../src/Server/gameSQL.cpp) | 49 | active | PristonServer | persistence-review |
-| [src/Server/onserver.h](../../src/Server/onserver.h) | 501 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/openlive.cpp](../../src/Server/openlive.cpp) | 131 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
+| [src/Server/onserver.h](../../src/Server/onserver.h) | 502 | header-not-translation-unit |  | legacy/Server-mixed-review |
+| [src/Server/openlive.cpp](../../src/Server/openlive.cpp) | 144 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
 | [src/Server/openlive.h](../../src/Server/openlive.h) | 35 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/serverlog.h](../../src/Server/serverlog.h) | 167 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svrEventGame.h](../../src/Server/svrEventGame.h) | 217 | header-not-translation-unit |  | legacy/Server-mixed-review |
-| [src/Server/svrEventSpawn.cpp](../../src/Server/svrEventSpawn.cpp) | 512 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
+| [src/Server/svrEventSpawn.cpp](../../src/Server/svrEventSpawn.cpp) | 525 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/Server-mixed-review |
 | [src/Server/svrEventSpawn.h](../../src/Server/svrEventSpawn.h) | 39 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svrHaQuest.h](../../src/Server/svrHaQuest.h) | 296 | header-not-translation-unit |  | legacy/Server-mixed-review |
 | [src/Server/svr_Damage.h](../../src/Server/svr_Damage.h) | 40 | header-not-translation-unit |  | legacy/Server-mixed-review |
@@ -189,18 +189,19 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/WinInt/ZipLib.h](../../src/WinInt/ZipLib.h) | 45 | header-not-translation-unit |  | network/transport-review |
 | [src/app/ApplicationFrameState.h](../../src/app/ApplicationFrameState.h) | 22 | header-not-translation-unit |  | app |
 | [src/app/HoLinkHeader.cpp](../../src/app/HoLinkHeader.cpp) | 527 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
-| [src/app/HoLinkHeader.h](../../src/app/HoLinkHeader.h) | 180 | header-not-translation-unit |  | app |
+| [src/app/HoLinkHeader.h](../../src/app/HoLinkHeader.h) | 193 | header-not-translation-unit |  | app |
 | [src/app/PresentationPacing.cpp](../../src/app/PresentationPacing.cpp) | 24 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
 | [src/app/PresentationPacing.h](../../src/app/PresentationPacing.h) | 7 | header-not-translation-unit |  | app |
-| [src/app/WinMain.cpp](../../src/app/WinMain.cpp) | 3847 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
-| [src/app/WorldPresentation.cpp](../../src/app/WorldPresentation.cpp) | 395 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
+| [src/app/WinMain.cpp](../../src/app/WinMain.cpp) | 3862 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
+| [src/app/WorldPresentation.cpp](../../src/app/WorldPresentation.cpp) | 398 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
 | [src/app/WorldPresentation.h](../../src/app/WorldPresentation.h) | 5 | header-not-translation-unit |  | app |
+| [src/app/config/GameConfig.h](../../src/app/config/GameConfig.h) | 51 | header-not-translation-unit |  | app/config |
 | [src/app/config/NetType.h](../../src/app/config/NetType.h) | 27 | header-not-translation-unit |  | app/config |
-| [src/app/config/fileread.cpp](../../src/app/config/fileread.cpp) | 6688 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app/config |
+| [src/app/config/fileread.cpp](../../src/app/config/fileread.cpp) | 6740 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app/config |
 | [src/app/config/fileread.h](../../src/app/config/fileread.h) | 244 | header-not-translation-unit |  | app/config |
-| [src/app/playmain.cpp](../../src/app/playmain.cpp) | 5076 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
-| [src/app/playmain.h](../../src/app/playmain.h) | 294 | header-not-translation-unit |  | app |
-| [src/app/sinLinkHeader.h](../../src/app/sinLinkHeader.h) | 74 | header-not-translation-unit |  | app |
+| [src/app/playmain.cpp](../../src/app/playmain.cpp) | 4967 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
+| [src/app/playmain.h](../../src/app/playmain.h) | 296 | header-not-translation-unit |  | app |
+| [src/app/sinLinkHeader.h](../../src/app/sinLinkHeader.h) | 87 | header-not-translation-unit |  | app |
 | [src/app/sinMain.cpp](../../src/app/sinMain.cpp) | 535 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
 | [src/app/sinMain.h](../../src/app/sinMain.h) | 88 | header-not-translation-unit |  | app |
 | [src/app/sinSubMain.cpp](../../src/app/sinSubMain.cpp) | 5136 | active | PristonClient, PristonCompanionSkillTests, PristonServer | app |
@@ -211,62 +212,99 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/app/timer.h](../../src/app/timer.h) | 15 | header-not-translation-unit |  | app |
 | [src/assets/animation/HoAnimData.cpp](../../src/assets/animation/HoAnimData.cpp) | 446 | active | PristonAnimationImageBoundsTests, PristonClient, PristonCompanionSkillTests, PristonServer | assets/animation |
 | [src/assets/animation/HoAnimData.h](../../src/assets/animation/HoAnimData.h) | 151 | header-not-translation-unit |  | assets/animation |
-| [src/assets/models/ModelPreload.cpp](../../src/assets/models/ModelPreload.cpp) | 477 | active | PristonClient, PristonCompanionSkillTests, PristonServer | assets/models |
-| [src/assets/models/ModelRetirement.cpp](../../src/assets/models/ModelRetirement.cpp) | 146 | active | PristonClient, PristonCompanionSkillTests, PristonServer | assets/models |
-| [src/assets/models/PatternCache.cpp](../../src/assets/models/PatternCache.cpp) | 248 | active | PristonClient, PristonCompanionSkillTests, PristonServer | assets/models |
+| [src/assets/models/ModelIndex.cpp](../../src/assets/models/ModelIndex.cpp) | 261 | not-in-compile-commands |  | assets/models |
+| [src/assets/models/ModelIndex.h](../../src/assets/models/ModelIndex.h) | 16 | header-not-translation-unit |  | assets/models |
+| [src/assets/models/ModelMetadata.h](../../src/assets/models/ModelMetadata.h) | 113 | header-not-translation-unit |  | assets/models |
+| [src/assets/models/ModelPreload.cpp](../../src/assets/models/ModelPreload.cpp) | 458 | active | PristonClient, PristonCompanionSkillTests, PristonServer | assets/models |
+| [src/assets/models/PatternCache.cpp](../../src/assets/models/PatternCache.cpp) | 216 | active | PristonClient, PristonCompanionSkillTests, PristonServer | assets/models |
+| [src/assets/models/PatternCache.h](../../src/assets/models/PatternCache.h) | 42 | header-not-translation-unit |  | assets/models |
 | [src/assets/models/checkname.h](../../src/assets/models/checkname.h) | 81 | header-not-translation-unit |  | assets/models |
-| [src/assets/textures/ImageDecode.cpp](../../src/assets/textures/ImageDecode.cpp) | 298 | active | PristonEngine, PristonImageDecodeTests | assets/textures |
-| [src/assets/textures/ImageDecode.h](../../src/assets/textures/ImageDecode.h) | 27 | header-not-translation-unit |  | assets/textures |
-| [src/compat/render/GameFilterEffect.cpp](../../src/compat/render/GameFilterEffect.cpp) | 115 | active | PristonEngine | compat/render |
-| [src/compat/render/GameFilterEffect.h](../../src/compat/render/GameFilterEffect.h) | 33 | header-not-translation-unit |  | compat/render |
+| [src/assets/textures/ImageDecode.cpp](../../src/assets/textures/ImageDecode.cpp) | 337 | active | PristonEngine, PristonImageDecodeTests | assets/textures |
+| [src/assets/textures/ImageDecode.h](../../src/assets/textures/ImageDecode.h) | 42 | header-not-translation-unit |  | assets/textures |
+| [src/compat/render/GameFilterEffect.cpp](../../src/compat/render/GameFilterEffect.cpp) | 57 | active | PristonEngine | compat/render |
+| [src/compat/render/GameFilterEffect.h](../../src/compat/render/GameFilterEffect.h) | 18 | header-not-translation-unit |  | compat/render |
+| [src/core/AngleTables.cpp](../../src/core/AngleTables.cpp) | 69 | not-in-compile-commands |  | core |
+| [src/core/AngleTables.h](../../src/core/AngleTables.h) | 48 | header-not-translation-unit |  | core |
 | [src/core/CpuFeatures.cpp](../../src/core/CpuFeatures.cpp) | 245 | active | PristonEngineCore | core |
 | [src/core/CpuFeatures.h](../../src/core/CpuFeatures.h) | 51 | header-not-translation-unit |  | core |
+| [src/core/GameMath.cpp](../../src/core/GameMath.cpp) | 1788 | not-in-compile-commands |  | core |
+| [src/core/GameMath.h](../../src/core/GameMath.h) | 134 | header-not-translation-unit |  | core |
+| [src/core/GameUnits.h](../../src/core/GameUnits.h) | 76 | header-not-translation-unit |  | core |
 | [src/core/diagnostics/Log.cpp](../../src/core/diagnostics/Log.cpp) | 71 | active | PristonEngineCore | core/diagnostics |
 | [src/core/diagnostics/Log.h](../../src/core/diagnostics/Log.h) | 14 | header-not-translation-unit |  | core/diagnostics |
 | [src/core/text/STRCLASS.CPP](../../src/core/text/STRCLASS.CPP) | 921 | active | PristonClient, PristonCompanionSkillTests, PristonServer | core/text |
 | [src/core/text/STRCLASS.H](../../src/core/text/STRCLASS.H) | 161 | header-not-translation-unit |  | core/text |
-| [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 423 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
-| [src/game/actors/ActorAppearance.cpp](../../src/game/actors/ActorAppearance.cpp) | 764 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
-| [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 441 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 457 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/ActorAppearance.cpp](../../src/game/actors/ActorAppearance.cpp) | 773 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 251 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
 | [src/game/actors/ActorGameplayState.h](../../src/game/actors/ActorGameplayState.h) | 32 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/ActorInternalState.h](../../src/game/actors/ActorInternalState.h) | 23 | header-not-translation-unit |  | game/actors |
-| [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 370 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
-| [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 429 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 372 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 302 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
 | [src/game/actors/ActorLoadingState.h](../../src/game/actors/ActorLoadingState.h) | 31 | header-not-translation-unit |  | game/actors |
-| [src/game/actors/ActorModelCatalog.cpp](../../src/game/actors/ActorModelCatalog.cpp) | 1171 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
-| [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 329 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
-| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3503 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
-| [src/game/actors/character.h](../../src/game/actors/character.h) | 1055 | header-not-translation-unit |  | game/actors |
-| [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 1039 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors/pets |
-| [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 158 | header-not-translation-unit |  | game/actors/pets |
-| [src/game/actors/pets/PCBangPetSystem.cpp](../../src/game/actors/pets/PCBangPetSystem.cpp) | 1014 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors/pets |
-| [src/game/actors/pets/PCBangPetSystem.h](../../src/game/actors/pets/PCBangPetSystem.h) | 181 | header-not-translation-unit |  | game/actors/pets |
-| [src/game/actors/playmodel.h](../../src/game/actors/playmodel.h) | 18 | header-not-translation-unit |  | game/actors |
-| [src/game/actors/progression/Experience.cpp](../../src/game/actors/progression/Experience.cpp) | 397 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors/progression |
+| [src/game/actors/ActorModelCatalog.cpp](../../src/game/actors/ActorModelCatalog.cpp) | 1298 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 345 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/AnimationItems.cpp](../../src/game/actors/AnimationItems.cpp) | 184 | not-in-compile-commands |  | game/actors |
+| [src/game/actors/AnimationItems.h](../../src/game/actors/AnimationItems.h) | 24 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3510 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
+| [src/game/actors/character.h](../../src/game/actors/character.h) | 1006 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 1023 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors/pets |
+| [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 176 | header-not-translation-unit |  | game/actors/pets |
+| [src/game/actors/pets/PCBangPetSystem.cpp](../../src/game/actors/pets/PCBangPetSystem.cpp) | 967 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors/pets |
+| [src/game/actors/pets/PCBangPetSystem.h](../../src/game/actors/pets/PCBangPetSystem.h) | 199 | header-not-translation-unit |  | game/actors/pets |
+| [src/game/actors/playmodel.h](../../src/game/actors/playmodel.h) | 20 | header-not-translation-unit |  | game/actors |
+| [src/game/actors/progression/Experience.cpp](../../src/game/actors/progression/Experience.cpp) | 410 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors/progression |
 | [src/game/actors/progression/Experience.h](../../src/game/actors/progression/Experience.h) | 54 | header-not-translation-unit |  | game/actors/progression |
 | [src/game/actors/progression/LevelTable.h](../../src/game/actors/progression/LevelTable.h) | 286 | header-not-translation-unit |  | game/actors/progression |
 | [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1433 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/actors |
 | [src/game/actors/sinCharStatus.h](../../src/game/actors/sinCharStatus.h) | 117 | header-not-translation-unit |  | game/actors |
 | [src/game/actors/sinMonster.h](../../src/game/actors/sinMonster.h) | 24 | header-not-translation-unit |  | game/actors |
-| [src/game/combat/ActorAttack.cpp](../../src/game/combat/ActorAttack.cpp) | 945 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
-| [src/game/combat/ActorAttackEvents.cpp](../../src/game/combat/ActorAttackEvents.cpp) | 1095 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
-| [src/game/combat/ActorAttackMessages.cpp](../../src/game/combat/ActorAttackMessages.cpp) | 660 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
-| [src/game/combat/Damage.cpp](../../src/game/combat/Damage.cpp) | 1298 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
+| [src/game/combat/ActorAttack.cpp](../../src/game/combat/ActorAttack.cpp) | 958 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
+| [src/game/combat/ActorAttackEvents.cpp](../../src/game/combat/ActorAttackEvents.cpp) | 1108 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
+| [src/game/combat/ActorAttackMessages.cpp](../../src/game/combat/ActorAttackMessages.cpp) | 673 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
+| [src/game/combat/Damage.cpp](../../src/game/combat/Damage.cpp) | 1311 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/combat |
 | [src/game/combat/damage.h](../../src/game/combat/damage.h) | 59 | header-not-translation-unit |  | game/combat |
 | [src/game/items/HaPremiumItem.cpp](../../src/game/items/HaPremiumItem.cpp) | 1872 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
 | [src/game/items/HaPremiumItem.h](../../src/game/items/HaPremiumItem.h) | 165 | header-not-translation-unit |  | game/items |
+| [src/game/items/ItemConstants.h](../../src/game/items/ItemConstants.h) | 382 | header-not-translation-unit |  | game/items |
+| [src/game/items/ItemController.h](../../src/game/items/ItemController.h) | 91 | header-not-translation-unit |  | game/items |
 | [src/game/items/ItemForm.h](../../src/game/items/ItemForm.h) | 214 | header-not-translation-unit |  | game/items |
 | [src/game/items/ItemForm2.h](../../src/game/items/ItemForm2.h) | 296 | header-not-translation-unit |  | game/items |
-| [src/game/items/WorldItem.cpp](../../src/game/items/WorldItem.cpp) | 231 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
+| [src/game/items/ItemTable.cpp](../../src/game/items/ItemTable.cpp) | 48 | not-in-compile-commands |  | game/items |
+| [src/game/items/ItemTable.h](../../src/game/items/ItemTable.h) | 9 | header-not-translation-unit |  | game/items |
+| [src/game/items/ItemTypes.h](../../src/game/items/ItemTypes.h) | 234 | header-not-translation-unit |  | game/items |
+| [src/game/items/WorldItem.cpp](../../src/game/items/WorldItem.cpp) | 242 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
+| [src/game/items/catalog/Accessories.cpp](../../src/game/items/catalog/Accessories.cpp) | 302 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Accessories.h](../../src/game/items/catalog/Accessories.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Armors.cpp](../../src/game/items/catalog/Armors.cpp) | 103 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Armors.h](../../src/game/items/catalog/Armors.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Consumables.cpp](../../src/game/items/catalog/Consumables.cpp) | 139 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Consumables.h](../../src/game/items/catalog/Consumables.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Crafting.cpp](../../src/game/items/catalog/Crafting.cpp) | 55 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Crafting.h](../../src/game/items/catalog/Crafting.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Currency.cpp](../../src/game/items/catalog/Currency.cpp) | 24 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Currency.h](../../src/game/items/catalog/Currency.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Equipment.cpp](../../src/game/items/catalog/Equipment.cpp) | 143 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Equipment.h](../../src/game/items/catalog/Equipment.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/ItemCategory.h](../../src/game/items/catalog/ItemCategory.h) | 15 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Robes.cpp](../../src/game/items/catalog/Robes.cpp) | 89 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Robes.h](../../src/game/items/catalog/Robes.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/SpecialItems.cpp](../../src/game/items/catalog/SpecialItems.cpp) | 489 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/SpecialItems.h](../../src/game/items/catalog/SpecialItems.h) | 8 | header-not-translation-unit |  | game/items/catalog |
+| [src/game/items/catalog/Weapons.cpp](../../src/game/items/catalog/Weapons.cpp) | 364 | not-in-compile-commands |  | game/items/catalog |
+| [src/game/items/catalog/Weapons.h](../../src/game/items/catalog/Weapons.h) | 8 | header-not-translation-unit |  | game/items/catalog |
 | [src/game/items/sinCraftItem_Client.h](../../src/game/items/sinCraftItem_Client.h) | 916 | header-not-translation-unit |  | game/items |
 | [src/game/items/sinCraftItem_Server.h](../../src/game/items/sinCraftItem_Server.h) | 996 | header-not-translation-unit |  | game/items |
 | [src/game/items/sinInvenTory.cpp](../../src/game/items/sinInvenTory.cpp) | 10842 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
 | [src/game/items/sinInvenTory.h](../../src/game/items/sinInvenTory.h) | 597 | header-not-translation-unit |  | game/items |
-| [src/game/items/sinItem.cpp](../../src/game/items/sinItem.cpp) | 4434 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
-| [src/game/items/sinItem.h](../../src/game/items/sinItem.h) | 725 | header-not-translation-unit |  | game/items |
+| [src/game/items/sinItem.cpp](../../src/game/items/sinItem.cpp) | 356 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
+| [src/game/items/sinItem.h](../../src/game/items/sinItem.h) | 55 | header-not-translation-unit |  | game/items |
 | [src/game/items/sinMakeItem.h](../../src/game/items/sinMakeItem.h) | 10 | header-not-translation-unit |  | game/items |
 | [src/game/items/sinShop.cpp](../../src/game/items/sinShop.cpp) | 2837 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/items |
 | [src/game/items/sinShop.h](../../src/game/items/sinShop.h) | 313 | header-not-translation-unit |  | game/items |
+| [src/game/items/tooltip/ItemTooltip.cpp](../../src/game/items/tooltip/ItemTooltip.cpp) | 1740 | not-in-compile-commands |  | game/items/tooltip |
+| [src/game/items/tooltip/ItemTooltipRender.cpp](../../src/game/items/tooltip/ItemTooltipRender.cpp) | 512 | not-in-compile-commands |  | game/items/tooltip |
+| [src/game/items/tooltip/ItemTooltipSpecial.cpp](../../src/game/items/tooltip/ItemTooltipSpecial.cpp) | 476 | not-in-compile-commands |  | game/items/tooltip |
 | [src/game/quests/HaQuest.cpp](../../src/game/quests/HaQuest.cpp) | 903 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/quests |
 | [src/game/quests/HaQuest.h](../../src/game/quests/HaQuest.h) | 119 | header-not-translation-unit |  | game/quests |
 | [src/game/quests/HaQuestBoard.h](../../src/game/quests/HaQuestBoard.h) | 420 | header-not-translation-unit |  | game/quests |
@@ -274,13 +312,13 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/quests/sinHaQuest.h](../../src/game/quests/sinHaQuest.h) | 8 | header-not-translation-unit |  | game/quests |
 | [src/game/quests/sinQuest.cpp](../../src/game/quests/sinQuest.cpp) | 2162 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/quests |
 | [src/game/quests/sinQuest.h](../../src/game/quests/sinQuest.h) | 294 | header-not-translation-unit |  | game/quests |
-| [src/game/skills/AnimationSkillCatalog.cpp](../../src/game/skills/AnimationSkillCatalog.cpp) | 249 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills |
+| [src/game/skills/AnimationSkillCatalog.cpp](../../src/game/skills/AnimationSkillCatalog.cpp) | 262 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills |
 | [src/game/skills/AnimationSkillCatalog.h](../../src/game/skills/AnimationSkillCatalog.h) | 14 | header-not-translation-unit |  | game/skills |
-| [src/game/skills/CompanionSkills.cpp](../../src/game/skills/CompanionSkills.cpp) | 151 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills |
+| [src/game/skills/CompanionSkills.cpp](../../src/game/skills/CompanionSkills.cpp) | 164 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills |
 | [src/game/skills/CompanionSkills.h](../../src/game/skills/CompanionSkills.h) | 75 | header-not-translation-unit |  | game/skills |
-| [src/game/skills/SkillSub.cpp](../../src/game/skills/SkillSub.cpp) | 3927 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills |
+| [src/game/skills/SkillSub.cpp](../../src/game/skills/SkillSub.cpp) | 3940 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills |
 | [src/game/skills/SkillSub.h](../../src/game/skills/SkillSub.h) | 18 | header-not-translation-unit |  | game/skills |
-| [src/game/skills/monsters/MonsterSkillExecution.cpp](../../src/game/skills/monsters/MonsterSkillExecution.cpp) | 1087 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/monsters |
+| [src/game/skills/monsters/MonsterSkillExecution.cpp](../../src/game/skills/monsters/MonsterSkillExecution.cpp) | 1100 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/monsters |
 | [src/game/skills/morion/MorionSkills.h](../../src/game/skills/morion/MorionSkills.h) | 453 | header-not-translation-unit |  | game/skills/morion |
 | [src/game/skills/morion/atalanta/AtalantaSkills.cpp](../../src/game/skills/morion/atalanta/AtalantaSkills.cpp) | 119 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/morion/atalanta |
 | [src/game/skills/morion/atalanta/AtalantaSkills.h](../../src/game/skills/morion/atalanta/AtalantaSkills.h) | 18 | header-not-translation-unit |  | game/skills/morion/atalanta |
@@ -290,8 +328,8 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/skills/morion/magician/MagicianSkills.h](../../src/game/skills/morion/magician/MagicianSkills.h) | 19 | header-not-translation-unit |  | game/skills/morion/magician |
 | [src/game/skills/morion/priestess/PriestessSkills.cpp](../../src/game/skills/morion/priestess/PriestessSkills.cpp) | 110 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/morion/priestess |
 | [src/game/skills/morion/priestess/PriestessSkills.h](../../src/game/skills/morion/priestess/PriestessSkills.h) | 18 | header-not-translation-unit |  | game/skills/morion/priestess |
-| [src/game/skills/shared/ActorSkillActivation.cpp](../../src/game/skills/shared/ActorSkillActivation.cpp) | 711 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/shared |
-| [src/game/skills/shared/ActorSkillEvents.cpp](../../src/game/skills/shared/ActorSkillEvents.cpp) | 1861 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/shared |
+| [src/game/skills/shared/ActorSkillActivation.cpp](../../src/game/skills/shared/ActorSkillActivation.cpp) | 724 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/shared |
+| [src/game/skills/shared/ActorSkillEvents.cpp](../../src/game/skills/shared/ActorSkillEvents.cpp) | 1874 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/shared |
 | [src/game/skills/shared/ContinuousSkills.cpp](../../src/game/skills/shared/ContinuousSkills.cpp) | 409 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/shared |
 | [src/game/skills/shared/SkillUseState.cpp](../../src/game/skills/shared/SkillUseState.cpp) | 315 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/skills/shared |
 | [src/game/skills/shared/SkillUseState.h](../../src/game/skills/shared/SkillUseState.h) | 9 | header-not-translation-unit |  | game/skills/shared |
@@ -311,7 +349,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/skills/tempskron/pikeman/PikemanSkills.h](../../src/game/skills/tempskron/pikeman/PikemanSkills.h) | 18 | header-not-translation-unit |  | game/skills/tempskron/pikeman |
 | [src/game/social/chat/CurseFilter.cpp](../../src/game/social/chat/CurseFilter.cpp) | 448 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/chat |
 | [src/game/social/chat/CurseFilter.h](../../src/game/social/chat/CurseFilter.h) | 29 | header-not-translation-unit |  | game/social/chat |
-| [src/game/social/clan/ActorClan.cpp](../../src/game/social/clan/ActorClan.cpp) | 63 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/clan |
+| [src/game/social/clan/ActorClan.cpp](../../src/game/social/clan/ActorClan.cpp) | 76 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/clan |
 | [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 194 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/clan |
 | [src/game/social/clan/BMPsmooth.h](../../src/game/social/clan/BMPsmooth.h) | 9 | header-not-translation-unit |  | game/social/clan |
 | [src/game/social/clan/GuideHelp.cpp](../../src/game/social/clan/GuideHelp.cpp) | 2081 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/clan |
@@ -356,14 +394,18 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/social/trade/sinTrade.cpp](../../src/game/social/trade/sinTrade.cpp) | 8890 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/social/trade |
 | [src/game/social/trade/sinTrade.h](../../src/game/social/trade/sinTrade.h) | 622 | header-not-translation-unit |  | game/social/trade |
 | [src/game/world/GameTime.h](../../src/game/world/GameTime.h) | 53 | header-not-translation-unit |  | game/world |
-| [src/game/world/action/ActionGame.cpp](../../src/game/world/action/ActionGame.cpp) | 420 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/action |
+| [src/game/world/Stage.cpp](../../src/game/world/Stage.cpp) | 1013 | not-in-compile-commands |  | game/world |
+| [src/game/world/Stage.h](../../src/game/world/Stage.h) | 98 | header-not-translation-unit |  | game/world |
+| [src/game/world/StageObjects.cpp](../../src/game/world/StageObjects.cpp) | 113 | not-in-compile-commands |  | game/world |
+| [src/game/world/StageObjects.h](../../src/game/world/StageObjects.h) | 60 | header-not-translation-unit |  | game/world |
+| [src/game/world/action/ActionGame.cpp](../../src/game/world/action/ActionGame.cpp) | 433 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/action |
 | [src/game/world/action/ActionGame.h](../../src/game/world/action/ActionGame.h) | 6 | header-not-translation-unit |  | game/world/action |
 | [src/game/world/events/sinEvent.cpp](../../src/game/world/events/sinEvent.cpp) | 71 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/events |
 | [src/game/world/events/sinEvent.h](../../src/game/world/events/sinEvent.h) | 23 | header-not-translation-unit |  | game/world/events |
 | [src/game/world/events/sinSOD2.cpp](../../src/game/world/events/sinSOD2.cpp) | 2555 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/events |
 | [src/game/world/events/sinSOD2.h](../../src/game/world/events/sinSOD2.h) | 301 | header-not-translation-unit |  | game/world/events |
-| [src/game/world/field.cpp](../../src/game/world/field.cpp) | 1017 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world |
-| [src/game/world/field.h](../../src/game/world/field.h) | 234 | header-not-translation-unit |  | game/world |
+| [src/game/world/field.cpp](../../src/game/world/field.cpp) | 1065 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world |
+| [src/game/world/field.h](../../src/game/world/field.h) | 235 | header-not-translation-unit |  | game/world |
 | [src/game/world/fields/Boss.cpp](../../src/game/world/fields/Boss.cpp) | 24 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/fields |
 | [src/game/world/fields/Boss.h](../../src/game/world/fields/Boss.h) | 5 | header-not-translation-unit |  | game/world/fields |
 | [src/game/world/fields/Castle.cpp](../../src/game/world/fields/Castle.cpp) | 39 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/fields |
@@ -396,7 +438,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/world/fields/Dungeon8.h](../../src/game/world/fields/Dungeon8.h) | 5 | header-not-translation-unit |  | game/world/fields |
 | [src/game/world/fields/Dungeon9.cpp](../../src/game/world/fields/Dungeon9.cpp) | 27 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/fields |
 | [src/game/world/fields/Dungeon9.h](../../src/game/world/fields/Dungeon9.h) | 5 | header-not-translation-unit |  | game/world/fields |
-| [src/game/world/fields/FieldDefinitionContext.h](../../src/game/world/fields/FieldDefinitionContext.h) | 20 | header-not-translation-unit |  | game/world/fields |
+| [src/game/world/fields/FieldDefinitionContext.h](../../src/game/world/fields/FieldDefinitionContext.h) | 33 | header-not-translation-unit |  | game/world/fields |
 | [src/game/world/fields/Forest1.cpp](../../src/game/world/fields/Forest1.cpp) | 26 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/fields |
 | [src/game/world/fields/Forest1.h](../../src/game/world/fields/Forest1.h) | 5 | header-not-translation-unit |  | game/world/fields |
 | [src/game/world/fields/Forest2.cpp](../../src/game/world/fields/Forest2.cpp) | 38 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/fields |
@@ -455,29 +497,29 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/game/world/fields/Sod2.h](../../src/game/world/fields/Sod2.h) | 5 | header-not-translation-unit |  | game/world/fields |
 | [src/game/world/fields/TempskronCave.cpp](../../src/game/world/fields/TempskronCave.cpp) | 48 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world/fields |
 | [src/game/world/fields/TempskronCave.h](../../src/game/world/fields/TempskronCave.h) | 5 | header-not-translation-unit |  | game/world/fields |
-| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 3739 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world |
-| [src/game/world/playsub.h](../../src/game/world/playsub.h) | 317 | header-not-translation-unit |  | game/world |
+| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 3748 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world |
+| [src/game/world/playsub.h](../../src/game/world/playsub.h) | 318 | header-not-translation-unit |  | game/world |
 | [src/game/world/sinWarpGate.cpp](../../src/game/world/sinWarpGate.cpp) | 421 | active | PristonClient, PristonCompanionSkillTests, PristonServer | game/world |
 | [src/game/world/sinWarpGate.h](../../src/game/world/sinWarpGate.h) | 85 | header-not-translation-unit |  | game/world |
-| [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 792 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/dispatch |
-| [src/network/dispatch/netplay.cpp](../../src/network/dispatch/netplay.cpp) | 12266 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/dispatch |
+| [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 793 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/dispatch |
+| [src/network/dispatch/netplay.cpp](../../src/network/dispatch/netplay.cpp) | 12279 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/dispatch |
 | [src/network/dispatch/netplay.h](../../src/network/dispatch/netplay.h) | 475 | header-not-translation-unit |  | network/dispatch |
-| [src/network/protocol/ActorInfoMessages.cpp](../../src/network/protocol/ActorInfoMessages.cpp) | 359 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/protocol |
-| [src/network/protocol/ActorPlayBuffers.cpp](../../src/network/protocol/ActorPlayBuffers.cpp) | 311 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/protocol |
-| [src/network/protocol/ActorPlaySend.cpp](../../src/network/protocol/ActorPlaySend.cpp) | 784 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/protocol |
+| [src/network/protocol/ActorInfoMessages.cpp](../../src/network/protocol/ActorInfoMessages.cpp) | 372 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/protocol |
+| [src/network/protocol/ActorPlayBuffers.cpp](../../src/network/protocol/ActorPlayBuffers.cpp) | 324 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/protocol |
+| [src/network/protocol/ActorPlaySend.cpp](../../src/network/protocol/ActorPlaySend.cpp) | 797 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/protocol |
 | [src/network/protocol/smPacket.h](../../src/network/protocol/smPacket.h) | 2608 | header-not-translation-unit |  | network/protocol |
-| [src/network/transport/AreaServer.cpp](../../src/network/transport/AreaServer.cpp) | 331 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/transport |
+| [src/network/transport/AreaServer.cpp](../../src/network/transport/AreaServer.cpp) | 344 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/transport |
 | [src/network/transport/AreaServer.h](../../src/network/transport/AreaServer.h) | 11 | header-not-translation-unit |  | network/transport |
-| [src/network/transport/smwsock.cpp](../../src/network/transport/smwsock.cpp) | 3047 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/transport |
+| [src/network/transport/smwsock.cpp](../../src/network/transport/smwsock.cpp) | 3060 | active | PristonClient, PristonCompanionSkillTests, PristonServer | network/transport |
 | [src/network/transport/smwsock.h](../../src/network/transport/smwsock.h) | 344 | header-not-translation-unit |  | network/transport |
-| [src/persistence/characters/PotionRecordDecode.cpp](../../src/persistence/characters/PotionRecordDecode.cpp) | 119 | active | PristonClient, PristonCompanionSkillTests, PristonServer | persistence/characters |
-| [src/persistence/characters/record.cpp](../../src/persistence/characters/record.cpp) | 5920 | active | PristonClient, PristonCompanionSkillTests, PristonServer | persistence/characters |
+| [src/persistence/characters/PotionRecordDecode.cpp](../../src/persistence/characters/PotionRecordDecode.cpp) | 132 | active | PristonClient, PristonCompanionSkillTests, PristonServer | persistence/characters |
+| [src/persistence/characters/record.cpp](../../src/persistence/characters/record.cpp) | 5934 | active | PristonClient, PristonCompanionSkillTests, PristonServer | persistence/characters |
 | [src/persistence/characters/record.h](../../src/persistence/characters/record.h) | 347 | header-not-translation-unit |  | persistence/characters |
 | [src/platform/AtomicFile.h](../../src/platform/AtomicFile.h) | 19 | header-not-translation-unit |  | platform |
 | [src/platform/CrashHandler.h](../../src/platform/CrashHandler.h) | 8 | header-not-translation-unit |  | platform |
 | [src/platform/Crypto.h](../../src/platform/Crypto.h) | 11 | header-not-translation-unit |  | platform |
 | [src/platform/Directory.h](../../src/platform/Directory.h) | 11 | header-not-translation-unit |  | platform |
-| [src/platform/FileSystem.h](../../src/platform/FileSystem.h) | 14 | header-not-translation-unit |  | platform |
+| [src/platform/FileSystem.h](../../src/platform/FileSystem.h) | 27 | header-not-translation-unit |  | platform |
 | [src/platform/Http.h](../../src/platform/Http.h) | 29 | header-not-translation-unit |  | platform |
 | [src/platform/Input.h](../../src/platform/Input.h) | 16 | header-not-translation-unit |  | platform |
 | [src/platform/Network.h](../../src/platform/Network.h) | 37 | header-not-translation-unit |  | platform |
@@ -486,7 +528,7 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/platform/System.h](../../src/platform/System.h) | 25 | header-not-translation-unit |  | platform |
 | [src/platform/Types.h](../../src/platform/Types.h) | 50 | header-not-translation-unit |  | platform |
 | [src/platform/Window.h](../../src/platform/Window.h) | 21 | header-not-translation-unit |  | platform |
-| [src/platform/common/AssetPath.cpp](../../src/platform/common/AssetPath.cpp) | 27 | active | PristonPlatform | platform/common |
+| [src/platform/common/AssetPath.cpp](../../src/platform/common/AssetPath.cpp) | 131 | active | PristonPlatform | platform/common |
 | [src/platform/common/Directory.cpp](../../src/platform/common/Directory.cpp) | 34 | active | PristonPlatform | platform/common |
 | [src/platform/common/Http.cpp](../../src/platform/common/Http.cpp) | 103 | active | PristonPlatform | platform/common |
 | [src/platform/common/ServerConsole.cpp](../../src/platform/common/ServerConsole.cpp) | 133 | active | PristonPlatform | platform/common |
@@ -535,10 +577,10 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/platform/windows/diagnostics/mini_dump.h](../../src/platform/windows/diagnostics/mini_dump.h) | 28 | header-not-translation-unit |  | platform/windows/diagnostics |
 | [src/presentation/PresentationSettings.cpp](../../src/presentation/PresentationSettings.cpp) | 83 | active | PristonEngine, PristonPresentationSettingsTests | presentation |
 | [src/presentation/PresentationSettings.h](../../src/presentation/PresentationSettings.h) | 29 | header-not-translation-unit |  | presentation |
-| [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 620 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/actors |
-| [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 1377 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/actors |
-| [src/presentation/actors/ActorRenderSupport.h](../../src/presentation/actors/ActorRenderSupport.h) | 16 | header-not-translation-unit |  | presentation/actors |
-| [src/presentation/audio/effectsnd.cpp](../../src/presentation/audio/effectsnd.cpp) | 1776 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/audio |
+| [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 628 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/actors |
+| [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 898 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/actors |
+| [src/presentation/actors/ActorRenderSupport.h](../../src/presentation/actors/ActorRenderSupport.h) | 15 | header-not-translation-unit |  | presentation/actors |
+| [src/presentation/audio/effectsnd.cpp](../../src/presentation/audio/effectsnd.cpp) | 1808 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/audio |
 | [src/presentation/audio/effectsnd.h](../../src/presentation/audio/effectsnd.h) | 584 | header-not-translation-unit |  | presentation/audio |
 | [src/presentation/audio/voice/MicVolume.cpp](../../src/presentation/audio/voice/MicVolume.cpp) | 239 | not-in-compile-commands |  | presentation/audio/voice |
 | [src/presentation/audio/voice/MicVolume.h](../../src/presentation/audio/voice/MicVolume.h) | 47 | header-not-translation-unit |  | presentation/audio/voice |
@@ -552,65 +594,65 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/audio/voice/YgyHeader.h](../../src/presentation/audio/voice/YgyHeader.h) | 30 | header-not-translation-unit |  | presentation/audio/voice |
 | [src/presentation/audio/voice/memmap/memmap.cpp](../../src/presentation/audio/voice/memmap/memmap.cpp) | 130 | not-in-compile-commands |  | presentation/audio/voice/memmap |
 | [src/presentation/audio/voice/memmap/memmap.h](../../src/presentation/audio/voice/memmap/memmap.h) | 44 | header-not-translation-unit |  | presentation/audio/voice/memmap |
-| [src/presentation/camera/CAutoCamera.cpp](../../src/presentation/camera/CAutoCamera.cpp) | 794 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/camera |
-| [src/presentation/camera/CAutoCamera.h](../../src/presentation/camera/CAutoCamera.h) | 70 | header-not-translation-unit |  | presentation/camera |
-| [src/presentation/effects/AssaEffect.cpp](../../src/presentation/effects/AssaEffect.cpp) | 651 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/AssaEffect.h](../../src/presentation/effects/AssaEffect.h) | 517 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/AssaParticle.cpp](../../src/presentation/effects/AssaParticle.cpp) | 10120 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/AssaParticle.h](../../src/presentation/effects/AssaParticle.h) | 1319 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/camera/CAutoCamera.cpp](../../src/presentation/camera/CAutoCamera.cpp) | 808 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/camera |
+| [src/presentation/camera/CAutoCamera.h](../../src/presentation/camera/CAutoCamera.h) | 90 | header-not-translation-unit |  | presentation/camera |
+| [src/presentation/effects/AssaEffect.cpp](../../src/presentation/effects/AssaEffect.cpp) | 678 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaEffect.h](../../src/presentation/effects/AssaEffect.h) | 524 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/AssaParticle.cpp](../../src/presentation/effects/AssaParticle.cpp) | 9697 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaParticle.h](../../src/presentation/effects/AssaParticle.h) | 1259 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/AssaParticle7.cpp](../../src/presentation/effects/AssaParticle7.cpp) | 160 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/AssaParticle7.h](../../src/presentation/effects/AssaParticle7.h) | 22 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/AssaTestParticle.cpp](../../src/presentation/effects/AssaTestParticle.cpp) | 79 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/AssaTestParticle.h](../../src/presentation/effects/AssaTestParticle.h) | 26 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/AssaUtil.cpp](../../src/presentation/effects/AssaUtil.cpp) | 1328 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/AssaUtil.h](../../src/presentation/effects/AssaUtil.h) | 86 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/AssaUtil.cpp](../../src/presentation/effects/AssaUtil.cpp) | 1130 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/AssaUtil.h](../../src/presentation/effects/AssaUtil.h) | 92 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/EffectResourceFiles.cpp](../../src/presentation/effects/EffectResourceFiles.cpp) | 32 | active | PristonClient, PristonCompanionSkillTests, PristonEffectResourceFilesTests, PristonServer | presentation/effects |
 | [src/presentation/effects/EffectResourceFiles.h](../../src/presentation/effects/EffectResourceFiles.h) | 4 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/HoEffect.cpp](../../src/presentation/effects/HoEffect.cpp) | 13800 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/HoEffect.h](../../src/presentation/effects/HoEffect.h) | 917 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/HoLogic.cpp](../../src/presentation/effects/HoLogic.cpp) | 2956 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/HoEffect.cpp](../../src/presentation/effects/HoEffect.cpp) | 13776 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/HoEffect.h](../../src/presentation/effects/HoEffect.h) | 926 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoLogic.cpp](../../src/presentation/effects/HoLogic.cpp) | 2959 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/HoLogic.h](../../src/presentation/effects/HoLogic.h) | 328 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/HoMinMax.cpp](../../src/presentation/effects/HoMinMax.cpp) | 48 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/HoMinMax.h](../../src/presentation/effects/HoMinMax.h) | 117 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/HoNewParticle.cpp](../../src/presentation/effects/HoNewParticle.cpp) | 3287 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/HoNewParticle.cpp](../../src/presentation/effects/HoNewParticle.cpp) | 3203 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/HoNewParticle.h](../../src/presentation/effects/HoNewParticle.h) | 1624 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/HoNewParticleLinkHeader.h](../../src/presentation/effects/HoNewParticleLinkHeader.h) | 9 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/HoNewParticleMgr.cpp](../../src/presentation/effects/HoNewParticleMgr.cpp) | 365 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/HoNewParticleMgr.h](../../src/presentation/effects/HoNewParticleMgr.h) | 151 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/HoParticle.cpp](../../src/presentation/effects/HoParticle.cpp) | 2282 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/HoNewParticleMgr.cpp](../../src/presentation/effects/HoNewParticleMgr.cpp) | 369 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/HoNewParticleMgr.h](../../src/presentation/effects/HoNewParticleMgr.h) | 117 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/HoParticle.cpp](../../src/presentation/effects/HoParticle.cpp) | 2263 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/HoParticle.h](../../src/presentation/effects/HoParticle.h) | 203 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/HoPhysics.cpp](../../src/presentation/effects/HoPhysics.cpp) | 226 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/HoPhysics.h](../../src/presentation/effects/HoPhysics.h) | 129 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/ParkFireCrackerTable.h](../../src/presentation/effects/ParkFireCrackerTable.h) | 31 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/Particle.cpp](../../src/presentation/effects/Particle.cpp) | 489 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/Particle.cpp](../../src/presentation/effects/Particle.cpp) | 502 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/YameEffect.cpp](../../src/presentation/effects/YameEffect.cpp) | 238 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/YameEffect.h](../../src/presentation/effects/YameEffect.h) | 513 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/YameEffect.h](../../src/presentation/effects/YameEffect.h) | 512 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/controllers/HoEffectController.cpp](../../src/presentation/effects/controllers/HoEffectController.cpp) | 810 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectController.h](../../src/presentation/effects/controllers/HoEffectController.h) | 503 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectController.h](../../src/presentation/effects/controllers/HoEffectController.h) | 529 | header-not-translation-unit |  | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectEvent.h](../../src/presentation/effects/controllers/HoEffectEvent.h) | 101 | header-not-translation-unit |  | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectMain.cpp](../../src/presentation/effects/controllers/HoEffectMain.cpp) | 462 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectMain.h](../../src/presentation/effects/controllers/HoEffectMain.h) | 73 | header-not-translation-unit |  | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectManager.cpp](../../src/presentation/effects/controllers/HoEffectManager.cpp) | 1602 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectManager.cpp](../../src/presentation/effects/controllers/HoEffectManager.cpp) | 1566 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectManager.h](../../src/presentation/effects/controllers/HoEffectManager.h) | 414 | header-not-translation-unit |  | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectModel.cpp](../../src/presentation/effects/controllers/HoEffectModel.cpp) | 281 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectModel.h](../../src/presentation/effects/controllers/HoEffectModel.h) | 197 | header-not-translation-unit |  | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectResMgr.cpp](../../src/presentation/effects/controllers/HoEffectResMgr.cpp) | 220 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectResMgr.h](../../src/presentation/effects/controllers/HoEffectResMgr.h) | 84 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectModel.cpp](../../src/presentation/effects/controllers/HoEffectModel.cpp) | 286 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectModel.h](../../src/presentation/effects/controllers/HoEffectModel.h) | 201 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectResMgr.cpp](../../src/presentation/effects/controllers/HoEffectResMgr.cpp) | 144 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectResMgr.h](../../src/presentation/effects/controllers/HoEffectResMgr.h) | 107 | header-not-translation-unit |  | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectUtil.cpp](../../src/presentation/effects/controllers/HoEffectUtil.cpp) | 49 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoEffectUtil.h](../../src/presentation/effects/controllers/HoEffectUtil.h) | 54 | header-not-translation-unit |  | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectView.cpp](../../src/presentation/effects/controllers/HoEffectView.cpp) | 672 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoEffectView.h](../../src/presentation/effects/controllers/HoEffectView.h) | 101 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectView.cpp](../../src/presentation/effects/controllers/HoEffectView.cpp) | 620 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoEffectView.h](../../src/presentation/effects/controllers/HoEffectView.h) | 129 | header-not-translation-unit |  | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoNewEffectFunction.cpp](../../src/presentation/effects/controllers/HoNewEffectFunction.cpp) | 900 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/controllers |
-| [src/presentation/effects/controllers/HoNewEffectFunction.h](../../src/presentation/effects/controllers/HoNewEffectFunction.h) | 53 | header-not-translation-unit |  | presentation/effects/controllers |
+| [src/presentation/effects/controllers/HoNewEffectFunction.h](../../src/presentation/effects/controllers/HoNewEffectFunction.h) | 66 | header-not-translation-unit |  | presentation/effects/controllers |
 | [src/presentation/effects/controllers/HoNewEffectHeader.h](../../src/presentation/effects/controllers/HoNewEffectHeader.h) | 6 | header-not-translation-unit |  | presentation/effects/controllers |
-| [src/presentation/effects/hoAssaParticleEffect.cpp](../../src/presentation/effects/hoAssaParticleEffect.cpp) | 6158 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/hoAssaParticleEffect.cpp](../../src/presentation/effects/hoAssaParticleEffect.cpp) | 6166 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/hoAssaParticleEffect.h](../../src/presentation/effects/hoAssaParticleEffect.h) | 421 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/makeshadow.cpp](../../src/presentation/effects/makeshadow.cpp) | 293 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/makeshadow.cpp](../../src/presentation/effects/makeshadow.cpp) | 306 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/makeshadow.h](../../src/presentation/effects/makeshadow.h) | 1 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/math/COLOR3.CPP](../../src/presentation/effects/math/COLOR3.CPP) | 21 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/math |
 | [src/presentation/effects/math/COLOR3.H](../../src/presentation/effects/math/COLOR3.H) | 225 | header-not-translation-unit |  | presentation/effects/math |
 | [src/presentation/effects/math/COLOR4.CPP](../../src/presentation/effects/math/COLOR4.CPP) | 21 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/math |
-| [src/presentation/effects/math/MATRIX4.CPP](../../src/presentation/effects/math/MATRIX4.CPP) | 386 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/math |
+| [src/presentation/effects/math/MATRIX4.CPP](../../src/presentation/effects/math/MATRIX4.CPP) | 444 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/math |
 | [src/presentation/effects/math/MATRIX4.H](../../src/presentation/effects/math/MATRIX4.H) | 216 | header-not-translation-unit |  | presentation/effects/math |
 | [src/presentation/effects/math/POINT3.CPP](../../src/presentation/effects/math/POINT3.CPP) | 38 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects/math |
 | [src/presentation/effects/math/POINT4.H](../../src/presentation/effects/math/POINT4.H) | 112 | header-not-translation-unit |  | presentation/effects/math |
@@ -627,257 +669,266 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/effects/script/lua/lauxlib.h](../../src/presentation/effects/script/lua/lauxlib.h) | 146 | header-not-translation-unit |  | presentation/effects/script/lua |
 | [src/presentation/effects/script/lua/lua.h](../../src/presentation/effects/script/lua/lua.h) | 392 | header-not-translation-unit |  | presentation/effects/script/lua |
 | [src/presentation/effects/script/lua/lualib.h](../../src/presentation/effects/script/lua/lualib.h) | 56 | header-not-translation-unit |  | presentation/effects/script/lua |
-| [src/presentation/effects/sin3D.cpp](../../src/presentation/effects/sin3D.cpp) | 306 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/sin3D.h](../../src/presentation/effects/sin3D.h) | 66 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sin3D.cpp](../../src/presentation/effects/sin3D.cpp) | 305 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/sin3D.h](../../src/presentation/effects/sin3D.h) | 65 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/sinAssaParticle.cpp](../../src/presentation/effects/sinAssaParticle.cpp) | 1312 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/sinAssaParticle.h](../../src/presentation/effects/sinAssaParticle.h) | 129 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/sinAssaSkillEffect.cpp](../../src/presentation/effects/sinAssaSkillEffect.cpp) | 1148 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/sinAssaSkillEffect.cpp](../../src/presentation/effects/sinAssaSkillEffect.cpp) | 1153 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/sinAssaSkillEffect.h](../../src/presentation/effects/sinAssaSkillEffect.h) | 41 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/sinEffect.cpp](../../src/presentation/effects/sinEffect.cpp) | 676 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/sinEffect.h](../../src/presentation/effects/sinEffect.h) | 172 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/sinEffect2.cpp](../../src/presentation/effects/sinEffect2.cpp) | 1572 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
-| [src/presentation/effects/sinEffect2.h](../../src/presentation/effects/sinEffect2.h) | 217 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinEffect.cpp](../../src/presentation/effects/sinEffect.cpp) | 638 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/sinEffect.h](../../src/presentation/effects/sinEffect.h) | 175 | header-not-translation-unit |  | presentation/effects |
+| [src/presentation/effects/sinEffect2.cpp](../../src/presentation/effects/sinEffect2.cpp) | 1558 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/sinEffect2.h](../../src/presentation/effects/sinEffect2.h) | 225 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/sinParticle.cpp](../../src/presentation/effects/sinParticle.cpp) | 1256 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/sinParticle.h](../../src/presentation/effects/sinParticle.h) | 116 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/sinPublicEffect.cpp](../../src/presentation/effects/sinPublicEffect.cpp) | 1394 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/sinPublicEffect.cpp](../../src/presentation/effects/sinPublicEffect.cpp) | 1288 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/sinPublicEffect.h](../../src/presentation/effects/sinPublicEffect.h) | 48 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/effects/sinSkillEffect.cpp](../../src/presentation/effects/sinSkillEffect.cpp) | 2360 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
+| [src/presentation/effects/sinSkillEffect.cpp](../../src/presentation/effects/sinSkillEffect.cpp) | 2177 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/effects |
 | [src/presentation/effects/sinSkillEffect.h](../../src/presentation/effects/sinSkillEffect.h) | 69 | header-not-translation-unit |  | presentation/effects |
 | [src/presentation/effects/sinWingItem.h](../../src/presentation/effects/sinWingItem.h) | 16 | header-not-translation-unit |  | presentation/effects |
-| [src/presentation/environment/EnvironmentLighting.h](../../src/presentation/environment/EnvironmentLighting.h) | 118 | header-not-translation-unit |  | presentation/environment |
-| [src/presentation/environment/HoSky.cpp](../../src/presentation/environment/HoSky.cpp) | 1267 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/environment |
-| [src/presentation/environment/HoSky.h](../../src/presentation/environment/HoSky.h) | 197 | header-not-translation-unit |  | presentation/environment |
-| [src/presentation/environment/SkyLighting.h](../../src/presentation/environment/SkyLighting.h) | 71 | header-not-translation-unit |  | presentation/environment |
-| [src/presentation/environment/StageLighting.h](../../src/presentation/environment/StageLighting.h) | 19 | header-not-translation-unit |  | presentation/environment |
-| [src/presentation/environment/Weather.cpp](../../src/presentation/environment/Weather.cpp) | 318 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/environment |
-| [src/presentation/environment/pbackground.cpp](../../src/presentation/environment/pbackground.cpp) | 415 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/environment |
-| [src/presentation/environment/pbackground.h](../../src/presentation/environment/pbackground.h) | 24 | header-not-translation-unit |  | presentation/environment |
+| [src/presentation/environment/EnvironmentLighting.h](../../src/presentation/environment/EnvironmentLighting.h) | 141 | header-not-translation-unit |  | presentation/environment |
+| [src/presentation/environment/HoSky.cpp](../../src/presentation/environment/HoSky.cpp) | 1208 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/environment |
+| [src/presentation/environment/HoSky.h](../../src/presentation/environment/HoSky.h) | 201 | header-not-translation-unit |  | presentation/environment |
+| [src/presentation/environment/SkyLighting.h](../../src/presentation/environment/SkyLighting.h) | 81 | header-not-translation-unit |  | presentation/environment |
+| [src/presentation/environment/StageLighting.h](../../src/presentation/environment/StageLighting.h) | 50 | header-not-translation-unit |  | presentation/environment |
+| [src/presentation/environment/Weather.cpp](../../src/presentation/environment/Weather.cpp) | 331 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/environment |
+| [src/presentation/environment/pbackground.cpp](../../src/presentation/environment/pbackground.cpp) | 327 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/environment |
+| [src/presentation/environment/pbackground.h](../../src/presentation/environment/pbackground.h) | 30 | header-not-translation-unit |  | presentation/environment |
 | [src/presentation/media/ParkDXPlayer.cpp](../../src/presentation/media/ParkDXPlayer.cpp) | 620 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/media |
 | [src/presentation/media/ParkDXPlayer.h](../../src/presentation/media/ParkDXPlayer.h) | 29 | header-not-translation-unit |  | presentation/media |
-| [src/presentation/ui/ActorHud.cpp](../../src/presentation/ui/ActorHud.cpp) | 175 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
-| [src/presentation/ui/GameHud.cpp](../../src/presentation/ui/GameHud.cpp) | 828 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
+| [src/presentation/ui/ActorHud.cpp](../../src/presentation/ui/ActorHud.cpp) | 188 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
+| [src/presentation/ui/GameHud.cpp](../../src/presentation/ui/GameHud.cpp) | 836 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
 | [src/presentation/ui/GameHud.h](../../src/presentation/ui/GameHud.h) | 7 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/LoadingIndicator.cpp](../../src/presentation/ui/LoadingIndicator.cpp) | 118 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
-| [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 202 | active | PristonEngine | presentation/ui |
+| [src/presentation/ui/LoadingIndicator.cpp](../../src/presentation/ui/LoadingIndicator.cpp) | 131 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
+| [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 207 | active | PristonEngine | presentation/ui |
 | [src/presentation/ui/RenderDebugOverlay.h](../../src/presentation/ui/RenderDebugOverlay.h) | 24 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/UiBitmapFont.cpp](../../src/presentation/ui/UiBitmapFont.cpp) | 138 | active | PristonEngine | presentation/ui |
 | [src/presentation/ui/UiBitmapFont.h](../../src/presentation/ui/UiBitmapFont.h) | 55 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/UiDrawList.h](../../src/presentation/ui/UiDrawList.h) | 110 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/UiSprite.h](../../src/presentation/ui/UiSprite.h) | 35 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/drawing/Drawsub.cpp](../../src/presentation/ui/drawing/Drawsub.cpp) | 468 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/drawing |
-| [src/presentation/ui/drawing/TextureDrawing.cpp](../../src/presentation/ui/drawing/TextureDrawing.cpp) | 284 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/drawing |
+| [src/presentation/ui/UiSprite.h](../../src/presentation/ui/UiSprite.h) | 34 | header-not-translation-unit |  | presentation/ui |
+| [src/presentation/ui/drawing/Drawsub.cpp](../../src/presentation/ui/drawing/Drawsub.cpp) | 481 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/drawing |
+| [src/presentation/ui/drawing/TextureDrawing.cpp](../../src/presentation/ui/drawing/TextureDrawing.cpp) | 297 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/drawing |
 | [src/presentation/ui/drawing/drawsub.h](../../src/presentation/ui/drawing/drawsub.h) | 35 | header-not-translation-unit |  | presentation/ui/drawing |
-| [src/presentation/ui/events/BellatraFontEffect.cpp](../../src/presentation/ui/events/BellatraFontEffect.cpp) | 834 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/events |
+| [src/presentation/ui/events/BellatraFontEffect.cpp](../../src/presentation/ui/events/BellatraFontEffect.cpp) | 847 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/events |
 | [src/presentation/ui/events/BellatraFontEffect.h](../../src/presentation/ui/events/BellatraFontEffect.h) | 190 | header-not-translation-unit |  | presentation/ui/events |
-| [src/presentation/ui/help/sinHelp.cpp](../../src/presentation/ui/help/sinHelp.cpp) | 2991 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinHelp.cpp](../../src/presentation/ui/help/sinHelp.cpp) | 2992 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
 | [src/presentation/ui/help/sinHelp.h](../../src/presentation/ui/help/sinHelp.h) | 232 | header-not-translation-unit |  | presentation/ui/help |
-| [src/presentation/ui/help/sinHelpPet.cpp](../../src/presentation/ui/help/sinHelpPet.cpp) | 585 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
-| [src/presentation/ui/help/sinHelpPet.h](../../src/presentation/ui/help/sinHelpPet.h) | 134 | header-not-translation-unit |  | presentation/ui/help |
-| [src/presentation/ui/help/sinParkPcBangPet.cpp](../../src/presentation/ui/help/sinParkPcBangPet.cpp) | 595 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
-| [src/presentation/ui/help/sinParkPcBangPet.h](../../src/presentation/ui/help/sinParkPcBangPet.h) | 134 | header-not-translation-unit |  | presentation/ui/help |
+| [src/presentation/ui/help/sinHelpPet.cpp](../../src/presentation/ui/help/sinHelpPet.cpp) | 586 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinHelpPet.h](../../src/presentation/ui/help/sinHelpPet.h) | 132 | header-not-translation-unit |  | presentation/ui/help |
+| [src/presentation/ui/help/sinParkPcBangPet.cpp](../../src/presentation/ui/help/sinParkPcBangPet.cpp) | 596 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
+| [src/presentation/ui/help/sinParkPcBangPet.h](../../src/presentation/ui/help/sinParkPcBangPet.h) | 132 | header-not-translation-unit |  | presentation/ui/help |
 | [src/presentation/ui/help/sinPetMessage.cpp](../../src/presentation/ui/help/sinPetMessage.cpp) | 7 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/help |
 | [src/presentation/ui/help/sinPetMessage.h](../../src/presentation/ui/help/sinPetMessage.h) | 6 | header-not-translation-unit |  | presentation/ui/help |
-| [src/presentation/ui/login/HoLogin.cpp](../../src/presentation/ui/login/HoLogin.cpp) | 3666 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/login |
-| [src/presentation/ui/login/HoLogin.h](../../src/presentation/ui/login/HoLogin.h) | 272 | header-not-translation-unit |  | presentation/ui/login |
-| [src/presentation/ui/login/HoOpening.cpp](../../src/presentation/ui/login/HoOpening.cpp) | 1871 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/login |
-| [src/presentation/ui/login/HoOpening.h](../../src/presentation/ui/login/HoOpening.h) | 167 | header-not-translation-unit |  | presentation/ui/login |
-| [src/presentation/ui/maps/FullZoomMap.cpp](../../src/presentation/ui/maps/FullZoomMap.cpp) | 1668 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/maps |
+| [src/presentation/ui/login/HoLogin.cpp](../../src/presentation/ui/login/HoLogin.cpp) | 3637 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/login |
+| [src/presentation/ui/login/HoLogin.h](../../src/presentation/ui/login/HoLogin.h) | 273 | header-not-translation-unit |  | presentation/ui/login |
+| [src/presentation/ui/login/HoOpening.cpp](../../src/presentation/ui/login/HoOpening.cpp) | 1855 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/login |
+| [src/presentation/ui/login/HoOpening.h](../../src/presentation/ui/login/HoOpening.h) | 165 | header-not-translation-unit |  | presentation/ui/login |
+| [src/presentation/ui/maps/FullZoomMap.cpp](../../src/presentation/ui/maps/FullZoomMap.cpp) | 1681 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/maps |
 | [src/presentation/ui/maps/FullZoomMap.h](../../src/presentation/ui/maps/FullZoomMap.h) | 29 | header-not-translation-unit |  | presentation/ui/maps |
-| [src/presentation/ui/maps/Minimap.cpp](../../src/presentation/ui/maps/Minimap.cpp) | 484 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/maps |
+| [src/presentation/ui/maps/Minimap.cpp](../../src/presentation/ui/maps/Minimap.cpp) | 498 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/maps |
 | [src/presentation/ui/party/HoParty.cpp](../../src/presentation/ui/party/HoParty.cpp) | 4963 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/party |
 | [src/presentation/ui/party/HoParty.h](../../src/presentation/ui/party/HoParty.h) | 193 | header-not-translation-unit |  | presentation/ui/party |
 | [src/presentation/ui/resource.h](../../src/presentation/ui/resource.h) | 53 | header-not-translation-unit |  | presentation/ui |
-| [src/presentation/ui/sinInterFace.cpp](../../src/presentation/ui/sinInterFace.cpp) | 3240 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
+| [src/presentation/ui/sinInterFace.cpp](../../src/presentation/ui/sinInterFace.cpp) | 3241 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
 | [src/presentation/ui/sinInterFace.h](../../src/presentation/ui/sinInterFace.h) | 198 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/sinMessageBox.cpp](../../src/presentation/ui/sinMessageBox.cpp) | 2686 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
 | [src/presentation/ui/sinMessageBox.h](../../src/presentation/ui/sinMessageBox.h) | 343 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/sinMsg.cpp](../../src/presentation/ui/sinMsg.cpp) | 891 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui |
 | [src/presentation/ui/sinMsg.h](../../src/presentation/ui/sinMsg.h) | 376 | header-not-translation-unit |  | presentation/ui |
 | [src/presentation/ui/text/ChatTextLayout.h](../../src/presentation/ui/text/ChatTextLayout.h) | 77 | header-not-translation-unit |  | presentation/ui/text |
-| [src/presentation/ui/text/FontImage.cpp](../../src/presentation/ui/text/FontImage.cpp) | 159 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/text |
+| [src/presentation/ui/text/FontImage.cpp](../../src/presentation/ui/text/FontImage.cpp) | 172 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/text |
 | [src/presentation/ui/text/FontImage.h](../../src/presentation/ui/text/FontImage.h) | 16 | header-not-translation-unit |  | presentation/ui/text |
 | [src/presentation/ui/text/HoTextFile.cpp](../../src/presentation/ui/text/HoTextFile.cpp) | 105 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/text |
 | [src/presentation/ui/text/HoTextFile.h](../../src/presentation/ui/text/HoTextFile.h) | 20 | header-not-translation-unit |  | presentation/ui/text |
 | [src/presentation/ui/text/TextMessage.cpp](../../src/presentation/ui/text/TextMessage.cpp) | 57 | active | PristonClient, PristonCompanionSkillTests, PristonServer | presentation/ui/text |
 | [src/presentation/ui/text/TextMessage.h](../../src/presentation/ui/text/TextMessage.h) | 41 | header-not-translation-unit |  | presentation/ui/text |
-| [src/render/backends/BackendTypes.h](../../src/render/backends/BackendTypes.h) | 79 | header-not-translation-unit |  | render/backends |
-| [src/render/backends/RenderBackend.h](../../src/render/backends/RenderBackend.h) | 38 | header-not-translation-unit |  | render/backends |
+| [src/render/backends/BackendTypes.h](../../src/render/backends/BackendTypes.h) | 81 | header-not-translation-unit |  | render/backends |
+| [src/render/backends/RenderBackend.h](../../src/render/backends/RenderBackend.h) | 39 | header-not-translation-unit |  | render/backends |
 | [src/render/backends/d3d11/D3D11ActorResources.h](../../src/render/backends/d3d11/D3D11ActorResources.h) | 9 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11FilterEffect.cpp](../../src/render/backends/d3d11/D3D11FilterEffect.cpp) | 543 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11FilterEffect.h](../../src/render/backends/d3d11/D3D11FilterEffect.h) | 73 | header-not-translation-unit |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11FilterEffect.cpp](../../src/render/backends/d3d11/D3D11FilterEffect.cpp) | 569 | not-in-compile-commands |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11FilterEffect.h](../../src/render/backends/d3d11/D3D11FilterEffect.h) | 82 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp](../../src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp) | 170 | not-in-compile-commands |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11GpuFrameProfiler.h](../../src/render/backends/d3d11/D3D11GpuFrameProfiler.h) | 40 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11Mesh.cpp](../../src/render/backends/d3d11/D3D11Mesh.cpp) | 256 | not-in-compile-commands |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11Mesh.h](../../src/render/backends/d3d11/D3D11Mesh.h) | 60 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp) | 370 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h) | 59 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11RenderBackend.cpp](../../src/render/backends/d3d11/D3D11RenderBackend.cpp) | 355 | not-in-compile-commands |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp) | 362 | not-in-compile-commands |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h) | 63 | header-not-translation-unit |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11RenderBackend.cpp](../../src/render/backends/d3d11/D3D11RenderBackend.cpp) | 356 | not-in-compile-commands |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11RenderBackend.h](../../src/render/backends/d3d11/D3D11RenderBackend.h) | 58 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11ResourceBackend.cpp](../../src/render/backends/d3d11/D3D11ResourceBackend.cpp) | 44 | not-in-compile-commands |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11ResourceBackend.h](../../src/render/backends/d3d11/D3D11ResourceBackend.h) | 28 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11ShadowMap.cpp](../../src/render/backends/d3d11/D3D11ShadowMap.cpp) | 150 | not-in-compile-commands |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11ShadowMap.h](../../src/render/backends/d3d11/D3D11ShadowMap.h) | 45 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11SkinnedGeometry.h](../../src/render/backends/d3d11/D3D11SkinnedGeometry.h) | 21 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11StageRenderer.cpp](../../src/render/backends/d3d11/D3D11StageRenderer.cpp) | 1016 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11StageRenderer.h](../../src/render/backends/d3d11/D3D11StageRenderer.h) | 129 | header-not-translation-unit |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11StageRenderer.cpp](../../src/render/backends/d3d11/D3D11StageRenderer.cpp) | 1087 | not-in-compile-commands |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11StageRenderer.h](../../src/render/backends/d3d11/D3D11StageRenderer.h) | 134 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11StageResources.h](../../src/render/backends/d3d11/D3D11StageResources.h) | 8 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11TextureCache.cpp](../../src/render/backends/d3d11/D3D11TextureCache.cpp) | 282 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11TextureCache.h](../../src/render/backends/d3d11/D3D11TextureCache.h) | 52 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiRenderer.cpp](../../src/render/backends/d3d11/D3D11UiRenderer.cpp) | 501 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiRenderer.h](../../src/render/backends/d3d11/D3D11UiRenderer.h) | 81 | header-not-translation-unit |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11TextureCache.cpp](../../src/render/backends/d3d11/D3D11TextureCache.cpp) | 313 | not-in-compile-commands |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11TextureCache.h](../../src/render/backends/d3d11/D3D11TextureCache.h) | 61 | header-not-translation-unit |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11UiRenderer.cpp](../../src/render/backends/d3d11/D3D11UiRenderer.cpp) | 503 | not-in-compile-commands |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11UiRenderer.h](../../src/render/backends/d3d11/D3D11UiRenderer.h) | 85 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/d3d11/D3D11UiTextureCache.cpp](../../src/render/backends/d3d11/D3D11UiTextureCache.cpp) | 153 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiTextureCache.h](../../src/render/backends/d3d11/D3D11UiTextureCache.h) | 38 | header-not-translation-unit |  | render/backends/d3d11 |
+| [src/render/backends/d3d11/D3D11UiTextureCache.h](../../src/render/backends/d3d11/D3D11UiTextureCache.h) | 39 | header-not-translation-unit |  | render/backends/d3d11 |
 | [src/render/backends/opengl/OpenGLActorResources.h](../../src/render/backends/opengl/OpenGLActorResources.h) | 17 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLFilterEffect.cpp](../../src/render/backends/opengl/OpenGLFilterEffect.cpp) | 293 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLFilterEffect.h](../../src/render/backends/opengl/OpenGLFilterEffect.h) | 51 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLFilterEffect.cpp](../../src/render/backends/opengl/OpenGLFilterEffect.cpp) | 329 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLFilterEffect.h](../../src/render/backends/opengl/OpenGLFilterEffect.h) | 60 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLFunctions.cpp](../../src/render/backends/opengl/OpenGLFunctions.cpp) | 590 | active | PristonEngine | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp](../../src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp) | 126 | active | PristonEngine | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLGpuFrameProfiler.h](../../src/render/backends/opengl/OpenGLGpuFrameProfiler.h) | 46 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLHeaders.h](../../src/render/backends/opengl/OpenGLHeaders.h) | 346 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLMesh.cpp](../../src/render/backends/opengl/OpenGLMesh.cpp) | 225 | active | PristonEngine | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLMesh.h](../../src/render/backends/opengl/OpenGLMesh.h) | 61 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp) | 374 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h) | 63 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLRenderBackend.cpp](../../src/render/backends/opengl/OpenGLRenderBackend.cpp) | 256 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLRenderBackend.h](../../src/render/backends/opengl/OpenGLRenderBackend.h) | 50 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp) | 377 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h) | 67 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLRenderBackend.cpp](../../src/render/backends/opengl/OpenGLRenderBackend.cpp) | 336 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLRenderBackend.h](../../src/render/backends/opengl/OpenGLRenderBackend.h) | 58 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLResourceBackend.cpp](../../src/render/backends/opengl/OpenGLResourceBackend.cpp) | 40 | active | PristonEngine | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLResourceBackend.h](../../src/render/backends/opengl/OpenGLResourceBackend.h) | 28 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLShadowMap.cpp](../../src/render/backends/opengl/OpenGLShadowMap.cpp) | 162 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLShadowMap.cpp](../../src/render/backends/opengl/OpenGLShadowMap.cpp) | 173 | active | PristonEngine | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLShadowMap.h](../../src/render/backends/opengl/OpenGLShadowMap.h) | 53 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLSkinnedGeometry.h](../../src/render/backends/opengl/OpenGLSkinnedGeometry.h) | 23 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLStageRenderer.cpp](../../src/render/backends/opengl/OpenGLStageRenderer.cpp) | 949 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLStageRenderer.h](../../src/render/backends/opengl/OpenGLStageRenderer.h) | 126 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLStageRenderer.cpp](../../src/render/backends/opengl/OpenGLStageRenderer.cpp) | 1025 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLStageRenderer.h](../../src/render/backends/opengl/OpenGLStageRenderer.h) | 129 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLStageResources.h](../../src/render/backends/opengl/OpenGLStageResources.h) | 8 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLTextureCache.cpp](../../src/render/backends/opengl/OpenGLTextureCache.cpp) | 185 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLTextureCache.h](../../src/render/backends/opengl/OpenGLTextureCache.h) | 46 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiRenderer.cpp](../../src/render/backends/opengl/OpenGLUiRenderer.cpp) | 434 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiRenderer.h](../../src/render/backends/opengl/OpenGLUiRenderer.h) | 70 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLTextureCache.cpp](../../src/render/backends/opengl/OpenGLTextureCache.cpp) | 217 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLTextureCache.h](../../src/render/backends/opengl/OpenGLTextureCache.h) | 55 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLUiRenderer.cpp](../../src/render/backends/opengl/OpenGLUiRenderer.cpp) | 436 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLUiRenderer.h](../../src/render/backends/opengl/OpenGLUiRenderer.h) | 74 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/backends/opengl/OpenGLUiTextureCache.cpp](../../src/render/backends/opengl/OpenGLUiTextureCache.cpp) | 86 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiTextureCache.h](../../src/render/backends/opengl/OpenGLUiTextureCache.h) | 38 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLVertexArray.cpp](../../src/render/backends/opengl/OpenGLVertexArray.cpp) | 88 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLVertexArray.h](../../src/render/backends/opengl/OpenGLVertexArray.h) | 28 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/bridge/GameRenderDevice.cpp](../../src/render/bridge/GameRenderDevice.cpp) | 2514 | active | PristonEngine | render/bridge |
-| [src/render/bridge/GameRenderDevice.h](../../src/render/bridge/GameRenderDevice.h) | 192 | header-not-translation-unit |  | render/bridge |
-| [src/render/bridge/RenderTypes.h](../../src/render/bridge/RenderTypes.h) | 74 | header-not-translation-unit |  | render/bridge |
-| [src/render/materials/MaterialDescriptor.h](../../src/render/materials/MaterialDescriptor.h) | 61 | header-not-translation-unit |  | render/materials |
-| [src/render/passes/DirectionalShadowPass.cpp](../../src/render/passes/DirectionalShadowPass.cpp) | 232 | active | PristonEngine | render/passes |
+| [src/render/backends/opengl/OpenGLUiTextureCache.h](../../src/render/backends/opengl/OpenGLUiTextureCache.h) | 39 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLVertexArray.cpp](../../src/render/backends/opengl/OpenGLVertexArray.cpp) | 106 | active | PristonEngine | render/backends/opengl |
+| [src/render/backends/opengl/OpenGLVertexArray.h](../../src/render/backends/opengl/OpenGLVertexArray.h) | 34 | header-not-translation-unit |  | render/backends/opengl |
+| [src/render/bridge/GameRenderDevice.cpp](../../src/render/bridge/GameRenderDevice.cpp) | 2383 | active | PristonEngine | render/bridge |
+| [src/render/bridge/GameRenderDevice.h](../../src/render/bridge/GameRenderDevice.h) | 228 | header-not-translation-unit |  | render/bridge |
+| [src/render/bridge/RenderTypes.h](../../src/render/bridge/RenderTypes.h) | 66 | header-not-translation-unit |  | render/bridge |
+| [src/render/materials/EffectMaterials.cpp](../../src/render/materials/EffectMaterials.cpp) | 716 | not-in-compile-commands |  | render/materials |
+| [src/render/materials/EffectMaterials.h](../../src/render/materials/EffectMaterials.h) | 291 | header-not-translation-unit |  | render/materials |
+| [src/render/materials/MaterialDescriptor.h](../../src/render/materials/MaterialDescriptor.h) | 125 | header-not-translation-unit |  | render/materials |
+| [src/render/passes/DirectionalShadowPass.cpp](../../src/render/passes/DirectionalShadowPass.cpp) | 245 | active | PristonEngine | render/passes |
 | [src/render/passes/FilterEffectSettings.h](../../src/render/passes/FilterEffectSettings.h) | 27 | header-not-translation-unit |  | render/passes |
 | [src/render/passes/LightingQuality.h](../../src/render/passes/LightingQuality.h) | 14 | header-not-translation-unit |  | render/passes |
-| [src/render/passes/PointShadowPass.cpp](../../src/render/passes/PointShadowPass.cpp) | 108 | not-in-compile-commands |  | render/passes |
-| [src/render/passes/PresentationPass.cpp](../../src/render/passes/PresentationPass.cpp) | 221 | active | PristonEngine | render/passes |
-| [src/render/passes/SceneReplayPass.cpp](../../src/render/passes/SceneReplayPass.cpp) | 102 | active | PristonEngine | render/passes |
+| [src/render/passes/PointShadowPass.cpp](../../src/render/passes/PointShadowPass.cpp) | 146 | not-in-compile-commands |  | render/passes |
+| [src/render/passes/PresentationPass.cpp](../../src/render/passes/PresentationPass.cpp) | 219 | active | PristonEngine | render/passes |
+| [src/render/passes/SceneReplayPass.cpp](../../src/render/passes/SceneReplayPass.cpp) | 115 | active | PristonEngine | render/passes |
 | [src/render/passes/ShadowMaterialPolicy.h](../../src/render/passes/ShadowMaterialPolicy.h) | 46 | header-not-translation-unit |  | render/passes |
-| [src/render/passes/WorldPass.cpp](../../src/render/passes/WorldPass.cpp) | 123 | active | PristonEngine | render/passes |
+| [src/render/passes/WorldPass.cpp](../../src/render/passes/WorldPass.cpp) | 124 | active | PristonEngine | render/passes |
 | [src/render/profiling/CpuDurationScope.h](../../src/render/profiling/CpuDurationScope.h) | 24 | header-not-translation-unit |  | render/profiling |
-| [src/render/profiling/FrameMetrics.cpp](../../src/render/profiling/FrameMetrics.cpp) | 272 | active | PristonEngine, PristonFrameMetricsTests | render/profiling |
-| [src/render/profiling/FrameMetrics.h](../../src/render/profiling/FrameMetrics.h) | 62 | header-not-translation-unit |  | render/profiling |
+| [src/render/profiling/FrameMetrics.cpp](../../src/render/profiling/FrameMetrics.cpp) | 282 | active | PristonEngine, PristonFrameMetricsTests | render/profiling |
+| [src/render/profiling/FrameMetrics.h](../../src/render/profiling/FrameMetrics.h) | 68 | header-not-translation-unit |  | render/profiling |
 | [src/render/profiling/GameFrameTiming.h](../../src/render/profiling/GameFrameTiming.h) | 44 | header-not-translation-unit |  | render/profiling |
-| [src/render/profiling/GpuFrameProfiler.h](../../src/render/profiling/GpuFrameProfiler.h) | 48 | header-not-translation-unit |  | render/profiling |
-| [src/render/profiling/RenderDiagnostics.h](../../src/render/profiling/RenderDiagnostics.h) | 67 | header-not-translation-unit |  | render/profiling |
-| [src/render/profiling/RenderFrameMetrics.h](../../src/render/profiling/RenderFrameMetrics.h) | 176 | header-not-translation-unit |  | render/profiling |
+| [src/render/profiling/GpuFrameProfiler.h](../../src/render/profiling/GpuFrameProfiler.h) | 49 | header-not-translation-unit |  | render/profiling |
+| [src/render/profiling/RenderDiagnostics.h](../../src/render/profiling/RenderDiagnostics.h) | 68 | header-not-translation-unit |  | render/profiling |
+| [src/render/profiling/RenderFrameMetrics.h](../../src/render/profiling/RenderFrameMetrics.h) | 184 | header-not-translation-unit |  | render/profiling |
 | [src/render/resources/BufferBounds.h](../../src/render/resources/BufferBounds.h) | 36 | header-not-translation-unit |  | render/resources |
-| [src/render/resources/CaptureImage.cpp](../../src/render/resources/CaptureImage.cpp) | 176 | active | PristonEngine | render/resources |
+| [src/render/resources/CaptureImage.cpp](../../src/render/resources/CaptureImage.cpp) | 203 | active | PristonEngine | render/resources |
 | [src/render/resources/CaptureImage.h](../../src/render/resources/CaptureImage.h) | 23 | header-not-translation-unit |  | render/resources |
 | [src/render/resources/ConstantBufferCache.h](../../src/render/resources/ConstantBufferCache.h) | 36 | header-not-translation-unit |  | render/resources |
+| [src/render/scene/AssetMesh.cpp](../../src/render/scene/AssetMesh.cpp) | 478 | not-in-compile-commands |  | render/scene |
 | [src/render/scene/ClipVolume.cpp](../../src/render/scene/ClipVolume.cpp) | 50 | active | PristonEngine | render/scene |
 | [src/render/scene/ClipVolume.h](../../src/render/scene/ClipVolume.h) | 25 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/DepthVisibility.h](../../src/render/scene/DepthVisibility.h) | 56 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/PointShadow.h](../../src/render/scene/PointShadow.h) | 71 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/ProjectedPrimitive.h](../../src/render/scene/ProjectedPrimitive.h) | 99 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/RenderMath.cpp](../../src/render/scene/RenderMath.cpp) | 251 | active | PristonEngine | render/scene |
-| [src/render/scene/RenderMath.h](../../src/render/scene/RenderMath.h) | 59 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/RenderMesh.cpp](../../src/render/scene/RenderMesh.cpp) | 1238 | active | PristonEngine | render/scene |
-| [src/render/scene/RenderMesh.h](../../src/render/scene/RenderMesh.h) | 318 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/RenderSystem.cpp](../../src/render/scene/RenderSystem.cpp) | 308 | active | PristonEngine | render/scene |
-| [src/render/scene/RenderSystem.h](../../src/render/scene/RenderSystem.h) | 289 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/PointShadow.h](../../src/render/scene/PointShadow.h) | 85 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/ProjectedGeometry.cpp](../../src/render/scene/ProjectedGeometry.cpp) | 4194 | not-in-compile-commands |  | render/scene |
+| [src/render/scene/ProjectedGeometry.h](../../src/render/scene/ProjectedGeometry.h) | 538 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/ProjectedPrimitive.h](../../src/render/scene/ProjectedPrimitive.h) | 43 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/RenderMath.cpp](../../src/render/scene/RenderMath.cpp) | 375 | active | PristonEngine | render/scene |
+| [src/render/scene/RenderMath.h](../../src/render/scene/RenderMath.h) | 93 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/RenderMesh.cpp](../../src/render/scene/RenderMesh.cpp) | 465 | active | PristonEngine | render/scene |
+| [src/render/scene/RenderMesh.h](../../src/render/scene/RenderMesh.h) | 350 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/RenderSystem.cpp](../../src/render/scene/RenderSystem.cpp) | 334 | active | PristonEngine | render/scene |
+| [src/render/scene/RenderSystem.h](../../src/render/scene/RenderSystem.h) | 303 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/SceneCommands.cpp](../../src/render/scene/SceneCommands.cpp) | 61 | active | PristonEngine | render/scene |
 | [src/render/scene/SceneCommands.h](../../src/render/scene/SceneCommands.h) | 79 | header-not-translation-unit |  | render/scene |
 | [src/render/scene/ShadowBatchState.cpp](../../src/render/scene/ShadowBatchState.cpp) | 33 | active | PristonEngine | render/scene |
 | [src/render/scene/ShadowBatchState.h](../../src/render/scene/ShadowBatchState.h) | 23 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/ShadowFrameResources.cpp](../../src/render/scene/ShadowFrameResources.cpp) | 90 | active | PristonEngine | render/scene |
-| [src/render/scene/ShadowFrameResources.h](../../src/render/scene/ShadowFrameResources.h) | 43 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/SkinnedBounds.cpp](../../src/render/scene/SkinnedBounds.cpp) | 109 | active | PristonEngine | render/scene |
-| [src/render/scene/SkinnedBounds.h](../../src/render/scene/SkinnedBounds.h) | 33 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/WorldBatchState.cpp](../../src/render/scene/WorldBatchState.cpp) | 26 | active | PristonEngine | render/scene |
-| [src/render/scene/WorldBatchState.h](../../src/render/scene/WorldBatchState.h) | 20 | header-not-translation-unit |  | render/scene |
-| [src/render/scene/WorldFrameResources.cpp](../../src/render/scene/WorldFrameResources.cpp) | 110 | active | PristonEngine | render/scene |
-| [src/render/scene/WorldFrameResources.h](../../src/render/scene/WorldFrameResources.h) | 54 | header-not-translation-unit |  | render/scene |
-| [src/render/shaders/glsl/opengl_actor_interface.glsl](../../src/render/shaders/glsl/opengl_actor_interface.glsl) | 14 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/scene/ShadowFrameResources.cpp](../../src/render/scene/ShadowFrameResources.cpp) | 92 | active | PristonEngine | render/scene |
+| [src/render/scene/ShadowFrameResources.h](../../src/render/scene/ShadowFrameResources.h) | 45 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/SkinnedBounds.cpp](../../src/render/scene/SkinnedBounds.cpp) | 135 | active | PristonEngine | render/scene |
+| [src/render/scene/SkinnedBounds.h](../../src/render/scene/SkinnedBounds.h) | 35 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/WorldBatchState.cpp](../../src/render/scene/WorldBatchState.cpp) | 27 | active | PristonEngine | render/scene |
+| [src/render/scene/WorldBatchState.h](../../src/render/scene/WorldBatchState.h) | 21 | header-not-translation-unit |  | render/scene |
+| [src/render/scene/WorldFrameResources.cpp](../../src/render/scene/WorldFrameResources.cpp) | 136 | active | PristonEngine | render/scene |
+| [src/render/scene/WorldFrameResources.h](../../src/render/scene/WorldFrameResources.h) | 57 | header-not-translation-unit |  | render/scene |
+| [src/render/shaders/glsl/opengl_actor_interface.glsl](../../src/render/shaders/glsl/opengl_actor_interface.glsl) | 71 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_filter_fragment.glsl](../../src/render/shaders/glsl/opengl_filter_fragment.glsl) | 40 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_filter_vertex.glsl](../../src/render/shaders/glsl/opengl_filter_vertex.glsl) | 8 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_point_shadow.glsl](../../src/render/shaders/glsl/opengl_point_shadow.glsl) | 81 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_projected_fragment.glsl](../../src/render/shaders/glsl/opengl_projected_fragment.glsl) | 81 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_material.glsl](../../src/render/shaders/glsl/opengl_material.glsl) | 16 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_pbr.glsl](../../src/render/shaders/glsl/opengl_pbr.glsl) | 107 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_point_shadow.glsl](../../src/render/shaders/glsl/opengl_point_shadow.glsl) | 85 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_projected_fragment.glsl](../../src/render/shaders/glsl/opengl_projected_fragment.glsl) | 29 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_projected_vertex.glsl](../../src/render/shaders/glsl/opengl_projected_vertex.glsl) | 33 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_shadow_fragment.glsl](../../src/render/shaders/glsl/opengl_shadow_fragment.glsl) | 8 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_shadow_receiver.glsl](../../src/render/shaders/glsl/opengl_shadow_receiver.glsl) | 154 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_shadow_skinned_vertex.glsl](../../src/render/shaders/glsl/opengl_shadow_skinned_vertex.glsl) | 13 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_shadow_vertex.glsl](../../src/render/shaders/glsl/opengl_shadow_vertex.glsl) | 10 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_stage_constants.glsl](../../src/render/shaders/glsl/opengl_stage_constants.glsl) | 44 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_stage_fragment.glsl](../../src/render/shaders/glsl/opengl_stage_fragment.glsl) | 69 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_shadow_fragment.glsl](../../src/render/shaders/glsl/opengl_shadow_fragment.glsl) | 21 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_shadow_receiver.glsl](../../src/render/shaders/glsl/opengl_shadow_receiver.glsl) | 158 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_shadow_skinned_vertex.glsl](../../src/render/shaders/glsl/opengl_shadow_skinned_vertex.glsl) | 20 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_shadow_vertex.glsl](../../src/render/shaders/glsl/opengl_shadow_vertex.glsl) | 16 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_stage_constants.glsl](../../src/render/shaders/glsl/opengl_stage_constants.glsl) | 70 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_stage_fragment.glsl](../../src/render/shaders/glsl/opengl_stage_fragment.glsl) | 77 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_stage_fragment_interface.glsl](../../src/render/shaders/glsl/opengl_stage_fragment_interface.glsl) | 17 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_stage_skinned_vertex.glsl](../../src/render/shaders/glsl/opengl_stage_skinned_vertex.glsl) | 98 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_stage_skinned_vertex.glsl](../../src/render/shaders/glsl/opengl_stage_skinned_vertex.glsl) | 86 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_stage_version.glsl](../../src/render/shaders/glsl/opengl_stage_version.glsl) | 5 | shader-not-translation-unit |  | render/shaders/glsl |
-| [src/render/shaders/glsl/opengl_stage_vertex.glsl](../../src/render/shaders/glsl/opengl_stage_vertex.glsl) | 69 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/glsl/opengl_stage_vertex.glsl](../../src/render/shaders/glsl/opengl_stage_vertex.glsl) | 77 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_ui_fragment.glsl](../../src/render/shaders/glsl/opengl_ui_fragment.glsl) | 20 | shader-not-translation-unit |  | render/shaders/glsl |
 | [src/render/shaders/glsl/opengl_ui_vertex.glsl](../../src/render/shaders/glsl/opengl_ui_vertex.glsl) | 25 | shader-not-translation-unit |  | render/shaders/glsl |
+| [src/render/shaders/hlsl/d3d11_actor_interface.hlsl](../../src/render/shaders/hlsl/d3d11_actor_interface.hlsl) | 69 | shader-not-translation-unit |  | render/shaders/hlsl |
 | [src/render/shaders/hlsl/d3d11_filter.hlsl](../../src/render/shaders/hlsl/d3d11_filter.hlsl) | 43 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_point_shadow.hlsl](../../src/render/shaders/hlsl/d3d11_point_shadow.hlsl) | 83 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_projected.hlsl](../../src/render/shaders/hlsl/d3d11_projected.hlsl) | 148 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_shadow.hlsl](../../src/render/shaders/hlsl/d3d11_shadow.hlsl) | 44 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl](../../src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl) | 149 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_stage.hlsl](../../src/render/shaders/hlsl/d3d11_stage.hlsl) | 70 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_stage_constants.hlsl](../../src/render/shaders/hlsl/d3d11_stage_constants.hlsl) | 41 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_stage_fragment.hlsl](../../src/render/shaders/hlsl/d3d11_stage_fragment.hlsl) | 62 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shaders/hlsl/d3d11_stage_skinned.hlsl](../../src/render/shaders/hlsl/d3d11_stage_skinned.hlsl) | 101 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_material.hlsl](../../src/render/shaders/hlsl/d3d11_material.hlsl) | 16 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_pbr.hlsl](../../src/render/shaders/hlsl/d3d11_pbr.hlsl) | 105 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_point_shadow.hlsl](../../src/render/shaders/hlsl/d3d11_point_shadow.hlsl) | 88 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_projected.hlsl](../../src/render/shaders/hlsl/d3d11_projected.hlsl) | 99 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_shadow.hlsl](../../src/render/shaders/hlsl/d3d11_shadow.hlsl) | 62 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl](../../src/render/shaders/hlsl/d3d11_shadow_receiver.hlsl) | 154 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_stage.hlsl](../../src/render/shaders/hlsl/d3d11_stage.hlsl) | 79 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_stage_constants.hlsl](../../src/render/shaders/hlsl/d3d11_stage_constants.hlsl) | 67 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_stage_fragment.hlsl](../../src/render/shaders/hlsl/d3d11_stage_fragment.hlsl) | 65 | shader-not-translation-unit |  | render/shaders/hlsl |
+| [src/render/shaders/hlsl/d3d11_stage_skinned.hlsl](../../src/render/shaders/hlsl/d3d11_stage_skinned.hlsl) | 72 | shader-not-translation-unit |  | render/shaders/hlsl |
 | [src/render/shaders/hlsl/d3d11_ui.hlsl](../../src/render/shaders/hlsl/d3d11_ui.hlsl) | 1 | shader-not-translation-unit |  | render/shaders/hlsl |
 | [src/render/shaders/hlsl/d3d11_world_interface.hlsl](../../src/render/shaders/hlsl/d3d11_world_interface.hlsl) | 24 | shader-not-translation-unit |  | render/shaders/hlsl |
-| [src/render/shared/ActorResources.h](../../src/render/shared/ActorResources.h) | 426 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/BatchTextures.h](../../src/render/shared/BatchTextures.h) | 77 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/ActorResources.h](../../src/render/shared/ActorResources.h) | 222 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/BatchTextures.h](../../src/render/shared/BatchTextures.h) | 103 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/EnvironmentLighting.h](../../src/render/shared/EnvironmentLighting.h) | 19 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/GpuQueryFrameState.h](../../src/render/shared/GpuQueryFrameState.h) | 50 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/ImageMapping.h](../../src/render/shared/ImageMapping.h) | 38 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/MeshMetadata.h](../../src/render/shared/MeshMetadata.h) | 53 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/PointShadowCache.h](../../src/render/shared/PointShadowCache.h) | 112 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 30 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/ShadowBatchTraversal.h](../../src/render/shared/ShadowBatchTraversal.h) | 89 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/StageResources.h](../../src/render/shared/StageResources.h) | 77 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/TexturePixels.cpp](../../src/render/shared/TexturePixels.cpp) | 199 | active | PristonEngine | render/shared |
-| [src/render/shared/TexturePixels.h](../../src/render/shared/TexturePixels.h) | 54 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/PointShadowCache.h](../../src/render/shared/PointShadowCache.h) | 130 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/ShadowBatchTraversal.h](../../src/render/shared/ShadowBatchTraversal.h) | 119 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/StageResources.h](../../src/render/shared/StageResources.h) | 81 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/StreamDrawStatistics.h](../../src/render/shared/StreamDrawStatistics.h) | 24 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/TexturePixels.cpp](../../src/render/shared/TexturePixels.cpp) | 276 | active | PristonEngine | render/shared |
+| [src/render/shared/TexturePixels.h](../../src/render/shared/TexturePixels.h) | 92 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/TextureResidency.h](../../src/render/shared/TextureResidency.h) | 85 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/UiTextureStore.h](../../src/render/shared/UiTextureStore.h) | 61 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/VisibilityQueries.h](../../src/render/shared/VisibilityQueries.h) | 54 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/UiTextureStore.h](../../src/render/shared/UiTextureStore.h) | 70 | header-not-translation-unit |  | render/shared |
+| [src/render/shared/VisibilityQueries.h](../../src/render/shared/VisibilityQueries.h) | 65 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/WorldBatchOrder.h](../../src/render/shared/WorldBatchOrder.h) | 44 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/WorldMaterialStages.h](../../src/render/shared/WorldMaterialStages.h) | 46 | header-not-translation-unit |  | render/shared |
-| [src/serialization/LegacyRecordData.cpp](../../src/serialization/LegacyRecordData.cpp) | 251 | active | PristonClient, PristonCompanionSkillTests, PristonLegacyRecordBoundaryTests, PristonServer | legacy/unassigned-review |
+| [src/render/shared/WorldMaterialStages.h](../../src/render/shared/WorldMaterialStages.h) | 101 | header-not-translation-unit |  | render/shared |
+| [src/serialization/LegacyRecordData.cpp](../../src/serialization/LegacyRecordData.cpp) | 264 | active | PristonClient, PristonCompanionSkillTests, PristonLegacyRecordBoundaryTests, PristonServer | legacy/unassigned-review |
 | [src/serialization/LegacyRecordData.h](../../src/serialization/LegacyRecordData.h) | 24 | header-not-translation-unit |  | legacy/unassigned-review |
 | [src/serialization/ZeroRunCodec.cpp](../../src/serialization/ZeroRunCodec.cpp) | 113 | active | PristonClient, PristonCompanionSkillTests, PristonServer | legacy/unassigned-review |
 | [src/serialization/ZeroRunCodec.h](../../src/serialization/ZeroRunCodec.h) | 9 | header-not-translation-unit |  | legacy/unassigned-review |
-| [src/smLib3d/LegacyBinaryReader.h](../../src/smLib3d/LegacyBinaryReader.h) | 108 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/LegacyLoadContext.cpp](../../src/smLib3d/LegacyLoadContext.cpp) | 24 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/LegacyLoadContext.h](../../src/smLib3d/LegacyLoadContext.h) | 29 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/ModelIndex.cpp](../../src/smLib3d/ModelIndex.cpp) | 239 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/ModelIndex.h](../../src/smLib3d/ModelIndex.h) | 14 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smFileFormat.h](../../src/smLib3d/smFileFormat.h) | 209 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smGeosub.h](../../src/smLib3d/smGeosub.h) | 23 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smJpeg.cpp](../../src/smLib3d/smJpeg.cpp) | 1417 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smJpeg.h](../../src/smLib3d/smJpeg.h) | 144 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smMap3d.cpp](../../src/smLib3d/smMap3d.cpp) | 443 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smMap3d.h](../../src/smLib3d/smMap3d.h) | 43 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smObj3d.cpp](../../src/smLib3d/smObj3d.cpp) | 2769 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smObj3d.h](../../src/smLib3d/smObj3d.h) | 365 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smRead3d.cpp](../../src/smLib3d/smRead3d.cpp) | 3420 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smRead3d.h](../../src/smLib3d/smRead3d.h) | 84 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smRend3d.cpp](../../src/smLib3d/smRend3d.cpp) | 4687 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smSin.cpp](../../src/smLib3d/smSin.cpp) | 66 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smSin.h](../../src/smLib3d/smSin.h) | 47 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smStage3d.cpp](../../src/smLib3d/smStage3d.cpp) | 2278 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smStage3d.h](../../src/smLib3d/smStage3d.h) | 208 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smStgObj.cpp](../../src/smLib3d/smStgObj.cpp) | 287 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smStgObj.h](../../src/smLib3d/smStgObj.h) | 56 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smTexture.cpp](../../src/smLib3d/smTexture.cpp) | 1558 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smTexture.h](../../src/smLib3d/smTexture.h) | 238 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smType.h](../../src/smLib3d/smType.h) | 703 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smd3d.h](../../src/smLib3d/smd3d.h) | 30 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smgeosub.cpp](../../src/smLib3d/smgeosub.cpp) | 614 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smmatrix.cpp](../../src/smLib3d/smmatrix.cpp) | 1129 | active | PristonEngine | legacy/assets-render-review |
-| [src/smLib3d/smmatrix.h](../../src/smLib3d/smmatrix.h) | 99 | header-not-translation-unit |  | legacy/assets-render-review |
-| [src/smLib3d/smrend3d.h](../../src/smLib3d/smrend3d.h) | 341 | header-not-translation-unit |  | legacy/assets-render-review |
+| [src/smLib3d/include/smLib3d/Asset.h](../../src/smLib3d/include/smLib3d/Asset.h) | 363 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/include/smLib3d/Library.h](../../src/smLib3d/include/smLib3d/Library.h) | 166 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/include/smLib3d/Math.h](../../src/smLib3d/include/smLib3d/Math.h) | 87 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/src/Animation.cpp](../../src/smLib3d/src/Animation.cpp) | 306 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/Asset.cpp](../../src/smLib3d/src/Asset.cpp) | 333 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/AtomicFilePosix.cpp](../../src/smLib3d/src/AtomicFilePosix.cpp) | 78 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/AtomicFileWindows.cpp](../../src/smLib3d/src/AtomicFileWindows.cpp) | 60 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/Binary.cpp](../../src/smLib3d/src/Binary.cpp) | 393 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/FileIO.cpp](../../src/smLib3d/src/FileIO.cpp) | 28 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/FileIO.h](../../src/smLib3d/src/FileIO.h) | 9 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/src/GltfBackend.cpp](../../src/smLib3d/src/GltfBackend.cpp) | 3 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/ImageCodec.cpp](../../src/smLib3d/src/ImageCodec.cpp) | 303 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/ImageCodecBackend.cpp](../../src/smLib3d/src/ImageCodecBackend.cpp) | 50 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/ImageCodecBackend.h](../../src/smLib3d/src/ImageCodecBackend.h) | 14 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/src/ImportAse.cpp](../../src/smLib3d/src/ImportAse.cpp) | 1588 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/ImportGlb.cpp](../../src/smLib3d/src/ImportGlb.cpp) | 626 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/ImportSupport.h](../../src/smLib3d/src/ImportSupport.h) | 254 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/src/ImportVersion1.cpp](../../src/smLib3d/src/ImportVersion1.cpp) | 815 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/Library.cpp](../../src/smLib3d/src/Library.cpp) | 438 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/Math.cpp](../../src/smLib3d/src/Math.cpp) | 275 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/Pose.cpp](../../src/smLib3d/src/Pose.cpp) | 445 | not-in-compile-commands |  | assets/native-models |
+| [src/smLib3d/src/Schema.h](../../src/smLib3d/src/Schema.h) | 170 | header-not-translation-unit |  | assets/native-models |
+| [src/smLib3d/third_party/cgltf/cgltf.h](../../src/smLib3d/third_party/cgltf/cgltf.h) | 7175 | header-not-translation-unit |  | assets/vendor-codecs |
+| [src/smLib3d/third_party/stb/stb_image.h](../../src/smLib3d/third_party/stb/stb_image.h) | 7988 | header-not-translation-unit |  | assets/vendor-codecs |
+| [src/smLib3d/third_party/stb/stb_image_write.h](../../src/smLib3d/third_party/stb/stb_image_write.h) | 1724 | header-not-translation-unit |  | assets/vendor-codecs |
+| [src/smLib3d/tools/Convert.cpp](../../src/smLib3d/tools/Convert.cpp) | 96 | not-in-compile-commands |  | assets/native-models |

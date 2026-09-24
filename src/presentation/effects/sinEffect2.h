@@ -1,3 +1,9 @@
+#include <memory>
+#include <optional>
+#include <smLib3d/Library.h>
+struct HoEffectResMesh;
+namespace Priston::Render { class ActorFrameMesh; }
+
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinEffect2.h	
 *	하는일 :  이펙트 관련 작업 (각각의 이펙트 )
@@ -44,8 +50,10 @@ public:
 	//////// Draw 관련 
 	int			Flag;				//플랙 
 	smFACE2D	sinFace;			//페이스 
-	smPAT3D     *sinPatMesh;		//패턴 
-	smOBJ3D		*sinObj;			//오브젝트 
+    std::shared_ptr<const HoEffectResMesh> Mesh;
+    std::optional<smLib3d::Pose> MeshPose;
+    std::shared_ptr<const Priston::Render::ActorFrameMesh> Quad;
+    void SetMesh(std::shared_ptr<const HoEffectResMesh> mesh);
 	int			ObjMat;				//오브젝트 메트리얼
 
 	//////// 애니메이션 

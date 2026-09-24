@@ -1,8 +1,22 @@
 #include "game/actors/AnimationItems.h"
+#include "render/scene/RenderMath.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -32,132 +46,162 @@
 
 #include "game/actors/ActorInternalState.h"
 
-int AnimObjectTree( smOBJ3D *tObj , int frame , int ax, int ay, int az )
+
+namespace
 {
-	smOBJ3D *ObjList[32];
-	smOBJ3D *obj;
-	int ObjCnt;
-	int cnt;
-
-	ObjCnt = 0;
-	obj = tObj;
-
-	while(1) {
-		ObjList[ ObjCnt++ ] = obj;
-		if ( !obj->pParent ) break;
-		obj = obj->pParent;
-	}
-
-	for( cnt=ObjCnt-1 ; cnt>=0; cnt-- ) {
-		ObjList[ cnt ]->TmAnimation( frame , ax , ay , az );
-	}
-
-	return TRUE;
+std::vector<smLib3d::Index> TalkNodeMapping(const smLib3d::Model &target, const smLib3d::Model &talk)
+{
+    std::vector<smLib3d::Index> result;
+    result.reserve(talk.Data().nodes.size());
+    for (const auto &node : talk.Data().nodes) result.push_back(target.FindNode(node.name));
+    return result;
 }
 
-int smCHAR::SetDinaPattern( smDPAT	*lpDPat )
+void EvaluateCharacterPose(smLib3d::Pose &pose, int ticks, const smLib3d::Matrix &root,
+    std::optional<double> rotationEnd = {})
 {
-
-	//######################################################################################
-	//작 성 자 : 오 영 석
-	TalkPattern = NULL;	
-	TalkFrame = TalkSoundSum = 0;
-	lpTalkModelParent = NULL;
-	lpTalkMotionInfo = NULL;
-
-	if( smConfig.DebugMode )
-	{
-		Debug_TalkZoomMode = 0;
-		Debug_TalkRepeatMode = 0;
-		Debug_TalkRepeatModeType = -1;
-	}
-	//######################################################################################
-
-	lpDinaPattern = lpDPat;
-	smMotionInfo = lpDinaPattern->lpModelInfo;
-	SetPattern( lpDPat->Pat );
-
-	SetMotionFromCode( CHRMOTION_STATE_STAND );	
-
-	return TRUE;
+    pose.SetRootTransform(root);
+    pose.Evaluate(pose.Source().Data().animations.empty() ? smLib3d::NoIndex : 0,
+        std::max(ticks, 0) / 4800.0, false, rotationEnd);
+}
 }
 
-int smCHAR::SetDinaPattern2( smDPAT	*lpDPat )
+void smCHAR::SetModels(std::shared_ptr<const Priston::Assets::CharacterModel> body,
+    std::shared_ptr<const Priston::Assets::CharacterModel> head, ModelLoadMode mode)
 {
-	lpDinaPattern2 = lpDPat;
-
-	if ( lpDinaPattern2 ) {
-		smMotionInfo2 = lpDinaPattern2->lpModelInfo;
-		SetPattern2( lpDPat->Pat );
-
-		if ( Pattern->TmParent==Pattern2->TmParent ) {
-			AnimDispMode = 0;				//같이 출력
-			PatDispMode =DISP_MODE_PATMAIN|DISP_MODE_PATSUB;
-		}
-		else {
-			AnimDispMode = 1;				//하나씩 출력
-			PatDispMode =DISP_MODE_PATMAIN;
-		}
-	}
-	else {
-		AnimDispMode = 0;				//같이 출력
-		PatDispMode =DISP_MODE_PATMAIN;
-		SetPattern2( 0 );
-	}
-
-	//######################################################################################
-	//작 성 자 : 오 영 석
-	if( lpDinaPattern->lpTalkLink )
-	{
+    if (!body || !body->model) throw smLib3d::Error("Character requires a body model");
+    // Construct all mutable state before publishing either half of the actor.
+    std::optional<smLib3d::Pose> bodyPose(std::in_place, body->model), headPose, talkPose;
+    if (head) headPose.emplace(head->model);
+    const auto talk = body->talk ? body->talk : head ? head->talk : nullptr;
+    std::vector<smLib3d::Index> bodyTalk, headTalk;
+    if (talk)
+    {
+        talkPose.emplace(talk);
+        bodyTalk = TalkNodeMapping(*body->model, *talk);
+        if (head) headTalk = TalkNodeMapping(*head->model, *talk);
+    }
+    SocketPose.reset();
+    SocketFrame = -1;
+    BodyModel = std::move(body);
+    BodyPose = std::move(bodyPose);
+    smMotionInfo = &BodyModel->metadata;
+    MotionInfo = nullptr;
+    TalkFrame = TalkSoundSum = 0;
+    lpTalkMotionInfo = nullptr;
+    lpTalkModelParent = nullptr;
+    TalkPose.reset();
+    BindModelSockets();
+    // The original body bind selected STAND before binding the new head.
+    // The queued replacement selected it again; fresh loads selected index 0.
+    // Keep both the random draws and the old head fallback until this finishes.
+    SetMotionFromCode(CHRMOTION_STATE_STAND);
+    if (mode == ModelLoadMode::Initial)
+        ChangeMotion(0);
+    else
+        SetMotionFromCode(CHRMOTION_STATE_STAND);
+    // A fallback into a head being removed cannot remain a metadata pointer.
+    // Recover to the body rather than keep the original dangling reference.
+    if (!MotionInfo || (MotionSelectFrame && HeadModel != head))
+    {
+        MotionInfo = nullptr;
+        ChangeMotion(0);
+    }
+    HeadModel = std::move(head);
+    HeadPose = std::move(headPose); TalkPose = std::move(talkPose);
+    BodyTalkNodes = std::move(bodyTalk); HeadTalkNodes = std::move(headTalk);
+    smMotionInfo2 = HeadModel ? &HeadModel->metadata : nullptr;
+    lpTalkModelParent = smMotionInfo->szTalkLinkFile[0] ? smMotionInfo :
+        smMotionInfo2 && smMotionInfo2->szTalkLinkFile[0] ? smMotionInfo2 : nullptr;
+    AnimDispMode = HeadModel && BodyModel->skeletonKey != HeadModel->skeletonKey;
+    PatDispMode = DISP_MODE_PATMAIN;
+    if (HeadModel && !AnimDispMode) PatDispMode |= DISP_MODE_PATSUB;
+    if (TalkPose && lpTalkModelParent)
         PatDispMode |= DISP_MODE_PATTALK;
-		TalkPattern = lpDinaPattern->lpTalkLink->Pat;
-	}
-	else if( lpDinaPattern2 && lpDinaPattern2->lpTalkLink )
-	{
-		PatDispMode |= DISP_MODE_PATTALK;
-		TalkPattern = lpDinaPattern2->lpTalkLink->Pat;
-	}
+    else
+    {
+        TalkPose.reset();
+        lpTalkModelParent = nullptr;
+    }
+    if (smConfig.DebugMode)
+    {
+        Debug_TalkZoomMode = Debug_TalkRepeatMode = 0;
+        Debug_TalkRepeatModeType = -1;
+    }
+}
 
-	if( TalkPattern && (PatDispMode & DISP_MODE_PATTALK) )
-	{
-		if( smMotionInfo->szTalkLinkFile[0] )
-			lpTalkModelParent = smMotionInfo;
-		else if( smMotionInfo2 && smMotionInfo2->szTalkLinkFile[0] )
-			lpTalkModelParent = smMotionInfo2;
-		else
-		{
-			// 에러 처리. 작동되지 않게끔.
-			PatDispMode &= (~DISP_MODE_PATTALK);
-			TalkPattern = NULL;
-		}
-	}
-	//######################################################################################
+void smCHAR::EvaluateModels(const POINT3D &rotation)
+{
+    if (!BodyPose) return;
+    const POINT3D position{pX, pY, pZ};
+    const double scale = smCharInfo.wPlayClass[1] ? smCharInfo.wPlayClass[1] / double(fONE) : 1.0;
+    const auto root = Priston::Render::BuildModelTransform(position, rotation, scale);
+    const std::optional<double> rotationEnd = FrameInfo.EndFrame > 0 ?
+        std::optional<double>(FrameInfo.EndFrame / 4800.0) : std::nullopt;
+    EvaluateCharacterPose(*BodyPose, BodyModel->durationTicks > int(frame) ? frame : 80, root, rotationEnd);
+    if (HeadPose) EvaluateCharacterPose(*HeadPose,
+        HeadModel->durationTicks > int(frame) ? frame : 80, root, rotationEnd);
+    if (TalkPose && TalkFrame)
+    {
+        const auto &animations = TalkPose->Source().Data().animations;
+        const auto clip = BodyModel->talk ? BodyModel->talkClip : HeadModel->talkClip;
+        if (clip >= animations.size() || TalkFrame / 4800.0 >= animations[clip].duration)
+            TalkFrame = 0;
+        else if (lpTalkMotionInfo && lpTalkMotionInfo->State)
+        {
+            TalkPose->Evaluate(clip, TalkFrame / 4800.0, false);
+            BodyPose->ApplyOverlay(*TalkPose, BodyTalkNodes);
+            if (HeadPose) HeadPose->ApplyOverlay(*TalkPose, HeadTalkNodes);
+        }
+    }
+}
 
-	return TRUE;
+bool smCHAR::GetNodeTransform(smLib3d::Index node, int ticks, const POINT3D &rotation,
+    smLib3d::Matrix &world)
+{
+    if (!BodyModel || node >= BodyModel->model->Data().nodes.size()) return false;
+    const POINT3D position{pX, pY, pZ};
+    if (!SocketPose || SocketFrame != ticks ||
+        SocketPosition.x != pX || SocketPosition.y != pY || SocketPosition.z != pZ ||
+        SocketRotation.x != rotation.x || SocketRotation.y != rotation.y || SocketRotation.z != rotation.z)
+    {
+        if (!SocketPose) SocketPose.emplace(BodyModel->model);
+        EvaluateCharacterPose(*SocketPose, ticks,
+            Priston::Render::BuildModelTransform(position, rotation));
+        SocketFrame = ticks;
+        SocketPosition = position;
+        SocketRotation = rotation;
+    }
+    world = SocketPose->World()[node];
+    return true;
+}
+
+bool smCHAR::GetNodeTransform(smLib3d::Pose &pose, smLib3d::Index node, int ticks,
+    const POINT3D &rotation, smLib3d::Matrix &world) const
+{
+    if (node >= pose.Source().Data().nodes.size()) return false;
+    EvaluateCharacterPose(pose, ticks,
+        Priston::Render::BuildModelTransform(POINT3D{pX, pY, pZ}, rotation));
+    world = pose.World()[node];
+    return true;
+}
+
+bool smCHAR::GetNodeTransform(std::string_view name, int ticks, const POINT3D &rotation,
+    smLib3d::Matrix &world)
+{
+    return BodyModel && GetNodeTransform(BodyModel->model->FindNode(name), ticks, rotation, world);
 }
 
 int smCHAR::ChangeMotion( int Motion , int DpMode )
 {
-
-	if ( DpMode ) {
-		//다중 모델일 경우 움직임 선택
-		if ( MotionSelectFrame ) {
-			MotionInfo = &smMotionInfo2->MotionInfo[ Motion ];
-			PatDispMode = DISP_MODE_PATSUB;
-		}
-		else {
-			MotionInfo = &smMotionInfo->MotionInfo[ Motion ];
-			PatDispMode = DISP_MODE_PATMAIN;
-		}
-	}
-	else {
-		//기본 모델 움직임으로 설정
-		if ( AnimDispMode )
-			PatDispMode = DISP_MODE_PATMAIN;
-
-		MotionInfo = &smMotionInfo->MotionInfo[ Motion ];
-		MotionSelectFrame = 0;
-	}
+    const bool secondary = DpMode && MotionSelectFrame;
+    auto *metadata = secondary ? smMotionInfo2 : smMotionInfo;
+    if (!metadata || Motion < 0 || metadata->MotionCount > MOTION_INFO_MAX ||
+        static_cast<unsigned>(Motion) >= metadata->MotionCount) return FALSE;
+    if (DpMode || AnimDispMode)
+        PatDispMode = secondary ? DISP_MODE_PATSUB : DISP_MODE_PATMAIN;
+    if (!DpMode) MotionSelectFrame = 0;
+    MotionInfo = &metadata->MotionInfo[Motion];
 
 	frame = MotionInfo->StartFrame*160;
 	action	=	Motion;
@@ -183,7 +227,8 @@ int smCHAR::ChangeMotion( int Motion , int DpMode )
 
 int smCHAR::AutoChangeTalkMotion( int TalkModeType )
 {
-	if( TalkPattern == NULL )
+	if( !TalkPose || !lpTalkModelParent || !lpTalkModelParent->TalkMotionCount ||
+        TalkModeType < 0 || TalkModeType >= TALK_MOTION_FILE_MAX )
 		return 0;
 
 	int TalkCnt = 0;
@@ -195,6 +240,7 @@ int smCHAR::AutoChangeTalkMotion( int TalkModeType )
 	else
 		TalkCnt = rand() % lpTalkModelParent->TalkMotionCount;
 
+	if (TalkCnt < 0 || static_cast<unsigned>(TalkCnt) >= lpTalkModelParent->TalkMotionCount) return 0;
 	lpTalkMotionInfo = &lpTalkModelParent->TalkMotionInfo[ TalkCnt ];
 	TalkFrame = lpTalkMotionInfo->StartFrame * 160;
 
@@ -236,7 +282,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 
 	DWORD dwFindCode;
 
-	smMODELINFO	*lpMotionInfo;
+	const smMODELINFO	*lpMotionInfo;
 
 	if (smCharInfo.JOB_CODE && smCharInfo.JOB_CODE<16)
 		dwJobCodeMask = BitMaskJobNames[smCharInfo.JOB_CODE - 1].dwBitMask;
@@ -298,7 +344,7 @@ int smCHAR::SetMotionFromCode( DWORD MotionCode )
 	}
 
 
-	if (FindCnt == 0 && AnimDispMode && lpDinaPattern2 && smMotionInfo2 &&
+	if (FindCnt == 0 && AnimDispMode && HeadModel && smMotionInfo2 &&
 		smMotionInfo2->MotionCount <= MOTION_INFO_MAX) {
 		//2차 모델에서 정보를 찾음
 		for (cnt = 0; cnt<(int)smMotionInfo2->MotionCount; cnt++) {

@@ -1,4 +1,17 @@
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "presentation/effects/particle.h"
 
 extern DWORD dwPlayTime;
@@ -232,7 +245,7 @@ int smPARTICLE::SetRender()
 	face2d.y = DispPosi.y;
 	face2d.MatNum = Material;
 
-	if ( smRender.AddFace2D( &face2d ) )
+	if ( Priston::Render::projectedGeometry.AddFace2D( &face2d ) )
 		return TRUE;
 
 	return FALSE;
@@ -292,8 +305,8 @@ int DrawParticle(int x, int y, int z, int ax, int ay, int az )
 	int cnt;
 	int flag=0;
 
-	smRender.Init();
-	smRender.SetCameraPosi( x,y,z, ax,ay,az );
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetCameraPosi( x,y,z, ax,ay,az );
 
 	for( cnt=0;cnt<PARTICLE_MAX;cnt++) {
 		if ( smParticle[cnt].InUse ) 
@@ -301,10 +314,10 @@ int DrawParticle(int x, int y, int z, int ax, int ay, int az )
 	}
 
 	if ( flag ) {
-		smRender.SetClipStates( SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM );
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환  
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.SetClipStates( SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM );
+		Priston::Render::projectedGeometry.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
+        Priston::Render::projectedGeometry.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 
 	return TRUE;
@@ -342,7 +355,7 @@ public:
 	void	Close();
 	int		Set( int x, int y, int z, int r, int g, int b, int a, int power , int type , int decPower=10 );
 	int		Main();
-	int		Apply( smRENDER3D *lpRender );
+	int		Apply( Priston::Render::ProjectedGeometry *lpRender );
 
 };
 
@@ -391,7 +404,7 @@ int	scDYNLIGHT::Main()
 	return TRUE;
 }
 
-int	scDYNLIGHT::Apply( smRENDER3D *lpRender )
+int	scDYNLIGHT::Apply( Priston::Render::ProjectedGeometry *lpRender )
 {
 	int r,g,b,a;
 
@@ -465,7 +478,7 @@ int DynLightApply()
 
 	for( cnt=0;cnt<scLIGHT_MAX;cnt++) {
 		if ( scDynLight[cnt].Flag )
-			scDynLight[cnt].Apply( &smRender );
+			scDynLight[cnt].Apply( &Priston::Render::projectedGeometry );
 	}
 
 	return TRUE;

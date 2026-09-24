@@ -86,7 +86,9 @@ def domain_hint(relative: str) -> str:
     if stem in {"record", "gamesql", "dllserver"}:
         return "persistence-review"
     if parts[1] == "smLib3d":
-        return "legacy/assets-render-review"
+        if len(parts) > 2 and parts[2] == "third_party":
+            return "assets/vendor-codecs"
+        return "assets/native-models"
     if parts[1] == "Sound":
         return "presentation/audio-review"
     if parts[1] in {"HoBaram", "sinbaram", "TJBOY", "Server"}:
@@ -168,7 +170,7 @@ def main() -> int:
         for match in re.finditer(r'^\s*#\s*include\s*"([^"\n]+)"', clean, re.M):
             name = match.group(1).replace("\\", "/")
             candidates = {(base / name).resolve() for base in
-                          (path.parent, root / "src", root / "src/smLib3d",
+                          (path.parent, root / "src", root / "src/smLib3d/include",
                            root / "Shared/src")}
             includes.append({"include": match.group(1),
                              "local_candidates": sorted(p.relative_to(root).as_posix()

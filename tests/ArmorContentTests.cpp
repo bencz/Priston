@@ -1,3 +1,4 @@
+#include "core/AngleTables.h"
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
@@ -5,8 +6,9 @@
 #include "game/world/playsub.h"
 #include "game/actors/playmodel.h"
 #include "ArmorFixtures.h"
-#include "smLib3d/ModelIndex.h"
+#include "assets/models/ModelIndex.h"
 #include "core/CpuFeatures.h"
+#include <smLib3d/Library.h>
 
 #include <cmath>
 #include <cstdio>
@@ -24,20 +26,17 @@ void Require(bool valid, const std::string& message)
 }
 std::string AssetPath(std::string path)
 {
-    return Priston::Platform::ResolveCaseInsensitivePath(Priston::Platform::NormalizeAssetPath(path.c_str()));
+    return Priston::Platform::NormalizeAssetPath(path.c_str());
 }
-void VerifyTextures(smPAT3D& mesh)
+void VerifyTextures(const smLib3d::Asset &mesh, const std::filesystem::path &directory)
 {
-    if (!mesh.smMaterialGroup) return;
-    for (DWORD i = 0; i < mesh.smMaterialGroup->MaterialCount; ++i)
+    for (const auto &texture : mesh.textures)
     {
-        const auto& material = mesh.smMaterialGroup->smMaterial[i];
-        for (DWORD texture = 0; texture < material.TextureCounter; ++texture)
-        {
-            auto* handle = material.smTexture[texture];
-            Require(handle && std::filesystem::exists(AssetPath(handle->Name)),
-                handle ? std::string("Missing armor texture: ") + handle->Name : "Missing texture handle");
-        }
+        Require(!texture.encodedImage.empty() || !smLib3d::ResolveTexturePath(texture.path, directory).empty(),
+            "Missing armor texture: " + texture.path);
+        if (!texture.opacityPath.empty())
+            Require(!smLib3d::ResolveTexturePath(texture.opacityPath, directory).empty(),
+                "Missing armor opacity texture: " + texture.opacityPath);
     }
 }
 }
@@ -92,16 +91,19 @@ int RunArmorContentTests()
     std::filesystem::current_path(clientRoot);
     Priston::InitializeCpuFeatures();
     initSinCos();
-    smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::RenderResources);
     for (const auto& row : expected)
     {
         const auto& item = sItem[GetSinItemNumFromCode(row.code)];
         Require(std::filesystem::exists(AssetPath(std::string("image/Sinimage/Items/Defense/it") + row.category + ".bmp")),
             std::string("Missing armor icon: ") + row.category);
-        auto drop = std::make_unique<smPAT3D>();
         auto dropPath = AssetPath(std::string("image/Sinimage/Items/DropItem/it") + row.category + ".smd");
-        Require(drop->LoadFile(dropPath.data()) != 0 && drop->nObj3d > 0, "Cannot load " + dropPath);
-        VerifyTextures(*drop);
+        smLib3d::LoadOptions options;
+        options.migration = smLib3d::MigrationPolicy::ReadOnly;
+        options.migrateTextures = false;
+        options.role = smLib3d::ImportRole::Model;
+        const auto drop = smLib3d::Load(dropPath, options);
+        Require(!drop.asset.meshes.empty(), "Cannot load " + dropPath);
+        VerifyTextures(drop.asset, std::filesystem::path(dropPath).parent_path());
         const char* prefixes[] = {"A", "B", "C", "D", "mA", "mB"};
         for (int job = 0; job < 6; ++job)
         {
@@ -115,10 +117,11 @@ int RunArmorContentTests()
             Require(smModelDecode(logical.data(), info.get()) != 0, "Cannot decode " + logical);
             auto meshPath = std::filesystem::path(info->szModelFile).replace_extension(".smd");
             auto resolvedMesh = AssetPath(meshPath.string());
-            auto mesh = std::make_unique<smPAT3D>();
-            Require(mesh->LoadFile(resolvedMesh.data()) != 0 && mesh->nObj3d > 0,
+            options.skeleton = AssetPath(info->szMotionFile);
+            const auto mesh = smLib3d::Load(resolvedMesh, options);
+            Require(!mesh.asset.meshes.empty(),
                 "Cannot load equipped mesh " + resolvedMesh);
-            VerifyTextures(*mesh);
+            VerifyTextures(mesh.asset, std::filesystem::path(resolvedMesh).parent_path());
         }
     }
     std::cout << "Eight armor definitions, item generation, 48 equipped meshes, drop models and textures passed.\n";

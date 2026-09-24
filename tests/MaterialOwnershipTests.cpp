@@ -1,7 +1,8 @@
-#include "smLib3d/smd3d.h"
+#include "render/materials/EffectMaterials.h"
 
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <stdexcept>
 
 class smCHAR;
@@ -20,33 +21,29 @@ namespace
 			throw std::runtime_error(message);
 	}
 
-	void SetName(char (&destination)[64], const char *source)
-	{
-		std::strncpy(destination, source, sizeof(destination) - 1);
-		destination[sizeof(destination) - 1] = 0;
-	}
-
 	void TestMaterialCapacity()
 	{
-		smMATERIAL_GROUP group(1);
-		ASE_MATERIAL source = {};
-		source.TextureCounter = 1;
-		SetName(source.BITMAP[0], "capacity.bmp");
-		Require(group.AddMaterial(&source) == 0, "first material was not added");
-		Require(group.AddMaterial(&source) == -1, "material capacity overflow was accepted");
+		Priston::Render::EffectMaterialGroup group(1);
+		char name[] = "capacity.bmp";
+		Require(group.CreateTextureMaterial(name, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA) == 0,
+			"first procedural material was not added");
+		Require(group.CreateTextureMaterial(name, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA) == -1,
+			"material capacity overflow was accepted");
 		Require(group.MaterialCount == 1, "material capacity failure changed count");
+		Require(group.smMaterial[0].smTexture[0]->UseCounter == 1,
+			"material capacity failure retained a texture reference");
 	}
 
 	void TestAnimationValidationAndRollback()
 	{
-		smMATERIAL material = {};
+		Priston::Render::EffectMaterial material = {};
 		material.InUse = 7;
 		material.TextureType = 99;
 		material.AnimTexCounter = 0;
 		char first[] = "rollback-first.bmp";
 		char *nullSecond[] = {first, nullptr};
 
-		smMATERIAL_GROUP group(1);
+		Priston::Render::EffectMaterialGroup group(1);
 		Require(group.ChangeMaterialToAnimation(&material, nullSecond, 0, SMMAT_BLEND_ALPHA, TRUE) == FALSE,
 			"zero animation count was accepted");
 		Require(group.ChangeMaterialToAnimation(&material, nullSecond, 33, SMMAT_BLEND_ALPHA, TRUE) == FALSE,
@@ -65,14 +62,14 @@ namespace
 
 	void TestAnimationReplacement()
 	{
-		smMATERIAL material = {};
+		Priston::Render::EffectMaterial material = {};
 		char oldFirst[] = "old-first.bmp";
 		char oldSecond[] = "old-second.bmp";
 		char newFirst[] = "new-first.bmp";
 		char newSecond[] = "new-second.bmp";
 		char *oldFrames[] = {oldFirst, oldSecond};
 		char *newFrames[] = {newFirst, newSecond};
-		smMATERIAL_GROUP group(1);
+		Priston::Render::EffectMaterialGroup group(1);
 
 		Require(group.ChangeMaterialToAnimation(&material, oldFrames, 2, SMMAT_BLEND_ALPHA, TRUE) == TRUE,
 			"initial animation conversion failed");
@@ -85,6 +82,36 @@ namespace
 		for(DWORD index = 0; index < material.AnimTexCounter; ++index)
 			smTexture.Delete(material.smAnimTexture[index]);
 	}
+
+	void TestTextureLayerBounds()
+	{
+		Priston::Render::EffectMaterialGroup group(1);
+		char name[] = "layers.bmp";
+		Require(group.CreateTextureMaterial(name, nullptr, FALSE, TRUE, FALSE, SMMAT_BLEND_ALPHA) == 0,
+			"layer fixture material was not created");
+		for(int layer = 1; layer < 8; ++layer)
+			Require(group.AddTexture(0, name) == TRUE, "valid texture layer was rejected");
+		const auto* texture = group.smMaterial[0].smTexture[0];
+		Require(texture->UseCounter == 8, "texture layer references were not retained");
+		Require(group.AddTexture(0, name) == FALSE && group.AddTexture(-1, name) == FALSE &&
+			group.AddTexture(1, name) == FALSE, "invalid material/layer append was accepted");
+		Require(group.MaterialCount == 1 && group.smMaterial[0].TextureCounter == 8 &&
+			texture->UseCounter == 8, "rejected layer changed material or texture ownership");
+		group.Close();
+		Require(smTexture.Find(0, name) == -1, "closing layered material retained texture leases");
+	}
+
+	void TestRegistryReset()
+	{
+		auto registry = std::make_unique<Priston::Render::TextureRegistry>();
+		char first[] = "first.bmp", second[] = "second.bmp";
+		Require(registry->Add(first) != nullptr, "texture registry insert failed");
+		registry->Remove();
+		registry->Init();
+		Require(registry->Find(0, first) == -1 && registry->Add(second) != nullptr,
+			"texture registry reset lost its reusable storage/lock");
+		Require(registry->Find(0, second) >= 0, "texture registry lookup failed after reset");
+	}
 }
 
 int main()
@@ -94,6 +121,8 @@ int main()
 		TestMaterialCapacity();
 		TestAnimationValidationAndRollback();
 		TestAnimationReplacement();
+		TestTextureLayerBounds();
+		TestRegistryReset();
 	}
 	catch(const std::exception &error)
 	{

@@ -2218,9 +2218,11 @@ int AssaParticle_Fury_Eye(smCHAR *pChar)
 
 int AssaParticle_Fury_ShotFire(smCHAR *pChar, POINT3D *destPos)
 {
- 	smOBJ3D *searchObj = pChar->AnimPattern->GetObjectFromName("Bip MouthT"); //오브젝트를 읽는다
+	if (!pChar || !pChar->BodyModel) return FALSE;
+    smLib3d::Pose pose(pChar->BodyModel->model);
+    const auto searchObj = pose.Source().FindNode("Bip MouthT"); //오브젝트를 읽는다
 	POINT3D curPos;
-	if(AssaSearchObjPos(pChar, searchObj, &curPos))
+	if(AssaSearchObjPos(pChar, &pose, searchObj, &curPos))
 	{
 		int i = GetAssaEffect();
 		cASSAPARTSHOT *partShot = new cASSAPARTSHOT;
@@ -2493,7 +2495,7 @@ int AssaParticle_EvilPlantShot(smCHAR *pChar)//(POINT3D *pPosi, POINT3D *pAngle)
 
 int AssaParticle_ThornCrawlerShot(smCHAR *pChar, POINT3D *destPos)
 {
- 	smPAT3D *pat = (smPAT3D *)AssaSearchRes("m_thorncrowler.ase", SMMAT_BLEND_LAMP);
+	const auto pat = AssaSearchModel("m_thorncrowler.ase");
 	if(pat == NULL)
 		return FALSE;
 	
@@ -2783,7 +2785,7 @@ int AssaParticle_Hit1(POINT3D *destPos)
 
 int AssaParticle_SnailShot(smCHAR *pChar, POINT3D *destPos)
 {
-    smPAT3D *pat = (smPAT3D *)AssaSearchRes("m_snail.ase", SMMAT_BLEND_LAMP);
+    const auto pat = AssaSearchModel("m_snail.ase");
 	if(pat == NULL)
 		return FALSE;
 	
@@ -2981,25 +2983,27 @@ int AssaParticleClanMonster(smCHAR *pChar)
 int AssaParticleClanMonsterHit1(smCHAR *pChar)
 {
  	
-	if(pChar->AnimPattern == NULL)
+	if(pChar->BodyModel == NULL)
 		return FALSE;
 	
- 	smOBJ3D *SearchObj1 = pChar->AnimPattern->GetObjectFromName("bip01 s01"); //오브젝트를 읽는다
-	if(SearchObj1 == NULL)
+	const auto SearchObj1 = pChar->BodyModel->model->FindNode("bip01 s01"); //오브젝트를 읽는다
+	if(SearchObj1 == smLib3d::NoIndex)
 		return FALSE;
 	POINT3D pos;
 
-	smMATRIX *mWorld;
-	mWorld = &SearchObj1->mWorld;
+	smLib3d::Matrix sampledWorld;
+    const smLib3d::Matrix *mWorld = &sampledWorld;
+    smLib3d::Vec3 attachmentPoint;
+
 	POINT3D angle;
 	memcpy( &angle, &pChar->Angle , sizeof( POINT3D ) );
  	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
 	
-	AnimObjectTree( SearchObj1, 198400, angle.x, angle.y, angle.z);
+	{ if (!pChar->GetNodeTransform(SearchObj1, 198400, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE; }
 	
-	pos.x = pChar->pX + mWorld->_41;
-	pos.z = pChar->pZ + mWorld->_42;
-	pos.y = pChar->pY + mWorld->_43;
+	pos.x = int((*mWorld)(0, 3) * fONE);
+	pos.z = int((*mWorld)(2, 3) * fONE);
+	pos.y = int((*mWorld)(1, 3) * fONE);
 
 	//AssaSearchObjPos(pChar, SearchObj1, &pos);
 	
@@ -4010,17 +4014,19 @@ void AssaParticle_DivineInhalationStart(smCHAR* pChar, int liveCount)
 		POINT3D pos;
 		POINT3D curPos;
 		POINT3D rand;
- 		if(pChar->AnimPattern)
+		if(pChar->BodyModel)
 		{
-			smOBJ3D *searchObj = pChar->AnimPattern->GetObjectFromName("Bip01 L Hand"); //오브젝트를 읽는다
-			smMATRIX *mWorld;
-			AnimObjectTree( searchObj, pChar->frame, 0, (-pChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
-			mWorld = &searchObj->mWorld;
+			const std::string searchObj = "Bip01 L Hand"; //오브젝트를 읽는다
+			smLib3d::Matrix sampledWorld;
+    const smLib3d::Matrix *mWorld = &sampledWorld;
+    smLib3d::Vec3 attachmentPoint;
+			{ if (!pChar->GetNodeTransform(searchObj, pChar->frame, POINT3D{0, (-pChar->Angle.y+ANGLE_180)&ANGCLIP, 0}, sampledWorld)) return; }
+
 			
 			
-			pos.x = pChar->pX+mWorld->_41;
-			pos.y = pChar->pY+mWorld->_43;
-			pos.z = pChar->pZ+mWorld->_42;
+			pos.x = int((*mWorld)(0, 3) * fONE);
+			pos.y = int((*mWorld)(1, 3) * fONE);
+			pos.z = int((*mWorld)(2, 3) * fONE);
 		}
 		else
 		{
@@ -4087,17 +4093,19 @@ void SkillSaintGodlyShield(smCHAR *pChar, float time)
 	POINT3D pos;
 	POINT3D curPos;
 	POINT3D rand;
- 	if(pChar->AnimPattern)
+	if(pChar->BodyModel)
 	{
-		smOBJ3D *searchObj = pChar->AnimPattern->GetObjectFromName("Bip01 L Hand"); //오브젝트를 읽는다
-		smMATRIX *mWorld;
-		AnimObjectTree( searchObj, pChar->frame, 0, (-pChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
-		mWorld = &searchObj->mWorld;
+		const std::string searchObj = "Bip01 L Hand"; //오브젝트를 읽는다
+		smLib3d::Matrix sampledWorld;
+    const smLib3d::Matrix *mWorld = &sampledWorld;
+    smLib3d::Vec3 attachmentPoint;
+		{ if (!pChar->GetNodeTransform(searchObj, pChar->frame, POINT3D{0, (-pChar->Angle.y+ANGLE_180)&ANGCLIP, 0}, sampledWorld)) return; }
+
 		
 		
-		pos.x = pChar->pX+mWorld->_41;
-		pos.y = pChar->pY+mWorld->_43;
-		pos.z = pChar->pZ+mWorld->_42;
+		pos.x = int((*mWorld)(0, 3) * fONE);
+		pos.y = int((*mWorld)(1, 3) * fONE);
+		pos.z = int((*mWorld)(2, 3) * fONE);
 	}
 	else
 	{

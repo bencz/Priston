@@ -95,7 +95,7 @@ float ShadowReceiverFacing(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
     // Smooth normals control incidence, not the receiver-plane depth slope.
     return clamp(cosine, 0.0, 1.0);
 }
-float EvaluateDirectionalShadow(bool rejectFragment)
+float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
 {
     bool hasShadows = uShadowParameters.w >= 0.5 && uShadowParameters.x > 0.0;
     if(!hasShadows && uEnvironmentAmbient.w <= 0.5)
@@ -105,7 +105,7 @@ float EvaluateDirectionalShadow(bool rejectFragment)
     vec3 worldDy = dFdy(vShadowReceiverPosition);
     // Derivatives are ready; rejected cutouts need no comparison fetches.
     if(rejectFragment) discard;
-    float facing = ShadowReceiverFacing(worldDx, worldDy, uLightViewProjection[0]);
+    float facing = applyIncidence ? ShadowReceiverFacing(worldDx, worldDy, uLightViewProjection[0]) : 1.0;
     if(!hasShadows) return facing;
     vec3 nearPoint = vLightPosition0.xyz / vLightPosition0.w;
     vec3 middlePoint = vLightPosition1.xyz / vLightPosition1.w;
@@ -151,4 +151,8 @@ float EvaluateDirectionalShadow(bool rejectFragment)
             ShadowCascadeBlend(farPoint, farCoverage));
     }
     return uncovered;
+}
+float EvaluateDirectionalShadow(bool rejectFragment)
+{
+    return EvaluateDirectionalShadowCore(rejectFragment, true);
 }

@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -172,7 +185,7 @@ int smCHAR::ShootingMain()
 	if ( smCharInfo.State==smCHAR_STATE_USER ) {
 
 		if (dwActionItemCode==HvRightHand.dwItemCode ) {
-			if ( HvRightHand.PatTool && HvRightHand.ColorBlink && !HvRightHand.EffectKind ) {
+			if ( HvRightHand.Model && HvRightHand.ColorBlink && !HvRightHand.EffectKind ) {
 
 				r = (HvRightHand.sColors[SMC_R]>>1)+128;
 				g = (HvRightHand.sColors[SMC_G]>>1)+128;
@@ -185,7 +198,7 @@ int smCHAR::ShootingMain()
 			}
 		}
 		if (dwActionItemCode==HvLeftHand.dwItemCode ) {
-			if ( HvLeftHand.PatTool && HvLeftHand.ColorBlink && !HvLeftHand.EffectKind ) {
+			if ( HvLeftHand.Model && HvLeftHand.ColorBlink && !HvLeftHand.EffectKind ) {
 
 				r = (HvLeftHand.sColors[SMC_R]>>1)+128;
 				g = (HvLeftHand.sColors[SMC_G]>>1)+128;
@@ -541,7 +554,7 @@ int smCHAR::PlayAttack( int EventFlag )
 								dm_SendTransDamage( lpChar , 0,0,0,0, SKILL_PLAY_SPARK_SHIELD|0x100 , FALSE );
 								/*
 								//스파크 쉴드
-								if ( lpCurPlayer->HvLeftHand.PatTool ) {
+								if ( lpCurPlayer->HvLeftHand.Model ) {
 									if ( lpCurPlayer->GetToolBipPoint( &lpCurPlayer->HvLeftHand , &x,&y,&z ) ) {
 
 										Pos1.x = x;//lpCurPlayer->pX;
@@ -565,7 +578,7 @@ int smCHAR::PlayAttack( int EventFlag )
 									sinSetLife((sinGetLife()+cnt));
 									ResetEnergyGraph( 0 );						//에너지 그래프 첵크 초기화
 
-									if ( lpCurPlayer->HvLeftHand.PatTool ) {
+									if ( lpCurPlayer->HvLeftHand.Model ) {
 										if ( lpCurPlayer->GetToolBipPoint( &lpCurPlayer->HvLeftHand , &x,&y,&z ) ) {
 											Pos1.x = x;
 											Pos1.y = y;

@@ -22,12 +22,21 @@
 
 namespace Priston::Render::Profiling
 {
+bool ProjectedCpuProfilingAvailable() noexcept
+{
+#if defined(PRISTON_ENABLE_PROJECTED_PROFILING)
+    return true;
+#else
+    return false;
+#endif
+}
+
 namespace
 {
 constexpr std::size_t kMaximumBufferedBytes = 1024 * 1024;
 constexpr std::size_t kWakeWriterAtBytes = 64 * 1024;
 constexpr const char* kHeader =
-    "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue,uiDraws,projectedDraws,uiVertexBytes,projectedVertexBytes,shadowDraws,paletteBytes,textureBindings,pipelineStateChanges,replaySegments,capturedVertexBytes,uiTextureBytes\n";
+    "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue,uiDraws,projectedDraws,uiVertexBytes,projectedVertexBytes,shadowDraws,paletteBytes,textureBindings,pipelineStateChanges,replaySegments,capturedVertexBytes,uiTextureBytes,actorPrepareMs,actorCaptureMs,testedBatches,rejectedBatches,cpuScope,cpuScopeMs,cpuScopeCalls\n";
 constexpr const char* kPassNames[] = {"world", "shadow0", "shadow1", "shadow2", "post", "ui", "frame", "pointShadows"};
 static_assert(std::size(kPassNames) == static_cast<std::size_t>(GpuPass::Count));
 
@@ -111,7 +120,7 @@ struct FrameMetricsRecorder::Impl
         writer = std::thread(&Impl::Run, this);
     }
 
-    void Append(std::string row)
+    void Append(std::string row, std::uint64_t rowCount = 1)
     {
         if(!enabled.load(std::memory_order_acquire)) return;
         // This lock only updates the bounded queue. The writer swaps it under
@@ -120,7 +129,7 @@ struct FrameMetricsRecorder::Impl
         if(stopping || row.size() > kMaximumBufferedBytes ||
            queuedBytes + row.size() > kMaximumBufferedBytes)
         {
-            droppedRows.fetch_add(1, std::memory_order_relaxed);
+            droppedRows.fetch_add(rowCount, std::memory_order_relaxed);
             return;
         }
         const auto bytes = row.size();
@@ -251,6 +260,10 @@ void FrameMetricsRecorder::WriteCpu(const CpuFrameSample& sample)
         row += ',';
         AppendNumber(row, value);
     }
+    row += ','; AppendMs(row, sample.actorPrepareMs);
+    row += ','; AppendMs(row, sample.actorCaptureMs);
+    row += ','; AppendNumber(row, sample.testedBatches);
+    row += ','; AppendNumber(row, sample.rejectedBatches);
     row += '\n';
     impl_->Append(std::move(row));
 }
@@ -272,6 +285,27 @@ void FrameMetricsRecorder::WriteGpu(std::uint64_t frameId, const GpuPassTimes& p
         row += ",,\n";
         impl_->Append(std::move(row));
     }
+}
+
+void FrameMetricsRecorder::WriteProjectedCpu(std::uint64_t frameId, const ProjectedCpuSamples& samples)
+{
+    if(!Enabled()) return;
+    static constexpr const char* names[] = {"GeomVertex2D", "DxProjectionWork",
+        "SetDynamicLight", "SetDynamicObjLight", "ClipRendFace", "BuildProjectedVertices",
+        "AddStageVertex", "AddObjectVertex", "RenderD3D", "FindRenderFace2D", "RenderD3DMaterial"};
+    static_assert(std::size(names) == std::tuple_size<ProjectedCpuSamples>::value);
+    std::string rows;
+    rows.reserve(1000);
+    for(std::size_t index = 0; index < samples.size(); ++index)
+    {
+        rows += "cpuScope,";
+        AppendNumber(rows, frameId);
+        rows.append(29, ',');
+        rows += names[index]; rows += ',';
+        AppendMs(rows, samples[index].milliseconds); rows += ',';
+        AppendNumber(rows, samples[index].calls); rows += '\n';
+    }
+    impl_->Append(std::move(rows), samples.size());
 }
 
 void FrameMetricsRecorder::Flush()

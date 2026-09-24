@@ -1,3 +1,5 @@
+#include "core/AngleTables.h"
+#include "game/world/Stage.h"
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
@@ -41,7 +43,6 @@ void TestContentAndCrystalSpawn()
     ServerMode = TRUE;
     InitPatterns();
     struct CloseModelCache { ~CloseModelCache() { ClosePatterns(); } } closeModels;
-    smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::SimulationMetadata);
     std::size_t files = 0;
     for (const auto& file : std::filesystem::directory_iterator("GameServer/Monster"))
         if (file.is_regular_file() && lstrcmpi(file.path().extension().string().c_str(), ".inf") == 0) ++files;
@@ -86,19 +87,29 @@ void TestContentAndCrystalSpawn()
     StageArea = areas.get();
     sFIELD field{};
     field.State = FIELD_STATE_FOREST;
-    auto stage = std::make_unique<smSTAGE3D>();
-    std::string path = Priston::Platform::ResolveCaseInsensitivePath("Field/forest/fore-3.smd");
-    Require(stage->LoadFile(path.data()) && stage->nVertex > 0, "Battlefield stage cannot load");
-    stage->Head = TRUE;
+    const auto path = Priston::Platform::NormalizeAssetPath("Field/forest/fore-3.smd");
+    smLib3d::LoadOptions options;
+    options.role = smLib3d::ImportRole::Stage;
+    options.migration = smLib3d::MigrationPolicy::ReadOnly;
+    options.migrateTextures = false;
+    options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
+    auto model = std::make_shared<const smLib3d::Model>(smLib3d::Load(path, options).asset);
+    auto stage = std::make_unique<Priston::World::Stage>(model, std::filesystem::path(path).parent_path());
     auto& area = areas[0];
     area.lpField = &field;
     area.lpStage = stage.get();
     int x = 0, y = 0, z = 0;
-    for (int i = 0; i < stage->nVertex && y <= 0; ++i)
+    smLib3d::Pose rest(model);
+    std::vector<smLib3d::Vec3> positions;
+    for (smLib3d::Index mesh = 0; mesh < model->Data().meshes.size() && y <= 0; ++mesh)
     {
-        x = stage->Vertex[i].x;
-        z = stage->Vertex[i].z;
-        y = stage->GetHeight(x, z);
+        rest.Skin(mesh, positions);
+        for (const auto &position : positions)
+        {
+            x = Priston::WorldToFixed(position.x); z = Priston::WorldToFixed(position.z);
+            y = stage->GetHeight(x, z);
+            if (y > 0) break;
+        }
     }
     Require(y > 0, "No valid battlefield floor");
     area.StartPoint[0].state = TRUE;
@@ -139,11 +150,14 @@ int RunWikiAccessoriesTests();
 int RunWikiMeleeWeaponsTests();
 int RunWikiRangedWeaponsTests();
 int RunWikiMagicWeaponsTests();
+int RunModelLoadingTests();
 
 int main(int argc, char** argv)
 {
     if (!Priston::Items::InitializeItemTable()) return 1;
     try {
+        if (argc == 2 && std::string(argv[1]) == "--model-loading")
+            return RunModelLoadingTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
             return RunItemOrganizationTests(false);
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")

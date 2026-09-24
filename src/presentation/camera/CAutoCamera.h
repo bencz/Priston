@@ -6,6 +6,26 @@
 //######################################################################################
 #pragma once
 
+#include "core/GameUnits.h"
+#include <cstddef>
+
+struct CameraPositionKey
+{
+	int   frame;
+	float x, y, z;
+};
+
+struct CameraRotationKey
+{
+	int frame;
+	double x, y, z, w;
+};
+
+// The existing .cam cache uses the x64 host records, including double alignment.
+static_assert(sizeof(CameraPositionKey) == 16 && offsetof(CameraPositionKey, x) == 4);
+static_assert(sizeof(CameraRotationKey) == 40 && offsetof(CameraRotationKey, x) == 8);
+
+
 //
 #define MAX_WARP_FRAME			10
 
@@ -36,11 +56,11 @@ public:
 	smEMATRIX	    m_eCameraRotMat;
 
 	int			    m_TmPosCnt;
-	smTM_POS	   *m_lpTmPos;
+	CameraPositionKey	   *m_lpTmPos;
 
 	int			    m_RotCnt;
 	SRotAngle	   *m_lpRotAng;
-	smDTM_ROT	   *m_lpRotQuat;
+	CameraRotationKey	   *m_lpRotQuat;
 	smEMATRIX	   *m_lpRotMat;
 
 	int				m_WarpFrameCnt;

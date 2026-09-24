@@ -1,3 +1,4 @@
+#include "game/world/Stage.h"
 #include "AuditText.h"
 
 //PK가능한 레벨 
@@ -133,7 +134,7 @@ class STG_AREA {
 public:
 	DWORD	Head;
 
-	smSTAGE3D			*lpStage;
+	Priston::World::Stage			*lpStage;
 	sFIELD				*lpField;
 
 	char				szStartPointFile[64];

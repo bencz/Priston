@@ -2,9 +2,21 @@
 
 ## Purpose
 
-`src/shared/smLib3d/smType.h` is the **shared vocabulary** of the entire smLib3d engine. Every
-other subsystem header and implementation file includes it transitively through the master
-aggregator `src/shared/smLib3d/smd3d.h`. It defines:
+Current ownership is split by responsibility: game coordinates and matrix records
+are in `src/core/GameUnits.h`; angle tables are in `src/core/AngleTables.h`;
+process configuration is in `src/app/config/GameConfig.h`; and INI/INX records
+are in `src/assets/models/ModelMetadata.h`. Procedural geometry/clip records
+belong to `render/scene/ProjectedGeometry.h`, effect/UI materials to
+`render/materials/EffectMaterials.h`, and projection color/default lighting
+to `render/scene/RenderMath.h`. Cinematic-camera keys are owned by
+`presentation/camera/CAutoCamera.h`; frozen old model records used by fixtures
+are in `tests/LegacyModelFixtures.h`. The old `smType.h` and `smd3d.h` have been
+removed; there is no replacement monolithic asset/game type header. The detailed historical layouts below
+remain relevant to their arithmetic and serialized boundaries. New asset data
+uses the independent `smLib3d` namespace and explicit version-2 serialization.
+
+Historically, `src/shared/smLib3d/smType.h` was the shared vocabulary of the
+original engine, included through `smd3d.h`. Its original responsibilities were:
 
 - The fixed-point arithmetic scaling constants used by every matrix, coordinate, and lighting
   computation in the engine.
@@ -21,12 +33,16 @@ aggregator `src/shared/smLib3d/smd3d.h`. It defines:
 - The configuration struct `smCONFIG` and the model-info struct `smMODELINFO`/`smMOTIONINFO`.
 - The camera-trace type `eCAMERA_TRACE` used by the geometry subsystem.
 
-This document is the first reference an engineer should read before touching any smLib3d
-subsystem.
+Historical type names and line-number citations below explain the original
+arithmetic and file provenance. Current procedural names are `EffectMaterial`,
+`EffectMaterialGroup`, `TextureReference`, `TextureRegistry` and `MaterialColor`
+in `Priston::Render`; no old-name type aliases are provided. Native asset types
+are defined by `smLib3d/Asset.h` and `smLib3d/Library.h`. The removed `ASE_MATERIAL`
+and model animation structs are not retained as runtime adapters.
 
 ---
 
-## Key Files
+## Historical File Map
 
 | Path | Role |
 |---|---|
@@ -203,18 +219,16 @@ These limits define static or dynamically allocated array sizes across the engin
 ### Texture system
 
 ```c
-// smType.h:72-76 — selected at compile time by _W_SERVER
-#ifdef _W_SERVER
-#define MAX_TEXTURE   8000   // server build
-#else
-#define MAX_TEXTURE   5000   // client build
-#endif
+// render/materials/EffectMaterials.h — identical layout for both game roles
+#define MAX_TEXTURE   5000
 ```
 
-`MAX_TEXTURE` sizes the `smTEXTUREHANDLE Texture[MAX_TEXTURE]` array inside `smTEXTURE`
-(smTexture.h:56) and a parallel `TexSpeedSum[MAX_TEXTURE]` array. The `_W_SERVER` macro is
-only defined for the server project; the standalone viewer's `smrender/nettype.h` does not
-define it, so `MAX_TEXTURE = 5000` applies there.
+`MAX_TEXTURE` sizes `TextureReference Texture[MAX_TEXTURE]` in `TextureRegistry`
+and its parallel name-hash array. The historical role-selected values were
+8000 for the server and 5000 for the client; those are not current native
+runtime layouts. Both roles link the same registry implementation. Native model
+textures are owned by assets and backend caches, independently of this effect/UI
+pool. `_W_SERVER` continues to select gameplay branches in executable sources.
 
 ### Material system
 
@@ -223,13 +237,11 @@ define it, so `MAX_TEXTURE = 5000` applies there.
 #define MATRIAL_MAX   5000   // maximum number of smMATERIAL slots
 ```
 
-Sizes `RendMatrial[MATRIAL_MAX]` and `RendMatrialList[MATRIAL_MAX]` inside `smRENDER3D`.
+Sizes `RendMatrial[MATRIAL_MAX]` and `RendMatrialList[MATRIAL_MAX]` inside `ProjectedGeometry`.
 Also the global `smMaterial` array (dynamically allocated via `InitMaterial`).
 
-```c
-// smTexture.h:13
-#define SWAPTEXTURE_MAX   64   // texture swap-pool size
-```
+The removed DirectDraw implementation also defined `SWAPTEXTURE_MAX = 64`.
+That swap-pool limit does not control native GPU texture residency.
 
 ### Render pipeline
 
@@ -259,11 +271,10 @@ The map is therefore at most 256×256 cells, each cell 64×64 world units: the m
 
 ### Stage objects
 
-```c
-// smStgObj.h:3-4
-#define MAX_PATTERN     256    // maximum smPAT3D patterns (UNVERIFIED: used as comment limit)
-#define MAX_STAGEOBJ   1024    // maximum smSTAGE_OBJ3D entries
-```
+`Priston::World::StageObjects::capacity` is 1024, declared in
+`src/game/world/StageObjects.h`. The collection owns native Model/Pose instances;
+there is no separate MAX_PATTERN pool or prop ObjectMap. This limit is runtime
+policy and is not a serialized pointer-array capacity in the native model format.
 
 ### Object animation
 
@@ -1152,7 +1163,7 @@ magic numbers.
 
 ---
 
-## Cross-Subsystem Usage Map
+## Historical Cross-Subsystem Usage Map
 
 | Type / Constant | Used by |
 |---|---|

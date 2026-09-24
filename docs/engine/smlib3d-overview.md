@@ -2,7 +2,38 @@
 
 ## Purpose
 
-smLib3d is the custom 3D rendering engine for Priston Tale Classic. It wraps
+The current build contains the portable CPU asset implementation under
+`src/smLib3d/include/smLib3d` and `src/smLib3d/src`, compiled into the existing
+`PristonEngine` target. It provides explicit version-2 SMD/SMB serialization,
+old-format/ASE/GLB import, images and independent `Model`/`Pose` evaluation.
+See [version-2 format and loading](smd-smb-v2-format.md). Actors, equipment,
+world items, animated effects and stage props retain immutable native models
+with independent poses. Terrain uses native stage assets and the game-owned
+`Priston::World::Stage` collision projection. `render/scene/AssetMesh.cpp`
+prepares their geometry and material batches for both graphics backends.
+The old model conversion entry points, `smOBJ3D`/`smPAT3D` and shared physique
+loader state have been removed, along with the old ASE material structure and
+material group file codec. No original source/header remains at the root of
+`src/smLib3d`; game and renderer consumers include their current owners directly.
+The native asset sources are compiled with the existing engine target, without
+a separate smLib3d library. Procedural geometry belongs to
+`render/scene/ProjectedGeometry`, with one typed vertex emitter for Surface,
+Unlit and Blink color modes and instance-owned scratch storage. The native
+asset API does not expose those game rendering classes. Mutable effect/UI
+materials and texture references belong to `render/materials/EffectMaterials`;
+they share the existing backend image caches and retain their procedural clocks.
+
+Active graphics use OpenGL/D3D11 in `src/render`, not DirectDraw or Direct3D 3.
+Game fixed-point math and angle tables are owned by `src/core`; game configuration
+and INX metadata by `src/app/config` and `src/assets/models`. JPEG capture uses
+the portable codec through `render/resources/CaptureImage.cpp`; `CJpeg` has been
+removed. Original DirectDraw/device and JPEG descriptions below are historical
+reference. Refer to [native rendering contracts](render-device-and-states.md)
+and [image loading](textures-and-image-loading.md) for the current paths.
+
+### Historical device implementation
+
+The original smLib3d was the custom 3D rendering engine for Priston Tale Classic. It wrapped
 **DirectDraw4** surface management and **Direct3D 3 Immediate Mode** geometry
 submission (DirectX 8 SDK headers, legacy D3D3 interfaces) behind a thin C++
 layer. The same engine code compiles for both the game client (game.exe) and,
@@ -21,7 +52,33 @@ in `smrender/`.
 
 ---
 
-## Key Files
+## Current owners and historical file map
+
+The active CPU asset API is in `src/smLib3d/include/smLib3d`, its implementation
+in `src/smLib3d/src`. `assets/models/PatternCache.cpp` owns shared model loading;
+`game/world/Stage.cpp` owns Q8 terrain collision and lifetime, and
+`game/world/StageObjects.cpp` owns dressing instances and playback.
+`core/GameUnits.h`, `core/AngleTables.cpp` and `core/GameMath.cpp` own game units,
+lookup tables and fixed-point math. Native world/actor submission belongs to
+`render/bridge/GameRenderDevice.cpp`, with meshes in `render/scene` and GPU
+resources in the selected backend. These sources build in the existing targets.
+`Priston::Render::ProjectedGeometry` owns procedural fixed-point transformation,
+clipping and ordered projected submission. References below to `smRENDER3D`,
+`smRend3d.cpp` and `smrend3d.h` are historical names for that responsibility;
+the old class/files are removed. See the
+[procedural geometry reference](software-render-pipeline.md) for the current API.
+
+The shared byte-script helpers live in `Shared/src/Utils/utils_string.cpp`.
+Logical path helpers used by INX keyword checksums and camera files live with
+asset path/open handling in `platform/common/AssetPath.cpp`. Frozen model header
+and range fixtures belong to `tests/LegacyModelFixtures.h`; production decoding
+reads explicit offsets in `smLib3d/src/ImportVersion1.cpp`. The current game motion interval
+belongs to `assets/models/ModelMetadata.h`. No model loader owns those game or
+filesystem responsibilities.
+
+The table below retains the original source map for interpreting the historical
+sections. Paths containing `src/shared`, removed stage classes, DirectDraw and
+the standalone viewer are historical locations, not build membership.
 
 | Path | Role |
 |---|---|
@@ -32,12 +89,12 @@ in `smrender/`.
 | `src/shared/smLib3d/smTexture.h` / `smTexture.cpp` | `smTEXTURE` + `smMATERIAL_GROUP` — texture loading/caching and material system |
 | `src/shared/smLib3d/smObj3d.h` / `smObj3d.cpp` | `smOBJ3D` (single mesh node), `smPAT3D` (hierarchical character pattern) |
 | `src/shared/smLib3d/smStage3d.h` / `smStage3d.cpp` | `smSTAGE3D` — map geometry, height queries, collision, stage rendering |
-| `src/shared/smLib3d/smStgObj.h` / `smStgObj.cpp` | `smSTAGE_OBJECT` — dressing objects placed on a stage |
+| `src/game/world/StageObjects.h` / `StageObjects.cpp` | Native dressing instances, authored placement and independent clocks |
 | `src/shared/smLib3d/smRead3d.h` / `smRead3d.cpp` | ASE/binary file loaders; material script parser |
 | `src/shared/smLib3d/smMap3d.h` / `smMap3d.cpp` | Camera-space globals, viewport tables, fog, color z-clip |
 | `src/shared/smLib3d/smmatrix.h` / `smmatrix.cpp` | Fixed-point and float matrix/quaternion math |
 | `src/shared/smLib3d/smSin.h` / `smSin.cpp` | Pre-computed sin/cos lookup tables |
-| `src/shared/smLib3d/smGeosub.h` / `smgeosub.cpp` | Geometry utilities (point-in-triangle, distance, angle, camera trace matrix) |
+| `src/core/GameMath.h` / `GameMath.cpp` | Geometry utilities (point-in-triangle, distance, angle, camera trace matrix) |
 | `src/shared/smLib3d/smJpeg.h` / `smJpeg.cpp` | Software JPEG decode/encode (`CJpeg` class) |
 | `src/shared/smLib3d/FilterEffect.h` / `FilterEffect.cpp` | Post-process render targets (motion blur, bright/contrast) |
 | `smrender/glue.cpp` | Standalone-viewer stubs for game symbols expected by smLib3d |
@@ -48,7 +105,7 @@ in `smrender/`.
 
 All world-space coordinates and matrices are stored as **8-bit fractional
 integers** (fixed-point). The scale factor and shift constants are defined in
-`src/shared/smLib3d/smType.h`:
+`src/core/GameUnits.h` (historically `smType.h`):
 
 ```
 fONE        = 256        // "1.0" in fixed-point  (smType.h:21)
@@ -401,34 +458,41 @@ struct smRENDMATRIAL {
 
 ---
 
-## The `smRENDER3D` Class (`smrend3d.h`, `smRend3d.cpp`)
+## Procedural Geometry (`render/scene/ProjectedGeometry`)
 
-Global singleton: `extern smRENDER3D smRender;` (`smrend3d.h:331`).
+Game instance: `Priston::Render::projectedGeometry`, declared in
+`render/scene/ProjectedGeometry.h`.
 
-This class owns the software geometry pipeline. It does **not** hold a
-DirectX device — all D3D calls go through `renderDevice`.
+This noncopyable class owns procedural geometry preparation. It does **not**
+hold a graphics device; typed submissions go through `renderDevice` and the
+ordered scene command storage.
 
 ### Buffer Sizing
 
 ```
-RENDER_FACE_MAX   = 20000  (default field view)  smrend3d.h:44
-RENDER_VERTEX_MAX = 20000                         smrend3d.h:45
+RENDER_FACE_MAX   = 20000  (default field view)
+RENDER_VERTEX_MAX = 20000
 // Expanded field view (m_GameFieldView != 0):
-RendVertex = new smRENDVERTEX[40000]
-RendFace   = new smRENDFACE[40000]
+vertex count = 40000
+face count   = 40000
 ```
 
-`smRENDER3D::CreateRenderBuff(int FieldViewType)` allocates the arrays
-(`smRend3d.cpp:316`). Called once during startup. Note: `RendVertex` and
-`RendFace` are heap-allocated pointers, not embedded arrays.
+`ProjectedGeometry::CreateRenderBuff(int fieldViewType)` creates both zeroed
+page sets before replacing either owner. Private `GeometryPages<T>` stores
+4096 records per `unique_ptr<T[]>`, retains capacity between submissions and
+grows without relocating existing records. An allocation failure preserves
+previously allocated pages and propagates the exception. Clipping may exceed
+the initial capacities above. An explicit buffer reset invalidates old geometry;
+`Init` only resets used counts and reuses storage. UV links use the same private
+page-storage policy instead of a fixed 20000-record array.
 
 ### Key Fields
 
 | Field | Type | Description |
 |---|---|---|
-| `RendVertex`, `RendFace` | `smRENDVERTEX*`, `smRENDFACE*` | Working geometry pools (heap-allocated) |
+| `vertices_`, `faces_` | private `GeometryPages<T>` | Working records with stable addresses on growth |
 | `nRendVertex`, `nRendFace` | `int` | Current fill counts |
-| `TempTexLink[TEMPTEXLINK_MAX]` | `smTEXLINK[20000]` | Pre-allocated UV coordinate structs (refilled every frame) |
+| `textureLinks_` | private `GeometryPages<smTEXLINK>` | UV coordinate chains allocated/reused through `AddRendTempTexLink` |
 | `RendMatrial[MATRIAL_MAX]` | `smRENDMATRIAL[]` | Per-material face buckets |
 | `RendMatrialList[MATRIAL_MAX]` | `DWORD[]` | Which material slots are active this frame |
 | `RMatListCnt`, `RMatListRearCnt` | `int` | Fill count for the active-material list |
@@ -553,27 +617,39 @@ pack into `bCol`/`bSpe` bytes.
 6. If `DeviceRendMode` calls `renderDevice.EndScene()`.
 7. If `ZWriteAuto`, restores `D3DRENDERSTATE_ZWRITEENABLE = TRUE`.
 
-`smRENDER3D::RenderD3D(int MatNum)` (`smRend3d.cpp:4084`):
-- Calls `SetD3DRendState(material, texClip)` to configure blend modes, texture
+`ProjectedGeometry::RenderD3D(int MatNum)`:
+- Calls `ConfigureProjectedMaterial(material, texClip)` to configure blend modes, texture
   stages, and UV coordinate generation.
-- Selects fill function: `SetD3DRendBuff` (normal), `SetD3DRendBuff2` (self-
-  illumination branch), or `SetD3DRendBuff3` (BLINK_COLOR effect) to pack
-  `smRENDFACE` data into `RendBuff`.
-- `renderDevice.DrawPrimitive(D3DPT_TRIANGLELIST, D3DFVF_TEXTUREn, RendBuff, ...)`.
+- Calls `BuildProjectedVertices` with `ColorMode::Unlit` when self-illumination
+  is nonzero, otherwise `Blink` when BLINK_COLOR is set, otherwise `Surface`.
+  This packs visible `smRENDFACE` corners into typed `ProjectedMeshVertex` values.
+- Calls `renderDevice.SubmitVertices(PrimitiveTopology::TriangleList, ...)`.
 - If alpha blending requires a second pass (`RendAlphaFlag`), calls
-  `SetD3DRendStateOnlyAlpha` and draws again.
+  `ConfigureProjectedOpacity` and submits the same vertices again.
 
-`D3DTLVERTEX8` (`smrend3d.h:5`) extends the standard TL vertex with 8 UV
-pairs (for multi-texturing up to stage 7). The FVF descriptor is selected from
-`D3DFVF_TLVERTEX0..8` (`smrend3d.h:31-39`) based on `TextureCounter`.
+`ProjectedMeshVertex` contains screen x/y/z, reciprocal w, packed diffuse and
+specular colors and eight UV pairs (88 bytes). It has no FVF descriptor;
+missing UV links leave zeroed pairs without changing the vertex layout.
 
-**Render buffer**: `float RendBuff[64 * 16384]` — static, 4 MB. (`smRend3d.cpp:232`)
-It is filled and consumed within a single `RenderD3D(MatNum)` call; no double
-buffering. Not thread-safe.
+**Render buffer**: instance-owned `std::vector<ProjectedMeshVertex>`, retaining
+capacity between material draws. Its size is exactly the number of visible
+corners. Invalid input clears the whole output. The render-thread submission
+copies geometry into frame storage, allowing the producer to reuse its vector
+after each call. Surface/Unlit and Blink retain different reflection formulas,
+and slow-scroll phases carry between corners as detailed in
+[typed projected geometry](software-render-pipeline.md#typed-projected-geometry-buildprojectedvertices).
 
 ---
 
-## Map/Stage Rendering (`smStage3d.h`, `smStage3d.cpp`, `smMap3d.h`, `smMap3d.cpp`)
+## Map/Stage Rendering
+
+The active terrain owner is `game/world/Stage.h/.cpp`. It retains an immutable
+stage model, rebuilds the 256-by-256 Q8 collision index, and exposes height,
+movement, water and ice queries. Draw entry points live in the render bridge;
+native `StageMesh` batches use camera and shadow frusta rather than software
+`MapPosi` scanlines. Loading and failure/lifetime semantics are specified in
+[Stage and Map System](stage-and-map-system.md). The removed runtime class and
+software algorithm below describe the historical FILE32 implementation only.
 
 ### `smSTAGE3D` Class
 
@@ -586,7 +662,7 @@ Owns the entire level geometry:
 | `TexLink` | `smTEXLINK*` | UV coordinate list |
 | `smLight` | `smLIGHT3D*` | Static light positions |
 | `smMaterialGroup` | `smMATERIAL_GROUP*` | All stage materials |
-| `StageObject` | `smSTAGE_OBJECT*` | Dressing objects |
+| `StageObject` | `smSTAGE_OBJECT*` | Historical dressing-object owner; not the native Stage representation |
 | `StageArea[256][256]` | `WORD*[256][256]` | Spatial index: face lists per 64-unit cell |
 | `lpwAreaBuff` | `WORD*` | Backing buffer for `StageArea` pointers |
 | `Contrast`, `Bright` | `int` | Global brightness/contrast (default 300, 160 — `smType.h:40-41`) |
@@ -600,8 +676,9 @@ Owns the entire level geometry:
   visible ones via `smRender.AddStageVertex` + `smRender.AddStageFace`.
 - Finally calls `smRender.RenderD3D()`.
 
-**`DrawStage2`** additionally iterates `StageObject` via `smSTAGE_OBJECT::Draw`
-which calls `smPAT3D::RenderD3D` for each visible dressing object.
+**`DrawStage2`** submits only terrain through the modern bridge. Its game caller
+then invokes `Priston::World::StageObjects::Draw` for native prop submission after
+lens sprites; `DrawStage` includes both terrain and props itself.
 
 **`GetHeight(x, z)`** and `GetAreaHeight(ax, az, x, z)` implement terrain
 height queries by iterating `StageArea` and testing each face via
@@ -648,19 +725,28 @@ ccDistZMin   = ViewPointLen - (20 + (m_GameFieldViewStep/4)) * SizeMAPCELL;
 
 ---
 
-## Stage Objects (`smStgObj.h`, `smStgObj.cpp`)
+## Native Stage Objects (`game/world/StageObjects.h/.cpp`)
 
-`smSTAGE_OBJECT` places up to `MAX_STAGEOBJ = 1024` dressing objects
-(`smSTAGE_OBJ3D`) on a map. Each object stores a `smPAT3D*` for its mesh
-and optional bip pattern, world position/angle, and a spatial cell index via
-`ObjectMap[256][256]`.
+`Priston::World::StageObjects` owns at most 1024 unique instances. Each holds a
+shared immutable `smLib3d::Model`, independent `Pose`, texture directory, Q8
+reference anchor and animation clock. Field loading uses `Assets::LoadModel` in
+`game/world/field.cpp`; it does not create another cache or retain a borrowed SMB.
+The first source-object pivot is stored explicitly in native metadata schema 4,
+including when that object has no geometry. Per-mesh authored placement remains
+in the hierarchy; the reference anchor is not added again to the geometry.
 
-`AddObject(smPAT3D*, x, y, z, angX, angY, angZ)` computes the cell at
-`(x/SizeMAPCELL, z/SizeMAPCELL)` and chains into `ObjectMap[ax][az]`.
+Draw visits every instance once, advances two timeline ticks per elapsed ms and
+preserves the strict-greater wrap/reset-to-160 rule. Static objects remain at
+frame zero while their material textures can animate. Opening scenes supply an
+explicit frame and do not perform an additional elapsed-time update. The existing
+bridge owns cached mesh/resources, releases them through the prop destruction
+callback and preserves queued frame snapshots. Static poses avoid deformation
+uploads; camera and light views independently cull animated batch bounds.
 
-During stage draw, `DrawStage2` additionally iterates `StageObject` via
-`smSTAGE_OBJECT::Draw` which calls `smPAT3D::RenderD3D` for each visible
-object.
+DrawStage includes props. DrawStage2 draws only terrain; the game explicitly
+submits props after lens sprites. Neither path relies on software MapPosi tables
+or a prop ObjectMap. See [native stage objects](stage-and-map-system.md#native-stage-objects)
+for units, fallback behavior, failure semantics, exact wrap comparisons and lifetime.
 
 ---
 
@@ -856,7 +942,7 @@ shift in the transform, not `FLOATNS = 8`.
 
 ---
 
-## Geometry Utilities (`smGeosub.h`, `smgeosub.cpp`)
+## Geometry Utilities (`core/GameMath.h`, `core/GameMath.cpp`)
 
 | Function | Signature | Description |
 |---|---|---|
@@ -869,7 +955,7 @@ shift in the transform, not `FLOATNS = 8`.
 | `GetDistance` | `(x1,y1,z1, x2,y2,z2)` | 3D Euclidean distance (integer) |
 | `MakeTraceMatrix` | `(eTrace, sx,sy,sz, tx,ty,tz)` | Build camera rotation matrix for a look-at |
 
-Output written to globals `GeoResult_X/Y/Z` (`smgeosub.cpp:11`) for
+Output written to globals `GeoResult_X/Y/Z` (`core/GameMath.cpp`) for
 `GetMoveLocation`.
 
 ---
@@ -990,13 +1076,15 @@ texture loading are all dead code on the server.
    The game binary must define it somewhere in the non-engine sources. Hash
    collisions are harmless: `_stricmp` is the authoritative comparator.
 
-5. **`RendBuff` is a static 4 MB float array** (`smRend3d.cpp:232`). It is
-   filled and consumed within a single `RenderD3D(MatNum)` call; there is no
-   double buffering. This is not thread-safe.
+5. **Procedural vertex output is instance-owned reusable typed storage.**
+   `ProjectedGeometry::BuildProjectedVertices` emits only visible corners.
+   Scene submission copies them before the next material reuses the vector.
+   The game singleton and material/light state are used on the render thread;
+   separate scratch ownership does not make the full pipeline thread-safe.
 
-6. **`TempTexLink[TEMPTEXLINK_MAX]`**: 20000 pre-allocated `smTEXLINK` structs
-   embedded in `smRENDER3D`. They hold per-face UV coordinate pointers and are
-   refilled every frame.
+6. **Procedural UV chains use private reusable pages.** They grow together with
+   generated geometry and keep referenced addresses stable. `Init` resets their
+   used count; submission rebuilds the links for the new geometry.
 
 7. **Material `sMATS_SCRIPT_RENDLATTER`** defers a material to after all
    opaque materials are drawn. The check uses `smRendMaterial[MatCnt].MeshState`
@@ -1025,9 +1113,10 @@ texture loading are all dead code on the server.
     vertex index — it is the **material index** for the face. This matches the
     `smSTAGE_FACE.Vertex[3]` convention.
 
-12. **`Stage_StepHeight = 10*fONE`** (`smStage3d.cpp:11`): maximum step height
+12. **`Priston::World::Stage::stepHeight = 10*fONE`**: maximum step height
     (in fixed-point units) a character can auto-climb during `CheckNextMove`.
-    This is a physics constant embedded in the engine, not a data file setting.
+    The server initializes it to `20*fONE`. It is game collision policy, not a
+    serialized asset value.
 
 13. **`smTEXTUREHANDLE::TexChild`** is declared in `smType.h:546` but has
     **zero usages** in any .cpp file in the source tree (confirmed by grep).

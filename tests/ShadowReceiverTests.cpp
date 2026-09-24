@@ -152,7 +152,6 @@ struct Fixture
         Require(CreateSkinnedVertexArray(vertex, index, &vao), "skinned receiver VAO failed");
         OpenGLSkinnedGeometry geometry(vao, vertex, index);
         auto draw = constants;
-        draw.colorAdjustment[0] = draw.colorAdjustment[1] = draw.colorAdjustment[2] = 145;
         backend.Clear(0, 0, 0, 1);
         renderer.DrawSkinned(&backend, geometry, batches, source.palette, &source.lighting, 1,
             draw, {}, source.anchor, false, &textures);

@@ -1,8 +1,23 @@
+#include "assets/models/PatternCache.h"
+#include "core/diagnostics/Log.h"
 #include "common.h"
 #include <climits>
 #include <cstring>
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -46,53 +61,44 @@
 
 static char *szNpcDirectory = "char\\npc\\";
 
-#define TEMP_DYNPAT_MAX		2048
-
-smDPAT	*DynTempPat[TEMP_DYNPAT_MAX];
-
-int DynTempPatCnt = 0;
-
-int	LoadOftenMeshPattern( char *szFileName )
+namespace
 {
-	DynTempPat[DynTempPatCnt] = smPattern.LoadCharactor( szFileName );
-	if ( DynTempPat[DynTempPatCnt] )
-	{
-		DynTempPat[DynTempPatCnt]->UseCount = 99;
-		DynTempPatCnt++;
-		return TRUE;
-	}
+std::vector<std::shared_ptr<const Priston::Assets::CharacterModel>> preloadedModels;
+}
 
-	return FALSE;
+void Priston::Assets::ClearPreloadedModels()
+{
+    preloadedModels.clear();
+}
+
+int LoadOftenMeshPattern(char *name)
+{
+    try
+    {
+        auto model = Priston::Assets::LoadCharacterModel(name);
+        if (std::find(preloadedModels.begin(), preloadedModels.end(), model) == preloadedModels.end())
+            preloadedModels.push_back(std::move(model));
+        return TRUE;
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Model preload failed: %s: %s", name, error.what());
+        return FALSE;
+    }
 }
 
 #ifdef _CHECK_MESH
 //자주쓰는 메시 로드 ( 아이템메쉬 조작검사 기능 추가 )
 static DWORD dwOftPatSum = 0;
 
-int	LoadOftenMeshPatternCheckSum( char *szFileName )
+int LoadOftenMeshPatternCheckSum(char *name)
 {
-	smPAT3D *lpPat3D;
-
-	DynTempPat[DynTempPatCnt] = smPattern.LoadCharactor( szFileName );
-	if ( DynTempPat[DynTempPatCnt] ) {
-		lpPat3D = DynTempPat[DynTempPatCnt]->Pat;
-		int szX=0;int szN=0;
-		for( int cnt=0;cnt<lpPat3D->nObj3d;cnt++) {
-			if ( szX<lpPat3D->obj3d[cnt]->maxY ) 
-				szX=lpPat3D->obj3d[cnt]->maxY;
-			if ( szN<lpPat3D->obj3d[cnt]->minY ) 
-				szN=lpPat3D->obj3d[cnt]->minY;
-		}
-		DynTempPat[DynTempPatCnt]->UseCount = 99;
-		DynTempPatCnt++;
-
-		DWORD dwSpdSum = GetSpeedSum(szFileName);
-		DWORD dwSizSum = (szX<<4) | (szN<<1) ;
-		dwOftPatSum += dwSpdSum + (dwSpdSum * dwSizSum ) + dwSizSum;
-		return TRUE;
-	}
-
-	return FALSE;
+    if (!LoadOftenMeshPattern(name)) return FALSE;
+    const auto model = Priston::Assets::LoadCharacterModel(name);
+    const DWORD pathSum = GetSpeedSum(name);
+    const DWORD sizeSum = DWORD(model->heightFixed) << 4;
+    dwOftPatSum += pathSum + pathSum * sizeSum + sizeSum;
+    return TRUE;
 }
 
 //아이템메쉬 조작검사 결과값 전송
@@ -374,24 +380,6 @@ int  LoadOftenItem()
 }
 
 //자주쓸 메시 텍스쳐 스왑첵크
-int CheckOftenMeshTextureSwap()
-{
-	//######################################################################################
-	//작 성 자 : 오 영 석
-    return TRUE;
-	//######################################################################################
-
-	int cnt;
-
-	for( cnt=0;cnt<DynTempPatCnt;cnt++ ) {
-		if ( DynTempPat[cnt] && DynTempPat[cnt]->Pat && DynTempPat[cnt]->Pat->smMaterialGroup ) {
-			DynTempPat[cnt]->Pat->smMaterialGroup->CheckMatreialTextureSwap();
-		}
-	}
-	return TRUE;
-}
-
-
 int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSave )
 {
 	HANDLE hFindHandle;
@@ -404,8 +392,6 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 	WIN32_FIND_DATA	fd2;
 	char	szFindPath2[64];
 
-	smDPAT	*lpDPatTest[65536];
-	int		DPatCount = 0;
 	int		cnt;
 
 	lstrcpy( szFindPath , szPath );
@@ -446,12 +432,11 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 						else 
 						{
 							//단순 테스트
-							lpDPatTest[DPatCount] = smPattern.LoadCharactor( szFilePath );
-							if ( lpDPatTest[DPatCount] ) DPatCount++;
-							else 
-							{
-								DPatCount = DPatCount;
-							}
+                            try { Priston::Assets::LoadCharacterModel(szFilePath); }
+                            catch (const std::exception &error)
+                            {
+                                Log::getInstance()->output(LOG_ERROR, "Model conversion failed: %s: %s", szFilePath, error.what());
+                            }
 						}
 
 						if ( FindNextFile( hFindHandle2 , &fd2 )==FALSE ) 
@@ -466,11 +451,6 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 				break;
 		}
 		FindClose( hFindHandle );
-	}
-
-	for(cnt=0;cnt<DPatCount;cnt++) 
-	{
-		smDPAT_Delete( lpDPatTest[cnt] );
 	}
 
 	return TRUE;

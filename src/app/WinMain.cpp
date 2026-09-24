@@ -1,6 +1,7 @@
 #define _SINBARAM
 
 #if defined(_WIN32)
+#include "Utils/utils_string.h"
 #include <winsock2.h>
 #include <oleauto.h>
 #include <shellapi.h>
@@ -24,7 +25,20 @@
 #include "app/WorldPresentation.h"
 #include "presentation/ui/GameHud.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
 #include "render/profiling/GameFrameTiming.h"
@@ -341,7 +355,6 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 
 #ifdef _W_SERVER
 	Priston::Platform::InstallCrashHandler("PristonServer");
-	smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::SimulationMetadata);
 #endif
 	Utils_DeleteLogFiles();
 
@@ -618,7 +631,11 @@ INT WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPreInst, LPSTR lpCmdLine,INT nCmd
 		DeleteFile( "ddd.txt" );			//Clan debug file deletion
 	}
 
-	SetGameMode(1);
+	if (!SetGameMode(1))
+	{
+		Utils_Log(LOG_ERROR, "Failed to initialize the opening scene");
+		return FALSE;
+	}
 	CharacterName1[0] = 0;
 	CharacterName2[0] = 0;
 
@@ -1908,7 +1925,7 @@ int RendSightOffset = 0;
 //////////////////// Render the view distance settings ////////////////////
 int SetRendSight()
 {
-	if( smRender.m_GameFieldView ) 
+    if( Priston::Render::projectedGeometry.m_GameFieldView )
 	{
 		ViewPointLen = 38 * SizeMAPCELL + RendSightPos ;
 		ccDistZMin   = ViewPointLen - (20*SizeMAPCELL+RendSightPos/4);
@@ -1925,7 +1942,7 @@ int RendSightSub( int flag )
 		RendSightOffset = StageField[ lpCurPlayer->OnStageField ]->FieldSight * SizeMAPCELL;
 	else 
 	{
-		RendSightOffset = smRender.m_GameFieldViewStep * SizeMAPCELL;
+		RendSightOffset = Priston::Render::projectedGeometry.m_GameFieldViewStep * SizeMAPCELL;
 		if ( flag ) RendSightPos = RendSightOffset;
 	}
 
@@ -2913,7 +2930,7 @@ int SetMousePlay( int flag )
 	return TRUE;
 }
 
-extern int TestTraceMatrix();
+
 
 int InitD3D(HWND hWnd)
 {
@@ -2939,6 +2956,7 @@ int InitD3D(HWND hWnd)
 	renderDevice.InitRender();
 
 	InitTexture();
+	Priston::Render::SetTextureLoadPump(&smPlayWindowMessage);
 
 	//Texture quality mode setting (0-3)
 	smSetTextureLevel( smConfig.TextureQuality );
@@ -2946,7 +2964,7 @@ int InitD3D(HWND hWnd)
 	// Both shader backends support non-square mipmaps and linear fog.
 	if (TextureSwapMode == FALSE)
 		MipMapModeCreate = NOSQUARE_MODE;
-	smRender.m_FogIsRend = TRUE;
+	Priston::Render::projectedGeometry.m_FogIsRend = TRUE;
 
 	UiImageHandle LogoImage = LoadUiImage("Image\\Logo.bmp");
 
@@ -3017,7 +3035,7 @@ int GameInit()
 
 	// 메트리얼 초기화
 	InitMaterial();
-	smRender.SetMaterialGroup( smMaterialGroup );			//기본 메트리얼 그룹
+	Priston::Render::projectedGeometry.SetMaterialGroup( smMaterialGroup );			//기본 메트리얼 그룹
 
 	//ZeroMemory( &lpCurPlayer->smCharInfo , sizeof( smCHAR_INFO ) );
 	ReformCharForm();
@@ -3073,7 +3091,7 @@ int GameInit()
 	InitMessageBox();
 
 	//렌더링 기본 값
-	smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
+	Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
 	MidX = WinSizeX	/2;
 	MidY = WinSizeY	/2;
 	viewdistZ = WinSizeX;
@@ -3085,7 +3103,6 @@ int GameInit()
 
 	ReadTextures();
 
-	CheckOftenMeshTextureSwap();	//자주쓸 메시 텍스쳐 스왑첵크
 
 	//음악 연주
 	if ( smConfig.BGM_Mode ) {
@@ -3205,17 +3222,22 @@ int SetGameMode( int mode )
 		SetDxProjection( (g_PI/4.4f), WinSizeX, WinSizeY, 20.f,
 			Priston::Render::kSceneFarPlane );
 
-		smRender.CreateRenderBuff(CameraSight);
+		Priston::Render::projectedGeometry.CreateRenderBuff(CameraSight);
 
 		//Material Initalize
 		InitMaterial();
-		smRender.SetMaterialGroup(smMaterialGroup);			//Initialize Material
+		Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);			//Initialize Material
 		InitEffect();			//Effect Initailize
 
-		InitOpening();
+		if (!InitOpening())
+		{
+			CloseMaterial();
+			GameMode = 0;
+			return FALSE;
+		}
 
 		//Ward render clipping mode
-		smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;
+		Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;
 		MidX = WinSizeX	/ 2;
 		MidY = WinSizeY	/ 2;
 
@@ -3233,10 +3255,10 @@ int SetGameMode( int mode )
 			SetFilterEffect( FILTER_EFFECT_SET_BRIGHT_CONTRAST, 160 );
 
 
-		if( smRender.m_GameFieldView )
+		if( Priston::Render::projectedGeometry.m_GameFieldView )
 		{
-			smRender.m_GameFieldViewStep = 22;
-			smRender.SetGameFieldViewStep();
+			Priston::Render::projectedGeometry.m_GameFieldViewStep = 22;
+			Priston::Render::projectedGeometry.SetGameFieldViewStep();
 		}
 
 		GameInit();
@@ -3345,7 +3367,7 @@ int DecodeCmdLine( char *lpCmdLine )
 
 		if ( atoi( lpChar )==0 )
 		{
-			smSetMeshReload( 0 , 1 );
+			Priston::Assets::SetModelReimport(true);
 		}
 	}
 
@@ -3637,22 +3659,22 @@ DWORD GameWindowMessage( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam )
 
 				//######################################################################################
 				//작 성 자 : 오 영 석
-				if( smRender.m_GameFieldView && !VRKeyBuff[wParam] )
+				if( Priston::Render::projectedGeometry.m_GameFieldView && !VRKeyBuff[wParam] )
 				{
 					if( wParam == VK_ADD )
 					{
-						if( smRender.m_GameFieldViewStep < 22 )
+						if( Priston::Render::projectedGeometry.m_GameFieldViewStep < 22 )
 						{
-							smRender.m_GameFieldViewStep++;
+							Priston::Render::projectedGeometry.m_GameFieldViewStep++;
 							//smRender.SetGameFieldViewStep();
 							RendSightSub( 1 );
 						}
 					}
 					else if( wParam == VK_SUBTRACT )
 					{
-						if( smRender.m_GameFieldViewStep > 1 )
+						if( Priston::Render::projectedGeometry.m_GameFieldViewStep > 1 )
 						{
-							smRender.m_GameFieldViewStep--;
+							Priston::Render::projectedGeometry.m_GameFieldViewStep--;
 							//smRender.SetGameFieldViewStep();
 							RendSightSub( 1 );
 						}
@@ -3757,10 +3779,10 @@ extern int	SOD_StringCount;
 
 						//안보이는 벽 표시 비표시
 						if ( wParam == VK_F7 && VRKeyBuff[VK_F7]==0 ) {
-							if ( smRender.dwMatDispMask ) 
-								smRender.dwMatDispMask = 0;
+                            if ( Priston::Render::projectedGeometry.dwMatDispMask )
+								Priston::Render::projectedGeometry.dwMatDispMask = 0;
 							else
-								smRender.dwMatDispMask = sMATS_SCRIPT_NOTVIEW;
+								Priston::Render::projectedGeometry.dwMatDispMask = sMATS_SCRIPT_NOTVIEW;
 						}
 /*
 						if ( wParam==VK_F11 && VRKeyBuff[wParam]==0 ) {

@@ -95,7 +95,8 @@ template <typename T> void SafeRelease(T **value)
 
 	bool LoadImage(IWICImagingFactory *factory, const char *path, ImageData *image)
 	{
-		if (HasExtension(path, ".bmp") || HasExtension(path, ".tga"))
+		if (HasExtension(path, ".bmp") || HasExtension(path, ".tga") ||
+			HasExtension(path, ".png") || HasExtension(path, ".jpg") || HasExtension(path, ".jpeg"))
 		{
 			return Priston::Render::DecodeImageFile(path, image);
 		}
@@ -177,7 +178,7 @@ namespace Render
 		return gpuMipGenerationSupported_;
 	}
 
-	ID3D11ShaderResourceView *D3D11TextureCache::Load(ID3D11Device *device, ID3D11DeviceContext *context, const smTEXTUREHANDLE *texture, const void *owner)
+	ID3D11ShaderResourceView *D3D11TextureCache::Load(ID3D11Device *device, ID3D11DeviceContext *context, const Priston::Render::TextureReference *texture, const void *owner)
 	{
 		if(!device || !texture || !texture->Name[0])
 			return 0;
@@ -189,7 +190,7 @@ namespace Render
 		{
 			// UI atlas helpers consume decoded dimensions on the smLib3d handle,
 			// including cache hits from a different handle for the same image.
-			smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
+			Priston::Render::TextureReference *legacyTexture = const_cast<Priston::Render::TextureReference *>(texture);
 			legacyTexture->Width = found->second->width;
 			legacyTexture->Height = found->second->height;
 			return found->second->view;
@@ -226,7 +227,44 @@ namespace Render
             [&](const char *path, ImageData *mip) { return LoadImage(wicFactory_, path, mip); },
             [&](int, const ImageData &mip) { levels.push_back(mip); });
 
-        std::vector<D3D11_SUBRESOURCE_DATA> subresources(levels.size());
+		auto *view = Upload(device, key, levels, false);
+		if (view)
+		{
+			auto *legacyTexture = const_cast<Priston::Render::TextureReference *>(texture);
+			legacyTexture->Width = image.width;
+			legacyTexture->Height = image.height;
+		}
+		return view;
+	}
+
+	ID3D11ShaderResourceView *D3D11TextureCache::LoadAsset(ID3D11Device *device, ID3D11DeviceContext *,
+		const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage, const void *owner)
+	{
+		if (!device)
+			return nullptr;
+		const auto key = AssetTextureKey(texture, directory, usage);
+		owners_[key].insert(owner);
+		const auto found = textures_.find(key);
+		if (found != textures_.end())
+			return found->second->view;
+		if (failedTextures_.count(key))
+			return nullptr;
+		std::vector<DecodedImage> levels;
+		if (!DecodeAssetTexture(texture, directory, usage, levels))
+		{
+			failedTextures_.insert(key);
+			return nullptr;
+		}
+		return Upload(device, key, levels, usage == AssetTextureUsage::Source && texture.colorSpace == smLib3d::ColorSpace::Srgb);
+	}
+
+	ID3D11ShaderResourceView *D3D11TextureCache::Upload(ID3D11Device *device, const std::string &key,
+		const std::vector<DecodedImage> &levels, bool srgb)
+	{
+		if (levels.empty())
+			return nullptr;
+		const auto &image = levels.front();
+		std::vector<D3D11_SUBRESOURCE_DATA> subresources(levels.size());
 		for(size_t i = 0; i < levels.size(); ++i)
 		{
 			subresources[i].pSysMem = &levels[i].rgba[0];
@@ -239,7 +277,7 @@ namespace Render
 		textureDesc.Height = image.height;
 		textureDesc.MipLevels = (UINT)levels.size();
 		textureDesc.ArraySize = 1;
-		textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		textureDesc.Format = srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
 		textureDesc.SampleDesc.Count = 1;
 		textureDesc.Usage = D3D11_USAGE_IMMUTABLE;
 		textureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
@@ -248,7 +286,7 @@ namespace Render
 		HRESULT hr = device->CreateTexture2D(&textureDesc, &subresources[0], &d3dTexture);
 		if(FAILED(hr))
 		{
-			Log::getInstance()->output(LOG_ERROR, "CreateTexture2D failed for %s: 0x%08X", texture->Name, hr);
+			Log::getInstance()->output(LOG_ERROR, "CreateTexture2D failed for %s: 0x%08X", key.c_str(), hr);
 			return 0;
 		}
 
@@ -257,7 +295,7 @@ namespace Render
 		if(FAILED(hr))
 		{
 			SafeRelease(&d3dTexture);
-			Log::getInstance()->output(LOG_ERROR, "CreateShaderResourceView failed for %s: 0x%08X", texture->Name, hr);
+			Log::getInstance()->output(LOG_ERROR, "CreateShaderResourceView failed for %s: 0x%08X", key.c_str(), hr);
 			return 0;
 		}
 		SafeRelease(&d3dTexture);
@@ -269,9 +307,6 @@ namespace Render
 		textures_[key] = resource;
 		residentBytesDirty_ = true;
 		pinnedTextures_[view] = resource;
-		smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
-		legacyTexture->Width = image.width;
-		legacyTexture->Height = image.height;
 		return view;
 	}
 }

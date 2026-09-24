@@ -25,7 +25,7 @@ bool SameFloat(float left, float right)
     return std::fabs(left - right) < 0.00001f;
 }
 
-Priston::Render::MeshBatch MakeBatch(smMATERIAL *material, unsigned int textureCount)
+Priston::Render::MeshBatch MakeBatch(Priston::Render::EffectMaterial *material, unsigned int textureCount)
 {
     Priston::Render::MeshBatch batch = {};
     batch.boundsMin[0] = -6.0f;
@@ -44,9 +44,9 @@ Priston::Render::MeshBatch MakeBatch(smMATERIAL *material, unsigned int textureC
 
 void TestFrozenAnimatedMaterialState()
 {
-    std::unique_ptr<smMATERIAL> material(new smMATERIAL{});
-    std::unique_ptr<smTEXTUREHANDLE> first(new smTEXTUREHANDLE{});
-    std::unique_ptr<smTEXTUREHANDLE> second(new smTEXTUREHANDLE{});
+    std::unique_ptr<Priston::Render::EffectMaterial> material(new Priston::Render::EffectMaterial{});
+    std::unique_ptr<Priston::Render::TextureReference> first(new Priston::Render::TextureReference{});
+    std::unique_ptr<Priston::Render::TextureReference> second(new Priston::Render::TextureReference{});
     std::strcpy(first->Name, "first.bmp");
     std::strcpy(second->Name, "second.tga");
     material->TextureType = SMTEX_TYPE_ANIMATION;
@@ -89,10 +89,10 @@ void TestFrozenAnimatedMaterialState()
 
 void TestMultiTextureResolution()
 {
-    smMATERIAL material = {};
-    smTEXTUREHANDLE base = {};
-    smTEXTUREHANDLE color = {};
-    smTEXTUREHANDLE opacity = {};
+    Priston::Render::EffectMaterial material = {};
+    Priston::Render::TextureReference base = {};
+    Priston::Render::TextureReference color = {};
+    Priston::Render::TextureReference opacity = {};
     std::strcpy(base.Name, "base.bmp");
     std::strcpy(color.Name, "color.bmp");
     std::strcpy(opacity.Name, "opacity.bmp");

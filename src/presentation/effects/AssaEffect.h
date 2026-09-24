@@ -1,3 +1,5 @@
+#include <optional>
+#include <smLib3d/Library.h>
 /*----------------------------------------------------------------------------*
 *	파일명 :  AssaEffect
 *	하는일 :  이펙트 
@@ -48,6 +50,7 @@
 
 
 class cASSAEFFECT;
+struct HoEffectResMesh;
 struct sASSACOLOR {int R; int G; int B; int A;};
 struct sASSASIZE  {int SameSize; int w; int h;};
 
@@ -56,115 +59,123 @@ struct sASSASIZE  {int SameSize; int w; int h;};
 *-----------------------------------------------------------------------------*/	
 class  cASSAEFFECT{
 public:
-	DWORD	MOVECODE;
-	DWORD	MOVECODESUB; //코드 중복될때 잠시 사용
-	DWORD   CODE;
-	int		Time;		
-	int		Max_Time;
-	int		Bone;
-	char    szFileName[128];
-	int		Power;
+	DWORD	MOVECODE{};
+	DWORD	MOVECODESUB{}; //코드 중복될때 잠시 사용
+	DWORD   CODE{};
+	int		Time{};
+	int		Max_Time{};
+	int		Bone{};
+	char    szFileName[128]{};
+	int		Power{};
 
 	///////////// 종류
-	smFACE2D	Face;
-	smPAT3D		*PatMesh;
-	int			Mat;
-	smOBJ3D     *Obj;		//특정오브젝트
+	smFACE2D	Face{};
+	std::shared_ptr<const HoEffectResMesh> Mesh;
+    std::optional<smLib3d::Pose> MeshPose;
+    Priston::Render::BlendMode MeshBlend{Priston::Render::BlendMode::Additive};
+	int			Mat{};
+	smLib3d::Index Obj{smLib3d::NoIndex};
+    std::optional<smLib3d::Pose> CharacterPose;		//특정오브젝트
 	///////////// 소팅
-	int		Index;
-	int		ZDepth;
+	int		Index{};
+	int		ZDepth{};
 
 	///////////// FACE 연결리스트 
-	cASSATrace *cAssaTrace; 
+	cASSATrace *cAssaTrace{};
 
 	///////////// 좌표 설정
-	POINT3D	Posi;			//좌표
-	POINT3D	Angle;			//앵글
-	POINT3D	TempPosi;		//계산에 사용되는 좌표 
-	POINT3D	TempAngle;		//계산에 사용되는 앵글 
-	POINT3D StartPosi;		//중심점으로부터의 시작좌표
-	int		AddHeight;		//보정된 좌표
-	POINT3D	DesPosi;		//설정된 위치 좌표
+	POINT3D	Posi{};			//좌표
+	POINT3D	Angle{};			//앵글
+	POINT3D	TempPosi{};		//계산에 사용되는 좌표
+	POINT3D	TempAngle{};		//계산에 사용되는 앵글
+	POINT3D StartPosi{};		//중심점으로부터의 시작좌표
+	int		AddHeight{};		//보정된 좌표
+	POINT3D	DesPosi{};		//설정된 위치 좌표
 
 	///////////// 애니메이션
-	int		AniCount;
-	int		AniDelayTime;
-	int		AniMaxCount;
-	int		AniMatIndex[10];//애니메이션이 될 메트리얼 번호 인덱스 
-	int		AniReverse;		//애니메이션 역순플렉 ( 1바른차순 2 역순 ) 
+	int		AniCount{};
+	int		AniDelayTime{};
+	int		AniMaxCount{};
+	int		AniMatIndex[10]{};//애니메이션이 될 메트리얼 번호 인덱스
+	int		AniReverse{};		//애니메이션 역순플렉 ( 1바른차순 2 역순 )
 
 	///////////// 움직임
-	POINT3D	MoveSpeed;
-	POINT3D	MovePosi;
-	int     GatherSpeed;
-	int		Gravity;
+	POINT3D	MoveSpeed{};
+	POINT3D	MovePosi{};
+	int     GatherSpeed{};
+	int		Gravity{};
 
 	///////////// 좌표 회전
-	POINT3D	RDistance;
-	int		RAngle;
-	int		RAngleSpeed;
-	POINT3D RPosi; 
-	POINT3D CenterPosi; //회전중심좌표
+	POINT3D	RDistance{};
+	int		RAngle{};
+	int		RAngleSpeed{};
+	POINT3D RPosi{};
+	POINT3D CenterPosi{}; //회전중심좌표
 
 	///////////// Angle 회전
-	POINT3D	ARotate;
-	POINT3D	ARotateSpeed;
-	int     FACEY;
+	POINT3D	ARotate{};
+	POINT3D	ARotateSpeed{};
+	int     FACEY{};
 
 	///////////// 캐릭터
-	smCHAR	*pChar;			//자신
-	smCHAR	*desChar;		//선택된 캐릭터
+	smCHAR	*pChar{};			//자신
+	smCHAR	*desChar{};		//선택된 캐릭터
 
 	///////////// 알파 블렌딩
-	int		NotFadeIn;		//Fade In Fade Out 을 분류한다 
-	int		NotFadeOut;		//Fade In Fade Out 을 분류한다 
-	int     MaxAlphaAmount; //임의 알파값을 정한다 
-	float   AlphaAmount;	
-	int		AlphaStartTime;
+	int		NotFadeIn{};		//Fade In Fade Out 을 분류한다
+	int		NotFadeOut{};		//Fade In Fade Out 을 분류한다
+	int     MaxAlphaAmount{}; //임의 알파값을 정한다
+	float   AlphaAmount{};
+	int		AlphaStartTime{};
 	
-	sASSACOLOR Color;
-	sASSACOLOR BackUpColor;
+	sASSACOLOR Color{};
+	sASSACOLOR BackUpColor{};
 
 	/////////////FACE TYPE
-	int FACE_TYPE;
+	int FACE_TYPE{};
 
 	///////////// 스케일
-	POINT3D ScalePosi;
-	POINT3D ScaleSpeed;
+	POINT3D ScalePosi{};
+	POINT3D ScaleSpeed{};
 
-	int CenterFlag;
+	int CenterFlag{};
 
 	///////////// 충돌 체크
-	int		CrashFlag;
+	int		CrashFlag{};
 
 	///////////// Size
-	sASSASIZE Size;
-	sASSASIZE ReSize;
+	sASSASIZE Size{};
+	sASSASIZE ReSize{};
 	///////////// Type
-	int     Type;		 //원 , 네모 , 세모 , 등등의 Type 
+	int     Type{};		 //원 , 네모 , 세모 , 등등의 Type
 
 	///////////// 액션 리스트
-	int		ActionIndex[10]; //10개의 액션을 가질수있다 
-	int		ActionTime[10];  //10개의 액션의 시간을 가질수있다 
+	int		ActionIndex[10]{}; //10개의 액션을 가질수있다
+	int		ActionTime[10]{};  //10개의 액션의 시간을 가질수있다
 
 	///////////// 액션 코드 
-	DWORD   MOVECODE_List[10]; //코드를 바꿔준
-	int     MOVECODE_Time[10];
+	DWORD   MOVECODE_List[10]{}; //코드를 바꿔준
+	int     MOVECODE_Time[10]{};
 
 
-	int     ZposiFlag;       //캐릭터 앞쪽부분에 페이스를찍을때 플렉을 세운다 
+	int     ZposiFlag{};       //캐릭터 앞쪽부분에 페이스를찍을때 플렉을 세운다
 	///////////// Temp
-	int		Temp[10];		 //계산등에 쓰이는 Ttemp
-	float	fTemp[10];		 //계산등에 쓰이는 Ttemp
+	int		Temp[10]{};		 //계산등에 쓰이는 Ttemp
+	float	fTemp[10]{};		 //계산등에 쓰이는 Ttemp
 
 
 	///////////// 자신의 이펙트인지 아닌지를 체크하는 플렉
-	int     MyPointerFlag;
+	int     MyPointerFlag{};
 
 public:
+    void SetMesh(std::shared_ptr<const HoEffectResMesh> mesh, Priston::Render::BlendMode blend);
+    void UpdateMeshPose(int frame, const POINT3D &position, const POINT3D &angle);
+    bool DrawMesh(int frame, const POINT3D &position, const POINT3D &angle,
+                  const POINT3D &camera, const POINT3D &cameraAngle);
+
 	cASSAEFFECT()
 	{
-		memset(this,0,sizeof(cASSAEFFECT));
+
 		cASSATrace *pAssaTrace = new cASSATrace; //Face 연결리스트 
 		cAssaTrace = pAssaTrace;
 
@@ -309,18 +320,18 @@ public:
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
-		smRender.Init(); //데이터 초기화 
+        Priston::Render::projectedGeometry.Init(); //데이터 초기화
 
 		smMaterialGroup->smMaterial[Face.MatNum].TwoSide = TRUE; //카메라 회전과 상관없이 보이기 
 			
-		smRender.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결 
+        Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결
 			
 
 		//현재 찍을 Frame을 세팅한다..
 		smMaterialGroup->SetMaterialAnimFrame( &smMaterial[Face.MatNum], 2);
 			
 		//Camera각도 입력.
-		smRender.SetCameraPosi(pPosi->x, pPosi->y, pPosi->z,pAngle->x,pAngle->y,pAngle->z);
+		Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x, pPosi->y, pPosi->z,pAngle->x,pAngle->y,pAngle->z);
 
 		switch(FACE_TYPE){
 			case ASSAFACE_BILLBOARD:
@@ -337,10 +348,10 @@ public:
 			break;
 		}
 
-		smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-		smRender.ClipRendFace();
-		smRender.GeomVertex2D(FALSE);
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+		Priston::Render::projectedGeometry.ClipRendFace();
+		Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 };
 
@@ -433,24 +444,20 @@ public:
 	void Draw(POINT3D *pPosi , POINT3D *pAngle)
 	{
 
-		BackUpColor.R = smRender.Color_R;	//현재 랜더링값의 Color를 백업한다 
-		BackUpColor.G = smRender.Color_G;
-		BackUpColor.B = smRender.Color_B; 
-		BackUpColor.A = smRender.Color_A;
+        BackUpColor.R = Priston::Render::projectedGeometry.Color_R;	//현재 랜더링값의 Color를 백업한다
+		BackUpColor.G = Priston::Render::projectedGeometry.Color_G;
+        BackUpColor.B = Priston::Render::projectedGeometry.Color_B;
+		BackUpColor.A = Priston::Render::projectedGeometry.Color_A;
 
-		smRender.Color_R = Color.R;			//Color 셋팅
-		smRender.Color_G = Color.G;
-		smRender.Color_B = Color.B;
-		smRender.Color_A = Color.A;
-		if(PatMesh){
-			PatMesh->Frame = AniCount*160;
-			PatMesh->SetPosi(&Posi , &Angle);
-			PatMesh->RenderD3D(pPosi,pAngle);
-		}
-		smRender.Color_R = BackUpColor.R;	//현재 랜더링값의 Color를 복구 
-		smRender.Color_G = BackUpColor.G;
-		smRender.Color_B = BackUpColor.B; 
-		smRender.Color_A = BackUpColor.A;
+		Priston::Render::projectedGeometry.Color_R = Color.R;			//Color 셋팅
+		Priston::Render::projectedGeometry.Color_G = Color.G;
+		Priston::Render::projectedGeometry.Color_B = Color.B;
+		Priston::Render::projectedGeometry.Color_A = Color.A;
+		DrawMesh(AniCount * 160, Posi, Angle, *pPosi, *pAngle);
+        Priston::Render::projectedGeometry.Color_R = BackUpColor.R;	//현재 랜더링값의 Color를 복구
+		Priston::Render::projectedGeometry.Color_G = BackUpColor.G;
+        Priston::Render::projectedGeometry.Color_B = BackUpColor.B;
+		Priston::Render::projectedGeometry.Color_A = BackUpColor.A;
 
 	}
 

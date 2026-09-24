@@ -1,0 +1,730 @@
+#include "core/AngleTables.h"
+#include "render/backends/BackendTypes.h"
+#include "render/scene/RenderMath.h"
+#include "render/scene/WorldFrameResources.h"
+#include "render/scene/ShadowFrameResources.h"
+#include <smLib3d/Library.h>
+#ifdef PRISTON_RENDER_D3D11
+#include <wrl/client.h>
+#endif
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+
+// Unused game hooks referenced by the remaining legacy RenderMesh translation
+// unit. A native model test must never reach them.
+class smCHAR;
+smCHAR *CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("Native mesh reached legacy collision"); }
+DWORD GetSpeedSum(char *) { throw std::runtime_error("Native mesh reached legacy asset cache"); }
+DWORD dwPlayTime = 0;
+#ifdef _WIN32
+int smPlayWindowMessage() { throw std::runtime_error("Native mesh reached legacy message pump"); }
+#endif
+
+namespace
+{
+using namespace Priston::Render;
+void Require(bool value, const char *message)
+{
+    if (!value) throw std::runtime_error(message);
+}
+struct Fixture
+{
+    static constexpr unsigned size = 256;
+    ModernRenderBackend backend;
+    ModernStageRenderer renderer;
+    ModernTextureCache textures;
+    StageShaderConstants constants{};
+    Fixture()
+    {
+        constants.worldViewProjection[0] = constants.worldViewProjection[5] =
+            constants.worldViewProjection[10] = constants.worldViewProjection[15] = 1;
+        constants.cameraPosition[2] = -2;
+        constants.environmentAmbient[0] = constants.environmentAmbient[1] = constants.environmentAmbient[2] = 1;
+        constants.environmentAmbient[3] = 1;
+        constants.environmentToSun[2] = -1;
+    }
+    smLib3d::Image Read()
+    {
+        smLib3d::Image image;
+        image.width = image.height = size;
+        image.rgba.resize(size * size * 4);
+#ifdef PRISTON_RENDER_D3D11
+        using Microsoft::WRL::ComPtr;
+        ComPtr<ID3D11Resource> source;
+        backend.BackBufferView()->GetResource(&source);
+        ComPtr<ID3D11Texture2D> sourceTexture;
+        Require(SUCCEEDED(source.As(&sourceTexture)), "Backbuffer is not a texture");
+        D3D11_TEXTURE2D_DESC desc{};
+        sourceTexture->GetDesc(&desc);
+        desc.BindFlags = 0; desc.Usage = D3D11_USAGE_STAGING; desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        ComPtr<ID3D11Texture2D> target;
+        Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, nullptr, &target)), "Readback allocation failed");
+        backend.Context()->CopyResource(target.Get(), source.Get());
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        Require(SUCCEEDED(backend.Context()->Map(target.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Readback map failed");
+        for (unsigned y = 0; y < size; ++y)
+            std::copy_n(static_cast<const unsigned char *>(mapped.pData) + y * mapped.RowPitch,
+                size * 4, image.rgba.data() + y * size * 4);
+        backend.Context()->Unmap(target.Get(), 0);
+        if (desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM)
+            for (std::size_t i = 0; i < image.rgba.size(); i += 4) std::swap(image.rgba[i], image.rgba[i + 2]);
+#else
+        std::vector<unsigned char> bottomUp(image.rgba.size());
+        glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, bottomUp.data());
+        for (unsigned y = 0; y < size; ++y)
+            std::copy_n(bottomUp.data() + (size - y - 1) * size * 4, size * 4, image.rgba.data() + y * size * 4);
+        Require(glGetError() == GL_NO_ERROR, "Native draw emitted an OpenGL error");
+#endif
+        return image;
+    }
+    smLib3d::Image ReadDepth(ModernShadowMap &map)
+    {
+        std::vector<float> depth(size * size);
+#ifdef PRISTON_RENDER_D3D11
+        using Microsoft::WRL::ComPtr;
+        ComPtr<ID3D11Resource> source;
+        map.DepthResources()[0]->GetResource(&source);
+        ComPtr<ID3D11Texture2D> texture;
+        Require(SUCCEEDED(source.As(&texture)), "Shadow map is not a texture");
+        D3D11_TEXTURE2D_DESC desc{};
+        texture->GetDesc(&desc);
+        desc.BindFlags = 0; desc.Usage = D3D11_USAGE_STAGING; desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        ComPtr<ID3D11Texture2D> target;
+        Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, nullptr, &target)), "Shadow readback allocation failed");
+        backend.Context()->CopyResource(target.Get(), source.Get());
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        Require(SUCCEEDED(backend.Context()->Map(target.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Shadow readback failed");
+        for (unsigned y = 0; y < size; ++y)
+            std::copy_n(reinterpret_cast<const float *>(static_cast<const unsigned char *>(mapped.pData) + y * mapped.RowPitch),
+                size, depth.data() + y * size);
+        backend.Context()->Unmap(target.Get(), 0);
+#else
+        glBindTexture(GL_TEXTURE_2D, map.DepthResources()[0]);
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+        Require(glGetError() == GL_NO_ERROR, "Shadow readback emitted an OpenGL error");
+#endif
+        smLib3d::Image image;
+        image.width = image.height = size; image.rgba.resize(size * size * 4, 255);
+        for (unsigned i = 0; i < size * size; ++i) image.rgba[i * 4] = static_cast<unsigned char>(std::round(depth[i] * 255));
+        return image;
+    }
+    smLib3d::Image Draw(const std::shared_ptr<const smLib3d::Model> &model, double time = -1,
+        bool shadow = false, bool gpu = true, const smLib3d::Matrix &root = {}, bool expectDraw = true)
+    {
+        ActorFrameMesh source;
+        source.InitializeAsset(model, {});
+        smLib3d::Pose pose(model);
+        if (time >= 0) pose.Evaluate(0, time, false);
+        pose.SetRootTransform(root);
+        const POINT3D light{91, 183, -117};
+        ModernMesh mesh;
+        ModernActorResources actor;
+        auto drawConstants = constants;
+        if(gpu)
+        {
+            Require(actor.UpdateAsset(backend.Device(), backend.Context(), source, pose, light, 1, 0, nullptr),
+                "Native actor upload failed");
+            Require(actor.IsSkinned(), "GPU comparison unexpectedly used CPU fallback");
+            const auto &parameters = actor.SkinningParameters();
+            std::copy_n(parameters.origin, 4, drawConstants.actorOrigin);
+            std::copy_n(parameters.light, 4, drawConstants.actorSkinLight);
+        }
+        else
+        {
+            source.UpdateAssetPose(pose, &light);
+            Require(mesh.UpdateDynamic(backend.Device(), backend.Context(), source), "Native mesh upload failed");
+        }
+        std::vector<WorldBatchState> batches;
+        std::vector<ModernBatchTextureSet> bindings;
+        for (const auto &batch : source.Batches())
+        {
+            batches.push_back(CaptureWorldBatchState(batch, 0));
+            bindings.emplace_back();
+            for (unsigned slot = 0; slot < kMaxMaterialTextureStages; ++slot)
+                if (const auto *texture = ResolveAssetBatchTexture(batch, 0, slot))
+                {
+                    bindings.back().stages[slot] = textures.LoadAsset(backend.Device(), backend.Context(),
+                        *texture, {}, ResolveAssetTextureUsage(batch, slot), this);
+                    Require(bindings.back().stages[slot] != ModernTextureHandle{} || !expectDraw,
+                        "Native texture upload failed");
+                }
+        }
+        Require(backend.BeginFrame(), "Begin frame failed");
+        backend.Clear(0, 0, 0, 1);
+        renderer.ResetStatistics();
+        if (shadow)
+        {
+            ModernShadowMap map;
+            Require(map.Initialize(backend.Device(), size), "Shadow map allocation failed");
+            std::vector<ShadowBatchState> casters;
+            for (const auto &batch : source.Batches()) casters.push_back(CaptureShadowBatchState(batch, 0));
+            map.BeginCascade(backend.Context(), 0);
+            if(gpu)
+                renderer.DrawSkinnedShadow(backend.Context(), *actor.CaptureSkinnedGeometry(), casters,
+                    actor.PaletteData(), actor.BoneCount(), drawConstants, &bindings);
+            else renderer.DrawShadow(backend.Context(), mesh, drawConstants, casters, &bindings);
+            map.EndCascades(backend.Context());
+            auto image = ReadDepth(map);
+            textures.ReleaseOwner(this);
+            return image;
+        }
+        if(gpu)
+        {
+            const float anchor[3]{};
+            renderer.DrawSkinned(backend.Context(), *actor.CaptureSkinnedGeometry(), batches,
+                actor.PaletteData(), actor.NormalMatricesData(), actor.BoneCount(), drawConstants, {}, anchor, true, &bindings);
+        }
+        else renderer.Draw(backend.Context(), mesh, drawConstants, {}, batches, true, &bindings);
+        Require((renderer.Statistics().submittedDraws > 0) == expectDraw,
+            expectDraw ? "Native material was skipped" : "Missing Priston base texture produced a draw");
+        auto image = Read();
+        textures.ReleaseOwner(this);
+        return image;
+    }
+    smLib3d::Image Draw(smLib3d::Asset asset, bool shadow = false)
+    { return Draw(std::make_shared<const smLib3d::Model>(std::move(asset)), -1, shadow); }
+};
+unsigned Center(const smLib3d::Image &image, unsigned channel = 0)
+{
+    return image.rgba[(image.height / 2 * image.width + image.width / 2) * 4 + channel];
+}
+smLib3d::Asset Triangle()
+{
+    smLib3d::Asset asset;
+    asset.nodes.resize(1);
+    asset.materials.resize(1);
+    auto &material = asset.materials.front();
+    material.model = smLib3d::MaterialModel::Unlit;
+    material.alphaMode = smLib3d::AlphaMode::Opaque;
+    material.baseColor = {0.18, 0.18, 0.18, 1};
+    asset.meshes.resize(1);
+    auto &mesh = asset.meshes.front();
+    mesh.node = 0;
+    mesh.positions = {{-1, -1, 0.5}, {3, -1, 0.5}, {-1, 3, 0.5}};
+    mesh.normals.resize(3, {0, 0, -1});
+    mesh.tangents.resize(3, {1, 0, 0, -1});
+    mesh.uvSets = {{{0, 0}, {2, 0}, {0, 2}}};
+    mesh.indices = {0, 1, 2};
+    mesh.primitives = {{0, 3, 0}};
+    return asset;
+}
+void AddTexture(smLib3d::Asset &asset, smLib3d::TextureSemantic semantic,
+    std::vector<unsigned char> pixels, unsigned width = 1)
+{
+    smLib3d::Image image;
+    image.width = width; image.height = 1; image.rgba = std::move(pixels);
+    smLib3d::Texture texture;
+    texture.encodedImage = smLib3d::EncodePng(image);
+    texture.colorSpace = semantic == smLib3d::TextureSemantic::BaseColor || semantic == smLib3d::TextureSemantic::Emissive ?
+        smLib3d::ColorSpace::Srgb : smLib3d::ColorSpace::Linear;
+    smLib3d::TextureBinding binding;
+    binding.texture = asset.textures.size(); binding.semantic = semantic;
+    asset.textures.push_back(std::move(texture));
+    asset.materials[0].textures.push_back(binding);
+}
+
+void CompareDeformationImages(const smLib3d::Image &cpu, const smLib3d::Image &gpu)
+{
+    Require(cpu.rgba.size() == gpu.rgba.size(), "Deformation image dimensions differ");
+    std::uint64_t difference = 0;
+    unsigned changedPixels = 0;
+    for(std::size_t i = 0; i < cpu.rgba.size(); i += 4)
+    {
+        unsigned maximum = 0;
+        for(unsigned channel = 0; channel < 3; ++channel)
+        {
+            const auto delta = static_cast<unsigned>(std::abs(int(cpu.rgba[i + channel]) - int(gpu.rgba[i + channel])));
+            difference += delta;
+            maximum = std::max(maximum, delta);
+        }
+        changedPixels += maximum > 3;
+    }
+    // Floating point edge coverage may differ at a few pixels; a shifted mesh,
+    // normal frame or opacity UV cannot hide within this aggregate bound.
+    Require(difference <= cpu.width * cpu.height / 2 && changedPixels <= cpu.width / 4,
+        "GPU deformation differs from CPU positions, normals, tangents, light or opacity");
+}
+
+void WeightedDeformation(Fixture &fixture)
+{
+    const auto saved = fixture.constants;
+    auto asset = Triangle();
+    asset.origin = {0.15, -0.1, 0.05};
+    asset.nodes.resize(4);
+    for(unsigned joint = 0; joint < 4; ++joint)
+    {
+        auto &node = asset.nodes[joint];
+        node.joint = true;
+        node.name = "joint" + std::to_string(joint);
+        node.local(0, 0) = 0.8 + 0.2 * joint;
+        node.local(1, 1) = 1.1 - 0.1 * joint;
+        node.local(0, 1) = 0.1 * joint;
+        node.local(0, 3) = 0.05 * joint;
+        node.local(1, 3) = -0.04 * joint;
+    }
+    auto &mesh = asset.meshes[0];
+    for(unsigned vertex = 0; vertex < 3; ++vertex)
+    {
+        mesh.skin.push_back({mesh.influences.size(), 4});
+        for(unsigned joint = 0; joint < 4; ++joint)
+            mesh.influences.push_back({joint, (joint + 1) * 0.1 + (joint == vertex ? 0.0000005 : 0)});
+    }
+    mesh.vertexLighting = smLib3d::VertexLighting::PristonEndpoint;
+    mesh.lightingVectors.resize(3, {1.125, 0.875, -0.625});
+    AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {128, 191, 230, 255});
+    AddTexture(asset, smLib3d::TextureSemantic::Normal, {190, 65, 223, 255});
+    AddTexture(asset, smLib3d::TextureSemantic::Opacity, {255, 255, 255, 255, 0, 0, 0, 255}, 2);
+    asset.materials[0].textures.back().uvSet = 1;
+    asset.materials[0].textures.back().magFilter = 9728;
+    asset.materials[0].textures.back().minFilter = 9728;
+    mesh.uvSets.push_back({{0.1, 0}, {1.1, 0}, {0.1, 1}});
+    smLib3d::Matrix root;
+    root(0, 0) = -1.2; root(1, 1) = 0.8;
+    root(0, 3) = 0.2; root(1, 3) = -0.15;
+    fixture.constants.environmentSunlight[0] = fixture.constants.environmentSunlight[1] =
+        fixture.constants.environmentSunlight[2] = 0.8f;
+    for(bool rigid : {false, true})
+    for(unsigned mode = 0; mode < 3; ++mode)
+    {
+        auto candidate = asset;
+        if(rigid) { candidate.meshes[0].skin.clear(); candidate.meshes[0].influences.clear(); }
+        candidate.materials[0].model = mode == 0 ? smLib3d::MaterialModel::MetallicRoughness : smLib3d::MaterialModel::Priston;
+        candidate.meshes[0].vertexLighting = mode == 2 ? smLib3d::VertexLighting::PristonVector :
+            smLib3d::VertexLighting::PristonEndpoint;
+        candidate.materials[0].alphaMode = smLib3d::AlphaMode::Mask;
+        if(mode) candidate.materials[0].textures.resize(1);
+        auto model = std::make_shared<const smLib3d::Model>(std::move(candidate));
+        for(bool shadow : {false, true})
+            CompareDeformationImages(fixture.Draw(model, -1, shadow, false, root),
+                fixture.Draw(model, -1, shadow, true, root));
+    }
+    fixture.constants = saved;
+
+    // A fifth influence must survive the CPU fallback, including its motion.
+    auto fallback = Triangle();
+    fallback.nodes.resize(5);
+    for(auto &node : fallback.nodes) node.joint = true;
+    fallback.nodes[4].local(0, 3) = 5;
+    auto &fallbackMesh = fallback.meshes[0];
+    fallbackMesh.influences = {{0, .2}, {1, .2}, {2, .2}, {3, .2}, {4, .2}};
+    fallbackMesh.skin.resize(3, {0, 5});
+    auto model = std::make_shared<const smLib3d::Model>(std::move(fallback));
+    smLib3d::Pose pose(model);
+    ActorFrameMesh source;
+    source.InitializeAsset(model, {});
+    ModernActorResources resource;
+    const POINT3D light{0, 256, 0};
+    Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source, pose, light, 1, 0, nullptr) &&
+        !resource.IsSkinned(), "Five influences did not select complete CPU deformation");
+    Require(std::abs(source.Vertices()[0].x) < 1e-6, "CPU fallback discarded the fifth influence");
+    model = std::make_shared<const smLib3d::Model>(Triangle());
+    source.InitializeAsset(model, {});
+    pose = smLib3d::Pose(model);
+    Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source, pose, light, 1, 0, nullptr) &&
+        resource.IsSkinned(), "Reinitialized topology retained CPU fallback state");
+}
+
+void InstanceSnapshots(Fixture &fixture)
+{
+    auto model = std::make_shared<const smLib3d::Model>(Triangle());
+    smLib3d::Pose first(model), second(model);
+    ActorFrameMesh mesh;
+    mesh.InitializeAsset(model, {});
+    mesh.UpdateAssetPose(first);
+    ModernActorResources resource;
+    Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), mesh, 0, &fixture.textures),
+        "Native actor resource upload failed");
+    auto snapshot = resource.Mesh().CaptureSnapshot();
+    std::vector<WorldBatchState> batches;
+    for (const auto &batch : mesh.Batches()) batches.push_back(CaptureWorldBatchState(batch, 0));
+    const auto bindings = resource.BatchTextures();
+    // Per-effect blending is captured with the draw. Reusing the same model
+    // for an alpha effect must not change a queued additive effect or shadows.
+    WorldFrameResources frames;
+    const float anchor[3]{};
+    frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true,
+        false, false, {}, nullptr, BlendMode::Additive);
+    frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true,
+        false, false, {}, nullptr, BlendMode::Alpha);
+    Require(frames.Get(0).batches[0].geometry.descriptor.blendMode == BlendMode::Additive &&
+        frames.Get(1).batches[0].geometry.descriptor.blendMode == BlendMode::Alpha &&
+        resource.Mesh().Batches()[0].descriptor.blendMode == BlendMode::Opaque,
+        "Effect blend leaked into another instance or immutable mesh state");
+    ShadowFrameResources shadows;
+    const auto shadow = shadows.Capture(resource, fixture.textures, 0, BlendMode::Alpha);
+    Require(shadows.Get(shadow).batches[0].geometry.descriptor.blendMode == BlendMode::Alpha,
+        "Shadow capture lost the effect's submitted blend mode");
+
+    const POINT3D moved{4 * fONE, 0, 0}, angle{};
+    second.SetRootTransform(BuildModelTransform(moved, angle));
+    mesh.UpdateAssetPose(second);
+    Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), mesh, 0, &fixture.textures),
+        "Second native instance upload failed");
+    Require(first.World()[0](0, 3) == 0 && second.World()[0](0, 3) == 4,
+        "Instances shared mutable animation storage");
+    Require(fixture.backend.BeginFrame(), "Snapshot frame failed");
+    fixture.backend.Clear(0, 0, 0, 1);
+    fixture.renderer.Draw(fixture.backend.Context(), resource.Mesh(), fixture.constants, {}, batches, true, &bindings);
+    Require(Center(fixture.Read()) == 0, "Second instance retained first instance geometry");
+    resource.Shutdown();
+    mesh.Clear();
+    fixture.backend.Clear(0, 0, 0, 1);
+    fixture.renderer.Draw(fixture.backend.Context(), *snapshot, fixture.constants, {}, batches, true, &bindings);
+    const auto pixel = Center(fixture.Read());
+    Require(pixel >= 117 && pixel <= 119, "Captured instance changed after reuse or resource retirement");
+
+    const auto root = BuildModelTransform({3 * fONE, 7 * fONE, -2 * fONE}, {0, ANGLE_90, 0}, 2);
+    const auto point = smLib3d::TransformPoint(root, {1, 0, 0});
+    Require(std::abs(point.x - 3) < 1e-12 && std::abs(point.y - 7) < 1e-12 && std::abs(point.z) < 1e-12,
+        "Game position, scale or yaw changed at native model boundary");
+    // Captured game rotation coefficients, in native Y-up row order. Continuous
+    // trig agrees at quarter turns but moves remote particle emitters at other angles.
+    struct RotationCase { POINT3D angle; int coefficients[9]; };
+    const RotationCase rotations[] = {
+        {{0, 256, 0}, {236, 0, -97, 0, 256, 0, 97, 0, 236}},
+        {{111, 777, 333}, {62, 80, -234, -124, 219, 43, 213, 101, 92}},
+        {{3072, 2345, 3901}, {-187, 175, 0, 0, 0, -256, -177, -187, 0}}};
+    for (const auto &rotation : rotations)
+    {
+        const auto transform = BuildModelTransform({}, rotation.angle);
+        for (unsigned row = 0; row < 3; ++row)
+            for (unsigned column = 0; column < 3; ++column)
+                Require(transform(row, column) * fONE == rotation.coefficients[3 * row + column],
+                    "Native model root changed the game's rotation precision or axis order");
+    }
+}
+void ProceduralSnapshots(Fixture &fixture)
+{
+    auto quad = Triangle();
+    quad.materials[0].baseColor = {1, 1, 1, 1};
+    quad.meshes[0].positions = {{-1, -1, 0.5}, {1, -1, 0.5}, {-1, 1, 0.5}, {1, 1, 0.5}};
+    quad.meshes[0].normals.resize(4, {0, 0, -1});
+    quad.meshes[0].tangents.resize(4, {1, 0, 0, -1});
+    quad.meshes[0].uvSets = {{{0, 0}, {1, 0}, {0, 1}, {1, 1}}};
+    quad.meshes[0].indices = {0, 1, 2, 2, 1, 3};
+    quad.meshes[0].primitives[0].indexCount = 6;
+    AddTexture(quad, smLib3d::TextureSemantic::BaseColor, {0, 200, 0, 255});
+    auto triangle = Triangle();
+    triangle.materials[0].baseColor = {1, 1, 1, 1};
+    AddTexture(triangle, smLib3d::TextureSemantic::BaseColor, {200, 0, 0, 255});
+    ActorFrameMesh source, scratch;
+    ModernActorResources resource;
+    WorldFrameResources frames;
+    const float anchor[3]{};
+    smLib3d::Matrix transform;
+    transform(0, 0) = 0.5;
+    transform(1, 1) = 0.5;
+    for (unsigned draw = 0; draw < 3; ++draw)
+    {
+        if (draw == 2) triangle.meshes[0].indices = {0, 0, 0};
+        source.InitializeAsset(std::make_shared<const smLib3d::Model>(draw == 0 ? quad : triangle), {});
+        Require(scratch.UpdateTransformed(source, transform), "Procedural transform failed");
+        Require(source.Vertices()[0].x == -1 && scratch.Vertices()[0].x == -0.5f &&
+            scratch.Vertices()[0].nz == -1 && scratch.Vertices()[0].tangent[0] == 1,
+            "Procedural transform mutated its source or damaged normals/tangents");
+        Require(resource.UpdateDynamic(fixture.backend.Device(), fixture.backend.Context(), scratch, 0, &fixture.textures),
+            "Procedural topology/material replacement failed");
+        frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true);
+    }
+    source.Clear();
+    scratch.Clear();
+    resource.Shutdown();
+    for (unsigned draw = 0; draw < 3; ++draw)
+    {
+        Require(fixture.backend.BeginFrame(), "Procedural replay frame failed");
+        fixture.backend.Clear(0, 0, 0, 1);
+        const auto &frame = frames.Get(draw);
+        fixture.renderer.Draw(fixture.backend.Context(), frame.mesh, frame.constants, {}, frame.batches, true, &frame.textures);
+        const auto image = fixture.Read();
+        Require(draw == 0 ? Center(image, 1) >= 198 && Center(image, 0) <= 2 :
+            draw == 1 ? Center(image, 0) >= 198 && Center(image, 1) <= 2 :
+            Center(image, 0) == 0 && Center(image, 1) == 0,
+            "Procedural replay retained another submission's topology or material");
+    }
+}
+void Materials(Fixture &fixture)
+{
+    auto asset = Triangle();
+    {
+        auto layers = asset;
+        layers.materials[0].model = smLib3d::MaterialModel::Priston;
+        AddTexture(layers, smLib3d::TextureSemantic::BaseColor, {200, 0, 0, 255});
+        AddTexture(layers, smLib3d::TextureSemantic::Layer, {0, 200, 0, 128});
+        layers.textures[1].alphaCoverage = true;
+        const auto image = fixture.Draw(layers);
+        Require(Center(image, 0) >= 97 && Center(image, 0) <= 102 &&
+            Center(image, 1) >= 98 && Center(image, 1) <= 102,
+            "Native Priston opacity layer was multiplied into its base instead of alpha composited");
+        layers.materials[0].textures.resize(1);
+        layers.textures[0].alphaCoverage = true;
+        layers.textures[0].encodedImage = smLib3d::EncodePng({1, 1, {200, 0, 0, 0}});
+        fixture.constants.alphaRef = 0.5f;
+        Require(Center(fixture.Draw(layers)) == 0, "Native base coverage was not alpha tested");
+        Require(Center(fixture.Draw(layers, true)) == 255, "Native base coverage cast a solid shadow");
+        fixture.constants.alphaRef = 0;
+    }
+    auto value = Center(fixture.Draw(asset));
+    Require(value >= 117 && value <= 119, "Untextured linear base color was not encoded exactly once");
+    Require(Center(fixture.Draw(asset, true)) < 130, "Untextured native material did not cast a shadow");
+    asset.materials[0].alphaMode = smLib3d::AlphaMode::Source;
+    asset.materials[0].blend = smLib3d::BlendMode::Alpha;
+    asset.materials[0].baseColor.w = 0.5;
+    Require(Center(fixture.Draw(asset, true)) == 255, "Source alpha blend incorrectly wrote shadow depth");
+    value = Center(fixture.Draw(asset));
+    Require(value >= 58 && value <= 60, "Source alpha blend did not resolve to native blending");
+    asset.materials[0].alphaMode = smLib3d::AlphaMode::Opaque;
+    Require(Center(fixture.Draw(asset)) >= 117, "Explicit opaque policy retained source blend state");
+    asset.materials[0].baseColor = {1, 1, 1, 1};
+    AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {128, 128, 128, 255});
+    value = Center(fixture.Draw(asset));
+    Require(value >= 127 && value <= 129, "sRGB texture changed brightness in unlit material");
+    asset.materials[0].alphaMode = smLib3d::AlphaMode::Mask;
+    asset.materials[0].baseColor.w = 0.2;
+    Require(Center(fixture.Draw(asset)) == 0, "Mask failed to apply base factor alpha");
+    Require(Center(fixture.Draw(asset, true)) == 255, "Shadow mask ignored base factor alpha");
+    asset.materials[0].alphaCutoff = 0.1;
+    Require(Center(fixture.Draw(asset)) > 120, "Mask did not respect authored cutoff");
+    Require(Center(fixture.Draw(asset, true)) < 130, "Shadow mask changed authored cutoff");
+    asset.meshes[0].colors.resize(3, {1, 1, 1, 0.1});
+    Require(Center(fixture.Draw(asset, true)) == 255, "Shadow mask ignored vertex alpha");
+    asset.meshes[0].colors.clear();
+    AddTexture(asset, smLib3d::TextureSemantic::Opacity, {255, 0, 255, 255});
+    asset.materials[0].textures.back().channel = 1;
+    Require(Center(fixture.Draw(asset, true)) == 255, "Shadow mask ignored opacity channel");
+    asset.materials[0].textures.back().channel = 0;
+    Require(Center(fixture.Draw(asset, true)) < 130, "Shadow mask opacity binding differs from color pass");
+    asset = Triangle();
+    asset.materials[0].baseColor = {1, 1, 1, 1};
+    for (auto &uv : asset.meshes[0].uvSets[0]) uv = {1.2, 0.5};
+    AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {255, 0, 0, 255, 0, 0, 255, 255}, 2);
+    auto &binding = asset.materials[0].textures[0];
+    binding.magFilter = binding.minFilter = 9728;
+    auto image = fixture.Draw(asset);
+    Require(Center(image, 0) > 250 && Center(image, 2) < 2, "Repeat/nearest sampler was lost");
+    binding.wrapS = 33071;
+    image = fixture.Draw(asset);
+    Require(Center(image, 0) < 2 && Center(image, 2) > 250, "Clamp sampler shared repeat state");
+
+    asset = Triangle();
+    asset.materials[0].model = smLib3d::MaterialModel::MetallicRoughness;
+    fixture.constants.environmentAmbient[0] = fixture.constants.environmentAmbient[1] = fixture.constants.environmentAmbient[2] = 0;
+    fixture.constants.environmentSunlight[0] = fixture.constants.environmentSunlight[1] = fixture.constants.environmentSunlight[2] = 1;
+    const auto lit = Center(fixture.Draw(asset));
+    Require(lit > 50, "Directional PBR lighting missing");
+    AddTexture(asset, smLib3d::TextureSemantic::Normal, {255, 128, 128, 255});
+    const auto tilted = Center(fixture.Draw(asset));
+    Require(tilted + 40 < lit, "Normal map did not change directional incidence");
+    asset.materials[0].normalScale = 0;
+    AddTexture(asset, smLib3d::TextureSemantic::Metallic, {0, 255, 0, 255});
+    asset.materials[0].metallic = 1;
+    asset.materials[0].textures.back().channel = 1;
+    const auto metal = Center(fixture.Draw(asset));
+    asset.materials[0].textures.back().channel = 0;
+    const auto dielectric = Center(fixture.Draw(asset));
+    Require(std::abs(int(metal) - int(dielectric)) > 15, "Metallic map channel selection was lost");
+}
+void MissingPristonTextures(Fixture &fixture)
+{
+    auto asset = Triangle();
+    asset.materials[0].model = smLib3d::MaterialModel::Priston;
+    asset.materials[0].baseColor = {1, 1, 1, 1};
+    for (unsigned variant = 0; variant < 5; ++variant)
+    {
+        auto missing = asset;
+        if (variant)
+        {
+            missing.textures.resize(1);
+            missing.textures[0].path = variant == 1 ? "" : variant == 2 ? "opening/map/" :
+                "priston-regression-missing-base-texture.bmp";
+            missing.materials[0].textures.resize(1);
+            missing.materials[0].textures[0].texture = 0;
+            if (variant == 4)
+            {
+                missing.materials[0].textureMode = 1;
+                missing.materials[0].animationTextures = {0};
+            }
+        }
+        const auto model = std::make_shared<const smLib3d::Model>(std::move(missing));
+        for (bool gpu : {false, true})
+        {
+            const auto image = fixture.Draw(model, -1, false, gpu, {}, false);
+            Require(Center(image) == 0 && Center(image, 1) == 0 && Center(image, 2) == 0,
+                "Missing Priston base texture painted a visible surface");
+            Require(Center(fixture.Draw(model, -1, true, gpu, {}, false)) == 255,
+                "Suppressed Priston surface still cast a shadow");
+        }
+    }
+}
+void NativeEquipmentOverlay(Fixture &fixture)
+{
+    auto overlayAsset = Triangle();
+    AddTexture(overlayAsset, smLib3d::TextureSemantic::BaseColor,
+        {200, 0, 0, 255, 0, 200, 0, 255}, 2);
+    const auto &overlayImage = overlayAsset.textures[0];
+    for(bool secondary : {false, true})
+    {
+        auto asset = Triangle();
+        asset.materials[0].model = smLib3d::MaterialModel::Priston;
+        AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {0, 0, 0, 255});
+        for(auto &uv : asset.meshes[0].uvSets[0]) uv = {0.25, 0.5};
+        if(secondary) asset.meshes[0].uvSets.push_back(std::vector<smLib3d::Vec2>(3, {0.75, 0.5}));
+        auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+        ActorFrameMesh source;
+        source.InitializeAsset(model, {});
+        smLib3d::Pose pose(model);
+        ModernActorResources resource;
+        const POINT3D light{0, 256, 0};
+        Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source, pose,
+            light, 1, 0, &fixture.textures), "Native equipment upload failed");
+        const auto texture = fixture.textures.LoadAsset(fixture.backend.Device(), fixture.backend.Context(),
+            overlayImage, {}, AssetTextureUsage::PristonColor, &fixture);
+        Require(texture != ModernTextureHandle{}, "Equipment overlay upload failed");
+        WorldFrameResources frames;
+        const float anchor[3]{}, offset[2]{};
+        frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true,
+            false, false, texture, offset);
+        const auto &frame = frames.Get(0);
+        Require(frame.batches[0].equipmentOverlay && frame.batches[0].baseTextureCount == 2 &&
+            resource.SkinnedBatches()[0].descriptor.textureCount == 1,
+            "Equipment overlay was lost or mutated the native material");
+        fixture.textures.ReleaseOwner(&fixture);
+        resource.Shutdown();
+        Require(fixture.backend.BeginFrame(), "Equipment overlay frame failed");
+        fixture.backend.Clear(0, 0, 0, 1);
+        fixture.renderer.ResetStatistics();
+        fixture.renderer.DrawSkinned(fixture.backend.Context(), *frame.skinnedGeometry, frame.batches,
+            frame.palette.data(), frame.normalMatrices.data(), static_cast<int>(frame.palette.size() / 16),
+            frame.constants, {}, anchor, true, &frame.textures);
+        const auto image = fixture.Read();
+        if(Center(image, secondary ? 1 : 0) < 198 || Center(image, secondary ? 0 : 1) > 2)
+            std::fprintf(stderr, "Equipment secondary=%d RGB=%u,%u,%u source UV=%g,%g draws=%llu rejected=%llu pins=%zu palettes=%zu textures=%d,%d\n", secondary,
+                Center(image, 0), Center(image, 1), Center(image, 2), source.Vertices()[0].uv[0][0], source.Vertices()[0].uv[1][0],
+                static_cast<unsigned long long>(fixture.renderer.Statistics().submittedDraws),
+                static_cast<unsigned long long>(fixture.renderer.Statistics().rejectedBatches), frame.texturePins.size(), frame.palette.size(),
+                frame.textures[0].stages[0] != ModernTextureHandle{}, frame.textures[0].stages[1] != ModernTextureHandle{});
+        Require(Center(image, secondary ? 1 : 0) >= 198 && Center(image, secondary ? 0 : 1) <= 2,
+            "Equipment overlay lost authored UV1, UV0 fallback or captured texture lifetime");
+    }
+}
+void Hq(Fixture &fixture, const std::filesystem::path &directory, const std::filesystem::path &output)
+{
+    std::filesystem::create_directories(output);
+    std::vector<std::filesystem::path> files = {directory / "glb/base_basic_pbr.glb",
+        directory / "animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb"};
+    const auto knight = directory / "Solus_the_knight/Solus_the_knight.glb";
+    if (std::filesystem::exists(knight)) files.push_back(knight);
+    const auto creature = directory / "Mythcreature_round_4/Mythcreature_round_4.glb";
+    if (std::filesystem::exists(creature)) files.push_back(creature);
+    for (const auto &file : files)
+    {
+        std::ifstream input(file, std::ios::binary);
+        Require(bool(input), "HQ fixture missing");
+        std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+        auto model = std::make_shared<const smLib3d::Model>(smLib3d::ImportGlb(bytes));
+        ActorFrameMesh mesh;
+        mesh.InitializeAsset(model, file.parent_path());
+        float low[3] = {1e30f, 1e30f, 1e30f}, high[3] = {-1e30f, -1e30f, -1e30f};
+        const auto includeBounds = [&]()
+        {
+            for (const auto &vertex : mesh.Vertices())
+            {
+                const float point[] = {vertex.x, vertex.y, vertex.z};
+                for (unsigned i = 0; i < 3; ++i)
+                {
+                    low[i] = std::min(low[i], point[i]);
+                    high[i] = std::max(high[i], point[i]);
+                }
+            }
+        };
+        includeBounds();
+        if (!model->Data().animations.empty())
+        {
+            smLib3d::Pose pose(model);
+            for (double fraction : {0.0, 0.5})
+            {
+                pose.Evaluate(0, model->Data().animations[0].duration * fraction, false);
+                mesh.UpdateAssetPose(pose);
+                includeBounds();
+            }
+        }
+        const float radius = std::max({high[0] - low[0], high[1] - low[1], high[2] - low[2]}) * 0.65f;
+        Require(radius > 0, "Empty HQ bounds");
+        fixture.constants = {};
+        auto *matrix = fixture.constants.worldViewProjection;
+        matrix[0] = matrix[5] = 1 / radius; matrix[10] = 1 / (radius * 4); matrix[15] = 1;
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            matrix[12 + i] = -(high[i] + low[i]) * 0.5f * matrix[i * 5];
+            fixture.constants.cameraPosition[i] = (high[i] + low[i]) * 0.5f;
+            fixture.constants.environmentAmbient[i] = 0.35f;
+            fixture.constants.environmentSunlight[i] = 1.5f;
+        }
+        matrix[14] += 0.5f;
+        fixture.constants.cameraPosition[2] -= radius * 2;
+        fixture.constants.environmentAmbient[3] = 1;
+        fixture.constants.environmentToSun[0] = -0.3f;
+        fixture.constants.environmentToSun[1] = 0.5f;
+        fixture.constants.environmentToSun[2] = -1;
+        for (unsigned frame = 0; frame < (model->Data().animations.empty() ? 1u : 2u); ++frame)
+        {
+            const auto time = model->Data().animations.empty() ? -1 :
+                model->Data().animations[0].duration * (frame ? 0.5 : 0);
+            const auto image = fixture.Draw(model, time);
+            CompareDeformationImages(fixture.Draw(model, time, false, false), image);
+            unsigned colored = 0;
+            for (std::size_t i = 0; i < image.rgba.size(); i += 4)
+                colored += image.rgba[i] + image.rgba[i + 1] + image.rgba[i + 2] > 15;
+            Require(colored > 100, "HQ native draw produced an empty image");
+            auto path = output / (file.stem().string() + "-" + std::to_string(frame) + ".png");
+            const auto png = smLib3d::EncodePng(image);
+            std::ofstream imageFile(path, std::ios::binary);
+            imageFile.write(reinterpret_cast<const char *>(png.data()), png.size());
+            Require(bool(imageFile), "Cannot save HQ render capture");
+        }
+    }
+}
+}
+int main(int argc, char **argv)
+{
+    initSinCos();
+#ifdef PRISTON_RENDER_D3D11
+    const auto window = CreateWindowExW(0, L"STATIC", L"Native asset rendering", WS_OVERLAPPEDWINDOW,
+        0, 0, Fixture::size, Fixture::size, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    if (!window) return 77;
+#else
+    SDL_SetMainReady();
+    if (SDL_Init(SDL_INIT_VIDEO)) return 77;
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    auto *window = SDL_CreateWindow("Native asset rendering", 0, 0, Fixture::size, Fixture::size,
+        SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    auto context = window ? SDL_GL_CreateContext(window) : nullptr;
+    if (!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
+#endif
+    int result = 0;
+    try
+    {
+        Fixture fixture;
+        Require(fixture.backend.Initialize(window, Fixture::size, Fixture::size, false), "Backend initialization failed");
+        Require(fixture.renderer.Initialize(fixture.backend.Device()), "Shader initialization failed");
+        InstanceSnapshots(fixture);
+        ProceduralSnapshots(fixture);
+        NativeEquipmentOverlay(fixture);
+        Materials(fixture);
+        MissingPristonTextures(fixture);
+        WeightedDeformation(fixture);
+        if (argc == 3) Hq(fixture, argv[1], argv[2]);
+    }
+    catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
+#ifdef PRISTON_RENDER_D3D11
+    DestroyWindow(window);
+#else
+    SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
+#endif
+    return result;
+}

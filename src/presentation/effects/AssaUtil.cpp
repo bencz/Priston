@@ -1,17 +1,19 @@
 /*----------------------------------------------------------------------------*
-*	파일명 :  AssaUtil.cpp	
-*	하는일 :  이것저것 잡다한거 
+*	파일명 :  AssaUtil.cpp
+*	하는일 :  이것저것 잡다한거
 *	작성일 :  최종업데이트 2002년 12월
-*	적성자 :  박상열 
-*-----------------------------------------------------------------------------*/	
+*	적성자 :  박상열
+*-----------------------------------------------------------------------------*/
 
+#include "Utils/utils_string.h"
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/EffectResourceFiles.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
 
 /*----------------------------------------------------------------------------*
 * fileNmae: 찾을 파일명
 * Return: 찾은 파일의 전체 경로명이 넘어 온다.
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 #define MAX_RES_PATH	300
 #define MAX_RES_DRIVE   200
 #define MAX_FIND_FILE   300
@@ -32,19 +34,19 @@ BOOL FindFileRecursive(char *path, char *fileName)
 	hSrch = FindFirstFile(path,&wfd);
 	if (hSrch == INVALID_HANDLE_VALUE)
 		return FALSE;
-	while (bResult) 
+	while (bResult)
 	{
 		_splitpath(path,drive,dir,NULL,NULL);
 		if (wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
-			if (wfd.cFileName[0] != '.') 
+			if (wfd.cFileName[0] != '.')
 			{
 				wsprintf(newpath,"%s%s%s\\*.*",drive,dir,wfd.cFileName);
 				if(FindFileRecursive(newpath, fileName))
 					return TRUE;
 			}
-		} 
-		else 
+		}
+		else
 		{
 			if(stricmp(wfd.cFileName, fileName)== 0)
 			{
@@ -65,7 +67,7 @@ char *FindFile(char *fileName)
 	char Path[MAX_RES_PATH];
 	GetCurrentDirectory(MAX_RES_PATH, Path);
 	strcat(Path, "\\image\\Sinimage\\TestEffect\\*.*"); //여기가 찾을 디렉토리의 최상위 디렉토리 설정.
-	
+
 
 	memset(FindFileName, 0, sizeof(FindFileName));
 	FindFileRecursive(Path, fileName);
@@ -83,28 +85,13 @@ char *FindFile(char *fileName)
 
 struct cASSARES
 {
-	void *res;
+	int material;
 	char resName[MAX_RES_NAME];
 	char resFullName[MAX_RES_FULL_NAME];
 	int  type;
 	BOOL LoadFlag;
 };
 
-
-namespace
-{
-bool PrepareAssaMesh(cASSARES &resource)
-{
-    auto *mesh = static_cast<smPAT3D *>(resource.res);
-    if (!mesh)
-        return false;
-    mesh->ZeroNormals();
-    resource.LoadFlag = TRUE;
-    if (mesh->smMaterialGroup)
-        mesh->smMaterialGroup->ReadTextures();
-    return true;
-}
-}
 
 cASSARES AssaRes[MAX_RES_BUFFER];
 int		 AssaResCount;
@@ -138,33 +125,36 @@ void LoadResFile(char *path, bool aseExistFlag)
 	hSrch = FindFirstFile(path,&wfd);
 	if (hSrch == INVALID_HANDLE_VALUE)
 		return;
-	
-	while (bResult) 
+
+	while (bResult)
 	{
 		_splitpath(path,drive,dir,NULL,NULL);
 		if (wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
-			if (wfd.cFileName[0] != '.') 
+			if (wfd.cFileName[0] != '.')
 			{
 				wsprintf(newpath,"%s%s%s\\*.*",drive,dir,wfd.cFileName);
 				LoadResFile(newpath, ExistAseFile(newpath));
 			}
-		} 
-		else 
+		}
+		else
 		{
 			if(strlen(wfd.cFileName) > 4)
 			{
 				if(AssaResCount >= MAX_RES_BUFFER)
+				{
+					FindClose(hSrch);
 					return;
-				
+				}
+
 				char fileDirectoryName[1024];
 				memset(fileDirectoryName, 0, sizeof(fileDirectoryName));
 				wsprintf(fileDirectoryName, "%s%s%s", drive, dir, wfd.cFileName);
-				
+
 				char tempFileName[256];
 				char tempExtName[10] = {};
 				strcpy(tempFileName, wfd.cFileName);
-				
+
 				for(int index = strlen(tempFileName)-1; index > 0; index--)
 				{
 					if(tempFileName[index] == '.')
@@ -174,7 +164,7 @@ void LoadResFile(char *path, bool aseExistFlag)
 						break;
 					}
 				}
-				
+
 				if(aseExistFlag == false)
 				{
 					//Bmp인 경우.
@@ -194,7 +184,7 @@ void LoadResFile(char *path, bool aseExistFlag)
 							fclose(errorFp);
 						}
 						strcpy(AssaRes[AssaResCount].resName, wfd.cFileName);
-						
+
 						AssaRes[AssaResCount].type = TYPE_MAT;
 						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
 
@@ -204,9 +194,7 @@ void LoadResFile(char *path, bool aseExistFlag)
 						{
 							if(AssaRes[AssaResCount].LoadFlag == FALSE)
 							{
- 								int *matNum = new int;
-								(*matNum) = CreateTextureMaterial( AssaRes[AssaResCount].resFullName, 0, 0, 0,0, SMMAT_BLEND_LAMP);
-								AssaRes[AssaResCount].res = matNum;
+								AssaRes[AssaResCount].material = CreateTextureMaterial( AssaRes[AssaResCount].resFullName, 0, 0, 0,0, SMMAT_BLEND_LAMP);
 								AssaRes[AssaResCount].LoadFlag = TRUE;
 								smMaterialGroup->ReadTextures();
 							}
@@ -215,7 +203,7 @@ void LoadResFile(char *path, bool aseExistFlag)
 						AssaResCount++;
 					}
 				}
-				
+
 				//Ase인경우.
 				if( stricmp(tempExtName, "ase") == 0 || stricmp(tempExtName, "smd") == 0)
 				{
@@ -225,9 +213,9 @@ void LoadResFile(char *path, bool aseExistFlag)
 					memcpy(boneName, wfd.cFileName, 2);
 
 					char aseName[256];
-					memset(aseName, 0, sizeof(aseName)); 
+					memset(aseName, 0, sizeof(aseName));
 					strcpy(aseName, wfd.cFileName);
-					
+
 					for(int index = strlen(aseName)-1; index > 0; index--)
 					{
 						if(aseName[index] == '.')
@@ -237,16 +225,16 @@ void LoadResFile(char *path, bool aseExistFlag)
 							break;
 						}
 					}
-					
+
 					memset(fileDirectoryName, 0, sizeof(fileDirectoryName));
 					wsprintf(fileDirectoryName, "%s%s%s", drive, dir, aseName);
-					
+
 					if(GetLoadedFile(aseName) == true) //파일을 읽었는지 검사한다.
 					{
 						bResult = FindNextFile(hSrch, &wfd);
 						continue;
 					}
-					
+
 					if(smConfig.DebugMode)
 					{
 						FILE *loadFp;
@@ -263,11 +251,16 @@ void LoadResFile(char *path, bool aseExistFlag)
 
 					if(stricmp(boneName, "b_") == 0)
 					{
+						if (AssaResCount + 2 > MAX_RES_BUFFER)
+						{
+							FindClose(hSrch);
+							return;
+						}
 						strcpy(AssaRes[AssaResCount].resName, aseName);
 						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
 						AssaRes[AssaResCount].type = TYPE_BONE_ANI;
 						AssaResCount++;
-						
+
 
 						char tempName[64];
 						memset(tempName, 0, sizeof(tempName));
@@ -282,50 +275,26 @@ void LoadResFile(char *path, bool aseExistFlag)
 						}
 						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
 
-#ifdef _EFFECT_RES_LOADING_
-						if(HoEffectResLoadingFlag)
-						{
-							if( (AssaResCount-1)>= 0)
-							{
 
-								if(AssaRes[AssaResCount-1].LoadFlag == FALSE)
-								{
-									//우선 피지크를 읽는다.
-									AssaRes[AssaResCount-1].res = (void *)smASE_ReadBone(AssaRes[AssaResCount-1].resFullName);
-									AssaRes[AssaResCount-1].LoadFlag = TRUE;
-									smASE_SetPhysique( ((smPAT3D *)AssaRes[AssaResCount-1].res) );
-								}
-								
-								//피지크에 모델을 세팅한다.
-								AssaRes[AssaResCount].res = (void *)smASE_Read( AssaRes[AssaResCount].resFullName);
-								smASE_SetPhysique(NULL);
-								PrepareAssaMesh(AssaRes[AssaResCount]);
-							}
-						}
-
-#endif
 						AssaRes[AssaResCount].type = TYPE_BONE;
 						AssaResCount++;
+#ifdef _EFFECT_RES_LOADING_
+						if (HoEffectResLoadingFlag)
+							AssaSearchModel(AssaRes[AssaResCount - 1].resName);
+#endif
 					}
 					else
 					{
 						strcpy(AssaRes[AssaResCount].resName, aseName);
 						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
 
-#ifdef _EFFECT_RES_LOADING_
-						if(HoEffectResLoadingFlag)
-						{
-							if(AssaRes[AssaResCount].LoadFlag == FALSE)
-							{
-								smASE_SetPhysique(NULL);
-								AssaRes[AssaResCount].res = (void *)smASE_Read(AssaRes[AssaResCount].resFullName);
-								
-								PrepareAssaMesh(AssaRes[AssaResCount]);
-							}	
-						}
-#endif
+
 						AssaRes[AssaResCount].type = TYPE_ASE;
 						AssaResCount++;
+#ifdef _EFFECT_RES_LOADING_
+						if (HoEffectResLoadingFlag)
+							AssaSearchModel(AssaRes[AssaResCount - 1].resName);
+#endif
 					}
 				}
 			}
@@ -345,34 +314,19 @@ void InitAssaRes()
 //리소스를 지울때..
 void CloseAssaRes()
 {
-	for(int index = 0; index < AssaResCount; index++)
-	{
-		if(AssaRes[index].res != NULL)
-		{
-			if(AssaRes[index].type == TYPE_MAT)
-			{
-				delete ((int *)AssaRes[index].res);
-				AssaRes[index].res = NULL;
-			}
-			if(AssaRes[index].type == TYPE_ASE)
-			{
-				delete ((smPAT3D *)AssaRes[index].res);
-				AssaRes[index].res = NULL;
-				memset(AssaRes[index].resName, 0, sizeof(AssaRes[index].resName));
-				AssaRes[index].type = 0;
-			}
-		}
-	}
+    // The registry owns aliases and material indices. Shared models belong to
+    // HoEffectResManager; clearing aliases cannot invalidate live effects.
+    InitAssaRes();
 }
 
 /*----------------------------------------------------------------------------*
-* 리소스들을 직접 읽는 함수이다.. 
-*-----------------------------------------------------------------------------*/	
+* 리소스들을 직접 읽는 함수이다..
+*-----------------------------------------------------------------------------*/
 void LoadAssaRes()
 {
 	CloseAssaRes();
 	char Path[MAX_RES_PATH];
-	
+
 	if(smConfig.DebugMode)
 		DeleteFile(AssaLoadingFile);
 	strcpy(Path, "image\\Sinimage\\AssaEffect\\*.*"); //Sin 리소스 읽기..
@@ -380,115 +334,64 @@ void LoadAssaRes()
 
 	strcpy(Path, "Effect\\AssaEffect\\*.*"); //Ho 리소스 읽기..
 	LoadResFile(Path, false);
-	
+
 	if(smConfig.DebugMode)
 		DeleteFile(AssaErrorFile);
-	
+
 
 	//ReadTextures();
 }
 
 
 
-/*----------------------------------------------------------------------------*
-* 리소스를 찾아서 리턴하는 함수이다..
-* resName: 리소스의 파일 이름(aa.bmp bb.tga cc.ase 등등)
-* blendType: 바꾸고 싶은 블렌드 타입..
-* return: 메모리상에 있는 리소스의 값을 void* 값으로 넘긴다. 쓸때는 쓰는 형으로
-* 변환을 해야 한다. 텍스쳐일 경우 *((int *)Ase)일경우 (smPAT3D *)이다.
-*-----------------------------------------------------------------------------*/	
-void *AssaSearchRes(char *resName, int blendType)
+std::shared_ptr<const HoEffectResMesh> AssaSearchModel(const char *name)
 {
-	for(int index = 0; index < AssaResCount; index++)
-	{
-		if(stricmp(AssaRes[index].resName, resName) == 0)
-		{
- 			if(AssaRes[index].type == TYPE_ASE)
-			{
-				if(AssaRes[index].LoadFlag == FALSE)
-				{
-					smASE_SetPhysique(NULL);
-					AssaRes[index].res = (void *)smASE_Read(AssaRes[index].resFullName);
-					if (!PrepareAssaMesh(AssaRes[index])) return nullptr;
-					//ReadTextures();
-				}
+    std::string model, skeleton;
+    if (!AssaModelFiles(name, model, skeleton)) return {};
+    return HoEffectResManager::GetInstance()->GetResMesh(model, skeleton);
+}
 
-				if (!AssaRes[index].res) return nullptr;
-				if(((smPAT3D *)AssaRes[index].res)->smMaterialGroup){ //메트리얼이 있을겨우에만 블렌드 셋팅
-					int matCount = ((smPAT3D *)AssaRes[index].res)->smMaterialGroup->MaterialCount;
-					for(int i = 0; i< matCount; i++)
-						((smPAT3D *)AssaRes[index].res)->smMaterialGroup->smMaterial[i].BlendType = blendType;
-				}
+bool AssaModelFiles(const char *name, std::string &model, std::string &skeleton)
+{
+    model.clear();
+    skeleton.clear();
+    if (!name) return false;
+    for (int index = 0; index < AssaResCount; ++index)
+    {
+        const auto &resource = AssaRes[index];
+        if (stricmp(resource.resName, name) != 0) continue;
+        if (resource.type != TYPE_ASE && resource.type != TYPE_BONE) return false;
+        if (resource.type == TYPE_BONE)
+        {
+            if (index == 0 || AssaRes[index - 1].type != TYPE_BONE_ANI) return false;
+            skeleton = AssaRes[index - 1].resFullName;
+        }
+        model = resource.resFullName;
+        return true;
+    }
+    return false;
+}
 
-				return AssaRes[index].res;
-			}
-			else if(AssaRes[index].type == TYPE_BONE)
-			{
-				if(AssaRes[index].LoadFlag == FALSE)
-				{
-					if( (index-1)>= 0)
-					{
-
-						if(AssaRes[index-1].LoadFlag == FALSE)
-						{
-							//우선 피지크를 읽는다.
-							AssaRes[index-1].res = (void *)smASE_ReadBone(AssaRes[index-1].resFullName);
-							AssaRes[index-1].LoadFlag = TRUE;
-						}
-
-						smASE_SetPhysique( ((smPAT3D *)AssaRes[index-1].res) );
-						
-						//피지크에 모델을 세팅한다.
-						AssaRes[index].res = (void *)smASE_Read( AssaRes[index].resFullName);
-						smASE_SetPhysique(NULL);
-						if (!PrepareAssaMesh(AssaRes[index])) return nullptr;
-						//ReadTextures();
-					}
-				}
-					
-				if (!AssaRes[index].res) return nullptr;
-				if(((smPAT3D *)AssaRes[index].res)->smMaterialGroup){ //메트리얼이 있을경우에만 블렌드 셋팅
-					int matCount = ((smPAT3D *)AssaRes[index].res)->smMaterialGroup->MaterialCount;
-					for(int i = 0; i< matCount; i++)
-						((smPAT3D *)AssaRes[index].res)->smMaterialGroup->smMaterial[i].BlendType = blendType;
-				}
-
-				return AssaRes[index].res;
-			}
-			else if(AssaRes[index].type == TYPE_BONE_ANI)
-			{
-				if (index == 0) return nullptr;
-				if(AssaRes[index-1].LoadFlag == FALSE)
-				{
-						
-					//우선 피지크를 읽는다.
-					AssaRes[index-1].res = (void *)smASE_ReadBone(AssaRes[index-1].resFullName);
-					AssaRes[index-1].LoadFlag = TRUE;
-				}
-				return AssaRes[index].res;
-			}
-			else if(AssaRes[index].type == TYPE_MAT)
-			{
-				if(AssaRes[index].LoadFlag == FALSE)
-				{
- 					int *matNum = new int;
-					(*matNum) = CreateTextureMaterial( AssaRes[index].resFullName, 0, 0, 0,0, SMMAT_BLEND_LAMP);
-					AssaRes[index].res = matNum;
-					AssaRes[index].LoadFlag = TRUE;
-					smMaterialGroup->ReadTextures();
-					//ReadTextures();
-				}
-
-				int matNum = *((int *)AssaRes[index].res);
-				smMaterialGroup->smMaterial[matNum].TwoSide = TRUE;
-				smMaterialGroup->smMaterial[matNum].BlendType  = blendType;
-				return AssaRes[index].res;
-			}
-
-		}
-	}
-
-	return NULL;
+int *AssaSearchTexture(const char *resName, int blendType)
+{
+    if (!resName) return nullptr;
+    for (int index = 0; index < AssaResCount; ++index)
+    {
+        auto &resource = AssaRes[index];
+        if (stricmp(resource.resName, resName) != 0) continue;
+        if (resource.type != TYPE_MAT) return nullptr;
+        if (!resource.LoadFlag)
+        {
+            resource.material = CreateTextureMaterial(resource.resFullName, 0, 0, 0, 0, SMMAT_BLEND_LAMP);
+            resource.LoadFlag = TRUE;
+            smMaterialGroup->ReadTextures();
+        }
+        auto &material = smMaterialGroup->smMaterial[resource.material];
+        material.TwoSide = TRUE;
+        material.BlendType = blendType;
+        return &resource.material;
+    }
+    return nullptr;
 }
 
 
@@ -501,21 +404,21 @@ bool AssaGetCameraCoord(POINT3D &world)
 	int rx, ry, rz;
 
     //중심 좌표를 카메라 좌표로 변환
-	world.x -= smRender.CameraPosiX;
-	world.y -= smRender.CameraPosiY;
-	world.z -= smRender.CameraPosiZ;
-	
-	rx = world.x * smRender.mCamera._11 +
-		 world.y * smRender.mCamera._21 +
-		 world.z * smRender.mCamera._31 ;
-	
-	ry = world.x * smRender.mCamera._12 +
-		 world.y * smRender.mCamera._22 +
-		 world.z * smRender.mCamera._32 ;
-	
-	rz = world.x * smRender.mCamera._13 +
-		 world.y * smRender.mCamera._23 +
-		 world.z * smRender.mCamera._33 ;
+	world.x -= Priston::Render::projectedGeometry.CameraPosiX;
+	world.y -= Priston::Render::projectedGeometry.CameraPosiY;
+	world.z -= Priston::Render::projectedGeometry.CameraPosiZ;
+
+	rx = world.x * Priston::Render::projectedGeometry.mCamera._11 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._21 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._31 ;
+
+	ry = world.x * Priston::Render::projectedGeometry.mCamera._12 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._22 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._32 ;
+
+	rz = world.x * Priston::Render::projectedGeometry.mCamera._13 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._23 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	world.x = rx>>FLOATS_EM;
 	world.y = ry>>FLOATS_EM;
@@ -551,21 +454,21 @@ bool AssaAddFace2D ( smFACE2D *face , int ZPosiFlag, int angle)
 	z = face->z;
 
 	//중심 좌표를 카메라 좌표를 변환
-	x -= smRender.CameraPosiX;
-	y -= smRender.CameraPosiY;
-	z -= smRender.CameraPosiZ;
+	x -= Priston::Render::projectedGeometry.CameraPosiX;
+	y -= Priston::Render::projectedGeometry.CameraPosiY;
+	z -= Priston::Render::projectedGeometry.CameraPosiZ;
 
-	rx = x * smRender.mCamera._11 +
-		 y * smRender.mCamera._21 +
-		 z * smRender.mCamera._31 ;
+	rx = x * Priston::Render::projectedGeometry.mCamera._11 +
+		 y * Priston::Render::projectedGeometry.mCamera._21 +
+		 z * Priston::Render::projectedGeometry.mCamera._31 ;
 
-	ry = x * smRender.mCamera._12 +
-		 y * smRender.mCamera._22 +
-		 z * smRender.mCamera._32 ;
+	ry = x * Priston::Render::projectedGeometry.mCamera._12 +
+		 y * Priston::Render::projectedGeometry.mCamera._22 +
+		 z * Priston::Render::projectedGeometry.mCamera._32 ;
 
-	rz = x * smRender.mCamera._13 +
-		 y * smRender.mCamera._23 +
-		 z * smRender.
+	rz = x * Priston::Render::projectedGeometry.mCamera._13 +
+		 y * Priston::Render::projectedGeometry.mCamera._23 +
+		 z * Priston::Render::projectedGeometry.
 		 mCamera._33 ;
 
 	x = rx>>FLOATS_EM;
@@ -581,7 +484,7 @@ bool AssaAddFace2D ( smFACE2D *face , int ZPosiFlag, int angle)
 
 	width  = face->width >> 1;
 	height = face->height >> 1;
-	
+
 	if(angle != 0)
 	{
 		//회전 적용
@@ -607,49 +510,37 @@ bool AssaAddFace2D ( smFACE2D *face , int ZPosiFlag, int angle)
 		mx = width;	my = height;
 		ex[3] = (mx * cos - my * sin) >> FLOATNS;
 		ey[3] = (mx * sin + my * cos) >> FLOATNS;
-	
+
 
 		//렌더링 버텍스 추가 ( 좌표 직접 입력 )
-		v[0] = smRender.AddRendVertex ( x+ex[0] , y+ey[0] , z, sColor );
-		v[1] = smRender.AddRendVertex ( x+ex[1] , y+ey[1] , z, sColor );
-		v[2] = smRender.AddRendVertex ( x+ex[2] , y+ey[2] , z, sColor );
-		v[3] = smRender.AddRendVertex ( x+ex[3] , y+ey[3] , z, sColor );
+		v[0] = Priston::Render::projectedGeometry.AddRendVertex ( x+ex[0] , y+ey[0] , z, sColor );
+		v[1] = Priston::Render::projectedGeometry.AddRendVertex ( x+ex[1] , y+ey[1] , z, sColor );
+		v[2] = Priston::Render::projectedGeometry.AddRendVertex ( x+ex[2] , y+ey[2] , z, sColor );
+		v[3] = Priston::Render::projectedGeometry.AddRendVertex ( x+ex[3] , y+ey[3] , z, sColor );
 	}
 	else
 	{
 		//렌더링 버텍스 추가 ( 좌표 직접 입력 )
-		v[0] = smRender.AddRendVertex ( x-width , y-height , z, sColor );
-		v[1] = smRender.AddRendVertex ( x+width , y-height , z, sColor );
-		v[2] = smRender.AddRendVertex ( x-width , y+height , z, sColor );
-		v[3] = smRender.AddRendVertex ( x+width , y+height , z, sColor );
+		v[0] = Priston::Render::projectedGeometry.AddRendVertex ( x-width , y-height , z, sColor );
+		v[1] = Priston::Render::projectedGeometry.AddRendVertex ( x+width , y-height , z, sColor );
+		v[2] = Priston::Render::projectedGeometry.AddRendVertex ( x-width , y+height , z, sColor );
+		v[3] = Priston::Render::projectedGeometry.AddRendVertex ( x+width , y+height , z, sColor );
 	}
 
 	//첫번째 폴리곤 ( 1 - 2 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[0];
-	rf->lpRendVertex[1] = v[1];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = face->MatNum ;		//메트리얼 복사
-	rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], face->MatNum, nullptr);
 
 	//텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
 								face->TexRect.right , face->TexRect.bottom,
 								face->TexRect.left , face->TexRect.top );
 
 
 	//두번째 폴리곤 ( 2 - 4 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[1];
-	rf->lpRendVertex[1] = v[3];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = face->MatNum ;		//메트리얼 복사
-	rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], face->MatNum, nullptr);
 
 	//텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
 								face->TexRect.right , face->TexRect.top,
 								face->TexRect.left , face->TexRect.top );
 
@@ -662,7 +553,7 @@ bool AssaAddFace2D ( smFACE2D *face , int ZPosiFlag, int angle)
 * face의 width: Billboad의 넓이이고 height: 쓰지 않는 값이다..
 * localDestPos: Local좌표에서 늘어나는 값이다. 현재 위치에서 늘어나는 크기이다..
 * centerFlag: 페이스가 늘어나는 위치가 센타에서 부터인지..
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 bool AssaAddFace2DLine(smFACE2D *face, POINT3D *localDestPos, BOOL centerFlag)
 {
     int x,y,z;
@@ -684,11 +575,11 @@ bool AssaAddFace2DLine(smFACE2D *face, POINT3D *localDestPos, BOOL centerFlag)
     POINT3D currentPos;
 	POINT3D destPos;
     width = face->width/2;
-	
+
 	currentPos.x   = x;
     currentPos.y   = y;
     currentPos.z   = z;
-	
+
 	destPos.x = localDestPos->x;
 	destPos.y = localDestPos->y;
 	destPos.z = localDestPos->z;
@@ -717,13 +608,13 @@ bool AssaAddFace2DLine(smFACE2D *face, POINT3D *localDestPos, BOOL centerFlag)
 	}
 
 
-	
+
   	if(AssaGetCameraCoord(currentPos) == FALSE)
 			return FALSE;
 
     if(AssaGetCameraCoord(destPos) == FALSE)
 			return FALSE;
-	
+
 	//AssaGetCameraCoord(currentPos);
 	//AssaGetCameraCoord(destPos);
 
@@ -753,37 +644,25 @@ bool AssaAddFace2DLine(smFACE2D *face, POINT3D *localDestPos, BOOL centerFlag)
     if (abs((int)dx) > 1.0f) currentPos.x -= (int)dx;
     if (abs((int)dy) > 1.0f) currentPos.y -= (int)dy;
 
-    v[0] = smRender.AddRendVertex ( int(destPos.x-persp.x),    int(destPos.y-persp.y), int(destPos.z), sColor );
-    v[1] = smRender.AddRendVertex ( int(destPos.x+persp.x),    int(destPos.y+persp.y), int(destPos.z), sColor );
-    v[2] = smRender.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
-    v[3] = smRender.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
+    v[0] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x-persp.x),    int(destPos.y-persp.y), int(destPos.z), sColor );
+    v[1] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x+persp.x),    int(destPos.y+persp.y), int(destPos.z), sColor );
+    v[2] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
+    v[3] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
 
     //첫번째 폴리곤 ( 1 - 2 - 3 );
-    rf = &smRender.RendFace[ smRender.nRendFace++ ];
-    rf->lpRendVertex[0] = v[0];
-    rf->lpRendVertex[1] = v[1];
-    rf->lpRendVertex[2] = v[2];
-    rf->Matrial    = face->MatNum;		//메트리얼 복사
-    rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-    rf->lpTexLink  = 0;
+    rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], face->MatNum, nullptr);
 
     //텍스쳐 연결
-    smRender.AddRendTempTexLink( rf , 0,	texRect.left , texRect.bottom,
+    Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	texRect.left , texRect.bottom,
                                 texRect.right , texRect.bottom,
                                 texRect.left , texRect.top );
 
 
     //두번째 폴리곤 ( 2 - 4 - 3 );
-    rf = &smRender.RendFace[ smRender.nRendFace++ ];
-    rf->lpRendVertex[0] = v[1];
-    rf->lpRendVertex[1] = v[3];
-    rf->lpRendVertex[2] = v[2];
-    rf->Matrial    = face->MatNum;		//메트리얼 복사
-    rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-    rf->lpTexLink  = 0;
+    rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], face->MatNum, nullptr);
 
     //텍스쳐 연결
-    smRender.AddRendTempTexLink( rf , 0,	texRect.right , texRect.bottom,
+    Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	texRect.right , texRect.bottom,
                                             texRect.right , texRect.top,
                                             texRect.left  , texRect.top );
 	return true;
@@ -832,7 +711,7 @@ bool AssaAddFaceWorld(smFACE2D *face, POINT3D *inAngle)
     inVertex[3].x   = x+width;
     inVertex[3].y   = y;
 	inVertex[3].z   = z-height;
-	
+
 	int index = 0;
 	if(inAngle != NULL)
 	{
@@ -877,18 +756,18 @@ bool AssaAddFaceWorld(smFACE2D *face, POINT3D *inAngle)
 
 		smMatrixMult(outMatrix, inRotXMatrix, inRotYMatrix);
 		smMatrixMult(outMatrix, outMatrix, inRotZMatrix);
-		
+
 		for(index = 0; index < 4; index++)
 		{
 			outVertex[index].x = inVertex[index].x * outMatrix._11 +
 								 inVertex[index].y * outMatrix._21 +
 								 inVertex[index].z * outMatrix._31 ;
-			
+
 
 			outVertex[index].y = inVertex[index].x * outMatrix._12 +
 								 inVertex[index].y * outMatrix._22 +
 								 inVertex[index].z * outMatrix._32 ;
-			
+
 
 			outVertex[index].z = inVertex[index].x * outMatrix._13 +
 								 inVertex[index].y * outMatrix._23 +
@@ -897,75 +776,63 @@ bool AssaAddFaceWorld(smFACE2D *face, POINT3D *inAngle)
 			outVertex[index].x = outVertex[index].x/fONE+x;
 			outVertex[index].y = outVertex[index].y/fONE+y;
 			outVertex[index].z = outVertex[index].z/fONE+z;
-		
+
 		}
-		
+
 		memcpy(inVertex, outVertex, sizeof(inVertex));
 	}
 
 	//int index;
 	for(index = 0; index < 4; index++)
     {
-        inVertex[index].x -= smRender.CameraPosiX;
-        inVertex[index].y -= smRender.CameraPosiY;
-        inVertex[index].z -= smRender.CameraPosiZ;
+        inVertex[index].x -= Priston::Render::projectedGeometry.CameraPosiX;
+        inVertex[index].y -= Priston::Render::projectedGeometry.CameraPosiY;
+        inVertex[index].z -= Priston::Render::projectedGeometry.CameraPosiZ;
     }
 
 	for(index = 0; index < 4; index++)
     {
-        outVertex[index].x = inVertex[index].x*smRender.mCamera._11 +
-                             inVertex[index].y*smRender.mCamera._21 +
-                             inVertex[index].z*smRender.mCamera._31;
+        outVertex[index].x = inVertex[index].x*Priston::Render::projectedGeometry.mCamera._11 +
+                             inVertex[index].y*Priston::Render::projectedGeometry.mCamera._21 +
+                             inVertex[index].z*Priston::Render::projectedGeometry.mCamera._31;
 
-        outVertex[index].y = inVertex[index].x*smRender.mCamera._12 +
-                             inVertex[index].y*smRender.mCamera._22 +
-                             inVertex[index].z*smRender.mCamera._32;
+        outVertex[index].y = inVertex[index].x*Priston::Render::projectedGeometry.mCamera._12 +
+                             inVertex[index].y*Priston::Render::projectedGeometry.mCamera._22 +
+                             inVertex[index].z*Priston::Render::projectedGeometry.mCamera._32;
 
-        outVertex[index].z = inVertex[index].x*smRender.mCamera._13 +
-                             inVertex[index].y*smRender.mCamera._23 +
-                             inVertex[index].z*smRender.mCamera._33;
+        outVertex[index].z = inVertex[index].x*Priston::Render::projectedGeometry.mCamera._13 +
+                             inVertex[index].y*Priston::Render::projectedGeometry.mCamera._23 +
+                             inVertex[index].z*Priston::Render::projectedGeometry.mCamera._33;
 
         outVertex[index].x = outVertex[index].x >> FLOATS_EM;
         outVertex[index].y = outVertex[index].y >> FLOATS_EM;
         outVertex[index].z = outVertex[index].z >> FLOATS_EM;
-		
+
 		if(outVertex[index].z < SMFLOAT_DIST_NEARZ)
             return false;
     }
-	
+
 
 	//렌더링 버텍스 추가 ( 좌표 직접 입력 )
-    v[0] = smRender.AddRendVertex ( outVertex[0].x , outVertex[0].y , outVertex[0].z, sColor);
-    v[1] = smRender.AddRendVertex ( outVertex[1].x,  outVertex[1].y , outVertex[1].z, sColor);
-    v[2] = smRender.AddRendVertex ( outVertex[2].x , outVertex[2].y , outVertex[2].z, sColor);
-    v[3] = smRender.AddRendVertex ( outVertex[3].x , outVertex[3].y , outVertex[3].z, sColor);
+    v[0] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[0].x , outVertex[0].y , outVertex[0].z, sColor);
+    v[1] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[1].x,  outVertex[1].y , outVertex[1].z, sColor);
+    v[2] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[2].x , outVertex[2].y , outVertex[2].z, sColor);
+    v[3] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[3].x , outVertex[3].y , outVertex[3].z, sColor);
 
 		//첫번째 폴리곤 ( 1 - 2 - 3 );
-		rf = &smRender.RendFace[ smRender.nRendFace++ ];
-		rf->lpRendVertex[0] = v[0];
-		rf->lpRendVertex[1] = v[1];
-		rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = face->MatNum ;		//메트리얼 복사
-		rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-		rf->lpTexLink  = 0;
+		rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], face->MatNum, nullptr);
 
 		//텍스쳐 연결
-		smRender.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
+		Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
 									face->TexRect.right , face->TexRect.bottom,
 									face->TexRect.left , face->TexRect.top );
 
 
 		//두번째 폴리곤 ( 2 - 4 - 3 );
-		rf = &smRender.RendFace[ smRender.nRendFace++ ];
-		rf->lpRendVertex[0] = v[1];
-		rf->lpRendVertex[1] = v[3];
-		rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = face->MatNum ;		//메트리얼 복사
-		rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-		rf->lpTexLink  = 0;
+		rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], face->MatNum, nullptr);
 
 		//텍스쳐 연결
-		smRender.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
+		Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
 									face->TexRect.right , face->TexRect.top,
 									face->TexRect.left , face->TexRect.top );
     return true;
@@ -979,13 +846,13 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
 {
     if(face == NULL || assaTrace == NULL)
         return false;
-	
+
 	if(assaTrace->TraceList.size() < 2)
 		return FALSE;
-    
+
 	POINT3D destPos;
 	POINT3D currentPos;
-	
+
 	std::list<POINT3D>::iterator i;
 	i = assaTrace->TraceList.begin();
     destPos.x = i->x;
@@ -998,16 +865,16 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
     ++i;
 	POINT3D OldVertex[2];
     memset(OldVertex, 0, sizeof(OldVertex));
-	
+
 	for (; i != assaTrace->TraceList.end();i++)
     {
 		currentPos.x = i->x;
         currentPos.y = i->y;
         currentPos.z = i->z;
-			
+
 		if(AssaGetCameraCoord(currentPos) == FALSE)
 			    return FALSE;
-		
+
 		if(AssaGetCameraCoord(destPos) == FALSE)
 			    return FALSE;
 
@@ -1050,13 +917,13 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
 		
 		if(texSizeCount == 0)
 		{
-			v[0] = smRender.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
-			v[1] = smRender.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
+			v[0] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
+			v[1] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
 		}
 		else
 		{
-			v[0] = smRender.AddRendVertex ( OldVertex[0].x, OldVertex[0].y, OldVertex[0].z, sColor );
-            v[1] = smRender.AddRendVertex ( OldVertex[1].x, OldVertex[1].y, OldVertex[1].z, sColor );
+			v[0] = Priston::Render::projectedGeometry.AddRendVertex ( OldVertex[0].x, OldVertex[0].y, OldVertex[0].z, sColor );
+            v[1] = Priston::Render::projectedGeometry.AddRendVertex ( OldVertex[1].x, OldVertex[1].y, OldVertex[1].z, sColor );
 		}
         
 		OldVertex[0].x = int(currentPos.x-persp.x);
@@ -1071,35 +938,23 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
         destPos.y = int(i->y);
         destPos.z = int(i->z);
 
-        v[2] = smRender.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
-        v[3] = smRender.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
+        v[2] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
+        v[3] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
 
         //첫번째 폴리곤 ( 1 - 2 - 3 );
-        rf = &smRender.RendFace[ smRender.nRendFace++ ];
-        rf->lpRendVertex[0] = v[0];
-        rf->lpRendVertex[1] = v[1];
-        rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = face->MatNum;		//메트리얼 복사
-        rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-        rf->lpTexLink  = 0;
+        rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], face->MatNum, nullptr);
 
         //텍스쳐 연결
-        smRender.AddRendTempTexLink( rf , 0,	texRect.left , texRect.top,
+        Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	texRect.left , texRect.top,
                             texRect.right , texRect.top,
                             texRect.left , texRect.bottom );
 
 
         //두번째 폴리곤 ( 2 - 4 - 3 );
-        rf = &smRender.RendFace[ smRender.nRendFace++ ];
-        rf->lpRendVertex[0] = v[1];
-        rf->lpRendVertex[1] = v[3];
-        rf->lpRendVertex[2] = v[2];
-        rf->Matrial    = face->MatNum;		//메트리얼 복사
-        rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-        rf->lpTexLink  = 0;
+        rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], face->MatNum, nullptr);
 
         //텍스쳐 연결
-        smRender.AddRendTempTexLink( rf , 0, texRect.right , texRect.top,
+        Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0, texRect.right , texRect.top,
                                                 texRect.right , texRect.bottom,
                                                 texRect.left  , texRect.bottom );
 
@@ -1115,24 +970,9 @@ bool AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
 * obj: 얻고자 하는 오브젝트 포인트
 * outObjPos: 오브젝트의 위치를 받을 POINT3D
 *-----------------------------------------------------------------------------*/
-bool AssaSearchObjPos(smCHAR *character, smOBJ3D *obj, POINT3D *outObjPos)
+bool AssaSearchObjPos(smCHAR *character, smLib3d::Pose *pose, smLib3d::Index node, POINT3D *position)
 {
-	if(character == NULL ||
-		obj == NULL)
-		return false;
-	
-	smMATRIX *mWorld;
-	mWorld = &obj->mWorld;
-	POINT3D angle;
-	memcpy( &angle, &character->Angle , sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-	AnimObjectTree( obj, character->frame, angle.x, angle.y, angle.z);
-	
-	outObjPos->x = character->pX + mWorld->_41;
-	outObjPos->z = character->pZ + mWorld->_42;
-	outObjPos->y = character->pY + mWorld->_43;
-
-	return true;	
+    return AssaSearchObjPos(character, pose, node, position, 0);
 }
 
 /*----------------------------------------------------------------------------*
@@ -1142,46 +982,16 @@ bool AssaSearchObjPos(smCHAR *character, smOBJ3D *obj, POINT3D *outObjPos)
 * outObjPos: 오브젝트의 위치를 받을 POINT3D
 * length: 아래,위 길이 보정..
 *-----------------------------------------------------------------------------*/
-bool AssaSearchObjPos(smCHAR *character, smOBJ3D *obj, POINT3D *outObjPos, int length)
+bool AssaSearchObjPos(smCHAR *character, smLib3d::Pose *pose, smLib3d::Index node, POINT3D *position, int length)
 {
-	if(character == NULL ||
-		obj == NULL)
-		return false;
-	
-	smMATRIX *mWorld;
-	mWorld = &obj->mWorld;
-	POINT3D angle;
-	memcpy( &angle, &character->Angle , sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-	AnimObjectTree( obj, character->frame, angle.x, angle.y, angle.z);
-	
-	POINT3D pBot;
-	pBot.x = 0;
-	pBot.y = 0;
-	pBot.z = length;
-
-	int rx, ry, rz;
-	rx =    pBot.x * mWorld->_11 +
-		    pBot.y * mWorld->_21 +
-		    pBot.z * mWorld->_31 ;
-
-	ry = pBot.x * mWorld->_12 +
-			pBot.y * mWorld->_22 +
-			pBot.z * mWorld->_32 ;
-
-	rz = pBot.x * mWorld->_13 +
-			pBot.y * mWorld->_23 +
-			pBot.z * mWorld->_33 ;
-
-	outObjPos->x = character->pX +(rx>>FLOATNS) + mWorld->_41;
-	outObjPos->z = character->pZ +(ry>>FLOATNS) + mWorld->_42;
-	outObjPos->y = character->pY +(rz>>FLOATNS) + mWorld->_43;
-	
-	//outWeaponPos->x = character->pX + (rx>>FLOATNS) + mWorld->_41;
-	//outWeaponPos->z = character->pZ + (ry>>FLOATNS) + mWorld->_42;
-	//outWeaponPos->y = character->pY + (rz>>FLOATNS) + mWorld->_43;
-
-	return true;	
+    if (!character || !position || !pose) return false;
+    POINT3D rotation = character->Angle;
+    rotation.y = (ANGLE_180 - rotation.y) & ANGCLIP;
+    smLib3d::Matrix world;
+    if (!character->GetNodeTransform(*pose, node, character->frame, rotation, world)) return false;
+    const auto point = smLib3d::TransformPoint(world, {0, length / double(fONE), 0});
+    *position = {int(point.x * fONE), int(point.y * fONE), int(point.z * fONE)};
+    return true;
 }
 
 /*----------------------------------------------------------------------------*
@@ -1195,8 +1005,10 @@ bool AssaSearchWeaponPos(smCHAR *character, POINT3D *outWeaponPos, float u)
 	if(character == NULL)
 		return false;
 
-	smMATRIX *mWorld;
-	mWorld = &character->HvRightHand.ObjBip->mWorld;
+	smLib3d::Matrix sampledWorld;
+    const smLib3d::Matrix *mWorld = &sampledWorld;
+    smLib3d::Vec3 attachmentPoint;
+
 	
 	POINT3D pBot;
 	pBot.x = 0;
@@ -1223,23 +1035,13 @@ bool AssaSearchWeaponPos(smCHAR *character, POINT3D *outWeaponPos, float u)
 	memcpy( &angle, &character->Angle , sizeof( POINT3D ) );
 	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
 	
-	AnimObjectTree( character->HvRightHand.ObjBip, character->frame, angle.x, angle.y, angle.z);
+	{ if (!character->GetNodeTransform(character->HvRightHand.Socket, character->frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE; }
 	int rx, ry, rz;
-	rx = pBot.x * mWorld->_11 +
-		    pBot.y * mWorld->_21 +
-		    pBot.z * mWorld->_31 ;
+	attachmentPoint = smLib3d::TransformPoint(*mWorld, {pBot.x / double(fONE), pBot.z / double(fONE), pBot.y / double(fONE)});
 
-	ry = pBot.x * mWorld->_12 +
-			pBot.y * mWorld->_22 +
-			pBot.z * mWorld->_32 ;
-
-	rz = pBot.x * mWorld->_13 +
-			pBot.y * mWorld->_23 +
-			pBot.z * mWorld->_33 ;
-
-	outWeaponPos->x = character->pX + (rx>>FLOATNS) + mWorld->_41;
-	outWeaponPos->z = character->pZ + (ry>>FLOATNS) + mWorld->_42;
-	outWeaponPos->y = character->pY + (rz>>FLOATNS) + mWorld->_43;
+	outWeaponPos->x = int(attachmentPoint.x * fONE);
+	outWeaponPos->z = int(attachmentPoint.z * fONE);
+	outWeaponPos->y = int(attachmentPoint.y * fONE);
 
 	return true;
 }

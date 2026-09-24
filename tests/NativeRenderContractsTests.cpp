@@ -1,7 +1,21 @@
 #include "render/bridge/GameRenderDevice.h"
 #include "render/shared/ImageMapping.h"
 #include "render/shared/PrimitiveGeometry.h"
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
+#include "render/profiling/FrameMetrics.h"
 
 #include <array>
 #include <cmath>
@@ -213,16 +227,16 @@ void CpuGeometryProducers()
     }
     for(unsigned stage = 0; stage < 7; ++stage) links[stage].NextTex = &links[stage + 1];
     face.lpTexLink = links;
-    smRender.RendMatrial[0] = {};
-    smRender.RendMatrial[0].StartFace = &face;
-    smRender.RendMatrial[0].TexClip_StartFace = &face;
-    smRender.RendMatrial[0].MatrialCounter = 1;
-    smRender.RendMatrial[0].TexClip_MatrialCounter = 1;
-    std::fill_n(smRender.TextureFormState, 8, 0);
-    smRender.RendAlphaFlag = 0;
-    smRender.RendStatTime = 4096;
+    Priston::Render::projectedGeometry.RendMatrial[0] = {};
+    Priston::Render::projectedGeometry.RendMatrial[0].StartFace = &face;
+    Priston::Render::projectedGeometry.RendMatrial[0].TexClip_StartFace = &face;
+    Priston::Render::projectedGeometry.RendMatrial[0].MatrialCounter = 1;
+    Priston::Render::projectedGeometry.RendMatrial[0].TexClip_MatrialCounter = 1;
+    std::fill_n(Priston::Render::projectedGeometry.TextureFormState, 8, 0);
+    Priston::Render::projectedGeometry.RendAlphaFlag = 0;
+    Priston::Render::projectedGeometry.RendStatTime = 4096;
     std::vector<ProjectedMeshVertex> output;
-    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 3 && output.size() == 3,
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE) == 3 && output.size() == 3,
         "typed CPU face output count");
     for(unsigned v = 0; v < 3; ++v)
     {
@@ -234,30 +248,118 @@ void CpuGeometryProducers()
                 output[v].uv[stage][1] == links[stage].v[v], "eight-stage CPU UV output");
     }
     links[0].NextTex = nullptr;
-    smRender.TextureFormState[0] = smTEXSTATE_FS_SCROLL;
-    Require(smRender.BuildProjectedVertices(output, 0, TRUE) == 3 &&
+    Priston::Render::projectedGeometry.TextureFormState[0] = smTEXSTATE_FS_SCROLL;
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, TRUE) == 3 &&
         output[1].uv[0][0] == links[0].u[1] + .25f && output[1].sx == 11 &&
         output[1].uv[7][0] == 0, "clipped face UV scroll/missing-link initialization");
-    Require(smRender.BuildUnlitProjectedVertices(output, 0, FALSE) == 3 &&
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE, ProjectedGeometry::ColorMode::Unlit) == 3 &&
         output[0].color == (color | 0x00ffffffu) && output[0].specular == 0,
         "unlit producer must preserve alpha and suppress overflow");
     short blink[4]{};
-    Require(smRender.BuildBlinkProjectedVertices(output, 0, FALSE, blink) == 3 &&
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE, ProjectedGeometry::ColorMode::Blink, blink) == 3 &&
         output[0].color == color && output[0].specular == overflow, "zero blink changed colors");
+
+    // These paths intentionally use different reflection rules. Keep the
+    // authored effect coordinates while consolidating their vertex emission.
+    auto& geometry = Priston::Render::projectedGeometry;
+    const int savedDistance = ccDistZMin;
+    ccDistZMin = 100;
+    for(auto& vertex : input)
+    {
+        vertex.tx = 256; vertex.ty = 512; vertex.tz = 1024;
+        vertex.nx = 256; vertex.ny = 512; vertex.nz = 1024 + 32767;
+    }
+    geometry.TextureFormState[0] = smTEXSTATE_FS_REFLEX;
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE) == 3 &&
+        std::abs(output[0].uv[0][0] - .60910895f) < .000001f &&
+        std::abs(output[0].uv[0][1] - .2817821f) < .000001f,
+        "surface reflection must use the camera-space normal");
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE, ProjectedGeometry::ColorMode::Unlit) == 3 &&
+        std::abs(output[0].uv[0][0] - .60910895f) < .000001f,
+        "unlit reflection differs from surface reflection");
+    blink[0] = 10; blink[1] = 300; blink[2] = -5;
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE, ProjectedGeometry::ColorMode::Blink, blink) == 3 &&
+        output[0].uv[0][0] == links[0].u[0] + .001953125f &&
+        output[0].uv[0][1] == links[0].v[0] + .001953125f &&
+        output[0].color == 0xa03bff2au && output[0].specular == 0x10035e01u,
+        "blink reflection/color overflow changed");
+
+    links[0].NextTex = &links[1];
+    links[1].NextTex = nullptr;
+    geometry.TextureFormState[0] = smTEXSTATE_FS_SCROLL;
+    geometry.TextureFormState[1] = smTEXSTATE_FS_SCROLLSLOW1;
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE) == 3 &&
+        output[0].uv[0][0] == links[0].u[0] + .25f &&
+        output[0].uv[1][0] == links[1].u[0] + 64.f / 511.f &&
+        output[1].uv[0][0] == links[0].u[1] + 64.f / 511.f,
+        "slow scrolling must carry its phase to subsequent corners");
+
+    geometry.RendAlphaFlag = 1;
+    for(auto& vertex : input) vertex.tz = 101 * fONE;
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE) == 3 &&
+        output[0].color == 0x85403020u && output[0].specular == 0x0d030201u,
+        "distance alpha attenuation changed");
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE, ProjectedGeometry::ColorMode::Blink, blink) == 3 &&
+        output[0].color == 0x85403020u && output[0].specular == 0x0d030201u,
+        "distance alpha must take precedence over blink");
+    Require(geometry.BuildProjectedVertices(output, 0, FALSE, ProjectedGeometry::ColorMode::Unlit) == 3 &&
+        output[0].color == (color | 0x00ffffffu) && output[0].specular == 0,
+        "unlit alpha must remain independent of distance");
+    geometry.RendAlphaFlag = 0;
+    ccDistZMin = savedDistance;
+    const auto savedMaterials = geometry.smRendMaterial;
+    const auto savedMaterialCount = geometry.nMaterial;
+    EffectMaterial outlineMaterial{};
+    outlineMaterial.TextureCounter = 1;
+    geometry.smRendMaterial = &outlineMaterial;
+    geometry.nMaterial = 1;
+    Require(geometry.RenderD3D_OutLine(-1) == 0 && geometry.RenderD3D_OutLine(1) == 0,
+        "outline read outside its material table");
+    geometry.RendMatrial[0].MatrialCounter = 2;
+    Require(geometry.RenderD3D_OutLine(0) == 0, "outline accepted a truncated face chain");
+    geometry.RendMatrial[0].MatrialCounter = 1;
+    face.lpTexLink = nullptr;
+    Require(geometry.RenderD3D_OutLine(0) == 0, "outline dereferenced a missing UV link");
+    face.lpTexLink = links;
+    face.lpRendVertex[2] = nullptr;
+    Require(geometry.RenderD3D_OutLine(0) == 0, "outline accepted a missing corner");
+    face.lpRendVertex[2] = &input[2];
+    geometry.smRendMaterial = nullptr;
+    Require(geometry.RenderD3D_OutLine(0) == 0, "outline dereferenced an absent material table");
+    geometry.smRendMaterial = savedMaterials;
+    geometry.nMaterial = savedMaterialCount;
+    Require(geometry.BuildProjectedVertices(output, MATRIAL_MAX, false) == 0 && output.empty(),
+        "invalid material retained an earlier submission");
+    Require(geometry.BuildProjectedVertices(output, 0, false, ProjectedGeometry::ColorMode::Blink) == 0 && output.empty(),
+        "blink emission accepted a missing color input");
+    geometry.RendMatrial[0].MatrialCounter = 2;
+    Require(geometry.BuildProjectedVertices(output, 0, false) == 0 && output.empty(),
+        "broken face chain left a partial submission");
+    smRENDFACE culled{};
+    culled.ClipStatus = SMCLIP_DISPLAYOUT;
+    face.NexRendFace = &culled;
+    Require(geometry.BuildProjectedVertices(output, 0, false) == 3 && output.size() == 3,
+        "output includes storage for culled faces");
+    face.NexRendFace = nullptr;
+    geometry.RendMatrial[0].MatrialCounter = 1;
+    face.lpRendVertex[2] = nullptr;
+    Require(geometry.BuildProjectedVertices(output, 0, false) == 0 && output.empty(),
+        "missing corner left a partial submission");
+    face.lpRendVertex[2] = &input[2];
     face.ClipStatus = SMCLIP_DISPLAYOUT;
-    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 0, "culled face was submitted");
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE) == 0, "culled face was submitted");
     face.ClipStatus = 0;
-    smRender.RendMatrial[0].MatrialCounter = -1;
-    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 0, "negative face count accepted");
-    smRender.RendMatrial[0].MatrialCounter = RENDER_FACE_MAX + 1;
-    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == 0, "normal face-pool bound");
-    smRender.m_GameFieldView = 1;
+    Priston::Render::projectedGeometry.RendMatrial[0].MatrialCounter = -1;
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE) == 0, "negative face count accepted");
+    Priston::Render::projectedGeometry.RendMatrial[0].MatrialCounter = RENDER_FACE_MAX + 1;
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE) == 0, "normal face-pool bound");
+    Priston::Render::projectedGeometry.m_GameFieldView = 1;
     face.NexRendFace = &face;
-    Require(smRender.BuildProjectedVertices(output, 0, FALSE) == (RENDER_FACE_MAX + 1) * 3,
+    Require(Priston::Render::projectedGeometry.BuildProjectedVertices(output, 0, FALSE) == (RENDER_FACE_MAX + 1) * 3,
         "expanded face pool was restricted to normal capacity");
-    smRender.m_GameFieldView = 0;
-    smRender.RendMatrial[0] = {};
-    std::fill_n(smRender.TextureFormState, 8, 0);
+    Priston::Render::projectedGeometry.m_GameFieldView = 0;
+    Priston::Render::projectedGeometry.RendMatrial[0] = {};
+    std::fill_n(Priston::Render::projectedGeometry.TextureFormState, 8, 0);
 }
 
 void StateContracts()
@@ -281,13 +383,185 @@ void StateContracts()
     Require(renderDevice.DepthWriteEnabled() && !renderDevice.FogEnabled() && renderDevice.FogColor(17) == 17,
         "state reset clears overrides");
 }
+
+void CpuGeometryStorage()
+{
+    auto geometry = std::make_unique<ProjectedGeometry>();
+    geometry->CreateRenderBuff(0);
+    Priston::Render::EffectMaterial material{};
+    geometry->smRendMaterial = &material;
+    geometry->nMaterial = 1;
+    geometry->RendAlphaFlag = 0;
+    std::fill_n(geometry->TextureFormState, 8, 0);
+    geometry->Init();
+    geometry->SetClipStates(SMCLIP_NEARZ);
+    short light[4] = {255, 255, 255, 255};
+    auto* outside = geometry->AddRendVertex(-1024, 0, 8 * fONE, light);
+    auto* upper = geometry->AddRendVertex(1024, 1024, 32 * fONE, light);
+    auto* lower = geometry->AddRendVertex(1024, -1024, 32 * fONE, light);
+    smRENDFACE* first = nullptr;
+    constexpr int triangles = RENDER_FACE_MAX + 1;
+    for(int i = 0; i < triangles; ++i)
+    {
+        auto* face = geometry->AddRendFace(outside, upper, lower, 0, nullptr);
+        if(!first) first = face;
+        geometry->AddRendTempTexLink(face, nullptr, 0, 0, 1, 0, 0, 1);
+        geometry->AddRendTempTexLink(face, nullptr, .5f, .5f, 1.5f, .5f, .5f, 1.5f);
+    }
+    auto* firstUv = first->lpTexLink;
+    Require(first->lpRendVertex[0] == outside && outside->tx == -1024 &&
+        firstUv->u[1] == 1 && firstUv->NextTex->v[2] == 1.5f,
+        "growth invalidated an authored face, vertex or UV link");
+    geometry->ClipRendFace();
+    Require(geometry->nRendFace == triangles * 3 && geometry->nRendVertex == 3 + triangles * 2 &&
+        geometry->nTempTexLink == triangles * 6,
+        "clipping beyond the old pool limits lost geometry");
+    Require(first->lpRendVertex[0] == outside && outside == &geometry->VertexAt(0) &&
+        first->lpTexLink == firstUv && firstUv->NextTex->v[2] == 1.5f,
+        "clipping growth relocated existing records");
+    std::vector<ProjectedMeshVertex> output;
+    Require(geometry->BuildProjectedVertices(output, 0, false) == triangles * 6 &&
+        output.size() == triangles * 6 && output[0].uv[0][1] == 1 &&
+        std::abs(output[1].uv[0][1] - 1.f / 3.f) < .000001f && output[0].uv[1][1] == 1.5f,
+        "expanded clipped geometry changed order or UV interpolation");
+    geometry->Init();
+    auto* reused = geometry->AddRendVertex(0, 0, 32 * fONE, light);
+    auto* face = geometry->AddRendFace(reused, reused, reused, 0, nullptr);
+    geometry->AddRendTempTexLink(face, nullptr, 0, 0, 1, 0, 0, 1);
+    Require(reused == outside && face == first && face->lpTexLink == firstUv &&
+        geometry->nRendFace == 1 && geometry->nRendVertex == 1 && geometry->nTempTexLink == 1,
+        "frame reset did not reuse owned geometry pages");
+}
+
+void CameraAndLightContracts()
+{
+    auto geometry = std::make_unique<ProjectedGeometry>();
+    geometry->CreateRenderBuff(0);
+    geometry->Init();
+    geometry->CameraPosiX = 12345;
+    geometry->CameraPosiY = -54321;
+    geometry->CameraPosiZ = 123;
+    geometry->mCamera = {2047, -17, 31, 0, -51, 2039, 7, 0, 19, -23, 2041, 0, 0, 0, 0, 0};
+    // Independent matrix/loop reference: Q11 products truncate individually,
+    // including negatives. Large positions require wide products.
+    const int matrix[3][3] = {{2047, -51, 19}, {-17, 2039, -23}, {31, 7, 2041}};
+    const auto reference = [&](int x, int y, int z)
+    {
+        const int input[3] = {x - 12345, y + 54321, z - 123};
+        std::array<int, 3> result{};
+        for(int row = 0; row < 3; ++row)
+        {
+            std::int64_t sum = 0;
+            for(int column = 0; column < 3; ++column)
+                sum += (std::int64_t(input[column]) * matrix[row][column]) >> 11;
+            result[row] = static_cast<int>(sum);
+        }
+        return result;
+    };
+    EffectMaterial material{};
+    for(int i = -24; i <= 24; ++i)
+    {
+        smVERTEX source{};
+        source.x = i * 131071 + 17; source.y = i * 8191 - 7; source.z = i * 65521 + 777;
+        source.nx = source.x + 300; source.ny = source.y - 255; source.nz = source.z + 100;
+        const auto expected = reference(source.x, source.y, source.z);
+        const auto normal = reference(source.nx, source.ny, source.nz);
+        const auto* vertex = geometry->AddObjectVertex(&source, OBJ_HEAD_TYPE_NEW_NORMAL);
+        Require(std::array<int, 3>{vertex->tx, vertex->ty, vertex->tz} == expected &&
+            std::array<int, 3>{vertex->nx, vertex->ny, vertex->nz} == normal,
+            "camera transform changed wide-product rounding or normal endpoints");
+        smSTAGE_VERTEX stage{};
+        stage.x = source.x; stage.y = source.y; stage.z = source.z;
+        vertex = geometry->AddStageVertex(&stage, &material);
+        Require(std::array<int, 3>{vertex->tx, vertex->ty, vertex->tz} == expected,
+            "stage camera transform differs from object transform");
+        geometry->ClearLight(); geometry->ClearObjLight();
+        geometry->AddDynamicLight(source.x, source.y, source.z, 1, 2, 3, 4, fONE);
+        geometry->AddDynamicLight(SMLIGHT_TYPE_OBJ, source.x, source.y, source.z, 1, 2, 3, 4, fONE);
+        for(const auto* light : {geometry->smRendLight, geometry->smRendObjLight})
+            Require(std::array<int, 3>{light->rx, light->ry, light->rz} == expected,
+                "light camera transform differs from geometry");
+    }
+
+    const int savedShift = projectedGeometry.SMSHIFT_PERSPECTIVE_WIDTH;
+    short color[4] = {100, 100, 100, 100};
+    for(const int width : {800, 1920, 600, 800})
+    {
+        SetDxProjection(.75f, width, 1080, 16, 7000);
+        for(const int shift : {1, 3, 4, 1})
+        {
+            projectedGeometry.SMSHIFT_PERSPECTIVE_WIDTH = shift;
+            const float scale = float(1.f / tan(.75f / 2.f)) / (float(width) / 1080.f);
+            const int multiplier = shift == 1 ? std::max(1, int(std::lround(scale * fONE))) : (1 << shift) * fONE;
+            const int boundary = int((std::int64_t(10007) * multiplier) >> FLOATNS);
+            for(int offset : {-1, 0, 1})
+            for(int sign : {-1, 1})
+            {
+                const auto* vertex = geometry->AddRendVertex(sign * 10007, 0, boundary + offset, color);
+                const auto flag = sign < 0 ? SMCLIP_LEFT : SMCLIP_RIGHT;
+                Require(bool(vertex->ClipStatus & flag) == (offset < 0),
+                    "viewport/portrait change left a stale horizontal clipping boundary");
+            }
+        }
+    }
+    projectedGeometry.SMSHIFT_PERSPECTIVE_WIDTH = savedShift;
+
+    geometry->CameraPosiX = geometry->CameraPosiY = geometry->CameraPosiZ = 0;
+    geometry->mCamera = {};
+    geometry->mCamera._11 = geometry->mCamera._22 = geometry->mCamera._33 = 2048;
+    const int savedDistance = ccDistZMin;
+    ccDistZMin = 1000;
+    for(int type : {0, SMLIGHT_TYPE_OBJ})
+    for(int range : {fONE, 32 * fONE})
+    {
+        geometry->ClearLight(); geometry->ClearObjLight();
+        geometry->AddDynamicLight(type, 0, 0, 64 * fONE, 256, 128, 64, 32, range);
+        auto& light = type ? geometry->smRendObjLight[0] : geometry->smRendLight[0];
+        for(bool muted : {false, true, false})
+        {
+            light.Range = muted ? 0 : range;
+            geometry->MarkLightStateDirty();
+            smRENDVERTEX vertex{};
+            vertex.tz = 64 * fONE;
+            if(type) geometry->SetDynamicObjLight(&vertex, 64);
+            else geometry->SetDynamicLight(&vertex, 64);
+            const int power = muted ? 0 : (range == fONE ? 1 : 256);
+            Require(vertex.sLight[SMC_R] == power && vertex.sLight[SMC_G] == power / 2 &&
+                vertex.sLight[SMC_B] == power / 4 && vertex.sLight[SMC_A] == power / 8,
+                "dynamic falloff changed small-range rounding or temporary light suppression");
+        }
+    }
+    ccDistZMin = savedDistance;
+}
+}
+
+void ProjectedProfilingContracts()
+{
+    using namespace Priston::Render;
+    Profiling::ProjectedCpuSamples samples{};
+    auto geometry = std::make_unique<ProjectedGeometry>();
+    geometry->Init();
+    geometry->mCamera = {};
+    geometry->mCamera._11 = geometry->mCamera._22 = geometry->mCamera._33 = 2048;
+    Priston::Render::EffectMaterial material{};
+    smSTAGE_VERTEX vertex{};
+    vertex.z = 64 * fONE;
+    Profiling::projectedCpuSamples = &samples;
+    geometry->AddStageVertex(&vertex, &material);
+    Profiling::projectedCpuSamples = nullptr;
+    const auto& sample = samples[static_cast<std::size_t>(Profiling::ProjectedCpuSection::AddStageVertex)];
+    Require(sample.calls == (Profiling::ProjectedCpuProfilingAvailable() ? 1u : 0u),
+        "engine profiling capability disagrees with compiled geometry scopes");
+    Require(sample.milliseconds >= 0 && (sample.calls || sample.milliseconds == 0),
+        "disabled geometry profiling recorded a duration");
 }
 
 int main(int argc, char** argv)
 {
     try
     {
-        VertexContracts(); CpuGeometryProducers(); SurfaceContracts(); StateContracts();
+        VertexContracts(); CpuGeometryProducers(); CpuGeometryStorage(); CameraAndLightContracts(); SurfaceContracts(); StateContracts();
+        ProjectedProfilingContracts();
         if(argc == 2) ItemImageAlpha(argv[1]);
         std::cout << "Native render contracts passed\n";
         return 0;

@@ -4,9 +4,28 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include "render/profiling/CpuDurationScope.h"
 
 namespace Priston::Render::Profiling
 {
+enum class ProjectedCpuSection : std::size_t
+{
+    GeomVertex2D, Projection, DynamicLight, ObjectLight, ClipFaces,
+    BuildVertices, AddStageVertex, AddObjectVertex, Render, Picking, RenderMaterial, Count
+};
+using ProjectedCpuSamples = std::array<CpuScopeSample,
+    static_cast<std::size_t>(ProjectedCpuSection::Count)>;
+bool ProjectedCpuProfilingAvailable() noexcept;
+
+// The existing frame recorder attaches this sink on its render thread only.
+// It spans presentations, including CPU preparation before lazy BeginFrame.
+// Fine per-vertex clocks require a separate opt-in, independent of the HUD.
+inline thread_local ProjectedCpuSamples* projectedCpuSamples = nullptr;
+inline CpuScopeSample* ProjectedCpuSample(ProjectedCpuSection section)
+{
+    return projectedCpuSamples ? &(*projectedCpuSamples)[static_cast<std::size_t>(section)] : nullptr;
+}
+
 // All durations are milliseconds. frameId belongs to the frame that produced
 // the work, rather than the frame in which a delayed GPU query became ready.
 struct CpuFrameSample
@@ -28,6 +47,9 @@ struct CpuFrameSample
     std::uint64_t shadowDraws = 0, paletteBytes = 0;
     std::uint64_t textureBindings = 0, pipelineStateChanges = 0;
     std::uint64_t replaySegments = 0, capturedVertexBytes = 0, uiTextureBytes = 0;
+    // Inclusive CPU subscopes of submitMs; these overlap other frame work.
+    double actorPrepareMs = 0.0, actorCaptureMs = 0.0;
+    std::uint64_t testedBatches = 0, rejectedBatches = 0;
 };
 
 enum class GpuPass : std::size_t
@@ -59,6 +81,7 @@ public:
     void WriteMetadata(const char* key, const char* value);
     void WriteCpu(const CpuFrameSample& sample);
     void WriteGpu(std::uint64_t frameId, const GpuPassTimes& passMs, bool valid);
+    void WriteProjectedCpu(std::uint64_t frameId, const ProjectedCpuSamples& samples);
     void Flush();
 
 private:

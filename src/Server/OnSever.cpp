@@ -1,3 +1,5 @@
+#include "Utils/utils_string.h"
+#include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
 #include <climits>
@@ -23,7 +25,20 @@
 
 //#include "..\\smPacket.h"
 
-#include "../smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "game/actors/character.h"
 #include "app/config/fileread.h"
 #include "app/playmain.h"
@@ -719,7 +734,7 @@ int rsConnectUserLimit = 800;
 #define	OVER_TRANS_TIME		1500
 
 #define STAGE_MAX			10
-smSTAGE3D	*lpsmStage[STAGE_MAX];
+Priston::World::Stage	*lpsmStage[STAGE_MAX];
 
 DWORD		dwPlayServTime = 0;
 DWORD		dwOffsetTime = 0;
@@ -1384,7 +1399,7 @@ int Server_AllocMemory()
 	#endif
 	//----------------------------------------   _ignore_bug_fix_0x00000000  >>
 
-	ZeroMemory( chrAutoPlayer , sizeof(smCHAR)*AUTOPLAYER_MAX );
+	for (int actor = 0; actor < AUTOPLAYER_MAX; ++actor) chrAutoPlayer[actor] = smCHAR{};
 
 	return TRUE;
 }
@@ -7761,14 +7776,13 @@ int STG_AREA::Main()
 //배경 메시 로드 
 int STG_AREA::LoadStage( char *szFile )
 {
-	lpStage = new smSTAGE3D;
-	if ( !smSTAGE3D_ReadASE( szFile , lpStage ) )
+	lpStage = new Priston::World::Stage;
+	if ( !Priston::World::LoadStage(*lpStage, szFile, {}, Priston::World::Stage::Content::CollisionOnly) )
 	{
 		delete lpStage;
 		lpStage = 0;
 		return FALSE;
 	}
-	lpStage->Head = TRUE;
 
 	SetFieldInfoPath( szStartPointFile , szFile , "spp", lpField ? lpField->szServerConfig : nullptr );
 	LoadStartPoint( szStartPointFile );
@@ -10964,7 +10978,7 @@ int InitAll()
 
 
 	//몬스터는 높은곳도 2배로 잘 올라간다
-	Stage_StepHeight = fONE*20;
+	Priston::World::Stage::stepHeight = fONE*20;
 
 	StageArea = new STG_AREA[STAGE_AREA_MAX];
 	if ( !srReadStage() ) {
@@ -34375,7 +34389,7 @@ int rsCheckPlayField( rsPLAYINFO *lpPlayInfo )
 	}
 
 	STG_AREA	*lpStgArea = &StageArea[lpPlayInfo->Position.Area];
-	smSTAGE3D	*lpStage = lpStgArea->lpStage;
+	Priston::World::Stage	*lpStage = lpStgArea->lpStage;
 	int	height;
 	int heCnt;
 

@@ -4,7 +4,7 @@
 #include "app/config/fileread.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "game/actors/AnimationItems.h"
-#include "smLib3d/ModelIndex.h"
+#include "assets/models/ModelIndex.h"
 #include "WikiMeleeWeaponsFixtures.h"
 #include "WikiRangedWeaponsFixtures.h"
 #include "WikiMagicWeaponsFixtures.h"
@@ -368,14 +368,14 @@ int RunAnimationSkillTests()
     }
     auto primary = std::make_unique<smMODELINFO>();
     auto secondary = std::make_unique<smMODELINFO>();
-    smDPAT secondaryPattern{};
+
     secondary->MotionCount = 2;
     secondary->MotionInfo[0].State = secondary->MotionInfo[1].State = CHRMOTION_STATE_SKILL;
     secondary->MotionInfo[0].SkillCodeList[0] = 1; // Extreme Shield
     secondary->MotionInfo[1].SkillCodeList[0] = 11; // Spark Shield
     actor->smMotionInfo = primary.get();
     actor->smMotionInfo2 = secondary.get();
-    actor->lpDinaPattern2 = &secondaryPattern;
+    actor->HeadModel = std::make_shared<Priston::Assets::CharacterModel>();
     actor->AnimDispMode = 1;
     actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
     actor->AttackSkil = SKILL_PLAY_SPARK_SHIELD | (1 << 8);
@@ -402,7 +402,7 @@ int RunAnimationSkillTests()
         "Unfiltered actor attack was rejected");
     actor->smMotionInfo = actor->smMotionInfo2 = nullptr;
     Require(actor->FindMotionCountFromCode(CHRMOTION_STATE_WALK) == 0, "Missing NPC animation table was dereferenced");
-    actor->lpDinaPattern2 = nullptr;
+    actor->HeadModel.reset();
     actor->MotionInfo = nullptr;
     smMOTIONINFO malformed{};
     std::fill(std::begin(malformed.SkillCodeList), std::end(malformed.SkillCodeList), 255);

@@ -2,12 +2,12 @@
 
 #include <windows.h>
 
-class smSTAGE3D;
+namespace Priston::World { class Stage; }
 class smCHAR;
 class scITEM;
 
 struct smDATALOADER	{
-	smSTAGE3D	*lpStage;
+	Priston::World::Stage	*lpStage;
 	smCHAR		*lpChar;
 	scITEM		*lpItem;
 

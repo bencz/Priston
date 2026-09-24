@@ -11,43 +11,71 @@ three classes of queries at runtime:
    renderer, with independent camera and shadow visibility.
 2. **Collision / movement**: given a character's current and desired position, what is the floor
    height, and does the move path intersect a solid wall face?
-3. **Prop animation**: advancing dressing objects (`smSTAGE_OBJECT`) and submitting
-   their `smPAT3D` poses to camera and shadow passes.
+3. **Prop animation**: advancing dressing objects (`Priston::World::StageObjects`) and submitting
+   their native `smLib3d::Pose` instances to camera and shadow passes.
 
-The stage world is distinct from character and monster models: it is a single large mesh (not
-bone-animated), loaded from a binary `.smd` file (magic string `"SMD Stage data Ver 0.72"`) or
-compiled from an ASE text file at first load.
+Terrain uses an immutable native `smLib3d::Model` with `AssetKind::Stage`, paired
+with game-owned fixed-point collision in `Priston::World::Stage`. A stage can
+contain multiple native meshes. Terrain collision and rendering use the rest
+pose; independently animated props belong to `StageObjects`. The loader accepts
+native SMD, FILE32 stage SMD and ASE source through `smLib3d::Load`.
 
 ## Active stage-rendering contract
 
-The active client entry points `smSTAGE3D::DrawStage`, `DrawStage2` and
-`DrawOpeningStage` are implemented in `src/render/bridge/GameRenderDevice.cpp`.
-The shared stage representation, loaders and collision code remain in
-`src/smLib3d`. Older software-renderer algorithms retained later in this
-reference explain the asset/spatial representation; they do not describe the
-active GPU submission path. Historical `src/shared/smLib3d` paths map to
-`src/smLib3d`; frozen disk layouts are now `smFileFormat.h`, not runtime pointer
-sizes or the removed smtoase declarations.
+The active client entry points `Priston::World::Stage::DrawStage`, `DrawStage2`
+and `DrawOpeningStage` are implemented in `src/render/bridge/GameRenderDevice.cpp`.
+`src/game/world/Stage.cpp` owns collision and stage lifetime; `field.cpp` owns the
+game loading entry point. Native decoding belongs to `src/smLib3d/src`. These
+sources compile in the existing engine/game targets, with no separate smLib3d
+library target. Client and server use the same CPU collision implementation.
+
+`STG_AREA::LoadStage` requests `Stage::Content::CollisionOnly`. Loading still
+validates the complete native asset and constructs the same Q8 vertices, face
+flags/planes, map rectangle and spatial index. After that construction succeeds,
+the stage releases the source `Model`; normals, tangents, UVs, colors, textures
+and other render data are not retained by the server map. The asset cache holds
+a weak reference, so the last consumer releases that storage. This changes
+retention, not file validation or collision arithmetic. Import/decode still
+requires temporary source storage during loading.
+
+`Content::Rendered` is the constructor, reset and `LoadStage` default. Client
+terrain retains its native model for rendering and light submission. `Ready()`
+reports completed collision construction in either mode; `Model()` can be null
+for a ready collision-only stage. Rendering and light entry points require a
+model and reject collision-only stages. Failed reset preserves the previously
+published collision data and content mode.
+
+The source-era structs and software visibility sections below describe the
+FILE32 boundary and historical algorithms, not the active terrain GPU path.
+Native memory layout is never the serialized layout.
 
 ### Geometry, visibility and ownership
 
-`DrawModernStage` rejects missing/unready geometry or an unavailable render
-device, then rejects cameras outside StageMapRect expanded by `30*64*fONE`.
-The bridge caches StageMesh and backend resources by stage pointer, source
-vertex/face pointers, counts and hidden-material mask. Stage release invalidates
-that entry through a callback. Uploads do not transfer ownership of the source
-stage arrays; captured frame resources retain their own required GPU versions.
+`DrawModernStage` rejects an unready stage or unavailable render device, then
+rejects cameras outside `MapRectangle()` expanded by `30*64*fONE`. The bridge
+caches `StageMesh` and backend resources by stable `Stage*`, immutable model
+identity and hidden-material mask. Reset/destruction invalidates the entry via
+`SetStageReleaseCallback`. Captured frame resources retain their required GPU
+versions and asset texture ownership independently of that cache entry.
 
-`StageMesh::BuildFromStage(stage, hiddenMaterialMask)` validates triangle vertex
-indices and filters each face's material `UseState` against the supplied mask.
-The default mask is `sMATS_SCRIPT_NOTVIEW = 0x0400`, produced by the ASE `wall:`
-material-name script. The client initializes `smRender.dwMatDispMask` to that
-value. A debug mask of zero includes the otherwise hidden geometry, and a mask
-change invalidates the cached GPU mesh. This is **not** a texture-name filter.
-Collision keeps all original faces and the independent
-`MeshState & SMMAT_STAT_CHECK_FACE` flag. Normal hidden walls therefore neither
-draw colored/checkerboard planes nor cast invisible wall shadows, while still
-blocking movement according to their collision flags.
+`StageMesh::BuildFromAsset(model, directory, hiddenMaterialMask)` reuses the
+native geometry/material decoding in `ActorFrameMesh::InitializeAsset`. It
+filters disabled materials and `Material::renderFlags` against the mask. The
+default `sMATS_SCRIPT_NOTVIEW = 0x0400` comes from the ASE `wall:` material script;
+`smRender.dwMatDispMask` selects it in the game. A zero mask reveals these
+surfaces and invalidates the GPU mesh cache. Collision separately uses
+`Material::surfaceFlags & SurfaceSolid` (`0x01`); render-hidden walls still block
+movement. The mask does not filter by texture filename.
+
+`RenderDevice::PreloadStage` loads the stage and current props' material images,
+including animation frames, through `ModernRenderSystem::PreloadAssetTextures`.
+Requests are deduplicated by native texture index and usage within each model.
+It does not build geometry, evaluate poses, upload vertex/index buffers, begin
+a frame or submit a draw. The existing stage/prop bridge entries own the image
+leases until their release callbacks run; first draw prepares geometry and
+acquires the resource's normal leases from the same texture cache. Missing
+images report failure while other preload requests continue. CPU collision
+remains available. Backend caches own decoding, residency and frame pins.
 
 Depth-writing surfaces authored as `SMMAT_BLEND_NONE` or `SMMAT_BLEND_ALPHA`,
 with zero Transparency and no render-latter flag, use 512-world-unit XZ cells
@@ -62,7 +90,7 @@ default material code for opaque floors.
 
 `DrawStage` submits the static mesh and stage objects; `DrawStage2` submits only
 the static mesh. The game calls the latter, draws lens sprites, then explicitly
-calls `StageObject->Draw`. Opening stages use explicit frame-step submission.
+calls `Objects().Draw`. Opening stages use explicit frame-step submission.
 Stage-object submission must not depend on `MapPosi*`: modern terrain rendering
 does not populate those software scanlines. See the prop lifecycle below.
 
@@ -70,9 +98,11 @@ does not populate those software scanlines. See the prop lifecycle below.
 
 The bridge preserves fixed-point authored vertex light but performs local-light
 selection and shadow visibility in `src/render`. Ordinary dynamic emitters add
-light. `DYNAMIC | OBJ` entries are model lights paired with already-lit stage
-geometry: models receive the positive term, while the static stage excludes
-the object-light pool. Baked vertex illumination is neither added again nor
+light. Models receive the positive term from `DYNAMIC | OBJ` entries, while
+the static stage excludes the object-light pool. This receiver policy does not
+guarantee that every asset baked the corresponding light: FILE32 preserves its
+stored colors, and native ASE import bakes only its static lights. Existing
+baked vertex illumination is neither added again nor
 subtracted, so these emitters cannot dynamically shadow their baked glow on
 static floors/walls. SMD does not store separable bake layers. See
 [interior torches](lighting-and-shadows.md#interior-torches-and-baked-stage-receivers)
@@ -99,22 +129,64 @@ Fields 13/23 use DUNGEON policy; field 33 uses CASTLE and field 36 DUNGEON.
 
 ## Key Files
 
-| Path | Lines | Role |
-|---|---|---|
-| `src/shared/smLib3d/smStage3d.h` | 169 | `smSTAGE3D` class declaration, constants (`ADD_TEMPFACE`, `MAP_SIZE`, `ADD_TEMPVERTEX`). |
-| `src/shared/smLib3d/smStage3d.cpp` | 2478 | `smSTAGE3D` implementation: load/save, spatial partitioning, collision queries, rendering dispatch, lighting. |
-| `src/shared/smLib3d/smStgObj.h` | 51 | `smSTAGE_OBJ3D` struct and `smSTAGE_OBJECT` class declaration. |
-| `src/shared/smLib3d/smStgObj.cpp` | 395 | `smSTAGE_OBJECT` implementation: object placement grid, draw dispatch. |
-| `src/shared/smLib3d/smMap3d.h` | 41 | Extern declarations for camera-space globals used by both stage and model rendering. |
-| `src/shared/smLib3d/smMap3d.cpp` | 394 | Camera-space globals, `MakeMapTable()`, `SetViewLength()`, `SetViewRadian()`, `GetMapPoint()`, `smInitColorZClip()`, `smConvZ3D()`. |
-| `src/shared/smLib3d/smRead3d.cpp` | 3332 | `smSTAGE3D_ReadASE()`, `smReadStage()`, material script parsing (`sMATS_SCRIPT_*`). |
-| `src/shared/smLib3d/smRead3d.h` | 80 | `sMATS_SCRIPT_*` constant definitions, loader function declarations. |
-| `src/shared/smLib3d/smType.h` | 688 | Core type definitions: `smSTAGE_VERTEX`, `smSTAGE_FACE`, `smTEXLINK`, `smLIGHT3D`, `smMATERIAL`, constants. |
-| `src/smtoase/smd_format.h` | 302 | Binary layout documentation and `static_assert` validation for the `.smd` stage file format (`F_STAGE3D`, `F_STAGE_VERTEX`, `F_STAGE_FACE`, `F_LIGHT3D`). |
+| Path | Responsibility |
+| --- | --- |
+| `src/game/world/Stage.h`, `Stage.cpp` | Native asset ownership, Q8 collision projection, spatial index, query scratch and lifetime callbacks. |
+| `src/game/world/StageObjects.h`, `StageObjects.cpp` | Native prop instances, authored placement and per-instance playback. |
+| `src/game/world/field.cpp` | `LoadStage` and `LoadStageObject` through the existing immutable asset cache. |
+| `src/assets/models/PatternCache.cpp` | Path normalization, cache lifetime, import role and ASE bake settings. |
+| `src/smLib3d/src/ImportVersion1.cpp` | Explicit little-endian FILE32 geometry, material, UV, collision-plane and light decoding. |
+| `src/smLib3d/src/ImportAse.cpp` | ASE terrain coordinate/UV conversion, material scripts, collision normals and vertex-light baking. |
+| `src/smLib3d/src/Library.cpp`, `Binary.cpp` | Asset lookup, migration publication, native chunk reader/writer and source cache checks. |
+| `src/render/scene/AssetMesh.cpp` | Native stage mesh decoding and material/spatial batching. |
+| `src/render/bridge/GameRenderDevice.cpp` | Stage upload/preload, camera/shadow submission and cache retirement. |
+| `src/render/scene/RenderMath.cpp` | Shared viewport, projection-center and distance-color state used by retained geometry and projected effects. |
+| `src/core/GameUnits.h`, `GameMath.cpp` | Q8 game units, fixed matrices, angle math and collision-plane construction. |
 
 ---
 
 ## Core Types and Structs
+
+### Native terrain state (`src/game/world/Stage.h`)
+
+| Member/API | Type and invariant |
+| --- | --- |
+| `Model()` | `shared_ptr<const smLib3d::Model>` with `AssetKind::Stage` for rendered content; null after successful collision-only construction. Immutable asset data can be shared; query state cannot. |
+| `Directory()` | Resolved texture root from the existing asset cache. |
+| `Ready()` | True after successful collision construction/publication in either content mode; independent of retained render data. |
+| `MapRectangle()` | Signed Q8 `RECT`, using `authoredBounds + origin` when available, otherwise all rest-pose positions. It is independent of visible render bounds. |
+| `Objects()` | Directly owned `StageObjects`, retaining prop insertion order and stable addresses. |
+| `vertices_` | Q8 `POINT3D` positions produced by rest-pose skinning and checked `WorldToFixed` conversion (truncate toward zero). |
+| `faces_` | Three native 64-bit indices, signed plane coefficients and `solid`, `water`, `ice` flags per triangle. |
+| `cells_`, `cellFaces_` | 256 by 256 compressed cell ranges plus native face indices; counts are `size_t`, not FILE32 `WORD`. |
+| `queryFaces_`, `faceEpoch_` | Instance-owned scratch and duplicate suppression. Epoch starts at one; wrap clears stamps and restarts at one. |
+| `polyHeightCache_` | Lazily allocated per-face integer edge slopes, invalidated by complete stage reset. |
+| `WaterHeight()` | Q8 result of the most recent ready `CheckNextMove`; `noHeight=-32767` if no water was found. |
+| `stepHeight` | Process-role setting: default `10*fONE`, server initialization sets `20*fONE`. Acceptance uses strict `<`. |
+| `OccupancyQuery` | `bool (*)(int,int,int)` supplied by actor movement. True means occupied. Terrain does not depend on character globals. |
+
+Construction rejects a null/wrong-kind model, positions or lights outside the
+game's signed fixed-point range, invalid transformed collision planes, and a
+collision grid exceeding its element budget. Authored planes are inward Q15
+coefficients stored as native doubles divided by 32768, not unit normals.
+Rigid transforms use inverse-transpose coefficients without normalization;
+authored planes with skinning or a singular rigid transform are rejected.
+Absent planes are constructed from Q0-truncated vertex positions through
+`SetNormal`. Rendering normals remain a separate outward, normalized stream.
+
+`Reset` constructs a complete replacement before retiring the old GPU cache and
+swapping CPU state; failure preserves the old ready stage and props. Destruction
+retires stage resources before members release. The replacement's discarded
+props run their own retirement callbacks. Queries and resets are game-thread
+operations; instance-local scratch does not imply concurrent access to one
+stage is supported (the fixed-point math also has shared `GeoResult_*` state).
+
+### Source-era records at the FILE32 boundary
+
+The following tables retain the meanings of old source fields for interpreting
+existing files. They are not the members or ownership model of `World::Stage`.
+The importer reads explicit offsets and converts to native arrays. Full byte
+offsets and packing are specified in [SMD/SMB format](smd-smb-format.md).
 
 ### `smSTAGE_VERTEX` (`smType.h:300–311`)
 
@@ -168,12 +240,12 @@ Dynamic lights (type & `smLIGHT_TYPE_DYNAMIC`) are stored via `InitDynLight` / `
 
 ### `smSTAGE3D` (`smStage3d.h:12–167`)
 
-The owner of all stage geometry.
+The source-era serialized class record; active terrain ownership is described above.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `Head` | `DWORD` | Validity flag. Must be `TRUE` before `DrawStage` or `CheckNextMove` will execute. Set to `FALSE` at start of `SaveFile`; set to `TRUE` by callers after `LoadFile` or `smSTAGE3D_ReadASE` returns. |
-| `StageArea[256][256]` | `WORD*[256][256]` | Spatial index: each entry is a pointer into `lpwAreaBuff`, or `NULL`. `StageArea[x][z][0]` = face count; `StageArea[x][z][1..n]` = face indices into `Face[]`. Cells are 64×64 integer units (i.e. `64/fONE * fONE = 64` fixed-point units = one `SizeMAPCELL`). |
+| `StageArea[256][256]` | `WORD*[256][256]` | Spatial index: each entry is a pointer into `lpwAreaBuff`, or `NULL`. `StageArea[x][z][0]` = face count; `StageArea[x][z][1..n]` = face indices into `Face[]`. Cells are 64 world units per axis (`64*fONE = 16384` Q8 units). |
 | `AreaList` | `POINT*` | Temporary scratch buffer of cell coordinates used during `SetupPolyAreas()`. Allocated and deleted internally; not persisted. |
 | `AreaListCnt` | `int` | Count of entries currently in `AreaList`. |
 | `MemMode` | `int` | Memory mode flag (lighting). Currently always 0. |
@@ -184,7 +256,7 @@ The owner of all stage geometry.
 | `TexLink` | `smTEXLINK*` | Flat UV-link array, `nTexLink` elements (up to `nFace * 4` allocated). |
 | `smLight` | `smLIGHT3D*` | Dynamic light array, `nLight` elements. |
 | `smMaterialGroup` | `smMATERIAL_GROUP*` | Owns the material table for this stage. |
-| `StageObject` | `smSTAGE_OBJECT*` | Dressing prop manager (heap allocated). |
+| `StageObject` | `smSTAGE_OBJECT*` | Historical heap-owned prop container; this pointer is not reconstructed by native import. |
 | `smMaterial` | `smMATERIAL*` | Shortcut pointer `== smMaterialGroup->smMaterial`. |
 | `nVertex`, `nFace`, `nTexLink`, `nLight` | `int` | Array sizes. |
 | `nVertColor` | `int` | Count of vertices with explicit colour input (tracking only). |
@@ -206,35 +278,42 @@ smLight   = NULL, nLight = 0
 MemMode   = 0
 ```
 
-### `smSTAGE_OBJ3D` (`smStgObj.h:6–17`)
+### Native prop state (`src/game/world/StageObjects.h`)
 
-One dressing object instance.
+`Priston::World::StageObject` is noncopyable and owns the following runtime state;
+none of these native C++ records is serialized directly.
 
-| Field | Type | Meaning |
-|---|---|---|
-| `BipPattern` | `smPAT3D*` | Bone pattern (optional; loaded via `smASE_ReadBone`). |
-| `Pattern` | `smPAT3D*` | Mesh pattern (model). |
-| `Posi` | `POINT3D` | World-space position (fixed-point). |
-| `Angle` | `POINT3D` | World-space rotation angles (engine angle units, 0–4095 for 360°). |
-| `LinkObj` | `smSTAGE_OBJ3D*` | Next object in the same spatial cell's linked list. |
-| `sum` | `int` | Draw-frame stamp; prevents double-drawing within one frame. |
-| `LastDrawTime` | `int` | `GetCurrentTime()` value at last draw; used to compute elapsed time for frame advancement. |
+| Field/API | Type | Contract |
+| --- | --- | --- |
+| `Model()` | `shared_ptr<const smLib3d::Model>` | Validated immutable geometry, embedded hierarchy/animation, materials and textures. Shared references do not share pose evaluation. |
+| `pose_` | `smLib3d::Pose` | Per-instance animation evaluation and skinning state; authored Y-up world units. |
+| `Directory()` | `filesystem::path` | Texture root returned by the existing asset loader; not re-derived from a material filename. |
+| `Anchor()` | `POINT3D` | Authored reference point plus asset origin, converted to signed Q8 game coordinates. Used for render scaling and light/shadow anchoring, not added to every mesh. |
+| `frameTicks` | `int` | Mutable 4800-tick/s asset timeline. Elapsed-time stage playback advances two ticks/ms. |
+| `DurationTicks()` | `int` | `ceil(firstClip.duration * 4800)`, zero without an animation. Durations exceeding signed game range are rejected. |
+| `lastUpdate_` | `uint32_t` | Previous draw timestamp in milliseconds; subtraction preserves clock wrap. |
 
-### `smSTAGE_OBJECT` (`smStgObj.h:20–50`)
+`Priston::World::StageObjects` owns a vector of unique instances, limited to
+`capacity = 1024`. `Objects()` exposes a const collection for ordered traversal;
+each instance remains mutable for playback. Insertion preserves object order and
+stable instance addresses. There is no prop spatial hash, linked-cell list or
+serialized pointer table. Render batch bounds provide visibility separately from
+the terrain collision grid. `LoadStageObject` remains with field loading in
+`field.cpp`, while this runtime representation compiles with the shared engine.
 
-Container for all dressing objects in a stage.
+### Projection state and historical camera scanlines
 
-| Field | Type | Meaning |
-|---|---|---|
-| `ObjectMap[256][256]` | `smSTAGE_OBJ3D*[256][256]` | Spatial index identical in structure to `StageArea`: each cell is the head of a linked list via `LinkObj`. |
-| `mObj[MAX_STAGEOBJ]` | `smSTAGE_OBJ3D[1024]` | Flat object pool. `MAX_STAGEOBJ = 1024` (`smStgObj.h:3`). |
-| `nObj` | `int` | Count of active objects. |
-| `Camera`, `CameraAngle` | `POINT3D` | Camera position/angle passed from the last `Draw()` call; used by inner draw methods. |
-| `SumCnt` | `int` | Frame counter incremented at end of each `Draw()` to detect same-frame duplicates via `mobj->sum`. |
+`RenderMath.h/.cpp` owns `MidX`, `MidY`, `viewdistZ`, `ViewPointLen`,
+`ccDistZMin`, `ccBackColor`, `smBackColor` and the direct-screen `AddDepthZ`.
+Viewport extent (`smViewportWidth/Height`, initially 640/480) is independent of
+the movable projection center. `smSetViewportSize` accepts only positive extents.
+Both retained and projected geometry consume this shared state. Integer angle
+wrapping (`GetRadian`) belongs to `core/GameMath` and remains `Rad & ANGLE_MASK`.
 
-### Camera-Space Globals (`smMap3d.cpp`, `smMap3d.h`)
-
-These are file-static or extern globals used by both the stage renderer and the object draw system:
+The former `smMap3d.cpp/.h` and its scanline/corner-ray tables have been removed.
+The definitions below record the old table layout and constants for the
+historical visibility algorithm; only the projection/color variables listed
+above remain runtime state. Native terrain batches use bounds/clip-volume tests:
 
 ```cpp
 // smMap3d.cpp:5-8
@@ -281,193 +360,149 @@ Used by `CheckNextMove` to pass the set of probing rays for wall collision.
 
 ---
 
-## Stage File Format (.smd, magic `"SMD Stage data Ver 0.72"`)
+## Stage File Formats and Decoding
 
-The binary `.smd` stage file is a verbatim memory dump of the `smSTAGE3D` class and its arrays,
-produced by `smSTAGE3D::SaveFile` and consumed by `smSTAGE3D::LoadFile`. The file layout is:
+The native chunk format and its independent reader/writer contracts are defined
+in [native SMD/SMB format](smd-smb-v2-format.md). Native writers serialize counts,
+indices and numeric fields explicitly; they do not write `Stage`, `Model` or
+native pointer layouts. The game loader can publish converted native SMD and
+texture files under its configured migration policy.
+
+FILE32 stage input accepts the `SMD Stage data Ver 0.72` and `0.73` signatures.
+The old layout is little-endian with fixed source sizes:
 
 ```
-[smDFILE_HEADER]          556 bytes — magic "SMD Stage data Ver 0.72", MatCounter,
-                                       MatFilePoint, First_ObjInfoPoint
-[smSTAGE3D class dump]    262260 bytes — raw sizeof(smSTAGE3D) including the 256×256 pointer grid
-[smMATERIAL_GROUP]        if MatCounter > 0 — owns smMATERIAL[] array
-[smSTAGE_VERTEX * nVertex]
-[smSTAGE_FACE   * nFace]
-[smTEXLINK      * nTexLink]
-[smLIGHT3D      * nLight]  only if nLight > 0
-[area data]               one per non-NULL StageArea cell:
-                            int32 slen (= face_count + 1)
-                            WORD[slen] (first element = face_count; rest = face indices)
+smDFILE_HEADER             556 bytes, including the 24-byte signature
+smSTAGE3D_FILE32         262260 bytes, including the 256*256*4-byte cell markers
+material group/table       present according to header material count
+stage vertices             nVertex * 28 bytes
+stage faces                nFace * 28 bytes
+texture links              nTexLink * 32 bytes
+lights                     nLight * 28 bytes
+optional source cell data  per populated cell: int32 length, uint16[length]
 ```
 
-The class dump includes the `StageArea[256][256]` pointer grid (256×256×4 = 262144 bytes), which
-serializes the original runtime addresses as 32-bit values. On load, these are re-used only to
-detect non-NULL cells (any non-zero value signals a populated cell); the actual pointers are
-re-allocated from a fresh `lpwAreaBuff`.
+`ImportVersion1::ReadStage` bounds-checks the consumed geometry/material/UV/light
+records and face indices. Saved UV addresses are translated relative to the
+saved TexLink base to obtain validated link indices; native arrays contain no
+relocated raw pointers. Saved cell pointers, runtime stamps and `Head` do not
+control runtime validity. Trailing source cell data is not consumed or validated;
+the game reconstructs the grid from geometry. Do not claim validation of that
+unused tail from a successful native import.
 
-**Pointer fixup** (`smStage3d.cpp:2429–2446`): after loading `TexLink[]` and `Face[]`, the loader
-recomputes all intra-array pointers as element-index offsets relative to the saved `TexLink` base,
-then adds the new base. The saved base is stored in `F_STAGE3D.TexLink`
-(captured before the new allocation, `smStage3d.cpp:2390`).
+Positions are signed Q8 divided by 256. Face normals are signed I16 coefficients
+at face offsets 20/22/24 divided by 32768, preserved separately from outward
+shading normals. Vertex BGRA signed I16 fields become native RGBA divided by 255;
+negative and overbright source values remain representable. Authored minimap
+rectangle fields at stage offsets 262244/262248/262252/262256 are divided by 256;
+Y bounds include all source vertices, including unreferenced vertices. Material
+index is the fourth U16 of the source face, not a fourth corner.
 
-**`Head` field**: `SaveFile` sets `Head = FALSE` before writing (`smStage3d.cpp:2304`). The
-deserialized class therefore always has `Head = FALSE`. The caller must set `Head = TRUE` after
-`LoadFile` returns for `DrawStage` and collision functions to operate. Example:
-`src/client/HoBaram/HoLogin.cpp:783` does `Stage->Head = TRUE` immediately after load.
-
-For the full binary layout with `static_assert` size validation, see
-[`docs/engine/smd-smb-format.md`](smd-smb-format.md).
+Light positions are Q8; RGB values are signed I16 divided by 255. The stored
+I32 `Range` is represented as `native.range = Range/65536`. Game light submission
+reconstructs `Range` with `WorldToFixed(native.range*256)`; changing this to a
+single factor of 256 changes the original lamp behavior. For source-light tags,
+ASE range tokens and baking formulas see the native format reference.
 
 ---
 
 ## Stage Load Pipeline
 
-### 1. Binary Cache Lookup (`.smd`)
+### Asset lookup, import and cache
 
-`smSTAGE3D_ReadASE(file, smStagep)` (`smRead3d.cpp:3123`):
+`Priston::World::LoadStage(stage, path, lighting)` in `field.cpp` requests
+`Assets::LoadModel(..., ImportRole::Stage, lighting)`, then calls `Stage::Reset`.
+It catches decode/construction errors, logs them and returns false. An existing
+stage retains its former state if replacement fails; a new stage stays unready.
 
-```
-smSTAGE3D_ReadASE("Field/fore-1.ase", NULL)
-│
-├─ smFindFile(file, "smd")               ← look for "fore-1.smd" alongside the .ase
-│   └─ if found: smReadStage(szFile, smStagep)
-│           └─ smSTAGE3D::LoadFile(szFile)   ← deserialize binary
-│                   ├─ compare magic "SMD Stage data Ver 0.72"
-│                   ├─ read smSTAGE3D class dump (captures nVertex/nFace/nTexLink/nLight)
-│                   ├─ smMATERIAL_GROUP::LoadFile(hFile)
-│                   ├─ alloc & read Vertex[], Face[], TexLink[], smLight[]
-│                   ├─ fixup TexLink NextTex pointers
-│                   ├─ fixup Face lpTexLink pointers
-│                   ├─ new smSTAGE_OBJECT
-│                   ├─ alloc lpwAreaBuff[wAreaSize], read area data
-│                   └─ return (caller must set Head = TRUE)
-│
-└─ if no .smd (or smMeshReload == FALSE):
-    open .ase text file
-    pass 1: count *GEOMOBJECT vertex/face totals
-    alloc smSTAGE3D(nVertex, nFace)
-    pass 2: parse *MATERIAL_LIST → smMATERIAL_GROUP
-    pass 2: parse *LIGHTOBJECT  → smAseLight[256]
-    pass 2: parse *GEOMOBJECT   → smSTAGE3D_ReadASE_GEOMOBJECT() for each
-    SetupPolyAreas()
-    SetVertexShade(!s_bLightMapStage)
-    bake static lights: AddVertexLightRound() per non-dynamic ASE light
-    store dynamic lights: InitDynLight() + AddDynLight()
-    if smMeshReload || smMeshSave: SaveFile("fore-1.smd")   ← write cache
-    return smStage (caller must set Head = TRUE)
-```
+`PatternCache` serializes its weak immutable-model cache with its existing mutex,
+normalizes paths through `Platform::NormalizeAssetPath`, supplies the current
+working directory as content root and forwards `AseStageLighting`. Cache keys
+include role, path, skeleton and the five stage bake inputs. The game requests
+`MigrationPolicy::Upgrade`, no source backup and preservation of missing texture
+references. A successful game load can therefore rewrite old asset/cache files;
+read-only tooling must explicitly select `MigrationPolicy::ReadOnly` and disable
+texture migration when required.
 
-`szFileModel = "smd"` (`smRead3d.cpp`, found at byte 45073). `smFindFile` searches the same
-directory as the `.ase` for a file with the `.smd` extension.
+`smLib3d::Load` resolves sibling SMD for ASE requests, identifies native or FILE32
+bytes, or parses ASE when source import is needed. Native ASE cache freshness
+includes the bake revision and direction XYZ, brightness and contrast. Binary
+assets retain their stored vertex lighting rather than being rebaked with the
+caller settings. Exact signatures, cache dependency hashes, backup/publication
+ordering and failure effects belong to [the native format reference](smd-smb-v2-format.md).
 
-`smReadStage` (`smRead3d.cpp`): wraps `smSTAGE3D::LoadFile`, returns `NULL` on failure (and calls
-`smStage->Init(0,0)` + `delete` to clean up).
+### ASE geometry and lighting
 
-### 2. ASE Vertex Import — Y/Z Swap and V-Negation
+Stage source positions use `x=trunc(ASE.x*256)/256`,
+`y=trunc(ASE.z*256)/256`, `z=trunc(ASE.y*256)/256`. Mesh positions are already in
+world space; stage import does not apply `NODE_TM` a second time or filter a
+nonempty geometry node merely because its name begins with `Bip`. Stage V is
+`-sourceV`, whereas model V uses `1-sourceV`. UV seams and corner normals split
+render vertices only after source-topology color/normal baking.
 
-Stage vertices are stored in a Y-up coordinate system where `engine.y` = vertical (height) and
-`engine.z` = depth (the third ASE column). 3ds Max exports Y as depth and Z as height, so the
-parser (`smread3d.cpp:2453–2460`) swaps the second and third columns:
+`ImportAse` owns material scripts, inward collision planes, directional color,
+transparency and static point-light baking. Untagged static lights bake into
+vertex colors; dynamic-tagged lights remain runtime records. The detailed
+integer formulas, global lightmap bypass, intensity quantization and range-token
+scales are specified in [ASE stage baking](smd-smb-v2-format.md). Defaults are
+direction `(256,-256,128)`, brightness 160 and contrast 300.
 
-```cpp
-x = (int)(atof(strBuff) * fONE);   // ASE column 1 → engine X
-z = (int)(atof(strBuff) * fONE);   // ASE column 2 → engine Z  (depth)
-y = (int)(atof(strBuff) * fONE);   // ASE column 3 → engine Y  (height)
-smStage->AddVertex(x, y, z);
-```
+### Client and server integration
 
-Stage UV V-coordinates are stored as `stored_v = -v_ase` (negated), NOT `1 - v_ase` as with
-character models. This is applied during `smSTAGE3D_ReadASE_GEOMOBJECT` UV parsing and is NOT
-repeated at `TexLink` write time (`smread3d.cpp:2663`). See `ase-to-smd-conversion.md:280–293`.
+`AddLoaderStage` in `ActorLoading.cpp` fills the existing loader slot and calls
+`CreateLoaderThread`; that function currently invokes `smLoaderThreadProc`
+synchronously (the thread-creation branch is commented). The load branch passes
+`smConfig` bake inputs, preloads texture images when a device exists and sets the
+slot result on CPU-load success. `AddLoaderStage` returns the queue sequence,
+not a success boolean. Field callers use `Ready()` to detect load failure.
 
-### 3. Client Async Loading (`character.cpp`)
-
-The game client loads stages asynchronously. `AddLoaderStage(lpStage, szName)` enqueues a load
-request in `smLoader[DATALOADER_MAX]` and calls `CreateLoaderThread()`. The worker thread
-(`smLoaderThreadProc`) calls `smSTAGE3D_ReadASE(szLoadName, lpStage)` on the stage object.
-After completion, the caller sets `Head = TRUE`.
-
-`LoadStageFromField(lpField, lpSecondField)` in `src/shared/playmain.cpp`:
-
-1. Checks `StageField[0]` / `StageField[1]` — if the field is already loaded, returns the cached
-   pointer from `smGameStage[0/1]`.
-2. Otherwise allocates a new `smSTAGE3D`, copies `VectLight`/`Bright`/`Contrast` from `smConfig`.
-3. Calls `AddLoaderStage(lpstg, szStageFile)` to load asynchronously.
-
-`smGameStage[2]` (declared in `src/shared/playmain.h`) is the client's array of the at-most-two
-concurrently loaded field stages.
-
-### 4. Server Loading (`src/server/OnSever.cpp`)
-
-The server calls `smSTAGE3D_ReadASE` directly in `STG_AREA::LoadStage` for collision geometry only
-(no rendering). See [`docs/gameplay/maps-fields.md`](../gameplay/maps-fields.md) for spawn pipeline
-details.
+`LoadStageFromField` and `LoadStageFromField2` in `app/playmain.cpp` preserve the
+two field slots (`smGameStage[2]`), existing field reuse/retirement order and
+subsequent ordered prop loads. They preload again after props are attached.
+Opening and login loaders use default bake settings; opening also attaches its
+camera and prop resources. Server `STG_AREA::LoadStage` uses the same native CPU
+loader with defaults, then performs its existing spawn/configuration loading;
+it does not need a GPU device. Runtime paths remain relative to the client or
+server asset directory.
 
 ---
 
-## `SetupPolyAreas()` — Spatial Index Construction
+## `Stage::BuildCells()` — Spatial Index Construction
 
-Called immediately after all faces are added (from either `smSTAGE3D_ReadASE` or at runtime). Two
-passes over all faces (`smStage3d.cpp:1914–2033`):
+The game rebuilds a 256 by 256 grid from rest-pose collision triangles. For each
+face, compute the inclusive XZ vertex AABB in Q8 and shift each bound by 14:
 
-**Pass 1 — count faces per cell:**
-
-For each face, call `getPolyAreas(p0, p1, p2)` which computes the 2D AABB of the triangle in the
-XZ plane, divides by `fONE*SizeMAPCELL` (= 64×64 integer units) to get cell coordinates, and
-enumerates all overlapping cells into `AreaList[]`. Increment `StageArea[x][z]` for each cell hit
-(using the pointer as a counter at this stage).
-
-**Allocation:**
-
-Compute total `wbCnt = sum over cells of (face_count + 1)`. Allocate
-`lpwAreaBuff = new WORD[wbCnt]`. Assign `StageArea[x][z]` pointers into the buffer, initialise
-`StageArea[x][z][0] = 0`.
-
-**Pass 2 — fill face indices:**
-
-Repeat `getPolyAreas` per face. For each cell, append the face index:
 ```
-StageArea[x][z][0]++;         // increment count
-StageArea[x][z][ count ] = face_index;
+left = min(x0,x1,x2) >> (FLOATNS+6); right = max(x0,x1,x2) >> 14
+top  = min(z0,z1,z2) >> (FLOATNS+6); bottom = max(z0,z1,z2) >> 14
+cell = (z & 255)*256 + (x & 255)
 ```
 
-**Cell coordinate mapping** (`smStage3d.cpp:1498–1499`):
+One cell is `64*fONE=16384` Q8 units, or 64 world units. Enumerate X first, then
+Z, both inclusive. The source per-face limit of 65536 cell visits is retained,
+including duplicate wrapped incidences when a face spans more than one grid
+period. The total incidence array is bounded by `smLib3d::Limits{}.elements`
+(64 million); exceeding it fails stage construction.
 
-```cpp
-sx = (x >> (FLOATNS + 6)) & 0xFF;  // = (x >> 14) & 0xFF, where FLOATNS=8
-sz = (z >> (FLOATNS + 6)) & 0xFF;  // maps fixed-point world coord to cell [0..255]
-```
+Construction counts each cell's incidences, prefix-sums those counts into
+`Cell::first`, then fills `cellFaces_` in source face/insertion order using
+per-cell cursors. It never uses a pointer as a count or truncates a face index
+to U16. No triangle/cell overlap refinement is applied beyond the AABB.
 
-The `& 0xFF` wraps the grid, so the 256×256 grid is toroidal in address (coordinates that exceed
-256 cells wrap around). In practice, stages are smaller than 256×64 = 16384 units in any axis.
-
-The `getPolyAreas` helper (`smStage3d.cpp:1865–1911`) shifts vertex coordinates right by 6 (i.e.
-divides by `fONE/4 = 64`) to get integer cell indices, then enumerates the AABB:
-
-```cpp
-left >>= 6; right >>= 6; top >>= 6; bottom >>= 6;
-right++; bottom++;   // inclusive → exclusive
-for (cntX = left; cntX < right; cntX++)
-    for (cntY = top; cntY < bottom; cntY++)
-        AreaList[AreaListCnt++] = { cntX & 0xFF, cntY & 0xFF };
-```
-
-Note: `getPolyAreas` uses vertex coordinates already right-shifted by `FLOATNS` (the caller divides
-by `fONE` before calling), so the input to `getPolyAreas` is already in integer world units.
-The additional `>>= 6` divides by 64 to obtain cell indices.
-
-**`clearStageArea()`** (`smStage3d.cpp:1853–1861`): zeroes the `StageArea` pointer array (sets all
-256×256 pointers to `NULL`).
+Masking wraps at 256 cells (16384 world units). This is address aliasing, not a
+world-position wrap: stored vertices retain their original signed coordinates.
+Queries subsequently apply the original height/intersection tests. Render
+visibility uses separate native batch bounds, not this grid or `MapPosi*`.
 
 ---
 
-## Retained Software Visibility Math — `MakeMapTable()`
+## Historical Software Visibility Math — `MakeMapTable()`
 
 `MakeMapTable()` (`smMap3d.cpp:192–373`) computes the set of visible spatial cells from the current
 camera, storing results in `MapPosiLeft[256]`, `MapPosiRight[256]`, `MapPosiTop`, `MapPosiBot`.
 They were the iteration range for software terrain/prop rendering. The active
-modern path does not call this function and stage objects do not consume its
-tables; GPU camera/light batch clipping is described above.
+modern path uses neither this function nor its tables, which have been removed;
+GPU camera/light batch clipping is described above.
 
 ### Algorithm
 
@@ -648,7 +683,7 @@ for each vertex:
     if ddist < dRange:
         dist = sqrt(ddist)
         eLight = (Range >> FLOATNS) - dist           // remaining range as integer
-        eLight = fONE - (eLight << FLOATNS) / dRange  // normalised 0..fONE falloff
+        eLight = fONE - (eLight << FLOATNS) / dRange  // integer coefficient, not clamped
         dr = (r * eLight) >> FLOATNS
         dg = (g * eLight) >> FLOATNS
         db = (b * eLight) >> FLOATNS
@@ -677,40 +712,36 @@ emitters are excluded from static stage draws; the baked base is unchanged.
 
 ## Collision Geometry and Queries
 
-All collision queries filter faces by the `SMMAT_STAT_CHECK_FACE = 0x00000001` bit of
-`smMaterial[face->Vertex[3]].MeshState`. Faces without this bit are transparent to movement
+Solid-surface queries use `CollisionFace::solid`, derived from native
+`Material::surfaceFlags & SurfaceSolid` (`0x00000001`). Faces without this bit are transparent to movement
 collision (but may still affect height queries in `GetAreaHeight2` which checks all faces).
 
-Material `MeshState` bits are set from ASE material name script tokens during `smSTAGE3D_ReadASE`.
+Native surface flags preserve FILE32 `MeshState` bits and the ASE material scripts.
 The `wall:` token sets `sMATS_SCRIPT_NOTVIEW = 0x0400` in `UseState` (via `ScriptState`) and also
 controls rendering exclusion (`dwMatDispMask`). `SMMAT_STAT_CHECK_FACE = 0x01` in `MeshState` is
 set during material registration for walkable/solid surfaces. See `smRead3d.h:44–78` for all
 `sMATS_SCRIPT_*` values.
 
-### `MakeAreaFaceList(x, z, width, height, top, bottom)` (`smStage3d.cpp:1480`)
+### `MakeAreaFaceList(x, z, width, height, top, bottom)`
 
-Temporary collision work-list builder. Populates the global `smFaceList[SMSFACE_MAX]`
-(max 1000 faces, `smStage3d.cpp:4`) with pointers to faces overlapping the given AABB.
+Temporary collision work-list builder. Populates the instance-owned `queryFaces_`
+vector in cell traversal order. It does not truncate the candidate list at 1000
+faces. Face count is constrained to signed-int query capacity at construction.
 
 ```
-sx = (x >> (FLOATNS+6)) & 0xFF      // cell grid start
-sz = (z >> (FLOATNS+6)) & 0xFF
-wx = sx + (width >> (FLOATNS+6))
-wz = sz + (height >> (FLOATNS+6))
-
-for cntX in [sx, wx):
-    for cntZ in [sz, wz):
-        if StageArea[cntX&0xFF][cntZ&0xFF]:
-            for each face index in cell:
-                if face->CalcSum != CalcSum:
-                    face->CalcSum = CalcSum
-                    if any vertex y in (bottom, top):
-                        smFaceList[smFaceListCnt++] = face
-CalcSumCount++ (twice; once before loop, once after)
-return smFaceListCnt
+sx = (x >> (FLOATNS+6)) & 255; sz = (z >> (FLOATNS+6)) & 255
+wx = sx + (width >> 14); wz = sz + (height >> 14)
+clear queryFaces_; advance epoch
+for cntX in [sx,wx), then cntZ in [sz,wz):
+    for each face index in the wrapped cell, in insertion order:
+        if its epoch differs:
+            stamp it with the current epoch
+            if any vertex satisfies bottom < vertex.y < top:
+                append its address to queryFaces_
+advance epoch; return candidate count
 ```
 
-The `face->CalcSum != CalcSum` deduplication prevents a face appearing twice (when it spans
+Per-instance epoch deduplication prevents a face appearing twice (when it spans
 multiple cells). The Y-range filter `(y1 < top && y1 > bottom)` uses a coarse height test per
 vertex: the face is included if **any** vertex falls in the height band. This may include faces
 that are geometrically above or below the query — `GetPolyHeight` filters those with `CLIP_OUT`.
@@ -718,7 +749,7 @@ that are geometrically above or below the query — `GetPolyHeight` filters thos
 The AABB queried is typically `±fONE*64` (= ±16384 fixed-point units = ±64 integer units) around
 the entity position in all callers.
 
-### `GetPolyHeight(face, x, z)` → `int` (`smStage3d.cpp:1540`)
+### `GetPolyHeight(face, x, z)` → `int`
 
 Returns the interpolated Y height of face `face` at world XZ position `(x, z)`, or `CLIP_OUT =
 -32767` if the point is outside the triangle's XZ projection.
@@ -735,58 +766,61 @@ Algorithm:
    ```
    xe = x2 - x1;  ye = y2 - y1
    yl = (ye * fONE) / xe   (if xe != 0)
-   return (yl * (x - x1)) >> FLOATNS + y1
+   return ((yl * (x - x1)) >> FLOATNS) + y1
    ```
 
 All arithmetic is in fixed-point. Division by zero is guarded by `if (xe != 0)`.
 
 **Artifact**: the algorithm sorts vertices by Z only and uses a single-edge scan. For nearly
-horizontal triangles (small Z extent), `lz` can be 0, forcing `lx = lx = bx = 0`, producing a
+horizontal triangles (small Z extent), `lz` can be 0, forcing the corresponding edge slopes to zero, producing a
 degenerate result. In practice terrain triangles avoid this by having sufficient Z span.
 
-### `GetAreaHeight(ax, az, x, z)` (`smStage3d.cpp:1643`)
+### `GetAreaHeight(ax, az, x, z)`
 
-Single-cell height query: iterates only `StageArea[ax&0xFF][az&0xFF]` (no AABB scan). Returns the
+Single-cell height query: iterates only the range `cells_[(az&255)*256+(ax&255)]` (no AABB scan). Returns the
 maximum `GetPolyHeight` result for faces with `SMMAT_STAT_CHECK_FACE`. Initial value
 `height = -200 * fONE`.
 
-### `GetHeight(x, z)` (`smStage3d.cpp:1720`)
+### `GetHeight(x, z)`
 
 Converts `(x, z)` fixed-point to cell indices `(lx, lz) = (x >> 14, z >> 14)`, calls
-`GetAreaHeight(lx, lz, x, z)`, increments `CalcSumCount`. The caller gets back the interpolated
+`GetAreaHeight(lx, lz, x, z)`, advances the per-instance epoch. The caller gets back the interpolated
 floor height in fixed-point, or `-200 * fONE` if no face covers that point.
 
 **Usage** (client): `smGameStage[0]->GetHeight(pX * fONE, pZ * fONE)` — position must be
 multiplied by `fONE` to convert game-coordinate integers to engine fixed-point.
 
-### `GetHeight2(x, z)` (`smStage3d.cpp:1737`)
+### `GetHeight2(x, z)`
 
 Same as `GetHeight` but calls `GetAreaHeight2` which ignores `SMMAT_STAT_CHECK_FACE` (tests all
 faces). Returns the highest face height regardless of material flags.
 
-### `GetFloorHeight(x, y, z, ObjHeight)` (`smStage3d.cpp:726`)
+### `GetFloorHeight(x, y, z, ObjHeight)`
 
 Broader search: calls `MakeAreaFaceList` with `±fONE*64` AABB, then returns the highest
 `GetPolyHeight` result among `SMMAT_STAT_CHECK_FACE` faces where `(height - y) < 10 * fONE`
 (must be within 10 game units above the query point). Initial value `height = CLIP_OUT`.
 
-### `GetFloorHeight2(x, y, z, ObjHeight)` (`smStage3d.cpp:766`)
+### `GetFloorHeight2(x, y, z, ObjHeight)`
 
-Same but returns the **lowest** height that is more than `10 * fONE` above the query point.
-Initial value `height = CLIP_OUT`. Used for ceiling detection.
+Scans heights more than `10*fONE` above the query, but updates only when
+`height > candidate` starting from `height=noHeight=-32767`. Consequently it
+normally retains the sentinel for positive ceilings; it is not a general
+minimum-ceiling query. This integer behavior is preserved.
 
-### `GetEmptyHeight(x, y, z, ObjHeight)` (`smStage3d.cpp:806`)
+### `GetEmptyHeight(x, y, z, ObjHeight)`
 
 Finds the highest floor in the AABB; additionally counts faces that overlap the vertical range
-`[y, y + ObjHeight]`. Returns `NULL` (0) if no face intersects the object's height span, or the
-highest floor height otherwise.
+`[y, y + ObjHeight]`. Returns 0 when candidates exist but none intersects the strict span
+`y < height < y+ObjHeight`; returns `noHeight` when there are no candidates,
+otherwise the highest floor height.
 
-### `CheckFloorFaceHeight(x, y, z, hSize)` (`smStage3d.cpp:850`)
+### `CheckFloorFaceHeight(x, y, z, hSize)`
 
 Returns 0 if any `SMMAT_STAT_CHECK_FACE` face has a height within `hSize` of `y`; otherwise
 returns the minimum absolute distance to any such face, or `CLIP_OUT` if none exist.
 
-### `CheckSolid(sx, sy, sz, dx, dy, dz)` → bool (`smStage3d.cpp:1756`)
+### `CheckSolid(sx, sy, sz, dx, dy, dz)` → bool
 
 Tests whether the line segment `(sx,sy,sz)→(dx,dy,dz)` intersects any solid face. Checks the
 cells at both the source and destination XZ coordinates:
@@ -794,17 +828,17 @@ cells at both the source and destination XZ coordinates:
 ```
 For cell at (dx, dz):
     for each face with SMMAT_STAT_CHECK_FACE:
-        if smGetTriangleImact(p1, p2, p3, &sp, &dp): return TRUE
+        if SegmentTriangleImpact(p1, p2, p3, &sp, &dp): return TRUE
 For cell at (sx, sz):
     (same test)
 return FALSE
 ```
 
-`smGetTriangleImact` (`smStage3d.cpp:146`) tests whether the segment `sp→ep` crosses the
+`SegmentTriangleImpact` tests whether the segment `sp→ep` crosses the
 triangle's plane and (if so) whether the crossing point is inside the triangle. It uses
-`smGetPlaneProduct` for both tests.
+`PlaneProduct` for both tests.
 
-### `smGetPlaneProduct(p1, p2, p3, p)` → int (`smStage3d.cpp:20`)
+### `PlaneProduct(p1, p2, p3, p)` → int
 
 Returns the signed distance (plane product) of point `p` from the plane defined by `(p1, p2, p3)`.
 All vectors are right-shifted by 6 to prevent overflow during cross product computation, then
@@ -818,9 +852,9 @@ result = (nx*((p.x-p1.x)>>6) + ny*... + nz*...) (dot product)
 
 Sign of result: positive = point is on the same side as the outward normal; negative = opposite.
 
-### `smGetTriangleImact(p1, p2, p3, sp, ep)` → bool (`smStage3d.cpp:146`)
+### `SegmentTriangleImpact(p1, p2, p3, sp, ep)` → bool
 
-1. If `c1 = smGetPlaneProduct(p1,p2,p3, sp)` and `c2 = smGetPlaneProduct(p1,p2,p3, ep)` have the
+1. If `c1 = PlaneProduct(p1,p2,p3, sp)` and `c2 = PlaneProduct(p1,p2,p3, ep)` have the
    same sign (both ≤ 0 or both > 0): segment does not cross the plane → return FALSE.
 2. Shift the triangle by `(ep - sp) << 4` to create three "shifted" vertices.
 3. Perform three plane-product tests (one per edge `p1-p2`, `p2-p3`, `p3-p1`) against the
@@ -832,9 +866,9 @@ exact barycentric coordinates of the plane intersection. The `<< 4` shift scales
 vector for numerical stability but introduces approximation for segments that nearly graze triangle
 edges.
 
-### `GetPlaneProduct(face, p)` (`smStage3d.cpp:407`)
+### `GetPlaneProduct(face, p)`
 
-Member function version: uses the pre-computed `face->VectNormal` (set during `SetVertexShade`)
+Member function version: uses preserved `CollisionFace::normal` coefficients
 rather than recomputing the cross product. Formula:
 
 ```
@@ -843,9 +877,9 @@ result = (VectNormal[0] >> 4) * ((p.x - v0.x) >> 4)
        + (VectNormal[2] >> 4) * ((p.z - v0.z) >> 4)
 ```
 
-The `>> 4` shifts prevent overflow; `v0` is `Vertex[face->Vertex[0]]`.
+The `>> 4` shifts prevent overflow; `v0` is `vertices_[face->vertices[0]]`.
 
-### `CheckNextMove(Posi, Angle, MovePosi, dist, ObjWidth, ObjHeight, CheckOverLap)` (`smStage3d.cpp:584`)
+### `CheckNextMove(Posi, Angle, MovePosi, dist, ObjWidth, ObjHeight, occupied)`
 
 High-level movement validation. Returns non-zero on success with new position written to `MovePosi`.
 
@@ -853,61 +887,72 @@ The function probes three facing angles: `Angle.y`, `Angle.y - 768`, `Angle.y + 
 direction and two 67.5° divergences, since `ANGLE_360/4 * 0.75 ≈ 768`). For each angle (`ccnt` in
 0..2):
 
-1. Call `MakeAreaFaceList` with `±fONE*64` AABB.
-2. Build probing rays via `smMakeTLine(Posi, &zAngle[ccnt], dist, ObjWidth, ObjHeight, Lines, &ep)`,
+1. Reuse the `MakeAreaFaceList` result obtained once before the three probes with a `±fONE*64` XZ AABB.
+2. Build probing rays via `MovementLines(Posi, &zAngle[ccnt], dist, ObjWidth, ObjHeight, Lines, &ep)`,
    producing 4 line segments that model the character's movement cone.
 3. Scan all faces in the face list:
    - If `SMMAT_STAT_CHECK_FACE`: call `GetPolyHeight(face, ep.x, ep.z)` to find floor height.
-     If within `Stage_StepHeight = 10 * fONE` of the character's current Y, accept as new floor.
-     Set global `CheckFace`.
-   - If `Transparency > 0.1 || sMATS_SCRIPT_ORG_WATER`: accumulate `WaterHeight`.
+     If within `Stage::stepHeight = 10 * fONE` of the character's current Y, accept as new floor.
+     Retain the highest accepted height across all three probes.
+   - For non-solid faces only, if `1-material.baseColor.w > 0.1` or `SurfaceWater` is set, accumulate `WaterHeight`.
 4. If a valid floor was found, check `GetTriangleImact` against all solid faces. If no
    intersection found, write the new position and return `ccnt + 1` (1 = primary, 2 = left
    slide, 3 = right slide).
 5. On first attempt failure (`ccnt == 0`), halve `dist` for subsequent angle probes.
 
-Global `smStage_WaterChk` is set to `WaterHeight` when a floor is found, so callers can detect
-water.
+`WaterHeight()` is reset at ready-query entry and updated whenever a floor is
+available, even if a later wall/occupancy test rejects that attempt. It can thus
+be populated on a failed move. The water-band veto is strict:
+`floor+ObjHeight/2+10*fONE < water < floor+ObjHeight/2+15*fONE`.
 
-`Stage_StepHeight = 10 * fONE = 2560` (`smStage3d.cpp:11`) — the maximum height step a character
-can automatically climb.
+With a non-null occupancy predicate, only `ccnt>0` can succeed and the predicate
+must report false. Primary motion does not call it or succeed in this mode.
+Actor movement supplies the existing `CheckOtherPlayPosi` predicate only while
+`OverLapPosi2` is true. Destination writes, side-probe order and distance halving
+retain the source semantics.
 
-#### `smMakeTLine` and `smMakeXLine`
+`Stage::stepHeight` defaults to `10*fONE=2560`; server initialization sets
+`20*fONE=5120`. The height comparison is strictly less than this setting.
 
-`smMakeTLine` (`smStage3d.cpp:229`): builds 4 probing segments arranged as a forward cone:
+#### Movement probing segments
+
+`MovementLines` builds 4 probing segments arranged as a forward cone:
 - Segment 0: bottom of character (Y = `fONE*12`) forward to `dist + fONE*12`.
 - Segment 1: top of character (Y = `ObjHeight - ObjHeight/4`) forward to same.
 - Segments 2–3: lateral (left/right by `ObjWidth/4`) at bottom and top at the destination.
 
-`smMakeXLine` (`smStage3d.cpp:288`): similar but adds diagonal segments at the destination for
-X-directional checks. Returns 6 segments. Currently this variant is commented out in favour of
-`smMakeTLine`.
+The source also defined an unused six-segment X-shaped alternative. Active
+movement uses only the four segments above. Floor lookup uses the center
+endpoint at `dist`; forward wall rays extend to `dist+12*fONE`.
 
-`GetMoveLocation(x, y, z, angX, angY, angZ)` (from `smgeosub.cpp`) computes the rotated offset
+`GetMoveLocation(x, y, z, angX, angY, angZ)` (from `core/GameMath.cpp`) computes the rotated offset
 vector and stores results in globals `GeoResult_X/Y/Z`.
 
-### `CheckVecImpact(Posi, Angle, dist)` → bool (`smStage3d.cpp:879`)
+### `CheckVecImpact(Posi, Angle, dist)` → bool
 
 Line-of-sight check. Constructs a single segment from `Posi` to `Posi + dist * forward`, tests
-against all solid faces in `±fONE*64` AABB. Moves `Posi` to the endpoint (whether or not a
-collision occurred). Returns TRUE if clear.
+against all solid faces in `±fONE*64` AABB. When candidates exist, moves `Posi` to the endpoint whether blocked or clear.
+With no candidates it returns TRUE before changing `Posi`. Returns TRUE if clear.
 
-### `CheckVecImpact2(sx,sy,sz, ex,ey,ez)` → bool (`smStage3d.cpp:923`)
+### `CheckVecImpact2(sx,sy,sz, ex,ey,ez)` → bool
 
-Same but with explicit endpoints and a larger search radius `±fONE*128`. Does not move any pointer.
+Same but with explicit endpoints and a larger vertical band `±fONE*128` (XZ remains `±fONE*64`). Does not move any pointer.
 Returns TRUE if the segment is clear.
 
-### `CheckFaceIceFoot(Pos, Angle, CheckHeight)` (`smStage3d.cpp:1404`)
+### `CheckFaceIceFoot(Pos, Angle, CheckHeight)`
 
 Detects ice surfaces. Finds the highest `SMMAT_STAT_CHECK_FACE && sMATS_SCRIPT_CHECK_ICE` face
 beneath `Pos`, within `fONE*16384 + CheckHeight` vertical range. If found:
 - Sets `Angle.x` and `Angle.z` from the face's stored normal using `GetRadian2D`.
 - Sets `Pos.y` to `faceheight + fONE`.
-Returns 1 on ice contact, 0 otherwise.
+The selected candidate index zero is treated as no contact, even when that
+candidate is ice; this source quirk is retained. Returns 1 on other accepted ice
+contacts and 0 otherwise.
 
-### `GetThroughPlane(face, sp, ep)` (`smStage3d.cpp:420`)
+### Historical `GetThroughPlane(face, sp, ep)`
 
-Delegates to global `smGetThroughPlane`, scaling all coordinates right by 5 (`>> 5`) before
+This is not a native `Stage` API or an active movement call. The source routine
+delegated to global `smGetThroughPlane`, scaling all coordinates right by 5 (`>> 5`) before
 calling. Returns TRUE if the segment `sp→ep` crosses the face's plane and the crossing parameter
 `t` is in `[0, 8]` (where `t = 8` corresponds to the endpoint). Note: the original `smGetThroughPlane`
 uses `t` in units where `fONE = 8` (see `smStage3d.cpp:87`), not `[0, 1]` as the floating-point
@@ -915,92 +960,88 @@ reference implementation would use.
 
 ---
 
-## Stage Objects — `smSTAGE_OBJECT`
+## Native Stage Objects
 
-### Placement — `AddObject`
+### Loading and authored placement
 
-Two overloads at `smStgObj.cpp:29` and `71`:
+`Priston::World::LoadStageObject(objects, path, skeleton)` in `field.cpp` uses
+`Assets::LoadModel`, the same CPU asset cache used by actors/effects. The optional
+skeleton is embedded into the native model; there is no separately borrowed bone
+pattern. Path normalization uses the platform asset resolver. Loading uses the
+runtime Upgrade policy, no source backup, and missing-texture reference retention.
+Exceptions are logged with the model path and return false. Empty paths and full
+collections fail before loading; failed construction leaves the collection intact.
+`StageObjects::Add(model, directory, now)` accepts an already validated model and
+does no file I/O, so callers such as read-only inspection tools can control policy.
 
-**`AddObject(smPAT3D*, x, y, z, angX, angY, angZ)`**: explicit position.
+The first exported object's original pivot is asset metadata, independent of
+whether that node has faces or is classified as a joint. FILE32 imports preserve
+its original Tm translation after Y/Z exchange and division by 256. ASE Model
+imports use the first GEOMOBJECT whose name does not start with literal `Bip`,
+truncating its translation to Q8 before storing world units. Metadata schema 4
+retains this reference point across native reloads. Native authors and earlier
+schemas without a reference point fall back to the first non-joint node's bind
+world translation, or zero if none exists. They cannot recover an omitted source
+pivot. Asset origin is added once. Non-finite or out-of-range fixed anchors fail
+construction.
 
-**`AddObject(smPAT3D*)` (implicit position)**: reads position from the pattern's first object's
-transformation matrix: `x = Pat->obj3d[0]->Tm._41`, `y = Pat->obj3d[0]->Tm._43`,
-`z = Pat->obj3d[0]->Tm._42`. Note the swapped `_42`/`_43` column indices reflect the Y↔Z swap
-convention used for objects imported into the stage.
+Pose evaluation preserves every mesh's authored placement. It applies no extra
+translation from the first node and no game yaw rotation. This is the actual
+fixed-placement behavior previously supplied by SetFixPosi, which overwrote the
+pattern-level position/angle before evaluation. A render scale multiplies geometry
+around the fixed reference point. Since Pose adds asset.origin after deformation,
+the root translation is `(anchor/256 - asset.origin) * (1-scale)`. Authored transforms,
+skin weights, UV streams, materials and hierarchy remain in the shared Model.
 
-**`AddObjectFile(szFile, szBipFile)` (`smStgObj.cpp:119`)**: loads the pattern from an ASE file
-via `smASE_Read` / `smASE_ReadBone`, then calls the implicit-position overload.
+### Clock, submission and resource lifetime
 
-Cell index for placement (`smStgObj.cpp:50–51`):
-```cpp
-w = (x >> (6 + FLOATNS)) & 0xFF;   // x / (64 * 256) mod 256
-h = (z >> (6 + FLOATNS)) & 0xFF;   // z / (64 * 256) mod 256
-```
-Same formula as `StageArea`. Objects are chained via `LinkObj` within each cell.
+`StageObjects::Draw(x,y,z,ax,ay,az)` visits each instance once in insertion order.
+It computes `uint32_t elapsed = now - lastUpdate`, stores now and advances a signed
+64-bit intermediate `frameTicks + 2*elapsed`. With a positive duration:
 
-`MAX_STAGEOBJ = 1024` is the hard limit; `AddObject` returns FALSE if exceeded.
+1. Wrap only when frame is **greater than** duration; equality is retained.
+2. Subtract duration once. If the result is still at least duration, reset to 160.
+3. If the result is less than 160, add 160. This is not modulo playback.
+4. If the result exceeds signed-int range, reset to 160.
 
-### Drawing — `smSTAGE_OBJECT::Draw`
+Without a positive duration the timeline stays at zero; animated textures still
+use the independent render timestamp. Each instance has its own clock even when
+several props share one Model. Pose sampling uses `frameTicks / 4800.0`, loop=false.
+A negative explicitly supplied opening frame retains the previous pose.
 
-**`Draw(smSTAGE_OBJ3D* mobj)`** is a shared-engine dispatch without native GPU
-objects. The client installs draw/release callbacks when the render device is
-initialized and clears them on shutdown. A null object/pattern or absent draw
-callback returns FALSE. For a valid object:
+The client installs draw/release callbacks during render-device initialization
+and clears them on shutdown. Draw advances animation even if no callback exists.
+The callback receives that instance, the current camera/angle and timestamp; no
+MapPosi scanline or terrain cell list gates submission. The bounded linear visit
+does not imply zero CPU cost for animated props outside the camera frustum.
 
-1. Compute elapsed time `tm = GetCurrentTime() - mobj->LastDrawTime`.
-2. Advance frame: `Frame = mobj->Pattern->Frame + (tm << 1)` (two frame steps per millisecond).
-3. Wrap to `MaxFrame` (from `TmParent->MaxFrame` or `Pattern->MaxFrame`); if over by a full cycle,
-   reset to 160 (a hardcoded "idle" frame).
-4. With `MaxFrame <= 0`, keep Frame at zero; texture animation still uses the
-   separate render timestamp. Static geometry therefore does not acquire a new
-   deformation every frame merely because time advanced.
-5. Store `LastDrawTime = now`, stamp `mobj->sum = SumCnt`, and invoke the draw
-   callback with the object, current Camera/CameraAngle and timestamp.
-6. The bridge prepares shared ActorResources. `ActorFrameMesh::BuildFromStageObject`
-   sets pattern position, applies `SetFixPosi`, invalidates the pattern or
-   TmParent's last-frame cache, and calls `SetFrame`. Per-node `WorldForm`
-   supplies the current world vertices and normals; material/UV grouping is
-   preserved. Fixed placement uses each node's authored matrix, not only the
-   first node's pivot.
-7. The bridge captures ordinary model illumination including object lights and
-   submits the pose. The color and shadow traversals independently test its
-   animated batch bounds; an off-camera prop can still be a light-view caster.
+The existing render bridge caches ActorFrameMesh topology and backend ActorResources
+per instance address. It evaluates/uploads deformation only when frame, render
+scale or current light direction changes; unchanged props still resolve animated textures. Captured color and
+shadow frames retain immutable buffer versions and texture pins. Object destruction
+releases its bridge entry before the model/pose die. GPU resources remain client
+owned; the shared prop representation contains no backend handles.
 
-**`Draw(x, y, z, ax, ay, az)`** stores Camera/CameraAngle and visits the bounded
-`mObj[0..nObj)` array exactly once:
-
-```cpp
-for (int index = 0; index < nObj; ++index)
-    Draw(&mObj[index]);
-SumCnt++;
-```
-
-ObjectMap and LinkObj still describe placement but are not a visibility source.
-No stale/empty MapPosi table may suppress a model. The linear visit is bounded
-by MAX_STAGEOBJ; animated CPU deformation happens before view-specific batch
-rejection, so this is not an assertion that off-camera props have zero CPU cost.
-
-There is no active smSTAGE_OBJECT::Draw2 scanline-rebuilding API. DrawStage2's
-caller explicitly invokes the same bulk Draw when props are required.
-
-**`smSTAGE3D::DrawOpeningStage(..., frameStep)`** submits the static mesh and
-iterates `mObj[0..nObj)`, setting Frame to `min(frameStep, MaxFrame-1)` when a
-positive maximum exists (otherwise frameStep), then invokes the modern prop
-draw callback. It does not advance each prop again through elapsed-time Draw.
+Submission includes the object-light pool and uses independent camera/light-view
+batch bounds. Off-camera props may cast visible shadows. `DrawStage` includes props;
+`DrawStage2` submits terrain only, and its game caller explicitly draws props after
+the lens-sprite pass. Opening submission instead sets each frame to
+`min(frameStep, duration-1)` for a positive duration, or frameStep otherwise, and
+draws without advancing the elapsed-time clock again.
 
 ---
 
-## Camera Globals and Fog (`smMap3d.cpp`)
+## Projection and Distance Color (`render/scene/RenderMath.cpp`)
 
-`smInitColorZClip(r, g, b)` (`smMap3d.cpp:51`):
+`smInitColorZClip(r, g, b)` retains the input components and packs their low bytes:
 ```cpp
 ccBackColor = { r, g, b };
-smBackColor = RGBA_MAKE(r, g, b, 0);
+smBackColor = (255u << 24) | ((r & 255u) << 16) | ((g & 255u) << 8) | (b & 255u);
 ```
 Sets the background/fog colour. Called by `DrawStage` callers (e.g. field code) to set the sky
 colour before rendering.
 
-`smConvZ3D(z)` (`smMap3d.cpp:377`):
+`smConvZ3D(z)`:
 ```cpp
 rz = (z + AddDepthZ) / 4096.f;   // AddDepthZ = 0 by default
 clamp to [0, 1]
@@ -1008,7 +1049,9 @@ clamp to [0, 1]
 Legacy software renderer Z-buffer conversion. `AddDepthZ` (`smMap3d.cpp:19`, default 0) allows a
 global Z offset.
 
-`SetViewLength()` (`smMap3d.cpp:120`): copies `ViewPointLen` into `ViewLength[4]`.
+The following two helpers were removed with the scanline tables:
+
+`SetViewLength()` (historical `smMap3d.cpp:120`): copied `ViewPointLen` into `ViewLength[4]`.
 
 `SetViewRadian()` (`smMap3d.cpp:128`): for each of the 4 corners, `ViewRad_X[i] = GetRadian(CameraAngX + VRad_X[i])` and `ViewRad_Y[i] = GetRadian(CameraAngY + VRad_Y[i])`. Clamps if `> ANGLE_180`.
 
@@ -1020,17 +1063,17 @@ global Z offset.
 
 ---
 
-## Stage vs. Model Geometry
+## Native Stage vs. Model Geometry
 
-| Property | Stage (`smSTAGE3D`) | Model (`smOBJ3D` / `smPAT3D`) |
+| Property | Terrain (`World::Stage`) | Model (`smLib3d::Model` / `Pose`) |
 |---|---|---|
-| Coordinate space | World space (vertices already transformed at load) | Local object space (transformed by `TmResult` at render time) |
-| Bone animation | None | Full skeleton + physique skinning |
-| Spatial index | `StageArea[256][256]` grid | `Bound`/AABB sphere per object |
-| Vertex colours | Pre-baked (directional + point lights) | Set per draw from `pLight` and dynamic lights in `smRend3d` |
-| Collision | `MeshState & SMMAT_STAT_CHECK_FACE` faces | No collision; characters use `smSTAGE3D` for collision |
-| Texture UVs | V-negated (`stored_v = -v_ase`) | V-flipped (`stored_v = 1 - v_ase`) |
-| File format | `"SMD Stage data Ver 0.72"`, `smSTAGE_VERTEX`/`smSTAGE_FACE` | `"SMD Model data Ver 0.62"`, `smOBJ3D`/`smVERTEX`/`smFACE` |
+| Coordinate space | Rest-pose world coordinates; ASE terrain is already world-space | Authored nodes and per-instance root transform |
+| Bone animation | Terrain is sampled at rest; props own independent poses | Per-instance clips, hierarchy and weighted skinning |
+| Spatial index | Q8 collision grid, 256 by 256 cells; render batches have separate bounds | Per-batch render/shadow bounds |
+| Vertex colors | Authored/baked colors plus eligible frame lights | Authored streams and Priston endpoint/vector lighting, or native unlit/PBR shading |
+| Collision | `surfaceFlags & SurfaceSolid` projection | Character dimensions come from model metadata; terrain queries use `World::Stage` |
+| ASE texture UVs | V-negated (`-sourceV`) | V-flipped (`1-sourceV`); GLB follows its own importer contract |
+| File format | Native chunks with Stage kind; import of FILE32 0.72/0.73 stages | Native chunks; explicit FILE32 model/skeleton, ASE and GLB import |
 
 For model geometry internals, see [`docs/engine/smlib3d-overview.md`](smlib3d-overview.md) and
 [`docs/engine/smd-smb-format.md`](smd-smb-format.md).
@@ -1055,7 +1098,7 @@ The in-game minimap UI is implemented in `src/FullZoomMap.*` (world map zoom) an
 2D image files, not from the 3D stage mesh. See `docs/engine/ui-camera-forms.md` for the UI layer.
 
 `MAP_SIZE = 256` (`smStage3d.h:6` and `smType.h:2`): the grid dimension used for both
-`StageArea[256][256]` and `smSTAGE_OBJECT::ObjectMap[256][256]`. This constant appears in both
+`StageArea[256][256]`. Native props use a bounded linear collection instead. This constant appears in
 headers independently.
 
 ---
@@ -1064,26 +1107,27 @@ headers independently.
 
 ### Toroidal Cell Grid
 
-The `& 0xFF` masking on all cell index accesses means both `StageArea` and `ObjectMap` wrap at
-cell 256. A stage that extends beyond 16384 integer world units (= 256 * 64) in any axis will
+The `& 0xFF` masking on terrain cell index accesses means `StageArea` wraps at
+cell 256. Native props have no cell map. A stage that extends beyond 16384 integer world units (= 256 * 64) in any axis will
 have its outer faces silently collide with inner-area cells. In practice, stages fit within this
 budget.
 
-### `Head` Field Must Be Set After Load
+### Stage Readiness and Replacement
 
-`SaveFile` forces `Head = FALSE` (`smStage3d.cpp:2304`). Any code that loads a stage from the
-binary cache must set `Head = TRUE` after `LoadFile` / `smSTAGE3D_ReadASE` returns, or all
-`DrawStage`, `CheckNextMove`, `CheckSolid`, `GetFloorHeight`, `CheckVecImpact`, etc. calls will
-silently return 0 / `CLIP_OUT`.
+Native `Stage::Ready()` follows successful immutable model/collision publication.
+No caller sets a serialized `Head` bit. `Reset` invalidates the renderer only
+after replacement construction succeeds; load failures leave existing CPU state
+available. Queries on a default stage retain their documented sentinel/false
+returns.
 
-### `sDef_Color` Overflow
+### Signed and Overbright Source Color
 
-`sDef_Color` is `short[4]`, allowing values > 255. `AddVertexLightRound` clamps to 360.
-When the renderer reads vertex colours via `bCol[]` (which expects `BYTE`), the conversion from
-the `short` `sDef_Color` field truncates the low 8 bits. Values 256–360 map to 0–104 —
-**this is an overbright corruption** for heavily lit vertices. The `smRend3d` code casts the
-`sDef_Color` short to `int` then clamps to `[0, 255]` in practice (UNVERIFIED — depends on
-`InitStageMesh` path).
+FILE32 `sDef_Color` contains signed I16 channels. ASE static-light accumulation
+retains signed-short intermediate behavior and an upper clamp of 360. Native
+color streams divide by 255 without wrapping to bytes. Asset mesh vertex lighting
+uses the render path's explicit game-color conversion; do not infer byte casts
+from the FILE32 record layout. The exact bake formulas are documented in
+[native SMD/SMB format](smd-smb-v2-format.md).
 
 ### Collision Y-Range Filter in `MakeAreaFaceList`
 
@@ -1101,22 +1145,24 @@ In `CheckNextMove`, faces are classified as water if:
 ```cpp
 smMaterial[face->Vertex[3]].Transparency > 0.1 || smMaterial[face->Vertex[3]].MeshState & sMATS_SCRIPT_ORG_WATER
 ```
-(`smStage3d.cpp:667`). The water height is stored in `smStage_WaterChk` (extern, declared
-`smStage3d.cpp:13`). The caller reads this after `CheckNextMove` returns to determine if the
-character is swimming.
+This source condition is projected to the native per-face `water` flag and
+applied only in the non-solid branch. Each stage retains its own `WaterHeight()`;
+`ActorMovement.cpp` reads the queried slot after that slot's successful move,
+before applying the existing field-level and height-selection rules.
 
 ### Material Index Packed into `Face->Vertex[3]`
 
 The `Vertex[4]` field of `smSTAGE_FACE` stores the material index (not a vertex index) at
 position `[3]`. This is the same layout as `smFACE` in model objects. The material index is
-used to look up `smMaterial[face->Vertex[3]]` throughout the collision and rendering code.
+decoded into native `Primitive::material`; native triangle indices contain only
+geometry corners. Collision flags are projected once at stage construction.
 
 ### `szFileModel = "smd"` Extension for Stage Cache
 
 The binary cache extension for stage files is `"smd"` — the same extension used for model
 binary caches. The distinction is made by the magic string in the file header: models use
-`"SMD Model data Ver 0.62"` while stages use `"SMD Stage data Ver 0.72"`. Loading the wrong
-file type will be detected by the magic string check in `LoadFile` (`smStage3d.cpp:2381–2386`).
+`"SMD Model data Ver 0.62"` while stages use `"SMD Stage data Ver 0.72"`. Native files use their asset kind and the requested Stage role; wrong-kind
+models are rejected before game-stage publication.
 
 ---
 

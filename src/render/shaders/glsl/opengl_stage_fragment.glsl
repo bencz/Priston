@@ -16,6 +16,11 @@ void main()
         fragmentColor = vec4(mix(color.rgb, uFogColor.rgb, vFogAmount), color.a);
         return;
     }
+    if(uMaterialParameters.x > 0.5)
+    {
+        fragmentColor = ShadePbr();
+        return;
+    }
     vec3 specular = vSpecular;
     if(uEnvironmentAmbient.w > 0.5)
     {
@@ -39,9 +44,13 @@ void main()
     // SetD3DRendState uses TEXTURE as argument 1 and CURRENT as argument 2.
     // Preserve every operation accepted by the legacy material file contract;
     // alpha remains MODULATE exactly as configured by smRender.
+    // Constant UVs have no minification footprint. Sample level zero explicitly:
+    // zero gradients with anisotropy can otherwise produce black texels on Mesa.
 #define APPLY_STAGE(I) if (uTextureStage[I].z > 0.5) { \
-        vec4 sampleColor = textureGrad(uTexture[I], vTexCoord[I], \
-            dFdx(vTexCoordCenter[I]), dFdy(vTexCoordCenter[I])); \
+        vec2 dx = dFdx(vTexCoordCenter[I]), dy = dFdy(vTexCoordCenter[I]); \
+        vec4 sampleColor = dot(dx, dx) + dot(dy, dy) == 0.0 \
+            ? textureLod(uTexture[I], vTexCoord[I], 0.0) \
+            : textureGrad(uTexture[I], vTexCoord[I], dx, dy); \
         color.rgb = ApplyTextureOperation(uTextureStage[I].w, sampleColor.rgb, color.rgb); \
         color.a *= sampleColor.a; }
     APPLY_STAGE(0)

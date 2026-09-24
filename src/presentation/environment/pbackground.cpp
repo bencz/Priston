@@ -1,6 +1,21 @@
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "presentation/environment/pbackground.h"
 #include "game/world/field.h"
+#include "render/scene/RenderMesh.h"
+#include "render/scene/RenderMath.h"
 
 extern int ViewPointLen ;
 extern DWORD smBackColor;
@@ -14,41 +29,17 @@ static int BGFace[2][3] = {
 
 smBACKGROUND::smBACKGROUND()
 {
-	smObjBG = 0;
 	lpMaterialGroup = 0;
 }
 
 
 int smBACKGROUND::Init( int BgNum )
 {
-	int cnt;
-	int cntX , cntY;
-	int	stepH;
-	int tCnt;
-	int a,b,c;
-	int face[3];
-	smTPOINT *tPoint[3];
-	smTPOINT tP[128];
-	smTPOINT tPT[3];
-
 	int TexCount;
 
-	int u,v;
-	int x,y,z;
-	int dx,dz;
-	int vCnt;
-	int fNum;
-	int	DsrFlag;
-
-
-	smObjBG = new smOBJ3D;
-	smObjBG->Init( 16*5+1, 512+16 );
-
-
-	lpMaterialGroup = new smMATERIAL_GROUP(8);
+	lpMaterialGroup = new Priston::Render::EffectMaterialGroup(8);
 
 	BackGroundNum = BgNum;
-	DsrFlag = TRUE;
 
 
 
@@ -182,148 +173,78 @@ int smBACKGROUND::Init( int BgNum )
 	}
 
 
-	vCnt = 0;
-	tCnt = 0;
-	y = -500*fONE;
-	v = -1;
-
-
-	stepH = ((int)((float)ViewPointLen / 6))*fONE;
-
-	int ViewDist;
-
-	if ( DsrFlag ) {
-		//y = -2500*fONE;
-		//ViewDist= ViewPointLen-(5*fONE);
-		y = -1000*fONE;
-		ViewDist= 0;//ViewPointLen-(5*fONE);
-		//v = -16;
-		v = -1;
-	}
-	else
-		ViewDist= ViewPointLen;
-
-	for(cntY=0;cntY<5;cntY++) {
-		u = 0;
-		for(cntX=0;cntX<16;cntX++) {
-
-			dx = GetSin[ cntX * (ANGLE_360/16) ]>>FLOATDS;
-			dz = GetCos[ cntX * (ANGLE_360/16) ]>>FLOATDS;
-
-			x = dx * ViewDist;
-			z = dz * ViewDist;
-
-			smObjBG->AddVertex( x , z, y );
-			vCnt++;
-
-			tP[tCnt].u = u;
-			tP[tCnt].v = v;
-			tCnt++;
-			u += (256/4);
+	using namespace Priston::Render;
+	WorldVertex grid[16 * 5] = {};
+	int y = -1000 * fONE;
+	int v = -1;
+	int viewDist = 0;
+	const int stepH = static_cast<int>(static_cast<float>(ViewPointLen) / 6) * fONE;
+	for (int ring = 0; ring < 5; ++ring)
+	{
+		for (int sector = 0; sector < 16; ++sector)
+		{
+			auto &vertex = grid[ring * 16 + sector];
+			const int dx = GetSin[sector * (ANGLE_360 / 16)] >> FLOATDS;
+			const int dz = GetCos[sector * (ANGLE_360 / 16)] >> FLOATDS;
+			vertex.x = static_cast<float>(dx * viewDist) / fONE;
+			vertex.y = static_cast<float>(y) / fONE;
+			vertex.z = static_cast<float>(dz * viewDist) / fONE;
+			vertex.light[0] = vertex.light[1] = vertex.light[2] = 208;
+			vertex.light[3] = 255;
+			vertex.uv[0][0] = static_cast<float>(sector * (256 / 4)) / 256;
+			vertex.uv[0][1] = static_cast<float>(v) / 256;
 		}
-
 		y += stepH;
-
-		if ( DsrFlag ) {
-			if ( cntY==0 ) {
-				v = -1;
-				y = -400*fONE;
-				ViewDist = ViewPointLen;
-			}
-			else {
-				if ( cntY>=3 )
-					ViewDist = ViewPointLen-(4*fONE);
-
-
-				v -= (256/3);
-			}
+		if (ring == 0)
+		{
+			v = -1;
+			y = -400 * fONE;
+			viewDist = ViewPointLen;
 		}
 		else
-			v -= (256/5);
-	}
-
-	smObjBG->AddVertex( 0 , 0 , y );
-
-
-	//for(cntY=0;cntY<4;cntY++) {
-	for(cntY=0;cntY<4;cntY++) {
-		for(cntX=0;cntX<16;cntX++) {
-
-			for( cnt=0;cnt<3;cnt++) {
-				a = BGFace[0][cnt];
-				if ( (a&1) ) b = 1;
-				else b = 0;
-				if ( (a&2) ) c = 1;
-				else c = 0;
-				
-				face[cnt] = ((cntX+b)&15) + ( cntY+c )*16;
-				tPoint[cnt] = &tP[face[cnt]];
-
-				if ( cntX==15 && tPoint[cnt]->u==0) {
-					tPT[cnt].u = 256*4;
-					tPT[cnt].v = tPoint[cnt]->v;
-					tPoint[cnt] = &tPT[cnt];
-				}
-
-				//텍스처 끝부분 위치 보정
-				if ( (tPoint[cnt]->u&0xFF)==0 ) {
-					if ( b==0 ) tPT[cnt].u = tPoint[cnt]->u +1;
-					else tPT[cnt].u = tPoint[cnt]->u -1;
-					tPT[cnt].v = tPoint[cnt]->v;
-					tPoint[cnt] = &tPT[cnt];
-				}
-
-			}
-	
-			fNum = smObjBG->AddFace(	face[0] , face[1] , face[2] , tPoint[0] , tPoint[1] , tPoint[2] );
-			
-			for( cnt=0;cnt<TexCount;cnt++)	
-				smObjBG->AddTexLinkTP( fNum , 0 , tPoint[0] , tPoint[1] , tPoint[2] );
-
-			smObjBG->SetFaceMaterial( fNum , BGMatNum );
-
-			/*
-			if ( ((cntX>>2)&1)==0 ) smObjBG->SetFaceMaterial( fNum , mNum1 );
-			else smObjBG->SetFaceMaterial( fNum , mNum2 );
-			*/
-
-			for( cnt=0;cnt<3;cnt++) {
-				a = BGFace[1][cnt];
-				if ( (a&1) ) b = 1;
-				else b = 0;
-				if ( (a&2) ) c = 1;
-				else c = 0;
-				
-				face[cnt] = ((cntX+b)&15) + ( cntY+c )*16;
-				tPoint[cnt] = &tP[face[cnt]];
-				if ( cntX==15 && tPoint[cnt]->u==0) {
-					tPT[cnt].u = 256*4;
-					tPT[cnt].v = tPoint[cnt]->v;
-					tPoint[cnt] = &tPT[cnt];
-				}
-				//텍스처 끝부분 위치 보정
-				if ( (tPoint[cnt]->u&0xFF)==0 ) {
-					if ( b==0 ) tPT[cnt].u = tPoint[cnt]->u +1;
-					else tPT[cnt].u = tPoint[cnt]->u -1;
-					tPT[cnt].v = tPoint[cnt]->v;
-					tPoint[cnt] = &tPT[cnt];
-				}
-
-			}
-			fNum = smObjBG->AddFace(	face[0] , face[1] , face[2] , tPoint[0] , tPoint[1] , tPoint[2] );
-
-			for( cnt=0;cnt<TexCount;cnt++)	
-				smObjBG->AddTexLinkTP( fNum , 0 , tPoint[0] , tPoint[1] , tPoint[2] );
-			//if ( ((cntX>>2)&1)==0 ) smBackGround->SetFaceMaterial( fNum , mNum1 );
-			//else smBackGround->SetFaceMaterial( fNum , mNum2 );
-
-			smObjBG->SetFaceMaterial( fNum , BGMatNum );
+		{
+			if (ring >= 3)
+				viewDist = ViewPointLen - 4 * fONE;
+			v -= 256 / 3;
 		}
 	}
-	smObjBG->ZeroNormals();
-	smObjBG->ColorEffect = FALSE;
-	//클리핑 선택 FARZ는 선택하지 않는다
-	smObjBG->ClipStates = ( SMCLIP_NEARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
+
+	// UVs belong to face corners: the wrap seam and repeated tile borders use
+	// different coordinates for the same position. Keep both texture stages.
+	std::vector<WorldVertex> vertices;
+	std::vector<unsigned> indices;
+	vertices.reserve(4 * 16 * 6);
+	indices.reserve(4 * 16 * 6);
+	for (int ring = 0; ring < 4; ++ring)
+		for (int sector = 0; sector < 16; ++sector)
+			for (const auto &face : BGFace)
+				for (int corner : face)
+				{
+					const int right = corner & 1;
+					const int upper = (corner >> 1) & 1;
+					const int column = (sector + right) & 15;
+					auto vertex = grid[(ring + upper) * 16 + column];
+					int u = column * (256 / 4);
+					if (sector == 15 && u == 0)
+						u = 256 * 4;
+					if ((u & 0xff) == 0)
+						u += right ? -1 : 1;
+					vertex.uv[0][0] = static_cast<float>(u) / 256;
+					if (TexCount)
+					{
+						vertex.uv[1][0] = vertex.uv[0][0];
+						vertex.uv[1][1] = vertex.uv[0][1];
+					}
+					indices.push_back(static_cast<unsigned>(vertices.size()));
+					vertices.push_back(vertex);
+				}
+	std::vector<MeshBatch> batches(1);
+	FillMeshBatchMaterial(&batches[0], lpMaterialGroup, BGMatNum);
+	batches[0].hasSecondaryUv = TexCount != 0;
+	batches[0].indexCount = static_cast<unsigned>(indices.size());
+	auto mesh = std::make_shared<ActorFrameMesh>();
+	mesh->SetData(vertices, indices, batches);
+	Mesh = std::move(mesh);
 
 	//smInitColorZClip( (int)(37.0f*0.90f),(int)(41.0f*0.90f),(int)(52.0f*0.90f) );
 	smInitColorZClip( 0,0,0 );
@@ -341,8 +262,8 @@ int smBACKGROUND::Init( int BgNum )
 
 int smBACKGROUND::Close()
 {
+	Mesh.reset();
 	if ( lpMaterialGroup ) { delete lpMaterialGroup; lpMaterialGroup=0; }
-	if ( smObjBG ) { delete smObjBG; smObjBG=0; }
 	return TRUE;
 }
 
@@ -363,19 +284,11 @@ int smBACKGROUND::Draw( int x, int y, int z, int ax, int ay, int az )
 	POINT3D	angle;
 	int	r,g,b,a,d;
 
-	if ( !smObjBG || FadeShowCount<DISP_BG_COUNT_MIN ) return FALSE;
+	if ( !Mesh || FadeShowCount<DISP_BG_COUNT_MIN ) return FALSE;
 
 	if ( y>911*fONE ) y=911*fONE;
 
-	camera.x = 0;
-	camera.y = 50<<FLOATNS;
-	camera.z = 0;
-
-	angle.x = 0;
-	angle.y = -100*fONE;
-	angle.z = 0;
-
-	smObjBG->SetPosi( &camera , &angle );
+	const POINT3D position{0, 50 * fONE, 0};
 
 	camera.x = 0;
 	camera.y = y/8;
@@ -386,29 +299,28 @@ int smBACKGROUND::Draw( int x, int y, int z, int ax, int ay, int az )
 	angle.z = az;
 
 
-	a = smRender.Color_A;
-	r = smRender.Color_R;
-	g = smRender.Color_G;
-	b = smRender.Color_B;
+	a = Priston::Render::projectedGeometry.Color_A;
+	r = Priston::Render::projectedGeometry.Color_R;
+	g = Priston::Render::projectedGeometry.Color_G;
+	b = Priston::Render::projectedGeometry.Color_B;
 
-	smRender.Color_A = Color_A;
-	smRender.Color_R = Color_R;
-	smRender.Color_G = Color_G;
-	smRender.Color_B = Color_B;
+	Priston::Render::projectedGeometry.Color_A = Color_A;
+	Priston::Render::projectedGeometry.Color_R = Color_R;
+	Priston::Render::projectedGeometry.Color_G = Color_G;
+	Priston::Render::projectedGeometry.Color_B = Color_B;
 
-	d = smRender.AlphaTestDepth;
-	smRender.AlphaTestDepth = 0;
+	d = Priston::Render::projectedGeometry.AlphaTestDepth;
+	Priston::Render::projectedGeometry.AlphaTestDepth = 0;
 
-	smRender.SetMaterialGroup( lpMaterialGroup );
-	smObjBG->TmAnimation( 0, 0,0,0 );
-	smObjBG->RenderD3D( &camera, &angle );
+	renderDevice.DrawMesh(*Mesh, Priston::Render::BuildModelTransform(position, POINT3D{}),
+		position, camera, angle, true);
 
-	smRender.AlphaTestDepth = d;
+	Priston::Render::projectedGeometry.AlphaTestDepth = d;
 
-	smRender.Color_A = a;
-	smRender.Color_R = r;
-	smRender.Color_G = g;
-	smRender.Color_B = b;
+	Priston::Render::projectedGeometry.Color_A = a;
+	Priston::Render::projectedGeometry.Color_R = r;
+	Priston::Render::projectedGeometry.Color_G = g;
+	Priston::Render::projectedGeometry.Color_B = b;
 
 	return TRUE;
 

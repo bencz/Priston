@@ -1,4 +1,5 @@
 #include "assets/textures/ImageDecode.h"
+#include <smLib3d/Library.h>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -121,7 +122,26 @@ int main()
             Require(!Priston::Render::DecodeImageFile(path.string().c_str(), &image, BmpAlphaMode::UiCoverage) &&
                 image.rgba == reference, "Truncated coverage mutated output");
         }
-        std::cout << "BMP palette, offsets, orientation, world/UI coverage and truncation passed.\n";
+        smLib3d::Image png;
+        png.width = 2;
+        png.height = 1;
+        png.rgba = {255, 0, 0, 0, 0, 0, 255, 128};
+        const auto encoded = smLib3d::EncodePng(png);
+        write(encoded);
+        Priston::Render::DecodedImage decoded;
+        Require(Priston::Render::DecodeImageFile(path.string().c_str(), &decoded) &&
+            decoded.width == 2 && decoded.height == 1 && decoded.hasAlpha && decoded.rgba == png.rgba,
+            "Converted PNG pixels or coverage changed");
+        auto truncated = encoded;
+        truncated.resize(24);
+        write(truncated);
+        Require(!Priston::Render::DecodeImageFile(path.string().c_str(), &decoded) && decoded.rgba == png.rgba,
+            "Truncated PNG accepted or changed output");
+        write(smLib3d::EncodeJpeg(png));
+        Require(Priston::Render::DecodeImageFile(path.string().c_str(), &decoded) &&
+            decoded.width == 2 && decoded.height == 1 && !decoded.hasAlpha &&
+            decoded.rgba[3] == 255 && decoded.rgba[7] == 255, "JPEG texture coverage changed");
+        std::cout << "BMP, PNG/JPEG, world/UI coverage and truncation passed.\n";
         return 0;
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

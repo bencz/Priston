@@ -1,3 +1,4 @@
+#include "Utils/utils_string.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdio>
 /*----------------------------------------------------------------------------*

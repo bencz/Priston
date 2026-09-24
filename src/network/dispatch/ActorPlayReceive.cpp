@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -159,10 +172,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 						SetDynLight( pX,pY,pZ, 50, 100,70,0, 300 , 1 );
 
 						//변신 소리
-						cnt = MotionInfo->State;
-						MotionInfo->State=CHRMOTION_STATE_WARP;
-						CharPlaySound( this );
-						MotionInfo->State = cnt;
+						CharPlaySound(this, CHRMOTION_STATE_WARP);
 					}
 					dwUpdateCharInfoTime = dwPlayTime;
 				}
@@ -240,10 +250,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 					//변신 소리
 					if ( MotionInfo ) {
-						cnt = MotionInfo->State;
-						MotionInfo->State=CHRMOTION_STATE_WARP;
-						CharPlaySound( this );
-						MotionInfo->State = cnt;
+						CharPlaySound(this, CHRMOTION_STATE_WARP);
 					}
 				}
 				// pluto 언데드 킹호피 변신
@@ -254,10 +261,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 					if( MotionInfo )
 					{
-						cnt = MotionInfo->State;
-						MotionInfo->State = CHRMOTION_STATE_WARP;
-						CharPlaySound(this);
-						MotionInfo->State = cnt;
+						CharPlaySound(this, CHRMOTION_STATE_WARP);
 					}
 				}
 
@@ -269,10 +273,7 @@ int smCHAR::RecvPlayData2( char *lpData )
 
 					if( MotionInfo )
 					{
-						cnt = MotionInfo->State;
-						MotionInfo->State = CHRMOTION_STATE_WARP;
-						CharPlaySound(this);
-						MotionInfo->State = cnt;
+						CharPlaySound(this, CHRMOTION_STATE_WARP);
 					}
 				}
 
@@ -722,7 +723,7 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 
 int smCHAR::SetTransEffectItems(smEFFECT_ITEM *lpEffectItem)
 {
-	if ( HvRightHand.PatTool && HvRightHand.dwItemCode==lpEffectItem->dwItemCode ) {
+	if ( HvRightHand.Model && HvRightHand.dwItemCode==lpEffectItem->dwItemCode ) {
 		HvRightHand.ColorBlink = lpEffectItem->ColorBlink;
 		memcpy( HvRightHand.sColors , lpEffectItem->sColors , sizeof( short ) *4 );
 		HvRightHand.DispEffect = lpEffectItem->DispEffect;
@@ -734,7 +735,7 @@ int smCHAR::SetTransEffectItems(smEFFECT_ITEM *lpEffectItem)
 
 	}
 
-	if ( HvLeftHand.PatTool && HvLeftHand.dwItemCode==lpEffectItem->dwItemCode ) {
+	if ( HvLeftHand.Model && HvLeftHand.dwItemCode==lpEffectItem->dwItemCode ) {
 		HvLeftHand.ColorBlink = lpEffectItem->ColorBlink;
 		memcpy( HvLeftHand.sColors , lpEffectItem->sColors , sizeof( short ) *4 );
 		HvLeftHand.DispEffect = lpEffectItem->DispEffect;

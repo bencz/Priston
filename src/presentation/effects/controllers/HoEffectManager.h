@@ -1,13 +1,28 @@
 #ifndef _HO_EFFECT_MANAGER_
 #define _HO_EFFECT_MANAGER_
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "presentation/effects/controllers/HoEffectController.h"
 #include "game/skills/CompanionSkills.h"
 #include <vector>
 #include <string>
+#include <optional>
+#include "presentation/effects/controllers/HoEffectResMgr.h"
 
 class HoEffectTypeInterface
 {
@@ -78,25 +93,6 @@ public:
 	void	SetParticleID(int partID) { m_iParticleID = partID; }
 };
 
-
-#define	MAX_ATTACH_OBJECT	10
-class HoEffectType_Attach_Obj_Info
-{
-public:
-	HoEffectType_Attach_Obj_Info() : m_pOBJ3D(NULL),
-	                                 m_pEffectGroup(NULL) {};
-	smOBJ3D         *m_pOBJ3D;
-	HoEffectGroup	*m_pEffectGroup;
-};
-
-class HoEffectType_Attach_AvaterObject_Info
-{
-public:
-	HoEffectType_Attach_AvaterObject_Info() : m_pAttachChar(NULL) { memset(m_pEffectGroupList, 0, 4*MAX_ATTACH_OBJECT); };
-	smCHAR									  *m_pAttachChar;
-	HoEffectType_Attach_Obj_Info			  m_Attach_Obj_Info[MAX_ATTACH_OBJECT];
-	HoEffectGroup							  *m_pEffectGroupList[MAX_ATTACH_OBJECT]; //실제 이펙트 데이타들
-};
 
 enum
 {
@@ -220,8 +216,9 @@ private:
 	smCHAR *m_pAttachChar;
 	bool	m_bMyCharacterFlag;
 	
-	smPAT3D	*m_pMesh;         //메시 Pointer
-	smOBJ3D *m_pObj[3]{};       //Object Pointer
+	std::shared_ptr<const HoEffectResMesh> m_pMesh;         //메시 Pointer
+    std::optional<smLib3d::Pose> m_Pose;
+	smLib3d::Index m_pObj[3]{smLib3d::NoIndex, smLib3d::NoIndex, smLib3d::NoIndex};       //Object Pointer
 	
 	int		m_ParticleID[3];  //Particle3개
 	float   m_fElapsedTime;   
@@ -254,7 +251,8 @@ public:
 class HoEffectType_PhoneixShot : public HoEffectTypeInterface
 {
 private:
-	smPAT3D *m_pMesh;		//메시 pointer
+	std::shared_ptr<const HoEffectResMesh> m_pMesh;		//메시 pointer
+    std::optional<smLib3d::Pose> m_Pose;
 	float	m_Alpha;
 
 	int		m_iParticleID;
@@ -318,7 +316,8 @@ private:
 	smCHAR	   *m_pAttachChar;
 	bool		m_bMyCharacterFlag;
 
-	smPAT3D	   *m_pMesh;         //메시 pointer
+	std::shared_ptr<const HoEffectResMesh> m_pMesh;         //메시 pointer
+    std::optional<smLib3d::Pose> m_Pose;
 	float		m_fElapsedTime;
 	float		m_fEndTime;
 	float		m_fCurrentFrame;
@@ -329,7 +328,7 @@ private:
 	float		m_Alpha;
 
 	int			m_ParticleID;
-	smOBJ3D		*m_pObj;
+	smLib3d::Index m_pObj;
 
 	float		m_fAttackTime;
 	float		m_fAttackTimeCount;
@@ -348,7 +347,7 @@ public:
 							m_fEndTime(0.f),
 							m_fCurrentFrame(0.f),
 							m_ParticleID(-1),
-							m_pObj(NULL),
+							m_pObj(smLib3d::NoIndex),
 							m_State(MUSPEL_NONE),
 	                        m_NextState(MUSPEL_NONE),
 	                        m_Alpha(0.f),
@@ -372,7 +371,8 @@ class HoEffectType_RegenerationField : public HoEffectTypeInterface
 private:
 	bool    m_bMyCharacterFlag;
 
-	smPAT3D *m_pMesh;
+	std::shared_ptr<const HoEffectResMesh> m_pMesh;
+    std::optional<smLib3d::Pose> m_Pose;
 	float   m_fCurrentFrame;
 	
 	int		m_iParticleID;

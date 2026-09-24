@@ -66,7 +66,7 @@ namespace
 	{
 		using namespace Priston::Render;
 		const auto path = WriteFixtureBitmap();
-		smTEXTUREHANDLE legacy = {};
+		Priston::Render::TextureReference legacy = {};
 		std::strncpy(legacy.Name, path.string().c_str(), sizeof(legacy.Name) - 1);
 		OpenGLTextureCache cache;
 		Require(cache.ResidentBytes() == 0, "empty cache size incorrect");
@@ -120,9 +120,9 @@ namespace
 	{
 		using namespace Priston::Render;
 		const auto path = WriteFixtureBitmap();
-		auto legacyTexture = std::make_unique<smTEXTUREHANDLE>();
+		auto legacyTexture = std::make_unique<Priston::Render::TextureReference>();
 		std::strncpy(legacyTexture->Name, path.string().c_str(), sizeof(legacyTexture->Name) - 1);
-		auto material = std::make_unique<smMATERIAL>();
+		auto material = std::make_unique<Priston::Render::EffectMaterial>();
 		material->TextureCounter = 1;
 		material->smTexture[0] = legacyTexture.get();
 		std::vector<WorldVertex> vertices(3);

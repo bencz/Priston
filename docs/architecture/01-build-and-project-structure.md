@@ -33,9 +33,11 @@ instructions**. The authoritative build inputs are:
 | --- | --- | --- |
 | PRISTON_BUILD_CLIENT | ON | Build PristonClient |
 | PRISTON_BUILD_SERVER | ON | Build PristonServer |
+| PRISTON_BUILD_TOOLS | OFF | Build PristonAssetConvert, the optional SMD/SMB/ASE/GLB inspector/converter |
 | PRISTON_RENDER_BACKEND | opengl | opengl or d3d11; d3d11 requires WIN32 |
 | PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
 | PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
+| PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires PRISTON_FRAME_METRICS and PRISTON_PROJECTED_METRICS=1. Keep OFF for representative FPS measurements. |
 | PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
 | BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
 | PRISTON_BUILD_GAMEPLAY_TESTS | OFF | Optional gameplay regression hosts; requires the client target, and adds a server-role host when the server target is enabled |
@@ -78,6 +80,40 @@ not CTest presets.
 | PristonDatabaseTool | Database administration executable; server runtime output directory |
 | PristonClient | Shared game source lists, client host/capture, media/Lua/curl/zlib, database and persistence wrappers |
 | PristonServer | Shared game source lists, gameSQL, persistence wrappers, server host/capture, media/Lua/zlib/database; _W_SERVER=1 |
+
+The portable smLib3d sources under `src/smLib3d/src` compile directly into
+`PristonEngine` through `cmake/MeshSources.cmake`; there is no separate smLib3d
+library target. Its public include root is `src/smLib3d/include`. The stb include
+directory is private, and vendor warning settings apply only to the two codec
+implementation units. Windows selects `AtomicFileWindows.cpp`; other platforms
+select `AtomicFilePosix.cpp`. The package has no dependency on renderer types.
+Actors, effects, companions and stage props use native Model/Pose resources.
+Terrain also loads native stage assets. `game/world/Stage.cpp` projects their
+geometry and authored collision planes into the game's Q8 spatial queries;
+`render/scene/AssetMesh.cpp` prepares their native GPU batches.
+
+`PristonEngineCore` also owns `GameUnits.h`, `GameMath.cpp` and `AngleTables.cpp`:
+these preserve game coordinate, matrix and angle arithmetic independently of
+the asset library's double-precision matrices. `app/config/GameConfig.h` owns
+process configuration, while `assets/models/ModelMetadata.h` and `ModelIndex.cpp`
+own game INI/INX metadata and its explicit disk decoder.
+
+With `PRISTON_BUILD_TOOLS=ON`, `PristonAssetConvert` compiles the package's
+`tools/Convert.cpp` against the existing engine target. It defaults to read-only
+import. `--upgrade` enables atomic publication without source backups;
+`--skeleton`, `--bones`, `--talk`, `--stage` and `--content-root` select dependency
+and import roles. `--output` explicitly saves an additional binary. The tool is
+not invoked by the loader, and upgrading a file makes it unreadable by the older
+gameplay model/stage readers. Use a separate content root for comparisons.
+
+Native terrain collision/lifetime is owned by `src/game/world/Stage.h/.cpp`;
+stage-prop instance storage/evaluation belongs to
+`src/game/world/StageObjects.h/.cpp`. Both compile with PristonEngine through
+MeshSources.cmake. File loading stays in the existing field-loading translation
+unit (`game/world/field.cpp`, shared game source membership). It reuses
+`Assets::LoadModel` without introducing an engine-to-character-configuration
+dependency, another asset cache or another library target. GPU resources remain
+owned by the existing render bridge.
 
 priston_add_game_executable starts from PRISTON_ORIGINAL_SOURCES and appends
 PRISTON_SERVER_SOURCES for **both** roles. A source under Server/ is not proof it
@@ -461,11 +497,10 @@ PTClassic-master/
 │   │   ├── smRead3d.cpp/h    SMD/SMB binary loader
 │   │   ├── smRend3d.cpp/h    Render pipeline
 │   │   ├── smStage3d.cpp/h   Stage (map) geometry
-│   │   ├── smStgObj.cpp/h    Stage objects
 │   │   ├── smTexture.cpp/h   Texture management
 │   │   ├── smmatrix.cpp/h    Matrix math
 │   │   ├── smSin.cpp/h       Trig table (lookup-based)
-│   │   ├── smgeosub.cpp/h    Geometry helpers
+│   │   │   (game geometry helpers belong to core/GameMath.cpp/h)
 │   │   ├── smJpeg.cpp/h      JPEG loading
 │   │   ├── FilterEffect.cpp/h Screen-space filter effects
 │   │   └── smType.h          Engine types (includes NetType.h for MAX_TEXTURE)
@@ -685,7 +720,7 @@ All paths relative to solution root.
 **src/smLib3d/** (13 files):
 `FilterEffect.cpp`, `smDsx.cpp`, `smgeosub.cpp`, `smJpeg.cpp`, `smMap3d.cpp`,
 `smmatrix.cpp`, `smObj3d.cpp`, `smRead3d.cpp`, `smRend3d.cpp`, `smSin.cpp`,
-`smStage3d.cpp`, `smStgObj.cpp`, `smTexture.cpp`
+`smStage3d.cpp`, `game/world/StageObjects.cpp`, `smTexture.cpp`
 
 **src/Language/** (1 file):
 `Language/jts.cpp`

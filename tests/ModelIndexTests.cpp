@@ -1,6 +1,5 @@
-#include "smLib3d/ModelIndex.h"
+#include "assets/models/ModelIndex.h"
 #include "platform/Platform.h"
-#include "smLib3d/smType.h"
 
 #include <cstdio>
 #include <filesystem>

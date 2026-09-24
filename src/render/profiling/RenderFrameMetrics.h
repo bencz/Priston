@@ -28,6 +28,8 @@ class RenderFrameMetrics
     bool gpuAttempted_ = false;
     std::uint64_t diagnosticsFirstFrame_ = 0;
     GpuFrameProfileSample latestGpu_{};
+    ProjectedCpuSamples projectedSamples_{};
+    bool projectedRequested_ = false;
 
 public:
     bool Enabled() const { return backend_ && activeFrame_; }
@@ -53,6 +55,14 @@ public:
     {
         backend_ = &backend;
         if(!recorder_.Enabled()) return;
+        const char* projected = std::getenv("PRISTON_PROJECTED_METRICS");
+        projectedRequested_ = ProjectedCpuProfilingAvailable() && projected && std::string(projected) == "1";
+        projectedSamples_ = {};
+        if(projectedRequested_) projectedCpuSamples = &projectedSamples_;
+        recorder_.WriteMetadata("projectedCpuProfilingAvailable", ProjectedCpuProfilingAvailable() ? "true" : "false");
+        recorder_.WriteMetadata("projectedCpuScopes", projectedRequested_
+            ? "inclusive; render thread between presentations; per-call clocks enabled; not additive or directly comparable to uninstrumented FPS"
+            : "disabled");
         InitializeGpu();
         const auto metadata = backend.Metadata();
         recorder_.WriteMetadata("renderer", metadata.renderer.c_str());
@@ -81,6 +91,9 @@ public:
 
     void Shutdown()
     {
+        if(projectedCpuSamples == &projectedSamples_) projectedCpuSamples = nullptr;
+        projectedRequested_ = false;
+        projectedSamples_ = {};
         if(!backend_) return;
         Poll(); // Completed results only; pending tail stays explicitly absent.
         gpu_.Shutdown();
@@ -140,6 +153,7 @@ public:
         if(!Enabled() || !recorder_.Enabled()) return;
         if(!presented)
         {
+            projectedSamples_ = {};
             recorder_.WriteMetadata("failedPresentationFrame", std::to_string(frameId_).c_str());
             previousPresent_ = {};
             return; // A failed swap is not a completed CPU frame sample.
@@ -153,6 +167,11 @@ public:
             std::chrono::duration<double, std::milli>(now - previousPresent_).count();
         previousPresent_ = now;
         recorder_.WriteCpu(counters);
+        if(projectedRequested_)
+        {
+            recorder_.WriteProjectedCpu(frameId_, projectedSamples_);
+            projectedSamples_ = {};
+        }
     }
 
 private:

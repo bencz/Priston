@@ -36,7 +36,6 @@ public:
 	
 
 	////////////모델링 데이타 
-	smPAT3D     *Rage_Of_SinBaRam;
 
 
 public:

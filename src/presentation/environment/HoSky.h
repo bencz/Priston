@@ -4,6 +4,9 @@
 #include <vector>
 #include <list>
 #include <string>
+#include <optional>
+#include <filesystem>
+#include <smLib3d/Library.h>
 #include "presentation/environment/SkyLighting.h"
 
 #define		USER_SKY_ADD_CODE		10000						//코드값이 겹쳐서 더해주는 코드값 (하늘 코드값과 던젼 코드값이 겹쳐서)
@@ -14,14 +17,15 @@ struct skyResInfo
 {
 	std::string		resName;			//읽어들일 리소스의 이름
 	int				fadeSlowFlag;		//Fade를 늦게 하는 Sky 요소(Fade를 같이 할경우 메시의 라인이 보인다)
-	smPAT3D			*stageSky;			//실제로 읽어 들인 리소스
+	std::shared_ptr<const smLib3d::Model> stageSky;			//실제로 읽어 들인 리소스
+	std::optional<smLib3d::Pose> pose;
+	std::filesystem::path directory;
 
 	int colorR, colorG, colorB, colorA;
 
 	skyResInfo()
 	{
 		fadeSlowFlag = 0;
-		stageSky = NULL;
 		colorR = 255;
 		colorG = 255;
 		colorB = 255;

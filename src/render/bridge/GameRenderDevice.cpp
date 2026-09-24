@@ -1,3 +1,4 @@
+#include "game/world/Stage.h"
 #include "render/bridge/GameRenderDevice.h"
 #include "render/shared/ImageMapping.h"
 #include "render/shared/PrimitiveGeometry.h"
@@ -8,7 +9,8 @@
 #include "render/scene/RenderSystem.h"
 #include "presentation/ui/UiDrawList.h"
 #include "presentation/PresentationSettings.h"
-#include "smLib3d/smd3d.h"
+#include "render/scene/ProjectedGeometry.h"
+#include "app/config/GameConfig.h"
 
 #include <algorithm>
 #include <atomic>
@@ -32,77 +34,15 @@
 namespace
 {
 void StoreArgb(float output[4], DWORD value);
-int DrawLegacyObject(smOBJ3D* object, const POINT3D* camera, const POINT3D* cameraAngle);
-int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
-    const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo,
-    const Priston::Render::PatternObjectSelection* selection = nullptr);
-int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
+int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix = nullptr);
-int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
-    const POINT3D* cameraAngle, DWORD renderTime);
+int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
+    const POINT3D* cameraAngle, std::uint32_t renderTime);
 Priston::Render::ModernActorResources* PrepareStageObjectResources(
-	smSTAGE_OBJ3D* object, DWORD renderTime);
+	Priston::World::StageObject* object, DWORD renderTime);
 }
 
-int smOBJ3D::RenderD3D(POINT3D* camera, POINT3D* angle)
-{
-    return DrawLegacyObject(this, camera, angle);
-}
-
-int smPAT3D::RenderD3D(POINT3D* camera, POINT3D* angle,
-    smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
-{
-    return DrawModernPattern(this, camera, angle, talkPattern, frameInfo);
-}
-
-int smPAT3D::RenderD3D(POINT3D* camera, POINT3D* angle,
-    SMotionStEndInfo* frameInfo)
-{
-    return DrawModernPattern(this, camera, angle, nullptr, frameInfo);
-}
-
-namespace
-{
-int DrawSelectedPatternObjects(smPAT3D* pattern, POINT3D* camera, POINT3D* angle,
-    char** nodeNames, int nodeCount, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
-{
-    if(!pattern || !camera || !angle || !nodeNames || nodeCount <= 0)
-        return FALSE;
-
-    Priston::Render::PatternObjectSelection selection;
-    for(int nameIndex = 0; nameIndex < nodeCount; ++nameIndex)
-    {
-        if(!nodeNames[nameIndex])
-            continue;
-        for(int objectIndex = 0; objectIndex < pattern->nObj3d; ++objectIndex)
-        {
-            smOBJ3D* object = pattern->obj3d[objectIndex];
-            if(object && lstrcmpi(nodeNames[nameIndex], object->NodeName) == 0)
-                selection.Add(objectIndex);
-        }
-    }
-    if(selection.Empty())
-        return FALSE;
-
-    return DrawModernPattern(pattern, camera, angle, talkPattern, frameInfo, &selection);
-}
-}
-
-int smPAT3D::ChoiseRenderD3D(POINT3D* camera, POINT3D* angle,
-    char** nodeNames, int nodeCount, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo)
-{
-    return DrawSelectedPatternObjects(this, camera, angle, nodeNames, nodeCount,
-        talkPattern, frameInfo);
-}
-
-int smPAT3D::ChoiseRenderD3D(POINT3D* camera, POINT3D* angle,
-    char** nodeNames, int nodeCount, SMotionStEndInfo* frameInfo)
-{
-    return DrawSelectedPatternObjects(this, camera, angle, nodeNames, nodeCount,
-        nullptr, frameInfo);
-}
-
-int smSTAGE3D::DrawStage(int x, int y, int z, int angX, int angY, int angZ,
+int Priston::World::Stage::DrawStage(int x, int y, int z, int angX, int angY, int angZ,
 	smEMATRIX* cameraMatrix)
 {
     const POINT3D camera = {x, y, z};
@@ -110,7 +50,7 @@ int smSTAGE3D::DrawStage(int x, int y, int z, int angX, int angY, int angZ,
 	return DrawModernStage(this, camera, angle, true, cameraMatrix);
 }
 
-int smSTAGE3D::DrawStage2(int x, int y, int z, int angX, int angY, int angZ,
+int Priston::World::Stage::DrawStage2(int x, int y, int z, int angX, int angY, int angZ,
 	smEMATRIX* cameraMatrix)
 {
     const POINT3D camera = {x, y, z};
@@ -118,7 +58,7 @@ int smSTAGE3D::DrawStage2(int x, int y, int z, int angX, int angY, int angZ,
 	return DrawModernStage(this, camera, angle, false, cameraMatrix);
 }
 
-int smSTAGE3D::DrawOpeningStage(int x, int y, int z, int angX, int angY,
+int Priston::World::Stage::DrawOpeningStage(int x, int y, int z, int angX, int angY,
     int angZ, int frameStep)
 {
     const POINT3D camera = {x, y, z};
@@ -126,24 +66,12 @@ int smSTAGE3D::DrawOpeningStage(int x, int y, int z, int angX, int angY,
     if(!DrawModernStage(this, camera, angle, false))
         return FALSE;
 
-    if(StageObject)
+    for (auto &instance : Objects().Objects())
     {
-        StageObject->Camera = camera;
-        StageObject->CameraAngle = angle;
-        for(int index = 0; index < StageObject->nObj; ++index)
-        {
-            smSTAGE_OBJ3D& object = StageObject->mObj[index];
-            if(!object.Pattern)
-                continue;
-            const int maxFrame = object.Pattern->TmParent
-                ? object.Pattern->TmParent->MaxFrame : object.Pattern->MaxFrame;
-            object.Pattern->Frame = maxFrame > 0
-                ? std::min(frameStep, maxFrame - 1) : frameStep;
-            DrawStageObject(&object, &camera, &angle,
-                static_cast<DWORD>(GetCurrentTime()));
-            object.sum = StageObject->SumCnt;
-        }
-        ++StageObject->SumCnt;
+        auto &object = *instance;
+        const int maxFrame = object.DurationTicks();
+        object.frameTicks = maxFrame > 0 ? std::min(frameStep, maxFrame - 1) : frameStep;
+        DrawStageObject(&object, &camera, &angle, static_cast<DWORD>(GetCurrentTime()));
     }
     return TRUE;
 }
@@ -154,48 +82,38 @@ constexpr DWORD kWhite = 0xffffffffu;
 
 struct BridgeState
 {
-    struct PatternResourceKey
-    {
-        smPAT3D* pattern = nullptr;
-        Priston::Render::PatternObjectSelection selection{};
-
-        bool operator==(const PatternResourceKey& other) const
-        {
-            return pattern == other.pattern && selection == other.selection;
-        }
-    };
-    struct PatternResourceKeyHash
-    {
-        std::size_t operator()(const PatternResourceKey& key) const
-        {
-            std::size_t hash = std::hash<smPAT3D*>{}(key.pattern);
-            hash ^= std::hash<std::uint64_t>{}(key.selection.words[0]) +
-                0x9e3779b97f4a7c15ull + (hash << 6u) + (hash >> 2u);
-            hash ^= std::hash<std::uint64_t>{}(key.selection.words[1]) +
-                0x9e3779b97f4a7c15ull + (hash << 6u) + (hash >> 2u);
-            return hash;
-        }
-    };
-
     Priston::Render::ModernRenderSystem* modern = nullptr;
     Priston::Render::UiDrawList* drawList = nullptr;
     RenderDevice* owner = nullptr;
     std::uint64_t generation = 0;
-    std::unordered_map<smSTAGE_OBJ3D*, std::unique_ptr<Priston::Render::ModernActorResources>> stageObjects;
-    std::unordered_map<PatternResourceKey,
-        std::unique_ptr<Priston::Render::ModernActorResources>,
-        PatternResourceKeyHash> patterns;
+    struct StageObjectEntry
+    {
+        Priston::Render::ActorFrameMesh mesh;
+        Priston::Render::ModernActorResources resources;
+        int frame = std::numeric_limits<int>::min();
+        float scale = 0;
+        POINT3D lightDirection{};
+    };
+    std::unordered_map<Priston::World::StageObject*, std::unique_ptr<StageObjectEntry>> stageObjects;
     struct StageEntry
     {
         Priston::Render::StageMesh mesh;
         Priston::Render::ModernStageResources resources;
-        const smSTAGE_VERTEX* vertices = nullptr;
-        const smSTAGE_FACE* faces = nullptr;
-        int vertexCount = 0;
-        int faceCount = 0;
+        const smLib3d::Model* model = nullptr;
 		DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW;
     };
-    std::unordered_map<smSTAGE3D*, std::unique_ptr<StageEntry>> stages;
+    std::unordered_map<Priston::World::Stage*, std::unique_ptr<StageEntry>> stages;
+    Priston::Render::ActorFrameMesh dynamicMesh;
+    Priston::Render::ModernActorResources dynamicResources;
+    struct ModelEntry
+    {
+        Priston::Render::ActorFrameMesh mesh;
+        Priston::Render::ModernActorResources resources;
+        std::filesystem::path directory;
+        std::optional<std::vector<smLib3d::Index>> selection;
+        DWORD lastFrame = 0;
+    };
+    std::unordered_multimap<const smLib3d::Model*, std::unique_ptr<ModelEntry>> models;
 	struct FrameLightCache
 	{
 		std::uint64_t revision = std::numeric_limits<std::uint64_t>::max();
@@ -223,7 +141,7 @@ BridgeState bridge;
 thread_local DWORD legacyTextColor = 0x00ffffffu;
 std::atomic<std::uint64_t> nextSurfaceId{1};
 
-bool PreloadSharedTexture(const smTEXTUREHANDLE* texture)
+bool PreloadSharedTexture(const Priston::Render::TextureReference* texture)
 {
     return renderDevice.PreloadTexture(texture);
 }
@@ -279,52 +197,48 @@ bool EnsureFrame()
     return bridge.owner->IsDevice() != FALSE;
 }
 
-void ReleaseStageObjectResources(smSTAGE_OBJ3D* object)
+void ReleaseStageObjectResources(Priston::World::StageObject* object)
 {
     const auto found = bridge.stageObjects.find(object);
     if(found == bridge.stageObjects.end())
         return;
-    found->second->Shutdown();
+    bridge.modern->ReleaseTextureOwner(found->second.get());
+    found->second->resources.Shutdown();
     bridge.stageObjects.erase(found);
 }
 
 void ClearStageObjectResources()
 {
     for(auto& resource : bridge.stageObjects)
-        resource.second->Shutdown();
+    {
+        bridge.modern->ReleaseTextureOwner(resource.second.get());
+        resource.second->resources.Shutdown();
+    }
     bridge.stageObjects.clear();
 }
 
-void ReleasePatternResources(smPAT3D* pattern)
-{
-    for(auto it = bridge.patterns.begin(); it != bridge.patterns.end();)
-    {
-        if(it->first.pattern != pattern)
-        {
-            ++it;
-            continue;
-        }
-        it->second->Shutdown();
-        it = bridge.patterns.erase(it);
-    }
-}
-
-void ReleaseStageResources(smSTAGE3D* stage)
+void ReleaseStageResources(Priston::World::Stage* stage)
 {
     const auto found = bridge.stages.find(stage);
     if(found == bridge.stages.end())
         return;
+    bridge.modern->ReleaseTextureOwner(found->second.get());
     found->second->resources.Shutdown();
     bridge.stages.erase(found);
 }
 
 void ClearWorldResources()
 {
-    for(auto& resource : bridge.patterns)
-        resource.second->Shutdown();
-    bridge.patterns.clear();
-    for(auto& resource : bridge.stages)
+    bridge.dynamicResources.Shutdown();
+    bridge.dynamicMesh.Clear();
+    for(auto& resource : bridge.models)
         resource.second->resources.Shutdown();
+    bridge.models.clear();
+    for(auto& resource : bridge.stages)
+    {
+        bridge.modern->ReleaseTextureOwner(resource.second.get());
+        resource.second->resources.Shutdown();
+    }
     bridge.stages.clear();
 }
 
@@ -343,10 +257,13 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
     };
 
     Priston::Render::StageShaderConstants constants{};
+    constants.cameraPosition[0] = static_cast<float>(camera.x) / fONE;
+    constants.cameraPosition[1] = static_cast<float>(camera.y) / fONE;
+    constants.cameraPosition[2] = static_cast<float>(camera.z) / fONE;
     constexpr float kPi = 3.14159265358979323846f;
 	const int width = bridge.owner->GetScreenWidth();
 	const int height = bridge.owner->GetScreenHeight();
-	const int projectionMode = cameraMatrix ? 2 : (smRender.CameraPosiMask ? 1 : 0);
+	const int projectionMode = cameraMatrix ? 2 : (Priston::Render::projectedGeometry.CameraPosiMask ? 1 : 0);
 	smMATRIX projectionCamera{};
 	if(cameraMatrix)
 	{
@@ -355,7 +272,7 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 	}
 	else if(projectionMode == 1)
 	{
-		projectionCamera = smRender.mCamera;
+		projectionCamera = Priston::Render::projectedGeometry.mCamera;
 	}
 
 	BridgeState::ProjectionCache &projection = bridge.projectionCache;
@@ -435,19 +352,19 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
     // splits 0..255 into diffuse and 256..511 into specular. Do not normalize or
     // clamp here; doing so discards bright authored stage vertices.
     constexpr float kByteScale = 1.0f / 255.0f;
-	constants.colorAdjustment[0] = static_cast<float>(smRender.Color_R);
-	constants.colorAdjustment[1] = static_cast<float>(smRender.Color_G);
-	constants.colorAdjustment[2] = static_cast<float>(smRender.Color_B);
-	constants.colorAdjustment[3] = static_cast<float>(smRender.Color_A);
+	constants.colorAdjustment[0] = static_cast<float>(Priston::Render::projectedGeometry.Color_R);
+	constants.colorAdjustment[1] = static_cast<float>(Priston::Render::projectedGeometry.Color_G);
+	constants.colorAdjustment[2] = static_cast<float>(Priston::Render::projectedGeometry.Color_B);
+	constants.colorAdjustment[3] = static_cast<float>(Priston::Render::projectedGeometry.Color_A);
 
-	const DWORD fogPacked = bridge.owner->FogColor(smRender.m_dwFogColor);
+	const DWORD fogPacked = bridge.owner->FogColor(Priston::Render::projectedGeometry.m_dwFogColor);
 	constants.fogColor[0] = static_cast<float>((fogPacked >> 16u) & 0xffu) * kByteScale;
 	constants.fogColor[1] = static_cast<float>((fogPacked >> 8u) & 0xffu) * kByteScale;
 	constants.fogColor[2] = static_cast<float>(fogPacked & 0xffu) * kByteScale;
 	constants.fogColor[3] = static_cast<float>((fogPacked >> 24u) & 0xffu) * kByteScale;
 	const bool fogEnabled = bridge.owner->FogEnabled();
-	const float fogStart = bridge.owner->FogStart(smRender.m_fFogStNum);
-	const float fogEnd = bridge.owner->FogEnd(smRender.m_fFogEndNum);
+	const float fogStart = bridge.owner->FogStart(Priston::Render::projectedGeometry.m_fFogStNum);
+	const float fogEnd = bridge.owner->FogEnd(Priston::Render::projectedGeometry.m_fFogEndNum);
 	constants.fogParameters[0] = fogEnabled ? 1.0f : 0.0f;
 	constants.fogParameters[1] = fogStart;
 	constants.fogParameters[2] = fogEnd > fogStart ? 1.0f / (fogEnd - fogStart) : 0.0f;
@@ -460,14 +377,14 @@ Priston::Render::StageShaderConstants BuildSceneConstants(
 	constants.colorClipTarget[1] = static_cast<float>(ccBackColor.g >> 8) * kByteScale;
 	constants.colorClipTarget[2] = static_cast<float>(ccBackColor.b >> 8) * kByteScale;
 	constants.colorClipTarget[3] = 0.0f;
-	constants.alphaRef = static_cast<float>(std::min<DWORD>(smRender.AlphaTestDepth, 255u)) * kByteScale;
+	constants.alphaRef = static_cast<float>(std::min<DWORD>(Priston::Render::projectedGeometry.AlphaTestDepth, 255u)) * kByteScale;
     return constants;
 }
 
 const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObjectLights)
 {
 	BridgeState::FrameLightCache &cache = bridge.frameLightCache[includeObjectLights ? 1 : 0];
-	const std::uint64_t revision = smRender.LightStateRevision();
+	const std::uint64_t revision = Priston::Render::projectedGeometry.LightStateRevision();
 	if(cache.revision == revision)
 		return cache.lights;
 
@@ -499,69 +416,37 @@ const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObj
 		}
 	};
 
-	append(smRender.smRendLight, smRender.nRendLight);
+	append(Priston::Render::projectedGeometry.smRendLight, Priston::Render::projectedGeometry.nRendLight);
 	if(includeObjectLights)
-		append(smRender.smRendObjLight, smRender.nRendObjLight);
+		append(Priston::Render::projectedGeometry.smRendObjLight, Priston::Render::projectedGeometry.nRendObjLight);
 	cache.revision = revision;
 	return cache.lights;
 }
 
-int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
-    const POINT3D* cameraAngle, smPAT3D* talkPattern, SMotionStEndInfo* frameInfo,
-    const Priston::Render::PatternObjectSelection* requestedSelection)
+void SubmitActorResource(Priston::Render::ModernActorResources& resource,
+    const POINT3D& camera, const POINT3D& cameraAngle, const POINT3D& position,
+    bool backdrop, DWORD renderTime, std::optional<Priston::Render::BlendMode> blend = {})
 {
-    if(!pattern || !camera || !cameraAngle || !bridge.modern || !bridge.owner)
-        return FALSE;
-
-    if(!EnsureFrame()) return FALSE;
-    const Priston::Render::PatternObjectSelection selection = requestedSelection
-        ? *requestedSelection : Priston::Render::SelectAllPatternObjects(*pattern);
-    const BridgeState::PatternResourceKey key{pattern, selection};
-    auto found = bridge.patterns.find(key);
-    if(found == bridge.patterns.end())
-        found = bridge.patterns.emplace(key,
-            std::make_unique<Priston::Render::ModernActorResources>()).first;
-
-    const DWORD renderTime = static_cast<DWORD>(GetCurrentTime());
-    Priston::Render::ModernActorResources& resource = *found->second;
-    POINT3D lightDirection{};
-    smGetRendLightVect(&lightDirection);
-    const float renderScale = smRender.ObjectVertexScale
-        ? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
-        : 1.0f;
-    if(!bridge.modern->UpdateActorResources(resource, *pattern, selection, pattern->Posi,
-        pattern->Angle, lightDirection, renderScale, frameInfo, talkPattern, renderTime))
-        return FALSE;
-
-    bool backdrop = !selection.Empty();
-    for(int index = 0; index < pattern->nObj3d; ++index)
-    {
-        if(!selection.Contains(index))
-            continue;
-        const smOBJ3D* object = pattern->obj3d[index];
-        if(!object || object->ColorEffect != FALSE)
-            backdrop = false;
-    }
-    auto constants = BuildSceneConstants(*camera, *cameraAngle);
+    auto constants = BuildSceneConstants(camera, cameraAngle);
     // The same models also disable distance-colour clipping in the legacy path.
     if(backdrop)
         constants.colorClipParameters[0] = 0.0f;
-    const auto &frameLights = CaptureFramePointLights(smRender.bApplyRendObjLight != FALSE);
+    const auto &frameLights = CaptureFramePointLights(Priston::Render::projectedGeometry.bApplyRendObjLight != FALSE);
     const float worldAnchor[3] = {
-        static_cast<float>(pattern->Posi.x) / static_cast<float>(fONE),
-        static_cast<float>(pattern->Posi.y) / static_cast<float>(fONE),
-        static_cast<float>(pattern->Posi.z) / static_cast<float>(fONE)
+        static_cast<float>(position.x) / static_cast<float>(fONE),
+        static_cast<float>(position.y) / static_cast<float>(fONE),
+        static_cast<float>(position.z) / static_cast<float>(fONE)
     };
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
-    if(smRender.isRenderOutLine > 0 && smRender.fOutLineRatio > 0)
+    if(Priston::Render::projectedGeometry.isRenderOutLine > 0 && Priston::Render::projectedGeometry.fOutLineRatio > 0)
     {
-        constants.actorOutlineOffset[0] = 2.0f * smRender.fOutLineX * smRender.fOutLineRatio /
+        constants.actorOutlineOffset[0] = 2.0f * Priston::Render::projectedGeometry.fOutLineX * Priston::Render::projectedGeometry.fOutLineRatio /
             bridge.owner->GetScreenWidth();
-        constants.actorOutlineOffset[1] = -2.0f * smRender.fOutLineY * smRender.fOutLineRatio /
+        constants.actorOutlineOffset[1] = -2.0f * Priston::Render::projectedGeometry.fOutLineY * Priston::Render::projectedGeometry.fOutLineRatio /
             bridge.owner->GetScreenHeight();
         constants.actorOutlineOffset[2] = 0.5f; // Post-projection depth adds rhw/2.
         constants.actorOutlineOffset[3] = 1.0f;
-        StoreArgb(constants.actorOutlineColor, smRender.OutLineColor);
+        StoreArgb(constants.actorOutlineColor, Priston::Render::projectedGeometry.OutLineColor);
     }
     Priston::Render::ActorMaterialOverlay overlay;
     unsigned int overlayForm = 0;
@@ -574,79 +459,55 @@ int DrawModernPattern(smPAT3D* pattern, const POINT3D* camera,
             &overlay.uvOffset[0], &overlay.uvOffset[1]);
     }
     bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled, backdrop, overlay);
-    return TRUE;
+        renderTime, depthWriteEnabled, backdrop, overlay, blend);
 }
 
-int DrawLegacyObject(smOBJ3D* object, const POINT3D* camera, const POINT3D* cameraAngle)
+BridgeState::StageEntry *PrepareStageResources(Priston::World::Stage *stage)
 {
-    if(!object || !camera || !cameraAngle || object->nVertex <= 0 || object->nFace <= 0)
-        return FALSE;
-
-    const int x = (object->Posi.x - camera->x) >> FLOATNS;
-    const int y = (object->Posi.y - camera->y) >> FLOATNS;
-    const int z = (object->Posi.z - camera->z) >> FLOATNS;
-    if(object->TestRotate(x, y, z, &object->Angle, const_cast<POINT3D*>(cameraAngle)) != TRUE)
-        return FALSE;
-
-    if(smObjFixPos)
-        object->CameraPosi = *camera;
-    else
-        object->CameraPosi = {camera->x - object->Posi.x,
-            camera->y - object->Posi.y, camera->z - object->Posi.z};
-
-    std::vector<smVERTEX> transformed(static_cast<std::size_t>(object->nVertex));
-    if(!object->WorldForm(transformed.data(), object->nVertex))
-        return FALSE;
-
-    smRender.SetCameraPosi(object->CameraPosi.x, object->CameraPosi.y,
-        object->CameraPosi.z, cameraAngle->x, cameraAngle->y, cameraAngle->z);
-    smRender.Init();
-    for(int index = 0; index < object->nVertex; ++index)
-        smRender.AddObjectVertex(&transformed[index], object->HasNormalEndpoints() ? OBJ_HEAD_TYPE_NEW_NORMAL : 0);
-    for(int index = 0; index < object->nFace; ++index)
-        smRender.AddObjectFace(&object->Face[index]);
-    smRender.SetClipStates(object->ClipStates);
-    smRender.ClipRendFace();
-    smRender.GeomVertex2D(object->ColorEffect);
-    smRender.RenderD3D();
-    return TRUE;
+    if (!stage || !stage->Model() || !bridge.modern || !bridge.owner) return nullptr;
+    try
+    {
+        auto found = bridge.stages.find(stage);
+        if(found == bridge.stages.end())
+            found = bridge.stages.emplace(stage, std::make_unique<BridgeState::StageEntry>()).first;
+        BridgeState::StageEntry& entry = *found->second;
+        if(entry.model != stage->Model().get() || entry.hiddenMaterialMask != Priston::Render::projectedGeometry.dwMatDispMask)
+        {
+            entry.resources.Shutdown();
+            entry.mesh.Clear();
+            if(!entry.mesh.BuildFromAsset(stage->Model(), stage->Directory(), Priston::Render::projectedGeometry.dwMatDispMask) ||
+               !bridge.modern->UploadStageResources(entry.resources, entry.mesh))
+                return nullptr;
+            entry.model = stage->Model().get();
+            entry.hiddenMaterialMask = Priston::Render::projectedGeometry.dwMatDispMask;
+        }
+        return &entry;
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Stage resource preparation failed: %s", error.what());
+        return nullptr;
+    }
 }
 
-int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
+int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix)
 {
-    if(!stage || !stage->Head || !stage->Vertex || !stage->Face ||
+    if(!stage || !stage->Model() ||
        !bridge.modern || !bridge.owner)
         return FALSE;
 
     constexpr int kStageRectLimit = 30 * 64 * fONE;
-    if(camera.z < stage->StageMapRect.top - kStageRectLimit ||
-       camera.z > stage->StageMapRect.bottom + kStageRectLimit ||
-       camera.x < stage->StageMapRect.left - kStageRectLimit ||
-       camera.x > stage->StageMapRect.right + kStageRectLimit)
+    if(camera.z < stage->MapRectangle().top - kStageRectLimit ||
+       camera.z > stage->MapRectangle().bottom + kStageRectLimit ||
+       camera.x < stage->MapRectangle().left - kStageRectLimit ||
+       camera.x > stage->MapRectangle().right + kStageRectLimit)
         return FALSE;
 
     if(!EnsureFrame()) return FALSE;
-    auto found = bridge.stages.find(stage);
-    if(found == bridge.stages.end())
-        found = bridge.stages.emplace(stage, std::make_unique<BridgeState::StageEntry>()).first;
-    BridgeState::StageEntry& entry = *found->second;
-    if(entry.vertices != stage->Vertex || entry.faces != stage->Face ||
-       entry.vertexCount != stage->nVertex || entry.faceCount != stage->nFace ||
-	   entry.hiddenMaterialMask != smRender.dwMatDispMask)
-    {
-        entry.resources.Shutdown();
-        entry.mesh.Clear();
-        if(!entry.mesh.BuildFromStage(*stage, smRender.dwMatDispMask) ||
-           !bridge.modern->UploadStageResources(entry.resources, entry.mesh))
-            return FALSE;
-        entry.vertices = stage->Vertex;
-        entry.faces = stage->Face;
-        entry.vertexCount = stage->nVertex;
-        entry.faceCount = stage->nFace;
-		entry.hiddenMaterialMask = smRender.dwMatDispMask;
-    }
+    auto *prepared = PrepareStageResources(stage);
+    if (!prepared) return FALSE;
+    auto &entry = *prepared;
 
     const DWORD renderTime = static_cast<DWORD>(GetCurrentTime());
     if(!bridge.modern->UpdateStageTextures(entry.resources, renderTime))
@@ -659,43 +520,57 @@ int DrawModernStage(smSTAGE3D* stage, const POINT3D& camera,
     bridge.modern->DrawMesh(entry.resources, constants, frameLights,
         renderTime, depthWriteEnabled);
 
-    ++stage->SumCount;
-    if(drawObjects && stage->StageObject)
+    if(drawObjects)
     {
-        stage->StageObject->Draw(camera.x, camera.y, camera.z,
+        stage->Objects().Draw(camera.x, camera.y, camera.z,
             cameraAngle.x, cameraAngle.y, cameraAngle.z);
     }
     return TRUE;
 }
 
 Priston::Render::ModernActorResources* PrepareStageObjectResources(
-	smSTAGE_OBJ3D* object, DWORD renderTime)
+    Priston::World::StageObject* object, DWORD renderTime)
 {
-	if(!object || !object->Pattern || !bridge.modern || !bridge.owner)
-		return nullptr;
-	auto found = bridge.stageObjects.find(object);
-	if(found == bridge.stageObjects.end())
-	{
-		auto inserted = bridge.stageObjects.emplace(
-			object, std::make_unique<Priston::Render::ModernActorResources>());
-		found = inserted.first;
-	}
-	Priston::Render::ModernActorResources& resource = *found->second;
-	POINT3D lightDirection{};
-	smGetRendLightVect(&lightDirection);
-	const float renderScale = smRender.ObjectVertexScale
-		? static_cast<float>(smRender.ObjectVertexScale) / static_cast<float>(fONE)
-		: 1.0f;
-	if(!bridge.modern->UpdateStageObjectResources(resource, *object,
-		lightDirection, renderScale, renderTime))
-		return nullptr;
-	return &resource;
+    if (!object || !bridge.modern || !bridge.owner) return nullptr;
+    try
+    {
+        auto found = bridge.stageObjects.find(object);
+        if (found == bridge.stageObjects.end())
+        {
+            auto entry = std::make_unique<BridgeState::StageObjectEntry>();
+            found = bridge.stageObjects.emplace(object, std::move(entry)).first;
+        }
+        auto &entry = *found->second;
+        if (!entry.mesh.AssetSource())
+            entry.mesh.InitializeAsset(object->Model(), object->Directory());
+        const float scale = Priston::Render::projectedGeometry.ObjectVertexScale ?
+            static_cast<float>(Priston::Render::projectedGeometry.ObjectVertexScale) / fONE : 1.0f;
+        POINT3D lightDirection{};
+        smGetRendLightVect(&lightDirection);
+        const bool changed = entry.frame != object->frameTicks || entry.scale != scale ||
+            entry.lightDirection.x != lightDirection.x || entry.lightDirection.y != lightDirection.y ||
+            entry.lightDirection.z != lightDirection.z;
+        const bool ready = changed ? bridge.modern->UpdateActorResources(entry.resources, entry.mesh,
+            object->Evaluate(scale), lightDirection, scale, renderTime) :
+            bridge.modern->UpdateActorTextures(entry.resources, renderTime);
+        if (!ready)
+            return nullptr;
+        entry.frame = object->frameTicks;
+        entry.scale = scale;
+        entry.lightDirection = lightDirection;
+        return &entry.resources;
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Stage prop draw failed: %s", error.what());
+        return nullptr;
+    }
 }
 
-int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
-    const POINT3D* cameraAngle, DWORD renderTime)
+int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
+    const POINT3D* cameraAngle, std::uint32_t renderTime)
 {
-    if(!object || !object->Pattern || !camera || !cameraAngle ||
+    if(!object || !camera || !cameraAngle ||
        !bridge.modern || !bridge.owner)
     {
         return FALSE;
@@ -710,9 +585,9 @@ int DrawStageObject(smSTAGE_OBJ3D* object, const POINT3D* camera,
     auto constants = BuildSceneConstants(*camera, *cameraAngle);
     const auto &frameLights = CaptureFramePointLights(true);
     const float worldAnchor[3] = {
-        static_cast<float>(object->Posi.x) / static_cast<float>(fONE),
-        static_cast<float>(object->Posi.y) / static_cast<float>(fONE),
-        static_cast<float>(object->Posi.z) / static_cast<float>(fONE)
+        static_cast<float>(object->Anchor().x) / static_cast<float>(fONE),
+        static_cast<float>(object->Anchor().y) / static_cast<float>(fONE),
+        static_cast<float>(object->Anchor().z) / static_cast<float>(fONE)
     };
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
 	bridge.modern->DrawMesh(*resource, constants, frameLights, worldAnchor,
@@ -1545,7 +1420,7 @@ struct RenderDevice::Impl
     int width = 0;
     int height = 0;
     DWORD flipCount = 0;
-    const smTEXTUREHANDLE* textures[Priston::Render::kMaxMaterialTextureStages] = {};
+    const Priston::Render::TextureReference* textures[Priston::Render::kMaxMaterialTextureStages] = {};
 	ProjectedDrawState projectedState;
 };
 
@@ -1585,9 +1460,8 @@ void RenderDevice::Shutdown()
     impl_->legacyUi.Clear();
     impl_->frameActive = false;
     impl_->sceneActive = false;
-    smSetStageObjectRenderCallbacks(nullptr, nullptr);
-    smSetPatternReleaseCallback(nullptr);
-    smSetStageReleaseCallback(nullptr);
+    Priston::World::SetStageObjectRenderCallbacks(nullptr, nullptr);
+    Priston::World::SetStageReleaseCallback(nullptr);
     smSetTextureRenderCallbacks(nullptr, nullptr, nullptr);
     ClearStageObjectResources();
     ClearWorldResources();
@@ -1623,10 +1497,9 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
 	bridge.projectionCache.valid = false;
 	for(auto &cache : bridge.frameLightCache)
 		cache.revision = std::numeric_limits<std::uint64_t>::max();
-    smSetStageObjectRenderCallbacks(&DrawStageObject, &ReleaseStageObjectResources);
-	smRender.dwMatDispMask = sMATS_SCRIPT_NOTVIEW;
-    smSetPatternReleaseCallback(&ReleasePatternResources);
-    smSetStageReleaseCallback(&ReleaseStageResources);
+    Priston::World::SetStageObjectRenderCallbacks(&DrawStageObject, &ReleaseStageObjectResources);
+	Priston::Render::projectedGeometry.dwMatDispMask = sMATS_SCRIPT_NOTVIEW;
+    Priston::World::SetStageReleaseCallback(&ReleaseStageResources);
     smSetTextureRenderCallbacks(&PreloadSharedTexture, &SharedResidentTextureBytes,
         &ReloadSharedTextures);
     ++bridge.generation;
@@ -1670,6 +1543,62 @@ void RenderDevice::InitRender()
     std::fill(std::begin(impl_->textures), std::end(impl_->textures), nullptr);
 }
 
+bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
+    const smLib3d::Pose& pose, const std::filesystem::path& directory, const POINT3D& anchor,
+    const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop,
+    const std::vector<std::uint64_t>* meshes, std::optional<Priston::Render::BlendMode> blend,
+    double presentationScale)
+{
+    if(!model || &pose.Source() != model.get() || (meshes && meshes->empty()) || !EnsureFrame())
+        return false;
+    try
+    {
+        const auto range = bridge.models.equal_range(model.get());
+        auto found = std::find_if(range.first, range.second, [&](const auto &candidate) {
+            const auto &selection = candidate.second->selection;
+            return meshes ? selection && *selection == *meshes : !selection;
+        });
+        if(found == range.second)
+        {
+            auto entry = std::make_unique<BridgeState::ModelEntry>();
+            entry->mesh.InitializeAsset(model, directory, meshes);
+            entry->directory = directory;
+            if(meshes) entry->selection = *meshes;
+            found = bridge.models.emplace(model.get(), std::move(entry));
+        }
+        auto& entry = *found->second;
+        if(entry.directory != directory)
+            throw smLib3d::Error("The same model was submitted with different texture roots");
+        entry.lastFrame = impl_->flipCount;
+        POINT3D lightDirection{};
+        smGetRendLightVect(&lightDirection);
+        const DWORD time = static_cast<DWORD>(GetCurrentTime());
+        if(!impl_->modern.UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
+            return false;
+        SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend);
+        return true;
+    }
+    catch(const std::exception& error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Model draw failed: %s", error.what());
+        return false;
+    }
+}
+
+bool RenderDevice::DrawMesh(const Priston::Render::ActorFrameMesh& mesh, const smLib3d::Matrix& transform,
+    const POINT3D& anchor, const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop)
+{
+    if(mesh.Empty() || !EnsureFrame())
+        return false;
+    if(!bridge.dynamicMesh.UpdateTransformed(mesh, transform))
+        return false;
+    const DWORD time = static_cast<DWORD>(GetCurrentTime());
+    if(!impl_->modern.UpdateDynamicResources(bridge.dynamicResources, bridge.dynamicMesh, time))
+        return false;
+    SubmitActorResource(bridge.dynamicResources, camera, cameraAngle, anchor, backdrop, time);
+    return true;
+}
+
 int RenderDevice::Flip()
 {
     if(!IsDevice())
@@ -1688,6 +1617,14 @@ int RenderDevice::Flip()
     impl_->frameActive = false;
     impl_->sceneActive = false;
     if(!presented) return FALSE;
+    // Retain culled models briefly; frame snapshots pin submitted geometry and
+    // textures independently of this cache and the item's lifetime.
+    for(auto it = bridge.models.begin(); it != bridge.models.end();)
+    {
+        if(impl_->flipCount - it->second->lastFrame <= 120) { ++it; continue; }
+        it->second->resources.Shutdown();
+        it = bridge.models.erase(it);
+    }
     ++impl_->flipCount;
     return TRUE;
 }
@@ -1830,7 +1767,7 @@ void RenderDevice::SetTextureMagFilter(unsigned stage, Priston::Render::UiSampli
         ? Priston::Render::UiSamplingMode::Linear : Priston::Render::UiSamplingMode::Point;
 }
 
-HRESULT RenderDevice::SetTexture(unsigned sampler, const smTEXTUREHANDLE* texture)
+HRESULT RenderDevice::SetTexture(unsigned sampler, const Priston::Render::TextureReference* texture)
 {
     if(sampler >= Priston::Render::kMaxMaterialTextureStages)
         return E_INVALIDARG;
@@ -1880,7 +1817,7 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 			continue;
 		}
 		state.enabled = true;
-		const smTEXTUREHANDLE *texture = impl_->textures[stage];
+		const Priston::Render::TextureReference *texture = impl_->textures[stage];
 		if(texture && texture->Name[0])
 		{
 			const std::string normalized = Priston::Platform::NormalizeAssetPath(texture->Name);
@@ -1900,7 +1837,7 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 				int textureHeight = 0;
 				if(impl_->modern.UiTextureSize(textureIds[stage], &textureWidth, &textureHeight))
 				{
-					smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
+					Priston::Render::TextureReference *legacyTexture = const_cast<Priston::Render::TextureReference *>(texture);
 					legacyTexture->Width = textureWidth;
 					legacyTexture->Height = textureHeight;
 				}
@@ -1921,11 +1858,11 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 	const bool specularEnabled = compatibility.specularEnabled;
 	const bool fogEnabled = compatibility.fogEnabled;
 	const float fogStart = compatibility.hasFogStart
-		? compatibility.fogStart : smRender.m_fFogStNum;
+		? compatibility.fogStart : Priston::Render::projectedGeometry.m_fFogStNum;
 	const float fogEnd = compatibility.hasFogEnd
-		? compatibility.fogEnd : smRender.m_fFogEndNum;
+		? compatibility.fogEnd : Priston::Render::projectedGeometry.m_fFogEndNum;
 	const unsigned int fogColor = compatibility.hasFogColor
-		? ArgbToRgba(compatibility.fogColor) : ArgbToRgba(smRender.m_dwFogColor);
+		? ArgbToRgba(compatibility.fogColor) : ArgbToRgba(Priston::Render::projectedGeometry.m_dwFogColor);
 
     std::vector<Priston::Render::ProjectedPrimitiveVertex> triangles;
 	triangles.reserve(triangleVertexCount);
@@ -2164,7 +2101,30 @@ void RenderDevice::SetRenderDiagnosticsEnabled(bool enabled)
 int RenderDevice::GetScreenWidth() const { return impl_->width; }
 int RenderDevice::GetScreenHeight() const { return impl_->height; }
 
-bool RenderDevice::PreloadTexture(const smTEXTUREHANDLE* texture)
+bool RenderDevice::PreloadStage(Priston::World::Stage &stage)
+{
+    if (!impl_->initialized || !stage.Model()) return false;
+    try
+    {
+        auto &entry = bridge.stages[&stage];
+        if (!entry) entry = std::make_unique<BridgeState::StageEntry>();
+        bool ready = impl_->modern.PreloadAssetTextures(*stage.Model(), stage.Directory(), entry.get());
+        for (const auto &object : stage.Objects().Objects())
+        {
+            auto &prop = bridge.stageObjects[object.get()];
+            if (!prop) prop = std::make_unique<BridgeState::StageObjectEntry>();
+            if (!impl_->modern.PreloadAssetTextures(*object->Model(), object->Directory(), prop.get())) ready = false;
+        }
+        return ready;
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Stage preload failed: %s", error.what());
+        return false;
+    }
+}
+
+bool RenderDevice::PreloadTexture(const Priston::Render::TextureReference* texture)
 {
     return impl_->initialized && impl_->modern.PreloadTexture(texture, texture);
 }

@@ -1,3 +1,4 @@
+#include "game/world/Stage.h"
 #ifndef _HO_OPENING_H_
 #define _HO_OPENING_H_
 
@@ -38,13 +39,10 @@ class HoOpening
 	
 //private:
 public:
-
-	smPAT3D     *PatCamera;
 	POINT3D     PatCameraWorldPos;
-	smOBJ3D     *ObjCamera;
 	int			CameraFrame;
 	
-	smSTAGE3D	*Stage;				//µÞ ÁöÇü
+	Priston::World::Stage	*Stage;				//µÞ ÁöÇü
 	
 	POINT3D	CaAngle;
 	int		TarDist;

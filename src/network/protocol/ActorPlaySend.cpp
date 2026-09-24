@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -363,7 +376,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 		//추가 이펙트 정보가 있으면 주기적으로 전송
 		lpEffectItem = (smEFFECT_ITEM *)(lpTargetBuff+lpTransPlayData->size);
 
-		if ( HvLeftHand.PatTool && HvLeftHand.dwItemCode && (HvLeftHand.ColorBlink || HvLeftHand.DispEffect) ) {
+		if ( HvLeftHand.Model && HvLeftHand.dwItemCode && (HvLeftHand.ColorBlink || HvLeftHand.DispEffect) ) {
 
 			lpEffectItem->code =smTRANSCODE_EFFECT_ITEM;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);
@@ -379,7 +392,7 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			lpEffectItem++;
 		}
 
-		if ( HvRightHand.PatTool && HvRightHand.dwItemCode && (HvRightHand.ColorBlink || HvRightHand.DispEffect) ) {
+		if ( HvRightHand.Model && HvRightHand.dwItemCode && (HvRightHand.ColorBlink || HvRightHand.DispEffect) ) {
 
 			lpEffectItem->code =smTRANSCODE_EFFECT_ITEM;
 			lpEffectItem->size = sizeof(smEFFECT_ITEM);

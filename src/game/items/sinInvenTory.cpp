@@ -7856,7 +7856,7 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
@@ -8541,7 +8541,7 @@ int cINVENTORY::SetUnionCoreEffect(int x , int y)
 			UnionCore_Effect_Bone[i].Posi.y -= 350;
 
 
-			UnionCore_Effect_Bone[i].InvenFace.MatNum = *(int *)AssaSearchRes("par2.tga",SMMAT_BLEND_ALPHA);
+			UnionCore_Effect_Bone[i].InvenFace.MatNum = *AssaSearchTexture("par2.tga",SMMAT_BLEND_ALPHA);
 			//UnionCore_Effect_Bone[i].InvenFace.x = x;
 			//UnionCore_Effect_Bone[i].InvenFace.y = y;
 
@@ -8673,8 +8673,8 @@ int cINVENTORY::UnionCoreParticle(int x , int y)
 {
 	for(int i = 0 ; i < 100 ; i++){      
 		if(!UnionCore_Effect[i].Flag){  
-			//UnionCore_Effect[i].InvenFace.MatNum = *(int *)AssaSearchRes("star05B_02.bmp",SMMAT_BLEND_LAMP);
-			UnionCore_Effect[i].InvenFace.MatNum = *(int *)AssaSearchRes("par2.tga",SMMAT_BLEND_ALPHA);
+			//UnionCore_Effect[i].InvenFace.MatNum = *AssaSearchTexture("star05B_02.bmp",SMMAT_BLEND_LAMP);
+			UnionCore_Effect[i].InvenFace.MatNum = *AssaSearchTexture("par2.tga",SMMAT_BLEND_ALPHA);
 			UnionCore_Effect[i].InvenFace.x = x+GetRandomPos(-3,3);
 			UnionCore_Effect[i].InvenFace.y = y+GetRandomPos(-15,15);
 			UnionCore_Effect[i].Max_Time = GetRandomPos(8,15);

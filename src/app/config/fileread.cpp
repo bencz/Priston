@@ -1,8 +1,24 @@
+#include "Utils/utils_string.h"
+#include <smLib3d/Library.h>
+#include "platform/FileSystem.h"
 #include "game/actors/AnimationItems.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "app/config/fileread.h"
@@ -14,7 +30,7 @@
 #include <string>
 #include "game/world/playsub.h"
 #include "Language/language.h"
-#include "smLib3d/ModelIndex.h"
+#include "assets/models/ModelIndex.h"
 
 #include "Server/Gamesql.h"
 #include "Server/onserver.h"
@@ -296,7 +312,6 @@ int AddModelDecode( char *iniFile, smMODELINFO *Info )
 
 	int MotionFileListCnt;
 	int MotionFrameList[100];
-	smPAT3D	*pat3d;
 
 	int MotionLastPos;
 
@@ -919,20 +934,39 @@ char *szFallStandSmallWord = "ÀÛÀºÂøÁö";
 	if( MotionFileListCnt )
 	//if( MotionFileListCnt > 1 )
 	{
-		if( smFindPatFile( Info->szMotionFile, "smb" ) == FALSE )
-		{
-			pat3d = smASE_MergeBone( Info->szMotionFile, szMotionFileList, MotionFileListCnt );
-			if ( pat3d ) delete pat3d;
-		}
-		else if( smFindPatFile( Info->szTalkMotionFile, "smb" ) == FALSE )
-		{
-			pat3d = smASE_MergeBone( Info->szTalkMotionFile, szMotionFileList, MotionFileListCnt, 0 );
-			if ( pat3d ) delete pat3d;
-		}
-
-		for(cnt=MotionFileListCnt-1;cnt>=0;cnt--) 
-			delete szMotionFileList[cnt];
-	}
+        bool success = true;
+        try
+        {
+            for (int role = 0; role < 2; ++role)
+            {
+                const char *name = role ? Info->szTalkMotionFile : Info->szMotionFile;
+                if (!name[0]) continue;
+                auto output = std::filesystem::path(Priston::Platform::NormalizeAssetPath(name));
+                output.replace_extension(".smb");
+                output = Priston::Platform::NormalizeAssetPath(output);
+                // Both binary generations are read and validated by the native loader.
+                // Only an absent output requires the source motion list again.
+                if (std::filesystem::is_regular_file(output)) continue;
+                smLib3d::LoadOptions options;
+                options.role = role ? smLib3d::ImportRole::Talk : smLib3d::ImportRole::Skeleton;
+                options.keepSourceBackup = false;
+                options.preferCompiled = true;
+                options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
+                std::vector<smLib3d::Asset> sources;
+                sources.reserve(MotionFileListCnt);
+                for (int file = 0; file < MotionFileListCnt; ++file)
+                    sources.push_back(smLib3d::Load(Priston::Platform::NormalizeAssetPath(szMotionFileList[file]), options).asset);
+                smLib3d::Save(output, smLib3d::MergeSkeletons(sources, {}, smLib3d::SkeletonMergePolicy::FirstSourceReference));
+            }
+        }
+        catch (const std::exception &error)
+        {
+            Utils_Log(LOG_ERROR, "Motion merge failed: %s: %s", iniFile, error.what());
+            success = false;
+        }
+        for (int file = 0; file < MotionFileListCnt; ++file) delete[] szMotionFileList[file];
+        if (!success) return FALSE;
+    }
 	//######################################################################################
 
 

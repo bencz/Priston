@@ -21,8 +21,11 @@ add_library(PristonEngine STATIC
     ../compat/render/GameFilterEffect.cpp
     bridge/GameRenderDevice.cpp
     ../assets/textures/ImageDecode.cpp
+    materials/EffectMaterials.cpp
+    scene/ProjectedGeometry.cpp
     scene/RenderMath.cpp
     scene/RenderMesh.cpp
+    scene/AssetMesh.cpp
     ../presentation/ui/RenderDebugOverlay.cpp
     ../presentation/PresentationSettings.cpp
     ../presentation/ui/UiBitmapFont.cpp)
@@ -30,10 +33,21 @@ add_library(PristonEngine STATIC
 target_compile_definitions(PristonEngine PUBLIC
     PRISTON_METRICS_COMPILER="${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
     PRISTON_METRICS_BUILD_TYPE="$<CONFIG>")
+target_compile_definitions(PristonEngine PRIVATE
+    $<$<BOOL:${PRISTON_ENABLE_PROJECTED_PROFILING}>:PRISTON_ENABLE_PROJECTED_PROFILING=1>)
 
 target_include_directories(PristonEngine PUBLIC
     "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/smLib3d/include"
     "${PROJECT_SOURCE_DIR}/src/smLib3d")
+target_include_directories(PristonEngine PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/smLib3d/third_party/stb")
+
+# Keep vendor implementation diagnostics local to their translation units.
+set_source_files_properties(
+    "${PROJECT_SOURCE_DIR}/src/smLib3d/src/ImageCodecBackend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/smLib3d/src/GltfBackend.cpp"
+    PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/W0>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-w>")
 target_link_libraries(PristonEngine PUBLIC
     PristonBuildOptions
     PristonPlatform

@@ -1,7 +1,20 @@
 #include "common.h"
 #include <climits>
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -137,7 +150,7 @@ int DrawWeather( int ax )
 */
 
 
-	smRender.Init();
+	Priston::Render::projectedGeometry.Init();
 
 	switch( RainMode ) {
 	case 0:
@@ -175,7 +188,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][0];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 		break;
 
@@ -194,7 +207,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][tm%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 		face2d.TexRect.left = 0;
 		face2d.TexRect.right = 1;
@@ -208,7 +221,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][(tm+3)%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 		break;
 
 	case 2:
@@ -227,7 +240,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][tm%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 		face2d.TexRect.left = 0;
 		face2d.TexRect.right = 1;
@@ -241,7 +254,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][(tm+3)%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 		break;
 
 	case 3:
@@ -259,7 +272,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][tm%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 		face2d.TexRect.left = 1;
 		face2d.TexRect.right = 0;
@@ -273,7 +286,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = 0;
 		face2d.MatNum = RainMaterial[RainMode][(tm+3)%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 		/////////////////////////////////////////////////
 		face2d.TexRect.left = 0;
@@ -288,7 +301,7 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = WinSizeY>>1;
 		face2d.MatNum = RainMaterial[RainMode][(tm+1)%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 		face2d.TexRect.left = 1;
 		face2d.TexRect.right = 0;
@@ -302,13 +315,13 @@ int DrawWeather( int ax )
 		face2d.z = 0;
 		face2d.y = WinSizeY>>1;
 		face2d.MatNum = RainMaterial[RainMode][(tm+4)%6];
-		smRender.AddFace2D_Direct ( &face2d );
+		Priston::Render::projectedGeometry.AddFace2D_Direct ( &face2d );
 
 	}
 
-		smRender.SetClipStates( 0 );
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.SetClipStates( 0 );
+		Priston::Render::projectedGeometry.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 
 	return TRUE;

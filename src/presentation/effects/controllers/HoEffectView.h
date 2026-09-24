@@ -14,14 +14,42 @@
 
 #include "presentation/effects/controllers/HoNewEffectHeader.h"
 #ifndef _HO_NEW_WIN32_
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #endif
 
 #ifdef  _HO_NEW_WIN32_
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #endif
 
 #include <list>
+#include "presentation/effects/controllers/HoEffectResMgr.h"
+#include "render/materials/MaterialDescriptor.h"
 enum
 {
     BILLBOARD_DEFAULT,
@@ -58,14 +86,14 @@ public:
     point3	m_Angle;   //°¢µµ
     color4	m_Color;
     int		m_iCurrentFrame;
-    smPAT3D *m_Pat;
-    int     m_iBlendType;
+    const HoEffectResMesh *m_Mesh = nullptr;
+    smLib3d::Pose *m_Pose = nullptr;
+    Priston::Render::BlendMode m_Blend = Priston::Render::BlendMode::Additive;
     SMeshRenderInfo() : m_Pos(0.f, 0.f, 0.f),
                         m_Scale(0.f, 0.f, 0.f),
                         m_Angle(0.f, 0.f, 0.f),
                         m_Color(1.f, 1.f, 1.f, 1.f),
-                        m_iCurrentFrame(0),
-                        m_iBlendType(SMMAT_BLEND_LAMP){};
+                        m_iCurrentFrame(0){};
 };
 
 class SLineListRenderInfo

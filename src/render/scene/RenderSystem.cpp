@@ -275,6 +275,10 @@ namespace Render
 			measuredCounters.replaySegments = sceneReplaySegments_;
 			measuredCounters.capturedVertexBytes = sceneCapturedVertexBytes_;
 			measuredCounters.uiTextureBytes = uiTextureCache_.ResidentBytes();
+			measuredCounters.actorPrepareMs = actorPrepareMs_;
+			measuredCounters.actorCaptureMs = actorCaptureMs_;
+			measuredCounters.testedBatches = measuredStats.testedBatches;
+			measuredCounters.rejectedBatches = measuredStats.rejectedBatches;
 		}
 		frameMetrics_.BeforePresent();
 		const auto submitEnd = std::chrono::steady_clock::now();

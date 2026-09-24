@@ -14,13 +14,14 @@ WorldBatchState CaptureWorldBatchState(const MeshBatch& batch, DWORD renderTime)
         std::min(batch.descriptor.textureCount, kMaxMaterialTextureStages);
     for(unsigned int stage = 0; stage < textureCount; ++stage)
     {
-        state.texturePresent[stage] = ResolveBatchTexture(batch, renderTime, stage) != nullptr;
+        state.texturePresent[stage] = ResolveBatchTexture(batch, renderTime, stage) != nullptr ||
+            ResolveAssetBatchTexture(batch, renderTime, stage) != nullptr;
         BatchTextureOffset(batch, stage, renderTime,
             &state.uvOffset[stage][0], &state.uvOffset[stage][1]);
     }
     state.baseTextureCount = BatchBaseTextureStageCount(batch);
     state.opacityStage = BatchSecondaryOpacityStage(batch);
-    state.alphaTest = BatchUsesAlphaTest(batch, ResolveBatchTexture(batch, renderTime, 0));
+    state.alphaTest = BatchUsesAlphaTest(batch, ResolveBatchTexture(batch, renderTime, 0), renderTime);
     return state;
 }
 }

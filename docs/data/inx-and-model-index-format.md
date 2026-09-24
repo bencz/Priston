@@ -23,11 +23,12 @@ cache availability, not a universal no-text-at-runtime guarantee, selects the pa
 | File | Role | Source ref |
 |------|------|-----------|
 | `src/app/config/fileread.cpp` | Parses `.ini` (`AddModelDecode`), reads/writes `.inx` (`smModelDecode`) | primary |
-| `src/smLib3d/smType.h` | Defines `smMODELINFO`, `smMOTIONINFO`, `_MODELGROUP` | struct defs |
-| `src/smLib3d/smRead3d.cpp` | Implements `smASE_Read`, `smASE_ReadBone`, `smASE_MergeBone`, `smFindFile`, `ChangeFileExt` | ASE→smd/smb |
-| `src/smLib3d/smRead3d.h` | Declares all ASE loader functions and `.smd`/`.smb` related macros | |
-| `src/assets/models/PatternCache.cpp` | `smPATTERN::LoadCharactor` — top-level load entry point | |
-| `src/game/actors/character.h` | `CHRMOTION_*` constants, `smPATTERN`/`smDPAT` class declarations | |
+| `src/assets/models/ModelMetadata.h` | Defines `smMODELINFO`, `smMOTIONINFO`, `_MODELGROUP` | struct defs |
+| `src/smLib3d/src/ImportAse.cpp`, `Animation.cpp`, `Library.cpp` | Native ASE import, skeleton composition and SMD/SMB publication | ASE→smd/smb |
+| `src/platform/common/AssetPath.cpp` | Logical path helpers `smFindFile`, `ChangeFileExt`, `SetDirectoryFromFile`, and platform asset opens | |
+| `Shared/src/Utils/utils_string.cpp` | Byte-oriented quoted/word script fields, preserving regional token bytes | |
+| `src/assets/models/PatternCache.cpp` | `LoadCharacterModel` — immutable model/metadata cache and one-time motion offsets | |
+| `src/game/actors/character.h` | `CHRMOTION_*` constants and per-actor native model/pose ownership | |
 | `src/assets/models/ModelPreload.cpp` | `LoadOftenNpc`, `LoadFolder_Ini`, `Make_CharAll_SMD` — batch loaders | |
 | `bin/Client/char/tmABCD/A001.inx` | Typical PC-model `.inx` (67 084 bytes) | asset-pack example |
 | `bin/Client/char/tmABCD/M1Bip.inx` | Motion-only linked index; layout depends on the installed asset pack | fixture-dependent |
@@ -37,8 +38,24 @@ cache availability, not a universal no-text-at-runtime guarantee, selects the pa
 
 ---
 
-> `src/smLib3d/ModelIndex.cpp` decodes the original 67,084-byte layout and the extended 95,268-byte variant field by field.
+> `src/assets/models/ModelIndex.cpp` decodes the original 67,084-byte layout and the extended 95,268-byte variant field by field.
 > The tables below describe the original format. See [64-bit migration](../architecture/cmake-migration.md) for the runtime conversion and its validation.
+
+Logical path strings retain their separator bytes while computing INX keyword
+checksums. `ChangeFileExt` returns thread-local scratch and preserves those bytes;
+actual opens resolve separators/case through the platform filesystem. Do not
+substitute a normalized path into a keyword calculation. `SetDirectoryFromFile`
+retains a shared 128-byte directory buffer; metadata parsing remains serialized
+by the model cache. Script `GetWord` splits space/tab/colon and stops at CR/LF/NUL;
+`GetString` extracts a quoted byte sequence and also stops at CR/LF/NUL. Neither
+function transcodes regional data. A missing quote returns an empty token at NUL.
+
+The client startup option `/reload=0` sets native model reimport before loading
+content. Existing published models remain immutable; changing this policy drops
+weak cache entries. Reimport requires an ASE/GLB authoring source, bypasses a
+matching generated cache, and follows the configured publication policy. Ordinary
+binary loads continue using their persisted native data. This option does not
+change INX motion selection or gameplay event dispatch.
 
 ## Binary `.inx` Layout
 
@@ -53,7 +70,11 @@ slot against actual SMD object names. For compatibility with legacy writers,
 only the last active name may extend into unused slots, with a NUL terminator
 inside the group's 64-byte name storage. It cannot consume another active name
 or cross the group boundary, and the complete name must match an SMD object.
-Failed selection preserves the previous selection.
+`ModelIndex::MatchesGroupName` owns that bounded matching rule for native mesh
+selection and retained pattern consumers. Failed transactional pattern selection
+preserves its previous selection. The native character cache resolves each LOD
+group into immutable mesh indices; zero names select all meshes, while an explicit
+group with no matching mesh yields no draw.
 
 ### `smMODELINFO` — top-level struct
 
@@ -85,7 +106,7 @@ LegacyModelInfo52 layout, not the current native smMODELINFO size.
 
 ### `_MODELGROUP` sub-struct (68 bytes)
 
-Defined in `src/smLib3d/smType.h`.
+Defined in `src/assets/models/ModelMetadata.h`.
 
 | Offset within group | Size | C++ field | Notes |
 |---|---|---|---|

@@ -76,7 +76,7 @@ std::size_t ShadowFrameResources::Capture(const ModernStageResources& resource,
 }
 
 std::size_t ShadowFrameResources::Capture(const ModernActorResources& resource,
-    ModernTextureCache& cache, DWORD time)
+    ModernTextureCache& cache, DWORD time, std::optional<BlendMode> blend)
 {
     auto& snapshot = Next();
     if(resource.IsSkinned())
@@ -85,6 +85,8 @@ std::size_t ShadowFrameResources::Capture(const ModernActorResources& resource,
         resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.IsSkinned() ? resource.SkinnedBatches() : resource.Mesh().Batches(),
         resource.BatchTextures(), cache, time);
+    if(blend)
+        for(auto& batch : snapshot.batches) batch.geometry.descriptor.blendMode = *blend;
     return used_ - 1;
 }
 }

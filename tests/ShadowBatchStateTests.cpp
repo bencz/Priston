@@ -1,9 +1,11 @@
+#include "core/AngleTables.h"
+#include "game/world/Stage.h"
 #include "render/scene/ShadowBatchState.h"
 #include "render/shared/ShadowBatchTraversal.h"
 #include "render/scene/RenderMath.h"
 #include "render/scene/PointShadow.h"
 #include "core/CpuFeatures.h"
-#include "smLib3d/smFileFormat.h"
+#include "LegacyModelFixtures.h"
 
 #include <cmath>
 #include <cstdio>
@@ -34,7 +36,7 @@ namespace
 		return std::fabs(left - right) < 0.00001f;
 	}
 
-	Priston::Render::MeshBatch MakeBatch(smMATERIAL *material, unsigned int textureCount)
+	Priston::Render::MeshBatch MakeBatch(Priston::Render::EffectMaterial *material, unsigned int textureCount)
 	{
 		Priston::Render::MeshBatch batch = {};
 		batch.boundsMin[0] = -4.0f;
@@ -68,9 +70,9 @@ namespace
 
 	void TestAutomaticAnimationSurvivesSourceDestruction()
 	{
-		std::unique_ptr<smMATERIAL> material(new smMATERIAL{});
-		std::unique_ptr<smTEXTUREHANDLE> first(new smTEXTUREHANDLE{});
-		std::unique_ptr<smTEXTUREHANDLE> second(new smTEXTUREHANDLE{});
+		std::unique_ptr<Priston::Render::EffectMaterial> material(new Priston::Render::EffectMaterial{});
+		std::unique_ptr<Priston::Render::TextureReference> first(new Priston::Render::TextureReference{});
+		std::unique_ptr<Priston::Render::TextureReference> second(new Priston::Render::TextureReference{});
 		std::strcpy(first->Name, "frame0.bmp");
 		std::strcpy(second->Name, "frame1.tga");
 		material->TextureType = SMTEX_TYPE_ANIMATION;
@@ -84,7 +86,7 @@ namespace
 		batch.descriptor.textureFormState[0] = smTEXSTATE_FS_SCROLL;
 
 		const DWORD renderTime = 64;
-		const smTEXTUREHANDLE *base = Priston::Render::ResolveBatchTexture(batch, renderTime, 0);
+		const Priston::Render::TextureReference *base = Priston::Render::ResolveBatchTexture(batch, renderTime, 0);
 		const bool alpha = Priston::Render::BatchUsesAlphaTest(batch, base);
 		float expectedU = 0.0f;
 		float expectedV = 0.0f;
@@ -106,9 +108,9 @@ namespace
 
 	void TestCaptureUsesCurrentAnimationFrameAndTime()
 	{
-		smMATERIAL material = {};
-		smTEXTUREHANDLE opaque = {};
-		smTEXTUREHANDLE cutout = {};
+		Priston::Render::EffectMaterial material = {};
+		Priston::Render::TextureReference opaque = {};
+		Priston::Render::TextureReference cutout = {};
 		std::strcpy(opaque.Name, "opaque.bmp");
 		std::strcpy(cutout.Name, "cutout.bmp");
 		cutout.MapOpacity = 1;
@@ -124,8 +126,8 @@ namespace
 
 		const DWORD opaqueTime = 0;
 		const DWORD cutoutTime = 64;
-		const smTEXTUREHANDLE *opaqueBase = Priston::Render::ResolveBatchTexture(batch, opaqueTime, 0);
-		const smTEXTUREHANDLE *cutoutBase = Priston::Render::ResolveBatchTexture(batch, cutoutTime, 0);
+		const Priston::Render::TextureReference *opaqueBase = Priston::Render::ResolveBatchTexture(batch, opaqueTime, 0);
+		const Priston::Render::TextureReference *cutoutBase = Priston::Render::ResolveBatchTexture(batch, cutoutTime, 0);
 		float opaqueU = 0.0f;
 		float opaqueV = 0.0f;
 		float cutoutU = 0.0f;
@@ -147,9 +149,9 @@ namespace
 
 	void TestSecondaryOpacityAndMissingBase()
 	{
-		smMATERIAL material = {};
-		smTEXTUREHANDLE base = {};
-		smTEXTUREHANDLE opacity = {};
+		Priston::Render::EffectMaterial material = {};
+		Priston::Render::TextureReference base = {};
+		Priston::Render::TextureReference opacity = {};
 		std::strcpy(base.Name, "base.bmp");
 		std::strcpy(opacity.Name, "mask.bmp");
 		opacity.MapOpacity = 1;
@@ -185,54 +187,57 @@ void BenchmarkStage(const char* file)
     using namespace Priston::Render;
     Priston::InitializeCpuFeatures();
     initSinCos();
-    Priston::LegacyLoadScope load;
-    auto stage = std::make_unique<smSTAGE3D>();
-    std::string path = file;
-    Require(stage->LoadFile(path.data()) != 0, "Stage benchmark load failed");
+    smLib3d::LoadOptions options;
+    options.role = smLib3d::ImportRole::Stage;
+    options.migration = smLib3d::MigrationPolicy::ReadOnly;
+    options.migrateTextures = false;
+    options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
+    auto model = std::make_shared<const smLib3d::Model>(smLib3d::Load(file, options).asset);
+    Priston::World::Stage stage(model, std::filesystem::path(file).parent_path());
     StageMesh mesh;
-    Require(mesh.BuildFromStage(*stage), "Stage benchmark mesh failed");
+    Require(mesh.BuildFromAsset(model, stage.Directory()), "Stage benchmark mesh failed");
     std::vector<ShadowBatchState> batches;
-    std::vector<BatchTextureSet<const smTEXTUREHANDLE*>> textures;
+    std::vector<BatchTextureSet<const smLib3d::Texture*>> textures;
     auto boundedBatches = mesh.Batches();
     // GPU resource metadata performs this same step on upload.
     UpdateBatchBounds(boundedBatches, mesh.Vertices(), mesh.Indices());
     for (const auto& batch : boundedBatches)
     {
         batches.push_back(CaptureShadowBatchState(batch, 0));
-        BatchTextureSet<const smTEXTUREHANDLE*> set{};
+        BatchTextureSet<const smLib3d::Texture*> set{};
         for (unsigned s = 0; s < kMaxMaterialTextureStages; ++s)
-            set.stages[s] = ResolveBatchTexture(batch, 0, s);
+            set.stages[s] = ResolveAssetBatchTexture(batch, 0, s);
         textures.push_back(set);
     }
-    Require(stage->nVertex > 0, "Empty stage benchmark");
-    // ActorLoading's stage path activates Head after loading. Bundled stages
-    // can serialize FALSE; it is runtime activation, not an asset-height value.
-    // Match that runtime step before asking the stage collision grid for height.
-    stage->Head = TRUE;
-    POINT3D focus{stage->Vertex[0].x, stage->Vertex[0].y, stage->Vertex[0].z};
-    const smLIGHT3D* lamp = nullptr;
+    Require(!mesh.Vertices().empty(), "Empty stage benchmark");
+    const auto &first = mesh.Vertices().front();
+    POINT3D focus{Priston::WorldToFixed(first.x), Priston::WorldToFixed(first.y), Priston::WorldToFixed(first.z)};
+    const smLib3d::Light* lamp = nullptr;
     unsigned dynamicLights = 0, objectLights = 0;
-    for (int i = 0; i < stage->nLight; ++i)
+    for (const auto &light : model->Data().lights)
     {
-        const auto& light = stage->smLight[i];
-        if (!(light.type & smLIGHT_TYPE_DYNAMIC)) continue;
+        if (!(light.flags & smLib3d::LightDynamic)) continue;
         ++dynamicLights;
-        if (light.type & SMLIGHT_TYPE_OBJ) ++objectLights;
+        if (light.flags & smLib3d::LightObject) ++objectLights;
         if (!lamp) lamp = &light;
     }
-    if (lamp) focus = {lamp->x, lamp->y, lamp->z};
-    std::printf("asset=%s vertices=%d faces=%d batches=%zu lights=%d dynamic=%u objectOnly=%u focus=(%d,%d,%d)\n",
-        file, stage->nVertex, stage->nFace, batches.size(), stage->nLight,
+    if (lamp)
+    {
+        const auto position = lamp->position + model->Data().origin;
+        focus = {Priston::WorldToFixed(position.x), Priston::WorldToFixed(position.y), Priston::WorldToFixed(position.z)};
+    }
+    std::printf("asset=%s vertices=%zu faces=%zu batches=%zu lights=%zu dynamic=%u objectOnly=%u focus=(%d,%d,%d)\n",
+        file, mesh.Vertices().size(), mesh.Indices().size()/3, batches.size(), model->Data().lights.size(),
         dynamicLights, objectLights, focus.x, focus.y, focus.z);
     if (lamp)
     {
         std::printf("firstLamp type=%x position=(%.3f,%.3f,%.3f) radius=%.3f RGB=(%d,%d,%d)\n",
-            lamp->type, float(lamp->x)/fONE, float(lamp->y)/fONE, float(lamp->z)/fONE,
-            float(lamp->Range)/fONE, lamp->r, lamp->g, lamp->b);
+            lamp->flags, float(focus.x)/fONE, float(focus.y)/fONE, float(focus.z)/fONE,
+            float(lamp->range*256), int(std::lround(lamp->color.x*255)), int(std::lround(lamp->color.y*255)), int(std::lround(lamp->color.z*255)));
         for (int offset : {16, 32, 64, 96})
             std::printf("lampGround xOffset=%d height=%.3f verticalDistance=%.3f\n", offset,
-                float(stage->GetHeight(lamp->x + offset*fONE, lamp->z))/fONE,
-                float(lamp->y-stage->GetHeight(lamp->x + offset*fONE, lamp->z))/fONE);
+                float(stage.GetHeight(focus.x + offset*fONE, focus.z))/fONE,
+                float(focus.y-stage.GetHeight(focus.x + offset*fONE, focus.z))/fONE);
     }
     const float direction[3]{0.5f, 0.8f, 0.3f};
     const float radii[3]{384, 1344, 5376}, depths[3]{1800, 3200, 7000};
@@ -244,8 +249,8 @@ void BenchmarkStage(const char* file)
                 radii[view], depths[view], 3072);
         else
         {
-            const float light[4]{float(lamp->x)/fONE, float(lamp->y)/fONE,
-                float(lamp->z)/fONE, float(lamp->Range)/fONE};
+            const float light[4]{float(focus.x)/fONE, float(focus.y)/fONE,
+                float(focus.z)/fONE, float(lamp->range*256)};
             Require(BuildPointShadowMatrix(constants.worldViewProjection, light, view-3), "Lamp matrix failed");
         }
         DrawStatistics counts{};

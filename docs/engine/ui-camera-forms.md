@@ -123,6 +123,18 @@ Sign is flipped each step (oscillating). Applied to `ViewDist` or Z offset (src/
 
 ## 2. CAutoCamera — Cinematic Scripted Camera
 
+The current owner is `src/presentation/camera/CAutoCamera.{h,cpp}`.
+`CameraPositionKey` and `CameraRotationKey` are declared there, independently of
+the native model animation API. References below to `smTM_POS` and `smDTM_ROT`
+are historical names for these camera records. Sampling, axis exchange, warp
+selection and opening-camera timing retain the formulas described below.
+The existing `.cam` cache writes host records: position keys are 16 bytes
+(`frame` at 0, three float32 components at 4/8/12); rotation keys are 40 bytes
+(`frame` at 0, four float64 components at 8/16/24/32, including four alignment
+bytes after the frame). Compile-time assertions retain those x64 offsets.
+This cache is separate from SMD/SMB's explicit little-endian serializers; it is
+not a portable native-model chunk and its reader/writer still use raw records.
+
 ### Purpose
 
 Used exclusively during the opening/login sequence (`HoOpening`). Reads a camera path baked from 3ds Max as an ASE file, stores it as a binary `.cam` cache, and replays it each frame.
@@ -188,6 +200,23 @@ struct SRotAngle {
 - Matrix elements are scaled by `wfONE` (32768) — the 15-bit fixed-point scale used by `smEMATRIX`.
 
 ### Usage in HoOpening
+
+The active controller is `src/presentation/ui/login/HoOpening.cpp`.
+`Load()` must load a `World::Stage` before publishing `smGameStage` or creating
+the opening's UI material indices. If both the debug field configuration and
+the default `StartImage/Opening/map/stage.ASE` request fail (including its SMD
+companion), `Stage` remains null and `Load()` returns false. Debug configuration
+must not submit props before a stage exists; its file handle closes exactly once
+on EOF or stage-load failure. `Init()`, `Draw()` and `Main()` return false for a
+null stage before accessing camera, fade, material or simulation state.
+
+`InitOpening()` in `src/app/HoLinkHeader.cpp` propagates opening initialization
+failure and destroys both login controllers. `SetGameMode(1)` then closes its
+material group, resets `GameMode` to zero and returns false. Startup checks that
+result, logs the failure and returns before entering the main loop. A failed
+asset load therefore cannot reach `FastFade()` with uninitialized material IDs.
+Successful loading retains the opening's camera timing, fade transitions and
+login state machine.
 
 ```cpp
 // src/client/HoBaram/HoOpening.cpp:16

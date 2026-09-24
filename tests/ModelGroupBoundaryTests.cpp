@@ -1,6 +1,20 @@
 #include "core/CpuFeatures.h"
-#include "smLib3d/smd3d.h"
-#include "smLib3d/ModelIndex.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
+#include "assets/models/ModelIndex.h"
+#include <smLib3d/Library.h>
 
 #include <chrono>
 #include <cstring>
@@ -26,7 +40,6 @@ int main(int argc, char** argv)
     {
         Priston::InitializeCpuFeatures();
         initSinCos();
-        smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::SimulationMetadata);
         const auto path = std::filesystem::temp_directory_path() /
             ("priston-model-group-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".inx");
         struct Cleanup {
@@ -47,29 +60,26 @@ int main(int argc, char** argv)
             };
             write();
             Require(Priston::ModelIndex::Read(path.string().c_str(), size, *info), "16-byte group name rejected");
-            smPAT3D pattern;
-            auto* high = new smOBJ3D;
-            std::strcpy(high->NodeName, "123456789012345H");
-            pattern.AddObject(high);
-            auto* low = new smOBJ3D;
-            std::strcpy(low->NodeName, "123456789012345L");
-            pattern.AddObject(low);
-            Require(pattern.SelectModelGroup(info->HighModel), "Full-width group could not select its mesh");
-            Require(pattern.IsObjectSelected(0) && !pattern.IsObjectSelected(1), "Full-width name matched the wrong mesh");
+            Require(Priston::ModelIndex::MatchesGroupName(info->HighModel, 0, "123456789012345H"),
+                "Full-width group could not select its mesh");
+            Require(!Priston::ModelIndex::MatchesGroupName(info->HighModel, 0, "123456789012345L"),
+                "Full-width name matched the wrong mesh");
             std::memcpy(info->HighModel.szModelName[0], "123456789012345X", 16);
-            Require(!pattern.SelectModelGroup(info->HighModel), "Unknown full-width name was accepted");
-            Require(pattern.IsObjectSelected(0) && !pattern.IsObjectSelected(1), "Failed selection changed the active mesh");
+            Require(!Priston::ModelIndex::MatchesGroupName(info->HighModel, 0, "123456789012345H"),
+                "Unknown full-width name was accepted");
             // Reproduce the legacy writer's 17-character name spanning unused
             // slots, and disallow that interpretation across an active slot.
-            std::strcpy(high->NodeName, "Monthorncrowler-H");
             std::memset(info->HighModel.szModelName, 0, sizeof(info->HighModel.szModelName));
             std::memcpy(info->HighModel.szModelName, "Monthorncrowler-H", 17);
-            Require(pattern.SelectModelGroup(info->HighModel), "Legacy name spanning unused slots rejected");
+            Require(Priston::ModelIndex::MatchesGroupName(info->HighModel, 0, "Monthorncrowler-H"),
+                "Legacy name spanning unused slots rejected");
             info->HighModel.ModelNameCnt = 2;
-            Require(!pattern.SelectModelGroup(info->HighModel), "Name consumed a second active slot");
+            Require(!Priston::ModelIndex::MatchesGroupName(info->HighModel, 0, "Monthorncrowler-H"),
+                "Name consumed a second active slot");
             info->HighModel.ModelNameCnt = 1;
             std::memset(info->HighModel.szModelName, 'X', sizeof(info->HighModel.szModelName));
-            Require(!pattern.SelectModelGroup(info->HighModel), "Unterminated unknown group name accepted");
+            Require(!Priston::ModelIndex::MatchesGroupName(info->HighModel, 0, "Monthorncrowler-H"),
+                "Unterminated unknown group name accepted");
             bytes[192] = 5;
             write();
             Require(!Priston::ModelIndex::Read(path.string().c_str(), size, *info), "Out-of-range group count accepted");
@@ -87,18 +97,24 @@ int main(int argc, char** argv)
             const auto index = root / "Monthorncrowler.inx";
             Require(Priston::ModelIndex::Read(index.string().c_str(), std::filesystem::file_size(index), *info), "Real Thorn Crawler index rejected");
             Require(info->MotionCount == 16, "Thorn Crawler motion count changed");
-            smPAT3D bones;
-            auto bonePath = (root / "monthorncrowler.smb").string();
-            Require(bones.LoadFile(bonePath.data()), "Real Thorn Crawler skeleton rejected");
-            Require(bones.nObj3d == 18, "Thorn Crawler skeleton object count changed");
-            smASE_SetPhysique(&bones);
-            smPAT3D mesh;
-            auto meshPath = (root / "monthorncrowler.smd").string();
-            const bool loaded = mesh.LoadFile(meshPath.data());
-            smASE_SetPhysique(nullptr);
-            Require(loaded && mesh.nObj3d == 2, "Real Thorn Crawler mesh rejected");
-            Require(mesh.SelectModelGroup(info->HighModel), "Thorn Crawler high detail mesh not selectable");
-            Require(mesh.SelectModelGroup(info->DefaultModel), "Thorn Crawler default mesh not selectable");
+            smLib3d::LoadOptions options;
+            options.migration = smLib3d::MigrationPolicy::ReadOnly;
+            options.migrateTextures = false;
+            options.role = smLib3d::ImportRole::Skeleton;
+            const auto bones = smLib3d::Load(root / "monthorncrowler.smb", options).asset;
+            Require(bones.nodes.size() == 18, "Thorn Crawler skeleton object count changed");
+            options.role = smLib3d::ImportRole::Model;
+            options.skeleton = root / "monthorncrowler.smb";
+            const auto mesh = smLib3d::Load(root / "monthorncrowler.smd", options).asset;
+            Require(mesh.meshes.size() == 2, "Real Thorn Crawler mesh rejected");
+            for (const auto *group : {&info->HighModel, &info->DefaultModel})
+            {
+                bool selected = false;
+                for (const auto &part : mesh.meshes)
+                    for (int name = 0; name < group->ModelNameCnt; ++name)
+                        selected |= Priston::ModelIndex::MatchesGroupName(*group, name, part.name.c_str());
+                Require(selected, "Thorn Crawler detail group does not select native geometry");
+            }
         }
     }
     catch (const std::exception& error)

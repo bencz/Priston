@@ -10,12 +10,12 @@ namespace Render
 		state.geometry = batch;
 		state.geometry.legacyMaterial = nullptr;
 
-		const smTEXTUREHANDLE *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
-		state.hasBaseTexture = baseTexture != nullptr;
-		if(!baseTexture)
+		const Priston::Render::TextureReference *baseTexture = ResolveBatchTexture(batch, renderTime, 0);
+		state.hasBaseTexture = baseTexture != nullptr || ResolveAssetBatchTexture(batch, renderTime, 0) != nullptr;
+		if(!state.hasBaseTexture && !batch.asset)
 			return state;
 
-		state.alphaTest = BatchUsesAlphaTest(batch, baseTexture);
+		state.alphaTest = BatchUsesAlphaTest(batch, baseTexture, renderTime);
 		if(state.alphaTest)
 		{
 			const int opacityStage = BatchSecondaryOpacityStage(batch);

@@ -18,49 +18,392 @@ binary `.smd`/`.smb` files or from raw `.ase` ASCII source.
 
 ## Active GPU normals, shading and model detail
 
-`render/scene/RenderMesh.cpp::BuildSkinnedMeshSource` creates immutable geometry
-for a PatternObjectSelection (128-bit object mask) and a palette of at most 128
-single-influence bones. Vertices keep bone-local positions and normals; frame
-snapshots capture the corresponding pose and legacy lighting coefficients.
-Palette overflow rejects this GPU source and permits the existing CPU-deformed
-path; it does not silently drop bones or lower the model LOD.
+### Portable asset evaluation
 
-Actor batch construction also records whether each face supplies a second UV
-link. A run splits when material or secondary-UV availability changes; this
-applies to GPU-skinned, CPU-deformed, fixed-pattern and stage-object actor
-builders. Vertex records and serialized assets do not change. The runtime-only
+The portable `smLib3d::Model` owns validated immutable geometry, hierarchy,
+materials and clips. Each `smLib3d::Pose` owns its local/world matrices and
+skinning palettes; callers must keep one pose per independently animated instance.
+`Pose::Evaluate(clip, seconds, loop, rotationEnd)` samples the clip without
+advancing any gameplay clock. `NoIndex` selects the bind/rest pose. Imported
+Priston animation ticks convert to seconds by division by 4800, independently
+of the game's update rate. A non-looping sample clamps to the clip duration.
+
+`rotationEnd` is optional, finite, nonnegative and expressed on the same absolute
+clip timeline as `seconds`. For imported affine rotation segments, when the next
+key is strictly later than `rotationEnd`, evaluation uses the segment's starting
+matrix. A key exactly at the boundary still interpolates. Translation and scale
+continue sampling normally, and authored quaternion tracks are unaffected. This
+preserves `smOBJ3D::GetRotFrame`'s end-frame rule; clamping the complete pose time
+would incorrectly freeze translation and scale as well. The caller supplies
+`SMotionStEndInfo::EndFrame / 4800.0` while the game motion controller remains the
+owner of frame advancement and event dispatch.
+
+`MergeSkeletons(sources, limits, policy)` remaps nodes by folded name in input
+order. Duplicate node names within an input are rejected. It records one
+`Asset::sourceMotionRanges` interval per **input asset**, including repeated
+inputs and zero-length static sources. An INX `MotionFrame` selects this table
+using a one-based index; its interval start becomes a game frame offset at 30
+authored frames per second. Apply that offset once. Source-file selection must
+not be replaced by track or clip indices.
+
+The default `MatchingBind` policy requires matching parent identities and both
+local and inverse-bind matrices. Each component must satisfy
+`abs(a-b) <= 1e-6 + 1e-8 * max(abs(a), abs(b))`. It concatenates all ordinary
+clips of an input; its range spans those clips. Different reference poses are
+rejected rather than implicitly retargeted.
+
+Priston INI motion lists explicitly use `FirstSourceReference`. Their exports
+can have different reference poses and incomplete parent hierarchies. Each
+joint's first occurrence owns its parent name, bind and missing-channel defaults;
+later occurrences contribute channels. The importer retains these authoring
+values as native `SkeletonReference` metadata. Parent names are resolved after
+all sources are collected. This policy requires unmerged Skeleton inputs, or
+unmerged Talk inputs throughout; absent authoring references require reimport.
+It performs source composition, not retargeting between arbitrary rigs. See the
+[format reference](smd-smb-v2-format.md#priston-motion-list-composition) for
+duration, channel-boundary and failure rules.
+
+Dropped world items, character bodies, heads, equipment, stage props and effect
+models use the native evaluator and submission described below. The historical
+pattern sections retain the source format and evaluation reference; their
+runtime classes have been removed and are not the current ownership contract.
+
+### Game model ownership and dropped items
+
+`assets/models/PatternCache.cpp::LoadCharacterModel` is the game cache boundary.
+Its shared `CharacterModel` contains the immutable native Model, optional talk Model,
+texture base directory, decoded INX metadata, rest-pose bounds and game-unit
+dimensions. Cache identity uses the normalized absolute path; geometry identity
+also includes the external skeleton and import role. Full keys are compared,
+not just the historical additive filename checksum. Cache records are weak;
+items and actors hold shared ownership. A mutex serializes loading because the
+existing metadata parser retains process-local scratch.
+
+Game motion metadata remains shared mutable state, independently of native
+geometry and clip data. `CharacterModel::metadata` is mutable so the existing
+NPC `ActionPattern == 12` controller can persist its blocked-walk transition
+from WALK to STAND in the selected motion record. Actors using that same cached
+character metadata observe the changed state on subsequent selection, as in
+the original game cache. `smMotionInfo`, `smMotionInfo2` and `MotionInfo` borrow
+mutable records pinned by body/head ownership. The game thread owns these
+updates; the loading mutex does not authorize concurrent gameplay mutations.
+A local per-tick flag or actor-private metadata copy is not equivalent.
+
+Explicit game removal calls `RetireCharacterModel`: actor `Close` retires its
+head, body and equipment; item `Close` retires its model; equipment replacement
+retires the previous hand model. Client retirement holds at most 32 pending
+shared references and drains the entire batch on the thirty-third release.
+Repeated references count as separate releases. Server retirement preserves
+the last `CharacterModel` reference for subsequent spawns; an active actor,
+preload or previously retained entry already supplies ownership otherwise.
+These policies do not add models to startup preload lists. Direct body/head
+replacement and conversion-only temporary loads release their old references
+normally. Retirement holds shared character data, never actors or mutable poses.
+
+`ClosePatterns` releases preloads and calls `ClearModelCache`, which clears weak
+records, animation interning records and retirement pins. Changing the startup
+reimport policy clears those same cache records. Existing consumers remain
+valid through their independent shared ownership. Object destruction releases
+members directly; it does not submit new retirements during static teardown.
+
+Externally skinned SMDs retain a shared immutable SMB Model through
+`Asset::skeleton`. The SMB owns bone transforms, animation channels and INX
+source ranges; SMD publication contains only mesh-owned nodes and animation,
+plus a relative dependency and bone-name palette. The common loader supplies
+the same cached SMB to bodies, heads, NPCs, monsters and effects. A new mesh does
+not reread its live SMB. `Model::Data()` exposes the resolved node/clip view for
+existing evaluators and socket consumers; it does not duplicate shared channel
+arrays. Node metadata and clip pointer tables are assembled per model. See the
+[external binding layout](smd-smb-v2-format.md#external-smb-binding-metadata-version-6).
+
+The same cache also owns `smLib3d::AnimationTrackCache`. Each native
+`AnimationClip::tracks` element is a `shared_ptr<const NodeTrack>`, published
+after import/composition finishes. Loading distinct SMD files interns identical
+tracks by content, including node index, intervals, defaults, flags,
+interpolation modes and all channel values/tangents. A fingerprint selects
+candidates; a full field comparison is required before sharing. This supports
+older self-contained SMDs that embed identical tracks. Bound SMDs skip this
+fingerprinting because their immutable channels already come from the cached
+SMB. Geometry stays mesh-owned; poses retain independent clocks and matrices.
+
+The track cache holds only weak pointers, sweeps expired entries during loading
+and is cleared with the model cache when the reimport policy changes. The last
+model/pose owner releases channel storage; cache entries do not pin it. Importers
+and skeleton composition edit private `NodeTrack` values and publish immutable
+tracks. Editing an existing asset's track requires constructing a replacement,
+so copies and render variants cannot mutate another model's animation.
+
+`ModelPreload.cpp` retains frequently used models in `preloadedModels` until
+`ClearPreloadedModels()`. `LoadFolder_Ini(..., OftSave=true)` participates in that
+preload lifetime. Its conversion-only `OftSave=false` branch loads and publishes
+one model at a time and releases its temporary shared pointer immediately; it
+does not accumulate every decoded model in the directory. Existing consumers
+and the explicit preload set retain their independent shared ownership.
+
+When an INI lists motion sources and its target SMB is absent, `smModelDecode`
+loads those sources in declaration order, composes the selected Skeleton/Talk
+role and saves the native SMB before loading the body. An existing SMB of either
+generation is left to the native loader for validation and conversion; its mere
+presence does not imply validity. A corrupt existing binary fails loading.
+Neither a native signature nor an absent INX triggers recomposition of an
+existing SMB. INX stores source-local frames; only the loaded `CharacterModel`
+copy receives range offsets. An external skeleton owns repeated Bip nodes in
+the body ASE and supplies its animation and source range table.
+
+`LoadModel(path, directory, skeleton, role)` exposes the same native cache for
+consumers without INI/INX character metadata. Both entry points share the mutex,
+weak model records, dependency/role key and conversion policy; there is no second
+sky/effect file loader. The caller receives the resolved texture directory and
+owns any presentation-specific variant and mutable Pose.
+
+Runtime model loads set `preferCompiled=true`: an installed SMD/SMB wins over
+a same-stem ASE/GLB source, including external skeleton resolution. Ordinary
+loads do not revisit source/dependency digests for an existing native binary.
+The INI motion-list loader uses the same preference when composing an absent
+target SMB. Explicit reimport overrides this preference and requires sources.
+
+The loader uses `MigrationPolicy::Upgrade`, `keepSourceBackup=false` and
+`MissingTexturePolicy::PreserveReference`. The `_W_SERVER` compilation of
+`PatternCache.cpp` additionally sets `migrateTextures=false`: both character and
+terrain requests retain geometry, animation, ranges and game dimensions, but
+perform no texture searches, image conversion or PNG publication. The client
+retains image migration. This is a caller policy; the shared portable codec does
+not infer application roles or compile out model data. Conversion diagnostics are logged;
+missing geometry, invalid metadata, absent motion ranges and game integer
+overflow reject the load. Missing texture references survive for the existing
+texture cache to diagnose. INX paths retain their 64-byte contract; direct
+ASE/SMD/GLB loads do not narrow filesystem paths to an INX field. Game dimensions
+use the asset's authored bounds when present, preserving the original model's
+stored radii even when inverse-bind quantization changes its rendered extent.
+Width is max(abs(X), abs(Z)); height is max(abs(Y)), both converted with fONE=256
+and checked before narrowing to game integers. An asset without authored bounds
+(including GLB or older V2 metadata) falls back to skinned rest-pose vertices.
+`CharacterModel::bounds` always describes rest-pose geometry; it is separate from
+the gameplay dimensions. `portraitHalfWidthFixed` is computed in the same load-time
+skinning pass, using meshes with at least `max(32, maximumMeshFaceCount / 4)`
+triangles. It is the maximum absolute rest X/Z coordinate in Q8 units, rounded up,
+or `widthFixed` when that selection has zero extent. Portrait camera fitting reads
+this cached radius; it does not construct or skin a pose while drawing the UI.
+The [metadata layout](smd-smb-v2-format.md#directory-nine-32-byte-entries)
+documents the serialized authoring dimensions and importer units.
+
+### Actor animation, attachments and retirement
+
+`game/actors/ActorAnimation.cpp::smCHAR::SetModels` constructs body, optional head
+and optional speech poses before replacing the published models. Body/head
+metadata pointers refer into the pinned `CharacterModel` objects.
+`ModelLoadMode::Replacement` preserves the queued loader's two STAND selections;
+`Initial` preserves one STAND selection followed by motion index zero. The new
+head and speech display flags are installed after these selections, so a head
+with a separate skeleton cannot clear the speech bit during initialization.
+Motion selection retains the previously bound head fallback until that point.
+If that fallback head is removed, the selected record is reset to body motion
+zero rather than retaining a pointer into released metadata. With no valid body
+motion, the pointer remains null. The mode does not change animation stepping,
+candidate filters or the random choices made by `SetMotionFromCode`.
+`ChangeMotion` selects a metadata record; frame advancement and skill events
+remain in the existing actor controllers. Invalid motion indices leave the
+current record unchanged. The INX `MotionFrame` offset applies to body motion
+files only; `TalkMotionInfo::MotionFrame` denotes the talk category, not a
+one-based source-file index.
+
+`EvaluateModels` samples body/head at game ticks divided by 4800. Character
+instance scale (`wPlayClass[1]/256`, or one for zero) belongs to their root
+transform. Speech is a name-mapped **replacement of local transforms**;
+unmatched body/head nodes retain their base animation. Imported speech has
+ordinary `source` and replacement `talk` clips; see the
+[speech import contract](smd-smb-v2-format.md#speech-and-portrait-evaluation).
+`CharacterModel::talkClip` selects the replacement clip once at load time.
+`DrawTalkZoom` samples `Head` from the speech model's ordinary clip at the actor
+frame and `(0, ANGLE_180, 0)`, without character instance scale. Missing anchors
+fall back to `(0, PatHeight - 10*fONE, 0)` before the existing monster offsets.
+
+`GetNodeTransform(Index, ticks, rotation, world)` samples a separate `SocketPose`;
+it does not overwrite a submitted body pose or its speech overlay. Its cache key
+contains ticks, all position components and all rotation components. `SetModels`,
+`Init` and `Close` invalidate that pose. The overload taking an explicit `Pose&`
+evaluates an effect-owned model, preserving a node binding established earlier
+even if the character subsequently replaces its body model. Both return a
+Y-up, unscaled world matrix in native world units, including actor translation;
+callers must not add `pX/pY/pZ` again. Missing nodes return false without changing
+the output. Names are resolved against the appropriate pinned Model.
+
+`ActorRender.cpp` retains separate held/back policies. Held tools draw left then
+right, with hiding and javelin-flight suppression on the right. Stowed tools
+draw the action weapon first, followed by an off-hand shield; those held-only
+conditions do not suppress the back weapon. Shield skill variants follow their
+sequential precedence, including restoration of the original shield during a
+matching skill's initial event. Shield Strike/Soul Sucker use the skill socket
+for their immediate draw, while `HvLeftHand_Matrix` retains the normal hand
+socket for other effects. These cached hand matrices include world translation.
+Blink and Expansion scale the first mesh; Extreme Shield pulses the complete
+attachment. The original deferred pass order and color restoration points
+remain in the actor rendering owner.
+
+The equipment pass captures each hand/back matrix before drawing that tool.
+Until an ordinary tool has been submitted, this capture uses the displayed body
+pose, including the rotation window and speech overlay. Character vertex scaling
+is removed around the actor anchor because it never scaled the retained hand
+matrices. An ordinary tool uses the raw animation clock and makes that pose the
+source for subsequent captures. A deferred tool or a manually scaled blink mesh
+does not advance this sampling state. Historical effect queries continue to use
+the actor's independent `SocketPose` and do not modify the displayed body.
+
+Actors and tools own independent optional poses and shared immutable models.
+`Init`/`Close` release them explicitly; raw clearing/copying of `smCHAR` and
+`smCHARTOOL` is invalid. Typed portrait copies retain their own pose storage.
+The model loader preserves a valid primary body when an optional secondary model
+fails, logs that failure and clears the secondary filename. A primary load failure
+retains the previously published actor model and follows the existing client
+disconnect policy. Cache lookup entries are weak; preload and retirement pins
+are released by `ClosePatterns`, while render snapshots own their submitted
+resources separately.
+
+LOD names are matched by `assets/models/ModelIndex.cpp::MatchesGroupName` using
+the bounded INX slot rules: an exact 16-byte name takes precedence; only the last
+active name may extend into unused slots, and that extension must terminate
+within the group. Zero names select all meshes; an explicit group with no matching
+mesh submits nothing. The immutable cache resolves indices for all three groups.
+
+`scITEM` in `game/items/WorldItem.cpp` holds a shared CharacterModel and an
+independent optional Pose. `SetModel` constructs its pose before publishing a
+replacement. `Init` and `Close` release ownership explicitly; byte clearing a
+scITEM is invalid. The synchronous item loader reports its actual result and
+retains the previously published model if loading fails. Rendering preserves
+the six-world-unit height offset, weapon pitch, SOD scale and blink modulation.
+
+`RenderDevice::DrawModel` takes Model/Pose directly. The existing render bridge
+caches native topology and actor GPU resources by Model identity; the submitted
+pose must belong to that exact Model. `BuildModelTransform` converts fixed-point
+position and draw angles to a Y-up column-vector root. Rotation uses the existing
+`core/GameMath` Q8 matrices: source-axis `Ry(roll) * Rx(pitch) * Rz(yaw)`,
+including the right shift of each product before summation. Both axes are then
+swapped from source Z-up to Y-up and the result is transposed for column vectors.
+The resulting order corresponds to `Ry(-yaw) * Rx(-pitch) * Rz(-roll)`, but its
+coefficients retain the game's lookup-table quantization and multiply rounding;
+continuous trigonometry is not interchangeable for gameplay attachment positions.
+Uniform instance scale multiplies this rotation; fixed-point position is divided
+by `fONE` and remains unscaled. Angles are masked with `ANGLE_MASK` and the game
+must have called `initSinCos()` during startup. An all-zero angle uses identity.
+This boundary does not quantize the native animation hierarchy; conversion of a
+sampled attachment position back to fixed units can still differ by rounding from
+the former integer pose. It applies no character-facing correction to equipment
+or dropped items.
+Backdrop classification is explicit at the draw call, not inferred from default
+mesh flags. The normal scene constants, lights and overlays are captured by the
+shared actor submission path.
+
+GPU cache entries unused for more than 120 presented frames are retired after
+frame completion, or all at device shutdown. Captured mesh buffers and texture
+pins retain their independent frame lifetime. Updating the same model for another
+item uses the existing mesh copy-on-write behavior if a previous submission
+still owns its buffers.
+
+### Native model mesh submission
+
+`ActorFrameMesh::InitializeAsset` in `render/scene/AssetMesh.cpp` accepts a shared
+immutable Model, a texture base directory and optional mesh-index selection.
+It builds topology transactionally; invalid selections, unsupported material
+bindings, nonfinite float conversions and GPU index-capacity overflow throw
+`smLib3d::Error` without replacing the previous mesh. Source indices remain
+64-bit until validated and remapped into the renderer's 32-bit index buffers.
+Vertices share storage within each primitive; differing material UV transforms
+require separate vertices across primitives. UVs use
+`offset + rotation * (scale * sourceUV)` for each binding's selected UV set.
+Disabled/not-view primitives do not enter the rendered index buffer.
+
+`UpdateAssetPose` requires the exact Model instance used at initialization.
+It reuses deformation storage, calls Pose::Skin once per selected source mesh
+and recomputes batch bounds. CPU skinning includes every influence and node.
+`ActorResources::UpdateAsset` uses immutable GPU geometry when the selection
+fits four positive influences per vertex and 256 palette entries. Otherwise it
+uses this complete CPU deformation path; neither weights nor meshes are dropped.
+An upload failure returns false rather than silently changing execution paths.
+MeshBatch retains the Model and texture directory through captured frame
+lifetimes. The existing native mesh resources own upload, snapshots and GPU
+retirement; no second mesh or texture resource manager is involved.
+
+`Pose::Skin(mesh, positions, normals, tangents)` permits either optional output
+to be null. Tangents transform by the weighted linear transform, then undergo
+Gram-Schmidt orthogonalization against the normalized transformed normal.
+Handedness multiplies the authored tangent W by the sign of the weighted
+linear determinant. Normal transformation remains weighted inverse-transpose;
+translation never enters either direction. Rigid meshes follow the same rule.
+Missing tangent streams remain empty, allowing a derivative-based shader frame.
+
+### Native GPU deformation and frame ownership
+
+`ActorFrameMesh::BuildSkinningSource` reuses the selected topology, material UV
+transforms and colors. Its compact palette identifies `(node, skin)` pairs:
+rigid geometry uses the evaluated node world matrix; a skin influence uses
+world times inverse bind. Entry zero always represents the root transform,
+also used by PristonVector lighting. Consequently a selection can use at most
+255 additional rigid/skin bindings. Zero-weight influences consume no slots.
+The immutable topology revision changes after successful initialization; it
+does not depend on a reusable object address. Pose changes reuse the uploaded
+geometry, while a new selection or reinitialization rebuilds it.
+
+`BuildSkinningPalette` reads the Pose's cached skin and inverse skin matrices.
+Rigid entries invert their world matrix once per pose. A singular inverse uses
+identity, matching Pose::Skin. Each normal matrix stores three padded float4
+rows of the inverse transpose. Normalization occurs per influence before the
+weighted sum and again after blending, matching the CPU evaluator; taking the
+inverse transpose of the blended position matrix is not equivalent. Tangents
+use the blended linear transform, Gram-Schmidt and its determinant sign.
+Position is the weighted transformed position **plus Asset::origin once**;
+origin is not folded into each palette matrix because validated weight sums
+can differ from one by up to 1e-6. Lighting vectors retain their own magnitude
+and mode independently of shading normals and tangents.
+
+World frame capture pins geometry and textures and copies position palettes,
+normal matrices, origin and resolved lighting parameters. Shadow submissions
+copy position palettes and origin into the existing shadow frame arena; both
+directional and point passes call DrawShadowCasters with those captured values.
+Resource shutdown or reuse cannot change an earlier submission. Pose revisions
+invalidate shadow caches even when the actor anchor has not moved.
+
+SkinnedBounds builds one source AABB per positive joint influence and batch.
+At each pose it unions the transformed boxes, expands that interval over the
+batch's minimum/maximum weight sums, then adds model origin. Floating rounding
+margins cover sequential/FMA arithmetic and cancellation. Invalid bounds remain
+visible; they must not cause a false-negative cull. This is conservative and
+can be looser than exact CPU-deformed bounds.
+
+Each primitive records whether its mesh supplies a second UV stream.
 `MeshBatch::hasSecondaryUv` lets an equipment overlay choose UV0 when UV1 is
-absent, without duplicating meshes or changing other materials' UVs. The choice
-is draw-uniform in both vertex programs. See
+absent. Priston geometry retains unbound authored UV streams for these overlays;
+declared material bindings still apply their own UV set and transform.
+The choice is draw-uniform in both vertex programs. See
 [equipment material capture](materials-and-blend-modes.md#equipment-overlay-capture)
 for material/texture ownership and scrolling.
 
-Both active vertex records are 96 bytes, native floats/shorts, not SMD disk records:
+WorldVertex is 112 bytes and SkinnedVertex is 160 bytes. These native GPU
+records are independent of the 64-bit SMD disk layout:
 
 | Offset | WorldVertex | SkinnedVertex |
 |---:|---|---|
-| 0 | float3 world position | float3 bone-local position |
-| 12 | float3 world shading normal | float4 normal: xyz decoded direction/256, w endpoint-encoding flag |
-| 24 | four signed short legacy RGBA light values | last float of the normal above |
-| 28 | remaining light bytes | float bone palette index |
-| 32 | eight float2 UV pairs | eight float2 UV pairs |
+| 0 | float3 world position | float3 source position |
+| 12 | float3 world shading normal | float3 source shading normal |
+| 24 | four signed short RGBA light values (8 bytes) | float4 source tangent |
+| 32 | eight float2 UV pairs (64 bytes) | continuation of tangent |
+| 40 | continuation of UVs | four signed short RGBA light values (8 bytes) |
+| 48 | continuation of UVs | eight float2 UV pairs (64 bytes) |
+| 96 | float4 world tangent, W handedness | continuation of UVs |
+| 112 | end | float4 palette indices |
+| 128 | — | float4 influence weights |
+| 144 | — | float3 authored lighting vector |
+| 156 | — | float lighting mode: 0 color, 1 PristonEndpoint, 2 PristonVector |
 
 The WorldVertex normal attribute uses D3D NORMAL and GL location 10; position,
-light and eight UV pairs occupy GL 0, 1, 2..9. Skinned input remains GL position 0,
-normal 1, bone index 2, UVs 3..10. BuildActorVertexNormal subtracts source position
-only when HasNormalEndpoints is true, converts xyz by 1/256, and writes w=1;
-older direction-only normals are scaled without subtraction and use w=0.
-This representation also feeds the existing legacy per-bone lighting formula;
-changing its magnitude or encoding would alter base brightness.
-
-The skinned color vertex shader derives a normalized world shading direction
-from the endpoint normal using the palette's linear inverse-transpose. Cofactors
-avoid uploading another matrix palette; determinant sign handles mirrored Y/Z
-coordinates, and the transform supports nonuniform scale. It neither translates
-normals nor subtracts position a second time. Determinant magnitude <=1e-12,
-zero normals and old non-endpoint inputs fall back to geometric fragment normals.
-CPU-deformed meshes decode transformed endpoint normals where available, with
-face normals as fallback; no averaging across authored hard edges is invented.
+light and eight UV pairs occupy GL 0, 1, 2..9; tangent uses D3D TANGENT and GL 11.
+Skinned input uses GL position 0, normal 1, light 2, UVs 3..10, tangent 11,
+joints 12, weights 13, lighting vector 14 and lighting mode 15. HLSL uses
+POSITION, NORMAL0, COLOR0, TEXCOORD0..7, TANGENT, BLENDINDICES, BLENDWEIGHT,
+NORMAL1 and COLOR1 respectively. This fits GL 3.3's minimum 16 attributes.
+BonePalette occupies 16 KiB and ActorNormals occupies 12 KiB in separate uniform
+blocks, each within the minimum GL 3.3 block size. No legacy runtime object
+pointer, normal endpoint or axis-swapped matrix crosses this boundary.
+Absent/zero shading normals use the fragment program's geometric fallback.
 
 Illumination interpolates these shading normals across triangles, then normalizes
 and orients them to the camera-facing geometric hemisphere for two-sided content.
@@ -92,8 +435,8 @@ a brightness/shading difference alone is not proof that different LODs were used
 | `src/shared/smLib3d/smObj3d.cpp` | All `smOBJ3D` and `smPAT3D` method implementations: hierarchy linking, TM animation, skinned world-space transform, frustum cull, render submission. 3048 lines. |
 | `src/shared/smLib3d/smRead3d.h` | Declarations for `smASE_Read`, `smASE_ReadBone`, `smASE_MergeBone`, `smASE_TalkReadBone`, `smFindFile`. |
 | `src/shared/smLib3d/smRead3d.cpp` | ASE text parser (material list, geometry objects, physique assignments, TM keyframes). Binary cache writers/readers via `smPAT3D::SaveFile`/`LoadFile`. 3332 lines. |
-| `src/shared/smLib3d/smgeosub.cpp` | Geometric utility functions: `GetMoveLocation`, `MakeTraceMatrix`, angle/distance helpers. 822 lines. |
-| `src/shared/smLib3d/smGeosub.h` | Declarations for geometry utilities. |
+| `src/core/GameMath.cpp` | Geometric utility functions: `GetMoveLocation`, `MakeTraceMatrix`, angle/distance helpers, alongside the game matrix algorithms. |
+| `src/core/GameMath.h` | Declarations for geometry utilities. |
 | `src/shared/smLib3d/smmatrix.cpp` | Matrix and quaternion math: `smMatrixMult`, `smMatrixInvert`, `D3DMath_QuaternionSlerp`, `smFMatrixFromQuaternion`, conversion functions. 977 lines. |
 | `src/shared/smLib3d/smType.h` | Core data types: `smVERTEX`, `smFACE`, `smTEXLINK`, `smMATRIX`, `smFMATRIX`, `smTM_ROT`, `smTM_POS`, `smTM_SCALE`, `smRENDVERTEX`, `smRENDFACE`. 688 lines. |
 | `src/shared/smLib3d/smTexture.h` | `smMATERIAL_GROUP` class; `MATRIAL_MAX` (5000). |

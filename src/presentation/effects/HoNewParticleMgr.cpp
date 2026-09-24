@@ -168,7 +168,7 @@ int HoNewParticleResMgr::AddTexture(const char *mat)
     }
 
     std::string path = "effect\\particle\\" + name;
-    if (path.size() >= sizeof(smTEXTUREHANDLE::Name))
+    if (path.size() >= sizeof(Priston::Render::TextureReference::Name))
         return -1;
 
     const int material = CreateTextureMaterial(path.data(), nullptr, 0, 0, 0, SMMAT_BLEND_LAMP);

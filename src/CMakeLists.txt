@@ -6,6 +6,11 @@ add_subdirectory(platform)
 add_subdirectory(core)
 add_subdirectory(render)
 
+if(PRISTON_BUILD_TOOLS)
+    add_executable(PristonAssetConvert smLib3d/tools/Convert.cpp)
+    target_link_libraries(PristonAssetConvert PRIVATE PristonEngine)
+endif()
+
 add_library(PristonServerDatabase STATIC
     Server/database/Database.cpp
     Server/database/AccountRepository.cpp

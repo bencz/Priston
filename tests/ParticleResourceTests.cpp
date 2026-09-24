@@ -18,8 +18,8 @@ void Require(bool condition, const char* message)
 
 struct MaterialScope
 {
-    smMATERIAL_GROUP* previous = smMaterialGroup;
-    smMATERIAL_GROUP group{200};
+    Priston::Render::EffectMaterialGroup* previous = smMaterialGroup;
+    Priston::Render::EffectMaterialGroup group{200};
     MaterialScope() { smMaterialGroup = &group; }
     ~MaterialScope() { smMaterialGroup = previous; }
 };

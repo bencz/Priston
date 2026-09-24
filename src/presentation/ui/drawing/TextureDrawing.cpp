@@ -1,7 +1,20 @@
 #include "common.h"
 #include <climits>
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -64,7 +77,7 @@ int psSetDefaultRenderState()
 	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	smRender.AlphaTestDepth = 60;
+	Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
 	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
@@ -99,7 +112,7 @@ int psSetDefaultRenderState_PointFilter()
 	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	smRender.AlphaTestDepth = 60;
+	Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
@@ -108,7 +121,7 @@ int psSetDefaultRenderState_PointFilter()
 }
 
 //그림 출력
-int psDrawTexImage( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, float h ,
+int psDrawTexImage( Priston::Render::TextureReference *hTexHandle , float x, float y, float w, float h ,
 				   float fx, float fy, float fw, float fh, int Transp , int specular)
 {
 	
@@ -158,7 +171,7 @@ int psDrawTexImage( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, flo
 }
 
 //그림 출력
-int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, float h ,
+int psDrawTexImage_Point( Priston::Render::TextureReference *hTexHandle , float x, float y, float w, float h ,
 				   float fx, float fy, float fw, float fh, int Transp , int specular)
 {
 	
@@ -208,7 +221,7 @@ int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float 
 }
 
 //그림 출력
-int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular)
+int psDrawTexImage2( Priston::Render::TextureReference *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular)
 {
 	
 	Priston::Render::ScreenVertex tlVertex[4];

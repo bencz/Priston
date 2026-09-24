@@ -1,248 +1,293 @@
 #include "common.h"
+#include "core/GameUnits.h"
+#include "assets/models/PatternCache.h"
+#include "assets/models/ModelIndex.h"
+#include "core/diagnostics/Log.h"
+#include "platform/FileSystem.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <mutex>
+#include <unordered_map>
 
-#include "smLib3d/smd3d.h"
-#include "network/transport/smwsock.h"
-
-#include "game/actors/character.h"
-#include "Sound/Dxwav.h"
-#include "presentation/effects/particle.h"
-#include "app/config/fileread.h"
-#include "app/playmain.h"
-#include "presentation/ui/drawing/drawsub.h"
-#include "network/dispatch/netplay.h"
-#include "game/world/field.h"
-#include "app/HoLinkHeader.h"
-#include "app/sinLinkHeader.h"
-
-#include "presentation/audio/effectsnd.h"
-#include "game/world/playsub.h"
-#include "game/skills/SkillSub.h"
-#include "Language/language.h"
-
-#include "game/social/clan/tjclanDEF.h"
-#include "game/social/clan/tjclan.h"
-#include "game/social/clan/cE_CViewClanInfo.h"
-
-#include "game/combat/damage.h"
-#include "Server/svr_Damage.h"
-#include "Server/onserver.h"
-#include "presentation/ui/maps/FullZoomMap.h"		// pluto Try to not open the map when he died
-
-
-smPATTERN::smPATTERN(void)
+namespace Priston::Assets
 {
-	Init();
+namespace
+{
+std::string ModelCacheKey(const std::filesystem::path &path)
+{
+    auto key = std::filesystem::absolute(path).lexically_normal().generic_u8string();
+    for (auto &c : key)
+        if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    return key;
 }
 
-
-smPATTERN::~smPATTERN(void)
+struct CachedModel
 {
-	Close();
-}
-//######################################################################################
+    std::weak_ptr<const smLib3d::Model> model;
+    std::filesystem::path directory;
+};
 
-//초기화
-void smPATTERN::Init()
+struct ModelCache
 {
-	int cnt;
+    // Metadata decoding uses process-local INI scratch; serialize that boundary.
+    std::mutex mutex;
+    std::unordered_map<std::string, std::weak_ptr<const CharacterModel>> characters;
+    std::unordered_map<std::string, CachedModel> models;
+    smLib3d::AnimationTrackCache animationTracks;
+#ifdef _W_SERVER
+    std::unordered_map<const CharacterModel *, std::shared_ptr<const CharacterModel>> retiredCharacters;
+#else
+    // The game drains pending retirements after the thirty-third release.
+    std::array<std::shared_ptr<const CharacterModel>, 33> retiredCharacters;
+    std::size_t retirementCount = 0;
+#endif
+    bool forceReimport = false;
 
-	for(cnt=0;cnt<DPAT_MAX;cnt++) 
-		ZeroMemory( &DinaPat[cnt] , sizeof( smDPAT ) );
+    void Clear()
+    {
+        characters.clear();
+        models.clear();
+        animationTracks.Clear();
+#ifdef _W_SERVER
+        retiredCharacters.clear();
+#else
+        retiredCharacters.fill(nullptr);
+        retirementCount = 0;
+#endif
+    }
+};
 
-	BipPattern = 0;
-}
-
-//말기화
-int smPATTERN::Close()
+ModelCache &Cache()
 {
-	int cnt;
-
-	//smMODELINFO
-
-	for(cnt=0;cnt<DPAT_MAX;cnt++) {
-		if ( DinaPat[cnt].Pat ) {
-			delete DinaPat[cnt].Pat;
-			DinaPat[cnt].Pat = 0;
-			if ( DinaPat[cnt].lpModelInfo ) {
-				delete DinaPat[cnt].lpModelInfo;
-				DinaPat[cnt].lpModelInfo = 0;
-			}
-		}
-	}
-
-	return TRUE;
-}
-
-//이릉으로 패턴번호를 찾음
-int smPATTERN::FindFromName( char *szName )
-{
-	int cnt;
-
-	for( cnt=0;cnt<DPAT_MAX;cnt++) {
-		if ( DinaPat[cnt].Pat ) {
-			if ( lstrcmpi( szName , DinaPat[cnt].szPatName )==0 ) {
-				return cnt;
-			}
-		}
-	}
-
-	return -1;
+    static ModelCache cache;
+    return cache;
 }
 
-//이릉으로 패턴번호를 찾음
-int smPATTERN::FindFromCode( DWORD dwCode )
+std::shared_ptr<const smLib3d::Model> LoadCachedModel(ModelCache &cache,
+    const std::filesystem::path &path, const std::filesystem::path &skeleton,
+    smLib3d::ImportRole role, std::filesystem::path &directory,
+    const smLib3d::AseStageLighting &stageLighting = {})
 {
-	int cnt;
-
-	for( cnt=0;cnt<DPAT_MAX;cnt++) {
-		if ( DinaPat[cnt].Pat && dwCode==DinaPat[cnt].dwSpeedFindSum ) 
-			return cnt;
-	}
-
-	return -1;
+    auto key = ModelCacheKey(path) + "|" +
+        (skeleton.empty() ? std::string{} : ModelCacheKey(skeleton)) + "|" +
+        std::to_string(static_cast<unsigned>(role));
+    if (role == smLib3d::ImportRole::Stage)
+        for (const auto value : {stageLighting.direction[0], stageLighting.direction[1],
+            stageLighting.direction[2], stageLighting.brightness, stageLighting.contrast})
+            key += "|" + std::to_string(value);
+    auto found = cache.models.find(key);
+    if (found != cache.models.end())
+        if (auto model = found->second.model.lock())
+        {
+            directory = found->second.directory;
+            return model;
+        }
+    for (auto it = cache.models.begin(); it != cache.models.end();)
+        if (it->second.model.expired()) it = cache.models.erase(it); else ++it;
+    smLib3d::LoadOptions options;
+    options.role = role;
+    options.skeleton = skeleton;
+    options.stageLighting = stageLighting;
+    options.contentRoot = std::filesystem::current_path();
+    options.migration = smLib3d::MigrationPolicy::Upgrade;
+    options.keepSourceBackup = false;
+    options.preferCompiled = true;
+    options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
+#ifdef _W_SERVER
+    // Server model/terrain loading needs geometry and animation, not image
+    // conversion or repeated searches for textures absent from server content.
+    options.migrateTextures = false;
+#endif
+    options.forceReimport = cache.forceReimport;
+    if (role == smLib3d::ImportRole::Model)
+        options.loadSkeleton = [&](const std::filesystem::path &dependency) {
+            std::filesystem::path dependencyDirectory;
+            auto path = Platform::NormalizeAssetPath(dependency);
+            auto extension = path.extension().string();
+            for (auto &c : extension) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+            if (extension == ".ase" || extension == ".glb") path.replace_extension(".smb");
+            return LoadCachedModel(cache, path, {},
+                smLib3d::ImportRole::Skeleton, dependencyDirectory);
+        };
+    auto loaded = smLib3d::Load(path, options);
+    cache.animationTracks.Share(loaded.asset);
+    for (const auto &diagnostic : loaded.diagnostics)
+        Log::getInstance()->output(LOG_ERROR, "smLib3d: %s", diagnostic.c_str());
+    directory = std::filesystem::absolute(loaded.output.empty() ? path : loaded.output).parent_path();
+    auto model = std::make_shared<const smLib3d::Model>(std::move(loaded.asset));
+    cache.models[key] = {model, directory};
+    return model;
 }
 
-//새로운 패턴 위치를 얻음
-int smPATTERN::GetNew()
+int ModelGameInteger(double value)
 {
-	int cnt;
-
-	for( cnt=0;cnt<DPAT_MAX;cnt++) {
-		if ( DinaPat[cnt].Pat==0 ) 
-			return cnt;
-	}
-
-	return -1;
+    if (!std::isfinite(value) || value < 0 || value > std::numeric_limits<int>::max())
+        throw smLib3d::Error("Model exceeds game coordinate or animation range");
+    return static_cast<int>(std::ceil(value));
+}
 }
 
-//뼉따귀 모션 데이타를 불러와 등록
-smDPAT *smPATTERN::LoadBipPattern( char *szFileName ) 
+void SetModelReimport(bool enabled)
 {
-	int Num;
-	DWORD dwCode;
-
-
-	//Num = FindFromName( szFileName );
-	dwCode = GetSpeedSum(szFileName);
-	Num = FindFromCode(dwCode);
-
-	if ( Num<0 ) {
-		//AddChatBuff( szFileName );
-
-		Num = GetNew();
-		if ( Num>=0 ) {
-			DinaPat[Num].Pat =smASE_ReadBone( szFileName );		// 애니메이션 읽기
-			if ( DinaPat[Num].Pat ) {
-				DinaPat[Num].smDinaLink = 0;
-				lstrcpy( DinaPat[Num].szPatName , szFileName );
-				DinaPat[Num].dwSpeedFindSum = dwCode;
-				DinaPat[Num].UseCount =1;
-				return &DinaPat[Num];
-			}
-		}
-		else
-			return NULL;
-	}
-
-	DinaPat[Num].UseCount ++;
-
-	return &DinaPat[Num];
+    auto &cache = Cache();
+    std::lock_guard<std::mutex> lock(cache.mutex);
+    if (cache.forceReimport == enabled) return;
+    cache.forceReimport = enabled;
+    cache.Clear();
 }
 
-//껍데기 데이타를 불러와 등록
-smDPAT *smPATTERN::LoadCharactor( char *szFileName ) 
+void RetireCharacterModel(std::shared_ptr<const CharacterModel> model)
 {
-	int Num,sframe;
-	DWORD cnt;
-	smDPAT *dMotionPat;
-	smPAT3D	*AnimPat;
-	smMODELINFO	modelInfo;
-
-	//Num = FindFromName( szFileName );
-	DWORD dwCode = GetSpeedSum(szFileName);
-	Num = FindFromCode( dwCode );//GetSpeedSum(szFileName) );
-
-	if ( Num<0 )
-	{
-		if ( smModelDecode( szFileName , &modelInfo )==NULL ) 
-			return NULL;
-
-		//AddChatBuff( szFileName );
-
-		smASE_SetPhysique( 0 );
-
-		Num = GetNew();
-
-		if ( Num<0 ) 
-			return NULL;
-
-		if ( BipPattern && modelInfo.szMotionFile[0] )
-		{
-			dMotionPat = BipPattern->LoadBipPattern(modelInfo.szMotionFile);
-			if ( dMotionPat ) 
-			{
-				smASE_SetPhysique( dMotionPat->Pat );
-				DinaPat[ Num ].smDinaLink = dMotionPat;
-			}
-			else 
-				return NULL;
-		}
-		else
-			DinaPat[ Num ].smDinaLink = 0;
-
-		//######################################################################################
-		//작 성 자 : 오 영 석
-		if( BipPattern && modelInfo.szTalkMotionFile[0] )
-		{
-			smDPAT *lpTalkLink = BipPattern->LoadBipPattern( modelInfo.szTalkMotionFile );
-			if( lpTalkLink )
-				DinaPat[ Num ].lpTalkLink = lpTalkLink;
-			else
-				return NULL;
-		}
-		else
-			DinaPat[ Num ].lpTalkLink = NULL;
-		//######################################################################################
-
-		DinaPat[Num].Pat = smASE_Read( modelInfo.szModelFile );// , modelInfo.szModelName );
-		if ( !DinaPat[Num].Pat )
-		{
-			if ( smConfig.DebugMode ) 
-			{
-				//로딩 에러 메세지 출력
-				char	szErrorMsg[128];
-				wsprintf( szErrorMsg , "Loading Error , ( %s )" , modelInfo.szModelFile );
-				AddChatBuff( szErrorMsg );
-			}
-			return NULL;
-		}
-
-		if ( DinaPat[ Num ].smDinaLink )
-			AnimPat = DinaPat[ Num ].smDinaLink->Pat;
-		else
-			AnimPat = DinaPat[Num].Pat;
-
-		//에니메이션 프레임 보정
-		if ( AnimPat && AnimPat->TmFrameCnt>0 )
-		{
-			for(cnt=0;cnt<modelInfo.MotionCount;cnt++)
-			{
-				sframe = AnimPat->TmFrame[ modelInfo.MotionInfo[cnt].MotionFrame-1 ].StartFrame/160;
-				modelInfo.MotionInfo[cnt].StartFrame += sframe;
-				modelInfo.MotionInfo[cnt].EndFrame  += sframe;
-			}
-		}
-
-		DinaPat[Num].lpModelInfo = new smMODELINFO;
-		memcpy( DinaPat[Num].lpModelInfo , &modelInfo , sizeof(smMODELINFO) );
-		lstrcpy( DinaPat[Num].szPatName , szFileName );
-		DinaPat[Num].dwSpeedFindSum = dwCode;
-		DinaPat[Num].UseCount =1;
-		return &DinaPat[Num];
-	}
-
-	DinaPat[Num].UseCount ++;
-	return &DinaPat[Num];
+    if (!model) return;
+    auto &cache = Cache();
+    std::lock_guard<std::mutex> lock(cache.mutex);
+#ifdef _W_SERVER
+    // Keep the last game reference for subsequent spawns. Other actors,
+    // preloads or an earlier retirement already keep shared models available.
+    if (model.use_count() == 1)
+        cache.retiredCharacters.emplace(model.get(), std::move(model));
+#else
+    cache.retiredCharacters[cache.retirementCount++] = std::move(model);
+    if (cache.retirementCount == cache.retiredCharacters.size())
+    {
+        cache.retiredCharacters.fill(nullptr);
+        cache.retirementCount = 0;
+    }
+#endif
 }
 
+void ClearModelCache()
+{
+    auto &cache = Cache();
+    std::lock_guard<std::mutex> lock(cache.mutex);
+    cache.Clear();
+}
 
+std::shared_ptr<const smLib3d::Model> LoadModel(const std::filesystem::path &path,
+    std::filesystem::path &directory, const std::filesystem::path &skeleton, smLib3d::ImportRole role,
+    const smLib3d::AseStageLighting &stageLighting)
+{
+    if (path.empty()) throw smLib3d::Error("Empty model path");
+    auto &cache = Cache();
+    std::lock_guard<std::mutex> lock(cache.mutex);
+    return LoadCachedModel(cache, Platform::NormalizeAssetPath(path),
+        skeleton.empty() ? skeleton : Platform::NormalizeAssetPath(skeleton), role, directory, stageLighting);
+}
+
+std::shared_ptr<const CharacterModel> LoadCharacterModel(const char *name)
+{
+    if (!name || !name[0])
+        throw smLib3d::Error("Empty character model path");
+    auto &cache = Cache();
+    std::lock_guard<std::mutex> lock(cache.mutex);
+    const std::filesystem::path requested(Platform::NormalizeAssetPath(name));
+    const auto key = ModelCacheKey(requested);
+    const auto found = cache.characters.find(key);
+    if (found != cache.characters.end())
+        if (auto model = found->second.lock()) return model;
+    for (auto it = cache.characters.begin(); it != cache.characters.end();)
+        if (it->second.expired()) it = cache.characters.erase(it); else ++it;
+
+    auto result = std::make_shared<CharacterModel>();
+    result->name = name;
+    std::string extension = requested.extension().string();
+    for (auto &c : extension)
+        if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    std::filesystem::path modelPath = requested, skeleton;
+    if (extension == ".ini" || extension == ".inx" || extension == ".inf" || extension == ".in")
+    {
+        // The metadata ABI retains 64-byte game paths. GLB/SMD direct loads do
+        // not pass through this fixed-width boundary.
+        if (result->name.size() >= sizeof(result->metadata.szModelFile))
+            throw smLib3d::Error("Character metadata path exceeds the INX contract");
+        if (!smModelDecode(result->name.data(), &result->metadata))
+            throw smLib3d::Error("Cannot decode character metadata: " + result->name);
+        modelPath = Platform::NormalizeAssetPath(result->metadata.szModelFile);
+        if (result->metadata.szMotionFile[0])
+            skeleton = Platform::NormalizeAssetPath(result->metadata.szMotionFile);
+    }
+    else if (extension != ".ase" && extension != ".smd" && extension != ".glb")
+        throw smLib3d::Error("Unsupported character model extension: " + extension);
+    result->skeletonKey = skeleton.empty() ? std::string{} : ModelCacheKey(skeleton);
+    result->model = LoadCachedModel(cache, modelPath, skeleton, smLib3d::ImportRole::Model, result->directory);
+    if (result->metadata.szTalkMotionFile[0])
+    {
+        std::filesystem::path directory;
+        result->talk = LoadCachedModel(cache, Platform::NormalizeAssetPath(result->metadata.szTalkMotionFile),
+            {}, smLib3d::ImportRole::Talk, directory);
+        const auto &clips = result->talk->Data().animations;
+        if (clips.size() == 2 && clips[0].name == "source" && clips[1].name == "talk")
+            result->talkClip = 1;
+    }
+    if (result->metadata.MotionCount > MOTION_INFO_MAX || result->metadata.TalkMotionCount > TALK_MOTION_INFO_MAX)
+        throw smLib3d::Error("Character metadata exceeds motion table bounds" );
+    const auto &asset = result->model->Data();
+    // INX frame lists number source files from one. SMD ranges use seconds;
+    // game metadata uses 30 frames/s and the runtime clock uses 4800 ticks/s.
+    for (std::uint32_t motion = 0; motion < result->metadata.MotionCount; ++motion)
+    {
+        auto &info = result->metadata.MotionInfo[motion];
+        if (asset.sourceMotionRanges.empty() || info.MotionFrame <= 0) continue;
+        const auto index = static_cast<std::size_t>(info.MotionFrame - 1);
+        if (index >= asset.sourceMotionRanges.size())
+            throw smLib3d::Error("INX motion references an absent source timeline: " + result->name);
+        const auto start = ModelGameInteger(std::round(asset.sourceMotionRanges[index].x * 30.0));
+        if (start > std::numeric_limits<int>::max() / 160 ||
+            info.StartFrame > std::numeric_limits<int>::max() / 160u - start ||
+            info.EndFrame > std::numeric_limits<int>::max() / 160u - start)
+            throw smLib3d::Error("INX motion exceeds game animation tick range");
+        info.StartFrame += start;
+        info.EndFrame += start;
+    }
+    smLib3d::Pose pose(result->model);
+    std::vector<smLib3d::Vec3> positions;
+    std::size_t maximumFaces = 0;
+    for (const auto &mesh : asset.meshes)
+        maximumFaces = std::max(maximumFaces, mesh.indices.size() / 3);
+    const auto minimumFaces = std::max(std::size_t(32), maximumFaces / 4);
+    double portraitHalfWidth = 0;
+    for (smLib3d::Index mesh = 0; mesh < asset.meshes.size(); ++mesh)
+    {
+        pose.Skin(mesh, positions);
+        const bool portraitMesh = asset.meshes[mesh].indices.size() / 3 >= minimumFaces;
+        for (const auto &position : positions)
+        {
+            result->bounds.Include(position);
+            if (portraitMesh)
+                portraitHalfWidth = std::max({portraitHalfWidth, std::abs(position.x), std::abs(position.z)});
+        }
+    }
+    const auto &dimensions = asset.authoredBounds.empty ? result->bounds : asset.authoredBounds;
+    if (!dimensions.empty)
+    {
+        const auto &low = dimensions.minimum;
+        const auto &high = dimensions.maximum;
+        // Game collision uses radii measured from the authored origin, not
+        // the full AABB extent. Y is vertical in native assets.
+        const double width = std::max({std::abs(low.x), std::abs(high.x), std::abs(low.z), std::abs(high.z)});
+        result->heightFixed = ModelGameInteger(std::max(std::abs(low.y), std::abs(high.y)) * fONE);
+        result->widthFixed = ModelGameInteger(width * fONE);
+    }
+    result->portraitHalfWidthFixed = portraitHalfWidth > 0 ?
+        ModelGameInteger(portraitHalfWidth * fONE) : result->widthFixed;
+    if (!asset.animations.empty())
+        result->durationTicks = ModelGameInteger(asset.animations.front().duration * 4800.0);
+    const _MODELGROUP *groups[] = {&result->metadata.DefaultModel,
+        &result->metadata.HighModel, &result->metadata.LowModel};
+    for (std::size_t group = 0; group < result->lodMeshes.size(); ++group)
+    {
+        if (groups[group]->ModelNameCnt < 0 || groups[group]->ModelNameCnt > 4)
+            throw smLib3d::Error("INX mesh group exceeds its name table");
+        for (smLib3d::Index mesh = 0; mesh < asset.meshes.size(); ++mesh)
+        {
+            bool selected = groups[group]->ModelNameCnt == 0;
+            for (int name = 0; name < groups[group]->ModelNameCnt; ++name)
+                selected |= ModelIndex::MatchesGroupName(*groups[group], name, asset.meshes[mesh].name.c_str());
+            if (selected) result->lodMeshes[group].push_back(mesh);
+        }
+    }
+    cache.characters[key] = result;
+    return result;
+}
+}

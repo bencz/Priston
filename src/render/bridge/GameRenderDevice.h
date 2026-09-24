@@ -6,9 +6,17 @@ struct POINT3D;
 #include "render/profiling/RenderDiagnostics.h"
 #include "render/bridge/RenderTypes.h"
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/materials/MaterialDescriptor.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <filesystem>
+#include <vector>
+#include <optional>
+
+namespace smLib3d { class Model; class Pose; struct Matrix; }
+namespace Priston::World { class Stage; }
 
 #ifndef RGBA_MAKE
 #define RGBA_MAKE(r, g, b, a) \
@@ -27,11 +35,12 @@ struct UiImagePixels
     void* pixels = nullptr;
 };
 
-struct smTEXTUREHANDLE;
+namespace Priston::Render { struct TextureReference; }
 namespace Priston::Render
 {
 struct DirectionalShadowFrame;
 struct EnvironmentLightingFrame;
+class ActorFrameMesh;
 }
 
 class UiImage
@@ -135,7 +144,7 @@ public:
     void SetTextureAddressV(unsigned stage, Priston::Render::UiAddressMode mode);
     void SetTextureMinFilter(unsigned stage, Priston::Render::UiSamplingMode mode);
     void SetTextureMagFilter(unsigned stage, Priston::Render::UiSamplingMode mode);
-    HRESULT SetTexture(unsigned sampler, const smTEXTUREHANDLE* texture);
+    HRESULT SetTexture(unsigned sampler, const Priston::Render::TextureReference* texture);
     HRESULT SubmitVertices(Priston::Render::PrimitiveTopology topology,
         const Priston::Render::ScreenVertex* vertices, std::size_t vertexCount, std::size_t capacity);
     HRESULT SubmitVertices(Priston::Render::PrimitiveTopology topology,
@@ -173,7 +182,17 @@ public:
     int GetScreenWidth() const;
     int GetScreenHeight() const;
 
-    bool PreloadTexture(const smTEXTUREHANDLE* texture);
+    bool PreloadTexture(const Priston::Render::TextureReference* texture);
+    bool PreloadStage(Priston::World::Stage &stage);
+    bool DrawModel(const std::shared_ptr<const smLib3d::Model>& model, const smLib3d::Pose& pose,
+        const std::filesystem::path& directory, const POINT3D& anchor,
+        const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop = false,
+        const std::vector<std::uint64_t>* meshes = nullptr,
+        std::optional<Priston::Render::BlendMode> blend = {}, double presentationScale = 1);
+    // Submits procedural topology through the same ordered world/effect passes.
+    // CPU inputs may be released on return; captured GPU resources retain their frame lifetime.
+    bool DrawMesh(const Priston::Render::ActorFrameMesh& mesh, const smLib3d::Matrix& transform,
+        const POINT3D& anchor, const POINT3D& camera, const POINT3D& cameraAngle, bool backdrop = false);
     void ReloadTextures();
     std::size_t ResidentTextureBytes() const;
 

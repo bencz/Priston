@@ -1,5 +1,19 @@
 #include "core/CpuFeatures.h"
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
+#include <smLib3d/Library.h>
 
 #include <iostream>
 
@@ -14,14 +28,21 @@ int main(int argc, char** argv)
 
     Priston::InitializeCpuFeatures();
     initSinCos();
-    smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::SimulationMetadata);
 
     for(int index = 1; index < argc; ++index)
     {
-        smPAT3D pattern;
-        if(!pattern.LoadFile(argv[index], nullptr))
+        try
         {
-            std::cerr << "Could not load pattern: " << argv[index] << '\n';
+            smLib3d::LoadOptions options;
+            options.migration = smLib3d::MigrationPolicy::ReadOnly;
+            options.migrateTextures = false;
+            const auto asset = smLib3d::Load(argv[index], options).asset;
+            if (asset.meshes.empty() || asset.materials.empty())
+                throw smLib3d::Error("Pattern has no geometry or materials");
+        }
+        catch (const std::exception &error)
+        {
+            std::cerr << "Could not load pattern: " << argv[index] << ": " << error.what() << '\n';
             return 1;
         }
     }

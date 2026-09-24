@@ -155,12 +155,6 @@
     "next_step": "Separar ponte de cena, superfícies, texto e apresentação; depois migrar chamadores para contratos tipados e remover façade DX7/8.",
     "validation": "Revisões/pins de textura, Lock/Blt/GetDC, redraw/resize, ordenação e equivalência GL/D3D11."
   },
-  "src/smLib3d/smRend3d.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Clipping, construção de vértices e SetD3DRendState",
-    "next_step": "Separar construção geométrica de tradução de material/estado; converter material no carregamento, preservando operações de textura.",
-    "validation": "Fixed point, clipping, opacity pass, blend e fixtures de materiais."
-  },
   "src/core/CpuFeatures.cpp": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "Detecção CPUID/XGETBV e preferredSimdBackend",
@@ -172,18 +166,6 @@
     "scope": "Detecção CPUID/XGETBV e preferredSimdBackend",
     "next_step": "Distinguir capacidades de CPU e kernel escolhido. AVX2 detectado não tem backend selecionável nem kernel explícito no escopo.",
     "validation": "Dispatch scalar/SSE2/SSE4.1/AVX2 futuro; suporte OS e ISA isolada."
-  },
-  "src/smLib3d/smmatrix.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Kernels SSE/SSE2/SSE4.1 e guards PRISTON_CPU_X86_FAMILY",
-    "next_step": "Fazer a opção PRISTON_ENABLE_X86_SIMD controlar o dispatch antes de ampliar ISA; separar kernels da lógica de formato/objeto.",
-    "validation": "Overflow/shift/saturação, aliasing e arredondamento; equivalência scalar, distribuição de resultados e benchmark por kernel."
-  },
-  "src/smLib3d/smObj3d.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Kernels SSE/SSE2/SSE4.1 e guards PRISTON_CPU_X86_FAMILY",
-    "next_step": "Fazer a opção PRISTON_ENABLE_X86_SIMD controlar o dispatch antes de ampliar ISA; separar kernels da lógica de formato/objeto.",
-    "validation": "Overflow/shift/saturação, aliasing e arredondamento; equivalência scalar, distribuição de resultados e benchmark por kernel."
   },
   "src/render/scene/ClipVolume.cpp": {
     "extent": "targeted-analysis; not full semantic coverage",
@@ -370,5 +352,23 @@
     "scope": "Projeção direcional e continuidade solar após deslocar e parar o foco",
     "next_step": "Validar estandarte em GPU real; não atribuir toda mancha ao snapping. Estado por cascata acumula apenas deslocamento real do foco.",
     "validation": "Regressão antes/depois em ShadowProjectionTests, 43 CTest e sintaxe MinGW; ver shadow-solar-continuity.md."
+  },
+  "src/render/scene/ProjectedGeometry.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Fixed-point projection, clipping, color/UV emission and ordered procedural submission",
+    "next_step": "Preserve integer rounding, stable working-record addresses, layered UV interpolation and material pass ordering.",
+    "validation": "Use numerical and rendered contract fixtures; lexical counts do not establish runtime equivalence or performance."
+  },
+  "src/core/GameMath.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Game fixed-point matrix/quaternion kernels and dispatch",
+    "next_step": "Preserve per-product integer overflow, shift, aliasing and rounding across scalar and enabled SIMD kernels.",
+    "validation": "Use numerical and rendered contract fixtures; lexical counts do not establish runtime equivalence or performance."
+  },
+  "src/smLib3d/src/Pose.cpp": {
+    "extent": "targeted-analysis; not full semantic coverage",
+    "scope": "Immutable native model evaluation, hierarchy, skinning and independent poses",
+    "next_step": "Preserve motion windows, source reference policies, normal transforms and all authored influences.",
+    "validation": "Use numerical and rendered contract fixtures; lexical counts do not establish runtime equivalence or performance."
   }
 }

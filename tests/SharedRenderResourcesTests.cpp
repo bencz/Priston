@@ -44,10 +44,10 @@ void Require(bool ok, const char *message)
 
 void BatchUploads()
 {
-    smTEXTUREHANDLE first{}, second{};
+    Priston::Render::TextureReference first{}, second{};
     std::strcpy(first.Name, "first.bmp");
     std::strcpy(second.Name, "second.bmp");
-    smMATERIAL material{};
+    Priston::Render::EffectMaterial material{};
     material.TextureCounter = 1;
     material.smTexture[0] = &first;
     std::vector<MeshBatch> batches(6);
@@ -58,7 +58,7 @@ void BatchUploads()
     }
     BatchTextureResources<unsigned int> cache;
     int loads = 0;
-    auto load = [&](const smTEXTUREHANDLE *texture) {
+    auto load = [&](const Priston::Render::TextureReference *texture) {
         ++loads;
         return texture == &first ? 1u : 2u;
     };
@@ -401,6 +401,15 @@ void MaterialStages()
     Require(handles[0] == 10 && handles[1] == 0 && handles[2] == 0 &&
             constants.textureStages[0][0] == 0.25f && constants.textureStages[0][3] == 5,
             "Base stages crossed a missing stage or lost offsets/operation");
+    batch.geometry.asset = std::make_shared<const smLib3d::Model>(smLib3d::Asset{});
+    Require(ConfigureTextureStages(batch, &textures, &constants, handles) &&
+        handles[0] == 10 && handles[1] == 0 && handles[2] == 0,
+        "Native Priston material changed the missing-secondary-stage policy");
+    batch.texturePresent[0] = false;
+    Require(!ConfigureTextureStages(batch, &textures, &constants, handles),
+        "Native Priston placeholder base was treated as an untextured PBR material");
+    batch.texturePresent[0] = true;
+    batch.geometry.asset.reset();
     Require(ConfigureTextureStages(batch, &textures, &constants, handles, 2) &&
             handles[0] == 0 && handles[2] == 12 && constants.textureStages[0][0] == 0 &&
             constants.textureStages[2][1] == 0.75f && constants.textureStages[2][3] == 0,
@@ -435,21 +444,19 @@ void MaterialStages()
 
 void ActorUvBatches()
 {
-    smPAT3D pattern;
-    auto* object = new smOBJ3D(3, 3);
-    object->AddVertex(0, 0, 0);
-    object->AddVertex(fONE, 0, 0);
-    object->AddVertex(0, fONE, 0);
-    smTEXLINK primary{}, secondary{}, single{};
-    primary.NextTex = &secondary;
-    for(unsigned face = 0; face < 3; ++face)
+    smLib3d::Asset asset;
+    asset.meshes.resize(3);
+    for(unsigned face = 0; face < asset.meshes.size(); ++face)
     {
-        object->AddFace(0, 1, 2);
-        object->Face[face].v[3] = 0;
-        object->Face[face].lpTexLink = face == 1 ? &primary : &single;
+        auto &mesh = asset.meshes[face];
+        mesh.positions = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
+        mesh.indices = {0, 1, 2};
+        mesh.primitives = {{0, 3, smLib3d::NoIndex}};
+        mesh.uvSets.resize(face == 1 ? 2 : 1, {{0, 0}, {1, 0}, {0, 1}});
     }
-    pattern.AddObject(object);
-    const auto selection = SelectAllPatternObjects(pattern);
+    auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+    ActorFrameMesh deformed;
+    deformed.InitializeAsset(model, {});
     const auto verify = [](const std::vector<MeshBatch>& batches) {
         Require(batches.size() == 3, "Mixed secondary UVs were merged into one draw");
         for(unsigned i = 0; i < 3; ++i)
@@ -457,22 +464,13 @@ void ActorUvBatches()
                 batches[i].indexCount == 3, "Secondary UV batch lost geometry or face order");
     };
     std::vector<SkinnedVertex> vertices;
-    std::vector<unsigned> indices;
-    std::vector<MeshBatch> batches;
-    std::vector<smOBJ3D*> bones;
-    bool overflow = false;
-    Require(BuildSkinnedMeshSource(pattern, selection, &vertices, &indices, &batches, &bones, &overflow),
+    std::vector<SkinningNode> nodes;
+    Require(deformed.BuildSkinningSource(vertices, nodes),
         "Mixed UV skinned source failed");
-    verify(batches);
-    smIdentityMatrix(object->mWorld);
-    smIdentityMatrix(object->mLocal);
-    ActorFrameMesh deformed;
-    const POINT3D origin{}, light{0, fONE, 0};
-    Require(deformed.BuildFromFixedPattern(pattern, light), "Mixed UV fixed source failed");
     verify(deformed.Batches());
-    pattern.Frame = -1;
-    Require(deformed.BuildFromPattern(pattern, selection, origin, origin, light, nullptr),
-        "Mixed UV deformed source failed");
+    smLib3d::Pose pose(model);
+    const POINT3D light{0, fONE, 0};
+    deformed.UpdateAssetPose(pose, &light);
     verify(deformed.Batches());
 }
 

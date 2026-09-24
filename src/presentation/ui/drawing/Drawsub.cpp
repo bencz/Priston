@@ -1,5 +1,18 @@
 #include "common.h"
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "presentation/ui/drawing/drawsub.h"
 #include "app/sinLinkHeader.h"
 
@@ -212,7 +225,7 @@ int dsDrawTexImageFloat( int Mat, float x, float y, float w, float h, float surW
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 		
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 		
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
@@ -335,7 +348,7 @@ int dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , DWORD dw
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
@@ -432,7 +445,7 @@ int dsDrawTexImageFloatColor( int Mat, float x, float y, float w, float h, float
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 		
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 		
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);

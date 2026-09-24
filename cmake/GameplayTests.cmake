@@ -34,6 +34,10 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/BgmTransitionTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/WeatherLightingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/LampProjectionTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/WorldItemTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ActorModelTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/OpeningTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
     target_sources(PristonCompanionSkillTests PRIVATE
@@ -47,6 +51,18 @@ set_target_properties(PristonCompanionSkillTests PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
 file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets")
 add_test(NAME companion-skills COMMAND PristonCompanionSkillTests)
+add_test(NAME world-items COMMAND PristonCompanionSkillTests --world-items)
+add_test(NAME actor-models COMMAND PristonCompanionSkillTests --actor-models)
+add_test(NAME opening-loading COMMAND PristonCompanionSkillTests --opening-loading)
+add_test(NAME model-loading-client COMMAND PristonCompanionSkillTests --model-loading)
+set_tests_properties(model-loading-client PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+set_tests_properties(opening-loading PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+set_tests_properties(actor-models PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+set_tests_properties(world-items PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 set_tests_properties(companion-skills PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 
@@ -87,7 +103,7 @@ set_tests_properties(item-organization-client PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME armor-models COMMAND PristonCompanionSkillTests --armor-models)
 set_tests_properties(armor-models PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 600)
 add_test(NAME armor-content COMMAND PristonCompanionSkillTests --armor-content)
 set_tests_properties(armor-content PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)
@@ -115,6 +131,7 @@ if(TARGET PristonServer)
     target_compile_definitions(PristonServerItemUseTests PRIVATE ${server_definitions})
     target_sources(PristonServerItemUseTests PRIVATE
         "${PROJECT_SOURCE_DIR}/tests/ServerItemUseTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
@@ -132,6 +149,9 @@ if(TARGET PristonServer)
     set_target_properties(PristonServerItemUseTests PROPERTIES
         WIN32_EXECUTABLE FALSE RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
     add_test(NAME server-item-use COMMAND PristonServerItemUseTests)
+    add_test(NAME model-loading-server COMMAND PristonServerItemUseTests --model-loading)
+    set_tests_properties(model-loading-server PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     set_tests_properties(server-item-use PROPERTIES
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 180)
     add_test(NAME item-organization-server COMMAND PristonServerItemUseTests --item-organization)

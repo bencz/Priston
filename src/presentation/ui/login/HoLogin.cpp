@@ -1,4 +1,5 @@
-﻿#include "common.h"
+﻿#include "game/world/Stage.h"
+#include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "presentation/ui/text/HoTextFile.h"
@@ -519,7 +520,7 @@ int HoLogin::Init()
 	TarPosi.y = 16*fONE;
 	TarPosi.z = 0;
 	
-	smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
+	Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
 	MidX = WinSizeX	/2;
 	MidY = WinSizeY	/2;
 		
@@ -549,10 +550,10 @@ int HoLogin::Init()
 
 	SetFade();
 	smInitColorZClip(0, 0, 0);
-	smRender.Color_R = 0;
-	smRender.Color_G = 0;
-	smRender.Color_B = 0;
-	smRender.Color_A = 0;
+	Priston::Render::projectedGeometry.Color_R = 0;
+	Priston::Render::projectedGeometry.Color_G = 0;
+	Priston::Render::projectedGeometry.Color_B = 0;
+	Priston::Render::projectedGeometry.Color_A = 0;
 	
 	//크랜 마크 초기화
 	void InitSelectCha();
@@ -796,25 +797,15 @@ int HoLogin::Load()
 #endif
 
 	
-	Stage = new smSTAGE3D();
-
-	// 라이트 벡터
-	Stage->VectLight.x = smConfig.MapLightVector.x;
-	Stage->VectLight.y = smConfig.MapLightVector.y;
-	Stage->VectLight.z = smConfig.MapLightVector.z;
-
-	Stage->Bright		= smConfig.MapBright;
-	Stage->Contrast	= smConfig.MapContrast;
-
-	Stage = smSTAGE3D_ReadASE( "cSelect\\Login.ASE" , smStage );
-	if ( Stage )
-		Stage->Head = TRUE;
+    auto loadedStage = std::make_unique<Priston::World::Stage>();
+    if (!Priston::World::LoadStage(*loadedStage, "cSelect\\Login.ASE")) loadedStage.reset();
+    Stage = loadedStage.release();
 
 
 	ReadTextures();
 	if(Stage)
 	{
-		Stage->smMaterialGroup->CheckMatreialTextureSwap();
+		renderDevice.PreloadStage(*Stage);
 	}
 
 	OkButton.Init("StartImage\\Login\\CharSelect\\Bt_select.tga", 128, 32);
@@ -1062,9 +1053,6 @@ int	HoLogin::AddUserCharacter(char *chrFile1, char *chrFile2, int jobCode)
 			UserCharacterCount++;
 			ReadTextures();
 			
-			UserCharacter[index].lpDinaPattern->Pat->smMaterialGroup->CheckMatreialTextureSwap();
-			if ( UserCharacter[index].lpDinaPattern2 )
-				UserCharacter[index].lpDinaPattern2->Pat->smMaterialGroup->CheckMatreialTextureSwap();
 			break;
 		}
 	}
@@ -1095,8 +1083,6 @@ int HoLogin::AddJobCharacter(char *chrFile1, char *chrFile2, int index)
 
 		JobCharacterCount++;
 		ReadTextures();
-		JobCharacter[JobCharacterCount-1].lpDinaPattern->Pat->smMaterialGroup->CheckMatreialTextureSwap();
-		JobCharacter[JobCharacterCount-1].lpDinaPattern2->Pat->smMaterialGroup->CheckMatreialTextureSwap();
 
 		JobCharacter[JobCharacterCount].smCharInfo.Stamina[0] = 100;
 		JobCharacter[JobCharacterCount].smCharInfo.Stamina[1] = 100;
@@ -1120,8 +1106,6 @@ int HoLogin::AddJobCharacter(char *chrFile1, char *chrFile2, int index)
 			memset(JobCharacter[index].smCharInfo.szName, 0, sizeof(JobCharacter[JobCharacterCount].smCharInfo.szName));
 			
 			ReadTextures();
-			JobCharacter[index].lpDinaPattern->Pat->smMaterialGroup->CheckMatreialTextureSwap();
-			JobCharacter[index].lpDinaPattern2->Pat->smMaterialGroup->CheckMatreialTextureSwap();
 
 			JobCharacter[index].smCharInfo.Stamina[0] = 100;
 			JobCharacter[index].smCharInfo.Stamina[1] = 100;
@@ -1166,9 +1150,9 @@ int HoLogin::GetSelectCharacter( smCHAR *lpChar )
 		x = TarPosi.x + GeoResult_X;
 		y = TarPosi.y + GeoResult_Y;
 		z = TarPosi.z + GeoResult_Z;
-		smRender.SetCameraPosi( x,y,z, anx , any , 0  );
+		Priston::Render::projectedGeometry.SetCameraPosi( x,y,z, anx , any , 0  );
 		
-		sez = smRender.GetRect2D( lpChar->pX , lpChar->pY+(32*fONE) , lpChar->pZ ,
+		sez = Priston::Render::projectedGeometry.GetRect2D( lpChar->pX , lpChar->pY+(32*fONE) , lpChar->pZ ,
 					24*fONE , 32*fONE , &rect , &sPos );
 
 
@@ -1194,7 +1178,6 @@ int HoLogin::SetChangeJobFace(char *charFile1, char *chrFile2, int jobIndex)
 	AddJobCharacter( charFile1, chrFile2, jobIndex);
 	JobCharacter[jobIndex].SetPosi( PosX, 10, PosZ, 0, ANGLE_180, 0);
 	ReadTextures();
-	JobCharacter[jobIndex].lpDinaPattern2->Pat->smMaterialGroup->CheckMatreialTextureSwap();
 	return TRUE;
 }
 
@@ -1788,17 +1771,17 @@ int HoLogin::DrawJobCharacter(int x, int y, int z, int ax, int ay, int az)
 			&& ErrorSelect == ERROR_NONE
 			&& SelectCurrentState == SelectNextState)
 		{
-			smRender.Color_R = 0;
-			smRender.Color_G = 0;
-			smRender.Color_B = 0;
+			Priston::Render::projectedGeometry.Color_R = 0;
+			Priston::Render::projectedGeometry.Color_G = 0;
+			Priston::Render::projectedGeometry.Color_B = 0;
 			
 			
 			if(GetSelectCharacter(&JobCharacter[index]) == 1) //If the mouse is over the character.
 			{
 				MouseMoveCharacterNum = index;
-				smRender.Color_R = 50;
-				smRender.Color_G = 50;
-				smRender.Color_B = 50;
+				Priston::Render::projectedGeometry.Color_R = 50;
+				Priston::Render::projectedGeometry.Color_G = 50;
+				Priston::Render::projectedGeometry.Color_B = 50;
 				
 			}
 			else if(GetSelectCharacter(&JobCharacter[index]) == 2 ) //If you click your character with the mouse,
@@ -1814,9 +1797,9 @@ int HoLogin::DrawJobCharacter(int x, int y, int z, int ax, int ay, int az)
 			if(MouseDownCharacterNum == index )
 			{
 				JobBodySelectNum = index;
-				smRender.Color_R = 120;
-				smRender.Color_G = 120;
-				smRender.Color_B = 120;
+				Priston::Render::projectedGeometry.Color_R = 120;
+				Priston::Render::projectedGeometry.Color_G = 120;
+				Priston::Render::projectedGeometry.Color_B = 120;
 			
 				
 				//Job캐릭터를 선택했을 경우...
@@ -1846,9 +1829,9 @@ int HoLogin::DrawJobCharacter(int x, int y, int z, int ax, int ay, int az)
 			}
 		}
 		JobCharacter[index].Draw();
-		smRender.Color_R = 0;
-		smRender.Color_G = 0;
-		smRender.Color_B = 0;
+		Priston::Render::projectedGeometry.Color_R = 0;
+		Priston::Render::projectedGeometry.Color_G = 0;
+		Priston::Render::projectedGeometry.Color_B = 0;
 	}
 
 	return TRUE;
@@ -1866,9 +1849,9 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 		if( SelectCurrentState == CHARACTER_SELECT_STATE &&
 			ErrorSelect == ERROR_NONE)
 		{
-			smRender.Color_R = 0;
-			smRender.Color_G = 0;
-			smRender.Color_B = 0;
+			Priston::Render::projectedGeometry.Color_R = 0;
+			Priston::Render::projectedGeometry.Color_G = 0;
+			Priston::Render::projectedGeometry.Color_B = 0;
 			
 			if(SelectSubState == SUB_SELECT_NONE)
 			{
@@ -1876,9 +1859,9 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 					SelectNextState == CHARACTER_SELECT_STATE) //마우스가 캐릭터 위에 있을 경우.
 				{
 					MouseMoveCharacterNum = index;
-					smRender.Color_R = 50;
-					smRender.Color_G = 50;
-					smRender.Color_B = 50;
+					Priston::Render::projectedGeometry.Color_R = 50;
+					Priston::Render::projectedGeometry.Color_G = 50;
+					Priston::Render::projectedGeometry.Color_B = 50;
 				}
 				else if(GetSelectCharacter(&UserCharacter[index]) == 2 &&
 					SelectNextState == CHARACTER_SELECT_STATE) //마우스로 캐릭터를 누른 경우,
@@ -1900,9 +1883,9 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
  			
 			if(MouseDownCharacterNum == index) 
 			{
-				smRender.Color_R = 120;
-				smRender.Color_G = 120;
-				smRender.Color_B = 120;
+				Priston::Render::projectedGeometry.Color_R = 120;
+				Priston::Render::projectedGeometry.Color_G = 120;
+				Priston::Render::projectedGeometry.Color_B = 120;
 			}
 			
 		}
@@ -1918,9 +1901,9 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 		if(UserCharacter[index].DisplayFlag)
 			UserCharacter[index].Draw();
 		
-		smRender.Color_R = 0;
-		smRender.Color_G = 0;
-		smRender.Color_B = 0;
+		Priston::Render::projectedGeometry.Color_R = 0;
+		Priston::Render::projectedGeometry.Color_G = 0;
+		Priston::Render::projectedGeometry.Color_B = 0;
 	}
 	
 	if(SelectCurrentState == CHARACTER_SELECT_STATE)
@@ -2007,15 +1990,15 @@ int HoLogin::DrawLight()
 	//등불아래 광원..
 	static BOOL flag = TRUE;
 	static int tt = 0;
-	smRender.ClearLight();
+	Priston::Render::projectedGeometry.ClearLight();
 	
 	if(FadeCurrentState == FadeNextState && SelectCurrentState != COMPLETE_SELECT_STATE)
 	{
-		smRender.AddDynamicLight( -200*fONE+tt*fONE, 0, -300*fONE, 80, 30, 0, 255, 40000+tt*fONE);
-		smRender.AddDynamicLight( 200*fONE-tt*fONE, 0, -300*fONE, 80, 30, 0, 255, 40000+tt*fONE);
+		Priston::Render::projectedGeometry.AddDynamicLight( -200*fONE+tt*fONE, 0, -300*fONE, 80, 30, 0, 255, 40000+tt*fONE);
+		Priston::Render::projectedGeometry.AddDynamicLight( 200*fONE-tt*fONE, 0, -300*fONE, 80, 30, 0, 255, 40000+tt*fONE);
 		
 		if(SelectCurrentState == FACE_SELECT_STATE)
-			smRender.AddDynamicLight( 0, 0, -430*fONE, 110, 40, 0, 255, 10000+tt*fONE);
+			Priston::Render::projectedGeometry.AddDynamicLight( 0, 0, -430*fONE, 110, 40, 0, 255, 10000+tt*fONE);
 		
 		if(tt == 40)
 			flag = TRUE;
@@ -2787,7 +2770,7 @@ int HoLogin::Draw()
 	
 
 	renderDevice.ClearViewport(Priston::Render::ClearTarget::ColorAndDepth);
-	smRender.SetCameraPosi( x,y,z, anx , any , 0  );
+	Priston::Render::projectedGeometry.SetCameraPosi( x,y,z, anx , any , 0  );
 	
 	
 	//등불 아래 광원..
@@ -3002,11 +2985,11 @@ int HoLogin::Draw()
 			//임시로 캐릭터의 위치를 2d로 찾기 고쳐야 함...
 			RECT rect;
 			POINT	sPos;
-			smRender.SetCameraPosi( x,y,z, anx , any , 0  );
+			Priston::Render::projectedGeometry.SetCameraPosi( x,y,z, anx , any , 0  );
 			
 			for(int index = 0; index < JobCharacterCount; index++)
 			{
-				smRender.GetRect2D( JobCharacter[index].pX, JobCharacter[index].pY+(32*fONE), JobCharacter[index].pZ, 32*fONE, 32*fONE, &rect, &sPos );
+				Priston::Render::projectedGeometry.GetRect2D( JobCharacter[index].pX, JobCharacter[index].pY+(32*fONE), JobCharacter[index].pZ, 32*fONE, 32*fONE, &rect, &sPos );
 
 				//ktj : 종족추가에 따라 새로 넣음. (각캐릭터의 이름이 써진 2d 그림임)
     			switch(tribeNum)
@@ -3603,7 +3586,7 @@ int GetSelRectChar( smCHAR *lpChar)
 
 		//smRender.SetCameraPosi( x,y,z,ax,ay,az );
 
-		sez = smRender.GetRect2D( lpChar->pX , lpChar->pY+(32*fONE) , lpChar->pZ ,
+		sez = Priston::Render::projectedGeometry.GetRect2D( lpChar->pX , lpChar->pY+(32*fONE) , lpChar->pZ ,
 					24*fONE , 32*fONE , &rect , &sPos );
 
 
@@ -3635,7 +3618,7 @@ int GetSelRectJobChar( smCHAR *lpChar )
 	if ( lpChar )
 	{
 		//smRender.SetCameraPosi( x,y,z,ax,ay,az );
-		sez = smRender.GetRect2D( lpChar->pX , lpChar->pY+(32*fONE) , lpChar->pZ ,
+		sez = Priston::Render::projectedGeometry.GetRect2D( lpChar->pX , lpChar->pY+(32*fONE) , lpChar->pZ ,
 					24*fONE , 32*fONE , &rect , &sPos );
 		if ( sez>0 && sez<SelZ && 
 			rect.left<pCursorPos.x && rect.right>pCursorPos.x &&

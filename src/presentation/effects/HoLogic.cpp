@@ -1,4 +1,5 @@
 #include "app/HoLinkHeader.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 
@@ -316,22 +317,23 @@ int HoEffectPatDest::Draw(int x, int y, int z, int ax, int ay, int az)
 }
 
 
-int HoEffectPatDest::StartDest(POINT3D currentPos, POINT3D destPos, smPAT3D *pat, int skillType, int level)
+int HoEffectPatDest::StartDest(POINT3D currentPos, POINT3D destPos, std::shared_ptr<const HoEffectResMesh> mesh, int skillType, int level)
 {
-	if(pat == NULL || StartFlag)
+	if(mesh == NULL || StartFlag)
 		return FALSE;
 	
 	Angle.y = 0;
 	Angle.x = 0;
 	Level = level;
 	HoEffectPat::Init();
-	PatObj = pat;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	WorldX = (float)currentPos.x, WorldY = (float)currentPos.y, WorldZ = (float)currentPos.z;
 	LocalX = 0, LocalY = 0, LocalZ = 0;
 
 	StartFlag = TRUE;
 	CurrentFrame = 159;
-	PatObj->Frame = CurrentFrame;
 	BlendStep = 0;
 
 	DestX = destPos.x;
@@ -697,8 +699,8 @@ int HoEffectPatDest::DrawBlur(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE || BlurStartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
 	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
@@ -706,18 +708,18 @@ int HoEffectPatDest::DrawBlur(int x, int y, int z, int ax, int ay, int az)
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[BlurCurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
 	CreatePathFace();
-	smRender.InitStageMesh(Vertex, SumCount);
+	Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
 	for(int index = 0; index < FaceCount; index++)
-		smRender.AddStageFace(&Face[index]);
+		Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
 	
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
 	//renderDevice.SetDepthWriteEnabled(FALSE);
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.RenderD3D();
 	//renderDevice.SetDepthWriteEnabled(TRUE);
 
 	SumCount++;
@@ -727,22 +729,23 @@ int HoEffectPatDest::DrawBlur(int x, int y, int z, int ax, int ay, int az)
 
 int HoEffectPatDest::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, 
 							  int destX, int destY, int destZ,
-							  smPAT3D *pat, char *addEffectName)
+							  std::shared_ptr<const HoEffectResMesh> mesh, char *addEffectName)
 {
-	if(pat == NULL || StartFlag)
+	if(mesh == NULL || StartFlag)
 		return FALSE;
 	
 	Angle.y = ((ANGLE_270-angleY)&ANGCLIP);
 	Angle.x = ANGLE_270;
 	
 	HoEffectPat::Init();
-	PatObj = pat;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	WorldX = (float)x, WorldY = (float)y, WorldZ = (float)z;
 	LocalX = 0, LocalY = 0, LocalZ = 0;
 
 	StartFlag = TRUE;
 	CurrentFrame = 159;
-	PatObj->Frame = CurrentFrame;
 	BlendStep = 0;
 	
 	DestX = destX;
@@ -1185,8 +1188,8 @@ int HoEffectShield::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
 	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
@@ -1194,7 +1197,7 @@ int HoEffectShield::Draw(int x, int y, int z, int ax, int ay, int az)
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
 	/*
 	Face2d.x = int(WorldX+LocalX);
@@ -1211,18 +1214,18 @@ int HoEffectShield::Draw(int x, int y, int z, int ax, int ay, int az)
 	//{
 	
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	CreatePathFace();
-	smRender.InitStageMesh(Vertex, SumCount);
+	Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
 	
 	for(int index = 0; index < FaceCount; index++)
-		smRender.AddStageFace(&Face[index]);
+		Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
 	
 
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.RenderD3D();
 	SumCount++;
 	renderDevice.SetDepthWriteEnabled(TRUE);
 	BackBillBoard.Draw(x, y, z, ax, ay, az);
@@ -1376,9 +1379,9 @@ int HoEffectShield::Main()
 	return TRUE;
 }
 
-void HoEffectShield::SetUnderPat(smPAT3D *pat, int aniEnd)
+void HoEffectShield::SetUnderPat(std::shared_ptr<const HoEffectResMesh> mesh, int aniEnd)
 {
-	UnderPat.StartAni( (int)WorldX, (int)WorldY, (int)WorldZ, 0, 0, 0, pat, ANI_LOOP);
+	UnderPat.StartAni( (int)WorldX, (int)WorldY, (int)WorldZ, 0, 0, 0, mesh, ANI_LOOP);
 	UnderPat.AnimationEnd = aniEnd;
 }
 
@@ -2249,8 +2252,8 @@ int HoEffectHitLine::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
 	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
@@ -2258,18 +2261,18 @@ int HoEffectHitLine::Draw(int x, int y, int z, int ax, int ay, int az)
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
 	CreatePathFace();
-	smRender.InitStageMesh(Vertex, SumCount);
+	Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
 	for(int index = 0; index < FaceCount; index++)
-		smRender.AddStageFace(&Face[index]);
+		Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
 	
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
 	renderDevice.SetDepthWriteEnabled(FALSE);
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.RenderD3D();
 	renderDevice.SetDepthWriteEnabled(TRUE);
 
 	SumCount++;
@@ -2740,8 +2743,8 @@ int HoEffectStun::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
 	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
@@ -2749,18 +2752,18 @@ int HoEffectStun::Draw(int x, int y, int z, int ax, int ay, int az)
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
 	CreatePathFace();
-	smRender.InitStageMesh(Vertex, SumCount);
+	Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
 	for(int index = 0; index < FaceCount; index++)
-		smRender.AddStageFace(&Face[index]);
+		Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
 	
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
 	renderDevice.SetDepthWriteEnabled(FALSE);
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.RenderD3D();
 	renderDevice.SetDepthWriteEnabled(TRUE);
 
 	SumCount++;

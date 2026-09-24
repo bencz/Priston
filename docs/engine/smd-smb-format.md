@@ -2,13 +2,25 @@
 
 ## Purpose
 
+This document describes the original 0.62/0.72/0.73 formats and their decoding
+boundaries. The portable codec uses a separate
+[version-2 format](smd-smb-v2-format.md), with 64-bit indices and explicit chunks.
+The extensions are shared; select the decoder by signature, not extension or
+runtime pointer width. Game models, skeletons, materials and terrain use the
+portable loader. The old model, terrain and material readers/writers have been
+removed. Their class layouts and writer quirks below are historical format
+evidence. Native decoding uses `src/smLib3d/src/ImportVersion1.cpp`; it produces
+owned `Asset` values without registering textures in a process-global pool.
+
 The `.smd` and `.smb` files are the **primary binary asset format** for the Priston Tale smLib3d
 engine, storing all 3D geometry, materials, UV coordinates, animation keyframes, and level
 geometry. Their disk ABI derives from the original 32-bit layouts, but the current
-64-bit runtime reads and writes explicit `*_FILE32` records under `#pragma pack(4)`.
+64-bit runtime decodes explicit little-endian fields at frozen byte offsets.
+The `*_FILE32` records in `tests/LegacyModelFixtures.h`, under `#pragma pack(4)`, remain layout references and fixture
+definitions, not the native runtime representation or a production writer.
 Four-byte pointer slots are discarded, interpreted as presence flags, or relocated;
 they are never valid host addresses. Fields are little-endian on the supported
-platforms; the reader does not perform a general host-endian conversion.
+platforms; the portable reader reconstructs integers explicitly from bytes.
 A 24-byte `szHeader` at byte 0 distinguishes the families:
 
 | Magic (bytes 0-23) | File type | Used for |
@@ -20,7 +32,7 @@ The `.smb` extension is **not** a separate format; it is a Model-format file who
 Bip skeleton nodes (names start with `Bip`). It is loaded alongside a skinned `.smd` to provide
 bone transforms for single-bone-per-vertex physique deformation.
 
-`LegacyFormat::IsModel` accepts the first 23 bytes of the model text signature
+The production reader and the fixture helper `LegacyFormat::IsModel` accept the first 23 bytes of the model text signature
 or this exact alternative 24-byte signature:
 
 ```text
@@ -38,16 +50,16 @@ alone cannot distinguish a model from a stage.
 
 | Path | Role |
 |---|---|
-| `src/smLib3d/smFileFormat.h` | Active FILE32 declarations, accepted signatures, packing, size and offset assertions. |
-| `src/smLib3d/LegacyBinaryReader.h` | Bounded file reads, seeks, allocation checks and RAII file handle. |
-| `src/smLib3d/LegacyLoadContext.h` | Shared load synchronization for global importer context. |
+| `tests/LegacyModelFixtures.h` | FILE32 fixture declarations, accepted signatures, packing, size and offset assertions. Not a runtime model header. |
+| `src/smLib3d/src/ImportSupport.h` | Bounded byte views, little-endian scalar decoding and import allocation budgets. |
+| `src/assets/models/PatternCache.cpp` | Immutable model cache and per-request loading; the former global importer context is removed. |
 | `tests/LegacyAssetCompatibilityTests.cpp`, `tests/LegacyPatternTests.cpp` | Synthetic signatures/layouts and real material compatibility fixtures; registration depends on CMake conditions. |
-| `src/smLib3d/smType.h` | Runtime types: `smVERTEX`, `smFACE`, `smTEXLINK`, `smMATRIX`, `smFMATRIX`, `smTM_ROT/POS/SCALE`, `smMATERIAL`, etc. |
-| `src/smLib3d/smObj3d.h` | `smOBJ3D` (per-mesh node) and `smPAT3D` (container) class declarations. |
+| `src/core/GameUnits.h`, `src/render/scene/ProjectedGeometry.h`, `src/render/materials/EffectMaterials.h` | Current game/procedural runtime types; not the FILE32 serialization boundary. |
+| `src/smLib3d/smObj3d.h` (removed) | Historical `smOBJ3D` (per-mesh node) and `smPAT3D` (container) class declarations. |
 | `src/smLib3d/smObj3d.cpp` | `smOBJ3D::SaveFile` / `LoadFile`, `smPAT3D::SaveFile` / `LoadFile`, `smOBJ3D::WorldForm` (skinning), `smPAT3D::LinkObject` (hierarchy). |
-| `src/smLib3d/smStage3d.h` | `smSTAGE3D` class declaration (map/field). |
-| `src/smLib3d/smStage3d.cpp` | `smSTAGE3D::SaveFile` / `LoadFile`; magic `"SMD Stage data Ver 0.72"`. |
-| `src/smLib3d/smTexture.h` | `smMATERIAL`, `smMATERIAL_GROUP`, `smTEXTUREHANDLE` declarations. |
+| `src/smLib3d/src/ImportVersion1.cpp` | Active explicit byte decoder for FILE32 models and stages; no old runtime class dependency. |
+| `src/game/world/Stage.h`, `Stage.cpp` | Native stage ownership and game collision projection, separate from the serialized layout. |
+| `src/smLib3d/smTexture.h` (removed) | Historical `smMATERIAL`, `smMATERIAL_GROUP`, `smTEXTUREHANDLE` declarations. |
 | `src/smLib3d/smTexture.cpp` | `smMATERIAL_GROUP::GetSaveSize`, `SaveFile`, `LoadFile` — full string-table I/O. |
 | `src/smLib3d/smRead3d.cpp` | ASE loader (`smASE_Read`, `smASE_ReadBone`, `smSTAGE3D_ReadASE`); material script parsing. |
 | `src/smLib3d/smmatrix.cpp` | `D3DMath_QuaternionSlerp`, `smFMatrixFromQuaternion`, matrix utilities. |
@@ -213,16 +225,21 @@ For each material where `InUse != 0`, immediately following the `smMATERIAL` str
 Each string is a null-terminated path (typically just a filename). On load, the bitmap name is
 passed to `smTexture.Add()` to create/lookup a `smTEXTUREHANDLE`.
 
-`GetSaveSize()` counts the `sizeof(int)` prefix plus every `lstrlen(Name)+1` and
+The removed writer's `GetSaveSize()` counted the `sizeof(int)` prefix plus every `lstrlen(Name)+1` and
 `lstrlen(NameA)+1` for each texture and anim-texture slot.
-`SaveFile()` writes the total byte count as `int` then writes all strings sequentially.
-`LoadFile()` bounds the signed length to 0..4096, reads a vector, and parses
+`SaveFile()` wrote the total byte count as `int` then all strings sequentially.
+Its `LoadFile()` bounded the signed length to 0..4096, read a vector, and parsed
 exactly TextureCounter + AnimTexCounter name pairs. Each ordinary name must have
 a NUL terminator and fewer than TEXFILENAME_SIZE bytes. Ordinary parsing requires
 full consumption of the blob, not just a prefix.
 
-**Source**: `src/smLib3d/smTexture.cpp` (`smMATERIAL_GROUP::GetSaveSize`, `SaveFile`,
-`LoadFile`).
+The production reader is now `ImportVersion1.cpp::ReadMaterials`. Its unsigned
+length is bounded to 1 MiB before slicing the input; a negative legacy length
+therefore fails the bound. Each decoded name remains limited to 63 bytes, and
+the complete pair grammar below must consume the blob. Material count must
+match the enclosing header and fit the configured import budget. Texture and
+animation counts are limited to 8 and 32 respectively. No version-1 material
+writer remains; publication uses the explicit version-2 material/texture chunks.
 
 ---
 
@@ -240,7 +257,7 @@ Names are byte strings, not UTF-16, and the signed length counts every terminato
 Unused materials have no length prefix or names at all. A zero length can only
 satisfy ordinary parsing when no pairs are required.
 
-ParseMaterialNames has a deliberately narrow recovery path for **one pair only**:
+`ReadTextureNames` has a deliberately narrow recovery path for **one pair only**:
 
 1. The diffuse name must be nonempty and terminated.
 2. Zero padding after it is skipped.
@@ -252,13 +269,21 @@ ParseMaterialNames has a deliberately narrow recovery path for **one pair only**
 5. Multiple-pair blobs do not receive this recovery, because padding could be
    confused with an empty alpha name or the next diffuse entry.
 
-The material group reader constructs a temporary group. It rejects counts above
-MATRIAL_MAX (5000), ordinary texture counts above 8, animation counts above 32,
-invalid blob lengths and invalid names. Texture registration can also fail.
-Only after a complete successful read does it close and replace the destination
-group. LastSearchMaterial and szLastSearchName are reset, not trusted as cache
-state from the file. Texture registration during parsing has its own ownership
-and cleanup effects; this is not a general transaction on every global cache.
+The native reader appends owned materials and texture references to the local
+`Asset` being imported. It rejects malformed names with `smLib3d::Error`; an
+unsuccessful import returns no partially populated asset and publishes no binary.
+An opacity string beginning with byte 1 denotes an absent opacity reference.
+After decoding, `AddTexture` normalizes path separators, deduplicates by the
+base/opacity pair and color space, and preserves alpha-coverage metadata. The
+FILE32 search cache, pointers and allocation fields are not runtime state.
+GPU residency belongs to the renderer; client and server decoding no longer
+select different behavior through `smSetMaterialTextureLoadMode`.
+
+Historically the removed group loader used a temporary group, a 5000-material
+limit and 4096-byte name-blob limit. Successful parsing closed/replaced its
+destination and reset the search cache. Its texture registration affected the
+global pool and was not a transaction over every cache. Those limits and side
+effects describe that removed loader, not the portable decoder.
 
 ### Object Blob Layout (per `smOBJ3D`)
 
@@ -529,7 +554,7 @@ Magic string: `static char *szSMDFileHeader = "SMD Stage data Ver 0.72"` at
 | 262176 | `TexLink` | `uint32_t` (ptr) | **Original base of `smTEXLINK[]`** — essential for pointer fixup of `lpTexLink` in faces. |
 | 262180 | `smLight` | `uint32_t` (ptr) | Original base of `smLIGHT3D[]`. |
 | 262184 | `smMaterialGroup` | `uint32_t` (ptr) | Ignored on load. |
-| 262188 | `StageObject` | `uint32_t` (ptr) | Ignored on load; `LoadFile` allocates `new smSTAGE_OBJECT` at runtime. |
+| 262188 | `StageObject` | `uint32_t` (ptr) | Ignored on load; the historical `LoadFile` allocated `new smSTAGE_OBJECT`. Native import does not construct game props. |
 | 262192 | `smMaterial` | `uint32_t` (ptr) | Ignored on load; set to `smMaterialGroup->smMaterial` after load. |
 | 262196 | `nVertex` | `int32_t` | Vertex count — **determines array sizes read from file**. |
 | 262200 | `nFace` | `int32_t` | Face count. |
@@ -928,7 +953,18 @@ selected OpenGL/D3D11 backend, not by serialized DirectDraw resources.
 
 ## Reader validation, failure effects, and writer limitations
 
-### Bounded file access
+### Historical bounded file access
+
+The following helper and group/object/stage sequences describe the removed
+readers. The current reader is `ImportVersion1.cpp`, using `detail::Bytes`
+and `ImportBudget` from `ImportSupport.h`: each slice checks offset and remaining
+size before access, scalars decode little-endian bytes explicitly, and the
+shared budget checks element counts and accumulated allocation claims.
+`FileIO.cpp` bounds input file size according to `Limits` before reading.
+Native readers construct a local asset, validate it and return it by value;
+failure throws `smLib3d::Error`. They do not mutate existing runtime models.
+Current publication and its independent failure/backup semantics are specified
+in [the V2 loading reference](smd-smb-v2-format.md).
 
 LegacyBinaryReader records the complete file length and restores the original
 file position when constructed. It rejects invalid handles and files above
@@ -997,7 +1033,35 @@ The checks do not establish that float values are finite, key ticks are strictly
 ordered, parent relationships are acyclic, or TexLink chains are acyclic.
 Do not document those as guarantees without adding corresponding validation.
 
-### Stage reader sequence
+### Native stage reader and writer
+
+`ImportVersion1.cpp::ReadStage` consumes the 556-byte file header and the
+262260-byte stage record, then materials and the vertex, face, texture-link and
+light streams sequentially. It ignores the historically incorrect
+`MatFilePoint`. Counts at record offsets 262196/262200/262204/262208 select
+28/28/32/28-byte records respectively. Bounded byte slices reject truncation;
+import allocation budgets and final `Validate` apply independently of the
+historical 8-million-count guard. Texture links use the recorded 32-bit base
+and disk stride, with bounds and chain validation. No serialized pointer is
+dereferenced and no old runtime stage is instantiated.
+
+The decoder expands corners into native indexed geometry, preserves signed
+vertex colors, and stores inward Q15 face planes separately from normalized
+outward shading normals. The stage rectangle comes from offsets
+262244/262248/262252/262256; its Y bounds include all source vertices, even
+unreferenced ones. Material references must be in range when a material table
+exists; an absent table produces `NoIndex` material bindings. Serialized area
+markers/tail lists are not the runtime grid and are not required or validated
+after the consumed light stream. The game reconstructs its grid from geometry.
+
+Decoding returns an owned `Asset` or throws `smLib3d::Error`; publication into a
+game `Stage` occurs only after collision construction succeeds. A failed reset
+preserves the previous stage. The writer is the version-2 encoder and atomic
+file publication API; there is no active writer for old stage 0.72/0.73 files.
+See [version-2 format](smd-smb-v2-format.md) for its separate field order,
+versions, bounds, ownership and publication failure semantics.
+
+### Historical stage reader sequence
 
 The stage reader takes the same recursive load lock and closes previous stage
 state before attempting the read. It checks the stage signature and header
@@ -1008,7 +1072,7 @@ Materials precede geometry. Vertex render pointers are cleared; face corners are
 checked against nVertex. Every stage face requires a material group and a
 material index below its count (unlike the conditional model-material check).
 Texture links are relocated using the frozen disk stride, lights are read, and
-a new smSTAGE_OBJECT is allocated. SetupPolyAreas constructs runtime spatial
+a new smSTAGE_OBJECT was allocated. SetupPolyAreas constructed runtime spatial
 indices, then CalcSumCount increments.
 
 Failure calls Close and returns FALSE; success returns TRUE. Old stage state is
@@ -1111,11 +1175,11 @@ reported as tested protections.
 - For the rendering pipeline that **consumes** SMD data: `src/smLib3d/smRend3d.cpp`,
   `src/smLib3d/smStage3d.cpp::DrawStage`.
 - For fixed disk records and supported signatures: `src/smLib3d/smFileFormat.h`.
-- For bounded reads and allocation budgets: `src/smLib3d/LegacyBinaryReader.h`.
+- For bounded reads and allocation budgets: `src/smLib3d/src/ImportSupport.h`, `src/smLib3d/src/FileIO.cpp`.
 - Removed smtoase/smrender trees are not the current build or format authority.
 - For game-level usage of models (character loading, motion system): `src/game/actors/character.cpp` and
-  `src/smLib3d/smRead3d.h` (`smMODELINFO`, `smMOTIONINFO`).
-- For material script flags and stage object props: `src/smLib3d/smRead3d.h`,
-  `src/smLib3d/smStgObj.h`.
+  `src/assets/models/ModelMetadata.h` (`smMODELINFO`, `smMOTIONINFO`).
+- For material script decoding and stage object props: `src/smLib3d/src/ImportAse.cpp`,
+  `src/game/world/StageObjects.h`.
 - For matrix math utilities (SLERP, quaternion-to-matrix, fixed/float conversions):
-  `src/smLib3d/smmatrix.cpp`, `src/smLib3d/smmatrix.h`.
+  `src/core/GameMath.cpp`, `src/core/GameMath.h`.

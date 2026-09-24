@@ -18,7 +18,7 @@ extern int				g_FzmMouseButton[3];
 extern void CreateBeforeFullZoomMap(void);
 
 extern void DrawFzmImage( int dest_x, int dest_y, UiImageHandle image, int x, int y, int width, int height, bool useColorKey );
-extern void DrawFzmBackToTexture2D( smTEXTUREHANDLE *hTexHandle, int X, int Y, int Angle, int HalfSize, int Blend );
+extern void DrawFzmBackToTexture2D( Priston::Render::TextureReference *hTexHandle, int X, int Y, int Angle, int HalfSize, int Blend );
 
 extern int  SetFullZoomMap(int IsSet);
 extern void DrawFullZoomMapCharPos(void);

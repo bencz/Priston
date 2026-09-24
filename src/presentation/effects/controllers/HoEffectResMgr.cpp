@@ -1,4 +1,8 @@
 #include "presentation/effects/controllers/HoEffectResMgr.h"
+#include "assets/models/PatternCache.h"
+#include "platform/FileSystem.h"
+#include "core/diagnostics/Log.h"
+#include <algorithm>
 HoEffectResTexture::HoEffectResTexture()
 {
 }
@@ -23,96 +27,6 @@ int HoEffectResTexture::GetRes()
     return m_iMatNum;
 }
 
-HoEffectResMesh::HoEffectResMesh():m_Mesh(NULL),
-                                   m_Bone(NULL)
-{
-}
-
-HoEffectResMesh::~HoEffectResMesh()
-{
-    if(m_Mesh != NULL)
-    {
-        delete m_Mesh;
-        m_Mesh = NULL;
-    }
-
-    if(m_Bone != NULL)
-    {
-        delete m_Bone;
-        m_Bone = NULL;
-    }
-}
-
-bool HoEffectResMesh::LoadingRes(const std::string &meshName)
-{
-    char tempBuffer[128];
-    strcpy(tempBuffer, meshName.c_str());
-
-    smASE_SetPhysique(NULL);
-    m_Mesh = smASE_Read(tempBuffer);
-    if(m_Mesh == NULL)
-        return false;
-
-    m_Mesh->ZeroNormals();
-    if (m_Mesh->smMaterialGroup)
-        m_Mesh->smMaterialGroup->ReadTextures();
-
-    if(m_Mesh->smMaterialGroup)
-    {
-        int matCount = m_Mesh->smMaterialGroup->MaterialCount;
-        for(int i = 0; i < matCount; i++)
-        {
-            m_Mesh->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
-        }
-    }
-    return true;
-}
-
-smPAT3D *HoEffectResMesh::GetRes()
-{
-    if(m_Mesh == NULL)
-        return NULL;
-
-    return m_Mesh;
-}
-
-smPAT3D *HoEffectResMesh::GetBoneRes()
-{
-	if(m_Bone == NULL)
-		return NULL;
-
-	return m_Bone;
-}
-
-bool HoEffectResMesh::LoadingRes(const std::string &meshName, const std::string &boneName)
-{
-    char tempBuffer1[128];
-    char tempBuffer2[128];
-    strcpy(tempBuffer1, meshName.c_str());
-    strcpy(tempBuffer2, boneName.c_str());
-    m_Bone = smASE_ReadBone(tempBuffer1);
-	smASE_SetPhysique(m_Bone);
-
-    m_Mesh = smASE_Read(tempBuffer1);
-    smASE_SetPhysique(NULL);
-    if (!m_Mesh)
-        return false;
-    m_Mesh->ZeroNormals();
-    if (m_Mesh->smMaterialGroup)
-        m_Mesh->smMaterialGroup->ReadTextures();
-
-    if(m_Mesh->smMaterialGroup)
-    {
-        int matCount = m_Mesh->smMaterialGroup->MaterialCount;
-        for(int i = 0; i < matCount; i++)
-        {
-            m_Mesh->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
-        }
-    }
-
-    return true;
-}
-
 HoEffectResManager::HoEffectResManager()
 {
 }
@@ -128,51 +42,74 @@ HoEffectResManager::~HoEffectResManager()
 		++M_stIT;
 	}
 
-    ResMeshMapIT B_stIT	 = m_ResMeshMap.begin();
-	ResMeshMapIT B_endIT = m_ResMeshMap.end();
-
-	for(;B_stIT != B_endIT;)
-	{
-		delete B_stIT->second;
-		++B_stIT;
-	}
 
 	m_ResTextureMap.clear();
 	m_ResMeshMap.clear();
 }
 
-HoEffectResManager* HoEffectResManager::m_Instance = 0;
 HoEffectResManager* HoEffectResManager::GetInstance()
 {
-    if(m_Instance == 0)
-        m_Instance = new HoEffectResManager;
-    return m_Instance;
+    static HoEffectResManager instance;
+    return &instance;
 }
 
-smPAT3D *HoEffectResManager::GetResMesh(const std::string &meshName, const std::string &boneName)
+std::shared_ptr<const HoEffectResMesh> HoEffectResManager::GetResMesh(
+    const std::string &meshName, const std::string &boneName, HoEffectMeshMaterial materials, HoEffectMeshShading shading)
 {
-    if(m_ResMeshMap.find(meshName) == m_ResMeshMap.end())
+    const auto key = std::make_tuple(meshName, boneName, materials, shading);
+    const auto found = m_ResMeshMap.find(key);
+    if (found != m_ResMeshMap.end()) return found->second;
+    std::shared_ptr<HoEffectResMesh> resource;
+    try
     {
-        HoEffectResMesh *resMesh = new HoEffectResMesh;
-        if(boneName.size() == 0)
-            resMesh->LoadingRes(meshName);
+        resource = std::make_shared<HoEffectResMesh>();
+        const auto model = Priston::Assets::LoadModel(
+            Priston::Platform::NormalizeAssetPath(meshName.c_str()), resource->directory,
+            boneName.empty() ? std::filesystem::path{} : std::filesystem::path(Priston::Platform::NormalizeAssetPath(boneName.c_str())));
+        if (materials == HoEffectMeshMaterial::Authored && shading == HoEffectMeshShading::Authored)
+            resource->model = model;
         else
-            resMesh->LoadingRes(meshName, boneName);
-        m_ResMeshMap[meshName]	= resMesh;
-        return resMesh->GetRes();
+        {
+            auto data = model->Data();
+            const double light = (DEFAULT_BRIGHT + 48) / 255.0;
+            for (auto &mesh : data.meshes)
+            {
+                // Zero-normal brightness belongs to imported Priston effects.
+                // Native PBR/unlit content keeps its authored vertex attributes.
+                const bool priston = std::all_of(mesh.primitives.begin(), mesh.primitives.end(),
+                    [&data](const smLib3d::Primitive &primitive) {
+                        return primitive.material < data.materials.size() &&
+                            data.materials[primitive.material].model == smLib3d::MaterialModel::Priston;
+                    });
+                if (!priston || shading == HoEffectMeshShading::Authored) continue;
+                mesh.vertexLighting = smLib3d::VertexLighting::Color;
+                    mesh.lightingVectors.clear();
+                    mesh.normals.clear();
+                mesh.tangents.clear();
+                mesh.colors.assign(mesh.positions.size(), {light, light, light, 1});
+            }
+            for (std::size_t index = 0; index < data.materials.size(); ++index)
+            {
+                auto &material = data.materials[index];
+                if (materials == HoEffectMeshMaterial::Lamp ||
+                    (materials == HoEffectMeshMaterial::FirstLamp && index == 0))
+                    material.blend = smLib3d::BlendMode::Lamp;
+                else if (materials == HoEffectMeshMaterial::Shadow)
+                {
+                    material.blend = smLib3d::BlendMode::Shadow;
+                    material.emissive = {1, 1, 1};
+                }
+            }
+            resource->model = std::make_shared<const smLib3d::Model>(std::move(data));
+        }
     }
-    else
-        return m_ResMeshMap[meshName]->GetRes();
-
-    return NULL;
-}
-
-smPAT3D *HoEffectResManager::GetResBone(const std::string &meshName)
-{
-	if(m_ResMeshMap.find(meshName) != m_ResMeshMap.end())
-		return m_ResMeshMap[meshName]->GetBoneRes();
-
-	return NULL;
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Effect model load failed: %s: %s", meshName.c_str(), error.what());
+        resource.reset();
+    }
+    m_ResMeshMap.emplace(key, resource);
+    return resource;
 }
 
 int HoEffectResManager::GetResTexture(const std::string &fileName)
@@ -200,14 +137,6 @@ void HoEffectResManager::Clear()
 		++M_stIT;
 	}
 
-    ResMeshMapIT B_stIT	 = m_ResMeshMap.begin();
-	ResMeshMapIT B_endIT = m_ResMeshMap.end();
-
-	for(;B_stIT != B_endIT;)
-	{
-		delete B_stIT->second;
-		++B_stIT;
-	}
 
 	m_ResTextureMap.clear();
 	m_ResMeshMap.clear();

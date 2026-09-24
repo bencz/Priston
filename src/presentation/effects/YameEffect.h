@@ -100,70 +100,69 @@ class cYAMEEFFECT;
 class  cYAMEEFFECT{
 public:
 	
-	DWORD   CODE;				//이펙트 고유 코드 
-	DWORD	MOVECODE;			//기본 움직임 
-	int		Time;				
-	int		Max_Time;
-	int		Bone;
+	DWORD   CODE{};				//이펙트 고유 코드
+	DWORD	MOVECODE{};			//기본 움직임
+	int		Time{};
+	int		Max_Time{};
+	int		Bone{};
 
 	///////////// 종류
-	smFACE2D	Face;
-	smPAT3D		*PatMesh;
+	smFACE2D	Face{};
+	std::shared_ptr<const HoEffectResMesh> Mesh;
 	///////////// 소팅
-	int		Index;
-	int		ZDepth;
+	int		Index{};
+	int		ZDepth{};
 
 	///////////// 좌표 설정
-	POINT3D	Posi;			//좌표
-	POINT3D	DesPosi;		//설정된 위치 좌표
-	POINT3D	Angle;			//앵글
+	POINT3D	Posi{};			//좌표
+	POINT3D	DesPosi{};		//설정된 위치 좌표
+	POINT3D	Angle{};			//앵글
 
-	int		AddHeight;		//보정된 좌표
+	int		AddHeight{};		//보정된 좌표
 	
 	///////////// 움직임
-	POINT3D	MoveSpeed;
+	POINT3D	MoveSpeed{};
 
 	///////////// 캐릭터
-	smCHAR	*pChar;			//자신
-	smCHAR	*desChar;		//선택된 캐릭터
+	smCHAR	*pChar{};			//자신
+	smCHAR	*desChar{};		//선택된 캐릭터
 	
 	/////////////FACE TYPE
-	int FACE_TYPE;
-	int FACE_POSI;
+	int FACE_TYPE{};
+	int FACE_POSI{};
 	///////////// Size
-	int w;
-	int h;
+	int w{};
+	int h{};
 	
 	///////////// 애니메이션
-	sYAME_ANI	Ani;
+	sYAME_ANI	Ani{};
 	
 	///////////// 페이드 
-	sYAME_FADE  Fade;
+	sYAME_FADE  Fade{};
 
 	///////////// 회전  
-	sYAME_ROTATE Rotate;
+	sYAME_ROTATE Rotate{};
 
 	///////////// Angle 회전 
-	sYAME_ANGLE_ROTATE Angle_Rotate;
+	sYAME_ANGLE_ROTATE Angle_Rotate{};
 
 	///////////// 컬러 
-	sYAME_COLOR	Color;
+	sYAME_COLOR	Color{};
 
 	///////////// 스케일 
-	sYAME_SCALE	Scale;
+	sYAME_SCALE	Scale{};
 
 	///////////// 빌보드 
-	sYAME_BILLBOARD BillBoard;
+	sYAME_BILLBOARD BillBoard{};
 
 	///////////// FACE 연결리스트 
-	cASSATrace *cAssaTrace; 
+	cASSATrace *cAssaTrace{};
 
 
 
 public:
 	cYAMEEFFECT()
 	{
-		memset(this,0,sizeof(cASSAEFFECT));
 		cASSATrace *pAssaTrace = new cASSATrace; //Face 연결리스트 
 		cAssaTrace = pAssaTrace;
 
@@ -337,18 +336,18 @@ public:
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
-		smRender.Init(); //데이터 초기화 
+        Priston::Render::projectedGeometry.Init(); //데이터 초기화
 
 		smMaterialGroup->smMaterial[Face.MatNum].TwoSide = TRUE; //카메라 회전과 상관없이 보이기 
 			
-		smRender.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결 
+        Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결
 			
 
 		//현재 찍을 Frame을 세팅한다..
 		smMaterialGroup->SetMaterialAnimFrame( &smMaterial[Face.MatNum], 2);
 			
 		//Camera각도 입력.
-		smRender.SetCameraPosi(pPosi->x, pPosi->y, pPosi->z,pAngle->x,pAngle->y,pAngle->z);
+		Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x, pPosi->y, pPosi->z,pAngle->x,pAngle->y,pAngle->z);
 
 		switch(FACE_TYPE){
 			case YAMEFACE_BILLBOARD:
@@ -366,10 +365,10 @@ public:
 			break;
 		}
 
-		smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-		smRender.ClipRendFace();
-		smRender.GeomVertex2D(FALSE);
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+		Priston::Render::projectedGeometry.ClipRendFace();
+		Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 };
 

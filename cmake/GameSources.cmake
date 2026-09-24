@@ -12,7 +12,6 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/actors/progression/Experience.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/environment/Weather.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/LoadingIndicator.cpp"
-    "${PROJECT_SOURCE_DIR}/src/assets/models/ModelRetirement.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/maps/Minimap.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/drawing/TextureDrawing.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/combat/ActorAttack.cpp"

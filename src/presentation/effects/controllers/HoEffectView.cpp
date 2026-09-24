@@ -1,3 +1,4 @@
+#include "render/scene/RenderMath.h"
 #include "assert.h"
 #include "presentation/effects/controllers/HoEffectView.h"
 HoEffectView::HoEffectView()
@@ -33,21 +34,21 @@ static bool UpdateBillboardDefault(const SBillboardRenderInfo *renderInfo)
 	z = int(renderInfo->m_Pos.z * 256.f);
 
 	//중심 좌표를 카메라 좌표를 변환
-	x -= smRender.CameraPosiX;
-	y -= smRender.CameraPosiY;
-	z -= smRender.CameraPosiZ;
+	x -= Priston::Render::projectedGeometry.CameraPosiX;
+	y -= Priston::Render::projectedGeometry.CameraPosiY;
+	z -= Priston::Render::projectedGeometry.CameraPosiZ;
 
-	rx = x * smRender.mCamera._11 +
-		 y * smRender.mCamera._21 +
-		 z * smRender.mCamera._31 ;
+	rx = x * Priston::Render::projectedGeometry.mCamera._11 +
+		 y * Priston::Render::projectedGeometry.mCamera._21 +
+		 z * Priston::Render::projectedGeometry.mCamera._31 ;
 
-	ry = x * smRender.mCamera._12 +
-		 y * smRender.mCamera._22 +
-		 z * smRender.mCamera._32 ;
+	ry = x * Priston::Render::projectedGeometry.mCamera._12 +
+		 y * Priston::Render::projectedGeometry.mCamera._22 +
+		 z * Priston::Render::projectedGeometry.mCamera._32 ;
 
-	rz = x * smRender.mCamera._13 +
-		 y * smRender.mCamera._23 +
-		 z * smRender.mCamera._33 ;
+	rz = x * Priston::Render::projectedGeometry.mCamera._13 +
+		 y * Priston::Render::projectedGeometry.mCamera._23 +
+		 z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	x = rx>>FLOATS_EM;
 	y = ry>>FLOATS_EM;
@@ -124,32 +125,20 @@ static bool UpdateBillboardDefault(const SBillboardRenderInfo *renderInfo)
     }
 
     //렌더링 버텍스 추가 ( 좌표 직접 입력 )
-	v[0] = smRender.AddRendVertex ( x+outVertex[0].x , y+outVertex[0].y , z+outVertex[0].z, sColor );
-	v[1] = smRender.AddRendVertex ( x+outVertex[1].x , y+outVertex[1].y , z+outVertex[1].z, sColor );
-	v[2] = smRender.AddRendVertex ( x+outVertex[2].x , y+outVertex[2].y , z+outVertex[2].z, sColor );
-	v[3] = smRender.AddRendVertex ( x+outVertex[3].x , y+outVertex[3].y , z+outVertex[3].z, sColor );
+	v[0] = Priston::Render::projectedGeometry.AddRendVertex ( x+outVertex[0].x , y+outVertex[0].y , z+outVertex[0].z, sColor );
+	v[1] = Priston::Render::projectedGeometry.AddRendVertex ( x+outVertex[1].x , y+outVertex[1].y , z+outVertex[1].z, sColor );
+	v[2] = Priston::Render::projectedGeometry.AddRendVertex ( x+outVertex[2].x , y+outVertex[2].y , z+outVertex[2].z, sColor );
+	v[3] = Priston::Render::projectedGeometry.AddRendVertex ( x+outVertex[3].x , y+outVertex[3].y , z+outVertex[3].z, sColor );
 
 	//첫번째 폴리곤 ( 1 - 2 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[0];
-	rf->lpRendVertex[1] = v[1];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-	rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], renderInfo->m_MatID, nullptr);
     //텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	0, 1, 1, 1, 0, 0);
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	0, 1, 1, 1, 0, 0);
 
 	//두번째 폴리곤 ( 2 - 4 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[1];
-	rf->lpRendVertex[1] = v[3];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-	rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], renderInfo->m_MatID, nullptr);
     //텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0, 1, 1, 1, 0, 0, 0);
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0, 1, 1, 1, 0, 0, 0);
 
     return true;
 }
@@ -159,21 +148,21 @@ static bool GetCameraTest(POINT3D &world)
 	int rx, ry, rz;
 
     //중심 좌표를 카메라 좌표로 변환
-	world.x -= smRender.CameraPosiX;
-	world.y -= smRender.CameraPosiY;
-	world.z -= smRender.CameraPosiZ;
+	world.x -= Priston::Render::projectedGeometry.CameraPosiX;
+	world.y -= Priston::Render::projectedGeometry.CameraPosiY;
+	world.z -= Priston::Render::projectedGeometry.CameraPosiZ;
 
-	rx = world.x * smRender.mCamera._11 +
-		 world.y * smRender.mCamera._21 +
-		 world.z * smRender.mCamera._31 ;
+	rx = world.x * Priston::Render::projectedGeometry.mCamera._11 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._21 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._31 ;
 
-	ry = world.x * smRender.mCamera._12 +
-		 world.y * smRender.mCamera._22 +
-		 world.z * smRender.mCamera._32 ;
+	ry = world.x * Priston::Render::projectedGeometry.mCamera._12 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._22 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._32 ;
 
-	rz = world.x * smRender.mCamera._13 +
-		 world.y * smRender.mCamera._23 +
-		 world.z * smRender.mCamera._33 ;
+	rz = world.x * Priston::Render::projectedGeometry.mCamera._13 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._23 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	world.x = rx>>FLOATS_EM;
 	world.y = ry>>FLOATS_EM;
@@ -232,37 +221,25 @@ static bool UpdateBillboardAxial(const SBillboardRenderInfo *renderInfo)
 
     if (abs((int)dx) > 1.0f) currentPos.x -= (int)dx;
     if (abs((int)dy) > 1.0f) currentPos.y -= (int)dy;
-    v[0] = smRender.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
-    v[1] = smRender.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
-    v[2] = smRender.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
-    v[3] = smRender.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
+    v[0] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
+    v[1] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
+    v[2] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
+    v[3] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
 
     //첫번째 폴리곤 ( 1 - 2 - 3 );
-    rf = &smRender.RendFace[ smRender.nRendFace++ ];
-    rf->lpRendVertex[0] = v[0];
-    rf->lpRendVertex[1] = v[1];
-    rf->lpRendVertex[2] = v[2];
-    rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-    rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-    rf->lpTexLink  = 0;
+    rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], renderInfo->m_MatID, nullptr);
 
     //텍스쳐 연결
-    smRender.AddRendTempTexLink( rf , 0,	texRect.left , texRect.bottom,
+    Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	texRect.left , texRect.bottom,
                                 texRect.right , texRect.bottom,
                                 texRect.left , texRect.top );
 
 
     //두번째 폴리곤 ( 2 - 4 - 3 );
-    rf = &smRender.RendFace[ smRender.nRendFace++ ];
-    rf->lpRendVertex[0] = v[1];
-    rf->lpRendVertex[1] = v[3];
-    rf->lpRendVertex[2] = v[2];
-    rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-    rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-    rf->lpTexLink  = 0;
+    rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], renderInfo->m_MatID, nullptr);
 
     //텍스쳐 연결
-    smRender.AddRendTempTexLink( rf , 0,	texRect.right , texRect.bottom,
+    Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	texRect.right , texRect.bottom,
                                             texRect.right , texRect.top,
                                             texRect.left  , texRect.top );
 
@@ -382,24 +359,24 @@ static bool UpdateCreateMesh(const SBillboardRenderInfo *renderInfo)
 	//int index;
 	for(index = 0; index < 4; index++)
     {
-        inVertex[index].x -= smRender.CameraPosiX;
-        inVertex[index].y -= smRender.CameraPosiY;
-        inVertex[index].z -= smRender.CameraPosiZ;
+        inVertex[index].x -= Priston::Render::projectedGeometry.CameraPosiX;
+        inVertex[index].y -= Priston::Render::projectedGeometry.CameraPosiY;
+        inVertex[index].z -= Priston::Render::projectedGeometry.CameraPosiZ;
     }
 
 	for(index = 0; index < 4; index++)
     {
-        outVertex[index].x = inVertex[index].x*smRender.mCamera._11 +
-                             inVertex[index].y*smRender.mCamera._21 +
-                             inVertex[index].z*smRender.mCamera._31;
+        outVertex[index].x = inVertex[index].x*Priston::Render::projectedGeometry.mCamera._11 +
+                             inVertex[index].y*Priston::Render::projectedGeometry.mCamera._21 +
+                             inVertex[index].z*Priston::Render::projectedGeometry.mCamera._31;
 
-        outVertex[index].y = inVertex[index].x*smRender.mCamera._12 +
-                             inVertex[index].y*smRender.mCamera._22 +
-                             inVertex[index].z*smRender.mCamera._32;
+        outVertex[index].y = inVertex[index].x*Priston::Render::projectedGeometry.mCamera._12 +
+                             inVertex[index].y*Priston::Render::projectedGeometry.mCamera._22 +
+                             inVertex[index].z*Priston::Render::projectedGeometry.mCamera._32;
 
-        outVertex[index].z = inVertex[index].x*smRender.mCamera._13 +
-                             inVertex[index].y*smRender.mCamera._23 +
-                             inVertex[index].z*smRender.mCamera._33;
+        outVertex[index].z = inVertex[index].x*Priston::Render::projectedGeometry.mCamera._13 +
+                             inVertex[index].y*Priston::Render::projectedGeometry.mCamera._23 +
+                             inVertex[index].z*Priston::Render::projectedGeometry.mCamera._33;
 
         outVertex[index].x = outVertex[index].x >> FLOATS_EM;
         outVertex[index].y = outVertex[index].y >> FLOATS_EM;
@@ -411,35 +388,23 @@ static bool UpdateCreateMesh(const SBillboardRenderInfo *renderInfo)
 	
 
 	//렌더링 버텍스 추가 ( 좌표 직접 입력 )
-    v[0] = smRender.AddRendVertex ( outVertex[0].x , outVertex[0].y , outVertex[0].z, sColor);
-    v[1] = smRender.AddRendVertex ( outVertex[1].x,  outVertex[1].y , outVertex[1].z, sColor);
-    v[2] = smRender.AddRendVertex ( outVertex[2].x , outVertex[2].y , outVertex[2].z, sColor);
-    v[3] = smRender.AddRendVertex ( outVertex[3].x , outVertex[3].y , outVertex[3].z, sColor);
+    v[0] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[0].x , outVertex[0].y , outVertex[0].z, sColor);
+    v[1] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[1].x,  outVertex[1].y , outVertex[1].z, sColor);
+    v[2] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[2].x , outVertex[2].y , outVertex[2].z, sColor);
+    v[3] = Priston::Render::projectedGeometry.AddRendVertex ( outVertex[3].x , outVertex[3].y , outVertex[3].z, sColor);
 
 		//첫번째 폴리곤 ( 1 - 2 - 3 );
-		rf = &smRender.RendFace[ smRender.nRendFace++ ];
-		rf->lpRendVertex[0] = v[0];
-		rf->lpRendVertex[1] = v[1];
-		rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-		rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-		rf->lpTexLink  = 0;
+		rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], renderInfo->m_MatID, nullptr);
 
 	    //텍스쳐 연결
-	    smRender.AddRendTempTexLink( rf , 0,	0, 1, 1, 1, 0, 0);
+	    Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	0, 1, 1, 1, 0, 0);
 
 
 		//두번째 폴리곤 ( 2 - 4 - 3 );
-		rf = &smRender.RendFace[ smRender.nRendFace++ ];
-		rf->lpRendVertex[0] = v[1];
-		rf->lpRendVertex[1] = v[3];
-		rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-		rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-		rf->lpTexLink  = 0;
+		rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], renderInfo->m_MatID, nullptr);
 
 	  //텍스쳐 연결
-	    smRender.AddRendTempTexLink( rf , 0, 1, 1, 1, 0, 0, 0);
+	    Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0, 1, 1, 1, 0, 0, 0);
     return true;
 }
 
@@ -447,9 +412,9 @@ bool HoEffectView::UpdateBillboard(const SBillboardRenderInfo *renderInfo, int i
 {
     if(renderInfo == NULL)
         return false;
-    smRender.Init();
-    smRender.SetMaterialGroup(smMaterialGroup);
-    smRender.SetCameraPosi(iX, iY, iZ, aX, aY, aZ);
+    Priston::Render::projectedGeometry.Init();
+    Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
+    Priston::Render::projectedGeometry.SetCameraPosi(iX, iY, iZ, aX, aY, aZ);
     smMaterialGroup->smMaterial[renderInfo->m_MatID].TwoSide = TRUE;
 
     smMaterial[renderInfo->m_MatID].BlendType = renderInfo->m_iBlendType;
@@ -460,10 +425,10 @@ bool HoEffectView::UpdateBillboard(const SBillboardRenderInfo *renderInfo, int i
     else if(renderInfo->m_Type == CREATE_MESH)
         UpdateCreateMesh(renderInfo);
 
-    smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-    smRender.ClipRendFace();
-    smRender.GeomVertex2D(FALSE);
-	smRender.RenderD3D();
+    Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+    Priston::Render::projectedGeometry.ClipRendFace();
+    Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.RenderD3D();
 
 
     return true;
@@ -477,9 +442,9 @@ bool HoEffectView::UpdateLineList(const SLineListRenderInfo *renderInfo, int iX,
 		return false;
 
 	assert(renderInfo);
-	smRender.Init();
-    smRender.SetMaterialGroup(smMaterialGroup);
-    smRender.SetCameraPosi(iX, iY, iZ, aX, aY, aZ);
+	Priston::Render::projectedGeometry.Init();
+    Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
+    Priston::Render::projectedGeometry.SetCameraPosi(iX, iY, iZ, aX, aY, aZ);
     smMaterialGroup->smMaterial[renderInfo->m_MatID].TwoSide = TRUE;
 	smMaterial[renderInfo->m_MatID].BlendType = renderInfo->m_iBlendType;
 	
@@ -546,13 +511,13 @@ bool HoEffectView::UpdateLineList(const SLineListRenderInfo *renderInfo, int iX,
 		
 		if(texSizeCount == 0)
 		{
-			v[0] = smRender.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
-			v[1] = smRender.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
+			v[0] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
+			v[1] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
 		}
 		else
 		{
-			v[0] = smRender.AddRendVertex ( OldVertex[0].x, OldVertex[0].y, OldVertex[0].z, sColor );
-            v[1] = smRender.AddRendVertex ( OldVertex[1].x, OldVertex[1].y, OldVertex[1].z, sColor );
+			v[0] = Priston::Render::projectedGeometry.AddRendVertex ( OldVertex[0].x, OldVertex[0].y, OldVertex[0].z, sColor );
+            v[1] = Priston::Render::projectedGeometry.AddRendVertex ( OldVertex[1].x, OldVertex[1].y, OldVertex[1].z, sColor );
 		}
         
 		OldVertex[0].x = int(currentPos.x-persp.x);
@@ -567,62 +532,44 @@ bool HoEffectView::UpdateLineList(const SLineListRenderInfo *renderInfo, int iX,
         destPos.y = int(iter->y)*256;
         destPos.z = int(iter->z)*256;
 
-        v[2] = smRender.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
-        v[3] = smRender.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
+        v[2] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
+        v[3] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
 
         //첫번째 폴리곤 ( 1 - 2 - 3 );
-        rf = &smRender.RendFace[ smRender.nRendFace++ ];
-        rf->lpRendVertex[0] = v[0];
-        rf->lpRendVertex[1] = v[1];
-        rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-        rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-        rf->lpTexLink  = 0;
+        rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], renderInfo->m_MatID, nullptr);
 
         //텍스쳐 연결
-        smRender.AddRendTempTexLink( rf , 0,	texRect.left , texRect.top,
+        Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	texRect.left , texRect.top,
                             texRect.right , texRect.top,
                             texRect.left , texRect.bottom );
 
 
         //두번째 폴리곤 ( 2 - 4 - 3 );
-        rf = &smRender.RendFace[ smRender.nRendFace++ ];
-        rf->lpRendVertex[0] = v[1];
-        rf->lpRendVertex[1] = v[3];
-        rf->lpRendVertex[2] = v[2];
-        rf->Matrial    = renderInfo->m_MatID;		//메트리얼 복사
-        rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-        rf->lpTexLink  = 0;
+        rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], renderInfo->m_MatID, nullptr);
 
         //텍스쳐 연결
-        smRender.AddRendTempTexLink( rf , 0, texRect.right , texRect.top,
+        Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0, texRect.right , texRect.top,
                                                 texRect.right , texRect.bottom,
                                                 texRect.left  , texRect.bottom );
 
         texSizeCount++;
 	}
 
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-    smRender.ClipRendFace();
-    smRender.GeomVertex2D(FALSE);
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+    Priston::Render::projectedGeometry.ClipRendFace();
+    Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.RenderD3D();
 
 	return true;
 }
 
 bool HoEffectView::UpdateMesh(const SMeshRenderInfo *renderInfo, int iX, int iY, int iZ, int aX, int aY, int aZ)
 {
-    if(renderInfo == NULL)
+    if (!renderInfo || !renderInfo->m_Mesh || !renderInfo->m_Pose)
         return false;
-    assert(renderInfo);
-    assert(renderInfo->m_Pat);
-    renderInfo->m_Pat->Frame = renderInfo->m_iCurrentFrame;
-    if(renderInfo->m_Pat->smMaterialGroup)
-    {
-        int matCount = renderInfo->m_Pat->smMaterialGroup->MaterialCount;
-        for(int i = 0; i < matCount; i++)
-            renderInfo->m_Pat->smMaterialGroup->smMaterial[i].BlendType = renderInfo->m_iBlendType;
-    }
+    auto &pose = *renderInfo->m_Pose;
+    if (!renderInfo->m_Mesh->model->Data().animations.empty())
+        pose.Evaluate(0, renderInfo->m_iCurrentFrame / 4800.0, false);
 
     POINT3D pos;
     POINT3D angle;
@@ -647,23 +594,24 @@ bool HoEffectView::UpdateMesh(const SMeshRenderInfo *renderInfo, int iX, int iY,
     cameraAngle.z = aZ;
 
     int oldR, oldG, oldB, oldA;
-    oldR = smRender.Color_R;
-    oldG = smRender.Color_G;
-    oldB = smRender.Color_B;
-    oldA = smRender.Color_A;
+    oldR = Priston::Render::projectedGeometry.Color_R;
+    oldG = Priston::Render::projectedGeometry.Color_G;
+    oldB = Priston::Render::projectedGeometry.Color_B;
+    oldA = Priston::Render::projectedGeometry.Color_A;
 	
-    smRender.Color_R = (int)(renderInfo->m_Color.r - 255.f);
-    smRender.Color_G = (int)(renderInfo->m_Color.g - 255.f);
-    smRender.Color_B = (int)(renderInfo->m_Color.b - 255.f);
-    smRender.Color_A = (int)(renderInfo->m_Color.a - 255.f);
+    Priston::Render::projectedGeometry.Color_R = (int)(renderInfo->m_Color.r - 255.f);
+    Priston::Render::projectedGeometry.Color_G = (int)(renderInfo->m_Color.g - 255.f);
+    Priston::Render::projectedGeometry.Color_B = (int)(renderInfo->m_Color.b - 255.f);
+    Priston::Render::projectedGeometry.Color_A = (int)(renderInfo->m_Color.a - 255.f);
     
-    renderInfo->m_Pat->SetPosi(&pos, &angle);
-    renderInfo->m_Pat->RenderD3D(&cameraPos, &cameraAngle);
+    pose.SetRootTransform(Priston::Render::BuildModelTransform(pos, angle));
+    renderDevice.DrawModel(renderInfo->m_Mesh->model, pose, renderInfo->m_Mesh->directory,
+        pos, cameraPos, cameraAngle, false, nullptr, renderInfo->m_Blend);
 
-    smRender.Color_R = oldR;
-    smRender.Color_G = oldG;
-    smRender.Color_B = oldB;
-    smRender.Color_A = oldA;
+    Priston::Render::projectedGeometry.Color_R = oldR;
+    Priston::Render::projectedGeometry.Color_G = oldG;
+    Priston::Render::projectedGeometry.Color_B = oldB;
+    Priston::Render::projectedGeometry.Color_A = oldA;
 
     return true;
 }

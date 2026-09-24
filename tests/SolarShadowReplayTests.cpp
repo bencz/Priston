@@ -49,9 +49,9 @@ namespace
 		ModernRenderSystem renderer;
 		Require(renderer.Initialize(NativeTestWindow(window), 32, 32, false), "render system initialization failed");
 		const auto path = WriteFixtureBitmap();
-		smTEXTUREHANDLE texture{};
+		Priston::Render::TextureReference texture{};
 		std::strncpy(texture.Name, path.string().c_str(), sizeof(texture.Name) - 1);
-		smMATERIAL material{};
+		Priston::Render::EffectMaterial material{};
 		material.TextureCounter = 1;
 		material.smTexture[0] = &texture;
 		std::vector<WorldVertex> vertices(3);
@@ -68,20 +68,22 @@ namespace
 		Require(mesh.SetData(vertices, indices, batches), "solar caster fixture failed");
 		OpenGLStageResources resource;
 		Require(renderer.UploadStageResources(resource, mesh), "solar caster upload failed");
-		smPAT3D pattern;
-		pattern.smMaterialGroup = new smMATERIAL_GROUP(1);
-		pattern.smMaterialGroup->MaterialCount = 1;
-		pattern.smMaterialGroup->smMaterial[0] = material;
-		auto* object = new smOBJ3D(3, 1);
-		object->AddVertex(35 * fONE, 0, 20 * fONE);
-		object->AddVertex(160 * fONE, 0, 20 * fONE);
-		object->AddVertex(35 * fONE, 0, 150 * fONE);
-		object->AddFace(0, 1, 2);
-		object->Face[0].v[3] = 0;
-		pattern.AddObject(object);
+		smLib3d::Asset asset;
+		asset.textures.resize(1);
+		asset.textures[0].path = path.u8string();
+		asset.materials.resize(1);
+		asset.materials[0].textures.push_back({});
+		asset.materials[0].textures[0].texture = 0;
+		asset.meshes.resize(1);
+		asset.meshes[0].primitives = {{0, 3, 0}};
+		asset.meshes[0].positions = {{35, 20, 0}, {160, 20, 0}, {35, 150, 0}};
+		asset.meshes[0].indices = {0, 1, 2};
+		asset.meshes[0].uvSets.resize(1, std::vector<smLib3d::Vec2>(3));
+		auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+		ActorFrameMesh actorMesh;
+		actorMesh.InitializeAsset(model, {});
+		smLib3d::Pose pose(model);
 		OpenGLActorResources actor;
-		const auto selection = SelectAllPatternObjects(pattern);
-		const POINT3D origin{};
 		const POINT3D lightDirection{0, fONE, 0};
 		const float anchor[3]{};
 		StageShaderConstants constants{};
@@ -121,8 +123,8 @@ namespace
 			renderer.SetDirectionalShadowFrame(&sun);
 			if(skinned)
 			{
-				Require(renderer.UpdateActorResources(actor, pattern, selection, origin, origin,
-					lightDirection, 1.0f, nullptr, nullptr, 0), "actor solar update failed");
+				Require(renderer.UpdateActorResources(actor, actorMesh, pose,
+					lightDirection, 1.0, 0), "actor solar update failed");
 				Require(actor.IsSkinned(), "actor solar fixture is not skinned");
 				renderer.DrawMesh(actor, constants, lights, anchor, 0, true);
 			}

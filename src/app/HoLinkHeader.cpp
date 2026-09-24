@@ -38,7 +38,13 @@ int InitOpening()
 	lpOpening = new HoOpening();
 	
 	if(WorkMode == OPENING_MODE)
-		lpOpening->Init();
+	{
+		if (!lpOpening->Init())
+		{
+			CloseOpening();
+			return FALSE;
+		}
+	}
 	else if(WorkMode == LOGIN_MODE)
 		lpLogin->Init();
 	
@@ -396,7 +402,7 @@ int hoDrawTexImageFloat(int Mat, float putX, float putY, float putSizeX, float p
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 		
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 		
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);

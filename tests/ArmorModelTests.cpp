@@ -1,3 +1,4 @@
+#include "core/AngleTables.h"
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
@@ -7,7 +8,10 @@
 #include "core/CpuFeatures.h"
 #include "ArmorFixtures.h"
 #include "RobeFixtures.h"
+#include "platform/FileSystem.h"
 
+#include <chrono>
+#include <filesystem>
 #include <iostream>
 #include <cstdio>
 #include <memory>
@@ -26,11 +30,31 @@ void RequireArmor(bool value, const std::string& message)
 
 int RunArmorModelTests()
 {
+    const auto clientRoot = std::filesystem::current_path();
+    const auto fixtureRoot = std::filesystem::temp_directory_path() /
+        ("priston-armor-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    RequireArmor(std::filesystem::create_directory(fixtureRoot), "Cannot create isolated armor fixtures");
+    struct FixtureScope
+    {
+        std::filesystem::path original, copy;
+        ~FixtureScope()
+        {
+            std::error_code error;
+            std::filesystem::current_path(original, error);
+            std::filesystem::remove_all(copy, error);
+        }
+    } fixtures{clientRoot, fixtureRoot};
+    // The real runtime loader upgrades models and textures in place. Exercise
+    // that path only against a copy of the existing character fixture pack.
+    const std::filesystem::path characterDirectory = Priston::Platform::NormalizeAssetPath(szArmorDirectory);
+    std::filesystem::create_directories((fixtureRoot / characterDirectory).parent_path());
+    std::filesystem::copy(clientRoot / characterDirectory, fixtureRoot / characterDirectory,
+        std::filesystem::copy_options::recursive);
+    std::filesystem::current_path(fixtureRoot);
     Priston::InitializeCpuFeatures();
     initSinCos();
-    smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::RenderResources);
     InitPatterns();
-    struct PatternScope { ~PatternScope() { ClosePatterns(); } } patterns;
+    struct PatternScope { ~PatternScope() { ClosePatterns(); DeleteCriticalSection(&cLoadSection); } } patterns;
     auto actor = std::make_unique<smCHAR>();
     actor->smCharInfo = {};
     actor->MotionInfo = nullptr;
@@ -66,7 +90,7 @@ int RunArmorModelTests()
             const DWORD code = job.family | ordinal;
             const int index = GetSinItemNumFromCode(code);
             RequireArmor(index >= 0, "Missing equipment item");
-            RequireArmor(SetPlayerArmor(-1) != 0 && actor->Pattern, "Default body failed");
+            RequireArmor(SetPlayerArmor(-1) != 0 && actor->BodyModel, "Default body failed");
             actor->wStickItems[smPLAYBUFF_ITEM_BODY] = -2;
             actor->DisplayFlag = TRUE;
             const int slot = (code & sinITEM_MASK3) >> 8;
@@ -76,7 +100,7 @@ int RunArmorModelTests()
             const int accepted = remote ? SetChrArmor(actor.get(), index) :
                 sinSetCharItem(code, INVENTORY_POS_ARMOR, TRUE);
             const auto& load = smLoader[request & DATALOADER_MASK];
-            RequireArmor(accepted && smLoaderEnd == request + 1 && load.Result && actor->Pattern,
+            RequireArmor(accepted && smLoaderEnd == request + 1 && load.Result && actor->BodyModel,
                 "Equipment loading failed: " + expected);
             RequireArmor(lstrcmpi(actor->smCharInfo.szModelName, expected.c_str()) == 0,
                 "Equipment loaded a different body: " + expected);

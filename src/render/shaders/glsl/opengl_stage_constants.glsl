@@ -28,6 +28,14 @@ layout(std140) uniform StageConstants
     vec4 uActorOutlineOffset;
     vec4 uActorOutlineColor;
     vec4 uActorMaterialParameters;
+    vec4 uMaterialBaseColor;
+    vec4 uMaterialEmissiveRoughness;
+    vec4 uMaterialParameters;
+    vec4 uMaterialAlpha;
+    vec4 uMaterialChannels;
+    vec4 uCameraPosition;
+    vec4 uActorOrigin;
+    vec4 uActorSkinLight;
 };
 
 vec4 ApplyActorOutlineOffset(vec4 position)

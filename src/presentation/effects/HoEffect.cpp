@@ -11,9 +11,26 @@
 #include "game/world/field.h"
 //#include "..\\HoBaram\\NewEffect\\HoEffect\\HoEffectMain.h"
 #include "presentation/effects/controllers/HoEffectManager.h"
+#include "render/scene/RenderMath.h"
 #include "presentation/effects/controllers/HoNewEffectFunction.h"
 //#define Making_SKILL_TORNADO3
 
+
+namespace
+{
+// Effect controllers keep their clocks in 4800 ticks/s and local translations
+// in fixed game units. Sampling never includes the effect's world placement.
+POINT3D SampleEffectNode(std::optional<smLib3d::Pose> &pose,
+    smLib3d::Index node, int frame, const POINT3D &angle)
+{
+    if (!pose || node == smLib3d::NoIndex) return {};
+    pose->SetRootTransform(Priston::Render::BuildModelTransform({}, angle));
+    if (!pose->Source().Data().animations.empty())
+        pose->Evaluate(0, frame / 4800.0, false);
+    const auto &world = pose->World()[node];
+    return {int(world(0, 3) * fONE), int(world(1, 3) * fONE), int(world(2, 3) * fONE)};
+}
+}
 
 HoEffectObject::HoEffectObject()
 {
@@ -372,26 +389,26 @@ int HoPrimitivePolygon::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE)
 		return FALSE;
 	
-	smRender.Init();
+	Priston::Render::projectedGeometry.Init();
 	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
 	//현재 찍을 Frame을 세팅한다..
 	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	CreatePathFace();
-	smRender.InitStageMesh(Vertex, SumCount);
+	Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
 	
 	for(int index = 0; index < FaceCount; index++)
-		smRender.AddStageFace(&Face[index]);
+		Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
 		
-	smRender.SetClipStates( SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D();
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.SetClipStates( SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D();
+	Priston::Render::projectedGeometry.RenderD3D();
 	SumCount++;
 	
 	return TRUE;
@@ -826,21 +843,21 @@ BOOL GetCameraCoord(POINT3D &world)
 	int rx, ry, rz;
 
 	//중심 좌표를 카메라 좌표로 변환
-	world.x -= smRender.CameraPosiX;
-	world.y -= smRender.CameraPosiY;
-	world.z -= smRender.CameraPosiZ;
+	world.x -= Priston::Render::projectedGeometry.CameraPosiX;
+	world.y -= Priston::Render::projectedGeometry.CameraPosiY;
+	world.z -= Priston::Render::projectedGeometry.CameraPosiZ;
 	
-	rx = world.x * smRender.mCamera._11 +
-		 world.y * smRender.mCamera._21 +
-		 world.z * smRender.mCamera._31 ;
+	rx = world.x * Priston::Render::projectedGeometry.mCamera._11 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._21 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._31 ;
 	
-	ry = world.x * smRender.mCamera._12 +
-		 world.y * smRender.mCamera._22 +
-		 world.z * smRender.mCamera._32 ;
+	ry = world.x * Priston::Render::projectedGeometry.mCamera._12 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._22 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._32 ;
 	
-	rz = world.x * smRender.mCamera._13 +
-		 world.y * smRender.mCamera._23 +
-		 world.z * smRender.mCamera._33 ;
+	rz = world.x * Priston::Render::projectedGeometry.mCamera._13 +
+		 world.y * Priston::Render::projectedGeometry.mCamera._23 +
+		 world.z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	world.x = rx>>FLOATS_EM;
 	world.y = ry>>FLOATS_EM;
@@ -913,10 +930,10 @@ BOOL HoPrimitiveBillboard::AddFace2D(smFACE2D *face)
 		if (abs((int)dx) > 1.0f) currentPos.x -= (int)dx;
 		if (abs((int)dy) > 1.0f) currentPos.y -= (int)dy;
 
-		v[0] = smRender.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
-		v[1] = smRender.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
-		v[3] = smRender.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
-		v[2] = smRender.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
+		v[0] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
+		v[1] = Priston::Render::projectedGeometry.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
+		v[3] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
+		v[2] = Priston::Render::projectedGeometry.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
 	}
 	
 	if(WorkState & PRIMITIVE_DEFAULT_RECT)
@@ -974,38 +991,26 @@ BOOL HoPrimitiveBillboard::AddFace2D(smFACE2D *face)
 			fy[cnt] += (float)camera.y;
 		}
 
-		v[0] = smRender.AddRendVertex ( (int)fx[0], (int)fy[0], camera.z, sColor );
-		v[1] = smRender.AddRendVertex ( (int)fx[1], (int)fy[1], camera.z, sColor );
-		v[2] = smRender.AddRendVertex ( (int)fx[2], (int)fy[2], camera.z, sColor );
-		v[3] = smRender.AddRendVertex ( (int)fx[3], (int)fy[3], camera.z, sColor );
+		v[0] = Priston::Render::projectedGeometry.AddRendVertex ( (int)fx[0], (int)fy[0], camera.z, sColor );
+		v[1] = Priston::Render::projectedGeometry.AddRendVertex ( (int)fx[1], (int)fy[1], camera.z, sColor );
+		v[2] = Priston::Render::projectedGeometry.AddRendVertex ( (int)fx[2], (int)fy[2], camera.z, sColor );
+		v[3] = Priston::Render::projectedGeometry.AddRendVertex ( (int)fx[3], (int)fy[3], camera.z, sColor );
 	}
 	
 	//첫번째 폴리곤 ( 1 - 2 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[0];
-	rf->lpRendVertex[1] = v[1];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = face->MatNum ;		//메트리얼 복사
-	rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], face->MatNum, nullptr);
 
 	//텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
 								face->TexRect.right , face->TexRect.bottom,
 								face->TexRect.left , face->TexRect.top );
 
 
 	//두번째 폴리곤 ( 2 - 4 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[1];
-	rf->lpRendVertex[1] = v[3];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = face->MatNum ;		//메트리얼 복사
-	rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], face->MatNum, nullptr);
 
 	//텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
 											face->TexRect.right , face->TexRect.top,
 											face->TexRect.left , face->TexRect.top );
 
@@ -1026,9 +1031,9 @@ int HoPrimitiveBillboard::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
 
-	smRender.Init();
+	Priston::Render::projectedGeometry.Init();
 	//smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 
 
 	//현재 찍을 Frame을 세팅한다..
@@ -1038,7 +1043,7 @@ int HoPrimitiveBillboard::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	Face2d.x = int(WorldX+LocalX);
 	Face2d.y = int(WorldY+LocalY);
 	Face2d.z = int(WorldZ+LocalZ);
@@ -1050,12 +1055,12 @@ int HoPrimitiveBillboard::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 	if(AddFace2D(&Face2d))
 	{
-		smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-		smRender.ClipRendFace();
-		smRender.GeomVertex2D(FALSE);
+		Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+		Priston::Render::projectedGeometry.ClipRendFace();
+		Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
 
 		renderDevice.SetDepthWriteEnabled(FALSE);
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.RenderD3D();
 		renderDevice.SetDepthWriteEnabled(TRUE);
 	}
 	
@@ -1655,17 +1660,17 @@ int HoEtcPrimitiveBillboardMove::Draw(int x, int y, int z, int ax, int ay, int a
 		//if(RenderType == RENDER_NONE)
 			//return FALSE;
 		
-		smRender.Init();
+		Priston::Render::projectedGeometry.Init();
 		smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
 		
 		//smMaterial[hoEffectAnimationData.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
-		smRender.SetMaterialGroup(smMaterialGroup);
+		Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 		
 		//현재 찍을 Frame을 세팅한다..
 		smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
 		AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 		//Camera각도 입력.
-		smRender.SetCameraPosi(x, y, z, ax, ay, az);
+		Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 		
 		//if(RenderType == RENDER_BILLBOARD)
 		//{
@@ -1679,11 +1684,11 @@ int HoEtcPrimitiveBillboardMove::Draw(int x, int y, int z, int ax, int ay, int a
 			
 			Face2d.Transparency = (int)CurrentBlendValue; //hoEffectAnimationData.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].BlendValue;
 			AddRendFace = NULL;
-			if(AddRendFace = smRender.AddFace2D(&Face2d))
+			if(AddRendFace = Priston::Render::projectedGeometry.AddFace2D(&Face2d))
 			{
-				smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-				smRender.ClipRendFace();
-				smRender.GeomVertex2D(FALSE);
+				Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+				Priston::Render::projectedGeometry.ClipRendFace();
+				Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
 				
 				if(AddRendFace != NULL)
 				{
@@ -1701,7 +1706,7 @@ int HoEtcPrimitiveBillboardMove::Draw(int x, int y, int z, int ax, int ay, int a
 					AddRendFace->lpRendVertex[1]->xy[1] += TranslateMoveY;
 					AddRendFace->lpRendVertex[2]->xy[1] += TranslateMoveY;
 				}
-				smRender.RenderD3D();
+				Priston::Render::projectedGeometry.RenderD3D();
 			}
 		//}
 	//}
@@ -1807,7 +1812,7 @@ int HoEtcPrimitiveBillboardMove::Main()
 
 HoEffectPatGetPos::HoEffectPatGetPos()
 {
-	PatObj = NULL;
+	Mesh = NULL;
 	AnimationEnd = 0;
 
 	SetSkillCode(0);
@@ -1828,13 +1833,15 @@ void HoEffectPatGetPos::Init()
 
 }
 
-int HoEffectPatGetPos::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *pat, char *searchObjName)
+int HoEffectPatGetPos::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, char *searchObjName)
 {
 	if(StartFlag)
 		return FALSE;
 
 	Init();
-	PatObj = pat;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	WorldX = (float)x, WorldY = (float)y, WorldZ = (float)z;
 	LocalX = 0;
 	LocalY = 0;
@@ -1842,18 +1849,17 @@ int HoEffectPatGetPos::StartAni(int x, int y, int z, int angleX, int angleY, int
 
 	StartFlag = TRUE;
 	CurrentFrame = 159;
-	PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = (ANGLE_180-angleY&ANGCLIP);
 	Angle.z = angleZ;
 
 	BlendStep = -50;
-	PatObj = pat;
 	
-	ObjBip = NULL;
+	ObjBip = smLib3d::NoIndex;
 	if(searchObjName != NULL)
-		ObjBip = pat->GetObjectFromName(searchObjName);
+		ObjBip = Mesh ? Mesh->model->FindNode(searchObjName) : smLib3d::NoIndex;
+	NodePosition = SampleEffectNode(MeshPose, ObjBip, 0, Angle);
 
 	return true;
 }
@@ -1870,15 +1876,14 @@ int HoEffectPatGetPos::Main()
 		Init();
 	}
 	
-	if(ObjBip != NULL)
+	if(ObjBip != smLib3d::NoIndex)
 	{
-		smMATRIX *mWorld;
-		mWorld = &ObjBip->mWorld;
+		const POINT3D &nodePosition = NodePosition;
 		
 		int x, y, z;
-		x = int(mWorld->_41+WorldX);
-		z = int(mWorld->_42+WorldZ);
-		y = int(mWorld->_43+WorldY);
+		x = int(nodePosition.x+WorldX);
+		z = int(nodePosition.z+WorldZ);
+		y = int(nodePosition.y+WorldY);
 
 		StartEffect(x, y, z, EFFECT_NORMAL_HIT1);	
 		
@@ -1910,24 +1915,34 @@ int HoEffectPatGetPos::Draw(int x, int y, int z, int ax, int ay, int az)
 	pos.y = int(WorldY+LocalY);
 	pos.z = int(WorldZ+LocalZ);
 	
-	smRender.Init();
-	smRender.Color_R = BlendStep;
-	smRender.Color_G = BlendStep;
-	smRender.Color_B = BlendStep;
-	smRender.Color_A = BlendStep;
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.Color_R = BlendStep;
+	Priston::Render::projectedGeometry.Color_G = BlendStep;
+	Priston::Render::projectedGeometry.Color_B = BlendStep;
+	Priston::Render::projectedGeometry.Color_A = BlendStep;
 	
-	PatObj->Frame = CurrentFrame;
-	PatObj->SetPosi(&pos, &Angle);
+	if (MeshPose)
+	{
+		MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
+		if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+	}
 	
 	
 	renderDevice.SetDepthWriteEnabled(FALSE);
-	PatObj->RenderD3D(&CameraPos, &CameraAngle);
+	if (MeshPose && renderDevice.DrawModel(Mesh->model, *MeshPose, Mesh->directory, pos, CameraPos, CameraAngle) &&
+		ObjBip != smLib3d::NoIndex)
+	{
+		const auto &world = MeshPose->World()[ObjBip];
+		NodePosition = {int((world(0, 3) - double(pos.x) / fONE) * fONE),
+			int((world(1, 3) - double(pos.y) / fONE) * fONE),
+			int((world(2, 3) - double(pos.z) / fONE) * fONE)};
+	}
 	renderDevice.SetDepthWriteEnabled(TRUE);
 	
-	smRender.Color_R = 0;
-	smRender.Color_G = 0;
-	smRender.Color_B = 0;
-	smRender.Color_A = 0;
+	Priston::Render::projectedGeometry.Color_R = 0;
+	Priston::Render::projectedGeometry.Color_G = 0;
+	Priston::Render::projectedGeometry.Color_B = 0;
+	Priston::Render::projectedGeometry.Color_A = 0;
 	
 	return TRUE;
 }
@@ -1941,7 +1956,7 @@ int HoEffectPatGetPos::Draw(int x, int y, int z, int ax, int ay, int az)
 
 HoEffectPat::HoEffectPat()
 {
-	PatObj = NULL;
+	Mesh = NULL;
 	AnimationEnd = 0;
 
 	SetSkillCode(0);
@@ -1969,14 +1984,16 @@ void HoEffectPat::Init()
 
 }
 
-int HoEffectPat::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *pat, int aniType)
+int HoEffectPat::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, int aniType)
 {
 	
 	if(StartFlag)
 		return FALSE;
 
 	Init();
-	PatObj = pat;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	WorldX = (float)x, WorldY = (float)y, WorldZ = (float)z;
 	LocalX = 0;
 	LocalY = 0;
@@ -1984,14 +2001,12 @@ int HoEffectPat::StartAni(int x, int y, int z, int angleX, int angleY, int angle
 
 	StartFlag = TRUE;
 	CurrentFrame = 159;
-	PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = (ANGLE_180-angleY&ANGCLIP);
 	Angle.z = angleZ;
 
 	BlendStep = -50;
-	PatObj = pat;
 	AniType = aniType;
 	return TRUE;
 }
@@ -2050,24 +2065,27 @@ int HoEffectPat::Draw(int x, int y, int z, int ax, int ay, int az)
 	pos.y = int(WorldY+LocalY);
 	pos.z = int(WorldZ+LocalZ);
 	
-	smRender.Init();
-	smRender.Color_R = BlendStep;
-	smRender.Color_G = BlendStep;
-	smRender.Color_B = BlendStep;
-	smRender.Color_A = BlendStep;
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.Color_R = BlendStep;
+	Priston::Render::projectedGeometry.Color_G = BlendStep;
+	Priston::Render::projectedGeometry.Color_B = BlendStep;
+	Priston::Render::projectedGeometry.Color_A = BlendStep;
 	
-	PatObj->Frame = CurrentFrame;
-	PatObj->SetPosi(&pos, &Angle);
+	if (MeshPose)
+	{
+		MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
+		if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+	}
 	
 	
 	renderDevice.SetDepthWriteEnabled(FALSE);
-	PatObj->RenderD3D(&CameraPos, &CameraAngle);
+	if (MeshPose) renderDevice.DrawModel(Mesh->model, *MeshPose, Mesh->directory, pos, CameraPos, CameraAngle);
 	renderDevice.SetDepthWriteEnabled(TRUE);
 	
-	smRender.Color_R = 0;
-	smRender.Color_G = 0;
-	smRender.Color_B = 0;
-	smRender.Color_A = 0;
+	Priston::Render::projectedGeometry.Color_R = 0;
+	Priston::Render::projectedGeometry.Color_G = 0;
+	Priston::Render::projectedGeometry.Color_B = 0;
+	Priston::Render::projectedGeometry.Color_A = 0;
 	
 	return TRUE;
 }
@@ -2119,8 +2137,7 @@ int HoEffectPatHawk::Main()
 	if(!StartFlag)
 		return FALSE;
 	
-	smMATRIX *mWorld;
-	int x, y, z;
+	int x = int(WorldX), y = int(WorldY), z = int(WorldZ);
 	
  	if(Character)
 	{
@@ -2131,14 +2148,13 @@ int HoEffectPatHawk::Main()
 		}
 	}
 	
-	if(ObjBip)
+	if(ObjBip != smLib3d::NoIndex)
 	{
-		AnimObjectTree( ObjBip , CurrentFrame, 0, AngleY, 0);
-		mWorld = &ObjBip->mWorld;
+		const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, CurrentFrame, {0, AngleY, 0});
 		
-		x = int(mWorld->_41+WorldX);
-		z = int(mWorld->_42+WorldZ);
-		y = int(mWorld->_43+WorldY);
+		x = int(nodePosition.x+WorldX);
+		z = int(nodePosition.z+WorldZ);
+		y = int(nodePosition.y+WorldY);
 		
 		WorldX = (float)x;
 		WorldY = (float)y;
@@ -2216,7 +2232,7 @@ int HoEffectPatHawk::Main()
 // loop: 매가 도는 갯수..0이면 한바퀴.. 1이면 두바퀴...
 int HoEffectPatHawk::StartAni(int x, int y, int z, 
 							  int angleX, int angleY, int angleZ, 
-							  smPAT3D *patBone, smPAT3D *patAni,
+							  std::shared_ptr<const HoEffectResMesh> mesh,
 							  smCHAR *character,		
 							  int loop)
 {
@@ -2233,19 +2249,20 @@ int HoEffectPatHawk::StartAni(int x, int y, int z,
 		//SkillEndAniFlag = FALSE;
 	}
 	
-	ObjBip = NULL;
+	ObjBip = smLib3d::NoIndex;
 	angleY = (ANGLE_270-angleY&ANGCLIP);
 	if(StartFlag)
 		return FALSE;
 
 	HoEffectPat::Init();
-	PatObj = patAni;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	LocalX = 0, LocalY = 0, LocalZ = 0;
 	WorldX = (float)x, WorldY = (float)y, WorldZ = (float)z;
 	
 	StartFlag = TRUE;
 	CurrentFrame = 159;
-	PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = angleY;
@@ -2254,7 +2271,7 @@ int HoEffectPatHawk::StartAni(int x, int y, int z,
 	BlendStep = 0;
 	Loop = loop;
 	
-	ObjBip = patBone->GetObjectFromName("Bip01");
+	ObjBip = Mesh ? Mesh->model->FindNode("Bip01") : smLib3d::NoIndex;
 	AngleY = angleY;
 	
 	return TRUE;
@@ -2265,7 +2282,7 @@ HoEffectPatFalcon::HoEffectPatFalcon()
 {
 	
 	Character = nullptr;
-	ObjBip = nullptr;
+	ObjBip = smLib3d::NoIndex;
 	ParticleGlowID = -1;
 	ParticleStarID = -1;
 }
@@ -2276,7 +2293,7 @@ HoEffectPatFalcon::~HoEffectPatFalcon()
 }
 
 
-int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *patAni, smCHAR *character, int liveCount)
+int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, smCHAR *character, int liveCount)
 {
 	if (!character)
 		return FALSE;
@@ -2294,7 +2311,9 @@ int HoEffectPatFalcon::StartGoldenFalconAni(int x, int y, int z, int angleX, int
 
 	HoEffectPat::Init();
 	timing_ = {};
-	PatObj = patAni;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 
 	//종료 시간 계산
 
@@ -2328,7 +2347,6 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	
 	StartFlag = TRUE;
 	CurrentFrame = 0;
-	if (PatObj) PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = angleY;
@@ -2337,7 +2355,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	BlendStep = -255;
 	
 	WorkState = FALCON_GATE_START;
-	ObjBip = patBone ? patBone->GetObjectFromName("Bip01") : nullptr;
+	ObjBip = Mesh ? Mesh->model->FindNode("Bip01") : smLib3d::NoIndex;
 	
 	WorldX = (float)(Character->pX);
 	WorldY = (float)(Character->pY+20000);
@@ -2364,7 +2382,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 }
 
 
-int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *patAni, smCHAR *character , int SkillPoint )
+int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, smCHAR *character , int SkillPoint )
 {
 	if (!character)
 		return FALSE;
@@ -2383,7 +2401,9 @@ int HoEffectPatFalcon::StartAni(int x, int y, int z, int angleX, int angleY, int
 
 	HoEffectPat::Init();
 	timing_ = {};
-	PatObj = patAni;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 
 	//종료 시간 계산
 
@@ -2417,7 +2437,6 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	
 	StartFlag = TRUE;
 	CurrentFrame = 0;
-	if (PatObj) PatObj->Frame = CurrentFrame;
 	
 	Angle.x = angleX;
 	Angle.y = angleY;
@@ -2426,7 +2445,7 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 	BlendStep = -255;
 	
 	WorkState = FALCON_GATE_START;
-	ObjBip = patBone ? patBone->GetObjectFromName("Bip01") : nullptr;
+	ObjBip = Mesh ? Mesh->model->FindNode("Bip01") : smLib3d::NoIndex;
 	
 	WorldX = (float)(Character->pX);
 	WorldY = (float)(Character->pY+20000);
@@ -2454,7 +2473,6 @@ int Falcon_Time[10]       = {30,40,50,60,70,80,90,100,110,120};
 
 int HoEffectPatFalcon::Main()
 {
-	smMATRIX missingBoneTransform{};
 	if (!Character || Character->HoSkillCode != SkillCode ||
 		(Character->OnStageField >= 0 && StageField[Character->OnStageField]->State == FIELD_STATE_VILLAGE))
 		StartFlag = FALSE;
@@ -2468,10 +2486,8 @@ int HoEffectPatFalcon::Main()
 				if(CurrentFrame == 0)
 				{
 					CurrentFrame = 159;
-					smMATRIX *mWorld;
-					if (ObjBip) AnimObjectTree( ObjBip , 0, 0, Angle.y, 0);
-					mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
-					StartEffect(int(WorldX+mWorld->_41), int(WorldY+mWorld->_43), int(WorldZ+mWorld->_42), EFFECT_FALCON_GATE1);
+					const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, 0, {0, Angle.y, 0});
+					StartEffect(int(WorldX+nodePosition.x), int(WorldY+nodePosition.y), int(WorldZ+nodePosition.z), EFFECT_FALCON_GATE1);
 
 
 				}
@@ -2596,22 +2612,20 @@ int HoEffectPatFalcon::Main()
 					CurrentFrame = 160*150-1;
 					WorkState = FALCON_TURN_PROCESS;
 					
-					smMATRIX *mWorld;
-					if (ObjBip) AnimObjectTree( ObjBip , 160*150-1, 0, Angle.y, 0);
-					mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
+					const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, 160*150-1, {0, Angle.y, 0});
 					
-					LocalX = float(mWorld->_41+LocalX);
-					LocalY = float(mWorld->_43+LocalY);
-					LocalZ = float(mWorld->_42+LocalZ);
+					LocalX = float(nodePosition.x+LocalX);
+					LocalY = float(nodePosition.y+LocalY);
+					LocalZ = float(nodePosition.z+LocalZ);
 
-					GetRadian3D( int(WorldX+LocalX), int(WorldY+LocalY), int(WorldZ+LocalZ), Character->pX+mWorld->_41, Character->pY+20000+mWorld->_43, Character->pZ+mWorld->_42);
+					GetRadian3D( int(WorldX+LocalX), int(WorldY+LocalY), int(WorldZ+LocalZ), Character->pX+nodePosition.x, Character->pY+20000+nodePosition.y, Character->pZ+nodePosition.z);
 					AttackAngle.x = GeoResult_X;
 					AttackAngle.y = GeoResult_Y;
 					AttackAngle.z = GeoResult_Z;
 				
-					LocalX = float(LocalX-mWorld->_41);
-					LocalY = float(LocalY-mWorld->_43);
-					LocalZ = float(LocalZ-mWorld->_42);
+					LocalX = float(LocalX-nodePosition.x);
+					LocalY = float(LocalY-nodePosition.y);
+					LocalZ = float(LocalZ-nodePosition.z);
 					
 				}
 			}
@@ -2747,10 +2761,8 @@ int HoEffectPatFalcon::Main()
 	{
 		if (Character) Character->HoSkillCode = 0;
 		
-		smMATRIX *mWorld;
-		if (ObjBip) AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
-		mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
-		StartEffect(int(WorldX+LocalX+mWorld->_41), int(WorldY+LocalY+mWorld->_43), int(WorldZ+LocalZ+mWorld->_42), EFFECT_FALCON_GATE1);
+		const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, CurrentFrame, {0, Angle.y, 0});
+		StartEffect(int(WorldX+LocalX+nodePosition.x), int(WorldY+LocalY+nodePosition.y), int(WorldZ+LocalZ+nodePosition.z), EFFECT_FALCON_GATE1);
 		StartFlag = 0;
 
  		if(ParticleGlowID != -1)
@@ -2770,13 +2782,11 @@ int HoEffectPatFalcon::Main()
 	{
 		//if(ParticleGlowID != -1)
 		//{
-			smMATRIX *mWorld;
-			if (ObjBip) AnimObjectTree( ObjBip , CurrentFrame, Angle.x, Angle.y, Angle.z);
-			mWorld = ObjBip ? &ObjBip->mWorld : &missingBoneTransform;
+			const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, CurrentFrame, {Angle.x, Angle.y, Angle.z});
 
-			ParticleGlowPos.x = (float)(WorldX+LocalX+mWorld->_41);
-			ParticleGlowPos.y = (float)(WorldY+LocalY+mWorld->_43);
-			ParticleGlowPos.z = (float)(WorldZ+LocalZ+mWorld->_42);
+			ParticleGlowPos.x = (float)(WorldX+LocalX+nodePosition.x);
+			ParticleGlowPos.y = (float)(WorldY+LocalY+nodePosition.y);
+			ParticleGlowPos.z = (float)(WorldZ+LocalZ+nodePosition.z);
 			
 			g_NewParticleMgr.SetAttachPos(ParticleGlowID, ParticleGlowPos);
 		//}
@@ -2821,7 +2831,7 @@ int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 	}
 	*/
 
-	if (!StartFlag || !Character || !PatObj)
+	if (!StartFlag || !Character || !Mesh)
 		return FALSE;
 
 	if(Character->FlagShow == FALSE)
@@ -2841,23 +2851,26 @@ int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 	pos.y = int(WorldY+LocalY);
 	pos.z = int(WorldZ+LocalZ);
 	
- 	smRender.Init();
+    Priston::Render::projectedGeometry.Init();
 	//smRender.Color_R = BlendStep;
 	//smRender.Color_G = BlendStep;
 	//smRender.Color_B = BlendStep;
-	smRender.Color_A = BlendStep;
+	Priston::Render::projectedGeometry.Color_A = BlendStep;
 	
-	PatObj->Frame = CurrentFrame;
-	PatObj->SetPosi(&pos, &Angle);
+	if (MeshPose)
+	{
+		MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
+		if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+	}
 	
 	renderDevice.SetDepthWriteEnabled(FALSE);
-	PatObj->RenderD3D(&CameraPos, &CameraAngle);
+	if (MeshPose) renderDevice.DrawModel(Mesh->model, *MeshPose, Mesh->directory, pos, CameraPos, CameraAngle);
 	renderDevice.SetDepthWriteEnabled(TRUE);
 	
-	smRender.Color_R = 0;
-	smRender.Color_G = 0;
-	smRender.Color_B = 0;
-	smRender.Color_A = 0;
+	Priston::Render::projectedGeometry.Color_R = 0;
+	Priston::Render::projectedGeometry.Color_G = 0;
+	Priston::Render::projectedGeometry.Color_B = 0;
+	Priston::Render::projectedGeometry.Color_A = 0;
 
 	return TRUE;
 }
@@ -3222,12 +3235,11 @@ int HoEffectLight::Start(int x, int y, int z, int r, int g, int b, int a, int po
 
 
 
-HoEffectMgr::HoEffectMgr() : PatMissile(NULL)
+HoEffectMgr::HoEffectMgr()
 {
 	memset(EffectObjectBuffer, 0, sizeof(EffectObjectBuffer));
 	memset(EffectZSortBuffer, 0, sizeof(EffectZSortBuffer));
 	memset(MaterialNum, 0, sizeof(MaterialNum));
-	memset(PatObj, 0, sizeof(PatObj));
 	memset(EffectTimeObjectBuffer, 0, sizeof(EffectTimeObjectBuffer));
 }
 
@@ -3266,11 +3278,9 @@ void HoEffectMgr::Shutdown()
 
 	for ( int index = 0; index < MAX_OBJECT_NUM; index++ )
 	{
-		delete PatObj[index];
-		PatObj[index] = NULL;
+		PatObj[index].reset();
 	}
-	delete PatMissile;
-	PatMissile = NULL;
+	PatMissile.reset();
 }
 
 
@@ -3307,12 +3317,10 @@ void HoEffectMgr::Init()
 
 	for ( int index = 0; index < MAX_OBJECT_NUM; index++ )
 	{
-		if(PatObj[index] != NULL)
-		PatObj[index]->Close();
+		PatObj[index].reset();
 	}
 
-	if(PatMissile != NULL)
-		PatMissile->Close();
+	PatMissile.reset();
 	//int index;
 	//계속 생성되는 파티클 소스 읽기...
 	int index = 0;
@@ -3353,185 +3361,146 @@ void HoEffectMgr::Init()
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\GameStart\\GameStart1.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\GameStart\\GameStart1.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	PatObj[index]->smMaterialGroup->smMaterial[0].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::FirstLamp);
+
 	index++;
-	
+
 	//Ground Pike1
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\GroundPike\\GroundPike.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\GroundPIke\\GroundPike.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	//PatObj[index]->smMaterialGroup->smMaterial[0].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Authored);
+
 	index++;
-	
+
 	//Physical Absorb2
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\PhysicalAbsorb\\PhysicalAbsorb.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\PhysicalAbsorb\\PhysicalAbsorb.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	PatObj[index]->smMaterialGroup->smMaterial[0].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::FirstLamp);
+
 	index++;
-	
 
 	//Pike Wind3
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\PikeWind\\bong.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\PikeWind\\bong.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for(int i = 0; i< int(PatObj[index]->smMaterialGroup->MaterialCount); i++)
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
-	
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
 
 	//Scout Hawk4,5
-	PatObj[index] = smASE_ReadBone( "Effect\\ObjAnimationData\\ScoutHawk\\Hawk-ani.ASE");		// 애니메이션 읽기
-	smASE_SetPhysique( PatObj[index]);
+	// Skeleton is loaded with the following mesh resource.
+
 	index++;
 
-	PatObj[index] = smASE_Read("Effect\\ObjAnimationData\\ScoutHawk\\Hawk-ani.ASE" , 0);
-	PatObj[index]->ZeroNormals();
-	
-	smASE_SetPhysique(0);
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh("Effect\\ObjAnimationData\\ScoutHawk\\Hawk-ani.ASE", "Effect\\ObjAnimationData\\ScoutHawk\\Hawk-ani.ASE", HoEffectMeshMaterial::Authored);
+
 	PatAnimationEnd[index] = 120;
 	index++;
-	
+
 	//WindArrow6
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\WindArrow\\WindArrow.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\WindArrow\\WindArrow.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
-	
+
 	//ArrowRage7
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\ArrowRage\\ArrowRage.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\ArrowRage\\ArrowRage.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
 
 	//Test8
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\test\\test.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\test\\test.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
-	
 
 	//메카닉 범 폭탄..9
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MechanicBomb\\MechanicBomb.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MechanicBomb\\MechanicBomb.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
 
 	//SkillRoar..10
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Roar\\Roar.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Roar\\Roar.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
 
 	//MonsterWeb..11
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterWeb\\WebShot.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterWeb\\WebShot.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
-	
+
 	//MonsterWeb..12
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterWeb\\WebHit.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterWeb\\WebHit.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
-	
+
 	//Avalanche 13
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Avalanche\\avalanche.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Avalanche\\avalanche.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
-	
-	
+
 	//Falcon 14, 15
-	PatObj[index] = smASE_ReadBone( "Effect\\ObjAnimationData\\Falcon\\FalconAni.ase");		// 애니메이션 읽기
-	smASE_SetPhysique( PatObj[index]);
+	// Skeleton is loaded with the following mesh resource.
+
 	index++;
-	
-	PatObj[index] = smASE_Read("Effect\\ObjAnimationData\\Falcon\\FalconAni.ase" , 0);
-	PatObj[index]->ZeroNormals();
-	smASE_SetPhysique(0);
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh("Effect\\ObjAnimationData\\Falcon\\FalconAni.ase", "Effect\\ObjAnimationData\\Falcon\\FalconAni.ase", HoEffectMeshMaterial::Lamp);
+
 	PatAnimationEnd[index] = 210;
 
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
-
 	index++;
-	
+
 	//Brutal 16
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing1.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing1.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
 
 	//Brutal 17
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing2.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\BrutalSwing\\BrutalSwing2.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
 
 	index++;
 
@@ -3539,38 +3508,13 @@ void HoEffectMgr::Init()
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit1.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit1.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
-	index++;
-	
-	/*
-	//Fury Magic 19
-	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterFury\\FuryMagic.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterFury\\FuryMagic.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for(i = 0; i< int(PatObj[index]->smMaterialGroup->MaterialCount); i++)
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
 
-	
-	//Fury Head 20
-	memset(buffer, 0, sizeof(buffer));
-	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterFury\\FuryHead.ini");
-	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterFury\\FuryHead.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for(i = 0; i< int(PatObj[index]->smMaterialGroup->MaterialCount); i++)
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
-	index++;
-	*/
-	
+	// Slots 19 and 20 remain reserved.
+
 	index++;
 	index++;
 
@@ -3578,64 +3522,50 @@ void HoEffectMgr::Init()
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit2.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\MonsterHeadCutter\\HeadCutterHit2.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_LAMP;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Lamp);
+
 	index++;
-	
-	
 
 	//OmiCron 22 Hit1
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\OmiCron\\omicronHit1.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\OmiCron\\omicronHit1.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Authored);
+
 	index++;
-	
+
 	//StygianLord 23 Shot1
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Stygianlord\\StygianlordShot1.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Stygianlord\\StygianlordShot1.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Authored);
+
 	index++;
-	
 
 	//ShadowShot1 24
 	memset(buffer, 0, sizeof(buffer));
 	GetPrivateProfileString("3DANIMATION", "DataName", NULL, buffer,sizeof(buffer), "Effect\\ObjAnimationData\\Shadow\\ShadowShot1.ini");
 	PatAnimationEnd[index] = GetPrivateProfileInt("3DANIMATION","AnimationEnd",0,"Effect\\ObjAnimationData\\Shadow\\ShadowShot1.ini");
-	smASE_SetPhysique(NULL);
-	PatObj[index] = smASE_Read(buffer);
-	PatObj[index]->ZeroNormals();
-	for ( int i = 0; i< int( PatObj[ index ]->smMaterialGroup->MaterialCount ); i++ )
-	{
-		PatObj[index]->smMaterialGroup->smMaterial[i].BlendType = SMMAT_BLEND_SHADOW;
-		PatObj[index]->smMaterialGroup->smMaterial[i].SelfIllum = TRUE;
-	}
-	index++;
-	
-	//Scout Hawk 25, 26
-	//PatObj[index] = smASE_ReadBone( "Effect\\ObjAnimationData\\GoldenFalcon\\g-falcon01.ASE");		// 애니메이션 읽기
-	PatObj[index] = smASE_ReadBone( "Effect\\ObjAnimationData\\Falcon\\FalconAni.ase");		// 애니메이션 읽기
-	smASE_SetPhysique( PatObj[index]);
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh(buffer, {}, HoEffectMeshMaterial::Shadow);
+
 	index++;
 
-	PatObj[index] = smASE_Read("Effect\\ObjAnimationData\\GoldenFalcon\\g-falcon01.ASE" , 0);
-	PatObj[index]->ZeroNormals();
-	
-	smASE_SetPhysique(0);
+	//Scout Hawk 25, 26
+	// Skeleton is loaded with the following mesh resource.
+
+	index++;
+
+	PatObj[index] = HoEffectResManager::GetInstance()->GetResMesh("Effect\\ObjAnimationData\\GoldenFalcon\\g-falcon01.ASE", "Effect\\ObjAnimationData\\Falcon\\FalconAni.ase", HoEffectMeshMaterial::Authored);
+
 	PatAnimationEnd[index] = 120;
-	
-	smASE_SetPhysique(NULL);
-	PatMissile = smASE_Read("Effect\\ObjAnimationData\\Missile\\Mis.ase");
-	PatMissile->ZeroNormals();
-	
+
+	PatMissile = HoEffectResManager::GetInstance()->GetResMesh("Effect\\ObjAnimationData\\Missile\\Mis.ase", {}, HoEffectMeshMaterial::Authored);
+
+
 	ReadTextures();
 }
 
@@ -3773,7 +3703,7 @@ int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 				//Z축 정렬...
 				EffectObjDepth[index].ObjIndex = index;
 				POINT3D pos = EffectZSortBuffer[index]->GetPos();
-				EffectObjDepth[index].ZDepth = smRender.GetDepthZ(pos.x, pos.y, pos.z);
+				EffectObjDepth[index].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(pos.x, pos.y, pos.z);
 				objCount++;
 			}
 		}
@@ -6853,7 +6783,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(patFalcon != NULL)
 			{
   				patFalcon->SetSkillCode(SKILL_GOLDEN_FALCON);
-				patFalcon->StartGoldenFalconAni(x, y, z,angleX, angleY, angleZ, PatObj[25], PatObj[26], character , level);
+				patFalcon->StartGoldenFalconAni(x, y, z,angleX, angleY, angleZ, PatObj[26], character , level);
 				patFalcon->AnimationEnd = PatAnimationEnd[15];
 				
 				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patFalcon, 0))
@@ -6878,7 +6808,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(patFalcon != NULL)
 			{
 				patFalcon->SetSkillCode(SKILL_FALCON);
-				patFalcon->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[14], PatObj[15], character , level );
+				patFalcon->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[15], character , level );
 				patFalcon->AnimationEnd = PatAnimationEnd[15];
 				
 				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patFalcon, 0))
@@ -6921,7 +6851,7 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			if(patHawk != NULL)
 			{
 				patHawk->SetSkillCode(SKILL_SCOUT_HAWK);
-				patHawk->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[4], PatObj[5],character, Scout_Hawk_UseTime[level-1]);
+				patHawk->StartAni(x, y, z,angleX, angleY, angleZ, PatObj[5],character, Scout_Hawk_UseTime[level-1]);
 				patHawk->AnimationEnd = PatAnimationEnd[5];
 				
 				if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(patHawk, 5))
@@ -11519,7 +11449,7 @@ int HoNewEffectChrMove::Main()
 
 		case MONSTER_SERQBUS_STATE1:
 		{
-			if(Character->Pattern == 0)
+			if(Character->BodyModel == 0)
 			{
 				if(PartEmitterID != -1)
 					g_NewParticleMgr.SetStop(PartEmitterID);	
@@ -11537,7 +11467,7 @@ int HoNewEffectChrMove::Main()
 		case MONSTER_SERQBUS_STATE2:
 		{
 			
-			if(Character->Pattern == 0)
+			if(Character->BodyModel == 0)
 			{
 				if(PartEmitterID != -1)
 				g_NewParticleMgr.SetStop(PartEmitterID);	
@@ -11555,7 +11485,7 @@ int HoNewEffectChrMove::Main()
 
 		case MONSTER_SERQBUS_STATE3:
 		{
-			if(Character->Pattern == 0)
+			if(Character->BodyModel == 0)
 			{
 				if(PartEmitterID != -1)
 					g_NewParticleMgr.SetStop(PartEmitterID);	
@@ -11574,7 +11504,7 @@ int HoNewEffectChrMove::Main()
 
 		case MONSTER_POSION_STATE1:	// 박철호 (독효과)
 		{
-			if(Character->Pattern == 0)
+			if(Character->BodyModel == 0)
 			{
 				if(PartEmitterID != -1)
 					g_NewParticleMgr.SetStop(PartEmitterID);	
@@ -11607,7 +11537,7 @@ int HoNewEffectChrMove::Main()
 
 HoNewEffectMove::HoNewEffectMove()
 {
-	PatObj = NULL;
+	Mesh = NULL;
 	StartFlag = false;
 	CurrentFrame = 159;
 
@@ -11626,7 +11556,7 @@ HoNewEffectMove::HoNewEffectMove()
 	Velocity.z = 0.0f;
 	
 	ParticleStartFlag = false;
-	ObjBip = NULL;
+	ObjBip = smLib3d::NoIndex;
 	Length = 0;
 
 	memset(&OldPos, 0, sizeof(OldPos));
@@ -11644,13 +11574,15 @@ HoNewEffectMove::~HoNewEffectMove()
 }
 
 
-int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, POINT3D angle, smPAT3D *pat, int skillCode)
+int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, POINT3D angle, std::shared_ptr<const HoEffectResMesh> mesh, int skillCode)
 {
 
 	if(StartFlag == TRUE)
 		return false;
 	
-	PatObj = pat;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	CurrentFrame = 160;
 	StartFlag = true;
 
@@ -11677,20 +11609,18 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, POINT3D angle, smPAT
 	if(SkillCode == MONSTER_STYGIANLORD_SHOT1)
 	{
 
-		ObjBip = PatObj->GetObjectFromName("Object13");
+		ObjBip = Mesh ? Mesh->model->FindNode("Object13") : smLib3d::NoIndex;
 		
 		Velocity.x = 0.0f;
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 		
-		if(ObjBip != NULL)
+		if(ObjBip != smLib3d::NoIndex)
 		{
-			smMATRIX *mWorld;
-			AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
-			mWorld = &ObjBip->mWorld;
-			OldPos.x = int(WorldX+LocalX+mWorld->_41);
-			OldPos.y = int(WorldY+LocalY+mWorld->_43);
-			OldPos.z = int(WorldZ+LocalZ+mWorld->_42);
+			const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, CurrentFrame, {0, Angle.y, 0});
+			OldPos.x = int(WorldX+LocalX+nodePosition.x);
+			OldPos.y = int(WorldY+LocalY+nodePosition.y);
+			OldPos.z = int(WorldZ+LocalZ+nodePosition.z);
 			
 			Priston::Render::Float3 term;
 			term.x = float((DestPos.x - OldPos.x)/ fONE);
@@ -11702,8 +11632,6 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, POINT3D angle, smPAT
 		}
 		BlendStep  = 0;
 		BlendCount = 80;
-
-		PatObj->Frame = CurrentFrame;
 	}
 
 	return TRUE;
@@ -11796,13 +11724,15 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, int skillCode)
 	return true;
 }
 
-int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int skillCode)
+int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, std::shared_ptr<const HoEffectResMesh> mesh, int skillCode)
 {
 
-	if(pat == NULL || StartFlag == TRUE)
+	if(mesh == NULL || StartFlag == TRUE)
 		return false;
 	
-	PatObj = pat;
+	MeshPose.reset();
+	Mesh = mesh;
+	if (Mesh) MeshPose.emplace(Mesh->model);
 	CurrentFrame = 159;
 	StartFlag = true;
 
@@ -11828,20 +11758,18 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int sk
 		Angle.z = 0;
 		Angle.y = (-Angle.y+ANGLE_180)&ANGCLIP;
 
-		ObjBip = PatObj->GetObjectFromName("root");
+		ObjBip = Mesh ? Mesh->model->FindNode("root") : smLib3d::NoIndex;
 		
 		Velocity.x = 0.0f;
 		Velocity.y = 0.0f;
 		Velocity.z = 0.0f;
 		
-		if(ObjBip != NULL)
+		if(ObjBip != smLib3d::NoIndex)
 		{
-			smMATRIX *mWorld;
-			AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
-			mWorld = &ObjBip->mWorld;
-			OldPos.x = int(WorldX+LocalX+mWorld->_41);
-			OldPos.y = int(WorldY+LocalY+mWorld->_43);
-			OldPos.z = int(WorldZ+LocalZ+mWorld->_42);
+			const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, CurrentFrame, {0, Angle.y, 0});
+			OldPos.x = int(WorldX+LocalX+nodePosition.x);
+			OldPos.y = int(WorldY+LocalY+nodePosition.y);
+			OldPos.z = int(WorldZ+LocalZ+nodePosition.z);
 			
 			Priston::Render::Float3 term;
 			term.x = float((DestPos.x - OldPos.x)/ fONE);
@@ -11853,9 +11781,6 @@ int HoNewEffectMove::Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int sk
 		}
 		BlendStep  = 0;
 		BlendCount = 80;
-
-		PatObj->Frame = CurrentFrame;
-		
 		
 		POINT3D data;
 		data.x = int(WorldX+LocalX);
@@ -12152,15 +12077,13 @@ int HoNewEffectMove::Main()
 		if(BlendFlag == FALSE)
 		{
 			POINT3D curPos;
-			if(ObjBip != NULL)
+			if(ObjBip != smLib3d::NoIndex)
 			{
 				CurrentFrame += 120;
-				smMATRIX *mWorld;
-				AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
-				mWorld = &ObjBip->mWorld;
-				curPos.x = int(WorldX+LocalX+mWorld->_41);
-				curPos.y = int(WorldY+LocalY+mWorld->_43);
-				curPos.z = int(WorldZ+LocalZ+mWorld->_42);
+				const POINT3D nodePosition = SampleEffectNode(MeshPose, ObjBip, CurrentFrame, {0, Angle.y, 0});
+				curPos.x = int(WorldX+LocalX+nodePosition.x);
+				curPos.y = int(WorldY+LocalY+nodePosition.y);
+				curPos.z = int(WorldZ+LocalZ+nodePosition.z);
 				
 				Priston::Render::Float3 term;
 				term.x = float((OldPos.x - curPos.x)/ fONE);
@@ -12559,7 +12482,7 @@ int HoNewEffectMove::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == false)
 		return false;
 	
-	if(PatObj != NULL)
+	if(Mesh != NULL)
 	{
 		
 		POINT3D pos;
@@ -12567,10 +12490,13 @@ int HoNewEffectMove::Draw(int x, int y, int z, int ax, int ay, int az)
 		pos.y = int(WorldY+LocalY);
 		pos.z = int(WorldZ+LocalZ);
 
-		smRender.Init();
+		Priston::Render::projectedGeometry.Init();
 
-		PatObj->Frame = CurrentFrame;
-		PatObj->SetPosi(&pos, &Angle);
+		if (MeshPose)
+		{
+			MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
+			if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+		}
 		renderDevice.SetDepthWriteEnabled(FALSE);
 		POINT3D cameraPos;
 		POINT3D cameraAngle;
@@ -12583,17 +12509,17 @@ int HoNewEffectMove::Draw(int x, int y, int z, int ax, int ay, int az)
 		cameraAngle.y = ay;
 		cameraAngle.z = az;
 		
-		smRender.Color_R = BlendStep;
-		smRender.Color_G = BlendStep;
-		smRender.Color_B = BlendStep;
-		smRender.Color_A = BlendStep;
+		Priston::Render::projectedGeometry.Color_R = BlendStep;
+		Priston::Render::projectedGeometry.Color_G = BlendStep;
+		Priston::Render::projectedGeometry.Color_B = BlendStep;
+		Priston::Render::projectedGeometry.Color_A = BlendStep;
 
-		PatObj->RenderD3D(&cameraPos, &cameraAngle);
+		if (MeshPose) renderDevice.DrawModel(Mesh->model, *MeshPose, Mesh->directory, pos, cameraPos, cameraAngle);
 		renderDevice.SetDepthWriteEnabled(TRUE);
-		smRender.Color_R = 0;
-		smRender.Color_G = 0;
-		smRender.Color_B = 0;
-		smRender.Color_A = 0;
+		Priston::Render::projectedGeometry.Color_R = 0;
+		Priston::Render::projectedGeometry.Color_G = 0;
+		Priston::Render::projectedGeometry.Color_B = 0;
+		Priston::Render::projectedGeometry.Color_A = 0;
 	}
 	
 	return true;

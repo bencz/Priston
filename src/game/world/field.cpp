@@ -1,3 +1,6 @@
+#include "game/world/Stage.h"
+#include "assets/models/PatternCache.h"
+#include "core/diagnostics/Log.h"
 #include "game/world/fields/Forest3.h"
 #include "game/world/fields/Forest2.h"
 #include "game/world/fields/Forest1.h"
@@ -46,7 +49,20 @@
 
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -142,6 +158,40 @@ int	sFIELD::GetStageObjectName( int num , char *szNameBuff )
 	lstrcat( szNameBuff , lpStageObjectName[num] );
 
 	return StgObjBip[num];
+}
+
+bool Priston::World::LoadStage(Stage &stage, const std::filesystem::path &path,
+    const smLib3d::AseStageLighting &lighting, Stage::Content content)
+{
+    try
+    {
+        std::filesystem::path directory;
+        auto model = Assets::LoadModel(path, directory, {}, smLib3d::ImportRole::Stage, lighting);
+        stage.Reset(std::move(model), std::move(directory), content);
+        return true;
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Stage load failed: %s: %s", path.u8string().c_str(), error.what());
+        return false;
+    }
+}
+
+bool Priston::World::LoadStageObject(StageObjects &objects, const char *path, const char *skeleton)
+{
+    if (objects.Full() || !path || !path[0]) return false;
+    try
+    {
+        std::filesystem::path directory;
+        auto model = Assets::LoadModel(Platform::NormalizeAssetPath(path), directory,
+            skeleton ? Platform::NormalizeAssetPath(skeleton) : std::string{});
+        return objects.Add(std::move(model), directory, static_cast<std::uint32_t>(GetCurrentTime()));
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Stage prop load failed: %s: %s", path, error.what());
+        return false;
+    }
 }
 
 int sFIELD::AddGate( sFIELD *lpsField , int x, int z, int y )
@@ -348,7 +398,7 @@ int	sFIELD::CheckWarpGate( int x, int y, int z )
 
 			lpCurPlayer->OnStageField = -1;
 			if ( smGameStage[0] ) {
-				rnd = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , lpCurPlayer->Pattern->SizeHeight );	
+				rnd = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , lpCurPlayer->BodyModel->heightFixed );
 				lpCurPlayer->OnStageField = 0;
 			}
 			if ( rnd==CLIP_OUT && smGameStage[1] ) {
@@ -777,7 +827,7 @@ int WarpFieldNearPos( int FieldNum , int x, int z , int *mx, int *mz )
 
 	sField[FieldNum].GetStartPoint( x, z , mx , mz );
 
-	if ( lpCurPlayer && lpCurPlayer->Pattern && lpCurPlayer->lpDinaPattern ) 
+	if ( lpCurPlayer && lpCurPlayer->BodyModel )
 	{
 		if ( StageField[0]==&sField[FieldNum] )
 			lpCurPlayer->OnStageField = 0;
@@ -929,7 +979,7 @@ int WarpField2( int Num )
 		lpCurPlayer->OnStageField = -1;
 		if ( smGameStage[0] ) 
 		{
-			cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+			cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 			lpCurPlayer->OnStageField = 0;
 		}
 		if ( cnt==CLIP_OUT && smGameStage[1] )
@@ -1000,7 +1050,7 @@ int WarpCastleField( int MasterClan , int *dx, int *dz )
 		//¹Ù´Ú È®ÀÎ
 		lpCurPlayer->OnStageField = -1;
 		if ( smGameStage[0] ) {
-			cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+			cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 			lpCurPlayer->OnStageField = 0;
 		}
 		if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -1013,5 +1063,3 @@ int WarpCastleField( int MasterClan , int *dx, int *dz )
 
 	return FALSE;
 }
-
-

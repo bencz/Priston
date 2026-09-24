@@ -4,15 +4,16 @@
 
 namespace Priston::Render
 {
-// The current vertex contract has exactly one bone per vertex. Cache local
-// boxes per (batch, bone), then transform boxes instead of skinning every vertex
-// on the CPU. Invalid input leaves bounds unknown (visible), never undersized.
+// Cache bind boxes per (batch, joint). Positive weighted blends lie within the
+// transformed union, scaled by their weight sum, then translated by model origin.
+// Invalid input leaves bounds unknown (visible), never undersized.
 class SkinnedBounds
 {
 public:
     void Build(const std::vector<SkinnedVertex>& vertices,
         const std::vector<unsigned int>& indices, const std::vector<MeshBatch>& batches);
-    void Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches) const;
+    void Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches,
+        const float* origin = nullptr) const;
     void Clear() { ranges_.clear(); boxes_.clear(); }
 
 private:
@@ -26,6 +27,7 @@ private:
         std::size_t first = 0, count = 0;
         unsigned int firstIndex = 0, indexCount = 0;
         bool valid = false;
+        double minimumWeightSum = 1, maximumWeightSum = 1;
     };
     std::vector<Range> ranges_;
     std::vector<BoneBox> boxes_;

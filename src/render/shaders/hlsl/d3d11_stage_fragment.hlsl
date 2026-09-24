@@ -17,6 +17,7 @@ float4 PSMain(VSOutput input) : SV_TARGET
         color.rgb = lerp(color.rgb, fogColor.rgb, input.fogAmount);
         return color;
     }
+    if(materialParameters.x > 0.5f) return ShadePbr(input);
     float3 specular = input.specular;
     // Keep the no-light path bit-compatible with vertex clamp/interpolation.
     // Local lights use the interpolated surface position, not triangle corners.

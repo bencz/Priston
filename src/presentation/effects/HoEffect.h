@@ -2,6 +2,11 @@
 #define _HO_EFFECT_
 
 #include "game/skills/CompanionSkills.h"
+#include <smLib3d/Library.h>
+#include <memory>
+#include <optional>
+
+struct HoEffectResMesh;
 
 //Effect Object들의 기본 클래스..
 #define		CLASS_NONE						10000
@@ -367,7 +372,8 @@ public:
 class HoEffectPat : public HoEffectObject
 {
 protected:
-	smPAT3D		*PatObj;
+	std::shared_ptr<const HoEffectResMesh> Mesh;
+	std::optional<smLib3d::Pose> MeshPose;
 	
 	int		CurrentFrame;
 	int		FrameStep;
@@ -386,7 +392,7 @@ public:
 protected:
 	void	Init();
 public:
-	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *pat, int aniType = ANI_ONE);
+	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, int aniType = ANI_ONE);
 
 	int Main();
 	int Draw(int x, int y, int z, int ax, int ay, int az);
@@ -398,7 +404,8 @@ class HoEffectPatGetPos : public HoEffectObject
 {
 
 protected:
-	smPAT3D *PatObj;
+	std::shared_ptr<const HoEffectResMesh> Mesh;
+	std::optional<smLib3d::Pose> MeshPose;
 
 	int CurrentFrame;
 	int FrameStep;
@@ -406,14 +413,15 @@ protected:
 
 	POINT3D Angle;
 	
-	smOBJ3D *ObjBip;
+	smLib3d::Index ObjBip = smLib3d::NoIndex;
+	POINT3D NodePosition{};
 public:
 	int	AnimationEnd;
 	HoEffectPatGetPos();
 	~HoEffectPatGetPos();
 	void Init();
 
-	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *pat, char *searchObjName = NULL);
+	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, char *searchObjName = NULL);
 	int Main();
 	int Draw(int x, int y, int z, int ax, int ay, int az);
 	
@@ -428,7 +436,7 @@ public:
 	~HoEffectPatHawk();
 	
 	int Loop;
-	smOBJ3D *ObjBip;
+	smLib3d::Index ObjBip = smLib3d::NoIndex;
 	int AngleY;
 	POINT3D HawkPos;
 	
@@ -442,7 +450,7 @@ public:
 	};
 	int Draw(int x, int y, int z, int ax, int ay, int az);
 	int Main();
-	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *pat, smCHAR *character, int loop=0);
+	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, smCHAR *character, int loop=0);
 };
 
 
@@ -459,7 +467,7 @@ public:
 	HoEffectPatFalcon();
 	~HoEffectPatFalcon();
 	
-	smOBJ3D *ObjBip;
+	smLib3d::Index ObjBip = smLib3d::NoIndex;
 	smCHAR *Character;
 	
 	int WorkState;
@@ -481,8 +489,8 @@ public:
 public:
 	int Draw(int x, int y, int z, int ax, int ay, int az);
 	int Main();
-	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *patAni, smCHAR *character , int SkillPoint );
-	int StartGoldenFalconAni(int x, int y, int z, int angleX, int angleY, int angleZ, smPAT3D *patBone, smPAT3D *patAni, smCHAR *character, int liveCount);
+	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, smCHAR *character , int SkillPoint );
+	int StartGoldenFalconAni(int x, int y, int z, int angleX, int angleY, int angleZ, std::shared_ptr<const HoEffectResMesh> mesh, smCHAR *character, int liveCount);
 
 };
 
@@ -777,10 +785,10 @@ private:
 	HoEffectTime		EffectTimeObjectBuffer[MAX_EFFECTOBJECT_BUFFER];
 	int					MaterialNum[MAX_MATERIAL_NUM];
 	
-	smPAT3D				*PatObj[MAX_OBJECT_NUM];
+	std::shared_ptr<const HoEffectResMesh> PatObj[MAX_OBJECT_NUM];
 	int					PatAnimationEnd[MAX_OBJECT_NUM];
 
-	smPAT3D				*PatMissile;
+	std::shared_ptr<const HoEffectResMesh> PatMissile;
 	
 	int					EmptyObjectBufferIndex();
 	int					EmptyZSortBufferIndex();
@@ -846,7 +854,8 @@ public:
 	HoNewEffectMove();
 	~HoNewEffectMove();
 private:
-	smPAT3D		*PatObj;
+	std::shared_ptr<const HoEffectResMesh> Mesh;
+	std::optional<smLib3d::Pose> MeshPose;
 	int			CurrentFrame;
 	POINT3D		DestPos;		//목적 위치..
 	POINT3D     Angle;
@@ -856,7 +865,7 @@ private:
 	Priston::Render::Float3   Velocity;
 	
 	bool		ParticleStartFlag;
-	smOBJ3D     *ObjBip;
+	smLib3d::Index ObjBip = smLib3d::NoIndex;
 
 	float       Length;
 	POINT3D     OldPos;
@@ -867,9 +876,9 @@ private:
 	
 	int			TimeCount;
 public:
-	int Start(POINT3D curPos, POINT3D destPos, smPAT3D *pat, int skillCode);
+	int Start(POINT3D curPos, POINT3D destPos, std::shared_ptr<const HoEffectResMesh> mesh, int skillCode);
 	int Start(POINT3D curPos, POINT3D destPos, int skillCode);
-	int Start(POINT3D curPos, POINT3D destPos, POINT3D angle, smPAT3D *pat, int skillCode);
+	int Start(POINT3D curPos, POINT3D destPos, POINT3D angle, std::shared_ptr<const HoEffectResMesh> mesh, int skillCode);
 
 	int Main();
 	int Draw(int x, int y, int z, int ax, int ay, int az);

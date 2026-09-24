@@ -1,5 +1,7 @@
 #pragma once
 
+#include <unordered_map>
+
 #include <d3d11.h>
 #include <vector>
 
@@ -35,15 +37,16 @@ namespace Render
 			bool depthWriteEnabled,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = 0);
 
-		// GPU-skinned draw: transforms each vertex by palette[boneIndex] in the
-		// vertex shader. 'palette' is boneCount row-major float4x4 matrices.
+		// Native GPU deformation blends up to four palette entries per vertex.
+		// Palette bytes are the transpose of the native column-vector matrices
+		// under HLSL row-major compilation; normalMatrices stores inverse-transpose rows.
 		void DrawSkinned(
 			ID3D11DeviceContext *context,
 			ID3D11Buffer *vertexBuffer,
 			ID3D11Buffer *indexBuffer,
 			const std::vector<WorldBatchState> &batches,
 			const float *palette,
-			const ActorBoneLighting *boneLighting,
+			const ActorNormalMatrix *normalMatrices,
 			int boneCount,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
@@ -59,7 +62,7 @@ namespace Render
 			batches, palette, boneCount, constants, textures); }
 		void DrawSkinned(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
-			const ActorBoneLighting* lighting, int boneCount, const StageShaderConstants& constants,
+			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
 			const FramePointLights& lights, const float anchor[3], bool depthWrite,
 			const std::vector<D3D11BatchTextureSet>* textures = nullptr)
 		{ DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches,
@@ -88,6 +91,8 @@ namespace Render
 	private:
 	  DrawStatistics statistics_;
 	  ConstantBufferCache<StageShaderConstants> constantCache_;
+	  std::unordered_map<unsigned, ID3D11SamplerState *> assetSamplers_;
+	  bool BindAssetSamplers(ID3D11DeviceContext *, const MaterialDescriptor &);
 	  bool UpdateStageConstants(ID3D11DeviceContext *context, const StageShaderConstants &data);
 	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {
@@ -113,7 +118,7 @@ namespace Render
 		ID3D11VertexShader *skinnedVertexShader_;
 		ID3D11InputLayout *skinnedInputLayout_;
 		ID3D11Buffer *paletteBuffer_;
-		ID3D11Buffer *actorLightingBuffer_;
+		ID3D11Buffer *actorNormalsBuffer_;
 		ID3D11ShaderResourceView *shadowViews_[kDirectionalShadowCascadeCount] = {};
 		ID3D11ShaderResourceView *pointShadowView_ = nullptr;
 		ID3D11SamplerState *shadowSampler_;

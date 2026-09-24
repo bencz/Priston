@@ -9,7 +9,11 @@
 #include <wincodec.h>
 
 #include "render/shared/TextureResidency.h"
-#include "smLib3d/smd3d.h"
+#include "render/materials/MaterialDescriptor.h"
+#include "assets/textures/ImageDecode.h"
+#include <filesystem>
+#include <smLib3d/Asset.h>
+#include "render/materials/EffectMaterials.h"
 
 namespace Priston
 {
@@ -33,15 +37,20 @@ namespace Render
 		D3D11TextureCache();
 		~D3D11TextureCache();
 
-		ID3D11ShaderResourceView *Load(ID3D11Device *device, ID3D11DeviceContext *context, const smTEXTUREHANDLE *texture, const void *owner = nullptr);
+		ID3D11ShaderResourceView *Load(ID3D11Device *device, ID3D11DeviceContext *context, const Priston::Render::TextureReference *texture, const void *owner = nullptr);
+		ID3D11ShaderResourceView *LoadAsset(ID3D11Device *device, ID3D11DeviceContext *context,
+			const smLib3d::Texture &texture, const std::filesystem::path &directory,
+			AssetTextureUsage usage = AssetTextureUsage::Source, const void *owner = nullptr);
 		ID3D11ShaderResourceView* LoadLinear(ID3D11Device* device, ID3D11DeviceContext* context,
-			const smTEXTUREHANDLE* texture, const void* owner = nullptr)
+			const Priston::Render::TextureReference* texture, const void* owner = nullptr)
 		{ return Load(device, context, texture, owner); }
 		void Clear();
 
 	  private:
 		bool EnsureWicFactory();
 		bool SupportsGpuMipGeneration(ID3D11Device *device);
+		ID3D11ShaderResourceView *Upload(ID3D11Device *device, const std::string &key,
+			const std::vector<DecodedImage> &levels, bool srgb);
 
 		IWICImagingFactory *wicFactory_;
 		bool comInitialized_;

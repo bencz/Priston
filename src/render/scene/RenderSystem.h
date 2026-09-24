@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 
 #include <chrono>
 #include <vector>
@@ -48,7 +49,7 @@ namespace Render
 		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false,
-			const ActorMaterialOverlay& overlay = {});
+			const ActorMaterialOverlay& overlay = {}, std::optional<BlendMode> blend = {});
 
 		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame);
 		void SetEnvironmentLightingFrame(const EnvironmentLightingFrame *frame)
@@ -81,25 +82,21 @@ namespace Render
 
 		bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh);
 
-		bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime);
+		bool UpdateDynamicResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime);
+		bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime,
+            bool deformationChanged = true);
 
 		bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending = false);
 
 		bool UpdateActorResources(
 			ModernActorResources &resource,
-			smPAT3D &pattern,
-			const PatternObjectSelection &selection,
-			const POINT3D &position,
-			const POINT3D &angle,
+			ActorFrameMesh &source,
+			const smLib3d::Pose &pose,
 			const POINT3D &lightDirection,
-			float renderScale,
-			SMotionStEndInfo *frameInfo,
-			smPAT3D *talkPattern,
+			double presentationScale,
 			DWORD renderTime);
+		bool UpdateActorTextures(ModernActorResources &resource, DWORD renderTime);
 
-		bool UpdateStageObjectResources(ModernActorResources &resource,
-			smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection,
-			float renderScale, DWORD renderTime);
 
 		bool EndFrame(int width, int height);
 		bool RenderingFailed() const { return renderingFailed_; }
@@ -153,7 +150,10 @@ namespace Render
 		float TestDepthVisibility(std::uint64_t key, float centerX, float centerY,
 			float depth, int width, int height);
 
-		bool PreloadTexture(const smTEXTUREHANDLE *texture, const void *owner = nullptr);
+		bool PreloadTexture(const Priston::Render::TextureReference *texture, const void *owner = nullptr);
+		// Images only; model geometry and poses are prepared on first submission.
+		bool PreloadAssetTextures(const smLib3d::Model &model, const std::filesystem::path &directory, const void *owner);
+		void ReleaseTextureOwner(const void *owner);
 
 		void ReloadTextures();
 
@@ -184,6 +184,7 @@ namespace Render
 			std::size_t snapshotIndex = 0;
 			std::uint64_t poseRevision = 0;
 			float worldAnchor[3] = {};
+			float assetOrigin[4] = {};
 			float alphaRef = 0.0f;
 			// Offsets address one frame-owned flat palette arena. This retains each
 			// actor transform without a heap allocation per visible MMO entity.
@@ -197,7 +198,7 @@ namespace Render
 			bool receiveShadow = true) const;
 
 		void CaptureActorShadowSubmission(const ModernActorResources &resource,
-			const float worldAnchor[3], DWORD renderTime, float alphaRef);
+			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend = {});
 
 		void UpdateDirectionalShadows();
 		void DrawShadowCasters(const float* matrix);

@@ -1,0 +1,478 @@
+#include "render/scene/RenderMesh.h"
+#include "render/scene/RenderMath.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <tuple>
+#include <unordered_map>
+
+namespace Priston::Render
+{
+namespace
+{
+std::atomic<std::uint64_t> nextAssetTopologyRevision{0};
+
+float RenderFloat(double value)
+{
+    if (!std::isfinite(value) || std::abs(value) > std::numeric_limits<float>::max())
+        throw smLib3d::Error("Asset value exceeds the renderer's finite float range");
+    return static_cast<float>(value);
+}
+
+unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
+{
+    if (material.model == smLib3d::MaterialModel::Priston)
+        return binding;
+    switch (material.textures[binding].semantic)
+    {
+    case smLib3d::TextureSemantic::BaseColor: return 0;
+    case smLib3d::TextureSemantic::Normal: return 1;
+    case smLib3d::TextureSemantic::Roughness: return 2;
+    case smLib3d::TextureSemantic::Metallic: return 3;
+    case smLib3d::TextureSemantic::Occlusion: return 4;
+    case smLib3d::TextureSemantic::Emissive: return 5;
+    case smLib3d::TextureSemantic::Opacity: return 6;
+    case smLib3d::TextureSemantic::Height: return 7;
+    default: throw smLib3d::Error("Unsupported PBR texture semantic: " + material.name);
+    }
+}
+
+MaterialDescriptor Describe(const smLib3d::Material &material)
+{
+    MaterialDescriptor result;
+    if (material.textures.size() > kMaxMaterialTextureStages)
+        throw smLib3d::Error("Material exceeds eight renderer texture bindings: " + material.name);
+    result.animatedTexture = material.textureMode == 1 && !material.animationTextures.empty();
+    if (result.animatedTexture)
+        result.textureCount = std::max(1u, result.textureCount);
+    result.blendMode = DecodeAssetBlendMode(static_cast<std::uint32_t>(material.blend));
+    result.shadingModel = material.model == smLib3d::MaterialModel::Priston ? ShadingModel::Priston :
+        material.model == smLib3d::MaterialModel::Unlit ? ShadingModel::Unlit : ShadingModel::MetallicRoughness;
+    result.cullMode = material.doubleSided ? CullMode::None : CullMode::Back;
+    result.baseColor[0] = RenderFloat(material.baseColor.x);
+    result.baseColor[1] = RenderFloat(material.baseColor.y);
+    result.baseColor[2] = RenderFloat(material.baseColor.z);
+    result.baseColor[3] = RenderFloat(material.baseColor.w);
+    result.emissive[0] = RenderFloat(material.emissive.x);
+    result.emissive[1] = RenderFloat(material.emissive.y);
+    result.emissive[2] = RenderFloat(material.emissive.z);
+    result.roughness = RenderFloat(material.roughness);
+    result.metallic = RenderFloat(material.metallic);
+    result.normalScale = RenderFloat(material.normalScale);
+    result.occlusionStrength = RenderFloat(material.occlusionStrength);
+    result.alphaCutoff = RenderFloat(material.alphaCutoff);
+    result.alphaMode = static_cast<unsigned>(material.alphaMode);
+    if (result.shadingModel != ShadingModel::Priston && material.alphaMode == smLib3d::AlphaMode::Source)
+        result.alphaMode = static_cast<unsigned>(material.blend == smLib3d::BlendMode::Alpha ?
+            smLib3d::AlphaMode::Blend : material.opacityMap ? smLib3d::AlphaMode::Mask : smLib3d::AlphaMode::Opaque);
+    result.mapOpacity = material.opacityMap || material.alphaMode == smLib3d::AlphaMode::Mask;
+    result.latePass = material.opacityMap || material.baseColor.w != 1 || material.alphaMode == smLib3d::AlphaMode::Blend;
+    // FILE32 stores float transparency. Comparing reconstructed opacity with
+    // double 0.8 changes the depth policy exactly at the authored 0.2f boundary.
+    result.writesDepth = static_cast<float>(1 - material.baseColor.w) <= 0.2f;
+    if (result.shadingModel != ShadingModel::Priston)
+    {
+        const bool blended = result.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Blend);
+        result.mapOpacity = result.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Mask);
+        result.latePass = blended;
+        result.writesDepth = !blended;
+        result.blendMode = blended ? BlendMode::Alpha : BlendMode::Opaque;
+    }
+    result.renderLatter = (material.surfaceFlags & smLib3d::SurfaceRenderLatter) != 0;
+    for (unsigned bindingIndex = 0; bindingIndex < material.textures.size(); ++bindingIndex)
+    {
+        const auto stage = MaterialSlot(material, bindingIndex);
+        if (result.textureBindingIndex[stage] >= 0)
+            throw smLib3d::Error("Duplicate material texture semantic: " + material.name);
+        const auto &binding = material.textures[bindingIndex];
+        result.textureCount = std::max(result.textureCount, stage + 1);
+        result.textureBindingIndex[stage] = static_cast<int>(bindingIndex);
+        result.textureFormState[stage] = binding.coordinateEffect;
+        result.textureOperation[stage] = DecodeAssetTextureOperation(binding.blendOperation);
+        result.textureSemantic[stage] = static_cast<unsigned>(binding.semantic);
+        result.textureChannel[stage] = binding.channel;
+        auto address = [](std::uint32_t code) {
+            switch (code)
+            {
+            case 10497: return TextureAddress::Repeat;
+            case 33071: return TextureAddress::Clamp;
+            case 33648: return TextureAddress::Mirror;
+            default: throw smLib3d::Error("Unsupported material texture address mode");
+            }
+        };
+        auto &sampling = result.textureSampling[stage];
+        sampling.u = address(binding.wrapS); sampling.v = address(binding.wrapT);
+        if (binding.magFilter != 9728 && binding.magFilter != 9729)
+            throw smLib3d::Error("Unsupported material magnification filter");
+        sampling.magLinear = binding.magFilter == 9729;
+        switch (binding.minFilter)
+        {
+        case 9728: sampling.minLinear = false; sampling.mip = MipFilter::None; break;
+        case 9729: sampling.minLinear = true; sampling.mip = MipFilter::None; break;
+        case 9984: sampling.minLinear = false; sampling.mip = MipFilter::Nearest; break;
+        case 9985: sampling.minLinear = true; sampling.mip = MipFilter::Nearest; break;
+        case 9986: sampling.minLinear = false; sampling.mip = MipFilter::Linear; break;
+        case 9987: sampling.minLinear = true; sampling.mip = MipFilter::Linear; break;
+        default: throw smLib3d::Error("Unsupported material minification filter");
+        }
+        if (binding.semantic == smLib3d::TextureSemantic::Normal)
+            result.derivativeNormalFrame = binding.uvSet != 0 || binding.rotation != 0 ||
+                binding.scale.x != 1 || binding.scale.y != 1;
+    }
+    return result;
+}
+}
+
+const smLib3d::Texture *ResolveAssetBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned stage)
+{
+    if (!batch.asset || batch.assetMaterial == smLib3d::NoIndex || stage >= batch.descriptor.textureCount)
+        return nullptr;
+    const auto &asset = batch.asset->Data();
+    const auto &material = asset.materials[batch.assetMaterial];
+    const auto binding = batch.descriptor.textureBindingIndex[stage];
+    const auto texture = stage == 0 && batch.descriptor.animatedTexture ?
+        smLib3d::AnimatedTexture(material, renderTime / 1000.0) :
+        binding >= 0 ? material.textures[static_cast<std::size_t>(binding)].texture : smLib3d::NoIndex;
+    if (texture == smLib3d::NoIndex) return nullptr;
+    const auto &image = asset.textures[texture];
+    // Priston's static directory-only entries mean no texture, rather than a
+    // missing image. Preserve that distinction in color and shadow submission.
+    // Animated frames follow the source's separate frame-selection contract.
+    if (material.model == smLib3d::MaterialModel::Priston &&
+        !(stage == 0 && batch.descriptor.animatedTexture) && image.encodedImage.empty() &&
+        (image.path.empty() || image.path.back() == '/' || image.path.back() == '\\'))
+        return nullptr;
+    return &image;
+}
+
+void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model,
+    const std::filesystem::path &directory, const std::vector<smLib3d::Index> *selection, DWORD hiddenMaterialMask)
+{
+    if (!model)
+        throw smLib3d::Error("Renderer requires an immutable model");
+    // Build into a replacement so rejected geometry cannot corrupt an existing instance.
+    ActorFrameMesh next;
+    next.asset_ = std::move(model);
+    const auto &asset = next.asset_->Data();
+    if (selection)
+        for (const auto mesh : *selection)
+            if (mesh >= asset.meshes.size())
+                throw smLib3d::Error("Selected mesh is outside the model");
+    const auto baseDirectory = std::make_shared<const std::filesystem::path>(directory);
+    for (smLib3d::Index meshIndex = 0; meshIndex < asset.meshes.size(); ++meshIndex)
+    {
+        if (selection && std::find(selection->begin(), selection->end(), meshIndex) == selection->end())
+            continue;
+        const auto &mesh = asset.meshes[meshIndex];
+        for (const auto &primitive : mesh.primitives)
+        {
+            const auto *material = primitive.material == smLib3d::NoIndex ? nullptr : &asset.materials[primitive.material];
+            if (!primitive.indexCount || (material && (!material->enabled || (material->renderFlags & hiddenMaterialMask))))
+                continue;
+            if (primitive.indexCount > std::numeric_limits<unsigned>::max() - next.indices_.size())
+                throw smLib3d::Error("Mesh exceeds renderer index buffer capacity");
+            MeshBatch batch{};
+            batch.asset = next.asset_;
+            batch.assetDirectory = baseDirectory;
+            batch.assetMaterial = primitive.material;
+            batch.materialIndex = material ? static_cast<int>(primitive.material) : -1;
+            batch.firstIndex = static_cast<unsigned>(next.indices_.size());
+            batch.indexCount = static_cast<unsigned>(primitive.indexCount);
+            batch.hasSecondaryUv = mesh.uvSets.size() > 1;
+            if (material)
+                batch.descriptor = Describe(*material);
+            else
+                batch.descriptor.shadingModel = ShadingModel::Unlit;
+            // Share corners within a material run; differing binding transforms
+            // legitimately require different UV vertices across material runs.
+            std::unordered_map<smLib3d::Index, unsigned> vertices;
+            vertices.reserve(static_cast<std::size_t>(std::min<smLib3d::Index>(primitive.indexCount, mesh.positions.size())));
+            for (smLib3d::Index index = primitive.firstIndex; index < primitive.firstIndex + primitive.indexCount; ++index)
+            {
+                const auto sourceIndex = mesh.indices[index];
+                const auto found = vertices.find(sourceIndex);
+                if (found != vertices.end())
+                {
+                    next.indices_.push_back(found->second);
+                    continue;
+                }
+                if (next.vertices_.size() >= std::numeric_limits<unsigned>::max())
+                    throw smLib3d::Error("Mesh exceeds renderer vertex buffer capacity");
+                WorldVertex vertex{};
+                const auto color = mesh.colors.empty() ? smLib3d::Vec4{1, 1, 1, 1} : mesh.colors[sourceIndex];
+                const double channels[] = {color.x, color.y, color.z, color.w};
+                for (std::size_t channel = 0; channel < 4; ++channel)
+                    vertex.light[channel] = static_cast<short>(std::clamp(std::round(channels[channel] * 255), -32768.0, 32767.0));
+                // Equipment overlays can occupy an unbound Priston layer. Keep
+                // its authored UVs even when the base material has one texture.
+                if (!material || material->model == smLib3d::MaterialModel::Priston)
+                    for (unsigned stage = 0; stage < std::min<std::size_t>(mesh.uvSets.size(), kMaxMaterialTextureStages); ++stage)
+                    {
+                        vertex.uv[stage][0] = RenderFloat(mesh.uvSets[stage][sourceIndex].x);
+                        vertex.uv[stage][1] = RenderFloat(mesh.uvSets[stage][sourceIndex].y);
+                    }
+                for (unsigned bindingIndex = 0; material && bindingIndex < material->textures.size(); ++bindingIndex)
+                {
+                    const auto stage = MaterialSlot(*material, bindingIndex);
+                    const auto &binding = material->textures[bindingIndex];
+                    const auto uv = mesh.uvSets[binding.uvSet][sourceIndex];
+                    const auto u = uv.x * binding.scale.x, v = uv.y * binding.scale.y;
+                    const auto sine = std::sin(binding.rotation), cosine = std::cos(binding.rotation);
+                    vertex.uv[stage][0] = RenderFloat(binding.offset.x + cosine * u - sine * v);
+                    vertex.uv[stage][1] = RenderFloat(binding.offset.y + sine * u + cosine * v);
+                }
+                if (material && material->textures.empty() && !mesh.uvSets.empty())
+                {
+                    vertex.uv[0][0] = RenderFloat(mesh.uvSets[0][sourceIndex].x);
+                    vertex.uv[0][1] = RenderFloat(mesh.uvSets[0][sourceIndex].y);
+                }
+                const auto output = static_cast<unsigned>(next.vertices_.size());
+                vertices.emplace(sourceIndex, output);
+                next.indices_.push_back(output);
+                next.vertices_.push_back(vertex);
+                next.assetVertices_.push_back({meshIndex, sourceIndex,
+                    material && material->model == smLib3d::MaterialModel::Priston &&
+                    mesh.vertexLighting != smLib3d::VertexLighting::Color});
+            }
+            next.batches_.push_back(std::move(batch));
+        }
+    }
+    smLib3d::Pose rest(next.asset_);
+    next.UpdateAssetPose(rest);
+    next.assetTopologyRevision_ = nextAssetTopologyRevision.fetch_add(1, std::memory_order_relaxed) + 1;
+    *this = std::move(next);
+}
+
+bool ActorFrameMesh::BuildSkinningSource(std::vector<SkinnedVertex> &vertices,
+    std::vector<SkinningNode> &nodes) const
+{
+    vertices.clear();
+    nodes.clear();
+    if (!asset_ || Empty()) return false;
+    std::vector<SkinnedVertex> source;
+    std::vector<SkinningNode> palette{{smLib3d::NoIndex, false}};
+    std::map<std::pair<smLib3d::Index, bool>, unsigned> slots{{{smLib3d::NoIndex, false}, 0}};
+    auto slot = [&](smLib3d::Index node, bool skin) {
+        const auto key = std::make_pair(node, skin);
+        const auto found = slots.find(key);
+        if (found != slots.end()) return found->second;
+        const auto index = static_cast<unsigned>(palette.size());
+        if (index == kMaxSkinningBones) return kMaxSkinningBones;
+        palette.push_back({node, skin});
+        slots.emplace(key, index);
+        return index;
+    };
+    source.reserve(assetVertices_.size());
+    for (std::size_t i = 0; i < assetVertices_.size(); ++i)
+    {
+        const auto &reference = assetVertices_[i];
+        const auto &mesh = asset_->Data().meshes[reference.mesh];
+        const auto index = reference.vertex;
+        SkinnedVertex vertex;
+        const auto position = mesh.positions[index];
+        vertex.position[0] = RenderFloat(position.x);
+        vertex.position[1] = RenderFloat(position.y);
+        vertex.position[2] = RenderFloat(position.z);
+        if (!mesh.normals.empty())
+        {
+            const auto normal = mesh.normals[index];
+            vertex.normal[0] = RenderFloat(normal.x);
+            vertex.normal[1] = RenderFloat(normal.y);
+            vertex.normal[2] = RenderFloat(normal.z);
+        }
+        if (!mesh.tangents.empty())
+        {
+            const auto tangent = mesh.tangents[index];
+            vertex.tangent[0] = RenderFloat(tangent.x);
+            vertex.tangent[1] = RenderFloat(tangent.y);
+            vertex.tangent[2] = RenderFloat(tangent.z);
+            vertex.tangent[3] = RenderFloat(tangent.w);
+        }
+        std::copy(std::begin(vertices_[i].light), std::end(vertices_[i].light), vertex.light);
+        for (unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+            std::copy(std::begin(vertices_[i].uv[stage]), std::end(vertices_[i].uv[stage]), vertex.uv[stage]);
+        if (reference.authoredLighting)
+        {
+            const auto direction = mesh.lightingVectors[index];
+            vertex.lightingVector[0] = RenderFloat(direction.x);
+            vertex.lightingVector[1] = RenderFloat(direction.y);
+            vertex.lightingVector[2] = RenderFloat(direction.z);
+            vertex.lightingMode = mesh.vertexLighting == smLib3d::VertexLighting::PristonEndpoint ? 1.0f : 2.0f;
+        }
+        if (mesh.skin.empty())
+        {
+            const auto joint = slot(mesh.node, false);
+            if (joint == kMaxSkinningBones) return false;
+            vertex.joints[0] = static_cast<float>(joint);
+            vertex.weights[0] = 1;
+        }
+        else
+        {
+            const auto range = mesh.skin[index];
+            unsigned count = 0;
+            for (smLib3d::Index influenceIndex = range.first; influenceIndex < range.first + range.count; ++influenceIndex)
+            {
+                const auto influence = mesh.influences[influenceIndex];
+                if (influence.weight == 0) continue;
+                if (count == kMaxVertexInfluences) return false;
+                const auto joint = slot(influence.joint, true);
+                if (joint == kMaxSkinningBones) return false;
+                vertex.joints[count] = static_cast<float>(joint);
+                vertex.weights[count++] = RenderFloat(influence.weight);
+            }
+        }
+        source.push_back(vertex);
+    }
+    vertices = std::move(source);
+    nodes = std::move(palette);
+    return true;
+}
+
+void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningNode> &nodes,
+    std::vector<float> &palette, std::vector<ActorNormalMatrix> &normals,
+    const POINT3D &lightDirection, double presentationScale, ActorSkinningParameters &parameters)
+{
+    if (nodes.size() > kMaxSkinningBones)
+        throw smLib3d::Error("Skin palette exceeds GPU capacity");
+    if (!std::isfinite(presentationScale) || presentationScale <= 0)
+        throw smLib3d::Error("Model presentation scale must be positive and finite");
+    const auto origin = pose.Source().Data().origin;
+    parameters = {{RenderFloat(origin.x), RenderFloat(origin.y), RenderFloat(origin.z), 0},
+        {RenderFloat(lightDirection.x), RenderFloat(lightDirection.y), RenderFloat(lightDirection.z), RenderFloat(256 / presentationScale)}};
+    palette.resize(nodes.size() * 16);
+    normals.resize(nodes.size());
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+    {
+        const auto binding = nodes[i];
+        if ((binding.node != smLib3d::NoIndex && binding.node >= pose.World().size()) ||
+            (binding.skin && binding.node == smLib3d::NoIndex))
+            throw smLib3d::Error("Skin palette node is outside the model");
+        const auto &matrix = binding.node == smLib3d::NoIndex ? pose.RootTransform() :
+            binding.skin ? pose.SkinMatrices()[binding.node] : pose.World()[binding.node];
+        const auto inverse = binding.skin ? pose.InverseSkinMatrices()[binding.node] :
+            smLib3d::Inverse(matrix).value_or(smLib3d::Matrix{});
+        for (unsigned column = 0; column < 4; ++column)
+            for (unsigned row = 0; row < 4; ++row)
+                palette[i * 16 + column * 4 + row] = RenderFloat(matrix(row, column));
+        for (unsigned row = 0; row < 3; ++row)
+        {
+            for (unsigned column = 0; column < 3; ++column)
+                normals[i].rows[row][column] = RenderFloat(inverse(column, row));
+            normals[i].rows[row][3] = 0;
+        }
+    }
+}
+
+bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
+    const std::filesystem::path &directory, DWORD hiddenMaterialMask)
+{
+    if (!model || model->Data().kind != smLib3d::AssetKind::Stage)
+        throw smLib3d::Error("Terrain renderer requires a stage asset");
+    // The shared native decoder owns materials, UV transforms and rest geometry.
+    // Terrain only changes submission grouping for local lamps and culling.
+    ActorFrameMesh geometry;
+    geometry.InitializeAsset(std::move(model), directory, nullptr, hiddenMaterialMask);
+    struct Bucket { MeshBatch batch; std::vector<unsigned> indices; };
+    std::vector<Bucket> buckets;
+    using Key = std::tuple<smLib3d::Index, std::int64_t, std::int64_t, bool>;
+    std::map<Key, std::size_t> lookup;
+    for (const auto &batch : geometry.Batches())
+    {
+        const auto &material = batch.descriptor;
+        const auto *sourceMaterial = batch.assetMaterial == smLib3d::NoIndex ? nullptr :
+            &batch.asset->Data().materials[batch.assetMaterial];
+        const bool solidAlpha = sourceMaterial && sourceMaterial->model == smLib3d::MaterialModel::Priston ?
+            std::trunc(static_cast<float>(1 - sourceMaterial->baseColor.w) * 10000.0f) == 0 : material.baseColor[3] == 1;
+        const bool local = (material.blendMode == BlendMode::Opaque || material.blendMode == BlendMode::Alpha) &&
+            solidAlpha && !material.renderLatter;
+        for (unsigned index = batch.firstIndex; index < batch.firstIndex + batch.indexCount; index += 3)
+        {
+            std::int64_t cellX = 0, cellZ = 0;
+            if (local)
+            {
+                double x = 0, z = 0;
+                for (unsigned corner = 0; corner < 3; ++corner)
+                {
+                    const auto &vertex = geometry.Vertices()[geometry.Indices()[index + corner]];
+                    x += vertex.x; z += vertex.z;
+                }
+                // Three-vertex centroid in 512-world-unit cells; truncate toward
+                // zero, including negative coordinates, as the field renderer did.
+                x /= 3 * 512; z /= 3 * 512;
+                if (x < std::numeric_limits<std::int64_t>::min() || x >= static_cast<double>(std::numeric_limits<std::int64_t>::max()) ||
+                    z < std::numeric_limits<std::int64_t>::min() || z >= static_cast<double>(std::numeric_limits<std::int64_t>::max()))
+                    throw smLib3d::Error("Terrain submission cell exceeds integer range");
+                cellX = static_cast<std::int64_t>(x); cellZ = static_cast<std::int64_t>(z);
+            }
+            auto found = lookup.emplace(Key{batch.assetMaterial, cellX, cellZ, batch.hasSecondaryUv}, buckets.size());
+            if (found.second) buckets.push_back({batch, {}});
+            auto &indices = buckets[found.first->second].indices;
+            indices.insert(indices.end(), geometry.Indices().begin() + index, geometry.Indices().begin() + index + 3);
+        }
+    }
+    auto vertices = geometry.Vertices();
+    std::vector<unsigned> indices;
+    std::vector<MeshBatch> batches;
+    indices.reserve(geometry.Indices().size());
+    batches.reserve(buckets.size());
+    for (auto &bucket : buckets)
+    {
+        bucket.batch.firstIndex = static_cast<unsigned>(indices.size());
+        bucket.batch.indexCount = static_cast<unsigned>(bucket.indices.size());
+        indices.insert(indices.end(), bucket.indices.begin(), bucket.indices.end());
+        batches.push_back(std::move(bucket.batch));
+    }
+    UpdateBatchBounds(batches, vertices, indices);
+    return SetData(vertices, indices, batches);
+}
+
+void ActorFrameMesh::UpdateAssetPose(const smLib3d::Pose &pose, const POINT3D *lightDirection,
+    double presentationScale)
+{
+    if (!asset_ || &pose.Source() != asset_.get())
+        throw smLib3d::Error("Renderer pose belongs to a different model");
+    if (!std::isfinite(presentationScale) || presentationScale <= 0)
+        throw smLib3d::Error("Model presentation scale must be positive and finite");
+    smLib3d::Index currentMesh = smLib3d::NoIndex;
+    for (std::size_t index = 0; index < assetVertices_.size(); ++index)
+    {
+        const auto source = assetVertices_[index];
+        if (source.mesh != currentMesh)
+        {
+            pose.Skin(source.mesh, assetPositions_, &assetNormals_, &assetTangents_,
+                lightDirection ? &assetLighting_ : nullptr);
+            currentMesh = source.mesh;
+        }
+        const auto position = assetPositions_[source.vertex];
+        const auto normal = assetNormals_.empty() ? smLib3d::Vec3{} : assetNormals_[source.vertex];
+        auto &vertex = vertices_[index];
+        if (lightDirection && source.authoredLighting)
+        {
+            // ObjectVertexScale was applied after authored light evaluation.
+            // Remove only that draw scale, retaining animated/attachment scale.
+            const auto direction = assetLighting_[source.vertex] * (256 / presentationScale);
+            auto fixed = [](double value) {
+                if (!std::isfinite(value) || value < std::numeric_limits<std::int32_t>::min() ||
+                    value > std::numeric_limits<std::int32_t>::max())
+                    throw smLib3d::Error("Posed light vector exceeds game fixed-point range");
+                return static_cast<std::int64_t>(value);
+            };
+            EvaluatePristonVertexLight(fixed(direction.x), fixed(direction.y), fixed(direction.z),
+                asset_->Data().meshes[source.mesh].vertexLighting == smLib3d::VertexLighting::PristonEndpoint,
+                *lightDirection, vertex.light);
+        }
+        vertex.x = RenderFloat(position.x); vertex.y = RenderFloat(position.y); vertex.z = RenderFloat(position.z);
+        vertex.nx = RenderFloat(normal.x); vertex.ny = RenderFloat(normal.y); vertex.nz = RenderFloat(normal.z);
+        if (!assetTangents_.empty())
+        {
+            const auto tangent = assetTangents_[source.vertex];
+            vertex.tangent[0] = RenderFloat(tangent.x); vertex.tangent[1] = RenderFloat(tangent.y);
+            vertex.tangent[2] = RenderFloat(tangent.z); vertex.tangent[3] = RenderFloat(tangent.w);
+        }
+    }
+    UpdateBatchBounds(batches_, vertices_, indices_);
+}
+}

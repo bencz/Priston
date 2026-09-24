@@ -46,7 +46,7 @@ CHelp::CHelp()
 	ZeroMemory(HelpMenu,sizeof(HelpMenu));
 	top_right = 0;
 	nGuideHelp = 0;
-	GuideImage = new smMATERIAL_GROUP(1);
+	GuideImage = new Priston::Render::EffectMaterialGroup(1);
 	nGuideImageNum = 0;
 	for(int i=0; i<2; i++)
 	{
@@ -1132,7 +1132,7 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);

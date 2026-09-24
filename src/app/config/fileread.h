@@ -12,7 +12,6 @@ smCONFIG *smConfigDecode( char *iniFile );
 
 
 //모델 정보 파일을 해독하여 돌려준다 (Info에저장)
-int smModelDecode( char *iniFile , smMODELINFO *Info );
 
 //캐릭터 정보 파일에서 해독하여 설정한다
 int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_INFO	*lpMonInfo , char *lpDialogMessage=0 );

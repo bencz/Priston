@@ -1,12 +1,13 @@
-# Software Render Pipeline (smRend3d)
+# Procedural Geometry and Projected Rendering
 
 ## Purpose
 
-`smRend3d.cpp` implements the core geometry-submission and per-frame rendering pipeline
-for the retained CPU geometry path in smLib3d. It is **not** a software rasterizer:
+`src/render/scene/ProjectedGeometry.cpp` owns the fixed-point geometry preparation
+and submission path for procedural effects. It is **not** a software rasterizer:
 the active RenderDevice submits typed geometry to the selected OpenGL or D3D11
-backend. Ordinary stage/actor draws use retained modern mesh resources; effects
-and CPU fallback geometry still use this path. Its responsibilities are:
+backend. Stage/actor models and mesh-based effects use separate native mesh
+submissions, including their CPU skinning fallback.
+Procedural sprites, particle trails and projected primitives use this path. Its responsibilities are:
 
 - A fixed-point camera transform that converts world-space vertices into camera-space using
   integer arithmetic with an 8-bit fractional part (`FLOATNS = 8`, `fONE = 256`).
@@ -23,17 +24,40 @@ and CPU fallback geometry still use this path. Its responsibilities are:
   (front bucket) from transparent/opacity-mapped materials (rear bucket), and handling
   `sMATS_SCRIPT_RENDLATTER` materials as a deferred pass.
 - Writing screen-space coordinates, packed colors and eight typed UV pairs into
-  the reusable `projectedVertices` vector and submitting each material through
+  the instance-owned reusable `projectedVertices_` vector and submitting each material through
   `RenderDevice::SubmitVertices`.
 
-The pipeline operates on the global singleton `smRender` (type `smRENDER3D`, declared in
-`smrend3d.h`). CPU face lists are re-initialized by `Init()` and filled from
+The pipeline operates on `Priston::Render::projectedGeometry`, an instance of
+`Priston::Render::ProjectedGeometry` declared in `render/scene/ProjectedGeometry.h`.
+CPU face lists are re-initialized by `Init()` and filled from
 scratch. The bridge copies visible vertices into ordered scene commands; backend
 streaming buffers own GPU upload and rasterization. This does not replace the
 world renderer's retained geometry/cache ownership.
 
+`TransformToCamera` is the private canonical scalar transform for camera-relative
+Q8 coordinates and Q11 matrix coefficients. `GetRect2D`, stage/object vertices,
+normal endpoints, both light insertion overloads and world-space billboards use
+it after their existing scaling, deformation and camera-origin subtraction.
+Each signed 64-bit product is shifted by 11 before the three terms are added in
+64 bits and narrowed to `int`. It does not transform directions or apply
+translation itself. `GetDepthZ`, used for effect ordering, retains its distinct
+32-bit product/sum-before-shift arithmetic; it is not interchangeable with this
+helper. The existing general fixed-matrix SIMD kernels also have different
+32-bit product-wrap semantics and cannot substitute for this wide transform.
+
+`SetDxProjection` caches the rounded Q8 horizontal projection multiplier. Each
+boundary lookup still observes the global `SMSHIFT_PERSPECTIVE_WIDTH`: portrait
+passes temporarily override it with the existing power-of-two multiplier and
+restore it afterward. Resize/projection updates refresh the cached default even
+while that override is active. No per-vertex `lround` is needed. The pre-projection
+fallback remains `2 * fONE`. Directly created vertices retain strict `<` clipping
+tests; stage/object inputs retain `<=`. Projection divisions, clipping
+interpolation precision and material/transparent ordering are unchanged.
+
 The fixed-point algorithms below remain relevant to CPU callers. Historical
-line numbers and older device-state descriptions are navigation context, not
+line numbers naming `smRend3d.cpp` or `smrend3d.h` refer to the removed source and
+its corresponding retained algorithms in `ProjectedGeometry`; they are not current
+file locations. Older device-state descriptions are historical context, not
 evidence of active graphics SDK dependencies. The current submission contract
 is [typed projected input](render-device-and-states.md#typed-projected-input-and-validation).
 
@@ -43,23 +67,22 @@ is [typed projected input](render-device-and-states.md#typed-projected-input-and
 
 | Path | Role |
 |---|---|
-| `src/shared/smLib3d/smRend3d.cpp` | Core implementation (4636 lines) |
-| `src/shared/smLib3d/smrend3d.h` | Class declaration, vertex/face structs, FVF constants |
-| `src/shared/smLib3d/smType.h` | Fixed-point constants (`fONE`, `FLOATNS`), clip flags, `smRENDVERTEX`, `smRENDFACE`, `smMATERIAL`, `smRENDLIGHT`, `smSTAGE_VERTEX`, `smSTAGE_FACE` |
-| `src/shared/smLib3d/smMap3d.cpp` | Global projection variables: `MidX`, `MidY`, `viewdistZ`, `ViewPointLen`, `ccDistZMin`, `ccBackColor`, `smConvZ3D()` |
-| `src/shared/smLib3d/smTexture.h` | `MATRIAL_MAX` (5000), `MaterialFrame`, `smMATERIAL_GROUP` |
-| `src/shared/smLib3d/smTexture.cpp` | `ReSwapMaterial()`, `MaterialFrame` global |
-| `src/shared/smLib3d/smmatrix.cpp` | Camera matrix construction (`smEIdentityMatrix`, `smERotateXMatrix/Y/Z`, `smEMatrixMult`, `smMatrixShift`) |
-| `src/shared/smLib3d/smDsx.cpp` | `RenderDevice::InitRender()` — sets `AlphaTestDepth = 60`, `dwMatDispMask`, `DeviceRendMode` |
-| `src/shared/smLib3d/smRead3d.h` | `sMATS_SCRIPT_*` flag constants |
-| `src/shared/smLib3d/smd3d.h` | Aggregator: includes all smLib3d headers |
+| `src/render/scene/ProjectedGeometry.cpp` | Procedural geometry, clipping, lighting and material submission |
+| `src/render/scene/ProjectedGeometry.h` | Geometry producer, clip flags, working vertex/face/light records, buffer ownership and color-mode contract |
+| `src/core/GameUnits.h` | World fixed-point and angle units (`fONE`, `FLOATNS`) |
+| `src/render/scene/RenderMath.cpp` | Shared projection/color variables: `MidX`, `MidY`, viewport extent, `viewdistZ`, `ViewPointLen`, `ccDistZMin`, `ccBackColor`, `smConvZ3D()` |
+| `src/render/materials/EffectMaterials.h` | Procedural material group, `MATRIAL_MAX` (5000), `MaterialFrame`, `sMATS_SCRIPT_*` flags |
+| `src/render/materials/EffectMaterials.cpp` | Procedural texture/material lifetime, `ReSwapMaterial()`, `MaterialFrame` global |
+| `src/core/GameMath.cpp` | Fixed-point camera matrix operations (`smEIdentityMatrix`, `smERotateXMatrix/Y/Z`, `smEMatrixMult`, `smMatrixShift`) |
+| `src/render/bridge/GameRenderDevice.cpp` | `RenderDevice::InitRender()` and typed submission to scene commands |
+| `src/render/bridge/RenderTypes.h` | Backend-independent `ProjectedMeshVertex` input layout |
 
 ---
 
 ## Fixed-Point System
 
 The engine uses a **uniform 8-bit fractional fixed-point** representation. All definitions
-are in `src/shared/smLib3d/smType.h:21-23`:
+are in `src/core/GameUnits.h` (historically `smType.h:21-23`):
 
 ```c
 #define fONE    256     // 1.0 in fixed-point  (smType.h:21)
@@ -201,7 +224,8 @@ the D3D projection matrix for the stage.
 
 ### `smRENDVERTEX` (`smType.h:221-242`)
 
-The intermediate per-vertex working structure. Allocated in the pool `smRENDER3D::RendVertex[]`.
+The intermediate per-vertex working structure. Allocated in the private
+`ProjectedGeometry::vertices_` page storage.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -260,23 +284,24 @@ each frame at `Init()`).
 Two arrays in `smRENDER3D`: `smRendLight[64]` (stage lights, up to `REND_LIGHT_MAX = 64`)
 and `smRendObjLight[64]` (object lights). (`smrend3d.h:117-120`, `smrend3d.h:123-125`)
 
-### `smRENDER3D` (`smrend3d.h:62-328`)
+### `Priston::Render::ProjectedGeometry`
 
-The singleton render state class (`extern smRENDER3D smRender`, `smRend3d.cpp:230`).
+The render-thread geometry state is noncopyable. The game uses the global
+`projectedGeometry` instance; output scratch storage belongs to that instance.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `RendVertex` | `smRENDVERTEX*` | Dynamically allocated vertex pool |
-| `RendFace` | `smRENDFACE*` | Dynamically allocated face pool |
+| `vertices_` | private `GeometryPages<smRENDVERTEX>` | Owned vertex pages; `VertexAt(index)` accesses a submitted vertex |
+| `faces_` | private `GeometryPages<smRENDFACE>` | Owned face pages; effect callers submit through `AddRendFace` |
 | `nRendVertex` | `int` | Count of submitted vertices this frame |
 | `nRendFace` | `int` | Count of submitted faces this frame |
 | `nTempTexLink` | `int` | Count of temporary UV coordinate records |
-| `TempTexLink[20000]` | `smTEXLINK[]` | Per-frame UV record pool |
+| `textureLinks_` | private `GeometryPages<smTEXLINK>` | Reusable UV pages; `AddRendTempTexLink` attaches records to faces |
 | `RendMatrial[5000]` | `smRENDMATRIAL[]` | Per-material face buckets (zeroed each Init) |
 | `RendMatrialList[5000]` | `DWORD[]` | Ordered list of active material indices |
 | `RMatListCnt` | `int` | Count of opaque materials in front of `RendMatrialList` |
 | `RMatListRearCnt` | `int` | Count of transparent materials from rear of `RendMatrialList` |
-| `smRendMaterial` | `smMATERIAL*` | Pointer to current material array |
+| `smRendMaterial` | `EffectMaterial*` | Borrowed pointer to the current procedural material array |
 | `nMaterial` | `int` | Total material count |
 | `mCamera` | `smMATRIX` | Camera rotation+scale matrix (4x4, elements in 11-bit fixed-point after shift-4) |
 | `CameraPosiX/Y/Z` | `int` | Camera world-space position (fixed-point) |
@@ -301,7 +326,7 @@ The singleton render state class (`extern smRENDER3D smRender`, `smRend3d.cpp:23
 | `smRendObjLight[64]` | `smRENDLIGHT[]` | Object dynamic lights |
 | `RendStatTime` | `DWORD` | Snapshot of `GetCurrentTime()` at `Init()`; used for animation/scroll time |
 | `SumCount` | `DWORD` | Frame counter: `smSTAGE_VERTEX.sum` must match for re-use |
-| `m_GameFieldView` | `int` | Non-zero for expanded-field-of-view mode; allocates 40000 vertices/faces |
+| `m_GameFieldView` | `int` | Non-zero for expanded-field-of-view mode; preallocates at least 40000 vertices/faces |
 | `m_GameFieldViewStep` | `int` | Step within expanded mode; modifies `ViewPointLen` and `ccDistZMin` |
 | `m_FogIsRend` | `int` | D3D linear fog enabled |
 | `m_FogMode` | `int` | Fog mode |
@@ -316,9 +341,13 @@ The singleton render state class (`extern smRENDER3D smRender`, `smRend3d.cpp:23
 
 ---
 
-## Global Variables (smMap3d.cpp)
+## Shared Projection and Color Variables
 
-These are defined in `src/shared/smLib3d/smMap3d.cpp:1-49` and referenced across the renderer:
+These are defined in `src/render/scene/RenderMath.cpp` and referenced across the
+renderer. Historical source annotations below refer to the removed `smMap3d`.
+Its camera scanline/corner-ray tables and visibility functions are gone; they
+are not required by native terrain batches. `smViewportWidth/Height` retain
+the real positive viewport extent independently from the movable `MidX/Y`:
 
 ```c
 int MidX = 640 / 2;             // screen centre X pixel        (smMap3d.cpp:5)
@@ -370,22 +399,42 @@ loading.
 
 ## Buffer Sizing
 
-The render vertex and face pools are created by `CreateRenderBuff()` (`smRend3d.cpp:316-351`):
+`CreateRenderBuff` preallocates vertex and face storage with these initial capacities:
 
-| Mode | `RendVertex` size | `RendFace` size |
+| Mode | Initial vertex count | Initial face count |
 |---|---|---|
 | Normal (`m_GameFieldView == 0`) | `RENDER_VERTEX_MAX = 20000` | `RENDER_FACE_MAX = 20000` |
 | Expanded (`m_GameFieldView != 0`) | **40000** | **40000** |
 
-The temporary UV pool `TempTexLink[TEMPTEXLINK_MAX]` is static, with
-`TEMPTEXLINK_MAX = 20000` (`smrend3d.h:47`).
+`GeometryPages<T>` is private to `ProjectedGeometry`. Each heap allocation owns
+4096 value-initialized records; the directory is a vector of `unique_ptr<T[]>`.
+An index selects `index / 4096`, then `index % 4096`. Growing the directory or
+appending a page does not relocate records already referenced by faces or UV
+chains. Initial capacities round up to whole pages. UV pages are allocated on
+first use. The former fixed 20000-record UV array is removed.
 
-`projectedVertices` is a reusable vector of 88-byte ProjectedMeshVertex values.
-Each builder resizes it to `materialFaceCount * 3`, rejecting negative counts or
-counts beyond the active face pool (20,000 normal; 40,000 expanded). Only the
-returned visible prefix is submitted. Capacity is retained across draws; maximum
-payload is 5,280,000 or 10,560,000 bytes respectively, excluding allocator overhead.
-This scratch storage is independent of serialized model vertex layouts.
+`CreateRenderBuff` allocates both zero-initialized page sets before replacing either
+owner or the field-view mode. An allocation failure leaves the old pools intact
+and propagates the allocation exception. A successful reset invalidates all
+previous face/vertex pointers; callers must rebuild geometry before drawing.
+Appending checks signed counter overflow before incrementing and acquires storage
+before publishing the new count. `Init` resets used counts without releasing or
+relocating pages. Records remain scratch data and may be overwritten by the next
+submission after `Init`. An explicit `VertexAt` index beyond the used count throws
+`std::out_of_range`. Face allocation is internal; effects reuse `AddRendFace` with
+the authored corner order, material index and UV chain.
+
+`projectedVertices_` is a reusable vector of 88-byte `ProjectedMeshVertex` values.
+`BuildProjectedVertices` reserves `materialFaceCount * 3` capacity and appends only
+visible corners. Valid counts are nonnegative, no greater than `INT_MAX / 3`,
+and no greater than the larger of the initial mode limit and the current submitted
+face count. Growth during clipping therefore remains drawable beyond the initial
+20000/40000 capacities. Its return value equals the output size. Capacity is
+retained across draws; payload is `visibleFaceCount * 3 * 88` bytes, excluding
+allocator overhead. Out-of-memory allocation errors propagate; the storage does
+not silently truncate a primitive or overwrite another pool.
+The outline pass uses this same instance-owned scratch vector. This storage is
+independent of serialized model vertex layouts and is not shared between instances.
 
 ---
 
@@ -454,7 +503,7 @@ smRender.GeomVertex2D(ColorEffect);
 
 `ClipRendFace()` (`smRend3d.cpp:2460-2585`):
 1. Runs six clipping passes in order: NEARZ, FARZ, LEFT, RIGHT, TOP, BOTTOM. Each pass
-   iterates all current `RendFace[]` entries; faces with the plane's clip bit set and not
+   iterates all currently used `faces_` entries; faces with the plane's clip bit set and not
    already marked `SMCLIP_DISPLAYOUT` are passed to `AddRendFaceClip()`.
 2. **Special FARZ handling** (`smRend3d.cpp:2488-2508`): when `m_GameFieldView == 0` or
    `m_GameFieldViewStep == 1`, the FARZ clip is also applied to faces whose first texture
@@ -507,9 +556,11 @@ smRender.RenderD3D();
    time-pulsed color `sColors[4]`.
 3. Calls `ConfigureProjectedMaterial()` (or `ConfigureItemOverlayMaterial()` for two-layer items).
 4. Selects render buffer fill function:
-   - `SelfIllum != 0` → `BuildUnlitProjectedVertices()` (forces RGB white, preserves alpha, ignores specular).
-   - `sMATS_SCRIPT_BLINK_COLOR` set → `BuildBlinkProjectedVertices()` (applies blinking color overlay).
-   - Otherwise → `BuildProjectedVertices()`.
+   - `SelfIllum != 0` → `ColorMode::Unlit` (forces RGB white, preserves alpha, ignores specular).
+   - `sMATS_SCRIPT_BLINK_COLOR` set → `ColorMode::Blink` (applies blinking color overlay).
+   - Otherwise → `ColorMode::Surface`.
+   All modes use `BuildProjectedVertices`; selection precedence and both material
+   list traversals are the same for ordinary and texture-clipped faces.
 5. Calls `renderDevice.SubmitVertices(PrimitiveTopology::TriangleList, ...)`.
 6. If `RendAlphaFlag` (dual-pass needed for opacity texture):
    calls `ConfigureProjectedOpacity()` and SubmitVertices again with the same typed buffer.
@@ -788,8 +839,9 @@ normal vector (not the direction directly).
 
 ## Typed Projected Geometry (`BuildProjectedVertices`)
 
-Walks the face linked list for a given material and writes native fields in
-`projectedVertices`. Each vertex contains:
+`BuildProjectedVertices(output, material, textureClip, colorMode, blink)` walks
+the selected material face list in insertion order and appends native fields to
+`output`. `textureClip` selects the independent `TexClip_*` list. Each vertex contains:
 
 ```
 [sx] [sy] [sz] [rhw] [color:uint32] [specular:uint32] [uv:float[8][2]]
@@ -797,15 +849,38 @@ Walks the face linked list for a given material and writes native fields in
 
 There is no selectable layout or raw float/color stream. A vertex is initialized
 before assignment, so missing UV links remain zero without shifting the next
-vertex's coordinates. The unlit and blink builders use the same native type.
+vertex's coordinates. `Surface`, `Unlit` and `Blink` share this producer.
 The outline path also uses this type with zero overflow and only UV pair zero.
 
-For stages with `RendAlphaFlag` set and a vertex with `rv->tz > (ccDistZMin << FLOATNS)`:
+The producer clears output before validation. Invalid material indices, invalid
+face counts, a missing `blink` BGRA input in Blink mode, a prematurely terminated
+face list or a missing corner in a visible face return zero with empty output.
+There is no partially submitted triangle or stale output from an earlier call.
+Face-list traversal is bounded by the declared count. Culled faces need no corner
+data. The face and UV pointers remain caller-owned and must refer to live records.
+Packed colors are copied with `memcpy`, without alignment or aliasing assumptions.
+
+`RenderD3D_OutLine(material)` additionally requires a live material table and
+an index below its `nMaterial`, and rejects a visible face without a base UV
+link. It accumulates only visible corners and submits only after the complete
+declared list passes validation. Outline position offsets remain
+`(fOutLineX, fOutLineY) * fOutLineRatio`; depth remains `zb + rhw / 2`.
+Only authored UV pair zero is copied: surface scroll/reflection forms do not
+apply. Specular stays zero. Nonzero `SelfIllum` selects white RGB with the
+original alpha; otherwise distance attenuation uses the same integer
+`alpha / 2 + alpha / 3` rule as Surface. Lighting-channel and packed-color
+copies in procedural vertex creation likewise preserve the source bits with
+byte copies rather than reinterpreting `short[4]` or `BYTE[4]` as `DWORD*`.
+
+For Surface and Blink with `RendAlphaFlag` set and
+`rv->tz > int64_t(ccDistZMin) * fONE`:
 ```c
 dwColor[3] = dwColor[3]/2 + dwColor[3]/3;      // ≈ alpha * 0.833
 dwSpecular[3] = dwSpecular[3]/2 + dwSpecular[3]/3;
 ```
 This reduces the alpha of distant transparent objects to soften distance artifacts.
+This branch takes precedence over blink additions. Unlit always preserves the
+original diffuse alpha and writes zero specular, regardless of distance.
 
 The time-based UV scrolling in `BuildProjectedVertices`:
 ```c
@@ -822,9 +897,13 @@ int factor = smTEXSTATE_FS_SCROLLSLOW4 - TextureFormState[tcnt] + 4;   // 4..7
 wtime = (RendStatTime >> 6) & (0xFFFF >> factor);
 fwtime = float(wtime) / float(0xFFFF >> factor);
 ```
-Higher `factor` values give slower, shorter-period scrolling.
+The mask ranges from 511 (Slow1, factor 7) to 4095 (Slow4, factor 4); the period
+is `(mask + 1) * 64` clock ticks. A larger mask scrolls more slowly. The producer
+keeps one mutable `fwtime`/phase for the entire list: a slow-scroll stage replaces
+the phase used by subsequent stages, corners and faces, including ordinary Scroll
+and Scroll2..10. Resetting it independently per vertex would change effect motion.
 
-Reflection UV (`smTEXSTATE_FS_REFLEX`):
+Surface and Unlit reflection UV (`smTEXSTATE_FS_REFLEX`):
 ```c
 float fEx = rv->tx / fONE;  // view direction
 // ... (normalize)
@@ -833,6 +912,12 @@ float fNx = (rv->nx - rv->tx) / 32767.f;  // normal (encoded as displacement fro
 vertex.uv[tcnt][0] = (fx * 0.5f) + 0.5f;   // U
 vertex.uv[tcnt][1] = (-fy * 0.5f) + 0.5f;  // V
 ```
+
+Blink uses the authored camera-position offset instead:
+`u = sourceU + float(tx >> 1) / 65536` and
+`v = sourceV + float(ty >> 2) / 65536`. Surface/Unlit may repeat UV link zero
+when stage one is missing and an item overlay is active; Blink does not repeat
+that link. Unknown form codes leave that UV pair zero-initialized.
 
 ---
 
@@ -932,14 +1017,15 @@ and on most effects not requiring precise ordering.
 
 ## Vertex Pool Capacity and Overflow
 
-The vertex and face pools (`RendVertex`, `RendFace`) are allocated once and never bounds-checked
-during submission. If `nRendVertex` reaches the pool limit (20000 or 40000), subsequent
-`AddObjectVertex`/`AddStageVertex` calls write past the end of the allocation. The same
-applies to `TempTexLink[20000]`. The projected output vector is separately
-bounded/resized from the selected material face count; that check does not make
-earlier writes into the input face, vertex or temporary-UV pools safe.
-
-**No guard is present.** Submitting more than the pool capacity is undefined behavior.
+The initial 20000/40000 vertex/face sizes are allocation hints rather than hard
+limits. All producers acquire a record from private `GeometryPages` before
+writing it, including generated clip intersections, triangles and UV links.
+Growth allocates another 4096-record page and preserves prior pointers. Signed
+counter exhaustion throws `std::length_error`; allocation failure propagates.
+The output builder independently bounds tripled face counts and validates
+referenced records before submitting the material. See [buffer sizing](#buffer-sizing)
+for reuse, reset and exception contracts. Raw external writes into the former
+fixed arrays are no longer part of the API.
 
 ---
 
@@ -1000,7 +1086,7 @@ amplitude by a Z-distance factor when `z > ccDistZMin` (fog fade applies to blin
 `GetSin[]`/`GetCos[]` table entries divided by `fONE` before generating vertices.
 
 `AddFace2D_Direct` (`smRend3d.cpp:1782-1845`): bypasses the 3D pipeline entirely. Writes
-screen-space `xy`, `zb = smConvZ3D(face->z)`, `rhw = 1`, directly into `RendVertex`. Used
+screen-space `xy`, `zb = smConvZ3D(face->z)`, `rhw = 1`, into the owned vertex pages. Used
 for UI elements drawn at a specific pixel position.
 
 ---

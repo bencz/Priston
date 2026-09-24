@@ -1,10 +1,24 @@
+#include "game/world/Stage.h"
 //######################################################################################
 //작 성 일 : 2004-04-08 오후 2:46:59
 //리 턴 값 :
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "app/playmain.h"
@@ -762,7 +776,7 @@ extern float g_fWinSizeRatio_X;
 extern float g_fWinSizeRatio_Y;
 
 extern int MatArrow;
-extern int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular);
+extern int psDrawTexImage2( Priston::Render::TextureReference *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular);
 
 //
 static void	CreateFullZoomMap(void);		
@@ -954,27 +968,26 @@ static void SetMapStageInfo(void)
 	#ifdef _DEBUG
 	else
 	{
-		smSTAGE3D			 MapStage;
+		Priston::World::Stage			 MapStage;
 		SFullZoomMapInfo	*lpZoomMapInfo;
 		int					 Width, Height;
 		float				 fRatio;
 
-		MapStage.Init();
 		for( int i=0; i < FieldCount; i++ )
 		{
 			// 라이트 벡터
-			MapStage.VectLight.x = smConfig.MapLightVector.x;
-			MapStage.VectLight.y = smConfig.MapLightVector.y;
-			MapStage.VectLight.z = smConfig.MapLightVector.z;
-			MapStage.Bright		 = smConfig.MapBright;
-			MapStage.Contrast	 = smConfig.MapContrast;
+
+
+
+
+
 
 			//
-			if( smSTAGE3D_ReadASE(sField[i].szName, &MapStage) )
+			if( Priston::World::LoadStage(MapStage, sField[i].szName, smLib3d::AseStageLighting{{smConfig.MapLightVector.x, smConfig.MapLightVector.y, smConfig.MapLightVector.z}, smConfig.MapBright, smConfig.MapContrast}) )
 			{
-				::CopyMemory( &s_MapStageInfoBuff[i].rcStageMapRect, &MapStage.StageMapRect, sizeof(RECT) );
-				s_MapStageInfoBuff[i].iStageWidth  = MapStage.StageMapRect.right  - MapStage.StageMapRect.left;
-				s_MapStageInfoBuff[i].iStageHeight = MapStage.StageMapRect.bottom - MapStage.StageMapRect.top;
+				::CopyMemory( &s_MapStageInfoBuff[i].rcStageMapRect, &MapStage.MapRectangle(), sizeof(RECT) );
+				s_MapStageInfoBuff[i].iStageWidth  = MapStage.MapRectangle().right  - MapStage.MapRectangle().left;
+				s_MapStageInfoBuff[i].iStageHeight = MapStage.MapRectangle().bottom - MapStage.MapRectangle().top;
 
 				Width		  = s_MapStageInfoBuff[i].iStageWidth;
 				Height		  = s_MapStageInfoBuff[i].iStageHeight;
@@ -994,8 +1007,8 @@ static void SetMapStageInfo(void)
 				s_MapStageInfoBuff[i].fRatio = fRatio;
 
 				//
-				MapStage.Close();
-				MapStage.Init();
+
+
 			}
 		}
 
@@ -1292,7 +1305,7 @@ void DrawFzmImage( int dest_x, int dest_y, UiImageHandle image, int x, int y, in
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
-void DrawFzmBackToTexture2D( smTEXTUREHANDLE *hTexHandle, int X, int Y, int Angle, int HalfSize, int Blend )
+void DrawFzmBackToTexture2D( Priston::Render::TextureReference *hTexHandle, int X, int Y, int Angle, int HalfSize, int Blend )
 {
 	int ix[4], iy[4];
 	ix[0] = -HalfSize; iy[0] = -HalfSize;

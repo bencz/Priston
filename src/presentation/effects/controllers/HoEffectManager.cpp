@@ -1,3 +1,4 @@
+#include "render/scene/RenderMath.h"
 #include "presentation/effects/controllers/HoEffectManager.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 #include "presentation/effects/controllers/HoEffectView.h"
@@ -269,45 +270,7 @@ void HoEffectType_Avater_Shot_Default::UpdateView(int x, int y, int z, int ax, i
 }
 
 
-/*
-void HoEffectType_Attach_AvaterObject::Init(HoEffectType_Attach_AvaterObject_Info *info)
-{
-	m_pAttachChar = info->m_pAttachChar;
-	memcpy(m_pEffectGroupList, info->m_pEffectGroupList,4*MAX_ATTACH_OBJECT);
-	memcpy(&m_Attach_Obj_Info, &info->m_Attach_Obj_Info, sizeof(HoEffectType_Attach_Obj_Info) * MAX_ATTACH_OBJECT);
-}
 
-void HoEffectType_Attach_AvaterObject::Main(float elapsedTime)
-{
-	for(int index = 0; index < MAX_ATTACH_OBJECT; index++)
-	{
-		if(m_pEffectGroupList[index] != NULL)
-			m_pEffectGroupList[index]->Main(elapsedTime);
-	}
-}
-
-void HoEffectType_Attach_AvaterObject::UpdateView(int x, int y, int z, int ax, int ay, int az)
-{
-	for(int index = 0; index < MAX_ATTACH_OBJECT; index++)
-	{
-		if(m_Attach_Obj_Info[index].m_pOBJ3D != NULL)
-		{
-			smMATRIX *mWorld;
-			mWorld = &m_Attach_Obj_Info[index].m_pOBJ3D->mWorld;
-			POINT3D angle;
-			memcpy( &angle, &m_pAttachChar->Angle, sizeof( POINT3D ) );
-			angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-			AnimObjectTree( m_Attach_Obj_Info[index].m_pOBJ3D, m_pAttachChar->frame, angle.x, angle.y, angle.z);
-			
-			point3 pos;
-			pos.x = (float)mWorld->_41/256.f;
-			pos.z = (float)mWorld->_42/256.f;
-			pos.y = (float)mWorld->_43/256.f;
-			m_Attach_Obj_Info[index].m_pEffectGroup->SetCalcTranslate(&pos, NULL);
-		}
-	}
-}
-*/
 
 void HoEffectType_Attach_AvaterToAvater::Init(HoEffectGroup *currentEffectGroup, HoEffectGroup *destEffectGroup)
 {
@@ -560,8 +523,10 @@ void HoEffectType_Avater_Blade_Blur::UpdateView(int x, int y, int z, int ax, int
 		weaponBottomPos.z =  ( weaponBottomPos.z * cos )>>8;
 	}
 
-	smMATRIX *mWorld;
-	mWorld = &m_pAttachChar->HvRightHand.ObjBip->mWorld;
+	smLib3d::Matrix sampledWorld;
+    const smLib3d::Matrix *mWorld = &sampledWorld;
+    smLib3d::Vec3 attachmentPoint;
+
 	int rx, ry, rz;
 	
 	for(cnt=0;cnt<mLevel;cnt++) 
@@ -571,50 +536,30 @@ void HoEffectType_Avater_Blade_Blur::UpdateView(int x, int y, int z, int ax, int
 			pframe = m_pAttachChar->MotionInfo->StartFrame;
  		vcnt = cnt<<1;
 		
-		AnimObjectTree( m_pAttachChar->HvRightHand.ObjBip, pframe, angle.x , angle.y , angle.z );
-		rx = weaponTopPos.x * mWorld->_11 +
-			 weaponTopPos.y * mWorld->_21 +
-			 weaponTopPos.z * mWorld->_31 ;
+		{ if (!m_pAttachChar->GetNodeTransform(m_pAttachChar->HvRightHand.Socket, pframe, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return; }
+		attachmentPoint = smLib3d::TransformPoint(*mWorld, {weaponTopPos.x / double(fONE), weaponTopPos.z / double(fONE), weaponTopPos.y / double(fONE)});
 
-		ry = weaponTopPos.x * mWorld->_12 +
-			 weaponTopPos.y * mWorld->_22 +
-			 weaponTopPos.z * mWorld->_32 ;
-
-		rz = weaponTopPos.x * mWorld->_13 +
-			 weaponTopPos.y * mWorld->_23 +
-			 weaponTopPos.z * mWorld->_33 ;
-
-		lpVertex[vcnt].x = m_pAttachChar->pX + (rx>>FLOATNS) + mWorld->_41;
-		lpVertex[vcnt].z = m_pAttachChar->pZ + (ry>>FLOATNS) + mWorld->_42;
-		lpVertex[vcnt].y = m_pAttachChar->pY + (rz>>FLOATNS) + mWorld->_43;
+		lpVertex[vcnt].x = int(attachmentPoint.x * fONE);
+		lpVertex[vcnt].z = int(attachmentPoint.z * fONE);
+		lpVertex[vcnt].y = int(attachmentPoint.y * fONE);
 		vcnt++;
 		
-		rx = weaponBottomPos.x * mWorld->_11 +
-			 weaponBottomPos.y * mWorld->_21 +
-			 weaponBottomPos.z * mWorld->_31 ;
+		attachmentPoint = smLib3d::TransformPoint(*mWorld, {weaponBottomPos.x / double(fONE), weaponBottomPos.z / double(fONE), weaponBottomPos.y / double(fONE)});
 
-		ry = weaponBottomPos.x * mWorld->_12 +
-			 weaponBottomPos.y * mWorld->_22 +
-			 weaponBottomPos.z * mWorld->_32 ;
-
-		rz = weaponBottomPos.x * mWorld->_13 +
-			 weaponBottomPos.y * mWorld->_23 +
-			 weaponBottomPos.z * mWorld->_33 ;
-
-		lpVertex[vcnt].x = m_pAttachChar->pX + (rx>>FLOATNS) + mWorld->_41;
-		lpVertex[vcnt].z = m_pAttachChar->pZ + (ry>>FLOATNS) + mWorld->_42;
-		lpVertex[vcnt].y = m_pAttachChar->pY + (rz>>FLOATNS) + mWorld->_43;
+		lpVertex[vcnt].x = int(attachmentPoint.x * fONE);
+		lpVertex[vcnt].z = int(attachmentPoint.z * fONE);
+		lpVertex[vcnt].y = int(attachmentPoint.y * fONE);
 	}
 
 	//클리핑 모드값
 	int ClipStates = ( SMCLIP_NEARZ | SMCLIP_FARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	for (cnt = 0; cnt<mLevel2; cnt++) 
-		smRender.AddObjectVertex( &lpVertex[cnt] );
+		Priston::Render::projectedGeometry.AddObjectVertex( &lpVertex[cnt] );
 	
 	smVERTEX *vp1,*vp2;
 	smVERTEX *vp3,*vp4;
@@ -627,17 +572,17 @@ void HoEffectType_Avater_Blade_Blur::UpdateView(int x, int y, int z, int ax, int
 
 		if ( vp1->x!=vp3->x || vp1->y!=vp3->y || vp1->z!=vp3->z ||
 			 vp2->x!=vp4->x || vp2->y!=vp4->y || vp2->z!=vp4->z ) {
-			smRender.AddObjectFace( &lpFace[cnt] );
-			smRender.AddObjectFace( &lpFace[cnt+1] );
+			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt] );
+			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt+1] );
 		}
 	}
 
-	if (smRender.nRendFace) 
+    if (Priston::Render::projectedGeometry.nRendFace)
 	{
-	 	smRender.SetClipStates( ClipStates );				// 클리핑 선택
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );						// 버텍스를 2D좌표로 변환  
-		smRender.RenderD3D();
+        Priston::Render::projectedGeometry.SetClipStates( ClipStates );				// 클리핑 선택
+		Priston::Render::projectedGeometry.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
+        Priston::Render::projectedGeometry.GeomVertex2D( FALSE );						// 버텍스를 2D좌표로 변환
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 }
 
@@ -646,6 +591,8 @@ void HoEffectType_Magnetic_Sphere::Init(smCHAR *pChar, float endTime, float atta
 	std::string meshName = "Effect\\NewEffect\\Res\\Object\\MC_4-3.ASE";
 	std::string boneName;
 	m_pMesh = HoEffectResManager::GetInstance()->GetResMesh(meshName, boneName);
+    m_Pose.reset();
+    if (m_pMesh) m_Pose.emplace(m_pMesh->model);
 	if (!pChar)
 	{
 		m_bLiveFlag = false;
@@ -653,9 +600,9 @@ void HoEffectType_Magnetic_Sphere::Init(smCHAR *pChar, float endTime, float atta
 	}
 	if (m_pMesh)
 	{
-		m_pObj[0] = m_pMesh->GetObjectFromName("L-02");
-		m_pObj[1] = m_pMesh->GetObjectFromName("L-03");
-		m_pObj[2] = m_pMesh->GetObjectFromName("L-04");
+		m_pObj[0] = m_pMesh->model->FindNode("L-02");
+		m_pObj[1] = m_pMesh->model->FindNode("L-03");
+		m_pObj[2] = m_pMesh->model->FindNode("L-04");
 	}
 
 	POINT3D pos;
@@ -699,9 +646,10 @@ void HoEffectType_Magnetic_Sphere::UpdateView(int x, int y, int z, int ax, int a
 
     renderInfo.m_Pos           = translate;
     renderInfo.m_Angle         = angle;
-    renderInfo.m_Pat           = m_pMesh;
+    renderInfo.m_Mesh          = m_pMesh.get();
+    renderInfo.m_Pose          = m_Pose ? &*m_Pose : nullptr;
     renderInfo.m_Color         = color;
-    renderInfo.m_iBlendType    = SMMAT_BLEND_LAMP;
+    renderInfo.m_Blend         = Priston::Render::BlendMode::Additive;
     renderInfo.m_iCurrentFrame = (int)m_fCurrentFrame;
     HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);
 }
@@ -749,16 +697,22 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 
 
 	
+    if (m_Pose)
+    {
+        m_Pose->SetRootTransform(smLib3d::Matrix{});
+        if (!m_pMesh->model->Data().animations.empty())
+            m_Pose->Evaluate(0, static_cast<int>(m_fCurrentFrame) / 4800.0, false);
+    }
+
 	for(int index = 0; index < 3; index++)
 	{
-		if(m_ParticleID[index] != -1 && m_pObj[index])
+		if(m_ParticleID[index] != -1 && m_Pose && m_pObj[index] != smLib3d::NoIndex)
 		{
-			AnimObjectTree(m_pObj[index], (int)m_fCurrentFrame, 0, 0, 0);
-			const smMATRIX *mWorld = &m_pObj[index]->mWorld;
+            const auto &world = m_Pose->World()[m_pObj[index]];
 			Priston::Render::Float3 charPos;
-			charPos.x = (float)(m_pAttachChar->pX+mWorld->_41);
-			charPos.y = (float)(m_pAttachChar->pY+mWorld->_43+10000);
-			charPos.z = (float)(m_pAttachChar->pZ+mWorld->_42);
+			charPos.x = (float)(m_pAttachChar->pX + static_cast<int>(world(0, 3) * fONE));
+			charPos.y = (float)(m_pAttachChar->pY + static_cast<int>(world(1, 3) * fONE) + 10000);
+			charPos.z = (float)(m_pAttachChar->pZ + static_cast<int>(world(2, 3) * fONE));
 			
  			g_NewParticleMgr.SetAttachPos(m_ParticleID[index], charPos);
 			if(attackMonster)
@@ -818,9 +772,10 @@ void HoEffectType_MusPel::UpdateView(int x, int y, int z, int ax, int ay, int az
 
     renderInfo.m_Pos           = translate;
     renderInfo.m_Angle         = angle;
-    renderInfo.m_Pat           = m_pMesh;
+    renderInfo.m_Mesh          = m_pMesh.get();
+    renderInfo.m_Pose          = m_Pose ? &*m_Pose : nullptr;
     renderInfo.m_Color         = color;
-    renderInfo.m_iBlendType    = SMMAT_BLEND_ALPHA;
+    renderInfo.m_Blend         = Priston::Render::BlendMode::Alpha;
     renderInfo.m_iCurrentFrame = (int)m_fCurrentFrame;
     HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);
 }
@@ -862,15 +817,17 @@ void HoEffectType_MusPel::Main(float elapsedTime)
 
       if(m_ParticleID != -1)
 	{
-  		if(m_pObj)
+		if(m_Pose && m_pObj != smLib3d::NoIndex)
 		{
-			smMATRIX *mWorld;
-  			AnimObjectTree(m_pObj,(int)m_fCurrentFrame, 0, (-m_pAttachChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
-			mWorld = &m_pObj->mWorld;
+			const POINT3D angle{0, (-m_pAttachChar->Angle.y+ANGLE_180)&ANGCLIP, 0};
+            m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(POINT3D{}, angle));
+            if (!m_pMesh->model->Data().animations.empty())
+                m_Pose->Evaluate(0, static_cast<int>(m_fCurrentFrame) / 4800.0, false);
+            const auto &world = m_Pose->World()[m_pObj];
 			Priston::Render::Float3 charPos;
-			charPos.x = (m_CurrentPos.x+float(mWorld->_41) );
-			charPos.y = (m_CurrentPos.y+float(mWorld->_43) + 1000);
-			charPos.z = (m_CurrentPos.z+float(mWorld->_42) );
+			charPos.x = (m_CurrentPos.x+float(static_cast<int>(world(0, 3) * fONE)) );
+			charPos.y = (m_CurrentPos.y+float(static_cast<int>(world(1, 3) * fONE)) + 1000);
+			charPos.z = (m_CurrentPos.z+float(static_cast<int>(world(2, 3) * fONE)) );
 
 			g_NewParticleMgr.SetPos(m_ParticleID, charPos);
 		}
@@ -1082,7 +1039,9 @@ void HoEffectType_MusPel::OnEvent(int curState, int curEvent)
 
 void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
 {
-	m_pMesh = (smPAT3D *)AssaSearchRes("muspel.ASE", SMMAT_BLEND_ALPHA);
+	m_pMesh = AssaSearchModel("muspel.ASE");
+    m_Pose.reset();
+    if (m_pMesh) m_Pose.emplace(m_pMesh->model);
     if(pChar == NULL)
 	{
  		m_bLiveFlag = false;
@@ -1094,15 +1053,16 @@ void HoEffectType_MusPel::Init(smCHAR *pChar, float endTime, float attackTime)
 
 	m_fEndTime = endTime;
 
-	smPAT3D *bone = (smPAT3D *)AssaSearchRes("b_muspel.ASE", SMMAT_BLEND_ALPHA);
-	m_pObj = bone ? bone->GetObjectFromName("Bip01") : nullptr;
+	m_pObj = m_pMesh ? m_pMesh->model->FindNode("Bip01") : smLib3d::NoIndex;
 	
 	m_fAttackTime = attackTime;
 }
 
 void HoEffectType_RegenerationField::Init(smCHAR *pChar)
 {
-	m_pMesh = (smPAT3D *)AssaSearchRes("PT_4-2-40.ASE", SMMAT_BLEND_LAMP);
+	m_pMesh = AssaSearchModel("PT_4-2-40.ASE");
+    m_Pose.reset();
+    if (m_pMesh) m_Pose.emplace(m_pMesh->model);
 	if(m_pMesh == NULL)
 	{
 		m_bLiveFlag = false;
@@ -1148,9 +1108,10 @@ void HoEffectType_RegenerationField::UpdateView(int x, int y, int z, int ax, int
 
     renderInfo.m_Pos           = translate;
     renderInfo.m_Angle         = angle;
-    renderInfo.m_Pat           = m_pMesh;
+    renderInfo.m_Mesh          = m_pMesh.get();
+    renderInfo.m_Pose          = m_Pose ? &*m_Pose : nullptr;
     renderInfo.m_Color         = color;
-    renderInfo.m_iBlendType    = SMMAT_BLEND_LAMP;
+    renderInfo.m_Blend         = Priston::Render::BlendMode::Additive;
     renderInfo.m_iCurrentFrame = (int)m_fCurrentFrame;
     HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);
 
@@ -1229,7 +1190,9 @@ void HoEffectType_PhoneixShot::Init(point3 &curPos, point3 &desPos)
 	m_ShotAngle.z = 0;
 	m_ShotAngle.y = float((-(int)m_ShotAngle.y+ANGLE_180)&ANGCLIP);
  
- 	m_pMesh = (smPAT3D *)AssaSearchRes("ac_4-3.ASE", SMMAT_BLEND_LAMP);
+	m_pMesh = AssaSearchModel("ac_4-3.ASE");
+    m_Pose.reset();
+    if (m_pMesh) m_Pose.emplace(m_pMesh->model);
 
 	POINT3D pos;
 	pos.x = int(m_CurrentPos.x * 256.f);
@@ -1250,9 +1213,10 @@ void HoEffectType_PhoneixShot::UpdateView(int x, int y, int z, int ax, int ay, i
 
     renderInfo.m_Pos           = m_CurrentPos;
     renderInfo.m_Angle         = m_ShotAngle;
-    renderInfo.m_Pat           = m_pMesh;
+    renderInfo.m_Mesh          = m_pMesh.get();
+    renderInfo.m_Pose          = m_Pose ? &*m_Pose : nullptr;
     renderInfo.m_Color         = color;
-    renderInfo.m_iBlendType    = SMMAT_BLEND_LAMP;
+    renderInfo.m_Blend         = Priston::Render::BlendMode::Additive;
     renderInfo.m_iCurrentFrame = 160;
     HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);	
 }

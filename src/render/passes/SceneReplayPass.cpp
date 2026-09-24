@@ -35,8 +35,8 @@ namespace Priston::Render
 			if(snapshot.skinnedGeometry)
 				stageRenderer_.DrawSkinned(backend_.Context(),
 					*snapshot.skinnedGeometry,
-					snapshot.batches, snapshot.palette.data(), snapshot.boneLighting.data(),
-					static_cast<int>(snapshot.boneLighting.size()), constants,
+					snapshot.batches, snapshot.palette.data(), snapshot.normalMatrices.data(),
+					static_cast<int>(snapshot.normalMatrices.size()), constants,
 					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
 			else
 				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants,

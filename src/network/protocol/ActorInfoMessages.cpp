@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -36,13 +49,13 @@ int smCHAR::FormSetPlayerInfo()
 {
 	int cnt=0;
 
-	if ( !Pattern )
+	if ( !BodyModel )
 	{
-		//Pattern failure warning - recorded in the log
+		//BodyModel failure warning - recorded in the log
 		char szBuff[128];
 
-		wsprintf( szBuff , "Mesh Pattern Error [ %s ] ( %s %s )" , smCharInfo.szName , smCharInfo.szModelName , smCharInfo.szModelName2 );
-		Utils_Log(LOG_ERROR, "Mesh Pattern Error [ %s ] ( %s %s )", smCharInfo.szName, smCharInfo.szModelName, smCharInfo.szModelName2);
+		wsprintf( szBuff , "Mesh BodyModel Error [ %s ] ( %s %s )" , smCharInfo.szName , smCharInfo.szModelName , smCharInfo.szModelName2 );
+		Utils_Log(LOG_ERROR, "Mesh BodyModel Error [ %s ] ( %s %s )", smCharInfo.szName, smCharInfo.szModelName, smCharInfo.szModelName2);
 		Record_ClinetLogFile( szBuff );
 	}
 
@@ -66,8 +79,8 @@ int smCHAR::FormSetPlayerInfo()
 		//Make new input characters floor
 		if ( smCharInfo.State!=smCHAR_STATE_ENEMY ) {
 			OnStageField = -1;
-			if ( smGameStage[0] && Pattern ) {
-				cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ , Pattern->SizeHeight );	
+			if ( smGameStage[0] && BodyModel ) {
+				cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ , BodyModel->heightFixed );
 				OnStageField = 0;
 			}
 			if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -96,13 +109,13 @@ int smCHAR::FormSetPlayerInfo()
 		switch( smCharInfo.dwCharSoundCode ) {
 		case snCHAR_SOUND_FIGON:
 			//파이곤 손에 불 붙이기
-			if ( Pattern && Pattern->TmParent ) {
-				HvLeftHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 L Finger1" );
-				HvRightHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 R Finger1" );
+			if ( BodyModel ) {
+				HvLeftHand.Socket = BodyModel->model->FindNode( "Bip01 L Finger1" );
+				HvRightHand.Socket = BodyModel->model->FindNode( "Bip01 R Finger1" );
 			}
 			else {
-				HvLeftHand.ObjBip = 0;
-				HvRightHand.ObjBip = 0;
+				HvLeftHand.Socket = smLib3d::NoIndex;
+				HvRightHand.Socket = smLib3d::NoIndex;
 			}
 			break;
 
@@ -126,35 +139,35 @@ int smCHAR::FormSetPlayerInfo()
 
 		case snCHAR_SOUND_SEN:
 			//센 조명
-			if ( Pattern && Pattern->TmParent ) {
-				HvLeftHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01" );
+			if ( BodyModel ) {
+				HvLeftHand.Socket = BodyModel->model->FindNode( "Bip01" );
 			}
 			else {
-				HvLeftHand.ObjBip = 0;
-				HvRightHand.ObjBip = 0;
+				HvLeftHand.Socket = smLib3d::NoIndex;
+				HvRightHand.Socket = smLib3d::NoIndex;
 			}
 			break;
 
 		case snCHAR_SOUND_MUTANTTREE:
 			//뮤턴트 트리 연기
-			if ( Pattern && Pattern->TmParent ) {
-				HvLeftHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip05" );
+			if ( BodyModel ) {
+				HvLeftHand.Socket = BodyModel->model->FindNode( "Bip05" );
 			}
 			else {
-				HvLeftHand.ObjBip = 0;
-				HvRightHand.ObjBip = 0;
+				HvLeftHand.Socket = smLib3d::NoIndex;
+				HvRightHand.Socket = smLib3d::NoIndex;
 			}
 			break;
 
 		case snCHAR_SOUND_SHADOW:
 			//쉐도우
-			if ( Pattern && Pattern->TmParent ) {
-				HvLeftHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 L UpperArm" );
-				HvRightHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 R UpperArm" );
+			if ( BodyModel ) {
+				HvLeftHand.Socket = BodyModel->model->FindNode( "Bip01 L UpperArm" );
+				HvRightHand.Socket = BodyModel->model->FindNode( "Bip01 R UpperArm" );
 			}
 			else {
-				HvLeftHand.ObjBip = 0;
-				HvRightHand.ObjBip = 0;
+				HvLeftHand.Socket = smLib3d::NoIndex;
+				HvRightHand.Socket = smLib3d::NoIndex;
 			}
 			break;
 
@@ -220,41 +233,41 @@ int smCHAR::FormSetPlayerInfo()
 			break;
 
 		case snCHAR_SOUND_NPC_SKILLMASTER:		//스킬마스터
-			if ( Pattern && Pattern->TmParent )
-				AttackObjBip = Pattern->TmParent->GetObjectFromName( "bip01 weapon" );
+			if ( BodyModel )
+				AttackSocket = BodyModel->model->FindNode( "bip01 weapon" );
 			break;
 
 		case snCHAR_SOUND_NPC_MAGICMASTER:		//매직마스터
-			if ( Pattern && Pattern->TmParent )
-				AttackObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 staff02" );
+			if ( BodyModel )
+				AttackSocket = BodyModel->model->FindNode( "Bip01 staff02" );
 			break;
 
 		case snCHAR_SOUND_CASTLE_SOLDER_A:
 		case snCHAR_SOUND_CASTLE_SOLDER_B:
 		case snCHAR_SOUND_CASTLE_SOLDER_C:
-			if ( Pattern && Pattern->TmParent )
-				AttackObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 Effect" );
+			if ( BodyModel )
+				AttackSocket = BodyModel->model->FindNode( "Bip01 Effect" );
 			break;
 
 		case snCHAR_SOUND_KELVEZU:
 			ParkKelvezuJin( this );
 			break;
 		case snCHAR_SOUND_REVIVED_KNIGHT:	// pluto 신규필드 몬스터 되살아난 나이트
-			if( Pattern && Pattern->TmParent )
+			if( BodyModel )
 			{
-				HvRightHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 R Hand" );
+				HvRightHand.Socket = BodyModel->model->FindNode( "Bip01 R Hand" );
 			}
 			break;
 		case snCHAR_SOUND_REVIVED_PIKEMAN:
-			if( Pattern && Pattern->TmParent )
+			if( BodyModel )
 			{
-				AttackObjBip = Pattern->TmParent->GetObjectFromName( "bip01 wea" );
+				AttackSocket = BodyModel->model->FindNode( "bip01 wea" );
 			}
 			break;
 		case snCHAR_SOUND_REVIVED_ARCHER:
-			if( Pattern && Pattern->TmParent )
+			if( BodyModel )
 			{
-				HvRightHand.ObjBip = Pattern->TmParent->GetObjectFromName( "Bip01 R Hand" );
+				HvRightHand.Socket = BodyModel->model->FindNode( "Bip01 R Hand" );
 			}
 			break;
 		}

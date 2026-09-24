@@ -1,5 +1,7 @@
 #pragma once
 
+#include <unordered_map>
+
 #include <vector>
 
 #include "render/resources/ConstantBufferCache.h"
@@ -36,16 +38,15 @@ namespace Render
 			bool depthWriteEnabled,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
 
-		// GPU-skinned draw: transforms each vertex by uBones[boneIndex] in the vertex
-		// shader. 'palette' is boneCount * 16 floats (row-major; see
-		// BuildBonePaletteMatrix). The actor resource owns a VAO with the immutable
-		// SkinnedVertex/index-buffer input contract.
+		// Native GPU deformation blends up to four column-major palette entries
+		// per vertex. Normal matrices contain inverse-transpose rows. The actor
+		// resource owns the immutable SkinnedVertex/index-buffer VAO contract.
 		void DrawSkinned(
 			OpenGLRenderBackend *context,
 			GLuint vertexArray,
 			const std::vector<WorldBatchState> &batches,
 			const float *palette,
-			const ActorBoneLighting *boneLighting,
+			const ActorNormalMatrix *normalMatrices,
 			int boneCount,
 			const StageShaderConstants &constants,
 			const FramePointLights &frameLights,
@@ -64,7 +65,7 @@ namespace Render
 		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures); }
 		void DrawSkinned(OpenGLRenderBackend* context, const OpenGLSkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
-			const ActorBoneLighting* lighting, int boneCount, const StageShaderConstants& constants,
+			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
 			const FramePointLights& lights, const float anchor[3], bool depthWrite,
 			const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
 		{ DrawSkinned(context, geometry.vertexArray, batches, palette, lighting, boneCount,
@@ -92,6 +93,8 @@ namespace Render
 	private:
 	  DrawStatistics statistics_;
 	  ConstantBufferCache<StageShaderConstants> constantCache_;
+	  std::unordered_map<unsigned, GLuint> assetSamplers_;
+	  bool BindAssetSamplers(const MaterialDescriptor &);
 	  void UpdateStageConstants(const StageShaderConstants &data);
 	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {
@@ -110,7 +113,7 @@ namespace Render
 	  GLuint program_;
 	  GLuint stageConstantsBuffer_;
 	  GLuint bonePaletteBuffer_;
-	  GLuint actorLightingBuffer_;
+	  GLuint actorNormalsBuffer_;
 	  GLuint shadowProgram_;
 	  GLuint skinnedShadowProgram_;
 	  GLuint shadowTextures_[kDirectionalShadowCascadeCount] = {};

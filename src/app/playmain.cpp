@@ -1,6 +1,22 @@
+#include "game/world/Stage.h"
+#include "assets/models/PatternCache.h"
+#include "render/scene/RenderMesh.h"
 #include "common.h"
 #include "presentation/environment/StageLighting.h"
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -43,12 +59,12 @@ extern HWND hwnd;
 extern int MouseButton[3];
 
 //필드맵 로딩
-int LoadFieldMap( int PosNum , sFIELD *lpField , smSTAGE3D *lpStage );
+int LoadFieldMap( int PosNum , sFIELD *lpField , Priston::World::Stage *lpStage );
 
 
 //무대 세트 클래스다!
-smSTAGE3D		*smStage = 0;
-smSTAGE3D		*smGameStage[2] = { 0,0 };
+Priston::World::Stage		*smStage = 0;
+Priston::World::Stage		*smGameStage[2] = { 0,0 };
 sFIELD			*StageField[2] = { 0,0 };
 
 
@@ -157,27 +173,26 @@ int 	AutoMouse_Distance = 0;
 int		AutoMouse_Attack_Count = 0;
 
 //화살
-//smPAT3D *PatTest;
 
 //화살
-smPAT3D *PatArrow;
+std::shared_ptr<const Priston::Assets::CharacterModel> PatArrow;
 //방패 이펙트
-smPAT3D *PatEffectShield =0;
+std::shared_ptr<const Priston::Assets::CharacterModel> PatEffectShield;
 //스파크쉴드 이펙트
-smPAT3D *PatSparkShield =0;
+std::shared_ptr<const Priston::Assets::CharacterModel> PatSparkShield;
 //디바인인할레이션
-smPAT3D *PatDivineShield =0;
+std::shared_ptr<const Priston::Assets::CharacterModel> PatDivineShield;
 //가들리 쉴드
-smPAT3D *PatGodlyShield =0;
+std::shared_ptr<const Priston::Assets::CharacterModel> PatGodlyShield;
 //블레스캐슬 왕관
-smPAT3D *PatCrown =0;
+std::shared_ptr<const Priston::Assets::CharacterModel> PatCrown;
 
 //그림자
-smPAT3D *PatShadow[SHADOW_PAT_MAX] = { 0,0,0,0 };
+std::shared_ptr<const Priston::Render::ActorFrameMesh> PatShadow[SHADOW_PAT_MAX];
 
 //######################################################################################
 //작 성 자 : 오 영 석
-smPAT3D *PatIceFoot[ ICE_FOOT_PAT_MAX ];
+std::shared_ptr<const Priston::Render::ActorFrameMesh> PatIceFoot[ICE_FOOT_PAT_MAX];
 //######################################################################################
 
 int	Moving_DblClick = 0;		//마우스 이동 첵크 더블 클릭
@@ -290,9 +305,9 @@ void InitStageLoader()
 }
 
 //배경을 읽어 온다
-smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
+Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 {
-	smSTAGE3D *lpstg;
+	Priston::World::Stage *lpstg;
 	char *szStageFile;
 	int cnt;
 	int	Bip;
@@ -305,20 +320,13 @@ smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 	if ( lpField==StageField[1] ) 
 		return smGameStage[1];
 
-	lpstg = new smSTAGE3D;
+	lpstg = new Priston::World::Stage;
 
 	// 라이트 벡터
-	lpstg->VectLight.x = smConfig.MapLightVector.x;
-	lpstg->VectLight.y = smConfig.MapLightVector.y;
-	lpstg->VectLight.z = smConfig.MapLightVector.z;
-
-	lpstg->Bright		= smConfig.MapBright;
-	lpstg->Contrast		= smConfig.MapContrast;
-
 	//배경을 새 쓰레드에 통하여 로드 한다
 	AddLoaderStage( lpstg , szStageFile );
 
-	if ( !lpstg->StageObject ) 
+	if ( !lpstg->Ready() )
 	{
 		//알수 없는 에러
 		//클라이언트 로그 파일 기록
@@ -334,16 +342,16 @@ smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 		Bip = lpField->GetStageObjectName( cnt , szBuff );
 		if ( szBuff[0] ) {
 			if ( Bip )
-				lpstg->StageObject->AddObjectFile( szBuff , szBuff );
+				Priston::World::LoadStageObject(lpstg->Objects(), szBuff , szBuff );
 			else
-				lpstg->StageObject->AddObjectFile( szBuff );
+				Priston::World::LoadStageObject(lpstg->Objects(), szBuff );
 		}
 	}
 
 	if (lpField->StgObjCount && renderDevice.IsDevice())
 	{
 		ReadTextures();
-		lpstg->smMaterialGroup->CheckMatreialTextureSwap();	
+		renderDevice.PreloadStage(*lpstg);
 	}
 
 	if ( lpSecondField && lpSecondField==StageField[0] )
@@ -396,9 +404,9 @@ smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField )
 }
 
 //배경을 읽어 온다 
-smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
+Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 {
-	smSTAGE3D *lpstg;
+	Priston::World::Stage *lpstg;
 	char *szStageFile;
 	int cnt;
 	int Bip;
@@ -410,24 +418,15 @@ smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 	if ( lpField==StageField[0] ) return smGameStage[0];
 	if ( lpField==StageField[1] ) return smGameStage[1];
 
-	lpstg = new smSTAGE3D;
+	lpstg = new Priston::World::Stage;
 
 	// 라이트 벡터
-	lpstg->VectLight.x = smConfig.MapLightVector.x;
-	lpstg->VectLight.y = smConfig.MapLightVector.y;
-	lpstg->VectLight.z = smConfig.MapLightVector.z;
-
-	lpstg->Bright		= smConfig.MapBright;
-	lpstg->Contrast		= smConfig.MapContrast;
-
 	//배경을 로드 한다
-//	smSTAGE3D_ReadASE( szStageFile , lpstg );
-//	lpstg->Head = TRUE;
 
 	//배경을 새 쓰레드에 통하여 로드 한다
 	AddLoaderStage( lpstg , szStageFile );
 
-	if ( !lpstg->StageObject ) {
+	if ( !lpstg->Ready() ) {
 		//알수 없는 에러
 		//클라이언트 로그 파일 기록
 		wsprintf( szBuff , "Stage Loading Error ( %s )",szStageFile );
@@ -441,15 +440,15 @@ smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 		Bip = lpField->GetStageObjectName( cnt , szBuff );
 		if ( szBuff[0] ) {
 			if ( Bip )
-				lpstg->StageObject->AddObjectFile( szBuff , szBuff );
+				Priston::World::LoadStageObject(lpstg->Objects(), szBuff , szBuff );
 			else
-				lpstg->StageObject->AddObjectFile( szBuff );
+				Priston::World::LoadStageObject(lpstg->Objects(), szBuff );
 		}
 	}
 
 	if (lpField->StgObjCount && renderDevice.IsDevice()) {
 		ReadTextures();
-		lpstg->smMaterialGroup->CheckMatreialTextureSwap();	
+		renderDevice.PreloadStage(*lpstg);
 	}
 
 
@@ -490,23 +489,16 @@ smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField )
 }
 
 //배경을 읽어 온다
-smSTAGE3D *LoadStage( char *szStageFile )
+Priston::World::Stage *LoadStage( char *szStageFile )
 {
-	smSTAGE3D *lpstg;
+	Priston::World::Stage *lpstg;
 
 	if ( lstrcmpi( szGameStageName[0] , szStageFile )==0 ) return smGameStage[0];
 	if ( lstrcmpi( szGameStageName[1] , szStageFile )==0 ) return smGameStage[1];
 
-	lpstg = new smSTAGE3D;
+	lpstg = new Priston::World::Stage;
 
 	// 라이트 벡터
-	lpstg->VectLight.x = smConfig.MapLightVector.x;
-	lpstg->VectLight.y = smConfig.MapLightVector.y;
-	lpstg->VectLight.z = smConfig.MapLightVector.z;
-
-	lpstg->Bright		= smConfig.MapBright;
-	lpstg->Contrast	= smConfig.MapContrast;
-
 	//배경을 새 쓰레드에 통하여 로드 한다
 	AddLoaderStage( lpstg , szStageFile );
 
@@ -520,26 +512,18 @@ smSTAGE3D *LoadStage( char *szStageFile )
 }
 
 //배경을 읽어 온다
-smSTAGE3D *LoadStage2( char *szStageFile )
+Priston::World::Stage *LoadStage2( char *szStageFile )
 {
-	smSTAGE3D *lpstg;
+	Priston::World::Stage *lpstg;
 
 	if ( lstrcmpi( szGameStageName[0] , szStageFile )==0 ) return smGameStage[0];
 	if ( lstrcmpi( szGameStageName[1] , szStageFile )==0 ) return smGameStage[1];
 
-	lpstg = new smSTAGE3D;
+	lpstg = new Priston::World::Stage;
 
 	// 라이트 벡터
-	lpstg->VectLight.x = smConfig.MapLightVector.x;
-	lpstg->VectLight.y = smConfig.MapLightVector.y;
-	lpstg->VectLight.z = smConfig.MapLightVector.z;
-
-	lpstg->Bright		= smConfig.MapBright;
-	lpstg->Contrast	= smConfig.MapContrast;
-
 	//배경을 새 쓰레드에 통하여 로드 한다
-	smSTAGE3D_ReadASE( szStageFile , lpstg );
-	lpstg->Head = TRUE;
+	Priston::World::LoadStage(*lpstg, szStageFile, smLib3d::AseStageLighting{{smConfig.MapLightVector.x, smConfig.MapLightVector.y, smConfig.MapLightVector.z}, smConfig.MapBright, smConfig.MapContrast});
 
 	smStageCount = (smStageCount+1)&1;
 
@@ -563,30 +547,6 @@ void InitStage()
 	szGameStageName[0][0] = 0;
 	szGameStageName[1][0] = 0;
 
-/*
-	smStage = new smSTAGE3D;
-
-	// 라이트 벡터
-	smStage->VectLight.x = smConfig.MapLightVector.x;
-	smStage->VectLight.y = smConfig.MapLightVector.y;
-	smStage->VectLight.z = smConfig.MapLightVector.z;
-
-	smStage->Bright		= smConfig.MapBright;
-	smStage->Contrast	= smConfig.MapContrast;
-
-
-//	smStage = smSTAGE3D_ReadASE( smConfig.szFile_Stage  );
-	smStage = smSTAGE3D_ReadASE( smConfig.szFile_Stage , smStage );
-*/
-//	smStage = LoadStage( smConfig.szFile_Stage );
-//	smStage = LoadStage( "field\\forest.ASE" );
-/*
-	smStage = LoadStage( "field\\village.ASE" );
-	smStage = LoadStage( "field\\forest(attach).ASE" );
-*/
-//	smStage = LoadStage2( "field\\village.ASE" );
-//	smStage = LoadStage2( smConfig.szFile_Stage  );
-//	smStage = LoadStage2( "field\\forest(attach).ASE" );
 
 	//필드 맵 초기화
 	InitFieldMap();
@@ -620,10 +580,10 @@ void InitStage()
 	}
 
 
-	smRender.Color_R  = 0;
-	smRender.Color_G  = 0;
-	smRender.Color_B  = 0;
-	smRender.Color_A  = 0;
+	Priston::Render::projectedGeometry.Color_R  = 0;
+	Priston::Render::projectedGeometry.Color_G  = 0;
+	Priston::Render::projectedGeometry.Color_B  = 0;
+	Priston::Render::projectedGeometry.Color_A  = 0;
 
 
 	//필드맵 로딩
@@ -631,7 +591,7 @@ void InitStage()
 
 /*
 	for( cnt=0;cnt<smConfig.StageObjCnt;cnt++) {
-		smStage->StageObject->AddObjectFile( smConfig.szFile_StageObject[cnt] );
+		Priston::World::LoadStageObject(smStage->Objects(), smConfig.szFile_StageObject[cnt] );
 	}
 */
 }
@@ -661,7 +621,8 @@ void InitStageLightMaterials()
 
 struct DrawLightEntry
 {
-	smLIGHT3D *light;
+	const smLib3d::Light *light;
+	POINT3D position;
 	int screenX;
 	int screenY;
 	float depth;
@@ -671,29 +632,30 @@ constexpr int kMaxLensFlares = 64;
 DrawLightEntry DrawLight[kMaxLensFlares];
 int DrawLightCnt;
 
-int DrawLightImage(smSTAGE3D *stage, int cameraX, int cameraY, int cameraZ)
+int DrawLightImage(Priston::World::Stage *stage, int cameraX, int cameraY, int cameraZ)
 {
-	if(!stage)
+	if(!stage || !stage->Model())
 		return FALSE;
 
 	POINT screenPosition = {};
 	RECT projectedRectangle = {};
-	for(int index = 0; index < stage->nLight; ++index)
+	for(const auto &light : stage->Model()->Data().lights)
 	{
-		smLIGHT3D &light = stage->smLight[index];
-		if((light.type & smLIGHT_TYPE_LENS) == 0 ||
-			((light.type & smLIGHT_TYPE_NIGHT) != 0 && Priston::Presentation::NightLampIntensity(DarkLevel) <= 0.0f))
+        const auto world = light.position + stage->Model()->Data().origin;
+        const POINT3D position{Priston::WorldToFixed(world.x), Priston::WorldToFixed(world.y), Priston::WorldToFixed(world.z)};
+		if((light.flags & smLIGHT_TYPE_LENS) == 0 ||
+			((light.flags & smLIGHT_TYPE_NIGHT) != 0 && Priston::Presentation::NightLampIntensity(DarkLevel) <= 0.0f))
 			continue;
 
-		const int dx = (cameraX - light.x) >> FLOATNS;
-		const int dy = (cameraY - light.y) >> FLOATNS;
-		const int dz = (cameraZ - light.z) >> FLOATNS;
+		const int dx = (cameraX - position.x) >> FLOATNS;
+		const int dy = (cameraY - position.y) >> FLOATNS;
+		const int dz = (cameraZ - position.z) >> FLOATNS;
 		const int distanceSquared = dx*dx + dy*dy + dz*dz;
 		if(distanceSquared >= DIST_TRANSLEVEL_LOW || abs(dx) >= 64*38 ||
 			abs(dz) >= 64*38 || DrawLightCnt >= kMaxLensFlares)
 			continue;
 
-		int cameraDepth = smRender.GetRect2D(light.x, light.y, light.z,
+		int cameraDepth = Priston::Render::projectedGeometry.GetRect2D(position.x, position.y, position.z,
 			0, 0, &projectedRectangle, &screenPosition);
 		if(cameraDepth <= 0 || screenPosition.x <= 0 || screenPosition.x >= WinSizeX ||
 			screenPosition.y <= 0 || screenPosition.y >= WinSizeY)
@@ -710,6 +672,7 @@ int DrawLightImage(smSTAGE3D *stage, int cameraX, int cameraY, int cameraZ)
 
 		DrawLightEntry &draw = DrawLight[DrawLightCnt++];
 		draw.light = &light;
+		draw.position = position;
 		draw.screenX = screenPosition.x;
 		draw.screenY = screenPosition.y;
 		draw.depth = projected.zb;
@@ -730,8 +693,8 @@ int DrawLightImage()
 			draw.depth);
 	}
 
-	smRender.SetMaterialGroup(smMaterialGroup);
-	smRender.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
 	const auto addFlare = [](const DrawLightEntry &draw, int material, int size, float opacity)
 	{
 		const int intensity = static_cast<int>(std::lround(opacity*255.0f));
@@ -748,21 +711,21 @@ int DrawLightImage()
 		face.Transparency = intensity;
 		// Preserve the emitter's authored chromaticity in additive energy, not
 		// a white photographic flash. Do not change the actual point light.
-		const auto tint = Priston::Presentation::LampGlowTint(draw.light->r, draw.light->g, draw.light->b);
+		const auto tint = Priston::Presentation::LampGlowTint(static_cast<int>(std::lround(draw.light->color.x * 255)), static_cast<int>(std::lround(draw.light->color.y * 255)), static_cast<int>(std::lround(draw.light->color.z * 255)));
 		face.r = static_cast<int>(std::lround(intensity * tint[0]));
 		face.g = static_cast<int>(std::lround(intensity * tint[1]));
 		face.b = static_cast<int>(std::lround(intensity * tint[2]));
-		face.x = draw.light->x;
-		face.y = draw.light->y;
-		face.z = draw.light->z;
+		face.x = draw.position.x;
+		face.y = draw.position.y;
+		face.z = draw.position.z;
 		face.MatNum = material;
-		smRender.AddFace2D(&face, smRENDER3D::BillboardDepth::Source);
+		Priston::Render::projectedGeometry.AddFace2D(&face, Priston::Render::ProjectedGeometry::BillboardDepth::Source);
 	};
 	for(int index = 0; index < DrawLightCnt; ++index)
 	{
 		const DrawLightEntry &draw = DrawLight[index];
 		const float visible = std::clamp(visibility[index], 0.0f, 1.0f);
-		const float lampIntensity = (draw.light->type & smLIGHT_TYPE_NIGHT) ?
+		const float lampIntensity = (draw.light->flags & smLIGHT_TYPE_NIGHT) ?
 			Priston::Presentation::NightLampIntensity(DarkLevel) : 1.0f;
 		const auto glow = Priston::Presentation::ResolveLampGlow(visible, lampIntensity);
 		// A compact core and restrained halo share the source's visibility. Do not
@@ -771,42 +734,42 @@ int DrawLightImage()
 		addFlare(draw, MatLight[1], Priston::Presentation::kLampCoreSize, glow.coreAmplitude);
 	}
 
-	if(smRender.nRendFace > 0)
+	if(Priston::Render::projectedGeometry.nRendFace > 0)
 	{
-		smRender.SetClipStates(SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM);
-		smRender.ClipRendFace();
+		Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM);
+		Priston::Render::projectedGeometry.ClipRendFace();
 		// GeomVertex2D(FALSE) still applies dynamic/object/global surface lighting.
 		// Emission keeps the clipped face's own RGB and visibility, with no relighting.
-		for(int index = 0; index < smRender.nRendVertex; ++index)
+		for(int index = 0; index < Priston::Render::projectedGeometry.nRendVertex; ++index)
 		{
-			auto &vertex = smRender.RendVertex[index];
+			auto &vertex = Priston::Render::projectedGeometry.VertexAt(index);
 			DxProjectionWork(&vertex);
-			smRender.SetRendColor(&vertex);
+			Priston::Render::projectedGeometry.SetRendColor(&vertex);
 			// Source visibility controls the complete lens, not each quad triangle.
 			vertex.zb = 0.001f;
 		}
 		struct LampDepthScope
 		{
-			int automatic = smRender.ZWriteAuto;
+			int automatic = Priston::Render::projectedGeometry.ZWriteAuto;
 			bool write = renderDevice.DepthWriteEnabled();
 			LampDepthScope()
 			{
-				smRender.ZWriteAuto = FALSE;
+				Priston::Render::projectedGeometry.ZWriteAuto = FALSE;
 				renderDevice.SetDepthWriteEnabled(false);
 			}
 			~LampDepthScope()
 			{
-				smRender.ZWriteAuto = automatic;
+				Priston::Render::projectedGeometry.ZWriteAuto = automatic;
 				renderDevice.SetDepthWriteEnabled(write);
 			}
 		} depthScope;
-		smRender.RenderD3D();
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 
 	return TRUE;
 }
 
-int SetStageDynLight(smSTAGE3D *lpStage , int x, int y, int z)
+int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
 {
 
 	int cnt;
@@ -814,42 +777,49 @@ int SetStageDynLight(smSTAGE3D *lpStage , int x, int y, int z)
 	int type;
 
 
-	for(cnt=0;cnt<lpStage->nLight;cnt++) {
+	if (!lpStage || !lpStage->Model()) return FALSE;
+    for (const auto &light : lpStage->Model()->Data().lights) {
+        const auto world = light.position + lpStage->Model()->Data().origin;
+        const POINT3D position{Priston::WorldToFixed(world.x), Priston::WorldToFixed(world.y), Priston::WorldToFixed(world.z)};
+        const int red = static_cast<int>(std::lround(light.color.x * 255));
+        const int green = static_cast<int>(std::lround(light.color.y * 255));
+        const int blue = static_cast<int>(std::lround(light.color.z * 255));
+        const int range = Priston::WorldToFixed(light.range * 256);
 
-		dx = (x-lpStage->smLight[cnt].x)>>FLOATNS;
-		dy = (y-lpStage->smLight[cnt].y)>>FLOATNS;
-		dz = (z-lpStage->smLight[cnt].z)>>FLOATNS;
+		dx = (x-position.x)>>FLOATNS;
+		dy = (y-position.y)>>FLOATNS;
+		dz = (z-position.z)>>FLOATNS;
 		dist = dx*dx+dy*dy+dz*dz;
 
 		//smLight->Type |= smLIGHT_TYPE_DYNAMIC;
 		//smLight->Type |= smLIGHT_TYPE_NIGHT;
 
-		type = lpStage->smLight[cnt].type;
+		type = light.flags;
 
 		if ( dist<0x300000 && (type&smLIGHT_TYPE_DYNAMIC) && abs(dx)<0x2000 && abs(dz)<0x2000 ) {
-			if ( (lpStage->smLight[cnt].type&smLIGHT_TYPE_NIGHT) ) {
+			if ( (light.flags&smLIGHT_TYPE_NIGHT) ) {
 
 				//######################################################################################
 				//작 성 자 : 오 영 석
-				smRender.AddDynamicLight( lpStage->smLight[cnt].type,
-										  lpStage->smLight[cnt].x,lpStage->smLight[cnt].y,lpStage->smLight[cnt].z,
-										  Priston::Presentation::NightLampChannel(lpStage->smLight[cnt].r, DarkLevel),
-						Priston::Presentation::NightLampChannel(lpStage->smLight[cnt].g, DarkLevel),
-						Priston::Presentation::NightLampChannel(lpStage->smLight[cnt].b, DarkLevel),
-										  0, lpStage->smLight[cnt].Range );
+				Priston::Render::projectedGeometry.AddDynamicLight( light.flags,
+										  position.x,position.y,position.z,
+										  Priston::Presentation::NightLampChannel(red, DarkLevel),
+						Priston::Presentation::NightLampChannel(green, DarkLevel),
+						Priston::Presentation::NightLampChannel(blue, DarkLevel),
+										  0, range );
 				//######################################################################################
 			}
 			else {
 				if ( DarkLevel>0 ) {
 					//######################################################################################
 					//작 성 자 : 오 영 석
-					smRender.AddDynamicLight( lpStage->smLight[cnt].type,
-											  lpStage->smLight[cnt].x,lpStage->smLight[cnt].y,lpStage->smLight[cnt].z,
+					Priston::Render::projectedGeometry.AddDynamicLight( light.flags,
+											  position.x,position.y,position.z,
 											  //r,g,b,
-											  (lpStage->smLight[cnt].r*DarkLevel)>>8,
-											  (lpStage->smLight[cnt].g*DarkLevel)>>8,
-											  (lpStage->smLight[cnt].b*DarkLevel)>>8,
-											  0 , lpStage->smLight[cnt].Range );
+											  (red*DarkLevel)>>8,
+											  (green*DarkLevel)>>8,
+											  (blue*DarkLevel)>>8,
+											  0 , range );
 					//######################################################################################
 				}
 			}
@@ -925,7 +895,7 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 		SetStageDynLight(smGameStage[1] , x,y,z );
 */
 
-	smRender.ZWriteAuto = TRUE;
+	Priston::Render::projectedGeometry.ZWriteAuto = TRUE;
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
@@ -943,18 +913,18 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 
 			if ( DarkLevel>0 && StageField[cnt]->State==FIELD_STATE_VILLAGE ) {
 				//마을에서는 조명 적용
-				r = smRender.Color_R;
-				g = smRender.Color_G;
-				b = smRender.Color_B;
-				l = smRender.nRendLight;
+				r = Priston::Render::projectedGeometry.Color_R;
+				g = Priston::Render::projectedGeometry.Color_G;
+				b = Priston::Render::projectedGeometry.Color_B;
+				l = Priston::Render::projectedGeometry.nRendLight;
 
-				smRender.Color_R>>=1;
-				smRender.Color_G>>=1;
-				smRender.Color_B>>=1;
+				Priston::Render::projectedGeometry.Color_R>>=1;
+				Priston::Render::projectedGeometry.Color_G>>=1;
+				Priston::Render::projectedGeometry.Color_B>>=1;
 	
-				if ( smRender.nRendLight>0 && smRender.smRendLight[0].Range==DarkLightRange ) {
-					smRender.smRendLight[0].Range = 0;
-					smRender.MarkLightStateDirty();
+				if ( Priston::Render::projectedGeometry.nRendLight>0 && Priston::Render::projectedGeometry.smRendLight[0].Range==DarkLightRange ) {
+					Priston::Render::projectedGeometry.smRendLight[0].Range = 0;
+					Priston::Render::projectedGeometry.MarkLightStateDirty();
 					l = 1;
 				}
 				else
@@ -966,17 +936,17 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 					//	DepthZ[cnt] = smRender.FindRenderFace2D( &lpRenderFace[cnt] , MousePos_DblClick.x , MousePos_DblClick.y );
 
 					DrawLightImage( smGameStage[cnt] , x,y,z );
-					smGameStage[cnt]->StageObject->Draw( x, y, z, angX, angY, angZ );
+					smGameStage[cnt]->Objects().Draw( x, y, z, angX, angY, angZ );
 				}
 
-				smRender.Color_R = r;
-				smRender.Color_G = g;
-				smRender.Color_B = b;
+				Priston::Render::projectedGeometry.Color_R = r;
+				Priston::Render::projectedGeometry.Color_G = g;
+				Priston::Render::projectedGeometry.Color_B = b;
 
 				if ( l )
 				{
-					smRender.smRendLight[0].Range=DarkLightRange;
-					smRender.MarkLightStateDirty();
+					Priston::Render::projectedGeometry.smRendLight[0].Range=DarkLightRange;
+					Priston::Render::projectedGeometry.MarkLightStateDirty();
 				}
 
 
@@ -988,7 +958,7 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 					//	DepthZ[cnt] = smRender.FindRenderFace2D( &lpRenderFace[cnt] , MousePos_DblClick.x , MousePos_DblClick.y );
 
 					DrawLightImage( smGameStage[cnt] , x,y,z );
-					smGameStage[cnt]->StageObject->Draw( x, y, z, angX, angY, angZ );
+					smGameStage[cnt]->Objects().Draw( x, y, z, angX, angY, angZ );
 				}
 			}
 
@@ -1043,7 +1013,7 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 	if( MipMapModeCreate )
 	//######################################################################################
 
-	smRender.ZWriteAuto = FALSE;
+	Priston::Render::projectedGeometry.ZWriteAuto = FALSE;
 
 
 //DarkLevel	
@@ -1067,143 +1037,75 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 
 //######################################################################################
 //작 성 자 : 오 영 석
-void CreatePatIceFoot( int Num, int sizeX, int sizeZ )
+namespace
 {
-	int MatShadow = CreateTextureMaterial( g_IceFootImageFileBuff[Num], 0, 0, 0, 0, SMMAT_BLEND_ALPHA );
-	
-	smTPOINT tPoint[4];
-	tPoint[0].u = 0;
-	tPoint[0].v = 0;
-	tPoint[1].u = 256;
-	tPoint[1].v = 0;
-	tPoint[2].u = 0;
-	tPoint[2].v = 256;
-	tPoint[3].u = 256;
-	tPoint[3].v = 256;
-
-	smOBJ3D *objIceFoot = new smOBJ3D( 4, 2 );
-	objIceFoot->AddVertex( -sizeX , -sizeZ ,0) ;
-	objIceFoot->AddVertex(  sizeX , -sizeZ ,0);
-	objIceFoot->AddVertex( -sizeX ,  sizeZ ,0);
-	objIceFoot->AddVertex(  sizeX ,  sizeZ ,0);
-
-	objIceFoot->AddFace( 0, 1, 2 , &tPoint[2], &tPoint[3], &tPoint[0] );
-	objIceFoot->AddFace( 2, 1, 3 , &tPoint[0], &tPoint[3], &tPoint[1] );
-	objIceFoot->ZeroNormals();
-
-	objIceFoot->SetFaceMaterial( 0 , MatShadow );
-	objIceFoot->SetFaceMaterial( 1 , MatShadow );
-
-	PatIceFoot[ Num ] = new smPAT3D;
-	PatIceFoot[ Num ]->AddObject( objIceFoot );
+std::shared_ptr<const Priston::Render::ActorFrameMesh> CreateGroundEffectMesh(
+    int sizeX, int sizeZ, int material, int subdivisions, bool flipV)
+{
+    using namespace Priston::Render;
+    const int columns = subdivisions + 1;
+    std::vector<WorldVertex> grid(columns * columns);
+    for (int row = 0; row < columns; ++row)
+        for (int column = 0; column < columns; ++column)
+        {
+            auto &vertex = grid[row * columns + column];
+            vertex.x = static_cast<float>(-sizeX + column * (2 * sizeX / subdivisions)) / fONE;
+            vertex.z = static_cast<float>(-sizeZ + row * (2 * sizeZ / subdivisions)) / fONE;
+            vertex.ny = -1;
+            vertex.light[0] = vertex.light[1] = vertex.light[2] = 208;
+            vertex.light[3] = 255;
+            vertex.uv[0][0] = static_cast<float>(column) / subdivisions;
+            vertex.uv[0][1] = static_cast<float>(row) / subdivisions;
+            if (flipV) vertex.uv[0][1] = 1 - vertex.uv[0][1];
+        }
+    std::vector<WorldVertex> vertices;
+    std::vector<unsigned> indices;
+    vertices.reserve(subdivisions * subdivisions * 6);
+    indices.reserve(subdivisions * subdivisions * 6);
+    for (int row = 0; row < subdivisions; ++row)
+        for (int column = 0; column < subdivisions; ++column)
+        {
+            const int base = row * columns + column;
+            const int corners[] = {base, base + 1, base + columns,
+                base + columns, base + 1, base + columns + 1};
+            for (int corner = 0; corner < 6; ++corner)
+            {
+                auto vertex = grid[corners[corner]];
+                // The large shadow's third triangle authors U=0 for vertex 1.
+                // Its face-corner mapping is intentionally distinct from the grid.
+                if (subdivisions == 2 && row == 0 && column == 1 && corner == 0)
+                    vertex.uv[0][0] = 0;
+                indices.push_back(static_cast<unsigned>(vertices.size()));
+                vertices.push_back(vertex);
+            }
+        }
+    std::vector<MeshBatch> batches(1);
+    FillMeshBatchMaterial(&batches[0], smMaterialGroup, material);
+    batches[0].indexCount = static_cast<unsigned>(indices.size());
+    auto mesh = std::make_shared<ActorFrameMesh>();
+    mesh->SetData(vertices, indices, batches);
+    return mesh;
 }
-//######################################################################################
-
-void CreatePatShadow( int Num , int sizeX , int sizeZ )
-{
-	smTPOINT tPoint[4];
-	smOBJ3D *objShadow;
-
-	int MatShadow;
-
-	MatShadow = CreateTextureMaterial( szShadowImageFile , 0, 0, 0,0, SMMAT_BLEND_SHADOW );
-	smMaterial[MatShadow].SelfIllum = 1;
-
-	tPoint[0].u = 0;
-	tPoint[0].v = 0;
-	tPoint[1].u = 256;
-	tPoint[1].v = 0;
-	tPoint[2].u = 0;
-	tPoint[2].v = 256;
-	tPoint[3].u = 256;
-	tPoint[3].v = 256;
-
-
-	objShadow = new smOBJ3D( 4, 2 );
-	objShadow->AddVertex( -sizeX , -sizeZ ,0) ;
-	objShadow->AddVertex(  sizeX , -sizeZ ,0);
-	objShadow->AddVertex( -sizeX ,  sizeZ ,0);
-	objShadow->AddVertex(  sizeX ,  sizeZ ,0);
-
-	objShadow->AddFace( 0, 1, 2 , &tPoint[0], &tPoint[1], &tPoint[2] );
-	objShadow->AddFace( 2, 1, 3 , &tPoint[2], &tPoint[1], &tPoint[3] );
-	objShadow->ZeroNormals();
-
-	objShadow->SetFaceMaterial( 0 , MatShadow );
-	objShadow->SetFaceMaterial( 1 , MatShadow );
-
-	PatShadow[Num] = new smPAT3D;
-	PatShadow[Num]->AddObject( objShadow );
 }
 
-void CreatePatShadow2( int Num , int sizeX , int sizeZ )
+void CreatePatIceFoot(int Num, int sizeX, int sizeZ)
 {
-	smTPOINT tPoint[9];
-	smOBJ3D *objShadow;
+    const int material = CreateTextureMaterial(g_IceFootImageFileBuff[Num], 0, 0, 0, 0, SMMAT_BLEND_ALPHA);
+    PatIceFoot[Num] = CreateGroundEffectMesh(sizeX, sizeZ, material, 1, true);
+}
 
-	int MatShadow;
+void CreatePatShadow(int Num, int sizeX, int sizeZ)
+{
+    const int material = CreateTextureMaterial(szShadowImageFile, 0, 0, 0, 0, SMMAT_BLEND_SHADOW);
+    smMaterial[material].SelfIllum = 1;
+    PatShadow[Num] = CreateGroundEffectMesh(sizeX, sizeZ, material, 1, false);
+}
 
-	MatShadow = CreateTextureMaterial( szShadowImageFile , 0, 0, 0,0, SMMAT_BLEND_SHADOW );
-	smMaterial[MatShadow].SelfIllum = 1;
-
-	tPoint[0].u = 0;
-	tPoint[0].v = 0;
-	tPoint[1].u = 128;
-	tPoint[1].v = 0;
-	tPoint[2].u = 256;
-	tPoint[2].v = 0;
-
-	tPoint[3].u = 0;
-	tPoint[3].v = 128;
-	tPoint[4].u = 128;
-	tPoint[4].v = 128;
-	tPoint[5].u = 256;
-	tPoint[5].v = 128;
-
-	tPoint[6].u = 0;
-	tPoint[6].v = 256;
-	tPoint[7].u = 128;
-	tPoint[7].v = 256;
-	tPoint[8].u = 256;
-	tPoint[8].v = 256;
-
-
-	objShadow = new smOBJ3D( 9, 8 );
-	objShadow->AddVertex( -sizeX , -sizeZ ,0) ;
-	objShadow->AddVertex(      0 , -sizeZ ,0) ;
-	objShadow->AddVertex(  sizeX , -sizeZ ,0);
-
-	objShadow->AddVertex( -sizeX ,	    0 ,0) ;
-	objShadow->AddVertex(      0 ,	    0 ,0) ;
-	objShadow->AddVertex(  sizeX ,	    0 ,0);
-
-	objShadow->AddVertex( -sizeX ,  sizeZ ,0) ;
-	objShadow->AddVertex(      0 ,  sizeZ ,0) ;
-	objShadow->AddVertex(  sizeX ,  sizeZ ,0);
-
-	objShadow->AddFace( 0, 1, 3 , &tPoint[0], &tPoint[1], &tPoint[3] );
-	objShadow->AddFace( 3, 1, 4 , &tPoint[3], &tPoint[1], &tPoint[4] );
-
-	objShadow->AddFace( 1, 2, 4 , &tPoint[0], &tPoint[2], &tPoint[4] );
-	objShadow->AddFace( 4, 2, 5 , &tPoint[4], &tPoint[2], &tPoint[5] );
-
-	objShadow->AddFace( 3, 4, 6 , &tPoint[3], &tPoint[4], &tPoint[6] );
-	objShadow->AddFace( 6, 4, 7 , &tPoint[6], &tPoint[4], &tPoint[7] );
-
-	objShadow->AddFace( 4, 5, 7 , &tPoint[4], &tPoint[5], &tPoint[7] );
-	objShadow->AddFace( 7, 5, 8 , &tPoint[7], &tPoint[5], &tPoint[8] );
-
-	objShadow->SetFaceMaterial( 0 , MatShadow );
-	objShadow->SetFaceMaterial( 1 , MatShadow );
-	objShadow->SetFaceMaterial( 2 , MatShadow );
-	objShadow->SetFaceMaterial( 3 , MatShadow );
-	objShadow->SetFaceMaterial( 4 , MatShadow );
-	objShadow->SetFaceMaterial( 5 , MatShadow );
-	objShadow->SetFaceMaterial( 6 , MatShadow );
-	objShadow->SetFaceMaterial( 7 , MatShadow );
-
-	PatShadow[Num] = new smPAT3D;
-	PatShadow[Num]->AddObject( objShadow );
+void CreatePatShadow2(int Num, int sizeX, int sizeZ)
+{
+    const int material = CreateTextureMaterial(szShadowImageFile, 0, 0, 0, 0, SMMAT_BLEND_SHADOW);
+    smMaterial[material].SelfIllum = 1;
+    PatShadow[Num] = CreateGroundEffectMesh(sizeX, sizeZ, material, 2, false);
 }
 
 
@@ -1797,7 +1699,7 @@ int InitPat3D()
 	//바닥 확인
 	lpCurPlayer->OnStageField = -1;
 	if ( smGameStage[0] ) {
-		cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , lpCurPlayer->Pattern->SizeHeight );	
+		cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , lpCurPlayer->BodyModel->heightFixed );
 		lpCurPlayer->OnStageField = 0;
 	}
 	if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -1810,66 +1712,40 @@ int InitPat3D()
 	}
 
 
-	smMATERIAL *mat;
+    const auto loadEquipment = [](const char *path, const char *glowTexture = nullptr) {
+        try
+        {
+            auto result = Priston::Assets::LoadCharacterModel(path);
+            if (glowTexture)
+            {
+                const auto material = result->model->FindMaterialByTexture(glowTexture);
+                if (material != smLib3d::NoIndex)
+                {
+                    auto data = result->model->Data();
+                    data.materials[material].blend = smLib3d::BlendMode::Add;
+                    data.materials[material].emissive = {1, 1, 1};
+                    auto variant = std::make_shared<Priston::Assets::CharacterModel>(*result);
+                    variant->model = std::make_shared<const smLib3d::Model>(std::move(data));
+                    result = std::move(variant);
+                }
+            }
+            return result;
+        }
+        catch (const std::exception &error)
+        {
+            Utils_Log(LOG_ERROR, "Equipment effect load failed: %s: %s", path, error.what());
+            return std::shared_ptr<const Priston::Assets::CharacterModel>{};
+        }
+    };
+    PatArrow = loadEquipment("weapons/arrow.ase");
+    PatEffectShield = loadEquipment("weapons/Test8.ASE", szBangImage);
+    PatSparkShield = loadEquipment("weapons/Mc3_sparkShield.ASE");
+    PatDivineShield = loadEquipment("weapons/Nt3_DivineI.ASE");
+    PatGodlyShield = loadEquipment("weapons/Godly_Shield.ASE");
+    PatCrown = loadEquipment("weapons/Crown.ASE", szClowImage);
 
-	smASE_SetPhysique(0);
-	PatArrow = smASE_Read( "weapons\\arrow.ase" );
-	PatEffectShield = smASE_Read( "weapons\\Test8.ASE" );
-	PatSparkShield = smASE_Read( "weapons\\Mc3_sparkShield.ASE" );
-	PatDivineShield = smASE_Read( "weapons\\Nt3_DivineI.ASE" );
-	PatGodlyShield = smASE_Read( "weapons\\Godly_Shield.ASE" );
-	PatCrown = smASE_Read( "weapons\\Crown.ASE" );				//블레스캐슬 왕관
 
-
-	//PatEffectShield = smASE_Read( "weapons\\arrow.ase" );
-
-	if ( PatEffectShield ) {
-		PatEffectShield->Frame = 0;
-
-		mat = PatEffectShield->smMaterialGroup->FindMaterialFromTextureName( szBangImage );
-		if ( mat ) {
-			mat->BlendType = SMMAT_BLEND_ADDCOLOR;
-			mat->SelfIllum = 1;
-			/*
-			PatEffectShield->smMaterialGroup->ChangeMaterialToAnimation( 
-				mat, szAnimShieldEffectFile , 4 , SMMAT_BLEND_LAMP , TRUE );
-
-			mat->TextureFormState[0] = 0;
-			mat->Shift_FrameSpeed = 8;
-			*/
-
-		}
-	}
-
-	if ( PatCrown ) {
-		PatCrown->Frame = 0;
-
-		mat = PatCrown->smMaterialGroup->FindMaterialFromTextureName( szClowImage );
-		if ( mat ) {
-			mat->BlendType = SMMAT_BLEND_ADDCOLOR;
-			mat->SelfIllum = 1;
-		}
-	}
-
-/*
 	// 피지크 데이타 초기화
-	smASE_SetPhysique( 0 );
-
-	smModelDecode( smConfig.szFile_Enemy , &modelInfo );
-	TmPenguin=smASE_ReadBone( modelInfo.szMotionFile );		// 애니메이션 읽기
-	PatPenguin=smASE_Read( modelInfo.szModelFile , modelInfo.szModelName );
-
-	for( cnt=0;cnt<3;cnt++) {
-		chrPenguin[cnt].Init();
-		chrPenguin[cnt].SetPosi( smConfig.Posi_Enemy.x  , 0, smConfig.Posi_Enemy.y ,0,0,0 );
-		chrPenguin[cnt].SetPattern( PatPenguin );
-		chrPenguin[cnt].SetAnimatioInfo( &modelInfo );
-		chrPenguin[cnt].SetTargetPosi( cnt*100 , cnt*100 );
-		chrPenguin[cnt].ActionPattern = 1;
-	}
-*/
-	// 피지크 데이타 초기화
-	smASE_SetPhysique( 0 );
 
 	//테두리얼굴 박스
 	MatEachBox = CreateTextureMaterial( "image\\cw.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
@@ -1951,34 +1827,23 @@ int ClosePat3D()
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	if( PatArrow )
-	{
-        delete PatArrow;
-		PatArrow = NULL;
-	}
+	PatArrow.reset();
 
-	if( PatEffectShield )
-	{
-		delete PatEffectShield;
-		PatEffectShield = NULL;
-	}
+	PatEffectShield.reset();
+    PatSparkShield.reset();
+    PatDivineShield.reset();
+    PatGodlyShield.reset();
+    PatCrown.reset();
 	//######################################################################################
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	for( cnt=0; cnt < ICE_FOOT_PAT_MAX; cnt++ )
-	{
-        if( PatIceFoot[ cnt ] )
-		{
-			delete PatIceFoot[ cnt ];
-			PatIceFoot[ cnt ] = NULL;
-		}
-	}
+	for (auto &foot : PatIceFoot) foot.reset();
 	//######################################################################################
 
 
 	for(cnt=SHADOW_PAT_MAX-1;cnt>=0;cnt--)
-		if( PatShadow[cnt] ) delete PatShadow[cnt];
+		PatShadow[cnt].reset();
 
 	//파티 트레이드 버튼 제거
 	if ( partyTradeButtonImages[0][0] )	partyTradeButtonImages[0][0]->Release();
@@ -2803,7 +2668,7 @@ int PlayPat3D()
 				//바닥 확인
 				lpCurPlayer->OnStageField = -1;
 				if ( smGameStage[0] ) {
-					cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+					cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 					lpCurPlayer->OnStageField = 0;
 				}
 				if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -3154,11 +3019,6 @@ if ( smConfig.DebugMode ) {
 */
 	}
 /*
-	if ( PatEffectShield ) {
-		PatEffectShield->Frame += 80;
-		if ( PatEffectShield->MaxFrame>=PatEffectShield->Frame ) 
-			PatEffectShield->Frame =0;
-	}
 */
 
 
@@ -3475,7 +3335,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 
 	SelZ = 65536*16384;
 
-	smRender.SetCameraPosi( x, y, z, x, ay, az );
+	Priston::Render::projectedGeometry.SetCameraPosi( x, y, z, x, ay, az );
 	if ( smGameStage[0] ) 
 		SetStageDynLight(smGameStage[0] , x,y,z );
 	if ( smGameStage[1] ) 
@@ -3490,20 +3350,20 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 		if ( lpCurPlayer->PlayInvincible>0 ) cnt = lpCurPlayer->PlayInvincible;
 
 		if ( cnt && (cnt&0x10)==0 ) {
-			r = smRender.Color_R;
-			g = smRender.Color_G;
-			b = smRender.Color_B;
+			r = Priston::Render::projectedGeometry.Color_R;
+			g = Priston::Render::projectedGeometry.Color_G;
+			b = Priston::Render::projectedGeometry.Color_B;
 
-			smRender.Color_R += 80;
-			smRender.Color_B += 80;
+			Priston::Render::projectedGeometry.Color_R += 80;
+			Priston::Render::projectedGeometry.Color_B += 80;
 			//smRender.Color_B += 80;
 
 
 			lpCurPlayer->Draw();
 
-			smRender.Color_R = r;
-			smRender.Color_G = g;
-			smRender.Color_B = b;
+			Priston::Render::projectedGeometry.Color_R = r;
+			Priston::Render::projectedGeometry.Color_G = g;
+			Priston::Render::projectedGeometry.Color_B = b;
 
 		}
 		else {
@@ -3533,9 +3393,9 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 
 				if ( DispFlag ) {
 
-					r = smRender.Color_R;
-					g = smRender.Color_G;
-					b = smRender.Color_B;
+					r = Priston::Render::projectedGeometry.Color_R;
+					g = Priston::Render::projectedGeometry.Color_G;
+					b = Priston::Render::projectedGeometry.Color_B;
 
 					//스카우트호크
 					if ( lpCurPlayer->HoSkillCode && chrOtherPlayer[cnt].smCharInfo.Life[0] ) {
@@ -3546,9 +3406,9 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 //								chrOtherPlayer[cnt].AttackAnger = 100;
 								//if ( (dwPlayTime&0x20)==0 ) {
 									pow = DarkLevel>>2;
-									smRender.Color_R += 40+pow;
-									smRender.Color_G += 40+pow;
-									smRender.Color_B += 100+pow;
+									Priston::Render::projectedGeometry.Color_R += 40+pow;
+									Priston::Render::projectedGeometry.Color_G += 40+pow;
+									Priston::Render::projectedGeometry.Color_B += 100+pow;
 								//}
 							}
 							break;
@@ -3579,7 +3439,7 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 						int iz = (lpCharSelPlayer->pZ - smCHAR_CameraZ) >> FLOATNS;
 						
 						int Dist = (int)sqrt(ix*ix + iy*iy + iz*iz);
-						smRender.SetD3D_OutLine( 1, Dist, 1.4f, 0, OutLineColor );
+						Priston::Render::projectedGeometry.SetD3D_OutLine( 1, Dist, 1.4f, 0, OutLineColor );
 						//######################################################################################
 
 					}
@@ -3588,8 +3448,8 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 						//( chrOtherPlayer[cnt].RendAlpha==0 || chrOtherPlayer[cnt].MotionInfo->State>=0x100 ))  {
 
 						if ( chrOtherPlayer[cnt].PlayInvincible && (chrOtherPlayer[cnt].PlayInvincible&0x10)==0 ) {		//무적 카운트
-							smRender.Color_R += 80;
-							smRender.Color_B += 80;
+							Priston::Render::projectedGeometry.Color_R += 80;
+							Priston::Render::projectedGeometry.Color_B += 80;
 						}
 
 						chrOtherPlayer[cnt].Draw();
@@ -3598,13 +3458,13 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 						chrOtherPlayer[cnt].VirtualDraw();
 					}
 
-					smRender.Color_R = r;
-					smRender.Color_G = g;
-					smRender.Color_B = b;
+					Priston::Render::projectedGeometry.Color_R = r;
+					Priston::Render::projectedGeometry.Color_G = g;
+					Priston::Render::projectedGeometry.Color_B = b;
 
 					//######################################################################################
 					// 작 성 자 : 오 영 석
-					smRender.SetD3D_OutLine( 0 );
+					Priston::Render::projectedGeometry.SetD3D_OutLine( 0 );
 					//######################################################################################
 
 					if ( chrOtherPlayer[cnt].RendSucess ) {
@@ -3656,9 +3516,9 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 				if ( scItems[cnt].ItemCode!=0 || DisplayDebug ) {
 				scItems[cnt].Draw();
 
-				smRender.SetCameraPosi( x,y,z,ax,ay,az );
+				Priston::Render::projectedGeometry.SetCameraPosi( x,y,z,ax,ay,az );
 
-					sez = smRender.GetRect2D( scItems[cnt].pX , scItems[cnt].pY+(16*fONE) ,  scItems[cnt].pZ ,
+					sez = Priston::Render::projectedGeometry.GetRect2D( scItems[cnt].pX , scItems[cnt].pY+(16*fONE) ,  scItems[cnt].pZ ,
 						32*fONE , 32*fONE , &rect , &sPos );
 
 					scItems[cnt].RendPoint.x = sPos.x;
@@ -3831,7 +3691,7 @@ int DrawPat3D_Alpha()
 						int iz = (lpCharSelPlayer->pZ - smCHAR_CameraZ) >> FLOATNS;
 						
 						int Dist = (int)sqrt(ix*ix + iy*iy + iz*iz);
-						smRender.SetD3D_OutLine( 1, Dist, 1.4f, 0, OutLineColor );						
+                        Priston::Render::projectedGeometry.SetD3D_OutLine( 1, Dist, 1.4f, 0, OutLineColor );
 					}
 					//######################################################################################
 
@@ -3864,7 +3724,7 @@ int DrawPat3D_Alpha()
 					chrOtherPlayer[cnt].DisplayAlpha = ap;
 					//######################################################################################
 					// 작 성 자 : 오 영 석
-					smRender.SetD3D_OutLine( 0 );
+					Priston::Render::projectedGeometry.SetD3D_OutLine( 0 );
 					//######################################################################################
 
 				}
@@ -3939,10 +3799,10 @@ int DrawPat2D( int x, int y, int z, int ax, int ay, int az )
 //	int rx,ry,rz;
 	int cnt;
 
-	if ( lpCurPlayer->Pattern==0 ) return FALSE;
+	if ( lpCurPlayer->BodyModel==0 ) return FALSE;
 
 	smCHAR_SetCameraPosi( x,y,z, ax,ay,az );
-		smRender.SetMaterialGroup( smMaterialGroup );
+		Priston::Render::projectedGeometry.SetMaterialGroup( smMaterialGroup );
 
 	for( cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
 		if ( chrOtherPlayer[cnt].Flag ) {
@@ -3966,9 +3826,9 @@ int DrawPat2D( int x, int y, int z, int ax, int ay, int az )
 	angle.z = GetRadian( lpCurPlayer->Angle.z );
 	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
 
-	if ( lpCurPlayer->Pattern->TmParent ) {
-		lpCurPlayer->Pattern->TmParent->SetPosi(  &posi , &angle );
-		lpCurPlayer->Pattern->TmParent->SetFrame ( lpCurPlayer->Pattern->Frame );
+	if ( lpCurPlayer->BodyModel->TmParent ) {
+		lpCurPlayer->BodyModel->TmParent->SetPosi(  &posi , &angle );
+		lpCurPlayer->BodyModel->TmParent->SetFrame ( lpCurPlayer->BodyModel->Frame );
 	}
 
 //	smFACE2D face2d;
@@ -4048,9 +3908,8 @@ int BGFace[2][3] = {
 };
 
 
-const smTEXTUREHANDLE* *hBGTexture;
-const smTEXTUREHANDLE* *hBGTexture2;
-smOBJ3D *smBackGround;
+const Priston::Render::TextureReference* *hBGTexture;
+const Priston::Render::TextureReference* *hBGTexture2;
 
 UiImageHandle *BackVideoSurface;
 int BackVideoFrame;
@@ -4095,10 +3954,10 @@ int BGMain()
 	smBackMesh[1].Main();
 
 	if ( lpCurrentBG && lpCurrentBG->FadeShowCount==0 ) {
-		if ( &smBackMesh[0]!=lpCurrentBG && smBackMesh[0].smObjBG )
+		if ( &smBackMesh[0]!=lpCurrentBG && smBackMesh[0].Mesh )
 			smBackMesh[0].Close();
 
-		if ( &smBackMesh[1]!=lpCurrentBG && smBackMesh[1].smObjBG )
+		if ( &smBackMesh[1]!=lpCurrentBG && smBackMesh[1].Mesh )
 			smBackMesh[1].Close();
 	}
 
@@ -4121,7 +3980,7 @@ int ChangeBG( int BgNum )
 
 	if ( lpCurrentBG->BackGroundNum==BgNum ) return FALSE;
 
-	if ( &smBackMesh[0]!=lpCurrentBG && !smBackMesh[0].smObjBG ) {
+	if ( &smBackMesh[0]!=lpCurrentBG && !smBackMesh[0].Mesh ) {
 		smBackMesh[0].Init( BgNum );
 		lpCurrentBG = &smBackMesh[0];
 		if ( smBackMesh[0].lpMaterialGroup )
@@ -4129,7 +3988,7 @@ int ChangeBG( int BgNum )
 		return TRUE;
 	}
 
-	if ( &smBackMesh[1]!=lpCurrentBG && !smBackMesh[1].smObjBG ) {
+	if ( &smBackMesh[1]!=lpCurrentBG && !smBackMesh[1].Mesh ) {
 		smBackMesh[1].Init( BgNum );
 		lpCurrentBG = &smBackMesh[1];
 		if ( smBackMesh[1].lpMaterialGroup )
@@ -4277,7 +4136,7 @@ int	DispEachMode = 0;
 
 
 //BIP의 위치 포인트 좌표를 구한다
-int FindBipPoint( smPAT3D *lpPat , char *szObjNodeName ,int frame, int *nX, int *nY, int *nZ );
+int FindBipPoint( smCHAR *actor , char *szObjNodeName ,int frame, int *nX, int *nY, int *nZ );
 
 //확대 캐릭터 오픈
 int OpenEachPlayer( smCHAR *lpChar )
@@ -4285,7 +4144,9 @@ int OpenEachPlayer( smCHAR *lpChar )
 	if ( !lpChar || !lpChar->Flag || !lpChar->DisplayFlag ) return FALSE;
 	if ( EachTradeButton ) return FALSE;
 
-	memcpy( &chrEachPlayer , lpChar , sizeof( smCHAR ) );
+	chrEachPlayer = *lpChar;
+	chrEachPlayer.lpAttackDamageList = nullptr;
+	chrEachPlayer.lpAttackDamageList_BlessCastle = nullptr;
 	// Inspection portraits represent the actor itself, not its temporary world
 	// fade/vanish state. Keeping that state made creation and NPC portraits
 	// unexpectedly translucent.
@@ -4303,7 +4164,7 @@ int OpenEachPlayer( smCHAR *lpChar )
 
 	chrEachPlayer.Flag = TRUE;
 
-	if ( FindBipPoint( chrEachPlayer.AnimPattern , "Bip01 Head" , chrEachPlayer.frame ,
+	if ( FindBipPoint( &chrEachPlayer , "Bip01 Head" , chrEachPlayer.frame ,
 		&EachCameraPos.x , &EachCameraPos.y, &EachCameraPos.z )==NULL ) {
 
 		EachCameraPos.y = chrEachPlayer.PatHeight-10*fONE;
@@ -4325,7 +4186,7 @@ int OpenEachPlayer( smCHAR *lpChar )
 //확대 캐릭터 닫기
 int CloseEachPlayer()
 {
-	chrEachPlayer.Flag = 0;
+	chrEachPlayer.Close();
 	chrEachMaster  = 0;
 	EachTradeButton = 0;
 
@@ -4336,7 +4197,7 @@ int CloseEachPlayer()
 int EachPlayerMain()
 {
 	if ( !chrEachMaster || !chrEachMaster->Flag || chrEachMaster->dwObjectSerial!=chrEachPlayer.dwObjectSerial ||
-		chrEachMaster->Pattern!=chrEachPlayer.Pattern ) {
+		chrEachMaster->BodyModel!=chrEachPlayer.BodyModel ) {
 		CloseEachPlayer();
 		return TRUE;
 	}
@@ -4352,7 +4213,7 @@ int EachPlayerMain()
                 PlayTalkSound();
 				chrEachPlayer.AutoChangeTalkMotion( TALK_MOTION_FILE );
 			}
-			else if( chrEachPlayer.TalkPattern && chrEachPlayer.TalkFrame == 0 )
+			else if( chrEachPlayer.TalkPose && chrEachPlayer.TalkFrame == 0 )
 			{
 				if( IsPlayTalkSound() )
 					chrEachPlayer.AutoChangeTalkMotion( TALK_MOTION_FILE );
@@ -4419,40 +4280,10 @@ int FitPortraitCameraZ( const smCHAR *actor, int baseCameraZ, int frameWidth, in
 		fittedCameraZ = static_cast<int>(scaled / layoutHeight);
 	}
 
-	auto GetPortraitHalfWidth = []( const smPAT3D *pattern )
-	{
-		if ( !pattern )
-			return 0;
-
-		int maximumFaceCount = 0;
-		for ( int index=0; index<pattern->nObj3d; index++ )
-		{
-			const smOBJ3D *object = pattern->obj3d[index];
-			if ( object )
-				maximumFaceCount = std::max(maximumFaceCount, object->nFace);
-		}
-
-		// Small accessory meshes (weapons, capes and ornaments) often carry the
-		// widest point in old SMD files. Let the main body meshes drive portrait
-		// framing so those accessories are clipped by the frame instead of turning
-		// a close-up into a full-body view.
-		const int minimumFaceCount = std::max(32, maximumFaceCount/4);
-		int halfWidth = 0;
-		for ( int index=0; index<pattern->nObj3d; index++ )
-		{
-			const smOBJ3D *object = pattern->obj3d[index];
-			if ( !object || object->nFace<minimumFaceCount )
-				continue;
-			halfWidth = std::max(halfWidth, std::abs(object->minX));
-			halfWidth = std::max(halfWidth, std::abs(object->maxX));
-			halfWidth = std::max(halfWidth, std::abs(object->minZ));
-			halfWidth = std::max(halfWidth, std::abs(object->maxZ));
-		}
-		return halfWidth>0 ? halfWidth : pattern->SizeWidth;
-	};
-
-	int halfModelWidth = GetPortraitHalfWidth(actor->Pattern);
-	halfModelWidth = std::max(halfModelWidth, GetPortraitHalfWidth(actor->Pattern2));
+    const auto halfWidth = [](const std::shared_ptr<const Priston::Assets::CharacterModel> &model) {
+        return model ? model->portraitHalfWidthFixed : 0;
+    };
+    const int halfModelWidth = std::max(halfWidth(actor->BodyModel), halfWidth(actor->HeadModel));
 	if ( halfModelWidth<=0 )
 		return fittedCameraZ;
 
@@ -4521,8 +4352,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			w += 20;
 			h += 20;
 
-			smRender.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH*3;
-			smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT*2;
+			Priston::Render::projectedGeometry.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH*3;
+			Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT*2;
 
 			dist = 30*fONE;
 			he = -1*fONE;
@@ -4536,8 +4367,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			w += 10;
 			h += 10;
 
-			smRender.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH*4;
-			smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT*6;
+			Priston::Render::projectedGeometry.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH*4;
+			Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT*6;
 
 			dist = 100*fONE;
 			he = 3*fONE;
@@ -4642,14 +4473,14 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		renderDevice.ClearViewport(Priston::Render::ClearTarget::Depth);
 		renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
 			MidX+(w>>1)-4, MidY+(h>>1)-4);
-		const int portraitColorR = smRender.Color_R;
-		const int portraitColorG = smRender.Color_G;
-		const int portraitColorB = smRender.Color_B;
-		const int portraitColorA = smRender.Color_A;
-		smRender.Color_R = 0;
-		smRender.Color_G = 0;
-		smRender.Color_B = 0;
-		smRender.Color_A = 0;
+		const int portraitColorR = Priston::Render::projectedGeometry.Color_R;
+		const int portraitColorG = Priston::Render::projectedGeometry.Color_G;
+		const int portraitColorB = Priston::Render::projectedGeometry.Color_B;
+		const int portraitColorA = Priston::Render::projectedGeometry.Color_A;
+		Priston::Render::projectedGeometry.Color_R = 0;
+		Priston::Render::projectedGeometry.Color_G = 0;
+		Priston::Render::projectedGeometry.Color_B = 0;
+		Priston::Render::projectedGeometry.Color_A = 0;
 		
 		//Set the camera position used on character
 		smCHAR_SetCameraPosi( EachCameraPos.x , EachCameraPos.y+he, cameraZ, 0, ANGLE_180,0 );
@@ -4717,10 +4548,10 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		}
 
 		renderDevice.SetSceneScissor(false);
-		smRender.Color_R = portraitColorR;
-		smRender.Color_G = portraitColorG;
-		smRender.Color_B = portraitColorB;
-		smRender.Color_A = portraitColorA;
+		Priston::Render::projectedGeometry.Color_R = portraitColorR;
+		Priston::Render::projectedGeometry.Color_G = portraitColorG;
+		Priston::Render::projectedGeometry.Color_B = portraitColorB;
+		Priston::Render::projectedGeometry.Color_A = portraitColorA;
 
 		if ( SizeMode ) 
 		{
@@ -4946,8 +4777,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		MidX = mx;
 		MidY = my;
 
-		smRender.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH;
-		smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
+		Priston::Render::projectedGeometry.SMSHIFT_PERSPECTIVE_WIDTH = RENDCLIP_DEFAULT_SHIFT_PERSPECTIVE_WIDTH;
+		Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_DEFAULT_MULT_PERSPECTIVE_HEIGHT;
 	}
 
 	if ( chrEachMaster && chrEachMaster->ActionPattern==99 )
@@ -4988,27 +4819,14 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 }
 
 //BIP의 위치 포인트 좌표를 구한다
-int FindBipPoint( smPAT3D *lpPat , char *szObjNodeName , int frame , int *nX, int *nY, int *nZ )
+int FindBipPoint(smCHAR *actor, char *name, int frame, int *x, int *y, int *z)
 {
-	smOBJ3D	*lpObj = lpPat->GetObjectFromName(szObjNodeName);
-	if ( !lpObj ) return FALSE;
-
-
-	smMATRIX *mWorld;
-	POINT3D angle;
-
-	ZeroMemory( &angle, sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-
-	mWorld = &lpObj->mWorld;
-
-	AnimObjectTree( lpObj , frame , angle.x , angle.y , angle.z );
-
-	*nX = mWorld->_41;
-	*nZ = mWorld->_42;
-	*nY = mWorld->_43;
-
-	return TRUE;
+    smLib3d::Matrix world;
+    if (!actor->GetNodeTransform(name, frame, POINT3D{0, ANGLE_180, 0}, world)) return FALSE;
+    *x = int(world(0, 3) * fONE) - actor->pX;
+    *y = int(world(1, 3) * fONE) - actor->pY;
+    *z = int(world(2, 3) * fONE) - actor->pZ;
+    return TRUE;
 }
 
 //클라이언트 로그 파일 기록

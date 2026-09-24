@@ -4,13 +4,15 @@
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/audio/effectsnd.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
+#include "render/scene/RenderMath.h"
 POINT3D HoPcBangPetRenderPoint;
 #include "game/combat/damage.h"
 
 DWORD	g_HoPCBangPetAttackSerial = 0;
 HoPCBangPet::HoPCBangPet() : m_Type(HoPCBangPet::BurstP),
 								 m_PetMeshRes(NULL),
-								 m_PetBoneRes(NULL),
+
 								 m_bFsmChangeFlag(false),
 								 m_eCurrentFsmState(PCBang_FsmState::None),
 								 m_eNextFsmState(PCBang_FsmState::None),
@@ -51,7 +53,6 @@ bool HoPCBangPet::Draw(int x, int y, int z, int angleX, int angleY, int angleZ)
 		cameraAngle.y = angleY;
 		cameraAngle.z = angleZ;
 
- 		m_PetMeshRes->Frame = m_iCurrentFrame;
 		
 		POINT3D petAngle;
 		petAngle.x = 0;
@@ -66,10 +67,15 @@ bool HoPCBangPet::Draw(int x, int y, int z, int angleX, int angleY, int angleZ)
 			petAngle.y = (ANGLE_180-m_TargetChar->Angle.y&ANGCLIP);
 		petAngle.z = 0;
 		
-     	smRender.ObjectVertexScale = 256+80;
-	 	m_PetMeshRes->SetPosi(&m_CurrentPos, &petAngle);
-		m_PetMeshRes->RenderD3D(&cameraPos, &cameraAngle);
-		smRender.ObjectVertexScale = 0;
+		if (m_PetMeshRes && m_Pose)
+		{
+			m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(
+				m_CurrentPos, petAngle, (256.0f + 80.0f) / 256.0f));
+			if (!m_PetMeshRes->model->Data().animations.empty())
+				m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, false);
+			renderDevice.DrawModel(m_PetMeshRes->model, *m_Pose, m_PetMeshRes->directory,
+				m_CurrentPos, cameraPos, cameraAngle, false, nullptr, {}, (256.0 + 80.0) / 256.0);
+		}
 		
 		if(m_bMyCharacterFlag)
 		{
@@ -78,10 +84,10 @@ bool HoPCBangPet::Draw(int x, int y, int z, int angleX, int angleY, int angleZ)
 			
 			He = 3000;  //임의 보정
 			
-			smRender.SetCameraPosi( x, y, z, angleX, angleY, angleZ);
+			Priston::Render::projectedGeometry.SetCameraPosi( x, y, z, angleX, angleY, angleZ);
 			
 			RECT PetRendRect2D;
-			HoPcBangPetRenderPoint.z = smRender.GetRect2D( m_CurrentPos.x, m_CurrentPos.y+(He>>1), m_CurrentPos.z, 44*fONE , He , &PetRendRect2D , &sPos );
+			HoPcBangPetRenderPoint.z = Priston::Render::projectedGeometry.GetRect2D( m_CurrentPos.x, m_CurrentPos.y+(He>>1), m_CurrentPos.z, 44*fONE , He , &PetRendRect2D , &sPos );
 			HoPcBangPetRenderPoint.x = sPos.x;
 			HoPcBangPetRenderPoint.y = sPos.y;
 			
@@ -374,7 +380,7 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 				if(m_Type == Type::BurstD)
 				{
 					m_iParticleID = g_NewParticleMgr.Start("Skill3MagicianSpiritElemental",m_CurrentPos);
-					ObjBip = m_PetBoneRes->GetObjectFromName("Bip01");
+					NodeBip = m_PetMeshRes ? m_PetMeshRes->model->FindNode("Bip01") : smLib3d::NoIndex;
 					SkillPlaySound( SKILL_SOUND_SKILL_HEALING	 ,m_CurrentPos.x, m_CurrentPos.y,m_CurrentPos.z);		//힐링 사운드
 				}
 				break;
@@ -410,16 +416,18 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 				m_CurrentPos.y = m_TargetChar->pY + m_TargetChar->PatHeight + 10*fONE;
 				m_CurrentPos.z = m_TargetChar->pZ + GeoResult_Z;
 
-  				if(m_iParticleID != -1 && ObjBip)
+				if(m_iParticleID != -1 && NodeBip != smLib3d::NoIndex && m_Pose)
 				{
-					smMATRIX *mWorld;
-					AnimObjectTree( ObjBip , m_iCurrentFrame, 0, m_TargetChar->Angle.y, 0);
-					mWorld = &ObjBip->mWorld;
-					
+					m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(
+						POINT3D{}, POINT3D{0, m_TargetChar->Angle.y, 0}));
+					if (!m_PetMeshRes->model->Data().animations.empty())
+						m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, false);
+					const auto &world = m_Pose->World()[NodeBip];
+
 					Priston::Render::Float3 partPos;
-					partPos.x = float(m_CurrentPos.x + mWorld->_41);
-					partPos.y = float(m_CurrentPos.y + mWorld->_43);
-					partPos.z = float(m_CurrentPos.z + mWorld->_42);
+					partPos.x = float(m_CurrentPos.x + static_cast<int>(world(0, 3) * fONE));
+					partPos.y = float(m_CurrentPos.y + static_cast<int>(world(1, 3) * fONE));
+					partPos.z = float(m_CurrentPos.z + static_cast<int>(world(2, 3) * fONE));
 
 					g_NewParticleMgr.SetPos(m_iParticleID, partPos);
 				}
@@ -534,7 +542,7 @@ void HoPCBangPet::OnEvent(PCBang_FsmStateEvent eEvent, PCBang_FsmState eFsmState
 					g_NewParticleMgr.SetStop(m_iParticleID);
 					m_iParticleID = -1;
 				}
-				ObjBip = NULL;
+				NodeBip = smLib3d::NoIndex;
 				break;
 			}
 		}
@@ -665,12 +673,13 @@ void HoPCBangPet::SetFsmState(HoPCBangPet::PCBang_FsmState eFsmState)
 // Desc : 실제로 Pet을 생성하는 함수 (Pet 속성 값들을 기본값을 초기화도 한다)
 // Date : 2004.4.20		Author : HongHoDong		Version : 1.0
 //------------------------------------------------------------------------
-void HoPCBangPet::SetSpawn(smCHAR *pAttachChar, HoPCBangPet::Type type, smPAT3D *meshRes, smPAT3D *boneRes)
+void HoPCBangPet::SetSpawn(smCHAR *pAttachChar, HoPCBangPet::Type type, const std::shared_ptr<const HoEffectResMesh> &meshRes)
 {
  	m_TargetChar = pAttachChar;
 	m_Type = type;
 	m_PetMeshRes = meshRes;
-	m_PetBoneRes = boneRes;
+	m_Pose.reset();
+	if (m_PetMeshRes) m_Pose.emplace(m_PetMeshRes->model);
 	m_eCurrentFsmState = HoPCBangPet::PCBang_FsmState::Spawn;
 	if(pAttachChar == lpCurPlayer)
 		m_bMyCharacterFlag = true;
@@ -679,15 +688,16 @@ void HoPCBangPet::SetSpawn(smCHAR *pAttachChar, HoPCBangPet::Type type, smPAT3D 
 
 	SetFsmState(HoPCBangPet::PCBang_FsmState::Spawn);
 	m_iParticleID = -1;
-	ObjBip = NULL;
+	NodeBip = smLib3d::NoIndex;
 }
 
-void HoPCBangPet::SetIdle(smCHAR *pAttachChar, HoPCBangPet::Type type, smPAT3D *meshRes, smPAT3D *boneRes, smCHAR *pAttackChar)
+void HoPCBangPet::SetIdle(smCHAR *pAttachChar, HoPCBangPet::Type type, const std::shared_ptr<const HoEffectResMesh> &meshRes, smCHAR *pAttackChar)
 {
 	m_TargetChar = pAttachChar;
 	m_Type = type;
 	m_PetMeshRes = meshRes;
-	m_PetBoneRes = boneRes;
+	m_Pose.reset();
+	if (m_PetMeshRes) m_Pose.emplace(m_PetMeshRes->model);
 	m_eCurrentFsmState = HoPCBangPet::PCBang_FsmState::Idle;
 	if(pAttachChar == lpCurPlayer)
 		m_bMyCharacterFlag = true;
@@ -696,7 +706,7 @@ void HoPCBangPet::SetIdle(smCHAR *pAttachChar, HoPCBangPet::Type type, smPAT3D *
 
 	SetFsmState(HoPCBangPet::PCBang_FsmState::Idle);
 	m_iParticleID = -1;
-	ObjBip = NULL;
+	NodeBip = smLib3d::NoIndex;
 
 	//GetMoveLocation( 0, 0, 10*fONE, 0, m_TargetChar->Angle.y+ANGLE_90, 0);
 	m_CurrentPos.x = m_TargetChar->pX;
@@ -714,14 +724,7 @@ smCHAR *HoPCBangPet::GetAttachChar()
 	return m_TargetChar;
 }
 
-HoPCBangPetManager::HoPCBangPetManager() :	m_BoneBurstP (NULL),
-											m_BoneBurstS (NULL),
-											m_BoneBurstL (NULL),
-											m_BoneBurstD (NULL),
-                                               m_MeshBurstP (NULL),
-											   m_MeshBurstS (NULL),
-											   m_MeshBurstL (NULL),
-											   m_MeshBurstD (NULL)
+HoPCBangPetManager::HoPCBangPetManager()
 {
 	g_HoPCBangPetAttackSerial = 0;
 }
@@ -739,20 +742,13 @@ HoPCBangPetManager::~HoPCBangPetManager()
 bool HoPCBangPetManager::Create()
 {
 	Destroy();
-	m_BoneBurstP = smASE_ReadBone( "Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE");		// 애니메이션 읽기
-	smASE_SetPhysique(m_BoneBurstP);
-	m_BoneBurstS = smASE_ReadBone( "Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE");		// 애니메이션 읽기
-	smASE_SetPhysique(m_BoneBurstS);
-	m_BoneBurstL = smASE_ReadBone( "Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE");		// 애니메이션 읽기
-	smASE_SetPhysique(m_BoneBurstL);
-	m_BoneBurstD = smASE_ReadBone( "Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE");		// 애니메이션 읽기
-	smASE_SetPhysique(m_BoneBurstD);
-	
-	
-	m_MeshBurstP	= smASE_Read("Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE" , 0);
-	m_MeshBurstS	= smASE_Read("Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE" , 0);
-	m_MeshBurstL	= smASE_Read("Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE" , 0);
-	m_MeshBurstD	= smASE_Read("Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE" , 0);
+	m_MeshBurstP = HoEffectResManager::GetInstance()->GetResMesh(
+		"Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE",
+		"Effect\\PcBangPet\\Pet_Phoenimin\\Phoenix.ASE",
+		HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored);
+	m_MeshBurstS = m_MeshBurstP;
+	m_MeshBurstL = m_MeshBurstP;
+	m_MeshBurstD = m_MeshBurstP;
 
 	return true;
 }
@@ -760,53 +756,10 @@ bool HoPCBangPetManager::Create()
 
 bool HoPCBangPetManager::Destroy()
 {
-	if(m_BoneBurstP != NULL)
-	{
-		if(m_MeshBurstP)
-		{
-			delete m_MeshBurstP;
-			m_MeshBurstP = NULL;
-		}
-		
-		delete m_BoneBurstP;
-		m_BoneBurstP = NULL;
-	}
-	
-	if(m_BoneBurstS != NULL)
-	{
-		if(m_MeshBurstS)
-		{
-			delete m_MeshBurstS;
-			m_MeshBurstS = NULL;
-		}
-		
-		delete m_BoneBurstS;
-		m_BoneBurstS = NULL;
-	}
-
-	if(m_BoneBurstL != NULL)
-	{
-		if(m_MeshBurstL)
-		{
-			delete m_MeshBurstL;
-			m_MeshBurstL = NULL;
-		}
-		
-		delete m_BoneBurstL;
-		m_BoneBurstL = NULL;
-	}
-
-	if(m_BoneBurstD != NULL)
-	{
-		if(m_MeshBurstD)
-		{
-			delete m_MeshBurstD;
-			m_MeshBurstD = NULL;
-		}
-		
-		delete m_BoneBurstD;
-		m_BoneBurstD = NULL;
-	}
+	m_MeshBurstP.reset();
+	m_MeshBurstS.reset();
+	m_MeshBurstL.reset();
+	m_MeshBurstD.reset();
 
 	return true;
 }
@@ -822,13 +775,13 @@ bool HoPCBangPetManager::AddPet(smCHAR *pAttachChar, HoPCBangPet::Type petType)
 	if(lowLevelPet)
 	{
 		if(petType == HoPCBangPet::Type::BurstP)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstP, m_BoneBurstP);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstP);
 		else if(petType == HoPCBangPet::Type::BurstS)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstS, m_BoneBurstS);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstS);
 		else if(petType == HoPCBangPet::Type::BurstL)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstL, m_BoneBurstL);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstL);
 		else if(petType == HoPCBangPet::Type::BurstD)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstD, m_BoneBurstD);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshBurstD);
 
 		return true;
 	}
@@ -843,13 +796,13 @@ bool HoPCBangPetManager::AddIdlePet(smCHAR *pAttachChar, int petType, smCHAR *pA
 	if(PcBangPet)
 	{
 		if(petType == HoPCBangPet::Type::BurstP)
-			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstP, m_MeshBurstP, m_BoneBurstP);
+			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstP, m_MeshBurstP);
 		else if(petType == HoPCBangPet::Type::BurstS)
-			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstS, m_MeshBurstS, m_BoneBurstS);
+			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstS, m_MeshBurstS);
 		else if(petType == HoPCBangPet::Type::BurstL)
-			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstL, m_MeshBurstL, m_BoneBurstL);
+			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstL, m_MeshBurstL);
 		else if(petType == HoPCBangPet::Type::BurstD)
-			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstD, m_MeshBurstD, m_BoneBurstD);
+			PcBangPet->SetSpawn(pAttachChar, HoPCBangPet::Type::BurstD, m_MeshBurstD);
 
 	
 		return true;

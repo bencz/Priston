@@ -11,17 +11,47 @@
 
 #include "presentation/effects/controllers/HoNewEffectHeader.h"
 #ifndef _HO_NEW_WIN32_
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #endif
 
 #ifdef  _HO_NEW_WIN32_
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #endif
 
 //#include ".\\smlib3d\\smd3d.h"
 
 #include <string>
 #include <map>
+#include <tuple>
+#include <memory>
+#include <filesystem>
+#include <smLib3d/Library.h>
 
 class HoEffectResTexture
 {
@@ -36,21 +66,15 @@ public:
 };
 
 
-class HoEffectResMesh
+struct HoEffectResMesh
 {
-private:
-    smPAT3D *m_Mesh;
-    smPAT3D *m_Bone;
-public:
-    HoEffectResMesh();
-    ~HoEffectResMesh();
-
-    bool    LoadingRes(const std::string &meshName);
-    bool    LoadingRes(const std::string &meshName, const std::string &boneName);
-    smPAT3D *GetRes();
-	smPAT3D *GetBoneRes();
+    std::shared_ptr<const smLib3d::Model> model;
+    std::filesystem::path directory;
 };
 
+
+enum class HoEffectMeshMaterial { Lamp, Authored, FirstLamp, Shadow };
+enum class HoEffectMeshShading { Authored, ZeroNormals };
 
 class HoEffectResManager
 {
@@ -61,19 +85,18 @@ protected:
     typedef std::map<std::string, HoEffectResTexture *> ResTextureMap;
     typedef std::map<std::string, HoEffectResTexture *>::iterator ResTextureMapIT;
 
-    typedef std::map<std::string, HoEffectResMesh *>    ResMeshMap;
-    typedef std::map<std::string, HoEffectResMesh *>::iterator ResMeshMapIT;
+    using ResMeshMap = std::map<std::tuple<std::string, std::string, HoEffectMeshMaterial, HoEffectMeshShading>, std::shared_ptr<const HoEffectResMesh>>;
 
 private:
     ResMeshMap          m_ResMeshMap;
     ResTextureMap       m_ResTextureMap;
 
-    static HoEffectResManager*              m_Instance;
 public:
     static HoEffectResManager*              GetInstance();
 
-    smPAT3D *GetResMesh(const std::string &meshName, const std::string &boneName);
-    smPAT3D *GetResBone(const std::string &meshName);
+    std::shared_ptr<const HoEffectResMesh> GetResMesh(const std::string &meshName, const std::string &boneName,
+        HoEffectMeshMaterial materials = HoEffectMeshMaterial::Lamp,
+        HoEffectMeshShading shading = HoEffectMeshShading::ZeroNormals);
 
 	int      GetResTexture(const std::string &textureName);
 	

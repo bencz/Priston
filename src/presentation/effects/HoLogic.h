@@ -115,8 +115,8 @@ public:
 	int Main();
 
 	//날라가는 오브젝트..
-	int StartDest(POINT3D currentPos, POINT3D destPos, smPAT3D *pat, int SkillType, int level = 0);
-	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, int destX, int destY, int destZ, smPAT3D *pat, char *addEffectName = NULL);
+	int StartDest(POINT3D currentPos, POINT3D destPos, std::shared_ptr<const HoEffectResMesh> mesh, int SkillType, int level = 0);
+	int StartAni(int x, int y, int z, int angleX, int angleY, int angleZ, int destX, int destY, int destZ, std::shared_ptr<const HoEffectResMesh> mesh, char *addEffectName = NULL);
 	int EventEnd();
 	
 
@@ -188,7 +188,7 @@ public:
 	int Main();
 	int Start(int x, int y, int z, int shieldType, int angle, int circleRadius, smCHAR *character); 
 	
-	void SetUnderPat(smPAT3D *pat, int aniEnd);
+	void SetUnderPat(std::shared_ptr<const HoEffectResMesh> mesh, int aniEnd);
 };
 
 

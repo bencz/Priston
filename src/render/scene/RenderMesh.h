@@ -3,8 +3,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <filesystem>
+#include <memory>
+#include <smLib3d/Library.h>
 
-#include "smLib3d/smd3d.h"
+#include "core/GameUnits.h"
+#include "platform/Types.h"
+#include "render/materials/EffectMaterials.h"
 #include "render/materials/MaterialDescriptor.h"
 
 namespace Priston
@@ -14,40 +19,11 @@ namespace Render
 	constexpr unsigned int kMaxFramePointLights = 128;
 	constexpr unsigned int kMaxBatchPointLights = 8;
 	constexpr unsigned int kPointShadowLightCount = 16;
-	// smPAT3D caps a pattern at 128 objects. Both GPU backends use the same
-	// palette contract so actor eligibility cannot change with the selected API.
-	constexpr unsigned int kMaxSkinningBones = 128;
+	// A full matrix palette fits the 16 KiB uniform-block minimum of GL 3.3.
+	// Larger selections retain every influence through CPU deformation.
+	constexpr unsigned int kMaxSkinningBones = 256;
+	constexpr unsigned int kMaxVertexInfluences = 4;
 	constexpr unsigned int kDirectionalShadowCascadeCount = 3;
-
-	// Immutable object selection used by actor LODs. Model-index files select up
-	// to four named objects for their high/default/low representation; carrying
-	// that choice with the render resource avoids mutating a shared smPAT3D and
-	// keeps the static GPU mesh valid for the lifetime of its cache entry.
-	struct PatternObjectSelection
-	{
-		std::uint64_t words[2] = {};
-
-		bool Contains(int objectIndex) const
-		{
-			return objectIndex >= 0 && objectIndex < 128 &&
-				(words[static_cast<unsigned int>(objectIndex) >> 6u] &
-				 (std::uint64_t{1} << (static_cast<unsigned int>(objectIndex) & 63u))) != 0;
-		}
-		void Add(int objectIndex)
-		{
-			if(objectIndex >= 0 && objectIndex < 128)
-				words[static_cast<unsigned int>(objectIndex) >> 6u] |=
-					std::uint64_t{1} << (static_cast<unsigned int>(objectIndex) & 63u);
-		}
-		bool Empty() const { return words[0] == 0 && words[1] == 0; }
-		bool operator==(const PatternObjectSelection &other) const
-		{
-			return words[0] == other.words[0] && words[1] == other.words[1];
-		}
-		bool operator!=(const PatternObjectSelection &other) const { return !(*this == other); }
-	};
-
-	PatternObjectSelection SelectAllPatternObjects(const smPAT3D &pattern);
 
 	template<typename TextureHandle>
 	struct BatchTextureSet
@@ -55,12 +31,12 @@ namespace Render
 		TextureHandle stages[kMaxMaterialTextureStages] = {};
 	};
 
-	using ResolvedBatchTextureSet = BatchTextureSet<const smTEXTUREHANDLE *>;
+	using ResolvedBatchTextureSet = BatchTextureSet<const Priston::Render::TextureReference *>;
 
 	// Borrowed only during submission; WorldFrameResources pins the native image.
 	struct ActorMaterialOverlay
 	{
-		const smTEXTUREHANDLE* texture = nullptr;
+		const Priston::Render::TextureReference* texture = nullptr;
 		float uvOffset[2] = {};
 	};
 
@@ -76,19 +52,46 @@ namespace Render
 		// authored overflow-light contribution and must survive GPU upload intact.
 		short light[4];
 		float uv[kMaxMaterialTextureStages][2];
+		float tangent[4] = {};
 	};
 
 	// Backend-neutral static vertex source for GPU-skinned actors. A floating
 	// palette index keeps the same input contract on OpenGL 3.3 and D3D11.
 	struct SkinnedVertex
 	{
-		float position[3];
-		float normal[4];
-		float boneIndex;
-		float uv[kMaxMaterialTextureStages][2];
+		float position[3] = {};
+		float normal[3] = {};
+		float tangent[4] = {};
+		short light[4] = {};
+		float uv[kMaxMaterialTextureStages][2] = {};
+		float joints[kMaxVertexInfluences] = {};
+		float weights[kMaxVertexInfluences] = {};
+		float lightingVector[3] = {};
+		// 0=vertex color, 1=Priston endpoint, 2=Priston root-space vector.
+		float lightingMode = 0;
 	};
-	static_assert(sizeof(SkinnedVertex) == 96,
+	static_assert(sizeof(SkinnedVertex) == 160,
 		"Skinned vertex layout must remain identical across backends");
+
+	struct SkinningNode
+	{
+		smLib3d::Index node = smLib3d::NoIndex;
+		// Rigid geometry uses World; skin influences use World * inverseBind.
+		bool skin = false;
+	};
+	struct ActorNormalMatrix
+	{
+		float rows[3][4] = {};
+	};
+	static_assert(sizeof(ActorNormalMatrix) == 48, "Skin normal matrices must match std140 and HLSL packing");
+	struct ActorSkinningParameters
+	{
+		float origin[4] = {};
+		float light[4] = {};
+	};
+	void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningNode> &nodes,
+		std::vector<float> &palette, std::vector<ActorNormalMatrix> &normals,
+		const POINT3D &lightDirection, double presentationScale, ActorSkinningParameters &parameters);
 
 	struct MeshBatch
 	{
@@ -101,17 +104,13 @@ namespace Render
 		unsigned int indexCount;
 		// Temporary bridge for mutable legacy texture animation state. All render
 		// state has already been translated into the backend-neutral descriptor.
-		const smMATERIAL *legacyMaterial;
+		const Priston::Render::EffectMaterial *legacyMaterial = nullptr;
 		MaterialDescriptor descriptor;
+		// Immutable source is retained until every captured draw releases it.
+		std::shared_ptr<const smLib3d::Model> asset;
+		std::shared_ptr<const std::filesystem::path> assetDirectory;
+		smLib3d::Index assetMaterial = smLib3d::NoIndex;
 	};
-
-	bool BuildSkinnedMeshSource(smPAT3D &pattern,
-		const PatternObjectSelection &selection,
-		std::vector<SkinnedVertex> *vertices,
-		std::vector<unsigned int> *indices,
-		std::vector<MeshBatch> *batches,
-		std::vector<smOBJ3D *> *bones,
-		bool *paletteOverflow);
 
 	// Backend-neutral light data captured from smRENDER3D after the game has
 	// applied its existing map, effect and day/night rules. This is render input;
@@ -155,18 +154,6 @@ namespace Render
 		float toSun[3] = {0.0f, 1.0f, 0.0f};
 		bool enabled = false;
 	};
-
-	// Per-bone coefficients for the two normal representations accepted by the
-	// current SMD/SMB loader. The vertex shader evaluates one dot product instead
-	// of receiving a second matrix palette; this keeps animated actor submissions
-	// small while reproducing mWorld (endpoint) and mLocal (legacy) lighting.
-	struct ActorBoneLighting
-	{
-		float endpointNormal[4] = {};
-		float legacyNormal[4] = {};
-	};
-	static_assert(sizeof(ActorBoneLighting) == 32,
-		"Actor bone lighting must remain two packed float4 values");
 
 	// Shared by the OpenGL and D3D11 stage/actor shaders. Keep every member on a
 	// 16-byte boundary so this structure can be uploaded directly to a D3D11
@@ -212,8 +199,18 @@ namespace Render
 		float actorOutlineColor[4];
 		// x selects UV0 for an equipment overlay without authored UV1; yzw zero.
 		float actorMaterialParameters[4];
+		float materialBaseColor[4] = {};
+		float materialEmissiveRoughness[4] = {};
+		float materialParameters[4] = {};
+		float materialAlpha[4] = {};
+		float materialChannels[4] = {};
+		float cameraPosition[4] = {};
+		// Native skinning adds model origin after all weighted transforms.
+		float actorOrigin[4] = {};
+		// xyz=resolved Q8 game light direction, w=256/presentationScale.
+		float actorSkinLight[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1248,
+	static_assert(sizeof(StageShaderConstants) == 1376,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -232,7 +229,15 @@ namespace Render
 		offsetof(StageShaderConstants, environmentToSun) == 1184 &&
 		offsetof(StageShaderConstants, actorOutlineOffset) == 1200 &&
 		offsetof(StageShaderConstants, actorOutlineColor) == 1216 &&
-		offsetof(StageShaderConstants, actorMaterialParameters) == 1232,
+		offsetof(StageShaderConstants, actorMaterialParameters) == 1232 &&
+		offsetof(StageShaderConstants, materialBaseColor) == 1248 &&
+		offsetof(StageShaderConstants, materialEmissiveRoughness) == 1264 &&
+		offsetof(StageShaderConstants, materialParameters) == 1280 &&
+		offsetof(StageShaderConstants, materialAlpha) == 1296 &&
+		offsetof(StageShaderConstants, materialChannels) == 1312 &&
+		offsetof(StageShaderConstants, cameraPosition) == 1328 &&
+		offsetof(StageShaderConstants, actorOrigin) == 1344 &&
+		offsetof(StageShaderConstants, actorSkinLight) == 1360,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics
@@ -262,34 +267,32 @@ namespace Render
 		const MeshBatch *batch, const float *worldAnchor,
 		StageShaderConstants *constants);
 
-	const smTEXTUREHANDLE *ResolveBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
+	const Priston::Render::TextureReference *ResolveBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
+	const smLib3d::Texture *ResolveAssetBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
+	inline AssetTextureUsage ResolveAssetTextureUsage(ShadingModel model, smLib3d::TextureSemantic semantic)
+	{
+		if (model == ShadingModel::Priston) return AssetTextureUsage::PristonColor;
+		return semantic == smLib3d::TextureSemantic::Normal ? AssetTextureUsage::Normal : AssetTextureUsage::Source;
+	}
+	inline AssetTextureUsage ResolveAssetTextureUsage(const MeshBatch &batch, unsigned stage)
+	{
+		return ResolveAssetTextureUsage(batch.descriptor.shadingModel,
+			static_cast<smLib3d::TextureSemantic>(batch.descriptor.textureSemantic[stage]));
+	}
 	unsigned int BatchBaseTextureStageCount(const MeshBatch &batch);
 	int BatchSecondaryOpacityStage(const MeshBatch &batch);
-	bool BatchUsesAlphaTest(const MeshBatch &batch, const smTEXTUREHANDLE *texture);
+	bool BatchUsesAlphaTest(const MeshBatch &batch, const Priston::Render::TextureReference *texture, DWORD renderTime = 0);
 	bool BatchUsesLatePass(const MeshBatch &batch);
 	bool BatchUsesRenderLatter(const MeshBatch &batch);
 	BlendMode BatchBlendMode(const MeshBatch &batch);
 	bool BatchWritesDepth(const MeshBatch &batch);
 	void BatchTextureOffset(const MeshBatch &batch, unsigned int stage, DWORD renderTime, float *uOffset, float *vOffset);
-	void FillMeshBatchMaterial(MeshBatch *batch, smMATERIAL_GROUP *materialGroup, int materialIndex);
-	// NEW_NORMAL stores a point (position + normal); older objects store a vector.
-	// Returns false for a zero normal, allowing the caller to use a geometric fallback.
-	bool DecodeLegacyVertexNormal(const smVERTEX &vertex, bool endpoint, float *normal);
-	void BuildActorVertexNormal(const smVERTEX &vertex, bool endpoint, float output[4]);
-	void BuildActorBoneLighting(const smMATRIX &world, const smMATRIX &local,
-		const POINT3D &lightDirection, ActorBoneLighting *output);
-
-	// Builds one bone-palette matrix (16 floats) for GPU skinning that reproduces
-	// smOBJ3D::WorldForm's per-vertex transform for the given bone world matrix and
-	// actor position. The layout works for both D3D11 (mul(float4(pos,1), M)) and
-	// OpenGL (M * vec4(pos,1)) with the same array. Shared so both backends stay
-	// numerically identical.
-	void BuildBonePaletteMatrix(const smMATRIX &boneWorld, const POINT3D &position, float *outMatrix16, float scale = 1.0f);
-
+	void FillMeshBatchMaterial(MeshBatch *batch, Priston::Render::EffectMaterialGroup *materialGroup, int materialIndex);
 	class StageMesh
 	{
 	public:
-		bool BuildFromStage(const smSTAGE3D &stage, DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW);
+		bool BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
+			const std::filesystem::path &directory, DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW);
 		bool SetData(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, std::vector<MeshBatch> &batches);
 		void Clear();
 
@@ -310,16 +313,24 @@ namespace Render
 		// Accept validated topology once; deformation may subsequently change only
 		// vertex attributes. Callers must recreate GPU resources after SetData.
 		bool SetData(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, std::vector<MeshBatch> &batches);
+		// Builds immutable topology once. Pose updates reuse vertex and scratch storage.
+		void InitializeAsset(std::shared_ptr<const smLib3d::Model> model,
+			const std::filesystem::path &directory, const std::vector<smLib3d::Index> *meshes = nullptr,
+			DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW);
+		void UpdateAssetPose(const smLib3d::Pose &pose, const POINT3D *lightDirection = nullptr,
+			double presentationScale = 1);
+		// Uses the already selected topology and material UVs. False means GPU
+		// limits require CPU skinning; no influence or mesh is discarded.
+		bool BuildSkinningSource(std::vector<SkinnedVertex> &vertices, std::vector<SkinningNode> &nodes) const;
+		const std::shared_ptr<const smLib3d::Model> &AssetSource() const { return asset_; }
+		std::uint64_t AssetTopologyRevision() const { return assetTopologyRevision_; }
+		// Copy submitted topology into reusable storage and transform its vertices.
+		// Source must be a different mesh; invalid/singular transforms return false.
+		bool UpdateTransformed(const ActorFrameMesh &source, const smLib3d::Matrix &transform);
 		WorldVertex *DeformedVertices()
 		{
 			return vertices_.data();
 		}
-		bool BuildFromPattern(smPAT3D &pattern, const PatternObjectSelection &selection,
-			const POINT3D &position, const POINT3D &angle,
-			const POINT3D &lightDirection, SMotionStEndInfo *frameInfo,
-			smPAT3D *talkPattern = nullptr);
-		bool BuildFromFixedPattern(smPAT3D &pattern, const POINT3D &lightDirection);
-		bool BuildFromStageObject(smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection);
 		void Clear();
 
 		bool Empty() const { return vertices_.empty() || indices_.empty(); }
@@ -331,7 +342,12 @@ namespace Render
 		std::vector<WorldVertex> vertices_;
 		std::vector<unsigned int> indices_;
 		std::vector<MeshBatch> batches_;
-		std::vector<smVERTEX> worldVertexScratch_;
+		struct AssetVertex { smLib3d::Index mesh, vertex; bool authoredLighting; };
+		std::shared_ptr<const smLib3d::Model> asset_;
+		std::uint64_t assetTopologyRevision_ = 0;
+		std::vector<AssetVertex> assetVertices_;
+		std::vector<smLib3d::Vec3> assetPositions_, assetNormals_, assetLighting_;
+		std::vector<smLib3d::Vec4> assetTangents_;
 	};
 }
 }

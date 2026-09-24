@@ -3,6 +3,7 @@
 #include <deque>
 #include <memory>
 #include <vector>
+#include <optional>
 
 #include "render/backends/BackendTypes.h"
 #include "render/scene/WorldBatchState.h"
@@ -25,7 +26,7 @@ public:
         FramePointLights lights{};
         float worldAnchor[3]{};
         std::vector<float> palette;
-        std::vector<ActorBoneLighting> boneLighting;
+        std::vector<ActorNormalMatrix> normalMatrices;
         bool depthWrite = true;
         bool receiveDirectionalShadow = false;
         bool receivePointShadow = false;
@@ -38,7 +39,8 @@ public:
     void Capture(const ModernActorResources& resource, ModernTextureCache& cache,
         const StageShaderConstants& constants, const FramePointLights& lights,
         const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow = false,
-        bool receivePointShadow = false, ModernTextureHandle overlay = {}, const float* overlayOffset = nullptr);
+        bool receivePointShadow = false, ModernTextureHandle overlay = {}, const float* overlayOffset = nullptr,
+        std::optional<BlendMode> blend = {});
     const Snapshot& Get(std::size_t index) const;
     std::size_t Size() const { return used_; }
     void Clear();

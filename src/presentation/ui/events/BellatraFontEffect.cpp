@@ -4,7 +4,20 @@
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "presentation/ui/text/TextMessage.h"		//문자 메세지 헤더
 #include "presentation/ui/maps/FullZoomMap.h"
 #include "presentation/ui/text/FontImage.h"
@@ -94,7 +107,7 @@ static int							s_IsBellatraFontEffect;
 static HFONT						s_EventScore_Font;
 
 static UiImageHandle		    s_bellatraImages[ BELLATRA_IMAGE_COUNT ];
-static smMATERIAL_GROUP				s_BL_ImageMatGroup( DMAX_BELLATRA_TEX_IMAGELIST );
+static Priston::Render::EffectMaterialGroup				s_BL_ImageMatGroup( DMAX_BELLATRA_TEX_IMAGELIST );
 
 static SBL_MinFontEffectInfo		s_BL_MinFontEffectInfoBuff[ DMAX_BL_MIN_EFFECT_INFO ];
 static SBL_FontEffectInfo			s_BL_FontEffectInfoBuff[ DMAX_BL_EFFECT_INFO ];
@@ -112,7 +125,7 @@ static SBL_MinFontEffect		   *s_lpBL_MinFontEffectPtrBuff[ E_BL_PRIORITY_3+1 ] =
 SBL_EventScore						g_EventScore;
 
 //
-extern int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular);
+extern int psDrawTexImage2( Priston::Render::TextureReference *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular);
 extern int psSetDefaultRenderState();
 
 
@@ -736,7 +749,7 @@ void DrawBellatraFontEffect(void)
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################//
-void DrawBellatraBackToTexture2D( smTEXTUREHANDLE *hTexHandle, int X, int Y, smFMATRIX *lpMatrix, int HalfSize_x, int HalfSize_y, int Blend )
+void DrawBellatraBackToTexture2D( Priston::Render::TextureReference *hTexHandle, int X, int Y, smFMATRIX *lpMatrix, int HalfSize_x, int HalfSize_y, int Blend )
 {
 	int ix[4], iy[4];
 	ix[0] = -HalfSize_x; iy[0] = -HalfSize_y;

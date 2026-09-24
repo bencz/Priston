@@ -336,7 +336,7 @@ int HoDrawLinearTexImage( int Mat, float x, float y, float w, float h, float tex
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Linear);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
@@ -468,7 +468,7 @@ int HoDrawTexImage( int Mat, float x, float y, float w, float h, float texX, flo
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
@@ -599,7 +599,7 @@ int HoDrawTexImage( int Mat, int x, int y, int w, int h, int texX, int texY, int
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
@@ -753,7 +753,7 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 		renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 		renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-		smRender.AlphaTestDepth = 60;
+		Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 		renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
 		renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);

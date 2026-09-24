@@ -49,9 +49,12 @@ still precede actual draws; opacity draws stay immediately after their base
 draw. Do not collapse intentionally repeated actor poses or opacity layers.
 
 `ConfigureTextureStages` returns false for missing output/texture pointers,
-a missing base stage, or an invalid/missing requested opacity stage. A base
-chain is clamped to eight stages and stops at its first missing authored or
-resident texture. Enabled stages copy UV offsets and texture operations;
+an absent/unavailable Priston base stage, or an invalid/missing requested opacity
+stage. This Priston requirement applies to native asset batches as well as
+procedural materials. A Priston base chain is clamped to eight stages and stops
+at its first missing authored or resident texture. PBR/unlit materials can omit
+texture semantics and use their authored factors; an authored binding whose GPU
+texture failed to load still rejects the draw. Enabled stages copy UV offsets and texture operations;
 disabled handles and all four constant components are zeroed. An opacity draw
 enables only its requested stage and forces Modulate. Failure does not issue
 GPU work or authorize a draw with partially prepared constants.
@@ -102,6 +105,42 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | textureBindings / pipelineStateChanges | Existing world stage-renderer counters; not all API state changes in the frame |
 | replaySegments / capturedVertexBytes | Ordered scene replay segments and copied vertex payload, not GPU upload or allocator counts |
 | uiTextureBytes | Sum of single-level RGBA8 UI cache dimensions; excludes driver overhead and CPU copies |
+| actorPrepareMs | Inclusive CPU milliseconds inside native/dynamic actor resource updates, including deformation, bounds and texture preparation; excludes game pose evaluation and first bridge mesh construction |
+| actorCaptureMs | Inclusive CPU milliseconds capturing actor world/shadow submissions; immediate replay is included when scene capture is inactive |
+| testedBatches / rejectedBatches | World stage-renderer batch visibility counters for the completed frame, matching the diagnostics overlay |
+
+The actor durations are existing opt-in scopes also shown by the diagnostics
+overlay. They are subsets of submission work, not additional frame durations to
+sum with `submitMs` or GPU times. Rotating a camera can change visibility and
+fragment cost without rebuilding actor geometry; compare these scopes and batch
+counters with the asynchronous `world`/shadow GPU timings.
+
+Configure with `-DPRISTON_ENABLE_PROJECTED_PROFILING=ON` to compile the optional
+fine CPU timing hooks. The default OFF build contains no per-vertex scope or
+thread-local sink lookup. In an instrumented build, `PRISTON_PROJECTED_METRICS=1`,
+together with `PRISTON_FRAME_METRICS`, enables
+fine CPU attribution through the same recorder and `CpuDurationScope`. It emits
+`cpuScope` rows using the appended `cpuScope`, `cpuScopeMs`, `cpuScopeCalls`
+columns (zero-based indices 30--32). Earlier columns are empty except record type
+and source frame ID. The eleven scopes are `GeomVertex2D`, `DxProjectionWork`,
+`SetDynamicLight`, `SetDynamicObjLight`, `ClipRendFace`, `BuildProjectedVertices`,
+`AddStageVertex`, `AddObjectVertex`, `RenderD3D`, `FindRenderFace2D`, and
+`RenderD3DMaterial` (the single-material overload). Each enabled interval emits
+all eleven rows, including explicit zero-call rows. Calls count entries, including
+early returns; nested times are inclusive and must not be summed.
+
+The recorder attaches a thread-local sink at renderer initialization, consumes
+it after each successful presentation, and detaches it at shutdown. This includes
+CPU preparation before lazy `BeginFrame`, unlike backend draw counters. The first
+interval starts at initialization; failed presentations discard their interval.
+Other threads are not measured. These intervals can include simulation work and
+are not strictly subsets of `submitMs`. This mode performs per-call clock reads
+and is intended for attribution; use a separate capture with the option disabled
+for FPS comparisons, built with `PRISTON_ENABLE_PROJECTED_PROFILING=OFF`.
+Even inactive compiled hooks can affect hot-loop timings. Metadata reports
+`projectedCpuProfilingAvailable`; the analyzer rejects `--claim-fps` for an
+instrumented build regardless of the runtime switch.
+Ordinary frame capture and the diagnostics HUD do not enable these fine clocks.
 
 The original draws/triangles/constantBytes and textureBytes retain world-only
 scope. Texture bytes exclude retired resources retained solely by snapshot pins,

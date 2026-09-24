@@ -1,0 +1,30 @@
+#include "common.h"
+#include "app/sinLinkHeader.h"
+#include "app/HoLinkHeader.h"
+
+#include <filesystem>
+#include <iostream>
+#include <stdexcept>
+
+int RunOpeningTests()
+{
+    // The gameplay host runs this case in its empty asset directory. Exercise
+    // the real loader, controller and dispatcher without a window or connection.
+    if (std::filesystem::exists("StartImage"))
+        throw std::runtime_error("Opening failure test requires empty assets");
+    smConfig.DebugMode = FALSE;
+    {
+        HoOpening opening;
+        if (opening.Stage || opening.Init() || opening.Draw() || opening.Main())
+            throw std::runtime_error("Failed opening load entered initialization, rendering or gameplay");
+    }
+    InitMaterial();
+    const bool initialized = InitOpening() != FALSE;
+    const bool dispatched = DrawOpening() != FALSE || MainOpening() != FALSE;
+    CloseOpening();
+    CloseMaterial();
+    if (initialized || dispatched)
+        throw std::runtime_error("Opening dispatcher retained a partially loaded scene");
+    std::cout << "Opening load failure is propagated before drawing or simulation.\n";
+    return 0;
+}

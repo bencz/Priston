@@ -13,10 +13,12 @@ Texture2D<float> shadowMap2 : register(t10);
 Texture2DArray<float> pointShadowAtlas : register(t11);
 SamplerState stageSampler : register(s0);
 SamplerState shadowSampler : register(s1);
+SamplerState assetSamplers[8] : register(s2);
 struct VSInput
 {
     float3 position : POSITION;
     float3 normal : NORMAL;
+    float4 tangent : TANGENT;
     int4 light : COLOR0;
     float2 uv0 : TEXCOORD0;
     float2 uv1 : TEXCOORD1;
@@ -66,6 +68,12 @@ VSOutput VSMain(VSInput input)
     output.lightPosition1 = mul(worldPosition, lightViewProjection[1]);
     output.lightPosition2 = mul(worldPosition, lightViewProjection[2]);
     if(environmentAmbient.w > 0.5f) output.diffuse = vertexPointLight;
+    // Native materials reuse the legacy overflow/clip interpolators for TBN.
+    if(materialParameters.x > 0.5f)
+    {
+        output.specular = input.tangent.xyz;
+        output.colorClipLevel = input.tangent.w;
+    }
     output.position = ApplyActorOutlineOffset(output.position);
     return output;
 }

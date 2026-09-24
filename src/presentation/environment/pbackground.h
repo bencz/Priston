@@ -1,9 +1,15 @@
+#pragma once
+
+#include <memory>
+
+namespace Priston::Render { class ActorFrameMesh; }
+namespace Priston::Render { class EffectMaterialGroup; }
 
 class	smBACKGROUND {
 public:
 
-	smOBJ3D				*smObjBG;
-	smMATERIAL_GROUP	*lpMaterialGroup;
+	std::shared_ptr<const Priston::Render::ActorFrameMesh> Mesh;
+	Priston::Render::EffectMaterialGroup	*lpMaterialGroup;
 
 	int	BackGroundNum;
 	int	FadeShowCount;

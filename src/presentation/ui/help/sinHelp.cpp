@@ -5,6 +5,7 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 
+#include "Utils/utils_string.h"
 #include "app/sinLinkHeader.h"
 #include "Utils/utils_logging.h"
 #include "game/social/clan/tjclanDEF.h"
@@ -2403,7 +2404,7 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
 	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
 
-	smRender.AlphaTestDepth = 60; 
+    Priston::Render::projectedGeometry.AlphaTestDepth = 60;
 
 
 	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);

@@ -1,7 +1,12 @@
 
 in vec3 aPosition;
-in vec4 aNormal;
-in float aBoneIndex;
+in vec3 aNormal;
+in vec4 aTangent;
+in vec4 aLight;
+in vec4 aJoints;
+in vec4 aWeights;
+in vec3 aLightingVector;
+in float aLightingMode;
 in vec2 aTexCoord0;
 in vec2 aTexCoord1;
 in vec2 aTexCoord2;
@@ -22,53 +27,29 @@ out vec3 vShadingNormal;
 out vec4 vLightPosition0;
 out vec4 vLightPosition1;
 out vec4 vLightPosition2;
-vec4 EvaluateObjectLight(vec4 legacyNormal, int boneIndex)
-{
-    vec4 coefficient = legacyNormal.w > 0.5
-        ? uBoneLighting[boneIndex].endpointNormal
-        : uBoneLighting[boneIndex].legacyNormal;
-    // Both the source normal and the matrix/light coefficients have already
-    // been converted from 24.8 fixed point. Restore the one remaining fONE
-    // factor used by AddObjectVertex; 65536 would apply that conversion twice
-    // and saturate normals facing the light.
-    float shade = floor(dot(vec4(legacyNormal.xyz, 1.0), coefficient) * 256.0);
-    if(legacyNormal.w > 0.5)
-    {
-        shade = floor(abs(shade) / 140.0);
-        return vec4(110.0 + shade,
-            110.0 + floor(shade * 0.93),
-            110.0 + floor(shade * 0.84), 255.0);
-    }
-    shade = trunc(shade / 364.0) + 208.0;
-    return vec4(shade, shade, shade, 255.0);
-}
 void main()
 {
-    int boneIndex = int(aBoneIndex + 0.5);
-    mat4 bone = uBones[boneIndex];
-    vec4 worldPosition = bone * vec4(aPosition, 1.0);
-    // Cofactor inverse transpose handles nonuniform scale and mirrored Y/Z.
-    // aNormal.xyz is already (endpoint - position)/256, not an endpoint.
-    vec3 bx = bone[0].xyz, by = bone[1].xyz, bz = bone[2].xyz;
-    float determinant = dot(bx, cross(by, bz));
-    vec3 normal = aNormal.x * cross(by, bz) + aNormal.y * cross(bz, bx) +
-        aNormal.z * cross(bx, by);
-    normal *= determinant < 0.0 ? -1.0 : 1.0;
-    vShadingNormal = aNormal.w > 0.5 && abs(determinant) > 1e-12
-        ? normal * inversesqrt(max(dot(normal, normal), 1e-20)) : vec3(0.0);
-    gl_Position = uWorldViewProjection * vec4(worldPosition.xyz, 1.0);
+    mat4 skin = SkinTransform(aJoints, aWeights);
+    vec3 worldPosition = SkinPosition(skin, aPosition);
+    vec3 skinnedNormal;
+    vec4 skinnedTangent;
+    SkinDirections(skin, aNormal, aTangent, aJoints, aWeights, skinnedNormal, skinnedTangent);
+    gl_Position = uWorldViewProjection * vec4(worldPosition, 1.0);
+    // Shared matrices use Direct3D's [0,1] NDC depth. Convert only the clip
+    // coordinate consumed by OpenGL.
     gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;
-    vShadowReceiverPosition = worldPosition.xyz - vec3(uShadowReceiverOriginX,
+    vShadowReceiverPosition = worldPosition - vec3(uShadowReceiverOriginX,
         uShadowReceiverOriginY, uShadowReceiverOriginZ);
-    vLightPosition0 = uLightViewProjection[0] * vec4(worldPosition.xyz, 1.0);
-    vLightPosition1 = uLightViewProjection[1] * vec4(worldPosition.xyz, 1.0);
-    vLightPosition2 = uLightViewProjection[2] * vec4(worldPosition.xyz, 1.0);
-    vec4 legacyLight = EvaluateObjectLight(aNormal, boneIndex) + uColorAdjustment;
+    vLightPosition0 = uLightViewProjection[0] * vec4(worldPosition, 1.0);
+    vLightPosition1 = uLightViewProjection[1] * vec4(worldPosition, 1.0);
+    vLightPosition2 = uLightViewProjection[2] * vec4(worldPosition, 1.0);
+    vec4 legacyLight = SkinVertexLight(skin, aLightingVector, aLightingMode, aLight) + uColorAdjustment;
     vLegacyLight = legacyLight;
+    vShadingNormal = skinnedNormal;
     vec4 vertexPointLight = vec4(0.0);
     if(uPointLightParameters.y <= 0.5)
     {
-        vertexPointLight = EvaluatePointLights(worldPosition.xyz);
+        vertexPointLight = EvaluatePointLights(worldPosition);
         legacyLight += vertexPointLight;
     }
     vDiffuse = clamp(legacyLight, 0.0, 255.0) / 255.0;
@@ -95,5 +76,11 @@ void main()
         : 0.0;
     // Reuse this interpolator: environment mode reconstructs diffuse in FS.
     if(uEnvironmentAmbient.w > 0.5) vDiffuse = vertexPointLight;
+    // Preserve the GL3.3 minimum varying budget by reusing legacy-only values.
+    if(uMaterialParameters.x > 0.5)
+    {
+        vSpecular = skinnedTangent.xyz;
+        vColorClipLevel = skinnedTangent.w;
+    }
     gl_Position = ApplyActorOutlineOffset(gl_Position);
 }

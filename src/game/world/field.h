@@ -1,3 +1,4 @@
+#include "game/world/Stage.h"
 #define FILED_GATE_MAX			12
 #define FIELD_MAX				256
 #define FIELD_AMBENT_MAX		80
@@ -220,9 +221,9 @@ extern DWORD	dwNextWarpDelay;	//워프 딜레이
 
 /////////////////////// playmain.cpp 선언 ////////////////////////
 //배경을 읽어 온다 ( 쓰레드 사용 )
-smSTAGE3D *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField );
+Priston::World::Stage *LoadStageFromField( sFIELD *lpField , sFIELD *lpSecondField );
 //배경을 읽어 온다 
-smSTAGE3D *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField );
+Priston::World::Stage *LoadStageFromField2( sFIELD *lpField , sFIELD *lpSecondField );
 
 extern	sFIELD	*StageField[2];
 

@@ -786,13 +786,13 @@ int HoParticleSystem::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(make_pSu <= 0 )
 		return FALSE;
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	smMaterialGroup->smMaterial[MaterialNum].TwoSide = TRUE;
 
 
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
 	
 	//for(int i = 0; i < MAX_PARTICLES; i++)
@@ -820,16 +820,16 @@ int HoParticleSystem::Draw(int x, int y, int z, int ax, int ay, int az)
 			Face2d.height = int(Particles[i].Size) << FLOATNS;
 			Face2d.MatNum = MaterialNum;
 			
-			smRender.AddFace2D(&Face2d);
+			Priston::Render::projectedGeometry.AddFace2D(&Face2d);
 		}
 	}
 	
 	renderDevice.SetDepthWriteEnabled(FALSE);
 
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.RenderD3D();
 
 	//if(AttractiveFlag)
 	//SetDynLight(Location.x, Location.y ,Location.z, LightR, LightG, LightB, 255, 100, 1);
@@ -2016,12 +2016,12 @@ int HoParticleSpark::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE)
 		return FALSE;
 
-	smRender.Init();
-	smRender.SetMaterialGroup(smMaterialGroup);
+	Priston::Render::projectedGeometry.Init();
+	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	smMaterialGroup->smMaterial[MaterialNum].TwoSide = TRUE;
 
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, ax, ay, az);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
 	for(int i = 0; i < MAX_PARTICLES; i++)
 	{
@@ -2053,10 +2053,10 @@ int HoParticleSpark::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 	//renderDevice.SetDepthWriteEnabled(FALSE);
 
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
-	smRender.RenderD3D();
+	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+	Priston::Render::projectedGeometry.ClipRendFace();
+	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+	Priston::Render::projectedGeometry.RenderD3D();
 
 	//renderDevice.SetDepthWriteEnabled(TRUE);
 	//renderDevice.SetDepthTestEnabled(TRUE);
@@ -2090,21 +2090,21 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 	z = (int)begProj.z;
 
 	//중심 좌표를 카메라 좌표로 변환
-	x -= smRender.CameraPosiX;
-	y -= smRender.CameraPosiY;
-	z -= smRender.CameraPosiZ;
+	x -= Priston::Render::projectedGeometry.CameraPosiX;
+	y -= Priston::Render::projectedGeometry.CameraPosiY;
+	z -= Priston::Render::projectedGeometry.CameraPosiZ;
 
-	rx = x * smRender.mCamera._11 +
-		 y * smRender.mCamera._21 +
-		 z * smRender.mCamera._31 ;
+	rx = x * Priston::Render::projectedGeometry.mCamera._11 +
+		 y * Priston::Render::projectedGeometry.mCamera._21 +
+		 z * Priston::Render::projectedGeometry.mCamera._31 ;
 
-	ry = x * smRender.mCamera._12 +
-		 y * smRender.mCamera._22 +
-		 z * smRender.mCamera._32 ;
+	ry = x * Priston::Render::projectedGeometry.mCamera._12 +
+		 y * Priston::Render::projectedGeometry.mCamera._22 +
+		 z * Priston::Render::projectedGeometry.mCamera._32 ;
 
-	rz = x * smRender.mCamera._13 +
-		 y * smRender.mCamera._23 +
-		 z * smRender.mCamera._33 ;
+	rz = x * Priston::Render::projectedGeometry.mCamera._13 +
+		 y * Priston::Render::projectedGeometry.mCamera._23 +
+		 z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	begProj.x = float(rx>>FLOATS_EM);
 	begProj.y = float(ry>>FLOATS_EM);
@@ -2123,21 +2123,21 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 	y = (int)endProj.y;
 	z = (int)endProj.z;
 	//중심 좌표를 카메라 좌표로 변환
-	x -= smRender.CameraPosiX;
-	y -= smRender.CameraPosiY;
-	z -= smRender.CameraPosiZ;
+	x -= Priston::Render::projectedGeometry.CameraPosiX;
+	y -= Priston::Render::projectedGeometry.CameraPosiY;
+	z -= Priston::Render::projectedGeometry.CameraPosiZ;
 
-	rx = x * smRender.mCamera._11 +
-		 y * smRender.mCamera._21 +
-		 z * smRender.mCamera._31 ;
+	rx = x * Priston::Render::projectedGeometry.mCamera._11 +
+		 y * Priston::Render::projectedGeometry.mCamera._21 +
+		 z * Priston::Render::projectedGeometry.mCamera._31 ;
 
-	ry = x * smRender.mCamera._12 +
-		 y * smRender.mCamera._22 +
-		 z * smRender.mCamera._32 ;
+	ry = x * Priston::Render::projectedGeometry.mCamera._12 +
+		 y * Priston::Render::projectedGeometry.mCamera._22 +
+		 z * Priston::Render::projectedGeometry.mCamera._32 ;
 
-	rz = x * smRender.mCamera._13 +
-		 y * smRender.mCamera._23 +
-		 z * smRender.mCamera._33 ;
+	rz = x * Priston::Render::projectedGeometry.mCamera._13 +
+		 y * Priston::Render::projectedGeometry.mCamera._23 +
+		 z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	endProj.x = float(rx>>FLOATS_EM);
 	endProj.y = float(ry>>FLOATS_EM);
@@ -2172,21 +2172,21 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 	z = face->z;
 
 	//중심 좌표를 카메라 좌표로 변환
-	x -= smRender.CameraPosiX;
-	y -= smRender.CameraPosiY;
-	z -= smRender.CameraPosiZ;
+	x -= Priston::Render::projectedGeometry.CameraPosiX;
+	y -= Priston::Render::projectedGeometry.CameraPosiY;
+	z -= Priston::Render::projectedGeometry.CameraPosiZ;
 
-	rx = x * smRender.mCamera._11 +
-		 y * smRender.mCamera._21 +
-		 z * smRender.mCamera._31 ;
+	rx = x * Priston::Render::projectedGeometry.mCamera._11 +
+		 y * Priston::Render::projectedGeometry.mCamera._21 +
+		 z * Priston::Render::projectedGeometry.mCamera._31 ;
 
-	ry = x * smRender.mCamera._12 +
-		 y * smRender.mCamera._22 +
-		 z * smRender.mCamera._32 ;
+	ry = x * Priston::Render::projectedGeometry.mCamera._12 +
+		 y * Priston::Render::projectedGeometry.mCamera._22 +
+		 z * Priston::Render::projectedGeometry.mCamera._32 ;
 
-	rz = x * smRender.mCamera._13 +
-		 y * smRender.mCamera._23 +
-		 z * smRender.mCamera._33 ;
+	rz = x * Priston::Render::projectedGeometry.mCamera._13 +
+		 y * Priston::Render::projectedGeometry.mCamera._23 +
+		 z * Priston::Render::projectedGeometry.mCamera._33 ;
 
 	x = rx>>FLOATS_EM;
 	y = ry>>FLOATS_EM;
@@ -2233,45 +2233,26 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 	if (abs((int)dy) > 1.0f) begProj.y -= (int)dy;
 	
 	//Stretch
-	v[0] = smRender.AddRendVertex ( int(endProj.x-persp.x),  int(endProj.y-persp.y), int(endProj.z), sColor);
-	v[1] = smRender.AddRendVertex ( int(endProj.x+persp.x),  int(endProj.y+persp.y), int(endProj.z), sColor);
-	v[3] = smRender.AddRendVertex ( int(begProj.x+persp.x),  int(begProj.y+persp.y), int(begProj.z), sColor);
-	v[2] = smRender.AddRendVertex ( int(begProj.x-persp.x),  int(begProj.y-persp.y), int(begProj.z), sColor);
+	v[0] = Priston::Render::projectedGeometry.AddRendVertex ( int(endProj.x-persp.x),  int(endProj.y-persp.y), int(endProj.z), sColor);
+	v[1] = Priston::Render::projectedGeometry.AddRendVertex ( int(endProj.x+persp.x),  int(endProj.y+persp.y), int(endProj.z), sColor);
+	v[3] = Priston::Render::projectedGeometry.AddRendVertex ( int(begProj.x+persp.x),  int(begProj.y+persp.y), int(begProj.z), sColor);
+	v[2] = Priston::Render::projectedGeometry.AddRendVertex ( int(begProj.x-persp.x),  int(begProj.y-persp.y), int(begProj.z), sColor);
 	
 	//첫번째 폴리곤 ( 1 - 2 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[0];
-	rf->lpRendVertex[1] = v[1];
-	rf->lpRendVertex[2] = v[2];
-	rf->Matrial    = face->MatNum ;		//메트리얼 복사
-	rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[0], v[1], v[2], face->MatNum, nullptr);
 
 	
 	//텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
 								face->TexRect.right , face->TexRect.bottom,
 								face->TexRect.left , face->TexRect.top );
 
 	
 	//두번째 폴리곤 ( 2 - 4 - 3 );
-	rf = &smRender.RendFace[ smRender.nRendFace++ ];
-	rf->lpRendVertex[0] = v[1];
-	rf->lpRendVertex[1] = v[3];
-	rf->lpRendVertex[2] = v[2];
-
-	/*
-	rf->lpRendVertex[0] = v[1];
-	rf->lpRendVertex[1] = v[3];
-	rf->lpRendVertex[2] = v[2];
-	*/
-
-	rf->Matrial    = face->MatNum ;		//메트리얼 복사
-	rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-	rf->lpTexLink  = 0;
+	rf = Priston::Render::projectedGeometry.AddRendFace(v[1], v[3], v[2], face->MatNum, nullptr);
 
 	//텍스쳐 연결
-	smRender.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
+	Priston::Render::projectedGeometry.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
 								face->TexRect.right , face->TexRect.top,
 									face->TexRect.left , face->TexRect.top );
 	return true;

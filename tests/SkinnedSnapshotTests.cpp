@@ -1,5 +1,7 @@
+#include "core/AngleTables.h"
 #include "render/backends/opengl/OpenGLActorResources.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
+#include "render/scene/RenderMath.h"
 
 #include <cstdio>
 #include <algorithm>
@@ -35,31 +37,28 @@ namespace
 		return isVertexArray(vertexArray) == GL_TRUE;
 	}
 
-	void PopulateSkinnedPattern(smPAT3D *pattern)
+	std::shared_ptr<const smLib3d::Model> MakeModel()
 	{
-		Require(pattern != nullptr, "fixture pattern missing");
-		auto *object = new smOBJ3D(3, 1);
-		Require(object->AddVertex(0, 0, 0) == 0, "first fixture vertex failed");
-		Require(object->AddVertex(fONE, 0, 0) == 1, "second fixture vertex failed");
-		Require(object->AddVertex(0, fONE, 0) == 2, "third fixture vertex failed");
-		Require(object->AddFace(0, 1, 2) == 0, "fixture face failed");
-		object->Face[0].v[3] = static_cast<WORD>(-1);
-		Require(pattern->AddObject(object) == TRUE, "fixture pattern object failed");
+		smLib3d::Asset asset;
+		asset.meshes.resize(1);
+		asset.meshes[0].positions = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
+		asset.meshes[0].indices = {0, 1, 2};
+		asset.meshes[0].primitives = {{0, 3, smLib3d::NoIndex}};
+		return std::make_shared<const smLib3d::Model>(std::move(asset));
 	}
 
 	void TestSkinnedGeometryOutlivesActorResource(Priston::Render::OpenGLRenderBackend &backend)
 	{
 		using namespace Priston::Render;
-		smPAT3D pattern;
-		PopulateSkinnedPattern(&pattern);
-		PatternObjectSelection selection;
-		selection.Add(0);
+		auto model = MakeModel();
+		ActorFrameMesh mesh;
+		mesh.InitializeAsset(model, {});
+		smLib3d::Pose evaluated(model);
 		POINT3D position = {};
 		POINT3D angle = {};
 		POINT3D lightDirection = { 0, fONE, 0 };
 		OpenGLActorResources resource;
-		Require(resource.Update(&backend, &backend, pattern, selection, position, angle,
-			lightDirection, nullptr, nullptr, 0, nullptr),
+		Require(resource.UpdateAsset(&backend, &backend, mesh, evaluated, lightDirection, 1, 0, nullptr),
 			"actual actor resource did not build skinned geometry");
 		Require(resource.IsSkinned(), "fixture took the CPU-deformed actor path");
 		auto poseRevision = resource.PoseRevision();
@@ -79,9 +78,9 @@ namespace
 		{
 			position = { (10 + pose) * fONE, -pose * fONE, 2 * pose * fONE };
 			angle.y = pose * 256;
-			resource.SetRenderScale(pose + 1.0f);
-			Require(resource.Update(&backend, &backend, pattern, selection, position, angle,
-				lightDirection, nullptr, nullptr, 0, nullptr), "actor pose update failed");
+			evaluated.SetRootTransform(BuildModelTransform(position, angle, pose + 1.0));
+			Require(resource.UpdateAsset(&backend, &backend, mesh, evaluated,
+				lightDirection, pose + 1.0, 0, nullptr), "actor pose update failed");
 			Require(resource.PoseRevision() != poseRevision, "changed palette retained its shadow generation");
 			poseRevision = resource.PoseRevision();
 			Require(resource.CaptureSkinnedGeometry() == snapshot, "pose update rebuilt static geometry");
@@ -112,6 +111,7 @@ namespace
 
 int main()
 {
+	initSinCos();
 	SDL_SetMainReady();
 	if(SDL_Init(SDL_INIT_VIDEO) != 0)
 		return 77;

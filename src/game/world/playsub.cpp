@@ -2,7 +2,20 @@
 #include <climits>
 #include <cstring>
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -2432,11 +2445,11 @@ smCHAR *SelectRotPlayer( smCHAR *lpCurrentChar )
 
 
 	if ( lpCurrentChar && lpCurrentChar!=lpChar ) {
-		memcpy( lpChar , lpCurrentChar , sizeof(smCHAR) );
+		*lpChar = *lpCurrentChar;
 	}
 
 	if ( !lpCurrentChar && lpChar ) {
-		ZeroMemory( lpChar , sizeof(smCHAR) );
+		*lpChar = smCHAR{};
 	}
 
 	return lpChar;
@@ -3527,7 +3540,7 @@ int	SodScoreMain()
 					//¹Ù´Ú È®ÀÎ
 					lpCurPlayer->OnStageField = -1;
 					if ( smGameStage[0] ) {
-						cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+						cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 						lpCurPlayer->OnStageField = 0;
 					}
 					if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -3558,7 +3571,7 @@ int	SodScoreMain()
 				//¹Ù´Ú È®ÀÎ
 				lpCurPlayer->OnStageField = -1;
 				if ( smGameStage[0] ) {
-					cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+					cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 					lpCurPlayer->OnStageField = 0;
 				}
 				if ( cnt==CLIP_OUT && smGameStage[1] ) {

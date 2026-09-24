@@ -1,3 +1,4 @@
+#include "game/world/Stage.h"
 
 #define CHARACTER_USER_MAX			5
 #define CHARACTER_JOB_MAX			5
@@ -117,7 +118,7 @@ public:
 	int						m_ScreenHalf;
 private:
 	//Stage ฐüทร.
-	smSTAGE3D	*Stage;
+	Priston::World::Stage	*Stage;
 	POINT3D		CaAngle;
 	POINT3D		TarPosi;
 	int			TarDist;

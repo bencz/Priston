@@ -1,3 +1,6 @@
+#include <memory>
+namespace Priston::Render { class ActorFrameMesh; }
+
 /*----------------------------------------------------------------------------*
 *	파일명 :  sinEffect.h	
 *	하는일 :  이펙트 관련 작업 
@@ -93,8 +96,7 @@ struct sinEFFECT{
 
 	int			TypeSize;			//크기관련 타입
 	int			TypeFade;			//Fade관련 타입
-	smPAT3D     *sinPatMesh;		//패턴 
-	smOBJ3D		*sinObj;			//오브젝트 
+	std::shared_ptr<const Priston::Render::ActorFrameMesh> Mesh;
 	
 	int			MeshFlag;			//패턴 매쉬인지를 체크한다 
 	
@@ -153,6 +155,7 @@ int sinSetEffectProcess(int Kind , int x, int y , int z);
 
 //이펙트 Object를 생성한다 
 int sinCreateEffectObject(sinEFFECT *pEffect);
+std::shared_ptr<const Priston::Render::ActorFrameMesh> sinCreateEffectQuad(int widthFixed, int heightFixed, int material);
 
 //이동된 지역 좌표값을 구한다 
 int sinGetMoveLocation(sinEFFECT *pEffect);

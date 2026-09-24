@@ -3,6 +3,7 @@
 #include <deque>
 #include <memory>
 #include <vector>
+#include <optional>
 
 #include "render/backends/BackendTypes.h"
 #include "render/scene/ShadowBatchState.h"
@@ -28,7 +29,8 @@ public:
     };
 
     std::size_t Capture(const ModernStageResources& resource, ModernTextureCache& cache, DWORD time);
-    std::size_t Capture(const ModernActorResources& resource, ModernTextureCache& cache, DWORD time);
+    std::size_t Capture(const ModernActorResources& resource, ModernTextureCache& cache, DWORD time,
+        std::optional<BlendMode> blend = {});
     const Snapshot& Get(std::size_t index) const;
     void Clear();
     std::size_t Size() const { return used_; }

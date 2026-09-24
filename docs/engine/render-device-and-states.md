@@ -96,6 +96,55 @@ reason for device reset/removal. OpenGL checks the window/context and current
 context before swapping. SDL2 provides no swap result, so this contract does not
 claim OpenGL driver-reset detection. Shutdown resets the failure latch.
 
+### Native model submissions
+
+`RenderDevice::DrawModel` receives an immutable shared `smLib3d::Model`, the
+instance's evaluated `Pose`, its image directory, world/camera positions and
+camera angles. Optional mesh node selection filters submitted geometry. The
+backdrop flag retains the existing environment/shadow policy for sky models.
+Positions use game fixed-point units; pose matrices use native Y-up world units.
+The bridge builds/reuses `AssetMesh` geometry and submits evaluated instance
+streams through the existing actor-resource capture path.
+
+The final optional `Render::BlendMode` parameter overrides only the material
+blend for this submission. World and shadow captures copy it into their own
+batch descriptors. It does not rewrite the shared model, shared GPU resource,
+alpha mode, depth policy or batch ordering. Omitting it uses the authored blend.
+This permits simultaneous effects with different blend modes to share geometry
+without later calls changing already queued commands. Captured resources pin
+the model/texture data through replay; the mutable Pose is read during capture,
+not retained for deferred evaluation.
+
+### Procedural mesh submissions
+
+`RenderDevice::DrawMesh` accepts an `ActorFrameMesh` with validated indexed
+topology, a native column-vector transform, a fixed-point lighting anchor and
+the game camera. The bridge owns reusable CPU scratch storage and one dynamic
+`ModernActorResources` submission resource; effects retain only their source
+geometry. No pattern/object cache or animation hierarchy is manufactured for
+procedural geometry.
+
+`ActorFrameMesh::UpdateTransformed` copies topology, material bindings and vertex
+attributes into reusable vectors, transforms positions, uses inverse-transpose
+normals, and orthogonalizes transformed tangents against those normals. Reflection
+changes tangent handedness. Empty sources, self-assignment and noninvertible
+transforms fail before copying; nonfinite output positions fail before submission.
+A failed update must not be drawn. Native material descriptors remain authored;
+borrowed game material descriptors are refreshed through the existing material
+decoder. Game material storage must remain alive during submission. The source
+geometry is not mutated, and GPU upload recomputes transformed batch bounds.
+
+`ModernActorResources::UpdateDynamic` replaces vertices, indices and batches even
+when their counts match the preceding submission. It reuses backend buffer
+capacity when no captured frame shares those buffers. Otherwise the existing
+copy-on-write buffer path preserves earlier submissions. Texture ownership is
+replaced for each submission, while the ordered frame retains its own texture
+pins. This differs from `UpdateDeformed`, whose topology and material batches must
+stay fixed. Both paths feed the same scene, light, overlay, depth-write and shadow
+capture logic. `DrawMesh` returns false if frame setup, transformation or GPU
+upload fails; CPU inputs may be released after it returns. Device shutdown clears
+the dynamic resource before shutting down the shared texture cache and backend.
+
 ### Typed projected input and validation
 
 World lighting uses separate typed setters, not projected state IDs:
@@ -106,7 +155,7 @@ disables outdoor tint; CompleteWorld replays captured values before clearing
 the active frame for effects/portraits. BeginFrame and Shutdown also reset it.
 Backdrop actor draws opt out independently. Per-batch material policy excludes
 additive glows and multiplicative shadow overlays from environmental base
-lighting. The native 1248-byte stage/actor GPU block, normal streams and equations
+lighting. The native 1376-byte stage/actor GPU block, normal streams and equations
 are specified in [lighting and shadows](lighting-and-shadows.md); none changes
 the projected CPU-vertex contract below.
 
@@ -161,13 +210,18 @@ The common primitive expansion and UV selection live in
 zero, as do coordinate selectors beyond the mesh type's eight UVs. Pass the
 actual array, or a pointer with its capacity in elements, never sizeof(pointer).
 
-The CPU face builders own a reusable vector of ProjectedMeshVertex in
-smRend3d.cpp, sized to three times the selected material's face count. They
-reject negative/excess counts against the active 20,000/40,000 face-pool bound
-before resize and return the actual visible vertex count. Capacity is retained
-between material draws, and submission copies the visible prefix. Clipped-out
-faces do not contribute vertices; unused capacity is not submitted. No model
-reader, writer or FILE32 layout uses this scratch type.
+`render/scene/ProjectedGeometry` owns a reusable `ProjectedMeshVertex` vector per
+instance. Its producer reserves three times the selected material's face count
+and appends only visible corners. Counts must fit `int` after tripling and stay
+within the larger of the initial 20000/40000 mode capacity and the current used
+face count. Clipping grows private fixed-size pages without invalidating source
+pointers, so it can exceed the initial capacity. The return count equals the vector size.
+Capacity is retained between material draws; submission copies the result.
+Invalid material indices, missing blink input, broken face chains or missing
+visible corners clear output and return zero. The Surface/Unlit/Blink modes
+preserve their distinct color/reflection rules; see
+[procedural geometry](software-render-pipeline.md#typed-projected-geometry-buildprojectedvertices).
+No model reader, writer or FILE32 layout uses this scratch type.
 
 ### Typed draw state
 
@@ -227,7 +281,7 @@ or SetTransform contract exists.
 
 ### Material decoding and layer execution
 
-`smMATERIAL::TextureStageState[8]` and FILE32 layouts retain their uint32 codes.
+`EffectMaterial::TextureStageState[8]` and FILE32 layouts retain their uint32 codes.
 `materials/MaterialDescriptor.h::DecodeAssetTextureOperation()` is the explicit
 boundary to runtime operations, shared by mesh building and CPU material preparation:
 
@@ -359,7 +413,7 @@ subrectangle keeps the **parent** pitch, not subrectangleWidth*4.
   Missing renderer or failed upload returns E_FAIL. Image draws enqueue UI;
   they do not copy a GPU framebuffer or present immediately.
 
-Image ownership is independent of smTEXTUREHANDLE ownership. Texture IDs and
+Image ownership is independent of `Priston::Render::TextureReference` ownership. Texture IDs and
 pending commands are renderer-generation resources; CPU image ownership is not.
 Mapped pointers and native DCs must not cross threads or outlive their owner.
 Device resize does not resize any user image or invalidate its CPU pixel storage.

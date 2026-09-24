@@ -46,7 +46,7 @@ void InitYameEffect()
 	//LoadAssaRes();
 
 	/////////// 야매 이펙트 초기화 
-	memset(cYameEffect,0,sizeof(cYAMEEFFECT));
+	for (auto &effect : cYameEffect) { delete effect; effect = nullptr; }
 
 }
 /*----------------------------------------------------------------------------*
@@ -61,10 +61,10 @@ void DrawYameEffect(POINT3D *pPosi , POINT3D *pAngle)
 	///////////////////  ZDepth를 구한다
 	for(i = 0 ; i < YAMEEFFECT_MAX ; i++){          
 		if(cYameEffect[i] && !cYameEffect[i]->Bone && cYameEffect[i]->Time >0){
-			smRender.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
+			Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
 			for(int j = 0 ; j < YAMEEFFECT_MAX ;j++){   
 				if(!sinEffect_Zdepth4[j].Index){
-					sinEffect_Zdepth4[j].ZDepth = smRender.GetDepthZ(cYameEffect[i]->Posi.x   , cYameEffect[i]->Posi.y , cYameEffect[i]->Posi.z);
+					sinEffect_Zdepth4[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cYameEffect[i]->Posi.x   , cYameEffect[i]->Posi.y , cYameEffect[i]->Posi.z);
 					sinEffect_Zdepth4[j].Index = i+1;
 					IndexCount++;
 					break;
@@ -200,13 +200,13 @@ int  SetYameEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 				cYameEffect[i]->Face.b = 255;
 				cYameEffect[i]->Face.Transparency = 255;
 				cYameEffect[i]->Face.TexRect = sinTexRect;
-				cYameEffect[i]->Face.MatNum = *(int *)AssaSearchRes(FileName,wBlendType);
+				cYameEffect[i]->Face.MatNum = *AssaSearchTexture(FileName,wBlendType);
 				
 			}
 			if(stricmp(FileFormat, "ase") == 0 ){
 				cYAMEMESH *pMesh = new cYAMEMESH;
 				cYameEffect[i] = pMesh; //기본 클래스에 할당 
-				cYameEffect[i]->PatMesh = (smPAT3D *)AssaSearchRes(FileName,wBlendType);
+				cYameEffect[i]->Mesh = AssaSearchModel(FileName);
 
 			}
 			if(pChar){

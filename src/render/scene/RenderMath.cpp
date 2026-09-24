@@ -1,7 +1,131 @@
 #include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "core/AngleTables.h"
 
 #include <math.h>
 #include <string.h>
+
+int DispPolyCnt;
+
+int MidX = 640 / 2;
+int MidY = 480 / 2;
+int smViewportWidth = 640;
+int smViewportHeight = 480;
+void smSetViewportSize(int width, int height)
+{
+    if (width > 0 && height > 0)
+    {
+        smViewportWidth = width;
+        smViewportHeight = height;
+    }
+}
+int	viewdistZ = 640 / 2;
+int	AddDepthZ = 0;
+
+
+int ViewPointLen = 38 * SizeMAPCELL;
+int ccDistZMin = ViewPointLen - (20 * SizeMAPCELL);
+
+namespace
+{
+	DWORD MakeRgba(int r, int g, int b, int a)
+	{
+		return (((DWORD)a & 0xFF) << 24) |
+			(((DWORD)r & 0xFF) << 16) |
+			(((DWORD)g & 0xFF) << 8) |
+			((DWORD)b & 0xFF);
+	}
+}
+
+smRGB ccBackColor;
+DWORD smBackColor = MakeRgba(21, 17, 14, 255);
+
+void smInitColorZClip(int r, int g, int b)
+{
+	ccBackColor.r = r;
+	ccBackColor.g = g;
+	ccBackColor.b = b;
+
+	smBackColor = MakeRgba(r, g, b, 255);
+}
+
+float smConvZ3D(float z)
+{
+	float rz;
+
+	rz = (z + (float)AddDepthZ) / 4096.f;
+
+	if(rz < 0) rz = 0;
+	if(rz > 1) rz = 1;
+
+	return rz;
+}
+
+
+void Priston::Render::EvaluatePristonVertexLight(std::int64_t x, std::int64_t y, std::int64_t z,
+	bool endpoint, const POINT3D &light, short output[4])
+{
+	const std::int64_t dot =
+		x * static_cast<std::int64_t>(light.x) +
+		y * static_cast<std::int64_t>(light.y) +
+		z * static_cast<std::int64_t>(light.z);
+	std::int64_t shade = dot >> FLOATNS;
+	int red;
+	int green;
+	int blue;
+	if(endpoint)
+	{
+		if(shade < 0)
+			shade = -shade;
+		shade /= 140;
+		red = DEFAULT_BRIGHT - 50 + static_cast<int>(shade);
+		green = DEFAULT_BRIGHT - 50 + static_cast<int>(static_cast<float>(shade) * 0.93f);
+		blue = DEFAULT_BRIGHT - 50 + static_cast<int>(static_cast<float>(shade) * 0.84f);
+	}
+	else
+	{
+		shade /= DEFAULT_CONTRAST + 64;
+		shade += DEFAULT_BRIGHT + 48;
+		red = green = blue = static_cast<int>(shade);
+	}
+
+	output[0] = static_cast<short>(red);
+	output[1] = static_cast<short>(green);
+	output[2] = static_cast<short>(blue);
+	output[3] = 255;
+}
+
+smLib3d::Matrix Priston::Render::BuildModelTransform(const POINT3D &position, const POINT3D &angle, double scale)
+{
+    smMATRIX rotation;
+    smIdentityMatrix(rotation);
+    if (angle.x || angle.y || angle.z)
+    {
+        smMATRIX pitch, yaw, roll;
+        smIdentityMatrix(pitch);
+        smIdentityMatrix(yaw);
+        smIdentityMatrix(roll);
+        smRotateXMatrix(pitch, angle.x & ANGLE_MASK);
+        smRotateZMatrix(yaw, angle.y & ANGLE_MASK);
+        smRotateYMatrix(roll, angle.z & ANGLE_MASK);
+        smMatrixMult(rotation, roll, pitch);
+        smMatrixMult(rotation, rotation, yaw);
+    }
+    // Keep the game's Q8 coefficients and multiply rounding. Imported model
+    // coordinates are already Y-up, so swap both axes and transpose here.
+    const double rows[3][3] = {
+        {double(rotation._11), double(rotation._31), double(rotation._21)},
+        {double(rotation._13), double(rotation._33), double(rotation._23)},
+        {double(rotation._12), double(rotation._32), double(rotation._22)}};
+    smLib3d::Matrix root;
+    for (unsigned row = 0; row < 3; ++row)
+        for (unsigned column = 0; column < 3; ++column)
+            root(row, column) = rows[row][column] * (scale / fONE);
+    root(0, 3) = double(position.x) / fONE;
+    root(1, 3) = double(position.y) / fONE;
+    root(2, 3) = double(position.z) / fONE;
+    return root;
+}
 
 namespace
 {

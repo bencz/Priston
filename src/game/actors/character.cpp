@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -223,7 +236,6 @@ DWORD GetSpeedSum( char *szName )
 
 //######################################################################################
 // 작 성 자 : 오 영 석	
-extern smPAT3D *PatKnife;
 char *szDefaultCharName = "char\\woman.ini";
 
 //모델 로더 초기화
@@ -237,8 +249,6 @@ int	smLoaderCnt;
 int smLoaderEnd;
 int	ThreadLoaderStats;				//쓰레드 상태
 
-smPATTERN smBipPattern;
-smPATTERN smPattern;
 
 //배경을 새 쓰레드에 통하여 로드 한다
 
@@ -290,7 +300,7 @@ smPATTERN smPattern;
 //공격 포인트 좌표를 구한다
 
 
-//Pattern Set
+//BodyModel Set
 
 
 //Head pattern set
@@ -429,17 +439,13 @@ int smCHAR::Main()
 
 
 
-	if ( !Pattern || PatLoading || !MotionInfo ) {
+	if ( !BodyModel || PatLoading || !MotionInfo ) {
 		//PlayBuffCnt++;
 		return FALSE;
 	}
 
 	//모델데이타 삭제된 오류
-	if ( lpDinaPattern->UseCount<=0 ) {
-		Close();
-		if ( smConfig.DebugMode ) AddChatBuff( "모델제거 오류" );
-		return FALSE;
-	}
+
 
 
 	switch( ActionPattern ) {
@@ -506,7 +512,7 @@ int smCHAR::Main()
 
 				if ( !ShootingFlag ) chrAttackTarget = 0;
 
-				if ( !smConfig.DebugMode && !Pattern2 ) MoveMode = 0;			//머리없는 캐릭은 뛰지 못함
+				if ( !smConfig.DebugMode && !HeadModel ) MoveMode = 0;			//머리없는 캐릭은 뛰지 못함
 				if ( smCharInfo.Weight[0]>smCharInfo.Weight[1] ) MoveMode = 0;	//무계초과 캐릭터 뛰지 못함
 
 				if ( MoveMode==0 || ShootingFlag || smCharInfo.Stamina[0]==0 ) {
@@ -678,7 +684,7 @@ int CastleSoulFountain_Area[4] = {	37040*fONE , 37158*fONE , -30286*fONE, -30102
 			//작 성 자 : 오 영 석
 			if( smConfig.DebugMode )
 			{
-				if( VRKeyBuff[VK_SHIFT] && VRKeyBuff[VK_CONTROL] && TalkPattern )
+				if( VRKeyBuff[VK_SHIFT] && VRKeyBuff[VK_CONTROL] && TalkPose )
 				{
 					if( VRKeyBuff[ VK_F1 ] )
 						Debug_TalkZoomMode = TRUE;
@@ -1088,7 +1094,7 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 						//바닥 확인
 						OnStageField = -1;
 						if ( smGameStage[0] ) {
-							cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ ,Pattern->SizeHeight );	
+							cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ ,BodyModel->heightFixed );
 							lpCurPlayer->OnStageField = 0;
 						}
 						if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -3184,7 +3190,7 @@ Skip_5:
 			if ( (PlayBuffCnt&0x3F)==0 && smCharInfo.State!=TRUE ) {
 				OnStageField = -1;
 				if ( smGameStage[0] ) {
-					cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ , Pattern->SizeHeight );	
+					cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ , BodyModel->heightFixed );
 					OnStageField = 0;
 				}
 				if ( cnt==CLIP_OUT && smGameStage[1] ) {

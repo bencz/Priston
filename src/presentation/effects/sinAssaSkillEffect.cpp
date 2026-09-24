@@ -109,9 +109,14 @@ int sinAssaSkillEffectProcess(cASSAEFFECT *pEffect)
 	switch(pEffect->CODE){      
 		case SKILL_PIERCING:    
 			if(pEffect->Time == 1){ //한번만 체크한다       
-				pEffect->Obj = pEffect->pChar->AnimPattern->GetObjectFromName("Bip weapon01"); //오브젝트를 읽는다 
+				pEffect->CharacterPose.reset();
+                if (pEffect->pChar->BodyModel)
+                    pEffect->CharacterPose.emplace(pEffect->pChar->BodyModel->model);
+                pEffect->Obj = pEffect->CharacterPose ?
+                    pEffect->CharacterPose->Source().FindNode("Bip weapon01") : smLib3d::NoIndex; //오브젝트를 읽는다
 			}
-			AssaSearchObjPos(pEffect->pChar,pEffect->Obj, &pEffect->CenterPosi);
+			AssaSearchObjPos(pEffect->pChar, pEffect->CharacterPose ? &*pEffect->CharacterPose : nullptr,
+                pEffect->Obj, &pEffect->CenterPosi);
 			//기를 모은다 
 			if(pEffect->ActionIndex[3] == 1){
 				if(pEffect->GatherSpeed>1){

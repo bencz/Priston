@@ -4,7 +4,20 @@
 *	작성일 :  최종업데이트 2002년 6월
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
+#include "Utils/utils_string.h"
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
+#include "render/scene/RenderMath.h"
+#include "render/scene/RenderMesh.h"
+
+void cSINEFFECT2::SetMesh(std::shared_ptr<const HoEffectResMesh> mesh)
+{
+    Quad.reset();
+    Mesh = std::move(mesh);
+    MeshPose.reset();
+    if (Mesh) MeshPose.emplace(Mesh->model);
+}
+
 
 /*----------------------------------------------------------------------------*
 *							 이동방향 
@@ -46,7 +59,7 @@ smCHAR	sinTestChar;
 int InitEffect2()
 {
 
-	memset(cSinEffect2, 0 , sizeof(cSINEFFECT2)*SIN_MAX_EFFECT2);
+	for (auto &effect : cSinEffect2) effect = {};
 	memset(sinEffect_Zdepth2, 0 , sizeof(sinEFFECT_ZDEPTH)*SIN_MAX_EFFECT2);
 
 	int i=0;
@@ -195,10 +208,10 @@ int setBossMonsterEffect(smCHAR *pChar,int ProcessCount)
 {
 	Index = sinSearchEmptyIndex();                            
 
-	smASE_SetPhysique( 0 ); //physique 초기화     
 
 	cSinEffect2[Index].Flag = 1;  
-	cSinEffect2[Index].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\BossMonster\\mon.ASE");
+	cSinEffect2[Index].SetMesh(HoEffectResManager::GetInstance()->GetResMesh("image\\Sinimage\\Effect\\BossMonster\\mon.ASE", {},
+		HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored));
 	cSinEffect2[Index].CODE = SIN_EFFECT_BOSSAURA;
 	cSinEffect2[Index].Max_Time = SIN_EFFECT_NO_TIME;
 	cSinEffect2[Index].Posi.x = pChar->pX;
@@ -220,7 +233,6 @@ int setBossMonsterEffect2(POINT3D Posi)
 {
 	int TempSize;
 	Index = sinSearchEmptyIndex(); 
-	smASE_SetPhysique( 0 ); 
 	cSinEffect2[Index].Flag = 1;
 	cSinEffect2[Index].Max_Time = 200+rand()%20;
 	cSinEffect2[Index].ObjMat = MatParticle2[1];
@@ -291,11 +303,11 @@ int sinDrawEffect2(int x, int y,int z,int ax, int ay, int az)
 	//////////좌표 정렬
 	for(i = 0 ; i < SIN_MAX_EFFECT2 ; i++){         
 		if(cSinEffect2[i].Flag && cSinEffect2[i].Time>0 && !cSinEffect2[i].BoneFlag){
-			smRender.SetCameraPosi(x,y,z,ax,ay,az);
+			Priston::Render::projectedGeometry.SetCameraPosi(x,y,z,ax,ay,az);
 			for(int j = 0 ; j < SIN_MAX_EFFECT2 ;j++){   
 				if(!sinEffect_Zdepth2[j].Index){
 					if(!cSinEffect2[i].sinFace.MatNum){
-						sinEffect_Zdepth2[j].ZDepth = smRender.GetDepthZ(cSinEffect2[i].Posi.x   , cSinEffect2[i].Posi.y , cSinEffect2[i].Posi.z);
+						sinEffect_Zdepth2[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cSinEffect2[i].Posi.x   , cSinEffect2[i].Posi.y , cSinEffect2[i].Posi.z);
 						sinEffect_Zdepth2[j].Index = i+1;
 						IndexCount++;
 					}
@@ -319,32 +331,39 @@ int sinDrawEffect2(int x, int y,int z,int ax, int ay, int az)
 				renderDevice.BeginScene();
 				if(cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_A || cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_R ||
 					cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_G || cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_B ){
-					sinColor_A = smRender.Color_A;
-					sinColor_R = smRender.Color_R;
-					sinColor_G = smRender.Color_G;
-					sinColor_B = smRender.Color_B; 
+					sinColor_A = Priston::Render::projectedGeometry.Color_A;
+					sinColor_R = Priston::Render::projectedGeometry.Color_R;
+					sinColor_G = Priston::Render::projectedGeometry.Color_G;
+                    sinColor_B = Priston::Render::projectedGeometry.Color_B;
 
 					if(cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_A > 255)cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_A = 255;
-					smRender.Color_A -= cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_A;
+					Priston::Render::projectedGeometry.Color_A -= cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_A;
 
-					smRender.Color_R = cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_R;
-					smRender.Color_G = cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_G;
-					smRender.Color_B = cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_B;
+					Priston::Render::projectedGeometry.Color_R = cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_R;
+					Priston::Render::projectedGeometry.Color_G = cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_G;
+					Priston::Render::projectedGeometry.Color_B = cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_B;
 
 				}
 
-				if(!cSinEffect2[sinEffect_Zdepth2[i].Index-1].sinPatMesh->smMaterialGroup)
-					smRender.SetMaterialGroup(smMaterialGroup);
- 				cSinEffect2[sinEffect_Zdepth2[i].Index-1].sinPatMesh->Frame = cSinEffect2[sinEffect_Zdepth2[i].Index-1].AniCount*160; 
-				cSinEffect2[sinEffect_Zdepth2[i].Index-1].sinPatMesh->SetPosi( &cSinEffect2[sinEffect_Zdepth2[i].Index-1].Posi , &cSinEffect2[sinEffect_Zdepth2[i].Index-1].RanderAngle );
-				cSinEffect2[sinEffect_Zdepth2[i].Index-1].sinPatMesh->RenderD3D( &posi , &Angle );		 
+                auto &effect = cSinEffect2[sinEffect_Zdepth2[i].Index-1];
+                const auto transform = Priston::Render::BuildModelTransform(effect.Posi, effect.RanderAngle);
+                if (effect.MeshPose)
+                {
+                    effect.MeshPose->SetRootTransform(transform);
+                    if (!effect.Mesh->model->Data().animations.empty())
+                        effect.MeshPose->Evaluate(0, (effect.AniCount * 160) / 4800.0, false);
+                    renderDevice.DrawModel(effect.Mesh->model, *effect.MeshPose, effect.Mesh->directory,
+                        effect.Posi, posi, Angle);
+                }
+                else if (effect.Quad)
+                    renderDevice.DrawMesh(*effect.Quad, transform, effect.Posi, posi, Angle);
 				if(cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_A || cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_R ||
 					cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_G || cSinEffect2[sinEffect_Zdepth2[i].Index-1].Color_B ){
 
-					smRender.Color_A = sinColor_A;
-					smRender.Color_R = sinColor_R;
-					smRender.Color_G = sinColor_G;
-					smRender.Color_B = sinColor_B;
+					Priston::Render::projectedGeometry.Color_A = sinColor_A;
+					Priston::Render::projectedGeometry.Color_R = sinColor_R;
+					Priston::Render::projectedGeometry.Color_G = sinColor_G;
+					Priston::Render::projectedGeometry.Color_B = sinColor_B;
 					
 				}
 				renderDevice.EndScene();
@@ -357,11 +376,11 @@ int sinDrawEffect2(int x, int y,int z,int ax, int ay, int az)
 	//////////좌표 정렬  // MESH를 찍고 난후 오브젝트를 찍는다 
 	for(i = 0 ; i < SIN_MAX_EFFECT2 ; i++){        
 		if(cSinEffect2[i].Flag && cSinEffect2[i].Time>0 && !cSinEffect2[i].BoneFlag){
-			smRender.SetCameraPosi(x,y,z,ax,ay,az);
+			Priston::Render::projectedGeometry.SetCameraPosi(x,y,z,ax,ay,az);
 			for(int j = 0 ; j < SIN_MAX_EFFECT2 ;j++){   
 				if(!sinEffect_Zdepth2[j].Index){
 					if(cSinEffect2[i].sinFace.MatNum){
-						sinEffect_Zdepth2[j].ZDepth = smRender.GetDepthZ(cSinEffect2[i].sinFace.x   , cSinEffect2[i].sinFace.y , cSinEffect2[i].sinFace.z);
+						sinEffect_Zdepth2[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cSinEffect2[i].sinFace.x   , cSinEffect2[i].sinFace.y , cSinEffect2[i].sinFace.z);
 						sinEffect_Zdepth2[j].Index = i+1;
 						IndexCount++;
 
@@ -406,41 +425,10 @@ int sinSearchEmptyIndex()
 *-----------------------------------------------------------------------------*/	
 int sinCreateObject(cSINEFFECT2 *pEffect)
 {
-
-	smTPOINT tPoint[4];
-
-	smMaterial[pEffect->ObjMat].SelfIllum = 1;
-	
-	tPoint[0].u = 0; 
-	tPoint[0].v = 0;  
-	tPoint[1].u = 256;
-	tPoint[1].v = 0;
-	tPoint[2].u = 0;
-	tPoint[2].v = 256;
-	tPoint[3].u = 256; 
-	tPoint[3].v = 256;
-
-	pEffect->sinObj = new smOBJ3D( 4, 2 ); 
-
-	pEffect->sinObj->AddVertex( -pEffect->Size.x , -pEffect->Size.y ,0);
-	pEffect->sinObj->AddVertex(  pEffect->Size.x , -pEffect->Size.y ,0);
-	pEffect->sinObj->AddVertex( -pEffect->Size.x ,  pEffect->Size.y ,0);
-	pEffect->sinObj->AddVertex(  pEffect->Size.x ,  pEffect->Size.y ,0);
-
-	pEffect->sinObj->AddFace( 0, 1, 2 , &tPoint[0], &tPoint[1], &tPoint[2] );
-	pEffect->sinObj->AddFace( 2, 1, 3 , &tPoint[2], &tPoint[1], &tPoint[3] );
-	pEffect->sinObj->ZeroNormals();
-
-	pEffect->sinObj->SetFaceMaterial( 0 , pEffect->ObjMat );
-	pEffect->sinObj->SetFaceMaterial( 1 , pEffect->ObjMat );
-
-
-	smMaterial[pEffect->ObjMat].TwoSide = TRUE;
-
-	pEffect->sinPatMesh = new smPAT3D;
-	pEffect->sinPatMesh->AddObject(pEffect->sinObj);
-
-	return TRUE;
+    auto quad = sinCreateEffectQuad(pEffect->Size.x, pEffect->Size.y, pEffect->ObjMat);
+    pEffect->SetMesh({});
+    pEffect->Quad = std::move(quad);
+    return TRUE;
 }
 
 /*----------------------------------------------------------------------------*
@@ -676,7 +664,7 @@ int sinActiveEffect2()
 			}
 			
 			if(cSinEffect2[i].Max_Time != SIN_EFFECT_NO_TIME &&cSinEffect2[i].Time > cSinEffect2[i].Max_Time){
-				memset(&cSinEffect2[i],0,sizeof(cSINEFFECT2));
+				cSinEffect2[i] = {};
 
 			}
 			if(cSinEffect2[i].AniTime){ //애니메이션 
@@ -796,7 +784,6 @@ int sinCheckCharState(cSINEFFECT2 *pEffect)
 				
 				//회전 
 				pEffect->RotateSpeedCnt += 20;
-				pEffect->sinPatMesh->Angle.y  = pEffect->RotateSpeedCnt&ANGCLIP;
 				pEffect->Angle.y = pEffect->RotateSpeedCnt&ANGCLIP;
 
 				pEffect->RotateDistance.z = 256*16;
@@ -858,7 +845,7 @@ int EffectTestDrawText2()
 *-----------------------------------------------------------------------------*/	
 int sinReleaseEffect()
 {
-	memset(cSinEffect2,0,sizeof(cSINEFFECT2)*SIN_MAX_EFFECT2); 
+	for (auto &effect : cSinEffect2) effect = {};
 
 	return TRUE;
 }
@@ -895,34 +882,34 @@ int sinDrawTexture2(cSINEFFECT2 *pSinEffect2)
 	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
-	smRender.Init(); //데이터 초기화 
+    Priston::Render::projectedGeometry.Init(); //데이터 초기화
 
 	smMaterialGroup->smMaterial[pSinEffect2->sinFace.MatNum].TwoSide = FALSE; //카메라 회전과 상관없이 보이기 
 		
-	smRender.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결 
+    Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결
 		
 
 	//현재 찍을 Frame을 세팅한다..
 	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[pSinEffect2->sinFace.MatNum], 2);
 		
 	//Camera각도 입력.
-	smRender.SetCameraPosi(sinPosi2.x, sinPosi2.y, sinPosi2.z,
+	Priston::Render::projectedGeometry.SetCameraPosi(sinPosi2.x, sinPosi2.y, sinPosi2.z,
 		sinAngle2.x, sinAngle2.y, sinAngle2.z);
 
 	if(pSinEffect2->FaceAngleY){
-		if(smRender.AddFace2D(&pSinEffect2->sinFace,pSinEffect2->FaceAngleY)){
-			smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-			smRender.ClipRendFace();
-			smRender.GeomVertex2D(FALSE);
-			smRender.RenderD3D();
+		if(Priston::Render::projectedGeometry.AddFace2D(&pSinEffect2->sinFace,pSinEffect2->FaceAngleY)){
+			Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+			Priston::Render::projectedGeometry.ClipRendFace();
+			Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+			Priston::Render::projectedGeometry.RenderD3D();
 		}
 	}
 	else{
-		if(smRender.AddFace2D(&pSinEffect2->sinFace)){
-			smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-			smRender.ClipRendFace();
-			smRender.GeomVertex2D(FALSE);
-			smRender.RenderD3D();
+		if(Priston::Render::projectedGeometry.AddFace2D(&pSinEffect2->sinFace)){
+			Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+			Priston::Render::projectedGeometry.ClipRendFace();
+			Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+			Priston::Render::projectedGeometry.RenderD3D();
 		}
 
 	}
@@ -960,7 +947,6 @@ int CheeseTestEffectImage()
 
 	Index = sinSearchEmptyIndex();			//이펙트 구조체의 인덱스을 읽어온다                              
 
-	smASE_SetPhysique( 0 ); //physique 초기화     
 	cSinEffect2[Index].Flag = 1;  
 	cSinEffect2[Index].Max_Time = SIN_EFFECT_NO_TIME;
 
@@ -984,7 +970,6 @@ int CheeseTestEffectImage()
 			if(sinObjCount){
 				Index = sinSearchEmptyIndex();			//이펙트 구조체의 인덱스을 읽어온다                              
 
-				smASE_SetPhysique( 0 ); //physique 초기화     
 				cSinEffect2[Index].Flag = 1;  
 				cSinEffect2[Index].Max_Time = SIN_EFFECT_NO_TIME;
 
@@ -1033,7 +1018,8 @@ int CheeseTestEffectImage()
 
 			}
 			if(FileFormatFlag == 2){
-				cSinEffect2[Index].sinPatMesh = smASE_Read(szTempBuff);
+				cSinEffect2[Index].SetMesh(HoEffectResManager::GetInstance()->GetResMesh(szTempBuff, {},
+					HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored));
 
 			}
 			NextFlag = TRUE;

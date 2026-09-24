@@ -2,7 +2,7 @@
 #include "assets/textures/ImageDecode.h"
 #include "game/skills/AnimationSkillCatalog.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
-#include "smLib3d/ModelIndex.h"
+#include "assets/models/ModelIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -239,8 +239,8 @@ int RunClassSkillAssetsTests()
     std::cout << "Initializing class asset validation" << std::endl;
     struct MaterialScope
     {
-        smMATERIAL_GROUP* previous = smMaterialGroup;
-        smMATERIAL_GROUP group{512};
+        Priston::Render::EffectMaterialGroup* previous = smMaterialGroup;
+        Priston::Render::EffectMaterialGroup group{512};
         MaterialScope() { smMaterialGroup = &group; g_NewParticleResMgr.init(); }
         ~MaterialScope() { g_NewParticleResMgr.init(); smMaterialGroup = previous; }
     } materials;

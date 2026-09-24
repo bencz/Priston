@@ -19,6 +19,84 @@ All four layers are ticked in `MainEffect()` (`src/client/HoBaram/HoEffect.cpp:1
 
 ## Key Files
 
+### Procedural geometry ownership
+
+Billboard and trail emitters submit to `Priston::Render::projectedGeometry` in
+`render/scene/ProjectedGeometry.h/.cpp`. They use `AddRendFace` with their authored
+corner order and material index, followed by `AddRendTempTexLink` for each UV
+layer. They do not allocate or increment the face buffer directly. The renderer
+owns reusable pages for vertices, faces and UV links; clipping can grow these
+pages while retaining pointers held by earlier triangles. `Init` resets used
+counts, and projected submission copies the resulting typed vertices into scene
+commands. Effect tick counters, attachment selection, camera offsets, winding,
+UV ordering and controller state transitions remain the emitter's responsibility.
+See [procedural geometry](software-render-pipeline.md) for packing, color and
+clipping contracts.
+
+### Native controller mesh resources
+
+`src/presentation/effects/controllers/HoEffectResMgr.cpp` owns the controller
+mesh cache used by NewEffect, Assa, HoEffect and SinBaram mesh consumers.
+`GetResMesh(meshName, boneName, materials, shading)` returns a shared immutable
+`HoEffectResMesh` containing a native Model and its resolved image directory.
+The cache key includes both source names and the material and shading preparation policies. The asset loader is the existing
+`assets/models/PatternCache.cpp::LoadModel`; an explicitly supplied bone name is
+passed as the skeleton dependency, independently of the mesh name. There is no
+process-global physique selection. Failed loads are logged and cached as absent
+until `Clear`. The function-local manager owns the cache through process shutdown;
+its destruction releases CPU resources without accessing the render device.
+Clearing the manager releases its references while live effects
+and captured render commands retain their own ownership.
+
+`HoEffectMeshShading::ZeroNormals` is the default. For meshes whose primitives
+all use Priston materials, it preserves the old zero-normal presentation:
+normals/tangents are removed and vertex RGBA
+becomes `(208/255,208/255,208/255,1)`. Native PBR/unlit meshes retain their authored
+vertex attributes. `HoEffectMeshShading::Authored` preserves vertex attributes
+for every shading model; it is used by SinBaram effects that did not zero normals.
+`HoEffectMeshMaterial` defines four independent material preparation policies:
+
+| Policy | Material preparation |
+|---|---|
+| `Lamp` (default) | Set every material blend to Lamp. |
+| `Authored` | Preserve all decoded material fields. |
+| `FirstLamp` | Set material index zero to Lamp; preserve all others. |
+| `Shadow` | Set every material blend to Shadow and emissive RGB to `(1,1,1)`, retaining the Shadow Shot source's SelfIllum value. |
+
+These are immutable resource variants; each draw can separately override its
+blend. Priston emissive metadata is preserved independently of the legacy
+software projected-vertex path's SelfIllum lighting; it is not a claim that
+the two lighting pipelines are pixel-identical.
+The original shared asset remains immutable.
+Each `HoEffectMeshModel`, Magnetic Sphere, Muspell, Regeneration Field and
+Phoenix Shot instance owns a Pose. `SMeshRenderInfo` borrows its resource and
+Pose only during `HoEffectView::UpdateMesh`. Frame integers are converted to
+seconds with `/4800.0`; positions still multiply the effect's floating-point
+world coordinates by 256 and truncate before submission, and angles retain the
+game's 4096-unit turn convention. The unused scale field does not introduce
+a new scaling rule. Existing frame advancement, wrap thresholds, timers,
+particle IDs and combat requests remain with their original controllers.
+
+Muspell, Regeneration Field and Phoenix Shot resolve their symbolic names using
+`AssaUtil.cpp::AssaSearchModel`, which uses `AssaModelFiles` to read the existing
+discovery registry and delegates loading to the same resource cache.
+A TYPE_BONE mesh keeps its `b_*.ase` full-name alias and uses the preceding
+TYPE_BONE_ANI entry as the explicit skeleton source. Magnetic Sphere binds its
+L-02/L-03/L-04 node indices at initialization; Muspell binds Bip01 from the
+combined native model. Particle queries evaluate the instance pose at the same
+integer frame as before and convert native Y-up translation back to fixed units.
+Missing visual resources do not suppress the controllers' existing gameplay
+requests. This API does not convert native models back into smPAT3D or smOBJ3D.
+The SinEffect and pet families have separate model consumers.
+
+Blend mode is a per-submission value. `RenderDevice::DrawModel` passes the typed
+optional override through WorldPass to both world and shadow snapshots. The
+override changes only the copied material blend, preserving authored depth,
+ordering and alpha policy. It cannot mutate another effect using the same
+geometry. Script integer blend codes are decoded by the shared material decoder
+before submission. Tint still uses the established signed RGBA adjustment and
+is restored after the draw.
+
 | Path | Role |
 |------|------|
 | `src/client/HoBaram/HoEffect.h` | Declares all effect object base classes, `HoEffectMgr`, global `StartEffect*`/`StartSkill*` free functions, magic-number effect codes, and `ChrInEffectObject[]` |
@@ -95,14 +173,50 @@ WorkState bitmask constants (defined at `src/client/HoBaram/HoEffect.h:144`):
 | `MOVE_ANGLE` | 0x40 | Angle-based rotation movement |
 
 ### `HoEffectPat`
-**File:** `src/client/HoBaram/HoEffect.h:365`
+**Files:** `src/presentation/effects/HoEffect.h/.cpp` and `HoLogic.h/.cpp`.
 
-Animates a `smPAT3D` mesh object (a loaded `.smd`/`.pat` binary model). Used for skill-projectile mesh animation (e.g., Hawk, Falcon, Meteo impact mesh).
+`HoEffectPat` owns a shared `HoEffectResMesh` and an optional native Pose.
+`HoEffectPatDest` inherits that ownership; `HoEffectPatGetPos` and
+`HoNewEffectMove` each own their own resource and pose. Resource assignment
+reconstructs only that instance's pose. Destruction releases its references;
+the resource cache and render snapshots can retain the model independently.
+
+`StartAni` keeps its initial frame 159, signed blend step -50, and Y angle
+`(ANGLE_180-angleY)&ANGCLIP`. Main uses the INI's `AnimationEnd*160-1` threshold,
+advances by `FrameStep` (initially 80), and retains the ANI_ONE/loop branches
+and the last 15 steps' fade. Draw evaluates seconds as `CurrentFrame/4800.0`,
+uses fixed world placement `int(World+Local)`, disables depth writes around
+submission and resets the same signed tint components afterward. The Falcon
+variant applies only its alpha adjustment before drawing. HoEffectPatDest
+retains its independent projectile movement, collision thresholds and blur.
+
+`HoEffectPatGetPos::Main` emits from `NodePosition`, a local fixed-point cache
+updated only after a successful draw. It adds World, not Local, at the emission
+site, matching its original transform read. At activation the cache starts from
+the native frame-zero node transform. It never relies on serialized scratch
+matrix bytes. Failed/headless draws do not refresh that cache.
+
+`HoNewEffectMove` binds Object13 for Stygian Lord and root for Shadow Shot.
+Its node queries sample the current frame with yaw and zero world placement,
+then truncate native Y-up translation to fixed game units. Stygian Lord advances
+120 ticks at its existing Main query; destination distance, integer divisions,
+velocity changes, fade and particle start/stop decisions remain in the
+controller. Drawing samples a separate world placement without changing these
+controller clocks.
 
 ### `HoEffectPatHawk` / `HoEffectPatFalcon`
-**File:** `src/client/HoBaram/HoEffect.h:421`, `:451`
+**Files:** `src/presentation/effects/HoEffect.h/.cpp`.
 
 Specialized `HoEffectPat` variants for Scout Hawk and Falcon skills. `HoEffectPatFalcon` has a state machine: `FALCON_GATE_START` → `FALCON_START` → `FALCON_KEEP_ON` → `FALCON_ATTACK` → `FALCON_TURN_*`.
+
+Start methods take one combined native model, with Bip01 resolved at activation.
+Scout Hawk samples it with `AngleY`, then advances by 60 ticks and applies the
+existing 90/30-frame loop. Falcon samples at the existing gate, return and glow
+sites (including frame `160*150-1` for the return transition); its state machine,
+timing gate, target checks, `SendFalconDamage` call and final counter increment
+are independent of visual resource availability. Missing nodes contribute zero
+local translation. Draw and Main no longer mutate another companion's pose.
+
 
 ### `HoNewEffectChrMove`
 **File:** `src/client/HoBaram/HoEffect.h:818`
@@ -120,7 +234,16 @@ The central manager for legacy billboard effects. Holds:
 | `EffectObjectBuffer[]` | 500 | Effects that don't need Z-sort (TGA / additive) |
 | `EffectTimeObjectBuffer[]` | 500 | `HoEffectTime` delayed-play containers |
 | `MaterialNum[]` | 100 (`MAX_MATERIAL_NUM`) | Loaded material handles |
-| `PatObj[]` | 100 (`MAX_OBJECT_NUM`) | Loaded `smPAT3D` mesh handles |
+| `PatObj[]` | 100 (`MAX_OBJECT_NUM`) | Shared immutable native effect model resources |
+
+`Init` keeps the dispatch table indices and INI animation endpoints. Mesh slots
+5, 15 and 26 load Scout Hawk, Falcon and Golden Falcon with their explicit
+skeleton source; the old skeleton-only slots 4, 14 and 25 are empty. Disabled
+Fury slots 19 and 20 remain reserved. Golden Falcon uses Falcon's skeleton.
+Slots 0/2 use FirstLamp; 1/5/22/23/26 and the separate missile use Authored;
+24 uses Shadow; the other populated slots use Lamp. Shutdown clears scheduled
+effects before releasing these table references. A subsequent Init reuses the
+existing shared cache and cannot invalidate a retained model.
 
 Global singleton: `extern HoEffectMgr EffectMgr;` declared at `src/client/HoBaram/HoEffect.h:907`, defined at `src/client/HoBaram/HoEffect.cpp:12879`.
 
@@ -265,9 +388,12 @@ Key fields:
 | `szFileName[128]` | `char[]` | Texture filename |
 | `Power` | `int` | Effect power level |
 | `Face` | `smFACE2D` | 2D sprite face descriptor |
-| `PatMesh` | `smPAT3D*` | Optional 3D mesh |
+| `Mesh` | `shared_ptr<const HoEffectResMesh>` | Shared immutable native effect model and image directory |
+| `MeshPose` | `optional<smLib3d::Pose>` | Independent model animation and placement |
+| `MeshBlend` | `Render::BlendMode` | Blend captured for each draw |
 | `Mat` | `int` | Material number |
-| `Obj` | `smOBJ3D*` | Optional object reference |
+| `Obj` | `smLib3d::Index` | Optional character node, bound to the model pinned by `CharacterPose`; absent = `NoIndex` |
+| `CharacterPose` | `optional<smLib3d::Pose>` | Per-effect character attachment sampling |
 | `Posi` | `POINT3D` | World position |
 | `Angle` | `POINT3D` | Orientation |
 | `DesPosi` | `POINT3D` | Destination (for `ASSA_MOVE`) |
@@ -301,7 +427,7 @@ Key fields:
 | `ASSA_MOVE_SPREAD` | `0x70000000` | Outward spread (exception bit pattern) |
 | `ASSA_MOVE_RANDOM_ROTATE` | `0x70000001` | Ball rotate (exception) |
 
-The constructor zero-initializes all fields via `memset(this,0,...)` and allocates one `cASSATrace` node.
+The base uses explicit member defaults and allocates one `cASSATrace`. Its native shared model/pose members prohibit whole-object byte clearing.
 
 ### `cASSAFACE` (inline `Main` + `Draw`)
 **File:** `src/client/sinbaram/AssaEffect.h:187`
@@ -311,7 +437,7 @@ Inherits `cASSAEFFECT`. `Main()` handles fade-in/fade-out over the first and las
 ### `cASSAMESH`
 **File:** `src/client/sinbaram/AssaEffect.h:358`
 
-Inherits `cASSAEFFECT`. `Main()` animates a `smPAT3D` mesh with fade-in/fade-out. `Draw()` renders via `PatMesh->RenderD3D()`.
+Inherits `cASSAEFFECT`. `Main()` advances the effect's frame counter and signed RGBA fade. `Draw()` preserves the current tint, submits its own native pose through `DrawMesh(AniCount * 160, ...)`, and restores the tint. Resource lifetime, timing units and blend ownership follow [the Assa reference](effects-sinbaram.md#cASSAEFFECT-base-class).
 
 ### `SetAssaEffect()`
 **File:** `src/client/sinbaram/AssaEffect.h:488`
@@ -1124,7 +1250,15 @@ Despite being declared in `hoAssaParticleEffect.h:11`, this function is fully im
 `GetAssaContinueSkill()` (`hoAssaParticleEffect.cpp:5995`) queries `ContinueSkill[10]`, which is declared `extern sSKILL ContinueSkill[10]` at `src/client/sinbaram/sinSkill.h:570`. The `sSKILL` struct (line 334) has `Flag` (active/inactive), `CODE` (skill code), `Point` (skill level), `Time[2]` (start/max time), etc. The array is populated by `sinContinueSkillSet()` and `ContinueSkillUse()` in `src/sinbaram/SkillFunction/`.
 
 ### `HoEffectResManager` mesh caching
-`src/client/HoBaram/NewEffect/HoEffectResMgr.cpp` uses `std::map<string, HoEffectResMesh*>` keyed on file path. The same `.ASE` mesh loaded twice returns the same `smPAT3D*`. Destruction calls `delete` on the cached pointers. Be careful about reloading after a device reset.
+`src/presentation/effects/controllers/HoEffectResMgr.cpp` caches shared native
+resources by mesh path, skeleton path and material policy. Pose state belongs
+to each effect. When both material and shading policies are `Authored`, the
+resource retains the model returned by the shared asset cache directly; it does
+not copy geometry or construct a second validated model. Policies that change
+materials or vertex attributes create a separate immutable model variant.
+Clear releases cache references without invalidating live
+effects or captured commands; see [the resource contract](#native-controller-mesh-resources)
+for failure caching, material preparation and shutdown ownership.
 
 ### NewEffect particle vs. `g_NewParticleMgr` particle
 There are **two** separate particle systems:
@@ -1132,6 +1266,51 @@ There are **two** separate particle systems:
 - `g_NewParticleMgr` (`HoNewParticleEmitter`-based) — uses tokenized `.part` text format
 
 They have different file formats and are drawn in different passes. The NewEffect particle system is part of the `HoEffectGroup` hierarchy; the `g_NewParticleMgr` system is standalone and drawn separately in `DrawEffect()`.
+
+### Pet model resources and animation
+
+`game/actors/pets/LowLevelPetSystem.cpp` and `PCBangPetSystem.cpp` own their
+respective pet pools and state machines. They obtain immutable native models
+through `HoEffectResManager`, selecting `Authored` for both material and shading
+policies: pet materials and normals must not inherit the additive, zero-normal
+defaults used by many spell effects. Low-level pets load Terry, Nepsys, Io and
+Mute geometry with the explicit `Effect/LowLevelPet/Pet_motion.ASE` skeleton.
+All four PC-bang variants share the geometry and skeleton authored as
+`Effect/PcBangPet/Pet_Phoenimin/Phoenix.ASE`. Role-based asset resolution selects
+the `.smd` and `.smb` siblings when those ASE files are absent.
+
+Each active pet retains its resource and its own optional `smLib3d::Pose`.
+`SetSpawn`/`SetIdle` replace that resource, recreate the pose, and clear the
+cached node index. Manager destruction releases its resource references;
+instances and captured render commands retain their own ownership. A missing
+mesh suppresses model submission, without suppressing the state machine,
+local pet screen projection, attacks or healing. Mesh loading never changes
+the animation counters or supplies a gameplay completion signal.
+
+Draw evaluates clip zero at `m_iCurrentFrame / 4800.0` without implicit looping.
+The root uses fixed-point `m_CurrentPos`, game angles and scale `336/256` around
+the pet origin. Normal facing uses `(ANGLE_180-ownerYaw)&ANGCLIP`. PC-bang attack
+facing retains `GetRadian3D(cameraPosition, attackPosition)` as its source of
+angles; substituting the pet origin would change existing behavior. Local pet
+UI projection still uses height 3000 fixed units and width `44*fONE`.
+
+The PC-bang BurstD particle binds `Bip01` on exit from `SkillPre`. During `Skill`,
+its position uses the current frame **before** incrementing it, the owner's yaw
+directly, and no draw scale. The evaluated translation is converted back to
+fixed units and added to `m_CurrentPos`. Skill exit clears the node index and
+stops the particle. The corresponding low-level Mute particle-start block is
+disabled in the source and is not activated by native resource preparation.
+
+| Skill cycle | Start frame | Increment per update | Action marker | Return to Idle |
+|---|---:|---:|---:|---:|
+| Low-level Terry/Nepsys | `240*160` | 160 | `270*160` | `300*160` |
+| Low-level Io/Mute | `310*160` | 160 | `340*160` | `370*160` |
+| PC-bang BurstP/S/L/D | `150*160` | 80 | `180*160` | `200*160` |
+
+The existing action latch prevents repeats within the cycle. BurstD's local
+healing amount remains `10 + short(ownerLevel/2)`; the other variants keep
+their existing target checks and damage-request path. These client transitions
+do not replace validation in server receive handlers.
 
 ---
 

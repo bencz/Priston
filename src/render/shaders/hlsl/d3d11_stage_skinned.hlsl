@@ -1,22 +1,13 @@
-
-cbuffer BonePalette : register(b1)
-{
-    float4x4 bones[128];
-};
-struct ActorBoneLighting
-{
-    float4 endpointNormal;
-    float4 legacyNormal;
-};
-cbuffer ActorLighting : register(b2)
-{
-    ActorBoneLighting boneLighting[128];
-};
 struct VSInput
 {
     float3 position : POSITION;
-    float4 normal : NORMAL;
-    float boneIndex : BLENDINDICES;
+    float3 normal : NORMAL;
+    float4 tangent : TANGENT;
+    int4 light : COLOR0;
+    float4 joints : BLENDINDICES;
+    float4 weights : BLENDWEIGHT;
+    float3 lightingVector : NORMAL1;
+    float lightingMode : COLOR1;
     float2 uv0 : TEXCOORD0;
     float2 uv1 : TEXCOORD1;
     float2 uv2 : TEXCOORD2;
@@ -26,50 +17,22 @@ struct VSInput
     float2 uv6 : TEXCOORD6;
     float2 uv7 : TEXCOORD7;
 };
-float4 EvaluateObjectLight(float4 legacyNormal, uint boneIndex)
-{
-    float4 coefficient = legacyNormal.w > 0.5f
-        ? boneLighting[boneIndex].endpointNormal
-        : boneLighting[boneIndex].legacyNormal;
-    // Both the source normal and the matrix/light coefficients have already
-    // been converted from 24.8 fixed point. Restore the one remaining fONE
-    // factor used by AddObjectVertex; 65536 would apply that conversion twice
-    // and saturate normals facing the light.
-    float shade = floor(dot(float4(legacyNormal.xyz, 1.0f), coefficient) * 256.0f);
-    if(legacyNormal.w > 0.5f)
-    {
-        shade = floor(abs(shade) / 140.0f);
-        return float4(110.0f + shade,
-            110.0f + floor(shade * 0.93f),
-            110.0f + floor(shade * 0.84f), 255.0f);
-    }
-    shade = trunc(shade / 364.0f) + 208.0f;
-    return float4(shade, shade, shade, 255.0f);
-}
 VSOutput VSMain(VSInput input)
 {
+    float4x4 skin = SkinTransform(input.joints, input.weights);
+    float3 skinnedPosition = SkinPosition(skin, input.position);
+    float3 skinnedNormal;
+    float4 skinnedTangent;
+    SkinDirections(skin, input.normal, input.tangent, input.joints, input.weights, skinnedNormal, skinnedTangent);
     VSOutput output;
-	uint boneIndex = (uint)(input.boneIndex + 0.5f);
-	float4 world = mul(float4(input.position, 1.0f), bones[boneIndex]);
-    // Build the inverse-transpose direction from cofactors. This also handles
-    // nonuniform scale and the mirrored Y/Z coordinate conversion. Source xyz
-    // is already (endpoint - position)/256: never subtract position again.
-    float3 bx = bones[boneIndex][0].xyz;
-    float3 by = bones[boneIndex][1].xyz;
-    float3 bz = bones[boneIndex][2].xyz;
-    float determinant = dot(bx, cross(by, bz));
-    float3 normal = input.normal.x * cross(by, bz) +
-        input.normal.y * cross(bz, bx) + input.normal.z * cross(bx, by);
-    normal *= determinant < 0.0f ? -1.0f : 1.0f;
-    output.shadingNormal = input.normal.w > 0.5f && abs(determinant) > 1e-12f
-        ? normal * rsqrt(max(dot(normal, normal), 1e-20f)) : float3(0, 0, 0);
-    output.position = mul(float4(world.xyz, 1.0f), worldViewProjection);
-	float4 legacyLight = EvaluateObjectLight(input.normal, boneIndex) + colorAdjustment;
+    output.position = mul(float4(skinnedPosition, 1.0f), worldViewProjection);
+    float4 legacyLight = SkinVertexLight(skin, input.lightingVector, input.lightingMode, float4(input.light)) + colorAdjustment;
     output.legacyLight = legacyLight;
+    output.shadingNormal = skinnedNormal;
     float4 vertexPointLight = 0.0f;
     if(pointLightParameters.y <= 0.5f)
     {
-        vertexPointLight = EvaluatePointLights(world.xyz);
+        vertexPointLight = EvaluatePointLights(skinnedPosition);
         legacyLight += vertexPointLight;
     }
     output.diffuse = saturate(legacyLight / 255.0f);
@@ -92,11 +55,18 @@ VSOutput VSMain(VSInput input)
     output.fogAmount = fogParameters.x > 0.5f
         ? saturate((output.position.w - fogParameters.y) * fogParameters.z)
         : 0.0f;
-    output.shadowReceiverPosition = world.xyz - shadowReceiverOrigin;
-    output.lightPosition0 = mul(world, lightViewProjection[0]);
-    output.lightPosition1 = mul(world, lightViewProjection[1]);
-    output.lightPosition2 = mul(world, lightViewProjection[2]);
+    float4 worldPosition = float4(skinnedPosition, 1.0f);
+    output.shadowReceiverPosition = worldPosition.xyz - shadowReceiverOrigin;
+    output.lightPosition0 = mul(worldPosition, lightViewProjection[0]);
+    output.lightPosition1 = mul(worldPosition, lightViewProjection[1]);
+    output.lightPosition2 = mul(worldPosition, lightViewProjection[2]);
     if(environmentAmbient.w > 0.5f) output.diffuse = vertexPointLight;
+    // Native materials reuse the legacy overflow/clip interpolators for TBN.
+    if(materialParameters.x > 0.5f)
+    {
+        output.specular = skinnedTangent.xyz;
+        output.colorClipLevel = skinnedTangent.w;
+    }
     output.position = ApplyActorOutlineOffset(output.position);
     return output;
 }

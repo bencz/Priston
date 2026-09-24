@@ -2,13 +2,14 @@
 
 #include "render/scene/SkinnedBounds.h"
 #include "render/shared/BatchTextures.h"
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace Priston::Render
 {
-// Animation, topology selection, CPU fallback and pose caching have one owner.
+// Selected geometry, pose uploads, CPU fallback and texture leases have one owner.
 // Backend supplies concrete GPU resources; dispatch is resolved at compile time.
 template <class Backend> class ActorResources
 {
@@ -63,18 +64,15 @@ template <class Backend> class ActorResources
     {
         return paletteData_.empty() ? nullptr : paletteData_.data();
     }
-    const ActorBoneLighting *BoneLightingData() const
+    const ActorNormalMatrix *NormalMatricesData() const
     {
-        return boneLighting_.empty() ? nullptr : boneLighting_.data();
+        return normalMatrices_.empty() ? nullptr : normalMatrices_.data();
     }
     int BoneCount() const
     {
-        return static_cast<int>(bones_.size());
+        return static_cast<int>(nodes_.size());
     }
-    void SetRenderScale(float scale)
-    {
-        renderScale_ = scale;
-    }
+    const ActorSkinningParameters &SkinningParameters() const { return skinningParameters_; }
 
     void Shutdown()
     {
@@ -85,28 +83,42 @@ template <class Backend> class ActorResources
         }
 
         mesh_.Shutdown();
-        frameMesh_.Clear();
         textures_.Clear();
         skinnedGeometry_.reset();
         skinnedBatches_.clear();
         skinnedBounds_.Clear();
-        bones_.clear();
+        nodes_.clear();
         paletteData_.clear();
-        boneLighting_.clear();
+        normalMatrices_.clear();
         skinned_ = false;
-        skinnedPattern_ = 0;
-        cpuPattern_ = nullptr;
-        topologySelection_ = {};
-        topologySelectionValid_ = false;
-        paletteOverflow_ = false;
-        MarkDirty();
+        skinEligible_ = false;
+        topologyRevision_ = poseRevision_ = 0;
+        skinningParameters_ = {};
+    }
+
+    // Full topology/material submission; immutable frame snapshots keep prior buffers alive.
+    bool UpdateDynamic(Device *device, Context *context, const ActorFrameMesh &mesh, DWORD renderTime,
+                       TextureCache *textureCache)
+    {
+        if (!device || !context || !mesh_.UpdateDynamic(device, context, mesh))
+            return false;
+        skinned_ = false;
+        topologyRevision_ = 0;
+        poseRevision_ = ++nextPoseRevision_;
+        if (textureOwner_) textureOwner_->ReleaseOwner(this);
+        textureOwner_ = nullptr;
+        return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, true);
     }
 
     bool UpdateDeformed(Device *device, Context *context, const ActorFrameMesh &mesh, DWORD renderTime,
-                        TextureCache *textureCache)
+                        TextureCache *textureCache, bool deformationChanged = true)
     {
-        const bool initializeTextures = mesh_.Empty();
+        if (!device || !context) return false;
+        if (mesh.AssetTopologyRevision() != topologyRevision_) topologyRevision_ = 0;
         skinned_ = false;
+        if (!deformationChanged && !mesh_.Empty())
+            return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, false);
+        const bool initializeTextures = mesh_.Empty();
         if (!mesh_.UpdateDeformed(device, context, mesh))
         {
             return false;
@@ -115,195 +127,62 @@ template <class Backend> class ActorResources
         return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, initializeTextures);
     }
 
-    bool Update(Device *device, Context *context, smPAT3D &pattern, const PatternObjectSelection &selection,
-                const POINT3D &position, const POINT3D &angle, const POINT3D &lightDirection,
-                SMotionStEndInfo *frameInfo, smPAT3D *talkPattern, DWORD renderTime, TextureCache *textureCache)
+    bool UpdateAsset(Device *device, Context *context, ActorFrameMesh &source, const smLib3d::Pose &pose,
+                     const POINT3D &lightDirection, double presentationScale, DWORD renderTime,
+                     TextureCache *textureCache, bool deformationChanged = true)
     {
-        if (!device || !context)
-            return false;
-
-        DWORD frameInfoStart = FrameInfoStart(frameInfo);
-        DWORD frameInfoEnd = FrameInfoEnd(frameInfo);
-
-        const bool topologyChanged =
-            !topologySelectionValid_ || topologySelection_ != selection ||
-            (cpuPattern_ != &pattern && (!skinned_ || skinnedPattern_ != &pattern || !SkinnedVertexBuffer()));
+        if (!device || !context || source.Empty()) return false;
+        if (!source.AssetSource() || source.AssetSource().get() != &pose.Source())
+            throw smLib3d::Error("Renderer pose belongs to a different model");
+        if (!std::isfinite(presentationScale) || presentationScale <= 0)
+            throw smLib3d::Error("Model presentation scale must be positive and finite");
+        const bool topologyChanged = !topologyRevision_ || topologyRevision_ != source.AssetTopologyRevision();
         if (topologyChanged)
         {
-            if (!BuildSkinnedStatic(device, pattern, selection))
+            std::vector<SkinnedVertex> vertices;
+            std::vector<SkinningNode> nodes;
+            const bool eligible = source.BuildSkinningSource(vertices, nodes);
+            std::shared_ptr<Geometry> geometry;
+            if (eligible)
             {
-                skinned_ = false;
-                if (!paletteOverflow_)
-                {
-                    return false;
-                }
-                cpuPattern_ = &pattern;
+                geometry = Backend::UploadSkinned(device, vertices, source.Indices());
+                if (!geometry) return false;
             }
-            else
-            {
-                skinned_ = true;
-                skinnedPattern_ = &pattern;
-                cpuPattern_ = nullptr;
-            }
-            topologySelection_ = selection;
-            topologySelectionValid_ = true;
-            MarkDirty();
+            // Captured frames retain their own geometry and texture leases.
+            mesh_.Shutdown();
+            if (textureOwner_) textureOwner_->ReleaseOwner(this);
+            textureOwner_ = nullptr;
+            textures_.Clear();
+            skinnedGeometry_ = std::move(geometry);
+            nodes_ = std::move(nodes);
+            skinnedBounds_.Clear();
+            skinnedBatches_ = eligible ? source.Batches() : std::vector<MeshBatch>{};
+            if (eligible) skinnedBounds_.Build(vertices, source.Indices(), skinnedBatches_);
+            skinEligible_ = eligible;
+            topologyRevision_ = source.AssetTopologyRevision();
         }
-        if (cpuPattern_ == &pattern)
+        skinned_ = skinEligible_;
+        if (!skinned_)
         {
-            const bool initialize = lastPattern_ != &pattern || mesh_.Empty();
-            const bool changed = initialize || pattern.Frame < 0 || lastFrame_ != pattern.Frame ||
-                                 !SamePoint(lastPosition_, position) || !SamePoint(lastAngle_, angle) ||
-                                 lastFrameInfoStart_ != frameInfoStart || lastFrameInfoEnd_ != frameInfoEnd ||
-                                 !SamePoint(lastLightDirection_, lightDirection) || lastRenderScale_ != renderScale_ ||
-                                 talkPattern != nullptr;
-            if (changed)
-            {
-                if (!frameMesh_.BuildFromPattern(pattern, selection, position, angle, lightDirection, frameInfo,
-                                                 talkPattern))
-                {
-                    return false;
-                }
-                WorldVertex *vertices = frameMesh_.DeformedVertices();
-                for (std::size_t index = 0; index < frameMesh_.Vertices().size(); ++index)
-                {
-                    WorldVertex &vertex = vertices[index];
-                    vertex.x = FixedToWorldF(position.x) + (vertex.x - FixedToWorldF(position.x)) * renderScale_;
-                    vertex.y = FixedToWorldF(position.y) + (vertex.y - FixedToWorldF(position.y)) * renderScale_;
-                    vertex.z = FixedToWorldF(position.z) + (vertex.z - FixedToWorldF(position.z)) * renderScale_;
-                }
-                if (!mesh_.UpdateDynamic(device, context, frameMesh_))
-                {
-                    return false;
-                }
-                poseRevision_ = ++nextPoseRevision_;
-                lastPattern_ = &pattern;
-                lastFrame_ = pattern.Frame;
-                lastPosition_ = position;
-                lastAngle_ = angle;
-                lastLightDirection_ = lightDirection;
-                lastFrameInfoStart_ = frameInfoStart;
-                lastFrameInfoEnd_ = frameInfoEnd;
-                lastRenderScale_ = renderScale_;
-            }
-            return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, initialize);
+            if (topologyChanged || deformationChanged || mesh_.Empty())
+                source.UpdateAssetPose(pose, &lightDirection, presentationScale);
+            return UpdateDeformed(device, context, source, renderTime, textureCache,
+                topologyChanged || deformationChanged);
         }
-        if (lastPattern_ != &pattern)
+        if (topologyChanged || deformationChanged)
         {
-            GatherPalette(pattern, position, angle, lightDirection, frameInfo, talkPattern);
-            lastPattern_ = &pattern;
-            lastFrame_ = pattern.Frame;
-            lastPosition_ = position;
-            lastAngle_ = angle;
-            lastLightDirection_ = lightDirection;
-            lastFrameInfoStart_ = frameInfoStart;
-            lastFrameInfoEnd_ = frameInfoEnd;
-            lastRenderScale_ = renderScale_;
-            return UpdateTextures(device, context, skinnedBatches_, renderTime, textureCache, true);
+            BuildSkinningPalette(pose, nodes_, paletteData_, normalMatrices_,
+                lightDirection, presentationScale, skinningParameters_);
+            skinnedBounds_.Update(paletteData_, skinnedBatches_, skinningParameters_.origin);
+            poseRevision_ = ++nextPoseRevision_;
         }
-
-        // Frame -1 uses caller-supplied matrices, which can change at the same position.
-        bool poseChanged = pattern.Frame < 0 || lastFrame_ != pattern.Frame || !SamePoint(lastPosition_, position) ||
-                           !SamePoint(lastAngle_, angle) || !SamePoint(lastLightDirection_, lightDirection) ||
-                           lastFrameInfoStart_ != frameInfoStart || lastFrameInfoEnd_ != frameInfoEnd ||
-                           lastRenderScale_ != renderScale_ || talkPattern != nullptr;
-
-        if (poseChanged)
-        {
-            GatherPalette(pattern, position, angle, lightDirection, frameInfo, talkPattern);
-            lastFrame_ = pattern.Frame;
-            lastPosition_ = position;
-            lastAngle_ = angle;
-            lastLightDirection_ = lightDirection;
-            lastFrameInfoStart_ = frameInfoStart;
-            lastFrameInfoEnd_ = frameInfoEnd;
-            lastRenderScale_ = renderScale_;
-        }
-
-        return UpdateTextures(device, context, skinnedBatches_, renderTime, textureCache, false);
+        return UpdateTextures(device, context, skinnedBatches_, renderTime, textureCache, topologyChanged);
     }
 
-    bool UpdateFixedPattern(Device *device, Context *context, smPAT3D &pattern, const POINT3D &lightDirection,
-                            DWORD renderTime, TextureCache *textureCache)
+    bool UpdateTextures(Device *device, Context *context, TextureCache *cache, DWORD renderTime)
     {
-        if (!device || !context)
-            return false;
-
-        skinned_ = false;
-        if (lastPattern_ == &pattern && lastFrame_ == pattern.Frame && SamePoint(lastLightDirection_, lightDirection) &&
-            lastRenderScale_ == renderScale_ && !mesh_.Empty())
-        {
-            return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, false);
-        }
-
-        if (!frameMesh_.BuildFromFixedPattern(pattern, lightDirection))
-            return false;
-        WorldVertex *fixedVertices = frameMesh_.DeformedVertices();
-        for (std::size_t index = 0; index < frameMesh_.Vertices().size(); ++index)
-        {
-            WorldVertex &vertex = fixedVertices[index];
-            vertex.x *= renderScale_;
-            vertex.y *= renderScale_;
-            vertex.z *= renderScale_;
-        }
-
-        if (!mesh_.UpdateDynamic(device, context, frameMesh_))
-            return false;
-
-        poseRevision_ = ++nextPoseRevision_;
-        lastPattern_ = &pattern;
-        lastFrame_ = pattern.Frame;
-        lastPosition_ = {0, 0, 0};
-        lastAngle_ = {0, 0, 0};
-        lastLightDirection_ = lightDirection;
-        lastRenderScale_ = renderScale_;
-        lastFrameInfoStart_ = 0;
-        lastFrameInfoEnd_ = 0;
-        return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, true);
-    }
-
-    bool UpdateStageObject(Device *device, Context *context, smSTAGE_OBJ3D &stageObject, const POINT3D &lightDirection,
-                           DWORD renderTime, TextureCache *textureCache)
-    {
-        if (!device || !context || !stageObject.Pattern)
-            return false;
-
-        smPAT3D &pattern = *stageObject.Pattern;
-        skinned_ = false;
-        if (lastPattern_ == &pattern && lastFrame_ == pattern.Frame && SamePoint(lastPosition_, stageObject.Posi) &&
-            SamePoint(lastAngle_, stageObject.Angle) && SamePoint(lastLightDirection_, lightDirection) &&
-            lastRenderScale_ == renderScale_ && !mesh_.Empty())
-        {
-            return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, false);
-        }
-
-        if (!frameMesh_.BuildFromStageObject(stageObject, lightDirection))
-            return false;
-        const float anchorX = FixedToWorldF(stageObject.Posi.x);
-        const float anchorY = FixedToWorldF(stageObject.Posi.y);
-        const float anchorZ = FixedToWorldF(stageObject.Posi.z);
-        WorldVertex *stageVertices = frameMesh_.DeformedVertices();
-        for (std::size_t index = 0; index < frameMesh_.Vertices().size(); ++index)
-        {
-            WorldVertex &vertex = stageVertices[index];
-            vertex.x = anchorX + (vertex.x - anchorX) * renderScale_;
-            vertex.y = anchorY + (vertex.y - anchorY) * renderScale_;
-            vertex.z = anchorZ + (vertex.z - anchorZ) * renderScale_;
-        }
-
-        if (!mesh_.UpdateDynamic(device, context, frameMesh_))
-            return false;
-
-        poseRevision_ = ++nextPoseRevision_;
-        lastPattern_ = &pattern;
-        lastFrame_ = pattern.Frame;
-        lastPosition_ = stageObject.Posi;
-        lastAngle_ = stageObject.Angle;
-        lastLightDirection_ = lightDirection;
-        lastRenderScale_ = renderScale_;
-        lastFrameInfoStart_ = 0;
-        lastFrameInfoEnd_ = 0;
-        return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, true);
+        if (!device || !context || !HasMesh()) return false;
+        return UpdateTextures(device, context, skinned_ ? skinnedBatches_ : mesh_.Batches(), renderTime, cache, false);
     }
 
   protected:
@@ -313,125 +192,31 @@ template <class Backend> class ActorResources
     }
 
   private:
-    void GatherPalette(smPAT3D &pattern, const POINT3D &position, const POINT3D &angle, const POINT3D &lightDirection,
-                       SMotionStEndInfo *frameInfo, smPAT3D *talkPattern)
-    {
-        // Run the same animation evaluation the CPU path (ActorFrameMesh::
-        // BuildFromPattern) performed, so every bone's mWorld is current.
-        POINT3D modelPosition = position;
-        POINT3D modelAngle = angle;
-        pattern.SetPosi(&modelPosition, &modelAngle);
-        if (pattern.TmParent)
-            pattern.TmParent->TmLastFrame = -1;
-        else
-            pattern.TmLastFrame = -1;
-        if (talkPattern)
-            pattern.SetFrame(pattern.Frame, talkPattern, frameInfo);
-        else if (frameInfo)
-            pattern.SetFrame(pattern.Frame, frameInfo);
-        else
-            pattern.SetFrame(pattern.Frame);
-
-        if (paletteData_.size() != bones_.size() * 16)
-            paletteData_.assign(bones_.size() * 16, 0.0f);
-        if (boneLighting_.size() != bones_.size())
-            boneLighting_.assign(bones_.size(), ActorBoneLighting{});
-
-        for (size_t b = 0; b < bones_.size(); ++b)
-        {
-            BuildBonePaletteMatrix(bones_[b]->mWorld, position, &paletteData_[b * 16], renderScale_);
-            BuildActorBoneLighting(bones_[b]->mWorld, bones_[b]->mLocal, lightDirection, &boneLighting_[b]);
-        }
-        skinnedBounds_.Update(paletteData_, skinnedBatches_);
-        poseRevision_ = ++nextPoseRevision_;
-    }
-
-    void MarkDirty()
-    {
-        lastPattern_ = 0;
-        lastFrame_ = -1;
-        lastPosition_ = {0, 0, 0};
-        lastAngle_ = {0, 0, 0};
-        lastLightDirection_ = {0, 0, 0};
-        lastFrameInfoStart_ = 0;
-        lastFrameInfoEnd_ = 0;
-    }
-
-    bool BuildSkinnedStatic(Device *device, smPAT3D &pattern, const PatternObjectSelection &selection)
-    {
-        paletteOverflow_ = false;
-        skinnedGeometry_.reset();
-        skinnedBatches_.clear();
-        skinnedBounds_.Clear();
-        bones_.clear();
-        paletteData_.clear();
-        boneLighting_.clear();
-        std::vector<SkinnedVertex> vertices;
-        std::vector<unsigned int> indices;
-        if (!BuildSkinnedMeshSource(pattern, selection, &vertices, &indices, &skinnedBatches_, &bones_,
-                                    &paletteOverflow_))
-            return false;
-        skinnedBounds_.Build(vertices, indices, skinnedBatches_);
-        skinnedGeometry_ = Backend::UploadSkinned(device, vertices, indices);
-        if (!skinnedGeometry_)
-            return false;
-        paletteData_.assign(bones_.size() * 16, 0.0f);
-        boneLighting_.assign(bones_.size(), ActorBoneLighting{});
-        return true;
-    }
-
     bool UpdateTextures(Device *device, Context *context, const std::vector<MeshBatch> &batches, DWORD renderTime,
                         TextureCache *cache, bool initializeAll)
     {
         textureOwner_ = cache;
-        textures_.Update(batches, renderTime, initializeAll, cache != nullptr, [&](const smTEXTUREHANDLE *texture) {
+        textures_.Update(batches, renderTime, initializeAll, cache != nullptr, [&](const Priston::Render::TextureReference *texture) {
             return Backend::LoadTexture(device, context, cache, texture, this);
+        }, 0, [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture) {
+            return cache->LoadAsset(device, context, texture, *batch.assetDirectory,
+                ResolveAssetTextureUsage(batch, stage), this);
         });
         return true;
-    }
-    static bool SamePoint(const POINT3D &a, const POINT3D &b)
-    {
-        return a.x == b.x && a.y == b.y && a.z == b.z;
-    }
-    static DWORD FrameInfoStart(const SMotionStEndInfo *info)
-    {
-        return info ? info->StartFrame : 0;
-    }
-    static DWORD FrameInfoEnd(const SMotionStEndInfo *info)
-    {
-        return info ? info->EndFrame : 0;
-    }
-    static float FixedToWorldF(int value)
-    {
-        return static_cast<float>(value) / fONE;
     }
 
     std::shared_ptr<Geometry> skinnedGeometry_;
     inline static std::uint64_t nextPoseRevision_ = 0;
-    std::uint64_t poseRevision_ = 0;
+    std::uint64_t poseRevision_ = 0, topologyRevision_ = 0;
     TextureCache *textureOwner_ = nullptr;
     MeshType mesh_;
-    ActorFrameMesh frameMesh_;
     BatchTextureResources<typename Backend::TextureHandle> textures_;
-    smPAT3D *lastPattern_ = nullptr;
-    int lastFrame_ = -1;
-    POINT3D lastPosition_{};
-    POINT3D lastAngle_{};
-    POINT3D lastLightDirection_{};
-    DWORD lastFrameInfoStart_ = 0;
-    DWORD lastFrameInfoEnd_ = 0;
-    bool skinned_ = false;
+    bool skinned_ = false, skinEligible_ = false;
     std::vector<MeshBatch> skinnedBatches_;
     SkinnedBounds skinnedBounds_;
-    std::vector<smOBJ3D *> bones_;
+    std::vector<SkinningNode> nodes_;
     std::vector<float> paletteData_;
-    std::vector<ActorBoneLighting> boneLighting_;
-    float renderScale_ = 1.0f;
-    smPAT3D *skinnedPattern_ = nullptr;
-    smPAT3D *cpuPattern_ = nullptr;
-    PatternObjectSelection topologySelection_{};
-    bool topologySelectionValid_ = false;
-    bool paletteOverflow_ = false;
-    float lastRenderScale_ = 1.0f;
+    std::vector<ActorNormalMatrix> normalMatrices_;
+    ActorSkinningParameters skinningParameters_;
 };
 } // namespace Priston::Render

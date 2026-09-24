@@ -5,6 +5,8 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 #include "app/sinLinkHeader.h"
+#include "render/scene/RenderMesh.h"
+#include "render/scene/RenderMath.h"
 
 /*----------------------------------------------------------------------------*
 *						    이펙트 전역변수 
@@ -318,7 +320,7 @@ int sinActiveEffect()
 				sinEffect[i].TypeFade = SIN_EFFECT_TYPE_FADEOUT;
 			 
 			if(sinEffect[i].LifeTime >= sinEffect[i].LifeTime_MAX){
-				memset(&sinEffect[i],0,sizeof(sinEFFECT)); //이펙트를 초기화한다 
+				sinEffect[i] = {}; //이펙트를 초기화한다
 				continue;
 			}
 
@@ -409,14 +411,14 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 	
 	for(i = 0 ; i < SIN_MAX_EFFECT ; i++){ 
 		if(sinEffect[i].State == SIN_EFFECT_ALIVE){
-			smRender.SetCameraPosi(x,y,z,ax,ay,az);
+			Priston::Render::projectedGeometry.SetCameraPosi(x,y,z,ax,ay,az);
 			for(j=0; j < SIN_MAX_EFFECT ; j++){
 				if(!sinEffect_ZDepth[j].Index){	
 					if(sinEffect[i].MeshFlag)
-						sinEffect_ZDepth[j].ZDepth = smRender.GetDepthZ(sinEffect[i].ObjectPosi.x , sinEffect[i].ObjectPosi.y , sinEffect[i].ObjectPosi.z);
+						sinEffect_ZDepth[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(sinEffect[i].ObjectPosi.x , sinEffect[i].ObjectPosi.y , sinEffect[i].ObjectPosi.z);
 
 					else
-						sinEffect_ZDepth[j].ZDepth = smRender.GetDepthZ(sinEffect[i].sinFace.x , sinEffect[i].sinFace.y , sinEffect[i].sinFace.z);
+						sinEffect_ZDepth[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(sinEffect[i].sinFace.x , sinEffect[i].sinFace.y , sinEffect[i].sinFace.z);
 					sinEffect_ZDepth[j].Index = i+1;
 					Count++;
 					break;
@@ -439,25 +441,12 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 
 				angle.y = (-angle.y+ANGLE_180)&ANGCLIP; 
 
-				sinEffect[i].sinPatMesh->SetPosi(&sinEffect[sinEffect_ZDepth[i].Index-1].ObjectPosi,&angle);
-//				sinEffect[i].sinPatMesh->SetPosi(&sinEffect[i].ObjectPosi,&sinEffect[i].MoveAngle);
-
-				//세로축으로 사이즈를 올려준다 
-				sinEffect[i].sinPatMesh->TmLastFrame =-1;
-				sinEffect[i].sinPatMesh->SetFrame(0);
-
-				smMATRIX	Mat;
- 				smIdentityMatrix( Mat );
- 				//Mat._11 *=4; 
-				Mat._22 *=4;
-				//Mat._33 *=4;
-				smMatrixMult( sinEffect[i].sinPatMesh->obj3d[0]->mWorld , Mat , sinEffect[i].sinPatMesh->obj3d[0]->mWorld );
-
-				sinEffect[i].sinPatMesh->Frame = -1;
-//				smIdentityMatrix(	sinEffect[i].sinPatMesh->obj3d[0]->mWorld  );
-//				sinEffect[i].sinPatMesh->obj3d[0]->mWorld._11 = fONE*4;
-
-				sinEffect[i].sinPatMesh->RenderD3D(&tPosi,&tAngle);
+                const auto &position = sinEffect[sinEffect_ZDepth[i].Index-1].ObjectPosi;
+                auto transform = Priston::Render::BuildModelTransform(position, angle);
+                // Source Y is native Z. Preserve the existing fourfold local-axis stretch.
+                for (unsigned row = 0; row < 3; ++row) transform(row, 2) *= 4;
+                if (sinEffect[i].Mesh)
+                    renderDevice.DrawMesh(*sinEffect[i].Mesh, transform, position, tPosi, tAngle);
 				renderDevice.EndScene();
 			}
 			else
@@ -467,29 +456,7 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 		}
 
 	}
-/*
-	for(i = 0 ; i < SIN_MAX_EFFECT ; i++){
-		if(sinEffect[i].State == SIN_EFFECT_ALIVE){
-			if(sinEffect[i].MeshFlag){
-				renderDevice.BeginScene();
 
-				POINT3D angle;
-				memcpy( &angle , &sinEffect[i].MoveAngle , sizeof( POINT3D ) );
-
-
-				angle.y = (-angle.y+ANGLE_180)&ANGCLIP; 
-
-				sinEffect[i].sinPatMesh->SetPosi(&sinEffect[i].ObjectPosi,&angle);
-//				sinEffect[i].sinPatMesh->SetPosi(&sinEffect[i].ObjectPosi,&sinEffect[i].MoveAngle);
-				sinEffect[i].sinPatMesh->RenderD3D(&tPosi,&tAngle);
-				renderDevice.EndScene();
-
-			}
-
-		}
-
-	}
-*/
 	return TRUE;
 }
 
@@ -521,10 +488,9 @@ int sinEffectProcess()
 					}
 					if(sinEffect_Process[i].Time > 150){
 						for(j = 0 ; j < 40 ; j++){    
-							memset(&sinEffect[sinEffect_Process[i].Index[j]-1],0,sizeof(sinEFFECT));
+							sinEffect[sinEffect_Process[i].Index[j]-1] = {};
 
 							//sinEffect[sinEffect_Process[i].Index[j]-1].
-							//sinEffect[i].sinObj.
 							//sinEffect[sinEffect_Process[i].Index[j]-1].
 
 						}
@@ -568,43 +534,39 @@ int sinSetEffectProcess(int Kind , int x, int y , int z) //셋팅
 /*----------------------------------------------------------------------------*
 *						     이펙트 Object생성
 *-----------------------------------------------------------------------------*/	
+std::shared_ptr<const Priston::Render::ActorFrameMesh> sinCreateEffectQuad(int widthFixed, int heightFixed, int material)
+{
+    using namespace Priston::Render;
+    smMaterial[material].SelfIllum = 1;
+    smMaterial[material].TwoSide = TRUE;
+    const float width = static_cast<float>(widthFixed) / fONE;
+    const float height = static_cast<float>(heightFixed) / fONE;
+    std::vector<WorldVertex> vertices(4);
+    for (unsigned corner = 0; corner < 4; ++corner)
+    {
+        auto &vertex = vertices[corner];
+        vertex.x = (corner & 1) ? width : -width;
+        vertex.z = (corner & 2) ? height : -height;
+        vertex.ny = -1;
+        vertex.light[0] = vertex.light[1] = vertex.light[2] = 208;
+        vertex.light[3] = 255;
+        vertex.uv[0][0] = (corner & 1) ? 1.0f : 0.0f;
+        vertex.uv[0][1] = (corner & 2) ? 1.0f : 0.0f;
+    }
+    std::vector<unsigned> indices{0, 1, 2, 2, 1, 3};
+    std::vector<MeshBatch> batches(1);
+    FillMeshBatchMaterial(&batches[0], smMaterialGroup, material);
+    batches[0].indexCount = 6;
+    auto mesh = std::make_shared<ActorFrameMesh>();
+    mesh->SetData(vertices, indices, batches);
+    return mesh;
+}
+
 int sinCreateEffectObject(sinEFFECT *pEffect)
 {
-	smTPOINT tPoint[4];
-
-	smMaterial[pEffect->ObjectMat].SelfIllum = 1;
-	
-	tPoint[0].u = 0;
-	tPoint[0].v = 0;  
-	tPoint[1].u = 256;
-	tPoint[1].v = 0;
-	tPoint[2].u = 0;
-	tPoint[2].v = 256;
-	tPoint[3].u = 256; 
-	tPoint[3].v = 256;
-
-	pEffect->sinObj = new smOBJ3D( 4, 2 ); 
-
-	pEffect->sinObj->AddVertex( -pEffect->ObjectSize.x , -pEffect->ObjectSize.z ,0);
-	pEffect->sinObj->AddVertex(  pEffect->ObjectSize.x , -pEffect->ObjectSize.z ,0);
-	pEffect->sinObj->AddVertex( -pEffect->ObjectSize.x ,  pEffect->ObjectSize.z ,0);
-	pEffect->sinObj->AddVertex(  pEffect->ObjectSize.x ,  pEffect->ObjectSize.z ,0);
-
-	pEffect->sinObj->AddFace( 0, 1, 2 , &tPoint[0], &tPoint[1], &tPoint[2] );
-	pEffect->sinObj->AddFace( 2, 1, 3 , &tPoint[2], &tPoint[1], &tPoint[3] );
-	pEffect->sinObj->ZeroNormals();
-
-	pEffect->sinObj->SetFaceMaterial( 0 , pEffect->ObjectMat );
-	pEffect->sinObj->SetFaceMaterial( 1 , pEffect->ObjectMat );
-
-
-	smMaterial[pEffect->ObjectMat].TwoSide = TRUE;
-
-	pEffect->sinPatMesh = new smPAT3D;
-	pEffect->sinPatMesh->AddObject(pEffect->sinObj);
-	pEffect->MeshFlag = 1; //그릴때 확인하기위해서 플랙을 준다 
-
-	return TRUE;
+    pEffect->Mesh = sinCreateEffectQuad(pEffect->ObjectSize.x, pEffect->ObjectSize.z, pEffect->ObjectMat);
+    pEffect->MeshFlag = 1;
+    return TRUE;
 }
 
 /*----------------------------------------------------------------------------*

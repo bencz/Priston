@@ -1,10 +1,12 @@
 #include "render/shared/TexturePixels.h"
 #include "core/diagnostics/Log.h"
+#include "platform/FileSystem.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstring>
 #include <cstdint>
+#include <smLib3d/Library.h>
 
 namespace Priston::Render
 {
@@ -172,7 +174,7 @@ void DownsampleRgba(const std::vector<unsigned char> &source, int sourceWidth, i
     }
 }
 
-std::string LegacyTextureKey(const smTEXTUREHANDLE *texture)
+std::string LegacyTextureKey(const Priston::Render::TextureReference *texture)
 {
     std::string key = texture && texture->Name[0] ? texture->Name : "";
     if (texture && (unsigned char)texture->NameA[0] > 1)
@@ -181,6 +183,108 @@ std::string LegacyTextureKey(const smTEXTUREHANDLE *texture)
         key += texture->NameA;
     }
     return key;
+}
+
+std::string AssetTextureKey(const smLib3d::Texture &texture,
+    const std::filesystem::path &directory, AssetTextureUsage usage)
+{
+    std::string key = usage == AssetTextureUsage::PristonColor ? "asset-priston:" :
+        usage == AssetTextureUsage::Normal ? "asset-normal:" :
+        usage == AssetTextureUsage::Source && texture.colorSpace == smLib3d::ColorSpace::Srgb ?
+        "asset-srgb:" : "asset-linear:";
+    const auto externalKey = [&](const std::string &reference) {
+        const auto resolved = smLib3d::ResolveTexturePath(reference, directory, std::filesystem::current_path());
+        if (!resolved.empty()) return std::filesystem::absolute(resolved).lexically_normal().u8string();
+        // Preserve an identity for missing source references, including legacy
+        // bytes that are not UTF-8. Decode failure uses the normal cache fallback.
+        const auto base = std::filesystem::absolute(directory.empty() ? "." : directory).lexically_normal().u8string();
+        return "missing:" + std::to_string(base.size()) + ":" + base + ":" + reference;
+    };
+    if (!texture.encodedImage.empty())
+    {
+        std::uint64_t digest = 14695981039346656037ull;
+        for (const auto byte : texture.encodedImage)
+            digest = (digest ^ byte) * 1099511628211ull;
+        key += "embedded:" + std::to_string(texture.encodedImage.size()) + ":" + std::to_string(digest);
+    }
+    else
+    {
+        const auto path = externalKey(texture.path);
+        key += std::to_string(path.size()) + ":" + path;
+    }
+    if (!texture.opacityPath.empty())
+    {
+        const auto path = externalKey(texture.opacityPath);
+        key += ":" + std::to_string(path.size()) + ":" + path;
+    }
+    if (usage == AssetTextureUsage::PristonColor)
+    {
+        // Native assets derive their mip chain from the published full-resolution
+        // image. Source names remain material identity metadata, not load paths.
+        key += ":generated";
+    }
+    return key;
+}
+
+bool DecodeAssetTexture(const smLib3d::Texture &texture,
+    const std::filesystem::path &directory, AssetTextureUsage usage, std::vector<DecodedImage> &levels)
+{
+    try
+    {
+        smLib3d::Image image;
+        if (!texture.encodedImage.empty()) image = smLib3d::DecodeImage(texture.encodedImage);
+        else if (!DecodeImageFile(smLib3d::ResolveTexturePath(texture.path, directory, std::filesystem::current_path()), &image))
+            throw smLib3d::Error("Cannot decode asset texture: " + texture.path);
+        if (usage == AssetTextureUsage::PristonColor)
+        {
+            DecodedImage color{static_cast<int>(image.width), static_cast<int>(image.height),
+                image.hasAlpha, std::move(image.rgba)};
+            const auto load = [&](const char *path, DecodedImage *out) {
+                smLib3d::Image decoded;
+                if (!DecodeImageFile(smLib3d::ResolveTexturePath(path, directory,
+                    std::filesystem::current_path()), &decoded)) return false;
+                *out = {static_cast<int>(decoded.width), static_cast<int>(decoded.height),
+                    decoded.hasAlpha, std::move(decoded.rgba)};
+                return true;
+            };
+            const auto policy = PrepareWorldTexture(color, texture.opacityPath.c_str(), false, load);
+            if (policy.rejectedOpacity)
+                Log::getInstance()->output(LOG_ERROR, "Asset opacity rejected; using color image: %s", texture.opacityPath.c_str());
+            std::vector<DecodedImage> decoded;
+            ForEachTextureMip(color, texture.path.c_str(), false, false, load,
+                [&](int, const DecodedImage &level) { decoded.push_back(level); });
+            levels = std::move(decoded);
+            return policy.valid;
+        }
+        if (!texture.opacityPath.empty())
+        {
+            smLib3d::Image opacity;
+            if (!DecodeImageFile(smLib3d::ResolveTexturePath(texture.opacityPath, directory, std::filesystem::current_path()), &opacity))
+                throw smLib3d::Error("Cannot decode asset opacity: " + texture.opacityPath);
+            smLib3d::MergeOpacity(image, opacity);
+        }
+        auto mips = smLib3d::GenerateMipmaps(image,
+            usage == AssetTextureUsage::Source ? texture.colorSpace : smLib3d::ColorSpace::Linear,
+            usage == AssetTextureUsage::Normal);
+        std::vector<DecodedImage> decoded;
+        decoded.reserve(mips.size());
+        for (auto &mip : mips)
+        {
+            DecodedImage level;
+            level.width = static_cast<int>(mip.width);
+            level.height = static_cast<int>(mip.height);
+            level.hasAlpha = mip.hasAlpha;
+            level.rgba = std::move(mip.rgba);
+            decoded.push_back(std::move(level));
+        }
+        levels = std::move(decoded);
+        return true;
+    }
+    catch (const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Asset texture load failed: %s: %s", texture.path.c_str(), error.what());
+        return false;
+    }
 }
 
 bool DecodeUiOpacity(const char *path, const char *opacityPath, DecodedImage *color)

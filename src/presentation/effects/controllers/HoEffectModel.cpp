@@ -258,16 +258,21 @@ bool HoEffectMeshModel::UpdateView(int x, int y, int z, int ax, int ay, int az)
 {
     if(m_bLiveFlag == false)
         return false;
-    smPAT3D *pat3D = HoEffectResManager::GetInstance()->GetResMesh(m_MeshName, m_BoneName);
-    if(pat3D == NULL)
-        return false;
-	
+    auto mesh = HoEffectResManager::GetInstance()->GetResMesh(m_MeshName, m_BoneName);
+    if (!mesh) return false;
+    if (mesh != m_Mesh)
+    {
+        m_Mesh = std::move(mesh);
+        m_Pose.emplace(m_Mesh->model);
+    }
+
 	SMeshRenderInfo renderInfo;
     renderInfo.m_Pos           = m_Translate;
 	renderInfo.m_Angle         = m_Angle;
-    renderInfo.m_Pat           = pat3D;
+    renderInfo.m_Mesh          = m_Mesh.get();
+    renderInfo.m_Pose          = &*m_Pose;
     renderInfo.m_Color         = m_Color;
-    renderInfo.m_iBlendType    = m_iBlendType;
+    renderInfo.m_Blend         = Priston::Render::DecodeAssetBlendMode(m_iBlendType);
     renderInfo.m_iCurrentFrame = (int)m_fCurrentFrame;
     HoEffectView::UpdateMesh(&renderInfo, x, y, z, ax, ay, az);
     return true;

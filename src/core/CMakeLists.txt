@@ -1,4 +1,6 @@
 add_library(PristonEngineCore STATIC
+    AngleTables.cpp
+    GameMath.cpp
     CpuFeatures.cpp
     diagnostics/Log.cpp)
 

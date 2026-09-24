@@ -25,6 +25,14 @@ cbuffer StageConstants : register(b0)
     float4 actorOutlineOffset;
     float4 actorOutlineColor;
     float4 actorMaterialParameters;
+    float4 materialBaseColor;
+    float4 materialEmissiveRoughness;
+    float4 materialParameters;
+    float4 materialAlpha;
+    float4 materialChannels;
+    float4 cameraPosition;
+    float4 actorOrigin;
+    float4 actorSkinLight;
 };
 
 float4 ApplyActorOutlineOffset(float4 position)

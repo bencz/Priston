@@ -8,8 +8,9 @@ This document covers the full round-trip between 3ds Max ASCII Scene Export (`.a
 2. **SMD/SMB → ASE export** (`smtoase` tool) — the reverse converter that reconstructs `.ase` from the binary dump, reverting all engine-side transforms.
 3. **smrender viewer** — a standalone Win32 viewer that reuses `smLib3d` to load and render `.smd`/`.smb` files directly.
 
-The disk ABI originates in 32-bit VC++ layouts, but the current engine uses
-explicit fixed-width FILE32 records and converts them to native 64-bit objects.
+The original disk ABI originates in 32-bit VC++ layouts. The current engine
+decodes their fixed-width fields explicitly and converts them to native assets;
+it writes the portable version-2 format instead of native C++ object layouts.
 See [SMD/SMB format](smd-smb-format.md) for every disk offset and validation rule.
 
 ### Current versus historical tool scope
@@ -24,20 +25,47 @@ behavior.
 
 | Current source | Contract |
 |---|---|
-| `src/smLib3d/smRead3d.cpp` | ASE/model/bone/stage entry points, binary routing and cache selection |
-| `src/smLib3d/smFileFormat.h` | Fixed-width object/material/stage disk records |
-| `src/smLib3d/LegacyBinaryReader.h` | Bounded binary reads and load validation |
-| `src/smLib3d/LegacyLoadContext.h` | Recursive load mutex for shared importer state |
-| `src/smLib3d/smObj3d.cpp` | Native model ownership, hierarchy/reform and binary read/write |
-| `src/smLib3d/smStage3d.cpp` | Native stage ownership, binary conversion and spatial-index rebuild |
+| `src/smLib3d/src/ImportAse.cpp` | Active native ASE parsing, mesh/UV/material import, hierarchy and animation |
+| `src/smLib3d/src/ImportVersion1.cpp` | Explicit byte decoding of original SMD/SMB into native assets |
+| `src/smLib3d/src/Library.cpp` | Import roles, dependency resolution, native cache validation and atomic publication |
+| `src/smLib3d/src/Animation.cpp` | Native skeleton composition, first-source authoring references and source motion ranges |
+| `tests/LegacyModelFixtures.h` | Frozen FILE32 object/material/stage records used to construct compatibility fixtures; not a runtime serialization dependency |
+| `src/smLib3d/src/ImportSupport.h` | Bounded little-endian byte views and import allocation budgets |
+| `src/smLib3d/src/Pose.cpp` | Native immutable model ownership, per-instance hierarchy/animation evaluation and skinning |
+| `src/game/world/Stage.cpp` | Native stage ownership and Q8 spatial/collision projection |
 | `src/presentation/effects/controllers/HoEffectResMgr.cpp` | Effect mesh/bone load integration |
 
+The native APIs, V2 byte layout, UV stream count rules and publication behavior
+are detailed in [the version-2 reference](smd-smb-v2-format.md). Game model and
+stage loading uses the native path. The old `smRead3d.cpp`/`smObj3d.cpp`,
+`smOBJ3D`/`smPAT3D` and shared physique state are removed. Their source algorithms
+below remain historical decoding/evaluation references, not callable APIs.
+
+INI-driven composition uses the native `FirstSourceReference` policy: the first
+occurrence of a joint supplies its reference data and subsequent source files
+contribute motion channels in declaration order. This differs from general
+`MatchingBind` merging, which rejects incompatible parents and bind matrices.
+The [motion-list contract](smd-smb-v2-format.md#priston-motion-list-composition)
+specifies static-source durations, one-based INX selection, short-channel
+bracketing and the independent version-1 decoding rule. `smModelDecode` creates
+and saves the target native SMB only when that target is absent; body loading
+then consumes its hierarchy, animation and source range table.
+
+For an external skeleton, both ASE and FILE32 import keep mesh-owned data in
+the SMD and bone hierarchy/shared motion in the SMB. The native writer records
+a relative SMB path and bone-name palette, not a copy of its animation keys.
+Import-time inverse-bind rebasing uses the resolved SMB; reload binds by name
+through the same native loader. Combined self-contained ASE and GLB assets keep
+their own rigs. This contract is common to players, NPCs, monsters and effects;
+it does not change INX motion selection or startup preload membership.
+
 The `F_*` names below are historical converter aliases. Their specified byte
-sizes describe the disk family, not sizeof(current native smOBJ3D/smSTAGE3D).
+sizes describe the original disk family, not `sizeof(smLib3d::Asset)` or the
+removed `smOBJ3D`/`smSTAGE3D` runtime classes.
 
 ---
 
-## Key Files
+## Historical Key Files
 
 | Path | Role |
 |---|---|

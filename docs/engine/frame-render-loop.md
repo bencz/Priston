@@ -41,6 +41,35 @@ are not advanced by the environmental color resolver. See
 and [clock ownership](../networking/client-netplay.md#world-clock-ownership)
 for exact formulas, source fields, weather behavior and thresholds.
 
+### Native sky models
+
+`presentation/environment/HoSky.cpp` loads dome geometry through
+`assets/models/PatternCache.cpp::LoadModel`. Each `skyResInfo` owns an immutable
+native Model, a separate Pose and its resolved texture directory. The cached
+asset is not mutated: sky preparation creates a presentation variant with
+zero normals and constant RGB `(DEFAULT_BRIGHT + 48)/255 = 208/255`, matching
+the sky's original zero-normal light baseline, and alpha 1. Opening profile 22
+enables double-sided materials to retain both windings of its cloud domes.
+The pose is evaluated at frame zero once; texture animation still uses renderer
+time during submission.
+
+Drawing retains the sky's existing color/alpha transitions, fog and camera
+policy: model root at zero, camera `(0, min(y,150000)/8, 0)`, supplied camera
+angles, depth writes disabled during the draw, then enabled. The original loop
+reset position and angles before every layer's `SetPosi`, so layers do not
+inherit the preceding layer's camera transform. `RenderDevice::DrawModel`
+submits the model as a backdrop, disabling distance color clipping and using the
+existing backdrop lighting/shadow policy. The old per-object CPU clip flags did
+not affect the active GPU pattern path; native submission uses GPU clipping.
+The preceding call to `smRender.SetCameraPosi` and restoration of global tint
+and alpha-test threshold retain their original order for other producers.
+
+`DestroyRes` releases the Pose before the Model. Captured render snapshots pin
+their own resources. Load failure is logged and leaves that dome absent; it does
+not change sky selection, weather state or fade timing. The runtime conversion
+policy upgrades models/textures in place without source backups, so tests that
+load real sky profiles must use an isolated asset copy.
+
 ### Historical location mapping
 
 | Path | Role |

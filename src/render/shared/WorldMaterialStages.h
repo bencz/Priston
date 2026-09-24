@@ -24,16 +24,37 @@ inline void ConfigureEquipmentOverlay(WorldBatchState& batch, const float offset
     batch.geometry.descriptor.textureCount = 2;
     batch.geometry.descriptor.textureOperation[0] = TextureOperation::Modulate;
     batch.geometry.descriptor.textureOperation[1] = TextureOperation::Add;
+    batch.geometry.descriptor.textureSampling[1] = {};
 }
 
 // Prepare native texture handles and the shared shader state without issuing
 // GPU commands. A base chain stops at its first missing stage; opacity layers
 // enable only their selected stage and always use modulation.
+inline void ConfigureMaterialConstants(const MaterialDescriptor &material, StageShaderConstants *constants)
+{
+    std::copy_n(material.baseColor, 4, constants->materialBaseColor);
+    std::copy_n(material.emissive, 3, constants->materialEmissiveRoughness);
+    constants->materialEmissiveRoughness[3] = material.roughness;
+    constants->materialParameters[0] = static_cast<float>(material.shadingModel);
+    constants->materialParameters[1] = material.metallic;
+    constants->materialParameters[2] = material.normalScale;
+    constants->materialParameters[3] = material.occlusionStrength;
+    constants->materialAlpha[0] = static_cast<float>(material.alphaMode);
+    constants->materialAlpha[1] = material.alphaCutoff;
+    constants->materialAlpha[2] = material.cullMode == CullMode::None ? 1.0f : 0.0f;
+    constants->materialAlpha[3] = material.derivativeNormalFrame ? 1.0f : 0.0f;
+    constants->materialChannels[0] = static_cast<float>(material.textureChannel[2]);
+    constants->materialChannels[1] = static_cast<float>(material.textureChannel[3]);
+    constants->materialChannels[2] = static_cast<float>(material.textureChannel[4]);
+    constants->materialChannels[3] = static_cast<float>(material.textureChannel[6]);
+}
+
 template<class Handle>
 bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<Handle>* textures,
     StageShaderConstants* constants, Handle* handles, int opacityStage = -1)
 {
     if(!textures || !constants || !handles) return false;
+    ConfigureMaterialConstants(batch.geometry.descriptor, constants);
     const bool outline = constants->actorOutlineOffset[3] > 0.5f;
     constants->actorMaterialParameters[0] =
         batch.equipmentOverlay && !batch.geometry.hasSecondaryUv && !outline ? 1.0f : 0.0f;
@@ -47,11 +68,21 @@ bool ConfigureTextureStages(const WorldBatchState& batch, const BatchTextureSet<
     }
     else
     {
-        if(!batch.baseTextureCount || !batch.texturePresent[0] || !textures->stages[0]) return false;
+        const bool priston = batch.geometry.descriptor.shadingModel == ShadingModel::Priston;
+        if(priston &&
+            (!batch.baseTextureCount || !batch.texturePresent[0] || !textures->stages[0])) return false;
         const auto count = outline ? 1u : std::min(batch.baseTextureCount, kMaxMaterialTextureStages);
         for(unsigned int stage = 0; stage < count; ++stage)
         {
-            if(!batch.texturePresent[stage] || !textures->stages[stage]) break;
+            if(!batch.texturePresent[stage] || !textures->stages[stage])
+            {
+                if(!priston)
+                {
+                    if(batch.texturePresent[stage]) return false;
+                    continue;
+                }
+                break;
+            }
             enabled[stage] = true;
         }
     }

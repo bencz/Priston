@@ -25,11 +25,11 @@ def gpu(frame, pass_name):
 
 
 class AnalyzeFrameMetricsTests(unittest.TestCase):
-    def capture(self, rows):
+    def capture(self, rows, header=HEADER):
         handle = tempfile.NamedTemporaryFile(mode="w", newline="", suffix=".csv", delete=False)
         with handle:
             writer = csv.writer(handle)
-            writer.writerow(HEADER)
+            writer.writerow(header)
             writer.writerows(rows)
         self.addCleanup(pathlib.Path(handle.name).unlink)
         return handle.name
@@ -63,6 +63,20 @@ class AnalyzeFrameMetricsTests(unittest.TestCase):
         result = self.invoke_analyzer(self.capture(rows))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("GPU sample frame IDs", result.stderr)
+
+    def test_projected_scopes_and_instrumented_fps(self):
+        rows = self.base_rows()
+        rows.append(metadata("projectedCpuScopes", "inclusive per-call clocks"))
+        rows.append(["cpuScope", 99] + [""] * 28 + ["GeomVertex2D", 0.375, 2])
+        header = HEADER + [f"reserved{i}" for i in range(15)] + ["cpuScope", "cpuScopeMs", "cpuScopeCalls"]
+        path = self.capture(rows, header)
+        result = self.invoke_analyzer(path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("cpu.scope.GeomVertex2D.cpuScopeMs samples=1 p50=0.3750", result.stdout)
+        self.assertIn("cpu.scope.GeomVertex2D.cpuScopeCalls samples=1 p50=2.0000", result.stdout)
+        result = self.invoke_analyzer(path, "--claim-fps", "50")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("per-call ProjectedGeometry clocks", result.stderr)
 
     def test_rejects_fallback_msaa_claim(self):
         rows = self.base_rows()

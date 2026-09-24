@@ -1,4 +1,18 @@
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
+#include "game/world/Stage.h"
 #include "presentation/environment/StageLighting.h"
 #include <cmath>
 #include <cstdio>
@@ -9,7 +23,7 @@ extern int MatLight[4];
 extern int DrawLightCnt;
 extern int WinSizeX, WinSizeY;
 void InitStageLightMaterials();
-int DrawLightImage(smSTAGE3D*, int, int, int);
+int DrawLightImage(Priston::World::Stage*, int, int, int);
 int DrawLightImage();
 
 namespace
@@ -22,42 +36,43 @@ void CheckProductionGlow()
     for(int layer = 0; layer < 2; ++layer)
         Require(MatLight[layer] >= 0 && smMaterial[MatLight[layer]].SelfIllum == 0,
             "Lamp material overwrites visibility/exposure RGB with white");
-    smRender.CreateRenderBuff(0);
-    smRender.SetMaterialGroup(smMaterialGroup);
+    Priston::Render::projectedGeometry.CreateRenderBuff(0);
+    Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
     WinSizeX = 800; WinSizeY = 600; MidX = 400; MidY = 300;
     SetDxProjection(0.75f, 800, 600, 16, 7000);
-    smRender.SetCameraPosi(0, 0, 0, 0, 0, 0);
-    auto stage = std::make_unique<smSTAGE3D>();
-    stage->nLight = 2;
-    stage->smLight = new smLIGHT3D[2]{};
+    Priston::Render::projectedGeometry.SetCameraPosi(0, 0, 0, 0, 0, 0);
+    smLib3d::Asset asset;
+    asset.kind = smLib3d::AssetKind::Stage;
+    asset.lights.resize(2);
     for(int i = 0; i < 2; ++i)
     {
-        auto& light = stage->smLight[i];
-        light.type = smLIGHT_TYPE_LENS;
-        light.z = (400 + 200*i) * fONE;
-        light.r = 116; light.g = 108; light.b = 79;
+        auto& light = asset.lights[i];
+        light.flags = smLib3d::LightLens;
+        light.position.z = 400 + 200*i;
+        light.color = {116/255.0, 108/255.0, 79/255.0};
     }
+    auto stage = std::make_unique<Priston::World::Stage>(std::make_shared<const smLib3d::Model>(std::move(asset)), std::filesystem::path{});
     for(int autoWrite : {FALSE, TRUE})
     for(bool depthWrite : {false, true})
     {
-        smRender.ZWriteAuto = autoWrite;
+        Priston::Render::projectedGeometry.ZWriteAuto = autoWrite;
         renderDevice.SetDepthWriteEnabled(depthWrite);
         DrawLightCnt = 0;
         DrawLightImage(stage.get(), 0, 0, 0);
         Require(DrawLightCnt == 2, "Overlapping front/back lamp rejected");
         // Glows are emission, not surfaces receiving illumination from another lamp.
-        smRender.Color_R = 240; smRender.Color_G = 160; smRender.Color_B = 80;
+        Priston::Render::projectedGeometry.Color_R = 240; Priston::Render::projectedGeometry.Color_G = 160; Priston::Render::projectedGeometry.Color_B = 80;
         DrawLightImage();
-        Require(smRender.ZWriteAuto == autoWrite && renderDevice.DepthWriteEnabled() == depthWrite,
+        Require(Priston::Render::projectedGeometry.ZWriteAuto == autoWrite && renderDevice.DepthWriteEnabled() == depthWrite,
             "Lamp pass leaked automatic/explicit depth-write state");
-        Require(smRender.nRendFace == 8, "Lamp layers were not submitted");
+        Require(Priston::Render::projectedGeometry.nRendFace == 8, "Lamp layers were not submitted");
         std::vector<Priston::Render::ProjectedMeshVertex> packed;
         for(int layer = 0; layer < 2; ++layer)
         {
             const auto glow = Priston::Presentation::ResolveLampGlow(1, 1);
             const int expected = int(std::lround((layer ? glow.coreAmplitude : glow.haloAmplitude)*255));
             const auto tint = Priston::Presentation::LampGlowTint(116, 108, 79);
-            const auto count = smRender.BuildProjectedVertices(packed, MatLight[layer], FALSE);
+            const auto count = Priston::Render::projectedGeometry.BuildProjectedVertices(packed, MatLight[layer], FALSE);
             Require(count == 12, "Lamp production material lost a billboard");
             for(int i = 0; i < count; ++i)
                 Require(int((packed[i].color >> 16) & 255) == expected &&
@@ -66,8 +81,8 @@ void CheckProductionGlow()
                     "Lamp color was changed by surface lighting or buffer packing");
         }
     }
-    smRender.Color_R = smRender.Color_G = smRender.Color_B = 0;
-    smRender.nMaterial = 0;
+    Priston::Render::projectedGeometry.Color_R = Priston::Render::projectedGeometry.Color_G = Priston::Render::projectedGeometry.Color_B = 0;
+    Priston::Render::projectedGeometry.nMaterial = 0;
     CloseMaterial();
     smMaterial = nullptr;
 }
@@ -75,7 +90,7 @@ void CheckAnchoredBillboard()
 {
     // Exercise the actual smLib3d quad builder and projection, not a duplicate
     // formula. Large Q8 world translations must cancel before projection.
-    auto renderer = std::make_unique<smRENDER3D>();
+    auto renderer = std::make_unique<Priston::Render::ProjectedGeometry>();
     renderer->CreateRenderBuff(0);
     renderer->nMaterial = 0;
     const int oldX = MidX, oldY = MidY;
@@ -100,24 +115,24 @@ void CheckAnchoredBillboard()
             face.r = face.g = face.b = face.Transparency = 255;
             RECT rect{}; POINT center{};
             const int sourceDepth = renderer->GetRect2D(face.x, face.y, face.z, 0, 0, &rect, &center);
-            Require(renderer->AddFace2D(&face, smRENDER3D::BillboardDepth::Source) != nullptr,
+            Require(renderer->AddFace2D(&face, Priston::Render::ProjectedGeometry::BillboardDepth::Source) != nullptr,
                 "visible anchored billboard was clipped");
             float projectedCenter[2]{};
             for(int vertex = 0; vertex < 4; ++vertex)
             {
-                auto& v = renderer->RendVertex[vertex];
+                auto& v = renderer->VertexAt(vertex);
                 DxProjectionWork(&v);
                 for(int axis = 0; axis < 2; ++axis) projectedCenter[axis] += v.xy[axis] * 0.25f;
             }
             Require(std::fabs(projectedCenter[0] - center.x) < 1.01f &&
                 std::fabs(projectedCenter[1] - center.y) < 1.01f,
                 "lamp billboard drifts away from its source/visibility probe as camera moves");
-            Require(renderer->RendVertex[0].tz == sourceDepth, "anchored billboard changed emitter depth");
+            Require(renderer->VertexAt(0).tz == sourceDepth, "anchored billboard changed emitter depth");
             if(distance > 32)
             {
                 renderer->Init();
                 Require(renderer->AddFace2D(&face) != nullptr &&
-                    renderer->RendVertex[0].tz == sourceDepth - 24 * fONE,
+                    renderer->VertexAt(0).tz == sourceDepth - 24 * fONE,
                     "source anchoring changed the existing particle offset");
             }
         }

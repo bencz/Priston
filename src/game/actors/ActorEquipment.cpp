@@ -1,6 +1,20 @@
+#include "core/diagnostics/Log.h"
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -30,180 +44,60 @@
 
 #include "game/actors/ActorInternalState.h"
 
-int smCHAR::GetToolBipPoint(smCHARTOOL *ChrTool, int *nX, int *nY, int *nZ)
+int smCHAR::GetToolBipPoint(smCHARTOOL *tool, int *x, int *y, int *z)
 {
-
-	smMATRIX *mWorld;
-	POINT3D angle;
-	int tx, ty, tz;
-	smOBJ3D	*lpObj;
-	int pframe;
-	int rx, ry, rz;
-
-	if (!DisplayFlag) return FALSE;
-
-	tx = 0;
-	ty = 0;
-	tz = 0;
-
-	memcpy(&angle, &Angle, sizeof(POINT3D));
-	angle.y = (-angle.y + ANGLE_180)&ANGCLIP;
-	lpObj = ChrTool->ObjBip;
-
-	if (lpObj) {
-		mWorld = &lpObj->mWorld;
-		pframe = frame;
-
-		AnimObjectTree(lpObj, pframe, angle.x, angle.y, angle.z);
-
-		rx = tx * mWorld->_11 +
-			ty * mWorld->_21 +
-			tz * mWorld->_31;
-
-		ry = tx * mWorld->_12 +
-			ty * mWorld->_22 +
-			tz * mWorld->_32;
-
-		rz = tx * mWorld->_13 +
-			ty * mWorld->_23 +
-			tz * mWorld->_33;
-
-		*nX = pX + (rx >> FLOATNS) + mWorld->_41;
-		*nZ = pZ + (ry >> FLOATNS) + mWorld->_42;
-		*nY = pY + (rz >> FLOATNS) + mWorld->_43;
-
-		return TRUE;
-	}
-
-	return FALSE;
+    if (!DisplayFlag || !tool) return FALSE;
+    POINT3D rotation = Angle;
+    rotation.y = (ANGLE_180 - rotation.y) & ANGCLIP;
+    smLib3d::Matrix world;
+    if (!GetNodeTransform(tool->Socket, frame, rotation, world)) return FALSE;
+    *x = int(world(0, 3) * fONE);
+    *y = int(world(1, 3) * fONE);
+    *z = int(world(2, 3) * fONE);
+    return TRUE;
 }
 
-int smCHAR::GetAttackPoint(int *nX, int *nY, int *nZ)
+int smCHAR::GetAttackPoint(int *x, int *y, int *z)
 {
-
-	smMATRIX *mWorld;
-	POINT3D angle;
-	int tx, ty, tz;
-	smCHARTOOL *ChrTool = 0;
-	smOBJ3D	*lpObj;
-	int pframe;
-	int rx, ry, rz;
-	/*
-	if ( HvLeftHand.PatTool )
-	ChrTool = &HvLeftHand;
-
-	if ( HvRightHand.PatTool )
-	*/
-	ChrTool = &HvRightHand;
-
-	if (!DisplayFlag) return FALSE;
-
-	tx = 0;
-	ty = 0;
-
-	if (ChrTool->PatTool)
-		tz = ChrTool->SizeMax / 2;
-	else
-		tz = 0;
-
-	memcpy(&angle, &Angle, sizeof(POINT3D));
-	angle.y = (-angle.y + ANGLE_180)&ANGCLIP;
-
-	if (AttackObjBip && !tz && !ShootingMode)
-		lpObj = AttackObjBip;
-	else
-		lpObj = ChrTool->ObjBip;
-
-	if (lpObj) {
-		mWorld = &lpObj->mWorld;
-		pframe = frame;
-
-		AnimObjectTree(lpObj, pframe, angle.x, angle.y, angle.z);
-
-		rx = tx * mWorld->_11 +
-			ty * mWorld->_21 +
-			tz * mWorld->_31;
-
-		ry = tx * mWorld->_12 +
-			ty * mWorld->_22 +
-			tz * mWorld->_32;
-
-		rz = tx * mWorld->_13 +
-			ty * mWorld->_23 +
-			tz * mWorld->_33;
-
-		*nX = pX + (rx >> FLOATNS) + mWorld->_41;
-		*nZ = pZ + (ry >> FLOATNS) + mWorld->_42;
-		*nY = pY + (rz >> FLOATNS) + mWorld->_43;
-
-		return TRUE;
-	}
-
-	return FALSE;
+    if (!DisplayFlag) return FALSE;
+    const int length = HvRightHand.Model ? HvRightHand.SizeMax / 2 : 0;
+    const auto socket = AttackSocket != smLib3d::NoIndex && !length && !ShootingMode ?
+        AttackSocket : HvRightHand.Socket;
+    POINT3D rotation = Angle;
+    rotation.y = (ANGLE_180 - rotation.y) & ANGCLIP;
+    smLib3d::Matrix world;
+    if (!GetNodeTransform(socket, frame, rotation, world)) return FALSE;
+    const auto point = smLib3d::TransformPoint(world, {0, length / double(fONE), 0});
+    *x = int(point.x * fONE); *y = int(point.y * fONE); *z = int(point.z * fONE);
+    return TRUE;
 }
 
-int smCHAR::SetPattern( smPAT3D *pat )
+void smCHAR::BindModelSockets()
 {
-	smPAT3D *AnimPat;
-
-	Pattern = pat;
-
-	if ( pat->TmParent )
-		AnimPat = pat->TmParent;
-	else 
-		AnimPat = pat;
-
-	HvRightHand.ObjBip = AnimPat->GetObjectFromName(szBipName_RightHand) ;
-
-	//Left tool
-	if ( (HvLeftHand.dwItemCode&sinITEM_MASK2)==sinDS1 )
-		HvLeftHand.ObjBip = AnimPat->GetObjectFromName(szBipName_Shield) ;		//Shield
-	else 
-		HvLeftHand.ObjBip = AnimPat->GetObjectFromName(szBipName_LeftHand) ;	//Other Item
-
-	BackObjBip[0] = AnimPat->GetObjectFromName( szBipName_BackSpine );
-	BackObjBip[1] = AnimPat->GetObjectFromName( szBipName_BackSpineBow );
-	BackObjBip[2] = AnimPat->GetObjectFromName( szBipName_BackSpineCross );
-	ShieldObjBip = AnimPat->GetObjectFromName( szBipName_Shield2 );
-
-//	if ( !BackObjBip[1] ) BackObjBip[1]=BackObjBip[0];
-//	if ( !BackObjBip[2] ) BackObjBip[2]=BackObjBip[0];
-
-	AttackObjBip = 0;
-
-	//Basic attacks kicks girl (Archer, Atalanta, Assassine)
-	if ( smCharInfo.JOB_CODE==3 || smCharInfo.JOB_CODE==5 )
-		AttackObjBip = AnimPat->GetObjectFromName( szBipName_LFoot );
-
-	if ( smCharInfo.JOB_CODE==7 ) //Mechanican Head butt
-		AttackObjBip = AnimPat->GetObjectFromName( szBipName_Head );
-
-	AnimPattern = AnimPat;
-
-	PatHeight = pat->SizeHeight;
-	PatWidth = (pat->SizeWidth*160)>>FLOATNS;
-
-//	PatSizeLevel
-
-	return TRUE;
-}
-
-int smCHAR::SetPattern2( smPAT3D *pat )
-{
-//	smPAT3D *AnimPat;
-
-	Pattern2 = pat;
-
-	return TRUE;
+    const auto find = [&](const char *name) {
+        return BodyModel ? BodyModel->model->FindNode(name) : smLib3d::NoIndex;
+    };
+    HvRightHand.Socket = find(szBipName_RightHand);
+    HvLeftHand.Socket = find((HvLeftHand.dwItemCode & sinITEM_MASK2) == sinDS1 ?
+        szBipName_Shield : szBipName_LeftHand);
+    BackSockets[0] = find(szBipName_BackSpine);
+    BackSockets[1] = find(szBipName_BackSpineBow);
+    BackSockets[2] = find(szBipName_BackSpineCross);
+    ShieldSocket = find(szBipName_Shield2);
+    AttackSocket = smLib3d::NoIndex;
+    if (smCharInfo.JOB_CODE == 3 || smCharInfo.JOB_CODE == 5) AttackSocket = find(szBipName_LFoot);
+    if (smCharInfo.JOB_CODE == 7) AttackSocket = find(szBipName_Head);
+    PatHeight = BodyModel ? BodyModel->heightFixed : 0;
+    PatWidth = BodyModel ? int((std::int64_t(BodyModel->widthFixed) * 160) >> FLOATNS) : 0;
 }
 
 int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 {
 	Utils_Log(LOG_DEBUG, "smCHAR::SetTool: dwItemCode: %d   hvPosi: %d ", dwItemCode, hvPosi);
 	char szToolMeshName[64] = {};
-	int cnt,szX,szN;
+	int cnt;
 
-	szX = szN = 0;
+
 
 	if ( smCharInfo.State!=smCHAR_STATE_USER && PkMode_CharState!=smCHAR_STATE_USER ) 
 		return FALSE;
@@ -213,127 +107,38 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 	if ( dwItemCode && !sinGetItemInfo( dwItemCode , szToolMeshName ) )
 		dwItemCode = 0;
 
-	switch( hvPosi ) 
-	{
-	case hvPOSI_RHAND:
-		if ( HvRightHand.ObjBip )
-		{
-			if ( lpDinaRightPattern )
-			{
-				AddRemoveDynPattern(lpDinaRightPattern);
-				//smDPAT_Delete( lpDinaRightPattern );
-				lpDinaRightPattern = 0;
-			}
-			if ( dwItemCode ) 
-			{
-				lpDinaRightPattern = smPattern.LoadCharactor( szToolMeshName );
-				if ( lpDinaRightPattern ) 
-				{
-					HvRightHand.PatTool = lpDinaRightPattern->Pat;
-					for( cnt=0;cnt<lpDinaRightPattern->Pat->nObj3d;cnt++) 
-					{
-						if ( szX<lpDinaRightPattern->Pat->obj3d[cnt]->maxY ) 
-							szX=lpDinaRightPattern->Pat->obj3d[cnt]->maxY;
-						if ( szN<lpDinaRightPattern->Pat->obj3d[cnt]->minY ) 
-							szN=lpDinaRightPattern->Pat->obj3d[cnt]->minY;
-					}
-					HvRightHand.SizeMax = szX;
-					HvRightHand.SizeMin = szN;
-					HvRightHand.dwItemCode = dwItemCode;
-					//오른쪽 도구는 손에 붙임
-					HvRightHand.ObjBip = AnimPattern->GetObjectFromName(szBipName_RightHand) ;
-					dwActionItemCode = dwItemCode;
-
-					//wStickItems[smPLAYBUFF_ITEM_ACTION] = GetSinItemNumFromCode( dwActionItemCode );
-					wStickItems[smPLAYBUFF_ITEM_RIGHT] = GetSinItemNumFromCode( dwItemCode );
-				}
-				else 
-				{
-					HvRightHand.PatTool = 0;
-					HvRightHand.dwItemCode =0;
-					wStickItems[smPLAYBUFF_ITEM_RIGHT] = -1;
-				}
-			}
-			else 
-			{
-				HvRightHand.PatTool = 0;
-				HvRightHand.dwItemCode =0;
-				wStickItems[smPLAYBUFF_ITEM_RIGHT] = -1;
-			}
-		}
-		else 
-			return FALSE;
-		break;
-
-	case hvPOSI_LHAND:
-		if ( HvLeftHand.ObjBip ) 
-		{
-			if ( lpDinaLeftPattern )
-			{
-				AddRemoveDynPattern(lpDinaLeftPattern);
-				//smDPAT_Delete( lpDinaLeftPattern );
-				lpDinaLeftPattern = 0;
-			}
-			if ( dwItemCode ) 
-			{
-//				lpDinaLeftPattern = smPattern.LoadCharactor( "Shield\\Ds101.ASE" );
-				lpDinaLeftPattern = smPattern.LoadCharactor( szToolMeshName );
-				if ( lpDinaLeftPattern ) 
-				{
-					HvLeftHand.PatTool = lpDinaLeftPattern->Pat;
-					for( cnt=0;cnt<lpDinaLeftPattern->Pat->nObj3d;cnt++)
-					{
-						if ( szX<lpDinaLeftPattern->Pat->obj3d[cnt]->maxY ) 
-							szX=lpDinaLeftPattern->Pat->obj3d[cnt]->maxY;
-						if ( szN<lpDinaLeftPattern->Pat->obj3d[cnt]->minY ) 
-							szN=lpDinaLeftPattern->Pat->obj3d[cnt]->minY;
-					}
-					HvLeftHand.SizeMax = szX;
-					HvLeftHand.SizeMin = szN;
-					HvLeftHand.dwItemCode = dwItemCode;
-					wStickItems[smPLAYBUFF_ITEM_LEFT] = GetSinItemNumFromCode( dwItemCode );
-
-					//Left tool
-					if ( (dwItemCode&sinITEM_MASK2)==sinDS1 || (dwItemCode&sinITEM_MASK2)==sinOM1 )
-					{
-						if ( (dwItemCode&sinITEM_MASK2)==sinDS1 ) {
-							//Shield
-							HvLeftHand.ObjBip = AnimPattern->GetObjectFromName(szBipName_Shield) ;
-						}
-						else 
-						{
-							//메지컬 스터프
-							HvLeftHand.PatTool = 0;
-							HvLeftHand.dwItemCode = 0;
-							wStickItems[smPLAYBUFF_ITEM_LEFT] = -1;
-						}
-					}
-					else
-					{
-						HvLeftHand.ObjBip = AnimPattern->GetObjectFromName(szBipName_LeftHand) ;	//기타 활등
-						dwActionItemCode = dwItemCode;
-						//wStickItems[smPLAYBUFF_ITEM_ACTION] = GetSinItemNumFromCode( dwActionItemCode );
-					}
-				}
-				else 
-				{
-					HvLeftHand.PatTool = 0;
-					HvLeftHand.dwItemCode = 0;
-					wStickItems[smPLAYBUFF_ITEM_LEFT] = -1;
-				}
-			}
-			else 
-			{
-				HvLeftHand.PatTool = 0;
-				HvLeftHand.dwItemCode = 0;
-				wStickItems[smPLAYBUFF_ITEM_LEFT] = -1;
-			}
-
-		}
-		else 
-			return FALSE;
-		break;
-	}
+    smCHARTOOL *tool = hvPosi == hvPOSI_RHAND ? &HvRightHand :
+        hvPosi == hvPOSI_LHAND ? &HvLeftHand : nullptr;
+    if (!tool || !BodyModel || tool->Socket == smLib3d::NoIndex) return FALSE;
+    const bool left = tool == &HvLeftHand;
+    const auto stick = left ? smPLAYBUFF_ITEM_LEFT : smPLAYBUFF_ITEM_RIGHT;
+    std::shared_ptr<const Priston::Assets::CharacterModel> model;
+    std::optional<smLib3d::Pose> pose;
+    // Orbs are represented by their skill effect; they are not hand meshes.
+    if (left && (dwItemCode & sinITEM_MASK2) == sinOM1) dwItemCode = 0;
+    if (dwItemCode)
+    {
+        try
+        {
+            model = Priston::Assets::LoadCharacterModel(szToolMeshName);
+            pose.emplace(model->model);
+        }
+        catch (const std::exception &error)
+        {
+            Log::getInstance()->output(LOG_ERROR, "Equipment model load failed: %s: %s", szToolMeshName, error.what());
+            dwItemCode = 0;
+        }
+    }
+    Priston::Assets::RetireCharacterModel(std::move(tool->Model));
+    tool->Model = std::move(model);
+    tool->Pose = std::move(pose);
+    tool->dwItemCode = dwItemCode;
+    tool->SizeMax = tool->Model ? tool->Model->heightFixed : 0;
+    tool->SizeMin = 0;
+    wStickItems[stick] = dwItemCode ? GetSinItemNumFromCode(dwItemCode) : -1;
+    tool->Socket = BodyModel->model->FindNode(!left ? szBipName_RightHand :
+        (dwItemCode & sinITEM_MASK2) == sinDS1 ? szBipName_Shield : szBipName_LeftHand);
+    if (dwItemCode && (!left || (dwItemCode & sinITEM_MASK2) != sinDS1)) dwActionItemCode = dwItemCode;
 
 	if ( dwActionItemCode ) 
 	{
@@ -417,7 +222,7 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 
 	if ( (smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER ) && dwItemCode==dwActionItemCode ) 
 	{
-		if ( MotionInfo->State!=CHRMOTION_STATE_DEAD && MotionInfo->State!=CHRMOTION_STATE_DAMAGE &&
+		if ( MotionInfo && MotionInfo->State!=CHRMOTION_STATE_DEAD && MotionInfo->State!=CHRMOTION_STATE_DAMAGE &&
 			MotionInfo->State!=CHRMOTION_STATE_RESTART ) 
 		{
 			SetMotionFromCode( MotionInfo->State );
@@ -441,13 +246,6 @@ int smCHAR::SetTool( DWORD dwItemCode , int hvPosi  )
 		}
 	}
 
-/*
-	if ( renderDevice.IsDevice() ) {
-		ReadTextures();
-		if ( HvRightHand.PatTool ) HvRightHand.PatTool->smMaterialGroup->CheckMatreialTextureSwap();
-		if ( HvLeftHand.PatTool ) HvLeftHand.PatTool->smMaterialGroup->CheckMatreialTextureSwap();
-	}
-*/
 	DisplayTools = TRUE;
 	return TRUE;
 }

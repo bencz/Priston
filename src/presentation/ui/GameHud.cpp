@@ -5,7 +5,20 @@
 #endif
 #include <windows.h>
 #include "common.h"
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "app/playmain.h"
@@ -49,10 +62,10 @@ int RestoreInterfaceTexture()
 	renderDevice.SetProjectedOutline(false);
 	int cnt;
 
-	smRender.Color_R  = 0;
-	smRender.Color_G  = 0;
-	smRender.Color_B  = 0;
-	smRender.Color_A  = 0;
+	Priston::Render::projectedGeometry.Color_R  = 0;
+	Priston::Render::projectedGeometry.Color_G  = 0;
+	Priston::Render::projectedGeometry.Color_B  = 0;
+	Priston::Render::projectedGeometry.Color_A  = 0;
 
 	cnt = 0;
 
@@ -72,7 +85,7 @@ int RestoreInterfaceTexture()
 
 void VirtualDrawGameState(void)
 {
-	smRender.ClearLight();
+	Priston::Render::projectedGeometry.ClearLight();
 
 	int BackDarkLevel;
 
@@ -171,7 +184,7 @@ int DrawGameState()
 		i = renderDevice.DrawImageAt(0, WinSizeY - 150, menuImage, &ddRect, true);
 	}
 
-	smRender.ClearLight();
+	Priston::Render::projectedGeometry.ClearLight();
 
 	BackDarkLevel =DarkLevel;
 	DarkLevel = 0;
@@ -511,10 +524,10 @@ int DrawGameState()
 		if( smConfig.DebugMode )
 		{
 			extern int Debug_TalkZoomMode;
-			if( Debug_TalkZoomMode && lpCurPlayer->TalkPattern )
+			if( Debug_TalkZoomMode && lpCurPlayer->TalkPose )
 			{
-				extern void DrawTalkZoom( smCHAR *lpChar, smPAT3D *lpPattern, float fx, float fy );
-				DrawTalkZoom( lpCurPlayer, lpCurPlayer->TalkPattern, 0.2f, 0.32f );
+				extern void DrawTalkZoom( smCHAR *lpChar, float fx, float fy );
+				DrawTalkZoom( lpCurPlayer, 0.2f, 0.32f );
 			}
 		}
 	}
@@ -654,7 +667,7 @@ int DrawGameState()
 			if (AdminCharMode)
 				wsprintf(strBuff, "Model: %s", lpCurPlayer->smCharInfo.szName);
 			else
-				wsprintf(strBuff, "Model: %s", lpCurPlayer->lpDinaPattern->szPatName);
+				wsprintf(strBuff, "Model: %s", lpCurPlayer->BodyModel->name.c_str());
 			debugY = Priston::Presentation::DrawRenderDebugText(hdc, debugX, debugY,
 				debugWidth, strBuff);
 		}
@@ -709,7 +722,7 @@ int DrawGameState()
 		const int playerX = WinSizeX > 221 ? WinSizeX - 221 : debugX;
 		for (i = 0; i < OTHER_PLAYER_MAX; i++)
 		{
-			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].Pattern &&
+			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].BodyModel &&
 				chrOtherPlayer[i].smCharInfo.State == smCHAR_STATE_USER)
 			{
 				if (LineY >= debugBottom)
@@ -728,7 +741,7 @@ int DrawGameState()
 		int MonCnt;
 		for (i = 0; i < OTHER_PLAYER_MAX; i++)
 		{
-			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].Pattern &&
+			if (chrOtherPlayer[i].Flag && chrOtherPlayer[i].BodyModel &&
 				chrOtherPlayer[i].smCharInfo.State != smCHAR_STATE_USER)
 				MonCharBuff[MonCharCnt++] = i;
 		}

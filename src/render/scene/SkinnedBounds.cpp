@@ -25,32 +25,43 @@ void SkinnedBounds::Build(const std::vector<SkinnedVertex>& vertices,
             {
                 if(indices[i] >= vertices.size()) { range.valid = false; break; }
                 const auto& vertex = vertices[indices[i]];
-                if(!std::isfinite(vertex.boneIndex) || vertex.boneIndex < 0 ||
-                    vertex.boneIndex >= kMaxSkinningBones ||
-                    std::floor(vertex.boneIndex) != vertex.boneIndex ||
-                    !std::isfinite(vertex.position[0]) || !std::isfinite(vertex.position[1]) ||
+                if(!std::isfinite(vertex.position[0]) || !std::isfinite(vertex.position[1]) ||
                     !std::isfinite(vertex.position[2]))
                 { range.valid = false; break; }
-                const auto bone = static_cast<unsigned int>(vertex.boneIndex);
-                auto& slot = slots[bone];
-                if(slot == std::numeric_limits<std::size_t>::max())
+                double weightSum = 0;
+                for(unsigned influence = 0; influence < kMaxVertexInfluences; ++influence)
                 {
-                    slot = boxes_.size();
-                    BoneBox box;
-                    box.bone = bone;
-                    std::copy(vertex.position, vertex.position + 3, box.minimum);
-                    std::copy(vertex.position, vertex.position + 3, box.maximum);
-                    boxes_.push_back(box);
-                }
-                else
-                {
-                    auto& box = boxes_[slot];
-                    for(int axis = 0; axis < 3; ++axis)
+                    const auto weight = vertex.weights[influence];
+                    if(!std::isfinite(weight) || weight < 0) { range.valid = false; break; }
+                    if(weight == 0) continue;
+                    const auto joint = vertex.joints[influence];
+                    if(!std::isfinite(joint) || joint < 0 || joint >= kMaxSkinningBones || std::floor(joint) != joint)
+                    { range.valid = false; break; }
+                    weightSum += weight;
+                    const auto bone = static_cast<unsigned int>(joint);
+                    auto& slot = slots[bone];
+                    if(slot == std::numeric_limits<std::size_t>::max())
                     {
-                        box.minimum[axis] = std::min(box.minimum[axis], vertex.position[axis]);
-                        box.maximum[axis] = std::max(box.maximum[axis], vertex.position[axis]);
+                        slot = boxes_.size();
+                        BoneBox box;
+                        box.bone = bone;
+                        std::copy(vertex.position, vertex.position + 3, box.minimum);
+                        std::copy(vertex.position, vertex.position + 3, box.maximum);
+                        boxes_.push_back(box);
+                    }
+                    else
+                    {
+                        auto& box = boxes_[slot];
+                        for(int axis = 0; axis < 3; ++axis)
+                        {
+                            box.minimum[axis] = std::min(box.minimum[axis], vertex.position[axis]);
+                            box.maximum[axis] = std::max(box.maximum[axis], vertex.position[axis]);
+                        }
                     }
                 }
+                if(!range.valid || weightSum <= 0) { range.valid = false; break; }
+                range.minimumWeightSum = std::min(range.minimumWeightSum, weightSum);
+                range.maximumWeightSum = std::max(range.maximumWeightSum, weightSum);
             }
         }
         if(!range.valid) boxes_.resize(range.first);
@@ -59,7 +70,7 @@ void SkinnedBounds::Build(const std::vector<SkinnedVertex>& vertices,
     }
 }
 
-void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches) const
+void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBatch>& batches, const float* origin) const
 {
     for(std::size_t index = 0; index < batches.size(); ++index)
     {
@@ -103,6 +114,21 @@ void SkinnedBounds::Update(const std::vector<float>& palette, std::vector<MeshBa
             }
             if(!valid) break;
         }
+        if(valid)
+            for(unsigned axis = 0; axis < 3; ++axis)
+            {
+                const double sums[] = {batch.boundsMin[axis] * range.minimumWeightSum,
+                    batch.boundsMin[axis] * range.maximumWeightSum, batch.boundsMax[axis] * range.minimumWeightSum,
+                    batch.boundsMax[axis] * range.maximumWeightSum};
+                const double offset = origin ? origin[axis] : 0;
+                const double minimum = *std::min_element(std::begin(sums), std::end(sums));
+                const double maximum = *std::max_element(std::begin(sums), std::end(sums));
+                const double margin = (std::max(std::abs(minimum), std::abs(maximum)) + std::abs(offset)) *
+                    (32.0 * std::numeric_limits<float>::epsilon()) + 1.0 / 256.0;
+                batch.boundsMin[axis] = static_cast<float>(minimum + offset - margin);
+                batch.boundsMax[axis] = static_cast<float>(maximum + offset + margin);
+                if(!std::isfinite(batch.boundsMin[axis]) || !std::isfinite(batch.boundsMax[axis])) valid = false;
+            }
         batch.hasBounds = valid;
     }
 }

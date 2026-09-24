@@ -15,7 +15,7 @@ void WorldFrameResources::Snapshot::Clear()
     textures.clear();
     texturePins.clear();
     palette.clear();
-    boneLighting.clear();
+    normalMatrices.clear();
 }
 
 void WorldFrameResources::Clear()
@@ -67,6 +67,13 @@ void WorldFrameResources::CaptureBatches(Snapshot& snapshot,
         if(overlayLease && base && batches[index].legacyMaterial &&
             batches[index].legacyMaterial->TextureType == SMTEX_TYPE_MULTIMIX)
             ConfigureEquipmentOverlay(state, overlayOffset, base->MapOpacity != 0);
+        else if(overlayLease && batches[index].asset && batches[index].assetMaterial != smLib3d::NoIndex)
+        {
+            const auto &material = batches[index].asset->Data().materials[batches[index].assetMaterial];
+            const auto *image = ResolveAssetBatchTexture(batches[index], time, 0);
+            if(material.model == smLib3d::MaterialModel::Priston && material.textureMode == 0 && image)
+                ConfigureEquipmentOverlay(state, overlayOffset, image->alphaCoverage);
+        }
         for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
         {
             if(!state.texturePresent[stage])
@@ -100,7 +107,7 @@ void WorldFrameResources::Capture(const ModernStageResources& resource, ModernTe
 void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights,
     const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow, bool receivePointShadow,
-    ModernTextureHandle overlay, const float* overlayOffset)
+    ModernTextureHandle overlay, const float* overlayOffset, std::optional<BlendMode> blend)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
     snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
@@ -108,17 +115,22 @@ void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTe
     std::copy(worldAnchor, worldAnchor + 3, snapshot.worldAnchor);
     if(resource.IsSkinned())
     {
+        const auto& skin = resource.SkinningParameters();
+        std::copy(std::begin(skin.origin), std::end(skin.origin), snapshot.constants.actorOrigin);
+        std::copy(std::begin(skin.light), std::end(skin.light), snapshot.constants.actorSkinLight);
         snapshot.skinnedGeometry = resource.CaptureSkinnedGeometry();
         const int boneCount = std::clamp(resource.BoneCount(), 0, static_cast<int>(kMaxSkinningBones));
-        if(boneCount && resource.PaletteData() && resource.BoneLightingData())
+        if(boneCount && resource.PaletteData() && resource.NormalMatricesData())
         {
             snapshot.palette.assign(resource.PaletteData(), resource.PaletteData() + boneCount * 16);
-            snapshot.boneLighting.assign(resource.BoneLightingData(), resource.BoneLightingData() + boneCount);
+            snapshot.normalMatrices.assign(resource.NormalMatricesData(), resource.NormalMatricesData() + boneCount);
         }
     }
     else
         resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.IsSkinned() ? resource.SkinnedBatches() : resource.Mesh().Batches(),
         resource.BatchTextures(), cache, time, overlay, overlayOffset);
+    if(blend)
+        for(auto& batch : snapshot.batches) batch.geometry.descriptor.blendMode = *blend;
 }
 }

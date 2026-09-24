@@ -11,8 +11,8 @@ namespace Render
 namespace Capture
 {
     // Pixels are top-to-bottom BGR rows with four-byte row alignment. This is
-    // the layout consumed by the original JPEG encoder and keeps conversion at
-    // the platform readback boundary.
+    // the platform readback layout. Encoding owns RGB conversion and leaves the
+    // caller's pixels unchanged.
     bool Save(const std::string& path, int width, int height,
               const std::vector<std::uint8_t>& bgr, bool jpeg);
     void DrawTimestamp(std::vector<std::uint8_t>& bgr, int width, int height,

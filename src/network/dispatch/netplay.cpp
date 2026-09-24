@@ -1,7 +1,20 @@
 #include "game/actors/progression/Experience.h"
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -1700,7 +1713,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 							lpChar->Flag = TRUE;
 							lpChar->smCharInfo.szName[0]=0;
 							lpChar->ActionPattern = 99;
-							lpChar->Pattern = 0;
+							lpChar->BodyModel = 0;
 							lpChar->AutoPlayer = TRUE;
 							lpChar->TransSock = 0;
 							lpChar->AutoPlayer = TRUE;
@@ -1894,7 +1907,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					lpChar->Flag = TRUE;
 					lpChar->smCharInfo.szName[0]=0;
 					lpChar->ActionPattern = 99;
-					lpChar->Pattern = 0;
+					lpChar->BodyModel = 0;
 					lpChar->AutoPlayer = TRUE;
 					lpChar->TransSock = 0;
 					lpChar->AutoPlayer = TRUE;
@@ -2294,9 +2307,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			
 				//여자 기본공격 발차기
 				if ( ( lpCurPlayer->smCharInfo.JOB_CODE==3 || lpCurPlayer->smCharInfo.JOB_CODE==5 || lpCurPlayer->smCharInfo.JOB_CODE==7 ) 
-					&& lpCurPlayer->Pattern ) {
+					&& lpCurPlayer->BodyModel ) {
 
-					lpCurPlayer->SetPattern( lpCurPlayer->Pattern );
+					lpCurPlayer->BindModelSockets();
 				}
 
 ///////////////////////////////////////////////////////////////////////
@@ -2400,7 +2413,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					//바닥 확인
 					lpCurPlayer->OnStageField = -1;
 					if ( smGameStage[0] ) {
-						cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+						cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 						lpCurPlayer->OnStageField = 0;
 					}
 					if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -2751,7 +2764,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//바닥 확인
 			lpCurPlayer->OnStageField = -1;
 			if ( smGameStage[0] ) {
-				cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+				cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 				lpCurPlayer->OnStageField = 0;
 			}
 			if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -3194,7 +3207,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				////바닥 확인
 				//lpCurPlayer->OnStageField = -1;
 				//if ( smGameStage[0] ) {
-				//	cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+				//	cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 				//	lpCurPlayer->OnStageField = 0;
 				//}
 				//if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -4391,7 +4404,7 @@ int SendPlayerInfo( smWINSOCK *lpsmSock )
 	lpTransPlayerInfo = (smTRNAS_PLAYERINFO *)TransBuff;
 
 	lstrcpy( lpTransPlayerInfo->smCharInfo.szName , PlayerName );
-	lstrcpy( lpTransPlayerInfo->smCharInfo.szModelName , lpCurPlayer->lpDinaPattern->szPatName );
+	lstrcpy( lpTransPlayerInfo->smCharInfo.szModelName , lpCurPlayer->BodyModel->name.c_str() );
 
 	lpTransPlayerInfo->size = sizeof( smTRNAS_PLAYERINFO );
 	lpTransPlayerInfo->code = smTRANSCODE_PLAYERINFO;
@@ -4973,7 +4986,7 @@ int SendChatMessageToServer( char *szChatMessage )
 							//바닥 확인
 							lpCurPlayer->OnStageField = -1;
 							if ( smGameStage[0] ) {
-								cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+								cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 								lpCurPlayer->OnStageField = 0;
 							}
 							if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -5632,7 +5645,7 @@ int ConnectPlayer( smWINSOCK *lpsmSock )
 		chrOtherPlayer[OthPlayerCnt].Flag = 1;
 		chrOtherPlayer[OthPlayerCnt].smCharInfo.szName[0] = 0;
 		chrOtherPlayer[OthPlayerCnt].ActionPattern = 99;
-		chrOtherPlayer[OthPlayerCnt].Pattern = 0;
+		chrOtherPlayer[OthPlayerCnt].BodyModel = 0;
 		chrOtherPlayer[OthPlayerCnt].AutoPlayer = 0;
 
 		lpCurPlayer->SendCharInfo( lpsmSock );
@@ -5994,7 +6007,7 @@ int SendPlayData( smCHAR *player )
 	int cnt;
 
 	for(cnt=0;cnt<OTHER_PLAYER_MAX;cnt++) {
-		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].Pattern 
+		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].BodyModel
 			&& chrOtherPlayer[cnt].AutoPlayer==0 ) {
 			chrOtherPlayer[cnt].SendPlayData( player );
 		}
@@ -9323,7 +9336,7 @@ int SucessLinkCore( smTRANS_COMMAND_EX *lpTransCommandEx )
 	//바닥 확인
 	lpCurPlayer->OnStageField = -1;
 	if ( smGameStage[0] ) {
-		cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->Pattern->SizeHeight );	
+		cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 		lpCurPlayer->OnStageField = 0;
 	}
 	if ( cnt==CLIP_OUT && smGameStage[1] ) {
@@ -10756,7 +10769,7 @@ int RecvProcessSkill( smTRANS_COMMAND *lpTransCommand )
 			lpChar2 = FindChrPlayer( lpTransCommand->SParam );
 			if ( lpChar && lpChar2 ) {
 				//스파크 쉴드
-				if ( lpChar->HvLeftHand.PatTool ) {
+				if ( lpChar->HvLeftHand.Model ) {
 					if ( lpChar->GetToolBipPoint( &lpChar->HvLeftHand , &Pos1.x,&Pos1.y,&Pos1.z ) ) {
 
 						Pos2.x = lpChar2->pX;

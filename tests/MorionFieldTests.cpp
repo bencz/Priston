@@ -1,3 +1,6 @@
+#include "core/AngleTables.h"
+#include <smLib3d/Library.h>
+#include "platform/FileSystem.h"
 #include "game/world/fields/FieldDefinitionContext.h"
 #include "core/CpuFeatures.h"
 
@@ -20,7 +23,6 @@ int RunMorionFieldTests()
 {
     Priston::InitializeCpuFeatures();
     initSinCos();
-    smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::SimulationMetadata);
     for (int repeat = 0; repeat < 2; ++repeat)
     {
         Require(InitField() && FieldCount == 48, "Field registration is incomplete");
@@ -76,30 +78,38 @@ int RunMorionFieldTests()
         }
     }
 
-    smSetMaterialTextureLoadMode(smMATERIAL_TEXTURE_LOAD_MODE::RenderResources);
     std::set<std::string> missingTextures;
     for (int field : {19, 20, 21, 45, 46, 47})
     {
-        std::string name = sField[field].szName;
-        std::replace(name.begin(), name.end(), '\\', '/');
-        name.replace(0, 5, "Field");
-        auto path = std::filesystem::path(name).replace_extension(".smd").string();
-        auto stage = std::make_unique<smSTAGE3D>();
-        Require(stage->LoadFile(path.data()) != 0 && stage->nFace > 0, "Configured Pillai stage cannot load");
-        stage->Head = TRUE;
-        std::set<int> materials;
-        for (int face = 0; face < stage->nFace; ++face)
-            materials.insert(stage->Face[face].Vertex[3]);
-        for (int index : materials)
-        {
-            const auto& material = stage->smMaterial[index];
-            for (DWORD texture = 0; texture < material.TextureCounter; ++texture)
+        auto path = std::filesystem::path(Priston::Platform::NormalizeAssetPath(sField[field].szName));
+        path.replace_extension(".smd");
+        path = Priston::Platform::NormalizeAssetPath(path);
+        smLib3d::LoadOptions options;
+        options.role = smLib3d::ImportRole::Stage;
+        options.migration = smLib3d::MigrationPolicy::ReadOnly;
+        options.migrateTextures = false;
+        options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
+        const auto asset = smLib3d::Load(path, options).asset;
+        std::set<smLib3d::Index> materials;
+        std::size_t faces = 0;
+        for (const auto &mesh : asset.meshes)
+            for (const auto &run : mesh.primitives)
             {
-                const auto* handle = material.smTexture[texture];
-                if (handle && GetFileAttributesA(handle->Name) == INVALID_FILE_ATTRIBUTES)
-                    missingTextures.insert(handle->Name);
+                faces += run.indexCount / 3;
+                if (run.material != smLib3d::NoIndex) materials.insert(run.material);
             }
-        }
+        Require(faces > 0, "Configured Pillai stage cannot load");
+        for (const auto index : materials)
+            for (const auto &binding : asset.materials[index].textures)
+            {
+                const auto &texture = asset.textures[binding.texture];
+                const auto image = smLib3d::ResolveTexturePath(texture.path, path.parent_path(), std::filesystem::current_path());
+                // These FILE32 maps also reference directory-only placeholders.
+                // The original GetFileAttributes check accepted those existing
+                // directories; they remain unresolved images for render fallback.
+                if (image.empty() && !std::filesystem::is_directory(Priston::Platform::NormalizeAssetPath(texture.path.c_str())))
+                    missingTextures.insert(texture.path);
+            }
     }
     for (const auto& name : missingTextures) std::cout << "Missing referenced texture: " << name << '\n';
     Require(missingTextures.empty(), "A rendered stage material references an unavailable texture");

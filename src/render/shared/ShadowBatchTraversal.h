@@ -3,17 +3,20 @@
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "render/scene/ClipVolume.h"
 #include "render/scene/ShadowBatchState.h"
+#include "render/shared/WorldMaterialStages.h"
 #include <algorithm>
+#include <type_traits>
 
 namespace Priston::Render
 {
 inline constexpr float kShadowAlphaReference = 60.0f / 255.0f;
 // Culling, alpha selection and contiguous compatible ranges agree across APIs.
 // Prepare and Draw perform only the backend's GPU work and propagate failures.
-template <class Handle, class Prepare, class Draw>
+template <class Handle, class Prepare, class Draw, class NativePrepare = std::nullptr_t>
 bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                          const std::vector<BatchTextureSet<Handle>> *textures, const StageShaderConstants &constants,
-                         DrawStatistics &statistics, bool skinned, Prepare &&prepare, Draw &&draw)
+                         DrawStatistics &statistics, bool skinned, Prepare &&prepare, Draw &&draw,
+                         NativePrepare nativePrepare = nullptr)
 {
     const ClipVolume clip(constants.worldViewProjection, true);
     unsigned int pendingFirst = 0, pendingCount = 0;
@@ -44,6 +47,32 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         if (!skinned && !clip.Intersects(batch))
             continue;
         const auto *texture = textures && i < textures->size() ? &(*textures)[i] : nullptr;
+        if(batch.asset && batch.descriptor.shadingModel != ShadingModel::Priston)
+        {
+            if(!clip.Intersects(batch)) continue;
+            const bool mask = batch.descriptor.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Mask);
+            const bool base = batch.descriptor.textureBindingIndex[0] >= 0;
+            const bool opacity = batch.descriptor.textureBindingIndex[6] >= 0;
+            if(mask && ((base && (!texture || !texture->stages[0])) ||
+                (opacity && (!texture || !texture->stages[6])))) continue;
+            if(!flush()) return false;
+            if(!prepared)
+            {
+                if(!prepare()) return false;
+                prepared = true;
+            }
+            auto state = constants;
+            ConfigureMaterialConstants(batch.descriptor, &state);
+            state.alphaRef = mask ? batch.descriptor.alphaCutoff : 0.0f;
+            state.textureStages[0][2] = base ? 1.0f : 0.0f;
+            state.textureStages[6][2] = opacity ? 1.0f : 0.0f;
+            if constexpr(std::is_same_v<NativePrepare, std::nullptr_t>)
+                throw smLib3d::Error("Native shadow material requires backend bindings");
+            else if(!nativePrepare(batch.descriptor, texture)) return false;
+            if(!submit(batch.firstIndex, batch.indexCount, state, mask && base ? texture->stages[0] : Handle{}))
+                return false;
+            continue;
+        }
         if (!shadow.hasBaseTexture || !texture || !texture->stages[0])
             continue;
         if (skinned)
@@ -78,6 +107,7 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         {
             pendingFirst = batch.firstIndex;
             pendingState.alphaRef = alphaRef;
+            pendingState.materialParameters[0] = 0;
             pendingState.textureStages[0][0] = shadow.alphaTest ? shadow.uvOffset[0] : constants.textureStages[0][0];
             pendingState.textureStages[0][1] = shadow.alphaTest ? shadow.uvOffset[1] : constants.textureStages[0][1];
             pendingTexture = alpha;

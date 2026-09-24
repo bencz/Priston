@@ -2,8 +2,11 @@
 #include "assets/textures/ImageDecode.h"
 #include <string>
 #include <utility>
+#include <filesystem>
+#include <smLib3d/Asset.h>
+#include "render/materials/MaterialDescriptor.h"
 
-#include "smLib3d/smd3d.h"
+#include "render/materials/EffectMaterials.h"
 namespace Priston::Render
 {
 bool HasExtension(const char *path, const char *extension);
@@ -15,8 +18,14 @@ void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha);
 // an empty target and zero dimensions; null output pointers are ignored.
 void DownsampleRgba(const std::vector<unsigned char> &source, int width, int height, std::vector<unsigned char> *target,
                     int *targetWidth, int *targetHeight, bool srgb = false);
-std::string LegacyTextureKey(const smTEXTUREHANDLE *texture);
+std::string LegacyTextureKey(const Priston::Render::TextureReference *texture);
 bool DecodeUiOpacity(const char *path, const char *opacityPath, DecodedImage *color);
+// New assets carry unbounded paths/embedded images and an explicit color space.
+// The existing cache retains ownership and frame pins for both asset families.
+std::string AssetTextureKey(const smLib3d::Texture &texture,
+    const std::filesystem::path &directory, AssetTextureUsage usage);
+bool DecodeAssetTexture(const smLib3d::Texture &texture,
+    const std::filesystem::path &directory, AssetTextureUsage usage, std::vector<DecodedImage> &levels);
 
 inline bool HasCompleteRgbaPixels(const DecodedImage& image)
 {

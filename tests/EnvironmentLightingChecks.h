@@ -38,7 +38,7 @@ struct EnvironmentSkinnedReceiver
     // Rotate, scale nonuniformly and mirror Z; translating Z preserves the
     // same receiver plane. An ordinary direction transform gives wrong light.
     float palette[16] = {0, 2, 0, 0, -0.5f, 0, 0, 0, 0, 0, -1, 0, 0, 0, 1, 1};
-    Priston::Render::ActorBoneLighting lighting{};
+    Priston::Render::ActorNormalMatrix lighting{{{0, -2, 0, 0}, {0.5f, 0, 0, 0}, {0, 0, -1, 0}}};
     float anchor[3]{};
     EnvironmentSkinnedReceiver()
     {
@@ -52,7 +52,8 @@ struct EnvironmentSkinnedReceiver
             v.position[2] = source.z;
             v.normal[1] = source.nx * -0.5f;
             v.normal[2] = -source.nz;
-            v.normal[3] = 1;
+            v.weights[0] = 1;
+            for(auto &channel : v.light) channel = 255;
             v.uv[0][0] = source.uv[0][0]; v.uv[0][1] = source.uv[0][1];
         }
     }

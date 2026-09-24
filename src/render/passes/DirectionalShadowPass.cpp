@@ -54,15 +54,17 @@ namespace Render
 	}
 
 	void ModernRenderSystem::CaptureActorShadowSubmission(const ModernActorResources &resource,
-			const float worldAnchor[3], DWORD renderTime, float alphaRef)
+			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend)
 	{
 		ActorShadowSubmission submission;
-		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime);
+		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime, blend);
 		submission.poseRevision = resource.PoseRevision();
 		submission.alphaRef = alphaRef;
 		std::copy(worldAnchor, worldAnchor + 3, submission.worldAnchor);
 		if(resource.IsSkinned() && resource.PaletteData() && resource.BoneCount() > 0)
 		{
+			const auto& skin = resource.SkinningParameters();
+			std::copy(std::begin(skin.origin), std::end(skin.origin), submission.assetOrigin);
 			const std::size_t valueCount = static_cast<std::size_t>(
 				std::min(resource.BoneCount(), static_cast<int>(kMaxSkinningBones))) * 16;
 			submission.paletteOffset = shadowPaletteData_.size();
@@ -148,6 +150,7 @@ namespace Render
 			submissionConstants.alphaRef = submission.alphaRef;
 			if(snapshot.skinnedGeometry)
 			{
+				std::copy(std::begin(submission.assetOrigin), std::end(submission.assetOrigin), submissionConstants.actorOrigin);
 				if(submission.paletteCount == 0 ||
 					submission.paletteOffset > shadowPaletteData_.size() ||
 					submission.paletteCount > shadowPaletteData_.size() - submission.paletteOffset)

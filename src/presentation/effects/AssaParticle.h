@@ -165,26 +165,7 @@ public:
 
 };
 
-//Pat에 있는 특정 메시를 따라가는 파티클..
-class cAssaTracePatMeshParticle : public cASSAEFFECT
-{
-public:
-	cAssaTracePatMeshParticle();
-	~cAssaTracePatMeshParticle();
 
-	void Main();
-	void Start(smCHAR *character, smPAT3D *pat, smOBJ3D *searchObj, char *particleName, int liveTime = 10);
-
-private:
-	BOOL	FlagShow;
-	int		PartNum;
-	smPAT3D *PatObj;
-	smOBJ3D *SearchObj;
-	BOOL	AttachFlag;
-
-	int		LiveTime;
-	int		TimeCount;
-};
 
 //캐릭터의 틀정 메시를 따라가는 파티클
 //상태 종료 조건: 캐릭터가 죽었을 경우에 없어지고 계속 따라다니는 파티클
@@ -198,7 +179,6 @@ public:
 
 	void Main();
 	void Start(smCHAR *character, char *meshName, char *particleName, bool attachFlag = true, int liveTime = -1);
-	//void Start(smCHAR *character, smOBJ3D *searchObj, char *particleName, bool attachFlag, int liveTime = -1);
 	void SetPosLength(int length)
 	{
 		Length = length;	//위치 보정용..
@@ -213,7 +193,7 @@ public:
 private:
 	BOOL		FlagShow;
 	int			PartNum;
-	smOBJ3D		*SearchObj;
+	smLib3d::Index SearchObj{smLib3d::NoIndex};
 
 	BOOL		MyCharacterFlag;
 	bool		AttachFlag;
@@ -237,7 +217,7 @@ public:
 
 	void Main();
 	void Draw(POINT3D *pPosi, POINT3D *pAngle);
-	void Start(smPAT3D *pat, char *meshName, POINT3D *curPos, POINT3D *destPos, char *particleName);
+	void Start(std::shared_ptr<const HoEffectResMesh> mesh, char *meshName, POINT3D *curPos, POINT3D *destPos, char *particleName);
 
 	void SetRenderMesh(BOOL flag)
 	{
@@ -246,8 +226,7 @@ public:
 
 private:
 	int	PartNum;
-	smOBJ3D *SearchObj;
-	smPAT3D *PatMesh;
+	smLib3d::Index SearchObj{smLib3d::NoIndex};
 	int CurFrame;
 
 	POINT3D LocalPos;
@@ -275,8 +254,8 @@ public:
 	{
 		Alpha = alpha;
 	}
-	smOBJ3D		*SearchObj1;
-	smOBJ3D     *SearchObj2;
+	smLib3d::Index SearchObj1{smLib3d::NoIndex};
+	smLib3d::Index SearchObj2{smLib3d::NoIndex};
 	BOOL		MyCharacterFlag;
 
 	int			LiveTime;
@@ -305,8 +284,8 @@ public:
 
 	void Start(smCHAR *character, char *meshName1, char *meshName2);
 
-	smOBJ3D		*SearchObj1;
-	smOBJ3D     *SearchObj2;
+	smLib3d::Index SearchObj1{smLib3d::NoIndex};
+	smLib3d::Index SearchObj2{smLib3d::NoIndex};
 	BOOL		MyCharacterFlag;
 
 	int			LiveTime;
@@ -427,7 +406,6 @@ public:
 private:
 	int			ParticleID;
 	POINT3D     ShootingAngle;
-	smPAT3D     *PatMesh;
 };
 
 class AssaSkill3Perforation : public cASSAEFFECT
@@ -446,7 +424,6 @@ private:
 	int			State;
 	int			ParticleID;
 
-	smPAT3D*	PatMesh;
 	int			State1TimeCount;
 };
 
@@ -465,7 +442,6 @@ private:
 	int			ParticleID;
 	BOOL		MyCharacterFlag;
 
-	smPAT3D*	PatMesh;
 	int			CurrentFrame;
 	
 	BOOL		EndFlag;
@@ -484,7 +460,7 @@ private:
 	int		ParticleID;
 	BOOL	MyCharacterFlag;
 	BOOL    EndFlag;
-	smOBJ3D		*SearchObj;
+	smLib3d::Index SearchObj{smLib3d::NoIndex};
 };
 
 
@@ -505,33 +481,7 @@ private:
 
 
 //PikeMan 3차 스킬
-/*
-class AssaSkill3BladeOfBlaze : public cASSAEFFECT
-{
-public:
-	AssaSkill3BladeOfBlaze();
-	~AssaSkill3BladeOfBlaze();
-	void Start(smCHAR* character, int angleY, float delay = 0);
-	void Main();
-	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 
-
-private:
-	smPAT3D		*PatMesh;		//에니메이션
-	int			ParticleID;
-
-	int			MaxFrame;
-	int			CurrentFrame;
-
-	smOBJ3D		*ObjBip;
-
-	float		Delay;			//딜레이 할시간..
-	float		TimeCount;		//총 흐른 시간..
-
-	BOOL		HitFlag;
-	int			MeshBlendStep;
-};
-*/
 
 
 //Magician 3차 스킬
@@ -549,7 +499,6 @@ private:
 	BOOL	MyCharacterFlag;
 	BOOL    EndFlag;
 
-	smPAT3D	*PatMesh;
 	int		CurrentFrame;
 	int		MeshBlendStep;
 };
@@ -580,12 +529,11 @@ public:
 
 
 private:
-	smPAT3D		*PatMesh;		//에니메이션
 	int			ParticleID;
 
 	int			MaxFrame;
 	int			CurrentFrame;
-	smOBJ3D		*ObjBip;
+	smLib3d::Index ObjBip{smLib3d::NoIndex};
 	
 	
 	
@@ -614,16 +562,14 @@ public:
 	void Draw(POINT3D *pPosi , POINT3D *pAngle);
 
 private:
-	smPAT3D		*PatMesh;		//에니메이션
+    void CaptureEmitterPosition(int emitter, const POINT3D &origin);
+    smLib3d::Index ObjBip[4]{smLib3d::NoIndex, smLib3d::NoIndex, smLib3d::NoIndex, smLib3d::NoIndex};
+    POINT3D EmitterPositions[4]{};
 	int			ParticleID1;
 	int			ParticleID2;
 	int			ParticleID3;
 	int			ParticleID4;
 
-	smOBJ3D		*ObjBip1;
-	smOBJ3D		*ObjBip2;
-	smOBJ3D		*ObjBip3;
-	smOBJ3D		*ObjBip4;
 
 	BOOL		MyCharacterFlag;
 	int			CurrentFrame;
@@ -662,7 +608,7 @@ private:
 	int		ParticleID;
 	BOOL	MyCharacterFlag;
 	BOOL    EndFlag;
-	smOBJ3D		*SearchObj;
+	smLib3d::Index SearchObj{smLib3d::NoIndex};
 };
 
 
@@ -715,7 +661,7 @@ private:
 	int		ParticleIDExt;
 	BOOL	MyCharacterFlag;
 	BOOL    EndFlag;
-	smOBJ3D		*SearchObj;
+	smLib3d::Index SearchObj{smLib3d::NoIndex};
 };
 
 class AssaSkill3FlameBrandish : public cASSAEFFECT
@@ -729,12 +675,11 @@ public:
 
 
 private:
-	smPAT3D		*PatMesh;		//에니메이션
 	int			ParticleID[7];
 	
 	int			MaxFrame;
 	int			CurrentFrame;
-	smOBJ3D		*ObjBip[7];
+	smLib3d::Index ObjBip[7];
 };
 	
 
@@ -767,20 +712,19 @@ public:
 
 
 private:
-	smPAT3D		*PatMesh;		//에니메이션
 	int			ParticleID;
 	int			ParticleIDExt1;
 
-	int			MaxFrame;
+	int			MaxFrame{};
 	int			CurrentFrame;
 
-	smOBJ3D		*ObjBip;
+	smLib3d::Index ObjBip{smLib3d::NoIndex};
 	int			Delay;			//딜레이 할시간..
 	int			TimeCount;		//총 흐른 시간..
 	
 	BOOL		MyCharacterFlag;
 	BOOL		EndFlag;
-	int			MeshBlendStep;
+	int			MeshBlendStep{};
 };
 
 class AssaSkill3ResurrectionPart : public cASSAEFFECT
@@ -846,8 +790,8 @@ private:
 	int			ParticleIDExt;
 	BOOL		MyCharacterFlag;
 
-	smOBJ3D		*ObjBip;
-	smOBJ3D		*ObjBipExt;
+	smLib3d::Index ObjBip{smLib3d::NoIndex};
+	smLib3d::Index ObjBipExt{smLib3d::NoIndex};
 	BOOL		EndFlag;
 };
 
@@ -869,7 +813,7 @@ private:
 	Priston::Render::Float3   Pos;
 	int			LiveCount;
 
-	smOBJ3D     *SearchObj;
+	smLib3d::Index SearchObj{smLib3d::NoIndex};
 };
 
 
@@ -910,7 +854,6 @@ private:
 	POINT3D		ShootingAngle;
 	int			ParticleID;
 	
-	smPAT3D*	PatMesh;
 public:
 	void Start(POINT3D* pCur, POINT3D* pDest);
 	void Main();
@@ -931,7 +874,6 @@ public:
 	~AssaSkill3SplitJavelin();
 
 private:
-	smPAT3D*	PatMesh;
 	POINT3D		ShootingAngle;
 	int			CurrentFrame;
 	int			Delay;
@@ -1141,7 +1083,7 @@ private:
 	bool		CurMyCharacterFlag;
 	bool		DestMyCharacterFlag;
 
-	smOBJ3D		*ObjBip1;
+	smLib3d::Index ObjBip1{smLib3d::NoIndex};
 
 	POINT3D     CurPos;
 	POINT3D     DesPos;
@@ -1169,7 +1111,6 @@ public:
 private:
 	int			ParticleID;
 	POINT3D     ShootingAngle;
-	smPAT3D     *PatMesh;
 	int			m_ShellType;
 	float VelocityY;
 };
@@ -1280,7 +1221,6 @@ public:
 	~ParkAssaLizardfolk();
 
 private:
-	smPAT3D*	PatMesh;
 	POINT3D		ShootingAngle;
 	int			CurrentFrame;
 	int			Delay;

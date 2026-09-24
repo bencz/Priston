@@ -51,6 +51,9 @@ namespace Render
 			glEnableVertexAttribArray(OpenGLVertexAttribute::WorldNormal);
 			glVertexAttribPointer(OpenGLVertexAttribute::WorldNormal, 3, GL_FLOAT, GL_FALSE,
 				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, nx)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::WorldTangent);
+			glVertexAttribPointer(OpenGLVertexAttribute::WorldTangent, 4, GL_FLOAT, GL_FALSE,
+				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, tangent)));
 			glVertexAttribPointer(OpenGLVertexAttribute::WorldLight, 4, GL_SHORT, GL_FALSE,
 				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, light)));
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
@@ -70,11 +73,26 @@ namespace Render
 			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedPosition, 3, GL_FLOAT, GL_FALSE,
 				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, position)));
 			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedNormal);
-			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedNormal, 4, GL_FLOAT, GL_FALSE,
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedNormal, 3, GL_FLOAT, GL_FALSE,
 				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, normal)));
-			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedBoneIndex);
-			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedBoneIndex, 1, GL_FLOAT, GL_FALSE,
-				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, boneIndex)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedLight);
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedLight, 4, GL_SHORT, GL_FALSE,
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, light)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedTangent);
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedTangent, 4, GL_FLOAT, GL_FALSE,
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, tangent)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedJoints);
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedJoints, 4, GL_FLOAT, GL_FALSE,
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, joints)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedWeights);
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedWeights, 4, GL_FLOAT, GL_FALSE,
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, weights)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedLightingVector);
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedLightingVector, 3, GL_FLOAT, GL_FALSE,
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, lightingVector)));
+			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedLightingMode);
+			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedLightingMode, 1, GL_FLOAT, GL_FALSE,
+				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, lightingMode)));
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			{
 				const GLuint attribute = OpenGLVertexAttribute::SkinnedTexCoord + stage;

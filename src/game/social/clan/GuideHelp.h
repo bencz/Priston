@@ -118,7 +118,7 @@ private:
 
 	int nHelpCountNamugi;
 
-	smMATERIAL_GROUP*  GuideImage;
+	Priston::Render::EffectMaterialGroup*  GuideImage;
 	int			   nGuideImageNum;
 	int				nSaveNamugi;
 	

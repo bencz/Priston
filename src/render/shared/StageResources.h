@@ -64,8 +64,12 @@ template <class Backend> class StageResources
             return false;
         textures_.Update(
             mesh_.Batches(), time, false, cache != nullptr,
-            [&](const smTEXTUREHANDLE *texture) { return Backend::LoadTexture(device, context, cache, texture, this); },
-            loadAllPending ? 0 : Backend::StageUploadBudget);
+            [&](const Priston::Render::TextureReference *texture) { return Backend::LoadTexture(device, context, cache, texture, this); },
+            loadAllPending ? 0 : Backend::StageUploadBudget,
+            [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture) {
+                return cache->LoadAsset(device, context, texture, *batch.assetDirectory,
+                    ResolveAssetTextureUsage(batch, stage), this);
+            });
         return true;
     }
 

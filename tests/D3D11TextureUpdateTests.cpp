@@ -93,7 +93,7 @@ void TestResidentBytes(ID3D11Device* device, ID3D11DeviceContext* context)
         1,0,32,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
         0,0,255,255,0,255,0,255,255,255,255,0,0,255,255,255};
     { std::ofstream file(path, std::ios::binary); file.write(reinterpret_cast<const char*>(bmp.data()), bmp.size()); }
-    smTEXTUREHANDLE legacy{};
+    Priston::Render::TextureReference legacy{};
     std::strncpy(legacy.Name, path.string().c_str(), sizeof(legacy.Name)-1);
     D3D11TextureCache cache;
     int owner = 1, other = 2;

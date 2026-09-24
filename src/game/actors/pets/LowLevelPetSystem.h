@@ -11,9 +11,26 @@
 #ifndef _LowLevelPet_H_
 #define _LowLevelPet_H_
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
+#include <optional>
+#include <smLib3d/Library.h>
+
+struct HoEffectResMesh;
 
 #define PET_TERRY	0
 #define PET_NEPSYS  1
@@ -66,8 +83,8 @@ public:
 	FsmState    GetFsmState();
 	smCHAR     *GetAttachChar();
 
-	void    SetSpawn(smCHAR *pAttachChar, HoLowLevelPet::Type type, smPAT3D *meshRes, smPAT3D *boneRes);
-	void    SetIdle(smCHAR *pAttachChar, HoLowLevelPet::Type type, smPAT3D *meshRes, smPAT3D *boneRes, smCHAR *pAttackChar);
+	void    SetSpawn(smCHAR *pAttachChar, HoLowLevelPet::Type type, const std::shared_ptr<const HoEffectResMesh> &meshRes);
+	void    SetIdle(smCHAR *pAttachChar, HoLowLevelPet::Type type, const std::shared_ptr<const HoEffectResMesh> &meshRes, smCHAR *pAttackChar);
 
 	bool	Main();
 	bool	Draw(int x, int y, int z, int angleX, int angleY, int angleZ);
@@ -76,8 +93,9 @@ public:
 
 private:
 	Type		m_Type;
-	smPAT3D		*m_PetMeshRes;
-	smPAT3D     *m_PetBoneRes;
+	std::shared_ptr<const HoEffectResMesh> m_PetMeshRes;
+
+	std::optional<smLib3d::Pose> m_Pose;
 	smCHAR		*m_TargetChar;
     smCHAR      *m_AttackChar;
 	int			m_iCurrentFrame;
@@ -93,7 +111,7 @@ private:
 	POINT3D				m_AttackPos;
 	bool				m_bSkillFlag;
 	int					m_iParticleID;
-	smOBJ3D				*ObjBip;
+	smLib3d::Index NodeBip = smLib3d::NoIndex;
 	bool				m_bAttackTiming;
 	//int					m_iHealCount;
 };
@@ -114,12 +132,12 @@ public:
 	
 private:
 	HoLowLevelPet	LowLevelPetList[MAX_LOWLEVEL_PET];
-	smPAT3D			*m_Bone;
+
 	
-	smPAT3D			*m_MeshTerry;
-	smPAT3D			*m_MeshNepsys;
-	smPAT3D			*m_MeshIo;
-	smPAT3D			*m_MeshMute;
+	std::shared_ptr<const HoEffectResMesh> m_MeshTerry;
+	std::shared_ptr<const HoEffectResMesh> m_MeshNepsys;
+	std::shared_ptr<const HoEffectResMesh> m_MeshIo;
+	std::shared_ptr<const HoEffectResMesh> m_MeshMute;
 
 private:
 	HoLowLevelPet *GetEmptyPet(smCHAR *pAttachChar);

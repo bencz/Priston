@@ -180,7 +180,7 @@ extern int SkillMasterOptionIndex;
 extern int RestartCheckExp;		  //다시시작할수있는 경험치가 있나 없나 
 
 
-extern int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular);
+extern int psDrawTexImage2( Priston::Render::TextureReference *hTexHandle , float *x, float *y, float fx, float fy, float fw, float fh, int Transp , int specular);
 
 extern int NotUseSkillEffect[3];
 

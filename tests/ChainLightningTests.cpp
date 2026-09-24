@@ -1,3 +1,4 @@
+#include "core/AngleTables.h"
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
@@ -106,8 +107,8 @@ int RunChainLightningTests()
     struct Cleanup
     {
         smCHAR* previous = lpCurPlayer;
-        smMATERIAL_GROUP* previousMaterials = smMaterialGroup;
-        smMATERIAL_GROUP materials{200};
+        Priston::Render::EffectMaterialGroup* previousMaterials = smMaterialGroup;
+        Priston::Render::EffectMaterialGroup materials{200};
         Cleanup() { smMaterialGroup = &materials; }
         ~Cleanup()
         {

@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -56,7 +69,7 @@ int smCHAR::EventSkill()
 	{
 	case SKILL_PLAY_EXTREME_SHIELD:
 		//익스트림 쉴드
-		if ( HvLeftHand.PatTool ) {
+		if ( HvLeftHand.Model ) {
 			if ( GetToolBipPoint( &HvLeftHand , &x,&y,&z ) ) {
 				StartSkill( x,y,z, 0,0,0, SKILL_EXTREME_SHIELD );
 			}
@@ -157,7 +170,7 @@ int smCHAR::EventSkill()
 	case SKILL_PLAY_GREAT_SMASH:
 		//그레이트 스매시
 		if ( GetAttackPoint( &x,&y,&z )==TRUE ) {
-			if ( dwActionItemCode ) {		//HvRightHand.PatTool ) {
+			if ( dwActionItemCode ) {		//HvRightHand.Model ) {
 				// 도구 공격
 				StartSkill( x,y,z, 0,Angle.y,0, SKILL_GREAT_SMASH );
 				SkillPlaySound( SKILL_SOUND_SKILL_SWING1	 , pX,pY,pZ );
@@ -233,7 +246,7 @@ int smCHAR::EventSkill()
 
 	case SKILL_PLAY_SPARK_SHIELD:
 		//스파크 쉴드
-		if ( HvLeftHand.PatTool ) {
+		if ( HvLeftHand.Model ) {
 			/*
 			if ( GetToolBipPoint( &HvLeftHand , &x,&y,&z ) ) {
 				Pos1.x = x;

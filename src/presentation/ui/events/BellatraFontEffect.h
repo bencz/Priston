@@ -181,7 +181,7 @@ extern void	DestroyBellatraFontEffect(void);
 extern int  SetBellatraFontEffect( EBL_FontEffectType eBL_Type, SBL_SetFontEffect *lpCheckFontEffect = NULL, EBL_EVENT_TYPE eEventNum = E_BL_NO_EVENT );
 extern void	MainBellatraFontEffect(void);
 extern void	DrawBellatraFontEffect(void);
-extern void	DrawBellatraBackToTexture2D( smTEXTUREHANDLE *hTexHandle, int X, int Y, smFMATRIX *lpMatrix, int HalfSize_x, int HalfSize_y, int Blend );
+extern void	DrawBellatraBackToTexture2D( Priston::Render::TextureReference *hTexHandle, int X, int Y, smFMATRIX *lpMatrix, int HalfSize_x, int HalfSize_y, int Blend );
 
 // 리턴값이 
 // 0 이면 죽은 상태. 혹은 인자값 이상.

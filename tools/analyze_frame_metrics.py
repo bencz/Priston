@@ -42,9 +42,12 @@ def main():
 
     metadata, metadata_values, cpu, gpu = {}, {}, [], []
     cpu_details = {}
+    cpu_scopes = []
     with open(args.csv_path, newline="", encoding="utf-8") as source:
         for row in csv.DictReader(source):
             kind = row.get("recordType")
+            if kind == "cpuScope":
+                cpu_scopes.append(row)
             if kind == "metadata":
                 key, value = row.get("metadataKey", ""), row.get("metadataValue", "")
                 metadata[key] = value
@@ -100,6 +103,9 @@ def main():
     if gpu and not args.cpu_only and gpu_frame_ids != cpu_frame_ids:
         raise SystemExit("GPU sample frame IDs are missing or disjoint from retained CPU frames")
     if args.claim_fps:
+        if (metadata.get("projectedCpuScopes", "disabled") != "disabled" or
+                metadata.get("projectedCpuProfilingAvailable") == "true"):
+            raise SystemExit("an FPS claim requires per-call ProjectedGeometry clocks to be disabled")
         if not gpu:
             raise SystemExit("an FPS claim requires valid GPU samples")
         required_passes = {"world", "post", "ui"}
@@ -116,13 +122,26 @@ def main():
                   "triangles", "constantBytes", "textureBytes", "uiDraws", "projectedDraws",
                   "uiVertexBytes", "projectedVertexBytes", "shadowDraws", "paletteBytes",
                   "textureBindings", "pipelineStateChanges", "replaySegments",
-                  "capturedVertexBytes", "uiTextureBytes"):
+                  "capturedVertexBytes", "uiTextureBytes", "actorPrepareMs", "actorCaptureMs",
+                  "testedBatches", "rejectedBatches"):
         values = [number(cpu_details[frame_id], field) for frame_id in cpu_frame_ids]
         values = [value for value in values if value is not None and math.isfinite(value) and value >= 0]
         if values:
             print(f"cpu.{field} samples={len(values)} mean={statistics.mean(values):.4f} "
                   f"p50={percentile(values, .50):.4f} p95={percentile(values, .95):.4f} "
                   f"p99={percentile(values, .99):.4f} max={max(values):.4f}")
+    by_scope = {}
+    for row in cpu_scopes:
+        if int(row["frameId"]) in cpu_frame_ids:
+            by_scope.setdefault(row["cpuScope"], []).append(row)
+    for name, rows in sorted(by_scope.items()):
+        for field in ("cpuScopeMs", "cpuScopeCalls"):
+            values = [number(row, field) for row in rows]
+            values = [value for value in values if value is not None and math.isfinite(value) and value >= 0]
+            if values:
+                print(f"cpu.scope.{name}.{field} samples={len(values)} "
+                      f"p50={percentile(values, .50):.4f} p95={percentile(values, .95):.4f} "
+                      f"p99={percentile(values, .99):.4f} max={max(values):.4f}")
     if retained_gpu:
         by_pass = {}
         for _, name, value in retained_gpu:

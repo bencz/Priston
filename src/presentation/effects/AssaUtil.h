@@ -1,3 +1,4 @@
+#include <smLib3d/Library.h>
 /*----------------------------------------------------------------------------*
 *	파일명 :  AssaUtil
 *	하는일 :  이것저것 잡다한거 
@@ -15,7 +16,12 @@ void InitAssaRes();				//리소스를 맨처음 한번 초기화 하는 함수..
 void CloseAssaRes();			//리소스를 해제하는 함수.
 void LoadAssaRes();				//리소스를 읽는 함수.
 
-void *AssaSearchRes(char *resName, int blendType); //리소스를 찾는 함수..(주로 쓰는 함수는 이거)
+struct HoEffectResMesh;
+std::shared_ptr<const HoEffectResMesh> AssaSearchModel(const char *name);
+
+bool AssaModelFiles(const char *name, std::string &model, std::string &skeleton);
+
+int *AssaSearchTexture(const char *resName, int blendType); //리소스를 찾는 함수..(주로 쓰는 함수는 이거)
 
 
 #include <list>
@@ -78,8 +84,8 @@ bool	AssaAddFace2DLine(smFACE2D *face, POINT3D *localDestPos,BOOL centerFlag = F
 bool	AssaAddFaceWorld(smFACE2D *face, POINT3D *inAngle = NULL);
 bool	AssaAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace);
 
-bool    AssaSearchObjPos(smCHAR *character, smOBJ3D *obj, POINT3D *outObjPos);
-bool	AssaSearchObjPos(smCHAR *character, smOBJ3D *obj, POINT3D *outObjPos, int length);
+bool    AssaSearchObjPos(smCHAR *character, smLib3d::Pose *pose, smLib3d::Index node, POINT3D *outObjPos);
+bool	AssaSearchObjPos(smCHAR *character, smLib3d::Pose *pose, smLib3d::Index node, POINT3D *outObjPos, int length);
 bool    AssaSearchWeaponPos(smCHAR *character, POINT3D *outWeaponPos, float u = 0.0f);
 
 int AssaTestEffectImage();      //테스트를 위해 INI파일을 읽어 셋팅한다

@@ -45,22 +45,10 @@ namespace
 
 	bool DecodeWorldImage(const char *path, ImageData *image)
 	{
-		if (!HasExtension(path, ".bmp") && !HasExtension(path, ".tga"))
-		{
-			return false;
-		}
 		const std::string normalized = Priston::Platform::NormalizeAssetPath(path);
 		return Priston::Render::DecodeImageFile(normalized.c_str(), image);
 	}
 
-    void UploadTextureWithMipmaps(const ImageData &image, const char *path, bool authored, bool srgb)
-    {
-        Priston::Render::ForEachTextureMip(
-            image, path, authored, srgb, DecodeWorldImage, [&](int level, const ImageData &mip) {
-                glTexImage2D(GL_TEXTURE_2D, level, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, mip.width, mip.height, 0, GL_RGBA,
-                             GL_UNSIGNED_BYTE, mip.rgba.data());
-            });
-    }
     }
 
 namespace Priston
@@ -88,7 +76,7 @@ namespace Render
         maxAnisotropy_ = 0.0f;
 	}
 
-	GLuint OpenGLTextureCache::Load(OpenGLRenderBackend *, OpenGLRenderBackend *, const smTEXTUREHANDLE *texture, bool srgb, const void *owner)
+	GLuint OpenGLTextureCache::Load(OpenGLRenderBackend *, OpenGLRenderBackend *, const Priston::Render::TextureReference *texture, bool srgb, const void *owner)
 	{
 		if(!texture || !texture->Name[0])
 			return 0;
@@ -106,7 +94,7 @@ namespace Render
 			// screen-space helpers use them to turn pixel atlas rectangles into UVs.
 			// The modern cache owns image decoding, so publish the decoded dimensions
 			// when the texture becomes resident (including cache hits).
-			smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
+			Priston::Render::TextureReference *legacyTexture = const_cast<Priston::Render::TextureReference *>(texture);
 			legacyTexture->Width = found->second->width;
 			legacyTexture->Height = found->second->height;
 			return found->second->texture;
@@ -133,6 +121,55 @@ namespace Render
 			Log::getInstance()->output(LOG_ERROR, "Invalid world opacity image: %s", texture->NameA);
 		}
 
+		const auto id = Upload(key, image, [&]
+		{
+			ForEachTextureMip(image, texture->Name, policy.authoredMips, srgb, DecodeWorldImage,
+				[&](int level, const DecodedImage &mip)
+				{
+					glTexImage2D(GL_TEXTURE_2D, level, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8,
+						mip.width, mip.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, mip.rgba.data());
+				});
+		});
+		if (id)
+		{
+			auto *legacyTexture = const_cast<Priston::Render::TextureReference *>(texture);
+			legacyTexture->Width = image.width;
+			legacyTexture->Height = image.height;
+		}
+		return id;
+	}
+
+	GLuint OpenGLTextureCache::LoadAsset(OpenGLRenderBackend *, OpenGLRenderBackend *,
+		const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage, const void *owner)
+	{
+		const auto key = AssetTextureKey(texture, directory, usage);
+		owners_[key].insert(owner);
+		const auto found = textures_.find(key);
+		if (found != textures_.end())
+			return found->second->texture;
+		if (failedTextures_.count(key))
+			return 0;
+		std::vector<DecodedImage> levels;
+		if (!DecodeAssetTexture(texture, directory, usage, levels))
+		{
+			failedTextures_.insert(key);
+			return 0;
+		}
+		return Upload(key, levels.front(), [&]
+		{
+			const bool srgb = usage == AssetTextureUsage::Source && texture.colorSpace == smLib3d::ColorSpace::Srgb;
+			for (std::size_t level = 0; level < levels.size(); ++level)
+			{
+				const auto &mip = levels[level];
+				glTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(level), srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8,
+					mip.width, mip.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, mip.rgba.data());
+			}
+		});
+	}
+
+	GLuint OpenGLTextureCache::Upload(const std::string &key, const DecodedImage &image,
+		const std::function<void()> &uploadMips)
+	{
 			GLuint textureId = 0;
 			glGenTextures(1, &textureId);
 			glBindTexture(GL_TEXTURE_2D, textureId);
@@ -158,7 +195,7 @@ namespace Render
 			// Hand-authored _mm mipmaps are color-only, so they cannot represent an
 			// alpha channel merged from a separate NameA file; fall back to
 			// downsampling in that case to preserve the synthesized alpha.
-			UploadTextureWithMipmaps(image, texture->Name, policy.authoredMips, srgb);
+			uploadMips();
 
 		if(glGetError() != GL_NO_ERROR)
 		{
@@ -174,9 +211,6 @@ namespace Render
 		textures_[key] = resource;
 		residentBytesDirty_ = true;
 		pinnedTextures_[textureId] = resource;
-		smTEXTUREHANDLE *legacyTexture = const_cast<smTEXTUREHANDLE *>(texture);
-		legacyTexture->Width = image.width;
-		legacyTexture->Height = image.height;
 		return textureId;
 	}
 }

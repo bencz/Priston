@@ -2,16 +2,51 @@
 
 ## Purpose
 
-This document is the exhaustive reference for the entire mathematical foundation
-of smLib3d. Every 3D calculation in the engine — world-space vertex storage,
-camera transform, clipping, vertex lighting, skinning inverse-bind computation,
-and animation interpolation — rests on the types, constants, lookup tables, and
-functions described here. Nothing is floating-point at the hot path of the
-software renderer; all real-time work uses 32-bit signed integer fixed-point
-arithmetic with a scale denominator of 256 (8 fractional bits). A second,
-16-bit-fractional variant exists for the camera/rotation pipeline, and a
-`double`-precision floating-point layer is used only at load time for
-quaternion-to-matrix conversion.
+The game arithmetic described here is owned by `src/core/GameUnits.h`,
+`GameMath.h/.cpp` and `AngleTables.h/.cpp`, compiled into `PristonEngineCore`.
+The function names, matrix ordering, fixed-point rounding and lookup-table
+initialization contract remain unchanged. Historical `smType.h`, `smmatrix`,
+`smGeosub` and `smSin` references below identify the origin of these algorithms.
+`GetMoveLocation`, angle/distance helpers (including `GetRadian`), `PointInTri` and `MakeTraceMatrix`
+share the existing GameMath translation unit. `eCAMERA_TRACE` is a GameUnits
+record, with fixed source/target coordinates, a Q15 camera matrix and integer
+angles. `GeoResult_X/Y/Z` remain process-local shared scratch: callers must consume
+them before another geometry operation overwrites them; these APIs are not
+independent per-thread evaluators. No asset-library or graphics dependency is
+required for these gameplay calculations.
+The portable asset library instead uses `smLib3d::Matrix` (column-major doubles);
+the two representations must not be reinterpreted as one another.
+
+The fixed matrix kernels preserve 32-bit product wrap and a shift of each
+product before summation, including the optional SSE4.1 implementation. This is
+not a general wide-intermediate world-transform API. `GetMoveLocation` likewise
+rotates relative Q8 displacements with the original 32-bit products; callers
+add the world origin separately. `WorldToFixed(double)` is the explicit native
+world-to-Q8 boundary: it multiplies by 256, rejects non-finite/out-of-int32-range
+results with `std::out_of_range`, and otherwise truncates toward zero. It does
+not change the legacy matrix rounding or singular-inverse behavior described
+by the original algorithms.
+
+`PRISTON_ENABLE_X86_SIMD=OFF` excludes the explicit x86 kernels in
+`GameMath.cpp`, including the x64 SSE float conversions and matrix product.
+With the option enabled, fixed products dispatch to SSE4.1 only when the shared
+CPU detector reports support; x64 provides the baseline SSE/SSE2 operations.
+The detector continues to report hardware capabilities when kernels are disabled;
+its preferred-backend string is not evidence that a particular function used SIMD.
+The scalar configuration does not prohibit compiler auto-vectorization or the
+architecture's scalar floating-point instructions. ARM uses the scalar GameMath
+implementations; detecting NEON support does not imply a NEON matrix kernel exists.
+
+The detailed legacy algorithms below describe the fixed game-math contracts,
+not a universal numeric representation for the current renderer. World game
+positions use Q8 (`fONE = 256`); rotation matrices and camera transforms use
+their explicitly declared fractional-bit counts. `ProjectedGeometry` combines
+fixed camera coordinates with floating-point projection/UV interpolation and
+double-precision clipping calculations. Native model animation and skinning
+use the asset library's double-precision math at runtime; backend vertex and
+shader inputs use floats. Conversions between these domains belong at their
+existing game, asset and rendering boundaries. A change to one domain must not
+silently change rounding, overflow or authored lighting semantics in another.
 
 Cross-links: [engine/software-render-pipeline.md](software-render-pipeline.md),
 [engine/geometry-models-and-skinning.md](smd-smb-format.md),
@@ -235,7 +270,7 @@ pM[4*j+i] += (pA[4*j+k] * pB[4*k+i]) >> wFLOATS;
 Translation is set via `smETranslateMatrix(m, x, y, z)` as `m._4n = n << wSHIFT_FLOAT` where `wSHIFT_FLOAT = 7`, mapping an fONE-scale integer to wfONE scale.
 
 **Uses:** camera rotation accumulation in `smRENDER3D::SetCameraPosi` and
-`eCAMERA_TRACE::eRotMatrix` (smType.h:685). Always downscaled to smMATRIX
+`eCAMERA_TRACE::eRotMatrix` (`core/GameUnits.h`). Always downscaled to smMATRIX
 before real-time transforms by calling `smMatrixShift(mCamera, 4)`.
 
 ### `smDMATRIX` — Double-Precision Matrix (IEEE 754)

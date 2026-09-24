@@ -4,13 +4,15 @@
 #include "presentation/effects/hoAssaParticleEffect.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/audio/effectsnd.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
+#include "render/scene/RenderMath.h"
 POINT3D HoPetRenderPoint;
 #include "game/combat/damage.h"
 
 DWORD	g_LowLevelPetAttackSerial = 0;
 HoLowLevelPet::HoLowLevelPet() : m_Type(HoLowLevelPet::Terry),
 								 m_PetMeshRes(NULL),
-								 m_PetBoneRes(NULL),
+
 								 m_bFsmChangeFlag(false),
 								 m_eCurrentFsmState(FsmState::None),
 								 m_eNextFsmState(FsmState::None),
@@ -49,17 +51,21 @@ bool HoLowLevelPet::Draw(int x, int y, int z, int angleX, int angleY, int angleZ
 		cameraAngle.y = angleY;
 		cameraAngle.z = angleZ;
 
- 		m_PetMeshRes->Frame = m_iCurrentFrame;
 		
 		POINT3D petAngle;
 		petAngle.x = 0;
 		petAngle.y = (ANGLE_180-m_TargetChar->Angle.y&ANGCLIP);
 		petAngle.z = 0;
 		
-     	smRender.ObjectVertexScale = 256+80;
-	 	m_PetMeshRes->SetPosi(&m_CurrentPos, &petAngle);
-		m_PetMeshRes->RenderD3D(&cameraPos, &cameraAngle);
-		smRender.ObjectVertexScale = 0;
+		if (m_PetMeshRes && m_Pose)
+		{
+			m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(
+				m_CurrentPos, petAngle, (256.0f + 80.0f) / 256.0f));
+			if (!m_PetMeshRes->model->Data().animations.empty())
+				m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, false);
+			renderDevice.DrawModel(m_PetMeshRes->model, *m_Pose, m_PetMeshRes->directory,
+				m_CurrentPos, cameraPos, cameraAngle, false, nullptr, {}, (256.0 + 80.0) / 256.0);
+		}
 		
 		if(m_bMyCharacterFlag)
 		{
@@ -68,10 +74,10 @@ bool HoLowLevelPet::Draw(int x, int y, int z, int angleX, int angleY, int angleZ
 			
 			He = 3000;  //임의 보정
 			
-			smRender.SetCameraPosi( x, y, z, angleX, angleY, angleZ);
+			Priston::Render::projectedGeometry.SetCameraPosi( x, y, z, angleX, angleY, angleZ);
 			
 			RECT PetRendRect2D;
-			HoPetRenderPoint.z = smRender.GetRect2D( m_CurrentPos.x, m_CurrentPos.y+(He>>1), m_CurrentPos.z, 44*fONE , He , &PetRendRect2D , &sPos );
+			HoPetRenderPoint.z = Priston::Render::projectedGeometry.GetRect2D( m_CurrentPos.x, m_CurrentPos.y+(He>>1), m_CurrentPos.z, 44*fONE , He , &PetRendRect2D , &sPos );
 			HoPetRenderPoint.x = sPos.x;
 			HoPetRenderPoint.y = sPos.y;
 			
@@ -425,7 +431,7 @@ void HoLowLevelPet::OnEvent(FsmStateEvent eEvent, FsmState eFsmState)
 			//	if(m_Type == Type::Mute)
 			//	{
 			//		m_iParticleID = g_NewParticleMgr.Start("Skill3MagicianSpiritElemental",m_CurrentPos);
-			//		ObjBip = m_PetBoneRes->GetObjectFromName("Bip01");
+			//		NodeBip = m_PetMeshRes ? m_PetMeshRes->model->FindNode("Bip01") : smLib3d::NoIndex;
 			//		SkillPlaySound( SKILL_SOUND_SKILL_HEALING	 ,m_CurrentPos.x, m_CurrentPos.y,m_CurrentPos.z);		//힐링 사운드
 			//	}
 				break;
@@ -460,16 +466,18 @@ void HoLowLevelPet::OnEvent(FsmStateEvent eEvent, FsmState eFsmState)
 				m_CurrentPos.y = m_TargetChar->pY + m_TargetChar->PatHeight + 10*fONE;
 				m_CurrentPos.z = m_TargetChar->pZ + GeoResult_Z;
 
-  				if(m_iParticleID != -1 && ObjBip)
+				if(m_iParticleID != -1 && NodeBip != smLib3d::NoIndex && m_Pose)
 				{
-					smMATRIX *mWorld;
-					AnimObjectTree( ObjBip , m_iCurrentFrame, 0, m_TargetChar->Angle.y, 0);
-					mWorld = &ObjBip->mWorld;
-					
+					m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(
+						POINT3D{}, POINT3D{0, m_TargetChar->Angle.y, 0}));
+					if (!m_PetMeshRes->model->Data().animations.empty())
+						m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, false);
+					const auto &world = m_Pose->World()[NodeBip];
+
 					Priston::Render::Float3 partPos;
-					partPos.x = float(m_CurrentPos.x + mWorld->_41);
-					partPos.y = float(m_CurrentPos.y + mWorld->_43);
-					partPos.z = float(m_CurrentPos.z + mWorld->_42);
+					partPos.x = float(m_CurrentPos.x + static_cast<int>(world(0, 3) * fONE));
+					partPos.y = float(m_CurrentPos.y + static_cast<int>(world(1, 3) * fONE));
+					partPos.z = float(m_CurrentPos.z + static_cast<int>(world(2, 3) * fONE));
 
 					g_NewParticleMgr.SetPos(m_iParticleID, partPos);
 				}
@@ -614,7 +622,7 @@ void HoLowLevelPet::OnEvent(FsmStateEvent eEvent, FsmState eFsmState)
 					g_NewParticleMgr.SetStop(m_iParticleID);
 					m_iParticleID = -1;
 				}
-				ObjBip = NULL;
+				NodeBip = smLib3d::NoIndex;
 				break;
 			}
 		}
@@ -714,12 +722,13 @@ void HoLowLevelPet::SetFsmState(HoLowLevelPet::FsmState eFsmState)
 // Desc : 실제로 Pet을 생성하는 함수 (Pet 속성 값들을 기본값을 초기화도 한다)
 // Date : 2004.4.20		Author : HongHoDong		Version : 1.0
 //------------------------------------------------------------------------
-void HoLowLevelPet::SetSpawn(smCHAR *pAttachChar, HoLowLevelPet::Type type, smPAT3D *meshRes, smPAT3D *boneRes)
+void HoLowLevelPet::SetSpawn(smCHAR *pAttachChar, HoLowLevelPet::Type type, const std::shared_ptr<const HoEffectResMesh> &meshRes)
 {
  	m_TargetChar = pAttachChar;
 	m_Type = type;
 	m_PetMeshRes = meshRes;
-	m_PetBoneRes = boneRes;
+	m_Pose.reset();
+	if (m_PetMeshRes) m_Pose.emplace(m_PetMeshRes->model);
 	m_eCurrentFsmState = HoLowLevelPet::FsmState::Spawn;
 	if(pAttachChar == lpCurPlayer)
 		m_bMyCharacterFlag = true;
@@ -728,15 +737,16 @@ void HoLowLevelPet::SetSpawn(smCHAR *pAttachChar, HoLowLevelPet::Type type, smPA
 
 	SetFsmState(HoLowLevelPet::FsmState::Spawn);
 	m_iParticleID = -1;
-	ObjBip = NULL;
+	NodeBip = smLib3d::NoIndex;
 }
 
-void HoLowLevelPet::SetIdle(smCHAR *pAttachChar, HoLowLevelPet::Type type, smPAT3D *meshRes, smPAT3D *boneRes, smCHAR *pAttackChar)
+void HoLowLevelPet::SetIdle(smCHAR *pAttachChar, HoLowLevelPet::Type type, const std::shared_ptr<const HoEffectResMesh> &meshRes, smCHAR *pAttackChar)
 {
 	m_TargetChar = pAttachChar;
 	m_Type = type;
 	m_PetMeshRes = meshRes;
-	m_PetBoneRes = boneRes;
+	m_Pose.reset();
+	if (m_PetMeshRes) m_Pose.emplace(m_PetMeshRes->model);
 	m_eCurrentFsmState = HoLowLevelPet::FsmState::Idle;
 	if(pAttachChar == lpCurPlayer)
 		m_bMyCharacterFlag = true;
@@ -745,7 +755,7 @@ void HoLowLevelPet::SetIdle(smCHAR *pAttachChar, HoLowLevelPet::Type type, smPAT
 
 	SetFsmState(HoLowLevelPet::FsmState::Idle);
 	m_iParticleID = -1;
-	ObjBip = NULL;
+	NodeBip = smLib3d::NoIndex;
 
 	//GetMoveLocation( 0, 0, 10*fONE, 0, m_TargetChar->Angle.y+ANGLE_90, 0);
 	m_CurrentPos.x = m_TargetChar->pX;
@@ -769,11 +779,7 @@ smCHAR *HoLowLevelPet::GetAttachChar()
 
 
 
-HoLowLevelPetManager::HoLowLevelPetManager() : m_Bone (NULL),
-                                               m_MeshTerry (NULL),
-											   m_MeshNepsys (NULL),
-											   m_MeshIo (NULL),
-											   m_MeshMute (NULL)
+HoLowLevelPetManager::HoLowLevelPetManager()
 {
 	g_LowLevelPetAttackSerial = 0;
 }
@@ -791,13 +797,15 @@ HoLowLevelPetManager::~HoLowLevelPetManager()
 bool HoLowLevelPetManager::Create()
 {
 	Destroy();
-	m_Bone = smASE_ReadBone( "Effect\\LowLevelPet\\Pet_motion.ASE");		// 애니메이션 읽기
-	smASE_SetPhysique(m_Bone);
-	
-	m_MeshTerry  = smASE_Read("Effect\\LowLevelPet\\Pet_terry.ASE" , 0);
-	m_MeshNepsys = smASE_Read("Effect\\LowLevelPet\\Pet_nepsys.ASE" , 0);
-	m_MeshIo     = smASE_Read("Effect\\LowLevelPet\\Pet_io.ASE" , 0);
-	m_MeshMute   = smASE_Read("Effect\\LowLevelPet\\Pet_mute.ASE" , 0);
+	auto *resources = HoEffectResManager::GetInstance();
+	m_MeshTerry = resources->GetResMesh("Effect\\LowLevelPet\\Pet_terry.ASE",
+		"Effect\\LowLevelPet\\Pet_motion.ASE", HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored);
+	m_MeshNepsys = resources->GetResMesh("Effect\\LowLevelPet\\Pet_nepsys.ASE",
+		"Effect\\LowLevelPet\\Pet_motion.ASE", HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored);
+	m_MeshIo = resources->GetResMesh("Effect\\LowLevelPet\\Pet_io.ASE",
+		"Effect\\LowLevelPet\\Pet_motion.ASE", HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored);
+	m_MeshMute = resources->GetResMesh("Effect\\LowLevelPet\\Pet_mute.ASE",
+		"Effect\\LowLevelPet\\Pet_motion.ASE", HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored);
 
 	return true;
 }
@@ -805,35 +813,11 @@ bool HoLowLevelPetManager::Create()
 
 bool HoLowLevelPetManager::Destroy()
 {
-	if(m_Bone != NULL)
-	{
-		if(m_MeshTerry)
-		{
-			delete m_MeshTerry;
-			m_MeshTerry = NULL;
-		}
+	m_MeshTerry.reset();
+	m_MeshNepsys.reset();
+	m_MeshIo.reset();
+	m_MeshMute.reset();
 
-		if(m_MeshNepsys)
-		{
-			delete m_MeshNepsys;
-			m_MeshNepsys = NULL;
-		}
-
-		if(m_MeshIo)
-		{
-			delete m_MeshIo;
-			m_MeshIo = NULL;
-		}
-
-		if(m_MeshMute)
-		{
-			delete m_MeshMute;
-			m_MeshMute = NULL;
-		}
-
-		delete m_Bone;
-		m_Bone = NULL;
-	}
 	return true;
 }
 
@@ -848,13 +832,13 @@ bool HoLowLevelPetManager::AddPet(smCHAR *pAttachChar, HoLowLevelPet::Type petTy
 	if(lowLevelPet)
 	{
 		if(petType == HoLowLevelPet::Type::Terry)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshTerry, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshTerry);
 		else if(petType == HoLowLevelPet::Type::Nepsys)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshNepsys, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshNepsys);
 		else if(petType == HoLowLevelPet::Type::Io)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshIo, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshIo);
 		else if(petType == HoLowLevelPet::Type::Mute)
-			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshMute, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, petType, m_MeshMute);
 	
 		return true;
 	}
@@ -869,13 +853,13 @@ bool HoLowLevelPetManager::AddIdlePet(smCHAR *pAttachChar, int petType, smCHAR *
 	if(lowLevelPet)
 	{
 		if(petType == HoLowLevelPet::Type::Terry)
-			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Terry, m_MeshTerry, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Terry, m_MeshTerry);
 		else if(petType == HoLowLevelPet::Type::Nepsys)
-			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Nepsys, m_MeshNepsys, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Nepsys, m_MeshNepsys);
 		else if(petType == HoLowLevelPet::Type::Io)
-			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Io, m_MeshIo, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Io, m_MeshIo);
 		else if(petType == HoLowLevelPet::Type::Mute)
-			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Mute, m_MeshMute, m_Bone);
+			lowLevelPet->SetSpawn(pAttachChar, HoLowLevelPet::Type::Mute, m_MeshMute);
 	
 		return true;
 	}

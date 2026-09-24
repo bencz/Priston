@@ -26,7 +26,7 @@ This document **does not** cover the non-effect sinbaram systems (inventory, sho
 | `src/client/sinbaram/sin3D.h` | `cSIN3D` class declaration; material handles for basic geometry. |
 | `src/client/sinbaram/AssaEffect.h` | `cASSAEFFECT` (base), `cASSAFACE`, `cASSAMESH` class definitions; all movement-code `#define`s; free-function declarations. |
 | `src/client/sinbaram/AssaEffect.cpp` | `InitAssaEffect`, `MainAssaEffect`, `DrawAssaEffect`, `MoveAssaEffect`, `SetAssaEffect`, helper functions. |
-| `src/client/sinbaram/AssaUtil.h` | `cASSATrace` (trail ribbon), `AssaSearchRes`, face-drawing helpers. |
+| `src/client/sinbaram/AssaUtil.h` | `cASSATrace` (trail ribbon), `AssaSearchTexture`, face-drawing helpers. |
 | `src/client/sinbaram/AssaUtil.cpp` | Resource manager (`cASSARES[1000]`), all `AssaAddFace*` implementations, `AssaSearchObjPos`, `AssaSearchWeaponPos`, `AssaTestEffectImage`. |
 | `src/client/sinbaram/AssaParticle7.h` | Declaration of `sinAssaParticle7Process`, `AssaParticle7_Hit`. |
 | `src/client/sinbaram/AssaParticle7.cpp` | Implementation of particle-7 process and `AssaParticle7_Hit` factory — both are **dead code**: process is commented out in `MoveAssaEffect`; `AssaParticle7_Hit` is commented out in `sinAssaParticle7KeyDown` and has no other call sites. |
@@ -64,7 +64,72 @@ This document **does not** cover the non-effect sinbaram systems (inventory, sho
 
 Declared in `src/client/sinbaram/AssaEffect.h`. Every active effect in the `cAssaEffect[5000]` pool is an instance of a subclass.
 
-**Constructor** (`src/client/sinbaram/AssaEffect.h:165`): `memset(this, 0, sizeof(cASSAEFFECT))` then allocates `new cASSATrace` for the trail ribbon.
+**Constructor** (`src/presentation/effects/AssaEffect.h`): scalar/aggregate fields
+have explicit defaults; the constructor allocates `new cASSATrace` for the trail
+ribbon. Byte clearing the complete object is invalid because it owns an optional
+native `smLib3d::Pose`. `InitAssaEffect` deletes and clears each pointer slot; it
+does not clear the pool using the size of an effect instance.
+
+Character-node attachments use a `smLib3d::Index` (missing = `NoIndex`) together
+with `CharacterPose`, whose shared Model pins the selected skeleton. Effects
+resolve cached nodes at their existing activation/`Start` boundary. In particular,
+Piercing selects `Bip weapon01` only at `Time == 1`; later updates retain that
+binding across character model replacement and sample the current character
+frame/position. Resolving the name against the actor's new model every update
+would change the lifetime contract.
+
+`AssaSearchObjPos(character, pose, node, output[, length])` evaluates that pinned
+pose through the actor's node-query overload and converts native Y-up world
+coordinates to fixed-point output. `length` is a fixed-point offset along the
+node's local vertical axis. Missing character, pose, output or node returns false
+without changing output. `SearchObjLocalPos` subtracts actor translation after a
+successful query. Historical trail queries use separate pose storage and do not
+alter the body/head pose already prepared for rendering. Independent effect model
+geometry still uses its own resource and animation path.
+
+Independent meshes in `cASSAMESH`, Bomb Shot, Perforation, Metal Armor, Energy
+Shield, Storm/Split Javelin, Shelltom Shot, Lizardfolk, Spirit Elemental, Flame
+Brandish, Resurrection Shot, Dancing Sword and destination-driven mesh particles
+use the base's shared
+immutable `Mesh` resource, per-instance `MeshPose` and typed `MeshBlend`.
+`AssaSearchModel` resolves the discovery registry's symbolic model/skeleton pair
+and delegates to `HoEffectResManager`, so the zero-normal effect preparation
+and model lifetime are shared with NewEffect controllers. `SetMesh` replaces
+only that instance's resource and pose. `DrawMesh` evaluates its integer frame
+at 4800 ticks/second and uses the existing native model transform/submission
+path. The surrounding effect still owns its 70 Hz counters, offsets, fades,
+visibility gates and depth/tint restoration. Rendering one instance cannot
+advance another's pose or overwrite its blend. `UpdateMeshPose` also serves explicit particle-node queries in model-relative
+coordinates. These queries add the effect's fixed-point translation after
+converting the evaluated node translation by 256. Spirit Elemental/Resurrection
+resolve their bones from the combined model, keeping each original frame advance,
+wrap comparison and vertical offset. Flame Brandish evaluates all seven emitters
+once per update and rejects an incomplete node set before starting particles.
+Perforation retains its model
+resource but its existing billboard path does not submit the mesh.
+
+Dancing Sword retains four model-relative emitter positions independently of
+its currently evaluated Pose. The attack-start branch samples the second sibling
+but aims from the first sibling's previously captured position; evaluating every
+node at the new frame before choosing that origin would change the trajectory.
+End-of-update particle sampling refreshes the four caches. A successful draw also
+refreshes them, removing the draw's world translation/attack offset first. Start
+uses a valid frame-zero sample for initial emitters instead of serialized
+uninitialized work matrices. Attack timing, speed modulation, state transitions
+and damage requests remain in the original controller.
+
+`cAssaTraceMeshDestParticle` owns its model pose and binds the named emitter at
+Start. It increments by 80 game ticks, wraps when the current time reaches the
+first clip's duration, and tests distance using its previous local emitter
+position. Thorn Crawler and Snail retain the caller's 40000/50000 fixed-point
+range adjustments and original destination mutation. Snail disables only mesh
+submission; its animation still positions the particle. Both the node position
+and the effect origin remain distinct throughout this path.
+
+Yame has its own aggregate/scalar member initialization; its constructor must
+not clear a polymorphic object with `sizeof(cASSAEFFECT)`. Yame mesh resource
+lookup also uses `AssaSearchModel`. Its pre-existing mesh Main/Draw bodies remain
+disabled; loading a native resource does not activate that unfinished renderer.
 
 **Virtual methods**:
 - `virtual void Main(){}` – per-tick logic (fade, animation frame, movement mode).
@@ -83,9 +148,12 @@ Declared in `src/client/sinbaram/AssaEffect.h`. Every active effect in the `cAss
 | `szFileName[128]` | `char[]` | Resource name used to load this effect (stored for `AssaGetAniFileMat`). |
 | `Power` | `int` | Unused / application-specific scratch. |
 | `Face` | `smFACE2D` | 2-D billboard descriptor (position, size, material index, transparency, RGBA). |
-| `PatMesh` | `smPAT3D *` | Pointer to a 3-D mesh (ASE/SMD) resource; non-null for `cASSAMESH` effects. |
+| `Mesh` | `shared_ptr<const HoEffectResMesh>` | Immutable independent model and image directory; shared by effects. |
+| `MeshPose` | `optional<smLib3d::Pose>` | Mutable animation/placement owned by this effect instance. |
+| `MeshBlend` | `Render::BlendMode` | Per-submission material blend override. |
 | `Mat` | `int` | Material index override (rarely used directly). |
-| `Obj` | `smOBJ3D *` | Optional 3-D object for special effects. |
+| `Obj` | `smLib3d::Index` | Optional character node, bound to the Model pinned by `CharacterPose`; missing is `NoIndex`. |
+| `CharacterPose` | `std::optional<smLib3d::Pose>` | Per-effect character animation state and shared Model ownership. |
 | `Index` | `int` | Slot index in `cAssaEffect[]`. |
 | `ZDepth` | `int` | Computed depth for back-to-front sort. |
 | `cAssaTrace` | `cASSATrace *` | Trail history list; used by `ASSAFACE_TRACE` draw mode. |
@@ -149,16 +217,39 @@ Declared in `src/client/sinbaram/AssaEffect.h`. Every active effect in the `cAss
 **`cASSAMESH`** (`src/client/sinbaram/AssaEffect.h:358`)
 - Created by `SetAssaEffect` when the resource is `.ase`.
 - `Main()`: Computes `Max_Time` from `AniMaxCount * AniDelayTime` if not set; runs fade-in/out by adjusting `Color.RGBA` (negative range = darkened; clamped at 0).
-- `Draw()`: Backs up `smRender.Color_*`, applies `Color.RGBA`, sets `PatMesh->Frame = AniCount * 160`, calls `PatMesh->RenderD3D()`.
+- `Draw()`: Backs up `smRender.Color_*`, applies `Color.RGBA`, calls `DrawMesh(AniCount * 160, ...)`, and restores the previous tint. The pose samples seconds at `AniCount / 30.0`.
 - **Note:** When `Bone != 0`, the effect slot is created as `cASSAFACE` (not `cASSAMESH`) with `Bone=1`. It is excluded from `DrawAssaEffect`'s Z-sort loop (`src/client/sinbaram/AssaEffect.cpp:75`) and its `Draw()` is never called by any code path. This is confirmed dead rendering.
 
 ### cASSATrace
 
 Declared in `src/client/sinbaram/AssaUtil.h:25`. A `std::list<POINT3D>` capped at `Length` (default 50) positions. The oldest entry is evicted when full. Used by `ASSAFACE_TRACE` mode to draw a ribbon effect from the accumulated history.
 
+### sinEFFECT procedural geometry
+
+The oldest `sinEffect` pool stores an immutable shared `ActorFrameMesh` in `Mesh`.
+`sinCreateEffectObject` captures the creation-time `ObjectSize.x` and
+`ObjectSize.z` as fixed-point half-extents, divided by `fONE` for renderer units.
+Its four native Y-up vertices lie in the XZ plane, with indices
+`0,1,2,2,1,3`, primary UVs spanning 0..1, a downward geometric normal and the
+zero-normal Priston vertex light `(208,208,208,255)`. It retains the global
+material's self-illumination and two-sided setup; the existing material decoder
+owns translation to render state.
+
+`sinDrawEffect` keeps the pool's historical indexing behavior: the unsorted
+`sinEffect[i]` selects mesh versus billboard and supplies the mesh, while the
+sorted depth entry supplies the mesh position and angle. The mesh yaw correction
+is `(-yaw + ANGLE_180) & ANGCLIP`. After `BuildModelTransform`, the native local
+Z column is multiplied by four, preserving the source model Y-axis stretch.
+Geometry uses `RenderDevice::DrawMesh`; billboard rendering, sorting, movement,
+fade counters and lifetime dispatch retain their existing paths. Expiry and
+process cancellation assign an empty value to the slot so shared geometry is
+released; byte-clearing `sinEFFECT` is invalid. The former `cSIN3D` startup load
+of `Image/SinImage/Effect/test.ase` had no geometry consumer and is not part of
+the Rage-of-Sinbaram effect's resource contract.
+
 ### cSINEFFECT2
 
-Declared in `src/client/sinbaram/sinEffect2.h:23`. The older per-effect class used for status effects. Has no virtual methods; dispatched by `MoveKind` in `sinMoveEffect2`. Key fields:
+Declared in `src/presentation/effects/sinEffect2.h`. The older per-effect class used for status effects. Has no virtual methods; dispatched by `MoveKind` in `sinMoveEffect2`. Key fields:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -166,12 +257,42 @@ Declared in `src/client/sinbaram/sinEffect2.h:23`. The older per-effect class us
 | `Time / Max_Time` | `int` | Lifetime tracking; `SIN_EFFECT_NO_TIME (0xFFFF0000)` = permanent. |
 | `Flag` | `int` | 0 = slot free, nonzero = active. |
 | `sinFace` | `smFACE2D` | 2-D billboard descriptor. |
-| `sinPatMesh` | `smPAT3D *` | 3-D mesh when `Flag == SIN_EFFECT_MESH`. |
+| `Mesh / MeshPose` | shared const `HoEffectResMesh` / optional `smLib3d::Pose` | Immutable loaded geometry and an independent animation pose. |
+| `Quad` | shared const `ActorFrameMesh` | Procedural geometry created by `sinCreateObject`; mutually exclusive with `Mesh`. |
 | `pChar / DesChar` | `smCHAR *` | Owner and target character pointers. |
 | `MoveKind` | `int` | Movement mode: `SIN_MOVE_ROTATE`, `SIN_MOVE_DOWN`, `SIN_MOVE_BOMB`, `SIN_MOVE_TORNADO`, `SIN_MOVE_SPARK`, `SIN_MOVE_LINE`, `SIN_EFFECT_LIGHT`, `SIN_MOVE_SONGPYEUN`. |
 | `RotateDistance / RotateSpeed` | | Orbital radius and angular speed. |
-| `Size` | `POINT` | Current billboard pixel dimensions. |
+| `Size` | `POINT` | Procedural quad half-extents in fixed world units, captured when `sinCreateObject` runs. Billboard dimensions are in `sinFace`. |
 | `Color_A/R/G/B` | `int` | RGBA color offsets applied to `smRender`. |
+
+`SetMesh` replaces the instance's loaded resource and pose and clears its quad.
+`sinCreateObject` shares the quad builder in `sinEffect.cpp`, clears a previous
+loaded model and publishes the replacement quad. Texture-animation changes to
+`ObjMat` still rebuild geometry at the same ticks. Pool initialization, release,
+expiry and cancellation use value assignment; effect copies share immutable
+geometry but copy Pose state independently. `memset` and `memcpy` cannot be used
+on these effect objects.
+
+`sinDrawEffect2` excludes `BoneFlag` slots and `Time <= 0`, then uses the existing
+two sorted passes: zero `sinFace.MatNum` selects meshes; nonzero selects billboards.
+`Flag` is the active-slot discriminator, not the mesh/billboard discriminator.
+The mesh root uses `Posi` and `RanderAngle`. Native animation evaluates clip zero
+at `(AniCount * 160) / 4800.0` seconds without looping inside Pose; the existing
+effect tick owns `AniTime`, `AniMax`, reverse direction and frame wrapping.
+Signed color offsets, conditional tint restoration and Begin/EndScene ordering
+remain in the effect draw function. Missing geometry skips that draw and does
+not cancel the effect's timers, movement or subsequent particle dispatch.
+
+Boss aura, Sword Blast, the active Holy Body model, Vigor Spear and CHEESE.INI
+model entries use `HoEffectResManager` with both material and shading policies
+set to `Authored`. Healing uses authored materials with `ZeroNormals` and an
+explicit HIALTEST skeleton dependency. Its hidden reservation slot still enters
+the pool with `BoneFlag=1`, `Time=1`, `Max_Time=0`, and expires at the next active
+tick; the visible model owns the combined skeleton instead of borrowing a raw
+pointer from that slot. The visible Healing lifetime, frame counters and height
+offset remain independent. These resource policies preserve vertex attributes;
+they do not by themselves establish identical lighting to the removed object
+renderer.
 
 ### cYAMEEFFECT
 
@@ -280,30 +401,57 @@ Fade direction constants (`src/client/sinbaram/AssaEffect.h:32–33`): `ASSAFADE
 
 ## Resource Manager (AssaUtil)
 
-Declared in `src/client/sinbaram/AssaUtil.h`, implemented in `src/client/sinbaram/AssaUtil.cpp`.
+Declared in `src/presentation/effects/AssaUtil.h`, implemented in
+`src/presentation/effects/AssaUtil.cpp`.
 
 ### cASSARES pool
 
-```
-cASSARES AssaRes[MAX_RES_BUFFER]; // MAX_RES_BUFFER = 1000
-int AssaResCount;
-```
+The fixed `AssaRes[1000]` array contains an inline `int material`,
+`char resName[64]`, `char resFullName[512]`, `int type` and `BOOL LoadFlag`.
+`AssaResCount` bounds the active entries. No native model is stored as a raw
+pointer in this registry.
 
-`cASSARES` holds: `void *res`, `char resName[64]`, `char resFullName[512]`, `int type`, `BOOL LoadFlag`.
+Type codes remain `TYPE_MAT = 100` (texture), `TYPE_ASE = 200` (model alias),
+`TYPE_BONE = 300` (model alias with a skeleton dependency) and
+`TYPE_BONE_ANI = 400` (skeleton-source alias). `LoadFlag` belongs to texture
+loading; model-cache state belongs to `HoEffectResManager`.
 
-Type codes: `TYPE_MAT = 100` (texture), `TYPE_ASE = 200` (static mesh), `TYPE_BONE = 300` (skinned mesh body), `TYPE_BONE_ANI = 400` (bone animation data).
+`InitAssaRes()` and `CloseAssaRes()` reset the complete alias/material-index
+array and its count. They do not clear the global material table or the shared
+model cache. Existing effects retain their shared models and poses. Texture
+index pointers returned by the registry must not survive a registry reset.
 
-**`InitAssaRes()`** (`src/client/sinbaram/AssaUtil.cpp:359`): zeroes the pool.
+`LoadAssaRes()` closes the previous registry, then recursively scans:
 
-**`LoadAssaRes()`** (`src/client/sinbaram/AssaUtil.cpp:391`): calls `CloseAssaRes()`, then walks two directories recursively:
-1. `image\Sinimage\AssaEffect\*.*` (Sinbaram textures)
-2. `Effect\AssaEffect\*.*` (HoBaram-compatible resources)
+1. `image\Sinimage\AssaEffect\*.*`
+2. `Effect\AssaEffect\*.*`
 
-Files with extension `.bmp` or `.tga` are registered as `TYPE_MAT`. Files `.ase` or `.smd` whose name starts with `b_` are registered as a `TYPE_BONE_ANI` / `TYPE_BONE` pair (the `b_` prefix bone file immediately precedes its mesh). Other `.ase` / `.smd` files are `TYPE_ASE`.
+`.bmp`/`.tga` files become texture entries only in directories without ASE/SMD
+models. Model discovery accepts `.ase`/`.smd`, normalizes the lookup extension
+to `.ase` and suppresses duplicate model aliases case-insensitively. A `b_`
+filename registers two consecutive entries: the full name as TYPE_BONE_ANI,
+then the name without `b_` as TYPE_BONE. Both full paths still point to the
+`b_` source file; it is decoded in geometry and skeleton roles. The pair is
+registered only when two slots remain. Other models use TYPE_ASE.
 
-When `#ifdef _EFFECT_RES_LOADING_` is defined and `HoEffectResLoadingFlag` is true, resources are loaded immediately during walk; otherwise they are lazy-loaded on first `AssaSearchRes` call.
+With `_EFFECT_RES_LOADING_` and `HoEffectResLoadingFlag`, discovery preloads
+textures through `CreateTextureMaterial`/`ReadTextures` and models through
+`AssaSearchModel` after registering their aliases. Otherwise each typed lookup
+loads lazily. The native loader resolves the `.ase` alias to its SMD source.
 
-**`AssaSearchRes(char *resName, int blendType)`** (`src/client/sinbaram/AssaUtil.cpp:419`): Linear scan of `AssaRes[]` by name (`stricmp`). On first access loads the resource via `CreateTextureMaterial` (for `TYPE_MAT`) or `smASE_Read` / `smASE_ReadBone` (for mesh types). Sets `BlendType` on all materials before returning the `void *` pointer (callers cast: `*(int*)ptr` for texture, `(smPAT3D*)ptr` for mesh).
+`AssaSearchTexture(const char*, int blendType)` searches names case-insensitively
+and accepts only TYPE_MAT. It loads the material once, sets its `TwoSide` and
+`BlendType` as before, and returns the address of the inline material index.
+Missing names or non-texture entries return null. Billboard materials retain
+their shared global-table behavior.
+
+`AssaModelFiles(const char*, std::string&, std::string&)` clears both outputs
+before lookup and accepts TYPE_ASE/TYPE_BONE. For TYPE_BONE it requires the
+preceding TYPE_BONE_ANI entry and returns that entry's path as the skeleton.
+`AssaSearchModel` delegates these paths to the existing `HoEffectResManager`
+and returns a shared immutable resource; failure returns an empty reference.
+Mesh blends and animation poses belong to individual effects, as detailed in
+[the HoBaram resource contract](effects-hobaram.md#native-controller-mesh-resources).
 
 **`FindFile(char *fileName)`** (`src/client/sinbaram/AssaUtil.cpp:60`): Recursive Win32 `FindFirstFile` scan starting from `image\Sinimage\TestEffect\*.*`. Used by the test-mode INI loader.
 
@@ -339,7 +487,7 @@ sinInit()                 src/client/sinbaram/sinMain.cpp:25
        ├─ sinInitSkillEffect()      hardcoded TGA loads for per-class skills
        ├─ sinInitPublicEffect()     hardcoded TGA loads for world/monster effects
        ├─ InitAssaEffect() (again)  (guarded by #define _ASSA_EFFECT_START_)
-       └─ InitYameEffect()          cYameEffect[] zeroed (partially — see bug below)
+       └─ InitYameEffect()          all cYameEffect[] instances deleted and slots cleared
 ```
 
 `InitAssaEffect` is called twice: once during login (`HoLogin::Init`) and again when the game world initializes (`cSin3D::Init`). The second call re-scans and re-populates the resource pool. This double-init is intentional — the login screen uses AssaEffect for its own particles (fire torches at `HoLogin.cpp:438–449`).
@@ -400,7 +548,7 @@ int SetAssaEffect(int MaxTime, char *FileName, smCHAR *pChar,
 
 - Scans `cAssaEffect[0..5000]` for the first null slot.
 - Instantiates `cASSAFACE` (texture .bmp/.tga) or `cASSAMESH` (ASE mesh .ase) based on extension; the special name `"Bone"` creates a `cASSAFACE` placeholder with `Bone=1`.
-- Calls `AssaSearchRes(FileName, wBlendType)` for lazy resource loading.
+- Calls `AssaSearchTexture(FileName, wBlendType)` for billboard textures; mesh instances use `AssaSearchModel` and capture their decoded blend in `SetMesh`.
 - Copies `pChar`'s current position into `Posi` and `pPosi` (if non-null) overrides it.
 - Sets `CenterPosi = Posi` (the initial position becomes the orbit/gather center).
 - Sets `MyPointerFlag = 1` if `pChar == lpCurPlayer`.
@@ -606,22 +754,30 @@ Cross-link: `docs/engine/effects-hobaram.md`.
 
 7. **`sinTable.h` is C++ data, not a data file.** Despite the `.h` extension, `sinTable.h` contains only an initializer list with no include guard — it is `#include`d in the middle of a variable declaration. Changing it requires recompiling `sinSubMain.cpp`.
 
-8. **Client-only; no server usage.** None of the sinbaram effect code is compiled into `ServerRelease.exe`/`DebugServer.exe`. The shared `#define _SINBARAM` in `Winmain.cpp` guards the `#include "sinbaram\sinlinkheader.h"`. No `#ifdef` ladder is needed inside sinbaram files themselves — they are simply never compiled on the server side.
+8. **Shared source membership.** `cmake/GameSources.cmake` includes the effect
+   translation units in both client and server executables. `_W_SERVER` selects
+   role-dependent branches; directory names do not exclude rendering symbols
+   from compilation. Client presentation owns drawing. Inspect each caller and
+   its role branch before changing a gameplay-triggered effect.
 
 9. **YameEffect is non-functional.** `cYAMEMESH::Main()` and `Draw()` are commented out (`src/client/sinbaram/YameEffect.h:389–493`). `cYAMEFACE::Main()` has all fade/animation logic commented out. `MoveAssaEffect(cYameEffect[i])` is commented out in `MainYameEffect` (`src/client/sinbaram/YameEffect.cpp:107`). `MoveYameEffect` is declared, defined with an empty body (`src/client/sinbaram/YameEffect.cpp:128–131`), and never called. In practice, YameEffect instances: (a) have their Face position synced from `Posi`, (b) render at full alpha with no lifecycle management, and (c) are deleted when `Time >= Max_Time`. The system is scaffolding — structurally complete but never integrated.
 
-10. **`InitAssaEffect` and `InitYameEffect` both have a memset sizing bug** (`src/client/sinbaram/AssaEffect.cpp:60`, `src/client/sinbaram/YameEffect.cpp:49`):
-    ```cpp
-    memset(cAssaEffect, 0, sizeof(cASSAEFFECT));  // BUG: should be sizeof(cASSAEFFECT*) * cASSAEFFECT_MAX
-    memset(cYameEffect, 0, sizeof(cYAMEEFFECT));  // BUG: same pattern
-    ```
-    Both `cAssaEffect` and `cYameEffect` are pointer arrays (`cASSAEFFECT *cAssaEffect[5000]`). The memset should zero `sizeof(cASSAEFFECT*) * 5000` bytes (20000 bytes on 32-bit), but instead zeros only `sizeof(cASSAEFFECT)` bytes (approximately 500+ bytes — one object's worth). This means most of the pointer array is NOT zeroed on init. This works in practice only because these arrays are global (zero-initialized at program startup by the C runtime), so the init functions are only ever called on a pre-zeroed array. If ever called a second time on a live array that has been partially used and freed, the un-zeroed pointers would be dangling.
+10. **Pool initialization owns deletion.** `InitAssaEffect` and
+    `InitYameEffect` delete each existing effect and set every pointer slot to
+    null. Resource references, poses and trails are released by their owners;
+    neither pointer pool is cleared using the size of an effect object.
 
 11. **`D3DRENDERSTATE_ZWRITEENABLE` is globally disabled** during all effect rendering (`sin3D.cpp:94`). This prevents effects from occluding each other or overwriting the depth buffer, at the cost of incorrect depth ordering for mesh effects (`cASSAMESH`) relative to the world geometry.
 
-12. **Animation frame stride is hardcoded to 160.** In `cASSAMESH::Draw()`: `PatMesh->Frame = AniCount * 160`. This assumes the `.ase` mesh was exported with exactly 160 ticks per animation frame (standard Autodesk 3ds Max / ASE convention). Meshes exported with different frame rates will animate incorrectly.
+12. **Animation frame stride is 160 game ticks.** `cASSAMESH::Draw()` submits
+    `AniCount * 160`; the native pose converts game ticks with `/4800.0`.
+    This preserves the effect's 30 source frames/second independently of the
+    imported file representation. Importers express animation times in seconds.
 
-13. **`cYAMEEFFECT` constructor zeroes only `sizeof(cASSAEFFECT)` bytes** (`src/client/sinbaram/YameEffect.h:166`). Since `cYAMEEFFECT` is larger (it adds sub-structs `Ani`, `Fade`, `Rotate`, `Angle_Rotate`, `Color`, `Scale`, `BillBoard`), fields beyond the first `sizeof(cASSAEFFECT)` bytes may be uninitialized on construction.
+13. **Yame member initialization is independent of Assa layout.**
+    `cYAMEEFFECT` initializes its own scalar/aggregate members and allocates its
+    own trail. It never overwrites its virtual table or native shared resource
+    with a whole-object byte clear.
 
 14. **`AssaParticle7` is entirely dead code.** `sinAssaParticle7Process` is commented out in `MoveAssaEffect` and `AssaParticle7_Hit` has no call sites outside of its own commented-out `KeyDown` handler. The `PARTICLE7_HIT` code constant (`0x00700001`) is defined only locally in `AssaParticle7.cpp` and never referenced elsewhere.
 

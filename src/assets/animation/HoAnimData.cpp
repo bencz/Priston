@@ -337,7 +337,7 @@ int HoAnimImageData::Load(char *textureName, int count)
 	{
 		if(newMaterialNum >= 0 && newMaterialNum == static_cast<int>(smMaterialGroup->MaterialCount) - 1)
 		{
-			smMATERIAL &material = smMaterial[newMaterialNum];
+			Priston::Render::EffectMaterial &material = smMaterial[newMaterialNum];
 			for(DWORD index = 0; index < material.TextureCounter && index < 8; index++)
 			{
 				if(material.smTexture[index])

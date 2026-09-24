@@ -4,7 +4,21 @@
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
-#include "smLib3d/smd3d.h"
+#include "Utils/utils_string.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "presentation/camera/CAutoCamera.h"
 
 //
@@ -165,10 +179,10 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 
 	//
 	int			TmRotCnt = 0;
-	smDTM_ROT	TmDRot[4096];
+	CameraRotationKey	TmDRot[4096];
 	
 	int			TmPosCnt = 0;
-	smTM_POS	TmPos[4096];
+	CameraPositionKey	TmPos[4096];
 
 	smFMATRIX		   fTm;
 	smFIdentityMatrix( fTm );
@@ -273,7 +287,7 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 	//최종 프레임 값 보정
 	if( TmPosCnt > 0 && TmPos[ TmPosCnt-1 ].frame < LastFrame )
 	{
-		memcpy( &TmPos[TmPosCnt], &TmPos[TmPosCnt-1], sizeof(smTM_POS) );
+		memcpy( &TmPos[TmPosCnt], &TmPos[TmPosCnt-1], sizeof(CameraPositionKey) );
 		TmPos[ TmPosCnt ].frame = LastFrame;
 
 		TmPosCnt++;
@@ -282,7 +296,7 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 	//최종 프레임 값 보정
 	if( TmRotCnt > 0 && TmDRot[ TmRotCnt-1 ].frame < LastFrame )
 	{
-		memcpy( &TmDRot[TmRotCnt], &TmDRot[TmRotCnt-1], sizeof(smDTM_ROT) );
+		memcpy( &TmDRot[TmRotCnt], &TmDRot[TmRotCnt-1], sizeof(CameraRotationKey) );
 		TmDRot[ TmRotCnt ].frame = LastFrame;
 
 		TmRotCnt++;
@@ -292,9 +306,9 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 	if( TmPosCnt > 0 )
 	{
 		m_TmPosCnt = TmPosCnt;
-		m_lpTmPos  = new smTM_POS[ m_TmPosCnt ];
+		m_lpTmPos  = new CameraPositionKey[ m_TmPosCnt ];
 
-		memcpy( m_lpTmPos, TmPos, sizeof(smTM_POS) * m_TmPosCnt );
+		memcpy( m_lpTmPos, TmPos, sizeof(CameraPositionKey) * m_TmPosCnt );
 	}
 
 	//
@@ -308,8 +322,8 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 		::ZeroMemory( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt );
 
 		//
-		m_lpRotQuat = new smDTM_ROT[ m_RotCnt ];
-		::CopyMemory( m_lpRotQuat, TmDRot, sizeof(smDTM_ROT) * m_RotCnt );
+		m_lpRotQuat = new CameraRotationKey[ m_RotCnt ];
+		::CopyMemory( m_lpRotQuat, TmDRot, sizeof(CameraRotationKey) * m_RotCnt );
 
 		//
 		m_lpRotMat = new smEMATRIX[ m_RotCnt ];
@@ -494,8 +508,8 @@ int CAutoCamera::Load_AutoCamera( char *lpLoadName )
 
 	if( m_TmPosCnt > 0 )
 	{	
-		m_lpTmPos  = new smTM_POS[ m_TmPosCnt ];
-		fread( m_lpTmPos, sizeof(smTM_POS) * m_TmPosCnt, 1, fp );
+		m_lpTmPos  = new CameraPositionKey[ m_TmPosCnt ];
+		fread( m_lpTmPos, sizeof(CameraPositionKey) * m_TmPosCnt, 1, fp );
 		
 	}
 
@@ -504,8 +518,8 @@ int CAutoCamera::Load_AutoCamera( char *lpLoadName )
 		m_lpRotAng = new SRotAngle[ m_RotCnt ];
 		fread( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );
 
-		m_lpRotQuat = new smDTM_ROT[ m_RotCnt ];
-		fread( m_lpRotQuat, sizeof(smDTM_ROT) * m_RotCnt, 1, fp );
+		m_lpRotQuat = new CameraRotationKey[ m_RotCnt ];
+		fread( m_lpRotQuat, sizeof(CameraRotationKey) * m_RotCnt, 1, fp );
 
 		m_lpRotMat = new smEMATRIX[ m_RotCnt ];
 		fread( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );
@@ -534,12 +548,12 @@ int CAutoCamera::Save_AutoCamera( char *lpSaveName )
 	fwrite( &m_RotCnt, sizeof(int), 1, fp );
 
 	if( m_TmPosCnt > 0 )
-		fwrite( m_lpTmPos, sizeof(smTM_POS) * m_TmPosCnt, 1, fp );
+		fwrite( m_lpTmPos, sizeof(CameraPositionKey) * m_TmPosCnt, 1, fp );
 
 	if( m_RotCnt > 0 )
 	{
 		fwrite( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );
-		fwrite( m_lpRotQuat, sizeof(smDTM_ROT) * m_RotCnt, 1, fp );
+		fwrite( m_lpRotQuat, sizeof(CameraRotationKey) * m_RotCnt, 1, fp );
 		fwrite( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );
 	}
 

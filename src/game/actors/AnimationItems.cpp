@@ -3,8 +3,8 @@
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
-#include "smLib3d/ModelIndex.h"
-#include "smLib3d/smType.h"
+#include "assets/models/ModelIndex.h"
+#include "assets/models/ModelMetadata.h"
 
 #include <array>
 #include <cstdio>

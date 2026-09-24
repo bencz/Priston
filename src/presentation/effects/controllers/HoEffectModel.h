@@ -15,6 +15,8 @@
 #include <vector>
 #include <string>
 #include <list>
+#include <optional>
+#include "presentation/effects/controllers/HoEffectResMgr.h"
 enum EffectType
 {
     CLASS_EFFECT_NONE,
@@ -179,6 +181,8 @@ public:
 
 class HoEffectMeshModel : public HoEffectModelInterface
 {
+    std::shared_ptr<const HoEffectResMesh> m_Mesh;
+    std::optional<smLib3d::Pose> m_Pose;
 public:
     HoEffectMeshModel() : m_fCurrentFrame(0) {};
     ~HoEffectMeshModel() {};

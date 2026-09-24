@@ -1,5 +1,9 @@
+#include "assets/models/PatternCache.h"
+#include "platform/FileSystem.h"
+#include "core/diagnostics/Log.h"
 #include "common.h"
 #include "app/HoLinkHeader.h"
+#include "app/sinMain.h"
 #include "game/world/field.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 
@@ -8,53 +12,51 @@ HoSky	SkyBackGround;
 
 void HoSkyDrawInfo::LoadRes(bool doubleSided)
 {
-	for(unsigned index = 0; index < SkyResInfoList.size(); index++)
-	{
-		if(SkyResInfoList[index].stageSky == NULL)
-		{
-			char buffer[256];
- 			strcpy(buffer, SkyResInfoList[index].resName.c_str());
-			smPAT3D *stageSky = smASE_Read(buffer);
-			if(stageSky)
-			{
- 				stageSky->ZeroNormals();
-				// Opening cloud domes have faces wound in both directions.
-				// Render both sides so the GPU path cannot leave sector gaps.
-				if(doubleSided && stageSky->smMaterialGroup)
-				{
-					for(DWORD materialIndex = 0;
-						materialIndex < stageSky->smMaterialGroup->MaterialCount;
-						++materialIndex)
-						stageSky->smMaterialGroup->smMaterial[materialIndex].TwoSide = TRUE;
-				}
- 				for(int i = 0; i < stageSky->nObj3d; i++)
-				{
- 					if(ClippingFlag)
- 						stageSky->obj3d[i]->ClipStates = ( SMCLIP_NEARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
-					else
-						stageSky->obj3d[i]->ClipStates = SMCLIP_NEARZ | SMCLIP_TOP;
-						
-
-					stageSky->obj3d[i]->ColorEffect = FALSE;
-				}
-  				stageSky->smMaterialGroup->ReadTextures();
-				SkyResInfoList[index].stageSky = stageSky;
-   				//stageSky->Bound = 200000;
- 			}
-		}
-	}
+    for (auto &resource : SkyResInfoList)
+    {
+        if (resource.stageSky) continue;
+        try
+        {
+            const auto model = Priston::Assets::LoadModel(
+                Priston::Platform::NormalizeAssetPath(resource.resName.c_str()), resource.directory);
+            auto data = model->Data();
+            // A sky's zero-normal source path supplies constant 208/255 RGB.
+            // Keep this presentation variant separate from the shared asset.
+            const double light = (DEFAULT_BRIGHT + 48) / 255.0;
+            for (auto &mesh : data.meshes)
+            {
+                mesh.vertexLighting = smLib3d::VertexLighting::Color;
+                mesh.lightingVectors.clear();
+                mesh.normals.clear();
+                mesh.tangents.clear();
+                mesh.colors.assign(mesh.positions.size(), {light, light, light, 1});
+                mesh.colorEffect = 0;
+            }
+            // Opening cloud domes contain faces wound in both directions.
+            if (doubleSided)
+                for (auto &material : data.materials) material.doubleSided = true;
+            auto prepared = std::make_shared<const smLib3d::Model>(std::move(data));
+            smLib3d::Pose pose(prepared);
+            if (!prepared->Data().animations.empty()) pose.Evaluate(0, 0, false);
+            resource.pose = std::move(pose);
+            resource.stageSky = std::move(prepared);
+        }
+        catch (const std::exception &error)
+        {
+            Log::getInstance()->output(LOG_ERROR, "Sky model load failed: %s: %s",
+                resource.resName.c_str(), error.what());
+        }
+    }
 }
 
 void HoSkyDrawInfo::DestroyRes()
 {
-	for(unsigned index = 0; index < SkyResInfoList.size(); index++)
-	{
-		if(SkyResInfoList[index].stageSky != NULL)
-		{
-			delete SkyResInfoList[index].stageSky;
-			SkyResInfoList[index].stageSky = NULL;
-		}
-	}
+    for (auto &resource : SkyResInfoList)
+    {
+        resource.pose.reset();
+        resource.stageSky.reset();
+        resource.directory.clear();
+    }
 }
 
 HoSky::HoSky()
@@ -109,7 +111,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az)
 			SetTextColor( opHdc, RGB(255, 255, 255) );
 			dsTextLineOut(opHdc, 10, 100, buffer, strlen(buffer)); 
 			
-			if(smRender.m_FogMode)
+			if(Priston::Render::projectedGeometry.m_FogMode)
 				wsprintf(buffer, "포그사용: FogColorR:%d FogColorG:%d FogColorB:%d", FogEndColorR, FogEndColorG, FogEndColorB, FogEndColorA);
 			else
 				wsprintf(buffer, "포그사용안함");
@@ -153,7 +155,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 	memset(&camera, 0, sizeof(camera));
 	memset(&angle, 0, sizeof(angle));
 
-	if(smRender.Color_R > 255)
+	if(Priston::Render::projectedGeometry.Color_R > 255)
 	{
 		int test = 0;
 	}
@@ -164,13 +166,13 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
  			for(unsigned int index = 0; index < SkyDrawInfoList[drawIndex].SkyResInfoList.size(); index++)
 			{
 			
-				int alphaTestDepth = smRender.AlphaTestDepth;
-  				smRender.AlphaTestDepth = 0;
+				int alphaTestDepth = Priston::Render::projectedGeometry.AlphaTestDepth;
+                Priston::Render::projectedGeometry.AlphaTestDepth = 0;
 
- 				oldR = smRender.Color_R;
-				oldG = smRender.Color_G;
-				oldB = smRender.Color_B;
- 				oldA = smRender.Color_A;
+                oldR = Priston::Render::projectedGeometry.Color_R;
+				oldG = Priston::Render::projectedGeometry.Color_G;
+				oldB = Priston::Render::projectedGeometry.Color_B;
+                oldA = Priston::Render::projectedGeometry.Color_A;
 				
 				
 				if(BlinkFlag && BlinkDrawFlag)
@@ -203,17 +205,17 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 				{
 					if(alphaCount == 100)
 					{
-  						smRender.Color_R = drawR-255;
-						smRender.Color_G = drawG-255;
- 						smRender.Color_B = drawB-255;
- 						smRender.Color_A = drawA-255;
+                        Priston::Render::projectedGeometry.Color_R = drawR-255;
+						Priston::Render::projectedGeometry.Color_G = drawG-255;
+                        Priston::Render::projectedGeometry.Color_B = drawB-255;
+                        Priston::Render::projectedGeometry.Color_A = drawA-255;
 					}
 					else
 					{
- 						smRender.Color_R = drawR-255;
-						smRender.Color_G = drawG-255;
- 						smRender.Color_B = drawB-255;
-  						smRender.Color_A = int((float)drawA*((float)alphaCount/100.f))-255;
+                        Priston::Render::projectedGeometry.Color_R = drawR-255;
+						Priston::Render::projectedGeometry.Color_G = drawG-255;
+                        Priston::Render::projectedGeometry.Color_B = drawB-255;
+                        Priston::Render::projectedGeometry.Color_A = int((float)drawA*((float)alphaCount/100.f))-255;
 					}
 				}
 				else 
@@ -221,17 +223,17 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 					//산이 찍힐 최종적이 컬러 값이다...
 					if(alphaNextCount == 100)
 					{
-  						smRender.Color_R = drawR-255;
-						smRender.Color_G = drawG-255;
- 						smRender.Color_B = drawB-255;
- 						smRender.Color_A = drawA-255;
+                        Priston::Render::projectedGeometry.Color_R = drawR-255;
+						Priston::Render::projectedGeometry.Color_G = drawG-255;
+                        Priston::Render::projectedGeometry.Color_B = drawB-255;
+                        Priston::Render::projectedGeometry.Color_A = drawA-255;
 					}
 					else
 					{
-						smRender.Color_R = drawR-255;
-						smRender.Color_G = drawG-255;
- 						smRender.Color_B = drawB-255;
-  						smRender.Color_A = int((float)drawA*((float)alphaNextCount/100.f))-255;
+						Priston::Render::projectedGeometry.Color_R = drawR-255;
+						Priston::Render::projectedGeometry.Color_G = drawG-255;
+                        Priston::Render::projectedGeometry.Color_B = drawB-255;
+                        Priston::Render::projectedGeometry.Color_A = int((float)drawA*((float)alphaNextCount/100.f))-255;
 					}
 				}
 
@@ -248,33 +250,8 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 				
 				if(SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky != NULL)
 				{
-					if( g_IsDxProjectZoomIn )
-					{
-						if(!SkyDrawInfoList[drawIndex].ClippingFlag)
-						{
-							for(int i = 0; i < SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->nObj3d; i++)
-							{
-								SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->obj3d[i]->ClipStates = 
-								( SMCLIP_NEARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
-							}
-						}
-					}
-					else
-					{
-						if(!SkyDrawInfoList[drawIndex].ClippingFlag)
-						{
-							for(int i = 0; i < SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->nObj3d; i++)
-							{
- 								SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->obj3d[i]->ClipStates = 
-									SMCLIP_NEARZ | SMCLIP_TOP;
-							}
-						}
-						
-					}
-
 					renderDevice.SetDepthWriteEnabled(FALSE);
-  			 		SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->TmAnimation( 0, 0,0,0 );
-					SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->SetPosi(&camera, &angle);
+                    auto &resource = SkyDrawInfoList[drawIndex].SkyResInfoList[index];
 
  					camera.x = 0;
 					camera.y = y/8;
@@ -285,18 +262,19 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 					angle.z = az;
 					
 					//smRender.Init();
-  					smRender.SetCameraPosi(x, y, z, ax, ay, az);
-					SkyDrawInfoList[drawIndex].SkyResInfoList[index].stageSky->RenderD3D( &camera, &angle );
+                    Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
+                    renderDevice.DrawModel(resource.stageSky, *resource.pose,
+                        resource.directory, POINT3D{}, camera, angle, true);
  					
 					renderDevice.SetDepthWriteEnabled(TRUE);
 				}
 				
-				smRender.Color_R = oldR;
-				smRender.Color_G = oldG;
-				smRender.Color_B = oldB;
-				smRender.Color_A = oldA;
+				Priston::Render::projectedGeometry.Color_R = oldR;
+				Priston::Render::projectedGeometry.Color_G = oldG;
+				Priston::Render::projectedGeometry.Color_B = oldB;
+				Priston::Render::projectedGeometry.Color_A = oldA;
 				
-				smRender.AlphaTestDepth = alphaTestDepth;
+				Priston::Render::projectedGeometry.AlphaTestDepth = alphaTestDepth;
 			}
 		}
 	}
@@ -316,8 +294,8 @@ void HoSky::ParticleEffectSpawn()
   	charPosX = (float)lpCurPlayer->pX/256.f;
 	charPosZ = (float)lpCurPlayer->pZ/256.f;
 	
-	cameraPosX = (float)smRender.CameraPosiX/256.f;
-	cameraPosZ = (float)smRender.CameraPosiZ/256.f;
+	cameraPosX = (float)Priston::Render::projectedGeometry.CameraPosiX/256.f;
+	cameraPosZ = (float)Priston::Render::projectedGeometry.CameraPosiZ/256.f;
 	
 	float termX = (charPosX - cameraPosX);
 	float termZ = (charPosZ - cameraPosZ);
@@ -330,12 +308,12 @@ void HoSky::ParticleEffectSpawn()
 	POINT3D curPos;
 	POINT3D desPos;
 
- 	GetMoveLocation(200*fONE, 0, 0, 0, smRender.CameraAngY, 0);
+    GetMoveLocation(200*fONE, 0, 0, 0, Priston::Render::projectedGeometry.CameraAngY, 0);
 	curPos.x = lpCurPlayer->pX + int(termX * 256.f * float(rand()%700 + 100))+GeoResult_X;
 	curPos.y = lpCurPlayer->pY + 130000;
 	curPos.z = lpCurPlayer->pZ + int(termZ * 256.f * float(rand()%700 + 100))+GeoResult_Z;
 
- 	GetMoveLocation(-200*fONE, 0, 0, 0, smRender.CameraAngY, 0);
+    GetMoveLocation(-200*fONE, 0, 0, 0, Priston::Render::projectedGeometry.CameraAngY, 0);
 	desPos.x = curPos.x+GeoResult_X;
 	desPos.y = lpCurPlayer->pY;
 	desPos.z = curPos.z+GeoResult_Z;
@@ -532,17 +510,17 @@ int HoSky::Main()
 			FogEndPos1--;
 		
 
-  		smRender.m_dwFogColor = RGBA_MAKE(FogStartColorR, FogStartColorG, FogStartColorB, FogStartColorA);
-		if( (smRender.m_dwFogColor%10) == 0)
-			renderDevice.SetFogColor(smRender.m_dwFogColor);
+        Priston::Render::projectedGeometry.m_dwFogColor = RGBA_MAKE(FogStartColorR, FogStartColorG, FogStartColorB, FogStartColorA);
+		if( (Priston::Render::projectedGeometry.m_dwFogColor%10) == 0)
+			renderDevice.SetFogColor(Priston::Render::projectedGeometry.m_dwFogColor);
 		
-		smRender.m_fFogStNum  = (float)FogStartPos1*4.f;
+		Priston::Render::projectedGeometry.m_fFogStNum  = (float)FogStartPos1*4.f;
 		if( (FogStartPos1 % 10) == 0)
-			renderDevice.SetFogStart(smRender.m_fFogStNum);
+			renderDevice.SetFogStart(Priston::Render::projectedGeometry.m_fFogStNum);
 		
 		if( (FogEndPos1 % 10) == 0)
-		smRender.m_fFogEndNum = (float)FogEndPos1*4.f;
-		renderDevice.SetFogEnd(smRender.m_fFogEndNum);
+		Priston::Render::projectedGeometry.m_fFogEndNum = (float)FogEndPos1*4.f;
+		renderDevice.SetFogEnd(Priston::Render::projectedGeometry.m_fFogEndNum);
 
 		if( (FogStartColorR == FogEndColorR) &&
 			(FogStartColorG == FogEndColorG) &&
@@ -552,18 +530,18 @@ int HoSky::Main()
 		    (FogEndPos1 == FogEndPos2) )
 
 		{
-		 	smRender.m_dwFogColor = RGBA_MAKE(FogStartColorR, FogStartColorG, FogStartColorB, FogStartColorA);
-			renderDevice.SetFogColor(smRender.m_dwFogColor);
+            Priston::Render::projectedGeometry.m_dwFogColor = RGBA_MAKE(FogStartColorR, FogStartColorG, FogStartColorB, FogStartColorA);
+			renderDevice.SetFogColor(Priston::Render::projectedGeometry.m_dwFogColor);
 		
-			smRender.m_fFogStNum  = (float)FogStartPos1*4.f;
-			renderDevice.SetFogStart(smRender.m_fFogStNum);
+			Priston::Render::projectedGeometry.m_fFogStNum  = (float)FogStartPos1*4.f;
+			renderDevice.SetFogStart(Priston::Render::projectedGeometry.m_fFogStNum);
 		
-			smRender.m_fFogEndNum = (float)FogEndPos1*4.f;
-			renderDevice.SetFogEnd(smRender.m_fFogEndNum);
+			Priston::Render::projectedGeometry.m_fFogEndNum = (float)FogEndPos1*4.f;
+			renderDevice.SetFogEnd(Priston::Render::projectedGeometry.m_fFogEndNum);
 			
 			if(!SkyDrawInfoList[DrawIndex].FogFlag)
-				if(smRender.m_FogMode)
-					smRender.m_FogMode = 0;
+				if(Priston::Render::projectedGeometry.m_FogMode)
+					Priston::Render::projectedGeometry.m_FogMode = 0;
 		}
 	}
 
@@ -693,7 +671,7 @@ void HoSky::Create()
 		//이미지를 처음 읽을 때만..
  		if(SkyDrawInfoList[DrawIndex].FogFlag)
 		{
- 			smRender.m_FogMode = 1;
+            Priston::Render::projectedGeometry.m_FogMode = 1;
 			
 			FogEndColorR = SkyDrawInfoList[DrawIndex].FogColorR;
 			FogEndColorG = SkyDrawInfoList[DrawIndex].FogColorG;
@@ -713,7 +691,7 @@ void HoSky::Create()
 		else
 		{
 			//포그 모드인 경우 포그는 꺼준다.
-			if(smRender.m_FogMode)
+			if(Priston::Render::projectedGeometry.m_FogMode)
 			{
 				FogStartPos2 = FogStartPos1 + 3000/4;
 				FogEndPos2 = FogEndPos1 + 3000/4;
@@ -817,7 +795,7 @@ unsigned int HoSky::SetDrawIndex(unsigned drawIndex, int codeID)
  	{
 		if(SkyDrawInfoList[DrawIndex].FogFlag)
 		{
- 			smRender.m_FogMode = 1;
+            Priston::Render::projectedGeometry.m_FogMode = 1;
 			
 			FogEndColorR = SkyDrawInfoList[DrawIndex].FogColorR;
 			FogEndColorG = SkyDrawInfoList[DrawIndex].FogColorG;
@@ -837,7 +815,7 @@ unsigned int HoSky::SetDrawIndex(unsigned drawIndex, int codeID)
 		else
 		{
 			//포그 모드인 경우 포그는 꺼준다.
-			if(smRender.m_FogMode)
+			if(Priston::Render::projectedGeometry.m_FogMode)
 			{
 				FogStartPos2 = FogStartPos1 + 3000/4;
 				FogEndPos2 = FogEndPos1 + 3000/4;
@@ -879,7 +857,7 @@ unsigned int HoSky::SetNextDrawIndex()
 
  		if(SkyDrawInfoList[DrawIndex].FogFlag)
 		{
- 			smRender.m_FogMode = 1;
+            Priston::Render::projectedGeometry.m_FogMode = 1;
 			
 			FogEndColorR = SkyDrawInfoList[DrawIndex].FogColorR;
 			FogEndColorG = SkyDrawInfoList[DrawIndex].FogColorG;
@@ -899,7 +877,7 @@ unsigned int HoSky::SetNextDrawIndex()
 		else
 		{
 			//포그 모드인 경우 포그는 꺼준다.
-			if(smRender.m_FogMode)
+			if(Priston::Render::projectedGeometry.m_FogMode)
 			{
 				FogStartPos2 = FogStartPos1 + 3000/4;
 				FogEndPos2 = FogEndPos1 + 3000/4;
@@ -1105,7 +1083,7 @@ int MainSky()
 		int codeID = StageField[OnStageField]->FieldCode+USER_SKY_ADD_CODE;
 		if(SkyBackGround.GetCodeID() != codeID)
 		{
-			smRender.m_FogMode = 0;
+			Priston::Render::projectedGeometry.m_FogMode = 0;
 			SkyBackGround.SetCodeID(codeID);
 			
 			

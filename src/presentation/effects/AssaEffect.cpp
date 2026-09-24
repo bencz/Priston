@@ -1,68 +1,95 @@
 /*----------------------------------------------------------------------------*
-*	파일명 :  AssaEffect.cpp	
-*	하는일 :  이펙트 
+*	파일명 :  AssaEffect.cpp
+*	하는일 :  이펙트
 *	작성일 :  최종업데이트 2002년 11월
-*	적성자 :  박상열 
-*-----------------------------------------------------------------------------*/	
+*	적성자 :  박상열
+*-----------------------------------------------------------------------------*/
 
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
+#include "render/scene/RenderMath.h"
 /*----------------------------------------------------------------------------*
-*							전역 변수 
-*-----------------------------------------------------------------------------*/	
+*							전역 변수
+*-----------------------------------------------------------------------------*/
 
-cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX]; //이펙트 버퍼 
-sinEFFECT_ZDEPTH sinEffect_Zdepth3[cASSAEFFECT_MAX];//소팅을 위한 인덱스 구조체 
+void cASSAEFFECT::SetMesh(std::shared_ptr<const HoEffectResMesh> mesh, Priston::Render::BlendMode blend)
+{
+    MeshPose.reset();
+    Mesh = std::move(mesh);
+    MeshBlend = blend;
+    if (Mesh) MeshPose.emplace(Mesh->model);
+}
+
+void cASSAEFFECT::UpdateMeshPose(int frame, const POINT3D &position, const POINT3D &angle)
+{
+    if (!MeshPose) return;
+    MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(position, angle));
+    if (!Mesh->model->Data().animations.empty())
+        MeshPose->Evaluate(0, frame / 4800.0, false);
+}
+
+bool cASSAEFFECT::DrawMesh(int frame, const POINT3D &position, const POINT3D &angle,
+                          const POINT3D &camera, const POINT3D &cameraAngle)
+{
+    if (!MeshPose) return false;
+    UpdateMeshPose(frame, position, angle);
+    return renderDevice.DrawModel(Mesh->model, *MeshPose, Mesh->directory,
+                           position, camera, cameraAngle, false, nullptr, MeshBlend);
+}
+
+cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX]; //이펙트 버퍼
+sinEFFECT_ZDEPTH sinEffect_Zdepth3[cASSAEFFECT_MAX];//소팅을 위한 인덱스 구조체
 int Assa;
 
 /*----------------------------------------------------------------------------*
 *							Key Down
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void AssaEffectKeyDown()
 {
 	sinAssaSkillEffectKeyDown();	// Assa 스킬 이펙트 Keydown
 	sinAssaParticleKeyDown();		// Assa 파티클 이펙트 Keydown
 	sinAssaParticleTestKeyDown();   // Assa 파티클 Test 이펙트 Keydown
 	YameEffectKeyDown();            // Yame Effect Keydown
-//	sinAssaParticle7KeyDown();		// Assa 묶음형 파티클 이펙트 
+//	sinAssaParticle7KeyDown();		// Assa 묶음형 파티클 이펙트
 
-	////////////////// 테스트 이미지 
+	////////////////// 테스트 이미지
 	/*
 	if(sinGetKeyClick('N')){
-		InitAssaEffect();    //이미지 리로드 
+		InitAssaEffect();    //이미지 리로드
 
 	}
-	if(sinGetKeyClick('A')){    
+	if(sinGetKeyClick('A')){
 		AssaTestEffectImage();
-		
+
 	}
 	*/
 
-	//lpCharSelPlayer	//한번 선택한 대상의 포인터 
+	//lpCharSelPlayer	//한번 선택한 대상의 포인터
 	//lpCharMsTrace		//계속 선택한 대상의 포인터
-	
-	POINT3D Posi = {lpCurPlayer->pX,lpCurPlayer->pY+10000,lpCurPlayer->pZ};  
+
+	POINT3D Posi = {lpCurPlayer->pX,lpCurPlayer->pY+10000,lpCurPlayer->pZ};
 
 
 }
 /*----------------------------------------------------------------------------*
 *								Init
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void InitAssaEffect()
 {
-	/////////// 리소스 초기화 
-	InitAssaRes(); 
+	/////////// 리소스 초기화
+	InitAssaRes();
 
 	/////////// 리소스를 읽는 함수.
 	LoadAssaRes();
 
-	/////////// 아싸 이펙트 초기화 
-	memset(cAssaEffect,0,sizeof(cASSAEFFECT));
+	/////////// 아싸 이펙트 초기화
+	for (auto &effect : cAssaEffect) { delete effect; effect = nullptr; }
 
 }
 /*----------------------------------------------------------------------------*
 *								Draw
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 {
 
@@ -71,12 +98,12 @@ void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 	//sinEffect_Ratoo_Aura2(lpCurPlayer); 막아둔다
 
 	///////////////////  ZDepth를 구한다
-	for(i = 0 ; i < cASSAEFFECT_MAX ; i++){          
+	for(i = 0 ; i < cASSAEFFECT_MAX ; i++){
 		if(cAssaEffect[i] && !cAssaEffect[i]->Bone && cAssaEffect[i]->Time >0){
-			smRender.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
-			for(int j = 0 ; j < cASSAEFFECT_MAX ;j++){   
+			Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
+			for(int j = 0 ; j < cASSAEFFECT_MAX ;j++){
 				if(!sinEffect_Zdepth3[j].Index){
-					sinEffect_Zdepth3[j].ZDepth = smRender.GetDepthZ(cAssaEffect[i]->Posi.x   , cAssaEffect[i]->Posi.y , cAssaEffect[i]->Posi.z);
+					sinEffect_Zdepth3[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cAssaEffect[i]->Posi.x   , cAssaEffect[i]->Posi.y , cAssaEffect[i]->Posi.z);
 					sinEffect_Zdepth3[j].Index = i+1;
 					IndexCount++;
 					break;
@@ -84,31 +111,31 @@ void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 			}
 		}
 	}
-	//////////////////// 소팅   
+	//////////////////// 소팅
 	sinBubbleSort(sinEffect_Zdepth3,IndexCount-1);
-	for(i = 0 ; i < IndexCount ; i++){   
-		if(sinEffect_Zdepth3[i].Index){ 
+	for(i = 0 ; i < IndexCount ; i++){
+		if(sinEffect_Zdepth3[i].Index){
 			renderDevice.BeginScene();
 			if(cAssaEffect[sinEffect_Zdepth3[i].Index-1]->pChar){
 				if(cAssaEffect[sinEffect_Zdepth3[i].Index-1]->pChar->FlagShow !=0){ //캐릭터를 그리지않을때는 이펙트도 그리지않는다
-					cAssaEffect[sinEffect_Zdepth3[i].Index-1]->Draw(pPosi,pAngle);	
+					cAssaEffect[sinEffect_Zdepth3[i].Index-1]->Draw(pPosi,pAngle);
 				}
 			}
 			else
-				cAssaEffect[sinEffect_Zdepth3[i].Index-1]->Draw(pPosi,pAngle);	
+				cAssaEffect[sinEffect_Zdepth3[i].Index-1]->Draw(pPosi,pAngle);
 			renderDevice.EndScene();
 		}
-	}	
+	}
 	memset(sinEffect_Zdepth3,0,sizeof(sinEFFECT_ZDEPTH)*cASSAEFFECT_MAX);
 
 }
 /*----------------------------------------------------------------------------*
 *								Main
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void MainAssaEffect()
 {
 
-	for(int  i = 0 ; i < cASSAEFFECT_MAX ; i++){ 
+	for(int  i = 0 ; i < cASSAEFFECT_MAX ; i++){
 		if(cAssaEffect[i]){
 			cAssaEffect[i]->Time++;
 			cAssaEffect[i]->Main();
@@ -126,7 +153,7 @@ void MainAssaEffect()
 }
 /*----------------------------------------------------------------------------*
 *								Close
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void CloseAssaEffect()
 {
 
@@ -134,7 +161,7 @@ void CloseAssaEffect()
 }
 /*----------------------------------------------------------------------------*
 *							  Move
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void MoveAssaEffect(cASSAEFFECT *pEffect)
 {
 	sinAssaSkillEffectProcess(pEffect);   //세부 움직임
@@ -143,14 +170,14 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 //	sinAssaParticle7Process(pEffect);     //세부 움직임
 
 	///////////////////////// FACE TYPE 에 대한 MOVE
-	switch(pEffect->FACE_TYPE){ 
-		case ASSAFACE_SCALE: 
+	switch(pEffect->FACE_TYPE){
+		case ASSAFACE_SCALE:
 			pEffect->ScalePosi.x += pEffect->ScaleSpeed.x;
 			pEffect->ScalePosi.y += pEffect->ScaleSpeed.y;
 			pEffect->ScalePosi.z += pEffect->ScaleSpeed.z;
 		break;
 		case ASSAFACE_TRACE:
-			//if(!pEffect->Type && (pEffect->Time%5)==0) //Type 설정일때는 연결리스트를 없앤다 
+			//if(!pEffect->Type && (pEffect->Time%5)==0) //Type 설정일때는 연결리스트를 없앤다
 			pEffect->cAssaTrace->AddData(&pEffect->Posi);
 
 		break;
@@ -159,8 +186,8 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 
 
 	///////////// 각각 움직임 /////////////
-	if(pEffect->MOVECODE == ASSA_MOVE_RANDOM_ROTATE){ 
-		pEffect->Angle.y += pEffect->RAngleSpeed; 
+	if(pEffect->MOVECODE == ASSA_MOVE_RANDOM_ROTATE){
+		pEffect->Angle.y += pEffect->RAngleSpeed;
 		pEffect->Angle.y &=ANGCLIP;
 		GetMoveLocation(pEffect->MoveSpeed.x, pEffect->MoveSpeed.y, pEffect->MoveSpeed.z, 0, pEffect->Angle.y, 0);
 		POINT3D tempGeoResult;
@@ -171,19 +198,19 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 		if(pEffect->MOVECODESUB & ASSA_CHAR_POSI){
 			pEffect->Posi.x = pEffect->pChar->pX+GeoResult_X;
 			pEffect->Posi.z = pEffect->pChar->pZ+GeoResult_Z;
-			pEffect->Posi.y = pEffect->pChar->pY+GeoResult_Y+pEffect->AddHeight; 
+			pEffect->Posi.y = pEffect->pChar->pY+GeoResult_Y+pEffect->AddHeight;
 		}
 		else{
 			pEffect->Posi.x = pEffect->CenterPosi.x+GeoResult_X;
 			pEffect->Posi.z = pEffect->CenterPosi.z+GeoResult_Z;
-			pEffect->Posi.y = pEffect->CenterPosi.y+GeoResult_Y; 
+			pEffect->Posi.y = pEffect->CenterPosi.y+GeoResult_Y;
 		}
 		return ;
 	}
 
-	if(pEffect->MOVECODE == ASSA_MOVE_SPREAD){ 
-		//pEffect->RAngle += pEffect->RAngleSpeed; 
-		pEffect->RPosi.x  = pEffect->RDistance.y*GetCos[ pEffect->RAngle&ANGCLIP ] + pEffect->RDistance.z*GetSin[ pEffect->RAngle&ANGCLIP ];     
+	if(pEffect->MOVECODE == ASSA_MOVE_SPREAD){
+		//pEffect->RAngle += pEffect->RAngleSpeed;
+		pEffect->RPosi.x  = pEffect->RDistance.y*GetCos[ pEffect->RAngle&ANGCLIP ] + pEffect->RDistance.z*GetSin[ pEffect->RAngle&ANGCLIP ];
 		pEffect->RPosi.z = -pEffect->RDistance.y*GetSin[ pEffect->RAngle&ANGCLIP ] + pEffect->RDistance.z*GetCos[ pEffect->RAngle&ANGCLIP ];
 
 		pEffect->RPosi.x >>=16;
@@ -191,15 +218,15 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 		pEffect->Posi.x += pEffect->RPosi.x;
 		pEffect->Posi.z += pEffect->RPosi.z;
 		pEffect->MoveSpeed.y -= pEffect->Gravity;
-		pEffect->Posi.y +=  pEffect->MoveSpeed.y ; 
+		pEffect->Posi.y +=  pEffect->MoveSpeed.y ;
 		return ;
 
 	}
 
-	///////////// 기본 움직임 ///////////// 
+	///////////// 기본 움직임 /////////////
 	if(pEffect->MOVECODE & ASSA_ROTATE ){ //ROTATE
-		pEffect->RAngle += pEffect->RAngleSpeed; 
-		pEffect->RPosi.x  = pEffect->RDistance.y*GetCos[ pEffect->RAngle&ANGCLIP ] + pEffect->RDistance.z*GetSin[ pEffect->RAngle&ANGCLIP ];     
+		pEffect->RAngle += pEffect->RAngleSpeed;
+		pEffect->RPosi.x  = pEffect->RDistance.y*GetCos[ pEffect->RAngle&ANGCLIP ] + pEffect->RDistance.z*GetSin[ pEffect->RAngle&ANGCLIP ];
 		pEffect->RPosi.z = -pEffect->RDistance.y*GetSin[ pEffect->RAngle&ANGCLIP ] + pEffect->RDistance.z*GetCos[ pEffect->RAngle&ANGCLIP ];
 
 		pEffect->RPosi.x >>=16;
@@ -234,65 +261,65 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 			}
 		}
 	}
-	if(pEffect->MOVECODE & ASSA_ANGLE_ROTATE){ //ANGLE ROTATE 
+	if(pEffect->MOVECODE & ASSA_ANGLE_ROTATE){ //ANGLE ROTATE
 		if(pEffect->ARotateSpeed.x != 0){
 			pEffect->ARotate.x += pEffect->ARotateSpeed.x;
-			pEffect->Angle.x = (pEffect->ARotate.x+ANGLE_90)&ANGCLIP; 
+			pEffect->Angle.x = (pEffect->ARotate.x+ANGLE_90)&ANGCLIP;
 
 		}
 		if(pEffect->ARotateSpeed.y != 0){
 			if(pEffect->ARotateSpeed.y != 10000){
 				pEffect->ARotate.y += pEffect->ARotateSpeed.y;
 			}
-			pEffect->Angle.y = (pEffect->ARotate.y+ANGLE_90)&ANGCLIP; 
+			pEffect->Angle.y = (pEffect->ARotate.y+ANGLE_90)&ANGCLIP;
 
 		}
 		if(pEffect->ARotateSpeed.z != 0){
 			pEffect->ARotate.z += pEffect->ARotateSpeed.z;
-			pEffect->Angle.z = (pEffect->ARotate.z+ANGLE_90)&ANGCLIP; 
+			pEffect->Angle.z = (pEffect->ARotate.z+ANGLE_90)&ANGCLIP;
 
 		}
-		if(pEffect->MOVECODE & ASSA_CHAR_POSI){ //약간은 임시적이다 
+		if(pEffect->MOVECODE & ASSA_CHAR_POSI){ //약간은 임시적이다
 			if(pEffect->pChar){
-				pEffect->Posi.x = pEffect->pChar->pX; 
+				pEffect->Posi.x = pEffect->pChar->pX;
 				pEffect->Posi.y = pEffect->pChar->pY + pEffect->AddHeight;
-				pEffect->Posi.z = pEffect->pChar->pZ; 
-				//ANGLE을 임의대로 보정하면 회전에 문제가 생긴다 
+				pEffect->Posi.z = pEffect->pChar->pZ;
+				//ANGLE을 임의대로 보정하면 회전에 문제가 생긴다
 				//pEffect->Angle.y = (-(pEffect->pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP;
 			}
 		}
 
-	} 
+	}
 	if(pEffect->MOVECODE & ASSA_MOVE_ANGLE_SPEED){ //각도와 속도에 맞게 이동
 		if(!pEffect->Angle.x && !pEffect->Angle.y && !pEffect->Angle.z){ //Angle이 없으면 랜덤으로 설정
-			pEffect->Angle.x = rand()%4096; 
+			pEffect->Angle.x = rand()%4096;
 			pEffect->Angle.y = rand()%4096;
 		}
 		AssaGetMoveLocation(pEffect); //각도와 속도의 설정을 해야한다 (잠시뺀다)
 
 	}
-	if(pEffect->MOVECODE & ASSA_DECRESIZE){ //크기를 조절한다 
+	if(pEffect->MOVECODE & ASSA_DECRESIZE){ //크기를 조절한다
 		if(!pEffect->ReSize.w)pEffect->ReSize.w =   pEffect->Size.w/pEffect->Max_Time;
 		if(!pEffect->ReSize.h)pEffect->ReSize.h =   pEffect->Size.h/pEffect->Max_Time;
 		pEffect->Size.w -= pEffect->ReSize.w;
 		pEffect->Size.h -= pEffect->ReSize.h;
 	}
 
-	if(pEffect->MOVECODE & ASSA_INCRESIZE){ //크기를 조절한다 
+	if(pEffect->MOVECODE & ASSA_INCRESIZE){ //크기를 조절한다
 		if(!pEffect->ReSize.w)pEffect->ReSize.w =   pEffect->Size.w/pEffect->Max_Time;
 		if(!pEffect->ReSize.h)pEffect->ReSize.h =   pEffect->Size.h/pEffect->Max_Time;
 		pEffect->Size.w += pEffect->ReSize.w;
 		pEffect->Size.h += pEffect->ReSize.h;
 	}
-	if(pEffect->MOVECODE & ASSA_MOVE_GATHER ){  
-		if(pEffect->Temp[9] == 0 ){ //값을 한번만 구해놓는다 
+	if(pEffect->MOVECODE & ASSA_MOVE_GATHER ){
+		if(pEffect->Temp[9] == 0 ){ //값을 한번만 구해놓는다
 			pEffect->TempPosi.x = pEffect->CenterPosi.x - pEffect->Posi.x;
 			pEffect->TempPosi.y = pEffect->CenterPosi.y - pEffect->Posi.y;
 			pEffect->TempPosi.z = pEffect->CenterPosi.z - pEffect->Posi.z;
 			pEffect->Temp[9] = 1;
 		}
 		if(pEffect->Posi.x-500 < pEffect->CenterPosi.x && pEffect->Posi.x+500 >= pEffect->CenterPosi.x){
-			//StopAssaEffect(pEffect); //일단은 뺀다 
+			//StopAssaEffect(pEffect); //일단은 뺀다
 
 		}
 		else pEffect->Posi.x += pEffect->TempPosi.x/pEffect->GatherSpeed;
@@ -303,20 +330,20 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 		else pEffect->Posi.z += pEffect->TempPosi.z/pEffect->GatherSpeed;
 
 
-		/// 회전을 뺀 Y 값만을 세부조정한다 
+		/// 회전을 뺀 Y 값만을 세부조정한다
 		if(pEffect->Posi.y-500 < pEffect->CenterPosi.y && pEffect->Posi.y+500 >= pEffect->CenterPosi.y){
 			//StopAssaEffect(pEffect);
 		}
 		else{
-			
+
 			pEffect->Posi.y += pEffect->TempPosi.y/pEffect->GatherSpeed;
 
 
 		}
 	}
-	//캐릭터 포지션을 경우 
+	//캐릭터 포지션을 경우
 	if(pEffect->MOVECODE == ASSA_CHAR_POSI){
-		if(pEffect->Temp[8] == 0 ){ //값을 한번만 구해놓는다 
+		if(pEffect->Temp[8] == 0 ){ //값을 한번만 구해놓는다
 			pEffect->TempPosi.x = pEffect->pChar->pX - pEffect->Posi.x;
 			pEffect->TempPosi.y = (pEffect->pChar->pY+pEffect->AddHeight) - pEffect->Posi.y;
 			pEffect->TempPosi.z = pEffect->pChar->pZ - pEffect->Posi.z;
@@ -332,19 +359,19 @@ void MoveAssaEffect(cASSAEFFECT *pEffect)
 
 /*----------------------------------------------------------------------------*
 *							  Stop
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 void StopAssaEffect(cASSAEFFECT *pEffect)
 {
-	//시간으로 끝을낸다 
-	pEffect->Time = pEffect->Max_Time; 
+	//시간으로 끝을낸다
+	pEffect->Time = pEffect->Max_Time;
 }
 
 /******************************************************************************************
-*								Setting 함수 
-*******************************************************************************************/	
+*								Setting 함수
+*******************************************************************************************/
 /*----------------------------------------------------------------------------*
 *							Set Assa Effect
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi , int AddHeight ,int BlendTpye)
 {
 	char TempFileName[64];
@@ -378,36 +405,36 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 	int len=lstrlen(TempFileName);
 	for(int i = 0; i < len ; i++){
 		if(TempFileName[i] == '.'){
-			strcpy(FileFormat,&TempFileName[i+1]);  //확장자 
+			strcpy(FileFormat,&TempFileName[i+1]);  //확장자
 			break;
 		}
 	}
-	
+
 	for(int  i = 0 ; i < cASSAEFFECT_MAX ; i++){
-		if(!cAssaEffect[i]){ 
+		if(!cAssaEffect[i]){
 			//////// BONE 셋팅
 			if( stricmp(FileName, "Bone") == 0 ){
-				cASSAFACE *pFace = new cASSAFACE; 
-				cAssaEffect[i] = pFace; //기본 클래스에 할당 
+				cASSAFACE *pFace = new cASSAFACE;
+				cAssaEffect[i] = pFace; //기본 클래스에 할당
 				cAssaEffect[i]->Bone = 1;
 
 
 			}
 			if( stricmp(FileFormat, "bmp") == 0 || stricmp(FileFormat, "tga") == 0){
-				cASSAFACE *pFace = new cASSAFACE; 
-				cAssaEffect[i] = pFace; //기본 클래스에 할당 
+				cASSAFACE *pFace = new cASSAFACE;
+				cAssaEffect[i] = pFace; //기본 클래스에 할당
 				cAssaEffect[i]->Face.r = 255;
 				cAssaEffect[i]->Face.g = 255;
 				cAssaEffect[i]->Face.b = 255;
 				cAssaEffect[i]->Face.Transparency = 255;
 				cAssaEffect[i]->Face.TexRect = sinTexRect;
-				cAssaEffect[i]->Face.MatNum = *(int *)AssaSearchRes(FileName,wBlendType);
-				
+				cAssaEffect[i]->Face.MatNum = *AssaSearchTexture(FileName,wBlendType);
+
 			}
 			if(stricmp(FileFormat, "ase") == 0 ){
 				cASSAMESH *pMesh = new cASSAMESH;
-				cAssaEffect[i] = pMesh; //기본 클래스에 할당 
-				cAssaEffect[i]->PatMesh = (smPAT3D *)AssaSearchRes(FileName,wBlendType);
+				cAssaEffect[i] = pMesh; //기본 클래스에 할당
+				pMesh->SetMesh(AssaSearchModel(FileName), Priston::Render::DecodeAssetBlendMode(wBlendType));
 
 			}
 			if(pChar){
@@ -428,39 +455,39 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 			cAssaEffect[i]->Posi.y += AddHeight;
 			cAssaEffect[i]->Max_Time = MaxTime;
 			cAssaEffect[i]->CenterPosi = cAssaEffect[i]->Posi;
-			if(pChar){ //기본적으로 Angle을 자신의 방향으로 한다 
+			if(pChar){ //기본적으로 Angle을 자신의 방향으로 한다
 				cAssaEffect[i]->Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP;
 			}
 			return i;
 		}
 	}
 	return FALSE;
-	
+
 }
 /*----------------------------------------------------------------------------*
-*							  Set Angle 
-*-----------------------------------------------------------------------------*/	
+*							  Set Angle
+*-----------------------------------------------------------------------------*/
 int AssaSetAngle(cASSAEFFECT *pEffect , int AngleKind)
 {
 	switch(AngleKind){
 		case ASSA_ANG_CHAR: //캐릭터 자신의 방향
-			if(pEffect->pChar){ 
+			if(pEffect->pChar){
 				pEffect->Angle.y = (-(pEffect->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP;
 
 			}
 		break;
 		case ASSA_ANG_DESCHAR: //상대와 자신의 각의 방향
-			if(pEffect->pChar && pEffect->desChar ){ 
+			if(pEffect->pChar && pEffect->desChar ){
 				GetRadian3D( pEffect->pChar->pX, pEffect->pChar->pY, pEffect->pChar->pZ, pEffect->desChar->pX, pEffect->desChar->pY, pEffect->desChar->pZ );
 				pEffect->Angle.x = GeoResult_X;
 				pEffect->Angle.y = (-(GeoResult_Y&ANGCLIP)+ANGLE_180)&ANGCLIP;
 			}
 		break;
-		case ASSA_ANG_BONE: //OBJ 각이 아닌 Bone의각 
-			if(pEffect->pChar && pEffect->desChar ){ 
+		case ASSA_ANG_BONE: //OBJ 각이 아닌 Bone의각
+			if(pEffect->pChar && pEffect->desChar ){
 				GetRadian3D( pEffect->pChar->pX, pEffect->pChar->pY, pEffect->pChar->pZ, pEffect->desChar->pX, pEffect->desChar->pY, pEffect->desChar->pZ );
 				pEffect->Angle.x = GeoResult_X;
-				pEffect->Angle.y = GeoResult_Y;  
+				pEffect->Angle.y = GeoResult_Y;
 			}
 		break;
 
@@ -470,11 +497,11 @@ int AssaSetAngle(cASSAEFFECT *pEffect , int AngleKind)
 
 /*----------------------------------------------------------------------------*
 *							  Set Start Posi
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int AssaSetStartPosi(cASSAEFFECT *pEffect)
 {
 	if(!pEffect->Angle.x && !pEffect->Angle.y && !pEffect->Angle.z){ //Angle이 없으면 랜덤으로 설정
-		pEffect->Angle.x = rand()%4096; 
+		pEffect->Angle.x = rand()%4096;
 		pEffect->Angle.y = rand()%4096;
 	}
 
@@ -488,7 +515,7 @@ int AssaSetStartPosi(cASSAEFFECT *pEffect)
 }
 /*----------------------------------------------------------------------------*
 *							  Copy Effect
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int AssaCopyEffect(cASSAEFFECT *pEffect)
 {
 	///////현재 실패 ㅜ.ㅜ
@@ -498,7 +525,7 @@ int AssaCopyEffect(cASSAEFFECT *pEffect)
 
 /*----------------------------------------------------------------------------*
 *							  Set FaceAni
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int AssaGetAniFileMat(cASSAEFFECT *pEffect)
 {
 
@@ -515,16 +542,16 @@ int AssaGetAniFileMat(cASSAEFFECT *pEffect)
 		if(TempFileName[i+1] == '.'){
 			memcpy(&szIndex, &TempFileName[i],2);
 			TempFileName[i] = '\0'; TempFileName[i+1] = '\0';
-			FileIndex = atoi(szIndex);				//파일 인덱스 
+			FileIndex = atoi(szIndex);				//파일 인덱스
 			strcpy(FirstFileName,TempFileName);		//파일 이름
-			strcpy(FileFormat,&TempFileName[i+2]);  //확장자 
+			strcpy(FileFormat,&TempFileName[i+2]);  //확장자
 			break;
 		}
 	}
-	//cAssaEffect[Index]->Face.MatNum = *(int *)AssaSearchRes(FileName,SMMAT_BLEND_LAMP);
+	//cAssaEffect[Index]->Face.MatNum = *AssaSearchTexture(FileName,SMMAT_BLEND_LAMP);
 	for(int i = 0 ; i < 10 ; i++){
 		wsprintf(TotalFileName,"%s%d.%s",FirstFileName,FileIndex++,FileFormat);
-		int *MatNum = (int *)AssaSearchRes(TotalFileName,SMMAT_BLEND_LAMP);
+		int *MatNum = AssaSearchTexture(TotalFileName,SMMAT_BLEND_LAMP);
 		if(MatNum){
 			pEffect->AniMatIndex[i] = *MatNum;
 			pEffect->AniMaxCount++;
@@ -535,13 +562,13 @@ int AssaGetAniFileMat(cASSAEFFECT *pEffect)
 	return TRUE;
 }
 /******************************************************************************************
-*								좌표 계산 함수 
-*******************************************************************************************/	
+*								좌표 계산 함수
+*******************************************************************************************/
 /*----------------------------------------------------------------------------*
 *							  Move Angle Posi
-*-----------------------------------------------------------------------------*/	
-#define ASSA_ANG_FLOAT	(5+FLOATNS) 
-int AssaGetMoveLocation(cASSAEFFECT *pEffect) //각도와 Speed에 맞게 움직인다 
+*-----------------------------------------------------------------------------*/
+#define ASSA_ANG_FLOAT	(5+FLOATNS)
+int AssaGetMoveLocation(cASSAEFFECT *pEffect) //각도와 Speed에 맞게 움직인다
 {
 	int i,j,k;
 	int dx,dy,dz;
@@ -549,7 +576,7 @@ int AssaGetMoveLocation(cASSAEFFECT *pEffect) //각도와 Speed에 맞게 움직인다
 	int sinX, sinY, sinZ;
 	int cosX, cosY, cosZ;
 
-	pEffect->Angle.x &=ANGCLIP; 
+	pEffect->Angle.x &=ANGCLIP;
 	pEffect->Angle.y &=ANGCLIP;
 	pEffect->Angle.z &=ANGCLIP;
 
@@ -583,15 +610,15 @@ int AssaGetMoveLocation(cASSAEFFECT *pEffect) //각도와 Speed에 맞게 움직인다
 
 /*----------------------------------------------------------------------------*
 *								Get Circle
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int AssaGetCirclePosi(cASSAEFFECT *pEffect, int DistanceZ , int Angle)
 {
-	
+
 	POINT3D Posi = {0,0,0};
 	pEffect->RAngle = Angle;
 	pEffect->RDistance.z = DistanceZ;
-	
-	Posi.x = GetCos[ Angle&ANGCLIP ] + DistanceZ*GetSin[ Angle&ANGCLIP ];     
+
+	Posi.x = GetCos[ Angle&ANGCLIP ] + DistanceZ*GetSin[ Angle&ANGCLIP ];
 	Posi.z = -GetSin[ Angle&ANGCLIP ] + DistanceZ*GetCos[ Angle&ANGCLIP ];
 
 	Posi.x >>= 16;
@@ -605,7 +632,7 @@ int AssaGetCirclePosi(cASSAEFFECT *pEffect, int DistanceZ , int Angle)
 
 /*----------------------------------------------------------------------------*
 *								StageCrash
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int AssaCheckStageCrash(cASSAEFFECT *pEffect)
 {
 
@@ -623,23 +650,23 @@ int AssaCheckStageCrash(cASSAEFFECT *pEffect)
 	if(pY >= pEffect->Posi.y )return TRUE;
 
 	return FALSE;
-	
+
 }
 /*----------------------------------------------------------------------------*
 *								ReSet CharPointer
-*-----------------------------------------------------------------------------*/	
+*-----------------------------------------------------------------------------*/
 int cASSAEFFECT::AssaReSetCharPointer()
 {
-	
+
 	if(pChar){
 		if(pChar != lpCurPlayer && MyPointerFlag){
 			pChar = lpCurPlayer;
 
 		}
-		if(!pChar->Flag || sinGetLife()==0){ //캐릭이 죽었거나 그자리에서 사라진경우 
+		if(!pChar->Flag || sinGetLife()==0){ //캐릭이 죽었거나 그자리에서 사라진경우
 			Time = Max_Time;
 		}
-		//마을로 들어온경우 이펙트를 꺼준다 
+		//마을로 들어온경우 이펙트를 꺼준다
 		if(CODE != SKILL_HOLY_REFLECTION && CODE != ASSA_PARTICLE_UNIONCORE){
 			if(pChar->OnStageField>=0 && StageField[ pChar->OnStageField ]->State == FIELD_STATE_VILLAGE){
 				Time = Max_Time;

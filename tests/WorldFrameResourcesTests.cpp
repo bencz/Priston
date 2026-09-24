@@ -43,9 +43,9 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
 {
     using namespace Priston::Render;
     const auto path = WriteBitmap();
-    auto texture = std::make_unique<smTEXTUREHANDLE>();
+    auto texture = std::make_unique<Priston::Render::TextureReference>();
     std::strncpy(texture->Name, path.string().c_str(), sizeof(texture->Name) - 1);
-    auto material = std::make_unique<smMATERIAL>();
+    auto material = std::make_unique<Priston::Render::EffectMaterial>();
     material->TextureType = SMTEX_TYPE_MULTIMIX;
     material->TextureCounter = 1;
     material->smTexture[0] = texture.get();
@@ -88,7 +88,7 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
 
     const auto overlayPath = path.string() + ".overlay.bmp";
     std::filesystem::copy_file(path, overlayPath);
-    smTEXTUREHANDLE overlaySource{};
+    Priston::Render::TextureReference overlaySource{};
     Require(overlayPath.size() < sizeof(overlaySource.Name), "overlay fixture name exceeds asset boundary");
     std::strncpy(overlaySource.Name, overlayPath.c_str(), sizeof(overlaySource.Name) - 1);
     const auto overlayHandle = cache.LoadLinear(&backend, &backend, &overlaySource);
@@ -144,35 +144,31 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     std::filesystem::remove(overlayPath, ignored);
 }
 
-void PopulateSkinnedPattern(smPAT3D* pattern)
+std::shared_ptr<const smLib3d::Model> MakeModel()
 {
-    Require(pattern != nullptr, "skinned pattern missing");
-    auto* object = new smOBJ3D(3, 1);
-    Require(object->AddVertex(0, 0, 0) == 0, "skinned vertex 0 failed");
-    Require(object->AddVertex(fONE, 0, 0) == 1, "skinned vertex 1 failed");
-    Require(object->AddVertex(0, fONE, 0) == 2, "skinned vertex 2 failed");
-    Require(object->AddFace(0, 1, 2) == 0, "skinned face failed");
-    object->Face[0].v[3] = static_cast<WORD>(-1);
-    Require(pattern->AddObject(object) == TRUE, "skinned object add failed");
+    smLib3d::Asset asset;
+    asset.origin = {1, 2, 3};
+    asset.meshes.resize(1);
+    asset.meshes[0].positions = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
+    asset.meshes[0].indices = {0, 1, 2};
+    asset.meshes[0].primitives = {{0, 3, smLib3d::NoIndex}};
+    return std::make_shared<const smLib3d::Model>(std::move(asset));
 }
 
 void TestActorCapture(Priston::Render::OpenGLRenderBackend& backend)
 {
     using namespace Priston::Render;
-    smPAT3D pattern;
-    PopulateSkinnedPattern(&pattern);
-    PatternObjectSelection selection;
-    selection.Add(0);
-    POINT3D origin = {};
-    POINT3D translated = { fONE * 4, 0, 0 };
-    POINT3D angle = {};
+    auto model = MakeModel();
+    ActorFrameMesh mesh;
+    mesh.InitializeAsset(model, {});
+    smLib3d::Pose pose(model);
     POINT3D firstLight = { 0, fONE, 0 };
     POINT3D secondLight = { fONE, 0, 0 };
     OpenGLTextureCache cache;
     OpenGLActorResources resource;
-    Require(resource.Update(&backend, &backend, pattern, selection, origin, angle, firstLight,
-        nullptr, nullptr, 0, &cache), "first actor update failed");
-    Require(resource.IsSkinned() && resource.PaletteData() && resource.BoneLightingData(),
+    Require(resource.UpdateAsset(&backend, &backend, mesh, pose, firstLight,
+        1, 0, &cache), "first actor update failed");
+    Require(resource.IsSkinned() && resource.PaletteData() && resource.NormalMatricesData(),
         "actor fixture did not build skinned state");
     WorldFrameResources frames;
     StageShaderConstants constants = {};
@@ -181,23 +177,30 @@ void TestActorCapture(Priston::Render::OpenGLRenderBackend& backend)
     frames.Capture(resource, cache, constants, lights, firstAnchor, 0, true);
     const auto& first = frames.Get(0);
     const std::vector<float> firstPalette = first.palette;
-    const std::vector<ActorBoneLighting> firstLighting = first.boneLighting;
-    Require(first.skinnedGeometry && !firstPalette.empty() && !firstLighting.empty(),
+    const auto firstNormals = first.normalMatrices;
+    Require(first.skinnedGeometry && !firstPalette.empty() && !firstNormals.empty(),
         "actor capture omitted skinned frame state");
 
-    Require(resource.Update(&backend, &backend, pattern, selection, translated, angle, secondLight,
-        nullptr, nullptr, 1, &cache), "second actor update failed");
+    smLib3d::Matrix root;
+    root(0, 3) = 4;
+    root(0, 0) = 2; // Changes both the pose and its inverse-transpose normals.
+    pose.SetRootTransform(root);
+    Require(resource.UpdateAsset(&backend, &backend, mesh, pose, secondLight,
+        2, 1, &cache), "second actor update failed");
     const float secondAnchor[3] = { 4.0f, 0.0f, 0.0f };
     frames.Capture(resource, cache, constants, lights, secondAnchor, 1, true);
     const auto& second = frames.Get(1);
-    Require(first.palette == firstPalette && first.boneLighting.size() == firstLighting.size() &&
-        std::memcmp(first.boneLighting.data(), firstLighting.data(),
-            firstLighting.size() * sizeof(ActorBoneLighting)) == 0 && first.worldAnchor[0] == 0.0f,
+    Require(first.palette == firstPalette && first.normalMatrices.size() == firstNormals.size() &&
+        std::memcmp(first.normalMatrices.data(), firstNormals.data(),
+            firstNormals.size() * sizeof(ActorNormalMatrix)) == 0 && first.worldAnchor[0] == 0.0f &&
+        first.constants.actorSkinLight[1] == fONE && first.constants.actorSkinLight[3] == 256 &&
+        first.constants.actorOrigin[0] == 1 && first.constants.actorOrigin[2] == 3,
         "first actor snapshot changed after same-resource update");
     Require(second.worldAnchor[0] == 4.0f && second.palette != firstPalette &&
-        second.boneLighting.size() == firstLighting.size() &&
-        std::memcmp(second.boneLighting.data(), firstLighting.data(),
-            firstLighting.size() * sizeof(ActorBoneLighting)) != 0,
+        second.normalMatrices.size() == firstNormals.size() &&
+        std::memcmp(second.normalMatrices.data(), firstNormals.data(),
+            firstNormals.size() * sizeof(ActorNormalMatrix)) != 0 &&
+        second.constants.actorSkinLight[0] == fONE && second.constants.actorSkinLight[3] == 128,
         "second actor capture did not retain updated pose and lighting");
     const GLuint vertexBuffer = first.skinnedGeometry->vertexBuffer;
     resource.Shutdown();

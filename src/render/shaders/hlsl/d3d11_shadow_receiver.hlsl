@@ -90,7 +90,7 @@ float ShadowReceiverFacing(float3 worldDx, float3 worldDy, float3 shadingNormal,
     // exclusively responsible for receiver-plane depth correction.
     return saturate(cosine);
 }
-float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
+float EvaluateDirectionalShadowCore(VSOutput input, bool rejectFragment, bool applyIncidence)
 {
     bool hasShadows = shadowParameters.w >= 0.5f && shadowParameters.x > 0.0f;
     if(!hasShadows && environmentAmbient.w <= 0.5f)
@@ -100,7 +100,7 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
     float3 worldDy = ddy(input.shadowReceiverPosition);
     // Derivatives precede discard; only surviving pixels sample shadows.
     if(rejectFragment) clip(-1.0f);
-    float facing = ShadowReceiverFacing(worldDx, worldDy, input.shadingNormal, lightViewProjection[0]);
+    float facing = applyIncidence ? ShadowReceiverFacing(worldDx, worldDy, input.shadingNormal, lightViewProjection[0]) : 1.0f;
     if(!hasShadows) return facing;
     float3 nearPoint = input.lightPosition0.xyz / input.lightPosition0.w;
     float3 middlePoint = input.lightPosition1.xyz / input.lightPosition1.w;
@@ -146,4 +146,9 @@ float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
             ShadowCascadeBlend(farPoint, farCoverage));
     }
     return uncovered;
+}
+
+float EvaluateDirectionalShadow(VSOutput input, bool rejectFragment)
+{
+    return EvaluateDirectionalShadowCore(input, rejectFragment, true);
 }

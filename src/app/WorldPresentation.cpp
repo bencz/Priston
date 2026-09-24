@@ -5,7 +5,20 @@
 #endif
 #include <windows.h>
 #include "common.h"
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
 #include "app/playmain.h"
@@ -97,14 +110,14 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	}
 
 
-	smRender.Color_R = BrCtrl;
-	smRender.Color_G = BrCtrl;
-	smRender.Color_B = BrCtrl;
-	smRender.Color_A = BrCtrl;
+	Priston::Render::projectedGeometry.Color_R = BrCtrl;
+	Priston::Render::projectedGeometry.Color_G = BrCtrl;
+	Priston::Render::projectedGeometry.Color_B = BrCtrl;
+	Priston::Render::projectedGeometry.Color_A = BrCtrl;
 
-	smRender.Color_R = -DarkLevel+BackColor_R;
-	smRender.Color_G = -DarkLevel+BackColor_G;
-	smRender.Color_B = -DarkLevel+BackColor_B;
+	Priston::Render::projectedGeometry.Color_R = -DarkLevel+BackColor_R;
+	Priston::Render::projectedGeometry.Color_G = -DarkLevel+BackColor_G;
+	Priston::Render::projectedGeometry.Color_B = -DarkLevel+BackColor_B;
 
 
 	if( dwM_BlurTime && PostEffectsEnabled() )
@@ -161,7 +174,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 		ax = eTrace.AngX;
 		ay = eTrace.AngY;
-		smRender.OpenCameraPosi( x,y,z, &eTrace.eRotMatrix );
+		Priston::Render::projectedGeometry.OpenCameraPosi( x,y,z, &eTrace.eRotMatrix );
 
 		ActionGameMode = TRUE;
 	}
@@ -171,10 +184,10 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 
 		ax = eTrace.AngX;
 		ay = eTrace.AngY;
-		smRender.OpenCameraPosi( x,y,z, &eTrace.eRotMatrix );
+		Priston::Render::projectedGeometry.OpenCameraPosi( x,y,z, &eTrace.eRotMatrix );
 	}
 
-	smRender.ClearLight();
+	Priston::Render::projectedGeometry.ClearLight();
 
 	if ( DarkLevel>0 )
 	{
@@ -195,7 +208,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			//smRender.AddDynamicLight( lpCurPlayer->pX,lpCurPlayer->pY+32*fONE,lpCurPlayer->pZ, ap,ap,ap,0, DarkLightRange );
 		}
 		else
-			smRender.AddDynamicLight( lpCurPlayer->pX,lpCurPlayer->pY+32*fONE,lpCurPlayer->pZ, ap,ap,ap,0, DarkLightRange );
+			Priston::Render::projectedGeometry.AddDynamicLight( lpCurPlayer->pX,lpCurPlayer->pY+32*fONE,lpCurPlayer->pZ, ap,ap,ap,0, DarkLightRange );
 	}
 
 	DynLightApply();	//Renderer applied to dynamic light
@@ -291,31 +304,31 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	}
 
 
-	smRender.DeviceRendMode = FALSE;
+	Priston::Render::projectedGeometry.DeviceRendMode = FALSE;
 	renderDevice.BeginScene();
 
-	if( smRender.m_FogIsRend && smRender.m_FogMode )
+	if( Priston::Render::projectedGeometry.m_FogIsRend && Priston::Render::projectedGeometry.m_FogMode )
 		renderDevice.SetFogEnabled(TRUE);
 
-	smRender.bApplyRendObjLight = TRUE;	
+    Priston::Render::projectedGeometry.bApplyRendObjLight = TRUE;
 	DrawPat3D( x, y, z, ax, ay, az );
 
-	smRender.bApplyRendObjLight = FALSE;
+	Priston::Render::projectedGeometry.bApplyRendObjLight = FALSE;
 	NumPoly = DisplayStage( x ,  y,  z, ax, ay, az );
 
-	smRender.bApplyRendObjLight = TRUE;
+	Priston::Render::projectedGeometry.bApplyRendObjLight = TRUE;
 	DrawPat3D_Alpha();
 
-	smRender.ClearObjLight();
+	Priston::Render::projectedGeometry.ClearObjLight();
 
-	if( smRender.m_FogIsRend && smRender.m_FogMode )
+	if( Priston::Render::projectedGeometry.m_FogIsRend && Priston::Render::projectedGeometry.m_FogMode )
 		renderDevice.SetFogEnabled(FALSE);
 
-	smRender.ClearLight();
-	smRender.Color_A = 0;
-	smRender.Color_R = 0;
-	smRender.Color_G = 0;
-	smRender.Color_B = 0;
+	Priston::Render::projectedGeometry.ClearLight();
+	Priston::Render::projectedGeometry.Color_A = 0;
+	Priston::Render::projectedGeometry.Color_R = 0;
+	Priston::Render::projectedGeometry.Color_G = 0;
+	Priston::Render::projectedGeometry.Color_B = 0;
 
 	// DrawPatShadow also owns deferred weapon overlays, shields, expansion
 	// effects and footprints. It suppresses only the projected blob while the
@@ -327,7 +340,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	renderDevice.CompleteWorld();
 	smSetRuntimeRendLightVect(authoredLightDirection.x,
 		authoredLightDirection.y, authoredLightDirection.z);
-	smRender.DeviceRendMode = TRUE;
+	Priston::Render::projectedGeometry.DeviceRendMode = TRUE;
 
 	//Texture options to their default values
 	RestoreInterfaceTexture();
@@ -367,7 +380,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			lpCurPlayer->MoveMode = FALSE;
 	}
 
-	smRender.CloseCameraPosi();
+	Priston::Render::projectedGeometry.CloseCameraPosi();
 
 	Disp_tx = MsSelPos.x-32;
 	Disp_ty = MsSelPos.y;

@@ -1,6 +1,19 @@
 #include "common.h"
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -30,6 +43,7 @@
 
 #include "game/actors/ActorInternalState.h"
 #include "presentation/actors/ActorRenderSupport.h"
+#include "render/scene/RenderMath.h"
 
 static int MatMBlur;							//메트리얼 번호
 
@@ -60,7 +74,7 @@ int smCHAR::StartHandEffect(int Mode)
 {
 	POINT3D angle;
 	POINT3D posi;
-	smMATRIX *mWorld;
+	smLib3d::Matrix sampledWorld;
 	int x, y, z;
 
 	if (smCharInfo.dwCharSoundCode == snCHAR_SOUND_FIGON) {
@@ -68,36 +82,42 @@ int smCHAR::StartHandEffect(int Mode)
 		memcpy(&angle, &Angle, sizeof(POINT3D));
 		angle.y = (-angle.y + ANGLE_180)&ANGCLIP;
 
-		AnimObjectTree(HvLeftHand.ObjBip, frame, angle.x, angle.y, angle.z);
-		mWorld = &HvLeftHand.ObjBip->mWorld;
-		x = pX + mWorld->_41;
-		z = pZ + mWorld->_42;
-		y = pY + mWorld->_43;
+		{
+			if (!this->GetNodeTransform(HvLeftHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+		}
+
+		x = int(sampledWorld(0, 3) * fONE);
+		z = int(sampledWorld(2, 3) * fONE);
+		y = int(sampledWorld(1, 3) * fONE);
 		StartEffectMonster(x, y, z, MONSTER_PIGON_POWER1);
 
 
-		AnimObjectTree(HvRightHand.ObjBip, frame, angle.x, angle.y, angle.z);
-		mWorld = &HvRightHand.ObjBip->mWorld;
-		x = pX + mWorld->_41;
-		z = pZ + mWorld->_42;
-		y = pY + mWorld->_43;
+		{
+			if (!this->GetNodeTransform(HvRightHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+		}
+
+		x = int(sampledWorld(0, 3) * fONE);
+		z = int(sampledWorld(2, 3) * fONE);
+		y = int(sampledWorld(1, 3) * fONE);
 		StartEffectMonster(x, y, z, MONSTER_PIGON_POWER1);
 
 		//파이곤 손에 불 붙이기
 		//StartEffectMonster( 
-		//HvLeftHand.ObjBip = AnimPat->GetObjectFromName( "Bip01 L Hand" );
-		//HvRightHand.ObjBip = AnimPat->GetObjectFromName( "Bip01 R Hand" );
+		//HvLeftHand.Socket = AnimPat->GetObjectFromName( "Bip01 L Hand" );
+		//HvRightHand.Socket = AnimPat->GetObjectFromName( "Bip01 R Hand" );
 	}
 	if (smCharInfo.dwCharSoundCode == snCHAR_SOUND_SEN) {
 		if (MotionInfo->State != CHRMOTION_STATE_DEAD) {
 			memcpy(&angle, &Angle, sizeof(POINT3D));
 			angle.y = (-angle.y + ANGLE_180)&ANGCLIP;
 
-			AnimObjectTree(HvLeftHand.ObjBip, frame, angle.x, angle.y, angle.z);
-			mWorld = &HvLeftHand.ObjBip->mWorld;
-			x = pX + mWorld->_41;
-			z = pZ + mWorld->_42;
-			y = pY + mWorld->_43;
+			{
+				if (!this->GetNodeTransform(HvLeftHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+			}
+
+			x = int(sampledWorld(0, 3) * fONE);
+			z = int(sampledWorld(2, 3) * fONE);
+			y = int(sampledWorld(1, 3) * fONE);
 
 			posi.x = x;
 			posi.y = y;
@@ -113,11 +133,13 @@ int smCHAR::StartHandEffect(int Mode)
 			memcpy(&angle, &Angle, sizeof(POINT3D));
 			angle.y = (-angle.y + ANGLE_180)&ANGCLIP;
 
-			AnimObjectTree(HvLeftHand.ObjBip, frame, angle.x, angle.y, angle.z);
-			mWorld = &HvLeftHand.ObjBip->mWorld;
-			x = pX + mWorld->_41;
-			z = pZ + mWorld->_42;
-			y = pY + mWorld->_43;
+			{
+				if (!this->GetNodeTransform(HvLeftHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+			}
+
+			x = int(sampledWorld(0, 3) * fONE);
+			z = int(sampledWorld(2, 3) * fONE);
+			y = int(sampledWorld(1, 3) * fONE);
 
 			posi.x = x;
 			posi.y = y + 5 * fONE;
@@ -137,11 +159,13 @@ int smCHAR::StartHandEffect(int Mode)
 	memcpy( &angle, &Angle , sizeof( POINT3D ) );
 	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
 
-	AnimObjectTree( HvLeftHand.ObjBip , frame , angle.x , angle.y , angle.z );
-	mWorld = &HvLeftHand.ObjBip->mWorld;
-	x = pX + mWorld->_41;
-	z = pZ + mWorld->_42;
-	y = pY + mWorld->_43;
+	{
+		if (!this->GetNodeTransform(HvLeftHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+	}
+
+	x = int(sampledWorld(0, 3) * fONE);
+	z = int(sampledWorld(2, 3) * fONE);
+	y = int(sampledWorld(1, 3) * fONE);
 
 	posi.x = x;
 	posi.y = y+5*fONE;
@@ -151,11 +175,13 @@ int smCHAR::StartHandEffect(int Mode)
 	//StartEffectMonster( x,y,z, MONSTER_PIGON_POWER2 );
 
 
-	AnimObjectTree( HvRightHand.ObjBip , frame , angle.x , angle.y , angle.z );
-	mWorld = &HvRightHand.ObjBip->mWorld;
-	x = pX + mWorld->_41;
-	z = pZ + mWorld->_42;
-	y = pY + mWorld->_43;
+	{
+		if (!this->GetNodeTransform(HvRightHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+	}
+
+	x = int(sampledWorld(0, 3) * fONE);
+	z = int(sampledWorld(2, 3) * fONE);
+	y = int(sampledWorld(1, 3) * fONE);
 
 	posi.x = x;
 	posi.y = y+5*fONE;
@@ -208,7 +234,7 @@ void smCHAR::SetIceFoot( int TypeNum, DWORD dwPlayTime, int x, int z )
 
 int smCHAR::DrawIceFoot(void)
 {
-	if( MotionInfo == NULL || Pattern == NULL || MotionInfo->State == CHRMOTION_STATE_RESTART || RendSucess == 0 )
+	if( MotionInfo == NULL || !BodyModel || MotionInfo->State == CHRMOTION_STATE_RESTART || RendSucess == 0 )
 		return FALSE;
 
 	POINT3D CameraPosi, CameraAngle;
@@ -222,19 +248,19 @@ int smCHAR::DrawIceFoot(void)
 	CameraAngle.z = smCHAR_CameraAngZ;
 
 	int b_r, b_g, b_b, b_a;
-	b_r = smRender.Color_R;
-	b_g = smRender.Color_G;
-	b_b = smRender.Color_B;
-	b_a = smRender.Color_A;
+	b_r = Priston::Render::projectedGeometry.Color_R;
+	b_g = Priston::Render::projectedGeometry.Color_G;
+	b_b = Priston::Render::projectedGeometry.Color_B;
+	b_a = Priston::Render::projectedGeometry.Color_A;
 
-	smRender.Color_R  = 0;
-	smRender.Color_G  = 0;
-	smRender.Color_B  = 0;
-	smRender.Color_A  = 0;
+	Priston::Render::projectedGeometry.Color_R  = 0;
+	Priston::Render::projectedGeometry.Color_G  = 0;
+	Priston::Render::projectedGeometry.Color_B  = 0;
+	Priston::Render::projectedGeometry.Color_A  = 0;
 
-	smRender.m_dwRenderType = smRENDER_TYPE_ICE;
+	Priston::Render::projectedGeometry.m_dwRenderType = smRENDER_TYPE_ICE;
 
-	smRender.SetMaterialGroup( ::smMaterialGroup );
+	Priston::Render::projectedGeometry.SetMaterialGroup( ::smMaterialGroup );
 	renderDevice.SetDepthWriteEnabled(FALSE);
 	for( int loop=0; loop < ICE_FOOT_COUNT_MAX; loop++ )
 	{
@@ -245,20 +271,22 @@ int smCHAR::DrawIceFoot(void)
 				m_IceFootInfo[loop].Life = 0;
 			else
 			{
-				smRender.Color_A = -int(Alpha);
-				PatIceFoot[ m_IceFootInfo[loop].TypeNum ]->SetPosi( &m_IceFootInfo[loop].FootPos, &m_IceFootInfo[loop].FootAngle );
-				PatIceFoot[ m_IceFootInfo[loop].TypeNum ]->RenderD3D( &CameraPosi, &CameraAngle );
+				Priston::Render::projectedGeometry.Color_A = -int(Alpha);
+				const auto &foot = m_IceFootInfo[loop];
+				if (const auto &mesh = PatIceFoot[foot.TypeNum])
+					renderDevice.DrawMesh(*mesh, Priston::Render::BuildModelTransform(foot.FootPos, foot.FootAngle),
+						foot.FootPos, CameraPosi, CameraAngle);
 			}
 		}
 	}
 	renderDevice.SetDepthWriteEnabled(TRUE);
 
-	smRender.Color_R = b_r;
-	smRender.Color_G = b_g;
-	smRender.Color_B = b_b;
-	smRender.Color_A = b_a;
+	Priston::Render::projectedGeometry.Color_R = b_r;
+	Priston::Render::projectedGeometry.Color_G = b_g;
+	Priston::Render::projectedGeometry.Color_B = b_b;
+	Priston::Render::projectedGeometry.Color_A = b_a;
 
-	smRender.m_dwRenderType = 0;
+	Priston::Render::projectedGeometry.m_dwRenderType = 0;
 	return TRUE;
 }
 
@@ -277,10 +305,10 @@ int smCHAR::DrawMotionBlur()
 	if ( ShootingMode || (smMotionInfo->MotionInfo[action].State!=CHRMOTION_STATE_ATTACK && smMotionInfo->MotionInfo[action].State!=CHRMOTION_STATE_SKILL ) )
 		return FALSE;
 
-	if ( HvLeftHand.PatTool ) 
+	if ( HvLeftHand.Model )
 		DrawMotionBlurTool( &HvLeftHand );
 
-	if ( HvRightHand.PatTool ) 
+	if ( HvRightHand.Model )
 		DrawMotionBlurTool( &HvRightHand );
 
 	return TRUE;
@@ -295,8 +323,8 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 	int cnt,vcnt;
 	int	sin,cos;
 	DWORD pframe;
-	int rx,ry,rz;
-	smMATRIX *mWorld;
+	smLib3d::Matrix sampledWorld;
+    smLib3d::Vec3 attachmentPoint;
 	POINT3D angle;
 	POINT3D pTop , pBot;
 	int szLevel;
@@ -368,50 +396,30 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 	}
 
 
-	mWorld = &ChrTool->ObjBip->mWorld;
-
-	if ( ChrTool->PatTool && ChrTool->ObjBip ) {
+	if ( ChrTool->Model && ChrTool->Socket != smLib3d::NoIndex ) {
 		for( cnt=0;cnt<mLevel;cnt++) {
 			pframe = frame-(cnt*mFrames);
 			if ( pframe<MotionInfo->StartFrame ) pframe = MotionInfo->StartFrame;
 
-			AnimObjectTree( ChrTool->ObjBip , pframe , angle.x , angle.y , angle.z );
+			{
+				if (!GetNodeTransform(ChrTool->Socket, pframe, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
+			}
 
 			vcnt = cnt<<1;
 
-			rx = pTop.x * mWorld->_11 +
-				 pTop.y * mWorld->_21 +
-				 pTop.z * mWorld->_31 ;
+			attachmentPoint = smLib3d::TransformPoint(sampledWorld, {pTop.x / double(fONE), pTop.z / double(fONE), pTop.y / double(fONE)});
 
-			ry = pTop.x * mWorld->_12 +
-				 pTop.y * mWorld->_22 +
-				 pTop.z * mWorld->_32 ;
-
-			rz = pTop.x * mWorld->_13 +
-				 pTop.y * mWorld->_23 +
-				 pTop.z * mWorld->_33 ;
-
-			lpVertex[vcnt].x = pX + (rx>>FLOATNS) + mWorld->_41;
-			lpVertex[vcnt].z = pZ + (ry>>FLOATNS) + mWorld->_42;
-			lpVertex[vcnt].y = pY + (rz>>FLOATNS) + mWorld->_43;
+			lpVertex[vcnt].x = int(attachmentPoint.x * fONE);
+			lpVertex[vcnt].z = int(attachmentPoint.z * fONE);
+			lpVertex[vcnt].y = int(attachmentPoint.y * fONE);
 
 			vcnt++;
 
-			rx = pBot.x * mWorld->_11 +
-				 pBot.y * mWorld->_21 +
-				 pBot.z * mWorld->_31 ;
+			attachmentPoint = smLib3d::TransformPoint(sampledWorld, {pBot.x / double(fONE), pBot.z / double(fONE), pBot.y / double(fONE)});
 
-			ry = pBot.x * mWorld->_12 +
-				 pBot.y * mWorld->_22 +
-				 pBot.z * mWorld->_32 ;
-
-			rz = pBot.x * mWorld->_13 +
-				 pBot.y * mWorld->_23 +
-				 pBot.z * mWorld->_33 ;
-
-			lpVertex[vcnt].x = pX + (rx>>FLOATNS) + mWorld->_41;
-			lpVertex[vcnt].z = pZ + (ry>>FLOATNS) + mWorld->_42;
-			lpVertex[vcnt].y = pY + (rz>>FLOATNS) + mWorld->_43;
+			lpVertex[vcnt].x = int(attachmentPoint.x * fONE);
+			lpVertex[vcnt].z = int(attachmentPoint.z * fONE);
+			lpVertex[vcnt].y = int(attachmentPoint.y * fONE);
 
 			pTop.z += szLevel;
 			pBot.z -= szLevel;
@@ -421,13 +429,13 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 	//클리핑 모드값
 	ClipStates = ( SMCLIP_NEARZ | SMCLIP_FARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM );
 
-	smRender.Init();
-	smRender.SetCameraPosi( smCHAR_CameraX,smCHAR_CameraY,smCHAR_CameraZ, 
+	Priston::Render::projectedGeometry.Init();
+    Priston::Render::projectedGeometry.SetCameraPosi( smCHAR_CameraX,smCHAR_CameraY,smCHAR_CameraZ,
 		smCHAR_CameraAngX,smCHAR_CameraAngY,smCHAR_CameraAngZ );
 
 
 	for (cnt = 0; cnt<mLevel2; cnt++) 
-		smRender.AddObjectVertex( &lpVertex[cnt] );
+		Priston::Render::projectedGeometry.AddObjectVertex( &lpVertex[cnt] );
 
 	for (cnt = 0; cnt<(mLevel2-2); cnt+=2) {
 		vp1 = &lpVertex[cnt];
@@ -437,8 +445,8 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 
 		if ( vp1->x!=vp3->x || vp1->y!=vp3->y || vp1->z!=vp3->z ||
 			 vp2->x!=vp4->x || vp2->y!=vp4->y || vp2->z!=vp4->z ) {
-			smRender.AddObjectFace( &lpFace[cnt] );
-			smRender.AddObjectFace( &lpFace[cnt+1] );
+			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt] );
+			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt+1] );
 		}
 	}
 /*
@@ -451,9 +459,9 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 
 //		int r,g,b;
 
-	r = smRender.Color_R;
-	g = smRender.Color_G;
-	b = smRender.Color_B;
+	r = Priston::Render::projectedGeometry.Color_R;
+	g = Priston::Render::projectedGeometry.Color_G;
+	b = Priston::Render::projectedGeometry.Color_B;
 
 	//스킬 색상 적용 ( 우선 )
 	if ( AttackSkil ) {
@@ -462,22 +470,22 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 
 	//무기 색상 적용
 	if ( !cnt && ChrTool->ColorBlink ) {
-		smRender.Color_R += ChrTool->sColors[SMC_R]>>1;
-		smRender.Color_G += ChrTool->sColors[SMC_G]>>1;
-		smRender.Color_B += ChrTool->sColors[SMC_B]>>1;
+		Priston::Render::projectedGeometry.Color_R += ChrTool->sColors[SMC_R]>>1;
+		Priston::Render::projectedGeometry.Color_G += ChrTool->sColors[SMC_G]>>1;
+		Priston::Render::projectedGeometry.Color_B += ChrTool->sColors[SMC_B]>>1;
 	}
 
 
-	if ( smRender.nRendFace ) {
-		smRender.SetClipStates( ClipStates );				// 클리핑 선택
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환  
-		smRender.RenderD3D();
+	if ( Priston::Render::projectedGeometry.nRendFace ) {
+		Priston::Render::projectedGeometry.SetClipStates( ClipStates );				// 클리핑 선택
+		Priston::Render::projectedGeometry.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
+        Priston::Render::projectedGeometry.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환
+		Priston::Render::projectedGeometry.RenderD3D();
 	}
 
-	smRender.Color_R = r;
-	smRender.Color_G = g;
-	smRender.Color_B = b;
+	Priston::Render::projectedGeometry.Color_R = r;
+	Priston::Render::projectedGeometry.Color_G = g;
+	Priston::Render::projectedGeometry.Color_B = b;
 
 	return TRUE;
 }

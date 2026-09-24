@@ -6,6 +6,9 @@
 #include "WikiItemFixtures.h"
 
 #include <cstring>
+#include <chrono>
+#include <filesystem>
+#include "platform/FileSystem.h"
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -18,21 +21,27 @@ void Require(bool ok, const std::string& message)
     if (!ok) throw std::runtime_error(message);
 }
 
-// Exercise SetPattern/SetTool and native catalogue resolution without loading
-// assets or starting a renderer. Each cached tool has a distinct model path.
+// Exercise the real native loader with isolated serialized equipment fixtures.
+// Every catalogue path resolves normally; no cache internals are substituted.
 void CacheTool(const sITEM& item)
 {
     char path[64]{};
     Require(sinGetItemInfo(item.CODE, path) != 0, "Missing tool path");
-    if (smPattern.FindFromName(path) >= 0) return;
-    const int slot = smPattern.GetNew();
-    Require(slot >= 0, "Synthetic pattern cache exhausted");
-    auto& cached = smPattern.DinaPat[slot];
-    cached.Pat = new smPAT3D;
-    cached.Pat->AddObject(new smOBJ3D(0, 0));
-    lstrcpy(cached.szPatName, path);
-    cached.dwSpeedFindSum = GetSpeedSum(path);
-    cached.UseCount = 1; // Cache-owned reference, retained across equipment changes.
+    auto stored = std::filesystem::path(Priston::Platform::NormalizeAssetPath(path));
+    stored.replace_extension(".smd");
+    if (std::filesystem::exists(stored)) return;
+    std::filesystem::create_directories(stored.parent_path());
+    smLib3d::Asset asset;
+    asset.texturesMigrated = true;
+    asset.nodes.resize(1);
+    asset.meshes.resize(1);
+    asset.meshes[0].node = 0;
+    asset.meshes[0].positions = {{-1, 0, 0}, {1, 0, 0}, {0, 10, 0}};
+    asset.meshes[0].indices = {0, 1, 2};
+    asset.meshes[0].primitives = {{0, 3, smLib3d::NoIndex}};
+    asset.authoredBounds.Include(smLib3d::Vec3{-2, -12, -3});
+    asset.authoredBounds.Include(smLib3d::Vec3{2, 12, 3});
+    smLib3d::Save(stored, asset);
 }
 
 void CheckPlacement(smCHAR& actor, const sITEM& item, DWORD expected)
@@ -44,9 +53,11 @@ void CheckPlacement(smCHAR& actor, const sITEM& item, DWORD expected)
     Require(actor.SetTool(item.CODE, left ? hvPOSI_LHAND : hvPOSI_RHAND) != 0,
         std::string(item.LastCategory) + ": equipment request failed");
     const auto& tool = left ? actor.HvLeftHand : actor.HvRightHand;
-    Require(tool.dwItemCode == item.CODE && tool.PatTool && actor.dwActionItemCode == item.CODE,
+    Require(tool.dwItemCode == item.CODE && tool.Model && actor.dwActionItemCode == item.CODE,
         std::string(item.LastCategory) + ": wrong action weapon");
-    Require(tool.ObjBip == actor.AnimPattern->GetObjectFromName(
+    Require(tool.SizeMax == 12 * fONE && tool.Model->widthFixed == 3 * fONE,
+        "Equipment dimensions were recomputed from rendered geometry");
+    Require(tool.Socket == actor.BodyModel->model->FindNode(
         left ? szBipName_LeftHand : szBipName_RightHand), "Wrong active hand attachment");
     if (actor.dwItemSetting != expected)
         std::cerr << item.LastCategory << " carry=" << actor.dwItemSetting << " expected=" << expected << '\n';
@@ -55,7 +66,7 @@ void CheckPlacement(smCHAR& actor, const sITEM& item, DWORD expected)
     {
         char bone[32];
         lstrcpy(bone, expected == 1 ? "Bip in01" : expected == 2 ? "Bip in-cro" : "Bip in-bow");
-        Require(actor.BackObjBip[expected - 1] == actor.AnimPattern->GetObjectFromName(bone),
+        Require(actor.BackSockets[expected - 1] == actor.BodyModel->model->FindNode(bone),
             "Town attachment names/order changed");
     }
 }
@@ -63,32 +74,41 @@ void CheckPlacement(smCHAR& actor, const sITEM& item, DWORD expected)
 
 int RunEquipmentPlacementTests()
 {
-    const int savedServerMode = ServerMode;
-    // Keep a cache-owned reference and release actor references synchronously;
-    // this does not select _W_SERVER branches or change equipment logic.
-    ServerMode = TRUE;
+    const auto previous = std::filesystem::current_path();
+    const auto directory = previous / ("native-equipment-" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directory(directory);
+    std::filesystem::current_path(directory);
     InitPatterns();
     struct Restore
     {
-        int serverMode;
-        ~Restore() { ClosePatterns(); ServerMode = serverMode; }
-    } restore{savedServerMode};
-    smPAT3D skeleton;
+        std::filesystem::path previous, directory;
+        ~Restore()
+        {
+            ClosePatterns();
+            DeleteCriticalSection(&cLoadSection);
+            std::filesystem::current_path(previous);
+            std::error_code error;
+            std::filesystem::remove_all(directory, error);
+        }
+    } restore{previous, directory};
+    smLib3d::Asset skeleton;
     for (const char* name : {szBipName_RightHand, szBipName_LeftHand, szBipName_Shield,
         szBipName_BackSpine, szBipName_BackSpineBow, szBipName_BackSpineCross})
     {
-        auto* bone = new smOBJ3D(0, 0);
-        lstrcpy(bone->NodeName, name);
-        skeleton.AddObject(bone);
+        smLib3d::Node node;
+        node.name = name;
+        skeleton.nodes.push_back(node);
     }
+    auto model = std::make_shared<Priston::Assets::CharacterModel>();
+    model->model = std::make_shared<const smLib3d::Model>(std::move(skeleton));
+    model->metadata.MotionCount = 1;
+    model->metadata.MotionInfo[0].State = CHRMOTION_STATE_DEAD;
     auto actor = std::make_unique<smCHAR>();
     actor->smCharInfo.State = smCHAR_STATE_USER;
     actor->smCharInfo.JOB_CODE = JOBCODE_MECHANICIAN;
     actor->OnStageField = -1;
-    smMOTIONINFO motion{};
-    motion.State = CHRMOTION_STATE_DEAD; // Suppress animation selection, tested separately.
-    actor->MotionInfo = &motion;
-    Require(actor->SetPattern(&skeleton) != 0, "Cannot attach synthetic actor skeleton");
+    actor->SetModels(model);
     unsigned added = 0, weapons = 0, shields = 0, orbs = 0, bodies = 0, statsOnly = 0;
     for (const auto& item : sItem)
     {
@@ -111,14 +131,14 @@ int RunEquipmentPlacementTests()
                 "Shield/orb replaced the main weapon's carry policy");
             if (family == sinDS1)
             {
-                Require(actor->HvLeftHand.PatTool && actor->HvLeftHand.dwItemCode == item.CODE &&
-                    actor->HvLeftHand.ObjBip == skeleton.GetObjectFromName(szBipName_Shield),
+                Require(actor->HvLeftHand.Model && actor->HvLeftHand.dwItemCode == item.CODE &&
+                    actor->HvLeftHand.Socket == model->model->FindNode(szBipName_Shield),
                     "Shield did not attach to the left forearm");
                 ++shields;
             }
             else
             {
-                Require(!actor->HvLeftHand.PatTool && !actor->HvLeftHand.dwItemCode,
+                Require(!actor->HvLeftHand.Model && !actor->HvLeftHand.dwItemCode,
                     "Orb became a visible equipped weapon");
                 ++orbs;
             }

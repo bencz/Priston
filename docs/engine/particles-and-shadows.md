@@ -7,9 +7,9 @@ that sit outside the Ho/Sinbaram effect stacks: the primitive `smPARTICLE`
 particle pool and its companion dynamic-light engine (`scDYNLIGHT`), the
 `makeshadow` geometry utilities (ray-polygon intersection and normal-aligned
 matrix helpers), the `smBACKGROUND` skybox/background renderer, and the
-`Drawsub` 2D screen-space quad drawing layer. All four subsystems are
-**client-only** — they produce no server output and contain no
-`#ifdef _W_SERVER` guards, because the server never links against any of them.
+`Drawsub` 2D screen-space quad drawing layer. These subsystems provide client presentation. Their source membership is shared
+with the server through the game source list; compilation into the server does
+not imply that its runtime invokes their rendering entry points.
 
 ---
 
@@ -21,8 +21,8 @@ matrix helpers), the `smBACKGROUND` skybox/background renderer, and the
 | `src/client/particle.h` | Public API of `Particle.cpp`: `PARTICLE_MAX`, `SMPARTICLETYPE_*` constants, and all function declarations |
 | `src/client/makeshadow.cpp` | `CollisionLineVSPolygon` (ray-polygon hit test), `smVectMatrix` (normal-aligned float-matrix builder), auxiliary `smD/FRotate*MatrixSin` helpers, and `mksInit` (self-contained test stub) |
 | `src/client/makeshadow.h` | Single declaration: `void mksInit()` |
-| `src/client/pbackground.cpp` | `smBACKGROUND` implementation: sky geometry construction, per-frame fade, per-frame draw via `smOBJ3D::RenderD3D` |
-| `src/client/pbackground.h` | `smBACKGROUND` class declaration |
+| `src/presentation/environment/pbackground.cpp` | `smBACKGROUND` implementation: sky geometry construction, per-frame fade, submission of native procedural geometry through `RenderDevice::DrawMesh` |
+| `src/presentation/environment/pbackground.h` | `smBACKGROUND` class declaration |
 | `src/client/Drawsub.cpp` | 2D screen-quad drawing (`dsDrawColorBox`, `dsDrawTexImage*`), menu-cursor simulation (`dsMenuCursorPos`), draw-offset helpers |
 | `src/client/drawsub.h` / `src/client/drawsub.h` | Public API for the 2D draw helpers; `dsARRAY_*` flags |
 | `src/shared/field.h` | `FIELD_BACKIMAGE_*` constants (lines 49–96) consumed by `smBACKGROUND::Init` |
@@ -423,7 +423,7 @@ no game meaning and are not accessed from any other translation unit.
 
 ---
 
-## 4. `smBACKGROUND` — Sky / Skybox Renderer (`src/client/pbackground.cpp`)
+## 4. `smBACKGROUND` — Sky / Skybox Renderer (`src/presentation/environment/pbackground.cpp`)
 
 ### Purpose
 
@@ -433,11 +433,11 @@ below), textured with a sky BMP plus an optional scrolling TGA overlay. It is
 drawn before terrain and characters, at a camera position locked to near-origin
 so it always appears infinitely far away.
 
-### Class Fields (`src/client/pbackground.h`)
+### Class Fields (`src/presentation/environment/pbackground.h`)
 
 | Field | Type | Meaning |
 |---|---|---|
-| `smObjBG` | `smOBJ3D*` | Heap-allocated sky cylinder mesh node |
+| `Mesh` | `shared_ptr<const ActorFrameMesh>` | Immutable CPU geometry; its batch borrows the local material group until submission |
 | `lpMaterialGroup` | `smMATERIAL_GROUP*` | Owns the sky texture material |
 | `BackGroundNum` | `int` | Sky type identifier (`FIELD_BACKIMAGE_*` value) |
 | `FadeShowCount` | `int` | Fade-in counter; starts at `DISP_BG_COUNT_MIN-10 = -510`; counts up to 0; negative = fading in |
@@ -445,9 +445,9 @@ so it always appears infinitely far away.
 | `Color_A` | `int` | Alpha tint applied globally during fade (`FadeShowCount >> 1`) |
 | `Color_R/G/B` | `int` | RGB tint (all initialised to 0 = black during fade) |
 
-### Sky Type Constants (`src/shared/field.h:49-96`)
+### Sky Type Constants (`src/game/world/field.h`)
 
-Selected by `Init(BgNum)`. The `switch` in `pbackground.cpp:55` handles these
+Selected by `Init(BgNum)`. The material-selection `switch` handles these
 `BgNum` values:
 
 | Constant | Value | Texture (BMP base) | Has scrolling TGA? |
@@ -470,11 +470,11 @@ Selected by `Init(BgNum)`. The `switch` in `pbackground.cpp:55` handles these
 Sky types 0x0B–0x0C (`FIELD_BACKIMAGE_GLOWRUIN1/2`) and 0x14–0x2E (Iron,
 Sodden, Snow, Greddy, Lost, Temple series) are defined in `field.h` but are
 **not handled by the `switch` in `pbackground.cpp`**. Calling `Init` with those
-values leaves `BGMatNum` uninitialised. Confirmed: `pbackground.h` declares
-only a single `Init(int BgNum)` overload with no default parameter, and
-exhaustive grep across all `.cpp` and `.h` files in the repository finds no
-other `smBACKGROUND` instantiations or `Init` call sites anywhere. There is no
-second renderer or fallback path for these sky types in the available source.
+values is unsupported: the switch has no default material assignment. Callers
+must use one of the handled codes. `app/playmain.cpp` owns two background slots
+and the `ChangeBG` entry point. Its normal initialization and weather transitions
+currently select the separate `HoSky` path through `ChangeSky`; the procedural
+background path remains compiled, with `BGMain` advancing both slots.
 
 When a TGA overlay is present, it is added as texture stage 1 with UV scroll
 state `smTEXSTATE_FS_SCROLL`:
@@ -489,31 +489,43 @@ system.
 
 ### Geometry Construction (`smBACKGROUND::Init`, `pbackground.cpp:22`)
 
-The sky cylinder is a 16×5 vertex grid (16 radial sectors × 5 height rings)
-plus one apex vertex, yielding 81 vertices total. Faces are 4 rings × 16
-sectors × 2 triangles = 128 triangles.
+The cylinder uses 16 radial sectors and five height rings. Four bands of
+16 quads, each split as `(0,1,2)` and `(1,3,2)`, produce 128 triangles.
+The stored `ActorFrameMesh` has 384 corner vertices/indices: corners are
+independent because a shared position can have different UVs on either side
+of a texture seam. An unreferenced apex is not part of the submitted topology.
 
-**Vertex placement** (`pbackground.cpp:185`):
-- `DsrFlag` is always `TRUE` (`pbackground.cpp:51`), so the active code path is:
-  - Y starts at `-1000 * fONE = -256000` for the bottom ring (`pbackground.cpp:200`).
-  - `ViewDist = 0` for the bottom ring (`cntY == 0`), so all 16 vertices
-    collapse to the same XZ origin — a cone cap at the bottom.
-  - For subsequent rings, `ViewDist = ViewPointLen` (typically 2432 world units
-    at default field-of-view); the upper two rings use `ViewPointLen - 4*fONE`
-    to taper inward slightly.
-- Height step: `stepH = (ViewPointLen / 6) * fONE` (one-sixth of the view
-  distance per ring, `pbackground.cpp:192`).
-- Radial positions (`dx, dz`) are computed from the sin/cos lookup table at 16
-  equal angular steps around the circle (`cntX * (ANGLE_360/16)`):
-  ```
-  dx = GetSin[cntX * (ANGLE_360/16)] >> FLOATDS
-  dz = GetCos[cntX * (ANGLE_360/16)] >> FLOATDS
-  x  = dx * ViewDist
-  z  = dz * ViewDist
-  ```
-- UV coordinates: `u` steps in `256/4 = 64` increments across sectors (wraps
-  via the face-building seam logic at `cntX == 15`), `v` starts at -1 and
-  decrements by `256/3` each ring.
+**Positions and units:**
+
+- `ViewPointLen` is the radius in world units (normally `38 * SizeMAPCELL`,
+  or 2432 before the field-view adjustment). Trig values shifted by `FLOATDS`
+  are Q8; `dx * viewDist`, `dz * viewDist` and height are fixed-point positions.
+  Divide each position by `fONE=256` exactly once when constructing `WorldVertex`.
+  Native vertices use `(x,y,z)` with Y up.
+- `stepH = int(float(ViewPointLen) / 6) * fONE`; retain truncation before the
+  multiplication. Ring 0 has height `-1000*fONE`, radius zero and `v=-1`.
+  Ring 1 starts at `-400*fONE`, radius `ViewPointLen`, and still `v=-1`.
+  Rings 2 through 4 add `stepH` per ring and subtract integer `256/3=85`
+  from V. Only ring 4 uses radius `ViewPointLen - 4*fONE`: the radius update
+  occurs after generating ring 3.
+- Sector angle is `sector * (ANGLE_360/16)`; the Q8 offsets are
+  `GetSin[angle] >> FLOATDS` and `GetCos[angle] >> FLOATDS`.
+
+**UVs and materials:**
+
+- U advances by `256/4=64` per sector, giving four horizontal texture repeats.
+  At sector 15, wrapped corners with U=0 use U=1024.
+- For a corner whose U is a multiple of 256, the left edge gets U+1 and the
+  right edge U-1. Apply this correction after wrap handling. This preserves
+  the authored border inset and avoids merging incompatible seam vertices.
+- Divide U and V by 256 for the GPU. When a scrolling overlay exists, copy
+  these same coordinates into UV set 1 and mark the batch `hasSecondaryUv`.
+- One batch borrows `lpMaterialGroup[BGMatNum]`. `FillMeshBatchMaterial` uses
+  the renderer's existing material decoder. Dynamic submission refreshes the
+  descriptor, uploads the geometry and pins the resolved images for the frame.
+- RGB light is 208 and alpha 255 for every vertex (the zero-normal baseline).
+  `Close` releases the CPU mesh before deleting its borrowed material group;
+  already captured draw commands retain their own GPU data and image references.
 
 **DISP_BG_COUNT_MIN** (`pbackground.cpp:8`): `#define DISP_BG_COUNT_MIN -500`.
 `FadeShowCount` is initialised to `DISP_BG_COUNT_MIN - 10 = -510`. The `Draw`
@@ -521,23 +533,13 @@ function returns immediately if `FadeShowCount < DISP_BG_COUNT_MIN` (-500),
 providing a 10-frame delay before the sky becomes visible. This prevents a
 one-frame flash when the background is first created.
 
-**Clip flags** (`pbackground.cpp:326`):
-```cpp
-smObjBG->ClipStates = (SMCLIP_NEARZ | SMCLIP_LEFT | SMCLIP_RIGHT
-                       | SMCLIP_TOP | SMCLIP_BOTTOM);
-```
-Far-Z clipping (`SMCLIP_FARZ`) is **deliberately omitted** so the sky
-geometry is never clipped by the far plane. This is why it always appears
-surrounding the scene regardless of `ViewPointLen`.
+**Backdrop classification and clipping:** `DrawMesh(..., true)` submits the
+mesh as a backdrop, disabling distance-colour clipping, environment illumination and shadow participation.
+The native GPU projection uses `kSceneFarPlane` (16384 world units), which
+encloses the current dome dimensions; it does not implement an infinite far
+plane. Fog colour initialization remains `smInitColorZClip(0,0,0)`.
 
-**Color effect disabled** (`pbackground.cpp:324`):
-```cpp
-smObjBG->ColorEffect = FALSE;
-```
-Sky vertices do not receive the per-vertex colour tint from `smRENDER3D`. Fog
-colour is set to black: `smInitColorZClip(0,0,0)` (`pbackground.cpp:329`).
-
-### Fade-In (`smBACKGROUND::Main`, `pbackground.cpp:349`)
+### Fade-In (`smBACKGROUND::Main`)
 
 ```
 if FadeShowCount < 0:
@@ -547,37 +549,26 @@ if FadeShowCount < 0:
 
 `Color_A` feeds into `smRender.Color_A`. The alpha value is negative while
 fading in, which via the engine's blend path clamps to 0 (invisible) at the
-start and rises toward 0 over 510 ticks (≈17 s at 30 Hz). When
+start and rises toward 0 over 510 `BGMain` calls. The counter advances in the game update
+path, not at a separately enforced 30 Hz presentation rate. When
 `FadeShowCount` reaches 0, `Color_A = 0` (fully opaque).
 
-### Draw (`smBACKGROUND::Draw`, `pbackground.cpp:359`)
+### Draw (`smBACKGROUND::Draw`)
 
 ```cpp
 int smBACKGROUND::Draw(int x, int y, int z, int ax, int ay, int az);
 ```
 
-1. Guard: return if `!smObjBG || FadeShowCount < DISP_BG_COUNT_MIN`.
-2. Clamp camera `y`: `if y > 911*fONE: y = 911*fONE` — prevents the sky from
-   appearing below ground when the camera is very high.
-3. Set mesh position/angle so the skybox is locked to near-origin (not the
-   world camera position):
-   ```
-   camera.x = 0,  camera.y = 50*fONE,  camera.z = 0
-   angle.x  = 0,  angle.y  = -100*fONE,  angle.z = 0
-   smObjBG->SetPosi(&camera, &angle)
-   ```
-   This is a base orientation step. Then:
-   ```
-   camera.y = y / 8    // subtle Y offset from world camera (1/8 scale)
-   angle.x = ax, angle.y = ay, angle.z = az   // full camera angles
-   ```
-4. Save/restore `smRender.Color_{A/R/G/B}` and `smRender.AlphaTestDepth`.
-   During sky render, `AlphaTestDepth = 0` (all pixels pass alpha test).
-5. `smRender.SetMaterialGroup(lpMaterialGroup)` switches the active material
-   group to the sky's own group.
-6. `smObjBG->TmAnimation(0,0,0,0)` — animates frame 0 (no keyframes).
-7. `smObjBG->RenderD3D(&camera, &angle)` — submits and renders the sky mesh
-   immediately via smLib3d.
+1. Return if `!Mesh` or `FadeShowCount < DISP_BG_COUNT_MIN`.
+2. Clamp camera Y above `911*fONE` (negative Y is unchanged).
+3. Place the mesh at `(0,50*fONE,0)` with identity rotation. The previous node
+   path explicitly evaluated its matrix at zero angles after setting its
+   position; its stored `-100*fONE` angle was not the rendered rotation.
+4. Use camera `(0,y/8,0)` and input camera angles `(ax,ay,az)`.
+5. Save global RGBA tint and `AlphaTestDepth`, apply this background's signed
+   tint and zero alpha threshold, and submit through `renderDevice.DrawMesh`.
+6. Restore those globals. The immutable geometry and native root transform
+   carry draw state; there is no shared mutable animation node.
 
 **Camera Y scaling**: `camera.y = y / 8` means the sky cylinder moves only
 1/8 as fast as the camera vertically. This creates a subtle parallax that
@@ -585,18 +576,18 @@ makes the sky feel more distant, while keeping it locked horizontally.
 
 ### Call Sites
 
-`smBACKGROUND` is only declared in `pbackground.h`. Confirmed no instantiation
-or call sites in the entire repository: exhaustive grep across all `.cpp` and
-`.h` files in `src/`, `Shared/`, `UnusedCode/`, and `smrender/` finds no
-callers of `smBACKGROUND`, `smBACKGROUND::Init`, `smBACKGROUND::Draw`, or
-`smBACKGROUND::Main`, and no `#include "pbackground.h"` outside
-`pbackground.cpp` itself. `field.cpp` also contains no background-related
-references. The class is dead code in the available source tree; the
-instantiation site (presumably a top-level game-loop or field-transition
-manager) is not present in this repository. Field data in `field.h` stores
-`BackImageCode[3]` (three sky indices for day/dusk/night cycles, documented in
-`docs/gameplay/maps-fields.md`), which would drive the `Init(BgNum)` call if
-that manager were present.
+`app/playmain.cpp` owns `smBackMesh[2]` and `lpCurrentBG`. `ChangeBG` selects an
+empty slot, initializes its material textures, and starts its fade; the first
+selected background has its fade counter set directly to zero. `BGMain` advances
+both slots and closes the previous background only when the current fade reaches
+zero. `DrawBG` excludes dungeon/room fields, disables depth testing, draws the
+two backgrounds in fade-counter order, then reenables depth testing.
+
+The current initialization and field/weather transitions call `ChangeSky`, and
+normal scene drawing uses `DrawSky`. `ChangeBG`/`DrawBG` remain callable but are
+not invoked by those active paths. `BGMain` and shutdown still maintain the two
+procedural slots. Field `BackImageCode[3]` supplies day/dusk/night sky selections;
+see [map fields](../gameplay/maps-fields.md).
 
 ---
 

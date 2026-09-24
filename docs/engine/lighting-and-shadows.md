@@ -14,11 +14,79 @@ for vertex layouts, typed state, fog units and CPU surface ownership.
 The detailed legacy reference below explains the fixed-point lighting and
 authored blend semantics that the modern shaders preserve; its Direct3D 7
 device descriptions, old paths and line numbers are historical, not the active
-GPU implementation. `src/shared/smLib3d` corresponds to today's
-`src/smLib3d`; `src/client/makeshadow.cpp` is now
+GPU implementation. Procedural fixed-point lighting and geometry are owned by
+`src/render/scene/ProjectedGeometry.cpp`; the old `smRend3d.cpp` class/file is
+removed. `src/client/makeshadow.cpp` is now
 `src/presentation/effects/makeshadow.cpp`.
 
+The procedural emitter uses one `BuildProjectedVertices` implementation with
+`ColorMode::Surface`, `Unlit` or `Blink`. Unlit preserves alpha, forces white
+diffuse RGB and suppresses specular. Surface/Blink attenuate diffuse and specular
+alpha at distance when the opacity pass requests it, with attenuation taking
+precedence over blink. Their separate reflection UV formulas and scrolling phase
+rules are specified in [procedural geometry](software-render-pipeline.md#typed-projected-geometry-buildprojectedvertices).
+This output is independent of native model GPU skinning and PBR evaluation.
+
+### Native model base lighting
+
+`ActorFrameMesh::UpdateAssetPose` consumes the immutable mesh's `vertexLighting`
+mode and optional `lightingVectors` alongside independently normalized normals
+and tangent frames. These vectors preserve source magnitude; unit shading normals
+cannot substitute for them. The [native mesh schema](smd-smb-v2-format.md) specifies
+the reader/writer representation and older-file defaults. `Pose::Skin` deforms
+PristonEndpoint vectors with the mesh's linear rigid or weighted joint transforms;
+PristonVector vectors follow only the root linear transform. Neither adds position
+or asset origin. PBR and unlit material runs retain their source color stream.
+
+`RenderDevice::DrawModel` captures the current `smGetRendLightVect` direction and
+passes the caller's positive, finite `presentationScale` (default 1). Actor body
+and head pass `ObjectVertexScale/256` when set; companions pass 336/256. Stage props
+pass their draw scale. Equipment uses unscaled actor sockets, with its own animated
+or pulse deformation retained. The mesh update divides the lighting vector by
+presentationScale before Q8 conversion because the original pipeline evaluated
+base light before that visual enlargement. This does not remove bone or tool scale.
+Non-finite or out-of-I32-range Q8 components reject the draw through the bridge's
+existing error path. Native floating pose evaluation retains its precision; it
+does not reproduce every intermediate truncation of the old Q8 matrix pipeline.
+
+`RenderMath.cpp::EvaluatePristonVertexLight` is the shared calculation. For signed
+Q8 vector N and light L, `q = dot(N,L) >> 8` uses 64-bit accumulation. Endpoint
+mode sets `s = abs(q)/140` using integer division and emits
+`(110+s, 110+int(float(s)*0.93f), 110+int(float(s)*0.84f), 255)`.
+Vector mode emits `(208+q/364)` in each RGB channel and alpha 255. Results remain
+signed 16-bit values, including values above 255 consumed by the overflow-light
+shader path. The native output is logical RGBA; the retained software caller maps
+those channels into its BGRA `SMC_*` slots explicitly. CPU native mesh construction
+without a light-direction argument retains source/default colors.
+
+HoSky and the effect manager's ZeroNormal presentation variants explicitly select
+Color mode, clear the authored lighting stream and use RGB 208. Their intentional
+constant illumination must not be re-enabled by source mesh metadata. Authored
+effect variants retain the vectors. Stage-prop GPU deformation caching includes
+animation frame, presentation scale and all three light-direction components;
+static props therefore update base light when the world direction changes.
+
 ### Producers, capture and selection
+
+Actor ground effects use immutable `ActorFrameMesh` resources created by
+`CreatePatShadow`, `CreatePatShadow2` and `CreatePatIceFoot` in `app/playmain.cpp`.
+`PatShadow[4]` and `PatIceFoot[2]` retain shared CPU geometry until `ClosePat3D`.
+The two small shadows and footprints use two triangles; the two larger shadows
+use a 3-by-3 grid and eight triangles. Their half-extents remain fixed-point
+inputs, converted to floating world units at construction. Footprint V is
+reversed. Large-shadow triangle `(1,2,4)` retains U=0 at its first corner;
+face-corner vertices preserve that UV difference instead of forcing a single
+UV onto the shared grid vertex. Vertex light is explicitly RGB 208, alpha 255.
+Shadow materials retain Shadow blend and self illumination; footprints retain
+Alpha blend and their authored material defaults.
+
+`presentation/actors/ActorRender.cpp` applies the existing shadow visibility,
+distance, death-fade and CSM-selection conditions before `RenderDevice::DrawMesh`.
+Its root stays at `(pX,PHeight+fONE,pZ)` with the actor's existing corrected yaw.
+`ActorEffects.cpp` draws each ice footprint with its recorded position/angles,
+expires it at alpha 200 and restores global tint, render type and depth-write
+state. Geometry preparation does not update those gameplay counters. Captured
+draws own their GPU data and images independently of resource reset at shutdown.
 
 `GameRenderDevice.cpp::CaptureFramePointLights(includeObjectLights)` caches two
 lists by `smRender.LightStateRevision()`: world-only and world-plus-object.
@@ -72,7 +140,7 @@ cell boundaries; the selector's eight-light limit remains applicable.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1248-byte, 16-byte-register-aligned contract shared
+`StageShaderConstants` is a 1376-byte, 16-byte-register-aligned contract shared
 by C++, HLSL and GLSL std140. Matrices use the existing shared row-vector memory
 convention (HLSL row-major compilation; GLSL's matrix upload interpretation).
 Offsets are asserted in RenderMesh.h; changing a declaration in one backend
@@ -105,6 +173,14 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 1200 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
 | 1216 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
 | 1232 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; yzw reserved zero |
+| 1248 | 16 | materialBaseColor | Linear RGBA factor for native materials |
+| 1264 | 16 | materialEmissiveRoughness | Linear emissive RGB, roughness factor W |
+| 1280 | 16 | materialParameters | x shading model (0 Priston, 1 metallic/roughness, 2 unlit); y metallic; z normal-map scale; w occlusion strength |
+| 1296 | 16 | materialAlpha | x AlphaMode (0 source, 1 opaque, 2 mask, 3 blend); y cutoff; z double-sided; w derive tangent frame from normal-map UVs |
+| 1312 | 16 | materialChannels | x roughness, y metallic, z occlusion, w opacity source channel, each 0..3 |
+| 1328 | 16 | cameraPosition | World-space camera XYZ; W reserved zero. Distinct from the shadow focus origin. |
+| 1344 | 16 | actorOrigin | XYZ added after weighted skinning; W reserved zero. Captured independently for color and shadow submissions. |
+| 1360 | 16 | actorSkinLight | XYZ resolved game light direction in Q8; W is 256/presentationScale. |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -114,7 +190,10 @@ reconstructed in the fragment program. Reusing this four-component slot keeps
 the GLSL user varying payload at 63 scalar components, including its separate
 centroid UV and center-derivative UV arrays. The mode is uniform per draw.
 Both static and skinned vertex programs provide the same fragment interface.
-Do not interpret the overflow channel called specular as a microfacet BRDF.
+For Priston materials, the overflow channel called specular is not a microfacet
+BRDF. Native PBR/unlit draws reuse its three components plus the color-clip
+interpolator for tangent XYZW; the draw-uniform shading model selects this
+interpretation without increasing the 63-component GLSL varying payload.
 
 ### Pixel and vertex local-light modes
 
@@ -843,6 +922,7 @@ dynamic light pools.
 | `rx, ry, rz` | int | Camera-space position (computed at registration) |
 | `Range` | int | Attenuation radius (fixed-point) |
 | `dRange` | int | `(Range>>8)^2` — squared integer radius for fast cull |
+| `falloffDivisor` | int | `dRange >> 8`, with zero replaced by one; computed by both `ProjectedGeometry::AddDynamicLight` overloads alongside `dRange` |
 | `r, g, b, a` | int | Light colour (0–255 range integer) |
 
 ### smMATERIAL  (`src/shared/smLib3d/smType.h:592–634`)
@@ -1152,28 +1232,36 @@ For each of the `nRendObjLight` lights:
 1. Axis-aligned bounding-box pre-test: `abs(sv->tx - light.rx) < light.Range`
    etc. for all three axes.
 2. If inside: compute squared Euclidean distance in integer (post-shift):
-   `dist = sx*sx + sy*sy + sz*sz` where `sx = (sv->tx - light.rx) >> FLOATNS`.
+   `dist = sx*sx + sy*sy + sz*sz` where `sx = abs(sv->tx - light.rx) >> FLOATNS`.
 3. If `dist < light.dRange`: compute power and add to `sLight`.
 
 ```cpp
-drg = drange >> FLOATNS;   // integer range
+drg = light.falloffDivisor; // cached (drange >> FLOATNS), with zero replaced by one
 power = (drange - dist) / drg;
 r = (light.r * power) >> FLOATNS;
 g = (light.g * power) >> FLOATNS;
 b = (light.b * power) >> FLOATNS;
 a = (light.a * power) >> FLOATNS;
 AddLight( sv, r, g, b, a );
-// clamp each sLight channel to 540
+// clamp RGB sLight channels to 540; alpha is not clamped here
 ```
 
 **Attenuation formula:**
 ```
-power = (R^2 - d^2) / R    where R = Range >> 8 (integer radius)
+R = Range >> 8                         // integer radius
+divisor = (R*R) >> 8; if(divisor == 0) divisor = 1;
+power = (R*R - d^2) / divisor          // integer division
 channel_contribution = light_channel * power >> 8
 ```
 
 Power is zero at the boundary (`d^2 == dRange`) and peaks near the light's
 camera-space position.
+
+The squared radius and `falloffDivisor` are derived together when a light is
+inserted. Actor/world passes may temporarily set `Range` to zero and restore it;
+the axis tests suppress the light during that interval without changing either
+derived value. Native GPU light capture still observes `Range` and the existing
+light-state revision; the cached CPU divisor is not a shader or serialized field.
 
 ### SetDynamicLight (`src/shared/smLib3d/smRend3d.cpp:2292–2338`)
 
@@ -1528,7 +1616,7 @@ sLight.B      = 110 + int(gShade * 0.84)
 sLight.A      = 255
 
 // Step 2: SetDynamicLight — one world light contribution
-power         = (light.dRange - dist^2) / (light.dRange >> 8)
+power         = (light.dRange - dist^2) / light.falloffDivisor
 sLight.R     += (light.r * power) >> 8    (clamped: sLight.R = min(sLight.R, 540))
 sLight.G     += (light.g * power) >> 8
 sLight.B     += (light.b * power) >> 8

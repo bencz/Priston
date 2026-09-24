@@ -1,3 +1,5 @@
+#include "Utils/utils_string.h"
+#include "game/world/Stage.h"
 #include "common.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
@@ -147,7 +149,6 @@ HoOpening::HoOpening()
 	//Bird = NULL;
 	//BirdBone = NULL;
 	Stage = NULL;
-	PatCamera = NULL;
 
 	LogoBlendValue = 0;
 	LoginBlendValue = 0;
@@ -181,6 +182,9 @@ HoOpening::~HoOpening()
 
 int HoOpening::Init()
 {
+	if (!Stage)
+		return FALSE;
+
 	GameErrorValue = -1;
 	ConnectErrorCount = 0;
 	FocusWndFlag = FALSE;
@@ -207,7 +211,7 @@ int HoOpening::Init()
 	MidX = WinSizeX / 2;
 	MidY = WinSizeY	/ 2;
 	//smRender.Init();
-	smRender.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;
+	Priston::Render::projectedGeometry.SMMULT_PERSPECTIVE_HEIGHT = RENDCLIP_WIDE_MULT_PERSPECTIVE_HEIGHT;
 
 	SetWindowText(hTextWnd, NULL);
 	//ID, 비밀번호 Buffer초기화..
@@ -224,11 +228,11 @@ int HoOpening::Init()
 	
 	smInitColorZClip(0, 0, 0);
 		
-	smRender.Color_R = 40;
-	smRender.Color_G = 0;
-	smRender.Color_B = -30;
-	smRender.Color_A = 0;
-	smRender.ClearLight();
+	Priston::Render::projectedGeometry.Color_R = 40;
+	Priston::Render::projectedGeometry.Color_G = 0;
+	Priston::Render::projectedGeometry.Color_B = -30;
+	Priston::Render::projectedGeometry.Color_A = 0;
+	Priston::Render::projectedGeometry.ClearLight();
 	
 	StopBGM();
 	OpenBGM("StartImage\\Opening\\Intro.wav");
@@ -437,10 +441,7 @@ int HoOpening::DebugModeLoadFieldInfo(void)
 	while( !feof( fp ) )//  feof: file end까지 읽어라 
 	{
 		if( fgets( line, 255, fp ) == NULL)
-		{
-			fclose(fp);
 			break;
-		}
 
 		p = GetWord( decode, line);
 
@@ -448,9 +449,13 @@ int HoOpening::DebugModeLoadFieldInfo(void)
 		if( lstrcmp( decode, "*필드명") == 0 )
 		{
 			p = GetWord( strBuff, p );
-			Stage = smSTAGE3D_ReadASE( strBuff );
-			if( Stage )
-                Stage->Head = TRUE;
+			auto loadedStage = std::make_unique<Priston::World::Stage>();
+			if (!Priston::World::LoadStage(*loadedStage, strBuff))
+			{
+				fclose(fp);
+				return FALSE;
+			}
+            Stage = loadedStage.release();
 		}
 		else if( lstrcmp( decode, "*카메라명") == 0 )
 		{
@@ -475,12 +480,14 @@ int HoOpening::DebugModeLoadFieldInfo(void)
 		else if( lstrcmp( decode, "*지형물체") == 0 )
 		{
 			p = GetWord( strBuff, p );				
-			Stage->StageObject->AddObjectFile( strBuff );
+			if (!Stage) break;
+			Priston::World::LoadStageObject(Stage->Objects(), strBuff );
 		}
 		else if( lstrcmp( decode, "*지형애니") == 0 )
 		{
 			p = GetWord( strBuff, p );
-			Stage->StageObject->AddObjectFile( strBuff, strBuff );
+			if (!Stage) break;
+			Priston::World::LoadStageObject(Stage->Objects(), strBuff, strBuff );
 		}
 	}
 
@@ -498,33 +505,33 @@ int HoOpening::Load()
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	int IsLoad = FALSE;
-	PatCamera = NULL;
-	ObjCamera = NULL;
 
 	if( smConfig.DebugMode ) 
 		IsLoad = DebugModeLoadFieldInfo();
 
 	if( IsLoad == FALSE )
 	{
-		Stage = smSTAGE3D_ReadASE( "StartImage\\Opening\\map\\stage.ASE" );
+		auto loadedStage = std::make_unique<Priston::World::Stage>();
+        if (!Priston::World::LoadStage(*loadedStage, "StartImage\\Opening\\map\\stage.ASE")) loadedStage.reset();
+        Stage = loadedStage.release();
 		if( Stage )
 		{
-			Stage->Head = TRUE;
+
 
 			s_AutoCamera.ReadASE_AutoCamera( "StartImage\\Opening\\opening_camera.ASE" );
 			m_AutoCameraFrameTime = 50;
 			s_AutoCamera.SetWarpFrame( 472, 473 );
 
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\map\\st-ani02.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\map\\st-ani03.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\map\\st-ani02.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\map\\st-ani03.ASE" );
 
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\babel\\st-ani04.ASE", "StartImage\\Opening\\babel\\st-ani04.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\npc\\opening_NPC_A.ASE", "StartImage\\Opening\\npc\\opening_NPC_A.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\npc\\opening_NPC_B.ASE", "StartImage\\Opening\\npc\\opening_NPC_B.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\npc\\opening_NPC_C.ASE", "StartImage\\Opening\\npc\\opening_NPC_C.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\npc\\opening_NPC_D.ASE", "StartImage\\Opening\\npc\\opening_NPC_D.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\npc\\opening_NPC_E.ASE", "StartImage\\Opening\\npc\\opening_NPC_E.ASE" );
-			Stage->StageObject->AddObjectFile( "StartImage\\Opening\\npc\\opening_NPC_F.ASE", "StartImage\\Opening\\npc\\opening_NPC_F.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\babel\\st-ani04.ASE", "StartImage\\Opening\\babel\\st-ani04.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\npc\\opening_NPC_A.ASE", "StartImage\\Opening\\npc\\opening_NPC_A.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\npc\\opening_NPC_B.ASE", "StartImage\\Opening\\npc\\opening_NPC_B.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\npc\\opening_NPC_C.ASE", "StartImage\\Opening\\npc\\opening_NPC_C.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\npc\\opening_NPC_D.ASE", "StartImage\\Opening\\npc\\opening_NPC_D.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\npc\\opening_NPC_E.ASE", "StartImage\\Opening\\npc\\opening_NPC_E.ASE" );
+			Priston::World::LoadStageObject(Stage->Objects(), "StartImage\\Opening\\npc\\opening_NPC_F.ASE", "StartImage\\Opening\\npc\\opening_NPC_F.ASE" );
 		}
 	}
 
@@ -568,7 +575,7 @@ int HoOpening::Load()
 		
 	if(Stage)
 	{
-		Stage->smMaterialGroup->CheckMatreialTextureSwap();
+		renderDevice.PreloadStage(*Stage);
 	}	
 
 	return TRUE; 
@@ -590,6 +597,9 @@ extern int Client_Version;
 
 int HoOpening::Draw()
 {
+	if (!Stage)
+		return FALSE;
+
 	UpdateLayout();
 	FastFade();
 	//CaAngle.y += 1;
@@ -615,7 +625,7 @@ int HoOpening::Draw()
 	any = s_AutoCamera.m_iCameraRot_y;
 	anz = s_AutoCamera.m_iCameraRot_z;
 
-	smRender.OpenCameraPosi( x, y, z, &s_AutoCamera.m_eCameraRotMat );
+	Priston::Render::projectedGeometry.OpenCameraPosi( x, y, z, &s_AutoCamera.m_eCameraRotMat );
 	DrawOpeningSky(x, y, z, anx, any, anz);
 	if(CinemaFadeState != STATE_FADE_OUT)
 		Stage->DrawOpeningStage( x,y,z, anx, any, anz, s_AutoCamera.m_Frame );
@@ -626,7 +636,7 @@ int HoOpening::Draw()
 	g_NewParticleMgr.Draw(x,y,z, anx, any, anz);
 	renderDevice.EndScene();
 	
-	smRender.CloseCameraPosi();
+	Priston::Render::projectedGeometry.CloseCameraPosi();
 	//######################################################################################
 
 	
@@ -1363,11 +1373,6 @@ void HoOpening::Close()
 		//######################################################################################
 	}
 
-	if(PatCamera)
-	{
-		delete PatCamera;
-		PatCamera = NULL;
-	}
 	
 	BackColor_R = 0;
 	BackColor_G = 0;
@@ -1407,6 +1412,9 @@ void HoOpening::Close()
 //return 2: Loing 성공시..
 int HoOpening::Main()
 {
+	if (!Stage)
+		return FALSE;
+
 	UpdateLayout();
 	if(MouseButton[0] == FALSE)
 	{

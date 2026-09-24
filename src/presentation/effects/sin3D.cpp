@@ -46,7 +46,6 @@ void cSIN3D::Init()
 
 	}
 	
-	Rage_Of_SinBaRam = smASE_Read("Image\\SinImage\\Effect\\test.ase");
 	//넓게 퍼지는 원 
 	MatWideCircle = CreateTextureMaterial( "image\\Sinimage\\Effect\\Effect2D\\WideCircle.tga" , 0, 0, 0,0, SMMAT_BLEND_LAMP );
 
@@ -268,35 +267,35 @@ int cSIN3D::sinDrawTexture(int x ,int y, int z , int AngleX, int AngleY ,int Ang
 	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Linear);
 
 
-	smRender.Init(); //데이터 초기화 
+    Priston::Render::projectedGeometry.Init(); //데이터 초기화
 
 	smMaterialGroup->smMaterial[lpFace->MatNum].TwoSide = FALSE; //카메라 회전과 상관없이 보이기 
 		
-	smRender.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결 
+    Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결
 		
 
 	//현재 찍을 Frame을 세팅한다..
 	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[lpFace->MatNum], 2);
 		
 	//Camera각도 입력.
-	smRender.SetCameraPosi(x, y, z, AngleX, AngleY, AngleZ);
+	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, AngleX, AngleY, AngleZ);
 		
 	if(sinAngle){
-		if(smRender.AddFace2D(lpFace,sinAngle)){
-			smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-			smRender.ClipRendFace();
-			smRender.GeomVertex2D(FALSE);
-			smRender.RenderD3D();
+		if(Priston::Render::projectedGeometry.AddFace2D(lpFace,sinAngle)){
+			Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+			Priston::Render::projectedGeometry.ClipRendFace();
+			Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+			Priston::Render::projectedGeometry.RenderD3D();
 
 		}
 
 	}
 	else{
-		if(smRender.AddFace2D(lpFace)){
-			smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-			smRender.ClipRendFace();
-			smRender.GeomVertex2D(FALSE);
-			smRender.RenderD3D();
+		if(Priston::Render::projectedGeometry.AddFace2D(lpFace)){
+			Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+			Priston::Render::projectedGeometry.ClipRendFace();
+			Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+			Priston::Render::projectedGeometry.RenderD3D();
 
 		}
 	}

@@ -5,6 +5,7 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 #include "app/sinLinkHeader.h"
+#include "presentation/effects/controllers/HoEffectResMgr.h"
 
 #define SIN_COPY_EFFECT			100
 
@@ -330,7 +331,7 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 			if(sinEfect_CheckCrash(pEffect)){ //충돌체크
 				//pEffect->Posi.y -= 3000; //날치기 보정
 				sinEffect_SkillHit(pEffect->CODE,&pEffect->Posi);
-				memset(pEffect,0,sizeof(cSINEFFECT2)); //초기화 한다 
+				*pEffect = {}; //초기화 한다
 			}
 		break;
 
@@ -386,7 +387,7 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 			pEffect->FaceAngleY -= 16;
 			pEffect->FaceAngleY &= ANGCLIP;
 			if(!pEffect->pChar->MotionInfo || pEffect->pChar->MotionInfo->State == CHRMOTION_STATE_DEAD){
-				memset(pEffect,0,sizeof(cSINEFFECT2)); //캐릭터가 죽었을경우는 초기화한다
+				*pEffect = {}; //캐릭터가 죽었을경우는 초기화한다
 
 			}
 		break;
@@ -578,7 +579,7 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 			if(sinEfect_CheckCrash(pEffect)){ //충돌체크
 				//pEffect->Posi.y -= 3000; //날치기 보정
 				sinEffect_SkillHit(pEffect->CODE,&pEffect->Posi);
-				memset(pEffect,0,sizeof(cSINEFFECT2)); //초기화 한다 
+				*pEffect = {}; //초기화 한다
 			}
 */
 		break;
@@ -618,11 +619,11 @@ int sinEffect_Sword_Blast(smCHAR *pChar , smCHAR *desChar)
 {
 	if(!pChar)return FALSE;
 
-	smASE_SetPhysique( 0 ); //physique 초기화                      
 	SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,255, 255, 255, 255, 200 ,1);             
 	Index2 = sinSearchEmptyIndex();                                                    
 	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,10000);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\SwordBlast\\SwordBlast.ASE");
+	cSinEffect2[Index2].SetMesh(HoEffectResManager::GetInstance()->GetResMesh("image\\Sinimage\\Effect\\SkillEffect\\SwordBlast\\SwordBlast.ASE", {},
+		HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored));
 	cSinEffect2[Index2].CODE = SKILL_SWORD_BLAST;
 	//cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
 	cSinEffect2[Index2].Max_Time = 40;
@@ -658,8 +659,7 @@ int sinEffect_Sword_Blast(smCHAR *pChar , smCHAR *desChar)
 	
 	}
 	//텍스쳐 파일을 읽는다 
-	if(cSinEffect2[Index2].sinPatMesh)
-		cSinEffect2[Index2].sinPatMesh->smMaterialGroup->ReadTextures();
+
 
 	sinEffect_SetCharPosi(&cSinEffect2[Index2]); //좌표 셋팅
 	return TRUE;
@@ -708,11 +708,11 @@ int sinEffect_Holy_Body(smCHAR *pChar)
 	if(!pChar)return FALSE;
 
 	int TempIndex = 0;   
-	smASE_SetPhysique( 0 ); //physique 초기화                                    
 	SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,255, 255, 255, 255, 200 ,1);          
 	Index2 = sinSearchEmptyIndex();                                                     
 	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,7000);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\h_bodyteg.ASE");
+	cSinEffect2[Index2].SetMesh(HoEffectResManager::GetInstance()->GetResMesh("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\h_bodyteg.ASE", {},
+		HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored));
 	cSinEffect2[Index2].CODE = SKILL_HOLY_BODY;
 	//cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
 	cSinEffect2[Index2].Max_Time = 90;
@@ -727,11 +727,10 @@ int sinEffect_Holy_Body(smCHAR *pChar)
 	TempIndex = Index2;
 
 	Index2 = sinSearchEmptyIndex();                                                    
-	memcpy(&cSinEffect2[Index2] , &cSinEffect2[TempIndex] , sizeof(cSINEFFECT2));
+	cSinEffect2[Index2] = cSinEffect2[TempIndex];
 
 	cSinEffect2[Index2].Index = 2;
-	if(cSinEffect2[Index2].sinPatMesh)
-		cSinEffect2[Index2].sinPatMesh->smMaterialGroup->ReadTextures();
+
 
 	//이펙트를 넣어준다
 	sinEffect_GatherCircleParticle(&cSinEffect2[Index2].Posi, MatVigorSpear[0]);  
@@ -747,82 +746,7 @@ int sinEffect_Holy_Body(smCHAR *pChar)
 */
 	
 
-	/*
-	int TempTime = -50;
-	smASE_SetPhysique( 0 ); //physique 초기화      
-	SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,255, 255, 255, 255, 200 ,1);        
-	Index2 = sinSearchEmptyIndex();                                                    
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,1500);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\H_Body.ASE");
-	cSinEffect2[Index2].CODE = SKILL_HOLY_BODY;
-	cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].Max_Time = 70;
-	cSinEffect2[Index2].AniTime = 3;
-	cSinEffect2[Index2].AniMax = 200;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaTime = 40;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 5;
-	cSinEffect2[Index2].Color_A = 125;
-	cSinEffect2[Index2].Time = TempTime;
-
 	
-	smASE_SetPhysique( 0 ); //physique 초기화 
-	Index2 = sinSearchEmptyIndex();                                                    
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,1500);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\H_Body.ASE");
-	cSinEffect2[Index2].CODE = SKILL_HOLY_BODY;
-	cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].Max_Time = 30;
-	cSinEffect2[Index2].AniTime = 3;
-	cSinEffect2[Index2].AniMax = 200;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaTime = 40;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 5;
-	cSinEffect2[Index2].Color_A = 125;
-	cSinEffect2[Index2].Time = TempTime;
-
-
-	smASE_SetPhysique( 0 ); //physique 초기화 
-	Index2 = sinSearchEmptyIndex();                                                    
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,1500);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\H_Body.ASE");
-	cSinEffect2[Index2].CODE = SKILL_HOLY_BODY;
-	cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].Max_Time = 30;
-	cSinEffect2[Index2].AniTime = 4;
-	cSinEffect2[Index2].AniMax = 200;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaTime = 10;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 20;
-	cSinEffect2[Index2].Color_A = 125;
-	cSinEffect2[Index2].Time = TempTime;
-
-	smASE_SetPhysique( 0 ); //physique 초기화 
-	Index2 = sinSearchEmptyIndex();                                                    
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,1500);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyBody\\H_Body1.ASE");
-	cSinEffect2[Index2].CODE = SKILL_HOLY_BODY;
-	cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].Max_Time = 70;
-	cSinEffect2[Index2].AniTime = 3;
-	cSinEffect2[Index2].AniMax = 200;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaTime = 50;
-	cSinEffect2[Index2].AlphaCount = 2;
-	cSinEffect2[Index2].AlphaAmount = 20;
-	cSinEffect2[Index2].Color_A = 125;
-	cSinEffect2[Index2].Time = TempTime;
-
-	ReadTextures();	//텍스쳐 로딩 
-
-	///////////파티클들을 불러준다 
-	sinEffect_Holy_Body_Cross(pChar); 
-	sinEffect_Holy_Body_Particle(&pChar->Posi);
-
-	*/
 	return TRUE;
 }
 //홀리 바디 이펙트 
@@ -1014,10 +938,10 @@ int sinEffect_MultiSpark(smCHAR *pChar , smCHAR *desChar , int Num)
 	float Temp2 = 0; 
 	SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,255, 255, 255, 255, 140 ,1);                                             
 	for(int i=0 ; i < Num ; i++){       
-//		smASE_SetPhysique( 0 ); //physique 초기화              
+
 		Index2 = sinSearchEmptyIndex();                                                    
 		//sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,7000);
-		//cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\MultiSpark\\sp.ASE");
+
 		sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,  pChar,0,7000);
 		cSinEffect2[Index2].sinFace.height = 3000;
 		cSinEffect2[Index2].sinFace.width = 3000;
@@ -1382,48 +1306,7 @@ int sinEffect_HolyMind(smCHAR *pChar , int Time)
 
 	//cSinEffect2[Index2].RotateDistance.z = 128*16*3;
 
-	/*
-	smASE_SetPhysique( 0 ); //physique 초기화                 
-	Index2 = sinSearchEmptyIndex();                                                    
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,13000);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyMind\\H_MIND1.ASE");
-	//cSinEffect2[Index2].CODE = SKILL_HOLY_MIND;
-	cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].Max_Time = Time*70;
-	cSinEffect2[Index2].AlphaReverseNum = 1;
-	cSinEffect2[Index2].AlphaReverse_A = 60;
-	cSinEffect2[Index2].AlphaTime = 1;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 3;
-	cSinEffect2[Index2].AniMax = 80;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AniTime = 5;
-	cSinEffect2[Index2].Color_A = 255-61;
-	cSinEffect2[Index2].Time = -120;
 
-
-	ReadTextures();	//텍스쳐 로딩 
-
-	smASE_SetPhysique( 0 ); //physique 초기화                
-	Index2 = sinSearchEmptyIndex();                                                    
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,13000);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\HolyMind\\H_MIND3.ASE");
-	//cSinEffect2[Index2].CODE = SKILL_HOLY_MIND;
-	cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].Max_Time = Time*70;
-	cSinEffect2[Index2].AlphaReverseNum = 1;
-	cSinEffect2[Index2].AlphaReverse_A = 60;
-	cSinEffect2[Index2].AlphaTime = 1;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 3;
-	cSinEffect2[Index2].AniMax = 80;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AniTime = 5;
-	cSinEffect2[Index2].Color_A = 255-61;
-	cSinEffect2[Index2].Time = -120;
-
-	ReadTextures();	//텍스쳐 로딩 
-	*/
 
 	return TRUE;
 }
@@ -1476,11 +1359,11 @@ int sinEffect_HolyMind_Particle(POINT3D *pPosi)
 int sinEffect_VigorSpear(smCHAR *pChar , smCHAR *desChar)
 {
 	if(!pChar)return FALSE; 
-	smASE_SetPhysique( 0 ); //physique 초기화                     
 	SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,255, 255, 255, 255, 200 ,1);          
 	Index2 = sinSearchEmptyIndex();                                                    
 	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,  pChar,0,10000);
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\VigorSpear\\v_spear.ASE");
+	cSinEffect2[Index2].SetMesh(HoEffectResManager::GetInstance()->GetResMesh("image\\Sinimage\\Effect\\SkillEffect\\VigorSpear\\v_spear.ASE", {},
+		HoEffectMeshMaterial::Authored, HoEffectMeshShading::Authored));
 	cSinEffect2[Index2].CODE = SKILL_VIGOR_SPEAR;
 	//cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
 	cSinEffect2[Index2].Max_Time = 100;
@@ -1496,8 +1379,7 @@ int sinEffect_VigorSpear(smCHAR *pChar , smCHAR *desChar)
 		cSinEffect2[Index2].MoveSpeed.y = ( cSinEffect2[Index2].DesChar->pY - cSinEffect2[Index2].pChar->pY)/20;
 		cSinEffect2[Index2].MoveSpeed.z = ( cSinEffect2[Index2].DesChar->pZ - cSinEffect2[Index2].pChar->pZ)/20;
 	}
-	if(cSinEffect2[Index2].sinPatMesh)
-		cSinEffect2[Index2].sinPatMesh->smMaterialGroup->ReadTextures();
+
 
 	sinEffect_SetCharPosi(&cSinEffect2[Index2]); //좌표 셋팅
 	return TRUE;
@@ -1970,12 +1852,12 @@ int sinEffect_HealParticle3(POINT3D *pPosi ,int Mat ,int Num , int Size , int Ti
 
 		TempIndex = Index2; //날치기 복사 
 		Index2 = sinSearchEmptyIndex();                          
-		memcpy(&cSinEffect2[Index2],&cSinEffect2[TempIndex],sizeof(cSINEFFECT2));
+		cSinEffect2[Index2] = cSinEffect2[TempIndex];
 
 		/*
 		TempIndex = Index2;
 		Index2 = sinSearchEmptyIndex();                          
-		memcpy(&cSinEffect2[Index2],&cSinEffect2[TempIndex],sizeof(cSINEFFECT2));
+		cSinEffect2[Index2] = cSinEffect2[TempIndex];
 		*/
 
 
@@ -1991,8 +1873,7 @@ int sinEffect_Healing2(smCHAR *pChar)
 	for(int i = 0 ; i < 1 ; i++){ //2개를 겹쳐찍는다 
 		/////////// 본 
 		Index2 = sinSearchEmptyIndex();                                                                    
-		cSinEffect2[Index2].sinPatMesh =  smASE_ReadBone("image\\Sinimage\\Effect\\SkillEffect\\Healing\\HIALTEST.ASE");
-		smASE_SetPhysique( cSinEffect2[Index2].sinPatMesh);
+		// Preserve the hidden slot reservation; the visible mesh owns its skeleton.
 		sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,pChar,0,13000); 
 	//	cSinEffect2[Index2].Max_Time = 10000;
 	//	cSinEffect2[Index2].AniCount = 10;
@@ -2000,26 +1881,12 @@ int sinEffect_Healing2(smCHAR *pChar)
 	//	cSinEffect2[Index2].AniTime = 1;
 		cSinEffect2[Index2].BoneFlag = 1;
 
-	/*
 
-	/////////// MESH
-	Index2 = sinSearchEmptyIndex();
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,pChar,0,13000); 
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\Healing\\HIALTEST.ASE");
-	cSinEffect2[Index2].sinPatMesh->ZeroNormals();
-	smASE_SetPhysique(0);
-	cSinEffect2[Index2].Max_Time = 10000;
-	cSinEffect2[Index2].AniCount = 10;
-	cSinEffect2[Index2].AniMax = 140;
-	cSinEffect2[Index2].AniTime = 1;
-	ReadTextures();	//텍스쳐 로딩 
-*/
 	
 		Index2 = sinSearchEmptyIndex();                 
 		sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,pChar,0,7000); 
-		cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\Healing\\HIALTEST.ASE");
-		cSinEffect2[Index2].sinPatMesh->ZeroNormals();
-		smASE_SetPhysique(0);  
+		cSinEffect2[Index2].SetMesh(HoEffectResManager::GetInstance()->GetResMesh("image\\Sinimage\\Effect\\SkillEffect\\Healing\\HIALTEST.ASE", "image\\Sinimage\\Effect\\SkillEffect\\Healing\\HIALTEST.ASE",
+			HoEffectMeshMaterial::Authored, HoEffectMeshShading::ZeroNormals));
 		cSinEffect2[Index2].Max_Time = 250;
 		cSinEffect2[Index2].AniCount = 1;
 		cSinEffect2[Index2].AniMax = 30;
@@ -2037,8 +1904,7 @@ int sinEffect_Healing2(smCHAR *pChar)
 		cSinEffect2[Index2].AlphaCount = 1;
 
 		//cSinEffect2[Index2].ActionTime[0] = 50;
-		if(cSinEffect2[Index2].sinPatMesh)
-			cSinEffect2[Index2].sinPatMesh->smMaterialGroup->ReadTextures();
+
 
 	}
 
@@ -2070,38 +1936,8 @@ int sinEffect_Shield_Strike(POINT3D *pPosi)
 	sinCreateObject(&cSinEffect2[Index2]); //오브젝트를 생성한다 
 	
 	/////////// 본 
-	/*
-	Index2 = sinSearchEmptyIndex();                                                                    
-	cSinEffect2[Index2].sinPatMesh =  smASE_ReadBone("image\\Sinimage\\Effect\\SkillEffect\\ShieldStrike\\SheildStrike.ASE");
-	smASE_SetPhysique( cSinEffect2[Index2].sinPatMesh);
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,0,pPosi,0); 
-	cSinEffect2[Index2].BoneFlag = 1;
-	*/
-	/*
-	Index2 = sinSearchEmptyIndex();                 
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,0,pPosi,0); 
-	//cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\ShieldStrike\\SheildStrike.ASE");
-	cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\SkillEffect\\ShieldStrike\\sk.ASE");
-	cSinEffect2[Index2].sinPatMesh->ZeroNormals();
-	smASE_SetPhysique(0);  
-	cSinEffect2[Index2].Max_Time = 3;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AniMax = 80;
-	cSinEffect2[Index2].AniTime = 10;
 
-	cSinEffect2[Index2].Color_A = 150;
-	//cSinEffect2[Index2].CODE = SKILL_HEALING;
-	cSinEffect2[Index2].RotateAngle = 256;
-	cSinEffect2[Index2].RotateDistance.z = 256*16;
-	//cSinEffect2[Index2].Angle.y = (-(pChar->Angle.y&ANGCLIP)+ANGLE_180)&ANGCLIP; //자신의 방향으로 오브젝트를찍는다 
-	cSinEffect2[Index2].MoveSpeed.y = 200;
-	cSinEffect2[Index2].AlphaAmount = 10;
-	cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 20;
-	cSinEffect2[Index2].AlphaCount = 1;
 
-	ReadTextures();	//텍스쳐 로딩 
-
-	*/
 
 	if(ShieldStrikeTime > 15)return FALSE;
 	int Size; 
@@ -2317,26 +2153,7 @@ int sinEffect_StartMagic(POINT3D *pPosi , int CharFlag , int Type)
 		cAssaEffect[Assa]->MaxAlphaAmount = 120;
 	}
 	}
-	/*
-	smASE_SetPhysique(0);                     
-	Index2 = sinSearchEmptyIndex();                  
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_MESH ,0,pPosi,1400); 
-	if(CharFlag == 1) //프리스티스
-		cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\StartMagic\\MAAM1.ASE");
-	if(CharFlag == 2) //메지션
-		cSinEffect2[Index2].sinPatMesh = smASE_Read("image\\Sinimage\\Effect\\StartMagic\\MAAM2.ASE");
-	cSinEffect2[Index2].Max_Time = 200;
-	cSinEffect2[Index2].AniTime = 6;
-	cSinEffect2[Index2].AniMax = 100;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 10;
-	cSinEffect2[Index2].AlphaCount = 4;
-	//cSinEffect2[Index2].AlphaFadeInFlag = 1;
-	cSinEffect2[Index2].Color_A = 150;
-	//cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 50;
-	cSinEffect2[Index2].AlphaTime = 70;
-	ReadTextures();	//텍스쳐 로딩
-	*/
+
 
 
 	return TRUE;

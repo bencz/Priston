@@ -1,6 +1,19 @@
 #include <windows.h>
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 #include "network/transport/smwsock.h"
 
 #include "game/actors/character.h"
@@ -3746,44 +3759,44 @@ int SetSkillMotionBlurColor( int dwSkillCode )
 	switch( dwSkillCode&0xFF ) {
 	case SKILL_PLAY_CRITICAL_HIT:
 		//크리티컬 힛
-		smRender.Color_R += 256;
-		smRender.Color_G += -64;
-		smRender.Color_B += 256;
+		Priston::Render::projectedGeometry.Color_R += 256;
+		Priston::Render::projectedGeometry.Color_G += -64;
+		Priston::Render::projectedGeometry.Color_B += 256;
 		return TRUE;
 
 	case SKILL_PLAY_RAVING:
 		//레이빙
-		smRender.Color_R += 256;
-		smRender.Color_G += -64;
-		smRender.Color_B += -64;
+		Priston::Render::projectedGeometry.Color_R += 256;
+		Priston::Render::projectedGeometry.Color_G += -64;
+		Priston::Render::projectedGeometry.Color_B += -64;
 		return TRUE;
 
 	case SKILL_PLAY_IMPACT:
 		//임팩트
-		smRender.Color_R += 256;
-		smRender.Color_G += 256;
-		smRender.Color_B += -64;
+		Priston::Render::projectedGeometry.Color_R += 256;
+		Priston::Render::projectedGeometry.Color_G += 256;
+		Priston::Render::projectedGeometry.Color_B += -64;
 		return TRUE;
 
 	case SKILL_PLAY_TRIPLE_IMPACT:
 		//트리플 임팩트
-		smRender.Color_R += 256;
-		smRender.Color_G += -64;
-		smRender.Color_B += 256;
+		Priston::Render::projectedGeometry.Color_R += 256;
+		Priston::Render::projectedGeometry.Color_G += -64;
+		Priston::Render::projectedGeometry.Color_B += 256;
 		return TRUE;
 
 	case SKILL_PLAY_BRUTAL_SWING:
 		//트리플 임팩트
-		smRender.Color_R += -64;
-		smRender.Color_G += 256;
-		smRender.Color_B += 128;
+		Priston::Render::projectedGeometry.Color_R += -64;
+		Priston::Render::projectedGeometry.Color_G += 256;
+		Priston::Render::projectedGeometry.Color_B += 128;
 		return TRUE;
 
 	case SKILL_PLAY_CHAIN_LANCE:
 		//체인랜스
-		smRender.Color_R += 256;
-		smRender.Color_G -= 64;
-		smRender.Color_B -= 64;
+		Priston::Render::projectedGeometry.Color_R += 256;
+		Priston::Render::projectedGeometry.Color_G -= 64;
+		Priston::Render::projectedGeometry.Color_B -= 64;
 		break;
 
 	}

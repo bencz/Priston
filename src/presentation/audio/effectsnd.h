@@ -259,7 +259,7 @@
 
 int	InitSoundEffect( HWND hWnd );			////사운드 초기화
 int CloseSoundEffect();						////사운드 닫기
-int	CharPlaySound( smCHAR *lpChar );		//캐릭터 사운드 연주
+int	CharPlaySound( smCHAR *lpChar, DWORD motionOverride = 0 );		//캐릭터 사운드 연주
 int	WeaponPlaySound( smCHAR *lpChar );		//무기 사운드 연주
 
 #define BGM_CODE_CUSTOM		-1

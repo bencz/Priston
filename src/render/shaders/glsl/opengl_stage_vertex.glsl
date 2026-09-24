@@ -1,6 +1,7 @@
 
 in vec3 aPosition;
 in vec3 aNormal;
+in vec4 aTangent;
 in vec4 aLight;
 in vec2 aTexCoord0;
 in vec2 aTexCoord1;
@@ -66,5 +67,11 @@ void main()
         : 0.0;
     // Reuse this interpolator: environment mode reconstructs diffuse in FS.
     if(uEnvironmentAmbient.w > 0.5) vDiffuse = vertexPointLight;
+    // Preserve the GL3.3 minimum varying budget by reusing legacy-only values.
+    if(uMaterialParameters.x > 0.5)
+    {
+        vSpecular = aTangent.xyz;
+        vColorClipLevel = aTangent.w;
+    }
     gl_Position = ApplyActorOutlineOffset(gl_Position);
 }

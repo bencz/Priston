@@ -1,7 +1,21 @@
+#include "game/world/Stage.h"
 #include "common.h"
 #include <climits>
 
-#include "smLib3d/smd3d.h"
+#include "platform/Platform.h"
+#include <stdio.h>
+#include <math.h>
+#include <float.h>
+#include "core/AngleTables.h"
+#include "app/config/NetType.h"
+#include "app/config/GameConfig.h"
+#include "assets/models/ModelMetadata.h"
+#include "render/bridge/GameRenderDevice.h"
+#include "compat/render/GameFilterEffect.h"
+#include "game/world/StageObjects.h"
+#include "render/scene/RenderMath.h"
+#include "core/GameMath.h"
+#include "render/scene/ProjectedGeometry.h"
 
 #include "network/transport/smwsock.h"
 #include "game/actors/character.h"
@@ -42,8 +56,8 @@
 
 
 struct	sCOMPACT_MAP {
-	smTEXTUREHANDLE	*hTexHandle;
-	smTEXTUREHANDLE	*hTexTitleHandle;
+	Priston::Render::TextureReference	*hTexHandle;
+	Priston::Render::TextureReference	*hTexTitleHandle;
 	RECT	StageRect;
 	sFIELD	*lpField;
 	int		rx,ry;
@@ -70,7 +84,7 @@ int InitFieldMap()
 }
 
 //필드맵 로딩
-int LoadFieldMap( int PosNum , sFIELD *lpField , smSTAGE3D *lpStage )
+int LoadFieldMap( int PosNum , sFIELD *lpField , Priston::World::Stage *lpStage )
 {
 	int ReadTexFlag = 0;
 
@@ -79,7 +93,7 @@ int LoadFieldMap( int PosNum , sFIELD *lpField , smSTAGE3D *lpStage )
 
 	sCompactMap[PosNum].lpField = lpField;
 
-	memcpy( &sCompactMap[PosNum].StageRect , &lpStage->StageMapRect , sizeof( RECT ) );
+	memcpy( &sCompactMap[PosNum].StageRect , &lpStage->MapRectangle() , sizeof( RECT ) );
 
 	if (  sCompactMap[PosNum].hTexHandle ) {
 		smTexture.Delete( sCompactMap[PosNum].hTexHandle );
@@ -95,8 +109,8 @@ int LoadFieldMap( int PosNum , sFIELD *lpField , smSTAGE3D *lpStage )
 		sCompactMap[PosNum].hTexHandle = smTexture.Add( lpField->szNameMap, 0 );
 		sCompactMap[PosNum].hTexHandle->TexSwapMode = FALSE;
 
-		sCompactMap[PosNum].rx = (lpStage->StageMapRect.right - lpStage->StageMapRect.left)>>FLOATNS;
-		sCompactMap[PosNum].ry = (lpStage->StageMapRect.bottom - lpStage->StageMapRect.top)>>FLOATNS;
+		sCompactMap[PosNum].rx = (lpStage->MapRectangle().right - lpStage->MapRectangle().left)>>FLOATNS;
+		sCompactMap[PosNum].ry = (lpStage->MapRectangle().bottom - lpStage->MapRectangle().top)>>FLOATNS;
 
 		ReadTexFlag = TRUE;
 	}
@@ -121,13 +135,13 @@ int LoadFieldMap( int PosNum , sFIELD *lpField , smSTAGE3D *lpStage )
 	return TRUE;
 }
 //그림 출력
-int psDrawTexImage( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, float h ,
+int psDrawTexImage( Priston::Render::TextureReference *hTexHandle , float x, float y, float w, float h ,
 				   float fx, float fy, float fw, float fh, int Transp , int specular);//그림 출력
 
-int psDrawTexImage_Point( smTEXTUREHANDLE *hTexHandle , float x, float y, float w, float h ,
+int psDrawTexImage_Point( Priston::Render::TextureReference *hTexHandle , float x, float y, float w, float h ,
 				   float fx, float fy, float fw, float fh, int Transp , int specular);
 
-int psDrawTexImage2( smTEXTUREHANDLE *hTexHandle , float *x, float *y, 
+int psDrawTexImage2( Priston::Render::TextureReference *hTexHandle , float *x, float *y,
 					float fx, float fy, float fw, float fh, int Transp , int specular);
 
 int DrawMapArrow( int x, int y, int Angle );

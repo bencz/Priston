@@ -1,3 +1,6 @@
+#include "game/world/Stage.h"
+#include "assets/models/PatternCache.h"
+namespace Priston::Render { class ActorFrameMesh; }
 #define OTHER_PLAYER_MAX		1024
 #define OTHER_PLAYER_MASK		1023
 
@@ -7,7 +10,7 @@
 //######################################################################################
 //작 성 자 : 오 영 석
 #define	ICE_FOOT_PAT_MAX		2
-extern	smPAT3D *PatIceFoot[ ICE_FOOT_PAT_MAX ];
+extern std::shared_ptr<const Priston::Render::ActorFrameMesh> PatIceFoot[ ICE_FOOT_PAT_MAX ];
 //######################################################################################
 
 //월드시분 의 실제의 시간
@@ -34,13 +37,13 @@ extern int TraceMode_DblClick;
 
 extern	int	ActionGameMode;				//액션게임모드
 
-extern smPAT3D  *PatShadow[SHADOW_PAT_MAX];			//그림자
-extern smPAT3D  *PatArrow;							//화살
-extern smPAT3D	*PatEffectShield;					//방패 이펙트
-extern smPAT3D	*PatSparkShield;					//스파크쉴드 이펙트
-extern smPAT3D	*PatDivineShield;					//디바인인할레이션
-extern smPAT3D	*PatGodlyShield;					//가들리쉴드
-extern smPAT3D	*PatCrown;							//블레스캐슬 왕관
+extern std::shared_ptr<const Priston::Render::ActorFrameMesh> PatShadow[SHADOW_PAT_MAX];			//그림자
+extern std::shared_ptr<const Priston::Assets::CharacterModel> PatArrow;							//화살
+extern std::shared_ptr<const Priston::Assets::CharacterModel> PatEffectShield;					//방패 이펙트
+extern std::shared_ptr<const Priston::Assets::CharacterModel> PatSparkShield;					//스파크쉴드 이펙트
+extern std::shared_ptr<const Priston::Assets::CharacterModel> PatDivineShield;					//디바인인할레이션
+extern std::shared_ptr<const Priston::Assets::CharacterModel> PatGodlyShield;					//가들리쉴드
+extern std::shared_ptr<const Priston::Assets::CharacterModel> PatCrown;							//블레스캐슬 왕관
 
 
 extern smCHAR	*lpCurPlayer;							//주인공
@@ -51,10 +54,10 @@ extern	int	RecordFailCount;				//저장 실피 카운터
 
 
 //무대 세트 클래스
-extern smSTAGE3D *smStage;
+extern Priston::World::Stage *smStage;
 extern int PlayCounter;
-extern smSTAGE3D *smGameStage[2];
-extern smSTAGE3D *smGameStageWall[2];
+extern Priston::World::Stage *smGameStage[2];
+extern Priston::World::Stage *smGameStageWall[2];
 extern DWORD	dwPlayTime;					//현재의 윈도우 시간 ( 플레이 용 )
 extern DWORD	dwMemError;					//메모리 에러 확인 코드
 
@@ -159,7 +162,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ );
 
 int InitPat3D();
 int ClosePat3D();
-int PlayObj3D( smOBJ3D *obj3d , int x, int y, int z, int ax, int ay, int az );
 int PlayPat3D();
 int DrawPat3D_Alpha();
 int DrawPat3D( int x, int y, int z, int ax, int ay, int az );
@@ -193,9 +195,9 @@ int DisplayPartyTradeButton();
 int	DamageExp( smCHAR *lpChar , int AttackDamage );
 
 //배경을 읽어 온다
-smSTAGE3D *LoadStage2( char *szStageFile );
+Priston::World::Stage *LoadStage2( char *szStageFile );
 //배경을 읽어 온다
-smSTAGE3D *LoadStage( char *szStageFile );
+Priston::World::Stage *LoadStage( char *szStageFile );
 
 
 // WINMAIN 선언 함수
