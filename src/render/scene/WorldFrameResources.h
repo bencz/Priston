@@ -27,6 +27,7 @@ public:
         float worldAnchor[3]{};
         std::vector<float> palette;
         std::vector<ActorNormalMatrix> normalMatrices;
+        std::uint64_t poseRevision = 0;
         bool depthWrite = true;
         bool receiveDirectionalShadow = false;
         bool receivePointShadow = false;

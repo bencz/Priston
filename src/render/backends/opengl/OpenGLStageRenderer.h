@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "render/resources/ConstantBufferCache.h"
+#include "render/shared/SkinningPaletteCache.h"
 #include "render/scene/ClipVolume.h"
 
 #include "render/backends/opengl/OpenGLHeaders.h"
@@ -28,6 +29,8 @@ namespace Render
 
 		bool Initialize(OpenGLRenderBackend *device);
 		void Shutdown();
+		// Start after retiring the previous frame's submissions, before replay.
+		void BeginFrame() noexcept { paletteCache_.BeginFrame(); }
 
 		void Draw(
 			OpenGLRenderBackend *context,
@@ -52,7 +55,8 @@ namespace Render
 			const FramePointLights &frameLights,
 			const float worldAnchor[3],
 			bool depthWriteEnabled,
-			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0);
+			const std::vector<OpenGLBatchTextureSet> *batchTextures = 0,
+			std::uint64_t poseRevision = 0);
 
 		void SetShadowTextures(const GLuint *textures);
 		void DrawShadow(OpenGLRenderBackend*, const OpenGLMesh& mesh,
@@ -61,15 +65,16 @@ namespace Render
 		{ DrawShadow(mesh, constants, batches, textures); }
 		void DrawSkinnedShadow(OpenGLRenderBackend*, const OpenGLSkinnedGeometry& geometry,
 			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
-			const StageShaderConstants& constants, const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
-		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures); }
+			const StageShaderConstants& constants, const std::vector<OpenGLBatchTextureSet>* textures = nullptr,
+			std::uint64_t poseRevision = 0)
+		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures, poseRevision); }
 		void DrawSkinned(OpenGLRenderBackend* context, const OpenGLSkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
 			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
 			const FramePointLights& lights, const float anchor[3], bool depthWrite,
-			const std::vector<OpenGLBatchTextureSet>* textures = nullptr)
+			const std::vector<OpenGLBatchTextureSet>* textures = nullptr, std::uint64_t poseRevision = 0)
 		{ DrawSkinned(context, geometry.vertexArray, batches, palette, lighting, boneCount,
-			constants, lights, anchor, depthWrite, textures); }
+			constants, lights, anchor, depthWrite, textures, poseRevision); }
 		void SetPointShadowTexture(GLuint texture) { pointShadowTexture_ = texture; }
 		void DrawShadow(const OpenGLMesh &mesh,
 			const StageShaderConstants &constants,
@@ -78,7 +83,8 @@ namespace Render
 		void DrawSkinnedShadow(GLuint vertexArray,
 			const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 			int boneCount, const StageShaderConstants &constants,
-			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr);
+			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr,
+			std::uint64_t poseRevision = 0);
 
 		const DrawStatistics &Statistics() const
 		{
@@ -93,6 +99,9 @@ namespace Render
 	private:
 	  DrawStatistics statistics_;
 	  ConstantBufferCache<StageShaderConstants> constantCache_;
+	  SkinningPaletteCache paletteCache_;
+	  std::array<GLuint, SkinningPaletteCache::Capacity> framePaletteBuffers_{};
+	  GLuint PrepareSkinningPalette(const float* palette, int boneCount, std::uint64_t poseRevision);
 	  std::unordered_map<unsigned, GLuint> assetSamplers_;
 	  bool BindAssetSamplers(const MaterialDescriptor &);
 	  void UpdateStageConstants(const StageShaderConstants &data);
@@ -121,7 +130,7 @@ namespace Render
 	  GLuint shadowSampler_ = 0;
 
 	  // Skinning program consumes the same StageConstants uniform block and the
-	  // shared 128-matrix actor palette contract.
+	  // shared 256-matrix actor palette contract.
 	  GLuint skinnedProgram_;
 	};
 

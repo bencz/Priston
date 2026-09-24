@@ -536,6 +536,12 @@ namespace Render
 	void OpenGLStageRenderer::Shutdown()
 	{
 		constantCache_.Invalidate();
+		paletteCache_.BeginFrame();
+		for(auto& buffer : framePaletteBuffers_)
+		{
+			if(buffer) glDeleteBuffers(1, &buffer);
+			buffer = 0;
+		}
 		if(shadowSampler_)
 			glDeleteSamplers(1, &shadowSampler_);
 		shadowSampler_ = 0;
@@ -577,6 +583,41 @@ namespace Render
 			return;
 		UploadUniformBuffer(stageConstantsBuffer_, &data, sizeof(data), &statistics_);
 		constantCache_.Commit(data);
+	}
+
+	GLuint OpenGLStageRenderer::PrepareSkinningPalette(const float* palette,
+		int boneCount, std::uint64_t poseRevision)
+	{
+		auto* entry = paletteCache_.Acquire(poseRevision, boneCount);
+		GLuint& buffer = entry ? framePaletteBuffers_[entry->slot] : bonePaletteBuffer_;
+		if(entry && entry->uploaded) return buffer;
+		if(!buffer)
+		{
+			glGenBuffers(1, &buffer);
+			glBindBuffer(GL_UNIFORM_BUFFER, buffer);
+			glBufferData(GL_UNIFORM_BUFFER, kBonePaletteBytes, nullptr, GL_STREAM_DRAW);
+			const auto error = glGetError();
+			if(!buffer || error != GL_NO_ERROR)
+			{
+				Log::getInstance()->output(LOG_ERROR,
+					"OpenGL frame bone-palette allocation failed: 0x%04X", error);
+				if(buffer) glDeleteBuffers(1, &buffer);
+				buffer = 0;
+				return 0;
+			}
+		}
+		const auto bytes = static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float));
+		UploadUniformBuffer(buffer, palette, bytes, nullptr);
+		const auto error = glGetError();
+		if(error != GL_NO_ERROR)
+		{
+			Log::getInstance()->output(LOG_ERROR, "OpenGL bone-palette upload failed: 0x%04X", error);
+			return 0;
+		}
+		if(entry) entry->uploaded = true;
+		++statistics_.actorPaletteUpdates;
+		statistics_.actorPaletteBytes += static_cast<std::uint64_t>(bytes);
+		return buffer;
 	}
 
 	void OpenGLStageRenderer::Draw(OpenGLRenderBackend *context, const OpenGLMesh &mesh,
@@ -745,7 +786,8 @@ namespace Render
 		const FramePointLights &frameLights,
 		const float worldAnchor[3],
 		bool depthWriteEnabled,
-		const std::vector<OpenGLBatchTextureSet> *batchTextures)
+		const std::vector<OpenGLBatchTextureSet> *batchTextures,
+		std::uint64_t poseRevision)
 	{
 		if(!skinnedProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
 			!actorNormalsBuffer_ || !vertexArray || batches.empty() ||
@@ -757,8 +799,10 @@ namespace Render
 
 		StageShaderConstants actorConstants = constants;
 		bool prepared = false;
-		auto prepare = [&]()
+		auto prepare = [&]() -> bool
 		{
+			const auto paletteBuffer = PrepareSkinningPalette(palette, boneCount, poseRevision);
+			if(!paletteBuffer) return false;
 			glEnable(GL_DEPTH_TEST);
 			glDepthFunc(GL_LEQUAL);
 			glUseProgram(skinnedProgram_);
@@ -772,17 +816,16 @@ namespace Render
 			glBindTexture(GL_TEXTURE_2D_ARRAY, pointShadowTexture_);
 			glBindSampler(11, shadowSampler_);
 			glActiveTexture(GL_TEXTURE0);
-			UploadUniformBuffer(bonePaletteBuffer_, palette,
-				static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
 			UploadUniformBuffer(actorNormalsBuffer_, normalMatrices,
 				static_cast<GLsizeiptr>(boneCount * sizeof(ActorNormalMatrix)), &statistics_, true);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
-			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, paletteBuffer);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kActorNormalsBinding, actorNormalsBuffer_);
 			glFrontFace(GL_CCW);
 			glCullFace(GL_BACK);
 
 			glBindVertexArray(vertexArray);
+			return true;
 		};
 
 		GLuint boundTextures[kMaxMaterialTextureStages];
@@ -812,7 +855,7 @@ namespace Render
 
 			if(!prepared)
 			{
-				prepare();
+				if(!prepare()) return;
 				prepared = true;
 			}
 
@@ -963,7 +1006,8 @@ namespace Render
 	void OpenGLStageRenderer::DrawSkinnedShadow(GLuint vertexArray,
 		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 		int boneCount, const StageShaderConstants &constants,
-		const std::vector<OpenGLBatchTextureSet> *batchTextures)
+		const std::vector<OpenGLBatchTextureSet> *batchTextures,
+		std::uint64_t poseRevision)
 	{
 		if(!skinnedShadowProgram_ || !stageConstantsBuffer_ || !bonePaletteBuffer_ ||
 			!vertexArray || !palette || boneCount <= 0 || shadowBatches.empty())
@@ -971,13 +1015,13 @@ namespace Render
 		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
 
 		bool prepared = false;
-		auto prepare = [&]()
+		auto prepare = [&]() -> bool
 		{
+			const auto paletteBuffer = PrepareSkinningPalette(palette, boneCount, poseRevision);
+			if(!paletteBuffer) return false;
 			glUseProgram(skinnedShadowProgram_);
-			UploadUniformBuffer(bonePaletteBuffer_, palette,
-				static_cast<GLsizeiptr>(boneCount * 16 * sizeof(float)), &statistics_, true);
 			glBindBufferBase(GL_UNIFORM_BUFFER, kStageConstantsBinding, stageConstantsBuffer_);
-			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, bonePaletteBuffer_);
+			glBindBufferBase(GL_UNIFORM_BUFFER, kBonePaletteBinding, paletteBuffer);
 			glBindVertexArray(vertexArray);
 			glDisable(GL_BLEND);
 			glDisable(GL_CULL_FACE);
@@ -985,13 +1029,14 @@ namespace Render
 			glDepthMask(GL_TRUE);
 			glEnable(GL_POLYGON_OFFSET_FILL);
 			glPolygonOffset(0.0f, 1.0f);
+			return true;
 		};
 		GLuint boundTexture = ~GLuint(0);
 
         if (!ReplayShadowBatches(
                 shadowBatches, batchTextures, constants, statistics_, true,
                 [&] {
-                    prepare();
+					if(!prepare()) return false;
                     prepared = true;
                     return true;
                 },

@@ -108,6 +108,20 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | actorPrepareMs | Inclusive CPU milliseconds inside native/dynamic actor resource updates, including deformation, bounds and texture preparation; excludes game pose evaluation and first bridge mesh construction |
 | actorCaptureMs | Inclusive CPU milliseconds capturing actor world/shadow submissions; immediate replay is included when scene capture is inactive |
 | testedBatches / rejectedBatches | World stage-renderer batch visibility counters for the completed frame, matching the diagnostics overlay |
+| pointLightsTested / pointLightsSelected | Existing stage-renderer totals over batch light selections; repeated lights count again in each batch, not unique emitters or shader invocations |
+| pointShadowCandidates / pointShadowResidents / pointShadowUpdates | Distinct collected emitters, valid occupied layers with nonzero strength (including retiring layers), and fully refreshed emitters; the same counts as the diagnostics overlay |
+| pointShadowDraws | Actual local-shadow draw commands, a subset of shadowDraws; not the number of cube faces or emitters |
+| pointShadowCpuMs | Inclusive CPU time in UpdatePointShadows: selection, caster-revision invalidation, scheduling and backend submission. Excludes candidate collection/first atlas allocation and does not wait for GPU completion |
+
+The point-light fields occupy zero-based CSV columns 33--39, after the three
+optional CPU-scope columns. Ordinary CPU rows leave columns 30--32 empty.
+The local-shadow CPU timer uses the existing opt-in duration scope: it performs
+no clock reads when both diagnostics and CSV recording are disabled. Work
+counters reset at BeginFrame, including frames that never update a local map.
+A frame that does not enter UpdatePointShadows has zero local CPU time and
+draw counts. Selection/invalidation can consume CPU time without refreshing a
+map. The GPU pointShadows scope is emitted only when refresh work begins; absent
+GPU data must not be substituted with zero.
 
 The actor durations are existing opt-in scopes also shown by the diagnostics
 overlay. They are subsets of submission work, not additional frame durations to
@@ -343,23 +357,55 @@ GPU timestamps and CPU submit durations overlap in execution and must not be
 added together to predict frame time.
 
 Frame snapshots retain resource versions for ordered replay, but do not alone
-establish a thread-safe producer/consumer queue. `shared/ActorResources.h`'s
-`GatherPalette` changes the shared pattern position, invalidates `TmLastFrame`
-and calls `smPAT3D::SetFrame` before copying matrices and computing bounds.
-After-image producers temporarily mutate animation/alpha; UI/game presentation
-also has gameplay side effects. Concurrently evaluating actors that share a
-pattern is therefore unsafe. GPU uploads, texture-cache mutation and final
-resource release still belong to the graphics-context owner.
+establish a thread-safe producer/consumer queue. Native `smLib3d::Model` holds
+immutable asset/animation data; each `smLib3d::Pose` owns its local, world, skin
+and inverse-skin matrices. Independent poses can evaluate a retained shared
+model concurrently. Reading a pose while another task evaluates, blends or
+constrains that same pose is not valid.
+
+`shared/ActorResources.h::UpdateAsset` accepts a const pose but combines CPU
+palette/bounds preparation with GPU geometry creation, texture-cache mutation
+and render-owned pose-generation assignment. Its `nextPoseRevision_` is a
+non-atomic counter shared by the backend specialization. It is not a worker
+entry point. Neither making that counter atomic nor sharing a const model
+would make the complete update/capture path concurrent. GPU uploads, resource
+capture, texture pins and final GPU-resource release belong to the graphics
+context owner.
+
+`GameRenderDevice.cpp::DrawModel` already reuses a `BridgeState::ModelEntry`
+for the same model and mesh selection, validating a consistent texture root.
+Successive instances overwrite that entry's mutable prepared pose/resources
+and capture retained replay state before the next instance is prepared. Jobs
+for instances sharing a model must not write that shared entry concurrently;
+preserve the existing topology reuse when introducing independent CPU results.
+
+`smCHAR::EvaluateModels` reads live actor state, evaluates body/head/talk poses
+and can clear `TalkFrame`. Socket queries maintain a separate per-actor cached
+pose; after-image producers temporarily mutate animation/alpha. Selection,
+portraits and effect draws also publish state consumed by subsequent updates.
+These methods cannot simply run as parallel render jobs. Pure CPU evaluation
+requires captured clip/time/root/overlay inputs, exclusive output storage and
+publication at the existing consumer boundary. Historical samples and world,
+socket and portrait views must retain their distinct sampling contracts.
 
 `game/actors/ActorLoading.cpp::CreateLoaderThread` currently calls
 `smLoaderThreadProc(0)` synchronously; its OS thread-creation block is disabled.
-The name is not evidence of asynchronous loading. The existing audio callback,
-network workers and metrics writer have separate ownership; their existence
-does not make model caches or scene producers generally concurrent. A future
-parallel evaluation path must first separate immutable animation/topology input
-from per-instance pose output, preserve ordered capture/barriers, and publish
-CPU results before context-owned uploads. Frozen asset layouts need not change
-for that boundary; sharing mutable `smPAT3D` state between jobs is not valid.
+The name is not evidence of asynchronous loading: the request also publishes
+actor/item models and may preload stage GPU resources before returning its
+result. The existing audio callback, network workers, video decoder, HTTP worker
+and metrics writer have separate ownership. `DatabaseQueue` owns a database
+connection and dispatches completions through the server loop; it is not a
+general rendering executor. These workers do not make model caches or scene
+producers generally concurrent. A parallel evaluation path must preserve
+ordered capture/barriers and publish CPU results before context-owned uploads.
+Frozen asset layouts need not change for that boundary.
+
+Environment presentation consumes the synchronized game clock through
+`GetInterpolatedGameTimeOfDayMinutes` and the existing weather state.
+`EnvironmentLighting.h` resolves colors/direction from those inputs; it does
+not advance game time. A parallel frame must capture one coherent environment
+sample and use it for sky, lighting and shadow preparation. Worker scheduling
+must not establish an independent clock or weather policy.
 
 ### WorldFrameResources snapshot contract
 
@@ -722,20 +768,23 @@ OpenGL continues to request and report its SDL swap interval.
 | Subsystem | Current contract | Constraint for extensions |
 |---|---|---|
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
-| Skinning | One bone per vertex, up to 128 bones; retained CPU-deformed path | Multi-weight skinning requires a new vertex contract and loader compatibility |
-| Materials | Up to eight authored texture stages, signed lighting, seven blend modes, ordered opacity/late passes | Albedo/normal/roughness/metalness/emission are not authored independent PBR inputs |
-| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters, four background refreshes plus pose-dirty residents | No clustered lists or physically based BRDF; over-budget emitters remain unshadowed; moving actors can require up to sixteen refreshes |
+| Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size fits the OpenGL 3.3 minimum uniform-block capacity; larger rigs require partitioning or another explicit storage contract |
+| Materials | Typed Priston, metallic/roughness and unlit models; eight texture bindings, independent normal/roughness/metallic/occlusion/emissive semantics, alpha modes and ordered opacity/late passes | Priston-authored signed lighting and blend equations coexist with the PBR BRDF; additional image channels cannot be inferred from old diffuse textures |
+| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters, four background refreshes plus pose-dirty residents | No clustered lists; over-budget emitters remain unshadowed; moving actors can require up to sixteen refreshes |
 | Sun/moon | Three reused directional maps, smooth-normal incidence, geometric receiver-plane tent PCF, time/weather RGB and moving-light continuity | No area-light penumbra model, simulated lunar phase, ray tracing or indirect light transport |
-| Textures | Complete mip chain, optional authored levels, trilinear/anisotropic world sampling | Byte-space legacy color is not a globally linear/HDR workflow |
+| Textures | Native assets generate complete mip chains from the resolved base image; procedural texture references can supply authored levels; trilinear/anisotropic world sampling | Priston byte-space color and the PBR shader's linear-light evaluation share a display-encoded LDR target, not a globally linear/HDR workflow |
 | Composition | RGBA8 scene, MSAA, legacy accumulation blur and quarter-size bright contrast | No HDR exposure/tone mapping, motion vectors, TAA, SSAO or SSR |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
 | Presentation | Capability-selected DXGI flip or compatible fallback; SDL OpenGL swap | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
 
-PBR, HDR and temporal techniques therefore require explicit material/asset,
+The PBR shaders evaluate direct metallic/roughness lighting, but the renderer
+does not supply image-based lighting or HDR composition. Extending that system
+and introducing temporal techniques requires explicit material/asset,
 depth/motion and history-validity contracts; a post-effect toggle alone cannot
-provide those features. Preserve the legacy path for assets that do not supply
-the additional data. Keep UI after composition and invalidate temporal history
-on resize/effect transitions before adding history-dependent effects.
+provide those features. Replacing Priston shading requires an explicit mapping
+for its authored blend, signed-light and effect inputs. It does not require
+retaining obsolete graphics interfaces. Keep UI after composition and invalidate
+temporal history on resize/effect transitions before adding history-dependent effects.
 
 ## Reproducible renderer checks
 
@@ -770,6 +819,74 @@ fast path, keeping shadow and material equations fixed. It excludes asset loadin
 gameplay, presentation, MMO population and CPU frame pacing; its reciprocal is
 **not client FPS**. Normal CTest runs do not execute this benchmark. Store local
 measurements in ignored workspace artifacts, not in project documentation.
+
+`PristonCrowdRenderingBenchmark` is an opt-in real-asset diagnostic, declared
+with `EXCLUDE_FROM_ALL` in `cmake/RenderDomainTests.cmake` when `BUILD_TESTING`
+is enabled. It is not a CTest timing gate and does not require proprietary map
+assets for ordinary builds. Build it explicitly in an already configured tree:
+
+```text
+cmake --build <build-directory> --config Release --target PristonCrowdRenderingBenchmark
+PristonCrowdRenderingBenchmark trace.csv actors props night local [client-assets-root]
+python tools/analyze_frame_metrics.py trace.csv --warmup-frames 32 --tail-frames 16
+```
+
+Run from the repository root, or pass the client asset root explicitly; its
+default is `bin/Client`. `actors` is an integer from 0 through 30, while `props`,
+`night` and `local` are 0 or 1. A 30-actor night case with animated map objects
+and local shadows uses `trace.csv 30 1 1 1`. Select the executable under the
+configuration directory for multi-configuration builds. The output directory
+must be writable and the CSV filename must not already exist.
+
+The fixture uses these existing assets, loaded with `MigrationPolicy::ReadOnly`,
+texture migration disabled, compiled assets preferred, and explicit SMB binding:
+
+- `field/ricarten/village-2.smd` and its textures;
+- `field/ricarten/v-ani01.smd` through `v-ani14.smd` when `props=1`;
+- `char/npc/Ahin/Ahin.smd` with `Ahin.smb`, and
+  `char/monster/Chimera/kimera_A.smd` with `kimera_A.smb`, when `actors>0`.
+
+Missing image references retain the renderer's normal missing-texture policy
+(`PreserveReference`); the benchmark does not substitute new material content.
+Inspect texture-load errors and use the same complete asset installation for
+paired comparisons. A successful capture alone does not certify asset completeness.
+
+Models are immutable and shared within each actor family; every visual instance
+has an independent pose, mesh preparation and GPU resource owner. That last
+choice is a fixture boundary: the game's `DrawModel` bridge shares model/mesh
+selection entries and captures instances sequentially. The benchmark does not
+establish the game's per-actor geometry memory consumption or submission cost.
+
+The scene renders 160 frames at 1920 by 1009 with a fixed camera at
+`(-35,653,-16683)` looking toward `(-35,203,-17533)` in world units, FOV 0.8,
+near plane 16 and the scene far plane. Alternating Ahin/Chimera instances occupy
+a six-column grid with spacing 70. Pose sampling advances 14 ms per frame with
+37 ms per-instance phase offsets. The environment resolver supplies a fixed
+09:15 day sample (`DarkLevel=0`) or midnight sample (`DarkLevel=145`). Night
+lights come from the map's dynamic-light records and retain separate world and
+object pools. This deterministic presentation input does not advance, replace
+or contact the server's authoritative time/weather system.
+
+The process explicitly enables pixel local lighting and point-shadow support;
+`local=0` omits the point-shadow focus. Effective backend/MSAA, scene flags,
+entity count, frame timings, draw/triangle counts and local-shadow metrics are
+recorded by the existing `FrameMetrics` writer. Compare the same backend,
+hardware, sample count, flags and retained frame range across alternating runs;
+discard warmup and asynchronous-query tail frames with the analyzer. The
+benchmark uses a hidden window, no sky, HUD, gameplay simulation, equipment
+assembly or skill traffic. It does not spawn live NPCs, modify accounts or
+validate maximum MMO population. Neither GPU-frame reciprocal nor hidden-window
+frame cadence is a measurement of client FPS.
+
+For separate image validation, set `PRISTON_TEST_RENDER_EVIDENCE` to a fresh
+ignored directory. The final scene color target is resolved/read back and saved
+through `RenderEvidence.h` as a lossless BMP; disable this option for timing
+runs because readback synchronizes with the GPU. D3D11 and OpenGL use their
+existing resource/function bindings without a production capture API. The
+program returns 1 on invalid input, loading/rendering/capture failure, missing
+GPU samples or an incomplete CSV. An unavailable SDL/OpenGL context returns
+77; that exit is not a successful benchmark. A completed run is a diagnostic
+result, not a threshold assertion or an image-equivalence assertion.
 
 Set `PRISTON_TEST_RENDER_EVIDENCE` to a fresh ignored output directory when
 running either receiver fixture to retain lossless BMP readbacks for selection

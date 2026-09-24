@@ -50,6 +50,12 @@ struct CpuFrameSample
     // Inclusive CPU subscopes of submitMs; these overlap other frame work.
     double actorPrepareMs = 0.0, actorCaptureMs = 0.0;
     std::uint64_t testedBatches = 0, rejectedBatches = 0;
+    // Per-batch light selection totals, not unique emitters or shaded pixels.
+    std::uint64_t pointLightsTested = 0, pointLightsSelected = 0;
+    std::uint64_t pointShadowCandidates = 0, pointShadowResidents = 0, pointShadowUpdates = 0;
+    std::uint64_t pointShadowDraws = 0;
+    // Inclusive CPU selection, caster invalidation and submission; not GPU time.
+    double pointShadowCpuMs = 0.0;
 };
 
 enum class GpuPass : std::size_t

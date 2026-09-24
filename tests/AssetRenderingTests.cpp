@@ -446,9 +446,148 @@ void ProceduralSnapshots(Fixture &fixture)
             "Procedural replay retained another submission's topology or material");
     }
 }
+void PaletteReplay(Fixture &fixture)
+{
+    auto asset = Triangle();
+    asset.meshes[0].positions = {{-0.8, -0.8, 0.5}, {0.8, -0.8, 0.5}, {0, 0.8, 0.5}};
+    auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+    smLib3d::Pose pose(model);
+    ActorFrameMesh source;
+    source.InitializeAsset(model, {});
+    ModernActorResources resource;
+    WorldFrameResources frames;
+    ShadowFrameResources shadows;
+    const float anchor[3]{};
+    for(unsigned index = 0; index < 2; ++index)
+    {
+        smLib3d::Matrix root;
+        root(0, 3) = index * 0.6;
+        root(2, 3) = index * 0.1;
+        pose.SetRootTransform(root);
+        Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source, pose,
+            {0, 256, 0}, 1, 0, &fixture.textures), "Palette fixture upload failed");
+        frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true);
+        shadows.Capture(resource, fixture.textures, 0);
+        Require(frames.Get(index).poseRevision == resource.PoseRevision(), "Color snapshot lost pose identity");
+    }
+    resource.Shutdown();
+    const auto a = frames.Get(0).poseRevision, b = frames.Get(1).poseRevision;
+    Require(a && b && a != b, "Independent poses shared a palette identity");
+    ModernShadowMap map;
+    Require(map.Initialize(fixture.backend.Device(), Fixture::size), "Palette shadow target failed");
+    const auto color = [&](ModernStageRenderer& renderer, unsigned index, std::uint64_t revision)
+    {
+        const auto& frame = frames.Get(index);
+        Require(fixture.backend.BeginFrame(), "Palette replay frame failed");
+        fixture.backend.Clear(0, 0, 0, 1);
+        renderer.ResetStatistics();
+        renderer.DrawSkinned(fixture.backend.Context(), *frame.skinnedGeometry, frame.batches,
+            frame.palette.data(), frame.normalMatrices.data(), static_cast<int>(frame.normalMatrices.size()),
+            frame.constants, {}, anchor, true, &frame.textures, revision);
+        return fixture.Read().rgba;
+    };
+    const auto depth = [&](unsigned index, std::uint64_t revision, unsigned cascade)
+    {
+        const auto& frame = frames.Get(index);
+        const auto& shadow = shadows.Get(index);
+        fixture.renderer.ResetStatistics();
+        map.BeginCascade(fixture.backend.Context(), cascade);
+        fixture.renderer.DrawSkinnedShadow(fixture.backend.Context(), *shadow.skinnedGeometry, shadow.batches,
+            frame.palette.data(), static_cast<int>(frame.normalMatrices.size()), frame.constants,
+            &shadow.textures, revision);
+        map.EndCascades(fixture.backend.Context());
+        return fixture.ReadDepth(map).rgba;
+    };
+    fixture.renderer.BeginFrame();
+    const auto referenceA = color(fixture.renderer, 0, 0), referenceB = color(fixture.renderer, 1, 0);
+    const auto referenceDepthA = depth(0, 0, 0), referenceDepthB = depth(1, 0, 0);
+    Require(referenceA != referenceB && referenceDepthA != referenceDepthB,
+        "Palette fixture does not distinguish poses");
+
+    // Shadow-first replay, then a different pose and camera/outline replay.
+    Require(depth(0, a, 0) == referenceDepthA, "First cached shadow changed depth");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Initial palette upload missing");
+    Require(color(fixture.renderer, 1, b) == referenceB, "Second pose retained first palette");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "New color pose must upload positions and normals");
+    Require(color(fixture.renderer, 0, a) == referenceA, "A/B/A replay changed geometry");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Color replay reuploaded cached positions");
+    Require(depth(1, b, 0) == referenceDepthB, "Color-to-shadow replay changed geometry");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Shadow replay reuploaded cached positions");
+    for(unsigned cascade = 1; cascade < kDirectionalShadowCascadeCount; ++cascade)
+    {
+        depth(0, a, cascade);
+        Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Another cascade reuploaded the palette");
+    }
+
+    // Another renderer changes the same UBO/constant-buffer binding point.
+    ModernStageRenderer other;
+    Require(other.Initialize(fixture.backend.Device()), "Second palette renderer failed");
+    Require(color(other, 1, b) == referenceB && color(fixture.renderer, 0, a) == referenceA,
+        "Cached position buffer was not rebound after another renderer");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 1, "Rebinding forced a position upload");
+    other.Shutdown();
+    fixture.renderer.BeginFrame();
+    Require(color(fixture.renderer, 1, b) == referenceB, "Frame reset changed palette output");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "New frame reused stale slot validity");
+
+    // Fill in reverse revision order, then exceed the budget. Overflow uses
+    // scratch without corrupting earlier generations or dropping new draws.
+    const auto highRevision = std::max(a, b) + SkinningPaletteCache::Capacity + 1;
+    fixture.renderer.BeginFrame();
+    for(std::size_t slot = 0; slot < SkinningPaletteCache::Capacity; ++slot)
+        Require(depth(0, highRevision - slot, 0) == referenceDepthA, "Palette insertion changed depth");
+    Require(color(fixture.renderer, 1, b) == referenceB, "Palette budget dropped or corrupted overflow draw");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Overflow did not use scratch");
+    Require(color(fixture.renderer, 1, b) == referenceB, "Repeated overflow corrupted palette");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Overflow incorrectly claimed cached storage");
+    Require(depth(0, highRevision, 0) == referenceDepthA, "Overflow replaced a retained generation");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "Overflow evicted a retained generation");
+    fixture.renderer.Shutdown();
+    Require(fixture.renderer.Initialize(fixture.backend.Device()), "Palette renderer recreation failed");
+    Require(color(fixture.renderer, 0, a) == referenceA, "Recreated renderer retained destroyed buffer state");
+    Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Recreated renderer skipped upload");
+}
 void Materials(Fixture &fixture)
 {
     auto asset = Triangle();
+    // One depth submission alternates discarded masks and opaque casters.
+    // Check both CPU-deformed and GPU-skinned paths: a shader binding retained
+    // from an opaque range must not turn the next cutout into a solid surface.
+    for(bool priston : {false, true})
+    {
+        auto mixed = Triangle();
+        mixed.materials[0].baseColor = {1, 1, 1, 1};
+        mixed.materials[0].alphaMode = smLib3d::AlphaMode::Mask;
+        mixed.materials[0].opacityMap = true;
+        if(priston) mixed.materials[0].model = smLib3d::MaterialModel::Priston;
+        AddTexture(mixed, smLib3d::TextureSemantic::BaseColor, {255, 255, 255, 0});
+        mixed.textures[0].alphaCoverage = true;
+        mixed.materials.push_back(mixed.materials[0]);
+        mixed.materials[1].alphaMode = smLib3d::AlphaMode::Opaque;
+        mixed.materials[1].opacityMap = false;
+        mixed.textures.push_back(mixed.textures[0]);
+        mixed.textures[1].encodedImage = smLib3d::EncodePng({1, 1, {255, 255, 255, 255}});
+        mixed.textures[1].alphaCoverage = false;
+        mixed.materials[1].textures[0].texture = 1;
+        const auto triangle = mixed.meshes[0];
+        mixed.meshes.assign(4, triangle);
+        const double depths[]{0.1, 0.6, 0.2, 0.4};
+        for(unsigned i = 0; i < 4; ++i)
+        {
+            mixed.meshes[i].primitives[0].material = i % 2;
+            for(auto& p : mixed.meshes[i].positions) p.z = depths[i];
+        }
+        auto reference = mixed;
+        reference.meshes = {mixed.meshes.back()};
+        const auto oldAlphaRef = fixture.constants.alphaRef;
+        fixture.constants.alphaRef = 0.5f;
+        const auto model = std::make_shared<const smLib3d::Model>(std::move(mixed));
+        const auto expected = std::make_shared<const smLib3d::Model>(std::move(reference));
+        for(bool gpu : {false, true})
+            Require(fixture.Draw(model, -1, true, gpu).rgba == fixture.Draw(expected, -1, true, gpu).rgba,
+                "Opaque/masked depth ranges changed the visible shadow silhouette");
+        fixture.constants.alphaRef = oldAlphaRef;
+    }
     {
         auto layers = asset;
         layers.materials[0].model = smLib3d::MaterialModel::Priston;
@@ -715,6 +854,7 @@ int main(int argc, char **argv)
         InstanceSnapshots(fixture);
         ProceduralSnapshots(fixture);
         NativeEquipmentOverlay(fixture);
+        PaletteReplay(fixture);
         Materials(fixture);
         MissingPristonTextures(fixture);
         WeightedDeformation(fixture);

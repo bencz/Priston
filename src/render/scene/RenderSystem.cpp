@@ -95,6 +95,8 @@ namespace Render
 		environmentLighting_ = {};
 		pointShadowCandidates_.count = 0;
 		pointShadowUpdates_ = 0;
+		pointShadowDraws_ = 0;
+		pointShadowCpuMs_ = 0;
 		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
@@ -111,6 +113,7 @@ namespace Render
 		stageShadowCasters_ = 0;
 		actorShadowCasters_ = 0;
 		stageRenderer_.ResetStatistics();
+		stageRenderer_.BeginFrame();
 		uiRenderer_.ResetStatistics();
 		projectedPrimitiveRenderer_.ResetStatistics();
 		stageSubmissions_ = 0;
@@ -279,6 +282,8 @@ namespace Render
 			measuredCounters.actorCaptureMs = actorCaptureMs_;
 			measuredCounters.testedBatches = measuredStats.testedBatches;
 			measuredCounters.rejectedBatches = measuredStats.rejectedBatches;
+			measuredCounters.pointLightsTested = measuredStats.pointLightsTested;
+			measuredCounters.pointLightsSelected = measuredStats.pointLightsSelected;
 		}
 		frameMetrics_.BeforePresent();
 		const auto submitEnd = std::chrono::steady_clock::now();
@@ -310,9 +315,16 @@ namespace Render
 		completed.skinnedShadowRejected = completedStats.skinnedShadowRejected;
 		completed.pointShadowCandidates = pointShadowCandidates_.count;
 		completed.pointShadowUpdates = pointShadowUpdates_;
+		completed.pointShadowDraws = pointShadowDraws_;
+		completed.pointShadowCpuMs = pointShadowCpuMs_;
 		for(const auto& slot : pointShadowCache_.Slots())
 			if(slot.occupied && slot.valid && slot.strength > 0)
 				++completed.pointShadowResidents;
+		measuredCounters.pointShadowCandidates = completed.pointShadowCandidates;
+		measuredCounters.pointShadowResidents = completed.pointShadowResidents;
+		measuredCounters.pointShadowUpdates = completed.pointShadowUpdates;
+		measuredCounters.pointShadowDraws = completed.pointShadowDraws;
+		measuredCounters.pointShadowCpuMs = completed.pointShadowCpuMs;
 		completed.textureBytes = textureCache_.ResidentBytes();
 		completed.width = width;
 		completed.height = height;

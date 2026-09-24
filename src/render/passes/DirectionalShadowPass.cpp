@@ -160,7 +160,7 @@ namespace Render
 					*snapshot.skinnedGeometry,
 					snapshot.batches, palette,
 					static_cast<int>(submission.paletteCount / 16), submissionConstants,
-					&snapshot.textures);
+					&snapshot.textures, submission.poseRevision);
 			}
 			else
 			{

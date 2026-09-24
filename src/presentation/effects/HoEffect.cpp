@@ -24,9 +24,11 @@ POINT3D SampleEffectNode(std::optional<smLib3d::Pose> &pose,
     smLib3d::Index node, int frame, const POINT3D &angle)
 {
     if (!pose || node == smLib3d::NoIndex) return {};
-    pose->SetRootTransform(Priston::Render::BuildModelTransform({}, angle));
+    const auto root = Priston::Render::BuildModelTransform({}, angle);
     if (!pose->Source().Data().animations.empty())
-        pose->Evaluate(0, frame / 4800.0, false);
+        pose->Evaluate(0, frame / 4800.0, root, false);
+    else
+        pose->SetRootTransform(root);
     const auto &world = pose->World()[node];
     return {int(world(0, 3) * fONE), int(world(1, 3) * fONE), int(world(2, 3) * fONE)};
 }
@@ -1923,8 +1925,11 @@ int HoEffectPatGetPos::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 	if (MeshPose)
 	{
-		MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
-		if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+		const auto root = Priston::Render::BuildModelTransform(pos, Angle);
+		if (!Mesh->model->Data().animations.empty())
+			MeshPose->Evaluate(0, CurrentFrame / 4800.0, root, false);
+		else
+			MeshPose->SetRootTransform(root);
 	}
 	
 	
@@ -2073,8 +2078,11 @@ int HoEffectPat::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 	if (MeshPose)
 	{
-		MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
-		if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+		const auto root = Priston::Render::BuildModelTransform(pos, Angle);
+		if (!Mesh->model->Data().animations.empty())
+			MeshPose->Evaluate(0, CurrentFrame / 4800.0, root, false);
+		else
+			MeshPose->SetRootTransform(root);
 	}
 	
 	
@@ -2859,8 +2867,11 @@ int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 	if (MeshPose)
 	{
-		MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
-		if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+		const auto root = Priston::Render::BuildModelTransform(pos, Angle);
+		if (!Mesh->model->Data().animations.empty())
+			MeshPose->Evaluate(0, CurrentFrame / 4800.0, root, false);
+		else
+			MeshPose->SetRootTransform(root);
 	}
 	
 	renderDevice.SetDepthWriteEnabled(FALSE);
@@ -3653,33 +3664,6 @@ int HoEffectMgr::Main()
 }
 
 //소트
-struct EFFECT_ZDEPTH
-{
-	int		ObjIndex;
-	int		ZDepth;
-};
-
-
-EFFECT_ZDEPTH EffectObjDepth[MAX_EFFECTOBJECT_BUFFER];
-void BubbleSort(EFFECT_ZDEPTH *list, int num)
-{
-	EFFECT_ZDEPTH temp;
-	int i,j;
-
-	for(i = num; i > 0; i--)
-	{
-		for(j = 0; j < i; j++)
-		{
-			if(list[j].ZDepth < list[j+1].ZDepth)
-			{
-				temp = list[j+1];
-				list[j+1] = list[j];
-				list[j] = temp;
-			}
-		}
-	}
-}
-
 //================================================================
 //ktj 
 //임시 이펙트 한번만 나오고 마는 이펙트들(캐릭터선택등..)인것으로 생각됨
@@ -3693,6 +3677,7 @@ int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 	renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	
 	
+	sinEFFECT_ZDEPTH effectObjDepth[MAX_EFFECTOBJECT_BUFFER];
 	int objCount = 0;
 	for(int index = 0; index < MAX_EFFECTOBJECT_BUFFER; index++)
 	{
@@ -3701,9 +3686,9 @@ int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 			if(EffectZSortBuffer[index]->GetState())
 			{
 				//Z축 정렬...
-				EffectObjDepth[index].ObjIndex = index;
+				effectObjDepth[objCount].Index = index;
 				POINT3D pos = EffectZSortBuffer[index]->GetPos();
-				EffectObjDepth[index].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(pos.x, pos.y, pos.z);
+				effectObjDepth[objCount].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(pos.x, pos.y, pos.z);
 				objCount++;
 			}
 		}
@@ -3711,13 +3696,13 @@ int HoEffectMgr::Draw(int x, int y, int z, int ax, int ay, int az)
 	
 	if(objCount > 0)
 	{
-		BubbleSort(EffectObjDepth, objCount);
+		sinSortEffectDepth(effectObjDepth, objCount - 1);
 		for ( int index = 0; index < objCount; index++ )
 		{
-			if(EffectZSortBuffer[EffectObjDepth[index].ObjIndex] != NULL)
+			if(EffectZSortBuffer[effectObjDepth[index].Index] != NULL)
 			{
-				if(EffectZSortBuffer[EffectObjDepth[index].ObjIndex]->GetState())
-					EffectZSortBuffer[EffectObjDepth[index].ObjIndex]->Draw(x, y, z, ax, ay, az);
+				if(EffectZSortBuffer[effectObjDepth[index].Index]->GetState())
+					EffectZSortBuffer[effectObjDepth[index].Index]->Draw(x, y, z, ax, ay, az);
 			}
 		}
 	}
@@ -12494,8 +12479,11 @@ int HoNewEffectMove::Draw(int x, int y, int z, int ax, int ay, int az)
 
 		if (MeshPose)
 		{
-			MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(pos, Angle));
-			if (!Mesh->model->Data().animations.empty()) MeshPose->Evaluate(0, CurrentFrame / 4800.0, false);
+			const auto root = Priston::Render::BuildModelTransform(pos, Angle);
+			if (!Mesh->model->Data().animations.empty())
+				MeshPose->Evaluate(0, CurrentFrame / 4800.0, root, false);
+			else
+				MeshPose->SetRootTransform(root);
 		}
 		renderDevice.SetDepthWriteEnabled(FALSE);
 		POINT3D cameraPos;

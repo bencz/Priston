@@ -304,22 +304,17 @@ int sinDrawEffect2(int x, int y,int z,int ax, int ay, int az)
 	for(i = 0 ; i < SIN_MAX_EFFECT2 ; i++){         
 		if(cSinEffect2[i].Flag && cSinEffect2[i].Time>0 && !cSinEffect2[i].BoneFlag){
 			Priston::Render::projectedGeometry.SetCameraPosi(x,y,z,ax,ay,az);
-			for(int j = 0 ; j < SIN_MAX_EFFECT2 ;j++){   
-				if(!sinEffect_Zdepth2[j].Index){
-					if(!cSinEffect2[i].sinFace.MatNum){
-						sinEffect_Zdepth2[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cSinEffect2[i].Posi.x   , cSinEffect2[i].Posi.y , cSinEffect2[i].Posi.z);
-						sinEffect_Zdepth2[j].Index = i+1;
-						IndexCount++;
-					}
-					break;
-				}
+			if(!cSinEffect2[i].sinFace.MatNum){
+				auto &entry = sinEffect_Zdepth2[IndexCount++];
+				entry.ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cSinEffect2[i].Posi.x, cSinEffect2[i].Posi.y, cSinEffect2[i].Posi.z);
+				entry.Index = i+1;
 			}
 		}
 	}
 
 	////////// 소팅   
 
-	sinBubbleSort(sinEffect_Zdepth2,IndexCount-1);
+	sinSortEffectDepth(sinEffect_Zdepth2,IndexCount-1);
 	
 	/////////// MESH를 먼저찍어준다 
 	for(i = 0 ; i < IndexCount ; i++)
@@ -349,9 +344,10 @@ int sinDrawEffect2(int x, int y,int z,int ax, int ay, int az)
                 const auto transform = Priston::Render::BuildModelTransform(effect.Posi, effect.RanderAngle);
                 if (effect.MeshPose)
                 {
-                    effect.MeshPose->SetRootTransform(transform);
                     if (!effect.Mesh->model->Data().animations.empty())
-                        effect.MeshPose->Evaluate(0, (effect.AniCount * 160) / 4800.0, false);
+                        effect.MeshPose->Evaluate(0, (effect.AniCount * 160) / 4800.0, transform, false);
+                    else
+                        effect.MeshPose->SetRootTransform(transform);
                     renderDevice.DrawModel(effect.Mesh->model, *effect.MeshPose, effect.Mesh->directory,
                         effect.Posi, posi, Angle);
                 }
@@ -377,22 +373,16 @@ int sinDrawEffect2(int x, int y,int z,int ax, int ay, int az)
 	for(i = 0 ; i < SIN_MAX_EFFECT2 ; i++){        
 		if(cSinEffect2[i].Flag && cSinEffect2[i].Time>0 && !cSinEffect2[i].BoneFlag){
 			Priston::Render::projectedGeometry.SetCameraPosi(x,y,z,ax,ay,az);
-			for(int j = 0 ; j < SIN_MAX_EFFECT2 ;j++){   
-				if(!sinEffect_Zdepth2[j].Index){
-					if(cSinEffect2[i].sinFace.MatNum){
-						sinEffect_Zdepth2[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cSinEffect2[i].sinFace.x   , cSinEffect2[i].sinFace.y , cSinEffect2[i].sinFace.z);
-						sinEffect_Zdepth2[j].Index = i+1;
-						IndexCount++;
-
-					}
-					break;
-				}
+			if(cSinEffect2[i].sinFace.MatNum){
+				auto &entry = sinEffect_Zdepth2[IndexCount++];
+				entry.ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cSinEffect2[i].sinFace.x, cSinEffect2[i].sinFace.y, cSinEffect2[i].sinFace.z);
+				entry.Index = i+1;
 			}
 		}
 	}
 
 	////////// 소팅   //smRender.Color_A
-	sinBubbleSort(sinEffect_Zdepth2,IndexCount-1);
+	sinSortEffectDepth(sinEffect_Zdepth2,IndexCount-1);
 	for(i = 0 ; i < IndexCount ; i++){  
 		if(sinEffect_Zdepth2[i].Index){ 
 			if(cSinEffect2[sinEffect_Zdepth2[i].Index-1].Flag && cSinEffect2[sinEffect_Zdepth2[i].Index-1].Time > 0){

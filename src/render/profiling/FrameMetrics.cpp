@@ -36,7 +36,7 @@ namespace
 constexpr std::size_t kMaximumBufferedBytes = 1024 * 1024;
 constexpr std::size_t kWakeWriterAtBytes = 64 * 1024;
 constexpr const char* kHeader =
-    "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue,uiDraws,projectedDraws,uiVertexBytes,projectedVertexBytes,shadowDraws,paletteBytes,textureBindings,pipelineStateChanges,replaySegments,capturedVertexBytes,uiTextureBytes,actorPrepareMs,actorCaptureMs,testedBatches,rejectedBatches,cpuScope,cpuScopeMs,cpuScopeCalls\n";
+    "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue,uiDraws,projectedDraws,uiVertexBytes,projectedVertexBytes,shadowDraws,paletteBytes,textureBindings,pipelineStateChanges,replaySegments,capturedVertexBytes,uiTextureBytes,actorPrepareMs,actorCaptureMs,testedBatches,rejectedBatches,cpuScope,cpuScopeMs,cpuScopeCalls,pointLightsTested,pointLightsSelected,pointShadowCandidates,pointShadowResidents,pointShadowUpdates,pointShadowDraws,pointShadowCpuMs\n";
 constexpr const char* kPassNames[] = {"world", "shadow0", "shadow1", "shadow2", "post", "ui", "frame", "pointShadows"};
 static_assert(std::size(kPassNames) == static_cast<std::size_t>(GpuPass::Count));
 
@@ -264,6 +264,15 @@ void FrameMetricsRecorder::WriteCpu(const CpuFrameSample& sample)
     row += ','; AppendMs(row, sample.actorCaptureMs);
     row += ','; AppendNumber(row, sample.testedBatches);
     row += ','; AppendNumber(row, sample.rejectedBatches);
+    row += ",,,"; // Keep cpuScope/cpuScopeMs/cpuScopeCalls at indices 30..32.
+    for(const auto value : {sample.pointLightsTested, sample.pointLightsSelected,
+        sample.pointShadowCandidates, sample.pointShadowResidents,
+        sample.pointShadowUpdates, sample.pointShadowDraws})
+    {
+        row += ',';
+        AppendNumber(row, value);
+    }
+    row += ','; AppendMs(row, sample.pointShadowCpuMs);
     row += '\n';
     impl_->Append(std::move(row));
 }

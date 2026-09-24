@@ -548,6 +548,8 @@ namespace Render
 	void D3D11StageRenderer::Shutdown()
 	{
 		constantCache_.Invalidate();
+		paletteCache_.BeginFrame();
+		for(auto& buffer : framePaletteBuffers_) SafeRelease(&buffer);
 		SafeRelease(&shadowBlendState_);
 		SafeRelease(&shadowRasterizerState_);
 		SafeRelease(&skinnedShadowInputLayout_);
@@ -596,6 +598,43 @@ namespace Render
 		++statistics_.constantBufferUpdates;
 		statistics_.constantBufferBytes += sizeof(StageShaderConstants);
 		return true;
+	}
+
+	ID3D11Buffer* D3D11StageRenderer::PrepareSkinningPalette(ID3D11DeviceContext* context,
+		const float* palette, int boneCount, std::uint64_t poseRevision)
+	{
+		auto* entry = paletteCache_.Acquire(poseRevision, boneCount);
+		ID3D11Buffer*& buffer = entry ? framePaletteBuffers_[entry->slot] : paletteBuffer_;
+		if(entry && entry->uploaded) return buffer;
+		if(!buffer)
+		{
+			D3D11_BUFFER_DESC description{};
+			paletteBuffer_->GetDesc(&description);
+			ID3D11Device* device = nullptr;
+			context->GetDevice(&device);
+			const HRESULT result = device->CreateBuffer(&description, nullptr, &buffer);
+			device->Release();
+			if(FAILED(result))
+			{
+				Log::getInstance()->output(LOG_ERROR,
+					"D3D11 frame bone-palette allocation failed: 0x%08X", result);
+				return nullptr;
+			}
+		}
+		D3D11_MAPPED_SUBRESOURCE mapped{};
+		const HRESULT result = context->Map(buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+		if(FAILED(result))
+		{
+			Log::getInstance()->output(LOG_ERROR, "D3D11 bone-palette map failed: 0x%08X", result);
+			return nullptr;
+		}
+		const auto bytes = static_cast<std::size_t>(boneCount) * 16 * sizeof(float);
+		memcpy(mapped.pData, palette, bytes);
+		context->Unmap(buffer, 0);
+		if(entry) entry->uploaded = true;
+		++statistics_.actorPaletteUpdates;
+		statistics_.actorPaletteBytes += bytes;
+		return buffer;
 	}
 
 	void D3D11StageRenderer::Draw(
@@ -763,14 +802,15 @@ namespace Render
 		const FramePointLights &frameLights,
 		const float worldAnchor[3],
 		bool depthWriteEnabled,
-		const std::vector<D3D11BatchTextureSet> *batchTextures)
+		const std::vector<D3D11BatchTextureSet> *batchTextures,
+		std::uint64_t poseRevision)
 	{
 		if(!context || !vertexBuffer || !indexBuffer || !palette || !normalMatrices ||
 			!skinnedVertexShader_ || !pixelShader_ || !skinnedInputLayout_ || !constantBuffer_ ||
 			!paletteBuffer_ || !actorNormalsBuffer_ || batches.empty() || boneCount <= 0)
 			return;
 
-		// Upload the bone palette (clamped to the shader array size) once for the draw.
+		// The first accepted batch prepares the palette; later passes can reuse it.
 		if(boneCount > static_cast<int>(kMaxSkinningBones))
 			boneCount = static_cast<int>(kMaxSkinningBones);
 		StageShaderConstants actorConstants = constants;
@@ -778,18 +818,8 @@ namespace Render
 		bool prepared = false;
 		auto prepare = [&]() -> bool
 		{
-			D3D11_MAPPED_SUBRESOURCE mappedPalette;
-			const HRESULT paletteMap = context->Map(paletteBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mappedPalette);
-			if(FAILED(paletteMap))
-			{
-				Log::getInstance()->output(LOG_ERROR,
-					"D3D11 bone-palette map failed: 0x%08X", paletteMap);
-				return false;
-			}
-			memcpy(mappedPalette.pData, palette, (size_t)boneCount * 16 * sizeof(float));
-			context->Unmap(paletteBuffer_, 0);
-			++statistics_.actorPaletteUpdates;
-			statistics_.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * 16 * sizeof(float);
+			auto* paletteBuffer = PrepareSkinningPalette(context, palette, boneCount, poseRevision);
+			if(!paletteBuffer) return false;
 
 			D3D11_MAPPED_SUBRESOURCE mappedNormals;
 			const HRESULT lightingMap = context->Map(actorNormalsBuffer_, 0,
@@ -816,7 +846,7 @@ namespace Render
 			context->VSSetShader(skinnedVertexShader_, NULL, 0);
 			context->PSSetShader(pixelShader_, NULL, 0);
 			context->VSSetConstantBuffers(0, 1, &constantBuffer_);
-			context->VSSetConstantBuffers(1, 1, &paletteBuffer_);
+			context->VSSetConstantBuffers(1, 1, &paletteBuffer);
 			context->VSSetConstantBuffers(2, 1, &actorNormalsBuffer_);
 			context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 			context->PSSetSamplers(0, 1, &sampler_);
@@ -957,7 +987,7 @@ namespace Render
 		context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
 		context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
 		context->VSSetShader(shadowVertexShader_, nullptr, 0);
-		context->PSSetShader(shadowPixelShader_, nullptr, 0);
+		context->PSSetShader(nullptr, nullptr, 0);
 		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetSamplers(0, 1, &sampler_);
@@ -981,6 +1011,7 @@ namespace Render
 			return;
 		}
 
+		bool alphaShaderBound = false;
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
         if (!ReplayShadowBatches(
@@ -989,6 +1020,14 @@ namespace Render
                     ID3D11ShaderResourceView *alpha) {
                     if (!UpdateStageConstants(context, state))
                         return false;
+                    // PSShadow only discards alpha-tested fragments. Opaque
+                    // depth draws have no fragment work or color attachment.
+                    const bool alphaTest = state.alphaRef > 0.0f;
+                    if(alphaTest != alphaShaderBound)
+                    {
+                        context->PSSetShader(alphaTest ? shadowPixelShader_ : nullptr, nullptr, 0);
+                        alphaShaderBound = alphaTest;
+                    }
                     if (state.alphaRef > 0.0f && alpha != lastAlphaView)
                     {
                         context->PSSetShaderResources(0, 1, &alpha);
@@ -1010,7 +1049,8 @@ namespace Render
 		ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
 		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 		int boneCount, const StageShaderConstants &constants,
-		const std::vector<D3D11BatchTextureSet> *batchTextures)
+		const std::vector<D3D11BatchTextureSet> *batchTextures,
+		std::uint64_t poseRevision)
 	{
 		if(!context || !vertexBuffer || !indexBuffer || !palette || boneCount <= 0 ||
 			shadowBatches.empty() || !skinnedShadowVertexShader_ || !shadowPixelShader_ ||
@@ -1020,20 +1060,8 @@ namespace Render
 		bool prepared = false;
 		auto prepare = [&]() -> bool
 		{
-			D3D11_MAPPED_SUBRESOURCE mapped = {};
-			const HRESULT paletteResult = context->Map(
-				paletteBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-			if(FAILED(paletteResult))
-			{
-				Log::getInstance()->output(LOG_ERROR,
-					"D3D11 shadow bone-palette map failed: 0x%08X", paletteResult);
-				return false;
-			}
-			memcpy(mapped.pData, palette, static_cast<std::size_t>(boneCount) * 16 * sizeof(float));
-			context->Unmap(paletteBuffer_, 0);
-			++statistics_.actorPaletteUpdates;
-			statistics_.actorPaletteBytes +=
-				static_cast<std::uint64_t>(boneCount) * 16 * sizeof(float);
+			auto* paletteBuffer = PrepareSkinningPalette(context, palette, boneCount, poseRevision);
+			if(!paletteBuffer) return false;
 
 			UINT stride = sizeof(SkinnedVertex);
 			UINT offset = 0;
@@ -1042,9 +1070,9 @@ namespace Render
 			context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
 			context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
 			context->VSSetShader(skinnedShadowVertexShader_, nullptr, 0);
-			context->PSSetShader(shadowPixelShader_, nullptr, 0);
+			context->PSSetShader(nullptr, nullptr, 0);
 			context->VSSetConstantBuffers(0, 1, &constantBuffer_);
-			context->VSSetConstantBuffers(1, 1, &paletteBuffer_);
+			context->VSSetConstantBuffers(1, 1, &paletteBuffer);
 			context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 			context->PSSetSamplers(0, 1, &sampler_);
 			context->RSSetState(shadowRasterizerState_);
@@ -1053,6 +1081,7 @@ namespace Render
 			context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
 			return true;
 		};
+		bool alphaShaderBound = false;
 		ID3D11ShaderResourceView *lastAlphaView =
 			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
         if (!ReplayShadowBatches(
@@ -1067,6 +1096,12 @@ namespace Render
                     ID3D11ShaderResourceView *alpha) {
                     if (!UpdateStageConstants(context, state))
                         return false;
+                    const bool alphaTest = state.alphaRef > 0.0f;
+                    if(alphaTest != alphaShaderBound)
+                    {
+                        context->PSSetShader(alphaTest ? shadowPixelShader_ : nullptr, nullptr, 0);
+                        alphaShaderBound = alphaTest;
+                    }
                     if (state.alphaRef > 0.0f && alpha != lastAlphaView)
                     {
                         context->PSSetShaderResources(0, 1, &alpha);

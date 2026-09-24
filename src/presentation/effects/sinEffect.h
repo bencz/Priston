@@ -145,7 +145,7 @@ int sinMoveEffect(sinEFFECT *pEffect);
 int sinDrawEffect(int x, int y,int z,int ax, int ay, int az);
 
 //이펙트를 ZDepth에 따라 소팅한다 
-int sinBubbleSort(sinEFFECT_ZDEPTH *list, int num);
+int sinSortEffectDepth(sinEFFECT_ZDEPTH *list, int num);
 
 //이펙트 Process
 int sinEffectProcess();

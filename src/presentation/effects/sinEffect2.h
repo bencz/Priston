@@ -190,7 +190,7 @@ int sinMoveEffect2(cSINEFFECT2 *pEffect);
 int sinActiveEffect2();
 
 //버블 소팅 
-int sinBubbleSort2(cSINEFFECT2 *list, int num);
+
 
 //테스트 텍스트 
 int EffectTestDrawText2();

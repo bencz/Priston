@@ -8,6 +8,11 @@
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <vector>
+
 /*----------------------------------------------------------------------------*
 *						    이펙트 전역변수 
 *-----------------------------------------------------------------------------*/	
@@ -361,24 +366,56 @@ int sinActiveEffect()
 /*----------------------------------------------------------------------------*
 *						      소 팅 
 *-----------------------------------------------------------------------------*/	
-int sinBubbleSort(sinEFFECT_ZDEPTH *list, int num)
+int sinSortEffectDepth(sinEFFECT_ZDEPTH *list, int num)
 {
-	sinEFFECT_ZDEPTH temp;
-	int i,j;
+    // Historical API: num is the last occupied index, not the entry count.
+    if (num <= 0) return TRUE;
+    const auto count = static_cast<std::size_t>(num) + 1;
+    if (count <= 64)
+    {
+        for (std::size_t i = 1; i < count; ++i)
+        {
+            const auto value = list[i];
+            auto j = i;
+            while (j > 0 && list[j - 1].ZDepth < value.ZDepth)
+            {
+                list[j] = list[j - 1];
+                --j;
+            }
+            list[j] = value;
+        }
+        return TRUE;
+    }
 
-	for(i = num; i > 0; i--)
-	{
- 		for(j = 0; j < i; j++)
-		{
-			if(list[j].ZDepth < list[j+1].ZDepth)
-			{
-				temp = list[j+1];
-				list[j+1] = list[j];
-				list[j] = temp;
-			}
-		}
-	}
-	return TRUE;
+    // Retain capacity across effect families and frames; no allocation after
+    // reaching the largest queue. Scratch is independent for each caller thread.
+    thread_local std::vector<sinEFFECT_ZDEPTH> scratch;
+    if (scratch.size() < count) scratch.resize(count);
+    auto *source = list;
+    auto *destination = scratch.data();
+    for (unsigned shift = 0; shift < 32; shift += 8)
+    {
+        const auto bucket = [shift](const sinEFFECT_ZDEPTH &entry) {
+            // Signed descending depth mapped to unsigned ascending radix keys.
+            return ((static_cast<std::uint32_t>(entry.ZDepth) ^ 0x7fffffffu) >> shift) & 255u;
+        };
+        std::array<std::size_t, 256> offsets{};
+        for (std::size_t i = 0; i < count; ++i) ++offsets[bucket(source[i])];
+        if (offsets[bucket(source[0])] == count) continue;
+        std::size_t offset = 0;
+        for (auto &frequency : offsets)
+        {
+            const auto size = frequency;
+            frequency = offset;
+            offset += size;
+        }
+        // Forward scatter is stable, including equal depths and repeated IDs.
+        for (std::size_t i = 0; i < count; ++i)
+            destination[offsets[bucket(source[i])]++] = source[i];
+        std::swap(source, destination);
+    }
+    if (source != list) std::copy_n(source, count, list);
+    return TRUE;
 }
 
 /*----------------------------------------------------------------------------*
@@ -398,7 +435,7 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 	sinAngle2.z = az;
 
 	
-	int i,j;
+	int i;
 	Count=0;
 	POINT3D tPosi , tAngle; 
 
@@ -412,27 +449,21 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
 	for(i = 0 ; i < SIN_MAX_EFFECT ; i++){ 
 		if(sinEffect[i].State == SIN_EFFECT_ALIVE){
 			Priston::Render::projectedGeometry.SetCameraPosi(x,y,z,ax,ay,az);
-			for(j=0; j < SIN_MAX_EFFECT ; j++){
-				if(!sinEffect_ZDepth[j].Index){	
-					if(sinEffect[i].MeshFlag)
-						sinEffect_ZDepth[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(sinEffect[i].ObjectPosi.x , sinEffect[i].ObjectPosi.y , sinEffect[i].ObjectPosi.z);
-
-					else
-						sinEffect_ZDepth[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(sinEffect[i].sinFace.x , sinEffect[i].sinFace.y , sinEffect[i].sinFace.z);
-					sinEffect_ZDepth[j].Index = i+1;
-					Count++;
-					break;
-				}
-			}
+			auto &entry = sinEffect_ZDepth[Count++];
+			if(sinEffect[i].MeshFlag)
+				entry.ZDepth = Priston::Render::projectedGeometry.GetDepthZ(sinEffect[i].ObjectPosi.x, sinEffect[i].ObjectPosi.y, sinEffect[i].ObjectPosi.z);
+			else
+				entry.ZDepth = Priston::Render::projectedGeometry.GetDepthZ(sinEffect[i].sinFace.x, sinEffect[i].sinFace.y, sinEffect[i].sinFace.z);
+			entry.Index = i+1;
 		}
 	}
 	//소팅을한다 
-	sinBubbleSort(sinEffect_ZDepth,Count-1); 
+	sinSortEffectDepth(sinEffect_ZDepth,Count-1);
 	for(i = 0 ; i < Count ; i++)
 	{    
 		if(sinEffect_ZDepth[i].Index && sinEffect[sinEffect_ZDepth[i].Index-1].State == SIN_EFFECT_ALIVE)
 		{
-			if(sinEffect[i].MeshFlag)
+			if(sinEffect[sinEffect_ZDepth[i].Index-1].MeshFlag)
 			{
 				renderDevice.BeginScene();
 
@@ -445,8 +476,8 @@ int sinDrawEffect(int x, int y,int z,int ax, int ay, int az)
                 auto transform = Priston::Render::BuildModelTransform(position, angle);
                 // Source Y is native Z. Preserve the existing fourfold local-axis stretch.
                 for (unsigned row = 0; row < 3; ++row) transform(row, 2) *= 4;
-                if (sinEffect[i].Mesh)
-                    renderDevice.DrawMesh(*sinEffect[i].Mesh, transform, position, tPosi, tAngle);
+                if (sinEffect[sinEffect_ZDepth[i].Index-1].Mesh)
+                    renderDevice.DrawMesh(*sinEffect[sinEffect_ZDepth[i].Index-1].Mesh, transform, position, tPosi, tAngle);
 				renderDevice.EndScene();
 			}
 			else

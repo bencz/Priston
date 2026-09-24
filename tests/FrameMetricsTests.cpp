@@ -117,7 +117,7 @@ void TestNumericContract(const std::filesystem::path& path)
                 if(std::isfinite(value)) row << value;
             }
             row << ',' << cpu.actors << ',' << cpu.draws << ',' << cpu.triangles
-                << ',' << cpu.constantBytes << ',' << cpu.textureBytes << ",,,,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\n";
+                << ',' << cpu.constantBytes << ',' << cpu.textureBytes << ",,,,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,0,0,0,0,0,0,0\n";
             auto gpu = GpuPassTimes{};
             gpu.fill(std::numeric_limits<double>::quiet_NaN());
             gpu[0] = value;
@@ -213,6 +213,10 @@ int main(int argc, char** argv)
             cpu.capturedVertexBytes = 80; cpu.uiTextureBytes = 96;
             cpu.actorPrepareMs = 0.125; cpu.actorCaptureMs = 0.25;
             cpu.testedBatches = 30; cpu.rejectedBatches = 17;
+            cpu.pointLightsTested = 170; cpu.pointLightsSelected = 28;
+            cpu.pointShadowCandidates = 12; cpu.pointShadowResidents = 10;
+            cpu.pointShadowUpdates = 5; cpu.pointShadowDraws = 93;
+            cpu.pointShadowCpuMs = 0.375;
             recorder.WriteCpu(cpu);
             auto gpu = Priston::Render::Profiling::GpuPassTimes{};
             gpu.fill(std::numeric_limits<double>::quiet_NaN());
@@ -230,7 +234,7 @@ int main(int argc, char** argv)
         std::ifstream file(path);
         const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
         Require(text.find("cpu,42,3.25,1.5,0.5,16,4,8,12,16,20") != std::string::npos, "CPU row was not recorded");
-        Require(text.find("20,,,,,2,3,24,48,6,64,7,8,9,80,96,0.125,0.25,30,17\n") != std::string::npos,
+        Require(text.find("20,,,,,2,3,24,48,6,64,7,8,9,80,96,0.125,0.25,30,17,,,,170,28,12,10,5,93,0.375\n") != std::string::npos,
             "streaming and replay counters lost their CSV column order");
         Require(text.find("gpu,40,,,,,,,,,,world,2") != std::string::npos, "delayed GPU world row lost source frame id");
         Require(text.find("cpuScope,42" + std::string(29, ',') + "GeomVertex2D,0.375,2\n") != std::string::npos &&

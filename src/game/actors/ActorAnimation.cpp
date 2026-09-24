@@ -60,9 +60,8 @@ std::vector<smLib3d::Index> TalkNodeMapping(const smLib3d::Model &target, const 
 void EvaluateCharacterPose(smLib3d::Pose &pose, int ticks, const smLib3d::Matrix &root,
     std::optional<double> rotationEnd = {})
 {
-    pose.SetRootTransform(root);
     pose.Evaluate(pose.Source().Data().animations.empty() ? smLib3d::NoIndex : 0,
-        std::max(ticks, 0) / 4800.0, false, rotationEnd);
+        std::max(ticks, 0) / 4800.0, root, false, rotationEnd);
 }
 }
 

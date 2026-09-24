@@ -91,6 +91,8 @@ void ModernRenderSystem::PopulatePointShadowConstants(StageShaderConstants* cons
 void ModernRenderSystem::UpdatePointShadows()
 {
     if(!pendingPointShadows_ || !pointShadowMap_.Ready()) return;
+    const Profiling::CpuDurationScope cpuScope(frameMetrics_.Enabled() ? &pointShadowCpuMs_ : nullptr);
+    const auto firstShadowDraw = stageRenderer_.Statistics().shadowDraws;
     pendingPointShadows_ = false;
     const auto now = std::chrono::steady_clock::now();
     const float seconds = pointShadowUpdateTime_.time_since_epoch().count()
@@ -142,5 +144,6 @@ void ModernRenderSystem::UpdatePointShadows()
         pointShadowMap_.EndCascades(backend_.Context());
         frameMetrics_.End(GpuProfilePass::PointShadows);
     }
+    pointShadowDraws_ += stageRenderer_.Statistics().shadowDraws - firstShadowDraw;
 }
 }

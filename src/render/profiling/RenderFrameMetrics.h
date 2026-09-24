@@ -82,6 +82,7 @@ public:
         recorder_.WriteMetadata("counterScope", "draws/triangles/constants: world stage renderer; actors: resource submissions; textureBytes: world cache");
         recorder_.WriteMetadata("streamCounterScope", "uiDraws: UI and screen renderer; projectedDraws: effects and visibility probes; vertexBytes: upload payloads; uiTextureBytes: RGBA8 cache; excludes driver storage");
         recorder_.WriteMetadata("stateCounterScope", "textureBindings/pipelineStateChanges/paletteBytes/shadowDraws: stage renderer; replaySegments/capturedVertexBytes: ordered scene replay; not total allocations");
+        recorder_.WriteMetadata("pointLightingScope", "pointLightsTested/Selected: per-batch totals, not unique lights or pixels; pointShadowCandidates/Residents/Updates: emitters; pointShadowDraws: subset of shadowDraws; pointShadowCpuMs: inclusive CPU selection/invalidation/submission, not GPU time or atlas allocation");
         recorder_.WriteMetadata("worldGpuScope", "first scene replay through final scene replay; excludes early shadows and initial capture/uploads");
         recorder_.WriteMetadata("frameGpuScope", "GPU timestamp span before scene clear through final UI; excludes swap; includes pipeline idle intervals; overlaps passes");
         recorder_.WriteMetadata("pointerBits", std::to_string(sizeof(void*) * 8).c_str());

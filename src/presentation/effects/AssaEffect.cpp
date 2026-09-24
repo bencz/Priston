@@ -24,9 +24,11 @@ void cASSAEFFECT::SetMesh(std::shared_ptr<const HoEffectResMesh> mesh, Priston::
 void cASSAEFFECT::UpdateMeshPose(int frame, const POINT3D &position, const POINT3D &angle)
 {
     if (!MeshPose) return;
-    MeshPose->SetRootTransform(Priston::Render::BuildModelTransform(position, angle));
+    const auto root = Priston::Render::BuildModelTransform(position, angle);
     if (!Mesh->model->Data().animations.empty())
-        MeshPose->Evaluate(0, frame / 4800.0, false);
+        MeshPose->Evaluate(0, frame / 4800.0, root, false);
+    else
+        MeshPose->SetRootTransform(root);
 }
 
 bool cASSAEFFECT::DrawMesh(int frame, const POINT3D &position, const POINT3D &angle,
@@ -100,19 +102,15 @@ void DrawAssaEffect(POINT3D *pPosi , POINT3D *pAngle)
 	///////////////////  ZDepth를 구한다
 	for(i = 0 ; i < cASSAEFFECT_MAX ; i++){
 		if(cAssaEffect[i] && !cAssaEffect[i]->Bone && cAssaEffect[i]->Time >0){
-			Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
-			for(int j = 0 ; j < cASSAEFFECT_MAX ;j++){
-				if(!sinEffect_Zdepth3[j].Index){
-					sinEffect_Zdepth3[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cAssaEffect[i]->Posi.x   , cAssaEffect[i]->Posi.y , cAssaEffect[i]->Posi.z);
-					sinEffect_Zdepth3[j].Index = i+1;
-					IndexCount++;
-					break;
-				}
-			}
+			if(IndexCount == 0)
+				Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
+			auto &entry = sinEffect_Zdepth3[IndexCount++];
+			entry.ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cAssaEffect[i]->Posi.x, cAssaEffect[i]->Posi.y, cAssaEffect[i]->Posi.z);
+			entry.Index = i+1;
 		}
 	}
 	//////////////////// 소팅
-	sinBubbleSort(sinEffect_Zdepth3,IndexCount-1);
+	sinSortEffectDepth(sinEffect_Zdepth3,IndexCount-1);
 	for(i = 0 ; i < IndexCount ; i++){
 		if(sinEffect_Zdepth3[i].Index){
 			renderDevice.BeginScene();

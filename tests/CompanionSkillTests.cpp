@@ -8,6 +8,7 @@
 #include "presentation/effects/AssaParticle.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/effects/controllers/HoEffectManager.h"
+#include "presentation/effects/controllers/HoEffectView.h"
 #include "game/skills/shared/SkillUseState.h"
 #include "game/actors/pets/LowLevelPetSystem.h"
 #include "game/actors/pets/PCBangPetSystem.h"
@@ -17,7 +18,9 @@
 #include <iostream>
 #include <fstream>
 #include <memory>
+#include <limits>
 #include <stdexcept>
+#include <vector>
 
 void LoadResFile(char *path, bool aseExists);
 
@@ -237,6 +240,303 @@ void CheckPetTiming(const std::shared_ptr<const HoEffectResMesh> &resource)
     }
 }
 
+void CheckEffectPoseSampling(const std::shared_ptr<const HoEffectResMesh> &animatedResource)
+{
+    for (bool animated : {false, true})
+    {
+        auto data = animatedResource->model->Data();
+        if (!animated) data.animations.clear();
+        auto resource = std::make_shared<HoEffectResMesh>();
+        resource->model = std::make_shared<const smLib3d::Model>(std::move(data));
+        cASSAEFFECT effect;
+        effect.SetMesh(resource, Priston::Render::BlendMode::Alpha);
+        effect.Time = 17;
+        effect.AniCount = 23;
+        smLib3d::Pose expected(resource->model), viewPose(resource->model);
+        if (!animated)
+        {
+            // Static effects retain instance-local constraints when their root changes.
+            smLib3d::Matrix constrained;
+            constrained(0, 3) = -9;
+            constrained(1, 1) = 1.5;
+            for (auto *pose : {&expected, &viewPose, &*effect.MeshPose})
+                pose->SetNodeWorldTransform(0, constrained);
+        }
+        SMeshRenderInfo info;
+        info.m_Mesh = resource.get();
+        info.m_Pose = &viewPose;
+        info.m_Color = color4(200, 150, 100, 80);
+        for (int frame : {-160, 0, 1200, 4800, 4960})
+        {
+            const POINT3D position{-544 + frame, 3 * fONE, 400 * fONE};
+            const POINT3D angle{ANGLE_45, frame & ANGCLIP, ANGLE_90};
+            const auto root = Priston::Render::BuildModelTransform(position, angle);
+            expected.SetRootTransform(root);
+            if (animated) expected.Evaluate(0, frame / 4800.0, false);
+            effect.UpdateMeshPose(frame, position, angle);
+            info.m_Pos = point3(position.x / 256.f, position.y / 256.f, position.z / 256.f);
+            info.m_Angle = point3(float(angle.x), float(angle.y), float(angle.z));
+            info.m_iCurrentFrame = frame;
+            auto &geometry = Priston::Render::projectedGeometry;
+            const int oldColors[] = {geometry.Color_R, geometry.Color_G, geometry.Color_B, geometry.Color_A};
+            Require(HoEffectView::UpdateMesh(&info, 0, 0, 0, 0, 0, 0), "Effect view rejected a valid pose");
+            for (const auto *pose : {&viewPose, &*effect.MeshPose})
+                for (std::size_t node = 0; node < expected.World().size(); ++node)
+                    Require(pose->World()[node].values == expected.World()[node].values &&
+                        pose->SkinMatrices()[node].values == expected.SkinMatrices()[node].values &&
+                        pose->InverseSkinMatrices()[node].values == expected.InverseSkinMatrices()[node].values,
+                        "Effect sampling changed placement, animation time or retained static constraints");
+            Require(effect.Time == 17 && effect.AniCount == 23 && info.m_iCurrentFrame == frame &&
+                geometry.Color_R == oldColors[0] && geometry.Color_G == oldColors[1] &&
+                geometry.Color_B == oldColors[2] && geometry.Color_A == oldColors[3],
+                "Effect pose preparation advanced its clock or leaked view tint");
+        }
+    }
+}
+
+void CheckEffectDepthSorting()
+{
+    Require(sinSortEffectDepth(nullptr, -1) == TRUE && sinSortEffectDepth(nullptr, 0) == TRUE,
+        "Empty/single-entry sort changed its no-access contract");
+    for (int count : {0, 1, 2, 32, 64, 65, 127, 256, 1000, 5000})
+        for (int pattern = 0; pattern < 7; ++pattern)
+        {
+            std::vector<sinEFFECT_ZDEPTH> entries;
+            std::uint32_t random = 903;
+            for (int i = 0; i < count; ++i)
+            {
+                random = random * 1664525u + 1013904223u;
+                int depth = static_cast<int>(random & 0x7fffffffu);
+                if (i & 1) depth = -depth;
+                if (pattern == 1) depth = i;
+                if (pattern == 2) depth = count - i;
+                if (pattern == 3) depth = 42;
+                if (pattern == 4) depth = i % 5 - 2;
+                if (pattern == 5) depth = i % 2 ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
+                if (pattern == 6) depth = static_cast<int>(random & 255u) << 16;
+                // IDs deliberately do not represent input order, and can repeat.
+                entries.push_back({(count - i) % 71, depth});
+            }
+            auto expected = entries;
+            std::stable_sort(expected.begin(), expected.end(), [](const auto &a, const auto &b) {
+                return a.ZDepth > b.ZDepth;
+            });
+            entries.push_back({-99, -12345});
+            sinSortEffectDepth(entries.data(), count - 1);
+            for (int i = 0; i < count; ++i)
+                Require(entries[i].Index == expected[i].Index && entries[i].ZDepth == expected[i].ZDepth,
+                    "Effect depth sorting changed signed order or tie stability");
+            Require(entries.back().Index == -99 && entries.back().ZDepth == -12345,
+                "Effect depth sort wrote beyond the occupied range");
+        }
+}
+
+template<class Effect, std::size_t Capacity>
+void CheckEffectDrawQueue(Effect *(&pool)[Capacity], void (*draw)(POINT3D *, POINT3D *))
+{
+    struct RecordingEffect final : Effect
+    {
+        std::vector<int> &calls;
+        explicit RecordingEffect(std::vector<int> &output) : calls(output) {}
+        void Draw(POINT3D *, POINT3D *) override { calls.push_back(this->Index); }
+    };
+    for (auto *effect : pool)
+        Require(!effect, "Sorted queue fixture requires an empty effect pool");
+    std::vector<int> calls;
+    std::vector<std::unique_ptr<RecordingEffect>> effects;
+    calls.reserve(Capacity);
+    effects.reserve(Capacity);
+    auto hiddenOwner = std::make_unique<smCHAR>();
+    hiddenOwner->FlagShow = 0;
+    POINT3D camera{321, -512, 201}, angle{31, 256, 19};
+    auto &geometry = Priston::Render::projectedGeometry;
+    geometry.SetCameraPosi(0, 0, 0, 0, 0, 0);
+    const auto initialCamera = geometry.mCamera;
+    draw(&camera, &angle);
+    Require(calls.empty() && geometry.CameraPosiX == 0 &&
+        std::memcmp(&initialCamera, &geometry.mCamera, sizeof(initialCamera)) == 0,
+        "Empty effect queue changed the camera");
+    for (int i = 0; i < Capacity; ++i)
+    {
+        auto effect = std::make_unique<RecordingEffect>(calls);
+        effect->Index = i;
+        effect->Time = i % 11 == 0 ? -1 : 17;
+        effect->Bone = i % 13 == 0;
+        effect->pChar = i % 17 == 0 ? hiddenOwner.get() : nullptr;
+        // Repeated positions exercise depth ties; some positions lie behind the view.
+        effect->Posi = {0, 0, (i % 23 - 11) * fONE};
+        if (i % 7 != 0) pool[i] = effect.get();
+        effects.push_back(std::move(effect));
+    }
+    for (bool masked : {false, true})
+    {
+        geometry.CameraPosiMask = masked;
+        geometry.SetCameraPosi(camera.x, camera.y, camera.z, angle.x, angle.y, angle.z);
+        std::vector<sinEFFECT_ZDEPTH> expected;
+        for (int i = 0; i < Capacity; ++i)
+            if (auto *effect = pool[i]; effect && !effect->Bone && effect->Time > 0)
+                expected.push_back({i, geometry.GetDepthZ(effect->Posi.x, effect->Posi.y, effect->Posi.z)});
+        std::stable_sort(expected.begin(), expected.end(), [](const auto &a, const auto &b) {
+            return a.ZDepth > b.ZDepth;
+        });
+        std::vector<int> expectedCalls;
+        for (const auto &entry : expected)
+            if (!pool[entry.Index]->pChar) expectedCalls.push_back(entry.Index);
+        for (int repeat = 0; repeat < 2; ++repeat)
+        {
+            calls.clear();
+            draw(&camera, &angle);
+            Require(calls == expectedCalls, "Effect draw ordering, ties, filtering or queue reset changed");
+        }
+        for (int i = 0; i < Capacity; ++i)
+            Require(effects[i]->Time == (i % 11 == 0 ? -1 : 17), "Drawing advanced an effect clock");
+    }
+    geometry.CameraPosiMask = false;
+    for (auto *&effect : pool) effect = nullptr;
+}
+
+void CheckSinDrawQueue()
+{
+    for (const auto &effect : sinEffect)
+        Require(effect.State == SIN_EFFECT_DEAD, "SinEffect draw fixture requires an empty pool");
+    auto &geometry = Priston::Render::projectedGeometry;
+    const auto draw = [&] {
+        geometry.Init();
+        sinDrawEffect(0, 0, 0, 0, 0, 0);
+        for (const auto &entry : sinEffect_ZDepth)
+            Require(entry.Index == 0, "SinEffect retained an occupied depth entry after drawing");
+    };
+    draw();
+    Require(geometry.nRendVertex == 0, "Empty SinEffect queue generated geometry");
+
+    auto &last = sinEffect[SIN_MAX_EFFECT - 1];
+    last.State = SIN_EFFECT_ALIVE;
+    last.LifeTime = 17;
+    last.sinFace = sinSetFace(0, 0, 0, 200 * fONE, 2 * fONE, 2 * fONE, 255, 255, 255, 255);
+    // A dead slot must not determine the rendering kind of the sorted effect.
+    sinEffect[0].MeshFlag = 1;
+    draw();
+    Require(geometry.nRendVertex == 4 && last.LifeTime == 17,
+        "SinEffect chose an unsorted slot's kind or advanced the effect lifetime");
+    sinEffect[0] = {};
+    last.MeshFlag = 1;
+    last.Mesh = sinCreateEffectQuad(fONE, fONE, 0);
+    last.ObjectPosi = {0, 0, 300 * fONE};
+    draw();
+    Require(geometry.nRendVertex == 0 && last.LifeTime == 17,
+        "A sparse procedural SinEffect mesh was rendered as a billboard");
+    last = {};
+
+    for (int i = 0; i < SIN_MAX_EFFECT; ++i)
+    {
+        auto &effect = sinEffect[i];
+        effect.State = SIN_EFFECT_ALIVE;
+        effect.LifeTime = 17;
+        effect.sinFace = sinSetFace(0, (i % 3) * fONE, 0, (200 + i % 11) * fONE,
+            2 * fONE, 2 * fONE, 255, 255, 255, 255);
+    }
+    // The greatest pool index at the nearest depth must draw last, including ties.
+    const int nearestSlot = ((SIN_MAX_EFFECT - 1) / 11) * 11;
+    for (int repeat = 0; repeat < 2; ++repeat)
+    {
+        draw();
+        Require(geometry.nRendVertex == 4 &&
+            geometry.VertexAt(0).tx == (nearestSlot % 3) * fONE - fONE &&
+            geometry.VertexAt(0).tz == (200 - 24) * fONE,
+            "SinEffect full queue changed depth order, ties or reset behavior");
+    }
+    for (auto &effect : sinEffect)
+    {
+        Require(effect.LifeTime == 17, "SinEffect drawing advanced simulation");
+        effect = {};
+    }
+}
+
+void CheckProceduralEffectQueues()
+{
+    // Exercise the public factory, expiry and draw paths without a graphics
+    // device. The final billboard's generated vertices identify the last draw.
+    Require(AnimDataMgr.SequenceDataBufferCount == 0, "Ho animation fixture is not isolated");
+    struct Fixture
+    {
+        Priston::Render::EffectMaterialGroup group{1};
+        Priston::Render::EffectMaterialGroup *oldGroup = smMaterialGroup;
+        Priston::Render::EffectMaterial *oldMaterial = smMaterial;
+        Priston::Render::EffectMaterial *oldRenderMaterial = Priston::Render::projectedGeometry.smRendMaterial;
+        int oldMaterialCount = Priston::Render::projectedGeometry.nMaterial;
+        Fixture()
+        {
+            group.MaterialCount = 1;
+            smMaterialGroup = &group;
+            smMaterial = group.smMaterial;
+            // The initialized image entry refers to material zero. Rendering
+            // geometry does not require a resident texture in this host.
+            AnimDataMgr.Init();
+            auto &sequence = AnimDataMgr.SequenceDataBuffer[0];
+            std::strcpy(sequence.IniName, "Blood1.ini");
+            sequence.DataFileIndex = 0;
+            sequence.StartBlendValue = 255;
+            sequence.BlendType = 1;
+            sequence.AnimFrameCount = 1;
+            sequence.AnimFrame = new hoAnimFrame[1]{};
+            sequence.AnimFrame[0].Delay = 1;
+            sequence.AnimFrame[0].AlphaValue = 255;
+            AnimDataMgr.SequenceDataBufferCount = 1;
+        }
+        ~Fixture()
+        {
+            AnimDataMgr.Init();
+            auto &geometry = Priston::Render::projectedGeometry;
+            geometry.Init();
+            geometry.smRendMaterial = oldRenderMaterial;
+            geometry.nMaterial = oldMaterialCount;
+            smMaterial = oldMaterial;
+            smMaterialGroup = oldGroup;
+        }
+    } fixture;
+    auto manager = std::make_unique<HoEffectMgr>();
+    auto &geometry = Priston::Render::projectedGeometry;
+    geometry.CameraPosiMask = false;
+    SetDxProjection(0.8f, 800, 600, 16.f, 1600.f);
+    CheckSinDrawQueue();
+    const auto draw = [&] {
+        geometry.Init();
+        geometry.SetCameraPosi(0, 0, 0, 0, 0, 0);
+        manager->Draw(0, 0, 0, 0, 0, 0);
+    };
+    const auto expectLast = [&](int x, int z) {
+        Require(geometry.nRendVertex == 4 && geometry.VertexAt(0).tx == x &&
+            geometry.VertexAt(0).tz == z - 24 * fONE,
+            "Ho sorted queue skipped a live slot or changed back-to-front/tie order");
+    };
+    draw();
+    Require(geometry.nRendVertex == 0, "Empty Ho queue generated geometry");
+    Require(manager->Start(0, 0, 300 * fONE, EFFECT_DAMAGE1), "Cannot start expiring Ho effect");
+    Require(manager->Start(0, 0, 400 * fONE, EFFECT_DAMAGE1), "Cannot start second expiring Ho effect");
+    manager->Main();
+    Require(manager->Start(fONE, 0, 200 * fONE, EFFECT_DAMAGE1), "Cannot start surviving Ho effect");
+    manager->Main(); // Two slots expire; the sole survivor lies beyond the old count+1 prefix.
+    draw();
+    expectLast(fONE, 200 * fONE);
+    draw();
+    expectLast(fONE, 200 * fONE);
+    manager->Main();
+    draw();
+    Require(geometry.nRendVertex == 0, "Drawing changed Ho effect expiry or retained a stale slot");
+
+    for (int i = 0; i < MAX_EFFECTOBJECT_BUFFER; ++i)
+        Require(manager->Start((i % 3) * fONE, 0,
+            (200 + MAX_EFFECTOBJECT_BUFFER - i) * fONE, EFFECT_DAMAGE1), "Ho queue lost capacity");
+    Require(!manager->Start(0, 0, 100 * fONE, EFFECT_DAMAGE1), "Ho queue exceeded its capacity");
+    draw();
+    expectLast(((MAX_EFFECTOBJECT_BUFFER - 1) % 3) * fONE, 201 * fONE);
+    manager->Shutdown();
+    for (int i = 0; i < 3; ++i)
+        Require(manager->Start(i * fONE, 0, 200 * fONE, EFFECT_DAMAGE1), "Cannot start tied Ho effects");
+    draw();
+    expectLast(2 * fONE, 200 * fONE);
+}
+
 void CheckEffectMeshInstances()
 {
     smLib3d::Asset asset;
@@ -273,6 +573,7 @@ void CheckEffectMeshInstances()
     HoEffectResLoadingFlag = previousLoading;
     const auto resource = AssaSearchModel("effect-instances.ase");
     Require(resource != nullptr, "Native effect fixture failed to load");
+    CheckEffectPoseSampling(resource);
     const auto &prepared = resource->model->Data();
     Require(prepared.meshes[0].normals.size() == 3 && prepared.meshes[0].tangents.size() == 3,
         "Priston effect lighting discarded a native PBR mesh's normal/tangent data");
@@ -295,6 +596,24 @@ void CheckEffectMeshInstances()
     original = {};
     Require(copied.MeshPose && copied.Mesh == authoredNormals && !original.Mesh && !original.MeshPose,
         "Resetting a SinBaram slot invalidated a copied effect or retained its model");
+    for (const auto &effect : cSinEffect2)
+        Require(!effect.Flag, "SinEffect2 draw fixture requires an empty pool");
+    for (int slot : {3, 4, SIN_MAX_EFFECT2 - 1})
+    {
+        cSinEffect2[slot] = copied;
+        cSinEffect2[slot].Flag = 1;
+        cSinEffect2[slot].Time = 17;
+        cSinEffect2[slot].AniCount = 30;
+    }
+    cSinEffect2[3].BoneFlag = 1;
+    cSinEffect2[4].Time = 0;
+    sinDrawEffect2(0, 0, 0, 0, 0, 0);
+    Require(cSinEffect2[SIN_MAX_EFFECT2 - 1].MeshPose->World()[0](0, 3) == 2 &&
+        cSinEffect2[3].MeshPose->World()[0](0, 3) == 1 &&
+        cSinEffect2[4].MeshPose->World()[0](0, 3) == 1 &&
+        cSinEffect2[SIN_MAX_EFFECT2 - 1].Time == 17,
+        "SinEffect2 dense queue omitted the last slot, sampled a gated pose or advanced time");
+    for (int slot : {3, 4, SIN_MAX_EFFECT2 - 1}) cSinEffect2[slot] = {};
     const auto firstLamp = HoEffectResManager::GetInstance()->GetResMesh(file, {}, HoEffectMeshMaterial::FirstLamp);
     const auto shadow = HoEffectResManager::GetInstance()->GetResMesh(file, {}, HoEffectMeshMaterial::Shadow);
     Require(authored && firstLamp && shadow &&
@@ -548,6 +867,10 @@ int main(int argc, char** argv)
         auto owner = std::make_unique<smCHAR>();
         lpCurPlayer = owner.get();
         g_NewParticleMgr.Init();
+        CheckEffectDepthSorting();
+        CheckEffectDrawQueue(cAssaEffect, DrawAssaEffect);
+        CheckEffectDrawQueue(cYameEffect, DrawYameEffect);
+        CheckProceduralEffectQueues();
         CheckFalconIsolation();
         CheckHitMarker();
         CheckMagneticSphere();

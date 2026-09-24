@@ -2377,7 +2377,9 @@ void cAssaMotionBlur::Draw(POINT3D *pPosi , POINT3D *pAngle)
 		vcnt++;
 
 		{
-			if (!CharacterPose || !pChar->GetNodeTransform(*CharacterPose, SearchObj2, pframe, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return;
+			// Both endpoints belong to the historical pose evaluated above.
+			if (SearchObj2 >= CharacterPose->World().size()) return;
+			sampledWorld = CharacterPose->World()[SearchObj2];
 		}
 		lpVertex[vcnt].x = pChar->pX + int((float)(int(sampledWorld(0, 3) * fONE) - pChar->pX)*Scale);
 		lpVertex[vcnt].z = pChar->pZ + int((float)(int(sampledWorld(2, 3) * fONE) - pChar->pZ)*Scale);

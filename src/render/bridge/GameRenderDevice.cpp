@@ -997,12 +997,25 @@ HRESULT UiImage::GetTextDC(HDC* context, bool transient)
     const RECT copyArea = impl_->gdiTransient ? impl_->gdiDirty : FullRectangle(impl_->width, impl_->height);
     for(int y = copyArea.top; y < copyArea.bottom; ++y)
     {
+        if(impl_->gdiTransient)
+        {
+            const auto offset = (static_cast<std::size_t>(y) * impl_->width + copyArea.left) * 4u;
+            const auto bytes = static_cast<std::size_t>(copyArea.right - copyArea.left) * 4u;
+            std::memset(impl_->rgba.data() + offset, 0, bytes);
+            // Screen text has no previous image to copy. Initialize the DIB's
+            // transparent-black sentinel directly, in whole pixels.
+            auto* destination = impl_->dibPixels + offset;
+            for(std::size_t x = 0; x < bytes; x += 4)
+            {
+                constexpr std::uint32_t sentinel = 0xff000000u;
+                std::memcpy(destination + x, &sentinel, sizeof(sentinel));
+            }
+            continue;
+        }
         for(int x = copyArea.left; x < copyArea.right; ++x)
         {
             unsigned char* source = impl_->rgba.data() + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
             unsigned char* destination = impl_->dibPixels + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;
-            if(impl_->gdiTransient)
-                std::memset(source, 0, 4);
             destination[0] = source[2];
             destination[1] = source[1];
             destination[2] = source[0];
@@ -1066,6 +1079,35 @@ HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
     RECT ink{impl_->width, impl_->height, 0, 0};
     for(int y = copyArea.top; y < copyArea.bottom; ++y)
     {
+        if(impl_->gdiTransient)
+        {
+            const auto offset = (static_cast<std::size_t>(y) * impl_->width + copyArea.left) * 4u;
+            const auto count = static_cast<std::size_t>(copyArea.right - copyArea.left);
+            const auto* source = impl_->dibPixels + offset;
+            auto* destination = impl_->rgba.data() + offset;
+            // Independent whole-pixel conversion allows compiler vectorization.
+            // memcpy avoids aliasing a byte vector through uint32_t pointers.
+            for(std::size_t x = 0; x < count; ++x)
+            {
+                std::uint32_t bgra;
+                std::memcpy(&bgra, source + x * 4u, sizeof(bgra));
+                const std::uint32_t rgba = ((bgra & 0xffu) << 16u) |
+                    (bgra & 0xff00u) | ((bgra >> 16u) & 0xffu) |
+                    (bgra != 0xff000000u ? 0xff000000u : 0u);
+                std::memcpy(destination + x * 4u, &rgba, sizeof(rgba));
+            }
+            // Only the two row extremities are needed for the upload crop;
+            // do not update four bounds for every glyph pixel.
+            std::size_t first = 0, last = count;
+            while(first < last && !destination[first * 4u + 3]) ++first;
+            if(first == last) continue;
+            while(!destination[(last - 1) * 4u + 3]) --last;
+            ink.left = std::min<LONG>(ink.left, copyArea.left + static_cast<LONG>(first));
+            ink.right = std::max<LONG>(ink.right, copyArea.left + static_cast<LONG>(last));
+            ink.top = std::min<LONG>(ink.top, y);
+            ink.bottom = y + 1;
+            continue;
+        }
         for(int x = copyArea.left; x < copyArea.right; ++x)
         {
             const unsigned char* source = impl_->dibPixels + (static_cast<std::size_t>(y) * impl_->width + x) * 4u;

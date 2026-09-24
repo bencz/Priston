@@ -568,8 +568,6 @@ bool HoEffectView::UpdateMesh(const SMeshRenderInfo *renderInfo, int iX, int iY,
     if (!renderInfo || !renderInfo->m_Mesh || !renderInfo->m_Pose)
         return false;
     auto &pose = *renderInfo->m_Pose;
-    if (!renderInfo->m_Mesh->model->Data().animations.empty())
-        pose.Evaluate(0, renderInfo->m_iCurrentFrame / 4800.0, false);
 
     POINT3D pos;
     POINT3D angle;
@@ -593,6 +591,12 @@ bool HoEffectView::UpdateMesh(const SMeshRenderInfo *renderInfo, int iX, int iY,
     cameraAngle.y = aY;
     cameraAngle.z = aZ;
 
+    const auto root = Priston::Render::BuildModelTransform(pos, angle);
+    if (!renderInfo->m_Mesh->model->Data().animations.empty())
+        pose.Evaluate(0, renderInfo->m_iCurrentFrame / 4800.0, root, false);
+    else
+        pose.SetRootTransform(root);
+
     int oldR, oldG, oldB, oldA;
     oldR = Priston::Render::projectedGeometry.Color_R;
     oldG = Priston::Render::projectedGeometry.Color_G;
@@ -604,7 +608,6 @@ bool HoEffectView::UpdateMesh(const SMeshRenderInfo *renderInfo, int iX, int iY,
     Priston::Render::projectedGeometry.Color_B = (int)(renderInfo->m_Color.b - 255.f);
     Priston::Render::projectedGeometry.Color_A = (int)(renderInfo->m_Color.a - 255.f);
     
-    pose.SetRootTransform(Priston::Render::BuildModelTransform(pos, angle));
     renderDevice.DrawModel(renderInfo->m_Mesh->model, pose, renderInfo->m_Mesh->directory,
         pos, cameraPos, cameraAngle, false, nullptr, renderInfo->m_Blend);
 

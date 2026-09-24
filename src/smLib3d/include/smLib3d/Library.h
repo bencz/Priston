@@ -168,6 +168,10 @@ public:
 	// For imported affine rotations, hold the segment's starting matrix when
 	// its next key lies beyond rotationEnd. Translation/scale keep sampling.
 	void Evaluate(Index clip, double seconds, bool loop = true, std::optional<double> rotationEnd = {});
+	// Sample with an instance root, then build world/skin matrices once. For
+	// successful samples this matches SetRootTransform followed by Evaluate.
+	void Evaluate(Index clip, double seconds, const Matrix &root, bool loop = true,
+		std::optional<double> rotationEnd = {});
 	void Blend(const Pose &other, double amount);
 	void ApplyOverlay(const Pose &overlay, const std::vector<Index> &targetNodes, double weight = 1);
 	void SetRootTransform(const Matrix &transform);
@@ -185,6 +189,7 @@ public:
 		std::vector<Vec4> *tangents = nullptr, std::vector<Vec3> *lightingVectors = nullptr) const;
 
 private:
+	void EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd);
 	void UpdateWorld();
 	std::shared_ptr<const Model> model_;
 	std::vector<Matrix> local_;

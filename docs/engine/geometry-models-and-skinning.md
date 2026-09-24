@@ -28,6 +28,30 @@ advancing any gameplay clock. `NoIndex` selects the bind/rest pose. Imported
 Priston animation ticks convert to seconds by division by 4800, independently
 of the game's update rate. A non-looping sample clamps to the clip duration.
 
+`Pose::Evaluate(clip, seconds, root, loop, rotationEnd)` also sets the instance
+root. It samples local transforms before rebuilding the hierarchy, skin matrices
+and inverse skin matrices once. On success its results are bit-identical to
+`SetRootTransform(root)` followed by the ordinary `Evaluate` with the same
+arguments. Both overloads use the same sampler, matrix arithmetic and singular
+inverse fallback. The root must be finite and affine; mirrored, nonuniform and
+singular scales are permitted. It may reference a matrix currently owned by the
+pose. Neither overload advances clocks, dispatches events or applies talk tracks.
+The actor animation helper uses the rooted overload for body/head and independent
+socket poses, retaining their distinct frame, scale and motion-window inputs.
+`StageObject::Evaluate` also uses it for nonnegative `frameTicks`, preserving
+the authored pivot and the non-looping `frameTicks / 4800.0` sample. A negative
+explicit prop frame changes only the root through `SetRootTransform`, retaining
+the last sampled local pose. Evaluation does not advance the prop's clock.
+
+The ordinary evaluation and `SetRootTransform` remain eager: world and palette
+accessors are current on return. Rooted evaluation validates the root before
+sampling and assigns it only after sampling succeeds. Like ordinary evaluation,
+a sampling failure can leave partial local state while world/palette matrices
+retain their previous values (an out-of-range clip resets locals to bind before
+throwing). After such a failure, evaluate a valid clip/rest pose before consuming
+the pose. This is not a deferred-update API or a thread-safe mutation interface;
+each concurrently evaluated instance requires its own pose.
+
 `rotationEnd` is optional, finite, nonnegative and expressed on the same absolute
 clip timeline as `seconds`. For imported affine rotation segments, when the next
 key is strictly later than `rotationEnd`, evaluation uses the segment's starting
@@ -361,6 +385,34 @@ copy position palettes and origin into the existing shadow frame arena; both
 directional and point passes call DrawShadowCasters with those captured values.
 Resource shutdown or reuse cannot change an earlier submission. Pose revisions
 invalidate shadow caches even when the actor anchor has not moved.
+
+The same nonzero `ActorResources::PoseRevision()` accompanies the copied world
+and shadow palettes. It identifies immutable palette contents, not an actor
+pointer, animation frame number or GPU binding. `StageRenderer::BeginFrame`
+invalidates its palette lookup after the preceding submissions are retired.
+The first accepted color or shadow batch uploads position matrices; subsequent
+draws with that revision bind the same buffer, including other cascades, local
+shadow faces and outline passes. Rebinding remains mandatory even on a cache
+hit. Culling and missing-texture rejection precede acquisition, so a completely
+rejected draw allocates and uploads nothing. Normal matrices still use the
+color pass's existing upload buffer; they are not needed by depth-only passes.
+
+`render/shared/SkinningPaletteCache.h` holds the shared frame lookup policy;
+each backend stage renderer owns and releases its GPU buffers. The lookup uses
+fixed storage, with no per-frame heap allocation, and retains at most 128
+position palettes (2 MiB of buffer payload at 256 float4x4 matrices per palette,
+excluding driver overhead). Buffers are allocated lazily and reused across
+frames. Further distinct revisions and revision zero use the ordinary scratch
+upload buffer; the bound limits reuse, not rendered instances or bones. A
+revision/bone-count mismatch also uses scratch. An upload is recorded only after
+success, allowing a failed operation to retry. Shutdown invalidates all entries
+and releases every buffer before the device/context is destroyed.
+
+This cache does not hold game objects, replace CPU snapshot ownership, select
+lights or change material order. The existing CPU palette copies remain valid
+if their source actor is updated, destroyed or re-used before replay. A changed
+pose must publish a new revision; raw backend callers that cannot guarantee that
+identity leave the optional revision argument at zero.
 
 SkinnedBounds builds one source AABB per positive joint influence and batch.
 At each pose it unions the transformed boxes, expands that interval over the

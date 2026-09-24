@@ -9,6 +9,21 @@ namespace smLib3d
 {
 namespace
 {
+void ValidateRootTransform(const Matrix &transform)
+{
+	for (const auto value : transform.values)
+	{
+		if (!std::isfinite(value))
+		{
+			throw Error("Root transform contains a non-finite value");
+		}
+	}
+	if (transform(3, 0) != 0 || transform(3, 1) != 0 || transform(3, 2) != 0 || transform(3, 3) != 1)
+	{
+		throw Error("Root transform must be affine");
+	}
+}
+
 Vec3 Sample(const std::vector<VectorKey> &keys, double time, Vec3 fallback, bool quantized, bool clampBeforeFirst, Interpolation mode)
 {
 	if (keys.empty())
@@ -207,6 +222,20 @@ Pose::Pose(std::shared_ptr<const Model> model) : model_(std::move(model))
 
 void Pose::Evaluate(Index clip, double seconds, bool loop, std::optional<double> rotationEnd)
 {
+	EvaluateLocal(clip, seconds, loop, rotationEnd);
+	UpdateWorld();
+}
+
+void Pose::Evaluate(Index clip, double seconds, const Matrix &root, bool loop, std::optional<double> rotationEnd)
+{
+	ValidateRootTransform(root);
+	EvaluateLocal(clip, seconds, loop, rotationEnd);
+	rootTransform_ = root;
+	UpdateWorld();
+}
+
+void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<double> rotationEnd)
+{
 	if (!std::isfinite(seconds))
 	{
 		throw Error("Animation time must be finite");
@@ -272,7 +301,6 @@ void Pose::Evaluate(Index clip, double seconds, bool loop, std::optional<double>
 			}
 		}
 	}
-	UpdateWorld();
 }
 
 void Pose::UpdateWorld()
@@ -298,17 +326,7 @@ void Pose::UpdateWorld()
 
 void Pose::SetRootTransform(const Matrix &transform)
 {
-	for (const auto value : transform.values)
-	{
-		if (!std::isfinite(value))
-		{
-			throw Error("Root transform contains a non-finite value");
-		}
-	}
-	if (transform(3, 0) != 0 || transform(3, 1) != 0 || transform(3, 2) != 0 || transform(3, 3) != 1)
-	{
-		throw Error("Root transform must be affine");
-	}
+	ValidateRootTransform(transform);
 	rootTransform_ = transform;
 	UpdateWorld();
 }

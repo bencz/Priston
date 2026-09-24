@@ -16,6 +16,15 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME asset-rendering COMMAND PristonAssetRenderingTests)
 set_tests_properties(asset-rendering PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
+
+# Opt-in real-asset diagnostic: no automatic timing assertions or CI asset dependency.
+add_executable(PristonCrowdRenderingBenchmark EXCLUDE_FROM_ALL
+    "${PROJECT_SOURCE_DIR}/tests/CrowdRenderingBenchmark.cpp")
+target_link_libraries(PristonCrowdRenderingBenchmark PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonCrowdRenderingBenchmark PRIVATE PristonSdlHost)
+endif()
+
 if(EXISTS "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/glb/base_basic_pbr.glb" AND
    EXISTS "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
     add_test(NAME hq-texture-upload COMMAND PristonAssetTextureTests "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ")

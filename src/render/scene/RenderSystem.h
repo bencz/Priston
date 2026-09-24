@@ -223,6 +223,8 @@ namespace Render
 		FramePointLights pointShadowCandidates_{};
 		std::vector<std::uint64_t> pointShadowCasterScratch_;
 		unsigned pointShadowUpdates_ = 0;
+		std::uint64_t pointShadowDraws_ = 0;
+		double pointShadowCpuMs_ = 0;
 		PointShadowCache pointShadowCache_;
 		std::chrono::steady_clock::time_point pointShadowUpdateTime_{};
 		float pointShadowFocus_[3]{};

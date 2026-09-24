@@ -35,6 +35,25 @@ is packed/uploaded, and successive pending labels use distinct texture slots
 until the frame is presented. The crop buffer and texture slots retain capacity
 between frames. A text-measurement-only DC with no ink queues no quad.
 
+Transient screen acquisition clears RGBA by row and initializes whole BGRA
+pixels to `0xff000000`. Release converts independent 32-bit pixels using byte
+masks and sets alpha to 255 for every value different from that sentinel.
+Byte-buffer reads/writes use `memcpy`, without aliased integer pointers or an
+alignment requirement. Ink bounds are reduced from the first and last covered
+pixel of each row rather than updated for every glyph pixel. This path relies
+on the transparent initial canvas and clearing the previous acquisition's
+damage; persistent `UiImage` contexts retain their separate comparison against
+existing RGB and preserve untouched alpha. Font selection, GDI rasterization,
+codepage interpretation and draw order are unchanged by the conversion.
+
+The F9 overlay and its two actor-name columns share a single text acquisition
+in `presentation/ui/GameHud.cpp`. Their union can produce a large, sparse ink
+rectangle. The current Windows path still rasterizes and uploads that union on
+each draw; enabling the overlay therefore adds CPU text work and texture
+traffic as well as enabling frame diagnostics. Frame comparisons must use the
+same overlay state. `RenderDebugOverlay.cpp` formats the completed frame's
+metrics; displaying those values is not a zero-cost measurement channel.
+
 The portable path stores a native PortableDc and uses the font's 256-entry
 glyph table, indexed by unsigned source bytes. Screen TextOut queues atlas
 glyph quads; releasing that context does not upload the unused full-screen CPU

@@ -52,6 +52,7 @@ namespace
 	{
 		ModernRenderSystem renderer;
 		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "renderer initialization failed");
+		renderer.SetDiagnosticsEnabled(true);
 		const auto mesh = MakeScene();
 		ModernStageResources resource;
 		Require(renderer.UploadStageResources(resource, mesh), "receiver scene upload failed");
@@ -227,6 +228,10 @@ namespace
 		};
 		const auto noLocalShadows = pointFrame(false, -40);
 		const auto localShadows = pointFrame(true, -40);
+		Require(renderer.Diagnostics().pointShadowDraws > 0 &&
+			renderer.Diagnostics().pointShadowDraws == renderer.Diagnostics().shadowDraws &&
+			renderer.Diagnostics().pointShadowCpuMs > 0,
+			"night shadow counters did not capture the local-only pass");
 		unsigned int darker = 0;
 		unsigned int maximumRed = 0;
 		for(std::size_t i = 0; i < localShadows.size(); i += 4)
@@ -241,6 +246,8 @@ namespace
 			"still-visible lamp lost its shadow when the player moved away");
 		Require(localShadows != pointFrame(true, 40), "moving local light did not move its shadow");
 		Require(noLocalShadows == pointFrame(false, -40), "disabled local shadows retained stale maps");
+		Require(renderer.Diagnostics().pointShadowDraws == 0 && renderer.Diagnostics().pointShadowCpuMs == 0,
+			"disabled point pass retained the previous frame's work counters");
 		Require(noLocalShadows == pointFrame(true, -40, false, true), "post-world draw inherited local shadows");
 		// Untyped effects retain radial lighting; authored lamps also apply normal
 		// incidence indoors. Compare identical light types when testing atlas removal.

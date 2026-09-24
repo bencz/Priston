@@ -699,9 +699,10 @@ void HoEffectType_Magnetic_Sphere::Main(float elapsedTime)
 	
     if (m_Pose)
     {
-        m_Pose->SetRootTransform(smLib3d::Matrix{});
         if (!m_pMesh->model->Data().animations.empty())
-            m_Pose->Evaluate(0, static_cast<int>(m_fCurrentFrame) / 4800.0, false);
+            m_Pose->Evaluate(0, static_cast<int>(m_fCurrentFrame) / 4800.0, smLib3d::Matrix{}, false);
+        else
+            m_Pose->SetRootTransform(smLib3d::Matrix{});
     }
 
 	for(int index = 0; index < 3; index++)
@@ -820,9 +821,11 @@ void HoEffectType_MusPel::Main(float elapsedTime)
 		if(m_Pose && m_pObj != smLib3d::NoIndex)
 		{
 			const POINT3D angle{0, (-m_pAttachChar->Angle.y+ANGLE_180)&ANGCLIP, 0};
-            m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(POINT3D{}, angle));
+            const auto root = Priston::Render::BuildModelTransform(POINT3D{}, angle);
             if (!m_pMesh->model->Data().animations.empty())
-                m_Pose->Evaluate(0, static_cast<int>(m_fCurrentFrame) / 4800.0, false);
+                m_Pose->Evaluate(0, static_cast<int>(m_fCurrentFrame) / 4800.0, root, false);
+            else
+                m_Pose->SetRootTransform(root);
             const auto &world = m_Pose->World()[m_pObj];
 			Priston::Render::Float3 charPos;
 			charPos.x = (m_CurrentPos.x+float(static_cast<int>(world(0, 3) * fONE)) );

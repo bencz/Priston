@@ -79,10 +79,11 @@ const smLib3d::Pose &StageObject::Evaluate(double scale)
     root(0, 3) = (anchor_.x / double(fONE) - origin.x) * (1 - scale);
     root(1, 3) = (anchor_.y / double(fONE) - origin.y) * (1 - scale);
     root(2, 3) = (anchor_.z / double(fONE) - origin.z) * (1 - scale);
-    pose_.SetRootTransform(root);
     if (frameTicks >= 0)
         pose_.Evaluate(model_->Data().animations.empty() ? smLib3d::NoIndex : 0,
-            frameTicks / 4800.0, false);
+            frameTicks / 4800.0, root, false);
+    else
+        pose_.SetRootTransform(root);
     return pose_;
 }
 

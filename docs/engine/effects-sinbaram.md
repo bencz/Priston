@@ -235,11 +235,17 @@ zero-normal Priston vertex light `(208,208,208,255)`. It retains the global
 material's self-illumination and two-sided setup; the existing material decoder
 owns translation to render state.
 
-`sinDrawEffect` keeps the pool's historical indexing behavior: the unsorted
-`sinEffect[i]` selects mesh versus billboard and supplies the mesh, while the
-sorted depth entry supplies the mesh position and angle. The mesh yaw correction
-is `(-yaw + ANGLE_180) & ANGCLIP`. After `BuildModelTransform`, the native local
-Z column is multiplied by four, preserving the source model Y-axis stretch.
+`sinDrawEffect` appends alive slots directly to the populated depth-array prefix
+in pool order. Mesh depth comes from `ObjectPosi`; billboard depth comes from
+`sinFace`. After the shared stable descending-depth sort, each entry's one-based
+pool index selects the rendering kind, geometry, position and angle together.
+The sorted-array offset is not an effect identity. Consistent indexing is required
+for sparse pools and mixtures of meshes and billboards; neither a dead slot nor
+another effect may supply the selected entry's geometry or rendering kind.
+Camera setup remains per alive slot, and drawing clears the consumed depth entry.
+The mesh yaw correction is `(-yaw + ANGLE_180) & ANGCLIP`. After
+`BuildModelTransform`, the native local Z column is multiplied by four,
+preserving the source model Y-axis stretch.
 Geometry uses `RenderDevice::DrawMesh`; billboard rendering, sorting, movement,
 fade counters and lifetime dispatch retain their existing paths. Expiry and
 process cancellation assign an empty value to the slot so shared geometry is
@@ -276,9 +282,18 @@ on these effect objects.
 `sinDrawEffect2` excludes `BoneFlag` slots and `Time <= 0`, then uses the existing
 two sorted passes: zero `sinFace.MatNum` selects meshes; nonzero selects billboards.
 `Flag` is the active-slot discriminator, not the mesh/billboard discriminator.
+Each pass appends matching entries directly to the populated prefix of
+`sinEffect_Zdepth2`, without searching for an empty record. The full array is
+cleared between passes and after drawing. Mesh depth comes from `Posi`; billboard
+depth comes from `sinFace`. Camera setup still occurs for each active, positive-time,
+non-bone slot before that pass's material discriminator is applied. In particular,
+an eligible billboard still establishes the camera during an empty mesh pass.
 The mesh root uses `Posi` and `RanderAngle`. Native animation evaluates clip zero
 at `(AniCount * 160) / 4800.0` seconds without looping inside Pose; the existing
 effect tick owns `AniTime`, `AniMax`, reverse direction and frame wrapping.
+The rooted `Pose::Evaluate` overload applies placement and animation in one
+hierarchy update. Models without animation only update the root and retain their
+local pose; drawing does not advance the effect's animation counters.
 Signed color offsets, conditional tint restoration and Begin/EndScene ordering
 remain in the effect draw function. Missing geometry skips that draw and does
 not cancel the effect's timers, movement or subsequent particle dispatch.
@@ -524,18 +539,56 @@ cSIN3D::Main()            src/client/sinbaram/sin3D.cpp:114
 cSIN3D::Draw(x,y,z,ax,ay,az)   src/client/sinbaram/sin3D.cpp:86
   ├─ SetRenderState ZWRITEENABLE FALSE
   ├─ DrawAssaEffect(&Posi, &Angle)    AssaEffect.cpp:66
-  │    ├─ Z-sort (bubble sort sinEffect_Zdepth3[])
+  │    ├─ Z-sort (stable depth sort sinEffect_Zdepth3[])
   │    └─ Draw() on each slot in depth order (back-to-front)
   ├─ sinDrawEffect(...)
   ├─ sinDrawEffect2(...)
   ├─ DrawYameEffect(&Posi, &Angle)    YameEffect.cpp:55
-  │    ├─ Z-sort (bubble sort sinEffect_Zdepth4[])
+  │    ├─ Z-sort (stable depth sort sinEffect_Zdepth4[])
   │    └─ Draw() on each YameEffect slot (cYAMEFACE only; Bone!=0 excluded)
   ├─ cHelpPet.Draw(&Posi, &Angle)
   └─ SetRenderState ZWRITEENABLE TRUE
 ```
 
-The bubble-sort at `DrawAssaEffect` (`src/client/sinbaram/AssaEffect.cpp:88`) uses `sinBubbleSort(sinEffect_Zdepth3, IndexCount-1)` — `sinBubbleSort` is defined in `sinEffect.cpp`. The array is reset to zero after every draw pass. Effects with `Bone != 0` are excluded from the Z-sort and not drawn by `DrawAssaEffect` — they have no active render path.
+`sinSortEffectDepth` in `src/presentation/effects/sinEffect.cpp` is the shared
+stable depth-ordering entry point for SinEffect, SinEffect2, Assa, Yame and
+HoEffectMgr. The record's Index is opaque to sorting: SinBaRam callers store
+one-based pool indices; HoEffectMgr stores zero-based slots.
+Its historical signature accepts the **last occupied index**, so callers pass
+`count - 1`; values at or below zero return without accessing the pointer.
+The function retains descending signed `ZDepth` order and input order for equal
+depths, independently of the stored `Index` values.
+
+Queues of up to 64 entries use stable insertion sorting without scratch storage.
+Larger queues use four stable 8-bit radix passes over the 32-bit key
+`uint32_t(ZDepth) ^ 0x7fffffff`, mapping signed descending depths to unsigned
+ascending keys. A byte with one occupied bucket requires no scatter; forward
+scatter and alternating source/destination arrays preserve ties. A final copy
+occurs only when the result remains in scratch after skipped passes. The
+thread-local scratch vector grows to accommodate the largest queue seen on that
+thread and retains its storage across families and frames. Subsequent calls
+within that size allocate no memory; the scratch is released on thread exit.
+Sorting touches only the occupied range and invokes no draw/update callbacks.
+
+`DrawAssaEffect` resets its complete depth array after every pass. Effects with
+`Bone != 0` are excluded from this queue and are not drawn by this entry point.
+`DrawYameEffect` also appends eligible slots densely in pool order and clears
+its complete array afterward; its per-eligible-slot camera setup and draw-time
+owner visibility checks remain independent of Assa's camera preparation.
+
+`src/presentation/effects/AssaEffect.cpp::DrawAssaEffect` builds its depth queue
+sequentially in the existing `sinEffect_Zdepth3` storage. Eligible entries are
+visited in pool-index order (`effect != nullptr`, `Bone == 0`, `Time > 0`). The
+first eligible entry establishes the camera; later entries reuse that matrix.
+An empty queue leaves the camera unchanged, including its explicit matrix-mask
+behavior. Preparation does not call effect updates or spawn helpers.
+
+The stable descending-depth sort retains pool order for equal depths. Character
+`FlagShow` is checked at the original draw boundary, after sorting; it does not
+change queue membership. Begin/EndScene and virtual Draw calls remain ordered,
+and the complete scratch array is cleared at the end of the pass. This storage
+is presentation-thread scratch, not an active simulation list: using it to drive
+`MainAssaEffect` would change delayed effects and same-tick effect spawning.
 
 ### Effect Spawning
 

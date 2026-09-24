@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 
 namespace
@@ -355,6 +356,90 @@ void NodeConstraints()
     pose.Evaluate(smLib3d::NoIndex, 0, false);
     Require(pose.World()[1](0, 3) == 10 && pose.World()[2](2, 3) == 3,
         "Animation evaluation did not restore the authored local hierarchy");
+}
+
+void RootedAnimationEvaluation()
+{
+    smLib3d::Asset asset;
+    asset.nodes.resize(4);
+    asset.nodes[1].parent = 3; // Evaluation order is not storage order.
+    asset.nodes[2].parent = 1;
+    for (std::size_t i = 0; i < asset.nodes.size(); ++i)
+    {
+        asset.nodes[i].local(1, 3) = double(i);
+        asset.nodes[i].inverseBind(0, 3) = -double(i);
+    }
+    smLib3d::AnimationClip clip;
+    clip.duration = 2;
+    smLib3d::NodeTrack track;
+    track.node = 1;
+    track.end = 2;
+    track.affineRotation = true;
+    track.quantizedScale = true;
+    track.scaleBeforeRotation = true;
+    smLib3d::Matrix shear;
+    shear(0, 1) = .75;
+    track.matrixRotations.emplace_back(0, 2, smLib3d::Matrix{}, shear, smLib3d::Interpolation::SineSquared);
+    track.translations = {{0, {}, {}, {}}, {2, {20, -3, 5}, {}, {}}};
+    track.scales = {{0, {1, 1, 1}, {}, {}}, {2, {2, .5, 3}, {}, {}}};
+    clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
+    track.node = 2;
+    track.affineRotation = false;
+    track.matrixRotations.clear();
+    track.rotations = {{0, {}, {}, {}}, {2, {0, 0, 1, 0}, {}, {}}};
+    clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
+    asset.animations.push_back(clip);
+    const auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
+    smLib3d::Pose separate(model), combined(model), overlay(model);
+    overlay.Evaluate(0, .75, false);
+    const auto compare = [&] {
+        const auto matricesEqual = [](const auto &left, const auto &right) {
+            if (left.size() != right.size()) return false;
+            for (std::size_t i = 0; i < left.size(); ++i)
+                if (std::memcmp(left[i].values.data(), right[i].values.data(), sizeof(left[i].values)) != 0) return false;
+            return true;
+        };
+        Require(std::memcmp(separate.RootTransform().values.data(), combined.RootTransform().values.data(),
+            sizeof(smLib3d::Matrix::values)) == 0 && matricesEqual(separate.World(), combined.World()) &&
+            matricesEqual(separate.SkinMatrices(), combined.SkinMatrices()) &&
+            matricesEqual(separate.InverseSkinMatrices(), combined.InverseSkinMatrices()),
+            "Combined root/animation evaluation changed matrix bits");
+    };
+    for (double scale : {1., -2., 0.})
+        for (const auto selectedClip : {smLib3d::NoIndex, smLib3d::Index{0}})
+            for (bool loop : {false, true})
+                for (double time : {-1., 0., .5, 1., 2., 5.})
+                    for (const auto end : {std::optional<double>{}, std::optional<double>{1.5}, std::optional<double>{2.}})
+                    {
+                        smLib3d::Matrix root;
+                        root(0, 0) = scale; root(1, 1) = 3; root(2, 2) = .5;
+                        root(0, 3) = -17504.25; root(1, 3) = 205; root(2, 3) = -0.;
+                        separate.SetRootTransform(root);
+                        separate.Evaluate(selectedClip, time, loop, end);
+                        combined.Evaluate(selectedClip, time, root, loop, end);
+                        compare();
+                        separate.ApplyOverlay(overlay, {smLib3d::NoIndex, 1, 2, smLib3d::NoIndex}, .5);
+                        combined.ApplyOverlay(overlay, {smLib3d::NoIndex, 1, 2, smLib3d::NoIndex}, .5);
+                        compare();
+                    }
+    const auto root = separate.World()[1];
+    separate.SetRootTransform(root);
+    separate.Evaluate(0, .5, false);
+    combined.Evaluate(0, .5, combined.World()[1], false);
+    compare();
+    smLib3d::Matrix invalid;
+    invalid(3, 0) = 1;
+    Reject([&] { combined.Evaluate(0, .5, invalid, false); }, "Projective evaluation root accepted");
+    invalid(3, 0) = 0;
+    invalid(0, 0) = std::numeric_limits<double>::infinity();
+    Reject([&] { combined.Evaluate(0, .5, invalid, false); }, "Non-finite evaluation root accepted");
+    Reject([&] { combined.Evaluate(0, std::numeric_limits<double>::infinity(), root); }, "Non-finite sample time accepted");
+    Reject([&] { combined.Evaluate(0, .5, root, false, -1); }, "Invalid rooted rotation boundary accepted");
+    compare();
+    // Recompute from local state too: rejected root/time arguments cannot change it.
+    separate.SetRootTransform({});
+    combined.SetRootTransform({});
+    compare();
 }
 
 void Screenshots(const std::filesystem::path &directory)
@@ -1099,6 +1184,7 @@ int main()
         StageSourceBaking(directory.path);
         TangentDeformation();
         NodeConstraints();
+        RootedAnimationEvaluation();
         return 0;
     }
     catch (const std::exception &error)

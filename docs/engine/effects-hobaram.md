@@ -77,6 +77,17 @@ game's 4096-unit turn convention. The unused scale field does not introduce
 a new scaling rule. Existing frame advancement, wrap thresholds, timers,
 particle IDs and combat requests remain with their original controllers.
 
+Animated mesh preparation uses the rooted `Pose::Evaluate` overload so sampling
+and placement produce one hierarchy/palette update. This applies to
+`cASSAEFFECT::UpdateMeshPose`, HoEffect node sampling and mesh draws,
+`HoEffectView::UpdateMesh`, and the Magnetic Sphere/Muspell attachment queries.
+Each caller retains its own frame conversion and local versus world root;
+simulation queries remain in `Main` and do not depend on rendering visibility.
+Models without animation use `SetRootTransform` alone, retaining any existing
+instance-local constraints instead of resetting the pose to bind transforms.
+Draw-success-dependent publication, such as `HoEffectPatGetPos::NodePosition`,
+still occurs at its existing submission boundary.
+
 Muspell, Regeneration Field and Phoenix Shot resolve their symbolic names using
 `AssaUtil.cpp::AssaSearchModel`, which uses `AssaModelFiles` to read the existing
 discovery registry and delegates loading to the same resource cache.
@@ -224,7 +235,7 @@ local translation. Draw and Main no longer mutate another companion's pose.
 A layer-1 object (inherits `HoEffectObject`) that follows a character and manages a new-particle emitter. Fields: `Character` (`smCHAR*`), `PartEmitterID` (slot in `g_NewParticleMgr`), `LiveCount`, `MyCharacterFlag`, `FlagShow`. `Start(smCHAR* chr, int skillCode, int liveCount)`.
 
 ### `HoEffectMgr`
-**File:** `src/client/HoBaram/HoEffect.h:761`, singleton defined at `src/client/HoBaram/HoEffect.cpp:12879`
+**Files:** `src/presentation/effects/HoEffect.h` and `HoEffect.cpp`.
 
 The central manager for legacy billboard effects. Holds:
 
@@ -236,6 +247,22 @@ The central manager for legacy billboard effects. Holds:
 | `MaterialNum[]` | 100 (`MAX_MATERIAL_NUM`) | Loaded material handles |
 | `PatObj[]` | 100 (`MAX_OBJECT_NUM`) | Shared immutable native effect model resources |
 
+`Draw` compacts active entries from `EffectZSortBuffer` into a stack-local
+`sinEFFECT_ZDEPTH[500]`. Each record stores the original zero-based slot and
+the signed depth from the existing `projectedGeometry.GetDepthZ` camera state.
+Only the populated prefix is sorted, using the common `sinSortEffectDepth`
+routine in `sinEffect.cpp`; its second argument is the last occupied index,
+`count - 1`. Equal depths retain ascending source-slot order. Inactive or empty
+slots never enter the queue, including after `Main` expires an earlier slot.
+No record beyond that prefix is read, even when all 500 slots are active.
+
+Sorted effects draw first, followed by `EffectObjectBuffer` in slot order and
+then the delayed containers. Existing activity checks and render-state changes
+remain at their respective draw boundaries. Building or sorting this local
+queue does not advance animation, expire effects or relocate the owning slots.
+The common sort's algorithm and reusable scratch lifetime are documented in
+[the SinBaRam depth queue reference](effects-sinbaram.md).
+
 `Init` keeps the dispatch table indices and INI animation endpoints. Mesh slots
 5, 15 and 26 load Scout Hawk, Falcon and Golden Falcon with their explicit
 skeleton source; the old skeleton-only slots 4, 14 and 25 are empty. Disabled
@@ -245,7 +272,7 @@ Slots 0/2 use FirstLamp; 1/5/22/23/26 and the separate missile use Authored;
 effects before releasing these table references. A subsequent Init reuses the
 existing shared cache and cannot invalidate a retained model.
 
-Global singleton: `extern HoEffectMgr EffectMgr;` declared at `src/client/HoBaram/HoEffect.h:907`, defined at `src/client/HoBaram/HoEffect.cpp:12879`.
+Global singleton: `extern HoEffectMgr EffectMgr;` declared in `HoEffect.h` and defined in `HoEffect.cpp`.
 
 Public `Start()` overloads dispatch by effect-code integer to instantiate the correct `HoEffectObject` subclass into a free buffer slot:
 
@@ -543,9 +570,29 @@ Persistent character-body effect (enchant glow, class-up particle, etc.). Stores
 Traces a mesh that follows a character. `AttachFlag` controls whether position is locked to the character each frame. `LiveTime=-1` means perpetual. Used for persistent weapon or body trails.
 
 ### `cAssaMotionBlur`
-**File:** `src/client/HoBaram/AssaParticle.h:260`
+**Files:** `src/presentation/effects/AssaParticle.h/.cpp`
 
-Records two mesh bone positions (`SearchObj1`, `SearchObj2`) and renders a stretched quad between them for a sword-blur effect. `Alpha`, `StartDelay`, and `Scale` control appearance. Default `liveTime`=140 ticks.
+`Start` retains a native character Pose and resolves two node indices
+(`SearchObj1`, `SearchObj2`) against that model. A subsequent character model
+replacement does not rebind these endpoints. `Draw` samples 32 historical poses
+at 30 animation-tick intervals, producing two vertices per sample and up to 62
+triangles. It evaluates the retained pose once per sample through the explicit
+Pose overload of `smCHAR::GetNodeTransform`; the second endpoint reads that same
+pose's `World` matrices after checking its node index. No second evaluation or
+actor-owned socket cache is needed. Invalid endpoints stop submission.
+
+The sample expression is the existing unsigned `character.frame - sample * 30`,
+compared with `MotionInfo->StartFrame` before passing through the signed frame
+API. This differs from clamping a signed subtraction or converting the motion
+start into animation ticks; neither conversion is implicit here. Attachment
+evaluation uses the current actor position and effect-facing rotation, without
+the displayed body pose's talk overlay or vertex scale. Endpoint translations
+are truncated into fixed-point game units and then scaled relative to the actor.
+
+`Alpha`, `StartDelay`, and `Scale` control appearance. Default `liveTime` is 140
+effect ticks; `Main` owns delay/lifetime advancement. Drawing does not advance
+those clocks. Vertex/face/UV scratch is shared by this effect family and its
+submission remains serialized.
 
 ### Third-tier skill effect classes
 
@@ -1293,6 +1340,12 @@ the pet origin. Normal facing uses `(ANGLE_180-ownerYaw)&ANGCLIP`. PC-bang attac
 facing retains `GetRadian3D(cameraPosition, attackPosition)` as its source of
 angles; substituting the pet origin would change existing behavior. Local pet
 UI projection still uses height 3000 fixed units and width `44*fONE`.
+
+Animated draw and particle-node queries use the rooted `Pose::Evaluate` overload,
+combining placement and animation into one hierarchy update per query. A model
+without animation only changes its root, preserving its current local pose.
+Draw and skill queries remain separate evaluations: their roots, scales and
+sampling points differ, so the last displayed pose cannot replace a skill query.
 
 The PC-bang BurstD particle binds `Bip01` on exit from `SkillPre`. During `Skill`,
 its position uses the current frame **before** incrementing it, the owner's yaw

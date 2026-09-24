@@ -619,6 +619,15 @@ directional passes reuse `DrawShadowCasters`, immutable ShadowFrameResources,
 captured skinning palettes, per-face ClipVolume culling and alpha-cutout material
 policy. No extra simulation/animation update occurs for each cube face.
 
+In D3D11, static and skinned depth submissions bind `PSShadow` only for ranges
+whose resolved `alphaRef` is positive. Opaque ranges bind no pixel shader:
+`PSShadow` has no color/depth output or side effects outside its alpha-discard
+branch. Transitions within a submission select the appropriate binding; masked
+materials keep their base/opacity sampling, channels, UV offsets and samplers.
+Depth testing/writing, rasterizer state, geometry and range order are unchanged.
+This applies to directional and local maps. OpenGL retains its fragment program
+and the same shared shadow-material and range-selection policy.
+
 `ShadowBatchTraversal` merges adjacent index ranges after eligibility and
 per-view culling. Opaque ranges do not require a common color material. Cutout
 ranges additionally require the same resolved opacity image, alpha reference
@@ -708,6 +717,16 @@ the pose-correctness exception is active. A disabled collection has zero
 candidates; retained cache maps may still exist after leaving the world. This
 row and the independent local GPU span help distinguish budget pressure from
 caster/receiver errors without synchronous GPU readback.
+
+The same emitter counts are recorded per source frame in the optional metrics
+CSV. `pointShadowDraws` separates local caster draws from the combined shadow
+draw count; `pointShadowCpuMs` measures inclusive CPU selection, pose invalidation
+and submission, independently of the asynchronous GPU `pointShadows` span.
+Candidate collection and first atlas allocation precede that CPU scope.
+`pointLightsTested` and `pointLightsSelected` count batch selections rather than
+unique emitters or fragment lighting operations. See the
+[frame trace contract](../architecture/render-pipeline.md#frame-counter-and-trace-contract)
+for column positions, unavailable samples and counter reset semantics.
 
 A depth texture array contains sixteen 1536x1024 layers, each with six 512x512
 faces. It contains 25,165,824 depth texels (96 MiB at 32 bits/texel, excluding

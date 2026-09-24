@@ -229,6 +229,26 @@ void AuthoredPropPlacement()
     explicitPivot.Evaluate(2).Skin(1, positions);
     Require(positions[0].x == 9870 && explicitPivot.Anchor().x == 9990 * fONE,
         "serialized prop reference point was replaced by the first drawable node");
+
+    smLib3d::NodeTrack track;
+    track.node = 1;
+    track.end = 1;
+    track.translations = {{0, {-70, 0, 0}, {}, {}}, {1, {-50, 0, 0}, {}, {}}};
+    authored.animations.push_back({"prop", 1,
+        {std::make_shared<const smLib3d::NodeTrack>(std::move(track))}, {}});
+    Priston::World::StageObject animated(std::make_shared<const smLib3d::Model>(authored), {}, 0);
+    animated.frameTicks = 2400;
+    animated.Evaluate(2).Skin(1, positions);
+    Require(positions[0].x == 9890 && animated.frameTicks == 2400,
+        "prop evaluation changed the game frame or its scaled animation placement");
+    animated.frameTicks = -1;
+    animated.Evaluate(1).Skin(1, positions);
+    Require(positions[0].x == 9940 && animated.frameTicks == -1,
+        "negative prop frame resampled animation instead of retaining the current pose");
+    animated.frameTicks = 4800;
+    animated.Evaluate(2).Skin(1, positions);
+    Require(positions[0].x == 9910,
+        "explicit prop endpoint looped instead of sampling the final animation pose");
 }
 
 void Assets(const std::filesystem::path& root)

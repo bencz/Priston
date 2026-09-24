@@ -37,7 +37,8 @@ namespace Priston::Render
 					*snapshot.skinnedGeometry,
 					snapshot.batches, snapshot.palette.data(), snapshot.normalMatrices.data(),
 					static_cast<int>(snapshot.normalMatrices.size()), constants,
-					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures);
+					snapshot.lights, snapshot.worldAnchor, snapshot.depthWrite, &snapshot.textures,
+					snapshot.poseRevision);
 			else
 				stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants,
 					snapshot.lights, snapshot.batches, snapshot.depthWrite, &snapshot.textures);

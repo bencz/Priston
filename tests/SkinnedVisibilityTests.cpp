@@ -111,9 +111,10 @@ struct Fixture
         else batches[0].hasBounds = false;
         world[0].geometry = caster[0].geometry = batches[0];
     }
-    std::array<std::uint64_t, 4> Frame(bool cull, unsigned frame, bool readback)
+    std::array<std::uint64_t, 4> Frame(bool cull, unsigned frame, bool readback, bool reusePalettes = false)
     {
         renderer.ResetStatistics();
+        renderer.BeginFrame();
         backend.Clear(0,0,0,1);
         constants.worldViewProjection[0] = 1;
         const float anchor[3] = {};
@@ -129,7 +130,7 @@ struct Fixture
         {
             world[0].geometry = frameGeometry[actor];
             renderer.DrawSkinned(&backend, vao, world, framePalettes[actor].data(), lighting.data(), boneCount,
-                constants, {}, anchor, true, &textures);
+                constants, {}, anchor, true, &textures, reusePalettes ? actor + 1 : 0);
         }
         std::array<std::uint64_t, 4> hashes{};
         if(readback)
@@ -149,7 +150,8 @@ struct Fixture
             for(unsigned actor = 0; actor < actorCount; ++actor)
             {
                 caster[0].geometry = frameGeometry[actor];
-                renderer.DrawSkinnedShadow(vao, caster, framePalettes[actor].data(), boneCount, constants, &textures);
+                renderer.DrawSkinnedShadow(vao, caster, framePalettes[actor].data(), boneCount, constants, &textures,
+                    reusePalettes ? actor + 1 : 0);
             }
             if(readback)
             {
@@ -194,6 +196,9 @@ int main(int argc, char** argv)
             "bounds failed to eliminate clipped draws");
         Require(after.actorPaletteBytes < before.actorPaletteBytes, "rejected actors still uploaded palettes");
         Require(after.shadowDraws > after.submittedDraws * 3, "off-camera shadow casters disappeared");
+        Require(fixture.Frame(true, 0, true, true) == optimized, "Palette reuse changed camera/cascade pixels");
+        Require(fixture.renderer.Statistics().actorPaletteBytes < after.actorPaletteBytes,
+            "Cascades did not reuse captured position palettes");
         std::printf("worldHash=%llu shadowHashes=%llu/%llu/%llu\n", (unsigned long long)reference[0],
             (unsigned long long)reference[1], (unsigned long long)reference[2], (unsigned long long)reference[3]);
         std::printf("reference/culled world=%llu/%llu shadows=%llu/%llu paletteBytes=%llu/%llu\n",
@@ -204,7 +209,7 @@ int main(int argc, char** argv)
         {
             fixture.allVisible = allVisible;
             for(unsigned frame : {1u, 37u, 140u})
-                Require(fixture.Frame(false, frame, true) == fixture.Frame(true, frame, true),
+                Require(fixture.Frame(false, frame, true) == fixture.Frame(true, frame, true, true),
                     "animation or visibility population changed camera/cascade pixels");
         }
         fixture.allVisible = false;
@@ -212,12 +217,13 @@ int main(int argc, char** argv)
         fixture.constants.worldViewProjection[0] = 1;
         fixture.Pose(99, 0, true);
         fixture.renderer.ResetStatistics();
+        fixture.renderer.BeginFrame();
         const float anchor[3] = {};
         fixture.renderer.DrawSkinned(&fixture.backend, fixture.vao, fixture.world, fixture.palette.data(),
-            fixture.lighting.data(), boneCount, fixture.constants, {}, anchor, true, &fixture.textures);
+            fixture.lighting.data(), boneCount, fixture.constants, {}, anchor, true, &fixture.textures, 1);
         fixture.shadow.BeginCascade(0);
         fixture.renderer.DrawSkinnedShadow(fixture.vao, fixture.caster, fixture.palette.data(), boneCount,
-            fixture.constants, &fixture.textures);
+            fixture.constants, &fixture.textures, 1);
         fixture.shadow.EndCascades();
         Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "empty actor draw uploaded palette");
         if(argc == 2 && std::string(argv[1]) == "--benchmark")
@@ -229,16 +235,21 @@ int main(int argc, char** argv)
                 fixture.allVisible = allVisible;
                 for(bool cull : {false, true})
                 {
-                    for(unsigned frame = 0; frame < 15; ++frame) fixture.Frame(cull, frame, false);
+                    for(bool reuse : {false, true})
+                        for(unsigned frame = 0; frame < 15; ++frame) fixture.Frame(cull, frame, false, reuse);
                     finish();
-                    for(unsigned sample = 0; sample < 5; ++sample)
+                    // Alternate the paired measurements to avoid assigning
+                    // driver warmup/clock drift to one palette policy.
+                    for(unsigned sample = 0; sample < 10; ++sample)
+                    for(unsigned order = 0; order < 2; ++order)
                     {
+                        const bool reuse = ((sample + order) & 1u) != 0;
                         const auto start = std::chrono::steady_clock::now();
-                        for(unsigned frame = 0; frame < 30; ++frame) fixture.Frame(cull, frame, false);
+                        for(unsigned frame = 0; frame < 30; ++frame) fixture.Frame(cull, frame, false, reuse);
                         finish();
                         const auto ms = std::chrono::duration<double, std::milli>(
                             std::chrono::steady_clock::now() - start).count() / 30;
-                        std::printf("allVisible=%d cull=%d sample=%u ms=%.6f\n", allVisible, cull, sample, ms);
+                        std::printf("allVisible=%d cull=%d reuse=%d sample=%u ms=%.6f\n", allVisible, cull, reuse, sample, ms);
                     }
                 }
             }

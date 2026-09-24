@@ -206,6 +206,58 @@ void CheckScreenDamage()
     }
 }
 
+void CheckSparseOverlay()
+{
+    // F9 writes widely separated columns into one DC. Compare every byte with
+    // ordinary image rasterization, then shrink and clear the transient damage.
+    constexpr int overlayWidth = 1919, overlayHeight = 1009;
+    UiTextCanvas screen(overlayWidth, overlayHeight);
+    for(int layout = 0; layout < 3; ++layout)
+    {
+        UiImage reference(overlayWidth, overlayHeight);
+        HDC actualDc = nullptr, referenceDc = nullptr;
+        Require(screen.GetDC(&actualDc) == S_OK && reference.GetDC(&referenceDc) == S_OK,
+            "sparse overlay acquisition failed");
+        for(HDC dc : {actualDc, referenceDc})
+        {
+            SetBkMode(dc, TRANSPARENT);
+            const char text[] = "FPS 87.3 | Ricarten | NPC \xe7\xe3\xe9";
+            if(layout == 0)
+            {
+                for(int row = 0; row < 32; ++row)
+                {
+                    const int y = row * 23 - 3;
+                    SetTextColor(dc, RGB(0, 0, 0));
+                    Require(TextOutA(dc, 5, y + 1, text, sizeof(text) - 1) != FALSE,
+                        "overlay shadow failed");
+                    SetTextColor(dc, RGB(247, 191, 73));
+                    Require(TextOutA(dc, 4, y, text, sizeof(text) - 1) != FALSE,
+                        "overlay foreground failed");
+                    SetBkMode(dc, row == 16 ? OPAQUE : TRANSPARENT);
+                    SetBkColor(dc, RGB(23, 47, 89));
+                    SetTextColor(dc, RGB(0, 0, 0));
+                    Require(TextOutA(dc, overlayWidth - 185, y, text, sizeof(text) - 1) != FALSE,
+                        "clipped overlay column failed");
+                    SetBkMode(dc, TRANSPARENT);
+                }
+            }
+            else if(layout == 1)
+            {
+                SetTextColor(dc, RGB(20, 90, 230));
+                Require(TextOutA(dc, 800, overlayHeight - 8, text, sizeof(text) - 1) != FALSE,
+                    "small overlay failed");
+            }
+        }
+        Require(screen.ReleaseDC(actualDc) == S_OK && reference.ReleaseDC(referenceDc) == S_OK,
+            "sparse overlay release failed");
+        UiImagePixels actual{}, expected{};
+        Require(screen.ReadPixels(&actual) == S_OK && reference.ReadPixels(&expected) == S_OK,
+            "sparse overlay read failed");
+        Require(std::memcmp(actual.pixels, expected.pixels, overlayWidth * overlayHeight * 4) == 0,
+            "sparse overlay changed pixels or left old text after shrinking");
+    }
+}
+
 void CheckUploadPath(bool benchmark)
 {
     struct NativeWindow
@@ -301,6 +353,7 @@ int main(int argc, char** argv)
         }
         CheckSurfaceLifetime();
         CheckScreenDamage();
+        CheckSparseOverlay();
         CheckUploadPath(false);
     }
     catch(const std::exception& error)

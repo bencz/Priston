@@ -16,6 +16,7 @@ void WorldFrameResources::Snapshot::Clear()
     texturePins.clear();
     palette.clear();
     normalMatrices.clear();
+    poseRevision = 0;
 }
 
 void WorldFrameResources::Clear()
@@ -115,6 +116,7 @@ void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTe
     std::copy(worldAnchor, worldAnchor + 3, snapshot.worldAnchor);
     if(resource.IsSkinned())
     {
+        snapshot.poseRevision = resource.PoseRevision();
         const auto& skin = resource.SkinningParameters();
         std::copy(std::begin(skin.origin), std::end(skin.origin), snapshot.constants.actorOrigin);
         std::copy(std::begin(skin.light), std::end(skin.light), snapshot.constants.actorSkinLight);

@@ -56,6 +56,24 @@ class AnalyzeFrameMetricsTests(unittest.TestCase):
         self.assertIn("cpu.submitMs samples=100 mean=1.0000", result.stdout)
         self.assertIn("gpu.world samples=100 p50_ms=2.0000", result.stdout)
         self.assertNotIn("cpu.uiDraws", result.stdout)  # Old captures have no such measurement.
+        self.assertNotIn("cpu.pointShadowCpuMs", result.stdout)
+
+    def test_local_light_counters_preserve_missing_and_zero(self):
+        fields = ["pointLightsTested", "pointLightsSelected", "pointShadowCandidates",
+                  "pointShadowResidents", "pointShadowUpdates", "pointShadowDraws", "pointShadowCpuMs"]
+        header = HEADER + [f"reserved{i}" for i in range(18)] + fields
+        rows = self.base_rows()
+        # Only these two frames measured lighting. An actual zero is a sample;
+        # absent measurements in the other rows must not become zeros.
+        for row in rows:
+            if row[0] == "cpu" and row[1] in (98, 99):
+                row.extend([""] * 18)
+                row.extend([170, 28, 12, 10, 5, 93, 0.375] if row[1] == 99 else [0] * 7)
+        result = self.invoke_analyzer(self.capture(rows, header))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("cpu.pointLightsTested samples=2 mean=85.0000", result.stdout)
+        self.assertIn("cpu.pointShadowDraws samples=2 mean=46.5000", result.stdout)
+        self.assertIn("cpu.pointShadowCpuMs samples=2 mean=0.1875", result.stdout)
 
     def test_rejects_incomplete_gpu_coverage(self):
         rows = self.base_rows()

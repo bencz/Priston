@@ -59,10 +59,12 @@ bool HoLowLevelPet::Draw(int x, int y, int z, int angleX, int angleY, int angleZ
 		
 		if (m_PetMeshRes && m_Pose)
 		{
-			m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(
-				m_CurrentPos, petAngle, (256.0f + 80.0f) / 256.0f));
+			const auto root = Priston::Render::BuildModelTransform(
+				m_CurrentPos, petAngle, (256.0f + 80.0f) / 256.0f);
 			if (!m_PetMeshRes->model->Data().animations.empty())
-				m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, false);
+				m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, root, false);
+			else
+				m_Pose->SetRootTransform(root);
 			renderDevice.DrawModel(m_PetMeshRes->model, *m_Pose, m_PetMeshRes->directory,
 				m_CurrentPos, cameraPos, cameraAngle, false, nullptr, {}, (256.0 + 80.0) / 256.0);
 		}
@@ -468,10 +470,12 @@ void HoLowLevelPet::OnEvent(FsmStateEvent eEvent, FsmState eFsmState)
 
 				if(m_iParticleID != -1 && NodeBip != smLib3d::NoIndex && m_Pose)
 				{
-					m_Pose->SetRootTransform(Priston::Render::BuildModelTransform(
-						POINT3D{}, POINT3D{0, m_TargetChar->Angle.y, 0}));
+					const auto root = Priston::Render::BuildModelTransform(
+						POINT3D{}, POINT3D{0, m_TargetChar->Angle.y, 0});
 					if (!m_PetMeshRes->model->Data().animations.empty())
-						m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, false);
+						m_Pose->Evaluate(0, m_iCurrentFrame / 4800.0, root, false);
+					else
+						m_Pose->SetRootTransform(root);
 					const auto &world = m_Pose->World()[NodeBip];
 
 					Priston::Render::Float3 partPos;

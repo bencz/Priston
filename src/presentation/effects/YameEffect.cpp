@@ -62,18 +62,13 @@ void DrawYameEffect(POINT3D *pPosi , POINT3D *pAngle)
 	for(i = 0 ; i < YAMEEFFECT_MAX ; i++){          
 		if(cYameEffect[i] && !cYameEffect[i]->Bone && cYameEffect[i]->Time >0){
 			Priston::Render::projectedGeometry.SetCameraPosi(pPosi->x,pPosi->y,pPosi->z,pAngle->x,pAngle->y,pAngle->z);
-			for(int j = 0 ; j < YAMEEFFECT_MAX ;j++){   
-				if(!sinEffect_Zdepth4[j].Index){
-					sinEffect_Zdepth4[j].ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cYameEffect[i]->Posi.x   , cYameEffect[i]->Posi.y , cYameEffect[i]->Posi.z);
-					sinEffect_Zdepth4[j].Index = i+1;
-					IndexCount++;
-					break;
-				}
-			}
+			auto &entry = sinEffect_Zdepth4[IndexCount++];
+			entry.ZDepth = Priston::Render::projectedGeometry.GetDepthZ(cYameEffect[i]->Posi.x, cYameEffect[i]->Posi.y, cYameEffect[i]->Posi.z);
+			entry.Index = i+1;
 		}
 	}
 	//////////////////// ¼ÒÆÃ   
-	sinBubbleSort(sinEffect_Zdepth4,IndexCount-1);
+	sinSortEffectDepth(sinEffect_Zdepth4,IndexCount-1);
 	for(i = 0 ; i < IndexCount ; i++)
 	{   
 		if(sinEffect_Zdepth4[i].Index)
