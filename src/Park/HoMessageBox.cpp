@@ -6,6 +6,17 @@
 #include <vector>
 #include "presentation/ui/text/ChatTextLayout.h"
 
+namespace
+{
+template<std::size_t N>
+void CopyMessageText(char (&buffer)[N], std::size_t offset, const char *text)
+{
+	const std::size_t length = strnlen(text, N - offset - 1);
+	memcpy(buffer + offset, text, length);
+	buffer[offset + length] = '\0';
+}
+}
+
 HoMessage	ChatMessage;
 BOOL    HoMessage::MessageFrameSelectFlag = TRUE;
 
@@ -864,14 +875,14 @@ void HoMessage::DrawClanMark( UiImageHandle clanMark, char *clanName, int x, int
 void HoMessage::DrawTwoLineMessage( int x, int y, char *message1, char *message2, DWORD color1, DWORD color2, UiImageHandle clanMark, BOOL selected, int bellaMarkIndex )
 {
 
-	char MessageOne[ 64 ];
-	char MessageTwo[ 64 ];
+	char MessageOne[ 64 ] = {};
+	char MessageTwo[ 64 ] = {};
 
 	if ( message1 != NULL )
-		strcpy( MessageOne, message1 );
+		CopyMessageText( MessageOne, 0, message1 );
 
 	if ( message2 != NULL )
-		strcpy( MessageTwo, message2 );
+		CopyMessageText( MessageTwo, 0, message2 );
 
 	int messageWidth = 0;
 	int messageHeight = 2;
@@ -1420,7 +1431,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 				memset( DrawMessageBuffer, 32, sizeof( DrawMessageBuffer ) );
 				if ( ClanMarkFlag == false )
 				{
-					strcpy( &DrawMessageBuffer[ index + 1 ], &message[ index + 1 ] );
+					CopyMessageText( DrawMessageBuffer, index + 1, &message[ index + 1 ] );
 #ifdef	_LANGUAGE_VEITNAM				
 					memcpy(cname, message, index+1);
 #endif
@@ -1443,7 +1454,7 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 				}
 				else
 				{
-					strcpy( &DrawMessageBuffer[ index + 4 ], &message[ index + 1 ] );
+					CopyMessageText( DrawMessageBuffer, index + 4, &message[ index + 1 ] );
 #ifdef	_LANGUAGE_VEITNAM				
 					memcpy(cname, message, index+1);
 					memcpy(cname+4, message, index+1);
@@ -1511,12 +1522,12 @@ void HoMessage::DrawCharacterMessage( int x, int y, char *message, int lineSize,
 			memset( DrawMessageBuffer, 0, sizeof( DrawMessageBuffer ) );
 			if ( ClanMarkFlag == false ) //클랜 마크가 없으면 메시지만 입력하고 클랜 마트가 있으면 크랜마크 영역을 조금 남기고 메시지를 입력한다.
 			{
-				strcpy( DrawMessageBuffer, message );
+				CopyMessageText( DrawMessageBuffer, 0, message );
 			}
 			else
 			{
-				memset( DrawMessageBuffer, 32, strlen( message ) + 2 ); //클랜 마크가 보이는 영역을 위해서 빈칸을 만든다.
-				strcpy( &DrawMessageBuffer[ 2 + 1 ], message );
+				memset( DrawMessageBuffer, 32, std::min( strlen( message ) + 2, sizeof( DrawMessageBuffer ) - 1 ) ); //클랜 마크가 보이는 영역을 위해서 빈칸을 만든다.
+				CopyMessageText( DrawMessageBuffer, 2 + 1, message );
 			}
 
 		}
@@ -2039,7 +2050,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 				memset( DrawMessageBuffer, 32, sizeof( DrawMessageBuffer ) );
 				if ( ClanMarkFlag == false )
 				{
-					strcpy( &DrawMessageBuffer[ index + 1 ], &message[ index + 1 ] );
+					CopyMessageText( DrawMessageBuffer, index + 1, &message[ index + 1 ] );
 #ifdef	_LANGUAGE_VEITNAM				
 					memcpy(cname, message, index+1);
 #endif
@@ -2062,7 +2073,7 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 				}
 				else
 				{
-					strcpy( &DrawMessageBuffer[ index + 4 ], &message[ index + 1 ] );
+					CopyMessageText( DrawMessageBuffer, index + 4, &message[ index + 1 ] );
 #ifdef	_LANGUAGE_VEITNAM				
 					memcpy(cname, message, index+1);
 					memcpy(cname+4, message, index+1);
@@ -2130,12 +2141,12 @@ void HoMessage::DrawShopSellMessage( int x, int y, char *message, int lineSize, 
 			memset( DrawMessageBuffer, 0, sizeof( DrawMessageBuffer ) );
 			if ( ClanMarkFlag == false ) //클랜 마크가 없으면 메시지만 입력하고 클랜 마트가 있으면 크랜마크 영역을 조금 남기고 메시지를 입력한다.
 			{
-				strcpy( DrawMessageBuffer, message );
+				CopyMessageText( DrawMessageBuffer, 0, message );
 			}
 			else
 			{
-				memset( DrawMessageBuffer, 32, strlen( message ) + 2 ); //클랜 마크가 보이는 영역을 위해서 빈칸을 만든다.
-				strcpy( &DrawMessageBuffer[ 2 + 1 ], message );
+				memset( DrawMessageBuffer, 32, std::min( strlen( message ) + 2, sizeof( DrawMessageBuffer ) - 1 ) ); //클랜 마크가 보이는 영역을 위해서 빈칸을 만든다.
+				CopyMessageText( DrawMessageBuffer, 2 + 1, message );
 			}
 
 		}
@@ -3059,7 +3070,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 				memset( DrawMessageBuffer, 32, sizeof( DrawMessageBuffer ) );
 				if ( ClanMarkFlag == false )
 				{
-					strcpy( &DrawMessageBuffer[ index + 1 ], &message[ index + 1 ] );
+					CopyMessageText( DrawMessageBuffer, index + 1, &message[ index + 1 ] );
 #ifdef	_LANGUAGE_VEITNAM				
 					memcpy(cname, message, index+1);
 #endif
@@ -3082,7 +3093,7 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 				}
 				else
 				{
-					strcpy( &DrawMessageBuffer[ index + 4 ], &message[ index + 1 ] );
+					CopyMessageText( DrawMessageBuffer, index + 4, &message[ index + 1 ] );
 #ifdef	_LANGUAGE_VEITNAM				
 					memcpy(cname, message, index+1);
 					memcpy(cname+4, message, index+1);
@@ -3150,12 +3161,12 @@ void HoMessage::DrawShopByeMessage( int x, int y, char *message, int lineSize, U
 			memset( DrawMessageBuffer, 0, sizeof( DrawMessageBuffer ) );
 			if ( ClanMarkFlag == false ) //클랜 마크가 없으면 메시지만 입력하고 클랜 마트가 있으면 크랜마크 영역을 조금 남기고 메시지를 입력한다.
 			{
-				strcpy( DrawMessageBuffer, message );
+				CopyMessageText( DrawMessageBuffer, 0, message );
 			}
 			else
 			{
-				memset( DrawMessageBuffer, 32, strlen( message ) + 2 ); //클랜 마크가 보이는 영역을 위해서 빈칸을 만든다.
-				strcpy( &DrawMessageBuffer[ 2 + 1 ], message );
+				memset( DrawMessageBuffer, 32, std::min( strlen( message ) + 2, sizeof( DrawMessageBuffer ) - 1 ) ); //클랜 마크가 보이는 영역을 위해서 빈칸을 만든다.
+				CopyMessageText( DrawMessageBuffer, 2 + 1, message );
 			}
 
 		}

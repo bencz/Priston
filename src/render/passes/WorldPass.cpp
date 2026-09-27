@@ -21,22 +21,24 @@ namespace Render
 		}
 	}
 	void ModernRenderSystem::DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
-			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled)
+			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled, const LodView *lod)
 	{
 		++stageSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		PopulateDirectionalShadowConstants(&drawConstants);
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants);
+		PopulateEnvironmentProbe(drawConstants);
 		PopulatePointShadowConstants(&drawConstants);
 		CollectPointShadowLights(frameLights, constants);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
-			renderTime, depthWriteEnabled, shadowFrameActive_, pointShadowFrameActive_);
+			renderTime, depthWriteEnabled, shadowFrameActive_, pointShadowFrameActive_, lod);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if((shadowFrameActive_ || pointShadowFrameActive_) && depthWriteEnabled)
 		{
 			stageShadowSubmissions_.push_back({
-				shadowFrameResources_.Capture(resource, textureCache_, renderTime), constants.alphaRef});
+				shadowFrameResources_.Capture(resource, textureCache_, renderTime, lod ? lod->state : nullptr),
+				constants.alphaRef, resource.Revision()});
 			++stageShadowCasters_;
 		}
 		if(!sceneCaptureActive_)
@@ -46,7 +48,7 @@ namespace Render
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop, const ActorMaterialOverlay& overlay,
-			std::optional<BlendMode> blend)
+			std::optional<BlendMode> blend, const LodView *lod)
 	{
 		++actorSubmissions_;
 		Profiling::CpuDurationScope captureTime(frameMetrics_.Enabled() ? &actorCaptureMs_ : nullptr);
@@ -54,6 +56,7 @@ namespace Render
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants, !backdrop);
+		if(!backdrop) PopulateEnvironmentProbe(drawConstants);
 		PopulatePointShadowConstants(&drawConstants, !backdrop);
 		if(!backdrop) CollectPointShadowLights(frameLights, constants);
 		const auto overlayTexture = overlay.texture
@@ -61,11 +64,15 @@ namespace Render
 			: ModernTextureHandle{};
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop,
-			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset, blend);
+			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset, blend,
+			backdrop ? nullptr : lod);
+		if(backdrop && environmentProbe_.Ready())
+			environmentResources_.Capture(resource, textureCache_, drawConstants, frameLights,
+				worldAnchor, renderTime, depthWriteEnabled, false, false, overlayTexture, overlay.uvOffset, blend);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
-				constants.alphaRef, blend);
+				constants.alphaRef, blend, lod ? lod->state : nullptr);
 		if(!sceneCaptureActive_)
 			FlushWorld();
 	}
@@ -73,6 +80,11 @@ namespace Render
 	bool ModernRenderSystem::UploadStageResources(ModernStageResources &resource, const StageMesh &mesh)
 	{
 		return resource.Upload(backend_.Device(), backend_.Context(), mesh, &textureCache_);
+	}
+
+	bool ModernRenderSystem::UpdateStageIndices(ModernStageResources &resource, const StageMesh &mesh)
+	{
+		return resource.UpdateIndices(backend_.Device(), mesh);
 	}
 
 	bool ModernRenderSystem::UpdateDynamicResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime)
@@ -116,6 +128,11 @@ namespace Render
 		return textureCache_.LoadLinear(backend_.Device(), backend_.Context(), texture, owner) != 0;
 	}
 
+	void ModernRenderSystem::FinishAssetTextures()
+	{
+		textureCache_.FinishPreparedTextures(backend_.Device());
+	}
+
 	bool ModernRenderSystem::PreloadAssetTextures(const smLib3d::Model &model,
 		const std::filesystem::path &directory, const void *owner)
 	{
@@ -130,14 +147,14 @@ namespace Render
 			if (!textureCache_.LoadAsset(backend_.Device(), backend_.Context(),
 				asset.textures[index], directory, usage, owner)) ready = false;
 		};
+		const auto reads = ClassifyAssetTextureReads(asset);
 		for (const auto &material : asset.materials)
 		{
 			if (!material.enabled) continue;
-			const auto shading = static_cast<ShadingModel>(material.model);
 			for (const auto &binding : material.textures)
-				load(binding.texture, ResolveAssetTextureUsage(shading, binding.semantic));
+				load(binding.texture, ResolveAssetTextureUsage(material, binding.semantic, binding.channel, binding.texture, reads));
 			for (const auto frame : material.animationTextures)
-				load(frame, ResolveAssetTextureUsage(shading, smLib3d::TextureSemantic::BaseColor));
+				load(frame, ResolveAssetTextureUsage(material, smLib3d::TextureSemantic::BaseColor, 0, frame, reads));
 		}
 		return ready;
 	}

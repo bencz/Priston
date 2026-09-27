@@ -10,72 +10,12 @@
 #include "presentation/effects/EffectResourceFiles.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
 
-/*----------------------------------------------------------------------------*
-* fileNmae: 찾을 파일명
-* Return: 찾은 파일의 전체 경로명이 넘어 온다.
-*-----------------------------------------------------------------------------*/
-#define MAX_RES_PATH	300
-#define MAX_RES_DRIVE   200
-#define MAX_FIND_FILE   300
-char FindFileName[MAX_FIND_FILE];
+#include <string>
+#include <vector>
 
 char *AssaErrorFile   = "AssaErrorFile.txt";
 char *AssaLoadingFile = "AssaLoadingFile.txt";
 
-BOOL FindFileRecursive(char *path, char *fileName)
-{
-	HANDLE hSrch;
-	WIN32_FIND_DATA wfd;
-	BOOL bResult = TRUE;
-	char drive[MAX_RES_DRIVE];
-	char dir[MAX_RES_PATH];
-	char newpath[MAX_RES_PATH];
-
-	hSrch = FindFirstFile(path,&wfd);
-	if (hSrch == INVALID_HANDLE_VALUE)
-		return FALSE;
-	while (bResult)
-	{
-		_splitpath(path,drive,dir,NULL,NULL);
-		if (wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-		{
-			if (wfd.cFileName[0] != '.')
-			{
-				wsprintf(newpath,"%s%s%s\\*.*",drive,dir,wfd.cFileName);
-				if(FindFileRecursive(newpath, fileName))
-					return TRUE;
-			}
-		}
-		else
-		{
-			if(stricmp(wfd.cFileName, fileName)== 0)
-			{
-				wsprintf(FindFileName, "%s%s%s", drive, dir, wfd.cFileName);
-				return TRUE;
-			}
-		}
-		bResult = FindNextFile(hSrch, &wfd);
-	}
-
-	FindClose(hSrch);
-	return FALSE;
-}
-
-
-char *FindFile(char *fileName)
-{
-	char Path[MAX_RES_PATH];
-	GetCurrentDirectory(MAX_RES_PATH, Path);
-	strcat(Path, "\\image\\Sinimage\\TestEffect\\*.*"); //여기가 찾을 디렉토리의 최상위 디렉토리 설정.
-
-
-	memset(FindFileName, 0, sizeof(FindFileName));
-	FindFileRecursive(Path, fileName);
-	return FindFileName;
-}
-
-#define MAX_RES_NAME	  64
-#define MAX_RES_FULL_NAME 512
 #define MAX_RES_BUFFER    1000			//리소스 버퍼의 크기..
 
 #define TYPE_MAT        100
@@ -85,26 +25,25 @@ char *FindFile(char *fileName)
 
 struct cASSARES
 {
-	int material;
-	char resName[MAX_RES_NAME];
-	char resFullName[MAX_RES_FULL_NAME];
-	int  type;
-	BOOL LoadFlag;
+	int material{};
+	std::string resName;
+	std::string resFullName;
+	int  type{};
+	BOOL LoadFlag{};
 };
 
 
-cASSARES AssaRes[MAX_RES_BUFFER];
-int		 AssaResCount;
+std::vector<cASSARES> AssaRes;
 
 
 //파일을 읽었는지 안읽었는지 검사하는 함수.
-bool GetLoadedFile(char *searchFileName) //true이면 읽은 파일 false이면 읽지 않은 파일..
+static bool GetLoadedFile(const std::string &searchFileName) //true이면 읽은 파일 false이면 읽지 않은 파일..
 {
-	for(int index = 0; index < AssaResCount; index++)
+	for(const cASSARES &resource : AssaRes)
 	{
-		if(AssaRes[index].type == TYPE_ASE || AssaRes[index].type == TYPE_BONE || AssaRes[index].type == TYPE_BONE_ANI)
+		if(resource.type == TYPE_ASE || resource.type == TYPE_BONE || resource.type == TYPE_BONE_ANI)
 		{
-			if(stricmp(searchFileName, AssaRes[index].resName) == 0)
+			if(stricmp(searchFileName.c_str(), resource.resName.c_str()) == 0)
 				return true;
 		}
 	}
@@ -112,122 +51,93 @@ bool GetLoadedFile(char *searchFileName) //true이면 읽은 파일 false이면 읽지 않�
 	return false;
 }
 
+static void LogAssaResFile(const std::string &fileName)
+{
+	if(FILE *loadFp = fopen(AssaLoadingFile, "at"))
+	{
+		fprintf(loadFp, "%s\n", fileName.c_str());
+		fclose(loadFp);
+	}
+	if(FILE *errorFp = fopen(AssaErrorFile, "wt"))
+	{
+		fprintf(errorFp, "%s\n", fileName.c_str());
+		fclose(errorFp);
+	}
+}
+
+static void AddAssaRes(std::string name, std::string fullName, int type)
+{
+	cASSARES resource;
+	resource.resName = std::move(name);
+	resource.resFullName = std::move(fullName);
+	resource.type = type;
+	AssaRes.push_back(std::move(resource));
+}
+
 //Ase 파일이 있는지 검사한다.
 
-void LoadResFile(char *path, bool aseExistFlag)
+void LoadResFile(const std::string &path, bool aseExistFlag)
 {
-	HANDLE hSrch;
 	WIN32_FIND_DATA wfd;
 	BOOL bResult = TRUE;
-	char drive[MAX_RES_DRIVE];
-	char dir[MAX_RES_PATH];
-	char newpath[MAX_RES_PATH];
-	hSrch = FindFirstFile(path,&wfd);
+	HANDLE hSrch = FindFirstFile(path.c_str(), &wfd);
 	if (hSrch == INVALID_HANDLE_VALUE)
 		return;
 
+	const std::string directory = path.substr(0, path.find_last_of("\\/:") + 1);
 	while (bResult)
 	{
-		_splitpath(path,drive,dir,NULL,NULL);
+		const std::string fileName = wfd.cFileName;
 		if (wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
-			if (wfd.cFileName[0] != '.')
+			if (fileName[0] != '.')
 			{
-				wsprintf(newpath,"%s%s%s\\*.*",drive,dir,wfd.cFileName);
-				LoadResFile(newpath, ExistAseFile(newpath));
+				const std::string newpath = directory + fileName + "\\*.*";
+				LoadResFile(newpath, ExistAseFile(newpath.c_str()));
 			}
 		}
 		else
 		{
-			if(strlen(wfd.cFileName) > 4)
+			if(fileName.size() > 4)
 			{
-				if(AssaResCount >= MAX_RES_BUFFER)
+				if(AssaRes.size() >= MAX_RES_BUFFER)
 				{
 					FindClose(hSrch);
 					return;
 				}
 
-				char fileDirectoryName[1024];
-				memset(fileDirectoryName, 0, sizeof(fileDirectoryName));
-				wsprintf(fileDirectoryName, "%s%s%s", drive, dir, wfd.cFileName);
-
-				char tempFileName[256];
-				char tempExtName[10] = {};
-				strcpy(tempFileName, wfd.cFileName);
-
-				for(int index = strlen(tempFileName)-1; index > 0; index--)
-				{
-					if(tempFileName[index] == '.')
-					{
-						tempFileName[index] = '\0';
-						strcpy(tempExtName, &tempFileName[index+1]);
-						break;
-					}
-				}
+				const std::string fileDirectoryName = directory + fileName;
+				const std::size_t dot = fileName.find_last_of('.');
+				const bool hasExtension = dot != std::string::npos && dot > 0;
+				const std::string extension = hasExtension ? fileName.substr(dot + 1) : std::string();
 
 				if(aseExistFlag == false)
 				{
 					//Bmp인 경우.
-					if( stricmp(tempExtName, "bmp") == 0 || stricmp(tempExtName, "tga") == 0)
+					if( stricmp(extension.c_str(), "bmp") == 0 || stricmp(extension.c_str(), "tga") == 0)
 					{
 						if(smConfig.DebugMode)
-						{
-							FILE *loadFp;
-							loadFp = fopen(AssaLoadingFile, "at");
-							fprintf(loadFp, "%s\n", fileDirectoryName);
-							fclose(loadFp);
-
-
-							FILE *errorFp;
-							errorFp = fopen(AssaErrorFile, "wt");
-							fprintf(errorFp, "%s\n", fileDirectoryName);
-							fclose(errorFp);
-						}
-						strcpy(AssaRes[AssaResCount].resName, wfd.cFileName);
-
-						AssaRes[AssaResCount].type = TYPE_MAT;
-						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
+							LogAssaResFile(fileDirectoryName);
+						AddAssaRes(fileName, fileDirectoryName, TYPE_MAT);
 
 
 #ifdef _EFFECT_RES_LOADING_
 						if(HoEffectResLoadingFlag)
 						{
-							if(AssaRes[AssaResCount].LoadFlag == FALSE)
-							{
-								AssaRes[AssaResCount].material = CreateTextureMaterial( AssaRes[AssaResCount].resFullName, 0, 0, 0,0, SMMAT_BLEND_LAMP);
-								AssaRes[AssaResCount].LoadFlag = TRUE;
-								smMaterialGroup->ReadTextures();
-							}
+							cASSARES &resource = AssaRes.back();
+							resource.material = CreateTextureMaterial( resource.resFullName.data(), 0, 0, 0,0, SMMAT_BLEND_LAMP);
+							resource.LoadFlag = TRUE;
+							smMaterialGroup->ReadTextures();
 						}
 #endif
-						AssaResCount++;
 					}
 				}
 
 				//Ase인경우.
-				if( stricmp(tempExtName, "ase") == 0 || stricmp(tempExtName, "smd") == 0)
+				if( stricmp(extension.c_str(), "ase") == 0 || stricmp(extension.c_str(), "smd") == 0)
 				{
-					//본인지 구별을 위해서..
-					char boneName[8];
-					memset(boneName, 0, sizeof(boneName));
-					memcpy(boneName, wfd.cFileName, 2);
-
-					char aseName[256];
-					memset(aseName, 0, sizeof(aseName));
-					strcpy(aseName, wfd.cFileName);
-
-					for(int index = strlen(aseName)-1; index > 0; index--)
-					{
-						if(aseName[index] == '.')
-						{
-							aseName[index] = '\0';
-							strcat(aseName, ".ase");
-							break;
-						}
-					}
-
-					memset(fileDirectoryName, 0, sizeof(fileDirectoryName));
-					wsprintf(fileDirectoryName, "%s%s%s", drive, dir, aseName);
+					const std::string aseName = fileName.substr(0, dot) + ".ase";
+					const std::string aseDirectoryName = directory + aseName;
 
 					if(GetLoadedFile(aseName) == true) //파일을 읽었는지 검사한다.
 					{
@@ -236,64 +146,29 @@ void LoadResFile(char *path, bool aseExistFlag)
 					}
 
 					if(smConfig.DebugMode)
+						LogAssaResFile(aseDirectoryName);
+
+					//본인지 구별을 위해서..
+					if(_strnicmp(fileName.c_str(), "b_", 2) == 0)
 					{
-						FILE *loadFp;
-						loadFp = fopen(AssaLoadingFile, "at");
-						fprintf(loadFp, "%s\n", fileDirectoryName);
-						fclose(loadFp);
-
-
-						FILE *errorFp;
-						errorFp = fopen(AssaErrorFile, "wt");
-						fprintf(errorFp, "%s\n", fileDirectoryName);
-						fclose(errorFp);
-					}
-
-					if(stricmp(boneName, "b_") == 0)
-					{
-						if (AssaResCount + 2 > MAX_RES_BUFFER)
+						if (AssaRes.size() + 2 > MAX_RES_BUFFER)
 						{
 							FindClose(hSrch);
 							return;
 						}
-						strcpy(AssaRes[AssaResCount].resName, aseName);
-						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
-						AssaRes[AssaResCount].type = TYPE_BONE_ANI;
-						AssaResCount++;
-
-
-						char tempName[64];
-						memset(tempName, 0, sizeof(tempName));
-						strcpy(tempName, aseName);
-						for(int index = 0; index < (int)strlen(tempName); index++)
-						{
-							if(tempName[index] == '_')
-							{
-								strcpy(AssaRes[AssaResCount].resName, &tempName[index+1]);
-								break;
-							}
-						}
-						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
-
-
-						AssaRes[AssaResCount].type = TYPE_BONE;
-						AssaResCount++;
+						AddAssaRes(aseName, aseDirectoryName, TYPE_BONE_ANI);
+						AddAssaRes(aseName.substr(aseName.find('_') + 1), aseDirectoryName, TYPE_BONE);
 #ifdef _EFFECT_RES_LOADING_
 						if (HoEffectResLoadingFlag)
-							AssaSearchModel(AssaRes[AssaResCount - 1].resName);
+							AssaSearchModel(AssaRes.back().resName.c_str());
 #endif
 					}
 					else
 					{
-						strcpy(AssaRes[AssaResCount].resName, aseName);
-						strcpy(AssaRes[AssaResCount].resFullName, fileDirectoryName);
-
-
-						AssaRes[AssaResCount].type = TYPE_ASE;
-						AssaResCount++;
+						AddAssaRes(aseName, aseDirectoryName, TYPE_ASE);
 #ifdef _EFFECT_RES_LOADING_
 						if (HoEffectResLoadingFlag)
-							AssaSearchModel(AssaRes[AssaResCount - 1].resName);
+							AssaSearchModel(AssaRes.back().resName.c_str());
 #endif
 					}
 				}
@@ -307,8 +182,8 @@ void LoadResFile(char *path, bool aseExistFlag)
 //첨에 꼭 한번은 호출 해야 함..
 void InitAssaRes()
 {
-	AssaResCount = 0;
-	memset(AssaRes, 0, sizeof(AssaRes));
+	AssaRes.clear();
+	AssaRes.reserve(MAX_RES_BUFFER);
 }
 
 //리소스를 지울때..
@@ -325,15 +200,11 @@ void CloseAssaRes()
 void LoadAssaRes()
 {
 	CloseAssaRes();
-	char Path[MAX_RES_PATH];
 
 	if(smConfig.DebugMode)
 		DeleteFile(AssaLoadingFile);
-	strcpy(Path, "image\\Sinimage\\AssaEffect\\*.*"); //Sin 리소스 읽기..
-	LoadResFile(Path, false);
-
-	strcpy(Path, "Effect\\AssaEffect\\*.*"); //Ho 리소스 읽기..
-	LoadResFile(Path, false);
+	LoadResFile("image\\Sinimage\\AssaEffect\\*.*", false); //Sin 리소스 읽기..
+	LoadResFile("Effect\\AssaEffect\\*.*", false); //Ho 리소스 읽기..
 
 	if(smConfig.DebugMode)
 		DeleteFile(AssaErrorFile);
@@ -356,10 +227,10 @@ bool AssaModelFiles(const char *name, std::string &model, std::string &skeleton)
     model.clear();
     skeleton.clear();
     if (!name) return false;
-    for (int index = 0; index < AssaResCount; ++index)
+    for (std::size_t index = 0; index < AssaRes.size(); ++index)
     {
         const auto &resource = AssaRes[index];
-        if (stricmp(resource.resName, name) != 0) continue;
+        if (stricmp(resource.resName.c_str(), name) != 0) continue;
         if (resource.type != TYPE_ASE && resource.type != TYPE_BONE) return false;
         if (resource.type == TYPE_BONE)
         {
@@ -375,14 +246,13 @@ bool AssaModelFiles(const char *name, std::string &model, std::string &skeleton)
 int *AssaSearchTexture(const char *resName, int blendType)
 {
     if (!resName) return nullptr;
-    for (int index = 0; index < AssaResCount; ++index)
+    for (auto &resource : AssaRes)
     {
-        auto &resource = AssaRes[index];
-        if (stricmp(resource.resName, resName) != 0) continue;
+        if (stricmp(resource.resName.c_str(), resName) != 0) continue;
         if (resource.type != TYPE_MAT) return nullptr;
         if (!resource.LoadFlag)
         {
-            resource.material = CreateTextureMaterial(resource.resFullName, 0, 0, 0, 0, SMMAT_BLEND_LAMP);
+            resource.material = CreateTextureMaterial(resource.resFullName.data(), 0, 0, 0, 0, SMMAT_BLEND_LAMP);
             resource.LoadFlag = TRUE;
             smMaterialGroup->ReadTextures();
         }

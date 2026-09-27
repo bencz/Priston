@@ -83,6 +83,13 @@ struct TRANS_PARTY_USERS {
 ```
 Actual packet size is trimmed to `sizeof(TRANS_PARTY_USERS) - ((PARTY_PLAYER_MAX - cnt2) * sizeof(_PARTY_USER))` so unused trailing slots are not sent (`src/server/PartySever.cpp:285`).
 
+The client reader (`network/dispatch/netplay.cpp`, `smTRANSCODE_PARTY_UPDATE`)
+clamps `PartyUserCount` to `0..PARTY_PLAYER_MAX` before filling the six-entry
+party window arrays and before storing the member count. Life percent is
+`Life[0]*100/Life[1]`, or 0 when `Life[1]` is 0. Names are copied up to the
+32-byte field even without a terminator, and each model path up to 63 bytes, so
+the local `hoPartyMember` strings are always terminated.
+
 ### `TRANS_PARTY_PLAYINFO` — S→C incremental HP/pos update (`src/shared/smPacket.h:2316`)
 
 ```
@@ -95,6 +102,7 @@ struct TRANS_PARTY_PLAYINFO {
 };
 ```
 Sent at every `smTRANSCODE_POSITION` tick from the master's client (`src/shared/netplay.cpp:3118–3126`).
+The client reader applies the same `0..PARTY_PLAYER_MAX` count clamp and zero-max-life rule.
 
 ### `TRANS_PARTY_SKILL` — Party-wide skill broadcast (`src/shared/smPacket.h:2327`)
 

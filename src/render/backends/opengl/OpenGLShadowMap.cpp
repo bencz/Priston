@@ -13,18 +13,16 @@ namespace Render
 		Shutdown();
 	}
 
-	bool OpenGLShadowMap::Initialize(int resolution, bool pointAtlas)
+	bool OpenGLShadowMap::Initialize(const std::array<int, kDirectionalShadowCascadeCount> &resolutions)
 	{
 		Shutdown();
 		GLint drawFramebuffer = 0, readFramebuffer = 0, activeTexture = 0, textureBinding = 0;
 		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
 		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer);
 		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
-		resolution_ = std::max(256, resolution);
-		pointAtlas_ = pointAtlas;
 		glActiveTexture(GL_TEXTURE0);
-		const GLenum target = pointAtlas_ ? GL_TEXTURE_2D_ARRAY : GL_TEXTURE_2D;
-		glGetIntegerv(pointAtlas_ ? GL_TEXTURE_BINDING_2D_ARRAY : GL_TEXTURE_BINDING_2D, &textureBinding);
+		const GLenum target = GL_TEXTURE_2D;
+		glGetIntegerv(GL_TEXTURE_BINDING_2D, &textureBinding);
 		const auto restoreBindings = [&]
 		{
 			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(drawFramebuffer));
@@ -32,39 +30,31 @@ namespace Render
 			glBindTexture(target, static_cast<GLuint>(textureBinding));
 			glActiveTexture(static_cast<GLenum>(activeTexture));
 		};
-		for(unsigned int cascade = 0; cascade < (pointAtlas_ ? 1u : kDirectionalShadowCascadeCount); ++cascade)
+		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
 		{
+			resolutions_[cascade] = std::max(256, resolutions[cascade]);
 			glGenTextures(1, &depthTextures_[cascade]);
 			glBindTexture(target, depthTextures_[cascade]);
-			if(pointAtlas_)
-				glTexImage3D(target, 0, GL_DEPTH_COMPONENT24, resolution_ * 3, resolution_ * 2,
-					kPointShadowLightCount, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
-			else glTexImage2D(target, 0, GL_DEPTH_COMPONENT24, resolution_, resolution_,
+			glTexImage2D(target, 0, GL_DEPTH_COMPONENT24, resolutions_[cascade], resolutions_[cascade],
 				0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
 			glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 			glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 			glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 			glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-			glTexParameteri(target, GL_TEXTURE_COMPARE_MODE, pointAtlas_ ? GL_NONE : GL_COMPARE_R_TO_TEXTURE);
+			glTexParameteri(target, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_R_TO_TEXTURE);
 			glTexParameteri(target, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-			for(unsigned layer = 0; layer < (pointAtlas_ ? kPointShadowLightCount : 1u); ++layer)
+			glGenFramebuffers(1, &framebuffers_[cascade]);
+			glBindFramebuffer(GL_FRAMEBUFFER, framebuffers_[cascade]);
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+				GL_TEXTURE_2D, depthTextures_[cascade], 0);
+			glDrawBuffer(GL_NONE);
+			glReadBuffer(GL_NONE);
+			if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
 			{
-				const unsigned index = pointAtlas_ ? layer : cascade;
-				glGenFramebuffers(1, &framebuffers_[index]);
-				glBindFramebuffer(GL_FRAMEBUFFER, framebuffers_[index]);
-				if(pointAtlas_) glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-					depthTextures_[cascade], 0, layer);
-				else glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-					GL_TEXTURE_2D, depthTextures_[cascade], 0);
-				glDrawBuffer(GL_NONE);
-				glReadBuffer(GL_NONE);
-				if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-				{
-					Log::getInstance()->output(LOG_ERROR, "OpenGL shadow target %u is incomplete", index);
-					Shutdown();
-					restoreBindings();
-					return false;
-				}
+				Log::getInstance()->output(LOG_ERROR, "OpenGL shadow target %u is incomplete", cascade);
+				Shutdown();
+				restoreBindings();
+				return false;
 			}
 		}
 		restoreBindings();
@@ -76,9 +66,8 @@ namespace Render
 			Shutdown();
 			return false;
 		}
-		Log::getInstance()->output(LOG_DEBUG,
-			"OpenGL shadow targets: pointAtlas=%d faceSize=%d",
-			pointAtlas_ ? 1 : 0, resolution_);
+		Log::getInstance()->output(LOG_DEBUG, "OpenGL shadow targets: sizes=%d/%d/%d",
+			resolutions_[0], resolutions_[1], resolutions_[2]);
 		return true;
 	}
 
@@ -99,14 +88,13 @@ namespace Render
 			framebuffer = 0;
 		}
 		ready_ = false;
-		resolution_ = 0;
-		pointAtlas_ = false;
+		resolutions_ = {};
 		passActive_ = false;
 	}
 
 	void OpenGLShadowMap::BeginCascade(unsigned int cascade)
 	{
-		if(!ready_ || cascade >= (pointAtlas_ ? kPointShadowLightCount : kDirectionalShadowCascadeCount))
+		if(!ready_ || cascade >= kDirectionalShadowCascadeCount)
 			return;
 		if(!passActive_)
 		{
@@ -130,7 +118,7 @@ namespace Render
 		glBindFramebuffer(GL_FRAMEBUFFER, framebuffers_[cascade]);
 		glDrawBuffer(GL_NONE);
 		glReadBuffer(GL_NONE);
-		glViewport(0, 0, resolution_, resolution_);
+		glViewport(0, 0, resolutions_[cascade], resolutions_[cascade]);
 		// Scene/portrait scissor rectangles must not clip cascade clears or casters.
 		glDisable(GL_SCISSOR_TEST);
 		glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
@@ -161,13 +149,6 @@ namespace Render
 		glDepthMask(GL_TRUE);
 		glEnable(GL_DEPTH_TEST);
 		passActive_ = false;
-	}
-
-	void OpenGLShadowMap::SetPointFace(unsigned int light, unsigned int face)
-	{
-		if(!ready_ || !pointAtlas_ || light >= kPointShadowLightCount || face >= 6) return;
-		glViewport((face % 3) * resolution_, (face / 3) * resolution_,
-			resolution_, resolution_);
 	}
 }
 }

@@ -339,8 +339,10 @@ namespace
 	{
 		Begin(renderer);
 		// A hidden default framebuffer may not be presented at all (X11), and
-		// its back buffer is undefined after a swap (WGL). Test composition into
-		// an owned color target; presentation itself has separate backend tests.
+		// its back buffer is undefined after a swap (WGL). Compose into an owned
+		// color target; presentation itself has separate backend tests.
+		GLint scene = 0;
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &scene);
 		GLuint target = 0, color = 0;
 		glGenFramebuffers(1, &target);
 		glGenTextures(1, &color);
@@ -351,12 +353,15 @@ namespace
 		Require(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE,
 			"UI composition target is incomplete");
 		glClear(GL_COLOR_BUFFER_BIT);
+		glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(scene));
+		renderer.Backend().SetPresentationFramebuffer(target);
 		const UiDrawList overlay = GreenOverlay();
 		renderer.SubmitUi(&overlay);
 		Draw(renderer, red);
 		renderer.EndFrame(32, 32);
 		RequireMostly(ReadPixel(readPixels, 16, 16), 1,
 			"EndFrame did not composite deferred UI over queued world rendering");
+		renderer.Backend().SetPresentationFramebuffer(0);
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		glDeleteFramebuffers(1, &target);
 		glDeleteTextures(1, &color);
@@ -381,7 +386,8 @@ namespace
 	void RunTests(SDL_Window *window)
 	{
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(NativeTestWindow(window), 32, 32, false), "render system initialization failed");
+		// Raw glReadPixels of the scene framebuffer needs single-sample storage.
+		Require(renderer.Initialize(NativeTestWindow(window), 32, 32, false, 1), "render system initialization failed");
 		RequireNoGlError("render system initialization emitted GL error");
 		const auto readPixels = reinterpret_cast<ReadPixelsProc>(SDL_GL_GetProcAddress("glReadPixels"));
 		Require(readPixels != nullptr, "glReadPixels is unavailable");

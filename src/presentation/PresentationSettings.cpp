@@ -1,11 +1,11 @@
 #include "presentation/PresentationSettings.h"
 
-#include <climits>
+#include <algorithm>
+#include <cstdlib>
 
 namespace
 {
-constexpr unsigned int kDefaultFrameRateLimit = 144;
-constexpr unsigned int kMaximumFrameRateLimit = 1000;
+constexpr unsigned int kMaximumPacingRate = 1000;
 
 bool EqualsAsciiIgnoreCase(const char* value, const char* expected)
 {
@@ -25,49 +25,21 @@ bool EqualsAsciiIgnoreCase(const char* value, const char* expected)
     return *value == '\0' && *expected == '\0';
 }
 
-bool ParseFrameRateLimit(const char* value, unsigned int* limit)
-{
-    if(!value || !*value || !limit)
-        return false;
-
-    unsigned int parsed = 0;
-    for(const char* cursor = value; *cursor; ++cursor)
-    {
-        const unsigned char character = static_cast<unsigned char>(*cursor);
-        if(character < '0' || character > '9')
-            return false;
-        const unsigned int digit = character - '0';
-        if(parsed > (UINT_MAX - digit) / 10)
-            return false;
-        parsed = parsed * 10 + digit;
-    }
-
-    if(parsed == 0 || parsed > kMaximumFrameRateLimit)
-        return false;
-    *limit = parsed;
-    return true;
-}
-
 Priston::Presentation::PresentationSettings currentSettings;
 }
 
 namespace Priston::Presentation
 {
-PresentationSettings ParsePresentationSettings(const char* mode, const char* frameRateLimit)
+PresentationSettings ParsePresentationSettings(const char* multisample, const char* developerOverride)
 {
     PresentationSettings settings;
-    settings.frameRateLimit = kDefaultFrameRateLimit;
-
-    if(EqualsAsciiIgnoreCase(mode, "synchronized"))
-        settings.mode = PresentationMode::Synchronized;
-    else if(EqualsAsciiIgnoreCase(mode, "unlimited"))
-        settings.mode = PresentationMode::Unlimited;
-    else
-        settings.mode = PresentationMode::Capped;
-
-    unsigned int limit = 0;
-    if(ParseFrameRateLimit(frameRateLimit, &limit))
-        settings.frameRateLimit = limit;
+    settings.synchronized = !EqualsAsciiIgnoreCase(developerOverride, "unlimited");
+    if(EqualsAsciiIgnoreCase(multisample, "off") || EqualsAsciiIgnoreCase(multisample, "1"))
+        settings.multisampleLimit = 1;
+    else if(EqualsAsciiIgnoreCase(multisample, "2"))
+        settings.multisampleLimit = 2;
+    else if(EqualsAsciiIgnoreCase(multisample, "4"))
+        settings.multisampleLimit = 4;
     return settings;
 }
 
@@ -76,8 +48,13 @@ const PresentationSettings& CurrentPresentationSettings()
     return currentSettings;
 }
 
-void ConfigurePresentationSettings(const char* mode, const char* frameRateLimit)
+void ConfigurePresentationSettings(const char* multisample)
 {
-    currentSettings = ParsePresentationSettings(mode, frameRateLimit);
+    currentSettings = ParsePresentationSettings(multisample, std::getenv("PRISTON_PRESENTATION"));
+}
+
+void SetPresentationPacingRate(unsigned int hertz)
+{
+    currentSettings.pacingRate = currentSettings.synchronized ? std::min(hertz, kMaximumPacingRate) : 0;
 }
 }

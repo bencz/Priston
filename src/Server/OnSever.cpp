@@ -3,7 +3,9 @@
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
 #include <climits>
+#include <condition_variable>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 // #define _WIN32_WINNT    0x0403  /* Get new material from the headers */
@@ -21702,41 +21704,13 @@ pRetry:
 			lpPlayInfo->smCharInfo.Exp_High = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp_High;
 			lpPlayInfo->smCharInfo.Money = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Money;
 
-			//흡수율 해킹한 유저는 경험치 백만 깍아서 저장
-			//방어력 해킹한 유저 연결 강제 종료 시킴 // 크랙사용 적발 유저 강제 종
-			// 장별 - 2010.03.16 수정
-			if ( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Defence>=5000 ||
-				lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Absorption>=200 ||
-				lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Attack_Damage[1]>=2000 ||
-				lpPlayInfo->CrackWarning ) {
-
-				if ( lpPlayInfo->CrackWarning ) {
-					//크랙 종료 기록
-					smTransCommand.WParam = 2000;
-					smTransCommand.SParam = 0;
-					smTransCommand.LParam = lpPlayInfo->CrackWarning;
-				}
-				else {
-					//파라메터 해킹 종료 기록
-					smTransCommand.WParam = 100;
-					smTransCommand.SParam = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Absorption;
-					smTransCommand.LParam = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Attack_Damage[1];
-					smTransCommand.EParam = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Defence;
-				}
-
+			// Character stats grow with levels and items; only a detected crack is reported on save.
+			if ( lpPlayInfo->CrackWarning ) {
+				//크랙 종료 기록
+				smTransCommand.WParam = 2000;
+				smTransCommand.SParam = 0;
+				smTransCommand.LParam = lpPlayInfo->CrackWarning;
 				RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-/*
-				//저장이 완료되면 클래스 삭제
-				delete lpPlayInfo->lpRecordBase;
-
-				lpPlayInfo->lpRecordBase = 0;
-				lpPlayInfo->ThrowItemCount = 0;			//버린 아이템 정보 초기화
-				lpPlayInfo->UnsaveMoney = -1;				//버린 돈 초기화
-
-				DisconnectUser( lpPlayInfo->lpsmSock );		//강제 종료
-				break;
-*/
 			}
 
 			lpPlayInfo->smCharInfo.Exp = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp;
@@ -25911,6 +25885,10 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			WSA_RecvMsgCount++;
 			break;       /* WSA_READ*/
 
+		case SWM_SOCKETCLOSED:
+			WSAMessage_Closed( wParam , lParam );
+			break;
+
 		case SWM_SENDSUCCESS:
 			break;
 
@@ -26357,10 +26335,30 @@ LOGACCOUNT_INFO	aLogAccount;
 HANDLE hLogAccountThread = 0;
 DWORD dwLogAccountThreadId = 0;
 
-#define URS_LOG_THREAD_MAX		4
-HANDLE hUrsLogAccountThread[URS_LOG_THREAD_MAX];
-DWORD dwUrsLogAccountThreadId[URS_LOG_THREAD_MAX];
-DWORD	hUrsMutiThreadFlag = 0;
+namespace
+{
+// Requests are queued under cSerSection. The flag keeps a wake that arrives
+// before the worker waits; SuspendThread/ResumeThread lost it.
+std::mutex logAccountWakeMutex;
+std::condition_variable logAccountWake;
+bool logAccountWakePending = false;
+
+void WakeLogAccountWorker()
+{
+	{
+		std::lock_guard<std::mutex> lock( logAccountWakeMutex );
+		logAccountWakePending = true;
+	}
+	logAccountWake.notify_one();
+}
+
+void WaitLogAccountWork()
+{
+	std::unique_lock<std::mutex> lock( logAccountWakeMutex );
+	logAccountWake.wait( lock , [] { return logAccountWakePending; } );
+	logAccountWakePending = false;
+}
+}
 
 #define LOG_ACCOUNT_QUE_MAX		64
 #define LOG_ACCOUNT_QUE_MASK	63
@@ -26379,23 +26377,10 @@ int rsGetLogOnQueCount()
 
 int PushLogAccount( rsPLAYINFO	*lpPlayInfo , char *szID , char *szPassword , char *szIP )
 {
+	const int cnt = PushLogAccountQue & LOG_ACCOUNT_QUE_MASK;
 
-	int cnt;
-	int	que;
-
-	cnt = PushLogAccountQue & LOG_ACCOUNT_QUE_MASK;
-	que = PushLogAccountQue - PopLogAccountQue;
-
-	if ( que>=LOG_ACCOUNT_QUE_MAX ) {
-		if (hUrsMutiThreadFlag) {
-			for( cnt=0;cnt<URS_LOG_THREAD_MAX;cnt++ ) {
-				if ( hUrsLogAccountThread[cnt] ) 
-					ResumeThread( hUrsLogAccountThread[cnt] );
-			}
-		}
-		else {
-			ResumeThread(hLogAccountThread);
-		}
+	if ( PushLogAccountQue-PopLogAccountQue>=LOG_ACCOUNT_QUE_MAX ) {
+		WakeLogAccountWorker();
 		return FALSE;
 	}
 
@@ -26407,16 +26392,7 @@ int PushLogAccount( rsPLAYINFO	*lpPlayInfo , char *szID , char *szPassword , cha
 	LogAccountQue[cnt].Flag = 0;
 
 	PushLogAccountQue++;
-
-	if (hUrsMutiThreadFlag) {
-		for( cnt=0;cnt<URS_LOG_THREAD_MAX;cnt++ ) {
-			if ( hUrsLogAccountThread[cnt] ) 
-				ResumeThread( hUrsLogAccountThread[cnt] );
-		}
-	}
-	else {
-		ResumeThread(hLogAccountThread);
-	}
+	WakeLogAccountWorker();
 
 	return	TRUE;
 }
@@ -26518,7 +26494,6 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 
 #ifdef _W_SERVER
 
-	HANDLE		hThread;
 	//SQLDATA		SqlData;
 	int cbCnt;
 	char *szIP;
@@ -26529,9 +26504,7 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 	LOGACCOUNT_INFO	rsLogAccount;
 	LOGACCOUNT_INFO	*LogAccount;
 
-	hThread = GetCurrentThread();
-
-	LogAccount = PopLogAccount();
+	LogAccount = 0;
 
 	char	szGuid[128];		//로그인 식별자
 	char	szGPCode[16];		//상품코드
@@ -26582,7 +26555,7 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 		LogOnThread_ProcessTime = dwPlayServTime;
 
 		if ( !LogAccount ) {
-			SuspendThread(hThread);
+			WaitLogAccountWork();
 
 			EnterCriticalSection( &cSerSection );			//크리티칼 섹션 선언
 			LogAccount = PopLogAccount();					//로그시도 계정 포인터 가져옴

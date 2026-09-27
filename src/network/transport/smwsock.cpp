@@ -15,6 +15,7 @@
 #include <memory.h>
 #include <process.h>       /* for _beginthread                      */
 #include <cerrno>
+#include <atomic>
 #include <cstdint>
 
 //#include <winsock2.h>
@@ -84,6 +85,24 @@ bool SocketWouldBlock(int error)
 	return error == EAGAIN || error == EWOULDBLOCK;
 #endif
 }
+
+bool SocketInterrupted(int error)
+{
+#ifdef _WIN32
+	return error == WSAEINTR;
+#else
+	return error == EINTR;
+#endif
+}
+
+// recv() returned 0 (orderly close) or a fatal error rather than no data.
+bool ReceiveEnded(int len)
+{
+	if (len == 0)
+		return true;
+	const int error = WSAGetLastError();
+	return !SocketWouldBlock(error) && !SocketInterrupted(error);
+}
 }
 
 
@@ -136,6 +155,17 @@ int		smRcvBuffOverCount = 0;
 
 //소켓 선언
 smWINSOCK	smWSock[CONNECTMAX];
+
+std::atomic<DWORD> smConnectionSerial{0};
+
+// Workers never close a socket themselves: the owner thread runs the regular
+// FD_CLOSE path, which also releases the player session. The serial rejects a
+// message that arrives after the slot was reused by a later connection.
+static void PostSocketClosed( smWINSOCK *lpsmSock )
+{
+	PostMessage( hMsgWnd , SWM_SOCKETCLOSED , reinterpret_cast<WPARAM>(lpsmSock) ,
+		static_cast<LPARAM>(lpsmSock->ConnectionSerial) );
+}
 
 
 #define _DEBUG_SOCKET
@@ -401,11 +431,11 @@ StartPos:
 					SockInfo->smMySock->RecvPacketErrorCount++;		//받기 시도 오류 기록
 
 
-				if ( len==0 ) {
-					//연결이 끊어진 걸로 추측
+				if ( ReceiveEnded( len ) ) {
 					SockInfo->smMySock->WaitReadMessage = -1;
+					PostSocketClosed( SockInfo->smMySock );
 				}
-				else 
+				else
 					SockInfo->smMySock->WaitReadMessage = 0;
 
 
@@ -1235,7 +1265,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 	    acc_sin_len = sizeof( acc_sin );
 	    sock = accept( (SOCKET)wParam,(struct sockaddr FAR *) &acc_sin, (int FAR *) &acc_sin_len );
 
-	    if (sock < 0) {
+	    if (sock == INVALID_SOCKET) {
 			//sprintf(szBuff, "%d is the error", WSAGetLastError());
 			//WinPrint( hWnd , szBuff );
 			sock = 0;
@@ -1246,7 +1276,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 		*   Send main window a WSA_READ when either data is pending on
 		*   the socket (FD_READ) or the connection is closed (FD_CLOSE)
 		*/
-		if ((status = WSAAsyncSelect( sock, hWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )) > 0) {
+		if ((status = WSAAsyncSelect( sock, hWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )) == SOCKET_ERROR) {
 			//wsprintf(szBuff, "%d (0x%x)", status, status);
 		    //MessageBox( hWnd, "Error on WSAAsyncSelect()", szBuff, MB_OK);
 		    closesocket( sock );
@@ -1256,6 +1286,7 @@ int smWINSOCK::mesAccept( WPARAM wParam , LPARAM lParam )
 
 		lstrcpy( szIPAddr , inet_ntoa(acc_sin.sin_addr) );
 		ConnectDirection = FALSE;			//연결 받음
+		ConnectionSerial = ++smConnectionSerial;
 
 		PacketSendQueCnt = 0;		//보내기 패킷 큐 카운터 초기화
 		WaitReadMessage = 0;
@@ -1335,15 +1366,22 @@ int smWINSOCK::ReconnectSock()
 	dest_sin.sin_port = htons((u_short) dwPort ) ;
 
 	if (connect( msock, (PSOCKADDR) &dest_sin, sizeof( dest_sin)) ==SOCKET_ERROR) {
+		closesocket( msock );
 		CloseSocket();
 		return FALSE;
 	}
 
 	ConnectDirection = TRUE;			//연결함
 
-	status = WSAAsyncSelect( msock, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE ); //) > 0) {
+	status = WSAAsyncSelect( msock, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE );
+	if ( status==SOCKET_ERROR ) {
+		closesocket( msock );
+		CloseSocket();
+		return FALSE;
+	}
 
 	sock = msock;
+	ConnectionSerial = ++smConnectionSerial;
 	acc_sin.sin_addr.S_un.S_addr = inet_addr ( szIPAddr );
 
 	ClearPacketSendQue( this );
@@ -1367,26 +1405,36 @@ int smWINSOCK::ReconnectSock()
 }
 
 //소켓을 연결 시킨다
+SOCKET smConnectTcp( const char *szIP , WORD port )
+{
+	const SOCKET msock = socket( AF_INET, SOCK_STREAM, 0);
+	if ( msock==INVALID_SOCKET )
+		return INVALID_SOCKET;
+
+	SOCKADDR_IN dest_sin = {};
+	dest_sin.sin_family = AF_INET;
+	dest_sin.sin_addr.S_un.S_addr = inet_addr( szIP );
+	dest_sin.sin_port = htons( (u_short)port );
+
+	if ( connect( msock, (PSOCKADDR) &dest_sin, sizeof( dest_sin ) )==SOCKET_ERROR ) {
+		closesocket( msock );
+		return INVALID_SOCKET;
+	}
+	return msock;
+}
+
 int smWINSOCK::ConnectSock( char *szIP , WORD port )
 {
-	SOCKADDR_IN dest_sin;
-	SOCKET	msock;
-	int status;
+	const SOCKET msock = smConnectTcp( szIP , port );
+	if ( msock==INVALID_SOCKET )
+		return FALSE;
+	return AttachSock( msock , szIP , port );
+}
 
-
-	msock = socket( AF_INET, SOCK_STREAM, 0);
-	if (msock == INVALID_SOCKET) {
-        return FALSE;
-	}
-
-
-    dest_sin.sin_family = AF_INET ;
-	dest_sin.sin_addr.S_un.S_addr = inet_addr ( szIP );
-	dest_sin.sin_port = htons((u_short) port ) ;
-
-
-	if (connect( msock, (PSOCKADDR) &dest_sin, sizeof( dest_sin)) ==SOCKET_ERROR) {
-		closesocket( msock );
+int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
+{
+	if ( WSAAsyncSelect( connected, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )==SOCKET_ERROR ) {
+		closesocket( connected );
 		return FALSE;
 	}
 
@@ -1395,10 +1443,8 @@ int smWINSOCK::ConnectSock( char *szIP , WORD port )
 	ConnectDirection = TRUE;			//연결함
 	dwPort = port;
 
-	status = WSAAsyncSelect( msock, hMsgWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE ); //) > 0) {
-//	status = WSAAsyncSelect( msock, hwnd, WSA_READ, FD_READ | FD_CLOSE ); //) > 0) {
 
-	sock = msock;
+	sock = connected;
 	acc_sin.sin_addr.S_un.S_addr = inet_addr ( szIP );
 
 	PacketSendQueCnt = 0;				//보내기 패킷 큐 카운터 초기화
@@ -1428,6 +1474,7 @@ int smWINSOCK::ConnectSock( char *szIP , WORD port )
 	bDecXor = 0;
 #endif
 
+	ConnectionSerial = ++smConnectionSerial;
 	CreateTransThread( TRANSMODE_DUAL );
 
 	int sockBufferSizeRecv;
@@ -1892,11 +1939,11 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 				else
 					SockInfo->smMySock->RecvPacketErrorCount++;		//받기 시도 오류 기록
 
-				if ( len==0 ) {
-					//연결이 끊어진 걸로 추측
+				if ( ReceiveEnded( len ) ) {
 					SockInfo->smMySock->WaitReadMessage = -1;
+					PostSocketClosed( SockInfo->smMySock );
 				}
-				else 
+				else
 					SockInfo->smMySock->WaitReadMessage = 0;
 
 				SockInfo->NewData = 0;
@@ -1918,10 +1965,7 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 			{
 				SockInfo->smMySock->RecvPacketErrorCount++;
 				SockInfo->smMySock->WaitReadMessage = -1;
-				// Keep the socket registered until the owner thread runs the
-				// regular disconnect callback and releases the player session.
-				PostMessage( hMsgWnd, WSA_READ, (WPARAM)SockInfo->Sock,
-					MAKELPARAM( FD_CLOSE, 0 ) );
+				PostSocketClosed( SockInfo->smMySock );
 				ExitThread(FALSE);
 				return FALSE;
 			}
@@ -2219,6 +2263,29 @@ smWINSOCK *smConnectSock3( char *szIP , WORD port )
 	return lpsmSock;
 }
 
+smWINSOCK *smAttachSock( SOCKET connected , const char *szIP , WORD port )
+{
+	smWINSOCK *lpsmSock = 0;
+
+	EnterCriticalSection( &cSocketSection );
+
+	for( int cnt=0;cnt<CONNECTMAX;cnt++ ) {
+		if ( smWSock[cnt].sock==0 &&
+			( !smTransThreadMode || (!smWSock[cnt].lpsmRecvRoute && !smWSock[cnt].lpsmSendRoute) ) ) {
+			if ( smWSock[cnt].AttachSock( connected , szIP , port )!=FALSE )
+				lpsmSock = &smWSock[cnt];
+			connected = INVALID_SOCKET;
+			break;
+		}
+	}
+	if ( connected!=INVALID_SOCKET )
+		closesocket( connected );
+
+	LeaveCriticalSection( &cSocketSection );
+
+	return lpsmSock;
+}
+
 
 static int MsgRetryCount = 0;
 
@@ -2408,7 +2475,7 @@ smWINSOCK *smFindSocket2( DWORD dwIP )
 
 
 
-int WSAMessage_Accept( DWORD wParam , DWORD lParam )
+int WSAMessage_Accept( WPARAM wParam , LPARAM lParam )
 {
 	int cnt;
 	int Result;
@@ -2441,10 +2508,10 @@ int WSAMessage_Accept( DWORD wParam , DWORD lParam )
 		SOCKET sock;
 
 	    acc_sin_len = sizeof( acc_sin );
-	    sock = accept( (SOCKET)wParam,(struct sockaddr FAR *) &acc_sin, (int FAR *) &acc_sin_len );
+	    sock = accept( static_cast<SOCKET>(wParam),(struct sockaddr FAR *) &acc_sin, (int FAR *) &acc_sin_len );
 
 		//if ((status = WSAAsyncSelect( sock, hWnd, WSA_READ, FD_READ | FD_WRITE | FD_CLOSE )) > 0) {
-	    closesocket( sock );
+		if ( sock!=INVALID_SOCKET ) closesocket( sock );
 	}
 
 
@@ -2472,7 +2539,7 @@ void smLeaveCSectionSocket()
 	LeaveCriticalSection( &cSocketSection );
 }
 
-int WSAMessage_Read( DWORD wParam , DWORD lParam )
+int WSAMessage_Read( WPARAM wParam , LPARAM lParam )
 {
 	int cnt;
 	int Result;
@@ -2483,7 +2550,7 @@ int WSAMessage_Read( DWORD wParam , DWORD lParam )
 	EnterCriticalSection( &cSocketSection );
 
 	for(cnt=0;cnt<CONNECTMAX;cnt++) {
-		if ( smWSock[cnt].sock==(SOCKET)wParam &&
+		if ( smWSock[cnt].sock==static_cast<SOCKET>(wParam) &&
 			(WSAGETSELECTEVENT(lParam)==FD_CLOSE || smWSock[cnt].WaitReadMessage>=0) ) {
 			Result = smWSock[cnt].mesReceve( lParam );
 			break;
@@ -2494,6 +2561,24 @@ int WSAMessage_Read( DWORD wParam , DWORD lParam )
 	LeaveCriticalSection( &cSocketSection );
 
 	return Result;	
+}
+
+int WSAMessage_Closed( WPARAM wParam , LPARAM lParam )
+{
+	const auto first = reinterpret_cast<std::uintptr_t>( &smWSock[0] );
+	const auto address = static_cast<std::uintptr_t>( wParam );
+	if ( address<first || address>=first+sizeof(smWSock) || (address-first)%sizeof(smWINSOCK) )
+		return FALSE;
+
+	int Result = FALSE;
+	smWINSOCK &connection = smWSock[(address-first)/sizeof(smWINSOCK)];
+
+	EnterCriticalSection( &cSocketSection );
+	if ( connection.sock && connection.ConnectionSerial==static_cast<DWORD>(lParam) )
+		Result = connection.mesReceve( FD_CLOSE );
+	LeaveCriticalSection( &cSocketSection );
+
+	return Result;
 }
 
 

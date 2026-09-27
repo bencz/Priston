@@ -4,6 +4,7 @@
 
 #include "presentation/ui/UiDrawList.h"
 #include "render/shared/StreamDrawStatistics.h"
+#include "render/shared/StreamRing.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLUiTextureCache.h"
 
@@ -69,6 +70,7 @@ namespace Render
 		std::vector<UiSpriteVertex> vertices_;
 		int width_;
 		int height_;
+		StreamRing vertexRing_{2048 * 6};
 	};
 }
 }

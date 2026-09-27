@@ -1,6 +1,7 @@
 #include <smLib3d/Library.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -99,7 +100,10 @@ void CompareMaterial(const smLib3d::Material &source, const smLib3d::Material &s
 
 void Check(const std::filesystem::path &path, bool pbr, std::size_t clipCount)
 {
-    // Import directly: Load(GLB) may legitimately reuse a neighboring SMD cache.
+    // Publish the current conversion, then compare it with a direct import.
+    smLib3d::LoadOptions publish;
+    publish.keepSourceBackup = false;
+    smLib3d::Load(path, publish);
     auto imported = smLib3d::ImportGlb(Read(path));
     auto smdPath = path;
     smdPath.replace_extension(".smd");
@@ -197,6 +201,169 @@ void Check(const std::filesystem::path &path, bool pbr, std::size_t clipCount)
     }
     std::cout << path.filename().string() << ": geometry, materials, textures and poses verified\n";
 }
+
+// Tangents generated for glTF UVs, whose V grows down the image, put normal-map
+// green along decreasing V as authored tangents do.
+void CheckGeneratedTangents(const std::filesystem::path &glb)
+{
+    const auto asset = smLib3d::ImportGlb(Read(glb));
+    std::size_t agreeing = 0, total = 0;
+    for (const auto &mesh : asset.meshes)
+    {
+        if (mesh.uvSets.empty() || mesh.tangents.size() != mesh.positions.size()) continue;
+        const auto &uv = mesh.uvSets[0];
+        for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
+        {
+            const auto a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+            const auto e1 = mesh.positions[b] - mesh.positions[a], e2 = mesh.positions[c] - mesh.positions[a];
+            const double du1 = uv[b].x - uv[a].x, dv1 = uv[b].y - uv[a].y, du2 = uv[c].x - uv[a].x, dv2 = uv[c].y - uv[a].y;
+            const double determinant = du1 * dv2 - du2 * dv1;
+            if (std::abs(determinant) < 1e-12) continue;
+            const auto alongV = (e2 * du1 - e1 * du2) * (1 / determinant);
+            const auto &t = mesh.tangents[a];
+            const auto green = smLib3d::Cross(mesh.normals[a], smLib3d::Vec3{t.x, t.y, t.z}) * t.w;
+            agreeing += smLib3d::Dot(green, alongV) < 0;
+            ++total;
+        }
+    }
+    Require(total > 0 && agreeing * 10 >= total * 9, "Generated tangents put normal-map green along increasing glTF V");
+    std::cout << "Generated tangents follow the glTF normal-map orientation\n";
+}
+
+// Field tables request stages and props by their ASE names; a same-stem GLB
+// must be imported and published as the SMD the game loads afterwards.
+void CheckAseRequestUsesGlb(const std::filesystem::path &glb)
+{
+    const auto directory = std::filesystem::temp_directory_path() / "priston-ase-request-glb";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directories(directory);
+    struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code ignored; std::filesystem::remove_all(path, ignored); } } cleanup{directory};
+    std::filesystem::copy_file(glb, directory / "stage.glb");
+    std::filesystem::copy_file(glb, directory / "prop.glb");
+
+    smLib3d::LoadOptions options;
+    options.migration = smLib3d::MigrationPolicy::Upgrade;
+    options.keepSourceBackup = false;
+    options.preferCompiled = true;
+    options.role = smLib3d::ImportRole::Stage;
+    const auto stage = smLib3d::Load(directory / "stage.ase", options);
+    Require(stage.converted && stage.asset.kind == smLib3d::AssetKind::Stage && !stage.asset.meshes.empty(),
+        "An ASE stage request did not import its same-stem GLB");
+    Require(std::filesystem::equivalent(stage.output, directory / "stage.smd"), "The GLB stage was not published as the requested SMD");
+    const auto again = smLib3d::Load(directory / "stage.ase", options);
+    Require(!again.converted && again.asset.kind == smLib3d::AssetKind::Stage, "The published stage SMD was not reused");
+
+    options.role = smLib3d::ImportRole::Automatic;
+    const auto prop = smLib3d::Load(directory / "prop.ASE", options);
+    Require(prop.converted && prop.asset.kind == smLib3d::AssetKind::Model && std::filesystem::is_regular_file(directory / "prop.smd"),
+        "An ASE prop request did not import its same-stem GLB");
+    std::cout << "ASE requests import and publish same-stem GLB stages and props\n";
+}
+
+// A GLB conversion carries its GLB's write time. A re-export replaces the
+// installed SMD even when copied with an older time; so does a new importer.
+void CheckReexportedGlb(const std::filesystem::path &first, const std::filesystem::path &second)
+{
+    const auto directory = std::filesystem::temp_directory_path() / "priston-glb-reexport";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directories(directory);
+    struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code ignored; std::filesystem::remove_all(path, ignored); } } cleanup{directory};
+    const auto glb = directory / "stage.glb", smd = directory / "stage.smd", request = directory / "stage.ase";
+    std::filesystem::copy_file(first, glb);
+
+    smLib3d::LoadOptions options;
+    options.migration = smLib3d::MigrationPolicy::Upgrade;
+    options.keepSourceBackup = false;
+    options.preferCompiled = true;
+    options.role = smLib3d::ImportRole::Stage;
+    Require(smLib3d::Load(request, options).converted, "The GLB stage was not converted");
+    Require(std::filesystem::last_write_time(smd) == std::filesystem::last_write_time(glb),
+        "The conversion does not carry its GLB's write time");
+    Require(!smLib3d::Load(request, options).converted, "An unchanged GLB was converted again");
+
+    const auto installed = std::filesystem::last_write_time(smd);
+    const auto expected = smLib3d::ImportGlb(Read(second), {}, smLib3d::ImportRole::Stage);
+    const auto sameContent = [](const smLib3d::Asset &a, const smLib3d::Asset &b) {
+        if (a.textures.size() != b.textures.size() || a.materials.size() != b.materials.size()) return false;
+        for (std::size_t i = 0; i < a.materials.size(); ++i)
+            if (a.materials[i].textures.size() != b.materials[i].textures.size()) return false;
+        return true;
+    };
+    Require(!sameContent(smLib3d::ImportGlb(Read(first), {}, smLib3d::ImportRole::Stage), expected),
+        "Re-export fixtures must differ");
+    std::filesystem::copy_file(second, glb, std::filesystem::copy_options::overwrite_existing);
+    std::filesystem::last_write_time(glb, installed - std::chrono::hours(1));
+    const auto replaced = smLib3d::Load(request, options);
+    Require(replaced.converted && replaced.asset.meshes.size() == expected.meshes.size() &&
+        sameContent(replaced.asset, expected),
+        "An older-dated re-export did not replace the installed conversion");
+    Require(!smLib3d::Load(request, options).converted, "A replaced conversion was rebuilt again");
+
+    std::filesystem::last_write_time(glb, installed + std::chrono::hours(1));
+    Require(!smLib3d::Load(request, options).converted &&
+        std::filesystem::last_write_time(smd) == std::filesystem::last_write_time(glb),
+        "An identical re-export was rebuilt instead of revalidated");
+
+    auto stored = smLib3d::Decode(Read(smd));
+    stored.dependencyDigest = 2;
+    smLib3d::Save(smd, stored);
+    std::filesystem::last_write_time(smd, std::filesystem::last_write_time(glb));
+    Require(smLib3d::Load(request, options).converted, "A conversion by an older GLB importer was reused");
+    std::cout << "Re-exported GLBs and importer revisions replace installed conversions\n";
+}
+
+// The client publishes embedded PNGs byte for byte; the server keeps geometry
+// and materials only, and slims an installed SMD that still embeds images.
+void CheckEmbeddedImagePublication(const std::filesystem::path &glb)
+{
+    const auto directory = std::filesystem::temp_directory_path() / "priston-embedded-images";
+    std::filesystem::remove_all(directory);
+    std::filesystem::create_directories(directory);
+    struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code ignored; std::filesystem::remove_all(path, ignored); } } cleanup{directory};
+    const auto embedded = smLib3d::ImportGlb(Read(glb));
+    std::uint64_t embeddedBytes = 0;
+    for (const auto &texture : embedded.textures)
+        embeddedBytes += texture.encodedImage.size();
+    Require(embeddedBytes > 0, "Fixture must embed images");
+
+    std::filesystem::copy_file(glb, directory / "client.glb");
+    smLib3d::LoadOptions client;
+    client.keepSourceBackup = false;
+    const auto published = smLib3d::Load(directory / "client.glb", client);
+    Require(published.asset.textures.size() == embedded.textures.size(), "Client conversion changed the texture count");
+    for (std::size_t i = 0; i < embedded.textures.size(); ++i)
+        Require(Read(directory / published.asset.textures[i].path) == embedded.textures[i].encodedImage,
+            "An embedded PNG was not published byte for byte");
+
+    smLib3d::LoadOptions server;
+    server.keepSourceBackup = false;
+    server.migrateTextures = false;
+    server.keepEmbeddedImages = false;
+    std::filesystem::copy_file(glb, directory / "server.glb");
+    const auto slim = smLib3d::Load(directory / "server.glb", server);
+    const auto stored = smLib3d::Decode(Read(directory / "server.smd"));
+    Require(stored.textures.size() == embedded.textures.size() && stored.materials.size() == embedded.materials.size(),
+        "Discarding images changed texture references or materials");
+    for (const auto &texture : stored.textures)
+        Require(texture.encodedImage.empty() && !texture.path.empty(), "The server SMD kept an embedded image");
+    Require(std::filesystem::file_size(directory / "server.smd") < embeddedBytes && !slim.asset.meshes.empty(),
+        "The server SMD is not smaller than its images");
+
+    smLib3d::LoadOptions previous = server;
+    previous.keepEmbeddedImages = true;
+    std::filesystem::copy_file(glb, directory / "installed.glb");
+    smLib3d::Load(directory / "installed.glb", previous);
+    const auto before = std::filesystem::file_size(directory / "installed.smd");
+    Require(before > embeddedBytes, "Fixture did not install an SMD with embedded images");
+    server.preferCompiled = true;
+    const auto rewritten = smLib3d::Load(directory / "installed.glb", server);
+    Require(rewritten.converted && std::filesystem::file_size(directory / "installed.smd") < before - embeddedBytes / 2,
+        "An installed SMD with embedded images was not slimmed");
+    for (const auto &texture : smLib3d::Decode(Read(directory / "installed.smd")).textures)
+        Require(texture.encodedImage.empty(), "The slimmed SMD kept an embedded image");
+    Require(!smLib3d::Load(directory / "installed.glb", server).converted, "A slimmed SMD was rewritten again");
+    std::cout << "Embedded images: client publishes PNGs as authored, server stores geometry only\n";
+}
 }
 
 int main(int argc, char **argv)
@@ -207,6 +374,10 @@ int main(int argc, char **argv)
         const std::filesystem::path root(argv[1]);
         Check(root / "glb/base_basic_pbr.glb", true, 0);
         Check(root / "glb/base_basic_shaded.glb", false, 0);
+        CheckAseRequestUsesGlb(root / "glb/base_basic_shaded.glb");
+        CheckEmbeddedImagePublication(root / "glb/base_basic_pbr.glb");
+        CheckGeneratedTangents(root / "glb/base_basic_pbr.glb");
+        CheckReexportedGlb(root / "glb/base_basic_shaded.glb", root / "glb/base_basic_pbr.glb");
         Check(root / "animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb", false, 2);
         const auto knight = root / "Solus_the_knight/Solus_the_knight.glb";
         if (std::filesystem::exists(knight))

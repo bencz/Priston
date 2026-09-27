@@ -1,3 +1,5 @@
+#include <iterator>
+#include <algorithm>
 #include "common.h"
 
 #include "app/sinLinkHeader.h"
@@ -20,7 +22,7 @@ cASSAPARTSHOT::cASSAPARTSHOT()
 
 cASSAPARTSHOT::~cASSAPARTSHOT()
 {
-
+	AssaReleaseEffect(Effect);
 }
 
 bool HoAddFaceTrace(smFACE2D *face, cASSATrace *assaTrace)
@@ -443,6 +445,7 @@ void cASSAPARTSHOT::Main()
 			Time = Max_Time;
 
 			g_NewParticleMgr.SetStop(PartNum);
+			AssaReleaseEffect(Effect);
  			Effect = NULL;
 			return;
 		}
@@ -595,7 +598,9 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, cASSAEFFECT *pE
 	EffectType = type;
 	if(EffectType == ASSA_SHOT_WATER)
 	{
+		AssaReleaseEffect(Effect);
 		Effect =pEffect;
+		AssaHoldEffect(Effect);
 		Posi = *pCurPosi;
 		DesPosi = *pDestPosi;
 		PartNum = g_NewParticleMgr.Start("ColumnOfWater1", Posi);
@@ -620,7 +625,9 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, cASSAEFFECT *pE
 	}
 	else if(EffectType == SKILL_TWIST_JAVELIN)
 	{
+		AssaReleaseEffect(Effect);
 		Effect = pEffect;
+		AssaHoldEffect(Effect);
 		Posi    = *pCurPosi;
 		DesPosi = *pDestPosi;
 
@@ -650,6 +657,7 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, cASSAEFFECT *pE
 
 void cASSAPARTSHOT::SetChainLighting(smCHAR **pCharList, int count)
 {
+	count = std::clamp(count, 0, int(std::size(CharList)));
 	memcpy(CharList, pCharList, sizeof(CharList[0]) * count);
 	CharCount = count;
 	ChainLightingFlag = true;
@@ -7454,6 +7462,7 @@ void AssaRunicGuardianBossHit::Start(POINT3D *pCur, smCHAR *destChar, Priston::R
 	TempMyIndex = -1;
 	if(charCount > 0)
 	{
+		charCount = std::min(charCount, int(std::size(CharList)));
 		memcpy(CharList, charList, sizeof(CharList[0]) * charCount);
 		CharCount = charCount;
 
@@ -9177,7 +9186,7 @@ void AssaShelltomUpWeapon2::Draw(POINT3D *pPosi, POINT3D *pAngle)
 	smMaterialGroup->smMaterial[Face.MatNum].TwoSide = TRUE; //카메라 회전과 상관없이 보이기
 
 	//renderDevice.SetDepthWriteEnabled(FALSE);
-   	for(int index = 0; index < WeaponPosCount; index++)
+   	for(int index = 0; index < WeaponPosCount && index < MAX_WEAPON_POS; index++)
 	{
         Priston::Render::projectedGeometry.Init(); //데이터 초기화
 		Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);				 //읽어드린 메트리얼을 연결

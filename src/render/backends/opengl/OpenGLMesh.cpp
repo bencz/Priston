@@ -14,14 +14,18 @@ namespace Render
 	{
 	}
 
+	OpenGLMesh::SharedBuffer::~SharedBuffer()
+	{
+		if(name)
+			glDeleteBuffers(1, &name);
+	}
+
 	OpenGLMesh::GpuBuffers::~GpuBuffers()
 	{
 		if(vertexArray)
 			glDeleteVertexArrays(1, &vertexArray);
 		if(indexBuffer)
 			glDeleteBuffers(1, &indexBuffer);
-		if(vertexBuffer)
-			glDeleteBuffers(1, &vertexBuffer);
 	}
 
     OpenGLMesh::OpenGLMesh()
@@ -36,7 +40,9 @@ namespace Render
 	std::shared_ptr<OpenGLMesh::GpuBuffers> OpenGLMesh::CreateGpuBuffers()
 	{
 		std::shared_ptr<GpuBuffers> buffers(new GpuBuffers());
-		glGenBuffers(1, &buffers->vertexBuffer);
+		buffers->vertexStorage = std::make_shared<SharedBuffer>();
+		glGenBuffers(1, &buffers->vertexStorage->name);
+		buffers->vertexBuffer = buffers->vertexStorage->name;
 		glGenBuffers(1, &buffers->indexBuffer);
 		if(!buffers->vertexBuffer || !buffers->indexBuffer ||
 			!CreateWorldVertexArray(buffers->vertexBuffer, buffers->indexBuffer, &buffers->vertexArray))
@@ -152,6 +158,36 @@ namespace Render
         SetMetadata(vertices, indices, mesh.Batches(), static_cast<unsigned int>(vertices.size()),
                     static_cast<unsigned int>(indices.size()));
         return true;
+	}
+
+	bool OpenGLMesh::ReplaceIndices(OpenGLRenderBackend *, const StageMesh &mesh)
+	{
+		const std::vector<unsigned int> &indices = mesh.Indices();
+		if(!HasGpuBuffers() || !gpuBuffers_->vertexStorage || mesh.Vertices().size() != vertexCount_ ||
+			indices.size() < indexCount_ || mesh.Batches().size() != batches_.size())
+			return false;
+
+		std::shared_ptr<GpuBuffers> buffers(new GpuBuffers());
+		buffers->vertexStorage = gpuBuffers_->vertexStorage;
+		buffers->vertexBuffer = gpuBuffers_->vertexBuffer;
+		glGenBuffers(1, &buffers->indexBuffer);
+		if(!buffers->indexBuffer ||
+			!CreateWorldVertexArray(buffers->vertexBuffer, buffers->indexBuffer, &buffers->vertexArray))
+			return false;
+		GLint previousVertexArray = 0;
+		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVertexArray);
+		glBindVertexArray(buffers->vertexArray);
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers->indexBuffer);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
+		glBindVertexArray(static_cast<GLuint>(previousVertexArray));
+		if(glGetError() != GL_NO_ERROR)
+		{
+			Log::getInstance()->output(LOG_ERROR, "OpenGL LOD index upload failed");
+			return false;
+		}
+		gpuBuffers_ = buffers;
+		SetMetadata(mesh.Vertices(), indices, mesh.Batches(), vertexCount_, static_cast<unsigned int>(indices.size()));
+		return true;
 	}
 
 	bool OpenGLMesh::UpdateDeformed(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const ActorFrameMesh &mesh)

@@ -1090,6 +1090,10 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			ConnectOtherPlayer( wParam );
 			break;
 
+		case SWM_SOCKETCLOSED:
+			WSAMessage_Closed( wParam , lParam );
+			break;
+
 		case SWM_MDISCONNECT:
 			//메세지 쓰레드에서 대신 끈음
 			((smWINSOCK *)wParam)->CloseSocket();

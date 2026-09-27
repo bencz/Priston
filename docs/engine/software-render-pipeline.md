@@ -297,7 +297,7 @@ The render-thread geometry state is noncopyable. The game uses the global
 | `nRendFace` | `int` | Count of submitted faces this frame |
 | `nTempTexLink` | `int` | Count of temporary UV coordinate records |
 | `textureLinks_` | private `GeometryPages<smTEXLINK>` | Reusable UV pages; `AddRendTempTexLink` attaches records to faces |
-| `RendMatrial[5000]` | `smRENDMATRIAL[]` | Per-material face buckets (zeroed each Init) |
+| `RendMatrial[5000]` | `smRENDMATRIAL[]` | Per-material face buckets; zero-initialized with the instance, and each Init resets the buckets registered since the previous Init |
 | `RendMatrialList[5000]` | `DWORD[]` | Ordered list of active material indices |
 | `RMatListCnt` | `int` | Count of opaque materials in front of `RendMatrialList` |
 | `RMatListRearCnt` | `int` | Count of transparent materials from rear of `RendMatrialList` |
@@ -452,7 +452,12 @@ smRender.Init();                    // → InitStageMesh(0, 0)
 - Zeros `nRendVertex`, `nRendFace`, `nTempTexLink`, `RMatListCnt`.
 - Sets `RMatListRearCnt = nMaterial - 1` (transparent materials fill from rear).
 - Sets `ClipStates = SMCLIP_NEARZ | SMCLIP_FARZ | SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM`.
-- ZeroMemory's `RendMatrial[0..nMaterial]`.
+- Resets to zero every `RendMatrial` bucket recorded in the private `registeredMaterials_` list, then
+  clears the list. `ClipRendFace` is the only writer of a bucket and registers it through
+  `AddRendMaterialList` in the same pass, so every non-zero bucket is listed; unlisted buckets are
+  already zero. The result equals zeroing `RendMatrial[0..nMaterial)` without touching the
+  5000 x 48-byte table on every call (Init runs per effect instance, quad or particle sequence).
+  Callers that write buckets directly (test fixtures) must restore them to zero themselves.
 - Snapshots `RendStatTime = GetCurrentTime()`.
 
 ### Phase 2: Camera Setup
@@ -470,6 +475,10 @@ smRender.SetCameraPosi(x, y, z, &eMatrix);
    rotation matrix (in 15-bit E-matrix scale).
 4. Calls `smMatrixShift(mCamera, 4)` to shift all 16 elements right by 4, reducing the
    E-matrix 15-bit scale to 11-bit scale used in the vertex transform.
+5. Records the angles and the resulting matrix. A later call with the same three angles
+   skips steps 2-4 while `mCamera` still equals that recorded matrix; the matrix overload,
+   `OpenCameraPosi` or any direct write to `mCamera` makes the comparison fail and forces a
+   rebuild. The mask check (`CameraPosiMask`) still precedes the rebuild.
 
 `SetCameraPosi` with `smEMATRIX*` (`smRend3d.cpp:517-531`):
 - Copies the external matrix directly, then calls `smMatrixShift(mCamera, 4)`.

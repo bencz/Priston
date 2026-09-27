@@ -476,6 +476,10 @@ is independent of `ptReg.rgx` Graphic/TextureQuality; that setting controls
 texture-quality state and some weather/effect detail, not character topology.
 World illumination and UI portraits have separate environment/shadow scopes, so
 a brightness/shading difference alone is not proof that different LODs were used.
+Generated levels then apply to the drawn group, per instance and batch, by
+projected error with a dithered cross-fade; stage geometry uses them per
+512-unit cell. See
+[mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail).
 
 ---
 

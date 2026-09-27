@@ -1,8 +1,10 @@
 #pragma once
 
 #include <d3d11.h>
+#include <dxgi1_4.h>
 
 #include "render/backends/RenderBackend.h"
+#include "render/shared/VideoMemoryBudget.h"
 
 namespace Priston
 {
@@ -14,7 +16,8 @@ namespace Render
 		D3D11RenderBackend();
 		~D3D11RenderBackend();
 
-		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync) override;
+		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+			unsigned int multisampleLimit = 8) override;
 		void Shutdown() override;
 		bool Resize(int width, int height) override;
 
@@ -32,11 +35,15 @@ namespace Render
 		bool DeviceLost() const { return deviceLost_; }
 		bool UsesFlipPresentation() const { return flipPresentation_; }
 		bool AllowsTearing() const { return allowTearing_; }
+		bool WaitsForFrameLatency() const { return frameLatencyWaitable_ != nullptr; }
 		HRESULT LastPresentResult() const { return lastPresentResult_; }
+		// The operating system's local video memory budget and this process's usage.
+		VideoMemoryStatus QueryVideoMemory() const;
 
 	private:
 		bool CreateBackBufferViews(int width, int height);
 		void ReleaseBackBufferViews();
+		UINT SwapChainFlags() const;
 
 		Priston::Platform::NativeWindowHandle window_;
 		bool vsync_;
@@ -52,7 +59,10 @@ namespace Render
 		bool deviceLost_;
 		bool flipPresentation_ = false;
 		bool allowTearing_ = false;
+		HANDLE frameLatencyWaitable_ = nullptr;
+		bool frameLatencyWaited_ = false;
 		HRESULT lastPresentResult_ = S_OK;
+		IDXGIAdapter3 *memoryAdapter_ = nullptr;
 	};
 }
 }

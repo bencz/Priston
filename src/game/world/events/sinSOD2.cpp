@@ -479,7 +479,7 @@ void cSINSOD2::Main()
 				if(ClanMark_32Time >= 70*3){
 					ClanMark_32Time = 0;     
 					ClanMark_32Index = ReadClanInfo_32X32(ClanImageNum);
-					ClanMark_32 = ClanInfo[ClanMark_32Index].hClanMark32;
+					ClanMark_32 = ClanMark_32Index >= 0 ? ClanInfo[ClanMark_32Index].hClanMark32 : UiImageHandle{};
 				}
 			}
 			if(ClanRankFlag){
@@ -496,7 +496,7 @@ void cSINSOD2::Main()
 					if(ClanMarkLoadTime[t] >= 70*3){
 		 				ClanMarkLoadTime[t] = 0;
 						ClanMarkIndex[t] = ReadClanInfo( ClanMarkNum[t]);
-						if(ClanInfo[ClanMarkIndex[t]].hClanMark){
+						if(ClanMarkIndex[t] >= 0 && ClanInfo[ClanMarkIndex[t]].hClanMark){
 							ClanMark[t] = ClanInfo[ClanMarkIndex[t]].hClanMark;
 						}
 					}
@@ -655,8 +655,8 @@ vector<string> cSINSOD2::Split_ClanRankDaTa(const string& s)
 	vector<string> ret; 
 	typedef string::size_type string_size;
 	string_size i = 0;
-	while(i != s.size()){ 
-		while(i != s.size()){
+	while(i < s.size()){ 
+		while(i < s.size()){
 			if(s[i] & 0x80)break; //한글이면 건너뛰자
 			if(isspace(s[i])){
 				++i;
@@ -664,7 +664,7 @@ vector<string> cSINSOD2::Split_ClanRankDaTa(const string& s)
 			else break;
 		}
 		string_size j =i;
-		while(j != s.size()){
+		while(j < s.size()){
 			if((j-i) > 200 ){
 				i = s.size();
 				j = i;
@@ -700,7 +700,8 @@ vector<string> cSINSOD2::Split_ClanRankDaTa(const string& s)
 
 	i = 0; //앞부분에는 CODE가 있다
 	while(i < ret.size()){ 
-		while(k != ret[i].size()){
+		k = 0;
+		while(k < ret[i].size()){
 			if(ret[i][k] == '='){ 
 				CodeTemp.clear();
 				CodeTemp = ret[i].substr(0,k);
@@ -715,7 +716,7 @@ vector<string> cSINSOD2::Split_ClanRankDaTa(const string& s)
 				}
 				
 				ret2.push_back(ret[i].substr(k+1,ret[i].size()-(k+1)));
-				if(CodeTemp == "CIMG"){
+				if(CodeTemp == "CIMG" && TempNumCnt < (int)std::size(ClanMarkNum)){
 					STempNum.clear(); //이거안해주고 atoi하다가 뻑날때있다 어찌나 까다로운 string인지
 					STempNum = ret[i].substr(k+1,ret[i].size()-(k+1));
 					ClanMarkNum[TempNumCnt] = atoi(STempNum.c_str());
@@ -761,7 +762,7 @@ vector<string> cSINSOD2::Split_ClanMessage(const string& s , const int Len[])
 			j = i;
 			LenCnt++;
 		}
-		if(s[i] == '|'){
+		if(i < s.size() && s[i] == '|'){
 			ret.push_back(s.substr(j,i-j));
 			break;
 		}
@@ -906,7 +907,7 @@ vector<string> cSINSOD2::Split_Sod2DaTa(const string& s)
 				if(Temp == "CIMG"){
 					ClanImageNum = atoi(Temp2.c_str());
 					ClanMark_32Index = ReadClanInfo_32X32(ClanImageNum);
-					ClanMark_32 = ClanInfo[ClanMark_32Index].hClanMark32;
+					ClanMark_32 = ClanMark_32Index >= 0 ? ClanInfo[ClanMark_32Index].hClanMark32 : UiImageHandle{};
 
 				}
 				if(Temp == "TotalEMoney"){
@@ -1421,7 +1422,7 @@ void cHASIEGE::Draw()
 				DrawSprite(SiegeButtonPosi[0][0]+10,SiegeButtonPosi[0][1]+63,lpMercenary ,0, 0,248, 88, 1); //메뉴 박스
 				
 				//클랜스킬 표시	
-				if(cSinSiege.ClanSkill){
+				if(cSinSiege.ClanSkill >= 1 && cSinSiege.ClanSkill <= (int)std::size(lpSiegeClanskillIcon)){
 					DrawSprite(SiegeIconPosi[2][0]+(cSinSiege.ClanSkill-1)*84,SiegeIconPosi[2][1],lpSiegeClanskillIcon[cSinSiege.ClanSkill-1] ,0, 0, SiegeIconPosi[2][2], SiegeIconPosi[2][3], 1);//   
 				}
 			
@@ -1445,7 +1446,7 @@ void cHASIEGE::Draw()
 									DrawSprite(SiegeIconPosi[3][0]+(cSinSiege.TowerTypeDraw[i][0]-1)*40,SiegeIconPosi[3][1]-2,lpCastleIcon[i] ,0, 0,SiegeIconPosi[3][2], SiegeIconPosi[3][3], 1);   
 								
 
-							    if(cSinSiege.TowerTypeDraw[i][1]){
+							    if(cSinSiege.TowerTypeDraw[i][1] >= 1 && cSinSiege.TowerTypeDraw[i][1] <= (int)std::size(lpSiegeDefeseIcon)){
 									DrawSprite(SiegeIconPosi[1][0]+(cSinSiege.TowerTypeDraw[i][1]-1)*82,SiegeIconPosi[1][1],lpSiegeDefeseIcon[cSinSiege.TowerTypeDraw[i][1]-1] ,0, 0, SiegeIconPosi[1][2], SiegeIconPosi[1][3], 1);   
 								}
 							}			
@@ -1460,7 +1461,7 @@ void cHASIEGE::Draw()
 							DrawSprite(SiegeIconPosi[1][0]+i*82,SiegeIconPosi[1][1],lpSiegeMercenaryIcon[i] ,0, 0, SiegeIconPosi[1][2], SiegeIconPosi[1][3], 1);   	
 						}
 					}
-					if(TowerIconIndex  > 0){
+					if(TowerIconIndex > 0 && TowerIconIndex <= (int)std::size(lpSiegeMercenaryIcon)){
 						DrawSprite(SiegeIconPosi[1][0]+(TowerIconIndex-1)*82,SiegeIconPosi[1][1],lpSiegeMercenaryIcon[TowerIconIndex-1] ,0, 0, SiegeIconPosi[1][2], SiegeIconPosi[1][3], 1);	
 					}
 				}
@@ -1591,12 +1592,12 @@ void cHASIEGE::Draw()
 		for( i=0;i<10;i++){
 			if(sHaClanData[i].Flag){
 				if(GetClanCode(lpCurPlayer->smCharInfo.ClassClan) == sHaClanData[i].CLANCODE){
-					wsprintf(TempBuff,"%d",sHaClanData[i].Score*100/haTotalDamage);
-					if(haTempScore[0]==sHaClanData[i].Score*100/haTotalDamage)
+					wsprintf(TempBuff,"%d",(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0));
+					if(haTempScore[0]==(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0))
 						DrawFontImage(TempBuff,WinSizeX/2-100,30,RGBA_MAKE(255,255,0,255),0.8f);	
 					else
 						DrawFontImage(TempBuff,WinSizeX/2-100,29,RGBA_MAKE(255,0,0,255),0.8f);	
-					haTempScore[0]=sHaClanData[i].Score*100/haTotalDamage;
+					haTempScore[0]=(haTotalDamage ? sHaClanData[i].Score*100/haTotalDamage : 0);
 
 					wsprintf(TempBuff,"%d",(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score);
 					if(haTempScore[1]==(int)lpCurPlayer->sBlessCastle_Damage[0]*100/sHaClanData[i].Score)
@@ -1681,7 +1682,8 @@ void cHASIEGE::Draw()
 			DrawSprite(haPlayerPosi[0][0]+(i*34),haPlayerPosi[0][1],haPlayerButton_G[i],0, 0,haPlayerPosi[0][2],haPlayerPosi[0][3], 1); 
 			
 		}
-		DrawSprite(haPlayerPosi[0][0]+((ParkPlayMode/150)*34),haPlayerPosi[0][1],haPlayerButton[ParkPlayMode/150] ,0, 0,32,32, 1);   			
+		if(ParkPlayMode/150 >= 0 && ParkPlayMode/150 < (int)std::size(haPlayerButton))
+			DrawSprite(haPlayerPosi[0][0]+((ParkPlayMode/150)*34),haPlayerPosi[0][1],haPlayerButton[ParkPlayMode/150] ,0, 0,32,32, 1);   			
 		DrawSprite(120,74 ,haPlayerButtonBox[0] ,0, 0,149,23, 1);   //
 		DrawSprite(64,363 ,haPlayerButtonBox[1] ,0, 0,68 ,23, 1);
 		DrawSprite(haPlayerPosi[1][0],haPlayerPosi[1][1],haPlayerButtonBox[2] ,0, 0,haPlayerPosi[1][2] ,haPlayerPosi[1][3], 1);
@@ -1878,6 +1880,8 @@ int cHASIEGE::SetClanSkill(int ClanSkill)
 		case SIN_CLANSKILL_EVASION:
 			SkillCode = CLANSKILL_EVASION;
 		break;
+		default:
+			return FALSE;
 	}
     
 	if(rsBlessCastle.dwMasterClan == GetClanCode(lpCurPlayer->smCharInfo.ClassClan)){
@@ -1984,6 +1988,8 @@ int cHASIEGE::SetCastleItemSkill(int ItemKind)
 			CastleSkillCode = STONE_A_PRIESTESS;
 			CastleSkillUseTime = 60;
 		break;
+		default:
+			return FALSE;
 	}
 	//해당 돼는 아이템이 맞으면 아이템스킬을 세팅한다.
 	sSKILL haCastleSkill;
@@ -2203,7 +2209,7 @@ void cHASIEGE::DrawText()
 	SetTextColor( hdc, RGB(255,255,255) ); 
 
 	char szTempBuff[128];
-	char haTempBuffer[128];//임시 버퍼
+	char haTempBuffer[sizeof(sSkill_Info[0].SkillDoc)];//임시 버퍼
 	
 	//==================================================================//
 	//                  haGoon공성전 메뉴 설정
@@ -2295,13 +2301,14 @@ void cHASIEGE::DrawText()
 				 	SelectObject( hdc, sinFont); 
 				 	SetTextColor( hdc, RGB(250,250,250) );
 				
-					Skilllen = lstrlen(sSkill_Info[TempCount].SkillDoc);
-					lstrcpy(haTempBuffer,sSkill_Info[TempCount].SkillDoc);
+					Skilllen = (int)strnlen(sSkill_Info[TempCount].SkillDoc, sizeof(haTempBuffer) - 1);
+					memcpy(haTempBuffer, sSkill_Info[TempCount].SkillDoc, Skilllen);
+					haTempBuffer[Skilllen] = '\0';
 					
 					//띄어쓰기 돼있는 문자열을 자른다. 
 					for(cnt=0;cnt<Skilllen;cnt++){
 						if(cnt1*stringcut+stringcut > cnt)continue;
-						if(haTempBuffer[cnt] == ' ' ){
+						if(haTempBuffer[cnt] == ' ' && cnt1 + 2 < (int)std::size(LineCount)){
 							if(LineCount[cnt1]-cnt)
 								LineCount[cnt1++]=cnt+1;
 						}
@@ -2315,7 +2322,8 @@ void cHASIEGE::DrawText()
 						//다시 초기화 해준다.
 						memset(TempBuffer,0,sizeof(TempBuffer));
 						for(i=0;cnt2<LineCount[j*1];i++,cnt2++){
-							TempBuffer[i]=haTempBuffer[cnt2];
+							if(i < (int)sizeof(TempBuffer) - 1)
+								TempBuffer[i]=haTempBuffer[cnt2];
 						}
 						//해당돼는 클랜스킬을 보여준다.
 						lstrcpy(szTempBuff,TempBuffer);
@@ -2329,7 +2337,7 @@ void cHASIEGE::DrawText()
 				//타워설정/용병 설정을 보여주다.
 				memset(TempBuffer,0,sizeof(TempBuffer));
 				if(TowerIconIndex>0){
-					cSinSiege.MercenaryNumDraw = cSinSiege.MercenaryNum[TowerIconIndex-1];
+					cSinSiege.MercenaryNumDraw = TowerIconIndex <= (int)std::size(cSinSiege.MercenaryNum) ? cSinSiege.MercenaryNum[TowerIconIndex-1] : 0;
 					for(i=0;i<5;i++){
 						switch(TowerIconIndex){    //현재 타워/용병 종류
 							case 1:
@@ -2376,18 +2384,13 @@ void cHASIEGE::DrawText()
 						}
 						//현재성의 종류를 얻어온다.
 						int TempIndex=0;
-						int TempIconIndex[3]={0};
 						for(int k=0;k<6;k++){
 							if(cSinSiege.TowerTypeDraw[k][0]){
 								TempIndex = cSinSiege.TowerTypeDraw[k][0];
 								break;
 							}	
 						}
-						if(TowerIconIndex){
-							if(cSinSiege.MercenaryNum[TowerIconIndex-1]){
-								TempIconIndex[TowerIconIndex-1]=cSinSiege.MercenaryNum[TowerIconIndex-1];
-							}
-						}
+						const int TempTowerType = TempIndex > 0 ? cSinSiege.TowerTypeDraw[TempIndex - 1][1] : -1;
 
 						SelectObject( hdc, sinBoldFont);
 						LineSetX  = 4;	
@@ -2399,7 +2402,7 @@ void cHASIEGE::DrawText()
 						if(i==0){								               //이름
 							SetTextColor( hdc, RGB(100,100,200));
 						}
-						else if(i==3 && cSinSiege.TowerTypeDraw[TempIndex-1][1]==TowerIconIndex && !haSiegeMerFlag){ //타워설정
+						else if(i==3 && TempTowerType==TowerIconIndex && !haSiegeMerFlag){ //타워설정
 							SetTextColor( hdc, RGB(200,200,100));
 						}
 						else if(i==4 && haSiegeMerFlag && cSinSiege.MercenaryNumDraw == 20){
@@ -2426,10 +2429,10 @@ void cHASIEGE::DrawText()
 							case 1:
 							case 2:   //내용
 							case 3:
-								if(cSinSiege.TowerTypeDraw[TempIndex-1][1]==TowerIconIndex && !haSiegeMerFlag){
+								if(TempTowerType==TowerIconIndex && !haSiegeMerFlag){
 									dsTextLineOut(hdc,ClanSkillBoxPosi.x+LineSetX+LinePosX,ClanSkillBoxPosi.y+20+i*18, szTempBuff, lstrlen(szTempBuff));	
 								}
-								if(cSinSiege.TowerTypeDraw[TempIndex-1][1]==0 && !haSiegeMerFlag && i==3 && TowerIconIndex<4){
+								if(TempTowerType==0 && !haSiegeMerFlag && i==3 && TowerIconIndex<4){
 									lstrcpy(szTempBuff,SiegeMessage_TowerMoney);
 									NumLineComa(haTowerMoney,TempBuff);
 									lstrcat(szTempBuff,TempBuff);

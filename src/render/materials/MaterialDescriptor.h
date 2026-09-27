@@ -60,7 +60,16 @@ namespace Render
 
 	enum class ShadingModel : std::uint8_t { Priston, MetallicRoughness, Unlit };
 	// Priston modulation consumes display-encoded bytes; PBR consumes linear light.
-	enum class AssetTextureUsage : std::uint8_t { Source, Normal, PristonColor };
+	// ScalarR..ScalarA hold the single channel their bindings read, moved to R.
+	enum class AssetTextureUsage : std::uint8_t { Source, Normal, PristonColor, ScalarR, ScalarG, ScalarB, ScalarA };
+	inline bool IsScalarUsage(AssetTextureUsage usage)
+	{
+		return usage >= AssetTextureUsage::ScalarR && usage <= AssetTextureUsage::ScalarA;
+	}
+	inline unsigned ScalarUsageChannel(AssetTextureUsage usage)
+	{
+		return static_cast<unsigned>(usage) - static_cast<unsigned>(AssetTextureUsage::ScalarR);
+	}
 	enum class TextureAddress : std::uint8_t { Repeat, Clamp, Mirror };
 	enum class MipFilter : std::uint8_t { None, Nearest, Linear };
 	struct TextureSampling
@@ -117,6 +126,7 @@ namespace Render
 		unsigned int alphaMode = 0;
 		unsigned int textureSemantic[kMaxMaterialTextureStages] = {};
 		unsigned int textureChannel[kMaxMaterialTextureStages] = {};
+		AssetTextureUsage textureUsage[kMaxMaterialTextureStages] = {};
 		int textureBindingIndex[kMaxMaterialTextureStages] = {-1, -1, -1, -1, -1, -1, -1, -1};
 		TextureSampling textureSampling[kMaxMaterialTextureStages];
 	};

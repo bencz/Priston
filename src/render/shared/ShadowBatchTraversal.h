@@ -17,7 +17,9 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                          const std::vector<BatchTextureSet<Handle>> *textures, const StageShaderConstants &constants,
                          DrawStatistics &statistics, bool skinned, Prepare &&prepare, Draw &&draw,
                          NativePrepare nativePrepare = nullptr,
-                         const std::vector<ShadowBatchGroup>* groups = nullptr)
+                         const std::vector<ShadowBatchGroup>* groups = nullptr,
+                         ShadowBatchFilter filter = ShadowBatchFilter::All,
+                         const ShadowCascadeReplay* cascadeReplay = nullptr)
 {
     const ClipVolume clip(constants.worldViewProjection, true);
     const auto* groupData = groups && groups->size() ==
@@ -46,7 +48,8 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         if(groupData && i % kShadowBatchGroupSize == 0)
         {
             const auto& group = groupData[i / kShadowBatchGroupSize];
-            if(group.hasBounds && !clip.Intersects(group.minimum, group.maximum))
+            if(group.hasBounds && (!clip.Intersects(group.minimum, group.maximum) ||
+                (cascadeReplay && cascadeReplay->Excludes(group.minimum, group.maximum))))
             {
                 i += std::min(kShadowBatchGroupSize, batches.size() - i) - 1;
                 continue;
@@ -54,7 +57,14 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         }
         const auto &shadow = batches[i];
         const auto &batch = shadow.geometry;
+        if (filter != ShadowBatchFilter::All && shadow.timeVariant != (filter == ShadowBatchFilter::TimeVariant))
+            continue;
         if (!batch.indexCount || !BatchCastsShadow(batch))
+            continue;
+        const bool viewRange = cascadeReplay && cascadeReplay->viewLod && shadow.viewIndexCount;
+        const unsigned int firstIndex = viewRange ? shadow.viewFirstIndex : batch.firstIndex;
+        const unsigned int indexCount = viewRange ? shadow.viewIndexCount : batch.indexCount;
+        if (cascadeReplay && cascadeReplay->Excludes(batch))
             continue;
         if (!skinned && !clip.Intersects(batch))
             continue;
@@ -81,7 +91,7 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
             if constexpr(std::is_same_v<NativePrepare, std::nullptr_t>)
                 throw smLib3d::Error("Native shadow material requires backend bindings");
             else if(!nativePrepare(batch.descriptor, texture)) return false;
-            if(!submit(batch.firstIndex, batch.indexCount, state, mask && base ? texture->stages[0] : Handle{}))
+            if(!submit(firstIndex, indexCount, state, mask && base ? texture->stages[0] : Handle{}))
                 return false;
             continue;
         }
@@ -113,18 +123,18 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                                   pendingState.textureStages[0][1] == shadow.uvOffset[1]));
         // Color material and spatial-cell boundaries need not split a depth
         // draw. Never bridge an index gap, change cutout state, or reorder work.
-        if (pendingCount && (pendingFirst + pendingCount != batch.firstIndex || !sameState) && !flush())
+        if (pendingCount && (pendingFirst + pendingCount != firstIndex || !sameState) && !flush())
             return false;
         if (!pendingCount)
         {
-            pendingFirst = batch.firstIndex;
+            pendingFirst = firstIndex;
             pendingState.alphaRef = alphaRef;
             pendingState.materialParameters[0] = 0;
             pendingState.textureStages[0][0] = shadow.alphaTest ? shadow.uvOffset[0] : constants.textureStages[0][0];
             pendingState.textureStages[0][1] = shadow.alphaTest ? shadow.uvOffset[1] : constants.textureStages[0][1];
             pendingTexture = alpha;
         }
-        pendingCount += batch.indexCount;
+        pendingCount += indexCount;
     }
     return flush();
 }

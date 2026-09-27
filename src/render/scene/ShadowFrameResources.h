@@ -10,6 +10,8 @@
 
 namespace Priston::Render
 {
+class BatchLodState;
+
 // Owns exactly the resources read by shadow replay, never game/cache objects.
 // Storage grows to the frame high-water mark and reuses CPU vector capacities.
 // Capture, replay and Clear run on the render thread with its device/context
@@ -29,15 +31,18 @@ public:
         void Clear();
     };
 
-    std::size_t Capture(const ModernStageResources& resource, ModernTextureCache& cache, DWORD time);
+    // A LOD state records, per batch, the range its main view drew.
+    std::size_t Capture(const ModernStageResources& resource, ModernTextureCache& cache, DWORD time,
+        const BatchLodState* lod = nullptr);
     std::size_t Capture(const ModernActorResources& resource, ModernTextureCache& cache, DWORD time,
-        std::optional<BlendMode> blend = {});
+        std::optional<BlendMode> blend = {}, const BatchLodState* lod = nullptr);
     const Snapshot& Get(std::size_t index) const;
     void Clear();
     std::size_t Size() const { return used_; }
 
 private:
     Snapshot& Next();
+    static void ApplyViewRanges(Snapshot& snapshot, const BatchLodState* lod);
     void CaptureBatches(Snapshot& snapshot, const std::vector<MeshBatch>& batches,
         const std::vector<ModernBatchTextureSet>& textures, ModernTextureCache& cache, DWORD time);
     std::deque<Snapshot> snapshots_;

@@ -33,7 +33,7 @@ void cSINEFFECT2::SetMesh(std::shared_ptr<const HoEffectResMesh> mesh)
 /*----------------------------------------------------------------------------*
 *						    이펙트 전역변수 
 *-----------------------------------------------------------------------------*/	
-cSINEFFECT2 cSinEffect2[SIN_MAX_EFFECT2];					//이펙트 클래스 1000개 
+cSINEFFECT2 cSinEffect2[SIN_MAX_EFFECT2 + 1];					//이펙트 클래스 1000개 
 sinEFFECT_ZDEPTH sinEffect_Zdepth2[SIN_MAX_EFFECT2];		//소팅을 위한 인덱스 구조체 
 
 POINT3D	sinPosi2;
@@ -408,7 +408,8 @@ int sinSearchEmptyIndex()
 		}
 
 	}
-	return -1;
+	cSinEffect2[SIN_MAX_EFFECT2] = {};
+	return SIN_MAX_EFFECT2;
 }
 /*----------------------------------------------------------------------------*
 *							오브젝트를 셋팅한다 

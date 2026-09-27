@@ -1,5 +1,15 @@
+// LOD cross-fade: the same ordered 4x4 dither as LodDitherKeeps in StageLod.cpp.
+bool LodDitherKeeps(uint2 pixel, float dither)
+{
+    static const float kRank[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+    const float rank = (kRank[(pixel.y & 3u) * 4u + (pixel.x & 3u)] + 0.5f) / 16.0f;
+    return dither > 0.0f ? rank < dither : rank >= -dither;
+}
+
 float4 PSMain(VSOutput input) : SV_TARGET
 {
+    if(lodParameters.x != 0.0f && !LodDitherKeeps(uint2(input.position.xy), lodParameters.x))
+        discard;
     float4 color = input.diffuse;
     if(actorOutlineOffset.w > 0.5f)
     {
@@ -27,18 +37,22 @@ float4 PSMain(VSOutput input) : SV_TARGET
         float4 light = input.legacyLight;
         light.rgb *= environmentAmbient.rgb + environmentSunlight.rgb * sunlight;
         light += pointLightParameters.y > 0.5f ?
-            EvaluateShadowedPointLights(input.shadowReceiverPosition, input.shadingNormal) : input.diffuse;
+            EvaluateShadowedPointLights(input.shadowReceiverPosition, input.shadingNormal, input.position.xy) : input.diffuse;
         color = saturate(light / 255.0f) * (1.0f - input.colorClipLevel);
         specular = lerp(saturate((light.rgb - 256.0f) / 255.0f),
             colorClipTarget.rgb, input.colorClipLevel);
     }
-    else if(pointLightParameters.y > 0.5f && pointLightParameters.x > 0.5f)
+    else if(pointLightParameters.y > 0.5f && (pointLightParameters.x > 0.5f || lightClusterParameters.x > 0.0f))
     {
-        float4 local = EvaluateShadowedPointLights(input.shadowReceiverPosition, input.shadingNormal);
-        float4 light = input.legacyLight + local;
-        color = saturate(light / 255.0f) * (1.0f - input.colorClipLevel);
-        specular = lerp(saturate((light.rgb - 256.0f) / 255.0f),
-            colorClipTarget.rgb, input.colorClipLevel);
+        float4 local = EvaluateShadowedPointLights(input.shadowReceiverPosition, input.shadingNormal, input.position.xy);
+        // Where no clustered lamp reaches, keep the interpolated vertex light.
+        if(lightClusterParameters.x <= 0.0f || any(local != 0.0f))
+        {
+            float4 light = input.legacyLight + local;
+            color = saturate(light / 255.0f) * (1.0f - input.colorClipLevel);
+            specular = lerp(saturate((light.rgb - 256.0f) / 255.0f),
+                colorClipTarget.rgb, input.colorClipLevel);
+        }
     }
 #define APPLY_STAGE(I, TEX, UV) if(textureStages[I].z > 0.5f) { \
         float4 sampleColor = TEX.Sample(stageSampler, UV); \

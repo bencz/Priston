@@ -10,10 +10,12 @@
 #include "presentation/ui/UiDrawList.h"
 #include "presentation/PresentationSettings.h"
 #include "render/scene/ProjectedGeometry.h"
+#include "render/scene/MeshLod.h"
 #include "app/config/GameConfig.h"
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -38,8 +40,6 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix = nullptr);
 int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
     const POINT3D* cameraAngle, std::uint32_t renderTime);
-Priston::Render::ModernActorResources* PrepareStageObjectResources(
-	Priston::World::StageObject* object, DWORD renderTime);
 }
 
 int Priston::World::Stage::DrawStage(int x, int y, int z, int angX, int angY, int angZ,
@@ -93,6 +93,10 @@ struct BridgeState
         int frame = std::numeric_limits<int>::min();
         float scale = 0;
         POINT3D lightDirection{};
+        std::shared_ptr<Priston::Render::MeshLodJob> lodJob;
+        Priston::Render::BatchLodState lodState;
+        std::chrono::steady_clock::time_point lodClock{};
+        ~StageObjectEntry() { if(lodJob) lodJob->Cancel(); }
     };
     std::unordered_map<Priston::World::StageObject*, std::unique_ptr<StageObjectEntry>> stageObjects;
     struct StageEntry
@@ -101,6 +105,22 @@ struct BridgeState
         Priston::Render::ModernStageResources resources;
         const smLib3d::Model* model = nullptr;
 		DWORD hiddenMaterialMask = sMATS_SCRIPT_NOTVIEW;
+        // Most triangles use metallic/roughness materials (an HD remaster).
+        bool physicallyBased = false;
+        // Levels are simplified off the render thread; the stage draws its base
+        // ranges until the job's result is published.
+        Priston::Render::BatchLodState lodState;
+        std::shared_ptr<Priston::Render::MeshLodJob> lodJob;
+        std::chrono::steady_clock::time_point lodClock{};
+        ~StageEntry() { CancelLods(); }
+        void CancelLods()
+        {
+            if(lodJob)
+                lodJob->Cancel();
+            lodJob.reset();
+            lodState.Reset();
+            lodClock = {};
+        }
     };
     std::unordered_map<Priston::World::Stage*, std::unique_ptr<StageEntry>> stages;
     Priston::Render::ActorFrameMesh dynamicMesh;
@@ -112,6 +132,16 @@ struct BridgeState
         std::filesystem::path directory;
         std::optional<std::vector<smLib3d::Index>> selection;
         DWORD lastFrame = 0;
+        std::shared_ptr<Priston::Render::MeshLodJob> lodJob;
+        // Every instance drawing this entry, identified by its pose object.
+        struct Instance
+        {
+            Priston::Render::BatchLodState lodState;
+            std::chrono::steady_clock::time_point lodClock{};
+            DWORD lastFrame = 0;
+        };
+        std::unordered_map<const smLib3d::Pose*, Instance> instances;
+        ~ModelEntry() { if(lodJob) lodJob->Cancel(); }
     };
     std::unordered_multimap<const smLib3d::Model*, std::unique_ptr<ModelEntry>> models;
 	struct FrameLightCache
@@ -425,7 +455,8 @@ const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObj
 
 void SubmitActorResource(Priston::Render::ModernActorResources& resource,
     const POINT3D& camera, const POINT3D& cameraAngle, const POINT3D& position,
-    bool backdrop, DWORD renderTime, std::optional<Priston::Render::BlendMode> blend = {})
+    bool backdrop, DWORD renderTime, std::optional<Priston::Render::BlendMode> blend = {},
+    const Priston::Render::LodView* lod = nullptr)
 {
     auto constants = BuildSceneConstants(camera, cameraAngle);
     // The same models also disable distance-colour clipping in the legacy path.
@@ -459,7 +490,52 @@ void SubmitActorResource(Priston::Render::ModernActorResources& resource,
             &overlay.uvOffset[0], &overlay.uvOffset[1]);
     }
     bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled, backdrop, overlay, blend);
+        renderTime, depthWriteEnabled, backdrop, overlay, blend, lod);
+}
+
+void StartStageLods(BridgeState::StageEntry &entry)
+{
+    entry.lodJob = Priston::Render::SubmitMeshLods(entry.mesh.LodInput());
+}
+
+void PublishStageLods(BridgeState::StageEntry &entry)
+{
+    if(!entry.lodJob || !entry.lodJob->Ready())
+        return;
+    const auto levels = entry.lodJob->Take();
+    entry.lodJob.reset();
+    if(levels.batches.empty())
+        return;
+    if(!entry.mesh.ApplyLods(levels) || !bridge.modern->UpdateStageIndices(entry.resources, entry.mesh))
+        Log::getInstance()->output(LOG_ERROR, "Stage LOD levels could not be published");
+}
+
+// Actor levels are published before the next resource update, which uploads the
+// new topology revision; the model keeps drawing its base ranges until then.
+bool PublishActorLods(Priston::Render::ActorFrameMesh &mesh, std::shared_ptr<Priston::Render::MeshLodJob> &job)
+{
+    if(!job || !job->Ready())
+        return false;
+    const auto levels = job->Take();
+    job.reset();
+    if(levels.batches.empty())
+        return false;
+    if(!mesh.ApplyLods(levels))
+    {
+        Log::getInstance()->output(LOG_ERROR, "Actor LOD levels could not be published");
+        return false;
+    }
+    return true;
+}
+
+Priston::Render::LodView AdvanceLodView(Priston::Render::BatchLodState &state,
+    std::chrono::steady_clock::time_point &clock)
+{
+    const auto now = std::chrono::steady_clock::now();
+    const float elapsed = clock == std::chrono::steady_clock::time_point{} ? 0.0f :
+        std::chrono::duration<float>(now - clock).count();
+    clock = now;
+    return {&state, elapsed, bridge.owner->GetScreenWidth(), bridge.owner->GetScreenHeight()};
 }
 
 BridgeState::StageEntry *PrepareStageResources(Priston::World::Stage *stage)
@@ -473,6 +549,7 @@ BridgeState::StageEntry *PrepareStageResources(Priston::World::Stage *stage)
         BridgeState::StageEntry& entry = *found->second;
         if(entry.model != stage->Model().get() || entry.hiddenMaterialMask != Priston::Render::projectedGeometry.dwMatDispMask)
         {
+            entry.CancelLods();
             entry.resources.Shutdown();
             entry.mesh.Clear();
             if(!entry.mesh.BuildFromAsset(stage->Model(), stage->Directory(), Priston::Render::projectedGeometry.dwMatDispMask) ||
@@ -480,7 +557,17 @@ BridgeState::StageEntry *PrepareStageResources(Priston::World::Stage *stage)
                 return nullptr;
             entry.model = stage->Model().get();
             entry.hiddenMaterialMask = Priston::Render::projectedGeometry.dwMatDispMask;
+            std::uint64_t physicalTriangles = 0, triangles = 0;
+            for(const auto &batch : entry.mesh.Batches())
+            {
+                triangles += batch.indexCount / 3;
+                if(batch.descriptor.shadingModel == Priston::Render::ShadingModel::MetallicRoughness)
+                    physicalTriangles += batch.indexCount / 3;
+            }
+            entry.physicallyBased = physicalTriangles * 2 > triangles;
+            StartStageLods(entry);
         }
+        PublishStageLods(entry);
         return &entry;
     }
     catch (const std::exception &error)
@@ -517,8 +604,11 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
     // into static stage colors and must not be added or subtracted here.
     const auto &frameLights = CaptureFramePointLights(false);
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
+    const auto lod = AdvanceLodView(entry.lodState, entry.lodClock);
     bridge.modern->DrawMesh(entry.resources, constants, frameLights,
-        renderTime, depthWriteEnabled);
+        renderTime, depthWriteEnabled, &lod);
+    if(entry.physicallyBased)
+        bridge.modern->SetHdrComposition(Priston::Render::PhysicallyBasedHdrComposition());
 
     if(drawObjects)
     {
@@ -528,7 +618,7 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
     return TRUE;
 }
 
-Priston::Render::ModernActorResources* PrepareStageObjectResources(
+BridgeState::StageObjectEntry* PrepareStageObjectResources(
     Priston::World::StageObject* object, DWORD renderTime)
 {
     if (!object || !bridge.modern || !bridge.owner) return nullptr;
@@ -542,7 +632,12 @@ Priston::Render::ModernActorResources* PrepareStageObjectResources(
         }
         auto &entry = *found->second;
         if (!entry.mesh.AssetSource())
+        {
             entry.mesh.InitializeAsset(object->Model(), object->Directory());
+            entry.lodJob = Priston::Render::SubmitMeshLods(entry.mesh.LodInput());
+        }
+        if (PublishActorLods(entry.mesh, entry.lodJob))
+            entry.frame = std::numeric_limits<int>::min();
         const float scale = Priston::Render::projectedGeometry.ObjectVertexScale ?
             static_cast<float>(Priston::Render::projectedGeometry.ObjectVertexScale) / fONE : 1.0f;
         POINT3D lightDirection{};
@@ -558,7 +653,7 @@ Priston::Render::ModernActorResources* PrepareStageObjectResources(
         entry.frame = object->frameTicks;
         entry.scale = scale;
         entry.lightDirection = lightDirection;
-        return &entry.resources;
+        return &entry;
     }
     catch (const std::exception &error)
     {
@@ -577,9 +672,8 @@ int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
     }
 
 	if(!EnsureFrame()) return FALSE;
-	Priston::Render::ModernActorResources *resource =
-		PrepareStageObjectResources(object, renderTime);
-	if(!resource)
+	BridgeState::StageObjectEntry *entry = PrepareStageObjectResources(object, renderTime);
+	if(!entry)
 		return FALSE;
 
     auto constants = BuildSceneConstants(*camera, *cameraAngle);
@@ -590,8 +684,9 @@ int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
         static_cast<float>(object->Anchor().z) / static_cast<float>(fONE)
     };
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
-	bridge.modern->DrawMesh(*resource, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled);
+    const auto lod = AdvanceLodView(entry->lodState, entry->lodClock);
+	bridge.modern->DrawMesh(entry->resources, constants, frameLights, worldAnchor,
+        renderTime, depthWriteEnabled, false, {}, {}, &lod);
     return TRUE;
 }
 }
@@ -1449,6 +1544,41 @@ void StoreArgb(float output[4], DWORD value)
 
 }
 
+namespace
+{
+// Legacy slots are resolved once per name assignment and render-system
+// generation; per-draw path normalization, map lookups and repeated decode
+// attempts for missing files are not repeated.
+int ResolveProjectedTexture(Priston::Render::ModernRenderSystem& modern,
+    const Priston::Render::TextureReference& texture)
+{
+    auto& slot = const_cast<Priston::Render::TextureReference&>(texture);
+    const std::uint32_t generation = modern.UiTextureGeneration();
+    if(slot.uiTextureGeneration != generation)
+    {
+        const std::string normalized = Priston::Platform::NormalizeAssetPath(texture.Name);
+        if(static_cast<unsigned char>(texture.NameA[0]) > 1u)
+        {
+            const std::string opacity = Priston::Platform::NormalizeAssetPath(texture.NameA);
+            slot.uiTextureId = modern.LoadUiTextureWithOpacity(normalized.c_str(), opacity.c_str());
+        }
+        else
+        {
+            slot.uiTextureId = modern.LoadUiTexture(normalized.c_str());
+        }
+        slot.uiTextureGeneration = generation;
+    }
+    int width = 0;
+    int height = 0;
+    if(slot.uiTextureId >= 0 && modern.UiTextureSize(slot.uiTextureId, &width, &height))
+    {
+        slot.Width = width;
+        slot.Height = height;
+    }
+    return slot.uiTextureId;
+}
+}
+
 struct RenderDevice::Impl
 {
     Priston::Render::ModernRenderSystem modern;
@@ -1464,6 +1594,8 @@ struct RenderDevice::Impl
     DWORD flipCount = 0;
     const Priston::Render::TextureReference* textures[Priston::Render::kMaxMaterialTextureStages] = {};
 	ProjectedDrawState projectedState;
+    std::vector<Priston::Render::ProjectedPrimitiveVertex> projectedScratch;
+    std::vector<Priston::Render::UiSpriteVertex> uiScratch;
 };
 
 RenderDevice renderDevice;
@@ -1529,9 +1661,13 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     impl_->width = static_cast<int>(width);
     impl_->height = static_cast<int>(height);
     auto nativeWindow = static_cast<Priston::Platform::NativeWindowHandle>(window);
+    const auto& presentation = Priston::Presentation::CurrentPresentationSettings();
     if(!impl_->modern.Initialize(nativeWindow, impl_->width, impl_->height,
-        Priston::Presentation::CurrentPresentationSettings().UsesVsync()))
+        presentation.synchronized, presentation.multisampleLimit))
         return FALSE;
+    // A driver that refuses synchronization still presents at the display rate.
+    Priston::Presentation::SetPresentationPacingRate(impl_->modern.SwapInterval() == 0
+        ? Priston::Platform::DisplayRefreshRate(nativeWindow) : 0);
     impl_->initialized = true;
     bridge.modern = &impl_->modern;
     bridge.drawList = &impl_->legacyUi;
@@ -1604,6 +1740,7 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
         {
             auto entry = std::make_unique<BridgeState::ModelEntry>();
             entry->mesh.InitializeAsset(model, directory, meshes);
+            entry->lodJob = Priston::Render::SubmitMeshLods(entry->mesh.LodInput());
             entry->directory = directory;
             if(meshes) entry->selection = *meshes;
             found = bridge.models.emplace(model.get(), std::move(entry));
@@ -1612,12 +1749,21 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
         if(entry.directory != directory)
             throw smLib3d::Error("The same model was submitted with different texture roots");
         entry.lastFrame = impl_->flipCount;
+        PublishActorLods(entry.mesh, entry.lodJob);
         POINT3D lightDirection{};
         smGetRendLightVect(&lightDirection);
         const DWORD time = static_cast<DWORD>(GetCurrentTime());
         if(!impl_->modern.UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
             return false;
-        SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend);
+        if(backdrop)
+        {
+            SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend);
+            return true;
+        }
+        auto &instance = entry.instances[&pose];
+        instance.lastFrame = impl_->flipCount;
+        const auto lod = AdvanceLodView(instance.lodState, instance.lodClock);
+        SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend, &lod);
         return true;
     }
     catch(const std::exception& error)
@@ -1663,7 +1809,14 @@ int RenderDevice::Flip()
     // textures independently of this cache and the item's lifetime.
     for(auto it = bridge.models.begin(); it != bridge.models.end();)
     {
-        if(impl_->flipCount - it->second->lastFrame <= 120) { ++it; continue; }
+        if(impl_->flipCount - it->second->lastFrame <= 120)
+        {
+            auto &instances = it->second->instances;
+            for(auto instance = instances.begin(); instance != instances.end();)
+                instance = impl_->flipCount - instance->second.lastFrame > 120 ? instances.erase(instance) : std::next(instance);
+            ++it;
+            continue;
+        }
         it->second->resources.Shutdown();
         it = bridge.models.erase(it);
     }
@@ -1861,30 +2014,7 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 		state.enabled = true;
 		const Priston::Render::TextureReference *texture = impl_->textures[stage];
 		if(texture && texture->Name[0])
-		{
-			const std::string normalized = Priston::Platform::NormalizeAssetPath(texture->Name);
-			if(static_cast<unsigned char>(texture->NameA[0]) > 1u)
-			{
-				const std::string opacity = Priston::Platform::NormalizeAssetPath(texture->NameA);
-				textureIds[stage] = impl_->modern.LoadUiTextureWithOpacity(
-					normalized.c_str(), opacity.c_str());
-			}
-			else
-			{
-				textureIds[stage] = impl_->modern.LoadUiTexture(normalized.c_str());
-			}
-			if(textureIds[stage] >= 0)
-			{
-				int textureWidth = 0;
-				int textureHeight = 0;
-				if(impl_->modern.UiTextureSize(textureIds[stage], &textureWidth, &textureHeight))
-				{
-					Priston::Render::TextureReference *legacyTexture = const_cast<Priston::Render::TextureReference *>(texture);
-					legacyTexture->Width = textureWidth;
-					legacyTexture->Height = textureHeight;
-				}
-			}
-		}
+			textureIds[stage] = ResolveProjectedTexture(impl_->modern, *texture);
 		if(textureIds[stage] < 0)
 		{
 			// An unbound texture ends the material layers, leaving diffuse
@@ -1906,7 +2036,13 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 	const unsigned int fogColor = compatibility.hasFogColor
 		? ArgbToRgba(compatibility.fogColor) : ArgbToRgba(Priston::Render::projectedGeometry.m_dwFogColor);
 
-    std::vector<Priston::Render::ProjectedPrimitiveVertex> triangles;
+	// Disabled stages end the chain and are never sampled; their coordinates stay zero.
+	unsigned activeStages = 1;
+	while(activeStages < Priston::Render::kMaxMaterialTextureStages &&
+		projectedState.textureStages[activeStages].enabled)
+		++activeStages;
+    std::vector<Priston::Render::ProjectedPrimitiveVertex>& triangles = impl_->projectedScratch;
+	triangles.clear();
 	triangles.reserve(triangleVertexCount);
     auto append = [&](std::size_t index) {
         const Vertex& input = vertices[index];
@@ -1925,7 +2061,7 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 		vertex.position[0] = input.sx;
 		vertex.position[1] = input.sy;
 		vertex.position[2] = input.sz;
-		for(DWORD stage = 0; stage < Priston::Render::kMaxMaterialTextureStages; ++stage)
+		for(unsigned stage = 0; stage < activeStages; ++stage)
 		{
 			const auto uv = Priston::Render::ProjectedUv(input, compatibility.textureCoordinate[stage]);
 			vertex.uv[stage][0] = uv[0];
@@ -1963,7 +2099,8 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 	}
 	else
 	{
-		std::vector<Priston::Render::UiSpriteVertex> uiTriangles;
+		std::vector<Priston::Render::UiSpriteVertex>& uiTriangles = impl_->uiScratch;
+		uiTriangles.clear();
 		uiTriangles.reserve(triangles.size());
 		for(const Priston::Render::ProjectedPrimitiveVertex &vertex : triangles)
 		{
@@ -2130,8 +2267,7 @@ int RenderDevice::GetTextureBPP() const { return 32; }
 Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
 {
     auto diagnostics = impl_->modern.Diagnostics();
-    const auto& settings = Priston::Presentation::CurrentPresentationSettings();
-    diagnostics.frameRateLimit = settings.UsesManualPacing() ? settings.frameRateLimit : 0;
+    diagnostics.frameRateLimit = Priston::Presentation::CurrentPresentationSettings().pacingRate;
     return diagnostics;
 }
 
@@ -2150,14 +2286,20 @@ bool RenderDevice::PreloadStage(Priston::World::Stage &stage)
     {
         auto &entry = bridge.stages[&stage];
         if (!entry) entry = std::make_unique<BridgeState::StageEntry>();
-        bool ready = impl_->modern.PreloadAssetTextures(*stage.Model(), stage.Directory(), entry.get());
-        for (const auto &object : stage.Objects().Objects())
-        {
-            auto &prop = bridge.stageObjects[object.get()];
-            if (!prop) prop = std::make_unique<BridgeState::StageObjectEntry>();
-            if (!impl_->modern.PreloadAssetTextures(*object->Model(), object->Directory(), prop.get())) ready = false;
-        }
-        return ready;
+        const auto preload = [&] {
+            bool ready = impl_->modern.PreloadAssetTextures(*stage.Model(), stage.Directory(), entry.get());
+            for (const auto &object : stage.Objects().Objects())
+            {
+                auto &prop = bridge.stageObjects[object.get()];
+                if (!prop) prop = std::make_unique<BridgeState::StageObjectEntry>();
+                if (!impl_->modern.PreloadAssetTextures(*object->Model(), object->Directory(), prop.get())) ready = false;
+            }
+            return ready;
+        };
+        if (preload()) return true;
+        // Loading waits for the stage's prepared textures instead of letting them pop in.
+        impl_->modern.FinishAssetTextures();
+        return preload();
     }
     catch (const std::exception &error)
     {

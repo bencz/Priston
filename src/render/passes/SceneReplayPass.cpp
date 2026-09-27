@@ -67,8 +67,23 @@ namespace Priston::Render
 		++sceneReplaySegments_;
 		sceneReplayedCommands_ += sceneCommands_.Entries().size();
 		sceneCapturedVertexBytes_ += sceneCommands_.VertexBytes();
+		bool projectedPass = false, screenPass = false;
+		int screenWidth = 0, screenHeight = 0;
+		const auto endScreen = [&]
+		{
+			if(screenPass) uiRenderer_.End(backend_.Context());
+			screenPass = false;
+		};
 		for(const auto &entry : sceneCommands_.Entries())
 		{
+			if(entry.kind != SceneCommands::Kind::Screen)
+				endScreen();
+			if(projectedPass != (entry.kind == SceneCommands::Kind::Projected))
+			{
+				if(projectedPass) projectedPrimitiveRenderer_.EndPass(backend_.Context());
+				else projectedPrimitiveRenderer_.BeginPass();
+				projectedPass = !projectedPass;
+			}
 			switch(entry.kind)
 			{
 			case SceneCommands::Kind::World:
@@ -77,14 +92,20 @@ namespace Priston::Render
 			case SceneCommands::Kind::Screen:
 			{
 				const auto &command = sceneCommands_.GetScreen(entry.index);
-				uiRenderer_.Begin(backend_.Context(), command.width, command.height);
+				if(!screenPass || screenWidth != command.width || screenHeight != command.height)
+				{
+					endScreen();
+					uiRenderer_.Begin(backend_.Context(), command.width, command.height);
+					screenPass = true;
+					screenWidth = command.width;
+					screenHeight = command.height;
+				}
 				uiRenderer_.SetBlendMode(command.blend);
 				uiRenderer_.SetDepthMode(command.depth);
 				uiRenderer_.SetSamplingMode(command.sampling);
 				uiRenderer_.SetAddressMode(command.addressU, command.addressV);
 				uiRenderer_.SetAlphaRef(command.alphaRef);
 				uiRenderer_.DrawTriangles(sceneCommands_.Vertices(command), command.count, command.texture);
-				uiRenderer_.End(backend_.Context());
 				break;
 			}
 			case SceneCommands::Kind::Projected:
@@ -110,6 +131,9 @@ namespace Priston::Render
 			}
 			}
 		}
+		endScreen();
+		if(projectedPass)
+			projectedPrimitiveRenderer_.EndPass(backend_.Context());
 		sceneCommands_.Clear();
 		worldFrameResources_.Clear();
 	}

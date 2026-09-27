@@ -637,7 +637,7 @@ bool InitializeSdl()
     return true;
 }
 
-bool ConfigureOpenGL(int samples)
+bool ConfigureOpenGL()
 {
     if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE) != 0)
         return false;
@@ -655,8 +655,8 @@ bool ConfigureOpenGL(int samples)
     return SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) == 0 &&
            SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) == 0 &&
            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8) == 0 &&
-           SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples > 0 ? 1 : 0) == 0 &&
-           SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples) == 0;
+           SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0) == 0 &&
+           SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0) == 0;
 }
 
 std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWORD style,
@@ -675,31 +675,37 @@ std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWOR
 
     const int positionX = x == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : x;
     const int positionY = y == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : y;
-    // Prefer 8x scene coverage, but keep playable fallbacks for older drivers.
-    for (const int samples : {8, 4, 2, 0})
+    // Scene MSAA is owned by the renderer's offscreen framebuffer.
+    if (!ConfigureOpenGL())
+        return {nullptr, nullptr};
+    SDL_Window* window = SDL_CreateWindow(title ? title : "Priston Tale",
+                                           positionX, positionY, width, height, flags);
+    if (!window)
+        return {nullptr, nullptr};
+    if(decorated)
+        SDL_SetWindowMinimumSize(window, 640, 480);
+    SDL_GLContext context = SDL_GL_CreateContext(window);
+    if (context)
     {
-        if (!ConfigureOpenGL(samples))
-            continue;
-        SDL_Window* window = SDL_CreateWindow(title ? title : "Priston Tale",
-                                               positionX, positionY, width, height, flags);
-        if (!window)
-            continue;
-        if(decorated)
-            SDL_SetWindowMinimumSize(window, 640, 480);
-        SDL_GLContext context = SDL_GL_CreateContext(window);
-        if (context)
-        {
-            SDL_GL_MakeCurrent(window, context);
-            return {window, context};
-        }
-        SDL_DestroyWindow(window);
+        SDL_GL_MakeCurrent(window, context);
+        return {window, context};
     }
+    SDL_DestroyWindow(window);
     return {nullptr, nullptr};
 }
 }
 
 namespace Priston::Platform
 {
+unsigned int DisplayRefreshRate(NativeWindowHandle window)
+{
+    const int display = window ? SDL_GetWindowDisplayIndex(window) : 0;
+    SDL_DisplayMode mode{};
+    if(SDL_GetCurrentDisplayMode(display < 0 ? 0 : display, &mode) != 0 || mode.refresh_rate <= 0)
+        return 60;
+    return static_cast<unsigned int>(mode.refresh_rate);
+}
+
 void PumpNativeWindowEvents()
 {
     SDL_PumpEvents();

@@ -33,7 +33,6 @@ instructions**. The authoritative build inputs are:
 | --- | --- | --- |
 | PRISTON_BUILD_CLIENT | ON | Build PristonClient |
 | PRISTON_BUILD_SERVER | ON | Build PristonServer |
-| PRISTON_BUILD_TOOLS | OFF | Build PristonAssetConvert, the optional SMD/SMB/ASE/GLB inspector/converter |
 | PRISTON_RENDER_BACKEND | opengl | opengl or d3d11; d3d11 requires WIN32 |
 | PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
 | PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
@@ -97,14 +96,6 @@ these preserve game coordinate, matrix and angle arithmetic independently of
 the asset library's double-precision matrices. `app/config/GameConfig.h` owns
 process configuration, while `assets/models/ModelMetadata.h` and `ModelIndex.cpp`
 own game INI/INX metadata and its explicit disk decoder.
-
-With `PRISTON_BUILD_TOOLS=ON`, `PristonAssetConvert` compiles the package's
-`tools/Convert.cpp` against the existing engine target. It defaults to read-only
-import. `--upgrade` enables atomic publication without source backups;
-`--skeleton`, `--bones`, `--talk`, `--stage` and `--content-root` select dependency
-and import roles. `--output` explicitly saves an additional binary. The tool is
-not invoked by the loader, and upgrading a file makes it unreadable by the older
-gameplay model/stage readers. Use a separate content root for comparisons.
 
 Native terrain collision/lifetime is owned by `src/game/world/Stage.h/.cpp`;
 stage-prop instance storage/evaluation belongs to
@@ -203,6 +194,8 @@ do not start the client/server or require a render context.
 | Lua | MSVC find_package(Lua 5.2 REQUIRED) with PristonLua interface; otherwise pkg-config lua |
 | FFmpeg | MSVC package with PristonFFmpeg interface; otherwise pkg-config avformat, avcodec, avutil, swscale, swresample |
 | SDL2 | Prefer SDL2 CONFIG target; fallback to pkg-config sdl2 aliased as SDL2::SDL2 |
+| meshoptimizer | find_package(meshoptimizer CONFIG REQUIRED) in src/render; linked privately into PristonEngine for stage LOD simplification. The vcpkg x64-windows build deploys meshoptimizer.dll next to each executable |
+| basisu | find_package(basisu CONFIG REQUIRED) in src/render; the static `basisu::basisu_encoder` is linked privately into PristonEngine for BC7 encoding and block decoding. It depends on zstd, whose zstd.dll the vcpkg x64-windows build deploys next to each executable that imports it |
 | SQLite | find_package(SQLite3 3.38 REQUIRED), supports either imported target spelling |
 | PostgreSQL | find_package(PostgreSQL REQUIRED), PostgreSQL::PostgreSQL |
 | Account cryptography on Windows | platform/windows/Crypto.cpp and bcrypt |

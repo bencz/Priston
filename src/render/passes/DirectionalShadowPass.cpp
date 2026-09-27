@@ -23,6 +23,7 @@ namespace Render
 		std::fill(constants->shadowParameters, constants->shadowParameters + 4, 0.0f);
 		std::fill(constants->shadowCascadeCoverage,
 			constants->shadowCascadeCoverage + 4, 0.0f);
+		std::fill(constants->shadowCascadeTexel, constants->shadowCascadeTexel + 4, 0.0f);
 		constants->shadowReceiverOrigin[0] = static_cast<float>(activeShadowFrame_.focus.x) / fONE;
 		constants->shadowReceiverOrigin[1] = static_cast<float>(activeShadowFrame_.focus.y) / fONE;
 		constants->shadowReceiverOrigin[2] = static_cast<float>(activeShadowFrame_.focus.z) / fONE;
@@ -35,13 +36,15 @@ namespace Render
 				constants->lightViewProjection[cascade]);
 		constants->shadowParameters[0] = activeShadowFrame_.strength;
 		constants->shadowParameters[1] = kShadowReceiverDepthBias;
-		constants->shadowParameters[2] = shadowMap_.TexelSize();
 		constants->shadowParameters[3] =
 			static_cast<float>(kDirectionalShadowCascadeCount);
 		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+		{
 			constants->shadowCascadeCoverage[cascade] =
 				kShadowReceiverRadius[cascade] / kShadowCaptureRadius[cascade];
-		constants->shadowCascadeCoverage[3] = 0.08f;
+			constants->shadowCascadeTexel[cascade] = shadowMap_.TexelSize(cascade);
+		}
+		constants->shadowCascadeCoverage[3] = kShadowCascadeBlendWidth;
 	}
 
 	bool ModernRenderSystem::ActorPassCastsShadow(const StageShaderConstants &constants) const
@@ -54,10 +57,11 @@ namespace Render
 	}
 
 	void ModernRenderSystem::CaptureActorShadowSubmission(const ModernActorResources &resource,
-			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend)
+			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend,
+			const BatchLodState *lod)
 	{
 		ActorShadowSubmission submission;
-		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime, blend);
+		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime, blend, lod);
 		submission.poseRevision = resource.PoseRevision();
 		submission.alphaRef = alphaRef;
 		std::copy(worldAnchor, worldAnchor + 3, submission.worldAnchor);
@@ -123,51 +127,72 @@ namespace Render
 		return true;
 	}
 
-	void ModernRenderSystem::DrawShadowCasters(const float* matrix)
+	void ModernRenderSystem::DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay)
+	{
+		DrawStageShadowCasters(matrix, ShadowBatchFilter::All, cascadeReplay);
+		DrawActorShadowCasters(matrix, nullptr, cascadeReplay);
+	}
+
+	void ModernRenderSystem::DrawStageShadowCasters(const float* matrix, ShadowBatchFilter filter,
+		const ShadowCascadeReplay* cascadeReplay)
 	{
 		StageShaderConstants shadowConstants = {};
-		const ClipVolume casterVolume(matrix, true);
 		std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
 		for(const StageShadowSubmission &submission : stageShadowSubmissions_)
 		{
 			const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
-			StageShaderConstants submissionConstants = shadowConstants;
-			submissionConstants.alphaRef = submission.alphaRef;
+			shadowConstants.alphaRef = submission.alphaRef;
 			stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
-				submissionConstants, snapshot.batches, &snapshot.textures, &snapshot.groups);
+				shadowConstants, snapshot.batches, &snapshot.textures, &snapshot.groups, filter, cascadeReplay);
 		}
-		for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
+	}
+
+	void ModernRenderSystem::DrawActorShadowCasters(const float* matrix, const std::vector<std::size_t>* candidates,
+		const ShadowCascadeReplay* cascadeReplay)
+	{
+		StageShaderConstants shadowConstants = {};
+		const ClipVolume casterVolume(matrix, true);
+		std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
+		const auto drawActor = [&](const ActorShadowSubmission &submission)
 		{
 			const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
 			// A caster can project into the map even when its anchor lies outside
 			// a world-XZ circle. Test the captured animated bounds in light space.
 			if(!snapshot.batches.empty() && std::none_of(snapshot.batches.begin(), snapshot.batches.end(),
 				[&](const auto &batch) {
-					return batch.geometry.indexCount && casterVolume.Intersects(batch.geometry);
+					return batch.geometry.indexCount && casterVolume.Intersects(batch.geometry) &&
+						!(cascadeReplay && cascadeReplay->Excludes(batch.geometry));
 				}))
-				continue;
-			StageShaderConstants submissionConstants = shadowConstants;
-			submissionConstants.alphaRef = submission.alphaRef;
+				return;
+			shadowConstants.alphaRef = submission.alphaRef;
 			if(snapshot.skinnedGeometry)
 			{
-				std::copy(std::begin(submission.assetOrigin), std::end(submission.assetOrigin), submissionConstants.actorOrigin);
+				std::copy(std::begin(submission.assetOrigin), std::end(submission.assetOrigin), shadowConstants.actorOrigin);
 				if(submission.paletteCount == 0 ||
 					submission.paletteOffset > shadowPaletteData_.size() ||
 					submission.paletteCount > shadowPaletteData_.size() - submission.paletteOffset)
-					continue;
+					return;
 				const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
 				stageRenderer_.DrawSkinnedShadow(backend_.Context(),
 					*snapshot.skinnedGeometry,
 					snapshot.batches, palette,
-					static_cast<int>(submission.paletteCount / 16), submissionConstants,
-					&snapshot.textures, submission.poseRevision, &snapshot.groups);
+					static_cast<int>(submission.paletteCount / 16), shadowConstants,
+					&snapshot.textures, submission.poseRevision, &snapshot.groups, cascadeReplay);
 			}
 			else
 			{
+				std::fill(std::begin(shadowConstants.actorOrigin), std::end(shadowConstants.actorOrigin), 0.0f);
 				stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
-					submissionConstants, snapshot.batches, &snapshot.textures, &snapshot.groups);
+					shadowConstants, snapshot.batches, &snapshot.textures, &snapshot.groups,
+					ShadowBatchFilter::All, cascadeReplay);
 			}
-		}
+		};
+		if(candidates)
+			for(const std::size_t index : *candidates)
+				drawActor(actorShadowSubmissions_[index]);
+		else
+			for(const ActorShadowSubmission &submission : actorShadowSubmissions_)
+				drawActor(submission);
 	}
 
 	void ModernRenderSystem::UpdateDirectionalShadows()
@@ -192,13 +217,28 @@ namespace Render
 			BuildDirectionalLightViewProjection(matrix,
 				pendingShadowFrame_.lightDirection, pendingShadowFrame_.focus,
 				kShadowCaptureRadius[cascade], kShadowCascadeDepth[cascade],
-				shadowMap_.Resolution(), &shadowSnapStates_[cascade]);
+				shadowMap_.Resolution(cascade), &shadowSnapStates_[cascade]);
 			const auto measuredPass = static_cast<GpuProfilePass>(
 				static_cast<unsigned int>(GpuProfilePass::Shadow0) + cascade);
 			frameMetrics_.Begin(measuredPass);
 			shadowMap_.BeginCascade(backend_.Context(), cascade);
+			if(!beganShadowPass)
+				stageRenderer_.BeginShadowPass();
 			beganShadowPass = true;
-			DrawShadowCasters(matrix);
+			// Receivers that sample this cascade lie outside the inner cascade's
+			// blend-free core; casters inside it, less the filter reach, skip it.
+			ShadowCascadeReplay cascadeReplay;
+			cascadeReplay.viewLod = true;
+			if(cascade > 0)
+			{
+				const unsigned int inner = cascade - 1;
+				const float reach = kShadowCascadeFilterReach * 2.0f * kShadowCaptureRadius[cascade] /
+					static_cast<float>(shadowMap_.Resolution(cascade));
+				cascadeReplay.innerMatrix = shadowMatrices_[inner];
+				cascadeReplay.limit = kShadowReceiverRadius[inner] / kShadowCaptureRadius[inner] -
+					kShadowCascadeBlendWidth - reach / kShadowCaptureRadius[inner] - 0.0001f;
+			}
+			DrawShadowCasters(matrix, &cascadeReplay);
 			std::copy(matrix, matrix + 16, shadowMatrices_[cascade]);
 			shadowCascadeValid_[cascade] = true;
 			stageRenderer_.RecordShadowCascadeUpdate();
@@ -206,6 +246,7 @@ namespace Render
 		}
 		if(beganShadowPass)
 		{
+			stageRenderer_.EndShadowPass(backend_.Context());
 			shadowMap_.EndCascades(backend_.Context());
 		}
 		pendingShadowFrameValid_ = false;

@@ -7,6 +7,7 @@
 #include "core/CpuFeatures.h"
 #include "LegacyModelFixtures.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -179,9 +180,42 @@ namespace
 			"missing-base snapshot retained legacy material pointer");
 	}
 
+    void TestCascadeExclusion()
+    {
+        using namespace Priston::Render;
+        float cascade[16]{};
+        const float sun[]{0.3f, 0.8f, -0.5f};
+        BuildDirectionalLightViewProjection(cascade, sun, POINT3D{0, 0, 0}, 1344.0f, 3200.0f);
+        const ShadowCascadeReplay exclusion{cascade, 0.4f};
+        const float nearMin[]{-10, -10, -10}, nearMax[]{10, 10, 10};
+        const float wideMin[]{-1000, -10, -1000}, wideMax[]{1000, 10, 1000};
+        const float farMin[]{2000, -10, 2000}, farMax[]{2010, 10, 2010};
+        Require(exclusion.Excludes(nearMin, nearMax), "Caster inside the inner core was not excluded");
+        Require(!exclusion.Excludes(wideMin, wideMax), "Caster reaching past the inner core was excluded");
+        Require(!exclusion.Excludes(farMin, farMax), "Caster outside the inner core was excluded");
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        const float infinite = std::numeric_limits<float>::infinity();
+        const float nanMin[]{-10, nan, -10}, infiniteMax[]{10, 10, infinite}, invertedMax[]{-20, 10, 10};
+        Require(!exclusion.Excludes(nanMin, nearMax) && !exclusion.Excludes(nearMin, infiniteMax) &&
+            !exclusion.Excludes(nearMin, invertedMax), "Malformed caster bounds did not fail open");
+        MeshBatch unbounded{};
+        std::copy_n(nearMin, 3, unbounded.boundsMin);
+        std::copy_n(nearMax, 3, unbounded.boundsMax);
+        Require(!exclusion.Excludes(unbounded), "Caster without bounds was excluded");
+        unbounded.hasBounds = true;
+        Require(exclusion.Excludes(unbounded), "Bounded batch inside the inner core was not excluded");
+        Require(!ShadowCascadeReplay{}.Excludes(nearMin, nearMax) &&
+            !ShadowCascadeReplay{cascade, 0.0f}.Excludes(nearMin, nearMax),
+            "An inactive exclusion rejected a caster");
+    }
+
     void TestGroupedTraversal()
     {
         using namespace Priston::Render;
+        float cascade[16]{};
+        const float sun[]{0.3f, 0.8f, -0.5f};
+        BuildDirectionalLightViewProjection(cascade, sun, POINT3D{0, 0, 0}, 1344.0f, 3200.0f);
+        const ShadowCascadeReplay inner{cascade, 0.4f};
         struct Draw
         {
             unsigned first, count, texture;
@@ -230,6 +264,7 @@ namespace
                 }
                 groups[i / kShadowBatchGroupSize].Include(batch);
             }
+            for(const ShadowCascadeReplay* exclusion : {static_cast<const ShadowCascadeReplay*>(nullptr), &inner})
             for(bool skinned : {false, true})
             for(unsigned view = 0; view < 24; ++view)
             {
@@ -249,8 +284,14 @@ namespace
                             output.push_back({first, count, texture, state}); return true;
                         }, [&](const MaterialDescriptor& material, const auto*) {
                             bindings[mode].push_back(material.alphaMode); return true;
-                        }, mode ? &groups : nullptr), "Group test replay failed");
+                        }, mode ? &groups : nullptr, ShadowBatchFilter::All, exclusion), "Group test replay failed");
                 }
+                for(const auto& draw : actual)
+                for(const auto& state : batches)
+                    Require(!exclusion || !state.geometry.indexCount || !exclusion->Excludes(state.geometry) ||
+                        state.geometry.firstIndex + state.geometry.indexCount <= draw.first ||
+                        state.geometry.firstIndex >= draw.first + draw.count,
+                        "An excluded caster was replayed");
                 Require(prepares[0] == prepares[1] && bindings[0] == bindings[1] && actual.size() == expected.size() &&
                     counts[0].shadowDraws == counts[1].shadowDraws && counts[0].shadowTriangles == counts[1].shadowTriangles,
                     "Grouped culling changed preparation, native bindings or draw counts");
@@ -386,6 +427,7 @@ int main(int argc, char** argv)
 		TestAutomaticAnimationSurvivesSourceDestruction();
 		TestCaptureUsesCurrentAnimationFrameAndTime();
 		TestSecondaryOpacityAndMissingBase();
+        TestCascadeExclusion();
         TestGroupedTraversal();
 	}
 	catch(const std::exception &error)

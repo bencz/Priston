@@ -192,6 +192,34 @@ namespace Render
         return true;
 	}
 
+	bool D3D11Mesh::ReplaceIndices(ID3D11Device *device, const StageMesh &mesh)
+	{
+		const std::vector<unsigned int> &indices = mesh.Indices();
+		if(!device || dynamic_ || !HasGpuBuffers() || mesh.Vertices().size() != vertexCount_ ||
+			indices.size() < indexCount_ || mesh.Batches().size() != batches_.size() ||
+			!FitsD3D11ByteWidth(indices.size(), sizeof(unsigned int)))
+			return false;
+
+		std::shared_ptr<GpuBuffers> newBuffers(new GpuBuffers());
+		D3D11_BUFFER_DESC indexDesc = {};
+		indexDesc.Usage = D3D11_USAGE_IMMUTABLE;
+		indexDesc.ByteWidth = D3D11ByteWidth(indices.size(), sizeof(unsigned int));
+		indexDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
+		D3D11_SUBRESOURCE_DATA indexData = {};
+		indexData.pSysMem = indices.data();
+		const HRESULT hr = device->CreateBuffer(&indexDesc, &indexData, &newBuffers->indexBuffer);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "ID3D11Device::CreateBuffer LOD index failed: 0x%08X", hr);
+			return false;
+		}
+		newBuffers->vertexBuffer = gpuBuffers_->vertexBuffer;
+		newBuffers->vertexBuffer->AddRef();
+		gpuBuffers_ = newBuffers;
+		SetMetadata(mesh.Vertices(), indices, mesh.Batches(), vertexCount_, static_cast<unsigned int>(indices.size()));
+		return true;
+	}
+
 	bool D3D11Mesh::UpdateDynamic(ID3D11Device *device, ID3D11DeviceContext *context, const ActorFrameMesh &mesh)
 	{
 		if(!device || !context || mesh.Empty())

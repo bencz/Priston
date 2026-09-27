@@ -135,6 +135,7 @@ void CheckEnvironmentLighting(Fixture& fixture)
     fixture.constants.environmentSunlight[1] = 0.2f;
     fixture.constants.environmentSunlight[2] = 0.1f;
     fixture.Plane(0, 0, 0.8f, 0, true);
+    fixture.constants.shadowParameters[0] = 1;
     fixture.Draw();
     const auto shadowed = fixture.Pixels();
     SaveRenderEvidence(shadowed, fixture.width, fixture.height, "environment-sun-occlusion");
@@ -145,6 +146,21 @@ void CheckEnvironmentLighting(Fixture& fixture)
             fixture.frameLights.lights[0].color[channel]));
         check(std::abs(int(shadowed[left + channel]) - expected) <= 1,
             "sun occlusion incorrectly darkened sky or local lamps");
+    }
+    // Opacity fades only the occlusion: half opacity lies midway between the
+    // fully shadowed and the unshadowed receiver.
+    fixture.constants.shadowParameters[0] = 0;
+    fixture.Draw();
+    const auto unshadowed = fixture.Pixels();
+    fixture.constants.shadowParameters[0] = 0.5f;
+    fixture.Draw();
+    const auto faded = fixture.Pixels();
+    for(int channel = 0; channel < 3; ++channel)
+    {
+        const int expected = (int(shadowed[left + channel]) + int(unshadowed[left + channel]) + 1) / 2;
+        check(unshadowed[left + channel] > shadowed[left + channel] &&
+            std::abs(int(faded[left + channel]) - expected) <= 1,
+            "shadow opacity did not fade only the directional occlusion");
     }
     fixture.frameLights = {};
     for(bool rain : {false, true})
@@ -157,7 +173,9 @@ void CheckEnvironmentLighting(Fixture& fixture)
         // Arc continuity is tested separately in the pure environment contract.
         fixture.constants.environmentToSun[0] = fixture.constants.environmentToSun[1] = 0;
         fixture.constants.environmentToSun[2] = -1;
-        fixture.constants.shadowParameters[0] = moon.sunlight[2];
+        const float opacity = Priston::Presentation::DirectionalShadowOpacity(moon);
+        check(opacity == (rain ? 0.0f : 1.0f), "moon shadow opacity ignored its perceptible contrast");
+        fixture.constants.shadowParameters[0] = opacity;
         fixture.Plane(0, 0, 0.8f, 0, blocked);
         fixture.Draw();
         const auto pixels = fixture.Pixels();
@@ -165,8 +183,9 @@ void CheckEnvironmentLighting(Fixture& fixture)
             std::string("environment-moon-") + (rain ? "rain-" : "clear-") + (blocked ? "shadow" : "lit"));
         for(int c = 0; c < 3; ++c)
         {
+            // Rain leaves moonlight below the perceptible contrast: no occlusion.
             const int expected = static_cast<int>(std::lround(255 *
-                (moon.ambient[c] + (blocked ? 0.0f : moon.sunlight[c]))));
+                (moon.ambient[c] + (blocked && !rain ? 0.0f : moon.sunlight[c]))));
             check(std::abs(int(pixels[left + c]) - expected) <= 1,
                 "night shadow failed to remove only moonlight from the sky budget");
         }

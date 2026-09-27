@@ -191,6 +191,19 @@ void Run()
         ConfigureShadowReceiver(BlendMode::Opaque, constants, batch);
         Require(batch.environmentAmbient[3] == 1, "overlay state leaked to next opaque batch");
     }
+    // Rain/night tint and fog must not turn the white border of the actor blob
+    // shadow into a dark square; authored (not self-illuminated) masks keep them.
+    constants.colorAdjustment[0] = constants.colorAdjustment[1] = constants.colorAdjustment[2] = -64;
+    constants.fogColor[0] = constants.fogColor[1] = constants.fogColor[2] = 0.4f;
+    ConfigureShadowReceiver(BlendMode::Shadow, constants, batch, true);
+    Require(batch.colorAdjustment[0] == 0 && batch.fogColor[0] == 1 && batch.fogColor[2] == 1,
+        "blob shadow mask is tinted or fogged below neutral white");
+    ConfigureShadowReceiver(BlendMode::InverseShadow, constants, batch, true);
+    Require(batch.fogColor[1] == 0, "inverse shadow mask does not fog toward neutral black");
+    ConfigureShadowReceiver(BlendMode::Shadow, constants, batch);
+    Require(batch.colorAdjustment[0] == -64 && batch.fogColor[0] == 0.4f, "authored shadow mask lost its tint or fog");
+    ConfigureShadowReceiver(BlendMode::Alpha, constants, batch, true);
+    Require(batch.colorAdjustment[1] == -64 && batch.fogColor[1] == 0.4f, "self-illuminated alpha batch lost its tint");
     PopulateEnvironmentLighting(noon, constants, false);
     Require(constants.environmentAmbient[3] == 0, "backdrop received outdoor lighting");
     PopulateEnvironmentLighting({}, constants);

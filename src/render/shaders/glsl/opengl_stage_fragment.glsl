@@ -1,7 +1,18 @@
 
 
+// LOD cross-fade: the same ordered 4x4 dither as LodDitherKeeps in StageLod.cpp.
+bool LodDitherKeeps(uvec2 pixel, float dither)
+{
+    const float kRank[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
+        3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+    float rank = (kRank[(pixel.y & 3u) * 4u + (pixel.x & 3u)] + 0.5) / 16.0;
+    return dither > 0.0 ? rank < dither : rank >= -dither;
+}
+
 void main()
 {
+    if(uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x))
+        discard;
     vec4 color = vDiffuse;
     if(uActorOutlineOffset.w > 0.5)
     {
@@ -33,13 +44,17 @@ void main()
         specular = mix(clamp((light.rgb - vec3(256.0)) / 255.0, 0.0, 1.0),
             uColorClipTarget.rgb, vColorClipLevel);
     }
-    else if(uPointLightParameters.y > 0.5 && uPointLightParameters.x > 0.5)
+    else if(uPointLightParameters.y > 0.5 && (uPointLightParameters.x > 0.5 || uLightClusterParameters.x > 0.0))
     {
         vec4 local = EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal);
-        vec4 light = vLegacyLight + local;
-        color = clamp(light / 255.0, 0.0, 1.0) * (1.0 - vColorClipLevel);
-        specular = mix(clamp((light.rgb - vec3(256.0)) / 255.0, 0.0, 1.0),
-            uColorClipTarget.rgb, vColorClipLevel);
+        // Where no clustered lamp reaches, keep the interpolated vertex light.
+        if(uLightClusterParameters.x <= 0.0 || any(notEqual(local, vec4(0.0))))
+        {
+            vec4 light = vLegacyLight + local;
+            color = clamp(light / 255.0, 0.0, 1.0) * (1.0 - vColorClipLevel);
+            specular = mix(clamp((light.rgb - vec3(256.0)) / 255.0, 0.0, 1.0),
+                uColorClipTarget.rgb, vColorClipLevel);
+        }
     }
     // SetD3DRendState uses TEXTURE as argument 1 and CURRENT as argument 2.
     // Preserve every operation accepted by the legacy material file contract;

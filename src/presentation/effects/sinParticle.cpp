@@ -6,6 +6,9 @@
 *-----------------------------------------------------------------------------*/
 
 #include "app/sinLinkHeader.h"
+
+#include <cstddef>
+
 /*----------------------------------------------------------------------------*
 *						     전역 변수 
 *-----------------------------------------------------------------------------*/
@@ -277,6 +280,17 @@ int InterEffectAging2Process()	  //순 날치기 프로세스
 
 	return TRUE;
 }
+namespace
+{
+// The delay counters step one window slot per call; the slot past the last
+// reads as empty, ending the sequence as an empty slot does.
+template<class Item, std::size_t Count>
+bool FlaggedSlot(const Item (&items)[Count], int slot)
+{
+	return slot >= 0 && slot < int(Count) && items[slot].Flag;
+}
+}
+
 int sinDelayCount3 = 1;
 int sinSmeltingDelayCount = 0;
 
@@ -339,7 +353,7 @@ int SetInterEffectAging2()
 	//에이징일때 
 	if(cAging.OpenFlag){
 		for(j = sinDelayCount3 ; j < sinDelayCount3+1 ; j++){ //쉘텀 
-			if(sAgingItem.AgingItem[j].Flag){
+			if(FlaggedSlot(sAgingItem.AgingItem, j)){
 				sinDelayCount3++;
 				for(i = 0 ; i < SIN_MAX_INTER_EFFECT ; i++){     
 					if(!sInter_Effect[i].Time){
@@ -402,7 +416,7 @@ int SetInterEffectAging2()
 	//믹스아이템일경우 
 	if(cCraftItem.OpenFlag){  			
 		for(j = sinDelayCount3 ; j < sinDelayCount3+1 ; j++){ //쉘텀 
-			if(sCraftItem.CraftItem[j].Flag){ 
+			if(FlaggedSlot(sCraftItem.CraftItem, j)){ 
 				sinDelayCount3++;
 				for(i = 0 ; i < SIN_MAX_INTER_EFFECT ; i++){     
 					if(!sInter_Effect[i].Time){
@@ -461,7 +475,7 @@ int SetInterEffectAging2()
 	{
 		for(j = sinSmeltingDelayCount; j < sinSmeltingDelayCount+1; j++)
 		{ //쉘텀 
-			if(S_smeltingItem.SmeltingItem[j].Flag)
+			if(FlaggedSlot(S_smeltingItem.SmeltingItem, j))
 			{ 
 				sinSmeltingDelayCount++;
 				for(i = 0 ; i < SIN_MAX_INTER_EFFECT ; i++)
@@ -532,7 +546,7 @@ int SetInterEffectAging2()
 	{
 		for(j = sinSmeltingDelayCount; j < sinSmeltingDelayCount+1; j++) // 걍 썻다 -_-
 		{ 
-			if( g_sManufactureItem.ManufactureItem[j].Flag )
+			if( FlaggedSlot(g_sManufactureItem.ManufactureItem, j) )
 			{
 				sinSmeltingDelayCount++;
 				for(i = 0 ; i < SIN_MAX_INTER_EFFECT ; i++)
@@ -594,7 +608,7 @@ int SetInterEffectAging2()
 	{
 		for( j = sinMixtureResetDelayCount; j < sinMixtureResetDelayCount+1; j++ )
 		{
-			if( sMixtureResetItem.MixtureResetItem[j].Flag )	
+			if( FlaggedSlot(sMixtureResetItem.MixtureResetItem, j) )	
 			{ 				
 				sinMixtureResetDelayCount++;
 

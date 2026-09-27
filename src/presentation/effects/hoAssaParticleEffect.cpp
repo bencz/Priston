@@ -5248,6 +5248,10 @@ void ParkAssaParticle_FireCracker(smCHAR *pChar, int nFireCracker )
 		StartEffectMonsterDest( pChar->pX+GeoResult_X,pChar->pY+GeoResult_Y,pChar->pZ+GeoResult_Z, 
 				 BomePos.x, BomePos.y , BomePos.z ,	EFFECT_FIRE_CRACKER );
 
+		// Remote commands carry any byte; only table entries name a firework.
+		if(nFireCracker < 0 || nFireCracker >= int(sizeof(TableFireCracker) / sizeof(TableFireCracker[0])))
+			return;
+
 
 		switch (TableFireCracker[nFireCracker].nCracker)
 		{
@@ -6103,7 +6107,7 @@ int GetAssaEffect()
 			return i;
 		}
 	}
-	return -1;
+	return AssaOverflowSlot();
 }
 
 
@@ -6111,31 +6115,11 @@ int GetAssaEffect()
 // 번호만 입력하면 그 번호에 맞는 배열을 찿아서 인코드 하여 리턴시켜준다.
 DWORD GetTableNum(int n)
 {
-	int total = 0;
-	DWORD	dwData=0;
-
-	for (int a = 0; a <= 19; a++)
-	{
-		for (int b = 0; b <= 19; b++)
-		{
-			for(int c = 0; c <= 19; c++)
-			{
-				for(int d = 0; d <= 19; d++)
-				{
-					if( total != n )
-					{
-						total++;
-					}
-					else
-					{
-						dwData = Park_VarEncode(a,b,c,d);
-						return dwData;
-					}
-				}
-			}
-		}
-	}
-	return -1;
+	// Entry n of the 20^4 table enumerated with the last digit fastest; -1
+	// outside the table, as the original linear scan returned.
+	if(n < 0 || n >= 20 * 20 * 20 * 20)
+		return static_cast<DWORD>(-1);
+	return Park_VarEncode(n / 8000, n / 400 % 20, n / 20 % 20, n % 20);
 }
 
 // 4개의 값을 인코드한다.

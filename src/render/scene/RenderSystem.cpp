@@ -10,14 +10,15 @@ namespace Priston
 {
 namespace Render
 {
-	bool ModernRenderSystem::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
+	bool ModernRenderSystem::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+		unsigned int multisampleLimit)
 	{
 		renderingFailed_ = false;
-		if(!backend_.Initialize(window, width, height, vsync))
+		if(!backend_.Initialize(window, width, height, vsync, multisampleLimit))
 			return false;
 		smSetViewportSize(width, height);
 		if(!stageRenderer_.Initialize(backend_.Device()) ||
-		   !filterEffect_.Initialize(backend_.Device()) ||
+		   !filterEffect_.Initialize(backend_.Device(), multisampleLimit) ||
 		   !projectedPrimitiveRenderer_.Initialize(backend_.Device()))
 		{
 			Shutdown();
@@ -30,6 +31,14 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		sampleGovernor_ = {};
+		videoMemory_ = {};
+		sceneSampleCap_ = 0;
+		videoMemoryChecked_ = {};
+		governorEpoch_ = std::chrono::steady_clock::now();
+		// Without its resources physically based materials keep a uniform ambient.
+		if(environmentProbe_.Initialize(backend_.Device()))
+			stageRenderer_.SetEnvironmentProbe(&environmentProbe_);
 		frameMetrics_.Initialize(backend_);
 		return true;
 	}
@@ -41,7 +50,11 @@ namespace Render
 		frameMetrics_.Shutdown();
 		stageRenderer_.SetShadowTextures(nullptr);
 		stageRenderer_.SetPointShadowTexture(0);
-		pointShadowMap_.Shutdown();
+		stageRenderer_.SetEnvironmentProbe(nullptr);
+		environmentResources_.Clear();
+		environmentProbe_.Shutdown();
+		environmentProbeValid_ = false;
+		pointShadowAtlas_.Shutdown();
 		pointShadowAllocationAttempted_ = false;
 		pointShadowCandidates_.count = 0;
 		pointShadowCache_ = {};
@@ -72,12 +85,37 @@ namespace Render
 		projectedPrimitiveRenderer_.Shutdown();
 		uiTextures_.clear();
 		uiTextureIds_.clear();
+		if(++uiTextureGeneration_ == 0)
+			uiTextureGeneration_ = 1;
 		pendingUi_.Clear();
 		textureCache_.Clear();
 		filterEffect_.Shutdown();
 		stageRenderer_.Shutdown();
 		backend_.Shutdown();
 		renderingFailed_ = false;
+	}
+
+	void ModernRenderSystem::UpdateSceneSampleCap(int width, int height)
+	{
+		const auto now = std::chrono::steady_clock::now();
+		if(videoMemoryChecked_ != std::chrono::steady_clock::time_point{} &&
+			now - videoMemoryChecked_ < std::chrono::milliseconds(500))
+			return;
+		videoMemoryChecked_ = now;
+		videoMemory_ = backend_.QueryVideoMemory();
+		const auto bytesPerSample = static_cast<std::uint64_t>(std::max(width, 0)) *
+			static_cast<std::uint64_t>(std::max(height, 0)) * ModernFilterEffect::kSceneBytesPerSample;
+		const unsigned int cap = sampleGovernor_.Update(videoMemory_, bytesPerSample, filterEffect_.SampleLimit(),
+			std::chrono::duration<double>(now - governorEpoch_).count());
+		if(cap != sceneSampleCap_ && sceneSampleCap_ != 0)
+			Log::getInstance()->output(LOG_DEBUG,
+				"Scene MSAA cap %u -> %u (limit %u): video memory %llu of %llu MiB, headroom %lld MiB",
+				sceneSampleCap_, cap, filterEffect_.SampleLimit(),
+				static_cast<unsigned long long>(videoMemory_.usage >> 20),
+				static_cast<unsigned long long>(videoMemory_.budget >> 20),
+				static_cast<long long>(videoMemory_.headroom / (1 << 20)));
+		sceneSampleCap_ = cap;
+		filterEffect_.SetSampleCap(cap);
 	}
 
 	bool ModernRenderSystem::Resize(int width, int height)
@@ -92,8 +130,12 @@ namespace Render
 	bool ModernRenderSystem::BeginFrame(int width, int height, const float clearColor[4])
 	{
 		if(renderingFailed_) return false;
+		// Textures prepared on worker threads become resident before any capture.
+		textureCache_.UploadPreparedTextures(backend_.Device(), std::chrono::milliseconds(2));
 		environmentLighting_ = {};
 		pointShadowCandidates_.count = 0;
+		pointShadowViews_.clear();
+		pointShadowViewsUnbounded_ = false;
 		pointShadowUpdates_ = 0;
 		pointShadowDraws_ = 0;
 		pointShadowCpuMs_ = 0;
@@ -103,6 +145,7 @@ namespace Render
 		shadowPaletteData_.clear();
 		shadowFrameResources_.Clear();
 		worldFrameResources_.Clear();
+		environmentResources_.Clear();
 		sceneCommands_.Clear();
 		sceneCaptureActive_ = false;
 		worldCompleted_ = false;
@@ -136,6 +179,7 @@ namespace Render
 			else
 				it = visibilityFades_.erase(it);
 		}
+		UpdateSceneSampleCap(width, height);
 		const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
 		frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
 		sceneCaptureActive_ = ready;
@@ -152,8 +196,14 @@ namespace Render
 		const bool fallbackShadowUpdate = pendingShadowFrameValid_;
 		UpdatePointShadows();
 		UpdateDirectionalShadows();
+		UpdateEnvironmentProbe();
 		frameMetrics_.Begin(GpuProfilePass::Post);
+		const auto now = std::chrono::steady_clock::now();
+		filterEffect_.SetFrameSeconds(lastComposition_ == std::chrono::steady_clock::time_point{} ? 0.0f :
+			std::chrono::duration<float>(now - lastComposition_).count());
+		lastComposition_ = now;
 		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
+		filterEffect_.SetHdrSettings(HdrCompositionSettings{});
 		// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
 		// off — so the HUD sits on top of the 3D + post passes, before Present.
 		frameMetrics_.End(GpuProfilePass::Post);
@@ -331,6 +381,10 @@ namespace Render
 		completed.swapInterval = backend_.SwapInterval();
 		completed.gpu = frameMetrics_.GpuTimings();
 		completed.sampleCount = filterEffect_.SampleCount();
+		completed.sampleLimit = filterEffect_.SampleLimit();
+		completed.videoMemoryValid = videoMemory_.valid;
+		completed.videoMemoryUsage = videoMemory_.usage;
+		completed.videoMemoryBudget = videoMemory_.budget;
 		diagnostics_.Record(completed);
 		frameMetrics_.AfterPresent(statisticsFrameStart_, measuredCounters, presented);
 		return presented;

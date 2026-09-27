@@ -400,9 +400,9 @@ int	sFIELD::CheckWarpGate( int x, int y, int z )
 			if ( smGameStage[0] ) {
 				rnd = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , lpCurPlayer->BodyModel->heightFixed );
 				lpCurPlayer->OnStageField = 0;
-			}
-			if ( rnd==CLIP_OUT && smGameStage[1] ) {
-				lpCurPlayer->OnStageField = 1;
+				if ( rnd==CLIP_OUT && smGameStage[1] ) {
+					lpCurPlayer->OnStageField = 1;
+				}
 			}
 
 			dwNextWarpDelay = 0;
@@ -981,10 +981,10 @@ int WarpField2( int Num )
 		{
 			cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 			lpCurPlayer->OnStageField = 0;
-		}
-		if ( cnt==CLIP_OUT && smGameStage[1] )
-		{
-			lpCurPlayer->OnStageField = 1;
+			if ( cnt==CLIP_OUT && smGameStage[1] )
+			{
+				lpCurPlayer->OnStageField = 1;
+			}
 		}
 
 		return TRUE;
@@ -1052,9 +1052,9 @@ int WarpCastleField( int MasterClan , int *dx, int *dz )
 		if ( smGameStage[0] ) {
 			cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 			lpCurPlayer->OnStageField = 0;
-		}
-		if ( cnt==CLIP_OUT && smGameStage[1] ) {
-			lpCurPlayer->OnStageField = 1;
+			if ( cnt==CLIP_OUT && smGameStage[1] ) {
+				lpCurPlayer->OnStageField = 1;
+			}
 		}
 
 		return TRUE;

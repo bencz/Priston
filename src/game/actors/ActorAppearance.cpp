@@ -333,8 +333,8 @@ int FindFaceSkin( smCHAR *lpChar , char *lpHeadName , char ***lpSelFace , char *
 //모델 스킨 변경
 int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *szArmor , char *szHead )
 {
-	char szArmorName[32];
-	char szHeadName[32];
+	char szArmorName[64];
+	char szHeadName[64];
 	char szbuff1[256];
 	char szbuff2[256];
 
@@ -386,6 +386,8 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 		return FALSE;
 
 	SelCount = ComicHeadNum;
+	if ( SelCount<0 || SelCount>=FACE_MODEL_MAX )
+		return FALSE;
 
 	FindArmor = 0;
 	FindHead = 0;

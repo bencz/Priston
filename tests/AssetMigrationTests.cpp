@@ -1166,6 +1166,39 @@ void TalkSourceFiltering()
 }
 }
 
+// Mesh streams are stored in float32 when that loses nothing, and indices in 32
+// bits; any value that float32 would change keeps full precision.
+void CompactMeshStreams()
+{
+    const auto asset = [](double x) {
+        smLib3d::Asset result;
+        result.nodes.resize(1);
+        result.meshes.resize(1);
+        auto &mesh = result.meshes[0];
+        mesh.node = 0;
+        for (int vertex = 0; vertex < 300; ++vertex)
+        {
+            mesh.positions.push_back({x + vertex, 0.5, 2.25});
+            mesh.normals.push_back({0, 1, 0});
+        }
+        mesh.uvSets.resize(1);
+        for (int vertex = 0; vertex < 300; ++vertex) mesh.uvSets[0].push_back({vertex / 4.0, 0.125});
+        for (int triangle = 0; triangle < 100; ++triangle)
+            mesh.indices.insert(mesh.indices.end(), {smLib3d::Index(triangle * 3), smLib3d::Index(triangle * 3 + 1), smLib3d::Index(triangle * 3 + 2)});
+        mesh.primitives = {{0, mesh.indices.size(), smLib3d::NoIndex}};
+        return result;
+    };
+    const auto exact = asset(1.0), precise = asset(0.1);
+    const auto compact = smLib3d::Encode(exact), wide = smLib3d::Encode(precise);
+    Require(compact.size() + 300 * 3 * 4 <= wide.size(), "Float-exact mesh positions were not stored compactly");
+    const auto decoded = smLib3d::Decode(wide);
+    Require(decoded.meshes[0].positions[7].x == 0.1 + 7 && decoded.meshes[0].uvSets[0][5].x == 1.25 &&
+        decoded.meshes[0].indices == precise.meshes[0].indices, "Compact mesh streams changed values");
+    const auto round = smLib3d::Decode(compact);
+    Require(round.meshes[0].positions[7].x == 8.0 && round.meshes[0].normals[3].y == 1.0,
+        "Compact float streams changed values");
+}
+
 int main()
 {
     try
@@ -1185,6 +1218,7 @@ int main()
         TangentDeformation();
         NodeConstraints();
         RootedAnimationEvaluation();
+        CompactMeshStreams();
         return 0;
     }
     catch (const std::exception &error)

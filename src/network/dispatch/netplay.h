@@ -218,7 +218,8 @@ smWINSOCK *ConnectServer_Main();
 int DisconnectServerFull();
 
 //정보 서버 접속
-smWINSOCK *ConnectServer_InfoMain();
+// Registers the socket of a completed data-server connect as smWsockDataServer.
+smWINSOCK *AttachDataServerSocket( SOCKET connected , const char *szIP , WORD port );
 //게임 서버 접속
 smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWORD dwPort2 );
 //게임 서버 접속

@@ -1,8 +1,14 @@
 
+// Near and middle selection is light-space XY only: casters inside an inner
+// cascade's core are culled from the outer maps, so an inner receiver must never
+// fall through to them. Out-of-range depth clamps to the map's depth range.
+bool InsideShadowCascadeXY(vec3 projected, float coverage)
+{
+    return max(abs(projected.x), abs(projected.y)) < coverage;
+}
 bool InsideShadowCascade(vec3 projected, float coverage)
 {
-    return max(abs(projected.x), abs(projected.y)) < coverage &&
-        projected.z >= 0.0 && projected.z <= 1.0;
+    return InsideShadowCascadeXY(projected, coverage) && projected.z >= 0.0 && projected.z <= 1.0;
 }
 
 float ShadowCascadeBlend(vec3 projected, float coverage)
@@ -47,9 +53,9 @@ vec4 ShadowDepthQuad(sampler2D depthMap, vec2 corner, float texel)
         textureLod(depthMap, corner + vec2(-halfTexel, -halfTexel), 0.0).r);
 #endif
 }
-float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient)
+float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient, float cascadeTexel)
 {
-    float texel = max(uShadowParameters.z, 0.0000001);
+    float texel = max(cascadeTexel, 0.0000001);
     vec2 uv = vec2(projected.x * 0.5 + 0.5, projected.y * 0.5 + 0.5);
     vec2 grid = uv / texel - 0.5;
     vec2 fraction = grid - floor(grid);
@@ -74,6 +80,32 @@ float SampleShadowCascade(sampler2D depthMap, vec3 projected, vec2 gradient)
     }
     return visibility / 81.0;
 }
+// The far cascade's continuous 3x3 tent spans 4x4 texel centers: four gathers
+// and sixteen comparisons, each at its own receiver-plane depth. At the far map's
+// half density its penumbra stays close to the 5x5 tent of a full-density map.
+float SampleShadowCascadeCompact(sampler2D depthMap, vec3 projected, vec2 gradient, float cascadeTexel)
+{
+    float texel = max(cascadeTexel, 0.0000001);
+    vec2 uv = vec2(projected.x * 0.5 + 0.5, projected.y * 0.5 + 0.5);
+    vec2 grid = uv / texel - 0.5;
+    vec2 fraction = grid - floor(grid);
+    vec2 base = floor(grid);
+    float referenceDepth = projected.z - max(uShadowParameters.y, 0.0);
+    float visibility = 0.0;
+    for(int y = -1; y <= 1; y += 2)
+    {
+        for(int x = -1; x <= 1; x += 2)
+        {
+            vec4 dx = vec4(x, x + 1, x + 1, x) - fraction.x;
+            vec4 dy = vec4(y + 1, y + 1, y, y) - fraction.y;
+            vec4 weights = max(2.0 - abs(dx), 0.0) * max(2.0 - abs(dy), 0.0);
+            vec4 depths = ShadowDepthQuad(depthMap, (base + vec2(x + 1, y + 1)) * texel, texel);
+            vec4 references = clamp(referenceDepth + texel * (dx * gradient.x + dy * gradient.y), 0.0, 1.0);
+            visibility += dot(weights, vec4(lessThanEqual(references, depths)));
+        }
+    }
+    return visibility / 16.0;
+}
 vec3 SurfaceShadingNormal(vec3 worldDx, vec3 worldDy, vec3 shadingNormal)
 {
     // Face the geometric normal toward the camera. Screen Y is up in GL.
@@ -95,8 +127,9 @@ float ShadowReceiverFacing(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
     // Smooth normals control incidence, not the receiver-plane depth slope.
     return clamp(cosine, 0.0, 1.0);
 }
-float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
+float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float uncoveredValue)
 {
+    uncoveredValue = 1.0;
     bool hasShadows = uShadowParameters.w >= 0.5 && uShadowParameters.x > 0.0;
     if(!hasShadows && uEnvironmentAmbient.w <= 0.5)
         return 1.0;
@@ -106,6 +139,7 @@ float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
     // Derivatives are ready; rejected cutouts need no comparison fetches.
     if(rejectFragment) discard;
     float facing = applyIncidence ? ShadowReceiverFacing(worldDx, worldDy, uLightViewProjection[0]) : 1.0;
+    uncoveredValue = uEnvironmentAmbient.w > 0.5 ? facing : 1.0;
     if(!hasShadows) return facing;
     vec3 nearPoint = vLightPosition0.xyz / vLightPosition0.w;
     vec3 middlePoint = vLightPosition1.xyz / vLightPosition1.w;
@@ -114,44 +148,54 @@ float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
     float nearCoverage = uShadowCascadeCoverage.x;
     float middleCoverage = uShadowCascadeCoverage.y;
     float farCoverage = uShadowCascadeCoverage.z;
-    if(InsideShadowCascade(nearPoint, nearCoverage))
+    if(InsideShadowCascadeXY(nearPoint, nearCoverage))
     {
         // Incidence already makes this receiver fully unlit. Skip all PCF
         // fetches, but only inside coverage (the far edge still fades to lit).
         if(facing <= 0.0)
             return 0.0;
         float visibility = SampleShadowCascade(uShadowMap[0], nearPoint,
-            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[0]));
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[0]), uShadowCascadeTexel.x);
         float blend = ShadowCascadeBlend(nearPoint, nearCoverage);
         if(blend > 0.0 && InsideShadowCascade(middlePoint, middleCoverage))
             visibility = mix(visibility,
                 SampleShadowCascade(uShadowMap[1], middlePoint,
-                    ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1])), blend);
+                    ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1]), uShadowCascadeTexel.y), blend);
         return visibility * facing;
     }
-    if(InsideShadowCascade(middlePoint, middleCoverage))
+    if(InsideShadowCascadeXY(middlePoint, middleCoverage))
     {
         if(facing <= 0.0)
             return 0.0;
         float visibility = SampleShadowCascade(uShadowMap[1], middlePoint,
-            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1]));
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[1]), uShadowCascadeTexel.y);
         float blend = ShadowCascadeBlend(middlePoint, middleCoverage);
         if(blend > 0.0 && InsideShadowCascade(farPoint, farCoverage))
             visibility = mix(visibility,
-                SampleShadowCascade(uShadowMap[2], farPoint,
-                    ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])), blend);
+                SampleShadowCascadeCompact(uShadowMap[2], farPoint,
+                    ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2]), uShadowCascadeTexel.z), blend);
         return visibility * facing;
     }
     if(InsideShadowCascade(farPoint, farCoverage))
     {
         if(facing <= 0.0)
             return uncovered * ShadowCascadeBlend(farPoint, farCoverage);
-        return mix(SampleShadowCascade(uShadowMap[2], farPoint,
-            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2])) * facing, uncovered,
+        return mix(SampleShadowCascadeCompact(uShadowMap[2], farPoint,
+            ShadowReceiverGradient(worldDx, worldDy, uLightViewProjection[2]), uShadowCascadeTexel.z) * facing, uncovered,
             ShadowCascadeBlend(farPoint, farCoverage));
     }
     return uncovered;
 }
+// Environment receivers fade occlusion by the opacity in uShadowParameters.x;
+// legacy receivers apply it as strength at their call site.
+float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
+{
+    float uncovered;
+    float shadow = DirectionalShadowTerm(rejectFragment, applyIncidence, uncovered);
+    float opacity = clamp(uShadowParameters.x, 0.0, 1.0);
+    return uEnvironmentAmbient.w > 0.5 && opacity < 1.0 ? mix(uncovered, shadow, opacity) : shadow;
+}
+
 float EvaluateDirectionalShadow(bool rejectFragment)
 {
     return EvaluateDirectionalShadowCore(rejectFragment, true);

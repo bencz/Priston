@@ -3,10 +3,12 @@
 #if defined(PRISTON_RENDER_OPENGL)
 
 #include "render/backends/opengl/OpenGLActorResources.h"
+#include "render/backends/opengl/OpenGLEnvironmentProbe.h"
 #include "render/backends/opengl/OpenGLFilterEffect.h"
 #include "render/backends/opengl/OpenGLGpuFrameProfiler.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLShadowMap.h"
+#include "render/backends/opengl/OpenGLPointShadowAtlas.h"
 #include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
 #include "render/backends/opengl/OpenGLStageRenderer.h"
 #include "render/backends/opengl/OpenGLStageResources.h"
@@ -29,6 +31,8 @@ namespace Render
 	typedef OpenGLUiTextureCache ModernUiTextureCache;
 	typedef OpenGLProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
 	typedef OpenGLShadowMap ModernShadowMap;
+	using ModernPointShadowAtlas = OpenGLPointShadowAtlas;
+	using ModernEnvironmentProbe = OpenGLEnvironmentProbe;
 	using ModernMesh = OpenGLMesh;
 	using ModernSkinnedGeometry = OpenGLSkinnedGeometry;
 	using ModernBatchTextureSet = OpenGLBatchTextureSet;
@@ -40,10 +44,12 @@ namespace Render
 #elif defined(PRISTON_RENDER_D3D11)
 
 #include "render/backends/d3d11/D3D11ActorResources.h"
+#include "render/backends/d3d11/D3D11EnvironmentProbe.h"
 #include "render/backends/d3d11/D3D11FilterEffect.h"
 #include "render/backends/d3d11/D3D11GpuFrameProfiler.h"
 #include "render/backends/d3d11/D3D11RenderBackend.h"
 #include "render/backends/d3d11/D3D11ShadowMap.h"
+#include "render/backends/d3d11/D3D11PointShadowAtlas.h"
 #include "render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h"
 #include "render/backends/d3d11/D3D11StageRenderer.h"
 #include "render/backends/d3d11/D3D11StageResources.h"
@@ -66,6 +72,8 @@ namespace Render
 	typedef D3D11UiTextureCache ModernUiTextureCache;
 	typedef D3D11ProjectedPrimitiveRenderer ModernProjectedPrimitiveRenderer;
 	typedef D3D11ShadowMap ModernShadowMap;
+	using ModernPointShadowAtlas = D3D11PointShadowAtlas;
+	using ModernEnvironmentProbe = D3D11EnvironmentProbe;
 	using ModernMesh = D3D11Mesh;
 	using ModernSkinnedGeometry = D3D11SkinnedGeometry;
 	using ModernBatchTextureSet = D3D11BatchTextureSet;

@@ -216,7 +216,7 @@ public:
 	
 	//######################################################################################
 
-	smRENDMATRIAL	RendMatrial[ MATRIAL_MAX ];			//렌더링할 페이스의 메트리얼 테이블
+	smRENDMATRIAL	RendMatrial[ MATRIAL_MAX ] = {};			//렌더링할 페이스의 메트리얼 테이블
 
 	DWORD			RendMatrialList[ MATRIAL_MAX ];		//실제 렌더링에 필요한 메트리얼 테이블의 포인터 목록
 
@@ -501,6 +501,11 @@ private:
     GeometryPages<smTEXLINK> textureLinks_;
     bool ValidFaceCount(int count) const;
     std::vector<ProjectedMeshVertex> projectedVertices_;
+    // Init resets only these slots: every RendMatrial write registers its slot.
+    std::vector<int> registeredMaterials_;
+    int cameraAngles_[3] = {};
+    smMATRIX cameraMatrix_ = {};
+    bool cameraAnglesValid_ = false;
 };
 extern ProjectedGeometry projectedGeometry;
 }

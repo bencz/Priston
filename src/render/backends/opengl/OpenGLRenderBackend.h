@@ -3,6 +3,7 @@
 #include <SDL.h>
 
 #include "render/backends/RenderBackend.h"
+#include "render/shared/VideoMemoryBudget.h"
 #include "platform/sdl/SubsystemLease.h"
 
 namespace Priston
@@ -15,7 +16,8 @@ namespace Render
 		OpenGLRenderBackend();
 		~OpenGLRenderBackend();
 
-		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync) override;
+		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+			unsigned int multisampleLimit = 8) override;
 #ifdef _WIN32
 		// Native SDL fixtures/hosts may lend an existing window and context.
 		bool Initialize(SDL_Window* window, int width, int height, bool vsync);
@@ -36,8 +38,14 @@ namespace Render
 		int Width() const { return width_; }
 		int Height() const { return height_; }
 		unsigned int SampleCount() const { return sampleCount_; }
+		// Framebuffer receiving the composed scene and UI; zero is the window.
+		unsigned int PresentationFramebuffer() const { return presentationFramebuffer_; }
+		void SetPresentationFramebuffer(unsigned int framebuffer) { presentationFramebuffer_ = framebuffer; }
 		int SwapInterval() const { return swapInterval_; }
 		RenderBackendMetadata Metadata() const;
+		// Free video memory and evictions from GL_NVX_gpu_memory_info or GL_ATI_meminfo;
+		// invalid when the driver exposes neither.
+		VideoMemoryStatus QueryVideoMemory() const;
 		unsigned int DefaultVertexArray() const { return vertexArray_; }
 
 	private:
@@ -53,6 +61,8 @@ namespace Render
 		int height_;
 		unsigned int sampleCount_ = 1;
 		int swapInterval_ = -1;
+		unsigned int presentationFramebuffer_ = 0;
+		bool nvidiaMemoryInfo_ = false, atiMemoryInfo_ = false;
 	};
 }
 }

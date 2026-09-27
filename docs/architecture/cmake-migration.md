@@ -40,7 +40,9 @@ The historical Visual Studio project paths and source citations were updated. Th
 
 ## Build
 
-Requirements: CMake 3.21+, a 64-bit C++17 compiler, and SQLite 3.38+ for the default database module.
+Requirements: CMake 3.21+, a 64-bit C++17 compiler, SQLite 3.38+ for the default database module, and
+meshoptimizer (its CMake package configuration) for PristonEngine's stage LOD generation, and basisu (with zstd)
+for its BC7 texture encoder.
 OpenGL requires SDL2 development files; functions are resolved through `SDL_GL_GetProcAddress`, so a separate GL loader library is unnecessary.
 D3D11 uses Windows SDK libraries. PostgreSQL selects libpq development files instead of SQLite.
 Dependencies must be installed for the selected target architecture; CMake does not download them or vendor SDK binaries.
@@ -64,7 +66,7 @@ Windows: run `cmake --preset windows-d3d11` and `cmake --build --preset windows-
 `windows-opengl` selects SDL2/OpenGL. macOS uses `macos-opengl` with the host's native x64 or arm64 compiler.
 Any 32-bit toolchain fails configuration explicitly. Do not resolve ABI failures by widening fields stored in files or packets.
 
-Useful options are `PRISTON_BUILD_CLIENT_RENDER`, `PRISTON_BUILD_SERVER_DATABASE`, `PRISTON_BUILD_TOOLS`, `PRISTON_RENDER_BACKEND`,
+Useful options are `PRISTON_BUILD_CLIENT_RENDER`, `PRISTON_BUILD_SERVER_DATABASE`, `PRISTON_RENDER_BACKEND`,
 `PRISTON_DATABASE_BACKEND` and `PRISTON_ENABLE_X86_SIMD`. Unsupported renderer/database names fail configuration.
 Every migrated target selects `_LANGUAGE_ENGLISH` and `_LANGUAGE_ENGLISH_FIELDLEVEL`; `_W_SERVER` is not used to choose a migrated program.
 

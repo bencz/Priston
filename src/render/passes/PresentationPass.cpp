@@ -137,6 +137,13 @@ namespace Render
 		DrawPendingUi(width, height);
 	}
 
+	bool ModernRenderSystem::ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height)
+	{
+		if(renderingFailed_) return false;
+		FlushWorld();
+		return filterEffect_.ReadScene(backend_.Device(), backend_.Context(), rgba, width, height);
+	}
+
 	void ModernRenderSystem::DrawScreenTriangles(int textureId, const UiSpriteVertex* vertices, std::size_t count,
 			UiBlendMode blendMode, UiDepthMode depthMode, UiSamplingMode samplingMode,
 			UiAddressMode addressU, UiAddressMode addressV,

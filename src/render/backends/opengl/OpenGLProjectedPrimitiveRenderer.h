@@ -6,7 +6,11 @@
 #include <unordered_map>
 
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/resources/ConstantBufferCache.h"
+#include "render/shared/ProjectedMaterial.h"
+#include "render/shared/ProjectedPassBindings.h"
 #include "render/shared/StreamDrawStatistics.h"
+#include "render/shared/StreamRing.h"
 #include "render/scene/DepthVisibility.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 #include "render/backends/opengl/OpenGLUiTextureCache.h"
@@ -31,13 +35,23 @@ namespace Render
 		std::uint32_t IssuedVisibilityQueries() const { return issuedVisibilityQueries_; }
 		DepthVisibilityRequest PrepareDepthVisibility(OpenGLRenderBackend *context, std::uint64_t key);
 		void IssueDepthVisibility(OpenGLRenderBackend *context, const DepthVisibilityProbe &probe);
+		// Until EndPass no other renderer may use the context.
+		void BeginPass() noexcept { bindings_.BeginPass(); }
+		void EndPass(OpenGLRenderBackend *context);
 		void Draw(OpenGLRenderBackend *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
 			UiDepthMode depthMode, float alphaRef, int width, int height);
 
 	private:
+		void Release(OpenGLRenderBackend *context);
+
 		StreamDrawStatistics statistics_{};
+		ProjectedPassBindings<GLuint, GLuint> bindings_;
+		// Uniforms belong to the program, so they outlive any pass.
+		ConstantBufferCache<ProjectedMaterialConstants> materialCache_;
+		int orthoWidth_ = 0, orthoHeight_ = 0;
+		StreamRing vertexRing_{65535};
 		GLuint program_ = 0;
 		GLuint vertexArray_ = 0;
 		GLuint vertexBuffer_ = 0;

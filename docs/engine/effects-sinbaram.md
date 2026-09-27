@@ -7,8 +7,8 @@ The `sinbaram` directory (~90 K LOC) is the client-only UI and visual-effects la
 | Subsystem | Generation | Arrays | Max slots |
 |---|---|---|---|
 | `sinEffect` (legacy 2-D) | 2002-06 | `sinEffect[1000]` | 1 000 |
-| `sinEffect2` / `cSINEFFECT2` | 2002-06 | `cSinEffect2[1000]` | 1 000 |
-| `AssaEffect` / `cASSAEFFECT` | 2002-11 | `cAssaEffect[5000]` | 5 000 |
+| `sinEffect2` / `cSINEFFECT2` | 2002-06 | `cSinEffect2[1000 + 1]` | 1 000 (+ overflow slot) |
+| `AssaEffect` / `cASSAEFFECT` | 2002-11 | `cAssaEffect[5000 + 1]` | 5 000 (+ overflow slot) |
 | `YameEffect` / `cYAMEEFFECT` | 2003-06 | `cYameEffect[5000]` | 5 000 |
 | Interface particles (`sinParticle`) | — | `sINTER_EFFECT[300]` | 300 |
 
@@ -421,18 +421,23 @@ Declared in `src/presentation/effects/AssaUtil.h`, implemented in
 
 ### cASSARES pool
 
-The fixed `AssaRes[1000]` array contains an inline `int material`,
-`char resName[64]`, `char resFullName[512]`, `int type` and `BOOL LoadFlag`.
-`AssaResCount` bounds the active entries. No native model is stored as a raw
-pointer in this registry.
+`std::vector<cASSARES> AssaRes` holds at most `MAX_RES_BUFFER = 1000` entries,
+each with an inline `int material`, `std::string resName` (file name, the
+lookup key), `std::string resFullName` (directory prefix of the search pattern
+plus the file name), `int type` and `BOOL LoadFlag`. Names and paths have no
+length limit of their own: the former `char[64]`/`char[512]` fields, and the
+`char[256]`/`char[64]`/`char[10]` scan temporaries, overflowed for long file
+names or extensions. No native model is stored as a raw pointer in this
+registry. Entries are appended in discovery order and never removed until a
+reset, so the first case-insensitive name match is the same entry as before.
 
 Type codes remain `TYPE_MAT = 100` (texture), `TYPE_ASE = 200` (model alias),
 `TYPE_BONE = 300` (model alias with a skeleton dependency) and
 `TYPE_BONE_ANI = 400` (skeleton-source alias). `LoadFlag` belongs to texture
 loading; model-cache state belongs to `HoEffectResManager`.
 
-`InitAssaRes()` and `CloseAssaRes()` reset the complete alias/material-index
-array and its count. They do not clear the global material table or the shared
+`InitAssaRes()` and `CloseAssaRes()` clear the alias/material-index registry
+and reserve its 1000 entries. They do not clear the global material table or the shared
 model cache. Existing effects retain their shared models and poses. Texture
 index pointers returned by the registry must not survive a registry reset.
 
@@ -441,13 +446,25 @@ index pointers returned by the registry must not survive a registry reset.
 1. `image\Sinimage\AssaEffect\*.*`
 2. `Effect\AssaEffect\*.*`
 
+`LoadResFile(const std::string &pattern, bool aseExistFlag)` (declared in
+`AssaUtil.h`) walks one `FindFirstFile` pattern in enumeration order. A
+subdirectory other than `.`/`..` is scanned recursively at the point where it
+is enumerated, with `aseExistFlag = ExistAseFile(subpattern)`. Only files whose
+names are longer than four characters are considered. The extension is the
+text after the last `.` that is not the first character; the scan stops for
+the whole pattern once 1000 entries exist.
+
 `.bmp`/`.tga` files become texture entries only in directories without ASE/SMD
 models. Model discovery accepts `.ase`/`.smd`, normalizes the lookup extension
-to `.ase` and suppresses duplicate model aliases case-insensitively. A `b_`
-filename registers two consecutive entries: the full name as TYPE_BONE_ANI,
-then the name without `b_` as TYPE_BONE. Both full paths still point to the
-`b_` source file; it is decoded in geometry and skeleton roles. The pair is
-registered only when two slots remain. Other models use TYPE_ASE.
+to `.ase` and suppresses duplicate model aliases case-insensitively. A file
+whose first two characters are `b_` (case-insensitive) registers two
+consecutive entries: the full name as TYPE_BONE_ANI, then the text after the
+first `_` as TYPE_BONE. Both full paths still point to the `b_` source file; it
+is decoded in geometry and skeleton roles. The pair is registered only when two
+slots remain. Other models use TYPE_ASE. With `smConfig.DebugMode`, each
+registered file is appended to `AssaLoadingFile.txt` and written alone to
+`AssaErrorFile.txt` (deleted after a successful scan); a file that cannot be
+opened is skipped.
 
 With `_EFFECT_RES_LOADING_` and `HoEffectResLoadingFlag`, discovery preloads
 textures through `CreateTextureMaterial`/`ReadTextures` and models through
@@ -467,8 +484,6 @@ preceding TYPE_BONE_ANI entry and returns that entry's path as the skeleton.
 and returns a shared immutable resource; failure returns an empty reference.
 Mesh blends and animation poses belong to individual effects, as detailed in
 [the HoBaram resource contract](effects-hobaram.md#native-controller-mesh-resources).
-
-**`FindFile(char *fileName)`** (`src/client/sinbaram/AssaUtil.cpp:60`): Recursive Win32 `FindFirstFile` scan starting from `image\Sinimage\TestEffect\*.*`. Used by the test-mode INI loader.
 
 ### Face Rendering Helpers
 
@@ -599,8 +614,11 @@ int SetAssaEffect(int MaxTime, char *FileName, smCHAR *pChar,
                   POINT3D *pPosi, int AddHeight=0, int BlendType=0);
 ```
 
-- Scans `cAssaEffect[0..5000]` for the first null slot.
-- Instantiates `cASSAFACE` (texture .bmp/.tga) or `cASSAMESH` (ASE mesh .ase) based on extension; the special name `"Bone"` creates a `cASSAFACE` placeholder with `Bone=1`.
+- Scans `cAssaEffect[0..4999]` for the first null slot. A full pool yields the
+  overflow slot (see below) instead of the former `FALSE`, which callers read as
+  slot 0 and so reconfigured an unrelated live effect.
+- Instantiates `cASSAFACE` (texture .bmp/.tga) or `cASSAMESH` (ASE mesh .ase) based on the text after the first `.` in `FileName` (read in place, with no length limit); the special name `"Bone"` creates a `cASSAFACE` placeholder with `Bone=1`.
+- Copies `FileName` into the effect's `szFileName[128]`, truncating to 127 characters. `AssaGetAniFileMat` splits that stored name into prefix, one-digit frame index and extension using buffers of the same size.
 - Calls `AssaSearchTexture(FileName, wBlendType)` for billboard textures; mesh instances use `AssaSearchModel` and capture their decoded blend in `SetMesh`.
 - Copies `pChar`'s current position into `Posi` and `pPosi` (if non-null) overrides it.
 - Sets `CenterPosi = Posi` (the initial position becomes the orbit/gather center).
@@ -610,6 +628,28 @@ int SetAssaEffect(int MaxTime, char *FileName, smCHAR *pChar,
 Blend-type mapping (`src/client/sinbaram/AssaEffect.cpp:354–373`): 0 = `SMMAT_BLEND_LAMP`, 1 = `SMMAT_BLEND_ALPHA`, 2 = `SMMAT_BLEND_COLOR`, 3 = `SMMAT_BLEND_SHADOW`, 4 = `SMMAT_BLEND_ADDCOLOR`, 5 = `SMMAT_BLEND_INVSHADOW`.
 
 **Stopping an effect early:** `StopAssaEffect(pEffect)` sets `pEffect->Time = pEffect->Max_Time`, causing deletion on the next `MainAssaEffect` tick (`src/client/sinbaram/AssaEffect.cpp:336`).
+
+**Full pools and the overflow slot.** `cAssaEffect` and `cSinEffect2` carry one
+slot beyond their capacity (`cASSAEFFECT_MAX`, `SIN_MAX_EFFECT2`). Every Main,
+Draw, sort and code lookup still visits only `0..capacity-1`, so the extra slot
+is never advanced or drawn. When no processed slot is free, `GetAssaEffect`,
+`SetAssaEffect` and `sinSearchEmptyIndex` return the extra slot instead of −1.
+The ~170 unchecked Assa call sites and the `sinEffect2`/`sinPublicEffect`
+factories therefore construct, start and configure the new effect in bounds and
+simply never run it. This is exactly what happened before, minus the writes
+through index −1 into the preceding global. `cSinEffect2`'s extra slot is
+value-reset before reuse. The previous Assa occupant is moved to a retained list
+(other effects may hold it) that `InitAssaEffect` frees with the pool.
+
+**Held effects.** `cASSAPARTSHOT` keeps a raw pointer to a second pooled effect
+(`Effect`): the water shot reads its `Time`/`Max_Time` to stop, and Twist
+Javelin moves it and shortens its life. `AssaHoldEffect`/`AssaReleaseEffect`
+count such holders in `cASSAEFFECT::Holders`. When `MainAssaEffect` expires an
+effect it removes it from the pool on the same tick as before and calls
+`AssaRetireEffect`, which deletes it only when no holder remains; otherwise the
+last release deletes it. A holder thus still observes the final `Time` and
+position on the tick it did before, without reading freed memory.
+`InitAssaEffect` retires every pooled and retained effect the same way.
 
 ### Character Pointer Validity
 
@@ -711,6 +751,12 @@ Effect kinds:
 - `SIN_INTER_EFFECT_AGING_SUCCESS (3)` – success flash
 
 Extern flags: `StartInterEffectAging2`, `sinCraftItemStartFlag`, `sinAgingSuccessFlag2` coordinate UI state with effect playback.
+
+`SetInterEffectAging2` advances one window slot per call through
+`sinDelayCount3` (aging and crafting windows, 15 slots), `sinSmeltingDelayCount`
+(smelting, 5; manufacture, 4) and `sinMixtureResetDelayCount` (mixture reset, 2).
+The index one past the last slot reads as empty, ending the sequence exactly as an
+empty slot does; it no longer reads or writes past the window arrays.
 
 ---
 

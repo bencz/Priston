@@ -1,4 +1,5 @@
 #include "render/scene/ShadowFrameResources.h"
+#include "render/scene/MeshLod.h"
 
 #include <cassert>
 #include <utility>
@@ -78,16 +79,17 @@ void ShadowFrameResources::CaptureBatches(Snapshot& snapshot,
 }
 
 std::size_t ShadowFrameResources::Capture(const ModernStageResources& resource,
-    ModernTextureCache& cache, DWORD time)
+    ModernTextureCache& cache, DWORD time, const BatchLodState* lod)
 {
     auto& snapshot = Next();
     resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.Mesh().Batches(), resource.BatchTextures(), cache, time);
+    ApplyViewRanges(snapshot, lod);
     return used_ - 1;
 }
 
 std::size_t ShadowFrameResources::Capture(const ModernActorResources& resource,
-    ModernTextureCache& cache, DWORD time, std::optional<BlendMode> blend)
+    ModernTextureCache& cache, DWORD time, std::optional<BlendMode> blend, const BatchLodState* lod)
 {
     auto& snapshot = Next();
     if(resource.IsSkinned())
@@ -98,6 +100,19 @@ std::size_t ShadowFrameResources::Capture(const ModernActorResources& resource,
         resource.BatchTextures(), cache, time);
     if(blend)
         for(auto& batch : snapshot.batches) batch.geometry.descriptor.blendMode = *blend;
+    ApplyViewRanges(snapshot, lod);
     return used_ - 1;
+}
+
+void ShadowFrameResources::ApplyViewRanges(Snapshot& snapshot, const BatchLodState* lod)
+{
+    if(!lod)
+        return;
+    for(std::size_t index = 0; index < snapshot.batches.size(); ++index)
+    {
+        auto& batch = snapshot.batches[index];
+        if(!lod->ShadowRange(index, &batch.viewFirstIndex, &batch.viewIndexCount))
+            batch.viewFirstIndex = batch.viewIndexCount = 0;
+    }
 }
 }

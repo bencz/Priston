@@ -33,6 +33,10 @@ cbuffer StageConstants : register(b0)
     float4 cameraPosition;
     float4 actorOrigin;
     float4 actorSkinLight;
+    float4 shadowCascadeTexel;
+    float4 lodParameters;
+    float4 environmentProbe;
+    float4 lightClusterParameters;
 };
 
 float4 ApplyActorOutlineOffset(float4 position)

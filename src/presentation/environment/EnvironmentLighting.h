@@ -117,6 +117,23 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     return result;
 }
 
+// Opacity of the dominant light's shadow. Receivers scale authored light by
+// ambient + sunlight * visibility, so a full shadow darkens a surface by the
+// sunlight share. Below about 4.5% that change is not perceptible and no
+// cascade is rendered; the fade to 8% keeps weather/time transitions smooth.
+inline float DirectionalShadowOpacity(const Render::EnvironmentLightingFrame& frame)
+{
+    float share = 0.0f;
+    for(int channel = 0; channel < 3; ++channel)
+    {
+        const float lit = frame.ambient[channel] + frame.sunlight[channel];
+        if(frame.sunlight[channel] > 0.0f && lit > 0.0f)
+            share = std::max(share, frame.sunlight[channel] / lit);
+    }
+    const float t = std::clamp((share - 0.045f) / (0.08f - 0.045f), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
 // Real-time smoothing is independent of FPS and of the accelerated game clock.
 // First sample snaps to current weather (no artificial clear sky after login).
 class EnvironmentWeatherBlend

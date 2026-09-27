@@ -22,8 +22,6 @@
 #include <stdexcept>
 #include <vector>
 
-void LoadResFile(char *path, bool aseExists);
-
 namespace
 {
 void Require(bool condition, const char *message)
@@ -331,8 +329,10 @@ void CheckEffectDepthSorting()
         }
 }
 
+// Slots from `processed` onward (a full pool's overflow slot) must never draw.
 template<class Effect, std::size_t Capacity>
-void CheckEffectDrawQueue(Effect *(&pool)[Capacity], void (*draw)(POINT3D *, POINT3D *))
+void CheckEffectDrawQueue(Effect *(&pool)[Capacity], void (*draw)(POINT3D *, POINT3D *),
+    std::size_t processed = Capacity)
 {
     struct RecordingEffect final : Effect
     {
@@ -365,7 +365,7 @@ void CheckEffectDrawQueue(Effect *(&pool)[Capacity], void (*draw)(POINT3D *, POI
         effect->pChar = i % 17 == 0 ? hiddenOwner.get() : nullptr;
         // Repeated positions exercise depth ties; some positions lie behind the view.
         effect->Posi = {0, 0, (i % 23 - 11) * fONE};
-        if (i % 7 != 0) pool[i] = effect.get();
+        if (i % 7 != 0 || i >= static_cast<int>(processed)) pool[i] = effect.get();
         effects.push_back(std::move(effect));
     }
     for (bool masked : {false, true})
@@ -373,7 +373,7 @@ void CheckEffectDrawQueue(Effect *(&pool)[Capacity], void (*draw)(POINT3D *, POI
         geometry.CameraPosiMask = masked;
         geometry.SetCameraPosi(camera.x, camera.y, camera.z, angle.x, angle.y, angle.z);
         std::vector<sinEFFECT_ZDEPTH> expected;
-        for (int i = 0; i < Capacity; ++i)
+        for (int i = 0; i < static_cast<int>(processed); ++i)
             if (auto *effect = pool[i]; effect && !effect->Bone && effect->Time > 0)
                 expected.push_back({i, geometry.GetDepthZ(effect->Posi.x, effect->Posi.y, effect->Posi.z)});
         std::stable_sort(expected.begin(), expected.end(), [](const auto &a, const auto &b) {
@@ -393,6 +393,35 @@ void CheckEffectDrawQueue(Effect *(&pool)[Capacity], void (*draw)(POINT3D *, POI
     }
     geometry.CameraPosiMask = false;
     for (auto *&effect : pool) effect = nullptr;
+}
+
+// A full pool hands out its unvisited overflow slot; a replaced occupant and
+// held effects stay allocated until released or the pool resets.
+void CheckAssaPoolOverflow()
+{
+    for (auto *effect : cAssaEffect)
+        Require(!effect, "Overflow fixture requires an empty effect pool");
+    std::vector<std::unique_ptr<cASSAEFFECT>> occupants;
+    for (int i = 0; i < cASSAEFFECT_MAX; ++i)
+    {
+        occupants.push_back(std::make_unique<cASSAEFFECT>());
+        cAssaEffect[i] = occupants.back().get();
+    }
+    Require(GetAssaEffect() == cASSAEFFECT_MAX && !cAssaEffect[cASSAEFFECT_MAX],
+        "A full effect pool did not hand out its overflow slot");
+    auto *overflow = new cASSAEFFECT;
+    cAssaEffect[cASSAEFFECT_MAX] = overflow;
+    AssaHoldEffect(overflow);
+    Require(GetAssaEffect() == cASSAEFFECT_MAX && !cAssaEffect[cASSAEFFECT_MAX] && overflow->Holders == 1,
+        "A replaced overflow effect was not retained for its holders");
+    AssaReleaseEffect(overflow);
+    auto *held = new cASSAEFFECT;
+    AssaHoldEffect(held);
+    AssaRetireEffect(held);
+    Require(held->Retired && held->Holders == 1, "A held effect was deleted when it left the pool");
+    held->Time = held->Max_Time;
+    AssaReleaseEffect(held);
+    for (int i = 0; i < cASSAEFFECT_MAX; ++i) cAssaEffect[i] = nullptr;
 }
 
 void CheckSinDrawQueue()
@@ -667,6 +696,18 @@ void CheckEffectMeshInstances()
     Require(AssaModelFiles("effect-alias.ase", geometry, skeleton) &&
         geometry == "b_effect-alias.ase" && skeleton == geometry,
         "Bone discovery changed the effect's geometry/skeleton alias");
+
+    // Names beyond the former 64-byte registry fields register whole.
+    const std::string longAlias(150, 'x');
+    const std::string longFile = "b_" + longAlias + ".smd";
+    RemoveFile longCleanup{longFile.c_str()};
+    smLib3d::Save(longFile, asset);
+    HoEffectResLoadingFlag = FALSE;
+    LoadResFile(longFile, false);
+    HoEffectResLoadingFlag = previousLoading;
+    Require(AssaModelFiles((longAlias + ".ase").c_str(), geometry, skeleton) &&
+        geometry == "b_" + longAlias + ".ase" && skeleton == geometry,
+        "A long effect file name overflowed or lost its registry alias");
     CloseAssaRes();
     Priston::Render::projectedGeometry.Color_R = Priston::Render::projectedGeometry.Color_G = Priston::Render::projectedGeometry.Color_B = Priston::Render::projectedGeometry.Color_A = 0;
 
@@ -806,6 +847,7 @@ int RunLampProjectionTests();
 int RunWorldItemTests();
 int RunActorModelTests();
 int RunOpeningTests();
+int RunLoginReplyTests();
 int RunModelLoadingTests();
 
 int main(int argc, char** argv)
@@ -816,6 +858,8 @@ int main(int argc, char** argv)
     {
         if (argc == 2 && std::string(argv[1]) == "--opening-loading")
             return RunOpeningTests();
+        if (argc == 2 && std::string(argv[1]) == "--login-replies")
+            return RunLoginReplyTests();
         if (argc == 2 && std::string(argv[1]) == "--model-loading")
             return RunModelLoadingTests();
         if (argc == 2 && std::string(argv[1]) == "--actor-models")
@@ -868,8 +912,9 @@ int main(int argc, char** argv)
         lpCurPlayer = owner.get();
         g_NewParticleMgr.Init();
         CheckEffectDepthSorting();
-        CheckEffectDrawQueue(cAssaEffect, DrawAssaEffect);
+        CheckEffectDrawQueue(cAssaEffect, DrawAssaEffect, cASSAEFFECT_MAX);
         CheckEffectDrawQueue(cYameEffect, DrawYameEffect);
+        CheckAssaPoolOverflow();
         CheckProceduralEffectQueues();
         CheckFalconIsolation();
         CheckHitMarker();

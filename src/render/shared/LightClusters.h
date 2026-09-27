@@ -1,0 +1,65 @@
+#pragma once
+
+#include "render/scene/RenderMesh.h"
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace Priston::Render
+{
+// Point lights are assigned to screen tiles and camera-distance slices once per
+// view, so every pixel evaluates exactly the lights that reach its cluster.
+inline constexpr unsigned int kLightClusterColumns = 16;
+inline constexpr unsigned int kLightClusterRows = 9;
+inline constexpr unsigned int kLightClusterSlices = 24;
+inline constexpr unsigned int kLightClusterCount = kLightClusterColumns * kLightClusterRows * kLightClusterSlices;
+inline constexpr unsigned int kMaxClusterLights = 64;
+inline constexpr unsigned int kLightClusterWords = 12;
+inline constexpr unsigned int kLightClusterIndexCapacity = kLightClusterCount * 16;
+inline constexpr float kLightClusterNear = 32.0f;
+inline constexpr float kLightClusterFar = 16384.0f;
+
+// One uint buffer: kLightClusterCount records (index offset << 8 | count), then
+// kLightClusterWords for each of kMaxFramePointLights (float bits: position and
+// 1/range^2, color, shadow slot or -1 and authored-lamp incidence; unused lights
+// zero), then the light indices.
+struct LightClusterData
+{
+    std::vector<std::uint32_t> words;
+    // x viewport width, y viewport height, z slice scale, w slice bias.
+    float parameters[4] = {};
+};
+
+// Assigns frame lights to clusters of the view described by the draw constants
+// (world-view-projection, camera position, resident point-shadow slots).
+void BuildLightClusters(const FramePointLights &lights, const StageShaderConstants &constants,
+    float width, float height, LightClusterData &out);
+
+// Reuses cluster data for draws of one view that share a light set. Each entry
+// keeps a generation so backends upload a slot only when its data changed.
+class LightClusterCache
+{
+public:
+    static constexpr unsigned int kSlots = 4;
+    struct Resolved
+    {
+        unsigned int slot = 0;
+        std::uint64_t generation = 0;
+        const LightClusterData *data = nullptr;
+    };
+    Resolved Resolve(const FramePointLights &lights, const StageShaderConstants &constants, float width, float height);
+    void Clear();
+
+private:
+    struct Entry
+    {
+        std::vector<float> key;
+        LightClusterData data;
+        std::uint64_t generation = 0;
+        std::uint64_t used = 0;
+    };
+    std::array<Entry, kSlots> entries_;
+    std::uint64_t clock_ = 0, generation_ = 0;
+};
+}

@@ -75,6 +75,60 @@ does not require reading every reference or mapping the entire repository.
   After a context reset or handoff, reconcile that state with the current diff
   and source before editing; do not recreate work from a remembered outline.
 
+## Gameplay preservation and rendering boundaries
+
+Gameplay, game rules and game logic must remain unchanged unless the user
+explicitly requests the specific behavioral change. General requests to optimize,
+modernize, refactor, remove legacy code, improve visual quality or fix rendering
+do not authorize gameplay changes. An explicit gameplay request authorizes only
+that change; preserve all other contracts. Do not silently fix an unrelated
+gameplay defect discovered during engine work: report it separately.
+
+- Protect combat and damage rules, attack/skill events, cooldowns, animation
+  event timing, effect spawning/lifetimes, movement/collision, targeting,
+  actor state transitions, inventory/equipment and progression. Preserve NPC
+  interaction, shop opening, purchases, trade and their ordering/validation.
+  Keep packet generation, server authority and the existing synchronization of
+  server-controlled world time, sky and weather. Faster rendering must not
+  accelerate, delay, duplicate or suppress simulation events or requests.
+- Classify responsibility by actual callers and side effects, not filenames,
+  directories or names such as `Draw`, `Render` or `Main`. Rendering and effect
+  routines can publish attachment/socket positions, selection bounds, portrait
+  state or other values consumed by later gameplay/UI updates. Some effect
+  updates also send skill or item-processing requests. Trace these producers
+  and consumers before moving, caching, batching or eliminating their work.
+- Rendering algorithms, shaders, GPU data layout, material processing and
+  submission architecture may be replaced within the requested rendering scope.
+  Keeping an implementation merely because it is legacy is not a requirement.
+  Preserve gameplay-facing results and their publication order independently
+  of GPU execution. Review intentional visual changes explicitly; performance
+  comparisons alone do not establish visual or gameplay correctness.
+- GPU culling, visibility, frame pacing, asynchronous loading and render jobs
+  must not decide whether a gameplay update runs. Preserve simulation clocks,
+  event count/order, random-number consumption that affects game state and
+  required data lifetimes. Reusing a render result or skipping an invisible draw
+  must not skip its required CPU-side publications. Loading/residency changes
+  must preserve map activation, collision readiness and lazy-load dependencies;
+  do not introduce eager gameplay activation or partially published state.
+- Before changing a coupled path, identify its inputs, outputs, mutations,
+  callers, consumers, units, ordering and lifetime assumptions. Inspect the
+  relevant client and `_W_SERVER` branches and active build membership. Record
+  the contracts at risk in the task plan, and keep simulation mutations with
+  their existing owner unless an explicitly requested change requires otherwise.
+- After every meaningful implementation increment, and immediately after every
+  bulk edit, review all changed hunks against the pre-change implementation and
+  relevant surrounding control flow. Verify eligibility conditions, early exits,
+  arithmetic/conversions, event order, state publication, loading rules and
+  both role branches. Use Git history or the original implementation when the
+  current diff does not explain a dependency. Do not continue layering changes
+  over an unreviewed bulk transformation.
+- Validate affected contracts with existing tests and focused runtime or
+  differential checks where appropriate; add tests only when they provide
+  meaningful coverage. Builds, screenshots, FPS gains and text searches alone
+  do not prove unchanged gameplay. Correct unintended changes introduced by
+  the task before completion, and state any unverified contract or unavailable
+  validation without claiming full equivalence.
+
 ## File extraction and repository reorganization
 
 Apply this section when moving code, splitting files or changing directory
@@ -186,6 +240,10 @@ Run the applicable checks available in the environment and state any gaps.
   misplaced ownership, stale references, accidental encoding changes and unrelated
   edits. For an extraction, compare old and new definitions and their state/lifetime
   dependencies, not only the resulting folder tree.
+- Apply the gameplay-preservation review above before declaring implementation
+  complete. For coupled engine/game paths, report which contracts were checked,
+  the supporting evidence and any remaining gaps. Identify any intentional
+  gameplay change and the explicit user request that authorizes it.
 - Tests, source inspection and documentation establish different facts. Do not
   claim that compilation proves compatibility, that a text search proves a path
   unreachable, or that an excluded test passed.
@@ -301,6 +359,7 @@ The full documentation index is [docs/README.md](docs/README.md).
 | 3D engine | `src/smLib3d/` | [docs/engine/smlib3d-overview.md](docs/engine/smlib3d-overview.md) |
 | Binary model format | `src/smLib3d/smFileFormat.h`, `docs/engine/smd-smb-format.md`, `docs/engine/render-device-and-states.md` | [docs/engine/smd-smb-format.md](docs/engine/smd-smb-format.md) |
 | ASE↔SMD conversion | `src/smLib3d/smRead3d.cpp`, `src/smLib3d/smObj3d.cpp` | [docs/engine/ase-to-smd-conversion.md](docs/engine/ase-to-smd-conversion.md) |
+| GLB authoring (stages, props, models) | `src/smLib3d/src/ImportGlb.cpp`, `src/smLib3d/src/Library.cpp`, `src/game/world/Stage.cpp` | [docs/engine/glb-authoring.md](docs/engine/glb-authoring.md) |
 | Asset decoding and obfuscation | `src/assets/textures/ImageDecode.cpp`, `src/smLib3d/smFileFormat.h` | [docs/engine/asset-encryption.md](docs/engine/asset-encryption.md) |
 | `.inx` model index & char `.ini` | `src/smLib3d/smRead3d.cpp`, `src/app/config/fileread.cpp`, `bin/Client/char/**/*.ini` | [docs/data/inx-and-model-index-format.md](docs/data/inx-and-model-index-format.md) |
 | Character model files | `bin/Client/char/`, `bin/Client/weapons/`, `src/game/actors/playmodel.h` | [docs/data/character-model-files.md](docs/data/character-model-files.md) |
@@ -313,11 +372,12 @@ The full documentation index is [docs/README.md](docs/README.md).
 | Software render pipeline | `src/smLib3d/smRend3d.cpp` | [docs/engine/software-render-pipeline.md](docs/engine/software-render-pipeline.md) |
 | Materials & blend modes | `src/smLib3d/smTexture.cpp`, `src/smLib3d/smFileFormat.h` | [docs/engine/materials-and-blend-modes.md](docs/engine/materials-and-blend-modes.md) |
 | Vertex lighting & shadows | `src/smLib3d/smRend3d.cpp`, `src/presentation/effects/makeshadow.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md) |
-| Textures & image loading | `src/smLib3d/smTexture.cpp`, `src/smLib3d/smJpeg.cpp` | [docs/engine/textures-and-image-loading.md](docs/engine/textures-and-image-loading.md) |
+| Image-based ambient (environment probe) | `src/render/passes/EnvironmentProbePass.cpp`, `src/render/shared/EnvironmentProbe.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}EnvironmentProbe.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#image-based-ambient-environment-probe) |
+| Textures & image loading, block compression | `src/render/shared/TexturePixels.cpp`, `src/render/shared/AssetTexturePreparation.cpp`, `src/assets/textures/{ImageDecode,BlockCompression,CompressedTextureFile}.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}TextureCache.cpp` | [docs/engine/textures-and-image-loading.md](docs/engine/textures-and-image-loading.md) |
 | Geometry, models & skinning | `src/smLib3d/smObj3d.cpp`, `src/smLib3d/smRead3d.cpp` | [docs/engine/geometry-models-and-skinning.md](docs/engine/geometry-models-and-skinning.md) |
 | Stage & map system | `src/smLib3d/smStage3d.cpp`, `src/smLib3d/smMap3d.cpp` | [docs/engine/stage-and-map-system.md](docs/engine/stage-and-map-system.md) |
 | Engine math & fixed-point | `src/smLib3d/smmatrix.cpp`, `src/smLib3d/smType.h` | [docs/engine/math-matrix-fixedpoint.md](docs/engine/math-matrix-fixedpoint.md), [core-types](docs/engine/core-types-smtype.md) |
-| Filter / full-screen FX | `src/compat/render/GameFilterEffect.cpp` | [docs/engine/filter-effects.md](docs/engine/filter-effects.md) |
+| Filter / full-screen FX, HDR composition, video-memory MSAA cap | `src/compat/render/GameFilterEffect.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}FilterEffect.cpp`, `src/render/shared/HdrComposition.h`, `src/render/shared/VideoMemoryBudget.h` | [docs/engine/filter-effects.md](docs/engine/filter-effects.md) |
 | Frame render loop & draw order | `src/app/playmain.cpp`, `src/presentation/ui/drawing/Drawsub.cpp` | [docs/engine/frame-render-loop.md](docs/engine/frame-render-loop.md) |
 | Character system | `src/game/actors/character.h`, `src/game/actors/character.cpp` | [docs/gameplay/character-system.md](docs/gameplay/character-system.md) |
 | Player classes & stats | `src/game/items/sinInvenTory.cpp`, `src/game/world/playsub.cpp`, `src/persistence/characters/record.cpp` | [docs/gameplay/players-classes-stats.md](docs/gameplay/players-classes-stats.md) |

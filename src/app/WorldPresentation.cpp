@@ -267,8 +267,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			directionalShadow.lightDirection[0] = resolvedSunDirection[0];
 			directionalShadow.lightDirection[1] = resolvedSunDirection[1];
 			directionalShadow.lightDirection[2] = resolvedSunDirection[2];
-			directionalShadow.strength = std::max({environmentLight.sunlight[0],
-				environmentLight.sunlight[1], environmentLight.sunlight[2]});
+			directionalShadow.strength = Priston::Presentation::DirectionalShadowOpacity(environmentLight);
 			directionalShadow.focus = {
 				lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ};
 			directionalShadow.enabled = directionalShadow.strength > 0.001f;

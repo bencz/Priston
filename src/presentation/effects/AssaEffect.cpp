@@ -5,6 +5,7 @@
 *	적성자 :  박상열
 *-----------------------------------------------------------------------------*/
 
+#include <vector>
 #include "app/sinLinkHeader.h"
 #include "game/world/field.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"
@@ -40,9 +41,45 @@ bool cASSAEFFECT::DrawMesh(int frame, const POINT3D &position, const POINT3D &an
                            position, camera, cameraAngle, false, nullptr, MeshBlend);
 }
 
-cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX]; //이펙트 버퍼
+cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1]; //이펙트 버퍼
 sinEFFECT_ZDEPTH sinEffect_Zdepth3[cASSAEFFECT_MAX];//소팅을 위한 인덱스 구조체
 int Assa;
+
+namespace
+{
+	// Overflow effects replaced in the final slot stay allocated until the pool
+	// resets: other effects may still hold them, as they held leaked ones before.
+	std::vector<cASSAEFFECT *> retiredOverflowEffects;
+}
+
+void AssaHoldEffect(cASSAEFFECT *effect)
+{
+	if(effect)
+		++effect->Holders;
+}
+
+void AssaReleaseEffect(cASSAEFFECT *effect)
+{
+	if(effect && --effect->Holders == 0 && effect->Retired)
+		delete effect;
+}
+
+void AssaRetireEffect(cASSAEFFECT *effect)
+{
+	if(!effect)
+		return;
+	effect->Retired = true;
+	if(effect->Holders == 0)
+		delete effect;
+}
+
+int AssaOverflowSlot()
+{
+	if(cAssaEffect[cASSAEFFECT_MAX])
+		retiredOverflowEffects.push_back(cAssaEffect[cASSAEFFECT_MAX]);
+	cAssaEffect[cASSAEFFECT_MAX] = nullptr;
+	return cASSAEFFECT_MAX;
+}
 
 /*----------------------------------------------------------------------------*
 *							Key Down
@@ -86,7 +123,9 @@ void InitAssaEffect()
 	LoadAssaRes();
 
 	/////////// 아싸 이펙트 초기화
-	for (auto &effect : cAssaEffect) { delete effect; effect = nullptr; }
+	for (auto &effect : cAssaEffect) { AssaRetireEffect(effect); effect = nullptr; }
+	for (auto *effect : retiredOverflowEffects) AssaRetireEffect(effect);
+	retiredOverflowEffects.clear();
 
 }
 /*----------------------------------------------------------------------------*
@@ -142,7 +181,7 @@ void MainAssaEffect()
 				MoveAssaEffect(cAssaEffect[i]);
 
 			if(cAssaEffect[i]->Time >= cAssaEffect[i]->Max_Time){
-				delete cAssaEffect[i];
+				AssaRetireEffect(cAssaEffect[i]);
 				cAssaEffect[i] = NULL;
 
 			}
@@ -372,9 +411,6 @@ void StopAssaEffect(cASSAEFFECT *pEffect)
 *-----------------------------------------------------------------------------*/
 int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi , int AddHeight ,int BlendTpye)
 {
-	char TempFileName[64];
-	char FileFormat[32];
-
 	WORD wBlendType = 0;
 	switch(BlendTpye){
 		case 0:
@@ -397,18 +433,16 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 		break;
 	}
 
-	FileFormat[0] = 0; //혹시모를 쓰레기 값이 있을경우를 대비해 초기화해준다
+	const char *FileFormat = strchr(FileName, '.');
+	FileFormat = FileFormat ? FileFormat + 1 : "";
 
-	lstrcpy(TempFileName , FileName);
-	int len=lstrlen(TempFileName);
-	for(int i = 0; i < len ; i++){
-		if(TempFileName[i] == '.'){
-			strcpy(FileFormat,&TempFileName[i+1]);  //확장자
-			break;
-		}
-	}
-
-	for(int  i = 0 ; i < cASSAEFFECT_MAX ; i++){
+	int i = 0;
+	while(i < cASSAEFFECT_MAX && cAssaEffect[i])
+		++i;
+	// A full pool used to report FALSE, which callers read as slot 0.
+	if(i == cASSAEFFECT_MAX)
+		i = AssaOverflowSlot();
+	{
 		if(!cAssaEffect[i]){
 			//////// BONE 셋팅
 			if( stricmp(FileName, "Bone") == 0 ){
@@ -448,7 +482,7 @@ int  SetAssaEffect(int MaxTime , char *FileName , smCHAR *pChar , POINT3D *pPosi
 				cAssaEffect[i]->Posi.y = pPosi->y;
 				cAssaEffect[i]->Posi.z = pPosi->z;
 			}
-			lstrcpy(cAssaEffect[i]->szFileName,FileName); //파일이름을 카피한다
+			snprintf(cAssaEffect[i]->szFileName, sizeof(cAssaEffect[i]->szFileName), "%s", FileName); //파일이름을 카피한다
 			cAssaEffect[i]->AddHeight = AddHeight;
 			cAssaEffect[i]->Posi.y += AddHeight;
 			cAssaEffect[i]->Max_Time = MaxTime;
@@ -527,10 +561,10 @@ int AssaCopyEffect(cASSAEFFECT *pEffect)
 int AssaGetAniFileMat(cASSAEFFECT *pEffect)
 {
 
-	char TempFileName[64];
-	char FirstFileName[64];
-	char FileFormat[32];
-	char TotalFileName[128];
+	char TempFileName[sizeof(pEffect->szFileName)];
+	char FirstFileName[sizeof(pEffect->szFileName)];
+	char FileFormat[sizeof(pEffect->szFileName)];
+	char TotalFileName[sizeof(pEffect->szFileName) + 16];
 	char szIndex[2];
 	int  FileIndex = 0;
 	int  *MatNum = 0;

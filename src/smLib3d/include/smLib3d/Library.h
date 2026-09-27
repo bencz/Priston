@@ -62,6 +62,10 @@ struct LoadOptions
 	std::function<std::shared_ptr<const Model>(const std::filesystem::path &)> loadSkeleton;
 	AseStageLighting stageLighting;
 	bool migrateTextures = true;
+	// Callers that never draw (the server) discard PNG/JPEG bytes embedded by
+	// a GLB; texture references remain. An installed SMD that still carries
+	// them is rewritten without them under MigrationPolicy::Upgrade.
+	bool keepEmbeddedImages = true;
 	bool keepSourceBackup = true;
 	// Runtime requests use an installed SMD/SMB before its ASE/GLB source.
 	// Authoring callers keep source/dependency validation by default.

@@ -8,6 +8,7 @@
 #include <wrl/client.h>
 #endif
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -147,8 +148,14 @@ struct Fixture
             for (unsigned slot = 0; slot < kMaxMaterialTextureStages; ++slot)
                 if (const auto *texture = ResolveAssetBatchTexture(batch, 0, slot))
                 {
-                    bindings.back().stages[slot] = textures.LoadAsset(backend.Device(), backend.Context(),
-                        *texture, {}, ResolveAssetTextureUsage(batch, slot), this);
+                    const auto usage = ResolveAssetTextureUsage(batch, slot);
+                    auto handle = textures.LoadAsset(backend.Device(), backend.Context(), *texture, {}, usage, this);
+                    if (handle == ModernTextureHandle{} && usage != AssetTextureUsage::PristonColor)
+                    {
+                        textures.FinishPreparedTextures(backend.Device());
+                        handle = textures.LoadAsset(backend.Device(), backend.Context(), *texture, {}, usage, this);
+                    }
+                    bindings.back().stages[slot] = handle;
                     Require(bindings.back().stages[slot] != ModernTextureHandle{} || !expectDraw,
                         "Native texture upload failed");
                 }
@@ -225,6 +232,16 @@ void AddTexture(smLib3d::Asset &asset, smLib3d::TextureSemantic semantic,
     binding.texture = asset.textures.size(); binding.semantic = semantic;
     asset.textures.push_back(std::move(texture));
     asset.materials[0].textures.push_back(binding);
+}
+
+// Runs a resource update; textures still being prepared are awaited and the
+// update repeated, as the next frame would.
+template <class Update> bool Prepared(Fixture &fixture, Update &&update)
+{
+    if (!update()) return false;
+    if (!fixture.textures.PreparingTextures()) return true;
+    fixture.textures.FinishPreparedTextures(fixture.backend.Device());
+    return update();
 }
 
 void CompareDeformationImages(const smLib3d::Image &cpu, const smLib3d::Image &gpu)
@@ -336,8 +353,8 @@ void InstanceSnapshots(Fixture &fixture)
     mesh.InitializeAsset(model, {});
     mesh.UpdateAssetPose(first);
     ModernActorResources resource;
-    Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), mesh, 0, &fixture.textures),
-        "Native actor resource upload failed");
+    Require(Prepared(fixture, [&] { return resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(),
+        mesh, 0, &fixture.textures); }), "Native actor resource upload failed");
     auto snapshot = resource.Mesh().CaptureSnapshot();
     std::vector<WorldBatchState> batches;
     for (const auto &batch : mesh.Batches()) batches.push_back(CaptureWorldBatchState(batch, 0));
@@ -362,8 +379,8 @@ void InstanceSnapshots(Fixture &fixture)
     const POINT3D moved{4 * fONE, 0, 0}, angle{};
     second.SetRootTransform(BuildModelTransform(moved, angle));
     mesh.UpdateAssetPose(second);
-    Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), mesh, 0, &fixture.textures),
-        "Second native instance upload failed");
+    Require(Prepared(fixture, [&] { return resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(),
+        mesh, 0, &fixture.textures); }), "Second native instance upload failed");
     Require(first.World()[0](0, 3) == 0 && second.World()[0](0, 3) == 4,
         "Instances shared mutable animation storage");
     Require(fixture.backend.BeginFrame(), "Snapshot frame failed");
@@ -414,13 +431,13 @@ void GroupedShadowSnapshots(Fixture& fixture)
         const POINT3D light{};
         const auto update = [&] {
             if(skinned)
-                Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source,
-                    pose, light, 1, 0, &fixture.textures), "Grouped actor preparation failed");
+                Require(Prepared(fixture, [&] { return resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(),
+                    source, pose, light, 1, 0, &fixture.textures); }), "Grouped actor preparation failed");
             else
             {
                 source.UpdateAssetPose(pose);
-                Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), source,
-                    0, &fixture.textures), "Grouped deformed preparation failed");
+                Require(Prepared(fixture, [&] { return resource.UpdateDeformed(fixture.backend.Device(),
+                    fixture.backend.Context(), source, 0, &fixture.textures); }), "Grouped deformed preparation failed");
             }
         };
         update();
@@ -469,11 +486,125 @@ void GroupedShadowSnapshots(Fixture& fixture)
         frames.Clear();
         Require(snapshot.groups.empty(), "Cleared snapshot retained stale group bounds");
         source.InitializeAsset(std::make_shared<const smLib3d::Model>(Triangle()), {});
-        Require(resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(), source,
-            0, &fixture.textures), "Small shadow resource preparation failed");
+        Require(Prepared(fixture, [&] { return resource.UpdateDeformed(fixture.backend.Device(), fixture.backend.Context(),
+            source, 0, &fixture.textures); }), "Small shadow resource preparation failed");
         Require(frames.Capture(resource, fixture.textures, 0) == slot && frames.Get(slot).groups.empty(),
             "Reused small snapshot inherited another model's culling groups");
     }
+}
+void ShadowPassReplay(Fixture& fixture)
+{
+    // Separate quadrants expose any binding kept from the previous submission.
+    const auto oldAlphaRef = fixture.constants.alphaRef;
+    fixture.constants.alphaRef = 0.5f;
+    ShadowFrameResources frames;
+    std::vector<std::size_t> slots;
+    std::vector<std::vector<float>> palettes;
+    std::vector<StageShaderConstants> constants;
+    for(unsigned caster = 0; caster < 4; ++caster)
+    {
+        const bool priston = caster & 1, skinned = caster & 2;
+        auto mixed = Triangle();
+        mixed.materials[0].baseColor = {1, 1, 1, 1};
+        mixed.materials[0].alphaMode = smLib3d::AlphaMode::Mask;
+        mixed.materials[0].opacityMap = true;
+        if(priston) mixed.materials[0].model = smLib3d::MaterialModel::Priston;
+        AddTexture(mixed, smLib3d::TextureSemantic::BaseColor, {255, 255, 255, 0});
+        mixed.textures[0].alphaCoverage = true;
+        mixed.materials.push_back(mixed.materials[0]);
+        mixed.materials[1].alphaMode = smLib3d::AlphaMode::Opaque;
+        mixed.materials[1].opacityMap = false;
+        mixed.textures.push_back(mixed.textures[0]);
+        mixed.textures[1].encodedImage = smLib3d::EncodePng({1, 1, {255, 255, 255, 255}});
+        mixed.textures[1].alphaCoverage = false;
+        mixed.materials[1].textures[0].texture = 1;
+        auto triangle = mixed.meshes[0];
+        triangle.positions = {{-0.4, -0.4, 0}, {0.4, -0.4, 0}, {-0.4, 0.4, 0}};
+        mixed.meshes.assign(4, triangle);
+        const double depths[]{0.1, 0.6, 0.2, 0.4};
+        for(unsigned i = 0; i < 4; ++i)
+        {
+            mixed.meshes[i].primitives[0].material = i % 2;
+            for(auto& position : mixed.meshes[i].positions) position.z = depths[i];
+        }
+        const auto model = std::make_shared<const smLib3d::Model>(std::move(mixed));
+        smLib3d::Pose pose(model);
+        smLib3d::Matrix root;
+        root(0, 3) = caster & 1 ? 0.5 : -0.5;
+        root(1, 3) = caster & 2 ? 0.5 : -0.5;
+        pose.SetRootTransform(root);
+        ActorFrameMesh source;
+        source.InitializeAsset(model, {});
+        ModernActorResources resource;
+        auto state = fixture.constants;
+        if(skinned)
+        {
+            Require(Prepared(fixture, [&] { return resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(),
+                source, pose, {}, 1, 0, &fixture.textures); }) && resource.IsSkinned(), "Pass caster skinning failed");
+            palettes.emplace_back(resource.PaletteData(), resource.PaletteData() + resource.BoneCount() * 16);
+            std::copy_n(resource.SkinningParameters().origin, 4, state.actorOrigin);
+        }
+        else
+        {
+            source.UpdateAssetPose(pose);
+            Require(Prepared(fixture, [&] { return resource.UpdateDeformed(fixture.backend.Device(),
+                fixture.backend.Context(), source, 0, &fixture.textures); }), "Pass caster deformation failed");
+            palettes.emplace_back();
+        }
+        slots.push_back(frames.Capture(resource, fixture.textures, 0));
+        constants.push_back(state);
+        resource.Shutdown();
+    }
+    const auto draw = [&](unsigned caster, std::uint64_t revision)
+    {
+        const auto& snapshot = frames.Get(slots[caster]);
+        if(snapshot.skinnedGeometry)
+            fixture.renderer.DrawSkinnedShadow(fixture.backend.Context(), *snapshot.skinnedGeometry,
+                snapshot.batches, palettes[caster].data(), static_cast<int>(palettes[caster].size() / 16),
+                constants[caster], &snapshot.textures, revision ? revision + caster : 0, &snapshot.groups);
+        else
+            fixture.renderer.DrawShadow(fixture.backend.Context(), snapshot.mesh, constants[caster],
+                snapshot.batches, &snapshot.textures, &snapshot.groups);
+    };
+    auto opaque = Triangle();
+    opaque.materials[0].baseColor = {1, 1, 1, 1};
+    const auto colorReference = fixture.Draw(opaque, false).rgba;
+    ModernShadowMap map;
+    Require(map.Initialize(fixture.backend.Device(), Fixture::size), "Pass depth target failed");
+    Require(fixture.backend.BeginFrame(), "Standalone shadow frame failed");
+    fixture.renderer.ResetStatistics();
+    map.BeginCascade(fixture.backend.Context(), 0);
+    for(unsigned caster = 0; caster < 4; ++caster) draw(caster, 0);
+    map.EndCascades(fixture.backend.Context());
+    const auto reference = fixture.ReadDepth(map);
+    const auto referenceDraws = fixture.renderer.Statistics().shadowDraws;
+    for(unsigned quadrant = 0; quadrant < 4; ++quadrant)
+    {
+        // Center row: inside the triangle for both readback row orders.
+        const unsigned x = Fixture::size * (quadrant & 1 ? 3 : 1) / 4 - Fixture::size / 20;
+        const unsigned y = Fixture::size * (quadrant & 2 ? 1 : 3) / 4;
+        const auto value = reference.rgba[(y * Fixture::size + x) * 4];
+        Require(value >= 100 && value <= 104, "Standalone casters lost their opaque depth or mask");
+    }
+    for(std::uint64_t revision : {std::uint64_t{0}, std::uint64_t{1u << 20}})
+    {
+        fixture.renderer.BeginFrame();
+        Require(fixture.backend.BeginFrame(), "Shadow pass frame failed");
+        fixture.renderer.ResetStatistics();
+        map.BeginCascade(fixture.backend.Context(), 1);
+        fixture.renderer.BeginShadowPass();
+        for(unsigned caster = 0; caster < 4; ++caster) draw(caster, revision);
+        map.BeginCascade(fixture.backend.Context(), 0);
+        for(unsigned caster = 0; caster < 4; ++caster) draw(caster, revision);
+        fixture.renderer.EndShadowPass(fixture.backend.Context());
+        map.EndCascades(fixture.backend.Context());
+        Require(fixture.ReadDepth(map).rgba == reference.rgba &&
+            fixture.renderer.Statistics().shadowDraws == 2 * referenceDraws,
+            "Shadow pass bindings changed depth pixels or draw commands");
+        Require(fixture.Draw(opaque, false).rgba == colorReference,
+            "Shadow pass leaked pipeline state into color rendering");
+    }
+    fixture.constants.alphaRef = oldAlphaRef;
 }
 void ProceduralSnapshots(Fixture &fixture)
 {
@@ -504,8 +635,8 @@ void ProceduralSnapshots(Fixture &fixture)
         Require(source.Vertices()[0].x == -1 && scratch.Vertices()[0].x == -0.5f &&
             scratch.Vertices()[0].nz == -1 && scratch.Vertices()[0].tangent[0] == 1,
             "Procedural transform mutated its source or damaged normals/tangents");
-        Require(resource.UpdateDynamic(fixture.backend.Device(), fixture.backend.Context(), scratch, 0, &fixture.textures),
-            "Procedural topology/material replacement failed");
+        Require(Prepared(fixture, [&] { return resource.UpdateDynamic(fixture.backend.Device(), fixture.backend.Context(),
+            scratch, 0, &fixture.textures); }), "Procedural topology/material replacement failed");
         frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true);
     }
     source.Clear();
@@ -542,8 +673,8 @@ void PaletteReplay(Fixture &fixture)
         root(0, 3) = index * 0.6;
         root(2, 3) = index * 0.1;
         pose.SetRootTransform(root);
-        Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source, pose,
-            {0, 256, 0}, 1, 0, &fixture.textures), "Palette fixture upload failed");
+        Require(Prepared(fixture, [&] { return resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(),
+            source, pose, {0, 256, 0}, 1, 0, &fixture.textures); }), "Palette fixture upload failed");
         frames.Capture(resource, fixture.textures, fixture.constants, {}, anchor, 0, true);
         shadows.Capture(resource, fixture.textures, 0);
         Require(frames.Get(index).poseRevision == resource.PoseRevision(), "Color snapshot lost pose identity");
@@ -842,8 +973,8 @@ void NativeEquipmentOverlay(Fixture &fixture)
         smLib3d::Pose pose(model);
         ModernActorResources resource;
         const POINT3D light{0, 256, 0};
-        Require(resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(), source, pose,
-            light, 1, 0, &fixture.textures), "Native equipment upload failed");
+        Require(Prepared(fixture, [&] { return resource.UpdateAsset(fixture.backend.Device(), fixture.backend.Context(),
+            source, pose, light, 1, 0, &fixture.textures); }), "Native equipment upload failed");
         const auto texture = fixture.textures.LoadAsset(fixture.backend.Device(), fixture.backend.Context(),
             overlayImage, {}, AssetTextureUsage::PristonColor, &fixture);
         Require(texture != ModernTextureHandle{}, "Equipment overlay upload failed");
@@ -971,6 +1102,9 @@ int main(int argc, char **argv)
     if (!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
 #endif
     int result = 0;
+    const auto cache = std::filesystem::temp_directory_path() /
+        ("priston-render-cache-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    SetCompressedTextureCacheDirectory(cache);
     try
     {
         Fixture fixture;
@@ -978,6 +1112,7 @@ int main(int argc, char **argv)
         Require(fixture.renderer.Initialize(fixture.backend.Device()), "Shader initialization failed");
         InstanceSnapshots(fixture);
         GroupedShadowSnapshots(fixture);
+        ShadowPassReplay(fixture);
         ProceduralSnapshots(fixture);
         NativeEquipmentOverlay(fixture);
         PaletteReplay(fixture);
@@ -992,5 +1127,7 @@ int main(int argc, char **argv)
 #else
     SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
 #endif
+    std::error_code error;
+    std::filesystem::remove_all(cache, error);
     return result;
 }

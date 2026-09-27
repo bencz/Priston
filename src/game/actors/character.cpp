@@ -1096,9 +1096,9 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 						if ( smGameStage[0] ) {
 							cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ ,BodyModel->heightFixed );
 							lpCurPlayer->OnStageField = 0;
-						}
-						if ( cnt==CLIP_OUT && smGameStage[1] ) {
-							lpCurPlayer->OnStageField = 1;
+							if ( cnt==CLIP_OUT && smGameStage[1] ) {
+								lpCurPlayer->OnStageField = 1;
+							}
 						}
 					}
 
@@ -3192,9 +3192,9 @@ Skip_5:
 				if ( smGameStage[0] ) {
 					cnt = smGameStage[0]->GetFloorHeight( pX,pY,pZ , BodyModel->heightFixed );
 					OnStageField = 0;
-				}
-				if ( cnt==CLIP_OUT && smGameStage[1] ) {
-					OnStageField = 1;
+					if ( cnt==CLIP_OUT && smGameStage[1] ) {
+						OnStageField = 1;
+					}
 				}
 			}
 

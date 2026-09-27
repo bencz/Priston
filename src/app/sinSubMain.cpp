@@ -3377,6 +3377,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 	sITEM *pItem = 0;
 	switch(Kind){
 		case  SIN_AGING_ATTACK:
+			if(!sInven[0].ItemIndex) return FALSE;
 			if(!cInvenTory.InvenItem[sInven[0].ItemIndex-1].Flag ||
 			!cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 			
@@ -3423,6 +3424,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 		break;
 		*/
 		case  SIN_AGING_CRITICAL:
+			if(!sInven[0].ItemIndex) return FALSE;
 			if(!cInvenTory.InvenItem[sInven[0].ItemIndex-1].Flag ||
 			!cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 			if((cInvenTory.InvenItem[sInven[0].ItemIndex-1].CODE &sinITEM_MASK2) == sinWC1 ||
@@ -3437,6 +3439,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 		break;
 
 		case  SIN_AGING_BLOCK:
+			if(!sInven[1].ItemIndex) return FALSE;
 			if(	!cInvenTory.InvenItem[sInven[1].ItemIndex-1].Flag ||
 				!cInvenTory.InvenItem[sInven[1].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 
@@ -3447,6 +3450,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 
 		// 박재원 - 에이징 마스터 아이템
 		case SIN_AGING_DEFENSE_ARMOR: // 갑옷, 로브
+			if(!sInven[2].ItemIndex) return FALSE;
 			// 갑옷 , 로브 	
 			if(cInvenTory.InvenItem[sInven[2].ItemIndex-1].Flag ||
 				cInvenTory.InvenItem[sInven[2].ItemIndex-1].sItemInfo.ItemAgingNum[1]){
@@ -3459,6 +3463,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 		
 		// 박재원 - 에이징 마스터 아이템
 		case SIN_AGING_DEFENSE_ORB: // 오브 비즈
+			if(!sInven[1].ItemIndex) return FALSE;
 			if(cInvenTory.InvenItem[sInven[1].ItemIndex-1].Flag ||
 				cInvenTory.InvenItem[sInven[1].ItemIndex-1].sItemInfo.ItemAgingNum[1]){
 					if((cInvenTory.InvenItem[sInven[1].ItemIndex-1].CODE &sinITEM_MASK2) == sinOM1){
@@ -3469,6 +3474,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 
 		// 박재원 - 에이징 아이템 추가(부츠)
 		case SIN_AGING_DEFENSE_BOOTS: // 부츠
+			if(!sInven[9].ItemIndex) return FALSE;
 			if(	!cInvenTory.InvenItem[sInven[9].ItemIndex-1].Flag ||
 				!cInvenTory.InvenItem[sInven[9].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 
@@ -3478,6 +3484,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 
 			// 박재원 - 에이징 아이템 추가(장갑)
 		case SIN_AGING_DEFENSE_GLOVES: // 장갑
+			if(!sInven[8].ItemIndex) return FALSE;
 			if(	!cInvenTory.InvenItem[sInven[8].ItemIndex-1].Flag ||
 				!cInvenTory.InvenItem[sInven[8].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 
@@ -3487,6 +3494,7 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 
 			// 박재원 - 에이징 아이템 추가(암릿)
 		case SIN_AGING_DEFENSE_ARMLETS: // 암릿
+			if(!sInven[7].ItemIndex) return FALSE;
 			if(	!cInvenTory.InvenItem[sInven[7].ItemIndex-1].Flag ||
 				!cInvenTory.InvenItem[sInven[7].ItemIndex-1].sItemInfo.ItemAgingNum[1])return FALSE;
 

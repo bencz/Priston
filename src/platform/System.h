@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <string>
 
@@ -21,5 +22,7 @@ LocalTime LocalTimeNow();
 std::string HostName();
 bool RemoveFile(const std::string& path);
 bool CopyFile(const std::string& source, const std::string& destination, bool failIfExists);
+// Precise to well under a millisecond; plain sleeps round up to the OS timer tick.
+void SleepUntil(std::chrono::steady_clock::time_point deadline);
 }
 

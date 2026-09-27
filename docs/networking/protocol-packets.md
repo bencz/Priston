@@ -935,7 +935,7 @@ Special command codes used as `WParam`/`LParam` in `smTRANS_COMMAND` for `smTRAN
 | `smCOMMNAD_USER_RESURRECTION` | `0x130` | Resurrection. |
 | `smCOMMNAD_USER_FORCEORB` | `0x140` | Force Orb activation. |
 | `smCOMMNAD_USER_VALENTO` | `0x150` | Valento (Valentine event). |
-| `smCOMMNAD_USER_FIREFLOWER` | `0x160` | Fire Flower event item. |
+| `smCOMMNAD_USER_FIREFLOWER` | `0x160` | Fire Flower event item. `LParam` indexes the 20⁴ firework table (`GetTableNum`, 0..159 999; other values yield `0xFFFFFFFF`); each of its four bytes selects a `TableFireCracker` entry, and bytes outside 0..19 launch no firework. |
 
 `smCOMMAND_PLAY_*` constants appear as `LParam` in the `smTRANS_COMMAND` appended to `PLAYDATAGROUP` (`src/shared/smPacket.h:524`):
 

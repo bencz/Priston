@@ -26,9 +26,12 @@ must not determine application shutdown.
 
 The Windows OpenGL backend wraps, but never owns, a host HWND. It acquires the
 existing SdlSubsystemLease for video, requests a core 3.3 context, 24-bit depth,
-8-bit stencil, double buffering and MSAA 8/4/2/0 fallback. WGL cannot change a
-pixel format once assigned; the actual sample count is queried and reported,
-not inferred from the request. The foreign-window hint is restored after use.
+8-bit stencil, double buffering and a single-sample pixel format (the SDL-created
+window on other platforms makes the same request). Scene MSAA belongs to the
+filter's offscreen framebuffer, which applies the `MSAA` presentation limit, so
+the window's fixed WGL pixel format never constrains it. The window's actual
+sample count is still queried and reported. The foreign-window hint is restored
+after use.
 The original Win32 window procedure is restored immediately after wrapping:
 the host retains input and resize dispatch. SDL's foreign borderless-window
 procedure must not intercept `WM_NCCALCSIZE` (its windowed bounds start empty).

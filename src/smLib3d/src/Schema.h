@@ -1,6 +1,7 @@
 #pragma once
 
 #include <smLib3d/Library.h>
+#include <type_traits>
 
 // The explicit field sequence is the version-2.00 wire schema. Never serialize
 // sizeof(T), padding, addresses, STL representation or native enum widths.
@@ -103,8 +104,42 @@ template<class A> void Fields(A &a, Primitive &v)
 {
 	a(v.firstIndex, v.indexCount, v.material);
 }
+// Mesh chunk version 4 stores a vector stream as float32 when every component
+// survives the round trip exactly, and indices in 32 bits when they fit;
+// otherwise at full width. The in-memory asset is unchanged.
+template<class T> struct CompactStream
+{
+	std::vector<T> &values;
+};
+struct CompactSets
+{
+	std::vector<std::vector<Vec2>> &sets;
+};
+template<class T> CompactStream<T> Compact(std::vector<T> &values)
+{
+	return {values};
+}
+template<class V, class F> void Components(V &v, F &&f)
+{
+	f(v.x);
+	f(v.y);
+	if constexpr (!std::is_same_v<std::remove_const_t<V>, Vec2>) f(v.z);
+	if constexpr (std::is_same_v<std::remove_const_t<V>, Vec4>) f(v.w);
+}
 template<class A> void Fields(A &a, Mesh &v)
 {
+	if (a.SchemaVersion() >= 4)
+	{
+		auto positions = Compact(v.positions), normals = Compact(v.normals), lighting = Compact(v.lightingVectors),
+			collision = Compact(v.collisionNormals);
+		auto tangents = Compact(v.tangents), colors = Compact(v.colors);
+		auto indices = Compact(v.indices);
+		CompactSets uvSets{v.uvSets};
+		a(v.name, v.node, v.colorEffect, v.clipFlags, positions, normals, tangents, colors, uvSets, indices,
+			v.primitives, v.skin, v.influences);
+		a(v.vertexLighting, lighting, collision);
+		return;
+	}
 	a(v.name, v.node, v.colorEffect, v.clipFlags, v.positions, v.normals, v.tangents, v.colors, v.uvSets, v.indices, v.primitives, v.skin, v.influences);
 	if (a.SchemaVersion() >= 2)
 	{

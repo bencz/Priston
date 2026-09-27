@@ -255,6 +255,7 @@ namespace Render
 	void D3D11UiRenderer::Shutdown()
 	{
 		constantCache_.Invalidate();
+		vertexRing_.Reset();
 		SafeRelease(&rasterizer_);
 		SafeRelease(&depthReadWrite_);
 		SafeRelease(&depthRead_);
@@ -403,16 +404,20 @@ namespace Render
 	{
 		if(vertices_.empty() || !context)
 			return;
+		const auto range = vertexRing_.Allocate(vertices_.size());
 		D3D11_MAPPED_SUBRESOURCE mapped = {};
-		const HRESULT vertexMap = context->Map(vertexBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+		const HRESULT vertexMap = context->Map(vertexBuffer_, 0,
+			range.replace ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mapped);
 		if(FAILED(vertexMap))
 		{
 			Log::getInstance()->output(LOG_ERROR,
 				"D3D11 UI vertex-buffer map failed: 0x%08X", vertexMap);
+			vertexRing_.Reset();
 			vertices_.clear();
 			return;
 		}
-		memcpy(mapped.pData, vertices_.data(), vertices_.size() * sizeof(UiSpriteVertex));
+		memcpy(static_cast<UiSpriteVertex *>(mapped.pData) + range.first, vertices_.data(),
+			vertices_.size() * sizeof(UiSpriteVertex));
 		context->Unmap(vertexBuffer_, 0);
 		statistics_.Upload(vertices_.size(), sizeof(UiSpriteVertex));
 
@@ -434,7 +439,7 @@ namespace Render
 
 		ID3D11ShaderResourceView *srv = batchHasSrv_ ? batchSrv_ : 0;
 		context->PSSetShaderResources(0, 1, &srv);
-		context->Draw((UINT)vertices_.size(), 0);
+		context->Draw((UINT)vertices_.size(), (UINT)range.first);
 		statistics_.Draw(vertices_.size());
 
 		vertices_.clear();

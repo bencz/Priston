@@ -3,26 +3,32 @@
 #include "render/scene/PointShadow.h"
 #include <array>
 #include <cstdint>
-#include <vector>
 
 namespace Priston::Render
 {
-// Stable light-to-layer ownership, independent of the graphics API. Resident
-// maps survive frames in which their update is not scheduled. Retiring owners
-// fade before a layer can be reassigned; newly assigned layers are invalid.
+// Stable light-to-slot ownership, independent of the graphics API. A slot keeps
+// the static stage depth of its six faces and the composed faces sampled by
+// receivers (static copy plus dynamic casters). Keys identify the casters each
+// map was built from; work is scheduled only when a key changes. Retiring
+// owners fade before a slot can be reassigned; newly assigned slots are invalid.
 class PointShadowCache
 {
 public:
+    static constexpr unsigned kAllFaces = (1u << kPointShadowFaceCount) - 1;
+    using FaceKeys = std::array<std::uint64_t, kPointShadowFaceCount>;
+
     struct Slot
     {
         RenderPointLight light{};
         float strength = 0;
-        std::uint64_t lastRendered = 0;
+        std::uint64_t staticKey = 0, pendingStaticKey = 0;
+        FaceKeys faceKeys{}, pendingFaceKeys{};
+        std::uint64_t staticRendered = 0;
+        unsigned composedFaces = 0;
         bool occupied = false;
         bool desired = false;
         bool valid = false;
-        bool poseDirty = false;
-        std::vector<std::uint64_t> casterRevisions;
+        bool staticValid = false;
     };
 
     void Select(const FramePointLights& candidates, const float focus[3], float seconds)
@@ -83,40 +89,65 @@ public:
         if(count) initialized_ = true;
     }
 
-    // Caller supplies sorted unique pose generations for intersecting actors.
-    // Removal is a change too: the old silhouette must not stay in the map.
-    void SetCasterRevisions(unsigned index, const std::vector<std::uint64_t>& revisions)
+    // Face keys must change whenever a caster that can reach the face changes,
+    // appears or disappears; removal must not leave the old silhouette behind.
+    void SetKeys(unsigned index, std::uint64_t staticKey, const FaceKeys& faceKeys)
     {
         if(index >= slots_.size() || !slots_[index].occupied) return;
-        auto& slot = slots_[index];
-        if(slot.casterRevisions != revisions)
-        {
-            slot.casterRevisions = revisions;
-            slot.poseDirty = slot.valid;
-        }
+        slots_[index].pendingStaticKey = staticKey;
+        slots_[index].pendingFaceKeys = faceKeys;
     }
 
-    int NextUpdate(bool dirtyOnly = false) const
+    // Desired slots whose static depth is missing or stale: new maps first,
+    // then the oldest. Retiring slots keep their static depth while fading.
+    int NextStaticUpdate() const
     {
         int best = -1;
         for(unsigned i = 0; i < slots_.size(); ++i)
         {
             const auto& slot = slots_[i];
-            if(!slot.occupied || slot.lastRendered == frame_ ||
-                (dirtyOnly ? !slot.poseDirty : (!slot.desired && !slot.poseDirty))) continue;
+            if(!slot.occupied || !slot.desired || slot.staticRendered == frame_ ||
+                (slot.staticValid && slot.staticKey == slot.pendingStaticKey)) continue;
             if(best < 0 || (slots_[best].valid && !slot.valid) ||
-                (slots_[best].valid == slot.valid && slot.lastRendered < slots_[best].lastRendered))
+                (slots_[best].valid == slot.valid && slot.staticRendered < slots_[best].staticRendered))
                 best = static_cast<int>(i);
         }
         return best;
     }
-    void MarkRendered(unsigned index)
+    void MarkStaticRendered(unsigned index)
     {
         if(index >= slots_.size()) return;
         auto& slot = slots_[index];
+        slot.staticValid = true;
+        slot.staticKey = slot.pendingStaticKey;
+        slot.staticRendered = frame_;
+        slot.composedFaces = 0;
+    }
+
+    // Faces without composed depth since the static depth was (re)rendered.
+    unsigned UncomposedFaces(unsigned index) const
+    {
+        return index < slots_.size() ? kAllFaces & ~slots_[index].composedFaces : 0;
+    }
+    // Faces to rebuild from the static depth: never composed or changed casters.
+    unsigned ComposeMask(unsigned index) const
+    {
+        if(index >= slots_.size() || !slots_[index].occupied || !slots_[index].staticValid) return 0;
+        const auto& slot = slots_[index];
+        unsigned faces = kAllFaces & ~slot.composedFaces;
+        for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
+            if(slot.faceKeys[face] != slot.pendingFaceKeys[face]) faces |= 1u << face;
+        return faces;
+    }
+    void MarkComposed(unsigned index, unsigned faces)
+    {
+        if(index >= slots_.size()) return;
+        auto& slot = slots_[index];
+        for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
+            if(faces & (1u << face)) slot.faceKeys[face] = slot.pendingFaceKeys[face];
+        slot.composedFaces |= faces & kAllFaces;
+        if(slot.composedFaces != kAllFaces) return;
         slot.valid = true;
-        slot.poseDirty = false;
-        slot.lastRendered = frame_;
         if(slot.strength == 0 && slot.desired) slot.strength = std::min(1.0f, fadeStep_);
     }
     const std::array<Slot, kPointShadowLightCount>& Slots() const { return slots_; }

@@ -42,6 +42,67 @@ void CheckPostProcessResources(Fixture& fixture)
     require(filter.OptionalTargetTexels() == both, "temporary effect disable discarded reusable allocations");
     settings.motionBlur = true;
     frame({1,0,0,1}, {255,0,0}); // Re-enable cannot blend with stale green/blue history.
+    // The half-float scene keeps overbright color and composition blooms its excess
+    // (0.6 * (1, 0.5, 0.25) on a uniform scene). The legacy preset then clips each
+    // channel; the physically based one compresses along the hue instead.
+    settings = {};
+    filter.SetSettings(settings);
+    const std::array<float, 4> overbright{2.0f, 1.0f, 0.5f, 1.0f};
+    const auto hdrFrame = [&](const HdrCompositionSettings &hdr)
+    {
+        filter.SetHdrSettings(hdr);
+        require(filter.BeginScene(fixture.backend.Device(), fixture.backend.Context(),
+            fixture.width, fixture.height, overbright.data()), "post HDR scene allocation failed");
+        filter.Apply(fixture.backend.Context(), fixture.backend.BackBufferView(), fixture.width, fixture.height);
+        const auto pixels = fixture.Pixels();
+        const auto center = std::size_t((fixture.height / 2) * fixture.width + fixture.width / 2) * 4;
+        return std::array<int, 3>{pixels[center], pixels[center + 1], pixels[center + 2]};
+    };
+    const auto legacy = hdrFrame(HdrCompositionSettings{});
+    require(legacy[0] >= 254 && legacy[1] >= 254 && legacy[2] >= 150 && legacy[2] <= 182,
+        "overbright legacy scene did not clip per channel over its bloom");
+    const auto physical = hdrFrame(PhysicallyBasedHdrComposition());
+    require(physical[0] >= 240 && physical[1] >= 135 && physical[1] <= 165 &&
+        physical[2] >= 85 && physical[2] <= 115, "overbright physically based scene lost hue-preserving composition");
+    // Eye adaptation briefly compensates a sudden brightness change, then the
+    // long average follows and a steady scene returns to exposure one.
+    auto adaptive = PhysicallyBasedHdrComposition();
+    adaptive.bloomIntensity = 0.0f;
+    const auto uniformFrame = [&](float value, float seconds)
+    {
+        filter.SetHdrSettings(adaptive);
+        filter.SetFrameSeconds(seconds);
+        const std::array<float, 4> color{value, value, value, 1.0f};
+        require(filter.BeginScene(fixture.backend.Device(), fixture.backend.Context(),
+            fixture.width, fixture.height, color.data()), "post adaptation scene allocation failed");
+        filter.Apply(fixture.backend.Context(), fixture.backend.BackBufferView(), fixture.width, fixture.height);
+        const auto pixels = fixture.Pixels();
+        return int(pixels[std::size_t((fixture.height / 2) * fixture.width + fixture.width / 2) * 4]);
+    };
+    // The previous overbright frames are remembered; let both averages settle.
+    for(int frame = 0; frame < 200; ++frame) uniformFrame(0.2f, 1.0f);
+    require(std::abs(uniformFrame(0.2f, 1.0f / 30) - 51) <= 2, "a steady scene was not composed at exposure one");
+    int flash = 0;
+    for(int frame = 0; frame < 30; ++frame) flash = uniformFrame(0.6f, 1.0f / 30);
+    require(std::abs(flash - int(0.6f * adaptive.adaptationMinimum * 255 + 0.5f)) <= 3,
+        "a sudden bright scene was not compensated down to the minimum exposure");
+    int settled = 0;
+    for(int frame = 0; frame < 200; ++frame) settled = uniformFrame(0.6f, 1.0f);
+    require(std::abs(settled - 153) <= 2, "the adapted exposure did not return to one");
+    filter.SetFrameSeconds(0.0f);
+    filter.SetHdrSettings(HdrCompositionSettings{});
+    require(filter.BloomTargetTexels() > 0, "bloom chain was not allocated");
+    // A memory-driven cap reallocates the scene at its next frame; lifting it restores the limit.
+    const auto limited = filter.SampleCount();
+    filter.SetSampleCap(1);
+    require(filter.BeginScene(fixture.backend.Device(), fixture.backend.Context(),
+        fixture.width, fixture.height, overbright.data()) && filter.SampleCount() == 1,
+        "post scene ignored the sample cap");
+    filter.SetSampleCap(filter.SampleLimit());
+    require(filter.BeginScene(fixture.backend.Device(), fixture.backend.Context(),
+        fixture.width, fixture.height, overbright.data()) && filter.SampleCount() == limited,
+        "post scene did not restore multisampling after the cap was lifted");
     filter.Shutdown();
-    require(filter.OptionalTargetTexels() == 0, "post shutdown retained optional resources");
+    require(filter.OptionalTargetTexels() == 0 && filter.BloomTargetTexels() == 0,
+        "post shutdown retained optional resources");
 }

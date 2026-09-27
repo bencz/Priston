@@ -1,4 +1,5 @@
 #include "render/scene/RenderMesh.h"
+#include "render/scene/MeshLod.h"
 #include "render/scene/RenderMath.h"
 
 #include <algorithm>
@@ -35,14 +36,22 @@ unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
     case smLib3d::TextureSemantic::Occlusion: return 4;
     case smLib3d::TextureSemantic::Emissive: return 5;
     case smLib3d::TextureSemantic::Opacity: return 6;
-    case smLib3d::TextureSemantic::Height: return 7;
+    case smLib3d::TextureSemantic::Lightmap: return 7;
     default: throw smLib3d::Error("Unsupported PBR texture semantic: " + material.name);
     }
 }
 
-MaterialDescriptor Describe(const smLib3d::Material &material)
+bool ScalarSemantic(smLib3d::TextureSemantic semantic)
+{
+    return semantic == smLib3d::TextureSemantic::Roughness || semantic == smLib3d::TextureSemantic::Metallic ||
+        semantic == smLib3d::TextureSemantic::Occlusion || semantic == smLib3d::TextureSemantic::Opacity;
+}
+
+MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector<AssetTextureReads> &reads)
 {
     MaterialDescriptor result;
+    std::fill(std::begin(result.textureUsage), std::end(result.textureUsage),
+        material.model == smLib3d::MaterialModel::Priston ? AssetTextureUsage::PristonColor : AssetTextureUsage::Source);
     if (material.textures.size() > kMaxMaterialTextureStages)
         throw smLib3d::Error("Material exceeds eight renderer texture bindings: " + material.name);
     result.animatedTexture = material.textureMode == 1 && !material.animationTextures.empty();
@@ -93,7 +102,8 @@ MaterialDescriptor Describe(const smLib3d::Material &material)
         result.textureFormState[stage] = binding.coordinateEffect;
         result.textureOperation[stage] = DecodeAssetTextureOperation(binding.blendOperation);
         result.textureSemantic[stage] = static_cast<unsigned>(binding.semantic);
-        result.textureChannel[stage] = binding.channel;
+        result.textureUsage[stage] = ResolveAssetTextureUsage(material, binding.semantic, binding.channel, binding.texture, reads);
+        result.textureChannel[stage] = IsScalarUsage(result.textureUsage[stage]) ? 0u : binding.channel;
         auto address = [](std::uint32_t code) {
             switch (code)
             {
@@ -124,6 +134,37 @@ MaterialDescriptor Describe(const smLib3d::Material &material)
     }
     return result;
 }
+}
+
+std::vector<AssetTextureReads> ClassifyAssetTextureReads(const smLib3d::Asset &asset)
+{
+    std::vector<AssetTextureReads> reads(asset.textures.size());
+    for (const auto &material : asset.materials)
+    {
+        if (material.model == smLib3d::MaterialModel::Priston) continue;
+        for (const auto &binding : material.textures)
+        {
+            if (binding.texture >= reads.size() || binding.semantic == smLib3d::TextureSemantic::Normal) continue;
+            if (ScalarSemantic(binding.semantic) && binding.channel < 4)
+                reads[binding.texture].scalarChannels |= static_cast<std::uint8_t>(1u << binding.channel);
+            else
+                reads[binding.texture].other = true;
+        }
+        for (const auto frame : material.animationTextures)
+            if (frame < reads.size()) reads[frame].other = true;
+    }
+    return reads;
+}
+
+AssetTextureUsage ResolveAssetTextureUsage(const smLib3d::Material &material, smLib3d::TextureSemantic semantic,
+    std::uint32_t channel, smLib3d::Index texture, const std::vector<AssetTextureReads> &reads)
+{
+    if (material.model == smLib3d::MaterialModel::Priston) return AssetTextureUsage::PristonColor;
+    if (semantic == smLib3d::TextureSemantic::Normal) return AssetTextureUsage::Normal;
+    if (!ScalarSemantic(semantic) || channel >= 4 || texture >= reads.size()) return AssetTextureUsage::Source;
+    const auto &read = reads[texture];
+    if (read.other || read.scalarChannels != (1u << channel)) return AssetTextureUsage::Source;
+    return static_cast<AssetTextureUsage>(static_cast<unsigned>(AssetTextureUsage::ScalarR) + channel);
 }
 
 const smLib3d::Texture *ResolveAssetBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned stage)
@@ -162,6 +203,7 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
             if (mesh >= asset.meshes.size())
                 throw smLib3d::Error("Selected mesh is outside the model");
     const auto baseDirectory = std::make_shared<const std::filesystem::path>(directory);
+    const auto textureReads = ClassifyAssetTextureReads(asset);
     for (smLib3d::Index meshIndex = 0; meshIndex < asset.meshes.size(); ++meshIndex)
     {
         if (selection && std::find(selection->begin(), selection->end(), meshIndex) == selection->end())
@@ -183,7 +225,7 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
             batch.indexCount = static_cast<unsigned>(primitive.indexCount);
             batch.hasSecondaryUv = mesh.uvSets.size() > 1;
             if (material)
-                batch.descriptor = Describe(*material);
+                batch.descriptor = Describe(*material, textureReads);
             else
                 batch.descriptor.shadingModel = ShadingModel::Unlit;
             // Share corners within a material run; differing binding transforms
@@ -366,6 +408,51 @@ void BuildSkinningPalette(const smLib3d::Pose &pose, const std::vector<SkinningN
     }
 }
 
+MeshLodInput StageMesh::LodInput() const
+{
+    return CaptureMeshLodInput(vertices_, indices_, batches_, nullptr, true);
+}
+
+bool StageMesh::ApplyLods(const MeshLodLevels &levels)
+{
+    return AppendLodLevels(indices_, batches_, vertices_.size(), levels);
+}
+
+MeshLodInput ActorFrameMesh::LodInput() const
+{
+    if (!asset_ || assetVertices_.size() != vertices_.size())
+        return {};
+    const auto &asset = asset_->Data();
+    std::vector<std::uint32_t> regions(vertices_.size());
+    for (std::size_t index = 0; index < assetVertices_.size(); ++index)
+    {
+        const auto source = assetVertices_[index];
+        const auto &mesh = asset.meshes[source.mesh];
+        std::uint32_t region = static_cast<std::uint32_t>(mesh.node);
+        if (!mesh.skin.empty())
+        {
+            const auto range = mesh.skin[source.vertex];
+            double strongest = 0;
+            for (smLib3d::Index influence = range.first; influence < range.first + range.count; ++influence)
+                if (mesh.influences[influence].weight > strongest)
+                {
+                    strongest = mesh.influences[influence].weight;
+                    region = static_cast<std::uint32_t>(mesh.influences[influence].joint);
+                }
+        }
+        regions[index] = region;
+    }
+    return CaptureMeshLodInput(vertices_, indices_, batches_, &regions);
+}
+
+bool ActorFrameMesh::ApplyLods(const MeshLodLevels &levels)
+{
+    if (!AppendLodLevels(indices_, batches_, vertices_.size(), levels))
+        return false;
+    assetTopologyRevision_ = nextAssetTopologyRevision.fetch_add(1, std::memory_order_relaxed) + 1;
+    return true;
+}
+
 bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
     const std::filesystem::path &directory, DWORD hiddenMaterialMask)
 {
@@ -375,7 +462,7 @@ bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
     // Terrain only changes submission grouping for local lamps and culling.
     ActorFrameMesh geometry;
     geometry.InitializeAsset(std::move(model), directory, nullptr, hiddenMaterialMask);
-    struct Bucket { MeshBatch batch; std::vector<unsigned> indices; };
+    struct Bucket { MeshBatch batch; std::vector<unsigned> indices; std::int64_t cellX = 0, cellZ = 0; bool native = false; };
     std::vector<Bucket> buckets;
     using Key = std::tuple<smLib3d::Index, std::int64_t, std::int64_t, bool>;
     std::map<Key, std::size_t> lookup;
@@ -384,8 +471,10 @@ bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
         const auto &material = batch.descriptor;
         const auto *sourceMaterial = batch.assetMaterial == smLib3d::NoIndex ? nullptr :
             &batch.asset->Data().materials[batch.assetMaterial];
-        const bool solidAlpha = sourceMaterial && sourceMaterial->model == smLib3d::MaterialModel::Priston ?
-            std::trunc(static_cast<float>(1 - sourceMaterial->baseColor.w) * 10000.0f) == 0 : material.baseColor[3] == 1;
+        // Native alpha modes, not the base color factor, decide blending.
+        const bool solidAlpha = !sourceMaterial ? material.baseColor[3] == 1 :
+            sourceMaterial->model != smLib3d::MaterialModel::Priston ||
+            std::trunc(static_cast<float>(1 - sourceMaterial->baseColor.w) * 10000.0f) == 0;
         const bool local = (material.blendMode == BlendMode::Opaque || material.blendMode == BlendMode::Alpha) &&
             solidAlpha && !material.renderLatter;
         for (unsigned index = batch.firstIndex; index < batch.firstIndex + batch.indexCount; index += 3)
@@ -408,10 +497,35 @@ bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
                 cellX = static_cast<std::int64_t>(x); cellZ = static_cast<std::int64_t>(z);
             }
             auto found = lookup.emplace(Key{batch.assetMaterial, cellX, cellZ, batch.hasSecondaryUv}, buckets.size());
-            if (found.second) buckets.push_back({batch, {}});
+            if (found.second)
+                buckets.push_back({batch, {}, cellX, cellZ, local && sourceMaterial && sourceMaterial->model != smLib3d::MaterialModel::Priston});
             auto &indices = buckets[found.first->second].indices;
             indices.insert(indices.end(), geometry.Indices().begin() + index, geometry.Indices().begin() + index + 3);
         }
+    }
+    // Sparse native cells of one material join a 2048-unit cell: fewer draws,
+    // and enough triangles for levels of detail. Classic stages keep their cells.
+    {
+        const auto coarse = [](std::int64_t cell) { return cell >= 0 ? cell / 4 : -((-cell + 3) / 4); };
+        std::vector<Bucket> merged;
+        std::map<Key, std::size_t> coarseLookup;
+        for (auto &bucket : buckets)
+        {
+            if (!bucket.native || bucket.indices.size() >= kMinLodTriangles * 3)
+            {
+                merged.push_back(std::move(bucket));
+                continue;
+            }
+            const Key key{bucket.batch.assetMaterial, coarse(bucket.cellX), coarse(bucket.cellZ), bucket.batch.hasSecondaryUv};
+            const auto found = coarseLookup.emplace(key, merged.size());
+            if (found.second) merged.push_back(std::move(bucket));
+            else
+            {
+                auto &target = merged[found.first->second].indices;
+                target.insert(target.end(), bucket.indices.begin(), bucket.indices.end());
+            }
+        }
+        buckets = std::move(merged);
     }
     auto vertices = geometry.Vertices();
     std::vector<unsigned> indices;

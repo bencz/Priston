@@ -2,43 +2,96 @@
 
 #include "render/scene/WorldBatchState.h"
 
+#include <algorithm>
+#include <vector>
+
 namespace Priston::Render
 {
-// Allocation-free indices in the authored four-pass order. Ordinary front,
-// ordinary rear (reverse), render_latter front, render_latter rear (reverse).
-// Geometry with zero indices is never submitted. Material/texture visibility
-// and GPU state remain separate from this ordering contract.
+// Indices in the authored four-pass order. Ordinary front, ordinary rear
+// (reverse), render_latter front, render_latter rear (reverse). Geometry with
+// zero indices is never submitted. Material/texture visibility and GPU state
+// remain separate from this ordering contract.
+//
+// Given a camera, ordinary opaque native batches come first, nearest first, so
+// depth testing rejects what they hide. Classic (Priston) batches blend their
+// edges in authored order and keep it; opaque geometry is order-independent.
 class WorldBatchOrder
 {
     const std::vector<WorldBatchState>& batches_;
+    std::vector<std::size_t> front_;
+    std::vector<bool> sorted_;
 public:
     explicit WorldBatchOrder(const std::vector<WorldBatchState>& batches) : batches_(batches) {}
+    WorldBatchOrder(const std::vector<WorldBatchState>& batches, const float camera[3]) : batches_(batches)
+    {
+        std::vector<std::pair<float, std::size_t>> distances;
+        for(std::size_t index = 0; index < batches.size(); ++index)
+        {
+            const auto& batch = batches[index].geometry;
+            if(!batch.indexCount || BatchUsesLatePass(batch) || BatchUsesRenderLatter(batch) ||
+                BatchBlendMode(batch) != BlendMode::Opaque || batch.descriptor.shadingModel == ShadingModel::Priston)
+                continue;
+            float distance = 0.0f;
+            if(batch.hasBounds)
+                for(int axis = 0; axis < 3; ++axis)
+                {
+                    const float nearest = std::clamp(camera[axis], batch.boundsMin[axis], batch.boundsMax[axis]) - camera[axis];
+                    distance += nearest * nearest;
+                }
+            distances.emplace_back(distance, index);
+        }
+        if(distances.empty())
+            return;
+        std::stable_sort(distances.begin(), distances.end(),
+            [](const auto& a, const auto& b) { return a.first < b.first; });
+        sorted_.assign(batches.size(), false);
+        front_.reserve(distances.size());
+        for(const auto& entry : distances)
+        {
+            front_.push_back(entry.second);
+            sorted_[entry.second] = true;
+        }
+    }
     class Iterator
     {
-        const std::vector<WorldBatchState>* batches_;
+        const WorldBatchOrder* order_;
         unsigned int pass_;
-        std::size_t order_ = 0;
+        std::size_t position_ = 0;
+        const std::vector<WorldBatchState>& Batches() const { return order_->batches_; }
         void Seek()
         {
-            while(pass_ < 4)
+            for(;;)
             {
-                if(order_ == batches_->size()) { ++pass_; order_ = 0; continue; }
-                const auto& batch = (*batches_)[**this].geometry;
-                if(batch.indexCount && BatchUsesLatePass(batch) == ((pass_ & 1) != 0) &&
-                    BatchUsesRenderLatter(batch) == (pass_ >= 2)) return;
-                ++order_;
+                if(pass_ == 0)
+                {
+                    if(position_ < order_->front_.size()) return;
+                    pass_ = 1; position_ = 0;
+                    continue;
+                }
+                if(pass_ > 4) return;
+                if(position_ == Batches().size()) { ++pass_; position_ = 0; continue; }
+                const std::size_t index = **this;
+                const auto& batch = Batches()[index].geometry;
+                const unsigned int authored = pass_ - 1;
+                if(batch.indexCount && BatchUsesLatePass(batch) == ((authored & 1) != 0) &&
+                    BatchUsesRenderLatter(batch) == (authored >= 2) &&
+                    !(authored == 0 && !order_->sorted_.empty() && order_->sorted_[index])) return;
+                ++position_;
             }
         }
     public:
-        Iterator(const std::vector<WorldBatchState>& batches, unsigned int pass)
-            : batches_(&batches), pass_(pass) { Seek(); }
+        Iterator(const WorldBatchOrder& order, unsigned int pass) : order_(&order), pass_(pass) { Seek(); }
         std::size_t operator*() const
-        { return (pass_ & 1) ? batches_->size() - 1 - order_ : order_; }
-        Iterator& operator++() { ++order_; Seek(); return *this; }
+        {
+            if(pass_ == 0) return order_->front_[position_];
+            const std::size_t order = position_;
+            return ((pass_ - 1) & 1) ? Batches().size() - 1 - order : order;
+        }
+        Iterator& operator++() { ++position_; Seek(); return *this; }
         bool operator!=(const Iterator& other) const
-        { return batches_ != other.batches_ || pass_ != other.pass_ || order_ != other.order_; }
+        { return order_ != other.order_ || pass_ != other.pass_ || position_ != other.position_; }
     };
-    Iterator begin() const { return Iterator(batches_, 0); }
-    Iterator end() const { return Iterator(batches_, 4); }
+    Iterator begin() const { return Iterator(*this, 0); }
+    Iterator end() const { return Iterator(*this, 5); }
 };
 }

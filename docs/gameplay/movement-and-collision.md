@@ -226,7 +226,7 @@ Returns: `0` (blocked), `1` (primary direction accepted), `2` or `3` (side-defle
 units); stored triangle indices are native 64-bit values. Candidate order follows
 X then Z cell traversal and source face order within each cell. Per-instance
 epochs suppress duplicates. There is no 1000-face truncation. Movement queries
-use a `±64` world-unit XZ window and a vertical half-span of
+use a `±64` world-unit XZ window, visiting every cell it touches, and a vertical half-span of
 `ObjHeight+16384*fONE`; any vertex strictly inside the vertical band admits a
 face. The detailed grid construction and query formulas are in
 [stage and map system](../engine/stage-and-map-system.md).
@@ -262,9 +262,10 @@ If a candidate floor height is found, each face is checked for line-segment inte
 
 ### Water detection
 
-Non-solid faces with `1-material.baseColor.w > 0.1` or
-`material.surfaceFlags & SurfaceWater` (`0x10000`) contribute to the maximum
-water height. Each ready movement query resets `Stage::WaterHeight()` to
+Non-solid faces with `material.surfaceFlags & SurfaceWater` (`0x10000`), or
+of a classic (Priston) material with `1-material.baseColor.w > 0.1`, contribute
+to the maximum water height. GLB materials are water only when authored so
+(see the [GLB authoring guide](../engine/glb-authoring.md#8-surface-semantics-collision-water-ice-draw-order)). Each ready movement query resets `Stage::WaterHeight()` to
 `noHeight=-32767`, then updates it when a floor is available, before wall and
 occupancy rejection. Water can therefore be present even on a failed query.
 The two-slot actor path reads water only after that slot succeeds; this occurs

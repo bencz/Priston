@@ -271,6 +271,7 @@ error.log
 tests/assets_test/
 
 # PT Files
+assets/
 bin/Client/DebugClient.lib
 
 bin/Server/BlessCastle.dat

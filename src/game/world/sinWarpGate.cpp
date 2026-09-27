@@ -281,7 +281,7 @@ void cSINWARPGATE::LButtonDown(int x , int y)
 		//	}
 			else{
 				sSinWarpGate.SameAreaFlag = 0;
-				if(cShop.haBuyMoneyCheck(WarpGateUseCost[sSinWarpGate.GateUseIndex-4])){
+				if(sSinWarpGate.GateUseIndex < 4 || cShop.haBuyMoneyCheck(WarpGateUseCost[sSinWarpGate.GateUseIndex-4])){
 					sSinWarpGate.ShowFlag = 0;
 					sHaWarpGate.MoveFieldNum = sHaWarpGate.GateSelect+1;
 					cMessageBox.ShowMessage3(MESSAGE_WARP,HaWarpGateName[sHaWarpGate.GateSelect]);

@@ -59,6 +59,9 @@ struct sASSASIZE  {int SameSize; int w; int h;};
 *-----------------------------------------------------------------------------*/	
 class  cASSAEFFECT{
 public:
+	// Effects holding a raw pointer to this one (see AssaRetireEffect).
+	int		Holders{};
+	bool	Retired{};
 	DWORD	MOVECODE{};
 	DWORD	MOVECODESUB{}; //코드 중복될때 잠시 사용
 	DWORD   CODE{};
@@ -520,5 +523,14 @@ int AssaReSetCharPointer(cASSAEFFECT *pEffect);
 *							   extern 
 *-----------------------------------------------------------------------------*/	
 extern int Assa;  //인덱스 
-extern cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX]; //이펙트 버퍼 
+// The final slot receives effects spawned while the pool is full; no pass
+// visits it, as no pass visited the slot before the pool.
+extern cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1]; //이펙트 버퍼 
+int AssaOverflowSlot();
+// A pooled effect leaves the pool when it expires; a holder keeps it readable
+// until released, so a holder still observes its final Time and position.
+void AssaHoldEffect(cASSAEFFECT *effect);
+void AssaReleaseEffect(cASSAEFFECT *effect);
+// Ends pool ownership: deletes now, or on the last holder's release.
+void AssaRetireEffect(cASSAEFFECT *effect);
 #endif

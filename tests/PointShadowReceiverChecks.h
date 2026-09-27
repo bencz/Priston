@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <vector>
 #include "EnvironmentLightingChecks.h"
+#include "render/scene/PointShadow.h"
 
 // Rotate the receiver and inverse camera together. Every atlas face is tested
 // with a lamp incident on the camera-facing surface, not a back-lit plane.
@@ -96,15 +97,13 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
         fixture.constants.pointShadowPositionRange[kPointShadowLightCount - 1]);
     for(unsigned blocked = 0; blocked < 4; ++blocked)
     {
-        constexpr unsigned width = 24, height = 16, face = 4;
-        std::vector<float> depth(width * height * kPointShadowLightCount, 1.0f);
+        constexpr unsigned resolution = 8, face = 4;
+        std::vector<float> depth(resolution * resolution * kPointShadowLightCount * kPointShadowFaceCount, 1.0f);
         for(unsigned emitter = 0; emitter < 2; ++emitter)
             if(blocked & (1u << emitter))
-                for(unsigned y = 0; y < 8; ++y)
-                    for(unsigned x = 0; x < 8; ++x)
-                        depth[(emitter ? kPointShadowLightCount - 1 : 0) * width * height +
-                            (face / 3 * 8 + y) * width + face % 3 * 8 + x] = 0.1f;
-        fixture.PointAtlasData(8, depth);
+                std::fill_n(depth.begin() + PointShadowFaceSlice(emitter ? kPointShadowLightCount - 1 : 0, face) *
+                    resolution * resolution, resolution * resolution, 0.1f);
+        fixture.PointAtlasData(resolution, depth);
         fixture.constants.pointShadowParameters[0] = kPointShadowLightCount;
         fixture.Draw();
         pixels = fixture.Pixels();
@@ -215,7 +214,7 @@ void CheckPointShadowReceiverPlane(Fixture& fixture)
     constexpr float rightZ[6] = {-1,1,0,0,0,0};
     constexpr float upZ[6] = {0,0,-1,1,0,0};
     constexpr float forwardZ[6] = {0,0,0,0,1,-1};
-    constexpr unsigned resolution = 512, width = resolution * 3, height = resolution * 2;
+    constexpr unsigned resolution = 512;
     for(float sourceX : {-400.0f, -400.3f, -650.0f})
     {
         light.positionRange[0] = sourceX;
@@ -227,7 +226,8 @@ void CheckPointShadowReceiverPlane(Fixture& fixture)
             throw std::runtime_error("grazing point-light fixture has no incident light");
         for(float separation : {0.0f, 0.25f})
         {
-            std::vector<float> pixels(width * height * Priston::Render::kPointShadowLightCount, 1.0f);
+            std::vector<float> pixels(resolution * resolution * Priston::Render::kPointShadowLightCount *
+                Priston::Render::kPointShadowFaceCount, 1.0f);
             for(unsigned face = 0; face < 6; ++face)
                 for(unsigned y = 0; y < resolution; ++y)
                     for(unsigned x = 0; x < resolution; ++x)
@@ -237,7 +237,7 @@ void CheckPointShadowReceiverPlane(Fixture& fixture)
                         const float rayZ = sx * rightZ[face] + sy * upZ[face] + forwardZ[face];
                         const float depth = rayZ != 0 ? (20 - separation) / rayZ : -1;
                         if(depth > 4 && depth < 1200)
-                            pixels[(face / 3 * resolution + y) * width + face % 3 * resolution + x] =
+                            pixels[(face * resolution + y) * resolution + x] =
                                 1200.0f / 1196.0f * (1 - 4 / depth);
                     }
             fixture.PointAtlasData(resolution, pixels);

@@ -539,7 +539,10 @@ Key actions:
 `case smTRANSCODE_PLAYERINFO:` at `src/shared/netplay.cpp:1687`
 
 Calls `lpChar->RecvPlayData( pData )` then `RequestPartyPlayers( lpChar )`.
-Caches info in `SaveCharInfoCache()` for monsters/enemies.
+Caches info in `SaveCharInfoCache()` for monsters/enemies. The cache holds
+`CHARINFO_CACHE_MAX` (200) entries keyed by the name hash; once full, each new
+name replaces the oldest entry (ring order), so lookups by `GetCharInfoCache()`
+see the 200 most recently cached names.
 
 ---
 

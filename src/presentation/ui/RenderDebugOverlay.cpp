@@ -194,9 +194,17 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
         static_cast<unsigned long long>(diagnostics.constantUpdates), constantBytes, paletteBytes);
     y = DrawRenderDebugText(hdc, x, y, width, line);
 
-    std::snprintf(line, sizeof(line), "Texture cache: %s | %d x %d | MSAA x%u",
-        textureBytes, diagnostics.width, diagnostics.height, diagnostics.sampleCount);
+    std::snprintf(line, sizeof(line), "Texture cache: %s | %d x %d | MSAA x%u of x%u",
+        textureBytes, diagnostics.width, diagnostics.height, diagnostics.sampleCount, diagnostics.sampleLimit);
     y = DrawRenderDebugText(hdc, x, y, width, line);
+    if(diagnostics.videoMemoryValid && diagnostics.videoMemoryBudget)
+    {
+        char usage[40] = {}, budget[40] = {};
+        FormatBytes(usage, sizeof(usage), diagnostics.videoMemoryUsage, "MiB", 1024.0 * 1024.0);
+        FormatBytes(budget, sizeof(budget), diagnostics.videoMemoryBudget, "MiB", 1024.0 * 1024.0);
+        std::snprintf(line, sizeof(line), "Video memory: %s of %s", usage, budget);
+        y = DrawRenderDebugText(hdc, x, y, width, line);
+    }
     char cap[40] = "off";
     if(diagnostics.frameRateLimit)
         std::snprintf(cap, sizeof(cap), "%u FPS", diagnostics.frameRateLimit);

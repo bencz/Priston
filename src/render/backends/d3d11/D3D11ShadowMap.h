@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <d3d11.h>
 
 #include "render/scene/RenderMesh.h"
@@ -13,28 +14,35 @@ namespace Render
 	public:
 		~D3D11ShadowMap();
 
-		bool Initialize(ID3D11Device *device, int resolution, bool pointAtlas = false);
+		// Each cascade owns a square map of its own size (at least 256).
+		bool Initialize(ID3D11Device *device, const std::array<int, kDirectionalShadowCascadeCount> &resolutions);
+		bool Initialize(ID3D11Device *device, int resolution)
+		{
+			return Initialize(device, {resolution, resolution, resolution});
+		}
 		void Shutdown();
 		void BeginCascade(ID3D11DeviceContext *context, unsigned int cascade);
 		void EndCascades(ID3D11DeviceContext *context);
-		void SetPointFace(ID3D11DeviceContext *context, unsigned int light, unsigned int face);
 
 		bool Ready() const { return ready_; }
-		int Resolution() const { return resolution_; }
-		float TexelSize() const
+		int Resolution(unsigned int cascade = 0) const
 		{
-			return resolution_ > 0 ? 1.0f / static_cast<float>(resolution_) : 0.0f;
+			return cascade < kDirectionalShadowCascadeCount ? resolutions_[cascade] : 0;
+		}
+		float TexelSize(unsigned int cascade = 0) const
+		{
+			const int resolution = Resolution(cascade);
+			return resolution > 0 ? 1.0f / static_cast<float>(resolution) : 0.0f;
 		}
 		ID3D11ShaderResourceView *const *DepthViews() const { return depthViews_; }
 		ID3D11ShaderResourceView *const *DepthResources() const { return depthViews_; }
 
 	private:
 		bool ready_ = false;
-		int resolution_ = 0;
-		bool pointAtlas_ = false;
+		std::array<int, kDirectionalShadowCascadeCount> resolutions_{};
 		bool passActive_ = false;
 		ID3D11Texture2D *depthTextures_[kDirectionalShadowCascadeCount] = {};
-		ID3D11DepthStencilView *depthTargets_[kPointShadowLightCount] = {};
+		ID3D11DepthStencilView *depthTargets_[kDirectionalShadowCascadeCount] = {};
 		ID3D11ShaderResourceView *depthViews_[kDirectionalShadowCascadeCount] = {};
 		ID3D11RenderTargetView *savedColorTarget_ = nullptr;
 		ID3D11DepthStencilView *savedDepthTarget_ = nullptr;

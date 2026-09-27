@@ -16,9 +16,15 @@ namespace
 		float controls[4];
 		int passMode;
 		float padding[3];
+		float sourceTexel[4];
+		float toneParameters[4];
+		float bloomParameters[4];
+		float adaptParameters[4];
 	};
-	static_assert(sizeof(FilterConstants) == 32,
+	static_assert(sizeof(FilterConstants) == 96,
 		"FilterConstants no longer matches the HLSL constant buffer");
+
+	constexpr DXGI_FORMAT kSceneFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 
 	template <typename T>
 	void SafeRelease(T **value)
@@ -111,11 +117,13 @@ namespace Render
 		Shutdown();
 	}
 
-	bool D3D11FilterEffect::Initialize(ID3D11Device *device)
+	bool D3D11FilterEffect::Initialize(ID3D11Device *device, unsigned int multisampleLimit)
 	{
 		Shutdown();
 		if(!device)
 			return false;
+		multisampleLimit_ = std::min(std::max(multisampleLimit, 1u), 8u);
+		sampleCap_ = multisampleLimit_;
 
 		ID3DBlob *vertexBlob = 0;
 		ID3DBlob *pixelBlob = 0;
@@ -189,6 +197,14 @@ namespace Render
 		blendDesc.RenderTarget[0].BlendEnable = FALSE;
 		blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 		hr = device->CreateBlendState(&blendDesc, &blendState_);
+		if(SUCCEEDED(hr))
+		{
+			blendDesc.RenderTarget[0].BlendEnable = TRUE;
+			blendDesc.RenderTarget[0].SrcBlend = blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+			blendDesc.RenderTarget[0].DestBlend = blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;
+			blendDesc.RenderTarget[0].BlendOp = blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+			hr = device->CreateBlendState(&blendDesc, &additiveBlendState_);
+		}
 		if(FAILED(hr))
 		{
 			Log::getInstance()->output(LOG_ERROR, "CreateBlendState filter failed: 0x%08X", hr);
@@ -216,6 +232,7 @@ namespace Render
 	{
 		ReleaseSceneTarget();
 		SafeRelease(&rasterizerState_);
+		SafeRelease(&additiveBlendState_);
 		SafeRelease(&blendState_);
 		SafeRelease(&depthDisabledState_);
 		SafeRelease(&sampler_);
@@ -267,7 +284,7 @@ namespace Render
 		// At 1x sampleCount_ there is nothing to resolve; sceneShaderView_ already
 		// points at the scene texture directly.
 		if(sampleCount_ > 1 && resolvedTexture_ && sceneTexture_)
-			context->ResolveSubresource(resolvedTexture_, 0, sceneTexture_, 0, DXGI_FORMAT_R8G8B8A8_UNORM);
+			context->ResolveSubresource(resolvedTexture_, 0, sceneTexture_, 0, kSceneFormat);
 
 		UINT stride = 0;
 		UINT offset = 0;
@@ -290,33 +307,144 @@ namespace Render
 		{
 			const int historyWrite = historyValid_ ? 1 - historyRead_ : historyRead_;
 			DrawPass(context, historyTargetViews_[historyWrite], width, height,
-				sceneShaderView_, historyShaderViews_[historyRead_], historyValid_ ? 1 : 0);
+				sceneShaderView_, historyShaderViews_[historyRead_], historyValid_ ? 1 : 0, width, height);
 			historyRead_ = historyWrite;
 			historyValid_ = true;
 			basis = historyShaderViews_[historyRead_];
 		}
 
-		if(settings_.brightContrast && quarterShaderView_)
-		{
-			DrawPass(context, quarterTargetView_, quarterWidth_, quarterHeight_, basis, NULL, 0);
-			DrawPass(context, targetView, width, height, basis, quarterShaderView_, 2);
-		}
-		else
-		{
-			DrawPass(context, targetView, width, height, basis, NULL, 0);
-		}
+		const bool brightContrast = settings_.brightContrast && quarterShaderView_;
+		if(brightContrast)
+			DrawPass(context, quarterTargetView_, quarterWidth_, quarterHeight_, basis, NULL, 0, width, height);
+		DrawBloom(context, basis);
+		ID3D11ShaderResourceView *adaptation = DrawAdaptation(context, basis);
+		adaptParameters_[0] = adaptParameters_[1] = 0.0f;
+		adaptParameters_[2] = adaptation ? hdr_.adaptationMinimum : 0.0f;
+		adaptParameters_[3] = adaptation ? hdr_.adaptationMaximum : 0.0f;
+		DrawPass(context, targetView, width, height, basis, brightContrast ? quarterShaderView_ : NULL, 6,
+			width, height, bloomLevels_ ? bloomShaderViews_[0] : NULL, adaptation);
+		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 
-		ID3D11ShaderResourceView *nullViews[2] = {};
-		context->PSSetShaderResources(0, 2, nullViews);
+		ID3D11ShaderResourceView *nullViews[4] = {};
+		context->PSSetShaderResources(0, 4, nullViews);
+	}
+
+	ID3D11ShaderResourceView *D3D11FilterEffect::DrawAdaptation(ID3D11DeviceContext *context,
+		ID3D11ShaderResourceView *basis)
+	{
+		if(!hdr_.eyeAdaptation || !adaptationViews_[1])
+		{
+			adaptationValid_ = false;
+			return nullptr;
+		}
+		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
+		DrawPass(context, adaptationLevelTargets_[0], kAdaptationLevelSizes[0], kAdaptationLevelSizes[0],
+			basis, NULL, 7, width_, height_);
+		for(unsigned int level = 1; level < kAdaptationLevels; ++level)
+			DrawPass(context, adaptationLevelTargets_[level], kAdaptationLevelSizes[level], kAdaptationLevelSizes[level],
+				adaptationLevelViews_[level - 1], NULL, 8, kAdaptationLevelSizes[level - 1], kAdaptationLevelSizes[level - 1]);
+		const int write = 1 - adaptationRead_;
+		adaptParameters_[0] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationShortSeconds) : 1.0f;
+		adaptParameters_[1] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationLongSeconds) : 1.0f;
+		// A reset reads the current mean as its own history.
+		DrawPass(context, adaptationTargets_[write], 1, 1, adaptationLevelViews_[kAdaptationLevels - 1],
+			adaptationValid_ ? adaptationViews_[adaptationRead_] : adaptationLevelViews_[kAdaptationLevels - 1], 9, 1, 1);
+		adaptationRead_ = write;
+		adaptationValid_ = true;
+		return adaptationViews_[adaptationRead_];
+	}
+
+	void D3D11FilterEffect::ReleaseAdaptation()
+	{
+		for(unsigned int level = 0; level < kAdaptationLevels; ++level)
+		{
+			SafeRelease(&adaptationLevelViews_[level]);
+			SafeRelease(&adaptationLevelTargets_[level]);
+			SafeRelease(&adaptationLevelTextures_[level]);
+		}
+		for(int index = 0; index < 2; ++index)
+		{
+			SafeRelease(&adaptationViews_[index]);
+			SafeRelease(&adaptationTargets_[index]);
+			SafeRelease(&adaptationTextures_[index]);
+		}
+		adaptationRead_ = 0;
+		adaptationValid_ = false;
+		adaptationAllocationAttempted_ = false;
+	}
+
+	void D3D11FilterEffect::DrawBloom(ID3D11DeviceContext *context, ID3D11ShaderResourceView *basis)
+	{
+		if(!bloomLevels_)
+			return;
+		int levelWidth[kMaxBloomLevels] = {}, levelHeight[kMaxBloomLevels] = {};
+		for(unsigned int level = 0; level < bloomLevels_; ++level)
+			BloomLevelSize(width_, height_, level, &levelWidth[level], &levelHeight[level]);
+		DrawPass(context, bloomTargetViews_[0], levelWidth[0], levelHeight[0], basis, NULL, 3, width_, height_);
+		for(unsigned int level = 1; level < bloomLevels_; ++level)
+			DrawPass(context, bloomTargetViews_[level], levelWidth[level], levelHeight[level],
+				bloomShaderViews_[level - 1], NULL, 4, levelWidth[level - 1], levelHeight[level - 1]);
+		const float blendFactor[4] = {};
+		context->OMSetBlendState(additiveBlendState_, blendFactor, 0xFFFFFFFF);
+		for(unsigned int level = bloomLevels_ - 1; level > 0; --level)
+			DrawPass(context, bloomTargetViews_[level - 1], levelWidth[level - 1], levelHeight[level - 1],
+				bloomShaderViews_[level], NULL, 5, levelWidth[level], levelHeight[level]);
+		context->OMSetBlendState(blendState_, blendFactor, 0xFFFFFFFF);
+	}
+
+	bool D3D11FilterEffect::ReadScene(ID3D11Device *device, ID3D11DeviceContext *context,
+		std::vector<unsigned char> &rgba, int &width, int &height)
+	{
+		if(!device || !context || !sceneTexture_ || (sampleCount_ > 1 && !resolvedTexture_))
+			return false;
+		ID3D11Texture2D *source = sceneTexture_;
+		if(sampleCount_ > 1)
+		{
+			context->ResolveSubresource(resolvedTexture_, 0, sceneTexture_, 0, kSceneFormat);
+			source = resolvedTexture_;
+		}
+		D3D11_TEXTURE2D_DESC description = {};
+		source->GetDesc(&description);
+		description.BindFlags = 0;
+		description.MiscFlags = 0;
+		description.Usage = D3D11_USAGE_STAGING;
+		description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+		ID3D11Texture2D *staging = 0;
+		if(FAILED(device->CreateTexture2D(&description, NULL, &staging)))
+			return false;
+		context->CopyResource(staging, source);
+		D3D11_MAPPED_SUBRESOURCE mapped = {};
+		const bool mappedOk = SUCCEEDED(context->Map(staging, 0, D3D11_MAP_READ, 0, &mapped));
+		if(mappedOk)
+		{
+			width = static_cast<int>(description.Width);
+			height = static_cast<int>(description.Height);
+			rgba.resize(static_cast<std::size_t>(width) * height * 4);
+			for(int y = 0; y < height; ++y)
+			{
+				const auto *row = reinterpret_cast<const std::uint16_t *>(
+					static_cast<const unsigned char *>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch);
+				for(int x = 0; x < width; ++x)
+				{
+					const float color[4] = {HalfToFloat(row[x * 4]), HalfToFloat(row[x * 4 + 1]),
+						HalfToFloat(row[x * 4 + 2]), HalfToFloat(row[x * 4 + 3])};
+					DisplayByteColor(color, hdr_, &rgba[(static_cast<std::size_t>(y) * width + x) * 4]);
+				}
+			}
+			context->Unmap(staging, 0);
+		}
+		SafeRelease(&staging);
+		return mappedOk;
 	}
 
 	void D3D11FilterEffect::DrawPass(ID3D11DeviceContext *context,
 		ID3D11RenderTargetView *target, int width, int height,
 		ID3D11ShaderResourceView *primary, ID3D11ShaderResourceView *secondary,
-		int mode)
+		int mode, int sourceWidth, int sourceHeight, ID3D11ShaderResourceView *bloom,
+		ID3D11ShaderResourceView *adaptation)
 	{
-		ID3D11ShaderResourceView *nullViews[2] = {};
-		context->PSSetShaderResources(0, 2, nullViews);
+		ID3D11ShaderResourceView *nullViews[4] = {};
+		context->PSSetShaderResources(0, 4, nullViews);
 		context->OMSetRenderTargets(1, &target, NULL);
 
 		D3D11_VIEWPORT viewport = {};
@@ -332,10 +460,21 @@ namespace Render
 		constants.controls[2] = 1.0f / (float)width_;
 		constants.controls[3] = 1.0f / (float)height_;
 		constants.passMode = mode;
+		constants.sourceTexel[0] = 1.0f / (float)std::max(sourceWidth, 1);
+		constants.sourceTexel[1] = 1.0f / (float)std::max(sourceHeight, 1);
+		constants.sourceTexel[2] = 1.0f / (float)std::max(width, 1);
+		constants.sourceTexel[3] = 1.0f / (float)std::max(height, 1);
+		std::copy(std::begin(adaptParameters_), std::end(adaptParameters_), constants.adaptParameters);
+		constants.toneParameters[0] = hdr_.exposure;
+		constants.toneParameters[1] = hdr_.shoulderStart;
+		constants.toneParameters[2] = bloom && bloomLevels_ ? hdr_.bloomIntensity / (float)bloomLevels_ : 0.0f;
+		constants.toneParameters[3] = secondary ? 1.0f : 0.0f;
+		constants.bloomParameters[0] = hdr_.bloomThreshold;
+		constants.bloomParameters[1] = hdr_.bloomKnee;
 		context->UpdateSubresource(constantBuffer_, 0, NULL, &constants, 0, 0);
 
-		ID3D11ShaderResourceView *views[2] = {primary, secondary};
-		context->PSSetShaderResources(0, 2, views);
+		ID3D11ShaderResourceView *views[4] = {primary, secondary, bloom, adaptation};
+		context->PSSetShaderResources(0, 4, views);
 		context->Draw(3, 0);
 	}
 
@@ -353,24 +492,26 @@ namespace Render
 
 	bool D3D11FilterEffect::ResizeSceneTarget(ID3D11Device *device, int width, int height)
 	{
-		if(sceneTexture_ && width_ == width && height_ == height)
+		const UINT cap = std::min(multisampleLimit_, sampleCap_);
+		if(sceneTexture_ && width_ == width && height_ == height && allocatedCap_ == cap)
 			return true;
 
 		ReleaseSceneTarget();
 		width_ = width;
 		height_ = height;
+		allocatedCap_ = cap;
 		quarterWidth_ = std::max(1, width / 4);
 		quarterHeight_ = std::max(1, height / 4);
 
-		// Pick the largest supported MSAA sample count up to 8x. The scene (all 3D
+		// Pick the largest supported MSAA sample count up to the limit. The scene (all 3D
 		// geometry) is rasterized into this offscreen target, so this is where MSAA
 		// actually antialiases edges. Validate both the colour and depth formats; fall
 		// back to 1x (no MSAA) if the driver can't honor it. The swap-chain back
 		// buffer, the shadow/moment targets and the UI pass stay single-sampled.
-		const DXGI_FORMAT kColorFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+		const DXGI_FORMAT kColorFormat = kSceneFormat;
 		const DXGI_FORMAT kDepthFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 		sampleCount_ = 1;
-		for(UINT samples = 8; samples >= 2; samples >>= 1)
+		for(UINT samples = std::min(cap, 8u); samples >= 2; samples >>= 1)
 		{
 			UINT colorQuality = 0;
 			UINT depthQuality = 0;
@@ -477,7 +618,9 @@ namespace Render
 	{
 		const bool history = settings_.motionBlur && !historyAllocationAttempted_;
 		const bool quarter = settings_.brightContrast && !quarterAllocationAttempted_;
-		if(!history && !quarter) return;
+		const bool bloom = hdr_.bloomIntensity > 0.0f && !bloomAllocationAttempted_;
+		const bool adaptation = hdr_.eyeAdaptation && !adaptationAllocationAttempted_;
+		if(!history && !quarter && !bloom && !adaptation) return;
 		ID3D11Device* device = nullptr;
 		context->GetDevice(&device);
 		if(!device) return;
@@ -490,7 +633,7 @@ namespace Render
 			desc.Height = (UINT)targetHeight;
 			desc.MipLevels = 1;
 			desc.ArraySize = 1;
-			desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+			desc.Format = kSceneFormat;
 			desc.SampleDesc.Count = 1;
 			desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
 			HRESULT result = device->CreateTexture2D(&desc, NULL, texture);
@@ -536,12 +679,61 @@ namespace Render
 				SafeRelease(&quarterTexture_);
 			}
 		}
+		if(bloom)
+		{
+			bloomAllocationAttempted_ = true;
+			const unsigned int levels = BloomLevelCount(width_, height_);
+			for(unsigned int level = 0; level < levels; ++level)
+			{
+				int levelWidth = 0, levelHeight = 0;
+				BloomLevelSize(width_, height_, level, &levelWidth, &levelHeight);
+				const HRESULT hr = createColorTarget(levelWidth, levelHeight, &bloomTextures_[level],
+					&bloomTargetViews_[level], &bloomShaderViews_[level]);
+				if(FAILED(hr))
+				{
+					Log::getInstance()->output(LOG_ERROR,
+						"Create bloom level %u failed: 0x%08X; bloom unavailable", level, hr);
+					ReleaseBloom();
+					break;
+				}
+				bloomLevels_ = level + 1;
+			}
+		}
+		if(adaptation)
+		{
+			adaptationAllocationAttempted_ = true;
+			HRESULT hr = S_OK;
+			for(unsigned int level = 0; level < kAdaptationLevels && SUCCEEDED(hr); ++level)
+				hr = createColorTarget(kAdaptationLevelSizes[level], kAdaptationLevelSizes[level],
+					&adaptationLevelTextures_[level], &adaptationLevelTargets_[level], &adaptationLevelViews_[level]);
+			for(int index = 0; index < 2 && SUCCEEDED(hr); ++index)
+				hr = createColorTarget(1, 1, &adaptationTextures_[index], &adaptationTargets_[index], &adaptationViews_[index]);
+			if(FAILED(hr))
+			{
+				Log::getInstance()->output(LOG_ERROR, "Create eye adaptation targets failed: 0x%08X; adaptation unavailable", hr);
+				ReleaseAdaptation();
+				adaptationAllocationAttempted_ = true;
+			}
+		}
 		device->Release();
+	}
+
+	void D3D11FilterEffect::ReleaseBloom()
+	{
+		for(unsigned int level = 0; level < kMaxBloomLevels; ++level)
+		{
+			SafeRelease(&bloomShaderViews_[level]);
+			SafeRelease(&bloomTargetViews_[level]);
+			SafeRelease(&bloomTextures_[level]);
+		}
+		bloomLevels_ = 0;
 	}
 
 	void D3D11FilterEffect::ReleaseSceneTarget()
 	{
-		historyAllocationAttempted_ = quarterAllocationAttempted_ = false;
+		historyAllocationAttempted_ = quarterAllocationAttempted_ = bloomAllocationAttempted_ = false;
+		ReleaseBloom();
+		ReleaseAdaptation();
 		SafeRelease(&quarterShaderView_);
 		SafeRelease(&quarterTargetView_);
 		SafeRelease(&quarterTexture_);

@@ -182,6 +182,7 @@ TextureReference *TextureRegistry::Add(char *name, char *nameA)
 	TextureCnt = cnt;
 
 	strcpy_s(Texture[TextureCnt].Name, sizeof(Texture[TextureCnt].Name), name);
+	Texture[TextureCnt].uiTextureGeneration = 0;
 
 	if(nameA)
 	{

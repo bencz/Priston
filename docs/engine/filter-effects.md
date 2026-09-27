@@ -32,44 +32,95 @@ gameplay/UI ordering and are not temporal-history control commands.
 
 | Resource | Dimensions | Contract |
 |---|---|---|
-| Scene / resolved source | W by H | RGBA8; complete scene before UI |
-| Two temporal history textures | W by H | Single-sample ping-pong; never sample the target currently being written |
-| Glow intermediate | max(1,floor(W/4)) by max(1,floor(H/4)) | RGBA8, single sample, linear sampling and clamped edges |
-| Presentation target | W by H | Receives final filter result, then UI |
+| Scene | W by H, MSAA | RGBA16F color with D24S8 depth; complete scene before UI; colors may exceed one |
+| Resolved scene | W by H | RGBA16F single sample (D3D11 samples the scene directly at 1x) |
+| Two temporal history textures | W by H | RGBA16F single-sample ping-pong; never sample the target currently being written |
+| Glow intermediate | max(1,floor(W/4)) by max(1,floor(H/4)) | RGBA16F, single sample, linear sampling and clamped edges |
+| Bloom chain | Level i is max(1,W>>(i+1)) by max(1,H>>(i+1)); up to six levels while the smaller side is at least 8 | RGBA16F, single sample, linear sampling and clamped edges |
+| Presentation target | W by H | RGBA8; receives the tone-mapped composition, then UI |
 
 History and glow are independently demand-allocated on the first Apply that
 enables their effect. A disabled session allocates neither; glow-only needs no
-temporal history. After successful allocation, temporary effect disable retains
-storage, avoiding churn during short gameplay toggles. Resize/reinitialization
-releases size-dependent storage and resets allocation attempts/history. GL
-performs its size check when composition is next required; disabled GL composition
-does not allocate replacement targets merely because the window size changed.
-An optional allocation failure releases its partial resources, logs once and
-skips only that effect until resize/reinitialization; the unfiltered scene and
-any other available effect remain usable. Requested settings are not overwritten.
-The initial D3D scene/depth/resolve resources remain mandatory for presentation.
+temporal history. The bloom chain is allocated on the first Apply whose HDR
+preset has a positive bloom intensity (both current presets). After successful
+allocation, temporary effect disable retains storage, avoiding churn during
+short gameplay toggles. Resize/reinitialization releases size-dependent storage
+and resets allocation attempts/history. An optional allocation failure releases
+its partial resources, logs once and skips only that effect (composition without
+bloom, for the chain) until resize/reinitialization; the unfiltered scene and any
+other available effect remain usable. Requested settings are not overwritten.
+The scene, depth and resolve resources remain mandatory for presentation.
 
-OptionalTargetTexels reports allocated single-sample RGBA8 history/glow texels,
-excluding scene, depth, MSAA, swap chain and driver overhead. Thus glow contributes
-max(1,floor(W/4))*max(1,floor(H/4)); history contributes 2*W*H. This is a resource
-dimension count, not measured device memory or a frame-time improvement.
+OptionalTargetTexels reports allocated single-sample history/glow texels,
+excluding scene, depth, MSAA, bloom, swap chain and driver overhead. Thus glow
+contributes max(1,floor(W/4))*max(1,floor(H/4)); history contributes 2*W*H.
+BloomTargetTexels separately reports the sum of the bloom level areas (about
+W*H/3). These are resource dimension counts, not measured device memory or a
+frame-time improvement.
 
-There is no 1024x1024 viewport ceiling in these implementations. OpenGL draws
-the scene into the default framebuffer and, only with an enabled effect,
-copies/resolves its color to the scene texture using glBlitFramebuffer before
-filtering. If no effects are enabled, Apply returns without allocating/filtering
-the scene. Invalid dimensions, missing shader program or failed target allocation
-also skip composition; the original default-framebuffer scene remains available.
+There is no 1024x1024 viewport ceiling in these implementations. Both backends
+own scene MSAA in their offscreen target and select the largest of 8, 4, 2 and 1
+samples that does not exceed the `MSAA` presentation limit (default 8) and that
+the device supports; the D3D11 swap chain, the GL window, temporal history, glow,
+bloom and UI remain single-sample. Composition always runs, even with every
+legacy effect disabled, because the half-float scene must be tone-mapped into the
+8-bit presentation target.
 
-D3D11 draws into an offscreen RGBA8 scene with D24S8 depth, selecting the largest
-jointly supported color/depth MSAA count from 8,4,2,1. The scene resolves to a
-single-sample shader resource when multisampled; at 1x it is sampled directly.
-The swap chain, temporal history, glow and UI remain single-sample. Even with
-effects disabled, D3D11 must copy the resolved scene to the presentation target.
-Missing required resources or invalid Apply inputs cause an early return, not
-an implicit CPU/legacy renderer fallback. Target creation logs failures and
-cleans its partial allocation. Resize recreates size-dependent targets and
-invalidates temporal history; resource ownership remains backend-local.
+OpenGL draws the scene into its own framebuffer of RGBA16F and
+DEPTH24_STENCIL8 renderbuffers, additionally bounded by `GL_MAX_SAMPLES`; a count
+whose framebuffer is incomplete is retried at the next lower count. Apply
+resolves it with glBlitFramebuffer into the single-sample scene texture and
+composes into the backend's presentation framebuffer
+(`OpenGLRenderBackend::PresentationFramebuffer`, zero for the window; tests
+redirect it to an owned target with `SetPresentationFramebuffer`). When no count
+can be allocated, the failed size is remembered so that frames do not retry
+until the size changes, and the scene is drawn and presented directly in the
+presentation framebuffer without HDR composition or MSAA. Invalid dimensions or
+a missing shader program also skip composition.
+
+D3D11 draws into an offscreen RGBA16F scene with D24S8 depth, selecting the
+largest jointly supported color/depth MSAA count within the limit. The scene
+resolves to a single-sample shader resource when multisampled; at 1x it is
+sampled directly. Missing required resources or invalid Apply inputs cause an
+early return, not an implicit CPU/legacy renderer fallback. Target creation logs
+failures and cleans its partial allocation. Resize recreates size-dependent
+targets and invalidates temporal history; resource ownership remains
+backend-local.
+
+### Video memory budget
+
+Scene samples dominate size-dependent memory: at 1920x1080 each sample of
+RGBA16F color and D24S8 depth costs about 24 MiB
+(`FilterEffect::kSceneBytesPerSample` = 12 bytes per pixel), so 8x holds about
+190 MiB. When another process fills video memory, the operating system pages
+these targets and every frame stalls. `ModernRenderSystem::UpdateSceneSampleCap`
+therefore asks the backend for `QueryVideoMemory()` at most every 500 ms, before
+`BeginScene`, and passes the result to `SceneSampleGovernor`
+(`src/render/shared/VideoMemoryBudget.h`):
+
+| Backend | Source | Headroom |
+|---|---|---|
+| D3D11 | `IDXGIAdapter3::QueryVideoMemoryInfo`, local segment group | `Budget - CurrentUsage`; negative when the process exceeds its budget |
+| OpenGL | `GL_NVX_gpu_memory_info` (`0x9048` total, `0x9049` available, `0x904A` eviction count) | available dedicated memory; new evictions count as pressure |
+| OpenGL | `GL_ATI_meminfo` (`0x87FC`, first value) | free texture memory; no usage or budget |
+| OpenGL | neither extension | unknown: the cap stays at the `MSAA` limit |
+
+- The first valid observation selects the largest count up to the limit whose
+  scene bytes plus a 64 MiB reserve fit in the headroom.
+- Negative headroom or a new eviction halves the cap, at most once per second.
+- The cap doubles again, up to the limit, after the headroom has covered the
+  extra bytes of the next count plus the larger of 64 MiB and half of those
+  bytes for 10 s, and 10 s after the previous change.
+- A lower limit applies at once; the cap never exceeds the `MSAA` setting.
+
+`FilterEffect::SetSampleCap` stores the cap and the next `BeginScene`
+reallocates the scene at the new count; `SampleLimit` returns the configured
+limit. A change is logged at debug level with usage, budget and headroom, and F9
+shows `MSAA xN of xL` plus the reported video memory. The `video-memory-budget`
+test (`tests/VideoMemoryBudgetTests.cpp`) covers the governor's decisions; the
+post-process resource checks of both backends (`tests/PostProcessResourceChecks.h`)
+verify that a cap of 1 reallocates the scene single-sampled and that lifting it
+restores the previous count.
 
 ### Shader equations and history validity
 
@@ -99,15 +150,98 @@ linear sampling. The first tap establishes RGB directly with alpha scaled by
 63/255; three subsequent taps use the composite equation above at strength
 63/255. The sharp basis then composites over this blurred result at the
 bright-contrast strength. This sequential weighting is not an equal-weight box
-filter and does not implement a brightness threshold, HDR bloom or a contrast
-curve. At non-opaque alpha the weight changes per sample.
+filter and does not implement a brightness threshold or a contrast curve; HDR
+bloom is the separate chain described below. At non-opaque alpha the weight
+changes per sample.
 
 Full-screen passes are shader-generated triangles. D3D11 unbinds SRVs before
 rebinding their resources as targets; OpenGL resolves the scene before writing
-the default framebuffer. Post passes disable depth testing/writes and hardware
-blending because composition is calculated in the fragment shader. Subsequent
-passes bind their own required state. Scene shadow maps are separate resources
-and are neither temporal filter history nor post-process depth attachments.
+the presentation framebuffer. Post passes disable depth testing/writes and
+hardware blending because composition is calculated in the fragment shader; the
+only exception is the additive bloom upsample. Subsequent passes bind their own
+required state. Scene shadow maps are separate resources and are neither
+temporal filter history nor post-process depth attachments.
+
+### HDR composition
+
+The scene target is display-referred HDR. Priston materials still write
+byte-space color, and every world, projected and UI shader saturates its RGB
+output. The shared `BlendFactor` set has only source factors, so on a float
+target no inverse factor can turn negative. The PBR shader writes its
+sRGB-encoded result without clamping. Additive effects and PBR highlights
+therefore accumulate above one instead of clipping at every blend as they did in
+the 8-bit target. An alpha blend over an overbright pixel keeps its excess
+instead of the clamped value.
+
+Apply performs, in order:
+
+1. Resolve the multisampled scene.
+2. Motion accumulation when enabled; its result becomes the basis.
+3. Bright-contrast quarter downsample when enabled.
+4. Bloom. Level 0 is a 13-tap downsample of the basis (five 2x2 groups weighted
+   0.5 and 4 x 0.125, each also weighted by 1/(1+luma) so that isolated
+   overbright texels cannot flicker), followed by a soft-knee threshold on the
+   largest channel (`bloomThreshold`, `bloomKnee`). Each further level is a
+   plain 13-tap downsample of the previous one. From the coarsest level up,
+   each level is tent-upsampled (3x3, weights 1-2-1) and added into the next
+   finer one with additive hardware blending.
+5. Final pass into the presentation target: the basis (with bright-contrast
+   when enabled) plus bloom level 0 times `bloomIntensity / levels`, then the
+   tone map; alpha is the basis alpha.
+
+The tone map is `ToneMapColor` in `src/render/shared/HdrComposition.h`,
+mirrored by both filter shaders. It multiplies by `exposure` and replaces
+negative or non-finite channels with zero. If the largest channel does not
+exceed `shoulderStart`, the color is unchanged. With `shoulderStart` at one,
+channels above one clip individually. For additive stacks this is identical to
+the clamped 8-bit blends, so classic effects keep their white-hot cores. Below
+one, the largest channel is compressed to `start + r*e/(e+r)` (r = 1 - start,
+e = peak - start), which is continuous in value and slope and approaches one.
+Every channel is scaled by the same ratio, which keeps the hue, and the result
+then moves toward the compressed gray by `1 - 1/(0.15*(peak - compressed) + 1)`.
+
+| Preset | exposure | shoulderStart | bloomThreshold | bloomKnee | bloomIntensity |
+|---|---|---|---|---|---|
+| Legacy, `HdrCompositionSettings{}` | 1 | 1 | 1 | 0 | 0.6 |
+| Physically based, `PhysicallyBasedHdrComposition()` | 1 | 0.8 | 1 | 0.2 | 0.6 |
+
+**Eye adaptation** (physically based preset only). Before the final pass the
+basis is reduced to its mean log luminance: a 256x256 pass stores
+`log(max(luma, 0.0001))` averaged over four bilinear taps (Rec. 709 weights,
+display-encoded values), and four passes average it down through 64, 16 and 4
+to one texel. A 1x1 ping-pong pair keeps two exponential averages of that mean,
+short (0.5 s) and long (20 s), blended with `1 - exp(-frameSeconds/constant)`;
+the frame time is the steady-clock interval between compositions measured by
+`ModernRenderSystem`, clamped to one second.
+The first frame, the first after the targets are recreated and the first after
+the legacy preset start both at the current mean. The tone map multiplies by
+`clamp(exp(long - short), 0.8, 1.25)` (`EyeAdaptationExposure`): a sudden
+brightening (a flash, leaving a cave) is darkened at first and recovers as the
+long average follows; a steady scene is composed at exposure one. The limits
+keep it a correction of transients, not an auto-exposure that would change the
+authored brightness of day and night. The targets are half-float RGBA
+(the scene format), allocated once on first use; the cost is
+five tiny passes. The legacy preset disables it and never allocates them.
+
+The preset is an engine decision, not a registry or player setting.
+`ModernRenderSystem::SetHdrComposition` sets it for the current frame, and
+EndFrame restores the legacy preset after composition. GameRenderDevice selects
+the physically based preset whenever it draws a stage whose metallic/roughness
+batches hold more than half of its triangles (`StageEntry::physicallyBased`,
+computed once when the stage mesh is built): the HD remasters.
+
+On classic content only the overbright pixels change: they gain bloom, and with
+the legacy preset they clip per channel as before. In the crowd benchmark the
+pre-HDR and HDR D3D11 scenes differ by at most 2 of 255 on any channel. That
+residue comes from the half-float intermediate precision: the 8-bit target
+rounded after every blend. OpenGL at equal sample counts also differs at about
+60 isolated edge pixels out of 1.9 million. `ReadScene` converts the half floats with
+`DisplayByteColor` under the frame's preset: tone map, no bloom.
+
+Measured on a GTX 1050 Ti at 1920x1009 with 8x MSAA (crowd benchmark,
+bright-contrast and motion blur off): the D3D11 composition pass rose from
+0.30 ms (8-bit resolve and copy) to about 0.98 ms (half-float resolve, six bloom
+levels and the tone-mapped composition); OpenGL composition costs about 1.0 ms.
 
 The older implementation details below retain exact authored effect equations,
 timers and historical layouts. Its DirectDraw allocation/API descriptions and

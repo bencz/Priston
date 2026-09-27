@@ -49,19 +49,24 @@ template <class Resource, class Handle, Handle Resource::*Id> class TextureResid
             return residentBytes_;
         std::size_t bytes = 0;
         for (const auto &entry : textures_)
-        {
-            int width = entry.second->width, height = entry.second->height;
-            while (width > 0 && height > 0)
-            {
-                bytes += static_cast<std::size_t>(width) * height * 4;
-                if (width == 1 && height == 1)
-                    break;
-                width = width > 1 ? width / 2 : 1;
-                height = height > 1 ? height / 2 : 1;
-            }
-        }
+            bytes += entry.second->bytes;
         residentBytes_ = bytes;
         residentBytesDirty_ = false;
+        return bytes;
+    }
+
+    // Bytes of a complete RGBA8 mip chain.
+    static std::size_t RgbaChainBytes(int width, int height)
+    {
+        std::size_t bytes = 0;
+        while (width > 0 && height > 0)
+        {
+            bytes += static_cast<std::size_t>(width) * height * 4;
+            if (width == 1 && height == 1)
+                break;
+            width = width > 1 ? width / 2 : 1;
+            height = height > 1 ? height / 2 : 1;
+        }
         return bytes;
     }
 

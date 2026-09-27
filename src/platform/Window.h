@@ -18,4 +18,6 @@ using NativeWindowHandle = SDL_Window*;
 // liveness requests; PeekMessage remains the sole owner of game event routing.
 void PumpNativeWindowEvents();
 #endif
+// Current refresh rate of the display showing the window; 60 when unknown.
+unsigned int DisplayRefreshRate(NativeWindowHandle window);
 }

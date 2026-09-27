@@ -18,18 +18,10 @@ namespace Render
 {
 	namespace
 	{
-		constexpr std::size_t kVertexCapacity = 65535;
-
 		const std::string kShaderText = std::string(Priston::Render::EmbeddedShaders::d3d11_material) +
 			Priston::Render::EmbeddedShaders::d3d11_projected;
 		const char *kShaderSource = kShaderText.c_str();
 
-		struct Constants
-		{
-			float ortho[16];
-			ProjectedMaterialConstants material;
-		};
-		static_assert(sizeof(Constants) == 224, "Projected HLSL constant layout changed");
 
 		template<typename T> void Release(T **value)
 		{
@@ -122,7 +114,7 @@ namespace Render
 		if(FAILED(result)) { Shutdown(); return false; }
 
 		D3D11_BUFFER_DESC vertexDesc = {};
-		vertexDesc.ByteWidth = static_cast<UINT>(kVertexCapacity * sizeof(ProjectedPrimitiveVertex));
+		vertexDesc.ByteWidth = static_cast<UINT>(vertexRing_.Capacity() * sizeof(ProjectedPrimitiveVertex));
 		vertexDesc.Usage = D3D11_USAGE_DYNAMIC;
 		vertexDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 		vertexDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -199,6 +191,9 @@ namespace Render
 		visibilityQueries_.clear();
 		frameIndex_ = 0;
 		issuedVisibilityQueries_ = 0;
+		bindings_ = {};
+		constantCache_.Invalidate();
+		vertexRing_.Reset();
 		device_ = nullptr;
 		Release(&twoSidedRasterizer_);
 		Release(&singleSidedRasterizer_);
@@ -280,6 +275,18 @@ namespace Render
         ++issuedVisibilityQueries_;
 	}
 
+	void D3D11ProjectedPrimitiveRenderer::ReleaseTextures(ID3D11DeviceContext *context)
+	{
+		ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
+		context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);
+	}
+
+	void D3D11ProjectedPrimitiveRenderer::EndPass(ID3D11DeviceContext *context)
+	{
+		if(bindings_.EndPass() && context)
+			ReleaseTextures(context);
+	}
+
 	void D3D11ProjectedPrimitiveRenderer::Draw(ID3D11DeviceContext *context,
 		const ProjectedPrimitiveVertex *vertices, std::size_t count,
 		const UiTexture *const *textures, const ProjectedPrimitiveState &state,
@@ -290,27 +297,39 @@ namespace Render
 			!vertexShader_ || !pixelShader_ || !inputLayout_ || !vertexBuffer_ || !constantBuffer_)
 			return;
 
-		D3D11_VIEWPORT viewport = {};
-		viewport.Width = static_cast<float>(width);
-		viewport.Height = static_cast<float>(height);
-		viewport.MaxDepth = 1.0f;
-		context->RSSetViewports(1, &viewport);
-		UINT stride = sizeof(ProjectedPrimitiveVertex);
-		UINT offset = 0;
-		context->IASetInputLayout(inputLayout_);
-		context->IASetVertexBuffers(0, 1, &vertexBuffer_, &stride, &offset);
-		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-		context->VSSetShader(vertexShader_, nullptr, 0);
-		context->PSSetShader(pixelShader_, nullptr, 0);
-		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->RSSetState(state.cullMode == CullMode::None
-			? twoSidedRasterizer_ : singleSidedRasterizer_);
-		context->OMSetDepthStencilState(depthStates_[static_cast<int>(depthMode)], 0);
-		const float blendFactor[4] = {};
-		context->OMSetBlendState(colorWriteEnabled
-			? blendStates_[static_cast<int>(blendMode)] : colorWriteDisabledState_,
-			blendFactor, 0xffffffffu);
+		bindings_.BeginDraw();
+		if(bindings_.BindShared())
+		{
+			UINT stride = sizeof(ProjectedPrimitiveVertex);
+			UINT offset = 0;
+			context->IASetInputLayout(inputLayout_);
+			context->IASetVertexBuffers(0, 1, &vertexBuffer_, &stride, &offset);
+			context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+			context->VSSetShader(vertexShader_, nullptr, 0);
+			context->PSSetShader(pixelShader_, nullptr, 0);
+			context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+			context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+		}
+		if(bindings_.BindViewport(width, height))
+		{
+			D3D11_VIEWPORT viewport = {};
+			viewport.Width = static_cast<float>(width);
+			viewport.Height = static_cast<float>(height);
+			viewport.MaxDepth = 1.0f;
+			context->RSSetViewports(1, &viewport);
+		}
+		if(bindings_.BindCull(state.cullMode))
+			context->RSSetState(state.cullMode == CullMode::None
+				? twoSidedRasterizer_ : singleSidedRasterizer_);
+		if(bindings_.BindDepth(depthMode))
+			context->OMSetDepthStencilState(depthStates_[static_cast<int>(depthMode)], 0);
+		if(bindings_.BindBlend(blendMode, colorWriteEnabled))
+		{
+			const float blendFactor[4] = {};
+			context->OMSetBlendState(colorWriteEnabled
+				? blendStates_[static_cast<int>(blendMode)] : colorWriteDisabledState_,
+				blendFactor, 0xffffffffu);
+		}
 
 		Constants constants = {};
 		const float w = static_cast<float>(width);
@@ -320,6 +339,7 @@ namespace Render
 		bool hasTexture[kMaxMaterialTextureStages] = {};
 		ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 		ID3D11SamplerState *stageSamplers[kMaxMaterialTextureStages] = {};
+		bool viewsChanged = false, samplersChanged = false;
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{
 			const ProjectedTextureStage &stageState = state.textureStages[stage];
@@ -327,36 +347,50 @@ namespace Render
 			stageSamplers[stage] = samplers_[static_cast<int>(stageState.sampling)]
 				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)];
 			hasTexture[stage] = views[stage] != nullptr;
+			viewsChanged |= bindings_.BindTexture(stage, views[stage]);
+			samplersChanged |= bindings_.BindSampler(stage, stageSamplers[stage]);
 		}
 		constants.material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
-		D3D11_MAPPED_SUBRESOURCE mapped = {};
-		if(FAILED(context->Map(constantBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+		if(!constantCache_.Matches(constants))
 		{
-			Log::getInstance()->output(LOG_ERROR, "D3D11 projected constant-buffer map failed");
-			return;
-		}
-		std::memcpy(mapped.pData, &constants, sizeof(constants));
-		context->Unmap(constantBuffer_, 0);
-		context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
-		context->PSSetSamplers(0, kMaxMaterialTextureStages, stageSamplers);
-
-		for(std::size_t first = 0; first < count; first += kVertexCapacity)
-		{
-			const std::size_t chunk = std::min(kVertexCapacity, count - first);
-			D3D11_MAPPED_SUBRESOURCE vertexMap = {};
-			if(FAILED(context->Map(vertexBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &vertexMap)))
+			D3D11_MAPPED_SUBRESOURCE mapped = {};
+			if(FAILED(context->Map(constantBuffer_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
 			{
-				Log::getInstance()->output(LOG_ERROR, "D3D11 projected vertex-buffer map failed");
+				Log::getInstance()->output(LOG_ERROR, "D3D11 projected constant-buffer map failed");
+				if(!bindings_.InPass()) ReleaseTextures(context);
 				return;
 			}
-			std::memcpy(vertexMap.pData, vertices + first, chunk * sizeof(ProjectedPrimitiveVertex));
+			std::memcpy(mapped.pData, &constants, sizeof(constants));
+			context->Unmap(constantBuffer_, 0);
+			constantCache_.Commit(constants);
+		}
+		if(viewsChanged)
+			context->PSSetShaderResources(0, kMaxMaterialTextureStages, views);
+		if(samplersChanged)
+			context->PSSetSamplers(0, kMaxMaterialTextureStages, stageSamplers);
+
+		for(std::size_t first = 0; first < count;)
+		{
+			const std::size_t chunk = std::min(vertexRing_.Capacity(), count - first);
+			const auto range = vertexRing_.Allocate(chunk);
+			D3D11_MAPPED_SUBRESOURCE vertexMap = {};
+			if(FAILED(context->Map(vertexBuffer_, 0,
+				range.replace ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE_NO_OVERWRITE, 0, &vertexMap)))
+			{
+				Log::getInstance()->output(LOG_ERROR, "D3D11 projected vertex-buffer map failed");
+				vertexRing_.Reset();
+				break;
+			}
+			std::memcpy(static_cast<ProjectedPrimitiveVertex *>(vertexMap.pData) + range.first,
+				vertices + first, chunk * sizeof(ProjectedPrimitiveVertex));
 			context->Unmap(vertexBuffer_, 0);
-			context->Draw(static_cast<UINT>(chunk), 0);
+			context->Draw(static_cast<UINT>(chunk), static_cast<UINT>(range.first));
 			statistics_.Upload(chunk, sizeof(ProjectedPrimitiveVertex));
 			statistics_.Draw(chunk);
+			first += chunk;
 		}
-		ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
-		context->PSSetShaderResources(0, kMaxMaterialTextureStages, nullViews);
+		if(!bindings_.InPass())
+			ReleaseTextures(context);
 	}
 }
 }

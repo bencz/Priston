@@ -78,9 +78,11 @@ template <class Backend> class ActorResources
     {
         if (textureOwner_)
         {
-            textureOwner_->ReleaseOwner(this);
+            textureOwner_->ReleaseOwner(&ownerTokens_[0]);
+            textureOwner_->ReleaseOwner(&ownerTokens_[1]);
             textureOwner_ = nullptr;
         }
+        replaceTextures_ = false;
 
         mesh_.Shutdown();
         textures_.Clear();
@@ -105,8 +107,7 @@ template <class Backend> class ActorResources
         skinned_ = false;
         topologyRevision_ = 0;
         poseRevision_ = ++nextPoseRevision_;
-        if (textureOwner_) textureOwner_->ReleaseOwner(this);
-        textureOwner_ = nullptr;
+        replaceTextures_ = true;
         return UpdateTextures(device, context, mesh_.Batches(), renderTime, textureCache, true);
     }
 
@@ -150,8 +151,7 @@ template <class Backend> class ActorResources
             }
             // Captured frames retain their own geometry and texture leases.
             mesh_.Shutdown();
-            if (textureOwner_) textureOwner_->ReleaseOwner(this);
-            textureOwner_ = nullptr;
+            replaceTextures_ = true;
             textures_.Clear();
             skinnedGeometry_ = std::move(geometry);
             nodes_ = std::move(nodes);
@@ -192,16 +192,26 @@ template <class Backend> class ActorResources
     }
 
   private:
+    // A replaced texture set is requested under the other owner token before the
+    // previous set is released, so textures shared by both stay resident (asset
+    // textures prepared off-thread would otherwise be dropped and prepared again).
     bool UpdateTextures(Device *device, Context *context, const std::vector<MeshBatch> &batches, DWORD renderTime,
                         TextureCache *cache, bool initializeAll)
     {
+        TextureCache *previousCache = textureOwner_;
+        const void *previousOwner = &ownerTokens_[ownerToken_];
+        const bool replace = replaceTextures_;
+        if (replace) ownerToken_ ^= 1u;
+        replaceTextures_ = false;
+        const void *owner = &ownerTokens_[ownerToken_];
         textureOwner_ = cache;
         textures_.Update(batches, renderTime, initializeAll, cache != nullptr, [&](const Priston::Render::TextureReference *texture) {
-            return Backend::LoadTexture(device, context, cache, texture, this);
-        }, 0, [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture) {
+            return Backend::LoadTexture(device, context, cache, texture, owner);
+        }, 0, [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture, auto *pending) {
             return cache->LoadAsset(device, context, texture, *batch.assetDirectory,
-                ResolveAssetTextureUsage(batch, stage), this);
+                ResolveAssetTextureUsage(batch, stage), owner, pending);
         });
+        if (replace && previousCache) previousCache->ReleaseOwner(previousOwner);
         return true;
     }
 
@@ -209,6 +219,9 @@ template <class Backend> class ActorResources
     inline static std::uint64_t nextPoseRevision_ = 0;
     std::uint64_t poseRevision_ = 0, topologyRevision_ = 0;
     TextureCache *textureOwner_ = nullptr;
+    char ownerTokens_[2] = {};
+    unsigned ownerToken_ = 0;
+    bool replaceTextures_ = false;
     MeshType mesh_;
     BatchTextureResources<typename Backend::TextureHandle> textures_;
     bool skinned_ = false, skinEligible_ = false;

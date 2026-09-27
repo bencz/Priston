@@ -312,7 +312,7 @@ TransServerList.size = sizeof(TRANS_SERVER_LIST) -
 **Direction:** Server → Client  
 **Socket:** `smWsockDataServer` or `smWsockServer`
 
-**Payload:** `smTRANS_COMMAND` (smPacket.h:983):
+**Payload:** `smTRANS_COMMAND` (24 bytes, `static_assert` in smPacket.h:976):
 
 ```
 +0   int  size   = 24
@@ -320,23 +320,50 @@ TransServerList.size = sizeof(TRANS_SERVER_LIST) -
 +8   int  LParam = 0
 +12  int  WParam = failure reason code (see table below)
 +16  int  SParam = 0
-+20  int  EParam = context: 1=login disabled, 2=no char data, 0=other
++20  int  EParam = 1: refused before the account worker, 2: refused by the account worker
 ```
 
-**Failure codes in WParam:**
+**Senders:**
 
-| WParam value | Context |
-|---|---|
-| 0 | General failure / `Disable_LogIn2` block (OnSever.cpp:22735) |
-| `(DWORD)(-4)` | Test server mode, non-admin IP (commented out, OnSever.cpp:22717) |
-| `(DWORD)cbCnt` | Billing auth failed (`cbCnt` is the `bSql_LogOn` return, OnSever.cpp:27557) |
+| Location | EParam | Sent with | Cause |
+|---|---|---|---|
+| `ID_GETUSERINFO` case, `OnSever.cpp:22362` | 1 | `Send` (plain) | `Disable_LogIn2` |
+| `ID_GETUSERINFO` case, `OnSever.cpp:22374` | 1 | `Send` (plain) | `rsLogAccount` could not queue the request (queue of 64 full, worker missing) |
+| `LogAccountThreadProc`, `OnSever.cpp:26806–26816` | 2 | `Send2` (encrypted envelope) | account verification failed, `WParam = cbCnt` |
 
-**Client action:** `CheckServerInfo()` at netplay.cpp:487 checks against `Client_Version`. `SetGameError()` is called which sets an error flag that the login UI reads to display an appropriate message (e.g., "server full" for `LParam>0`, "version mismatch" for `WParam` checks).
+**`cbCnt` values from the account worker:**
 
-**Sender locations:**  
-- Login disabled: OnSever.cpp:22733  
-- Auth failed after `ID_GETUSERINFO`: OnSever.cpp:22745  
-- No billing auth (LogOnThread): OnSever.cpp:27555  
+| WParam | Cause | Evidence |
+|---|---|---|
+| 0 | ID is on the temporary login block list (unless the connection is an admin IP), or the IP is disabled | `OnSever.cpp:26593`, `26685` |
+| -1 | unknown account (or ID longer than 32 bytes) | `AuthenticateGameAccount`, `Server/database/GameDatabase.cpp:123` |
+| -2 | wrong password | same |
+| -3 | account blocked or disabled; `ForeverBlockMode` block file | same; `OnSever.cpp` `rsCheckBlockUserFile` |
+| -4 | another session with the same ID still has a socket and received a packet within 60 s (older sessions are disconnected first) | `OnSever.cpp:26700–26716` |
+
+The temporary block list is described in
+[Temporary login block](server-architecture.md#temporary-login-block).
+
+**Client action:** `HoRecvMessage` (`app/HoLinkHeader.cpp:194`) stores the reply
+by value. Encrypted replies are decoded into a `smTHREADSOCK` on the stack of
+`rsTRANS_SERVER::RecvMessage` (`network/dispatch/netplay.cpp:1492`), and the
+login screen reads the reply on a later frame, so the ID, server list, refusal
+and character-command replies are all copied (`KeepReceivedPacket`,
+`HoLinkHeader.cpp:168`). The copy uses the packet's own `size`, zero-fills the
+rest and bounds the character and server counts and every string to their
+array sizes. `HoOpening::Main` (`presentation/ui/login/HoOpening.cpp:1717–1767`)
+closes the connection and maps `WParam` to a message: 0 → `ERROR_CONNECT`,
+-1 → `ERROR_NO_ACCOUNT`, -2 → `ERROR_NO_PASSWORD`, -3 → `ERROR_NO_BETA_TESTER`,
+-4 → `ERROR_NO_ACCOUNT_IN`, -5, -6, -8, -12, -13, -16 to -19, -23 and -24 to
+their messages, and any other value to `ERROR_CONNECT`. A refusal therefore
+always ends the attempt with a message; the login is retried only by a new
+Enter press.
+
+Earlier the reply pointer referenced the dead stack frame. The login screen
+read an arbitrary `WParam`, cleared `StartConnectServerFlag` without setting an
+error, and the Enter state that was still armed started a new login on the next
+frame: the connect sound repeated rapidly and every frame opened a new
+connection that the server refused again.
 
 ---
 

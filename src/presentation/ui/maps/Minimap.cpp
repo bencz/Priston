@@ -222,10 +222,10 @@ int DrawFieldMap()
 	if ( lpCurPlayer->OnStageField>=0 && 
 		( StageField[lpCurPlayer->OnStageField]->FieldCode==rsSOD_FIELD || 
 		StageField[lpCurPlayer->OnStageField]->FieldCode==QUEST_ARENA_FIELD ||
-		StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_ACTION )  ||
+		StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_ACTION ||
 				//작성자 : 하 대 용
 		//보스존 36번 필드는 미니맵을 활성화 시키지 않는다.
-		StageField[lpCurPlayer->OnStageField]->FieldCode == 36 ) 
+		StageField[lpCurPlayer->OnStageField]->FieldCode == 36 ) ) 
 	{
 		return FALSE;
 	}

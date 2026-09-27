@@ -24,6 +24,12 @@ target_link_libraries(PristonCrowdRenderingBenchmark PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)
     target_link_libraries(PristonCrowdRenderingBenchmark PRIVATE PristonSdlHost)
 endif()
+add_executable(PristonEffectsRenderingBenchmark EXCLUDE_FROM_ALL
+    "${PROJECT_SOURCE_DIR}/tests/EffectsRenderingBenchmark.cpp")
+target_link_libraries(PristonEffectsRenderingBenchmark PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonEffectsRenderingBenchmark PRIVATE PristonSdlHost)
+endif()
 
 if(EXISTS "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/glb/base_basic_pbr.glb" AND
    EXISTS "${PROJECT_SOURCE_DIR}/tests/assets_test/HQ/animated/Meshy_AI_Frostfang_Orc_Shaman_Stand_Talking_Angry.glb")
@@ -69,6 +75,30 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonSharedRenderResourcesTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME shared-render-resources COMMAND PristonSharedRenderResourcesTests)
+
+add_executable(PristonHdrCompositionTests "${PROJECT_SOURCE_DIR}/tests/HdrCompositionTests.cpp")
+target_include_directories(PristonHdrCompositionTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(PristonHdrCompositionTests PRIVATE cxx_std_17)
+add_test(NAME hdr-composition COMMAND PristonHdrCompositionTests)
+
+add_executable(PristonVideoMemoryBudgetTests "${PROJECT_SOURCE_DIR}/tests/VideoMemoryBudgetTests.cpp")
+target_include_directories(PristonVideoMemoryBudgetTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(PristonVideoMemoryBudgetTests PRIVATE cxx_std_17)
+add_test(NAME video-memory-budget COMMAND PristonVideoMemoryBudgetTests)
+
+add_executable(PristonEnvironmentProbeTests "${PROJECT_SOURCE_DIR}/tests/EnvironmentProbeTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/render/shared/EnvironmentProbe.cpp")
+target_include_directories(PristonEnvironmentProbeTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_features(PristonEnvironmentProbeTests PRIVATE cxx_std_17)
+add_test(NAME environment-probe COMMAND PristonEnvironmentProbeTests)
+
+add_executable(PristonEnvironmentProbeRenderTests "${PROJECT_SOURCE_DIR}/tests/EnvironmentProbeRenderTests.cpp")
+target_link_libraries(PristonEnvironmentProbeRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonEnvironmentProbeRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME environment-probe-render COMMAND PristonEnvironmentProbeRenderTests)
+set_tests_properties(environment-probe-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
 
 add_executable(PristonNativeRenderContractsTests "${PROJECT_SOURCE_DIR}/tests/NativeRenderContractsTests.cpp")
 target_link_libraries(PristonNativeRenderContractsTests PRIVATE PristonEngine)
@@ -180,6 +210,11 @@ add_executable(PristonPresentationSettingsTests
 target_include_directories(PristonPresentationSettingsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 add_test(NAME presentation-settings COMMAND PristonPresentationSettingsTests)
 
+add_executable(PristonPlatformSleepTests "${PROJECT_SOURCE_DIR}/tests/PlatformSleepTests.cpp")
+target_include_directories(PristonPlatformSleepTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(PristonPlatformSleepTests PRIVATE PristonPlatform)
+add_test(NAME platform-sleep COMMAND PristonPlatformSleepTests)
+
 add_executable(PristonRenderDebugOverlayTests "${PROJECT_SOURCE_DIR}/tests/RenderDebugOverlayTests.cpp")
 target_link_libraries(PristonRenderDebugOverlayTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)
@@ -194,6 +229,13 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonShadowBatchStateTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME shadow-batch-state COMMAND PristonShadowBatchStateTests)
+
+add_executable(PristonMeshLodTests "${PROJECT_SOURCE_DIR}/tests/MeshLodTests.cpp")
+target_link_libraries(PristonMeshLodTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonMeshLodTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME mesh-lod COMMAND PristonMeshLodTests)
 
 add_executable(PristonWorldBatchStateTests
     "${PROJECT_SOURCE_DIR}/tests/WorldBatchStateTests.cpp")

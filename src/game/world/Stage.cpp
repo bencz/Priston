@@ -221,7 +221,9 @@ void Stage::BuildCollision()
                 CollisionFace face{};
                 face.solid = (flags & smLib3d::SurfaceSolid) != 0;
                 face.ice = (flags & smLib3d::SurfaceIce) != 0;
-                face.water = (flags & smLib3d::SurfaceWater) != 0 || (material && 1 - material->baseColor.w > 0.1);
+                // Classic stages mark water by material transparency; GLB marks it explicitly.
+                face.water = (flags & smLib3d::SurfaceWater) != 0 || (material &&
+                    material->model == smLib3d::MaterialModel::Priston && 1 - material->baseColor.w > 0.1);
                 for (unsigned corner = 0; corner < 3; ++corner)
                     face.vertices[corner] = base + mesh.indices[index + corner];
                 if (!mesh.collisionNormals.empty())
@@ -303,8 +305,9 @@ int Stage::MakeAreaFaceList(int x, int z, int width, int height, int top, int bo
     queryFaces_.clear();
     if (!Ready()) return 0;
     NextEpoch();
-    const int sx = (x >> 14) & 255, sz = (z >> 14) & 255;
-    const int wx = sx + (width >> 14), wz = sz + (height >> 14);
+    // Visit every 64-unit cell the requested rectangle touches.
+    const int sx = x >> 14, sz = z >> 14;
+    const int wx = ((x + width) >> 14) + 1, wz = ((z + height) >> 14) + 1;
     for (int cx = sx; cx < wx; ++cx) for (int cz = sz; cz < wz; ++cz)
     {
         const auto &cell = cells_[(cz & 255) * 256 + (cx & 255)];

@@ -15,7 +15,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(PRISTON_BUILD_CLIENT "Build the game client" ON)
 option(PRISTON_BUILD_SERVER "Build the game server" ON)
-option(PRISTON_BUILD_TOOLS "Build the optional asset conversion tool" OFF)
 option(PRISTON_ENABLE_X86_SIMD "Enable runtime-dispatched x86 SIMD paths" ON)
 option(PRISTON_ENABLE_PROJECTED_PROFILING "Compile fine per-call projected geometry CPU instrumentation" OFF)
 option(PRISTON_ENABLE_LEGACY_VOICE_CHAT

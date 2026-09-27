@@ -408,7 +408,7 @@ Client → data server sends current tax via `Send_GetBlessCastleTax` (`src/shar
    LParam = lpPlayInfo->dwClanCode
    EParam = rsCheck_BlessCastleClanSkill(lpPlayInfo, &packet)  // XOR integrity code
    ```
-3. Client receives this and calls `chaSiege.SetClanSkill(WParam)` (`src/shared/netplay.cpp:3676`), applying the passive bonus
+3. Client receives this and calls `chaSiege.SetClanSkill(WParam)` (`src/shared/netplay.cpp:3676`), applying the passive bonus. A `WParam` outside the three `SIN_CLANSKILL_*` values (1–3), such as the 0 sent while no skill is selected, names no skill and leaves the active continuous skills unchanged
 
 The client also forwards this packet to the area server (`src/shared/netplay.cpp:3679-3680`).
 

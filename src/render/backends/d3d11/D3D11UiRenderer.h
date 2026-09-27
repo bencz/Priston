@@ -7,6 +7,7 @@
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 #include "render/resources/ConstantBufferCache.h"
 #include "render/shared/StreamDrawStatistics.h"
+#include "render/shared/StreamRing.h"
 
 namespace Priston
 {
@@ -80,6 +81,7 @@ namespace Render
 		std::vector<UiSpriteVertex> vertices_;
 		int width_;
 		int height_;
+		StreamRing vertexRing_{2048 * 6};
 	};
 }
 }

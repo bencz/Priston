@@ -2,6 +2,7 @@
 
 #include "core/diagnostics/Log.h"
 #include "render/shared/BatchTextures.h"
+#include <cstdint>
 
 namespace Priston::Render
 {
@@ -21,6 +22,11 @@ template <class Backend> class StageResources
     {
         return textures_.Textures();
     }
+    // Unique per upload; zero while empty.
+    std::uint64_t Revision() const
+    {
+        return revision_;
+    }
 
     void Shutdown()
     {
@@ -29,6 +35,7 @@ template <class Backend> class StageResources
         textureOwner_ = nullptr;
         mesh_.Shutdown();
         textures_.Clear();
+        revision_ = 0;
     }
 
     bool Upload(Device *device, Context *context, const StageMesh &stageMesh, TextureCache *cache)
@@ -36,6 +43,7 @@ template <class Backend> class StageResources
         Shutdown();
         if (!device || !context || stageMesh.Empty() || !mesh_.Upload(device, stageMesh))
             return false;
+        revision_ = ++nextRevision_;
         UpdateTextures(device, context, cache, 0);
 
         unsigned int stages = 0, multiTexture = 0, maximum = 0;
@@ -57,6 +65,13 @@ template <class Backend> class StageResources
         return true;
     }
 
+    // Same vertices and batch order with extended indices; the revision stays, so
+    // caches keyed on the stage's base geometry remain valid.
+    bool UpdateIndices(Device *device, const StageMesh &stageMesh)
+    {
+        return device && !mesh_.Empty() && mesh_.ReplaceIndices(device, stageMesh);
+    }
+
     bool UpdateTextures(Device *device, Context *context, TextureCache *cache, DWORD time, bool loadAllPending = false)
     {
         textureOwner_ = cache;
@@ -66,14 +81,16 @@ template <class Backend> class StageResources
             mesh_.Batches(), time, false, cache != nullptr,
             [&](const Priston::Render::TextureReference *texture) { return Backend::LoadTexture(device, context, cache, texture, this); },
             loadAllPending ? 0 : Backend::StageUploadBudget,
-            [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture) {
+            [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture, auto *pending) {
                 return cache->LoadAsset(device, context, texture, *batch.assetDirectory,
-                    ResolveAssetTextureUsage(batch, stage), this);
+                    ResolveAssetTextureUsage(batch, stage), this, pending);
             });
         return true;
     }
 
   private:
+    inline static std::uint64_t nextRevision_ = 0;
+    std::uint64_t revision_ = 0;
     TextureCache *textureOwner_ = nullptr;
     MeshType mesh_;
     BatchTextureResources<typename Backend::TextureHandle> textures_;

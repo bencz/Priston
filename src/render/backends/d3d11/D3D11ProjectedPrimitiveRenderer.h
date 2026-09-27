@@ -7,7 +7,11 @@
 #include <d3d11.h>
 
 #include "render/scene/ProjectedPrimitive.h"
+#include "render/resources/ConstantBufferCache.h"
+#include "render/shared/ProjectedMaterial.h"
+#include "render/shared/ProjectedPassBindings.h"
 #include "render/shared/StreamDrawStatistics.h"
+#include "render/shared/StreamRing.h"
 #include "render/scene/DepthVisibility.h"
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 
@@ -31,6 +35,9 @@ namespace Render
 			std::uint64_t key);
 		void IssueDepthVisibility(ID3D11DeviceContext *context,
 			const DepthVisibilityProbe &probe);
+		// Until EndPass no other renderer may use the context.
+		void BeginPass() noexcept { bindings_.BeginPass(); }
+		void EndPass(ID3D11DeviceContext *context);
 		void Draw(ID3D11DeviceContext *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
 			const ProjectedPrimitiveState &state, UiBlendMode blendMode,
@@ -38,7 +45,18 @@ namespace Render
 			bool colorWriteEnabled = true);
 
 	private:
+		struct Constants
+		{
+			float ortho[16];
+			ProjectedMaterialConstants material;
+		};
+		static_assert(sizeof(Constants) == 224, "Projected HLSL constant layout changed");
+		void ReleaseTextures(ID3D11DeviceContext *context);
+
 		StreamDrawStatistics statistics_{};
+		ProjectedPassBindings<ID3D11ShaderResourceView *, ID3D11SamplerState *> bindings_;
+		ConstantBufferCache<Constants> constantCache_;
+		StreamRing vertexRing_{65535};
 		ID3D11VertexShader *vertexShader_ = nullptr;
 		ID3D11PixelShader *pixelShader_ = nullptr;
 		ID3D11InputLayout *inputLayout_ = nullptr;

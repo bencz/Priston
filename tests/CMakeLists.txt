@@ -33,11 +33,6 @@ if(PRISTON_BUILD_SERVER_DATABASE)
     endif()
 endif()
 
-if(PRISTON_BUILD_TOOLS AND EXISTS "${PROJECT_SOURCE_DIR}/bin/Client/char/npc/Ahin/Ahinf.inx")
-    add_test(NAME original-facial-index COMMAND PristonAssetInspect index
-        "char/npc/Ahin/Ahinf.inx")
-    set_tests_properties(original-facial-index PROPERTIES WORKING_DIRECTORY "${PRISTON_CLIENT_RUNTIME_DIR}")
-endif()
 if(PRISTON_BUILD_CLIENT_RENDER)
     add_executable(PristonUiDrawTests UiDrawTests.cpp)
     target_link_libraries(PristonUiDrawTests PRIVATE PristonClientRender)
@@ -65,9 +60,3 @@ endif()
 add_executable(PristonAssetTests AssetTests.cpp)
 target_link_libraries(PristonAssetTests PRIVATE PristonAssetAnimation)
 add_test(NAME versioned-asset-regressions COMMAND PristonAssetTests)
-
-if(PRISTON_BUILD_TOOLS AND EXISTS "${PROJECT_SOURCE_DIR}/bin/Client/char/tmABCD/M1Bip.inx")
-    add_test(NAME original-model-index COMMAND PristonAssetInspect index
-        "char/tmABCD/M1Bip.inx")
-    set_tests_properties(original-model-index PROPERTIES WORKING_DIRECTORY "${PRISTON_CLIENT_RUNTIME_DIR}")
-endif()

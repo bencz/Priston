@@ -243,6 +243,21 @@ namespace Render
 		}
 	}
 
+	bool BatchAlphaVariesWithTime(const MeshBatch &batch, unsigned int stage)
+	{
+		if(stage >= kMaxMaterialTextureStages)
+			return false;
+		if(batch.descriptor.textureFormState[stage])
+			return true;
+		if(stage != 0)
+			return false;
+		if(batch.asset)
+			return batch.descriptor.animatedTexture;
+		const Priston::Render::EffectMaterial *material = batch.legacyMaterial;
+		return material && material->TextureType == SMTEX_TYPE_ANIMATION && material->AnimTexCounter > 1 &&
+			material->AnimationFrame == SMTEX_AUTOANIMATION;
+	}
+
 	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices)
 	{
 		for (MeshBatch &batch : batches)

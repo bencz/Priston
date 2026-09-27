@@ -1074,8 +1074,8 @@ private:
 	int			AniDelay;
 	int			AniIndex;
 	
-	int			ParticleID1;
-	int         ParticleID2;
+	int			ParticleID1 = -1;
+	int         ParticleID2 = -1;
 
     smCHAR		*pCurChar;
 	smCHAR      *pDestChar;

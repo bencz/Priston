@@ -59,7 +59,8 @@ namespace Render
 		Shutdown();
 	}
 
-	bool OpenGLRenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
+	bool OpenGLRenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+		unsigned int)
 	{
 		Shutdown();
 		if(!window || width <= 0 || height <= 0) return false;
@@ -85,22 +86,21 @@ namespace Render
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 		SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
-		// WGL pixel formats cannot be changed after assignment. Retry lower MSAA
-		// requests only when wrapper/context creation fails; report the real count.
-		for(int samples : {8, 4, 2, 0})
+		// Scene MSAA lives in the filter's framebuffer; the window only receives the
+		// single-sample composition and UI.
+		SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
+		SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
+		const auto hostProcedure = GetWindowLongPtrW(window, GWLP_WNDPROC);
+		window_ = SDL_CreateWindowFrom(window);
+		// SDL subclasses foreign windows for its own event/resize model. The
+		// game's Win32 host owns both: in particular SDL's borderless handler
+		// clamps WM_NCCALCSIZE to its uninitialized foreign-windowed bounds.
+		// Keep only SDL's drawable/context ownership, not its window procedure.
+		if(window_) SetWindowLongPtrW(window, GWLP_WNDPROC, hostProcedure);
+		if(window_) context_ = SDL_GL_CreateContext(window_);
+		if(!context_ && window_)
 		{
-			SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, samples ? 1 : 0);
-			SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, samples);
-			const auto hostProcedure = GetWindowLongPtrW(window, GWLP_WNDPROC);
-			window_ = SDL_CreateWindowFrom(window);
-			// SDL subclasses foreign windows for its own event/resize model. The
-			// game's Win32 host owns both: in particular SDL's borderless handler
-			// clamps WM_NCCALCSIZE to its uninitialized foreign-windowed bounds.
-			// Keep only SDL's drawable/context ownership, not its window procedure.
-			if(window_) SetWindowLongPtrW(window, GWLP_WNDPROC, hostProcedure);
-			if(window_) context_ = SDL_GL_CreateContext(window_);
-			if(context_) break;
-			if(window_) SDL_DestroyWindow(window_);
+			SDL_DestroyWindow(window_);
 			window_ = nullptr;
 		}
 		if(hadHint) SDL_SetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL, savedHint.c_str());
@@ -189,9 +189,9 @@ namespace Render
 		}
 		GLint textureUnits = 0;
 		glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
-		// Eight material stages, three directional cascades and the local atlas are
-		// simultaneously visible to the world shaders.
-		constexpr GLint requiredTextureUnits = 12;
+		// Eight material stages, three directional cascades, the local atlas and the
+		// environment probe's two cubes and BRDF table are visible to the world shaders.
+		constexpr GLint requiredTextureUnits = 15;
 		if (textureUnits < requiredTextureUnits)
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -201,10 +201,14 @@ namespace Render
 			return false;
 		}
 
-		const int swapResult = SDL_GL_SetSwapInterval(vsync_ ? 1 : 0);
+		// Adaptive synchronization tears a late frame instead of waiting a whole
+		// extra refresh; drivers without it get ordinary synchronization.
+		int swapResult = SDL_GL_SetSwapInterval(vsync_ ? -1 : 0);
+		if(vsync_ && swapResult != 0)
+			swapResult = SDL_GL_SetSwapInterval(1);
 		swapInterval_ = SDL_GL_GetSwapInterval();
 		Log::getInstance()->output(LOG_DEBUG,
-			"OpenGL presentation: requested interval=%d effective interval=%d result=%d",
+			"OpenGL presentation: synchronized=%d effective interval=%d result=%d",
 			vsync_ ? 1 : 0, swapInterval_, swapResult);
 		Resize(width_, height_);
 
@@ -215,10 +219,9 @@ namespace Render
 		glBindVertexArray(vertexArray_);
 		glEnable(GL_BLEND);
 		glClearDepth(1.0);
-		// Antialias the default framebuffer when a multisample buffer was granted
-		// (see the MSAA request in SdlHost + the fallback above). Harmless no-op if
-		// the context ended up single-sampled.
 		glEnable(GL_MULTISAMPLE);
+		nvidiaMemoryInfo_ = SDL_GL_ExtensionSupported("GL_NVX_gpu_memory_info") == SDL_TRUE;
+		atiMemoryInfo_ = SDL_GL_ExtensionSupported("GL_ATI_meminfo") == SDL_TRUE;
 		GLint sampleBuffers = 0;
 		GLint samples = 0;
 		glGetIntegerv(GL_SAMPLE_BUFFERS, &sampleBuffers);
@@ -231,6 +234,37 @@ namespace Render
 		if(glGetError() == GL_NO_ERROR) return true;
 		Shutdown();
 		return false;
+	}
+
+	VideoMemoryStatus OpenGLRenderBackend::QueryVideoMemory() const
+	{
+		VideoMemoryStatus status;
+		constexpr std::int64_t kKilobyte = 1024;
+		if(nvidiaMemoryInfo_)
+		{
+			constexpr GLenum kTotal = 0x9048, kAvailable = 0x9049, kEvictions = 0x904A;
+			GLint total = 0, available = 0, evictions = 0;
+			glGetIntegerv(kTotal, &total);
+			glGetIntegerv(kAvailable, &available);
+			glGetIntegerv(kEvictions, &evictions);
+			if(total <= 0) return status;
+			status.valid = true;
+			status.budget = static_cast<std::uint64_t>(total) * kKilobyte;
+			status.usage = static_cast<std::uint64_t>(std::max(total - available, 0)) * kKilobyte;
+			status.headroom = static_cast<std::int64_t>(available) * kKilobyte;
+			status.evictions = static_cast<std::uint64_t>(std::max(evictions, 0));
+		}
+		else if(atiMemoryInfo_)
+		{
+			// Free texture memory, largest free block, auxiliary free, largest auxiliary block.
+			constexpr GLenum kTextureFree = 0x87FC;
+			GLint free[4] = {};
+			glGetIntegerv(kTextureFree, free);
+			if(free[0] <= 0) return status;
+			status.valid = true;
+			status.headroom = static_cast<std::int64_t>(free[0]) * kKilobyte;
+		}
+		return status;
 	}
 
 	void OpenGLRenderBackend::Shutdown()

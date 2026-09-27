@@ -1,0 +1,372 @@
+# GLB Authoring Guide
+
+This is the contract for glTF 2.0 binary (`.glb`) content made for the game:
+field stages, stage objects (animated props) and models. It is written for the
+people and tools that produce the files, including automated Blender export
+pipelines. Every rule here is enforced or consumed by the current importer
+(`src/smLib3d/src/ImportGlb.cpp`), cache (`src/smLib3d/src/Library.cpp`),
+collision (`src/game/world/Stage.cpp`) and renderer; a file that breaks a
+"must" rule is rejected with an error naming the offending element.
+
+Related references: [SMD / SMB Version 2](smd-smb-v2-format.md) for the
+converted cache, [materials](materials-and-blend-modes.md#native-metallicroughness-and-unlit-materials)
+for shading, [lighting](lighting-and-shadows.md) for time of day and lamps, and
+[textures](textures-and-image-loading.md#block-compressed-physically-based-textures)
+for GPU formats.
+
+## 1. Files, names and placement
+
+| Content | Name | Folder |
+|---|---|---|
+| Field stage | Same stem as the stage in the field table, e.g. `ricarten\village-2.ase` -> `village-2.glb` | `bin/Client/Field/<dir>/` **and** `bin/Server/Field/<dir>/` |
+| Stage object (animated prop) | Same stem as its `AddStageObject` entry, e.g. `v-ani01.glb` | Same field folder, client and server |
+| Model (NPC, monster, item) | Same stem as the model named by its `.ini` | Model folder, client and server |
+
+- Game tables keep naming ASE files. A same-stem `.glb` replaces the missing
+  `.ase`. The game loads an installed `<stem>.smd` first; it checks that SMD
+  against a same-stem GLB only when the SMD is a GLB conversion and no
+  same-stem `.ase` exists. Do not leave an `.ase` of the same stem.
+- Keep the Client and Server copies byte-identical. The server converts the
+  same GLB for collision and stores geometry and materials only; the client
+  also publishes the textures.
+- File names are matched case-insensitively. Two names that differ only in
+  case are rejected as ambiguous.
+- Delete a legacy `.smd` of the same stem before adding the GLB. The game keeps
+  using a legacy SMD and silently ignores the GLB; an explicit authoring load
+  refuses to overwrite it ("Refusing to replace a version-2 asset...").
+
+## 2. Conversion and re-export
+
+The first load converts the GLB into `<stem>.smd`; a self-contained GLB model
+publishes no `.smb`. The client writes every embedded image once into
+`smTextures/<hash>.png`, byte for byte when it is already a PNG. Large stages
+take a while on this first load only.
+
+The conversion carries the GLB's file write time. Replacing the GLB with any
+other export is detected on the next load, even when the copied file is older
+than the conversion, and the SMD is rebuilt. A GLB whose content did not change
+is only revalidated. An importer revision change also rebuilds conversions.
+Deleting `<stem>.smd` and `smTextures/` forces a full rebuild; it is never
+required. Replace files while the game is closed, or before the field loads.
+
+## 3. Container rules (must)
+
+- Binary glTF 2.0 with exactly one embedded buffer. No `.gltf` + `.bin`, no
+  external URIs.
+- Images embedded in the buffer, 8-bit PNG (preferred) or JPEG. No WebP, KTX2
+  or Basis. A 16-bit PNG makes the client conversion fail. At most 64 Mpixel
+  per image (8192 x 8192). Height maps have no glTF slot and no consumer; do
+  not ship them.
+- Triangle primitives only (mode 4). No morph targets, no sparse indices, no
+  Draco or meshopt compression.
+- No cameras and no `EXT_mesh_gpu_instancing`; realize instances as meshes.
+- Animated nodes use translation/rotation/scale, never `matrix`.
+- Allowed extensions: `KHR_materials_unlit`, `KHR_texture_transform`,
+  `KHR_materials_emissive_strength`, `KHR_mesh_quantization` and
+  `KHR_lights_punctual` (stages only). Any other entry in `extensionsUsed`
+  rejects the file; export without it.
+- Every node is imported and its extras validated; only meshes and lamps of
+  nodes reachable from the default scene are drawn.
+- Vertex attributes other than those in section 5 (for example `COLOR_1`)
+  reject the file.
+
+## 4. Units, axes and winding
+
+**Units.** One glTF unit is one game world unit, the same unit as the ASE
+files. Do not rescale on export. Positions must stay within ±8,388,607 units
+(the fixed-point range); game maps use a few tens of thousands.
+
+**Stage and stage-object axes.** After all node transforms, glTF `(x, y, z)`
+is the game position `(x, height, z)`. The game world is the mirror image of
+glTF's right-handed space, exactly as the original ASE import mirrors 3ds Max
+by exchanging Y and Z. To keep the map layout of the original content, author
+in Blender with the 3ds Max/ASE layout (Blender X = game X, Blender Y = game Z,
+Blender Z = height) and parent everything to one root object with scale
+`(1, -1, 1)`. With the exporter's **+Y Up** conversion that root becomes a
+glTF Z mirror, so the glTF world position is (Blender X, Blender Z, Blender Y),
+which is the game `(x, height, z)` and the original ASE coordinates.
+The current Ricarten export does this; its root reads rotation 180° about Z
+with scale `(-1, -1, -1)`, which is the same transform.
+
+**Winding.** Culling follows the glTF rule: under a positive determinant of
+the transform that places the vertices, front faces are counter-clockwise;
+under a mirrored (negative) one they are clockwise. For a skinned mesh that
+transform is its first joint's bind (joint world × inverse bind), not the mesh
+node. The importer converts either case to the game's winding, so export
+normally and never flip faces by hand.
+
+**Models (NPCs, monsters, characters).**
+- +Y up, no stage root mirror, identity placement into game space.
+- The model faces **glTF −Z** (movement heading 0 is game +Z and the body is
+  drawn rotated 180°); this is the opposite of glTF's usual +Z front.
+- Rest pose centred on x = z = 0 with the feet at y = 0. Collision radius and
+  height come from the rest-pose bounds, not from an animation frame.
+- Classic sizes: a player about 50 units tall, NPCs 45–50, large monsters 80+.
+  The model `.ini` has no scale key; `*모델크기` in `.npc`/`.inf` scales only
+  the drawing, not collision or attachments.
+- The game view is mirrored relative to Blender, so an unmirrored model shows
+  its left and right swapped. For content that must keep the original
+  handedness, author over the original model converted to GLB.
+- Weapons attach to the classic joints (`Bip weapon01`, `Bip01 L Hand`,
+  `Bip01 L Forearm`, `Bip-shield`, `Bip in01`, `Bip in-bow`, `Bip in-cro`,
+  `Bip01 L/R Foot`, `Bip01 Head`), along the joint's local +Y.
+
+## 5. Vertex data
+
+| Attribute | Rule |
+|---|---|
+| `POSITION` | Required. |
+| `NORMAL` | Export smooth or custom split normals. Missing normals are replaced by flat per-face normals (faceted look). Normals drive PBR light, sun incidence on unlit world surfaces and pixel lamps. |
+| `TANGENT` | Export (MikkTSpace, W = handedness) whenever a normal map is used. When missing, tangents are generated for every mesh with UVs, on the normal map's UV set, with glTF orientation (green toward decreasing V). |
+| `TEXCOORD_n` | Any number of sets; each texture selects its set with `texCoord`. The exporter handles glTF's top-left UV origin; do not flip V manually. UVs outside [0,1] repeat unless the sampler clamps. |
+| `COLOR_0` | Optional, `VEC3` or `VEC4`, float or normalized integer. **Linear** values in [0,1]; the shader clamps higher values. RGB multiplies base color in every material; on unlit world surfaces it is the baked light (section 7). **Alpha multiplies surface alpha, in the color and shadow passes: keep it 1.0** unless fading is intended, or `MASK` cutouts and `BLEND` surfaces vanish. |
+| `JOINTS_n` / `WEIGHTS_n` | Skinned models. Weights are renormalized; a vertex with zero total weight is rejected. |
+
+**Batches and LOD.** The renderer groups a stage by material and 512-unit XZ
+cell; a material with fewer than 256 triangles in a cell is merged into a
+2048-unit cell. Opaque batches that are not `late` get automatic levels of
+detail when their 512-unit cell holds at least 256 such triangles across all
+materials; levels are kept only while they remove 15% of the triangles within
+16 units of error, with batch and cell borders locked. Opaque batches are drawn
+nearest first; lamps are evaluated per pixel from a clustered list (no
+eight-lamp limit per batch). The engine never welds vertices: keep smooth surfaces welded. Hard
+edges and UV seams duplicate vertices and reduce, but do not disable, the
+simplification. Many small materials mean many small batches (more draw calls,
+no LOD): prefer fewer, shared materials and atlases. Nothing is streamed; the
+whole stage and its textures stay resident.
+
+## 6. Materials and textures
+
+Two shading models are available per material:
+
+- **Metallic/roughness (default):** lit by the time-of-day ambient (or the
+  captured sky probe), the sun/moon with shadows and nearby lamps with shadows.
+  Use it for surfaces with normal, roughness and metallic detail.
+- **Unlit (`KHR_materials_unlit`):** authored light only, the classic look.
+  Section 7 describes how time of day, night and lamps still affect it in the
+  world.
+
+| glTF input | Use | Color space / channels |
+|---|---|---|
+| `baseColorFactor`, `baseColorTexture` | Albedo and alpha | sRGB texture; alpha in A |
+| `metallicRoughnessTexture` | Roughness and metallic | Linear; G = roughness, B = metallic (R may hold occlusion) |
+| `normalTexture` (+`scale`) | Tangent-space normal map | Linear, glTF/OpenGL convention (+Y = green up). Only X/Y are read; Z is reconstructed |
+| `occlusionTexture` (+`strength`) | Ambient occlusion | Linear; R |
+| `emissiveFactor`, `emissiveTexture`, `KHR_materials_emissive_strength` | Glow that ignores light and night | sRGB texture |
+| `KHR_texture_transform` | Per-texture offset/scale/rotation/`texCoord` | Baked into the vertex UVs |
+| `priston_lightmap` (material extras, texture index) + `priston_lightmap_texcoord` (default 1) | Baked light (unlit) or baked sky visibility (lit) | sRGB; usually its own UV set |
+
+- At most eight textures per material, each semantic once. Samplers (wrap
+  repeat/clamp/mirror, all glTF filters) are honored; mipmaps are generated;
+  trilinear textures get 16x anisotropic filtering.
+- Textures are block-compressed on the GPU (BC7 color, BC5 normal, BC4 single
+  channel). Use dimensions that are multiples of 4 (powers of two preferred);
+  others stay uncompressed. Plan video memory: 2048² is about 5.3 MiB with
+  mips in BC7; use 4096² only where it is seen up close.
+- Do not bake lighting into metallic/roughness base color textures; use unlit
+  plus `COLOR_0` for baked light.
+
+**Reflections and roughness.** Only metallic/roughness materials show them.
+An unlit material uses its base color, opacity, emission and **normal map**
+(for sun incidence and pixel lamps, section 7); it ignores the
+metallic/roughness and occlusion maps. For a
+surface with relief and sheen (stone, wood, metal, wet ground, glass):
+
+- Do not add `KHR_materials_unlit` to it.
+- Export a normal map and `TANGENT`s, and an ORM image bound as
+  `metallicRoughnessTexture` (G roughness, B metallic) and, when it has
+  occlusion, also as `occlusionTexture` (R). Real roughness variation is what
+  makes highlights and reflections visible; a constant roughness of 0.9
+  without a map is almost fully diffuse.
+- `roughnessFactor` and `metallicFactor` multiply the maps; keep them at 1
+  when maps carry the values. Use metallic 1 only for bare metal.
+- Reflections show the captured sky (the environment probe), not nearby
+  geometry: there are no screen-space or planar reflections.
+- `COLOR_0` still multiplies albedo and still takes the night offset, so use
+  it only for ambient occlusion or tint. The engine computes sun, moon, shadows
+  and lamps itself; baking them in as well darkens the surface twice.
+- At night these surfaces darken like classic stages (the offset is applied in
+  display terms before lighting), and lamps light them per pixel with shadows.
+
+**Lightmaps.** glTF has no lightmap slot, so a material names one in its
+extras: `priston_lightmap` is the index of a texture in the glTF `textures`
+array, `priston_lightmap_texcoord` its UV set (default 1, a non-overlapping
+unwrap). The image is sRGB, 8-bit, where white is full light.
+
+- **Unlit:** the lightmap is the baked light per pixel. It multiplies
+  `COLOR_0` (keep `COLOR_0` white, or use it as tint) and then follows
+  section 7: night, time of day and lamps apply as for vertex light, without
+  the banding and blur of vertex-baked shadows.
+- **Metallic/roughness:** the lightmap is baked sky visibility and bounce,
+  normalised so that white is open sky. It scales only the ambient (diffuse)
+  light and the reflection's specular occlusion; the sun, moon, shadows and
+  lamps stay dynamic and follow the time of day. Bake it without the sun.
+- The Blender exporter does not write the extras object for a texture: add the
+  lightmap image to `images`/`textures` and the two keys to the material in a
+  post-export step.
+
+Unlit and metallic/roughness materials can be mixed freely in one stage.
+
+**Alpha modes.** `OPAQUE` ignores alpha. `MASK` cuts at `alphaCutoff` (foliage,
+fences, grilles); cutouts also shape shadows. `BLEND` is drawn late without
+depth writes and casts no shadow (glass, water, soft decals). Alpha is base
+factor × texture alpha × `COLOR_0` alpha × opacity map. Only the alpha mode
+decides blending; a base factor alpha below 1 has no other effect.
+
+**Sides.** Set `doubleSided` only for thin surfaces seen from both sides
+(foliage cards, cloth, fences). Everything else single-sided.
+
+## 7. How unlit world surfaces are lit
+
+Unlit materials on a stage, stage object or model in the world behave like a
+classic baked stage. Per pixel, in display (sRGB) terms:
+
+```text
+light   = sRGB(COLOR_0) - nightOffset                 # classic vertex light, may go negative
+light  *= ambient + sun * max(dot(N, toSun), 0) * sunShadow   # outdoor fields only
+light  += lamps
+display = sRGB(linear(sRGB(baseColor) * clamp(light)) + emission)
+```
+
+- `COLOR_0` is the baked light. Pure white is the brightest authored light.
+  To reproduce a classic display light byte `L` (0..255), store
+  `srgbToLinear(L / 255)`; a Blender *byte color* attribute holding `L`
+  exports exactly that.
+- The night offset is the sky's darkness plus its colour tint, subtracted
+  from the display light: with the standard night sky, 195/145/135 of 255 for
+  R/G/B. In village fields (Ricarten) the stage and its objects take half of
+  it (98/73/68); characters take the full offset. Dungeons and rooms keep a
+  constant darkness (usually 110) without the outdoor factor. The offset is
+  not clamped before lamps are added, so a vertex darker than the offset
+  absorbs lamp light first, as on classic stages. Do not bake night into the
+  file.
+- The ambient/sun factor follows the time of day and weather outdoors
+  (neutral indoors), using the normal-mapped normal for sun incidence.
+- Lamps (section 9) add light at night. In the default pixel-lamp mode their
+  incidence uses the normal-mapped normal; the `PRISTON_POINT_LIGHTING=vertex`
+  mode lights by distance only.
+- Emission adds linear light on top of the lit colour and may exceed white
+  (bloom): lamp cores and windows stay bright at night.
+
+Consequently a stage should carry its daytime baked light (shadows, occlusion,
+bounce) in `COLOR_0`; if it has none, omit `COLOR_0` and the surface is lit
+only by the environment factors.
+
+## 8. Surface semantics (collision, water, ice, draw order)
+
+Material custom properties exported as glTF `extras` select game semantics.
+In Blender: Material Properties > Custom Properties, then export with
+**Include > Custom Properties** enabled. Values are strings.
+
+| Property | Values (default first) | Effect |
+|---|---|---|
+| `priston_collision` | `"solid"`, `"none"` | `none`: characters walk through it and cannot stand on it. |
+| `priston_surface` | `"ground"`, `"ice"`, `"water"` | `ice`: slippery solid floor. `water`: passable surface whose height movement reports as the water level, as classic water; implies no collision. |
+| `priston_render` | `"normal"`, `"late"`, `"hidden"` | `late`: drawn after the other stage geometry (water planes, overlapping decals). `hidden`: invisible collision (walls, proxies); shown only by the collision debug view. |
+
+Without properties a material is solid ground, drawn normally. Collision uses
+the render triangles of solid materials (stage objects never collide): a
+character stands on the highest solid face less than one step above its feet
+(10 units on the client, 20 on the server) and is blocked by solid faces
+crossing its path between 12 units and three quarters of its height. Floors
+and walls may use triangles of any size. Therefore:
+
+- Mark grass, flowers, foliage cards, canopies, hanging cloth, small debris,
+  ground decals and light shafts `priston_collision = "none"`.
+- Model simplified invisible walls or ramps with a `hidden` material where the
+  visible mesh is too detailed or leaves gaps.
+- Mark water planes `priston_surface = "water"` (usually with `late` and
+  `BLEND`). Translucency alone does not make a GLB surface water.
+
+Rejected combinations: `water` with `solid`, `ice` with `none`, `hidden` on a
+non-solid surface. Any other `priston_*` name, a value outside the table, or a
+`priston_*` property placed on an object or mesh instead of the material is an
+error. Other custom properties are ignored.
+
+| Classic ASE material tag | GLB equivalent |
+|---|---|
+| `pass:` | `priston_collision = "none"` |
+| `notpass:` | default (solid) |
+| `orgwater:` | `priston_surface = "water"` |
+| `water:` | Passable; it was water for movement only through material transparency, so use `priston_surface = "water"` when the surface must report water (wave animation is not rendered for native stages) |
+| `ice:` | `priston_surface = "ice"` |
+| `render_latter:` | `priston_render = "late"` |
+| `wall:` | `priston_render = "hidden"` |
+| `wind*:` | No sway for native stages; these materials were passable, use `priston_collision = "none"` |
+| `blend_*:`, `bs_*:`, `fs_*:` | Use glTF alpha modes, emission and `KHR_texture_transform` |
+
+## 9. Lamps (stages only)
+
+Point lights of `KHR_lights_punctual` become the stage's dynamic lamps, like the
+classic `dynamic:` light objects. Export with **Include > Punctual Lights**.
+
+- Type `point` only. The light's node must be in the scene and must not be
+  animated (nor any ancestor).
+- Position: the light node's world position (same axes as the stage).
+- Color: `color × intensity`, where 1.0 per channel is the classic full lamp
+  byte 255. Values above 1 are stronger lamps. Check the exported JSON: the
+  engine reads `intensity` as a plain multiplier, so choose the exporter's
+  lighting mode (or post-process) so that it is not converted to physical units.
+- `range` is required: the lamp's reach in world units, per
+  `KHR_lights_punctual`. A classic stage light whose stored range is `r`
+  (`Light::range`, where 1.0 is 256 units) has `range = r × 256`. If the
+  exporter omits it, add it in a post-export step.
+- Custom properties on the light object (booleans):
+
+| Property | Effect |
+|---|---|
+| `priston_lamp_night` | Follows the night lamp curve: off by day, fading in at dusk. Without it the lamp scales with darkness. |
+| `priston_lamp_flare` | Draws the lens flare sprite. |
+| `priston_lamp_baked` | Its light is already in the stage's `COLOR_0`; it lights only props and characters. |
+
+Models and stage objects must not contain lights.
+
+## 10. Stage objects and model animation
+
+Only TRS node animation and skins are supported (no morph targets, no
+`weights` channels). Clip times are seconds of a 4800-tick clock, the ASE
+clock.
+
+**Stage objects** use the stage's world axes and loop their **first** clip.
+Like classic props they advance 2000 ticks per real second, so a clip plays
+2.4 times slower than its seconds: scale key times by 2000/4800 to get real
+time. The loop restarts at tick 160.
+
+**Models** use only their **first** clip. The `.ini` motion table cuts it into
+motions: INI frame N is clip time N/30 s, so bake every motion (stand, walk,
+attack, die, skills) into clip 0 on one timeline, with `EndFrame` below
+`duration × 30`. Other clips are ignored; `*동작파일` motion files are not
+accepted for GLB models. LOD groups (`*정밀모양`, `*보통모양`, `*저질모양`)
+name meshes as `<node name>/<primitive index>`; omit them to draw every mesh.
+See [character model files](../data/character-model-files.md).
+
+## 11. Export checklist
+
+1. `.glb`, one buffer, 8-bit PNG/JPEG images, no compression extensions, no cameras.
+2. Stage: root scale `(1, -1, 1)` in Blender, +Y Up on export, no unit scaling.
+3. Normals exported; tangents exported where normal maps are used.
+4. Base color and emission sRGB, other maps linear; normal maps +Y.
+5. `COLOR_0` linear with **alpha 1**: daytime baked light for unlit world
+   materials, only occlusion/tint for metallic/roughness ones.
+6. Surfaces meant to shine: no unlit extension, normal map + tangents, ORM.
+7. Alpha mode per material; `doubleSided` only on thin surfaces.
+8. `priston_*` material properties for everything passable, water, ice,
+   hidden walls and late surfaces; custom properties included in the export.
+9. Lamps: point lights with `range`, intended `intensity`, lamp flags.
+10. Same file in `bin/Client/...` and `bin/Server/...`, no same-stem `.ase`.
+
+## 12. Import errors
+
+| Message (prefix) | Cause |
+|---|---|
+| `Unsupported GLB extension (export without it)` | An extension outside section 3. |
+| `GLB must contain a single embedded binary buffer` | `.gltf`/external buffers or several buffers. |
+| `GLB texture must be embedded as PNG or JPEG`, `Unsupported GLB image encoding` | External or WebP/KTX2 images. |
+| `GLB requires triangle primitives without morph targets or Draco compression` | Lines/points, shape keys or Draco. |
+| `GLB importer accepts model nodes and stage lamps` | Cameras or GPU instancing. |
+| `GLB lamp '...' belongs in a stage file` / `must be a point light` / `needs a finite range` / `is animated` | Section 9. |
+| `GLB material '...': ... is not a material property`, `must be one of` | Misspelled property or value (section 8). |
+| `GLB node '...'` / `GLB mesh '...': ... is not a node/mesh property` | A `priston_*` property on the object or mesh data instead of the material. |
+| `Refusing to replace a version-2 asset...` | An authoring load met a legacy SMD of the same stem (the game itself silently keeps the SMD). |
+| `RGBA8 migration refuses to truncate a 16-bit texture` | A 16-bit PNG (client conversion). |
+| `Ambiguous asset filename` | Two files differing only in case. |

@@ -215,7 +215,9 @@ int CheeseTestEffectImage(); //치즈의 테스트 이미지
 /*----------------------------------------------------------------------------*
 *								Extern 
 *-----------------------------------------------------------------------------*/	
-extern cSINEFFECT2 cSinEffect2[SIN_MAX_EFFECT2];					//이펙트 클래스 1000개 
+// The final slot receives effects spawned while the pool is full; no pass
+// visits it, as no pass visited the memory before the pool.
+extern cSINEFFECT2 cSinEffect2[SIN_MAX_EFFECT2 + 1];					//이펙트 클래스 1000개 
 extern sinEFFECT_ZDEPTH sinEffect_Zdepth2[SIN_MAX_EFFECT2];		    //소팅을 위한 인덱스 구조체 
 
 

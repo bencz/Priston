@@ -85,8 +85,8 @@ Asset kind comes from the signature; the metadata chunk does not duplicate it.
 ## Directory: nine 32-byte entries
 
 Each entry stores `id:u32`, `version:u32`, `offset:u64`, `length:u64`, `crc:u32`, `reserved:u32`.
-Metadata (ID 1) is version `6`; meshes (ID 3) are version `3`; textures (ID 5) are version `4`; materials (ID 4) and animation (ID 6) are version `2`; other chunks are version `1`.
-Metadata versions `1` through `5`, mesh versions `1` and `2`, texture versions `1` through `3`, and version `1` of the other chunks, remain readable with defaults for added fields. Reserved is zero. IDs must occur in increasing order from 1 through 9.
+Metadata (ID 1) is version `6`; meshes (ID 3) are version `4`; textures (ID 5) are version `4`; materials (ID 4) and animation (ID 6) are version `2`; other chunks are version `1`.
+Metadata versions `1` through `5`, mesh versions `1` through `3`, texture versions `1` through `3`, and version `1` of the other chunks, remain readable with defaults for added fields. Reserved is zero. IDs must occur in increasing order from 1 through 9.
 Each chunk begins at a 16-byte aligned offset and must not overlap earlier data. Padding written between chunks is zero.
 CRC-32 uses reflected polynomial `0xedb88320`, initial state `0xffffffff` and final complement. It detects corruption; it is not authentication.
 The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered entries, invalid ranges, checksum failures and trailing chunk/file bytes.
@@ -293,6 +293,19 @@ Mesh versions 1/2 default to an empty collision stream. Such files cannot recove
 discarded authored coefficients from rendering normals; consumers can derive a
 geometric plane only as a fallback, without claiming authored collision parity.
 
+Mesh chunk version 4 keeps the version-3 field order and changes only the
+encoding of the vertex streams: positions, normals, tangents, colors, each UV
+set, indices, lightingVectors and collisionNormals are written as
+`count:u64`, `width:u8`, then the elements. For vector streams a width of 4
+stores every component as a binary32 float and is written only when every
+component of the stream converts to binary32 and back exactly; otherwise the
+width is 8 and components are binary64 as before. Values derived from the
+classic fixed-point formats (Q8 positions, Q15 normals, byte colors, UVs) are
+exact, so they take half the space. For indices a width of 4 stores u32 values
+when all fit, otherwise 8. `uvSets` is `count:u64` followed by one such stream
+per set. Decoding rejects other widths and non-finite floats, and the in-memory
+asset is identical either way, so re-encoding a decoded asset is stable.
+
 Material chunk version 2 appends sampler wrap/filter fields to each texture binding, and `alphaMode`, `normalScale`, `occlusionStrength` to each material.
 Texture chunk version 2 appends encoded image bytes to each texture. GLB ReadOnly/import-without-migration retains embedded PNG/JPEG here; PNG publication clears those bytes.
 Texture chunk version 3 appends `alphaCoverage:bool` after each texture's encoded
@@ -337,6 +350,11 @@ variant; a missing match leaves the loaded model unchanged.
 Animation chunk version 2 appends incoming/outgoing tangents to vector/quaternion keys, and per-channel interpolation modes to node tracks.
 Old keys default to zero tangents and linear interpolation. Cubic quaternion tangents are four-component derivatives, not unit quaternions.
 GLB importer revision occupies `dependencyDigest` for self-contained GLB caches.
+Revision 3 adds typed material/lamp extras and glTF winding conversion;
+revision 4 converts lamp range from world units; revision 5 orients generated
+tangents for glTF UVs, generates flat normals before the winding conversion and
+takes a skinned mesh's winding from its first joint's bind. See the
+[GLB authoring guide](glb-authoring.md).
 ASE Model/Skeleton/Talk caches hash a nine-byte recipe with FNV-1a-64: revision
 byte `4` followed by the external skeleton digest as U64 little-endian, or zero
 when self-contained. Compiled-first runtime imports use zero in that dependency
@@ -369,7 +387,10 @@ load; the file is closed by RAII on both success and failure.
 ASE or supported self-contained GLB in the calling process. `ImportRole` selects
 Model, Skeleton, Talk or Stage; stage intent must be supplied by its caller.
 Missing SMD/SMB input discovers same-stem ASE, then GLB. A missing ASE request
-can resolve to its binary. Model and texture lookup resolve directory and filename
+resolves to its binary, then to a same-stem GLB: game tables name every stage,
+stage prop and skeleton as ASE, so content re-authored as GLB replaces the ASE
+under the same name. An ASE or binary present in the directory takes precedence
+over the GLB. Model and texture lookup resolve directory and filename
 casing on case-sensitive filesystems, reject ambiguous non-exact matches, and do
 not change the process working directory. Texture paths can be rebased from an
 unavailable authoring drive using suffixes under `contentRoot`.
@@ -408,9 +429,11 @@ the caller retains the source directory for texture resolution. Embedded GLB
 image bytes remain in the asset. A directly decoded binary returns its path.
 
 In `Upgrade` mode old binaries are replaced at the same path. ASE/GLB produce a
-sibling SMD, or SMB for Skeleton/Talk, preserving the authoring source. Images
-are decoded and converted to content-addressed PNGs; output texture paths are
-relative to the published model. Encoded bytes are decoded and validated before
+sibling SMD, or SMB for Skeleton/Talk, preserving the authoring source. Every
+image is decoded, which validates it. A PNG without a separate opacity image is
+then published byte for byte; other formats, and PNGs merged with an opacity
+image, are encoded as PNG. Files are named by the FNV-1a-64 of the published
+bytes; output texture paths are relative to the published model. Encoded bytes are decoded and validated before
 atomic publication. Before this verification decode, the loader releases the
 unpublished imported/texture-updated asset's geometry and channels, retaining
 only the shared SMB owner and its expected path. The decoded asset becomes the
@@ -421,9 +444,8 @@ check failure throws without publishing the replacement; no partially reset
 asset is returned. Ordinary version-2 loads without texture migration decode
 once and do not run the publication verification path.
 
-`keepSourceBackup` controls `.v1.bak` creation; the optional
-PristonAssetConvert tool explicitly disables backups. The library default remains
-true, so runtime callers must explicitly choose their policy.
+`keepSourceBackup` controls `.v1.bak` creation. The library default is true,
+so runtime callers must explicitly choose their policy.
 
 Atomic replacement covers an individual file, not an entire dependency graph.
 Failure may leave successfully published dependency files or unused PNGs. Locks
@@ -449,17 +471,37 @@ invalidate a matching ASE/GLB generated cache merely because that cache already
 contains migrated texture paths. Geometry-only consumers can therefore reuse
 the same validated native asset without requiring its images.
 
+`keepEmbeddedImages=false` removes the PNG/JPEG bytes a GLB embeds before
+publication; texture entries, their paths and all bindings remain. Under
+`Upgrade`, a directly loaded V2 file or a matching generated cache that still
+embeds images is rewritten without them once, with the same atomic
+verification as texture migration. The game server loads with this option and
+`migrateTextures=false`: it needs geometry and materials for collision, not
+images. A server SMD therefore cannot be copied to a client, which converts the
+GLB itself.
+
 `LoadOptions::preferCompiled` selects the installed same-stem SMD/SMB before
 an ASE/GLB source, including recursive skeleton requests. It defaults to false
 for authoring callers. The game model cache and INI motion-list loader enable
-it so runtime loading preserves compiled-asset priority regardless of source
-timestamps or contents. An absent compiled file still imports the source;
-`forceReimport` takes precedence and requires authoring input. Direct V2 loads
-retain their ordinary validation and optional texture-migration policy.
+it so runtime loading preserves compiled-asset priority over ASE sources. An
+absent compiled file still imports the source; `forceReimport` takes precedence
+and requires authoring input. Direct V2 loads retain their ordinary validation
+and optional texture-migration policy.
+
+A published GLB conversion carries the GLB's last write time, captured before
+the source bytes are read. A compiled V2 file with a nonzero `sourceDigest`
+whose same-stem GLB exists (and no same-stem ASE, unless the request names the
+GLB) is used only while both write times are equal and its importer revision
+and role match. Otherwise the load revalidates through the GLB as an explicit
+load of the same role: unchanged bytes reuse the cache and restamp its time,
+anything else rebuilds it. Authors re-export while the game runs from the
+conversion, and a copied export may be dated before it, so time order is not
+used. Rewrites that slim images or migrate textures restamp the time. Compiled
+files from legacy or ASE sources are not probed for a GLB.
 
 Explicit ASE/GLB loads may reuse generated V2 data when source and dependency
-digests and import role match. Direct binary loads do not search for newer
-authoring sources. Texture-only edits are not a complete cache-invalidation
+digests and import role match. Direct binary loads search only for the
+authoring GLB of a GLB conversion, as above. Texture-only edits are not a complete cache-invalidation
 signal; reimport must be requested outside the frame loop.
 
 The internal codec separates bounded, checksum-validated storage decoding from
@@ -645,6 +687,19 @@ fallback; collision flags and baked alpha use that same selected material.
 Additional mapping channels do not override this base-channel condition.
 An asset with no material table uses `NoIndex`. Model and GLB imports retain
 their own material selection rules.
+
+GLB materials start solid (`SurfaceSolid`). Material `extras` members
+`priston_collision`, `priston_surface` and `priston_render` set the same
+`surfaceFlags`/`renderFlags` bits that ASE `pass:`, `orgwater:`, `ice:`,
+`render_latter:` and `wall:` scripts set; misspelled or misplaced `priston_*`
+members are rejected. Stage GLBs import `KHR_lights_punctual` point lights as
+`LightDynamic` lamps at their node's world position, with `color * intensity`,
+the light's world-unit `range` divided by 256 (the classic Q16 range unit of
+`Light::range`), and `LightNight`/`LightLens`/`LightObject` from node extras. A primitive whose placement determinant is positive (the node's world matrix, or for a skinned
+mesh its first joint's world times inverse bind) has each
+triangle's last two indices exchanged: glTF winds front faces
+counter-clockwise there, while the game world, like ASE imports, is mirrored.
+The authoring contract is the [GLB authoring guide](glb-authoring.md).
 
 ASE quoted strings terminate at a closing quote or at CR/LF, matching the
 original line-based `GetString`. A missing closing quote at the end of a physique

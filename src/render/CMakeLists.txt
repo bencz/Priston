@@ -9,18 +9,25 @@ add_library(PristonEngine STATIC
     scene/SceneCommands.cpp
     scene/ClipVolume.cpp
     scene/SkinnedBounds.cpp
+    scene/MeshLod.cpp
     passes/WorldPass.cpp
     passes/SceneReplayPass.cpp
     passes/DirectionalShadowPass.cpp
     passes/PointShadowPass.cpp
     passes/PresentationPass.cpp
+    passes/EnvironmentProbePass.cpp
     ${PRISTON_SMLIB_SOURCES}
     profiling/FrameMetrics.cpp
     resources/CaptureImage.cpp
     shared/TexturePixels.cpp
+    shared/AssetTexturePreparation.cpp
+    shared/EnvironmentProbe.cpp
+    shared/LightClusters.cpp
     ../compat/render/GameFilterEffect.cpp
     bridge/GameRenderDevice.cpp
     ../assets/textures/ImageDecode.cpp
+    ../assets/textures/BlockCompression.cpp
+    ../assets/textures/CompressedTextureFile.cpp
     materials/EffectMaterials.cpp
     scene/ProjectedGeometry.cpp
     scene/RenderMath.cpp
@@ -48,10 +55,13 @@ set_source_files_properties(
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/ImageCodecBackend.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/GltfBackend.cpp"
     PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/W0>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-w>")
+find_package(meshoptimizer CONFIG REQUIRED)
+find_package(basisu CONFIG REQUIRED)
 target_link_libraries(PristonEngine PUBLIC
     PristonBuildOptions
     PristonPlatform
     PristonEngineCore)
+target_link_libraries(PristonEngine PRIVATE meshoptimizer::meshoptimizer basisu::basisu_encoder)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     find_package(OpenGL REQUIRED)
@@ -67,6 +77,8 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
         backends/opengl/OpenGLMesh.cpp
         backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp
         backends/opengl/OpenGLRenderBackend.cpp
+        backends/opengl/OpenGLPointShadowAtlas.cpp
+        backends/opengl/OpenGLEnvironmentProbe.cpp
         backends/opengl/OpenGLShadowMap.cpp
         backends/opengl/OpenGLStageRenderer.cpp
         backends/opengl/OpenGLTextureCache.cpp
@@ -86,6 +98,8 @@ elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
         backends/d3d11/D3D11Mesh.cpp
         backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp
         backends/d3d11/D3D11RenderBackend.cpp
+        backends/d3d11/D3D11PointShadowAtlas.cpp
+        backends/d3d11/D3D11EnvironmentProbe.cpp
         backends/d3d11/D3D11ShadowMap.cpp
         backends/d3d11/D3D11StageRenderer.cpp
         backends/d3d11/D3D11TextureCache.cpp

@@ -1998,6 +1998,7 @@ int QuitGame()
 smTRNAS_PLAYERINFO	CharInfo_Cache[CHARINFO_CACHE_MAX];
 DWORD	dwCharInfo_CacheCode[CHARINFO_CACHE_MAX];
 int	CharInfoCacheCnt = 0;
+static int CharInfoCacheOldest = 0;
 
 //캐릭터 정보를 캐시데이타로 부터 얻는다
 smTRNAS_PLAYERINFO	*GetCharInfoCache( char *lpData )
@@ -2086,9 +2087,15 @@ int SaveCharInfoCache( smTRNAS_PLAYERINFO *lpTransPlayInfo )
 	}
 
 	//새로 저장
-	dwCharInfo_CacheCode[CharInfoCacheCnt] = dwCode;
-	memcpy( &CharInfo_Cache[CharInfoCacheCnt] , lpTransPlayInfo , sizeof(smTRNAS_PLAYERINFO) );
-	CharInfoCacheCnt++;
+	int slot = CharInfoCacheCnt;
+	if ( slot<CHARINFO_CACHE_MAX )
+		CharInfoCacheCnt++;
+	else {
+		slot = CharInfoCacheOldest;
+		CharInfoCacheOldest = (CharInfoCacheOldest+1)%CHARINFO_CACHE_MAX;
+	}
+	dwCharInfo_CacheCode[slot] = dwCode;
+	memcpy( &CharInfo_Cache[slot] , lpTransPlayInfo , sizeof(smTRNAS_PLAYERINFO) );
 
 	return TRUE;
 }
@@ -3518,7 +3525,7 @@ int	SodScoreMain()
 			}
 
 			if ( sSodScore.SodNextStageNum>=0 && lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
-				if ( rsCheckHardCoreEventArea( lpCurPlayer->pX , lpCurPlayer->pY , lpCurPlayer->pZ )==TRUE && sSodScore.SodNextStageNum<100 ) {
+				if ( rsCheckHardCoreEventArea( lpCurPlayer->pX , lpCurPlayer->pY , lpCurPlayer->pZ )==TRUE && sSodScore.SodNextStageNum<(int)(sizeof(rsHardCoreEventOpenPos)/sizeof(rsHardCoreEventOpenPos[0])) ) {
 
 
 					dx = rsHardCoreEventOpenPos[sSodScore.SodNextStageNum][2].x*fONE;
@@ -3542,9 +3549,9 @@ int	SodScoreMain()
 					if ( smGameStage[0] ) {
 						cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 						lpCurPlayer->OnStageField = 0;
-					}
-					if ( cnt==CLIP_OUT && smGameStage[1] ) {
-						lpCurPlayer->OnStageField = 1;
+						if ( cnt==CLIP_OUT && smGameStage[1] ) {
+							lpCurPlayer->OnStageField = 1;
+						}
 					}
 
 					sSodScore.EffectStartCount = 70*1;
@@ -3573,9 +3580,9 @@ int	SodScoreMain()
 				if ( smGameStage[0] ) {
 					cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 					lpCurPlayer->OnStageField = 0;
-				}
-				if ( cnt==CLIP_OUT && smGameStage[1] ) {
-					lpCurPlayer->OnStageField = 1;
+					if ( cnt==CLIP_OUT && smGameStage[1] ) {
+						lpCurPlayer->OnStageField = 1;
+					}
 				}
 			}
 			else if ( sSodScore.SodNextStageNum==-2 ) {

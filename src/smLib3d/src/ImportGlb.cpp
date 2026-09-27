@@ -3,13 +3,308 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <map>
+#include <optional>
+#include <string_view>
 
 namespace smLib3d
 {
 namespace
 {
 using detail::Require;
+
+// Engine semantics are authored as glTF "extras" members named priston_*
+// (Blender exports custom properties there). Other members are ignored.
+class Extras
+{
+public:
+	Extras(const cgltf_data &data, const cgltf_extras &extras, std::string owner) : owner_(std::move(owner))
+	{
+		if (extras.end_offset <= extras.start_offset)
+		{
+			return;
+		}
+		Require(data.json && extras.end_offset <= data.json_size, owner_ + ": extras lie outside the glTF JSON");
+		text_ = std::string_view(data.json + extras.start_offset, extras.end_offset - extras.start_offset);
+		if (!Take('{'))
+		{
+			Skip(0);
+			End();
+			return;
+		}
+		if (Take('}'))
+		{
+			End();
+			return;
+		}
+		do
+		{
+			const auto key = String();
+			Require(Take(':'), owner_ + ": malformed extras");
+			if (key.rfind("priston_", 0) != 0)
+			{
+				Skip(0);
+				continue;
+			}
+			Require(members_.find(key) == members_.end(), owner_ + ": duplicate extras member " + key);
+			Space();
+			Member member;
+			if (Peek() == '"')
+			{
+				member.text = String();
+				member.type = Type::Text;
+			}
+			else if (Literal("true"))
+			{
+				member.flag = true;
+				member.type = Type::Flag;
+			}
+			else if (Literal("false"))
+			{
+				member.type = Type::Flag;
+			}
+			else
+			{
+				const auto start = position_;
+				Skip(0);
+				const std::string number(text_.substr(start, position_ - start));
+				char *end = nullptr;
+				member.number = std::strtod(number.c_str(), &end);
+				if (end && *end == '\0' && std::isfinite(member.number))
+				{
+					member.type = Type::Number;
+				}
+			}
+			members_.emplace(key, std::move(member));
+		} while (Take(','));
+		Require(Take('}'), owner_ + ": malformed extras");
+		End();
+	}
+
+	std::optional<std::size_t> Choice(const std::string &key, std::initializer_list<const char *> values)
+	{
+		const auto found = members_.find(key);
+		if (found == members_.end())
+		{
+			return std::nullopt;
+		}
+		found->second.used = true;
+		std::string allowed;
+		std::size_t index = 0;
+		for (const auto *value : values)
+		{
+			if (found->second.type == Type::Text && found->second.text == value)
+			{
+				return index;
+			}
+			allowed += (index++ ? ", \"" : "\"") + std::string(value) + '"';
+		}
+		throw Error(owner_ + ": " + key + " must be one of " + allowed);
+	}
+
+	bool Flag(const std::string &key)
+	{
+		const auto found = members_.find(key);
+		if (found == members_.end())
+		{
+			return false;
+		}
+		found->second.used = true;
+		Require(found->second.type == Type::Flag, owner_ + ": " + key + " must be true or false");
+		return found->second.flag;
+	}
+
+	std::optional<std::uint64_t> Integer(const std::string &key)
+	{
+		const auto found = members_.find(key);
+		if (found == members_.end())
+		{
+			return std::nullopt;
+		}
+		found->second.used = true;
+		const auto value = found->second.number;
+		Require(found->second.type == Type::Number && value >= 0 && value <= 4294967295.0 && std::floor(value) == value,
+			owner_ + ": " + key + " must be a non-negative integer");
+		return static_cast<std::uint64_t>(value);
+	}
+
+	// Misspelled or misplaced engine properties must not be silently ignored.
+	void Finish(const std::string &context) const
+	{
+		for (const auto &member : members_)
+		{
+			Require(member.second.used, owner_ + ": " + member.first + " is not a " + context);
+		}
+	}
+
+private:
+	enum class Type { Other, Text, Flag, Number };
+	struct Member
+	{
+		Type type = Type::Other;
+		std::string text;
+		double number = 0;
+		bool flag = false;
+		bool used = false;
+	};
+
+	void Space()
+	{
+		while (position_ < text_.size() && std::strchr(" \t\r\n", text_[position_]))
+		{
+			++position_;
+		}
+	}
+	char Peek() const
+	{
+		return position_ < text_.size() ? text_[position_] : '\0';
+	}
+	bool Take(char expected)
+	{
+		Space();
+		if (Peek() != expected)
+		{
+			return false;
+		}
+		++position_;
+		return true;
+	}
+	bool Literal(std::string_view literal)
+	{
+		if (text_.substr(position_, literal.size()) != literal)
+		{
+			return false;
+		}
+		position_ += literal.size();
+		return true;
+	}
+	void End()
+	{
+		Space();
+		Require(position_ == text_.size(), owner_ + ": malformed extras");
+	}
+	std::string String()
+	{
+		Require(Take('"'), owner_ + ": malformed extras");
+		std::string result;
+		for (;;)
+		{
+			Require(position_ < text_.size(), owner_ + ": unterminated extras string");
+			const char c = text_[position_++];
+			if (c == '"')
+			{
+				return result;
+			}
+			if (c != '\\')
+			{
+				result += c;
+				continue;
+			}
+			Require(position_ < text_.size(), owner_ + ": unterminated extras string");
+			const char escaped = text_[position_++];
+			switch (escaped)
+			{
+			case '"': case '\\': case '/': result += escaped; break;
+			case 'b': result += '\b'; break;
+			case 'f': result += '\f'; break;
+			case 'n': result += '\n'; break;
+			case 'r': result += '\r'; break;
+			case 't': result += '\t'; break;
+			case 'u':
+			{
+				// Engine keys and values are ASCII; other code points never match them.
+				const auto digits = text_.substr(position_, 4);
+				Require(digits.size() == 4 && digits.find_first_not_of("0123456789abcdefABCDEF") == std::string_view::npos,
+					owner_ + ": malformed extras escape");
+				const auto code = std::stoul(std::string(digits), nullptr, 16);
+				position_ += 4;
+				result += code < 0x80 ? static_cast<char>(code) : '\x7f';
+				break;
+			}
+			default: throw Error(owner_ + ": malformed extras escape");
+			}
+		}
+	}
+	void Skip(unsigned depth)
+	{
+		Require(depth < 64, owner_ + ": extras nest too deeply");
+		Space();
+		const char c = Peek();
+		if (c == '"')
+		{
+			String();
+		}
+		else if (c == '{' || c == '[')
+		{
+			++position_;
+			const char close = c == '{' ? '}' : ']';
+			if (Take(close))
+			{
+				return;
+			}
+			do
+			{
+				if (c == '{')
+				{
+					String();
+					Require(Take(':'), owner_ + ": malformed extras");
+				}
+				Skip(depth + 1);
+			} while (Take(','));
+			Require(Take(close), owner_ + ": malformed extras");
+		}
+		else
+		{
+			const auto start = position_;
+			while (position_ < text_.size() && std::strchr("+-.0123456789eEtruefalsn", text_[position_]))
+			{
+				++position_;
+			}
+			Require(position_ > start, owner_ + ": malformed extras");
+		}
+	}
+
+	std::string owner_;
+	std::string_view text_;
+	std::size_t position_ = 0;
+	std::map<std::string, Member> members_;
+};
+
+// Collision, water, ice and draw order, as the ASE material scripts pass:,
+// orgwater:, ice:, render_latter: and wall: select them for classic stages.
+void ApplySurface(Material &material, Extras &extras)
+{
+	const auto collision = extras.Choice("priston_collision", {"solid", "none"});
+	const auto surface = extras.Choice("priston_surface", {"ground", "ice", "water"});
+	const auto render = extras.Choice("priston_render", {"normal", "late", "hidden"});
+	extras.Finish("material property");
+	const auto owner = "GLB material '" + material.name + "': ";
+	const bool passable = collision == std::size_t{1};
+	if (surface == std::size_t{2})
+	{
+		Require(collision != std::size_t{0}, owner + "a water surface cannot be solid");
+		material.surfaceFlags = SurfaceWater;
+	}
+	else if (passable)
+	{
+		material.surfaceFlags &= ~SurfaceSolid;
+	}
+	if (surface == std::size_t{1})
+	{
+		Require(!passable, owner + "an ice surface must be solid");
+		material.surfaceFlags |= SurfaceIce;
+	}
+	if (render == std::size_t{1})
+	{
+		material.surfaceFlags |= SurfaceRenderLatter;
+	}
+	else if (render == std::size_t{2})
+	{
+		Require((material.surfaceFlags & SurfaceSolid) != 0, owner + "a hidden surface must be solid");
+		material.renderFlags |= RenderHidden;
+	}
+}
 
 struct ImportBudget
 {
@@ -98,7 +393,8 @@ void CheckExtensions(const cgltf_data &data)
 	{
 		const std::string extension = data.extensions_used[i];
 		Require(extension == "KHR_texture_transform" || extension == "KHR_materials_unlit"
-			|| extension == "KHR_materials_emissive_strength" || extension == "KHR_mesh_quantization",
+			|| extension == "KHR_materials_emissive_strength" || extension == "KHR_mesh_quantization"
+			|| extension == "KHR_lights_punctual",
 			"Unsupported GLB extension (export without it): " + extension);
 	}
 }
@@ -193,7 +489,102 @@ void ImportMaterials(const cgltf_data &data, Asset &asset, ImportBudget &budget)
 		bind(material, source.normal_texture, TextureSemantic::Normal, ColorSpace::Linear);
 		bind(material, source.occlusion_texture, TextureSemantic::Occlusion, ColorSpace::Linear, 0);
 		bind(material, source.emissive_texture, TextureSemantic::Emissive, ColorSpace::Srgb);
+		Extras extras(data, source.extras, "GLB material '" + material.name + "'");
+		// Baked light has no glTF slot: a material names its lightmap texture.
+		if (const auto lightmap = extras.Integer("priston_lightmap"))
+		{
+			Require(*lightmap < data.textures_count, "GLB material '" + material.name + "': priston_lightmap names a missing texture");
+			cgltf_texture_view view{};
+			view.texture = &data.textures[*lightmap];
+			view.texcoord = static_cast<cgltf_int>(extras.Integer("priston_lightmap_texcoord").value_or(1));
+			view.scale = 1;
+			bind(material, view, TextureSemantic::Lightmap, ColorSpace::Srgb);
+		}
+		else
+		{
+			Require(!extras.Integer("priston_lightmap_texcoord"), "GLB material '" + material.name + "': priston_lightmap_texcoord needs priston_lightmap");
+		}
+		ApplySurface(material, extras);
 		asset.materials.push_back(std::move(material));
+	}
+}
+
+double Determinant3(const float *m)
+{
+	return m[0] * (double(m[5]) * m[10] - double(m[6]) * m[9]) -
+		m[4] * (double(m[1]) * m[10] - double(m[2]) * m[9]) +
+		m[8] * (double(m[1]) * m[6] - double(m[2]) * m[5]);
+}
+
+// A skinned mesh ignores its node; its first joint's bind places it.
+double PlacementDeterminant(const cgltf_node &node)
+{
+	float matrix[16];
+	if (node.skin && node.skin->joints_count)
+	{
+		cgltf_node_transform_world(node.skin->joints[0], matrix);
+		double determinant = Determinant3(matrix);
+		if (node.skin->inverse_bind_matrices)
+		{
+			Require(cgltf_accessor_read_float(node.skin->inverse_bind_matrices, 0, matrix, 16), "Cannot read GLB inverse-bind matrix");
+			determinant *= Determinant3(matrix);
+		}
+		return determinant;
+	}
+	cgltf_node_transform_world(&node, matrix);
+	return Determinant3(matrix);
+}
+
+// KHR_lights_punctual point lights are the stage's dynamic lamps, as ASE
+// light objects named dynamic:, night:, lens: and obj: are for classic stages.
+void ImportLamps(const cgltf_data &data, const std::vector<bool> &active, Asset &asset)
+{
+	std::vector<bool> animated(data.nodes_count);
+	for (cgltf_size i = 0; i < data.animations_count; ++i)
+	{
+		for (cgltf_size channel = 0; channel < data.animations[i].channels_count; ++channel)
+		{
+			animated[static_cast<std::size_t>(data.animations[i].channels[channel].target_node - data.nodes)] = true;
+		}
+	}
+	for (cgltf_size i = 0; i < data.nodes_count; ++i)
+	{
+		const auto &node = data.nodes[i];
+		if (!active[i] || !node.light)
+		{
+			continue;
+		}
+		Light light;
+		light.name = Name(node.name, "node_", i);
+		const auto owner = "GLB lamp '" + light.name + "'";
+		Extras extras(data, node.extras, owner);
+		light.flags = LightDynamic;
+		if (extras.Flag("priston_lamp_night"))
+		{
+			light.flags |= LightNight;
+		}
+		if (extras.Flag("priston_lamp_flare"))
+		{
+			light.flags |= LightLens;
+		}
+		if (extras.Flag("priston_lamp_baked"))
+		{
+			light.flags |= LightObject;
+		}
+		extras.Finish("lamp property");
+		const auto &source = *node.light;
+		Require(source.type == cgltf_light_type_point, owner + " must be a point light");
+		Require(source.range > 0 && std::isfinite(source.range) && std::isfinite(source.intensity), owner + " needs a finite range");
+		for (const auto *parent = &node; parent; parent = parent->parent)
+		{
+			Require(!animated[static_cast<std::size_t>(parent - data.nodes)], owner + " is animated; stage lamps are static");
+		}
+		float world[16];
+		cgltf_node_transform_world(&node, world);
+		light.position = {world[12], world[13], world[14]};
+		light.color = Vector3(source.color) * source.intensity;
+		light.range = source.range / 256;
+		asset.lights.push_back(std::move(light));
 	}
 }
 
@@ -533,9 +924,14 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 	for (cgltf_size i = 0; i < data->nodes_count; ++i)
 	{
 		const auto &source = data->nodes[i];
-		Require(!source.has_mesh_gpu_instancing && !source.light && !source.camera, "GLB importer currently accepts model nodes, not lights/cameras/instancing extensions");
+		Require(!source.has_mesh_gpu_instancing && !source.camera, "GLB importer accepts model nodes and stage lamps, not cameras/instancing extensions");
 		Node node;
 		node.name = Name(source.name, "node_", i);
+		Require(!source.light || role == ImportRole::Stage, "GLB lamp '" + node.name + "' belongs in a stage file");
+		if (!source.light)
+		{
+			Extras(*data, source.extras, "GLB node '" + node.name + "'").Finish("node property; surface properties belong on materials");
+		}
 		node.parent = source.parent ? static_cast<Index>(source.parent - data->nodes) : NoIndex;
 		float matrix[16];
 		cgltf_node_transform_local(&source, matrix);
@@ -603,6 +999,16 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 				{
 					GenerateFlatNormals(mesh, budget);
 				}
+				// glTF front faces wind counter-clockwise under a positive determinant
+				// of the transform that places the vertices. The game world is
+				// mirrored, as ASE imports are.
+				if (PlacementDeterminant(node) > 0)
+				{
+					for (std::size_t corner = 0; corner + 2 < mesh.indices.size(); corner += 3)
+					{
+						std::swap(mesh.indices[corner + 1], mesh.indices[corner + 2]);
+					}
+				}
 				if (mesh.tangents.empty() && !mesh.uvSets.empty())
 				{
 					Index normalUv = 0;
@@ -617,10 +1023,21 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 						}
 					}
 					GenerateTangents(mesh, normalUv);
+					// glTF V grows downward while normal-map green points up the image.
+					for (auto &tangent : mesh.tangents)
+					{
+						tangent.w = -tangent.w;
+					}
 				}
 				asset.meshes.push_back(std::move(mesh));
 			}
 		}
+		for (cgltf_size i = 0; i < data->meshes_count; ++i)
+		{
+			Extras(*data, data->meshes[i].extras, "GLB mesh '" + Name(data->meshes[i].name, "mesh_", i) + "'")
+				.Finish("mesh property; surface properties belong on materials");
+		}
+		ImportLamps(*data, active, asset);
 	}
 	Validate(asset, limits);
 	return asset;

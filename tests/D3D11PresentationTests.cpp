@@ -27,6 +27,8 @@ int main()
                     "Tearing advertised without a flip swap chain");
             Require(vsync || !backend.UsesFlipPresentation() || backend.AllowsTearing(),
                     "Unsynchronized flip selected without tearing support");
+            Require(!vsync || (backend.UsesFlipPresentation() && backend.WaitsForFrameLatency()),
+                    "Synchronized presentation lacks the flip model or its latency bound");
             std::printf("presentation 1920x1080 vsync=%d flip=%d tearing=%d\n",
                         vsync, backend.UsesFlipPresentation(), backend.AllowsTearing());
             for(int pass = 0; pass < 4; ++pass)

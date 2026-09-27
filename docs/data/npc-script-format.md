@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`.npc` files are plain-text, EUC-KR-encoded configuration scripts that define every interactive entity placed in the game world as an NPC — town merchants, guards, civilians, quest-givers, teleporters, warehouse keepers, skill trainers, and special-case event entities (e.g., boss-type NPCs that accept "attacks" to trigger quest logic). They are distinct from monster definition files (`.inf`, stored in `GameServer/monster/`) even though both use the same C++ parser (`smCharDecode` in `src/shared/fileread.cpp`). At startup the server loads all `.npc` files referenced from `.spc` (character placement) files; the client has its own copy of `.npc` files for the admin NPC-preview tool. Each `.npc` file describes the NPC's visual model, display name, dialog lines, shop inventories, and a set of integer flags that activate server-side service UIs (shop, warehouse, skill master, teleport, etc.).
+`.npc` files are plain-text, EUC-KR-encoded configuration scripts that define every interactive entity placed in the game world as an NPC — town merchants, guards, civilians, quest-givers, teleporters, warehouse keepers, skill trainers, and special-case event entities (e.g., boss-type NPCs that accept "attacks" to trigger quest logic). They are distinct from monster definition files (`.inf`, stored in `GameServer/monster/`) even though both use the same C++ parser (`smCharDecode` in `src/shared/fileread.cpp`). At startup the server loads all `.npc` files referenced from `.spc` (character placement) files. The client never reads `.npc` files: it receives the resulting `smCHAR_INFO` (name, model path, level, scale, `wPlayClass[0]`) over the network. The only client-side decode path is the debug admin NPC preview, whose file list is populated only in `_W_SERVER` builds from `GameServer\npc\` (see [Client Loading](#client-loading-admin-mode-only)). Each `.npc` file describes the NPC's visual model, display name, dialog lines, shop inventories, and a set of integer flags that activate server-side service UIs (shop, warehouse, skill master, teleport, etc.).
 
 ---
 
@@ -61,10 +61,10 @@ Each key below is given in its Korean form (UTF-8 transliteration), its English 
 | `*레벨` | level | NPC level (display/collision only; NPCs have no combat stats by themselves) | `smCHAR_INFO.Level` | `src/shared/fileread.cpp:4635` |
 | `*크기` | keugi | Size class: `소형` small, `중형` medium, `대형` large, `중대형` medium-large, `초대형` extra-large | `smCHAR_INFO.SizeLevel` | `src/shared/fileread.cpp:4602` |
 | `*효과음` (also `*소리`) | hyogwaeum / sori | Sound code name (matched against `dwCharSoundCode[]` table) | `smCHAR_INFO.dwCharSoundCode` | `src/shared/fileread.cpp:4619` |
-| `*모델크기` | model-keugi | Scale multiplier as float (e.g., `1.5` = 150% of normal). Stored as `(short)(atof*fONE)` in `wPlayClass[1]`; value `fONE` (=1.0 in fixed-point) is remapped to 0 (no scale) | `smCHAR_INFO.wPlayClass[1]` | `src/shared/fileread.cpp:4655` |
+| `*모델크기` | model-keugi | Scale multiplier as float (e.g., `1.5` = 150% of normal). Stored as `(short)(atof*fONE)` in `wPlayClass[1]`; value `fONE` (=1.0 in fixed-point) is remapped to 0 (no scale). Must stay below 128. Scales rendering and the click-rectangle height, not collision (see [NPC system: choose the scale](../npc/npc-system-and-dispatch.md#step-3-choose-the-scale)); metre-scale glTF NPCs typically need about 20 | `smCHAR_INFO.wPlayClass[1]` | `src/shared/fileread.cpp:4655` (current: `src/app/config/fileread.cpp:4706–4711`) |
 | `*화면보정` | hwamyeon-bojeong | Camera Y-offset and Z-distance correction for the admin NPC-preview tool. Two integers: Y shift and Z distance | `smCHAR_INFO.ArrowPosi[0]`, `ArrowPosi[1]` | `src/shared/fileread.cpp:4805` |
-| `*계급` | gyegeup | Quest-trigger code (integer). See Quest-trigger Codes section. Overloaded: `*보스` keyword uses value 1 (`MONSTER_CLASS_BOSS`) for monsters; values ≥1001 are NPC quest codes for the client. | `smCHAR_INFO.wPlayClass[0]` | `src/shared/fileread.cpp:4648` |
-| `*보스` | boseu | Sets entity as boss class. No value read; hardcodes `wPlayClass[0]=MONSTER_CLASS_BOSS=1` | `smCHAR_INFO.wPlayClass[0]` | `src/shared/fileread.cpp:4642` |
+| `*계급` | gyegeup | Quest-trigger code (integer). See Quest-trigger Codes section. Overloaded: the `*두목` keyword uses value 1 (`MONSTER_CLASS_BOSS`) for monsters; values ≥1001 are NPC quest codes for the client. Not reset by the parser: when neither `*계급` nor `*두목` is present, an NPC keeps the value stored in its `.spc` record. | `smCHAR_INFO.wPlayClass[0]` | `src/shared/fileread.cpp:4648` (current: `src/app/config/fileread.cpp:4699–4703`) |
+| `*두목` | dumok | Sets entity as boss class. No value read; hardcodes `wPlayClass[0]=MONSTER_CLASS_BOSS=1`. There is no `*보스` key in the parser. | `smCHAR_INFO.wPlayClass[0]` | `src/shared/fileread.cpp:4642` (current: `src/app/config/fileread.cpp:4693–4697`) |
 | `*연결파일` | yeongyeol-pail | Path (relative to current file's directory) of another file to chain-read. Closes current `fp`, reopens named file | Switches `fp` pointer | `src/shared/fileread.cpp:5354` |
 
 **Locale-variant name keys** (only the matching `#ifdef _LANGUAGE_*` block is compiled in):
@@ -316,7 +316,7 @@ int cHaQuest::HaCheckQuestElementary(int npcNum, int QuestKey = 0, int KindClan 
 ### Server Loading
 
 1. At server startup, each `.spc` binary placement file is parsed. Each `.spc` entry embeds the full path to a `.npc` file (e.g., `GameServer\npc\phillay-store.npc`).
-2. `smCharDecode(szFilePath, &chrMonsterList[cnt], &chrMonInfoList[cnt], 0)` is called (`src/server/OnSever.cpp:1607`).
+2. `STG_AREA::OpenNpc()` copies the record and calls `smCharDecode(szModelName2, &lpChar->smCharInfo, &lpChar->smMonsterInfo, lpChar->szChatMessage)` (`src/Server/OnSever.cpp:6527`). (The `smCharDecode(..., &chrMonsterList[cnt], &chrMonInfoList[cnt], 0)` call near `OnSever.cpp:1623` is the monster `.inf` loader, not the NPC path.) A file that cannot be opened logs `NPC definition could not be loaded: <path>` to `error.log` and the NPC is not spawned.
 3. The parser fills `smCHAR_INFO` (model name, display name, state, level, size) and `smCHAR_MONSTER_INFO` (shop lists, service flags, dialog).
 4. The NPC is then placed at coordinates specified in the `.spc` binary.
 5. The server path prefix is `szNpcInfoPath = "GameServer\\npc\\"` (`src/server/OnSever.cpp:773`).
@@ -325,7 +325,7 @@ int cHaQuest::HaCheckQuestElementary(int npcNum, int QuestKey = 0, int KindClan 
 
 ### Client Loading (Admin Mode Only)
 
-The client has an NPC file viewer for the admin tool (`src/shared/playmain.cpp:1408`). It glob-scans `char\npc\*.npc` and cycles through files. The `smCharDecode` call here passes `lpMonInfo=0` so only visual/model data is loaded, not service flags. Dialog parsing also requires `lpDialogMessage != NULL`, which admin mode provides for a single line preview.
+The admin tool has an NPC file viewer, `SetNextNpcPattern()` (`src/app/playmain.cpp:1293–1322`, Shift+F3 with `smConfig.DebugMode` under `_WINMODE_DEBUG`). Its list comes from `SetNpcFileList(szNpcInfoPath)`, which glob-scans `GameServer\npc\*.npc` (`playmain.cpp:1254–1290`); that call is compiled only under `#ifdef _W_SERVER` (`playmain.cpp:1586–1589`), so in the PristonClient build the list is empty and no `.npc` is read. The `smCharDecode` call passes `lpMonInfo=0` and no dialog buffer (`smCharDecode(file, &lpCurPlayer->smCharInfo, 0)`), so only visual/model data is loaded: no service flags and no dialog. Normal clients never read `.npc` files; NPC names, model paths and scale reach them in the server's `smTRNAS_PLAYERINFO`.
 
 ### Parser Entry Point
 
@@ -426,7 +426,7 @@ Because the parser simply continues reading after `*연결파일` reopens the fi
 
 4. **`*Name` is not parsed.** Several files (e.g., `ricarden-master.npc`, `navisko-equip.npc`, `ricarden-equip1.NPC`, `ricarden-store.NPC`) contain `*Name "Abaranbo"` or `*Name "Mr Lim"`. This key matches no `lstrcmp` in `smCharDecode` and is silently skipped. It is a developer annotation.
 
-5. **All `*대화` lines in most shipped files are commented out (`//*대화`).** Active dialog depends entirely on the `*E_CHAT` lines in the `.zhoon` sidecar. Adding a new NPC for an English build requires active `*E_CHAT` lines in the `.zhoon`, not `*대화` in the `.npc`.
+5. **All `*대화` lines in most shipped files are commented out (`//*대화`).** For those NPCs, active dialog depends entirely on the `*E_CHAT` lines in the `.zhoon` sidecar. `*대화` itself is **not** language-guarded (`src/app/config/fileread.cpp:4504–4510` is outside every `#ifdef _LANGUAGE_*`), so a new NPC for an English build may use either active `*대화` lines with English text in the `.npc` or `*E_CHAT` lines in a `.zhoon`. Both accumulate into the same `lpNpcMessage[]` list.
 
 6. **Dialog pool exhaustion is a client risk.** On the server, `SVR_NPC_MSG_MAX=1024` strings (256 bytes each, guarded by `#ifdef _W_SERVER`). On the client, `SVR_NPC_MSG_MAX=32` strings (128 bytes each). If more than 32 unique dialog strings are needed in admin NPC mode, new ones are silently dropped (`src/shared/fileread.cpp:59`).
 

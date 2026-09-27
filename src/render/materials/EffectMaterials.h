@@ -3,6 +3,7 @@
 #include "platform/Platform.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <mutex>
 #include <unordered_map>
 #include <vector>
@@ -79,6 +80,11 @@ struct TextureReference
 	TextureReference *TexChild;
 
 	DWORD loadingFailed;
+
+	// Presentation texture resolved from Name/NameA, including a failed load (-1).
+	// Valid only while uiTextureGeneration equals the render system's generation.
+	int uiTextureId;
+	std::uint32_t uiTextureGeneration;
 };
 
 struct EffectMaterial

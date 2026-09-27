@@ -3,12 +3,16 @@
 #include "game/world/Stage.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
+#include <smLib3d/Library.h>
 
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
@@ -87,6 +91,250 @@ void MaterialVisibilityAndCells()
     Require(mesh.BuildFromAsset(model, {}) &&
         Priston::Render::ResolveAssetBatchTexture(mesh.Batches()[0], 0, 0) != nullptr,
         "An ordinary unresolved image lost the existing missing-texture policy");
+}
+
+// Sparse native cells merge into 2048-unit cells; classic cells stay separate.
+void SparseNativeCellsMerge()
+{
+    const auto cells = [](smLib3d::MaterialModel model) {
+        smLib3d::Asset asset;
+        asset.kind = smLib3d::AssetKind::Stage;
+        asset.materials.resize(1);
+        asset.materials[0].model = model;
+        asset.materials[0].alphaMode = smLib3d::AlphaMode::Opaque;
+        asset.meshes.resize(1);
+        auto &mesh = asset.meshes[0];
+        for (int cell = 0; cell < 4; ++cell)
+        {
+            const auto base = static_cast<smLib3d::Index>(mesh.positions.size());
+            const double x = cell * 512.0 + 100;
+            mesh.positions.insert(mesh.positions.end(), {{x, 0, 100}, {x + 32, 0, 100}, {x, 0, 132}});
+            mesh.indices.insert(mesh.indices.end(), {base, base + 1, base + 2});
+        }
+        mesh.primitives = {{0, static_cast<smLib3d::Index>(mesh.indices.size()), 0}};
+        Priston::Render::StageMesh stage;
+        Require(stage.BuildFromAsset(std::make_shared<const smLib3d::Model>(asset), {}), "Stage build failed");
+        return stage.Batches().size();
+    };
+    Require(cells(smLib3d::MaterialModel::MetallicRoughness) == 1, "Sparse native cells were not merged");
+    Require(cells(smLib3d::MaterialModel::Priston) == 4, "Classic stage cells changed");
+    std::cout << "Sparse native stage cells merge; classic cells are unchanged" << std::endl;
+}
+
+// Floors built from triangles smaller than a 64-unit collision cell stay
+// walkable when a step crosses into the next cell.
+void FineCollisionAcrossCells()
+{
+    smLib3d::Asset asset;
+    asset.kind = smLib3d::AssetKind::Stage;
+    asset.materials.resize(1);
+    asset.materials[0].model = smLib3d::MaterialModel::Priston;
+    asset.meshes.resize(1);
+    auto &mesh = asset.meshes[0];
+    for (const auto [left, right] : {std::pair{140.0, 191.0}, {192.0, 240.0}})
+    {
+        const auto base = static_cast<smLib3d::Index>(mesh.positions.size());
+        mesh.positions.insert(mesh.positions.end(), {{left, 0, -20}, {right, 0, -20}, {left, 0, 20}, {right, 0, 20}});
+        mesh.indices.insert(mesh.indices.end(), {base, base + 1, base + 2, base + 1, base + 3, base + 2});
+    }
+    mesh.primitives = {{0, static_cast<smLib3d::Index>(mesh.indices.size()), 0}};
+    Priston::World::Stage collision(std::make_shared<const smLib3d::Model>(asset), {});
+    POINT3D position{185 * fONE, 0, 0}, angle{0, ANGLE_90, 0}, destination{};
+    Require(collision.CheckNextMove(&position, &angle, &destination, 16 * fONE, 8 * fONE, 48 * fONE) > 0 &&
+        destination.x > 192 * fONE, "A step onto a floor beyond the next 64-unit cell border found no floor");
+    std::cout << "Collision queries cover every cell around the character" << std::endl;
+}
+
+// A GLB stage of 256-unit quads with every authored surface kind and a lamp.
+struct GlbStage
+{
+    struct Quad { double x, y; int material; };
+    std::vector<Quad> quads = {{0, 0, 0}, {0, 60, 2}, {2048, 0, 1}, {4096, 0, 3}, {6144, 0, 4}, {8192, 0, 0}, {8192, 60, 5}};
+    std::vector<std::string> materials = {
+        R"({"name":"ground"})",
+        R"({"name":"grass","extras":{"priston_collision":"none","notes":{"list":[1,2.5e1,{"text":"a\"b\u00e9"}],"none":null},"other":true}})",
+        R"({"name":"water","alphaMode":"BLEND","pbrMetallicRoughness":{"baseColorFactor":[0.2,0.4,0.8,0.5]},"extras":{"priston_surface":"water","priston_render":"late"}})",
+        R"({"name":"wall","extras":{"priston_render":"hidden"}})",
+        R"({"name":"ice","extras":{"priston_surface":"ice"}})",
+        R"({"name":"glass","alphaMode":"BLEND","pbrMetallicRoughness":{"baseColorFactor":[1,1,1,0.5]},"extras":{"priston_collision":"none"}})"};
+    std::string light = R"({"type":"point","color":[1,0.5,0.25],"intensity":2,"range":300})";
+    std::string lampExtras = R"({"priston_lamp_night":true,"priston_lamp_flare":true})";
+    std::string groundNodeExtras = R"({"blender_note":"kept"})";
+    std::string groundNodeTransform;
+    bool textured = false;
+
+    std::vector<std::uint8_t> Bytes() const
+    {
+        std::vector<std::uint8_t> bin;
+        const auto append = [&bin](const void *data, std::size_t size) {
+            bin.insert(bin.end(), static_cast<const std::uint8_t *>(data), static_cast<const std::uint8_t *>(data) + size);
+        };
+        const std::uint16_t indices[] = {0, 1, 2, 1, 3, 2};
+        append(indices, sizeof(indices));
+        const float uvs[] = {0, 0, 1, 0, 0, 1, 1, 1};
+        const auto uvOffset = bin.size();
+        append(uvs, sizeof(uvs));
+        const auto png = smLib3d::EncodePng(smLib3d::Image{4, 4, std::vector<std::uint8_t>(64, 188), false});
+        const auto pngOffset = bin.size();
+        if (textured) append(png.data(), png.size());
+        while (bin.size() % 4) bin.push_back(0);
+        std::string nodes, meshes, accessors = R"({"bufferView":0,"componentType":5123,"count":6,"type":"SCALAR"})",
+            views = R"({"buffer":0,"byteOffset":0,"byteLength":12})", roots;
+        const auto uvAccessor = std::to_string(quads.size() + 1);
+        for (std::size_t i = 0; i < quads.size(); ++i)
+        {
+            const auto &quad = quads[i];
+            const auto offset = bin.size();
+            for (const auto [dx, dz] : {std::pair{0, 0}, {256, 0}, {0, 256}, {256, 256}})
+            {
+                const float position[] = {float(quad.x + dx), float(quad.y), float(dz)};
+                append(position, sizeof(position));
+            }
+            const auto n = std::to_string(i);
+            nodes += R"({"mesh":)" + n + (i == 0 ? groundNodeTransform + R"(,"extras":)" + groundNodeExtras : "") + "},";
+            meshes += (i ? "," : "") + std::string(R"({"primitives":[{"attributes":{"POSITION":)") + std::to_string(i + 1) +
+                (textured ? ",\"TEXCOORD_0\":" + uvAccessor + ",\"TEXCOORD_1\":" + uvAccessor : std::string()) +
+                R"(},"indices":0,"material":)" + std::to_string(quad.material) + "}]}";
+            accessors += R"(,{"bufferView":)" + std::to_string(i + 1) + R"(,"componentType":5126,"count":4,"type":"VEC3","min":[)" +
+                std::to_string(quad.x) + "," + std::to_string(quad.y) + ",0],\"max\":[" + std::to_string(quad.x + 256) + "," +
+                std::to_string(quad.y) + ",256]}";
+            views += R"(,{"buffer":0,"byteOffset":)" + std::to_string(offset) + R"(,"byteLength":48})";
+            roots += n + ",";
+        }
+        accessors += R"(,{"bufferView":)" + std::to_string(quads.size() + 1) + R"(,"componentType":5126,"count":4,"type":"VEC2"})";
+        views += R"(,{"buffer":0,"byteOffset":)" + std::to_string(uvOffset) + R"(,"byteLength":32})";
+        std::string images;
+        if (textured)
+        {
+            views += R"(,{"buffer":0,"byteOffset":)" + std::to_string(pngOffset) + R"(,"byteLength":)" + std::to_string(png.size()) + "}";
+            images = R"("images":[{"bufferView":)" + std::to_string(quads.size() + 2) +
+                R"(,"mimeType":"image/png"}],"textures":[{"source":0}],)";
+        }
+        const auto lamps = std::to_string(quads.size());
+        nodes += R"({"name":"lamps","translation":[1000,0,0],"children":[)" + std::to_string(quads.size() + 1) + "]}," +
+            R"({"name":"lamp","translation":[100,50,-30],"extensions":{"KHR_lights_punctual":{"light":0}},"extras":)" + lampExtras + "}";
+        std::string materialList;
+        for (std::size_t i = 0; i < materials.size(); ++i) materialList += (i ? "," : "") + materials[i];
+        std::string json = R"({"asset":{"version":"2.0"},"extensionsUsed":["KHR_lights_punctual"],)"
+            R"("extensions":{"KHR_lights_punctual":{"lights":[)" + light + "]}},"
+            R"("scene":0,"scenes":[{"nodes":[)" + roots + lamps + "]}],"
+            R"("nodes":[)" + nodes + "],\"meshes\":[" + meshes + "],\"materials\":[" + materialList + "]," + images +
+            R"("accessors":[)" + accessors + "],\"bufferViews\":[" + views + "],"
+            R"("buffers":[{"byteLength":)" + std::to_string(bin.size()) + "}]}";
+        while (json.size() % 4) json += ' ';
+        std::vector<std::uint8_t> glb;
+        const auto word = [&glb](std::uint32_t value) { for (int shift = 0; shift < 32; shift += 8) glb.push_back(std::uint8_t(value >> shift)); };
+        word(0x46546C67); word(2); word(std::uint32_t(28 + json.size() + bin.size()));
+        word(std::uint32_t(json.size())); word(0x4E4F534A);
+        glb.insert(glb.end(), json.begin(), json.end());
+        word(std::uint32_t(bin.size())); word(0x004E4942);
+        glb.insert(glb.end(), bin.begin(), bin.end());
+        return glb;
+    }
+};
+
+void RequireRejected(const GlbStage &stage, const char *expected, smLib3d::ImportRole role = smLib3d::ImportRole::Stage)
+{
+    try
+    {
+        smLib3d::ImportGlb(stage.Bytes(), {}, role);
+    }
+    catch (const smLib3d::Error &error)
+    {
+        if (std::string(error.what()).find(expected) != std::string::npos) return;
+        throw std::runtime_error(std::string("GLB rejected for another reason: ") + error.what());
+    }
+    throw std::runtime_error(std::string("GLB was not rejected: ") + expected);
+}
+
+// Collision, water, ice, hidden walls and draw order come from typed material
+// extras; point lights are the stage's dynamic lamps.
+void GlbStageSemantics()
+{
+    const GlbStage stage;
+    const auto asset = smLib3d::ImportGlb(stage.Bytes(), {}, smLib3d::ImportRole::Stage);
+    const auto &materials = asset.materials;
+    Require(materials.size() == 6 && materials[0].surfaceFlags == smLib3d::SurfaceSolid && materials[0].renderFlags == 0,
+        "An unmarked GLB material is not solid ground");
+    Require(materials[1].surfaceFlags == 0, "priston_collision none kept collision");
+    Require(materials[2].surfaceFlags == (smLib3d::SurfaceWater | smLib3d::SurfaceRenderLatter),
+        "A GLB water surface is not passable, late water");
+    Require(materials[3].surfaceFlags == smLib3d::SurfaceSolid && materials[3].renderFlags == smLib3d::RenderHidden,
+        "A hidden GLB surface is not a solid invisible wall");
+    Require(materials[4].surfaceFlags == (smLib3d::SurfaceSolid | smLib3d::SurfaceIce), "A GLB ice surface is not solid ice");
+    Require(asset.lights.size() == 1, "The GLB lamp was not imported");
+    const auto &lamp = asset.lights.front();
+    Require(lamp.flags == (smLib3d::LightDynamic | smLib3d::LightNight | smLib3d::LightLens) &&
+        lamp.position.x == 1100 && lamp.position.y == 50 && lamp.position.z == -30 &&
+        lamp.color.x == 2 && lamp.color.y == 1 && lamp.color.z == 0.5 && lamp.range * 256 == 300,
+        "The GLB lamp lost its world position, color, range or flags");
+
+    // glTF winds front faces counter-clockwise under a positive determinant;
+    // the mirrored game world winds them clockwise, as ASE imports do.
+    Require(asset.meshes[0].indices == std::vector<smLib3d::Index>{0, 2, 1, 1, 2, 3},
+        "An unmirrored GLB kept counter-clockwise front faces");
+    Require(asset.meshes[0].normals[0].y == -1,
+        "Generated flat normals do not face the glTF counter-clockwise front");
+    auto mirrored = stage;
+    mirrored.groundNodeTransform = R"(,"scale":[1,1,-1])";
+    Require(smLib3d::ImportGlb(mirrored.Bytes(), {}, smLib3d::ImportRole::Stage).meshes[0].indices ==
+        std::vector<smLib3d::Index>{0, 1, 2, 1, 3, 2}, "A mirrored GLB node changed its clockwise front faces");
+
+    const auto model = std::make_shared<const smLib3d::Model>(asset);
+    Priston::World::Stage collision(model, {});
+    Require(collision.GetFloorHeight(64*fONE, 0, 64*fONE, 64*fONE) == 0, "Solid GLB ground has no floor");
+    Require(collision.GetFloorHeight((2048+64)*fONE, 0, 64*fONE, 64*fONE) == Priston::World::Stage::noHeight,
+        "Passable GLB grass became a floor");
+    Require(collision.GetFloorHeight((4096+64)*fONE, 0, 64*fONE, 64*fONE) == 0, "A hidden GLB wall lost its collision");
+    Require(collision.GetFloorHeight((6144+64)*fONE, 0, 64*fONE, 64*fONE) == 0, "GLB ice is not walkable");
+    const auto waterAt = [&collision](int x) {
+        POINT3D position{(x + 128)*fONE, 0, 128*fONE}, angle{}, destination{};
+        Require(collision.CheckNextMove(&position, &angle, &destination, 4*fONE, 8*fONE, 48*fONE) > 0,
+            "Movement across GLB ground failed");
+        return collision.WaterHeight();
+    };
+    Require(waterAt(0) == 60*fONE, "Movement did not report the GLB water surface");
+    Require(waterAt(8192) == Priston::World::Stage::noHeight, "Translucent passable GLB glass became water");
+    Priston::Render::StageMesh mesh;
+    Require(mesh.BuildFromAsset(model, {}) && mesh.Indices().size() == 6 * 6,
+        "A hidden GLB wall entered color/shadow geometry");
+
+    auto variant = stage;
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_colision":"none"}})";
+    RequireRejected(variant, "priston_colision is not a material property");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_collision":"maybe"}})";
+    RequireRejected(variant, "priston_collision must be one of \"solid\", \"none\"");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_surface":"water","priston_collision":"solid"}})";
+    RequireRejected(variant, "a water surface cannot be solid");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_render":"hidden","priston_collision":"none"}})";
+    RequireRejected(variant, "a hidden surface must be solid");
+    variant = stage;
+    variant.groundNodeExtras = R"({"priston_collision":"none"})";
+    RequireRejected(variant, "priston_collision is not a node property");
+    variant = stage;
+    variant.lampExtras = R"({"priston_lamp_night":"yes"})";
+    RequireRejected(variant, "priston_lamp_night must be true or false");
+    variant = stage;
+    variant.light = R"({"type":"spot","range":300})";
+    RequireRejected(variant, "must be a point light");
+    variant.light = R"({"type":"point"})";
+    RequireRejected(variant, "needs a finite range");
+    RequireRejected(stage, "belongs in a stage file", smLib3d::ImportRole::Model);
+    variant = stage;
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_lightmap":0}})";
+    RequireRejected(variant, "priston_lightmap names a missing texture");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_lightmap_texcoord":1}})";
+    RequireRejected(variant, "priston_lightmap_texcoord needs priston_lightmap");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_lightmap":"0"}})";
+    variant.textured = true;
+    RequireRejected(variant, "priston_lightmap must be a non-negative integer");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_lightmap":0}})";
+    const auto lit = smLib3d::ImportGlb(variant.Bytes(), {}, smLib3d::ImportRole::Stage);
+    const auto &binding = lit.materials[0].textures.front();
+    Require(lit.materials[0].textures.size() == 1 && binding.semantic == smLib3d::TextureSemantic::Lightmap &&
+        binding.uvSet == 1 && lit.textures[binding.texture].colorSpace == smLib3d::ColorSpace::Srgb,
+        "A GLB lightmap is not an sRGB binding on the second UV set");
+    std::cout << "GLB stages: typed surface extras and lamps verified\n";
 }
 
 void AuthoredModelLighting()
@@ -312,6 +560,9 @@ int main(int argc, char** argv)
         Priston::InitializeCpuFeatures();
         initSinCos();
         MaterialVisibilityAndCells();
+        GlbStageSemantics();
+        FineCollisionAcrossCells();
+        SparseNativeCellsMerge();
         AuthoredModelLighting();
         PropSubmission();
         AuthoredPropPlacement();

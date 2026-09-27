@@ -4,6 +4,9 @@
 #include "platform/settings/smreg.h"
 #include "Language/language.h"
 
+#include <algorithm>
+#include <cstring>
+
 HoLogin		*lpLogin = 0;
 HoOpening	*lpOpening = 0;
 
@@ -152,6 +155,34 @@ smTRANS_CHAR_COMMAND2	 *ServerReturn = NULL;
 smTRANS_COMMAND			 *ServerLoginError = NULL;
 TRANS_SERVER_LIST		 *DownServerListInfo = NULL;
 
+namespace
+{
+// Replies arrive in receive or decode buffers that are reused (the decoded
+// copy lives on the dispatcher's stack), while the login screens read them on
+// later frames. Each reply is therefore kept by value.
+TRANS_USERCHAR_INFO		ReceivedUserCharacterInfo;
+smTRANS_CHAR_COMMAND2	ReceivedServerReturn;
+smTRANS_COMMAND			ReceivedLoginError;
+TRANS_SERVER_LIST		ReceivedServerList;
+
+template<class Packet> Packet *KeepReceivedPacket(Packet &storage, const void *received)
+{
+	int size = 0;
+	memcpy(&size, received, sizeof(size));
+	storage = Packet{};
+	memcpy(&storage, received, static_cast<size_t>((std::clamp)(size, 0, static_cast<int>(sizeof(Packet)))));
+	return &storage;
+}
+
+template<size_t Destination, size_t Source>
+void CopyPacketText(char (&destination)[Destination], const char (&source)[Source])
+{
+	const size_t length = (std::min)(strnlen(source, Source), Destination - 1);
+	memcpy(destination, source, length);
+	destination[length] = 0;
+}
+}
+
 //ServerList 정보.
 hoServerListInfo		UserServerListInfo[MAX_DOWN_SERVER_LIST_INFO];
 int						UserServerListInfoCount;
@@ -164,21 +195,22 @@ int HoRecvMessage( DWORD dwCode , void *RecvBuff )
 {
 	if(dwCode == smTRANSCODE_ID_SETUSERINFO)//User List를 받는다.
 	{
-		ServerUserCharacterInfo = (TRANS_USERCHAR_INFO *)RecvBuff;
+		ServerUserCharacterInfo = KeepReceivedPacket(ReceivedUserCharacterInfo, RecvBuff);
 		if(strcmp(UserAccount, ServerUserCharacterInfo->szID) != 0)
 			return FALSE;
 
 		memset(DownUserCharacterInfo, 0, sizeof(DownUserCharacterInfo));
 		DownUserCharacterCount = 0;
+		const int characterCount = (std::clamp)(ServerUserCharacterInfo->PlayUserCount, 0, sPLAY_CHAR_MAX);
 		
 		//UserCharacter
-		for(int index = 0; index < ServerUserCharacterInfo->PlayUserCount; index++)
+		for(int index = 0; index < characterCount; index++)
 		{
-			wsprintf(DownUserCharacterInfo[index].Name, "%s", ServerUserCharacterInfo->CharInfo[index].szName); 
+			CopyPacketText(DownUserCharacterInfo[index].Name, ServerUserCharacterInfo->CharInfo[index].szName);
 			DownUserCharacterInfo[index].Level = ServerUserCharacterInfo->CharInfo[index].Level;
 			
-			wsprintf(DownUserCharacterInfo[index].BodyName, "%s", ServerUserCharacterInfo->CharInfo[index].szModelName);
-			wsprintf(DownUserCharacterInfo[index].FaceName, "%s", ServerUserCharacterInfo->CharInfo[index].szModelName2);
+			CopyPacketText(DownUserCharacterInfo[index].BodyName, ServerUserCharacterInfo->CharInfo[index].szModelName);
+			CopyPacketText(DownUserCharacterInfo[index].FaceName, ServerUserCharacterInfo->CharInfo[index].szModelName2);
 			
 			DownUserCharacterInfo[index].Job = ServerUserCharacterInfo->CharInfo[index].JOB_CODE;
 			DownUserCharacterInfo[index].StartField = ServerUserCharacterInfo->CharInfo[index].StartField;
@@ -188,24 +220,25 @@ int HoRecvMessage( DWORD dwCode , void *RecvBuff )
 
 			
 		}
-		DownUserCharacterCount = ServerUserCharacterInfo->PlayUserCount;
+		DownUserCharacterCount = characterCount;
 	}
 	else if(dwCode == smTRANSCODE_SERVER_INFO) //ServerList를 받는다.
 	{
-		DownServerListInfo = (TRANS_SERVER_LIST *)RecvBuff;
+		DownServerListInfo = KeepReceivedPacket(ReceivedServerList, RecvBuff);
 		//서버 정보 관련.
 		memset(UserServerListInfo, 0, sizeof(UserServerListInfo));
 		UserServerListInfoCount = 0;
 
-		lstrcpy( szConnServerName , DownServerListInfo->szServerName );
+		CopyPacketText(szConnServerName, DownServerListInfo->szServerName);
+		const int serverCount = (std::clamp)(DownServerListInfo->ServerCount, 0, TRANS_SERVER_MAX);
 
 		//서버 리스트를 저장한다.
-		for(int index = 0; index < DownServerListInfo->ServerCount; index++)
+		for(int index = 0; index < serverCount; index++)
 		{
-			memcpy(UserServerListInfo[index].szServerName, DownServerListInfo->ServerInfo[index].szServerName, strlen(DownServerListInfo->ServerInfo[index].szServerName));
-			memcpy(UserServerListInfo[index].szServerIp1, DownServerListInfo->ServerInfo[index].szServerIp1, strlen(DownServerListInfo->ServerInfo[index].szServerIp1));
-			memcpy(UserServerListInfo[index].szServerIp2, DownServerListInfo->ServerInfo[index].szServerIp2, strlen(DownServerListInfo->ServerInfo[index].szServerIp2));
-			memcpy(UserServerListInfo[index].szServerIp3, DownServerListInfo->ServerInfo[index].szServerIp3, strlen(DownServerListInfo->ServerInfo[index].szServerIp3));
+			CopyPacketText(UserServerListInfo[index].szServerName, DownServerListInfo->ServerInfo[index].szServerName);
+			CopyPacketText(UserServerListInfo[index].szServerIp1, DownServerListInfo->ServerInfo[index].szServerIp1);
+			CopyPacketText(UserServerListInfo[index].szServerIp2, DownServerListInfo->ServerInfo[index].szServerIp2);
+			CopyPacketText(UserServerListInfo[index].szServerIp3, DownServerListInfo->ServerInfo[index].szServerIp3);
 
 			UserServerListInfo[index].dwServerPort1 = DownServerListInfo->ServerInfo[index].dwServerPort1;
 			UserServerListInfo[index].dwServerPort2 = DownServerListInfo->ServerInfo[index].dwServerPort2;
@@ -215,9 +248,9 @@ int HoRecvMessage( DWORD dwCode , void *RecvBuff )
 		}
 	}
 	else if(dwCode == smTRANSCODE_FAILCONNECT)
-		ServerLoginError        = (smTRANS_COMMAND *)RecvBuff;
-	else		
-		ServerReturn            = (smTRANS_CHAR_COMMAND2 *)RecvBuff;
+		ServerLoginError = KeepReceivedPacket(ReceivedLoginError, RecvBuff);
+	else
+		ServerReturn = KeepReceivedPacket(ReceivedServerReturn, RecvBuff);
 
 	//smTRANSCODE_ISRECORDDATA:  //캐릭터가 존재하는지 확인..
 	//smTRANSCODE_INSRECORDDATA: //ID에 새로운 캐릭터 삭제..

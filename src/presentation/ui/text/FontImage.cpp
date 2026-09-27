@@ -138,9 +138,11 @@ int DrawFontImage( char *lpStr, int xPos, int yPos, DWORD rgba, float fRatio )
 	renderDevice.BeginScene();
 	for( int i=0; i < len; i++ )
 	{
-		if( s_FontImageChInfo[ lpStr[i] ].IsCh )
-			retNum  = DrawFontBackToTexture2D( &s_FontImageChInfo[ lpStr[i] ], float(xOffset), float(yOffset), rgba, fRatio );
-		else if( lpStr[i] == 32 )
+		// Bytes past the glyph table (DEL, extended characters) draw nothing.
+		const unsigned char ch = static_cast<unsigned char>( lpStr[i] );
+		if( ch < DMAX_FONT_IMAGE && s_FontImageChInfo[ ch ].IsCh )
+			retNum  = DrawFontBackToTexture2D( &s_FontImageChInfo[ ch ], float(xOffset), float(yOffset), rgba, fRatio );
+		else if( ch == 32 )
 			retNum += int(16*fRatio);
 
 		xOffset = retNum;

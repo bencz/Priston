@@ -125,6 +125,12 @@ enum SurfaceFlags : std::uint32_t
 	SurfaceWater = 0x10000
 };
 
+// Material::renderFlags keeps the ASE material script bits.
+enum RenderFlags : std::uint32_t
+{
+	RenderHidden = 0x00400
+};
+
 struct Material
 {
 	std::string name;
@@ -318,6 +324,7 @@ struct Light
 	std::string name;
 	Vec3 position;
 	Vec3 color = {1, 1, 1};
+	// Classic Q16 range: 1 is 256 world units.
 	double range = 1;
 	std::uint32_t flags = 0;
 };

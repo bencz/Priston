@@ -5,6 +5,7 @@
 #include <smLib3d/Library.h>
 #include <memory>
 #include <optional>
+#include <vector>
 
 struct HoEffectResMesh;
 
@@ -29,6 +30,9 @@ protected:
 	
 
 	HoEffectObject *Parent;
+	// Objects whose Parent is this one. Destruction detaches them exactly as a
+	// dead parent's cleared start flag does, instead of leaving them a freed parent.
+	std::vector<HoEffectObject *> Children;
 
 
 public:
@@ -37,7 +41,7 @@ public:
 	virtual int Main();
 	virtual int	Draw(int x, int y, int z, int ax, int ay, int az);
 	
-	void SetParentObject(HoEffectObject *parent) { Parent = parent; }
+	void SetParentObject(HoEffectObject *parent);
 	
 	BOOL		 GetState() { return StartFlag; }
 	virtual void SetState(BOOL startFlag)	 { StartFlag = startFlag; }

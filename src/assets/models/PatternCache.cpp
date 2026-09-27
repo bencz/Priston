@@ -96,8 +96,10 @@ std::shared_ptr<const smLib3d::Model> LoadCachedModel(ModelCache &cache,
     options.missingTextures = smLib3d::MissingTexturePolicy::PreserveReference;
 #ifdef _W_SERVER
     // Server model/terrain loading needs geometry and animation, not image
-    // conversion or repeated searches for textures absent from server content.
+    // conversion, repeated searches for textures absent from server content,
+    // or the images a GLB embeds.
     options.migrateTextures = false;
+    options.keepEmbeddedImages = false;
 #endif
     options.forceReimport = cache.forceReimport;
     if (role == smLib3d::ImportRole::Model)

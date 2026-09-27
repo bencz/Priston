@@ -173,6 +173,12 @@ namespace Render
 				desc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
 				desc.Filter = static_cast<D3D11_FILTER>((source.minLinear ? 0x10 : 0) |
 					(source.magLinear ? 0x4 : 0) | (source.mip == MipFilter::Linear ? 1 : 0));
+				// Trilinear world textures keep their detail at grazing angles.
+				if(source.minLinear && source.magLinear && source.mip == MipFilter::Linear)
+				{
+					desc.Filter = D3D11_FILTER_ANISOTROPIC;
+					desc.MaxAnisotropy = 16;
+				}
 				desc.MaxLOD = source.mip == MipFilter::None ? 0.0f : D3D11_FLOAT32_MAX;
 				ID3D11Device *device = nullptr;
 				context->GetDevice(&device);
@@ -313,6 +319,13 @@ namespace Render
 		samplerDesc.MinLOD = 0.0f;
 		samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
 		hr = device->CreateSamplerState(&samplerDesc, &sampler_);
+		if(SUCCEEDED(hr))
+		{
+			D3D11_SAMPLER_DESC alphaDesc = samplerDesc;
+			alphaDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+			alphaDesc.MaxAnisotropy = 1;
+			hr = device->CreateSamplerState(&alphaDesc, &shadowAlphaSampler_);
+		}
 		if(FAILED(hr))
 		{
 			Log::getInstance()->output(LOG_ERROR, "CreateSamplerState failed: 0x%08X", hr);
@@ -351,6 +364,15 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		rasterizerDesc.FrontCounterClockwise = FALSE;
+		hr = device->CreateRasterizerState(&rasterizerDesc, &mirroredRasterizerState_);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateRasterizerState (mirrored) failed: 0x%08X", hr);
+			Shutdown();
+			return false;
+		}
+		rasterizerDesc.FrontCounterClockwise = TRUE;
 		rasterizerDesc.CullMode = D3D11_CULL_NONE;
 		hr = device->CreateRasterizerState(&rasterizerDesc, &twoSidedRasterizerState_);
 		if(FAILED(hr))
@@ -547,6 +569,7 @@ namespace Render
 
 	void D3D11StageRenderer::Shutdown()
 	{
+		shadowBindings_ = {};
 		constantCache_.Invalidate();
 		paletteCache_.BeginFrame();
 		for(auto& buffer : framePaletteBuffers_) SafeRelease(&buffer);
@@ -558,6 +581,7 @@ namespace Render
 		SafeRelease(&skinnedShadowVertexShader_);
 		SafeRelease(&shadowVertexShader_);
 		SafeRelease(&shadowSampler_);
+		SafeRelease(&shadowAlphaSampler_);
 		pointShadowView_ = nullptr;
 		memset(shadowViews_, 0, sizeof(shadowViews_));
 		SafeRelease(&actorNormalsBuffer_);
@@ -569,6 +593,11 @@ namespace Render
 		for(int i = 0; i < static_cast<int>(BlendMode::Count); ++i)
 			SafeRelease(&blendStates_[i]);
 		SafeRelease(&twoSidedRasterizerState_);
+		SafeRelease(&mirroredRasterizerState_);
+		for(auto &view : lightClusterViews_) SafeRelease(&view);
+		for(auto &buffer : lightClusterBuffers_) SafeRelease(&buffer);
+		lightClusterGenerations_ = {};
+		lightClusters_.Clear();
 		SafeRelease(&singleSidedRasterizerState_);
 		SafeRelease(&sampler_);
 		for(auto &entry : assetSamplers_) SafeRelease(&entry.second);
@@ -637,10 +666,70 @@ namespace Render
 		return buffer;
 	}
 
+	bool D3D11StageRenderer::BindLightClusters(ID3D11DeviceContext *context, const FramePointLights &lights,
+		StageShaderConstants &constants)
+	{
+		std::fill(std::begin(constants.lightClusterParameters), std::end(constants.lightClusterParameters), 0.0f);
+		ID3D11ShaderResourceView *none = nullptr;
+		if(constants.pointLightParameters[1] <= 0.5f)
+		{
+			context->PSSetShaderResources(15, 1, &none);
+			return false;
+		}
+		UINT viewports = 1;
+		D3D11_VIEWPORT viewport{};
+		context->RSGetViewports(&viewports, &viewport);
+		const auto resolved = lightClusters_.Resolve(lights, constants, viewports ? viewport.Width : 0.0f,
+			viewports ? viewport.Height : 0.0f);
+		const unsigned slot = resolved.slot;
+		if(!lightClusterBuffers_[slot])
+		{
+			ID3D11Device *device = nullptr;
+			context->GetDevice(&device);
+			constexpr UINT capacity = kLightClusterCount + kMaxFramePointLights * kLightClusterWords + kLightClusterIndexCapacity;
+			D3D11_BUFFER_DESC description{};
+			description.ByteWidth = capacity * sizeof(std::uint32_t);
+			description.Usage = D3D11_USAGE_DYNAMIC;
+			description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+			description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+			D3D11_SHADER_RESOURCE_VIEW_DESC view{};
+			view.Format = DXGI_FORMAT_R32_UINT;
+			view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+			view.Buffer.NumElements = capacity;
+			const bool created = device && SUCCEEDED(device->CreateBuffer(&description, nullptr, &lightClusterBuffers_[slot])) &&
+				SUCCEEDED(device->CreateShaderResourceView(lightClusterBuffers_[slot], &view, &lightClusterViews_[slot]));
+			SafeRelease(&device);
+			if(!created)
+			{
+				Log::getInstance()->output(LOG_ERROR, "D3D11 light cluster buffer creation failed");
+				SafeRelease(&lightClusterViews_[slot]);
+				SafeRelease(&lightClusterBuffers_[slot]);
+				context->PSSetShaderResources(15, 1, &none);
+				return false;
+			}
+			lightClusterGenerations_[slot] = 0;
+		}
+		if(lightClusterGenerations_[slot] != resolved.generation)
+		{
+			D3D11_MAPPED_SUBRESOURCE mapped{};
+			if(FAILED(context->Map(lightClusterBuffers_[slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
+			{
+				context->PSSetShaderResources(15, 1, &none);
+				return false;
+			}
+			memcpy(mapped.pData, resolved.data->words.data(), resolved.data->words.size() * sizeof(std::uint32_t));
+			context->Unmap(lightClusterBuffers_[slot], 0);
+			lightClusterGenerations_[slot] = resolved.generation;
+		}
+		context->PSSetShaderResources(15, 1, &lightClusterViews_[slot]);
+		std::copy(std::begin(resolved.data->parameters), std::end(resolved.data->parameters), constants.lightClusterParameters);
+		return constants.lightClusterParameters[0] > 0.0f;
+	}
+
 	void D3D11StageRenderer::Draw(
 		ID3D11DeviceContext *context,
 		const D3D11Mesh &mesh,
-		const StageShaderConstants &constants,
+		const StageShaderConstants &viewConstants,
 		const FramePointLights &frameLights,
 		const std::vector<WorldBatchState> &batches,
 		bool depthWriteEnabled,
@@ -648,6 +737,9 @@ namespace Render
 	{
 		if(!context || mesh.Empty() || !vertexShader_ || !pixelShader_ || !inputLayout_ || !constantBuffer_)
 			return;
+		shadowBindings_.Forget();
+		StageShaderConstants constants = viewConstants;
+		const bool clustered = BindLightClusters(context, frameLights, constants);
 
 		UINT stride = mesh.VertexStride();
 		UINT offset = 0;
@@ -666,14 +758,17 @@ namespace Render
 		context->PSSetSamplers(1, 1, &shadowSampler_);
 		context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
 		context->PSSetShaderResources(11, 1, &pointShadowView_);
-		context->RSSetState(singleSidedRasterizerState_);
+		context->PSSetShaderResources(12, 3, environmentViews_);
+		context->PSSetSamplers(10, 1, &environmentSampler_);
+		context->RSSetState(SingleSided());
 		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 		if(batches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
-			statistics_.pointLightsSelected += SelectBatchPointLights(
-				frameLights, nullptr, nullptr, &drawConstants);
+			if(!clustered)
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, nullptr, nullptr, &drawConstants);
 			drawConstants.alphaRef = 0.0f;
 			memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
 			ID3D11ShaderResourceView *nullViews[kMaxMaterialTextureStages] = {};
@@ -701,7 +796,7 @@ namespace Render
 		// Match smRENDER3D's material-list order exactly: normal front, normal
 		// rear (reverse registration), render_latter front, render_latter rear.
 		const ClipVolume clipVolume(constants.worldViewProjection, true);
-		for(const std::size_t i : WorldBatchOrder(batches))
+		for(const std::size_t i : WorldBatchOrder(batches, constants.cameraPosition))
 		{
 			const WorldBatchState &batchState = batches[i];
 			const MeshBatch &batch = batchState.geometry;
@@ -724,11 +819,14 @@ namespace Render
 			const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
 			StageShaderConstants drawConstants = constants;
-			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-			statistics_.pointLightsSelected += SelectBatchPointLights(
-				frameLights, &batch, nullptr, &drawConstants);
+			if(!clustered)
+			{
+				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, &batch, nullptr, &drawConstants);
+			}
 			drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-			ConfigureShadowReceiver(BatchBlendMode(batch), constants, drawConstants);
+			ConfigureShadowReceiver(BatchBlendMode(batch), constants, drawConstants, BatchSelfIlluminated(batch));
 			ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 			if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
 				continue;
@@ -737,7 +835,7 @@ namespace Render
 			ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
 				? depthWriteState_ : depthReadState_;
 			ID3D11BlendState *blendState = blendStates_[blendIndex];
-			ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+			ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : SingleSided();
 			if(!stateBound || depthState != lastDepth)
 			{
 				context->OMSetDepthStencilState(depthState, 0);
@@ -764,11 +862,22 @@ namespace Render
 			}
 			stateBound = true;
 
-			if(!UpdateStageConstants(context, drawConstants))
+			LodDraw draws[2];
+			const unsigned int drawCount = WorldBatchDraws(batchState, draws);
+			const auto submit = [&] {
+				for(unsigned int draw = 0; draw < drawCount; ++draw)
+				{
+					drawConstants.lodParameters[0] = draws[draw].dither;
+					if(!UpdateStageConstants(context, drawConstants))
+						return false;
+					++statistics_.submittedDraws;
+					statistics_.submittedTriangles += draws[draw].indexCount / 3;
+					context->DrawIndexed(draws[draw].indexCount, draws[draw].firstIndex, 0);
+				}
+				return true;
+			};
+			if(!submit())
 				return;
-			++statistics_.submittedDraws;
-			statistics_.submittedTriangles += batch.indexCount / 3;
-			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
 			const int opacityStage = batchState.opacityStage;
 			if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
@@ -781,11 +890,8 @@ namespace Render
 				memcpy(lastViews, views, sizeof(views));
 				++statistics_.textureBindings;
 				ConfigureShadowReceiver(BlendMode::Alpha, constants, drawConstants);
-				if(!UpdateStageConstants(context, drawConstants))
+				if(!submit())
 					return;
-				++statistics_.submittedDraws;
-				statistics_.submittedTriangles += batch.indexCount / 3;
-				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 			}
 		}
 	}
@@ -809,11 +915,13 @@ namespace Render
 			!skinnedVertexShader_ || !pixelShader_ || !skinnedInputLayout_ || !constantBuffer_ ||
 			!paletteBuffer_ || !actorNormalsBuffer_ || batches.empty() || boneCount <= 0)
 			return;
+		shadowBindings_.Forget();
 
 		// The first accepted batch prepares the palette; later passes can reuse it.
 		if(boneCount > static_cast<int>(kMaxSkinningBones))
 			boneCount = static_cast<int>(kMaxSkinningBones);
 		StageShaderConstants actorConstants = constants;
+		const bool clustered = BindLightClusters(context, frameLights, actorConstants);
 		float blendFactor[4] = {};
 		bool prepared = false;
 		auto prepare = [&]() -> bool
@@ -853,7 +961,9 @@ namespace Render
 			context->PSSetSamplers(1, 1, &shadowSampler_);
 			context->PSSetShaderResources(8, kDirectionalShadowCascadeCount, shadowViews_);
 			context->PSSetShaderResources(11, 1, &pointShadowView_);
-			context->RSSetState(singleSidedRasterizerState_);
+			context->PSSetShaderResources(12, 3, environmentViews_);
+			context->PSSetSamplers(10, 1, &environmentSampler_);
+			context->RSSetState(SingleSided());
 
 			return true;
 		};
@@ -866,7 +976,7 @@ namespace Render
 		bool stateBound = false;
 
 		const ClipVolume clipVolume(constants.worldViewProjection, true);
-		for(const std::size_t i : WorldBatchOrder(batches))
+		for(const std::size_t i : WorldBatchOrder(batches, constants.cameraPosition))
 		{
 			const WorldBatchState &batchState = batches[i];
 			const MeshBatch &batch = batchState.geometry;
@@ -895,11 +1005,14 @@ namespace Render
 			const int blendIndex = static_cast<int>(BatchBlendMode(batch));
 
 			StageShaderConstants drawConstants = actorConstants;
-			statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-			statistics_.pointLightsSelected += SelectBatchPointLights(
-				frameLights, &batch, worldAnchor, &drawConstants);
+			if(!clustered)
+			{
+				statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+				statistics_.pointLightsSelected += SelectBatchPointLights(
+					frameLights, &batch, worldAnchor, &drawConstants);
+			}
 			drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
-			ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants);
+			ConfigureShadowReceiver(BatchBlendMode(batch), actorConstants, drawConstants, BatchSelfIlluminated(batch));
 			ID3D11ShaderResourceView *views[kMaxMaterialTextureStages] = {};
 			if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
 				continue;
@@ -908,7 +1021,7 @@ namespace Render
 			ID3D11DepthStencilState *depthState = depthWriteEnabled && BatchWritesDepth(batch)
 				? depthWriteState_ : depthReadState_;
 			ID3D11BlendState *blendState = blendStates_[blendIndex];
-			ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : singleSidedRasterizerState_;
+			ID3D11RasterizerState *rasterizerState = batch.descriptor.cullMode == CullMode::None ? twoSidedRasterizerState_ : SingleSided();
 			if(!stateBound || depthState != lastDepth)
 			{
 				context->OMSetDepthStencilState(depthState, 0);
@@ -935,12 +1048,23 @@ namespace Render
 			}
 			stateBound = true;
 
-			if(!UpdateStageConstants(context, drawConstants))
+			LodDraw draws[2];
+			const unsigned int drawCount = WorldBatchDraws(batchState, draws);
+			const auto submit = [&] {
+				for(unsigned int draw = 0; draw < drawCount; ++draw)
+				{
+					drawConstants.lodParameters[0] = draws[draw].dither;
+					if(!UpdateStageConstants(context, drawConstants))
+						return false;
+					++statistics_.submittedDraws;
+					++statistics_.skinnedDraws;
+					statistics_.submittedTriangles += draws[draw].indexCount / 3;
+					context->DrawIndexed(draws[draw].indexCount, draws[draw].firstIndex, 0);
+				}
+				return true;
+			};
+			if(!submit())
 				return;
-			++statistics_.submittedDraws;
-			++statistics_.skinnedDraws;
-			statistics_.submittedTriangles += batch.indexCount / 3;
-			context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 
 			const int opacityStage = batchState.opacityStage;
 			if(opacityStage >= 0 && ConfigureTextureStages(batchState, textures,
@@ -953,12 +1077,8 @@ namespace Render
 				memcpy(lastViews, views, sizeof(views));
 				++statistics_.textureBindings;
 				ConfigureShadowReceiver(BlendMode::Alpha, actorConstants, drawConstants);
-				if(!UpdateStageConstants(context, drawConstants))
+				if(!submit())
 					return;
-				++statistics_.submittedDraws;
-				++statistics_.skinnedDraws;
-				statistics_.submittedTriangles += batch.indexCount / 3;
-				context->DrawIndexed(batch.indexCount, batch.firstIndex, 0);
 			}
 		}
 	}
@@ -969,81 +1089,112 @@ namespace Render
 			shadowViews_[cascade] = views ? views[cascade] : nullptr;
 	}
 
+	void D3D11StageRenderer::EndShadowPass(ID3D11DeviceContext *context)
+	{
+		if(shadowBindings_.EndPass() && context)
+			ReleaseShadowAlpha(context);
+	}
+
+	void D3D11StageRenderer::ReleaseShadowAlpha(ID3D11DeviceContext *context)
+	{
+		ID3D11ShaderResourceView *empty = nullptr;
+		context->PSSetShaderResources(0, 1, &empty);
+	}
+
+	void D3D11StageRenderer::BindShadowPipeline(ID3D11DeviceContext *context,
+		ID3D11InputLayout *layout, ID3D11VertexShader *vertexShader, ID3D11Buffer *vertexBuffer,
+		UINT stride, ID3D11Buffer *indexBuffer, ID3D11Buffer *palette)
+	{
+		if(shadowBindings_.BindShared())
+		{
+			context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+			context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+			context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+			context->PSSetSamplers(0, 1, &shadowAlphaSampler_);
+			context->RSSetState(shadowRasterizerState_);
+			context->OMSetDepthStencilState(depthWriteState_, 0);
+			const float blendFactor[4] = {};
+			context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
+		}
+		if(shadowBindings_.BindProgram(vertexShader))
+		{
+			context->IASetInputLayout(layout);
+			context->VSSetShader(vertexShader, nullptr, 0);
+		}
+		if(shadowBindings_.BindGeometry({vertexBuffer, stride, indexBuffer}))
+		{
+			const UINT offset = 0;
+			context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
+			context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+		}
+		if(palette && shadowBindings_.BindPalette(palette))
+			context->VSSetConstantBuffers(1, 1, &palette);
+	}
+
+	bool D3D11StageRenderer::DrawShadowRange(ID3D11DeviceContext *context, unsigned int first,
+		unsigned int count, const StageShaderConstants &state, ID3D11ShaderResourceView *alpha)
+	{
+		if(!UpdateStageConstants(context, state))
+			return false;
+		// PSShadow only discards alpha-tested fragments. Opaque depth draws
+		// have no fragment work or color attachment.
+		const bool alphaTest = state.alphaRef > 0.0f;
+		if(shadowBindings_.BindAlphaTest(alphaTest))
+			context->PSSetShader(alphaTest ? shadowPixelShader_ : nullptr, nullptr, 0);
+		if(alphaTest && shadowBindings_.BindAlpha(alpha))
+			context->PSSetShaderResources(0, 1, &alpha);
+		context->DrawIndexed(count, first, 0);
+		return true;
+	}
+
 	void D3D11StageRenderer::DrawShadow(ID3D11DeviceContext *context,
 		const D3D11Mesh &mesh, const StageShaderConstants &constants,
 		const std::vector<ShadowBatchState> &shadowBatches,
 		const std::vector<D3D11BatchTextureSet> *batchTextures,
-		const std::vector<ShadowBatchGroup>* groups)
+		const std::vector<ShadowBatchGroup>* groups, ShadowBatchFilter filter,
+		const ShadowCascadeReplay* cascadeReplay)
 	{
 		if(!context || mesh.Empty() || !shadowVertexShader_ || !shadowPixelShader_ ||
 			!shadowInputLayout_ || !constantBuffer_)
 			return;
-
-		UINT stride = mesh.VertexStride();
-		UINT offset = 0;
-		ID3D11Buffer *vertexBuffer = mesh.VertexBuffer();
-		ID3D11Buffer *indexBuffer = mesh.IndexBuffer();
-		context->IASetInputLayout(shadowInputLayout_);
-		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-		context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
-		context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
-		context->VSSetShader(shadowVertexShader_, nullptr, 0);
-		context->PSSetShader(nullptr, nullptr, 0);
-		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->PSSetSamplers(0, 1, &sampler_);
-		context->RSSetState(shadowRasterizerState_);
-		context->OMSetDepthStencilState(depthWriteState_, 0);
-		const float blendFactor[4] = {};
-		context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
+		if(shadowBatches.empty() && filter == ShadowBatchFilter::TimeVariant)
+			return;
+		shadowBindings_.BeginDraw();
+		const auto prepare = [&]
+		{
+			BindShadowPipeline(context, shadowInputLayout_, shadowVertexShader_,
+				mesh.VertexBuffer(), mesh.VertexStride(), mesh.IndexBuffer(), nullptr);
+			return true;
+		};
 
 		if(shadowBatches.empty())
 		{
 			StageShaderConstants drawConstants = constants;
 			drawConstants.alphaRef = 0.0f;
-			if(UpdateStageConstants(context, drawConstants))
+			prepare();
+			if(DrawShadowRange(context, 0, mesh.IndexCount(), drawConstants, nullptr))
 			{
-				ID3D11ShaderResourceView *empty = nullptr;
-				context->PSSetShaderResources(0, 1, &empty);
-				context->DrawIndexed(mesh.IndexCount(), 0, 0);
 				++statistics_.shadowDraws;
 				statistics_.shadowTriangles += mesh.IndexCount() / 3;
+				if(!shadowBindings_.InPass())
+					ReleaseShadowAlpha(context);
 			}
 			return;
 		}
 
-		bool alphaShaderBound = false;
-		ID3D11ShaderResourceView *lastAlphaView =
-			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
         if (!ReplayShadowBatches(
-                shadowBatches, batchTextures, constants, statistics_, false, [] { return true; },
+                shadowBatches, batchTextures, constants, statistics_, false, prepare,
                 [&](unsigned int first, unsigned int count, const StageShaderConstants &state,
                     ID3D11ShaderResourceView *alpha) {
-                    if (!UpdateStageConstants(context, state))
-                        return false;
-                    // PSShadow only discards alpha-tested fragments. Opaque
-                    // depth draws have no fragment work or color attachment.
-                    const bool alphaTest = state.alphaRef > 0.0f;
-                    if(alphaTest != alphaShaderBound)
-                    {
-                        context->PSSetShader(alphaTest ? shadowPixelShader_ : nullptr, nullptr, 0);
-                        alphaShaderBound = alphaTest;
-                    }
-                    if (state.alphaRef > 0.0f && alpha != lastAlphaView)
-                    {
-                        context->PSSetShaderResources(0, 1, &alpha);
-                        lastAlphaView = alpha;
-                    }
-                    context->DrawIndexed(count, first, 0);
-                    return true;
+                    return DrawShadowRange(context, first, count, state, alpha);
                 }, [&](const MaterialDescriptor &material, const D3D11BatchTextureSet *textures) {
                     ID3D11ShaderResourceView *opacity = textures ? textures->stages[6] : nullptr;
                     context->PSSetShaderResources(6, 1, &opacity);
                     return BindAssetSamplers(context, material);
-                }, groups))
+                }, groups, filter, cascadeReplay))
             return;
-        ID3D11ShaderResourceView *empty = nullptr;
-		context->PSSetShaderResources(0, 1, &empty);
+		if(!shadowBindings_.InPass())
+			ReleaseShadowAlpha(context);
 	}
 
 	void D3D11StageRenderer::DrawSkinnedShadow(ID3D11DeviceContext *context,
@@ -1051,74 +1202,38 @@ namespace Render
 		const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 		int boneCount, const StageShaderConstants &constants,
 		const std::vector<D3D11BatchTextureSet> *batchTextures,
-		std::uint64_t poseRevision, const std::vector<ShadowBatchGroup>* groups)
+		std::uint64_t poseRevision, const std::vector<ShadowBatchGroup>* groups,
+		const ShadowCascadeReplay* cascadeReplay)
 	{
 		if(!context || !vertexBuffer || !indexBuffer || !palette || boneCount <= 0 ||
 			shadowBatches.empty() || !skinnedShadowVertexShader_ || !shadowPixelShader_ ||
 			!skinnedShadowInputLayout_ || !constantBuffer_ || !paletteBuffer_)
 			return;
 		boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
+		shadowBindings_.BeginDraw();
 		bool prepared = false;
-		auto prepare = [&]() -> bool
+		const auto prepare = [&]() -> bool
 		{
 			auto* paletteBuffer = PrepareSkinningPalette(context, palette, boneCount, poseRevision);
 			if(!paletteBuffer) return false;
-
-			UINT stride = sizeof(SkinnedVertex);
-			UINT offset = 0;
-			context->IASetInputLayout(skinnedShadowInputLayout_);
-			context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-			context->IASetVertexBuffers(0, 1, &vertexBuffer, &stride, &offset);
-			context->IASetIndexBuffer(indexBuffer, DXGI_FORMAT_R32_UINT, 0);
-			context->VSSetShader(skinnedShadowVertexShader_, nullptr, 0);
-			context->PSSetShader(nullptr, nullptr, 0);
-			context->VSSetConstantBuffers(0, 1, &constantBuffer_);
-			context->VSSetConstantBuffers(1, 1, &paletteBuffer);
-			context->PSSetConstantBuffers(0, 1, &constantBuffer_);
-			context->PSSetSamplers(0, 1, &sampler_);
-			context->RSSetState(shadowRasterizerState_);
-			context->OMSetDepthStencilState(depthWriteState_, 0);
-			const float blendFactor[4] = {};
-			context->OMSetBlendState(shadowBlendState_, blendFactor, 0xffffffffu);
+			BindShadowPipeline(context, skinnedShadowInputLayout_, skinnedShadowVertexShader_,
+				vertexBuffer, sizeof(SkinnedVertex), indexBuffer, paletteBuffer);
+			prepared = true;
 			return true;
 		};
-		bool alphaShaderBound = false;
-		ID3D11ShaderResourceView *lastAlphaView =
-			reinterpret_cast<ID3D11ShaderResourceView *>(~uintptr_t(0));
         if (!ReplayShadowBatches(
-                shadowBatches, batchTextures, constants, statistics_, true,
-                [&] {
-                    if (!prepare())
-                        return false;
-                    prepared = true;
-                    return true;
-                },
+                shadowBatches, batchTextures, constants, statistics_, true, prepare,
                 [&](unsigned int first, unsigned int count, const StageShaderConstants &state,
                     ID3D11ShaderResourceView *alpha) {
-                    if (!UpdateStageConstants(context, state))
-                        return false;
-                    const bool alphaTest = state.alphaRef > 0.0f;
-                    if(alphaTest != alphaShaderBound)
-                    {
-                        context->PSSetShader(alphaTest ? shadowPixelShader_ : nullptr, nullptr, 0);
-                        alphaShaderBound = alphaTest;
-                    }
-                    if (state.alphaRef > 0.0f && alpha != lastAlphaView)
-                    {
-                        context->PSSetShaderResources(0, 1, &alpha);
-                        lastAlphaView = alpha;
-                    }
-                    context->DrawIndexed(count, first, 0);
-                    return true;
+                    return DrawShadowRange(context, first, count, state, alpha);
                 }, [&](const MaterialDescriptor &material, const D3D11BatchTextureSet *textures) {
                     ID3D11ShaderResourceView *opacity = textures ? textures->stages[6] : nullptr;
                     context->PSSetShaderResources(6, 1, &opacity);
                     return BindAssetSamplers(context, material);
-                }, groups))
+                }, groups, ShadowBatchFilter::All, cascadeReplay))
             return;
-        if(!prepared) return;
-		ID3D11ShaderResourceView *empty = nullptr;
-		context->PSSetShaderResources(0, 1, &empty);
+		if(prepared && !shadowBindings_.InPass())
+			ReleaseShadowAlpha(context);
 	}
 
 }

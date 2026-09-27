@@ -2,6 +2,7 @@
 #include "common.h"
 
 #include "platform/Platform.h"
+#include <algorithm>
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
@@ -622,7 +623,7 @@ int DisconnectServerFull()
 }
 /*
 //정보 서버 접속
-smWINSOCK *ConnectServer_InfoMain();
+smWINSOCK *AttachDataServerSocket( SOCKET connected , const char *szIP , WORD port );
 //게임 서버 접속
 smWINSOCK *ConnectServer_GameMain( char *szIP1, DWORD dwPort1, char *szIP2, DWORD dwPort2 );
 //게임 서버 연결 끊음
@@ -631,22 +632,13 @@ int DisconnectServer_GameMain();
 */
 
 //정보 서버 접속
-smWINSOCK *ConnectServer_InfoMain()
+smWINSOCK *AttachDataServerSocket( SOCKET connected , const char *szIP , WORD port )
 {
-	if ( !smWsockDataServer )
-	{
-		//데이타 서버 연결
-		if ( smConfig.szDataServerIP[0] ) 
-		{
-			dwDataServPort =  TCP_SERVPORT;
-			smWsockDataServer = smConnectSock( smConfig.szDataServerIP , (WORD)dwDataServPort );
-			ZeroMemory( &TransServerConnectInfo , sizeof( smTRANS_COMMAND ) );
-			return smWsockDataServer;
-		}
-	}
-
-
-	return NULL;
+	ZeroMemory( &TransServerConnectInfo , sizeof( smTRANS_COMMAND ) );
+	smWsockDataServer = smAttachSock( connected , szIP , port );
+	if ( smWsockDataServer )
+		dwDataServPort = port;
+	return smWsockDataServer;
 }
 
 //게임 서버 접속
@@ -1395,6 +1387,7 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 //	int action;
 //	int DataCnt;
 	int cnt;
+	int partyUserCount;
 	int x,z;
 	int ServerCode;
 //	int mx,my,mz;
@@ -2415,9 +2408,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 					if ( smGameStage[0] ) {
 						cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 						lpCurPlayer->OnStageField = 0;
-					}
-					if ( cnt==CLIP_OUT && smGameStage[1] ) {
-						lpCurPlayer->OnStageField = 1;
+						if ( cnt==CLIP_OUT && smGameStage[1] ) {
+							lpCurPlayer->OnStageField = 1;
+						}
 					}
 				}
 
@@ -2766,9 +2759,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			if ( smGameStage[0] ) {
 				cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 				lpCurPlayer->OnStageField = 0;
-			}
-			if ( cnt==CLIP_OUT && smGameStage[1] ) {
-				lpCurPlayer->OnStageField = 1;
+				if ( cnt==CLIP_OUT && smGameStage[1] ) {
+					lpCurPlayer->OnStageField = 1;
+				}
 			}
 			break;
 
@@ -2978,27 +2971,29 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			InterfaceParty.PartyMember[0].JangFlag = TRUE;
 */
 			//MAX_PARTY_MEMBER
-			for(cnt=0;cnt<lpTransPartyUsers->PartyUserCount;cnt++) {
+			partyUserCount = std::clamp(lpTransPartyUsers->PartyUserCount, 0, PARTY_PLAYER_MAX);
+			for(cnt=0;cnt<partyUserCount;cnt++) {
 
 				hoPartyMember	save_PM;
 				ZeroMemory((void*)&save_PM, sizeof(save_PM));
 
-				save_PM.ChrCode = lpTransPartyUsers->PartyUser[cnt].dwObjectSerial;
-				save_PM.Life  = (lpTransPartyUsers->PartyUser[cnt].Life[0]*100)/lpTransPartyUsers->PartyUser[cnt].Life[1];
-				save_PM.Level = lpTransPartyUsers->PartyUser[cnt].Level;
-				save_PM.CharacterPos.x = lpTransPartyUsers->PartyUser[cnt].x;
-				save_PM.CharacterPos.z = lpTransPartyUsers->PartyUser[cnt].z;
+				const _PARTY_USER &partyUser = lpTransPartyUsers->PartyUser[cnt];
+				save_PM.ChrCode = partyUser.dwObjectSerial;
+				save_PM.Life  = partyUser.Life[1] ? (partyUser.Life[0]*100)/partyUser.Life[1] : 0;
+				save_PM.Level = partyUser.Level;
+				save_PM.CharacterPos.x = partyUser.x;
+				save_PM.CharacterPos.z = partyUser.z;
 				save_PM.CharacterPos.y = 0;
-				lstrcpy( save_PM.Name , lpTransPartyUsers->PartyUser[cnt].szName );
-				lstrcpy( save_PM.ModelName1 , lpTransPartyUsers->PartyUser[cnt].szModelName );
-				lstrcpy( save_PM.ModelName2 , lpTransPartyUsers->PartyUser[cnt].szModelName2 );
+				memcpy( save_PM.Name , partyUser.szName , strnlen( partyUser.szName , sizeof(partyUser.szName) ) );
+				memcpy( save_PM.ModelName1 , partyUser.szModelName , strnlen( partyUser.szModelName , sizeof(save_PM.ModelName1) - 1 ) );
+				memcpy( save_PM.ModelName2 , partyUser.szModelName2 , strnlen( partyUser.szModelName2 , sizeof(save_PM.ModelName2) - 1 ) );
 				save_PM.JangFlag = 0;
 				if(cnt==0)
 					save_PM.JangFlag = TRUE;
 
 				InterfaceParty.AddMember(&save_PM,cnt);
 			}
-			InterfaceParty.AddMember_memberSu(lpTransPartyUsers->PartyUserCount);
+			InterfaceParty.AddMember_memberSu(partyUserCount);
 
 			//모든 캐릭터 파티 가입여부 확인
 			RequestPartyPlayers( 0 );
@@ -3018,13 +3013,15 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 				}
 			}
 */
-			for(cnt=0;cnt<lpTransPartyPlayInfo->PartyUserCount;cnt++) {
+			partyUserCount = std::clamp(lpTransPartyPlayInfo->PartyUserCount, 0, PARTY_PLAYER_MAX);
+			for(cnt=0;cnt<partyUserCount;cnt++) {
 
 				hoPartyMember	save_PM;
 				ZeroMemory((void*)&save_PM, sizeof(save_PM));
 
 				save_PM.ChrCode = lpTransPartyPlayInfo->PlayInfo[cnt].dwObjectSerial;
-				save_PM.Life  = (lpTransPartyPlayInfo->PlayInfo[cnt].Life[0]*100)/lpTransPartyPlayInfo->PlayInfo[cnt].Life[1];
+				save_PM.Life  = lpTransPartyPlayInfo->PlayInfo[cnt].Life[1]
+					? (lpTransPartyPlayInfo->PlayInfo[cnt].Life[0]*100)/lpTransPartyPlayInfo->PlayInfo[cnt].Life[1] : 0;
 				save_PM.Level = lpTransPartyPlayInfo->PlayInfo[cnt].Level;
 				save_PM.CharacterPos.x = lpTransPartyPlayInfo->PlayInfo[cnt].x;
 				save_PM.CharacterPos.z = lpTransPartyPlayInfo->PlayInfo[cnt].z;
@@ -4988,9 +4985,9 @@ int SendChatMessageToServer( char *szChatMessage )
 							if ( smGameStage[0] ) {
 								cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 								lpCurPlayer->OnStageField = 0;
-							}
-							if ( cnt==CLIP_OUT && smGameStage[1] ) {
-								lpCurPlayer->OnStageField = 1;
+								if ( cnt==CLIP_OUT && smGameStage[1] ) {
+									lpCurPlayer->OnStageField = 1;
+								}
 							}
 						}
 */
@@ -9338,9 +9335,9 @@ int SucessLinkCore( smTRANS_COMMAND_EX *lpTransCommandEx )
 	if ( smGameStage[0] ) {
 		cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 		lpCurPlayer->OnStageField = 0;
-	}
-	if ( cnt==CLIP_OUT && smGameStage[1] ) {
-		lpCurPlayer->OnStageField = 1;
+		if ( cnt==CLIP_OUT && smGameStage[1] ) {
+			lpCurPlayer->OnStageField = 1;
+		}
 	}
 
 	StartEffect( lpCurPlayer->pX,lpCurPlayer->pY+48*fONE,lpCurPlayer->pZ, EFFECT_RETURN1 );

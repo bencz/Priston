@@ -1,6 +1,7 @@
 #include "presentation/PresentationSettings.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace
@@ -11,12 +12,14 @@ void Require(bool condition, const char* message)
         throw std::runtime_error(message);
 }
 
-void RequireSettings(const Priston::Presentation::PresentationSettings& settings,
-    Priston::Presentation::PresentationMode mode, unsigned int limit,
-    bool vsync, bool manualPacing, const char* message)
+void SetOverride(const char* value)
 {
-    Require(settings.mode == mode && settings.frameRateLimit == limit &&
-        settings.UsesVsync() == vsync && settings.UsesManualPacing() == manualPacing, message);
+#ifdef _WIN32
+    _putenv_s("PRISTON_PRESENTATION", value ? value : "");
+#else
+    if(value) setenv("PRISTON_PRESENTATION", value, 1);
+    else unsetenv("PRISTON_PRESENTATION");
+#endif
 }
 }
 
@@ -25,30 +28,45 @@ int main()
     using namespace Priston::Presentation;
     try
     {
-        RequireSettings(CurrentPresentationSettings(), PresentationMode::Capped, 144, false, true,
+        const auto& initial = CurrentPresentationSettings();
+        Require(initial.synchronized && initial.multisampleLimit == 8 && initial.pacingRate == 0,
             "default presentation policy changed");
-        RequireSettings(ParsePresentationSettings("cApPeD", "240"), PresentationMode::Capped, 240, false, true,
-            "capped mode did not parse case-insensitively");
-        RequireSettings(ParsePresentationSettings("SYNCHRONIZED", "60"), PresentationMode::Synchronized, 60, true, false,
-            "synchronized mode did not disable manual pacing");
-        RequireSettings(ParsePresentationSettings("unlimited", "1000"), PresentationMode::Unlimited, 1000, false, false,
-            "unlimited mode has the wrong presentation policy");
+        Require(ParsePresentationSettings(nullptr).synchronized &&
+            ParsePresentationSettings(nullptr, "capped").synchronized &&
+            ParsePresentationSettings(nullptr, "").synchronized,
+            "only the developer override may disable synchronization");
+        Require(!ParsePresentationSettings(nullptr, "unlimited").synchronized &&
+            !ParsePresentationSettings(nullptr, "UnLimited").synchronized,
+            "developer override did not parse case-insensitively");
 
-        RequireSettings(ParsePresentationSettings(nullptr, nullptr), PresentationMode::Capped, 144, false, true,
-            "missing registry values did not use defaults");
-        RequireSettings(ParsePresentationSettings("unknown", "invalid"), PresentationMode::Capped, 144, false, true,
-            "invalid registry values did not use defaults");
-        RequireSettings(ParsePresentationSettings("synchronized", "0"), PresentationMode::Synchronized, 144, true, false,
-            "zero frame limit was accepted");
-        RequireSettings(ParsePresentationSettings("capped", "1001"), PresentationMode::Capped, 144, false, true,
-            "out-of-range frame limit was accepted");
-        RequireSettings(ParsePresentationSettings("capped", "120hz"), PresentationMode::Capped, 144, false, true,
-            "non-numeric frame limit was accepted");
+        Require(ParsePresentationSettings(nullptr).multisampleLimit == 8 &&
+            ParsePresentationSettings("OFF").multisampleLimit == 1 &&
+            ParsePresentationSettings("1").multisampleLimit == 1 &&
+            ParsePresentationSettings("2").multisampleLimit == 2 &&
+            ParsePresentationSettings("4").multisampleLimit == 4 &&
+            ParsePresentationSettings("8").multisampleLimit == 8 &&
+            ParsePresentationSettings("16").multisampleLimit == 8 &&
+            ParsePresentationSettings("x4").multisampleLimit == 8,
+            "multisample limit parsing changed");
 
-        ConfigurePresentationSettings("unlimited", "360");
-        RequireSettings(CurrentPresentationSettings(), PresentationMode::Unlimited, 360, false, false,
-            "configured presentation policy was not retained");
-        ConfigurePresentationSettings("capped", "144");
+        SetOverride(nullptr);
+        ConfigurePresentationSettings("4");
+        Require(CurrentPresentationSettings().synchronized && CurrentPresentationSettings().multisampleLimit == 4,
+            "configured multisample limit was not retained");
+        SetPresentationPacingRate(144);
+        Require(CurrentPresentationSettings().pacingRate == 144, "fallback pacing rate was not retained");
+        SetPresentationPacingRate(5000);
+        Require(CurrentPresentationSettings().pacingRate == 1000, "fallback pacing rate was not bounded");
+        SetPresentationPacingRate(0);
+        Require(CurrentPresentationSettings().pacingRate == 0, "fallback pacing could not be disabled");
+
+        SetOverride("unlimited");
+        ConfigurePresentationSettings(nullptr);
+        SetPresentationPacingRate(144);
+        Require(!CurrentPresentationSettings().synchronized && CurrentPresentationSettings().pacingRate == 0,
+            "unsynchronized measurements were paced");
+        SetOverride(nullptr);
+        ConfigurePresentationSettings(nullptr);
     }
     catch(const std::exception& error)
     {

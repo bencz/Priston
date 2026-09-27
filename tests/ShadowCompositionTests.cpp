@@ -3,6 +3,7 @@
 #include "render/backends/opengl/OpenGLShadowMap.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <stdexcept>
@@ -103,7 +104,7 @@ int main()
         constants.shadowCascadeCoverage[3] = 0.08f;
         constants.shadowParameters[0] = 0.5f;
         constants.shadowParameters[1] = kShadowReceiverDepthBias;
-        constants.shadowParameters[2] = 1.0f / 256;
+        std::fill_n(constants.shadowCascadeTexel, 3, 1.0f / 256);
         constants.shadowParameters[3] = 3;
         const auto pixel = [] {
             unsigned char color[4]{};

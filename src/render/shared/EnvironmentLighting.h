@@ -14,6 +14,8 @@ inline void PopulateEnvironmentLighting(const EnvironmentLightingFrame& frame,
         constants.environmentToSun[i] = frame.toSun[i];
     }
     constants.environmentAmbient[3] = frame.enabled && receive ? 1.0f : 0.0f;
-    constants.environmentSunlight[3] = constants.environmentToSun[3] = 0.0f;
+    constants.environmentSunlight[3] = 0.0f;
+    // World surfaces take authored light, with or without an outdoor environment.
+    constants.environmentToSun[3] = receive ? 1.0f : 0.0f;
 }
 }

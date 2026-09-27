@@ -75,6 +75,14 @@ private:
 			Check(value);
 		}
 	}
+	template<class T> void Check(const detail::CompactStream<T> &stream)
+	{
+		Check(stream.values);
+	}
+	void Check(const detail::CompactSets &stream)
+	{
+		Check(stream.sets);
+	}
 	template<class T> void Check(const std::shared_ptr<const T> &value)
 	{
 		Require(static_cast<bool>(value), "Asset contains a null animation track");

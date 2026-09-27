@@ -12,6 +12,7 @@ if(WIN32)
     target_sources(PristonPlatform PRIVATE
         windows/AtomicFile.cpp
         windows/CrashHandler.cpp
+        windows/Display.cpp
         windows/Network.cpp
         windows/FileSystem.cpp
         windows/System.cpp)

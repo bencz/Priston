@@ -136,6 +136,7 @@ public:
 	//int			AddObject(char	*name);
 	int			LoginDataServer();
 	int			LoginGameServer(int serverIndex);
+	void		UpdateLoginConnect();
 
 	int		Init();
 	int		Load();

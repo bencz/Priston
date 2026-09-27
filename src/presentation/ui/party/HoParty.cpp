@@ -91,10 +91,10 @@ void fd2( char *fmt, ...)
 : 하는  일 :
 ///////////////////////////////////////////////////////////////////////////*/
 //데이타셋팅위한 ini를 열어 각종 옵션을 읽는다.([optStr1]의 optStr것을 읽음에 주의)
-int read_INI(char *iniF, char *optStr1, char *optStr, char *rStr)
+int read_INI(char *iniF, char *optStr1, char *optStr, char *rStr, DWORD rSize)
 {
     char folder[] = ".\\";
-    char strFilename[128];
+    char strFilename[512];
     strcpy ( strFilename , folder);
     strcat ( strFilename , iniF );
 
@@ -102,14 +102,14 @@ int read_INI(char *iniF, char *optStr1, char *optStr, char *rStr)
         return GetPrivateProfileInt(optStr1, optStr, 0, strFilename );
     }
     //string형
-    return GetPrivateProfileString(optStr1, optStr, NULL, rStr, 128, strFilename);
+    return GetPrivateProfileString(optStr1, optStr, NULL, rStr, rSize, strFilename);
     //return 0;
 }
 
 int save_INI(char *iniF, char *optStr1, char *optStr, char *rStr, int value)
 {
     char folder[] = ".\\";
-    char strFilename[128];
+    char strFilename[512];
     strcpy ( strFilename , folder);
     strcat ( strFilename , iniF );
 	char buf[64];
@@ -775,7 +775,7 @@ int HoParty::Draw()
 				if(BmpMan[1] != NULL && PartyMember[index].JangFlag == FALSE)
 					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[1],  0, 0, 13, 17,1);
 				
-				if(BmpMan[3] != NULL && PartyMember[index].JangFlag)
+				if(BmpMan[2] != NULL && PartyMember[index].JangFlag)
 					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[2],  0, 0, 13, 17,1);
 			
 				//캐릭터 선택.
@@ -818,7 +818,7 @@ int HoParty::Draw()
 				if(BmpMan[0] != NULL && PartyMember[index].JangFlag == FALSE)
 					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[0],  0, 0, 13, 17,1);
 				
-				if(BmpMan[3] != NULL && PartyMember[index].JangFlag)
+				if(BmpMan[2] != NULL && PartyMember[index].JangFlag)
 					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[2],  0, 0, 13, 17,1);
 			}
 		}
@@ -1612,7 +1612,7 @@ int HoParty_KTJ::chatbuild_INIfiles()	//동료->친구
 	HANDLE hFile;
     DWORD dwAcess =0;
 
-	char fname[64];
+	char fname[512];
 	//wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );//
 	//서버이름과, id가 조합되나온다.
 
@@ -1674,7 +1674,7 @@ void HoParty_KTJ::chatINI_read()
 	//ktj : 임시임 지울것.
 	//chatbuild_INIfiles();
 
-	char fname[64];
+	char fname[512];
 	//wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 	if(szConnServerName[0] == 0)
 		wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );
@@ -1689,12 +1689,12 @@ void HoParty_KTJ::chatINI_read()
 	ZeroMemory((void*)fNameb, sizeof(fNameb));
 	i=0;
 	fNameSu = i;
-	while(1) {
+	while(i < 100) {
 		wsprintf(buf,"ID%0.2d", i);
 		chk = read_INI(		//chating.ini 데이타를 가져온다.
 			//".\\image\\party\\party_DATA\\chating.ini", 
 			fname,
-			"FRIEND", buf, fNameb[i]);
+			"FRIEND", buf, fNameb[i], sizeof(fNameb[i]));
 		if(chk==0) break;
 		i++;
 	}
@@ -1706,12 +1706,12 @@ void HoParty_KTJ::chatINI_read()
 
 	ZeroMemory((void*)dNameb, sizeof(dNameb));
 	i=0;
-	while(1) {
+	while(i < 100) {
 		wsprintf(buf,"ID%0.2d", i); 
 		chk = read_INI(		//chating.ini 데이타를 가져온다.
 			//".\\image\\party\\party_DATA\\chating.ini", 
 			fname,
-			"DENY", buf, dNameb[i]);
+			"DENY", buf, dNameb[i], sizeof(dNameb[i]));
 		if(chk==0) break;
 		i++;
 	}
@@ -1731,7 +1731,7 @@ int save_INI(char *iniF, char *optStr1, char *optStr, char *rStr, int value);
 void HoParty_KTJ::chatINI_save(int menuN)
 {
 
-	char fname[64];
+	char fname[512];
 	//wsprintf(fname, ".\\savedata\\%s.ini", UserAccount );
 	//wsprintf(fname, ".\\savedata\\%s\\%s.ini", szConnServerName, UserAccount );
 	if(szConnServerName[0] == 0)
@@ -2884,7 +2884,7 @@ int b_Nis[] = {25, 27, 29, 31, 5};	//파티메뉴의 아래쪽에 있는 버튼 5개
 int bi_Nis[] = {18, 17, 14, 15, 4};//16};		//말풍선나오기위한 번호
 int b_Nflag[] = {0, 0, 0, 0, 0, 0, 0,0,0,0, 0,0,0,0,0,0,0,0,0};		//마우스가 위에 있는지의 여부(위:1 기타 0):임시로 10개넣음
 int b2_Nflag[] = {0, 0, 0, 0, 0, 0, 0,0,0,0, 0,0,0,0,0,0,0,0,0};	//마우스가 위에 있는지의 여부(위:1 기타 0):임시로 10개넣음
-int qN_flag[] = {0, 0, 0, 0, 0, 0, 0,0,0,0, 0,0,0,0,0,0,0,0,0};		//퀘스트의 이름위에 마우스셋팅
+int qN_flag[64] = {};		//퀘스트의 이름위에 마우스셋팅
 int qN_Pressf=0;	//퀘스트이름의 누름표시(8~12까지로 정해짐)
 
 
@@ -3262,7 +3262,7 @@ jump0:
 			if(BmpMan[1] != NULL && PartyMember[index].JangFlag == FALSE)
 				DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[1],  0, 0, 13, 17,1);
 				
-			if(BmpMan[3] != NULL && PartyMember[index].JangFlag)
+			if(BmpMan[2] != NULL && PartyMember[index].JangFlag)
 				DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[2],  0, 0, 13, 17,1);
 			
 			//캐릭터 선택.
@@ -3302,7 +3302,7 @@ jump0:
 			if(BmpMan[0] != NULL && PartyMember[index].JangFlag == FALSE)
 				DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[0],  0, 0, 13, 17,1);
 			
-			if(BmpMan[3] != NULL && PartyMember[index].JangFlag)
+			if(BmpMan[2] != NULL && PartyMember[index].JangFlag)
 				DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[2],  0, 0, 13, 17,1);
 		}
 	}
@@ -4028,7 +4028,7 @@ int HoParty_KTJ::Main(int sw)
 				case 4:		//right 버튼임.
 					if(questSelN == 5) {
 						qNameS += 8;
-						if(qNameb[qNameS ][0] == 0){		//공백이면 원래대로 돌린다.
+						if(qNameS >= (int)(sizeof(qNameb) / sizeof(qNameb[0])) || qNameb[qNameS ][0] == 0){		//공백이면 원래대로 돌린다.
 							qNameS-=8;
 						}
 						qNameE = qNameS+5;
@@ -4036,7 +4036,7 @@ int HoParty_KTJ::Main(int sw)
 					else {
 
 						qNameS_ENDs += 8;
-						if(qNameb_E[qNameS ][0] == 0){		//공백이면 원래대로 돌린다.
+						if(qNameS_ENDs >= (int)(sizeof(qNameb_E) / sizeof(qNameb_E[0])) || qNameb_E[qNameS ][0] == 0){		//공백이면 원래대로 돌린다.
 							qNameS_ENDs-=8;
 						}
 						qNameE_ENDs = qNameS_ENDs+5;

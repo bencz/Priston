@@ -71,11 +71,11 @@ The returned pointer is then written into `smCHAR_MONSTER_INFO.lpNpcMessage[NpcM
 
 ### Dialog Parsing in `smCharDecode`
 
-The `*대화` key parser (`src/shared/fileread.cpp:4453`) calls `SetNPCMsg()` only when both `lpDialogMessage != NULL` (a caller-provided scratch buffer for the first dialog line) and `lpMonInfo != NULL` (server-side loading). The locale override keys (`*E_CHAT`, `*C_CHAT`, `*J_CHAT`, etc.) at `src/shared/fileread.cpp:4582` follow the same rule. During client admin-mode loading, `lpMonInfo=0`, so service flags and pool entries are never populated.
+The `*대화` key parser (`src/shared/fileread.cpp:4453`) calls `SetNPCMsg()` only when both `lpDialogMessage != NULL` (a caller-provided buffer that each dialog line overwrites) and `lpMonInfo != NULL` (server-side loading). The locale override keys (`*E_CHAT`, `*C_CHAT`, `*J_CHAT`, etc.) at `src/shared/fileread.cpp:4582` follow the same rule. During client admin-mode loading, `lpMonInfo=0`, so service flags and pool entries are never populated.
 
-### First-Line Cache: `szChatMessage`
+### Single-Line Cache: `szChatMessage`
 
-After parsing, the first dialog string from the `lpDialogMessage` scratch buffer is also copied into `smCHAR.szChatMessage[256]` (field at `src/shared/character.h:503`). This field is used by the server as the quick-access single-line message when `NpcMsgCount == 1`. When `NpcMsgCount > 1`, the server picks a random entry from `lpNpcMessage[]` instead.
+`OpenNpc()` passes `lpChar->szChatMessage` itself as `lpDialogMessage` (`src/Server/OnSever.cpp:6527`). Every dialog key (`*대화` and the compiled locale `*X_CHAT` key) `lstrcpy`s its line into that buffer (`src/app/config/fileread.cpp:4504–4549`), so after parsing `smCHAR.szChatMessage[256]` (declared at `src/game/actors/character.h:453`) holds the **last** dialog line parsed, not the first. This field is used by the server as the quick-access single-line message when `NpcMsgCount <= 1`; a non-empty `szChatMessage` is also the precondition for sending any dialog. When `NpcMsgCount > 1`, the server picks a random entry from `lpNpcMessage[]` instead (`src/Server/Svr_Damge.cpp:503–523`).
 
 ---
 
@@ -338,12 +338,13 @@ The `.zhoon` files in `bin/Server/GameServer/NPC/name/` (183 files) contain loca
 
 The `*E_CHAT` / `*C_CHAT` / `*J_CHAT` etc. keys are guarded by `#ifdef _LANGUAGE_ENGLISH` / `_LANGUAGE_CHINESE` etc. Only the key matching the compiled locale is parsed. All compiled-out keys are skipped by `smCharDecode` (unknown keywords are silently ignored by the keyword-matching loop).
 
-**For an English build (the active build in this repo, `_LANGUAGE_ENGLISH` defined at `src/shared/Language/language.h:13`)**:
-- The active dialog key is `*E_CHAT`.
-- Korean `*대화` lines in the `.npc` file are functionally present but in practice are always commented out (`//*대화`) in shipped files. The live English dialog comes entirely from `*E_CHAT` in the `.zhoon`.
-- The NPC display name comes from `*E_NAME` in the `.zhoon`, overriding the Korean `*이름` in the `.npc`.
+**For an English build (the active build in this repo, `_LANGUAGE_ENGLISH` defined by `CMakeLists.txt:54` and defaulted in `src/Language/language.h:13–14`)**:
+- The active locale dialog key is `*E_CHAT` (`src/app/config/fileread.cpp:4541–4549`).
+- `*대화` is **not** language-guarded: its parser (`src/app/config/fileread.cpp:4504–4510`) sits outside every `#ifdef _LANGUAGE_*` block and runs in every build, including English. `*대화` and `*E_CHAT` lines accumulate into the same `lpNpcMessage[]` list. The strings are sent as raw bytes without transcoding, so a `*대화` line must contain text the English client can display; English text works.
+- Shipped `.npc` files comment out their Korean `*대화` lines (`//*대화`), so for them the live English dialog comes entirely from `*E_CHAT` in the `.zhoon`. This is a data convention, not a parser rule.
+- For shipped NPCs the display name comes from `*E_NAME` in the `.zhoon`, overriding the Korean `*이름` in the `.npc` (`OpenNpc` copies `smMonsterInfo.szName` over `szName`). Without `*E_NAME`, `*이름` is the display name.
 
-**Consequence**: Adding a new NPC for an English build requires active `*E_CHAT` lines in its `.zhoon` sidecar. Adding only `*대화` lines in the `.npc` will produce silent NPCs in an English build.
+**Consequence**: A new NPC for an English build can use either active `*대화` lines in the `.npc` (with English text) or `*E_CHAT` lines in a `.zhoon` sidecar chained by `*연결파일`. Only commented-out or non-displayable dialog produces a silent NPC. Example: `Mythcreature.npc` uses one English `*대화` line and no sidecar (see [npc-system-and-dispatch.md](npc-system-and-dispatch.md#worked-example-mythcreature-in-ricarten)).
 
 **Dialog pool size danger**: The client-side pool has `SVR_NPC_MSG_MAX = 32` slots (`src/shared/fileread.cpp:40`). The admin NPC-preview tool loads multiple NPC files in sequence, all sharing the same global pool. If 32 unique dialog strings are accumulated across all previewed NPCs, subsequent strings are silently dropped. This is a client-only limitation; the server pool has 1024 slots.
 
@@ -389,7 +390,7 @@ Cross-reference: [`docs/systems/localization.md`](../systems/localization.md) co
 
 3. **Rate limits are independent.** The client enforces a 5-second cooldown on quest-dispatch (`dwClassDelayTime`, `playmain.cpp:2502`). The server enforces a 1.5-second cooldown on all NPC services (`dwLastAttackTime`, `Svr_Damge.cpp:474`). Dialog, shop, warehouse etc. can fire again 1.5 seconds after the first click; the quest state machine won't re-fire for 5 seconds. These timers are not shared.
 
-4. **`*계급 0` and omitted `*계급` both produce no quest dispatch.** The client guard `if (lpCharMsTrace->smCharInfo.wPlayClass[0])` at `playmain.cpp:2455` skips the entire quest dispatch block. Most event NPCs (`Chocolate.npc`, `BloodyBattle.npc`, etc.) use `*계급 0` and rely instead on `*퀘스트이벤트 N` (the `WingQuestNpc` flag) to send a `smTRANSCODE_WING_NPC` packet to the client.
+4. **`*계급 0` produces no quest dispatch; an omitted `*계급` usually does too.** The client guard `if (lpCharMsTrace->smCharInfo.wPlayClass[0])` at `playmain.cpp:2455` skips the entire quest dispatch block. `smCharDecode` never resets `wPlayClass[0]`, so an `.npc` without `*계급`/`*두목` keeps the value stored in its `.spc` record. Most shipped records store 0, but a record cloned from, for example, Ricarten slot 18 (`ji_woo.npc`, stored 1014) would carry that quest code (see [npc-system-and-dispatch.md](npc-system-and-dispatch.md#3-smchar_infowplayclass0-srcsharedsmpacketh729)). Most event NPCs (`Chocolate.npc`, `BloodyBattle.npc`, etc.) use `*계급 0` and rely instead on `*퀘스트이벤트 N` (the `WingQuestNpc` flag) to send a `smTRANSCODE_WING_NPC` packet to the client.
 
 5. **`QuestCode` in `smCHAR_MONSTER_INFO` is a different hook than `wPlayClass[0]`.** `smMonsterInfo.QuestCode` (set by `*퀘스트코드` in `.npc` files) causes the server to call `rsProcessQuest()` and return early, bypassing all other services. It is checked before the dialog send. `wPlayClass[0]` triggers client-side quest logic only. They are not linked.
 
@@ -454,7 +455,7 @@ SERVER receives QUEST_COMMAND (OnSever.cpp:25675 rsGetQuestCommand()):
 
 - **NPC Script Format** (`docs/data/npc-script-format.md`): Complete field-by-field reference for `.npc` files, the `smCharDecode` parser, all keyword-to-struct mappings, service dispatch sequence, `.zhoon` sidecar format, and annotated examples.
 - **Quest System Architecture** (`docs/gameplay/quests-and-npc.md`): Definitive reference for all quest code constants, struct layouts (`sQUEST_CHANGEJOB`, `sQUEST_ELEMENTARY`, `cHaQuest`), state machines for all quests, the `sinSaveQuest`/`sinLoadQuest` persistence protocol, all packet flows, and the complete server Ha-quest reward table.
-- **Localization** (`docs/systems/localization.md`): Language macro system, `_LANGUAGE_*` guards, charset selection, and why `.zhoon` `*E_CHAT` keys are the live dialog source for English builds.
+- **Localization** (`docs/systems/localization.md`): Language macro system, `_LANGUAGE_*` guards, charset selection, and why `.zhoon` `*E_CHAT` keys are the live dialog source for the shipped NPCs in English builds (`*대화` itself is not language-guarded).
 - **Monsters & AI** (`docs/gameplay/monsters-ai.md`): `ActionPattern` values and the full monster AI state machine. NPC ActionPatterns 10/11/12 are documented there alongside the monster's ActionPattern 5.
 - **Networking** (`docs/networking/protocol-packets.md`): Packet struct definitions (`TRANS_ATTACKDATA`, `smTRANS_COMMAND`, `TRANS_CHATMESSAGE`), all `smTRANSCODE_*` values.
 - **Combat/Damage** (`docs/gameplay/combat-damage.md`): `rsRecvAttackData_Old()` is the unified handler for both attacks and NPC clicks; NPC service dispatch lives inside the same function.

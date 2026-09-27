@@ -155,7 +155,7 @@ disables outdoor tint; CompleteWorld replays captured values before clearing
 the active frame for effects/portraits. BeginFrame and Shutdown also reset it.
 Backdrop actor draws opt out independently. Per-batch material policy excludes
 additive glows and multiplicative shadow overlays from environmental base
-lighting. The native 1376-byte stage/actor GPU block, normal streams and equations
+lighting. The native 1440-byte stage/actor GPU block, normal streams and equations
 are specified in [lighting and shadows](lighting-and-shadows.md); none changes
 the projected CPU-vertex contract below.
 
@@ -199,6 +199,22 @@ contains `(vertexCount-2)*3` vertices, with checked arithmetic/capacity.
 Unknown topology, insufficient capacity or invalid counts return E_INVALIDARG.
 An unavailable renderer or failure to begin a frame returns E_FAIL. Validation does not establish that
 an arbitrary caller-supplied pointer is valid or that its positions are finite.
+
+Each enabled stage's `TextureReference` is resolved to a presentation texture id
+through `NormalizeAssetPath(Name)` and, when `NameA[0] > 1`, the combined
+color/opacity key. The result, including a failed load (`-1`), is cached in the
+slot's `uiTextureId` with the render system's `UiTextureGeneration()`. Later
+submissions reuse it without path normalization, string keys, map lookups or a
+new decode attempt; on POSIX this also removes the per-draw path existence check.
+The cache becomes invalid when `TextureRegistry::Add` assigns the slot a name
+(generation reset to 0) or when `ModernRenderSystem::Shutdown` discards the
+registered ids (generation incremented, never 0). A missing file is therefore
+retried once per assignment or renderer generation instead of every draw. A
+resolved id still refreshes the slot's `Width`/`Height` from the texture on each
+submission. The first stage whose texture is absent or unloadable ends the
+enabled chain as before; texture coordinates are computed only for the enabled
+prefix (stage 0 always), and the never-sampled remaining stages stay zero. The
+expanded triangle and UI vertex lists reuse capacity owned by the device.
 
 TriangleList consumes consecutive triples. TriangleStrip alternates the first
 two vertices on odd triangles to preserve winding; TriangleFan uses vertex 0

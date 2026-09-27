@@ -26,9 +26,11 @@ missing matches do not discard the model. See the [texture record schema](smd-sm
 for old-chunk defaults and recovery limits.
 
 `D3D11TextureCache::LoadAsset` and `OpenGLTextureCache::LoadAsset` accept a
-`smLib3d::Texture`, its asset directory, an `AssetTextureUsage` and an owner token.
-They use the same renderer-owned residency, owner release and frame pinning as
-existing world textures. The native request supports filesystem paths longer
+`smLib3d::Texture`, its asset directory, an `AssetTextureUsage`, an owner token and
+an optional pending-ticket output. They use the same renderer-owned residency,
+owner release and frame pinning as existing world textures. `PristonColor`
+requests load synchronously; the others are prepared on worker threads and
+block-compressed (see below). The native request supports filesystem paths longer
 than the historical 64-byte name and encoded GLB PNG/JPEG images. Embedded bytes
 take precedence over the path. Relative external paths resolve against the
 asset directory; they must already resolve under the asset loader's content
@@ -46,9 +48,10 @@ their legacy encoding contract. The render cache has no separate path normalizer
 or binary file reader. Cache identity includes color space,
 normal-map semantics, the absolute resolved path (or embedded content size and
 digest), and any opacity path. sRGB and linear interpretations of one image use
-distinct GPU resources. Color textures use `R8G8B8A8_UNORM_SRGB` on D3D11 and
-`GL_SRGB8_ALPHA8` on OpenGL; data textures use their linear equivalents. Normal
-semantics force linear storage even if the source incorrectly requests sRGB.
+distinct GPU resources. Uncompressed color textures use `R8G8B8A8_UNORM_SRGB` on
+D3D11 and `GL_SRGB8_ALPHA8` on OpenGL; data textures use their linear
+equivalents. Normal semantics force linear storage even if the source
+incorrectly requests sRGB.
 Both backends upload the complete CPU-generated mip chain: sRGB color filtering
 decodes to linear light, and normal filtering renormalizes the decoded vector.
 Sampling wrap/filter state belongs to material bindings, not serialized pixels.
@@ -120,10 +123,90 @@ Optional fixtures in `tests/assets_test/HQ` register `hq-assets` and
 `hq-texture-upload` when present. The former compares direct GLB import with
 SMD/SMB geometry, UVs, normals, tangents, material bindings, decoded pixels and
 sampled poses. The latter uploads the HQ textures through the configured backend
-and checks GPU readback. `asset-textures` additionally checks sRGB/linear cache
-separation, normalized normal mips, long paths and frame-pin lifetime. GPU tests
-use skip code 77 when a context/device is unavailable. These checks do not prove
-material shading, reflections or post-processing equivalence.
+and compares GPU readback exactly (RGBA8) or, for block formats, decodes the
+blocks and requires more than 30 dB. `asset-textures` additionally checks
+sRGB/linear cache separation, normalized normal mips, long paths, frame-pin
+lifetime, asynchronous tickets, the BC7/BC5/BC4 selection, disk-cache reuse and
+replacement of a corrupt cache file. GPU tests use skip code 77 when a
+context/device is unavailable. These checks do not prove material shading,
+reflections or post-processing equivalence.
+
+### Block-compressed physically based textures
+
+Textures read by metallic/roughness and unlit materials are stored in GPU block
+formats. The usage of each binding is decided once per asset when the batch
+descriptors are built (`ClassifyAssetTextureReads` and `ResolveAssetTextureUsage`
+in `render/scene/AssetMesh.cpp`) and stored in `MaterialDescriptor::textureUsage`:
+
+| Usage | Bindings | Format | Stored channels |
+|---|---|---|---|
+| `Source` | base color, emissive, and any texture also read by another semantic | BC7 (`_SRGB` for sRGB images) | RGBA |
+| `Normal` | normal maps | BC5 | X, Y; the shaders reconstruct Z |
+| `ScalarR`..`ScalarA` | a texture read only by roughness, metallic, occlusion, opacity or height, all through one channel | BC4 | that channel, moved to R |
+| `PristonColor` | Priston materials | RGBA8, unchanged | RGBA |
+
+A scalar binding's `textureChannel` becomes 0 because its value now lives in
+red. A texture whose scalar bindings read several channels (for example an
+occlusion/roughness/metallic image) keeps one BC7 texture shared by all of them.
+The PBR shaders reconstruct the normal as `z = sqrt(max(1 - x^2 - y^2, 1e-8))`
+for every normal map, so BC5 and uncompressed normal maps shade identically; the
+lower bound keeps a fully tangential texel from collapsing to a zero vector.
+
+Encoding (`assets/textures/BlockCompression.{h,cpp}`): BC7 uses the basisu 2.1
+`bc7f` encoder with its partially analytical preset. Mode 6 p-bit optimization is
+removed from that preset because it can store 254 for opaque alpha; fully opaque
+texels therefore stay exactly 255. BC4 and BC5 use a local encoder that fits both
+BC4 modes (eight interpolants, or six plus exact 0 and 255) by least squares and
+a one-step endpoint search. Texels outside partial edge blocks replicate the edge.
+On the Ricarten remake's 512x512 maps `bc7f` encodes 13-54 megapixels per second
+on one core at 37.9-56.3 dB, versus 36.6-53.5 dB for UASTC transcoded to BC7.
+The HQ fixtures measure 42-66 dB for BC7 and 36-58 dB for BC5.
+
+A texture stays RGBA8 when the device lacks the format or when its base level is
+not a multiple of four texels (D3D11 requires that for block textures). D3D11
+checks `CheckFormatSupport` for 2D sampling with mips; OpenGL has RGTC in core 3.0
+and BPTC from 4.2 or `GL_ARB_texture_compression_bptc`. An RGBA8 scalar texture
+still holds its value in all three color channels.
+
+Preparation is asynchronous (`render/shared/AssetTexturePreparation.{h,cpp}`).
+For every usage except `PristonColor`, `LoadAsset` returns an empty handle and a
+ticket on the first request; worker threads (hardware threads minus two, at most
+eight) read and hash the source, look up the cache, and otherwise decode, build
+the mip chain, encode and write the cache. `ModernRenderSystem::BeginFrame`
+uploads completed results for up to 2 ms per frame, before any capture.
+`BatchTextureResources` keeps each pending slot's ticket and fills the slot when
+the ticket completes; until then a physically based batch is not drawn, and an
+animation keeps its previous frame. `FinishPreparedTextures` blocks until every
+request is resident or failed. `RenderDevice::PreloadStage` uses it through
+`ModernRenderSystem::FinishAssetTextures`, so a loading stage waits instead of
+popping in. Actor resources that replace their texture set (dynamic submissions,
+topology changes such as generated LOD levels) request the new set under a second
+owner token before releasing the previous one, so textures shared by both remain
+resident. A result whose owners were all released meanwhile is discarded.
+
+The cache (`assets/textures/CompressedTextureFile.{h,cpp}`) stores DDS files with
+a DX10 header (BC4, BC5, BC7 or BC7 sRGB, mip levels down to 1x1) in
+`<working directory>/cache/textures` (`SetCompressedTextureCacheDirectory` changes
+it), so the client writes `bin/Client/cache/textures`. A file is named by the
+64-bit digest of the source bytes, the opacity bytes, the usage, the color space,
+the block format and an encoder revision constant. The digest is also stored in
+the header's reserved words; a file with another digest, version, format, level
+count or size is ignored and replaced. Files are written to a temporary name and
+renamed. The same image used with the same usage shares one file across assets,
+and deleting the directory only forces encoding again.
+
+Resident bytes are the uploaded bytes of each texture: complete RGBA8 chains for
+legacy and uncompressed textures, block bytes for compressed ones.
+
+Measured with 30 Mythcreature NPCs (2048- and 4096-texel maps) over the legacy
+Ricarten stage (D3D11, GTX 1050 Ti): resident texture memory fell from 107.4 MB
+to 44.5 MB. The creature's textures fell from about 84 MB to 21 MB, and the
+remaining 23.5 MB are the uncompressed legacy stage textures. The benchmark
+process took 17.4 s before this change, 19.7 s on the run that fills the cache
+and 14.5 s once it is filled, because decoding PNGs and generating mips is
+skipped. The final frame differs from the uncompressed one by at most 13/255 on
+0.7% of its bytes (64.7 dB).
+
 
 ## Active OpenGL/D3D11 texture pipeline
 
@@ -601,6 +684,13 @@ On a cache hit, `UseCounter` is incremented and the existing slot is returned. O
 the first slot with `UseCounter==0` is allocated, `Name` and optionally `NameA` are
 stored, `UseCounter` is set to 1, and `TexSwapMode` is initialized from the module-global
 `TextureSwapMode`.
+
+The current `Priston::Render::TextureReference` also carries `int uiTextureId`
+and `std::uint32_t uiTextureGeneration`: the presentation texture resolved for
+projected geometry and the render-system generation it belongs to. `Add` sets
+`uiTextureGeneration = 0` whenever it writes a slot's name, and the zero-filled
+table starts invalid, so a recycled slot never reuses the previous file's id.
+See [projected submission](render-device-and-states.md) for the resolution rule.
 
 ---
 

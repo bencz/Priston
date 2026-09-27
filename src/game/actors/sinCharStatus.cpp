@@ -423,7 +423,7 @@ void cCHARSTATUS::Main()
 	if(pCursorPos.x > 251 && pCursorPos.x < 269 && pCursorPos.y > 565 && pCursorPos.y < 583) 
 		ShowCharArrow=1;
 	if(OpenFlag){			
-		for(i=0 ; i < 8 ; i++)
+		for(i=0 ; i < 5 ; i++)
 			if(pCursorPos.x >= RegiBox[i][0] && pCursorPos.x <= RegiBox[i][2] &&
 				pCursorPos.y >= RegiBox[i][1] && pCursorPos.y <= RegiBox[i][3]){
 				RegiInfoPosi = i+1;

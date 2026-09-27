@@ -4,6 +4,13 @@
 #include "core/diagnostics/Log.h"
 
 PristonGlActiveTextureFunction PristonGlActiveTexture = nullptr;
+PristonGlBindRenderbufferFunction PristonGlBindRenderbuffer = nullptr;
+PristonGlDeleteRenderbuffersFunction PristonGlDeleteRenderbuffers = nullptr;
+PristonGlFramebufferRenderbufferFunction PristonGlFramebufferRenderbuffer = nullptr;
+PristonGlGenRenderbuffersFunction PristonGlGenRenderbuffers = nullptr;
+PristonGlRenderbufferStorageMultisampleFunction PristonGlRenderbufferStorageMultisample = nullptr;
+PristonGlCompressedTexImage2DFunction PristonGlCompressedTexImage2D = nullptr;
+PristonGlGenerateMipmapFunction PristonGlGenerateMipmap = nullptr;
 PristonGlAttachShaderFunction PristonGlAttachShader = nullptr;
 PristonGlBindAttribLocationFunction PristonGlBindAttribLocation = nullptr;
 PristonGlBindBufferFunction PristonGlBindBuffer = nullptr;
@@ -17,6 +24,9 @@ PristonGlBlendFuncFunction PristonGlBlendFunc = nullptr;
 PristonGlBlitFramebufferFunction PristonGlBlitFramebuffer = nullptr;
 PristonGlBufferDataFunction PristonGlBufferData = nullptr;
 PristonGlBufferSubDataFunction PristonGlBufferSubData = nullptr;
+PristonGlTexBufferFunction PristonGlTexBuffer = nullptr;
+PristonGlMapBufferRangeFunction PristonGlMapBufferRange = nullptr;
+PristonGlUnmapBufferFunction PristonGlUnmapBuffer = nullptr;
 PristonGlCheckFramebufferStatusFunction PristonGlCheckFramebufferStatus = nullptr;
 PristonGlClearFunction PristonGlClear = nullptr;
 PristonGlClearColorFunction PristonGlClearColor = nullptr;
@@ -69,6 +79,7 @@ PristonGlGetUniformBlockIndexFunction PristonGlGetUniformBlockIndex = nullptr;
 PristonGlGetUniformLocationFunction PristonGlGetUniformLocation = nullptr;
 PristonGlLinkProgramFunction PristonGlLinkProgram = nullptr;
 PristonGlPixelStoreiFunction PristonGlPixelStorei = nullptr;
+PristonGlReadPixelsFunction PristonGlReadPixels = nullptr;
 PristonGlReadBufferFunction PristonGlReadBuffer = nullptr;
 PristonGlShaderSourceFunction PristonGlShaderSource = nullptr;
 PristonGlTexImage2DFunction PristonGlTexImage2D = nullptr;
@@ -76,6 +87,7 @@ PristonGlTexSubImage2DFunction PristonGlTexSubImage2D = nullptr;
 PristonGlTexParameterfFunction PristonGlTexParameterf = nullptr;
 PristonGlTexParameteriFunction PristonGlTexParameteri = nullptr;
 PristonGlSamplerParameteriFunction PristonGlSamplerParameteri = nullptr;
+PristonGlSamplerParameterfFunction PristonGlSamplerParameterf = nullptr;
 PristonGlUniform1fFunction PristonGlUniform1f = nullptr;
 PristonGlUniform1iFunction PristonGlUniform1i = nullptr;
 PristonGlUniform2fFunction PristonGlUniform2f = nullptr;
@@ -173,6 +185,24 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlBufferSubData)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glBufferSubData");
+        return false;
+    }
+    PristonGlTexBuffer = reinterpret_cast<PristonGlTexBufferFunction>(SDL_GL_GetProcAddress("glTexBuffer"));
+    if (!PristonGlTexBuffer)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glTexBuffer");
+        return false;
+    }
+    PristonGlMapBufferRange = reinterpret_cast<PristonGlMapBufferRangeFunction>(SDL_GL_GetProcAddress("glMapBufferRange"));
+    if (!PristonGlMapBufferRange)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glMapBufferRange");
+        return false;
+    }
+    PristonGlUnmapBuffer = reinterpret_cast<PristonGlUnmapBufferFunction>(SDL_GL_GetProcAddress("glUnmapBuffer"));
+    if (!PristonGlUnmapBuffer)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glUnmapBuffer");
         return false;
     }
     PristonGlCheckFramebufferStatus = reinterpret_cast<PristonGlCheckFramebufferStatusFunction>(SDL_GL_GetProcAddress("glCheckFramebufferStatus"));
@@ -466,6 +496,12 @@ bool InitializeOpenGLFunctions()
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glLinkProgram");
         return false;
     }
+    PristonGlReadPixels = reinterpret_cast<PristonGlReadPixelsFunction>(SDL_GL_GetProcAddress("glReadPixels"));
+    if (!PristonGlReadPixels)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glReadPixels");
+        return false;
+    }
     PristonGlPixelStorei = reinterpret_cast<PristonGlPixelStoreiFunction>(SDL_GL_GetProcAddress("glPixelStorei"));
     if (!PristonGlPixelStorei)
     {
@@ -512,6 +548,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlSamplerParameteri)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glSamplerParameteri");
+        return false;
+    }
+    PristonGlSamplerParameterf = reinterpret_cast<PristonGlSamplerParameterfFunction>(SDL_GL_GetProcAddress("glSamplerParameterf"));
+    if (!PristonGlSamplerParameterf)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glSamplerParameterf");
         return false;
     }
     PristonGlUniform1f = reinterpret_cast<PristonGlUniform1fFunction>(SDL_GL_GetProcAddress("glUniform1f"));
@@ -584,6 +626,48 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlViewport)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glViewport");
+        return false;
+    }
+    PristonGlBindRenderbuffer = reinterpret_cast<PristonGlBindRenderbufferFunction>(SDL_GL_GetProcAddress("glBindRenderbuffer"));
+    if (!PristonGlBindRenderbuffer)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glBindRenderbuffer");
+        return false;
+    }
+    PristonGlDeleteRenderbuffers = reinterpret_cast<PristonGlDeleteRenderbuffersFunction>(SDL_GL_GetProcAddress("glDeleteRenderbuffers"));
+    if (!PristonGlDeleteRenderbuffers)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glDeleteRenderbuffers");
+        return false;
+    }
+    PristonGlFramebufferRenderbuffer = reinterpret_cast<PristonGlFramebufferRenderbufferFunction>(SDL_GL_GetProcAddress("glFramebufferRenderbuffer"));
+    if (!PristonGlFramebufferRenderbuffer)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glFramebufferRenderbuffer");
+        return false;
+    }
+    PristonGlGenRenderbuffers = reinterpret_cast<PristonGlGenRenderbuffersFunction>(SDL_GL_GetProcAddress("glGenRenderbuffers"));
+    if (!PristonGlGenRenderbuffers)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGenRenderbuffers");
+        return false;
+    }
+    PristonGlRenderbufferStorageMultisample = reinterpret_cast<PristonGlRenderbufferStorageMultisampleFunction>(SDL_GL_GetProcAddress("glRenderbufferStorageMultisample"));
+    if (!PristonGlRenderbufferStorageMultisample)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glRenderbufferStorageMultisample");
+        return false;
+    }
+    PristonGlCompressedTexImage2D = reinterpret_cast<PristonGlCompressedTexImage2DFunction>(SDL_GL_GetProcAddress("glCompressedTexImage2D"));
+    if (!PristonGlCompressedTexImage2D)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glCompressedTexImage2D");
+        return false;
+    }
+    PristonGlGenerateMipmap = reinterpret_cast<PristonGlGenerateMipmapFunction>(SDL_GL_GetProcAddress("glGenerateMipmap"));
+    if (!PristonGlGenerateMipmap)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glGenerateMipmap");
         return false;
     }
     return true;

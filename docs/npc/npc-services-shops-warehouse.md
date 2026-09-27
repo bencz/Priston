@@ -537,6 +537,11 @@ WingWarpGate_Field(sinWarpGateCODE[sSinWarpGate.MoveFieldNum]);
 ```
 
 For Bless Castle gate entries, the same cost is charged but destination is `haWarpGateCODE[sHaWarpGate.MoveFieldNum-1]`.
+The cost exists only when a wing set `GateUseIndex` to 4 or more. A castle-owner
+clan member without a wing (`GateUseIndex == 2`) warps to Bless Castle free,
+matching the field-gate rule that `GateUseIndex < 4` is free; both the
+affordability check (`sinWarpGate.cpp`) and the payment (`sinMessageBox.cpp`)
+apply this guard.
 
 ### 5.3 Payment Money packet processing
 

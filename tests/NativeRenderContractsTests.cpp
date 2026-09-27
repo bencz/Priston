@@ -535,6 +535,63 @@ void CameraAndLightContracts()
 }
 }
 
+void ReusedStateContracts()
+{
+    using namespace Priston::Render;
+    auto geometry = std::make_unique<ProjectedGeometry>();
+    geometry->CreateRenderBuff(0);
+    EffectMaterial materials[3]{};
+    materials[2].Transparency = .5f;
+    geometry->smRendMaterial = materials;
+    geometry->nMaterial = 3;
+    geometry->RendAlphaFlag = 0;
+    std::fill_n(geometry->TextureFormState, 8, 0);
+    const smRENDMATRIAL zero{};
+    const auto cleared = [&]
+    {
+        for(const auto& entry : geometry->RendMatrial)
+            if(std::memcmp(&entry, &zero, sizeof(zero)) != 0) return false;
+        return true;
+    };
+    Require(cleared(), "a new projected geometry started with stale material lists");
+    for(int pass = 0; pass < 2; ++pass)
+    {
+        geometry->Init();
+        geometry->SetClipStates(SMCLIP_NEARZ);
+        short light[4] = {255, 255, 255, 255};
+        auto* a = geometry->AddRendVertex(0, 0, 32 * fONE, light);
+        auto* b = geometry->AddRendVertex(1024, 1024, 32 * fONE, light);
+        auto* c = geometry->AddRendVertex(1024, -1024, 32 * fONE, light);
+        for(const int material : {0, 2, 0})
+            geometry->AddRendTempTexLink(geometry->AddRendFace(a, b, c, material, nullptr), nullptr, 0, 0, 1, 0, 0, 1);
+        geometry->ClipRendFace();
+        Require(geometry->RendMatrial[0].MatrialCounter == 2 && geometry->RendMatrial[2].MatrialCounter == 1 &&
+            geometry->RMatListCnt == 1 && geometry->RMatListRearCnt == 1,
+            "reused material lists kept counts or links from the previous frame");
+    }
+    geometry->Init();
+    Require(cleared(), "Init left material list state behind");
+
+    initSinCos();
+    auto reference = std::make_unique<ProjectedGeometry>();
+    reference->SetCameraPosi(7, 8, 9, 300, 1100, 40);
+    geometry->SetCameraPosi(1, 2, 3, 300, 1100, 40);
+    const auto same = [&] { return std::memcmp(&geometry->mCamera, &reference->mCamera, sizeof(smMATRIX)) == 0; };
+    Require(same(), "camera rotation depends on position");
+    geometry->mCamera = {};
+    geometry->SetCameraPosi(1, 2, 3, 300, 1100, 40);
+    Require(same(), "camera reuse ignored a directly written matrix");
+    smEMATRIX other{};
+    other._11 = other._22 = other._33 = 4096;
+    geometry->SetCameraPosi(0, 0, 0, &other);
+    geometry->SetCameraPosi(1, 2, 3, 300, 1100, 40);
+    Require(same(), "camera reuse ignored a matrix camera");
+    geometry->SetCameraPosi(1, 2, 3, 1300, 1100, 40);
+    Require(!same(), "camera reuse ignored an angle change");
+    geometry->SetCameraPosi(1, 2, 3, 300, 1100, 40);
+    Require(same(), "camera rebuild after an angle change differs");
+}
+
 void ProjectedProfilingContracts()
 {
     using namespace Priston::Render;
@@ -561,7 +618,7 @@ int main(int argc, char** argv)
     try
     {
         VertexContracts(); CpuGeometryProducers(); CpuGeometryStorage(); CameraAndLightContracts(); SurfaceContracts(); StateContracts();
-        ProjectedProfilingContracts();
+        ReusedStateContracts(); ProjectedProfilingContracts();
         if(argc == 2) ItemImageAlpha(argv[1]);
         std::cout << "Native render contracts passed\n";
         return 0;

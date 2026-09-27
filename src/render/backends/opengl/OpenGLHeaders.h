@@ -61,6 +61,18 @@ using PristonGlBufferSubDataFunction = void (APIENTRYP)(GLenum target, GLintptr 
 extern PristonGlBufferSubDataFunction PristonGlBufferSubData;
 #define glBufferSubData PristonGlBufferSubData
 
+using PristonGlTexBufferFunction = void (APIENTRYP)(GLenum target, GLenum internalformat, GLuint buffer);
+extern PristonGlTexBufferFunction PristonGlTexBuffer;
+#define glTexBuffer PristonGlTexBuffer
+
+using PristonGlMapBufferRangeFunction = void *(APIENTRYP)(GLenum target, GLintptr offset, GLsizeiptr length, GLbitfield access);
+extern PristonGlMapBufferRangeFunction PristonGlMapBufferRange;
+#define glMapBufferRange PristonGlMapBufferRange
+
+using PristonGlUnmapBufferFunction = GLboolean (APIENTRYP)(GLenum target);
+extern PristonGlUnmapBufferFunction PristonGlUnmapBuffer;
+#define glUnmapBuffer PristonGlUnmapBuffer
+
 using PristonGlCheckFramebufferStatusFunction = GLenum (APIENTRYP)(GLenum target);
 extern PristonGlCheckFramebufferStatusFunction PristonGlCheckFramebufferStatus;
 #define glCheckFramebufferStatus PristonGlCheckFramebufferStatus
@@ -265,6 +277,10 @@ using PristonGlPixelStoreiFunction = void (APIENTRYP)(GLenum pname, GLint param)
 extern PristonGlPixelStoreiFunction PristonGlPixelStorei;
 #define glPixelStorei PristonGlPixelStorei
 
+using PristonGlReadPixelsFunction = void (APIENTRYP)(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels);
+extern PristonGlReadPixelsFunction PristonGlReadPixels;
+#define glReadPixels PristonGlReadPixels
+
 using PristonGlReadBufferFunction = void (APIENTRYP)(GLenum src);
 extern PristonGlReadBufferFunction PristonGlReadBuffer;
 #define glReadBuffer PristonGlReadBuffer
@@ -296,6 +312,9 @@ extern PristonGlTexParameteriFunction PristonGlTexParameteri;
 using PristonGlSamplerParameteriFunction = void (APIENTRYP)(GLuint sampler, GLenum pname, GLint param);
 extern PristonGlSamplerParameteriFunction PristonGlSamplerParameteri;
 #define glSamplerParameteri PristonGlSamplerParameteri
+using PristonGlSamplerParameterfFunction = void (APIENTRYP)(GLuint sampler, GLenum pname, GLfloat param);
+extern PristonGlSamplerParameterfFunction PristonGlSamplerParameterf;
+#define glSamplerParameterf PristonGlSamplerParameterf
 
 using PristonGlUniform1fFunction = void (APIENTRYP)(GLint location, GLfloat v0);
 extern PristonGlUniform1fFunction PristonGlUniform1f;
@@ -344,3 +363,29 @@ extern PristonGlVertexAttribPointerFunction PristonGlVertexAttribPointer;
 using PristonGlViewportFunction = void (APIENTRYP)(GLint x, GLint y, GLsizei width, GLsizei height);
 extern PristonGlViewportFunction PristonGlViewport;
 #define glViewport PristonGlViewport
+
+using PristonGlBindRenderbufferFunction = void (APIENTRYP)(GLenum target, GLuint renderbuffer);
+extern PristonGlBindRenderbufferFunction PristonGlBindRenderbuffer;
+#define glBindRenderbuffer PristonGlBindRenderbuffer
+
+using PristonGlDeleteRenderbuffersFunction = void (APIENTRYP)(GLsizei n, const GLuint *renderbuffers);
+extern PristonGlDeleteRenderbuffersFunction PristonGlDeleteRenderbuffers;
+#define glDeleteRenderbuffers PristonGlDeleteRenderbuffers
+
+using PristonGlFramebufferRenderbufferFunction = void (APIENTRYP)(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer);
+extern PristonGlFramebufferRenderbufferFunction PristonGlFramebufferRenderbuffer;
+#define glFramebufferRenderbuffer PristonGlFramebufferRenderbuffer
+
+using PristonGlGenRenderbuffersFunction = void (APIENTRYP)(GLsizei n, GLuint *renderbuffers);
+extern PristonGlGenRenderbuffersFunction PristonGlGenRenderbuffers;
+#define glGenRenderbuffers PristonGlGenRenderbuffers
+
+using PristonGlRenderbufferStorageMultisampleFunction = void (APIENTRYP)(GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height);
+extern PristonGlRenderbufferStorageMultisampleFunction PristonGlRenderbufferStorageMultisample;
+#define glRenderbufferStorageMultisample PristonGlRenderbufferStorageMultisample
+using PristonGlCompressedTexImage2DFunction = void (APIENTRYP)(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void *data);
+extern PristonGlCompressedTexImage2DFunction PristonGlCompressedTexImage2D;
+#define glCompressedTexImage2D PristonGlCompressedTexImage2D
+using PristonGlGenerateMipmapFunction = void (APIENTRYP)(GLenum target);
+extern PristonGlGenerateMipmapFunction PristonGlGenerateMipmap;
+#define glGenerateMipmap PristonGlGenerateMipmap

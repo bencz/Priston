@@ -4,6 +4,7 @@
 
 #include <iomanip>
 #include <mutex>
+#include <optional>
 #include <sstream>
 
 namespace smLib3d
@@ -71,6 +72,31 @@ std::string ContentName(const std::vector<std::uint8_t> &bytes)
 	return name.str();
 }
 
+bool IsPng(const std::vector<std::uint8_t> &bytes)
+{
+	static constexpr std::uint8_t signature[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+	return bytes.size() >= sizeof(signature) && std::equal(std::begin(signature), std::end(signature), bytes.begin());
+}
+
+bool HasEmbeddedImages(const Asset &asset)
+{
+	for (const auto &texture : asset.textures)
+		if (!texture.encodedImage.empty()) return true;
+	return false;
+}
+
+bool DiscardEmbeddedImages(Asset &asset)
+{
+	bool discarded = false;
+	for (auto &texture : asset.textures)
+	{
+		discarded |= !texture.encodedImage.empty();
+		texture.encodedImage.clear();
+		texture.encodedImage.shrink_to_fit();
+	}
+	return discarded;
+}
+
 void PublishUnique(const std::filesystem::path &path, const std::vector<std::uint8_t> &bytes, const Limits &limits)
 {
 	if (std::filesystem::exists(path))
@@ -130,7 +156,10 @@ bool ConvertTextures(LoadResult &result, const std::filesystem::path &source, co
 		{
 			continue;
 		}
-		Image image = DecodeImage(texture.encodedImage.empty() ? detail::ReadFile(path, options.limits) : texture.encodedImage, options.limits);
+		const auto file = texture.encodedImage.empty() ? detail::ReadFile(path, options.limits) : std::vector<std::uint8_t>{};
+		const auto &bytes = texture.encodedImage.empty() ? file : texture.encodedImage;
+		Image image = DecodeImage(bytes, options.limits);
+		bool merged = false;
 		// An authored alpha channel takes precedence, including an entirely
 		// opaque TGA. Do not open an unused external mask during publication.
 		if (!texture.opacityPath.empty() && !image.hasAlpha)
@@ -143,8 +172,12 @@ bool ConvertTextures(LoadResult &result, const std::filesystem::path &source, co
 			}
 			const auto opacity = DecodeImage(detail::ReadFile(opacityPath, options.limits), options.limits);
 			MergeOpacity(image, opacity);
+			merged = true;
 		}
-		const auto png = EncodePng(image);
+		// The decode above validates a PNG; publish it as authored. Re-encoding
+		// every image dominated the first load of HD content.
+		const auto encoded = merged || !IsPng(bytes) ? EncodePng(image) : std::vector<std::uint8_t>{};
+		const auto &png = encoded.empty() ? bytes : encoded;
 		const auto name = ContentName(png);
 		std::filesystem::create_directories(directory);
 		PublishUnique(directory / name, png, options.limits);
@@ -206,6 +239,53 @@ void UpgradeVersion2Textures(LoadResult &result, const std::filesystem::path &so
 	detail::Require(detail::ReadFile(sourcePath, options.limits) == source, "Source changed during texture migration: " + sourcePath.u8string());
 	detail::AtomicWrite(sourcePath, bytes, true);
 	result.converted = true;
+}
+
+// Rewrites an installed SMD without the embedded images its caller discards.
+void DiscardVersion2Images(LoadResult &result, const std::filesystem::path &sourcePath,
+	const std::vector<std::uint8_t> &source, const LoadOptions &options)
+{
+	if (options.migration != MigrationPolicy::Upgrade || options.keepEmbeddedImages || !DiscardEmbeddedImages(result.asset))
+	{
+		return;
+	}
+	const auto bytes = Encode(result.asset, options.limits);
+	result.asset = DecodeWithSkeleton(bytes, std::move(result.asset), options.limits);
+	detail::Require(detail::ReadFile(sourcePath, options.limits) == source, "Source changed while discarding embedded images: " + sourcePath.u8string());
+	detail::AtomicWrite(sourcePath, bytes, true);
+	result.converted = true;
+}
+
+// GLB is self-contained. Its dependency slot holds the importer revision so
+// fidelity fixes invalidate generated caches even when source bytes match.
+constexpr std::uint64_t glbImporterRevision = 5;
+
+// The same-stem GLB that authors a compiled asset; a same-stem ASE keeps precedence.
+std::filesystem::path AuthoringGlb(std::filesystem::path compiled)
+{
+	compiled.replace_extension(".ase");
+	if (!ExistingSibling(compiled).empty())
+	{
+		return {};
+	}
+	compiled.replace_extension(".glb");
+	return ExistingSibling(compiled);
+}
+
+// A GLB conversion carries its source's write time. Authors re-export while
+// the game runs from the conversion; any other time makes it revalidate.
+bool SameWriteTime(const std::filesystem::path &compiled, const std::filesystem::path &source)
+{
+	std::error_code first, second;
+	const auto a = std::filesystem::last_write_time(compiled, first);
+	const auto b = std::filesystem::last_write_time(source, second);
+	return !first && !second && a == b;
+}
+
+void CarryWriteTime(const std::filesystem::path &compiled, const std::optional<std::filesystem::file_time_type> &time)
+{
+	std::error_code ignored;
+	if (time) std::filesystem::last_write_time(compiled, *time, ignored);
 }
 }
 
@@ -283,6 +363,14 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 			const auto compiled = ExistingSibling(outputPath);
 			if (!compiled.empty()) sourcePath = compiled;
 		}
+		// Game tables name every stage, prop and skeleton as ASE; content
+		// re-authored as a same-stem GLB replaces that ASE.
+		if (sourcePath.empty() && requestedExtension == ".ase")
+		{
+			auto glbPath = path;
+			glbPath.replace_extension(".glb");
+			sourcePath = ExistingSibling(glbPath);
+		}
 	}
 	else if (sourcePath.empty() && (requestedExtension == ".smd" || requestedExtension == ".smb"))
 	{
@@ -307,6 +395,14 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 	else if (const auto existing = ExistingSibling(outputPath); !existing.empty())
 	{
 		outputPath = existing;
+	}
+	// Taken before the bytes: a conversion never carries a newer export's time.
+	std::optional<std::filesystem::file_time_type> glbTime;
+	if (glb)
+	{
+		std::error_code error;
+		const auto time = std::filesystem::last_write_time(sourcePath, error);
+		if (!error) glbTime = time;
 	}
 	const auto source = detail::ReadFile(sourcePath, options.limits);
 	LoadResult result;
@@ -335,6 +431,25 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 		// Self-contained models keep their own rig. Bound SMDs resolve their SMB
 		// before acquiring a publication lock; the game cache shares that Model.
 		result.asset = Decode(source, options.limits, resolveSkeleton);
+		std::optional<std::filesystem::file_time_type> authoredTime;
+		if (!options.forceReimport && result.asset.sourceDigest != 0)
+		{
+			const auto authored = requestedExtension == ".glb" ? ExistingSibling(path) : AuthoringGlb(sourcePath);
+			if (!authored.empty())
+			{
+				if (!SameWriteTime(sourcePath, authored) || result.asset.dependencyDigest != glbImporterRevision
+					|| result.asset.sourceRole != static_cast<std::uint32_t>(role))
+				{
+					auto revalidate = options;
+					revalidate.preferCompiled = false;
+					revalidate.role = role;
+					return Load(authored, revalidate);
+				}
+				std::error_code error;
+				const auto time = std::filesystem::last_write_time(authored, error);
+				if (!error) authoredTime = time;
+			}
+		}
 		if (options.migration == MigrationPolicy::Upgrade && options.migrateTextures && !result.asset.texturesMigrated)
 		{
 			std::lock_guard<std::mutex> lock(PathLock(result.output));
@@ -343,6 +458,15 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 			SetSkeletonPath(result.asset, options.skeleton, result.output);
 			UpgradeVersion2Textures(result, sourcePath, current, options);
 		}
+		if (options.migration == MigrationPolicy::Upgrade && !options.keepEmbeddedImages && HasEmbeddedImages(result.asset))
+		{
+			std::lock_guard<std::mutex> lock(PathLock(result.output));
+			const auto current = detail::ReadFile(sourcePath, options.limits);
+			if (current != source) result.asset = DecodeWithSkeleton(current, std::move(result.asset), options.limits);
+			SetSkeletonPath(result.asset, options.skeleton, result.output);
+			DiscardVersion2Images(result, sourcePath, current, options);
+		}
+		if (result.converted) CarryWriteTime(sourcePath, authoredTime);
 		SetSkeletonPath(result.asset, options.skeleton, result.output);
 		return result;
 	}
@@ -388,9 +512,6 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 	}
 	if (authoringSource)
 	{
-		// GLB is self-contained. Use its dependency slot for importer revision so
-		// fidelity fixes invalidate generated caches even when source bytes match.
-		constexpr std::uint64_t glbImporterRevision = 1;
 		// Runtime compiled-first loads never compare authoring dependency hashes.
 		// Avoid serializing the shared SMB again for each mesh being converted.
 		auto dependency = glb ? glbImporterRevision :
@@ -398,7 +519,7 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 		if (!glb)
 		{
 			std::vector<std::uint8_t> recipe{4}; // Mesh-local data with an external SMB binding.
-			for (unsigned shift = 0; shift < 64; shift += 8) recipe.push_back(dependency >> shift);
+			for (unsigned shift = 0; shift < 64; shift += 8) recipe.push_back(static_cast<std::uint8_t>(dependency >> shift));
 			dependency = Digest(recipe);
 		}
 		if (!glb && role == ImportRole::Stage)
@@ -425,6 +546,9 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 					result.asset = stored.Resolve(options.limits, importedSkeleton);
 					SetSkeletonPath(result.asset, options.skeleton, result.output);
 					UpgradeVersion2Textures(result, result.output, cache, options);
+					if (!options.keepEmbeddedImages && HasEmbeddedImages(result.asset))
+						DiscardVersion2Images(result, result.output, detail::ReadFile(result.output, options.limits), options);
+					if (glb) CarryWriteTime(result.output, glbTime);
 					return result;
 				}
 			}
@@ -457,6 +581,10 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 	{
 		ConvertTextures(result, sourcePath, options);
 	}
+	if (!options.keepEmbeddedImages)
+	{
+		DiscardEmbeddedImages(result.asset);
+	}
 	const auto bytes = Encode(result.asset, options.limits);
 	// Validate the exact publication bytes and retain that decoded result.
 	result.asset = DecodeWithSkeleton(bytes, std::move(result.asset), options.limits);
@@ -486,6 +614,7 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 		{
 			PublishUnique(result.output, bytes, options.limits);
 		}
+		if (glb) CarryWriteTime(result.output, glbTime);
 	}
 	else
 	{

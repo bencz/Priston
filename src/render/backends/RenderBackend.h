@@ -21,7 +21,9 @@ namespace Render
 	public:
 		virtual ~IRenderBackend() {}
 
-		virtual bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync) = 0;
+		// multisampleLimit bounds scene MSAA where the backend owns it.
+		virtual bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+			unsigned int multisampleLimit = 8) = 0;
 		virtual void Shutdown() = 0;
 		virtual bool Resize(int width, int height) = 0;
 

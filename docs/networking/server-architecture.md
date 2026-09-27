@@ -600,6 +600,31 @@ Third-party anti-cheat SDKs are conditionally compiled:
 - **XTrap v4**: `#ifdef _XTRAP_GUARD_4_SERVER` — session buffer `XTRAPCS_SESSION_BUF` in `rsPLAYINFO`; packets `smTRANSCODE_XTRAP_PACKET` (`0x48470300`).
 - **XignCode**: `#ifdef _XIGNCODE_SERVER` — `XIGNCODE_TempData` in `rsPLAYINFO`; packet `smTRANSCODE_XIGNCODE_PACKET` (`0x48470400`).
 
+### Temporary login block
+
+`RecordHackLogFile` registers the account in the block list for 21 minutes for
+every report with a code below 1000 except 99, unless the session already has a
+`BlockTime` (`OnSever.cpp:28479`). Many other detections register their own
+durations, up to permanent (`0x7FFFFFFF`). `rsAddBackListID`
+(`OnSever.cpp:29326`) divides the duration by a positive `*BLOCK_LEVEL`,
+multiplies it by the absolute value of a negative one, and registers nothing
+when `*BLOCK_LOGOUT` is set (`app/config/fileread.cpp:1513–1523`).
+
+The list is the in-memory `srBlackList` (400 entries), mirrored by
+`BlackUser\<id>.bur` files in the server directory. The first registration after
+a start deletes every `.bur` file, so a restart clears the list.
+`rsCheckBackListID` (`OnSever.cpp:29387`) releases expired entries and also any
+entry whose file was deleted: deleting `BlackUser\<id>.bur` unblocks the
+account without a restart. While listed, `LogAccountThreadProc` refuses the ID
+with `smTRANSCODE_FAILCONNECT` `WParam = 0` (shown as "cannot connect") unless
+the connection comes from an admin IP (`OnSever.cpp:26593`).
+
+The character save (`smTRANSCODE_RECORDDATA`) reports only a detected crack
+(`CrackWarning`, code 2000, `OnSever.cpp:21705`). It does not check character
+stats against fixed limits: stats grow with the level cap and new items, and the
+former limits (defence 5000, absorption 200, maximum damage 2000, reported as
+code 100) blocked legitimate characters for 21 minutes after every save.
+
 ---
 
 ## Billing / SQL Interface

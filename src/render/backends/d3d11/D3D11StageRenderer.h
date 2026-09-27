@@ -1,14 +1,19 @@
 #pragma once
 
+#include <array>
+#include <tuple>
 #include <unordered_map>
 
 #include <d3d11.h>
 #include <vector>
 
 #include "render/resources/ConstantBufferCache.h"
+#include "render/shared/ShadowPassBindings.h"
 #include "render/shared/SkinningPaletteCache.h"
+#include "render/shared/LightClusters.h"
 #include "render/scene/ClipVolume.h"
 
+#include "render/backends/d3d11/D3D11EnvironmentProbe.h"
 #include "render/backends/d3d11/D3D11Mesh.h"
 #include "render/backends/d3d11/D3D11SkinnedGeometry.h"
 #include "render/scene/ShadowBatchState.h"
@@ -62,9 +67,10 @@ namespace Render
 		void DrawSkinnedShadow(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
 			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
 			const StageShaderConstants& constants, const std::vector<D3D11BatchTextureSet>* textures = nullptr,
-			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr)
+			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr,
+			const ShadowCascadeReplay* cascadeReplay = nullptr)
 		{ DrawSkinnedShadow(context, geometry.vertexBuffer, geometry.indexBuffer,
-			batches, palette, boneCount, constants, textures, poseRevision, groups); }
+			batches, palette, boneCount, constants, textures, poseRevision, groups, cascadeReplay); }
 		void DrawSkinned(ID3D11DeviceContext* context, const D3D11SkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
 			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
@@ -73,17 +79,33 @@ namespace Render
 		{ DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches,
 			palette, lighting, boneCount, constants, lights, anchor, depthWrite, textures, poseRevision); }
 		void SetPointShadowTexture(ID3D11ShaderResourceView *view) { pointShadowView_ = view; }
+		// Environment specular, irradiance and BRDF views (t12..t14, sampler s10).
+		void SetEnvironmentProbe(const D3D11EnvironmentProbe *probe)
+		{
+			environmentViews_[0] = probe ? probe->Specular() : nullptr;
+			environmentViews_[1] = probe ? probe->Irradiance() : nullptr;
+			environmentViews_[2] = probe ? probe->Brdf() : nullptr;
+			environmentSampler_ = probe ? probe->Sampler() : nullptr;
+		}
+		// Culls as if front faces were clockwise, for targets rendered upside down.
+		void SetMirroredWinding(bool mirrored) { mirroredWinding_ = mirrored; }
+		// Until EndShadowPass only shadow-map target/viewport calls may use the context.
+		void BeginShadowPass() noexcept { shadowBindings_.BeginPass(); }
+		void EndShadowPass(ID3D11DeviceContext *context);
 		void DrawShadow(ID3D11DeviceContext *context, const D3D11Mesh &mesh,
 			const StageShaderConstants &constants,
 			const std::vector<ShadowBatchState> &shadowBatches,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr,
-			const std::vector<ShadowBatchGroup>* groups = nullptr);
+			const std::vector<ShadowBatchGroup>* groups = nullptr,
+			ShadowBatchFilter filter = ShadowBatchFilter::All,
+			const ShadowCascadeReplay* cascadeReplay = nullptr);
 		void DrawSkinnedShadow(ID3D11DeviceContext *context,
 			ID3D11Buffer *vertexBuffer, ID3D11Buffer *indexBuffer,
 			const std::vector<ShadowBatchState> &shadowBatches, const float *palette,
 			int boneCount, const StageShaderConstants &constants,
 			const std::vector<D3D11BatchTextureSet> *batchTextures = nullptr,
-			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr);
+			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr,
+			const ShadowCascadeReplay* cascadeReplay = nullptr);
 
 		const DrawStatistics &Statistics() const
 		{
@@ -105,6 +127,21 @@ namespace Render
 	  std::unordered_map<unsigned, ID3D11SamplerState *> assetSamplers_;
 	  bool BindAssetSamplers(ID3D11DeviceContext *, const MaterialDescriptor &);
 	  bool UpdateStageConstants(ID3D11DeviceContext *context, const StageShaderConstants &data);
+	  // Binds the view's clustered light list (t15) and records it in constants;
+	  // false in vertex-lamp mode, which keeps per-batch light selection.
+	  bool BindLightClusters(ID3D11DeviceContext *context, const FramePointLights &lights, StageShaderConstants &constants);
+	  LightClusterCache lightClusters_;
+	  std::array<ID3D11Buffer *, LightClusterCache::kSlots> lightClusterBuffers_{};
+	  std::array<ID3D11ShaderResourceView *, LightClusterCache::kSlots> lightClusterViews_{};
+	  std::array<std::uint64_t, LightClusterCache::kSlots> lightClusterGenerations_{};
+	  ShadowPassBindings<ID3D11VertexShader *, std::tuple<ID3D11Buffer *, UINT, ID3D11Buffer *>,
+		  ID3D11Buffer *, ID3D11ShaderResourceView *> shadowBindings_;
+	  void BindShadowPipeline(ID3D11DeviceContext *context, ID3D11InputLayout *layout,
+		  ID3D11VertexShader *vertexShader, ID3D11Buffer *vertexBuffer, UINT stride,
+		  ID3D11Buffer *indexBuffer, ID3D11Buffer *palette);
+	  bool DrawShadowRange(ID3D11DeviceContext *context, unsigned int first, unsigned int count,
+		  const StageShaderConstants &state, ID3D11ShaderResourceView *alpha);
+	  void ReleaseShadowAlpha(ID3D11DeviceContext *context);
 	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {
 		  ++statistics_.testedBatches;
@@ -122,7 +159,15 @@ namespace Render
 		ID3D11Buffer *constantBuffer_;
 		ID3D11SamplerState *sampler_;
 		ID3D11RasterizerState *singleSidedRasterizerState_;
+		ID3D11RasterizerState *mirroredRasterizerState_ = nullptr;
 		ID3D11RasterizerState *twoSidedRasterizerState_;
+		ID3D11ShaderResourceView *environmentViews_[3] = {};
+		ID3D11SamplerState *environmentSampler_ = nullptr;
+		bool mirroredWinding_ = false;
+		ID3D11RasterizerState *SingleSided() const
+		{
+			return mirroredWinding_ ? mirroredRasterizerState_ : singleSidedRasterizerState_;
+		}
 		ID3D11BlendState *blendStates_[static_cast<int>(BlendMode::Count)];
 		ID3D11DepthStencilState *depthWriteState_;
 		ID3D11DepthStencilState *depthReadState_;
@@ -133,6 +178,8 @@ namespace Render
 		ID3D11ShaderResourceView *shadowViews_[kDirectionalShadowCascadeCount] = {};
 		ID3D11ShaderResourceView *pointShadowView_ = nullptr;
 		ID3D11SamplerState *shadowSampler_;
+		// Legacy cutout casters test mip-filtered alpha without anisotropic taps.
+		ID3D11SamplerState *shadowAlphaSampler_ = nullptr;
 		ID3D11VertexShader *shadowVertexShader_;
 		ID3D11VertexShader *skinnedShadowVertexShader_;
 		ID3D11PixelShader *shadowPixelShader_;

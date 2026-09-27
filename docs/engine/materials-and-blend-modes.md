@@ -100,13 +100,18 @@ depend on `ShadingModel::Priston`, not on whether the batch uses the native asse
 container. Native PBR/unlit materials retain their explicit untextured behavior.
 
 Native non-Priston bindings use canonical GPU slots: 0 base color, 1 normal,
-2 roughness, 3 metallic, 4 occlusion, 5 emissive, 6 opacity and 7 height.
-The current shader does not perform height displacement/parallax. Duplicate
-semantics, more than eight bindings and unsupported Lightmap/Layer semantics
-are rejected by mesh preparation. A missing authored GPU texture suppresses
+2 roughness, 3 metallic, 4 occlusion, 5 emissive, 6 opacity and 7 lightmap.
+A lightmap (sRGB) is baked light for unlit materials, multiplying `COLOR_0`
+before the classic world lighting, and baked sky visibility for
+metallic/roughness ones, multiplying only their ambient light and specular
+occlusion; sun and lamps stay dynamic. Duplicate semantics, more than eight
+bindings and Height/Layer semantics are rejected by mesh preparation. A missing authored GPU texture suppresses
 that batch; an authored material without any textures is rendered normally.
 Roughness, metallic, occlusion and opacity each retain their independent RGBA
-channel selector, even when bindings share one image. Per-binding UV-set and
+channel selector, even when bindings share one image. A texture read by these
+semantics through a single channel only is stored as that channel in red (BC4),
+and its bindings' selector becomes 0; see
+[block-compressed textures](textures-and-image-loading.md#block-compressed-physically-based-textures). Per-binding UV-set and
 transform selection is baked into the native vertex UVs.
 
 Sampling state belongs to each material binding, independently of cached image
@@ -115,19 +120,26 @@ and all six glTF minification modes are decoded into typed TextureSampling.
 Each stage renderer caches the finite sampler combinations for its device/context
 and releases them on shutdown. D3D11 uses s2..s9 for these samplers, preserving
 s0/s1 for legacy material/shadow sampling; OpenGL binds sampler objects on texture
-units 0..7 and clears them when the draw pass ends.
+units 0..7 and clears them when the draw pass ends. Trilinear bindings (linear
+magnification and `LINEAR_MIPMAP_LINEAR`) sample with 16x anisotropic filtering,
+or the OpenGL maximum when lower, so ground and walls keep detail at grazing
+angles.
 
 PBR samples sRGB color/emissive textures through hardware decoding; normal and
 scalar maps use linear formats. `AssetTextureUsage` makes upload interpretation
 explicit: Source honors the image color space, Normal forces a linear format
-and renormalized mip filtering, and PristonColor retains display-encoded RGB in
-a linear-format GPU texture with byte-domain mip filtering. Native Priston
+and renormalized mip filtering, ScalarR..ScalarA keep one channel, and
+PristonColor retains display-encoded RGB in a linear-format GPU texture with
+byte-domain mip filtering. Source, Normal and scalar textures are block-compressed
+(BC7, BC5, BC4) when the device supports it. Native Priston
 materials select PristonColor; their existing modulation shader must not receive
 hardware-linearized sRGB values. Cache identity distinguishes these effective
 formats/filtering policies without copying an embedded image for each usage.
 The BRDF uses GGX with perceptual roughness
 clamped to [0.045,1], alpha=roughness^2, correlated Smith visibility and Schlick
-Fresnel with F0=mix(0.04,baseColor,metallic). Diffuse is
+Fresnel with F0=mix(0.04,baseColor,metallic). Ambient light comes from the
+[environment probe](lighting-and-shadows.md#image-based-ambient-environment-probe)
+when a backdrop was captured, otherwise from a uniform approximation. Diffuse is
 `(1-F)*(1-metallic)*baseColor/pi`; directional and selected local lights evaluate
 incidence once and multiply their own shadow visibility. Directional receiver
 evaluation omits its legacy incidence factor in this branch. Normal maps affect
@@ -136,15 +148,25 @@ illumination only; depth-plane shadow bias uses geometric derivatives.
 The tangent is orthogonalized against the interpolated normal. Missing/degenerate
 tangents, nonzero normal UV set, rotation or nonidentity UV scale select a
 cotangent frame from the actual normal-map UV derivatives. A degenerate derivative
-frame uses the unperturbed normal. XY normal-map components multiply normalScale.
+frame uses the unperturbed normal. Only the X and Y normal-map components are
+read; Z is `sqrt(max(1 - x^2 - y^2, 1e-8))`, computed before X and Y multiply
+normalScale.
 Camera direction uses cameraPosition, not the independently chosen shadow focus.
 
-Ambient is a uniform approximation:
-`ambientRGB * (base*(1-metal)*(1-F0) + F0*(1-0.5*roughness)) * AO`, where
-`AO=mix(1,occlusionSample,occlusionStrength)`. Emission adds the linear emissive
-factor times its optional map. Unlit uses base plus emission without lighting.
-There is no environment probe, prefiltered reflection map or screen-space
-reflection implied by this approximation. The result is encoded once to sRGB
+Without a captured backdrop, ambient is a uniform approximation:
+`ambientRGB * (base*(1-metal)*(1-F0)*V + F0*(1-0.5*roughness)*SO)`, where the
+visibility `V = mix(1,occlusionSample,occlusionStrength) * lightmap` and the
+specular occlusion `SO = saturate((nv + luma(V))^exp2(-16*roughness-1) - 1 + luma(V))`
+(Lagarde). The probe path applies V to irradiance and SO to the prefiltered
+reflection in the same way. Emission adds the linear emissive
+factor times its optional map. Unlit uses base plus emission without lighting,
+except on world surfaces, which take classic display-referred authored light;
+see [unlit world surfaces](lighting-and-shadows.md#unlit-world-surfaces).
+GLB materials select collision, water, ice, draw order and hidden walls through
+typed `extras`; see the [GLB authoring guide](glb-authoring.md).
+On world surfaces `base` takes the authored light and night offset in display
+terms first ([details](lighting-and-shadows.md#unlit-world-surfaces)). No path
+has screen-space or planar reflections. The result is encoded once to sRGB
 before mixing with the existing display-encoded fog and scene target.
 
 OPAQUE ignores source coverage, MASK compares combined vertex/base-factor/base-
@@ -183,8 +205,9 @@ without surface lighting and submitted without depth writes. This policy does
 not reinterpret any SMD material; see [map-lamp compositing](lighting-and-shadows.md#authored-map-lamps-and-lens-sprites).
 
 `ShadowMaterialPolicy::BatchCastsShadow` includes depth-writing materials except
-authored multiplicative shadow masks. For cutouts, HLSL `PSShadow` and the GLSL
-shadow fragment shader discard sampled alpha below `max(alphaRef, 60/255)`;
+authored multiplicative shadow masks. For Priston cutouts, HLSL `PSShadow` and
+the GLSL shadow fragment shader discard sampled alpha below `max(alphaRef, 60/255)`;
+native `MASK` casters clip at exactly their `alphaCutoff`;
 surviving samples write ordinary opaque depth. Partial alpha above that threshold
 does **not** produce proportionally attenuated or colored transmitted light.
 Consequently the camera's blended appearance and a depth-map shadow are different

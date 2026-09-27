@@ -22,6 +22,8 @@ class OpenGLMesh : public MeshMetadata
 
     void Shutdown();
     bool Upload(OpenGLRenderBackend *device, const StageMesh &mesh);
+    // New generation sharing the vertex buffer; captured snapshots keep theirs.
+    bool ReplaceIndices(OpenGLRenderBackend *device, const StageMesh &mesh);
     bool UpdateDynamic(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const ActorFrameMesh &mesh);
     bool UpdateDeformed(OpenGLRenderBackend *device, OpenGLRenderBackend *context, const ActorFrameMesh &mesh);
     // The returned mesh owns a point-in-time view of the GPU generation and
@@ -40,6 +42,11 @@ class OpenGLMesh : public MeshMetadata
     bool HasGpuBuffers() const;
 
   private:
+    struct SharedBuffer
+    {
+        GLuint name = 0;
+        ~SharedBuffer();
+    };
     struct GpuBuffers
     {
         GpuBuffers();
@@ -48,6 +55,8 @@ class OpenGLMesh : public MeshMetadata
         GLuint vertexArray;
         GLuint vertexBuffer;
         GLuint indexBuffer;
+        // Owns vertexBuffer, which index generations of one mesh may share.
+        std::shared_ptr<SharedBuffer> vertexStorage;
     };
 
     static std::shared_ptr<GpuBuffers> CreateGpuBuffers();

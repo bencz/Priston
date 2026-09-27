@@ -75,7 +75,8 @@ void main()
         ? clamp((gl_Position.w - uFogParameters.y) * uFogParameters.z, 0.0, 1.0)
         : 0.0;
     // Reuse this interpolator: environment mode reconstructs diffuse in FS.
-    if(uEnvironmentAmbient.w > 0.5) vDiffuse = vertexPointLight;
+    // Environment-lit surfaces and native materials add vertex lamps to their own base light.
+    if(uEnvironmentAmbient.w > 0.5 || uMaterialParameters.x > 0.5) vDiffuse = vertexPointLight;
     // Preserve the GL3.3 minimum varying budget by reusing legacy-only values.
     if(uMaterialParameters.x > 0.5)
     {

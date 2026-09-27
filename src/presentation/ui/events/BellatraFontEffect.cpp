@@ -112,6 +112,7 @@ static Priston::Render::EffectMaterialGroup				s_BL_ImageMatGroup( DMAX_BELLATRA
 static SBL_MinFontEffectInfo		s_BL_MinFontEffectInfoBuff[ DMAX_BL_MIN_EFFECT_INFO ];
 static SBL_FontEffectInfo			s_BL_FontEffectInfoBuff[ DMAX_BL_EFFECT_INFO ];
 static SBL_SetFontEffect			s_IsSetFontEffectBuff[ DMAX_BL_EFFECT_INFO ];
+static bool							s_BL_FontEffectValid[ DMAX_BL_EFFECT_INFO ];
 
 static SBL_MinFontEffect			s_BL_MinFontEffectBuff_1[ DMAX_BL_MIN_EFFECT ];
 static SBL_MinFontEffect			s_BL_MinFontEffectBuff_2[ DMAX_BL_MIN_EFFECT ];
@@ -135,6 +136,14 @@ extern int psSetDefaultRenderState();
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
+static const char *BellatraTeamName( int TeamMark )
+{
+	const int teamCount = int( sizeof(g_EventScore.TeamMarkBuff) / sizeof(g_EventScore.TeamMarkBuff[0]) );
+	if( TeamMark < 0 || TeamMark >= teamCount )
+		return "";
+	return g_lpBellatraTeamNameText[ TeamMark ];
+}
+
 static void DrawEventScore(void)
 {
 	if( g_EventScore.TeamNum <= 0 )
@@ -165,10 +174,11 @@ static void DrawEventScore(void)
 	SetTextColor( hdc, RGB(255,246,196) );
 
 	//
-	char *lpName = NULL;
+	const char *lpName = NULL;
 	int   yPos   = 0;
 	RECT  rcRect;
-	for( int i=0; i < g_EventScore.TeamNum; i++ )
+	const int teamCount = int( sizeof(g_EventScore.TeamMarkBuff) / sizeof(g_EventScore.TeamMarkBuff[0]) );
+	for( int i=0; i < g_EventScore.TeamNum && i < teamCount; i++ )
 	{
 		//
 		DrawSpecialFontImage( g_EventScore.TeamMarkBuff[i],
@@ -177,7 +187,7 @@ static void DrawEventScore(void)
 							  RGBA_MAKE(255,255,255,255) ); //, g_fWinSizeRatio_X );
 
 		//
-		lpName = g_lpBellatraTeamNameText[ g_EventScore.TeamMarkBuff[i] ];
+		lpName = BellatraTeamName( g_EventScore.TeamMarkBuff[i] );
 		dsTextLineOut( hdc,
 			     int( s_EventScoreTextInfo[ iTextPos ].TextNamePos.x * g_fWinSizeRatio_X ),
                  int( (s_EventScoreTextInfo[ iTextPos ].TextNamePos.y + yPos) * g_fWinSizeRatio_Y ),
@@ -200,17 +210,17 @@ static void DrawEventScore(void)
 	if( g_EventScore.EntryTeamNum > 0 )
 	{
 		char szBuff[64] = {0,};
-		char *lpName_1, *lpName_2;
+		const char *lpName_1, *lpName_2;
 		if( g_EventScore.EntryTeamNum == 1 )
 		{
-			lpName_1 = g_lpBellatraTeamNameText[ g_EventScore.EntryTeamMarkBuff[0] ];
-			::sprintf( szBuff, g_lpBellatraResult_Text1, lpName_1 );
+			lpName_1 = BellatraTeamName( g_EventScore.EntryTeamMarkBuff[0] );
+			::snprintf( szBuff, sizeof(szBuff), g_lpBellatraResult_Text1, lpName_1 );
 		}
 		else // if( g_EventScore.EntryTeamNum == 2 )
 		{
-			lpName_1 = g_lpBellatraTeamNameText[ g_EventScore.EntryTeamMarkBuff[0] ];
-			lpName_2 = g_lpBellatraTeamNameText[ g_EventScore.EntryTeamMarkBuff[1] ];
-			::sprintf( szBuff, g_lpBellatraResult_Text2, lpName_1, lpName_2 );
+			lpName_1 = BellatraTeamName( g_EventScore.EntryTeamMarkBuff[0] );
+			lpName_2 = BellatraTeamName( g_EventScore.EntryTeamMarkBuff[1] );
+			::snprintf( szBuff, sizeof(szBuff), g_lpBellatraResult_Text2, lpName_1, lpName_2 );
 		}
 		
 		SetTextColor( hdc, RGB(255,216,0) );
@@ -230,6 +240,31 @@ static void DrawEventScore(void)
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################//
+// An effect whose Bellatra.dat entry indexes outside the tables never starts.
+static void ValidateBellatraFontEffectInfo(void)
+{
+	bool minInfoValid[ DMAX_BL_MIN_EFFECT_INFO ];
+	for( int i=0; i < DMAX_BL_MIN_EFFECT_INFO; i++ )
+	{
+		const int frames = s_BL_MinFontEffectInfoBuff[i].MaxFrameNum;
+		minInfoValid[i] = frames >= 0 && frames <= DMAX_BL_MIN_EFFECT_INFO_SUBNUM;
+	}
+
+	for( int i=0; i < DMAX_BL_EFFECT_INFO; i++ )
+	{
+		const SBL_FontEffectInfo &info = s_BL_FontEffectInfoBuff[i];
+		bool valid = info.Max_MinEffect_Info <= DMAX_BL_EFFECT_INFO_SUBNUM;
+		for( int sub=0; valid && sub < info.Max_MinEffect_Info; sub++ )
+		{
+			const int priority = info.eMinEffect_PriorityBuff[sub];
+			const int minInfo  = info.MinEffect_InfoBuff[sub];
+			valid = priority >= E_BL_PRIORITY_1 && priority <= E_BL_PRIORITY_3 &&
+					minInfo >= 0 && minInfo < DMAX_BL_MIN_EFFECT_INFO && minInfoValid[minInfo];
+		}
+		s_BL_FontEffectValid[i] = valid;
+	}
+}
+
 void CreateBellatraFontEffect(void)
 {
 	if( s_IsBellatraFontEffect > 0 )
@@ -246,6 +281,7 @@ void CreateBellatraFontEffect(void)
 	}
 	else
 		return;
+	ValidateBellatraFontEffectInfo();
 	
 	///////////////////////////////////////////////////////////////////////
 	//
@@ -359,7 +395,9 @@ int SetBellatraFontEffect( EBL_FontEffectType eBL_Type, SBL_SetFontEffect *lpChe
 	int iEventNum = 0;
 
 	//
-	if( s_IsBellatraFontEffect == NULL || eBL_Type == E_BL_ZERO )
+	const int effectType = int(eBL_Type);
+	if( s_IsBellatraFontEffect == NULL || effectType <= E_BL_ZERO || effectType >= DMAX_BL_EFFECT_INFO ||
+		!s_BL_FontEffectValid[ effectType ] )
 	{
 		if( lpCheckFontEffect )
             ::ZeroMemory( lpCheckFontEffect, sizeof(SBL_SetFontEffect) );
@@ -622,7 +660,8 @@ void DrawBellatraFontEffect(void)
 					if( lpMinFontEffectInfo->eBL_ImageType == E_BL_SURFACE )
 					{
 						//
-						if( dest_x + lpMinFontEffectPtr->Size.cx <= 0 || dest_y + lpMinFontEffectPtr->Size.cy <= 0 || 
+						if( ImageNum >= BELLATRA_IMAGE_COUNT ||
+							dest_x + lpMinFontEffectPtr->Size.cx <= 0 || dest_y + lpMinFontEffectPtr->Size.cy <= 0 || 
 							dest_x >= 800 || dest_y >= 600 )
 						{
 							continue;
@@ -666,6 +705,9 @@ void DrawBellatraFontEffect(void)
 					}
 					else // if( lpMinFontEffectInfo->eBL_ImageType == E_BL_MAT_GROUP )
 					{
+						if( ImageNum >= DMAX_BELLATRA_TEX_IMAGELIST )
+							continue;
+
 						//
 						width  = int(lpMinFontEffectPtr->Size.cx + lpMinFontEffectPtr->fScale_x);
 						height = int(lpMinFontEffectPtr->Size.cy + lpMinFontEffectPtr->fScale_y);
@@ -829,7 +871,8 @@ int CheckBellatraFontEffect( SBL_SetFontEffect *lpCheckFontEffect, int isKill )
 			if( lpMinFontEffect->Life )
 				Life++;
 
-			if( lpMinEffectInfo->DelayTime[ lpMinFontEffect->FrameNum ] == DELAY_STOP )
+			if( lpMinFontEffect->FrameNum < DMAX_BL_MIN_EFFECT_INFO_SUBNUM &&
+				lpMinEffectInfo->DelayTime[ lpMinFontEffect->FrameNum ] == DELAY_STOP )
 				stopNum++;
 		}
 

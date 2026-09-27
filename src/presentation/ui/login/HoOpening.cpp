@@ -1,3 +1,9 @@
+#include <atomic>
+#include <memory>
+#include <string>
+#include <system_error>
+#include <thread>
+
 #include "Utils/utils_string.h"
 #include "game/world/Stage.h"
 #include "common.h"
@@ -590,7 +596,16 @@ int HoOpening::DrawWide()
 }
 */
 
-int		CaretCount = 0;
+namespace
+{
+constexpr DWORD kCaretBlinkMs = 470;
+
+// Drawing runs once per presented frame, so the caret follows the clock.
+bool CaretBlinkVisible()
+{
+	return GetCurrentTime() % kCaretBlinkMs < kCaretBlinkMs / 2;
+}
+}
 DWORD	End = 0;
 extern int Client_Version;
 
@@ -929,7 +944,7 @@ int HoOpening::Draw()
 			if(hFont != NULL)
 				oldFont = (HFONT)SelectObject( opHdc , hFont );
 
-			const bool caretVisible = hFocusWnd && CaretCount < 16;
+			const bool caretVisible = hFocusWnd && CaretBlinkVisible();
 			const int accountCaret = LoginInputState == 0 ? static_cast<int>(End) : lstrlen(UserAccount);
 			const int passwordCaret = LoginInputState == 1 ? static_cast<int>(End) : lstrlen(UserPassword);
 			DrawLoginField(opHdc, startLogoX+startAccountAddX, startLogoY+startAccountAddY,
@@ -937,13 +952,6 @@ int HoOpening::Draw()
 			DrawLoginField(opHdc, startLogoX+startAccountAddX, startLogoY+startAccountAddY,
 				UserPassword, passwordCaret, true, caretVisible && LoginInputState == 1);
 
-			if(hFocusWnd)
-			{
-				CaretCount++;
-				if(CaretCount > 32)
-					CaretCount = 0;
-			}
-			
 			if(oldFont)
 				SelectObject(opHdc, oldFont);
 
@@ -1000,57 +1008,114 @@ int HoOpening::Draw()
 	return TRUE;
 }
 
-HANDLE	hHoLoginThread =0;
-
-DWORD WINAPI HoLoginThreadProc( void *pInfo )
+namespace
 {
-	HoOpening	*lpHoOpening = (HoOpening *)pInfo;
-	
-	//서버와의 접속을 시도...
-	if(!smWsockDataServer) {
-		ConnectServer_InfoMain();
-	
-		if(smWsockDataServer)
-		{
-			ServerUserCharacterInfo = NULL;
-			DownServerListInfo = NULL;
-			ServerLoginError = NULL;
-			lpHoOpening->ServerWaitTimeCount = 0;
-			
-			if(HoCommandLineFlag)
-			{
-				memset(UserAccount, 0, sizeof(UserAccount));
-				memset(UserPassword, 0, sizeof(UserPassword));
+// The data-server connect blocks, so a worker performs only the TCP connect on
+// its own socket and never touches login state. The owner thread registers the
+// socket and sends the login in one step, before any packet on it can be
+// dispatched (the server sends smTRANSCODE_VERSION as soon as it accepts).
+struct LoginConnect
+{
+	enum State { Pending, Completed, Abandoned };
+	std::atomic<int> state{Pending};
+	SOCKET socket = INVALID_SOCKET;
+	std::string ip;
+	WORD port = 0;
+};
 
-				memcpy(UserAccount,  HoCommandInfo.Id,   strlen(HoCommandInfo.Id));
-				memcpy(UserPassword, HoCommandInfo.Pass, strlen(HoCommandInfo.Pass));
-			}
-			TransUserCommand(smTRANSCODE_ID_GETUSERINFO, UserAccount,UserPassword); //User의 정보를 알아 오기...
-		}
-		else {
-			lpHoOpening->ConnectError = ERROR_CONNECT;
-			lpHoOpening->StartConnectServerFlag = FALSE;
-		}
-	}
+std::shared_ptr<LoginConnect> pendingLoginConnect;
 
-	hHoLoginThread = 0;
-
-	ExitThread( TRUE );
-	return TRUE;
+void AbandonLoginConnect()
+{
+	if ( !pendingLoginConnect )
+		return;
+	int expected = LoginConnect::Pending;
+	if ( !pendingLoginConnect->state.compare_exchange_strong( expected , LoginConnect::Abandoned ) &&
+		pendingLoginConnect->socket!=INVALID_SOCKET )
+		closesocket( pendingLoginConnect->socket );
+	pendingLoginConnect.reset();
+}
 }
 
 int HoOpening::LoginDataServer()
 {
-	DWORD dwHoLoginThreadId;
+	if ( pendingLoginConnect )
+		return FALSE;
 
-	if ( !hHoLoginThread ) {
-		hHoLoginThread = CreateThread( NULL , 0, HoLoginThreadProc , this , 0, &dwHoLoginThreadId );
+	PlayWav2(13-1);
+	StartConnectServerFlag = TRUE;
+	ServerWaitTimeCount = 0;
 
-		PlayWav2(13-1);
-		StartConnectServerFlag = TRUE;
+	// Each attempt uses a fresh connection, which receives the server's VERSION.
+	if ( smWsockDataServer )
+		DisconnectServerFull();
+
+	auto request = std::make_shared<LoginConnect>();
+	request->ip = smConfig.szDataServerIP;
+	request->port = static_cast<WORD>( TCP_SERVPORT );
+	if ( request->ip.empty() )
+	{
+		ConnectError = ERROR_CONNECT;
 		return TRUE;
 	}
-	return FALSE;
+
+	try
+	{
+		std::thread( [request]
+		{
+			const SOCKET connected = smConnectTcp( request->ip.c_str() , request->port );
+			request->socket = connected;
+			int expected = LoginConnect::Pending;
+			if ( !request->state.compare_exchange_strong( expected , LoginConnect::Completed ) &&
+				connected!=INVALID_SOCKET )
+				closesocket( connected );
+		} ).detach();
+	}
+	catch ( const std::system_error & )
+	{
+		ConnectError = ERROR_CONNECT;
+		return TRUE;
+	}
+	pendingLoginConnect = std::move( request );
+	return TRUE;
+}
+
+void HoOpening::UpdateLoginConnect()
+{
+	if ( !pendingLoginConnect )
+		return;
+	if ( !StartConnectServerFlag || ConnectError!=ERROR_NONE ||
+		CurrentWorkState!=STATE_LOGIN_INPUT || NextWorkState!=STATE_LOGIN_INPUT )
+	{
+		AbandonLoginConnect();
+		return;
+	}
+	if ( pendingLoginConnect->state.load()==LoginConnect::Pending )
+		return;
+
+	const std::shared_ptr<LoginConnect> request = std::move( pendingLoginConnect );
+	pendingLoginConnect.reset();
+
+	ServerUserCharacterInfo = NULL;
+	DownServerListInfo = NULL;
+	ServerLoginError = NULL;
+	ServerWaitTimeCount = 0;
+	if ( request->socket==INVALID_SOCKET ||
+		!AttachDataServerSocket( request->socket , request->ip.c_str() , request->port ) )
+	{
+		ConnectError = ERROR_CONNECT;
+		return;
+	}
+
+	if(HoCommandLineFlag)
+	{
+		memset(UserAccount, 0, sizeof(UserAccount));
+		memset(UserPassword, 0, sizeof(UserPassword));
+
+		memcpy(UserAccount,  HoCommandInfo.Id,   strlen(HoCommandInfo.Id));
+		memcpy(UserPassword, HoCommandInfo.Pass, strlen(HoCommandInfo.Pass));
+	}
+	TransUserCommand(smTRANSCODE_ID_GETUSERINFO, UserAccount, UserPassword);
 }
 
 int HoOpening::LoginGameServer(int serverIndex)
@@ -1360,6 +1425,7 @@ void HoOpening::SetFade()
 
 void HoOpening::Close()
 {
+	AbandonLoginConnect();
 	if(Stage)
 	{
 		delete Stage;
@@ -1705,6 +1771,8 @@ int HoOpening::Main()
 		}
 	}
 	
+	UpdateLoginConnect();
+
 	//서버에 연결중이면....
 	if(StartConnectServerFlag)
 	{
@@ -1756,6 +1824,8 @@ int HoOpening::Main()
 				ConnectError = ERROR_UNTIL_LOGINDENIED;
 			else if(ServerLoginError->WParam == -24)
 				ConnectError = ERROR_LOGIN_DENIED;
+			else
+				ConnectError = ERROR_CONNECT;
 
 
 

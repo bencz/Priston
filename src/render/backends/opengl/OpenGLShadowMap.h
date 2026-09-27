@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include "render/scene/RenderMesh.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 
@@ -13,33 +15,39 @@ namespace Render
 	public:
 		~OpenGLShadowMap();
 
-		bool Initialize(int resolution, bool pointAtlas = false);
-		bool Initialize(OpenGLRenderBackend*, int resolution, bool pointAtlas = false)
-		{ return Initialize(resolution, pointAtlas); }
+		// Each cascade owns a square map of its own size (at least 256).
+		bool Initialize(const std::array<int, kDirectionalShadowCascadeCount> &resolutions);
+		bool Initialize(int resolution) { return Initialize({resolution, resolution, resolution}); }
+		bool Initialize(OpenGLRenderBackend*, const std::array<int, kDirectionalShadowCascadeCount> &resolutions)
+		{
+			return Initialize(resolutions);
+		}
+		bool Initialize(OpenGLRenderBackend*, int resolution) { return Initialize(resolution); }
 		void Shutdown();
 		void BeginCascade(unsigned int cascade);
 		void EndCascades();
-		void SetPointFace(unsigned int light, unsigned int face);
 		void BeginCascade(OpenGLRenderBackend*, unsigned int cascade) { BeginCascade(cascade); }
 		void EndCascades(OpenGLRenderBackend*) { EndCascades(); }
-		void SetPointFace(OpenGLRenderBackend*, unsigned int light, unsigned int face) { SetPointFace(light, face); }
 
 		bool Ready() const { return ready_; }
-		int Resolution() const { return resolution_; }
-		float TexelSize() const
+		int Resolution(unsigned int cascade = 0) const
 		{
-			return resolution_ > 0 ? 1.0f / static_cast<float>(resolution_) : 0.0f;
+			return cascade < kDirectionalShadowCascadeCount ? resolutions_[cascade] : 0;
+		}
+		float TexelSize(unsigned int cascade = 0) const
+		{
+			const int resolution = Resolution(cascade);
+			return resolution > 0 ? 1.0f / static_cast<float>(resolution) : 0.0f;
 		}
 		const GLuint *DepthTextures() const { return depthTextures_; }
 		const GLuint *DepthResources() const { return depthTextures_; }
 
 	private:
 		bool ready_ = false;
-		int resolution_ = 0;
-		bool pointAtlas_ = false;
+		std::array<int, kDirectionalShadowCascadeCount> resolutions_{};
 		bool passActive_ = false;
 		GLuint depthTextures_[kDirectionalShadowCascadeCount] = {};
-		GLuint framebuffers_[kPointShadowLightCount] = {};
+		GLuint framebuffers_[kDirectionalShadowCascadeCount] = {};
 		GLint savedDrawFramebuffer_ = 0;
 		GLint savedReadFramebuffer_ = 0;
 		GLint savedDrawBuffer_ = GL_BACK;

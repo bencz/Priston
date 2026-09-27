@@ -143,13 +143,13 @@
     "next_step": "Mover apresentação para presentation/ui/text; compartilhar primitiva só após comparar alpha, recorte e fonte.",
     "validation": "Chat/balões/lojas com escala, recorte e sobreposição."
   },
-  "src/compat/render/GameRenderDevice.cpp": {
+  "src/render/bridge/GameRenderDevice.cpp": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "BridgeState, GameSurface, RenderDevice e fontes",
     "next_step": "Separar ponte de cena, superfícies, texto e apresentação; depois migrar chamadores para contratos tipados e remover façade DX7/8.",
     "validation": "Revisões/pins de textura, Lock/Blt/GetDC, redraw/resize, ordenação e equivalência GL/D3D11."
   },
-  "src/compat/render/GameRenderDevice.h": {
+  "src/render/bridge/GameRenderDevice.h": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "BridgeState, GameSurface, RenderDevice e fontes",
     "next_step": "Separar ponte de cena, superfícies, texto e apresentação; depois migrar chamadores para contratos tipados e remover façade DX7/8.",
@@ -239,13 +239,13 @@
     "next_step": "Não remover os quatro loops como duplicação: filtros particionam batches. Medir upload de paleta por draw/cascata e ring buffers; opacity pass adicional pode ser necessário.",
     "validation": "Draws por entidade/material/passe/cascata, bytes e waits; paridade entre backends e imagens de referência."
   },
-  "src/render/backends/opengl/OpenGLActorResources.cpp": {
+  "src/render/backends/opengl/OpenGLActorResources.h": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "Atualização/caches de topologia e pose",
     "next_step": "Conservar cache existente e identificar repetição real em seleções/equipamentos/talk antes de compartilhar pose.",
     "validation": "Modelos com seleção distinta, conversa, escala, paleta máxima e fallback CPU."
   },
-  "src/render/backends/d3d11/D3D11ActorResources.cpp": {
+  "src/render/backends/d3d11/D3D11ActorResources.h": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "Atualização/caches de topologia e pose",
     "next_step": "Conservar cache existente e identificar repetição real em seleções/equipamentos/talk antes de compartilhar pose.",
@@ -292,18 +292,6 @@
     "scope": "Materiais multistage, alpha, receiver e derivadas",
     "next_step": "Revisar variantes de materiais/precisão com capturas; preservar guard de alpha e cálculo das derivadas. Não reduzir PCF/MSAA para fabricar ganho.",
     "validation": "Paredes, grades, foliage, alpha, distância, entardecer, GL/D3D11 e orçamento GPU por passe."
-  },
-  "src/compat/media/avictrl.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Resíduos com include ddraw.h",
-    "next_step": "Candidatos a remoção após prova de ausência de consumidores em todas as plataformas suportadas; não confundir com ParkDXPlayer ativo em FFmpeg.",
-    "validation": "Busca de includes/símbolos, build Windows/Linux e abertura de vídeos."
-  },
-  "src/presentation/media/amstream.h": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Resíduos com include ddraw.h",
-    "next_step": "Candidatos a remoção após prova de ausência de consumidores em todas as plataformas suportadas; não confundir com ParkDXPlayer ativo em FFmpeg.",
-    "validation": "Busca de includes/símbolos, build Windows/Linux e abertura de vídeos."
   },
   "src/presentation/ui/text/ChatTextLayout.h": {
     "extent": "targeted-analysis; not full semantic coverage",

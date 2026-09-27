@@ -176,6 +176,8 @@ struct SRotAngle {
 - If not found, parses the text ASE file: reads `*SCENE_LASTFRAME` (multiplied by 160 ticks/frame), then position samples (`*CONTROL_POS_SAMPLE`) and quaternion rotation samples (`*CONTROL_ROT_SAMPLE`).
 - Position: ASE `x y z` are read into TmPos as `TmPos[cnt].x`, `TmPos[cnt].z`, `TmPos[cnt].y` — the ASE second value (y in the file) goes into `.z`, and the third (z in file) goes into `.y`. This is the Y/Z axis swap to match the engine's coordinate convention (src/client/CAutoCamera.cpp:245–249).
 - Rotation: quaternions are accumulated via `smDMatrixFromQuaternion` + `smDMatrixMult` to produce absolute rotation matrices; then converted to Euler angles via an iterative grid search (`CameraMatrixCheckUnit`) at diminishing step sizes (starting at 128, down to 1).
+- Samples accumulate in growable buffers, so a track has no fixed key limit, and
+  the file is closed on every exit path.
 - Saves `.cam` binary cache via `Save_AutoCamera()`.
 
 **`int FrameMain(int FrameStep)`** (src/client/CAutoCamera.cpp:606)
@@ -183,6 +185,10 @@ struct SRotAngle {
 - Returns 0 when `m_Frame >= m_LastFrame` (animation complete).
 - Returns 1 during normal playback.
 - Returns 2 when `m_Frame >= 166000` (tick threshold) — this signals the caller (`HoOpening::Main`) to begin the cinema fade-out: `CinemaFadeState = STATE_FADE_IN` (src/client/HoBaram/HoOpening.cpp:1375–1378), leading to transition to the login input screen.
+- Key lookup: the first section `[key, key+1)` holding `m_Frame` is used, exactly
+  as before, but the search stops at the last key. Outside every section (a
+  one-key track, or a frame before the first key) the nearest end key holds as a
+  zero-length section (`fUnit` 0), instead of reading past the arrays.
 - Warp ranges: if the interpolation bracket `[st, end]` falls inside a registered warp range, the camera jumps instantly to the end-key value rather than interpolating (src/client/CAutoCamera.cpp:640–651).
 - Position: linear interpolation between adjacent `smTM_POS` keys; result scaled by 256.f (`fONE`) into `m_fCameraPos_x/y/z` (src/client/CAutoCamera.cpp:662–668).
 - Rotation: linear Euler interpolation for `m_iCameraRot_*`, with special-case handling for wraparound across 0/ANGLE_360; SLERP for `m_eCameraRotMat` using `D3DMath_QuaternionSlerp` then `smEMatrixInvert` (src/client/CAutoCamera.cpp:769–783).
@@ -193,6 +199,10 @@ struct SRotAngle {
 
 **`int Load_AutoCamera(char*)` / `Save_AutoCamera(char*)`** (src/client/CAutoCamera.cpp:484, 525)
 - Binary format: sequential `fwrite`/`fread` of `m_Frame`, `m_LastFrame`, `m_TmPosCnt`, `m_RotCnt`, then the four arrays (`smTM_POS`, `SRotAngle`, `smDTM_ROT`, `smEMATRIX`).
+- The loader accepts a cache only when both counts are non-negative, the file
+  size after the header equals exactly what the counts require, and every read
+  succeeds. Anything else is a cache miss: the camera state is left untouched and
+  `ReadASE_AutoCamera` parses the ASE instead.
 
 **`void DXtoEMatrixFromFMatrix(smEMATRIX &smEmat, smFMATRIX &smFmat)`** (src/client/CAutoCamera.cpp:557)
 - Converts a float matrix from Direct3D convention to smLib3d `smEMATRIX` convention.
@@ -436,7 +446,7 @@ Singleton instance `ChatMessage` (file-scope in `HoMessageBox.cpp:4`).
 | `TextDC` | `HDC` | GDI DC used for text rendering |
 | `OldFont` | `HFONT` | Saved font during draw calls |
 | `PosX, PosY` | `int` | Last draw position (public, for hit-testing) |
-| `DrawMessageBuffer[256]` | `char` | Scratch buffer |
+| `DrawMessageBuffer[256]` | `char` | Bubble text: the message after its name prefix or clan-mark spacing, truncated to the buffer's 255 characters |
 
 Key methods:
 

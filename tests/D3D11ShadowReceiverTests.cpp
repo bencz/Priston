@@ -1,5 +1,6 @@
 #include "priston_render_shaders.h"
 #include "render/backends/d3d11/D3D11RenderBackend.h"
+#include "render/backends/d3d11/D3D11PointShadowAtlas.h"
 #include "render/backends/d3d11/D3D11ShadowMap.h"
 #include "render/backends/d3d11/D3D11StageRenderer.h"
 #include "render/passes/ShadowMaterialPolicy.h"
@@ -61,84 +62,101 @@ void Require(bool value, const char *message)
 void CheckPointShadowTargets(D3D11RenderBackend& backend, D3D11StageRenderer& renderer)
 {
     using Microsoft::WRL::ComPtr;
-    D3D11ShadowMap atlas;
-    Require(atlas.Initialize(backend.Device(), 256, true), "point atlas allocation failed");
+    D3D11PointShadowAtlas atlas;
+    Require(atlas.Initialize(backend.Device(), 256), "point atlas allocation failed");
     const float positionRange[4] = {0, 0, 0, 500};
-    for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
+    const auto drawQuad = [&](unsigned face, float depth)
     {
-        atlas.BeginCascade(backend.Context(), slot);
-        for(unsigned int face = 0; face < 6; ++face)
+        StageShaderConstants constants{};
+        Require(BuildPointShadowMatrix(constants.worldViewProjection, positionRange, face),
+            "point caster projection failed");
+        const auto* matrix = constants.worldViewProjection;
+        const float corners[4][2] = {{-20,-20}, {20,-20}, {-20,20}, {20,20}};
+        std::vector<WorldVertex> vertices(4);
+        for(unsigned int vertex = 0; vertex < 4; ++vertex)
         {
-            StageShaderConstants constants{};
-            Require(BuildPointShadowMatrix(constants.worldViewProjection, positionRange, face),
-                "point caster projection failed");
-            const auto* matrix = constants.worldViewProjection;
-            const float depth = 80.0f + slot * 20.0f + face * 5.0f;
-            const float corners[4][2] = {{-20,-20}, {20,-20}, {-20,20}, {20,20}};
-            std::vector<WorldVertex> vertices(4);
-            for(unsigned int vertex = 0; vertex < 4; ++vertex)
-            {
-                float position[3]{};
-                for(unsigned int axis = 0; axis < 3; ++axis)
-                    position[axis] = matrix[axis * 4 + 3] * depth +
-                        matrix[axis * 4] * corners[vertex][0] + matrix[axis * 4 + 1] * corners[vertex][1];
-                vertices[vertex].x = position[0]; vertices[vertex].y = position[1]; vertices[vertex].z = position[2];
-            }
-            std::vector<unsigned int> indices{0, 1, 2, 2, 1, 3};
-            std::vector<MeshBatch> batches;
-            StageMesh source;
-            Require(source.SetData(vertices, indices, batches), "point caster geometry failed");
-            D3D11Mesh mesh;
-            Require(mesh.Upload(backend.Device(), source), "point caster upload failed");
-            atlas.SetPointFace(backend.Context(), slot, face);
-            renderer.DrawShadow(backend.Context(), mesh, constants, {});
+            float position[3]{};
+            for(unsigned int axis = 0; axis < 3; ++axis)
+                position[axis] = matrix[axis * 4 + 3] * depth +
+                    matrix[axis * 4] * corners[vertex][0] + matrix[axis * 4 + 1] * corners[vertex][1];
+            vertices[vertex].x = position[0]; vertices[vertex].y = position[1]; vertices[vertex].z = position[2];
         }
-    }
-    atlas.EndCascades(backend.Context());
+        std::vector<unsigned int> indices{0, 1, 2, 2, 1, 3};
+        std::vector<MeshBatch> batches;
+        StageMesh source;
+        Require(source.SetData(vertices, indices, batches), "point caster geometry failed");
+        D3D11Mesh mesh;
+        Require(mesh.Upload(backend.Device(), source), "point caster upload failed");
+        renderer.DrawShadow(backend.Context(), mesh, constants, {});
+    };
+    const auto staticDepth = [](unsigned slot, unsigned face) { return 80.0f + slot * 20.0f + face * 5.0f; };
+    atlas.BeginPass(backend.Context());
+    renderer.BeginShadowPass();
+    for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
+        for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
+        {
+            atlas.BeginStaticFace(backend.Context(), slot, face);
+            drawQuad(face, staticDepth(slot, face));
+        }
+    renderer.EndShadowPass(backend.Context());
+    for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
+        for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
+            atlas.CopyStaticFace(backend.Context(), slot, face);
+    // A dynamic caster lands on top of the copied static depth of one face.
+    renderer.BeginShadowPass();
+    atlas.BindComposedFace(backend.Context(), 3, 2);
+    drawQuad(2, 40.0f);
+    renderer.EndShadowPass(backend.Context());
+    atlas.EndPass(backend.Context());
+
     ComPtr<ID3D11Resource> resource;
-    atlas.DepthResources()[0]->GetResource(&resource);
+    atlas.View()->GetResource(&resource);
     ComPtr<ID3D11Texture2D> depthTexture;
     Require(SUCCEEDED(resource.As(&depthTexture)), "point atlas resource is not a texture");
     D3D11_TEXTURE2D_DESC desc{};
     depthTexture->GetDesc(&desc);
-    Require(desc.Width == 768 && desc.Height == 512 && desc.ArraySize == kPointShadowLightCount,
-        "point atlas dimensions changed");
+    Require(desc.Width == 256 && desc.Height == 256 &&
+        desc.ArraySize == kPointShadowLightCount * kPointShadowFaceCount, "point atlas dimensions changed");
     desc.BindFlags = 0;
     desc.Usage = D3D11_USAGE_STAGING;
     desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
     ComPtr<ID3D11Texture2D> readback;
     Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, nullptr, &readback)), "point readback failed");
+    const auto centerDepth = [&](unsigned slot, unsigned face)
+    {
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        const UINT slice = PointShadowFaceSlice(slot, face);
+        Require(SUCCEEDED(backend.Context()->Map(readback.Get(), slice, D3D11_MAP_READ, 0, &mapped)),
+            "point depth map failed");
+        const float value = reinterpret_cast<const float*>(
+            static_cast<const unsigned char*>(mapped.pData) + 128 * mapped.RowPitch)[128];
+        backend.Context()->Unmap(readback.Get(), slice);
+        return value;
+    };
+    const auto expected = [](float depth) { return 500.0f / 496.0f * (1.0f - 4.0f / depth); };
     backend.Context()->CopyResource(readback.Get(), depthTexture.Get());
-    D3D11_MAPPED_SUBRESOURCE mapped{};
     bool correct = true;
     for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
-    {
-        Require(SUCCEEDED(backend.Context()->Map(readback.Get(), slot, D3D11_MAP_READ, 0, &mapped)), "point depth map failed");
-        for(unsigned int face = 0; face < 6; ++face)
-        {
-            const auto x = (face % 3) * 256 + 128;
-            const auto y = (face / 3) * 256 + 128;
-            const auto* row = reinterpret_cast<const float*>(static_cast<const unsigned char*>(mapped.pData) + y * mapped.RowPitch);
-            const float expected = 500.0f / 496.0f * (1.0f - 4.0f / (80.0f + slot * 20.0f + face * 5.0f));
-            correct = correct && std::fabs(row[x] - expected) < 0.00001f;
-        }
-        backend.Context()->Unmap(readback.Get(), slot);
-    }
-    Require(correct, "point caster faces overwrote neighbors or used an incorrect projection");
-    // Clearing a nonzero layer must preserve the cached depths of every other
-    // light, including across independent target/viewport restoration scopes.
-    atlas.BeginCascade(backend.Context(), 3);
-    atlas.EndCascades(backend.Context());
+        for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
+            correct = correct && std::fabs(centerDepth(slot, face) -
+                expected(slot == 3 && face == 2 ? 40.0f : staticDepth(slot, face))) < 0.00001f;
+    Require(correct, "point faces overwrote neighbors, lost static depth or used an incorrect projection");
+    // A rectangle restore rewrites static depth only inside its NDC bounds.
+    atlas.BeginPass(backend.Context());
+    atlas.RestoreStaticRect(backend.Context(), 3, 2, PointShadowRect{{0.7f, 0.7f}, {0.9f, 0.9f}});
+    atlas.EndPass(backend.Context());
     backend.Context()->CopyResource(readback.Get(), depthTexture.Get());
-    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
-    {
-        Require(SUCCEEDED(backend.Context()->Map(readback.Get(), slot, D3D11_MAP_READ, 0, &mapped)), "cached depth map failed");
-        const auto* row = reinterpret_cast<const float*>(static_cast<const unsigned char*>(mapped.pData) + 128 * mapped.RowPitch);
-        const float expected = slot == 3 ? 1.0f : 500.0f / 496.0f * (1.0f - 4.0f / (80.0f + slot * 20.0f));
-        const bool retained = std::fabs(row[128] - expected) < 0.00001f;
-        backend.Context()->Unmap(readback.Get(), slot);
-        Require(retained, "refreshing one light erased another cached layer");
-    }
+    Require(std::fabs(centerDepth(3, 2) - expected(40.0f)) < 0.00001f,
+        "point shadow restore wrote outside its rectangle");
+    // The quad spans NDC +-0.5 at depth 40; restoring its footprint removes it.
+    atlas.BeginPass(backend.Context());
+    atlas.RestoreStaticRect(backend.Context(), 3, 2, PointShadowRect{{-0.6f, -0.6f}, {0.6f, 0.6f}});
+    atlas.EndPass(backend.Context());
+    backend.Context()->CopyResource(readback.Get(), depthTexture.Get());
+    Require(std::fabs(centerDepth(3, 2) - expected(staticDepth(3, 2))) < 0.00001f &&
+        std::fabs(centerDepth(3, 1) - expected(staticDepth(3, 1))) < 0.00001f &&
+        std::fabs(centerDepth(4, 2) - expected(staticDepth(4, 2))) < 0.00001f,
+        "restoring a face kept a removed caster or erased another face");
 }
 
 struct Fixture
@@ -199,7 +217,7 @@ struct Fixture
         constants.alphaRef = 0.5f;
         constants.shadowParameters[0] = 0.65f;
         constants.shadowParameters[1] = receiverBias;
-        constants.shadowParameters[2] = 1.0f / depthSize;
+        std::fill_n(constants.shadowCascadeTexel, 3, 1.0f / depthSize);
         constants.shadowParameters[3] = 3;
         constants.shadowCascadeCoverage[0] = constants.shadowCascadeCoverage[1] = constants.shadowCascadeCoverage[2] =
             0.9f;
@@ -305,25 +323,23 @@ struct Fixture
 
     void PointAtlas(unsigned slot, unsigned face)
     {
-        constexpr unsigned resolution = 8, width = 3 * resolution, height = 2 * resolution;
-        std::vector<float> pixels(width * height * kPointShadowLightCount, 1.0f);
-        for(unsigned y = 0; y < resolution; ++y)
-            for(unsigned x = 0; x < resolution; ++x)
-                pixels[slot * width * height + (face / 3 * resolution + y) * width + face % 3 * resolution + x] = 0;
+        constexpr unsigned resolution = 8;
+        std::vector<float> pixels(resolution * resolution * kPointShadowLightCount * kPointShadowFaceCount, 1.0f);
+        std::fill_n(pixels.begin() + PointShadowFaceSlice(slot, face) * resolution * resolution,
+            resolution * resolution, 0.0f);
         PointAtlasData(resolution, pixels);
     }
     void PointAtlasData(unsigned resolution, const std::vector<float>& pixels)
     {
-        const unsigned width = 3 * resolution, height = 2 * resolution;
         D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = width; desc.Height = height;
+        desc.Width = desc.Height = resolution;
         desc.MipLevels = desc.SampleDesc.Count = 1;
-        desc.ArraySize = kPointShadowLightCount;
+        desc.ArraySize = kPointShadowLightCount * kPointShadowFaceCount;
         desc.Format = DXGI_FORMAT_R32_FLOAT;
         desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-        std::array<D3D11_SUBRESOURCE_DATA, kPointShadowLightCount> data{};
+        std::array<D3D11_SUBRESOURCE_DATA, kPointShadowLightCount * kPointShadowFaceCount> data{};
         for(unsigned i = 0; i < data.size(); ++i)
-            data[i] = {pixels.data() + i * width * height, width * sizeof(float), 0};
+            data[i] = {pixels.data() + i * resolution * resolution, resolution * sizeof(float), 0};
         Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
         Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, data.data(), &texture)), "point atlas creation failed");
         pointAtlas.Reset();
@@ -542,7 +558,7 @@ struct Fixture
         std::copy_n(origin, 3, constants.shadowReceiverOrigin);
         constants.shadowParameters[0] = 0.65f;
         constants.shadowParameters[1] = receiverBias;
-        constants.shadowParameters[2] = 1.0f / 3072;
+        std::fill_n(constants.shadowCascadeTexel, 3, 1.0f / 3072);
         constants.shadowParameters[3] = 3;
         constants.shadowCascadeCoverage[0] = constants.shadowCascadeCoverage[1] = constants.shadowCascadeCoverage[2] =
             0.9f;

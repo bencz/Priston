@@ -132,6 +132,7 @@ namespace Render
 
 	void D3D11TextureCache::Clear()
 	{
+		prepared_.Clear();
         ClearResidency();
     }
 
@@ -238,7 +239,8 @@ namespace Render
 	}
 
 	ID3D11ShaderResourceView *D3D11TextureCache::LoadAsset(ID3D11Device *device, ID3D11DeviceContext *,
-		const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage, const void *owner)
+		const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage, const void *owner,
+		std::shared_ptr<const AssetTicket> *pending)
 	{
 		if (!device)
 			return nullptr;
@@ -249,6 +251,12 @@ namespace Render
 			return found->second->view;
 		if (failedTextures_.count(key))
 			return nullptr;
+		if (usage != AssetTextureUsage::PristonColor)
+		{
+			auto ticket = prepared_.Request(key, texture, directory, usage, FormatSupport(device));
+			if (pending) *pending = std::move(ticket);
+			return nullptr;
+		}
 		std::vector<DecodedImage> levels;
 		if (!DecodeAssetTexture(texture, directory, usage, levels))
 		{
@@ -290,24 +298,109 @@ namespace Render
 			return 0;
 		}
 
+		return Register(key, d3dTexture, image.width, image.height, RgbaChainBytes(image.width, image.height));
+	}
+
+	ID3D11ShaderResourceView *D3D11TextureCache::Register(const std::string &key, ID3D11Texture2D *texture,
+		int width, int height, std::size_t bytes)
+	{
 		ID3D11ShaderResourceView *view = 0;
-		hr = device->CreateShaderResourceView(d3dTexture, NULL, &view);
+		ID3D11Device *device = 0;
+		texture->GetDevice(&device);
+		const HRESULT hr = device ? device->CreateShaderResourceView(texture, NULL, &view) : E_FAIL;
+		SafeRelease(&device);
+		SafeRelease(&texture);
 		if(FAILED(hr))
 		{
-			SafeRelease(&d3dTexture);
 			Log::getInstance()->output(LOG_ERROR, "CreateShaderResourceView failed for %s: 0x%08X", key.c_str(), hr);
 			return 0;
 		}
-		SafeRelease(&d3dTexture);
 
 		std::shared_ptr<D3D11TextureResource> resource(new D3D11TextureResource());
 		resource->view = view;
-		resource->width = image.width;
-		resource->height = image.height;
+		resource->width = width;
+		resource->height = height;
+		resource->bytes = bytes;
 		textures_[key] = resource;
 		residentBytesDirty_ = true;
 		pinnedTextures_[view] = resource;
 		return view;
+	}
+
+	const BlockFormatSupport &D3D11TextureCache::FormatSupport(ID3D11Device *device)
+	{
+		if(formatSupportChecked_ || !device)
+			return formatSupport_;
+		formatSupportChecked_ = true;
+		const auto supports = [device](DXGI_FORMAT format) {
+			UINT support = 0;
+			const UINT required = D3D11_FORMAT_SUPPORT_TEXTURE2D | D3D11_FORMAT_SUPPORT_SHADER_SAMPLE | D3D11_FORMAT_SUPPORT_MIP;
+			return SUCCEEDED(device->CheckFormatSupport(format, &support)) && (support & required) == required;
+		};
+		formatSupport_.bc4 = supports(DXGI_FORMAT_BC4_UNORM);
+		formatSupport_.bc5 = supports(DXGI_FORMAT_BC5_UNORM);
+		formatSupport_.bc7 = supports(DXGI_FORMAT_BC7_UNORM) && supports(DXGI_FORMAT_BC7_UNORM_SRGB);
+		return formatSupport_;
+	}
+
+	ID3D11ShaderResourceView *D3D11TextureCache::UploadPrepared(ID3D11Device *device, const std::string &key, bool ok,
+		const EncodedTexture &texture)
+	{
+		if(!ok || texture.levels.empty())
+		{
+			failedTextures_.insert(key);
+			return 0;
+		}
+		const auto owners = owners_.find(key);
+		if(!device || owners == owners_.end() || owners->second.empty())
+			return 0;
+		std::vector<D3D11_SUBRESOURCE_DATA> subresources(texture.levels.size());
+		for(std::size_t level = 0; level < texture.levels.size(); ++level)
+		{
+			const auto &source = texture.levels[level];
+			subresources[level].pSysMem = source.bytes.data();
+			subresources[level].SysMemPitch = texture.compressed ?
+				static_cast<UINT>(((source.width + 3) / 4) * BlockBytes(texture.format)) : static_cast<UINT>(source.width * 4);
+		}
+		D3D11_TEXTURE2D_DESC description = {};
+		description.Width = static_cast<UINT>(texture.levels.front().width);
+		description.Height = static_cast<UINT>(texture.levels.front().height);
+		description.MipLevels = static_cast<UINT>(texture.levels.size());
+		description.ArraySize = 1;
+		description.Format = !texture.compressed ?
+			(texture.srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM) :
+			texture.format == BlockFormat::BC4 ? DXGI_FORMAT_BC4_UNORM :
+			texture.format == BlockFormat::BC5 ? DXGI_FORMAT_BC5_UNORM :
+			texture.srgb ? DXGI_FORMAT_BC7_UNORM_SRGB : DXGI_FORMAT_BC7_UNORM;
+		description.SampleDesc.Count = 1;
+		description.Usage = D3D11_USAGE_IMMUTABLE;
+		description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+		ID3D11Texture2D *resource = 0;
+		const HRESULT hr = device->CreateTexture2D(&description, subresources.data(), &resource);
+		if(FAILED(hr))
+		{
+			Log::getInstance()->output(LOG_ERROR, "CreateTexture2D failed for %s: 0x%08X", key.c_str(), hr);
+			failedTextures_.insert(key);
+			return 0;
+		}
+		auto *view = Register(key, resource, texture.levels.front().width, texture.levels.front().height, texture.Bytes());
+		if(!view)
+			failedTextures_.insert(key);
+		return view;
+	}
+
+	void D3D11TextureCache::UploadPreparedTextures(ID3D11Device *device, std::chrono::steady_clock::duration budget)
+	{
+		prepared_.Deliver([&](const std::string &key, bool ok, const EncodedTexture &texture) {
+			return UploadPrepared(device, key, ok, texture);
+		}, budget);
+	}
+
+	void D3D11TextureCache::FinishPreparedTextures(ID3D11Device *device)
+	{
+		prepared_.Finish([&](const std::string &key, bool ok, const EncodedTexture &texture) {
+			return UploadPrepared(device, key, ok, texture);
+		});
 	}
 }
 }

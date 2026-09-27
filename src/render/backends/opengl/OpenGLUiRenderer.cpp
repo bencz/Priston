@@ -2,6 +2,8 @@
 #include "priston_render_shaders.h"
 #include "render/shared/PrimitiveGeometry.h"
 
+#include <algorithm>
+#include <cstring>
 #include <stddef.h>
 #include <string.h>
 
@@ -205,6 +207,7 @@ namespace Render
 		{
 			glDeleteBuffers(1, &vertexBuffer_);
 			vertexBuffer_ = 0;
+			vertexRing_.Reset();
 		}
 		if(vertexArray_)
 		{
@@ -372,15 +375,32 @@ namespace Render
 
 		glBindVertexArray(vertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
-		glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(vertices_.size() * sizeof(UiSpriteVertex)), vertices_.data(), GL_STREAM_DRAW);
-
 		glUniform1f(useTextureUniform_, batchHasTexture_ ? 1.0f : 0.0f);
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, batchHasTexture_ ? batchTexture_ : 0);
 
-		glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vertices_.size());
-		statistics_.Upload(vertices_.size(), sizeof(UiSpriteVertex));
-		statistics_.Draw(vertices_.size());
+		constexpr GLbitfield append = GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT | GL_MAP_UNSYNCHRONIZED_BIT;
+		for(std::size_t first = 0; first < vertices_.size();)
+		{
+			const std::size_t chunk = std::min(vertexRing_.Capacity(), vertices_.size() - first);
+			const auto range = vertexRing_.Allocate(chunk);
+			if(range.replace)
+				glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertexRing_.Capacity() * sizeof(UiSpriteVertex)),
+					nullptr, GL_STREAM_DRAW);
+			void *target = glMapBufferRange(GL_ARRAY_BUFFER, static_cast<GLintptr>(range.first * sizeof(UiSpriteVertex)),
+				static_cast<GLsizeiptr>(chunk * sizeof(UiSpriteVertex)), append);
+			if(target)
+				std::memcpy(target, vertices_.data() + first, chunk * sizeof(UiSpriteVertex));
+			if(!target || glUnmapBuffer(GL_ARRAY_BUFFER) != GL_TRUE)
+			{
+				vertexRing_.Reset();
+				break;
+			}
+			glDrawArrays(GL_TRIANGLES, static_cast<GLint>(range.first), static_cast<GLsizei>(chunk));
+			statistics_.Upload(chunk, sizeof(UiSpriteVertex));
+			statistics_.Draw(chunk);
+			first += chunk;
+		}
 
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 

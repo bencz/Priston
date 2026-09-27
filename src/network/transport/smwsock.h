@@ -202,6 +202,7 @@ public:
 	DWORD	dwEncPacketCode;	//패킷 동적암호화 코드
 	BYTE	bEncXor;			//패킷 동적암호화 Xor
 	BYTE	bDecXor;			//패킷 동적암호화 Xor
+	DWORD	ConnectionSerial;		// identifies this connection in messages posted by workers
 
 
 public:
@@ -224,6 +225,8 @@ public:
 	int ReconnectSock();
 	//연결
 	int ConnectSock( char *szIP , WORD port );
+	// Registers an already connected socket; takes ownership and closes it on failure.
+	int AttachSock( SOCKET connected , const char *szIP , WORD port );
 	//주고 받을 쓰레드 생성
 	int CreateTransThread( int Mode );
 
@@ -240,6 +243,7 @@ extern smWINSOCK	smWSock[CONNECTMAX];
 #define SWM_RECVSUCCESS     (WM_USER + 11)
 #define SWM_MCONNECT		(WM_USER + 12)
 #define SWM_MDISCONNECT		(WM_USER + 13)
+#define SWM_SOCKETCLOSED	(WM_USER + 14)
 
 
 //통신 오류 체크 카운터
@@ -264,13 +268,19 @@ DWORD smGetMyIp2();
 char *ConvStrIP( DWORD dwIP );
 
 //WSA메세제 처리
-int WSAMessage_Accept( DWORD wParam , DWORD lParam );
-int WSAMessage_Read( DWORD wParam , DWORD lParam );
+int WSAMessage_Accept( WPARAM wParam , LPARAM lParam );
+int WSAMessage_Read( WPARAM wParam , LPARAM lParam );
+// A worker saw the peer close or reset the connection (SWM_SOCKETCLOSED).
+int WSAMessage_Closed( WPARAM wParam , LPARAM lParam );
 
 //소켓을 연결 시킨다
 smWINSOCK *smConnectSock( char *szIP , WORD port );
 //소켓을 연결 시킨다 ( 크리티컬 없음 )
 smWINSOCK *smConnectSock3( char *szIP , WORD port );
+// Blocking TCP connect without registration; safe on any thread.
+SOCKET smConnectTcp( const char *szIP , WORD port );
+// Registers a socket from smConnectTcp in a free slot; takes ownership.
+smWINSOCK *smAttachSock( SOCKET connected , const char *szIP , WORD port );
 
 //소켓을 연결 시킨다 ( IP를 확인하여 기존의 같은 IP가 존재하면 기존 IP 접속 불가 )
 smWINSOCK *smConnectSock2( char *szIP , WORD port );

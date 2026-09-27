@@ -11,9 +11,13 @@ Texture2D<float> shadowMap0 : register(t8);
 Texture2D<float> shadowMap1 : register(t9);
 Texture2D<float> shadowMap2 : register(t10);
 Texture2DArray<float> pointShadowAtlas : register(t11);
+TextureCube environmentSpecular : register(t12);
+TextureCube environmentIrradiance : register(t13);
+Texture2D environmentBrdf : register(t14);
 SamplerState stageSampler : register(s0);
 SamplerState shadowSampler : register(s1);
 SamplerState assetSamplers[8] : register(s2);
+SamplerState environmentSampler : register(s10);
 struct VSInput
 {
     float3 position : POSITION;
@@ -67,7 +71,8 @@ VSOutput VSMain(VSInput input)
     output.lightPosition0 = mul(worldPosition, lightViewProjection[0]);
     output.lightPosition1 = mul(worldPosition, lightViewProjection[1]);
     output.lightPosition2 = mul(worldPosition, lightViewProjection[2]);
-    if(environmentAmbient.w > 0.5f) output.diffuse = vertexPointLight;
+    // Environment-lit surfaces and native materials add vertex lamps to their own base light.
+    if(environmentAmbient.w > 0.5f || materialParameters.x > 0.5f) output.diffuse = vertexPointLight;
     // Native materials reuse the legacy overflow/clip interpolators for TBN.
     if(materialParameters.x > 0.5f)
     {

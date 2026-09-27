@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "presentation/effects/particle.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinLinkHeader.h"
@@ -52,7 +53,21 @@ HoEffectObject::HoEffectObject()
 
 HoEffectObject::~HoEffectObject()
 {
+	for(HoEffectObject *child : Children)
+		child->Parent = NULL;
+	SetParentObject(NULL);
+}
 
+void HoEffectObject::SetParentObject(HoEffectObject *parent)
+{
+	if(Parent)
+	{
+		auto &siblings = Parent->Children;
+		siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+	}
+	Parent = parent;
+	if(parent)
+		parent->Children.push_back(this);
 }
 
 int HoEffectObject::Draw(int x, int y, int z, int ax, int ay, int az)
@@ -673,7 +688,7 @@ void HoPrimitiveBillboard::Init()
 	memset(&DirectionAngleStep, 0, sizeof(DirectionAngleStep));
 	
 	WorkState = 0;
-	Parent = NULL;
+	SetParentObject(NULL);
 }
 
 
@@ -690,7 +705,7 @@ int HoPrimitiveBillboard::Main()
 			TranslateWorld( (int)worldPos.x, (int)worldPos.y, (int)worldPos.z);
 		}
 		else
-			Parent = NULL;
+			SetParentObject(NULL);
 	}
 
 	//Animation 한번...
@@ -6196,13 +6211,14 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			//밀어내는 에니메이션..
 			for(int index = 0; index < 15+level; index++)
 			{
+				// Levels of 3 and above step past a full turn; the tables hold one turn.
 				int ang = ANGLE_360/(15+level/2)*index;
 				HoEffectPat *pat = new HoEffectPat();
 				if(pat != NULL)
 				{
-					pat->StartAni(x+int((GetCos[ang]/65536.f)*(level*650)), 
+					pat->StartAni(x+int((GetCos[ang & ANGCLIP]/65536.f)*(level*650)), 
 						y, 
-						int(z+(GetSin[ang]/65536.f)*(level*650)), 0, ANGLE_180-ang, 0, PatObj[3]);
+						int(z+(GetSin[ang & ANGCLIP]/65536.f)*(level*650)), 0, ANGLE_180-ang, 0, PatObj[3]);
 
 					pat->AnimationEnd = PatAnimationEnd[3];
 					

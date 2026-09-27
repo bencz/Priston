@@ -746,8 +746,10 @@ multiple cells). The Y-range filter `(y1 < top && y1 > bottom)` uses a coarse he
 vertex: the face is included if **any** vertex falls in the height band. This may include faces
 that are geometrically above or below the query — `GetPolyHeight` filters those with `CLIP_OUT`.
 
-The AABB queried is typically `±fONE*64` (= ±16384 fixed-point units = ±64 integer units) around
-the entity position in all callers.
+Callers request `±fONE*64` around the entity. The query visits every 64-unit cell that rectangle
+touches (three per axis unless it is cell-aligned), so a step never leaves the searched area. It
+previously visited only two cells from `x - 64`, which could leave as little as one unit ahead of
+the position and missed floors built from triangles smaller than a cell.
 
 ### `GetPolyHeight(face, x, z)` → `int`
 
@@ -894,7 +896,7 @@ direction and two 67.5° divergences, since `ANGLE_360/4 * 0.75 ≈ 768`). For e
    - If `SMMAT_STAT_CHECK_FACE`: call `GetPolyHeight(face, ep.x, ep.z)` to find floor height.
      If within `Stage::stepHeight = 10 * fONE` of the character's current Y, accept as new floor.
      Retain the highest accepted height across all three probes.
-   - For non-solid faces only, if `1-material.baseColor.w > 0.1` or `SurfaceWater` is set, accumulate `WaterHeight`.
+   - For non-solid faces only, if `SurfaceWater` is set or a classic (Priston) material has `1-material.baseColor.w > 0.1`, accumulate `WaterHeight`.
 4. If a valid floor was found, check `GetTriangleImact` against all solid faces. If no
    intersection found, write the new position and return `ccnt + 1` (1 = primary, 2 = left
    slide, 3 = right slide).
@@ -1146,7 +1148,8 @@ In `CheckNextMove`, faces are classified as water if:
 smMaterial[face->Vertex[3]].Transparency > 0.1 || smMaterial[face->Vertex[3]].MeshState & sMATS_SCRIPT_ORG_WATER
 ```
 This source condition is projected to the native per-face `water` flag and
-applied only in the non-solid branch. Each stage retains its own `WaterHeight()`;
+applied only in the non-solid branch. The transparency test applies to classic
+(Priston) materials only; GLB materials set `SurfaceWater` explicitly. Each stage retains its own `WaterHeight()`;
 `ActorMovement.cpp` reads the queried slot after that slot's successful move,
 before applying the existing field-level and height-selection rules.
 

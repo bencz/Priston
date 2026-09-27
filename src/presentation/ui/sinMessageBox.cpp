@@ -1872,11 +1872,13 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 				ReformCharForm(); //재인증 
 			}
 			if(sHaWarpGate.GateUseIndex > 0 &&sHaWarpGate.MoveFieldNum >0&&!sSinWarpGate.SameAreaFlag ){
-				CheckCharForm(); //인증 
-				//<ha>공성전 세율적용한 워프게이트 머니를 서버로 보낸다.
-				SendPaymentMoneyToServer(WarpGateUseCost[sSinWarpGate.GateUseIndex-4]+((WarpGateUseCost[sSinWarpGate.GateUseIndex-4]*cSinSiege.GetTaxRate())/100),2);
-				sinMinusMoney(WarpGateUseCost[sSinWarpGate.GateUseIndex-4],1); //돈을뺀다
-				ReformCharForm(); //재인증 
+				if(sSinWarpGate.GateUseIndex >= 4){
+					CheckCharForm(); //인증 
+					//<ha>공성전 세율적용한 워프게이트 머니를 서버로 보낸다.
+					SendPaymentMoneyToServer(WarpGateUseCost[sSinWarpGate.GateUseIndex-4]+((WarpGateUseCost[sSinWarpGate.GateUseIndex-4]*cSinSiege.GetTaxRate())/100),2);
+					sinMinusMoney(WarpGateUseCost[sSinWarpGate.GateUseIndex-4],1); //돈을뺀다
+					ReformCharForm(); //재인증 
+				}
 				WingWarpGate_Field(haWarpGateCODE[sHaWarpGate.MoveFieldNum-1]);	
 			}
 			else

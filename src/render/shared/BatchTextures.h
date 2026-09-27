@@ -1,6 +1,9 @@
 #pragma once
 
 #include "render/scene/RenderMesh.h"
+#include "render/shared/AssetTexturePreparation.h"
+#include <algorithm>
+#include <memory>
 #include <vector>
 #include <type_traits>
 
@@ -8,6 +11,8 @@ namespace Priston::Render
 {
 // Resolves legacy material animation once and uploads only pending/changed slots.
 // A zero budget completes the initial upload; otherwise the budget counts textures.
+// Asset textures still being prepared leave their slot empty until the cache
+// completes the ticket returned through loadAsset's last argument.
 template <class Handle> class BatchTextureResources
 {
   public:
@@ -21,6 +26,7 @@ template <class Handle> class BatchTextureResources
         resolved_.clear();
         assetResolved_.clear();
         animated_.clear();
+        pendingAssets_.clear();
         cursor_ = 0;
     }
 
@@ -34,6 +40,7 @@ template <class Handle> class BatchTextureResources
             resolved_.assign(batches.size(), {});
             assetResolved_.assign(batches.size(), {});
             animated_.clear();
+            pendingAssets_.clear();
             cursor_ = 0;
             for (std::size_t i = 0; i < batches.size(); ++i)
             {
@@ -49,6 +56,11 @@ template <class Handle> class BatchTextureResources
         }
         if (!canLoad)
             return;
+        pendingAssets_.erase(std::remove_if(pendingAssets_.begin(), pendingAssets_.end(), [&](const PendingAsset &pending) {
+            if (!pending.ticket->done) return false;
+            textures_[pending.batch].stages[pending.stage] = pending.ticket->handle;
+            return true;
+        }), pendingAssets_.end());
 
         const std::size_t slots = batches.size() * kMaxMaterialTextureStages;
         const std::size_t limit = budget ? budget : slots;
@@ -65,7 +77,7 @@ template <class Handle> class BatchTextureResources
             else if (const auto *assetTexture = assetResolved_[batch].stages[stage])
             {
                 if constexpr (!std::is_same_v<LoadAsset, std::nullptr_t>)
-                    textures_[batch].stages[stage] = loadAsset(batches[batch], static_cast<unsigned>(stage), *assetTexture);
+                    textures_[batch].stages[stage] = LoadAssetSlot(loadAsset, batches, batch, static_cast<unsigned>(stage), assetTexture);
                 else
                     throw smLib3d::Error("Native asset texture upload callback is required");
                 ++loaded;
@@ -80,7 +92,7 @@ template <class Handle> class BatchTextureResources
                 {
                     assetResolved_[batch].stages[0] = texture;
                     if constexpr (!std::is_same_v<LoadAsset, std::nullptr_t>)
-                        textures_[batch].stages[0] = texture ? loadAsset(batches[batch], 0, *texture) : Handle{};
+                        textures_[batch].stages[0] = LoadAssetSlot(loadAsset, batches, batch, 0, texture);
                 }
                 continue;
             }
@@ -94,10 +106,34 @@ template <class Handle> class BatchTextureResources
     }
 
   private:
+    struct PendingAsset
+    {
+        std::size_t batch = 0;
+        unsigned stage = 0;
+        std::shared_ptr<const AssetTextureTicket<Handle>> ticket;
+    };
+
+    template <class LoadAsset>
+    Handle LoadAssetSlot(LoadAsset &loadAsset, const std::vector<MeshBatch> &batches, std::size_t batch, unsigned stage,
+                         const smLib3d::Texture *texture)
+    {
+        pendingAssets_.erase(std::remove_if(pendingAssets_.begin(), pendingAssets_.end(), [&](const PendingAsset &pending) {
+            return pending.batch == batch && pending.stage == stage;
+        }), pendingAssets_.end());
+        if (!texture) return Handle{};
+        std::shared_ptr<const AssetTextureTicket<Handle>> ticket;
+        const Handle handle = loadAsset(batches[batch], stage, *texture, &ticket);
+        if (!ticket) return handle;
+        pendingAssets_.push_back({batch, stage, std::move(ticket)});
+        // An animation keeps showing its previous frame until the next is resident.
+        return textures_[batch].stages[stage];
+    }
+
     std::vector<BatchTextureSet<Handle>> textures_;
     std::vector<ResolvedBatchTextureSet> resolved_;
     std::vector<BatchTextureSet<const smLib3d::Texture *>> assetResolved_;
     std::vector<std::size_t> animated_;
+    std::vector<PendingAsset> pendingAssets_;
     std::size_t cursor_ = 0;
 };
 } // namespace Priston::Render

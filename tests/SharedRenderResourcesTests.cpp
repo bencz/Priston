@@ -1,5 +1,6 @@
 #include "render/shared/BatchTextures.h"
 #include "render/shared/ShadowBatchTraversal.h"
+#include "render/shared/ShadowPassBindings.h"
 #include "render/shared/TexturePixels.h"
 #include "render/shared/TextureResidency.h"
 #include "render/shared/VisibilityQueries.h"
@@ -92,6 +93,7 @@ struct Texture
 {
     unsigned int id = 0;
     int width = 4, height = 4;
+    std::size_t bytes = TextureResidency<Texture, unsigned int, &Texture::id>::RgbaChainBytes(4, 4);
 };
 struct TestResidency : TextureResidency<Texture, unsigned int, &Texture::id>
 {
@@ -490,6 +492,24 @@ void MaterialOrder()
             "Authored forward/reverse/latter material order changed");
     batches.clear();
     for(auto index : WorldBatchOrder(batches)) { (void)index; Require(false, "Empty order produced a batch"); }
+
+    // With a camera, ordinary opaque native batches lead, nearest first; classic
+    // and blended batches keep their authored order after them.
+    std::vector<WorldBatchState> mixed(4);
+    for(auto &batch : mixed) batch.geometry.indexCount = 3;
+    for(std::size_t i = 1; i < mixed.size(); ++i)
+    {
+        auto &geometry = mixed[i].geometry;
+        geometry.descriptor.shadingModel = ShadingModel::MetallicRoughness;
+        geometry.hasBounds = true;
+        const float x = i == 1 ? 100.0f : 10.0f;
+        geometry.boundsMin[0] = geometry.boundsMax[0] = x;
+    }
+    mixed[3].geometry.descriptor.blendMode = BlendMode::Alpha;
+    const float camera[3] = {};
+    order.clear();
+    for(auto index : WorldBatchOrder(mixed, camera)) order.push_back(index);
+    Require(order == std::vector<std::size_t>{2, 1, 0, 3}, "Opaque native batches are not drawn nearest first");
 }
 
 void GpuQueryState()
@@ -544,6 +564,38 @@ void ProjectedMaterials()
     Require(statistics.draws == 2 && statistics.triangles == 2 && statistics.vertexBytes == 192,
         "stream counts must describe issued events and uploaded payload");
 }
+void ShadowPassState()
+{
+    ShadowPassBindings<int, int, int, int> standalone;
+    standalone.BeginDraw();
+    Require(standalone.BindShared() && standalone.BindProgram(1) && standalone.BindGeometry(2) &&
+        standalone.BindPalette(3) && standalone.BindAlphaTest(false) && standalone.BindAlpha(0),
+        "standalone shadow draw skipped an unknown binding");
+    Require(!standalone.BindShared() && !standalone.BindProgram(1) && !standalone.BindGeometry(2) &&
+        !standalone.BindAlphaTest(false) && standalone.BindAlphaTest(true) && standalone.BindAlpha(4),
+        "shadow draw repeated or skipped a binding within one submission");
+    standalone.BeginDraw();
+    Require(!standalone.InPass() && standalone.BindShared() && standalone.BindProgram(1) &&
+        standalone.BindAlpha(4), "standalone shadow draw reused another call's bindings");
+    Require(!standalone.EndPass(), "standalone shadow draw was released as a pass");
+
+    ShadowPassBindings<int, int, int, int> pass;
+    Require(!pass.EndPass(), "unused shadow pass requested release");
+    pass.BeginPass();
+    pass.BeginDraw();
+    Require(pass.InPass() && pass.BindShared() && pass.BindProgram(1) && pass.BindGeometry(2) &&
+        pass.BindCutoutSampler(), "first pass draw skipped a binding");
+    pass.BeginDraw();
+    Require(!pass.BindShared() && !pass.BindProgram(1) && pass.BindGeometry(5) &&
+        !pass.BindCutoutSampler(), "pass bindings were not retained across submissions");
+    pass.ForgetSamplers();
+    Require(pass.BindCutoutSampler(), "material samplers did not invalidate the cutout sampler");
+    pass.Forget();
+    Require(pass.InPass() && pass.BindShared() && pass.BindProgram(1) && pass.BindGeometry(5),
+        "foreign pipeline use left shadow bindings trusted");
+    Require(pass.EndPass() && !pass.InPass() && pass.BindShared(),
+        "shadow pass end did not request release and forget its bindings");
+}
 } // namespace
 
 int main()
@@ -561,6 +613,7 @@ int main()
         MaterialOrder();
         GpuQueryState();
         ProjectedMaterials();
+        ShadowPassState();
     }
     catch (const std::exception &error)
     {

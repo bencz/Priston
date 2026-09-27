@@ -1052,7 +1052,8 @@ std::shared_ptr<const Priston::Render::ActorFrameMesh> CreateGroundEffectMesh(
             vertex.x = static_cast<float>(-sizeX + column * (2 * sizeX / subdivisions)) / fONE;
             vertex.z = static_cast<float>(-sizeZ + row * (2 * sizeZ / subdivisions)) / fONE;
             vertex.ny = -1;
-            vertex.light[0] = vertex.light[1] = vertex.light[2] = 208;
+            // Self-illuminated materials (the blob shadow) are white, as classic drew them.
+            vertex.light[0] = vertex.light[1] = vertex.light[2] = smMaterial[material].SelfIllum != 0 ? 255 : 208;
             vertex.light[3] = 255;
             vertex.uv[0][0] = static_cast<float>(column) / subdivisions;
             vertex.uv[0][1] = static_cast<float>(row) / subdivisions;
@@ -1701,9 +1702,9 @@ int InitPat3D()
 	if ( smGameStage[0] ) {
 		cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ , lpCurPlayer->BodyModel->heightFixed );
 		lpCurPlayer->OnStageField = 0;
-	}
-	if ( cnt==CLIP_OUT && smGameStage[1] ) {
-		lpCurPlayer->OnStageField = 1;
+		if ( cnt==CLIP_OUT && smGameStage[1] ) {
+			lpCurPlayer->OnStageField = 1;
+		}
 	}
 
 
@@ -2670,9 +2671,9 @@ int PlayPat3D()
 				if ( smGameStage[0] ) {
 					cnt = smGameStage[0]->GetFloorHeight( lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ ,lpCurPlayer->BodyModel->heightFixed );
 					lpCurPlayer->OnStageField = 0;
-				}
-				if ( cnt==CLIP_OUT && smGameStage[1] ) {
-					lpCurPlayer->OnStageField = 1;
+					if ( cnt==CLIP_OUT && smGameStage[1] ) {
+						lpCurPlayer->OnStageField = 1;
+					}
 				}
 			}
 		}

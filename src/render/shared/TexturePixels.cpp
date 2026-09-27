@@ -190,8 +190,8 @@ std::string AssetTextureKey(const smLib3d::Texture &texture,
 {
     std::string key = usage == AssetTextureUsage::PristonColor ? "asset-priston:" :
         usage == AssetTextureUsage::Normal ? "asset-normal:" :
-        usage == AssetTextureUsage::Source && texture.colorSpace == smLib3d::ColorSpace::Srgb ?
-        "asset-srgb:" : "asset-linear:";
+        IsScalarUsage(usage) ? "asset-scalar" + std::to_string(ScalarUsageChannel(usage)) + ":" :
+        texture.colorSpace == smLib3d::ColorSpace::Srgb ? "asset-srgb:" : "asset-linear:";
     const auto externalKey = [&](const std::string &reference) {
         const auto resolved = smLib3d::ResolveTexturePath(reference, directory, std::filesystem::current_path());
         if (!resolved.empty()) return std::filesystem::absolute(resolved).lexically_normal().u8string();
@@ -262,6 +262,17 @@ bool DecodeAssetTexture(const smLib3d::Texture &texture,
             if (!DecodeImageFile(smLib3d::ResolveTexturePath(texture.opacityPath, directory, std::filesystem::current_path()), &opacity))
                 throw smLib3d::Error("Cannot decode asset opacity: " + texture.opacityPath);
             smLib3d::MergeOpacity(image, opacity);
+        }
+        if (IsScalarUsage(usage))
+        {
+            const auto channel = ScalarUsageChannel(usage);
+            for (std::size_t texel = 0; texel + 3 < image.rgba.size(); texel += 4)
+            {
+                const auto value = image.rgba[texel + channel];
+                image.rgba[texel] = image.rgba[texel + 1] = image.rgba[texel + 2] = value;
+                image.rgba[texel + 3] = 255;
+            }
+            image.hasAlpha = false;
         }
         auto mips = smLib3d::GenerateMipmaps(image,
             usage == AssetTextureUsage::Source ? texture.colorSpace : smLib3d::ColorSpace::Linear,

@@ -62,9 +62,12 @@ the latest completed frame. First-frame timing is explicitly unavailable.
 
 The panel shows frame rate, frame time, CPU submission, CPU Present, world draws
 and triangles, shadow draws, tested/rejected batches, constant/palette uploads,
-texture-cache residency, drawable resolution, effective MSAA, swap interval and
-configured FPS cap. CPU Present can include synchronization waits; it is not GPU
-execution time. Texture cache residency is not total GPU memory consumption.
+texture-cache residency, drawable resolution, effective MSAA and its configured
+limit (`MSAA xN of xL`), swap interval and configured FPS cap. When the backend
+reports it, a `Video memory: <usage> of <budget>` line follows; OpenGL through
+`GL_ATI_meminfo` reports only free memory, so that line is omitted there. CPU
+Present can include synchronization waits; it is not GPU execution time.
+Texture cache residency is not total GPU memory consumption.
 
 The previous fixed `World Time` and model coordinates overlapped. The panel now
 uses measured text widths, sequential line placement and wrapping of long paths.

@@ -436,10 +436,23 @@ Ahin_m                    ← medium-detail texture group
 char\npc\Ahin\Ahinf.in    ← link to facial motion file
 ```
 
-There are **84** NPC subdirectories on the client (counted from the directory listing). NPC
-models are loaded client-side by `smCharDecode()` called from `src/app/playmain.cpp` (line 1452
-per existing docs), passing the `.npc` file path; the `*모양파일` key inside that file gives the
-model INI path which then resolves to the `.inx` cache as described above.
+There are **84** NPC subdirectories on the client (counted from the directory listing). The
+client never reads `.npc` files. Only the server parses them (`STG_AREA::OpenNpc()` →
+`smCharDecode()`, `src/Server/OnSever.cpp:6527`), where the `*모양파일` key sets
+`smCharInfo.szModelName` to the model INI path. The server loads that model itself, then
+broadcasts the NPC's `smCHAR_INFO` in `smTRNAS_PLAYERINFO`. The client takes the model path from
+the received `szModelName` and loads it with `AddLoaderPattern()`
+(`src/network/protocol/ActorInfoMessages.cpp:289–296`); the INI then resolves to the `.inx` cache
+as described above. `szModelName2` arrives empty for NPCs because `smCharDecode()` clears it
+(`src/app/config/fileread.cpp:4356`). The only client-side `smCharDecode()` call for an `.npc` is
+the debug admin preview `SetNextNpcPattern()` (`src/app/playmain.cpp:1293–1322`); its file list is
+filled only in `_W_SERVER` builds (`playmain.cpp:1586–1589`), from `GameServer\npc\`.
+
+NPC bodies may also be self-contained glTF binaries: the NPC `.ini` names a `.glb` with a bare
+`*모양파일` token and declares no `*동작파일`/`*동작모음`. The native loader converts it to an `.smd`
+(plus `smTextures/*.png` on the client) on first load. The full procedure, including `.inx`
+distribution, scale and animation mapping, is in
+[Adding an NPC with a glTF (.glb) model](../npc/npc-system-and-dispatch.md#adding-an-npc-with-a-gltf-glb-model).
 
 ---
 
@@ -502,8 +515,10 @@ as `"Image\\sinImage\\Items\\DropItem\\it%s.ASE"` using the item's `DorpItem` co
 ### Step 1 — Monster/NPC identification
 
 The server calls `smCharDecode(path, &lpCharInfo, &lpMonInfo, 0)` in `src/app/config/fileread.cpp` to load
-a `.inf` or `.npc` file. This sets `lpCharInfo->szModelName` to the value of the `*모양파일` key
-(e.g. `"char\\monster\\Beetle\\Beetle.INI"`).
+a `.inf` file (`src/Server/OnSever.cpp:1623`); `OpenNpc()` loads a `.npc` with the NPC's
+`szChatMessage` as the fourth argument (`OnSever.cpp:6527`). This sets `lpCharInfo->szModelName` to the value of the `*모양파일` key
+(e.g. `"char\\monster\\Beetle\\Beetle.INI"`). Clients receive that string in the actor's
+`smCHAR_INFO`; they do not parse `.inf` or `.npc` files.
 
 ### Step 2 — Model INX cache lookup (`smModelDecode`)
 
@@ -533,7 +548,10 @@ smModelDecode(szModelName, &modelInfo)         ← src/app/config/fileread.cpp
   left for the native loader to decode and validate. Composition failure is
   logged and causes metadata loading to fail.
 - The existing role/debug policy controls INX writing: a non-server client with
-  debug mode disabled returns after parsing/merging. Otherwise the writer
+  debug mode disabled sets the global `quit` flag and returns after
+  parsing/merging (`src/app/config/fileread.cpp:973–978`), so such a client
+  shuts down instead of writing the `.inx`; ship the server-generated `.inx`
+  with the client. Otherwise the writer
   applies the filename/motion keyword encodings and writes the extended
   95,268-byte `smMODELINFO` layout. This remains an independent fixed-width
   metadata boundary; native model objects are never serialized this way.
@@ -611,7 +629,8 @@ The `.inx` file is a raw binary dump of `struct smMODELINFO` (defined in
 Selected motion fields use a filename-keyed byte permutation/mask operation
 (`ModelKeyWordDecode()` and `MotionKeyWordDecode()` in
 `src/app/config/fileread.cpp`), not whole-file XOR encryption. If the `.inx` exists but its file size does not exactly equal
-a supported ModelIndex disk size, it is ignored and the source `.ini` is re-parsed and a new `.inx` written.
+a supported ModelIndex disk size, it is ignored and the source `.ini` is re-parsed; a new `.inx` is
+written only by the server or a DebugMode client (see Step 3 above).
 
 For both complete INX layouts and conversion checks, see
 [INX model index](inx-and-model-index-format.md) and `src/smLib3d/ModelIndex.cpp`.

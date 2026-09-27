@@ -495,6 +495,10 @@ int ProjectedGeometry::SetCameraPosi ( int x, int y, int z, int angX, int angY, 
 
 	if ( CameraPosiMask ) return FALSE;
 
+	if ( cameraAnglesValid_ && cameraAngles_[0]==angX && cameraAngles_[1]==angY && cameraAngles_[2]==angZ &&
+		memcmp( &cameraMatrix_ , &mCamera , sizeof( mCamera ) )==0 )
+		return TRUE;
+
 	//행렬 초기화
 	smEIdentityMatrix( rX );
 	smEIdentityMatrix( rY );
@@ -510,6 +514,11 @@ int ProjectedGeometry::SetCameraPosi ( int x, int y, int z, int angX, int angY, 
 	smEMatrixMult( (smEMATRIX &)mCamera , tm1 , rZ );
 //	smMatrixShift( mCamera , wSHIFT_FLOAT );
 	smMatrixShift( mCamera , 4 );
+	cameraAngles_[0] = angX;
+	cameraAngles_[1] = angY;
+	cameraAngles_[2] = angZ;
+	cameraMatrix_ = mCamera;
+	cameraAnglesValid_ = true;
 
 	//smMatrixMult( tm1 , tm1 , rZ );
 	//smMatrixMult( mCamera, mTrans , tm1 );
@@ -823,7 +832,9 @@ int ProjectedGeometry::InitStageMesh ( smSTAGE_VERTEX *StageVertex , DWORD sum )
 	SumCount = sum;
 
 	//메트리얼 별 페이스 카운터를 0으로 초기화
-	ZeroMemory( RendMatrial , sizeof( smRENDMATRIAL ) * nMaterial );
+	for ( const int material : registeredMaterials_ )
+		RendMatrial[ material ] = {};
+	registeredMaterials_.clear();
 
 	RendStatTime = GetCurrentTime();
 
@@ -2330,6 +2341,7 @@ int ProjectedGeometry::AddRendMaterialList( int MatNum )
 		}
 
 		RendMatrial[ MatNum ].RegistRendList = TRUE;
+		registeredMaterials_.push_back( MatNum );
 	}
 
 	return TRUE;

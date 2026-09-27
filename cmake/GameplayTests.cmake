@@ -37,6 +37,7 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/WorldItemTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ActorModelTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/OpeningTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/LoginReplyTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
 if(WIN32)
@@ -54,10 +55,13 @@ add_test(NAME companion-skills COMMAND PristonCompanionSkillTests)
 add_test(NAME world-items COMMAND PristonCompanionSkillTests --world-items)
 add_test(NAME actor-models COMMAND PristonCompanionSkillTests --actor-models)
 add_test(NAME opening-loading COMMAND PristonCompanionSkillTests --opening-loading)
+add_test(NAME login-replies COMMAND PristonCompanionSkillTests --login-replies)
 add_test(NAME model-loading-client COMMAND PristonCompanionSkillTests --model-loading)
 set_tests_properties(model-loading-client PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 set_tests_properties(opening-loading PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+set_tests_properties(login-replies PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 set_tests_properties(actor-models PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

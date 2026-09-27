@@ -698,13 +698,16 @@ int HoEffectPatDest::DrawBlur(int x, int y, int z, int ax, int ay, int az)
 {
 	if(StartFlag == FALSE || BlurStartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
+	const int materialNum = AnimDataMgr.GetMaterialNum(AniDataIndex);
+	if(materialNum < 0)
+		return FALSE;
 
 	Priston::Render::projectedGeometry.Init();
 	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
-	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
+	smMaterialGroup->smMaterial[materialNum].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
-	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
+	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[materialNum], 
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[BlurCurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
@@ -1188,45 +1191,49 @@ int HoEffectShield::Draw(int x, int y, int z, int ax, int ay, int az)
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
 
-	Priston::Render::projectedGeometry.Init();
-	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
+	const int materialNum = AnimDataMgr.GetMaterialNum(AniDataIndex);
+	if(materialNum >= 0)
+	{
+		Priston::Render::projectedGeometry.Init();
+		Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
-	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
-	//현재 찍을 Frame을 세팅한다..
-	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
-	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
+		smMaterialGroup->smMaterial[materialNum].TwoSide = TRUE;
+		//현재 찍을 Frame을 세팅한다..
+		smMaterialGroup->SetMaterialAnimFrame( &smMaterial[materialNum], 
+		AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
-	//Camera각도 입력.
-	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
+		//Camera각도 입력.
+		Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
-	/*
-	Face2d.x = int(WorldX+LocalX);
-	Face2d.y = int(WorldY+LocalY);
-	Face2d.z = int(WorldZ+LocalZ);
+		/*
+		Face2d.x = int(WorldX+LocalX);
+		Face2d.y = int(WorldY+LocalY);
+		Face2d.z = int(WorldZ+LocalZ);
 
-	Face2d.r = int(CurrentBlendValue);
-	Face2d.g = int(CurrentBlendValue);
-	Face2d.b = int(CurrentBlendValue);
-	Face2d.Transparency = (int)CurrentBlendValue; //hoEffectAnimationData.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].BlendValue;
-	*/
-	//뒤에 가물 가물 그림..
-	//if(AddFace2D(&Face2d))
-	//{
+		Face2d.r = int(CurrentBlendValue);
+		Face2d.g = int(CurrentBlendValue);
+		Face2d.b = int(CurrentBlendValue);
+		Face2d.Transparency = (int)CurrentBlendValue; //hoEffectAnimationData.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].BlendValue;
+		*/
+		//뒤에 가물 가물 그림..
+		//if(AddFace2D(&Face2d))
+		//{
 	
-	//Camera각도 입력.
-	Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
-	CreatePathFace();
-	Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
+		//Camera각도 입력.
+		Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
+		CreatePathFace();
+		Priston::Render::projectedGeometry.InitStageMesh(Vertex, SumCount);
 	
-	for(int index = 0; index < FaceCount; index++)
-		Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
+		for(int index = 0; index < FaceCount; index++)
+			Priston::Render::projectedGeometry.AddStageFace(&Face[index]);
 	
 
-	Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	Priston::Render::projectedGeometry.ClipRendFace();
-	Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
-	Priston::Render::projectedGeometry.RenderD3D();
-	SumCount++;
+		Priston::Render::projectedGeometry.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
+		Priston::Render::projectedGeometry.ClipRendFace();
+		Priston::Render::projectedGeometry.GeomVertex2D(FALSE);
+		Priston::Render::projectedGeometry.RenderD3D();
+		SumCount++;
+	}
 	renderDevice.SetDepthWriteEnabled(TRUE);
 	BackBillBoard.Draw(x, y, z, ax, ay, az);
 	renderDevice.SetDepthWriteEnabled(FALSE);
@@ -2251,13 +2258,16 @@ int HoEffectHitLine::Draw(int x, int y, int z, int ax, int ay, int az)
 {
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
+	const int materialNum = AnimDataMgr.GetMaterialNum(AniDataIndex);
+	if(materialNum < 0)
+		return FALSE;
 
 	Priston::Render::projectedGeometry.Init();
 	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
-	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
+	smMaterialGroup->smMaterial[materialNum].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
-	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
+	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[materialNum], 
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
 	//Camera각도 입력.
@@ -2742,13 +2752,16 @@ int HoEffectStun::Draw(int x, int y, int z, int ax, int ay, int az)
 
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
+	const int materialNum = AnimDataMgr.GetMaterialNum(AniDataIndex);
+	if(materialNum < 0)
+		return FALSE;
 
 	Priston::Render::projectedGeometry.Init();
 	Priston::Render::projectedGeometry.SetMaterialGroup(smMaterialGroup);
 	
-	smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
+	smMaterialGroup->smMaterial[materialNum].TwoSide = TRUE;
 	//현재 찍을 Frame을 세팅한다..
-	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
+	smMaterialGroup->SetMaterialAnimFrame( &smMaterial[materialNum], 
 	AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
 	
 	//Camera각도 입력.

@@ -1,7 +1,10 @@
 #pragma once
+
+#include <vector>
 #include <cstdint>
 
 #include "render/passes/FilterEffectSettings.h"
+#include "render/shared/HdrComposition.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 
@@ -12,40 +15,96 @@ namespace Render
 	class OpenGLFilterEffect
 	{
 	public:
-		bool Initialize(OpenGLRenderBackend *backend);
+		// The scene framebuffer owns MSAA: the largest of 8/4/2/1 samples within the
+		// limit and GL_MAX_SAMPLES that allocates. The window stays single-sample.
+		bool Initialize(OpenGLRenderBackend *backend, unsigned int multisampleLimit = 8);
 		void Shutdown();
 		bool BeginScene(OpenGLRenderBackend *, OpenGLRenderBackend *, int, int, const float clearColor[4]);
 		void ClearDepth(OpenGLRenderBackend *backend);
 		void Apply(OpenGLRenderBackend *, void *, int width, int height);
+		bool ReadScene(OpenGLRenderBackend *, OpenGLRenderBackend *,
+			std::vector<unsigned char> &rgba, int &width, int &height);
 		void SetBrightContrastAlpha(unsigned int alpha);
 		void SetSettings(const FilterEffectSettings &settings);
+		void SetHdrSettings(const HdrCompositionSettings &settings) { hdr_ = settings; }
+		// Presentation time of the frame being composed; drives eye adaptation.
+		void SetFrameSeconds(float seconds) { frameSeconds_ = seconds; }
+		const HdrCompositionSettings &HdrSettings() const { return hdr_; }
 		const FilterEffectSettings &Settings() const { return settings_; }
 		unsigned int SampleCount() const { return sampleCount_; }
+		// Configured limit, and the cap of the next scene allocation (at most the limit).
+		unsigned int SampleLimit() const { return multisampleLimit_; }
+		void SetSampleCap(unsigned int cap) { sampleCap_ = cap < 1 ? 1 : cap; }
+		// Scene color (RGBA16F) and depth-stencil (DEPTH24_STENCIL8) bytes per sample.
+		static constexpr std::uint64_t kSceneBytesPerSample = 8 + 4;
 		std::uint64_t OptionalTargetTexels() const
 		{
 			return (historyFramebuffers_[1] ? std::uint64_t(width_) * height_ * 2 : 0) +
 				(quarterFramebuffer_ ? std::uint64_t(quarterWidth_) * quarterHeight_ : 0);
 		}
+		// Single-sample half-float texels of the allocated bloom chain.
+		std::uint64_t BloomTargetTexels() const
+		{
+			std::uint64_t texels = 0;
+			for(unsigned int level = 0; level < bloomLevels_; ++level)
+			{
+				int levelWidth = 0, levelHeight = 0;
+				BloomLevelSize(width_, height_, level, &levelWidth, &levelHeight);
+				texels += std::uint64_t(levelWidth) * levelHeight;
+			}
+			return texels;
+		}
 
 	private:
 		bool ResizeTargets(int width, int height);
+		bool AllocateScene(int width, int height, unsigned int samples);
 		void ReleaseTargets();
+		void ReleaseBloom();
 		void EnsureEffectTargets();
 		void DrawPass(GLuint target, int width, int height, GLuint primary,
-			GLuint secondary, int mode);
+			GLuint secondary, int mode, int sourceWidth, int sourceHeight, GLuint bloom = 0, GLuint adaptation = 0);
+		void DrawBloom(GLuint basis);
+		// Reduces the scene to its mean log luminance and advances the adapted
+		// averages; returns the texture holding them, or zero when disabled.
+		GLuint DrawAdaptation(GLuint basis);
+		void ReleaseAdaptation();
 
 		FilterEffectSettings settings_;
+		HdrCompositionSettings hdr_;
 		GLuint program_ = 0;
+		// Multisampled half-float scene with depth/stencil, resolved into sceneTexture_.
+		GLuint sceneColorBuffer_ = 0;
+		GLuint sceneDepthBuffer_ = 0;
+		GLuint sceneMultisampleFramebuffer_ = 0;
 		GLuint sceneTexture_ = 0;
 		GLuint sceneFramebuffer_ = 0;
 		GLuint historyTextures_[2] = {};
 		GLuint historyFramebuffers_[2] = {};
 		GLuint quarterTexture_ = 0;
 		GLuint quarterFramebuffer_ = 0;
+		GLuint bloomTextures_[kMaxBloomLevels] = {};
+		GLuint bloomFramebuffers_[kMaxBloomLevels] = {};
+		unsigned int bloomLevels_ = 0;
+		static constexpr unsigned int kAdaptationLevels = sizeof(kAdaptationLevelSizes) / sizeof(kAdaptationLevelSizes[0]);
+		GLuint adaptationLevelTextures_[kAdaptationLevels] = {};
+		GLuint adaptationLevelFramebuffers_[kAdaptationLevels] = {};
+		GLuint adaptationTextures_[2] = {};
+		GLuint adaptationFramebuffers_[2] = {};
+		int adaptationRead_ = 0;
+		bool adaptationValid_ = false;
+		bool adaptationAllocationAttempted_ = false;
+		float frameSeconds_ = 0.0f;
+		float adaptParameters_[4] = {};
+		GLint adaptationSampler_ = -1;
+		GLint adaptParametersUniform_ = -1;
 		GLint controls_ = -1;
 		GLint primarySampler_ = -1;
 		GLint secondarySampler_ = -1;
+		GLint bloomSampler_ = -1;
 		GLint modeUniform_ = -1;
+		GLint sourceTexel_ = -1;
+		GLint toneParameters_ = -1;
+		GLint bloomParameters_ = -1;
 		int width_ = 0;
 		int height_ = 0;
 		int quarterWidth_ = 0;
@@ -54,7 +113,19 @@ namespace Render
 		bool historyValid_ = false;
 		bool historyAllocationAttempted_ = false;
 		bool quarterAllocationAttempted_ = false;
+		bool bloomAllocationAttempted_ = false;
+		// False when the scene framebuffer could not be allocated: the scene is then
+		// drawn and presented in the default framebuffer without HDR composition.
+		bool hdrScene_ = false;
 		unsigned int sampleCount_ = 1;
+		unsigned int targetSamples_ = 0;
+		unsigned int multisampleLimit_ = 8;
+		unsigned int sampleCap_ = 8;
+		unsigned int allocatedCap_ = 0;
+		// Size and cap whose scene allocation failed at every sample count; retried after a change.
+		int failedWidth_ = 0, failedHeight_ = 0;
+		unsigned int failedCap_ = 0;
+		int sceneWidth_ = 0, sceneHeight_ = 0;
 	};
 }
 }

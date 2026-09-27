@@ -1,6 +1,7 @@
 #pragma once
 #include <optional>
 
+#include <array>
 #include <chrono>
 #include <vector>
 #include <unordered_map>
@@ -24,17 +25,20 @@ namespace Render
 	class ModernRenderSystem
 	{
 	public:
-		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync);
+		bool Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+			unsigned int multisampleLimit = 8);
 
 		void Shutdown();
 
 		bool Resize(int width, int height);
+		ModernRenderBackend &Backend() { return backend_; }
 
 		const DrawStatistics &Statistics() const
 		{
 			return stageRenderer_.Statistics();
 		}
 		const RenderDiagnostics &Diagnostics() const { return diagnostics_.Snapshot(); }
+		// Opaque world depth is laid before shading unless disabled (A/B measurement).
 		void SetDiagnosticsEnabled(bool enabled) { frameMetrics_.SetDiagnosticsEnabled(enabled); }
 		size_t ResidentTextureBytes() const
 		{
@@ -44,12 +48,14 @@ namespace Render
 		bool BeginFrame(int width, int height, const float clearColor[4]);
 
 		void DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
-			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled);
+			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled,
+			const LodView *lod = nullptr);
 
 		void DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false,
-			const ActorMaterialOverlay& overlay = {}, std::optional<BlendMode> blend = {});
+			const ActorMaterialOverlay& overlay = {}, std::optional<BlendMode> blend = {},
+			const LodView *lod = nullptr);
 
 		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame);
 		void SetEnvironmentLightingFrame(const EnvironmentLightingFrame *frame)
@@ -65,10 +71,15 @@ namespace Render
 		// Allocated texel count, not driver VRAM: depth formats/padding differ.
 		std::uint64_t ShadowTargetTexels() const
 		{
-			const auto directional = static_cast<std::uint64_t>(shadowMap_.Resolution());
-			const auto point = static_cast<std::uint64_t>(pointShadowMap_.Resolution());
-			return directional * directional * kDirectionalShadowCascadeCount +
-				point * point * kPointShadowLightCount * kPointShadowFaceCount;
+			std::uint64_t directional = 0;
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			{
+				const auto resolution = static_cast<std::uint64_t>(shadowMap_.Resolution(cascade));
+				directional += resolution * resolution;
+			}
+			const auto point = static_cast<std::uint64_t>(pointShadowAtlas_.Resolution());
+			// Point faces are stored twice: static stage depth and composed maps.
+			return directional + point * point * kPointShadowLightCount * kPointShadowFaceCount * 2;
 		}
 
 		bool DirectionalShadowsActive() const
@@ -81,6 +92,8 @@ namespace Render
 		}
 
 		bool UploadStageResources(ModernStageResources &resource, const StageMesh &mesh);
+		// Publishes a mesh whose index data gained LOD levels; vertices and textures stay.
+		bool UpdateStageIndices(ModernStageResources &resource, const StageMesh &mesh);
 
 		bool UpdateDynamicResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime);
 		bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime,
@@ -100,6 +113,8 @@ namespace Render
 
 		bool EndFrame(int width, int height);
 		bool RenderingFailed() const { return renderingFailed_; }
+		// Effective swap interval: 0 unsynchronized, 1 synchronized, -1 adaptive.
+		int SwapInterval() const { return backend_.SwapInterval(); }
 
 		// Ends world/caster collection. With an unexecuted scene, update shadows
 		// before color replay; otherwise retain the previous-map path for this frame.
@@ -124,6 +139,8 @@ namespace Render
 		int CreateUiTexture(const char *key, const unsigned char *rgba, int width, int height);
 		bool UpdateUiTexture(int id, const unsigned char *rgba, int width, int height);
 		bool UiTextureSize(int id, int *width, int *height) const;
+		// Changes whenever registered UI texture ids are discarded; never zero.
+		std::uint32_t UiTextureGeneration() const { return uiTextureGeneration_; }
 		// Callers may submit independent legacy and retained-mode UI lists. Copying the
 		// commands keeps their lifetime independent and preserves submission order.
 		void SubmitUi(const UiDrawList *list);
@@ -131,6 +148,12 @@ namespace Render
 		// Preserve legacy draw ordering when an immediate 3D pass is inserted
 		// between two UI passes, as happens for character and NPC portraits.
 		void FlushUi(int width, int height);
+		// Replays pending commands and copies the resolved scene color as RGBA rows
+		// in the API's native order. Stalls the GPU; tests and render evidence only.
+		bool ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height);
+		// Presentation policy of the current frame's composition, chosen by the engine
+		// per drawn world; EndFrame restores the legacy default for the next frame.
+		void SetHdrComposition(const HdrCompositionSettings &settings) { filterEffect_.SetHdrSettings(settings); }
 
 		// CPU-projected geometry belongs to the active scene whenever depth testing is
 		// enabled. Drawing it here retains the scene depth buffer; deferring it with
@@ -153,6 +176,8 @@ namespace Render
 		bool PreloadTexture(const Priston::Render::TextureReference *texture, const void *owner = nullptr);
 		// Images only; model geometry and poses are prepared on first submission.
 		bool PreloadAssetTextures(const smLib3d::Model &model, const std::filesystem::path &directory, const void *owner);
+		// Blocks until every requested asset texture is resident or failed.
+		void FinishAssetTextures();
 		void ReleaseTextureOwner(const void *owner);
 
 		void ReloadTextures();
@@ -161,10 +186,13 @@ namespace Render
 			bool brightContrast, unsigned int brightContrastAlpha);
 
 	private:
-		// The high profile uses 3072 texels per cascade. This raises linear shadow
-		// detail by 50% while the 2048 fallback keeps older GPUs operational.
-		static constexpr int kDirectionalShadowResolution = 3072;
-		static constexpr int kDirectionalShadowFallbackResolution = 2048;
+		// The far cascade spans four times the middle radius and only receives
+		// distant, small on-screen geometry, so it uses half the linear density; the
+		// middle/far crossfade hides the change. The fallback keeps older GPUs working.
+		inline static constexpr std::array<int, kDirectionalShadowCascadeCount> kDirectionalShadowResolution = {
+			3072, 3072, 1536};
+		inline static constexpr std::array<int, kDirectionalShadowCascadeCount> kDirectionalShadowFallbackResolution = {
+			2048, 2048, 1024};
 		// Receiver coverage follows the values validated by TestEngine against the
 		// complete game maps. Each texture has a guard band so tall/off-centre
 		// geometry continues casting while receivers cross cascade boundaries.
@@ -174,10 +202,15 @@ namespace Render
 			384.0f, 1344.0f, 5376.0f};
 		inline static constexpr float kShadowCascadeDepth[kDirectionalShadowCascadeCount] = {
 			1800.0f, 3200.0f, 7000.0f};
+		// Normalized width over which a receiver crossfades into the next cascade.
+		static constexpr float kShadowCascadeBlendWidth = 0.08f;
+		// Texels a receiver's tent filter reads beyond its own position, plus one.
+		static constexpr float kShadowCascadeFilterReach = 4.0f;
 		struct StageShadowSubmission
 		{
 			std::size_t snapshotIndex = 0;
 			float alphaRef = 0.0f;
+			std::uint64_t stageRevision = 0;
 		};
 		struct ActorShadowSubmission
 		{
@@ -191,6 +224,16 @@ namespace Render
 			std::size_t paletteOffset = 0;
 			std::size_t paletteCount = 0;
 		};
+		// Per actor submission: key of everything its point-shadow depth depends
+		// on, and the bounds of its casting batches (unbounded fails open).
+		struct PointShadowCaster
+		{
+			std::uint64_t key = 0;
+			float minimum[3] = {};
+			float maximum[3] = {};
+			bool casts = false;
+			bool bounded = false;
+		};
 
 		bool ActorPassCastsShadow(const StageShaderConstants &constants) const;
 
@@ -198,11 +241,18 @@ namespace Render
 			bool receiveShadow = true) const;
 
 		void CaptureActorShadowSubmission(const ModernActorResources &resource,
-			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend = {});
+			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend = {},
+			const BatchLodState *lod = nullptr);
 
 		void UpdateDirectionalShadows();
-		void DrawShadowCasters(const float* matrix);
+		void DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay = nullptr);
+		void DrawStageShadowCasters(const float* matrix, ShadowBatchFilter filter = ShadowBatchFilter::All,
+			const ShadowCascadeReplay* cascadeReplay = nullptr);
+		void DrawActorShadowCasters(const float* matrix, const std::vector<std::size_t>* candidates,
+			const ShadowCascadeReplay* cascadeReplay = nullptr);
 		void CollectPointShadowLights(const FramePointLights& lights, const StageShaderConstants& view);
+		std::uint64_t PointShadowStaticKey(const float light[4]) const;
+		void PreparePointShadowCasters();
 		void UpdatePointShadows();
 		void PopulatePointShadowConstants(StageShaderConstants* constants, bool receive = true) const;
 
@@ -215,13 +265,39 @@ namespace Render
 		ModernRenderBackend backend_;
 		bool renderingFailed_ = false;
 		ModernFilterEffect filterEffect_;
+		// Presentation clock of composition, for eye adaptation only.
+		std::chrono::steady_clock::time_point lastComposition_{};
 		ModernStageRenderer stageRenderer_;
 		ModernShadowMap shadowMap_;
-		ModernShadowMap pointShadowMap_;
+		ModernPointShadowAtlas pointShadowAtlas_;
+		// Backdrop draws of this frame are redrawn into the environment probe at
+		// EndFrame; physically based materials use it from the next frame.
+		ModernEnvironmentProbe environmentProbe_;
+		// Scene MSAA follows the video memory budget, sampled twice a second.
+		SceneSampleGovernor sampleGovernor_;
+		VideoMemoryStatus videoMemory_{};
+		unsigned int sceneSampleCap_ = 0;
+		std::chrono::steady_clock::time_point videoMemoryChecked_{}, governorEpoch_{};
+		void UpdateSceneSampleCap(int width, int height);
+		WorldFrameResources environmentResources_;
+		bool environmentProbeValid_ = false;
+		void UpdateEnvironmentProbe();
+		void PopulateEnvironmentProbe(StageShaderConstants &constants) const;
 		bool directionalShadowAllocationAttempted_ = false;
 		bool pointShadowAllocationAttempted_ = false;
 		FramePointLights pointShadowCandidates_{};
-		std::vector<std::uint64_t> pointShadowCasterScratch_;
+		// Clip matrices of this frame's point-shadow receivers. A composed face whose
+		// receiver box lies outside all of them is not sampled; its update waits.
+		static constexpr std::size_t kMaxPointShadowViews = 8;
+		std::vector<std::array<float, 16>> pointShadowViews_;
+		bool pointShadowViewsUnbounded_ = false;
+		std::vector<PointShadowCaster> pointShadowActors_;
+		std::vector<PointShadowCaster> pointShadowStageCasters_;
+		std::array<std::array<std::vector<std::size_t>, kPointShadowFaceCount>, kPointShadowLightCount>
+			pointShadowFaceCasters_;
+		// Dynamic caster footprints: this frame's, and those present in the composed face.
+		std::array<std::array<PointShadowRect, kPointShadowFaceCount>, kPointShadowLightCount>
+			pointShadowFaceRects_{}, pointShadowComposedRects_{};
 		unsigned pointShadowUpdates_ = 0;
 		std::uint64_t pointShadowDraws_ = 0;
 		double pointShadowCpuMs_ = 0;
@@ -278,6 +354,7 @@ namespace Render
 		ModernUiTextureCache uiTextureCache_;
 		std::vector<const UiTexture *> uiTextures_;
 		std::unordered_map<const UiTexture *, int> uiTextureIds_;
+		std::uint32_t uiTextureGeneration_ = 1;
 		UiDrawList pendingUi_;
 		std::vector<StageShadowSubmission> stageShadowSubmissions_;
 		std::vector<ActorShadowSubmission> actorShadowSubmissions_;

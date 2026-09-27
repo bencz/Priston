@@ -20,6 +20,8 @@ class D3D11Mesh : public MeshMetadata
     ~D3D11Mesh();
 
     bool Upload(ID3D11Device *device, const StageMesh &mesh);
+    // New generation sharing the vertex buffer; captured snapshots keep theirs.
+    bool ReplaceIndices(ID3D11Device *device, const StageMesh &mesh);
     bool UpdateDynamic(ID3D11Device *device, ID3D11DeviceContext *context, const ActorFrameMesh &mesh);
     bool UpdateDeformed(ID3D11Device *device, ID3D11DeviceContext *context, const ActorFrameMesh &mesh);
     void Shutdown();

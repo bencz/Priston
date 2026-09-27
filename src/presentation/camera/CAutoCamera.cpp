@@ -21,8 +21,31 @@
 #include "render/scene/ProjectedGeometry.h"
 #include "presentation/camera/CAutoCamera.h"
 
+#include <memory>
+#include <vector>
+
 //
 #define AUTO_CAMERA_EXT		("cam")
+
+namespace
+{
+// Returns the first key of the section [key, next) holding the frame. Outside
+// every section the nearest end key holds, as a zero-length section.
+template<class Key>
+int AutoCameraSection( const Key *keys, int count, int frame, int &next )
+{
+	for( int cnt = 0; cnt + 1 < count; cnt++ )
+	{
+		if( keys[ cnt ].frame <= frame && keys[ cnt+1 ].frame > frame )
+		{
+			next = cnt + 1;
+			return cnt;
+		}
+	}
+	next = ( count > 1 && frame >= keys[ count-1 ].frame ) ? count - 1 : 0;
+	return next;
+}
+}
 
 
 //######################################################################################
@@ -169,7 +192,10 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 
 	//
 	if( IsReadCamera == 0 || LastFrame <= 0 )
+	{
+		fclose(fp);
 		return FALSE;
+	}
 
 	if( m_LastFrame )
 	{
@@ -179,10 +205,10 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 
 	//
 	int			TmRotCnt = 0;
-	CameraRotationKey	TmDRot[4096];
+	std::vector<CameraRotationKey>	TmDRot;
 	
 	int			TmPosCnt = 0;
-	CameraPositionKey	TmPos[4096];
+	std::vector<CameraPositionKey>	TmPos;
 
 	smFMATRIX		   fTm;
 	smFIdentityMatrix( fTm );
@@ -236,6 +262,7 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 		//
 		if( lstrcmp(decode, "*CONTROL_ROT_SAMPLE") == 0 )
 		{
+			TmDRot.emplace_back();
 			p = GetWord( strBuff, p );
 			TmDRot[TmRotCnt].frame = atoi( strBuff );
 			p = GetWord( strBuff, p );
@@ -253,6 +280,7 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 		//
 		if( lstrcmp(decode, "*CONTROL_POS_SAMPLE") == 0 )
 		{
+			TmPos.emplace_back();
 			p = GetWord( strBuff, p );
 			TmPos[TmPosCnt].frame = atoi( strBuff );
 			p = GetWord( strBuff, p );
@@ -287,7 +315,8 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 	//최종 프레임 값 보정
 	if( TmPosCnt > 0 && TmPos[ TmPosCnt-1 ].frame < LastFrame )
 	{
-		memcpy( &TmPos[TmPosCnt], &TmPos[TmPosCnt-1], sizeof(CameraPositionKey) );
+		const CameraPositionKey last = TmPos[ TmPosCnt-1 ];
+		TmPos.push_back( last );
 		TmPos[ TmPosCnt ].frame = LastFrame;
 
 		TmPosCnt++;
@@ -296,7 +325,8 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 	//최종 프레임 값 보정
 	if( TmRotCnt > 0 && TmDRot[ TmRotCnt-1 ].frame < LastFrame )
 	{
-		memcpy( &TmDRot[TmRotCnt], &TmDRot[TmRotCnt-1], sizeof(CameraRotationKey) );
+		const CameraRotationKey last = TmDRot[ TmRotCnt-1 ];
+		TmDRot.push_back( last );
 		TmDRot[ TmRotCnt ].frame = LastFrame;
 
 		TmRotCnt++;
@@ -308,7 +338,7 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 		m_TmPosCnt = TmPosCnt;
 		m_lpTmPos  = new CameraPositionKey[ m_TmPosCnt ];
 
-		memcpy( m_lpTmPos, TmPos, sizeof(CameraPositionKey) * m_TmPosCnt );
+		memcpy( m_lpTmPos, TmPos.data(), sizeof(CameraPositionKey) * m_TmPosCnt );
 	}
 
 	//
@@ -323,7 +353,7 @@ int CAutoCamera::ReadASE_AutoCamera( char *lpFileName )
 
 		//
 		m_lpRotQuat = new CameraRotationKey[ m_RotCnt ];
-		::CopyMemory( m_lpRotQuat, TmDRot, sizeof(CameraRotationKey) * m_RotCnt );
+		::CopyMemory( m_lpRotQuat, TmDRot.data(), sizeof(CameraRotationKey) * m_RotCnt );
 
 		//
 		m_lpRotMat = new smEMATRIX[ m_RotCnt ];
@@ -501,31 +531,50 @@ int CAutoCamera::Load_AutoCamera( char *lpLoadName )
 	if( fp == NULL )
 		return 0;
 
-	fread( &m_Frame, sizeof(int), 1, fp );
-	fread( &m_LastFrame, sizeof(int), 1, fp );
-	fread( &m_TmPosCnt, sizeof(int), 1, fp );
-	fread( &m_RotCnt, sizeof(int), 1, fp );
-
-	if( m_TmPosCnt > 0 )
-	{	
-		m_lpTmPos  = new CameraPositionKey[ m_TmPosCnt ];
-		fread( m_lpTmPos, sizeof(CameraPositionKey) * m_TmPosCnt, 1, fp );
-		
-	}
-
-	if( m_RotCnt > 0 )
+	// A cache whose size disagrees with its counts is a miss: the ASE is read instead.
+	int header[4];
+	bool valid = fread( header, sizeof(header), 1, fp ) == 1 && header[2] >= 0 && header[3] >= 0;
+	if( valid )
 	{
-		m_lpRotAng = new SRotAngle[ m_RotCnt ];
-		fread( m_lpRotAng, sizeof(SRotAngle) * m_RotCnt, 1, fp );
-
-		m_lpRotQuat = new CameraRotationKey[ m_RotCnt ];
-		fread( m_lpRotQuat, sizeof(CameraRotationKey) * m_RotCnt, 1, fp );
-
-		m_lpRotMat = new smEMATRIX[ m_RotCnt ];
-		fread( m_lpRotMat, sizeof(smEMATRIX) * m_RotCnt, 1, fp );
+		const long start = ftell( fp );
+		const long size = start >= 0 && fseek( fp, 0, SEEK_END ) == 0 ? ftell( fp ) : -1;
+		const unsigned long long expected =
+			(unsigned long long)header[2] * sizeof(CameraPositionKey) +
+			(unsigned long long)header[3] * (sizeof(SRotAngle) + sizeof(CameraRotationKey) + sizeof(smEMATRIX));
+		valid = size >= start && (unsigned long long)(size - start) == expected && fseek( fp, start, SEEK_SET ) == 0;
 	}
 
+	std::unique_ptr<CameraPositionKey[]> positions;
+	std::unique_ptr<SRotAngle[]> angles;
+	std::unique_ptr<CameraRotationKey[]> quaternions;
+	std::unique_ptr<smEMATRIX[]> matrices;
+	if( valid && header[2] > 0 )
+	{
+		positions.reset( new CameraPositionKey[ header[2] ] );
+		valid = fread( positions.get(), sizeof(CameraPositionKey), header[2], fp ) == size_t(header[2]);
+	}
+	if( valid && header[3] > 0 )
+	{
+		angles.reset( new SRotAngle[ header[3] ] );
+		quaternions.reset( new CameraRotationKey[ header[3] ] );
+		matrices.reset( new smEMATRIX[ header[3] ] );
+		valid = fread( angles.get(), sizeof(SRotAngle), header[3], fp ) == size_t(header[3]) &&
+			fread( quaternions.get(), sizeof(CameraRotationKey), header[3], fp ) == size_t(header[3]) &&
+			fread( matrices.get(), sizeof(smEMATRIX), header[3], fp ) == size_t(header[3]);
+	}
 	fclose(fp);
+	if( !valid )
+		return 0;
+
+	Close();
+	m_Frame     = header[0];
+	m_LastFrame = header[1];
+	m_TmPosCnt  = header[2];
+	m_RotCnt    = header[3];
+	m_lpTmPos   = positions.release();
+	m_lpRotAng  = angles.release();
+	m_lpRotQuat = quaternions.release();
+	m_lpRotMat  = matrices.release();
 	return 1;
 }
 
@@ -633,31 +682,25 @@ int CAutoCamera::FrameMain( int FrameStep )
 		retNum = 2;
 
 	//
-	int   cnt, st, end, i;
+	int   cnt, next, st, end, i;
 	int   Section, SectionPos;
 	float fUnit;
 
 	//
 	if( m_TmPosCnt > 0 )
 	{
-		cnt = 0;
-		while(TRUE)
-		{
-			st  = m_lpTmPos[ cnt   ].frame;
-			end = m_lpTmPos[ cnt+1 ].frame;
-			if( st <= m_Frame && end > m_Frame )
-				break;
-			cnt++;
-		}
+		cnt = AutoCameraSection( m_lpTmPos, m_TmPosCnt, m_Frame, next );
+		st  = m_lpTmPos[ cnt  ].frame;
+		end = m_lpTmPos[ next ].frame;
 
 		//		
 		for( i=0; i < m_WarpFrameCnt; i++ )
 		{
 			if( st >= m_WarpFrameStBuff[ i ] && end <= m_WarpFrameEndBuff[ i ] )
 			{
-				m_fCameraPos_x = m_lpTmPos[cnt+1].x * 256.f;
-				m_fCameraPos_y = m_lpTmPos[cnt+1].y * 256.f;
-				m_fCameraPos_z = m_lpTmPos[cnt+1].z * 256.f;
+				m_fCameraPos_x = m_lpTmPos[next].x * 256.f;
+				m_fCameraPos_y = m_lpTmPos[next].y * 256.f;
+				m_fCameraPos_z = m_lpTmPos[next].z * 256.f;
 
 				//
 				i = -1;
@@ -671,11 +714,11 @@ int CAutoCamera::FrameMain( int FrameStep )
 			Section    = end - st;
 			SectionPos = m_Frame - st;
 
-			fUnit = float(SectionPos) / float(Section);
+			fUnit = Section > 0 ? float(SectionPos) / float(Section) : 0.f;
 		
-			m_fCameraPos_x = m_lpTmPos[cnt].x + ( (m_lpTmPos[cnt+1].x - m_lpTmPos[cnt].x) * fUnit );
-			m_fCameraPos_y = m_lpTmPos[cnt].y + ( (m_lpTmPos[cnt+1].y - m_lpTmPos[cnt].y) * fUnit );
-			m_fCameraPos_z = m_lpTmPos[cnt].z + ( (m_lpTmPos[cnt+1].z - m_lpTmPos[cnt].z) * fUnit );
+			m_fCameraPos_x = m_lpTmPos[cnt].x + ( (m_lpTmPos[next].x - m_lpTmPos[cnt].x) * fUnit );
+			m_fCameraPos_y = m_lpTmPos[cnt].y + ( (m_lpTmPos[next].y - m_lpTmPos[cnt].y) * fUnit );
+			m_fCameraPos_z = m_lpTmPos[cnt].z + ( (m_lpTmPos[next].z - m_lpTmPos[cnt].z) * fUnit );
 
 			m_fCameraPos_x *= 256.f;
 			m_fCameraPos_y *= 256.f;
@@ -692,15 +735,9 @@ int CAutoCamera::FrameMain( int FrameStep )
 	//
 	if( m_RotCnt > 0 )
 	{
-		cnt = 0;
-		while(TRUE)
-		{
-			st  = m_lpRotAng[ cnt   ].frame;
-			end = m_lpRotAng[ cnt+1 ].frame;
-			if( st <= m_Frame && end > m_Frame )
-				break;
-			cnt++;
-		}
+		cnt = AutoCameraSection( m_lpRotAng, m_RotCnt, m_Frame, next );
+		st  = m_lpRotAng[ cnt  ].frame;
+		end = m_lpRotAng[ next ].frame;
 
 		//		
 		for( i=0; i < m_WarpFrameCnt; i++ )
@@ -708,12 +745,12 @@ int CAutoCamera::FrameMain( int FrameStep )
 			if( st >= m_WarpFrameStBuff[ i ] && end <= m_WarpFrameEndBuff[ i ] )
 			{
 				//
-				m_iCameraRot_z = m_lpRotAng[cnt+1].Angle_z & ANGLE_MASK;
-				m_iCameraRot_y = m_lpRotAng[cnt+1].Angle_y & ANGLE_MASK;
-				m_iCameraRot_x = m_lpRotAng[cnt+1].Angle_x & ANGLE_MASK;
+				m_iCameraRot_z = m_lpRotAng[next].Angle_z & ANGLE_MASK;
+				m_iCameraRot_y = m_lpRotAng[next].Angle_y & ANGLE_MASK;
+				m_iCameraRot_x = m_lpRotAng[next].Angle_x & ANGLE_MASK;
 
 				//
-				smEMatrixInvert( m_eCameraRotMat, m_lpRotMat[ cnt+1 ] );
+				smEMatrixInvert( m_eCameraRotMat, m_lpRotMat[ next ] );
 
 				//
 				i = -1;
@@ -727,52 +764,52 @@ int CAutoCamera::FrameMain( int FrameStep )
 			Section    = end - st;
 			SectionPos = m_Frame - st;
 
-			fUnit = float(SectionPos) / float(Section);
+			fUnit = Section > 0 ? float(SectionPos) / float(Section) : 0.f;
 
 			//
 			float f_x;
-			if( m_lpRotAng[cnt].Angle_x == 0 && m_lpRotAng[cnt+1].Angle_x == 0 )
+			if( m_lpRotAng[cnt].Angle_x == 0 && m_lpRotAng[next].Angle_x == 0 )
 				f_x = 0;
-			else if( (m_lpRotAng[cnt].Angle_x == 0 || m_lpRotAng[cnt+1].Angle_x == 0) && 
-					abs(m_lpRotAng[cnt].Angle_x - m_lpRotAng[cnt+1].Angle_x) > ANGLE_90 )
+			else if( (m_lpRotAng[cnt].Angle_x == 0 || m_lpRotAng[next].Angle_x == 0) && 
+					abs(m_lpRotAng[cnt].Angle_x - m_lpRotAng[next].Angle_x) > ANGLE_90 )
 			{
 				if( m_lpRotAng[cnt].Angle_x == 0 )
-					f_x = float(m_lpRotAng[cnt+1].Angle_x - ANGLE_360) * fUnit;
-				else // if( m_lpRotAng[cnt+1].Angle_x == 0 )
+					f_x = float(m_lpRotAng[next].Angle_x - ANGLE_360) * fUnit;
+				else // if( m_lpRotAng[next].Angle_x == 0 )
 					f_x = float(ANGLE_360 - m_lpRotAng[cnt].Angle_x) * fUnit;				
 			}
 			else
-				f_x = float(m_lpRotAng[cnt+1].Angle_x - m_lpRotAng[cnt].Angle_x) * fUnit;			
+				f_x = float(m_lpRotAng[next].Angle_x - m_lpRotAng[cnt].Angle_x) * fUnit;			
 
 			//
 			float f_y;
-			if( m_lpRotAng[cnt].Angle_y == 0 && m_lpRotAng[cnt+1].Angle_y == 0 )
+			if( m_lpRotAng[cnt].Angle_y == 0 && m_lpRotAng[next].Angle_y == 0 )
 				f_y = 0;
-			else if( (m_lpRotAng[cnt].Angle_y == 0 || m_lpRotAng[cnt+1].Angle_y == 0) && 
-					abs(m_lpRotAng[cnt].Angle_y - m_lpRotAng[cnt+1].Angle_y) > ANGLE_90 )
+			else if( (m_lpRotAng[cnt].Angle_y == 0 || m_lpRotAng[next].Angle_y == 0) && 
+					abs(m_lpRotAng[cnt].Angle_y - m_lpRotAng[next].Angle_y) > ANGLE_90 )
 			{
 				if( m_lpRotAng[cnt].Angle_y == 0 )
-					f_y = float(m_lpRotAng[cnt+1].Angle_y - ANGLE_360) * fUnit;
-				else // if( m_lpRotAng[cnt+1].Angle_y == 0 )
+					f_y = float(m_lpRotAng[next].Angle_y - ANGLE_360) * fUnit;
+				else // if( m_lpRotAng[next].Angle_y == 0 )
 					f_y = float(ANGLE_360 - m_lpRotAng[cnt].Angle_y) * fUnit;
 			}
 			else
-				f_y = float(m_lpRotAng[cnt+1].Angle_y - m_lpRotAng[cnt].Angle_y) * fUnit;
+				f_y = float(m_lpRotAng[next].Angle_y - m_lpRotAng[cnt].Angle_y) * fUnit;
 
 			//
 			float f_z;
-			if( m_lpRotAng[cnt].Angle_z == 0 && m_lpRotAng[cnt+1].Angle_z == 0 )
+			if( m_lpRotAng[cnt].Angle_z == 0 && m_lpRotAng[next].Angle_z == 0 )
 				f_z = 0;
-			else if( (m_lpRotAng[cnt].Angle_z == 0 || m_lpRotAng[cnt+1].Angle_z == 0) && 
-					abs(m_lpRotAng[cnt].Angle_z - m_lpRotAng[cnt+1].Angle_z) > ANGLE_90 )
+			else if( (m_lpRotAng[cnt].Angle_z == 0 || m_lpRotAng[next].Angle_z == 0) && 
+					abs(m_lpRotAng[cnt].Angle_z - m_lpRotAng[next].Angle_z) > ANGLE_90 )
 			{
 				if( m_lpRotAng[cnt].Angle_z == 0 )
-					f_z = float(m_lpRotAng[cnt+1].Angle_z - ANGLE_360) * fUnit;
-				else // if( m_lpRotAng[cnt+1].Angle_z == 0 )
+					f_z = float(m_lpRotAng[next].Angle_z - ANGLE_360) * fUnit;
+				else // if( m_lpRotAng[next].Angle_z == 0 )
 					f_z = float(ANGLE_360 - m_lpRotAng[cnt].Angle_z) * fUnit;
 			}
 			else
-				f_z = float(m_lpRotAng[cnt+1].Angle_z - m_lpRotAng[cnt].Angle_z) * fUnit;
+				f_z = float(m_lpRotAng[next].Angle_z - m_lpRotAng[cnt].Angle_z) * fUnit;
 			
 			//
 			m_iCameraRot_z = (m_lpRotAng[cnt].Angle_z + int(f_z)) & ANGLE_MASK;
@@ -780,10 +817,10 @@ int CAutoCamera::FrameMain( int FrameStep )
 			m_iCameraRot_x = (m_lpRotAng[cnt].Angle_x + int(f_x)) & ANGLE_MASK;
 
 			//
-			float ax = float( m_lpRotQuat[ cnt+1 ].x );
-			float ay = float( m_lpRotQuat[ cnt+1 ].y );
-			float az = float( m_lpRotQuat[ cnt+1 ].z );
-			float aw = float( m_lpRotQuat[ cnt+1 ].w );
+			float ax = float( m_lpRotQuat[ next ].x );
+			float ay = float( m_lpRotQuat[ next ].y );
+			float az = float( m_lpRotQuat[ next ].z );
+			float aw = float( m_lpRotQuat[ next ].w );
 
 			float qx, qy, qz, qw;
 			D3DMath_QuaternionSlerp( qx,qy,qz,qw, 0,0,0,0, ax,ay,az,aw, fUnit );

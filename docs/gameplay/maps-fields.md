@@ -600,13 +600,21 @@ Verified layout:
 | `ax, ay, az` | `int` | Angle/facing |
 | `state` | `int` | State attribute |
 
-File layout: `100 × sizeof(smTRNAS_PLAYERINFO)` bytes, raw, no header.
+File layout: 100 fixed 504-byte legacy records (exactly 50,400 bytes), raw, no header. The disk
+stride is not the native `sizeof(smTRNAS_PLAYERINFO)`; `src/Server/data/FixedNpcFile.cpp` converts
+each record (see [`../data/spawn-and-drop-formats.md`](../data/spawn-and-drop-formats.md)). A wrong
+file size or an unterminated name string in any active record makes the load fail, and then no NPC
+of that field is opened.
 
 The server iterates `TransCharFixed[0..FIX_CHAR_MAX-1]` and calls `OpenNpc(&record)` for each
 entry where `record.code != 0` (`OnSever.cpp:7762-7764`).
 
-`.spc` is write-only from the map editor tool (`SaveCharInfoFixed` exists in `STG_AREA`); the
-live server only reads it at startup.
+The live server reads `.spc` at startup and also rewrites the whole file through
+`SaveCharInfoFixed` whenever a GM adds or removes an NPC with `smTRANSCODE_ADD_NPC` /
+`smTRANSCODE_DEL_NPC` (`STG_AREA::AddCharInfoFixed` / `DeleteCharInfoFixed`,
+`src/Server/OnSever.cpp:6417–6455`). Edit `.spc` files by hand only while the server is stopped.
+The manual procedure is in
+[`../npc/npc-system-and-dispatch.md`](../npc/npc-system-and-dispatch.md#adding-an-npc-with-a-gltf-glb-model).
 
 For the full `.npc` key reference see [`../data/npc-script-format.md`](../data/npc-script-format.md).
 
@@ -885,6 +893,18 @@ the SoD hardcore/round system via `rsInitHardCoreEvent()` and the per-tick spawn
 | `PlayNearGateField(sFIELD*, sFIELD*, int x, int y, int z)` | 1900 | Finds the nearest gate from either active stage and swaps an adjacent field into the free stage slot. Returns NULL if 0 or 2 candidates found. |
 | `WarpField2(int Num)` | 2196 | Higher-level variant that also positions `lpCurPlayer`. For `FIELD_STATE_CASTLE` fields with start points, picks a random start point instead of center. |
 | `WarpCastleField(int MasterClan, int *dx, int *dz)` | 2257 | Warps to Bless Castle (field 33). If `MasterClan` != 0, picks from `CastleMasterPos[11]` array; otherwise picks a random start point. |
+
+After positioning the player, `WarpField2`, `WarpCastleField`, the wing-warp and
+gate paths of `sFIELD::CheckWarpGate`, and the Bellatra warps in `SodScoreMain`
+re-derive `OnStageField` from a floor probe. The same probe runs on game start
+and restart (`playmain.cpp`), on revival and the periodic 64-tick check in
+`character.cpp`, in the `netplay.cpp` warp/restart/position handlers and for a
+newly received non-enemy actor (`ActorInfoMessages.cpp`, which also requires a
+body model). Stage 1 is chosen only when stage 0 is loaded and reports
+`CLIP_OUT` at the new position; with no stage 0 loaded, `OnStageField` stays -1
+instead of depending on a stale or uninitialized probe result. `SodScoreMain` warps to a Hard Core room only when
+`SodNextStageNum` indexes `rsHardCoreEventOpenPos` (rooms 0-6); other values do
+not warp.
 
 ---
 

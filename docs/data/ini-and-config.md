@@ -226,8 +226,7 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 | `MotionBlur` | global `g_IsCreateFilterEffect` | `"true"` = 1, else 0 |
 | `CameraSight` | global `CameraSight` | `"ON"` = 1, else 0 |
 | `ScreenSize` | `ScreenSize` | Legacy presets: 0=800×600, 1=1024×768, 2=1280×1024; widescreen presets 3–9; or direct `WIDTHxHEIGHT` |
-| `PresentationMode` | `PresentationSettings.mode` | ASCII case-insensitive `synchronized`, `unlimited`, or `capped`; missing/unknown uses capped |
-| `FrameRateLimit` | `PresentationSettings.frameRateLimit` | Decimal digits only, 1..1000; invalid/missing/overflow uses 144; consumed only by capped mode |
+| `MSAA` | `PresentationSettings.multisampleLimit` | Case-insensitive `off`/`1`, `2`, `4` or `8`; missing/unknown uses 8. Upper bound: the backend picks the largest supported count not above it. Read once at startup |
 | `Sound` | `BGM_Mode` | `"off"` = 0, else 1 |
 | `RainMode` | `WeatherSwitch` | `"Off"` = 0, else 1 |
 | `Server1` | `szDataServerIP` | |
@@ -245,10 +244,13 @@ parsing is in `src/presentation/PresentationSettings.cpp`. The registry-shaped
 values are supplied through the project's `ptReg.rgx` configuration layer; they
 are not new asterisk keys in hotuk.ini. Set ScreenSize to `1920x1080` (preset 6
 also selects this size) or a larger supported size for a minimum 1080p target.
-`PresentationMode=unlimited` disables manual pacing and requests swap interval
-zero; synchronized uses VSync, while capped uses an independent CPU frame limit.
-The actual FPS still depends on workload, GPU, driver/compositor and display
-policy. These settings do not change the approximately 70 Hz simulation tick.
+Presentation is not configurable: the engine always synchronizes with the
+display (see [presentation policy](../architecture/render-pipeline.md#presentation-policy-and-windows-swap-chain-contract)).
+The former `PresentationMode` and `FrameRateLimit` keys are no longer read. For
+measurements only, the environment variable `PRISTON_PRESENTATION=unlimited`
+(ASCII case-insensitive) disables synchronization. The actual FPS still depends
+on workload, GPU, driver/compositor and display. Presentation never changes the
+approximately 70 Hz simulation tick.
 
 `Graphic` does not select character high/default/low mesh groups. WinMain passes
 TextureQuality to smSetTextureLevel: 0 sets TextureSwapMode=false and
@@ -667,7 +669,7 @@ Known instances loaded by `HoEffect.cpp`:
 Directory: `bin/Client/savedata/<ServerName>/`
 Format: Standard Windows INI (`[FRIEND]` and `[DENY]` sections)
 
-These are written and read by `HoParty.cpp` using generic `read_INI()` / `save_INI()` helpers (which wrap `GetPrivateProfileString` / `WritePrivateProfileString`). The `[FRIEND]` section stores up to 101 friend IDs (`ID00`–`ID64` observed), and `[DENY]` stores blocked player IDs. The filename matches the logged-in account name.
+These are written and read by `HoParty.cpp` using generic `read_INI()` / `save_INI()` helpers (which wrap `GetPrivateProfileString` / `WritePrivateProfileString`). `chatINI_save` writes the keys `ID00`–`ID99` to `[FRIEND]` and to `[DENY]` (blocked player IDs). `chatINI_read` reads the same keys in order, stops at the first missing or empty one and keeps at most 31 characters of each ID, the width of its `fNameb`/`dNameb` rows. The filename matches the logged-in account name.
 
 ---
 

@@ -24,6 +24,8 @@ namespace Render
 	constexpr unsigned int kMaxSkinningBones = 256;
 	constexpr unsigned int kMaxVertexInfluences = 4;
 	constexpr unsigned int kDirectionalShadowCascadeCount = 3;
+	// Simplified stage levels stored after a batch's base index range.
+	constexpr unsigned int kMaxBatchLodLevels = 3;
 
 	template<typename TextureHandle>
 	struct BatchTextureSet
@@ -93,6 +95,15 @@ namespace Render
 		std::vector<float> &palette, std::vector<ActorNormalMatrix> &normals,
 		const POINT3D &lightDirection, double presentationScale, ActorSkinningParameters &parameters);
 
+	// error bounds the level's deviation from the base range in world units,
+	// including the weighted change of normals, baked light and UVs.
+	struct BatchLod
+	{
+		unsigned int firstIndex = 0;
+		unsigned int indexCount = 0;
+		float error = 0.0f;
+	};
+
 	struct MeshBatch
 	{
 		float boundsMin[3] = {};
@@ -110,7 +121,27 @@ namespace Render
 		std::shared_ptr<const smLib3d::Model> asset;
 		std::shared_ptr<const std::filesystem::path> assetDirectory;
 		smLib3d::Index assetMaterial = smLib3d::NoIndex;
+		// Levels 1..lodCount, each coarser than the previous, with non-decreasing error.
+		BatchLod lods[kMaxBatchLodLevels] = {};
+		unsigned int lodCount = 0;
 	};
+
+	// Coarsest level whose error does not exceed the limit; 0 is the base range.
+	inline unsigned int SelectBatchLod(const MeshBatch &batch, float errorLimit)
+	{
+		unsigned int level = 0;
+		while(level < batch.lodCount && batch.lods[level].error <= errorLimit)
+			++level;
+		return level;
+	}
+
+	inline void BatchLodRange(const MeshBatch &batch, unsigned int level,
+		unsigned int *firstIndex, unsigned int *indexCount)
+	{
+		const bool base = level == 0 || level > batch.lodCount;
+		*firstIndex = base ? batch.firstIndex : batch.lods[level - 1].firstIndex;
+		*indexCount = base ? batch.indexCount : batch.lods[level - 1].indexCount;
+	}
 
 	// Backend-neutral light data captured from smRENDER3D after the game has
 	// applied its existing map, effect and day/night rules. This is render input;
@@ -177,7 +208,7 @@ namespace Render
 		// x=count, y=pixel quality, z=authored-lamp mask, w=reserved (zero).
 		float pointLightParameters[4];
 		float lightViewProjection[kDirectionalShadowCascadeCount][16];
-		// x=strength, y=receiver depth bias, z=shadow texel size,
+		// x=strength, y=receiver depth bias, z=reserved (zero),
 		// w=number of valid cascades.
 		float shadowParameters[4];
 		// xyz are the receiver coverage limits inside the larger near/middle/far
@@ -209,8 +240,19 @@ namespace Render
 		float actorOrigin[4] = {};
 		// xyz=resolved Q8 game light direction, w=256/presentationScale.
 		float actorSkinLight[4] = {};
+		// xyz=texel size of the near/middle/far cascade maps; w zero.
+		float shadowCascadeTexel[4] = {};
+		// x=LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose
+		// ordered-dither rank is below t, -t keeps the rest; yzw zero.
+		float lodParameters[4] = {};
+		// x=1 when the environment probe holds a captured backdrop, y=its highest
+		// specular mip; zw zero.
+		float environmentProbe[4] = {};
+		// Clustered point lights: x viewport width (0 selects per-batch lights),
+		// y viewport height, zw distance-slice scale and bias. See LightClusters.h.
+		float lightClusterParameters[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1376,
+	static_assert(sizeof(StageShaderConstants) == 1440,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -237,7 +279,11 @@ namespace Render
 		offsetof(StageShaderConstants, materialChannels) == 1312 &&
 		offsetof(StageShaderConstants, cameraPosition) == 1328 &&
 		offsetof(StageShaderConstants, actorOrigin) == 1344 &&
-		offsetof(StageShaderConstants, actorSkinLight) == 1360,
+		offsetof(StageShaderConstants, actorSkinLight) == 1360 &&
+		offsetof(StageShaderConstants, shadowCascadeTexel) == 1376 &&
+		offsetof(StageShaderConstants, lodParameters) == 1392 &&
+		offsetof(StageShaderConstants, environmentProbe) == 1408 &&
+		offsetof(StageShaderConstants, lightClusterParameters) == 1424,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics
@@ -269,15 +315,21 @@ namespace Render
 
 	const Priston::Render::TextureReference *ResolveBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
 	const smLib3d::Texture *ResolveAssetBatchTexture(const MeshBatch &batch, DWORD renderTime, unsigned int stage = 0);
-	inline AssetTextureUsage ResolveAssetTextureUsage(ShadingModel model, smLib3d::TextureSemantic semantic)
+	// How the physically based and unlit bindings of one asset read each texture:
+	// the channels of scalar semantics, and whether any other semantic reads it.
+	struct AssetTextureReads
 	{
-		if (model == ShadingModel::Priston) return AssetTextureUsage::PristonColor;
-		return semantic == smLib3d::TextureSemantic::Normal ? AssetTextureUsage::Normal : AssetTextureUsage::Source;
-	}
+		std::uint8_t scalarChannels = 0;
+		bool other = false;
+	};
+	std::vector<AssetTextureReads> ClassifyAssetTextureReads(const smLib3d::Asset &asset);
+	// A texture read only through one channel by scalar semantics is stored as that
+	// channel alone; any other combination keeps all channels in one texture.
+	AssetTextureUsage ResolveAssetTextureUsage(const smLib3d::Material &material, smLib3d::TextureSemantic semantic,
+		std::uint32_t channel, smLib3d::Index texture, const std::vector<AssetTextureReads> &reads);
 	inline AssetTextureUsage ResolveAssetTextureUsage(const MeshBatch &batch, unsigned stage)
 	{
-		return ResolveAssetTextureUsage(batch.descriptor.shadingModel,
-			static_cast<smLib3d::TextureSemantic>(batch.descriptor.textureSemantic[stage]));
+		return batch.descriptor.textureUsage[stage];
 	}
 	unsigned int BatchBaseTextureStageCount(const MeshBatch &batch);
 	int BatchSecondaryOpacityStage(const MeshBatch &batch);
@@ -287,7 +339,11 @@ namespace Render
 	BlendMode BatchBlendMode(const MeshBatch &batch);
 	bool BatchWritesDepth(const MeshBatch &batch);
 	void BatchTextureOffset(const MeshBatch &batch, unsigned int stage, DWORD renderTime, float *uOffset, float *vOffset);
+	// Whether the image or UV transform of this stage depends on the render time.
+	bool BatchAlphaVariesWithTime(const MeshBatch &batch, unsigned int stage);
 	void FillMeshBatchMaterial(MeshBatch *batch, Priston::Render::EffectMaterialGroup *materialGroup, int materialIndex);
+	struct MeshLodInput;
+	struct MeshLodLevels;
 	class StageMesh
 	{
 	public:
@@ -300,6 +356,9 @@ namespace Render
 		const std::vector<WorldVertex> &Vertices() const { return vertices_; }
 		const std::vector<unsigned int> &Indices() const { return indices_; }
 		const std::vector<MeshBatch> &Batches() const { return batches_; }
+		MeshLodInput LodInput() const;
+		// Appends generated levels once; the mesh must be uploaded again afterwards.
+		bool ApplyLods(const MeshLodLevels &levels);
 
 	private:
 		std::vector<WorldVertex> vertices_;
@@ -324,6 +383,11 @@ namespace Render
 		bool BuildSkinningSource(std::vector<SkinnedVertex> &vertices, std::vector<SkinningNode> &nodes) const;
 		const std::shared_ptr<const smLib3d::Model> &AssetSource() const { return asset_; }
 		std::uint64_t AssetTopologyRevision() const { return assetTopologyRevision_; }
+		// Rest-pose input with joint-band locks; call before any pose update.
+		// Empty for meshes without an asset source.
+		MeshLodInput LodInput() const;
+		// Appends generated levels once and starts a new topology revision.
+		bool ApplyLods(const MeshLodLevels &levels);
 		// Copy submitted topology into reusable storage and transform its vertices.
 		// Source must be a different mesh; invalid/singular transforms return false.
 		bool UpdateTransformed(const ActorFrameMesh &source, const smLib3d::Matrix &transform);

@@ -2656,14 +2656,11 @@ smCONFIG *smConfigReg()
 
 	char *buff;
 #ifndef _W_SERVER
-	buff = GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, "PresentationMode");
-	const std::string presentationMode = buff ? buff : "capped";
-	buff = GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, "FrameRateLimit");
-	Priston::Presentation::ConfigurePresentationSettings(presentationMode.c_str(), buff);
+	buff = GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, "MSAA");
+	Priston::Presentation::ConfigurePresentationSettings(buff);
 	const auto& presentation = Priston::Presentation::CurrentPresentationSettings();
-	Utils_Log(LOG_DEBUG, "Presentation policy: vsync=%d manualLimit=%u",
-		presentation.UsesVsync() ? 1 : 0,
-		presentation.UsesManualPacing() ? presentation.frameRateLimit : 0);
+	Utils_Log(LOG_DEBUG, "Presentation policy: synchronized=%d msaaLimit=%u",
+		presentation.synchronized ? 1 : 0, presentation.multisampleLimit);
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "FullMode" );
 	if ( buff )
 	{

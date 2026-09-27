@@ -1,9 +1,14 @@
 #include "platform/FileSystem.h"
 #include "platform/System.h"
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <windows.h>
+
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
 
 namespace Priston::Platform
 {
@@ -29,7 +34,29 @@ bool RemoveFile(const std::string& path)
 
 bool CopyFile(const std::string& source, const std::string& destination, bool failIfExists)
 {
-    return CopyFileA(source.c_str(), destination.c_str(), failIfExists ? TRUE : FALSE) != FALSE;
+    return ::CopyFileA(source.c_str(), destination.c_str(), failIfExists ? TRUE : FALSE) != FALSE;
+}
+
+void SleepUntil(std::chrono::steady_clock::time_point deadline)
+{
+    using Clock = std::chrono::steady_clock;
+    struct Timer
+    {
+        HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr,
+            CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+        ~Timer() { if(handle) CloseHandle(handle); }
+    };
+    thread_local const Timer timer;
+    const auto remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - Clock::now());
+    if(remaining.count() <= 0)
+        return;
+    LARGE_INTEGER due{};
+    due.QuadPart = -std::max<LONGLONG>(1, remaining.count() / 100);
+    if(timer.handle && SetWaitableTimer(timer.handle, &due, 0, nullptr, nullptr, FALSE) &&
+        WaitForSingleObject(timer.handle, INFINITE) == WAIT_OBJECT_0)
+        return;
+    while(Clock::now() < deadline)
+        SwitchToThread();
 }
 }
 

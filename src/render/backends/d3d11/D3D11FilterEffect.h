@@ -1,10 +1,12 @@
 #pragma once
 
 #include <d3d11.h>
+#include <vector>
 #include <cstdint>
 #include <windows.h>
 
 #include "render/passes/FilterEffectSettings.h"
+#include "render/shared/HdrComposition.h"
 
 namespace Priston
 {
@@ -16,21 +18,44 @@ namespace Render
 		D3D11FilterEffect();
 		~D3D11FilterEffect();
 
-		bool Initialize(ID3D11Device *device);
+		bool Initialize(ID3D11Device *device, unsigned int multisampleLimit = 8);
 		void Shutdown();
 		bool BeginScene(ID3D11Device *device, ID3D11DeviceContext *context, int width, int height, const float clearColor[4]);
 		void ClearDepth(ID3D11DeviceContext *context);
 		void Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height);
+		bool ReadScene(ID3D11Device *device, ID3D11DeviceContext *context,
+			std::vector<unsigned char> &rgba, int &width, int &height);
 
 		void SetSettings(const FilterEffectSettings &settings);
 		void SetBrightContrastAlpha(unsigned int alpha);
+		void SetHdrSettings(const HdrCompositionSettings &settings) { hdr_ = settings; }
+		// Presentation time of the frame being composed; drives eye adaptation.
+		void SetFrameSeconds(float seconds) { frameSeconds_ = seconds; }
+		const HdrCompositionSettings &HdrSettings() const { return hdr_; }
 		const FilterEffectSettings &Settings() const { return settings_; }
 		bool Ready() const { return ready_; }
 		UINT SampleCount() const { return sampleCount_; }
+		// Configured limit, and the cap of the next scene allocation (at most the limit).
+		UINT SampleLimit() const { return multisampleLimit_; }
+		void SetSampleCap(unsigned int cap) { sampleCap_ = cap < 1 ? 1 : cap; }
+		// Scene color (RGBA16F) and depth-stencil (D24S8) bytes per sample.
+		static constexpr std::uint64_t kSceneBytesPerSample = 8 + 4;
 		std::uint64_t OptionalTargetTexels() const
 		{
 			return (historyShaderViews_[1] ? std::uint64_t(width_) * height_ * 2 : 0) +
 				(quarterShaderView_ ? std::uint64_t(quarterWidth_) * quarterHeight_ : 0);
+		}
+		// Single-sample half-float texels of the allocated bloom chain.
+		std::uint64_t BloomTargetTexels() const
+		{
+			std::uint64_t texels = 0;
+			for(unsigned int level = 0; level < bloomLevels_; ++level)
+			{
+				int levelWidth = 0, levelHeight = 0;
+				BloomLevelSize(width_, height_, level, &levelWidth, &levelHeight);
+				texels += std::uint64_t(levelWidth) * levelHeight;
+			}
+			return texels;
 		}
 
 	private:
@@ -39,7 +64,14 @@ namespace Render
 		void EnsureEffectTargets(ID3D11DeviceContext* context);
 		void DrawPass(ID3D11DeviceContext *context, ID3D11RenderTargetView *target,
 			int width, int height, ID3D11ShaderResourceView *primary,
-			ID3D11ShaderResourceView *secondary, int mode);
+			ID3D11ShaderResourceView *secondary, int mode, int sourceWidth, int sourceHeight,
+			ID3D11ShaderResourceView *bloom = nullptr, ID3D11ShaderResourceView *adaptation = nullptr);
+		void DrawBloom(ID3D11DeviceContext *context, ID3D11ShaderResourceView *basis);
+		void ReleaseBloom();
+		// Reduces the scene to its mean log luminance and advances the adapted
+		// averages; returns the view holding them, or null when disabled.
+		ID3D11ShaderResourceView *DrawAdaptation(ID3D11DeviceContext *context, ID3D11ShaderResourceView *basis);
+		void ReleaseAdaptation();
 
 		bool ready_;
 		int width_;
@@ -47,7 +79,11 @@ namespace Render
 		int quarterWidth_;
 		int quarterHeight_;
 		UINT sampleCount_;
+		UINT multisampleLimit_ = 8;
+		UINT sampleCap_ = 8;
+		UINT allocatedCap_ = 0;
 		FilterEffectSettings settings_;
+		HdrCompositionSettings hdr_;
 
 		ID3D11Texture2D *sceneTexture_;
 		ID3D11RenderTargetView *sceneTargetView_;
@@ -69,6 +105,23 @@ namespace Render
 		bool historyValid_;
 		bool historyAllocationAttempted_ = false;
 		bool quarterAllocationAttempted_ = false;
+		ID3D11Texture2D *bloomTextures_[kMaxBloomLevels] = {};
+		ID3D11RenderTargetView *bloomTargetViews_[kMaxBloomLevels] = {};
+		ID3D11ShaderResourceView *bloomShaderViews_[kMaxBloomLevels] = {};
+		unsigned int bloomLevels_ = 0;
+		bool bloomAllocationAttempted_ = false;
+		static constexpr unsigned int kAdaptationLevels = sizeof(kAdaptationLevelSizes) / sizeof(kAdaptationLevelSizes[0]);
+		ID3D11Texture2D *adaptationLevelTextures_[kAdaptationLevels] = {};
+		ID3D11RenderTargetView *adaptationLevelTargets_[kAdaptationLevels] = {};
+		ID3D11ShaderResourceView *adaptationLevelViews_[kAdaptationLevels] = {};
+		ID3D11Texture2D *adaptationTextures_[2] = {};
+		ID3D11RenderTargetView *adaptationTargets_[2] = {};
+		ID3D11ShaderResourceView *adaptationViews_[2] = {};
+		int adaptationRead_ = 0;
+		bool adaptationValid_ = false;
+		bool adaptationAllocationAttempted_ = false;
+		float frameSeconds_ = 0.0f;
+		float adaptParameters_[4] = {};
 
 		ID3D11VertexShader *vertexShader_;
 		ID3D11PixelShader *pixelShader_;
@@ -76,6 +129,7 @@ namespace Render
 		ID3D11SamplerState *sampler_;
 		ID3D11DepthStencilState *depthDisabledState_;
 		ID3D11BlendState *blendState_;
+		ID3D11BlendState *additiveBlendState_ = nullptr;
 		ID3D11RasterizerState *rasterizerState_;
 	};
 }

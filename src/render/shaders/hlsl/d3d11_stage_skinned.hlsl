@@ -60,7 +60,8 @@ VSOutput VSMain(VSInput input)
     output.lightPosition0 = mul(worldPosition, lightViewProjection[0]);
     output.lightPosition1 = mul(worldPosition, lightViewProjection[1]);
     output.lightPosition2 = mul(worldPosition, lightViewProjection[2]);
-    if(environmentAmbient.w > 0.5f) output.diffuse = vertexPointLight;
+    // Environment-lit surfaces and native materials add vertex lamps to their own base light.
+    if(environmentAmbient.w > 0.5f || materialParameters.x > 0.5f) output.diffuse = vertexPointLight;
     // Native materials reuse the legacy overflow/clip interpolators for TBN.
     if(materialParameters.x > 0.5f)
     {

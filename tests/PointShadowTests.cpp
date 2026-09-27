@@ -121,21 +121,57 @@ void Run()
     candidates.count = kPointShadowLightCount;
     for(unsigned i = 0; i < candidates.count; ++i)
         candidates.lights[i] = {{float(i * 70), 100, 0, 250}, {100, 80, 40, 0}, true};
+    // One frame of the renderer's schedule: bounded static renders, then every
+    // stale face. Returns the static renders and composed faces performed.
+    const PointShadowCache::FaceKeys noCasters{};
+    const auto runFrame = [](PointShadowCache& cache, unsigned& statics, unsigned& faces) {
+        statics = faces = 0;
+        for(unsigned update = 0; update < kPointShadowStaticUpdatesPerFrame; ++update)
+        {
+            const int slot = cache.NextStaticUpdate();
+            if(slot < 0) break;
+            cache.MarkStaticRendered(static_cast<unsigned>(slot));
+            ++statics;
+        }
+        for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
+        {
+            const unsigned mask = cache.ComposeMask(slot);
+            for(unsigned face = 0; face < kPointShadowFaceCount; ++face) faces += (mask >> face) & 1u;
+            cache.MarkComposed(slot, mask);
+        }
+    };
+    unsigned statics = 0, faces = 0;
     PointShadowCache cache;
     for(unsigned frame = 0; frame < 8; ++frame)
     {
         cache.Select(candidates, focus, 1.0f / 60);
-        for(unsigned update = 0; update < kPointShadowUpdatesPerFrame; ++update)
-        {
-            const int slot = cache.NextUpdate();
-            Require(slot >= 0, "cached lights stopped updating");
-            cache.MarkRendered(static_cast<unsigned>(slot));
-        }
+        for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, 7, noCasters);
+        runFrame(cache, statics, faces);
+        Require(statics == (frame < 4 ? kPointShadowStaticUpdatesPerFrame : 0u),
+            "static stage depth was not filled within budget or was re-rendered unchanged");
+        Require(faces == (frame < 4 ? kPointShadowStaticUpdatesPerFrame * kPointShadowFaceCount : 0u),
+            "unchanged faces were recomposed");
         if(frame >= 3)
             for(const auto& slot : cache.Slots())
-                Require(slot.valid && slot.strength == 1 && frame + 1 - slot.lastRendered < 4,
-                    "cached map vanished or refresh scheduling starved a lamp");
+                Require(slot.valid && slot.strength == 1, "cached map vanished");
     }
+    cache.Select(candidates, focus, 1.0f / 60);
+    PointShadowCache::FaceKeys oneFace{};
+    oneFace[4] = 99;
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, 7, slot == 5 ? oneFace : noCasters);
+    Require(cache.NextStaticUpdate() < 0 && cache.ComposeMask(5) == 1u << 4,
+        "a dynamic caster change rebuilt more than its own face");
+    runFrame(cache, statics, faces);
+    Require(faces == 1, "dynamic caster change recomposed other maps");
+    cache.Select(candidates, focus, 1.0f / 60);
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, 7, noCasters);
+    Require(cache.ComposeMask(5) == 1u << 4, "removed caster left its silhouette in the face");
+    runFrame(cache, statics, faces);
+    cache.Select(candidates, focus, 1.0f / 60);
+    for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot) cache.SetKeys(slot, slot == 2 ? 8 : 7, noCasters);
+    Require(cache.NextStaticUpdate() == 2, "changed stage casters did not refresh static depth");
+    runFrame(cache, statics, faces);
+    Require(statics == 1 && faces == kPointShadowFaceCount, "static refresh did not recompose exactly its faces");
     const auto stable = cache.Slots();
     const float farFocus[3]{1800, 0, 0};
     cache.Select(candidates, farFocus, 1.0f / 60);
@@ -167,44 +203,48 @@ void Run()
 
     PointShadowCache animatedCache;
     candidates.count = 9;
-    const std::vector<std::uint64_t> oldPose{42}, movedPose{43};
+    PointShadowCache::FaceKeys oldPose{}, movedPose{};
+    oldPose.fill(42);
+    movedPose.fill(43);
     for(unsigned frame = 0; frame < 4; ++frame)
     {
         animatedCache.Select(candidates, focus, 1.0f / 60);
-        for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetCasterRevisions(i, oldPose);
-        for(unsigned update = 0; update < kPointShadowUpdatesPerFrame; ++update)
-        {
-            const int slot = animatedCache.NextUpdate();
-            if(slot >= 0) animatedCache.MarkRendered(static_cast<unsigned>(slot));
-        }
+        for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetKeys(i, 7, oldPose);
+        runFrame(animatedCache, statics, faces);
     }
     animatedCache.Select(candidates, focus, 1.0f / 60);
-    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetCasterRevisions(i, movedPose);
-    unsigned refreshed = 0;
-    for(; refreshed < kPointShadowLightCount; ++refreshed)
-    {
-        const int slot = animatedCache.NextUpdate(refreshed >= kPointShadowUpdatesPerFrame);
-        if(slot < 0) break;
-        animatedCache.MarkRendered(static_cast<unsigned>(slot));
-    }
-    Require(refreshed == 9, "changed poses remained stale behind the four-map background budget");
-    animatedCache.Select(candidates, focus, 1.0f / 60);
-    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetCasterRevisions(i, movedPose);
-    Require(animatedCache.NextUpdate(true) < 0, "unchanged poses forced extra shadow renders");
-    animatedCache.SetCasterRevisions(8, {});
-    Require(animatedCache.NextUpdate(true) == 8, "removed caster did not invalidate its old silhouette");
-    animatedCache.MarkRendered(8);
-    Require(animatedCache.NextUpdate(true) < 0, "refreshed pose stayed dirty");
+    for(unsigned i = 0; i < candidates.count; ++i) animatedCache.SetKeys(i, 7, movedPose);
+    runFrame(animatedCache, statics, faces);
+    Require(statics == 0 && faces == 9 * kPointShadowFaceCount,
+        "changed poses remained stale or re-rendered static depth");
     FramePointLights noCandidates{};
     animatedCache.Select(noCandidates, focus, 1.0f / 60);
-    animatedCache.SetCasterRevisions(0, {});
-    Require(animatedCache.NextUpdate() == 0 && animatedCache.NextUpdate(true) == 0,
-        "retiring dirty map was skipped when no desired maps remained");
+    animatedCache.SetKeys(0, 8, noCasters);
+    Require(animatedCache.NextStaticUpdate() < 0 && animatedCache.ComposeMask(0) == PointShadowCache::kAllFaces,
+        "retiring map re-rendered static depth or skipped its changed casters");
     const float retiringStrength = animatedCache.Slots()[0].strength;
-    animatedCache.MarkRendered(0);
+    animatedCache.MarkComposed(0, PointShadowCache::kAllFaces);
     Require(animatedCache.Slots()[0].strength == retiringStrength,
         "pose refresh restarted a retiring lamp's fade");
 
+    {
+        const float lamp[4] = {0, 0, 0, 500};
+        float faceMatrix[16]{};
+        Require(BuildPointShadowMatrix(faceMatrix, lamp, 0), "footprint projection failed");
+        const float boxMin[3] = {90, -10, -10}, boxMax[3] = {110, 10, 10};
+        const auto rect = ProjectPointShadowBounds(faceMatrix, boxMin, boxMax, 0.0f);
+        for(unsigned axis = 0; axis < 2; ++axis)
+            Require(std::fabs(rect.minimum[axis] + 10.0f / 90) < 1e-5f && std::fabs(rect.maximum[axis] - 10.0f / 90) < 1e-5f,
+                "caster footprint is not the projected box");
+        const float behindMin[3] = {-10, -10, -10}, behindMax[3] = {110, 10, 10};
+        const auto full = ProjectPointShadowBounds(faceMatrix, behindMin, behindMax, 0.0f);
+        Require(full.minimum[0] == -1 && full.maximum[0] == 1 && full.minimum[1] == -1 && full.maximum[1] == 1,
+            "a box behind the light's eye plane did not cover the whole face");
+        PointShadowRect merged;
+        Require(merged.Empty(), "default footprint is not empty");
+        merged.Include(rect);
+        Require(!merged.Empty() && merged.maximum[0] == rect.maximum[0], "footprint union failed");
+    }
     MeshBatch influence{};
     influence.hasBounds = true;
     influence.boundsMin[0] = 10000;

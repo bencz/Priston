@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
+#include <cstring>
 
 #include "core/diagnostics/Log.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
@@ -151,6 +152,10 @@ namespace Render
 			return false;
 		}
 
+		glUseProgram(program_);
+		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+			glUniform1i(textureUniforms_[stage], static_cast<GLint>(stage));
+		glUseProgram(0);
 		glGenVertexArrays(1, &vertexArray_);
 		glGenBuffers(1, &vertexBuffer_);
 		for(int filter = 0; filter < 2; ++filter)
@@ -229,6 +234,10 @@ namespace Render
 		vertexArray_ = 0;
 		vertexBuffer_ = 0;
 		program_ = 0;
+		bindings_ = {};
+		materialCache_.Invalidate();
+		orthoWidth_ = orthoHeight_ = 0;
+		vertexRing_.Reset();
 	}
 
 	void OpenGLProjectedPrimitiveRenderer::BeginFrame(std::uint64_t frameIndex)
@@ -297,74 +306,10 @@ namespace Render
         ++issuedVisibilityQueries_;
 	}
 
-	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *context,
-		const ProjectedPrimitiveVertex *vertices, std::size_t count,
-		const UiTexture *const *textures, const ProjectedPrimitiveState &state,
-		UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height)
+	void OpenGLProjectedPrimitiveRenderer::Release(OpenGLRenderBackend *context)
 	{
-		if(!program_ || !vertexArray_ || !vertexBuffer_ || !vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
-			return;
-		glViewport(0, 0, width, height);
-		if(depthMode == UiDepthMode::Off)
-		{
-			glDisable(GL_DEPTH_TEST);
-			glDepthMask(GL_FALSE);
-		}
-		else
-		{
-			glEnable(GL_DEPTH_TEST);
-			glDepthFunc(GL_LEQUAL);
-			glDepthMask(depthMode == UiDepthMode::ReadWrite ? GL_TRUE : GL_FALSE);
-		}
-		glFrontFace(GL_CCW);
-		glCullFace(GL_BACK);
-		if(state.cullMode == CullMode::None)
-			glDisable(GL_CULL_FACE);
-		else
-			glEnable(GL_CULL_FACE);
-		SetBlendMode(blendMode);
-		glUseProgram(program_);
-
-		const float w = static_cast<float>(width);
-		const float h = static_cast<float>(height);
-		const float ortho[16] = {
-			2.0f / w, 0.0f, 0.0f, 0.0f,
-			0.0f, -2.0f / h, 0.0f, 0.0f,
-			0.0f, 0.0f, 2.0f, 0.0f,
-			-1.0f, 1.0f, -1.0f, 1.0f};
-		glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
-		bool hasTexture[kMaxMaterialTextureStages] = {};
-		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-			hasTexture[stage] = textures && textures[stage] && textures[stage]->texture;
-		const auto material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
-		glUniform4fv(outlineColorUniform_, 1, material.outlineColor);
-		glUniform1f(outlineUniform_, material.outline);
-		glUniform1f(alphaRefUniform_, material.alphaRef);
-
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			const ProjectedTextureStage &stageState = state.textureStages[stage];
-			const GLuint texture = textures && textures[stage] ? textures[stage]->texture : 0;
-			glActiveTexture(GL_TEXTURE0 + stage);
-			glBindTexture(GL_TEXTURE_2D, texture);
-			glBindSampler(stage, samplers_[static_cast<int>(stageState.sampling)]
-				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)]);
-			glUniform1i(textureUniforms_[stage], static_cast<GLint>(stage));
-			glUniform4fv(materialLayerUniforms_[stage], 1, material.layers[stage]);
-		}
-
-		glBindVertexArray(vertexArray_);
-		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
-		glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(count * sizeof(ProjectedPrimitiveVertex)),
-			vertices, GL_STREAM_DRAW);
-
-		glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
-		statistics_.Upload(count, sizeof(ProjectedPrimitiveVertex));
-		statistics_.Draw(count);
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
 			glBindSampler(stage, 0);
-		}
 		glActiveTexture(GL_TEXTURE0);
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -372,6 +317,124 @@ namespace Render
 		glDepthMask(GL_TRUE);
 		glEnable(GL_DEPTH_TEST);
 		glDisable(GL_CULL_FACE);
+	}
+
+	void OpenGLProjectedPrimitiveRenderer::EndPass(OpenGLRenderBackend *context)
+	{
+		if(bindings_.EndPass())
+			Release(context);
+	}
+
+	void OpenGLProjectedPrimitiveRenderer::Draw(OpenGLRenderBackend *context,
+		const ProjectedPrimitiveVertex *vertices, std::size_t count,
+		const UiTexture *const *textures, const ProjectedPrimitiveState &state,
+		UiBlendMode blendMode, UiDepthMode depthMode, float alphaRef, int width, int height)
+	{
+		if(!program_ || !vertexArray_ || !vertexBuffer_ || !vertices || count == 0 || count % 3 != 0 || width <= 0 || height <= 0)
+			return;
+		bindings_.BeginDraw();
+		if(bindings_.BindShared())
+		{
+			glUseProgram(program_);
+			glBindVertexArray(vertexArray_);
+			glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
+			glFrontFace(GL_CCW);
+			glCullFace(GL_BACK);
+		}
+		if(bindings_.BindViewport(width, height))
+			glViewport(0, 0, width, height);
+		if(bindings_.BindDepth(depthMode))
+		{
+			if(depthMode == UiDepthMode::Off)
+			{
+				glDisable(GL_DEPTH_TEST);
+				glDepthMask(GL_FALSE);
+			}
+			else
+			{
+				glEnable(GL_DEPTH_TEST);
+				glDepthFunc(GL_LEQUAL);
+				glDepthMask(depthMode == UiDepthMode::ReadWrite ? GL_TRUE : GL_FALSE);
+			}
+		}
+		if(bindings_.BindCull(state.cullMode))
+		{
+			if(state.cullMode == CullMode::None)
+				glDisable(GL_CULL_FACE);
+			else
+				glEnable(GL_CULL_FACE);
+		}
+		if(bindings_.BindBlend(blendMode, true))
+			SetBlendMode(blendMode);
+
+		if(orthoWidth_ != width || orthoHeight_ != height)
+		{
+			const float w = static_cast<float>(width);
+			const float h = static_cast<float>(height);
+			const float ortho[16] = {
+				2.0f / w, 0.0f, 0.0f, 0.0f,
+				0.0f, -2.0f / h, 0.0f, 0.0f,
+				0.0f, 0.0f, 2.0f, 0.0f,
+				-1.0f, 1.0f, -1.0f, 1.0f};
+			glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
+			orthoWidth_ = width;
+			orthoHeight_ = height;
+		}
+		bool hasTexture[kMaxMaterialTextureStages] = {};
+		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+			hasTexture[stage] = textures && textures[stage] && textures[stage]->texture;
+		const auto material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
+		if(!materialCache_.Matches(material))
+		{
+			glUniform4fv(outlineColorUniform_, 1, material.outlineColor);
+			glUniform1f(outlineUniform_, material.outline);
+			glUniform1f(alphaRefUniform_, material.alphaRef);
+			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+				glUniform4fv(materialLayerUniforms_[stage], 1, material.layers[stage]);
+			materialCache_.Commit(material);
+		}
+
+		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+		{
+			const ProjectedTextureStage &stageState = state.textureStages[stage];
+			const GLuint texture = textures && textures[stage] ? textures[stage]->texture : 0;
+			const GLuint sampler = samplers_[static_cast<int>(stageState.sampling)]
+				[static_cast<int>(stageState.addressU)][static_cast<int>(stageState.addressV)];
+			if(bindings_.BindTexture(stage, texture))
+			{
+				glActiveTexture(GL_TEXTURE0 + stage);
+				glBindTexture(GL_TEXTURE_2D, texture);
+			}
+			if(bindings_.BindSampler(stage, sampler))
+				glBindSampler(stage, sampler);
+		}
+
+		constexpr GLbitfield append = GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT | GL_MAP_UNSYNCHRONIZED_BIT;
+		for(std::size_t first = 0; first < count;)
+		{
+			const std::size_t chunk = std::min(vertexRing_.Capacity(), count - first);
+			const auto range = vertexRing_.Allocate(chunk);
+			if(range.replace)
+				glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertexRing_.Capacity() * sizeof(ProjectedPrimitiveVertex)),
+					nullptr, GL_STREAM_DRAW);
+			void *target = glMapBufferRange(GL_ARRAY_BUFFER,
+				static_cast<GLintptr>(range.first * sizeof(ProjectedPrimitiveVertex)),
+				static_cast<GLsizeiptr>(chunk * sizeof(ProjectedPrimitiveVertex)), append);
+			if(target)
+				std::memcpy(target, vertices + first, chunk * sizeof(ProjectedPrimitiveVertex));
+			if(!target || glUnmapBuffer(GL_ARRAY_BUFFER) != GL_TRUE)
+			{
+				Log::getInstance()->output(LOG_ERROR, "OpenGL projected vertex upload failed");
+				vertexRing_.Reset();
+				break;
+			}
+			glDrawArrays(GL_TRIANGLES, static_cast<GLint>(range.first), static_cast<GLsizei>(chunk));
+			statistics_.Upload(chunk, sizeof(ProjectedPrimitiveVertex));
+			statistics_.Draw(chunk);
+			first += chunk;
+		}
+		if(!bindings_.InPass())
+			Release(context);
 	}
 }
 }

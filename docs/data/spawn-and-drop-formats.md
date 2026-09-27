@@ -171,7 +171,8 @@ A headerless sequence of exactly `FIX_CHAR_MAX = 100` fixed disk records, decode
 struct smTRNAS_PLAYERINFO {  // logical runtime fields, NOT the x64 disk stride
     int         size;          // packet size field (used when sent over network)
     int         code;          // nonzero = active NPC record; 0 = empty slot
-                               // active value is typically smTRANSCODE_PLAYERINFO = 0x48470020
+                               // all 211 active shipped records use smTRANSCODE_ADD_NPC = 0x48470070
+                               // (written by the admin add path, AddCharInfoFixed); only != 0 is tested
     smCHAR_INFO smCharInfo;    // full character info (name, model path, stats, etc.) — 464 bytes
     DWORD       dwObjectSerial;
     int         x, y, z;      // initial world position (fixed-point, units already include fONE factor)
@@ -204,6 +205,15 @@ methods delegate to it with FIX_CHAR_MAX.
 Within the character block, bytes 0..327 copy directly. The legacy pointer hole
 at 328..331 is discarded; the 132-byte tail at 332 moves to native offset 336.
 lpMonInfo is always null after decoding. Encode zeros the old pointer slot.
+
+Character fields are stored at record offset = 8 + legacy (32-bit) character
+offset. Fields at or after legacy offset 332 sit 4 bytes later in the native
+struct. Commonly hand-edited fields: `szName` 8 (32 bytes), `szModelName` 40
+(64), `szModelName2` 104 (60, the `.npc` path), `State` 176, `Level` 192, and
+`wPlayClass[0]`/`[1]` at 392/394 (16-bit each; legacy character offset 384,
+native 388). `OpenNpc` keeps every field the `.npc` does not override; see
+[Adding an NPC with a glTF (.glb) model](../npc/npc-system-and-dispatch.md#step-5-add-the-placement-record-to-the-fields-spc)
+for a hand-editing procedure.
 
 Load requires non-null path/output, nonzero caller-supplied recordCount, exact
 physical length recordCount*504, and a complete read. It decodes into temporary

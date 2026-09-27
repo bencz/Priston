@@ -96,19 +96,22 @@ void WorldFrameResources::CaptureBatches(Snapshot& snapshot,
 
 void WorldFrameResources::Capture(const ModernStageResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights, DWORD time, bool depthWrite,
-    bool receiveDirectionalShadow, bool receivePointShadow)
+    bool receiveDirectionalShadow, bool receivePointShadow, const LodView* lod)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
     snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
     snapshot.receivePointShadow = receivePointShadow;
     resource.Mesh().CaptureSnapshotInto(snapshot.mesh);
     CaptureBatches(snapshot, resource.Mesh().Batches(), resource.BatchTextures(), cache, time);
+    if(lod && lod->state)
+        lod->state->Apply(snapshot.batches, constants.worldViewProjection, lod->width, lod->height,
+            lod->elapsedSeconds);
 }
 
 void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTextureCache& cache,
     const StageShaderConstants& constants, const FramePointLights& lights,
     const float worldAnchor[3], DWORD time, bool depthWrite, bool receiveDirectionalShadow, bool receivePointShadow,
-    ModernTextureHandle overlay, const float* overlayOffset, std::optional<BlendMode> blend)
+    ModernTextureHandle overlay, const float* overlayOffset, std::optional<BlendMode> blend, const LodView* lod)
 {
     auto& snapshot = Next(constants, lights, depthWrite);
     snapshot.receiveDirectionalShadow = receiveDirectionalShadow;
@@ -134,5 +137,8 @@ void WorldFrameResources::Capture(const ModernActorResources& resource, ModernTe
         resource.BatchTextures(), cache, time, overlay, overlayOffset);
     if(blend)
         for(auto& batch : snapshot.batches) batch.geometry.descriptor.blendMode = *blend;
+    if(lod && lod->state)
+        lod->state->Apply(snapshot.batches, constants.worldViewProjection, lod->width, lod->height,
+            lod->elapsedSeconds);
 }
 }

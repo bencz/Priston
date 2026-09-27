@@ -6,6 +6,7 @@
 #include <ctime>
 #include <filesystem>
 #include <stdexcept>
+#include <thread>
 #include <unistd.h>
 
 namespace Priston::Platform
@@ -51,6 +52,11 @@ bool CopyFile(const std::string& source, const std::string& destination, bool fa
     std::error_code error;
     return std::filesystem::copy_file(
         NormalizeAssetPath(source.c_str()), destination, options, error);
+}
+
+void SleepUntil(std::chrono::steady_clock::time_point deadline)
+{
+    std::this_thread::sleep_until(deadline);
 }
 }
 

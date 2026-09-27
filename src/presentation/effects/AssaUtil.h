@@ -9,12 +9,13 @@
 
 #define _ASSAUTIL_HEADER_
 
-char *FindFile(char *fileName); //찾고자하는 파일의 경로를 리턴받는다 
 
 
 void InitAssaRes();				//리소스를 맨처음 한번 초기화 하는 함수..
 void CloseAssaRes();			//리소스를 해제하는 함수.
-void LoadAssaRes();				//리소스를 읽는 함수.
+void LoadAssaRes();
+// Registers the files matching a FindFirstFile pattern, recursing into folders.
+void LoadResFile(const std::string &path, bool aseExistFlag);				//리소스를 읽는 함수.
 
 struct HoEffectResMesh;
 std::shared_ptr<const HoEffectResMesh> AssaSearchModel(const char *name);

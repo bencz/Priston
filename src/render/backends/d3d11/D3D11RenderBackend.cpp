@@ -8,6 +8,9 @@
 
 namespace
 {
+	// Two queued frames keep the GPU fed across a missed vertical blank.
+	constexpr UINT kMaximumFrameLatency = 2;
+
 	template <typename T>
 	void SafeRelease(T **value)
 	{
@@ -23,6 +26,20 @@ namespace Priston
 {
 namespace Render
 {
+	VideoMemoryStatus D3D11RenderBackend::QueryVideoMemory() const
+	{
+		VideoMemoryStatus status;
+		DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+		if(!memoryAdapter_ || FAILED(memoryAdapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)) ||
+			info.Budget == 0)
+			return status;
+		status.valid = true;
+		status.budget = info.Budget;
+		status.usage = info.CurrentUsage;
+		status.headroom = static_cast<std::int64_t>(info.Budget) - static_cast<std::int64_t>(info.CurrentUsage);
+		return status;
+	}
+
 	RenderBackendMetadata D3D11RenderBackend::Metadata() const
 	{
 		RenderBackendMetadata result{"D3D11", "unverified", "unavailable", SwapInterval()};
@@ -69,7 +86,8 @@ namespace Render
 		Shutdown();
 	}
 
-	bool D3D11RenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync)
+	bool D3D11RenderBackend::Initialize(Priston::Platform::NativeWindowHandle window, int width, int height, bool vsync,
+		unsigned int)
 	{
 		if(!window || width <= 0 || height <= 0)
 			return false;
@@ -129,6 +147,9 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		// DXGI 1.4 (Windows 10) reports the budget; without it the scene keeps its limit.
+		if(FAILED(adapter->QueryInterface(IID_PPV_ARGS(&memoryAdapter_))))
+			memoryAdapter_ = nullptr;
 		Microsoft::WRL::ComPtr<IDXGIFactory2> factory2;
 		Microsoft::WRL::ComPtr<IDXGIFactory5> factory5;
 		BOOL tearingSupported = FALSE;
@@ -146,13 +167,22 @@ namespace Render
 			flipDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 			flipDesc.SampleDesc.Count = 1; // MSAA lives in the offscreen scene.
 			flipDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-			flipDesc.BufferCount = 2;
+			// A third buffer lets a frame that misses a vertical blank queue
+			// behind the displayed one instead of halving the synchronized rate.
+			flipDesc.BufferCount = 3;
 			flipDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-			flipDesc.Flags = tearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+			// Synchronized presentation bounds its queue; unsynchronized
+			// measurement keeps the default queue for maximum throughput.
+			flipDesc.Flags = (tearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) |
+				(vsync_ ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0);
 			Microsoft::WRL::ComPtr<IDXGISwapChain1> flipChain;
 			hr = factory2->CreateSwapChainForHwnd(device_, window, &flipDesc, nullptr, nullptr, &flipChain);
 			if(SUCCEEDED(hr))
 			{
+				Microsoft::WRL::ComPtr<IDXGISwapChain2> latencyChain;
+				if(vsync_ && SUCCEEDED(flipChain.As(&latencyChain)) &&
+					SUCCEEDED(latencyChain->SetMaximumFrameLatency(kMaximumFrameLatency)))
+					frameLatencyWaitable_ = latencyChain->GetFrameLatencyWaitableObject();
 				swapChain_ = flipChain.Detach();
 				flipPresentation_ = true;
 				allowTearing_ = tearingSupported != FALSE;
@@ -169,8 +199,8 @@ namespace Render
 		// Fullscreen is an application window policy, not DXGI exclusive mode.
 		// Automatic Alt+Enter could violate the windowed-only tearing contract.
 		factory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
-		Log::getInstance()->output(LOG_DEBUG, "D3D11 presentation: flip=%d tearing=%d interval=%d",
-			flipPresentation_, allowTearing_, vsync_ ? 1 : 0);
+		Log::getInstance()->output(LOG_DEBUG, "D3D11 presentation: flip=%d tearing=%d interval=%d latencyWait=%d",
+			flipPresentation_, allowTearing_, vsync_ ? 1 : 0, frameLatencyWaitable_ != nullptr);
 		if(!CreateBackBufferViews(width, height))
 		{
 			Shutdown();
@@ -182,7 +212,12 @@ namespace Render
 	void D3D11RenderBackend::Shutdown()
 	{
 		ReleaseBackBufferViews();
+		if(frameLatencyWaitable_)
+			CloseHandle(frameLatencyWaitable_);
+		frameLatencyWaitable_ = nullptr;
+		frameLatencyWaited_ = false;
 		SafeRelease(&swapChain_);
+		SafeRelease(&memoryAdapter_);
 		SafeRelease(&context_);
 		SafeRelease(&device_);
 		window_ = NULL;
@@ -202,8 +237,7 @@ namespace Render
 			return false;
 
 		ReleaseBackBufferViews();
-		HRESULT hr = swapChain_->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN,
-			allowTearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
+		HRESULT hr = swapChain_->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, SwapChainFlags());
 		if(FAILED(hr))
 		{
 			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::ResizeBuffers failed: 0x%08X", hr);
@@ -221,6 +255,14 @@ namespace Render
 	{
 		if(deviceLost_ || !context_ || !renderTargetView_ || !depthStencilView_)
 			return false;
+		// Blocks only while kMaximumFrameLatency frames are already queued; this
+		// bounds display latency instead of letting Present queue three frames.
+		// The object is released once per Present, so wait once per frame.
+		if(frameLatencyWaitable_ && !frameLatencyWaited_)
+		{
+			WaitForSingleObjectEx(frameLatencyWaitable_, 1000, TRUE);
+			frameLatencyWaited_ = true;
+		}
 
 		context_->OMSetRenderTargets(1, &renderTargetView_, depthStencilView_);
 		SetScissorRect(false, 0, 0, width_, height_);
@@ -277,6 +319,7 @@ namespace Render
 		HRESULT hr = swapChain_->Present(vsync_ ? 1 : 0,
 			!vsync_ && allowTearing_ ? DXGI_PRESENT_ALLOW_TEARING : 0);
 		lastPresentResult_ = hr;
+		frameLatencyWaited_ = false;
 		if(hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
 		{
 			// The GPU was reset/removed (driver TDR, GPU hang, removal). Surface the
@@ -291,6 +334,12 @@ namespace Render
 			Log::getInstance()->output(LOG_ERROR, "IDXGISwapChain::Present failed: 0x%08X", hr);
 		}
 		return SUCCEEDED(hr);
+	}
+
+	UINT D3D11RenderBackend::SwapChainFlags() const
+	{
+		return (allowTearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) |
+			(frameLatencyWaitable_ ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0);
 	}
 
 	bool D3D11RenderBackend::CreateBackBufferViews(int width, int height)

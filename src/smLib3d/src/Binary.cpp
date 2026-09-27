@@ -89,6 +89,42 @@ private:
 	{
 		Write(*value); // Ownership is not part of the frozen disk schema.
 	}
+	static bool FloatExact(double value)
+	{
+		return static_cast<double>(static_cast<float>(value)) == value;
+	}
+	void Float(double value)
+	{
+		const float single = static_cast<float>(value);
+		std::uint32_t bits = 0;
+		std::memcpy(&bits, &single, 4);
+		Integer(bits, 4);
+	}
+	template<class T> void Write(const detail::CompactStream<T> &stream)
+	{
+		const auto &values = stream.values;
+		Integer(values.size(), 8);
+		if constexpr (std::is_same_v<T, Index>)
+		{
+			const bool narrow = std::all_of(values.begin(), values.end(), [](Index value) { return value <= 0xffffffffu; });
+			Integer(narrow ? 4 : 8, 1);
+			for (const auto value : values) Integer(value, narrow ? 4 : 8);
+		}
+		else
+		{
+			bool single = true;
+			for (const auto &value : values)
+				detail::Components(value, [&](double component) { single = single && FloatExact(component); });
+			Integer(single ? 4 : 8, 1);
+			for (const auto &value : values)
+				detail::Components(value, [&](double component) { if (single) Float(component); else Write(component); });
+		}
+	}
+	void Write(const detail::CompactSets &stream)
+	{
+		Integer(stream.sets.size(), 8);
+		for (auto &set : stream.sets) Write(detail::Compact(set));
+	}
 	template<class T> void Write(const T &value)
 	{
 		if constexpr (std::is_same_v<T, double>)
@@ -190,6 +226,45 @@ private:
 		for (auto &value : values)
 		{
 			Read(value);
+		}
+	}
+	template<class T> void Read(detail::CompactStream<T> &stream)
+	{
+		auto &values = stream.values;
+		const auto count = Integer(8);
+		const auto width = Integer(1);
+		Allocate(count, sizeof(T), false);
+		if constexpr (std::is_same_v<T, Index>)
+		{
+			if (width != 4 && width != 8) throw Error("Invalid version-2 index width");
+			if (count > Remaining() / width) throw Error("Truncated version-2 field");
+			values.resize(static_cast<std::size_t>(count));
+			for (auto &value : values) value = Integer(static_cast<std::size_t>(width));
+		}
+		else
+		{
+			if (width != 4 && width != 8) throw Error("Invalid version-2 stream precision");
+			values.resize(static_cast<std::size_t>(count));
+			for (auto &value : values)
+				detail::Components(value, [&](double &component) {
+					if (width == 8) { Read(component); return; }
+					const auto bits = static_cast<std::uint32_t>(Integer(4));
+					float single = 0;
+					std::memcpy(&single, &bits, 4);
+					if (!std::isfinite(single)) throw Error("Non-finite version-2 number");
+					component = single;
+				});
+		}
+	}
+	void Read(detail::CompactSets &stream)
+	{
+		const auto count = Integer(8);
+		Allocate(count, sizeof(std::vector<Vec2>), false);
+		stream.sets.resize(static_cast<std::size_t>(count));
+		for (auto &set : stream.sets)
+		{
+			auto compact = detail::Compact(set);
+			Read(compact);
 		}
 	}
 	template<class T> void Read(std::shared_ptr<const T> &value)
@@ -318,7 +393,7 @@ std::vector<std::uint8_t> Encode(const Asset &asset, const Limits &limits)
 		}
 		const std::uint64_t size = output.bytes.size() - start;
 		directory.Integer(id, 4);
-		directory.Integer(id == 1 ? 6 : id == 5 ? 4 : id == 3 ? 3 : (id == 4 || id == 6) ? 2 : 1, 4);
+		directory.Integer(id == 1 ? 6 : id == 5 ? 4 : id == 3 ? 4 : (id == 4 || id == 6) ? 2 : 1, 4);
 		directory.Integer(start, 8);
 		directory.Integer(size, 8);
 		directory.Integer(Checksum(output.bytes.data() + start, static_cast<std::size_t>(size)), 4);
@@ -380,7 +455,7 @@ detail::BinaryAsset detail::DecodeBinary(const std::vector<std::uint8_t> &bytes,
 		const auto reserved = directory.Integer(4);
 		const bool supportedVersion = version == 1 ||
 			(version == 2 && (id == 1 || (id >= 3 && id <= 6))) || ((id == 1 || id == 3 || id == 5) && version == 3) ||
-			(id == 1 && (version == 4 || version == 5 || version == 6)) || (id == 5 && version == 4);
+			(id == 1 && (version == 4 || version == 5 || version == 6)) || ((id == 3 || id == 5) && version == 4);
 		if (id != expected || !supportedVersion || reserved != 0 || offset % 16 != 0 || offset < previousEnd
 			|| offset > bytes.size() || size > bytes.size() - offset)
 		{

@@ -9,11 +9,13 @@
 #include <smLib3d/Library.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #ifdef PRISTON_RENDER_D3D11
 #include <wrl/client.h>
 #endif
@@ -39,8 +41,15 @@ namespace
 using namespace Priston::Render;
 void Require(bool value, const char* message) { if(!value) throw std::runtime_error(message); }
 
-constexpr int width = 1920, height = 1009;
-constexpr unsigned frameCount = 160;
+int width = 1920, height = 1009;
+unsigned frameCount = 160;
+float rainCover = 0.0f;
+unsigned multisampleLimit = 8;
+unsigned terrainQuads = 0;
+bool meshLevels = true;
+std::string actorModel;
+unsigned actorScalePercent = 100;
+bool skyBackdrop = false;
 
 void SetEnvironment(const char* key, const char* value)
 {
@@ -81,6 +90,7 @@ struct Instance
     smLib3d::Pose pose;
     smLib3d::Matrix root;
     float anchor[3]{};
+    BatchLodState lod;
     Instance(std::shared_ptr<const smLib3d::Model> source, const std::filesystem::path& directory)
         : model(std::move(source)), pose(model) { mesh.InitializeAsset(model, directory); }
     void Update(ModernRenderSystem& renderer, unsigned frame, unsigned phase, const POINT3D& light)
@@ -97,19 +107,102 @@ struct Prop
     ModernActorResources resource;
 };
 
+// Optional high-resolution heightfield around the village: an indexed PBR stage
+// asset through the production cell split and LOD generation.
+// Unlit sky sphere around the camera: ground, horizon haze and zenith blue in
+// linear light. Drawn as a backdrop, it feeds the environment probe.
+std::shared_ptr<const smLib3d::Model> MakeSky(const float center[3])
+{
+    smLib3d::Asset asset;
+    asset.nodes.resize(1);
+    asset.materials.resize(1);
+    auto& material = asset.materials.front();
+    material.model = smLib3d::MaterialModel::Unlit;
+    material.alphaMode = smLib3d::AlphaMode::Opaque;
+    material.doubleSided = true;
+    material.baseColor = {1, 1, 1, 1};
+    asset.meshes.resize(1);
+    auto& mesh = asset.meshes.front();
+    mesh.node = 0;
+    mesh.uvSets.resize(1);
+    constexpr int rings = 32, segments = 64;
+    constexpr double radius = 12000.0, pi = 3.14159265358979323846;
+    const double zenith[3] = {0.20, 0.36, 0.70}, horizon[3] = {0.62, 0.68, 0.75}, ground[3] = {0.22, 0.19, 0.16};
+    for(int ring = 0; ring <= rings; ++ring)
+        for(int segment = 0; segment <= segments; ++segment)
+        {
+            const double theta = pi * ring / rings, phi = 2.0 * pi * segment / segments;
+            const double x = std::sin(theta) * std::cos(phi), y = std::cos(theta), z = std::sin(theta) * std::sin(phi);
+            const double* toward = y >= 0 ? zenith : ground;
+            const double blend = y >= 0 ? std::pow(y, 0.6) : std::pow(-y, 0.4);
+            mesh.positions.push_back({center[0] + x * radius, center[1] + y * radius, center[2] + z * radius});
+            mesh.normals.push_back({-x, -y, -z});
+            mesh.tangents.push_back({1, 0, 0, 1});
+            mesh.uvSets[0].push_back({0, 0});
+            mesh.colors.push_back({horizon[0] + (toward[0] - horizon[0]) * blend,
+                horizon[1] + (toward[1] - horizon[1]) * blend, horizon[2] + (toward[2] - horizon[2]) * blend, 1});
+        }
+    for(int ring = 0; ring < rings; ++ring)
+        for(int segment = 0; segment < segments; ++segment)
+        {
+            const auto first = static_cast<smLib3d::Index>(ring * (segments + 1) + segment);
+            const auto below = first + segments + 1;
+            mesh.indices.insert(mesh.indices.end(), {first, below, first + 1, first + 1, below, below + 1});
+        }
+    mesh.primitives = {{0, static_cast<smLib3d::Index>(mesh.indices.size()), 0}};
+    return std::make_shared<const smLib3d::Model>(std::move(asset));
+}
+
+std::shared_ptr<const smLib3d::Model> MakeTerrain(const float center[3], unsigned quads)
+{
+    constexpr double kHalfExtent = 8000.0;
+    smLib3d::Asset asset;
+    asset.kind = smLib3d::AssetKind::Stage;
+    asset.materials.resize(1);
+    auto& material = asset.materials[0];
+    material.model = smLib3d::MaterialModel::MetallicRoughness;
+    material.baseColor = {0.30, 0.40, 0.22, 1};
+    material.roughness = 0.95;
+    asset.meshes.resize(1);
+    auto& mesh = asset.meshes[0];
+    mesh.uvSets.resize(1);
+    const auto elevation = [&](double x, double z) {
+        return center[1] - 80.0 + 30.0 * std::sin(x * 0.004) * std::cos(z * 0.003) +
+            10.0 * std::sin(x * 0.021 + z * 0.017) + 0.06 * std::max(0.0, std::hypot(x, z) - 2500.0);
+    };
+    for(unsigned row = 0; row <= quads; ++row)
+        for(unsigned column = 0; column <= quads; ++column)
+        {
+            const double x = -kHalfExtent + 2.0 * kHalfExtent * column / quads;
+            const double z = -kHalfExtent + 2.0 * kHalfExtent * row / quads;
+            const double dx = (elevation(x + 1, z) - elevation(x - 1, z)) / 2, dz = (elevation(x, z + 1) - elevation(x, z - 1)) / 2;
+            const double length = std::sqrt(dx * dx + 1 + dz * dz);
+            mesh.positions.push_back({center[0] + x, elevation(x, z), center[2] + z});
+            mesh.normals.push_back({-dx / length, 1 / length, -dz / length});
+            mesh.uvSets[0].push_back({x / 64, z / 64});
+        }
+    const auto vertex = [&](unsigned column, unsigned row) { return static_cast<smLib3d::Index>(row * (quads + 1) + column); };
+    for(unsigned row = 0; row < quads; ++row)
+        for(unsigned column = 0; column < quads; ++column)
+            mesh.indices.insert(mesh.indices.end(), {vertex(column, row), vertex(column, row + 1), vertex(column + 1, row),
+                vertex(column + 1, row), vertex(column, row + 1), vertex(column + 1, row + 1)});
+    mesh.primitives = {{0, static_cast<smLib3d::Index>(mesh.indices.size()), 0}};
+    return std::make_shared<const smLib3d::Model>(asset);
+}
+
 void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::path& assetRoot,
     unsigned count, bool withProps, bool night, bool localShadows)
 {
     const POINT3D focus{-35 * 256, 203 * 256, -17533 * 256};
     const POINT3D camera{focus.x, focus.y + 450 * 256, focus.z + 850 * 256};
     const float anchor[]{focus.x / 256.f, focus.y / 256.f, focus.z / 256.f};
-    auto environment = Priston::Presentation::ResolveEnvironmentLighting(night ? 0.f : 555.f, 0, 0, night ? 145 : 0);
+    auto environment = Priston::Presentation::ResolveEnvironmentLighting(night ? 0.f : 555.f, rainCover, rainCover, night ? 145 : 0);
     POINT3D light{int(std::lround(environment.toSun[0] * 256)),
         int(std::lround(environment.toSun[1] * 256)), int(std::lround(environment.toSun[2] * 256))};
     DirectionalShadowFrame sun{};
     sun.focus = focus;
     std::copy_n(environment.toSun, 3, sun.lightDirection);
-    sun.strength = std::max({environment.sunlight[0], environment.sunlight[1], environment.sunlight[2]});
+    sun.strength = Priston::Presentation::DirectionalShadowOpacity(environment);
     sun.enabled = sun.strength > 0.001f;
     StageShaderConstants constants{};
     BuildWorldViewProjection(constants.worldViewProjection, camera, focus, width, height, .8f, 16.f, kSceneFarPlane);
@@ -118,8 +211,10 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     constants.cameraPosition[1] = camera.y / 256.f;
     constants.cameraPosition[2] = camera.z / 256.f;
     ModernRenderSystem renderer;
-    Require(renderer.Initialize(window, width, height, false), "Renderer init failed");
+    Require(renderer.Initialize(window, width, height, false, multisampleLimit), "Renderer init failed");
     renderer.SetDiagnosticsEnabled(true);
+    // The client keeps its compressed textures under its working directory.
+    SetCompressedTextureCacheDirectory(assetRoot / "cache" / "textures");
     const auto stageDirectory = assetRoot / "field/ricarten";
     auto stage = Load(assetRoot, "field/ricarten/village-2.smd");
     StageMesh stageMesh;
@@ -127,6 +222,25 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     ModernStageResources stageResource;
     Require(renderer.UploadStageResources(stageResource, stageMesh), "Stage upload failed");
     Require(renderer.UpdateStageTextures(stageResource, 0, true), "Stage textures failed");
+    StageMesh terrainMesh;
+    ModernStageResources terrainResource;
+    BatchLodState terrainLod;
+    if(terrainQuads)
+    {
+        Require(terrainMesh.BuildFromAsset(MakeTerrain(anchor, terrainQuads), stageDirectory), "Terrain mesh failed");
+        const auto baseTriangles = terrainMesh.Indices().size() / 3;
+        if(meshLevels)
+        {
+            const auto start = std::chrono::steady_clock::now();
+            Require(terrainMesh.ApplyLods(BuildMeshLods(terrainMesh.LodInput())), "Terrain LOD failed");
+            std::printf("terrain LOD generation: %.1f ms\n",
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        }
+        Require(renderer.UploadStageResources(terrainResource, terrainMesh), "Terrain upload failed");
+        Require(renderer.UpdateStageTextures(terrainResource, 0, true), "Terrain textures failed");
+        std::printf("terrain: vertices=%zu triangles=%zu batches=%zu levels=%d\n", terrainMesh.Vertices().size(),
+            baseTriangles, terrainMesh.Batches().size(), meshLevels ? 1 : 0);
+    }
     FramePointLights lamps{}, objectLamps{};
     if(night) for(const auto& lamp : stage->Data().lights)
     {
@@ -165,15 +279,34 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     std::vector<std::unique_ptr<Instance>> actors;
     if(count)
     {
-        const auto npc = Load(assetRoot, "char/npc/Ahin/Ahin.smd", "char/npc/Ahin/Ahin.smb");
-        const auto monster = Load(assetRoot, "char/monster/Chimera/kimera_A.smd", "char/monster/Chimera/kimera_A.smb");
+        const bool custom = !actorModel.empty();
+        const auto npc = custom ? Load(assetRoot, actorModel) : Load(assetRoot, "char/npc/Ahin/Ahin.smd", "char/npc/Ahin/Ahin.smb");
+        const auto monster = custom ? npc : Load(assetRoot, "char/monster/Chimera/kimera_A.smd", "char/monster/Chimera/kimera_A.smb");
+        const auto npcDirectory = custom ? (assetRoot / actorModel).parent_path() : assetRoot / "char/npc/Ahin";
+        const auto monsterDirectory = custom ? npcDirectory : assetRoot / "char/monster/Chimera";
+        // Levels depend only on topology, so every instance of a model reuses one result.
+        std::map<const smLib3d::Model*, MeshLodLevels> levels;
+        const double scale = actorScalePercent / 100.0;
         for(unsigned i = 0; i < count; ++i)
         {
-            auto actor = std::make_unique<Instance>(i % 2 ? monster : npc,
-                assetRoot / (i % 2 ? "char/monster/Chimera" : "char/npc/Ahin"));
+            auto actor = std::make_unique<Instance>(i % 2 ? monster : npc, i % 2 ? monsterDirectory : npcDirectory);
+            if(meshLevels)
+            {
+                auto found = levels.find(actor->model.get());
+                if(found == levels.end())
+                {
+                    const auto start = std::chrono::steady_clock::now();
+                    found = levels.emplace(actor->model.get(), BuildMeshLods(actor->mesh.LodInput())).first;
+                    std::printf("actor LOD generation: %.1f ms\n",
+                        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+                }
+                if(!found->second.batches.empty())
+                    Require(actor->mesh.ApplyLods(found->second), "Actor LOD failed");
+            }
             actor->anchor[0] = anchor[0] + (int(i % 6) - 3) * 70;
             actor->anchor[1] = anchor[1];
             actor->anchor[2] = anchor[2] + (int(i / 6) - 2) * 70;
+            for(unsigned c = 0; c < 3; ++c) actor->root(c, c) = scale;
             for(unsigned c = 0; c < 3; ++c) actor->root(c, 3) = actor->anchor[c];
             actor->Update(renderer, 0, i, light);
             actors.push_back(std::move(actor));
@@ -182,18 +315,60 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     std::printf("Ricarten renderer-only: actors=%u (alternating Ahin/Chimera), props=%zu, night=%d, local=%d, lights=%u, vertices=%zu, faces=%zu, batches=%zu; fixed camera; no sky/HUD/game simulation\n",
         count, props.size(), night, localShadows, lamps.count, stageMesh.Vertices().size(), stageMesh.Indices().size()/3, stageMesh.Batches().size());
     const float background[]{.05f,.08f,.12f,1};
+#ifdef PRISTON_RENDER_D3D11
+    // Optional pipeline statistics of one late frame: pixel-shader invocations
+    // per screen pixel expose overdraw (shadow cutout casters included).
+    Microsoft::WRL::ComPtr<ID3D11Query> statistics;
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> statisticsContext;
+    if(std::getenv("PRISTON_CROWD_PIPELINE_STATS"))
+    {
+        Microsoft::WRL::ComPtr<ID3D11Device> device;
+        stageResource.Mesh().VertexBuffer()->GetDevice(&device);
+        device->GetImmediateContext(&statisticsContext);
+        D3D11_QUERY_DESC query{D3D11_QUERY_PIPELINE_STATISTICS, 0};
+        Require(SUCCEEDED(device->CreateQuery(&query, &statistics)), "Pipeline statistics query failed");
+    }
+#endif
+    ActorFrameMesh skyMesh;
+    ModernActorResources skyResource;
+    if(skyBackdrop)
+    {
+        skyMesh.InitializeAsset(MakeSky(constants.cameraPosition), {});
+        Require(renderer.UpdateDynamicResources(skyResource, skyMesh, 0), "Sky upload failed");
+    }
+    // Loading, as a stage preload does: wait for the asset textures prepared on
+    // worker threads so that measured frames do not stream them in.
+    for(unsigned i = 0; i < actors.size(); ++i) actors[i]->Update(renderer, 0, i, light);
+    renderer.FinishAssetTextures();
+    Require(renderer.UpdateStageTextures(stageResource, 0, true), "Stage textures failed");
+    if(terrainQuads) Require(renderer.UpdateStageTextures(terrainResource, 0, true), "Terrain textures failed");
     for(unsigned frame = 0; frame < frameCount; ++frame)
     {
+#ifdef PRISTON_RENDER_D3D11
+        if(statistics && frame == frameCount - 2) statisticsContext->Begin(statistics.Get());
+#endif
         Require(renderer.BeginFrame(width, height, background), "Frame begin failed");
         renderer.SetDirectionalShadowFrame(&sun);
         renderer.SetEnvironmentLightingFrame(&environment);
         renderer.SetPointShadowFocus(localShadows ? &focus : nullptr);
+        if(skyBackdrop)
+        {
+            const float origin[3]{};
+            renderer.DrawMesh(skyResource, constants, FramePointLights{}, origin, frame * 14, false, true);
+        }
         for(unsigned i = 0; i < actors.size(); ++i)
         {
             auto& actor = *actors[i]; actor.Update(renderer, frame, i, light);
-            renderer.DrawMesh(actor.resource, constants, lamps, actor.anchor, frame * 14, true);
+            LodView view{&actor.lod, frame ? 1.0f / 60.0f : 0.0f, width, height};
+            renderer.DrawMesh(actor.resource, constants, lamps, actor.anchor, frame * 14, true, false, {}, {},
+                meshLevels ? &view : nullptr);
         }
         renderer.DrawMesh(stageResource, constants, worldLamps, frame * 14, true);
+        if(terrainQuads)
+        {
+            LodView view{&terrainLod, frame ? 1.0f / 60.0f : 0.0f, width, height};
+            renderer.DrawMesh(terrainResource, constants, worldLamps, frame * 14, true, meshLevels ? &view : nullptr);
+        }
         for(auto& prop : props)
         {
             prop->object->Advance(frame * 14);
@@ -206,75 +381,27 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
         // from measured runs and uses the existing public GPU resource owner.
         if(frame == frameCount - 1 && std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
         {
-#ifdef PRISTON_RENDER_D3D11
-            using Microsoft::WRL::ComPtr;
-            ComPtr<ID3D11Device> device; stageResource.Mesh().VertexBuffer()->GetDevice(&device);
-            ComPtr<ID3D11DeviceContext> context; device->GetImmediateContext(&context);
-            ComPtr<ID3D11RenderTargetView> view; context->OMGetRenderTargets(1, &view, nullptr);
-            ComPtr<ID3D11Resource> source; view->GetResource(&source);
-            ComPtr<ID3D11Texture2D> texture; Require(SUCCEEDED(source.As(&texture)), "No scene texture");
-            D3D11_TEXTURE2D_DESC description{}; texture->GetDesc(&description);
-            description.SampleDesc.Count = 1; description.SampleDesc.Quality = 0;
-            description.BindFlags = 0; description.Usage = D3D11_USAGE_DEFAULT;
-            ComPtr<ID3D11Texture2D> resolved;
-            Require(SUCCEEDED(device->CreateTexture2D(&description, nullptr, &resolved)), "Resolve allocation failed");
-            D3D11_TEXTURE2D_DESC sourceDescription{};
-            texture->GetDesc(&sourceDescription);
-            if(sourceDescription.SampleDesc.Count > 1)
-                context->ResolveSubresource(resolved.Get(), 0, texture.Get(), 0, description.Format);
-            else context->CopyResource(resolved.Get(), texture.Get());
-            description.Usage = D3D11_USAGE_STAGING; description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-            ComPtr<ID3D11Texture2D> staging;
-            Require(SUCCEEDED(device->CreateTexture2D(&description, nullptr, &staging)), "Readback allocation failed");
-            context->CopyResource(staging.Get(), resolved.Get());
-            D3D11_MAPPED_SUBRESOURCE mapped{};
-            Require(SUCCEEDED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Readback failed");
-            smLib3d::Image image; image.width = description.Width; image.height = description.Height;
-            image.rgba.resize(image.width * image.height * 4);
-            for(unsigned y = 0; y < image.height; ++y)
-                std::copy_n(static_cast<const unsigned char*>(mapped.pData) + y * mapped.RowPitch,
-                    image.width * 4, image.rgba.data() + y * image.width * 4);
-            context->Unmap(staging.Get(), 0);
-            if(description.Format == DXGI_FORMAT_B8G8R8A8_UNORM)
-                for(std::size_t i = 0; i < image.rgba.size(); i += 4) std::swap(image.rgba[i], image.rgba[i + 2]);
-#else
-            // Resolve the current scene target before readback, including MSAA.
-            // RenderEvidence owns the GL bottom-up -> top-down conversion.
-            GLint priorRead = 0, priorDraw = 0, priorTexture = 0;
-            glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &priorRead);
-            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &priorDraw);
-            glGetIntegerv(GL_TEXTURE_BINDING_2D, &priorTexture);
-            GLuint target = 0, color = 0;
-            glGenFramebuffers(1, &target);
-            glGenTextures(1, &color);
-            glBindTexture(GL_TEXTURE_2D, color);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
-            glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
-            const bool complete = glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
             smLib3d::Image image;
-            image.width = width; image.height = height; image.rgba.resize(width * height * 4);
-            if(complete)
-            {
-                glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(priorDraw));
-                glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-                glBindFramebuffer(GL_READ_FRAMEBUFFER, target);
-                glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, image.rgba.data());
-            }
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(priorRead));
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(priorDraw));
-            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(priorTexture));
-            glDeleteFramebuffers(1, &target);
-            glDeleteTextures(1, &color);
-            Require(complete && glGetError() == GL_NO_ERROR, "Scene readback failed");
-#endif
+            int capturedWidth = 0, capturedHeight = 0;
+            Require(renderer.ReadSceneColor(image.rgba, capturedWidth, capturedHeight) &&
+                capturedWidth == width && capturedHeight == height, "Scene readback failed");
             SaveRenderEvidence(image.rgba, width, height, "crowd-" + std::to_string(count) +
                 (night ? "-night" : "-day") + (withProps ? "-props" : "-no-props") +
                 (localShadows ? "-local" : "-no-local"));
         }
         Require(renderer.EndFrame(width, height), "Frame end failed");
+#ifdef PRISTON_RENDER_D3D11
+        if(statistics && frame == frameCount - 2)
+        {
+            statisticsContext->End(statistics.Get());
+            D3D11_QUERY_DATA_PIPELINE_STATISTICS data{};
+            while(statisticsContext->GetData(statistics.Get(), &data, sizeof(data), 0) == S_FALSE) {}
+            std::printf("pipeline: vs=%llu primitives=%llu rasterized=%llu ps=%llu overdraw=%.2f\n",
+                static_cast<unsigned long long>(data.VSInvocations), static_cast<unsigned long long>(data.CInvocations),
+                static_cast<unsigned long long>(data.CPrimitives), static_cast<unsigned long long>(data.PSInvocations),
+                double(data.PSInvocations) / (double(width) * height));
+        }
+#endif
         if(frame == frameCount - 1)
         {
             const auto& d = renderer.Diagnostics();
@@ -290,6 +417,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     for(auto& actor : actors) actor->resource.Shutdown();
     for(auto& prop : props) prop->resource.Shutdown();
     stageResource.Shutdown();
+    terrainResource.Shutdown();
     renderer.Shutdown();
 }
 }
@@ -304,6 +432,32 @@ int main(int argc, char** argv)
     try
     {
         const auto count = Argument(argv[2], 30);
+        if(const char* frames = std::getenv("PRISTON_CROWD_FRAMES"))
+        {
+            frameCount = Argument(frames, 100000);
+            Require(frameCount >= 64, "PRISTON_CROWD_FRAMES must be at least 64");
+        }
+        if(const char* rain = std::getenv("PRISTON_CROWD_RAIN"))
+            rainCover = Argument(rain, 100) / 100.0f;
+        if(const char* msaa = std::getenv("PRISTON_CROWD_MSAA"))
+            multisampleLimit = std::max(Argument(msaa, 8), 1u);
+        if(const char* terrain = std::getenv("PRISTON_CROWD_TERRAIN"))
+            terrainQuads = Argument(terrain, 4096);
+        if(const char* levels = std::getenv("PRISTON_CROWD_LOD"))
+            meshLevels = Argument(levels, 1) != 0;
+        if(const char* model = std::getenv("PRISTON_CROWD_ACTOR"))
+            actorModel = model;
+        if(const char* sky = std::getenv("PRISTON_CROWD_BACKDROP"))
+            skyBackdrop = Argument(sky, 1) != 0;
+        if(const char* scale = std::getenv("PRISTON_CROWD_ACTOR_SCALE"))
+            actorScalePercent = std::max(Argument(scale, 100000), 1u);
+        if(const char* scale = std::getenv("PRISTON_CROWD_SCALE"))
+        {
+            const auto percent = Argument(scale, 400);
+            Require(percent >= 50, "PRISTON_CROWD_SCALE must be 50..400");
+            width = static_cast<int>(1920 * percent / 100);
+            height = static_cast<int>(1009 * percent / 100);
+        }
         const bool props = Argument(argv[3], 1) != 0, night = Argument(argv[4], 1) != 0,
             local = Argument(argv[5], 1) != 0;
         const auto trace = Priston::Platform::NormalizeAssetPath(argv[1]);
@@ -312,7 +466,13 @@ int main(int argc, char** argv)
         Require(std::filesystem::is_directory(root), "Client asset root does not exist");
         const std::string scene = std::string("Ricarten fixed camera; props=") + (props ? "14" : "0") +
             "; night=" + (night ? "1" : "0") + "; local=" + (local ? "1" : "0") +
-            "; no sky/HUD/simulation; per-instance resources";
+            "; rain=" + std::to_string(static_cast<int>(rainCover * 100)) +
+            "; msaaLimit=" + std::to_string(multisampleLimit) +
+            "; size=" + std::to_string(width) + "x" + std::to_string(height) +
+            "; terrain=" + std::to_string(terrainQuads) + "; lod=" + (meshLevels ? "1" : "0") +
+            "; actor=" + (actorModel.empty() ? std::string("Ahin/Chimera") : actorModel) +
+            "; actorScale=" + std::to_string(actorScalePercent) + "%" +
+            "; backdrop=" + (skyBackdrop ? "1" : "0") + "; no HUD/simulation; per-instance resources";
         SetEnvironment("PRISTON_FRAME_METRICS", trace.c_str());
         SetEnvironment("PRISTON_METRICS_SCENE", scene.c_str());
         SetEnvironment("PRISTON_METRICS_ENTITY_COUNT", argv[2]);

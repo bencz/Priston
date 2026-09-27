@@ -51,7 +51,8 @@ namespace
 	void Run(SDL_Window *window)
 	{
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "renderer initialization failed");
+		// Raw glReadPixels of the scene framebuffer needs single-sample storage.
+		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false, 1), "renderer initialization failed");
 		renderer.SetDiagnosticsEnabled(true);
 		const auto mesh = MakeScene();
 		ModernStageResources resource;
@@ -267,7 +268,7 @@ namespace
 
 		// Fixed camera/lights, moving opaque prop. More than four residents exposes
 		// a stale cached self-shadow even when light selection never changes.
-		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "moving prop renderer failed");
+		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false, 1), "moving prop renderer failed");
 		pointVertices = pointMesh.Vertices();
 		pointIndices = pointMesh.Indices();
 		pointBatches = pointMesh.Batches();
@@ -314,8 +315,8 @@ namespace
 		Require(movingUpdates == fixedLamps.count, "moving prop did not refresh all intersecting resident lamps");
 		for(int frame = 0; frame < 4; ++frame) propFrame(true);
 		const auto settled = propFrame(true);
-		Require(renderer.Diagnostics().pointShadowUpdates == kPointShadowUpdatesPerFrame,
-			"stationary prop forced more than the background refresh budget");
+		Require(renderer.Diagnostics().pointShadowUpdates == 0,
+			"stationary prop re-rendered cached point shadows");
 		SaveRenderEvidence(std::vector<unsigned char>(moving.begin(), moving.end()), 64, 64, "prop-first-pose-frame");
 		SaveRenderEvidence(std::vector<unsigned char>(settled.begin(), settled.end()), 64, 64, "prop-settled-pose-frame");
 		Require(moving == settled, "moving prop received cached shadows from its previous pose");
@@ -333,7 +334,7 @@ namespace
 		for(const auto modelType : {smLib3d::MaterialModel::MetallicRoughness, smLib3d::MaterialModel::Unlit})
 		for(const bool gpu : {false, true})
 		{
-			Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false), "native prop renderer failed");
+			Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false, 1), "native prop renderer failed");
 			Require(renderer.UploadStageResources(pointResource, floorMesh), "native prop floor upload failed");
 			smLib3d::Asset asset;
 			asset.nodes.resize(1);
@@ -379,8 +380,8 @@ namespace
 			const auto settledNative = propFrame(true);
 			Require(firstMoved == settledNative && firstMoved != original,
 				"untextured native prop received a stale pose shadow");
-			Require(renderer.Diagnostics().pointShadowUpdates == kPointShadowUpdatesPerFrame,
-				"stationary native prop exceeded the background refresh budget");
+			Require(renderer.Diagnostics().pointShadowUpdates == 0,
+				"stationary native prop re-rendered cached point shadows");
 			const auto firstRemoved = propFrame(false);
 			Require(renderer.Diagnostics().pointShadowUpdates == fixedLamps.count,
 				"removed native prop did not invalidate resident shadows");

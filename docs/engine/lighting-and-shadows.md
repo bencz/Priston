@@ -76,9 +76,18 @@ use a 3-by-3 grid and eight triangles. Their half-extents remain fixed-point
 inputs, converted to floating world units at construction. Footprint V is
 reversed. Large-shadow triangle `(1,2,4)` retains U=0 at its first corner;
 face-corner vertices preserve that UV difference instead of forcing a single
-UV onto the shared grid vertex. Vertex light is explicitly RGB 208, alpha 255.
-Shadow materials retain Shadow blend and self illumination; footprints retain
-Alpha blend and their authored material defaults.
+UV onto the shared grid vertex. Vertex light is RGB 255 for the self-illuminated
+shadow material and 208 for footprints, alpha 255. Shadow materials retain Shadow
+blend and self illumination; footprints retain Alpha blend and their authored
+material defaults. Classic forced the vertex color of self-illuminated materials
+to white, so the blob multiplies the ground by its texture alone and its white
+border is neutral. `ConfigureShadowReceiver(..., selfIlluminated)` keeps that
+for self-illuminated Shadow/InverseShadow masks: the global tint
+(`colorAdjustment`, darkened at night and in rain) is zeroed and fog blends toward
+the neutral value (white for Shadow, black for InverseShadow) instead of the fog
+color. Without it the 128x128 `bshadow.bmp` showed as a dark square around the
+actor whenever the directional shadow is off (rain, interiors). Authored stage
+shadow masks keep tint and fog.
 
 `presentation/actors/ActorRender.cpp` applies the existing shadow visibility,
 distance, death-fade and CSM-selection conditions before `RenderDevice::DrawMesh`.
@@ -128,19 +137,58 @@ Static and skinned draws select after batch visibility/material checks.
 Skinned batches use their animated per-bone AABBs, so a light touching a hand,
 weapon or large attachment is not rejected merely because the actor pivot is
 outside its radius. Per-batch selection statistics count candidate tests and
-selected lights, not unique lights across the frame. More than eight overlapping
-lights still require prioritization; there is no tiled/clustered light list.
+selected lights, not unique lights across the frame. The eight-light selection
+applies only to vertex-local quality; pixel quality uses the clustered list
+below, and batches skip the selection entirely.
 Solid stage surfaces with `SMMAT_BLEND_NONE` **or** `SMMAT_BLEND_ALPHA`, zero
 Transparency and no render-latter flag are partitioned into 512-world-unit XZ
 cells by triangle centroid. ALPHA is common even on opaque legacy terrain;
 leaving it in one map-wide material batch makes unrelated rooms compete for
 the same eight lights. Spatial grouping changes neither asset triangles nor
 collision geometry. Bounds still cover whole triangles, including those crossing
-cell boundaries; the selector's eight-light limit remains applicable.
+cell boundaries. Native (metallic/roughness or unlit) material cells with fewer
+than 256 triangles merge per material into 2048-unit cells (four by four fine
+cells), which reduces draws and lets them reach the level-of-detail threshold;
+classic stages keep their 512-unit cells.
+
+### Clustered point lights
+
+With pixel lighting (`pointLightParameters.y > 0.5`), static and skinned draws
+of both backends take their lamps from a per-view cluster list
+(`render/shared/LightClusters.{h,cpp}`) instead of eight per-batch slots.
+The view is divided into 16 x 9 screen tiles and 24 camera-distance slices,
+logarithmic between 32 and 16384 world units (slice =
+`log(max(d,32)) * scale + bias`). `BuildLightClusters` projects the eight
+corners of each usable light's range box with the draw's world-view-projection;
+a corner behind the camera widens it to the whole screen, and a box outside the
+screen or beyond the far distance is skipped. Every covered cluster receives the
+light's index, strongest first (maximum absolute RGB), at most 64 lights per
+cluster and 16 per cluster on average (`kLightClusterIndexCapacity`); lights
+past a cap are dropped only in that cluster.
+
+The GPU data is one `uint` buffer (D3D11 `Buffer<uint>` at t15, R32_UINT;
+OpenGL `usamplerBuffer` on texture unit 15, GL_R32UI):
+
+| Words | Content |
+|---|---|
+| 0 .. 3455 | One record per cluster: `offset << 8 | count` into the index list |
+| 3456 .. 3456+128*12-1 | Fixed light table, 12 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, two zero words. Unused lights are zero. |
+| after the table | Light indices, cluster after cluster |
+
+`lightClusterParameters` (offset 1424) holds viewport width and height, slice
+scale and bias; width zero disables clusters and restores the per-batch arrays.
+The shader finds the cluster from the pixel position and the world distance to
+`cameraPosition` and loops over exactly that cluster's lights with the same
+attenuation, incidence and point-shadow visibility as the per-batch path.
+`LightClusterCache` keeps four entries keyed by viewport, camera, matrix, the
+lights and the resident shadow emitters, so all draws of one view share one
+build and each backend uploads a buffer slot only when its generation changes.
+In the classic stage fragment path, a pixel without any reaching lamp keeps the
+interpolated vertex light, as before.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1376-byte, 16-byte-register-aligned contract shared
+`StageShaderConstants` is a 1440-byte, 16-byte-register-aligned contract shared
 by C++, HLSL and GLSL std140. Matrices use the existing shared row-vector memory
 convention (HLSL row-major compilation; GLSL's matrix upload interpretation).
 Offsets are asserted in RenderMesh.h; changing a declaration in one backend
@@ -161,7 +209,7 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 416 | 128 | pointLightColor[8] | Signed RGBA light contributions |
 | 544 | 16 | pointLightParameters | x count; y pixel lighting when >0.5; z selected authored-lamp bitmask (bits 0..7, exactly represented as float); w reserved zero |
 | 560 | 192 | lightViewProjection[3] | Near/middle/far light transforms |
-| 752 | 16 | shadowParameters | strength, receiver bias, reciprocal map size, valid cascade count |
+| 752 | 16 | shadowParameters | strength (opacity for environment receivers), receiver bias, reciprocal map size, valid cascade count |
 | 768 | 16 | shadowCascadeCoverage | xyz receiver/capture ratios; w transition width |
 | 784 | 256 | pointShadowPositionRange[16] | Resident emitter XYZ and raw radius; unused/invalid slots are zero |
 | 1040 | 16 | pointShadowParameters | x exclusive upper slot bound (0..16), not occupied count; y reciprocal face resolution; z near plane; w reserved |
@@ -169,7 +217,7 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 1088 | 64 | pointShadowStrength[16] | Four packed float4s; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
 | 1152 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
 | 1168 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w reserved zero |
-| 1184 | 16 | environmentToSun | xyz surface-to-sun direction; w reserved zero |
+| 1184 | 16 | environmentToSun | xyz surface-to-sun direction; w 1 for world surfaces that take authored light, with or without the outdoor environment (0 for backdrops and additive/shadow-mask batches) |
 | 1200 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
 | 1216 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
 | 1232 | 16 | actorMaterialParameters | x selects base UVs for an equipment overlay without authored secondary UVs; yzw reserved zero |
@@ -181,12 +229,16 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 1328 | 16 | cameraPosition | World-space camera XYZ; W reserved zero. Distinct from the shadow focus origin. |
 | 1344 | 16 | actorOrigin | XYZ added after weighted skinning; W reserved zero. Captured independently for color and shadow submissions. |
 | 1360 | 16 | actorSkinLight | XYZ resolved game light direction in Q8; W is 256/presentationScale. |
+| 1376 | 16 | shadowCascadeTexel | XYZ texel size of the near/middle/far cascade maps in normalized map units; W reserved zero |
+| 1392 | 16 | lodParameters | X mesh LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose ordered-dither rank is below t, -t keeps the others; YZW reserved zero. See [mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail) |
+| 1408 | 16 | environmentProbe | X 1 when the environment probe holds a captured backdrop; Y its highest specular mip; ZW reserved zero. See [image-based ambient](#image-based-ambient-environment-probe) |
+| 1424 | 16 | lightClusterParameters | X viewport width (0 disables clusters), Y height, Z slice scale, W slice bias. See [clustered point lights](#clustered-point-lights) |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
-fog and shadow coordinates. In environment mode, the diffuse interpolator
-instead carries raw vertex-local RGBA (zero in pixel-local mode); diffuse is
-reconstructed in the fragment program. Reusing this four-component slot keeps
+fog and shadow coordinates. In environment mode, and always for native
+materials, the diffuse interpolator instead carries raw vertex-local RGBA (zero
+in pixel-local mode); diffuse is reconstructed in the fragment program. Reusing this four-component slot keeps
 the GLSL user varying payload at 63 scalar components, including its separate
 centroid UV and center-derivative UV arrays. The mode is uniform per draw.
 Both static and skinned vertex programs provide the same fragment interface.
@@ -417,10 +469,31 @@ The night direction uses phase `(N-1380)/300`, vector
 as the sun. It moves west-to-east over 23:00..04:00, continuously across midnight
 and at the shared solar endpoints. Ten-game-minute moon fades at both ends
 avoid an instantaneous color/contrast handoff. Exactly at 23:00 and 04:00 the
-direct components are zero. WorldPresentation requests directional shadows
-outdoors whenever max(directionalRGB)>0.001, regardless of SkyPeriod; interiors
-retain authored lighting. Thus nighttime shadows have the same three-map
-update cost as daytime, subject to existing culling, rather than being free.
+direct components are zero. Outdoors, WorldPresentation sets the directional
+shadow strength to `DirectionalShadowOpacity(environment)`
+(`presentation/environment/EnvironmentLighting.h`) and requests shadows when it
+exceeds 0.001, regardless of SkyPeriod; interiors retain authored lighting.
+Receivers compute `authored * (ambient + directional * visibility)`, so a fully
+shadowed surface loses the directional share of its light:
+
+```text
+share   = max over RGB of directional / (ambient + directional)  (channels with directional > 0)
+t       = clamp((share - 0.045) / (0.08 - 0.045), 0, 1)
+opacity = t*t*(3-2*t)
+```
+
+Clear day (share about 0.33), overcast without rain (about 0.11) and clear night
+moonlight (about 0.24) give opacity 1. Full rain leaves about 4.2% by day and
+1.9% at night: opacity 0, no cascade is updated and receivers take the
+unshadowed path (measured image change at most 7/255, median 1/255). Partial
+weather and the dawn/dusk and moon handoffs fade through the range instead of
+switching. `shadowParameters.x` carries this opacity. Environment receivers
+return the cascade result unchanged when the opacity is 1 and otherwise
+`lerp(uncovered, shadowed, opacity)`, where uncovered is the incidence term
+(1 for PBR, which applies incidence in its BRDF). Legacy receivers without
+environment lighting keep applying `shadowParameters.x` as blend strength at
+their call site. Visible nighttime shadows still cost the same three-map update
+as daytime, subject to existing culling.
 Allocating/enabling maps
 does not control the color gradient: when maps are unavailable, direct light
 still uses smooth incidence with visibility one. No hidden renderer clock or
@@ -434,6 +507,112 @@ and UI/hover portraits. Additive/AdditiveColor and Shadow/InverseShadow batches
 disable the environmental base multiplier. The shared material policy restores
 the enable flag from source constants for every subsequent batch. Projected
 particles and screen UI use different shaders and do not consume this frame.
+
+### Unlit world surfaces
+
+A native unlit material drawn as a world surface (`environmentToSun.w`) is lit
+like a classic stage, whose vertex light and night offset are display-referred.
+Its `COLOR_0` is linear per glTF, so the shader first encodes it:
+
+```text
+authored = saturate((legacyLight.rgb - colorAdjustment.rgb) / 255)   # COLOR_0
+         * lightmap                                           # when bound
+light    = sRGB(authored) * 255 + colorAdjustment.rgb    # night offset, tint
+light   *= ambient + sunlight * saturate(dot(N, toSun)) * directionalShadow
+                                                         # environment mode only
+light   += pixel lamps or vertex-local lamps
+display  = sRGB(sRGBDecode(sRGB(albedo) * saturate(light / 255)) + emission)
+```
+
+`N` includes the normal map. Applying the darkness offset in linear light and
+encoding afterwards darkened white vertices by about 31% instead of the classic
+57% for a night offset of 145; the display-domain order reproduces the classic
+result. With zero offset, a neutral environment and no lamps, the
+result equals plain unlit shading up to the product `sRGB(a)*sRGB(b)` versus
+`sRGB(a*b)`, at most about one display step. Emission adds linear light to the
+lit result and is not clamped, so it can exceed white for bloom. Backdrops and additive or shadow-mask batches clear the flag and
+remain plain unlit. The `environment-probe-render` test checks the indoor and
+outdoor night cases, emission, sun incidence and the untouched backdrop on both
+backends. Authoring rules are in the [GLB guide](glb-authoring.md#7-how-unlit-world-surfaces-are-lit).
+
+Metallic/roughness world surfaces take the same display-referred authored light
+and night offset, then light the result linearly:
+
+```text
+base.rgb = albedo * sRGBDecode(saturate(sRGB(authored) + colorAdjustment.rgb / 255))
+```
+
+Without an offset this is exactly `albedo * COLOR_0`. Subtracting the offset in
+linear light instead left a matte surface with a night offset of 110 about
+twice as bright on screen as a classic stage. `environment-probe-render` checks
+that the night frame equals the day frame's linear color scaled by
+`sRGBDecode(1 - 110/255)`.
+
+### Image-based ambient (environment probe)
+
+Physically based materials receive their ambient light from the backdrop the
+game draws: the sky domes and distant scenery submitted as backdrop models
+(`DrawMesh(..., backdrop = true)`, for example HoSky's `DrawModel`). Priston
+materials keep their authored vertex lighting, so classic content is unchanged.
+
+Capture. Every backdrop draw is captured a second time into a dedicated
+`WorldFrameResources` (`environmentResources_`) that replay flushes do not clear.
+At EndFrame, after the shadow fallbacks and before composition,
+`ModernRenderSystem::UpdateEnvironmentProbe` redraws them into a 128x128 sRGB
+capture cube, one face at a time, each around its own snapshot's camera
+position. `BuildCubeFaceViewProjection` (render/shared/EnvironmentProbe) builds a
+90 degree face frustum in the renderer's left-handed row-vector convention.
+Direct3D stores faces top-down as the rasterizer writes them. OpenGL samples a
+face's first row as its top while framebuffers store the bottom row first, so
+OpenGL renders the faces upside down (`kFacesBottomUp`) with mirrored front
+faces (`SetMirroredWinding`). Each face is first cleared to the frame's fog
+color, which fills the lower hemisphere where no backdrop draws. The probe
+saves and restores the viewport and scissor; the capture has no depth buffer,
+so backdrops draw in submission order as on screen.
+
+Filtering (`d3d11_environment.hlsl` / `opengl_environment_fragment.glsl`).
+The capture's mip chain is generated in linear light through its sRGB view.
+The specular cube (RGBA16F, 128x128, six mips) holds GGX-prefiltered radiance
+for perceptual roughness mip/5, with 64 importance samples per texel that read
+the capture mip matching each sample's solid angle. Mip 0 is the unfiltered
+capture. The irradiance cube (RGBA16F, 16x16) holds the cosine-weighted mean
+radiance (irradiance/pi) from 256 samples. Its alpha is the backdrop's mean
+luminance, the average of the capture's six 1x1 face mips. The split-sum
+environment BRDF (RG16F, 64x64) is computed once on the CPU for the renderer's
+GGX distribution and height-correlated Smith visibility.
+
+Shading (`PbrAmbient` in the PBR shaders). With `environmentProbe.x` set:
+
+```text
+scale = luma(environmentAmbient.rgb) / max(irradiance.a, 0.02)
+F     = F0 + (max(1 - roughness, F0) - F0) * (1 - N.V)^5
+(A,B) = brdf(N.V, roughness)
+ambient = scale * (irradiance(N) * base * (1 - metallic) * (1 - F)
+                   + specular(reflect(-V, N), roughness * 5) * (F0 * A + B)) * occlusion
+```
+
+The scale keeps the time-of-day ambient level: the backdrop contributes
+direction, color and reflections, while the lighting keys keep deciding how
+bright the ambient is, including night darkness. Without a probe (interiors,
+login screens, the first frame, or failed probe allocation) the uniform
+approximation remains:
+`environmentAmbient * (base * (1 - metallic) * (1 - F0) + F0 * (1 - 0.5 * roughness))`.
+The probe captured at EndFrame is used from the next frame; its validity is
+written into each non-backdrop draw's constants at submission.
+
+Bindings: Direct3D 11 t12 (specular), t13 (irradiance), t14 (BRDF) with a
+trilinear clamp sampler at s10; OpenGL texture units 12 to 14 with seamless cube
+filtering. OpenGL therefore requires 15 fragment texture units (3.3 guarantees
+16). Probe resources are optional: when their allocation or shader compilation
+fails the renderer logs once and keeps the uniform ambient.
+
+The `environment-probe` test checks the face matrices against the sampling
+convention for both row orders, half-float conversion and the BRDF table's
+energy bounds. `environment-probe-render` draws a backdrop sphere whose color
+encodes its direction and checks, on each backend, that mirrors facing +Y, +X
+and +Z reflect the predicted directions, that a rough surface follows the
+irradiance around its normal, and that the frame before the first capture uses
+the uniform ambient.
 
 ### Smooth shading normals versus geometric shadow planes
 
@@ -472,6 +651,9 @@ OBJ 0x00008 and DYNAMIC 0x80000. These file-format fields are unchanged.
 the typed smRENDER3D overload. Registration preserves type in smRENDLIGHT;
 the untyped effect/player-fill overload explicitly clears type to zero when
 reusing a slot. OBJ selects the separate object-only light pool.
+GLB stages author these lamps as `KHR_lights_punctual` point lights; node
+extras select NIGHT, LENS and OBJ (see the
+[GLB authoring guide](glb-authoring.md#9-lamps-stages-only)).
 
 NIGHT lamps use the interpolated DarkLevel, not the binary NightDayTime flag:
 
@@ -611,11 +793,11 @@ stored vertex color must not be treated as unlit albedo.
 ### Local point-shadow atlas and scheduling
 
 `PointShadowPass` collects visible candidates and schedules rendering;
-`render/shared/PointShadowCache.h` owns selection, stable layer identity,
-retirement fades and refresh priority. The backend shadow-target
+`render/shared/PointShadowCache.h` owns selection, stable slot identity,
+retirement fades and the static/face key comparison that schedules work. The backend shadow-target
 implementations own allocation, API bindings and viewport restoration. Both
 backends expose the same typed interface to the shared passes. The local and
-directional passes reuse `DrawShadowCasters`, immutable ShadowFrameResources,
+directional passes reuse the stage/actor caster replay, immutable ShadowFrameResources,
 captured skinning palettes, per-face ClipVolume culling and alpha-cutout material
 policy. No extra simulation/animation update occurs for each cube face.
 
@@ -659,6 +841,50 @@ materials keep their base/opacity sampling, channels, UV offsets and samplers.
 Depth testing/writing, rasterizer state, geometry and range order are unchanged.
 This applies to directional and local maps. OpenGL retains its fragment program
 and the same shared shadow-material and range-selection policy.
+
+Each directional update and each local-atlas update opens one stage-renderer
+shadow pass after its first target selection (`BeginShadowPass`) and closes it
+(`EndShadowPass`) before the shadow map's `EndCascades` (atlas `EndPass`)
+restores the scene target. Between these calls only shadow-map target, clear, face-copy and viewport calls
+and GPU timestamp queries may use the context; no color, UI, projected or
+upload work is interleaved. `render/shared/ShadowPassBindings.h` records the
+last shadow state issued in the pass, without owning any GPU object:
+
+| Record entry | D3D11 binding | OpenGL binding |
+|---|---|---|
+| Shared (once per pass) | Triangle-list topology, b0 constants for VS/PS, sampler s0, shadow rasterizer, depth-write and no-color blend states | Stage-constant uniform block 0, blend off, cull off, depth test on, depth mask on, polygon offset (0, 1) |
+| Program | Input layout and vertex shader pair (static or skinned) | Static or skinned shadow program |
+| Geometry | Vertex buffer, stride and index buffer | Vertex array (owns the index buffer binding) |
+| Palette | VS b1 bone palette | Uniform block 1 bone palette |
+| Alpha test | `PSShadow` or no pixel shader | Not recorded; one program handles both |
+| Alpha texture | t0 | Unit 0 `GL_TEXTURE_2D` |
+| Default sampler | Not recorded; s0 is shared | Unit 0 sampler object 0 for Priston ranges |
+
+An entry is rebound only when its value differs from the recorded value, so
+state survives submissions, cascades, local layers and cube faces. Native
+material ranges bind their own samplers (and t6/unit 6 opacity) per range and
+invalidate the recorded default sampler. Palette identity is the buffer handle:
+rewriting the renderer's scratch palette with discard/SubData semantics keeps
+the same binding valid. Color `Draw`/`DrawSkinned` forget the record, and
+`Shutdown` clears it. Captured snapshots keep recorded geometry and texture
+pins alive for the pass; palette buffers are renderer-owned. `EndShadowPass` releases only what a standalone draw would
+have released: D3D11 unbinds t0; OpenGL resets material samplers 0..7 to zero,
+selects texture unit 0, disables polygon offset and unbinds the vertex array,
+generic uniform buffer and program. OpenGL must end the pass before
+`EndCascades`, which restores the vertex array saved at the first cascade.
+
+Shadow draws issued outside a pass (direct backend users and tests) start from
+an unknown record, bind every entry they use and release per call exactly as
+before. Draw ranges, order, constants, alpha thresholds and depth output are
+the same inside and outside a pass; `AssetRenderingTests` compares both paths
+for static/skinned and native-mask/Priston-cutout casters in distinct screen
+quadrants, across two cascades and with scratch or cached palettes.
+
+Caster replay keeps one `StageShaderConstants` value per view and
+overwrites only `alphaRef` and `actorOrigin` for each submission (zero origin
+for stage and CPU-deformed actors, the captured asset origin for GPU-skinned
+actors). The uploaded bytes equal those of a fresh per-submission copy, so the
+content-based constant cache behaves as before.
 
 `ShadowBatchTraversal` merges adjacent index ranges after eligibility and
 per-view culling. Opaque ranges do not require a common color material. Cutout
@@ -707,61 +933,85 @@ clamped to 0..0.1 seconds per update, not simulation ticks or an assumed FPS.
 Initial scene assignments start at full strength once rendered. Emitters beyond
 the resident budget remain unshadowed; this is not an unlimited-light renderer.
 
-The background schedule updates up to four complete lights per frame (24 face
-views). Invalid desired layers have priority, then the least recently rendered
-eligible layer; ties use slot order. Desired layers and pose-dirty retiring
-layers are eligible. Non-updated layers retain their depth and source identity
-instead of becoming unshadowed. With sixteen unchanged desired sources, each
-updates every four frames; fewer sources update more often. Moving poses use
-the same-frame correctness exception below, not that periodic latency.
-There is no static/dynamic atlas split or motion reprojection. Each scheduled
-layer captures the current immutable caster set. `ActorResources::PoseRevision`
+Each resident slot keeps two depth images per face. The static image holds only
+stage submissions; the composed image, sampled by receivers, is a copy of the
+static image plus the dynamic (actor) casters of that face. Keys decide what is
+rebuilt; nothing is refreshed on a timer, and an unchanged scene renders no
+point-shadow views at all.
+
+- Static key (per slot): a hash over every captured stage batch whose bounds
+  intersect the light's cube of influence (group rejection first). It covers the
+  stage upload revision (`StageResources::Revision`), the submission alphaRef,
+  the batch index, base-texture/alpha-test/alpha-stage/blend state, the alpha UV
+  offset and the texture handles replay can sample (stage 0, the alpha stage and
+  stage 6). Stage replacement, texture residency, animated cutout images/UVs and
+  thresholds therefore change it. A changed light position or radius is already
+  a different slot owner.
+- Face key (per slot face): an order-independent combination of the keys of the
+  actor submissions whose casting-batch bounds intersect both the cube of
+  influence and the face frustum. An actor key hashes its pose revision,
+  alphaRef, world anchor, asset origin and the per-batch fields above for its
+  casting batches. The same face lists are the only actors drawn into the face.
+
+`ActorResources::PoseRevision`
 is a render-thread, backend-local monotonically assigned generation: successful
 CPU deformation/upload and skinned-palette evaluation assign a new value;
 unchanged pose-cache hits retain it. Resource replacement cannot reuse an old
 pose generation. The revision is runtime-only and changes no model bytes.
-
-Actor shadow submissions capture that revision alongside their geometry and
-palette. Before scheduling local maps, the point pass collects sorted unique
-revisions of shadow-eligible actor batches intersecting each resident light's
-cube of influence. It uses captured world bounds, not object pivots; absent or
-malformed bounds fail open. The cache compares exact revision lists rather than
-a hash. Appearance, deformation, movement and removal therefore dirty existing
-maps, including a retiring map still being faded out.
+Appearance, deformation, movement and removal therefore change the key of every
+face the actor reaches, including faces of a retiring map. Actor bounds are the
+union of captured world bounds of its casting batches, not object pivots; absent
+or malformed bounds fail open.
 
 Native metallic/roughness and unlit batches participate even without a base
 texture: their material factors can define an opaque or masked caster by
 themselves. Requiring `ShadowBatchState::hasBaseTexture` for these batches would
 exclude poses that the native shadow replay accepts. Priston batches retain
-their base-image requirement. This collection is conservative: final mask-image
+their base-image requirement, and every casting batch must satisfy
+`BatchCastsShadow`. This classification is conservative: final mask-image
 availability and alpha coverage remain the responsibility of shadow replay;
-collecting a revision does not force an otherwise ineligible batch to draw.
+listing an actor for a face does not force an otherwise ineligible batch to draw.
 The rule applies to both CPU-deformed and GPU-skinned actor resources.
 
-The first four updates keep the ordinary admission/oldest-map schedule. After
-that budget, all remaining pose-dirty resident maps refresh in the same frame,
-before color replay, at most sixteen maps (96 face views) total. An unchanged
-scene retains four updates (24 views), with no additional atlas allocation.
-This exception is necessary because a current animated receiver cannot safely
-sample its own previous-pose silhouette. It may increase CPU submission/GPU cost
-when many moving actors intersect many lights; it is not a demonstrated FPS
-optimization. Revision vectors and a shared scratch vector reuse capacity.
-Static material/UV animation still follows the periodic refresh schedule; pose
-invalidation does not establish a general texture-content revision contract.
+Per frame, after selection:
+
+1. Up to four desired slots whose static image is missing or whose static key
+   changed render static depth for all six faces. Invalid slots have priority,
+   then the least recently rendered; ties use slot order. Retiring slots keep
+   their static image. A slot waiting for this budget stays invalid (unsampled).
+2. Every face whose composed image is missing, or whose slot rendered static
+   depth this frame, is rebuilt before color replay. A composed face whose key
+   changed is rebuilt when a receiver of this frame can sample it: its receiver
+   box (the light-range cube cut at the light along the face's dominant axis)
+   intersects the clip volume of at least one point-shadow receiver draw.
+   Receiver clip matrices are collected from the same draws that feed candidate
+   selection, up to eight distinct matrices; more distinct matrices rebuild
+   every stale face. A skipped face keeps its pending key and composed
+   footprint, so it rebuilds exactly when it next becomes sampleable. A
+   rebuild copies the static face (or restores the union of the previous and
+   current dynamic footprints) and then draws that face's actor and animated
+   stage casters. This step has no budget, because a current animated receiver
+   must not sample its own previous-pose silhouette. It includes retiring maps.
+
+A slot becomes valid once all six composed faces exist. A composed face equals
+a full render of the same casters: depth testing keeps the nearest caster
+independently of drawing order. Static stage casters are drawn only by static
+renders; directional middle and far cascades skip casters inside the inner
+cascade's core (see the directional section). Face lists,
+actor keys and bounds are members that reuse capacity.
 
 F9's `Local shadows` row reports the last completed frame's distinct collected
 candidates, valid occupied maps with nonzero strength (including retiring maps),
-and fully refreshed emitters. These are light counts, not faces, draws, all map
-lamps or proof that a particular visible receiver has a shadowed light. At most
-sixteen maps and sixteen refreshes are possible; more than four refreshes means
-the pose-correctness exception is active. A disabled collection has zero
-candidates; retained cache maps may still exist after leaving the world. This
-row and the independent local GPU span help distinguish budget pressure from
+and emitters with at least one rebuilt face. These are light counts, not faces,
+draws, all map lamps or proof that a particular visible receiver has a shadowed
+light. A static scene reports zero rebuilt emitters. A disabled collection has
+zero candidates; retained cache maps may still exist after leaving the world.
+This row and the independent local GPU span help distinguish caster churn from
 caster/receiver errors without synchronous GPU readback.
 
 The same emitter counts are recorded per source frame in the optional metrics
 CSV. `pointShadowDraws` separates local caster draws from the combined shadow
-draw count; `pointShadowCpuMs` measures inclusive CPU selection, pose invalidation
+draw count; `pointShadowCpuMs` measures inclusive CPU selection, key computation
 and submission, independently of the asynchronous GPU `pointShadows` span.
 Candidate collection and first atlas allocation precede that CPU scope.
 `pointLightsTested` and `pointLightsSelected` count batch selections rather than
@@ -769,19 +1019,23 @@ unique emitters or fragment lighting operations. See the
 [frame trace contract](../architecture/render-pipeline.md#frame-counter-and-trace-contract)
 for column positions, unavailable samples and counter reset semantics.
 
-A depth texture array contains sixteen 1536x1024 layers, each with six 512x512
-faces. It contains 25,165,824 depth texels (96 MiB at 32 bits/texel, excluding
-driver overhead; actual GL storage is implementation-dependent).
-D3D11 uses R32_TYPELESS storage/D32_FLOAT per-layer DSVs and an R32_FLOAT
-Texture2DArray SRV; OpenGL uses DEPTH_COMPONENT24 with per-layer FBO attachments.
-The resource
+Two depth texture arrays, static and composed, hold 96 slices of 512x512 each:
+sixteen slots times six faces, slice `slot * 6 + face` (`PointShadowFaceSlice`).
+Each array has 25,165,824 depth texels (96 MiB at 32 bits/texel, 192 MiB for
+both, excluding driver overhead; actual GL storage is implementation-dependent).
+D3D11 uses R32_TYPELESS storage with D32_FLOAT per-slice DSVs; only the composed
+array has an R32_FLOAT Texture2DArray SRV. A face is composed with a
+whole-subresource `CopySubresourceRegion`, since depth resources allow no partial
+copies. OpenGL uses DEPTH_COMPONENT24 arrays with one FBO per slice and composes
+with a depth `glBlitFramebuffer` (identical formats, NEAREST).
+The composed resource
 occupies texture unit/register 11, after material stages 0..7 and directional
 maps 8..10. Allocation failure disables local shadows without disabling lighting.
-Every scheduled light updates all six faces with one layer-only clear; other
-cached layers must remain intact. One target/viewport save/restore scope covers
-the scheduled updates and can begin at any layer, not necessarily zero.
-Face order is +X,-X,+Y,-Y,+Z,-Z; cell coordinates are `(face % 3, face/3)` within
-the light's layer, in each API's texture origin.
+Static faces are cleared individually; composition overwrites the whole face, so
+other cached faces remain intact. One target/viewport save/restore scope
+(`BeginPass`/`EndPass`) covers all static renders and compositions of a frame.
+Face order is +X,-X,+Y,-Y,+Z,-Z; receivers load cell `(x, y)` of the face's
+slice in each API's texture origin.
 Each face uses a 90-degree perspective, near plane 4 and far plane equal to the
 emitter's radius. Geometry closer than the near plane cannot occlude that source.
 
@@ -855,15 +1109,22 @@ Strength is clamped to [0,1]. Passing
 null ends collection without discarding pending work; disabling a frame resets
 pending/valid cascade state and snapping phases.
 
-| Cascade | Receiver radius | Capture radius | Depth extent |
-|---|---:|---:|---:|
-| Near | 350 | 384 | 1800 |
-| Middle | 1250 | 1344 | 3200 |
-| Far | 5200 | 5376 | 7000 |
+| Cascade | Receiver radius | Capture radius | Depth extent | Map | Fallback map |
+|---|---:|---:|---:|---:|---:|
+| Near | 350 | 384 | 1800 | 3072² | 2048² |
+| Middle | 1250 | 1344 | 3200 | 3072² | 2048² |
+| Far | 5200 | 5376 | 7000 | 1536² | 1024² |
 
-Units are floating world units. Maps request 3072² each with a 2048² allocation
-fallback. D3D11 uses R32_TYPELESS storage, D32_FLOAT DSVs and R32_FLOAT SRVs;
-OpenGL uses DEPTH_COMPONENT24. All three projections/maps update together.
+Units are floating world units. The depth extent is the distance from the focus
+plane to either end of the orthographic range along the light, so each map
+spans twice that extent. The far map has half the linear density of the others
+(7 world units per texel at 1536²): it receives only distant, small on-screen
+geometry, and the middle/far crossfade hides the change. If any cascade of the
+preferred set fails to allocate, the whole fallback set is requested. D3D11
+uses R32_TYPELESS storage, D32_FLOAT DSVs and R32_FLOAT SRVs; OpenGL uses
+DEPTH_COMPONENT24. All three projections/maps update together, each snapping
+its focus phase to its own texel size; `shadowCascadeTexel.xyz` carries the
+three texel sizes to the receivers (`shadowParameters.z` is reserved zero).
 The sixteen-light local atlas is allocated independently, only after collection
 finds a visible eligible authored lamp, not merely when a focus is supplied.
 Disabled local shadows, vertex-local lighting, no lamps and effect-only lights
@@ -880,18 +1141,56 @@ permission. Ordinary actor color submissions cast with colorAdjustment.a >=
 depth-write flag. Explicit CaptureActorShadow supports off-camera collection.
 Backend material eligibility additionally requires writesDepth and excludes
 Shadow/InverseShadow blend masks. Material cutouts use their captured opacity
-texture, UV offset and at least 60/255 alpha reference.
+texture, UV offset and at least 60/255 alpha reference. Legacy cutout casters
+sample that alpha with a dedicated trilinear, wrap-addressed sampler without
+anisotropic taps (`shadowAlphaSampler_` on both backends; the color pass keeps
+16× anisotropic filtering). Seen from the light, grazing leaves and cloth would
+otherwise take up to sixteen taps per shadow texel; the mip-filtered test only
+softens coverage of nearly edge-on cutouts. Native masked materials keep their
+authored samplers.
 
 Actor coarse rejection tests captured batch geometry against the cascade's
 six light-space planes, not a circle around the actor anchor. Unknown/no batch
 bounds are not evidence of invisibility. Backend per-batch clipping remains in
 force, and fully rejected skinned draws avoid palette uploads.
 
-The shader selects the first covering cascade (XY extent strictly inside
-receiver/capture ratio and projected Z within [0,1]), with smoothstep
-crossfades over normalized width 0.08. The far edge fades toward visibility 1.
-For each map, a continuous 5×5 tent spans 6×6 texel centers: 36 comparisons,
-implemented as nine gathers or equivalent scalar reads. The reference at each
+The middle and far maps omit casters that no receiver sampling them can see
+(`ShadowCascadeReplay::innerMatrix`/`limit`). All cascades share one orthographic light
+orientation, so a caster only occludes receivers with the same light-space XY.
+A receiver samples cascade *k* only when its XY in cascade *k−1* lies beyond
+that cascade's blend-free core, `receiverRadius/captureRadius − 0.08`.
+Cascade *k* therefore skips every group, batch or actor whose world bounds
+project, with all eight corners, strictly inside that core shrunk by four
+texels of cascade *k* (the tent filter reads at most three texels from a
+receiver) and by 0.0001 NDC for CPU/GPU rounding. The inner cascade's matrix is
+the one built earlier in the same update, so snapping phases agree. Missing,
+non-finite or inverted bounds fail open. The test runs in the shared
+`ReplayShadowBatches` group and batch pre-tests on both backends and in the
+actor pre-test, where a fully excluded actor also skips its palette upload.
+Culling does not change any sampled depth: with the crowd fixture the replayed
+images are byte-identical, while directional shadow draws fall from 1,514 to
+972 per frame by day.
+
+The same `ShadowCascadeReplay` sets `viewLod` for all three directional
+cascades: a stage, prop or actor batch casts the index range its main view drew in this frame
+(`ShadowBatchState::viewFirstIndex`/`viewIndexCount`, the finer level while it
+cross-fades), and its base range when that view drew none. Receivers therefore
+never meet a caster coarser than their own surface. Local (point) shadow maps
+always cast base ranges. See
+[mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail).
+
+The shader selects the near or middle cascade by XY extent alone (strictly
+inside the receiver/capture ratio) and the far cascade by XY extent with
+projected Z within [0,1]. A near/middle receiver outside its cascade's depth
+range compares a clamped reference instead of falling through to a map that
+omits the inner casters; that requires geometry more than 1,800 (near) or 3,200
+(middle) world units off the focus plane along the light. Crossfades use smoothstep
+over normalized width 0.08. The far edge fades toward visibility 1.
+For the near and middle maps, a continuous 5×5 tent spans 6×6 texel centers:
+36 comparisons, implemented as nine gathers or equivalent scalar reads. The far
+map uses a continuous 3×3 tent over 4×4 texel centers (16 comparisons, four
+gathers, weights `max(2 − |d|, 0)` per axis normalized by 16); at its half
+density this keeps the far penumbra close to that of a full-density 5×5 map. The reference at each
 texel is receiver depth extrapolated with the plane gradient minus 0.00001,
 clamped to [0,1]. Gradient derivatives use focus-relative positions and a
 scaled Jacobian; they are computed before divergent/discard paths.

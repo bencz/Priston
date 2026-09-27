@@ -159,6 +159,14 @@ class HoEffectObject
 | `ClassID` | `int` | `CLASS_NONE` (10000), `CLASS_PRIMITIVE_BILLBOARD` (20000), `CLASS_PAT` (30000), `CLASS_ID_PARTICLE_DEST` (40000) |
 | `SkillCode` | `int` | Skill/effect numeric code, used for lookup by `GetAssaCodeEffect` |
 | `Parent` | `HoEffectObject*` | Optional parent; child follows parent position |
+| `Children` | `std::vector<HoEffectObject*>` | Objects whose `Parent` is this object |
+
+`SetParentObject(parent)` unregisters the object from its previous parent's
+`Children` and registers it with the new one. The destructor sets every child's
+`Parent` to null and unregisters itself, so a child whose parent was freed sees
+a null parent, exactly as when a live parent's `StartFlag` cleared and the
+child's `Main` detached it. `HoPrimitiveBillboard::Init` and that detach both go
+through `SetParentObject(NULL)`.
 
 Key virtual methods: `Main()` (update), `Draw(x,y,z,ax,ay,az)` (render), `SetEffectEnd()` (clears `StartFlag`), `GetPos()` (returns world+local as `POINT3D`), `GetSkillCode()`, `SetSkillCode(int)`.
 
@@ -387,6 +395,14 @@ AnimDataMgr.SequenceLoad("Effect\\AnimationData\\NormalHit1.ini");
 
 `GetSearchSequenceData(name)` does a linear scan by filename; the returned index is stored as `AniDataIndex` in billboard objects.
 
+The HoLogic path draws (`HoEffectPatDest::DrawBlur`, `HoEffectShield::Draw`,
+`HoEffectHitLine::Draw`, `HoEffectStun::Draw`) take their material from
+`AnimDataMgr.GetMaterialNum(AniDataIndex)`, the image of the sequence being
+drawn; they formerly also set `TwoSide` on the image slot numbered like the
+sequence. Image materials are created two-sided, so the visible result is
+unchanged. An image slot that never loaded has material −1: those path draws then
+submit nothing, and the shield still draws its billboard and under-pattern.
+
 ---
 
 ## Layer 2 — Old-Gen `cASSAEFFECT` (sinbaram layer)
@@ -398,14 +414,15 @@ The base class for all "Assa" sinbaram-style sprite effects. Instances live in t
 
 ```cpp
 // src/client/sinbaram/AssaEffect.h:523-524
-extern int Assa;                           // most-recently-allocated slot index
-extern cASSAEFFECT *cAssaEffect[5000];     // pool of 5000 raw pointers (cASSAEFFECT_MAX=5000)
+extern int Assa;                                   // most-recently-allocated slot index
+extern cASSAEFFECT *cAssaEffect[cASSAEFFECT_MAX + 1]; // 5000 pooled pointers + unvisited overflow slot
 ```
 
 Key fields:
 
 | Field | Type | Meaning |
 |-------|------|---------|
+| `Holders` / `Retired` | `int` / `bool` | Effects holding a raw pointer to this one, and whether the pool released it (see [full pools and held effects](effects-sinbaram.md#effect-spawning)) |
 | `MOVECODE` | `DWORD` | Movement mode bitmask (see `ASSA_*` constants) |
 | `MOVECODESUB` | `DWORD` | Secondary code when main is already set |
 | `CODE` | `DWORD` | Effect identity code; used for lookup/stop |
@@ -510,15 +527,17 @@ Projectile effect (Laser, Spark, Water, Fire, Ice, BigFire, ChainLighting). Cont
 own target array, preserving order, then sets `CharCount` and `ChainLightingFlag`.
 The copy size is `sizeof(CharList[0]) * count`, not four bytes per target. These
 are in-process pointers (eight bytes in the supported builds), not serialized
-object IDs. Callers must supply a readable list with `0 <= count <= 20`; the
-setter neither clamps the count nor selects targets. Actors are borrowed, not
+object IDs. The setter clamps `count` to `0..20` (the array capacity) and keeps
+the first targets in order; it does not select targets. Chain Lightning passes
+`dmSelected_CharCnt`, which `SKIL_ATTACK_CHAR_MAX` (42) bounds rather than 20, so
+the clamp, not the caller, keeps the copy in bounds. Actors are borrowed, not
 owned, and must remain valid when the projectile reaches its impact branch.
 For `ASSA_SHOT_SPARK`, that branch calls `CelestialChainLighting` only when
 `CharCount >= 2`; it still emits the first-impact spark with a single target.
 
 `AssaRunicGuardianBossHit::Start` has the same native-pointer copy contract for
-its separate `CharList[100]` when `charCount > 0`. Its caller owns target
-selection and must keep the count within that capacity. Neither array is a
+its separate `CharList[100]` when `charCount > 0`, clamping the count to 100.
+Its caller owns target selection (Babel passes at most 32). Neither array is a
 packet or disk representation; fixed-width target serials remain separate.
 
 ### `cASSAPARTSPARK`

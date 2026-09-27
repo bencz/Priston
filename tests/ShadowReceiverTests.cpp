@@ -72,7 +72,7 @@ struct Fixture
         constants.alphaRef=0.5f;
         constants.shadowParameters[0]=0.65f;
         constants.shadowParameters[1]=kShadowReceiverDepthBias;
-        constants.shadowParameters[2]=1.0f/depthSize;
+        std::fill_n(constants.shadowCascadeTexel,3,1.0f/depthSize);
         constants.shadowParameters[3]=3;
         constants.shadowCascadeCoverage[0]=constants.shadowCascadeCoverage[1]=constants.shadowCascadeCoverage[2]=0.9f;
         constants.shadowCascadeCoverage[3]=0.08f;
@@ -190,20 +190,19 @@ struct Fixture
     }
     void PointAtlas(unsigned slot, unsigned face)
     {
-        constexpr unsigned resolution = 8, width = 3 * resolution, height = 2 * resolution;
-        std::vector<float> pixels(width * height * kPointShadowLightCount, 1.0f);
-        for(unsigned y = 0; y < resolution; ++y)
-            for(unsigned x = 0; x < resolution; ++x)
-                pixels[slot * width * height + (face / 3 * resolution + y) * width + face % 3 * resolution + x] = 0;
+        constexpr unsigned resolution = 8;
+        std::vector<float> pixels(resolution * resolution * kPointShadowLightCount * kPointShadowFaceCount, 1.0f);
+        std::fill_n(pixels.begin() + PointShadowFaceSlice(slot, face) * resolution * resolution,
+            resolution * resolution, 0.0f);
         PointAtlasData(resolution, pixels);
     }
     void PointAtlasData(unsigned resolution, const std::vector<float>& pixels)
     {
-        const unsigned width = 3 * resolution, height = 2 * resolution;
         if(!pointAtlas) glGenTextures(1, &pointAtlas);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D_ARRAY, pointAtlas);
-        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, width, height, kPointShadowLightCount, 0, GL_RED, GL_FLOAT, pixels.data());
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_R32F, resolution, resolution,
+            kPointShadowLightCount * kPointShadowFaceCount, 0, GL_RED, GL_FLOAT, pixels.data());
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         renderer.SetPointShadowTexture(pointAtlas);

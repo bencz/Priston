@@ -364,13 +364,13 @@ static SBL_MinFontEffect s_BL_MinFontEffectBuff_3[20]; // E_BL_PRIORITY_3
 
 ### Lifecycle
 
-1. `CreateBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (per-language, includes Korean, English, Taiwan, Japanese, Chinese, Thai, Brazil, Vietnam variants at lines 268-295).
+1. `CreateBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:220`) — called from `Winmain.cpp:4922` when entering the Bellatra zone. Reads `image\Bellatra\Bellatra.dat` (raw binary dump of `s_BL_MinFontEffectInfoBuff` + `s_BL_FontEffectInfoBuff`), loads 9 BMP surfaces + 21 TGA materials, creates `s_EventScore_Font` via `CreateFont` (per-language, includes Korean, English, Taiwan, Japanese, Chinese, Thai, Brazil, Vietnam variants at lines 268-295). After reading the file it validates every composite: `Max_MinEffect_Info` must not exceed 20, each sub-effect priority must be 0-2, each `MinEffect_InfoBuff` index must be below 50, and the referenced descriptor's `MaxFrameNum` must be 0-40. A composite that fails any check never starts.
 
-2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/client/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available.
+2. `SetBellatraFontEffect(eBL_Type, ...)` (`src/client/BellatraFontEffect.cpp:343`) — called by game code to trigger an animation. Finds free slots in priority pools, initializes interpolation steps from frame 0, copies handle into caller's `SBL_SetFontEffect`. Returns 0 if no slots available. A type outside 1-39 (the `smCODE_SOD_EFFECT` packet passes `LParam` directly) or a composite rejected at load is treated like `E_BL_ZERO`: the caller's handle is cleared and 0 is returned.
 
 3. `MainBellatraFontEffect()` (`src/client/BellatraFontEffect.cpp:443`) — called once per game tick. Advances `FrameTime` for each live instance; transitions keyframes (computing new interpolation deltas on frame advance). Handles `DELAY_LOOP` by resetting to frame 0 with new deltas; handles `DELAY_STOP` by freezing. Kills instances that exhaust `MaxFrameNum`. Sweeps `s_IsSetFontEffectBuff` and calls `CheckBellatraFontEffect` to clean up dead composites.
 
-4. `DrawBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp`) — renders live instances. For the preserved data discriminator `E_BL_SURFACE=0`: clips bounds and calls `DrawFzmImage` to submit the CPU image with color-keying. For `E_BL_MAT_GROUP`: builds a 4-corner rotation matrix from `fAng_*`, scales `size + fScale`, calls `DrawBellatraBackToTexture2D`. For `E_BL_FONT_MAT_GROUP`: calls `psSetDefaultRenderState()` then `DrawFontImage()` for the seal name string. These enum numbers remain compatible with Bellatra.dat; they do not select obsolete graphics APIs.
+4. `DrawBellatraFontEffect()` (`src/presentation/ui/events/BellatraFontEffect.cpp`) — renders live instances. For the preserved data discriminator `E_BL_SURFACE=0`: clips bounds and calls `DrawFzmImage` to submit the CPU image with color-keying. For `E_BL_MAT_GROUP`: builds a 4-corner rotation matrix from `fAng_*`, scales `size + fScale`, calls `DrawBellatraBackToTexture2D`. For `E_BL_FONT_MAT_GROUP`: calls `psSetDefaultRenderState()` then `DrawFontImage()` for the seal name string. These enum numbers remain compatible with Bellatra.dat; they do not select obsolete graphics APIs. A keyframe whose `FrameMatBuff` image index is outside the 9 surfaces or 21 materials draws nothing for that frame.
 
 5. `CheckBellatraFontEffect(lpCheckFontEffect, isKill)` (`src/client/BellatraFontEffect.cpp:786`) — returns 0 (dead/invalid), 1 (all sub-effects stopped/held at `DELAY_STOP`), or 2 (still animating). Pass `isKill=1` to forcibly terminate.
 
@@ -387,7 +387,8 @@ Renders a texture-mapped quad centered at `(X, Y)` with half-extents `(HalfSize_
 Draws team scores using `s_EventScore_Font` and the CPU text context acquired
 from `GetUiTextDC`; `ReleaseUiTextDC` submits the result. Calls
 `DrawSpecialFontImage` for team marks and `dsTextLineOut` plus `DrawText` for
-names/scores. Positions are authored for 800x600 and scaled by
+names/scores. At most four teams are listed; a team mark outside 0-3 shows an
+empty name, and the entry-team line is formatted with a bounded `snprintf`. Positions are authored for 800x600 and scaled by
 `g_fWinSizeRatio_X/Y` at render time. The context is not a backbuffer mapping.
 
 ---
