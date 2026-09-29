@@ -36,7 +36,6 @@ enum class TextureSemantic : std::uint32_t
 	Height,
 	Occlusion,
 	Emissive,
-	Opacity,
 	Lightmap,
 	Layer
 };
@@ -159,6 +158,8 @@ struct Material
 	AlphaMode alphaMode = AlphaMode::Source;
 	double normalScale = 1;
 	double occlusionStrength = 1;
+	// Parallax depth of the Height binding, as a fraction of its texture's UV tile.
+	double heightScale = 0;
 };
 
 struct Influence

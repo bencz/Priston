@@ -260,7 +260,7 @@ void DiscardVersion2Images(LoadResult &result, const std::filesystem::path &sour
 // invalidate generated caches even when source bytes match. A GLB mesh bound
 // to an external SMB (armor, heads) records a distinct value: the binding is by
 // joint names, resolved against the current SMB on every load.
-constexpr std::uint64_t glbImporterRevision = 7;
+constexpr std::uint64_t glbImporterRevision = 8;
 
 std::uint64_t GlbDependency(bool bound)
 {

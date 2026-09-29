@@ -37,6 +37,7 @@ cbuffer StageConstants : register(b0)
     float4 lodParameters;
     float4 environmentProbe;
     float4 lightClusterParameters;
+    float4 materialHeight;
 };
 
 float4 ApplyActorOutlineOffset(float4 position)

@@ -7,6 +7,7 @@
 #include <smLib3d/Library.h>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -365,7 +366,39 @@ void GlbStageSemantics()
     Require(lit.materials[0].textures.size() == 1 && binding.semantic == smLib3d::TextureSemantic::Lightmap &&
         binding.uvSet == 1 && lit.textures[binding.texture].colorSpace == smLib3d::ColorSpace::Srgb,
         "A GLB lightmap is not an sRGB binding on the second UV set");
-    std::cout << "GLB stages: typed surface extras and lamps verified\n";
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_height":0}})";
+    RequireRejected(variant, "priston_height needs a positive priston_height_scale");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_height_scale":0.05}})";
+    RequireRejected(variant, "priston_height_scale and priston_height_channel need priston_height");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_height":0,"priston_height_scale":0.05,"priston_height_channel":4}})";
+    RequireRejected(variant, "priston_height_channel must be 0..3");
+    variant.materials[0] = R"({"name":"ground","extras":{"priston_height":0,"priston_height_scale":0.75}})";
+    RequireRejected(variant, "Invalid height map depth");
+    variant.materials[0] = R"({"name":"ground","pbrMetallicRoughness":{"baseColorTexture":{"index":0,"texCoord":1}},)"
+        R"("extras":{"priston_height":0,"priston_height_scale":0.05,"priston_height_channel":2}})";
+    auto relief = smLib3d::ImportGlb(variant.Bytes(), {}, smLib3d::ImportRole::Stage);
+    const auto &height = relief.materials[0].textures.back();
+    Require(relief.materials[0].textures.size() == 2 && height.semantic == smLib3d::TextureSemantic::Height &&
+        height.uvSet == 1 && height.channel == 2 && relief.textures[height.texture].colorSpace == smLib3d::ColorSpace::Linear &&
+        relief.materials[0].heightScale == 0.05,
+        "A GLB height map is not a linear binding through the base color's coordinates with its channel and depth");
+    relief.materials[0].textures.front().scale = {2, 2};
+    bool rejected = false;
+    try { smLib3d::Model model(relief); }
+    catch (const smLib3d::Error &error)
+    {
+        rejected = std::string(error.what()).find("must share its texture transform") != std::string::npos;
+    }
+    Require(rejected, "Parallax accepted maps on the height map's UV set with another texture transform");
+    relief.materials[0].textures.front().scale = {1, 1};
+    const auto exported = smLib3d::ExportGlb(std::make_shared<const smLib3d::Model>(relief));
+    const auto reimported = smLib3d::ImportGlb(exported.bytes, {}, smLib3d::ImportRole::Stage);
+    const auto ground = std::find_if(reimported.materials.begin(), reimported.materials.end(),
+        [](const smLib3d::Material &material) { return material.name == "ground"; });
+    Require(ground != reimported.materials.end() && std::abs(ground->heightScale - 0.05) < 1e-8 &&
+        ground->textures.back().semantic == smLib3d::TextureSemantic::Height && ground->textures.back().channel == 2 &&
+        ground->textures.back().uvSet == 1, "GLB export did not write back the height map, its channel or its depth");
+    std::cout << "GLB stages: typed surface extras, lamps, lightmaps and height maps verified\n";
 }
 
 void AuthoredModelLighting()

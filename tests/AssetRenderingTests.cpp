@@ -261,9 +261,9 @@ void CompareDeformationImages(const smLib3d::Image &cpu, const smLib3d::Image &g
         changedPixels += maximum > 3;
     }
     // Floating point edge coverage may differ at a few pixels; a shifted mesh,
-    // normal frame or opacity UV cannot hide within this aggregate bound.
+    // normal frame or second UV set cannot hide within this aggregate bound.
     Require(difference <= cpu.width * cpu.height / 2 && changedPixels <= cpu.width / 4,
-        "GPU deformation differs from CPU positions, normals, tangents, light or opacity");
+        "GPU deformation differs from CPU positions, normals, tangents, light or second UV set");
 }
 
 void WeightedDeformation(Fixture &fixture)
@@ -294,7 +294,8 @@ void WeightedDeformation(Fixture &fixture)
     mesh.lightingVectors.resize(3, {1.125, 0.875, -0.625});
     AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {128, 191, 230, 255});
     AddTexture(asset, smLib3d::TextureSemantic::Normal, {190, 65, 223, 255});
-    AddTexture(asset, smLib3d::TextureSemantic::Opacity, {255, 255, 255, 255, 0, 0, 0, 255}, 2);
+    AddTexture(asset, smLib3d::TextureSemantic::Emissive, {255, 255, 255, 255, 0, 0, 0, 255}, 2);
+    asset.materials[0].emissive = {0.5, 0.5, 0.5};
     asset.materials[0].textures.back().uvSet = 1;
     asset.materials[0].textures.back().magFilter = 9728;
     asset.materials[0].textures.back().minFilter = 9728;
@@ -756,6 +757,45 @@ void PaletteReplay(Fixture &fixture)
     Require(color(fixture.renderer, 0, a) == referenceA, "Recreated renderer retained destroyed buffer state");
     Require(fixture.renderer.Statistics().actorPaletteUpdates == 2, "Recreated renderer skipped upload");
 }
+// Seen from the left, a recessed surface shows texels further right: a flat
+// full-depth height map moves the centre from the red texel to the blue one.
+void Parallax(Fixture &fixture)
+{
+    const auto saved = fixture.constants;
+    fixture.constants.cameraPosition[0] = -2;
+    auto asset = Triangle();
+    asset.materials[0].baseColor = {1, 1, 1, 1};
+    for (auto &uv : asset.meshes[0].uvSets[0]) uv.x -= 0.25;
+    AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {255, 0, 0, 255, 0, 0, 255, 255}, 2);
+    asset.materials[0].textures[0].magFilter = asset.materials[0].textures[0].minFilter = 9728;
+    const auto color = [&](const smLib3d::Asset &source, bool gpu) {
+        const auto image = fixture.Draw(std::make_shared<const smLib3d::Model>(source), -1, false, gpu);
+        return Center(image, 0) > 250 && Center(image, 2) < 5 ? 'r' : Center(image, 2) > 250 && Center(image, 0) < 5 ? 'b' : '?';
+    };
+    for (bool gpu : {false, true})
+        Require(color(asset, gpu) == 'r', "Parallax fixture does not start on the red texel");
+    auto deep = asset;
+    AddTexture(deep, smLib3d::TextureSemantic::Height, {0, 0, 0, 255});
+    deep.materials[0].heightScale = 0.4;
+    auto flat = deep;
+    flat.textures.back().encodedImage = [] {
+        smLib3d::Image image; image.width = image.height = 1; image.rgba = {255, 255, 255, 255};
+        return smLib3d::EncodePng(image);
+    }();
+    auto channel = deep;
+    channel.textures.back().encodedImage = [] {
+        smLib3d::Image image; image.width = image.height = 1; image.rgba = {255, 0, 255, 255};
+        return smLib3d::EncodePng(image);
+    }();
+    channel.materials[0].textures.back().channel = 1;
+    for (bool gpu : {false, true})
+    {
+        Require(color(deep, gpu) == 'b', "A full-depth height map did not displace the base color along the view");
+        Require(color(flat, gpu) == 'r', "A height map at the surface displaced the base color");
+        Require(color(channel, gpu) == 'b', "The height map channel selection was lost");
+    }
+    fixture.constants = saved;
+}
 void Materials(Fixture &fixture)
 {
     auto asset = Triangle();
@@ -887,11 +927,6 @@ void Materials(Fixture &fixture)
     asset.meshes[0].colors.resize(3, {1, 1, 1, 0.1});
     Require(Center(fixture.Draw(asset, true)) == 255, "Shadow mask ignored vertex alpha");
     asset.meshes[0].colors.clear();
-    AddTexture(asset, smLib3d::TextureSemantic::Opacity, {255, 0, 255, 255});
-    asset.materials[0].textures.back().channel = 1;
-    Require(Center(fixture.Draw(asset, true)) == 255, "Shadow mask ignored opacity channel");
-    asset.materials[0].textures.back().channel = 0;
-    Require(Center(fixture.Draw(asset, true)) < 130, "Shadow mask opacity binding differs from color pass");
     asset = Triangle();
     asset.materials[0].baseColor = {1, 1, 1, 1};
     for (auto &uv : asset.meshes[0].uvSets[0]) uv = {1.2, 0.5};
@@ -921,6 +956,7 @@ void Materials(Fixture &fixture)
     asset.materials[0].textures.back().channel = 0;
     const auto dielectric = Center(fixture.Draw(asset));
     Require(std::abs(int(metal) - int(dielectric)) > 15, "Metallic map channel selection was lost");
+    Parallax(fixture);
 }
 void MissingPristonTextures(Fixture &fixture)
 {

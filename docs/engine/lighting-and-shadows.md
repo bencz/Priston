@@ -943,8 +943,7 @@ point-shadow views at all.
   intersect the light's cube of influence (group rejection first). It covers the
   stage upload revision (`StageResources::Revision`), the submission alphaRef,
   the batch index, base-texture/alpha-test/alpha-stage/blend state, the alpha UV
-  offset and the texture handles replay can sample (stage 0, the alpha stage and
-  stage 6). Stage replacement, texture residency, animated cutout images/UVs and
+  offset and the texture handles replay can sample (stage 0 and the alpha stage). Stage replacement, texture residency, animated cutout images/UVs and
   thresholds therefore change it. A changed light position or radius is already
   a different slot owner.
 - Face key (per slot face): an order-independent combination of the keys of the

@@ -22,7 +22,7 @@ constexpr std::uint64_t HeaderSize = 64;
 constexpr std::uint64_t DirectoryEntrySize = 32;
 constexpr std::uint32_t ChunkCount = 9;
 // The only layout of each chunk (by ID) this codec reads and writes.
-constexpr std::uint32_t ChunkVersions[ChunkCount] = {6, 1, 6, 2, 4, 4, 1, 1, 1};
+constexpr std::uint32_t ChunkVersions[ChunkCount] = {6, 1, 6, 3, 4, 4, 1, 1, 1};
 constexpr std::size_t MatrixExtraIndices[] = {3, 7, 11, 12, 13, 14, 15};
 
 // CRC-32 (reflected 0xedb88320), eight bytes per step.

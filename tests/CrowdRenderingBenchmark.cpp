@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -48,6 +49,12 @@ unsigned multisampleLimit = 8;
 unsigned terrainQuads = 0;
 bool meshLevels = true;
 std::string actorModel;
+// Scene: stage and prop paths relative to the asset root (props as a printf
+// pattern over 1..99, missing numbers skipped) and a camera in world units.
+std::string stagePath = "field/ricarten/village-2.smd";
+std::string propPattern = "field/ricarten/v-ani%02u.smd";
+POINT3D sceneFocus{-35 * 256, 203 * 256, -17533 * 256};
+std::optional<POINT3D> sceneEye;
 unsigned actorScalePercent = 100;
 bool skyBackdrop = false;
 
@@ -69,10 +76,20 @@ unsigned Argument(const char* text, unsigned maximum)
     return value;
 }
 
+// "x,y,z" in world units to the fixed-point camera coordinates.
+POINT3D Point(const char* text, const char* name)
+{
+    int x = 0, y = 0, z = 0;
+    char tail = 0;
+    Require(std::sscanf(text, "%d,%d,%d%c", &x, &y, &z, &tail) == 3 && std::abs(x) < 8000000 &&
+        std::abs(y) < 8000000 && std::abs(z) < 8000000, (std::string(name) + " must be x,y,z world units").c_str());
+    return {x * 256, y * 256, z * 256};
+}
 std::shared_ptr<const smLib3d::Model> Load(const std::filesystem::path& root, const std::filesystem::path& file,
-    const std::filesystem::path& skeleton = {})
+    const std::filesystem::path& skeleton = {}, smLib3d::ImportRole role = smLib3d::ImportRole::Automatic)
 {
     smLib3d::LoadOptions options;
+    options.role = role;
     options.migration = smLib3d::MigrationPolicy::ReadOnly;
     options.migrateTextures = false;
     options.preferCompiled = true;
@@ -193,8 +210,8 @@ std::shared_ptr<const smLib3d::Model> MakeTerrain(const float center[3], unsigne
 void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::path& assetRoot,
     unsigned count, bool withProps, bool night, bool localShadows)
 {
-    const POINT3D focus{-35 * 256, 203 * 256, -17533 * 256};
-    const POINT3D camera{focus.x, focus.y + 450 * 256, focus.z + 850 * 256};
+    const POINT3D focus = sceneFocus;
+    const POINT3D camera = sceneEye.value_or(POINT3D{focus.x, focus.y + 450 * 256, focus.z + 850 * 256});
     const float anchor[]{focus.x / 256.f, focus.y / 256.f, focus.z / 256.f};
     auto environment = Priston::Presentation::ResolveEnvironmentLighting(night ? 0.f : 555.f, rainCover, rainCover, night ? 145 : 0);
     POINT3D light{int(std::lround(environment.toSun[0] * 256)),
@@ -215,8 +232,8 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     renderer.SetDiagnosticsEnabled(true);
     // The client keeps its compressed textures under its working directory.
     SetCompressedTextureCacheDirectory(assetRoot / "cache" / "textures");
-    const auto stageDirectory = assetRoot / "field/ricarten";
-    auto stage = Load(assetRoot, "field/ricarten/village-2.smd");
+    const auto stageDirectory = (assetRoot / stagePath).parent_path();
+    auto stage = Load(assetRoot, stagePath, {}, smLib3d::ImportRole::Stage);
     StageMesh stageMesh;
     Require(stageMesh.BuildFromAsset(stage, stageDirectory), "Stage mesh failed");
     ModernStageResources stageResource;
@@ -266,9 +283,10 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     lamps.count += objectLamps.count;
     std::printf("light pools: world=%u object=%u\n", worldLamps.count, objectLamps.count);
     std::vector<std::unique_ptr<Prop>> props;
-    if(withProps) for(unsigned i = 1; i <= 14; ++i)
+    if(withProps) for(unsigned i = 1; i <= 99; ++i)
     {
-        char path[128]; std::snprintf(path, sizeof(path), "field/ricarten/v-ani%02u.smd", i);
+        char path[260]; std::snprintf(path, sizeof(path), propPattern.c_str(), i);
+        if(!std::filesystem::exists(assetRoot / path)) continue;
         auto model = Load(assetRoot, path);
         auto prop = std::make_unique<Prop>();
         prop->object = std::make_unique<Priston::World::StageObject>(model, stageDirectory, 0);
@@ -312,8 +330,8 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
             actors.push_back(std::move(actor));
         }
     }
-    std::printf("Ricarten renderer-only: actors=%u (alternating Ahin/Chimera), props=%zu, night=%d, local=%d, lights=%u, vertices=%zu, faces=%zu, batches=%zu; fixed camera; no sky/HUD/game simulation\n",
-        count, props.size(), night, localShadows, lamps.count, stageMesh.Vertices().size(), stageMesh.Indices().size()/3, stageMesh.Batches().size());
+    std::printf("Renderer-only %s: actors=%u, props=%zu, night=%d, local=%d, lights=%u, vertices=%zu, faces=%zu, batches=%zu; fixed camera; no HUD/game simulation\n",
+        stagePath.c_str(), count, props.size(), night, localShadows, lamps.count, stageMesh.Vertices().size(), stageMesh.Indices().size()/3, stageMesh.Batches().size());
     const float background[]{.05f,.08f,.12f,1};
 #ifdef PRISTON_RENDER_D3D11
     // Optional pipeline statistics of one late frame: pixel-shader invocations
@@ -447,6 +465,18 @@ int main(int argc, char** argv)
             meshLevels = Argument(levels, 1) != 0;
         if(const char* model = std::getenv("PRISTON_CROWD_ACTOR"))
             actorModel = model;
+        if(const char* stage = std::getenv("PRISTON_CROWD_STAGE"))
+            stagePath = stage;
+        if(const char* props = std::getenv("PRISTON_CROWD_PROPS"))
+        {
+            propPattern = props;
+            Require(propPattern.find("%02u") != std::string::npos && propPattern.find('%') == propPattern.rfind('%'),
+                "PRISTON_CROWD_PROPS must contain exactly one %02u");
+        }
+        if(const char* focus = std::getenv("PRISTON_CROWD_FOCUS"))
+            sceneFocus = Point(focus, "PRISTON_CROWD_FOCUS");
+        if(const char* eye = std::getenv("PRISTON_CROWD_EYE"))
+            sceneEye = Point(eye, "PRISTON_CROWD_EYE");
         if(const char* sky = std::getenv("PRISTON_CROWD_BACKDROP"))
             skyBackdrop = Argument(sky, 1) != 0;
         if(const char* scale = std::getenv("PRISTON_CROWD_ACTOR_SCALE"))
@@ -464,7 +494,10 @@ int main(int argc, char** argv)
         Require(!std::filesystem::exists(trace), "Trace already exists; use a new output path");
         const auto root = Priston::Platform::NormalizeAssetPath(argc == 7 ? argv[6] : "bin/Client");
         Require(std::filesystem::is_directory(root), "Client asset root does not exist");
-        const std::string scene = std::string("Ricarten fixed camera; props=") + (props ? "14" : "0") +
+        const std::string scene = "stage=" + stagePath + "; props=" + (props ? propPattern : std::string("none")) +
+            "; focus=" + std::to_string(sceneFocus.x / 256) + "," + std::to_string(sceneFocus.y / 256) + "," +
+            std::to_string(sceneFocus.z / 256) + "; eye=" + (sceneEye ? std::to_string(sceneEye->x / 256) + "," +
+            std::to_string(sceneEye->y / 256) + "," + std::to_string(sceneEye->z / 256) : std::string("default")) +
             "; night=" + (night ? "1" : "0") + "; local=" + (local ? "1" : "0") +
             "; rain=" + std::to_string(static_cast<int>(rainCover * 100)) +
             "; msaaLimit=" + std::to_string(multisampleLimit) +

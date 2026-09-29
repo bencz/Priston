@@ -181,12 +181,10 @@ bool CheckShader(GLuint shader, const char *label)
 			glBindAttribLocation(program, SkinnedWeights, "aWeights");
 			glBindAttribLocation(program, SkinnedLight, "aLight");
 			glBindAttribLocation(program, SkinnedLightingMode, "aLightingMode");
-			glBindAttribLocation(program, SkinnedTexCoord + 6, "aTexCoord6");
 		}
 		else
 		{
 			glBindAttribLocation(program, Priston::Render::OpenGLVertexAttribute::WorldLight, "aLight");
-			glBindAttribLocation(program, Priston::Render::OpenGLVertexAttribute::WorldTexCoord + 6, "aTexCoord6");
 		}
 		glLinkProgram(program);
 		glDeleteShader(vertexShader);
@@ -538,10 +536,8 @@ namespace Render
 		glUniform1i(glGetUniformLocation(skinnedProgram_, "uLightClusterData"), 15);
 		glUseProgram(shadowProgram_);
 		glUniform1i(shadowAlphaSampler, 0);
-		glUniform1i(glGetUniformLocation(shadowProgram_, "uShadowOpacityTexture"), 6);
 		glUseProgram(skinnedShadowProgram_);
 		glUniform1i(skinnedShadowAlphaSampler, 0);
-		glUniform1i(glGetUniformLocation(skinnedShadowProgram_, "uShadowOpacityTexture"), 6);
 		glUseProgram(0);
 
 		while(glGetError() != GL_NO_ERROR) {}

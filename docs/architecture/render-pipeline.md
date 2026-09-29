@@ -1006,7 +1006,7 @@ OpenGL continues to request and report its SDL swap interval.
 |---|---|---|
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
 | Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size fits the OpenGL 3.3 minimum uniform-block capacity; larger rigs require partitioning or another explicit storage contract |
-| Materials | Typed Priston, metallic/roughness and unlit models; eight texture bindings, independent normal/roughness/metallic/occlusion/emissive semantics, alpha modes and ordered opacity/late passes | Priston-authored signed lighting and blend equations coexist with the PBR BRDF; additional image channels cannot be inferred from old diffuse textures |
+| Materials | Typed Priston, metallic/roughness and unlit models; eight texture bindings, independent normal/roughness/metallic/occlusion/emissive/height semantics with parallax occlusion, alpha modes and ordered opacity/late passes | Priston-authored signed lighting and blend equations coexist with the PBR BRDF; additional image channels cannot be inferred from old diffuse textures |
 | Ambient | Backdrop captured into a 128x128 cube each frame, GGX-prefiltered specular mips, irradiance cube and split-sum BRDF for physically based materials, scaled to the time-of-day ambient level | One probe at the camera: no parallax or local reflection probes, no screen-space reflections; indoor maps without backdrops keep a uniform ambient |
 | Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters; cached static stage depth, per-face recomposition only for changed actor casters | No clustered lists; over-budget emitters remain unshadowed; static cache doubles point-shadow depth memory (192 MiB) |
 | Overdraw | Captured draws replay in authored order with LESS_EQUAL depth; no depth prepass | Legacy materials blend while writing depth (soft cutout edges, hair, cloth). Depth laid for later geometry would hide what such a draw blends over, so an exact prepass must first stencil-mark every such draw's coverage. Measured at 3840×2018: laying all eligible opaque batches removed only 9% of world pixel-shader invocations; the exact marked variant broke even at night and cost 0.35 ms by day |
@@ -1021,7 +1021,13 @@ The PBR shaders evaluate direct metallic/roughness lighting and an image-based
 ambient from the captured backdrop (see
 [image-based ambient](../engine/lighting-and-shadows.md#image-based-ambient-environment-probe));
 composition is display-referred HDR (see
-[filter effects](../engine/filter-effects.md#hdr-composition)). Extending that system
+[filter effects](../engine/filter-effects.md#hdr-composition)).
+Metallic/roughness and unlit materials with a height map (stage 6,
+`MaterialDescriptor::heightScale`) run parallax occlusion before any other
+lookup: `PbrParallaxShift` builds U/V gradients from screen derivatives,
+marches 8-32 layers with gradient sampling, interpolates the crossing and
+fades beyond 1/64 tile per pixel; `materialHeight.z` masks the stages
+displaced with it (never the lightmap). Extending that system
 and introducing temporal techniques requires explicit material/asset,
 depth/motion and history-validity contracts; a post-effect toggle alone cannot
 provide those features. Replacing Priston shading requires an explicit mapping
@@ -1145,7 +1151,17 @@ default 100) scales every actor's root transform. `PRISTON_CROWD_MSAA`
 count is recorded as `effectiveMSAA`. OpenGL runs from before the scene
 framebuffer owned MSAA rendered at 1x regardless of this limit, so they are not
 comparable with later OpenGL runs. All values are recorded in the scene
-metadata. `PRISTON_CROWD_BACKDROP=1` draws an unlit sky sphere (ground, horizon
+metadata. The scene defaults to Ricarten: `PRISTON_CROWD_STAGE` (default
+`field/ricarten/village-2.smd`) and `PRISTON_CROWD_PROPS` (a pattern with exactly
+one `%02u`, numbered 1..99, missing files skipped; default
+`field/ricarten/v-ani%02u.smd`) are paths relative to the asset root, loaded
+read-only, the stage with the Stage import role, so a converted or rebuilt `.glb`
+stage can be compared with its original. `PRISTON_CROWD_FOCUS` and
+`PRISTON_CROWD_EYE` (`x,y,z` in world units) move the camera target and eye; the
+eye defaults to 450 units above and 850 behind the focus. With
+`PRISTON_TEST_RENDER_EVIDENCE` set, the last frame is saved as a BMP in that
+directory, which is how remade assets are reviewed in the engine's renderer.
+`PRISTON_CROWD_BACKDROP=1` draws an unlit sky sphere (ground, horizon
 haze and zenith blue) around the camera as a backdrop, which activates the
 environment probe. Before the measured frames the process requests every actor's textures
 and waits for asset textures prepared on worker threads (as a stage preload does),

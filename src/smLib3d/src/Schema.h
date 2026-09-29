@@ -87,7 +87,7 @@ template<class A> void Fields(A &a, Material &v)
 	a(v.name, v.model, v.blend, v.baseColor, v.emissive, v.roughness, v.metallic, v.alphaCutoff, v.doubleSided);
 	a(v.enabled, v.opacityMap, v.shading, v.textureMode, v.textureClip, v.serial);
 	a(v.renderFlags, v.surfaceFlags, v.displacementEffect, v.textures, v.animationTextures, v.textureFrameSeconds);
-	a(v.animationFrame, v.animationMask, v.alphaMode, v.normalScale, v.occlusionStrength);
+	a(v.animationFrame, v.animationMask, v.alphaMode, v.normalScale, v.occlusionStrength, v.heightScale);
 }
 template<class A> void Fields(A &a, Influence &v)
 {

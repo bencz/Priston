@@ -56,8 +56,8 @@ required. Replace files while the game is closed, or before the field loads.
   external URIs.
 - Images embedded in the buffer, 8-bit PNG (preferred) or JPEG. No WebP, KTX2
   or Basis. A 16-bit PNG makes the client conversion fail. At most 64 Mpixel
-  per image (8192 x 8192). Height maps have no glTF slot and no consumer; do
-  not ship them.
+  per image (8192 x 8192). Height maps have no glTF slot; a material names
+  one in its extras (section 6, parallax).
 - Triangle primitives only (mode 4). No morph targets, no sparse indices, no
   Draco or meshopt compression.
 - No cameras and no `EXT_mesh_gpu_instancing`; realize instances as meshes.
@@ -151,6 +151,7 @@ Two shading models are available per material:
 | `emissiveFactor`, `emissiveTexture`, `KHR_materials_emissive_strength` | Glow that ignores light and night | sRGB texture |
 | `KHR_texture_transform` | Per-texture offset/scale/rotation/`texCoord` | Baked into the vertex UVs |
 | `priston_lightmap` (material extras, texture index) + `priston_lightmap_texcoord` (default 1) | Baked light (unlit) or baked sky visibility (lit) | sRGB; usually its own UV set |
+| `priston_height` (material extras, texture index) + `priston_height_scale` + `priston_height_channel` (default 0) | Parallax relief | Linear; the selected channel, white at the surface |
 
 - At most eight textures per material, each semantic once. Samplers (wrap
   repeat/clamp/mirror, all glTF filters) are honored; mipmaps are generated;
@@ -202,6 +203,30 @@ unwrap). The image is sRGB, 8-bit, where white is full light.
   post-export step.
 
 Unlit and metallic/roughness materials can be mixed freely in one stage.
+
+**Parallax (height maps).** glTF has no height slot either. A material names
+the texture in its extras: `priston_height` is the index in the glTF
+`textures` array, `priston_height_scale` the relief depth as a fraction of
+the height texture's UV tile (above 0, at most 0.5; stone paving and walls
+read well at 0.02-0.06), `priston_height_channel` the channel (0-3, default
+0), so a height stored in the alpha of an ORM image needs no extra texture.
+White is the surface and black the full depth.
+
+- The height map is read through the base color's `texCoord` and
+  `KHR_texture_transform` (identity without a base color texture). Every other
+  map on that UV set must use the same transform; the lightmap is exempt and
+  is never displaced.
+- The engine marches the view ray through the height map (8 steps facing the
+  surface, 32 at grazing angles) and shifts base color, normal,
+  roughness/metallic, occlusion and emission together. It works on unlit and
+  metallic/roughness materials and needs no tangents of its own, but export
+  `TANGENT`s for the normal map as usual.
+- Relief fades out where a pixel covers more than 1/64 of the height tile,
+  so tile the height map with the material, not once across a building.
+  Depth changes neither silhouettes, collision nor shadows.
+- The Blender exporter does not write these extras for a texture: add the
+  image to `images`/`textures` (or reuse the ORM texture with a channel) and
+  the keys to the material in the same post-export step as lightmaps.
 
 **Alpha modes.** `OPAQUE` ignores alpha. `MASK` cuts at `alphaCutoff` (foliage,
 fences, grilles); cutouts also shape shadows. `BLEND` is drawn late without
@@ -478,7 +503,8 @@ animation identical to the direct export.
 4. Base color and emission sRGB, other maps linear; normal maps +Y.
 5. `COLOR_0` linear with **alpha 1**: daytime baked light for unlit world
    materials, only occlusion/tint for metallic/roughness ones.
-6. Surfaces meant to shine: no unlit extension, normal map + tangents, ORM.
+6. Surfaces meant to shine: no unlit extension, normal map + tangents, ORM;
+   relief as `priston_height`/`priston_height_scale` on the base color's UVs.
 7. Alpha mode per material; `doubleSided` only on thin surfaces.
 8. `priston_*` material properties for everything passable, water, ice,
    hidden walls and late surfaces; custom properties included in the export.
@@ -499,6 +525,8 @@ animation identical to the direct export.
 | `GLB lamp '...' belongs in a stage file` / `must be a point light` / `needs a finite range` / `is animated` | Section 9. |
 | `GLB material '...': ... is not a material property`, `must be one of` | Misspelled property or value (section 8). |
 | `GLB node '...'` / `GLB mesh '...': ... is not a node/mesh property` | A `priston_*` property on the object or mesh data instead of the material. |
+| `GLB material '...': priston_height ...` / `priston_height_scale and priston_height_channel need priston_height` / `Invalid height map depth` | Height map extras incomplete, a missing texture, a channel above 3 or a depth outside (0, 0.5]. |
+| `Maps sharing the height map's UV set must share its texture transform` | A normal/ORM/emission map on the base color's UV set with another `KHR_texture_transform`. |
 | `Refusing to replace a version-2 asset...` | An authoring load met a legacy SMD of the same stem (the game itself silently keeps the SMD). |
 | `RGBA8 migration refuses to truncate a 16-bit texture` | A 16-bit PNG (client conversion). |
 | `Ambiguous asset filename` | Two files differing only in case. |

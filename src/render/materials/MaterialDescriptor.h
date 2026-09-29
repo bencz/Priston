@@ -129,6 +129,10 @@ namespace Render
 		float baseColor[4] = {1, 1, 1, 1};
 		float emissive[3] = {};
 		float roughness = 1, metallic = 0, normalScale = 1, occlusionStrength = 1;
+		// Parallax: depth of the height map in stage 6 (0 disables it) and the
+		// stages read through its coordinates, which parallax displaces.
+		float heightScale = 0;
+		unsigned int parallaxStages = 0;
 		float alphaCutoff = 0.5f;
 		bool derivativeNormalFrame = false;
 		// 0=source policy, 1=opaque, 2=mask, 3=blend (native AlphaMode).

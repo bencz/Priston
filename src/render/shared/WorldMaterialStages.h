@@ -46,7 +46,10 @@ inline void ConfigureMaterialConstants(const MaterialDescriptor &material, Stage
     constants->materialChannels[0] = static_cast<float>(material.textureChannel[2]);
     constants->materialChannels[1] = static_cast<float>(material.textureChannel[3]);
     constants->materialChannels[2] = static_cast<float>(material.textureChannel[4]);
-    constants->materialChannels[3] = static_cast<float>(material.textureChannel[6]);
+    constants->materialChannels[3] = 0.0f;
+    constants->materialHeight[0] = material.heightScale;
+    constants->materialHeight[1] = static_cast<float>(material.textureChannel[6]);
+    constants->materialHeight[2] = static_cast<float>(material.parallaxStages);
 }
 
 template<class Handle>

@@ -74,9 +74,7 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
             if(!clip.Intersects(batch)) continue;
             const bool mask = batch.descriptor.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Mask);
             const bool base = batch.descriptor.textureBindingIndex[0] >= 0;
-            const bool opacity = batch.descriptor.textureBindingIndex[6] >= 0;
-            if(mask && ((base && (!texture || !texture->stages[0])) ||
-                (opacity && (!texture || !texture->stages[6])))) continue;
+            if(mask && base && (!texture || !texture->stages[0])) continue;
             if(!flush()) return false;
             if(!prepared)
             {
@@ -87,7 +85,6 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
             ConfigureMaterialConstants(batch.descriptor, &state);
             state.alphaRef = mask ? batch.descriptor.alphaCutoff : 0.0f;
             state.textureStages[0][2] = base ? 1.0f : 0.0f;
-            state.textureStages[6][2] = opacity ? 1.0f : 0.0f;
             if constexpr(std::is_same_v<NativePrepare, std::nullptr_t>)
                 throw smLib3d::Error("Native shadow material requires backend bindings");
             else if(!nativePrepare(batch.descriptor, texture)) return false;

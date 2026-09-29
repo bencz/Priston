@@ -502,8 +502,6 @@ namespace Render
 		const D3D11_INPUT_ELEMENT_DESC shadowElements[] = {
 			{"COLOR", 0, DXGI_FORMAT_R16G16B16A16_SINT, 0,
 				static_cast<UINT>(offsetof(WorldVertex, light)), D3D11_INPUT_PER_VERTEX_DATA, 0},
-			{"TEXCOORD", 6, DXGI_FORMAT_R32G32_FLOAT, 0,
-				static_cast<UINT>(offsetof(WorldVertex, uv) + 6 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0},
 			{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,
 				static_cast<UINT>(offsetof(WorldVertex, x)), D3D11_INPUT_PER_VERTEX_DATA, 0},
 			{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0,
@@ -524,8 +522,6 @@ namespace Render
 				static_cast<UINT>(offsetof(SkinnedVertex, light)), D3D11_INPUT_PER_VERTEX_DATA, 0},
 			{"COLOR", 1, DXGI_FORMAT_R32_FLOAT, 0,
 				static_cast<UINT>(offsetof(SkinnedVertex, lightingMode)), D3D11_INPUT_PER_VERTEX_DATA, 0},
-			{"TEXCOORD", 6, DXGI_FORMAT_R32G32_FLOAT, 0,
-				static_cast<UINT>(offsetof(SkinnedVertex, uv) + 6 * sizeof(float) * 2), D3D11_INPUT_PER_VERTEX_DATA, 0},
 			{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0,
 				static_cast<UINT>(offsetof(SkinnedVertex, uv)), D3D11_INPUT_PER_VERTEX_DATA, 0}};
 		if(SUCCEEDED(hr))

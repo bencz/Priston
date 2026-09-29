@@ -40,6 +40,7 @@ layout(std140) uniform StageConstants
     vec4 uLodParameters;
     vec4 uEnvironmentProbe;
     vec4 uLightClusterParameters;
+    vec4 uMaterialHeight;
 };
 
 vec4 ApplyActorOutlineOffset(vec4 position)

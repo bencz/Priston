@@ -35,7 +35,7 @@ unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
     case smLib3d::TextureSemantic::Metallic: return 3;
     case smLib3d::TextureSemantic::Occlusion: return 4;
     case smLib3d::TextureSemantic::Emissive: return 5;
-    case smLib3d::TextureSemantic::Opacity: return 6;
+    case smLib3d::TextureSemantic::Height: return 6;
     case smLib3d::TextureSemantic::Lightmap: return 7;
     default: throw smLib3d::Error("Unsupported PBR texture semantic: " + material.name);
     }
@@ -44,7 +44,7 @@ unsigned MaterialSlot(const smLib3d::Material &material, unsigned binding)
 bool ScalarSemantic(smLib3d::TextureSemantic semantic)
 {
     return semantic == smLib3d::TextureSemantic::Roughness || semantic == smLib3d::TextureSemantic::Metallic ||
-        semantic == smLib3d::TextureSemantic::Occlusion || semantic == smLib3d::TextureSemantic::Opacity;
+        semantic == smLib3d::TextureSemantic::Occlusion || semantic == smLib3d::TextureSemantic::Height;
 }
 
 MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector<AssetTextureReads> &reads)
@@ -133,6 +133,17 @@ MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector
         if (binding.semantic == smLib3d::TextureSemantic::Normal)
             result.derivativeNormalFrame = binding.uvSet != 0 || binding.rotation != 0 ||
                 binding.scale.x != 1 || binding.scale.y != 1;
+    }
+    // Validation guarantees one transform for every map on the height map's UV
+    // set; the lightmap keeps its baked texels.
+    if (result.shadingModel != ShadingModel::Priston && material.heightScale > 0 && result.textureBindingIndex[6] >= 0)
+    {
+        result.heightScale = RenderFloat(material.heightScale);
+        const auto uvSet = material.textures[static_cast<std::size_t>(result.textureBindingIndex[6])].uvSet;
+        for (unsigned stage = 0; stage < 7; ++stage)
+            if (result.textureBindingIndex[stage] >= 0 &&
+                material.textures[static_cast<std::size_t>(result.textureBindingIndex[stage])].uvSet == uvSet)
+                result.parallaxStages |= 1u << stage;
     }
     return result;
 }

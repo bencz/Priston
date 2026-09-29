@@ -251,8 +251,11 @@ namespace Render
 		// Clustered point lights: x viewport width (0 selects per-batch lights),
 		// y viewport height, zw distance-slice scale and bias. See LightClusters.h.
 		float lightClusterParameters[4] = {};
+		// Parallax: x=height map depth (0 disables), y=its channel, z=bit mask of the
+		// stages read through its coordinates; w zero.
+		float materialHeight[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1440,
+	static_assert(sizeof(StageShaderConstants) == 1456,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -283,7 +286,8 @@ namespace Render
 		offsetof(StageShaderConstants, shadowCascadeTexel) == 1376 &&
 		offsetof(StageShaderConstants, lodParameters) == 1392 &&
 		offsetof(StageShaderConstants, environmentProbe) == 1408 &&
-		offsetof(StageShaderConstants, lightClusterParameters) == 1424,
+		offsetof(StageShaderConstants, lightClusterParameters) == 1424 &&
+		offsetof(StageShaderConstants, materialHeight) == 1440,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics

@@ -33,7 +33,46 @@ float3 PbrBrdf(float3 base, float metallic, float roughness, float3 n, float3 v,
     return ((1.0f - fresnel) * (1.0f - metallic) * base / 3.14159265359f +
         distribution * visibility * fresnel) * nl;
 }
-float3 PbrNormal(VSOutput input, float3 dx, float3 dy)
+// Parallax occlusion: the height map (white at the surface, black at the full
+// depth) is marched along the view ray in its own UV space. Every stage read
+// through the same coordinates takes the resulting shift.
+float2 PbrParallaxShift(VSOutput input, float3 dx, float3 dy, float3 n)
+{
+    if(materialHeight.x <= 0.0f || textureStages[6].z <= 0.5f) return 0.0f;
+    float2 du = ddx(input.uv6), dv = ddy(input.uv6);
+    // Fade out once a pixel covers more than 1/64 of the height map's tile.
+    float fade = saturate(2.0f - max(length(du), length(dv)) * 64.0f);
+    [branch] if(fade <= 0.0f) return 0.0f;
+    // World-space gradients of U and V: the cotangent frame by its orientation.
+    float3 dyPerp = cross(dy, n), dxPerp = cross(n, dx);
+    float orientation = dot(n, cross(dx, dy)) < 0.0f ? -1.0f : 1.0f;
+    float3 gradientU = (dyPerp * du.x + dxPerp * dv.x) * orientation;
+    float3 gradientV = (dyPerp * du.y + dxPerp * dv.y) * orientation;
+    if(dot(gradientU, gradientU) < 1e-20f || dot(gradientV, gradientV) < 1e-20f) return 0.0f;
+    float3 view = PbrUnit(cameraPosition.xyz - shadowReceiverOrigin - input.shadowReceiverPosition);
+    float3 tangentView = float3(dot(view, PbrUnit(gradientU)), dot(view, PbrUnit(gradientV)), max(dot(view, n), 0.08f));
+    float2 range = -tangentView.xy / tangentView.z * materialHeight.x * fade;
+    int steps = (int)lerp(32.0f, 8.0f, saturate(tangentView.z));
+    float layer = 1.0f / steps;
+    int channel = (int)materialHeight.y;
+    float2 shift = 0.0f;
+    float depth = 0.0f, surface = 1.0f - stageTexture6.SampleGrad(assetSamplers[6], input.uv6, du, dv)[channel];
+    float previousDepth = 0.0f, previousSurface = surface;
+    [loop] for(int i = 0; i < steps && depth < surface; ++i)
+    {
+        previousDepth = depth; previousSurface = surface;
+        shift += range * layer; depth += layer;
+        surface = 1.0f - stageTexture6.SampleGrad(assetSamplers[6], input.uv6 + shift, du, dv)[channel];
+    }
+    // Interpolate between the last two layers, where the ray crossed the surface.
+    float after = surface - depth, before = previousSurface - previousDepth;
+    return shift - range * layer * saturate(after / min(after - before, -1e-6f));
+}
+float2 PbrStageShift(uint stage, float2 shift)
+{
+    return (((uint)materialHeight.z >> stage) & 1u) != 0u ? shift : 0.0f;
+}
+float3 PbrNormal(VSOutput input, float3 dx, float3 dy, float2 normalUv)
 {
     float3 n = SurfaceShadingNormal(dx, dy, input.shadingNormal);
     if(textureStages[1].z <= 0.5f) return n;
@@ -61,7 +100,7 @@ float3 PbrNormal(VSOutput input, float3 dx, float3 dy)
     }
     // Normal maps may be stored as X,Y only (BC5); Z is always reconstructed.
     float3 sampleNormal;
-    sampleNormal.xy = stageTexture1.Sample(assetSamplers[1], input.uv1).xy * 2.0f - 1.0f;
+    sampleNormal.xy = stageTexture1.SampleGrad(assetSamplers[1], normalUv, ddx(input.uv1), ddy(input.uv1)).xy * 2.0f - 1.0f;
     sampleNormal.z = sqrt(max(1.0f - dot(sampleNormal.xy, sampleNormal.xy), 1e-8f));
     sampleNormal.xy *= materialParameters.z;
     return PbrUnit(t * sampleNormal.x + b * sampleNormal.y + n * sampleNormal.z);
@@ -89,8 +128,11 @@ float3 PbrAmbient(float3 base, float metallic, float roughness, float3 f0, float
 }
 float4 ShadePbr(VSOutput input)
 {
+    float3 dx = ddx(input.shadowReceiverPosition), dy = ddy(input.shadowReceiverPosition);
+    float2 parallax = PbrParallaxShift(input, dx, dy, SurfaceShadingNormal(dx, dy, input.shadingNormal));
     float4 albedo = materialBaseColor;
-    if(textureStages[0].z > 0.5f) albedo *= stageTexture0.Sample(assetSamplers[0], input.uv0);
+    if(textureStages[0].z > 0.5f)
+        albedo *= stageTexture0.SampleGrad(assetSamplers[0], input.uv0 + PbrStageShift(0u, parallax), ddx(input.uv0), ddy(input.uv0));
     float4 base = albedo * saturate(input.legacyLight / 255.0f);
     // World surfaces take authored light and the night offset in display terms,
     // as classic stages do; lighting then applies in linear light.
@@ -103,11 +145,8 @@ float4 ShadePbr(VSOutput input)
     if(materialParameters.x > 1.5f) authoredLight *= lightmap;
     if(worldSurface)
         base.rgb = albedo.rgb * PbrDecode(PbrEncode(authoredLight) + colorAdjustment.rgb / 255.0f);
-    if(textureStages[6].z > 0.5f)
-        base.a *= stageTexture6.Sample(assetSamplers[6], input.uv6)[(int)materialChannels.w];
     bool masked = materialAlpha.x > 1.5f && materialAlpha.x < 2.5f;
-    float3 dx = ddx(input.shadowReceiverPosition), dy = ddy(input.shadowReceiverPosition);
-    float3 normal = PbrNormal(input, dx, dy);
+    float3 normal = PbrNormal(input, dx, dy, input.uv1 + PbrStageShift(1u, parallax));
     float3 color = base.rgb;
     // Unlit world content carries authored light in its vertex color. As on a
     // classic stage, that light is display-referred: the night offset subtracts
@@ -132,11 +171,14 @@ float4 ShadePbr(VSOutput input)
         float metallic = materialParameters.y;
         float occlusion = 1.0f;
         if(textureStages[2].z > 0.5f)
-            roughness *= stageTexture2.Sample(assetSamplers[2], input.uv2)[(int)materialChannels.x];
+            roughness *= stageTexture2.SampleGrad(assetSamplers[2], input.uv2 + PbrStageShift(2u, parallax),
+                ddx(input.uv2), ddy(input.uv2))[(int)materialChannels.x];
         if(textureStages[3].z > 0.5f)
-            metallic *= stageTexture3.Sample(assetSamplers[3], input.uv3)[(int)materialChannels.y];
+            metallic *= stageTexture3.SampleGrad(assetSamplers[3], input.uv3 + PbrStageShift(3u, parallax),
+                ddx(input.uv3), ddy(input.uv3))[(int)materialChannels.y];
         if(textureStages[4].z > 0.5f)
-            occlusion = lerp(1.0f, stageTexture4.Sample(assetSamplers[4], input.uv4)[(int)materialChannels.z], materialParameters.w);
+            occlusion = lerp(1.0f, stageTexture4.SampleGrad(assetSamplers[4], input.uv4 + PbrStageShift(4u, parallax),
+                ddx(input.uv4), ddy(input.uv4))[(int)materialChannels.z], materialParameters.w);
         roughness = clamp(roughness, 0.045f, 1.0f); metallic = saturate(metallic);
         float3 view = PbrUnit(cameraPosition.xyz - shadowReceiverOrigin - input.shadowReceiverPosition);
         float3 f0 = lerp(0.04f, base.rgb, metallic);
@@ -158,7 +200,8 @@ float4 ShadePbr(VSOutput input)
         }
     }
     float3 emission = materialEmissiveRoughness.rgb;
-    if(textureStages[5].z > 0.5f) emission *= stageTexture5.Sample(assetSamplers[5], input.uv5).rgb;
+    if(textureStages[5].z > 0.5f)
+        emission *= stageTexture5.SampleGrad(assetSamplers[5], input.uv5 + PbrStageShift(5u, parallax), ddx(input.uv5), ddy(input.uv5)).rgb;
     if(masked) clip(base.a - materialAlpha.y);
     // OPAQUE and MASK never blend with the destination through source alpha.
     if(materialAlpha.x < 2.5f) base.a = 1.0f;

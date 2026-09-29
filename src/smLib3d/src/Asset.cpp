@@ -303,9 +303,26 @@ void Validate(const Asset &asset, const Limits &limits)
 		Require(material.alphaCutoff >= 0 && material.alphaCutoff <= 1, "Invalid alpha cutoff");
 		Require(material.alphaMode <= AlphaMode::Blend && material.occlusionStrength >= 0 && material.occlusionStrength <= 1, "Invalid PBR material parameters");
 		Require(material.animationTextures.empty() || material.textureFrameSeconds > 0, "Invalid texture animation rate");
+		const TextureBinding *height = nullptr;
 		for (const auto &binding : material.textures)
 		{
 			Require(binding.texture < asset.textures.size() && binding.semantic <= TextureSemantic::Layer && binding.channel < 4, "Invalid texture binding");
+			if (binding.semantic == TextureSemantic::Height)
+			{
+				Require(!height, "Material has more than one height map");
+				height = &binding;
+			}
+		}
+		Require(std::isfinite(material.heightScale) && material.heightScale >= 0 && material.heightScale <= 0.5, "Invalid height map depth");
+		if (material.heightScale > 0)
+		{
+			Require(height && material.model != MaterialModel::Priston, "Parallax depth requires a height map on a physically based material");
+			// Parallax moves every map read through the height map's coordinates.
+			for (const auto &binding : material.textures)
+				Require(binding.semantic == TextureSemantic::Lightmap || binding.uvSet != height->uvSet ||
+					(binding.offset.x == height->offset.x && binding.offset.y == height->offset.y &&
+					binding.scale.x == height->scale.x && binding.scale.y == height->scale.y && binding.rotation == height->rotation),
+					"Maps sharing the height map's UV set must share its texture transform");
 		}
 		for (const auto texture : material.animationTextures)
 		{

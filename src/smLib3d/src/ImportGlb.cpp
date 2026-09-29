@@ -559,6 +559,26 @@ void ImportMaterials(const cgltf_data &data, Asset &asset, ImportBudget &budget)
 		{
 			Require(!extras.Integer("priston_lightmap_texcoord"), "GLB material '" + material.name + "': priston_lightmap_texcoord needs priston_lightmap");
 		}
+		// Height has no glTF slot either. It is read through the base color's
+		// coordinates and transform, which parallax then displaces.
+		if (const auto height = extras.Integer("priston_height"))
+		{
+			Require(*height < data.textures_count, "GLB material '" + material.name + "': priston_height names a missing texture");
+			const auto depth = extras.Real("priston_height_scale");
+			Require(depth && *depth > 0, "GLB material '" + material.name + "': priston_height needs a positive priston_height_scale");
+			const auto channel = extras.Integer("priston_height_channel").value_or(0);
+			Require(channel < 4, "GLB material '" + material.name + "': priston_height_channel must be 0..3");
+			auto view = source.pbr_metallic_roughness.base_color_texture;
+			view.texture = &data.textures[*height];
+			view.scale = 1;
+			bind(material, view, TextureSemantic::Height, ColorSpace::Linear, static_cast<std::uint32_t>(channel));
+			material.heightScale = *depth;
+		}
+		else
+		{
+			Require(!extras.Real("priston_height_scale") && !extras.Integer("priston_height_channel"),
+				"GLB material '" + material.name + "': priston_height_scale and priston_height_channel need priston_height");
+		}
 		ApplySurface(material, extras);
 		asset.materials.push_back(std::move(material));
 	}

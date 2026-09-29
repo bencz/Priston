@@ -570,7 +570,8 @@ private:
 				classic ? 1.0 : material.baseColor.z, material.baseColor.w}) + ",\"metallicFactor\":" + Float(classic ? 0.0 : material.metallic) +
 				",\"roughnessFactor\":" + Float(classic ? 1.0 : material.roughness);
 			std::string text = "{\"name\":" + writer_.Quote(material.name);
-			const TextureBinding *base = nullptr, *normal = nullptr, *occlusion = nullptr, *emissive = nullptr, *roughness = nullptr, *lightmap = nullptr;
+			const TextureBinding *base = nullptr, *normal = nullptr, *occlusion = nullptr, *emissive = nullptr, *roughness = nullptr, *lightmap = nullptr,
+				*height = nullptr;
 			std::vector<std::string> sources;
 			for (const auto &binding : material.textures)
 			{
@@ -585,6 +586,7 @@ private:
 				case TextureSemantic::Emissive: emissive = &binding; break;
 				case TextureSemantic::Roughness: case TextureSemantic::Metallic: roughness = &binding; break;
 				case TextureSemantic::Lightmap: lightmap = &binding; break;
+				case TextureSemantic::Height: if (material.heightScale > 0) height = &binding; break;
 				default: break;
 				}
 			}
@@ -641,7 +643,10 @@ private:
 				unlit_ = true;
 				text += ",\"extensions\":{\"KHR_materials_unlit\":{}}";
 			}
-			text += ",\"extras\":{" + Semantics(material, lightmap, stage);
+			// The importer reads height through the base color's coordinates.
+			if (height && base && height->uvSet != base->uvSet)
+				throw Error("Material '" + material.name + "' reads its height map through another UV set than its base color");
+			text += ",\"extras\":{" + Semantics(material, lightmap, height, stage);
 			if (classic)
 			{
 				text += ",\"source_blend\":\"" + std::string(BlendName(material.blend)) + "\"";
@@ -651,13 +656,20 @@ private:
 		}
 	}
 
-	std::string Semantics(const Material &material, const TextureBinding *lightmap, bool stage)
+	std::string Semantics(const Material &material, const TextureBinding *lightmap, const TextureBinding *height, bool stage)
 	{
 		std::vector<std::string> members;
 		if (lightmap)
 			if (const auto texture = Image(lightmap->texture))
 				members.push_back("\"priston_lightmap\":" + std::to_string(*texture) + ",\"priston_lightmap_texcoord\":" +
 					std::to_string(lightmap->uvSet));
+		if (height)
+			if (const auto texture = Image(height->texture))
+			{
+				members.push_back("\"priston_height\":" + std::to_string(*texture) + ",\"priston_height_scale\":" +
+					Float(material.heightScale));
+				if (height->channel) members.push_back("\"priston_height_channel\":" + std::to_string(height->channel));
+			}
 		members.push_back("\"source_surface_flags\":" + std::to_string(material.surfaceFlags));
 		// Only stages collide; every asset keeps its draw order.
 		if (!stage)

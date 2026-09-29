@@ -102,7 +102,7 @@ bits must be zero. The writer compresses chunks of at least 512 bytes (level 9)
 when that saves more than 1/16 of their size; the reader rejects frames without
 a content size, frames not exactly `length` bytes long, and content beyond the
 allocation or file budget.
-The layouts are: metadata (ID 1) version `6`, nodes (ID 2) `1`, meshes (ID 3) `6`, materials (ID 4) `2`,
+The layouts are: metadata (ID 1) version `6`, nodes (ID 2) `1`, meshes (ID 3) `6`, materials (ID 4) `3`,
 textures (ID 5) `4`, animation (ID 6) `4`, instances, lights and cameras (IDs 7-9) `1`. No other version is
 decoded. IDs must occur in increasing order from 1 through 9.
 Each chunk begins at a 16-byte aligned offset and must not overlap earlier data. Padding written between chunks is zero.
@@ -355,7 +355,12 @@ key's quaternion, ending on their product kept as a float `smFMATRIX`, as the
 source evaluates it (see affine rotation segments above).
 
 The material record carries sampler wrap/filter fields on each texture binding,
-and `alphaMode`, `normalScale`, `occlusionStrength` after the Priston fields.
+and `alphaMode`, `normalScale`, `occlusionStrength`, `heightScale` after the Priston fields.
+`heightScale` (binary64, 0 to 0.5) is the parallax depth of the material's `Height` binding as a fraction of
+that texture's UV tile; a positive value requires exactly one `Height` binding on a non-Priston material, and every
+other binding on the height map's UV set except the lightmap must share its offset, scale and rotation. Binding
+semantics are `BaseColor` 0, `Normal` 1, `Roughness` 2, `Metallic` 3, `Height` 4, `Occlusion` 5, `Emissive` 6,
+`Lightmap` 7 and `Layer` 8.
 Each texture record is `path:string`, `opacityPath:string`, `colorSpace:u32`,
 `encodedImage:array<u8>`, `alphaCoverage:u8`, `sourcePath:string`,
 `sourceOpacityPath:string`. GLB ReadOnly/import-without-migration retains

@@ -42,7 +42,7 @@ std::uint64_t MixBatchKey(std::uint64_t key, std::size_t index, const ShadowBatc
     if(cutout)
         key = MixShadowKey(key, FloatKey(batch.uvOffset[0]) | FloatKey(batch.uvOffset[1]) << 32);
     if(textures)
-        for(const unsigned stage : {0u, batch.alphaStage, 6u})
+        for(const unsigned stage : {0u, batch.alphaStage})
             key = MixShadowKey(key, cutout ? HandleKey(textures->stages[stage])
                 : std::uint64_t(textures->stages[stage] != ModernTextureHandle{}));
     return key;
