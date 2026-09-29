@@ -122,11 +122,11 @@ With `BUILD_TESTING` and `PRISTON_BUILD_GAMEPLAY_TESTS`,
 entry point. When `PristonServer` is enabled, `PristonServerItemUseTests` links
 the actual `_W_SERVER` source branches, role definitions and selected database
 dependencies, also with a console entry point. It does not start a listening
-server or connect a client. The `server-item-use` CTest runs from `bin/Server`
-and requires the installed monster/OpenItem definitions, monster models and
-`Field/forest/fore-3.smd`. The `armor-models` test runs from `bin/Client` and
-uses the installed body/head/motion assets through the real local and remote
-equipment paths. These are content-dependent integration tests, not asset-free
+server or connect a client. The `server-item-use` CTest runs from
+`tests/assets_test/Server` and requires the monster/OpenItem definitions, the
+crystal monsters' models and `Field/forest/fore-3.smd`. The `armor-models` test
+runs from `tests/assets_test/Client` and uses the body/head/motion assets
+through the real local and remote equipment paths. These are content-dependent integration tests, not asset-free
 unit tests. Both host executables are emitted under the build tree's `tests`
 directory, independently of the production executable locations.
 
@@ -278,6 +278,17 @@ tests are guarded by BUILD_TESTING AND NOT WIN32; real model fixtures are
 registered only when their assets exist. Memory/render/gameplay modules have
 additional conditions. Use ctest --test-dir <dir> -N to inspect a configured
 graph before selecting test names.
+
+Tests never read or write `bin/`. Content-dependent tests use
+`tests/assets_test/Client` and `tests/assets_test/Server` (git-ignored,
+`PRISTON_TEST_CLIENT_DIR`/`PRISTON_TEST_SERVER_DIR` in
+`cmake/RuntimeDirectories.cmake`): copies of exactly the original files each
+test opens, built by `python tools/sync_test_assets.py` from `bin/backup/Client`,
+`bin/backup_old/Client` (the DA126 drop model) and the server data in
+`bin/Server`. Tests load them as the game does, so the runtime loader may
+convert them in place; run the script again to restore the originals, for
+example after a native-format change (`--list` prints the plan). Configure
+again after the first sync so fixture-gated tests register.
 
 Do not report source-inventory or shader-embedding checks as gameplay coverage,
 and do not report a fixture-gated test as passed merely because it was absent.

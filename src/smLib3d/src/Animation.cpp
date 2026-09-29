@@ -1,6 +1,7 @@
 #include "ImportSupport.h"
 #include "Schema.h"
 #include <cstring>
+#include <map>
 #include <type_traits>
 
 namespace smLib3d
@@ -10,7 +11,6 @@ namespace
 class TrackFingerprint
 {
 public:
-	std::uint32_t SchemaVersion() const noexcept { return 4; }
 	std::uint64_t value = 14695981039346656037ull;
 	template<class... T> void operator()(const T &...fields) { (Add(fields), ...); }
 
@@ -19,6 +19,19 @@ private:
 	{
 		Add(static_cast<std::uint64_t>(values.size()));
 		for (const auto &entry : values) Add(entry);
+	}
+	// A source rotation is identified by its start and quaternion; its end follows from them.
+	void Add(const MatrixSegment &segment)
+	{
+		if (const auto delta = segment.SourceDelta())
+		{
+			Add(segment.start);
+			Add(segment.end);
+			Add(segment.interpolation);
+			Add(segment.From());
+			Add(*delta);
+		}
+		else detail::Fields(*this, const_cast<MatrixSegment &>(segment));
 	}
 	template<class T> void Add(const T &field)
 	{
@@ -45,15 +58,27 @@ bool Same(const Matrix &a, const Matrix &b)
 }
 bool Same(const VectorKey &a, const VectorKey &b)
 {
-	return Same(a.time, b.time) && Same(a.value, b.value) && Same(a.inTangent, b.inTangent) && Same(a.outTangent, b.outTangent);
+	return Same(a.time, b.time) && Same(a.value, b.value);
 }
 bool Same(const RotationKey &a, const RotationKey &b)
 {
-	return Same(a.time, b.time) && Same(a.value, b.value) && Same(a.inTangent, b.inTangent) && Same(a.outTangent, b.outTangent);
+	return Same(a.time, b.time) && Same(a.value, b.value);
+}
+bool Same(const VectorTangents &a, const VectorTangents &b)
+{
+	return Same(a.in, b.in) && Same(a.out, b.out);
+}
+bool Same(const RotationTangents &a, const RotationTangents &b)
+{
+	return Same(a.in, b.in) && Same(a.out, b.out);
 }
 bool Same(const MatrixSegment &a, const MatrixSegment &b)
 {
-	return Same(a.start, b.start) && Same(a.end, b.end) && Same(a.From(), b.From()) && Same(a.To(), b.To()) && a.interpolation == b.interpolation;
+	if (!Same(a.start, b.start) || !Same(a.end, b.end) || a.interpolation != b.interpolation || !Same(a.From(), b.From()))
+		return false;
+	const auto x = a.SourceDelta(), y = b.SourceDelta();
+	if (x && y) return Same(*x, *y);
+	return Same(a.To(), b.To());
 }
 template<class T> bool Same(const std::vector<T> &a, const std::vector<T> &b)
 {
@@ -67,7 +92,9 @@ bool Same(const NodeTrack &a, const NodeTrack &b)
 		a.scaleBeforeRotation == b.scaleBeforeRotation && a.endExclusive == b.endExclusive && a.constant == b.constant &&
 		a.clampBeforeFirstKey == b.clampBeforeFirstKey && a.translationInterpolation == b.translationInterpolation &&
 		a.rotationInterpolation == b.rotationInterpolation && a.scaleInterpolation == b.scaleInterpolation &&
-		Same(a.translations, b.translations) && Same(a.rotations, b.rotations) && Same(a.scales, b.scales) && Same(a.matrixRotations, b.matrixRotations);
+		Same(a.translations, b.translations) && Same(a.rotations, b.rotations) && Same(a.scales, b.scales) &&
+		Same(a.translationTangents, b.translationTangents) && Same(a.rotationTangents, b.rotationTangents) &&
+		Same(a.scaleTangents, b.scaleTangents) && Same(a.matrixRotations, b.matrixRotations);
 }
 }
 
@@ -179,6 +206,90 @@ void BindSkeleton(Asset &asset, std::shared_ptr<const Model> skeleton,
 	asset.sourceMotionRanges = rig.sourceMotionRanges;
 	asset.skeleton = std::move(skeleton);
 	Validate(asset, limits);
+}
+
+std::size_t BindSkeletonByName(Asset &asset, std::shared_ptr<const Model> skeleton, const Limits &limits)
+{
+	detail::Require(skeleton != nullptr, "An external skeleton is required");
+	detail::Require(!asset.skeleton && asset.localAnimations.empty() && asset.kind == AssetKind::Model,
+		"Cannot bind this asset to an external skeleton");
+	const auto count = asset.nodes.size();
+	std::vector<Index> rigNode(count);
+	for (Index node = 0; node < count; ++node) rigNode[node] = skeleton->FindNode(asset.nodes[node].name);
+	// Own nodes are the asset's nodes the rig does not name, then one bind node
+	// per skin joint: a child of the rig joint holding the asset's inverse bind.
+	// Parents stay asset indices until the palette is known.
+	std::vector<Index> ownOf(count, NoIndex);
+	std::vector<Node> own;
+	for (Index node = 0; node < count; ++node)
+		if (rigNode[node] == NoIndex)
+		{
+			ownOf[node] = own.size();
+			own.push_back(asset.nodes[node]);
+		}
+	std::map<Index, Index> bindOf;
+	for (const auto &mesh : asset.meshes)
+		for (const auto &influence : mesh.influences)
+		{
+			const auto joint = influence.joint;
+			detail::Require(joint < count && rigNode[joint] != NoIndex,
+				"Skin joint '" + (joint < count ? asset.nodes[joint].name : std::string("?")) + "' is not in the external skeleton");
+			if (bindOf.emplace(joint, own.size()).second)
+			{
+				Node bind;
+				bind.name = asset.nodes[joint].name + "/bind";
+				bind.parent = joint;
+				bind.joint = true;
+				bind.inverseBind = asset.nodes[joint].inverseBind;
+				own.push_back(std::move(bind));
+			}
+		}
+	// The palette lists the rig nodes the asset refers to, in first-use order.
+	std::vector<std::string> palette;
+	std::vector<Index> paletteOf(count, NoIndex);
+	const auto use = [&](Index node) {
+		if (node != NoIndex && rigNode[node] != NoIndex && paletteOf[node] == NoIndex)
+		{
+			paletteOf[node] = palette.size();
+			palette.push_back(skeleton->Data().nodes[rigNode[node]].name);
+		}
+	};
+	for (const auto &node : own) use(node.parent);
+	for (const auto &mesh : asset.meshes) use(mesh.node);
+	const auto target = [&](Index node) -> Index {
+		if (node == NoIndex) return NoIndex;
+		return rigNode[node] != NoIndex ? paletteOf[node] : palette.size() + ownOf[node];
+	};
+	for (auto &node : own) node.parent = target(node.parent);
+	for (auto &mesh : asset.meshes)
+	{
+		mesh.node = target(mesh.node);
+		for (auto &influence : mesh.influences) influence.joint = palette.size() + bindOf.at(influence.joint);
+	}
+	// The rig animates its own nodes; tracks the asset authored for them go.
+	std::size_t dropped = 0;
+	for (auto &clip : asset.animations)
+	{
+		std::vector<std::shared_ptr<const NodeTrack>> kept;
+		for (const auto &entry : clip.tracks)
+		{
+			if (!entry || entry->node >= count || rigNode[entry->node] != NoIndex)
+			{
+				++dropped;
+				continue;
+			}
+			auto track = std::make_shared<NodeTrack>(*entry);
+			track->node = palette.size() + ownOf[entry->node];
+			kept.push_back(std::move(track));
+		}
+		clip.tracks = std::move(kept);
+	}
+	asset.animations.erase(std::remove_if(asset.animations.begin(), asset.animations.end(),
+		[](const AnimationClip &clip) { return clip.tracks.empty() && clip.events.empty(); }), asset.animations.end());
+	asset.nodes = std::move(own);
+	asset.sourceMotionRanges.clear();
+	BindSkeleton(asset, std::move(skeleton), palette, limits);
+	return dropped;
 }
 
 Index AnimatedTexture(const Material &material, double seconds)
@@ -318,9 +429,21 @@ Asset MergeSkeletons(const std::vector<Asset> &sources, const Limits &limits, Sk
 					else
 					{
 						auto &target = composed[index];
-						if (target.translations.empty()) target.translations = track.translations;
-						if (target.rotations.empty()) target.rotations = track.rotations;
-						if (target.scales.empty()) target.scales = track.scales;
+						if (target.translations.empty())
+						{
+							target.translations = track.translations;
+							target.translationTangents = track.translationTangents;
+						}
+						if (target.rotations.empty())
+						{
+							target.rotations = track.rotations;
+							target.rotationTangents = track.rotationTangents;
+						}
+						if (target.scales.empty())
+						{
+							target.scales = track.scales;
+							target.scaleTangents = track.scaleTangents;
+						}
 						if (target.matrixRotations.empty()) target.matrixRotations = track.matrixRotations;
 					}
 				}
@@ -401,18 +524,38 @@ Asset MergeSkeletons(const std::vector<Asset> &sources, const Limits &limits, Sk
 			for (std::size_t i = 0; i < indices.size(); ++i)
 			{
 				auto &track = timelineTracks[indices[i]];
-				for (auto member : {&NodeTrack::translations, &NodeTrack::scales})
+				const std::pair<std::vector<VectorKey> NodeTrack::*, std::vector<VectorTangents> NodeTrack::*> channels[] = {
+					{&NodeTrack::translations, &NodeTrack::translationTangents}, {&NodeTrack::scales, &NodeTrack::scaleTangents}};
+				for (const auto &channel : channels)
 				{
-					auto &keys = track.*member;
+					auto &keys = track.*channel.first;
+					auto &tangents = track.*channel.second;
 					if (keys.empty()) continue;
 					for (std::size_t next = i + 1; next < indices.size() && keys.back().time < track.end; ++next)
-						for (const auto &key : timelineTracks[indices[next]].*member)
+					{
+						const auto &following = timelineTracks[indices[next]];
+						const auto &nextKeys = following.*channel.first;
+						const auto &nextTangents = following.*channel.second;
+						// Spline tangents stay aligned with their keys; absent ones are zero.
+						if (tangents.empty() && !nextTangents.empty()) tangents.resize(keys.size());
+						for (std::size_t k = 0; k < nextKeys.size(); ++k)
 						{
+							const auto &key = nextKeys[k];
+							const auto tangent = nextTangents.empty() ? VectorTangents{} : nextTangents[k];
 							detail::Require(key.time >= keys.back().time, "Composed source keys overlap in time");
-							if (key.time == keys.back().time) keys.back() = key;
-							else keys.push_back(key);
+							if (key.time == keys.back().time)
+							{
+								keys.back() = key;
+								if (!tangents.empty()) tangents.back() = tangent;
+							}
+							else
+							{
+								keys.push_back(key);
+								if (!tangents.empty()) tangents.push_back(tangent);
+							}
 							if (key.time >= track.end) break;
 						}
+					}
 				}
 				auto &segments = track.matrixRotations;
 				if (segments.empty()) continue;

@@ -1,6 +1,7 @@
 #include "core/AngleTables.h"
 #include "core/CpuFeatures.h"
 #include "game/world/Stage.h"
+#include "render/passes/ShadowMaterialPolicy.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
 #include <smLib3d/Library.h>
@@ -66,6 +67,19 @@ void MaterialVisibilityAndCells()
         mesh.Batches()[0].descriptor.renderLatter,
         "Late terrain surfaces lost their surface flag or were regrouped into local opaque cells");
     asset.materials[0].surfaceFlags &= ~smLib3d::SurfaceRenderLatter;
+    // Pilai's light column is a lamp surface over black: writing depth erased the
+    // scenery drawn behind it afterwards, leaving the sky visible through it.
+    for (const auto blend : {smLib3d::BlendMode::Color, smLib3d::BlendMode::Shadow, smLib3d::BlendMode::Lamp,
+        smLib3d::BlendMode::Add, smLib3d::BlendMode::InverseShadow})
+    {
+        asset.materials[0].blend = blend;
+        model = std::make_shared<const smLib3d::Model>(asset);
+        Require(mesh.BuildFromAsset(model, {}) && mesh.Batches().size() == 1 &&
+            !mesh.Batches()[0].descriptor.writesDepth && mesh.Batches()[0].descriptor.latePass &&
+            !Priston::Render::BatchCastsShadow(mesh.Batches()[0]),
+            "A glow or mask surface writes depth and can erase the scenery behind it");
+    }
+    asset.materials[0].blend = smLib3d::BlendMode::Alpha;
     source.primitives = {{0,3,0},{3,3,1}};
     asset.materials[1].renderFlags = sMATS_SCRIPT_NOTVIEW;
     model = std::make_shared<const smLib3d::Model>(asset);
@@ -77,7 +91,7 @@ void MaterialVisibilityAndCells()
     Require(mesh.BuildFromAsset(model, {}, 0) && mesh.Indices().size() == 6,
         "explicit collision debug visibility did not restore hidden geometry");
     asset.textures.resize(1);
-    asset.textures[0].path = "field/morion-peace/";
+    asset.textures[0].path = "field/forever-fall/";
     source.uvSets.resize(1);
     source.uvSets[0].resize(source.positions.size());
     asset.materials[0].textures.resize(1);
@@ -187,7 +201,8 @@ struct GlbStage
             const auto offset = bin.size();
             for (const auto [dx, dz] : {std::pair{0, 0}, {256, 0}, {0, 256}, {256, 256}})
             {
-                const float position[] = {float(quad.x + dx), float(quad.y), float(dz)};
+                // glTF +Z is game -Z: the quads cover game z 0..256.
+                const float position[] = {float(quad.x + dx), float(quad.y), float(-dz)};
                 append(position, sizeof(position));
             }
             const auto n = std::to_string(i);
@@ -196,8 +211,8 @@ struct GlbStage
                 (textured ? ",\"TEXCOORD_0\":" + uvAccessor + ",\"TEXCOORD_1\":" + uvAccessor : std::string()) +
                 R"(},"indices":0,"material":)" + std::to_string(quad.material) + "}]}";
             accessors += R"(,{"bufferView":)" + std::to_string(i + 1) + R"(,"componentType":5126,"count":4,"type":"VEC3","min":[)" +
-                std::to_string(quad.x) + "," + std::to_string(quad.y) + ",0],\"max\":[" + std::to_string(quad.x + 256) + "," +
-                std::to_string(quad.y) + ",256]}";
+                std::to_string(quad.x) + "," + std::to_string(quad.y) + ",-256],\"max\":[" + std::to_string(quad.x + 256) + "," +
+                std::to_string(quad.y) + ",0]}";
             views += R"(,{"buffer":0,"byteOffset":)" + std::to_string(offset) + R"(,"byteLength":48})";
             roots += n + ",";
         }
@@ -265,20 +280,36 @@ void GlbStageSemantics()
     Require(asset.lights.size() == 1, "The GLB lamp was not imported");
     const auto &lamp = asset.lights.front();
     Require(lamp.flags == (smLib3d::LightDynamic | smLib3d::LightNight | smLib3d::LightLens) &&
-        lamp.position.x == 1100 && lamp.position.y == 50 && lamp.position.z == -30 &&
+        lamp.position.x == 1100 && lamp.position.y == 50 && lamp.position.z == 30 &&
         lamp.color.x == 2 && lamp.color.y == 1 && lamp.color.z == 0.5 && lamp.range * 256 == 300,
         "The GLB lamp lost its world position, color, range or flags");
 
-    // glTF winds front faces counter-clockwise under a positive determinant;
-    // the mirrored game world winds them clockwise, as ASE imports do.
-    Require(asset.meshes[0].indices == std::vector<smLib3d::Index>{0, 2, 1, 1, 2, 3},
-        "An unmirrored GLB kept counter-clockwise front faces");
-    Require(asset.meshes[0].normals[0].y == -1,
-        "Generated flat normals do not face the glTF counter-clockwise front");
+    // glTF winds front faces counter-clockwise under a positive determinant.
+    // The Z reflection into the game world makes them the game's clockwise
+    // front faces without reordering; a mirrored placement is reordered.
+    Require(asset.meshes[0].indices == std::vector<smLib3d::Index>{0, 1, 2, 1, 3, 2},
+        "An unmirrored GLB changed the order of its front faces");
+    Require(asset.meshes[0].normals[0].y == 1 && asset.meshes[0].positions[2].z == 256,
+        "Generated flat normals do not face the glTF counter-clockwise front, or Z was not reflected");
+    // Vertices are numbered by first use, so compare which way each triangle
+    // faces: the mirrored node keeps its positions and reverses every triangle.
+    const auto facing = [](const smLib3d::Mesh &mesh) {
+        std::vector<bool> up;
+        for (std::size_t i = 0; i < mesh.indices.size(); i += 3)
+        {
+            const auto &a = mesh.positions[mesh.indices[i]];
+            const auto &b = mesh.positions[mesh.indices[i + 1]];
+            const auto &c = mesh.positions[mesh.indices[i + 2]];
+            up.push_back(smLib3d::Cross(b - a, c - a).y > 0);
+        }
+        return up;
+    };
     auto mirrored = stage;
     mirrored.groundNodeTransform = R"(,"scale":[1,1,-1])";
-    Require(smLib3d::ImportGlb(mirrored.Bytes(), {}, smLib3d::ImportRole::Stage).meshes[0].indices ==
-        std::vector<smLib3d::Index>{0, 1, 2, 1, 3, 2}, "A mirrored GLB node changed its clockwise front faces");
+    auto reversed = facing(asset.meshes[0]);
+    reversed.flip();
+    Require(facing(smLib3d::ImportGlb(mirrored.Bytes(), {}, smLib3d::ImportRole::Stage).meshes[0]) == reversed,
+        "A mirrored GLB node kept its counter-clockwise front faces");
 
     const auto model = std::make_shared<const smLib3d::Model>(asset);
     Priston::World::Stage collision(model, {});
@@ -481,7 +512,7 @@ void AuthoredPropPlacement()
     smLib3d::NodeTrack track;
     track.node = 1;
     track.end = 1;
-    track.translations = {{0, {-70, 0, 0}, {}, {}}, {1, {-50, 0, 0}, {}, {}}};
+    track.translations = {{0, {-70, 0, 0}}, {1, {-50, 0, 0}}};
     authored.animations.push_back({"prop", 1,
         {std::make_shared<const smLib3d::NodeTrack>(std::move(track))}, {}});
     Priston::World::StageObject animated(std::make_shared<const smLib3d::Model>(authored), {}, 0);

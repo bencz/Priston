@@ -56,12 +56,14 @@ set_source_files_properties(
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/GltfBackend.cpp"
     PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/W0>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-w>")
 find_package(meshoptimizer CONFIG REQUIRED)
+find_package(mikktspace CONFIG REQUIRED)
+find_package(zstd CONFIG REQUIRED)
 find_package(basisu CONFIG REQUIRED)
 target_link_libraries(PristonEngine PUBLIC
     PristonBuildOptions
     PristonPlatform
     PristonEngineCore)
-target_link_libraries(PristonEngine PRIVATE meshoptimizer::meshoptimizer basisu::basisu_encoder)
+target_link_libraries(PristonEngine PRIVATE meshoptimizer::meshoptimizer mikktspace::mikktspace zstd::libzstd basisu::basisu_encoder)
 
 if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     find_package(OpenGL REQUIRED)

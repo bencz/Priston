@@ -76,8 +76,8 @@ if(BUILD_TESTING AND NOT WIN32)
     target_include_directories(PristonChatTextLayoutTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
     add_test(NAME chat-text-layout COMMAND PristonChatTextLayoutTests)
 
-    set(mechanician_index "${PROJECT_SOURCE_DIR}/bin/Client/char/tmABCD/M1Bip.inx")
-    set(original_index "${PROJECT_SOURCE_DIR}/bin/Client/char/monster/Buma/Monbuma-boss.inx")
+    set(mechanician_index "${PRISTON_TEST_CLIENT_DIR}/char/tmABCD/M1Bip.inx")
+    set(original_index "${PRISTON_TEST_CLIENT_DIR}/char/monster/Buma/Monbuma-boss.inx")
     if(EXISTS "${mechanician_index}" AND EXISTS "${original_index}")
         add_executable(PristonModelIndexTests tests/ModelIndexTests.cpp)
         target_link_libraries(PristonModelIndexTests PRIVATE PristonEngine)
@@ -94,7 +94,7 @@ if(BUILD_TESTING AND NOT WIN32)
     target_link_libraries(PristonFileApiTests PRIVATE PristonPlatform)
     add_test(NAME legacy-file-read COMMAND PristonFileApiTests)
 
-    set(pattern_fixture_dir "${PROJECT_SOURCE_DIR}/bin/Server/char")
+    set(pattern_fixture_dir "${PRISTON_TEST_SERVER_DIR}/char")
     if(EXISTS "${pattern_fixture_dir}/npc/phl/phl.smd" AND
        EXISTS "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd" AND
        EXISTS "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")

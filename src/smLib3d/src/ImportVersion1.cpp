@@ -51,8 +51,54 @@ bool ReadTextureName(Bytes bytes, std::uint64_t &offset, std::string &name)
 	return true;
 }
 
+// Single-pair layouts some tools wrote: zero padding between the two names
+// (ZeroPT), or an opacity path identical to the base path without its last
+// character and terminator (MPThell/RPThell). No match returns nothing.
+std::optional<TextureNames> PaddedTextureNames(Bytes bytes)
+{
+	std::uint64_t offset = 0;
+	TextureNames names;
+	if (!ReadTextureName(bytes, offset, names.first) || names.first.empty())
+	{
+		return std::nullopt;
+	}
+	while (offset < bytes.Size() && bytes.U8(offset) == 0)
+	{
+		++offset;
+	}
+	if (offset == bytes.Size())
+	{
+		return names;
+	}
+	const auto begin = offset;
+	if (ReadTextureName(bytes, offset, names.second))
+	{
+		for (; offset < bytes.Size(); ++offset)
+		{
+			if (bytes.U8(offset) != 0) return std::nullopt;
+		}
+		return names;
+	}
+	if (bytes.Size() - begin + 1 != names.first.size())
+	{
+		return std::nullopt;
+	}
+	for (std::uint64_t i = begin; i < bytes.Size(); ++i)
+	{
+		if (bytes.U8(i) != static_cast<unsigned char>(names.first[i - begin])) return std::nullopt;
+	}
+	names.second = names.first;
+	return names;
+}
+
 std::vector<TextureNames> ReadTextureNames(Bytes bytes, std::uint64_t count)
 {
+	// An empty block names no texture (itda266-itda270 declare one); the
+	// original reader drew such materials untextured.
+	if (bytes.Size() == 0)
+	{
+		return std::vector<TextureNames>(static_cast<std::size_t>(count));
+	}
 	std::vector<TextureNames> result;
 	result.reserve(static_cast<std::size_t>(count));
 	std::uint64_t offset = 0;
@@ -69,42 +115,19 @@ std::vector<TextureNames> ReadTextureNames(Bytes bytes, std::uint64_t count)
 	{
 		return result;
 	}
-
-	// Retain the original reader's narrowly bounded ZeroPT recovery. Padding
-	// cannot be distinguished from the next pair's empty opacity name when
-	// multiple textures are present, so only a single pair may use this form.
-	Require(count == 1, "Invalid source texture name pairs");
-	offset = 0;
-	TextureNames names;
-	Require(ReadTextureName(bytes, offset, names.first) && !names.first.empty(), "Invalid source texture name");
-	while (offset < bytes.Size() && bytes.U8(offset) == 0)
+	// Padding cannot be told from the next pair's empty opacity name when
+	// several textures are present, so only a single pair may use those forms.
+	if (count == 1)
 	{
-		++offset;
+		if (auto names = PaddedTextureNames(bytes)) return {std::move(*names)};
 	}
-	if (offset < bytes.Size())
-	{
-		const auto begin = offset;
-		if (ReadTextureName(bytes, offset, names.second))
-		{
-			for (; offset < bytes.Size(); ++offset)
-			{
-				Require(bytes.U8(offset) == 0, "Unexpected bytes after source opacity name");
-			}
-		}
-		else
-		{
-			// MPThell/RPThell omit the last character and terminator of an
-			// opacity path otherwise identical to the base path. Do not repair
-			// an arbitrary unterminated or truncated filename.
-			Require(bytes.Size() - begin + 1 == names.first.size(), "Unterminated source opacity name");
-			for (std::uint64_t i = begin; i < bytes.Size(); ++i)
-			{
-				Require(bytes.U8(i) == static_cast<unsigned char>(names.first[i - begin]), "Invalid truncated source opacity name");
-			}
-			names.second = names.first;
-		}
-	}
-	return {std::move(names)};
+	// The original reader took the pairs in sequence and never looked past
+	// them. Some exporters left stale bytes after the last name: the DA397 and
+	// DA497 dragon armor bodies end "..._TGA1.tga\0_01.tga\0".
+	// Every pair must name a texture: padding read as empty names is ambiguous.
+	Require(result.size() == count && std::all_of(result.begin(), result.end(),
+		[](const TextureNames &names) { return !names.first.empty(); }), "Invalid source texture name pairs");
+	return result;
 }
 
 void ReadMaterials(Cursor &cursor, Asset &asset, std::uint64_t expected, ImportBudget &budget)
@@ -317,7 +340,6 @@ void AddObjectMesh(Asset &asset, const SourceObject &object, ImportBudget &budge
 			}
 		}
 	}
-	GenerateTangents(mesh);
 	asset.meshes.push_back(std::move(mesh));
 }
 
@@ -526,8 +548,8 @@ void ReadAnimation(AnimationClip &clip, const SourceObject &object, const Matrix
 					continue;
 				}
 				const Matrix from = SourceMatrix(object.previousRotations, key * 64, false);
-				const Matrix delta = SourceQuaternion(next.F32(4), next.F32(8), next.F32(12), next.F32(16));
-				track.matrixRotations.emplace_back(start, end, from, Multiply(delta, from), Interpolation::SineSquared);
+				const Quaternion delta{next.F32(4), next.F32(8), next.F32(12), next.F32(16)};
+				track.matrixRotations.push_back(MatrixSegment::SourceRotation(start, end, from, delta, Interpolation::SineSquared));
 				clip.duration = std::max(clip.duration, end);
 			}
 		}
@@ -745,7 +767,7 @@ Asset ReadStage(Bytes source, ImportBudget &budget)
 		mesh.collisionNormals.push_back(plane);
 		// The stage's collision planes point inward. Rendering uses outward normals
 		// without changing those authored plane coefficients or face order.
-		const Vec3 shading = Dot(plane, plane) > 0 ? Normalize(plane * -1) : Vec3{0, 1, 0};
+		const Vec3 shading = StageShadingNormal(plane);
 		const Index material = asset.materials.empty() ? NoIndex : record.U16(14);
 		Require(material == NoIndex || material < asset.materials.size(), "Source stage material out of bounds");
 		AppendPrimitive(mesh, material);
@@ -771,7 +793,6 @@ Asset ReadStage(Bytes source, ImportBudget &budget)
 			}
 		}
 	}
-	GenerateTangents(mesh);
 	asset.meshes.push_back(std::move(mesh));
 	for (std::uint64_t i = 0; i < lightCount; ++i)
 	{
@@ -803,6 +824,7 @@ Asset ImportVersion1(const std::vector<std::uint8_t> &bytes, std::shared_ptr<con
 	{
 		throw Error("Unsupported SMD/SMB source signature");
 	}
+	detail::PrepareForStorage(asset);
 	if (skeleton)
 	{
 		detail::Require(role == ImportRole::Model && asset.kind == AssetKind::Model,

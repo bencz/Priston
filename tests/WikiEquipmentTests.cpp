@@ -79,7 +79,7 @@ int RunWikiEquipmentTests()
         std::filesystem::path path;
         ~RestoreDirectory() { std::error_code error; std::filesystem::current_path(path, error); }
     } restore{originalDirectory};
-    // Both role hosts start in bin/Server. Only definition text is read.
+    // Both role hosts start in tests/assets_test/Server. Only definition text is read.
     std::filesystem::current_path(originalDirectory / "GameServer" / "OpenItem");
 
     for (const auto& expected : fixtures)

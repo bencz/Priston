@@ -162,8 +162,14 @@ void MaterialNames()
     Require(two.materials[0].textures.size() == 2 && two.textures[0].opacityPath.empty() &&
         two.textures[1].path == ordinary.textures[0].opacityPath && two.textures[1].opacityPath.empty(),
         "Empty opacity name consumed the next texture pair");
-    for (const auto &blob : {base, base + '\0' + "unrelated", base + '\0' + opacity + '\0' + "garbage",
-                             std::string(64, 'x') + std::string(2, '\0')})
+    // The original reader took the pairs in sequence and ignored the rest of the
+    // block: the DA397/DA497 dragon armor bodies keep a stale "_01.tga" there.
+    const std::string armor = "char\\tmABCD\\DA397_TGA1.tga";
+    const auto dragon = import(armor + '\0' + armor + '\0' + "_01.tga" + '\0');
+    Require(dragon.textures.size() == 1 && dragon.textures[0].path == import(armor + '\0' + armor + '\0').textures[0].path &&
+        dragon.textures[0].opacityPath == dragon.textures[0].path, "Stale bytes after the last texture name rejected the model");
+    Require(import(std::string()).textures.empty(), "An empty name block did not leave the material untextured");
+    for (const auto &blob : {base, base + '\0' + "unrelated", std::string(64, 'x') + std::string(2, '\0')})
     {
         bool rejected = false;
         try { import(blob); } catch (const smLib3d::Error &) { rejected = true; }
@@ -579,7 +585,7 @@ int main(int argc, char** argv)
                     mesh.collisionNormals[0].z * 32768 == -456,
                     "Native stage publication discarded authored collision plane coefficients");
                 Require(mesh.normals.size() == 3 && mesh.normals[0].y > 0 &&
-                    std::abs(smLib3d::Dot(mesh.normals[0], mesh.normals[0]) - 1) < 1e-9,
+                    std::abs(smLib3d::Dot(mesh.normals[0], mesh.normals[0]) - 1) < 1e-6,
                     "Stage rendering normal is inward or changed collision-plane magnitude");
             }
             else

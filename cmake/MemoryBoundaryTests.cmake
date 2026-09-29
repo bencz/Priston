@@ -6,6 +6,38 @@ add_executable(PristonAssetMigrationTests "${PROJECT_SOURCE_DIR}/tests/AssetMigr
 target_link_libraries(PristonAssetMigrationTests PRIVATE PristonEngine)
 add_test(NAME asset-migration COMMAND PristonAssetMigrationTests)
 
+add_executable(PristonGlbExportTests "${PROJECT_SOURCE_DIR}/tests/GlbExportTests.cpp")
+target_link_libraries(PristonGlbExportTests PRIVATE PristonEngine)
+add_test(NAME glb-export COMMAND PristonGlbExportTests)
+
+# Original content converted by the authoring tool must re-import without loss
+# of gameplay data; the limits are the source animation's own shear.
+set(original_client_dir "${PRISTON_TEST_CLIENT_DIR}")
+if(EXISTS "${original_client_dir}/char/monster/Acero/Acero.inx" AND
+   EXISTS "${original_client_dir}/Field/Ricarten/village-2.smd" AND
+   EXISTS "${original_client_dir}/char/npc/Ahin/Ahin.inx")
+    add_test(NAME glb-export-original-armor-rig COMMAND PristonGlbExportTests "${original_client_dir}")
+    set_tests_properties(glb-export-original-armor-rig PROPERTIES TIMEOUT 600)
+    set(glb_export_output "${CMAKE_CURRENT_BINARY_DIR}/glb-export")
+    file(MAKE_DIRECTORY "${glb_export_output}")
+    foreach(conversion
+            "monster|char/monster/Acero/Acero.inx|2.0|"
+            "npc|char/npc/Ahin/Ahin.inx|0.5|"
+            "stage|Field/Ricarten/village-2.smd|0.001|--stage"
+            "stage-object|Field/Ricarten/v-ani01.smd|0.25|--stage-object"
+            "armor|char/tmABCD/A001.inx|0.05|--no-animation")
+        string(REPLACE "|" ";" fields "${conversion}")
+        list(GET fields 0 name)
+        list(GET fields 1 input)
+        list(GET fields 2 limit)
+        list(GET fields 3 mode)
+        add_test(NAME glb-export-original-${name}
+            COMMAND PristonGlbExport "${original_client_dir}/${input}" --content-root "${original_client_dir}" ${mode}
+                --output "${glb_export_output}/${name}.glb" --check ${limit})
+        set_tests_properties(glb-export-original-${name} PROPERTIES TIMEOUT 300)
+    endforeach()
+endif()
+
 add_executable(PristonFixedPointTests "${PROJECT_SOURCE_DIR}/tests/FixedPointTests.cpp")
 target_link_libraries(PristonFixedPointTests PRIVATE PristonEngineCore)
 add_test(NAME fixed-point-contracts COMMAND PristonFixedPointTests)
@@ -54,7 +86,7 @@ target_link_libraries(PristonImageDecodeTests PRIVATE PristonEngine)
 target_include_directories(PristonImageDecodeTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_features(PristonImageDecodeTests PRIVATE cxx_std_17)
 add_test(NAME image-decode COMMAND PristonImageDecodeTests)
-set(thorn_crawler_dir "${PROJECT_SOURCE_DIR}/bin/Server/char/monster/Monthorncrowler")
+set(thorn_crawler_dir "${PRISTON_TEST_SERVER_DIR}/char/monster/Monthorncrowler")
 if(EXISTS "${thorn_crawler_dir}/Monthorncrowler.inx" AND
    EXISTS "${thorn_crawler_dir}/monthorncrowler.smd" AND
    EXISTS "${thorn_crawler_dir}/monthorncrowler.smb")

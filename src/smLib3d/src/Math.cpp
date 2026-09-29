@@ -5,41 +5,6 @@
 
 namespace smLib3d
 {
-double &Matrix::operator()(std::size_t row, std::size_t column) noexcept
-{
-	return values[column * 4 + row];
-}
-
-double Matrix::operator()(std::size_t row, std::size_t column) const noexcept
-{
-	return values[column * 4 + row];
-}
-
-Vec3 operator+(Vec3 left, Vec3 right) noexcept
-{
-	return {left.x + right.x, left.y + right.y, left.z + right.z};
-}
-
-Vec3 operator-(Vec3 left, Vec3 right) noexcept
-{
-	return {left.x - right.x, left.y - right.y, left.z - right.z};
-}
-
-Vec3 operator*(Vec3 value, double scalar) noexcept
-{
-	return {value.x * scalar, value.y * scalar, value.z * scalar};
-}
-
-double Dot(Vec3 left, Vec3 right) noexcept
-{
-	return left.x * right.x + left.y * right.y + left.z * right.z;
-}
-
-Vec3 Cross(Vec3 left, Vec3 right) noexcept
-{
-	return {left.y * right.z - left.z * right.y, left.z * right.x - left.x * right.z, left.x * right.y - left.y * right.x};
-}
-
 Vec3 Normalize(Vec3 value) noexcept
 {
 	const double length = std::hypot(value.x, value.y, value.z);
@@ -179,25 +144,6 @@ std::optional<Matrix> Inverse(const Matrix &matrix) noexcept
 		}
 	}
 	return result;
-}
-
-Vec3 TransformPoint(const Matrix &matrix, Vec3 point) noexcept
-{
-	return TransformVector(matrix, point) + Vec3{matrix(0, 3), matrix(1, 3), matrix(2, 3)};
-}
-
-Vec3 TransformVector(const Matrix &matrix, Vec3 vector) noexcept
-{
-	return {matrix(0, 0) * vector.x + matrix(0, 1) * vector.y + matrix(0, 2) * vector.z,
-		matrix(1, 0) * vector.x + matrix(1, 1) * vector.y + matrix(1, 2) * vector.z,
-		matrix(2, 0) * vector.x + matrix(2, 1) * vector.y + matrix(2, 2) * vector.z};
-}
-
-Vec3 TransformNormal(const Matrix &inverse, Vec3 normal) noexcept
-{
-	return Normalize(Vec3{inverse(0, 0) * normal.x + inverse(1, 0) * normal.y + inverse(2, 0) * normal.z,
-		inverse(0, 1) * normal.x + inverse(1, 1) * normal.y + inverse(2, 1) * normal.z,
-		inverse(0, 2) * normal.x + inverse(1, 2) * normal.y + inverse(2, 2) * normal.z});
 }
 
 void Bounds::Include(Vec3 point) noexcept

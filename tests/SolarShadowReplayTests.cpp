@@ -78,7 +78,7 @@ namespace
 		asset.meshes[0].primitives = {{0, 3, 0}};
 		asset.meshes[0].positions = {{35, 20, 0}, {160, 20, 0}, {35, 150, 0}};
 		asset.meshes[0].indices = {0, 1, 2};
-		asset.meshes[0].uvSets.resize(1, std::vector<smLib3d::Vec2>(3));
+		asset.meshes[0].uvSets.resize(1, std::vector<smLib3d::Vec2f>(3));
 		auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
 		ActorFrameMesh actorMesh;
 		actorMesh.InitializeAsset(model, {});

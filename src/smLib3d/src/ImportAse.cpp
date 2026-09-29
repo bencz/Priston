@@ -712,9 +712,9 @@ Light ReadStageLight(const Entry &object)
 	return light;
 }
 
-std::vector<Vec4> BakeStageColors(const std::vector<Vec3> &positions, const std::vector<Face> &faces,
+std::vector<Vec4> BakeStageColors(const std::vector<Vec3f> &positions, const std::vector<Face> &faces,
 	const std::vector<Index> &materials, const std::vector<Vec3> &authoredColors,
-	const Asset &asset, const AseStageLighting &settings, std::vector<Vec3> &planes, ImportBudget &budget)
+	const Asset &asset, const AseStageLighting &settings, std::vector<Vec3f> &planes, ImportBudget &budget)
 {
 	Require(settings.contrast != 0, "ASE stage lighting contrast cannot be zero");
 	budget.Claim(positions.size(), sizeof(Vec3) * 2 + sizeof(Index) + sizeof(Vec4));
@@ -1100,8 +1100,7 @@ void ReadMesh(const Entry &object, Index nodeIndex, const Matrix &bind, const Ma
 		{
 			const auto vertex = face.vertices[corner];
 			Vec3 position = normalMesh.positions[vertex];
-			Vec3 normal = asset.kind == AssetKind::Stage ? Normalize(mesh.collisionNormals[faceIndex] * -1) : normalMesh.normals[vertex];
-			if (asset.kind == AssetKind::Stage && Dot(normal, normal) == 0) normal = {0, 1, 0};
+			Vec3 normal = asset.kind == AssetKind::Stage ? StageShadingNormal(mesh.collisionNormals[faceIndex]) : Vec3(normalMesh.normals[vertex]);
 			if (!cornerNormals.empty())
 			{
 				normal = cornerNormals[faceIndex * 3 + corner];
@@ -1150,7 +1149,6 @@ void ReadMesh(const Entry &object, Index nodeIndex, const Matrix &bind, const Ma
 			}
 		}
 	}
-	GenerateTangents(mesh);
 	asset.meshes.push_back(std::move(mesh));
 }
 
@@ -1590,6 +1588,7 @@ Asset ImportAse(const std::string &text, AssetKind kind, std::shared_ptr<const M
 	}
 	if (kind == AssetKind::Stage) asset.lights.erase(std::remove_if(asset.lights.begin(), asset.lights.end(),
 		[](const Light &light) { return !(light.flags & LightDynamic); }), asset.lights.end());
+	detail::PrepareForStorage(asset);
 	if (skeletonModel)
 	{
 		Require(role == ImportRole::Model && kind == AssetKind::Model,

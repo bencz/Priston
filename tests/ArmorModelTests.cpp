@@ -30,27 +30,8 @@ void RequireArmor(bool value, const std::string& message)
 
 int RunArmorModelTests()
 {
-    const auto clientRoot = std::filesystem::current_path();
-    const auto fixtureRoot = std::filesystem::temp_directory_path() /
-        ("priston-armor-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    RequireArmor(std::filesystem::create_directory(fixtureRoot), "Cannot create isolated armor fixtures");
-    struct FixtureScope
-    {
-        std::filesystem::path original, copy;
-        ~FixtureScope()
-        {
-            std::error_code error;
-            std::filesystem::current_path(original, error);
-            std::filesystem::remove_all(copy, error);
-        }
-    } fixtures{clientRoot, fixtureRoot};
-    // The real runtime loader upgrades models and textures in place. Exercise
-    // that path only against a copy of the existing character fixture pack.
-    const std::filesystem::path characterDirectory = Priston::Platform::NormalizeAssetPath(szArmorDirectory);
-    std::filesystem::create_directories((fixtureRoot / characterDirectory).parent_path());
-    std::filesystem::copy(clientRoot / characterDirectory, fixtureRoot / characterDirectory,
-        std::filesystem::copy_options::recursive);
-    std::filesystem::current_path(fixtureRoot);
+    // Runs in the test content copy (tests/assets_test/Client), which the
+    // runtime loader upgrades in place as it does game content.
     Priston::InitializeCpuFeatures();
     initSinCos();
     InitPatterns();

@@ -194,6 +194,7 @@ not establish optical transmission. The active boundaries are:
 | Embedded TGA alpha | `ImageDecode` preserves it; `PrepareWorldTexture` gives it precedence over an external opacity image, including a `NameA` that repeats the same TGA path. RGB brightness is not substituted for embedded alpha. |
 | BMP without an opacity image | World decoding supplies alpha 255. Neither black RGB nor an unused fourth BMP channel is a world-transparency contract. |
 | `Transparency` | The ASE stage's `SetVertexShade` bakes positive transparency into vertex alpha as `255 - BYTE(Transparency * 255)`. SMD loading preserves serialized vertex alpha; it does not repeat this bake. `FillBatchMaterial` selects the late pass for nonzero transparency and disables depth writes above 0.2. |
+| `SMMAT_BLEND_COLOR`, `SHADOW`, `LAMP`, `ADDCOLOR`, `INVSHADOW` | `MaterialDescriptor.h::BlendOccludes` is false: both descriptor builders (`AssetMesh.cpp::Describe`, `RenderMesh.cpp::FillMaterialDescriptor`) select the late pass and disable depth writes regardless of `Transparency`, so these surfaces never cast shadows. A glow texel over black or a mask texel over white leaves the destination unchanged; writing depth made later geometry behind them fail the depth test (Pilai's `ep001.bmp` lamp column showed the sky through the fountain square). Only `NONE` and `ALPHA` follow the classic `Transparency` rule. |
 | `TwoSide` | Controls color-pass face culling, not transmission. Shadow casters use two-sided rasterization to retain thin geometry. |
 | `pass:` / `notpass:` and `SMMAT_STAT_CHECK_FACE` | Collision policy, not a light-pass-through flag. `wall:` / `sMATS_SCRIPT_NOTVIEW` instead removes stage faces from rendered geometry under the gameplay display mask. |
 | `SelfIllum` | The projected CPU path selects the full-white RGB override described below. It preserves alpha and is not a transmission or emitted-light declaration. The retained world descriptor does not currently carry this override; do not assume that path implements self-illumination because the FILE32 field is loaded. |
@@ -804,6 +805,8 @@ In addition to the stage vertex-alpha bake described above, it affects:
    - If false: `D3DRENDERSTATE_ZWRITEENABLE = TRUE` — normal depth writes.
 
    `ZWriteAuto` is an `smRENDER3D` member.  Its initial value and the locations where it is toggled are in `smRend3d.cpp` and the game's render loop.
+
+   The native renderer applies this rule only to occluding blends (`NONE`, `ALPHA`); see the blend table above.
 
 ---
 

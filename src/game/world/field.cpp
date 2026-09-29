@@ -537,7 +537,6 @@ int InitField()
 	for (cnt = 0; cnt<FIELD_MAX; cnt++)
 	{
 		sField[cnt].FieldCode = cnt;
-		sField[cnt].GuideMapSource = cnt;
 	}
 
 	Priston::Game::World::Fields::ConfigureForest3(cnt);
@@ -586,9 +585,6 @@ int InitField()
 	Priston::Game::World::Fields::ConfigureMine1(cnt);
 	Priston::Game::World::Fields::ConfigureSod2(cnt);
 
-	Priston::Game::World::Fields::ConfigureForeverFall2(cnt, true);
-	Priston::Game::World::Fields::ConfigureForeverFall1(cnt, true);
-	Priston::Game::World::Fields::ConfigurePilai(cnt, true);
 	++cnt;
 
 

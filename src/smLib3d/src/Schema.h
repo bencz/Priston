@@ -3,8 +3,9 @@
 #include <smLib3d/Library.h>
 #include <type_traits>
 
-// The explicit field sequence is the version-2.00 wire schema. Never serialize
-// sizeof(T), padding, addresses, STL representation or native enum widths.
+// The explicit field sequence of every record. The codec writes these fields in
+// order, except meshes and animation tracks, whose streams Binary.cpp encodes
+// compactly. Never serialize sizeof(T), padding, addresses or STL layouts.
 namespace smLib3d::detail
 {
 // Decoded storage records may still address an external palette. Only Resolve
@@ -16,6 +17,9 @@ struct BinaryAsset
 	Asset Resolve(const Limits &limits, const SkeletonResolver &resolveSkeleton);
 };
 BinaryAsset DecodeBinary(const std::vector<std::uint8_t> &bytes, const Limits &limits);
+// A version-2 container whose chunks all have the current layout. Files from an
+// earlier converter are rebuilt from their original source, never decoded.
+bool HasCurrentLayout(const std::vector<std::uint8_t> &bytes) noexcept;
 
 template<class A, class T>
 void Fields(A &a, T &v);
@@ -35,6 +39,18 @@ template<class A> void Fields(A &a, Vec3 &v)
 	a(v.x, v.y, v.z);
 }
 template<class A> void Fields(A &a, Vec4 &v)
+{
+	a(v.x, v.y, v.z, v.w);
+}
+template<class A> void Fields(A &a, Vec2f &v)
+{
+	a(v.x, v.y);
+}
+template<class A> void Fields(A &a, Vec3f &v)
+{
+	a(v.x, v.y, v.z);
+}
+template<class A> void Fields(A &a, Vec4f &v)
 {
 	a(v.x, v.y, v.z, v.w);
 }
@@ -59,38 +75,19 @@ template<class A> void Fields(A &a, Transform &v)
 }
 template<class A> void Fields(A &a, Texture &v)
 {
-	a(v.path, v.opacityPath, v.colorSpace);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.encodedImage);
-	}
-	if (a.SchemaVersion() >= 3)
-	{
-		a(v.alphaCoverage);
-	}
-	if (a.SchemaVersion() >= 4)
-	{
-		a(v.sourcePath, v.sourceOpacityPath);
-	}
+	a(v.path, v.opacityPath, v.colorSpace, v.encodedImage, v.alphaCoverage, v.sourcePath, v.sourceOpacityPath);
 }
 template<class A> void Fields(A &a, TextureBinding &v)
 {
 	a(v.texture, v.semantic, v.uvSet, v.offset, v.scale, v.rotation, v.channel, v.blendOperation, v.coordinateEffect);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.wrapS, v.wrapT, v.minFilter, v.magFilter);
-	}
+	a(v.wrapS, v.wrapT, v.minFilter, v.magFilter);
 }
 template<class A> void Fields(A &a, Material &v)
 {
 	a(v.name, v.model, v.blend, v.baseColor, v.emissive, v.roughness, v.metallic, v.alphaCutoff, v.doubleSided);
 	a(v.enabled, v.opacityMap, v.shading, v.textureMode, v.textureClip, v.serial);
 	a(v.renderFlags, v.surfaceFlags, v.displacementEffect, v.textures, v.animationTextures, v.textureFrameSeconds);
-	a(v.animationFrame, v.animationMask);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.alphaMode, v.normalScale, v.occlusionStrength);
-	}
+	a(v.animationFrame, v.animationMask, v.alphaMode, v.normalScale, v.occlusionStrength);
 }
 template<class A> void Fields(A &a, Influence &v)
 {
@@ -104,51 +101,10 @@ template<class A> void Fields(A &a, Primitive &v)
 {
 	a(v.firstIndex, v.indexCount, v.material);
 }
-// Mesh chunk version 4 stores a vector stream as float32 when every component
-// survives the round trip exactly, and indices in 32 bits when they fit;
-// otherwise at full width. The in-memory asset is unchanged.
-template<class T> struct CompactStream
-{
-	std::vector<T> &values;
-};
-struct CompactSets
-{
-	std::vector<std::vector<Vec2>> &sets;
-};
-template<class T> CompactStream<T> Compact(std::vector<T> &values)
-{
-	return {values};
-}
-template<class V, class F> void Components(V &v, F &&f)
-{
-	f(v.x);
-	f(v.y);
-	if constexpr (!std::is_same_v<std::remove_const_t<V>, Vec2>) f(v.z);
-	if constexpr (std::is_same_v<std::remove_const_t<V>, Vec4>) f(v.w);
-}
 template<class A> void Fields(A &a, Mesh &v)
 {
-	if (a.SchemaVersion() >= 4)
-	{
-		auto positions = Compact(v.positions), normals = Compact(v.normals), lighting = Compact(v.lightingVectors),
-			collision = Compact(v.collisionNormals);
-		auto tangents = Compact(v.tangents), colors = Compact(v.colors);
-		auto indices = Compact(v.indices);
-		CompactSets uvSets{v.uvSets};
-		a(v.name, v.node, v.colorEffect, v.clipFlags, positions, normals, tangents, colors, uvSets, indices,
-			v.primitives, v.skin, v.influences);
-		a(v.vertexLighting, lighting, collision);
-		return;
-	}
-	a(v.name, v.node, v.colorEffect, v.clipFlags, v.positions, v.normals, v.tangents, v.colors, v.uvSets, v.indices, v.primitives, v.skin, v.influences);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.vertexLighting, v.lightingVectors);
-	}
-	if (a.SchemaVersion() >= 3)
-	{
-		a(v.collisionNormals);
-	}
+	a(v.name, v.node, v.colorEffect, v.clipFlags, v.positions, v.normals, v.tangents, v.colors, v.uvSets, v.indices, v.primitives);
+	a(v.skin, v.influences, v.vertexLighting, v.lightingVectors, v.collisionNormals);
 }
 template<class A> void Fields(A &a, Node &v)
 {
@@ -161,34 +117,29 @@ template<class A> void Fields(A &a, SkeletonReference &v)
 template<class A> void Fields(A &a, VectorKey &v)
 {
 	a(v.time, v.value);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.inTangent, v.outTangent);
-	}
 }
 template<class A> void Fields(A &a, RotationKey &v)
 {
 	a(v.time, v.value);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.inTangent, v.outTangent);
-	}
+}
+template<class A> void Fields(A &a, VectorTangents &v)
+{
+	a(v.in, v.out);
+}
+template<class A> void Fields(A &a, RotationTangents &v)
+{
+	a(v.in, v.out);
 }
 template<class A> void Fields(A &a, MatrixSegment &v)
 {
-	// Explicit full matrices remain the disk/fingerprint contract. Reader has
-	// a dedicated overload to construct the compact in-memory record.
 	a(v.start, v.end, v.From(), v.To(), v.interpolation);
 }
 template<class A> void Fields(A &a, NodeTrack &v)
 {
 	a(v.node, v.start, v.end, v.rest, v.restRotation, v.affineRotation, v.quantizedScale, v.scaleBeforeRotation, v.endExclusive);
 	a(v.constant, v.clampBeforeFirstKey);
-	a(v.translations, v.rotations, v.scales, v.matrixRotations);
-	if (a.SchemaVersion() >= 2)
-	{
-		a(v.translationInterpolation, v.rotationInterpolation, v.scaleInterpolation);
-	}
+	a(v.translations, v.rotations, v.scales, v.translationTangents, v.rotationTangents, v.scaleTangents, v.matrixRotations);
+	a(v.translationInterpolation, v.rotationInterpolation, v.scaleInterpolation);
 }
 template<class A> void Fields(A &a, AnimationEvent &v)
 {

@@ -1,5 +1,6 @@
 #include <smLib3d/Library.h>
 #include "Schema.h"
+#include "ImportSupport.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,6 +13,20 @@ namespace
 {
 constexpr std::size_t MatrixExtraIndices[] = {3, 7, 11, 12, 13, 14, 15};
 
+bool SameBits(double a, double b)
+{
+	return std::memcmp(&a, &b, sizeof(double)) == 0;
+}
+
+// The end of a Priston source rotation: the source quaternion's matrix times
+// the start matrix, kept as a float smFMATRIX.
+Matrix SourceProduct(const Matrix &from, const Quaternion &delta)
+{
+	auto result = Multiply(detail::SourceQuaternion(delta.x, delta.y, delta.z, delta.w), from);
+	for (auto &value : result.values) value = static_cast<float>(value);
+	return result;
+}
+
 void Require(bool condition, const char *message)
 {
 	if (!condition)
@@ -23,10 +38,6 @@ void Require(bool condition, const char *message)
 class BudgetCheck
 {
 public:
-	std::uint32_t SchemaVersion() const noexcept
-	{
-		return 4;
-	}
 	explicit BudgetCheck(const Limits &limits) : limits_(limits)
 	{
 	}
@@ -53,7 +64,9 @@ private:
 	void Check(const MatrixSegment &value)
 	{
 		Consume(value.ExtraStorageBytes());
-		detail::Fields(*this, const_cast<MatrixSegment &>(value));
+		// A source rotation is finite by construction; its end is not evaluated here.
+		if (value.SourceDelta()) Require(std::isfinite(value.start) && std::isfinite(value.end), "Asset contains a non-finite number");
+		else detail::Fields(*this, const_cast<MatrixSegment &>(value));
 	}
 	void Consume(std::uint64_t bytes)
 	{
@@ -74,14 +87,6 @@ private:
 		{
 			Check(value);
 		}
-	}
-	template<class T> void Check(const detail::CompactStream<T> &stream)
-	{
-		Check(stream.values);
-	}
-	void Check(const detail::CompactSets &stream)
-	{
-		Check(stream.sets);
 	}
 	template<class T> void Check(const std::shared_ptr<const T> &value)
 	{
@@ -122,59 +127,83 @@ template<class Key> void CheckKeys(const std::vector<Key> &keys, double duration
 }
 }
 
-std::size_t MatrixSegment::ExtraStorageBytes(const Matrix &from, const Matrix &to) noexcept
-{
-	for (const auto *matrix : {&from, &to})
-		for (const auto index : MatrixExtraIndices)
-		{
-			const double expected = index == 15 ? 1.0 : 0.0;
-			if (std::memcmp(&matrix->values[index], &expected, sizeof(double)) != 0)
-				return sizeof(std::array<double, 14>);
-		}
-	return 0;
-}
-
 MatrixSegment::MatrixSegment(double start, double end, const Matrix &from, const Matrix &to, Interpolation interpolation)
 	: start(start), end(end), interpolation(interpolation)
 {
+	auto complete = std::make_shared<std::array<double, 32>>();
+	std::copy(from.values.begin(), from.values.end(), complete->begin());
+	std::copy(to.values.begin(), to.values.end(), complete->begin() + 16);
+	complete_ = std::move(complete);
+}
+
+MatrixSegment MatrixSegment::SourceRotation(double start, double end, const Matrix &from, const Quaternion &delta,
+	Interpolation interpolation)
+{
+	// Single-precision, finite and bounded so that the end product is finite
+	// without evaluating it: |q| <= 1e3 and |start| <= 1e6 keep it below 1e14.
+	const auto single = [](double value, double bound) {
+		return std::isfinite(value) && std::abs(value) <= bound && SameBits(static_cast<double>(static_cast<float>(value)), value);
+	};
+	bool exact = single(delta.x, 1e3) && single(delta.y, 1e3) && single(delta.z, 1e3) && single(delta.w, 1e3);
+	for (const auto index : MatrixExtraIndices)
+		exact = exact && SameBits(from.values[index], index == 15 ? 1.0 : 0.0);
+	for (std::size_t column = 0; column < 3; ++column)
+		for (std::size_t row = 0; row < 3; ++row) exact = exact && single(from.values[column * 4 + row], 1e6);
+	MatrixSegment segment;
+	segment.start = start;
+	segment.end = end;
+	segment.interpolation = interpolation;
+	if (!exact)
+	{
+		return MatrixSegment(start, end, from, SourceProduct(from, delta), interpolation);
+	}
 	for (std::size_t column = 0; column < 3; ++column)
 		for (std::size_t row = 0; row < 3; ++row)
-		{
-			linear_[column * 3 + row] = from.values[column * 4 + row];
-			linear_[9 + column * 3 + row] = to.values[column * 4 + row];
-		}
-	if (ExtraStorageBytes(from, to))
-	{
-		auto extra = std::make_shared<std::array<double, 14>>();
-		for (std::size_t i = 0; i < 7; ++i)
-		{
-			(*extra)[i] = from.values[MatrixExtraIndices[i]];
-			(*extra)[7 + i] = to.values[MatrixExtraIndices[i]];
-		}
-		extra_ = std::move(extra);
-	}
+			segment.source_[column * 3 + row] = static_cast<float>(from.values[column * 4 + row]);
+	segment.source_[9] = static_cast<float>(delta.x);
+	segment.source_[10] = static_cast<float>(delta.y);
+	segment.source_[11] = static_cast<float>(delta.z);
+	segment.source_[12] = static_cast<float>(delta.w);
+	segment.isSource_ = true;
+	return segment;
 }
 
 std::size_t MatrixSegment::ExtraStorageBytes() const noexcept
 {
-	return extra_ ? sizeof(*extra_) : 0;
+	return complete_ ? CompleteStorageBytes : 0;
 }
 
-Matrix MatrixSegment::Expand(std::size_t endpoint) const noexcept
+std::optional<Quaternion> MatrixSegment::SourceDelta() const noexcept
+{
+	if (!isSource_) return std::nullopt;
+	return Quaternion{source_[9], source_[10], source_[11], source_[12]};
+}
+
+Matrix MatrixSegment::From() const noexcept
 {
 	Matrix result;
-	for (std::size_t column = 0; column < 3; ++column)
-		for (std::size_t row = 0; row < 3; ++row)
-			result.values[column * 4 + row] = linear_[endpoint * 9 + column * 3 + row];
-	if (extra_)
+	if (isSource_)
 	{
-		for (std::size_t i = 0; i < 7; ++i) result.values[MatrixExtraIndices[i]] = (*extra_)[endpoint * 7 + i];
+		for (std::size_t column = 0; column < 3; ++column)
+			for (std::size_t row = 0; row < 3; ++row) result.values[column * 4 + row] = source_[column * 3 + row];
+	}
+	else if (complete_)
+	{
+		std::copy(complete_->begin(), complete_->begin() + 16, result.values.begin());
 	}
 	return result;
 }
 
-Matrix MatrixSegment::From() const noexcept { return Expand(0); }
-Matrix MatrixSegment::To() const noexcept { return Expand(1); }
+Matrix MatrixSegment::To() const noexcept
+{
+	if (isSource_)
+	{
+		return SourceProduct(From(), *SourceDelta());
+	}
+	Matrix result;
+	if (complete_) std::copy(complete_->begin() + 16, complete_->end(), result.values.begin());
+	return result;
+}
 
 std::vector<Index> HierarchyOrder(const Asset &asset, const Limits &limits)
 {
@@ -376,6 +405,10 @@ void Validate(const Asset &asset, const Limits &limits)
 			CheckKeys(track.translations, clip.duration);
 			CheckKeys(track.scales, clip.duration);
 			CheckKeys(track.rotations, clip.duration);
+			Require((track.translationTangents.empty() || track.translationTangents.size() == track.translations.size()) &&
+				(track.rotationTangents.empty() || track.rotationTangents.size() == track.rotations.size()) &&
+				(track.scaleTangents.empty() || track.scaleTangents.size() == track.scales.size()),
+				"Spline tangents differ in count from their keys");
 			Require(track.translationInterpolation <= Interpolation::CubicSpline && track.rotationInterpolation <= Interpolation::CubicSpline
 				&& track.scaleInterpolation <= Interpolation::CubicSpline, "Unknown animation interpolation");
 			Normalize(track.rest.rotation);
@@ -423,55 +456,6 @@ void GenerateNormals(Mesh &mesh)
 	for (auto &normal : mesh.normals)
 	{
 		normal = Normalize(normal);
-	}
-}
-
-void GenerateTangents(Mesh &mesh, Index uvSet)
-{
-	Require(uvSet < mesh.uvSets.size() && mesh.uvSets[uvSet].size() == mesh.positions.size(), "Tangent generation requires a complete UV stream");
-	if (mesh.normals.empty())
-	{
-		GenerateNormals(mesh);
-	}
-	Require(mesh.normals.size() == mesh.positions.size() && mesh.indices.size() % 3 == 0, "Invalid mesh for tangent generation");
-	std::vector<Vec3> tangents(mesh.positions.size());
-	std::vector<Vec3> bitangents(mesh.positions.size());
-	const auto &uv = mesh.uvSets[uvSet];
-	for (std::size_t i = 0; i < mesh.indices.size(); i += 3)
-	{
-		const Index a = mesh.indices[i];
-		const Index b = mesh.indices[i + 1];
-		const Index c = mesh.indices[i + 2];
-		Require(a < mesh.positions.size() && b < mesh.positions.size() && c < mesh.positions.size(), "Tangent generation index out of range");
-		const Vec3 edge1 = mesh.positions[b] - mesh.positions[a];
-		const Vec3 edge2 = mesh.positions[c] - mesh.positions[a];
-		const Vec2 d1 = {uv[b].x - uv[a].x, uv[b].y - uv[a].y};
-		const Vec2 d2 = {uv[c].x - uv[a].x, uv[c].y - uv[a].y};
-		const double determinant = d1.x * d2.y - d1.y * d2.x;
-		if (std::abs(determinant) < 1e-20)
-		{
-			continue;
-		}
-		const Vec3 tangent = (edge1 * d2.y - edge2 * d1.y) * (1 / determinant);
-		const Vec3 bitangent = (edge2 * d1.x - edge1 * d2.x) * (1 / determinant);
-		for (const Index vertex : {a, b, c})
-		{
-			tangents[vertex] = tangents[vertex] + tangent;
-			bitangents[vertex] = bitangents[vertex] + bitangent;
-		}
-	}
-	mesh.tangents.resize(mesh.positions.size());
-	for (std::size_t i = 0; i < mesh.positions.size(); ++i)
-	{
-		const Vec3 normal = mesh.normals[i];
-		Vec3 tangent = Normalize(tangents[i] - normal * Dot(normal, tangents[i]));
-		if (Dot(tangent, tangent) < 0.5)
-		{
-			const Vec3 axis = std::abs(normal.x) < 0.9 ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
-			tangent = Normalize(Cross(axis, normal));
-		}
-		const double handedness = Dot(Cross(normal, tangent), bitangents[i]) < 0 ? -1 : 1;
-		mesh.tangents[i] = {tangent.x, tangent.y, tangent.z, handedness};
 	}
 }
 }

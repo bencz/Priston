@@ -79,14 +79,23 @@ remains available. Backend caches own decoding, residency and frame pins.
 
 Depth-writing surfaces authored as `SMMAT_BLEND_NONE` or `SMMAT_BLEND_ALPHA`,
 with zero Transparency and no render-latter flag, use 512-world-unit XZ cells
-in addition to their material batch key. The key divides the sum of the three
-fixed-point corner coordinates by `3*512*fONE` using signed integer division
-(truncation toward zero). A triangle belongs to one centroid cell; it is not
+in addition to their material batch key. The key sums the three rest-pose
+render-vertex X (and Z) coordinates in binary64, divides by `3*512` and
+truncates toward zero. A triangle belongs to one centroid cell; it is not
 subdivided and its bounds still include all three corners. Other blend/late
 surfaces preserve material grouping. The shared batch bounds drive camera
 clipping, light selection and shadow clipping. In particular, ALPHA does not
 mean a terrain surface is geometrically transparent: it is also a common
 default material code for opaque floors.
+
+Batch order is the order in which each (material, cell, secondary UV) key first
+appears in the material runs; a batch keeps its triangles in source order. A
+merged native 2048-unit batch draws its first cell's triangles, then those of
+its later cells in order. The build is linear: `InitializeAsset` shares corners
+within a material run through a per-vertex slot array stamped with the run's
+generation, reserves every output once and evaluates each binding's UV rotation
+once per run; terrain assigns each triangle a bucket, then places the index
+triples with a counting sort and takes over the rest-pose vertex array.
 
 `DrawStage` submits the static mesh and stage objects; `DrawStage2` submits only
 the static mesh. The game calls the latter, draws lens sprites, then explicitly
@@ -484,9 +493,11 @@ including duplicate wrapped incidences when a face spans more than one grid
 period. The total incidence array is bounded by `smLib3d::Limits{}.elements`
 (64 million); exceeding it fails stage construction.
 
-Construction counts each cell's incidences, prefix-sums those counts into
-`Cell::first`, then fills `cellFaces_` in source face/insertion order using
-per-cell cursors. It never uses a pointer as a count or truncates a face index
+Construction enumerates the same visits twice without an intermediate list:
+the first pass counts each cell's incidences, a prefix sum turns the counts
+into `Cell::first`, and the second pass fills `cellFaces_` in source
+face/insertion order using per-cell cursors. Vertex and face arrays are
+reserved to their exact totals before the rest-pose projection. It never uses a pointer as a count or truncates a face index
 to U16. No triangle/cell overlap refinement is applied beyond the AABB.
 
 Masking wraps at 256 cells (16384 world units). This is address aliasing, not a

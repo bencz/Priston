@@ -8,9 +8,11 @@
     { "name": "ffmpeg", "default-features": false, "features": ["avcodec", "avformat", "swresample", "swscale"] },
     "lua",
     "meshoptimizer",
+    "mikktspace",
     "sdl2",
     "sqlite3",
-    "zlib"
+    "zlib",
+    "zstd"
   ],
   "features": {
     "opengl": { "description": "Dependencies for the optional OpenGL renderer", "dependencies": ["freetype"] },

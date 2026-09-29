@@ -254,35 +254,35 @@ Each `.inf` head file contains only a few lines:
 
 ### Skeleton Bip Link Files
 
-Five `M#Bip.inx` files in `char/tmABCD/` act as skeleton-link manifests. They are referenced
-from both body `.inx` and head `.inf` files via `szLinkFile`:
+Eight `M#Bip.inx` files in `char/tmABCD/` are the class rig manifests. Each names a base body
+mesh, the class motion file and the full motion table, and links to itself; every armor index
+and head descriptor of the class links to it through `szLinkFile`, so bodies and heads swap
+while the rig stays (counts of linking indexes in the original client):
 
-| File | Skeleton SMB | Associated classes |
-|------|-------------|-------------------|
-| `M1Bip.inx` | `m1.smb` (29 MB, full motion bank) | Mechanician, Fighter, Knight |
-| `M2Bip.inx` | `m2.smb` | Archer, Atalanta |
-| `M3Bip.inx` | `m3.smb` | Magician |
-| `M4Bip.inx` | `m4.smb` | Pikeman |
-| `M5Bip.inx` | `m5.smb` | Priestess |
+| File | Rig SMB | Base body | Linked from (armor rows / head prefixes) |
+|------|---------|-----------|-------------------------------------------|
+| `M1Bip.inx` | `m1.smb` (116 MB) | `tmbA11` | `A`, `B`, `mA`, `Ca`, `Cb`, `Cma`; `tmh-A`, `tmh-B`, `Mmh-A` |
+| `M2Bip.inx` | `m2.smb` | `tfbD01` | `D`, `mB`, `Cd`, `Cmb`; `tfh-D`, `Mfh-B` |
+| `M3Bip.inx` | `m3.smb` | `MmbD01` | `mD`, `Cmd`; `Mmh-D` |
+| `M4Bip.inx` | `m4.smb` | `tmbC11` | `C`, `Cc`; `tmh-C` |
+| `M5Bip.inx` | `m5.smb` | `MfbC01` | `mC`, `Cmc`; `Mfh-C` |
+| `M6bip.inx` | `m6.smb` | `TfbE02` | `e`, `Ce`; `tfh-E` |
+| `M7Bip.inx` | `m7.smb` | `MmbE01` | `me`, `Cme`; `Mmh-E` |
+| `M8Bip.inx` | `m8.smb` | `TfbF27` | `f`, `Cf`; `tfh-F` |
 
-The `m#.smb` files contain the full Biped hierarchy (`Bip01 Spine`, `Bip01 L UpperArm`, etc.)
-with all motion keyframes baked in. Each per-class skeleton also has separate per-garment SMB
-files (e.g. `tmbA01.smb`, `MfbC01.smb`) that carry the garment-specific bone animation used
-when blending armor on top of the base skeleton.
-
-Motion clips reside alongside the base skeletons:
+Each `m#.smb` is the merged class timeline: the Biped hierarchy with every motion on one
+timeline and its source range table (`sourceMotionRanges`), which the linked indexes' motion
+tables address. The `M#-motion#.smb` files are the separate motion sources it was merged from
+(`AddModelDecode` merges them only when the `m#.smb` target is absent); the game loads only
+`m#.smb`. Body meshes that have a same-stem SMB of their own (`tmbA01.smb`, `MfbC01.smb`, ...)
+are nevertheless bound to the linked class rig: no index names those SMB files and the loader
+never reads them.
 
 ```
 char/tmABCD/
-    m1.smb              ← base skeleton (all keyframes for M1 group)
-    M1-motion1.smb      ← additional motion clip 1
-    M1-motion2.smb      ← additional motion clip 2
-    …
-    M1-motion11.smb     ← additional motion clip 11
-    m2.smb, M2-motion1.smb … M2-motion9.smb
-    m3.smb, M3-motion1.smb … M3-motion6.smb
-    m4.smb, M4-motion1.smb … M4-motion6.smb
-    m5.smb, M5-motion1.smb … M5-motion6.smb
+    m1.smb              ← class rig and merged timeline (loaded)
+    M1-motion1.smb … M1-motion14.smb   ← merge sources (not loaded)
+    m2.smb … m8.smb, M#-motion#.smb    ← likewise per class
 ```
 
 ### Player Appearance Composition (Runtime)
@@ -449,7 +449,10 @@ the debug admin preview `SetNextNpcPattern()` (`src/app/playmain.cpp:1293–1322
 filled only in `_W_SERVER` builds (`playmain.cpp:1586–1589`), from `GameServer\npc\`.
 
 NPC bodies may also be self-contained glTF binaries: the NPC `.ini` names a `.glb` with a bare
-`*모양파일` token and declares no `*동작파일`/`*동작모음`. The native loader converts it to an `.smd`
+`*모양파일` token and declares no `*동작파일`/`*동작모음`. A GLB mesh can instead keep the NPC's
+original SMB: then the `.ini` keeps its `*동작파일` and the GLB is bound to it by joint names, as
+player armor GLBs are bound to the class rig (see
+[GLB authoring, section 10](../engine/glb-authoring.md#10-stage-objects-and-model-animation)). The native loader converts it to an `.smd`
 (plus `smTextures/*.png` on the client) on first load. The full procedure, including `.inx`
 distribution, scale and animation mapping, is in
 [Adding an NPC with a glTF (.glb) model](../npc/npc-system-and-dispatch.md#adding-an-npc-with-a-gltf-glb-model).

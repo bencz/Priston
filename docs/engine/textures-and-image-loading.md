@@ -77,7 +77,9 @@ External native texture references use `smLib3d::ResolveTexturePath` from the
 existing library loading owner. Both texture migration and the renderer call
 that one resolver: try the complete reference under the model directory, under
 the content root, then its filename under the model directory; finally try
-successive authoring-path suffixes under the explicit content root. Separator
+successive authoring-path suffixes under the explicit content root. An absolute
+reference (the original artist's drive, e.g. `C:\Documents and Settings\...`)
+is never opened as such; only its filename and suffixes are tried. Separator
 normalization and case-insensitive sibling lookup preserve the existing import
 policy. Ambiguous case matches and filesystem access failures propagate;
 missing references return an empty path. Invalid legacy bytes in an authoring

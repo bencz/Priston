@@ -52,6 +52,15 @@ namespace Render
 		}
 	}
 
+	// Only these blends can hide what lies behind them. A glow texel over black or
+	// a shadow-mask texel over white leaves the destination unchanged, so the other
+	// blends are drawn after occluding geometry and never write depth: writing it
+	// would erase the scenery drawn behind them afterwards.
+	inline bool BlendOccludes(BlendMode blend)
+	{
+		return blend == BlendMode::Opaque || blend == BlendMode::Alpha;
+	}
+
 	enum class CullMode : std::uint8_t
 	{
 		Back,

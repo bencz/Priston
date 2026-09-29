@@ -40,6 +40,12 @@ else()
     target_link_libraries(PristonServerDatabase PRIVATE OpenSSL::Crypto)
 endif()
 
+add_executable(PristonGlbExport "${PROJECT_SOURCE_DIR}/tools/GlbExport.cpp")
+target_link_libraries(PristonGlbExport PRIVATE PristonEngine)
+
+add_executable(PristonAssetInspect "${PROJECT_SOURCE_DIR}/tools/AssetInspect.cpp")
+target_link_libraries(PristonAssetInspect PRIVATE PristonEngine)
+
 add_executable(PristonDatabaseTool "${PROJECT_SOURCE_DIR}/tools/DatabaseTool.cpp")
 target_link_libraries(PristonDatabaseTool PRIVATE PristonServerDatabase)
 priston_set_runtime_directory(PristonDatabaseTool Server)

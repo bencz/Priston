@@ -131,7 +131,7 @@ int RunWikiAccessoriesTests()
         int noSpecial;
         ~Restore() { std::error_code ec; std::filesystem::current_path(path, ec); NotItemSpecial = noSpecial; }
     } restore{original, NotItemSpecial};
-    // The common gameplay test host runs from bin/Client; no render assets are accessed.
+    // The common gameplay test host runs from tests/assets_test/Client; no render assets are accessed.
     std::filesystem::current_path(original.parent_path() / "Server" / "GameServer" / "OpenItem");
     const auto expected = Expectations();
     for (std::size_t n = 0; n < expected.size(); ++n)

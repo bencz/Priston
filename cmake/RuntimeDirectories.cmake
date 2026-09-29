@@ -2,6 +2,10 @@
 # Keep the same location for single- and multi-configuration generators.
 set(PRISTON_CLIENT_RUNTIME_DIR "${PROJECT_SOURCE_DIR}/bin/Client")
 set(PRISTON_SERVER_RUNTIME_DIR "${PROJECT_SOURCE_DIR}/bin/Server")
+# Tests read copies of the original files they need, never bin/;
+# tools/sync_test_assets.py builds and restores them.
+set(PRISTON_TEST_CLIENT_DIR "${PROJECT_SOURCE_DIR}/tests/assets_test/Client")
+set(PRISTON_TEST_SERVER_DIR "${PROJECT_SOURCE_DIR}/tests/assets_test/Server")
 
 function(priston_set_runtime_directory target role)
     if(role STREQUAL "Client")

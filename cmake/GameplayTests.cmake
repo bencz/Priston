@@ -73,19 +73,19 @@ set_tests_properties(companion-skills PROPERTIES
 add_test(NAME chain-lightning COMMAND PristonCompanionSkillTests --chain-lightning)
 add_test(NAME bgm-transitions COMMAND PristonCompanionSkillTests --bgm-transitions)
 set_tests_properties(bgm-transitions PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
 add_test(NAME weather-lighting COMMAND PristonCompanionSkillTests --weather-lighting)
 add_test(NAME lamp-projection COMMAND PristonCompanionSkillTests --lamp-projection)
 set_tests_properties(lamp-projection PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 set_tests_properties(weather-lighting PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 60)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 60)
 set_tests_properties(chain-lightning PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 
 add_test(NAME animation-skills COMMAND PristonCompanionSkillTests --animation-skills)
 set_tests_properties(animation-skills PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
 add_test(NAME shop-purchases COMMAND PristonCompanionSkillTests --shop-purchases)
 set_tests_properties(shop-purchases PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
@@ -94,23 +94,23 @@ set_tests_properties(particle-resources PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME class-skill-assets COMMAND PristonCompanionSkillTests --class-skill-assets)
 set_tests_properties(class-skill-assets PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 60)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 60)
 add_test(NAME experience COMMAND PristonCompanionSkillTests --experience)
 set_tests_properties(experience PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME morion-fields COMMAND PristonCompanionSkillTests --morion-fields)
 set_tests_properties(morion-fields PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 30)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 30)
 
 add_test(NAME item-organization-client COMMAND PristonCompanionSkillTests --item-organization)
 set_tests_properties(item-organization-client PROPERTIES
     WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
 add_test(NAME armor-models COMMAND PristonCompanionSkillTests --armor-models)
 set_tests_properties(armor-models PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 600)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 600)
 add_test(NAME armor-content COMMAND PristonCompanionSkillTests --armor-content)
 set_tests_properties(armor-content PROPERTIES
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Client" TIMEOUT 120)
+    WORKING_DIRECTORY "${PRISTON_TEST_CLIENT_DIR}" TIMEOUT 120)
 
 add_test(NAME weapon-handedness COMMAND PristonCompanionSkillTests --weapon-handedness)
 set_tests_properties(weapon-handedness PROPERTIES
@@ -123,7 +123,7 @@ set_tests_properties(equipment-placement PROPERTIES
 foreach(category robes equipment accessories melee-weapons ranged-weapons magic-weapons)
     add_test(NAME wiki-${category}-client COMMAND PristonCompanionSkillTests --wiki-${category})
     set_tests_properties(wiki-${category}-client PROPERTIES
-        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 60)
+        WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 60)
 endforeach()
 
 # Exercise the server-only spawn/authentication branches, not their client stubs.
@@ -157,13 +157,13 @@ if(TARGET PristonServer)
     set_tests_properties(model-loading-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     set_tests_properties(server-item-use PROPERTIES
-        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 180)
+        WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 180)
     add_test(NAME item-organization-server COMMAND PristonServerItemUseTests --item-organization)
     set_tests_properties(item-organization-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     foreach(category robes equipment accessories melee-weapons ranged-weapons magic-weapons)
         add_test(NAME wiki-${category}-server COMMAND PristonServerItemUseTests --wiki-${category})
         set_tests_properties(wiki-${category}-server PROPERTIES
-            WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/bin/Server" TIMEOUT 60)
+            WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 60)
     endforeach()
 endif()

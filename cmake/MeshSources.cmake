@@ -2,6 +2,7 @@
 set(PRISTON_SMLIB_SOURCES
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/Math.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/Asset.cpp"
+    "${PROJECT_SOURCE_DIR}/src/smLib3d/src/MeshPreparation.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/Binary.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/Pose.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/Animation.cpp"
@@ -10,6 +11,7 @@ set(PRISTON_SMLIB_SOURCES
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/ImportVersion1.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/ImportAse.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/ImportGlb.cpp"
+    "${PROJECT_SOURCE_DIR}/src/smLib3d/src/ExportGlb.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/GltfBackend.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/FileIO.cpp"
     "${PROJECT_SOURCE_DIR}/src/smLib3d/src/Library.cpp"

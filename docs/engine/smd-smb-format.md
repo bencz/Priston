@@ -269,6 +269,20 @@ satisfy ordinary parsing when no pairs are required.
 5. Multiple-pair blobs do not receive this recovery, because padding could be
    confused with an empty alpha name or the next diffuse entry.
 
+The original reader (`smMATERIAL_GROUP::LoadFile` in PTClassic `smTexture.cpp`)
+read the declared length, then took the pairs in sequence with `lstrlen` and
+never looked at the rest of the block. `ReadTextureNames` does the same when
+every sequential pair names a diffuse texture and neither exact form above
+applies: stale bytes after the last pair are ignored. The DA397/DA497 dragon
+armor bodies (`char/tmABCD/DA397_*.smd`, `DA497_*.smd`) depend on this; their
+blocks end `..._TGA1.tga NUL ..._TGA1.tga NUL _01.tga NUL`, left over by the tool
+that wrote them. Rejecting that tail made those armors fail to load. A declared
+length of zero names no texture: the material is drawn untextured.
+
+`image/Sinimage/Items/DropItem/itda266`-`itda270` remain unreadable: a
+different writer put 38 extra bytes before the object and an object offset one
+byte past it, so the original sequential reader was misaligned there as well.
+
 The native reader appends owned materials and texture references to the local
 `Asset` being imported. It rejects malformed names with `smLib3d::Error`; an
 unsuccessful import returns no partially populated asset and publishes no binary.

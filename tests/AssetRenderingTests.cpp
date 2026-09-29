@@ -783,7 +783,7 @@ void Materials(Fixture &fixture)
             mesh.tangents.resize(4, {1, 0, 0, -1});
             // Exact wrapped texel center also works with Priston's linear
             // texture-owned filter; 1.2 would interpolate the red/blue seam.
-            mesh.uvSets = {std::vector<smLib3d::Vec2>(4, {1.25, 0.5})};
+            mesh.uvSets = {std::vector<smLib3d::Vec2f>(4, {1.25, 0.5})};
             mesh.indices = {0, 1, 2, 0, 2, 3};
             mesh.primitives = {{0, 6, tile}};
         }
@@ -966,7 +966,7 @@ void NativeEquipmentOverlay(Fixture &fixture)
         asset.materials[0].model = smLib3d::MaterialModel::Priston;
         AddTexture(asset, smLib3d::TextureSemantic::BaseColor, {0, 0, 0, 255});
         for(auto &uv : asset.meshes[0].uvSets[0]) uv = {0.25, 0.5};
-        if(secondary) asset.meshes[0].uvSets.push_back(std::vector<smLib3d::Vec2>(3, {0.75, 0.5}));
+        if(secondary) asset.meshes[0].uvSets.push_back(std::vector<smLib3d::Vec2f>(3, {0.75, 0.5}));
         auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
         ActorFrameMesh source;
         source.InitializeAsset(model, {});

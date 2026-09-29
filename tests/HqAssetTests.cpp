@@ -50,7 +50,8 @@ void CompareMesh(const smLib3d::Mesh &source, const smLib3d::Mesh &stored)
         Require(Near(source.positions[i], stored.positions[i]), "Position changed in SMD");
         Require(Near(source.normals[i], stored.normals[i]), "Normal changed in SMD");
         const auto &normal = source.normals[i];
-        Require(Near(smLib3d::Dot(normal, normal), 1), "HQ normal is not normalized");
+        // Normals are stored at the renderer's float precision.
+        Require(std::abs(smLib3d::Dot(normal, normal) - 1) < 1e-6, "HQ normal is not normalized");
     }
     for (std::size_t set = 0; set < source.uvSets.size(); ++set)
     {
@@ -151,6 +152,7 @@ void Check(const std::filesystem::path &path, bool pbr, std::size_t clipCount)
         auto stored = std::make_shared<const smLib3d::Model>(std::move(persisted));
         auto smbPath = path;
         smbPath.replace_extension(".smb");
+        smLib3d::Load(smbPath, publish);
         auto skeleton = std::make_shared<const smLib3d::Model>(smLib3d::Decode(Read(smbPath)));
         Require(skeleton->Data().meshes.empty(), "SMB fixture contains mesh data");
         smLib3d::Pose direct(model), converted(stored), bones(skeleton), independent(model);

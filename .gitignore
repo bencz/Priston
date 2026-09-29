@@ -272,18 +272,6 @@ tests/assets_test/
 
 # PT Files
 assets/
-bin/Client/DebugClient.lib
-
-bin/Server/BlessCastle.dat
-bin/Server/DataServer/**/*.dat
-bin/Server/DataServer/**/**/*.dat
-bin/Server/DataServer/**/**/**/*.dat
-
-bin/Server/DataServer/**/*.war
-bin/Server/DataServer/**/**/*.war
-bin/Server/DataServer/**/**/**/*.war
-
-bin/Server/FuncBox/*.dat
 
 # Portable build outputs and local database state
 /bin/

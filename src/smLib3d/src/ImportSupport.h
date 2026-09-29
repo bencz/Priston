@@ -240,6 +240,30 @@ inline void AppendPrimitive(Mesh &mesh, Index material)
 	mesh.primitives.back().indexCount += 3;
 }
 
+// A stage corner's rendering normal: its triangle's inward collision plane
+// reversed, or up for a zero plane, at the renderer's float precision.
+inline Vec3 StageShadingNormal(const Vec3 &plane)
+{
+	const Vec3 normal = Dot(plane, plane) > 0 ? Normalize(plane * -1) : Vec3{0, 1, 0};
+	return {static_cast<float>(normal.x), static_cast<float>(normal.y), static_cast<float>(normal.z)};
+}
+
+// Vertex classes of a mesh by first use: map[v] is the class of vertex v and
+// sources[c] its first vertex. Normals take part unless excluded.
+void VertexClasses(const Mesh &mesh, bool normals, std::vector<Index> &map, std::vector<Index> &sources);
+
+// Copies the attributes of the listed vertices into a new vertex set with the
+// same primitives and collision planes and no indices.
+Mesh GatherVertices(const Mesh &mesh, const std::vector<Index> &sources);
+
+// Merges corners whose every attribute is identical; triangle order is kept.
+void WeldVertices(Mesh &mesh);
+
+// Shared last step of every importer: unused materials go, tangents exist only
+// for normal/height mapped meshes (MikkTSpace), streams take the renderer's
+// float precision and equal corners share one vertex.
+void PrepareForStorage(Asset &asset);
+
 inline std::unordered_map<std::string, Index> NodeMap(const Asset &asset)
 {
 	std::unordered_map<std::string, Index> result;

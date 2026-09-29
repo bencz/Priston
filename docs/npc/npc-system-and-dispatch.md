@@ -115,21 +115,18 @@ On the client, `smCHAR_INFO.lpMonInfo` points to an `smCHAR_MONSTER_INFO` instan
 bin/Server/GameServer/Field/<field>.spc
   ↓ 100 fixed 504-byte records (FIX_CHAR_MAX=100), exactly 50,400 bytes
   ↓ each active entry has szModelName2 = "GameServer\npc\<name>.npc"
-STG_AREA::LoadStage() (src/Server/OnSever.cpp:7777–7805)
-  ↓ SetFieldInfoPath(szCharFixedFile, szFile, "spc", lpField->szServerConfig)  (line 7790)
-  ↓ LoadCharInfoFixed(szCharFixedFile)  (line 7791 → 6459–6463)
+STG_AREA::LoadStage() (src/Server/OnSever.cpp:7776–7804)
+  ↓ SetFieldInfoPath(szCharFixedFile, szFile, "spc")  (line 7789)
+  ↓ LoadCharInfoFixed(szCharFixedFile)  (line 7790 → 6459–6463)
     ↓ Priston::Server::FixedNpcFile::Load(path, TransCharFixed, FIX_CHAR_MAX)
       (src/Server/data/FixedNpcFile.cpp:130–167: size check, decode, validate all, then copy)
   ↓ only if Load succeeded: for each TransCharFixed[cnt] where .code != 0:
-    OpenNpc(&TransCharFixed[cnt])  (lines 7793–7797), then dwActiveMode |= 2
+    OpenNpc(&TransCharFixed[cnt])  (lines 7792–7797), then dwActiveMode |= 2
 ```
 
-`SetFieldInfoPath()` (`src/Server/OnSever.cpp:1909–1925`) builds
-`szFieldInfoPath` (`"GameServer\\Field\\"`, line 803) + the last path component of
-the stage file (after `\` or `/`, extension retained) + `.spc`. A field whose
-definition sets `sFIELD::szServerConfig` uses that key instead of the stage
-basename and never falls back to another name (for example Pilai uses
-`morion-peace\pilai.ASE`, `src/game/world/fields/Pilai.cpp:11`). Ricarten's stage
+`SetFieldInfoPath()` (`src/Server/OnSever.cpp:1911–1924`) builds
+`szFieldInfoPath` (`"GameServer\\Field\\"`, line 805) + the last path component of
+the stage file (after `\` or `/`, extension retained) + `.spc`. Ricarten's stage
 is `ricarten\village-2.ase` (`src/game/world/fields/Ricarten.cpp:8`), so its file
 is `GameServer\Field\village-2.ase.spc`. A result longer than 63 bytes yields an
 empty path.
@@ -227,11 +224,13 @@ Create `char\npc\<Dir>\<Model>.ini` on the server and the client. Minimal form:
   appended to the `.ini` directory (`SetDirectoryFromFile`). **Quotes are not
   stripped here** (unlike `*동작모음` or `*보조동작파일`), so write the file name
   bare, without spaces. The resulting `szModelFile` must fit in 63 bytes.
-- **Do not declare `*동작파일` or `*동작모음`.** `*동작파일` sets `szMotionFile`,
-  which `LoadCharacterModel` passes as an external skeleton
-  (`src/assets/models/PatternCache.cpp:207–208`), and `smLib3d::Load` rejects any
-  external skeleton for a GLB source with `GLB contains its own skin hierarchy; an
-  external skeleton cannot be substituted` (`src/smLib3d/src/Library.cpp:354`).
+- **For a self-contained GLB, do not declare `*동작파일` or `*동작모음`.**
+  `*동작파일` sets `szMotionFile`, which `LoadCharacterModel` passes as an
+  external skeleton (`src/assets/models/PatternCache.cpp`); `smLib3d::Load` then
+  binds the GLB mesh to that SMB by joint names (`BindSkeletonByName`) and ignores
+  the GLB's own animation of those joints. Declare it only to keep the NPC's
+  original SMB and swap just the mesh (see
+  [GLB authoring, section 10](../engine/glb-authoring.md#10-stage-objects-and-model-animation)).
   `*동작모음` would also start the motion-list merge path (`fileread.cpp:934–969`).
 - Omit `*정밀모양`, `*보통모양` and `*저질모양`. With a group name count of 0,
   every mesh of the model belongs to all three legacy LOD groups

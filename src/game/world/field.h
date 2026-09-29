@@ -118,9 +118,6 @@ struct	ACTION_FIELD_CAMERA {
 class sFIELD {
 	DWORD	head;
 public:
-	bool ReservedForFutureUse; // Registered content; do not load its simulation on the server.
-	int GuideMapSource; // Field supplying geographical bounds in StageInfo.dat.
-	char szServerConfig[64]; // Optional key below GameServer/Field; independent of the stage filename.
 	char	szName[64];						//필드 파일 이름
 	char	szNameMap[64];					//지역 지도 이미지 파일
 	char	szNameTitle[64];				//지역 이름 이미지 파일

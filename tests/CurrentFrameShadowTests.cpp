@@ -167,6 +167,11 @@ namespace
 		// Nighttime must collect local casters even with the directional source disabled.
 		const auto texturePath = std::filesystem::temp_directory_path() /
 			("priston-point-caster-" + std::to_string(SDL_GetTicks()) + ".bmp");
+		struct Cleanup
+		{
+			std::filesystem::path path;
+			~Cleanup() { std::error_code error; std::filesystem::remove(path, error); }
+		} cleanup{texturePath};
 		SDL_Surface* white = SDL_CreateRGBSurfaceWithFormat(0, 2, 2, 24, SDL_PIXELFORMAT_RGB24);
 		Require(white != nullptr, "point caster texture allocation failed");
 		SDL_FillRect(white, nullptr, SDL_MapRGBA(white->format, 255, 255, 255, 255));
@@ -392,7 +397,6 @@ namespace
 			pointResource.Shutdown();
 			renderer.Shutdown();
 		}
-		std::filesystem::remove(texturePath);
 	}
 }
 

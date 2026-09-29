@@ -256,9 +256,16 @@ void DiscardVersion2Images(LoadResult &result, const std::filesystem::path &sour
 	result.converted = true;
 }
 
-// GLB is self-contained. Its dependency slot holds the importer revision so
-// fidelity fixes invalidate generated caches even when source bytes match.
-constexpr std::uint64_t glbImporterRevision = 5;
+// A GLB's dependency slot holds the importer revision so fidelity fixes
+// invalidate generated caches even when source bytes match. A GLB mesh bound
+// to an external SMB (armor, heads) records a distinct value: the binding is by
+// joint names, resolved against the current SMB on every load.
+constexpr std::uint64_t glbImporterRevision = 7;
+
+std::uint64_t GlbDependency(bool bound)
+{
+	return bound ? Digest(std::vector<std::uint8_t>{5, static_cast<std::uint8_t>(glbImporterRevision)}) : glbImporterRevision;
+}
 
 // The same-stem GLB that authors a compiled asset; a same-stem ASE keeps precedence.
 std::filesystem::path AuthoringGlb(std::filesystem::path compiled)
@@ -304,6 +311,12 @@ std::filesystem::path ResolveTexturePath(const std::string &name, const std::fil
 		{
 			// Some source authoring directories contain non-UTF-8 bytes. Continue
 			// trying the filename and valid suffixes instead of rejecting the model.
+			return std::filesystem::path{};
+		}
+		// An absolute authoring path names the artist's machine, never game
+		// content; its filename and suffixes are tried below.
+		if (relative.has_root_name() || relative.has_root_directory())
+		{
 			return std::filesystem::path{};
 		}
 		const auto candidate = ExistingSibling(directory / relative);
@@ -426,6 +439,21 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 	const SkeletonResolver resolveSkeleton = [&](const std::string &reference) {
 		return loadSkeleton(options.skeleton.empty() ? sourcePath.parent_path() / std::filesystem::u8path(reference) : options.skeleton);
 	};
+	if (IsVersion2(source) && !detail::HasCurrentLayout(source))
+	{
+		// An earlier converter wrote this file. Rebuild it from its authoring
+		// source; a migrated original has to be restored and converted again.
+		auto authored = sourcePath;
+		authored.replace_extension(".ase");
+		authored = ExistingSibling(authored);
+		if (authored.empty()) authored = AuthoringGlb(sourcePath);
+		detail::Require(!authored.empty(), "SMD/SMB written by an earlier converter: restore its original file and load it again: " +
+			sourcePath.u8string());
+		auto rebuild = options;
+		rebuild.preferCompiled = false;
+		rebuild.role = role;
+		return Load(authored, rebuild);
+	}
 	if (IsVersion2(source))
 	{
 		// Self-contained models keep their own rig. Bound SMDs resolve their SMB
@@ -437,7 +465,7 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 			const auto authored = requestedExtension == ".glb" ? ExistingSibling(path) : AuthoringGlb(sourcePath);
 			if (!authored.empty())
 			{
-				if (!SameWriteTime(sourcePath, authored) || result.asset.dependencyDigest != glbImporterRevision
+				if (!SameWriteTime(sourcePath, authored) || result.asset.dependencyDigest != GlbDependency(!options.skeleton.empty())
 					|| result.asset.sourceRole != static_cast<std::uint32_t>(role))
 				{
 					auto revalidate = options;
@@ -475,7 +503,7 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 	std::shared_ptr<const Model> skeleton;
 	if (!options.skeleton.empty())
 	{
-		detail::Require(!glb, "GLB contains its own skin hierarchy; an external skeleton cannot be substituted");
+		detail::Require(!glb || role == ImportRole::Model, "Only GLB models bind to an external skeleton");
 		const auto skeletonPath = ExistingSibling(options.skeleton);
 		const bool sameSource = !skeletonPath.empty() && std::filesystem::equivalent(sourcePath, skeletonPath);
 		// A single ASE may author both the mesh and its joints (pets and healing
@@ -514,7 +542,7 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 	{
 		// Runtime compiled-first loads never compare authoring dependency hashes.
 		// Avoid serializing the shared SMB again for each mesh being converted.
-		auto dependency = glb ? glbImporterRevision :
+		auto dependency = glb ? GlbDependency(skeleton != nullptr) :
 			(skeleton && !options.preferCompiled ? Digest(Encode(skeleton->Data(), options.limits)) : 0);
 		if (!glb)
 		{
@@ -533,7 +561,7 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 		if (!options.forceReimport && std::filesystem::is_regular_file(result.output))
 		{
 			const auto cache = detail::ReadFile(result.output, options.limits);
-			if (IsVersion2(cache))
+			if (detail::HasCurrentLayout(cache))
 			{
 				auto stored = detail::DecodeBinary(cache, options.limits);
 				const auto &asset = stored.asset;
@@ -556,6 +584,14 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 		if (glb)
 		{
 			result.asset = ImportGlb(source, options.limits, role);
+			if (skeleton)
+			{
+				// A GLB mesh swaps in over the rig the model index names, as SMD bodies do.
+				const auto dropped = BindSkeletonByName(result.asset, skeleton, options.limits);
+				if (dropped)
+					result.diagnostics.push_back(sourcePath.u8string() + ": " + std::to_string(dropped) +
+						" animation tracks of skeleton joints ignored; the external skeleton animates them");
+			}
 		}
 		else
 		{
@@ -597,12 +633,12 @@ LoadResult Load(const std::filesystem::path &path, const LoadOptions &options)
 		if (std::filesystem::is_regular_file(result.output))
 		{
 			const auto previous = detail::ReadFile(result.output, options.limits);
-			if (IsVersion2(previous))
+			if (detail::HasCurrentLayout(previous))
 			{
 				const auto existing = detail::DecodeBinary(previous, options.limits);
 				detail::Require(existing.asset.sourceDigest != 0, "Refusing to replace a version-2 asset that was not generated from an authoring source");
 			}
-			else if (options.keepSourceBackup)
+			else if (!IsVersion2(previous) && options.keepSourceBackup)
 			{
 				const auto backup = std::filesystem::path(result.output.native() + std::filesystem::path(".v1.bak").native());
 				PublishUnique(backup, previous, options.limits);

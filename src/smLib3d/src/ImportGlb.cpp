@@ -64,6 +64,34 @@ public:
 			{
 				member.type = Type::Flag;
 			}
+			else if (Peek() == '[')
+			{
+				const auto start = position_;
+				Skip(0);
+				member.type = Type::Numbers;
+				std::size_t at = start + 1;
+				while (member.type == Type::Numbers)
+				{
+					while (at < position_ && std::strchr(" \t\r\n,", text_[at]))
+					{
+						++at;
+					}
+					if (at + 1 >= position_)
+					{
+						break;
+					}
+					const std::string rest(text_.substr(at, position_ - 1 - at));
+					char *end = nullptr;
+					const double value = std::strtod(rest.c_str(), &end);
+					if (end == rest.c_str() || !std::isfinite(value) || (*end && !std::strchr(" \t\r\n,", *end)))
+					{
+						member.type = Type::Other;
+						break;
+					}
+					member.numbers.push_back(value);
+					at += static_cast<std::size_t>(end - rest.c_str());
+				}
+			}
 			else
 			{
 				const auto start = position_;
@@ -129,6 +157,32 @@ public:
 		return static_cast<std::uint64_t>(value);
 	}
 
+	std::optional<double> Real(const std::string &key)
+	{
+		const auto found = members_.find(key);
+		if (found == members_.end())
+		{
+			return std::nullopt;
+		}
+		found->second.used = true;
+		Require(found->second.type == Type::Number, owner_ + ": " + key + " must be a number");
+		return found->second.number;
+	}
+
+	// A flat array of finite numbers whose length is a multiple of group.
+	std::optional<std::vector<double>> Numbers(const std::string &key, std::size_t group)
+	{
+		const auto found = members_.find(key);
+		if (found == members_.end())
+		{
+			return std::nullopt;
+		}
+		found->second.used = true;
+		Require(found->second.type == Type::Numbers && found->second.numbers.size() % group == 0,
+			owner_ + ": " + key + " must be an array of numbers in groups of " + std::to_string(group));
+		return found->second.numbers;
+	}
+
 	// Misspelled or misplaced engine properties must not be silently ignored.
 	void Finish(const std::string &context) const
 	{
@@ -139,12 +193,13 @@ public:
 	}
 
 private:
-	enum class Type { Other, Text, Flag, Number };
+	enum class Type { Other, Text, Flag, Number, Numbers };
 	struct Member
 	{
 		Type type = Type::Other;
 		std::string text;
 		double number = 0;
+		std::vector<double> numbers;
 		bool flag = false;
 		bool used = false;
 	};
@@ -571,10 +626,18 @@ void ImportLamps(const cgltf_data &data, const std::vector<bool> &active, Asset 
 		{
 			light.flags |= LightObject;
 		}
+		if (extras.Flag("priston_lamp_pulse"))
+		{
+			light.flags |= LightPulse;
+		}
+		// Blender has no light range and drops it on export; the custom
+		// property survives and takes precedence.
+		const auto authoredRange = extras.Real("priston_lamp_range");
 		extras.Finish("lamp property");
 		const auto &source = *node.light;
+		const double range = authoredRange.value_or(source.range);
 		Require(source.type == cgltf_light_type_point, owner + " must be a point light");
-		Require(source.range > 0 && std::isfinite(source.range) && std::isfinite(source.intensity), owner + " needs a finite range");
+		Require(range > 0 && std::isfinite(range) && std::isfinite(source.intensity), owner + " needs a finite range");
 		for (const auto *parent = &node; parent; parent = parent->parent)
 		{
 			Require(!animated[static_cast<std::size_t>(parent - data.nodes)], owner + " is animated; stage lamps are static");
@@ -583,7 +646,7 @@ void ImportLamps(const cgltf_data &data, const std::vector<bool> &active, Asset 
 		cgltf_node_transform_world(&node, world);
 		light.position = {world[12], world[13], world[14]};
 		light.color = Vector3(source.color) * source.intensity;
-		light.range = source.range / 256;
+		light.range = range / 256;
 		asset.lights.push_back(std::move(light));
 	}
 }
@@ -591,18 +654,50 @@ void ImportLamps(const cgltf_data &data, const std::vector<bool> &active, Asset 
 std::vector<std::vector<Index>> ImportSkins(const cgltf_data &data, Asset &asset, ImportBudget &budget)
 {
 	std::vector<std::vector<Index>> skins(data.skins_count);
+	std::vector<std::vector<float>> binds(data.skins_count);
+	// A node bound with one inverse bind by every skin that uses it is the joint
+	// itself, as in native assets.
+	std::map<Index, std::optional<Matrix>> shared;
 	for (cgltf_size i = 0; i < data.skins_count; ++i)
 	{
 		const auto &source = data.skins[i];
-		std::vector<float> matrices;
 		if (source.inverse_bind_matrices)
 		{
 			Require(source.inverse_bind_matrices->count == source.joints_count, "GLB inverse-bind count differs from joint count");
-			matrices = Values(source.inverse_bind_matrices, cgltf_type_mat4, budget);
+			binds[i] = Values(source.inverse_bind_matrices, cgltf_type_mat4, budget);
 		}
+		for (cgltf_size joint = 0; joint < source.joints_count; ++joint)
+		{
+			const auto node = static_cast<Index>(source.joints[joint] - data.nodes);
+			const auto bind = binds[i].empty() ? Matrix{} : Matrix4(binds[i].data() + joint * 16);
+			const auto found = shared.emplace(node, bind);
+			if (!found.second && found.first->second && found.first->second->values != bind.values)
+			{
+				found.first->second.reset();
+			}
+		}
+	}
+	for (const auto &entry : shared)
+	{
+		if (entry.second)
+		{
+			asset.nodes[entry.first].joint = true;
+			asset.nodes[entry.first].inverseBind = *entry.second;
+		}
+	}
+	for (cgltf_size i = 0; i < data.skins_count; ++i)
+	{
+		const auto &source = data.skins[i];
+		const auto &matrices = binds[i];
 		budget.Consume(source.joints_count, sizeof(Node) + sizeof(Index));
 		for (cgltf_size joint = 0; joint < source.joints_count; ++joint)
 		{
+			const auto node = static_cast<Index>(source.joints[joint] - data.nodes);
+			if (shared.at(node))
+			{
+				skins[i].push_back(node);
+				continue;
+			}
 			// glTF stores inverse binds per skin, not per hierarchy node. An identity
 			// child preserves distinct binds when several skins share animated joints.
 			Node binding;
@@ -792,12 +887,28 @@ void ImportAnimations(const cgltf_data &data, Asset &asset, ImportBudget &budget
 				interpolation = Interpolation::Step;
 			}
 			const bool rotation = input.target_path == cgltf_animation_path_type_rotation;
-			const auto times = Values(sampler.input, cgltf_type_scalar, budget);
+			const auto stored = Values(sampler.input, cgltf_type_scalar, budget);
+			// glTF times are float32 seconds of the game's 4800-tick clock. A key
+			// within float rounding of a tick is that tick, so durations measured in
+			// ticks (ceil(duration * 4800)) do not gain one from rounding.
+			std::vector<double> times(stored.begin(), stored.end());
+			for (std::size_t key = 0; key < times.size(); ++key)
+			{
+				const double ticks = times[key] * 4800;
+				const double nearest = std::round(ticks);
+				const double snapped = nearest / 4800;
+				if (std::abs(ticks - nearest) <= std::max(1e-3, std::abs(ticks) * 2.4e-7) &&
+					(key == 0 || snapped > times[key - 1]))
+				{
+					times[key] = snapped;
+				}
+			}
 			const auto output = Values(sampler.output, rotation ? cgltf_type_vec4 : cgltf_type_vec3, budget);
 			const std::size_t components = rotation ? 4 : 3;
 			Require(!times.empty() && sampler.output->count == times.size() * (cubic ? 3 : 1), "GLB animation key counts differ");
 			clip.duration = std::max(clip.duration, static_cast<double>(times.back()));
 			budget.Consume(times.size(), rotation ? sizeof(RotationKey) : sizeof(VectorKey));
+			if (cubic) budget.Consume(times.size(), rotation ? sizeof(RotationTangents) : sizeof(VectorTangents));
 			for (std::size_t key = 0; key < times.size(); ++key)
 			{
 				Require(times[key] >= 0 && (key == 0 || times[key] > times[key - 1]), "GLB animation times must increase");
@@ -805,36 +916,25 @@ void ImportAnimations(const cgltf_data &data, Asset &asset, ImportBudget &budget
 				const auto *value = output.data() + offset + (cubic ? components : 0);
 				if (rotation)
 				{
-					RotationKey destination;
-					destination.time = times[key];
-					destination.value = Normalize(Quaternion{value[0], value[1], value[2], value[3]});
-					if (cubic)
-					{
-						destination.inTangent = Vector4(output.data() + offset);
-						destination.outTangent = Vector4(value + components);
-					}
-					track.rotations.push_back(destination);
+					track.rotations.push_back({times[key], Normalize(Quaternion{value[0], value[1], value[2], value[3]})});
+					if (cubic) track.rotationTangents.push_back({Vector4(output.data() + offset), Vector4(value + components)});
 					track.rotationInterpolation = interpolation;
 				}
 				else
 				{
-					VectorKey destination;
-					destination.time = times[key];
-					destination.value = Vector3(value);
-					if (cubic)
-					{
-						destination.inTangent = Vector3(output.data() + offset);
-						destination.outTangent = Vector3(value + components);
-					}
+					const VectorKey destination{times[key], Vector3(value)};
+					const VectorTangents tangents{Vector3(output.data() + offset), Vector3(value + components)};
 					if (input.target_path == cgltf_animation_path_type_translation)
 					{
 						track.translations.push_back(destination);
+						if (cubic) track.translationTangents.push_back(tangents);
 						track.translationInterpolation = interpolation;
 					}
 					else
 					{
 						Require(input.target_path == cgltf_animation_path_type_scale, "Unknown GLB animation channel");
 						track.scales.push_back(destination);
+						if (cubic) track.scaleTangents.push_back(tangents);
 						track.scaleInterpolation = interpolation;
 					}
 				}
@@ -847,6 +947,160 @@ void ImportAnimations(const cgltf_data &data, Asset &asset, ImportBudget &budget
 		}
 		asset.animations.push_back(std::move(clip));
 	}
+}
+
+Mesh MergePrimitives(std::vector<Mesh> parts, Index node, const std::string &name, ImportBudget &budget)
+{
+	if (parts.size() == 1)
+	{
+		parts.front().name = name;
+		return std::move(parts.front());
+	}
+	Mesh result;
+	result.name = name;
+	result.node = node;
+	bool colors = false, tangents = false;
+	std::size_t uvSets = 0;
+	std::uint64_t vertices = 0;
+	for (const auto &part : parts)
+	{
+		colors = colors || !part.colors.empty();
+		tangents = tangents || !part.tangents.empty();
+		uvSets = std::max(uvSets, part.uvSets.size());
+		vertices += part.positions.size();
+	}
+	budget.Consume(vertices, sizeof(Vec3) * 2 + sizeof(Vec4) * 2 + uvSets * sizeof(Vec2) + sizeof(InfluenceRange));
+	result.uvSets.resize(uvSets);
+	for (auto &part : parts)
+	{
+		const auto base = static_cast<Index>(result.positions.size());
+		const auto count = part.positions.size();
+		const auto first = static_cast<Index>(result.indices.size());
+		for (const auto index : part.indices)
+		{
+			result.indices.push_back(base + index);
+		}
+		result.primitives.push_back({first, static_cast<Index>(part.indices.size()), part.primitives.front().material});
+		result.positions.insert(result.positions.end(), part.positions.begin(), part.positions.end());
+		result.normals.insert(result.normals.end(), part.normals.begin(), part.normals.end());
+		if (colors)
+		{
+			if (part.colors.empty()) result.colors.insert(result.colors.end(), count, Vec4{1, 1, 1, 1});
+			else result.colors.insert(result.colors.end(), part.colors.begin(), part.colors.end());
+		}
+		if (tangents)
+		{
+			if (part.tangents.empty()) result.tangents.insert(result.tangents.end(), count, Vec4{1, 0, 0, 1});
+			else result.tangents.insert(result.tangents.end(), part.tangents.begin(), part.tangents.end());
+		}
+		for (std::size_t set = 0; set < uvSets; ++set)
+		{
+			if (set < part.uvSets.size()) result.uvSets[set].insert(result.uvSets[set].end(), part.uvSets[set].begin(), part.uvSets[set].end());
+			else result.uvSets[set].insert(result.uvSets[set].end(), count, Vec2{});
+		}
+		const auto influenceBase = static_cast<Index>(result.influences.size());
+		for (auto range : part.skin)
+		{
+			range.first += influenceBase;
+			result.skin.push_back(range);
+		}
+		result.influences.insert(result.influences.end(), part.influences.begin(), part.influences.end());
+	}
+	return result;
+}
+
+// Asset data that has no glTF slot: the motion intervals that INX MotionFrame
+// selectors address, the authored collision/minimap bounds and the prop anchor.
+void ImportSceneExtras(const cgltf_data &data, const cgltf_scene &scene, Asset &asset)
+{
+	Extras extras(data, scene.extras, "GLB scene");
+	if (const auto ranges = extras.Numbers("priston_motion_ranges", 2))
+	{
+		for (std::size_t i = 0; i < ranges->size(); i += 2)
+		{
+			Require((*ranges)[i] >= 0 && (*ranges)[i + 1] >= (*ranges)[i], "GLB scene: priston_motion_ranges must be increasing [start, end] pairs");
+			asset.sourceMotionRanges.push_back({(*ranges)[i], (*ranges)[i + 1]});
+		}
+	}
+	if (const auto bounds = extras.Numbers("priston_bounds", 6))
+	{
+		Require(bounds->size() == 6, "GLB scene: priston_bounds must be [min x, y, z, max x, y, z]");
+		asset.authoredBounds.empty = false;
+		asset.authoredBounds.minimum = {(*bounds)[0], (*bounds)[1], (*bounds)[2]};
+		asset.authoredBounds.maximum = {(*bounds)[3], (*bounds)[4], (*bounds)[5]};
+		Require(asset.authoredBounds.minimum.x <= asset.authoredBounds.maximum.x &&
+			asset.authoredBounds.minimum.y <= asset.authoredBounds.maximum.y &&
+			asset.authoredBounds.minimum.z <= asset.authoredBounds.maximum.z, "GLB scene: priston_bounds minimum exceeds maximum");
+	}
+	if (const auto pivot = extras.Numbers("priston_pivot", 3))
+	{
+		Require(pivot->size() == 3, "GLB scene: priston_pivot must be [x, y, z]");
+		asset.hasAuthoredPivot = true;
+		asset.authoredPivot = {(*pivot)[0], (*pivot)[1], (*pivot)[2]};
+	}
+	extras.Finish("scene property");
+}
+
+// glTF is right-handed; the game world is its mirror image across Z, as the
+// original ASE import mirrors 3ds Max. Reflecting every coordinate here makes a
+// GLB look in the game exactly as it looks in Blender or any glTF viewer.
+void MirrorZ(Asset &asset)
+{
+	const auto matrix = [](Matrix &value) {
+		for (std::size_t row = 0; row < 4; ++row)
+			for (std::size_t column = 0; column < 4; ++column)
+				if ((row == 2) != (column == 2)) value(row, column) = -value(row, column);
+	};
+	const auto vector = [](auto &value) { value.z = -value.z; };
+	const auto rotation = [](Quaternion &value) { value.x = -value.x; value.y = -value.y; };
+	for (auto &node : asset.nodes)
+	{
+		matrix(node.local);
+		matrix(node.inverseBind);
+	}
+	for (auto &mesh : asset.meshes)
+	{
+		for (auto &position : mesh.positions) vector(position);
+		for (auto &normal : mesh.normals) vector(normal);
+		for (auto &tangent : mesh.tangents)
+		{
+			tangent.z = -tangent.z;
+			tangent.w = -tangent.w;
+		}
+		for (auto &lighting : mesh.lightingVectors) vector(lighting);
+		for (auto &plane : mesh.collisionNormals) vector(plane);
+	}
+	for (auto &clip : asset.animations)
+	{
+		for (auto &entry : clip.tracks)
+		{
+			auto track = std::make_shared<NodeTrack>(*entry);
+			vector(track->rest.translation);
+			rotation(track->rest.rotation);
+			matrix(track->restRotation);
+			for (auto &key : track->translations) vector(key.value);
+			for (auto &tangents : track->translationTangents)
+			{
+				vector(tangents.in);
+				vector(tangents.out);
+			}
+			for (auto &key : track->rotations) rotation(key.value);
+			for (auto &tangents : track->rotationTangents)
+			{
+				tangents.in.x = -tangents.in.x; tangents.in.y = -tangents.in.y;
+				tangents.out.x = -tangents.out.x; tangents.out.y = -tangents.out.y;
+			}
+			entry = std::move(track);
+		}
+	}
+	for (auto &light : asset.lights) vector(light.position);
+	if (!asset.authoredBounds.empty)
+	{
+		const auto low = -asset.authoredBounds.maximum.z;
+		asset.authoredBounds.maximum.z = -asset.authoredBounds.minimum.z;
+		asset.authoredBounds.minimum.z = low;
+	}
+	vector(asset.authoredPivot);
 }
 
 void GenerateFlatNormals(Mesh &mesh, ImportBudget &budget)
@@ -974,6 +1228,7 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 			{
 				continue;
 			}
+			std::vector<Mesh> parts;
 			for (cgltf_size primitive = 0; primitive < node.mesh->primitives_count; ++primitive)
 			{
 				const auto &source = node.mesh->primitives[primitive];
@@ -990,7 +1245,6 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 					asset.materials.push_back(std::move(fallback));
 				}
 				auto mesh = ImportMesh(source, i, material, budget);
-				mesh.name = asset.nodes[i].name + "/" + std::to_string(primitive);
 				if (node.skin)
 				{
 					ImportWeights(source, skins[static_cast<std::size_t>(node.skin - data->skins)], mesh, budget);
@@ -1000,28 +1254,24 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 					GenerateFlatNormals(mesh, budget);
 				}
 				// glTF front faces wind counter-clockwise under a positive determinant
-				// of the transform that places the vertices. The game world is
-				// mirrored, as ASE imports are.
-				if (PlacementDeterminant(node) > 0)
+				// of the transform that places the vertices. MirrorZ reflects them
+				// into the game's clockwise front faces, as ASE imports are.
+				if (PlacementDeterminant(node) < 0)
 				{
 					for (std::size_t corner = 0; corner + 2 < mesh.indices.size(); corner += 3)
 					{
 						std::swap(mesh.indices[corner + 1], mesh.indices[corner + 2]);
 					}
 				}
-				if (mesh.tangents.empty() && !mesh.uvSets.empty())
+				// Normal/height mapped primitives need a tangent basis. MikkTSpace in
+				// glTF space matches Blender's bake; MirrorZ carries it to the game.
+				Index normalUv = NoIndex;
+				for (const auto &binding : asset.materials[material].textures)
+					if (binding.semantic == TextureSemantic::Normal ||
+						(binding.semantic == TextureSemantic::Height && normalUv == NoIndex))
+						normalUv = binding.uvSet;
+				if (mesh.tangents.empty() && normalUv < mesh.uvSets.size())
 				{
-					Index normalUv = 0;
-					if (material != NoIndex)
-					{
-						for (const auto &binding : asset.materials[material].textures)
-						{
-							if (binding.semantic == TextureSemantic::Normal)
-							{
-								normalUv = binding.uvSet;
-							}
-						}
-					}
 					GenerateTangents(mesh, normalUv);
 					// glTF V grows downward while normal-map green points up the image.
 					for (auto &tangent : mesh.tangents)
@@ -1029,7 +1279,13 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 						tangent.w = -tangent.w;
 					}
 				}
-				asset.meshes.push_back(std::move(mesh));
+				parts.push_back(std::move(mesh));
+			}
+			// One mesh per node, one primitive per glTF primitive, named after the
+			// node: native assets and INX mesh groups name meshes this way.
+			if (!parts.empty())
+			{
+				asset.meshes.push_back(MergePrimitives(std::move(parts), i, asset.nodes[i].name, budget));
 			}
 		}
 		for (cgltf_size i = 0; i < data->meshes_count; ++i)
@@ -1039,6 +1295,13 @@ Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits, Im
 		}
 		ImportLamps(*data, active, asset);
 	}
+	const auto *scene = data->scene ? data->scene : (data->scenes_count ? &data->scenes[0] : nullptr);
+	if (scene)
+	{
+		ImportSceneExtras(*data, *scene, asset);
+	}
+	MirrorZ(asset);
+	detail::PrepareForStorage(asset);
 	Validate(asset, limits);
 	return asset;
 }

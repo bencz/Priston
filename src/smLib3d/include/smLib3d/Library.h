@@ -94,8 +94,41 @@ Asset ImportAse(const std::string &text, AssetKind kind, std::shared_ptr<const M
 // followed by its own nodes. Rig tracks remain shared; local tracks are remapped.
 void BindSkeleton(Asset &asset, std::shared_ptr<const Model> skeleton,
 	const std::vector<std::string> &joints, const Limits &limits = {});
+// Resolve an asset that carries its own copy of a rig (a GLB mesh skinned to a
+// class skeleton) against the external rig, as a bound SMD: nodes named as rig
+// nodes become the rig's, their animation is the rig's, and each skin joint
+// keeps the asset's own inverse bind. Returns the number of dropped tracks that
+// animated rig nodes. Throws when a skin joint is not in the rig.
+std::size_t BindSkeletonByName(Asset &asset, std::shared_ptr<const Model> skeleton, const Limits &limits = {});
 // Self-contained glTF 2.0 binary containers. Coordinates remain right-handed Y-up, in meters.
 Asset ImportGlb(const std::vector<std::uint8_t> &bytes, const Limits &limits = {}, ImportRole role = ImportRole::Model);
+struct GlbExportOptions
+{
+	// Texture references resolve against these, as migration does.
+	std::filesystem::path directory;
+	std::filesystem::path contentRoot;
+	// Largest error accepted when source animation curves become linear keys:
+	// world units, radians and scale units.
+	double positionTolerance = 0.01;
+	double rotationTolerance = 0.0005;
+	double scaleTolerance = 0.0005;
+	// False writes skeleton and skin without clips, e.g. armor meshes of a class
+	// whose shared motion timeline is exported once from its SMB.
+	bool animations = true;
+	// Converts names that are not UTF-8 (classic CP949 bytes) for the glTF JSON.
+	std::function<std::string(const std::string &)> toUtf8;
+	// Extra scene extras members: key and raw JSON value.
+	std::vector<std::pair<std::string, std::string>> sceneExtras;
+};
+struct GlbExport
+{
+	std::vector<std::uint8_t> bytes;
+	std::vector<std::string> diagnostics;
+};
+// Self-contained GLB that ImportGlb reads back as the same geometry, skin,
+// animation timeline (every clip keeps its single timeline), surface semantics,
+// lamps, motion intervals, authored bounds and pivot.
+GlbExport ExportGlb(std::shared_ptr<const Model> model, const GlbExportOptions &options = {});
 // Resolves an external texture using the same source/content-root lookup as
 // migration. Missing/undecodable references return an empty path; ambiguous
 // case-insensitive names and filesystem access errors propagate. No writes.

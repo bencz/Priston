@@ -77,8 +77,9 @@ namespace
 		batch->descriptor.mapOpacity = material->MapOpacity != 0;
 		batch->descriptor.animatedTexture = material->TextureType == SMTEX_TYPE_ANIMATION && material->AnimTexCounter > 0;
 		batch->descriptor.cullMode = material->TwoSide ? Priston::Render::CullMode::None : Priston::Render::CullMode::Back;
-		batch->descriptor.latePass = batch->descriptor.mapOpacity || material->Transparency != 0.0f;
-		batch->descriptor.writesDepth = material->Transparency <= 0.2f;
+		const bool occludes = Priston::Render::BlendOccludes(batch->descriptor.blendMode);
+		batch->descriptor.latePass = batch->descriptor.mapOpacity || material->Transparency != 0.0f || !occludes;
+		batch->descriptor.writesDepth = material->Transparency <= 0.2f && occludes;
 		batch->descriptor.renderLatter = (material->MeshState & sMATS_SCRIPT_RENDLATTER) != 0;
 	}
 
@@ -197,11 +198,10 @@ namespace Render
 
 	bool BatchWritesDepth(const MeshBatch &batch)
 	{
-		// Original rule: Z-write stays ON for everything except materials whose
+		// Occluding blends follow the original rule: Z-write stays ON unless
 		// Transparency exceeds 0.2 (smRend3d.cpp ZWriteAuto). Alpha-tested cutouts
 		// (Transparency == 0) keep writing depth so they self-occlude correctly even
-		// though they are drawn in the late pass; only genuinely translucent surfaces
-		// (Transparency > 0.2) skip the depth write to avoid order-dependent Z-fighting.
+		// though they are drawn in the late pass. Glow and mask blends never write it.
 		return batch.descriptor.writesDepth;
 	}
 

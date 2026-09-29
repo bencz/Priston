@@ -583,7 +583,6 @@ static int s_iFzmFieldCodeInfo[FIELD_MAX] =
 	20, // 박재원 - 저주받은 신전 3층 추가
 	30, // 박재원 - 끝없는 탑 3층 추가
 	4, // Second Bellatra arena.
-	2, 1, 0, // Ruined variants share their original geographical regions.
 };
 
 //
@@ -957,12 +956,6 @@ static void SetMapStageInfo(void)
 	if( fp )
 	{
 		fread( s_MapStageInfoBuff, sizeof(s_MapStageInfoBuff), 1, fp );
-		for (int field = 0; field < FieldCount && field < FIELD_MAX; ++field)
-		{
-			const int source = sField[field].GuideMapSource;
-			if (source >= 0 && source < FIELD_MAX && source != field)
-				s_MapStageInfoBuff[field] = s_MapStageInfoBuff[source];
-		}
 		fclose(fp);
 	}
 	#ifdef _DEBUG

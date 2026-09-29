@@ -187,11 +187,13 @@ struct Mesh
 	std::uint32_t colorEffect = 0;
 	std::uint32_t clipFlags = 0;
 	// Separate contiguous streams; absent optional streams consume no storage.
-	std::vector<Vec3> positions;
-	std::vector<Vec3> normals;
-	std::vector<Vec4> tangents;
-	std::vector<Vec4> colors;
-	std::vector<std::vector<Vec2>> uvSets;
+	// Vertex streams are single precision, as the renderer consumes them; the
+	// Q8 positions of stages and the Q15 collision planes are exact in it.
+	std::vector<Vec3f> positions;
+	std::vector<Vec3f> normals;
+	std::vector<Vec4f> tangents;
+	std::vector<Vec4f> colors;
+	std::vector<std::vector<Vec2f>> uvSets;
 	std::vector<Index> indices;
 	std::vector<Primitive> primitives;
 	std::vector<InfluenceRange> skin;
@@ -203,7 +205,7 @@ struct Mesh
 	// Optional inward collision-plane vectors, one per triangle in mesh space.
 	// Source stage Q15 coefficients / 32768; preserve magnitude, including zero.
 	// Separate from outward smooth rendering normals and authored model lighting.
-	std::vector<Vec3> collisionNormals;
+	std::vector<Vec3f> collisionNormals;
 };
 
 struct Node
@@ -231,20 +233,34 @@ struct VectorKey
 {
 	double time = 0;
 	Vec3 value;
-	Vec3 inTangent;
-	Vec3 outTangent;
 };
 
 struct RotationKey
 {
 	double time = 0;
 	Quaternion value;
-	Vec4 inTangent;
-	Vec4 outTangent;
+};
+
+// Incoming and outgoing derivatives of a cubic-spline key. Quaternion tangents
+// are four-component derivatives, not unit quaternions.
+struct VectorTangents
+{
+	Vec3 in;
+	Vec3 out;
+};
+
+struct RotationTangents
+{
+	Vec4 in;
+	Vec4 out;
 };
 
 // Imported affine rotation is not always orthonormal. Its exact segment shape
 // is representable without retaining source structs or mis-normalizing it.
+// A Priston source segment ends on the float product of a source quaternion and
+// its start matrix, as the original smFMATRIX evaluation does; it keeps that
+// start and quaternion in single precision. Any other segment keeps both
+// complete matrices, bit for bit, out of line.
 struct MatrixSegment
 {
 	double start = 0;
@@ -252,17 +268,22 @@ struct MatrixSegment
 	Interpolation interpolation = Interpolation::Linear;
 	MatrixSegment() = default;
 	MatrixSegment(double start, double end, const Matrix &from, const Matrix &to, Interpolation interpolation);
+	// Falls back to complete matrices when the start or quaternion is not single precision.
+	static MatrixSegment SourceRotation(double start, double end, const Matrix &from, const Quaternion &delta,
+		Interpolation interpolation);
 	Matrix From() const noexcept;
 	Matrix To() const noexcept;
+	std::optional<Quaternion> SourceDelta() const noexcept;
+	// Bytes held out of line: complete matrices of a segment that is not a source rotation.
 	std::size_t ExtraStorageBytes() const noexcept;
-	static std::size_t ExtraStorageBytes(const Matrix &from, const Matrix &to) noexcept;
+	static constexpr std::size_t CompleteStorageBytes = 32 * sizeof(double);
 
 private:
-	// Rotation/shear uses nine coefficients. Keep uncommon homogeneous or
-	// translation coefficients separately, without rounding or discarding bits.
-	std::array<double, 18> linear_ = {1,0,0,0,1,0,0,0,1, 1,0,0,0,1,0,0,0,1};
-	std::shared_ptr<const std::array<double, 14>> extra_;
-	Matrix Expand(std::size_t endpoint) const noexcept;
+	// Source rotation: 3x3 start (column-major) and quaternion x, y, z, w.
+	std::array<float, 13> source_ = {};
+	bool isSource_ = false;
+	// Otherwise the start and end matrices; none means two identities.
+	std::shared_ptr<const std::array<double, 32>> complete_;
 };
 
 struct NodeTrack
@@ -281,6 +302,11 @@ struct NodeTrack
 	std::vector<VectorKey> translations;
 	std::vector<RotationKey> rotations;
 	std::vector<VectorKey> scales;
+	// One entry per key of a channel that carries spline tangents; empty means
+	// zero tangents. Only cubic-spline channels read them.
+	std::vector<VectorTangents> translationTangents;
+	std::vector<RotationTangents> rotationTangents;
+	std::vector<VectorTangents> scaleTangents;
 	std::vector<MatrixSegment> matrixRotations;
 	Interpolation translationInterpolation = Interpolation::Linear;
 	Interpolation rotationInterpolation = Interpolation::Linear;

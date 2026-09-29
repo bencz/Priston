@@ -52,10 +52,10 @@ std::shared_ptr<const Priston::Assets::CharacterModel> ActorModel(double handOff
     smLib3d::NodeTrack track;
     track.node = 1;
     track.end = 1;
-    track.translations = {{0, {0, handOffset, 0}, {}, {}}, {1, {4, handOffset, 0}, {}, {}}};
+    track.translations = {{0, {0, handOffset, 0}}, {1, {4, handOffset, 0}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
     track.node = 3;
-    track.translations = {{0, {0, handOffset + 1, 0}, {}, {}}, {1, {8, handOffset + 1, 0}, {}, {}}};
+    track.translations = {{0, {0, handOffset + 1, 0}}, {1, {8, handOffset + 1, 0}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
     source.animations.push_back(clip);
     auto result = std::make_shared<Priston::Assets::CharacterModel>();
@@ -74,7 +74,7 @@ std::shared_ptr<const Priston::Assets::CharacterModel> ActorModel(double handOff
     talk.nodes[0].local(1, 3) = 3;
     clip.tracks.clear();
     track.node = 0;
-    track.translations = {{0, {0, 3, 0}, {}, {}}, {1, {0, 3, 2}, {}, {}}};
+    track.translations = {{0, {0, 3, 0}}, {1, {0, 3, 2}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
     talk.animations.push_back(clip);
     result->talk = std::make_shared<const smLib3d::Model>(std::move(talk));

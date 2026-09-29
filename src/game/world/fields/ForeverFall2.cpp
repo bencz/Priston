@@ -2,18 +2,11 @@
 #include "game/world/fields/ForeverFall2.h"
 
 namespace Priston::Game::World::Fields {
-void ConfigureForeverFall2(int& cnt, bool destroyed)
+void ConfigureForeverFall2(int& cnt)
 {
-	cnt = destroyed ? 45 : 19;
-	sField[cnt].SetName(destroyed ? "forever-fall\\forever-fall-02.ASE" : "morion-peace\\forever-fall-02.ASE",
-		destroyed ? "forever-fall-02" : "morion-forever-fall-02");
-	if (!destroyed)
-		lstrcpy(sField[cnt].szServerConfig, "morion-peace\\forever-fall-02.ASE");
-	sField[cnt].ReservedForFutureUse = destroyed;
-	sField[cnt].GuideMapSource = 19;
-	sField[cnt].LimitLevel = destroyed ? 130 : 0;
-	FieldLimitLevel_Table[cnt] = sField[cnt].LimitLevel;
-	sField[cnt].State			= destroyed ? FIELD_STATE_RUIN : FIELD_STATE_FOREST;
+	cnt = 19;
+	sField[cnt].SetName( "forever-fall\\forever-fall-02.ASE" , "forever-fall-02" );
+	sField[cnt].State			= FIELD_STATE_FOREST;
 	sField[cnt].BackImageCode[0]= FIELD_BACKIMAGE_DAYFALL;
 	sField[cnt].BackImageCode[1]= FIELD_BACKIMAGE_GLOWFALL;
 	sField[cnt].BackImageCode[2]= FIELD_BACKIMAGE_NIGHTFALL;
@@ -24,11 +17,11 @@ void ConfigureForeverFall2(int& cnt, bool destroyed)
 	sField[cnt].AddStartPoint( -1543 , 52333 );
 	sField[cnt].AddStartPoint( -1310 , 54945 );
 
-	sField[cnt].AddStageObject(destroyed ? "forever-fall\\2ani-01.ASE" : "morion-peace\\2ani-01.ASE");
-	sField[cnt].AddStageObject(destroyed ? "forever-fall\\2ani-02.ASE" : "morion-peace\\2ani-02.ASE");
-	sField[cnt].AddStageObject(destroyed ? "forever-fall\\2ani-03.ASE" : "morion-peace\\2ani-03.ASE");
-	sField[cnt].AddStageObject(destroyed ? "forever-fall\\2ani-04.ASE" : "morion-peace\\2ani-04.ASE");
-	sField[cnt].AddStageObject(destroyed ? "forever-fall\\2ani-05.ASE" : "morion-peace\\2ani-05.ASE");
+	sField[cnt].AddStageObject( "forever-fall\\2ani-01.ASE" );
+	sField[cnt].AddStageObject( "forever-fall\\2ani-02.ASE" );
+	sField[cnt].AddStageObject( "forever-fall\\2ani-03.ASE" );
+	sField[cnt].AddStageObject( "forever-fall\\2ani-04.ASE" );
+	sField[cnt].AddStageObject( "forever-fall\\2ani-05.ASE" );
 
 	sField[cnt].AddGate( &sField[cnt+1] , 667 , 59371 , 0 );
 
@@ -39,9 +32,6 @@ void ConfigureForeverFall2(int& cnt, bool destroyed)
 	sField[cnt].AddAmbientPos(  -3329, 522, 56469, 20 , 15 );			//효과음 ( 물레방아 )
 	sField[cnt].AddAmbientPos(  -39, 604, 54080, 10 , 6 );				//효과음 ( 신비한소리 )
 
-
-	for (int warp = 0; warp < sField[cnt].WarpGateCount; ++warp)
-		sField[cnt].WarpGate[warp].LimitLevel = sField[cnt].LimitLevel;
 
 }
 }

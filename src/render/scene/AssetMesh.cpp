@@ -78,10 +78,12 @@ MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector
         result.alphaMode = static_cast<unsigned>(material.blend == smLib3d::BlendMode::Alpha ?
             smLib3d::AlphaMode::Blend : material.opacityMap ? smLib3d::AlphaMode::Mask : smLib3d::AlphaMode::Opaque);
     result.mapOpacity = material.opacityMap || material.alphaMode == smLib3d::AlphaMode::Mask;
-    result.latePass = material.opacityMap || material.baseColor.w != 1 || material.alphaMode == smLib3d::AlphaMode::Blend;
+    const bool occludes = BlendOccludes(result.blendMode);
+    result.latePass = material.opacityMap || material.baseColor.w != 1 || material.alphaMode == smLib3d::AlphaMode::Blend ||
+        !occludes;
     // FILE32 stores float transparency. Comparing reconstructed opacity with
     // double 0.8 changes the depth policy exactly at the authored 0.2f boundary.
-    result.writesDepth = static_cast<float>(1 - material.baseColor.w) <= 0.2f;
+    result.writesDepth = static_cast<float>(1 - material.baseColor.w) <= 0.2f && occludes;
     if (result.shadingModel != ShadingModel::Priston)
     {
         const bool blended = result.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Blend);
@@ -204,15 +206,55 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                 throw smLib3d::Error("Selected mesh is outside the model");
     const auto baseDirectory = std::make_shared<const std::filesystem::path>(directory);
     const auto textureReads = ClassifyAssetTextureReads(asset);
+    // Corners are shared within a material run: a vertex's output slot is valid
+    // while its stamp equals the run's generation.
+    std::vector<unsigned> slots;
+    std::vector<std::uint64_t> stamps;
+    std::uint64_t generation = 0;
+    struct UvTransform { unsigned stage; smLib3d::Index uvSet; double scaleU, scaleV, offsetU, offsetV, sine, cosine; };
+    std::vector<UvTransform> transforms;
+    const auto selected = [&](smLib3d::Index meshIndex) {
+        return !selection || std::find(selection->begin(), selection->end(), meshIndex) != selection->end();
+    };
+    const auto drawn = [&](const smLib3d::Primitive &primitive) {
+        const auto *material = primitive.material == smLib3d::NoIndex ? nullptr : &asset.materials[primitive.material];
+        return primitive.indexCount && !(material && (!material->enabled || (material->renderFlags & hiddenMaterialMask)));
+    };
+    // Size the outputs first: the vertex streams are large and must not regrow.
+    std::size_t vertexCount = 0, indexCount = 0, batchCount = 0;
     for (smLib3d::Index meshIndex = 0; meshIndex < asset.meshes.size(); ++meshIndex)
     {
-        if (selection && std::find(selection->begin(), selection->end(), meshIndex) == selection->end())
+        const auto &mesh = asset.meshes[meshIndex];
+        if (!selected(meshIndex)) continue;
+        slots.resize(std::max(slots.size(), mesh.positions.size()));
+        stamps.resize(slots.size());
+        for (const auto &primitive : mesh.primitives)
+        {
+            if (!drawn(primitive)) continue;
+            ++generation;
+            ++batchCount;
+            indexCount += primitive.indexCount;
+            for (smLib3d::Index index = primitive.firstIndex; index < primitive.firstIndex + primitive.indexCount; ++index)
+                if (stamps[mesh.indices[index]] != generation)
+                {
+                    stamps[mesh.indices[index]] = generation;
+                    ++vertexCount;
+                }
+        }
+    }
+    next.vertices_.reserve(vertexCount);
+    next.assetVertices_.reserve(vertexCount);
+    next.indices_.reserve(indexCount);
+    next.batches_.reserve(batchCount);
+    for (smLib3d::Index meshIndex = 0; meshIndex < asset.meshes.size(); ++meshIndex)
+    {
+        if (!selected(meshIndex))
             continue;
         const auto &mesh = asset.meshes[meshIndex];
         for (const auto &primitive : mesh.primitives)
         {
             const auto *material = primitive.material == smLib3d::NoIndex ? nullptr : &asset.materials[primitive.material];
-            if (!primitive.indexCount || (material && (!material->enabled || (material->renderFlags & hiddenMaterialMask))))
+            if (!drawn(primitive))
                 continue;
             if (primitive.indexCount > std::numeric_limits<unsigned>::max() - next.indices_.size())
                 throw smLib3d::Error("Mesh exceeds renderer index buffer capacity");
@@ -230,21 +272,26 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                 batch.descriptor.shadingModel = ShadingModel::Unlit;
             // Share corners within a material run; differing binding transforms
             // legitimately require different UV vertices across material runs.
-            std::unordered_map<smLib3d::Index, unsigned> vertices;
-            vertices.reserve(static_cast<std::size_t>(std::min<smLib3d::Index>(primitive.indexCount, mesh.positions.size())));
+            ++generation;
+            transforms.clear();
+            for (unsigned bindingIndex = 0; material && bindingIndex < material->textures.size(); ++bindingIndex)
+            {
+                const auto &binding = material->textures[bindingIndex];
+                transforms.push_back({MaterialSlot(*material, bindingIndex), binding.uvSet, binding.scale.x, binding.scale.y,
+                    binding.offset.x, binding.offset.y, std::sin(binding.rotation), std::cos(binding.rotation)});
+            }
             for (smLib3d::Index index = primitive.firstIndex; index < primitive.firstIndex + primitive.indexCount; ++index)
             {
                 const auto sourceIndex = mesh.indices[index];
-                const auto found = vertices.find(sourceIndex);
-                if (found != vertices.end())
+                if (stamps[sourceIndex] == generation)
                 {
-                    next.indices_.push_back(found->second);
+                    next.indices_.push_back(slots[sourceIndex]);
                     continue;
                 }
                 if (next.vertices_.size() >= std::numeric_limits<unsigned>::max())
                     throw smLib3d::Error("Mesh exceeds renderer vertex buffer capacity");
                 WorldVertex vertex{};
-                const auto color = mesh.colors.empty() ? smLib3d::Vec4{1, 1, 1, 1} : mesh.colors[sourceIndex];
+                const smLib3d::Vec4 color = mesh.colors.empty() ? smLib3d::Vec4{1, 1, 1, 1} : smLib3d::Vec4(mesh.colors[sourceIndex]);
                 const double channels[] = {color.x, color.y, color.z, color.w};
                 for (std::size_t channel = 0; channel < 4; ++channel)
                     vertex.light[channel] = static_cast<short>(std::clamp(std::round(channels[channel] * 255), -32768.0, 32767.0));
@@ -256,15 +303,12 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                         vertex.uv[stage][0] = RenderFloat(mesh.uvSets[stage][sourceIndex].x);
                         vertex.uv[stage][1] = RenderFloat(mesh.uvSets[stage][sourceIndex].y);
                     }
-                for (unsigned bindingIndex = 0; material && bindingIndex < material->textures.size(); ++bindingIndex)
+                for (const auto &transform : transforms)
                 {
-                    const auto stage = MaterialSlot(*material, bindingIndex);
-                    const auto &binding = material->textures[bindingIndex];
-                    const auto uv = mesh.uvSets[binding.uvSet][sourceIndex];
-                    const auto u = uv.x * binding.scale.x, v = uv.y * binding.scale.y;
-                    const auto sine = std::sin(binding.rotation), cosine = std::cos(binding.rotation);
-                    vertex.uv[stage][0] = RenderFloat(binding.offset.x + cosine * u - sine * v);
-                    vertex.uv[stage][1] = RenderFloat(binding.offset.y + sine * u + cosine * v);
+                    const auto uv = mesh.uvSets[transform.uvSet][sourceIndex];
+                    const auto u = uv.x * transform.scaleU, v = uv.y * transform.scaleV;
+                    vertex.uv[transform.stage][0] = RenderFloat(transform.offsetU + transform.cosine * u - transform.sine * v);
+                    vertex.uv[transform.stage][1] = RenderFloat(transform.offsetV + transform.sine * u + transform.cosine * v);
                 }
                 if (material && material->textures.empty() && !mesh.uvSets.empty())
                 {
@@ -272,7 +316,8 @@ void ActorFrameMesh::InitializeAsset(std::shared_ptr<const smLib3d::Model> model
                     vertex.uv[0][1] = RenderFloat(mesh.uvSets[0][sourceIndex].y);
                 }
                 const auto output = static_cast<unsigned>(next.vertices_.size());
-                vertices.emplace(sourceIndex, output);
+                slots[sourceIndex] = output;
+                stamps[sourceIndex] = generation;
                 next.indices_.push_back(output);
                 next.vertices_.push_back(vertex);
                 next.assetVertices_.push_back({meshIndex, sourceIndex,
@@ -462,10 +507,25 @@ bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
     // Terrain only changes submission grouping for local lamps and culling.
     ActorFrameMesh geometry;
     geometry.InitializeAsset(std::move(model), directory, nullptr, hiddenMaterialMask);
-    struct Bucket { MeshBatch batch; std::vector<unsigned> indices; std::int64_t cellX = 0, cellZ = 0; bool native = false; };
+    struct Bucket { MeshBatch batch; std::size_t triangles = 0; std::int64_t cellX = 0, cellZ = 0; bool native = false; std::size_t group = 0; };
     std::vector<Bucket> buckets;
+    std::vector<std::uint32_t> triangleBuckets;
+    triangleBuckets.reserve(geometry.Indices().size() / 3);
     using Key = std::tuple<smLib3d::Index, std::int64_t, std::int64_t, bool>;
-    std::map<Key, std::size_t> lookup;
+    struct KeyHash
+    {
+        std::size_t operator()(const Key &key) const noexcept
+        {
+            std::uint64_t hash = std::get<0>(key) * 0x9E3779B97F4A7C15ull;
+            hash = (hash ^ static_cast<std::uint64_t>(std::get<1>(key))) * 0xBF58476D1CE4E5B9ull;
+            hash = (hash ^ static_cast<std::uint64_t>(std::get<2>(key))) * 0x94D049BB133111EBull;
+            return static_cast<std::size_t>(hash ^ (hash >> 31) ^ static_cast<std::uint64_t>(std::get<3>(key)));
+        }
+    };
+    std::unordered_map<Key, std::size_t, KeyHash> lookup;
+    // Neighbouring triangles usually share a cell.
+    Key lastKey;
+    std::size_t lastBucket = 0;
     for (const auto &batch : geometry.Batches())
     {
         const auto &material = batch.descriptor;
@@ -496,49 +556,72 @@ bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
                     throw smLib3d::Error("Terrain submission cell exceeds integer range");
                 cellX = static_cast<std::int64_t>(x); cellZ = static_cast<std::int64_t>(z);
             }
-            auto found = lookup.emplace(Key{batch.assetMaterial, cellX, cellZ, batch.hasSecondaryUv}, buckets.size());
-            if (found.second)
-                buckets.push_back({batch, {}, cellX, cellZ, local && sourceMaterial && sourceMaterial->model != smLib3d::MaterialModel::Priston});
-            auto &indices = buckets[found.first->second].indices;
-            indices.insert(indices.end(), geometry.Indices().begin() + index, geometry.Indices().begin() + index + 3);
+            const Key key{batch.assetMaterial, cellX, cellZ, batch.hasSecondaryUv};
+            if (buckets.empty() || key != lastKey)
+            {
+                auto found = lookup.emplace(key, buckets.size());
+                if (found.second)
+                    buckets.push_back({batch, 0, cellX, cellZ, local && sourceMaterial && sourceMaterial->model != smLib3d::MaterialModel::Priston});
+                lastKey = key;
+                lastBucket = found.first->second;
+            }
+            ++buckets[lastBucket].triangles;
+            triangleBuckets.push_back(static_cast<std::uint32_t>(lastBucket));
         }
     }
     // Sparse native cells of one material join a 2048-unit cell: fewer draws,
     // and enough triangles for levels of detail. Classic stages keep their cells.
+    // A group draws its first bucket's triangles, then its other buckets' in order.
+    std::vector<std::size_t> groupHeads, groupTriangles;
     {
         const auto coarse = [](std::int64_t cell) { return cell >= 0 ? cell / 4 : -((-cell + 3) / 4); };
-        std::vector<Bucket> merged;
-        std::map<Key, std::size_t> coarseLookup;
-        for (auto &bucket : buckets)
+        std::unordered_map<Key, std::size_t, KeyHash> coarseLookup;
+        for (std::size_t index = 0; index < buckets.size(); ++index)
         {
-            if (!bucket.native || bucket.indices.size() >= kMinLodTriangles * 3)
+            auto &bucket = buckets[index];
+            bucket.group = groupHeads.size();
+            if (bucket.native && bucket.triangles < kMinLodTriangles)
             {
-                merged.push_back(std::move(bucket));
-                continue;
+                const Key key{bucket.batch.assetMaterial, coarse(bucket.cellX), coarse(bucket.cellZ), bucket.batch.hasSecondaryUv};
+                bucket.group = coarseLookup.emplace(key, groupHeads.size()).first->second;
             }
-            const Key key{bucket.batch.assetMaterial, coarse(bucket.cellX), coarse(bucket.cellZ), bucket.batch.hasSecondaryUv};
-            const auto found = coarseLookup.emplace(key, merged.size());
-            if (found.second) merged.push_back(std::move(bucket));
-            else
+            if (bucket.group == groupHeads.size())
             {
-                auto &target = merged[found.first->second].indices;
-                target.insert(target.end(), bucket.indices.begin(), bucket.indices.end());
+                groupHeads.push_back(index);
+                groupTriangles.push_back(0);
             }
+            groupTriangles[bucket.group] += bucket.triangles;
         }
-        buckets = std::move(merged);
     }
-    auto vertices = geometry.Vertices();
-    std::vector<unsigned> indices;
     std::vector<MeshBatch> batches;
-    indices.reserve(geometry.Indices().size());
-    batches.reserve(buckets.size());
-    for (auto &bucket : buckets)
+    batches.reserve(groupHeads.size());
+    std::vector<std::size_t> groupCursor(groupHeads.size()), bucketCursor(buckets.size());
+    std::size_t first = 0;
+    for (std::size_t group = 0; group < groupHeads.size(); ++group)
     {
-        bucket.batch.firstIndex = static_cast<unsigned>(indices.size());
-        bucket.batch.indexCount = static_cast<unsigned>(bucket.indices.size());
-        indices.insert(indices.end(), bucket.indices.begin(), bucket.indices.end());
-        batches.push_back(std::move(bucket.batch));
+        groupCursor[group] = first;
+        batches.push_back(std::move(buckets[groupHeads[group]].batch));
+        batches.back().firstIndex = static_cast<unsigned>(first * 3);
+        batches.back().indexCount = static_cast<unsigned>(groupTriangles[group] * 3);
+        first += groupTriangles[group];
     }
+    for (std::size_t index = 0; index < buckets.size(); ++index)
+    {
+        bucketCursor[index] = groupCursor[buckets[index].group];
+        groupCursor[buckets[index].group] += buckets[index].triangles;
+    }
+    const auto &source = geometry.Indices();
+    std::vector<unsigned> indices(source.size());
+    std::size_t triangle = 0;
+    for (const auto &batch : geometry.Batches())
+        for (unsigned index = batch.firstIndex; index < batch.firstIndex + batch.indexCount; index += 3)
+        {
+            const auto target = bucketCursor[triangleBuckets[triangle++]]++ * 3;
+            indices[target] = source[index];
+            indices[target + 1] = source[index + 1];
+            indices[target + 2] = source[index + 2];
+        }
+    auto vertices = std::move(geometry.vertices_);
     UpdateBatchBounds(batches, vertices, indices);
     return SetData(vertices, indices, batches);
 }

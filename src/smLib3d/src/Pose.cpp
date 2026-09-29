@@ -24,7 +24,8 @@ void ValidateRootTransform(const Matrix &transform)
 	}
 }
 
-Vec3 Sample(const std::vector<VectorKey> &keys, double time, Vec3 fallback, bool quantized, bool clampBeforeFirst, Interpolation mode)
+Vec3 Sample(const std::vector<VectorKey> &keys, const std::vector<VectorTangents> &tangents, double time, Vec3 fallback,
+	bool quantized, bool clampBeforeFirst, Interpolation mode)
 {
 	if (keys.empty())
 	{
@@ -53,8 +54,11 @@ Vec3 Sample(const std::vector<VectorKey> &keys, double time, Vec3 fallback, bool
 		const double square = alpha * alpha;
 		const double cube = square * alpha;
 		const double interval = next->time - previous.time;
-		return previous.value * (2 * cube - 3 * square + 1) + previous.outTangent * ((cube - 2 * square + alpha) * interval)
-			+ next->value * (-2 * cube + 3 * square) + next->inTangent * ((cube - square) * interval);
+		const auto index = static_cast<std::size_t>(next - keys.begin());
+		const Vec3 out = tangents.empty() ? Vec3{} : tangents[index - 1].out;
+		const Vec3 in = tangents.empty() ? Vec3{} : tangents[index].in;
+		return previous.value * (2 * cube - 3 * square + 1) + out * ((cube - 2 * square + alpha) * interval)
+			+ next->value * (-2 * cube + 3 * square) + in * ((cube - square) * interval);
 	}
 	if (quantized)
 	{
@@ -76,7 +80,8 @@ Vec3 Sample(const std::vector<VectorKey> &keys, double time, Vec3 fallback, bool
 	return value;
 }
 
-Quaternion Sample(const std::vector<RotationKey> &keys, double time, Quaternion fallback, Interpolation mode)
+Quaternion Sample(const std::vector<RotationKey> &keys, const std::vector<RotationTangents> &tangents, double time,
+	Quaternion fallback, Interpolation mode)
 {
 	if (keys.empty())
 	{
@@ -109,11 +114,14 @@ Quaternion Sample(const std::vector<RotationKey> &keys, double time, Quaternion 
 		const double b = (cube - 2 * square + alpha) * interval;
 		const double c = -2 * cube + 3 * square;
 		const double d = (cube - square) * interval;
+		const auto index = static_cast<std::size_t>(next - keys.begin());
+		const Vec4 out = tangents.empty() ? Vec4{} : tangents[index - 1].out;
+		const Vec4 in = tangents.empty() ? Vec4{} : tangents[index].in;
 		return Normalize(Quaternion{
-			previous.value.x * a + previous.outTangent.x * b + next->value.x * c + next->inTangent.x * d,
-			previous.value.y * a + previous.outTangent.y * b + next->value.y * c + next->inTangent.y * d,
-			previous.value.z * a + previous.outTangent.z * b + next->value.z * c + next->inTangent.z * d,
-			previous.value.w * a + previous.outTangent.w * b + next->value.w * c + next->inTangent.w * d});
+			previous.value.x * a + out.x * b + next->value.x * c + in.x * d,
+			previous.value.y * a + out.y * b + next->value.y * c + in.y * d,
+			previous.value.z * a + out.z * b + next->value.z * c + in.z * d,
+			previous.value.w * a + out.w * b + next->value.w * c + in.w * d});
 	}
 	return Slerp(previous.value, next->value, (time - previous.time) / (next->time - previous.time));
 }
@@ -276,8 +284,8 @@ void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<do
 				continue;
 			}
 			Transform transform = track.rest;
-			transform.translation = Sample(track.translations, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
-			transform.scale = Sample(track.scales, seconds, transform.scale, track.quantizedScale, track.clampBeforeFirstKey, track.scaleInterpolation);
+			transform.translation = Sample(track.translations, track.translationTangents, seconds, transform.translation, false, track.clampBeforeFirstKey, track.translationInterpolation);
+			transform.scale = Sample(track.scales, track.scaleTangents, seconds, transform.scale, track.quantizedScale, track.clampBeforeFirstKey, track.scaleInterpolation);
 			if (track.affineRotation)
 			{
 				Matrix rotation = Sample(track.matrixRotations, seconds, track.restRotation, rotationEnd);
@@ -296,7 +304,7 @@ void Pose::EvaluateLocal(Index clip, double seconds, bool loop, std::optional<do
 			}
 			else
 			{
-				transform.rotation = Sample(track.rotations, seconds, transform.rotation, track.rotationInterpolation);
+				transform.rotation = Sample(track.rotations, track.rotationTangents, seconds, transform.rotation, track.rotationInterpolation);
 				local_[track.node] = Compose(transform);
 			}
 		}

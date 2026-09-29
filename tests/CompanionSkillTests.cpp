@@ -576,7 +576,7 @@ void CheckEffectMeshInstances()
     smLib3d::NodeTrack track;
     track.node = 0;
     track.end = 1;
-    track.translations = {{0, {0, 0, 0}, {}, {}}, {1, {2, 0, 0}, {}, {}}};
+    track.translations = {{0, {0, 0, 0}}, {1, {2, 0, 0}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(std::move(track)));
     asset.animations.push_back(std::move(clip));
     asset.materials.resize(2);
@@ -606,7 +606,7 @@ void CheckEffectMeshInstances()
     const auto &prepared = resource->model->Data();
     Require(prepared.meshes[0].normals.size() == 3 && prepared.meshes[0].tangents.size() == 3,
         "Priston effect lighting discarded a native PBR mesh's normal/tangent data");
-    Require(prepared.meshes[1].normals.empty() && prepared.meshes[1].colors[0].x == 208.0 / 255.0,
+    Require(prepared.meshes[1].normals.empty() && prepared.meshes[1].colors[0].x == static_cast<float>(208.0 / 255.0),
         "Priston effect lost its zero-normal brightness policy");
     const auto authored = HoEffectResManager::GetInstance()->GetResMesh(file, {}, HoEffectMeshMaterial::Authored);
     const auto authoredNormals = HoEffectResManager::GetInstance()->GetResMesh(file, {},

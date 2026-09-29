@@ -2,69 +2,79 @@
 
 The implementation is [Binary.cpp](../../src/smLib3d/src/Binary.cpp); the explicit record field order is [Schema.h](../../src/smLib3d/src/Schema.h).
 This describes the portable codec schema. Actors, effects, companions, stage props and static terrain use native assets. `ImportVersion1.cpp` decodes the [original formats](smd-smb-format.md) at the import boundary; runtime scene and collision records are not serialized C++ object layouts. Codec availability alone does not establish visual or collision parity for every asset.
-Changes to a published record require a new chunk version and an explicit decoder/migration path; changing `sizeof` a runtime type must never change the wire layout.
+Each chunk has exactly one layout, named by its directory version. A file whose
+chunks carry any other version was written by an earlier converter; it is never
+decoded (see [Validation and migration](#validation-and-migration)). Changing a
+layout requires a new chunk version; changing `sizeof` a runtime type must never
+change the wire layout.
 
 ## Scalars and records
 
-All numbers are little-endian. Floating values are IEEE-754 binary64; all must be finite.
-Indices, array counts, string byte lengths and file/chunk offsets are unsigned 64-bit values. `NoIndex` is `0xffffffffffffffff`.
+All numbers are little-endian. Scalar floating fields are IEEE-754 binary64; all must be finite.
+Scalar indices, array counts, string byte lengths and file/chunk offsets are unsigned 64-bit values. `NoIndex` is `0xffffffffffffffff`.
 Enums are unsigned 32-bit values; other scalar flags/integers follow their explicit widths in `Asset.h`. Booleans encode one byte, `0` or `1`.
 Strings contain a 64-bit byte length followed by bytes, with no terminator. The current reader rejects embedded NULs but does not validate UTF-8 sequences.
 Arrays contain a 64-bit element count followed by recursively encoded elements. There is no native alignment/padding inside a record.
 Matrices contain 16 doubles in column-major order. Records never contain native addresses, STL layouts, compiler padding or process handles.
 
-In memory, animation clips hold shared immutable `NodeTrack` objects. The writer
-dereferences each track and writes the existing explicit record in place; the
-reader allocates a private track, decodes and validates its fields, then publishes
-immutable ownership. Null tracks are invalid. Track allocations and their channel
-arrays count against the allocation budget. Shared ownership introduces no disk
-pointer. Self-contained assets write their own tracks. An
-externally bound SMD writes only mesh-local tracks and resolves the shared rig
-through the metadata-version-6 dependency described below. Older embedded rigs
-remain readable; runtime loading does not infer and remove their ownership.
+### Streams
 
-### Affine rotation segments: disk and runtime storage
+Mesh and animation data are written as streams rather than records.
 
-`NodeTrack::matrixRotations` is an array of `MatrixSegment` records. Both the
-reader and writer use this explicit, unpadded record in animation chunk versions
-1 and 2:
+A **real stream** is `count:u64` (number of scalar components), `encoding:u8`
+and `count` values. The writer picks the narrowest encoding whose decoded value
+equals every source value bit for bit (signed zero included), so the decoded
+asset is identical to the encoded one. For streams held as binary32 in memory
+the decoded value only has to round to the same binary32 (bit for bit), so a
+float stage color c/255 still takes one byte:
 
-| Record offset | Width | Field |
+| Encoding | Bytes | Decoded value |
 | --- | --- | --- |
-| 0 | 8 | `start`, binary64 seconds on the clip timeline |
-| 8 | 8 | `end`, binary64 seconds on the clip timeline |
-| 16 | 128 | Starting matrix, 16 column-major binary64 coefficients |
-| 144 | 128 | Ending matrix, 16 column-major binary64 coefficients |
-| 272 | 4 | `interpolation`, unsigned 32-bit enum |
+| 1 | 1 | unsigned byte / 255 (byte colors, unit weights) |
+| 2 | 2 | signed 16-bit / 255 (signed stage colors) |
+| 3 | 2 | signed 16-bit / 256 (small Q8 values) |
+| 4 | 2 | signed 16-bit / 32768 (Q15 collision planes) |
+| 5 | 4 | binary32 |
+| 6 | 4 | signed 32-bit / 256 (Q8 positions) |
+| 7 | 4 | signed 32-bit / 4800 (key times on the 4800 Hz tick grid) |
+| 8 | 8 | binary64 |
 
-Each serialized record is 276 bytes. Runtime `sizeof(MatrixSegment)` is not
-its file stride. Validation requires finite values, nonoverlapping segments
+Division happens in binary64. Other encodings are rejected, as are non-finite
+decoded values. A vector stream stores its components in order (x, y, z, w) and
+must hold a whole number of vectors.
+
+An **index stream** is `count:u64`, `width:u8` (1, 2, 4 or 8) and `count`
+unsigned values of that width: the narrowest width that holds the largest value.
+
+In memory, animation clips hold shared immutable `NodeTrack` objects. The writer
+dereferences each track and writes it in place; the reader allocates a private
+track, decodes and validates its fields, then publishes immutable ownership.
+Null tracks are invalid. Track allocations and their channel arrays count
+against the allocation budget. Shared ownership introduces no disk pointer.
+Self-contained assets write their own tracks. An externally bound SMD writes
+only mesh-local tracks and resolves the shared rig through the external SMB
+binding described below.
+
+### Affine rotation segments in memory
+
+A Priston source rotation segment (FILE32 imports) ends on the float product of
+a source quaternion and its start matrix, exactly as the original `smFMATRIX`
+evaluation; `MatrixSegment::SourceRotation` keeps that start (3x3, column-major)
+and quaternion as 13 floats inside the segment (96 bytes in all, half the
+former size). `To()` evaluates `float(SourceQuaternion(q) * from)` when asked,
+the same expression the importer used. The start and quaternion must be
+single precision, finite, and bounded (|q| <= 1e3, |start| <= 1e6) so that the
+end is finite without being evaluated; otherwise, and for every other segment
+(ASE, composed brackets, API-built), both complete 4x4 matrices are kept bit for
+bit (signed zero included) in an immutable shared array out of line
+(`ExtraStorageBytes`, charged against `Limits::allocationBytes`). The default
+constructor represents two identities. `From()` and `To()` return complete
+matrices by value. Validation requires finite values, nonoverlapping segments
 (`start >= previous end`), `end > start` within the clip duration, and a
-supported interpolation mode.
-
-The runtime constructor stores the two 3x3 linear parts as 18 doubles. The
-remaining column-major indices `3, 7, 11, 12, 13, 14, 15` are normally
-`+0, +0, +0, +0, +0, +0, 1`. If either endpoint differs bit-for-bit from those
-defaults, an immutable shared array retains all 14 remaining coefficients.
-This includes translations, non-affine homogeneous rows and negative zero;
-no coefficient is rounded, normalized or narrowed to float. The default
-constructor represents two identity matrices. `From()` and `To()` return
-complete matrices by value; endpoint changes require constructing a new
-segment. Copies share only the immutable exceptional coefficient array.
-
-`Binary.cpp` reads two complete matrices into local values, charges any
-exceptional array against `Limits::allocationBytes` before allocating it, then
-constructs the segment. The segment vector is charged using its runtime element
-size. `Validate` includes the exceptional payload in the decoded-data budget.
-As with other shared allocations, these counts describe payload storage, not
-allocator metadata or shared-pointer control blocks. Non-finite input is
-rejected while decoding; graph and interval validation follows decoding.
-
-The writer and animation-track fingerprint expand both endpoints in the same
-explicit field order above. `Pose` expands the selected interval and applies
-the existing component-wise interpolation and `rotationEnd` rule. This runtime
-representation does not change the animation chunk version, file bytes or
-cache recipe, and existing compiled assets require no regeneration.
+supported interpolation mode; it does not evaluate the end of a source
+rotation. The animation-track fingerprint identifies a source rotation by its
+start and quaternion; `Pose` expands the selected interval and applies
+component-wise interpolation and the `rotationEnd` rule.
 
 ## Header: 64 bytes
 
@@ -84,11 +94,19 @@ Asset kind comes from the signature; the metadata chunk does not duplicate it.
 
 ## Directory: nine 32-byte entries
 
-Each entry stores `id:u32`, `version:u32`, `offset:u64`, `length:u64`, `crc:u32`, `reserved:u32`.
-Metadata (ID 1) is version `6`; meshes (ID 3) are version `4`; textures (ID 5) are version `4`; materials (ID 4) and animation (ID 6) are version `2`; other chunks are version `1`.
-Metadata versions `1` through `5`, mesh versions `1` through `3`, texture versions `1` through `3`, and version `1` of the other chunks, remain readable with defaults for added fields. Reserved is zero. IDs must occur in increasing order from 1 through 9.
+Each entry stores `id:u32`, `version:u32`, `offset:u64`, `length:u64`, `crc:u32`, `flags:u32`.
+`length` and `crc` describe the bytes stored in the file. Flag bit 0 marks a
+zstd-compressed chunk: the stored bytes are one zstd frame with its content
+size and content checksum, which decompresses to the chunk layout. Other flag
+bits must be zero. The writer compresses chunks of at least 512 bytes (level 9)
+when that saves more than 1/16 of their size; the reader rejects frames without
+a content size, frames not exactly `length` bytes long, and content beyond the
+allocation or file budget.
+The layouts are: metadata (ID 1) version `6`, nodes (ID 2) `1`, meshes (ID 3) `6`, materials (ID 4) `2`,
+textures (ID 5) `4`, animation (ID 6) `4`, instances, lights and cameras (IDs 7-9) `1`. No other version is
+decoded. IDs must occur in increasing order from 1 through 9.
 Each chunk begins at a 16-byte aligned offset and must not overlap earlier data. Padding written between chunks is zero.
-CRC-32 uses reflected polynomial `0xedb88320`, initial state `0xffffffff` and final complement. It detects corruption; it is not authentication.
+CRC-32 uses reflected polynomial `0xedb88320`, initial state `0xffffffff` and final complement, computed eight bytes per step. It detects corruption; it is not authentication.
 The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered entries, invalid ranges, checksum failures and trailing chunk/file bytes.
 
 | ID | Payload |
@@ -104,12 +122,11 @@ The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered en
 | 9 | Cameras |
 
 The source/dependency digests use 64-bit FNV-1a for cache identity, not cryptographic integrity. Model identity must not depend on a pointer or an operating-system path handle.
-Metadata version 2 appends an array of `Vec2` start/end times in seconds (`sourceMotionRanges`); metadata version 1 decodes with an empty range array.
-Metadata version 3 appends `authoredBounds`: `empty:bool`, `minimum:Vec3`, `maximum:Vec3`,
+After its fixed fields, the metadata chunk continues with `sourceMotionRanges`, an array of `Vec2` start/end
+times in seconds, then `authoredBounds`: `empty:bool`, `minimum:Vec3`, `maximum:Vec3`,
 exactly 49 bytes after the motion-range array. Within that suffix, empty is at offset
 0, minimum's x/y/z at 1/9/17 and maximum's x/y/z at 25/33/41. All coordinates use
-native Y-up world units. Metadata versions 1 and 2 decode with empty bounds and
-zero coordinates. All six coordinates must be finite even when empty; nonempty
+native Y-up world units. All six coordinates must be finite even when empty; nonempty
 bounds additionally require minimum <= maximum on each axis. These optional
 authoring dimensions are independent of posed geometry and are not culling bounds.
 
@@ -120,8 +137,7 @@ consumer. ASE Model imports use every mesh vertex before inverse-bind rebasing,
 swap source Y/Z, truncate each component to fixed units and accumulate symmetric
 radii. Render geometry retains its source precision. GLB has no equivalent
 Priston dimension record and leaves these bounds empty. The game loader uses
-authored bounds when present and skinned rest-pose bounds otherwise; converting
-an old native metadata version cannot recover dimensions that it never stored.
+authored bounds when present and skinned rest-pose bounds otherwise.
 
 For FILE32 Stage imports, authored bounds retain the minimap rectangle: minimum
 X/Z come from signed I32 fields at stage-header offsets 262244/262248 and maximum
@@ -132,10 +148,10 @@ imports include all imported source positions after Y/Z exchange and Q8 truncati
 Rebuilding X/Z from expanded drawable triangles can change minimap mapping and is
 not equivalent to preserving the authored rectangle.
 
-Metadata version 4 appends `hasAuthoredPivot:bool`, `authoredPivot:Vec3` after
+Then `hasAuthoredPivot:bool`, `authoredPivot:Vec3` follow
 authoredBounds: exactly 25 bytes, with the presence byte at suffix offset 0 and
 binary64 X/Y/Z at offsets 1/9/17. Presence accepts only 0/1; all coordinates must
-be finite even when absent. Versions 1–3 default to absent and (0,0,0). The pivot
+be finite even when absent. The pivot
 is in native Y-up world units before asset.origin. It is a reference for instance
 scaling/light anchoring, not an additional translation applied to mesh geometry.
 
@@ -146,12 +162,8 @@ ASE Model imports retain the first GEOMOBJECT not beginning with literal `Bip`,
 using its NODE_TM translation with Y/Z exchange and Q8 truncation. Skeleton/Talk
 imports leave the field absent. GLB and native authors may omit it; the game prop
 owner then uses the first non-joint bind-world node, or origin alone if none exists.
-An older native file cannot reconstruct a discarded reference point. Explicit
-ASE Model loads reimport caches lacking this field; direct native loads remain
-readable without reopening authoring sources.
 
-Metadata version 5 appends `skeletonReferences:array<SkeletonReference>` after
-the version-4 pivot. Versions 1 through 4 default to an empty array. A nonempty
+Then `skeletonReferences:array<SkeletonReference>` follows the pivot. A nonempty
 array must have exactly one entry per node, in node-array order. The array begins
 with a u64 count; each record contains the following fields without padding:
 
@@ -180,12 +192,11 @@ is the final position-key time when positions exist, otherwise the final
 rotation-key time, otherwise zero. A static reference therefore contributes
 zero duration even if its ASE scene declares a nonzero final frame. These
 references support offline skeleton composition; Pose evaluation does not read
-them. Older native files remain directly playable, but cannot supply discarded
-authoring defaults to `FirstSourceReference`; that operation requires reimport.
+them.
 
-### External SMB binding (metadata version 6)
+### External SMB binding
 
-Version 6 appends the following suffix after `skeletonReferences`, without padding:
+The metadata chunk ends with the following suffix after `skeletonReferences`, without padding:
 
 | Suffix offset | Field | Encoding |
 | --- | --- | --- |
@@ -195,8 +206,7 @@ Version 6 appends the following suffix after `skeletonReferences`, without paddi
 | 16 + P | bone-name palette | B strings, each u64 byte length followed by name bytes |
 
 The suffix size is `16 + P + sum(8 + nameBytes)`. A self-contained model or SMB
-writes an empty path and zero names. Metadata versions 1 through 5 decode with
-these defaults. Names retain the source byte encoding and use the existing ASCII
+writes an empty path and zero names. Names retain the source byte encoding and use the existing ASCII
 case-insensitive node lookup. Every palette name must be nonempty, within the
 string budget, NUL-free, present in the resolved SMB and resolve to a distinct
 node. An empty path with a nonempty palette is invalid.
@@ -250,18 +260,55 @@ validated; SMD-owned data and the resolved view's own allocations are budgeted
 without revisiting the shared key arrays. Complete peak transient allocation
 accounting remains subject to the validation limitation below.
 
-Mesh chunk version 2 appends `vertexLighting:u32` and `lightingVectors:array<Vec3>`
-after each mesh's influence array. This suffix occupies `12 + 24*N` bytes: mode
-at offset 0, vector count at 4, and N binary64 XYZ vectors beginning at 12.
-Modes are Color=0, PristonVector=1 and PristonEndpoint=2; other values are rejected.
-Color requires an empty vector stream. The other modes require exactly one finite
-vector per position, independently of the optional unit normal/tangent streams.
-Vectors use native Y-up world units, preserving source Q8 magnitude divided by 256.
-Endpoint mode stores a direction, not position plus direction: FILE32 decoding
-subtracts the source vertex before conversion and rebases skinned directions into
-bind space. Pose evaluation applies weighted joint linear transforms, or the rigid
-node transform, without translation or normalization. Vector mode applies only the
-instance root's linear transform, independently of bone animation.
+## Mesh chunk (version 6)
+
+Each mesh is written as follows, without padding:
+
+| Field | Encoding |
+| --- | --- |
+| `name` | string |
+| `node` | u64 (`NoIndex` for none) |
+| `colorEffect`, `clipFlags` | u32, u32 |
+| `vertexLighting` | u32: Color=0, PristonVector=1, PristonEndpoint=2 |
+| `planarNormals` | bool, see below |
+| positions, normals, tangents, colors | real streams of 3, 3, 4 and 4 components per vertex; empty when absent |
+| UV sets | u64 set count, then one real stream of 2 components per vertex for each set |
+| `lightingVectors` | real stream, 3 components per vertex |
+| `indices` | index stream, three per triangle |
+| primitive lengths | index stream: index count of each primitive |
+| primitive materials | index stream: material index + 1, or 0 for none |
+| influence counts | index stream: influences of each vertex (empty when the mesh is not skinned) |
+| influence joints, weights | index stream and real stream, in vertex order |
+| `collisionNormals` | real stream, 3 components per triangle |
+
+In memory, positions, normals, tangents, colors, UVs and collision normals are
+binary32 (`Vec3f`, `Vec4f`, `Vec2f`), the precision the renderer consumes;
+lighting vectors and skin weights stay binary64.
+
+Primitives partition the triangle stream in order, so each starts where the
+previous one ends. Skin ranges are rebuilt the same way: each vertex's
+influences follow the previous vertex's.
+
+**Plane-derived normals.** A stage's rendering normal is its triangle's inward
+collision plane reversed (`StageShadingNormal`: up for a zero plane, rounded to
+binary32). Neighbouring terrain triangles have different planes, so their shared
+corners are separate vertices in memory. When every corner of a mesh follows
+that rule, `planarNormals` is `1`: the file stores the vertices with the normal
+removed (normals stream empty), and the reader splits them again: each corner
+becomes the first vertex seen with its stored vertex and its triangle's normal.
+The writer reproduces that split before choosing it and stores the normals
+explicitly (`planarNormals` `0`) unless it yields exactly the same vertices and
+corners. Terrain therefore keeps V1's shared vertices on disk.
+
+`vertexLighting` Color requires an empty lighting stream; the other modes
+require exactly one finite vector per position, independently of the optional
+unit normal/tangent streams. Vectors use native Y-up world units, preserving
+source Q8 magnitude divided by 256. Endpoint mode stores a direction, not
+position plus direction: FILE32 decoding subtracts the source vertex before
+conversion and rebases skinned directions into bind space. Pose evaluation
+applies weighted joint linear transforms, or the rigid node transform, without
+translation or normalization. Vector mode applies only the instance root's
+linear transform, independently of bone animation.
 
 ASE Model import computes this stream independently of authored corner normals:
 merge equal Q8 positions for lighting, normalize each source face to length 32767
@@ -269,76 +316,67 @@ with source float arithmetic, truncate contributions, average incident face vect
 with truncation, exchange Y/Z, then divide by 256 and apply rigid inverse-bind
 rebasing. Zero-area faces contribute zero; non-finite intermediate values fail the
 import. Stage and GLB imports retain Color mode. Rendering consumes this stream
-only for Priston materials; PBR and unlit preserve authored vertex colors.
+only for Priston materials; PBR and unlit preserve authored vertex colors. See
+[model lighting](lighting-and-shadows.md#native-model-base-lighting) for
+presentation-scale handling and the signed output range.
 
-Mesh version 1 decodes as Color with an empty lighting stream. Its normalized
-normals cannot recover discarded source magnitudes. Explicit ASE Model requests
-reimport caches lacking endpoint lighting, while direct native loads remain
-readable without authoring sources. See [model lighting](lighting-and-shadows.md#native-model-base-lighting)
-for presentation-scale handling and the signed output range.
-
-Mesh chunk version 3 appends `collisionNormals:array<Vec3>` after lightingVectors:
-an unsigned 64-bit count followed by XYZ binary64 triples, `8 + 24*N` bytes.
-The array is empty when no authored collision coefficients exist; otherwise its
-length must equal `indices.size()/3`, in triangle order, with finite components.
-These inward plane vectors use mesh coordinates and retain magnitude independently
-of the outward rendering normals. FILE32 Stage 0.72/0.73 reads signed I16 XYZ at
+`collisionNormals` is empty when no authored collision coefficients exist;
+otherwise its length equals the triangle count, in triangle order. These inward
+plane vectors use mesh coordinates and retain magnitude independently of the
+outward rendering normals. FILE32 Stage 0.72/0.73 reads signed I16 XYZ at
 face-record offsets 20/22/24 and divides each by 32768 exactly. The fourth I16 is
 padding and is not interpreted. A zero vector remains present and zero. Decoding
 does not replace it with a computed plane; plane-side tests depend on these values.
-The source importer derives each rendering corner normal as the normalized
-negative plane vector, or positive Y for a zero vector, matching the stage render
-contract. Vertex colors, winding and material/UV assignments remain independent.
-Mesh versions 1/2 default to an empty collision stream. Such files cannot recover
-discarded authored coefficients from rendering normals; consumers can derive a
-geometric plane only as a fallback, without claiming authored collision parity.
+Vertex colors, winding and material/UV assignments remain independent.
 
-Mesh chunk version 4 keeps the version-3 field order and changes only the
-encoding of the vertex streams: positions, normals, tangents, colors, each UV
-set, indices, lightingVectors and collisionNormals are written as
-`count:u64`, `width:u8`, then the elements. For vector streams a width of 4
-stores every component as a binary32 float and is written only when every
-component of the stream converts to binary32 and back exactly; otherwise the
-width is 8 and components are binary64 as before. Values derived from the
-classic fixed-point formats (Q8 positions, Q15 normals, byte colors, UVs) are
-exact, so they take half the space. For indices a width of 4 stores u32 values
-when all fit, otherwise 8. `uvSets` is `count:u64` followed by one such stream
-per set. Decoding rejects other widths and non-finite floats, and the in-memory
-asset is identical either way, so re-encoding a decoded asset is stable.
+### Importer preparation
 
-Material chunk version 2 appends sampler wrap/filter fields to each texture binding, and `alphaMode`, `normalScale`, `occlusionStrength` to each material.
-Texture chunk version 2 appends encoded image bytes to each texture. GLB ReadOnly/import-without-migration retains embedded PNG/JPEG here; PNG publication clears those bytes.
-Texture chunk version 3 appends `alphaCoverage:bool` after each texture's encoded
-image byte array. The record order is `path:string`, `opacityPath:string`,
-`colorSpace:u32`, `encodedImage:array<u8>`, `alphaCoverage:u8`. The final field is
-exactly one byte, accepts only 0/1 and has no alignment padding. Its offset is
-`28 + pathByteCount + opacityPathByteCount + encodedImageByteCount` from the
-start of that texture record. It describes authored image coverage independently
-of material blending or whether the current pixels happen to be opaque.
-Priston source imports set it for TGA references and separate opacity maps;
-PNG publication and opacity merging retain it. The Priston renderer uses it to
+Every importer (FILE32, ASE and GLB) ends with `detail::PrepareForStorage`
+([MeshPreparation.cpp](../../src/smLib3d/src/MeshPreparation.cpp)):
+
+- Materials no primitive uses are dropped, with the textures only they used.
+  Material 0 always keeps its index: effect tables address "the first material".
+- Tangents exist only on meshes whose material binds a normal or height map
+  (on that binding's UV set). Missing ones are generated in MikkTSpace, the
+  basis Blender bakes normal maps in, with the sign flipped for the stored
+  V-down UVs; tangents a GLB supplies are kept. GLB generates them per
+  primitive before the Z reflection, which carries them into the game space.
+- Vertex streams are binary32 in memory, so every importer's values are
+  rounded to the renderer's precision. Stage Q8 positions are exact in
+  binary32 within ±65536 world units, which contains every Priston field
+  (their centres lie within ±36000); Q15 collision planes are always exact.
+  Lighting vectors are not touched.
+- Corners equal in every attribute (position, normal, tangent, color, UVs,
+  lighting vector, skin) share one vertex, numbered by first use. Triangle order
+  and primitives are unchanged; unreferenced vertices stay, after the others.
+
+FILE32 rotation segments are source rotations: their start matrix and the next
+key's quaternion, ending on their product kept as a float `smFMATRIX`, as the
+source evaluates it (see affine rotation segments above).
+
+The material record carries sampler wrap/filter fields on each texture binding,
+and `alphaMode`, `normalScale`, `occlusionStrength` after the Priston fields.
+Each texture record is `path:string`, `opacityPath:string`, `colorSpace:u32`,
+`encodedImage:array<u8>`, `alphaCoverage:u8`, `sourcePath:string`,
+`sourceOpacityPath:string`. GLB ReadOnly/import-without-migration retains
+embedded PNG/JPEG in `encodedImage`; PNG publication clears those bytes.
+
+`alphaCoverage` (0 or 1) describes authored image coverage independently of
+material blending or whether the current pixels happen to be opaque. Priston
+source imports set it for TGA references and separate opacity maps; PNG
+publication and opacity merging retain it. The Priston renderer uses it to
 alpha-test the selected base animation image and to split the first secondary
 coverage layer into the existing alpha-composited pass. PBR/unlit materials
 continue to use their material `alphaMode` and semantic opacity binding.
-Texture versions 1/2 infer coverage only from retained TGA/opacity source paths.
-An older file that already replaced those paths with PNG cannot recover that
-classification; its material opacity flag still applies, but lost per-layer
-semantics require reimport from the original source.
 
-Texture chunk version 4 appends `sourcePath:string` and `sourceOpacityPath:string`
-after `alphaCoverage`. Each is a u64 byte count followed by those raw bytes; the
-suffix begins at `29 + pathByteCount + opacityPathByteCount + encodedImageByteCount`
-and occupies `16 + sourcePathByteCount + sourceOpacityPathByteCount` bytes.
-The usual string/allocation bounds and embedded-NUL rejection apply independently
-to both fields. They preserve authored identity before PNG publication changes
-`path`, clears `opacityPath` and releases embedded pixels. Publication records them
-only when `sourcePath` is empty. They do not instruct the loader to reopen a model
-or regenerate its images. Native GPU texture loading also does not resolve these
-identities to probe old split mip files: it generates a complete chain from the
-current full-resolution image. Older chunks default both strings to empty; identity consumers
-then use the current path. Already-published content-addressed PNG names cannot
-recover discarded source identities: restore metadata from an original asset or
-explicitly reimport it. The reader never guesses identity from matching pixels.
+`sourcePath` and `sourceOpacityPath` preserve authored identity before PNG
+publication changes `path`, clears `opacityPath` and releases embedded pixels.
+Publication records them only when `sourcePath` is empty. They do not instruct
+the loader to reopen a model or regenerate its images. Native GPU texture
+loading also does not resolve these identities to probe old split mip files: it
+generates a complete chain from the current full-resolution image. Identity
+consumers use the current path when they are empty. The reader never guesses
+identity from matching pixels.
 
 `Model::FindMaterialByTexture(path)` returns the first enabled material index that
 references the complete authored color path through a binding or animation frame,
@@ -347,8 +385,42 @@ does not match only a basename, and performs no file access or image decode. Gam
 equipment glow selection uses this query before making its immutable material
 variant; a missing match leaves the loaded model unchanged.
 
-Animation chunk version 2 appends incoming/outgoing tangents to vector/quaternion keys, and per-channel interpolation modes to node tracks.
-Old keys default to zero tangents and linear interpolation. Cubic quaternion tangents are four-component derivatives, not unit quaternions.
+## Animation chunk (version 4)
+
+Clips are `name:string`, `duration:f64`, a u64 track count with the tracks, and
+the events (`time:f64`, `name:string`, `payload:string` each). A track is:
+
+| Field | Encoding |
+| --- | --- |
+| `node` | u64 |
+| `start`, `end` | f64, f64 |
+| `rest` | translation (3 f64), rotation (4 f64), scale (3 f64) |
+| `restRotation` | matrix, 16 f64 |
+| flags | 6 bools: `affineRotation`, `quantizedScale`, `scaleBeforeRotation`, `endExclusive`, `constant`, `clampBeforeFirstKey` |
+| interpolation | 3 u32: translation, rotation, scale |
+| translations, rotations, scales | key channels, below |
+| rotation segments | below |
+
+A key channel is `count:u64`, a real stream of times, a real stream of values
+(3 components per translation/scale key, 4 per rotation quaternion) and a
+`tangents` bool. Only when it is `1` do two more real streams follow, incoming
+and outgoing tangents in the value's width. In memory, keys hold only time and
+value; a channel's tangents live in `NodeTrack::translationTangents`,
+`rotationTangents` or `scaleTangents`, one entry per key, and exist only when
+the channel carries them (glTF cubic-spline samplers). An empty list means zero
+tangents, which only cubic-spline sampling reads. Cubic quaternion tangents are
+four-component derivatives, not unit quaternions. Motion-list composition keeps
+tangents aligned with the keys it splices.
+
+Rotation segments are `count:u64`, real streams of starts and ends, index
+streams of interpolation modes and kinds (1 for a source rotation, 0 for complete
+matrices), then a matrix pool: `poolCount:u64`, a real stream of the 3x3 linear
+part of each pool matrix (column-major, 9 per matrix), an `extras` bool and, when
+it is `1`, a real stream of the 7 remaining coefficients of each matrix (indices
+3, 7, 11, 12, 13, 14, 15; otherwise they are +0 and 1). Then an index stream of
+each segment's start matrix in the pool, an index stream of the end matrix of
+each complete segment, and a real stream of the quaternion (x, y, z, w) of each
+source rotation, both in segment order. Bit-identical matrices are stored once.
 GLB importer revision occupies `dependencyDigest` for self-contained GLB caches.
 Revision 3 adds typed material/lamp extras and glTF winding conversion;
 revision 4 converts lamp range from world units; revision 5 orients generated
@@ -369,6 +441,13 @@ The reader checks file/chunk ranges before reading and array/string budgets befo
 `Limits` defaults to a 4 GiB input ceiling and 2 GiB decoded-data budget. These are configurable operating limits, not 32-bit format restrictions.
 Parent cycles, invalid indices, invalid primitive ranges, inconsistent attribute counts, non-finite values and invalid skin weight sums are rejected.
 The importer also applies budgets; complete transient codec/import allocation accounting remains a validation gap.
+
+A version-2 file whose directory names another chunk version was written by an
+earlier converter. `Decode` refuses it ("restore its original file"). `Load`
+rebuilds it from a same-stem ASE, else a same-stem GLB that authors it, and
+otherwise fails with that message: a migrated original must be restored from
+the backup and loaded again. Generated caches of another layout are rebuilt
+from their authoring source, never decoded.
 
 Version-1 input is interpreted through explicit byte offsets in `ImportVersion1.cpp`. Its FILE32 addresses are only used to recover validated relative UV links; they are never dereferenced or copied to version 2.
 `Load` optionally preserves an old binary as `.v1.bak`, converts textures if requested, validates the exact encoded bytes and publishes atomically.
@@ -580,15 +659,16 @@ down. It does not change animation clocks or gameplay event frames.
 
 ASE cache recipes include the importer revision so an explicit source request
 reimports an older generated animation. Direct native loads use their persisted
-tracks without reopening authoring sources. The binary layout does not change:
-constant tracks, independent intervals, end exclusion and quantized scale already
-belong to the version-2 animation contract.
+tracks without reopening authoring sources. Constant tracks, independent
+intervals, end exclusion and quantized scale belong to the animation layout.
 
 ASE mesh import retains each authored corner's skin assignment, UV and normal.
 It does not perform the old `SortVertex` position-only weld, which could replace
 a coincident vertex's bone assignment with the first vertex's assignment even
-when those bones animate differently. Native skinning also retains every
-authored influence rather than the original reader's first-influence selection.
+when those bones animate differently. The shared importer preparation welds
+only corners equal in every attribute, skin included. Native skinning also
+retains every authored influence rather than the original reader's
+first-influence selection.
 
 ## Priston motion-list composition
 
@@ -596,9 +676,8 @@ authored influence rather than the original reader's first-influence selection.
 validated, unmerged Skeleton assets, or Talk assets throughout. Each input must
 contain nodes and one authoring reference per node, no preexisting source range
 table, and one `source` clip (or the imported parallel `source`/`talk` pair).
-Older native metadata without authoring references remains playable, but must
-be reimported before this composition; bind matrices alone cannot reconstruct
-missing-channel defaults or the source's Q8 inverse.
+Bind matrices alone cannot reconstruct missing-channel defaults or the source's
+Q8 inverse.
 
 For each node name, the first input occurrence supplies its parent name, bind
 world/inverse and rotation/translation defaults. Later inputs do not replace

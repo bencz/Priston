@@ -403,6 +403,8 @@ namespace Render
 		const std::vector<MeshBatch> &Batches() const { return batches_; }
 
 	private:
+		// Terrain regroups a rest-pose build and takes over its vertices.
+		friend class StageMesh;
 		std::vector<WorldVertex> vertices_;
 		std::vector<unsigned int> indices_;
 		std::vector<MeshBatch> batches_;

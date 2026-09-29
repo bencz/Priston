@@ -19,7 +19,7 @@ No production target includes or links `TestEngine/`. That experiment remains un
 | Location / target | Responsibility |
 |---|---|
 | `src/engine/`, `PristonEngine` | FILE32 geometry/material loading, legacy math, CPU dispatch, geometric collision queries, logging, engine compatibility types and INX decoding. No SDL, OpenGL, DirectX or database dependency. |
-| `src/engine/Assets/`, `PristonAssets` | Experimental version-2 mesh/skeleton/clip data and validated I/O. Experimental animation sampling lives only in `tools/AssetPipeline/`. |
+| `src/smLib3d/`, in `PristonEngine` | Native SMD/SMB 2.00 codec, original/ASE/GLB importers, pose evaluation and GLB export. |
 | `src/client/`, `PristonClientRender` | OpenGL or D3D11 rendering and the original `Drawsub.cpp` UI adapter. No experimental character, physics, scene or day/night controller. |
 | `src/platform/`, `PristonPlatform` | One portable TCP API; Winsock and POSIX implementations selected by CMake. Linux/macOS socket options have separate translation units. |
 | `src/shared/network`, `src/shared/smwsock.*`, `PristonGameNetwork` | Simulation-thread dispatch, owned packets, bounded queues, asynchronous connection setup, common codec and original map/heartbeat wire contracts; no native socket handles or OS branches. |
@@ -137,31 +137,25 @@ Character saves, warehouses, compressed inventory records and network packets st
 For example, `record.cpp` computes a record length by subtracting pointers cast to `DWORD`; this must become bounded byte-offset arithmetic,
 with checked narrowing at the 32-bit packet field. Replacing every `DWORD` with `uintptr_t` would corrupt the protocol.
 
-## Versioned SMD/SMB experiment
+## Native SMD/SMB format
 
-The experimental encoder/library are retained. `PristonAssetAnimation` contains the sampling/controller experiment only for tools/tests and is not linked to the client renderer. Output filenames use `.smd` for meshes and `.smb` for skeletons.
-The byte layout stays compatible with existing experimental files: eight-byte `PTSMD2\r\n` / `PTSMB2\r\n` signatures,
-little-endian `uint16` major/minor at offsets 8/10 (currently 2/0), 32-byte header, 64-bit byte length and 40-byte chunk entries.
-The `2` in the magic is an existing family signature; readers also validate the explicit version fields. No extension is used as the version discriminator.
+The experimental `PTSMD2`/`PTSMB2` format, its Python encoder and Blender
+adapter (`tools/AssetPipeline/`) and `PristonAssetTool` were removed. Game
+assets use the native [SMD/SMB 2.00 format](../engine/smd-smb-v2-format.md) of
+`src/smLib3d/`, built into `PristonEngine`; the originals are imported by
+`ImportVersion1.cpp`, ASE and GLB importers.
 
-`Assets::InspectHeader`/`InspectFile` distinguish the legacy 0.62 model, legacy 0.72 stage, v2 mesh and v2 skeleton families.
-A recognized v2 family with an unsupported version is rejected by its reader; it never falls through to the legacy parser.
-Renaming `.smd2` to `.smd` or `.smb2` to `.smb` preserves the bytes. No existing game assets were renamed, converted or overwritten.
-
-`tools/AssetPipeline/smd2.py` retains the independent encoder; `blender_export.py` exports `.smd`/`.smb` and normalizes old suffixes in existing Blender asset-path properties.
-The module name `smd2` remains internal. The rest of the experiment's scene-generation scripts were not imported.
-`PristonAssetTool` supports inspection, round trips, skeleton binding, sampling and animation checks for v2 data.
-
-From `bin/Client`, the header-driven probe can exercise both generations:
+`PristonAssetInspect` (`tools/AssetInspect.cpp`) inspects a native or original
+file: chunk versions and sizes, contents, load time and the memory of the
+decoded model. `--materials` also lists every material a primitive draws, with
+its triangle count, blend, alpha mode, opacity, flags, texture bindings (path,
+opacity image, UV set, stage operation, coordinate effect) and animation frames:
 
 ```sh
-./PristonAssetInspect weapons/arrow.smd
-./PristonAssetInspect StartImage/Opening/Map/stage.smd
-./PristonAssetInspect index char/tmABCD/M1Bip.inx
+PristonAssetInspect char/tmABCD/m1.smb --repeat 5
+PristonAssetInspect char/tmABCD/tmbA01.smd --skeleton char/tmABCD/m1.smb
+PristonAssetInspect Field/Ricarten/village-2.smd --stage --materials
 ```
-
-For an absolute INX path, pass `index /absolute/file.inx char/tmABCD/M1Bip.inx` so the original filename checksum is preserved.
-The probe is a diagnostic tool, not the game client. Ported gameplay must route its own resource loading using the same header discriminator.
 
 ## Database
 

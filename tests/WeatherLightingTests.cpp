@@ -22,26 +22,8 @@ void Require(bool value, const char* message)
 
 int RunWeatherLightingTests()
 {
-    // HoSky also loads/upgrades its models. Keep that work on an isolated copy
-    // while exercising the production parser and existing lighting transitions.
-    const auto original = std::filesystem::current_path();
-    const auto fixtures = std::filesystem::temp_directory_path() /
-        ("priston-weather-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    Require(std::filesystem::create_directory(fixtures), "Cannot create isolated sky fixtures");
-    struct FixtureScope
-    {
-        std::filesystem::path original, copy;
-        ~FixtureScope()
-        {
-            std::error_code error;
-            std::filesystem::current_path(original, error);
-            std::filesystem::remove_all(copy, error);
-        }
-    } fixtureScope{original, fixtures};
-    std::filesystem::create_directories(fixtures / "Effect");
-    std::filesystem::copy(original / "Effect/Sky", fixtures / "Effect/Sky",
-        std::filesystem::copy_options::recursive);
-    std::filesystem::current_path(fixtures);
+    // Runs in the test content copy (tests/assets_test/Client); HoSky loads and
+    // upgrades its models there as it does game content.
     Priston::InitializeCpuFeatures();
     initSinCos();
     smConfig.ScreenColorBit = 32;
@@ -74,7 +56,7 @@ int RunWeatherLightingTests()
     for (const auto &material : resource.stageSky->Data().materials)
         Require(material.doubleSided, "Opening sky lost its two-sided material policy");
     for (const auto &mesh : resource.stageSky->Data().meshes)
-        Require(mesh.normals.empty() && !mesh.colors.empty() && mesh.colors.front().x == 208.0 / 255.0,
+        Require(mesh.normals.empty() && !mesh.colors.empty() && mesh.colors.front().x == static_cast<float>(208.0 / 255.0),
             "Sky preparation changed its zero-normal light baseline");
     dome.DestroyRes();
     sky.TestModeFlag = FALSE;

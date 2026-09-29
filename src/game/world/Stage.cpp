@@ -187,6 +187,14 @@ void Stage::BuildCollision()
     smLib3d::Pose rest(model_);
     std::vector<smLib3d::Vec3> positions;
     bool first = true;
+    std::size_t vertexCount = 0, faceCount = 0;
+    for (const auto &mesh : asset.meshes)
+    {
+        vertexCount += mesh.positions.size();
+        for (const auto &primitive : mesh.primitives) faceCount += primitive.indexCount / 3;
+    }
+    vertices_.reserve(vertexCount);
+    faces_.reserve(faceCount);
     for (smLib3d::Index m = 0; m < asset.meshes.size(); ++m)
     {
         const auto &mesh = asset.meshes[m];
@@ -267,32 +275,34 @@ void Stage::BuildCollision()
 
 void Stage::BuildCells()
 {
-    cells_.resize(256 * 256);
-    std::vector<std::pair<std::size_t, smLib3d::Index>> incidences;
-    for (smLib3d::Index face = 0; face < faces_.size(); ++face)
-    {
-        const auto &a = vertices_[faces_[face].vertices[0]], &b = vertices_[faces_[face].vertices[1]], &c = vertices_[faces_[face].vertices[2]];
-        const int left = std::min({a.x, b.x, c.x}) >> 14, right = std::max({a.x, b.x, c.x}) >> 14;
-        const int top = std::min({a.z, b.z, c.z}) >> 14, bottom = std::max({a.z, b.z, c.z}) >> 14;
-        unsigned visits = 0;
-        for (int x = left; x <= right && visits < 65536; ++x)
-            for (int z = top; z <= bottom && visits < 65536; ++z, ++visits)
-            {
-                if (incidences.size() >= smLib3d::Limits{}.elements)
-                    throw smLib3d::Error("World collision grid exceeds element limit");
-                const auto cell = (z & 255) * 256 + (x & 255);
-                ++cells_[cell].count;
-                incidences.emplace_back(cell, face);
-            }
-    }
+    // Counting sort in two passes over the same visits; each cell lists its faces in face order.
+    const auto visit = [this](auto &&function) {
+        for (smLib3d::Index face = 0; face < faces_.size(); ++face)
+        {
+            const auto &a = vertices_[faces_[face].vertices[0]], &b = vertices_[faces_[face].vertices[1]], &c = vertices_[faces_[face].vertices[2]];
+            const int left = std::min({a.x, b.x, c.x}) >> 14, right = std::max({a.x, b.x, c.x}) >> 14;
+            const int top = std::min({a.z, b.z, c.z}) >> 14, bottom = std::max({a.z, b.z, c.z}) >> 14;
+            unsigned visits = 0;
+            for (int x = left; x <= right && visits < 65536; ++x)
+                for (int z = top; z <= bottom && visits < 65536; ++z, ++visits)
+                    function((z & 255) * 256 + (x & 255), face);
+        }
+    };
+    cells_.assign(256 * 256, {});
+    const auto limit = smLib3d::Limits{}.elements;
     std::size_t total = 0;
+    visit([&](int cell, smLib3d::Index) {
+        if (total++ >= limit)
+            throw smLib3d::Error("World collision grid exceeds element limit");
+        ++cells_[cell].count;
+    });
+    total = 0;
     for (auto &cell : cells_) { cell.first = total; total += cell.count; cell.count = 0; }
     cellFaces_.resize(total);
-    for (const auto &entry : incidences)
-    {
-        auto &cell = cells_[entry.first];
-        cellFaces_[cell.first + cell.count++] = entry.second;
-    }
+    visit([&](int cell, smLib3d::Index face) {
+        auto &entry = cells_[cell];
+        cellFaces_[entry.first + entry.count++] = face;
+    });
 }
 
 void Stage::NextEpoch()

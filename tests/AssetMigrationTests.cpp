@@ -79,7 +79,7 @@ void RigAndPersistence(const std::filesystem::path &directory)
     smLib3d::NodeTrack track;
     track.node = 299;
     track.end = 1;
-    track.translations = {{0, {0, 0, 0}, {}, {}}, {1, {20, 0, 0}, {}, {}}};
+    track.translations = {{0, {0, 0, 0}}, {1, {20, 0, 0}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(std::move(track)));
     asset.animations.push_back(std::move(clip));
     const auto file = directory / "rig.smd";
@@ -380,13 +380,13 @@ void RootedAnimationEvaluation()
     smLib3d::Matrix shear;
     shear(0, 1) = .75;
     track.matrixRotations.emplace_back(0, 2, smLib3d::Matrix{}, shear, smLib3d::Interpolation::SineSquared);
-    track.translations = {{0, {}, {}, {}}, {2, {20, -3, 5}, {}, {}}};
-    track.scales = {{0, {1, 1, 1}, {}, {}}, {2, {2, .5, 3}, {}, {}}};
+    track.translations = {{0, {}}, {2, {20, -3, 5}}};
+    track.scales = {{0, {1, 1, 1}}, {2, {2, .5, 3}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
     track.node = 2;
     track.affineRotation = false;
     track.matrixRotations.clear();
-    track.rotations = {{0, {}, {}, {}}, {2, {0, 0, 1, 0}, {}, {}}};
+    track.rotations = {{0, {}}, {2, {0, 0, 1, 0}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
     asset.animations.push_back(clip);
     const auto model = std::make_shared<const smLib3d::Model>(std::move(asset));
@@ -765,9 +765,11 @@ void AseUvFaceCounts()
             (count > 2 ? "*MESH_TFACE 2 1 2 0\n" : "")), smLib3d::AssetKind::Model);
         const auto persisted = smLib3d::Decode(smLib3d::Encode(asset));
         const auto &mesh = persisted.meshes.at(0);
-        Require(mesh.indices.size() == 6 && mesh.positions.size() == 6,
+        // Corners that share every attribute share a vertex; read them by index.
+        Require(mesh.indices.size() == 6 && mesh.positions.size() <= 6,
             "UV face count changed geometric topology");
-        const auto &uv = mesh.uvSets.at(0);
+        std::vector<smLib3d::Vec2> uv;
+        for (const auto index : mesh.indices) uv.push_back(mesh.uvSets.at(0).at(index));
         Require(uv[0].x == .25 && uv[1].x == .75 && uv[2].y == .25,
             "Declared UV faces changed corner assignment or V orientation");
         Require(uv[3].x == .25 && uv[3].y == (count == 1 ? .5 : .25) &&
@@ -786,8 +788,26 @@ void AseUvFaceCounts()
 
 void MotionBoundaries()
 {
-    // Common rotations keep only their nine non-constant coefficients. Full
-    // native matrices (including signed zero) must still roundtrip bit-for-bit.
+    // A Priston source rotation keeps its start matrix and quaternion in single
+    // precision and ends on their float product; any other segment keeps both
+    // complete matrices (signed zero included) bit for bit.
+    smLib3d::Matrix sourceStart;
+    sourceStart(0, 1) = 0.5;
+    sourceStart(2, 0) = -0.25;
+    const auto half = smLib3d::MatrixSegment::SourceRotation(0, 2, sourceStart, {0, 0, 1, 0}, smLib3d::Interpolation::SineSquared);
+    Require(half.ExtraStorageBytes() == 0 && half.SourceDelta() && half.SourceDelta()->z == 1,
+        "A single-precision source rotation was not kept compact");
+    smLib3d::Matrix flip;
+    flip(0, 0) = -1;
+    flip(2, 2) = -1;
+    const auto flipped = smLib3d::Multiply(flip, sourceStart);
+    Require(std::memcmp(half.From().values.data(), sourceStart.values.data(), sizeof(sourceStart.values)) == 0 &&
+        std::memcmp(half.To().values.data(), flipped.values.data(), sizeof(flipped.values)) == 0,
+        "A source rotation does not end on its quaternion times its start");
+    smLib3d::Matrix preciseStart;
+    preciseStart(0, 1) = 0.1;
+    Require(smLib3d::MatrixSegment::SourceRotation(0, 2, preciseStart, {0, 0, 1, 0}, smLib3d::Interpolation::SineSquared)
+        .ExtraStorageBytes() == smLib3d::MatrixSegment::CompleteStorageBytes, "A double-precision start lost precision");
     const smLib3d::Matrix identity;
     smLib3d::Matrix unusual = identity;
     unusual(0, 3) = 7;
@@ -801,8 +821,9 @@ void MotionBoundaries()
     signedZero(0, 3) = -0.0;
     const smLib3d::MatrixSegment compact{0, 2, identity, identity, smLib3d::Interpolation::Linear};
     const smLib3d::MatrixSegment full{0, 2, unusual, unusualEnd, smLib3d::Interpolation::SineSquared};
-    Require(compact.ExtraStorageBytes() == 0 && full.ExtraStorageBytes() == 14 * sizeof(double),
-        "Affine matrix storage lost its compact or exceptional representation");
+    Require(compact.ExtraStorageBytes() == smLib3d::MatrixSegment::CompleteStorageBytes &&
+        full.ExtraStorageBytes() == smLib3d::MatrixSegment::CompleteStorageBytes,
+        "A segment that is not a source rotation lost its complete matrices");
     const auto expanded = full.From();
     const auto expandedEnd = full.To();
     Require(std::memcmp(expanded.values.data(), unusual.values.data(), sizeof(unusual.values)) == 0 &&
@@ -824,7 +845,7 @@ void MotionBoundaries()
     smLib3d::Matrix rotationEnd;
     rotationEnd(0, 1) = 1;
     track.matrixRotations.emplace_back(0, 2, smLib3d::Matrix{}, rotationEnd, smLib3d::Interpolation::SineSquared);
-    track.translations = {{0, {}, {}, {}}, {2, {20, 0, 0}, {}, {}}};
+    track.translations = {{0, {}}, {2, {20, 0, 0}}};
     clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
     source.animations.push_back(clip);
     auto model = std::make_shared<const smLib3d::Model>(source);
@@ -1166,20 +1187,51 @@ void TalkSourceFiltering()
 }
 }
 
-// Mesh streams are stored in float32 when that loses nothing, and indices in 32
-// bits; any value that float32 would change keeps full precision.
-void CompactMeshStreams()
+template<class V> bool SameStream(const std::vector<V> &a, const std::vector<V> &b)
 {
-    const auto asset = [](double x) {
+    return a.size() == b.size() && (a.empty() || std::memcmp(a.data(), b.data(), a.size() * sizeof(V)) == 0);
+}
+
+std::uint32_t Crc32(const std::uint8_t *data, std::size_t size)
+{
+    std::uint32_t crc = 0xffffffffu;
+    for (std::size_t i = 0; i < size; ++i)
+    {
+        crc ^= data[i];
+        for (int bit = 0; bit < 8; ++bit) crc = (crc >> 1) ^ ((crc & 1) ? 0xedb88320u : 0);
+    }
+    return ~crc;
+}
+
+void Put32(std::vector<std::uint8_t> &bytes, std::size_t offset, std::uint32_t value)
+{
+    for (int i = 0; i < 4; ++i) bytes[offset + i] = static_cast<std::uint8_t>(value >> (8 * i));
+}
+
+// Every stream takes the narrowest encoding that reproduces its values bit for
+// bit (byte colors, Q8/Q15 fixed point, 4800 Hz ticks, float32); any other value
+// keeps binary64. Earlier chunk layouts are refused, never decoded.
+void CompactStorage()
+{
+    const auto asset = [](bool exact) {
         smLib3d::Asset result;
-        result.nodes.resize(1);
+        result.nodes.resize(2);
+        result.nodes[1].joint = true;
         result.meshes.resize(1);
         auto &mesh = result.meshes[0];
         mesh.node = 0;
+        // Pseudo-random values: chunk compression must not hide the stream widths.
+        const double odd = exact ? 0 : std::sqrt(2.0) / 1000;
+        std::uint32_t state = 12345;
+        const auto next = [&state] { return state = state * 1664525u + 1013904223u; };
         for (int vertex = 0; vertex < 300; ++vertex)
         {
-            mesh.positions.push_back({x + vertex, 0.5, 2.25});
+            const auto single = [&] { return static_cast<double>(static_cast<float>(next() % 1000000) / 7.0f); };
+            mesh.positions.push_back({single() + odd, vertex == 0 ? -0.0 : single() + odd, single() + odd});
             mesh.normals.push_back({0, 1, 0});
+            mesh.colors.push_back({next() % 256 / 255.0 + odd, next() % 256 / 255.0 + odd, next() % 256 / 255.0 + odd, 1});
+            mesh.skin.push_back({mesh.influences.size(), 1});
+            mesh.influences.push_back({1, 1.0});
         }
         mesh.uvSets.resize(1);
         for (int vertex = 0; vertex < 300; ++vertex) mesh.uvSets[0].push_back({vertex / 4.0, 0.125});
@@ -1188,15 +1240,175 @@ void CompactMeshStreams()
         mesh.primitives = {{0, mesh.indices.size(), smLib3d::NoIndex}};
         return result;
     };
-    const auto exact = asset(1.0), precise = asset(0.1);
+    const auto exact = asset(true), precise = asset(false);
     const auto compact = smLib3d::Encode(exact), wide = smLib3d::Encode(precise);
-    Require(compact.size() + 300 * 3 * 4 <= wide.size(), "Float-exact mesh positions were not stored compactly");
-    const auto decoded = smLib3d::Decode(wide);
-    Require(decoded.meshes[0].positions[7].x == 0.1 + 7 && decoded.meshes[0].uvSets[0][5].x == 1.25 &&
-        decoded.meshes[0].indices == precise.meshes[0].indices, "Compact mesh streams changed values");
-    const auto round = smLib3d::Decode(compact);
-    Require(round.meshes[0].positions[7].x == 8.0 && round.meshes[0].normals[3].y == 1.0,
-        "Compact float streams changed values");
+    Require(compact.size() < 12000, "Byte colors, unit normals, UVs, indices or skin took more than their exact width");
+    // A mesh below the compression threshold shows the stream widths: single
+    // precision positions take 4 bytes in both, byte colors 1 instead of 4.
+    auto small = [&](const smLib3d::Asset &source) {
+        auto result = source;
+        auto &mesh = result.meshes[0];
+        mesh.positions.resize(3);
+        mesh.normals.resize(3);
+        mesh.colors.resize(3);
+        mesh.uvSets[0].resize(3);
+        mesh.skin.resize(3);
+        mesh.influences.resize(3);
+        mesh.indices = {0, 1, 2};
+        mesh.primitives = {{0, 3, smLib3d::NoIndex}};
+        const auto bytes = smLib3d::Encode(result);
+        std::uint64_t meshChunk = 0;
+        for (int i = 0; i < 8; ++i) meshChunk |= std::uint64_t(bytes[64 + 2 * 32 + 16 + i]) << (8 * i);
+        return meshChunk;
+    };
+    Require(small(exact) + 3 * 4 * 3 == small(precise), "Exact mesh streams were not stored compactly");
+    for (const auto *source : {&exact, &precise})
+    {
+        const auto decoded = smLib3d::Decode(source == &exact ? compact : wide);
+        const auto &a = source->meshes[0], &b = decoded.meshes[0];
+        Require(SameStream(a.positions, b.positions) && SameStream(a.normals, b.normals) && SameStream(a.colors, b.colors) &&
+            SameStream(a.uvSets[0], b.uvSets[0]) && a.indices == b.indices, "Compact mesh streams changed a value");
+        Require(b.skin.size() == 300 && b.influences.size() == 300 && b.skin[7].first == 7 && b.skin[7].count == 1 &&
+            b.influences[7].joint == 1 && b.influences[7].weight == 1, "Compact skin changed an influence");
+    }
+    Require(std::signbit(smLib3d::Decode(compact).meshes[0].positions[0].y), "A signed zero lost its sign");
+
+    // Stage normals are their triangle's reversed collision plane. The file keeps
+    // the vertices without them and the reader splits each shared corner again.
+    const auto stage = [](bool authored) {
+        smLib3d::Asset result;
+        result.kind = smLib3d::AssetKind::Stage;
+        result.meshes.resize(1);
+        auto &mesh = result.meshes[0];
+        const smLib3d::Vec3 planes[] = {{0, -1, 0}, {0.1, -0.9, 0.2}};
+        const smLib3d::Vec3 corners[] = {{0, 0, 0}, {256, 0, 0}, {0, 0, 256}, {0, 0, 256}, {256, 0, 0}, {256, 0, 256}};
+        for (int corner = 0; corner < 6; ++corner)
+        {
+            const auto n = smLib3d::Normalize(planes[corner / 3] * -1);
+            mesh.positions.push_back(corners[corner]);
+            mesh.normals.push_back({static_cast<float>(n.x), static_cast<float>(n.y), static_cast<float>(n.z)});
+            mesh.indices.push_back(corner);
+        }
+        if (authored) mesh.normals[5].x += 0.25;
+        mesh.collisionNormals = {planes[0], planes[1]};
+        mesh.primitives = {{0, 6, smLib3d::NoIndex}};
+        return result;
+    };
+    const auto planar = stage(false), authored = stage(true);
+    const auto planarBytes = smLib3d::Encode(planar), authoredBytes = smLib3d::Encode(authored);
+    Require(planarBytes.size() + 6 * 3 * 4 <= authoredBytes.size(), "Plane-derived stage normals were stored");
+    for (const auto *source : {&planar, &authored})
+    {
+        const auto &a = source->meshes[0];
+        const auto b = smLib3d::Decode(source == &planar ? planarBytes : authoredBytes).meshes[0];
+        Require(SameStream(a.positions, b.positions) && SameStream(a.normals, b.normals) && a.indices == b.indices &&
+            SameStream(a.collisionNormals, b.collisionNormals), "Stage corners changed through plane-derived normals");
+    }
+
+    // Mark the mesh chunk as the previous layout, with valid checksums.
+    auto obsolete = compact;
+    constexpr std::size_t meshEntry = 64 + 2 * 32;
+    Put32(obsolete, meshEntry + 4, 4);
+    Put32(obsolete, 56, Crc32(obsolete.data() + 64, 9 * 32));
+    Put32(obsolete, 60, Crc32(obsolete.data(), 60));
+    try
+    {
+        smLib3d::Decode(obsolete);
+        throw std::runtime_error("A mesh chunk of an earlier layout was decoded");
+    }
+    catch (const smLib3d::Error &error)
+    {
+        Require(std::string(error.what()).find("earlier converter") != std::string::npos,
+            "An earlier layout was not reported as needing its original source");
+    }
+}
+
+// Spline tangents live beside the keys of cubic channels only; linear channels
+// carry none in memory or on disk.
+void SplineTangents()
+{
+    smLib3d::Asset source;
+    source.nodes.resize(1);
+    source.nodes[0].name = "joint";
+    smLib3d::AnimationClip clip;
+    clip.duration = 1;
+    smLib3d::NodeTrack track;
+    track.node = 0;
+    track.end = 1;
+    track.translations = {{0, {0, 0, 0}}, {1, {1, 0, 0}}};
+    track.translationTangents = {{{0, 0, 0}, {2, 0, 0}}, {{0, 0, 0}, {0, 0, 0}}};
+    track.translationInterpolation = smLib3d::Interpolation::CubicSpline;
+    track.scales = {{0, {1, 1, 1}}, {1, {2, 2, 2}}};
+    clip.tracks.push_back(std::make_shared<const smLib3d::NodeTrack>(track));
+    source.animations.push_back(clip);
+    const auto decoded = smLib3d::Decode(smLib3d::Encode(source));
+    const auto &stored = *decoded.animations.at(0).tracks.at(0);
+    Require(stored.translationTangents.size() == 2 && stored.translationTangents[0].out.x == 2 && stored.scaleTangents.empty(),
+        "Spline tangents were lost, or a linear channel gained tangents");
+    smLib3d::Pose pose(std::make_shared<const smLib3d::Model>(decoded));
+    pose.Evaluate(0, 0.5, false);
+    // Hermite at t = 0.5 with start slope 2 and end slope 0: 0.25 + 0.5 = 0.75, not the linear 0.5.
+    Require(std::abs(pose.World()[0](0, 3) - 0.75) < 1e-12, "Cubic-spline sampling ignored its tangents");
+    auto mismatched = source;
+    auto broken = track;
+    broken.translationTangents.pop_back();
+    mismatched.animations[0].tracks = {std::make_shared<const smLib3d::NodeTrack>(broken)};
+    Reject([&] { smLib3d::Encode(mismatched); }, "Spline tangents that differ in count from their keys were accepted");
+}
+
+// Importers share one last step: materials no mesh uses are dropped (the first
+// keeps its index), tangents exist only under normal/height maps and follow
+// MikkTSpace, and corners equal in every attribute share one vertex.
+void StoragePreparation()
+{
+    const auto source = [](int reference) {
+        return std::string(R"ASE(*3DSMAX_ASCIIEXPORT 200
+*MATERIAL_LIST {
+ *MATERIAL_COUNT 3
+ *MATERIAL 0 { *MATERIAL_NAME "plain" *MATERIAL_CLASS "Standard" *MATERIAL_DIFFUSE 1 1 1
+  *MAP_DIFFUSE { *MAP_NAME "plain" *BITMAP "plain.bmp" } }
+ *MATERIAL 1 { *MATERIAL_NAME "unused" *MATERIAL_CLASS "Standard" *MATERIAL_DIFFUSE 1 1 1
+  *MAP_DIFFUSE { *MAP_NAME "unused" *BITMAP "unused.bmp" } }
+ *MATERIAL 2 { *MATERIAL_NAME "relief" *MATERIAL_CLASS "Standard" *MATERIAL_DIFFUSE 1 1 1
+  *MAP_DIFFUSE { *MAP_NAME "relief" *BITMAP "relief.bmp" }
+  *MAP_NORMAL { *MAP_NAME "relief_n" *BITMAP "relief_n.png" } }
+}
+*GEOMOBJECT {
+ *NODE_NAME "quad"
+ *NODE_TM { *TM_ROW0 1 0 0 *TM_ROW1 0 1 0 *TM_ROW2 0 0 1 *TM_ROW3 0 0 0 }
+ *MESH {
+  *MESH_NUMVERTEX 4 *MESH_NUMFACES 2
+  *MESH_VERTEX_LIST { *MESH_VERTEX 0 0 0 0 *MESH_VERTEX 1 10 0 0 *MESH_VERTEX 2 0 10 0 *MESH_VERTEX 3 10 10 0 }
+  *MESH_FACE_LIST {
+   *MESH_FACE 0: A: 0 B: 1 C: 2 AB: 1 BC: 1 CA: 1 *MESH_SMOOTHING 1 *MESH_MTLID 0
+   *MESH_FACE 1: A: 2 B: 1 C: 3 AB: 1 BC: 1 CA: 1 *MESH_SMOOTHING 1 *MESH_MTLID 0
+  }
+  *MESH_NUMTVERTEX 4
+  *MESH_TVERTLIST { *MESH_TVERT 0 0 0 0 *MESH_TVERT 1 1 0 0 *MESH_TVERT 2 0 1 0 *MESH_TVERT 3 1 1 0 }
+  *MESH_NUMTVFACES 2
+  *MESH_TFACELIST { *MESH_TFACE 0 0 1 2 *MESH_TFACE 1 2 1 3 }
+ }
+ *MATERIAL_REF )ASE") + std::to_string(reference) + "\n}\n";
+    };
+    const auto plain = smLib3d::ImportAse(source(0), smLib3d::AssetKind::Model);
+    const auto &flat = plain.meshes.at(0);
+    Require(flat.indices.size() == 6 && flat.positions.size() == 4, "Corners with equal attributes were not welded");
+    Require(flat.tangents.empty(), "A mesh without normal or height maps kept tangents");
+    Require(plain.materials.size() == 1 && plain.textures.size() == 1 && plain.materials[0].name == "plain",
+        "Materials no mesh uses were stored");
+
+    const auto relief = smLib3d::ImportAse(source(2), smLib3d::AssetKind::Model);
+    const auto &mapped = relief.meshes.at(0);
+    Require(relief.materials.size() == 2 && relief.materials[0].name == "plain" && relief.materials[1].name == "relief" &&
+        mapped.primitives.at(0).material == 1, "Pruning moved the first material or lost the used one");
+    Require(mapped.positions.size() == 4 && mapped.tangents.size() == 4, "A normal-mapped quad lost its shared vertices");
+    for (const auto &tangent : mapped.tangents)
+    {
+        Require(std::abs(tangent.x * tangent.x + tangent.y * tangent.y + tangent.z * tangent.z - 1) < 1e-6 &&
+            std::abs(tangent.w) == 1, "A MikkTSpace tangent is not a unit vector with a sign");
+        Require(std::abs(tangent.x - mapped.tangents[0].x) < 1e-6 && tangent.w == mapped.tangents[0].w,
+            "A flat quad with continuous UVs has differing tangents");
+    }
 }
 
 int main()
@@ -1218,7 +1430,9 @@ int main()
         TangentDeformation();
         NodeConstraints();
         RootedAnimationEvaluation();
-        CompactMeshStreams();
+        CompactStorage();
+        SplineTangents();
+        StoragePreparation();
         return 0;
     }
     catch (const std::exception &error)

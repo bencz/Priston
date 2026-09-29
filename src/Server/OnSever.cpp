@@ -1908,15 +1908,12 @@ int InitItems()
 }
 
 //필드에 연결된 정보 파일경로를 찾음
-char *SetFieldInfoPath(char (&SaveBuff)[64], const char *szFieldPath,
-    const char *InfoExt, const char *configKey = nullptr)
+char *SetFieldInfoPath(char (&SaveBuff)[64], const char *szFieldPath, const char *InfoExt)
 {
     const char *name = strrchr(szFieldPath, '\\');
     const char *forward = strrchr(szFieldPath, '/');
     if (forward && (!name || forward > name)) name = forward;
     name = name ? name + 1 : szFieldPath;
-    // Explicit keys never fall back to another area when a file is absent.
-    if (configKey && *configKey) name = configKey;
     const int length = snprintf(SaveBuff, sizeof(SaveBuff), "%s%s.%s", szFieldInfoPath, name, InfoExt);
     if (length < 0 || static_cast<size_t>(length) >= sizeof(SaveBuff))
     {
@@ -7786,10 +7783,10 @@ int STG_AREA::LoadStage( char *szFile )
 		return FALSE;
 	}
 
-	SetFieldInfoPath( szStartPointFile , szFile , "spp", lpField ? lpField->szServerConfig : nullptr );
+	SetFieldInfoPath( szStartPointFile , szFile , "spp" );
 	LoadStartPoint( szStartPointFile );
 
-	SetFieldInfoPath( szCharFixedFile , szFile , "spc", lpField ? lpField->szServerConfig : nullptr );
+	SetFieldInfoPath( szCharFixedFile , szFile , "spc" );
 	if ( LoadCharInfoFixed( szCharFixedFile ) )
 	{
 		for ( int cnt=0; cnt<FIX_CHAR_MAX; ++cnt )
@@ -7800,7 +7797,7 @@ int STG_AREA::LoadStage( char *szFile )
 		dwActiveMode |= 2;
 	}
 
-	SetFieldInfoPath( szCharMonsterFile , szFile , "spm", lpField ? lpField->szServerConfig : nullptr );
+	SetFieldInfoPath( szCharMonsterFile , szFile , "spm" );
 	DecodeOpenMonster( szCharMonsterFile , &rsMonsterList , chrMonsterList, chrMonsterCnt );
 	if ( !rsMonsterList.LimitMax ) rsMonsterList.LimitMax = 10;
 	return TRUE;
@@ -8138,7 +8135,7 @@ int srReadStage()
 	{
 		STG_AREA *area = &StageArea[configuredFields];
 		area->lpField = &sField[configuredFields];
-		if ( !area->lpField->ReservedForFutureUse && area->LoadStage( area->lpField->szName ) )
+		if ( area->LoadStage( area->lpField->szName ) )
 		{
 			loadedStages++;
 			if ( area->rsMonsterList.SourceLoaded ) monsterFiles++;
