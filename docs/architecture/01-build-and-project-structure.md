@@ -24,7 +24,7 @@ instructions**. The authoritative build inputs are:
 | src/core/CMakeLists.txt | CPU features and diagnostics |
 | src/render/CMakeLists.txt | Shared engine/render sources, backend choice and embedded shaders |
 | cmake/EmbedRenderShaders.cmake | Shader-source embedding into the generated header |
-| vcpkg.json | Windows dependency manifest and optional features |
+| vcpkg.json | Dependency manifest: basisu, meshoptimizer, MikkTSpace and zstd on every platform; the remaining entries and optional features are Windows-only |
 | tools/build-windows.ps1 | Visual Studio discovery, vcpkg workspace and configure/build/test wrapper |
 
 ### Options and failure conditions
@@ -58,8 +58,13 @@ server-sqlite preset as a dependency-free minimal server.
 | windows-d3d11 | Visual Studio 17 2022, x64; Release build preset | D3D11 | SQLite | both |
 | windows-opengl | inherited Windows configuration | OpenGL; vcpkg opengl feature | SQLite | both |
 
-The hidden base uses build/<presetName>, exports compile commands where the
-generator supports them, and sets RelWithDebInfo. Multi-configuration Visual
+The hidden base uses build/<presetName>, loads the vcpkg toolchain from
+$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake (so every preset, including
+Linux, macOS and server-only, requires VCPKG_ROOT), exports compile commands
+where the generator supports them, and sets RelWithDebInfo. vcpkg installs the
+manifest dependencies into build/<presetName>/vcpkg_installed during configure;
+on Linux and macOS these are only basisu, meshoptimizer, MikkTSpace and zstd,
+and every other dependency is discovered from the system. Multi-configuration Visual
 Studio generators select configuration at build time; CMAKE_BUILD_TYPE alone
 does not select the compiled configuration. These are configure/build presets,
 not CTest presets.
@@ -194,8 +199,10 @@ do not start the client/server or require a render context.
 | Lua | MSVC find_package(Lua 5.2 REQUIRED) with PristonLua interface; otherwise pkg-config lua |
 | FFmpeg | MSVC package with PristonFFmpeg interface; otherwise pkg-config avformat, avcodec, avutil, swscale, swresample |
 | SDL2 | Prefer SDL2 CONFIG target; fallback to pkg-config sdl2 aliased as SDL2::SDL2 |
-| meshoptimizer | find_package(meshoptimizer CONFIG REQUIRED) in src/render; linked privately into PristonEngine for stage LOD simplification. The vcpkg x64-windows build deploys meshoptimizer.dll next to each executable |
-| basisu | find_package(basisu CONFIG REQUIRED) in src/render; the static `basisu::basisu_encoder` is linked privately into PristonEngine for BC7 encoding and block decoding. It depends on zstd, whose zstd.dll the vcpkg x64-windows build deploys next to each executable that imports it |
+| meshoptimizer | vcpkg on every platform; find_package(meshoptimizer CONFIG REQUIRED) in src/render; linked privately into PristonEngine for stage LOD simplification. The vcpkg x64-windows build deploys meshoptimizer.dll next to each executable; the Linux/macOS triplets link it statically |
+| MikkTSpace | vcpkg on every platform; find_package(mikktspace CONFIG REQUIRED) in src/render; linked privately into PristonEngine for importer tangent generation |
+| basisu | find_package(basisu CONFIG REQUIRED) in src/render; the static `basisu::basisu_encoder` is linked privately into PristonEngine for BC7 encoding and block decoding. vcpkg on every platform. It depends on zstd, whose zstd.dll the vcpkg x64-windows build deploys next to each executable that imports it |
+| zstd | vcpkg on every platform (basisu's vcpkg port also builds it); find_package(zstd CONFIG REQUIRED) in src/render; zstd::libzstd is linked privately into PristonEngine for the SMD/SMB 2.00 section codec |
 | SQLite | find_package(SQLite3 3.38 REQUIRED), supports either imported target spelling |
 | PostgreSQL | find_package(PostgreSQL REQUIRED), PostgreSQL::PostgreSQL |
 | Account cryptography on Windows | platform/windows/Crypto.cpp and bcrypt |

@@ -40,12 +40,12 @@ The historical Visual Studio project paths and source citations were updated. Th
 
 ## Build
 
-Requirements: CMake 3.21+, a 64-bit C++17 compiler, SQLite 3.38+ for the default database module, and
-meshoptimizer (its CMake package configuration) for PristonEngine's stage LOD generation, and basisu (with zstd)
-for its BC7 texture encoder.
+Requirements: CMake 3.21+, a 64-bit C++17 compiler, SQLite 3.38+ for the default database module, and vcpkg
+(VCPKG_ROOT) on every platform: it provides meshoptimizer for PristonEngine's stage LOD generation, MikkTSpace for
+importer tangents, zstd for the SMD/SMB 2.00 codec and basisu for the BC7 texture encoder.
 OpenGL requires SDL2 development files; functions are resolved through `SDL_GL_GetProcAddress`, so a separate GL loader library is unnecessary.
 D3D11 uses Windows SDK libraries. PostgreSQL selects libpq development files instead of SQLite.
-Dependencies must be installed for the selected target architecture; CMake does not download them or vendor SDK binaries.
+Outside those vcpkg libraries (and all of vcpkg.json on Windows), dependencies must be installed for the selected target architecture; CMake does not download them or vendor SDK binaries.
 
 ```sh
 cmake --preset linux-opengl

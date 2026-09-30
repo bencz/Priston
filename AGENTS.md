@@ -269,6 +269,9 @@ cmake --build --preset linux-opengl
 ctest --test-dir build/linux-opengl --output-on-failure
 ```
 
+Every preset loads the vcpkg toolchain from VCPKG_ROOT. On Linux and macOS
+vcpkg installs only basisu, meshoptimizer, MikkTSpace and zstd; the other
+dependencies come from system packages (see README.md for the Debian/Ubuntu list).
 Server-only presets are server-sqlite and server-postgresql. linux-scalar disables
 the optional x86 SIMD paths. Windows presets are windows-d3d11 and windows-opengl;
 they use x64 and the vcpkg toolchain. The checked-in Windows build helper is:

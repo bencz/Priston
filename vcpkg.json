@@ -4,18 +4,18 @@
   "builtin-baseline": "e03dc9b29710050cd1018bc5674688108658d327",
   "dependencies": [
     "basisu",
-    { "name": "curl", "default-features": false, "features": ["ssl"] },
-    { "name": "ffmpeg", "default-features": false, "features": ["avcodec", "avformat", "swresample", "swscale"] },
-    "lua",
+    { "name": "curl", "default-features": false, "features": ["ssl"], "platform": "windows" },
+    { "name": "ffmpeg", "default-features": false, "features": ["avcodec", "avformat", "swresample", "swscale"], "platform": "windows" },
+    { "name": "lua", "platform": "windows" },
     "meshoptimizer",
     "mikktspace",
-    "sdl2",
-    "sqlite3",
-    "zlib",
+    { "name": "sdl2", "platform": "windows" },
+    { "name": "sqlite3", "platform": "windows" },
+    { "name": "zlib", "platform": "windows" },
     "zstd"
   ],
   "features": {
-    "opengl": { "description": "Dependencies for the optional OpenGL renderer", "dependencies": ["freetype"] },
-    "postgresql": { "description": "Dependencies for the optional PostgreSQL database", "dependencies": ["libpq"] }
+    "opengl": { "description": "Dependencies for the optional OpenGL renderer", "dependencies": [{ "name": "freetype", "platform": "windows" }] },
+    "postgresql": { "description": "Dependencies for the optional PostgreSQL database", "dependencies": [{ "name": "libpq", "platform": "windows" }] }
   }
 }

@@ -37,12 +37,43 @@ See the render pipeline reference for ownership, backend validation and limits.
 
 ## Linux build
 
-Dependencies include CMake 3.21+, a C++17 compiler, SDL2, OpenGL, SQLite,
-OpenSSL, libcurl, Lua, zlib and FFmpeg development packages.
+SDL2, OpenGL, FreeType, SQLite, OpenSSL, libcurl, Lua, zlib and FFmpeg come
+from the distribution. The mesh and texture libraries (basisu, meshoptimizer,
+MikkTSpace and zstd) come from vcpkg, pinned to the same baseline as Windows:
+distributions either do not package them or ship older, API-incompatible
+versions. Only those libraries are installed by vcpkg on Linux and macOS; the
+remaining `vcpkg.json` entries are Windows-only.
+
+On Debian/Ubuntu, install the toolchain, vcpkg prerequisites and system
+libraries:
+
+```sh
+sudo apt-get install build-essential cmake ninja-build pkg-config git curl zip unzip tar \
+    libsdl2-dev libgl-dev libopengl-dev libfreetype-dev libsqlite3-dev libssl-dev \
+    libcurl4-openssl-dev liblua5.4-dev zlib1g-dev \
+    libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev
+```
+
+Add `libpq-dev` for the PostgreSQL server backend. CMake 3.21+ and a C++17
+compiler are required.
+
+Clone and bootstrap vcpkg once, and export `VCPKG_ROOT` (for example in
+`~/.bashrc`); every preset loads the vcpkg toolchain from it:
+
+```sh
+git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
+~/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+export VCPKG_ROOT=~/vcpkg
+```
+
+Then configure and build. The first configure compiles the vcpkg libraries
+into `build/<preset>/vcpkg_installed`; later configures reuse vcpkg's binary
+cache.
 
 ```sh
 cmake --preset linux-opengl
 cmake --build --preset linux-opengl
+ctest --test-dir build/linux-opengl --output-on-failure
 ```
 
 Executables are written directly to the asset directories:
@@ -85,8 +116,8 @@ standalone vcpkg installation, set `$env:VCPKG_ROOT` to its directory first.
 The execution policy option applies only to this PowerShell process.
 
 SDL2 is needed for audio even with Direct3D 11. The build uses Lua, SQLite,
-zlib, libcurl and FFmpeg from vcpkg; the old x86 `Library/*.lib` files are not
-used. Generated files and dependency installations stay under `build/`.
+zlib, libcurl, FFmpeg, basisu, meshoptimizer, MikkTSpace and zstd from vcpkg;
+the old x86 `Library/*.lib` files are not used. Generated files and dependency installations stay under `build/`.
 Required dependency DLLs are copied beside the executables by vcpkg.
 
 Run each executable from its asset directory, in separate terminals:
