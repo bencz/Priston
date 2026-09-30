@@ -24,7 +24,6 @@ class SourceInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "src").mkdir()
-            (root / "Shared").mkdir()
             payload = b'// not #include "fake.h"\nconst char* s = "// #ifdef _W_SERVER";\n'
             payload += b"\xff\x00\n"
             source = root / "src" / "transport.cpp"
@@ -47,15 +46,14 @@ class SourceInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "src").mkdir()
-            (root / "Shared").mkdir()
-            header = root / "Shared" / "protocol.hpp"
+            header = root / "src" / "protocol.hpp"
             header.write_text('/* #ifdef _W_SERVER */\nconst char* x = R"tag(#include "fake.h")tag";\n')
             source = root / "src" / "world.cpp"
             source.write_text('int world() { return 1; }\n')
             report = self.run_inventory(root, [{"directory": str(root), "file": "src/world.cpp"}])
-            self.assertEqual(report["Shared/protocol.hpp"]["activity"],
+            self.assertEqual(report["src/protocol.hpp"]["activity"],
                              "header-not-translation-unit")
-            self.assertEqual(report["Shared/protocol.hpp"]["compile_conditionals"], [])
+            self.assertEqual(report["src/protocol.hpp"]["compile_conditionals"], [])
 
     def test_domain_sources_and_local_include_candidates(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,9 +1,9 @@
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include <smLib3d/Library.h>
 #include "platform/FileSystem.h"
 #include "game/actors/AnimationItems.h"
 #include "game/skills/AnimationSkillCatalog.h"
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>
@@ -5059,8 +5059,8 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 			///////////////// *경험치 ///////////////////////
 			if ( !NextFlag && lstrcmp( decode , "*경험치" )==0 ) {
 				p=GetConfigWord(strBuff,p);
-				lpMonInfo->GetExp = atoi( strBuff );
-				lpCharInfo->Exp = lpMonInfo->GetExp;
+				lpMonInfo->GetExp = std::strtoll( strBuff , nullptr , 10 );
+				SetExp64( lpCharInfo , static_cast<std::uint64_t>(lpMonInfo->GetExp) );
 				NextFlag = TRUE;
 			}
 

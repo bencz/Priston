@@ -119,8 +119,8 @@ Opcodes are 32-bit hex values. The high 16 bits indicate the namespace; the low 
 | `smTRANSCODE_ATTACK_RESULT` | `0x50322020` | S→C | Result of an attack (hit/miss/etc). |
 | `smTRANSCODE_DISP_DAMAGE` | `0x50322030` | S→C | Display damage number on client. |
 | `smTRANSCODE_LIMIT_DAMAGE` | `0x50322050` | S→C | Server pushes max-damage cap to client (WParam=MinDamage, various). |
-| `smTRANSCODE_ADDEXP` | `0x48470031` | S→C | Grant XP to client character. Dropped by client if not encrypted (`netplay.cpp:1618`). |
-| `smTRANSCODE_ADDEXP_PARTY` | `0x48470029` | S→C | Party XP distribution. |
+| `smTRANSCODE_ADDEXP` | `0x48470031` | S→C | Grant XP to client character (40-byte `TRANS_ADD_EXP`: `DWORD dwObjectSerial`, `int Reserved`, `std::int64_t Exp`, `std::int64_t Protect`, `std::int64_t ExpOutCode`). Dropped by client if not encrypted (`src/network/dispatch/netplay.cpp:1535`). |
+| `smTRANSCODE_ADDEXP_PARTY` | `0x48470029` | S→C | Party XP distribution to non-killer members (same `TRANS_ADD_EXP` layout and client handler). |
 | `smTRANSCODE_ATTACK_SLASH_LIST` | `0x503220E0` | S→C | List of characters in a slash-skill AoE, copied into `Trans_SplashCharList`. |
 | `smTRANSCODE_FIX_ATTACK` | `0x48478700` | S→C | Correct/cancel an invalid attack position. |
 | `smTRANSCODE_DEAD_PLAYER` | `0x48478800` | S→C | Another player died. |
@@ -362,8 +362,8 @@ Server-side helpers that wrap these: `rsSendDataServer` (`src/server/OnSever.cpp
 | `smTRANSCODE_COMIC_SKIN` | `0x50322070` | S→C | Comic costume skin. |
 | `smTRANSCODE_QUEST_COMMAND` | `0x50320220` | C→S | Quest command (`TRANS_SEND_DATASERVER` wrapping quest code). |
 | `smTRANSCODE_QUEST_MESSAGE` | `0x50320D00` | S→C | Quest status message. |
-| `smTRANSCODE_CHECK_EXPMONEY` | `0x50320010` | C→S | Client reports exp/money totals for audit (`TRANS_TOTAL_EXPMONEY`). |
-| `smTRANSCODE_CHECK_EXPDATA` | `0x50320020` | C→S | Exp data check. |
+| `smTRANSCODE_CHECK_EXPMONEY` | `0x50320010` | C→S | Client reports exp/money totals for audit (64-byte `TRANS_TOTAL_EXPMONEY`, 64-bit EXP totals in `sSERVER_EXP`). |
+| `smTRANSCODE_CHECK_EXPDATA` | `0x50320020` | Game server → client → data server | Game server's masked EXP total for the player (32-byte `TRANS_CHECK_EXPDATA`), relayed by the client inside `smTRANSCODE_SEND_DATASERVER`. |
 | `smTRANSCODE_SOD_RESULT` | `0x50320900` | S→C | Seal of Darkness (SoD) match result (`TRANS_SOD_RESULT`). |
 | `smTRANSCODE_SOD_RESULT2` | `0x50320901` | S→C | Real-time SoD result. |
 | `smTRANSCODE_SOD_INFOMATION` | `0x503220B0` | S→C | SoD match information. |
@@ -797,7 +797,7 @@ Separately from session-level encryption, attack data packets have per-packet in
 5. **Unencrypted required check (`src/server/OnSever.cpp:21042`):** If packet is NOT wrapped, opcodes `ATTACKDATA`, `THROWITEM`, `TRADE_ITEMKEY`, `TRADE_READYITEM` → `goto quit`.
 6. **`switch(dwTransCode)`** at `src/server/OnSever.cpp:21066`.
 
-Under `_DEBUG` (defined when `_WINMODE_DEBUG` is set), each packet is logged as `"Recv %s (%x)"` via `GetTranscodeNameByOpcode()` (`OnSever.cpp:21063`).
+Under `_DEBUG` (defined when `_WINMODE_DEBUG` is set), each packet is logged as `"Recv %s (%x)"` via `GetTranscodeNameByOpcode()` (`src/network/protocol/TranscodeNames.cpp`, called from `OnSever.cpp:20754` and `netplay.cpp:1539`). The table keeps its own copy of the opcode constants rather than including `smPacket.h`; unknown codes return `"UNKNOW_TRANSCODE"`.
 
 ---
 

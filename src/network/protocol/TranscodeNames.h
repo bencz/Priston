@@ -1,8 +1,5 @@
-#ifndef _UTILS_TESTING_H_
-#define _UTILS_TESTING_H_
+#pragma once
 
 #include "platform/Types.h"
 
 const char* GetTranscodeNameByOpcode(DWORD opcode);
-
-#endif

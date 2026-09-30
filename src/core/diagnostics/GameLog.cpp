@@ -1,6 +1,6 @@
 #include <iostream>
 #include <cstdarg>
-#include "utils_logging.h"
+#include "GameLog.h"
 
 void Utils_DeleteLogFiles()
 {
@@ -46,16 +46,4 @@ void Utils_Log(DWORD type, const char* msg, ...)
 	fprintf(fpc_log,"%s\n",buffer);
 	fclose(fpc_log);
 	fpc_log = NULL;
-}
-
-void Utils_DumpPacket(char* pckname, BYTE* buffer, int size)
-{
-	FILE *fpc = NULL;
-
-	fpc = fopen(pckname, "wb");
-
-	if (!fpc) return;
-	fwrite(buffer, sizeof(BYTE), size, fpc);
-
-	fclose(fpc);
 }

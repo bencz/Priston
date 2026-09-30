@@ -4,7 +4,7 @@
 //설    명 :
 //작 성 자 : 오 영 석
 //######################################################################################
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "platform/Platform.h"
 #include <stdio.h>
 #include <math.h>

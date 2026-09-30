@@ -403,7 +403,7 @@ public:
 	int		AttackEffect{};		//공격시 특수 이펙트 표시
 	int		LastSkillParam{};		//최근 스킬공격 구분 코드 ( 카오스카라 땜에 땜빵용으로 추가 )
 
-	int		RecvExp{};			//경험치 부여 받음
+	std::int64_t	RecvExp{};			//경험치 부여 받음
 
 	POINT3D	ptNextTarget{};	//다음 이동 목표
 	POINT3D	PosiAround{};		// 주변 위치 이곳을 멀리 벗어나지 못하게 함 (근처에서만..)

@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include "game/skills/CompanionSkills.h"
 #include "platform/Platform.h"
 #include <stdio.h>

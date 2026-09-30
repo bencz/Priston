@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include <climits>
 
 #include "platform/Platform.h"

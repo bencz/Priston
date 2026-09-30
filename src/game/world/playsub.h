@@ -70,7 +70,7 @@ int	SetClanChatting();
 int IsClanChatting();
 
 //경험치 추가
-int AddExp( int Exp );
+int AddExp( std::int64_t Exp );
 //다음 경험치 구하기
 std::uint64_t GetNextExp( int Level );
 // The legacy wire field is 32-bit; the total XP remains 64-bit.

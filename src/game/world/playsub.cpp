@@ -1,4 +1,5 @@
-#include "common.h"
+#include "platform/Types.h"
+#include "core/diagnostics/Log.h"
 #include <climits>
 #include <cstring>
 
@@ -1450,13 +1451,96 @@ int CheckCharForm( smCHAR_INFO *lpCharInfo )
 	return FALSE;
 }
 
+static smCHAR_INFO CharFormSnapshot;
+static DWORD CharFormSnapshotTime = 0;
+static bool CharFormSnapshotValid = false;
+static bool CharFormMismatchLogged = false;
+
+static void TakeCharFormSnapshot()
+{
+	CharFormSnapshot = lpCurPlayer->smCharInfo;
+	CharFormSnapshotTime = dwPlayTime;
+	CharFormSnapshotValid = true;
+	CharFormMismatchLogged = false;
+}
+
+static void LogCharFormField( const char *name, long long before, long long after )
+{
+	if ( before!=after )
+		Log::getInstance()->output( LOG_ERROR, "CharForm mismatch: %s %lld -> %lld", name, before, after );
+}
+
+// Life[0] and Exp/Exp_High are stored XOR-encoded; values are logged as stored.
+static void LogCharFormMismatch()
+{
+	if ( CharFormMismatchLogged ) return;
+	CharFormMismatchLogged = true;
+
+	const smCHAR_INFO &now = lpCurPlayer->smCharInfo;
+	if ( !CharFormSnapshotValid ) {
+		Log::getInstance()->output( LOG_ERROR, "CharForm mismatch: no snapshot (RefomCode %08X)", now.RefomCode );
+		return;
+	}
+	const smCHAR_INFO &was = CharFormSnapshot;
+	Log::getInstance()->output( LOG_ERROR, "CharForm mismatch: %u ms after last ReformCharForm, RefomCode %08X (snapshot %08X)",
+		dwPlayTime-CharFormSnapshotTime, now.RefomCode, was.RefomCode );
+
+	if ( memcmp( was.szModelName2, now.szModelName2, 64 )!=0 )
+		Log::getInstance()->output( LOG_ERROR, "CharForm mismatch: szModelName2 '%.60s' -> '%.60s'", was.szModelName2, now.szModelName2 );
+
+#define CHAR_FORM_FIELD(field) LogCharFormField( #field, was.field, now.field )
+	CHAR_FORM_FIELD( Level );
+	CHAR_FORM_FIELD( Strength );
+	CHAR_FORM_FIELD( Spirit );
+	CHAR_FORM_FIELD( Talent );
+	CHAR_FORM_FIELD( Dexterity );
+	CHAR_FORM_FIELD( Health );
+	CHAR_FORM_FIELD( Accuracy );
+	CHAR_FORM_FIELD( Attack_Rating );
+	CHAR_FORM_FIELD( Attack_Damage[0] );
+	CHAR_FORM_FIELD( Attack_Damage[1] );
+	CHAR_FORM_FIELD( Attack_Speed );
+	CHAR_FORM_FIELD( Shooting_Range );
+	CHAR_FORM_FIELD( Critical_Hit );
+	CHAR_FORM_FIELD( Defence );
+	CHAR_FORM_FIELD( Chance_Block );
+	CHAR_FORM_FIELD( Absorption );
+	CHAR_FORM_FIELD( Move_Speed );
+	CHAR_FORM_FIELD( Sight );
+	CHAR_FORM_FIELD( Weight[0] );
+	CHAR_FORM_FIELD( Weight[1] );
+	for ( int i=0; i<8; i++ ) {
+		char name[32];
+		snprintf( name, sizeof(name), "Resistance[%d]", i );
+		LogCharFormField( name, was.Resistance[i], now.Resistance[i] );
+		snprintf( name, sizeof(name), "Attack_Resistance[%d]", i );
+		LogCharFormField( name, was.Attack_Resistance[i], now.Attack_Resistance[i] );
+	}
+	CHAR_FORM_FIELD( Life[0] );
+	CHAR_FORM_FIELD( Life[1] );
+	CHAR_FORM_FIELD( Mana[0] );
+	CHAR_FORM_FIELD( Mana[1] );
+	CHAR_FORM_FIELD( Stamina[0] );
+	CHAR_FORM_FIELD( Stamina[1] );
+	CHAR_FORM_FIELD( Exp );
+	CHAR_FORM_FIELD( Next_Exp );
+	CHAR_FORM_FIELD( Money );
+	CHAR_FORM_FIELD( StatePoint );
+#ifdef _MODE_EXP64
+	CHAR_FORM_FIELD( Exp_High );
+#endif
+#undef CHAR_FORM_FIELD
+}
+
 //캐릭터 정보 인증 받기
 int ReformCharForm()
 {
 	//lpCurPlayer->smCharInfo.Attack_Damage[1] = 300;
 	//lpCurPlayer->smCharInfo.Attack_Damage[0] = 300;
 
-	return ReformCharForm( &lpCurPlayer->smCharInfo );
+	const int result = ReformCharForm( &lpCurPlayer->smCharInfo );
+	TakeCharFormSnapshot();
+	return result;
 
 }
 
@@ -1468,6 +1552,8 @@ int CheckCharForm()
 	val = CheckCharForm( &lpCurPlayer->smCharInfo );
 
 	if ( val==FALSE ) {//|| ( VRKeyBuff['0'] && DisconnectFlag==0 )) {
+
+		LogCharFormMismatch();
 
 		//해킹 시도 알림
 		SendSetHackUser( 81 );

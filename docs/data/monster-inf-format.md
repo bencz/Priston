@@ -151,7 +151,7 @@ State constants (`smPacket.h` lines 500–502):
 
 | Korean Key | Transliteration | Meaning | Value Format | C++ Variable | Parser Line |
 |-----------|-----------------|---------|--------------|--------------|-------------|
-| `*경험치` | gyeongheomchi | Experience points awarded on kill. On test servers both `Exp` and `GetExp` are multiplied by 4 (`OnSever.cpp:1613–1615`). | int | `lpMonInfo->GetExp`, `lpCharInfo->Exp` | fileread.cpp:5011–5016 |
+| `*경험치` | gyeongheomchi | Experience points awarded on kill (base value before level-difference scaling, party split and bonuses). Parsed with `std::strtoll(token, nullptr, 10)` into the signed 64-bit `GetExp`, then stored into the character block as the 64-bit pair `Exp` (low word) / `Exp_High` (high word) with `SetExp64()`. Values above `INT_MAX` are valid and used by boss data (for example `IceMine1_BOSS_Tulla` = 3,050,000,000, `43_ET3_BOSS_DevilShire` = 2,550,000,000). There is no range check: a malformed token yields 0, and out-of-range digits saturate at `LLONG_MIN`/`LLONG_MAX` per `strtoll`. On test servers `GetExp` is multiplied by 4 and `Exp`/`Exp_High` are re-derived from it (`OnSever.cpp:1635–1639`). | signed 64-bit decimal | `lpMonInfo->GetExp`; `lpCharInfo->Exp`, `lpCharInfo->Exp_High` | `src/app/config/fileread.cpp:5059–5065` |
 
 ### Loot Table (`*아이템` blocks)
 
@@ -300,8 +300,8 @@ Server startup
                    ├─ if *연결파일 found → close and reopen chained file, continue loop
                    └─ on exit: lpCharInfo->lpMonInfo = lpMonInfo
                  GetSpeedSum(szName) → dwAutoCharCode  [for fast name lookup]
-                 if TestSeverMode: chrMonsterList[n].Exp *= 4
-                                   chrMonInfoList[n].GetExp *= 4
+                 if TestSeverMode: chrMonInfoList[n].GetExp *= 4          (int64)
+                                   SetExp64(&chrMonsterList[n], GetExp)  (Exp / Exp_High)
                  ReformCharForm(&chrMonsterList[n])    [stat normalization]
        └─ for each loaded monster: LoadOftenMeshPattern(szModelName)  [model pre-cache]
 ```
@@ -380,14 +380,14 @@ All `.inf` files are in EUC-KR (Windows code page 949). String comparisons in th
 
 ### TestServerMode Adjustments
 When `rsServerConfig.TestSeverMode` is set, two changes apply to each loaded monster:
-1. Both `chrMonsterList[n].Exp` and `chrMonInfoList[n].GetExp` are multiplied by 4 (`OnSever.cpp:1613–1615`).
+1. `chrMonInfoList[n].GetExp` (`std::int64_t`) is multiplied by 4, and `chrMonsterList[n].Exp` / `Exp_High` are rewritten from the multiplied value with `SetExp64()` (`OnSever.cpp:1635–1639`), before `ReformCharForm()` hashes the character block.
 2. In loot parsing, `없음` (nothing) entries have their weight halved (`fileread.cpp:5073–5077`).
 
 ---
 
 ## Complete `smCHAR_MONSTER_INFO` Field Summary
 
-Defined at `src/shared/smPacket.h:547`. Fields populated from `.inf`:
+Defined at `src/network/protocol/smPacket.h:535` (in-memory only; never sent or written to disk). Fields populated from `.inf`:
 
 ```cpp
 struct smCHAR_MONSTER_INFO {
@@ -404,7 +404,7 @@ struct smCHAR_MONSTER_INFO {
     int     Nature;              // *품성  (0x80=neutral, 0x81=good, 0x82=evil)
     int     Undead;              // *언데드 (legacy; use Brood on smCHAR_INFO instead)
     int     GenerateGroup[2];    // *조직 min/max
-    int     GetExp;              // *경험치
+    std::int64_t GetExp;         // *경험치 (signed 64-bit; in-memory only, never serialized)
     int     SpAttackPercetage;   // *특수공격률 (0–256 scale, typo in field name)
     int     MoveRange;           // *이동범위 (fixed-point, default 64*fONE)
     int     DamageStunPers;      // *스턴율 (default 100)
@@ -484,7 +484,8 @@ struct smCHAR_INFO {
     int     Sight;               // *시야 squared (use lpMonInfo->Real_Sight for raw value)
     short   Resistance[8];       // *생체 *지동력 *불 *얼음 *번개 *독 *물 *바람
     short   Life[2];             // *생명력 / *라이프  [0]=current, [1]=max  (SHORT! cap at 32767)
-    int     Exp;                 // *경험치 (copy of lpMonInfo->GetExp)
+    int     Exp;                 // *경험치 low 32 bits (SetExp64 from lpMonInfo->GetExp)
+    int     Exp_High;            // *경험치 high 32 bits (not adjacent to Exp in smCHAR_INFO)
     DWORD   Brood;               // *몬스터종족 / *언데드
     short   ArrowPosi[2];        // *화면보정
     WORD    wPlayClass[2];       // [0]=*두목 / *계급  [1]=*모델크기 (fixed-point scale)

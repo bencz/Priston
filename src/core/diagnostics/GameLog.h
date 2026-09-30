@@ -1,5 +1,4 @@
-#ifndef _UTILS_LOGGING_H_
-#define _UTILS_LOGGING_H_
+#pragma once
 
 #include <cstdio>
 #include <cstdlib>
@@ -15,7 +14,3 @@ inline constexpr int LOG_GAME = 2;
 void Utils_DeleteLogFiles();
 
 void Utils_Log(DWORD type, const char* msg, ...);
-
-void Utils_DumpPacket(char* pckname, BYTE* buffer, int size);
-
-#endif

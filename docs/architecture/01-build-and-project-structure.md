@@ -77,9 +77,8 @@ not CTest presets.
 | PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32/winmm (the gameplay clock dependency applies to both renderers) |
 | PristonSdlRuntime | INTERFACE SDL2 dependency and shared include visibility |
 | PristonSdlHost | Non-Windows OpenGL window/input/dialog host; platform + SDL2 |
-| PristonEngineCore | CpuFeatures and Log; build options + platform |
+| PristonEngineCore | CpuFeatures, diagnostics (`core/diagnostics/Log`, `GameLog`) and byte-script tokens (`core/text/ScriptTokens`); build options + platform |
 | PristonEngine | Mesh library, scene capture/replay, passes, compatibility graphics, image decode, presentation and chosen backend |
-| PristonSharedSupport | Shared exception/logging/string/testing utilities; platform + engine core |
 | PristonServerDatabase | Database, account repository, game schema, queue, selected SQL adapter and native crypto |
 | PristonDatabaseTool | Database administration executable; server runtime output directory |
 | PristonClient | Shared game source lists, client host/capture, media/Lua/curl/zlib, database and persistence wrappers |
@@ -112,7 +111,11 @@ dependency, another asset cache or another library target. GPU resources remain
 owned by the existing render bridge.
 
 priston_add_game_executable starts from PRISTON_ORIGINAL_SOURCES and appends
-PRISTON_SERVER_SOURCES for **both** roles. A source under Server/ is not proof it
+PRISTON_SERVER_SOURCES for **both** roles. On Windows it also compiles the Win32
+resource script `src/app/resources/Script1.rc` (application/server icons, the
+server monitor menu `IDR_MENU1`, dialog `IDD_DIALOG` and loading bitmaps) with
+`src/app/resources` on the include path; symbol IDs come from
+`src/presentation/ui/resource.h`. A source under Server/ is not proof it
 is absent from the client. Similarly, a visual effect implementation can compile
 in both executables even when its visual work is only invoked by the client.
 

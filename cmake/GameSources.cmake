@@ -24,6 +24,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/network/protocol/ActorPlaySend.cpp"
     "${PROJECT_SOURCE_DIR}/src/network/dispatch/ActorPlayReceive.cpp"
     "${PROJECT_SOURCE_DIR}/src/network/protocol/ActorInfoMessages.cpp"
+    "${PROJECT_SOURCE_DIR}/src/network/protocol/TranscodeNames.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/social/clan/ActorClan.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorLoading.cpp"
     "${PROJECT_SOURCE_DIR}/src/game/actors/ActorLifecycle.cpp"

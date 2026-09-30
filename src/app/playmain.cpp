@@ -1,7 +1,7 @@
 #include "game/world/Stage.h"
 #include "assets/models/PatternCache.h"
 #include "render/scene/RenderMesh.h"
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 #include "presentation/environment/StageLighting.h"
 #include "platform/Platform.h"
 #include <stdio.h>
@@ -1941,7 +1941,8 @@ int	DamageExp( smCHAR *lpChar , int AttackDamage )
 
 		AttackResult = (AttackDamage<<8)/lpChar->smCharInfo.Life[1];
 		if ( AttackResult>256 ) AttackResult=256;
-		AttackResult = ( lpChar->smCharInfo.Exp * AttackResult )>>8;
+		const std::uint64_t attackExp = ( GetExp64( &lpChar->smCharInfo )*AttackResult )>>8;
+		AttackResult = attackExp>INT_MAX ? INT_MAX : static_cast<int>(attackExp);
 		AttackResult/=10;
 		if ( AttackResult<=0 ) AttackResult = 1;
 		lpCurPlayer->AttackExp = AttackResult;

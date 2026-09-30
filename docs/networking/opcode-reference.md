@@ -17,7 +17,7 @@ Every packet begins with two `int` fields at offset 0:
 
 Maximum logical packet size: `TRANS_BUFF_SIZE = 4096` (`src/shared/smPacket.h:498`).
 
-Encrypted wrapper packets replace `code` with `0x80010000` (`ENCODE_PACKET`) or `0x90010000` (`ENCODE_PACKET2`). The client dispatcher at `src/shared/netplay.cpp:1572` detects the high 16 bits and decodes before dispatching. Unencrypted `PUTITEM` and `ADDEXP` are silently dropped at `src/shared/netplay.cpp:1618`.
+Encrypted wrapper packets replace `code` with `0x80010000` (`ENCODE_PACKET`) or `0x90010000` (`ENCODE_PACKET2`). The client dispatcher at `src/shared/netplay.cpp:1572` detects the high 16 bits and decodes before dispatching. Unencrypted `PUTITEM` and `ADDEXP` are silently dropped at `src/network/dispatch/netplay.cpp:1535`.
 
 ---
 
@@ -157,8 +157,8 @@ Columns:
 | `smTRANSCODE_RANGE_DAMAGE` | `0x50322010` | Combat | S→C | `smTRANS_COMMAND` | OnSever.cpp:21258 (recv) | OnSever.cpp:21258 |
 | `smTRANSCODE_ATTACK_RESULT` | `0x50322020` | Combat | S→C | `smTRANS_COMMAND` | netplay.cpp:3734 | Svr_Damge.cpp (send) |
 | `smTRANSCODE_DISP_DAMAGE` | `0x50322030` | Combat | S→C | `smTRANS_COMMAND` | netplay.cpp:3741 | Svr_Damge.cpp (send) |
-| `smTRANSCODE_ADDEXP` | `0x48470031` | Combat/XP | S→C | `smTRANS_COMMAND` (WParam=exp amount) — MUST be encrypted | netplay.cpp:2574 | OnSever.cpp (send) |
-| `smTRANSCODE_ADDEXP_PARTY` | `0x48470029` | Combat/XP | S→C | `smTRANS_COMMAND` | netplay.cpp:2575 (fall-through) | OnSever.cpp (send) |
+| `smTRANSCODE_ADDEXP` | `0x48470031` | Combat/XP | S→C | `TRANS_ADD_EXP` (40 bytes: `dwObjectSerial`, `Reserved`, `std::int64_t Exp`, `Protect`, `ExpOutCode`) — MUST be encrypted | netplay.cpp:2518 | OnSever.cpp:9126–9187 (solo send), PartySever.cpp:488–567 (party killer) |
+| `smTRANSCODE_ADDEXP_PARTY` | `0x48470029` | Combat/XP | S→C | `TRANS_ADD_EXP` (40 bytes, same layout) | netplay.cpp:2519 (fall-through) | PartySever.cpp:488–567 (non-killer members) |
 | `smTRANSCODE_ATTACK_SLASH_LIST` | `0x503220E0` | Combat | S→C | `smTRANS_COMMAND` (list of char serials in slash AoE) | netplay.cpp (recv) | OnSever.cpp (send) |
 | `smTRANSCODE_FIX_ATTACK` | `0x48478700` | Combat/anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:24981 |
 | `smTRANSCODE_DEAD_PLAYER` | `0x48478800` | Combat | S→C | `smTRANS_COMMAND` (WParam=victim serial) | netplay.cpp:3587 | OnSever.cpp (send) |
@@ -401,8 +401,8 @@ These arrive from the game server instructing the client to forward the inner `s
 | `smTRANSCODE_CLIENT_ERROR` | `0x48478900` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25013 |
 | `smTRANSCODE_WARNING_CLIENT` | `0x50322060` | Anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:25420 |
 | `smTRANSCODE_REC_ADMIN_COMMAND` | `0x50322090` | Anti-cheat/admin | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:25544 |
-| `smTRANSCODE_CHECK_EXPMONEY` | `0x50320010` | Anti-cheat | C→S | `TRANS_TOTAL_EXPMONEY` | netplay.cpp (send) | OnSever.cpp:24214 |
-| `smTRANSCODE_CHECK_EXPDATA` | `0x50320020` | Anti-cheat | C→S | `smTRANS_COMMAND` | netplay.cpp (send) | OnSever.cpp:24219 |
+| `smTRANSCODE_CHECK_EXPMONEY` | `0x50320010` | Anti-cheat | C→S | `TRANS_TOTAL_EXPMONEY` (64 bytes; `sSERVER_EXP` carries `std::int64_t InputExp/Total1/Total2`) | netplay.cpp:973 `SendTotalExpMoney()` (send) | OnSever.cpp:23647 → `rsCheckTotalExpMoney()` |
+| `smTRANSCODE_CHECK_EXPDATA` | `0x50320020` | Anti-cheat | Game server → client → data server | `TRANS_CHECK_EXPDATA` (32 bytes: `ServerCode`, `dwCodeKey`, `std::uint64_t ExpCode`, `Protect`), carried inside `smTRANSCODE_SEND_DATASERVER` | netplay.cpp:3226 (generic `SEND_DATASERVER` relay; no own `case`) | OnSever.cpp:16275 `rsSendGameServerExp()` (send, game server); OnSever.cpp:23652 → `rsRecvGameServerExp()` (receive, data server) |
 | `smTRANSCODE_NSPRITE` | `0x50320600` | Anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | OnSever.cpp:25193 |
 | `smTRANSCODE_NPROTECT` | `0x50320700` | Anti-cheat | S→C | `smTRANS_COMMAND` | netplay.cpp (recv) | UNVERIFIED |
 | `smTRANSCODE_GAMEGUARD_AUTH` | `0x50320710` | Anti-cheat | C↔S | `smTRANS_COMMAND_DWORD` (Auth_Value, Auth_Time, Auth_Count, Auth_Retry) | netplay.cpp (recv) | OnSever.cpp:25208 |
@@ -454,7 +454,7 @@ The server sends this but `src/shared/smwsock.cpp:1605` (`//DRZ_EDIT`) forces `f
 
 These opcodes are constructed and sent by the client but the client never receives them (no `case` in `RecvMessage`). The server handles them:
 
-`POSITION`, `GETRECORDDATA`, `GETPLAYERINFO`, `UPDATE_CINFO`, `SKIL_ATTACKDATA`, `SKIL_ATTACKUSER`, `THROWITEM`, `SAVETHROWITEM`, `SAVETHROWMONEY`, `SAVETHROWITEM2`, `SAVETHROWITEMS`, `TRADE_REQUST`, `TRADE_ITEMKEY`, `TRADE_READYITEM`, `PARTY_JOIN`, `PARTY_PLAYUPDATE`, `PARTY_RELEASE`, `PARTY_COMMAND`, `COLLECTMONEY`, `PLAYERKILLING`, `CRAFTITEM`, `AGINGITEM`, `AGING_UPGRADE`, `MAKE_LINKCORE`, `WINGITEM`, `SHOPTITEM`, `SHOP_SELLITEM`, `CLIENT_FUNCPOS`, `FUNCTON_RESULT`, `PROCESS_TIMEMAX`, `BAD_PLAYER` (S→C), `PROCESS_SKILL`, `PROCESS_SKILL2`, `CANCEL_SKILL` (also S→C), `UPDATEL_SKILL`, `CLAN_UPDATE`, `DEAD_USER`, `CHATMESSAGE` (C→S leg), `PARTY_CHATMSG`, `OPENMONSTER`, `FINDCRACK`, `FINDCRACK2`, `MODULE_WARNIG`, `SET_BLACKLIST*`, `CHECKITEM`, `REC_DAMAGEDATA`, `RESISTANCE`, `HACKTRAP`, `CHECK_EXPMONEY`, `CHECK_EXPDATA`, `QUEST_COMMAND`, `YAHOO_MOTION`, `PAYMENT_MONEY`, `STARPOINT`, `GIVEMONEY`, `CLANMONEY`, `ITEM_EXPRESS`, `OPEN_MYSHOP`, `CLAN_SERVICE`, `PUBLIC_POLLING`, `BLESSCASTLE_TAX`, `USER_ID`, `PROCESSINFO`, `SMELTINGITEM`, `MANUFACTURE`, `MIXTURE_RESET_ITEM`, `ITEMDOC`.
+`POSITION`, `GETRECORDDATA`, `GETPLAYERINFO`, `UPDATE_CINFO`, `SKIL_ATTACKDATA`, `SKIL_ATTACKUSER`, `THROWITEM`, `SAVETHROWITEM`, `SAVETHROWMONEY`, `SAVETHROWITEM2`, `SAVETHROWITEMS`, `TRADE_REQUST`, `TRADE_ITEMKEY`, `TRADE_READYITEM`, `PARTY_JOIN`, `PARTY_PLAYUPDATE`, `PARTY_RELEASE`, `PARTY_COMMAND`, `COLLECTMONEY`, `PLAYERKILLING`, `CRAFTITEM`, `AGINGITEM`, `AGING_UPGRADE`, `MAKE_LINKCORE`, `WINGITEM`, `SHOPTITEM`, `SHOP_SELLITEM`, `CLIENT_FUNCPOS`, `FUNCTON_RESULT`, `PROCESS_TIMEMAX`, `BAD_PLAYER` (S→C), `PROCESS_SKILL`, `PROCESS_SKILL2`, `CANCEL_SKILL` (also S→C), `UPDATEL_SKILL`, `CLAN_UPDATE`, `DEAD_USER`, `CHATMESSAGE` (C→S leg), `PARTY_CHATMSG`, `OPENMONSTER`, `FINDCRACK`, `FINDCRACK2`, `MODULE_WARNIG`, `SET_BLACKLIST*`, `CHECKITEM`, `REC_DAMAGEDATA`, `RESISTANCE`, `HACKTRAP`, `CHECK_EXPMONEY`, `QUEST_COMMAND`, `YAHOO_MOTION`, `PAYMENT_MONEY`, `STARPOINT`, `GIVEMONEY`, `CLANMONEY`, `ITEM_EXPRESS`, `OPEN_MYSHOP`, `CLAN_SERVICE`, `PUBLIC_POLLING`, `BLESSCASTLE_TAX`, `USER_ID`, `PROCESSINFO`, `SMELTINGITEM`, `MANUFACTURE`, `MIXTURE_RESET_ITEM`, `ITEMDOC`.
 
 ---
 

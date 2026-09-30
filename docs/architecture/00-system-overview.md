@@ -51,8 +51,9 @@ This document provides a complete high-level map of the PTClassic codebase. The 
 | `bin/Server/hotuk_server.ini` | Server configuration (server code, max users, ODBC, GAME_SERVER list) |
 | `bin/Server/GameServer/Monster/` | Per-monster `.inf` data files (EUC-KR, Korean keys) |
 | `bin/Server/DataServer/userdata/` | Character save-data (binary `TRANS_RECORD_DATA` files, one per character, in subdirectories by hash) |
-| `Shared/src/common.h` | Common utility header used by both main project and smrender |
-| `Shared/src/Utils/utils.h` | Logging, filesystem, exception, testing utilities |
+| `src/core/diagnostics/GameLog.h` | `Utils_Log` / `Utils_DeleteLogFiles` (`game.log`, `error.log`, `debug.log`) |
+| `src/core/text/ScriptTokens.h` | `GetWord` / `GetString` byte-oriented script tokenizers |
+| `src/app/resources/Script1.rc` | Win32 resource script (icons, server monitor menu/dialog, loading bitmaps) |
 | `smrender/` | Standalone Win32 model viewer that reuses `smLib3d` directly |
 | `smrender/README.md` | smrender build and usage documentation |
 | `src/smtoase/README.md` | smtoase (SMD→ASE converter) documentation |

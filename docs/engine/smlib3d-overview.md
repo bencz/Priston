@@ -68,7 +68,7 @@ clipping and ordered projected submission. References below to `smRENDER3D`,
 the old class/files are removed. See the
 [procedural geometry reference](software-render-pipeline.md) for the current API.
 
-The shared byte-script helpers live in `Shared/src/Utils/utils_string.cpp`.
+The shared byte-script helpers (`GetWord`, `GetString`) live in `src/core/text/ScriptTokens.cpp`.
 Logical path helpers used by INX keyword checksums and camera files live with
 asset path/open handling in `platform/common/AssetPath.cpp`. Frozen model header
 and range fixtures belong to `tests/LegacyModelFixtures.h`; production decoding

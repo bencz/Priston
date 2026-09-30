@@ -66,7 +66,7 @@ target_link_libraries(PristonEffectResourceFilesTests PRIVATE PristonPlatform)
 add_test(NAME effect-resource-files COMMAND PristonEffectResourceFilesTests)
 
 add_executable(PristonModelGroupBoundaryTests "${PROJECT_SOURCE_DIR}/tests/ModelGroupBoundaryTests.cpp")
-target_link_libraries(PristonModelGroupBoundaryTests PRIVATE PristonEngine PristonSharedSupport)
+target_link_libraries(PristonModelGroupBoundaryTests PRIVATE PristonEngine)
 if(WIN32)
     target_sources(PristonModelGroupBoundaryTests PRIVATE "${PROJECT_SOURCE_DIR}/tests/WindowsEngineTestHost.cpp")
 elseif(TARGET PristonSdlHost)
@@ -74,7 +74,7 @@ elseif(TARGET PristonSdlHost)
 endif()
 add_test(NAME model-group-boundary COMMAND PristonModelGroupBoundaryTests)
 add_executable(PristonLegacyAssetCompatibilityTests "${PROJECT_SOURCE_DIR}/tests/LegacyAssetCompatibilityTests.cpp")
-target_link_libraries(PristonLegacyAssetCompatibilityTests PRIVATE PristonEngine PristonSharedSupport)
+target_link_libraries(PristonLegacyAssetCompatibilityTests PRIVATE PristonEngine)
 if(WIN32)
     target_sources(PristonLegacyAssetCompatibilityTests PRIVATE "${PROJECT_SOURCE_DIR}/tests/WindowsEngineTestHost.cpp")
 elseif(TARGET PristonSdlHost)
@@ -95,7 +95,7 @@ endif()
 
 add_executable(PristonLegacyAseMemoryTests "${PROJECT_SOURCE_DIR}/tests/LegacyAseMemoryTests.cpp")
 target_link_libraries(PristonLegacyAseMemoryTests PRIVATE
-    PristonEngine PristonSharedSupport)
+    PristonEngine)
 add_test(NAME legacy-ase-memory COMMAND PristonLegacyAseMemoryTests)
 set_tests_properties(legacy-ase-memory PROPERTIES TIMEOUT 30)
 
@@ -107,7 +107,7 @@ add_executable(PristonLegacyRecordBoundaryTests
     "${PROJECT_SOURCE_DIR}/tests/LegacyRecordBoundaryTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/serialization/LegacyRecordData.cpp")
 target_link_libraries(PristonLegacyRecordBoundaryTests PRIVATE
-    PristonEngine PristonSharedSupport)
+    PristonEngine)
 add_test(NAME legacy-record-boundary COMMAND PristonLegacyRecordBoundaryTests)
 if(NOT WIN32)
     # Match the compatibility include contract of the existing game targets.
@@ -116,14 +116,14 @@ endif()
 
 add_executable(PristonMaterialOwnershipTests "${PROJECT_SOURCE_DIR}/tests/MaterialOwnershipTests.cpp")
 target_link_libraries(PristonMaterialOwnershipTests PRIVATE
-    PristonEngine PristonSharedSupport)
+    PristonEngine)
 add_test(NAME material-ownership COMMAND PristonMaterialOwnershipTests)
 
 add_executable(PristonAnimationImageBoundsTests
     "${PROJECT_SOURCE_DIR}/tests/AnimationImageBoundsTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/assets/animation/HoAnimData.cpp")
 target_link_libraries(PristonAnimationImageBoundsTests PRIVATE
-    PristonEngine PristonSharedSupport)
+    PristonEngine)
 if(NOT WIN32)
     target_compile_options(PristonAnimationImageBoundsTests PRIVATE -include windows.h)
 endif()

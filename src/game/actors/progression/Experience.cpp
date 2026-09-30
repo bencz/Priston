@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include <climits>
 #include "game/actors/progression/Experience.h"
 
@@ -211,7 +211,7 @@ int	SetExp64( smCHAR_INFO *smCharInfo , std::uint64_t Exp64 )
 
 
 //경험치 추가
-int AddExp( int Exp )
+int AddExp( std::int64_t Exp )
 {
 	if ( !lpCurPlayer || lpCurPlayer->smCharInfo.Level<1 ||
 		lpCurPlayer->smCharInfo.Level>CHAR_LEVEL_MAX ) return FALSE;
@@ -225,7 +225,7 @@ int AddExp( int Exp )
             exp64 = Priston::Experience::Add(exp64, static_cast<std::uint64_t>(Exp), maxExp);
         else
             exp64 = Priston::Experience::Subtract(exp64,
-                static_cast<std::uint64_t>(-static_cast<std::int64_t>(Exp)), ExpLevelTable[oldLevel - 1]);
+                std::uint64_t{0}-static_cast<std::uint64_t>(Exp), ExpLevelTable[oldLevel - 1]);
 	}
 
 	// Keep the third-job progression requirement at the level-100 threshold.
@@ -330,7 +330,7 @@ int DeadPlayerExp( smCHAR *lpChar )
             exp64 = Priston::Experience::Subtract(exp64, exp, LowExp);
 			SetExp64( &lpCurPlayer->smCharInfo , exp64 );
 			ep = ep-exp64;
-			SetTotalSubExp( Priston::Experience::ToWord(ep) );		//경험치 증감 기록
+			SetTotalSubExp( static_cast<std::int64_t>(ep) );		//경험치 증감 기록
 		}
 		CodeXorCharInfo_Exp();				//경험치 코드반전
 
@@ -382,7 +382,7 @@ int ContGameExp( smCHAR *lpChar )
 			SetExp64( &lpCurPlayer->smCharInfo , exp64 );
 
 			ep = ep - exp64;
-			SetTotalSubExp( Priston::Experience::ToWord(ep) );		//경험치 증감 기록
+			SetTotalSubExp( static_cast<std::int64_t>(ep) );		//경험치 증감 기록
 		}
 
 		CodeXorCharInfo_Exp();

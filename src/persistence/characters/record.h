@@ -1,3 +1,4 @@
+#include "game/actors/progression/Experience.h"
 #ifndef	_RECORD_HEADER
 
 #define _RECORD_HEADER
@@ -126,11 +127,35 @@ struct	sGAME_SAVE_INFO {
 
 	WORD	wSkillDelayUsing[2];	// 장별 - 스킬 딜레이
 
-	DWORD	dwTemp2[34];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
+	int		TotalSubExp_High;		// high word of TotalSubExp
+	int		TotalExp_High;			// high word of TotalExp (not masked by PosX)
+	DWORD	dwTemp2[32];			//예비 버퍼 //	dwTemp2[38] -> dwTemp2[35] // 박재원 - 부스터 아이템(생명력, 기력, 근력) // 장별 - 스킬 딜레이 35->34
 	//DWORD	dwTemp[(121-17)];				//예비 버퍼
 	// 장별 - 예비버퍼
 	//DWORD	dwTemp3[2096];
 };
+
+
+// Session EXP totals are stored as two 32-bit words; TotalExp's low word is XOR-masked by PosX.
+inline std::int64_t GetSaveTotalExp( const sGAME_SAVE_INFO &info )
+{
+	return static_cast<std::int64_t>( Priston::Experience::FromWords( info.TotalExp^info.PosX , info.TotalExp_High ) );
+}
+
+inline std::int64_t GetSaveTotalSubExp( const sGAME_SAVE_INFO &info )
+{
+	return static_cast<std::int64_t>( Priston::Experience::FromWords( info.TotalSubExp , info.TotalSubExp_High ) );
+}
+
+inline void SetSaveTotalExp( sGAME_SAVE_INFO &info , std::int64_t totalExp , std::int64_t totalSubExp )
+{
+	const auto exp = static_cast<std::uint64_t>(totalExp);
+	const auto subExp = static_cast<std::uint64_t>(totalSubExp);
+	info.TotalExp = Priston::Experience::ToWord(exp)^info.PosX;
+	info.TotalExp_High = Priston::Experience::ToWord(exp>>32);
+	info.TotalSubExp = Priston::Experience::ToWord(subExp);
+	info.TotalSubExp_High = Priston::Experience::ToWord(subExp>>32);
+}
 
 
 //저장될 전체 구조 

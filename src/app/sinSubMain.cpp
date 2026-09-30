@@ -5,7 +5,7 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"

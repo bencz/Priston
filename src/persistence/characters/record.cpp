@@ -1,4 +1,4 @@
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "game/actors/progression/Experience.h"
 
 #include "platform/Platform.h"
@@ -958,9 +958,8 @@ int RecordGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 	}
 
 	//클라이언트에서 집계한 획득한 경험치와 돈 기록
-	lpGameSaveInfo->TotalExp = GetTotalExp()^lpGameSaveInfo->PosX;
+	SetSaveTotalExp( *lpGameSaveInfo , GetTotalExp() , GetTotalSubExp() );
 	lpGameSaveInfo->TotalMoney = GetTotalMoney()^lpGameSaveInfo->PosZ;
-	lpGameSaveInfo->TotalSubExp = GetTotalSubExp();
 
 	//스킬 저장
 	RecordSkill( &lpGameSaveInfo->SkillInfo );
@@ -2781,7 +2780,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			else if (TransRecordData.smCharInfo.Level >= 100 && TransRecordData.smCharInfo.Level < CHAR_LEVEL_MAX) exp2 = 1500000;
 
 			if (exp > exp2) {	//경험치 획득량 큰경우만 해당
-                const int reported = TransRecordData.GameSaveInfo.TotalSubExp;
+                const std::int64_t reported = GetSaveTotalSubExp( TransRecordData.GameSaveInfo );
                 // Compare 2 * (gain - reported) > gain without signed overflow.
                 if (reported < 0 || Priston::Experience::Subtract(exp,
                     static_cast<std::uint64_t>(reported)) > exp / 2) {
@@ -2793,7 +2792,7 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 
 		std::uint64_t tExp,sExp;
 		///////////////////////////// 게임서버 경험치 확인 ////////////////////
-		tExp = std::uint64_t{lpPlayInfo->dwGameServerExp[0]} + lpPlayInfo->dwGameServerExp[1] + lpPlayInfo->dwGameServerExp[2] + lpPlayInfo->dwGameServerExp[3] +
+		tExp = static_cast<std::uint64_t>(lpPlayInfo->dwGameServerExp[0]) + lpPlayInfo->dwGameServerExp[1] + lpPlayInfo->dwGameServerExp[2] + lpPlayInfo->dwGameServerExp[3] +
 				lpPlayInfo->dwGameServerExp[4] + lpPlayInfo->dwGameServerExp[5] + lpPlayInfo->dwGameServerExp[6] + lpPlayInfo->dwGameServerExp[7];
 		//게임 서버로 부터 받은 경험치
 		exp = Priston::Experience::Subtract(GetExp64(&TransRecordData.smCharInfo), lpPlayInfo->spExp_Start);

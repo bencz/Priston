@@ -137,7 +137,7 @@ def main() -> None:
             children = list(directory.iterdir())
             if len(children) == 1 and children[0].is_file():
                 directories.append(str(directory))
-    result = {'schema': 1, 'scope': ['src', 'Shared'], 'limitations': [
+    result = {'schema': 1, 'scope': ['src'], 'limitations': [
         'Structural triage only; not semantic review of every line or runtime profiling.',
         'Comments/literals excluded; disabled preprocessor branches included.',
         'Function ranges are heuristic; inspect each candidate before extraction.',
@@ -145,7 +145,7 @@ def main() -> None:
     ], 'source_count': len(rows), 'single_file_directories': directories, 'files': rows}
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
     lines = ['# Revisão estrutural arquivo por arquivo', '',
-             'Gerado por `tools/review_source_structure.py`. Cobertura: `src/` e `Shared/`.',
+             'Gerado por `tools/review_source_structure.py`. Cobertura: `src/`.',
              'Cada linha é triagem lexical/estrutural, não aprovação semântica nem medição de desempenho.',
              'Comentários/literais são excluídos; ramos condicionais desabilitados continuam contados.',
              'Funções/linhas são candidatos heurísticos. As decisões aprofundadas estão na [revisão D9](modernization-stage-d9-review.md).', '',

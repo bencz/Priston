@@ -967,24 +967,56 @@ Client-side handlers for all four inventory-error packets are UNVERIFIED in the 
 |---|---|
 | Opcode constant | `smTRANSCODE_CHECK_EXPMONEY` |
 | Hex | `0x50320010` |
-| Source | `src/shared/smPacket.h:254` |
+| Source | `src/network/protocol/smPacket.h:247` |
 | Direction | Client → Game/User/Extend servers |
-| Period | Every 30 seconds |
+| Period | At most every 30 seconds |
 
-**Send function `SendTotalExpMoney()`** (`src/shared/netplay.cpp:1025-1053`):
+**Send function `SendTotalExpMoney()`** (`src/network/dispatch/netplay.cpp:973-1001`):
 - Checks `(dwLastSendTotalExpMoenyTime + 30000) > dwPlayTime`; if too soon, returns.
-- Sends separate instances to `smWsockServer`, `smWsockUserServer`, and `smWsockExtendServer` (each with that server's own `sServerExp[n]`/`sServerMoney[n]` accumulators).
+- Sends separate instances to `smWsockServer`, `smWsockUserServer` (if distinct), and `smWsockExtendServer` (if distinct), each with that server's own `sServerExp[n]`/`sServerMoney[n]` accumulators, as encoded packets (`Send2(..., TRUE)`).
 
-**Struct** (`src/shared/smPacket.h:2228-2233`):
+**Struct** (`src/network/protocol/smPacket.h:2083-2106`), native little-endian layout pinned by `static_assert(sizeof(sSERVER_EXP) == 32)` and `static_assert(sizeof(TRANS_TOTAL_EXPMONEY) == 64)`:
 ```cpp
+struct sSERVER_MONEY { int InputMoney; int Counter; int TotalX; int TotalY; int TotalZ; };   // 20 bytes
+struct sSERVER_EXP {
+    int          Counter;
+    int          Reserved;
+    std::int64_t InputExp;
+    std::int64_t Total1;
+    std::int64_t Total2;
+};                                                                                        // 32 bytes
 struct TRANS_TOTAL_EXPMONEY {
     int size, code;
-    sSERVER_MONEY sServerMoney;  // { InputMoney, Counter, TotalX, TotalY, TotalZ }
-    sSERVER_EXP   sServerExp;   // { Counter, InputExp, Total1, Total2 }
-};
+    sSERVER_MONEY sServerMoney;
+    sSERVER_EXP   sServerExp;
+};                                                                                        // 64 bytes
 ```
 
-`sSERVER_MONEY` and `sSERVER_EXP` are filled from `sServerMoney[0/1/2]` and `sServerExp[0/1/2]` which track cumulative receive/spend on a per-connection basis.
+| Offset | Size | Field | Meaning |
+|---|---|---|---|
+| 0 | 4 | `size` | 64 |
+| 4 | 4 | `code` | `smTRANSCODE_CHECK_EXPMONEY` |
+| 8 | 4 | `sServerMoney.InputMoney` | Money received from this server (client sum) |
+| 12 | 4 | `sServerMoney.Counter` | Number of money receipts |
+| 16 | 4 | `sServerMoney.TotalX` | Last `TRANS_ITEMINFO.x` (decode key) |
+| 20 | 4 | `sServerMoney.TotalY` | Last `TRANS_ITEMINFO.y` (decode key 2) |
+| 24 | 4 | `sServerMoney.TotalZ` | Last `TRANS_ITEMINFO.z` (masked server money total) |
+| 28 | 4 | — | Alignment padding before the 8-byte-aligned `sSERVER_EXP` (never written explicitly; the client's stack packet is not zeroed) |
+| 32 | 4 | `sServerExp.Counter` | Number of accepted EXP awards from this server |
+| 36 | 4 | `sServerExp.Reserved` | 0 (the global `sServerExp[3]` is zero-initialised and `Reserved` is never written) |
+| 40 | 8 | `sServerExp.InputExp` | `std::int64_t` sum of all accepted `TRANS_ADD_EXP::Exp` from this server |
+| 48 | 8 | `sServerExp.Total1` | `std::int64_t` `Protect` of the last accepted award |
+| 56 | 8 | `sServerExp.Total2` | `std::int64_t` `ExpOutCode` of the last accepted award |
+
+`sSERVER_MONEY` and `sSERVER_EXP` are filled from `sServerMoney[0/1/2]` and `sServerExp[0/1/2]` which track cumulative receive/spend on a per-connection basis. The EXP slot is updated by `CheckServerExp()` (`netplay.cpp:1047`) for every accepted ADDEXP/ADDEXP_PARTY: `InputExp += Exp`, `Counter++`, `Total1 = Protect`, `Total2 = ExpOutCode`. Because `ExpOutCode = Protect ^ spEXP_Out`, `Total1 ^ Total2` equals the server's running total at the last award. `CheckServerExp()` itself calls `SendSetHackUser(83)` (report + `DisconnectServerCode = 4`) when `(Total1 ^ Total2) + 1600000 < InputExp`, all in `std::int64_t`. An ADDEXP packet the client does not apply is written to the client `DemoViewer.log` as `ADDEXP ignored: serial <n> exp <n> monster <found|not found>, already received <RecvExp>` (monster missing or already awarded) or `ADDEXP rejected: serial <n> exp <n> failed its protect code`.
+
+**Server check `rsCheckTotalExpMoney()`** (`src/Server/OnSever.cpp:16212`, dispatched at line 23647):
+- `Exp = Total1 ^ Total2` (`std::int64_t`).
+- `Exp` is the running total the client acknowledged (the server's `spEXP_Out` embedded in the last award it processed). Awards the server sent after the client built its report are still in flight and are therefore not part of `InputExp`; the discrepancy check compares against `Exp`, never against the live `spEXP_Out`.
+- One error each for: `Exp > spEXP_Out` (acknowledged total the server never sent); `InputExp > spEXP_Out` (client counted more than the server sent); `InputExp - Exp > std::int64_t{Level} * TOTAL_CHECK_EXP_MAX` (received total above the acknowledged total; `TOTAL_CHECK_EXP_MAX` = 100000, `smPacket.h`). A received total below the acknowledged one is not an error: it means the client did not apply some awards (for example `ADDEXP ignored ... monster not found` for a monster outside its view) and lost that EXP; the applied EXP is still validated against `TotalSubExp` when the character is saved.
+- On any error the server writes one `DemoViewer.log` line with the full 64-bit values: `EXP total mismatch (<name>): client received <InputExp>, client acknowledged <Exp>, server sent <spEXP_Out>, tolerance <Level*100000>, checks ack>sent=<0|1> received>sent=<0|1> received-ack>tolerance=<0|1>`.
+- On any error: `smTRANSCODE_SET_BLACKLIST` with `WParam = 6500`, `LParam = ClampExpToInt(InputExp)`, `SParam = ClampExpToInt(spEXP_Out)`, `EParam = rsServerConfig.ServerCode` is relayed to the data server with `rsSendDataServer()`, and `dwHopeDisconnectTime = now + 20 s` if no disconnect is pending. `ClampExpToInt()` (`OnSever.cpp:8330`) saturates a 64-bit value to `[INT_MIN, INT_MAX]` because the log fields are 32-bit.
+- The money comparison (code 6510) is commented out; `dwLastExpMoneyCheckTime` is updated in every case.
 
 ### 13.2 CHECK\_EXPDATA
 
@@ -992,18 +1024,49 @@ struct TRANS_TOTAL_EXPMONEY {
 |---|---|
 | Opcode constant | `smTRANSCODE_CHECK_EXPDATA` |
 | Hex | `0x50320020` |
-| Source | `src/shared/smPacket.h:256` |
+| Source | `src/network/protocol/smPacket.h:249` |
+| Direction | Game server → client → data server (inner packet of `smTRANSCODE_SEND_DATASERVER`) |
+| Period | At most every 60 seconds per player, while `spEXP_Out > 0` |
 
-UNVERIFIED – used for experience-data validation.
+Purpose: each game server reports the total EXP it has granted to the player (`rsPLAYINFO::spEXP_Out`) to the data server, which uses the per-server totals when validating saved EXP.
+
+**Struct** `TRANS_CHECK_EXPDATA` (`src/network/protocol/smPacket.h:2129`, `static_assert(sizeof(TRANS_CHECK_EXPDATA) == 32)`):
+
+| Offset | Size | Field | Type | Meaning |
+|---|---|---|---|---|
+| 0 | 4 | `size` | `int` | 32 |
+| 4 | 4 | `code` | `int` | `smTRANSCODE_CHECK_EXPDATA` |
+| 8 | 4 | `ServerCode` | `int` | Sending game server's `rsServerConfig.ServerCode` (index 0..7) |
+| 12 | 4 | `dwCodeKey` | `DWORD` | `dwPlayServTime & 0x3FFFFFFF` at send time |
+| 16 | 8 | `ExpCode` | `std::uint64_t` | `(uint64(spEXP_Out) + 11223344) ^ GetCheckExpDataMask(dwCodeKey)` |
+| 24 | 8 | `Protect` | `std::uint64_t` | `GetCheckExpDataProtect(ExpCode, dwCodeKey)` |
+
+Helpers (inline in `smPacket.h`, all arithmetic unsigned 64-bit with `key = uint64(dwCodeKey)`):
+```cpp
+GetCheckExpDataMask(dwCodeKey)             = 0x55cc55cc33aa33aa ^ (key<<17) ^ (key>>8) ^ (key<<45)
+GetCheckExpDataProtect(expCode, dwCodeKey) = (97531*expCode) ^ ((key<<21) ^ (key>>5) ^ (key<<50))
+```
+
+**Writer `rsSendGameServerExp()`** (`src/Server/OnSever.cpp:16275`, called for each active player from the game-server play loop at line 10370): when `spEXP_Out > 0` and more than 60 s have passed since `dwLastExpMoneyTransServer`, fills the struct as above and sends it with `rsSendDataServer()`, which wraps it in `TRANS_SEND_DATASERVER` (`code = smTRANSCODE_SEND_DATASERVER`, `size = inner size + 16`) to the player's client socket. The client's `smTRANSCODE_SEND_DATASERVER` handler (`src/network/dispatch/netplay.cpp:3226`) forwards the inner buffer to `smWsockDataServer`, using the inner packet's first `int` as the length. Both functions are compiled only under `_W_SERVER`; the `#else` branch (line 17229) provides stubs that return `TRUE`.
+
+**Reader `rsRecvGameServerExp()`** (`src/Server/OnSever.cpp:16298`, data-server dispatch at line 23652):
+1. Returns `FALSE` unless `size == sizeof(TRANS_CHECK_EXPDATA)` (32).
+2. Returns `FALSE` unless `0 <= ServerCode < 8`.
+3. Recomputes `protect = GetCheckExpDataProtect(ExpCode, dwCodeKey)` and decodes `exp = int64((ExpCode ^ GetCheckExpDataMask(dwCodeKey)) - 11223344)`.
+4. If `Protect != protect`: writes hack log 7120 via `RecordHackLogFile()` with `LParam` = low 32 bits of `ExpCode`, `SParam` = low 32 bits of the expected `protect`, `EParam = ClampExpToInt(exp)`, and returns `FALSE`.
+5. Otherwise stores `dwGameServerExp[ServerCode] = max(dwGameServerExp[ServerCode], exp)`. `rsPLAYINFO::dwGameServerExp[8]` is `std::int64_t[8]` (the `dw` prefix is historical).
+
+The record-save validation (`rsRECORD_DBASE::RecvRecordDataFromClient()`, `src/persistence/characters/record.cpp`) sums the eight values as `std::uint64_t` (`tExp`) and compares the character's EXP gain since login against it (see [systems/record-replay.md](../systems/record-replay.md)).
 
 ### 13.3 In-Memory EXP/Life XOR Obfuscation
 
-After processing an encoded packet, the client checks EXP and money anti-cheat state (`src/shared/netplay.cpp:4296-4326`):
+After processing an encoded packet, the client checks EXP and money anti-cheat state (`src/network/dispatch/netplay.cpp:4177-4207`). `addExp` is the `std::int64_t` amount accepted from a `TRANS_ADD_EXP` in this packet:
 
 ```cpp
 if (addExp) {
-    cnt = (lpCurPlayer->smCharInfo.Exp ^ CodeXorExp) - (lpCharInfo_MsgBack->Exp ^ CodeXorExp);
-    if (cnt > addExp) {
+    const std::int64_t gainedExp = static_cast<std::int64_t>(
+        GetXorExp64(&lpCurPlayer->smCharInfo) - GetXorExp64(lpCharInfo_MsgBack));
+    if (gainedExp > addExp) {
         memcpy(&lpCurPlayer->smCharInfo, lpCharInfo_MsgBack, sizeof(smCHAR_INFO));
         SaveGameData();
         lpCurPlayer->smCharInfo.Exp++;
@@ -1019,6 +1082,8 @@ if (addMoney) {
     AddInvenMoney(addMoney);
 }
 ```
+
+The EXP comparison uses the full decoded 64-bit values (`Exp` and `Exp_High`), so awards above `INT_MAX` and gains crossing the 32-bit boundary compare correctly. When the gain exceeds the award, the restore + `Exp++` leaves `RefomCode` stale; the next `CheckCharForm()` fails, logs the CharForm mismatch diagnostic to `DemoViewer.log`, sends `SendSetHackUser(81)` and disconnects with `DisconnectServerCode = 4`.
 
 `CodeXorExp` and `CodeXorExp_High` are per-player XOR keys applied to the in-memory `Exp` field, providing obfuscation against memory-editing tools.
 
@@ -1359,7 +1424,7 @@ On logout:
 | `smTRANSCODE_ADMINMODE2` | `0x5047108C` | C→DS | Admin |
 | `smTRANSCODE_CHECK_NETSTATE20` | `0x5047008E` | C→DS | Heartbeat |
 | `smTRANSCODE_CHECK_EXPMONEY` | `0x50320010` | C→S | EXP/money audit |
-| `smTRANSCODE_CHECK_EXPDATA` | `0x50320020` | C→S | EXP audit |
+| `smTRANSCODE_CHECK_EXPDATA` | `0x50320020` | Game server → client → data server | Game-server EXP total report (`TRANS_CHECK_EXPDATA`) |
 | `smTRANSCODE_SEND_DATASERVER` | `0x50320100` | S→C→DS | Relay |
 | `smTRANSCODE_SEND_GAMESERVER` | `0x50320110` | S→C→GS | Relay |
 | `smTRANSCODE_SEND_AREASERVER` | `0x50320120` | S→C→AS | Relay |

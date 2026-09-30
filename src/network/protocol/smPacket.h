@@ -548,7 +548,7 @@ struct smCHAR_MONSTER_INFO {
 	int		Nature;				//품성
 	int		Undead;				//언데드 유무
 	int		GenerateGroup[2];	//동시에 출현수 ( 최소 / 최대 )
-	int		GetExp;				//죽었을때 경험치 부여량
+	std::int64_t	GetExp;			//죽었을때 경험치 부여량
 	int		SpAttackPercetage;	//특수 공격 사용 확률
 	int		MoveRange;			//이동범위
 
@@ -1163,7 +1163,7 @@ public:
 	int				spMoney_In_Total;			//돈 입금 토탈
 	int				spMoney_InOut_Total;		//돈 출금 토탈
 
-	int				spEXP_Out;					//경험치 출력
+	std::int64_t	spEXP_Out;					//경험치 출력
 	int				spMoney_In;					//돈 입금
 	int				spMoney_Out;				//돈 출금
 
@@ -1176,7 +1176,7 @@ public:
 
 	DWORD			dwLastSaveTime;				//마지막으로 저장한 시간
 
-	DWORD			dwGameServerExp[8];			//게임서버 경험치 저장
+	std::int64_t	dwGameServerExp[8];			//게임서버 경험치 저장
 
 
 	//클라이언트 펑션 첵크
@@ -2090,10 +2090,12 @@ struct	sSERVER_MONEY {
 
 struct sSERVER_EXP {
 	int	Counter;
-	int	InputExp;
-	int	Total1;
-	int	Total2;
+	int	Reserved;
+	std::int64_t	InputExp;
+	std::int64_t	Total1;
+	std::int64_t	Total2;
 };
+static_assert(sizeof(sSERVER_EXP) == 32, "EXP totals are carried as 64-bit values");
 
 struct TRANS_TOTAL_EXPMONEY {
 	int	size,code;
@@ -2101,6 +2103,49 @@ struct TRANS_TOTAL_EXPMONEY {
 	sSERVER_MONEY	sServerMoney;
 	sSERVER_EXP		sServerExp;
 };
+static_assert(sizeof(TRANS_TOTAL_EXPMONEY) == 64, "Client EXP/money totals packet layout");
+
+// smTRANSCODE_ADDEXP / smTRANSCODE_ADDEXP_PARTY: EXP awarded for a monster kill.
+// Protect binds the amount to the monster; ExpOutCode is Protect ^ the server's
+// running total of EXP sent to this player (rsPLAYINFO::spEXP_Out).
+struct TRANS_ADD_EXP {
+	int		size,code;
+	DWORD	dwObjectSerial;
+	int		Reserved;
+	std::int64_t	Exp;
+	std::int64_t	Protect;
+	std::int64_t	ExpOutCode;
+};
+static_assert(sizeof(TRANS_ADD_EXP) == 40, "EXP award packet layout");
+
+inline std::int64_t GetAddExpProtectCode( std::int64_t exp , DWORD dwObjectSerial )
+{
+	const std::uint64_t code = (static_cast<std::uint64_t>(exp)*3 + std::uint64_t{dwObjectSerial}*13)*2002;
+	return static_cast<std::int64_t>(code);
+}
+
+// smTRANSCODE_CHECK_EXPDATA: game server -> data server (relayed by the client),
+// the player's EXP total sent by that game server, masked with dwCodeKey.
+struct TRANS_CHECK_EXPDATA {
+	int		size,code;
+	int		ServerCode;
+	DWORD	dwCodeKey;
+	std::uint64_t	ExpCode;
+	std::uint64_t	Protect;
+};
+static_assert(sizeof(TRANS_CHECK_EXPDATA) == 32, "Game server EXP report layout");
+
+inline std::uint64_t GetCheckExpDataMask( DWORD dwCodeKey )
+{
+	const std::uint64_t key = dwCodeKey;
+	return 0x55cc55cc33aa33aaULL ^ (key<<17) ^ (key>>8) ^ (key<<45);
+}
+
+inline std::uint64_t GetCheckExpDataProtect( std::uint64_t expCode , DWORD dwCodeKey )
+{
+	const std::uint64_t key = dwCodeKey;
+	return (97531*expCode) ^ ((key<<21) ^ (key>>5) ^ (key<<50));
+}
 
 //데이타 서버로 클라이언트 경유 전송
 struct	TRANS_SEND_DATASERVER {

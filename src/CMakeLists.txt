@@ -50,37 +50,22 @@ add_executable(PristonDatabaseTool "${PROJECT_SOURCE_DIR}/tools/DatabaseTool.cpp
 target_link_libraries(PristonDatabaseTool PRIVATE PristonServerDatabase)
 priston_set_runtime_directory(PristonDatabaseTool Server)
 
-add_library(PristonSharedSupport STATIC
-    "${PROJECT_SOURCE_DIR}/Shared/src/Utils/utils_exception.cpp"
-    "${PROJECT_SOURCE_DIR}/Shared/src/Utils/utils_logging.cpp"
-    "${PROJECT_SOURCE_DIR}/Shared/src/Utils/utils_string.cpp"
-    "${PROJECT_SOURCE_DIR}/Shared/src/Utils/utils_testing.cpp")
-target_include_directories(PristonSharedSupport PUBLIC
-    "${PROJECT_SOURCE_DIR}/Shared/src"
-    "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(PristonSharedSupport PUBLIC
-    PristonBuildOptions
-    PristonPlatform
-    PristonEngineCore)
-
 function(priston_add_game_executable target role)
     set(role_sources ${PRISTON_ORIGINAL_SOURCES})
 	list(APPEND role_sources ${PRISTON_SERVER_SOURCES})
     add_executable(${target} ${role_sources})
     if(WIN32)
         set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE TRUE)
-        target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/Resources/Script1.rc")
-        target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/Resources")
+        target_sources(${target} PRIVATE app/resources/Script1.rc)
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app/resources")
     endif()
     target_include_directories(${target} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/smLib3d"
-        "${PROJECT_SOURCE_DIR}/Shared/src")
+        "${CMAKE_CURRENT_SOURCE_DIR}/smLib3d")
     target_link_libraries(${target} PRIVATE
         PristonBuildOptions
         PristonPlatform
         PristonEngine
-        PristonSharedSupport
         Threads::Threads
         PristonSdlRuntime)
     target_compile_definitions(${target} PRIVATE SDL_MAIN_HANDLED=1)

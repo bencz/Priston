@@ -1,5 +1,5 @@
 #include "core/diagnostics/Log.h"
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>

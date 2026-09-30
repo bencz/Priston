@@ -21,7 +21,7 @@
 //#include <winsock2.h>
 //#include <mswsock.h>
 
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 
 #include "network/transport/smwsock.h"
 

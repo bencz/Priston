@@ -1,5 +1,6 @@
 #include "game/actors/progression/Experience.h"
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
+#include "network/protocol/TranscodeNames.h"
 
 #include "platform/Platform.h"
 #include <algorithm>
@@ -262,8 +263,8 @@ static int	CompWareHouseMoney = 0;
 int	WareHouseSubMoney = 0;					//창고에서 나온 누적 금액
 int TotalSubMoney = 0;						//돈이 나간 금액
 int TotalAddMoney = 0;						//돈이 들어온 금액
-int	TotalAddExp = 0;						//들어온 경험치
-int	TotalSubExp = 0;						//줄어든 경험치
+std::int64_t	TotalAddExp = 0;						//들어온 경험치
+std::int64_t	TotalSubExp = 0;						//줄어든 경험치
 
 
 smTRANS_COMMAND	*lpTransVirtualPotion = 0;
@@ -965,7 +966,7 @@ int	CheckStartCharInfo()
 
 //메모리 검사 모듈 받음2
 sSERVER_MONEY	sServerMoney[3] = { {0,0,0,0,0},{0,0,0,0,0} };
-sSERVER_EXP		sServerExp[3] = { {0,0,0,0},{0,0,0,0} };
+sSERVER_EXP		sServerExp[3] = {};
 DWORD			dwLastSendTotalExpMoenyTime = 0;
 
 //받은 경험치 돈데이타 수치를 서버에 보내서 확인
@@ -1043,7 +1044,7 @@ int CheckServerMoney( smWINSOCK *lpsmSock , TRANS_ITEMINFO	*lpTransItemInfo )
 }
 
 //서버에서 들어온 경험치의 양 확인
-int CheckServerExp( smWINSOCK *lpsmSock , smTRANS_COMMAND	*lpTransCommand )
+int CheckServerExp( smWINSOCK *lpsmSock , const TRANS_ADD_EXP *lpTransAddExp )
 {
 	sSERVER_EXP	*lpServerExp;
 
@@ -1067,13 +1068,13 @@ int CheckServerExp( smWINSOCK *lpsmSock , smTRANS_COMMAND	*lpTransCommand )
 
 	if ( lpServerExp ) 
 	{
-		lpServerExp->InputExp += lpTransCommand->WParam;
+		lpServerExp->InputExp += lpTransAddExp->Exp;
 		lpServerExp->Counter++;
-		lpServerExp->Total1 = lpTransCommand->SParam;
-		lpServerExp->Total2 = lpTransCommand->EParam;
+		lpServerExp->Total1 = lpTransAddExp->Protect;
+		lpServerExp->Total2 = lpTransAddExp->ExpOutCode;
 
 		// 장별 - 경험치 에러 위해 (800000 - > 1600000 = 경험치 2배 이벤트)
-		int cnt = (lpServerExp->Total1^lpServerExp->Total2) + 1600000;		//오차율 적용
+		const std::int64_t cnt = (lpServerExp->Total1^lpServerExp->Total2) + 1600000;		//오차율 적용
 		if ( cnt<lpServerExp->InputExp ) 
 		{
 			SendSetHackUser( 83 );
@@ -1419,7 +1420,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 	DWORD	dwTime;
 	DWORD	dwDataKey;
 	smCHAR_INFO	*lpCharInfo_MsgBack = 0;
-	int		addExp , addMoney;
+	TRANS_ADD_EXP	*lpTransAddExp;
+	std::int64_t	addExp = 0;
+	int		addMoney;
 	DWORD	dwEncCode;
 	//char	szBuff[128];
 
@@ -2515,30 +2518,34 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 		case smTRANSCODE_ADDEXP:
 		case smTRANSCODE_ADDEXP_PARTY:
 			//경험치 획득
-			lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
+			lpTransAddExp = (TRANS_ADD_EXP *)pData->Buff;
+			if ( IPData[0]<sizeof(TRANS_ADD_EXP) ) break;
 
-			lpChar = FindAutoPlayer( lpTransCommand->LParam );
+			lpChar = FindAutoPlayer( lpTransAddExp->dwObjectSerial );
 			if ( lpChar && !lpChar->RecvExp ) {
-				if ( lpTransCommand->SParam==((lpTransCommand->WParam*3 + lpTransCommand->LParam*13)*2002) ) {
+				if ( lpTransAddExp->Protect==GetAddExpProtectCode( lpTransAddExp->Exp , lpTransAddExp->dwObjectSerial ) ) {
 					//경험치 추가
-					CheckServerExp( pData->smMySock , lpTransCommand );
+					CheckServerExp( pData->smMySock , lpTransAddExp );
 
-					AddExp( lpTransCommand->WParam );
-					lpChar->RecvExp += lpTransCommand->WParam;
-					addExp = lpTransCommand->WParam;
+					AddExp( lpTransAddExp->Exp );
+					lpChar->RecvExp += lpTransAddExp->Exp;
+					addExp = lpTransAddExp->Exp;
 
 					if ( IPData[1]==smTRANSCODE_ADDEXP ) {
 						CheckChangeJob3QuestItem( lpChar->smCharInfo.StatePoint );
 					}
 				}
 				else {
+					Log::getInstance()->output( LOG_ERROR, "ADDEXP rejected: serial %u exp %lld failed its protect code", lpTransAddExp->dwObjectSerial, static_cast<long long>(lpTransAddExp->Exp) );
 					//해킹 시도한 유저 자동 신고 ( 경험치 조작 방지 )
-					SendSetHackUser2( 1800 , lpTransCommand->WParam );
+					SendSetHackUser2( 1800 , static_cast<int>( lpTransAddExp->Exp ) );
 				}
 			}
 			else {
+				Log::getInstance()->output( LOG_ERROR, "ADDEXP ignored: serial %u exp %lld monster %s, already received %lld", lpTransAddExp->dwObjectSerial,
+					static_cast<long long>(lpTransAddExp->Exp), lpChar ? "found" : "not found", static_cast<long long>(lpChar ? lpChar->RecvExp : 0) );
 				//해킹 시도한 유저 자동 신고 ( 경험치 조작 방지 )
-				//SendSetHackUser2( 1810 , lpTransCommand->WParam );
+				//SendSetHackUser2( 1810 , static_cast<int>( lpTransAddExp->Exp ) );
 			}
 			break;
 
@@ -4174,8 +4181,8 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 
 			if ( addExp ) {
 
-				cnt = (lpCurPlayer->smCharInfo.Exp^CodeXorExp)-(lpCharInfo_MsgBack->Exp^CodeXorExp);
-				if ( cnt>addExp ) {
+				const std::int64_t gainedExp = static_cast<std::int64_t>( GetXorExp64( &lpCurPlayer->smCharInfo )-GetXorExp64( lpCharInfo_MsgBack ) );
+				if ( gainedExp>addExp ) {
 					memcpy( &lpCurPlayer->smCharInfo ,lpCharInfo_MsgBack, sizeof(smCHAR_INFO) );
 					SaveGameData();						//게임을 저장
 					lpCurPlayer->smCharInfo.Exp ++;
@@ -8903,16 +8910,16 @@ int	SetTotalAddMoney( int Money )
 	return TRUE;
 }
 
-int	SetTotalAddExp( int Exp )
+int	SetTotalAddExp( std::int64_t Exp )
 {
-	TotalAddExp = Priston::Experience::ToWord(std::uint32_t(TotalAddExp) + std::uint32_t(Exp));
+	TotalAddExp += Exp;
 
 	return TRUE;
 }
 
-int	SetTotalSubExp( int Exp )
+int	SetTotalSubExp( std::int64_t Exp )
 {
-	TotalSubExp = Priston::Experience::ToWord(std::uint32_t(TotalSubExp) + std::uint32_t(Exp));
+	TotalSubExp += Exp;
 
 	return TRUE;
 }
@@ -8926,20 +8933,20 @@ int	GetTotalMoney()
 	return m;
 }
 
-int GetTotalSubExp()
+std::int64_t GetTotalSubExp()
 {
-	int m;
+	std::int64_t m;
 
-	m = Priston::Experience::ToWord(std::uint32_t(sServerExp[0].InputExp) + std::uint32_t(sServerExp[1].InputExp) + std::uint32_t(sServerExp[2].InputExp) - std::uint32_t(TotalAddExp) + std::uint32_t(TotalSubExp));
+	m = sServerExp[0].InputExp+sServerExp[1].InputExp+sServerExp[2].InputExp-TotalAddExp+TotalSubExp;
 
 	return m;
 }
 
-int GetTotalExp()
+std::int64_t GetTotalExp()
 {
-	int m;
+	std::int64_t m;
 
-	m = Priston::Experience::ToWord(std::uint32_t(sServerExp[0].InputExp) + std::uint32_t(sServerExp[1].InputExp) + std::uint32_t(sServerExp[2].InputExp) + std::uint32_t(TotalAddExp) - std::uint32_t(TotalSubExp));
+	m = sServerExp[0].InputExp+sServerExp[1].InputExp+sServerExp[2].InputExp+TotalAddExp-TotalSubExp;
 
 	return m;
 }

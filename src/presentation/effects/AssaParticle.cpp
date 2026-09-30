@@ -1,6 +1,6 @@
 #include <iterator>
 #include <algorithm>
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/hoAssaParticleEffect.h"

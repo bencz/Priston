@@ -1,5 +1,5 @@
 ﻿#include "game/world/Stage.h"
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "presentation/ui/text/HoTextFile.h"

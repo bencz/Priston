@@ -7,7 +7,7 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
 - [Índice de todos os fontes e shaders](source-index.md): caminho, linhas,
   domínio sugerido e participação no build configurado.
 - [Inventário JSON](source-map.json): hashes, condicionais e candidatos locais
-  de includes. Cobre `src/` e `Shared/`, sem TestEngine, OriginalSource ou SDKs.
+  de includes. Cobre `src/`, sem TestEngine, OriginalSource ou SDKs.
 - [Revisão D9](modernization-stage-d9-review.md): divisões restantes, remoção DX7/8,
   pipeline, SIMD e avaliação de epoll/kqueue/IOCP.
 - [Triagem por arquivo](source-review.md): 842 registros e 62 análises dirigidas;
@@ -57,7 +57,7 @@ unchanged at the asset-decoding boundary. See the detailed
 | Domínio pretendido | Implementação atual / entradas de navegação | Proprietário ou limite |
 | --- | --- | --- |
 | app | `app/WinMain.cpp`, `WorldPresentation.cpp`, `PresentationPacing.cpp` | Bootstrap, mensagens, passo de simulação, câmera e composição; globais compartilhadas declaradas em ApplicationFrameState.h |
-| core | `core/CpuFeatures`, `core/diagnostics` e `Shared/src/Utils` | Detecção/dispatch de CPU, diagnóstico e utilitários; tipos e matemática ainda têm donos em platform/render/smLib3d |
+| core | `core/CpuFeatures`, `core/diagnostics` (Log, GameLog) e `core/text` (ScriptTokens, STRCLASS) | Detecção/dispatch de CPU, diagnóstico e tokens de script em bytes; tipos e matemática ainda têm donos em platform/render/smLib3d |
 | platform | `platform/{sdl,posix,linux,windows,macos,win32_compat}` | Janela, entrada, arquivos, threads e serviços nativos; compatibilidade Win32 POSIX ainda existe |
 | assets/legacy | `smLib3d/LegacyBinaryReader.h`, `smRead3d.cpp`, `smObj3d.cpp`, `serialization/LegacyRecordData.cpp` | Layouts persistidos de largura fixa; separar codec de recurso em memória sem alterar formatos |
 | assets/models e animation | `assets/models/{PatternCache,ModelPreload}.cpp` (smPATTERN), `render/scene/RenderMesh.cpp`, recursos ActorResources dos backends | Cache/vida útil do modelo, seleção, pose e paleta; shared_ptr de geometria não representa uma entidade |

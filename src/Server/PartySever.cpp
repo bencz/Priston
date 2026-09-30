@@ -457,7 +457,7 @@ int	rsPLAYINFO::UpdateServerPartyPlayer( TRANS_PARTY_PLAYINFO *lpTransPartyPlayI
 
 
 //레벨 차이별 경험치 획득
-int srGetTotalExp( int Exp , int Level );
+std::int64_t srGetTotalExp( std::int64_t Exp , int Level );
 
 // 박재원 - 파티 경험치 획득량 수정
 int	PartyExpTable[8][2] = {
@@ -474,9 +474,9 @@ int	PartyExpTable[8][2] = {
 //파티원 경험치 획득
 int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 {
-	smTRANS_COMMAND	smTransCommand;
-	int	Exp;
-	int	PartyExp[2];
+	TRANS_ADD_EXP	TransAddExp{};
+	std::int64_t	Exp;
+	std::int64_t	PartyExp[2];
 	int	cnt;
 	int x,z,dist;
 	int Sucess = 0;
@@ -485,9 +485,9 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 	if ( dwPartyInfo!=PARTY_STATE_MASTER || !lpsmSock ) return FALSE;
 
 	//경험치 획득
-	smTransCommand.size = sizeof( smTRANS_COMMAND );
-	smTransCommand.WParam = 0;										//획득 경험치
-	smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호
+	TransAddExp.size = sizeof( TRANS_ADD_EXP );
+	TransAddExp.Exp = 0;										//획득 경험치
+	TransAddExp.dwObjectSerial = lpChar->dwObjectSerial;					//몬스터 고유번호
 	Exp = srGetTotalExp( lpChar->smMonsterInfo.GetExp , lpChar->smCharInfo.Level-PartyLevelAverage );
 
 	PartyExp[0] = (Exp*PartyExpTable[PartyUserCount-1][0])/100;			//본인 획득
@@ -498,22 +498,22 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 		if ( lpPartyPlayers[cnt] && lpPartyPlayers[cnt]->lpsmSock ) {
 
 			if ( lpPartyPlayers[cnt]==lpPlayInfo ) {
-				smTransCommand.code = smTRANSCODE_ADDEXP;
-				smTransCommand.WParam = PartyExp[0];										//본인 획득
+				TransAddExp.code = smTRANSCODE_ADDEXP;
+				TransAddExp.Exp = PartyExp[0];										//본인 획득
 				Sucess++;
 			}
 			else {
-				smTransCommand.code = smTRANSCODE_ADDEXP_PARTY;
+				TransAddExp.code = smTRANSCODE_ADDEXP_PARTY;
 				x = (lpPlayInfo->Position.x - lpPartyPlayers[cnt]->Position.x)>>FLOATNS;
 				z = (lpPlayInfo->Position.z - lpPartyPlayers[cnt]->Position.z)>>FLOATNS;
 				dist = x*x+z*z;
 				if ( dist<PARTY_GETTING_DIST )
-					smTransCommand.WParam = PartyExp[1];										//파티원 획득
+					TransAddExp.Exp = PartyExp[1];										//파티원 획득
 				else
-					smTransCommand.WParam = 0;
+					TransAddExp.Exp = 0;
 			}
 
-			if ( smTransCommand.WParam ) {
+			if ( TransAddExp.Exp ) {
 				ExpUp = 0;
 
 				if ( lpPartyPlayers[cnt]->dwTime_PrimeItem_ExpUp>(DWORD)tServerTime ) {
@@ -552,19 +552,19 @@ int rsPLAYINFO::GetPartyExp( smCHAR *lpChar , rsPLAYINFO *lpPlayInfo )
 
 				//시간별 경험치 분배 ( 베트남 )
 				if ( rsServerConfig.ExpGameTimeMode ) {
-					smTransCommand.WParam = (smTransCommand.WParam*rsGetExp_GameTime( lpPartyPlayers[cnt] ))/100;
+					TransAddExp.Exp = (TransAddExp.Exp*rsGetExp_GameTime( lpPartyPlayers[cnt] ))/100;
 				}
 
 				if ( ExpUp ) {
 					//유료 아이템 사용중 또는 PC방 ( 경험치 30% + 20% 추가 )
-					smTransCommand.WParam += (smTransCommand.WParam*ExpUp)/100;
+					TransAddExp.Exp += (TransAddExp.Exp*ExpUp)/100;
 				}
 
-				lpPartyPlayers[cnt]->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록
-				smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13)*2002;	//조작 방지 프로텍터 코드
-				smTransCommand.EParam = smTransCommand.SParam^lpPartyPlayers[cnt]->spEXP_Out;
+				lpPartyPlayers[cnt]->spEXP_Out += TransAddExp.Exp;		//나간 경험치 기록
+				TransAddExp.Protect = GetAddExpProtectCode( TransAddExp.Exp , TransAddExp.dwObjectSerial );	//조작 방지 프로텍터 코드
+				TransAddExp.ExpOutCode = TransAddExp.Protect^lpPartyPlayers[cnt]->spEXP_Out;
 
-				lpPartyPlayers[cnt]->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+				lpPartyPlayers[cnt]->lpsmSock->Send2( (char *)&TransAddExp , TransAddExp.size , TRUE );
 			}
 		}
 	}

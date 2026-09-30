@@ -285,7 +285,7 @@ int srAutoPlayMain()
 
 Called every tick.  Iterates `rsPlayInfo[CONNECTMAX]` in interleaved stripes to spread load:
 
-- **AutoPlayServer path** (monster server): stride 0x40 (64 slots), start = `srAutoTransCounter & 0x3F`.  Calls `srTransPlayData()` (sends nearby monster states) and `rsSendGameServerExp()` (sends XP if pending).
+- **AutoPlayServer path** (monster server): stride 0x40 (64 slots), start = `srAutoTransCounter & 0x3F`.  Calls `srTransPlayData()` (sends nearby monster states) and `rsSendGameServerExp()` (at most every 60 s per player while `spEXP_Out > 0`, sends the masked 64-bit EXP total in a `TRANS_CHECK_EXPDATA` to the data server, relayed through the client; see [networking/packets-anticheat-control.md](../networking/packets-anticheat-control.md)).
 - **UserPlayServer path** (relay server): stride 0x20 (32 slots), start = `srAutoTransCounter & 0x1F`.  Calls `srTransPlayUserData()` (sends nearby player states).
 
 Players with `(dwPlayServTime - dwLastRecvTime) >= OVER_TRANS_TIME (1500 ms)` are skipped — their connection is timed out.

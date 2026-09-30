@@ -403,7 +403,7 @@ list:
 | `Nature` | `int` | Alignment/temperament. |
 | `Undead` | `int` | Undead flag (affects healing). |
 | `GenerateGroup[2]` | `int[2]` | Min/max count per spawn group. |
-| `GetExp` | `int` | Experience awarded on kill. |
+| `GetExp` | `std::int64_t` | Experience awarded on kill (`*경험치`, parsed with `std::strtoll`). 64-bit because monster values exceed `INT_MAX` (for example 3,050,000,000); the struct is in-memory only and never serialized. |
 | `SpAttackPercetage` | `int` | Special attack trigger percent. |
 | `MoveRange` | `int` | Wander radius. |
 | `DamageStunPers` | `int` | Stun chance on hit (percent). |

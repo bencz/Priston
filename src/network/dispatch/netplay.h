@@ -289,11 +289,11 @@ extern TRANS_ITEMINFO	TransRecvItem;
 //경험치와 돈 거래 금액을 토탈에 기록한다
 int	SetTotalAddMoney( int Money );
 int	SetTotalSubMoney( int Money );
-int	SetTotalAddExp( int Exp );
-int	SetTotalSubExp( int Exp );
-int GetTotalExp();
+int	SetTotalAddExp( std::int64_t Exp );
+int	SetTotalSubExp( std::int64_t Exp );
+std::int64_t GetTotalExp();
 int	GetTotalMoney();
-int GetTotalSubExp();
+std::int64_t GetTotalSubExp();
 
 
 // pluto 제련 데이타를 서버로 보냄

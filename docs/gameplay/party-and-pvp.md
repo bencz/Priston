@@ -249,22 +249,22 @@ Sends a `TRANS_CHATMESSAGE` packet with `dwIP = 4` (party chat colour flag) and 
 
 ## EXP Sharing
 
-EXP sharing is fully **server-authoritative** and is processed in `GetPartyExp` (`src/server/PartySever.cpp:462–562`).
+EXP sharing is fully **server-authoritative** and is processed in `rsPLAYINFO::GetPartyExp` (`src/Server/PartySever.cpp:475–575`). All EXP values in it (`Exp`, `PartyExp[2]`, `TRANS_ADD_EXP::Exp`) are `std::int64_t`, matching `smCHAR_MONSTER_INFO::GetExp` and `srGetTotalExp()`, so monster values above `INT_MAX` and the percentage products cannot overflow.
 
 ### When it runs
 
-In `OnSever.cpp` around line 9085–9092, when a monster is killed and the killing player (`lprsPlayInfo`) has `dwPartyInfo != 0`, the master's `GetPartyExp` is called. If the master pointer is invalid, the party state is silently cleared.
+In `rsOpen_MonsterItemExp()` (`src/Server/OnSever.cpp:9118–9125`), when a monster is killed and the killing player (`lprsPlayInfo`) has `dwPartyInfo != 0`, the master's `GetPartyExp` is called. If the master pointer is null or `GetPartyExp` returns `FALSE` (caller is not the master, master has no socket, or the killer was not found in `lpPartyPlayers[]`), the killer's party state is silently cleared (`dwPartyInfo = PARTY_STATE_NONE`, `lpPartyMaster = NULL`) and no EXP is sent for that kill.
 
 ### Step 1 — Base EXP with level-difference penalty
 
 ```c
 Exp = srGetTotalExp( lpChar->smMonsterInfo.GetExp,
                      lpChar->smCharInfo.Level - PartyLevelAverage );
-// src/server/OnSever.cpp:8303–8333 (srGetTotalExp definition)
-// src/server/PartySever.cpp:478
+// std::int64_t srGetTotalExp(std::int64_t Exp, int Level) — src/Server/OnSever.cpp:8337
+// src/Server/PartySever.cpp:491
 ```
 
-The `srGetTotalExp` function (defined `src/server/OnSever.cpp:8303`) adjusts the raw monster EXP based on the absolute level difference between the **monster's level** and the **party's average level**:
+The `srGetTotalExp` function (defined `src/Server/OnSever.cpp:8337`, forward-declared in `PartySever.cpp` with the same `std::int64_t` signature) adjusts the raw monster EXP based on the absolute level difference between the **monster's level** and the **party's average level** (`Exp`, `(Exp*85)/100`, `(Exp*70)/100`, `(Exp*55)/100`, all in 64-bit arithmetic):
 
 | `|Level difference|` | EXP multiplier |
 |--------------------|----------------|
@@ -296,9 +296,9 @@ int PartyExpTable[8][2] = {
 - Index `[PartyUserCount - 1][1]` → each other member's share percentage.
 
 ```c
-PartyExp[0] = (Exp * PartyExpTable[PartyUserCount-1][0]) / 100;  // killer
-PartyExp[1] = (Exp * PartyExpTable[PartyUserCount-1][1]) / 100;  // non-killers
-// src/server/PartySever.cpp:481–482
+PartyExp[0] = (Exp * PartyExpTable[PartyUserCount-1][0]) / 100;  // killer      (int64)
+PartyExp[1] = (Exp * PartyExpTable[PartyUserCount-1][1]) / 100;  // non-killers (int64)
+// src/Server/PartySever.cpp:493–494
 ```
 
 ### Step 3 — Distance check for non-killer members
@@ -310,13 +310,13 @@ x = (lpPlayInfo->Position.x - lpPartyPlayers[cnt]->Position.x) >> FLOATNS;
 z = (lpPlayInfo->Position.z - lpPartyPlayers[cnt]->Position.z) >> FLOATNS;
 dist = x*x + z*z;
 if (dist < PARTY_GETTING_DIST)   // (18*64)^2 = 1,327,104
-    smTransCommand.WParam = PartyExp[1];
+    TransAddExp.Exp = PartyExp[1];
 else
-    smTransCommand.WParam = 0;   // no EXP if too far
-// src/server/PartySever.cpp:494–500
+    TransAddExp.Exp = 0;         // no EXP if too far
+// src/Server/PartySever.cpp:507–513
 ```
 
-The killer always gets `PartyExp[0]` regardless of distance (verified by the `lpPartyPlayers[cnt] == lpPlayInfo` branch at line 487).
+The killer always gets `PartyExp[0]` regardless of distance (the `lpPartyPlayers[cnt] == lpPlayInfo` branch at line 500). When the resulting amount is 0 (out of range, or a 0% share) the member is skipped entirely: no bonus is computed, `spEXP_Out` is unchanged and no packet is sent.
 
 ### Step 4 — Premium and bonus multipliers (additive)
 
@@ -336,27 +336,38 @@ After the distance check, several `ExpUp` bonuses are applied additively:
 
 Total bonus applied:
 ```c
-smTransCommand.WParam += (smTransCommand.WParam * ExpUp) / 100;
-// src/server/PartySever.cpp:546–548
+TransAddExp.Exp += (TransAddExp.Exp * ExpUp) / 100;   // int64
+// src/Server/PartySever.cpp:558–561
 ```
 
-If `rsServerConfig.ExpGameTimeMode` is set, EXP is also scaled by a time-of-day multiplier before the `ExpUp` bonus (`src/server/PartySever.cpp:541–543`).
+If `rsServerConfig.ExpGameTimeMode` is set, EXP is also scaled by the member's session play-time ratio from `rsGetExp_GameTime()` (100 / 50 / 0 %) before the `ExpUp` bonus (`src/Server/PartySever.cpp:554–556`).
 
 ### Step 5 — Anti-cheat watermark
 
 ```c
-lpPartyPlayers[cnt]->spEXP_Out += smTransCommand.WParam;
-smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13) * 2002;
-smTransCommand.EParam = smTransCommand.SParam ^ lpPartyPlayers[cnt]->spEXP_Out;
-// src/server/PartySever.cpp:550–553
+lpPartyPlayers[cnt]->spEXP_Out += TransAddExp.Exp;
+TransAddExp.Protect    = GetAddExpProtectCode( TransAddExp.Exp , TransAddExp.dwObjectSerial );
+TransAddExp.ExpOutCode = TransAddExp.Protect ^ lpPartyPlayers[cnt]->spEXP_Out;
+lpPartyPlayers[cnt]->lpsmSock->Send2( (char *)&TransAddExp , TransAddExp.size , TRUE );
+// src/Server/PartySever.cpp:563–567
 ```
-`spEXP_Out` is a running total of EXP sent to each player. The server later validates incoming EXP acknowledgements against this to detect EXP duplication hacks.
+`spEXP_Out` (`std::int64_t`) is a running total of EXP this game server has sent to each player; `ExpOutCode` carries the recipient's total **after** this award, XORed with `Protect`. `GetAddExpProtectCode(exp, serial)` = `(uint64(exp)*3 + uint64(serial)*13)*2002` modulo 2^64. The client stores `Protect`/`ExpOutCode` in its `sSERVER_EXP` slot and reports them back in `smTRANSCODE_CHECK_EXPMONEY`, where `rsCheckTotalExpMoney()` compares them with `spEXP_Out` to detect EXP duplication hacks (see [experience-and-progression.md](experience-and-progression.md#anti-cheat-and-integrity-checks)).
 
 ### Packets sent
 
-- To killer: `smTRANSCODE_ADDEXP (0x48470031)` with `WParam = PartyExp[0]`.
-- To each in-range non-killer: `smTRANSCODE_ADDEXP_PARTY (0x48470029)` with `WParam = PartyExp[1]`.
-- `LParam` = monster's `dwObjectSerial` in all cases.
+All awards use the 40-byte `TRANS_ADD_EXP` (`src/network/protocol/smPacket.h`), one value-initialised instance reused across members:
+
+| Offset | Field | Type | Value |
+|---|---|---|---|
+| 0 | `size` | `int` | 40 |
+| 4 | `code` | `int` | `smTRANSCODE_ADDEXP (0x48470031)` for the killer, `smTRANSCODE_ADDEXP_PARTY (0x48470029)` for other members |
+| 8 | `dwObjectSerial` | `DWORD` | Killed monster's `dwObjectSerial` (all recipients) |
+| 12 | `Reserved` | `int` | 0 |
+| 16 | `Exp` | `std::int64_t` | `PartyExp[0]` (killer) or `PartyExp[1]` (in-range member) after time ratio and bonus |
+| 24 | `Protect` | `std::int64_t` | `GetAddExpProtectCode(Exp, dwObjectSerial)` |
+| 32 | `ExpOutCode` | `std::int64_t` | `Protect ^ recipient.spEXP_Out` |
+
+Clients apply both codes through the same handler (size, monster lookup, `RecvExp`, `Protect` checks, then `AddExp`); only `smTRANSCODE_ADDEXP` additionally calls `CheckChangeJob3QuestItem()`.
 
 ---
 
@@ -640,7 +651,7 @@ When `rsServerConfig.AreaServer.IP_Count > 0` (multi-server setup), the client r
 | `AttackCount >= 40` in 5 sec | `src/server/Svr_Damge.cpp:135–153` | Attack-rate hack; sets blacklist at 40, `BadPlayer = TRUE` at 80 |
 | `(dwPlayServTime - dwRecvTimePlayBuff) > 7000` ms | `src/server/Svr_Damge.cpp:188–191` | Stale position buffer; rejects damage |
 | `BadPlayer == TRUE` | `src/server/Svr_Damge.cpp:122` | All incoming attack packets rejected for flagged players |
-| `spEXP_Out` rolling checksum | `src/server/PartySever.cpp:550–552` | EXP duplication detection |
+| `spEXP_Out` rolling checksum (`TRANS_ADD_EXP::Protect` / `ExpOutCode`) | `src/Server/PartySever.cpp:563–565` | EXP duplication detection |
 | `spMoney_Out` rolling checksum | `src/server/PartySever.cpp:609–615` | Money duplication detection |
 | `rsServerConfig.DisableParty` | `src/server/OnSever.cpp:18473` | Globally disables party formation server-side |
 
@@ -660,8 +671,8 @@ When `rsServerConfig.AreaServer.IP_Count > 0` (multi-server setup), the client r
 | `0x484700A5` | `smTRANSCODE_PARTY_COMMAND` | C→S | Lead transfer / disband / kick / leave (LParam 0–3) |
 | `0x484700D0` | `smTRANSCODE_PARTY_POTION` | C→S→party | Party-wide potion/heal broadcast relay |
 | `0x48471015` | `smTRANSCODE_PARTY_CHATMSG` | C→S→party | Party chat message |
-| `0x48470029` | `smTRANSCODE_ADDEXP_PARTY` | S→C | EXP grant to non-killer party member |
-| `0x48470031` | `smTRANSCODE_ADDEXP` | S→C | EXP grant to killer (solo or party) |
+| `0x48470029` | `smTRANSCODE_ADDEXP_PARTY` | S→C | EXP grant to non-killer party member (`TRANS_ADD_EXP`, 40 bytes) |
+| `0x48470031` | `smTRANSCODE_ADDEXP` | S→C | EXP grant to killer (solo or party) (`TRANS_ADD_EXP`, 40 bytes) |
 | `0x50320A00` | `smTRANSCODE_PARTY_SKILL` | C→S | Party-wide skill effect broadcast |
 
 ---

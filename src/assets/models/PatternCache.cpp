@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include "core/GameUnits.h"
 #include "assets/models/PatternCache.h"
 #include "assets/models/ModelIndex.h"

@@ -1,7 +1,7 @@
 #define _SINBARAM
 
 #if defined(_WIN32)
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include <winsock2.h>
 #include <oleauto.h>
 #include <shellapi.h>
@@ -19,7 +19,7 @@
 #include <cstdlib>
 #include "core/diagnostics/Log.h"
 
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 #include "app/ApplicationFrameState.h"
 #include "app/PresentationPacing.h"
 #include "app/WorldPresentation.h"

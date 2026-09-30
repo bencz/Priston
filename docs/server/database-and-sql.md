@@ -1232,9 +1232,9 @@ Fields saved alongside character stats. Listed in struct order:
 | `dwTime_PrimeItem_HelpPet` | `DWORD` | Expiry timestamp: Helper pet |
 | `dwTime_PrimeItem_VampCuspid_EX` | `DWORD` | Expiry timestamp: Vampire Cuspid EX |
 | `dwTime_PrimeItem_StaminaReduce` | `DWORD` | Expiry timestamp: Stamina reduce effect |
-| `TotalSubExp` | `int` | Accumulated sub-exp earned client-side |
+| `TotalSubExp` | `int` | Low 32 bits of the client's 64-bit session sub-EXP total (`GetTotalSubExp()`: EXP accepted from game servers plus EXP lost to death/field exit); high word in `TotalSubExp_High`. Read with `GetSaveTotalSubExp()` by the -9 save check |
 | `TotalMoney` | `int` | Accumulated money earned client-side |
-| `TotalExp` | `int` | Accumulated exp earned client-side |
+| `TotalExp` | `int` | Low 32 bits of the client's 64-bit session EXP total (`GetTotalExp()`), XOR'd with `PosX`; high word (unmasked) in `TotalExp_High`. Read with `GetSaveTotalExp()` |
 | `szMasterID[32]` | `char` | Account ID that owns this character |
 | `QuestInfo` | `sQUEST_INFO` | Active quest state |
 | `LastQuestInfo` | `sLAST_QUEST_INFO` | Completed quest history (32-entry ring, `LAST_QUEST_MAX=32`) |
@@ -1243,7 +1243,9 @@ Fields saved alongside character stats. Listed in struct order:
 | `wManaBoosterUsing[2]` | `WORD` | Mana booster active state |
 | `wStaminaBoosterUsing[2]` | `WORD` | Stamina booster active state |
 | `wSkillDelayUsing[2]` | `WORD` | Skill delay item state |
-| `dwTemp2[34]` | `DWORD` | Reserved buffer |
+| `TotalSubExp_High` | `int` | Offset 376: high 32 bits of `TotalSubExp` (0 in saves written before the field existed) |
+| `TotalExp_High` | `int` | Offset 380: high 32 bits of `TotalExp`, not masked by `PosX` (0 in older saves) |
+| `dwTemp2[32]` | `DWORD` | Reserved buffer, offsets 384–511; the struct remains exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which also pins offsets 376/380) |
 
 ### `rsRECORD_DBASE` class (`src/shared/record.h:202`, `src/shared/record.cpp`)
 

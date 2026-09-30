@@ -158,6 +158,9 @@ if(TARGET PristonServer)
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     set_tests_properties(server-item-use PROPERTIES
         WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 180)
+    add_test(NAME server-exp-totals COMMAND PristonServerItemUseTests --exp-totals)
+    set_tests_properties(server-exp-totals PROPERTIES
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
     add_test(NAME item-organization-server COMMAND PristonServerItemUseTests --item-organization)
     set_tests_properties(item-organization-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

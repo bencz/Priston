@@ -1,6 +1,6 @@
 #include "assets/models/PatternCache.h"
 #include "core/diagnostics/Log.h"
-#include "common.h"
+#include "platform/Types.h"
 #include <climits>
 #include <cstring>
 

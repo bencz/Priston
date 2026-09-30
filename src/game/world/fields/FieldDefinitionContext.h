@@ -1,6 +1,6 @@
 #pragma once
 // Shared declarations used by the authored field definitions.
-#include "common.h"
+#include "platform/Types.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>

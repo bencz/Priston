@@ -1,7 +1,7 @@
 #include "game/actors/AnimationItems.h"
 #include "render/scene/RenderMath.h"
 #include "game/skills/AnimationSkillCatalog.h"
-#include "common.h"
+#include "platform/Types.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>

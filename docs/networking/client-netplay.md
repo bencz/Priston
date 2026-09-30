@@ -327,7 +327,7 @@ On receive of an encrypted packet:
 3. If `cnt < (EncPacketRecvCount - ENC_PACKET_REC_MAX)` — too old, return FALSE.
 4. `PushEncRecvPacket(cnt)` records it.
 
-`PUTITEM` and `ADDEXP` are additionally blocked if they arrive **unencrypted** (netplay.cpp:1618-1619).
+`PUTITEM` and `ADDEXP` are additionally blocked if they arrive **unencrypted** (`src/network/dispatch/netplay.cpp:1535`). `ADDEXP_PARTY` is not in that filter, but the server only sends it encoded.
 
 ---
 
@@ -391,8 +391,8 @@ Entry point: `netplay.cpp:1482`. Guarded by `cSection` critical section (entered
 | `smTRANSCODE_CHECK_NETSTATE` | 0x4847008B | Heartbeat from main server; updates `dwMainServ_RecvTime` |
 | `smTRANSCODE_CHECK_NETSTATE2..5` | various | Per-connection heartbeats for data/user/extend/area servers |
 | `smTRANSCODE_SERVER_INFO` | 0x484700C0 | Server time, clan server list, area server URLs |
-| `smTRANSCODE_ADDEXP` | 0x48470031 | EXP grant (must be encrypted); validates `SParam == (WParam*3 + LParam*13)*2002` |
-| `smTRANSCODE_ADDEXP_PARTY` | 0x48470032 | Party EXP grant; same checksum formula, same handler |
+| `smTRANSCODE_ADDEXP` | 0x48470031 | EXP grant (must be encrypted); 40-byte `TRANS_ADD_EXP`; validates length, `RecvExp`, and `Protect == GetAddExpProtectCode(Exp, dwObjectSerial)` |
+| `smTRANSCODE_ADDEXP_PARTY` | 0x48470029 | Party EXP grant; same struct, checksum and handler (no `CheckChangeJob3QuestItem()` call) |
 | `smTRANSCODE_WARPFIELD` | 0x48470040 | Teleport player to coordinates + field index |
 | `smTRANSCODE_TRADEITEMS` | 0x48470041 | Trade window contents from remote player |
 | `smTRANSCODE_TRADE_REQUST` | 0x48470042 | Trade request; LParam: 0=request, 1=server-confirm, 2=open window, 3=cancel |
@@ -538,9 +538,16 @@ Chat prefixes (parsed in `rsMainServer.SendChat`):
 
 ## Anti-Cheat Mechanisms
 
-### 1. EXP Checksum (netplay.cpp:2574-2602)
+### 1. EXP Checksum (`src/network/dispatch/netplay.cpp:2518-2547`)
 
-`ADDEXP` and `ADDEXP_PARTY` only accepted if `SParam == (WParam*3 + LParam*13)*2002`. Note: `LParam` is the target character's `dwObjectSerial`, `WParam` is the EXP amount. Failure triggers `SendSetHackUser2(1800, WParam)`.
+`ADDEXP` and `ADDEXP_PARTY` carry a 40-byte `TRANS_ADD_EXP` (`size`, `code`, `DWORD dwObjectSerial`, `int Reserved`, `std::int64_t Exp`, `std::int64_t Protect`, `std::int64_t ExpOutCode`). The handler:
+
+1. ignores the packet if the decoded length `IPData[0] < sizeof(TRANS_ADD_EXP)`;
+2. looks up the monster with `FindAutoPlayer(dwObjectSerial)` and ignores the award if the monster is unknown or its `smCHAR::RecvExp` (`std::int64_t`) is already non-zero;
+3. accepts only if `Protect == GetAddExpProtectCode(Exp, dwObjectSerial)` (`(uint64(Exp)*3 + uint64(dwObjectSerial)*13)*2002` modulo 2^64). Failure triggers `SendSetHackUser2(1800, low 32 bits of Exp)`;
+4. on success calls `CheckServerExp()` (per-connection `sSERVER_EXP`: `InputExp += Exp`, `Counter++`, `Total1 = Protect`, `Total2 = ExpOutCode`, all `std::int64_t`; `SendSetHackUser(83)` if `(Total1 ^ Total2) + 1600000 < InputExp`), then `AddExp(Exp)`, `RecvExp += Exp`, and sets the 64-bit `addExp`; `ADDEXP` (not `ADDEXP_PARTY`) also calls `CheckChangeJob3QuestItem()`.
+
+At the end of `RecvMessage()` the EXP gain is re-checked against the `lpCharInfo_MsgBack` backup: `gainedExp = int64(GetXorExp64(current) - GetXorExp64(backup))`. If `gainedExp > addExp`, the backup is restored, `SaveGameData()` runs, and the stored `Exp` word is incremented without `ReformCharForm()`, so the next `CheckCharForm()` fails → `SendSetHackUser(81)` → `DisconnectServerCode = 4`. Because the comparison is 64-bit, legitimate awards above `INT_MAX` do not trip it.
 
 ### 2. Item Integrity
 
@@ -819,7 +826,7 @@ The original design supported direct client-to-client TCP connections on `TCP_GA
 
 1. **All four server pointers may alias the same `smWINSOCK`**. Code routing to multiple servers must check for equality before sending to avoid duplicate packets (e.g., `if (smWsockExtendServer && smWsockExtendServer != smWsockServer)`). `DisconnectServerFull()` (netplay.cpp:619) handles this correctly.
 
-2. **`Send()` vs. `Send2()` for security-sensitive data**. `Send()` sends plaintext; `Send2()` encrypts. `PUTITEM` and `ADDEXP` are rejected if they arrive unencrypted (`netplay.cpp:1618-1619`). All item- and EXP-related sends must use `Send2`.
+2. **`Send()` vs. `Send2()` for security-sensitive data**. `Send()` sends plaintext; `Send2()` encrypts. `PUTITEM` and `ADDEXP` are rejected if they arrive unencrypted (`netplay.cpp:1535`). All item- and EXP-related sends must use `Send2`.
 
 3. **`Send3()` is distinct from `Send2()`**: uses `EncodePacket()` (not `EncodePacket2()`). Used specifically by `AreaSetObjectSerial()` to send player info to a newly-connected area server.
 

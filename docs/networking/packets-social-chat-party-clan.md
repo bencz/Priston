@@ -545,27 +545,30 @@ Calls `RecvPartySkillFromServer(...)` which renders the skill effect on each pla
 ### 3.9 EXP Packets: smTRANSCODE_ADDEXP / smTRANSCODE_ADDEXP_PARTY
 
 **Definitions:**  
-- `smTRANSCODE_ADDEXP` = 0x48470031 (`src/shared/smPacket.h` line 64)  
-- `smTRANSCODE_ADDEXP_PARTY` = 0x48470029 (`src/shared/smPacket.h` line 62)
+- `smTRANSCODE_ADDEXP` = 0x48470031 (`src/network/protocol/smPacket.h` line 60)  
+- `smTRANSCODE_ADDEXP_PARTY` = 0x48470029 (`src/network/protocol/smPacket.h` line 58)
 
-**Direction:** Server → Client only  
-**Socket:** Main game server socket
+**Direction:** Server → Client only, always as an encoded packet (`Send2(..., TRUE)`)  
+**Socket:** The game-server connection that handled the kill. The client keeps separate received-EXP totals per connection (`sServerExp[0]` for `smWsockServer`, `[1]` for `smWsockUserServer`, `[2]` for `smWsockExtendServer`).
 
-**Payload struct:** `smTRANS_COMMAND`
+**Payload struct:** `TRANS_ADD_EXP` (`src/network/protocol/smPacket.h` line 2111), 40 bytes (`static_assert`), native little-endian layout:
 
-| Field | Type | Meaning |
-|-------|------|---------|
-| `WParam` | DWORD | EXP amount to add |
-| `LParam` | DWORD | Object serial of the monster killed |
-| `SParam` | DWORD | Checksum: `(WParam*3 + LParam*13) * 2002` |
-| `EParam` | DWORD | `SParam ^ lpPlayInfo->spEXP_Out` (anti-cheat watermark) |
+| Offset | Field | Type | Meaning |
+|--------|-------|------|---------|
+| 0 | `size` | `int` | `sizeof(TRANS_ADD_EXP)` = 40 |
+| 4 | `code` | `int` | `smTRANSCODE_ADDEXP` / `smTRANSCODE_ADDEXP_PARTY` |
+| 8 | `dwObjectSerial` | `DWORD` | Object serial of the monster killed |
+| 12 | `Reserved` | `int` | 0 (value-initialised); pads `Exp` to 8-byte alignment |
+| 16 | `Exp` | `std::int64_t` | EXP amount to add (after level scaling, party split, game-time ratio and bonuses) |
+| 24 | `Protect` | `std::int64_t` | `GetAddExpProtectCode(Exp, dwObjectSerial)` = `(uint64(Exp)*3 + uint64(dwObjectSerial)*13) * 2002` modulo 2^64, reinterpreted as signed |
+| 32 | `ExpOutCode` | `std::int64_t` | `Protect ^ recipient.spEXP_Out`, where `spEXP_Out` (`std::int64_t`) already includes this award (anti-cheat watermark) |
 
-Source: `src/server/PartySever.cpp` lines 551–552.
+Writers: solo kills in `rsOpen_MonsterItemExp()` (`src/Server/OnSever.cpp` lines 9126–9187); party kills in `rsPLAYINFO::GetPartyExp()` (`src/Server/PartySever.cpp` lines 488–567). Both use `TRANS_ADD_EXP{}` so `Reserved` is zero. Values above `INT_MAX` are transmitted exactly.
 
 **ADDEXP** is sent to the player who actually killed the monster.  
 **ADDEXP_PARTY** is sent to other party members within `PARTY_GETTING_DIST`.
 
-Party EXP table (`src/server/PartySever.cpp` line 450):
+Party EXP table (`src/Server/PartySever.cpp` line 463):
 
 ```c
 int PartyExpTable[8][2] = {
@@ -583,24 +586,37 @@ int PartyExpTable[8][2] = {
 `PartyExpTable[PartyUserCount-1][0]` = killer's share percentage.  
 `PartyExpTable[PartyUserCount-1][1]` = other members' share percentage each.
 
-Base EXP is first scaled by level difference between the monster and the party's average level:
-`Exp = srGetTotalExp(lpChar->smMonsterInfo.GetExp, lpChar->smCharInfo.Level - PartyLevelAverage)`.
+Base EXP is first scaled by level difference between the monster and the party's average level (64-bit):
+`Exp = srGetTotalExp(lpChar->smMonsterInfo.GetExp, lpChar->smCharInfo.Level - PartyLevelAverage)`, with
+`std::int64_t srGetTotalExp(std::int64_t Exp, int Level)`.
 
 Distance check: `dist = x*x + z*z` (using world units after FLOATNS shift), compared to
-`PARTY_GETTING_DIST`. Members outside this distance receive `WParam = 0` (no EXP).
-Source: `src/server/PartySever.cpp` lines 494–500.
+`PARTY_GETTING_DIST`. Members outside this distance get `Exp = 0` and are skipped (no packet is sent).
+Source: `src/Server/PartySever.cpp` lines 507–513.
 
-Premium-item EXP bonuses are applied multiplicatively after the base party split, before SParam
-is computed (source: lines 504–548 in `PartySever.cpp`).
+The game-time ratio and then premium-item EXP bonuses are applied per member after the base party split, before
+`Protect` is computed (source: lines 516–561 in `PartySever.cpp`).
 
-**Client receive handler:** `case smTRANSCODE_ADDEXP / case smTRANSCODE_ADDEXP_PARTY` — `src/shared/netplay.cpp` line 2574.
+**Client receive handler:** `case smTRANSCODE_ADDEXP / case smTRANSCODE_ADDEXP_PARTY` — `src/network/dispatch/netplay.cpp` line 2518.
 
-Client-side anti-cheat check:
+Client-side validation, in order:
 ```c
-if (SParam == (WParam*3 + LParam*13) * 2002)  // verify checksum
-    // accept EXP
+if (IPData[0] < sizeof(TRANS_ADD_EXP)) break;                       // short packet: ignored
+lpChar = FindAutoPlayer(dwObjectSerial);
+if (lpChar && !lpChar->RecvExp) {                                    // unknown monster / already paid: ignored
+    if (Protect == GetAddExpProtectCode(Exp, dwObjectSerial)) {       // verify checksum
+        CheckServerExp(sock, packet);  // InputExp += Exp; Total1 = Protect; Total2 = ExpOutCode
+        AddExp(Exp);                   // std::int64_t
+        lpChar->RecvExp += Exp;        // std::int64_t
+        addExp = Exp;                  // checked by the post-dispatch trap
+    } else
+        SendSetHackUser2(1800, (int)Exp);                             // low 32 bits of Exp
+}
 ```
-If the checksum does not match, the EXP award is discarded.
+If the checksum does not match, the EXP award is discarded and hack report 1800 is sent. `CheckServerExp()` raises
+`SendSetHackUser(83)` (disconnect code 4) when `(Total1 ^ Total2) + 1600000 < InputExp`. See
+[gameplay/experience-and-progression.md](../gameplay/experience-and-progression.md#client-side-validation-and-application)
+for the post-dispatch EXP trap that disconnects the client when the observed EXP gain exceeds the awarded amount.
 
 ---
 
@@ -1037,8 +1053,8 @@ Updates the local siege tax rate display. Source: `src/shared/netplay.cpp` line 
 | `smTRANSCODE_CHATMESSAGE` | 0x48471001 | C↔S | Area/normal chat |
 | `smTRANSCODE_WHISPERMESSAGE` | 0x48471005 | S→C | Whisper, party chat, NPC dialog |
 | `smTRANSCODE_PARTY_CHATMSG` | 0x48471015 | C→S | Party chat from client |
-| `smTRANSCODE_ADDEXP_PARTY` | 0x48470029 | S→C | Party member EXP award |
-| `smTRANSCODE_ADDEXP` | 0x48470031 | S→C | Killer EXP award |
+| `smTRANSCODE_ADDEXP_PARTY` | 0x48470029 | S→C | Party member EXP award (`TRANS_ADD_EXP`, 40 bytes) |
+| `smTRANSCODE_ADDEXP` | 0x48470031 | S→C | Killer EXP award (`TRANS_ADD_EXP`, 40 bytes) |
 | `smTRANSCODE_WING_NPC` | 0x4847005D | S→C | Wing NPC event/teleport dispatch |
 | `smTRANSCODE_MEDIA_NPC` | 0x4847005F | S→C | Play castle/event movie |
 | `smTRANSCODE_PARTY_UPDATE` | 0x484700A0 | S→C | Full party roster broadcast |
@@ -1107,12 +1123,17 @@ PARTY_STATE_MASTER               PARTY_STATE_MEMBER
 
 ## 10. Anti-Cheat Notes
 
-1. **EXP checksum:** `SParam = (WParam*3 + LParam*13) * 2002` verified client-side before EXP is
-   applied. Source: `src/server/PartySever.cpp` line 551, `src/shared/netplay.cpp` line 2574.
+1. **EXP checksum:** `TRANS_ADD_EXP::Protect = GetAddExpProtectCode(Exp, dwObjectSerial)` =
+   `(uint64(Exp)*3 + uint64(dwObjectSerial)*13) * 2002` (mod 2^64) verified client-side before EXP is
+   applied. Source: `src/Server/PartySever.cpp` line 564, `src/network/dispatch/netplay.cpp` line 2526.
 
-2. **EXP watermark:** `EParam = SParam ^ spEXP_Out` where `spEXP_Out` is a running total of all EXP
-   awarded to the player since login. Prevents replay of EXP packets.
-   Source: `src/server/PartySever.cpp` line 552.
+2. **EXP watermark:** `ExpOutCode = Protect ^ spEXP_Out` where `spEXP_Out` (`std::int64_t`) is the running
+   total of EXP this game server has awarded to the player, including the current award. The client keeps
+   `Total1 = Protect`, `Total2 = ExpOutCode` and its own received sum `InputExp`, raises hack code 83 when
+   `(Total1 ^ Total2) + 1600000 < InputExp`, and reports the three values back in
+   `smTRANSCODE_CHECK_EXPMONEY` for `rsCheckTotalExpMoney()`. Duplicate application of an award is
+   prevented separately by `smCHAR::RecvExp` and the encoded-packet sequence check.
+   Source: `src/Server/PartySever.cpp` lines 563–565.
 
 3. **BlessCastle TAX XOR chain:** The multi-field XOR encoding (`WParam` seeded from
    `dwMasterClan ^ dwObjectSerial ^ smTRANSCODE_BLESSCASTLE_TAX`) ensures that replayed or

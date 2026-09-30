@@ -1,4 +1,4 @@
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 #include <climits>
 
 #include "platform/Platform.h"

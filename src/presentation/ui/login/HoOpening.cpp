@@ -4,9 +4,9 @@
 #include <system_error>
 #include <thread>
 
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "game/world/Stage.h"
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "platform/settings/smreg.h"

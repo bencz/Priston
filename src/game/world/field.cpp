@@ -47,7 +47,7 @@
 #include "game/world/fields/Mine1.h"
 #include "game/world/fields/Sod2.h"
 
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>

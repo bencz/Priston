@@ -2,7 +2,9 @@ add_library(PristonEngineCore STATIC
     AngleTables.cpp
     GameMath.cpp
     CpuFeatures.cpp
-    diagnostics/Log.cpp)
+    diagnostics/Log.cpp
+    diagnostics/GameLog.cpp
+    text/ScriptTokens.cpp)
 
 target_include_directories(PristonEngineCore PUBLIC
     "${PROJECT_SOURCE_DIR}/src")

@@ -1,5 +1,5 @@
 #include "core/AngleTables.h"
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 #include "game/world/field.h"

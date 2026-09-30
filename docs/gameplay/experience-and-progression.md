@@ -4,7 +4,9 @@
 
 This document is the authoritative deep-reference for every mechanic governing character growth in Priston Tale Classic: the EXP table and curve, EXP gain from monster kills (solo and party), level-up effects (stat points, skill points, HP/MP/SP restore), death penalties (EXP loss and gold loss), and the four-tier job advancement system. It integrates findings from the server game-loop, client packet handler, record system, and quest system.
 
-**Architecture note**: EXP accumulation and level-up detection are **client-side** (executed in `AddExp()` in `src/shared/playsub.cpp`), but the EXP grant is **server-authoritative** — the server computes, signs, and sends the amount via `smTRANSCODE_ADDEXP`. The anti-cheat checks on both sides prevent the client from fabricating EXP. The final level is mirrored back to the server via `smTRANSCODE_UPDATE_CINFO`.
+**Architecture note**: EXP accumulation and level-up detection are **client-side** (executed in `AddExp()` in `src/game/actors/progression/Experience.cpp`), but the EXP grant is **server-authoritative** — the server computes, signs, and sends the amount in a `TRANS_ADD_EXP` packet (`smTRANSCODE_ADDEXP` / `smTRANSCODE_ADDEXP_PARTY`). The anti-cheat checks on both sides prevent the client from fabricating EXP. The final level is mirrored back to the server via `smTRANSCODE_UPDATE_CINFO`.
+
+**Width contract**: every value on the monster-kill EXP chain is a signed 64-bit integer (`std::int64_t`): the monster's `*경험치` value (`smCHAR_MONSTER_INFO::GetExp`), `srGetTotalExp()` and all multipliers, the `TRANS_ADD_EXP::Exp` wire field, the server's running total `rsPLAYINFO::spEXP_Out`, the client's `sSERVER_EXP` totals, `smCHAR::RecvExp`, the argument of `AddExp()`, and the session totals written to the save record. Monster data contains values above `INT_MAX` (for example `IceMine1_BOSS_Tulla` = 3,050,000,000 and `43_ET3_BOSS_DevilShire` = 2,550,000,000), and even values that fit 32 bits overflow in `srGetTotalExp()`'s `(Exp*85)/100` above roughly 25.2 million. Only legacy 32-bit diagnostic fields (`smTRANS_COMMAND` hack-log parameters) receive clamped or truncated copies.
 
 Cross-links: [gameplay/players-classes-stats.md](players-classes-stats.md), [gameplay/combat-damage.md](combat-damage.md), [gameplay/skills.md](skills.md), [gameplay/party-and-pvp.md](party-and-pvp.md), [gameplay/monsters-ai.md](monsters-ai.md), [gameplay/quests-and-npc.md](quests-and-npc.md).
 
@@ -14,17 +16,19 @@ Cross-links: [gameplay/players-classes-stats.md](players-classes-stats.md), [gam
 
 | Path | Role |
 |------|------|
-| `src/shared/LevelTable.h` | Raw EXP values for levels 1–120. Included verbatim into `playsub.cpp:1674` as `INT64 ExpLevelTable[]`. |
-| `src/shared/playsub.h` | `CHAR_LEVEL_MAX` locale-conditional define (line 4–36). |
-| `src/shared/playsub.cpp` | `ExpLevelTable[]` init (line 1674), `CodeXorCharInfo_Exp()` (line 1685), `CheckLevelTable()` (line 1700), `CheckLevelExp()` (line 1715), `GetLevelFromExp()` (line 1733), `GetExp64()` (line 1747), `GetXorExp64()` (line 1762), `SetExp64()` (line 1774), `AddExp()` (line 1786), `CheckFieldContExp()` (line 1845), `GetNextExp()` (line 1878), `DeadPlayerExp()` (line 1884), `ContGameExp()` (line 1941), `GetDeathPenalty()` (line 1604), `ReformCharForm()` (line 4347), `CheckCharForm()` (line 4357). |
-| `src/shared/netplay.cpp` | `smTRANSCODE_ADDEXP` / `smTRANSCODE_ADDEXP_PARTY` packet handler (line 2574), `SendPlayUpdateInfo()` (line 8099). |
-| `src/server/OnSever.cpp` | `srGetTotalExp()` — level-difference EXP scaling (line 8303), monster kill EXP dispatch (line 9085–9154), event EXP multiplier (line 9013–9058), `rsGetExp_GameTime()` (line 35423), `smTRANSCODE_UPDATE_CINFO` handler (line 24436), `rsRecordFixExp()` (line 11841), login-time level check (line 22491–22517). |
-| `src/server/PartySever.cpp` | `PartyExpTable[8][2]` (line 450), `rsPLAYINFO::GetPartyExp()` (line 462). |
+| `src/game/actors/progression/LevelTable.h` | Raw cumulative EXP thresholds, one `ULL` entry per level (285 entries, levels 1–285). Included verbatim into `Experience.cpp:128` as `constexpr std::uint64_t ExpLevelTable[]`. |
+| `src/game/world/playsub.h` | `#define CHAR_LEVEL_MAX 285` (line 8); declarations of `AddExp(std::int64_t)`, `GetNextExp()`, `GetNextExpField()`, `CheckLevelExp()`, `GetLevelFromExp()`, `SetExp64()`, `GetExp64()`, `GetXorExp64()`. |
+| `src/game/world/playsub.cpp` | `GetRefromCharState()` (line 1161), `ReformCharForm(smCHAR_INFO *)` (line 1429), `CheckCharForm(smCHAR_INFO *)` (line 1443), CharForm mismatch diagnostic (lines 1454–1534), no-argument `ReformCharForm()` (line 1536) and `CheckCharForm()` (line 1548). |
+| `src/game/actors/progression/Experience.cpp` | Current home of the client EXP helpers: `GetDeathPenalty()` (line 58), `ExpLevelTable[]` (line 128), `CodeXorCharInfo_Exp()` (line 143), `CheckLevelExp()` (line 152), `GetLevelFromExp()` (line 170), `GetExp64()` (line 184), `GetXorExp64()` (line 194), `SetExp64()` (line 202), `AddExp(std::int64_t)` (line 214), `CheckFieldContExp()` (line 260), `GetNextExp()` (line 292), `GetNextExpField()` (line 298), `DeadPlayerExp()` (line 305), `ContGameExp()` (line 359). |
+| `src/network/dispatch/netplay.cpp` | `SendTotalExpMoney()` (line 973), `CheckServerExp()` (line 1047), `smTRANSCODE_ADDEXP` / `smTRANSCODE_ADDEXP_PARTY` packet handler (line 2518), post-dispatch EXP/money trap at the end of `rsTRANS_SERVER::RecvMessage()` (line 4177), `SendSetHackUser()` (line 7682), `SendPlayUpdateInfo()` (line 7908), `SetTotalAddExp()` / `SetTotalSubExp()` / `GetTotalSubExp()` / `GetTotalExp()` (line 8910 onward). |
+| `src/Server/OnSever.cpp` | `InitMonster()` test-server ×4 (line 1637), `ClampExpToInt()` (line 8330), `srGetTotalExp()` — level-difference EXP scaling (line 8337), `rsOpen_MonsterItemExp()` (line 8729): bad-player reduction (line 9036), event EXP multiplier (line 9046), party/solo dispatch (line 9118–9188); `rsGetExp_GameTime()` (definitions at lines 10414 and 34646, identical ratios), `rsCheckTotalExpMoney()` (line 16212), `rsSendGameServerExp()` / `rsRecvGameServerExp()` (lines 16275 / 16298), `smTRANSCODE_UPDATE_CINFO` handler, `rsRecordFixExp()`, login-time level check. |
+| `src/Server/PartySever.cpp` | `PartyExpTable[8][2]` (line 463), `rsPLAYINFO::GetPartyExp()` (line 475). |
 | `src/shared/record.cpp` | `ReformCharStatePoint()` (line 789), `GetStatePoint_LevelQuest()` (line 619), `GetSkillPoint_LevelQuest()` (line 598), `CheckSkillPoint()` (line 735), `RestoreSkill()` (line 649). |
 | `src/client/sinbaram/sinCharStatus.cpp` | `cCHARSTATUS::CheckLevel()` — client-side level-up UI handler (line 1095). |
 | `src/client/sinbaram/sinQuest.h` | `QUESTBIT_LEVEL_*` bitmask constants (line 71–78), `SIN_QUEST_CODE_CHANGEJOB*` constants (line 85–89). |
 | `src/client/sinbaram/sinQuest.cpp` | `sinCheckChageJob()` — client-side button show logic for job change (line 229). |
-| `src/shared/smPacket.h` | `smCHAR_INFO` fields `Exp`, `Next_Exp`, `Exp_High`, `Level`, `ChangeJob`, `StatePoint` (lines 704–732). Packet codes `smTRANSCODE_ADDEXP = 0x48470031`, `smTRANSCODE_ADDEXP_PARTY = 0x48470029` (lines 62–63). |
+| `src/network/protocol/smPacket.h` | `smCHAR_INFO` fields `Exp`, `Next_Exp`, `Exp_High`, `Level`, `ChangeJob`, `StatePoint`. Packet codes `smTRANSCODE_ADDEXP_PARTY = 0x48470029` (line 58), `smTRANSCODE_ADDEXP = 0x48470031` (line 60), `smTRANSCODE_CHECK_EXPMONEY = 0x50320010` (line 247), `smTRANSCODE_CHECK_EXPDATA = 0x50320020` (line 249). `smCHAR_MONSTER_INFO::GetExp` (`std::int64_t`, line 551), `rsPLAYINFO::spEXP_Out` (`std::int64_t`, line 1166), `rsPLAYINFO::dwGameServerExp[8]` (`std::int64_t`, line 1179), `sSERVER_EXP` / `TRANS_TOTAL_EXPMONEY` (line 2091 onward), `TRANS_ADD_EXP` + `GetAddExpProtectCode()` (line 2111 onward), `TRANS_CHECK_EXPDATA` + `GetCheckExpDataMask()` / `GetCheckExpDataProtect()` (line 2129 onward). |
+| `src/game/actors/character.h` | `smCHAR::RecvExp` (`std::int64_t`, line 406) — per-monster EXP already received. |
 
 ---
 
@@ -32,25 +36,19 @@ Cross-links: [gameplay/players-classes-stats.md](players-classes-stats.md), [gam
 
 ### Structure
 
-The EXP table is stored in `src/shared/LevelTable.h` as a plain C array of integers, one entry per level. It is `#include`-d directly into `src/shared/playsub.cpp:1675` as the initialiser for:
+The EXP table is stored in `src/game/actors/progression/LevelTable.h` as a list of `std::uint64_t` literals, one entry per level. It is `#include`-d directly into `src/game/actors/progression/Experience.cpp:128` as the initialiser for:
 
 ```cpp
-// playsub.cpp:1674
-INT64 ExpLevelTable[] = {
-#include "LevelTable.h"
-    -1 };
+// Experience.cpp:128
+constexpr std::uint64_t ExpLevelTable[] = {
+#include "game/actors/progression/LevelTable.h"
+    Priston::Experience::Maximum
+};
 ```
 
-The sentinel value `-1` terminates the array. The array is **0-indexed**: `ExpLevelTable[0]` = 0 is the EXP floor for level 1, `ExpLevelTable[1]` = 1000 is the floor for level 2, and so on. A character is "at level N" when their EXP satisfies `ExpLevelTable[N-1] <= exp < ExpLevelTable[N]`.
+The sentinel `Priston::Experience::Maximum` (`UINT64_MAX`) is `ExpLevelTable[CHAR_LEVEL_MAX]`, the open upper bound of the last level. The array is **0-indexed**: `ExpLevelTable[0]` = 0 is the EXP floor for level 1, `ExpLevelTable[1]` = 1000 is the floor for level 2, and so on. A character is "at level N" when their EXP satisfies `ExpLevelTable[N-1] <= exp < ExpLevelTable[N]`.
 
-A checksum guards against table tampering:
-
-```cpp
-// playsub.cpp:1681
-INT64 LevelTableSum = 1025409293731028;
-```
-
-Computed by `CheckLevelTable()` (line 1700): `ChkSum += ExpLevelTable[cnt] * (cnt+1)`. If this mismatches, `AddExp()` aborts the level-up silently (`playsub.cpp:1827`).
+The table is validated at compile time instead of by a runtime checksum: `static_assert`s in `Experience.cpp` require exactly `CHAR_LEVEL_MAX + 1` entries (thresholds plus sentinel), `ExpLevelTable[0] == 0`, and strictly increasing thresholds (`ValidExperienceTable()`). There is no `LevelTableSum` / `CheckLevelTable()`.
 
 ### Full EXP Table (all levels)
 
@@ -119,42 +117,30 @@ Values are the **minimum cumulative EXP** to have reached that level. The "EXP n
 | 59 | 199,540,925 | 119 | 1,236,778,701,490 |
 | 60 | 221,789,738 | 120 | 1,484,134,441,788 |
 
-The growth is roughly exponential from levels 1–80 and accelerates further post-80. `LevelTable.h` entries 81–120 have a two-line gap in the raw file (lines 81–82 are blank) before the comment-annotated block resumes at line 83 (`src/shared/LevelTable.h:83`); this is cosmetic only.
+The growth is roughly exponential from levels 1–80 and accelerates further post-80. The table above lists levels 1–120; `src/game/actors/progression/LevelTable.h` continues to level 285 (for example level 121 = 1,632,547,885,967), and its level-285 entry is `9,223,372,036,854,775,807` (`INT64_MAX`).
 
 ### Maximum Level (`CHAR_LEVEL_MAX`)
 
-Defined at `src/shared/playsub.h:4–36` as a locale-conditional preprocessor constant:
+Defined unconditionally at `src/game/world/playsub.h:8` as `#define CHAR_LEVEL_MAX 285` (no locale variants). `Experience.cpp` `static_assert`s that `LevelTable.h` supplies exactly `CHAR_LEVEL_MAX` thresholds.
 
-| Locale define | `CHAR_LEVEL_MAX` |
-|--------------|-----------------|
-| `_LANGUAGE_VEITNAM` | 120 |
-| `_LANGUAGE_BRAZIL` | 120 |
-| `_LANGUAGE_ARGENTINA` | 110 |
-| `_LANGUAGE_THAI` | 110 |
-| `_LANGUAGE_CHINESE` | 120 |
-| `_LANGUAGE_JAPANESE` | 120 |
-| `_LANGUAGE_PHILIPIN` | 120 |
-| `_LANGUAGE_ENGLISH` | 120 |
-| (default / Korean) | **100** |
-
-The 64-bit EXP storage (`_MODE_EXP64` compile flag) is needed for levels above 80 because the level-80 cumulative EXP (1,878,851,311) exceeds the 32-bit signed integer limit of 2,147,483,647 around level 82. The default Korean build caps at 100, keeping EXP well within range.
+The 64-bit EXP storage (`_MODE_EXP64`, defined unconditionally in `src/Language/language.h`) is required because cumulative EXP exceeds the 32-bit signed limit of 2,147,483,647 from level 82 (`ExpLevelTable[81]` = 2,356,831,084).
 
 ### 64-bit EXP Storage
 
-`smCHAR_INFO` stores EXP split across two 32-bit fields (`src/shared/smPacket.h:704–731`):
+`smCHAR_INFO` stores EXP split across two 32-bit fields (`src/network/protocol/smPacket.h`):
 
 | Field | Type | Meaning |
 |-------|------|---------|
 | `Exp` | `int` | Low 32 bits of cumulative EXP, XOR-obfuscated in memory with `CodeXorExp` |
-| `Exp_High` | `int` | High 32 bits (only used when `_MODE_EXP64` is compiled in). XOR-obfuscated with `CodeXorExp_High` |
+| `Exp_High` | `int` | High 32 bits (read/written under `_MODE_EXP64`, which is always defined). XOR-obfuscated with `CodeXorExp_High` |
 | `Next_Exp` | `int` | **Dual-use field**: on player characters, stores the EXP threshold for the next level (low 32 bits). On monsters (server side), stores the `dwObjectSerial` of the player who last hit that monster (see `OnSever.cpp:3508`). |
 
-Helper functions in `src/shared/playsub.cpp`:
+Helper functions in `src/game/actors/progression/Experience.cpp`:
 
-- **`GetExp64(smCHAR_INFO *)`** (line 1747): Reads `Exp` and (if `_MODE_EXP64`) `Exp_High`, assembles `INT64`. No XOR reversal.
-- **`GetXorExp64(smCHAR_INFO *)`** (line 1762): Same but XORs both fields with `CodeXorExp`/`CodeXorExp_High` first (reads during XOR-obfuscated state).
-- **`SetExp64(smCHAR_INFO *, INT64)`** (line 1774): Writes `Exp` (and `Exp_High` if `_MODE_EXP64`).
-- **`CodeXorCharInfo_Exp()`** (line 1685): Toggles the XOR obfuscation on `lpCurPlayer->smCharInfo`, and **returns** the plaintext `INT64`. Every call flips the XOR state; must be called in matched pairs.
+- **`std::uint64_t GetExp64(smCHAR_INFO *)`** (line 184): `Priston::Experience::FromWords(Exp, Exp_High)` (low word only without `_MODE_EXP64`). No XOR reversal.
+- **`std::uint64_t GetXorExp64(smCHAR_INFO *)`** (line 194): `FromWords(Exp ^ CodeXorExp, Exp_High ^ CodeXorExp_High)` — decodes the XOR-obfuscated local-player value without toggling it. Used by the post-dispatch EXP trap.
+- **`int SetExp64(smCHAR_INFO *, std::uint64_t)`** (line 202): Writes `Exp_High = ToWord(v >> 32)` (under `_MODE_EXP64`) and `Exp = ToWord(v)`. Also used for monster templates, where `v` is the 64-bit `GetExp`.
+- **`std::uint64_t CodeXorCharInfo_Exp()`** (line 143): Toggles the XOR obfuscation on `lpCurPlayer->smCharInfo`, and **returns** `GetExp64()` of the result (plaintext after the first call of a pair). Every call flips the XOR state; must be called in matched pairs. Every call flips the XOR state; must be called in matched pairs.
 
 ---
 
@@ -162,35 +148,35 @@ Helper functions in `src/shared/playsub.cpp`:
 
 ### Server-Side Computation (Authoritative)
 
-When a player kills a monster, the server executes `OnSever.cpp` at approximately line 9000 onward. The sequence is:
+When a player kills a monster, the server executes the EXP part of `rsOpen_MonsterItemExp(smCHAR *, rsPLAYINFO *)` (`src/Server/OnSever.cpp:8729`, EXP handling from line 9036). All arithmetic below is on `std::int64_t`. The sequence is:
 
-1. **Base EXP**: Retrieved from `lpChar->smMonsterInfo.GetExp` (`src/shared/smPacket.h:563`). This is an `int` loaded from the monster's data file.
+1. **Base EXP**: Retrieved from `lpChar->smMonsterInfo.GetExp` (`std::int64_t`, `src/network/protocol/smPacket.h:551`), parsed from the monster's `*경험치` line with `std::strtoll` (see [data/monster-inf-format.md](../data/monster-inf-format.md)). When `rsServerConfig.TestSeverMode` is set, `InitMonster()` multiplies `GetExp` by 4 once at load (`OnSever.cpp:1637`) and stores the multiplied value in the monster template's `smCharInfo.Exp` / `Exp_High` via `SetExp64()`.
 
-2. **Bad-player penalty** (`OnSever.cpp:9002–9007`): If `lprsPlayInfo->BadPlayer` is set, EXP is reduced by up to 90%:
+2. **Bad-player penalty** (`OnSever.cpp:9036–9041`): If `lprsPlayInfo->BadPlayer` is set, EXP is reduced by up to 90%:
    ```
    cnt = min(MonsterKillCounter, 45)
-   EXP_loss = (GetExp * cnt) / 50
-   GetExp -= EXP_loss
+   GetExp -= (GetExp * cnt) / 50          // int64
    ```
+   This reduction is written into the killed monster instance's `smMonsterInfo.GetExp` and is not restored afterwards.
 
-3. **Server event EXP multiplier** (`OnSever.cpp:9013–9058`, `rsServerConfig.Event_ExpUp`): Tiered multipliers based on server config value:
+3. **Server event EXP multiplier** (`OnSever.cpp:9046` onward, `rsServerConfig.Event_ExpUp`): Before multiplying, the current `GetExp` is saved in `std::int64_t ExpBack`; after dispatch, `GetExp` is restored from `ExpBack` so the multiplier does not accumulate across kills of the same instance. Tiered multipliers based on server config value:
    - `Event_ExpUp >= 100 && < 200`: EXP × 2 (100% bonus)
    - `Event_ExpUp >= 200 && < 300`: EXP × 3 (200% bonus)
    - `Event_ExpUp >= 300 && < 400`: EXP × 4 (300% bonus)
    - `Event_ExpUp >= 400`: EXP × 5 (400% bonus)
 
-4. **Level-difference scaling** (`srGetTotalExp()`, `OnSever.cpp:8303–8333`): Applied to the base EXP before sending to any player, using `abs(monster_level - player_level)`:
+4. **Level-difference scaling** (`srGetTotalExp()`, `OnSever.cpp:8337`): Applied to the (event-multiplied) EXP when the award is built, using `abs(monster_level - player_level)`:
    ```
-   |level diff| <= 10 → 100% EXP
-   |level diff| <= 20 → 85% EXP
-   |level diff| <= 30 → 70% EXP
-   |level diff| > 30  → 55% EXP
+   |level diff| <= 10 → Exp
+   |level diff| <= 20 → (Exp*85)/100
+   |level diff| <= 30 → (Exp*70)/100
+   |level diff| > 30  → (Exp*55)/100
    ```
-   Formula signature: `int srGetTotalExp(int Exp, int Level)` where `Level` is `monsterLevel - playerLevel` (signed).
+   Formula signature: `std::int64_t srGetTotalExp(std::int64_t Exp, int Level)` where `Level` is `monsterLevel - playerLevel` (signed) for solo kills, or `monsterLevel - PartyLevelAverage` for party kills. The products are 64-bit, so `Exp*85` cannot overflow for any configured monster value (with 32-bit arithmetic it overflowed above about 25.2 million EXP).
 
-5. **Party vs solo dispatch** (`OnSever.cpp:9085–9092`): If the player is in a party, `GetPartyExp()` is called. Otherwise, `smTRANSCODE_ADDEXP` is sent solo.
+5. **Party vs solo dispatch** (`OnSever.cpp:9118–9188`): If `lprsPlayInfo->dwPartyInfo` is set, `lpPartyMaster->GetPartyExp()` is called (on failure the player's party state is cleared). Otherwise, a `TRANS_ADD_EXP` with code `smTRANSCODE_ADDEXP` is built and sent solo.
 
-6. **Premium/VIP EXP bonuses** (solo only, `OnSever.cpp:9099–9144`): Stacking percentage bonuses based on `dwPrimeItem_PackageCode`:
+6. **Premium/VIP EXP bonuses** (solo path shown; the party path applies the same list per member except `PRIME_ITEM_PACKAGE_ULTRA`, which is +50% there): Stacking percentage bonuses; the package entries depend on `dwPrimeItem_PackageCode` and apply only while `dwTime_PrimeItem_ExpUp` is in the future, the PC-bang and pet entries apply independently:
    - `PRIME_ITEM_PACKAGE_NONE`: +30%
    - `PRIME_ITEM_PACKAGE_BRONZE`: +10%
    - `PRIME_ITEM_PACKAGE_SILVER`: +20%
@@ -200,85 +186,125 @@ When a player kills a monster, the server executes `OnSever.cpp` at approximatel
    - `PRIME_ITEM_PACKAGE_NONE_100_EXPUP`: +100%
    - PC-bang (`Bl_RNo > 0`): +20%
    - Phoenix pet active: +20%
-   Applied as: `WParam += (WParam * ExpUp) / 100`
+   Applied as: `Exp += (Exp * ExpUp) / 100` (int64)
 
-7. **Game-time EXP ratio** (`rsGetExp_GameTime()`, `OnSever.cpp:35423`): Used when `rsServerConfig.ExpGameTimeMode != 0`. Returns percentage multiplier (0–100) based on session duration:
+7. **Game-time EXP ratio** (`rsGetExp_GameTime()`): Used when `rsServerConfig.ExpGameTimeMode != 0`. Returns percentage multiplier (0–100) based on session duration:
    ```
    dwExpGameTime < 3 hours  → 100% (full EXP)
    dwExpGameTime < 5 hours  → 50%  (half EXP)
    dwExpGameTime >= 5 hours → 0%   (no EXP)
    ```
-   Applied as: `WParam = (WParam * ratio) / 100`
+   Applied as: `Exp = (Exp * ratio) / 100` (int64). In the code the game-time ratio is applied **before** the `ExpUp` bonus of step 6 (`OnSever.cpp:9172–9179`); the bonus percentage is summed first but multiplied in last.
 
-8. **Packet signing** (`OnSever.cpp:9147–9153`):
+8. **Packet signing and running total** (`OnSever.cpp:9181–9187`):
    ```
-   SParam = (WParam*3 + LParam*13) * 2002
-   EParam = SParam ^ lprsPlayInfo->spEXP_Out
+   dwObjectSerial = lpChar->dwObjectSerial
+   Protect        = GetAddExpProtectCode(Exp, dwObjectSerial)
+                  = (uint64(Exp)*3 + uint64(dwObjectSerial)*13) * 2002   (mod 2^64, stored as int64)
+   spEXP_Out     += Exp
+   ExpOutCode     = Protect ^ spEXP_Out                                   (total AFTER this award)
    ```
-   `spEXP_Out` is the running total of EXP sent to this player (used as a one-time pad). This makes each packet's signature unique even for equal EXP values.
+   `rsPLAYINFO::spEXP_Out` (`std::int64_t`) is the running total of EXP this game server has sent to this player. XORing it into `ExpOutCode` lets the client report the server's total back (see `CheckServerExp()` and `smTRANSCODE_CHECK_EXPMONEY` below) without the plain total being visible on the wire. The packet is sent with `Send2(..., TRUE)`, i.e. as an encoded packet.
 
-### The ADDEXP Packet
+### The ADDEXP Packet (`TRANS_ADD_EXP`)
 
-Packet code `smTRANSCODE_ADDEXP = 0x48470031` (`src/shared/smPacket.h:64`). Party members (non-killer) receive `smTRANSCODE_ADDEXP_PARTY = 0x48470029` (`src/shared/smPacket.h:62`).
+Packet codes `smTRANSCODE_ADDEXP = 0x48470031` (killer / solo) and `smTRANSCODE_ADDEXP_PARTY = 0x48470029` (other party members) (`src/network/protocol/smPacket.h:58–60`). Both use the dedicated 40-byte `TRANS_ADD_EXP` struct (`smPacket.h:2111`, `static_assert(sizeof(TRANS_ADD_EXP) == 40)`), native little-endian layout:
 
-Structure (reuses `smTRANS_COMMAND`):
-- `WParam`: EXP amount to award
-- `LParam`: `dwObjectSerial` of the killed monster
-- `SParam`: `(WParam*3 + LParam*13) * 2002` — packet signature
-- `EParam`: `SParam ^ spEXP_Out` — rolling XOR with cumulative EXP log
+| Offset | Size | Field | Type | Meaning |
+|---|---|---|---|---|
+| 0 | 4 | `size` | `int` | `sizeof(TRANS_ADD_EXP)` = 40 |
+| 4 | 4 | `code` | `int` | `smTRANSCODE_ADDEXP` or `smTRANSCODE_ADDEXP_PARTY` |
+| 8 | 4 | `dwObjectSerial` | `DWORD` | Serial of the killed monster |
+| 12 | 4 | `Reserved` | `int` | Zero (value-initialised `TRANS_ADD_EXP{}`); aligns the 64-bit fields |
+| 16 | 8 | `Exp` | `std::int64_t` | EXP to award |
+| 24 | 8 | `Protect` | `std::int64_t` | `GetAddExpProtectCode(Exp, dwObjectSerial)` |
+| 32 | 8 | `ExpOutCode` | `std::int64_t` | `Protect ^ spEXP_Out` (sender's running total after adding `Exp`) |
+
+`GetAddExpProtectCode()` (`smPacket.h`, inline) computes `(uint64(exp)*3 + uint64(dwObjectSerial)*13)*2002` in unsigned 64-bit arithmetic (well-defined wraparound modulo 2^64) and returns the bit pattern as `std::int64_t`. Server and client use the same helper, so both sides agree for every `Exp` value including amounts above `INT_MAX`.
 
 ### Client-Side Validation and Application
 
-Handler at `src/shared/netplay.cpp:2574`:
+Handler in `rsTRANS_SERVER::RecvMessage()` (`src/network/dispatch/netplay.cpp:2518`). The server sends both codes inside encoded packets (`smTRANSCODE_ENCODE_PACKET` / `smTRANSCODE_ENCODE_PACKET2`); a plain, unencoded `smTRANSCODE_ADDEXP` is dropped before dispatch (`netplay.cpp:1535`), while the plain-path filter does not name `smTRANSCODE_ADDEXP_PARTY`. Before dispatching a decoded packet, `RecvMessage()` copies `lpCurPlayer->smCharInfo` to a heap backup `lpCharInfo_MsgBack` and resets `addExp` (`std::int64_t`) and `addMoney`.
 
 ```cpp
 case smTRANSCODE_ADDEXP:
 case smTRANSCODE_ADDEXP_PARTY:
-    lpTransCommand = (smTRANS_COMMAND *)pData->Buff;
-    lpChar = FindAutoPlayer( lpTransCommand->LParam );
+    lpTransAddExp = (TRANS_ADD_EXP *)pData->Buff;
+    if ( IPData[0]<sizeof(TRANS_ADD_EXP) ) break;
+    lpChar = FindAutoPlayer( lpTransAddExp->dwObjectSerial );
     if ( lpChar && !lpChar->RecvExp ) {
-        if ( lpTransCommand->SParam == ((lpTransCommand->WParam*3 + lpTransCommand->LParam*13)*2002) ) {
-            CheckServerExp( pData->smMySock , lpTransCommand );
-            AddExp( lpTransCommand->WParam );
-            lpChar->RecvExp += lpTransCommand->WParam;
+        if ( lpTransAddExp->Protect==GetAddExpProtectCode( lpTransAddExp->Exp , lpTransAddExp->dwObjectSerial ) ) {
+            CheckServerExp( pData->smMySock , lpTransAddExp );
+            AddExp( lpTransAddExp->Exp );
+            lpChar->RecvExp += lpTransAddExp->Exp;
+            addExp = lpTransAddExp->Exp;
+            if ( IPData[1]==smTRANSCODE_ADDEXP )
+                CheckChangeJob3QuestItem( lpChar->smCharInfo.StatePoint );
         }
-        else {
-            SendSetHackUser2( 1800, lpTransCommand->WParam );  // hack detected
-        }
+        else
+            SendSetHackUser2( 1800 , static_cast<int>( lpTransAddExp->Exp ) );
     }
+    break;
 ```
 
-`lpChar->RecvExp` (`src/shared/character.h:456`) guards against duplicate awards for the same kill. The signature check (`SParam == ...`) verifies the packet was not tampered with en-route.
+Validation order and failure behavior:
 
-After passing validation, `AddExp(int Exp)` is called (`src/shared/playsub.cpp:1786`).
+1. **Length**: the decoded packet length `IPData[0]` must be at least `sizeof(TRANS_ADD_EXP)` (40); shorter packets are ignored silently.
+2. **Monster lookup**: `FindAutoPlayer(dwObjectSerial)` must find the monster in the client's monster table; otherwise the award is ignored (the 1810 report is commented out).
+3. **Duplicate guard**: `smCHAR::RecvExp` (`std::int64_t`, `src/game/actors/character.h:406`) must be zero. After a successful award it holds the accumulated EXP received for that monster, so a second ADDEXP for the same monster is ignored.
+4. **Protect code**: `Protect` must equal `GetAddExpProtectCode(Exp, dwObjectSerial)`; a mismatch reports `SendSetHackUser2(1800, low 32 bits of Exp)` and awards nothing.
+5. **`CheckServerExp()`** (`netplay.cpp:1047`) selects the per-connection `sSERVER_EXP` slot (`sServerExp[0]` main server `smWsockServer`, `[1]` `smWsockUserServer`, `[2]` `smWsockExtendServer`), then, all in `std::int64_t`: `InputExp += Exp`, `Counter++`, `Total1 = Protect`, `Total2 = ExpOutCode`. `Total1 ^ Total2` therefore equals the server's `spEXP_Out`. If `(Total1 ^ Total2) + 1600000 < InputExp` (the client has received more than the server claims to have sent, beyond a 1,600,000 tolerance), it calls `SendSetHackUser(83)`, which reports to the data server and disconnects with `DisconnectServerCode = 4`.
+6. **Apply**: `AddExp(Exp)` (`std::int64_t`), then `RecvExp += Exp`, and `addExp = Exp` for the post-dispatch trap below.
+
+### Post-Dispatch EXP Trap (end of `RecvMessage()`)
+
+After the switch, if a backup exists and `addExp != 0` (`netplay.cpp:4177–4187`):
+
+```cpp
+const std::int64_t gainedExp = static_cast<std::int64_t>(
+    GetXorExp64( &lpCurPlayer->smCharInfo ) - GetXorExp64( lpCharInfo_MsgBack ) );
+if ( gainedExp>addExp ) {
+    memcpy( &lpCurPlayer->smCharInfo , lpCharInfo_MsgBack , sizeof(smCHAR_INFO) );
+    SaveGameData();
+    lpCurPlayer->smCharInfo.Exp ++;
+}
+```
+
+`GetXorExp64()` decodes both XOR-obfuscated 64-bit EXP values; the difference is taken modulo 2^64 and reinterpreted as signed, so a legitimate gain of any size up to `addExp` (including gains above `INT_MAX`) passes, and a capped or zero gain (level cap, third-job wall) also passes. When the observed gain exceeds the awarded amount, the client restores the whole `smCHAR_INFO` backup, saves, and then deliberately increments the stored (encoded) `Exp` word **without** calling `ReformCharForm()`. The next `CheckCharForm()` therefore fails, which logs the mismatch diagnostic to `DemoViewer.log`, sends `SendSetHackUser(81)` and disconnects with `DisconnectServerCode = 4` (the "DC4" disconnect). Any EXP award that arrives with a wrapped or negative amount — for example a 32-bit overflow of a large monster value — makes `AddExp()` subtract instead of add and can trip this path, which is why the whole chain is 64-bit.
+
+The same block also checks money: when `addMoney` is set and the money gain is smaller than `addMoney`, `Money` is restored from the backup; gains of 2,000 or more trigger `SaveGameData()`.
 
 ---
 
 ## `AddExp()` — Client EXP Accumulation and Level-Up
 
-`int AddExp(int Exp)` at `src/shared/playsub.cpp:1786`. This runs **on the client**, not the server.
+`int AddExp(std::int64_t Exp)` at `src/game/actors/progression/Experience.cpp:214` (declared in `src/game/world/playsub.h`). This runs **on the client**, not the server.
 
 ```
-1. CodeXorCharInfo_Exp()  ← un-XOR exp, get current INT64 exp
-2. mlevel = CHAR_LEVEL_MAX - 2  (e.g. 98 for Korean build)
-3. If exp64 < ExpLevelTable[mlevel]: exp64 += Exp
+0. Return FALSE if lpCurPlayer is null or Level is outside 1..CHAR_LEVEL_MAX
+1. oldLevel = Level; exp64 = CodeXorCharInfo_Exp()   ← un-XOR, current uint64 EXP
+2. maxExp = ExpLevelTable[CHAR_LEVEL_MAX] - 1
+3. If exp64 < maxExp:
+       Exp >= 0 → exp64 = Experience::Add(exp64, uint64(Exp), maxExp)             (saturates at maxExp)
+       Exp <  0 → exp64 = Experience::Subtract(exp64, uint64(0) - uint64(Exp),
+                                               ExpLevelTable[oldLevel-1])          (floors at current level)
 4. Job-advancement gate: if exp64 > ExpLevelTable[99] && ChangeJob < 3:
-       re-XOR and return early (cannot pass level 100 without 3 job advances)
-5. SetExp64(...)  ← store new EXP (still XOR-protected)
-6. CodeXorCharInfo_Exp()  ← re-XOR
-7. ReformCharForm()  ← recalculate anti-tamper hash
-8. Check level-up: if ExpLevelTable[Level] >= 0 && exp64 >= ExpLevelTable[Level] && Level < CHAR_LEVEL_MAX:
-       a. CheckLevelTable()  ← verify table integrity (LevelTableSum)
-       b. Level++
-       c. Next_Exp = ExpLevelTable[Level+1]  (low 32 bits of next threshold)
-       d. StartEffect(...)  ← EFFECT_LEVELUP1 visual at player position
-       e. esPlaySound(7, 400)  ← level-up sound
-       f. ReformCharForm()  ← recalculate hash with new Level
-       g. SendPlayUpdateInfo()  ← notify server of new level
-       h. SaveGameData()  ← trigger save
+       CodeXorCharInfo_Exp() (re-XOR, EXP unchanged) and return TRUE
+5. SetExp64(&smCharInfo, exp64); CodeXorCharInfo_Exp()  ← store and re-XOR
+6. ReformCharForm()  ← recalculate anti-tamper hash
+7. If oldLevel < CHAR_LEVEL_MAX && exp64 >= ExpLevelTable[oldLevel]:
+       a. while Level < CHAR_LEVEL_MAX && exp64 >= ExpLevelTable[Level]: Level++   (multi-level gains)
+       b. Next_Exp = GetNextExpField(Level)  (next threshold clamped to INT_MAX)
+       c. StartEffect(...)  ← EFFECT_LEVELUP1 visual at player position
+       d. esPlaySound(7, 400)  ← level-up sound
+       e. ReformCharForm()  ← recalculate hash with new Level
+       f. SendPlayUpdateInfo()  ← notify server of new level
+       g. SaveGameData()  ← trigger save
 ```
 
-**Key gotcha**: The EXP cap at step 3 uses `mlevel = CHAR_LEVEL_MAX - 2`. For `CHAR_LEVEL_MAX = 100`, `mlevel = 98`, so the cap is `ExpLevelTable[98]` = 26,883,501,313. This means EXP is silently capped 2 levels before max level. The job-advance gate at step 4 (`ChangeJob < 3`) prevents exceeding level 100 EXP regardless. These are separate constraints.
+The magnitude of a negative `Exp` is computed as `uint64(0) - uint64(Exp)`, which is well-defined for every `std::int64_t` value including `INT64_MIN`. Saturation (`Experience::Add` / `Subtract`) means the stored EXP can never wrap.
+
+**Key gotcha**: EXP saturates at `ExpLevelTable[CHAR_LEVEL_MAX] - 1`. `ExpLevelTable[CHAR_LEVEL_MAX]` is the table's upper-bound sentinel `Priston::Experience::Maximum` (`UINT64_MAX`), so this ceiling only prevents wraparound; it is not a gameplay level cap. The job-advance gate at step 4 (`ChangeJob < 3`) additionally discards the whole award when it would move EXP beyond `ExpLevelTable[99]`. These are separate constraints. Because the post-dispatch trap only fires when the observed gain is **greater** than the awarded amount, a gain reduced or discarded by these caps does not trip it.
 
 **UNVERIFIED**: Whether the server maintains its own EXP copy independently or fully trusts `smTRANSCODE_UPDATE_CINFO`. The server updates its level copy at `OnSever.cpp:24441` with no integrity verification beyond the session-level checks at login.
 
@@ -288,9 +314,9 @@ After passing validation, `AddExp(int Exp)` is called (`src/shared/playsub.cpp:1
 
 ### Party EXP Distribution
 
-Function `rsPLAYINFO::GetPartyExp(smCHAR *lpChar, rsPLAYINFO *lpPlayInfo)` at `src/server/PartySever.cpp:462`. Called only if `dwPartyInfo == PARTY_STATE_MASTER` (the local player object's party leader pointer).
+Function `rsPLAYINFO::GetPartyExp(smCHAR *lpChar, rsPLAYINFO *lpPlayInfo)` at `src/Server/PartySever.cpp:475`. It is invoked on the party master's `rsPLAYINFO` and returns `FALSE` unless `dwPartyInfo == PARTY_STATE_MASTER` and the master has a socket; it also returns `FALSE` if the killer was not found among `lpPartyPlayers[]` (the caller then clears the killer's party state). `Exp` and `PartyExp[2]` are `std::int64_t`, and each award is sent as a 40-byte `TRANS_ADD_EXP` (see [The ADDEXP Packet](#the-addexp-packet-trans_add_exp)).
 
-**Party EXP percentages** (`src/server/PartySever.cpp:450`):
+**Party EXP percentages** (`src/Server/PartySever.cpp:463`):
 
 ```cpp
 int PartyExpTable[8][2] = {
@@ -309,19 +335,20 @@ int PartyExpTable[8][2] = {
 
 **Index**: `PartyExpTable[PartyUserCount - 1][0]` = killer share, `[1]` = all other members' share.
 
-**Algorithm** (`PartySever.cpp:478–557`):
+**Algorithm** (`PartySever.cpp:488–572`, all EXP arithmetic in `std::int64_t`):
 
 1. `Exp = srGetTotalExp(GetExp, monsterLevel - PartyLevelAverage)` — applies level-diff scaling using the party's average level, not the killer's level.
 2. `PartyExp[0] = (Exp * PartyExpTable[N-1][0]) / 100` — killer share
 3. `PartyExp[1] = (Exp * PartyExpTable[N-1][1]) / 100` — member share
-4. For each party member:
+4. For each party member with a socket:
    - Killer receives `PartyExp[0]` via `smTRANSCODE_ADDEXP`
    - Other members receive `PartyExp[1]` via `smTRANSCODE_ADDEXP_PARTY` **only if** distance to killer `< PARTY_GETTING_DIST` (squared distance < `18*64*18*64 = 1,327,104`, i.e. radius ≤ 1152 world units, defined at `src/shared/character.h:34`)
-   - If out of range: member receives 0
+   - If out of range the amount is 0 and **no packet is sent** to that member
 
-5. Premium/VIP/PC-bang/Phoenix pet bonuses are applied per-member individually after party split.
-6. `rsGetExp_GameTime()` is applied per-member individually.
-7. `PartyLevelAverage` is recalculated whenever party membership changes (`PartySever.cpp:279, 352, 439`).
+5. Premium/VIP/PC-bang/Phoenix pet bonuses are applied per-member individually after party split (`Exp += (Exp*ExpUp)/100`).
+6. `rsGetExp_GameTime()` is applied per-member individually (`Exp = (Exp*ratio)/100`), before the bonus of step 5.
+7. Per recipient: `spEXP_Out += Exp` on that member's `rsPLAYINFO`, `Protect = GetAddExpProtectCode(Exp, dwObjectSerial)`, `ExpOutCode = Protect ^ spEXP_Out`, then `Send2(..., TRUE)`. Each member's `ExpOutCode` is keyed to that member's own running total.
+8. `PartyLevelAverage` is recalculated whenever party membership changes (`PartySever.cpp:279, 352, 439`).
 
 **GOTCHA**: The `Exp` base passed to party split already has event multipliers applied (steps 1–4 in the server kill sequence). Premium bonuses are then applied per-member on top of their party share. So a premium member in a 6-person party receives `37% * base_exp * (1 + premium_bonus%)`.
 
@@ -331,10 +358,10 @@ int PartyExpTable[8][2] = {
 
 ### What Happens on Level-Up (Client)
 
-`AddExp()` (`playsub.cpp:1824–1839`) performs level increment and triggers effects:
+`AddExp()` (`src/game/actors/progression/Experience.cpp:240–255`) performs level increment and triggers effects:
 
-1. `smCharInfo.Level++`
-2. `smCharInfo.Next_Exp = (int)ExpLevelTable[Level+1]` (caches threshold low-32 bits)
+1. `smCharInfo.Level++`, repeated while the new EXP still reaches the next threshold (one award can cross several levels)
+2. `smCharInfo.Next_Exp = GetNextExpField(Level)` (next threshold, clamped to `INT_MAX` for the 32-bit field)
 3. Visual effect spawned: `EFFECT_LEVELUP1` at player position
 4. Sound: `esPlaySound(7, 400)`
 5. `ReformCharForm()` — recomputes the integrity hash with the new level
@@ -428,7 +455,7 @@ The maximum values (`Life[1]`, `Mana[1]`, `Stamina[1]`) are derived from primary
 Penalty = GetDeathPenalty()           // divisor (see table below)
 EXP_loss = (ExpLevelTable[Level] - ExpLevelTable[Level-1]) / Penalty
 ```
-EXP is reduced by `EXP_loss`. A floor is enforced: EXP cannot drop below `ExpLevelTable[Level-1]` (i.e., you cannot de-level by dying — you stay at the current level's minimum).
+EXP is reduced by `EXP_loss`. A floor is enforced: EXP cannot drop below `ExpLevelTable[Level-1]` (i.e., you cannot de-level by dying — you stay at the current level's minimum). The amount actually removed (`ep - exp64`) is recorded with `SetTotalSubExp(std::int64_t)`, which adds it to the client's 64-bit `TotalSubExp` session total (saved through `SetSaveTotalExp()`, see [systems/record-replay.md](../systems/record-replay.md)); `ContGameExp()` does the same.
 
 `GetDeathPenalty()` (`src/shared/playsub.cpp:1604`) returns different divisors depending on conditions:
 
@@ -536,14 +563,14 @@ Additionally, if `Level < 20 && ChangeJob != 0`, the server resets `ChangeJob = 
 
 ### EXP Cap Relative to Job Advancement
 
-`AddExp()` (`playsub.cpp:1807`):
+`AddExp()` (`src/game/actors/progression/Experience.cpp:232`):
 ```cpp
 if ( exp64 > ExpLevelTable[99] && lpCurPlayer->smCharInfo.ChangeJob < 3 ) {
     CodeXorCharInfo_Exp();
     return TRUE;  // silently discard EXP
 }
 ```
-A character with fewer than 3 job advances cannot accumulate EXP beyond the level-100 threshold (38,712,241,890). They are hard-capped until they complete all 3 advancements. This is separate from the `mlevel` cap (CHAR_LEVEL_MAX - 2).
+A character with fewer than 3 job advances cannot accumulate EXP beyond the level-100 threshold (38,712,241,890). They are hard-capped until they complete all 3 advancements. This is separate from the saturation ceiling `ExpLevelTable[CHAR_LEVEL_MAX] - 1`.
 
 Quest drops are also gated: `OnSever.cpp:8955–8958`:
 - Certain quest items only drop when `ChangeJob == 0` (T1 quest items)
@@ -557,19 +584,23 @@ Quest drops are also gated: `OnSever.cpp:8955–8958`:
 
 ```
 [Server] Monster dies →
-    srOpen_MonsterItemExpKill() →
-    srGetTotalExp(GetExp, monLvl - playerLvl) →
-    Apply event/premium/gametime multipliers →
-    smTransCommand { code=ADDEXP, WParam=exp, LParam=objSerial, SParam=signature, EParam=xor } →
-    lprsPlayInfo->lpsmSock->Send2()
+    rsOpen_MonsterItemExp(lpChar, lprsPlayInfo) →
+    BadPlayer reduction, event multiplier on GetExp (int64) →
+    Exp = srGetTotalExp(GetExp, monLvl - playerLvl)          (int64) →
+    Apply gametime ratio, then premium/PC-bang/pet bonus      (int64) →
+    spEXP_Out += Exp →
+    TRANS_ADD_EXP { code=ADDEXP, dwObjectSerial, Exp, Protect, ExpOutCode=Protect^spEXP_Out } →
+    lprsPlayInfo->lpsmSock->Send2(..., TRUE)                   (encoded packet)
 
-[Client] Receives ADDEXP packet →
-    netplay.cpp:2574 →
-    Verify SParam signature →
-    CheckServerExp() →
-    AddExp(WParam) →
+[Client] Receives encoded ADDEXP packet →
+    RecvMessage() backs up smCharInfo →
+    netplay.cpp:2518: size >= 40, FindAutoPlayer(dwObjectSerial), !RecvExp, verify Protect →
+    CheckServerExp() (InputExp/Total1/Total2, hack 83 on excess) →
+    AddExp(Exp) →
     [level-up if threshold crossed] →
-    SendPlayUpdateInfo() { code=UPDATE_CINFO, LParam=newLevel }
+    SendPlayUpdateInfo() { code=UPDATE_CINFO, LParam=newLevel } →
+    RecvExp += Exp, addExp = Exp →
+    end of RecvMessage(): gainedExp > addExp ? restore backup, save, Exp++ (→ CheckCharForm 81, DC4)
 
 [Server] Receives UPDATE_CINFO →
     OnSever.cpp:24441 →
@@ -584,42 +615,56 @@ Quest drops are also gated: `OnSever.cpp:8955–8958`:
     srGetTotalExp(GetExp, monLvl - PartyLevelAverage) →
     PartyExp[0] = Exp * PartyExpTable[N-1][0] / 100  (killer)
     PartyExp[1] = Exp * PartyExpTable[N-1][1] / 100  (members) →
-    For each member within PARTY_GETTING_DIST:
-        Apply per-member premium/gametime bonuses →
-        Send ADDEXP (killer) or ADDEXP_PARTY (others)
+    For the killer, and each other member within PARTY_GETTING_DIST:
+        Apply per-member gametime ratio, then premium bonus (int64) →
+        member.spEXP_Out += Exp →
+        Send TRANS_ADD_EXP with code ADDEXP (killer) or ADDEXP_PARTY (others)
 ```
+
+### Periodic EXP Total Reconciliation
+
+Two additional paths compare the client's view of received EXP with the servers' totals:
+
+- **Client → game server (`smTRANSCODE_CHECK_EXPMONEY`)**: `SendTotalExpMoney()` (`netplay.cpp:973`, at most every 30 s) sends a 64-byte `TRANS_TOTAL_EXPMONEY` to each distinct game-server connection with that connection's `sSERVER_EXP` / `sSERVER_MONEY` slot. `rsCheckTotalExpMoney()` (`OnSever.cpp:16212`) computes `Exp = Total1 ^ Total2` (`std::int64_t`) and counts an error when `Exp > spEXP_Out`, when `InputExp > spEXP_Out`, or when `InputExp - Exp > int64(Level) * TOTAL_CHECK_EXP_MAX` (`TOTAL_CHECK_EXP_MAX` = 100000). The last comparison uses the acknowledged total `Exp`, not the live `spEXP_Out`, so awards still in flight when the client built its report are not a discrepancy, and it is one-sided: awards the client could not apply (monster no longer in its list) only cost the player EXP; a single boss award can be far larger than the tolerance. On error the server writes the full 64-bit values to `DemoViewer.log` (`EXP total mismatch ...`). On error it relays `smTRANSCODE_SET_BLACKLIST` code 6500 to the data server (`LParam` = `InputExp`, `SParam` = `spEXP_Out`, both clamped to `INT_MIN..INT_MAX` by `ClampExpToInt()`, `EParam` = `ServerCode`) and schedules a disconnect 20 s later if none is pending. The money half of the check is commented out.
+- **Game server → data server (`smTRANSCODE_CHECK_EXPDATA`)**: `rsSendGameServerExp()` (`OnSever.cpp:16275`, at most every 60 s per player while `spEXP_Out > 0`) sends a 32-byte `TRANS_CHECK_EXPDATA` carrying the masked `spEXP_Out`, relayed through the client in `smTRANSCODE_SEND_DATASERVER`. The data server's `rsRecvGameServerExp()` keeps the maximum reported value per game server in `rsPLAYINFO::dwGameServerExp[ServerCode]` (`std::int64_t[8]`), and the record-save validation sums those eight values as the EXP the game servers actually granted (see [networking/packets-anticheat-control.md](../networking/packets-anticheat-control.md) and [systems/record-replay.md](../systems/record-replay.md)).
 
 ---
 
 ## Anti-Cheat and Integrity Checks
 
-1. **Packet signature**: Each `ADDEXP` packet carries `SParam = (WParam*3 + LParam*13)*2002`. Client verifies before calling `AddExp()` (`netplay.cpp:2581`). Failure triggers `SendSetHackUser2(1800, ...)` (ban/log).
+1. **Packet signature**: Each `TRANS_ADD_EXP` carries `Protect = GetAddExpProtectCode(Exp, dwObjectSerial)` = `(uint64(Exp)*3 + dwObjectSerial*13)*2002` modulo 2^64. The client verifies it before calling `AddExp()` (`netplay.cpp:2526`). Failure triggers `SendSetHackUser2(1800, low 32 bits of Exp)` (report/log) and no EXP is applied. Packets shorter than 40 bytes are ignored.
 
 2. **EXP XOR obfuscation**: `smCHAR_INFO::Exp` and `Exp_High` are stored XOR'd with `CodeXorExp`/`CodeXorExp_High` in client memory. All reads go through `GetExp64()`/`GetXorExp64()`/`CodeXorCharInfo_Exp()`. Random XOR codes are set at game start to hinder memory scanners.
 
-3. **`ReformCharForm()` / `CheckCharForm()`**: Every stat change recomputes an anti-tamper hash of `smCHAR_INFO` via `GetRefromCharState()` and stores it in `smCHAR_INFO::RefomCode`. `CheckCharForm()` compares; mismatch triggers `SendSetHackUser(81)` and `DisconnectFlag` (`playsub.cpp:4363–4370`).
+3. **`ReformCharForm()` / `CheckCharForm()`**: Every stat change recomputes an anti-tamper hash of `smCHAR_INFO` via `GetRefromCharState()` (which covers, among others, `Life`, `Exp`, `Next_Exp` and, with `_MODE_EXP64`, `Exp_High` as stored, i.e. XOR-encoded) and stores it in `smCHAR_INFO::RefomCode`. `CheckCharForm()` (`src/game/world/playsub.cpp:1548`) compares; on mismatch it writes the CharForm mismatch diagnostic to `DemoViewer.log` (see [players-classes-stats.md](players-classes-stats.md)), calls `SendSetHackUser(81)` and sets `DisconnectServerCode = 4` / `DisconnectFlag`. The post-dispatch EXP trap in `RecvMessage()` relies on this: it modifies `Exp` without re-forming the hash.
 
-4. **Level table checksum**: `LevelTableSum = 1025409293731028` is validated inside `AddExp()` via `CheckLevelTable()` before any level-up is processed. If the in-process table was patched, the check fails silently (returns `TRUE` without incrementing level, `playsub.cpp:1827`).
+4. **Level table integrity**: `ExpLevelTable[]` is a `constexpr std::uint64_t` array (`Experience.cpp:128`) checked at compile time: `static_assert`s require exactly `CHAR_LEVEL_MAX + 1` entries (the last is the `UINT64_MAX` sentinel), `ExpLevelTable[0] == 0`, and strictly increasing thresholds. There is no runtime `LevelTableSum` / `CheckLevelTable()` check.
 
 5. **Login level validation**: Server calls `CheckLevelExp(Level, exp64)` on character load (`OnSever.cpp:22508`). Characters with EXP/level mismatch are disconnected.
 
-6. **spEXP_Out rolling total**: `rsPLAYINFO::spEXP_Out` (`smPacket.h:1279`) accumulates total EXP sent. Used as XOR key in `EParam` of each packet, making packet forgery require knowing the running total.
+6. **spEXP_Out rolling total**: `rsPLAYINFO::spEXP_Out` (`std::int64_t`, `src/network/protocol/smPacket.h:1166`) accumulates total EXP sent by this game server, updated before each award is sent. `TRANS_ADD_EXP::ExpOutCode = Protect ^ spEXP_Out` carries it to the client; `CheckServerExp()` keeps `Total1 = Protect` and `Total2 = ExpOutCode`, so `Total1 ^ Total2` recovers the server's total. The client raises hack code 83 if its own received sum `InputExp` exceeds that total by more than 1,600,000, and the game server cross-checks the reported totals in `rsCheckTotalExpMoney()` (blacklist code 6500).
 
-7. **Bad-player exponential decay**: `rsPLAYINFO::BadPlayer` and `MonsterKillCounter` implement an EXP throttle for suspicious kill rates: EXP is cut by up to 90% based on kills-per-session (`OnSever.cpp:9002–9007`).
+7. **Bad-player exponential decay**: `rsPLAYINFO::BadPlayer` and `MonsterKillCounter` implement an EXP throttle for suspicious kill rates: EXP is cut by up to 90% based on kills-per-session (`OnSever.cpp:9036–9041`).
 
-8. **Duplicate award guard**: `smCHAR::RecvExp` field (`src/shared/character.h:456`) is set to the EXP amount on receipt. The handler checks `!lpChar->RecvExp` before awarding. This prevents the same monster's ADDEXP packet from being applied twice.
+8. **Duplicate award guard**: `smCHAR::RecvExp` (`std::int64_t`, `src/game/actors/character.h:406`) accumulates the EXP received for that monster. The handler checks `!lpChar->RecvExp` before awarding. This prevents the same monster's ADDEXP packet from being applied twice.
+
+9. **Post-dispatch gain trap**: after each decoded packet, if `addExp` is non-zero and the decoded 64-bit EXP gain (`GetXorExp64(now) - GetXorExp64(backup)`, as `std::int64_t`) exceeds `addExp`, the client restores the backup, saves, and increments `Exp`, forcing the next `CheckCharForm()` to fail (hack 81, `DisconnectServerCode = 4`). See [Post-Dispatch EXP Trap](#post-dispatch-exp-trap-end-of-recvmessage).
+
+10. **Game-server EXP report**: every game server periodically reports its masked `spEXP_Out` to the data server (`smTRANSCODE_CHECK_EXPDATA`, `TRANS_CHECK_EXPDATA`); the data server stores the maximum per server in `dwGameServerExp[8]` and uses the sum when validating saved EXP (hack log 7120 on a bad `Protect`).
 
 ---
 
 ## Edge Cases and Gotchas
 
-- **`Next_Exp` dual use**: On player characters, `smCHAR_INFO::Next_Exp` holds the EXP threshold for next level (set in `AddExp()`, line 1830). On server-spawned monster objects, the same field is repurposed to store the `dwObjectSerial` of the last attacker for ownership tracking (`OnSever.cpp:3508, 3685, 3869`). Never read `Next_Exp` on a monster object as an EXP value.
+- **`Next_Exp` dual use**: On player characters, `smCHAR_INFO::Next_Exp` holds the EXP threshold for next level (set in `AddExp()` via `GetNextExpField()`). On server-spawned monster objects, the same field is repurposed to store the `dwObjectSerial` of the last attacker for ownership tracking (`OnSever.cpp:3508, 3685, 3869`). Never read `Next_Exp` on a monster object as an EXP value.
 
 - **EXP cannot de-level**: Both `DeadPlayerExp()` and `ContGameExp()` enforce `exp64 >= LowExp` floors. The `GetLevelFromExp()` function (`playsub.cpp:1733`) scans the table linearly and returns `NULL` (cast to `int` = 0) if EXP is below `ExpLevelTable[0]` = 0, which cannot happen in practice.
 
 - **Level 100 EXP wall**: Characters below T4 (`ChangeJob < 3`) hit an absolute EXP wall at `ExpLevelTable[99]`. The wall is checked in `AddExp()` before storing, so EXP added beyond the cap is simply discarded (no error, no message to player).
 
-- **`CHAR_LEVEL_MAX - 2` cap**: EXP accumulation is capped at `ExpLevelTable[CHAR_LEVEL_MAX - 2]`, two levels before the defined max. For the Korean default build (max 100), cap is at level 98's EXP. This means characters cannot reach level 99 or 100 purely through EXP accumulation alone without the code being reviewed (likely intentional: a final push quest was planned).
+- **EXP saturation**: `AddExp()` adds with `Priston::Experience::Add(exp64, Exp, ExpLevelTable[CHAR_LEVEL_MAX] - 1)` and subtracts with a floor at the current level's threshold, so stored EXP never wraps; the only gameplay cap on accumulation is the third-job wall at `ExpLevelTable[99]`.
+
+- **Awards above `INT_MAX`**: monster EXP values, `srGetTotalExp()` results and `TRANS_ADD_EXP::Exp` are 64-bit end to end, so awards such as `IceMine1_BOSS_Tulla`'s 3,050,000,000 are applied exactly. Only 32-bit diagnostic parameters are narrowed: hack report 1800 carries the low 32 bits of `Exp`, and server hack/blacklist logs (6500, 6600, 6620, 6630, 7120) use `ClampExpToInt()` or low-word truncation. Regression coverage: `CheckMonsterExpPacket()` in `tests/ExperienceTests.cpp` (linked into the `PristonCompanionSkillTests` gameplay test executable) encodes a 3,000,000,000 EXP `TRANS_ADD_EXP` and feeds it through the real `RecvPlayData()` receive path at level 250, then requires the exact 64-bit EXP gain, `RecvExp` and `sServerExp[0].InputExp` equal to the award, a passing `CheckCharForm()` and no disconnect.
 
 - **Level 20 `ChangeJob` reset**: If the server finds a character with `Level < 20` but `ChangeJob > 0` on load, it resets `ChangeJob = 0` silently (`record.cpp:2283`). This can cause skill point recalculations that reset skills.
 

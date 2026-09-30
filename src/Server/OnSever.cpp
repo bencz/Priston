@@ -1,8 +1,9 @@
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "game/world/Stage.h"
 #include "game/actors/progression/Experience.h"
 #include <cstdint>
 #include <climits>
+#include <cstdlib>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -20,7 +21,8 @@
 //#include <winsock2.h>
 //#include <mswsock.h>
 
-#include "common.h"
+#include "core/diagnostics/GameLog.h"
+#include "network/protocol/TranscodeNames.h"
 
 #include "presentation/ui/resource.h"
 #include "network/transport/smwsock.h"
@@ -1632,8 +1634,8 @@ int InitMonster()
         monster.dwAutoCharCode = GetSpeedSum(character.szName);
         if (rsServerConfig.TestSeverMode)
         {
-            character.Exp *= 4;
             monster.GetExp *= 4;
+            SetExp64(&character, static_cast<std::uint64_t>(monster.GetExp));
         }
         ReformCharForm(&character);
         ++chrMonsterCnt;
@@ -8325,7 +8327,14 @@ int rsSendPlayerInfoQuick( rsPLAYINFO *lpSndPlayInfo , smTRANS_COMMAND *lpTransC
 }
 
 //레벨 차이별 경험치 획득
-int srGetTotalExp( int Exp , int Level )
+static int ClampExpToInt( std::int64_t exp )
+{
+	if ( exp>INT_MAX ) return INT_MAX;
+	if ( exp<INT_MIN ) return INT_MIN;
+	return static_cast<int>(exp);
+}
+
+std::int64_t srGetTotalExp( std::int64_t Exp , int Level )
 {
 /*
 	if ( abs(Level)<=10 ) return Exp;					//100%
@@ -9028,11 +9037,10 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 		//배드 플레이어 등록되면 몬스터를 죽일수록 경험치 획득비율이 감소 (최하 10%)
 		cnt = lprsPlayInfo->MonsterKillCounter;
 		if ( cnt>45 ) cnt=45;
-		cnt = (lpChar->smMonsterInfo.GetExp*cnt)/50;
-		lpChar->smMonsterInfo.GetExp -= cnt;
+		lpChar->smMonsterInfo.GetExp -= (lpChar->smMonsterInfo.GetExp*cnt)/50;
 	}
 
-	int	ExpBack = 0;
+	std::int64_t	ExpBack = 0;
 //해외
 
 	if ( rsServerConfig.Event_ExpUp ) {
@@ -9117,9 +9125,10 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	}
 	else {
 		//경험치 획득
-		smTransCommand.code = smTRANSCODE_ADDEXP;
-		smTransCommand.size = sizeof( smTRANS_COMMAND );
-		smTransCommand.WParam = srGetTotalExp( lpChar->smMonsterInfo.GetExp , lpChar->smCharInfo.Level-lprsPlayInfo->smCharInfo.Level );			//획득 경험치
+		TRANS_ADD_EXP	TransAddExp{};
+		TransAddExp.code = smTRANSCODE_ADDEXP;
+		TransAddExp.size = sizeof( TRANS_ADD_EXP );
+		TransAddExp.Exp = srGetTotalExp( lpChar->smMonsterInfo.GetExp , lpChar->smCharInfo.Level-lprsPlayInfo->smCharInfo.Level );			//획득 경험치
 
 		int ExpUp = 0;
 
@@ -9161,21 +9170,21 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 
 		//시간별 경험치 분배 ( 베트남 )
 		if ( rsServerConfig.ExpGameTimeMode ) {
-			smTransCommand.WParam = (smTransCommand.WParam*rsGetExp_GameTime( lprsPlayInfo ))/100;
+			TransAddExp.Exp = (TransAddExp.Exp*rsGetExp_GameTime( lprsPlayInfo ))/100;
 		}
 
 		if ( ExpUp ) {
 			//유료 아이템 사용중 또는 PC방 가맹점 ( 경험치 30% 추가 )
-			smTransCommand.WParam += (smTransCommand.WParam*ExpUp)/100;
+			TransAddExp.Exp += (TransAddExp.Exp*ExpUp)/100;
 		}
 		
-		smTransCommand.LParam = lpChar->dwObjectSerial;					//몬스터 고유번호
-		smTransCommand.SParam = (smTransCommand.WParam*3 + smTransCommand.LParam*13)*2002;	//조작 방지 프로텍터 코드
+		TransAddExp.dwObjectSerial = lpChar->dwObjectSerial;					//몬스터 고유번호
+		TransAddExp.Protect = GetAddExpProtectCode( TransAddExp.Exp , TransAddExp.dwObjectSerial );	//조작 방지 프로텍터 코드
 
-		lprsPlayInfo->spEXP_Out += smTransCommand.WParam;		//나간 경험치 기록
-		smTransCommand.EParam = smTransCommand.SParam^lprsPlayInfo->spEXP_Out;
+		lprsPlayInfo->spEXP_Out += TransAddExp.Exp;		//나간 경험치 기록
+		TransAddExp.ExpOutCode = TransAddExp.Protect^lprsPlayInfo->spEXP_Out;
 
-		lprsPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
+		lprsPlayInfo->lpsmSock->Send2( (char *)&TransAddExp , TransAddExp.size , TRUE );
 	}
 
 	if ( ExpBack )
@@ -9334,9 +9343,9 @@ int srAutoCharMain( smCHAR *lpChar )
 						if ( !lpChar->lpExt3 ) {			//소환 몹이 아닌경우만 득점 인정
 
 							if ( rsServerConfig.TestSeverMode )
-								score = (lpChar->smMonsterInfo.GetExp>>2)/rsSOD_ScoreDiv;//9;
+								score = ClampExpToInt( (lpChar->smMonsterInfo.GetExp>>2)/rsSOD_ScoreDiv );//9;
 							else
-								score = lpChar->smMonsterInfo.GetExp/rsSOD_ScoreDiv;//9;
+								score = ClampExpToInt( lpChar->smMonsterInfo.GetExp/rsSOD_ScoreDiv );//9;
 
 							if ( lpChar->smCharInfo.wPlayClass[0]==MONSTER_CLASS_BOSS ) {
 								score *= rsHardCoreEvent_Count*2;
@@ -11675,7 +11684,7 @@ int	rsSendCloseClient( rsPLAYINFO *lpPlayInfo )
 int	rsRecordFixExp( rsPLAYINFO *lpPlayInfo )
 {
 	smTRANS_COMMAND	smTransCommand;
-	int tExp;
+	std::int64_t tExp;
 
 	if ( lpPlayInfo->RecordWarningExp ) {
 
@@ -11685,7 +11694,7 @@ int	rsRecordFixExp( rsPLAYINFO *lpPlayInfo )
 		smTransCommand.WParam = 6630;
 		smTransCommand.LParam = lpPlayInfo->smCharInfo.Level;
 		smTransCommand.SParam = lpPlayInfo->RecordWarningExp/1000;
-		smTransCommand.EParam = (int)((tExp+lpPlayInfo->spExp_Start)/1000);
+		smTransCommand.EParam = ClampExpToInt( static_cast<std::int64_t>((tExp+lpPlayInfo->spExp_Start)/1000) );
 		RecordHackLogFile( lpPlayInfo , &smTransCommand );
 /*
 		/////////////////// 임시 디버깅을 위해서 ////////////////////////
@@ -16203,7 +16212,7 @@ int rsSendAGameServer_PrimeItem4( smWINSOCK *lpsmSock , void *szData )
 int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTotalExpMoney )
 {
 	//int Money , Exp;
-	int Exp;
+	std::int64_t Exp;
 	int	ErrorFlag;
 	smTRANS_COMMAND	smTransCommand;
 /*
@@ -16235,17 +16244,27 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 
 	Exp = TransTotalExpMoney->sServerExp.Total1^TransTotalExpMoney->sServerExp.Total2;
 
-	if ( Exp>lpPlayInfo->spEXP_Out ) ErrorFlag ++;
-	if ( TransTotalExpMoney->sServerExp.InputExp>lpPlayInfo->spEXP_Out ) ErrorFlag++;
-	if ( abs(lpPlayInfo->spEXP_Out-TransTotalExpMoney->sServerExp.InputExp)>(lpPlayInfo->smCharInfo.Level*TOTAL_CHECK_EXP_MAX) ) ErrorFlag++;
+	// Exp is spEXP_Out as embedded in the last award the client processed; awards
+	// still in flight when the client built this report are not part of InputExp.
+	// A client that applied fewer awards than it acknowledged lost EXP (for example a
+	// monster outside its view); only a total above the acknowledged one is flagged.
+	const std::int64_t inputExp = TransTotalExpMoney->sServerExp.InputExp;
+	const std::int64_t tolerance = std::int64_t{lpPlayInfo->smCharInfo.Level}*TOTAL_CHECK_EXP_MAX;
+	const bool ackAboveSent = Exp>lpPlayInfo->spEXP_Out;
+	const bool inputAboveSent = inputExp>lpPlayInfo->spEXP_Out;
+	const bool inputAboveAck = inputExp-Exp>tolerance;
+	ErrorFlag = ackAboveSent + inputAboveSent + inputAboveAck;
 
 	if ( ErrorFlag ) {
+		Log::getInstance()->output( LOG_ERROR, "EXP total mismatch (%s): client received %lld, client acknowledged %lld, server sent %lld, tolerance %lld, checks ack>sent=%d received>sent=%d received-ack>tolerance=%d",
+			lpPlayInfo->szName, static_cast<long long>(inputExp), static_cast<long long>(Exp), static_cast<long long>(lpPlayInfo->spEXP_Out),
+			static_cast<long long>(tolerance), ackAboveSent, inputAboveSent, inputAboveAck );
 		//군서버로 경유 데이타 전송
 		smTransCommand.size = sizeof(smTRANS_COMMAND);
 		smTransCommand.code = smTRANSCODE_SET_BLACKLIST;
 		smTransCommand.WParam = 6500;
-		smTransCommand.LParam = TransTotalExpMoney->sServerExp.InputExp;
-		smTransCommand.SParam = lpPlayInfo->spEXP_Out;
+		smTransCommand.LParam = ClampExpToInt( TransTotalExpMoney->sServerExp.InputExp );
+		smTransCommand.SParam = ClampExpToInt( lpPlayInfo->spEXP_Out );
 		smTransCommand.EParam = rsServerConfig.ServerCode;
 		rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );			//군서버에 보고
 
@@ -16265,69 +16284,52 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 //군서버로 경험치 정보 보냄
 int rsSendGameServerExp( rsPLAYINFO *lpPlayInfo )
 {
-	smTRANS_COMMAND	smTransCommand;
+	TRANS_CHECK_EXPDATA	TransExpData;
 	DWORD	dwCodeKey;
 
 	dwCodeKey = dwPlayServTime&0x3FFFFFFF;
 
-	if ( lpPlayInfo->spEXP_Out>0 && (dwPlayServTime-lpPlayInfo->dwLastExpMoneyTransServer)>60*1000 ) {	//60초 간격
+	if ( lpPlayInfo->spEXP_Out>0 && (dwPlayServTime-lpPlayInfo->dwLastExpMoneyTransServer)>60*1000 ) {
 
-		//군 서버로 현재 경험치 내역 전송		
-		smTransCommand.code = smTRANSCODE_CHECK_EXPDATA;
-		smTransCommand.size = sizeof(smTRANS_COMMAND);
-		smTransCommand.WParam = rsServerConfig.ServerCode;
-		smTransCommand.SParam = (lpPlayInfo->spEXP_Out+11223344)^0x55cc55cc^((dwCodeKey<<17)|(dwCodeKey>>8));
-		smTransCommand.EParam = dwCodeKey;
+		TransExpData.code = smTRANSCODE_CHECK_EXPDATA;
+		TransExpData.size = sizeof(TRANS_CHECK_EXPDATA);
+		TransExpData.ServerCode = rsServerConfig.ServerCode;
+		TransExpData.dwCodeKey = dwCodeKey;
+		TransExpData.ExpCode = (static_cast<std::uint64_t>(lpPlayInfo->spEXP_Out)+11223344)^GetCheckExpDataMask( dwCodeKey );
+		TransExpData.Protect = GetCheckExpDataProtect( TransExpData.ExpCode , dwCodeKey );
 
-		//보호 코드
-		smTransCommand.LParam = (97531*smTransCommand.SParam)^((smTransCommand.EParam<<21)^(smTransCommand.EParam>>5));
-
-		//smTransCommand.SParam = 54321*smTransCommand.LParam+((smTransCommand.EParam<<24)^smTransCommand.EParam);
-
-		rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );			//군서버에 보고
+		rsSendDataServer( lpPlayInfo->lpsmSock , &TransExpData );
 		lpPlayInfo->dwLastExpMoneyTransServer = dwPlayServTime;
 	}
 
 	return TRUE;
 }
 
-//게임 서버로 부터 경험치 정보 입수
-int rsRecvGameServerExp( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
+int rsRecvGameServerExp( rsPLAYINFO *lpPlayInfo , TRANS_CHECK_EXPDATA *lpTransExpData )
 {
-	int cnt,code;
-	int	sfcode;
 	smTRANS_COMMAND	smTransCommand;
 
-	cnt = lpTransCommand->WParam;
-	if ( cnt>=0 && cnt<8 ) {
+	if ( lpTransExpData->size!=sizeof(TRANS_CHECK_EXPDATA) ) return FALSE;
 
-		//보호 코드
-		sfcode = (97531*lpTransCommand->SParam)^((lpTransCommand->EParam<<21)^(lpTransCommand->EParam>>5));
+	const int cnt = lpTransExpData->ServerCode;
+	if ( cnt<0 || cnt>=8 ) return FALSE;
 
-		//smTransCommand.LParam = 97531*smTransCommand.SParam+((smTransCommand.EParam<<21)^(smTransCommand.EParam>>5));
+	const std::uint64_t protect = GetCheckExpDataProtect( lpTransExpData->ExpCode , lpTransExpData->dwCodeKey );
+	const std::int64_t exp = static_cast<std::int64_t>( (lpTransExpData->ExpCode^GetCheckExpDataMask( lpTransExpData->dwCodeKey ))-11223344 );
 
-		code = lpTransCommand->SParam^0x55cc55cc^((lpTransCommand->EParam<<17)|(lpTransCommand->EParam>>8));
-		code -= 11223344;
-
-		//	smTransCommand.SParam = lpPlayInfo->spEXP_Out^0x55cc55cc55^((dwPlayServTime<<16)|(dwPlayServTime>>8));
-
-		if ( lpTransCommand->LParam!=sfcode ) {
-
-			smTransCommand.WParam = 7120;
-			smTransCommand.LParam = lpTransCommand->SParam;
-			smTransCommand.SParam = sfcode;
-			smTransCommand.EParam = code;
-			RecordHackLogFile( lpPlayInfo , &smTransCommand );
-			return FALSE;
-		}
-
-		if ( (int)lpPlayInfo->dwGameServerExp[cnt]<code )
-			lpPlayInfo->dwGameServerExp[cnt] = code;			//서버측 경험치 세팅
-
-		return TRUE;
+	if ( lpTransExpData->Protect!=protect ) {
+		smTransCommand.WParam = 7120;
+		smTransCommand.LParam = static_cast<int>( lpTransExpData->ExpCode );
+		smTransCommand.SParam = static_cast<int>( protect );
+		smTransCommand.EParam = ClampExpToInt( exp );
+		RecordHackLogFile( lpPlayInfo , &smTransCommand );
+		return FALSE;
 	}
 
-	return FALSE;
+	if ( lpPlayInfo->dwGameServerExp[cnt]<exp )
+		lpPlayInfo->dwGameServerExp[cnt] = exp;
+
+	return TRUE;
 }
 
 
@@ -17242,7 +17244,7 @@ int rsSendGameServerExp( rsPLAYINFO *lpPlayInfo )
 	return TRUE;
 }
 //게임 서버로 부터 경험치 정보 입수
-int rsRecvGameServerExp( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
+int rsRecvGameServerExp( rsPLAYINFO *lpPlayInfo , TRANS_CHECK_EXPDATA *lpTransExpData )
 {
 	return TRUE;
 }
@@ -21448,7 +21450,7 @@ pRetry:
 			//경험치가 오차가 큼
 			smTransCommand.WParam = 6600;
 			smTransCommand.SParam = Priston::Experience::ToWord(Priston::Experience::Subtract(GetExp64(&lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo), lpPlayInfo->spExp_Start)/1000);
-			smTransCommand.LParam = (lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.TotalExp^lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.PosX)/1000;
+			smTransCommand.LParam = ClampExpToInt( GetSaveTotalExp( lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo )/1000 );
 			RecordHackLogFile( lpPlayInfo , &smTransCommand );
 			lpPlayInfo->dwTime_Disconnect = 1;
 			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+3000;
@@ -21507,8 +21509,8 @@ pRetry:
 		if ( val==-9 ) {
 			//경험치 배분율 오류 ( 서버에서 받은 경험치에 비해 클라이언트에서 올라간 경험치가 33% 초과 )
 			smTransCommand.WParam = 6620;
-			smTransCommand.SParam = lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.TotalSubExp;
-			smTransCommand.LParam = lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.TotalExp^lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo.PosX;
+			smTransCommand.SParam = ClampExpToInt( GetSaveTotalSubExp( lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo ) );
+			smTransCommand.LParam = ClampExpToInt( GetSaveTotalExp( lpPlayInfo->lpRecordBase->TransRecordData.GameSaveInfo ) );
 			RecordHackLogFile( lpPlayInfo , &smTransCommand );
 			lpPlayInfo->dwTime_Disconnect = 1;
 			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+3000;
@@ -23659,7 +23661,7 @@ pRetry:
 
 	case smTRANSCODE_CHECK_EXPDATA:
 		//게임 서버로 부터 경험치 정보 입수
-		rsRecvGameServerExp( lpPlayInfo , (smTRANS_COMMAND *)SockInfo->Buff );
+		rsRecvGameServerExp( lpPlayInfo , (TRANS_CHECK_EXPDATA *)SockInfo->Buff );
 		break;
 
 
@@ -31182,7 +31184,8 @@ smCHAR *rsSkillDamage_AroundMonster( smCHAR *lpChar )
 	lpStgArea = (STG_AREA *)lpChar->lpExt4;
 	if ( lpStgArea ) {
 		for( cnt=0;cnt<STG_MONSTER_MAX;cnt++ ) {
-			if ( lpStgArea->lpCharMonster[cnt] && lpStgArea->lpCharMonster[cnt]!=lpChar && lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]>0 ) {
+			if ( lpStgArea->lpCharMonster[cnt] && lpStgArea->lpCharMonster[cnt]!=lpChar && lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]>0 &&
+				lpStgArea->lpCharMonster[cnt]->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 
 				x = (lpStgArea->lpCharMonster[cnt]->pX-lpChar->pX)>>FLOATNS;
 				y = (lpStgArea->lpCharMonster[cnt]->pY-lpChar->pY)>>FLOATNS;

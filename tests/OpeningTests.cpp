@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 

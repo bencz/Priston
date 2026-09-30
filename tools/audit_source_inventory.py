@@ -64,16 +64,13 @@ def uncomment(text: str) -> str:
 
 
 def source_files(root: Path):
-    roots = [root / "src", root / "Shared"]
-    return sorted(p for base in roots for p in base.rglob("*")
+    return sorted(p for p in (root / "src").rglob("*")
                   if p.is_file() and p.suffix.lower() in CPP | SHADERS)
 
 
 def domain_hint(relative: str) -> str:
     """Navigation hint, not authorization to move a file or change its target."""
     parts = Path(relative).parts
-    if parts[0] == "Shared":
-        return "core/shared-support"
     if parts[1] in {"app", "core", "platform", "assets", "render", "presentation", "compat", "game", "network", "persistence"}:
         return "/".join(parts[1:-1])
     if parts[1:3] == ("Server", "database"):
@@ -170,8 +167,7 @@ def main() -> int:
         for match in re.finditer(r'^\s*#\s*include\s*"([^"\n]+)"', clean, re.M):
             name = match.group(1).replace("\\", "/")
             candidates = {(base / name).resolve() for base in
-                          (path.parent, root / "src", root / "src/smLib3d/include",
-                           root / "Shared/src")}
+                          (path.parent, root / "src", root / "src/smLib3d/include")}
             includes.append({"include": match.group(1),
                              "local_candidates": sorted(p.relative_to(root).as_posix()
                                                         for p in candidates & known_paths)})

@@ -53,7 +53,7 @@ Holds the base stats shared by both players and monsters. Key monster-relevant f
 | `Resistance[8]` | `short[8]` | Elemental resistances. Index-to-element mapping (confirmed from `src/client/sinbaram/sinItem.h:344`): 0=Bionic, 1=Earth, 2=Fire, 3=Ice, 4=Lightning, 5=Poison, 6=Water, 7=Wind. The `.inf` parser in `fileread.cpp` writes each element by name (`*생체`, `*물`, `*번개`, `*얼음`, `*바람`, `*지동력`, `*불`, `*독`) via the `sITEMINFO_*` constants, so the parse order differs from the numeric index order. |
 | `Life[2]` | `short[2]` | `[0]` = current HP, `[1]` = max HP |
 | `Mana[2]` | `short[2]` | `[0]` = current MP, `[1]` = max MP |
-| `Exp` | `int` | Base EXP awarded on kill (copy of `smCHAR_MONSTER_INFO.GetExp`) |
+| `Exp` / `Exp_High` | `int` / `int` | Low and high 32-bit words of the monster's EXP value, written by `SetExp64(lpCharInfo, GetExp)` from the `*경험치` line (and again after the test-server ×4). `Exp_High` is not adjacent to `Exp` in `smCHAR_INFO`. The kill award itself is taken from `smCHAR_MONSTER_INFO::GetExp`; the client's `DamageExp()` reads the pair with `GetExp64()`. |
 | `lpMonInfo` | `smCHAR_MONSTER_INFO*` | Pointer to the monster-specific sub-struct (set at end of `smCharDecode`, line 5371) |
 | `Brood` | `DWORD` | Race flag: `smCHAR_MONSTER_NORMAL(0x00)`, `smCHAR_MONSTER_UNDEAD(0x90)`, `smCHAR_MONSTER_MUTANT(0x91)`, `smCHAR_MONSTER_DEMON(0x92)`, `smCHAR_MONSTER_MECHANIC(0x93)` |
 | `wPlayClass[2]` | `WORD[2]` | `[0]` = class code (`MONSTER_CLASS_NORMAL=0`, `MONSTER_CLASS_BOSS=1`, `MONSTER_CLASS_HAMMER=200`, `MONSTER_CLASS_GHOST=300`); `[1]` = model scale override in fixed-point (0 means no override) |
@@ -79,7 +79,7 @@ Monster-exclusive data, loaded alongside `smCHAR_INFO`. Both are global arrays o
 | `Nature` | `int` | Alignment: `smCHAR_MONSTER_NATURAL(0x80)`, `smCHAR_MONSTER_GOOD(0x81)`, `smCHAR_MONSTER_EVIL(0x82)` |
 | `Undead` | `int` | Legacy flag (superseded by `Brood`); setting it also sets `Brood = smCHAR_MONSTER_UNDEAD` |
 | `GenerateGroup[2]` | `int[2]` | Min/max number of monsters to spawn in a single group |
-| `GetExp` | `int` | EXP granted to the killing player |
+| `GetExp` | `std::int64_t` | EXP granted to the killing player, before level-difference scaling and bonuses. 64-bit because monster data exceeds `INT_MAX` (for example `IceMine1_BOSS_Tulla` = 3,050,000,000, `43_ET3_BOSS_DevilShire` = 2,550,000,000). `smCHAR_MONSTER_INFO` is an in-memory struct only and is never serialized, so the width change has no wire or file layout impact. |
 | `SpAttackPercetage` | `int` | Percentage chance for special-attack mode (stored compressed via `ConvPercent8()`) |
 | `MoveRange` | `int` | Leash radius in fixed-point units (default `64*fONE = 64*256 = 16384`); default `DistAroundDbl` on spawn is `(64*20)^2` |
 | `DamageStunPers` | `int` | Chance (0–100) that the monster is stunned when hit (default 100%) |
@@ -222,7 +222,7 @@ The parser calls `fgets` per line, extracts the first word as the key (`decode`)
 | `*특수공격률` | teuk-su-gong-gyeok-ryul | Special attack probability % (compressed via `ConvPercent8()`) | `lpMonInfo->SpAttackPercetage` | `fileread.cpp:~4968` |
 | `*언데드` | eon-de-deu | Undead flag: `유`/`있음` → `Undead=TRUE`, also sets `Brood=smCHAR_MONSTER_UNDEAD(0x90)` | `lpMonInfo->Undead`; `lpCharInfo->Brood` | `fileread.cpp:4975` |
 | `*몬스터종족` | mon-seu-teo-jong-jok | Race string: `언데드`→`0x90`, `뮤턴트`→`0x91`, `디먼`→`0x92`, `메카닉`→`0x93` | `lpCharInfo->Brood` | `fileread.cpp:4989` |
-| `*경험치` | gyeong-heom-chi | EXP granted on kill; also copied to `lpCharInfo->Exp` | `lpMonInfo->GetExp`; `lpCharInfo->Exp` | `fileread.cpp:5012` |
+| `*경험치` | gyeong-heom-chi | EXP granted on kill, parsed with `std::strtoll(token, nullptr, 10)` into the 64-bit `GetExp`; also stored as the 64-bit pair `lpCharInfo->Exp` / `Exp_High` via `SetExp64()` | `lpMonInfo->GetExp`; `lpCharInfo->Exp`, `lpCharInfo->Exp_High` | `src/app/config/fileread.cpp:5060` |
 | `*물약보유수` | mul-yak-bo-yu-su | Maximum potion count | `lpMonInfo->PotionCount` | `fileread.cpp:5020` |
 | `*물약보유률` | mul-yak-bo-yu-ryul | Probability that the monster spawns with potions | `lpMonInfo->PotionPercent` | `fileread.cpp:5027` |
 | `*아이템모두` | a-i-tem-mo-du | All players see dropped item (no owner restriction) | `lpMonInfo->AllSeeItem=TRUE` | `fileread.cpp:5036` |
@@ -285,7 +285,7 @@ Parsed by `DecodeOpenMonster()` in `src/shared/fileread.cpp:5382`. One `.spm` fi
 2. Allocates one zero-initialized `smCHAR_INFO[]` and one `smCHAR_MONSTER_INFO[]`, each sized to the complete enumerated file set. The arrays do not grow or move during decoding or after their addresses are published.
 3. For each file, calls `smCharDecode` with the corresponding entries in the temporary character/monster arrays. After decoding finishes, these arrays are published as `chrMonsterList` and `chrMonInfoList`; the following steps describe entries by those global names.
 4. Sets `chrMonInfoList[n].dwAutoCharCode = GetSpeedSum(szName)` for fast name lookup.
-5. In test-server mode (`rsServerConfig.TestSeverMode`), multiplies `Exp` and `GetExp` by 4.
+5. In test-server mode (`rsServerConfig.TestSeverMode`), multiplies `chrMonInfoList[n].GetExp` by 4 (64-bit) and then rewrites `chrMonsterList[n].Exp` / `Exp_High` from it with `SetExp64()` (`OnSever.cpp:1635–1639`), so the character block always mirrors the multiplied 64-bit value.
 6. Calls `ReformCharForm(&chrMonsterList[n])` (`src/shared/playsub.cpp:4321`) to compute and store an integrity hash of the monster's stat block. The function calls `GetRefromCharState(lpCharInfo, 10)` (`playsub.cpp:4053`), which XORs together the bytes of key fields (Level, Strength, Spirit, Talent, Dexterity, Health, Accuracy, Attack_Rating, Attack_Damage[2], Attack_Speed, Shooting_Range, Critical_Hit, Defence, Chance_Block, Absorption, Move_Speed, Sight, Weight[2], Resistance[8], Attack_Resistance[8], Life[2], Mana[2], Stamina[2], Exp, Next_Exp, Money, StatePoint) using a `Key`-seeded rolling accumulator, then stores the result in `smCHAR_INFO::RefomCode`. The companion `CheckCharForm()` recomputes the hash and compares — a mismatch triggers `SendSetHackUser(81)` and disconnects the client.
 7. Increments `chrMonsterCnt` for each decoded definition; there is no fixed 400-definition cutoff. Unreadable definitions are logged and skipped without stopping the remaining enumeration. A source path that cannot fit the decoder's 64-byte buffer, including its NUL terminator, is also logged and skipped.
 8. After loading all files, runs `rsInitHardCoreEvent()` then scans `chrMonsterList[]` to link special-purpose monsters (crystals, billing monsters, event NPCs, skill monsters) by name.
@@ -467,6 +467,7 @@ When `lpMasterPlayInfo != NULL`, the targeting loop scans `lpStgArea->lpCharMons
 - Skill summon vs. skill summon of same master: no attack.
 - Billing crystal vs. billing crystal: no attack.
 - If `HoSkillCode` is set and `HoSkillMode=0`: only attacks what the master is targeting.
+- A summon's melee hit (`character.cpp`, `FrameCounter == 40`) lands only when the accuracy roll succeeds, the target's `Life[0] > 0` and the target is not in `CHRMOTION_STATE_DEAD`; the accuracy `rand()` is consumed before those checks. `rsSkillDamage_AroundMonster()` (`OnSever.cpp`, monster area skills such as Guardian Saint) likewise skips monsters that are dead or have `Life[0] <= 0`. The same DEAD exclusion applies to player attacks in `Svr_Damge.cpp`.
 
 Player-summoned Metal Golems start in Auto mode (`HoSkillMode=1`) and acquire
 nearby enemies through this targeting loop. Double-clicking the active skill
@@ -509,10 +510,15 @@ When a monster's `Life[0] <= 0` and the death state is detected in `srAutoCharMa
    - If `dwEvnetItem` set: calls `rsReOpenEventMonster()` to spawn replacement.
    - Calls `rsPushKillMonster()` to queue kill data to main server. If queue is full (returns FALSE), calls `rsOpen_MonsterItemExp()` directly to distribute items and EXP.
    - Increments `lprsPlayInfo->MonsterKillCounter`.
+4. After `FrameCounter > 400` the monster is closed and removed from the area tables.
 
-### EXP formula (`srGetTotalExp()`, `OnSever.cpp:8303`)
+**One award per death.** `SetMotionFromCode(CHRMOTION_STATE_DEAD)` resets `FrameCounter` to 0 (`smCHAR::ChangeMotion`), and every kill path assigns `lpExt2` when it drives `Life[0]` to 0 or below. A corpse that regained life and was hit again would therefore restart both the 128-frame award timer and the 400-frame removal timer and award EXP again for the same `dwObjectSerial` (the client applies only the first award per monster through `smCHAR::RecvExp`, so the server's `spEXP_Out` total would drift from the client's report). Dead monsters neither regenerate nor take hits:
+- Babel regenerates at `FrameCounter == 80` while it has a monster target, and Babel/Death Knight at `EvtFrame == 120` of the attack event, by `rsGetMonsterLifeRegen()` (Babel: `Babel_LifeRegenTable`, row by the number of players within 260 units beyond 6, second column below 20% life). The sum is clamped to `Life[1]` when it exceeds `Life[1]` or is negative (short overflow guard). Neither regeneration runs in `CHRMOTION_STATE_DEAD`.
+- Summon melee hits and `rsSkillDamage_AroundMonster()` skip DEAD targets (see Monster-vs-Monster combat).
 
-Receives `GetExp` and `Level_Diff = monster_level - player_level`:
+### EXP formula (`srGetTotalExp()`, `OnSever.cpp:8337`)
+
+`std::int64_t srGetTotalExp(std::int64_t Exp, int Level)` receives `GetExp` and `Level_Diff = monster_level - player_level` (or `monster_level - PartyLevelAverage` for party kills) and returns `Exp`, `(Exp*85)/100`, `(Exp*70)/100` or `(Exp*55)/100` computed in 64-bit arithmetic:
 
 | `abs(Level_Diff)` | EXP multiplier |
 |---|---|
@@ -667,7 +673,7 @@ Clients call `BeginAttack_Monster()` (`character.cpp:11870`) and `BeginSkill_Mon
 
 11. **`*공격속도` reads two tokens but only keeps the second.** The two-token read is present in the code (`fileread.cpp:4680–4685`); the first call sets `Attack_Speed`, then immediately the second call overwrites it. So the second (rightmost) value in the `.inf` file is what matters.
 
-12. **Test server EXP multiplier.** `InitMonster()` applies `× 4` to `Exp` and `GetExp` when `rsServerConfig.TestSeverMode` is set (`OnSever.cpp:1613–1615`).
+12. **Test server EXP multiplier.** `InitMonster()` applies `× 4` to the 64-bit `GetExp` when `rsServerConfig.TestSeverMode` is set and re-derives `Exp` / `Exp_High` from it with `SetExp64()` (`OnSever.cpp:1635–1639`).
 
 13. **Event monsters can replace any normal spawn.** `STG_AREA::Main()` checks `rsServerConfig.Event_*` flags after selecting a monster from the weighted table. Various event types (Hammer child event, Santa Goblin, Mollywolf, MorifSheltom, etc.) can override the selected monster with an event variant.
 

@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 #include "game/world/playsub.h"
@@ -7,6 +7,8 @@
 #include "persistence/characters/record.h"
 #include "Server/database/AccountRepository.h"
 #include "Server/database/GameDatabase.h"
+#include "network/dispatch/netplay.h"
+#include "network/transport/smwsock.h"
 
 #include <climits>
 #include <iostream>
@@ -15,6 +17,8 @@
 #include <vector>
 
 extern CRITICAL_SECTION cSendingSection;
+extern CRITICAL_SECTION cSection;
+extern sSERVER_EXP sServerExp[3];
 int InitPacketSendQue();
 int ClosePacketSendQue();
 
@@ -165,6 +169,60 @@ void CheckLevelUpPacket()
     ClosePacketSendQue();
     DeleteCriticalSection(&cSendingSection);
 }
+
+void CheckMonsterExpPacket()
+{
+    // A monster award above INT_MAX through the real encoded receive path must
+    // add exactly the awarded EXP and keep the character checksum valid.
+    constexpr std::int64_t award = 3000000000LL;
+    constexpr DWORD monsterSerial = 0x7001;
+    auto& monster = chrOtherPlayer[0];
+    monster.Flag = TRUE;
+    monster.dwObjectSerial = monsterSerial;
+    monster.RecvExp = 0;
+    monster.smCharInfo.StatePoint = 100;
+
+    sinChar->Level = 250;
+    sinChar->ChangeJob = 3;
+    const std::uint64_t start = GetNextExp(249);
+    Require(start + award < GetNextExp(250), "Award must stay inside level 250");
+    SetExp64(sinChar, start);
+    CodeXorCharInfo_Exp();
+    ReformCharForm();
+    std::memset(sServerExp, 0, sizeof(sServerExp));
+    DisconnectFlag = 0;
+
+    TRANS_ADD_EXP packet{};
+    packet.size = sizeof(packet);
+    packet.code = smTRANSCODE_ADDEXP;
+    packet.dwObjectSerial = monsterSerial;
+    packet.Exp = award;
+    packet.Protect = GetAddExpProtectCode(award, monsterSerial);
+    packet.ExpOutCode = packet.Protect ^ award;
+
+    smWINSOCK socket;
+    socket.EncPacketRecvCount = 0;
+    socket.EncRecvPacketCnt = 0;
+    smWsockServer = &socket;
+    auto received = std::make_unique<smTHREADSOCK>();
+    received->smMySock = &socket;
+    EncodePacket(smTRANSCODE_ENCODE_PACKET | 0x1234, 1, reinterpret_cast<BYTE*>(&packet),
+                 reinterpret_cast<BYTE*>(received->Buff));
+    received->RecvLen = reinterpret_cast<int*>(received->Buff)[0];
+    received->BuffCnt = received->RecvLen;
+
+    InitializeCriticalSection(&cSection);
+    RecvPlayData(received.get());
+    DeleteCriticalSection(&cSection);
+    smWsockServer = nullptr;
+    monster.Flag = FALSE;
+
+    Require(GetXorExp64(sinChar) == start + award, "Monster EXP above INT_MAX was truncated");
+    Require(monster.RecvExp == award && sServerExp[0].InputExp == award,
+            "Received EXP totals narrowed the award");
+    Require(CheckCharForm(sinChar) && DisconnectFlag == 0,
+            "EXP award tripped the character checksum trap");
+}
 }
 
 int RunExperienceTests()
@@ -177,6 +235,7 @@ int RunExperienceTests()
     CheckWordsAndRecords();
     CheckArithmetic();
     CheckLevelUpPacket();
+    CheckMonsterExpPacket();
     CheckDatabaseMigration();
     std::cout << "285-level XP boundaries, unsigned saves, gains, penalties and database migration passed.\n";
     return 0;

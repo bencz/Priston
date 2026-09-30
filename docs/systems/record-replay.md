@@ -176,9 +176,9 @@ The large gameplay metadata block within `TRANS_RECORD_DATA`. All fields are per
 | `dwTime_PrimeItem_HelpPet` | `DWORD` | Expiry for Helper Pet billing item |
 | `dwTime_PrimeItem_VampCuspid_EX` | `DWORD` | Expiry for Vampiric Cuspid EX |
 | `dwTime_PrimeItem_StaminaReduce` | `DWORD` | Expiry for Stamina Reduction billing item |
-| `TotalSubExp` | `int` | Party/sub-exp accumulated (used for exp-rate anti-cheat crosscheck) |
-| `TotalMoney` | `int` | XOR-obfuscated total money earned since session start (XOR'd with `PosZ`) |
-| `TotalExp` | `int` | XOR-obfuscated total exp earned since session start (XOR'd with `PosX`) |
+| `TotalSubExp` | `int` | Offset 212. Low 32 bits of the client's session "sub-EXP" total `GetTotalSubExp()` = sum of `sServerExp[0..2].InputExp` (EXP accepted from game servers) `- TotalAddExp + TotalSubExp` (EXP lost to death / field exit). Not masked. High word in `TotalSubExp_High`. Used by the -9 EXP-rate crosscheck. |
+| `TotalMoney` | `int` | Offset 216. XOR-obfuscated total money earned since session start (XOR'd with `PosZ`) |
+| `TotalExp` | `int` | Offset 220. Low 32 bits of the client's session EXP total `GetTotalExp()` = sum of `sServerExp[0..2].InputExp + TotalAddExp - TotalSubExp`, XOR'd with `PosX`. High word in `TotalExp_High`. Logged in hack reports 6600/6620. |
 | `szMasterID[32]` | `char[32]` | Account ID that owns this character (filled server-side on save) |
 | `QuestInfo` | `sQUEST_INFO` | Active quest state |
 | `LastQuestInfo` | `sLAST_QUEST_INFO` | Completed quest ring buffer |
@@ -187,7 +187,21 @@ The large gameplay metadata block within `TRANS_RECORD_DATA`. All fields are per
 | `wManaBoosterUsing[2]` | `WORD[2]` | MP Booster item code suffix and remaining minutes |
 | `wStaminaBoosterUsing[2]` | `WORD[2]` | Stamina Booster item code suffix and remaining minutes |
 | `wSkillDelayUsing[2]` | `WORD[2]` | Skill Delay billing item code and remaining minutes |
-| `dwTemp2[34]` | `DWORD[34]` | Reserved for future expansion |
+| `TotalSubExp_High` | `int` | Offset 376 (pinned by `static_assert` in `src/serialization/LegacyRecordData.cpp`). High 32 bits of the 64-bit `TotalSubExp`; not masked. Taken from the former reserve, so saves written before it existed hold 0 here. |
+| `TotalExp_High` | `int` | Offset 380 (pinned by the same `static_assert`). High 32 bits of the 64-bit `TotalExp`; **not** XOR'd with `PosX` (only the low word is masked). Older saves hold 0. |
+| `dwTemp2[32]` | `DWORD[32]` | Offsets 384–511. Reserved for future expansion (was `dwTemp2[34]` before the two high words were carved out of it) |
+
+`sizeof(sGAME_SAVE_INFO)` stays exactly 512 bytes (`static_assert` in `src/serialization/LegacyRecordData.cpp`, which copies the block byte-for-byte into and out of the serialized record).
+
+**64-bit session EXP totals.** `TotalExp` and `TotalSubExp` are 64-bit values split across two `int` words each. Inline helpers in `src/persistence/characters/record.h`:
+
+| Helper | Behavior |
+|---|---|
+| `std::int64_t GetSaveTotalExp(const sGAME_SAVE_INFO &)` | `Priston::Experience::FromWords(TotalExp ^ PosX, TotalExp_High)` reinterpreted as signed |
+| `std::int64_t GetSaveTotalSubExp(const sGAME_SAVE_INFO &)` | `FromWords(TotalSubExp, TotalSubExp_High)` reinterpreted as signed |
+| `void SetSaveTotalExp(sGAME_SAVE_INFO &, std::int64_t totalExp, std::int64_t totalSubExp)` | Writes `TotalExp = low32(totalExp) ^ PosX`, `TotalExp_High = high32(totalExp)`, `TotalSubExp = low32(totalSubExp)`, `TotalSubExp_High = high32(totalSubExp)` |
+
+Writer: the client's `RecordGameData()` (`src/persistence/characters/record.cpp`) calls `SetSaveTotalExp(*lpGameSaveInfo, GetTotalExp(), GetTotalSubExp())` after `PosX` has been set. `GetTotalExp()` / `GetTotalSubExp()` (`src/network/dispatch/netplay.cpp`) return plain `std::int64_t` sums without 32-bit wrap: `GetTotalExp() = ΣsServerExp[0..2].InputExp + TotalAddExp - TotalSubExp` and `GetTotalSubExp() = ΣsServerExp[0..2].InputExp - TotalAddExp + TotalSubExp`, where `TotalSubExp` (client global, `std::int64_t`) accumulates EXP lost in `DeadPlayerExp()` / `ContGameExp()` via `SetTotalSubExp()`, and `TotalAddExp` is only changed by `SetTotalAddExp()`, whose callers are all commented out (it stays 0). Readers: the server's -9 crosscheck and the 6600/6620 hack-log paths use `GetSaveTotalSubExp()` / `GetSaveTotalExp()` and narrow to 32 bits only through `ClampExpToInt()` for the log fields. Records written before the high words existed carry 0 in both, so their totals read back as the unsigned low word.
 
 ### `TRANS_RECORD_DATA` (`src/persistence/characters/record.h`)
 
@@ -789,7 +803,7 @@ These checks execute on the server when the final chunk arrives (all under `#ifn
 5. **Item data integrity**: `CheckRecordDataItem` walks the compressed item blob verifying sizes sum to `DataSize` (`src/persistence/characters/record.cpp`). Error -5.
 6. **Level jump limit**: Cannot gain 2+ levels in one save interval if both levels ≥ 6 and admin < 3. Error -12 (only hack-logged when `Level > 20`).
 7. **Exp non-negative**: `GetExp64(smCharInfo) >= 0`. Error -6.
-8. **Sub-exp crosscheck**: If `TotalSubExp * 2 > TotalExp`, client's party exp is implausibly large → error -9 (hack code 6620). **Only checks when `exp > exp2` threshold**.
+8. **Sub-exp crosscheck** (skipped for `AdminMode >= 1`): `exp` is the character's EXP gain since login, `Subtract(GetExp64(smCharInfo), spExp_Start)` as `std::uint64_t`; `exp2` is 50,000 below level 20, 200,000 for levels 20–39, 400,000 for 40–59, 800,000 for 60–99 and 1,500,000 for 100 up to `CHAR_LEVEL_MAX - 1`. Only when `exp > exp2`, the reported `GetSaveTotalSubExp(GameSaveInfo)` (`std::int64_t`) is read; if it is negative, or if `Subtract(exp, reported) > exp / 2` (i.e. more than half of the observed gain is not covered by the client's server-EXP total; the form avoids signed overflow), the save fails with -9. The save-result handling in `OnSever.cpp` then logs hack 6620 with `SParam = ClampExpToInt(GetSaveTotalSubExp(...))`, `LParam = ClampExpToInt(GetSaveTotalExp(...))` and disconnects after 3 s.
 9. **Game-server exp cap**: Compares session exp gain against per-level bucket table (`CheckPlayExpTable`) and against `dwGameServerExp[8]` (8 game-server buckets). Excess exp is **clamped**, not rejected (when `rsServerConfig.ExpFixMode > 0`). Hack code 6600.
 10. **Stat point sanity** (`ReformCharStatePoint`): Total stat points must equal formula based on level + quest bonuses. Returns `FALSE` if impossible → error -8 (hack code 6900).
 11. **Skill point check** (`CheckSkillPoint`): Each skill slot <= 10, total points must be achievable for the level. Optional `rsServerConfig.Disable_DecSkillPoint` prevents skill point decreases. Error -10 (hack code 6910).
@@ -853,7 +867,7 @@ The warehouse is a separate subsystem using `TRANS_WAREHOUSE` packets and `.war`
 
 4. **`lpRecordDataBuff` memory threshold**: If the save exceeds `srRECORD_MEMORY_SIZE` (24576 bytes), it bypasses the in-memory buffer and goes directly to disk. This can happen for characters with very large inventories.
 
-5. **`dwGameServerExp[]`**: The server maintains 8 per-bucket exp totals in `rsPLAYINFO.dwGameServerExp[8]` that accumulate from game-server kill events. The record validation compares the client-reported exp gain against the sum of these to detect client-side exp injection. A discrepancy results in exp clamping rather than disconnection (when `rsServerConfig.ExpFixMode > 0`).
+5. **`dwGameServerExp[]`**: The data server maintains 8 per-game-server EXP totals in `rsPLAYINFO.dwGameServerExp[8]` (`std::int64_t[8]`, index = `ServerCode`), each the maximum `spEXP_Out` reported by that game server through `smTRANSCODE_CHECK_EXPDATA` (see [networking/packets-anticheat-control.md](../networking/packets-anticheat-control.md)); they are summed as `std::uint64_t tExp`. The record validation compares the client-reported exp gain against the sum of these to detect client-side exp injection. A discrepancy results in exp clamping rather than disconnection (when `rsServerConfig.ExpFixMode > 0`).
 
 6. **Skill slot 0 is always normal attack**: `bSkillPoint[0]` compatibility fixup at `src/persistence/characters/record.cpp`: if `bSkillPoint[0] > 0 && bSkillPoint[15] == 0`, slot 0 is zeroed (old save compatibility). Normal attack skill is always forced to `Point = 1` after restore.
 

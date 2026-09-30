@@ -5,7 +5,7 @@
 #include <memory.h>
 #include <process.h>       /* for _beginthread                      */
 
-#include "common.h"
+#include "platform/Types.h"
 
 #include "network/transport/smwsock.h"
 #include "platform/Platform.h"

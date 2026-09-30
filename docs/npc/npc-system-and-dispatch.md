@@ -523,7 +523,7 @@ for publication and migration rules.
 
 All log files are written to the process working directory (`bin/Server` or
 `bin/Client`): `error.log` by `Utils_Log(LOG_ERROR, …)`
-(`Shared/src/Utils/utils_logging.cpp`), `DemoViewer.log` by `Log::output`
+(`src/core/diagnostics/GameLog.cpp`), `DemoViewer.log` by `Log::output`
 (`src/core/diagnostics/Log.cpp:33–36`). `error.log` and `debug.log` are deleted at
 every start (`Utils_DeleteLogFiles()`, `src/app/WinMain.cpp:359`);
 `DemoViewer.log` is appended across runs.

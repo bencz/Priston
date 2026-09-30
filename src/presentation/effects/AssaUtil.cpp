@@ -5,7 +5,7 @@
 *	적성자 :  박상열
 *-----------------------------------------------------------------------------*/
 
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "app/sinLinkHeader.h"
 #include "presentation/effects/EffectResourceFiles.h"
 #include "presentation/effects/controllers/HoEffectResMgr.h"

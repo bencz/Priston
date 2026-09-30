@@ -4,7 +4,7 @@
 *	작성일 :  최종업데이트 3월 
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "app/sinLinkHeader.h"
 
 //#include "..\\tjboy\\clanmenu\\tjclan.h"

@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>
@@ -1903,7 +1903,7 @@ Skip_5:
 				}
 
 				if ( smCharInfo.Brood!=smCHAR_MONSTER_USER ) {
-					if ( FrameCounter==80 && smCharInfo.dwCharSoundCode==snCHAR_SOUND_BABEL ) {		//보스 바벨
+					if ( FrameCounter==80 && smCharInfo.dwCharSoundCode==snCHAR_SOUND_BABEL && MotionInfo->State!=CHRMOTION_STATE_DEAD ) {		//보스 바벨
 						AttackSkillRange = 	smMonsterInfo.SkillRange*smMonsterInfo.SkillRange;
 
 						//몬스터 생명력 재생치 구하는 함수
@@ -1922,7 +1922,7 @@ Skip_5:
 						AttackUserFlag = TRUE;
 						AttackAnger++;				//공격 횟수 카운터
 						cnt = sinGetPVPAccuracy( smCharInfo.Level , smCharInfo.Attack_Rating , lpTargetChar->smCharInfo.Level , lpTargetChar->smCharInfo.Defence );
-						if ( (rand()%100)<cnt && lpTargetChar->smCharInfo.Life[0]>0) {
+						if ( (rand()%100)<cnt && lpTargetChar->smCharInfo.Life[0]>0 && lpTargetChar->MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 							//명중
 							if ( !lpTargetChar->lpTargetPlayInfo ) {
 								lpTargetChar->lpTargetChar = this;
@@ -2372,7 +2372,7 @@ Skip_5:
 
 				if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_BABEL || smCharInfo.dwCharSoundCode==snCHAR_SOUND_DEATHKNIGHT ) {		//보스 바벨
 					EvtFrame = 120;
-					if ( FrameCounter==EvtFrame ) {							//피 채워준다
+					if ( FrameCounter==EvtFrame && MotionInfo->State!=CHRMOTION_STATE_DEAD ) {							//피 채워준다
 						//몬스터 생명력 재생치 구하는 함수
 						smCharInfo.Life[0] += rsGetMonsterLifeRegen( this );
 

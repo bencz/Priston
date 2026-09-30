@@ -1,6 +1,6 @@
 #include "core/AngleTables.h"
 #include "game/world/Stage.h"
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 #include "app/config/fileread.h"
@@ -29,6 +29,7 @@ extern sDEF_ITEMINFO* DefaultItems;
 extern int DefaultItemCount;
 extern STG_AREA* StageArea;
 extern int rsCristalEvent;
+int rsCheckTotalExpMoney(rsPLAYINFO* lpPlayInfo, TRANS_TOTAL_EXPMONEY* TransTotalExpMoney);
 
 namespace
 {
@@ -143,6 +144,36 @@ void TestContentAndCrystalSpawn()
 }
 }
 
+int RunExpTotalsTests()
+{
+    // The client report is compared with the server total it had acknowledged,
+    // not with awards still in flight; claiming more than was sent is still flagged.
+    constexpr std::int64_t award = 3000000000LL;
+    constexpr DWORD monsterSerial = 0x7001;
+    auto player = std::make_unique<rsPLAYINFO>();
+    ZeroMemory(player.get(), sizeof(rsPLAYINFO));
+    player->smCharInfo.Level = 250;
+    player->spEXP_Out = award * 2;
+    TRANS_TOTAL_EXPMONEY report{};
+    report.size = sizeof(report);
+    report.code = smTRANSCODE_CHECK_EXPMONEY;
+    report.sServerExp.Counter = 1;
+    report.sServerExp.InputExp = award;
+    report.sServerExp.Total1 = GetAddExpProtectCode(award, monsterSerial);
+    report.sServerExp.Total2 = report.sServerExp.Total1 ^ award;
+    dwPlayServTime = 1000;
+    rsCheckTotalExpMoney(player.get(), &report);
+    Require(player->dwHopeDisconnectTime == 0, "An EXP award still in flight disconnected the player");
+    report.sServerExp.InputExp = 0;
+    rsCheckTotalExpMoney(player.get(), &report);
+    Require(player->dwHopeDisconnectTime == 0, "An award the client could not apply disconnected the player");
+    report.sServerExp.InputExp = award * 3;
+    rsCheckTotalExpMoney(player.get(), &report);
+    Require(player->dwHopeDisconnectTime != 0, "Client EXP above the server total was accepted");
+    std::cout << "64-bit EXP totals: in-flight and unapplied awards accepted, inflated client total flagged.\n";
+    return 0;
+}
+
 int RunItemOrganizationTests(bool dump);
 int RunWikiRobesTests();
 int RunWikiEquipmentTests();
@@ -156,6 +187,8 @@ int main(int argc, char** argv)
 {
     if (!Priston::Items::InitializeItemTable()) return 1;
     try {
+        if (argc == 2 && std::string(argv[1]) == "--exp-totals")
+            return RunExpTotalsTests();
         if (argc == 2 && std::string(argv[1]) == "--model-loading")
             return RunModelLoadingTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")

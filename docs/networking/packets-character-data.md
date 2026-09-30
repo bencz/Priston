@@ -214,9 +214,9 @@ Defined in `src/persistence/characters/record.h`.  Key fields:
 | `dwBlessCastleMaster` | DWORD | Bless Castle master clan ID (injected server-side on load) |
 | `dwElementaryQuestLog` | DWORD | elementary quest bitmask |
 | `dwTime_PrimeItem_*` | DWORD | various prime-item expiry timestamps |
-| `TotalSubExp` | int | cumulative sub-experience for accounting |
+| `TotalSubExp` | int | low 32 bits of the 64-bit session sub-EXP total (server-granted EXP received plus EXP lost), unmasked; see `TotalSubExp_High` |
 | `TotalMoney` | int | cumulative money handled |
-| `TotalExp` | int | cumulative experience for accounting |
+| `TotalExp` | int | low 32 bits of the 64-bit session EXP total, XOR'd with `PosX`; see `TotalExp_High` |
 | `szMasterID[32]` | char[] | master character ID |
 | `QuestInfo` | sQUEST_INFO | active quest data |
 | `LastQuestInfo` | sLAST_QUEST_INFO | completed quest log |
@@ -225,7 +225,9 @@ Defined in `src/persistence/characters/record.h`.  Key fields:
 | `wManaBoosterUsing[2]` | WORD[] | mana booster item state |
 | `wStaminaBoosterUsing[2]` | WORD[] | stamina booster item state |
 | `wSkillDelayUsing[2]` | WORD[] | skill-delay item state |
-| `dwTemp2[34]` | DWORD[] | reserved |
+| `TotalSubExp_High` | int | offset 376: high 32 bits of `TotalSubExp` (0 in older saves) |
+| `TotalExp_High` | int | offset 380: high 32 bits of `TotalExp`, not XOR-masked (0 in older saves) |
+| `dwTemp2[32]` | DWORD[] | reserved, offsets 384–511 (`sGAME_SAVE_INFO` stays 512 bytes) |
 
 ### 3.5 `RECORD_SKILL` — skill allocation
 
@@ -523,7 +525,7 @@ Calls `rsRECORD_DBASE::RecvRecordDataFromClient()` (`src/persistence/characters/
 | `-5` / WParam=2400 | item data integrity failure (`CheckRecordDataItem`) |
 | `-6` / WParam=6600 | experience overflow |
 | `-8` / WParam=8800 | stat point total error (`ReformCharStatePoint`) |
-| `-9` | exp sub-ratio anomaly |
+| `-9` / WParam=6620 | exp sub-ratio anomaly: gain since login exceeds the level threshold and `GetSaveTotalSubExp()` (64-bit) is negative or covers less than half of the gain |
 | `-10` / WParam=1000 | skill point error (`CheckSkillPoint`) |
 | `-11` / WParam=1100 | weight error |
 | `-12` | level jump ≥2 in a single save |

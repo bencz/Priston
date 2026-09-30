@@ -5,9 +5,9 @@
 *	적성자 :  박상열 
 *-----------------------------------------------------------------------------*/	
 
-#include "Utils/utils_string.h"
+#include "core/text/ScriptTokens.h"
 #include "app/sinLinkHeader.h"
-#include "Utils/utils_logging.h"
+#include "core/diagnostics/GameLog.h"
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
 #include "game/world/field.h"

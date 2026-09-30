@@ -1,4 +1,4 @@
-#include "common.h"
+#include "platform/Types.h"
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 #include "game/items/ItemTable.h"

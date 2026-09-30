@@ -100,7 +100,7 @@ if(BUILD_TESTING AND NOT WIN32)
        EXISTS "${pattern_fixture_dir}/monster/RPThell/RPThellbeast.smd")
         add_executable(PristonLegacyPatternTests tests/LegacyPatternTests.cpp)
         target_link_libraries(PristonLegacyPatternTests PRIVATE
-            PristonEngine PristonSharedSupport PristonSdlHost)
+            PristonEngine PristonSdlHost)
         add_test(NAME legacy-pattern-materials COMMAND PristonLegacyPatternTests
             "${pattern_fixture_dir}/npc/phl/phl.smd"
             "${pattern_fixture_dir}/monster/MPThell/MPThellbeast.smd"

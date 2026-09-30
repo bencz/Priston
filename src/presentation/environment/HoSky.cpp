@@ -1,7 +1,7 @@
 #include "assets/models/PatternCache.h"
 #include "platform/FileSystem.h"
 #include "core/diagnostics/Log.h"
-#include "common.h"
+#include "platform/Types.h"
 #include "app/HoLinkHeader.h"
 #include "app/sinMain.h"
 #include "game/world/field.h"

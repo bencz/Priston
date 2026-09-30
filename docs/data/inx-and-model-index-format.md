@@ -26,7 +26,7 @@ cache availability, not a universal no-text-at-runtime guarantee, selects the pa
 | `src/assets/models/ModelMetadata.h` | Defines `smMODELINFO`, `smMOTIONINFO`, `_MODELGROUP` | struct defs |
 | `src/smLib3d/src/ImportAse.cpp`, `Animation.cpp`, `Library.cpp` | Native ASE import, skeleton composition and SMD/SMB publication | ASE→smd/smb |
 | `src/platform/common/AssetPath.cpp` | Logical path helpers `smFindFile`, `ChangeFileExt`, `SetDirectoryFromFile`, and platform asset opens | |
-| `Shared/src/Utils/utils_string.cpp` | Byte-oriented quoted/word script fields, preserving regional token bytes | |
+| `src/core/text/ScriptTokens.cpp` | Byte-oriented quoted/word script fields, preserving regional token bytes | |
 | `src/assets/models/PatternCache.cpp` | `LoadCharacterModel` — immutable model/metadata cache and one-time motion offsets | |
 | `src/game/actors/character.h` | `CHRMOTION_*` constants and per-actor native model/pose ownership | |
 | `src/assets/models/ModelPreload.cpp` | `LoadOftenNpc`, `LoadFolder_Ini`, `Make_CharAll_SMD` — batch loaders | |

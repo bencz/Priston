@@ -1,4 +1,4 @@
-#include "utils_string.h"
+#include "ScriptTokens.h"
 
 char *GetWord(char *q, char *p)
 {

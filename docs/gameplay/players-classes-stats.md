@@ -17,7 +17,8 @@ Cross-links: [gameplay/character-system.md](character-system.md), [gameplay/skil
 | `src/shared/Language/English/e_JobCode.h` | English `JobDataBase[]` array — the canonical list of all classes, tier codes, faction (`Brood`), and per-class function indices (Sight, LifeFunction, ManaFunction, StaminaFunction, DamageFunction). Other locales: `src/shared/Language/Korean/k_JobCode.h`, `src/shared/Language/Brazil/b_JobCode.h`, etc. |
 | `src/shared/LevelTable.h` | Raw experience values, one per level (1–120). Included directly into `playsub.cpp:1674` to initialise `INT64 ExpLevelTable[]`. |
 | `src/shared/playsub.h` | `CHAR_LEVEL_MAX` define (locale-dependent, line 4–36). |
-| `src/shared/playsub.cpp` | `ExpLevelTable[]` (line 1674), `AddExp()`, `GetNextExp()`, `GetLevelFromExp()`, `DeadPlayerExp()`, `CheckLevelExp()`, `ReformCharForm()` (line 4321), `CheckCharForm()` (line 4335), `GetRefromCharState()` (line 4053, anti-tamper hash). |
+| `src/game/actors/progression/Experience.cpp` | `ExpLevelTable[]` (line 128), `AddExp(std::int64_t)` (line 214), `GetNextExp()`, `GetLevelFromExp()`, `DeadPlayerExp()`, `CheckLevelExp()`. |
+| `src/game/world/playsub.cpp` | `GetRefromCharState()` (line 1161, anti-tamper hash), `ReformCharForm(smCHAR_INFO *)` (line 1429), `CheckCharForm(smCHAR_INFO *)` (line 1443), CharForm mismatch diagnostic (`TakeCharFormSnapshot()` / `LogCharFormMismatch()`, lines 1454–1534), no-argument `ReformCharForm()` (line 1536) and `CheckCharForm()` (line 1548). |
 | `src/shared/record.cpp` | `ReformCharStatePoint()` (server-authoritative stat-point validator, line 789), `GetStatePoint_LevelQuest()` (bonus points from level quests, line 619), `GetSkillPoint_LevelQuest()` (bonus skill points, line 598), `RestoreSkill()` (line 649), `CheckSkillPoint()` (line 735). |
 | `src/client/sinbaram/sinInvenTory.cpp` | `cINVENTORY::SearchJobAndSetting()` (line 5140) — sets `LifeFunction`, `ManaFunction`, `StaminaFunction`, `DamageFunction` from `JobDataBase[]`. `cINVENTORY::SetItemToChar()` (line 5176) — the **full stat derivation pipeline**: reads primary stats, applies item bonuses and skill modifiers, and writes every derived stat back into `smCHAR_INFO`. |
 | `src/client/sinbaram/sinCharStatus.cpp` | Client-side character screen: `CheckLevel()` (handles client level-up, awards StatePoints and SkillPoints, line 1095), `cCHARSTATUS::LButtonDown()` (stat-point spend, line 452). |
@@ -325,13 +326,12 @@ The `Exp` and `Exp_High` fields are XOR-encoded in memory using two rolling keys
 
 ### Level-Up Flow (Server / `AddExp`)
 
-In `AddExp()` (`src/shared/playsub.cpp`):
-- EXP cap: `ExpLevelTable[CHAR_LEVEL_MAX - 2]` (index 98 for 100-cap; index 118 for 120-cap builds).
+In `int AddExp(std::int64_t Exp)` (`src/game/actors/progression/Experience.cpp:214`, runs on the client):
+- EXP is added with saturation at `ExpLevelTable[CHAR_LEVEL_MAX] - 1` (the sentinel minus one, i.e. wraparound protection only); a negative `Exp` subtracts `uint64(0) - uint64(Exp)` with a floor at the current level's threshold.
 - If `exp64 > ExpLevelTable[99]` and `ChangeJob < 3`: XP is not added (prevents exceeding level 100 without T4 advancement).
 - If `exp64 >= ExpLevelTable[Level]` and `Level < CHAR_LEVEL_MAX`:
-  - `CheckLevelTable()` verifies `LevelTableSum == 1025409293731028` (hardcoded at `playsub.cpp:1681`). Mismatch aborts silently — table modification cheat protection.
-  - `Level++`, cache `Next_Exp = ExpLevelTable[Level+1]`, trigger level-up effect.
-  - `SendPlayUpdateInfo()` + `SaveGameData()`.
+  - `Level++` repeated while the next threshold is also reached, cache `Next_Exp = GetNextExpField(Level)` (clamped to `INT_MAX`), trigger level-up effect.
+  - `ReformCharForm()`, `SendPlayUpdateInfo()` + `SaveGameData()`.
 
 **Client vs server split**: The server only increments `Level` in `AddExp()`. The stat points, skill points, and derived stat recompute happen client-side in `CheckLevel()` on the next frame. The server does not award StatePoints or SkillPoints directly during `AddExp()`.
 
@@ -595,10 +595,10 @@ This cap is applied **client-side in `SetItemToChar()`**. The server does **not*
 
 ### `ReformCharForm` / `CheckCharForm`
 
-Every time stats change, `ReformCharForm()` (`src/shared/playsub.cpp:4321`) computes a rolling hash of all critical stat fields and stores it in `smCHAR_INFO::RefomCode`:
+Every time stats change, `ReformCharForm()` (`src/game/world/playsub.cpp:1429`) computes a rolling hash of all critical stat fields and stores it in `smCHAR_INFO::RefomCode`:
 
 ```cpp
-// src/shared/playsub.cpp:4321–4331
+// src/game/world/playsub.cpp:1429–1440
 int ReformCharForm( smCHAR_INFO *lpCharInfo ) {
     DWORD dwCode = GetRefromCharState( lpCharInfo, 10 );
     lpCharInfo->RefomCode = dwCode;
@@ -607,7 +607,7 @@ int ReformCharForm( smCHAR_INFO *lpCharInfo ) {
 }
 ```
 
-`GetRefromCharState()` (`playsub.cpp:4053`) hashes (via `ReformStateCode`):
+`GetRefromCharState()` (`src/game/world/playsub.cpp:1161`) hashes (via `ReformStateCode`):
 1. `szModelName2` — reads **64 bytes** starting at field offset (field is `[60]`, so 4 extra bytes from adjacent `ModelNameCode2` are included — latent bug).
 2. `Level`, `Strength`, `Spirit`, `Talent`, `Dexterity`, `Health` (Level is included twice: lines 4079 and 4085).
 3. All derived stats: `Accuracy`, `Attack_Rating`, `Attack_Damage[2]`, `Attack_Speed`, `Shooting_Range`, `Critical_Hit`, `Defence`, `Chance_Block`, `Absorption`, `Move_Speed`, `Sight`, `Weight[2]`.
@@ -616,18 +616,25 @@ int ReformCharForm( smCHAR_INFO *lpCharInfo ) {
 6. `Exp`, `Next_Exp`, `Money`, `StatePoint`.
 7. `Exp_High` (only if `#ifdef _MODE_EXP64`).
 
-`CheckCharForm()` (`playsub.cpp:4335`) recomputes the hash and compares it to `RefomCode`. Mismatch calls `SendSetHackUser(81)` and sets `DisconnectServerCode = 4` with a timer to disconnect (`playsub.cpp:4363–4370`).
+`CheckCharForm(smCHAR_INFO *)` (`src/game/world/playsub.cpp:1443`) recomputes the hash and compares it to `RefomCode`; it only returns `TRUE`/`FALSE`.
 
-No-argument wrappers `ReformCharForm()` and `CheckCharForm()` (`playsub.cpp:4347, 4357`) operate on `lpCurPlayer->smCharInfo`.
+No-argument wrappers `ReformCharForm()` and `CheckCharForm()` (`src/game/world/playsub.cpp:1536, 1548`) operate on `lpCurPlayer->smCharInfo`. The no-argument `CheckCharForm()` is the one that acts on a mismatch: it writes the mismatch diagnostic below, calls `SendSetHackUser(81)` (which reports `smTRANSCODE_SET_BLACKLIST` with `WParam = 81` to the data server and itself sets `DisconnectServerCode = 4`), then sets `DisconnectServerCode = 4` and `DisconnectFlag = GetCurrentTime()` so the client disconnects (the "DC4" disconnect).
 
-### `LevelTableSum`
+Hash fields are hashed as stored: `Exp` and `Exp_High` are XOR-encoded with `CodeXorExp` / `CodeXorExp_High` on the local player, so any write to the stored words that is not followed by `ReformCharForm()` breaks the hash. The EXP trap at the end of `rsTRANS_SERVER::RecvMessage()` uses exactly this: when the decoded EXP gain of a packet exceeds the awarded `TRANS_ADD_EXP::Exp`, it restores the pre-packet `smCHAR_INFO`, saves, and increments `Exp` without re-forming, so the next `CheckCharForm()` fails (see [experience-and-progression.md](experience-and-progression.md#post-dispatch-exp-trap-end-of-recvmessage)).
 
-A hardcoded checksum at `src/shared/playsub.cpp:1681`:
-```cpp
-INT64 LevelTableSum = 1025409293731028;
-```
+#### CharForm mismatch diagnostic
 
-Computed as `sum(ExpLevelTable[i] * (i+1))` over all entries. During `AddExp()`, `CheckLevelTable()` recomputes and compares. Mismatch silently aborts level-up — prevents table modification cheats.
+The no-argument `ReformCharForm()` snapshots the local player's whole `smCHAR_INFO` after re-forming (file-static `CharFormSnapshot`, with `dwPlayTime` of the snapshot) and re-arms the diagnostic. When the no-argument `CheckCharForm()` fails, `LogCharFormMismatch()` writes, once per snapshot, `LOG_ERROR` lines through `Log::getInstance()->output()`. That sink appends `[ERROR] ...` lines to `DemoViewer.log` next to the executable (opened once in append mode); `error.log` is not used because `Utils_DeleteLogFiles()` removes it at startup.
+
+- Header: `CharForm mismatch: <ms> ms after last ReformCharForm, RefomCode <current %08X> (snapshot <snapshot %08X>)`. If no no-argument `ReformCharForm()` has run yet, it writes `CharForm mismatch: no snapshot (RefomCode %08X)` instead and stops.
+- `CharForm mismatch: szModelName2 '<before>' -> '<after>'` when the 64 hashed bytes differ (printed up to 60 characters).
+- One `CharForm mismatch: <field> <before> -> <after>` line (values as `%lld`) for every hashed numeric field that differs from the snapshot: `Level`, `Strength`, `Spirit`, `Talent`, `Dexterity`, `Health`, `Accuracy`, `Attack_Rating`, `Attack_Damage[0..1]`, `Attack_Speed`, `Shooting_Range`, `Critical_Hit`, `Defence`, `Chance_Block`, `Absorption`, `Move_Speed`, `Sight`, `Weight[0..1]`, `Resistance[0..7]`, `Attack_Resistance[0..7]`, `Life[0..1]`, `Mana[0..1]`, `Stamina[0..1]`, `Exp`, `Next_Exp`, `Money`, `StatePoint`, and `Exp_High` (`_MODE_EXP64`). `Life[0]`, `Exp` and `Exp_High` are printed as stored, i.e. XOR-encoded, not as gameplay values.
+
+The snapshot is taken only by the no-argument wrapper, so a mismatch caused by a direct `ReformCharForm(&lpCurPlayer->smCharInfo)` call elsewhere is reported relative to the last wrapper call. The diagnostic changes no state; the report and disconnect are unchanged.
+
+### Level table integrity
+
+`ExpLevelTable[]` is a `constexpr std::uint64_t` array in `src/game/actors/progression/Experience.cpp:128`, built from `LevelTable.h` plus the `Priston::Experience::Maximum` sentinel. Its integrity is checked at compile time only: `static_assert`s require `CHAR_LEVEL_MAX + 1` entries, `ExpLevelTable[0] == 0` and strictly increasing thresholds. There is no runtime `LevelTableSum` / `CheckLevelTable()` check.
 
 ---
 
@@ -683,15 +690,14 @@ Stat Spend (client)
         ├── ReformCharForm() [re-seal after]
         └── cInvenTory.SetItemToChar() [recompute derived]
 
-EXP gain (client AddExp)
+EXP gain (client AddExp(std::int64_t))
   └── CodeXorCharInfo_Exp() → decode
-      ├── Cap check vs ExpLevelTable[CHAR_LEVEL_MAX-2]
+      ├── Saturating add / floored subtract (ceiling ExpLevelTable[CHAR_LEVEL_MAX]-1)
       ├── ChangeJob < 3 guard vs ExpLevelTable[99]
-      ├── SetExp64() → re-encode
-      ├── ReformCharForm()
+      ├── SetExp64() + CodeXorCharInfo_Exp() → re-encode
+      ├── ReformCharForm()  (also refreshes the CharForm diagnostic snapshot)
       └── If exp64 >= ExpLevelTable[Level] && Level < CHAR_LEVEL_MAX:
-              CheckLevelTable() vs LevelTableSum
-              Level++
+              Level++ (repeated for multi-level gains)
               SendPlayUpdateInfo() + SaveGameData()
               → client detects Level change via CheckLevel() next frame
 
