@@ -6,12 +6,6 @@
 
 namespace Priston::Render
 {
-bool ParseScreenSpaceSetting(const char *value)
-{
-    return !value || (std::strcmp(value, "off") != 0 && std::strcmp(value, "0") != 0 &&
-        std::strcmp(value, "false") != 0);
-}
-
 void CameraRelativeMatrix(const float viewProjection[16], const float camera[3], float relative[16])
 {
     std::copy(viewProjection, viewProjection + 16, relative);

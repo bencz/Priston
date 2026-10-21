@@ -53,17 +53,18 @@ configuration, or access the network.
 
 ## Runtime measurements
 
-The optional recorder is enabled by `PRISTON_FRAME_METRICS` pointing to a **new**
-CSV file. Existing captures are refused. Unset the variable for normal play.
-`PRISTON_METRICS_SCENE` and `PRISTON_METRICS_ENTITY_COUNT` attach operator-supplied
-scene labels; they do not spawn, count, or change gameplay entities.
+The optional recorder is enabled by the `DevFrameMetrics` key of
+`bin/Client/ptReg.rgx` naming a **new** CSV file. Existing captures are refused.
+Remove the key for normal play. `DevMetricsScene` and `DevMetricsEntityCount`
+attach operator-supplied scene labels; they do not spawn, count, or change
+gameplay entities. See
+[developer settings](../data/ini-and-config.md#graphics-settings-ptregrgx).
 
-Example, from the client directory, using your existing windowed configuration:
+Example `ptReg.rgx` lines, using your existing windowed configuration:
 
-```sh
-PRISTON_FRAME_METRICS=/tmp/priston-baseline-01.csv \
-PRISTON_METRICS_SCENE=ricarten-fixed-camera \
-./PristonClient
+```text
+DevFrameMetrics=/tmp/priston-baseline-01.csv
+DevMetricsScene=ricarten-fixed-camera
 ```
 
 Close the client normally so the writer drains its queue and records completion.

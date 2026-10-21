@@ -5,7 +5,7 @@
 The active CMake runtime uses the in-tree `Priston::Database` layer with either
 SQLite or PostgreSQL. Backend selection is a build decision,
 `PRISTON_DATABASE_BACKEND=sqlite|postgresql`; the location is a runtime decision,
-`PRISTON_DATABASE`. Accounts, billing state, clan state, item audits and gameplay
+the `*DATABASE` key of `hotuk_server.ini`. Accounts, billing state, clan state, item audits and gameplay
 event records use this layer. Character, account-character-list, warehouse and
 mail files remain a separate persistence family.
 
@@ -41,7 +41,10 @@ Do not add an ODBC dependency or load DLLs to implement current account operatio
 
 ## Connection configuration and lifetime
 
-`OpenGameDatabase()` reads `PRISTON_DATABASE` on each call. Empty/unset selects
+`OpenGameDatabase()` opens the location set by `SetGameDatabaseLocation()`. The
+server sets it from the `*DATABASE` key of `hotuk_server.ini` (cleared and re-read
+on every configuration reload, so a running server switches on the next open);
+`PristonDatabaseTool` sets it from `--database <location>`. Empty/absent selects
 `priston.sqlite3` for SQLite, relative to the process working directory, not the
 executable or repository root. For PostgreSQL it passes the location to libpq as
 an expandable database/connection string; an empty value leaves libpq defaults

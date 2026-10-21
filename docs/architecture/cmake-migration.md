@@ -170,15 +170,16 @@ Schema initialization is transactional, idempotent for version 1, and refuses un
 This is not an MDF importer or an implementation of the binary-only billing/clan/log DLLs.
 
 ```sh
-(cd bin/Server && PRISTON_DATABASE=/tmp/priston.sqlite3 ./PristonDatabaseTool init)
-(cd bin/Server && PRISTON_DATABASE=/tmp/priston.sqlite3 ./PristonDatabaseTool check)
+(cd bin/Server && ./PristonDatabaseTool --database /tmp/priston.sqlite3 init)
+(cd bin/Server && ./PristonDatabaseTool --database /tmp/priston.sqlite3 check)
 
 cmake --preset server-postgresql
 cmake --build --preset server-postgresql
 ctest --preset server-postgresql
 ```
 
-The PostgreSQL test skips unless `PRISTON_TEST_DATABASE` names a **disposable test database**; it recreates its account/schema tables.
+The PostgreSQL test skips unless the CMake cache variable `PRISTON_TEST_DATABASE` names a
+**disposable test database** (passed to the test as its argument); it recreates its account/schema tables.
 SQLite tests write only to the build-tree fixture path. Tests cover parameters/quotes, duplicate IDs, block state, rollback, commit, reopening and schema rejection.
 The root CMake graph has no ODBC, SQL Server or anti-cheat SDK dependencies. The original server still contains old DLL/SQL call sites under `src/server/`, awaiting service migration.
 

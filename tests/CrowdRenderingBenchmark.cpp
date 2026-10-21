@@ -6,6 +6,7 @@
 #include "platform/FileSystem.h"
 #include "NativeTestWindow.h"
 #include "RenderEvidence.h"
+#include "presentation/PresentationSettings.h"
 #include <smLib3d/Library.h>
 #include <algorithm>
 #include <array>
@@ -58,18 +59,10 @@ std::optional<POINT3D> sceneEye;
 unsigned actorScalePercent = 100;
 bool skyBackdrop = false;
 unsigned dayMinute = 555;
-// PRISTON_CROWD_PAN: camera and focus slide along +x by this many world units
+// --pan: camera and focus slide along +x by this many world units
 // per frame, exercising motion vectors, temporal antialiasing and motion blur.
 float cameraPan = 0.0f;
-
-void SetEnvironment(const char* key, const char* value)
-{
-#ifdef _WIN32
-    Require(_putenv_s(key, value) == 0, "Cannot configure benchmark environment");
-#else
-    Require(setenv(key, value, 1) == 0, "Cannot configure benchmark environment");
-#endif
-}
+bool pipelineStatistics = false;
 
 unsigned Argument(const char* text, unsigned maximum)
 {
@@ -351,7 +344,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     // per screen pixel expose overdraw (shadow cutout casters included).
     Microsoft::WRL::ComPtr<ID3D11Query> statistics;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> statisticsContext;
-    if(std::getenv("PRISTON_CROWD_PIPELINE_STATS"))
+    if(pipelineStatistics)
     {
         Microsoft::WRL::ComPtr<ID3D11Device> device;
         stageResource.Mesh().VertexBuffer()->GetDevice(&device);
@@ -423,7 +416,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
         renderer.CompleteWorld();
         // Optional visual verification only. Readback is deliberately absent
         // from measured runs and uses the existing public GPU resource owner.
-        if(frame == frameCount - 1 && std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
+        if(frame == frameCount - 1 && !RenderEvidenceDirectory().empty())
         {
             smLib3d::Image image;
             int capturedWidth = 0, capturedHeight = 0;
@@ -433,7 +426,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
                 (night ? "-night" : "-day") + (withProps ? "-props" : "-no-props") +
                 (localShadows ? "-local" : "-no-local"));
         }
-        const bool composedEvidence = frame == frameCount - 1 && std::getenv("PRISTON_TEST_RENDER_EVIDENCE");
+        const bool composedEvidence = frame == frameCount - 1 && !RenderEvidenceDirectory().empty();
         if(composedEvidence)
             renderer.CaptureNextComposition();
         Require(renderer.EndFrame(width, height), "Frame end failed");
@@ -479,57 +472,77 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
 }
 int main(int argc, char** argv)
 {
-    if(argc != 6 && argc != 7)
-    {
-        std::fprintf(stderr, "Usage: PristonCrowdRenderingBenchmark trace.csv actors[0..30] props[0|1] night[0|1] local[0|1] [client-assets-root]\n");
-        return 1;
-    }
     int result = 0;
     try
     {
-        const auto count = Argument(argv[2], 30);
-        if(const char* frames = std::getenv("PRISTON_CROWD_FRAMES"))
+        TakeRenderEvidenceArgument(argc, argv);
+        // Graphics options as ptReg.rgx keys ("--set Key=Value", repeatable) over the
+        // game's default High preset; --msaa then overrides the MSAA option.
+        std::map<std::string, std::string> graphicsValues{{"GraphicsPreset", "High"}};
+        for(std::string set; !(set = TakeArgument(argc, argv, "--set")).empty();)
         {
-            frameCount = Argument(frames, 100000);
-            Require(frameCount >= 64, "PRISTON_CROWD_FRAMES must be at least 64");
+            const auto separator = set.find('=');
+            Require(separator != std::string::npos && separator > 0, "--set expects Key=Value");
+            graphicsValues[set.substr(0, separator)] = set.substr(separator + 1);
         }
-        if(const char* rain = std::getenv("PRISTON_CROWD_RAIN"))
-            rainCover = Argument(rain, 100) / 100.0f;
-        if(const char* msaa = std::getenv("PRISTON_CROWD_MSAA"))
-            multisampleLimit = std::max(Argument(msaa, 8), 1u);
-        if(const char* terrain = std::getenv("PRISTON_CROWD_TERRAIN"))
-            terrainQuads = Argument(terrain, 4096);
-        if(const char* levels = std::getenv("PRISTON_CROWD_LOD"))
-            meshLevels = Argument(levels, 1) != 0;
-        if(const char* model = std::getenv("PRISTON_CROWD_ACTOR"))
-            actorModel = model;
-        if(const char* stage = std::getenv("PRISTON_CROWD_STAGE"))
-            stagePath = stage;
-        if(const char* props = std::getenv("PRISTON_CROWD_PROPS"))
+        auto graphics = Priston::Presentation::ReadGraphicsSettings([&](const char* key) -> const char* {
+            const auto found = graphicsValues.find(key);
+            return found == graphicsValues.end() ? nullptr : found->second.c_str();
+        });
+        multisampleLimit = graphics.multisampleLimit;
+        if(const auto value = TakeArgument(argc, argv, "--frames"); !value.empty())
         {
-            propPattern = props;
+            frameCount = Argument(value.c_str(), 100000);
+            Require(frameCount >= 64, "--frames must be at least 64");
+        }
+        if(const auto value = TakeArgument(argc, argv, "--rain"); !value.empty())
+            rainCover = Argument(value.c_str(), 100) / 100.0f;
+        if(const auto value = TakeArgument(argc, argv, "--msaa"); !value.empty())
+            multisampleLimit = std::max(Argument(value.c_str(), 8), 1u);
+        if(const auto value = TakeArgument(argc, argv, "--terrain"); !value.empty())
+            terrainQuads = Argument(value.c_str(), 4096);
+        if(const auto value = TakeArgument(argc, argv, "--lod"); !value.empty())
+            meshLevels = Argument(value.c_str(), 1) != 0;
+        if(const auto value = TakeArgument(argc, argv, "--actor"); !value.empty())
+            actorModel = value;
+        if(const auto value = TakeArgument(argc, argv, "--stage"); !value.empty())
+            stagePath = value;
+        if(const auto value = TakeArgument(argc, argv, "--props"); !value.empty())
+        {
+            propPattern = value;
             Require(propPattern.find("%02u") != std::string::npos && propPattern.find('%') == propPattern.rfind('%'),
-                "PRISTON_CROWD_PROPS must contain exactly one %02u");
+                "--props must contain exactly one %02u");
         }
-        if(const char* focus = std::getenv("PRISTON_CROWD_FOCUS"))
-            sceneFocus = Point(focus, "PRISTON_CROWD_FOCUS");
-        if(const char* eye = std::getenv("PRISTON_CROWD_EYE"))
-            sceneEye = Point(eye, "PRISTON_CROWD_EYE");
-        if(const char* pan = std::getenv("PRISTON_CROWD_PAN"))
-            cameraPan = static_cast<float>(Argument(pan, 1000));
-        if(const char* minute = std::getenv("PRISTON_CROWD_MINUTE"))
-            dayMinute = Argument(minute, 1439);
-        if(const char* sky = std::getenv("PRISTON_CROWD_BACKDROP"))
-            skyBackdrop = Argument(sky, 1) != 0;
-        if(const char* scale = std::getenv("PRISTON_CROWD_ACTOR_SCALE"))
-            actorScalePercent = std::max(Argument(scale, 100000), 1u);
-        if(const char* scale = std::getenv("PRISTON_CROWD_SCALE"))
+        if(const auto value = TakeArgument(argc, argv, "--focus"); !value.empty())
+            sceneFocus = Point(value.c_str(), "--focus");
+        if(const auto value = TakeArgument(argc, argv, "--eye"); !value.empty())
+            sceneEye = Point(value.c_str(), "--eye");
+        if(const auto value = TakeArgument(argc, argv, "--pan"); !value.empty())
+            cameraPan = static_cast<float>(Argument(value.c_str(), 1000));
+        if(const auto value = TakeArgument(argc, argv, "--minute"); !value.empty())
+            dayMinute = Argument(value.c_str(), 1439);
+        if(const auto value = TakeArgument(argc, argv, "--backdrop"); !value.empty())
+            skyBackdrop = Argument(value.c_str(), 1) != 0;
+        if(const auto value = TakeArgument(argc, argv, "--actor-scale"); !value.empty())
+            actorScalePercent = std::max(Argument(value.c_str(), 100000), 1u);
+        if(const auto value = TakeArgument(argc, argv, "--scale"); !value.empty())
         {
-            const auto percent = Argument(scale, 400);
-            Require(percent >= 50, "PRISTON_CROWD_SCALE must be 50..400");
+            const auto percent = Argument(value.c_str(), 400);
+            Require(percent >= 50, "--scale must be 50..400");
             width = static_cast<int>(1920 * percent / 100);
             height = static_cast<int>(1009 * percent / 100);
         }
+        pipelineStatistics = TakeFlag(argc, argv, "--pipeline-stats");
+        if(argc != 6 && argc != 7)
+        {
+            std::fprintf(stderr, "Usage: PristonCrowdRenderingBenchmark [options] trace.csv actors[0..30] props[0|1] "
+                "night[0|1] local[0|1] [client-assets-root]\n"
+                "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --minute 0..1439 --pan units\n"
+                "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
+                "  --actor-scale percent --backdrop 0|1 --set Key=Value --pipeline-stats --evidence directory\n");
+            return 1;
+        }
+        const auto count = Argument(argv[2], 30);
         const bool props = Argument(argv[3], 1) != 0, night = Argument(argv[4], 1) != 0,
             local = Argument(argv[5], 1) != 0;
         const auto trace = Priston::Platform::NormalizeAssetPath(argv[1]);
@@ -548,11 +561,13 @@ int main(int argc, char** argv)
             "; actor=" + (actorModel.empty() ? std::string("Ahin/Chimera") : actorModel) +
             "; actorScale=" + std::to_string(actorScalePercent) + "%" +
             "; backdrop=" + (skyBackdrop ? "1" : "0") + "; no HUD/simulation; per-instance resources";
-        SetEnvironment("PRISTON_FRAME_METRICS", trace.c_str());
-        SetEnvironment("PRISTON_METRICS_SCENE", scene.c_str());
-        SetEnvironment("PRISTON_METRICS_ENTITY_COUNT", argv[2]);
-        SetEnvironment("PRISTON_POINT_LIGHTING", "pixel");
-        SetEnvironment("PRISTON_POINT_SHADOWS", "on");
+        graphics.multisampleLimit = multisampleLimit;
+        Priston::Presentation::SetGraphicsSettings(graphics);
+        Priston::Presentation::DeveloperSettings developer;
+        developer.frameMetricsPath = trace;
+        developer.metricsScene = scene;
+        developer.metricsEntityCount = argv[2];
+        Priston::Presentation::SetDeveloperSettings(developer);
         initSinCos();
 #ifdef PRISTON_RENDER_D3D11
         HWND window = CreateWindowExW(0, L"STATIC", L"Ricarten crowd probe", WS_OVERLAPPEDWINDOW,

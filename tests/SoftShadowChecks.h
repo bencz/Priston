@@ -56,3 +56,40 @@ void CheckSoftShadows(Fixture& fixture)
     check(contact == contactFixed, "a contact shadow left the fixed filter");
     fixture.constants = saved;
 }
+
+// A concave crease: the shadow map's right half rises above the extension of
+// the receiver's plane, as the neighbouring facet of faceted terrain does. Left
+// of the crease the receiver-plane filter darkens a thin line unless the
+// receiver's shading normal leans toward that facet (smoothed terrain), which
+// lets the filter accept the crease.
+template<class Fixture>
+void CheckShadowCrease(Fixture& fixture)
+{
+    const auto saved = fixture.constants;
+    const auto check = [](bool value, const char* message) { if(!value) throw std::runtime_error(message); };
+    const auto line = [&](float leanX, float leanZ, double* lit) {
+        fixture.ShadingNormal(leanX, 0.0f, leanZ);
+        fixture.Plane(0.5f, 0.0f, 0.8f, 0.0f, false, 0.15f, 0.4f);
+        fixture.Alpha(0);
+        fixture.Draw();
+        const auto pixels = fixture.Pixels();
+        const auto column = [&](int x) {
+            double sum = 0;
+            for(int y = fixture.height * 3 / 8; y < fixture.height * 5 / 8; ++y)
+                sum += pixels[(static_cast<std::size_t>(y) * fixture.width + x) * 4];
+            return sum / (fixture.height / 4);
+        };
+        *lit = column(fixture.width / 4);
+        double darkest = *lit;
+        for(int x = fixture.width / 2 - 8; x < fixture.width / 2; ++x)
+            darkest = std::min(darkest, column(x));
+        return darkest;
+    };
+    double flatLit = 0, leanLit = 0;
+    const double flat = line(0.0f, 0.0f, &flatLit);
+    const double lean = line(0.17f, 0.98f, &leanLit);
+    fixture.ShadingNormal(0.0f, 0.0f, 0.0f);
+    check(flatLit - flat > 30.0, "the crease fixture draws no line on a plane-shaded receiver");
+    check(std::abs(lean - leanLit) <= 2.0, "a smoothed receiver kept the crease line");
+    fixture.constants = saved;
+}

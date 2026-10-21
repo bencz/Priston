@@ -42,6 +42,7 @@ upload generations and the text-canvas contract.
 | `src/shared/ActionGame.cpp` | Arrow-key + SPACE/CTRL input handler for side-scroll fields (421 lines) |
 | `src/client/drawsub.h` | Header for 2-D draw helpers |
 | `src/client/Drawsub.cpp` | `dsDrawTexImage`, `dsDrawColorBox`, `dsTextLineOut`, cursor adjustment (494 lines) |
+| `src/presentation/ui/GraphicsOptionsWindow.cpp` | In-game graphics options window and its System menu entry |
 | `src/presentation/media/ParkDXPlayer.h` | Current CParkPlayer interface; the filename does not imply an old DirectX graphics dependency |
 | `src/presentation/media/ParkDXPlayer.cpp` | FFmpeg decode, SDL audio, RGBA frame publication and native image-surface upload |
 | `src/client/Park/HoMessageBox.h` | `HoMessage`, `HoButton`, `HoMessageBox` class declarations |
@@ -734,6 +735,39 @@ Returns a `DWORD` checksum by:
 4. Final XOR with `ItemHeader.Head` and a shifted `dwChkSum`.
 
 Called server-side when items are transferred to detect tampering. Cross-referenced in `sITEMINFO` (see `docs/gameplay/character-system.md`).
+
+---
+
+## 9. Graphics Options Window
+
+`src/presentation/ui/GraphicsOptionsWindow.{h,cpp}` (`Priston::Ui::GraphicsOptions`)
+is the in-game editor of the [graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx).
+
+- Entry: while the System menu is open (`ExitButtonClick`, opened with the System
+  button, `X` or ESC), a "Graphics" entry is drawn directly above the menu image
+  (`(698, 480)` of the bottom-anchored 800x600 layout, 96x20). Clicking it closes
+  the System menu and opens the window. The menu's original Option/Help, Replay
+  and Exit slots are unchanged.
+- Window: a centered 360-pixel panel with one row per option (quality preset,
+  VSync, frame-rate limit, MSAA, temporal AA, ambient occlusion, contact shadows,
+  screen reflections, reflection probes, volumetric light, depth of field, motion
+  blur, lamp shadows, lamp lighting, tone mapper) and a Close button. A left click
+  on a row selects the next value, a right click the previous one. The frame-rate
+  limit is greyed while VSync is on, lamp shadows while lamp lighting is per vertex.
+- A preset row change applies `ApplyQualityPreset` (VSync, frame-rate limit and
+  tone mapper are kept); any other change re-selects the preset with
+  `MatchingPreset`, so a non-matching combination reads Custom.
+- Every change calls `SetGraphicsSettings` (applied by the renderer on the next
+  frame, without a device reset) and writes all graphics keys to `ptReg.rgx` in one
+  `SetRegStrings` call.
+- Input: the window is modal. `sinProc` routes left/right button-down to it first
+  and drops button-up and key events while it is open; `StopCharMotion` returns
+  TRUE over the window or the entry, so world clicks do not move the character.
+  ESC closes it before any other ESC action (WinMain `WM_KEYDOWN`).
+- Drawing: `sinDraw` draws its boxes (`dsDrawColorBoxFloat`, screen coordinates)
+  inside a `BeginScene`/`EndScene` pair just before the message box, then its
+  labels with GDI text on the UI text DC (`sinFont`). Hit tests use
+  `pRealCursorPos`, the cursor before the 800x600 menu remapping.
 
 ---
 

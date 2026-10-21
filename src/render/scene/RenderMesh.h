@@ -407,6 +407,15 @@ namespace Render
 	void FillMeshBatchMaterial(MeshBatch *batch, Priston::Render::EffectMaterialGroup *materialGroup, int materialIndex);
 	struct MeshLodInput;
 	struct MeshLodLevels;
+	// Classic terrain shades with its collision planes: one flat normal per
+	// triangle, which the sun's incidence turns into visible facets. Each
+	// eligible vertex takes the corner-angle weighted mean of the eligible
+	// triangle normals at its position that lie within creaseDegrees of its own;
+	// sharper edges (walls, cliffs) stay crisp. Only shading changes.
+	constexpr float kTerrainCreaseDegrees = 60.0f;
+	void SmoothFacetedNormals(std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices,
+		const std::vector<bool> &eligible, float creaseDegrees = kTerrainCreaseDegrees);
+
 	class StageMesh
 	{
 	public:

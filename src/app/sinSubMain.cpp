@@ -6,6 +6,7 @@
 *-----------------------------------------------------------------------------*/	
 
 #include "platform/Types.h"
+#include "presentation/ui/GraphicsOptionsWindow.h"
 #include "app/sinLinkHeader.h"
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
@@ -2034,6 +2035,7 @@ int StopCharMotion(int x ,int y)
 	if(RequestTradeButtonFlag)return TRUE;
 
 	if(sSinWarpGate.ShowFlag)return TRUE;
+	if(Priston::Ui::GraphicsOptions::BlocksWorldInput())return TRUE;
 
 	//호동 인터페이스 나올때 캐릭터 움직이지 않게..
 	if(HoStopCharMotion())return TRUE;

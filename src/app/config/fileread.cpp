@@ -34,6 +34,9 @@
 
 #include "Server/Gamesql.h"
 #include "Server/onserver.h"
+#ifdef _W_SERVER
+#include "Server/database/GameDatabase.h"
+#endif
 
 #include <cctype>
 #include <cstdlib>
@@ -1424,6 +1427,15 @@ int SetServerConfig( char *decode , char *lpPoint )
 		flag++;
 	}
 
+#ifdef _W_SERVER
+	if ( !flag && lstrcmpi( decode , "*DATABASE" )==0 ) {
+		static char database[512];
+		pb=p;p=GetConfigWord(database,p);if(database[0]==34)p=GetString(database,pb);
+		Priston::Database::SetGameDatabaseLocation( database );
+		flag++;
+	}
+#endif
+
 	if ( !flag && ( lstrcmp( decode , "*PK허가" )==0 || 
 		lstrcmpi( decode , "*ENABLE_PK" )==0 ) ) {
 
@@ -2656,11 +2668,31 @@ smCONFIG *smConfigReg()
 
 	char *buff;
 #ifndef _W_SERVER
-	buff = GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, "MSAA");
-	Priston::Presentation::ConfigurePresentationSettings(buff);
-	const auto& presentation = Priston::Presentation::CurrentPresentationSettings();
-	Utils_Log(LOG_DEBUG, "Presentation policy: synchronized=%d msaaLimit=%u",
-		presentation.synchronized ? 1 : 0, presentation.multisampleLimit);
+	{
+		const auto read = [](const char *key) -> const char * {
+			return GetRegString(HKEY_LOCAL_MACHINE, InfoRegPath, key);
+		};
+		const auto graphics = Priston::Presentation::ReadGraphicsSettings(read);
+		Priston::Presentation::SetGraphicsSettings(graphics);
+		Priston::Presentation::SetDeveloperSettings(Priston::Presentation::ReadDeveloperSettings(read));
+		// ptReg.rgx lists every graphics option, so players can find and edit them.
+		unsigned int count = 0;
+		const char *const *keys = Priston::Presentation::GraphicsSettingKeys(&count);
+		bool complete = true;
+		for(unsigned int i = 0; i < count && complete; ++i)
+			complete = read(keys[i]) != NULL;
+		if(!complete)
+		{
+			std::vector<std::pair<std::string, std::string>> values;
+			Priston::Presentation::WriteGraphicsSettings(graphics, [&values](const char *key, const char *value) {
+				values.emplace_back(key, value);
+			});
+			SetRegStrings(values);
+		}
+		Utils_Log(LOG_DEBUG, "Graphics settings: preset=%d vsync=%d msaaLimit=%u taa=%d",
+			static_cast<int>(graphics.preset), graphics.vsync ? 1 : 0, graphics.multisampleLimit,
+			graphics.temporalAntialiasing ? 1 : 0);
+	}
 	buff = GetRegString( HKEY_LOCAL_MACHINE , InfoRegPath , "FullMode" );
 	if ( buff )
 	{
@@ -2828,6 +2860,9 @@ smCONFIG *smConfigDecode( char *iniFile  )
 	ZeroMemory( &Odbc_Config , sizeof( ODBC_CONFIG ) );
 	ZeroMemory( &TransServerList , sizeof( TRANS_SERVER_LIST ) );
 	ZeroMemory( &rsServerConfig , sizeof( rsSERVER_CONFIG ) );
+#ifdef _W_SERVER
+	Priston::Database::SetGameDatabaseLocation( "" );
+#endif
 
 	//기본 설정
 	Config->WinMode = 0;

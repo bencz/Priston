@@ -1,17 +1,32 @@
 #pragma once
 
+#include "TestArguments.h"
 #include "render/resources/CaptureImage.h"
-#include <cstdlib>
 #include <filesystem>
 #include <stdexcept>
 
-// Opt-in readbacks, never enabled by CTest. Reuse the production lossless BMP
-// writer; each run must use a fresh directory so earlier evidence is preserved.
+// Directory of the opt-in readbacks, given by "--evidence <directory>"; never
+// set by CTest.
+inline std::string& RenderEvidenceDirectory()
+{
+    static std::string directory;
+    return directory;
+}
+
+inline void TakeRenderEvidenceArgument(int& argc, char** argv)
+{
+    const std::string directory = TakeArgument(argc, argv, "--evidence");
+    // Absolute, because benchmarks switch to the asset root.
+    RenderEvidenceDirectory() = directory.empty() ? directory : std::filesystem::absolute(directory).string();
+}
+
+// Reuses the production lossless BMP writer; each run must use a fresh
+// directory so earlier evidence is preserved.
 inline void SaveRenderEvidence(const std::vector<unsigned char>& rgba, int width, int height,
     const std::string& name)
 {
-    const char* directory = std::getenv("PRISTON_TEST_RENDER_EVIDENCE");
-    if(!directory || !*directory) return;
+    const std::string& directory = RenderEvidenceDirectory();
+    if(directory.empty()) return;
     const auto path = std::filesystem::path(directory) / (name + ".bmp");
     std::filesystem::create_directories(path.parent_path());
     if(std::filesystem::exists(path)) throw std::runtime_error("Render evidence already exists: " + path.string());

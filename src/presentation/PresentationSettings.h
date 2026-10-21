@@ -1,27 +1,114 @@
 #pragma once
 
+#include <functional>
+#include <string>
+
 namespace Priston::Presentation
 {
-// Presentation policy only. It never supplies timing to simulation or gameplay.
-// The engine synchronizes presentation with the display; the developer
-// override PRISTON_PRESENTATION=unlimited removes it for measurements.
+// Central registry of the client's graphics options. Every option is declared
+// here once, persisted in bin/Client/ptReg.rgx (keys in docs/data/ini-and-config.md)
+// and changed by the in-game graphics options or the registry API. Presentation
+// policy only: nothing here supplies timing to simulation or gameplay.
+
+enum class QualityPreset
+{
+    Low,
+    Medium,
+    High,
+    Ultra,
+    Custom
+};
+
+enum class ToneMapping
+{
+    PbrNeutral,
+    AgX
+};
+
+// Options a player may change. A preset fills the quality fields; VSync, the
+// frame-rate limit and the tone mapper are independent of it. Keys present in
+// ptReg.rgx override single fields; a quality field that differs from its
+// preset makes the selection Custom.
+struct GraphicsSettings
+{
+    QualityPreset preset = QualityPreset::High;
+    bool vsync = true;
+    // Frames per second when VSync is off; 0 leaves the frame rate unlimited.
+    unsigned int frameRateLimit = 0;
+    // Upper bound for scene MSAA (1 = off); the backend uses the largest supported count.
+    unsigned int multisampleLimit = 1;
+    bool temporalAntialiasing = true;
+    bool ambientOcclusion = true;
+    bool contactShadows = true;
+    bool screenReflections = true;
+    bool localProbes = true;
+    bool volumetricLight = true;
+    bool depthOfField = true;
+    bool cameraMotionBlur = true;
+    bool pointShadows = true;
+    // Pixel lighting of local lights; vertex lighting is the lower-cost option.
+    bool pixelPointLighting = true;
+    ToneMapping toneMapping = ToneMapping::PbrNeutral;
+};
+
+// Developer diagnostics, all off by default. ptReg.rgx keys start with "Dev".
+// Benchmarks and tests set them through SetDeveloperSettings.
+struct DeveloperSettings
+{
+    bool openGlDebug = false;
+    bool renderStatistics = false;
+    bool shadowTrace = false;
+    bool projectedMetrics = false;
+    // Frame-metrics CSV written while non-empty.
+    std::string frameMetricsPath;
+    // Operator-supplied scene description and entity count for the metrics CSV
+    // (DevMetricsScene, DevMetricsEntityCount).
+    std::string metricsScene;
+    std::string metricsEntityCount;
+};
+
+// Presentation policy derived from the graphics settings.
 struct PresentationSettings
 {
     bool synchronized = true;
-    // Upper bound for scene MSAA; the backend uses the largest supported count.
-    unsigned int multisampleLimit = 8;
-    // Nonzero only when synchronization was requested but the swap chain runs
-    // unsynchronized: the frame loop then paces itself to the display rate.
+    unsigned int multisampleLimit = 1;
+    // Nonzero when the frame loop paces itself: the display rate when VSync was
+    // requested but the swap chain runs unsynchronized, or the frame-rate limit.
     unsigned int pacingRate = 0;
 };
 
-// Parses registry-style ASCII strings without retaining either input pointer.
-// Multisampling accepts off (or 1), 2, 4 and 8; anything else keeps 8. The
-// override is ASCII case-insensitive "unlimited"; anything else synchronizes.
-PresentationSettings ParsePresentationSettings(const char* multisample, const char* developerOverride = nullptr);
+GraphicsSettings PresetGraphicsSettings(QualityPreset preset);
+// The quality fields of a preset over the settings' VSync, frame-rate limit and
+// tone mapper; Custom leaves the quality fields unchanged.
+GraphicsSettings ApplyQualityPreset(const GraphicsSettings& settings, QualityPreset preset);
+// The preset whose quality fields equal the settings', otherwise Custom.
+QualityPreset MatchingPreset(const GraphicsSettings& settings);
+const char* QualityPresetName(QualityPreset preset);
+
+// Reads a ptReg.rgx-style key; returns null when the key is absent.
+using SettingReader = std::function<const char*(const char* key)>;
+using SettingWriter = std::function<void(const char* key, const char* value)>;
+
+// GraphicsPreset selects the starting values (High when unknown); every other key
+// present and valid overrides its field. Without a GraphicsPreset key (a file
+// written before this registry) the High preset is returned unchanged. Values
+// are ASCII case-insensitive.
+GraphicsSettings ReadGraphicsSettings(const SettingReader& read);
+DeveloperSettings ReadDeveloperSettings(const SettingReader& read);
+// Writes every graphics key, so the file lists all options.
+void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter& write);
+// The ptReg.rgx keys of the graphics settings, in written order.
+const char* const* GraphicsSettingKeys(unsigned int* count);
+
+const GraphicsSettings& CurrentGraphicsSettings();
+const DeveloperSettings& CurrentDeveloperSettings();
+void SetGraphicsSettings(const GraphicsSettings& settings);
+void SetDeveloperSettings(const DeveloperSettings& settings);
+// Increments on every SetGraphicsSettings; consumers re-apply on change.
+unsigned int GraphicsSettingsRevision();
 
 const PresentationSettings& CurrentPresentationSettings();
-// Reads the developer override from the environment.
-void ConfigurePresentationSettings(const char* multisample);
+// The display rate the frame loop paces to when a synchronized swap chain could
+// not be created; 0 when the swap chain synchronizes itself.
 void SetPresentationPacingRate(unsigned int hertz);
 }

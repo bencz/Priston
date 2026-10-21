@@ -9,7 +9,6 @@
 #include "render/shared/GpuQueryFrameState.h"
 #include "render/shared/ProjectedMaterial.h"
 #include "render/shared/StreamDrawStatistics.h"
-#include "render/passes/LightingQuality.h"
 #include <cmath>
 #include <limits>
 #include <cstring>
@@ -269,9 +268,6 @@ void Pixels()
 
 void PointLights()
 {
-    Require(ParsePointLightingQuality(nullptr) == 1 && ParsePointLightingQuality("pixel") == 1 &&
-            ParsePointLightingQuality("invalid") == 1 && ParsePointLightingQuality("vertex") == 0,
-            "Local light quality policy changed");
     FramePointLights lights{};
     lights.count = 1;
     lights.lights[0] = {{5, 0, 0, 2}, {120, 60, 30, 0}};

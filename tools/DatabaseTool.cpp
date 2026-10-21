@@ -9,10 +9,10 @@ void PrintUsage()
 {
     std::cerr
         << "Usage:\n"
-        << "  PristonDatabaseTool init|check\n"
-        << "  PristonDatabaseTool account create|password|verify <account-id>\n"
-        << "  PristonDatabaseTool account enable|disable|block|unblock <account-id>\n"
-        << "PRISTON_DATABASE selects a SQLite file (default: priston.sqlite3) "
+        << "  PristonDatabaseTool [--database <location>] init|check\n"
+        << "  PristonDatabaseTool [--database <location>] account create|password|verify <account-id>\n"
+        << "  PristonDatabaseTool [--database <location>] account enable|disable|block|unblock <account-id>\n"
+        << "--database selects a SQLite file (default: priston.sqlite3) "
            "or a PostgreSQL libpq connection string.\n";
 }
 
@@ -34,13 +34,20 @@ void CheckSchema()
         "SELECT version FROM priston_schema WHERE component = $1", {"server_runtime"});
     if (accounts.rows.size() != 1 || accounts.rows[0][0] != Priston::Database::Value("2"))
         throw Priston::Database::Error("Accounts schema is not initialized or has an unsupported version");
-    if (runtime.rows.size() != 1 || runtime.rows[0][0] != Priston::Database::Value("1"))
+    if (runtime.rows.size() != 1 || runtime.rows[0][0] != Priston::Database::Value("2"))
         throw Priston::Database::Error("Server schema is not initialized or has an unsupported version");
 }
 }
 
 int main(int argc, char **argv)
 {
+    if (argc >= 3 && std::string(argv[1]) == "--database")
+    {
+        Priston::Database::SetGameDatabaseLocation(argv[2]);
+        argv[2] = argv[0];
+        argv += 2;
+        argc -= 2;
+    }
     try
     {
         if (argc == 2 && std::string(argv[1]) == "init")

@@ -1,5 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/TemporalAntialiasing.h"
+#include "presentation/PresentationSettings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +20,7 @@ namespace Render
 			return false;
 		smSetViewportSize(width, height);
 		if(!stageRenderer_.Initialize(backend_.Device()) ||
-		   !filterEffect_.Initialize(backend_.Device(), multisampleLimit) ||
+		   !filterEffect_.Initialize(backend_.Device(), 8) ||
 		   !projectedPrimitiveRenderer_.Initialize(backend_.Device()))
 		{
 			Shutdown();
@@ -33,6 +34,7 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		sceneSampleLimit_ = std::clamp(multisampleLimit, 1u, 8u);
 		sampleGovernor_ = {};
 		videoMemory_ = {};
 		sceneSampleCap_ = 0;
@@ -41,21 +43,8 @@ namespace Render
 		// Without its resources physically based materials keep a uniform ambient.
 		if(environmentProbe_.Initialize(backend_.Device()))
 			stageRenderer_.SetEnvironmentProbe(&environmentProbe_);
-		// Programs only: the camera depth, occlusion and history targets follow the
-		// first scene that uses them.
-		if(ScreenSpaceOcclusionConfigured())
-			ambientOcclusion_.Initialize(backend_.Device());
-		if(TemporalAntialiasingConfigured())
-			temporal_.Initialize(backend_.Device());
-		if(LocalProbesConfigured() && localProbes_[0].Initialize(backend_.Device(), true) &&
-			!localProbes_[1].Initialize(backend_.Device(), true))
-			localProbes_[0].Shutdown();
-		if(MotionBlurConfigured())
-			motionBlur_.Initialize(backend_.Device());
-		if(VolumetricLightConfigured())
-			volumetric_.Initialize(backend_.Device());
-		if(DepthOfFieldConfigured())
-			depthOfField_.Initialize(backend_.Device());
+		appliedSettingsRevision_ = ~0u;
+		ApplyGraphicsSettings();
 		frameMetrics_.Initialize(backend_);
 		return true;
 	}
@@ -136,6 +125,85 @@ namespace Render
 		renderingFailed_ = false;
 	}
 
+	void ModernRenderSystem::ApplyGraphicsSettings()
+	{
+		const unsigned int revision = Presentation::GraphicsSettingsRevision();
+		if(revision == appliedSettingsRevision_)
+			return;
+		// Initialize's vsync and MSAA arguments hold until the settings change.
+		const bool initializing = appliedSettingsRevision_ == ~0u;
+		appliedSettingsRevision_ = revision;
+		const auto &settings = Presentation::CurrentGraphicsSettings();
+		if(!initializing)
+		{
+			backend_.SetVSync(settings.vsync);
+			sceneSampleLimit_ = std::clamp(settings.multisampleLimit, 1u, 8u);
+		}
+		// The next frame re-evaluates the scene sample cap against the new limit.
+		videoMemoryChecked_ = {};
+		// Programs only: the camera depth, occlusion and history targets follow the
+		// first scene that uses them. A disabled effect releases its resources,
+		// so its Ready() keeps it out of every frame.
+		if(settings.ambientOcclusion || settings.contactShadows)
+		{
+			if(!ambientOcclusion_.Ready())
+				ambientOcclusion_.Initialize(backend_.Device());
+		}
+		else if(ambientOcclusion_.Ready())
+		{
+			ambientOcclusion_.Shutdown();
+			stageRenderer_.SetSceneOcclusionTexture({});
+			currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = false;
+		}
+		if(settings.temporalAntialiasing)
+		{
+			if(!temporal_.Ready())
+				temporal_.Initialize(backend_.Device());
+		}
+		else if(temporal_.Ready())
+		{
+			temporal_.Shutdown();
+			temporalHistoryValid_ = false;
+			stageRenderer_.SetScreenReflectionTextures({}, {});
+		}
+		if(settings.localProbes)
+		{
+			if(!localProbes_[0].Ready() && localProbes_[0].Initialize(backend_.Device(), true) &&
+				!localProbes_[1].Initialize(backend_.Device(), true))
+				localProbes_[0].Shutdown();
+		}
+		else if(localProbes_[0].Ready())
+		{
+			stageRenderer_.SetLocalProbe(nullptr);
+			localProbes_[0].Shutdown();
+			localProbes_[1].Shutdown();
+			localResources_.Clear();
+			localValid_ = localCapturing_ = localCaptureFrame_ = false;
+			localCurrent_ = localFace_ = 0;
+		}
+		if(settings.cameraMotionBlur)
+		{
+			if(!motionBlur_.Ready())
+				motionBlur_.Initialize(backend_.Device());
+		}
+		else if(motionBlur_.Ready())
+			motionBlur_.Shutdown();
+		if(settings.volumetricLight)
+		{
+			if(!volumetric_.Ready())
+				volumetric_.Initialize(backend_.Device());
+		}
+		else if(volumetric_.Ready())
+			volumetric_.Shutdown();
+		if(settings.depthOfField)
+		{
+			if(!depthOfField_.Ready())
+				depthOfField_.Initialize(backend_.Device());
+		}
+		else if(depthOfField_.Ready())
+			depthOfField_.Shutdown();
+	}
+
 	void ModernRenderSystem::UpdateSceneSampleCap(int width, int height)
 	{
 		const auto now = std::chrono::steady_clock::now();
@@ -146,12 +214,13 @@ namespace Render
 		videoMemory_ = backend_.QueryVideoMemory();
 		const auto bytesPerSample = static_cast<std::uint64_t>(std::max(width, 0)) *
 			static_cast<std::uint64_t>(std::max(height, 0)) * ModernFilterEffect::kSceneBytesPerSample;
-		const unsigned int cap = sampleGovernor_.Update(videoMemory_, bytesPerSample, filterEffect_.SampleLimit(),
+		const unsigned int limit = std::max(1u, std::min<unsigned int>(filterEffect_.SampleLimit(), sceneSampleLimit_));
+		const unsigned int cap = sampleGovernor_.Update(videoMemory_, bytesPerSample, limit,
 			std::chrono::duration<double>(now - governorEpoch_).count());
 		if(cap != sceneSampleCap_ && sceneSampleCap_ != 0)
 			Log::getInstance()->output(LOG_DEBUG,
 				"Scene MSAA cap %u -> %u (limit %u): video memory %llu of %llu MiB, headroom %lld MiB",
-				sceneSampleCap_, cap, filterEffect_.SampleLimit(),
+				sceneSampleCap_, cap, limit,
 				static_cast<unsigned long long>(videoMemory_.usage >> 20),
 				static_cast<unsigned long long>(videoMemory_.budget >> 20),
 				static_cast<long long>(videoMemory_.headroom / (1 << 20)));
@@ -171,6 +240,7 @@ namespace Render
 	bool ModernRenderSystem::BeginFrame(int width, int height, const float clearColor[4])
 	{
 		if(renderingFailed_) return false;
+		ApplyGraphicsSettings();
 		// Textures prepared on worker threads become resident before any capture.
 		textureCache_.UploadPreparedTextures(backend_.Device(), std::chrono::milliseconds(2));
 		environmentLighting_ = {};
@@ -281,8 +351,7 @@ namespace Render
 		DrawPendingUi(width, height);
 		frameMetrics_.End(GpuProfilePass::Ui);
 
-		static const bool reportStatistics = std::getenv("PRISTON_RENDER_STATS") != nullptr;
-		if(reportStatistics)
+		if(Presentation::CurrentDeveloperSettings().renderStatistics)
 		{
 			const auto elapsed = std::chrono::steady_clock::now() - statisticsFrameStart_;
 			const double renderMs = std::chrono::duration<double, std::milli>(elapsed).count();
@@ -451,7 +520,7 @@ namespace Render
 		completed.swapInterval = backend_.SwapInterval();
 		completed.gpu = frameMetrics_.GpuTimings();
 		completed.sampleCount = filterEffect_.SampleCount();
-		completed.sampleLimit = filterEffect_.SampleLimit();
+		completed.sampleLimit = sceneSampleLimit_;
 		completed.videoMemoryValid = videoMemory_.valid;
 		completed.videoMemoryUsage = videoMemory_.usage;
 		completed.videoMemoryBudget = videoMemory_.budget;

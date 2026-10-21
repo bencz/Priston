@@ -13,6 +13,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -216,6 +218,26 @@ int SetRegString(HKEY, const char*, const char* registryName, const char* data)
 		entry->value = data;
 	}
 
+	return SaveRegistryFile() ? TRUE : FALSE;
+}
+
+int SetRegStrings(const std::vector<std::pair<std::string, std::string>>& values)
+{
+	for(const auto& value : values)
+		if(value.first.empty() || value.first.size() >= RegistryValueCapacity ||
+			value.second.size() >= RegistryValueCapacity)
+			return FALSE;
+
+	const std::lock_guard<std::mutex> lock(registryMutex);
+	LoadRegistryFile();
+	for(const auto& value : values)
+	{
+		const auto entry = FindEntry(value.first.c_str());
+		if(entry == registryEntries.end())
+			registryEntries.push_back({value.first, value.second});
+		else
+			entry->value = value.second;
+	}
 	return SaveRegistryFile() ? TRUE : FALSE;
 }
 

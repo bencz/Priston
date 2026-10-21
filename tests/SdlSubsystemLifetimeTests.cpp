@@ -51,7 +51,7 @@ void TestConsumers(bool stopMixerFirst)
 int main()
 {
     SDL_SetMainReady();
-    SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
+    SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
     try
     {
         Require(SDL_InitSubSystem(SDL_INIT_TIMER) == 0, SDL_GetError());

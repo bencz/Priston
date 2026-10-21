@@ -264,8 +264,8 @@ display = sRGB(linear(sRGB(baseColor) * clamp(light)) + emission)
 - The ambient/sun factor follows the time of day and weather outdoors
   (neutral indoors), using the normal-mapped normal for sun incidence.
 - Lamps (section 9) add light at night. In the default pixel-lamp mode their
-  incidence uses the normal-mapped normal; the `PRISTON_POINT_LIGHTING=vertex`
-  mode lights by distance only.
+  incidence uses the normal-mapped normal; the `PointLighting=vertex`
+  graphics setting lights by distance only.
 - Emission adds linear light on top of the lit colour and may exceed white
   (bloom): lamp cores and windows stay bright at night.
 

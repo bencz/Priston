@@ -1,6 +1,5 @@
 #include "server/database/AccountRepository.h"
 
-#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 
@@ -34,17 +33,16 @@ int main(int argc, char **argv)
 {
     using namespace Priston::Database;
     const bool sqlite = std::string(BackendName()) == "sqlite";
-    const char *postgresTest = std::getenv("PRISTON_TEST_DATABASE");
-    if (!sqlite && !postgresTest)
-    {
-        std::cout << "Set PRISTON_TEST_DATABASE to a disposable PostgreSQL database to exercise this adapter.\n";
-        return 77;
-    }
-    if (sqlite && argc != 2)
+    if (argc > 2 || (sqlite && argc != 2))
     {
         return 2;
     }
-    const std::string location = sqlite ? argv[1] : postgresTest;
+    const std::string location = argc == 2 ? argv[1] : "";
+    if (!sqlite && location.empty())
+    {
+        std::cout << "Configure PRISTON_TEST_DATABASE with a disposable PostgreSQL database to exercise this adapter.\n";
+        return 77;
+    }
     try
     {
         if (sqlite)

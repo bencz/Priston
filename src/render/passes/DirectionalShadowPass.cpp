@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "presentation/PresentationSettings.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "render/scene/ClipVolume.h"
 #include "render/passes/ShadowMaterialPolicy.h"
@@ -271,8 +272,7 @@ namespace Render
 			shadowMap_.EndCascades(backend_.Context());
 		}
 		pendingShadowFrameValid_ = false;
-		static const bool traceSolarShadows = std::getenv("PRISTON_SHADOW_TRACE") != nullptr;
-		if(traceSolarShadows)
+		if(Presentation::CurrentDeveloperSettings().shadowTrace)
 		{
 			using Clock = std::chrono::steady_clock;
 			static Clock::time_point nextTrace{};

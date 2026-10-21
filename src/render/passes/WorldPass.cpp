@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "render/passes/LightingQuality.h"
+#include "presentation/PresentationSettings.h"
 #include "render/shared/EnvironmentLighting.h"
 #include "render/profiling/CpuDurationScope.h"
 
@@ -14,10 +14,11 @@ namespace Render
 {
 	namespace
 	{
+		// Pixel lighting only runs for batches with selected local lights; unlit
+		// batches keep the original vertex color/overflow interpolation.
 		float PointLightingQuality()
 		{
-			static const float quality = ParsePointLightingQuality(std::getenv("PRISTON_POINT_LIGHTING"));
-			return quality;
+			return Presentation::CurrentGraphicsSettings().pixelPointLighting ? 1.0f : 0.0f;
 		}
 	}
 	void ModernRenderSystem::UpdateSurfaceClock(DWORD renderTime)

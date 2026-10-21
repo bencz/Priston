@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "presentation/PresentationSettings.h"
 #include "NativeTestWindow.h"
 #include "RenderEvidence.h"
 
@@ -409,7 +410,13 @@ int main(int argc, char **argv)
 {
 	// Set after process-global compatibility objects have been constructed so
 	// this fixture's renderer, rather than an unused global one, owns the trace.
-	if(argc == 2) SDL_setenv("PRISTON_FRAME_METRICS", argv[1], 1);
+	TakeRenderEvidenceArgument(argc, argv);
+	if(argc == 2)
+	{
+		Priston::Presentation::DeveloperSettings developer;
+		developer.frameMetricsPath = argv[1];
+		Priston::Presentation::SetDeveloperSettings(developer);
+	}
 	SDL_SetMainReady();
 	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);

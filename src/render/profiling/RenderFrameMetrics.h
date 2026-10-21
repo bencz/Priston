@@ -1,7 +1,9 @@
 #pragma once
 
 #include <chrono>
+#include "presentation/PresentationSettings.h"
 #include <limits>
+#include <memory>
 #include <string>
 
 #include "render/profiling/FrameMetrics.h"
@@ -17,7 +19,8 @@ class RenderFrameMetrics
     using Clock = std::chrono::steady_clock;
     using Backend = ModernRenderBackend;
     ModernGpuFrameProfiler gpu_;
-    FrameMetricsRecorder recorder_;
+    // Opened by the first Initialize, after the developer settings are read.
+    std::unique_ptr<FrameMetricsRecorder> recorder_;
     Backend* backend_ = nullptr;
     std::uint64_t frameId_ = 0;
     Clock::time_point previousPresent_{};
@@ -44,7 +47,7 @@ public:
     GpuTimingSnapshot GpuTimings() const
     {
         GpuTimingSnapshot snapshot;
-        snapshot.enabled = diagnosticsRequested_ || recorder_.Enabled();
+        snapshot.enabled = diagnosticsRequested_ || RecorderEnabled();
         snapshot.available = gpu_.Ready();
         snapshot.sample = latestGpu_;
         snapshot.ageFrames = latestGpu_.frameId ? frameId_ - latestGpu_.frameId : 0;
@@ -54,38 +57,39 @@ public:
     void Initialize(Backend& backend)
     {
         backend_ = &backend;
-        if(!recorder_.Enabled()) return;
-        const char* projected = std::getenv("PRISTON_PROJECTED_METRICS");
-        projectedRequested_ = ProjectedCpuProfilingAvailable() && projected && std::string(projected) == "1";
+        if(!recorder_) recorder_ = std::make_unique<FrameMetricsRecorder>();
+        if(!RecorderEnabled()) return;
+        const auto& developer = Priston::Presentation::CurrentDeveloperSettings();
+        projectedRequested_ = ProjectedCpuProfilingAvailable() && developer.projectedMetrics;
         projectedSamples_ = {};
         if(projectedRequested_) projectedCpuSamples = &projectedSamples_;
-        recorder_.WriteMetadata("projectedCpuProfilingAvailable", ProjectedCpuProfilingAvailable() ? "true" : "false");
-        recorder_.WriteMetadata("projectedCpuScopes", projectedRequested_
+        recorder_->WriteMetadata("projectedCpuProfilingAvailable", ProjectedCpuProfilingAvailable() ? "true" : "false");
+        recorder_->WriteMetadata("projectedCpuScopes", projectedRequested_
             ? "inclusive; render thread between presentations; per-call clocks enabled; not additive or directly comparable to uninstrumented FPS"
             : "disabled");
         InitializeGpu();
         const auto metadata = backend.Metadata();
-        recorder_.WriteMetadata("renderer", metadata.renderer.c_str());
-        recorder_.WriteMetadata("vendor", metadata.vendor.c_str());
-        recorder_.WriteMetadata("version", metadata.version.c_str());
-        recorder_.WriteMetadata("vsync", std::to_string(metadata.swapInterval).c_str());
-        recorder_.WriteMetadata("gpuQueries", gpu_.Ready() ? "available" : "unavailable");
-        const char* scene = std::getenv("PRISTON_METRICS_SCENE");
-        const char* entities = std::getenv("PRISTON_METRICS_ENTITY_COUNT");
-        recorder_.WriteMetadata("scene", scene && *scene ? scene : "unspecified");
-        recorder_.WriteMetadata("entityCount", entities && *entities ? entities : "unverified");
-        recorder_.WriteMetadata("sceneProvenance", "operator-supplied; not counted by renderer");
+        recorder_->WriteMetadata("renderer", metadata.renderer.c_str());
+        recorder_->WriteMetadata("vendor", metadata.vendor.c_str());
+        recorder_->WriteMetadata("version", metadata.version.c_str());
+        recorder_->WriteMetadata("vsync", std::to_string(metadata.swapInterval).c_str());
+        recorder_->WriteMetadata("gpuQueries", gpu_.Ready() ? "available" : "unavailable");
+        recorder_->WriteMetadata("scene", developer.metricsScene.empty() ? "unspecified" :
+            developer.metricsScene.c_str());
+        recorder_->WriteMetadata("entityCount", developer.metricsEntityCount.empty() ? "unverified" :
+            developer.metricsEntityCount.c_str());
+        recorder_->WriteMetadata("sceneProvenance", "operator-supplied; not counted by renderer");
 #ifdef PRISTON_METRICS_COMPILER
-        recorder_.WriteMetadata("compiler", PRISTON_METRICS_COMPILER);
-        recorder_.WriteMetadata("buildMode", PRISTON_METRICS_BUILD_TYPE);
+        recorder_->WriteMetadata("compiler", PRISTON_METRICS_COMPILER);
+        recorder_->WriteMetadata("buildMode", PRISTON_METRICS_BUILD_TYPE);
 #endif
-        recorder_.WriteMetadata("counterScope", "draws/triangles/constants: world stage renderer; actors: resource submissions; textureBytes: world cache");
-        recorder_.WriteMetadata("streamCounterScope", "uiDraws: UI and screen renderer; projectedDraws: effects and visibility probes; vertexBytes: upload payloads; uiTextureBytes: RGBA8 cache; excludes driver storage");
-        recorder_.WriteMetadata("stateCounterScope", "textureBindings/pipelineStateChanges/paletteBytes/shadowDraws: stage renderer; replaySegments/capturedVertexBytes: ordered scene replay; not total allocations");
-        recorder_.WriteMetadata("pointLightingScope", "pointLightsTested/Selected: per-batch totals, not unique lights or pixels; pointShadowCandidates/Residents/Updates: emitters; pointShadowDraws: subset of shadowDraws; pointShadowCpuMs: inclusive CPU selection/invalidation/submission, not GPU time or atlas allocation");
-        recorder_.WriteMetadata("worldGpuScope", "first scene replay through final scene replay; excludes early shadows and initial capture/uploads");
-        recorder_.WriteMetadata("frameGpuScope", "GPU timestamp span before scene clear through final UI; excludes swap; includes pipeline idle intervals; overlaps passes");
-        recorder_.WriteMetadata("pointerBits", std::to_string(sizeof(void*) * 8).c_str());
+        recorder_->WriteMetadata("counterScope", "draws/triangles/constants: world stage renderer; actors: resource submissions; textureBytes: world cache");
+        recorder_->WriteMetadata("streamCounterScope", "uiDraws: UI and screen renderer; projectedDraws: effects and visibility probes; vertexBytes: upload payloads; uiTextureBytes: RGBA8 cache; excludes driver storage");
+        recorder_->WriteMetadata("stateCounterScope", "textureBindings/pipelineStateChanges/paletteBytes/shadowDraws: stage renderer; replaySegments/capturedVertexBytes: ordered scene replay; not total allocations");
+        recorder_->WriteMetadata("pointLightingScope", "pointLightsTested/Selected: per-batch totals, not unique lights or pixels; pointShadowCandidates/Residents/Updates: emitters; pointShadowDraws: subset of shadowDraws; pointShadowCpuMs: inclusive CPU selection/invalidation/submission, not GPU time or atlas allocation");
+        recorder_->WriteMetadata("worldGpuScope", "first scene replay through final scene replay; excludes early shadows and initial capture/uploads");
+        recorder_->WriteMetadata("frameGpuScope", "GPU timestamp span before scene clear through final UI; excludes swap; includes pipeline idle intervals; overlaps passes");
+        recorder_->WriteMetadata("pointerBits", std::to_string(sizeof(void*) * 8).c_str());
         previousPresent_ = {};
         width_ = height_ = samples_ = 0;
     }
@@ -109,7 +113,7 @@ public:
     {
         if(!backend_) return;
         ++frameId_;
-        activeFrame_ = diagnosticsRequested_ || recorder_.Enabled();
+        activeFrame_ = diagnosticsRequested_ || RecorderEnabled();
         if(!activeFrame_) return;
         InitializeGpu();
         Poll();
@@ -119,15 +123,15 @@ public:
 
     void Conditions(int width, int height, int samples)
     {
-        if(!backend_ || !recorder_.Enabled()) return;
+        if(!backend_ || !RecorderEnabled()) return;
         if(width != width_ || height != height_)
         {
-            recorder_.WriteMetadata("resolution", (std::to_string(width) + "x" + std::to_string(height)).c_str());
+            recorder_->WriteMetadata("resolution", (std::to_string(width) + "x" + std::to_string(height)).c_str());
             width_ = width; height_ = height;
         }
         if(samples != samples_)
         {
-            recorder_.WriteMetadata("effectiveMSAA", std::to_string(samples).c_str());
+            recorder_->WriteMetadata("effectiveMSAA", std::to_string(samples).c_str());
             samples_ = samples;
         }
     }
@@ -151,11 +155,11 @@ public:
     }
     void AfterPresent(Clock::time_point submitStart, CpuFrameSample counters, bool presented)
     {
-        if(!Enabled() || !recorder_.Enabled()) return;
+        if(!Enabled() || !RecorderEnabled()) return;
         if(!presented)
         {
             projectedSamples_ = {};
-            recorder_.WriteMetadata("failedPresentationFrame", std::to_string(frameId_).c_str());
+            recorder_->WriteMetadata("failedPresentationFrame", std::to_string(frameId_).c_str());
             previousPresent_ = {};
             return; // A failed swap is not a completed CPU frame sample.
         }
@@ -167,15 +171,16 @@ public:
         counters.frameIntervalMs = previousPresent_ == Clock::time_point{} ? 0.0 :
             std::chrono::duration<double, std::milli>(now - previousPresent_).count();
         previousPresent_ = now;
-        recorder_.WriteCpu(counters);
+        recorder_->WriteCpu(counters);
         if(projectedRequested_)
         {
-            recorder_.WriteProjectedCpu(frameId_, projectedSamples_);
+            recorder_->WriteProjectedCpu(frameId_, projectedSamples_);
             projectedSamples_ = {};
         }
     }
 
 private:
+    bool RecorderEnabled() const { return recorder_ && recorder_->Enabled(); }
     void InitializeGpu()
     {
         if(gpuAttempted_ || !backend_) return;
@@ -191,13 +196,13 @@ private:
             // replace newer results with an older slot or a previous F9 run.
             if(result.frameId >= diagnosticsFirstFrame_ && result.frameId > latestGpu_.frameId)
                 latestGpu_ = result;
-            if(!recorder_.Enabled()) continue;
+            if(!RecorderEnabled()) continue;
             GpuPassTimes times;
             times.fill(std::numeric_limits<double>::quiet_NaN());
             static_assert(static_cast<std::size_t>(GpuPass::Count) == kGpuProfilePassCount);
             for(std::size_t i = 0; i < times.size(); ++i)
                 if(result.validPassMask & (1u << i)) times[i] = result.milliseconds[i];
-            recorder_.WriteGpu(result.frameId, times, result.validPassMask != 0);
+            recorder_->WriteGpu(result.frameId, times, result.validPassMask != 0);
         }
     }
 };

@@ -20,10 +20,6 @@ inline constexpr float kContactShadowFadeEnd = 900.0f;
 // occlusion in the filter and the stage upsample.
 inline constexpr float kAmbientOcclusionDistanceTolerance = 0.04f;
 
-// PRISTON_AMBIENT_OCCLUSION and PRISTON_CONTACT_SHADOWS: "off", "0" or "false"
-// disable the effect; it is enabled otherwise.
-bool ParseScreenSpaceSetting(const char *value);
-
 // True when two world-to-clip matrices of a camera at camera[3] show the same
 // view. The stage takes the legacy rotation matrix and actors the angle-based
 // camera: equal views whose fixed-point rounding differs by far less than half

@@ -427,4 +427,7 @@ void Validate(const Asset &asset, const Limits &limits = {});
 std::vector<Index> HierarchyOrder(const Asset &asset, const Limits &limits = {});
 void GenerateNormals(Mesh &mesh);
 void GenerateTangents(Mesh &mesh, Index uvSet = 0);
+// True when every corner's normal is its triangle's collision plane reversed,
+// the rule of terrain imported from classic SMD/ASE stages (faceted shading).
+bool HasPlaneShadingNormals(const Mesh &mesh);
 }

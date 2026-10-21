@@ -1,5 +1,5 @@
 #include "render/scene/RenderSystem.h"
-#include "render/passes/LightingQuality.h"
+#include "presentation/PresentationSettings.h"
 #include "render/scene/ClipVolume.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 
@@ -65,11 +65,8 @@ bool FiniteBounds(const MeshBatch& batch)
 
 void ModernRenderSystem::SetPointShadowFocus(const POINT3D* focus)
 {
-    static const bool enabled = [] {
-        const char* setting = std::getenv("PRISTON_POINT_SHADOWS");
-        return (!setting || std::strcmp(setting, "off") != 0) &&
-            ParsePointLightingQuality(std::getenv("PRISTON_POINT_LIGHTING")) > 0.5f;
-    }();
+    const auto& settings = Presentation::CurrentGraphicsSettings();
+    const bool enabled = settings.pointShadows && settings.pixelPointLighting;
     pointShadowFrameActive_ = focus && enabled && !renderingFailed_ &&
         (!pointShadowAllocationAttempted_ || pointShadowAtlas_.Ready());
     if(!focus) return; // End collection, retaining pending work for early-replay fallback.

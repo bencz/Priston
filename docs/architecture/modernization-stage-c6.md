@@ -43,8 +43,8 @@ segments share that interval through EndFrame. CPU submission timing still spans
 capture and rendering. Trace metadata documents the changed measurement scope;
 old and new World timing values cannot be interpreted as an FPS improvement.
 
-`PRISTON_RENDER_STATS=1` adds `earlyShadowFrames` and `fallbackShadowFrames`, totals
-within each 120-frame reporting window. `PRISTON_SHADOW_TRACE=1` already logs the
+`DevRenderStatistics=on` (ptReg.rgx) adds `earlyShadowFrames` and `fallbackShadowFrames`, totals
+within each 120-frame reporting window. `DevShadowTrace=on` already logs the
 world clock, resolved solar direction, cascade updates and matrix delta. These diagnostics can distinguish a constant solar input from a renderer update
 problem if another gameplay report occurs.
 

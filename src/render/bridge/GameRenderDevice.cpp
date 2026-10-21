@@ -1595,6 +1595,9 @@ struct RenderDevice::Impl
     int width = 0;
     int height = 0;
     DWORD flipCount = 0;
+    Priston::Platform::NativeWindowHandle window{};
+    // Graphics-settings revision the presentation pacing was derived from.
+    unsigned int pacedRevision = ~0u;
     const Priston::Render::TextureReference* textures[Priston::Render::kMaxMaterialTextureStages] = {};
 	ProjectedDrawState projectedState;
     std::vector<Priston::Render::ProjectedPrimitiveVertex> projectedScratch;
@@ -1664,13 +1667,14 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     impl_->width = static_cast<int>(width);
     impl_->height = static_cast<int>(height);
     auto nativeWindow = static_cast<Priston::Platform::NativeWindowHandle>(window);
-    const auto& presentation = Priston::Presentation::CurrentPresentationSettings();
+    // A changed VSync or MSAA option applies on the next frame without a device reset.
+    const auto& graphics = Priston::Presentation::CurrentGraphicsSettings();
     if(!impl_->modern.Initialize(nativeWindow, impl_->width, impl_->height,
-        presentation.synchronized, presentation.multisampleLimit))
+        graphics.vsync, graphics.multisampleLimit))
         return FALSE;
-    // A driver that refuses synchronization still presents at the display rate.
-    Priston::Presentation::SetPresentationPacingRate(impl_->modern.SwapInterval() == 0
-        ? Priston::Platform::DisplayRefreshRate(nativeWindow) : 0);
+    impl_->window = nativeWindow;
+    impl_->pacedRevision = ~0u;
+    UpdatePresentationPacing();
     impl_->initialized = true;
     bridge.modern = &impl_->modern;
     bridge.drawList = &impl_->legacyUi;
@@ -2157,6 +2161,17 @@ HRESULT RenderDevice::FillUiRectangle(const RECT* destination, std::uint32_t fil
     return S_OK;
 }
 
+void RenderDevice::UpdatePresentationPacing()
+{
+    const unsigned int revision = Priston::Presentation::GraphicsSettingsRevision();
+    if(revision == impl_->pacedRevision)
+        return;
+    impl_->pacedRevision = revision;
+    // VSync that the driver refused still presents at the display rate.
+    const bool refused = Priston::Presentation::CurrentGraphicsSettings().vsync && impl_->modern.SwapInterval() == 0;
+    Priston::Presentation::SetPresentationPacingRate(refused ? Priston::Platform::DisplayRefreshRate(impl_->window) : 0);
+}
+
 void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
 {
     if(!IsDevice())
@@ -2169,6 +2184,7 @@ void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
             if(!impl_->modern.BeginFrame(impl_->width, impl_->height, clear))
                 return;
             impl_->frameActive = true;
+            UpdatePresentationPacing();
         }
         else
         {

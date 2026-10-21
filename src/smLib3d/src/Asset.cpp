@@ -456,6 +456,21 @@ void Validate(const Asset &asset, const Limits &limits)
 	}
 }
 
+bool HasPlaneShadingNormals(const Mesh &mesh)
+{
+	if (mesh.indices.empty() || mesh.normals.size() != mesh.positions.size() ||
+		mesh.collisionNormals.size() * 3 != mesh.indices.size())
+		return false;
+	for (std::size_t k = 0; k < mesh.indices.size(); ++k)
+	{
+		const Vec3f plane = detail::StageShadingNormal(mesh.collisionNormals[k / 3]);
+		const auto &normal = mesh.normals[mesh.indices[k]];
+		if (normal.x != plane.x || normal.y != plane.y || normal.z != plane.z)
+			return false;
+	}
+	return true;
+}
+
 void GenerateNormals(Mesh &mesh)
 {
 	mesh.normals.assign(mesh.positions.size(), {});

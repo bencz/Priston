@@ -292,36 +292,34 @@ namespace Render
 			const BatchLodState *lod = nullptr, const void *instance = nullptr);
 
 		void UpdateDirectionalShadows();
+		// Brings VSync, the scene MSAA limit and the screen-space effect programs
+		// in line with Presentation::CurrentGraphicsSettings when they changed;
+		// called before anything of a frame is recorded.
+		void ApplyGraphicsSettings();
 		// Camera depth, motion and screen-space occlusion (CameraDepthPass.cpp): the
 		// first world draw names the frame's camera; the pass replays the shadow
 		// casters through it, before the color replay when no barrier came first.
-		static bool ScreenSpaceOcclusionConfigured();
 		void TagFrameView(StageShaderConstants &constants);
 		// beforeReplay: in CompleteWorld, so that occlusion and reflections serve
 		// the color replay; at EndFrame only the motion remains to be drawn.
 		void UpdateCameraDepth(bool beforeReplay);
 		void PopulateAmbientOcclusion(StageShaderConstants &constants) const;
 		// Temporal antialiasing and motion blur (TemporalPass.cpp).
-		static bool TemporalAntialiasingConfigured();
-		static bool MotionBlurConfigured();
 		void ResolveTemporalFrame();
 		void RecordInstancePose(const ModernActorResources &resource, const void *instance,
 			ActorShadowSubmission &submission);
 		// The world with its screen-space effects (null: the resolved scene as
 		// is); overlays receives what was drawn into the scene after the world.
 		ModernTextureHandle ResolveTemporalEffects(ModernTextureHandle &overlays);
-		static bool VolumetricLightConfigured();
 		void PrepareVolumetricLight();
 		void CollectVolumetricLamps(const FramePointLights &lights);
 		void UpdateSurfaceClock(DWORD renderTime);
-		static bool DepthOfFieldConfigured();
 		bool DepthOfFieldFrame() const;
 		// Closes the world layer that screen-space effects apply to, at the first
 		// overlay drawn into the scene after the world.
 		void CaptureWorldLayer();
 		// Local reflection probe (LocalProbePass.cpp): captured around the player
 		// from the world's snapshots, one face per frame.
-		static bool LocalProbesConfigured();
 		void BeginLocalProbeFrame();
 		void PopulateLocalProbe(StageShaderConstants &constants) const;
 		void UpdateLocalProbe();
@@ -419,6 +417,9 @@ namespace Render
 		SceneSampleGovernor sampleGovernor_;
 		VideoMemoryStatus videoMemory_{};
 		unsigned int sceneSampleCap_ = 0;
+		unsigned int appliedSettingsRevision_ = ~0u;
+		// Scene MSAA upper bound: Initialize's argument, then the graphics settings.
+		unsigned int sceneSampleLimit_ = 1;
 		std::chrono::steady_clock::time_point videoMemoryChecked_{}, governorEpoch_{};
 		void UpdateSceneSampleCap(int width, int height);
 		WorldFrameResources environmentResources_;

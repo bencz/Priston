@@ -1,8 +1,10 @@
 #include "render/scene/MeshLod.h"
+#include "render/scene/RenderMesh.h"
 #include "render/scene/ShadowBatchState.h"
 #include "render/shared/ShadowBatchTraversal.h"
 #include "core/AngleTables.h"
 #include "core/CpuFeatures.h"
+#include <smLib3d/Library.h>
 
 #include <algorithm>
 #include <chrono>
@@ -277,6 +279,44 @@ void TestSelection()
     Require(plain[0].lodDrawCount == 0, "A batch without levels received LOD draws");
 }
 
+void TestFacetedTerrainNormals()
+{
+    // Two slopes folded by 30 degrees share an edge and a wall rises 90 degrees
+    // from it; a copy of the edge from a mesh with authored normals is ineligible.
+    const float s = std::sin(0.2617994f), c = std::cos(0.2617994f);
+    const auto vertex = [](float x, float y, float z, float nx, float ny, float nz) {
+        WorldVertex v{};
+        v.x = x; v.y = y; v.z = z; v.nx = nx; v.ny = ny; v.nz = nz;
+        return v;
+    };
+    std::vector<WorldVertex> vertices = {
+        vertex(0, 0, 0, -s, c, 0), vertex(0, 0, 1, -s, c, 0), vertex(-1, s / c, 0, -s, c, 0),
+        vertex(0, 0, 0, s, c, 0), vertex(0, 0, 1, s, c, 0), vertex(1, s / c, 0, s, c, 0),
+        vertex(0, 0, 0, 0, 0, -1), vertex(0, 0, 1, 0, 0, -1), vertex(0, -1, 0, 0, 0, -1),
+        vertex(0, 0, 0, 0.6f, 0.8f, 0)};
+    const std::vector<unsigned int> indices = {0, 1, 2, 3, 5, 4, 6, 8, 7};
+    std::vector<bool> eligible(vertices.size(), true);
+    eligible[9] = false;
+    SmoothFacetedNormals(vertices, indices, eligible);
+    for (unsigned index : {0u, 1u, 3u, 4u})
+        Require(std::fabs(vertices[index].nx) < 1.0e-5f && std::fabs(vertices[index].ny - 1.0f) < 1.0e-5f,
+            "A gentle terrain fold kept its facet");
+    Require(std::fabs(vertices[2].nx + s) < 1.0e-6f && std::fabs(vertices[5].nx - s) < 1.0e-6f,
+        "A vertex off the shared edge changed");
+    for (unsigned index : {6u, 7u, 8u})
+        Require(vertices[index].nz == -1 && vertices[index].ny == 0, "A wall was smoothed into the slopes");
+    Require(vertices[9].nx == 0.6f && vertices[9].ny == 0.8f, "An authored normal changed");
+
+    smLib3d::Mesh mesh;
+    mesh.positions = {{0, 0, 0}, {1, 0, 0}, {0, 0, 1}};
+    mesh.indices = {0, 1, 2};
+    mesh.collisionNormals = {{0, -2, 0}};
+    mesh.normals = {{0, 1, 0}, {0, 1, 0}, {0, 1, 0}};
+    Require(smLib3d::HasPlaneShadingNormals(mesh), "Plane-derived terrain normals were not recognised");
+    mesh.normals[1] = {0.6f, 0.8f, 0};
+    Require(!smLib3d::HasPlaneShadingNormals(mesh), "Authored normals were taken for plane-derived ones");
+}
+
 void TestDither()
 {
     for(const float threshold : {1.0e-6f, 0.25f, 0.5f, 0.8f, 0.999f})
@@ -485,9 +525,13 @@ void ReportStage(const char* file)
             maximumError[level] = std::max(maximumError[level], levels.batches[index].error[level]);
         }
     }
-    std::printf("%s: vertices=%zu triangles=%zu batches=%zu eligible=%zu eligibleTriangles=%zu generationMs=%.1f\n",
+    std::size_t planarMeshes = 0;
+    for(const auto &source : model->Data().meshes)
+        planarMeshes += smLib3d::HasPlaneShadingNormals(source);
+    std::printf("%s: vertices=%zu triangles=%zu batches=%zu eligible=%zu eligibleTriangles=%zu generationMs=%.1f "
+        "planeShadedMeshes=%zu/%zu\n",
         file, mesh.Vertices().size(), mesh.Indices().size() / 3, mesh.Batches().size(), eligible, eligibleTriangles,
-        milliseconds);
+        milliseconds, planarMeshes, model->Data().meshes.size());
     for(unsigned int level = 0; level < kMaxBatchLodLevels; ++level)
         std::printf("  level %u: batches=%zu triangles=%zu maxError=%.3f\n", level + 1, levelBatches[level],
             levelTriangles[level], maximumError[level]);
@@ -510,6 +554,7 @@ int main(int argc, char** argv)
         TestApplyAndCancel();
         TestSelection();
         TestDither();
+        TestFacetedTerrainNormals();
         TestShadowViewRanges();
         TestActorJointBands();
         TestCellGroups();

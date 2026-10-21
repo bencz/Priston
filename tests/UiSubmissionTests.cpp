@@ -60,6 +60,7 @@ std::array<unsigned char, 64 * 64 * 4> Read()
 
 int main(int argc, char** argv)
 {
+    TakeRenderEvidenceArgument(argc, argv);
     SDL_SetMainReady();
     if(SDL_Init(SDL_INIT_VIDEO)) return 77;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);

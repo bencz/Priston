@@ -1,4 +1,5 @@
 #include "render/backends/opengl/OpenGLRenderBackend.h"
+#include "presentation/PresentationSettings.h"
 
 #include "core/diagnostics/Log.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
@@ -20,7 +21,7 @@ void APIENTRY ReportOpenGLMessage(GLenum, GLenum type, GLuint id, GLenum severit
 
 void EnableOpenGLDiagnostics()
 {
-	if (!std::getenv("PRISTON_GL_DEBUG"))
+	if (!Priston::Presentation::CurrentDeveloperSettings().openGlDebug)
 	{
 		return;
 	}
@@ -127,6 +128,27 @@ namespace Render
 	}
 #endif
 
+	void OpenGLRenderBackend::ApplySwapInterval()
+	{
+		// Adaptive synchronization tears a late frame instead of waiting a whole
+		// extra refresh; drivers without it get ordinary synchronization.
+		int swapResult = SDL_GL_SetSwapInterval(vsync_ ? -1 : 0);
+		if(vsync_ && swapResult != 0)
+			swapResult = SDL_GL_SetSwapInterval(1);
+		swapInterval_ = SDL_GL_GetSwapInterval();
+		Log::getInstance()->output(LOG_DEBUG,
+			"OpenGL presentation: synchronized=%d effective interval=%d result=%d",
+			vsync_ ? 1 : 0, swapInterval_, swapResult);
+	}
+
+	void OpenGLRenderBackend::SetVSync(bool vsync)
+	{
+		if(vsync == vsync_ || !context_)
+			return;
+		vsync_ = vsync;
+		ApplySwapInterval();
+	}
+
 	bool OpenGLRenderBackend::InitializeWindow(SDL_Window* window, int width, int height, bool vsync)
 	{
 		if (!window || width <= 0 || height <= 0)
@@ -204,15 +226,7 @@ namespace Render
 			return false;
 		}
 
-		// Adaptive synchronization tears a late frame instead of waiting a whole
-		// extra refresh; drivers without it get ordinary synchronization.
-		int swapResult = SDL_GL_SetSwapInterval(vsync_ ? -1 : 0);
-		if(vsync_ && swapResult != 0)
-			swapResult = SDL_GL_SetSwapInterval(1);
-		swapInterval_ = SDL_GL_GetSwapInterval();
-		Log::getInstance()->output(LOG_DEBUG,
-			"OpenGL presentation: synchronized=%d effective interval=%d result=%d",
-			vsync_ ? 1 : 0, swapInterval_, swapResult);
+		ApplySwapInterval();
 		Resize(width_, height_);
 
 		glEnable(GL_DEPTH_TEST);

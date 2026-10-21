@@ -56,7 +56,7 @@ constants at replay. C4 does not claim to complete that reordering.
 
 ## Measurement and validation
 
-`PRISTON_RENDER_STATS=1` now also reports 120-frame averages of `sceneCommands`,
+`DevRenderStatistics=on` (ptReg.rgx) now also reports 120-frame averages of `sceneCommands`,
 `sceneSegments` and `sceneVertexKiB`. The byte counter measures copied effect
 vertices, not total queue allocation, world snapshot bytes or GPU resident memory.
 Segments count nonempty executions. These counters expose capture overhead and

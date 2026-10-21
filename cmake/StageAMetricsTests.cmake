@@ -4,7 +4,8 @@ endif()
 
 add_executable(PristonFrameMetricsTests
     "${PROJECT_SOURCE_DIR}/tests/FrameMetricsTests.cpp"
-    "${PROJECT_SOURCE_DIR}/src/render/profiling/FrameMetrics.cpp")
+    "${PROJECT_SOURCE_DIR}/src/render/profiling/FrameMetrics.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/PresentationSettings.cpp")
 target_include_directories(PristonFrameMetricsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(PristonFrameMetricsTests PRIVATE PristonBuildOptions Threads::Threads)
 add_test(NAME frame-metrics COMMAND PristonFrameMetricsTests)

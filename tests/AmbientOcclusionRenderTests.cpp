@@ -125,8 +125,6 @@ namespace
 
 int main(int, char **)
 {
-	if(const char *setting = std::getenv("PRISTON_AMBIENT_OCCLUSION"); setting && !ParseScreenSpaceSetting(setting))
-		return 77;
 	SDL_SetMainReady();
 	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);

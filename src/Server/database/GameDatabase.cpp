@@ -3,8 +3,8 @@
 #include "platform/Crypto.h"
 #include <array>
 #include <charconv>
-#include <cstdlib>
 #include <ctime>
+#include <mutex>
 
 namespace Priston::Database
 {
@@ -56,11 +56,21 @@ bool VerifyPassword(const std::string& password, const std::string& encoded)
     for (std::size_t i = 0; i < stored.size(); ++i) difference = difference | (stored[i] ^ derived[i]);
     return difference == 0;
 }
+std::mutex locationMutex;
+std::string configuredLocation;
+}
+void SetGameDatabaseLocation(const std::string& location)
+{
+    std::lock_guard<std::mutex> lock(locationMutex);
+    configuredLocation = location;
 }
 std::unique_ptr<Connection> OpenGameDatabase()
 {
-    const char* configured = std::getenv("PRISTON_DATABASE");
-    std::string location = configured ? configured : "";
+    std::string location;
+    {
+        std::lock_guard<std::mutex> lock(locationMutex);
+        location = configuredLocation;
+    }
     if (location.empty() && std::string(BackendName()) == "sqlite") location = "priston.sqlite3";
     return Open(location);
 }

@@ -1,6 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "render/shared/TemporalAntialiasing.h"
+#include "presentation/PresentationSettings.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -11,24 +12,16 @@ namespace Priston::Render
 	{
 		bool AmbientOcclusionEnabled()
 		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_AMBIENT_OCCLUSION"));
-			return enabled;
+			return Presentation::CurrentGraphicsSettings().ambientOcclusion;
 		}
 		bool ContactShadowsEnabled()
 		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_CONTACT_SHADOWS"));
-			return enabled;
+			return Presentation::CurrentGraphicsSettings().contactShadows;
 		}
 		bool ScreenReflectionsEnabled()
 		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_SCREEN_REFLECTIONS"));
-			return enabled;
+			return Presentation::CurrentGraphicsSettings().screenReflections;
 		}
-	}
-
-	bool ModernRenderSystem::ScreenSpaceOcclusionConfigured()
-	{
-		return AmbientOcclusionEnabled() || ContactShadowsEnabled();
 	}
 
 	void ModernRenderSystem::TagFrameView(StageShaderConstants &constants)

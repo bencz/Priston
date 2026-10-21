@@ -3,6 +3,7 @@
 #include "render/shared/DepthOfField.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "render/shared/VolumetricLighting.h"
+#include "presentation/PresentationSettings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,49 +11,6 @@
 
 namespace Priston::Render
 {
-	namespace
-	{
-		bool TemporalAntialiasingEnabled()
-		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_TEMPORAL_AA"));
-			return enabled;
-		}
-		bool MotionBlurEnabled()
-		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_MOTION_BLUR"));
-			return enabled;
-		}
-		bool VolumetricLightEnabled()
-		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_VOLUMETRIC_LIGHT"));
-			return enabled;
-		}
-		bool DepthOfFieldEnabled()
-		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_DEPTH_OF_FIELD"));
-			return enabled;
-		}
-	}
-
-	bool ModernRenderSystem::TemporalAntialiasingConfigured()
-	{
-		return TemporalAntialiasingEnabled();
-	}
-
-	bool ModernRenderSystem::MotionBlurConfigured()
-	{
-		return MotionBlurEnabled();
-	}
-
-	bool ModernRenderSystem::VolumetricLightConfigured()
-	{
-		return VolumetricLightEnabled();
-	}
-
-	bool ModernRenderSystem::DepthOfFieldConfigured()
-	{
-		return DepthOfFieldEnabled();
-	}
 
 	void ModernRenderSystem::SetViewFocus(const POINT3D *focus)
 	{
@@ -230,7 +188,7 @@ namespace Priston::Render
 		}
 		else
 			temporalHistoryValid_ = false;
-		if(motionFrameActive_ && cameraMotionValid_ && continuous && motionBlur_.Ready() && MotionBlurEnabled())
+		if(motionFrameActive_ && cameraMotionValid_ && continuous && motionBlur_.Ready())
 		{
 			MotionBlurShaderConstants constants;
 			const auto color = result != ModernTextureHandle{} ? result : scene;

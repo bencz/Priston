@@ -341,9 +341,9 @@ interpretation without adding an interpolator.
 
 ### Pixel and vertex local-light modes
 
-WorldPass sets the quality flag from `PRISTON_POINT_LIGHTING`, read once at
-first submission. Exactly `vertex` selects 0; unset/empty/`pixel`/unrecognized
-values select 1. Changing it requires a process restart. Direct backend callers
+WorldPass sets the quality flag from the `PointLighting` graphics setting on
+every submission ([graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx)): `vertex` selects 0 and
+`pixel` (the default) selects 1, so a change applies on the next frame. Direct backend callers
 control the flag themselves; zero-initialized constants retain vertex mode.
 
 For each selected light, at surface position P:
@@ -831,9 +831,9 @@ from the frame's camera depth (`passes/CameraDepthPass.cpp`,
 pass writes the motion vectors of temporal antialiasing and motion blur (see
 [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur)).
 
-Activation. `ModernRenderSystem::Initialize` creates the two programs unless
-both `PRISTON_AMBIENT_OCCLUSION` and `PRISTON_CONTACT_SHADOWS` are `off`, `0` or
-`false` (read once; unset means enabled). A frame is a screen-space frame when
+Activation. The renderer creates the two programs while the `AmbientOcclusion`
+or `ContactShadows` graphics setting is on ([graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx))
+and releases them when both are turned off; a change applies on the next frame. A frame is a screen-space frame when
 the occlusion, temporal, motion blur or volumetric light programs exist and the
 scene target holds linear HDR light. The first world draw of the frame (stage, or
 non-backdrop actor) names the frame camera: its `worldViewProjection` and
@@ -898,7 +898,7 @@ units. Texels without a surface keep visibility one.
 
 Receivers. `PopulateAmbientOcclusion` resolves each replayed draw's request:
 x one, y ambient occlusion strength (one, zero with
-`PRISTON_AMBIENT_OCCLUSION=off`), z contact strength (one when this frame's
+`AmbientOcclusion=off`), z contact strength (one when this frame's
 pass marched toward the sun), w the 4% distance tolerance.
 `ConfigureShadowReceiver` clears the request for shadow masks and additive
 batches. `SceneOcclusion` reads the four nearest filtered texels and weights
@@ -961,7 +961,7 @@ box (500 units to each side, from 60 units below the player to 400 above,
 `localProbeMin` and `localProbeMax`) and reads the probe toward that point
 (Lagarde and Zanuttini 2012); the result replaces the backdrop's specular
 radiance by its coverage times a weight that fades over the box's outer 15%.
-`PRISTON_LOCAL_PROBES=off` disables it.
+The `LocalProbes` graphics setting disables it.
 
 Indirect diffuse light. The same probe lights the diffuse ambient of
 metallic/roughness materials: `PbrAmbient` reads its roughest level
@@ -1012,7 +1012,7 @@ that point toward the camera, and replaces the probes' specular radiance. View
 depth comes from the camera matrix's depth row (`screenDepth`, as the motion
 blur does). Reflections need this frame's camera depth before the color replay
 and a valid temporal history of the same size and continuous view;
-`PRISTON_SCREEN_REFLECTIONS=off` disables them.
+The `ScreenReflections` graphics setting disables them.
 
 `environment-probe-render` checks on both backends that a mirror floor reflects
 an on-screen red wall through screen reflections, that a mirror reflects a
@@ -1030,8 +1030,8 @@ extinction; this adds only in-scattered light, so air toward the sun brightens,
 light shafts remain where casters shadow it and lamps glow in the air around
 them.
 
-Activation. The program is created unless `PRISTON_VOLUMETRIC_LIGHT` is `off`,
-`0` or `false` (read once; unset means enabled). A frame scatters when its world
+Activation. The program exists while the `VolumetricLight` graphics setting is
+on; a change applies on the next frame. A frame scatters when its world
 view called `RequestWorldViewEffects` and this frame's camera depth was rendered
 before the replay; `CompleteWorld` builds the constants after the cascades
 (`BuildVolumetricConstants`, `SelectVolumetricLamps`). Sunlight scatters when
@@ -1107,7 +1107,7 @@ bloom and exposure.
 | `kMaxVolumetricLamps` | 16 | Lamps per frame |
 
 The values were tuned in the crowd benchmark facing a low morning sun
-(`PRISTON_CROWD_MINUTE=330`) through Ricarten's trees: shafts appear under
+(`--minute 330`) through Ricarten's trees: shafts appear under
 canopies and roofs, and backlit foliage takes a light veil without losing its
 detail; from the usual camera behind the player the image is unchanged.
 Cost on a GTX 1050 Ti at 1920x1009 (8x MSAA): about 0.93 ms on D3D11 and
@@ -1133,6 +1133,22 @@ OpenGL binds aNormal at attribute 10, after position 0, light 1 and UVs 2..9.
 CPU-deformed actor meshes use decoded authored endpoint normals where available;
 the static stage stream retains its computed surface normals. Neither path
 changes vertex/index counts, authored hard edges or model LOD selection.
+
+Classic terrain (SMD/ASE stages) carries one flat normal per triangle: its
+collision plane reversed (`smLib3d::HasPlaneShadingNormals` recognises such a
+mesh). The original game lit terrain with baked vertex colours, which run
+continuously across faces. Sun incidence with flat normals turns every triangle
+into a visible facet, with a light step along each edge. `StageMesh::BuildFromAsset`
+therefore smooths the render normals of these meshes (`SmoothFacetedNormals`,
+`kTerrainCreaseDegrees` 60): each vertex takes the corner-angle weighted mean
+of the plane normals at its position that lie within 60 degrees of its own. A
+gentle fold of a hill becomes continuous, while walls and cliff edges stay sharp.
+Positions are matched exactly across materials, so texture borders do not split
+the shading. Meshes with authored normals or tangents (GLB stages, normal-mapped
+materials) are left unchanged. Collision planes, the asset, its SMD2 file and
+shadow receiver planes do not change; only the GPU normal does. `mesh-lod`
+covers the fold, the wall and the classification. `PristonMeshLodTests --stage`
+reports `planeShadedMeshes` for a real stage (`fore-3.smd`: 1/1).
 
 The 96-byte SkinnedVertex keeps its existing layout: position at 0, float4 normal
 at 12, bone index at 28, eight UV pairs at 32. BuildActorVertexNormal has already
@@ -1250,9 +1266,11 @@ automatic/explicit depth-write restoration. Ordinary particle offsets retain
 their existing default behavior. Shared GL/D3D projected-material GPU checks
 exercise overlapping proxies in either draw order, later depth-tested effects,
 and independent front/back source queries followed by a moving blocker.
-Setting `PRISTON_TEST_LAMP_ASSETS` to the client asset directory additionally
-decodes the actual glow textures and verifies full/partial/hidden shader output;
-`PRISTON_TEST_RENDER_EVIDENCE` optionally stores lossless reference captures.
+With `--lamp-assets <client asset directory>` (CTest passes the
+`tests/assets_test/Client` copies of `image/glow01.bmp` and `glow02.bmp` when
+present) the fixtures also decode the actual glow textures and verify
+full/partial/hidden shader output; `--evidence <directory>` optionally stores
+lossless reference captures.
 Those controlled fixtures are not representative in-game visual acceptance.
 The probe avoids treating the fixture as its own occluder. This is an approximate
 source proxy, not glass transmission or exact geometry visibility. The sprites
@@ -1600,10 +1618,9 @@ receiving/capture for effects and UI portraits. Missing candidates clear receive
 matching metadata; invalid/reassigned slots never publish their previous depth.
 Shutdown clears borrowed backend bindings before destroying the atlas.
 
-Exact `PRISTON_POINT_SHADOWS=off`, or `PRISTON_POINT_LIGHTING=vertex`, disables
-local shadow collection. These environment choices are cached at first focus
-configuration and require restarting the process. Default pixel lighting enables
-local shadows. The extra views/filtering have a GPU/CPU cost; the fixed budget is
+The `PointShadows=off` or `PointLighting=vertex` graphics setting disables
+local shadow collection from the next focus configuration. The default High
+preset enables local shadows. The extra views/filtering have a GPU/CPU cost; the fixed budget is
 not a promise of a particular game-frame rate or shadows for every city light.
 
 ### Directional shadow lifecycle and filter
@@ -1725,6 +1742,25 @@ disk. The far map keeps its fixed tent. `shadow-receivers` (both backends,
 `SoftShadowChecks.h`) checks that a caster high above its receiver casts a
 penumbra at least twice the tent's, that deep shadow and open light keep their
 values, and that a contact shadow is byte-identical to the fixed filter.
+
+Each comparison extrapolates the receiver's plane to its texel, which is exact
+on one plane. Across a concave crease of faceted classic terrain, the texels on
+the other side of the edge lie above that plane and drew thin dark lines along
+triangle edges in sunlight (absent at night and with ambient occlusion off).
+The crease is measured where it is shaded. Smoothed terrain normals lean toward
+the neighbouring facets, and `ShadowCreaseSlope` takes twice the tangent of
+the shading normal's lean from the geometric normal (at most 2). Every
+directional comparison (tent, Vogel disk and far tent) lets a sample lie above
+the plane by that slope (light depth over light-space distance) times its
+distance in texels (`ShadowCreaseTolerance`, converted through the cascade
+matrix). The tolerance is zero on surfaces shaded with their own plane, so
+contact shadows on flat or sloped receivers keep their exact result. A first
+attempt with a fixed slope (0.5, 0.25 and 0.1 were tried) erased those contact
+shadows (`shadow-receivers`), because a fixed slope cannot tell a facet edge
+from a blocker resting on the surface. `CheckShadowCrease` (`SoftShadowChecks.h`,
+both backends) raises half of the shadow map above the receiver's plane. It
+requires the line on a plane-shaded receiver and no line once the shading
+normal leans 10 degrees.
 
 Incidence uses the interpolated authored world normal where valid, with a
 camera-facing geometric normal as fallback; depth gradients always use geometry.

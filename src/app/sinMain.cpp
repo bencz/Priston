@@ -7,6 +7,7 @@
 #define _SINBARAM_TEST   //빌드시에는 항상 꺼준다 
 
 #include "app/sinLinkHeader.h"
+#include "presentation/ui/GraphicsOptionsWindow.h"
 
 /*----------------------------------------------------------------------------*
 *					         전역 변수 
@@ -104,6 +105,7 @@ void sinMain()
 	cShop.Main();
 	cTrade.Main();
 	cMessageBox.Main();
+	Priston::Ui::GraphicsOptions::Main();
 	//cSin3D.Main(); 우동동 호출 ioi
 	cSinHelp.Main();
 	cSinWarpGate.Main();
@@ -280,6 +282,11 @@ void sinDraw()
 
 	///////////메세지 박스 
 	renderDevice.BeginScene();
+	Priston::Ui::GraphicsOptions::Draw();
+	renderDevice.EndScene();
+	Priston::Ui::GraphicsOptions::DrawLabels();
+
+	renderDevice.BeginScene();
 	cMessageBox.Draw();		
 	renderDevice.EndScene();
 	cMessageBox.DrawMessageText();
@@ -325,6 +332,7 @@ void sinProc(int Message)
 	{ 
 	case SINLBUTTONDOWN:
 		if(sinbaram_Stop)return; 
+		if(Priston::Ui::GraphicsOptions::LButtonDown())return;
 		cInvenTory.CheckMousePotionNumForm();               //마우스 물약을체크하고
 		cMessageBox.LButtonDown(pCursorPos.x,pCursorPos.y); //메세지 박스
 		cSinSod2.LButtonDown(pCursorPos.x,pCursorPos.y);    //신바람 Sod2
@@ -349,6 +357,7 @@ void sinProc(int Message)
 	break;
 	case SINLBUTTONUP:
 		if(sinbaram_Stop)return;
+		if(Priston::Ui::GraphicsOptions::IsOpen())return;
 		cMessageBox.LButtonUp(pCursorPos.x,pCursorPos.y);   //메세지 박스 
 		if(sinMessageBoxShowFlag)return;
 		cInterFace.LButtonUp(pCursorPos.x,pCursorPos.y);    //인터페이스 
@@ -369,6 +378,7 @@ void sinProc(int Message)
 	case SINRBUTTONDOWN:
 		if(MyShopSendButton)return;
 		if(sinbaram_Stop)return;
+		if(Priston::Ui::GraphicsOptions::RButtonDown())return;
 		cMessageBox.RButtonDown(pCursorPos.x,pCursorPos.y); //메세지 박스 
 		if(sinMessageBoxShowFlag)return;
 		cInterFace.RButtonDown(pCursorPos.x,pCursorPos.y);  //인터페이스 
@@ -388,6 +398,7 @@ void sinProc(int Message)
 
 	case SINRBUTTONUP:
 		if(sinbaram_Stop)return;
+		if(Priston::Ui::GraphicsOptions::IsOpen())return;
 		cMessageBox.RButtonUp(pCursorPos.x,pCursorPos.y);   //메세지 박스 
 		if(sinMessageBoxShowFlag)return;		
 		cInterFace.RButtonUp(pCursorPos.x,pCursorPos.y);    //인터페이스 
@@ -410,6 +421,7 @@ void sinProc(int Message)
 	
 	case SINKEYDOWN:
 		if(sinbaram_Stop)return;
+		if(Priston::Ui::GraphicsOptions::IsOpen())return;
 		cMessageBox.KeyDown();   //메세지 박스 
 		if(sinMessageBoxShowFlag)return;
 

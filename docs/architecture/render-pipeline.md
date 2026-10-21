@@ -101,7 +101,10 @@ Post.
 
 ### Frame counter and trace contract
 
-`PRISTON_FRAME_METRICS` opts into an exclusively created CSV, asynchronously
+The `DevFrameMetrics` developer setting (`DeveloperSettings::frameMetricsPath`,
+see [graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx))
+opts into an exclusively created CSV, opened by the first renderer
+initialization and asynchronously
 written through a bounded queue. The existing first fifteen columns keep their
 order; CPU rows append the fields below. GPU/metadata rows leave these columns
 absent. Consumers must treat absent fields in older captures as unmeasured, not
@@ -142,8 +145,8 @@ counters with the asynchronous `world`/shadow GPU timings.
 
 Configure with `-DPRISTON_ENABLE_PROJECTED_PROFILING=ON` to compile the optional
 fine CPU timing hooks. The default OFF build contains no per-vertex scope or
-thread-local sink lookup. In an instrumented build, `PRISTON_PROJECTED_METRICS=1`,
-together with `PRISTON_FRAME_METRICS`, enables
+thread-local sink lookup. In an instrumented build, `DevProjectedMetrics`,
+together with `DevFrameMetrics`, enables
 fine CPU attribution through the same recorder and `CpuDurationScope`. It emits
 `cpuScope` rows using the appended `cpuScope`, `cpuScopeMs`, `cpuScopeCalls`
 columns (zero-based indices 30--32). Earlier columns are empty except record type
@@ -784,14 +787,14 @@ adds the legacy overflow channel, alpha-tests and applies fog. With no environme
 frame the compatibility path applies directional visibility to combined material
 RGB. An additive light value is not a physical luminous intensity.
 
-`PRISTON_POINT_LIGHTING` is read once, on the first world submission:
+The `PointLighting` graphics setting selects the evaluation, read on every
+world submission:
 
 | Value | Evaluation | Tradeoff |
 |---|---|---|
-| unset, `pixel`, empty or unrecognized | Per fragment for batches with selected lights | Finite-radius lights cover triangle interiors, independent of tessellation |
-| exactly `vertex` | Per vertex | Less fragment arithmetic; small lights can disappear between widely spaced vertices |
+| `pixel` (default) | Per fragment for batches with selected lights | Finite-radius lights cover triangle interiors, independent of tessellation |
+| `vertex` (Low preset) | Per vertex | Less fragment arithmetic; small lights can disappear between widely spaced vertices |
 
-The value is case-sensitive and requires restarting the process to change.
 WorldPass captures it in `StageShaderConstants::pointLightParameters[1]`.
 Direct backend users supply 0 for vertex or 1 for pixel evaluation themselves.
 This does not change presentation pacing, simulation timing, shadow resolution,
@@ -1090,20 +1093,25 @@ frame primitives from 2.88 M to 1.11 M and vertex-shader invocations from
 The client supports 1,920×1,080 and larger resolutions without a low-resolution
 internal rendering scale. The selected scene dimensions determine rasterization
 and post-effect dimensions; quarter-resolution glow is only an intermediate.
-Presentation is an engine policy, not a player setting: every frame is
-synchronized with the display. D3D11 presents with interval one on the flip
-chain below; OpenGL requests adaptive synchronization (swap interval -1, which
-tears a late frame instead of waiting a whole refresh) and falls back to
-interval one. If a driver still reports interval zero, the render device sets
-`PresentationSettings::pacingRate` to the window's display refresh rate
-(`Platform::DisplayRefreshRate`, 60 when unknown) and `PacePresentation`
-sleeps with `SleepUntil` before each frame; otherwise it never waits. The F9
-overlay's cap shows that fallback rate. None of this changes the 14 ms
-simulation step. For measurements only, `PRISTON_PRESENTATION=unlimited`
-removes synchronization and pacing; benchmarks that construct the renderer
-directly pass their own synchronization flag.
+Presentation follows the `VSync` and `FrameRateLimit` graphics settings
+(see [graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx)).
+With VSync on, D3D11 presents with interval one on the flip chain below and
+OpenGL requests adaptive synchronization (swap interval -1, which tears a late
+frame instead of waiting a whole refresh), falling back to interval one. With
+VSync off, D3D11 presents with interval zero (tearing where DXGI allows it) and
+OpenGL sets interval zero; `FrameRateLimit` then paces the loop, 0 leaving it
+unlimited. A changed option applies on the next frame without a device reset.
+If VSync is requested but a driver still reports interval zero, the render
+device sets `PresentationSettings::pacingRate` to the window's display refresh
+rate (`Platform::DisplayRefreshRate`, 60 when unknown). Whenever the pacing rate
+is nonzero, `PacePresentation` sleeps with `SleepUntil` before each frame;
+otherwise it never waits. The F9 overlay's cap shows that rate. None of this
+changes the 14 ms simulation step. Benchmarks and tests that construct the
+renderer directly pass their own synchronization and MSAA arguments, which
+hold until the graphics settings change.
 
-`"MSAA"` (`off`, `2`, `4`, `8`; default 8) bounds the scene sample count. Both
+The `MSAA` graphics setting (`off`, `2`, `4`, `8`; off in the default High
+preset) bounds the scene sample count. Both
 backends apply it to their offscreen half-float scene; the D3D11 swap chain and
 the GL window are single-sample. The filter still falls back to the largest
 supported count below the limit (OpenGL also within `GL_MAX_SAMPLES`, retrying
@@ -1118,23 +1126,23 @@ than creating an unrelated factory. The swap-chain selection is:
 
 1. Query IDXGIFactory5 for `DXGI_FEATURE_PRESENT_ALLOW_TEARING`. Missing
    interface or failed query means unsupported.
-2. If synchronized, or if tearing is supported, try IDXGIFactory2's
-   `CreateSwapChainForHwnd` with `FLIP_DISCARD`, three buffers, RGBA8 UNORM
-   and one sample. MSAA remains in the offscreen scene. The third buffer lets a
-   frame that misses a vertical blank queue behind the displayed one, so a
-   GPU slower than the refresh rate does not halve the synchronized rate.
-3. A synchronized flip chain is created with `FRAME_LATENCY_WAITABLE_OBJECT`;
-   `IDXGISwapChain2::SetMaximumFrameLatency(2)` bounds queued frames and the
-   first BeginFrame after each Present waits (at most one second) on the
-   waitable object before binding the backbuffer. Unsynchronized measurement
-   chains keep the default queue for throughput. Shutdown closes the handle.
-4. If the modern path is unavailable or creation fails, use the compatible
-   two-buffer `DISCARD` chain. Unsynchronized systems without explicit tearing
-   support use this fallback rather than silently imposing flip synchronization.
-5. Set `ALLOW_TEARING` on creation only when supported. Every ResizeBuffers call
-   repeats the creation flags (tearing and latency waitable). Present uses
-   `DXGI_PRESENT_ALLOW_TEARING` only with interval zero on that chain.
-   Synchronized Present never uses that flag.
+2. Try IDXGIFactory2's `CreateSwapChainForHwnd` with `FLIP_DISCARD`, three
+   buffers, RGBA8 UNORM and one sample. MSAA remains in the offscreen scene.
+   The third buffer lets a frame that misses a vertical blank queue behind the
+   displayed one, so a GPU slower than the refresh rate does not halve the
+   synchronized rate.
+3. The flip chain is always created with `FRAME_LATENCY_WAITABLE_OBJECT`, and
+   with `ALLOW_TEARING` when supported, so VSync can change at run time
+   (`SetVSync`). `IDXGISwapChain2::SetMaximumFrameLatency(2)` bounds queued
+   frames and the first BeginFrame after each Present waits (at most one
+   second) on the waitable object before binding the backbuffer. Shutdown
+   closes the handle.
+4. If the flip path is unavailable or creation fails, use the compatible
+   two-buffer `DISCARD` chain.
+5. Every ResizeBuffers call repeats the creation flags. Present uses
+   `DXGI_PRESENT_ALLOW_TEARING` only with interval zero on a chain created
+   with tearing; without tearing support an interval-zero flip chain presents
+   at the compositor's rate.
 
 DXGI automatic Alt+Enter is disabled: fullscreen remains the application's
 window policy, not exclusive swap-chain fullscreen. BeginFrame rebinds the
@@ -1169,7 +1177,7 @@ OpenGL continues to request and report its SDL swap interval.
 | Volumetric light | Half-resolution single scattering of the sun or moon through this frame's directional cascades in exponential height fog, Henyey-Greenstein phase, depth-aware upsample added before the temporal resolve | No local-light volumes, multiple scattering or froxel grid; translucent effects are not fogged by it |
 | Depth of field | Thin-lens-shaped circle of confusion around the player (sharp from half its depth to 2400 units or 1.5 times its depth, sky never blurred), half-resolution background and foreground gathers with tile dilation, premultiplied foreground coverage, rotation integrated by the temporal resolve | One focus; disc bokeh only; translucent effects take the depth behind them |
 | Temporal | Jittered world draws with a -0.5 texture bias, per-instance motion vectors from the camera depth (previous camera and skinning palettes), variance-clipped TAA with Catmull-Rom history and CAS, velocity motion blur after the resolve | Translucent effects take the motion of the surface behind them; CPU-deformed meshes have camera motion only; no upscaling |
-| Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`PRISTON_TONEMAP=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys keep the classic level of a horizontal surface); the exposure is computed from the light model, not metered from the image |
+| Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`ToneMapper=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys keep the classic level of a horizontal surface); the exposure is computed from the light model, not metered from the image |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
 | Presentation | Capability-selected DXGI flip or compatible fallback; SDL OpenGL swap | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
 
@@ -1218,7 +1226,7 @@ assets for ordinary builds. Build it explicitly in an already configured tree:
 
 ```text
 cmake --build <build-directory> --config Release --target PristonCrowdRenderingBenchmark
-PristonCrowdRenderingBenchmark trace.csv actors props night local [client-assets-root]
+PristonCrowdRenderingBenchmark [options] trace.csv actors props night local [client-assets-root]
 python tools/analyze_frame_metrics.py trace.csv --warmup-frames 32 --tail-frames 16
 ```
 
@@ -1258,60 +1266,64 @@ lights come from the map's dynamic-light records and retain separate world and
 object pools. This deterministic presentation input does not advance, replace
 or contact the server's authoritative time/weather system.
 
-`PRISTON_CROWD_FRAMES` overrides the frame count with an integer from 64
+`--frames <n>` overrides the frame count with an integer from 64
 through 100000; other values fail before rendering. The default 160 frames
 contain only about 1.5 seconds of rendering after asset loading, so an idle GPU
 can still be raising its clocks inside the retained range. Paired comparisons
 should use a longer run (for example 900 frames with `--warmup-frames 100`) and
-alternate the compared executables. `PRISTON_CROWD_RAIN` (integer 0..100,
+alternate the compared executables. `--rain <percent>` (integer 0..100,
 default 0) sets both cloud and rain cover of the resolved environment to that
 percentage; the value is recorded in the scene metadata. Directional shadow
 strength follows `DirectionalShadowOpacity`, as in the client.
 
-`PRISTON_CROWD_SCALE` (integer percent 50..400, default 100) multiplies both
+`--scale <percent>` (integer 50..400, default 100) multiplies both
 render dimensions of 1920×1009, keeping the camera and aspect ratio; the
 resulting size is recorded in the scene metadata. At 1920×1009 the fixture is
 CPU-bound on mid-range GPUs, so a pass timestamp also contains submission
 bubbles; a scale of 200 makes pixel work dominate and isolates GPU cost.
-Shadow-map passes do not scale with it. `PRISTON_CROWD_PIPELINE_STATS` (D3D11
-only; any value) wraps the second-to-last frame in a pipeline-statistics query
+Shadow-map passes do not scale with it. `--pipeline-stats` (D3D11
+only) wraps the second-to-last frame in a pipeline-statistics query
 and prints vertex-shader invocations, input and rasterized primitives,
 pixel-shader invocations and invocations per scene pixel. The count covers the
 whole frame, including shadow maps and full-screen composition passes.
 
-`PRISTON_CROWD_TERRAIN` (integer 0..4096, default 0) adds an indexed
+`--terrain <quads>` (integer 0..4096, default 0) adds an indexed
 metallic/roughness heightfield of that many quads per side, spanning 16,000
 units around the village and 80 units below it with rolling relief and rising
 distant slopes. It goes through `StageMesh::BuildFromAsset` and, unless
-`PRISTON_CROWD_LOD=0`, synchronous level generation (its time is printed). Its
-LOD state advances 1/60 s per frame. `PRISTON_CROWD_LOD=0` also disables actor
-levels. `PRISTON_CROWD_ACTOR` (a model path relative to the asset root, for
+`--lod 0`, synchronous level generation (its time is printed). Its
+LOD state advances 1/60 s per frame. `--lod 0` also disables actor
+levels. `--actor <path>` (a model path relative to the asset root, for
 example a `.glb`) replaces both Ahin and Chimera; its levels are generated once
-and shared by every instance. `PRISTON_CROWD_ACTOR_SCALE` (integer percent,
-default 100) scales every actor's root transform. `PRISTON_CROWD_MSAA`
-(default 8) is the scene sample limit passed to the renderer; the effective
+and shared by every instance. `--actor-scale <percent>` (integer,
+default 100) scales every actor's root transform. `--msaa <1|2|4|8>`
+(default: the `MSAA` value of the graphics settings below) is the scene sample limit
+passed to the renderer; the effective
 count is recorded as `effectiveMSAA`. OpenGL runs from before the scene
 framebuffer owned MSAA rendered at 1x regardless of this limit, so they are not
 comparable with later OpenGL runs. All values are recorded in the scene
-metadata. The scene defaults to Ricarten: `PRISTON_CROWD_STAGE` (default
-`field/ricarten/village-2.smd`) and `PRISTON_CROWD_PROPS` (a pattern with exactly
+metadata. The scene defaults to Ricarten: `--stage <path>` (default
+`field/ricarten/village-2.smd`) and `--props <pattern>` (a pattern with exactly
 one `%02u`, numbered 1..99, missing files skipped; default
 `field/ricarten/v-ani%02u.smd`) are paths relative to the asset root, loaded
 read-only, the stage with the Stage import role, so a converted or rebuilt `.glb`
-stage can be compared with its original. `PRISTON_CROWD_FOCUS` and
-`PRISTON_CROWD_EYE` (`x,y,z` in world units) move the camera target and eye; the
+stage can be compared with its original. `--focus` and
+`--eye` (`x,y,z` in world units) move the camera target and eye; the
 eye defaults to 450 units above and 850 behind the focus.
-`PRISTON_CROWD_MINUTE` (integer game minute 0..1439, default 555) sets the
+`--minute <0..1439>` (game minute, default 555) sets the
 daytime clock of day runs; the log prints the resulting sun direction. With
-`PRISTON_TEST_RENDER_EVIDENCE` set, the last frame is saved as a BMP in that
+`--evidence <directory>`, the last frame is saved as a BMP in that
 directory, which is how remade assets are reviewed in the engine's renderer.
-`PRISTON_CROWD_BACKDROP=1` draws an unlit sky sphere (ground, horizon
+`--backdrop 1` draws an unlit sky sphere (ground, horizon
 haze and zenith blue) around the camera as a backdrop, which activates the
 environment probe. Before the measured frames the process requests every actor's textures
 and waits for asset textures prepared on worker threads (as a stage preload does),
 and keeps their compressed forms in `<asset root>/cache/textures`.
 
-The process explicitly enables pixel local lighting and point-shadow support;
+The graphics options start from the game's default High preset (pixel local
+lighting and point shadows); `--set Key=Value` (repeatable) applies any
+[graphics setting](../data/ini-and-config.md#graphics-settings-ptregrgx) key,
+for example `--set TemporalAA=off`. The renderer is created unsynchronized;
 `local=0` omits the point-shadow focus. Effective backend/MSAA, scene flags,
 entity count, frame timings, draw/triangle counts and local-shadow metrics are
 recorded by the existing `FrameMetrics` writer. Compare the same backend,
@@ -1322,7 +1334,7 @@ assembly or skill traffic. It does not spawn live NPCs, modify accounts or
 validate maximum MMO population. Neither GPU-frame reciprocal nor hidden-window
 frame cadence is a measurement of client FPS.
 
-For separate image validation, set `PRISTON_TEST_RENDER_EVIDENCE` to a fresh
+For separate image validation, pass `--evidence` with a fresh
 ignored directory. The final scene color target is resolved/read back and saved
 through `RenderEvidence.h` as a lossless BMP; disable this option for timing
 runs because readback synchronizes with the GPU. D3D11 and OpenGL use their
@@ -1343,7 +1355,7 @@ camera-facing billboards with the per-instance cycle of `cASSAFACE` and
 `GeomVertex2D` and `RenderD3D`, alternating additive and alpha blending.
 
 ```text
-PristonEffectsRenderingBenchmark effects[0..5000] [client-assets-root]
+PristonEffectsRenderingBenchmark [--metrics trace.csv] [--frames n] [--evidence directory] effects[0..5000] [client-assets-root]
 ```
 
 It prints the median and 95th percentile of the CPU time spent in that
@@ -1355,14 +1367,13 @@ Of the remaining per-billboard time, projection and clipping take about
 0.17 µs, face construction 0.08 µs and typed state setters 0.02 µs; the rest is
 material configuration, vertex building and command capture. `cpuSubmitMs`
 includes replay and waits and varies strongly with other GPU load.
-`PRISTON_EFFECT_FRAMES` sets the frame count (at least 64, default 300).
-`PRISTON_FRAME_METRICS` must be set by the parent process, because the
-bridge's `FrameMetrics` recorder is constructed with the global `renderDevice`
-before `main`. With `PRISTON_TEST_RENDER_EVIDENCE`, the last frame is read
+`--frames` sets the frame count (at least 64, default 300). `--metrics` writes
+the frame-metrics CSV; the bridge's recorder opens it when `SetDisplayMode`
+initializes the renderer. With `--evidence`, the last frame is read
 through `ReadSceneColor` and saved as `effects-<N>.bmp`; positions depend only
 on the frame index, so equal frame counts produce comparable images.
 
-Set `PRISTON_TEST_RENDER_EVIDENCE` to a fresh ignored output directory when
+Pass `--evidence <directory>` with a fresh ignored output directory when
 running either receiver fixture to retain lossless BMP readbacks for selection
 underlays, static/skinned equipment composites, smooth environment lighting,
 night local-light modes, clear/rain moonlight occlusion and independent overlapping-lamp

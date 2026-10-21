@@ -117,13 +117,6 @@ void TestSameCameraView()
     Require(!SameCameraView(matrix, other, camera), "A zoomed view was accepted");
 }
 
-void TestSettings()
-{
-    Require(ParseScreenSpaceSetting(nullptr) && ParseScreenSpaceSetting("on") && ParseScreenSpaceSetting("1"),
-        "Screen-space occlusion is not enabled by default");
-    Require(!ParseScreenSpaceSetting("off") && !ParseScreenSpaceSetting("0") && !ParseScreenSpaceSetting("false"),
-        "Screen-space occlusion could not be disabled");
-}
 }
 
 int main()
@@ -133,7 +126,6 @@ int main()
         TestInverse();
         TestCameraRelativeConstants();
         TestSameCameraView();
-        TestSettings();
     }
     catch(const std::exception &error)
     {

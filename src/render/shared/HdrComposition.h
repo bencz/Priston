@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "render/shared/ColorGrading.h"
+#include "presentation/PresentationSettings.h"
 
 namespace Priston::Render
 {
@@ -18,7 +19,7 @@ namespace Priston::Render
 // it as sRGB and applies the optional colour-grading table.
 // Display transform of the composition: the Khronos PBR Neutral operator
 // (default), or AgX (Sobotka), which compresses highlights and their colour
-// like film; PRISTON_TONEMAP=agx selects it.
+// like film; the ToneMapper graphics setting selects it.
 enum class ToneMapper
 {
     PbrNeutral = 0,
@@ -26,12 +27,8 @@ enum class ToneMapper
 };
 inline ToneMapper ConfiguredToneMapper()
 {
-    static const ToneMapper mapper = [] {
-        const char *value = std::getenv("PRISTON_TONEMAP");
-        return value && (std::strcmp(value, "agx") == 0 || std::strcmp(value, "AgX") == 0) ?
-            ToneMapper::AgX : ToneMapper::PbrNeutral;
-    }();
-    return mapper;
+    return Presentation::CurrentGraphicsSettings().toneMapping == Presentation::ToneMapping::AgX ?
+        ToneMapper::AgX : ToneMapper::PbrNeutral;
 }
 
 struct HdrCompositionSettings

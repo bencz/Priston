@@ -158,7 +158,7 @@ namespace
 				if(std::abs(at(resolved, x, y) - value) > 24) ++ghosts;
 			}
 		std::printf("temporal pan: %d edge pixels, %d differing interior pixels\n", edges, ghosts);
-		if(std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
+		if(!RenderEvidenceDirectory().empty())
 		{
 			SaveRenderEvidence(resolved, kSize, kSize, "temporal-pan-resolved");
 			SaveRenderEvidence(reference, kSize, kSize, "temporal-pan-reference");
@@ -183,7 +183,7 @@ namespace
 			moving = frame(-84.0f + step * 24.0f, true);
 		const auto still = frame(-84.0f + 7 * 24.0f, true);
 		std::printf("motion blur: %d transition pixels moving, %d at rest\n", transitions(moving), transitions(still));
-		if(std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
+		if(!RenderEvidenceDirectory().empty())
 		{
 			SaveRenderEvidence(moving, kSize, kSize, "motion-blur-moving");
 			SaveRenderEvidence(still, kSize, kSize, "motion-blur-still");
@@ -296,7 +296,7 @@ namespace
 			}
 		std::printf("overlays: portrait %d pixels, HUD %d pixels, %d changed while the world pans, %d HUD pixels "
 			"composed\n", portraitPixels, hudPixels, changed, composedHud);
-		if(std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
+		if(!RenderEvidenceDirectory().empty())
 		{
 			SaveRenderEvidence(atRest, kSize, kSize, "portrait-at-rest");
 			SaveRenderEvidence(panning, kSize, kSize, "portrait-panning");
@@ -311,10 +311,9 @@ namespace
 	}
 }
 
-int main(int, char **)
+int main(int argc, char **argv)
 {
-	if(const char *setting = std::getenv("PRISTON_TEMPORAL_AA"); setting && !ParseScreenSpaceSetting(setting))
-		return 77;
+	TakeRenderEvidenceArgument(argc, argv);
 	int result = 0;
 #ifdef PRISTON_RENDER_D3D11
 	const auto window = CreateWindowExW(0, L"STATIC", L"Temporal antialiasing", WS_OVERLAPPEDWINDOW,

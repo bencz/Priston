@@ -184,29 +184,11 @@ struct Fixture
         height = h;
         Require(backend.Initialize(window, w, h, false) && renderer.Initialize(backend.Device()), "renderer failed");
         Require(projected.Initialize(backend.Device()), "projected renderer failed");
-        std::vector<WorldVertex> vertices(3);
-        vertices[0].x = -1;
-        vertices[0].y = -1;
-        vertices[1].x = 3;
-        vertices[1].y = -1;
-        vertices[2].x = -1;
-        vertices[2].y = 3;
-        for (auto &v : vertices)
-        {
-            v.z = 0.5f;
-            for (auto &value : v.light)
-                value = 255;
-            v.uv[0][0] = (v.x + 1) * 1.3f;
-            v.uv[0][1] = (v.y + 1) * 1.3f;
-        }
+        ShadingNormal(0.0f, 0.0f, 0.0f);
         MeshBatch batch{};
         batch.indexCount = 3;
         batch.descriptor.textureCount = 1;
         batch.descriptor.cullMode = CullMode::None;
-        std::vector<MeshBatch> geometry{batch};
-        std::vector<unsigned> indices{0, 1, 2};
-        StageMesh source;
-        Require(source.SetData(vertices, indices, geometry) && mesh.Upload(backend.Device(), source), "mesh failed");
         batches[0].geometry = batch;
         batches[0].baseTextureCount = 1;
         batches[0].texturePresent[0] = true;
@@ -347,7 +329,39 @@ struct Fixture
         renderer.SetPointShadowTexture(pointAtlas.Get());
     }
     float PointAtlasYSign() const { return -1; }
-    void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder, float separation = 0.15f)
+    // The full-screen receiver; a zero normal shades with its geometric plane.
+    void ShadingNormal(float x, float y, float z)
+    {
+        std::vector<WorldVertex> vertices(3);
+        vertices[0].x = -1;
+        vertices[0].y = -1;
+        vertices[1].x = 3;
+        vertices[1].y = -1;
+        vertices[2].x = -1;
+        vertices[2].y = 3;
+        for (auto &v : vertices)
+        {
+            v.z = 0.5f;
+            v.nx = x;
+            v.ny = y;
+            v.nz = z;
+            for (auto &value : v.light)
+                value = 255;
+            v.uv[0][0] = (v.x + 1) * 1.3f;
+            v.uv[0][1] = (v.y + 1) * 1.3f;
+        }
+        MeshBatch batch{};
+        batch.indexCount = 3;
+        batch.descriptor.textureCount = 1;
+        batch.descriptor.cullMode = CullMode::None;
+        std::vector<MeshBatch> geometry{batch};
+        std::vector<unsigned> indices{0, 1, 2};
+        StageMesh source;
+        Require(source.SetData(vertices, indices, geometry) && mesh.Upload(backend.Device(), source), "mesh failed");
+    }
+    // fold raises the map's right half above the plane: a concave crease.
+    void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder, float separation = 0.15f,
+        float fold = 0.0f)
     {
         for (int cascade = 0; cascade < 3; ++cascade)
         {
@@ -365,7 +379,8 @@ struct Fixture
                 for (int x = 0; x < depthSize; ++x)
                     values[y * depthSize + x] = 0.5f + slopeU * ((x + 0.5f) / depthSize - 0.5f) +
                                                 slopeV * ((y + 0.5f) / depthSize - 0.5f) -
-                                                (occluder && x < depthSize / 2 ? separation : 0);
+                                                (occluder && x < depthSize / 2 ? separation : 0) -
+                                                (x >= depthSize / 2 ? fold * ((x + 0.5f) / depthSize - 0.5f) : 0);
             depths[cascade] = Texture(DXGI_FORMAT_R32_FLOAT, depthSize, values.data());
         }
     }
@@ -615,6 +630,8 @@ struct Fixture
 
 int main(int argc, char **argv)
 {
+    TakeRenderEvidenceArgument(argc, argv);
+    LampAssetDirectory() = TakeArgument(argc, argv, "--lamp-assets");
     if (argc == 2 && std::string(argv[1]) == "--legacy-bias")
         receiverBias = 0.00022f;
     const int width = 128, height = 128;
@@ -631,6 +648,7 @@ int main(int argc, char **argv)
         CheckLocalLighting(fixture);
         CheckEnvironmentLighting(fixture);
         CheckSoftShadows(fixture);
+        CheckShadowCrease(fixture);
         CheckActorOutline(fixture);
         CheckActorEquipmentOverlay(fixture);
         CheckProjectedMaterials(fixture);

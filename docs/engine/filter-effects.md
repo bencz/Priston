@@ -177,8 +177,8 @@ Sources: `passes/TemporalPass.cpp`, `passes/CameraDepthPass.cpp`,
 casters (`MotionVertex`, `MotionSkinnedVertex`, `MotionFragment`: `shadow.vert`,
 `shadow_skinned.vert` and `shadow.frag` with `PRISTON_MOTION`).
 
-Activation. The programs are created unless `PRISTON_TEMPORAL_AA` or
-`PRISTON_MOTION_BLUR` is `off`, `0` or `false`. Only the game's world view asks
+Activation. The programs exist while the `TemporalAA` and `CameraMotionBlur`
+[graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx) are on; a change applies on the next frame. Only the game's world view asks
 for them: `GameRenderDevice`'s stage draw calls `RequestWorldViewEffects` each
 frame (which also enables the local reflection probe), so fixtures, the login scene without a stage and interface-only frames
 never jitter. The frame decides once, at its first replay or camera depth
@@ -278,7 +278,7 @@ without such overlays take no copy.
 `ModernRenderSystem::CaptureNextComposition` asks the next EndFrame to read
 the composed image after post-processing and before the pending interface;
 `CapturedComposition` returns it in the API's row order (the crowd benchmark's
-`-composed` evidence). `PRISTON_CROWD_PAN=<units>` slides the benchmark camera
+`-composed` evidence). `--pan <units>` slides the benchmark camera
 each frame. Tests: `temporal-antialiasing` (jitter phases, reprojection) and
 `temporal-antialiasing-render` (both backends: a pan over stripes leaves no
 ghost once still, a fast pan blurs its edges while the same view at rest does
@@ -293,8 +293,8 @@ Sources: `TemporalPass.cpp` (`SetViewFocus`, `DepthOfFieldFrame`,
 `ResolveTemporalEffects`), `render/shared/DepthOfField.{h,cpp}`,
 `ModernDepthOfField` in each backend, shader `depth_of_field.frag`.
 
-Activation. The program is created unless `PRISTON_DEPTH_OF_FIELD` is `off`,
-`0` or `false`. `WorldPresentation` passes the player's position to
+Activation. The program exists while the `DepthOfField` graphics setting is on.
+`WorldPresentation` passes the player's position to
 `RenderDevice::SetViewFocus` each world frame, before the frame begins; EndFrame
 consumes it, so fixtures, portraits, the login scene and interface-only frames
 (which set no focus) have no depth of field. A frame focuses when it has the
@@ -422,7 +422,7 @@ offsets, to the encoded colour before the RGBA8 target rounds it: smooth
 gradients such as the sky, fog and the volumetric veil keep no bands. The
 pattern is fixed per pixel, so a still image stays still.
 
-Tone mapper. `PRISTON_TONEMAP=agx` (process environment, read once) selects
+Tone mapper. The `ToneMapper=agx` [graphics setting](../data/ini-and-config.md#graphics-settings-ptregrgx) selects
 AgX (`AgxToneMap`, Sobotka's transform with Wrensch's minimal fit: an inset of
 the primaries, a log2 encoding over -12.47 to 4.03 stops around 0.18, a
 polynomial sigmoid, the outset and a 2.2 display gamma). It keeps middle grey

@@ -226,7 +226,7 @@ If `hotuk.ini` is missing, or (for client builds) after file parse, settings are
 | `MotionBlur` | global `g_IsCreateFilterEffect` | `"true"` = 1, else 0 |
 | `CameraSight` | global `CameraSight` | `"ON"` = 1, else 0 |
 | `ScreenSize` | `ScreenSize` | Legacy presets: 0=800×600, 1=1024×768, 2=1280×1024; widescreen presets 3–9; or direct `WIDTHxHEIGHT` |
-| `MSAA` | `PresentationSettings.multisampleLimit` | Case-insensitive `off`/`1`, `2`, `4` or `8`; missing/unknown uses 8. Upper bound: the backend picks the largest supported count not above it. Read once at startup |
+| `MSAA` and the other graphics keys | `GraphicsSettings` | See [graphics settings](#graphics-settings-ptregrgx) |
 | `Sound` | `BGM_Mode` | `"off"` = 0, else 1 |
 | `RainMode` | `WeatherSwitch` | `"Off"` = 0, else 1 |
 | `Server1` | `szDataServerIP` | |
@@ -237,20 +237,72 @@ After registry reads, all four port fields (`dwDataServerPort`, `dwServerPort`, 
 
 The server build does **not** call `smConfigReg()` after parsing (guarded by `#ifndef _W_SERVER` at `src/shared/fileread.cpp:3246`).
 
-### Current presentation and point-light quality
+### Graphics settings (`ptReg.rgx`)
 
-The active reader is `src/app/config/fileread.cpp::smConfigReg`; presentation
-parsing is in `src/presentation/PresentationSettings.cpp`. The registry-shaped
-values are supplied through the project's `ptReg.rgx` configuration layer; they
-are not new asterisk keys in hotuk.ini. Set ScreenSize to `1920x1080` (preset 6
-also selects this size) or a larger supported size for a minimum 1080p target.
-Presentation is not configurable: the engine always synchronizes with the
-display (see [presentation policy](../architecture/render-pipeline.md#presentation-policy-and-windows-swap-chain-contract)).
-The former `PresentationMode` and `FrameRateLimit` keys are no longer read. For
-measurements only, the environment variable `PRISTON_PRESENTATION=unlimited`
-(ASCII case-insensitive) disables synchronization. The actual FPS still depends
-on workload, GPU, driver/compositor and display. Presentation never changes the
-approximately 70 Hz simulation tick.
+The client reads its graphics options in `src/app/config/fileread.cpp::smConfigReg`
+into the central registry `src/presentation/PresentationSettings.{h,cpp}`
+(`GraphicsSettings`, `DeveloperSettings`). They are `ptReg.rgx` keys, not
+asterisk keys in hotuk.ini, and no option is read from a process environment
+variable. When any graphics key is missing at startup the client writes all of
+them with their current values, so the file always lists every option. Values
+are ASCII case-insensitive; booleans accept `on`/`off`, `true`/`false` and
+`1`/`0`. An invalid value keeps the preset's value.
+
+`GraphicsPreset` selects the starting quality values; every other key present
+then overrides its option, and the preset reads back as `Custom` when a quality
+option differs from it (— in the table: not part of the preset). A file without `GraphicsPreset` (written before this registry)
+starts from `High`, ignoring its old launcher `MSAA` value, and is completed with
+every key.
+
+| Key | Values | High (default) | Low | Medium | Ultra | Meaning |
+|-----|--------|----------------|-----|--------|-------|---------|
+| `GraphicsPreset` | `Low`, `Medium`, `High`, `Ultra`, `Custom` | `High` | | | | Preset the other keys start from |
+| `VSync` | boolean | on | — | — | — | Synchronize with the display; off presents immediately (tearing allowed) |
+| `FrameRateLimit` | 0-1000 | 0 | — | — | — | Frames per second paced by the frame loop while VSync is off; 0 = unlimited |
+| `MSAA` | `off`, `2`, `4`, `8` | off | off | off | 4 | Scene MSAA upper bound; the backend uses the largest supported count not above it |
+| `TemporalAA` | boolean | on | off | on | on | Temporal antialiasing |
+| `AmbientOcclusion` | boolean | on | off | on | on | Screen-space ambient occlusion |
+| `ContactShadows` | boolean | on | off | off | on | Screen-space sun contact shadows |
+| `ScreenReflections` | boolean | on | off | off | on | Screen-space reflections of physically based materials |
+| `LocalProbes` | boolean | on | off | on | on | Local reflection probe |
+| `VolumetricLight` | boolean | on | off | off | on | Volumetric sunlight and lamp halos |
+| `DepthOfField` | boolean | on | off | off | on | Depth of field around the player |
+| `CameraMotionBlur` | boolean | on | off | off | on | Velocity motion blur of the world view; the skill echo (Vanish, Vague) is unaffected |
+| `PointShadows` | boolean | on | off | off | on | Local-light shadow atlas; needs `PointLighting=pixel` |
+| `PointLighting` | `pixel`, `vertex` | pixel | vertex | pixel | pixel | Per-pixel or lower-cost per-vertex local lights |
+| `ToneMapper` | `neutral`, `agx` | neutral | — | — | — | Khronos PBR Neutral or AgX display transform |
+
+Players change these options in the in-game
+[graphics options window](../engine/ui-camera-forms.md#9-graphics-options-window)
+(System menu, "Graphics"), which saves every key at once. VSync,
+`FrameRateLimit` and `ToneMapper` are not part of a preset: selecting a preset
+keeps them, and they never make the selection `Custom`.
+
+Changes made through `SetGraphicsSettings` apply on the next frame:
+`ModernRenderSystem::BeginFrame` creates or releases the screen-space effects
+and passes VSync to the swap chain, and the scene sample cap follows `MSAA`.
+The D3D11 flip-model swap chain always allows tearing, so VSync off presents
+with interval 0; OpenGL sets the swap interval. When VSync is requested but the
+driver refuses a synchronized swap chain, the frame loop paces itself to the
+display refresh rate. Presentation never changes the approximately 70 Hz
+simulation tick, and the actual FPS still depends on workload, GPU, driver and
+display. See [presentation policy](../architecture/render-pipeline.md#presentation-policy-and-windows-swap-chain-contract).
+
+Developer diagnostics are `Dev` keys, all off by default and not written
+automatically. Benchmarks and tests set them with `SetDeveloperSettings`.
+
+| Key | Values | Effect |
+|-----|--------|--------|
+| `DevOpenGLDebug` | boolean | OpenGL debug context and message log |
+| `DevRenderStatistics` | boolean | Periodic render statistics in the log |
+| `DevShadowTrace` | boolean | Sun shadow focus and cascade trace in the log |
+| `DevProjectedMetrics` | boolean | Fine projected-geometry CPU spans (builds with `PRISTON_ENABLE_PROJECTED_PROFILING`) |
+| `DevFrameMetrics` | file path | Writes the per-frame metrics CSV to this new file (existing files are refused) |
+| `DevMetricsScene` | text | Operator-supplied scene label in the metrics CSV |
+| `DevMetricsEntityCount` | text | Operator-supplied entity count in the metrics CSV |
+
+Set ScreenSize to `1920x1080` (preset 6 also selects this size) or a larger
+supported size for a minimum 1080p target.
 
 `Graphic` does not select character high/default/low mesh groups. WinMain passes
 TextureQuality to smSetTextureLevel: 0 sets TextureSwapMode=false and
@@ -270,55 +322,15 @@ and real-time transition are in
 [outdoor lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting).
 Indoor maps and UI portraits do not inherit this outdoor color frame.
 
-`PRISTON_POINT_LIGHTING` is a process environment variable, not a file key.
-Exact lowercase `vertex` selects the lower-cost per-vertex local-light path.
-Unset, `pixel`, differently cased or unknown values select per-pixel lighting.
-WorldPass caches the selection on its first world draw; changing the environment
-after that draw does not reconfigure the running process. Both modes use the
-same finite-radius lights and strongest-eight selection. Pixel mode improves
-small-light response on coarse meshes but adds fragment work; it is not a
-guaranteed FPS optimization. Sun shadows and presentation synchronization are
-independent. See [lighting](../engine/lighting-and-shadows.md) and
+Both point-lighting modes use the same finite-radius lights and strongest-eight
+selection. Pixel mode improves small-light response on coarse meshes but adds
+fragment work. The point-shadow cache holds sixteen visible authored map
+emitters, six 512-square faces each, refreshing at most four lights per frame;
+a full stable cache refreshes in four frames and slot replacement uses a
+0.2-second visibility fade. Allocation failure leaves local lights unshadowed.
+This does not give every particle or city lamp a shadow map. See
+[lighting](../engine/lighting-and-shadows.md) and
 [pipeline](../architecture/render-pipeline.md) for the rendering contracts.
-
-`PRISTON_AMBIENT_OCCLUSION` and `PRISTON_CONTACT_SHADOWS` are process
-environment variables read once at renderer initialization. `off`, `0` or
-`false` disables screen-space ambient occlusion or the sun contact shadows;
-unset and other values enable them. With both disabled the camera depth pass is
-not created. See [screen-space ambient occlusion](../engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows).
-
-`PRISTON_SCREEN_REFLECTIONS` and `PRISTON_LOCAL_PROBES` disable the
-screen-space reflections and the local reflection probe of physically based
-materials with `off`, `0` or `false`.
-
-`PRISTON_TEMPORAL_AA` and `PRISTON_MOTION_BLUR` likewise disable temporal
-antialiasing and the velocity motion blur of the world view with `off`, `0` or
-`false`; the game's skill echo (Vanish and Vague trails) is not affected. See
-[temporal antialiasing](../engine/filter-effects.md#temporal-antialiasing-and-motion-blur).
-
-`PRISTON_VOLUMETRIC_LIGHT` disables the volumetric sunlight (light scattered by
-the air and its shafts) with `off`, `0` or `false`. See
-[volumetric sunlight](../engine/lighting-and-shadows.md#volumetric-sunlight).
-
-`PRISTON_DEPTH_OF_FIELD` disables the depth of field around the player with
-`off`, `0` or `false`. See [depth of field](../engine/filter-effects.md#depth-of-field).
-
-`PRISTON_TONEMAP=agx` selects the AgX display transform instead of the default
-Khronos PBR Neutral operator (read once). See
-[HDR composition](../engine/filter-effects.md#hdr-composition).
-
-`PRISTON_POINT_SHADOWS` is also a process environment variable, not a ptReg.rgx
-or INI key. Exactly lowercase `off` disables the local-light shadow atlas;
-unset, empty and other values allow it in pixel-lighting mode. The choice is
-cached on the first point-shadow focus configuration. `PRISTON_POINT_LIGHTING=vertex`
-always disables local shadows, independently of this setting. Allocation failure
-also leaves local lights unshadowed. The default cache holds sixteen visible authored
-map emitters, six 512-square faces each, refreshing at most four lights per frame.
-Other layers retain their depth; a full stable cache refreshes in four frames.
-Slot replacement uses a 0.2-second visibility fade. This does not give every particle or
-city lamp a shadow map. Neither variable changes the twilight intensity curve,
-sun shadows, clock, simulation rate or presentation pacing.
-
 ---
 
 ## `hotuk_server.ini` (Server) — Key Reference
@@ -367,6 +379,13 @@ Parsed by `SetOdbcConfig()` at `src/shared/fileread.cpp:2453`. Fills global `ODB
 | `*ODBC_TABLE_PASSWORD` | `*테이블암호열` | `Table_Password` | Column index for password |
 | `*ODBC_TABLE_PLAY` | `*테이블허가열` | `Table_Play` | Play/subscription table column |
 | `*LOGIN_TESTER` | `*테스트전용인증` | `CloseAccount=TRUE` | Restricts login to test accounts only |
+
+`*DATABASE <location>` (no Korean alias; parsed in `SetServerConfig`) sets the
+`Priston::Database` location through `SetGameDatabaseLocation()`: a SQLite file
+or a PostgreSQL libpq connection string; quote values with spaces. Absent, the
+SQLite build opens `priston.sqlite3` in the server working directory. Every
+configuration reload clears and re-reads it. See
+[database configuration](../server/database-and-sql.md#connection-configuration-and-lifetime).
 
 ### Admin / Access Control Keys
 

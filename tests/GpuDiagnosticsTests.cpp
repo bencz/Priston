@@ -50,11 +50,6 @@ void FinishFrame(Profiling::RenderFrameMetrics& metrics, OpenGLRenderBackend& ba
 
 int main()
 {
-#ifdef _WIN32
-    _putenv_s("PRISTON_FRAME_METRICS", "");
-#else
-    unsetenv("PRISTON_FRAME_METRICS");
-#endif
     SDL_SetMainReady();
     if(SDL_Init(SDL_INIT_VIDEO)) return 77;
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);

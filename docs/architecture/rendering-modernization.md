@@ -383,7 +383,7 @@ mas não produzem uma imagem fisicamente coerente.
 
 ## Medição e critérios
 
-`PRISTON_RENDER_STATS=1` registra uma janela de 120 frames com tempo de CPU do
+`DevRenderStatistics=on` (ptReg.rgx) registra uma janela de 120 frames com tempo de CPU do
 renderer, submissões de cenário/atores, draw calls de mundo, lotes testados e
 rejeitados, triângulos, comandos de UI, memória residente de texturas, cascatas
 atualizadas, draws e triângulos de sombra. Esse é o primeiro nível de

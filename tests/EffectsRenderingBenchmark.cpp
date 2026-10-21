@@ -6,6 +6,7 @@
 #include "render/scene/RenderSystem.h"
 #include "NativeTestWindow.h"
 #include "RenderEvidence.h"
+#include "presentation/PresentationSettings.h"
 #include "platform/FileSystem.h"
 #ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
@@ -40,15 +41,6 @@ using namespace Priston::Render;
 void Require(bool value, const char* message) { if(!value) throw std::runtime_error(message); }
 
 constexpr int width = 1920, height = 1009;
-
-void SetEnvironment(const char* key, const char* value)
-{
-#ifdef _WIN32
-    Require(_putenv_s(key, value) == 0, "Cannot configure benchmark environment");
-#else
-    Require(setenv(key, value, 1) == 0, "Cannot configure benchmark environment");
-#endif
-}
 
 unsigned Argument(const char* text, unsigned maximum)
 {
@@ -101,11 +93,15 @@ void DrawEffects(unsigned count, const std::vector<int>& materials, unsigned fra
 
 int main(int argc, char** argv)
 {
-    // PRISTON_FRAME_METRICS must be set before launch: the bridge's recorder is
-    // constructed with the global renderDevice, before main runs.
+    TakeRenderEvidenceArgument(argc, argv);
+    // Absolute before main switches to the asset root.
+    const std::string metrics = TakeArgument(argc, argv, "--metrics");
+    const std::string trace = metrics.empty() ? std::string() : std::filesystem::absolute(metrics).string();
+    const std::string framesArgument = TakeArgument(argc, argv, "--frames");
     if(argc != 2 && argc != 3)
     {
-        std::fprintf(stderr, "Usage: PristonEffectsRenderingBenchmark effects[0..5000] [client-assets-root]\n");
+        std::fprintf(stderr, "Usage: PristonEffectsRenderingBenchmark [--metrics trace.csv] [--frames n] "
+            "[--evidence directory] effects[0..5000] [client-assets-root]\n");
         return 1;
     }
     int result = 0;
@@ -113,15 +109,18 @@ int main(int argc, char** argv)
     {
         const auto count = Argument(argv[1], 5000);
         unsigned frames = 300;
-        if(const char* value = std::getenv("PRISTON_EFFECT_FRAMES"))
-            frames = std::max(64u, Argument(value, 100000));
+        if(!framesArgument.empty())
+            frames = std::max(64u, Argument(framesArgument.c_str(), 100000));
         const auto root = Priston::Platform::NormalizeAssetPath(argc == 3 ? argv[2] : "bin/Client");
         Require(std::filesystem::is_directory(root), "Client asset root does not exist");
         std::filesystem::current_path(root);
         const std::string scene = "Projected billboards: " + std::to_string(count) +
             " instances, per-instance Init/camera/clip/RenderD3D, no world geometry";
-        SetEnvironment("PRISTON_METRICS_SCENE", scene.c_str());
-        SetEnvironment("PRISTON_METRICS_ENTITY_COUNT", argv[1]);
+        Priston::Presentation::DeveloperSettings developer;
+        developer.frameMetricsPath = trace;
+        developer.metricsScene = scene;
+        developer.metricsEntityCount = argv[1];
+        Priston::Presentation::SetDeveloperSettings(developer);
         initSinCos();
 #ifdef PRISTON_RENDER_OPENGL
         SDL_SetMainReady();
@@ -168,7 +167,7 @@ int main(int argc, char** argv)
                 const auto start = std::chrono::steady_clock::now();
                 DrawEffects(count, materials, frame);
                 effectMs.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
-                if(frame == frames - 1 && std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
+                if(frame == frames - 1 && !RenderEvidenceDirectory().empty())
                 {
                     std::vector<unsigned char> rgba;
                     int capturedWidth = 0, capturedHeight = 0;

@@ -74,8 +74,8 @@ enum class GpuPass : std::size_t
 
 using GpuPassTimes = std::array<double, static_cast<std::size_t>(GpuPass::Count)>;
 
-// An opt-in asynchronous CSV writer. The PRISTON_FRAME_METRICS environment
-// variable supplies its output path; no game behaviour changes when it is unset.
+// An opt-in asynchronous CSV writer. The developer setting frameMetricsPath
+// supplies its output path at construction; no game behaviour changes when it is empty.
 class FrameMetricsRecorder
 {
 public:

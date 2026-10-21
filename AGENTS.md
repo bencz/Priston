@@ -221,6 +221,27 @@ character save files remain a separate persistence boundary.
     of evidence. A file listing is not a semantic review or a runtime reachability
     proof.
 
+## Runtime configuration
+
+Environment variables are not a configuration mechanism in this project.
+
+- Never add `getenv`, `std::getenv`, `SDL_getenv` or process-environment reads to
+  configure rendering, the engine, gameplay, the server, tools or tests. Hidden
+  switches accumulate until nobody knows which ones exist or what they enable.
+- Every client runtime option (quality presets, VSync, frame-rate limit,
+  anti-aliasing, shadows, screen-space effects, tone mapping, diagnostics) is
+  declared once in the central registry `src/presentation/PresentationSettings.h`
+  (`GraphicsSettings`, `DeveloperSettings`), persisted in `bin/Client/ptReg.rgx`
+  and documented in `docs/data/ini-and-config.md`. Options a
+  player may change are also exposed in the in-game graphics options. Server
+  options belong in `bin/Server/hotuk_server.ini`.
+- Tools, benchmarks and tests take explicit command-line arguments
+  (`tests/TestArguments.h`; for example `--evidence`, `--set Key=Value`) or set
+  values through the registry API. They never depend on the caller's environment.
+- No `PRISTON_*` runtime variable remains; do not add new ones.
+- Only build-environment variables consumed by the toolchain (`VCPKG_ROOT`) are
+  exempt.
+
 ## Validation and completion
 
 Select validation from the changed behavior and affected build configuration.

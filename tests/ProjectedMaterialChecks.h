@@ -10,13 +10,21 @@
 #include "presentation/environment/StageLighting.h"
 #include "render/shared/VisibilityQueries.h"
 
+// Client asset directory holding image/glow01.bmp and glow02.bmp, given by
+// "--lamp-assets <directory>".
+inline std::string& LampAssetDirectory()
+{
+    static std::string directory;
+    return directory;
+}
+
 template<class Fixture>
 void CheckLampGlowTextures(Fixture& fixture)
 {
     using namespace Priston::Render;
     using namespace Priston::Presentation;
-    const char* assets = std::getenv("PRISTON_TEST_LAMP_ASSETS");
-    if(!assets || !*assets) return; // Explicit asset-backed evidence mode.
+    const std::string& assets = LampAssetDirectory();
+    if(assets.empty()) return;
     DecodedImage oldHalo, smooth;
     if(!DecodeImageFile((std::string(assets) + "/image/glow01.bmp").c_str(), &oldHalo) ||
         !DecodeImageFile((std::string(assets) + "/image/glow02.bmp").c_str(), &smooth) ||

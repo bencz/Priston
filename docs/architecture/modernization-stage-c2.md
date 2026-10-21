@@ -90,11 +90,8 @@ and shadow eligibility use one synchronized minute sample. See
 [environment lighting](../engine/lighting-and-shadows.md#outdoor-time-of-day-and-weather-lighting)
 for the current timing, sky periods and authored-light transition contracts.
 
-For a real-game reproduction, run from `bin/Client`:
-
-```sh
-PRISTON_SHADOW_TRACE=1 ./PristonClient > /tmp/priston-shadow-trace.log 2>&1
-```
+For a real-game reproduction, set `DevShadowTrace=on` in `bin/Client/ptReg.rgx`
+and read the client log.
 
 Every five seconds the opt-in trace records game minutes, solar direction and
 enablement, then the replay frame, direction, cascade/draw counts, casters and

@@ -1,4 +1,5 @@
 #include "FrameMetrics.h"
+#include "presentation/PresentationSettings.h"
 
 #include <algorithm>
 #include <atomic>
@@ -219,8 +220,8 @@ struct FrameMetricsRecorder::Impl
 
 FrameMetricsRecorder::FrameMetricsRecorder()
 {
-    const char* path = std::getenv("PRISTON_FRAME_METRICS");
-    if(path && *path) impl_ = std::make_unique<Impl>(path);
+    const std::string& path = Priston::Presentation::CurrentDeveloperSettings().frameMetricsPath;
+    if(!path.empty()) impl_ = std::make_unique<Impl>(path.c_str());
 }
 
 FrameMetricsRecorder::~FrameMetricsRecorder()

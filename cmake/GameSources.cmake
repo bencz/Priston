@@ -216,6 +216,7 @@ set(PRISTON_ORIGINAL_SOURCES
     "${PROJECT_SOURCE_DIR}/src/game/items/tooltip/ItemTooltipRender.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/sinMain.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/sinMessageBox.cpp"
+    "${PROJECT_SOURCE_DIR}/src/presentation/ui/GraphicsOptionsWindow.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/sinMsg.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/ui/help/sinParkPcBangPet.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/effects/sinParticle.cpp"

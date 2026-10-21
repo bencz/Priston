@@ -47,6 +47,8 @@ namespace Render
 		bool ReadPresentation(std::vector<unsigned char> &rgba, int &width, int &height) const;
 		void SetPresentationFramebuffer(unsigned int framebuffer) { presentationFramebuffer_ = framebuffer; }
 		int SwapInterval() const { return swapInterval_; }
+		// Applies the swap interval immediately; the context must be current.
+		void SetVSync(bool vsync);
 		RenderBackendMetadata Metadata() const;
 		// Free video memory and evictions from GL_NVX_gpu_memory_info or GL_ATI_meminfo;
 		// invalid when the driver exposes neither.
@@ -55,6 +57,7 @@ namespace Render
 
 	private:
 		bool InitializeWindow(SDL_Window* window, int width, int height, bool vsync);
+		void ApplySwapInterval();
 		Priston::Platform::SdlSubsystemLease videoLease_{SDL_INIT_VIDEO};
 		bool ownsWindowWrapper_ = false;
 		unsigned int vertexArray_ = 0;

@@ -143,6 +143,7 @@ void UiConstantTransitions(HWND window, bool benchmark, const char* itemDirector
 
 int main(int argc, char** argv)
 {
+    TakeRenderEvidenceArgument(argc, argv);
     HWND window = CreateWindowExW(0, L"STATIC", L"Priston UI submission regression", WS_OVERLAPPEDWINDOW,
         0, 0, 64, 64, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if(!window) return 77;

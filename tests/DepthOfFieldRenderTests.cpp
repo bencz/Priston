@@ -127,8 +127,9 @@ void Run(Priston::Platform::NativeWindowHandle window)
 }
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
+	TakeRenderEvidenceArgument(argc, argv);
     int result = 0;
 #ifdef PRISTON_RENDER_D3D11
     const auto window = CreateWindowExW(0, L"STATIC", L"Depth of field", WS_OVERLAPPEDWINDOW,

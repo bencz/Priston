@@ -157,9 +157,10 @@ namespace Render
 			if(FAILED(factory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING,
 				&tearingSupported, sizeof(tearingSupported))))
 				tearingSupported = FALSE;
-		// With interval zero, use flip only when DXGI explicitly supports
-		// tearing; older compositors otherwise impose synchronization.
-		if((vsync_ || tearingSupported) && SUCCEEDED(factory.As(&factory2)))
+		// VSync is a runtime choice (SetVSync): the flip chain allows tearing where
+		// DXGI supports it and always bounds its queue. Without tearing support an
+		// unsynchronized interval still presents at the compositor's rate.
+		if(SUCCEEDED(factory.As(&factory2)))
 		{
 			DXGI_SWAP_CHAIN_DESC1 flipDesc = {};
 			flipDesc.Width = width;
@@ -171,16 +172,15 @@ namespace Render
 			// behind the displayed one instead of halving the synchronized rate.
 			flipDesc.BufferCount = 3;
 			flipDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-			// Synchronized presentation bounds its queue; unsynchronized
-			// measurement keeps the default queue for maximum throughput.
 			flipDesc.Flags = (tearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) |
-				(vsync_ ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0);
+				DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 			Microsoft::WRL::ComPtr<IDXGISwapChain1> flipChain;
 			hr = factory2->CreateSwapChainForHwnd(device_, window, &flipDesc, nullptr, nullptr, &flipChain);
 			if(SUCCEEDED(hr))
 			{
+				swapChainFlags_ = flipDesc.Flags;
 				Microsoft::WRL::ComPtr<IDXGISwapChain2> latencyChain;
-				if(vsync_ && SUCCEEDED(flipChain.As(&latencyChain)) &&
+				if(SUCCEEDED(flipChain.As(&latencyChain)) &&
 					SUCCEEDED(latencyChain->SetMaximumFrameLatency(kMaximumFrameLatency)))
 					frameLatencyWaitable_ = latencyChain->GetFrameLatencyWaitableObject();
 				swapChain_ = flipChain.Detach();
@@ -225,6 +225,7 @@ namespace Render
 		height_ = 0;
 		deviceLost_ = false;
 		flipPresentation_ = allowTearing_ = false;
+		swapChainFlags_ = 0;
 		lastPresentResult_ = S_OK;
 	}
 
@@ -338,8 +339,7 @@ namespace Render
 
 	UINT D3D11RenderBackend::SwapChainFlags() const
 	{
-		return (allowTearing_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) |
-			(frameLatencyWaitable_ ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT : 0);
+		return swapChainFlags_;
 	}
 
 	bool D3D11RenderBackend::CreateBackBufferViews(int width, int height)

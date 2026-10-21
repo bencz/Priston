@@ -36,7 +36,7 @@ instructions**. The authoritative build inputs are:
 | PRISTON_RENDER_BACKEND | opengl | opengl or d3d11; d3d11 requires WIN32 |
 | PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
 | PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
-| PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires PRISTON_FRAME_METRICS and PRISTON_PROJECTED_METRICS=1. Keep OFF for representative FPS measurements. |
+| PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires the DevFrameMetrics and DevProjectedMetrics ptReg.rgx keys. Keep OFF for representative FPS measurements. |
 | PRISTON_ENABLE_LEGACY_VOICE_CHAT | OFF | Optional vrun.dat Win32 integration; enabling on non-Windows fails |
 | BUILD_TESTING | CTest default ON | Enables registered test targets; individual guards still apply |
 | PRISTON_BUILD_GAMEPLAY_TESTS | OFF | Optional gameplay regression hosts; requires the client target, and adds a server-role host when the server target is enabled |

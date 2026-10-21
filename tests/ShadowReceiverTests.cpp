@@ -50,21 +50,9 @@ struct Fixture
         width=w; height=h;
         Require(backend.Initialize(window,w,h,false) && renderer.Initialize(&backend), "renderer failed");
         Require(projected.Initialize(&backend), "projected renderer failed");
-        std::vector<WorldVertex> vertices(3);
-        vertices[0].x=-1; vertices[0].y=-1;
-        vertices[1].x=3; vertices[1].y=-1;
-        vertices[2].x=-1; vertices[2].y=3;
-        for(auto& v : vertices)
-        {
-            v.z=0.5f;
-            for(auto& value:v.light) value=255;
-            v.uv[0][0]=(v.x+1)*1.3f; v.uv[0][1]=(v.y+1)*1.3f;
-        }
+        ShadingNormal(0,0,0);
         MeshBatch batch{}; batch.indexCount=3; batch.descriptor.textureCount=1;
         batch.descriptor.cullMode=CullMode::None;
-        std::vector<MeshBatch> geometry{batch}; std::vector<unsigned> indices{0,1,2};
-        StageMesh source;
-        Require(source.SetData(vertices,indices,geometry) && mesh.Upload(&backend,source), "mesh failed");
         batches[0].geometry=batch; batches[0].baseTextureCount=1; batches[0].texturePresent[0]=true;
         batches[0].alphaTest=true;
         glGenTextures(1,&color); textures[0].stages[0]=color;
@@ -157,8 +145,28 @@ struct Fixture
         renderer.DrawSkinned(&backend, geometry, batches, source.palette, &source.lighting, 1,
             draw, {}, source.anchor, false, &textures);
     }
+    // The full-screen receiver; a zero normal shades with its geometric plane.
+    void ShadingNormal(float x, float y, float z)
+    {
+        std::vector<WorldVertex> vertices(3);
+        vertices[0].x=-1; vertices[0].y=-1;
+        vertices[1].x=3; vertices[1].y=-1;
+        vertices[2].x=-1; vertices[2].y=3;
+        for(auto& v : vertices)
+        {
+            v.z=0.5f; v.nx=x; v.ny=y; v.nz=z;
+            for(auto& value:v.light) value=255;
+            v.uv[0][0]=(v.x+1)*1.3f; v.uv[0][1]=(v.y+1)*1.3f;
+        }
+        MeshBatch batch{}; batch.indexCount=3; batch.descriptor.textureCount=1;
+        batch.descriptor.cullMode=CullMode::None;
+        std::vector<MeshBatch> geometry{batch}; std::vector<unsigned> indices{0,1,2};
+        StageMesh source;
+        Require(source.SetData(vertices,indices,geometry) && mesh.Upload(&backend,source), "mesh failed");
+    }
+    // fold raises the map's right half above the plane: a concave crease.
     void Plane(float slopeU, float slopeV, float footprint, float shift, bool occluder,
-        float separation = 0.15f)
+        float separation = 0.15f, float fold = 0.0f)
     {
         for(int cascade=0;cascade<3;++cascade)
         {
@@ -172,7 +180,8 @@ struct Fixture
             std::vector<float> values(depthSize*depthSize);
             for(int y=0;y<depthSize;++y) for(int x=0;x<depthSize;++x)
                 values[y*depthSize+x]=0.5f+slopeU*((x+0.5f)/depthSize-0.5f)+
-                    slopeV*((y+0.5f)/depthSize-0.5f)-(occluder && x<depthSize/2 ? separation : 0);
+                    slopeV*((y+0.5f)/depthSize-0.5f)-(occluder && x<depthSize/2 ? separation : 0)-
+                    (x>=depthSize/2 ? fold*((x+0.5f)/depthSize-0.5f) : 0);
             glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D,depths[cascade]);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
@@ -231,6 +240,8 @@ struct Fixture
 
 int main(int argc,char** argv)
 {
+    TakeRenderEvidenceArgument(argc,argv);
+    LampAssetDirectory()=TakeArgument(argc,argv,"--lamp-assets");
     const bool timingsOnly=argc==2 && std::string(argv[1])=="--timings-only";
     const bool benchmark=timingsOnly || (argc==2 && std::string(argv[1])=="--benchmark");
     const int width=benchmark?1920:128, height=benchmark?1080:128;
@@ -251,6 +262,7 @@ int main(int argc,char** argv)
         CheckLocalLighting(fixture);
         CheckEnvironmentLighting(fixture);
         CheckSoftShadows(fixture);
+        CheckShadowCrease(fixture);
         CheckActorOutline(fixture);
         CheckActorEquipmentOverlay(fixture);
         CheckPointShadowReceivers(fixture);

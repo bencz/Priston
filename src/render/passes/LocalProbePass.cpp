@@ -8,11 +8,6 @@ namespace Priston::Render
 {
 	namespace
 	{
-		bool LocalProbesEnabled()
-		{
-			static const bool enabled = ParseScreenSpaceSetting(std::getenv("PRISTON_LOCAL_PROBES"));
-			return enabled;
-		}
 		// The probe sits above the player; the parallax box spans the nearby world.
 		constexpr float kLocalProbeHeight = 40.0f;
 		constexpr float kLocalProbeHalfWidth = 500.0f;
@@ -22,11 +17,6 @@ namespace Priston::Render
 		// time of day and weather.
 		constexpr float kLocalProbeMove = 200.0f;
 		constexpr auto kLocalProbeRefresh = std::chrono::seconds(5);
-	}
-
-	bool ModernRenderSystem::LocalProbesConfigured()
-	{
-		return LocalProbesEnabled();
 	}
 
 	void ModernRenderSystem::BeginLocalProbeFrame()

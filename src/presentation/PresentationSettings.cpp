@@ -2,9 +2,14 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <string>
 
 namespace
 {
+using Priston::Presentation::GraphicsSettings;
+using Priston::Presentation::QualityPreset;
+using Priston::Presentation::ToneMapping;
+
 constexpr unsigned int kMaximumPacingRate = 1000;
 
 bool EqualsAsciiIgnoreCase(const char* value, const char* expected)
@@ -25,36 +30,260 @@ bool EqualsAsciiIgnoreCase(const char* value, const char* expected)
     return *value == '\0' && *expected == '\0';
 }
 
-Priston::Presentation::PresentationSettings currentSettings;
+// on/off, true/false and 1/0; anything else is not a boolean.
+bool ParseBoolean(const char* value, bool* result)
+{
+    if(EqualsAsciiIgnoreCase(value, "on") || EqualsAsciiIgnoreCase(value, "true") || EqualsAsciiIgnoreCase(value, "1"))
+        return *result = true, true;
+    if(EqualsAsciiIgnoreCase(value, "off") || EqualsAsciiIgnoreCase(value, "false") || EqualsAsciiIgnoreCase(value, "0"))
+        return *result = false, true;
+    return false;
+}
+
+bool ParseUnsigned(const char* value, unsigned int maximum, unsigned int* result)
+{
+    if(!value || !*value)
+        return false;
+    char* end = nullptr;
+    const unsigned long parsed = std::strtoul(value, &end, 10);
+    if(*end || parsed > maximum)
+        return false;
+    *result = static_cast<unsigned int>(parsed);
+    return true;
+}
+
+// Scene MSAA: off (or 1), 2, 4 and 8.
+bool ParseMultisample(const char* value, unsigned int* result)
+{
+    if(EqualsAsciiIgnoreCase(value, "off") || EqualsAsciiIgnoreCase(value, "1"))
+        return *result = 1, true;
+    for(unsigned int samples : {2u, 4u, 8u})
+        if(EqualsAsciiIgnoreCase(value, std::to_string(samples).c_str()))
+            return *result = samples, true;
+    return false;
+}
+
+struct PresetName
+{
+    QualityPreset preset;
+    const char* name;
+};
+constexpr PresetName kPresetNames[] = {
+    {QualityPreset::Low, "Low"},
+    {QualityPreset::Medium, "Medium"},
+    {QualityPreset::High, "High"},
+    {QualityPreset::Ultra, "Ultra"},
+    {QualityPreset::Custom, "Custom"}};
+
+// One on/off option of GraphicsSettings.
+struct BooleanKey
+{
+    const char* key;
+    bool GraphicsSettings::*field;
+};
+constexpr BooleanKey kBooleanKeys[] = {
+    {"VSync", &GraphicsSettings::vsync},
+    {"TemporalAA", &GraphicsSettings::temporalAntialiasing},
+    {"AmbientOcclusion", &GraphicsSettings::ambientOcclusion},
+    {"ContactShadows", &GraphicsSettings::contactShadows},
+    {"ScreenReflections", &GraphicsSettings::screenReflections},
+    {"LocalProbes", &GraphicsSettings::localProbes},
+    {"VolumetricLight", &GraphicsSettings::volumetricLight},
+    {"DepthOfField", &GraphicsSettings::depthOfField},
+    {"CameraMotionBlur", &GraphicsSettings::cameraMotionBlur},
+    {"PointShadows", &GraphicsSettings::pointShadows}};
+
+constexpr const char* kGraphicsKeys[] = {
+    "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "AmbientOcclusion", "ContactShadows",
+    "ScreenReflections", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
+    "PointLighting", "ToneMapper"};
+
+Priston::Presentation::GraphicsSettings currentGraphics;
+Priston::Presentation::DeveloperSettings currentDeveloper;
+Priston::Presentation::PresentationSettings currentPresentation;
+unsigned int graphicsRevision = 0;
+unsigned int fallbackPacingRate = 0;
+
+bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
+{
+    for(const auto& key : kBooleanKeys)
+        if(key.field != &GraphicsSettings::vsync && a.*key.field != b.*key.field)
+            return false;
+    return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting;
+}
+
+void UpdatePresentation()
+{
+    currentPresentation.synchronized = currentGraphics.vsync;
+    currentPresentation.multisampleLimit = currentGraphics.multisampleLimit;
+    currentPresentation.pacingRate = currentGraphics.vsync ? fallbackPacingRate :
+        std::min(currentGraphics.frameRateLimit, kMaximumPacingRate);
+}
 }
 
 namespace Priston::Presentation
 {
-PresentationSettings ParsePresentationSettings(const char* multisample, const char* developerOverride)
+GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
 {
-    PresentationSettings settings;
-    settings.synchronized = !EqualsAsciiIgnoreCase(developerOverride, "unlimited");
-    if(EqualsAsciiIgnoreCase(multisample, "off") || EqualsAsciiIgnoreCase(multisample, "1"))
-        settings.multisampleLimit = 1;
-    else if(EqualsAsciiIgnoreCase(multisample, "2"))
-        settings.multisampleLimit = 2;
-    else if(EqualsAsciiIgnoreCase(multisample, "4"))
+    GraphicsSettings settings;
+    settings.preset = preset;
+    switch(preset)
+    {
+    case QualityPreset::Low:
+        settings.temporalAntialiasing = false;
+        settings.ambientOcclusion = settings.contactShadows = settings.screenReflections = false;
+        settings.localProbes = settings.volumetricLight = settings.depthOfField = false;
+        settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
+        break;
+    case QualityPreset::Medium:
+        settings.contactShadows = settings.screenReflections = false;
+        settings.volumetricLight = settings.depthOfField = false;
+        settings.cameraMotionBlur = settings.pointShadows = false;
+        break;
+    case QualityPreset::Ultra:
         settings.multisampleLimit = 4;
+        break;
+    case QualityPreset::High:
+    case QualityPreset::Custom:
+        break;
+    }
     return settings;
+}
+
+GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
+{
+    QualityPreset preset = QualityPreset::High;
+    const char* presetValue = read("GraphicsPreset");
+    // A file written before the registry existed only carries the launcher's
+    // MSAA value: it starts from the High preset instead.
+    if(!presetValue)
+        return PresetGraphicsSettings(preset);
+    for(const auto& entry : kPresetNames)
+        if(EqualsAsciiIgnoreCase(presetValue, entry.name))
+            preset = entry.preset;
+    GraphicsSettings settings = PresetGraphicsSettings(preset);
+    for(const auto& key : kBooleanKeys)
+    {
+        bool value = false;
+        if(ParseBoolean(read(key.key), &value))
+            settings.*key.field = value;
+    }
+    unsigned int number = 0;
+    if(ParseUnsigned(read("FrameRateLimit"), kMaximumPacingRate, &number))
+        settings.frameRateLimit = number;
+    if(ParseMultisample(read("MSAA"), &number))
+        settings.multisampleLimit = number;
+    const char* lighting = read("PointLighting");
+    if(EqualsAsciiIgnoreCase(lighting, "pixel"))
+        settings.pixelPointLighting = true;
+    else if(EqualsAsciiIgnoreCase(lighting, "vertex"))
+        settings.pixelPointLighting = false;
+    const char* mapper = read("ToneMapper");
+    if(EqualsAsciiIgnoreCase(mapper, "neutral"))
+        settings.toneMapping = ToneMapping::PbrNeutral;
+    else if(EqualsAsciiIgnoreCase(mapper, "agx"))
+        settings.toneMapping = ToneMapping::AgX;
+    if(preset != QualityPreset::Custom && !SameQuality(settings, PresetGraphicsSettings(preset)))
+        settings.preset = QualityPreset::Custom;
+    return settings;
+}
+
+GraphicsSettings ApplyQualityPreset(const GraphicsSettings& settings, QualityPreset preset)
+{
+    GraphicsSettings result = preset == QualityPreset::Custom ? settings : PresetGraphicsSettings(preset);
+    result.preset = preset;
+    result.vsync = settings.vsync;
+    result.frameRateLimit = settings.frameRateLimit;
+    result.toneMapping = settings.toneMapping;
+    return result;
+}
+
+QualityPreset MatchingPreset(const GraphicsSettings& settings)
+{
+    for(const auto preset : {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High, QualityPreset::Ultra})
+        if(SameQuality(settings, PresetGraphicsSettings(preset)))
+            return preset;
+    return QualityPreset::Custom;
+}
+
+const char* QualityPresetName(QualityPreset preset)
+{
+    for(const auto& entry : kPresetNames)
+        if(entry.preset == preset)
+            return entry.name;
+    return "Custom";
+}
+
+DeveloperSettings ReadDeveloperSettings(const SettingReader& read)
+{
+    DeveloperSettings settings;
+    ParseBoolean(read("DevOpenGLDebug"), &settings.openGlDebug);
+    ParseBoolean(read("DevRenderStatistics"), &settings.renderStatistics);
+    ParseBoolean(read("DevShadowTrace"), &settings.shadowTrace);
+    ParseBoolean(read("DevProjectedMetrics"), &settings.projectedMetrics);
+    if(const char* path = read("DevFrameMetrics"))
+        settings.frameMetricsPath = path;
+    if(const char* scene = read("DevMetricsScene"))
+        settings.metricsScene = scene;
+    if(const char* entities = read("DevMetricsEntityCount"))
+        settings.metricsEntityCount = entities;
+    return settings;
+}
+
+void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter& write)
+{
+    write("GraphicsPreset", QualityPresetName(settings.preset));
+    for(const auto& key : kBooleanKeys)
+        write(key.key, settings.*key.field ? "on" : "off");
+    write("FrameRateLimit", std::to_string(settings.frameRateLimit).c_str());
+    write("MSAA", settings.multisampleLimit <= 1 ? "off" : std::to_string(settings.multisampleLimit).c_str());
+    write("PointLighting", settings.pixelPointLighting ? "pixel" : "vertex");
+    write("ToneMapper", settings.toneMapping == ToneMapping::AgX ? "agx" : "neutral");
+}
+
+const char* const* GraphicsSettingKeys(unsigned int* count)
+{
+    if(count)
+        *count = static_cast<unsigned int>(sizeof(kGraphicsKeys) / sizeof(kGraphicsKeys[0]));
+    return kGraphicsKeys;
+}
+
+const GraphicsSettings& CurrentGraphicsSettings()
+{
+    return currentGraphics;
+}
+
+const DeveloperSettings& CurrentDeveloperSettings()
+{
+    return currentDeveloper;
+}
+
+void SetGraphicsSettings(const GraphicsSettings& settings)
+{
+    currentGraphics = settings;
+    ++graphicsRevision;
+    UpdatePresentation();
+}
+
+void SetDeveloperSettings(const DeveloperSettings& settings)
+{
+    currentDeveloper = settings;
+}
+
+unsigned int GraphicsSettingsRevision()
+{
+    return graphicsRevision;
 }
 
 const PresentationSettings& CurrentPresentationSettings()
 {
-    return currentSettings;
-}
-
-void ConfigurePresentationSettings(const char* multisample)
-{
-    currentSettings = ParsePresentationSettings(multisample, std::getenv("PRISTON_PRESENTATION"));
+    UpdatePresentation();
+    return currentPresentation;
 }
 
 void SetPresentationPacingRate(unsigned int hertz)
 {
-    currentSettings.pacingRate = currentSettings.synchronized ? std::min(hertz, kMaximumPacingRate) : 0;
+    fallbackPacingRate = std::min(hertz, kMaximumPacingRate);
+    UpdatePresentation();
 }
 }

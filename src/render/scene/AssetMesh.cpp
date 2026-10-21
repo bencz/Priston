@@ -3,8 +3,10 @@
 #include "render/scene/RenderMath.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <tuple>
@@ -512,6 +514,69 @@ bool ActorFrameMesh::ApplyLods(const MeshLodLevels &levels)
     return true;
 }
 
+void SmoothFacetedNormals(std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices,
+    const std::vector<bool> &eligible, float creaseDegrees)
+{
+    struct Corner
+    {
+        std::array<std::uint32_t, 3> position;
+        std::array<float, 3> normal;
+        float weight;
+    };
+    const auto bits = [](float value) { std::uint32_t result; std::memcpy(&result, &value, 4); return result; };
+    const auto unit = [](float x, float y, float z) {
+        const float length = std::sqrt(x * x + y * y + z * z);
+        return length > 0 ? std::array<float, 3>{x / length, y / length, z / length} : std::array<float, 3>{};
+    };
+    std::vector<Corner> corners;
+    corners.reserve(indices.size());
+    for (std::size_t first = 0; first + 2 < indices.size(); first += 3)
+    {
+        const unsigned triangle[3] = {indices[first], indices[first + 1], indices[first + 2]};
+        if (!eligible[triangle[0]] || !eligible[triangle[1]] || !eligible[triangle[2]]) continue;
+        // Every corner of an eligible triangle carries its plane normal.
+        const auto &flat = vertices[triangle[0]];
+        const auto normal = unit(flat.nx, flat.ny, flat.nz);
+        if (normal[0] == 0 && normal[1] == 0 && normal[2] == 0) continue;
+        for (unsigned corner = 0; corner < 3; ++corner)
+        {
+            const auto &p = vertices[triangle[corner]];
+            const auto &q = vertices[triangle[(corner + 1) % 3]];
+            const auto &r = vertices[triangle[(corner + 2) % 3]];
+            const auto u = unit(q.x - p.x, q.y - p.y, q.z - p.z), v = unit(r.x - p.x, r.y - p.y, r.z - p.z);
+            const float angle = std::acos(std::clamp(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1.0f, 1.0f));
+            if (!(angle > 0)) continue;
+            corners.push_back({{bits(p.x), bits(p.y), bits(p.z)}, normal, angle});
+        }
+    }
+    std::sort(corners.begin(), corners.end(), [](const Corner &a, const Corner &b) { return a.position < b.position; });
+    std::vector<std::pair<std::array<std::uint32_t, 3>, unsigned>> targets;
+    targets.reserve(vertices.size());
+    for (unsigned index = 0; index < vertices.size(); ++index)
+        if (eligible[index])
+            targets.push_back({{bits(vertices[index].x), bits(vertices[index].y), bits(vertices[index].z)}, index});
+    std::sort(targets.begin(), targets.end());
+    const float threshold = std::cos(creaseDegrees * 3.14159265358979f / 180.0f);
+    auto group = corners.begin();
+    for (const auto &[position, index] : targets)
+    {
+        while (group != corners.end() && group->position < position) ++group;
+        auto &vertex = vertices[index];
+        const auto own = unit(vertex.nx, vertex.ny, vertex.nz);
+        float sum[3] = {};
+        for (auto corner = group; corner != corners.end() && corner->position == position; ++corner)
+            if (corner->normal[0] * own[0] + corner->normal[1] * own[1] + corner->normal[2] * own[2] >= threshold)
+                for (int axis = 0; axis < 3; ++axis) sum[axis] += corner->normal[axis] * corner->weight;
+        const auto smooth = unit(sum[0], sum[1], sum[2]);
+        if (smooth[0] != 0 || smooth[1] != 0 || smooth[2] != 0)
+        {
+            vertex.nx = smooth[0];
+            vertex.ny = smooth[1];
+            vertex.nz = smooth[2];
+        }
+    }
+}
+
 bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
     const std::filesystem::path &directory, DWORD hiddenMaterialMask)
 {
@@ -636,6 +701,13 @@ bool StageMesh::BuildFromAsset(std::shared_ptr<const smLib3d::Model> model,
             indices[target + 2] = source[index + 2];
         }
     auto vertices = std::move(geometry.vertices_);
+    const auto &meshes = geometry.asset_->Data().meshes;
+    std::vector<bool> planar(meshes.size()), eligible(vertices.size());
+    for (std::size_t mesh = 0; mesh < meshes.size(); ++mesh)
+        planar[mesh] = meshes[mesh].tangents.empty() && smLib3d::HasPlaneShadingNormals(meshes[mesh]);
+    for (std::size_t vertex = 0; vertex < vertices.size(); ++vertex)
+        eligible[vertex] = planar[geometry.assetVertices_[vertex].mesh];
+    SmoothFacetedNormals(vertices, indices, eligible);
     UpdateBatchBounds(batches, vertices, indices);
     return SetData(vertices, indices, batches);
 }

@@ -208,6 +208,8 @@ public:
 
 private:
     friend class UiImage;
+    // Re-derives the frame-loop pacing after the graphics settings changed.
+    void UpdatePresentationPacing();
     template<typename Vertex>
     HRESULT SubmitTypedVertices(Priston::Render::PrimitiveTopology topology,
         const Vertex* vertices, std::size_t vertexCount, std::size_t capacity);

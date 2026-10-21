@@ -30,7 +30,7 @@ int RunBgmTransitionTests()
 {
     // Exercise the real game transition and decoder/mixer, with no sound device
     // or network requirement. No assets or configuration files are rewritten.
-    SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
+    SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
     Require(Init_BGM(nullptr) != FALSE, "Cannot initialize dummy BGM device");
     smConfig.BGM_Mode = 1;
     Require(PlayBGM_Direct(BGM_CODE_FOREST) != FALSE, "Forest track did not load");

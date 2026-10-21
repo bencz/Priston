@@ -24,6 +24,7 @@
 #include "app/PresentationPacing.h"
 #include "app/WorldPresentation.h"
 #include "presentation/ui/GameHud.h"
+#include "presentation/ui/GraphicsOptionsWindow.h"
 
 #include "platform/Platform.h"
 #include <stdio.h>
@@ -1422,7 +1423,9 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 				if ( VRKeyBuff[VK_SHIFT] )  
 					QuitGame();
 				else {
-					if ( cInterFace.ChatFlag ) 
+					if ( Priston::Ui::GraphicsOptions::IsOpen() )
+						Priston::Ui::GraphicsOptions::Close();
+					else if ( cInterFace.ChatFlag ) 
 						cInterFace.ChatFlag = 0;
 					else {
 						if ( cInvenTory.OpenFlag || cCharStatus.OpenFlag || cSkill.OpenFlag || ExitButtonClick ) {

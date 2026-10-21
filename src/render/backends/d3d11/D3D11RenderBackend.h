@@ -24,6 +24,8 @@ namespace Render
 
 		bool BeginFrame() override;
 		int SwapInterval() const { return vsync_ ? 1 : 0; }
+		// Applies from the next Present; the swap chain allows both intervals.
+		void SetVSync(bool vsync) { vsync_ = vsync; }
 		RenderBackendMetadata Metadata() const;
 		void Clear(float r, float g, float b, float a) override;
 		void ClearDepth() override;
@@ -63,6 +65,7 @@ namespace Render
 		bool deviceLost_;
 		bool flipPresentation_ = false;
 		bool allowTearing_ = false;
+		UINT swapChainFlags_ = 0;
 		HANDLE frameLatencyWaitable_ = nullptr;
 		bool frameLatencyWaited_ = false;
 		HRESULT lastPresentResult_ = S_OK;
