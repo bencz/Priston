@@ -469,13 +469,15 @@ When `lpMasterPlayInfo != NULL`, the targeting loop scans `lpStgArea->lpCharMons
 - If `HoSkillCode` is set and `HoSkillMode=0`: only attacks what the master is targeting.
 - A summon's melee hit (`character.cpp`, `FrameCounter == 40`) lands only when the accuracy roll succeeds, the target's `Life[0] > 0` and the target is not in `CHRMOTION_STATE_DEAD`; the accuracy `rand()` is consumed before those checks. `rsSkillDamage_AroundMonster()` (`OnSever.cpp`, monster area skills such as Guardian Saint) likewise skips monsters that are dead or have `Life[0] <= 0`. The same DEAD exclusion applies to player attacks in `Svr_Damge.cpp`.
 
-Player-summoned Metal Golems (Mechanician) and Recall Wolverines (Archer) start
-in Auto mode (`HoSkillMode=1`, `OpenMonsterFromSkill`) and acquire nearby
-enemies through this targeting loop, like crystal summons. Double-clicking the
-active skill icon switches between Manual and Auto; a new cast resets the summon
-and tooltip to Auto (`SummonSkillCodeIndex[0]` and `[2]`, set again by
-`F_Metal_Golem` and `F_Recall_Wolverin`). Fire Elemental (Magician, index 1)
-still starts in Manual mode.
+Every skill summon starts in Auto mode (`HoSkillMode=1`, `OpenMonsterFromSkill`):
+Metal Golem (Mechanician), Recall Wolverine (Archer) and Fire Elemental
+(Magician). Like crystal summons, they acquire nearby enemies through this
+targeting loop. The original game started them in Manual mode, in which a summon
+attacks only its owner's current target (`lpChrTarget`, set by the owner's
+attacks), so a fresh summon stood idle until the owner attacked. Double-clicking
+the active skill icon still switches between Manual and Auto. A new cast resets
+the summon and its tooltip to Auto (`SummonSkillCodeIndex[0..2]`, set again by
+`F_Metal_Golem`, `F_Fire_Elemental` and `F_Recall_Wolverin`).
 
 Summons are time-limited: if `dwUpdateCharInfoTime` has expired, `Life[0]=0` and motion is set to `CHRMOTION_STATE_DEAD`.
 

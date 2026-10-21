@@ -17,6 +17,7 @@
 #include <smLib3d/Library.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -91,6 +92,42 @@ int main(int argc, char** argv)
             bytes.resize(size - 1);
             write();
             Require(!Priston::ModelIndex::Read(path.string().c_str(), size, *info), "Truncated index accepted");
+        }
+        if (argc == 3 && std::string(argv[1]) == "--dailyquest")
+        {
+            // dailymodel.smd keeps uninitialized (0xffffffff) inline UVs on faces
+            // without texture links; the original renderer never read them.
+            const auto root = std::filesystem::path(argv[2]);
+            smLib3d::LoadOptions options;
+            options.migration = smLib3d::MigrationPolicy::ReadOnly;
+            options.migrateTextures = false;
+            options.role = smLib3d::ImportRole::Model;
+            options.skeleton = root / "dailymodel.smb";
+            const auto model = smLib3d::Load(root / "dailymodel.smd", options).asset;
+            std::size_t triangles = 0;
+            for (const auto &mesh : model.meshes)
+            {
+                triangles += mesh.indices.size() / 3;
+                for (const auto &set : mesh.uvSets)
+                    for (const auto &uv : set)
+                        Require(std::isfinite(uv.x) && std::isfinite(uv.y), "A dailyquest UV is not finite");
+            }
+            Require(model.meshes.size() == 3 && triangles == 2400, "The dailyquest model lost geometry");
+            return 0;
+        }
+        if (argc == 3 && std::string(argv[1]) == "--talk-index")
+        {
+            // The server's NPC preload skips talk (face) indexes; their body index
+            // links them, and alone they failed to decode (46 NPCs).
+            const auto root = std::filesystem::path(argv[2]);
+            const auto body = (root / "TN-003.inx").string(), face = (root / "TN-003f.inx").string();
+            Require(Priston::ModelIndex::IsTalkModelFile(face.c_str(), std::filesystem::file_size(face)),
+                "A talk index was taken for a character model");
+            Require(!Priston::ModelIndex::IsTalkModelFile(body.c_str(), std::filesystem::file_size(body)),
+                "A body index was taken for a talk index");
+            Require(Priston::ModelIndex::Read(body.c_str(), std::filesystem::file_size(body), *info) &&
+                std::strstr(info->szTalkLinkFile, "TN-003f"), "The body index no longer links its talk index");
+            return 0;
         }
         if (argc == 3 && std::string(argv[1]) == "--wolverine")
         {

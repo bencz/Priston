@@ -334,7 +334,15 @@ void AddObjectMesh(Asset &asset, const SourceObject &object, ImportBudget &budge
 				{
 					// Linked UVs supersede the inline cache. Old files may contain
 					// uninitialized inline values, which must not be decoded when unused.
-					coordinate = {record.F32(8 + corner * 8), record.F32(12 + corner * 8)};
+					// The original renderer read only linked UVs, so a non-finite
+					// inline value (dailymodel.smd stores 0xffffffff) is no coordinate.
+					const auto cached = [&](std::uint64_t offset) {
+						const auto bits = record.U32(offset);
+						float value = 0;
+						std::memcpy(&value, &bits, 4);
+						return std::isfinite(value) ? double(value) : 0.0;
+					};
+					coordinate = {cached(8 + corner * 8), cached(12 + corner * 8)};
 				}
 				mesh.uvSets[uv].push_back(coordinate);
 			}

@@ -232,6 +232,14 @@ bool IsSupportedFileSize(std::size_t fileSize)
     return fileSize == LegacyFileSize52 || fileSize == LegacyFileSize104;
 }
 
+bool IsTalkModelFile(const char* path, std::size_t fileSize)
+{
+    if(!IsSupportedFileSize(fileSize))
+        return false;
+    auto info = std::make_unique<smMODELINFO>();
+    return Read(path, fileSize, *info) && info->szTalkMotionFile[0];
+}
+
 bool Read(const char* path, std::size_t fileSize, smMODELINFO& modelInfo)
 {
     if(!path || !IsSupportedFileSize(fileSize))

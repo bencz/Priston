@@ -5122,7 +5122,7 @@ DWORD SummonSkillCode[] = {
 	0,
 
 };
-int SummonSkillCodeIndex[10] = {1, 0, 1}; // Metal Golem and Wolverine start in automatic mode.
+int SummonSkillCodeIndex[10] = {1, 1, 1}; // Every skill summon starts in automatic mode.
 
 //더블클릭이벤트
 int sinDoubleClick()

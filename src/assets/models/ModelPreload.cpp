@@ -1,4 +1,5 @@
 #include "assets/models/PatternCache.h"
+#include "assets/models/ModelIndex.h"
 #include "core/diagnostics/Log.h"
 #include "platform/Types.h"
 #include <climits>
@@ -415,6 +416,7 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 
 						if ( OftSave )
 						{
+							const bool talkModel = Priston::ModelIndex::IsTalkModelFile( szFilePath , fd2.nFileSizeLow );
 							//자주 쓰기 기록
 
 							if ( szChgExt )
@@ -427,7 +429,8 @@ int LoadFolder_Ini( char *szPath , char *szWildCard , char *szChgExt , int OftSa
 
 							lstrcpy( szFilePath , lpPath );
 
-							LoadOftenMeshPattern(szFilePath);
+							if ( !talkModel )
+								LoadOftenMeshPattern(szFilePath);
 						}
 						else 
 						{

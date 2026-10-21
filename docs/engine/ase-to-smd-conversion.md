@@ -197,6 +197,8 @@ Stores 3 UV coordinates per face corner (u[3], v[3]) plus a runtime texture poin
 
 `v[0..2]` = vertex indices A, B, C; `v[3]` = material index. `lpTexLink` = 32-bit runtime pointer into TexLink array (0 = no texture). Note: `F_FACE` also contains `t[3]` (three `F_FTPOINT` UVs) but these are not used in practice; the actual UV data lives in the `TexLink[]` array.
 
+The original renderer read only linked UVs. `ImportVersion1` falls back to this inline cache for faces without links, and reads a non-finite inline value as 0. `char\npc\dailyquest\dailymodel.smd` stores `0xffffffff` there on the 18 faces of its untextured material. Before that rule, the whole model failed with "Source contains a non-finite float", and the NPC "Craft" (`Aventureiro03.NPC`, `atlantis-cabelo.NPC`) had no model. `dailyquest-model` loads the original file from the test fixture.
+
 ---
 
 ## ASE Import (Engine Side)

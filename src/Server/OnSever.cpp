@@ -3696,9 +3696,9 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 				lpChar->lpMasterPlayInfo = lpPlayInfo;
 				lpChar->smMonsterInfo.dwAutoCharCode = 0;
 				lpChar->HoSkillCode = SkillCode;
-				// Metal Golem and Wolverine acquire nearby enemies immediately, like crystal
-				// summons; other summons keep their default.
-				lpChar->HoSkillMode = (SkillCode == SKILL_PLAY_METAL_GOLEM || SkillCode == SKILL_PLAY_RECALL_WOLVERIN) ? 1 : 0;
+				// Skill summons (Metal Golem, Recall Wolverine, Fire Elemental) acquire nearby
+				// enemies immediately, like crystal summons; Manual stays one double-click away.
+				lpChar->HoSkillMode = 1;
 				//lstrcat( lpChar->smCharInfo.szName , "[/]" );		//이름에 표시를..
 				lpChar->smCharInfo.Brood = smCHAR_MONSTER_USER;		//몬스터 종족 (유저편)
 				lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름

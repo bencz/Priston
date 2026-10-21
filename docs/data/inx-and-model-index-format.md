@@ -352,6 +352,19 @@ tables. These are selective merges, not three independent full-object replacemen
 No successful return promises that every referenced mesh, skeleton or texture
 will load later.
 
+A talk (face) index such as `char\npc\TN-003\TN-003f.inx` is only ever reached as
+the talk link of its body index (`TN-003.inx` names it in `szTalkLinkFile`). It
+is recognised by its own `szTalkMotionFile`, which body indexes leave empty
+(46 of the 214 NPC indexes). Decoded on its own it fails: its body motions
+carry no keywords, so `MotionKeyWordDecode` rejects them. The server's
+`LoadOftenNpc` preload scans every `Char\Npc\*\*.inx`, and it skips talk indexes
+(`Priston::ModelIndex::IsTalkModelFile`). Before that, each server start logged
+46 "Model preload failed ... Cannot decode character metadata" errors for
+models the server never uses. The client loads faces through the talk link and
+was never affected. `npc-talk-index` checks the TN-003 pair from the test
+fixture. `Char\Npc\MapleTree\MapleTree.inx` still fails: it was copied from
+`char\monster\MapleTree`, and its keywords hash that original path.
+
 ### Motion State Constants (`CHRMOTION_STATE_*`)
 
 Defined in `src/game/actors/character.h`.
