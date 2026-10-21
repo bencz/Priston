@@ -1,0 +1,38 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+#include "stage_constants.glsl"
+#include "actor_interface.glsl"
+#include "shadow_interface.glsl"
+#ifdef PRISTON_MOTION
+// The same instance's palette in the previous frame (its current one when new).
+layout(std140, binding = 3) uniform PreviousBonePalette
+{
+    mat4 uPreviousBones[256];
+};
+#endif
+
+// Actor shadow casters; locations follow stage_skinned.vert.
+layout(location = 0) in vec3 aPosition;
+layout(location = 2) in ivec4 aLight;
+layout(location = 3) in vec2 aTexCoord0;
+layout(location = 12) in vec4 aJoints;
+layout(location = 13) in vec4 aWeights;
+layout(location = 15) in float aLightingMode;
+
+void main()
+{
+    vec3 worldPosition = SkinPosition(SkinTransform(aJoints, aWeights), aPosition);
+    gl_Position = uWorldViewProjection * vec4(worldPosition + SurfaceDisplacement(worldPosition, uSurfaceMotion.z), 1.0);
+#ifdef PRISTON_MOTION
+    mat4 previous = mat4(0.0);
+    for(int i = 0; i < 4; ++i)
+        if(aWeights[i] > 0.0) previous += uPreviousBones[int(aJoints[i] + 0.5)] * aWeights[i];
+    vCurrentClip = gl_Position;
+    vec3 previousPosition = (previous * vec4(aPosition, 1.0)).xyz + uPreviousActorOrigin.xyz;
+    vPreviousClip = uPreviousViewProjection *
+        vec4(previousPosition + SurfaceDisplacement(previousPosition, uSurfaceMotion.w), 1.0);
+#endif
+    vShadowTexCoord = aTexCoord0 + uTextureStage[0].xy;
+    vShadowAlpha = aLightingMode > 0.5 ? 1.0 : saturate(float(aLight.a) / 255.0);
+}

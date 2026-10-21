@@ -22,16 +22,36 @@ namespace Render
 		void Shutdown();
 		bool BeginScene(ID3D11Device *device, ID3D11DeviceContext *context, int width, int height, const float clearColor[4]);
 		void ClearDepth(ID3D11DeviceContext *context);
-		void Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height);
+		// Resolves the multisampled scene once per frame; returns the single-sample
+		// linear scene view.
+		ID3D11ShaderResourceView *ResolveScene(ID3D11DeviceContext *context);
+		// Composes into targetView. basis replaces the resolved scene (the
+		// temporal antialiasing history) when not null.
+		void Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height,
+			ID3D11ShaderResourceView *basis = nullptr);
+		// Copies the scene drawn so far (the world and its effects, before HUD
+		// or portraits drawn into the scene) into the world layer.
+		bool CaptureWorldLayer(ID3D11DeviceContext *context);
+		ID3D11ShaderResourceView *WorldLayer() const { return layerShaderViews_[0]; }
+		// effects where the resolved scene still equals the world layer, the
+		// resolved scene where later draws changed it; null without targets.
+		ID3D11ShaderResourceView *RestoreOverlays(ID3D11DeviceContext *context, ID3D11ShaderResourceView *effects);
 		bool ReadScene(ID3D11Device *device, ID3D11DeviceContext *context,
 			std::vector<unsigned char> &rgba, int &width, int &height);
 
 		void SetSettings(const FilterEffectSettings &settings);
 		void SetBrightContrastAlpha(unsigned int alpha);
 		void SetHdrSettings(const HdrCompositionSettings &settings) { hdr_ = settings; }
+		// Replaces the colour grading table; an empty table disables grading.
+		void SetColorGrading(ID3D11Device *device, const ColorGradingTable &table);
+		// True once a scene target holds the frame: draws then write linear light.
+		bool SceneLinear() const { return sceneTexture_ != nullptr; }
 		// Presentation time of the frame being composed; drives eye adaptation.
 		void SetFrameSeconds(float seconds) { frameSeconds_ = seconds; }
 		const HdrCompositionSettings &HdrSettings() const { return hdr_; }
+		const ColorGradingTable &ColorGrading() const { return grading_; }
+		// Contrast-adaptive sharpening of the next composition, 0 to 1 (0 disables).
+		void SetSharpening(float sharpening) { sharpening_ = sharpening; }
 		const FilterEffectSettings &Settings() const { return settings_; }
 		bool Ready() const { return ready_; }
 		UINT SampleCount() const { return sampleCount_; }
@@ -84,6 +104,9 @@ namespace Render
 		UINT allocatedCap_ = 0;
 		FilterEffectSettings settings_;
 		HdrCompositionSettings hdr_;
+		ColorGradingTable grading_;
+		float sharpening_ = 0.0f;
+		ID3D11ShaderResourceView *gradingView_ = nullptr;
 
 		ID3D11Texture2D *sceneTexture_;
 		ID3D11RenderTargetView *sceneTargetView_;
@@ -96,6 +119,13 @@ namespace Render
 		ID3D11Texture2D *historyTextures_[2];
 		ID3D11RenderTargetView *historyTargetViews_[2];
 		ID3D11ShaderResourceView *historyShaderViews_[2];
+		// World layer and the scene with its overlays restored.
+		ID3D11Texture2D *layerTextures_[2] = {};
+		ID3D11RenderTargetView *layerTargetViews_[2] = {};
+		ID3D11ShaderResourceView *layerShaderViews_[2] = {};
+		bool layerAllocationAttempted_ = false;
+		bool EnsureLayerTargets(ID3D11DeviceContext *context);
+		void BindPassPipeline(ID3D11DeviceContext *context);
 		ID3D11Texture2D *quarterTexture_;
 		ID3D11RenderTargetView *quarterTargetView_;
 		ID3D11ShaderResourceView *quarterShaderView_;
@@ -103,6 +133,7 @@ namespace Render
 		ID3D11DepthStencilView *depthView_;
 		int historyRead_;
 		bool historyValid_;
+		bool sceneResolved_ = false;
 		bool historyAllocationAttempted_ = false;
 		bool quarterAllocationAttempted_ = false;
 		ID3D11Texture2D *bloomTextures_[kMaxBloomLevels] = {};
@@ -110,7 +141,7 @@ namespace Render
 		ID3D11ShaderResourceView *bloomShaderViews_[kMaxBloomLevels] = {};
 		unsigned int bloomLevels_ = 0;
 		bool bloomAllocationAttempted_ = false;
-		static constexpr unsigned int kAdaptationLevels = sizeof(kAdaptationLevelSizes) / sizeof(kAdaptationLevelSizes[0]);
+		static constexpr unsigned int kAdaptationLevels = sizeof(kAdaptationLevelChain) / sizeof(kAdaptationLevelChain[0]);
 		ID3D11Texture2D *adaptationLevelTextures_[kAdaptationLevels] = {};
 		ID3D11RenderTargetView *adaptationLevelTargets_[kAdaptationLevels] = {};
 		ID3D11ShaderResourceView *adaptationLevelViews_[kAdaptationLevels] = {};

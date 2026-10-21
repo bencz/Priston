@@ -80,8 +80,8 @@ namespace Render
 		const std::string savedHint = priorHint ? priorHint : "";
 		const bool hadHint = priorHint != nullptr;
 		SDL_SetHint(SDL_HINT_VIDEO_FOREIGN_WINDOW_OPENGL, "1");
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
@@ -181,17 +181,20 @@ namespace Render
 		GLint minor = 0;
 		glGetIntegerv(GL_MAJOR_VERSION, &major);
 		glGetIntegerv(GL_MINOR_VERSION, &minor);
-		if (major < 3 || (major == 3 && minor < 3))
+		if (major < 4 || (major == 4 && minor < 6))
 		{
-			Log::getInstance()->output(LOG_ERROR, "OpenGL 3.3 core or later is required");
+			Log::getInstance()->output(LOG_ERROR, "OpenGL 4.6 core or later is required (driver provides %d.%d)", major, minor);
 			Shutdown();
 			return false;
 		}
 		GLint textureUnits = 0;
 		glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
-		// Eight material stages, three directional cascades, the local atlas and the
-		// environment probe's two cubes and BRDF table are visible to the world shaders.
-		constexpr GLint requiredTextureUnits = 15;
+		// Eight material stages, three directional cascades, the local atlas, the
+		// environment probe's two cubes and BRDF table, the light-cluster buffer,
+		// the scene occlusion, the screen reflections' previous scene and camera
+		// depth and the local reflection probe are visible to the world shaders
+		// (bindings 0-19).
+		constexpr GLint requiredTextureUnits = 20;
 		if (textureUnits < requiredTextureUnits)
 		{
 			Log::getInstance()->output(LOG_ERROR,
@@ -365,6 +368,23 @@ namespace Render
 		if(!context_) return {"OpenGL", "unavailable", "unavailable", swapInterval_};
 		return {description(GL_RENDERER), description(GL_VENDOR), description(GL_VERSION),
 			SDL_GL_GetSwapInterval()};
+	}
+
+	bool OpenGLRenderBackend::ReadPresentation(std::vector<unsigned char> &rgba, int &width, int &height) const
+	{
+		GLint priorRead = 0, priorBuffer = 0;
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &priorRead);
+		glGetIntegerv(GL_READ_BUFFER, &priorBuffer);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, presentationFramebuffer_);
+		glReadBuffer(presentationFramebuffer_ ? GL_COLOR_ATTACHMENT0 : GL_BACK);
+		width = width_;
+		height = height_;
+		rgba.resize(static_cast<std::size_t>(width) * height * 4);
+		glPixelStorei(GL_PACK_ALIGNMENT, 4);
+		glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+		glReadBuffer(static_cast<GLenum>(priorBuffer));
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(priorRead));
+		return glGetError() == GL_NO_ERROR && width > 0 && height > 0;
 	}
 }
 }

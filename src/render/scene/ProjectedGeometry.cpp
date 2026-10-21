@@ -4,6 +4,7 @@
 #include "core/AngleTables.h"
 #include "render/scene/RenderMath.h"
 #include "render/profiling/FrameMetrics.h"
+#include "render/shared/PointLightFalloff.h"
 
 #include <algorithm>
 #include <cmath>
@@ -543,7 +544,7 @@ int ProjectedGeometry::SetCameraPosi ( int x, int y, int z, smEMATRIX *lpeMatrix
 }
 
 //작 성 자 : 오 영 석
-int	ProjectedGeometry::AddDynamicLight( int type, int x, int y, int z, int r, int g, int b, int a, int Range )
+int	ProjectedGeometry::AddDynamicLight( int type, int x, int y, int z, int r, int g, int b, int a, int Range, int sourceRadius )
 {
 	//######################################################################################
 	//작 성 자 : 오 영 석		
@@ -565,6 +566,7 @@ int	ProjectedGeometry::AddDynamicLight( int type, int x, int y, int z, int r, in
 			smRendObjLight[ nRendObjLight ].g = g;
 			smRendObjLight[ nRendObjLight ].b = b;
 			smRendObjLight[ nRendObjLight ].a = a;
+			smRendObjLight[ nRendObjLight ].sourceRadius = sourceRadius;
 
 			smRendObjLight[ nRendObjLight ].Range = Range;
 			dRange = Range>>FLOATNS;
@@ -625,6 +627,7 @@ int	ProjectedGeometry::AddDynamicLight( int type, int x, int y, int z, int r, in
 			smRendLight[ nRendLight ].g = g;
 			smRendLight[ nRendLight ].b = b;
 			smRendLight[ nRendLight ].a = a;
+			smRendLight[ nRendLight ].sourceRadius = sourceRadius;
 
 			smRendLight[ nRendLight ].Range = Range;
 			dRange = Range>>FLOATNS;
@@ -701,6 +704,7 @@ int	ProjectedGeometry::AddDynamicLight( int x, int y, int z, int r, int g, int b
 		smRendLight[ nRendLight ].g = g;
 		smRendLight[ nRendLight ].b = b;
 		smRendLight[ nRendLight ].a = a;
+		smRendLight[ nRendLight ].sourceRadius = 0;
 
 		smRendLight[ nRendLight ].Range = Range;
 		dRange = Range>>FLOATNS;
@@ -2122,6 +2126,18 @@ int ProjectedGeometry::AddRendFaceTextureClip( smRENDFACE *rendface )
 }
 
 //작 성 자 : 오 영 석
+// Q8 power of a light at squared distance dist (world units): the classic
+// (drange - dist) / divisor, or the photometric inverse square in the same
+// scale (PointLightAttenuation).
+static int LegacyLightPower( const smRENDLIGHT &light, int dist, int drange, int divisor )
+{
+	if( !(light.type & smLIGHT_TYPE_PHOTOMETRIC) )
+		return (drange-dist)/divisor;
+	const float radius = static_cast<float>(light.sourceRadius) / static_cast<float>(fONE);
+	return static_cast<int>(Priston::Render::PointLightAttenuation(static_cast<float>(dist), static_cast<float>(drange),
+		true, radius) * static_cast<float>(fONE));
+}
+
 int ProjectedGeometry::SetDynamicObjLight( smRENDVERTEX *sv, int z )
 {
 #if defined(PRISTON_ENABLE_PROJECTED_PROFILING)
@@ -2158,7 +2174,7 @@ int ProjectedGeometry::SetDynamicObjLight( smRENDVERTEX *sv, int z )
 				{
 					drg = smRendObjLight[cnt].falloffDivisor;
 
-					power = (drange-dist)/drg;
+					power = LegacyLightPower(smRendObjLight[cnt], dist, drange, drg);
 					r = (smRendObjLight[cnt].r * power)>>FLOATNS;
 					g = (smRendObjLight[cnt].g * power)>>FLOATNS;
 					b = (smRendObjLight[cnt].b * power)>>FLOATNS;
@@ -2209,7 +2225,7 @@ int ProjectedGeometry::SetDynamicLight( smRENDVERTEX *sv , int z )
 				dist = sx*sx+sz*sz+sy*sy;
 				if ( dist<drange ) {
 					drg = smRendLight[cnt].falloffDivisor;
-					power = (drange-dist)/drg;
+					power = LegacyLightPower(smRendLight[cnt], dist, drange, drg);
 					r = (smRendLight[cnt].r * power)>>FLOATNS;
 					g = (smRendLight[cnt].g * power)>>FLOATNS;
 					b = (smRendLight[cnt].b * power)>>FLOATNS;

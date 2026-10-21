@@ -13,7 +13,7 @@ struct RenderDiagnostics
 {
     bool valid = false;
     double frameMs = 0, cpuSubmitMs = 0, presentMs = 0;
-    std::uint64_t worldDraws = 0, shadowDraws = 0, triangles = 0;
+    std::uint64_t worldDraws = 0, shadowDraws = 0, depthPrepassDraws = 0, triangles = 0;
     std::uint64_t testedBatches = 0, rejectedBatches = 0;
     std::uint64_t constantUpdates = 0, constantBytes = 0, paletteBytes = 0;
     // Raw last-frame CPU durations, enabled with F9/CSV. Preparation includes

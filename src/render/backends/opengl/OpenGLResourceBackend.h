@@ -16,7 +16,6 @@ struct OpenGLResourceBackend
     using TextureHandle = GLuint;
     using BufferHandle = GLuint;
     static constexpr const char *Name = "OpenGL";
-    static constexpr std::size_t StageUploadBudget = 4; // 0 completes all uploads.
     static TextureHandle LoadTexture(Device *device, Context *context, TextureCache *cache,
                                      const Priston::Render::TextureReference *texture, const void *owner)
     {

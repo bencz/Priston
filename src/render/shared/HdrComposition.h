@@ -3,21 +3,52 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+
+#include "render/shared/ColorGrading.h"
 
 namespace Priston::Render
 {
-// Display-referred HDR. The scene target stores legacy byte-space colors and the
-// PBR shader's sRGB-encoded output unclamped in half floats; additive effects and
-// PBR highlights may exceed one. Composition adds bloom from the energy above
-// bloomThreshold, then maps the result to the display. The defaults are the legacy
-// presentation: with shoulderStart at one each channel clips at one exactly like
-// the 8-bit framebuffer the classic content was authored against (additive stacks
-// keep their white-hot cores), so only the bloom is new.
+// Scene-linear HDR. Every draw computes display-referred color (the classic
+// authored light, fog and blend inputs) and the half-float scene target stores it
+// as linear light, so blending, bloom and exposure act on light; additive effects
+// and PBR highlights exceed one. Composition adds bloom from the energy above
+// bloomThreshold, maps the result with the Khronos PBR Neutral operator, encodes
+// it as sRGB and applies the optional colour-grading table.
+// Display transform of the composition: the Khronos PBR Neutral operator
+// (default), or AgX (Sobotka), which compresses highlights and their colour
+// like film; PRISTON_TONEMAP=agx selects it.
+enum class ToneMapper
+{
+    PbrNeutral = 0,
+    AgX = 1
+};
+inline ToneMapper ConfiguredToneMapper()
+{
+    static const ToneMapper mapper = [] {
+        const char *value = std::getenv("PRISTON_TONEMAP");
+        return value && (std::strcmp(value, "agx") == 0 || std::strcmp(value, "AgX") == 0) ?
+            ToneMapper::AgX : ToneMapper::PbrNeutral;
+    }();
+    return mapper;
+}
+
 struct HdrCompositionSettings
 {
     float exposure = 1.0f;
-    float shoulderStart = 1.0f;
+    ToneMapper toneMapper = ConfiguredToneMapper();
+    // Physical bloom: a lens scatters a small share of all light around it,
+    // not only the energy above the threshold. That share leaves the image and
+    // returns blurred through the bloom chain (energy is conserved).
+    float lensScatter = 0.04f;
+    // Triangular dither of the 8-bit output, in steps: smooth gradients such as
+    // the sky and fog keep no bands.
+    float outputDither = 1.0f;
+    // The Khronos PBR Neutral toe removes the 4% dielectric reflectance that the
+    // BRDF adds to every lit material. Classic worlds have no such reflection, so
+    // only physically based worlds enable it.
+    bool neutralToe = false;
     float bloomThreshold = 1.0f;
     float bloomKnee = 0.0f;
     float bloomIntensity = 0.6f;
@@ -30,18 +61,37 @@ struct HdrCompositionSettings
     float adaptationMaximum = 1.25f;
     float adaptationShortSeconds = 0.5f;
     float adaptationLongSeconds = 20.0f;
+    // The scene level is the mean log luminance between these percentiles of
+    // its histogram: the darkest corners and the sun or specular highlights do
+    // not move the exposure.
+    float adaptationLowPercentile = 0.10f;
+    float adaptationHighPercentile = 0.95f;
 };
 
-// Worlds whose stage materials are physically based (the HD remasters) roll
-// highlights off with a hue-preserving shoulder from 0.8 and soften the bloom
-// threshold.
+// Worlds whose stage materials are physically based (the HD remasters) use the
+// full Khronos PBR Neutral operator with its toe, soften the bloom threshold and
+// adapt to sudden brightness changes.
 inline HdrCompositionSettings PhysicallyBasedHdrComposition()
 {
     HdrCompositionSettings settings;
-    settings.shoulderStart = 0.8f;
+    settings.neutralToe = true;
     settings.bloomKnee = 0.2f;
     settings.eyeAdaptation = true;
     return settings;
+}
+
+// FilterShaderConstants::outputParameters of a filter pass (mode 3 the bloom
+// prefilter, 6 the composition, whose bloom texture may be bound): the tone
+// mapper, the output dither, and the lens scatter, which the composition
+// removes from the scene only when the bloom chain returns it.
+inline void PopulateOutputParameters(const HdrCompositionSettings &settings, int mode, bool bloomBound,
+    unsigned int bloomLevels, float output[4])
+{
+    const bool scatter = bloomLevels > 0 && settings.bloomIntensity > 0.0f && settings.lensScatter > 0.0f;
+    output[0] = settings.toneMapper == ToneMapper::AgX ? 1.0f : 0.0f;
+    output[1] = mode == 6 ? settings.outputDither : 0.0f;
+    output[2] = mode == 6 && bloomBound && scatter ? settings.lensScatter : 0.0f;
+    output[3] = mode == 3 && scatter ? settings.lensScatter / settings.bloomIntensity : 0.0f;
 }
 
 // Share of the way an average of time constant seconds moves toward the current
@@ -59,14 +109,94 @@ inline float EyeAdaptationExposure(float shortLog, float longLog, const HdrCompo
     return std::clamp(std::exp(longLog - shortLog), settings.adaptationMinimum, settings.adaptationMaximum);
 }
 
-// Luminance reduction chain of eye adaptation, from the scene to one texel.
-inline constexpr int kAdaptationLevelSizes[] = {256, 64, 16, 4, 1};
+// Eye adaptation's luminance chain: log luminance of the scene (filter pass 7),
+// its 4x4 average (pass 8), a histogram of that level (pass 10, one texel per
+// bin) and the percentile-trimmed mean (pass 11).
+struct AdaptationLevel
+{
+    int width, height, pass;
+};
+inline constexpr AdaptationLevel kAdaptationLevelChain[] = {{256, 256, 7}, {64, 64, 8}, {64, 1, 10}, {1, 1, 11}};
+inline constexpr int kAdaptationHistogramBins = 64;
+// Natural-log luminance range of the histogram's bins.
+inline constexpr float kAdaptationHistogramMinLog = -8.0f;
+inline constexpr float kAdaptationHistogramMaxLog = 4.0f;
+
+inline int AdaptationHistogramBin(float logLuminance)
+{
+    const float scale = kAdaptationHistogramBins / (kAdaptationHistogramMaxLog - kAdaptationHistogramMinLog);
+    return std::clamp(static_cast<int>(std::floor((logLuminance - kAdaptationHistogramMinLog) * scale)), 0,
+        kAdaptationHistogramBins - 1);
+}
+
+// CPU mirror of filter passes 10 and 11: the bins holding the low and high
+// percentiles of the samples bound the kept range; the level is the exact
+// mean of the samples in those bins.
+inline float TrimmedMeanLog(const float *samples, int count, float low, float high)
+{
+    float bins[kAdaptationHistogramBins] = {};
+    for(int i = 0; i < count; ++i) bins[AdaptationHistogramBin(samples[i])] += 1.0f;
+    const float first = low * static_cast<float>(count), last = high * static_cast<float>(count);
+    int lowBin = kAdaptationHistogramBins - 1, highBin = kAdaptationHistogramBins - 1;
+    float cumulative = 0.0f;
+    for(int bin = kAdaptationHistogramBins - 1; bin >= 0; --bin)
+    {
+        if(cumulative + bins[bin] > 0.0f && static_cast<float>(count) - cumulative - bins[bin] < first + 0.5f)
+            lowBin = std::min(lowBin, bin);
+        cumulative += bins[bin];
+    }
+    cumulative = 0.0f;
+    for(int bin = 0; bin < kAdaptationHistogramBins; ++bin)
+    {
+        cumulative += bins[bin];
+        if(cumulative >= last)
+        {
+            highBin = bin;
+            break;
+        }
+    }
+    lowBin = std::min(lowBin, highBin);
+    float sum = 0.0f, kept = 0.0f;
+    for(int i = 0; i < count; ++i)
+    {
+        const int bin = AdaptationHistogramBin(samples[i]);
+        if(bin >= lowBin && bin <= highBin)
+        {
+            sum += samples[i];
+            kept += 1.0f;
+        }
+    }
+    return kept > 0.0f ? sum / kept : 0.0f;
+}
 
 inline constexpr unsigned int kMaxBloomLevels = 6;
 // Smallest side of the coarsest bloom level.
 inline constexpr int kMinBloomLevelSize = 8;
-// Highlights desaturate toward white in proportion to the compressed excess.
+// Khronos PBR Neutral: compression starts at 0.8 - 0.04 and highlights
+// desaturate toward white in proportion to the compressed excess.
+inline constexpr float kToneCompressionStart = 0.8f - 0.04f;
 inline constexpr float kToneDesaturation = 0.15f;
+
+// Exact sRGB transfer functions (power segment above one); negative input is zero.
+inline float LinearToSrgb(float value)
+{
+    value = std::max(value, 0.0f);
+    return value <= 0.0031308f ? 12.92f * value : 1.055f * std::pow(value, 1.0f / 2.4f) - 0.055f;
+}
+
+inline float SrgbToLinear(float value)
+{
+    value = std::max(value, 0.0f);
+    return value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
+}
+
+// Scene value of a display-referred color (clear colors, fog) in the linear target.
+inline void DisplayToScene(const float display[4], float scene[4])
+{
+    for(unsigned int channel = 0; channel < 3; ++channel)
+        scene[channel] = SrgbToLinear(display[channel]);
+    scene[3] = display[3];
+}
 
 // Level 0 is half the scene size; each further level halves it again.
 inline void BloomLevelSize(int width, int height, unsigned int level, int *levelWidth, int *levelHeight)
@@ -89,27 +219,60 @@ inline unsigned int BloomLevelCount(int width, int height)
     return count;
 }
 
-// CPU mirror of ToneMap in the filter shaders: exposure, then either a per-channel
-// clip (shoulderStart >= 1) or a hue-preserving rational shoulder on the largest
-// channel, continuous in value and slope at shoulderStart and approaching one;
-// compressed peaks desaturate toward white.
+// AgX (Sobotka; the minimal fit of Wrensch): an inset of the primaries, a
+// log2 encoding over [-12.47, 4.03] stops around middle grey 0.18, a sigmoid
+// fitted by a polynomial and the outset back, displayed at gamma 2.2. Linear
+// output in [0, 1]. Mirrors AgxToneMap in filter.frag.
+inline void AgxToneMap(float rgb[3])
+{
+    constexpr float inset[3][3] = {{0.842479062253094f, 0.0784335999999992f, 0.0792237451477643f},
+        {0.0423282422610123f, 0.878468636469772f, 0.0791661274605434f},
+        {0.0423756549057051f, 0.0784336f, 0.879142973793104f}};
+    constexpr float outset[3][3] = {{1.19687900512017f, -0.0980208811401368f, -0.0990297440797205f},
+        {-0.0528968517574562f, 1.15190312990417f, -0.0989611768448433f},
+        {-0.0529716355144438f, -0.0980434501171241f, 1.15107367264116f}};
+    constexpr float minimumEv = -12.47393f, maximumEv = 4.026069f;
+    float encoded[3];
+    for(unsigned int row = 0; row < 3; ++row)
+    {
+        const float value = inset[row][0] * rgb[0] + inset[row][1] * rgb[1] + inset[row][2] * rgb[2];
+        const float x = (std::clamp(std::log2(std::max(value, 1e-10f)), minimumEv, maximumEv) - minimumEv) /
+            (maximumEv - minimumEv);
+        const float x2 = x * x, x4 = x2 * x2;
+        encoded[row] = 15.5f * x4 * x2 - 40.14f * x4 * x + 31.96f * x4 - 6.868f * x2 * x + 0.4298f * x2 +
+            0.1191f * x - 0.00232f;
+    }
+    for(unsigned int row = 0; row < 3; ++row)
+    {
+        const float value = outset[row][0] * encoded[0] + outset[row][1] * encoded[1] + outset[row][2] * encoded[2];
+        rgb[row] = std::pow(std::clamp(value, 0.0f, 1.0f), 2.2f);
+    }
+}
+
+// CPU mirror of ToneMap in the filter shaders: exposure, then the Khronos PBR
+// Neutral operator (toe when neutralToe is set) or AgX. Output is linear in
+// [0, 1].
 inline void ToneMapColor(float rgb[3], const HdrCompositionSettings &settings)
 {
     for(unsigned int channel = 0; channel < 3; ++channel)
         rgb[channel] = std::isfinite(rgb[channel]) ? std::max(rgb[channel] * settings.exposure, 0.0f) : 0.0f;
-    const float peak = std::max(rgb[0], std::max(rgb[1], rgb[2]));
-    const float start = std::clamp(settings.shoulderStart, 0.0f, 1.0f);
-    if(peak <= start)
-        return;
-    if(start >= 1.0f)
+    if(settings.toneMapper == ToneMapper::AgX)
     {
-        for(unsigned int channel = 0; channel < 3; ++channel)
-            rgb[channel] = std::min(rgb[channel], 1.0f);
+        AgxToneMap(rgb);
         return;
     }
-    const float range = 1.0f - start;
-    const float excess = peak - start;
-    const float compressed = range > 0.0f ? start + range * excess / (excess + range) : 1.0f;
+    if(settings.neutralToe)
+    {
+        const float x = std::min(rgb[0], std::min(rgb[1], rgb[2]));
+        const float offset = x < 0.08f ? x - 6.25f * x * x : 0.04f;
+        for(unsigned int channel = 0; channel < 3; ++channel)
+            rgb[channel] -= offset;
+    }
+    const float peak = std::max(rgb[0], std::max(rgb[1], rgb[2]));
+    if(peak < kToneCompressionStart)
+        return;
+    const float d = 1.0f - kToneCompressionStart;
+    const float compressed = 1.0f - d * d / (peak + d - kToneCompressionStart);
     const float blend = 1.0f - 1.0f / (kToneDesaturation * (peak - compressed) + 1.0f);
     for(unsigned int channel = 0; channel < 3; ++channel)
     {
@@ -149,11 +312,38 @@ inline float HalfToFloat(std::uint16_t value)
     return result;
 }
 
-// Presented 8-bit color of one scene pixel (bloom excluded).
+// Presented 8-bit color of one linear scene pixel before colour grading (bloom
+// and eye adaptation excluded): tone map, then sRGB encoding.
 inline void DisplayByteColor(const float source[4], const HdrCompositionSettings &settings, unsigned char output[4])
 {
     float rgb[3] = {source[0], source[1], source[2]};
     ToneMapColor(rgb, settings);
+    for(unsigned int channel = 0; channel < 3; ++channel)
+        output[channel] = static_cast<unsigned char>(std::lround(std::clamp(LinearToSrgb(rgb[channel]), 0.0f, 1.0f) * 255.0f));
+    const float alpha = std::isfinite(source[3]) ? std::clamp(source[3], 0.0f, 1.0f) : 0.0f;
+    output[3] = static_cast<unsigned char>(std::lround(alpha * 255.0f));
+}
+
+// Presented 8-bit color of one scene pixel read back from the scene target (bloom
+// and eye adaptation excluded). A linear HDR scene is tone mapped, encoded and
+// graded; a scene drawn without composition already holds display color.
+inline void PresentedSceneByteColor(const float source[4], bool linearScene, const HdrCompositionSettings &settings,
+    const ColorGradingTable &grading, unsigned char output[4])
+{
+    if(!linearScene)
+    {
+        for(unsigned int channel = 0; channel < 4; ++channel)
+        {
+            const float value = std::isfinite(source[channel]) ? std::clamp(source[channel], 0.0f, 1.0f) : 0.0f;
+            output[channel] = static_cast<unsigned char>(std::lround(value * 255.0f));
+        }
+        return;
+    }
+    float rgb[3] = {source[0], source[1], source[2]};
+    ToneMapColor(rgb, settings);
+    for(float &channel : rgb)
+        channel = std::clamp(LinearToSrgb(channel), 0.0f, 1.0f);
+    ApplyColorGrading(rgb, grading);
     for(unsigned int channel = 0; channel < 3; ++channel)
         output[channel] = static_cast<unsigned char>(std::lround(std::clamp(rgb[channel], 0.0f, 1.0f) * 255.0f));
     const float alpha = std::isfinite(source[3]) ? std::clamp(source[3], 0.0f, 1.0f) : 0.0f;

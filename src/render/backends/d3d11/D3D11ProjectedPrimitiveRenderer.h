@@ -37,6 +37,8 @@ namespace Render
 			const DepthVisibilityProbe &probe);
 		// Until EndPass no other renderer may use the context.
 		void BeginPass() noexcept { bindings_.BeginPass(); }
+		// True while the scene target stores linear light (HDR composition).
+		void SetSceneLinear(bool linear) { sceneLinear_ = linear; }
 		void EndPass(ID3D11DeviceContext *context);
 		void Draw(ID3D11DeviceContext *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
@@ -45,17 +47,12 @@ namespace Render
 			bool colorWriteEnabled = true);
 
 	private:
-		struct Constants
-		{
-			float ortho[16];
-			ProjectedMaterialConstants material;
-		};
-		static_assert(sizeof(Constants) == 224, "Projected HLSL constant layout changed");
 		void ReleaseTextures(ID3D11DeviceContext *context);
 
 		StreamDrawStatistics statistics_{};
+		bool sceneLinear_ = false;
 		ProjectedPassBindings<ID3D11ShaderResourceView *, ID3D11SamplerState *> bindings_;
-		ConstantBufferCache<Constants> constantCache_;
+		ConstantBufferCache<ProjectedShaderConstants> constantCache_;
 		StreamRing vertexRing_{65535};
 		ID3D11VertexShader *vertexShader_ = nullptr;
 		ID3D11PixelShader *pixelShader_ = nullptr;

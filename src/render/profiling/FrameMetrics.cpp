@@ -37,7 +37,7 @@ constexpr std::size_t kMaximumBufferedBytes = 1024 * 1024;
 constexpr std::size_t kWakeWriterAtBytes = 64 * 1024;
 constexpr const char* kHeader =
     "recordType,frameId,simulationMs,submitMs,presentMs,frameIntervalMs,actorSubmissions,draws,triangles,constantBytes,textureBytes,gpuPass,gpuMs,metadataKey,metadataValue,uiDraws,projectedDraws,uiVertexBytes,projectedVertexBytes,shadowDraws,paletteBytes,textureBindings,pipelineStateChanges,replaySegments,capturedVertexBytes,uiTextureBytes,actorPrepareMs,actorCaptureMs,testedBatches,rejectedBatches,cpuScope,cpuScopeMs,cpuScopeCalls,pointLightsTested,pointLightsSelected,pointShadowCandidates,pointShadowResidents,pointShadowUpdates,pointShadowDraws,pointShadowCpuMs\n";
-constexpr const char* kPassNames[] = {"world", "shadow0", "shadow1", "shadow2", "post", "ui", "frame", "pointShadows"};
+constexpr const char* kPassNames[] = {"world", "shadow0", "shadow1", "shadow2", "post", "ui", "frame", "pointShadows", "ambientOcclusion"};
 static_assert(std::size(kPassNames) == static_cast<std::size_t>(GpuPass::Count));
 
 bool CreateNewTrace(const char* path)

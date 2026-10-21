@@ -24,7 +24,7 @@ instructions**. The authoritative build inputs are:
 | src/core/CMakeLists.txt | CPU features and diagnostics |
 | src/render/CMakeLists.txt | Shared engine/render sources, backend choice and embedded shaders |
 | cmake/EmbedRenderShaders.cmake | Shader-source embedding into the generated header |
-| vcpkg.json | Dependency manifest: basisu, meshoptimizer, MikkTSpace and zstd on every platform; the remaining entries and optional features are Windows-only |
+| vcpkg.json | Dependency manifest: basisu, meshoptimizer, MikkTSpace, zstd, glslang and SPIRV-Cross on every platform; the remaining entries and optional features are Windows-only |
 | tools/build-windows.ps1 | Visual Studio discovery, vcpkg workspace and configure/build/test wrapper |
 
 ### Options and failure conditions
@@ -63,7 +63,8 @@ $env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake (so every preset, including
 Linux, macOS and server-only, requires VCPKG_ROOT), exports compile commands
 where the generator supports them, and sets RelWithDebInfo. vcpkg installs the
 manifest dependencies into build/<presetName>/vcpkg_installed during configure;
-on Linux and macOS these are only basisu, meshoptimizer, MikkTSpace and zstd,
+on Linux and macOS these are only basisu, meshoptimizer, MikkTSpace, zstd,
+glslang and SPIRV-Cross,
 and every other dependency is discovered from the system. Multi-configuration Visual
 Studio generators select configuration at build time; CMAKE_BUILD_TYPE alone
 does not select the compiled configuration. These are configure/build presets,
@@ -206,12 +207,13 @@ do not start the client/server or require a render context.
 | MikkTSpace | vcpkg on every platform; find_package(mikktspace CONFIG REQUIRED) in src/render; linked privately into PristonEngine for importer tangent generation |
 | basisu | find_package(basisu CONFIG REQUIRED) in src/render; the static `basisu::basisu_encoder` is linked privately into PristonEngine for BC7 encoding and block decoding. vcpkg on every platform. It depends on zstd, whose zstd.dll the vcpkg x64-windows build deploys next to each executable that imports it |
 | zstd | vcpkg on every platform (basisu's vcpkg port also builds it); find_package(zstd CONFIG REQUIRED) in src/render; zstd::libzstd is linked privately into PristonEngine for the SMD/SMB 2.00 section codec |
+| glslang, SPIRV-Cross | vcpkg on every platform; find_package(glslang / spirv_cross_core / spirv_cross_glsl / spirv_cross_hlsl CONFIG REQUIRED) in src/render; linked only into the build-time tool PristonShaderCompiler (with d3dcompiler on Windows), never into the game executables |
 | SQLite | find_package(SQLite3 3.38 REQUIRED), supports either imported target spelling |
 | PostgreSQL | find_package(PostgreSQL REQUIRED), PostgreSQL::PostgreSQL |
 | Account cryptography on Windows | platform/windows/Crypto.cpp and bcrypt |
 | Account cryptography on macOS | platform/macos/Crypto.cpp, Security/CoreFoundation frameworks |
 | Account cryptography elsewhere | platform/linux/Crypto.cpp and OpenSSL::Crypto |
-| OpenGL backend | OpenGL::GL, SDL2::SDL2, Freetype::Freetype |
+| OpenGL backend | OpenGL::GL, SDL2::SDL2, Freetype::Freetype; requires an OpenGL 4.6 core context at run time |
 | D3D11 backend | d3d11, dxgi, d3dcompiler, windowscodecs, winmm, shlwapi, user32, gdi32, ole32 |
 
 SDL audio is used independently of the graphics backend. Selecting D3D11 does
@@ -273,9 +275,14 @@ or source-list variable; simply placing it under src/ does not compile it.
 Preserve role/feature conditions when moving code between translation units.
 
 Shader sources are the deliberate exception: the render CMake file collects
-GLSL/HLSL using CONFIGURE_DEPENDS and embeds them into priston_render_shaders.h
-during configuration. Installed binaries do not require shader-file lookup from
-the current working directory. This does not make other game assets embedded.
+`src/render/shaders/*.glsl|*.vert|*.frag` using CONFIGURE_DEPENDS, and a custom
+command runs PristonShaderCompiler on `shaders.txt` to generate
+`build/<preset>/src/render/generated/render/CompiledShaders.h` (DXBC for D3D11,
+GLSL 4.60 for OpenGL) whenever a shader, the manifest or the tool changes. A new
+program is added by listing its stage in `shaders.txt`, not in a target. Installed
+binaries do not require shader-file lookup from the current working directory.
+This does not make other game assets embedded. See
+[Shader sources and build-time compilation](render-pipeline.md#shader-sources-and-build-time-compilation).
 
 bin/, build output, local database files, original reference trees and abandoned
 experiments are ignored by Git. Their local existence is not proof they are

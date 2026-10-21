@@ -6,9 +6,10 @@ namespace Priston
 {
 namespace Render
 {
-	// Attribute locations are fixed before shader linking. Keeping the two vertex
-	// contracts here lets resources capture their immutable input layout in a VAO
-	// once, instead of rebuilding attributes for every actor submission.
+	// Attribute locations of stage.vert and stage_skinned.vert (and their shadow
+	// casters), declared in the shader sources. Keeping the two vertex contracts
+	// here lets resources capture their immutable input layout in a VAO once,
+	// instead of rebuilding attributes for every actor submission.
 	namespace OpenGLVertexAttribute
 	{
 		constexpr GLuint WorldPosition = 0;

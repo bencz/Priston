@@ -12,6 +12,8 @@ namespace Priston::Render
 inline constexpr float kShadowAlphaReference = 60.0f / 255.0f;
 // Culling, alpha selection and contiguous compatible ranges agree across APIs.
 // Prepare and Draw perform only the backend's GPU work and propagate failures.
+// A Draw that also takes the range's CullMode receives, for a cameraView
+// replay, no range that mixes face culling.
 template <class Handle, class Prepare, class Draw, class NativePrepare = std::nullptr_t>
 bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
                          const std::vector<BatchTextureSet<Handle>> *textures, const StageShaderConstants &constants,
@@ -27,9 +29,19 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
     unsigned int pendingFirst = 0, pendingCount = 0;
     StageShaderConstants pendingState = constants;
     Handle pendingTexture{};
+    constexpr bool cullAware =
+        std::is_invocable_v<Draw &, unsigned int, unsigned int, const StageShaderConstants &, Handle, CullMode>;
+    const bool splitCull = cullAware && cascadeReplay && cascadeReplay->cameraView;
+    CullMode pendingCull = CullMode::None;
     bool prepared = false;
-    auto submit = [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Handle texture) {
-        if (!draw(first, count, state, texture))
+    auto submit = [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Handle texture,
+                      CullMode cull) {
+        bool drawn;
+        if constexpr (cullAware)
+            drawn = draw(first, count, state, texture, cull);
+        else
+            drawn = draw(first, count, state, texture);
+        if (!drawn)
             return false;
         ++statistics.shadowDraws;
         statistics.shadowTriangles += count / 3;
@@ -38,7 +50,7 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
     auto flush = [&] {
         if (!pendingCount)
             return true;
-        if (!submit(pendingFirst, pendingCount, pendingState, pendingTexture))
+        if (!submit(pendingFirst, pendingCount, pendingState, pendingTexture, pendingCull))
             return false;
         pendingCount = 0;
         return true;
@@ -83,12 +95,14 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
             }
             auto state = constants;
             ConfigureMaterialConstants(batch.descriptor, &state);
+            state.surfaceMotion[0] = static_cast<float>(batch.descriptor.displacement);
             state.alphaRef = mask ? batch.descriptor.alphaCutoff : 0.0f;
             state.textureStages[0][2] = base ? 1.0f : 0.0f;
             if constexpr(std::is_same_v<NativePrepare, std::nullptr_t>)
                 throw smLib3d::Error("Native shadow material requires backend bindings");
             else if(!nativePrepare(batch.descriptor, texture)) return false;
-            if(!submit(firstIndex, indexCount, state, mask && base ? texture->stages[0] : Handle{}))
+            if(!submit(firstIndex, indexCount, state, mask && base ? texture->stages[0] : Handle{},
+                batch.descriptor.cullMode))
                 return false;
             continue;
         }
@@ -115,7 +129,10 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
         if (shadow.alphaTest && !alpha)
             continue;
         const float alphaRef = shadow.alphaTest ? std::max(constants.alphaRef, kShadowAlphaReference) : 0.0f;
+        const float displacement = static_cast<float>(batch.descriptor.displacement);
         const bool sameState = pendingState.alphaRef == alphaRef && pendingTexture == alpha &&
+            pendingState.surfaceMotion[0] == displacement &&
+            (!splitCull || pendingCull == batch.descriptor.cullMode) &&
             (!shadow.alphaTest || (pendingState.textureStages[0][0] == shadow.uvOffset[0] &&
                                   pendingState.textureStages[0][1] == shadow.uvOffset[1]));
         // Color material and spatial-cell boundaries need not split a depth
@@ -127,9 +144,11 @@ bool ReplayShadowBatches(const std::vector<ShadowBatchState> &batches,
             pendingFirst = firstIndex;
             pendingState.alphaRef = alphaRef;
             pendingState.materialParameters[0] = 0;
+            pendingState.surfaceMotion[0] = displacement;
             pendingState.textureStages[0][0] = shadow.alphaTest ? shadow.uvOffset[0] : constants.textureStages[0][0];
             pendingState.textureStages[0][1] = shadow.alphaTest ? shadow.uvOffset[1] : constants.textureStages[0][1];
             pendingTexture = alpha;
+            pendingCull = batch.descriptor.cullMode;
         }
         pendingCount += indexCount;
     }

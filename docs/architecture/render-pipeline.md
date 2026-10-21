@@ -94,7 +94,10 @@ independent of the three directional-cascade timings. A frame with no refreshed
 local light has no local-shadow sample, not a fabricated zero. The scope is also
 included in Frame and may overlap World during early-replay fallback; pass
 timings must not be summed as total frame cost. Existing pass indices are stable;
-the local-shadow scope is appended after Frame.
+the local-shadow scope is appended after Frame and the `ambientOcclusion` scope
+(camera depth, motion, occlusion and filter) after the local-shadow scope. The
+volumetric sunlight, depth of field, temporal resolve and motion blur fall in
+Post.
 
 ### Frame counter and trace contract
 
@@ -109,7 +112,7 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | uiDraws | Actual UI-renderer draw commands, including ordered screen primitives and final HUD; not UI command count |
 | projectedDraws | Actual projected-renderer draw commands, including depth-visibility probes; D3D chunks count independently |
 | uiVertexBytes / projectedVertexBytes | Streaming vertex upload payload bytes, excluding driver storage/padding; successful D3D maps count even if a later draw fails |
-| shadowDraws / paletteBytes | Existing stage-renderer shadow commands and palette upload payload |
+| shadowDraws / paletteBytes | Existing stage-renderer shadow commands and palette upload payload; the camera depth of the ambient occlusion pass is excluded (`DrawStatistics::depthPrepassDraws`, shown by the diagnostics overlay) |
 | textureBindings / pipelineStateChanges | Existing world stage-renderer counters; not all API state changes in the frame |
 | replaySegments / capturedVertexBytes | Ordered scene replay segments and copied vertex payload, not GPU upload or allocator counts |
 | uiTextureBytes | Sum of single-level RGBA8 UI cache dimensions; excludes driver overhead and CPU copies |
@@ -176,17 +179,148 @@ CPU completion row for that frame; any completed GPU query remains a work
 measurement, not proof that the frame reached the display. Submission failure
 is latched by ModernRenderSystem and stops subsequent bridge work until shutdown.
 
-HLSL shares `d3d11_stage_constants.hlsl` across static, skinned and shadow
-programs and `d3d11_world_interface.hlsl` across the color vertex programs.
-GLSL uses `opengl_stage_constants.glsl` for its equivalent contract. These
-languages also share their respective `*_material` fragment between world and
-projected programs, so authored RGB layer equations have one implementation per
-language. Projected alpha is always multiplicative; arbitrary fixed-function
-argument/alpha-operation interpretation is not part of the shader contract. These
-fragments are embedded/concatenated at build/runtime initialization, not loaded
-from asset paths. HLSL and GLSL syntax, clip-depth conversion and texture-origin
-conventions remain language/API-specific; the shared C++ layout assertions and
-receiver tests constrain their behavior. Changes must preserve both sides.
+### Shader sources and build-time compilation
+
+Every GPU program is written once, in GLSL 4.50, under `src/render/shaders`, and
+both renderers run what the build generates from it. There are no hand-written
+HLSL or OpenGL GLSL files and no shader is compiled from source text, read from
+disk or assembled at run time.
+
+**Files.** Each program stage is one `*.vert` or `*.frag` file that `#include`s
+shared `*.glsl` fragments (GL_GOOGLE_include_directive; includes resolve against
+the including file, then the shader root):
+
+| Fragment | Contents |
+|---|---|
+| `common.glsl` | `saturate` overloads and the API convention helpers below |
+| `stage_constants.glsl` | `StageConstants` block (binding 0), `ReceiverOrigin`, `ApplyActorOutlineOffset`, per-vertex `EvaluatePointLights` |
+| `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)` / `STAGE_UV_CENTER(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
+| `actor_interface.glsl` | `BonePalette` (binding 1) and `ActorNormals` (binding 2) blocks and skinning functions |
+| `shadow_receiver.glsl` | Directional cascades (bindings 8–10), receiver-plane PCF, incidence |
+| `point_shadow.glsl` | Point-shadow atlas (binding 11), clustered light buffer (binding 19), shadowed local lights |
+| `pbr.glsl` | Environment probe (bindings 12–14), local reflection probe (binding 15), metallic/roughness shading, parallax, normal mapping |
+| `screen_reflection.glsl` | Screen-space reflections: previous resolved scene (binding 17) and camera depth (binding 18) |
+| `occlusion_receiver.glsl` | Scene occlusion (binding 16): `SceneOcclusion` bilateral upsample, `DisplayOcclusion` |
+| `ambient_occlusion_interface.glsl` | `AmbientOcclusionConstants` block shared by the occlusion pass and its filter |
+| `material.glsl` | `ApplyTextureOperation`, shared by world and projected programs |
+| `ui_interface.glsl`, `projected_interface.glsl`, `shadow_interface.glsl`, `point_shadow_restore_interface.glsl` | Pass-specific blocks and interpolators |
+
+World and projected programs share `material.glsl`, so authored RGB layer
+equations have exactly one implementation. Projected alpha is always
+multiplicative; arbitrary fixed-function argument/alpha-operation interpretation
+is not part of the shader contract.
+
+**Manifest.** `src/render/shaders/shaders.txt` lists one compiled stage per line:
+`name stage source profile [DEFINE...] [@d3d11|@opengl]`. `stage` is `vertex` or
+`fragment`; `profile` is the D3D11 target suffix (`4_0`, `4_1` or `5_0`, giving
+`vs_`/`ps_` targets); each `DEFINE` is defined to 1; an `@` token restricts the
+line to one renderer. `#` starts a comment. Names must be unique. The current
+programs are UI, fullscreen (filter and environment probe), point-shadow restore,
+projected primitives, stage and skinned stage, the stage fragment with
+`PRISTON_SHADOW_GATHER` (`ps_4_1`) plus `StageFragmentCompatible` (`ps_4_0`,
+D3D11 only, for feature level 10.0), the static/skinned shadow casters and
+their motion variants (`PRISTON_MOTION`), the screen-space ambient occlusion
+pass and its filter, the temporal resolve, the motion blur, the volumetric
+light and the depth of field.
+
+**Compiler.** `tools/ShaderCompiler.cpp` builds the host tool
+`PristonShaderCompiler` (glslang and SPIRV-Cross from vcpkg; d3dcompiler on
+Windows). A custom command runs
+`PristonShaderCompiler --backend <PRISTON_RENDER_BACKEND> --manifest shaders.txt
+--output <build>/src/render/generated/render/CompiledShaders.h` whenever the
+tool, the manifest or any shader file changes. For each entry it:
+
+1. prepends `PRISTON_D3D11` or `PRISTON_OPENGL`, `PRISTON_VERTEX_SHADER` or
+   `PRISTON_FRAGMENT_SHADER` and the entry's defines;
+2. compiles the source with glslang (OpenGL client semantics, GLSL 450) to SPIR-V 1.0;
+3. for OpenGL, translates with SPIRV-Cross to GLSL 4.60, keeping explicit
+   bindings and locations and applying `fixup_clipspace` to vertex shaders
+   (`z = 2z − w`, converting the sources' [0, 1] clip depth); every interstage
+   variable must carry a location;
+4. for D3D11, translates with SPIRV-Cross to HLSL shader model 4.0/4.1/5.0 and
+   compiles it with `D3DCompile` (`D3DCOMPILE_OPTIMIZATION_LEVEL3`, entry
+   `main`) to DXBC.
+
+The generated header defines, in `Priston::Render::CompiledShaders`, one
+`CompiledShader` (`render/shared/CompiledShader.h`: code pointer, byte size and
+name) per entry: DXBC bytes for D3D11, or NUL-terminated GLSL whose size
+excludes the NUL for OpenGL. The tool rewrites the header only when its content
+changes. A compile or translation error fails the build with the tool's message
+(D3D11 errors include the generated HLSL).
+
+Backends load the records through `CreateD3D11VertexShader`,
+`CreateD3D11PixelShader` and `CreateD3D11InputLayout`
+(`backends/d3d11/D3D11Shaders.h`) and `LinkOpenGLProgram` /
+`CheckOpenGLUniformBlock` (`backends/opengl/OpenGLShaders.h`). OpenGL links the
+generated GLSL in the driver; uniform block sizes are checked against their C++
+mirrors after linking. The `shader-sources-opengl` test (and on Windows
+`shader-sources-d3d11`) compiles the manifest for every renderer the host can
+build, so a source change cannot break the renderer that is not configured.
+
+**API conventions.** Sources follow Direct3D conventions: clip depth in [0, 1],
+render-target texture coordinates with v = 0 at the top row, and window
+coordinates and screen-space derivatives growing downward. Besides the
+compiler's depth fixup, `common.glsl` expresses the OpenGL differences:
+`NdcToTargetUv` (v scale −0.5 for D3D11, +0.5 for OpenGL; used for shadow-map,
+point-atlas and fullscreen coordinates and the receiver-plane gradient sign),
+`ScreenDdy` (`-dFdy` on OpenGL, so geometric normals, cotangent frames and
+receiver gradients use one orientation) and `FragmentNdc` (light-cluster
+lookup). Raw `gl_FragCoord` is used where only per-API consistency matters: LOD
+dither, the static point-shadow restore copy and the environment probe's
+cube-face rows, which index rows in storage order in both renderers. Pixel-space
+matrices built by the backends (UI and projected ortho) use the Direct3D depth
+mapping in both renderers.
+
+**Bindings.** A combined `sampler*` at binding *n* is texture register t*n* and
+sampler s*n* in D3D11 and texture unit *n* in OpenGL. Direct3D 11 has sixteen
+sampler registers, so textures at bindings 16 and above are read only with
+`texelFetch` (their sampler declarations are never used), and the clustered
+light buffer, which needs no sampler, sits above them; a uniform block at binding
+*n* is b*n* and block binding *n*. Each texture therefore has exactly one
+sampler state, which the backend binds for its slot.
+
+| Program | Binding | Resource |
+|---|---|---|
+| Stage/actor fragment | 0–7 | Material stages: Priston materials use the shared anisotropic wrap sampler (D3D11) or texture-object parameters (OpenGL sampler 0); native materials use their authored sampler per stage |
+| | 8–10 | Directional cascades, point/clamp sampler |
+| | 11 | Point-shadow atlas (2D array), same sampler, read with `texelFetch` |
+| | 12, 13, 14 | Environment specular cube, irradiance cube, BRDF table |
+| | 15 | Local reflection probe's specular cube, the environment sampler at s15 |
+| | 16 | Scene occlusion (half-resolution RGBA16F), read with `texelFetch`; no sampler state is bound |
+| | 17, 18 | Previous resolved scene and camera depth of the screen-space reflections, read with `texelFetch` (manual bilinear for the scene) |
+| | 19 | Light-cluster words (`Buffer<uint>` / `usamplerBuffer`) |
+| | block 0 | `StageConstants` ↔ `StageShaderConstants` (1776 bytes) |
+| Motion skinned caster vertex | block 3 | `PreviousBonePalette` (256 float4x4) |
+| Skinned vertex | blocks 1, 2 | `BonePalette` (256 float4x4), `ActorNormals` (256 × 3 float4) |
+| Shadow caster fragment | 0 | Cutout base texture: `shadowAlphaSampler` for Priston, the stage-0 authored sampler for native masks |
+| Filter | 0–3, block 0 | Primary, secondary, bloom, adaptation (pass 12, overlay restore: effects, final scene, world layer); `FilterConstants` ↔ `FilterShaderConstants` |
+| Environment | 0, block 0 | Captured cube; `EnvironmentConstants` ↔ `EnvironmentShaderConstants` |
+| Ambient occlusion, filter | 0, block 0 | Camera depth (pass) or raw result (filter), `texelFetch`; `AmbientOcclusionConstants` ↔ `AmbientOcclusionShaderConstants` |
+| Temporal resolve | 0–3, block 0 | Resolved scene, history (linear clamp), motion, camera depth; `TemporalConstants` ↔ `TemporalShaderConstants` |
+| Motion blur | 0–3, block 0 | Colour (linear clamp), motion, camera depth, tile maxima; `MotionBlurConstants` ↔ `MotionBlurShaderConstants` |
+| Depth of field | 0–5, block 0 | Scene colour, camera depth, half-resolution copy, tile maxima, background and foreground layers (linear clamp; all but the composite's layers read with `texelFetch`); `DepthOfFieldConstants` ↔ `DepthOfFieldShaderConstants` |
+| Volumetric light | 0–5, block 0 | Resolved scene, camera depth, half-resolution scattering, the three cascade depths (point sampler without comparison), all `texelFetch`; `VolumetricConstants` ↔ `VolumetricShaderConstants` |
+| Point-shadow restore | 12, block 3 | Static depth array; `RestoreConstants` ↔ `PointShadowRestoreConstants` |
+| UI | 0, block 0 | Sprite texture; `UiConstants` ↔ `UiShaderConstants` |
+| Projected | 0–7, block 0 | Material stages; `ProjectedConstants` ↔ `ProjectedShaderConstants` |
+
+Screen-pass block mirrors live in `render/shared/PassConstants.h`;
+`ProjectedShaderConstants` lives with `ProjectedMaterialConstants` in
+`render/shared/ProjectedMaterial.h`. Every block is laid out by std140 rules and
+each C++ mirror keeps those offsets; scalars that share a 16-byte slot are
+declared as scalars (never a `vec3` after a scalar).
+
+**Vertex attributes.** Locations are written in the sources and equal
+`OpenGLVertexAttribute`: world vertices position 0, light 1, UV0–7 at 2–9,
+normal 10, tangent 11; skinned vertices position 0, normal 1, light 2, UV0–7 at
+3–10, tangent 11, joints 12, weights 13, lighting vector 14, lighting mode 15.
+Shadow casters read the same locations. D3D11 input layouts use semantic
+`TEXCOORD` with index equal to the location (`D3D11VertexElement`). Vertex
+light is `ivec4`: D3D11 reads `R16G16B16A16_SINT` and OpenGL uses
+`glVertexAttribIPointer(GL_SHORT)`. UI uses locations 0–6 and projected
+primitives 0–13 in their `UiSpriteVertex` / `ProjectedPrimitiveVertex` order.
+
+Changes must keep both renderers building and passing their GPU fixtures.
 
 OpenGL world and skinned color submissions cache material sampler bindings
 alongside their existing texture/state caches. The eight-entry cache is local to
@@ -215,7 +349,7 @@ flowchart TD
     World --> Sky[Clear, lights and sky]
     Sky --> Capture[Actors, stage, alpha and overlays]
     Capture --> Complete[CompleteWorld]
-    Complete --> Shadows[Local atlas then cascades if no early replay]
+    Complete --> Shadows[Camera depth, occlusion, local atlas, then cascades if no early replay]
     Shadows --> Replay[Replay commands in order]
     Replay --> Effects[Effects, particles and map]
     Effects --> Hud[GameHud: labels, portraits, HUD and Flip]
@@ -244,8 +378,11 @@ execute through the same UI pass.
    WorldFrameResources and ShadowFrameResources. SceneCommands retains the
    interleaving of world, projected primitives, screen draws, scissor, depth
    clears and visibility queries.
-5. SceneReplayPass::CompleteWorld updates the local atlas and cascades before replay if no early
-   replay has occurred, then ends caster collection and clears active outdoor
+5. SceneReplayPass::CompleteWorld renders the camera depth (with motion in a
+   temporal frame) and its screen-space occlusion, then updates the local atlas
+   and cascades before replay if no early
+   replay has occurred and prepares the volumetric sunlight from those cascades,
+   then ends caster collection and clears active outdoor
    environment lighting. Captured draws retain their own values. Authored lighting is
    restored before effects and portraits.
 6. Effects, sin3D, DrawPat2D, filters and map retain their call positions.
@@ -291,7 +428,9 @@ it true. Current-world shadow updates run before replay when both conditions hol
 - sceneCaptureActive is true;
 - sceneReplaySegments is zero.
 
-Within that scope, point shadows require pendingPointShadows and a ready atlas;
+Within that scope, `UpdateCameraDepth` runs first: it requires a screen-space
+frame, the camera named by the first world draw and either the occlusion
+programs or motion for the frame's temporal effects. Point shadows require pendingPointShadows and a ready atlas;
 directional updates require pendingShadowFrameValid and ready maps. Enabling
 their collection also requires the corresponding active source/focus. The atlas
 updates first because directional completion releases their shared caster arena.
@@ -300,12 +439,18 @@ when no layer is rendered. Retiring valid owners may fade out; invalid or
 reassigned slots cannot keep the old owner's receiver metadata. Matching still
 requires the exact authored light identity in the captured batch's light list.
 
-It then FlushWorld, SetDirectionalShadowFrame(nullptr) and
-SetPointShadowFocus(nullptr), ending both collection scopes.
+It then clears the occlusion request scope, FlushWorld, SetDirectionalShadowFrame(nullptr)
+and SetPointShadowFocus(nullptr), ending the collection scopes.
 The completion guard is reset by BeginFrame, not by an arbitrary FlushWorld.
 
-EndFrame calls FlushWorld, disables capture, ends World timing, and calls
-UpdatePointShadows followed by UpdateDirectionalShadows for pending fallback.
+EndFrame calls FlushWorld, disables capture, ends World timing, renders the
+camera depth with motion if no earlier pass did (a frame that replayed before
+CompleteWorld), and calls UpdatePointShadows followed by
+UpdateDirectionalShadows for pending fallback. Composition starts with the
+volumetric sunlight, depth of field, temporal resolve and motion blur of a
+world-view frame, applied to the world layer when interface or a portrait was
+drawn into the scene after the world, with those overlays restored over the
+result (see [world layer and overlays](../engine/filter-effects.md#temporal-antialiasing-and-motion-blur)).
 Both updates consume the same immutable caster submissions. It then applies post effects
 to the backbuffer, draws final pending UI, completes metrics and presents.
 Calling BeginFrame again is not a substitute for consuming an unfinished frame:
@@ -608,9 +753,9 @@ plane depth extrapolated to that point, clamped to [0,1] and adjusted by
 kShadowReceiverDepthBias. Sharing one reference for all four texels in a bilinear
 comparison does not preserve sloped contacts.
 
-D3D11 uses nine gathers at feature level 10.1 or above; OpenGL uses
-GL_ARB_texture_gather when available. Non-gather paths perform equivalent point
-reads, preserving feature-level-10.0 and OpenGL-3.3 support.
+D3D11 uses nine gathers at feature level 10.1 or above (`StageFragment`,
+`ps_4_1`); feature level 10.0 runs `StageFragmentCompatible`, whose equivalent
+point reads keep the same comparisons. OpenGL 4.6 always gathers.
 
 Each cascade retains DirectionalShadowSnapState in ModernRenderSystem.
 It accumulates focus displacement along light axes and retains only fractional
@@ -674,8 +819,15 @@ SkinnedVertex normals with the bone inverse-transpose (cofactors with determinan
 sign correction). Normals are interpolated and normalized for incidence;
 geometric derivatives remain the input to receiver-plane PCF. There is no new
 normal palette upload, tessellation, forced higher LOD, or model-format change.
-The GLSL varying payload is 63 scalars; the environmental branch reuses the
-diffuse interpolator for vertex-local RGBA to avoid adding another float4.
+The stage and actor programs pass thirteen interpolated vectors
+(`world_interface.glsl`), which with the position fit the sixteen output
+registers of a Direct3D 10.0 vertex shader: diffuse, legacy light, specular/clip
+(tangent and sign for native materials), four centroid and four pixel-centre
+UV pairs, receiver position with fog amount, and the shading normal. The
+environmental branch reuses the diffuse interpolator for vertex-local RGBA.
+Cascade light-space positions are not interpolated: the fragment shader
+transforms the interpolated world position by each orthographic cascade matrix,
+which equals interpolating the transformed position.
 
 Selection runs after camera-volume rejection for each drawable static or
 skinned batch. Valid world-space batch bounds take precedence over an actor
@@ -1005,22 +1157,26 @@ OpenGL continues to request and report its SDL swap interval.
 | Subsystem | Current contract | Constraint for extensions |
 |---|---|---|
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
-| Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size fits the OpenGL 3.3 minimum uniform-block capacity; larger rigs require partitioning or another explicit storage contract |
+| Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size fits the OpenGL 4.6 minimum uniform-block capacity (16 KiB); larger rigs require partitioning or another explicit storage contract |
 | Materials | Typed Priston, metallic/roughness and unlit models; eight texture bindings, independent normal/roughness/metallic/occlusion/emissive/height semantics with parallax occlusion, alpha modes and ordered opacity/late passes | Priston-authored signed lighting and blend equations coexist with the PBR BRDF; additional image channels cannot be inferred from old diffuse textures |
-| Ambient | Backdrop captured into a 128x128 cube each frame, GGX-prefiltered specular mips, irradiance cube and split-sum BRDF for physically based materials, scaled to the time-of-day ambient level | One probe at the camera: no parallax or local reflection probes, no screen-space reflections; indoor maps without backdrops keep a uniform ambient |
-| Local lights | 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters; cached static stage depth, per-face recomposition only for changed actor casters | No clustered lists; over-budget emitters remain unshadowed; static cache doubles point-shadow depth memory (192 MiB) |
-| Overdraw | Captured draws replay in authored order with LESS_EQUAL depth; no depth prepass | Legacy materials blend while writing depth (soft cutout edges, hair, cloth). Depth laid for later geometry would hide what such a draw blends over, so an exact prepass must first stencil-mark every such draw's coverage. Measured at 3840×2018: laying all eligible opaque batches removed only 9% of world pixel-shader invocations; the exact marked variant broke even at night and cost 0.35 ms by day |
-| Sun/moon | Three directional maps (3072², 3072², 1536²) updated every frame with inner-core caster culling, smooth-normal incidence, geometric receiver-plane tent PCF (5×5 near/middle, 3×3 far), time/weather RGB and moving-light continuity | No area-light penumbra model, simulated lunar phase, ray tracing or indirect light transport |
-| Textures | Native assets generate complete mip chains from the resolved base image; procedural texture references can supply authored levels; trilinear/anisotropic world sampling; physically based and unlit asset textures are prepared on worker threads and stored as BC7/BC5/BC4 through a disk cache | Priston byte-space color and the PBR shader's linear-light evaluation share a display-encoded half-float target, not a globally scene-linear workflow; Priston textures stay uncompressed RGBA8 |
+| Ambient and reflections | Backdrop captured into a 128x128 cube each frame, GGX-prefiltered specular mips, irradiance cube and split-sum BRDF for physically based materials, scaled to the time-of-day ambient level; a box-projected local probe of the world around the player, captured one face per frame, which also gives physically based materials one bounce of indirect diffuse light; screen-space reflections from the previous resolved frame | One local probe (no probe grid or blending between probes); only physically based materials reflect or take dynamic indirect light (classic and baked materials keep their authored light); no screen-space indirect light |
+| Local lights | Classic byte lamps and photometric candela lamps with emitting spheres (representative-point specular on physically based materials); 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters; cached static stage depth, per-face recomposition only for changed actor casters | No clustered lists; over-budget emitters remain unshadowed; static cache doubles point-shadow depth memory (192 MiB) |
+| Overdraw | Captured draws replay in authored order with LESS_EQUAL depth; no depth prepass (the single-sample camera depth of the ambient occlusion pass is not used to reject color fragments) | Legacy materials blend while writing depth (soft cutout edges, hair, cloth). Depth laid for later geometry would hide what such a draw blends over, so an exact prepass must first stencil-mark every such draw's coverage. Measured at 3840×2018: laying all eligible opaque batches removed only 9% of world pixel-shader invocations; the exact marked variant broke even at night and cost 0.35 ms by day |
+| Sun/moon | Three directional maps (3072², 3072², 1536²) updated every frame with inner-core caster culling, smooth-normal incidence, geometric receiver-plane tent PCF (5×5 near/middle, 3×3 far), percentage-closer soft shadows from the sun's angular size on the near/middle maps, leaf transmission through thin cut-outs, GPU wind and water displacement of classic scripts, time/weather RGB and moving-light continuity | No simulated lunar phase, ray tracing or indirect light transport |
+| Textures | Native assets generate complete mip chains from the resolved base image; procedural texture references can supply authored levels; trilinear/anisotropic world sampling; physically based and unlit asset textures are prepared on worker threads and stored as BC7/BC5/BC4 through a disk cache | Priston byte-space color is decoded to linear light only at each draw's output (authored lighting stays display-referred); Priston textures stay uncompressed RGBA8 |
 | Level of detail | Asynchronously generated stage, prop and actor levels (joint bands locked) selected per instance by projected error with dithered cross-fades; directional shadows follow the main view's level | Legacy High/Default/Low model groups still switch without a fade; unwelded legacy meshes and batches under 256 triangles have no generated level |
-| Composition | Display-referred RGBA16F scene with MSAA; six-level bloom chain; engine-selected tone mapping (legacy per-channel clip, hue-preserving shoulder for physically based worlds); legacy accumulation blur and quarter-size bright contrast | No scene-linear lighting, automatic exposure, motion vectors, TAA, SSAO or SSR |
+| Ambient occlusion | Half-resolution GTAO and screen-space contact shadows from a camera depth of the shadow casters, bilateral upsample in the stage shader, applied to ambient light only where the surface matches that depth; the sampling pattern rotates in temporally accumulated frames | Translucent, additive and post-world draws are not occluded; no bent normals or occlusion of local lights |
+| Volumetric light | Half-resolution single scattering of the sun or moon through this frame's directional cascades in exponential height fog, Henyey-Greenstein phase, depth-aware upsample added before the temporal resolve | No local-light volumes, multiple scattering or froxel grid; translucent effects are not fogged by it |
+| Depth of field | Thin-lens-shaped circle of confusion around the player (sharp from half its depth to 2400 units or 1.5 times its depth, sky never blurred), half-resolution background and foreground gathers with tile dilation, premultiplied foreground coverage, rotation integrated by the temporal resolve | One focus; disc bokeh only; translucent effects take the depth behind them |
+| Temporal | Jittered world draws with a -0.5 texture bias, per-instance motion vectors from the camera depth (previous camera and skinning palettes), variance-clipped TAA with Catmull-Rom history and CAS, velocity motion blur after the resolve | Translucent effects take the motion of the surface behind them; CPU-deformed meshes have camera motion only; no upscaling |
+| Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`PRISTON_TONEMAP=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys keep the classic level of a horizontal surface); the exposure is computed from the light model, not metered from the image |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
 | Presentation | Capability-selected DXGI flip or compatible fallback; SDL OpenGL swap | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
 
 The PBR shaders evaluate direct metallic/roughness lighting and an image-based
 ambient from the captured backdrop (see
 [image-based ambient](../engine/lighting-and-shadows.md#image-based-ambient-environment-probe));
-composition is display-referred HDR (see
+composition is scene-linear HDR (see
 [filter effects](../engine/filter-effects.md#hdr-composition)).
 Metallic/roughness and unlit materials with a height map (stage 6,
 `MaterialDescriptor::heightScale`) run parallax occlusion before any other
@@ -1028,12 +1184,13 @@ lookup: `PbrParallaxShift` builds U/V gradients from screen derivatives,
 marches 8-32 layers with gradient sampling, interpolates the crossing and
 fades beyond 1/64 tile per pixel; `materialHeight.z` masks the stages
 displaced with it (never the lightmap). Extending that system
-and introducing temporal techniques requires explicit material/asset,
-depth/motion and history-validity contracts; a post-effect toggle alone cannot
-provide those features. Replacing Priston shading requires an explicit mapping
-for its authored blend, signed-light and effect inputs. It does not require
-retaining obsolete graphics interfaces. Keep UI after composition and invalidate
-temporal history on resize/effect transitions before adding history-dependent effects.
+and adding temporal techniques builds on the camera depth's motion vectors and
+the history-validity rules of
+[temporal antialiasing](../engine/filter-effects.md#temporal-antialiasing-and-motion-blur);
+a post-effect toggle alone cannot provide those inputs. Replacing Priston
+shading requires an explicit mapping for its authored blend, signed-light and
+effect inputs. It does not require retaining obsolete graphics interfaces. Keep
+UI after composition and invalidate any new history on resize and camera cuts.
 
 ## Reproducible renderer checks
 
@@ -1053,21 +1210,6 @@ derivatives, grazing contacts, far-cascade fade, coarse-triangle local lights,
 signed light color/alpha, resource lifetimes and current-frame shadow ordering.
 The Windows presentation fixture covers 1080p initialization, 1440p resize,
 repeated Present/BeginFrame and both synchronization policies.
-
-`PristonD3D11ShadowReceiverTests --benchmark` is an opt-in 1080p, single-sample
-microbenchmark. It reports the adapter and median GPU time from seven batches
-of 16 draws using disjoint/timestamp queries. Reference/optimized programs are
-warmed, measured in alternating order, and compared against identical RGBA
-readbacks after each batch. Batch minima/maxima expose measurement spread.
-The shadow reference disables
-only the three zero-incidence shortcuts and retains the same shader profile,
-gather support and scene data; pixel buffers must match. Separate zero/one/eight
-light cases expose vertex-versus-pixel cost and effect-versus-authored-light
-provenance. The local-light reference disables only the no-atlas/non-authored
-fast path, keeping shadow and material equations fixed. It excludes asset loading, full
-gameplay, presentation, MMO population and CPU frame pacing; its reciprocal is
-**not client FPS**. Normal CTest runs do not execute this benchmark. Store local
-measurements in ignored workspace artifacts, not in project documentation.
 
 `PristonCrowdRenderingBenchmark` is an opt-in real-asset diagnostic, declared
 with `EXCLUDE_FROM_ALL` in `cmake/RenderDomainTests.cmake` when `BUILD_TESTING`
@@ -1158,7 +1300,9 @@ one `%02u`, numbered 1..99, missing files skipped; default
 read-only, the stage with the Stage import role, so a converted or rebuilt `.glb`
 stage can be compared with its original. `PRISTON_CROWD_FOCUS` and
 `PRISTON_CROWD_EYE` (`x,y,z` in world units) move the camera target and eye; the
-eye defaults to 450 units above and 850 behind the focus. With
+eye defaults to 450 units above and 850 behind the focus.
+`PRISTON_CROWD_MINUTE` (integer game minute 0..1439, default 555) sets the
+daytime clock of day runs; the log prints the resulting sun direction. With
 `PRISTON_TEST_RENDER_EVIDENCE` set, the last frame is saved as a BMP in that
 directory, which is how remade assets are reviewed in the engine's renderer.
 `PRISTON_CROWD_BACKDROP=1` draws an unlit sky sphere (ground, horizon

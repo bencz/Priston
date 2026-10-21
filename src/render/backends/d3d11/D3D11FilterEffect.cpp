@@ -1,29 +1,15 @@
 #include "render/backends/d3d11/D3D11FilterEffect.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/d3d11/D3D11Shaders.h"
+#include "render/shared/PassConstants.h"
 
 #include <algorithm>
-#include <d3dcompiler.h>
 #include <string.h>
 
 #include "core/diagnostics/Log.h"
 
 namespace
 {
-	const char *kFilterShaderSource = Priston::Render::EmbeddedShaders::d3d11_filter;
-
-	struct FilterConstants
-	{
-		float controls[4];
-		int passMode;
-		float padding[3];
-		float sourceTexel[4];
-		float toneParameters[4];
-		float bloomParameters[4];
-		float adaptParameters[4];
-	};
-	static_assert(sizeof(FilterConstants) == 96,
-		"FilterConstants no longer matches the HLSL constant buffer");
-
 	constexpr DXGI_FORMAT kSceneFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 
 	template <typename T>
@@ -34,46 +20,6 @@ namespace
 			(*value)->Release();
 			*value = 0;
 		}
-	}
-
-	bool CompileShader(const char *entryPoint, const char *target, ID3DBlob **shaderBlob)
-	{
-		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
-#ifdef NDEBUG
-		flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
-#else
-		flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#endif
-		ID3DBlob *errorBlob = 0;
-		HRESULT hr = D3DCompile(
-			kFilterShaderSource,
-			strlen(kFilterShaderSource),
-			"FilterEffectShader",
-			NULL,
-			NULL,
-			entryPoint,
-			target,
-			flags,
-			0,
-			shaderBlob,
-			&errorBlob);
-
-		if(FAILED(hr))
-		{
-			if(errorBlob)
-			{
-				Log::getInstance()->output(LOG_ERROR, "D3DCompile filter %s failed: %s", entryPoint, (const char *)errorBlob->GetBufferPointer());
-				errorBlob->Release();
-			}
-			else
-			{
-				Log::getInstance()->output(LOG_ERROR, "D3DCompile filter %s failed: 0x%08X", entryPoint, hr);
-			}
-			return false;
-		}
-
-		SafeRelease(&errorBlob);
-		return true;
 	}
 }
 
@@ -125,41 +71,18 @@ namespace Render
 		multisampleLimit_ = std::min(std::max(multisampleLimit, 1u), 8u);
 		sampleCap_ = multisampleLimit_;
 
-		ID3DBlob *vertexBlob = 0;
-		ID3DBlob *pixelBlob = 0;
-		if(!CompileShader("VSMain", "vs_4_0", &vertexBlob) ||
-			!CompileShader("PSMain", "ps_4_0", &pixelBlob))
+		if(!CreateD3D11VertexShader(device, CompiledShaders::FullscreenVertex, &vertexShader_) ||
+			!CreateD3D11PixelShader(device, CompiledShaders::FilterFragment, &pixelShader_))
 		{
-			SafeRelease(&vertexBlob);
-			SafeRelease(&pixelBlob);
-			Shutdown();
-			return false;
-		}
-
-		HRESULT hr = device->CreateVertexShader(vertexBlob->GetBufferPointer(), vertexBlob->GetBufferSize(), NULL, &vertexShader_);
-		SafeRelease(&vertexBlob);
-		if(FAILED(hr))
-		{
-			Log::getInstance()->output(LOG_ERROR, "CreateVertexShader filter failed: 0x%08X", hr);
-			SafeRelease(&pixelBlob);
-			Shutdown();
-			return false;
-		}
-
-		hr = device->CreatePixelShader(pixelBlob->GetBufferPointer(), pixelBlob->GetBufferSize(), NULL, &pixelShader_);
-		SafeRelease(&pixelBlob);
-		if(FAILED(hr))
-		{
-			Log::getInstance()->output(LOG_ERROR, "CreatePixelShader filter failed: 0x%08X", hr);
 			Shutdown();
 			return false;
 		}
 
 		D3D11_BUFFER_DESC bufferDesc = {};
-		bufferDesc.ByteWidth = sizeof(FilterConstants);
+		bufferDesc.ByteWidth = sizeof(FilterShaderConstants);
 		bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 		bufferDesc.Usage = D3D11_USAGE_DEFAULT;
-		hr = device->CreateBuffer(&bufferDesc, NULL, &constantBuffer_);
+		HRESULT hr = device->CreateBuffer(&bufferDesc, NULL, &constantBuffer_);
 		if(FAILED(hr))
 		{
 			Log::getInstance()->output(LOG_ERROR, "CreateBuffer filter constants failed: 0x%08X", hr);
@@ -236,6 +159,7 @@ namespace Render
 		SafeRelease(&blendState_);
 		SafeRelease(&depthDisabledState_);
 		SafeRelease(&sampler_);
+		SafeRelease(&gradingView_);
 		SafeRelease(&constantBuffer_);
 		SafeRelease(&pixelShader_);
 		SafeRelease(&vertexShader_);
@@ -249,6 +173,7 @@ namespace Render
 
 		if(!ResizeSceneTarget(device, width, height))
 			return false;
+		sceneResolved_ = false;
 
 		ID3D11ShaderResourceView *nullViews[2] = {};
 		context->PSSetShaderResources(0, 2, nullViews);
@@ -261,7 +186,10 @@ namespace Render
 		viewport.MaxDepth = 1.0f;
 		context->RSSetViewports(1, &viewport);
 
-		context->ClearRenderTargetView(sceneTargetView_, clearColor);
+		// The clear color is display-referred, like every draw's result.
+		float clear[4];
+		DisplayToScene(clearColor, clear);
+		context->ClearRenderTargetView(sceneTargetView_, clear);
 		context->ClearDepthStencilView(depthView_, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 		return true;
 	}
@@ -272,42 +200,39 @@ namespace Render
 			context->ClearDepthStencilView(depthView_, D3D11_CLEAR_DEPTH, 1.0f, 0);
 	}
 
-	void D3D11FilterEffect::Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height)
+	ID3D11ShaderResourceView *D3D11FilterEffect::ResolveScene(ID3D11DeviceContext *context)
+	{
+		if(!ready_ || !context || !sceneShaderView_)
+			return nullptr;
+		if(!sceneResolved_)
+		{
+			// Unbind the scene as a target before resolving or sampling it. At 1x
+			// sceneShaderView_ already points at the scene texture itself.
+			context->OMSetRenderTargets(0, NULL, NULL);
+			if(sampleCount_ > 1 && resolvedTexture_ && sceneTexture_)
+				context->ResolveSubresource(resolvedTexture_, 0, sceneTexture_, 0, kSceneFormat);
+			sceneResolved_ = true;
+		}
+		return sceneShaderView_;
+	}
+
+	void D3D11FilterEffect::Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height,
+		ID3D11ShaderResourceView *basisOverride)
 	{
 		if(!ready_ || !context || !targetView || !sceneShaderView_ || width <= 0 || height <= 0)
 			return;
 		EnsureEffectTargets(context);
-
-		// Resolve the multisampled scene into the single-sample texture that the copy
-		// pass samples. Unbind it as a target before resolving or sampling it.
+		ResolveScene(context);
+		sceneResolved_ = false;
 		context->OMSetRenderTargets(0, NULL, NULL);
-		// At 1x sampleCount_ there is nothing to resolve; sceneShaderView_ already
-		// points at the scene texture directly.
-		if(sampleCount_ > 1 && resolvedTexture_ && sceneTexture_)
-			context->ResolveSubresource(resolvedTexture_, 0, sceneTexture_, 0, kSceneFormat);
+		BindPassPipeline(context);
 
-		UINT stride = 0;
-		UINT offset = 0;
-		ID3D11Buffer *nullBuffer = 0;
-		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-		context->IASetInputLayout(NULL);
-		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-		context->IASetVertexBuffers(0, 1, &nullBuffer, &stride, &offset);
-		context->VSSetShader(vertexShader_, NULL, 0);
-		context->PSSetShader(pixelShader_, NULL, 0);
-		context->PSSetSamplers(0, 1, &sampler_);
-		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
-		context->OMSetDepthStencilState(depthDisabledState_, 0);
-		context->OMSetBlendState(blendState_, blendFactor, 0xFFFFFFFF);
-		context->RSSetState(rasterizerState_);
-
-		ID3D11ShaderResourceView *basis = sceneShaderView_;
+		ID3D11ShaderResourceView *basis = basisOverride ? basisOverride : sceneShaderView_;
 		if(settings_.motionBlur && historyShaderViews_[1])
 		{
 			const int historyWrite = historyValid_ ? 1 - historyRead_ : historyRead_;
 			DrawPass(context, historyTargetViews_[historyWrite], width, height,
-				sceneShaderView_, historyShaderViews_[historyRead_], historyValid_ ? 1 : 0, width, height);
+				basis, historyShaderViews_[historyRead_], historyValid_ ? 1 : 0, width, height);
 			historyRead_ = historyWrite;
 			historyValid_ = true;
 			basis = historyShaderViews_[historyRead_];
@@ -325,8 +250,8 @@ namespace Render
 			width, height, bloomLevels_ ? bloomShaderViews_[0] : NULL, adaptation);
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 
-		ID3D11ShaderResourceView *nullViews[4] = {};
-		context->PSSetShaderResources(0, 4, nullViews);
+		ID3D11ShaderResourceView *nullViews[5] = {};
+		context->PSSetShaderResources(0, 5, nullViews);
 	}
 
 	ID3D11ShaderResourceView *D3D11FilterEffect::DrawAdaptation(ID3D11DeviceContext *context,
@@ -338,11 +263,18 @@ namespace Render
 			return nullptr;
 		}
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
-		DrawPass(context, adaptationLevelTargets_[0], kAdaptationLevelSizes[0], kAdaptationLevelSizes[0],
-			basis, NULL, 7, width_, height_);
-		for(unsigned int level = 1; level < kAdaptationLevels; ++level)
-			DrawPass(context, adaptationLevelTargets_[level], kAdaptationLevelSizes[level], kAdaptationLevelSizes[level],
-				adaptationLevelViews_[level - 1], NULL, 8, kAdaptationLevelSizes[level - 1], kAdaptationLevelSizes[level - 1]);
+		adaptParameters_[2] = hdr_.adaptationLowPercentile;
+		adaptParameters_[3] = hdr_.adaptationHighPercentile;
+		for(unsigned int level = 0; level < kAdaptationLevels; ++level)
+		{
+			const auto &step = kAdaptationLevelChain[level];
+			// The trimmed mean reads the histogram and the level it counts.
+			DrawPass(context, adaptationLevelTargets_[level], step.width, step.height,
+				level ? adaptationLevelViews_[level - 1] : basis, step.pass == 11 ? adaptationLevelViews_[1] : NULL,
+				step.pass,
+				level ? kAdaptationLevelChain[level - 1].width : width_,
+				level ? kAdaptationLevelChain[level - 1].height : height_);
+		}
 		const int write = 1 - adaptationRead_;
 		adaptParameters_[0] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationShortSeconds) : 1.0f;
 		adaptParameters_[1] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationLongSeconds) : 1.0f;
@@ -428,7 +360,7 @@ namespace Render
 				{
 					const float color[4] = {HalfToFloat(row[x * 4]), HalfToFloat(row[x * 4 + 1]),
 						HalfToFloat(row[x * 4 + 2]), HalfToFloat(row[x * 4 + 3])};
-					DisplayByteColor(color, hdr_, &rgba[(static_cast<std::size_t>(y) * width + x) * 4]);
+					PresentedSceneByteColor(color, true, hdr_, grading_, &rgba[(static_cast<std::size_t>(y) * width + x) * 4]);
 				}
 			}
 			context->Unmap(staging, 0);
@@ -437,14 +369,96 @@ namespace Render
 		return mappedOk;
 	}
 
+	void D3D11FilterEffect::BindPassPipeline(ID3D11DeviceContext *context)
+	{
+		UINT stride = 0;
+		UINT offset = 0;
+		ID3D11Buffer *nullBuffer = 0;
+		float blendFactor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		context->IASetInputLayout(NULL);
+		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		context->IASetVertexBuffers(0, 1, &nullBuffer, &stride, &offset);
+		context->VSSetShader(vertexShader_, NULL, 0);
+		context->PSSetShader(pixelShader_, NULL, 0);
+		ID3D11SamplerState *samplers[5] = {sampler_, sampler_, sampler_, sampler_, sampler_};
+		context->PSSetSamplers(0, 5, samplers);
+		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
+		context->OMSetDepthStencilState(depthDisabledState_, 0);
+		context->OMSetBlendState(blendState_, blendFactor, 0xFFFFFFFF);
+		context->RSSetState(rasterizerState_);
+	}
+
+	bool D3D11FilterEffect::EnsureLayerTargets(ID3D11DeviceContext *context)
+	{
+		if(layerShaderViews_[1] || layerAllocationAttempted_)
+			return layerShaderViews_[1] != nullptr;
+		layerAllocationAttempted_ = true;
+		ID3D11Device *device = nullptr;
+		context->GetDevice(&device);
+		if(!device)
+			return false;
+		D3D11_TEXTURE2D_DESC desc = {};
+		desc.Width = static_cast<UINT>(width_);
+		desc.Height = static_cast<UINT>(height_);
+		desc.MipLevels = 1;
+		desc.ArraySize = 1;
+		desc.Format = kSceneFormat;
+		desc.SampleDesc.Count = 1;
+		desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+		bool created = true;
+		for(int index = 0; created && index < 2; ++index)
+			created = SUCCEEDED(device->CreateTexture2D(&desc, NULL, &layerTextures_[index])) &&
+				SUCCEEDED(device->CreateRenderTargetView(layerTextures_[index], NULL, &layerTargetViews_[index])) &&
+				SUCCEEDED(device->CreateShaderResourceView(layerTextures_[index], NULL, &layerShaderViews_[index]));
+		device->Release();
+		if(!created)
+		{
+			Log::getInstance()->output(LOG_ERROR, "Create world layer targets failed");
+			for(int index = 0; index < 2; ++index)
+			{
+				SafeRelease(&layerShaderViews_[index]);
+				SafeRelease(&layerTargetViews_[index]);
+				SafeRelease(&layerTextures_[index]);
+			}
+		}
+		return created;
+	}
+
+	bool D3D11FilterEffect::CaptureWorldLayer(ID3D11DeviceContext *context)
+	{
+		if(!ready_ || !context || !sceneTexture_ || !EnsureLayerTargets(context))
+			return false;
+		if(sampleCount_ > 1)
+			context->ResolveSubresource(layerTextures_[0], 0, sceneTexture_, 0, kSceneFormat);
+		else
+			context->CopyResource(layerTextures_[0], sceneTexture_);
+		return true;
+	}
+
+	ID3D11ShaderResourceView *D3D11FilterEffect::RestoreOverlays(ID3D11DeviceContext *context,
+		ID3D11ShaderResourceView *effects)
+	{
+		if(!ready_ || !context || !effects || !layerTargetViews_[1] || !ResolveScene(context))
+			return nullptr;
+		context->OMSetRenderTargets(0, NULL, NULL);
+		BindPassPipeline(context);
+		DrawPass(context, layerTargetViews_[1], width_, height_, effects, sceneShaderView_, 12, width_, height_,
+			layerShaderViews_[0], nullptr);
+		ID3D11ShaderResourceView *nullViews[5] = {};
+		context->PSSetShaderResources(0, 5, nullViews);
+		context->OMSetRenderTargets(0, NULL, NULL);
+		return layerShaderViews_[1];
+	}
+
 	void D3D11FilterEffect::DrawPass(ID3D11DeviceContext *context,
 		ID3D11RenderTargetView *target, int width, int height,
 		ID3D11ShaderResourceView *primary, ID3D11ShaderResourceView *secondary,
 		int mode, int sourceWidth, int sourceHeight, ID3D11ShaderResourceView *bloom,
 		ID3D11ShaderResourceView *adaptation)
 	{
-		ID3D11ShaderResourceView *nullViews[4] = {};
-		context->PSSetShaderResources(0, 4, nullViews);
+		ID3D11ShaderResourceView *nullViews[5] = {};
+		context->PSSetShaderResources(0, 5, nullViews);
 		context->OMSetRenderTargets(1, &target, NULL);
 
 		D3D11_VIEWPORT viewport = {};
@@ -454,7 +468,7 @@ namespace Render
 		viewport.MaxDepth = 1.0f;
 		context->RSSetViewports(1, &viewport);
 
-		FilterConstants constants = {};
+		FilterShaderConstants constants = {};
 		constants.controls[0] = settings_.motionAlpha;
 		constants.controls[1] = settings_.brightContrastAlpha;
 		constants.controls[2] = 1.0f / (float)width_;
@@ -466,16 +480,50 @@ namespace Render
 		constants.sourceTexel[3] = 1.0f / (float)std::max(height, 1);
 		std::copy(std::begin(adaptParameters_), std::end(adaptParameters_), constants.adaptParameters);
 		constants.toneParameters[0] = hdr_.exposure;
-		constants.toneParameters[1] = hdr_.shoulderStart;
+		constants.toneParameters[1] = hdr_.neutralToe ? 1.0f : 0.0f;
 		constants.toneParameters[2] = bloom && bloomLevels_ ? hdr_.bloomIntensity / (float)bloomLevels_ : 0.0f;
 		constants.toneParameters[3] = secondary ? 1.0f : 0.0f;
 		constants.bloomParameters[0] = hdr_.bloomThreshold;
 		constants.bloomParameters[1] = hdr_.bloomKnee;
+		constants.bloomParameters[2] = kAdaptationHistogramMinLog;
+		constants.bloomParameters[3] = kAdaptationHistogramMaxLog;
+		if(gradingView_ && grading_.Valid())
+		{
+			constants.gradeParameters[0] = grading_.strength;
+			constants.gradeParameters[1] = static_cast<float>(grading_.size);
+		}
+		constants.gradeParameters[2] = mode == 6 ? sharpening_ : 0.0f;
+		PopulateOutputParameters(hdr_, mode, bloom != 0, bloomLevels_, constants.outputParameters);
 		context->UpdateSubresource(constantBuffer_, 0, NULL, &constants, 0, 0);
 
-		ID3D11ShaderResourceView *views[4] = {primary, secondary, bloom, adaptation};
-		context->PSSetShaderResources(0, 4, views);
+		ID3D11ShaderResourceView *views[5] = {primary, secondary, bloom, adaptation, gradingView_};
+		context->PSSetShaderResources(0, 5, views);
 		context->Draw(3, 0);
+	}
+
+	void D3D11FilterEffect::SetColorGrading(ID3D11Device *device, const ColorGradingTable &table)
+	{
+		SafeRelease(&gradingView_);
+		grading_ = table;
+		if(!device || !grading_.Valid())
+			return;
+		D3D11_TEXTURE3D_DESC description = {};
+		description.Width = description.Height = description.Depth = static_cast<UINT>(grading_.size);
+		description.MipLevels = 1;
+		description.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		description.Usage = D3D11_USAGE_IMMUTABLE;
+		description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+		const D3D11_SUBRESOURCE_DATA data{grading_.rgba.data(), static_cast<UINT>(grading_.size * 4),
+			static_cast<UINT>(grading_.size * grading_.size * 4)};
+		ID3D11Texture3D *texture = nullptr;
+		if(FAILED(device->CreateTexture3D(&description, &data, &texture)) ||
+			FAILED(device->CreateShaderResourceView(texture, nullptr, &gradingView_)))
+		{
+			Log::getInstance()->output(LOG_ERROR, "D3D11 colour grading table creation failed; grading disabled");
+			SafeRelease(&gradingView_);
+			grading_ = {};
+		}
+		SafeRelease(&texture);
 	}
 
     void D3D11FilterEffect::SetSettings(const FilterEffectSettings &settings)
@@ -704,7 +752,7 @@ namespace Render
 			adaptationAllocationAttempted_ = true;
 			HRESULT hr = S_OK;
 			for(unsigned int level = 0; level < kAdaptationLevels && SUCCEEDED(hr); ++level)
-				hr = createColorTarget(kAdaptationLevelSizes[level], kAdaptationLevelSizes[level],
+				hr = createColorTarget(kAdaptationLevelChain[level].width, kAdaptationLevelChain[level].height,
 					&adaptationLevelTextures_[level], &adaptationLevelTargets_[level], &adaptationLevelViews_[level]);
 			for(int index = 0; index < 2 && SUCCEEDED(hr); ++index)
 				hr = createColorTarget(1, 1, &adaptationTextures_[index], &adaptationTargets_[index], &adaptationViews_[index]);
@@ -732,6 +780,13 @@ namespace Render
 	void D3D11FilterEffect::ReleaseSceneTarget()
 	{
 		historyAllocationAttempted_ = quarterAllocationAttempted_ = bloomAllocationAttempted_ = false;
+		layerAllocationAttempted_ = false;
+		for(int index = 0; index < 2; ++index)
+		{
+			SafeRelease(&layerShaderViews_[index]);
+			SafeRelease(&layerTargetViews_[index]);
+			SafeRelease(&layerTextures_[index]);
+		}
 		ReleaseBloom();
 		ReleaseAdaptation();
 		SafeRelease(&quarterShaderView_);

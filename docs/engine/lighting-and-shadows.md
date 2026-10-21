@@ -106,7 +106,11 @@ vertex colors already contain its illumination. Each pool is clamped to
 REND_LIGHT_MAX (64), world lights are appended first, and the combined capacity
 is 128. Registration entries with nonpositive Range or all-zero RGB are omitted.
 World position and radius are divided by fONE (256); color RGBA remains in
-signed legacy byte units, not normalized linear radiance.
+signed legacy byte units, not normalized linear radiance (photometric lamps:
+byte light times squared world units, see
+[photometric lamps](#photometric-lamps-exposure-and-sphere-lamps)). The type bit
+`smLIGHT_TYPE_PHOTOMETRIC` and the fixed-point `sourceRadius` become
+`RenderPointLight::photometric` and `sourceRadius`.
 
 `FramePointLights` owns `RenderPointLight lights[128]` plus an unsigned count.
 Each light contains eight floats followed by the native bool castsShadow:
@@ -172,7 +176,7 @@ OpenGL `usamplerBuffer` on texture unit 15, GL_R32UI):
 | Words | Content |
 |---|---|
 | 0 .. 3455 | One record per cluster: `offset << 8 | count` into the index list |
-| 3456 .. 3456+128*12-1 | Fixed light table, 12 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, two zero words. Unused lights are zero. |
+| 3456 .. 3456+128*12-1 | Fixed light table, 12 words per frame light (float bits): position XYZ, 1/range², RGBA color, resident point-shadow layer or -1, 1 for authored-lamp incidence, 1 for photometric falloff, the emitting sphere's radius. Unused lights are zero. |
 | after the table | Light indices, cluster after cluster |
 
 `lightClusterParameters` (offset 1424) holds viewport width and height, slice
@@ -186,13 +190,87 @@ build and each backend uploads a buffer slot only when its generation changes.
 In the classic stage fragment path, a pixel without any reaching lamp keeps the
 interpolated vertex light, as before.
 
+### Photometric lamps, exposure and sphere lamps
+
+Classic lamps keep their contract: color in signed byte light (255 is the full
+lamp) with the falloff `1 - d^2/r^2`. A stage lamp flagged `LightPhotometric`
+(GLB `priston_lamp_photometric`, see [GLB authoring](glb-authoring.md#9-lamps-stages-only))
+holds glTF's luminous intensity in candela and falls off physically.
+
+Exposure (`presentation/environment/PhotometricExposure.h`). Photometric light
+meets the display-referred classic world through a camera exposure EV100.
+Outdoors the day value is metered from daylight (`DaylightEv100`): the
+exposure at which a white diffuse surface under the horizontal illuminance of
+the daylight model (see [Daylight balance](#daylight-balance)) shows the level
+the environment gives that surface, `EV100 = log2(E / (1.2 pi level))`. That is
+about 14.8 at a clear noon (the sunny-16 exposure), about 14.3 overcast, 12.1 at
+22:00 and 9.2 at the horizon, so photometric lamps keep their physical ratio to
+daylight at every hour: faint at noon, distinct at dusk. Interiors use 15. The
+night value is 4, the night lamp curve (`NightLampIntensity`) blending toward it
+so that photometric lamps reach full brightness exactly when classic night lamps
+do (`PhotometricExposureEv100`). `WorldPresentation` publishes it each frame
+(`CurrentPhotometricEv100`); it is presentation state, read nowhere by gameplay.
+The exposure factor is
+`H = 1 / (1.2 * 2^EV100)` (ISO 12232 saturation-based sensitivity, K = 12.5,
+q = 0.65). One world unit is 3.5 cm (a classic player is 50 units, 1.75 m).
+
+Conversion. A lamp of intensity `I` at `d` units gives illuminance
+`E = I / (0.035 d)^2` lux; a white diffuse surface then shows the exposed
+luminance `E * H / pi`, which is the classic light multiplier (255 in bytes).
+`SetStageDynLight` therefore registers a photometric lamp with color
+`I * 255 * H / (pi * 0.035^2)` in byte light times squared world units
+(`PhotometricLampScale`), the `smLIGHT_TYPE_PHOTOMETRIC` type bit and its
+sphere radius, without the darkness scaling of classic non-night lamps (the
+exposure already makes them invisible by day: at EV 15 an 800-lumen bulb adds
+about 0.05% of a full lamp at one metre, at EV 4 about the full lamp).
+
+Falloff (`render/shared/PointLightFalloff.h` on the CPU, `PointLightAttenuation`
+in `stage_constants.glsl`). Photometric attenuation is
+`window^2 / max(d^2, radius^2, 1)` with `window = saturate(1 - (d/r)^4)`
+(Karis 2013): the inverse square of distance, never closer than the emitting
+sphere or one unit, ending smoothly at the range. Vertex lighting, per-pixel
+and clustered lamps, physically based materials and the legacy CPU vertex path
+(`ProjectedGeometry::SetDynamicLight`) all use it. Batch selection, cluster
+order and point-shadow ranking compare lamps by `PointLightStrength`, their
+largest channel at the receiver distance (or at a quarter of the range when no
+receiver is known), so photometric and classic lamps rank by what they
+deliver.
+
+Sphere lamps. A lamp's emitting radius (`Light::radius`, GLB
+`priston_lamp_radius`, zero for a point) reaches the GPU as
+`pointLightShape.y` (and cluster word 11). Physically based materials shade it
+with Karis's representative point (`PbrSphereLight` in `pbr.glsl`): diffuse
+toward the centre, specular toward the point of the sphere closest to the
+reflected ray, with the GGX distribution widened to
+`alpha' = alpha + radius / (2 distance)`. Near the peak this is Karis's
+`(alpha / alpha')^2` renormalization; evaluating the widened distribution
+directly avoids the distribution's numeric floor, which otherwise clips the
+highlight of very smooth surfaces. Classic materials have no lamp specular and
+use the radius only to bound the falloff.
+
+Direct light on physically based materials. A classic light multiplier `m`
+shows a white diffuse surface `m` times its albedo; the Lambertian BRDF's
+`1 / pi` therefore needs the irradiance `pi * m`. Lamps and the sun on
+metallic/roughness materials are multiplied by `pi`, which makes a white PBR
+surface under a lamp or the sun as bright as a classic one. (Before this
+correction they were about pi times dimmer.)
+
+`environment-probe-render` checks on both backends that a photometric lamp
+lights a surface by its intensity over the squared height, falls off with the
+inverse square and is limited by its sphere, and that a sphere lamp lights the
+highlight of a mirror whose reflected direction passes beside its centre,
+where a point lamp leaves none. `photometric-lighting` checks the falloff, the
+strengths and the exposure arithmetic; `stage-rendering-contracts` the GLB
+import, native round trip and export of the flag and radius.
+
 ### Shader data layout
 
-`StageShaderConstants` is a 1440-byte, 16-byte-register-aligned contract shared
-by C++, HLSL and GLSL std140. Matrices use the existing shared row-vector memory
-convention (HLSL row-major compilation; GLSL's matrix upload interpretation).
-Offsets are asserted in RenderMesh.h; changing a declaration in one backend
-alone is invalid. These are runtime GPU constants, **not a serialized format**.
+`StageShaderConstants` is a 1776-byte, 16-byte-register-aligned contract
+mirrored by the std140 `StageConstants` block of `stage_constants.glsl`, which
+both renderers compile from the same source. Matrices keep the shared memory
+convention (GLSL column-major `M * v`; the generated HLSL declares the same
+matrices `row_major` with `mul(v, M)`). Offsets are asserted in RenderMesh.h;
+the C++ structure and the block must change together. These are runtime GPU constants, **not a serialized format**.
 
 | Offset | Bytes | Field | Meaning |
 |---:|---:|---|---|
@@ -216,7 +294,7 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 1056 | 32 | pointLightShadowSlots[8] | Two packed float4s; selected batch light to resident layer index, or -1 |
 | 1088 | 64 | pointShadowStrength[16] | Four packed float4s; visibility blend strength 0..1 per layer, zero for unused/invalid layers |
 | 1152 | 16 | environmentAmbient | RGB authored-base/sky multipliers; w enables the outdoor environment path when >0.5 |
-| 1168 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w reserved zero |
+| 1168 | 16 | environmentSunlight | RGB direct-sun multipliers, including time/weather/darkness transmission; w ground albedo |
 | 1184 | 16 | environmentToSun | xyz surface-to-sun direction; w 1 for world surfaces that take authored light, with or without the outdoor environment (0 for backdrops and additive/shadow-mask batches) |
 | 1200 | 16 | actorOutlineOffset | xy clip displacement multiplied by W; z additive [0,1]-convention clip depth; w enables selection underlay |
 | 1216 | 16 | actorOutlineColor | Normalized captured RGB tint; alpha reserved |
@@ -233,19 +311,33 @@ alone is invalid. These are runtime GPU constants, **not a serialized format**.
 | 1392 | 16 | lodParameters | X mesh LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose ordered-dither rank is below t, -t keeps the others; YZW reserved zero. See [mesh level of detail](../architecture/render-pipeline.md#mesh-level-of-detail) |
 | 1408 | 16 | environmentProbe | X 1 when the environment probe holds a captured backdrop; Y its highest specular mip; ZW reserved zero. See [image-based ambient](#image-based-ambient-environment-probe) |
 | 1424 | 16 | lightClusterParameters | X viewport width (0 disables clusters), Y height, Z slice scale, W slice bias. See [clustered point lights](#clustered-point-lights) |
+| 1440 | 16 | materialHeight | X height-map depth (0 disables parallax), Y its channel, Z bit mask of the stages displaced with it; W reserved zero |
+| 1456 | 16 | outputParameters | X 1 when the draw writes the linear HDR scene, 0 when it writes display-encoded color; Y texture level-of-detail bias (log2, -0.5 for jittered draws); ZW temporal jitter in normalized device coordinates. See [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur) |
+| 1472 | 16 | ambientOcclusion | X 1 when the draw reads the scene occlusion (captured draws carry 1 as a request that replay resolves), Y ambient and Z contact strength, W relative distance tolerance. See [screen-space ambient occlusion](#screen-space-ambient-occlusion-and-contact-shadows) |
+| 1488 | 64 | previousViewProjection | The previous frame's world-to-clip matrix: camera depth with motion, and color draws with screen reflections |
+| 1552 | 16 | previousActorOrigin | Camera depth with motion only: a skinned caster's origin in the previous frame |
+| 1568 | 16 | screenReflection | X strength (0 disables), Y longest ray and Z thickness in world units, W roughness where screen reflections end |
+| 1584 | 16 | screenDepth | XY view depth `w = y / (z - x)` of the camera depth, Z 1 for perspective, W noise phase |
+| 1600 | 16 | localProbeCenter | Local probe capture position, W 1 when valid |
+| 1616 | 16 | localProbeMin | Parallax box minimum, W highest specular mip |
+| 1632 | 16 | localProbeMax | Parallax box maximum; W reserved zero |
+| 1648 | 128 | pointLightShape | Per selected lamp: X 1 for photometric falloff, Y radius of the emitting sphere in world units; ZW zero |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
-fog and shadow coordinates. In environment mode, and always for native
+fog and the receiver position. In environment mode, and always for native
 materials, the diffuse interpolator instead carries raw vertex-local RGBA (zero
-in pixel-local mode); diffuse is reconstructed in the fragment program. Reusing this four-component slot keeps
-the GLSL user varying payload at 63 scalar components, including its separate
-centroid UV and center-derivative UV arrays. The mode is uniform per draw.
+in pixel-local mode); diffuse is reconstructed in the fragment program. With
+this reuse the interface is thirteen vectors (`world_interface.glsl`),
+including the separate centroid and pixel-centre UV pairs, which with the
+position fits the sixteen output registers of a Direct3D 10.0 vertex shader.
+Cascade light-space positions are computed per fragment from the receiver
+position. The mode is uniform per draw.
 Both static and skinned vertex programs provide the same fragment interface.
 For Priston materials, the overflow channel called specular is not a microfacet
 BRDF. Native PBR/unlit draws reuse its three components plus the color-clip
 interpolator for tangent XYZW; the draw-uniform shading model selects this
-interpretation without increasing the 63-component GLSL varying payload.
+interpretation without adding an interpolator.
 
 ### Pixel and vertex local-light modes
 
@@ -264,7 +356,7 @@ visibility_i  = eligible pixel-mode atlas shadow, otherwise 1
 local_i       = colorRGBA_i * attenuation_i * incidence_i * visibility_i
 localRGBA     = sum(local_i)
 baseRGBA      = authoredOrBoneLightRGBA + colorAdjustment
-baseRGBA.rgb *= environmentAmbient.rgb + environmentSunlight.rgb * sunIncidence * sunVisibility
+baseRGBA.rgb *= SkyAmbient(normal) + environmentSunlight.rgb * sunIncidence * sunVisibility
                # only when environmentAmbient.w > 0.5; alpha is unchanged
 L             = baseRGBA + localRGBA
 diffuseRGBA   = clamp(L / 255, 0, 1)
@@ -299,7 +391,7 @@ cosine also applies in interiors; it is not gated by the outdoor sky palette.
 It does not affect untyped effects/player fill or vertex-local mode. Those retain
 the authored distance-only behavior. Object-only lights are not submitted for
 static stage receivers; their baked vertex contribution is left unchanged.
-The HLSL and GLSL local-light fragment functions evaluate receiver derivatives
+The local-light fragment functions (`point_shadow.glsl`) evaluate receiver derivatives
 and geometric/smooth normal normalization only when the draw has an authored
 lamp mask or a nonzero atlas slot bound. The branch uses uniform constants,
 not per-fragment attenuation, so derivatives are defined for the whole quad.
@@ -380,9 +472,11 @@ applied afterward in debug mode. Sky selection, fog and precipitation retain
 their existing owners and authored settings.
 
 These color multipliers operate in the renderer's existing asset byte-color
-domain. They are not Kelvin temperatures, lux, HDR radiance, image-based
-lighting or a post-process tint. At full incidence and zero darkness the clear
-sky and sunlight contributions sum to at most 1.10 in each channel. The sun
+domain. The keys below set how bright the classic game shows a horizontal
+surface at each hour; by day a physical daylight model divides that level
+between sun and sky and colours both (see *Daylight balance* below). At full
+incidence and zero darkness ambient plus sunlight is at most 1.25
+(`kMaxEnvironmentLight`) in each channel. The sun
 direction comes from ResolveEnvironmentDirection, shared with actor base
 lighting and shadow projections: 04:00 dawn, 12:00 solar noon, 23:00 sunset.
 Morning and afternoon each cover half the solar arc but have different
@@ -412,10 +506,11 @@ two enclosing keys, all components and strength interpolate with
 `s=t*t*(3-2*t)`, where t is normalized segment time. Endpoints and first
 derivatives are continuous, including midnight. A nonfinite clock returns a
 disabled neutral frame. The pure resolver also fills toSun from the same minute.
-From 17:00 through 23:00, both ambient RGB and direct-sun RGB are individually
-nonincreasing for fixed weather/darkness, so decreasing direct sun cannot expose
-a brighter ambient plateau. This is a lighting-input invariant, not a guarantee
-that each moving or differently oriented visible pixel has decreasing luminance.
+From 17:00 through 23:00, for fixed weather/darkness, the level of a horizontal
+surface (`lum(ambient) + lum(sunlight) * toSun.y`) and its direct part are
+nonincreasing: the sky's part grows as the sun sets, but the ground never
+brightens again. This is a lighting-input invariant, not a guarantee that each
+moving or differently oriented visible pixel has decreasing luminance.
 
 WeatherMode 0/1/2 means clear/cloudy/rain; other values target clear. With
 WeatherSwitch disabled both weather weights target zero. Rain targets cloud
@@ -435,11 +530,70 @@ skyRGB       = interpolatedAmbient * lerp((1,1,1), (0.96,0.98,1.00), cloud)
                * (1 - 0.06*rain)
 ```
 
-Full cloud retains 25% of clear direct sun; rain retains 8%. Diffuse sky remains
-present, with a modest cool tint and rain dimming, instead of preserving hard
-clear-weather contrast under an overcast sky. The solar palette reaches zero
-direct sun at 23:00. Dawn reaches its warm direct strength within ten game
-minutes, alongside the authored base-light fade.
+These are the classic multipliers; by day they only set the level that the
+daylight balance divides. Full cloud lets 25% of the direct beam through and
+rain 8%. Diffuse sky remains present, with a modest cool tint and rain dimming,
+instead of preserving hard clear-weather contrast under an overcast sky.
+
+#### Daylight balance
+
+Between 04:00 and 23:00 (`SkyPeriod != 2`) `ResolveEnvironmentLighting`
+replaces the keyed split with clear-sky daylight
+(`presentation/environment/DaylightModel.h`):
+
+```text
+level     = lum(skyRGB) + lum(sunRGB) * toSun.y          (classic horizontal level)
+e         = SolarElevation(minute)                         (full arc, no 0.42 floor)
+airMass   = 1 / (sin e + 0.50572 (e_deg + 6.07995)^-1.6364) (Kasten and Young)
+sun       = 120000 lux * exp(-0.3 airMass)                 (0 once e <= 0)
+sky       = 1500 + 25000 sin(e)^0.8 lux                    (horizontal)
+direct    = sun * toSun.y * transmission * (1 - rain)    (rain clouds leave no direct sun)
+diffuse   = sky (1 - cloud) + 0.35 cloud (sun toSun.y + sky)
+share     = direct / (direct + diffuse) * daylight
+sunHue    = (1, 0.97, 0.92) * exp(-(0.04, 0.09, 0.2) (airMass - 1)), unit luminance
+skyHue    = skyRGB * tint, tint = lerp((1,1,1), lerp((0.94,1,1.08), (0.97,0.99,1), cloud),
+            smoothstep(e / 0.26)), unit luminance
+ambient   = level * (1 - share) * skyHue
+sunlight  = level * share / toSun.y * sunHue
+```
+
+A slightly hazy sky (Linke turbidity about 4). The classic level of a
+horizontal surface is kept, so the map is as bright as before; what changes is
+the contrast and the colour. At noon the sun gives about 76% of the ground's
+light (classic: about 33%), so shadows are about two stops below sunlit ground
+and the sky that fills them is bluer than the sun. A low sun passes through
+more air: it reddens (dawn and dusk are orange) and weakens, and the sky's
+part grows. The sun rises from the horizon: at 04:10 it gives under 1% of the
+light and casts full shadows within the first game hour. Because the shading
+direction stops descending at Y = 0.42 while the sun's light follows the full
+arc, a low sun would light the surfaces facing it far above the ground; the
+share is therefore limited so that no channel of ambient plus sunlight exceeds
+1.25, the rest staying in the sky (about 30-45% in the early morning and
+evening). Every component is continuous; at 04:00 and 23:00 the share is zero
+and the ambient equals the night palette it continues.
+
+The frame also carries the ground albedo (0.2, `kGroundAlbedo`) in
+`environmentSunlight.w`. Outdoor ambient is directional (`SkyAmbient` in
+`stage_constants.glsl`): an upward surface takes the sky (`ambient`), a
+downward one the ground, which reflects sky and sun
+(`albedo * (ambient + sunlight * toSun.y)`), and the rest the cosine-weighted
+mix `ambient (1 + n.y)/2 + ground (1 - n.y)/2`. Walls in shade take about half
+the sky plus the ground bounce, undersides about a fifth of the ground's
+light. Classic stages, classic GPU-skinned characters (whose local-probe ratio
+multiplies it), unlit world surfaces and physically based surfaces without a
+backdrop probe use it; with a backdrop probe, physically based surfaces keep
+the probe's irradiance. Without an outdoor environment the ambient is uniform.
+
+Distance fog outdoors takes the colour of the sky behind the surface
+(`ApplySceneFog` in `pbr.glsl`): with a valid backdrop probe and outdoor light,
+the probe is read along the view ray at half its specular mips, the ray's
+elevation halved and limited to tangents -0.03..0.3 (the horizon band where
+the domes paint their haze, so a tall distant structure takes the sky close
+behind its base), plus the forward scattering of the sun or moon,
+`sunlight * 0.2 * HG(g = 0.7)` (Schlick's approximation of
+Henyey-Greenstein). Distant buildings blend into the horizon behind them and
+glow toward a low sun. Without a probe or outdoor light, and for overlay and
+shadow-mask batches, the classic fog colour stays.
 
 At night, one cool directional moon reuses the same three shadow cascades;
 there is no second directional renderer, additional atlas or shader variant.
@@ -482,10 +636,10 @@ t       = clamp((share - 0.045) / (0.08 - 0.045), 0, 1)
 opacity = t*t*(3-2*t)
 ```
 
-Clear day (share about 0.33), overcast without rain (about 0.11) and clear night
-moonlight (about 0.24) give opacity 1. Full rain leaves about 4.2% by day and
-1.9% at night: opacity 0, no cascade is updated and receivers take the
-unshadowed path (measured image change at most 7/255, median 1/255). Partial
+A clear noon (share about 0.79), overcast without rain (about 0.39) and clear
+night moonlight (about 0.24) give opacity 1. Full rain leaves no direct light
+by day and 1.9% at night: opacity 0, no cascade is updated and receivers take
+the unshadowed path (measured image change at most 7/255, median 1/255). Partial
 weather and the dawn/dusk and moon handoffs fade through the range instead of
 switching. `shadowParameters.x` carries this opacity. Environment receivers
 return the cascade result unchanged when the opacity is 1 and otherwise
@@ -548,6 +702,49 @@ twice as bright on screen as a classic stage. `environment-probe-render` checks
 that the night frame equals the day frame's linear color scaled by
 `sRGBDecode(1 - 110/255)`.
 
+### Wind, water and leaf transmission
+
+Classic material scripts move vertices (`wind_z1:`, `wind_z2:`, `wind_x1:`,
+`wind_x2:`, `water:`; see the [ASE script table](ase-to-smd-conversion.md)).
+The original CPU renderer applied them in `ProjectedGeometry` only; the modern
+renderer carries the code in `MaterialDescriptor::displacement` (legacy
+`WindMeshBottom` or the asset's `displacementEffect`, never with a blink-colour
+script) and displaces on the GPU (`SurfaceDisplacement` in
+`stage_constants.glsl`) in the world, shadow, camera-depth and point-shadow
+vertex programs alike, so shadows, occlusion and motion vectors follow the
+moving geometry.
+
+- Wind sways the whole material along its axis as the original did, about a
+  tenth of the original 8 (`_1`) or 32 (`_2`) unit reach: a slow sway (2.7 s)
+  and a faster one (1.1 s) whose phase travels across the world in waves 1,200
+  units long, so neighbouring trees do not move in lockstep, plus a 2.4 Hz
+  flutter across the canopy. The original's constant offset of most of the
+  reach is not reproduced: leaves stay where they were modelled.
+- Water wobbles each vertex horizontally exactly as the original did:
+  `x += 16 sin(2 pi (x/4 + t/8.192 s))`, and z alike.
+
+The render clock is the frame's first draw's `renderTime`, wrapped to 65.536 s
+(`kSurfaceClockPeriodMilliseconds`, which every frequency divides) and carried
+with the previous frame's in `surfaceMotion.zw`; the camera depth's motion pass
+displaces the previous position with the previous clock. Batch bounds grow by
+`MaterialDisplacementReach` (1.5, 6 or 23 units), displaced batches are
+time-variant for cached point shadows, and depth replays do not merge batches
+with different scripts.
+
+Leaf transmission. A thin two-sided cut-out (alpha-tested, or a native Mask
+material, with no face culling and an occluding blend: leaves, grass, cloth,
+hair cards) transmits `kLeafTransmission` = 0.45 of the directional light when
+lit from behind (`surfaceMotion.y`, set by `ConfigureSurfaceMotion`). The
+transmitted light is diffuse, `sunlight * 0.45 * max(-n.l, 0)`, times the
+shadow map's visibility at the leaf without incidence, so only leaves the sun
+reaches through the canopy glow. Classic stages compute their visibility once
+for both sides; physically based and unlit (baked) world surfaces add it to
+their sun term. The cut-out itself stays opaque: alpha testing, depth and
+blending are unchanged. `environment-probe-render` checks that a backlit
+two-sided mask brightens while an opaque panel does not, that a front-lit leaf
+transmits nothing, and that wind and water scripts change the image between two
+render times while a material without a script stays byte-identical.
+
 ### Image-based ambient (environment probe)
 
 Physically based materials receive their ambient light from the backdrop the
@@ -570,7 +767,7 @@ color, which fills the lower hemisphere where no backdrop draws. The probe
 saves and restores the viewport and scissor; the capture has no depth buffer,
 so backdrops draw in submission order as on screen.
 
-Filtering (`d3d11_environment.hlsl` / `opengl_environment_fragment.glsl`).
+Filtering (`environment.frag`, drawn with `fullscreen.vert`).
 The capture's mip chain is generated in linear light through its sRGB view.
 The specular cube (RGBA16F, 128x128, six mips) holds GGX-prefiltered radiance
 for perceptual roughness mip/5, with 64 importance samples per texel that read
@@ -598,13 +795,18 @@ login screens, the first frame, or failed probe allocation) the uniform
 approximation remains:
 `environmentAmbient * (base * (1 - metallic) * (1 - F0) + F0 * (1 - 0.5 * roughness))`.
 The probe captured at EndFrame is used from the next frame; its validity is
-written into each non-backdrop draw's constants at submission.
+written into each non-backdrop draw's constants at submission. Inside the local
+probe's box, its roughest level replaces `scale * irradiance(N)` (or the uniform
+ambient) and its prefiltered specular replaces the backdrop's, each by its
+coverage (see [local reflection probe](#local-reflection-probe)).
 
-Bindings: Direct3D 11 t12 (specular), t13 (irradiance), t14 (BRDF) with a
-trilinear clamp sampler at s10; OpenGL texture units 12 to 14 with seamless cube
-filtering. OpenGL therefore requires 15 fragment texture units (3.3 guarantees
-16). Probe resources are optional: when their allocation or shader compilation
-fails the renderer logs once and keeps the uniform ambient.
+Bindings 12 (specular), 13 (irradiance) and 14 (BRDF): Direct3D 11 t12-t14
+with the probe's trilinear clamp sampler in s12-s14; OpenGL texture units 12 to
+14 with seamless cube filtering. With the local probe (15, sampler s15), the
+scene occlusion (16), the screen reflections' inputs (17, 18) and the
+light-cluster buffer (19) the stage program uses 20 texture bindings; OpenGL
+initialization requires 20 fragment texture units. Probe resources are optional: when their allocation or shader compilation
+fails the renderer logs once and keeps the sky ambient (`SkyAmbient`).
 
 The `environment-probe` test checks the face matrices against the sampling
 convention for both row orders, half-float conversion and the BRDF table's
@@ -612,7 +814,317 @@ energy bounds. `environment-probe-render` draws a backdrop sphere whose color
 encodes its direction and checks, on each backend, that mirrors facing +Y, +X
 and +Z reflect the predicted directions, that a rough surface follows the
 irradiance around its normal, and that the frame before the first capture uses
-the uniform ambient.
+the sky ambient. It also checks the directional sky ambient (upward, wall and
+downward baked surfaces, the ground's reflection of the sun) and the sky fog
+(classic colour without outdoor light, the sky behind along +X and +Z, the
+horizon band when looking down, the sun's forward scattering).
+
+### Screen-space ambient occlusion and contact shadows
+
+World surfaces are darkened where nearby geometry hides the sky (ground-truth
+ambient occlusion, GTAO) and where a short ray toward the sun hits geometry
+that the shadow maps are too coarse to resolve (contact shadows). Both come
+from the frame's camera depth (`passes/CameraDepthPass.cpp`,
+`render/shared/AmbientOcclusion.{h,cpp}`, `ModernCameraDepth` and
+`ModernAmbientOcclusion` in each backend, shaders `ambient_occlusion.frag`,
+`ambient_occlusion_filter.frag` and `occlusion_receiver.glsl`). The same depth
+pass writes the motion vectors of temporal antialiasing and motion blur (see
+[temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur)).
+
+Activation. `ModernRenderSystem::Initialize` creates the two programs unless
+both `PRISTON_AMBIENT_OCCLUSION` and `PRISTON_CONTACT_SHADOWS` are `off`, `0` or
+`false` (read once; unset means enabled). A frame is a screen-space frame when
+the occlusion, temporal, motion blur or volumetric light programs exist and the
+scene target holds linear HDR light. The first world draw of the frame (stage, or
+non-backdrop actor) names the frame camera: its `worldViewProjection` and
+`cameraPosition` (`TagFrameView`). A draw is tagged (`ambientOcclusion.x = 1`
+in its captured constants) when it has the same camera position and
+`SameCameraView` accepts its matrix: compared relative to the camera, every
+column within half a percent of its largest element. The stage passes the
+legacy rotation matrix while actors build the angle-based camera, so the two
+views agree only up to fixed-point rounding; portraits, the zoom map and other
+cameras differ by far more. Backdrops and draws after `CompleteWorld` (effects,
+portraits) are never tagged. During a screen-space frame the stage and actor
+shadow casters are captured even when no shadow is active, because the pass
+draws them.
+
+Camera depth. In `CompleteWorld`, before the local atlas and the cascades
+(which release the caster arena), `UpdateCameraDepth` binds the single-sample
+32-bit float depth target of the scene size (with the RG16F motion target in a
+frame that needs motion) and replays every captured caster through the camera
+matrix with the view's level of detail (`DrawShadowCasters`,
+`ShadowCascadeReplay::viewLod`). This is the shadow caster set: depth-writing
+batches except shadow masks, alpha-tested cutouts at the shadow reference.
+Unlike the cascades, which cast from both faces, the camera view culls each
+range as the color pass does: `ShadowCascadeReplay::cameraView` keeps batches of
+different `CullMode` in separate ranges and `BeginShadowPass(motion, true)` binds
+back-face culling per range, without the casters' depth bias. Open single-sided
+geometry seen from behind (a Ricarten spire seen from below) therefore stays out
+of the depth, where it would cover sky with a surface that reflections, the
+volumetric march and the temporal resolve would trust. The
+draws are counted as `depthPrepassDraws`, not `shadowDraws`, and the GPU
+`ambientOcclusion` scope covers the depth, motion and occlusion passes.
+
+Occlusion (`ambient_occlusion.frag`, half resolution, RGBA16F). Each texel
+evaluates one full-resolution pixel of its 2x2 block (alternating diagonally),
+reconstructs camera-relative positions through the inverse of the camera matrix
+translated to the camera (`BuildAmbientOcclusionConstants`, exact for any
+invertible projection and precise far from the world origin), and takes its
+normal from the closer depth neighbour on each axis. GTAO (Jimenez et al. 2016,
+after XeGTAO) integrates two perpendicular slices with six steps per side over
+a 24-unit radius, at most 12% of the target height on screen, with XeGTAO's
+distance falloff and cosine-weighted arc integral. Slice directions are taken
+from eight vectors on the texel lattice ((1,0), (5,1), (5,2), (3,2), (1,1),
+(2,3), (2,5), (1,5) and their quarter turns), and samples sit at whole
+multiples of them, so every sample lies exactly on its slice line: rounding
+cannot push a plane's own samples above its tangent, and flat ground stays
+exactly unoccluded. The direction (one of eight) and the step offset follow
+two ordered 4x4 ranks. The pass writes the unclamped slice average.
+
+Contact shadow. When a sun shadow frame is active and contact shadows are
+enabled, the same pass marches eight steps over 5 units from the surface
+(offset along its normal by 0.2% of the camera distance) toward the sun. The
+first sample that lies behind the camera depth by more than 0.1% of the
+distance and less than a 3-unit thickness occludes, weighted by how close the
+hit is; the result fades out toward 900 units.
+
+Filter (`ambient_occlusion_filter.frag`). A 5x5 box with half-weighted borders,
+exactly one 4x4 period of the ranks, averages texels whose camera distance is
+within 4% of the centre's. Averaging before the nonlinear steps matters: a
+pixel's two slices scatter around the true visibility on both sides, and only
+their average over all directions converges. The filter then applies XeGTAO's
+final power 2.2 (floor 0.03) and fades occlusion out between 1500 and 2500
+units. Texels without a surface keep visibility one.
+
+Receivers. `PopulateAmbientOcclusion` resolves each replayed draw's request:
+x one, y ambient occlusion strength (one, zero with
+`PRISTON_AMBIENT_OCCLUSION=off`), z contact strength (one when this frame's
+pass marched toward the sun), w the 4% distance tolerance.
+`ConfigureShadowReceiver` clears the request for shadow masks and additive
+batches. `SceneOcclusion` reads the four nearest filtered texels and weights
+them bilinearly and by how well their distance matches the fragment's; a
+fragment no texel describes, such as a translucent surface in front of the
+camera depth, stays unoccluded. Ambient visibility then scales:
+
+| Surface | Occluded term |
+|---|---|
+| Classic stage, no outdoor environment | The whole baked vertex light, before specular |
+| Classic stage, outdoor environment | `environmentAmbient`; the sun term keeps the directional shadow |
+| Unlit (baked) physically based world | The authored ambient part, as on classic stages |
+| Metallic/roughness | The diffuse visibility with Jimenez's multiple-bounce fit, and the derived specular occlusion |
+
+Display-referred light is scaled by `DisplayOcclusion` (the sRGB encoding of
+the visibility), so occlusion is applied in linear light in every path. Sun
+visibility multiplies `EvaluateDirectionalShadowCore`, and thus every receiver
+of the directional shadow. Local lights are not occluded.
+
+Early replay. A barrier before `CompleteWorld` replays part of the world
+before this frame's pass. Those draws reuse the previous result when the
+camera matrix is unchanged; otherwise they are not occluded, as the previous
+texels would not align. EndFrame still renders the camera depth (motion only)
+for the frame's temporal effects while the casters remain.
+
+Temporal rotation. In a frame that temporal antialiasing accumulates,
+`filterParameters.w` carries the jitter phase: the slice direction rotates by
+one of the eight lattice directions and the step offset advances by the golden
+ratio, so the history integrates eight times the directions of one frame.
+
+Cost. Measured on a GTX 1050 Ti with the crowd benchmark (Ricarten, 8x MSAA):
+the pass takes about 1.2 ms at 1920x1009 and 4.5 ms at 3840x2018, and the
+receivers add about 0.5 ms and 1.9 ms of world time respectively.
+
+Tests: `ambient-occlusion` checks the matrix inverse, the camera-relative
+constants and the settings; `ambient-occlusion-render` (OpenGL) draws a floor
+and a wall and checks that open floor is untouched, that both sides of the
+crease darken, that the depth draws are counted apart from shadows and that an
+early replay reuses the unchanged camera's result.
+
+### Local reflection probe
+
+The backdrop probe holds only the sky and distant scenery. Physically based
+surfaces also reflect the world around the player from a local probe
+(`passes/LocalProbePass.cpp`, a second and third `ModernEnvironmentProbe`
+created with a capture depth buffer). It is captured above the player (the
+shadow focus raised 40 units, else the camera) and recaptured when the player
+moved 200 units or after 5 seconds, which follows time of day and weather. A
+capture renders one cube face per frame into the probe not in use, from the
+frame's stage snapshots and rigid non-backdrop actors (props; skinned
+characters move and are left out), with occlusion, screen reflections, jitter
+and the local probe itself disabled; after the sixth face the probe is
+GGX-prefiltered and the two swap. The capture clears to zero: its alpha is
+coverage, premultiplied and prefiltered with the color, so directions where
+the probe saw only sky keep the backdrop probe. Only frames whose world view
+called `RequestWorldViewEffects` capture or apply it.
+
+`LocalReflection` in `pbr.glsl` intersects the reflected ray with the parallax
+box (500 units to each side, from 60 units below the player to 400 above,
+`localProbeMin` and `localProbeMax`) and reads the probe toward that point
+(Lagarde and Zanuttini 2012); the result replaces the backdrop's specular
+radiance by its coverage times a weight that fades over the box's outer 15%.
+`PRISTON_LOCAL_PROBES=off` disables it.
+
+Indirect diffuse light. The same probe lights the diffuse ambient of
+metallic/roughness materials: `PbrAmbient` reads its roughest level
+(GGX-prefiltered at roughness one, a broad lobe close to the cosine lobe of
+irradiance) along the surface normal, box-projected like reflections, and
+replaces the backdrop's irradiance (without it, the sky ambient) by its
+coverage times the box weight. Both hold cosine-weighted mean radiance, so the
+substitution keeps units. The probe holds the world around the player as it was
+drawn (sun with its shadows, lamps, baked light), so this is one bounce of
+indirect light: a white wall facing a sunlit red wall turns red, and a surface
+under an overhang takes the overhang's light instead of the sky's. Captures
+render with the local probe disabled, so the bounce does not feed back. Classic
+Priston and unlit (baked) stages keep their authored light, which already
+contains the artists' indirect light.
+
+Classic characters. GPU-skinned characters whose light the sun computes
+(Priston vector or endpoint lighting; `vComputedLight` in the world
+interpolators) take the indirect light in their ambient multiplier
+(`ClassicLocalAmbient` in `pbr.glsl`). Along the shading normal, the ratio of
+the probe's irradiance to the sky's it replaces is divided by that ratio's
+coverage-weighted mean luminance over the six axes around the character, then
+applied to the sky ambient (`SkyAmbient`) through its display encoding (`ratio^(1/2.2)`)
+by the probe's coverage. The comparison is relative because the classic world
+reflects far less than the sky its uniform ambient stands for: an absolute
+ratio darkened Ricarten's characters by about 25%, while the relative one gives
+the ambient direction and colour (a side facing a lit red wall redder and
+brighter than one facing a dark wall; in Ricarten's stone plaza the sides lose
+part of the sky's blue) and keeps the classic level. Directions toward open
+sky keep the sky ambient exactly; CPU-deformed characters (rigs beyond the
+GPU skinning limits) keep it everywhere. `environment-probe-render` checks
+that such a character facing an off-screen red wall shifts toward red once the
+probe is captured.
+
+### Screen-space reflections
+
+`ScreenReflection` (`screen_reflection.glsl`) traces the reflection of a
+physically based surface whose roughness is below 0.6 through the frame's
+camera depth: 24 steps along the world-space ray with quadratically growing
+length up to 250 units and an interleaved-gradient offset that the temporal
+resolve integrates. A sample that lies behind the camera depth by less than a
+6-unit thickness plus the step length is a crossing; four bisection steps
+refine it. The hit point is projected by the previous frame's camera
+(`previousViewProjection` in color draws) and the previous frame's temporally
+resolved scene is read there (bilinear by four `texelFetch`), as a forward
+renderer cannot read the frame it is drawing. The confidence fades with the
+roughness, toward the screen edges, beyond 60% of the ray length and for rays
+that point toward the camera, and replaces the probes' specular radiance. View
+depth comes from the camera matrix's depth row (`screenDepth`, as the motion
+blur does). Reflections need this frame's camera depth before the color replay
+and a valid temporal history of the same size and continuous view;
+`PRISTON_SCREEN_REFLECTIONS=off` disables them.
+
+`environment-probe-render` checks on both backends that a mirror floor reflects
+an on-screen red wall through screen reflections, that a mirror reflects a
+wall behind the camera, off screen, through the local probe, and that a matte
+panel in the mirror's place shifts toward the wall's red through the probe's
+diffuse irradiance.
+
+### Volumetric sunlight
+
+Sunlight and lamp light scattered toward the camera by the air (`volumetric.frag`,
+`PrepareVolumetricLight` and `ResolveTemporalEffects` in
+`passes/TemporalPass.cpp`, `render/shared/VolumetricLighting.{h,cpp}`,
+`ModernVolumetricLight` in each backend). The classic per-draw fog keeps its
+extinction; this adds only in-scattered light, so air toward the sun brightens,
+light shafts remain where casters shadow it and lamps glow in the air around
+them.
+
+Activation. The program is created unless `PRISTON_VOLUMETRIC_LIGHT` is `off`,
+`0` or `false` (read once; unset means enabled). A frame scatters when its world
+view called `RequestWorldViewEffects` and this frame's camera depth was rendered
+before the replay; `CompleteWorld` builds the constants after the cascades
+(`BuildVolumetricConstants`, `SelectVolumetricLamps`). Sunlight scatters when
+this frame's directional cascades are ready and the outdoor environment
+lighting is enabled; otherwise (interiors, rain without cascades) the pass
+marches no sunlight and runs only when lamps are selected. The scattered
+sunlight is the environment's directional colour
+(`EnvironmentLightingFrame::sunlight`, which holds the moonlight at night) times
+`kVolumetricIntensity`, so dawn, dusk, clouds, rain and darkness scale it exactly
+as they scale the sun on surfaces. The daylight balance gives the sun about 0.85
+at noon (0.34 under the classic split), so the intensity is 0.3: a slightly
+softer haze than before that balance.
+
+Lamps. World draws pass their light sets through `CollectVolumetricLamps`, which
+keeps the frame's distinct authored map lamps (`RenderPointLight::castsShadow`;
+the player's night fill light and effect lights have no visible emitter and do
+not scatter). `SelectVolumetricLamps` keeps up to 16 whose range meets the view
+frustum, ordered by reference strength times `range / max(distance, range)`, so
+the lamps around the camera come first. Each lamp's light is integrated along
+the ray in closed form, with an isotropic phase and the height-fog density where
+the ray passes closest to it. With `h` the ray's distance from the lamp and `s`
+the position along the ray, the squared distance is `h^2 + s^2` and inside the
+range `r`:
+
+```text
+classic      1 - d^2/r^2          -> s (1 - h^2/r^2) - s^3 / (3 r^2)
+photometric  1/d^2 - 1/r^2        -> atan(s/h) / h - s / r^2,  h >= max(sphere radius, 1)
+radiance     density * (color / 255) / 4 * kVolumetricLampIntensity * integral
+```
+
+The segment runs from the camera (or the range's entry) to the pixel's surface
+(or the range's exit); the `1/r^2` term ends the photometric glow at the range.
+A lamp that shows a white surface at multiplier `m` (irradiance `pi m`) scatters
+`density * m / 4` per unit with the isotropic phase. The closed form has no
+noise and costs a few operations per lamp and texel; lamps cast no shafts.
+Night lamps fade with their colour, so they glow only when they shine.
+
+March (pass 0, half resolution, RGBA16F). Each texel evaluates one
+full-resolution pixel of its 2x2 block (alternating diagonally) and stores the
+scattered light with the depth it was evaluated at in alpha. The ray direction
+comes from the near-plane point of the inverse camera (reconstruction at depths
+close to one loses the sign of w); its length is the camera distance of the
+pixel's surface, at most `kVolumetricDistance`, which sky pixels also take.
+Sixteen stratified samples lie at `t = distance * u^2` with
+`u = (i + noise) / 16` and weight `dt/du`, denser near the camera where the
+shafts of nearby casters are narrow; the interleaved-gradient offset follows the
+temporal phase and the temporal resolve integrates it. Density is exponential
+height fog: `kVolumetricDensity` at the ground under the player (the shadow
+focus height, else the camera's), halving every `ln 2 / falloff` units above it
+and constant below. A sample's sun visibility is one depth comparison
+(`texelFetch`, a sampler without comparison) in the first cascade whose receiver
+coverage contains it; samples outside every cascade are lit. Each sample adds
+`transmittance * density * dt * visibility`, the transmittance running from the
+camera to the sample. The Henyey-Greenstein phase concentrates the light toward
+the sun: with g = 0.7 the scattering straight toward it is about 70 times that
+at right angles, so a camera with the sun behind it sees almost none.
+
+Composite (pass 1, full resolution). The four nearest half-resolution texels are
+weighted bilinearly and by how well the depth each was evaluated at matches this
+pixel's, so light does not bleed across silhouettes. The result is added to the
+resolved scene in linear HDR light before the temporal resolve, motion blur,
+bloom and exposure.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `kVolumetricDensity` | 0.0003 per unit | Scattering coefficient at the ground |
+| `kVolumetricHeightFalloff` | 1/220 per unit | Density halves every 152 units of height |
+| `kVolumetricDistance` | 1000 units | Longest ray, within the near and middle cascades |
+| `kVolumetricSteps` | 16 | Samples per ray |
+| `kVolumetricAnisotropy` | 0.7 | Henyey-Greenstein g |
+| `kVolumetricIntensity` | 0.3 | Scattered radiance per unit of the directional light |
+| `kVolumetricLampIntensity` | 1.0 | Scale of the lamps' physical in-scattering |
+| `kMaxVolumetricLamps` | 16 | Lamps per frame |
+
+The values were tuned in the crowd benchmark facing a low morning sun
+(`PRISTON_CROWD_MINUTE=330`) through Ricarten's trees: shafts appear under
+canopies and roofs, and backlit foliage takes a light veil without losing its
+detail; from the usual camera behind the player the image is unchanged.
+Cost on a GTX 1050 Ti at 1920x1009 (8x MSAA): about 0.93 ms on D3D11 and
+1.0 ms on OpenGL, inside the GPU `post` scope. Lamps add no shafts, the
+scattered light is single (no multiple scattering) and translucent effects
+drawn in front of the camera depth are not fogged by it.
+
+Tests: `volumetric-lighting` checks the constants (inverse camera, normalized
+sun, clamped sunlight, rejected inputs, the lamp-only pass) and the lamp
+selection (effect, negative and off-screen lights excluded, nearest first, the
+cap, the colour scale and photometric shape); `volumetric-light-render` (both
+backends) looks toward a low sun and checks that unshadowed air scatters evenly,
+that the air under a roof covering half the view scatters nothing while the
+other half keeps its light, and that a frame without sunlight or without
+world-view effects stays black; indoors it checks that a classic and a
+photometric lamp light the air of the rays passing them and not the others,
+and that an effect light does not.
 
 ### Smooth shading normals versus geometric shadow planes
 
@@ -1193,6 +1705,26 @@ density this keeps the far penumbra close to that of a full-density 5×5 map. Th
 texel is receiver depth extrapolated with the plane gradient minus 0.00001,
 clamped to [0,1]. Gradient derivatives use focus-relative positions and a
 scaled Jacobian; they are computed before divergent/discard paths.
+
+Soft shadows (percentage-closer soft shadows, near and middle maps). The sun
+and the moon are discs 0.53 degrees across (`kShadowSunTangent` = 0.0093 in
+`shadowParameters.z`; zero keeps the fixed tent), so a shadow's penumbra widens
+by the caster's height above the receiver times that tangent: sharp where a
+post meets the ground, soft under a high canopy. The tent's 36 comparisons
+also collect the blockers' depths, and four more gathers at about five texels
+let casters just beyond the tent widen the penumbra outward. From the mean
+blocker depth, `PenumbraTexels` converts the depth difference to world units
+and then to texels through the cascade matrix itself. A penumbra up to the
+tent's five texels keeps the tent's exact result (contacts and thin casters
+are unchanged); a wider one (at most 24 texels) is filtered by twelve bilinear
+comparisons on a Vogel disk of half its width, each at its own receiver-plane
+depth, rotated per pixel by interleaved gradient noise and per frame by the
+temporal phase (`shadowCascadeTexel.w`), which the temporal resolve
+integrates. Only receivers with blockers within about five texels pay for the
+disk. The far map keeps its fixed tent. `shadow-receivers` (both backends,
+`SoftShadowChecks.h`) checks that a caster high above its receiver casts a
+penumbra at least twice the tent's, that deep shadow and open light keep their
+values, and that a contact shadow is byte-identical to the fixed filter.
 
 Incidence uses the interpolated authored world normal where valid, with a
 camera-facing geometric normal as fallback; depth gradients always use geometry.

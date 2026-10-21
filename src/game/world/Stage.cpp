@@ -179,6 +179,7 @@ void Stage::BuildCollision()
         const auto position = light.position + asset.origin;
         Priston::WorldToFixed(position.x); Priston::WorldToFixed(position.y); Priston::WorldToFixed(position.z);
         Priston::WorldToFixed(light.range * 256);
+        Priston::WorldToFixed(light.radius);
         for (const auto color : {light.color.x, light.color.y, light.color.z})
             if (!std::isfinite(color) || std::round(color * 255) < std::numeric_limits<int>::min() ||
                 std::round(color * 255) > std::numeric_limits<int>::max())

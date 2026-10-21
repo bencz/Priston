@@ -47,6 +47,8 @@ struct Fixture
         constants.environmentAmbient[0] = constants.environmentAmbient[1] = constants.environmentAmbient[2] = 1;
         constants.environmentAmbient[3] = 1;
         constants.environmentToSun[2] = -1;
+        // A ground as bright as the sky: the ambient is the same in every direction.
+        constants.environmentSunlight[3] = 1;
     }
     smLib3d::Image Read()
     {
@@ -1129,8 +1131,8 @@ int main(int argc, char **argv)
 #else
     SDL_SetMainReady();
     if (SDL_Init(SDL_INIT_VIDEO)) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     auto *window = SDL_CreateWindow("Native asset rendering", 0, 0, Fixture::size, Fixture::size,
         SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);

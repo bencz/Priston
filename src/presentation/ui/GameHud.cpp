@@ -1,3 +1,4 @@
+#include "game/items/ItemTable.h"
 #define _SINBARAM
 #if defined(_WIN32)
 #include <winsock2.h>
@@ -224,7 +225,8 @@ int DrawGameState()
 				if ( scItems[cnt].RendPoint.z>=32*fONE && scItems[cnt].RendPoint.z<64*12*fONE ) 
 				{
 					DrawCharacterMessage( scItems[cnt].RendPoint.x, scItems[cnt].RendPoint.y,
-						scItems[cnt].szName , 0 , 0, 0 , RGB(110, 110, 110)  );
+						Priston::Items::ItemDisplayName(scItems[cnt].ItemCode, scItems[cnt].szName) , 0 , 0, 0 ,
+						RGB(110, 110, 110)  );
 				}
 			}
 		}
@@ -237,7 +239,7 @@ int DrawGameState()
 		Disp_ty = MsSelPos.y;
 
 		DrawCharacterMessage( Disp_tx, Disp_ty,
-			lpSelItem->szName , 0 , 0, 0 , RGB(180, 180, 180)  );
+			Priston::Items::ItemDisplayName(lpSelItem->ItemCode, lpSelItem->szName) , 0 , 0, 0 , RGB(180, 180, 180)  );
 
 	}
 

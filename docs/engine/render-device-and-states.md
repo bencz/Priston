@@ -338,11 +338,11 @@ handle. Opacity-map paths and normalized asset paths are resolved before capture
 ProjectedMaterialConstants contains outlineColor at byte 0 (16 bytes), eight
 float4 layers at byte 16 (128 bytes: operation, hasTexture, enabled, reserved),
 alphaRef at 144, outline at 148 and two padding floats at 152; total 160 bytes.
-D3D prepends a 64-byte orthographic matrix for a 224-byte constant buffer. GL
-uploads the same prepared values to named uniforms. Native texture/sampler
-handles are resolved by each backend. The material arithmetic itself is shared
-between world and projected shaders within each language through
-`d3d11_material.hlsl` / `opengl_material.glsl`; serialized operation codes never
+`ProjectedShaderConstants` prepends a 64-byte pixel-to-clip matrix (Direct3D
+[0, 1] depth in both renderers) for the 224-byte `ProjectedConstants` block that
+D3D11 and OpenGL upload unchanged. Native texture/sampler handles are resolved by
+each backend. The material arithmetic itself is shared between world and
+projected programs through `material.glsl`; serialized operation codes never
 reach those functions.
 
 Scene geometry (any generated vertex sz > 0.000001, with depth enabled) enters

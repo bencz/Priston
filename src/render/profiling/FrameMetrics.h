@@ -68,6 +68,7 @@ enum class GpuPass : std::size_t
     Ui,
     Frame,
     PointShadows,
+    AmbientOcclusion,
     Count
 };
 

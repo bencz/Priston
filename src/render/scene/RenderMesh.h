@@ -152,9 +152,14 @@ namespace Render
 		float positionRange[4] = {};
 		// RGB remains in the legacy signed byte domain so the shader can preserve
 		// the current light authoring while the material model is modernized.
+		// Photometric lamps carry byte light times squared world units: their
+		// attenuation is the inverse square of distance (PointLightFalloff.h).
 		float color[4] = {};
 		// Runtime provenance only: authored map lights may receive a shadow slot.
 		bool castsShadow = false;
+		bool photometric = false;
+		// Radius of the emitting sphere in world units (area light); zero for a point.
+		float sourceRadius = 0.0f;
 	};
 
 	struct FramePointLights
@@ -183,8 +188,14 @@ namespace Render
 		// historical field names also match the shared shader constant slots.
 		float sunlight[3] = {};
 		float toSun[3] = {0.0f, 1.0f, 0.0f};
+		// Reflectance of the ground that lights downward-facing surfaces.
+		float groundAlbedo = 0.0f;
 		bool enabled = false;
 	};
+
+	// Displaced surfaces read the render clock in seconds wrapped to this
+	// period (65.536 s), which every displacement frequency divides.
+	inline constexpr unsigned int kSurfaceClockPeriodMilliseconds = 65536;
 
 	// Shared by the OpenGL and D3D11 stage/actor shaders. Keep every member on a
 	// 16-byte boundary so this structure can be uploaded directly to a D3D11
@@ -208,7 +219,8 @@ namespace Render
 		// x=count, y=pixel quality, z=authored-lamp mask, w=reserved (zero).
 		float pointLightParameters[4];
 		float lightViewProjection[kDirectionalShadowCascadeCount][16];
-		// x=strength, y=receiver depth bias, z=reserved (zero),
+		// x=strength, y=receiver depth bias, z=tangent of the light's angular
+		// diameter (soft shadows; zero keeps the fixed filter),
 		// w=number of valid cascades.
 		float shadowParameters[4];
 		// xyz are the receiver coverage limits inside the larger near/middle/far
@@ -222,6 +234,7 @@ namespace Render
 		float pointShadowStrength[kPointShadowLightCount];
 		// RGB sky/base multiplier; w enables world-only environmental lighting.
 		float environmentAmbient[4];
+		// RGB directional light at normal incidence; w ground albedo.
 		float environmentSunlight[4];
 		float environmentToSun[4];
 		// Selection underlay: xy clip displacement per W, z clip-depth offset,
@@ -240,7 +253,7 @@ namespace Render
 		float actorOrigin[4] = {};
 		// xyz=resolved Q8 game light direction, w=256/presentationScale.
 		float actorSkinLight[4] = {};
-		// xyz=texel size of the near/middle/far cascade maps; w zero.
+		// xyz=texel size of the near/middle/far cascade maps; w=noise phase.
 		float shadowCascadeTexel[4] = {};
 		// x=LOD cross-fade dither: 0 draws every pixel, t>0 keeps pixels whose
 		// ordered-dither rank is below t, -t keeps the rest; yzw zero.
@@ -254,8 +267,41 @@ namespace Render
 		// Parallax: x=height map depth (0 disables), y=its channel, z=bit mask of the
 		// stages read through its coordinates; w zero.
 		float materialHeight[4] = {};
+		// x=1 when the draw writes the linear HDR scene (display-referred results
+		// are decoded to linear light), 0 when it writes display-encoded color
+		// directly; y zero; zw=temporal jitter in normalized device coordinates,
+		// set at replay for world draws of a temporal antialiasing frame.
+		float outputParameters[4] = {};
+		// x=1 when the draw reads the frame's screen-space occlusion, y=ambient
+		// occlusion and z=contact shadow strength, w=relative distance tolerance
+		// of its upsample. Captured draws carry x=1 as a request; replay resolves it.
+		float ambientOcclusion[4] = {};
+		// Camera depth with motion only: the previous frame's world-to-clip
+		// matrix and, for skinned casters, the instance's previous origin.
+		float previousViewProjection[16] = {};
+		float previousActorOrigin[4] = {};
+		// Screen-space reflections, set at replay: x strength (0 disables), y
+		// longest ray and z thickness in world units, w roughness where they end.
+		// Color draws then also carry the previous camera in previousViewProjection.
+		float screenReflection[4] = {};
+		// x, y: view depth w = y / (z - x) of the camera depth; z 1 for
+		// perspective; w noise phase.
+		float screenDepth[4] = {};
+		// Local reflection probe: xyz capture position and w=1 when valid; the
+		// parallax box's minimum (w=highest specular mip) and maximum corners.
+		float localProbeCenter[4] = {};
+		float localProbeMin[4] = {};
+		float localProbeMax[4] = {};
+		// Per selected point light: x one for photometric falloff, y radius of
+		// the emitting sphere in world units.
+		float pointLightShape[8][4] = {};
+		// x classic displacement script (MaterialDescriptor::displacement), y
+		// share of the directional light a backlit cut-out leaf transmits, z
+		// and w the render clock of this and the previous frame in seconds,
+		// wrapped to kSurfaceClockPeriodMilliseconds.
+		float surfaceMotion[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1456,
+	static_assert(sizeof(StageShaderConstants) == 1792,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&
@@ -287,7 +333,17 @@ namespace Render
 		offsetof(StageShaderConstants, lodParameters) == 1392 &&
 		offsetof(StageShaderConstants, environmentProbe) == 1408 &&
 		offsetof(StageShaderConstants, lightClusterParameters) == 1424 &&
-		offsetof(StageShaderConstants, materialHeight) == 1440,
+		offsetof(StageShaderConstants, materialHeight) == 1440 &&
+		offsetof(StageShaderConstants, outputParameters) == 1456 &&
+		offsetof(StageShaderConstants, ambientOcclusion) == 1472 &&
+		offsetof(StageShaderConstants, previousViewProjection) == 1488 &&
+		offsetof(StageShaderConstants, previousActorOrigin) == 1552 &&
+		offsetof(StageShaderConstants, screenReflection) == 1568 &&
+		offsetof(StageShaderConstants, screenDepth) == 1584 &&
+		offsetof(StageShaderConstants, localProbeCenter) == 1600 &&
+		offsetof(StageShaderConstants, localProbeMax) == 1632 &&
+		offsetof(StageShaderConstants, pointLightShape) == 1648 &&
+		offsetof(StageShaderConstants, surfaceMotion) == 1776,
 		"Stage shader constant offsets no longer match the backend contract");
 
 	struct DrawStatistics
@@ -309,6 +365,9 @@ namespace Render
 		std::uint64_t shadowCascadesUpdated = 0;
 		std::uint64_t shadowDraws = 0;
 		std::uint64_t shadowTriangles = 0;
+		// Camera depth for screen-space occlusion, drawn through the shadow path.
+		std::uint64_t depthPrepassDraws = 0;
+		std::uint64_t depthPrepassTriangles = 0;
 	};
 
 	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices);

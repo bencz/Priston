@@ -446,14 +446,16 @@ records are independent of the 64-bit SMD disk layout:
 | 144 | — | float3 authored lighting vector |
 | 156 | — | float lighting mode: 0 color, 1 PristonEndpoint, 2 PristonVector |
 
-The WorldVertex normal attribute uses D3D NORMAL and GL location 10; position,
-light and eight UV pairs occupy GL 0, 1, 2..9; tangent uses D3D TANGENT and GL 11.
-Skinned input uses GL position 0, normal 1, light 2, UVs 3..10, tangent 11,
-joints 12, weights 13, lighting vector 14 and lighting mode 15. HLSL uses
-POSITION, NORMAL0, COLOR0, TEXCOORD0..7, TANGENT, BLENDINDICES, BLENDWEIGHT,
-NORMAL1 and COLOR1 respectively. This fits GL 3.3's minimum 16 attributes.
+WorldVertex attributes occupy locations position 0, light 1, eight UV pairs
+2..9, normal 10 and tangent 11. Skinned input uses position 0, normal 1, light 2,
+UVs 3..10, tangent 11, joints 12, weights 13, lighting vector 14 and lighting
+mode 15. The locations are written in the shader sources and shared by both
+renderers: OpenGL binds them directly and D3D11 uses semantic TEXCOORD with the
+location as its index. Vertex light is read as signed integers (`ivec4`;
+`R16G16B16A16_SINT` / `glVertexAttribIPointer`). The sixteen skinned attributes
+are the minimum both a Direct3D 10.0 vertex shader and OpenGL guarantee.
 BonePalette occupies 16 KiB and ActorNormals occupies 12 KiB in separate uniform
-blocks, each within the minimum GL 3.3 block size. No legacy runtime object
+blocks (bindings 1 and 2), each within the minimum OpenGL 4.6 block size. No legacy runtime object
 pointer, normal endpoint or axis-swapped matrix crosses this boundary.
 Absent/zero shading normals use the fragment program's geometric fallback.
 

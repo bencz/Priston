@@ -134,6 +134,9 @@ namespace Render
 	void ModernRenderSystem::FlushUi(int width, int height)
 	{
 		FlushWorld();
+		// HUD flushed into the scene before a portrait is an overlay.
+		if(worldReplayed_ && !pendingUi_.commands.empty())
+			CaptureWorldLayer();
 		DrawPendingUi(width, height);
 	}
 

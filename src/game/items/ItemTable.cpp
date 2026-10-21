@@ -45,4 +45,19 @@ bool InitializeItemTable()
     }();
     return initialized;
 }
+
+char *ItemDisplayName(unsigned int code, char *name)
+{
+    const auto ascii = [](const char *text) {
+        for (; *text; ++text)
+            if (static_cast<unsigned char>(*text) >= 0x80) return false;
+        return true;
+    };
+    if (!name || ascii(name))
+        return name;
+    for (auto &entry : sItem)
+        if (code && entry.CODE == code && entry.ItemNameIndex[0] && ascii(entry.ItemNameIndex))
+            return entry.ItemNameIndex;
+    return name;
+}
 }

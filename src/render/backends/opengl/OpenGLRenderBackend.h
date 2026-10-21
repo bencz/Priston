@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include <SDL.h>
 
 #include "render/backends/RenderBackend.h"
@@ -40,6 +42,9 @@ namespace Render
 		unsigned int SampleCount() const { return sampleCount_; }
 		// Framebuffer receiving the composed scene and UI; zero is the window.
 		unsigned int PresentationFramebuffer() const { return presentationFramebuffer_; }
+		// RGBA rows of the presentation target, bottom row first. Stalls the GPU;
+		// tests and render evidence only.
+		bool ReadPresentation(std::vector<unsigned char> &rgba, int &width, int &height) const;
 		void SetPresentationFramebuffer(unsigned int framebuffer) { presentationFramebuffer_ = framebuffer; }
 		int SwapInterval() const { return swapInterval_; }
 		RenderBackendMetadata Metadata() const;

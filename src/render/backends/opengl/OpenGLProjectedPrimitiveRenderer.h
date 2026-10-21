@@ -37,6 +37,8 @@ namespace Render
 		void IssueDepthVisibility(OpenGLRenderBackend *context, const DepthVisibilityProbe &probe);
 		// Until EndPass no other renderer may use the context.
 		void BeginPass() noexcept { bindings_.BeginPass(); }
+		// True while the scene target stores linear light (HDR composition).
+		void SetSceneLinear(bool linear) { sceneLinear_ = linear; }
 		void EndPass(OpenGLRenderBackend *context);
 		void Draw(OpenGLRenderBackend *context, const ProjectedPrimitiveVertex *vertices,
 			std::size_t count, const UiTexture *const *textures,
@@ -47,28 +49,16 @@ namespace Render
 		void Release(OpenGLRenderBackend *context);
 
 		StreamDrawStatistics statistics_{};
+		bool sceneLinear_ = false;
 		ProjectedPassBindings<GLuint, GLuint> bindings_;
-		// Uniforms belong to the program, so they outlive any pass.
-		ConstantBufferCache<ProjectedMaterialConstants> materialCache_;
-		int orthoWidth_ = 0, orthoHeight_ = 0;
+		// The buffer's contents outlive any pass.
+		ConstantBufferCache<ProjectedShaderConstants> constantCache_;
 		StreamRing vertexRing_{65535};
 		GLuint program_ = 0;
 		GLuint vertexArray_ = 0;
 		GLuint vertexBuffer_ = 0;
 		GLuint samplers_[2][3][3] = {};
-		GLint positionAttribute_ = -1;
-		GLint rhwAttribute_ = -1;
-		GLint diffuseAttribute_ = -1;
-		GLint specularAttribute_ = -1;
-		GLint fogColorAttribute_ = -1;
-		GLint fogAmountAttribute_ = -1;
-		GLint uvAttributes_[kMaxMaterialTextureStages] = {};
-		GLint orthoUniform_ = -1;
-		GLint outlineColorUniform_ = -1;
-		GLint outlineUniform_ = -1;
-		GLint alphaRefUniform_ = -1;
-		GLint textureUniforms_[kMaxMaterialTextureStages] = {};
-		GLint materialLayerUniforms_[kMaxMaterialTextureStages] = {};
+		GLuint constantBuffer_ = 0;
         struct VisibilityQuery : VisibilityQueryState
         {
 			GLuint object = 0;

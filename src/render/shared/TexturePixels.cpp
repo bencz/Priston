@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <cstdint>
+#include <functional>
 #include <smLib3d/Library.h>
 
 namespace Priston::Render
@@ -23,6 +24,49 @@ bool HasExtension(const char *path, const char *extension)
             return false;
     }
     return *dot == *extension;
+}
+
+AlphaCoverage MeasureAlphaCoverage(const DecodedImage &image, int reference)
+{
+    AlphaCoverage result;
+    if(!image.hasAlpha || !HasCompleteRgbaPixels(image))
+        return result;
+    const std::size_t count = std::size_t(image.width) * image.height;
+    std::size_t covered = 0, partial = 0;
+    for(std::size_t texel = 0; texel < count; ++texel)
+    {
+        const int alpha = image.rgba[texel * 4 + 3];
+        covered += alpha >= reference ? 1 : 0;
+        partial += alpha >= 16 && alpha < 240 ? 1 : 0;
+    }
+    result.coverage = static_cast<float>(covered) / static_cast<float>(count);
+    // Soft gradients (smoke, glows) are blended, not tested.
+    result.mask = partial * 10 <= count * 3 && result.coverage > 0.02f && result.coverage < 0.98f;
+    return result;
+}
+
+void PreserveAlphaCoverage(DecodedImage &level, const AlphaCoverage &base, int reference)
+{
+    if(!base.mask || !HasCompleteRgbaPixels(level))
+        return;
+    const std::size_t count = std::size_t(level.width) * level.height;
+    // Even the smallest levels keep at least one covered texel.
+    const std::size_t wanted = std::max<std::size_t>(1,
+        static_cast<std::size_t>(std::lround(base.coverage * static_cast<float>(count))));
+    std::vector<unsigned char> alphas(count);
+    for(std::size_t texel = 0; texel < count; ++texel)
+        alphas[texel] = level.rgba[texel * 4 + 3];
+    // The alpha of the wanted-th most opaque texel must reach the reference.
+    std::nth_element(alphas.begin(), alphas.begin() + (wanted - 1), alphas.end(), std::greater<unsigned char>());
+    const int threshold = alphas[wanted - 1];
+    if(threshold >= reference || threshold == 0)
+        return;
+    const float scale = std::min((static_cast<float>(reference) + 0.5f) / static_cast<float>(threshold), 8.0f);
+    for(std::size_t texel = 0; texel < count; ++texel)
+    {
+        auto &alpha = level.rgba[texel * 4 + 3];
+        alpha = static_cast<unsigned char>(std::min(255.0f, std::floor(static_cast<float>(alpha) * scale + 0.5f)));
+    }
 }
 
 bool BuildMipPath(const char *basePath, int level, std::string *out)
@@ -279,6 +323,7 @@ bool DecodeAssetTexture(const smLib3d::Texture &texture,
             usage == AssetTextureUsage::Normal);
         std::vector<DecodedImage> decoded;
         decoded.reserve(mips.size());
+        AlphaCoverage coverage;
         for (auto &mip : mips)
         {
             DecodedImage level;
@@ -286,6 +331,12 @@ bool DecodeAssetTexture(const smLib3d::Texture &texture,
             level.height = static_cast<int>(mip.height);
             level.hasAlpha = mip.hasAlpha;
             level.rgba = std::move(mip.rgba);
+            // Coverage images are cut out by their material's alpha test.
+            if (usage == AssetTextureUsage::Source && texture.alphaCoverage)
+            {
+                if (decoded.empty()) coverage = MeasureAlphaCoverage(level, kAssetAlphaReference);
+                else PreserveAlphaCoverage(level, coverage, kAssetAlphaReference);
+            }
             decoded.push_back(std::move(level));
         }
         levels = std::move(decoded);

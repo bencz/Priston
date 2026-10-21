@@ -224,6 +224,8 @@ int SetIME_Mode( BOOL mode );
 int DrawEachPlayer( float fx , float fy , int SizeMode );
 int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight );
 int FitPortraitCameraZ( const smCHAR *actor, int baseCameraZ, int frameWidth, int layoutHeight );
+// Pixels from a portrait frame's outer edge to the inside of its border line.
+int PortraitFrameInset( int size );
 int EachPlayerMain();					//확대 캐릭터 메인
 int CloseEachPlayer();					//확대 캐릭터 닫기
 int OpenEachPlayer( smCHAR *lpChar );	//확대 캐릭터 오픈

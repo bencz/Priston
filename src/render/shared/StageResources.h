@@ -72,7 +72,7 @@ template <class Backend> class StageResources
         return device && !mesh_.Empty() && mesh_.ReplaceIndices(device, stageMesh);
     }
 
-    bool UpdateTextures(Device *device, Context *context, TextureCache *cache, DWORD time, bool loadAllPending = false)
+    bool UpdateTextures(Device *device, Context *context, TextureCache *cache, DWORD time)
     {
         textureOwner_ = cache;
         if (!device || !context || mesh_.Empty())
@@ -80,7 +80,6 @@ template <class Backend> class StageResources
         textures_.Update(
             mesh_.Batches(), time, false, cache != nullptr,
             [&](const Priston::Render::TextureReference *texture) { return Backend::LoadTexture(device, context, cache, texture, this); },
-            loadAllPending ? 0 : Backend::StageUploadBudget,
             [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture, auto *pending) {
                 return cache->LoadAsset(device, context, texture, *batch.assetDirectory,
                     ResolveAssetTextureUsage(batch, stage), this, pending);

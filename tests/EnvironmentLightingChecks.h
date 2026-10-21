@@ -76,6 +76,8 @@ void CheckEnvironmentLighting(Fixture& fixture)
     fixture.constants.environmentSunlight[1] = 0.2f;
     fixture.constants.environmentSunlight[2] = 0.1f;
     fixture.constants.environmentToSun[2] = -1;
+    // A ground as bright as the sky: the ambient is the same in every direction.
+    fixture.constants.environmentSunlight[3] = 1;
     fixture.SmoothReceiver(true);
     fixture.Plane(0, 0, 0.8f, 0, false);
     for(bool shadows : {false, true})
@@ -184,8 +186,10 @@ void CheckEnvironmentLighting(Fixture& fixture)
         for(int c = 0; c < 3; ++c)
         {
             // Rain leaves moonlight below the perceptible contrast: no occlusion.
+            // The vertical receiver sees half the sky and half the ground, which
+            // reflects the sky by its albedo (the light here is horizontal).
             const int expected = static_cast<int>(std::lround(255 *
-                (moon.ambient[c] + (blocked && !rain ? 0.0f : moon.sunlight[c]))));
+                (moon.ambient[c] * 0.5f * (1.0f + moon.groundAlbedo) + (blocked && !rain ? 0.0f : moon.sunlight[c]))));
             check(std::abs(int(pixels[left + c]) - expected) <= 1,
                 "night shadow failed to remove only moonlight from the sky budget");
         }

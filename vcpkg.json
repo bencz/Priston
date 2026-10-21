@@ -4,12 +4,14 @@
   "builtin-baseline": "e03dc9b29710050cd1018bc5674688108658d327",
   "dependencies": [
     "basisu",
+    "glslang",
     { "name": "curl", "default-features": false, "features": ["ssl"], "platform": "windows" },
     { "name": "ffmpeg", "default-features": false, "features": ["avcodec", "avformat", "swresample", "swscale"], "platform": "windows" },
     { "name": "lua", "platform": "windows" },
     "meshoptimizer",
     "mikktspace",
     { "name": "sdl2", "platform": "windows" },
+    "spirv-cross",
     { "name": "sqlite3", "platform": "windows" },
     { "name": "zlib", "platform": "windows" },
     "zstd"

@@ -55,7 +55,11 @@ namespace Render
 			const FramePointLights &frameLights, const float worldAnchor[3],
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop = false,
 			const ActorMaterialOverlay& overlay = {}, std::optional<BlendMode> blend = {},
-			const LodView *lod = nullptr);
+			const LodView *lod = nullptr, const void *instance = nullptr);
+
+		// The game's world view asks for this frame's temporal effects (temporal
+		// antialiasing and motion blur); fixtures and interface frames never jitter.
+		void RequestWorldViewEffects();
 
 		void SetDirectionalShadowFrame(const DirectionalShadowFrame *frame);
 		void SetEnvironmentLightingFrame(const EnvironmentLightingFrame *frame)
@@ -63,6 +67,10 @@ namespace Render
 			environmentLighting_ = frame ? *frame : EnvironmentLightingFrame{};
 		}
 		void SetPointShadowFocus(const POINT3D *focus);
+		// The player's position in the coming or current frame's world view:
+		// depth of field keeps it in focus. EndFrame consumes it; a frame
+		// without a focus has no depth of field.
+		void SetViewFocus(const POINT3D *focus);
 
 		void CaptureActorShadow(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef);
@@ -99,7 +107,7 @@ namespace Render
 		bool UpdateDeformedResources(ModernActorResources &resource, const ActorFrameMesh &mesh, DWORD renderTime,
             bool deformationChanged = true);
 
-		bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending = false);
+		bool UpdateStageTextures(ModernStageResources &resource, DWORD renderTime);
 
 		bool UpdateActorResources(
 			ModernActorResources &resource,
@@ -151,6 +159,18 @@ namespace Render
 		// Replays pending commands and copies the resolved scene color as RGBA rows
 		// in the API's native order. Stalls the GPU; tests and render evidence only.
 		bool ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height);
+		// Captures the next EndFrame's composed image (after post-processing,
+		// before the pending UI) as RGBA rows in the API's native order. Stalls
+		// the GPU; tests and render evidence only.
+		void CaptureNextComposition() { compositionCaptureRequested_ = true; }
+		bool CapturedComposition(std::vector<unsigned char> &rgba, int &width, int &height) const
+		{
+			if(!compositionCaptured_) return false;
+			rgba = composition_;
+			width = compositionWidth_;
+			height = compositionHeight_;
+			return true;
+		}
 		// Presentation policy of the current frame's composition, chosen by the engine
 		// per drawn world; EndFrame restores the legacy default for the next frame.
 		void SetHdrComposition(const HdrCompositionSettings &settings) { filterEffect_.SetHdrSettings(settings); }
@@ -223,6 +243,33 @@ namespace Render
 			// actor transform without a heap allocation per visible MMO entity.
 			std::size_t paletteOffset = 0;
 			std::size_t paletteCount = 0;
+			// The same instance's palette and origin in the previous frame, for the
+			// camera depth's motion; absent for new or ambiguous instances.
+			std::size_t previousPaletteOffset = 0;
+			float previousOrigin[4] = {};
+			bool hasPreviousPalette = false;
+		};
+		struct InstanceKey
+		{
+			const void *resource = nullptr;
+			const void *instance = nullptr;
+			bool operator==(const InstanceKey &other) const
+			{
+				return resource == other.resource && instance == other.instance;
+			}
+		};
+		struct InstanceKeyHash
+		{
+			std::size_t operator()(const InstanceKey &key) const noexcept
+			{
+				return std::hash<const void *>()(key.resource) * 31u ^ std::hash<const void *>()(key.instance);
+			}
+		};
+		struct InstancePose
+		{
+			std::vector<float> palette;
+			float origin[4] = {};
+			bool ambiguous = false;
 		};
 		// Per actor submission: key of everything its point-shadow depth depends
 		// on, and the bounds of its casting batches (unbounded fails open).
@@ -242,14 +289,46 @@ namespace Render
 
 		void CaptureActorShadowSubmission(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend = {},
-			const BatchLodState *lod = nullptr);
+			const BatchLodState *lod = nullptr, const void *instance = nullptr);
 
 		void UpdateDirectionalShadows();
-		void DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay = nullptr);
+		// Camera depth, motion and screen-space occlusion (CameraDepthPass.cpp): the
+		// first world draw names the frame's camera; the pass replays the shadow
+		// casters through it, before the color replay when no barrier came first.
+		static bool ScreenSpaceOcclusionConfigured();
+		void TagFrameView(StageShaderConstants &constants);
+		// beforeReplay: in CompleteWorld, so that occlusion and reflections serve
+		// the color replay; at EndFrame only the motion remains to be drawn.
+		void UpdateCameraDepth(bool beforeReplay);
+		void PopulateAmbientOcclusion(StageShaderConstants &constants) const;
+		// Temporal antialiasing and motion blur (TemporalPass.cpp).
+		static bool TemporalAntialiasingConfigured();
+		static bool MotionBlurConfigured();
+		void ResolveTemporalFrame();
+		void RecordInstancePose(const ModernActorResources &resource, const void *instance,
+			ActorShadowSubmission &submission);
+		ModernTextureHandle ResolveTemporalEffects();
+		static bool VolumetricLightConfigured();
+		void PrepareVolumetricLight();
+		void CollectVolumetricLamps(const FramePointLights &lights);
+		void UpdateSurfaceClock(DWORD renderTime);
+		static bool DepthOfFieldConfigured();
+		bool DepthOfFieldFrame() const;
+		// Closes the world layer that screen-space effects apply to, at the first
+		// overlay drawn into the scene after the world.
+		void CaptureWorldLayer();
+		// Local reflection probe (LocalProbePass.cpp): captured around the player
+		// from the world's snapshots, one face per frame.
+		static bool LocalProbesConfigured();
+		void BeginLocalProbeFrame();
+		void PopulateLocalProbe(StageShaderConstants &constants) const;
+		void UpdateLocalProbe();
+		void DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay = nullptr,
+			bool motion = false);
 		void DrawStageShadowCasters(const float* matrix, ShadowBatchFilter filter = ShadowBatchFilter::All,
-			const ShadowCascadeReplay* cascadeReplay = nullptr);
+			const ShadowCascadeReplay* cascadeReplay = nullptr, bool motion = false);
 		void DrawActorShadowCasters(const float* matrix, const std::vector<std::size_t>* candidates,
-			const ShadowCascadeReplay* cascadeReplay = nullptr);
+			const ShadowCascadeReplay* cascadeReplay = nullptr, bool motion = false);
 		void CollectPointShadowLights(const FramePointLights& lights, const StageShaderConstants& view);
 		std::uint64_t PointShadowStaticKey(const float light[4]) const;
 		void PreparePointShadowCasters();
@@ -273,6 +352,66 @@ namespace Render
 		// Backdrop draws of this frame are redrawn into the environment probe at
 		// EndFrame; physically based materials use it from the next frame.
 		ModernEnvironmentProbe environmentProbe_;
+		ModernEnvironmentProbe localProbes_[2];
+		WorldFrameResources localResources_;
+		unsigned int localCurrent_ = 0, localFace_ = 0;
+		bool localValid_ = false, localCapturing_ = false, localCaptureFrame_ = false, localTargetValid_ = false;
+		float localCenter_[3] = {}, localCaptureCenter_[3] = {}, localTarget_[3] = {};
+		std::chrono::steady_clock::time_point localCaptured_{};
+		bool shadowFocusSeen_ = false;
+		float shadowFocusWorld_[3] = {};
+		ModernCameraDepth cameraDepth_;
+		ModernAmbientOcclusion ambientOcclusion_;
+		ModernTemporalAntialiasing temporal_;
+		ModernMotionBlur motionBlur_;
+		ModernVolumetricLight volumetric_;
+		bool volumetricFrame_ = false;
+		VolumetricShaderConstants volumetricConstants_{};
+		// Render clock of this and the previous frame for displaced surfaces
+		// (seconds, wrapped to kSurfaceClockPeriodMilliseconds); set by the frame's first draw.
+		float surfaceClock_[2] = {};
+		bool surfaceClockSet_ = false, surfaceClockValid_ = false;
+		// Authored lamps of this frame's world draws, for their volumetric halos.
+		FramePointLights volumetricLamps_{};
+		const FramePointLights *volumetricLampSource_ = nullptr;
+		unsigned int volumetricLampSourceCount_ = 0;
+		ModernDepthOfField depthOfField_;
+		// The world has been replayed (CompleteWorld); later draws may be overlays.
+		bool worldReplayed_ = false;
+		// The world layer holds the scene as it was before the first overlay.
+		bool worldLayerCaptured_ = false;
+		bool viewFocusValid_ = false;
+		float viewFocus_[3] = {};
+		int sceneWidth_ = 0, sceneHeight_ = 0;
+		// A frame whose world may take screen-space occlusion and temporal
+		// antialiasing: captured casters, a frame camera, the camera depth.
+		bool screenSpaceFrameActive_ = false;
+		bool frameCameraValid_ = false;
+		bool cameraDepthDone_ = false;
+		bool cameraMotionValid_ = false;
+		bool cameraDepthRendered_ = false;
+		bool screenReflectionFrame_ = false;
+		float frameCamera_[16] = {};
+		float frameCameraPosition_[3] = {};
+		bool worldViewRequested_ = false;
+		bool temporalFrameResolved_ = false;
+		bool temporalFrameActive_ = false;
+		bool motionFrameActive_ = false;
+		bool temporalHistoryValid_ = false;
+		unsigned int temporalPhase_ = 0;
+		float temporalJitter_[2] = {};
+		bool previousCameraValid_ = false;
+		float previousCamera_[16] = {};
+		float previousCameraPosition_[3] = {};
+		std::unordered_map<InstanceKey, InstancePose, InstanceKeyHash> previousPoses_, currentPoses_;
+		bool currentAmbientOcclusion_ = false;
+		// The occlusion texture's content: valid for resolvedOcclusionCamera_.
+		bool resolvedAmbientOcclusion_ = false;
+		bool resolvedContactShadows_ = false;
+		float resolvedOcclusionCamera_[16] = {};
+		bool compositionCaptureRequested_ = false, compositionCaptured_ = false;
+		std::vector<unsigned char> composition_;
+		int compositionWidth_ = 0, compositionHeight_ = 0;
 		// Scene MSAA follows the video memory budget, sampled twice a second.
 		SceneSampleGovernor sampleGovernor_;
 		VideoMemoryStatus videoMemory_{};

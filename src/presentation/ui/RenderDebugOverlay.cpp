@@ -133,7 +133,7 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
     if(gpu.enabled && gpu.available && gpu.sample.validPassMask)
     {
         using Priston::Render::GpuProfilePass;
-        char total[32], world[32], post[32], ui[32], localShadow[32], shadow[3][32];
+        char total[32], world[32], post[32], ui[32], localShadow[32], occlusion[32], shadow[3][32];
         FormatGpu(total, sizeof(total), gpu.sample, GpuProfilePass::Frame);
         FormatGpu(world, sizeof(world), gpu.sample, GpuProfilePass::World);
         FormatGpu(post, sizeof(post), gpu.sample, GpuProfilePass::Post);
@@ -142,11 +142,12 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
         FormatGpu(shadow[1], sizeof(shadow[1]), gpu.sample, GpuProfilePass::Shadow1);
         FormatGpu(shadow[2], sizeof(shadow[2]), gpu.sample, GpuProfilePass::Shadow2);
         FormatGpu(localShadow, sizeof(localShadow), gpu.sample, GpuProfilePass::PointShadows);
+        FormatGpu(occlusion, sizeof(occlusion), gpu.sample, GpuProfilePass::AmbientOcclusion);
         std::snprintf(line, sizeof(line), "GPU spans (ms): frame %s | world %s | post %s | UI %s",
             total, world, post, ui);
         y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
-        std::snprintf(line, sizeof(line), "GPU shadows (ms): %s / %s / %s | local %s | sample age: %llu frames",
-            shadow[0], shadow[1], shadow[2], localShadow, static_cast<unsigned long long>(gpu.ageFrames));
+        std::snprintf(line, sizeof(line), "GPU shadows (ms): %s / %s / %s | local %s | AO %s | sample age: %llu frames",
+            shadow[0], shadow[1], shadow[2], localShadow, occlusion, static_cast<unsigned long long>(gpu.ageFrames));
         y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
     }
     else
@@ -156,10 +157,11 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
                 "GPU timing: waiting for completed queries", RGB(180, 230, 255));
     }
 
-    std::snprintf(line, sizeof(line), "World: %llu draws | %llu triangles | %llu shadow draws",
+    std::snprintf(line, sizeof(line), "World: %llu draws | %llu triangles | %llu shadow draws | %llu depth draws",
         static_cast<unsigned long long>(diagnostics.worldDraws),
         static_cast<unsigned long long>(diagnostics.triangles),
-        static_cast<unsigned long long>(diagnostics.shadowDraws));
+        static_cast<unsigned long long>(diagnostics.shadowDraws),
+        static_cast<unsigned long long>(diagnostics.depthPrepassDraws));
     y = DrawRenderDebugText(hdc, x, y, width, line);
 
     std::snprintf(line, sizeof(line), "Cull: %llu tested | %llu rejected",

@@ -166,8 +166,8 @@ The HQ fixtures measure 42-66 dB for BC7 and 36-58 dB for BC5.
 
 A texture stays RGBA8 when the device lacks the format or when its base level is
 not a multiple of four texels (D3D11 requires that for block textures). D3D11
-checks `CheckFormatSupport` for 2D sampling with mips; OpenGL has RGTC in core 3.0
-and BPTC from 4.2 or `GL_ARB_texture_compression_bptc`. An RGBA8 scalar texture
+checks `CheckFormatSupport` for 2D sampling with mips; the required OpenGL 4.6
+has RGTC and BPTC in core. An RGBA8 scalar texture
 still holds its value in all three color channels.
 
 Preparation is asynchronous (`render/shared/AssetTexturePreparation.{h,cpp}`).
@@ -176,8 +176,9 @@ ticket on the first request; worker threads (hardware threads minus two, at most
 eight) read and hash the source, look up the cache, and otherwise decode, build
 the mip chain, encode and write the cache. `ModernRenderSystem::BeginFrame`
 uploads completed results for up to 2 ms per frame, before any capture.
-`BatchTextureResources` keeps each pending slot's ticket and fills the slot when
-the ticket completes; until then a physically based batch is not drawn, and an
+`BatchTextureResources` resolves every texture slot of a stage or actor on its
+first update with a cache, in both backends (there is no per-frame slot budget),
+keeps each pending slot's ticket and fills the slot when the ticket completes; until then a physically based batch is not drawn, and an
 animation keeps its previous frame. `FinishPreparedTextures` blocks until every
 request is resident or failed. `RenderDevice::PreloadStage` uses it through
 `ModernRenderSystem::FinishAssetTextures`, so a loading stage waits instead of
@@ -332,6 +333,21 @@ Missing, wrong-sized or truncated authored levels are synthesized from the
 remain eligible. Levels beyond four are synthesized. The iterator retains
 at most two generated/loaded levels; a consumer such as D3D11 may retain copies
 of all emitted levels while constructing the GPU resource.
+
+Alpha coverage. Averaging thins an alpha-tested mask in every generated level
+until distant foliage fades away. `MeasureAlphaCoverage` classifies the base
+level as a mask when at most 30% of its texels have partial alpha (16 to 239)
+and between 2% and 98% reach the alpha test reference (60/255, the classic
+`AlphaTestDepth`); soft gradients such as smoke and glows stay plain averages.
+For a mask, `PreserveAlphaCoverage` scales each generated level's alpha (up to
+eight times) so that at least the base level's share of texels, and at least
+one texel, reaches the reference (Castano 2010). Each level is still filtered
+from the unscaled level above it; authored levels are used as they are. Native
+asset textures marked `alphaCoverage` take the same treatment against 128/255
+(glTF's default cutoff) in `DecodeAssetTexture`; the compressed cache's
+encoder revision is 2 so older caches regenerate. The `shared-render-resources`
+test checks that sparse leaves keep their coverage down to 1x1 and that a soft
+gradient is not taken for a mask.
 
 `PrepareWorldTexture` owns authored-mip eligibility for both backends. It first
 rejects incomplete base RGBA storage. NameA first-byte values 0 and 1 remain

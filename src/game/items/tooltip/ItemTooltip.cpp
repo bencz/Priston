@@ -1,4 +1,5 @@
-﻿#include "app/sinLinkHeader.h"
+﻿#include "game/items/ItemTable.h"
+#include "app/sinLinkHeader.h"
 #include "Language/language.h"
 
 int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
@@ -73,6 +74,9 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 	else
 		memcpy(&tooltip_.info,&pItem->sItemInfo,sizeof(sITEMINFO));
+	const char *displayName = Priston::Items::ItemDisplayName(tooltip_.info.CODE, tooltip_.info.ItemName);
+	if(displayName != tooltip_.info.ItemName)
+		lstrcpyn(tooltip_.info.ItemName, displayName, sizeof(tooltip_.info.ItemName));
 
 	
 	#ifdef	_LANGUAGE_CHINESE //�ؿ� //�߱� 100�� ������ ǥ�� ����

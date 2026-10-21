@@ -22,8 +22,9 @@ inline constexpr float kLightClusterFar = 16384.0f;
 
 // One uint buffer: kLightClusterCount records (index offset << 8 | count), then
 // kLightClusterWords for each of kMaxFramePointLights (float bits: position and
-// 1/range^2, color, shadow slot or -1 and authored-lamp incidence; unused lights
-// zero), then the light indices.
+// 1/range^2, color, shadow slot or -1, authored-lamp incidence, photometric
+// falloff and emitting sphere radius; unused lights zero), then the light
+// indices.
 struct LightClusterData
 {
     std::vector<std::uint32_t> words;

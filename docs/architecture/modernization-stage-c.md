@@ -78,21 +78,20 @@ duplicate-count changes, target reassignment and changed compiler definitions.
 The Linux comparison passed with no unexpected differences. This compares source
 membership and definitions, not every compiler option or every runtime behavior.
 
-Shaders are plain source files, embedded by `cmake/EmbedRenderShaders.cmake` into
-a generated C++ header. They are **not loaded from the working directory**. The
-build watches shader source edits, preserves exact source bytes, rejects duplicate
-identifiers/raw-string delimiter collisions, and only updates the generated
-compiler input when its content changes. `.gitattributes` keeps shader line endings
-LF on Windows as well. Existing GLSL fragment composition, shader versions,
-entry points and compiler flags remain unchanged.
+At this stage shaders were plain GLSL/HLSL source files embedded by a
+configure-time CMake script into a generated header. That mechanism, its
+`shader-embedding` test and the per-API files have since been replaced by a
+single GLSL 4.50 source compiled at build time for each renderer; see
+[Shader sources and build-time compilation](render-pipeline.md#shader-sources-and-build-time-compilation).
+Shaders are still **not loaded from the working directory**, and `.gitattributes`
+keeps their line endings LF on Windows.
 
 [The extraction manifest](../reviews/render-shader-extraction-manifest.json)
 records each old symbol, destination, length and SHA-256 at approved commit
 `930a2ea`. All 21 original runtime literals were independently decoded from that
 commit and compared byte for byte with the source files and generated arrays.
-The manifest is historical migration evidence, not a prohibition on later
-intentional shader improvements. `shader-embedding` verifies current source-to-build
-equality without freezing future shader changes.
+The manifest is historical migration evidence of that extraction; the files it
+names no longer exist.
 
 ## Frame ownership work that follows C1
 

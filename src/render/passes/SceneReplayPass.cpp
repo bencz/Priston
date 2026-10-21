@@ -1,4 +1,8 @@
 #include "render/scene/RenderSystem.h"
+#include "render/shared/AmbientOcclusion.h"
+#include "render/shared/TemporalAntialiasing.h"
+
+#include <algorithm>
 
 namespace Priston::Render
 {
@@ -11,12 +15,17 @@ namespace Priston::Render
 		// previous shadow maps. Never replace those maps halfway through its scene.
 		if(sceneCaptureActive_ && sceneReplaySegments_ == 0)
 		{
+			UpdateCameraDepth(true);
 			UpdatePointShadows();
 			UpdateDirectionalShadows();
 			currentWorldShadows_ = DirectionalShadowsReady();
+			PrepareVolumetricLight();
 			currentPointShadows_ = pointShadowFrameActive_;
 		}
+		// Later draws (effects, portraits) take neither occlusion nor jitter.
+		screenSpaceFrameActive_ = false;
 		FlushWorld();
+		worldReplayed_ = true;
 		SetDirectionalShadowFrame(nullptr);
 		SetPointShadowFocus(nullptr);
 		SetEnvironmentLightingFrame(nullptr);
@@ -26,10 +35,32 @@ namespace Priston::Render
 	{
 		const auto &snapshot = worldFrameResources_.Get(index);
 		StageShaderConstants constants = snapshot.constants;
+		constants.outputParameters[0] = filterEffect_.SceneLinear() ? 1.0f : 0.0f;
 		if(currentWorldShadows_ && snapshot.receiveDirectionalShadow)
 			PopulateDirectionalShadowConstants(&constants);
 		if(currentPointShadows_ && snapshot.receivePointShadow)
 			PopulatePointShadowConstants(&constants);
+		if(screenReflectionFrame_ && constants.ambientOcclusion[0] > 0.5f)
+		{
+			constants.screenReflection[0] = 1.0f;
+			constants.screenReflection[1] = kScreenReflectionDistance;
+			constants.screenReflection[2] = kScreenReflectionThickness;
+			constants.screenReflection[3] = kScreenReflectionRoughness;
+			ViewDepthParameters(frameCamera_, constants.screenDepth);
+			constants.screenDepth[3] = static_cast<float>(temporalPhase_ % kTemporalJitterPhases);
+			std::copy_n(previousCamera_, 16, constants.previousViewProjection);
+		}
+		if(temporalFrameActive_ && constants.ambientOcclusion[0] > 0.5f)
+		{
+			constants.outputParameters[1] = kTemporalTextureBias;
+			constants.outputParameters[2] = temporalJitter_[0];
+			constants.outputParameters[3] = temporalJitter_[1];
+		}
+		if(worldViewRequested_ && constants.ambientOcclusion[0] > 0.5f)
+			PopulateLocalProbe(constants);
+		else
+			std::fill(std::begin(constants.localProbeCenter), std::end(constants.localProbeCenter), 0.0f);
+		PopulateAmbientOcclusion(constants);
 		const auto draw = [&]
 		{
 			if(snapshot.skinnedGeometry)
@@ -64,10 +95,13 @@ namespace Priston::Render
 		// Begin only at the first scene replay, so early shadow work is not counted
 		// inside the World timing interval. Later segments share that interval.
 		frameMetrics_.Begin(GpuProfilePass::World);
+		ResolveTemporalFrame();
 		++sceneReplaySegments_;
 		sceneReplayedCommands_ += sceneCommands_.Entries().size();
 		sceneCapturedVertexBytes_ += sceneCommands_.VertexBytes();
 		bool projectedPass = false, screenPass = false;
+		const bool sceneLinear = filterEffect_.SceneLinear();
+		projectedPrimitiveRenderer_.SetSceneLinear(sceneLinear);
 		int screenWidth = 0, screenHeight = 0;
 		const auto endScreen = [&]
 		{
@@ -87,15 +121,23 @@ namespace Priston::Render
 			switch(entry.kind)
 			{
 			case SceneCommands::Kind::World:
+			{
+				// A draw through another camera (a portrait) is an overlay.
+				const auto &constants = worldFrameResources_.Get(entry.index).constants;
+				if(worldReplayed_ && !(frameCameraValid_ &&
+					std::equal(frameCameraPosition_, frameCameraPosition_ + 3, constants.cameraPosition) &&
+					SameCameraView(frameCamera_, constants.worldViewProjection, frameCameraPosition_)))
+					CaptureWorldLayer();
 				ReplayWorldSnapshot(entry.index);
 				break;
+			}
 			case SceneCommands::Kind::Screen:
 			{
 				const auto &command = sceneCommands_.GetScreen(entry.index);
 				if(!screenPass || screenWidth != command.width || screenHeight != command.height)
 				{
 					endScreen();
-					uiRenderer_.Begin(backend_.Context(), command.width, command.height);
+					uiRenderer_.Begin(backend_.Context(), command.width, command.height, sceneLinear);
 					screenPass = true;
 					screenWidth = command.width;
 					screenHeight = command.height;
@@ -117,6 +159,8 @@ namespace Priston::Render
 				break;
 			}
 			case SceneCommands::Kind::ClearDepth:
+				if(worldReplayed_)
+					CaptureWorldLayer();
 				filterEffect_.ClearDepth(backend_.Context());
 				break;
 			case SceneCommands::Kind::Visibility:

@@ -247,6 +247,10 @@ void Validate(const Asset &asset, const Limits &limits)
 	BudgetCheck budget(limits);
 	budget(asset);
 	Require(asset.kind == AssetKind::Model || asset.kind == AssetKind::Stage, "Unknown asset kind");
+	for (const auto &light : asset.lights)
+	{
+		Require(std::isfinite(light.radius) && light.radius >= 0, "Light radius must be finite and not negative");
+	}
 	const Asset *rig = asset.skeleton ? &asset.skeleton->Data() : nullptr;
 	if (rig)
 	{

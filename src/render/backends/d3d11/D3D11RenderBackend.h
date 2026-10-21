@@ -2,6 +2,7 @@
 
 #include <d3d11.h>
 #include <dxgi1_4.h>
+#include <vector>
 
 #include "render/backends/RenderBackend.h"
 #include "render/shared/VideoMemoryBudget.h"
@@ -39,6 +40,9 @@ namespace Render
 		HRESULT LastPresentResult() const { return lastPresentResult_; }
 		// The operating system's local video memory budget and this process's usage.
 		VideoMemoryStatus QueryVideoMemory() const;
+		// RGBA rows of the back buffer, top row first. Stalls the GPU; tests and
+		// render evidence only.
+		bool ReadPresentation(std::vector<unsigned char> &rgba, int &width, int &height) const;
 
 	private:
 		bool CreateBackBufferViews(int width, int height);

@@ -1,9 +1,14 @@
 #include "render/backends/opengl/OpenGLFilterEffect.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/opengl/OpenGLShaders.h"
 
 #include <algorithm>
 
 #include "core/diagnostics/Log.h"
+
+#ifndef GL_TEXTURE_3D
+#define GL_TEXTURE_3D 0x806F
+#endif
 
 namespace Priston
 {
@@ -11,34 +16,6 @@ namespace Render
 {
 	namespace
 	{
-		bool ShaderCompiled(GLuint shader, const char *label)
-		{
-			GLint compiled = GL_FALSE;
-			glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-			if(compiled == GL_TRUE)
-				return true;
-
-			char log[4096] = {};
-			glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL filter %s shader compile failed: %s", label, log);
-			return false;
-		}
-
-		bool ProgramLinked(GLuint program)
-		{
-			GLint linked = GL_FALSE;
-			glGetProgramiv(program, GL_LINK_STATUS, &linked);
-			if(linked == GL_TRUE)
-				return true;
-
-			char log[4096] = {};
-			glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL filter shader link failed: %s", log);
-			return false;
-		}
-
 		void AllocateTexture(GLuint texture, int width, int height)
 		{
 			glBindTexture(GL_TEXTURE_2D, texture);
@@ -70,61 +47,44 @@ namespace Render
 		sampleCap_ = multisampleLimit_;
 		failedWidth_ = failedHeight_ = 0;
 		failedCap_ = 0;
-		const char *vertex = Priston::Render::EmbeddedShaders::opengl_filter_vertex;
-		const char *fragment = Priston::Render::EmbeddedShaders::opengl_filter_fragment;
-
-		program_ = glCreateProgram();
-		if(!program_)
-			return false;
-		const char *sources[2] = {vertex, fragment};
-		const GLenum types[2] = {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER};
-		const char *labels[2] = {"vertex", "fragment"};
-		for(int index = 0; index < 2; ++index)
-		{
-			const GLuint shader = glCreateShader(types[index]);
-			if(!shader)
-			{
-				Shutdown();
-				return false;
-			}
-			glShaderSource(shader, 1, &sources[index], nullptr);
-			glCompileShader(shader);
-			if(!ShaderCompiled(shader, labels[index]))
-			{
-				glDeleteShader(shader);
-				Shutdown();
-				return false;
-			}
-			glAttachShader(program_, shader);
-			glDeleteShader(shader);
-		}
-		glLinkProgram(program_);
-		if(!ProgramLinked(program_))
+		program_ = LinkOpenGLProgram(CompiledShaders::FullscreenVertex, CompiledShaders::FilterFragment, "filter");
+		glGenBuffers(1, &constantBuffer_);
+		if(!program_ || !constantBuffer_ ||
+			!CheckOpenGLUniformBlock(program_, "filter", "FilterConstants", sizeof(FilterShaderConstants)))
 		{
 			Shutdown();
 			return false;
 		}
-
-		controls_ = glGetUniformLocation(program_, "controls");
-		primarySampler_ = glGetUniformLocation(program_, "primaryTexture");
-		secondarySampler_ = glGetUniformLocation(program_, "secondaryTexture");
-		bloomSampler_ = glGetUniformLocation(program_, "bloomTexture");
-		modeUniform_ = glGetUniformLocation(program_, "passMode");
-		sourceTexel_ = glGetUniformLocation(program_, "sourceTexel");
-		toneParameters_ = glGetUniformLocation(program_, "toneParameters");
-		bloomParameters_ = glGetUniformLocation(program_, "bloomParameters");
-		adaptationSampler_ = glGetUniformLocation(program_, "adaptationTexture");
-		adaptParametersUniform_ = glGetUniformLocation(program_, "adaptParameters");
-		if(controls_ < 0 || primarySampler_ < 0 || secondarySampler_ < 0 || bloomSampler_ < 0 || modeUniform_ < 0 ||
-			sourceTexel_ < 0 || toneParameters_ < 0 || bloomParameters_ < 0 || adaptationSampler_ < 0 ||
-			adaptParametersUniform_ < 0)
-		{
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL filter shader interface is incomplete");
-			Shutdown();
-			return false;
-		}
+		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
+		glBufferData(GL_UNIFORM_BUFFER, sizeof(FilterShaderConstants), nullptr, GL_STREAM_DRAW);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		return true;
+	}
+
+	void OpenGLFilterEffect::SetColorGrading(OpenGLRenderBackend *, const ColorGradingTable &table)
+	{
+		grading_ = table;
+		if(!grading_.Valid())
+		{
+			if(gradingTexture_)
+				glDeleteTextures(1, &gradingTexture_);
+			gradingTexture_ = 0;
+			return;
+		}
+		if(!gradingTexture_)
+			glGenTextures(1, &gradingTexture_);
+		GLint previous = 0;
+		glGetIntegerv(0x806A, &previous); // GL_TEXTURE_BINDING_3D
+		glBindTexture(GL_TEXTURE_3D, gradingTexture_);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+		glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8, grading_.size, grading_.size, grading_.size, 0, GL_RGBA,
+			GL_UNSIGNED_BYTE, grading_.rgba.data());
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+		glBindTexture(GL_TEXTURE_3D, static_cast<GLuint>(previous));
 	}
 
 	void OpenGLFilterEffect::Shutdown()
@@ -134,8 +94,12 @@ namespace Render
 		if(program_)
 			glDeleteProgram(program_);
 		program_ = 0;
-		controls_ = primarySampler_ = secondarySampler_ = bloomSampler_ = modeUniform_ = -1;
-		sourceTexel_ = toneParameters_ = bloomParameters_ = adaptationSampler_ = adaptParametersUniform_ = -1;
+		if(constantBuffer_)
+			glDeleteBuffers(1, &constantBuffer_);
+		constantBuffer_ = 0;
+		if(gradingTexture_)
+			glDeleteTextures(1, &gradingTexture_);
+		gradingTexture_ = 0;
 	}
 
 	void OpenGLFilterEffect::ReleaseBloom()
@@ -165,6 +129,10 @@ namespace Render
 	void OpenGLFilterEffect::ReleaseTargets()
 	{
 		historyAllocationAttempted_ = quarterAllocationAttempted_ = bloomAllocationAttempted_ = false;
+		layerAllocationAttempted_ = false;
+		if(layerFramebuffers_[0]) glDeleteFramebuffers(2, layerFramebuffers_);
+		if(layerTextures_[0]) glDeleteTextures(2, layerTextures_);
+		layerFramebuffers_[0] = layerFramebuffers_[1] = layerTextures_[0] = layerTextures_[1] = 0;
 		ReleaseBloom();
 		ReleaseAdaptation();
 		if(quarterFramebuffer_)
@@ -345,7 +313,8 @@ namespace Render
 			{
 				complete = adaptationLevelTextures_[level] && adaptationLevelFramebuffers_[level];
 				if(!complete) break;
-				AllocateTexture(adaptationLevelTextures_[level], kAdaptationLevelSizes[level], kAdaptationLevelSizes[level]);
+				AllocateTexture(adaptationLevelTextures_[level], kAdaptationLevelChain[level].width,
+					kAdaptationLevelChain[level].height);
 				complete = AttachTarget(adaptationLevelFramebuffers_[level], adaptationLevelTextures_[level], "adaptation");
 			}
 			for(int index = 0; index < 2 && complete; ++index)
@@ -385,13 +354,17 @@ namespace Render
 		sceneWidth_ = width;
 		sceneHeight_ = height;
 		hdrScene_ = program_ && ResizeTargets(width, height);
+		sceneResolved_ = false;
 		sampleCount_ = hdrScene_ ? targetSamples_ : backend->SampleCount();
+		float clear[4] = {clearColor[0], clearColor[1], clearColor[2], clearColor[3]};
 		if(hdrScene_)
 		{
 			glBindFramebuffer(GL_FRAMEBUFFER, sceneMultisampleFramebuffer_);
 			glViewport(0, 0, width, height);
+			// The clear color is display-referred, like every draw's result.
+			DisplayToScene(clearColor, clear);
 		}
-		backend->Clear(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+		backend->Clear(clear[0], clear[1], clear[2], clear[3]);
 		return true;
 	}
 
@@ -428,9 +401,8 @@ namespace Render
 			std::vector<float> pixels(static_cast<std::size_t>(width) * height * 4);
 			glReadPixels(0, 0, width, height, GL_RGBA, GL_FLOAT, pixels.data());
 			rgba.resize(pixels.size());
-			const HdrCompositionSettings display = hdrScene_ ? hdr_ : HdrCompositionSettings{};
 			for(std::size_t pixel = 0; pixel < pixels.size(); pixel += 4)
-				DisplayByteColor(&pixels[pixel], display, &rgba[pixel]);
+				PresentedSceneByteColor(&pixels[pixel], hdrScene_, hdr_, grading_, &rgba[pixel]);
 		}
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(priorRead));
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(priorDraw));
@@ -453,14 +425,37 @@ namespace Render
 		glBindTexture(GL_TEXTURE_2D, bloom);
 		glActiveTexture(GL_TEXTURE3);
 		glBindTexture(GL_TEXTURE_2D, adaptation);
-		glUniform1i(modeUniform_, mode);
-		glUniform4f(sourceTexel_, 1.0f / static_cast<float>(std::max(sourceWidth, 1)),
-			1.0f / static_cast<float>(std::max(sourceHeight, 1)),
-			1.0f / static_cast<float>(std::max(width, 1)), 1.0f / static_cast<float>(std::max(height, 1)));
-		glUniform4f(adaptParametersUniform_, adaptParameters_[0], adaptParameters_[1], adaptParameters_[2], adaptParameters_[3]);
-		glUniform4f(toneParameters_, hdr_.exposure, hdr_.shoulderStart,
-			bloom && bloomLevels_ ? hdr_.bloomIntensity / static_cast<float>(bloomLevels_) : 0.0f,
-			secondary ? 1.0f : 0.0f);
+		glActiveTexture(GL_TEXTURE4);
+		glBindTexture(GL_TEXTURE_3D, gradingTexture_);
+		FilterShaderConstants constants = {};
+		constants.controls[0] = settings_.motionAlpha;
+		constants.controls[1] = settings_.brightContrastAlpha;
+		constants.controls[2] = 1.0f / static_cast<float>(width_);
+		constants.controls[3] = 1.0f / static_cast<float>(height_);
+		constants.passMode = mode;
+		constants.sourceTexel[0] = 1.0f / static_cast<float>(std::max(sourceWidth, 1));
+		constants.sourceTexel[1] = 1.0f / static_cast<float>(std::max(sourceHeight, 1));
+		constants.sourceTexel[2] = 1.0f / static_cast<float>(std::max(width, 1));
+		constants.sourceTexel[3] = 1.0f / static_cast<float>(std::max(height, 1));
+		std::copy(std::begin(adaptParameters_), std::end(adaptParameters_), constants.adaptParameters);
+		constants.toneParameters[0] = hdr_.exposure;
+		constants.toneParameters[1] = hdr_.neutralToe ? 1.0f : 0.0f;
+		constants.toneParameters[2] = bloom && bloomLevels_ ? hdr_.bloomIntensity / static_cast<float>(bloomLevels_) : 0.0f;
+		constants.toneParameters[3] = secondary ? 1.0f : 0.0f;
+		constants.bloomParameters[0] = hdr_.bloomThreshold;
+		constants.bloomParameters[1] = hdr_.bloomKnee;
+		constants.bloomParameters[2] = kAdaptationHistogramMinLog;
+		constants.bloomParameters[3] = kAdaptationHistogramMaxLog;
+		if(gradingTexture_ && grading_.Valid())
+		{
+			constants.gradeParameters[0] = grading_.strength;
+			constants.gradeParameters[1] = static_cast<float>(grading_.size);
+		}
+		constants.gradeParameters[2] = mode == 6 ? sharpening_ : 0.0f;
+		PopulateOutputParameters(hdr_, mode, bloom != 0, bloomLevels_, constants.outputParameters);
+		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
+		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 	}
 
@@ -491,11 +486,18 @@ namespace Render
 			return 0;
 		}
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
-		DrawPass(adaptationLevelFramebuffers_[0], kAdaptationLevelSizes[0], kAdaptationLevelSizes[0],
-			basis, 0, 7, width_, height_);
-		for(unsigned int level = 1; level < kAdaptationLevels; ++level)
-			DrawPass(adaptationLevelFramebuffers_[level], kAdaptationLevelSizes[level], kAdaptationLevelSizes[level],
-				adaptationLevelTextures_[level - 1], 0, 8, kAdaptationLevelSizes[level - 1], kAdaptationLevelSizes[level - 1]);
+		adaptParameters_[2] = hdr_.adaptationLowPercentile;
+		adaptParameters_[3] = hdr_.adaptationHighPercentile;
+		for(unsigned int level = 0; level < kAdaptationLevels; ++level)
+		{
+			const auto &step = kAdaptationLevelChain[level];
+			// The trimmed mean reads the histogram and the level it counts.
+			DrawPass(adaptationLevelFramebuffers_[level], step.width, step.height,
+				level ? adaptationLevelTextures_[level - 1] : basis, step.pass == 11 ? adaptationLevelTextures_[1] : 0,
+				step.pass,
+				level ? kAdaptationLevelChain[level - 1].width : width_,
+				level ? kAdaptationLevelChain[level - 1].height : height_);
+		}
 		const int write = 1 - adaptationRead_;
 		adaptParameters_[0] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationShortSeconds) : 1.0f;
 		adaptParameters_[1] = adaptationValid_ ? AdaptationBlend(frameSeconds_, hdr_.adaptationLongSeconds) : 1.0f;
@@ -507,7 +509,99 @@ namespace Render
 		return adaptationTextures_[adaptationRead_];
 	}
 
-	void OpenGLFilterEffect::Apply(OpenGLRenderBackend *backend, void *, int width, int height)
+	GLuint OpenGLFilterEffect::ResolveScene(OpenGLRenderBackend *)
+	{
+		if(!hdrScene_)
+			return 0;
+		if(!sceneResolved_)
+		{
+			GLint draw = 0, read = 0;
+			glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+			glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneMultisampleFramebuffer_);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, sceneFramebuffer_);
+			glBlitFramebuffer(0, 0, width_, height_, 0, 0, width_, height_, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(draw));
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(read));
+			sceneResolved_ = true;
+		}
+		return sceneTexture_;
+	}
+
+	bool OpenGLFilterEffect::EnsureLayerTargets()
+	{
+		if(layerFramebuffers_[1] || layerAllocationAttempted_)
+			return layerFramebuffers_[1] != 0;
+		layerAllocationAttempted_ = true;
+		GLint activeTexture = 0, textureBinding = 0, framebuffer = 0;
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+		glActiveTexture(GL_TEXTURE0);
+		glGetIntegerv(GL_TEXTURE_BINDING_2D, &textureBinding);
+		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+		glGenTextures(2, layerTextures_);
+		glGenFramebuffers(2, layerFramebuffers_);
+		bool complete = true;
+		for(unsigned int index = 0; complete && index < 2; ++index)
+		{
+			AllocateTexture(layerTextures_[index], width_, height_);
+			complete = AttachTarget(layerFramebuffers_[index], layerTextures_[index], "world layer");
+		}
+		glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(framebuffer));
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(textureBinding));
+		glActiveTexture(static_cast<GLenum>(activeTexture));
+		if(!complete)
+		{
+			glDeleteFramebuffers(2, layerFramebuffers_);
+			glDeleteTextures(2, layerTextures_);
+			layerFramebuffers_[0] = layerFramebuffers_[1] = layerTextures_[0] = layerTextures_[1] = 0;
+			Log::getInstance()->output(LOG_ERROR, "OpenGL world layer allocation failed");
+		}
+		return complete;
+	}
+
+	bool OpenGLFilterEffect::CaptureWorldLayer(OpenGLRenderBackend *)
+	{
+		if(!hdrScene_ || !EnsureLayerTargets())
+			return false;
+		GLint draw = 0, read = 0;
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+		const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+		glDisable(GL_SCISSOR_TEST);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneMultisampleFramebuffer_);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, layerFramebuffers_[0]);
+		glBlitFramebuffer(0, 0, width_, height_, 0, 0, width_, height_, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(draw));
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(read));
+		if(scissor) glEnable(GL_SCISSOR_TEST);
+		return true;
+	}
+
+	GLuint OpenGLFilterEffect::RestoreOverlays(OpenGLRenderBackend *context, GLuint effects)
+	{
+		if(!program_ || !effects || !layerFramebuffers_[1] || !ResolveScene())
+			return 0;
+		glDisable(GL_SCISSOR_TEST);
+		glDisable(GL_DEPTH_TEST);
+		glDepthMask(GL_FALSE);
+		glDisable(GL_BLEND);
+		glDisable(GL_CULL_FACE);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
+		glUseProgram(program_);
+		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
+		DrawPass(layerFramebuffers_[1], width_, height_, effects, sceneTexture_, 12, width_, height_, layerTextures_[0], 0);
+		for(unsigned int unit = 0; unit < 3; ++unit)
+		{
+			glActiveTexture(GL_TEXTURE0 + unit);
+			glBindTexture(GL_TEXTURE_2D, 0);
+		}
+		glActiveTexture(GL_TEXTURE0);
+		glUseProgram(0);
+		return layerTextures_[1];
+	}
+
+	void OpenGLFilterEffect::Apply(OpenGLRenderBackend *backend, void *, int width, int height, GLuint basisOverride)
 	{
 		const GLuint presentation = backend ? backend->PresentationFramebuffer() : 0;
 		if(!program_ || !hdrScene_ || width <= 0 || height <= 0 || width != width_ || height != height_)
@@ -516,31 +610,22 @@ namespace Render
 			return;
 		}
 		EnsureEffectTargets();
-
-		glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneMultisampleFramebuffer_);
-		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, sceneFramebuffer_);
-		glBlitFramebuffer(0, 0, width, height, 0, 0, width, height,
-			GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		ResolveScene();
+		sceneResolved_ = false;
 
 		glDisable(GL_DEPTH_TEST);
 		glDepthMask(GL_FALSE);
 		glDisable(GL_BLEND);
 		glDisable(GL_CULL_FACE);
 		glUseProgram(program_);
-		glUniform1i(primarySampler_, 0);
-		glUniform1i(secondarySampler_, 1);
-		glUniform1i(bloomSampler_, 2);
-		glUniform1i(adaptationSampler_, 3);
-		glUniform4f(controls_, settings_.motionAlpha,
-			settings_.brightContrastAlpha, 1.0f / width, 1.0f / height);
-		glUniform4f(bloomParameters_, hdr_.bloomThreshold, hdr_.bloomKnee, 0.0f, 0.0f);
+		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
 
-		GLuint basis = sceneTexture_;
+		GLuint basis = basisOverride ? basisOverride : sceneTexture_;
 		if(settings_.motionBlur && historyFramebuffers_[1])
 		{
 			const int historyWrite = historyValid_ ? 1 - historyRead_ : historyRead_;
 			DrawPass(historyFramebuffers_[historyWrite], width, height,
-				sceneTexture_, historyTextures_[historyRead_], historyValid_ ? 1 : 0, width, height);
+				basis, historyTextures_[historyRead_], historyValid_ ? 1 : 0, width, height);
 			historyRead_ = historyWrite;
 			historyValid_ = true;
 			basis = historyTextures_[historyRead_];
@@ -558,6 +643,8 @@ namespace Render
 			bloomLevels_ ? bloomTextures_[0] : 0, adaptation);
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 
+		glActiveTexture(GL_TEXTURE4);
+		glBindTexture(GL_TEXTURE_3D, 0);
 		glActiveTexture(GL_TEXTURE3);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glActiveTexture(GL_TEXTURE2);

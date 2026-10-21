@@ -3365,6 +3365,9 @@ char *GetDirectoryFromFile( char *filename , char *szDirectory )
 //아이템 정보 파일을 해독하여 돌려준다 
 int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 {
+#ifdef _LANGUAGE_ENGLISH
+	int EnglishNameRank = 0;
+#endif
 	FILE	*fp;
 	char strBuff[128];
 	char *p;
@@ -3421,11 +3424,20 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 		}
 #endif
 #ifdef _LANGUAGE_ENGLISH
-		if ( lstrcmpi( decode , "*E_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
+		{
+			// English names: *E_NAME, then *Name (the international item files).
+			// Empty names never replace one.
+			const int rank = lstrcmpi( decode , "*E_NAME" )==0 ? 2 : lstrcmpi( decode , "*NAME" )==0 ? 1 : 0;
+			if ( rank ) {
+				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 
-			lstrcpy( lpItem->ItemName , strBuff );
-			NextFlag = TRUE;
+				if ( strBuff[0] && rank>=EnglishNameRank ) {
+					EnglishNameRank = rank;
+					// Some shipped English names are longer than the 31 characters the item holds.
+					lstrcpyn( lpItem->ItemName , strBuff , sizeof(lpItem->ItemName) );
+				}
+				NextFlag = TRUE;
+			}
 		}
 #endif
 #ifdef _LANGUAGE_THAI
@@ -4337,6 +4349,15 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 	int cnt;
 	int	percent;
 	int	DialogFlag;
+#ifdef	_LANGUAGE_ENGLISH
+	// English names: *E_NAME (NPC name files), then *Name (the international
+	// monster files); empty names never replace one. English dialog (*E_CHAT)
+	// replaces the Korean lines.
+	int		EnglishNameRank = 0;
+	int		EnglishDialogLine = 0;
+	int		KoreanDialogs = 0;
+	int		EnglishDialog = FALSE;
+#endif
 
 	DWORD	dwItemCode[32];
 	int		ItemCodeCnt;
@@ -4419,15 +4440,20 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		}
 #endif
 #ifdef	_LANGUAGE_ENGLISH
-		if ( lstrcmpi( decode , "*E_NAME" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
+		{
+			const int rank = lstrcmpi( decode , "*E_NAME" )==0 ? 2 : lstrcmpi( decode , "*NAME" )==0 ? 1 : 0;
+			if ( rank ) {
+				pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 
-			if ( lpMonInfo )
-				lstrcpy( lpMonInfo->szName , strBuff );
-			else
-				lstrcpy( lpCharInfo->szName , strBuff );
-
-			NextFlag = TRUE;
+				if ( strBuff[0] && rank>=EnglishNameRank ) {
+					EnglishNameRank = rank;
+					if ( lpMonInfo )
+						lstrcpy( lpMonInfo->szName , strBuff );
+					else
+						lstrcpy( lpCharInfo->szName , strBuff );
+				}
+				NextFlag = TRUE;
+			}
 		}
 #endif
 #ifdef	_LANGUAGE_THAI
@@ -4497,6 +4523,9 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		///////////////// *대화 ///////////////////////
 
 		DialogFlag = 0;
+#ifdef	_LANGUAGE_ENGLISH
+		EnglishDialogLine = 0;
+#endif
 
 		if ( !NextFlag && lpDialogMessage && lstrcmp( decode , "*대화" )==0 ) {
 			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
@@ -4537,11 +4566,12 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 #endif
 #ifdef _LANGUAGE_ENGLISH
 		if ( lpDialogMessage && lstrcmpi( decode , "*E_CHAT" )==0 ) {
-			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);	//단어 찾기
+			pb=p;p=GetConfigWord(strBuff,p);if(strBuff[0]==34)p=GetString(strBuff,pb);
 
 			lstrcpy( lpDialogMessage , strBuff );
 			NextFlag = TRUE;
 			DialogFlag++;
+			EnglishDialogLine = TRUE;
 		}
 #endif
 #ifdef _LANGUAGE_THAI
@@ -4581,6 +4611,21 @@ int smCharDecode( char *szCharFile , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_IN
 		}
 #endif
 		//대사목록 저장
+#ifdef	_LANGUAGE_ENGLISH
+		// The first English line removes the Korean lines stored before it; later
+		// Korean lines are skipped.
+		if ( DialogFlag && lpMonInfo && EnglishDialogLine && !EnglishDialog ) {
+			lpMonInfo->NpcMsgCount -= KoreanDialogs;
+			KoreanDialogs = 0;
+			EnglishDialog = TRUE;
+		}
+		if ( DialogFlag && lpMonInfo && !EnglishDialogLine ) {
+			if ( EnglishDialog )
+				DialogFlag = 0;
+			else if ( lpMonInfo->NpcMsgCount<NPC_MESSAGE_MAX )
+				KoreanDialogs++;
+		}
+#endif
 		if ( DialogFlag && lpMonInfo ) {
 			if ( lpMonInfo->NpcMsgCount<NPC_MESSAGE_MAX ) {
 /*

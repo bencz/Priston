@@ -17,9 +17,12 @@ namespace Priston::Render
 			environmentResources_.Clear();
 			return;
 		}
-		// Below the horizon the backdrop leaves the fog color, as on screen.
+		// Below the horizon the backdrop leaves the fog color, as on screen. The
+		// capture stores linear light, as the scene target does.
 		const auto &fog = environmentResources_.Get(0).constants.fogColor;
-		const float clearColor[4] = {fog[0], fog[1], fog[2], 1.0f};
+		const float fogColor[4] = {fog[0], fog[1], fog[2], 1.0f};
+		float clearColor[4];
+		DisplayToScene(fogColor, clearColor);
 		constexpr bool bottomUp = ModernEnvironmentProbe::kFacesBottomUp;
 		environmentProbe_.BeginCapture(backend_.Context());
 		stageRenderer_.SetMirroredWinding(bottomUp);
@@ -31,6 +34,7 @@ namespace Priston::Render
 				const auto &snapshot = environmentResources_.Get(index);
 				// Each backdrop is drawn around its own camera.
 				StageShaderConstants constants = snapshot.constants;
+				constants.outputParameters[0] = 1.0f;
 				BuildCubeFaceViewProjection(constants.cameraPosition, face, kSceneFarPlane, bottomUp,
 					constants.worldViewProjection);
 				if(snapshot.skinnedGeometry)

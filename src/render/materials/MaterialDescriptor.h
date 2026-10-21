@@ -113,6 +113,39 @@ namespace Render
 		}
 	}
 
+	// Classic material scripts that move vertices (wind_z1, wind_z2, wind_x1,
+	// wind_x2, water). Wind sways the material along one axis; water wobbles
+	// its vertices horizontally.
+	inline constexpr unsigned int kDisplacementWindZ1 = 0x20;
+	inline constexpr unsigned int kDisplacementWindZ2 = 0x40;
+	inline constexpr unsigned int kDisplacementWindX1 = 0x80;
+	inline constexpr unsigned int kDisplacementWindX2 = 0x100;
+	inline constexpr unsigned int kDisplacementWater = 0x200;
+	// The script a material's displacement field selects; zero for none.
+	inline unsigned int MaterialDisplacement(unsigned int script)
+	{
+		switch(script & 0x7FF)
+		{
+		case kDisplacementWindZ1: case kDisplacementWindZ2: case kDisplacementWindX1: case kDisplacementWindX2:
+		case kDisplacementWater:
+			return script & 0x7FF;
+		default:
+			return 0;
+		}
+	}
+	// Largest distance a script moves a vertex, in world units (mirrors
+	// SurfaceDisplacement in world_interface.glsl).
+	inline float MaterialDisplacementReach(unsigned int displacement)
+	{
+		switch(displacement)
+		{
+		case kDisplacementWindZ1: case kDisplacementWindX1: return 1.5f;
+		case kDisplacementWindZ2: case kDisplacementWindX2: return 6.0f;
+		case kDisplacementWater: return 23.0f;
+		default: return 0.0f;
+		}
+	}
+
 	struct MaterialDescriptor
 	{
 		unsigned int textureCount = 0;
@@ -142,6 +175,8 @@ namespace Render
 		AssetTextureUsage textureUsage[kMaxMaterialTextureStages] = {};
 		int textureBindingIndex[kMaxMaterialTextureStages] = {-1, -1, -1, -1, -1, -1, -1, -1};
 		TextureSampling textureSampling[kMaxMaterialTextureStages];
+		// Classic displacement script: kDisplacementWind* or kDisplacementWater.
+		unsigned int displacement = 0;
 	};
 
 }

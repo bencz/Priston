@@ -8,7 +8,7 @@ physical organization follows domains, without separate client/server trees.
 
 The current port provides:
 
-- Linux SDL window/input integration and an OpenGL 3.3 renderer;
+- Linux SDL window/input integration and an OpenGL 4.6 core renderer;
 - the original client opening, login, character selection and world flow;
 - the original dedicated server loop and gameplay handlers;
 - normalized account storage with SQLite for local development or PostgreSQL;
@@ -38,11 +38,13 @@ See the render pipeline reference for ownership, backend validation and limits.
 ## Linux build
 
 SDL2, OpenGL, FreeType, SQLite, OpenSSL, libcurl, Lua, zlib and FFmpeg come
-from the distribution. The mesh and texture libraries (basisu, meshoptimizer,
-MikkTSpace and zstd) come from vcpkg, pinned to the same baseline as Windows:
-distributions either do not package them or ship older, API-incompatible
-versions. Only those libraries are installed by vcpkg on Linux and macOS; the
-remaining `vcpkg.json` entries are Windows-only.
+from the distribution. The mesh, texture and shader libraries (basisu,
+meshoptimizer, MikkTSpace, zstd, glslang and SPIRV-Cross) come from vcpkg, pinned
+to the same baseline as Windows: distributions either do not package them or ship
+older, API-incompatible versions. Only those libraries are installed by vcpkg on
+Linux and macOS; the remaining `vcpkg.json` entries are Windows-only. The
+OpenGL client requires an OpenGL 4.6 core driver, so it does not run on macOS
+(whose OpenGL stops at 4.1).
 
 On Debian/Ubuntu, install the toolchain, vcpkg prerequisites and system
 libraries:
@@ -116,7 +118,8 @@ standalone vcpkg installation, set `$env:VCPKG_ROOT` to its directory first.
 The execution policy option applies only to this PowerShell process.
 
 SDL2 is needed for audio even with Direct3D 11. The build uses Lua, SQLite,
-zlib, libcurl, FFmpeg, basisu, meshoptimizer, MikkTSpace and zstd from vcpkg;
+zlib, libcurl, FFmpeg, basisu, meshoptimizer, MikkTSpace, zstd, glslang and
+SPIRV-Cross from vcpkg;
 the old x86 `Library/*.lib` files are not used. Generated files and dependency installations stay under `build/`.
 Required dependency DLLs are copied beside the executables by vcpkg.
 

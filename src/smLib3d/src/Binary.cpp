@@ -22,7 +22,14 @@ constexpr std::uint64_t HeaderSize = 64;
 constexpr std::uint64_t DirectoryEntrySize = 32;
 constexpr std::uint32_t ChunkCount = 9;
 // The only layout of each chunk (by ID) this codec reads and writes.
-constexpr std::uint32_t ChunkVersions[ChunkCount] = {6, 1, 6, 3, 4, 4, 1, 1, 1};
+constexpr std::uint32_t ChunkVersions[ChunkCount] = {6, 1, 6, 3, 4, 4, 1, 2, 1};
+// Lights version 1 predates the source radii suffix; it still decodes, with
+// point lights.
+constexpr std::uint32_t LightsChunk = 8, LightsRadiusVersion = 2;
+bool AcceptedChunkVersion(std::uint64_t id, std::uint64_t version)
+{
+	return version == ChunkVersions[id - 1] || (id == LightsChunk && version == 1);
+}
 constexpr std::size_t MatrixExtraIndices[] = {3, 7, 11, 12, 13, 14, 15};
 
 // CRC-32 (reflected 0xedb88320), eight bytes per step.
@@ -978,7 +985,7 @@ bool detail::HasCurrentLayout(const std::vector<std::uint8_t> &bytes) noexcept
 	for (std::uint32_t i = 0; i < ChunkCount; ++i)
 	{
 		const auto entry = HeaderSize + i * DirectoryEntrySize;
-		if (Field(bytes, entry, 4) != i + 1 || Field(bytes, entry + 4, 4) != ChunkVersions[i]) return false;
+		if (Field(bytes, entry, 4) != i + 1 || !AcceptedChunkVersion(i + 1, Field(bytes, entry + 4, 4))) return false;
 	}
 	return true;
 }
@@ -1011,6 +1018,12 @@ std::vector<std::uint8_t> Encode(const Asset &asset, const Limits &limits)
 			chunk.Integer(asset.skeleton ? asset.skeleton->Data().nodes.size() : 0, 8);
 			if (asset.skeleton)
 				for (const auto &node : asset.skeleton->Data().nodes) chunk(node.name);
+		}
+		if (id == LightsChunk)
+		{
+			std::vector<double> radii;
+			for (const auto &light : asset.lights) radii.push_back(light.radius);
+			chunk(radii);
 		}
 		auto stored = std::move(chunk.bytes);
 		std::uint32_t flags = 0;
@@ -1095,7 +1108,7 @@ detail::BinaryAsset detail::DecodeBinary(const std::vector<std::uint8_t> &bytes,
 		const auto size = directory.Integer(8);
 		const auto crc = directory.Integer(4);
 		const auto flags = directory.Integer(4);
-		if (id != expected || version != ChunkVersions[expected - 1] || (flags & ~std::uint64_t{ChunkCompressed}) != 0 ||
+		if (id != expected || !AcceptedChunkVersion(expected, version) || (flags & ~std::uint64_t{ChunkCompressed}) != 0 ||
 			offset % 16 != 0 || offset < previousEnd || offset > bytes.size() || size > bytes.size() - offset)
 		{
 			throw Error("Invalid version-2 chunk directory entry");
@@ -1134,6 +1147,23 @@ detail::BinaryAsset detail::DecodeBinary(const std::vector<std::uint8_t> &bytes,
 		{
 			chunk(asset.sourceMotionRanges, asset.authoredBounds, asset.hasAuthoredPivot, asset.authoredPivot);
 			chunk(asset.skeletonReferences, asset.skeletonPath, joints);
+		}
+		if (id == LightsChunk && version >= LightsRadiusVersion)
+		{
+			std::vector<double> radii;
+			chunk(radii);
+			if (radii.size() != asset.lights.size())
+			{
+				throw Error("Version-2 light radii differ from the lights");
+			}
+			for (std::size_t i = 0; i < radii.size(); ++i)
+			{
+				if (!(radii[i] >= 0) || !std::isfinite(radii[i]))
+				{
+					throw Error("Version-2 light radius is invalid");
+				}
+				asset.lights[i].radius = radii[i];
+			}
 		}
 		if (chunk.Remaining() != 0)
 		{

@@ -343,6 +343,11 @@ enum LightFlags : std::uint32_t
 	LightLens = 0x00002,
 	LightPulse = 0x00004,
 	LightObject = 0x00008,
+	// Color is luminous intensity in candela (glTF's unit) and the light falls
+	// off with the inverse square of distance, windowed to its range. Without
+	// it, 1.0 per channel is the classic full lamp byte 255 with the classic
+	// 1 - d^2/r^2 falloff.
+	LightPhotometric = 0x00010,
 	LightDynamic = 0x80000
 };
 
@@ -354,6 +359,8 @@ struct Light
 	// Classic Q16 range: 1 is 256 world units.
 	double range = 1;
 	std::uint32_t flags = 0;
+	// Radius of the emitting sphere in world units; zero for a point.
+	double radius = 0;
 };
 
 struct Camera

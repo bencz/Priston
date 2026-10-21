@@ -1,0 +1,142 @@
+#pragma once
+
+namespace Priston::Render
+{
+// Uniform block layouts of the screen-space passes, uploaded unchanged to the
+// D3D11 constant buffer and the OpenGL std140 block of the same shader source
+// (src/render/shaders). Every member keeps its std140 offset.
+
+// ui_interface.glsl UiConstants.
+struct UiShaderConstants
+{
+    float ortho[16];
+    float useTexture;
+    float alphaRef;
+    // One for screen triangles inside the linear HDR scene.
+    float outputLinear;
+    float padding;
+};
+static_assert(sizeof(UiShaderConstants) == 80, "UiShaderConstants no longer matches UiConstants");
+
+// filter.frag FilterConstants; passMode selects the composition step.
+struct FilterShaderConstants
+{
+    float controls[4];
+    float sourceTexel[4];
+    // x exposure, y one for the PBR Neutral toe, z bloom weight per level,
+    // w bright-contrast enabled.
+    float toneParameters[4];
+    float bloomParameters[4];
+    float adaptParameters[4];
+    // x grading strength (zero skips the table), y table size.
+    float gradeParameters[4];
+    // x tone mapper (ToneMapper), y output dither in 8-bit steps, z share of
+    // the scene the lens scatters (composition), w that share per unit of
+    // bloom intensity (bloom prefilter).
+    float outputParameters[4];
+    int passMode;
+    int padding[3];
+};
+static_assert(sizeof(FilterShaderConstants) == 128, "FilterShaderConstants no longer matches FilterConstants");
+
+// environment.frag EnvironmentConstants.
+struct EnvironmentShaderConstants
+{
+    // x face, y perceptual roughness, z source mip count, w pass (0 specular, 1 irradiance).
+    float parameters[4];
+    // x target size, y source base size.
+    float sizes[4];
+};
+static_assert(sizeof(EnvironmentShaderConstants) == 32, "EnvironmentShaderConstants no longer matches EnvironmentConstants");
+
+// point_shadow_restore_interface.glsl RestoreConstants.
+struct PointShadowRestoreConstants
+{
+    float rect[4];
+    unsigned int slice[4];
+};
+static_assert(sizeof(PointShadowRestoreConstants) == 32, "PointShadowRestoreConstants no longer matches RestoreConstants");
+
+// ambient_occlusion_interface.glsl AmbientOcclusionConstants.
+struct AmbientOcclusionShaderConstants
+{
+    // Camera-relative world position -> Direct3D clip space, and its inverse.
+    float viewProjection[16];
+    float inverseViewProjection[16];
+    float depthSize[4];
+    // x world radius, y largest screen radius in pixels, zw fade-out distances.
+    float occlusionParameters[4];
+    // xyz unit vector toward the sun, w ray length (zero disables).
+    float contactParameters[4];
+    // x filter distance tolerance, y contact thickness, z contact fade distance,
+    // w temporal phase of the sampling pattern.
+    float filterParameters[4];
+};
+static_assert(sizeof(AmbientOcclusionShaderConstants) == 192,
+    "AmbientOcclusionShaderConstants no longer matches AmbientOcclusionConstants");
+
+// temporal.frag TemporalConstants.
+struct TemporalShaderConstants
+{
+    // Current unjittered clip position -> previous clip position (sky pixels).
+    float reprojection[16];
+    float targetSize[4];
+    // x history valid, y current-frame weight, z weight at full motion, w the
+    // motion in pixels that reaches it.
+    float temporalParameters[4];
+};
+static_assert(sizeof(TemporalShaderConstants) == 96, "TemporalShaderConstants no longer matches TemporalConstants");
+
+// motion_blur.frag MotionBlurConstants.
+struct MotionBlurShaderConstants
+{
+    float reprojection[16];
+    float targetSize[4];
+    // x exposure (frame fraction), y largest radius in pixels, z tile size, w pass.
+    float blurParameters[4];
+    // xy clip depth -> view depth (w = y / (z - x)), z one for perspective, w noise phase.
+    float depthParameters[4];
+};
+static_assert(sizeof(MotionBlurShaderConstants) == 112, "MotionBlurShaderConstants no longer matches MotionBlurConstants");
+
+// depth_of_field.frag DepthOfFieldConstants.
+struct DepthOfFieldShaderConstants
+{
+    float targetSize[4];
+    // xy clip depth -> view depth (w = y / (z - x)), z one for perspective, w focus view depth.
+    float depthParameters[4];
+    // x background, y foreground radius limit (full-resolution pixels), z sharp range start (focus
+    // multiple), w its end (view depth).
+    float cocParameters[4];
+    // x tile size (half-resolution texels), y spiral rotation (radians), z pass.
+    float passParameters[4];
+};
+static_assert(sizeof(DepthOfFieldShaderConstants) == 64, "DepthOfFieldShaderConstants no longer matches DepthOfFieldConstants");
+
+// volumetric.frag VolumetricConstants.
+inline constexpr unsigned int kMaxVolumetricLamps = 16;
+struct VolumetricShaderConstants
+{
+    float inverseViewProjection[16];
+    float lightViewProjection[3][16];
+    // xyz camera position, w pass (0 march, 1 composite).
+    float camera[4];
+    // xyz cascade receiver coverage, w noise phase.
+    float cascadeCoverage[4];
+    // xyz unit vector toward the sun, w Henyey-Greenstein anisotropy.
+    float toSun[4];
+    // rgb scattered sunlight, w density at the ground.
+    float sunlight[4];
+    // x height falloff per unit, y ground height, z longest ray, w steps.
+    float fog[4];
+    float depthSize[4];
+    // Lamps scattering in the fog: xyz world position, w range.
+    float lampPositionRange[kMaxVolumetricLamps][4];
+    // rgb scattered light per unit density and falloff integral; w zero for
+    // the classic falloff, otherwise the photometric falloff's nearest distance.
+    float lampColor[kMaxVolumetricLamps][4];
+    // x lamp count.
+    float lamps[4];
+};
+static_assert(sizeof(VolumetricShaderConstants) == 880, "VolumetricShaderConstants no longer matches VolumetricConstants");
+} // namespace Priston::Render

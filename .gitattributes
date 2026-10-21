@@ -1,2 +1,2 @@
-# Preserve the embedded shader source bytes on Windows checkouts too.
+# Shader sources keep LF line endings on Windows checkouts too.
 src/render/shaders/** text eol=lf

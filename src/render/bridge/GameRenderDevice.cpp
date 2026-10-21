@@ -443,6 +443,8 @@ const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObj
 			target.color[2] = static_cast<float>(source.b);
 			target.color[3] = static_cast<float>(source.a);
 			target.castsShadow = (source.type & smLIGHT_TYPE_DYNAMIC) != 0;
+			target.photometric = (source.type & smLIGHT_TYPE_PHOTOMETRIC) != 0;
+			target.sourceRadius = static_cast<float>(source.sourceRadius) / static_cast<float>(fONE);
 		}
 	};
 
@@ -456,7 +458,7 @@ const Priston::Render::FramePointLights& CaptureFramePointLights(bool includeObj
 void SubmitActorResource(Priston::Render::ModernActorResources& resource,
     const POINT3D& camera, const POINT3D& cameraAngle, const POINT3D& position,
     bool backdrop, DWORD renderTime, std::optional<Priston::Render::BlendMode> blend = {},
-    const Priston::Render::LodView* lod = nullptr)
+    const Priston::Render::LodView* lod = nullptr, const void* instance = nullptr)
 {
     auto constants = BuildSceneConstants(camera, cameraAngle);
     // The same models also disable distance-colour clipping in the legacy path.
@@ -490,7 +492,7 @@ void SubmitActorResource(Priston::Render::ModernActorResources& resource,
             &overlay.uvOffset[0], &overlay.uvOffset[1]);
     }
     bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled, backdrop, overlay, blend, lod);
+        renderTime, depthWriteEnabled, backdrop, overlay, blend, lod, instance);
 }
 
 void StartStageLods(BridgeState::StageEntry &entry)
@@ -607,6 +609,7 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
     const auto lod = AdvanceLodView(entry.lodState, entry.lodClock);
     bridge.modern->DrawMesh(entry.resources, constants, frameLights,
         renderTime, depthWriteEnabled, &lod);
+    bridge.modern->RequestWorldViewEffects();
     if(entry.physicallyBased)
         bridge.modern->SetHdrComposition(Priston::Render::PhysicallyBasedHdrComposition());
 
@@ -686,7 +689,7 @@ int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
     const auto lod = AdvanceLodView(entry->lodState, entry->lodClock);
 	bridge.modern->DrawMesh(entry->resources, constants, frameLights, worldAnchor,
-        renderTime, depthWriteEnabled, false, {}, {}, &lod);
+        renderTime, depthWriteEnabled, false, {}, {}, &lod, object);
     return TRUE;
 }
 }
@@ -1763,7 +1766,8 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
         auto &instance = entry.instances[&pose];
         instance.lastFrame = impl_->flipCount;
         const auto lod = AdvanceLodView(instance.lodState, instance.lodClock);
-        SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend, &lod);
+        // The pose identifies the instance across frames for its motion vectors.
+        SubmitActorResource(entry.resources, camera, cameraAngle, anchor, backdrop, time, blend, &lod, &pose);
         return true;
     }
     catch(const std::exception& error)
@@ -2220,6 +2224,12 @@ void RenderDevice::SetPointShadowFocus(const POINT3D* focus)
 {
     if(impl_->initialized)
         impl_->modern.SetPointShadowFocus(focus);
+}
+
+void RenderDevice::SetViewFocus(const POINT3D* focus)
+{
+    if(impl_->initialized)
+        impl_->modern.SetViewFocus(focus);
 }
 
 bool RenderDevice::DirectionalShadowsActive() const

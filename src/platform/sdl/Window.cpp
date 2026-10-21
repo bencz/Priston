@@ -641,17 +641,11 @@ bool ConfigureOpenGL()
 {
     if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE) != 0)
         return false;
-#if defined(__APPLE__)
+    // The renderer requires OpenGL 4.6 core (render/backends/opengl).
     if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4) != 0 ||
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1) != 0 ||
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG) != 0)
-        return false;
-#else
-    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3) != 0 ||
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3) != 0 ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6) != 0 ||
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0) != 0)
         return false;
-#endif
     return SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) == 0 &&
            SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) == 0 &&
            SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8) == 0 &&

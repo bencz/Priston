@@ -284,6 +284,26 @@ void GlbStageSemantics()
         lamp.position.x == 1100 && lamp.position.y == 50 && lamp.position.z == 30 &&
         lamp.color.x == 2 && lamp.color.y == 1 && lamp.color.z == 0.5 && lamp.range * 256 == 300,
         "The GLB lamp lost its world position, color, range or flags");
+    Require(lamp.radius == 0, "A GLB lamp without priston_lamp_radius is not a point");
+
+    // A photometric lamp keeps glTF's candela and its emitting sphere through
+    // the native format and GLB export.
+    GlbStage photometric;
+    photometric.lampExtras = R"({"priston_lamp_photometric":true,"priston_lamp_radius":12})";
+    const auto bright = smLib3d::ImportGlb(photometric.Bytes(), {}, smLib3d::ImportRole::Stage);
+    const auto lampMatches = [](const smLib3d::Light &light) {
+        return light.flags == (smLib3d::LightDynamic | smLib3d::LightPhotometric) && light.radius == 12 &&
+            light.color.x == 2 && light.color.y == 1 && light.color.z == 0.5 && light.range * 256 == 300;
+    };
+    Require(bright.lights.size() == 1 && lampMatches(bright.lights.front()),
+        "The photometric GLB lamp lost its flag, candela or radius");
+    const auto stored = smLib3d::Decode(smLib3d::Encode(bright));
+    Require(stored.lights.size() == 1 && lampMatches(stored.lights.front()),
+        "The native format lost a photometric lamp's flag or radius");
+    const auto exportedLamp = smLib3d::ImportGlb(
+        smLib3d::ExportGlb(std::make_shared<const smLib3d::Model>(bright)).bytes, {}, smLib3d::ImportRole::Stage);
+    Require(exportedLamp.lights.size() == 1 && lampMatches(exportedLamp.lights.front()),
+        "GLB export did not write back a photometric lamp's flag or radius");
 
     // glTF winds front faces counter-clockwise under a positive determinant.
     // The Z reflection into the game world makes them the game's clockwise
@@ -351,6 +371,11 @@ void GlbStageSemantics()
     RequireRejected(variant, "must be a point light");
     variant.light = R"({"type":"point"})";
     RequireRejected(variant, "needs a finite range");
+    variant = stage;
+    variant.lampExtras = R"({"priston_lamp_radius":300})";
+    RequireRejected(variant, "needs a priston_lamp_radius from zero to below its range");
+    variant.lampExtras = R"({"priston_lamp_radius":-1})";
+    RequireRejected(variant, "needs a priston_lamp_radius from zero to below its range");
     RequireRejected(stage, "belongs in a stage file", smLib3d::ImportRole::Model);
     variant = stage;
     variant.materials[0] = R"({"name":"ground","extras":{"priston_lightmap":0}})";

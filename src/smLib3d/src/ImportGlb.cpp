@@ -650,14 +650,24 @@ void ImportLamps(const cgltf_data &data, const std::vector<bool> &active, Asset 
 		{
 			light.flags |= LightPulse;
 		}
+		// glTF's intensity is candela; without the flag it is the classic
+		// multiplier, 1.0 per channel being the full lamp byte 255.
+		if (extras.Flag("priston_lamp_photometric"))
+		{
+			light.flags |= LightPhotometric;
+		}
 		// Blender has no light range and drops it on export; the custom
 		// property survives and takes precedence.
 		const auto authoredRange = extras.Real("priston_lamp_range");
+		const auto radius = extras.Real("priston_lamp_radius");
 		extras.Finish("lamp property");
 		const auto &source = *node.light;
 		const double range = authoredRange.value_or(source.range);
 		Require(source.type == cgltf_light_type_point, owner + " must be a point light");
 		Require(range > 0 && std::isfinite(range) && std::isfinite(source.intensity), owner + " needs a finite range");
+		Require(!radius || (std::isfinite(*radius) && *radius >= 0 && *radius < range),
+			owner + " needs a priston_lamp_radius from zero to below its range");
+		light.radius = radius.value_or(0.0);
 		for (const auto *parent = &node; parent; parent = parent->parent)
 		{
 			Require(!animated[static_cast<std::size_t>(parent - data.nodes)], owner + " is animated; stage lamps are static");

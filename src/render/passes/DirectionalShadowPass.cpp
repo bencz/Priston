@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/shared/TemporalAntialiasing.h"
 #include "render/scene/ClipVolume.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 
@@ -36,6 +37,7 @@ namespace Render
 				constants->lightViewProjection[cascade]);
 		constants->shadowParameters[0] = activeShadowFrame_.strength;
 		constants->shadowParameters[1] = kShadowReceiverDepthBias;
+		constants->shadowParameters[2] = kShadowSunTangent;
 		constants->shadowParameters[3] =
 			static_cast<float>(kDirectionalShadowCascadeCount);
 		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
@@ -45,6 +47,7 @@ namespace Render
 			constants->shadowCascadeTexel[cascade] = shadowMap_.TexelSize(cascade);
 		}
 		constants->shadowCascadeCoverage[3] = kShadowCascadeBlendWidth;
+		constants->shadowCascadeTexel[3] = static_cast<float>(temporalPhase_ % kTemporalJitterPhases);
 	}
 
 	bool ModernRenderSystem::ActorPassCastsShadow(const StageShaderConstants &constants) const
@@ -53,12 +56,13 @@ namespace Render
 		// shadows and other translucent duplicates. Solid players/NPCs stay at
 		// zero (or a positive flash adjustment) and must cast regardless of the
 		// compatibility color pass's current depth-write flag.
-		return (shadowFrameActive_ || pointShadowFrameActive_) && constants.colorAdjustment[3] >= -0.5f;
+		return (shadowFrameActive_ || pointShadowFrameActive_ || screenSpaceFrameActive_) &&
+			constants.colorAdjustment[3] >= -0.5f;
 	}
 
 	void ModernRenderSystem::CaptureActorShadowSubmission(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend,
-			const BatchLodState *lod)
+			const BatchLodState *lod, const void *instance)
 	{
 		ActorShadowSubmission submission;
 		submission.snapshotIndex = shadowFrameResources_.Capture(resource, textureCache_, renderTime, blend, lod);
@@ -75,6 +79,7 @@ namespace Render
 			submission.paletteCount = valueCount;
 			shadowPaletteData_.insert(shadowPaletteData_.end(), resource.PaletteData(),
 				resource.PaletteData() + valueCount);
+			RecordInstancePose(resource, instance, submission);
 		}
 		actorShadowSubmissions_.push_back(std::move(submission));
 		++actorShadowCasters_;
@@ -106,6 +111,10 @@ namespace Render
 		}
 		activeShadowFrame_ = *frame;
 		activeShadowFrame_.strength = std::clamp(activeShadowFrame_.strength, 0.0f, 1.0f);
+		shadowFocusSeen_ = true;
+		shadowFocusWorld_[0] = static_cast<float>(frame->focus.x) / fONE;
+		shadowFocusWorld_[1] = static_cast<float>(frame->focus.y) / fONE;
+		shadowFocusWorld_[2] = static_cast<float>(frame->focus.z) / fONE;
 		pendingShadowFrame_ = activeShadowFrame_;
 		pendingShadowFrameValid_ = true;
 	}
@@ -113,7 +122,7 @@ namespace Render
 	void ModernRenderSystem::CaptureActorShadow(const ModernActorResources &resource,
 			const float worldAnchor[3], DWORD renderTime, float alphaRef)
 	{
-		if(shadowFrameActive_ || pointShadowFrameActive_)
+		if(shadowFrameActive_ || pointShadowFrameActive_ || screenSpaceFrameActive_)
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime, alphaRef);
 	}
 
@@ -127,17 +136,21 @@ namespace Render
 		return true;
 	}
 
-	void ModernRenderSystem::DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay)
+	void ModernRenderSystem::DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay,
+		bool motion)
 	{
-		DrawStageShadowCasters(matrix, ShadowBatchFilter::All, cascadeReplay);
-		DrawActorShadowCasters(matrix, nullptr, cascadeReplay);
+		DrawStageShadowCasters(matrix, ShadowBatchFilter::All, cascadeReplay, motion);
+		DrawActorShadowCasters(matrix, nullptr, cascadeReplay, motion);
 	}
 
 	void ModernRenderSystem::DrawStageShadowCasters(const float* matrix, ShadowBatchFilter filter,
-		const ShadowCascadeReplay* cascadeReplay)
+		const ShadowCascadeReplay* cascadeReplay, bool motion)
 	{
 		StageShaderConstants shadowConstants = {};
 		std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
+		std::copy_n(surfaceClock_, 2, shadowConstants.surfaceMotion + 2);
+		if(motion)
+			std::copy_n(previousCameraValid_ ? previousCamera_ : matrix, 16, shadowConstants.previousViewProjection);
 		for(const StageShadowSubmission &submission : stageShadowSubmissions_)
 		{
 			const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
@@ -148,11 +161,14 @@ namespace Render
 	}
 
 	void ModernRenderSystem::DrawActorShadowCasters(const float* matrix, const std::vector<std::size_t>* candidates,
-		const ShadowCascadeReplay* cascadeReplay)
+		const ShadowCascadeReplay* cascadeReplay, bool motion)
 	{
 		StageShaderConstants shadowConstants = {};
 		const ClipVolume casterVolume(matrix, true);
 		std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
+		std::copy_n(surfaceClock_, 2, shadowConstants.surfaceMotion + 2);
+		if(motion)
+			std::copy_n(previousCameraValid_ ? previousCamera_ : matrix, 16, shadowConstants.previousViewProjection);
 		const auto drawActor = [&](const ActorShadowSubmission &submission)
 		{
 			const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
@@ -168,16 +184,21 @@ namespace Render
 			if(snapshot.skinnedGeometry)
 			{
 				std::copy(std::begin(submission.assetOrigin), std::end(submission.assetOrigin), shadowConstants.actorOrigin);
+				std::copy(std::begin(submission.hasPreviousPalette ? submission.previousOrigin : submission.assetOrigin),
+					std::begin(submission.hasPreviousPalette ? submission.previousOrigin : submission.assetOrigin) + 4,
+					shadowConstants.previousActorOrigin);
 				if(submission.paletteCount == 0 ||
 					submission.paletteOffset > shadowPaletteData_.size() ||
 					submission.paletteCount > shadowPaletteData_.size() - submission.paletteOffset)
 					return;
 				const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
+				const float *previousPalette = motion && submission.hasPreviousPalette ?
+					shadowPaletteData_.data() + submission.previousPaletteOffset : nullptr;
 				stageRenderer_.DrawSkinnedShadow(backend_.Context(),
 					*snapshot.skinnedGeometry,
 					snapshot.batches, palette,
 					static_cast<int>(submission.paletteCount / 16), shadowConstants,
-					&snapshot.textures, submission.poseRevision, &snapshot.groups, cascadeReplay);
+					&snapshot.textures, submission.poseRevision, &snapshot.groups, cascadeReplay, previousPalette);
 			}
 			else
 			{

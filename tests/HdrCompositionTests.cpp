@@ -1,9 +1,12 @@
+#include "render/shared/ColorGrading.h"
 #include "render/shared/HdrComposition.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
+#include <vector>
 
 namespace
 {
@@ -20,60 +23,165 @@ bool Near(float left, float right, float tolerance = 1.0e-5f)
     return std::fabs(left - right) <= tolerance;
 }
 
-void TestLegacyPresentationIsExact()
+void TestSrgbTransfer()
 {
-    const HdrCompositionSettings legacy;
-    for(float value = 0.0f; value <= 1.0f; value += 1.0f / 255.0f)
-    {
-        float rgb[3] = {value, value * 0.5f, 1.0f - value};
-        const float source[3] = {rgb[0], rgb[1], rgb[2]};
-        ToneMapColor(rgb, legacy);
-        Require(rgb[0] == source[0] && rgb[1] == source[1] && rgb[2] == source[2],
-            "The legacy presentation changed a color within the displayable range");
-    }
-    float overbright[3] = {2.0f, 1.0f, 0.5f};
-    ToneMapColor(overbright, legacy);
-    Require(overbright[0] == 1.0f && overbright[1] == 1.0f && overbright[2] == 0.5f,
-        "An overbright legacy color did not clip per channel like the 8-bit framebuffer");
-    // Additive layers accumulated unclamped present exactly as the clamped blends did.
-    const float layers[3][3] = {{0.7f, 0.4f, 0.1f}, {0.6f, 0.5f, 0.2f}, {0.3f, 0.3f, 0.9f}};
-    float accumulated[3] = {}, clamped[3] = {};
-    for(const auto &layer : layers)
-        for(unsigned int channel = 0; channel < 3; ++channel)
-        {
-            accumulated[channel] += layer[channel];
-            clamped[channel] = std::min(clamped[channel] + layer[channel], 1.0f);
-        }
-    ToneMapColor(accumulated, legacy);
-    Require(accumulated[0] == clamped[0] && accumulated[1] == clamped[1] && accumulated[2] == clamped[2],
-        "Accumulated additive layers differ from the legacy clamped blends");
+    Require(Near(SrgbToLinear(0.5f), 0.214041f, 1.0e-5f) && Near(LinearToSrgb(0.214041f), 0.5f, 1.0e-5f),
+        "sRGB transfer does not match the standard curve");
+    Require(SrgbToLinear(-1.0f) == 0.0f && LinearToSrgb(-1.0f) == 0.0f, "Negative input was not treated as zero");
+    for(float value = 0.0f; value <= 4.0f; value += 1.0f / 64.0f)
+        Require(Near(LinearToSrgb(SrgbToLinear(value)), value, 2.0e-5f * std::max(1.0f, value)),
+            "sRGB transfer does not round trip, including above one");
+    const float display[4] = {1.0f, 0.5f, 0.0f, 0.25f};
+    float scene[4] = {};
+    DisplayToScene(display, scene);
+    Require(scene[0] == 1.0f && Near(scene[1], 0.214041f) && scene[2] == 0.0f && scene[3] == 0.25f,
+        "A display-referred clear color was not linearized");
 }
 
-void TestShoulder()
+// Classic worlds: the operator leaves every linear value below the compression
+// start untouched, so their authored colors round trip through the scene.
+void TestClassicPresentation()
+{
+    const HdrCompositionSettings classic;
+    Require(!classic.neutralToe && !classic.eyeAdaptation, "The classic preset enabled the toe or adaptation");
+    for(int byte = 0; byte <= 255; ++byte)
+    {
+        const float display = static_cast<float>(byte) / 255.0f;
+        const float linear = SrgbToLinear(display);
+        const float pixel[4] = {linear, linear * 0.5f, 0.0f, 1.0f};
+        unsigned char bytes[4] = {};
+        DisplayByteColor(pixel, classic, bytes);
+        if(linear < kToneCompressionStart)
+            Require(bytes[0] == byte, "A classic color below the compression start changed");
+        else
+            Require(bytes[0] <= byte && bytes[0] >= byte - 16, "Classic highlights were not gently compressed");
+    }
+    float overbright[3] = {4.0f, 1.0f, 0.25f};
+    ToneMapColor(overbright, classic);
+    Require(overbright[0] < 1.0f && overbright[0] > overbright[1] && overbright[1] > overbright[2],
+        "An overbright color clipped or lost its hue");
+}
+
+void TestNeutralOperator()
 {
     const auto pbr = PhysicallyBasedHdrComposition();
-    float previous = 0.0f;
+    Require(pbr.neutralToe && pbr.eyeAdaptation, "The physically based preset lacks the toe or adaptation");
+    float previous = -1.0f;
     for(float value = 0.0f; value <= 64.0f; value += 0.01f)
     {
         float rgb[3] = {value, value, value};
         ToneMapColor(rgb, pbr);
-        Require(rgb[0] >= previous - 1.0e-6f && rgb[0] < 1.0f + 1.0e-6f, "The shoulder is not monotonic or exceeds one");
-        if(value <= pbr.shoulderStart)
-            Require(Near(rgb[0], value), "Colors below the shoulder changed");
+        Require(rgb[0] >= previous - 1.0e-6f && rgb[0] < 1.0f, "The operator is not monotonic or reaches one");
         previous = rgb[0];
     }
-    const float start = pbr.shoulderStart, step = 1.0e-3f;
-    float below[3] = {start - step, 0, 0}, above[3] = {start + step, 0, 0};
+    // The toe removes the 4% reflectance: x - 6.25 x^2 below 0.08, 0.04 above.
+    float dark[3] = {0.04f, 0.04f, 0.04f}, mid[3] = {0.5f, 0.3f, 0.2f};
+    ToneMapColor(dark, pbr);
+    ToneMapColor(mid, pbr);
+    Require(Near(dark[0], 0.04f - (0.04f - 6.25f * 0.04f * 0.04f)) && Near(mid[0], 0.46f) && Near(mid[2], 0.16f),
+        "The toe does not follow Khronos PBR Neutral");
+    const float start = kToneCompressionStart + 0.04f, step = 1.0e-3f;
+    float below[3] = {start - step, 0.5f, 0.5f}, above[3] = {start + step, 0.5f, 0.5f};
     ToneMapColor(below, pbr);
     ToneMapColor(above, pbr);
-    Require(Near((above[0] - below[0]) / (2.0f * step), 1.0f, 0.01f), "The shoulder is not continuous in slope");
+    Require(Near((above[0] - below[0]) / (2.0f * step), 1.0f, 0.02f), "Compression is not continuous in slope");
     float saturated[3] = {3.0f, 0.0f, 0.0f};
     ToneMapColor(saturated, pbr);
-    Require(saturated[0] > saturated[1] && saturated[1] > 0.0f, "A saturated highlight lost its hue or did not desaturate");
-    float orange[3] = {2.0f, 1.0f, 0.5f};
-    ToneMapColor(orange, pbr);
-    Require(orange[0] < 1.0f && orange[1] > 0.49f && orange[1] < 0.6f && orange[2] > 0.25f && orange[2] < orange[1],
-        "A physically based highlight was not compressed along its hue");
+    Require(saturated[0] > saturated[1] && saturated[1] > 0.0f && saturated[1] == saturated[2],
+        "A saturated highlight lost its hue or did not desaturate toward white");
+}
+
+void TestReadback()
+{
+    Require(HalfToFloat(0x3c00) == 1.0f && HalfToFloat(0x4000) == 2.0f && HalfToFloat(0xc000) == -2.0f,
+        "Normal half floats decode incorrectly");
+    Require(HalfToFloat(0x0000) == 0.0f && Near(HalfToFloat(0x0001), 5.9604645e-8f, 1.0e-12f),
+        "Zero or subnormal half floats decode incorrectly");
+    Require(std::isinf(HalfToFloat(0x7c00)) && std::isnan(HalfToFloat(0x7e00)), "Half infinities or NaNs decode incorrectly");
+    const float display[4] = {0.5f, 0.25f, 1.5f, 0.25f};
+    unsigned char bytes[4] = {};
+    PresentedSceneByteColor(display, false, HdrCompositionSettings{}, ColorGradingTable{}, bytes);
+    Require(bytes[0] == 128 && bytes[1] == 64 && bytes[2] == 255 && bytes[3] == 64,
+        "A scene drawn without composition was not read as display color");
+    const float linear[4] = {SrgbToLinear(0.5f), SrgbToLinear(0.25f), 0.0f, 0.25f};
+    PresentedSceneByteColor(linear, true, HdrCompositionSettings{}, ColorGradingTable{}, bytes);
+    Require(bytes[0] == 128 && bytes[1] == 64 && bytes[2] == 0 && bytes[3] == 64,
+        "A linear scene was not tone mapped and encoded back to its display color");
+}
+
+std::vector<std::uint8_t> Strip(int size, bool invertRed)
+{
+    std::vector<std::uint8_t> rgba(static_cast<std::size_t>(size) * size * size * 4u);
+    for(int blue = 0; blue < size; ++blue)
+        for(int green = 0; green < size; ++green)
+            for(int red = 0; red < size; ++red)
+            {
+                auto *pixel = rgba.data() + (static_cast<std::size_t>(green) * size * size + blue * size + red) * 4u;
+                const auto value = [size](int index) {
+                    return static_cast<std::uint8_t>(std::lround(255.0 * index / (size - 1)));
+                };
+                pixel[0] = value(invertRed ? size - 1 - red : red);
+                pixel[1] = value(green);
+                pixel[2] = value(blue);
+                pixel[3] = 255;
+            }
+    return rgba;
+}
+
+void TestColorGrading()
+{
+    ColorGradingTable table;
+    const auto identity = Strip(32, false);
+    Require(!ColorGradingFromStrip(identity.data(), 32 * 32, 31, &table) && !table.Valid(),
+        "A strip whose width is not its height squared was accepted");
+    Require(ColorGradingFromStrip(identity.data(), 32 * 32, 32, &table) && table.Valid() && table.size == 32,
+        "A 32-texel strip was rejected");
+    for(float value = 0.0f; value <= 1.0f; value += 0.05f)
+    {
+        float rgb[3] = {value, 1.0f - value, value * 0.5f};
+        const float source[3] = {rgb[0], rgb[1], rgb[2]};
+        ApplyColorGrading(rgb, table);
+        for(int channel = 0; channel < 3; ++channel)
+            Require(Near(rgb[channel], source[channel], 1.0f / 255.0f), "The identity table changed a color");
+    }
+    const auto inverted = Strip(32, true);
+    Require(ColorGradingFromStrip(inverted.data(), 32 * 32, 32, &table), "The inverted strip was rejected");
+    float rgb[3] = {0.25f, 0.5f, 0.75f};
+    ApplyColorGrading(rgb, table);
+    Require(Near(rgb[0], 0.75f, 1.0f / 255.0f) && Near(rgb[1], 0.5f, 1.0f / 255.0f) && Near(rgb[2], 0.75f, 1.0f / 255.0f),
+        "The table was not applied per channel");
+    table.strength = 0.5f;
+    float half[3] = {0.25f, 0.5f, 0.75f};
+    ApplyColorGrading(half, table);
+    Require(Near(half[0], 0.5f, 1.0f / 255.0f), "Grading strength does not blend with the encoded image");
+}
+
+void TestEyeAdaptation()
+{
+    HdrCompositionSettings classic;
+    Require(EyeAdaptationExposure(0.0f, 5.0f, classic) == 1.0f, "The classic presentation adapted its exposure");
+    const auto adaptive = PhysicallyBasedHdrComposition();
+    Require(EyeAdaptationExposure(-1.0f, -1.0f, adaptive) == 1.0f, "A steady scene changed the adapted exposure");
+    Require(EyeAdaptationExposure(0.0f, -3.0f, adaptive) == adaptive.adaptationMinimum &&
+        EyeAdaptationExposure(-3.0f, 0.0f, adaptive) == adaptive.adaptationMaximum, "Adaptation left its limits");
+    Require(std::abs(AdaptationBlend(0.5f, 0.5f) - (1.0f - std::exp(-1.0f))) < 1e-6f &&
+        AdaptationBlend(0.0f, 0.5f) == 0.0f && AdaptationBlend(0.1f, 0.0f) == 1.0f,
+        "Adaptation blend does not follow its time constant");
+
+    // A uniform scene keeps its exact level (no bin quantization); 4% sun or
+    // specular highlights do not move it, while the plain mean would.
+    std::vector<float> samples(1000, -0.37f);
+    Require(std::abs(TrimmedMeanLog(samples.data(), 1000, adaptive.adaptationLowPercentile,
+        adaptive.adaptationHighPercentile) + 0.37f) < 1e-5f, "A uniform scene was quantized to its bin");
+    for(int i = 0; i < 40; ++i) samples[static_cast<std::size_t>(i)] = 3.5f;
+    Require(std::abs(TrimmedMeanLog(samples.data(), 1000, adaptive.adaptationLowPercentile,
+        adaptive.adaptationHighPercentile) + 0.37f) < 1e-5f, "Highlights moved the adapted level");
+    Require(std::abs(TrimmedMeanLog(samples.data(), 1000, 0.0f, 1.0f) + 0.37f) > 0.1f,
+        "The untrimmed mean ignored the highlights");
+    Require(AdaptationHistogramBin(-100.0f) == 0 && AdaptationHistogramBin(100.0f) == kAdaptationHistogramBins - 1,
+        "Out-of-range luminance left the histogram");
+    Require(kAdaptationLevelChain[2].width == kAdaptationHistogramBins && kAdaptationLevelChain[3].width == 1,
+        "The adaptation chain does not end in the histogram and its mean");
 }
 
 void TestBloomChain()
@@ -88,33 +196,54 @@ void TestBloomChain()
     Require(BloomLevelCount(8, 8) == 0, "A tiny scene allocated a bloom level");
 }
 
-void TestHalfConversion()
+// AgX: middle grey stays near middle grey, highlights roll off below one
+// without clipping, the curve is monotonic and saturated light desaturates.
+void TestAgx()
 {
-    Require(HalfToFloat(0x3c00) == 1.0f && HalfToFloat(0x4000) == 2.0f && HalfToFloat(0xc000) == -2.0f,
-        "Normal half floats decode incorrectly");
-    Require(HalfToFloat(0x0000) == 0.0f && Near(HalfToFloat(0x0001), 5.9604645e-8f, 1.0e-12f),
-        "Zero or subnormal half floats decode incorrectly");
-    Require(std::isinf(HalfToFloat(0x7c00)) && std::isnan(HalfToFloat(0x7e00)), "Half infinities or NaNs decode incorrectly");
-    const float pixel[4] = {2.0f, 1.0f, 0.5f, 0.25f};
-    unsigned char bytes[4] = {};
-    DisplayByteColor(pixel, HdrCompositionSettings{}, bytes);
-    Require(bytes[0] == 255 && bytes[1] == 255 && bytes[2] == 128 && bytes[3] == 64, "Legacy readback conversion is wrong");
-    DisplayByteColor(pixel, PhysicallyBasedHdrComposition(), bytes);
-    Require(bytes[0] < 255 && bytes[1] > 125 && bytes[1] < 155 && bytes[3] == 64, "Physically based readback conversion is wrong");
+    HdrCompositionSettings agx;
+    agx.toneMapper = ToneMapper::AgX;
+    float grey[3] = {0.18f, 0.18f, 0.18f};
+    ToneMapColor(grey, agx);
+    Require(grey[0] > 0.18f && grey[0] < 0.26f && Near(grey[0], grey[1], 1e-3f) && Near(grey[1], grey[2], 1e-3f),
+        "AgX moved middle grey or tinted it");
+    float previous = 0.0f;
+    for(float value = 0.001f; value < 200.0f; value *= 1.25f)
+    {
+        float rgb[3] = {value, value, value};
+        ToneMapColor(rgb, agx);
+        Require(rgb[0] >= previous - 1e-5f && rgb[0] <= 1.0f, "AgX is not monotonic or exceeds one");
+        previous = rgb[0];
+    }
+    float white[3] = {1.0f, 1.0f, 1.0f};
+    ToneMapColor(white, agx);
+    Require(white[0] > 0.5f && white[0] < 0.95f, "AgX does not leave headroom above display white");
+    float red[3] = {8.0f, 0.0f, 0.0f};
+    ToneMapColor(red, agx);
+    Require(red[0] > red[1] && red[1] > 0.05f && red[2] > 0.05f, "A saturated highlight did not desaturate");
 }
 
-void TestEyeAdaptation()
+// The composition's output constants: the lens scatter leaves the scene only
+// where the bloom chain returns it, the prefilter feeds it per unit of bloom
+// intensity, and only the composition dithers.
+void TestOutputParameters()
 {
-    HdrCompositionSettings legacy;
-    Require(EyeAdaptationExposure(0.0f, 5.0f, legacy) == 1.0f, "The legacy presentation adapted its exposure");
-    const auto adaptive = PhysicallyBasedHdrComposition();
-    Require(adaptive.eyeAdaptation && EyeAdaptationExposure(-1.0f, -1.0f, adaptive) == 1.0f,
-        "A steady scene changed the adapted exposure");
-    Require(EyeAdaptationExposure(0.0f, -3.0f, adaptive) == adaptive.adaptationMinimum &&
-        EyeAdaptationExposure(-3.0f, 0.0f, adaptive) == adaptive.adaptationMaximum, "Adaptation left its limits");
-    Require(std::abs(AdaptationBlend(0.5f, 0.5f) - (1.0f - std::exp(-1.0f))) < 1e-6f &&
-        AdaptationBlend(0.0f, 0.5f) == 0.0f && AdaptationBlend(0.1f, 0.0f) == 1.0f,
-        "Adaptation blend does not follow its time constant");
+    HdrCompositionSettings settings;
+    settings.toneMapper = ToneMapper::PbrNeutral;
+    float output[4];
+    PopulateOutputParameters(settings, 6, true, kMaxBloomLevels, output);
+    Require(output[0] == 0.0f && output[1] == settings.outputDither && output[2] == settings.lensScatter &&
+        output[3] == 0.0f, "The composition does not remove the scattered share or dither");
+    PopulateOutputParameters(settings, 3, false, kMaxBloomLevels, output);
+    Require(output[1] == 0.0f && output[2] == 0.0f && Near(output[3], settings.lensScatter / settings.bloomIntensity),
+        "The bloom prefilter does not take the scattered share");
+    PopulateOutputParameters(settings, 6, true, 0, output);
+    Require(output[2] == 0.0f, "Light was scattered away without a bloom chain to return it");
+    settings.bloomIntensity = 0.0f;
+    PopulateOutputParameters(settings, 3, false, kMaxBloomLevels, output);
+    Require(output[3] == 0.0f, "A disabled bloom took the scattered share");
+    settings.toneMapper = ToneMapper::AgX;
+    PopulateOutputParameters(settings, 6, false, kMaxBloomLevels, output);
+    Require(output[0] == 1.0f && output[2] == 0.0f, "AgX was not selected or scatter left without bloom");
 }
 }
 
@@ -122,11 +251,15 @@ int main()
 {
     try
     {
-        TestLegacyPresentationIsExact();
-        TestShoulder();
-        TestBloomChain();
-        TestHalfConversion();
+        TestSrgbTransfer();
+        TestClassicPresentation();
+        TestNeutralOperator();
+        TestReadback();
+        TestColorGrading();
         TestEyeAdaptation();
+        TestBloomChain();
+        TestAgx();
+        TestOutputParameters();
     }
     catch(const std::exception& error)
     {

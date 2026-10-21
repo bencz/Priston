@@ -16,7 +16,7 @@ namespace
 {
 // Part of every cache digest; change it whenever decoding, mip generation or
 // block encoding changes the stored bytes.
-constexpr std::uint64_t kEncoderRevision = 1;
+constexpr std::uint64_t kEncoderRevision = 2;
 
 std::mutex cacheDirectoryMutex;
 std::filesystem::path cacheDirectory;

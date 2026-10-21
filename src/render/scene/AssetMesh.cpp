@@ -93,6 +93,9 @@ MaterialDescriptor Describe(const smLib3d::Material &material, const std::vector
         result.blendMode = blended ? BlendMode::Alpha : BlendMode::Opaque;
     }
     result.renderLatter = (material.surfaceFlags & smLib3d::SurfaceRenderLatter) != 0;
+    // Blinking colour replaces the displacement in the classic renderer.
+    if ((material.renderFlags & 0x4000) == 0)
+        result.displacement = MaterialDisplacement(material.displacementEffect);
     for (unsigned bindingIndex = 0; bindingIndex < material.textures.size(); ++bindingIndex)
     {
         const auto stage = MaterialSlot(material, bindingIndex);

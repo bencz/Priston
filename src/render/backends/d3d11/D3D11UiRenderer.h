@@ -6,6 +6,7 @@
 #include "presentation/ui/UiDrawList.h"
 #include "render/backends/d3d11/D3D11UiTextureCache.h"
 #include "render/resources/ConstantBufferCache.h"
+#include "render/shared/PassConstants.h"
 #include "render/shared/StreamDrawStatistics.h"
 #include "render/shared/StreamRing.h"
 
@@ -30,7 +31,9 @@ namespace Render
 
 		// Begin a UI pass: bind the pipeline state and set the pixel->NDC ortho for the
 		// current backbuffer size. The caller must have the backbuffer RTV bound.
-		void Begin(ID3D11DeviceContext *context, int width, int height);
+		// linearOutput: the pass draws inside the linear HDR scene, not over the
+		// presented image.
+		void Begin(ID3D11DeviceContext *context, int width, int height, bool linearOutput = false);
 		void SetBlendMode(UiBlendMode mode);
 		void SetDepthMode(UiDepthMode mode);
 		void SetAlphaRef(float alphaRef);
@@ -44,17 +47,9 @@ namespace Render
 
 	private:
 		StreamDrawStatistics statistics_{};
-		struct UiConstants
-		{
-			float ortho[16];
-			float useTexture;
-			float alphaRef;
-			float pad[2];
-		};
-		static_assert(sizeof(UiConstants) == 80,
-			"UiConstants no longer matches the HLSL constant buffer");
-		ConstantBufferCache<UiConstants> constantCache_;
-		bool UpdateConstants(ID3D11DeviceContext *context, const UiConstants &data);
+		ConstantBufferCache<UiShaderConstants> constantCache_;
+		bool linearOutput_ = false;
+		bool UpdateConstants(ID3D11DeviceContext *context, const UiShaderConstants &data);
 		void Flush(ID3D11DeviceContext *context);
 
 		ID3D11VertexShader *vertexShader_;

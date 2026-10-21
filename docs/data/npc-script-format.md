@@ -74,7 +74,8 @@ Each key below is given in its Korean form (UTF-8 transliteration), its English 
 | `*C_NAME` | `_LANGUAGE_CHINESE` | `lpMonInfo->szName` (if non-null) else `lpCharInfo->szName` | Chinese name override |
 | `*J_NAME` | `_LANGUAGE_JAPANESE` | Same | Japanese name override |
 | `*T_NAME` | `_LANGUAGE_TAIWAN` | Same | Taiwanese name override |
-| `*E_NAME` | `_LANGUAGE_ENGLISH` | Same | English name override (primary use: `.zhoon` sidecar files) |
+| `*E_NAME` | `_LANGUAGE_ENGLISH` | Same | English name; every shipped NPC carries it in its `.zhoon` sidecar. Ranked above `*Name` whatever the order; empty values are skipped |
+| `*Name` | `_LANGUAGE_ENGLISH` | Same | English name of the international monster files. In `.npc` files it is often a placeholder (`"Abaranbo"`, `"Mr Lim"`) or `""`, which is why the sidecar's `*E_NAME` outranks it |
 | `*TH_NAME` | `_LANGUAGE_THAI` | Same | Thai name override |
 | `*V_NAME` | `_LANGUAGE_VEITNAM` | Same | Vietnamese name override |
 | `*B_NAME` | `_LANGUAGE_BRAZIL` | Same | Brazilian Portuguese name override |
@@ -87,7 +88,7 @@ Locale-variant dialog keys follow the same pattern (all call `SetNPCMsg()` at `s
 | `*C_CHAT` | Chinese |
 | `*J_CHAT` | Japanese |
 | `*T_CHAT` | Taiwanese |
-| `*E_CHAT` | English |
+| `*E_CHAT` | English (the shipped `.zhoon` files) |
 | `*TH_CHAT` | Thai |
 | `*V_CHAT` | Vietnamese |
 | `*B_CHAT` | Brazilian |
@@ -426,7 +427,7 @@ Because the parser simply continues reading after `*연결파일` reopens the fi
 
 4. **`*Name` is not parsed.** Several files (e.g., `ricarden-master.npc`, `navisko-equip.npc`, `ricarden-equip1.NPC`, `ricarden-store.NPC`) contain `*Name "Abaranbo"` or `*Name "Mr Lim"`. This key matches no `lstrcmp` in `smCharDecode` and is silently skipped. It is a developer annotation.
 
-5. **All `*대화` lines in most shipped files are commented out (`//*대화`).** For those NPCs, active dialog depends entirely on the `*E_CHAT` lines in the `.zhoon` sidecar. `*대화` itself is **not** language-guarded (`src/app/config/fileread.cpp:4504–4510` is outside every `#ifdef _LANGUAGE_*`), so a new NPC for an English build may use either active `*대화` lines with English text in the `.npc` or `*E_CHAT` lines in a `.zhoon`. Both accumulate into the same `lpNpcMessage[]` list.
+5. **All `*대화` lines in most shipped files are commented out (`//*대화`).** For those NPCs, active dialog depends entirely on the English `*E_CHAT` lines in the `.zhoon` sidecar. `*대화` itself is **not** language-guarded, so a new NPC for an English build may use active `*대화` lines with English text in the `.npc`. In an English build the first English chat line removes the `*대화` lines stored before it and later `*대화` lines are skipped, so NPCs that keep Korean lines next to an English sidecar (the Bless Castle `Bcn0*.npc`, `navisko-equip`, `ruiden-equip`) speak English only; an NPC without English lines keeps its `*대화` lines.
 
 6. **Dialog pool exhaustion is a client risk.** On the server, `SVR_NPC_MSG_MAX=1024` strings (256 bytes each, guarded by `#ifdef _W_SERVER`). On the client, `SVR_NPC_MSG_MAX=32` strings (128 bytes each). If more than 32 unique dialog strings are needed in admin NPC mode, new ones are silently dropped (`src/shared/fileread.cpp:59`).
 

@@ -49,8 +49,7 @@ namespace Render
 		GLuint framebuffers_[LayerCount][kSliceCount] = {};
 		GLuint restoreProgram_ = 0;
 		GLuint restoreVertexArray_ = 0;
-		GLint restoreRect_ = -1;
-		GLint restoreSlice_ = -1;
+		GLuint restoreConstants_ = 0;
 		GLint savedDrawFramebuffer_ = 0;
 		GLint savedReadFramebuffer_ = 0;
 		GLint savedDrawBuffer_ = GL_BACK;

@@ -1,5 +1,6 @@
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderMath.h"
+#include "render/shared/PointLightFalloff.h"
 
 #include <algorithm>
 #include <cmath>
@@ -81,6 +82,8 @@ namespace
 		batch->descriptor.latePass = batch->descriptor.mapOpacity || material->Transparency != 0.0f || !occludes;
 		batch->descriptor.writesDepth = material->Transparency <= 0.2f && occludes;
 		batch->descriptor.renderLatter = (material->MeshState & sMATS_SCRIPT_RENDLATTER) != 0;
+		if((material->UseState & sMATS_SCRIPT_BLINK_COLOR) == 0)
+			batch->descriptor.displacement = Priston::Render::MaterialDisplacement(material->WindMeshBottom);
 	}
 
 	void FillBatchMaterial(Priston::Render::MeshBatch *batch, Priston::Render::EffectMaterialGroup *materialGroup, int materialIndex)
@@ -284,6 +287,12 @@ namespace Render
 				}
 				batch.hasBounds = true;
 			}
+			const float reach = MaterialDisplacementReach(batch.descriptor.displacement);
+			for (int axis = 0; batch.hasBounds && axis < 3; ++axis)
+			{
+				batch.boundsMin[axis] -= reach;
+				batch.boundsMax[axis] += reach;
+			}
 		}
 	}
 
@@ -298,6 +307,8 @@ namespace Render
 			sizeof(constants->pointLightPositionRange));
 		std::memset(constants->pointLightColor, 0,
 			sizeof(constants->pointLightColor));
+		std::memset(constants->pointLightShape, 0,
+			sizeof(constants->pointLightShape));
 		constants->pointLightParameters[0] = 0.0f;
 		constants->pointLightParameters[2] = 0.0f;
 		constants->pointLightParameters[3] = 0.0f;
@@ -345,9 +356,7 @@ namespace Render
 
 			if(distanceSquared >= rangeSquared)
 				continue;
-			const float strength = std::max(std::fabs(light.color[0]),
-				std::max(std::fabs(light.color[1]), std::fabs(light.color[2])));
-			const float score = strength * (1.0f - distanceSquared / rangeSquared);
+			const float score = PointLightStrength(light, distanceSquared);
 
 			unsigned int insertion = selectedCount;
 			while(insertion > 0 && score > selected[insertion - 1].score)
@@ -371,6 +380,8 @@ namespace Render
 				1.0f / (light.positionRange[3] * light.positionRange[3]);
 			std::memcpy(constants->pointLightColor[output],
 				light.color, sizeof(light.color));
+			constants->pointLightShape[output][0] = light.photometric ? 1.0f : 0.0f;
+			constants->pointLightShape[output][1] = light.sourceRadius;
 			if(light.castsShadow)
 			{
 				// Provenance is independent of atlas residency. A lamp must not

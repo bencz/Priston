@@ -93,7 +93,9 @@ void MakeWorkload(Workload *result, unsigned int variationPeriod)
 		if(variationPeriod)
 		{
 			const unsigned int group = index / variationPeriod;
-			state.alphaTest = (group % 3u) == 0;
+			// The first group matches the stable workload's state: a two-sided
+			// cut-out also transmits light, a different constant.
+			state.alphaTest = (group % 3u) == 1;
 			state.uvOffset[0][0] = static_cast<float>(group % 16u) / 16.0f;
 			state.uvOffset[0][1] = static_cast<float>(group / 16u) / 16.0f;
 		}
@@ -287,8 +289,8 @@ int main(int argc, char **argv)
 	if(argc > 1 && !benchmark) return 2;
 	SDL_SetMainReady();
 	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_Window *window = SDL_CreateWindow("Stage uniform uploads", 0, 0, 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
 	SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;

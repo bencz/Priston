@@ -39,6 +39,7 @@ extern int DispPolyCnt;
 #include "game/world/action/ActionGame.h"
 #include "presentation/effects/particle.h"
 #include "presentation/environment/EnvironmentLighting.h"
+#include "presentation/environment/PhotometricExposure.h"
 
 void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 {
@@ -233,6 +234,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	resolvedLightDirection = authoredLightDirection;
 	// One synchronized sample drives color, sun direction and shadow eligibility.
 	const float environmentMinute = GetInterpolatedGameTimeOfDayMinutes();
+	// Outdoors the photometric exposure follows daylight and weather.
+	float dayEv100 = Priston::Presentation::kDaylightEv100;
 	if(lpCurPlayer && lpCurPlayer->OnStageField >= 0 &&
 		lpCurPlayer->OnStageField < 2 && StageField[lpCurPlayer->OnStageField])
 	{
@@ -243,6 +246,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		{
 			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
 				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain(), DarkLevel);
+			dayEv100 = Priston::Presentation::DaylightEv100(
+				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain());
 		}
 		if(outdoor)
 		{
@@ -277,12 +282,15 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 	// applies sky/sun multipliers to authored base lighting before local lights.
 	smSetRuntimeRendLightVect(resolvedLightDirection.x,
 		resolvedLightDirection.y, resolvedLightDirection.z);
+	Priston::Presentation::CurrentPhotometricEv100() =
+		Priston::Presentation::PhotometricExposureEv100(DarkLevel, dayEv100);
 	renderDevice.SetDirectionalShadowFrame(&directionalShadow);
 	renderDevice.SetEnvironmentLightingFrame(&environmentLight);
 	// Local lights have their own shadow budget, independent of the sun/night
 	// switch. The resolved darkness also drives the authored lamp fade curve.
 	const POINT3D pointShadowFocus{lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ};
 	renderDevice.SetPointShadowFocus(&pointShadowFocus);
+	renderDevice.SetViewFocus(&pointShadowFocus);
 	// Opt-in presentation diagnostics; never changes the game clock or sunlight.
 	static const bool traceSolarShadows = std::getenv("PRISTON_SHADOW_TRACE") != nullptr;
 	if(traceSolarShadows)

@@ -18,6 +18,19 @@ void ApplyAlphaImage(DecodedImage *color, const DecodedImage &alpha);
 // an empty target and zero dimensions; null output pointers are ignored.
 void DownsampleRgba(const std::vector<unsigned char> &source, int width, int height, std::vector<unsigned char> *target,
                     int *targetWidth, int *targetHeight, bool srgb = false);
+// Averaging thins an alpha-tested mask in every mip until distant foliage
+// fades away. A mask (alpha mostly fully clear or fully opaque, both present)
+// keeps in each level the base level's share of texels at or above the alpha
+// test reference, by scaling the level's alpha up (Castano 2010).
+inline constexpr int kClassicAlphaReference = 60;
+inline constexpr int kAssetAlphaReference = 128;
+struct AlphaCoverage
+{
+    bool mask = false;
+    float coverage = 0.0f;
+};
+AlphaCoverage MeasureAlphaCoverage(const DecodedImage &image, int reference);
+void PreserveAlphaCoverage(DecodedImage &level, const AlphaCoverage &base, int reference);
 std::string LegacyTextureKey(const Priston::Render::TextureReference *texture);
 bool DecodeUiOpacity(const char *path, const char *opacityPath, DecodedImage *color);
 // New assets carry unbounded paths/embedded images and an explicit color space.
@@ -70,6 +83,7 @@ void ForEachTextureMip(const DecodedImage &image, const char *path, bool authore
     if(!HasCompleteRgbaPixels(image))
         return;
     emit(0, image);
+    const AlphaCoverage coverage = MeasureAlphaCoverage(image, kClassicAlphaReference);
     DecodedImage previous;
     const DecodedImage *current = &image;
     for (int level = 1; current->width != 1 || current->height != 1; ++level)
@@ -83,6 +97,16 @@ void ForEachTextureMip(const DecodedImage &image, const char *path, bool authore
         {
             next.hasAlpha = image.hasAlpha;
             DownsampleRgba(current->rgba, current->width, current->height, &next.rgba, &next.width, &next.height, srgb);
+            // Each level filters the unscaled one above it.
+            if(coverage.mask)
+            {
+                DecodedImage preserved = next;
+                PreserveAlphaCoverage(preserved, coverage, kClassicAlphaReference);
+                emit(level, preserved);
+                previous = std::move(next);
+                current = &previous;
+                continue;
+            }
         }
         emit(level, next);
         previous = std::move(next);

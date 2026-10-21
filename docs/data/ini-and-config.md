@@ -281,6 +281,32 @@ guaranteed FPS optimization. Sun shadows and presentation synchronization are
 independent. See [lighting](../engine/lighting-and-shadows.md) and
 [pipeline](../architecture/render-pipeline.md) for the rendering contracts.
 
+`PRISTON_AMBIENT_OCCLUSION` and `PRISTON_CONTACT_SHADOWS` are process
+environment variables read once at renderer initialization. `off`, `0` or
+`false` disables screen-space ambient occlusion or the sun contact shadows;
+unset and other values enable them. With both disabled the camera depth pass is
+not created. See [screen-space ambient occlusion](../engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows).
+
+`PRISTON_SCREEN_REFLECTIONS` and `PRISTON_LOCAL_PROBES` disable the
+screen-space reflections and the local reflection probe of physically based
+materials with `off`, `0` or `false`.
+
+`PRISTON_TEMPORAL_AA` and `PRISTON_MOTION_BLUR` likewise disable temporal
+antialiasing and the velocity motion blur of the world view with `off`, `0` or
+`false`; the game's skill echo (Vanish and Vague trails) is not affected. See
+[temporal antialiasing](../engine/filter-effects.md#temporal-antialiasing-and-motion-blur).
+
+`PRISTON_VOLUMETRIC_LIGHT` disables the volumetric sunlight (light scattered by
+the air and its shafts) with `off`, `0` or `false`. See
+[volumetric sunlight](../engine/lighting-and-shadows.md#volumetric-sunlight).
+
+`PRISTON_DEPTH_OF_FIELD` disables the depth of field around the player with
+`off`, `0` or `false`. See [depth of field](../engine/filter-effects.md#depth-of-field).
+
+`PRISTON_TONEMAP=agx` selects the AgX display transform instead of the default
+Khronos PBR Neutral operator (read once). See
+[HDR composition](../engine/filter-effects.md#hdr-composition).
+
 `PRISTON_POINT_SHADOWS` is also a process environment variable, not a ptReg.rgx
 or INI key. Exactly lowercase `off` disables the local-light shadow atlas;
 unset, empty and other values allow it in pixel-lighting mode. The choice is

@@ -1,9 +1,9 @@
 #include "render/backends/d3d11/D3D11UiRenderer.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/d3d11/D3D11Shaders.h"
 #include "render/shared/PrimitiveGeometry.h"
 
 #include <cstddef>
-#include <d3dcompiler.h>
 #include <algorithm>
 #include <string.h>
 
@@ -16,9 +16,6 @@ namespace Render
 	namespace
 	{
 		const int kMaxQuads = 2048;
-
-		const char *kUiShaderSource =
-			Priston::Render::EmbeddedShaders::d3d11_ui;
 
 		static_assert(offsetof(UiSpriteVertex, position) == 0 &&
 			offsetof(UiSpriteVertex, uv) == 12 &&
@@ -37,34 +34,6 @@ namespace Render
 				(*value)->Release();
 				*value = 0;
 			}
-		}
-
-		bool CompileUiShader(const char *entry, const char *target, ID3DBlob **blob)
-		{
-			UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
-#ifdef NDEBUG
-			flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
-#else
-			flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#endif
-			ID3DBlob *errorBlob = 0;
-			HRESULT hr = D3DCompile(kUiShaderSource, strlen(kUiShaderSource), "UiShader", NULL, NULL,
-				entry, target, flags, 0, blob, &errorBlob);
-			if(FAILED(hr))
-			{
-				if(errorBlob)
-				{
-					Log::getInstance()->output(LOG_ERROR, "UI D3DCompile %s failed: %s", entry, (const char *)errorBlob->GetBufferPointer());
-					errorBlob->Release();
-				}
-				else
-				{
-					Log::getInstance()->output(LOG_ERROR, "UI D3DCompile %s failed: 0x%08X", entry, hr);
-				}
-				return false;
-			}
-			SafeRelease(&errorBlob);
-			return true;
 		}
 
 		D3D11_BLEND AlphaFactor(D3D11_BLEND factor)
@@ -113,31 +82,19 @@ namespace Render
 			return false;
 		Shutdown();
 
-		ID3DBlob *vsBlob = 0;
-		ID3DBlob *psBlob = 0;
-		if(!CompileUiShader("VSMain", "vs_4_0", &vsBlob) || !CompileUiShader("PSMain", "ps_4_0", &psBlob))
-		{
-			SafeRelease(&vsBlob);
-			SafeRelease(&psBlob);
-			return false;
-		}
-
-		bool ok = !FAILED(device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), NULL, &vertexShader_));
-		ok = ok && !FAILED(device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), NULL, &pixelShader_));
-
+		// Locations of ui.vert.
 		const D3D11_INPUT_ELEMENT_DESC layout[] = {
-			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, static_cast<UINT>(offsetof(UiSpriteVertex, position)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, static_cast<UINT>(offsetof(UiSpriteVertex, uv)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, static_cast<UINT>(offsetof(UiSpriteVertex, color)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "COLOR", 1, DXGI_FORMAT_R8G8B8A8_UNORM, 0, static_cast<UINT>(offsetof(UiSpriteVertex, specular)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "COLOR", 2, DXGI_FORMAT_R8G8B8A8_UNORM, 0, static_cast<UINT>(offsetof(UiSpriteVertex, fogColor)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "TEXCOORD", 1, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(UiSpriteVertex, fogAmount)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
-			{ "TEXCOORD", 2, DXGI_FORMAT_R32_FLOAT, 0, static_cast<UINT>(offsetof(UiSpriteVertex, rhw)), D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			D3D11VertexElement(0, DXGI_FORMAT_R32G32B32_FLOAT, static_cast<UINT>(offsetof(UiSpriteVertex, position))),
+			D3D11VertexElement(1, DXGI_FORMAT_R32G32_FLOAT, static_cast<UINT>(offsetof(UiSpriteVertex, uv))),
+			D3D11VertexElement(2, DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<UINT>(offsetof(UiSpriteVertex, color))),
+			D3D11VertexElement(3, DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<UINT>(offsetof(UiSpriteVertex, specular))),
+			D3D11VertexElement(4, DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<UINT>(offsetof(UiSpriteVertex, fogColor))),
+			D3D11VertexElement(5, DXGI_FORMAT_R32_FLOAT, static_cast<UINT>(offsetof(UiSpriteVertex, fogAmount))),
+			D3D11VertexElement(6, DXGI_FORMAT_R32_FLOAT, static_cast<UINT>(offsetof(UiSpriteVertex, rhw))),
 		};
-		ok = ok && !FAILED(device->CreateInputLayout(layout, 7, vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &inputLayout_));
-		SafeRelease(&vsBlob);
-		SafeRelease(&psBlob);
-		if(!ok)
+		if(!CreateD3D11VertexShader(device, CompiledShaders::UiVertex, &vertexShader_) ||
+			!CreateD3D11PixelShader(device, CompiledShaders::UiFragment, &pixelShader_) ||
+			!CreateD3D11InputLayout(device, CompiledShaders::UiVertex, layout, 7, &inputLayout_))
 		{
 			Shutdown();
 			return false;
@@ -156,7 +113,7 @@ namespace Render
 		}
 
 		D3D11_BUFFER_DESC cbDesc = {};
-		cbDesc.ByteWidth = sizeof(UiConstants);
+		cbDesc.ByteWidth = sizeof(UiShaderConstants);
 		cbDesc.Usage = D3D11_USAGE_DYNAMIC;
 		cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 		cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -283,7 +240,7 @@ namespace Render
 		vertices_.clear();
 	}
 
-	void D3D11UiRenderer::Begin(ID3D11DeviceContext *context, int width, int height)
+	void D3D11UiRenderer::Begin(ID3D11DeviceContext *context, int width, int height, bool linearOutput)
 	{
 		if(!context || width <= 0 || height <= 0)
 			return;
@@ -293,6 +250,7 @@ namespace Render
 		constantCache_.Invalidate();
 		width_ = width;
 		height_ = height;
+		linearOutput_ = linearOutput;
 		vertices_.clear();
 		batchSrv_ = 0;
 		batchHasSrv_ = false;
@@ -382,7 +340,7 @@ namespace Render
 		activeContext_->OMSetBlendState(blendStates_[static_cast<int>(mode)], blendFactor, 0xFFFFFFFF);
 	}
 
-	bool D3D11UiRenderer::UpdateConstants(ID3D11DeviceContext *context, const UiConstants &data)
+	bool D3D11UiRenderer::UpdateConstants(ID3D11DeviceContext *context, const UiShaderConstants &data)
 	{
 		if(constantCache_.Matches(data))
 			return true;
@@ -422,7 +380,7 @@ namespace Render
 		statistics_.Upload(vertices_.size(), sizeof(UiSpriteVertex));
 
 		// Pixel->NDC ortho (row-major; matches PACK_MATRIX_ROW_MAJOR): top-left origin.
-		UiConstants cb = {};
+		UiShaderConstants cb = {};
 		float w = (float)width_;
 		float h = (float)height_;
 		cb.ortho[0] = 2.0f / w; cb.ortho[1] = 0.0f;        cb.ortho[2] = 0.0f; cb.ortho[3] = 0.0f;
@@ -431,6 +389,7 @@ namespace Render
 		cb.ortho[12] = -1.0f;   cb.ortho[13] = 1.0f;       cb.ortho[14] = 0.0f; cb.ortho[15] = 1.0f;
 		cb.useTexture = batchHasSrv_ ? 1.0f : 0.0f;
 		cb.alphaRef = alphaRef_;
+		cb.outputLinear = linearOutput_ ? 1.0f : 0.0f;
 		if(!UpdateConstants(context, cb))
 		{
 			vertices_.clear();

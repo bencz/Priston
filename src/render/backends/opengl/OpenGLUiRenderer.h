@@ -3,6 +3,8 @@
 #include <vector>
 
 #include "presentation/ui/UiDrawList.h"
+#include "render/resources/ConstantBufferCache.h"
+#include "render/shared/PassConstants.h"
 #include "render/shared/StreamDrawStatistics.h"
 #include "render/shared/StreamRing.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
@@ -28,7 +30,9 @@ namespace Render
 		void ResetStatistics() { statistics_ = {}; }
 		const StreamDrawStatistics& Statistics() const { return statistics_; }
 
-		void Begin(OpenGLRenderBackend *context, int width, int height);
+		// linearOutput: the pass draws inside the linear HDR scene, not over the
+		// presented image.
+		void Begin(OpenGLRenderBackend *context, int width, int height, bool linearOutput = false);
 		void SetBlendMode(UiBlendMode mode);
 		void SetDepthMode(UiDepthMode mode);
 		void SetAlphaRef(float alphaRef);
@@ -41,22 +45,15 @@ namespace Render
 	private:
 		StreamDrawStatistics statistics_{};
 		void Flush();
+		void UploadConstants();
 
 		GLuint program_;
 		GLuint vertexArray_;
 		GLuint vertexBuffer_;
+		GLuint constantBuffer_;
 		GLuint samplers_[2][3][3];
-		GLint positionAttribute_;
-		GLint texCoordAttribute_;
-		GLint colorAttribute_;
-		GLint specularAttribute_;
-		GLint fogColorAttribute_;
-		GLint fogAmountAttribute_;
-		GLint rhwAttribute_;
-		GLint orthoUniform_;
-		GLint useTextureUniform_;
-		GLint textureUniform_;
-		GLint alphaRefUniform_;
+		UiShaderConstants constants_{};
+		ConstantBufferCache<UiShaderConstants> constantCache_;
 
 		bool active_;
 		GLuint batchTexture_;

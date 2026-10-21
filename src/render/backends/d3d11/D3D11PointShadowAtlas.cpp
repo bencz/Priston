@@ -1,9 +1,10 @@
 #include "render/backends/d3d11/D3D11PointShadowAtlas.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/d3d11/D3D11Shaders.h"
+#include "render/shared/PassConstants.h"
 
 #include <algorithm>
 #include <cstring>
-#include <d3dcompiler.h>
 
 #include "core/diagnostics/Log.h"
 
@@ -19,30 +20,8 @@ namespace
 		}
 	}
 
-	struct RestoreConstants
-	{
-		float rect[4];
-		unsigned int slice[4];
-	};
-	static_assert(sizeof(RestoreConstants) == 32, "RestoreConstants no longer matches the HLSL constant buffer");
 	constexpr UINT kRestoreConstantSlot = 3;
 	constexpr UINT kRestoreDepthSlot = 12;
-
-	ID3DBlob *CompileRestore(const char *entryPoint, const char *target)
-	{
-		const char *source = Priston::Render::EmbeddedShaders::d3d11_point_shadow_restore;
-		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
-		ID3DBlob *code = nullptr, *errors = nullptr;
-		if(FAILED(D3DCompile(source, std::strlen(source), "PointShadowRestore", nullptr, nullptr,
-			entryPoint, target, flags, 0, &code, &errors)))
-		{
-			Log::getInstance()->output(LOG_ERROR, "D3DCompile point shadow restore %s failed: %s", entryPoint,
-				errors ? static_cast<const char *>(errors->GetBufferPointer()) : "no diagnostics");
-			Release(&code);
-		}
-		Release(&errors);
-		return code;
-	}
 }
 
 namespace Priston
@@ -56,17 +35,10 @@ namespace Render
 
 	bool D3D11PointShadowAtlas::CreateRestorePipeline(ID3D11Device *device)
 	{
-		ID3DBlob *vertex = CompileRestore("VSRestore", "vs_4_0");
-		ID3DBlob *pixel = CompileRestore("PSRestore", "ps_4_0");
-		bool created = vertex && pixel &&
-			SUCCEEDED(device->CreateVertexShader(vertex->GetBufferPointer(), vertex->GetBufferSize(),
-				nullptr, &restoreVertexShader_)) &&
-			SUCCEEDED(device->CreatePixelShader(pixel->GetBufferPointer(), pixel->GetBufferSize(),
-				nullptr, &restorePixelShader_));
-		Release(&vertex);
-		Release(&pixel);
+		const bool created = CreateD3D11VertexShader(device, CompiledShaders::PointShadowRestoreVertex, &restoreVertexShader_) &&
+			CreateD3D11PixelShader(device, CompiledShaders::PointShadowRestoreFragment, &restorePixelShader_);
 		D3D11_BUFFER_DESC constants = {};
-		constants.ByteWidth = sizeof(RestoreConstants);
+		constants.ByteWidth = sizeof(PointShadowRestoreConstants);
 		constants.Usage = D3D11_USAGE_DYNAMIC;
 		constants.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 		constants.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -195,7 +167,7 @@ namespace Render
 		D3D11_MAPPED_SUBRESOURCE mapped = {};
 		if(FAILED(context->Map(restoreConstants_, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
 			return;
-		RestoreConstants constants = {{rect.minimum[0], rect.minimum[1], rect.maximum[0], rect.maximum[1]},
+		PointShadowRestoreConstants constants = {{rect.minimum[0], rect.minimum[1], rect.maximum[0], rect.maximum[1]},
 			{PointShadowFaceSlice(slot, face), 0, 0, 0}};
 		std::memcpy(mapped.pData, &constants, sizeof(constants));
 		context->Unmap(restoreConstants_, 0);

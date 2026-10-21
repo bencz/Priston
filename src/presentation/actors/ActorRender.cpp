@@ -168,8 +168,8 @@ void DrawTalkZoom(smCHAR *lpChar, float fx, float fy)
 	// The portrait is an immediate 3D pass. Submit its background first.
 	renderDevice.FlushUi();
 	renderDevice.ClearViewport(Priston::Render::ClearTarget::Depth);
-	renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
-		MidX+(w>>1)-4, MidY+(h>>1)-4);
+	renderDevice.SetSceneScissor(true, MidX-(w>>1)+PortraitFrameInset(w), MidY-(h>>1)+PortraitFrameInset(h),
+		MidX+(w>>1)-PortraitFrameInset(w), MidY+(h>>1)-PortraitFrameInset(h));
 
 	smCHAR_SetCameraPosi( TalkCameraPos.x , TalkCameraPos.y+he, cameraZ, 0, ANGLE_180,0 );
 

@@ -6,6 +6,7 @@
 #include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
 
 #include <array>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -32,8 +33,8 @@ int main(int argc, char** argv)
 {
     SDL_SetMainReady();
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_Window* window = SDL_CreateWindow("Render pipeline fixture", 0, 0, 64, 64,
         SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
@@ -108,7 +109,14 @@ int main(int argc, char** argv)
         readPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
         const auto at = [&](int x, int y, int channel) { return pixels[(y * 64 + x) * 4 + channel]; };
         Require(at(32, 32, 1) > 240 && at(32, 32, 0) < 5, "UI composition order changed");
-        Require(at(20, 20, 0) > 240 && at(20, 20, 1) < 5, "scene composition changed");
+        // The scene quad is linear red 1: PBR Neutral compresses and slightly
+        // desaturates it before sRGB encoding.
+        float red[3] = {1.0f, 0.0f, 0.0f};
+        Priston::Render::ToneMapColor(red, Priston::Render::HdrCompositionSettings{});
+        const int redByte = int(std::lround(Priston::Render::LinearToSrgb(red[0]) * 255.0f));
+        const int greenByte = int(std::lround(Priston::Render::LinearToSrgb(red[1]) * 255.0f));
+        Require(std::abs(at(20, 20, 0) - redByte) <= 2 && std::abs(at(20, 20, 1) - greenByte) <= 2,
+            "scene composition changed");
         Require(at(4, 4, 0) < 5 && at(4, 4, 1) < 5, "draw escaped fixture bounds");
         Require(glGetError() == GL_NO_ERROR, "pipeline emitted OpenGL error");
         if (argc == 2)

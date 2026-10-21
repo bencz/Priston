@@ -3,8 +3,14 @@
 ## Current shader-based composition
 
 The active implementations are `src/render/backends/opengl/OpenGLFilterEffect`
-and `src/render/backends/d3d11/D3D11FilterEffect`, with paired GLSL/HLSL filter
-shaders under `src/render/shaders`. They do not use DirectDraw or DX7/8/9
+and `src/render/backends/d3d11/D3D11FilterEffect`, both running the single
+`fullscreen.vert` / `filter.frag` source under `src/render/shaders` (compiled at
+build time per renderer; see [shader sources](../architecture/render-pipeline.md#shader-sources-and-build-time-compilation)). The
+composition constants are `FilterShaderConstants` in
+`src/render/shared/PassConstants.h` (controls, sourceTexel, toneParameters,
+bloomParameters, adaptParameters and gradeParameters float4s, then the int
+passMode; 112 bytes),
+uploaded unchanged to the D3D11 constant buffer and the OpenGL uniform block. They do not use DirectDraw or DX7/8/9
 render targets, FVF quads, attached legacy Z surfaces or texture interfaces.
 The game-level `src/compat/render/GameFilterEffect` functions configure these
 passes; game callers do not select, emulate or name GPU render targets.
@@ -162,54 +168,312 @@ only exception is the additive bloom upsample. Subsequent passes bind their own
 required state. Scene shadow maps are separate resources and are neither
 temporal filter history nor post-process depth attachments.
 
+### Temporal antialiasing and motion blur
+
+Sources: `passes/TemporalPass.cpp`, `passes/CameraDepthPass.cpp`,
+`render/shared/TemporalAntialiasing.{h,cpp}`, `ModernCameraDepth`,
+`ModernTemporalAntialiasing` and `ModernMotionBlur` in each backend, shaders
+`temporal.frag`, `motion_blur.frag` and the motion variants of the shadow
+casters (`MotionVertex`, `MotionSkinnedVertex`, `MotionFragment`: `shadow.vert`,
+`shadow_skinned.vert` and `shadow.frag` with `PRISTON_MOTION`).
+
+Activation. The programs are created unless `PRISTON_TEMPORAL_AA` or
+`PRISTON_MOTION_BLUR` is `off`, `0` or `false`. Only the game's world view asks
+for them: `GameRenderDevice`'s stage draw calls `RequestWorldViewEffects` each
+frame (which also enables the local reflection probe), so fixtures, the login scene without a stage and interface-only frames
+never jitter. The frame decides once, at its first replay or camera depth
+(`ResolveTemporalFrame`): temporal antialiasing needs the request, a
+screen-space frame and the frame camera; motion vectors are produced when
+either effect will run.
+
+Jitter. World draws through the frame camera (`TagFrameView`) get a Halton
+(2, 3) sub-pixel offset of eight phases, added in clip space after projection
+(`outputParameters.zw`), and a texture level-of-detail bias of -0.5
+(`outputParameters.y`, gradient scale 2^-0.5 in every stage and native material
+lookup): accumulation filters the extra texture detail that would otherwise
+alias. Backdrops, projected effects and screen primitives are not jittered.
+
+Motion vectors. The camera depth draws the casters with the motion programs:
+each vertex is projected unjittered by the frame camera and by the previous
+frame's camera (`previousViewProjection`); a skinned caster also takes its
+previous palette (block `PreviousBonePalette`, binding 3) and origin
+(`previousActorOrigin`). The fragment writes the screen motion in target UV,
+current minus previous, to an RG16F target. Previous palettes are kept per
+instance: the bridge passes the actor's `smLib3d::Pose` (or the stage object)
+as the key, combined with the resource. A key drawn twice in one frame is
+ambiguous and takes camera motion only, as do a new key, a different bone
+count and a root that moved more than 64 units (a teleport, or a reused stack
+pose). CPU-deformed and dynamic meshes (pattern shadows, footprints, effect
+quads) are already in world space and take camera motion. Pixels without a
+camera-depth surface reproject the far plane through the camera matrices.
+
+Resolve (`temporal.frag`, after the MSAA resolve, the volumetric sunlight and
+depth of field, full resolution, two RGBA16F histories). Moments of the 3x3 neighbourhood in YCoCg of max-channel-compressed
+color give a variance box (mean ± one deviation); the motion is taken from the
+nearest camera-depth surface of the centre and its four neighbours, so edges
+move with their foreground; the history is fetched with the five-tap
+Catmull-Rom filter and clipped toward the mean; current and history are blended
+with Karis's luminance weights, the current frame contributing 8% at rest and
+up to 20% at 16 pixels of motion. The history is invalid on the first frame,
+after a frame without the resolve, after a resize and when the camera moved
+more than 400 units (a cut or teleport). The composition then applies AMD's
+contrast-adaptive sharpening at strength 0.5, on the output only: sharpening
+the history would accumulate.
+
+Motion blur (`motion_blur.frag`, after the resolve and before the skill echo,
+bloom and tone map). Blur vectors are the frame's motion in pixels times a
+90-degree shutter (0.25), shortened by a one-pixel dead zone (slow motion stays
+sharp and the blur grows from zero) and limited to 1% of the target height (a
+180-degree shutter and 2.5% were too strong for the game's turning camera and
+running characters). Surfaces that move on their own (characters, monsters,
+animated props) blur by 35% of their screen motion: the motion a pixel would
+have if it stood still in the world is the camera's reprojection of its depth,
+and where the recorded motion departs from it by more than half a pixel the
+blur fades toward that share, so the static world keeps the camera's blur, a
+character the camera follows stays sharp and animation smears less. Tiles of that
+size store their longest vector, and a 3x3 neighbourhood maximum steers the
+reconstruction (McGuire et al. 2012): 16 samples along the dominant vector with
+interleaved gradient noise, the tile lookup jittered by up to a quarter tile
+(Guertin et al. 2014), colour read bilinearly at each sample's position, and
+soft depth comparisons in view depth (derived from the camera matrix's depth
+row) so that a moving surface smears over what lies behind it and never over
+what covers it. A tile neighbourhood whose longest vector is under half a pixel
+keeps the pixel unchanged. No blur follows a camera cut.
+
+Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, 8x MSAA): the motion
+target adds 0.07 ms to the camera depth and the resolve with sharpening about
+0.93 ms; motion blur costs only its tile passes on a still frame.
+
+World layer and overlays. Some interface reaches the scene target before
+post-processing: when a target portrait is shown, `DrawEachPlayer` (and the
+NPC dialog portrait, `DrawTalkZoom`) calls `FlushUi`, which draws the HUD
+gathered so far (the minimap, the bottom bar, labels, the portrait frame) into
+the scene, then clears depth and draws the portrait model through its own
+camera. Those pixels have no camera-depth surface, so the temporal resolve and
+motion blur used to reproject them with the camera's motion, and the minimap
+and portrait shook while the camera turned. The first such overlay after the
+world closes the world layer (`CaptureWorldLayer`): `FlushUi` with pending
+interface, a depth clear, or a world draw whose camera is not the frame camera,
+once `CompleteWorld` has replayed the world. The filter copies the scene drawn
+so far (the world with its post-world 3D effects; resolved from MSAA, or copied
+at one sample) into a layer target. Volumetric light, depth of field, the
+temporal resolve and motion blur then run on that layer, and filter pass 12
+(`RestoreOverlays`) writes the final scene wherever it differs from the layer
+and the effects' result elsewhere. Both are resolved from the same samples, so
+untouched pixels compare exactly equal at half-float precision; an overlay pixel
+whose colour exactly equals the world beneath it is taken as world, which the
+portrait's opaque frame makes practically impossible. The temporal history and
+screen reflections hold the world alone. Frames without such overlays take no
+copy.
+
+`ModernRenderSystem::CaptureNextComposition` asks the next EndFrame to read
+the composed image after post-processing and before the pending interface;
+`CapturedComposition` returns it in the API's row order (the crowd benchmark's
+`-composed` evidence). `PRISTON_CROWD_PAN=<units>` slides the benchmark camera
+each frame. Tests: `temporal-antialiasing` (jitter phases, reprojection) and
+`temporal-antialiasing-render` (both backends: a pan over stripes leaves no
+ghost once still, a fast pan blurs its edges while the same view at rest does
+not, and a striped portrait drawn after the world through its own camera plus a
+textured HUD box flushed into the scene keep every interior pixel exactly as at
+rest while the world pans fast).
+
+### Depth of field
+
+Sources: `TemporalPass.cpp` (`SetViewFocus`, `DepthOfFieldFrame`,
+`ResolveTemporalEffects`), `render/shared/DepthOfField.{h,cpp}`,
+`ModernDepthOfField` in each backend, shader `depth_of_field.frag`.
+
+Activation. The program is created unless `PRISTON_DEPTH_OF_FIELD` is `off`,
+`0` or `false`. `WorldPresentation` passes the player's position to
+`RenderDevice::SetViewFocus` each world frame, before the frame begins; EndFrame
+consumes it, so fixtures, portraits, the login scene and interface-only frames
+(which set no focus) have no depth of field. A frame focuses when it has the
+focus, its world view called `RequestWorldViewEffects` and the camera depth was
+rendered; the camera depth pass also runs for this reason alone.
+`BuildDepthOfFieldConstants` takes the focus depth as the player's clip w through
+the frame camera and fails for a focus behind the camera or a camera without
+perspective.
+
+Circle of confusion (signed radius in pixels, `DepthOfFieldRadius` on the CPU,
+`CircleOfConfusion` in the shader). Surfaces from half the player's depth to
+`farStart = max(1.5 * focus, 2400)` units are sharp. The game's camera is low
+and close to the player, so a range relative to the player alone would blur the
+whole playfield (the first tuning, at 1.5 times the player's depth, blurred
+everything above the middle of the screen in game); the 2400-unit floor keeps
+every place the player can act on sharp and softens only distant scenery,
+already inside the classic fog. Behind that range the radius grows as
+`farRadius * (1 - farStart / depth)`, approaching 0.5% of the target height
+toward the far plane; in front of it the foreground radius grows as
+`nearRadius * (0.5 * focus / depth - 1)` up to 1.6% of the height at a quarter
+of the player's depth. Both curves follow the thin-lens law (radius
+proportional to the difference of inverse depths), offset to keep the playfield
+sharp: roofs, trees and props between the camera and the player soften. The sky
+has no camera-depth surface and is never blurred.
+
+Passes (the input is the resolved scene with the volumetric light; the output
+replaces it before the temporal resolve):
+
+| Pass | Resolution | Work |
+|---|---|---|
+| 0 | Half | Copies each 2x2 block with its most foreground radius (the minimum signed radius) in alpha; colour weights favour the pixels of that radius, so the foreground spreads and the background never takes a sharp pixel's colour |
+| 1 | Tiles of `ceil(0.8% of height)` half texels (the longest foreground radius) | Largest foreground and background radius of each tile (RG16F) |
+| 2 | Tiles | 3x3 neighbourhood maximum: a neighbouring tile's foreground may spread into this one |
+| 3 | Half | Background: a Vogel spiral over the texel's own radius; a sample contributes where its own blur and the texel's both reach it, so sharper and foreground surfaces never bleed into the blurred background |
+| 4 | Half | Foreground: a spiral over the tile's dilated foreground radius; every foreground sample whose blur reaches the texel spreads its colour, weighted by the inverse of its blur's area, and the summed weight times the disc's area gives coverage (one inside a uniformly blurred surface, a half at its silhouette); stored premultiplied |
+| 5 | Full | Pixels whose own radius exceeds one pixel blend toward the bilinear background layer by `radius - 1`; the foreground then covers by its coverage |
+
+Gathers take `2 * radius^2` samples (half-resolution texels), from 8 to 32.
+The spiral rotates by one of eight angles per jitter phase in a temporally
+accumulated frame, which is why depth of field precedes the temporal resolve:
+the history integrates eight rotations into one dense spiral.
+
+Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten with 30 actors,
+8x MSAA): about 1.1 ms on OpenGL and 1.2 ms on D3D11, inside the GPU `post`
+scope; about 0.9 ms of it is the full-resolution copy and composite, bound by
+memory bandwidth. The crowd benchmark focuses on its camera target.
+
+Limits: one focus (the player); no bokeh shapes beyond the disc and no
+foreground occlusion of the background layer's blur; translucent effects
+drawn in front of the camera depth take the depth behind them.
+
+Tests: `depth-of-field` checks the radius curve, the tile size and the
+constants; `depth-of-field-render` (both backends) draws striped walls at a
+fifth, one and forty times the focus depth (the last beyond the 2400-unit
+floor) and checks, by the energy of the stripes' gradient, that the focused
+wall keeps its sharpness while the foreground and background walls lose it.
+
 ### HDR composition
 
-The scene target is display-referred HDR. Priston materials still write
-byte-space color, and every world, projected and UI shader saturates its RGB
-output. The shared `BlendFactor` set has only source factors, so on a float
-target no inverse factor can turn negative. The PBR shader writes its
-sRGB-encoded result without clamping. Additive effects and PBR highlights
-therefore accumulate above one instead of clipping at every blend as they did in
-the 8-bit target. An alpha blend over an overbright pixel keeps its excess
-instead of the clamped value.
+The scene target holds scene-linear HDR light. Every draw still computes its
+color in display terms: Priston materials keep their authored byte-space light,
+fog and saturated RGB, and the PBR shader expresses its linear-light result in
+sRGB before fog. At the output each draw converts that display-referred color to
+linear light with the exact sRGB curve (`SceneOutput` in
+`stage_constants.glsl`; the projected and UI programs do the same), so the
+target stores light and the blend unit adds and mixes light. The conversion is
+selected per draw: `StageShaderConstants::outputParameters.x`,
+`ProjectedMaterialConstants::outputLinear` and `UiShaderConstants::outputLinear`
+are one while the frame's scene target is the HDR target
+(`SceneLinear()` of the filter backend) and zero when a draw writes
+display-encoded color directly (the OpenGL scene fallback without composition
+targets, the interface drawn over the presented image, and fixtures that draw
+without a filter). BeginScene converts the display-referred clear color
+(`DisplayToScene`) the same way.
 
-Apply performs, in order:
+The power segment of the sRGB curve continues above one, so PBR highlights and
+additive effects keep their excess. The shared `BlendFactor` set has only source
+factors, so on a float target no inverse factor can turn negative. Opaque
+classic surfaces store exactly the light their 8-bit color encodes; translucent
+and additive effects now blend in linear light, which makes additive glows
+accumulate like light and keeps alpha blends of overbright pixels unclipped.
 
-1. Resolve the multisampled scene.
-2. Motion accumulation when enabled; its result becomes the basis.
+EndFrame resolves the multisampled scene (`ResolveScene`, once per frame) and,
+in a frame whose world asked for world-view effects, adds the
+[volumetric sunlight](lighting-and-shadows.md#volumetric-sunlight), applies
+[depth of field](#depth-of-field) and runs temporal antialiasing and motion blur
+(below); their result replaces the resolved scene as the basis
+of `Apply(..., basis)`. Apply performs, in order:
+
+1. Resolve the multisampled scene unless already resolved.
+2. Motion accumulation when enabled; its result becomes the basis. This is the
+   game's skill echo (Vanish and Vague trails, the camera-mode change): it keeps
+   its own history after temporal antialiasing.
 3. Bright-contrast quarter downsample when enabled.
 4. Bloom. Level 0 is a 13-tap downsample of the basis (five 2x2 groups weighted
    0.5 and 4 x 0.125, each also weighted by 1/(1+luma) so that isolated
    overbright texels cannot flicker), followed by a soft-knee threshold on the
-   largest channel (`bloomThreshold`, `bloomKnee`). Each further level is a
+   largest channel (`bloomThreshold`, `bloomKnee`), plus the lens scatter: the
+   downsampled level times `lensScatter / bloomIntensity`
+   (`outputParameters.w`). Each further level is a
    plain 13-tap downsample of the previous one. From the coarsest level up,
    each level is tent-upsampled (3x3, weights 1-2-1) and added into the next
    finer one with additive hardware blending.
-5. Final pass into the presentation target: the basis (with bright-contrast
-   when enabled) plus bloom level 0 times `bloomIntensity / levels`, then the
-   tone map; alpha is the basis alpha.
+5. Final pass into the presentation target: the basis, contrast-adaptive
+   sharpened after temporal antialiasing (`gradeParameters.z`), with
+   bright-contrast when enabled, times `1 - lensScatter` (`outputParameters.z`),
+   plus bloom level 0 times `bloomIntensity / levels`, then the tone map, the
+   sRGB encoding, the colour grading table and the output dither; alpha is the
+   basis alpha. Motion accumulation, bright-contrast and bloom therefore operate
+   on linear light.
+
+Physical bloom. A real lens scatters a small share of all light around it,
+not only the light above a threshold. `lensScatter` (0.04) of the scene leaves
+the basis and returns through the bloom chain, whose levels average to the
+prefiltered energy, so the scattered light is conserved: bright sky edges,
+lamps and sunlit walls take a soft veil over the dark around them, uniform
+areas are unchanged, and the classic threshold bloom of additive glows and PBR
+highlights remains. The share is removed only in a pass that adds the bloom
+back, and without a bloom chain (bloom disabled or a scene below the minimum
+level size) nothing is scattered (`PopulateOutputParameters`).
+
+Dither. The final pass adds triangular noise of one 8-bit step
+(`outputDither`), the sum of two interleaved gradient noises at fixed pixel
+offsets, to the encoded colour before the RGBA8 target rounds it: smooth
+gradients such as the sky, fog and the volumetric veil keep no bands. The
+pattern is fixed per pixel, so a still image stays still.
+
+Tone mapper. `PRISTON_TONEMAP=agx` (process environment, read once) selects
+AgX (`AgxToneMap`, Sobotka's transform with Wrensch's minimal fit: an inset of
+the primaries, a log2 encoding over -12.47 to 4.03 stops around 0.18, a
+polynomial sigmoid, the outset and a 2.2 display gamma). It keeps middle grey
+near middle grey, leaves headroom below display white and desaturates bright
+light like film; classic art authored for display white looks flatter and
+less saturated under it, so the default remains the PBR Neutral operator.
 
 The tone map is `ToneMapColor` in `src/render/shared/HdrComposition.h`,
-mirrored by both filter shaders. It multiplies by `exposure` and replaces
-negative or non-finite channels with zero. If the largest channel does not
-exceed `shoulderStart`, the color is unchanged. With `shoulderStart` at one,
-channels above one clip individually. For additive stacks this is identical to
-the clamped 8-bit blends, so classic effects keep their white-hot cores. Below
-one, the largest channel is compressed to `start + r*e/(e+r)` (r = 1 - start,
-e = peak - start), which is continuous in value and slope and approaches one.
-Every channel is scaled by the same ratio, which keeps the hue, and the result
-then moves toward the compressed gray by `1 - 1/(0.15*(peak - compressed) + 1)`.
+mirrored by `filter.frag`: the Khronos PBR Neutral operator. It multiplies by
+`exposure` (and the eye-adaptation factor) and replaces negative or non-finite
+channels with zero. With `neutralToe` it subtracts the toe offset
+`x < 0.08 ? x - 6.25 x^2 : 0.04` (x the smallest channel), removing the 4%
+dielectric reflection every lit PBR material adds. If the largest channel is
+below `kToneCompressionStart` (0.8 - 0.04 = 0.76) the color is then unchanged;
+otherwise the peak becomes `1 - d^2/(peak + d - 0.76)` (d = 0.24), every channel
+is scaled by the same ratio, which keeps the hue, and the result moves toward
+the compressed gray by `1 - 1/(0.15*(peak - compressed) + 1)`. The output never
+reaches one, so nothing clips: a classic linear 1.0 white presents as about
+0.88 linear (sRGB 241), and fully saturated values near one desaturate slightly.
+Colors below 0.76 linear (sRGB 226) present exactly as authored. The result is
+encoded with the exact sRGB curve into the RGBA8 presentation target.
 
-| Preset | exposure | shoulderStart | bloomThreshold | bloomKnee | bloomIntensity |
-|---|---|---|---|---|---|
-| Legacy, `HdrCompositionSettings{}` | 1 | 1 | 1 | 0 | 0.6 |
-| Physically based, `PhysicallyBasedHdrComposition()` | 1 | 0.8 | 1 | 0.2 | 0.6 |
+| Preset | exposure | neutralToe | bloomThreshold | bloomKnee | bloomIntensity | lensScatter | eyeAdaptation |
+|---|---|---|---|---|---|---|---|
+| Classic, `HdrCompositionSettings{}` | 1 | no | 1 | 0 | 0.6 | 0.04 | no |
+| Physically based, `PhysicallyBasedHdrComposition()` | 1 | yes | 1 | 0.2 | 0.6 | 0.04 | yes |
+
+Both take `outputDither` 1 and the configured tone mapper. The thresholds are
+in linear light: classic opaque surfaces never exceed one, so only additive
+accumulations and PBR highlights take the threshold bloom; every surface takes
+the lens scatter. `hdr-composition` checks AgX (middle grey, monotonic, below
+one, desaturation) and the output constants; `volumetric-light-render` checks on
+both backends that the lens scatter lights the dark air above a lit floor.
+
+**Colour grading.** `ModernRenderSystem::Initialize` loads
+`image/ColorGrading.png` (relative to the working directory, `bin/Client`) with
+`LoadColorGradingStrip` (`render/shared/ColorGrading.{h,cpp}`). The strip is
+`size` tiles of `size x size` pixels, `size` 16 to 64 (width size², height
+size): inside a tile red grows to the right and green downward, blue selects the
+tile. `tools/make_color_grading_strip.py OUTPUT.png [--size 32]` writes the
+identity strip; grade a screenshot in an image editor, apply the same
+adjustments to the strip and save it at that path. Without the file grading is
+disabled (strength 0); a file whose dimensions are not a strip logs an error and
+is ignored. The table becomes an RGBA8 3D texture (D3D11 `Texture3D` at t4/s4,
+OpenGL `GL_TEXTURE_3D` on unit 4, linear filtering, clamped). The final pass
+samples it at texel centres, `encoded * (size - 1) / size + 0.5 / size`, and
+blends with the encoded color by `gradeParameters.x`; `ApplyColorGrading`
+mirrors it on the CPU.
 
 **Eye adaptation** (physically based preset only). Before the final pass the
-basis is reduced to its mean log luminance: a 256x256 pass stores
-`log(max(luma, 0.0001))` averaged over four bilinear taps (Rec. 709 weights,
-display-encoded values), and four passes average it down through 64, 16 and 4
-to one texel. A 1x1 ping-pong pair keeps two exponential averages of that mean,
+basis is reduced to a robust log luminance (`kAdaptationLevelChain`): a
+256x256 pass (filter pass 7) stores `log(max(luma, 0.0001))` averaged over four
+bilinear taps (Rec. 709 weights, linear values); pass 8 averages it to 64x64;
+pass 10 writes a 64-bin histogram of that level over natural-log luminance -8
+to 4 (one texel per bin, each counting the 4096 texels in its range); pass 11
+finds the bins that hold the 10th and 95th percentiles
+(`adaptationLowPercentile`, `adaptationHighPercentile`) and returns the exact
+mean of the texels in the bins between them (`TrimmedMeanLog` is its CPU
+mirror). The darkest corners and the sun, specular glints or bright effects
+therefore do not move the exposure, and a uniform scene keeps its exact level:
+the histogram chooses bins, it does not quantize the result. A 1x1 ping-pong pair keeps two exponential averages of that mean,
 short (0.5 s) and long (20 s), blended with `1 - exp(-frameSeconds/constant)`;
 the frame time is the steady-clock interval between compositions measured by
 `ModernRenderSystem`, clamped to one second.
@@ -230,13 +494,10 @@ the physically based preset whenever it draws a stage whose metallic/roughness
 batches hold more than half of its triangles (`StageEntry::physicallyBased`,
 computed once when the stage mesh is built): the HD remasters.
 
-On classic content only the overbright pixels change: they gain bloom, and with
-the legacy preset they clip per channel as before. In the crowd benchmark the
-pre-HDR and HDR D3D11 scenes differ by at most 2 of 255 on any channel. That
-residue comes from the half-float intermediate precision: the 8-bit target
-rounded after every blend. OpenGL at equal sample counts also differs at about
-60 isolated edge pixels out of 1.9 million. `ReadScene` converts the half floats with
-`DisplayByteColor` under the frame's preset: tone map, no bloom.
+`ReadScene` returns the presented bytes of the resolved scene without bloom or
+eye adaptation (`PresentedSceneByteColor`): tone map, sRGB encoding and colour
+grading for the linear HDR scene, or the stored bytes when the scene was drawn
+display-encoded.
 
 Measured on a GTX 1050 Ti at 1920x1009 with 8x MSAA (crowd benchmark,
 bright-contrast and motion blur off): the D3D11 composition pass rose from

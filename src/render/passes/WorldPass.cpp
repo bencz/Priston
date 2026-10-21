@@ -20,21 +20,37 @@ namespace Render
 			return quality;
 		}
 	}
+	void ModernRenderSystem::UpdateSurfaceClock(DWORD renderTime)
+	{
+		if(surfaceClockSet_)
+			return;
+		const float now = static_cast<float>(renderTime % kSurfaceClockPeriodMilliseconds) / 1000.0f;
+		surfaceClock_[1] = surfaceClockValid_ ? surfaceClock_[0] : now;
+		surfaceClock_[0] = now;
+		surfaceClockSet_ = surfaceClockValid_ = true;
+	}
+
 	void ModernRenderSystem::DrawMesh(const ModernStageResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled, const LodView *lod)
 	{
 		++stageSubmissions_;
 		StageShaderConstants drawConstants = constants;
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
+		UpdateSurfaceClock(renderTime);
+		std::copy_n(surfaceClock_, 2, drawConstants.surfaceMotion + 2);
 		PopulateDirectionalShadowConstants(&drawConstants);
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants);
 		PopulateEnvironmentProbe(drawConstants);
 		PopulatePointShadowConstants(&drawConstants);
+		TagFrameView(drawConstants);
 		CollectPointShadowLights(frameLights, constants);
+		CollectVolumetricLamps(frameLights);
 		worldFrameResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 			renderTime, depthWriteEnabled, shadowFrameActive_, pointShadowFrameActive_, lod);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
-		if((shadowFrameActive_ || pointShadowFrameActive_) && depthWriteEnabled)
+		if(localCaptureFrame_)
+			localResources_.Capture(resource, textureCache_, drawConstants, frameLights, renderTime, depthWriteEnabled);
+		if((shadowFrameActive_ || pointShadowFrameActive_ || screenSpaceFrameActive_) && depthWriteEnabled)
 		{
 			stageShadowSubmissions_.push_back({
 				shadowFrameResources_.Capture(resource, textureCache_, renderTime, lod ? lod->state : nullptr),
@@ -48,17 +64,21 @@ namespace Render
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop, const ActorMaterialOverlay& overlay,
-			std::optional<BlendMode> blend, const LodView *lod)
+			std::optional<BlendMode> blend, const LodView *lod, const void *instance)
 	{
 		++actorSubmissions_;
 		Profiling::CpuDurationScope captureTime(frameMetrics_.Enabled() ? &actorCaptureMs_ : nullptr);
 		StageShaderConstants drawConstants = constants;
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
+		UpdateSurfaceClock(renderTime);
+		std::copy_n(surfaceClock_, 2, drawConstants.surfaceMotion + 2);
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants, !backdrop);
 		if(!backdrop) PopulateEnvironmentProbe(drawConstants);
 		PopulatePointShadowConstants(&drawConstants, !backdrop);
+		if(!backdrop) TagFrameView(drawConstants);
 		if(!backdrop) CollectPointShadowLights(frameLights, constants);
+		if(!backdrop) CollectVolumetricLamps(frameLights);
 		const auto overlayTexture = overlay.texture
 			? textureCache_.LoadLinear(backend_.Device(), backend_.Context(), overlay.texture)
 			: ModernTextureHandle{};
@@ -66,13 +86,17 @@ namespace Render
 			worldAnchor, renderTime, depthWriteEnabled, shadowFrameActive_ && !backdrop,
 			pointShadowFrameActive_ && !backdrop, overlayTexture, overlay.uvOffset, blend,
 			backdrop ? nullptr : lod);
+		// Rigid props join the local probe's world; skinned characters move.
+		if(localCaptureFrame_ && !backdrop && !resource.IsSkinned())
+			localResources_.Capture(resource, textureCache_, drawConstants, frameLights, worldAnchor, renderTime,
+				depthWriteEnabled, false, false, overlayTexture, overlay.uvOffset, blend);
 		if(backdrop && environmentProbe_.Ready())
 			environmentResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 				worldAnchor, renderTime, depthWriteEnabled, false, false, overlayTexture, overlay.uvOffset, blend);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);
 		if(!backdrop && ActorPassCastsShadow(constants))
 			CaptureActorShadowSubmission(resource, worldAnchor, renderTime,
-				constants.alphaRef, blend, lod ? lod->state : nullptr);
+				constants.alphaRef, blend, lod ? lod->state : nullptr, instance);
 		if(!sceneCaptureActive_)
 			FlushWorld();
 	}
@@ -99,9 +123,9 @@ namespace Render
 		return resource.UpdateDeformed(backend_.Device(), backend_.Context(), mesh, renderTime, &textureCache_, deformationChanged);
 	}
 
-	bool ModernRenderSystem::UpdateStageTextures(ModernStageResources &resource, DWORD renderTime, bool loadAllPending)
+	bool ModernRenderSystem::UpdateStageTextures(ModernStageResources &resource, DWORD renderTime)
 	{
-		return resource.UpdateTextures(backend_.Device(), backend_.Context(), &textureCache_, renderTime, loadAllPending);
+		return resource.UpdateTextures(backend_.Device(), backend_.Context(), &textureCache_, renderTime);
 	}
 
 	bool ModernRenderSystem::UpdateActorResources(

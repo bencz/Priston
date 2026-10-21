@@ -9,7 +9,7 @@ namespace Priston
 namespace Render
 {
 	// Image-based lighting resources of one render system: the captured backdrop
-	// (sRGB cube with a full mip chain), its GGX-prefiltered specular cube, the
+	// (linear half-float cube with a full mip chain), its GGX-prefiltered specular cube, the
 	// diffuse irradiance cube (alpha = mean backdrop luminance) and the split-sum
 	// environment BRDF table.
 	class D3D11EnvironmentProbe
@@ -23,7 +23,9 @@ namespace Render
 		D3D11EnvironmentProbe &operator=(const D3D11EnvironmentProbe &) = delete;
 		~D3D11EnvironmentProbe() { Shutdown(); }
 
-		bool Initialize(ID3D11Device *device);
+		// depth adds a depth buffer to the capture, for world geometry (local
+		// reflection probes); backdrops draw without one, in submission order.
+		bool Initialize(ID3D11Device *device, bool depth = false);
 		void Shutdown();
 		bool Ready() const { return filterPixelShader_ != nullptr; }
 		// Saves the viewport and scissor that Filter restores.
@@ -32,6 +34,8 @@ namespace Render
 		void BeginFace(ID3D11DeviceContext *context, unsigned face, const float clearColor[4]);
 		// Builds the capture mips and filters them into the specular and irradiance cubes.
 		void Filter(ID3D11DeviceContext *context);
+		// Ends a capture that does not filter yet (one face of an amortized capture).
+		void EndCapture(ID3D11DeviceContext *context);
 
 		ID3D11ShaderResourceView *Specular() const { return specularView_; }
 		ID3D11ShaderResourceView *Irradiance() const { return irradianceView_; }
@@ -57,6 +61,8 @@ namespace Render
 		ID3D11Texture2D *brdf_ = nullptr;
 		ID3D11ShaderResourceView *brdfView_ = nullptr;
 		ID3D11SamplerState *sampler_ = nullptr;
+		ID3D11Texture2D *depth_ = nullptr;
+		ID3D11DepthStencilView *depthTarget_ = nullptr;
 		ID3D11VertexShader *filterVertexShader_ = nullptr;
 		ID3D11PixelShader *filterPixelShader_ = nullptr;
 		ID3D11Buffer *constants_ = nullptr;

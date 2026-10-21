@@ -182,6 +182,8 @@ int RunWikiMeleeWeaponsTests();
 int RunWikiRangedWeaponsTests();
 int RunWikiMagicWeaponsTests();
 int RunModelLoadingTests();
+int RunActorNameTests();
+int RunBlessCastleStateTests();
 
 int main(int argc, char** argv)
 {
@@ -191,6 +193,10 @@ int main(int argc, char** argv)
             return RunExpTotalsTests();
         if (argc == 2 && std::string(argv[1]) == "--model-loading")
             return RunModelLoadingTests();
+        if (argc == 2 && std::string(argv[1]) == "--actor-names")
+            return RunActorNameTests();
+        if (argc == 2 && std::string(argv[1]) == "--bless-castle-state")
+            return RunBlessCastleStateTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
             return RunItemOrganizationTests(false);
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")

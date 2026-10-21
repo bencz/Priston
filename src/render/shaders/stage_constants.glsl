@@ -1,0 +1,182 @@
+
+// StageConstants mirrors StageShaderConstants (render/scene/RenderMesh.h). The
+// three receiver-origin scalars share the 16-byte slot that starts with
+// uAlphaRef; a vec3 would start a new std140 slot.
+layout(std140, binding = 0) uniform StageConstants
+{
+    mat4 uWorldViewProjection;
+    vec4 uColorAdjustment;
+    vec4 uFogColor;
+    vec4 uFogParameters;
+    vec4 uColorClipParameters;
+    vec4 uColorClipTarget;
+    float uAlphaRef;
+    float uShadowReceiverOriginX;
+    float uShadowReceiverOriginY;
+    float uShadowReceiverOriginZ;
+    vec4 uTextureStage[8];
+    vec4 uPointLightPositionRange[8];
+    vec4 uPointLightColor[8];
+    vec4 uPointLightParameters;
+    mat4 uLightViewProjection[3];
+    vec4 uShadowParameters;
+    vec4 uShadowCascadeCoverage;
+    vec4 uPointShadowPositionRange[16];
+    vec4 uPointShadowParameters;
+    vec4 uPointLightShadowSlots[2];
+    vec4 uPointShadowStrength[4];
+    vec4 uEnvironmentAmbient;
+    vec4 uEnvironmentSunlight;
+    vec4 uEnvironmentToSun;
+    vec4 uActorOutlineOffset;
+    vec4 uActorOutlineColor;
+    vec4 uActorMaterialParameters;
+    vec4 uMaterialBaseColor;
+    vec4 uMaterialEmissiveRoughness;
+    vec4 uMaterialParameters;
+    vec4 uMaterialAlpha;
+    vec4 uMaterialChannels;
+    vec4 uCameraPosition;
+    vec4 uActorOrigin;
+    vec4 uActorSkinLight;
+    vec4 uShadowCascadeTexel;
+    vec4 uLodParameters;
+    vec4 uEnvironmentProbe;
+    vec4 uLightClusterParameters;
+    vec4 uMaterialHeight;
+    // x: one when the target is the linear high-dynamic-range scene; zero when
+    // the draw writes display-encoded color directly. y: texture level-of-detail
+    // bias (log2). zw: temporal jitter in normalized device coordinates (world
+    // draws only).
+    vec4 uOutputParameters;
+    // Screen-space occlusion: x one when this draw reads uSceneOcclusion, y
+    // ambient occlusion and z contact shadow strength, w relative distance
+    // tolerance of the upsample.
+    vec4 uAmbientOcclusion;
+    // Camera depth with motion: the previous frame's camera, and an actor's
+    // previous origin.
+    mat4 uPreviousViewProjection;
+    vec4 uPreviousActorOrigin;
+    // Screen-space reflections: x strength (zero disables), y longest ray and z
+    // thickness in world units, w roughness where they end.
+    vec4 uScreenReflection;
+    // View depth of the camera depth: w = y / (z - x) when z is one, otherwise
+    // the depth itself; w noise phase.
+    vec4 uScreenDepth;
+    // Local reflection probe: xyz capture position, w one when valid; the
+    // parallax box's minimum (w highest specular mip) and maximum corners.
+    vec4 uLocalProbeCenter;
+    vec4 uLocalProbeMin;
+    vec4 uLocalProbeMax;
+    // Per selected point light: x one for photometric falloff, y radius of the
+    // emitting sphere in world units.
+    vec4 uPointLightShape[8];
+    // x classic displacement script, y light share a backlit cut-out leaf
+    // transmits, zw render clock of this and the previous frame in seconds.
+    vec4 uSurfaceMotion;
+};
+
+// Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole
+// material along its axis, as the original renderer did, with a slow sway, a
+// faster one and a flutter across the canopy; the phase travels across the
+// world, so neighbouring trees do not move in lockstep. Water wobbles each
+// vertex horizontally by up to 16 units exactly as the original did
+// (x += 16 sin(2 pi (x / 4 + t / 8.192 s)), and z alike). time wraps every
+// 65.536 s; every frequency completes whole cycles in that period. Mirrors
+// MaterialDisplacementReach.
+vec3 SurfaceDisplacement(vec3 position, float time)
+{
+    int script = int(uSurfaceMotion.x + 0.5);
+    if(script == 0)
+        return vec3(0.0);
+    const float tau = 6.28318530718;
+    if(script == 0x200)
+    {
+        vec2 phase = fract(position.xz * 0.25 + time / 8.192) * tau;
+        return vec3(sin(phase.x), 0.0, sin(phase.y)) * 16.0;
+    }
+    float amplitude = script == 0x40 || script == 0x100 ? 4.0 : 1.0;
+    float travel = dot(position.xz, vec2(1.0, 0.7)) / 1200.0;
+    float sway = 0.75 * sin(tau * (time * (24.0 / 65.536) - travel)) +
+        0.25 * sin(tau * (time * (61.0 / 65.536) - 2.3 * travel));
+    float flutter = 0.15 * sin(tau * (time * (157.0 / 65.536) + dot(position, vec3(1.0 / 37.0, 1.0 / 53.0, 1.0 / 41.0))));
+    float shift = amplitude * (sway + flutter);
+    return script == 0x80 || script == 0x100 ? vec3(shift, 0.0, 0.0) : vec3(0.0, 0.0, shift);
+}
+
+// Classic lamps: 1 - d^2/r^2. Photometric lamps (color in byte light times
+// squared world units): the inverse square of distance, never closer than the
+// emitting sphere or one unit, windowed to the range (Karis 2013). Mirrors
+// PointLightAttenuation (render/shared/PointLightFalloff.h).
+float PointLightAttenuation(vec3 offset, float inverseRangeSquared, vec2 shape)
+{
+    float distanceSquared = dot(offset, offset);
+    if(shape.x < 0.5)
+        return max(1.0 - distanceSquared * inverseRangeSquared, 0.0);
+    float ratio = distanceSquared * inverseRangeSquared;
+    float window = saturate(1.0 - ratio * ratio);
+    return window * window / max(distanceSquared, max(shape.y * shape.y, 1.0));
+}
+
+// Outdoor ambient light along unit n: the sky (uEnvironmentAmbient, the light
+// of an upward surface) over the upper hemisphere, and below it the ground,
+// which reflects sky and sun by its albedo (uEnvironmentSunlight.w). Without
+// an outdoor environment the ambient is uniform.
+vec3 SkyAmbient(vec3 n)
+{
+    vec3 ground = uEnvironmentSunlight.w *
+        (uEnvironmentAmbient.rgb + uEnvironmentSunlight.rgb * max(uEnvironmentToSun.y, 0.0));
+    float up = uEnvironmentAmbient.w > 0.5 ? clamp(n.y, -1.0, 1.0) : 1.0;
+    return uEnvironmentAmbient.rgb * (0.5 + 0.5 * up) + ground * (0.5 - 0.5 * up);
+}
+
+// Draws compute display-referred color (classic authored light, fog); the HDR
+// scene stores it as linear light.
+vec4 SceneOutput(vec4 displayColor)
+{
+    return uOutputParameters.x > 0.5 ? vec4(SrgbToLinear(displayColor.rgb), displayColor.a) : displayColor;
+}
+
+// Texture gradient scale of the level-of-detail bias: temporal antialiasing
+// sharpens textures that its accumulation would otherwise soften.
+float TextureGradientScale()
+{
+    return exp2(uOutputParameters.y);
+}
+
+vec3 ReceiverOrigin()
+{
+    return vec3(uShadowReceiverOriginX, uShadowReceiverOriginY, uShadowReceiverOriginZ);
+}
+
+// Selection underlay: clip displacement per W and a Direct3D clip-depth offset.
+vec4 ApplyActorOutlineOffset(vec4 position)
+{
+    if(uActorOutlineOffset.w > 0.5)
+    {
+        position.xy += uActorOutlineOffset.xy * position.w;
+        position.z += uActorOutlineOffset.z;
+    }
+    return position;
+}
+
+vec4 EvaluatePointLights(vec3 position, vec3 lightOrigin)
+{
+    vec4 contribution = vec4(0.0);
+    int lightCount = int(uPointLightParameters.x + 0.5);
+    for(int lightIndex = 0; lightIndex < 8; ++lightIndex)
+    {
+        if(lightIndex >= lightCount)
+            break;
+        vec3 offset = position - (uPointLightPositionRange[lightIndex].xyz - lightOrigin);
+        float attenuation = PointLightAttenuation(offset, uPointLightPositionRange[lightIndex].w,
+            uPointLightShape[lightIndex].xy);
+        contribution += uPointLightColor[lightIndex] * attenuation;
+    }
+    return contribution;
+}
+
+vec4 EvaluatePointLights(vec3 worldPosition)
+{
+    return EvaluatePointLights(worldPosition, vec3(0.0));
+}

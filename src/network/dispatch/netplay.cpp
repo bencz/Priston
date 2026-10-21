@@ -1,3 +1,4 @@
+#include "game/items/ItemTable.h"
 #include "game/actors/progression/Experience.h"
 #include "core/diagnostics/GameLog.h"
 #include "network/protocol/TranscodeNames.h"
@@ -3415,7 +3416,9 @@ int rsTRANS_SERVER::RecvMessage( smTHREADSOCK *pData )
 			//À® ¾ÆÀÌÅÛ È¹µæ µµÂø
 			/*
 			if ( ((sCRAFTITEM_SERVER *)pData->Buff)->Result!=FALSE ) {
-				wsprintf( szBuff, mgRecvItem , ((sCRAFTITEM_SERVER *)pData->Buff)->DesCraftItem.sItemInfo.ItemName );
+				wsprintf( szBuff, mgRecvItem , Priston::Items::ItemDisplayName(
+					((sCRAFTITEM_SERVER *)pData->Buff)->DesCraftItem.sItemInfo.CODE,
+					((sCRAFTITEM_SERVER *)pData->Buff)->DesCraftItem.sItemInfo.ItemName) );
 				cMessageBox.ShowMessageEvent( szBuff );
 			}
 			*/
@@ -9139,7 +9142,8 @@ int	LoadWareHouse( TRANS_WAREHOUSE *lpTransWareHouse , sWAREHOUSE *lpWareHouse ,
 				if ( DeleteEventItem_TimeOut( &lpWareHouse->WareHouseItem[cnt].sItemInfo )==TRUE ) {
 					//ÀÌº¥Æ® ¾ÆÀÌÅÛ ³¯Â¥¸ÂÃç Á¦°Å
 					lpWareHouse->WareHouseItem[cnt].Flag = 0;
-					wsprintf( szMsgBuff , mgItemTimeOut , lpWareHouse->WareHouseItem[cnt].sItemInfo.ItemName );
+					wsprintf( szMsgBuff , mgItemTimeOut , Priston::Items::ItemDisplayName(
+						lpWareHouse->WareHouseItem[cnt].sItemInfo.CODE, lpWareHouse->WareHouseItem[cnt].sItemInfo.ItemName) );
 					AddChatBuff( szMsgBuff , 0 );
 				}
 			}

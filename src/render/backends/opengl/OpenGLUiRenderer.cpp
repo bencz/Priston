@@ -1,5 +1,5 @@
 #include "render/backends/opengl/OpenGLUiRenderer.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
 #include "render/shared/PrimitiveGeometry.h"
 
 #include <algorithm>
@@ -9,6 +9,7 @@
 
 #include "core/diagnostics/Log.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
+#include "render/backends/opengl/OpenGLShaders.h"
 
 namespace Priston
 {
@@ -16,32 +17,6 @@ namespace Render
 {
 	namespace
 	{
-		const char *kUiVertexShader =
-			Priston::Render::EmbeddedShaders::opengl_ui_vertex;
-
-		const char *kUiFragmentShader =
-			Priston::Render::EmbeddedShaders::opengl_ui_fragment;
-
-		GLuint CompileShader(GLenum type, const char *source, const char *label)
-		{
-			GLuint shader = glCreateShader(type);
-			if(!shader)
-				return 0;
-			glShaderSource(shader, 1, &source, 0);
-			glCompileShader(shader);
-			GLint ok = GL_FALSE;
-			glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-			if(ok != GL_TRUE)
-			{
-				char log[1024] = {};
-				glGetShaderInfoLog(shader, sizeof(log), 0, log);
-				Log::getInstance()->output(LOG_ERROR, "OpenGL UI %s shader compile failed: %s", label, log);
-				glDeleteShader(shader);
-				return 0;
-			}
-			return shader;
-		}
-
 		GLint AddressMode(UiAddressMode mode)
 		{
 			switch(mode)
@@ -55,10 +30,7 @@ namespace Render
 	}
 
 	OpenGLUiRenderer::OpenGLUiRenderer() :
-		program_(0), vertexArray_(0), vertexBuffer_(0), positionAttribute_(-1), texCoordAttribute_(-1), colorAttribute_(-1),
-		specularAttribute_(-1), fogColorAttribute_(-1), fogAmountAttribute_(-1), rhwAttribute_(-1),
-		orthoUniform_(-1), useTextureUniform_(-1), textureUniform_(-1),
-		alphaRefUniform_(-1), active_(false),
+		program_(0), vertexArray_(0), vertexBuffer_(0), constantBuffer_(0), active_(false),
 		batchTexture_(0), batchHasTexture_(false), blendMode_(UiBlendMode::Alpha),
 		depthMode_(UiDepthMode::Off), alphaRef_(0.0f), samplingMode_(UiSamplingMode::Point),
 		addressU_(UiAddressMode::Clamp), addressV_(UiAddressMode::Clamp),
@@ -76,68 +48,17 @@ namespace Render
 	{
 		Shutdown();
 
-		GLuint vs = CompileShader(GL_VERTEX_SHADER, kUiVertexShader, "vertex");
-		GLuint fs = CompileShader(GL_FRAGMENT_SHADER, kUiFragmentShader, "fragment");
-		if(!vs || !fs)
+		program_ = LinkOpenGLProgram(CompiledShaders::UiVertex, CompiledShaders::UiFragment, "UI");
+		if(!program_ || !CheckOpenGLUniformBlock(program_, "UI", "UiConstants", sizeof(UiShaderConstants)))
 		{
-			if(vs) glDeleteShader(vs);
-			if(fs) glDeleteShader(fs);
-			return false;
-		}
-
-		program_ = glCreateProgram();
-		glAttachShader(program_, vs);
-		glAttachShader(program_, fs);
-		glBindAttribLocation(program_, 0, "aPosition");
-		glBindAttribLocation(program_, 1, "aTexCoord");
-		glBindAttribLocation(program_, 2, "aColor");
-		glBindAttribLocation(program_, 3, "aSpecular");
-		glBindAttribLocation(program_, 4, "aFogColor");
-		glBindAttribLocation(program_, 5, "aFogAmount");
-		glBindAttribLocation(program_, 6, "aRhw");
-		glLinkProgram(program_);
-		glDeleteShader(vs);
-		glDeleteShader(fs);
-
-		GLint linked = GL_FALSE;
-		glGetProgramiv(program_, GL_LINK_STATUS, &linked);
-		if(linked != GL_TRUE)
-		{
-			char log[1024] = {};
-			glGetProgramInfoLog(program_, sizeof(log), 0, log);
-			Log::getInstance()->output(LOG_ERROR, "OpenGL UI shader link failed: %s", log);
-			glDeleteProgram(program_);
-			program_ = 0;
-			return false;
-		}
-
-		positionAttribute_ = glGetAttribLocation(program_, "aPosition");
-		texCoordAttribute_ = glGetAttribLocation(program_, "aTexCoord");
-		colorAttribute_ = glGetAttribLocation(program_, "aColor");
-		specularAttribute_ = glGetAttribLocation(program_, "aSpecular");
-		fogColorAttribute_ = glGetAttribLocation(program_, "aFogColor");
-		fogAmountAttribute_ = glGetAttribLocation(program_, "aFogAmount");
-		rhwAttribute_ = glGetAttribLocation(program_, "aRhw");
-		orthoUniform_ = glGetUniformLocation(program_, "uOrtho");
-		useTextureUniform_ = glGetUniformLocation(program_, "uUseTexture");
-		textureUniform_ = glGetUniformLocation(program_, "uTexture");
-		alphaRefUniform_ = glGetUniformLocation(program_, "uAlphaRef");
-		if(positionAttribute_ < 0 || texCoordAttribute_ < 0 || colorAttribute_ < 0 ||
-			specularAttribute_ < 0 || fogColorAttribute_ < 0 || fogAmountAttribute_ < 0 || rhwAttribute_ < 0 ||
-			orthoUniform_ < 0 || useTextureUniform_ < 0 ||
-			textureUniform_ < 0 || alphaRefUniform_ < 0)
-		{
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL UI shader interface is incomplete (position=%d uv=%d color=%d specular=%d fogColor=%d fogAmount=%d ortho=%d useTexture=%d texture=%d alphaRef=%d)",
-				positionAttribute_, texCoordAttribute_, colorAttribute_, specularAttribute_, fogColorAttribute_, fogAmountAttribute_,
-				orthoUniform_, useTextureUniform_, textureUniform_, alphaRefUniform_);
 			Shutdown();
 			return false;
 		}
 
 		glGenVertexArrays(1, &vertexArray_);
 		glGenBuffers(1, &vertexBuffer_);
-		if(!vertexArray_ || !vertexBuffer_)
+		glGenBuffers(1, &constantBuffer_);
+		if(!vertexArray_ || !vertexBuffer_ || !constantBuffer_)
 		{
 			Shutdown();
 			return false;
@@ -149,20 +70,16 @@ namespace Render
 		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousBuffer);
 		glBindVertexArray(vertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
-		glEnableVertexAttribArray((GLuint)positionAttribute_);
-		glEnableVertexAttribArray((GLuint)texCoordAttribute_);
-		glEnableVertexAttribArray((GLuint)colorAttribute_);
-		glEnableVertexAttribArray((GLuint)specularAttribute_);
-		glEnableVertexAttribArray((GLuint)fogColorAttribute_);
-		glEnableVertexAttribArray((GLuint)fogAmountAttribute_);
-		glEnableVertexAttribArray((GLuint)rhwAttribute_);
-		glVertexAttribPointer((GLuint)specularAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, specular));
-		glVertexAttribPointer((GLuint)positionAttribute_, 3, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, position));
-		glVertexAttribPointer((GLuint)texCoordAttribute_, 2, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, uv));
-		glVertexAttribPointer((GLuint)colorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, color));
-		glVertexAttribPointer((GLuint)fogColorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogColor));
-		glVertexAttribPointer((GLuint)fogAmountAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogAmount));
-		glVertexAttribPointer((GLuint)rhwAttribute_, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, rhw));
+		// Locations of ui.vert.
+		for(GLuint attribute = 0; attribute < 7; ++attribute)
+			glEnableVertexAttribArray(attribute);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, position));
+		glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, uv));
+		glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, color));
+		glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, specular));
+		glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogColor));
+		glVertexAttribPointer(5, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, fogAmount));
+		glVertexAttribPointer(6, 1, GL_FLOAT, GL_FALSE, sizeof(UiSpriteVertex), (const void *)offsetof(UiSpriteVertex, rhw));
 
 		glBindVertexArray(static_cast<GLuint>(previousArray));
 		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousBuffer));
@@ -190,6 +107,9 @@ namespace Render
 				}
 			}
 		}
+		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
+		glBufferData(GL_UNIFORM_BUFFER, sizeof(UiShaderConstants), nullptr, GL_STREAM_DRAW);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		vertices_.reserve(4096);
 		return true;
 	}
@@ -214,6 +134,12 @@ namespace Render
 			glDeleteVertexArrays(1, &vertexArray_);
 			vertexArray_ = 0;
 		}
+		if(constantBuffer_)
+		{
+			glDeleteBuffers(1, &constantBuffer_);
+			constantBuffer_ = 0;
+		}
+		constantCache_.Invalidate();
 		if(program_)
 		{
 			glDeleteProgram(program_);
@@ -221,20 +147,9 @@ namespace Render
 		}
 		active_ = false;
 		vertices_.clear();
-		positionAttribute_ = -1;
-		texCoordAttribute_ = -1;
-		colorAttribute_ = -1;
-		specularAttribute_ = -1;
-		fogColorAttribute_ = -1;
-		fogAmountAttribute_ = -1;
-		rhwAttribute_ = -1;
-		orthoUniform_ = -1;
-		useTextureUniform_ = -1;
-		textureUniform_ = -1;
-		alphaRefUniform_ = -1;
 	}
 
-	void OpenGLUiRenderer::Begin(OpenGLRenderBackend *, int width, int height)
+	void OpenGLUiRenderer::Begin(OpenGLRenderBackend *, int width, int height, bool linearOutput)
 	{
 		if(!program_ || width <= 0 || height <= 0)
 			return;
@@ -260,18 +175,20 @@ namespace Render
 
 		glUseProgram(program_);
 
-		// Pixel->NDC ortho, column-major (matrix * vector), top-left origin.
+		// Pixel->NDC ortho, column-major (matrix * vector), top-left origin and
+		// Direct3D [0, 1] clip depth; the compiled shader converts it for OpenGL.
 		float w = (float)width;
 		float h = (float)height;
 		float ortho[16] = {
 			2.0f / w, 0.0f,      0.0f, 0.0f,
 			0.0f,     -2.0f / h, 0.0f, 0.0f,
-			0.0f,     0.0f,      2.0f, 0.0f,
-			-1.0f,    1.0f,     -1.0f, 1.0f
+			0.0f,     0.0f,      1.0f, 0.0f,
+			-1.0f,    1.0f,      0.0f, 1.0f
 		};
-		glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
-		glUniform1i(textureUniform_, 0);
-		glUniform1f(alphaRefUniform_, 0.0f);
+		std::memcpy(constants_.ortho, ortho, sizeof(ortho));
+		constants_.alphaRef = 0.0f;
+		constants_.outputLinear = linearOutput ? 1.0f : 0.0f;
+		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
 		glBindSampler(0, samplers_[static_cast<int>(samplingMode_)]
 			[static_cast<int>(addressU_)][static_cast<int>(addressV_)]);
 	}
@@ -304,7 +221,7 @@ namespace Render
 			return;
 		Flush();
 		alphaRef_ = alphaRef;
-		glUniform1f(alphaRefUniform_, alphaRef_);
+		constants_.alphaRef = alphaRef_;
 	}
 
 	void OpenGLUiRenderer::SetSamplingMode(UiSamplingMode mode)
@@ -375,7 +292,9 @@ namespace Render
 
 		glBindVertexArray(vertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
-		glUniform1f(useTextureUniform_, batchHasTexture_ ? 1.0f : 0.0f);
+		constants_.useTexture = batchHasTexture_ ? 1.0f : 0.0f;
+		UploadConstants();
+		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, batchHasTexture_ ? batchTexture_ : 0);
 
@@ -405,6 +324,16 @@ namespace Render
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 		vertices_.clear();
+	}
+
+	void OpenGLUiRenderer::UploadConstants()
+	{
+		if(constantCache_.Matches(constants_))
+			return;
+		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
+		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(UiShaderConstants), &constants_);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
+		constantCache_.Commit(constants_);
 	}
 
 	void OpenGLUiRenderer::DrawQuad(const UiRect &dst, float u0, float v0, float u1, float v1, unsigned int rgba, const UiTexture *texture, float additive)

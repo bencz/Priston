@@ -207,7 +207,7 @@ template <class Backend> class ActorResources
         textureOwner_ = cache;
         textures_.Update(batches, renderTime, initializeAll, cache != nullptr, [&](const Priston::Render::TextureReference *texture) {
             return Backend::LoadTexture(device, context, cache, texture, owner);
-        }, 0, [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture, auto *pending) {
+        }, [&](const MeshBatch &batch, unsigned stage, const smLib3d::Texture &texture, auto *pending) {
             return cache->LoadAsset(device, context, texture, *batch.assetDirectory,
                 ResolveAssetTextureUsage(batch, stage), owner, pending);
         });

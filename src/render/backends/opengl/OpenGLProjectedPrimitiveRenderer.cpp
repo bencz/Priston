@@ -1,5 +1,5 @@
 #include "render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
 #include "render/shared/PrimitiveGeometry.h"
 #include "render/shared/ProjectedMaterial.h"
 #include <string>
@@ -11,6 +11,7 @@
 
 #include "core/diagnostics/Log.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
+#include "render/backends/opengl/OpenGLShaders.h"
 
 namespace Priston
 {
@@ -18,29 +19,6 @@ namespace Render
 {
 	namespace
 	{
-		const char *kVertexShader = Priston::Render::EmbeddedShaders::opengl_projected_vertex;
-
-		const std::string kFragmentText = std::string("#version 330 core\n") +
-			Priston::Render::EmbeddedShaders::opengl_material +
-			Priston::Render::EmbeddedShaders::opengl_projected_fragment;
-		const char *kFragmentShader = kFragmentText.c_str();
-
-		GLuint Compile(GLenum type, const char *source, const char *label)
-		{
-			GLuint shader = glCreateShader(type);
-			glShaderSource(shader, 1, &source, nullptr);
-			glCompileShader(shader);
-			GLint compiled = GL_FALSE;
-			glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-			if(compiled == GL_TRUE) return shader;
-			char log[2048] = {};
-			glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL projected primitive %s shader compile failed: %s", label, log);
-			glDeleteShader(shader);
-			return 0;
-		}
-
 		GLint AddressMode(UiAddressMode mode)
 		{
 			switch(mode)
@@ -69,15 +47,7 @@ namespace Render
 
 	}
 
-	OpenGLProjectedPrimitiveRenderer::OpenGLProjectedPrimitiveRenderer()
-	{
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			uvAttributes_[stage] = -1;
-			textureUniforms_[stage] = -1;
-			materialLayerUniforms_[stage] = -1;
-		}
-	}
+	OpenGLProjectedPrimitiveRenderer::OpenGLProjectedPrimitiveRenderer() = default;
 
 	OpenGLProjectedPrimitiveRenderer::~OpenGLProjectedPrimitiveRenderer()
 	{
@@ -89,73 +59,15 @@ namespace Render
 		if(!device)
 			return false;
 		Shutdown();
-		GLuint vertexShader = Compile(GL_VERTEX_SHADER, kVertexShader, "vertex");
-		GLuint fragmentShader = Compile(GL_FRAGMENT_SHADER, kFragmentShader, "fragment");
-		if(!vertexShader || !fragmentShader)
+		program_ = LinkOpenGLProgram(CompiledShaders::ProjectedVertex, CompiledShaders::ProjectedFragment,
+			"projected primitive");
+		if(!program_ || !CheckOpenGLUniformBlock(program_, "projected primitive", "ProjectedConstants",
+			sizeof(ProjectedShaderConstants)))
 		{
-			if(vertexShader) glDeleteShader(vertexShader);
-			if(fragmentShader) glDeleteShader(fragmentShader);
-			return false;
-		}
-		program_ = glCreateProgram();
-		glAttachShader(program_, vertexShader);
-		glAttachShader(program_, fragmentShader);
-		const char *attributes[] = {"aPosition", "aRhw", "aDiffuse", "aSpecular", "aFogColor", "aFogAmount",
-			"aUv0", "aUv1", "aUv2", "aUv3", "aUv4", "aUv5", "aUv6", "aUv7"};
-		for(unsigned int index = 0; index < sizeof(attributes) / sizeof(attributes[0]); ++index)
-			glBindAttribLocation(program_, index, attributes[index]);
-		glLinkProgram(program_);
-		glDeleteShader(vertexShader);
-		glDeleteShader(fragmentShader);
-		GLint linked = GL_FALSE;
-		glGetProgramiv(program_, GL_LINK_STATUS, &linked);
-		if(linked != GL_TRUE)
-		{
-			char log[2048] = {};
-			glGetProgramInfoLog(program_, sizeof(log), nullptr, log);
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL projected primitive shader link failed: %s", log);
 			Shutdown();
 			return false;
 		}
-
-		positionAttribute_ = glGetAttribLocation(program_, "aPosition");
-		rhwAttribute_ = glGetAttribLocation(program_, "aRhw");
-		diffuseAttribute_ = glGetAttribLocation(program_, "aDiffuse");
-		specularAttribute_ = glGetAttribLocation(program_, "aSpecular");
-		fogColorAttribute_ = glGetAttribLocation(program_, "aFogColor");
-		fogAmountAttribute_ = glGetAttribLocation(program_, "aFogAmount");
-		orthoUniform_ = glGetUniformLocation(program_, "uOrtho");
-		outlineColorUniform_ = glGetUniformLocation(program_, "uOutlineColor");
-		outlineUniform_ = glGetUniformLocation(program_, "uOutline");
-		alphaRefUniform_ = glGetUniformLocation(program_, "uAlphaRef");
-		bool complete = positionAttribute_ >= 0 && rhwAttribute_ >= 0 && diffuseAttribute_ >= 0 &&
-			specularAttribute_ >= 0 && fogColorAttribute_ >= 0 && fogAmountAttribute_ >= 0 &&
-			orthoUniform_ >= 0 && outlineColorUniform_ >= 0 && outlineUniform_ >= 0 && alphaRefUniform_ >= 0;
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-		{
-			char name[32];
-			std::snprintf(name, sizeof(name), "aUv%u", stage);
-			uvAttributes_[stage] = glGetAttribLocation(program_, name);
-			std::snprintf(name, sizeof(name), "uTexture[%u]", stage);
-			textureUniforms_[stage] = glGetUniformLocation(program_, name);
-			std::snprintf(name, sizeof(name), "uMaterialLayer[%u]", stage);
-			materialLayerUniforms_[stage] = glGetUniformLocation(program_, name);
-			complete = complete && uvAttributes_[stage] >= 0 && textureUniforms_[stage] >= 0 &&
-				materialLayerUniforms_[stage] >= 0;
-		}
-		if(!complete)
-		{
-			Log::getInstance()->output(LOG_ERROR,
-				"OpenGL projected primitive shader interface is incomplete");
-			Shutdown();
-			return false;
-		}
-
-		glUseProgram(program_);
-		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-			glUniform1i(textureUniforms_[stage], static_cast<GLint>(stage));
-		glUseProgram(0);
+		glGenBuffers(1, &constantBuffer_);
 		glGenVertexArrays(1, &vertexArray_);
 		glGenBuffers(1, &vertexBuffer_);
 		for(int filter = 0; filter < 2; ++filter)
@@ -180,11 +92,14 @@ namespace Render
 					glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T,
 						AddressMode(static_cast<UiAddressMode>(addressV)));
 				}
-		if(!vertexArray_ || !vertexBuffer_)
+		if(!vertexArray_ || !vertexBuffer_ || !constantBuffer_)
 		{
 			Shutdown();
 			return false;
 		}
+		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
+		glBufferData(GL_UNIFORM_BUFFER, sizeof(ProjectedShaderConstants), nullptr, GL_STREAM_DRAW);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 
 		GLint previousVertexArray = 0;
 		GLint previousArrayBuffer = 0;
@@ -192,21 +107,22 @@ namespace Render
 		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousArrayBuffer);
 		glBindVertexArray(vertexArray_);
 		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
-		auto attribute = [](GLint location, GLint size, GLenum type, GLboolean normalized,
+		// Locations of projected.vert.
+		auto attribute = [](GLuint location, GLint size, GLenum type, GLboolean normalized,
 			std::size_t offset)
 		{
-			glEnableVertexAttribArray(static_cast<GLuint>(location));
-			glVertexAttribPointer(static_cast<GLuint>(location), size, type, normalized,
+			glEnableVertexAttribArray(location);
+			glVertexAttribPointer(location, size, type, normalized,
 				sizeof(ProjectedPrimitiveVertex), reinterpret_cast<const void *>(offset));
 		};
-		attribute(positionAttribute_, 3, GL_FLOAT, GL_FALSE, offsetof(ProjectedPrimitiveVertex, position));
-		attribute(rhwAttribute_, 1, GL_FLOAT, GL_FALSE, offsetof(ProjectedPrimitiveVertex, rhw));
-		attribute(diffuseAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(ProjectedPrimitiveVertex, diffuse));
-		attribute(specularAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(ProjectedPrimitiveVertex, specular));
-		attribute(fogColorAttribute_, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(ProjectedPrimitiveVertex, fogColor));
-		attribute(fogAmountAttribute_, 1, GL_FLOAT, GL_FALSE, offsetof(ProjectedPrimitiveVertex, fogAmount));
+		attribute(0, 3, GL_FLOAT, GL_FALSE, offsetof(ProjectedPrimitiveVertex, position));
+		attribute(1, 1, GL_FLOAT, GL_FALSE, offsetof(ProjectedPrimitiveVertex, rhw));
+		attribute(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(ProjectedPrimitiveVertex, diffuse));
+		attribute(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(ProjectedPrimitiveVertex, specular));
+		attribute(4, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(ProjectedPrimitiveVertex, fogColor));
+		attribute(5, 1, GL_FLOAT, GL_FALSE, offsetof(ProjectedPrimitiveVertex, fogAmount));
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-			attribute(uvAttributes_[stage], 2, GL_FLOAT, GL_FALSE,
+			attribute(6 + stage, 2, GL_FLOAT, GL_FALSE,
 				offsetof(ProjectedPrimitiveVertex, uv) + stage * sizeof(float) * 2);
 		glBindVertexArray(static_cast<GLuint>(previousVertexArray));
 		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previousArrayBuffer));
@@ -231,12 +147,13 @@ namespace Render
 		if(vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
 		if(vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
 		if(program_) glDeleteProgram(program_);
+		if(constantBuffer_) glDeleteBuffers(1, &constantBuffer_);
 		vertexArray_ = 0;
 		vertexBuffer_ = 0;
 		program_ = 0;
+		constantBuffer_ = 0;
 		bindings_ = {};
-		materialCache_.Invalidate();
-		orthoWidth_ = orthoHeight_ = 0;
+		constantCache_.Invalidate();
 		vertexRing_.Reset();
 	}
 
@@ -367,32 +284,24 @@ namespace Render
 		if(bindings_.BindBlend(blendMode, true))
 			SetBlendMode(blendMode);
 
-		if(orthoWidth_ != width || orthoHeight_ != height)
-		{
-			const float w = static_cast<float>(width);
-			const float h = static_cast<float>(height);
-			const float ortho[16] = {
-				2.0f / w, 0.0f, 0.0f, 0.0f,
-				0.0f, -2.0f / h, 0.0f, 0.0f,
-				0.0f, 0.0f, 2.0f, 0.0f,
-				-1.0f, 1.0f, -1.0f, 1.0f};
-			glUniformMatrix4fv(orthoUniform_, 1, GL_FALSE, ortho);
-			orthoWidth_ = width;
-			orthoHeight_ = height;
-		}
+		ProjectedShaderConstants constants = {};
+		const float w = static_cast<float>(width);
+		const float h = static_cast<float>(height);
+		constants.ortho[0] = 2.0f / w; constants.ortho[5] = -2.0f / h; constants.ortho[10] = 1.0f;
+		constants.ortho[12] = -1.0f; constants.ortho[13] = 1.0f; constants.ortho[15] = 1.0f;
 		bool hasTexture[kMaxMaterialTextureStages] = {};
 		for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			hasTexture[stage] = textures && textures[stage] && textures[stage]->texture;
-		const auto material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
-		if(!materialCache_.Matches(material))
+		constants.material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
+		constants.material.outputLinear = sceneLinear_ ? 1.0f : 0.0f;
+		if(!constantCache_.Matches(constants))
 		{
-			glUniform4fv(outlineColorUniform_, 1, material.outlineColor);
-			glUniform1f(outlineUniform_, material.outline);
-			glUniform1f(alphaRefUniform_, material.alphaRef);
-			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
-				glUniform4fv(materialLayerUniforms_[stage], 1, material.layers[stage]);
-			materialCache_.Commit(material);
+			glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
+			glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
+			glBindBuffer(GL_UNIFORM_BUFFER, 0);
+			constantCache_.Commit(constants);
 		}
+		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
 
 		for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 		{

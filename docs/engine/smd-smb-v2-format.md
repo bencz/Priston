@@ -103,8 +103,9 @@ when that saves more than 1/16 of their size; the reader rejects frames without
 a content size, frames not exactly `length` bytes long, and content beyond the
 allocation or file budget.
 The layouts are: metadata (ID 1) version `6`, nodes (ID 2) `1`, meshes (ID 3) `6`, materials (ID 4) `3`,
-textures (ID 5) `4`, animation (ID 6) `4`, instances, lights and cameras (IDs 7-9) `1`. No other version is
-decoded. IDs must occur in increasing order from 1 through 9.
+textures (ID 5) `4`, animation (ID 6) `4`, instances (ID 7) `1`, lights (ID 8) `2` and cameras (ID 9) `1`.
+No other version is decoded, except lights version `1`, which lacks the radius suffix below and decodes
+point lights. IDs must occur in increasing order from 1 through 9.
 Each chunk begins at a 16-byte aligned offset and must not overlap earlier data. Padding written between chunks is zero.
 CRC-32 uses reflected polynomial `0xedb88320`, initial state `0xffffffff` and final complement, computed eight bytes per step. It detects corruption; it is not authentication.
 The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered entries, invalid ranges, checksum failures and trailing chunk/file bytes.
@@ -118,7 +119,7 @@ The decoder rejects unknown IDs/versions, missing chunks, duplicate/reordered en
 | 5 | Texture references, optional source opacity paths and color spaces |
 | 6 | Animation clips, tracks, pre-roll keys, affine segments and events |
 | 7 | External asset instances and their transforms |
-| 8 | Lights |
+| 8 | Lights: name, position, color, range and flags each; then (version 2) a real array of the emitting sphere radii, one per light, finite and not negative |
 | 9 | Cameras |
 
 The source/dependency digests use 64-bit FNV-1a for cache identity, not cryptographic integrity. Model identity must not depend on a pointer or an operating-system path handle.

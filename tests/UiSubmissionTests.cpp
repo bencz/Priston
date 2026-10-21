@@ -62,8 +62,8 @@ int main(int argc, char** argv)
 {
     SDL_SetMainReady();
     if(SDL_Init(SDL_INIT_VIDEO)) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     const int drawableSize = argc == 3 && std::string(argv[1]) == "--item-alpha" ? 128 : 64;
     auto* window = SDL_CreateWindow("UI submission fixture", 0, 0, drawableSize, drawableSize,

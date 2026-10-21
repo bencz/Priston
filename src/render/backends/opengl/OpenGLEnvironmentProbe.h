@@ -10,7 +10,7 @@ namespace Render
 	class OpenGLRenderBackend;
 
 	// Image-based lighting resources of one render system: the captured backdrop
-	// (sRGB cube with a full mip chain), its GGX-prefiltered specular cube, the
+	// (linear half-float cube with a full mip chain), its GGX-prefiltered specular cube, the
 	// diffuse irradiance cube (alpha = mean backdrop luminance) and the split-sum
 	// environment BRDF table.
 	class OpenGLEnvironmentProbe
@@ -25,7 +25,9 @@ namespace Render
 		OpenGLEnvironmentProbe &operator=(const OpenGLEnvironmentProbe &) = delete;
 		~OpenGLEnvironmentProbe() { Shutdown(); }
 
-		bool Initialize(OpenGLRenderBackend *device);
+		// depth adds a depth buffer to the capture, for world geometry (local
+		// reflection probes); backdrops draw without one, in submission order.
+		bool Initialize(OpenGLRenderBackend *device, bool depth = false);
 		void Shutdown();
 		bool Ready() const { return program_ != 0; }
 		// Saves the framebuffer, viewport and scissor test that Filter restores.
@@ -34,6 +36,8 @@ namespace Render
 		void BeginFace(OpenGLRenderBackend *context, unsigned face, const float clearColor[4]);
 		// Builds the capture mips and filters them into the specular and irradiance cubes.
 		void Filter(OpenGLRenderBackend *context);
+		// Ends a capture that does not filter yet (one face of an amortized capture).
+		void EndCapture(OpenGLRenderBackend *context);
 
 		GLuint Specular() const { return specular_; }
 		GLuint Irradiance() const { return irradiance_; }
@@ -44,8 +48,9 @@ namespace Render
 
 		GLuint capture_ = 0, specular_ = 0, irradiance_ = 0, brdf_ = 0;
 		GLuint framebuffer_ = 0;
+		GLuint depth_ = 0;
 		GLuint program_ = 0;
-		GLint sourceCube_ = -1, parameters_ = -1, sizes_ = -1;
+		GLuint constants_ = 0;
 		unsigned captureMips_ = 0;
 		GLint savedFramebuffer_ = 0;
 		GLint savedViewport_[4] = {};

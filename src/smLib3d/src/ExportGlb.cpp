@@ -880,6 +880,8 @@ private:
 			if (light.flags & LightLens) flags.push_back("\"priston_lamp_flare\":true");
 			if (light.flags & LightObject) flags.push_back("\"priston_lamp_baked\":true");
 			if (light.flags & LightPulse) flags.push_back("\"priston_lamp_pulse\":true");
+			if (light.flags & LightPhotometric) flags.push_back("\"priston_lamp_photometric\":true");
+			if (light.radius > 0) flags.push_back("\"priston_lamp_radius\":" + Number(light.radius));
 			flags.push_back("\"priston_lamp_range\":" + Number(light.range * 256));
 			nodes_[node].extra += ",\"extensions\":{\"KHR_lights_punctual\":{\"light\":" + std::to_string(found.first->second) + "}}";
 			if (!flags.empty()) nodes_[node].extra += ",\"extras\":{" + Writer::Join(flags) + "}";

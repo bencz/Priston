@@ -3,6 +3,7 @@
 #include "render/scene/RenderMesh.h"
 #include "core/diagnostics/GameLog.h"
 #include "presentation/environment/StageLighting.h"
+#include "presentation/environment/PhotometricExposure.h"
 #include "platform/Platform.h"
 #include <stdio.h>
 #include <math.h>
@@ -781,10 +782,19 @@ int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
     for (const auto &light : lpStage->Model()->Data().lights) {
         const auto world = light.position + lpStage->Model()->Data().origin;
         const POINT3D position{Priston::WorldToFixed(world.x), Priston::WorldToFixed(world.y), Priston::WorldToFixed(world.z)};
-        const int red = static_cast<int>(std::lround(light.color.x * 255));
-        const int green = static_cast<int>(std::lround(light.color.y * 255));
-        const int blue = static_cast<int>(std::lround(light.color.z * 255));
+        // Photometric lamps: candela to byte light times squared world units at
+        // this frame's exposure; their brightness needs no darkness scaling.
+        const bool photometric = (light.flags & smLIGHT_TYPE_PHOTOMETRIC) != 0;
+        const double scale = photometric ?
+            Priston::Presentation::PhotometricLampScale(Priston::Presentation::CurrentPhotometricEv100()) : 255.0;
+        const auto channel = [scale](double value) {
+            return static_cast<int>(std::lround(std::clamp(value * scale, -2.0e9, 2.0e9)));
+        };
+        const int red = channel(light.color.x);
+        const int green = channel(light.color.y);
+        const int blue = channel(light.color.z);
         const int range = Priston::WorldToFixed(light.range * 256);
+        const int sourceRadius = Priston::WorldToFixed(light.radius);
 
 		dx = (x-position.x)>>FLOATNS;
 		dy = (y-position.y)>>FLOATNS;
@@ -806,8 +816,13 @@ int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
 										  Priston::Presentation::NightLampChannel(red, DarkLevel),
 						Priston::Presentation::NightLampChannel(green, DarkLevel),
 						Priston::Presentation::NightLampChannel(blue, DarkLevel),
-										  0, range );
+										  0, range, sourceRadius );
 				//######################################################################################
+			}
+			else if ( photometric ) {
+				Priston::Render::projectedGeometry.AddDynamicLight( light.flags,
+										  position.x,position.y,position.z,
+										  red, green, blue, 0, range, sourceRadius );
 			}
 			else {
 				if ( DarkLevel>0 ) {
@@ -819,7 +834,7 @@ int SetStageDynLight(Priston::World::Stage *lpStage , int x, int y, int z)
 											  (red*DarkLevel)>>8,
 											  (green*DarkLevel)>>8,
 											  (blue*DarkLevel)>>8,
-											  0 , range );
+											  0 , range, sourceRadius );
 					//######################################################################################
 				}
 			}
@@ -4267,6 +4282,13 @@ int DrawClanMark_EachBox( UiImageHandle clanMark , int x, int y)
 	return TRUE;
 }
 
+// image\cw.tga is 256 texels square: four transparent texels, then a two-texel
+// border line. The portrait scissor starts inside that line.
+int PortraitFrameInset( int size )
+{
+	return ( size*6 + 255 )/256;
+}
+
 int FitPortraitCameraZ( const smCHAR *actor, int baseCameraZ, int frameWidth, int layoutHeight )
 {
 	if ( !actor || baseCameraZ<=0 || frameWidth<=16 || WinSizeY<=0 )
@@ -4473,8 +4495,8 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 		// The portrait is an immediate 3D pass. Submit its background first.
 		renderDevice.FlushUi();
 		renderDevice.ClearViewport(Priston::Render::ClearTarget::Depth);
-		renderDevice.SetSceneScissor(true, MidX-(w>>1)+4, MidY-(h>>1)+4,
-			MidX+(w>>1)-4, MidY+(h>>1)-4);
+		renderDevice.SetSceneScissor(true, MidX-(w>>1)+PortraitFrameInset(w), MidY-(h>>1)+PortraitFrameInset(h),
+			MidX+(w>>1)-PortraitFrameInset(w), MidY+(h>>1)-PortraitFrameInset(h));
 		const int portraitColorR = Priston::Render::projectedGeometry.Color_R;
 		const int portraitColorG = Priston::Render::projectedGeometry.Color_G;
 		const int portraitColorB = Priston::Render::projectedGeometry.Color_B;

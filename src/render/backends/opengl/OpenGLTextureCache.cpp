@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <SDL.h>
 #include <string.h>
 #include <vector>
 
@@ -37,12 +36,9 @@ using Priston::Render::HasExtension;
 namespace
 {
 	// Capability state belongs to this cache/context lifetime, not the process.
+	// Anisotropic filtering is core in OpenGL 4.6.
 	float QueryMaxAnisotropy()
 	{
-		if (!SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic") && !SDL_GL_ExtensionSupported("GL_ARB_texture_filter_anisotropic"))
-		{
-			return 1.0f;
-		}
 		GLfloat maximum = 1.0f;
 		glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maximum);
 		const float selected = std::max(1.0f, std::min(16.0f, maximum));
@@ -192,13 +188,8 @@ namespace Render
 		if (formatSupportChecked_)
 			return formatSupport_;
 		formatSupportChecked_ = true;
-		GLint major = 0, minor = 0;
-		glGetIntegerv(GL_MAJOR_VERSION, &major);
-		glGetIntegerv(GL_MINOR_VERSION, &minor);
-		// RGTC is core since 3.0; BPTC since 4.2 or through the ARB extension.
-		formatSupport_.bc4 = formatSupport_.bc5 = true;
-		formatSupport_.bc7 = major > 4 || (major == 4 && minor >= 2) ||
-			SDL_GL_ExtensionSupported("GL_ARB_texture_compression_bptc");
+		// RGTC (BC4/BC5) and BPTC (BC7) are core in the required OpenGL 4.6.
+		formatSupport_.bc4 = formatSupport_.bc5 = formatSupport_.bc7 = true;
 		return formatSupport_;
 	}
 

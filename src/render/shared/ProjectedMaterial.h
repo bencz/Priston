@@ -13,9 +13,20 @@ struct ProjectedMaterialConstants
     float layers[kMaxMaterialTextureStages][4]; // operation, hasTexture, enabled, reserved
     float alphaRef;
     float outline;
-    float padding[2];
+    // One when the target is the linear HDR scene.
+    float outputLinear;
+    float padding;
 };
 static_assert(sizeof(ProjectedMaterialConstants) == 160);
+
+// projected_interface.glsl ProjectedConstants: the pixel-to-clip transform
+// (Direct3D [0, 1] depth) followed by the material.
+struct ProjectedShaderConstants
+{
+    float ortho[16];
+    ProjectedMaterialConstants material;
+};
+static_assert(sizeof(ProjectedShaderConstants) == 224);
 
 inline ProjectedMaterialConstants BuildProjectedMaterialConstants(
     const ProjectedPrimitiveState& state, const bool (&textures)[kMaxMaterialTextureStages], float alphaRef)

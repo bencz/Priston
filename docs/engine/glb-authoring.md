@@ -324,10 +324,21 @@ classic `dynamic:` light objects. Export with **Include > Punctual Lights**.
 - Type `point` only. The light's node must be in the scene and must not be
   animated (nor any ancestor).
 - Position: the light node's world position (same axes as the stage).
-- Color: `color × intensity`, where 1.0 per channel is the classic full lamp
-  byte 255. Values above 1 are stronger lamps. Check the exported JSON: the
-  engine reads `intensity` as a plain multiplier, so choose the exporter's
+- Color, classic lamps (the default): `color × intensity`, where 1.0 per
+  channel is the classic full lamp byte 255. Values above 1 are stronger lamps.
+  The engine reads `intensity` as a plain multiplier, so choose the exporter's
   lighting mode (or post-process) so that it is not converted to physical units.
+  The lamp falls off as `1 - d²/r²`, like classic stage lamps; lamps converted
+  from SMD/ASE stages are exported this way.
+- Color, photometric lamps (`priston_lamp_photometric`): glTF's own unit,
+  `color × intensity` in candela, as Blender writes it with the **Standard**
+  lighting mode (watts converted at 683 lm/W over 4π). The lamp falls off with
+  the inverse square of distance (one world unit is 3.5 cm), ends smoothly at
+  its range and is shown through the time-of-day exposure (EV100 metered from
+  daylight, about 15 at noon and 12 at dusk, 4 at night): an 800-lumen bulb
+  (about 64 cd) lights its surroundings at night like a classic full lamp at
+  about one metre, starts to show at dusk and is invisible by day. See
+  [photometric lamps](lighting-and-shadows.md#photometric-lamps-exposure-and-sphere-lamps).
 - Range: the lamp's reach in world units. A classic stage light whose stored
   range is `r` (`Light::range`, where 1.0 is 256 units) reaches `r × 256`.
   Blender lights have no range and its exporter drops `KHR_lights_punctual`
@@ -342,6 +353,12 @@ classic `dynamic:` light objects. Export with **Include > Punctual Lights**.
 | `priston_lamp_flare` | Draws the lens flare sprite. |
 | `priston_lamp_baked` | Its light is already in the stage's `COLOR_0`; it lights only props and characters. |
 | `priston_lamp_pulse` | The classic pulsing lamp. |
+| `priston_lamp_photometric` | Color and intensity are candela with physical falloff (above). |
+
+- `priston_lamp_radius` (number, world units, from 0 to below the range):
+  radius of the emitting sphere, Blender's light radius. Physically based
+  surfaces show a sphere lamp's highlight with its size; every surface is lit
+  as if no closer than the sphere. Zero or absent: a point.
 
 Models and stage objects must not contain lights.
 

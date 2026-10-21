@@ -1,5 +1,6 @@
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
 #include "render/backends/d3d11/D3D11RenderBackend.h"
+#include "render/backends/d3d11/D3D11Shaders.h"
 #include "render/backends/d3d11/D3D11PointShadowAtlas.h"
 #include "render/backends/d3d11/D3D11ShadowMap.h"
 #include "render/backends/d3d11/D3D11StageRenderer.h"
@@ -7,6 +8,7 @@
 #include "LocalLightingChecks.h"
 #include "PointShadowReceiverChecks.h"
 #include "EnvironmentLightingChecks.h"
+#include "SoftShadowChecks.h"
 #include "ActorPresentationChecks.h"
 #include "ProjectedMaterialChecks.h"
 #include "OptionalShadowAllocationChecks.h"
@@ -19,10 +21,8 @@
 #include <cmath>
 #include <chrono>
 #include <cstdio>
-#include <d3dcompiler.h>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <vector>
 #include <wrl/client.h>
 
@@ -417,22 +417,9 @@ struct Fixture
     void DrawFallback()
     {
         if (!fallbackShader)
-        {
-            using namespace Priston::Render::EmbeddedShaders;
-            const std::string source = std::string(d3d11_stage_constants) + d3d11_world_interface +
-                d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_pbr + d3d11_stage_fragment;
-            Microsoft::WRL::ComPtr<ID3DBlob> shader, errors;
-            const HRESULT compiled = D3DCompile(
-                source.data(), source.size(), "FallbackReceiver", nullptr, nullptr, "PSMain", "ps_4_0",
-                D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_OPTIMIZATION_LEVEL3, 0,
-                &shader, &errors);
-            if (FAILED(compiled) && errors)
-                std::fprintf(stderr, "%s\n", static_cast<const char *>(errors->GetBufferPointer()));
-            Require(SUCCEEDED(compiled), "SM4.0 fallback compilation failed");
-            Require(SUCCEEDED(backend.Device()->CreatePixelShader(shader->GetBufferPointer(), shader->GetBufferSize(),
-                                                                  nullptr, &fallbackShader)),
-                    "fallback shader creation failed");
-        }
+            Require(Priston::Render::CreateD3D11PixelShader(backend.Device(),
+                        Priston::Render::CompiledShaders::StageFragmentCompatible, &fallbackShader),
+                    "SM4.0 fallback shader creation failed");
         // Reuse the production draw's bindings, replacing only its pixel shader.
         // This exercises the FL10.0 path even on a gather-capable GPU.
         Clear();
@@ -624,167 +611,13 @@ struct Fixture
         }
     }
 };
-// Explicit opt-in microbenchmark: no present, asset loading or CPU frame limiter
-// in the GPU interval. Compare identical geometry, samplers, maps and MSAA.
-double MeasureDraw(Fixture& fixture, ID3D11PixelShader* shader, unsigned batches = 7)
-{
-    auto* device = fixture.backend.Device();
-    auto* context = fixture.backend.Context();
-    context->PSSetShader(shader, nullptr, 0);
-    std::vector<double> samples(batches);
-    for(auto& sample : samples)
-    {
-        Microsoft::WRL::ComPtr<ID3D11Query> disjoint, start, finish;
-        D3D11_QUERY_DESC desc{D3D11_QUERY_TIMESTAMP_DISJOINT, 0};
-        Require(SUCCEEDED(device->CreateQuery(&desc, &disjoint)), "Disjoint query creation failed");
-        desc.Query = D3D11_QUERY_TIMESTAMP;
-        Require(SUCCEEDED(device->CreateQuery(&desc, &start)) &&
-                SUCCEEDED(device->CreateQuery(&desc, &finish)), "Timestamp creation failed");
-        constexpr int draws = 16;
-        context->Begin(disjoint.Get());
-        context->End(start.Get());
-        for(int i = 0; i < draws; ++i) context->DrawIndexed(3, 0, 0);
-        context->End(finish.Get());
-        context->End(disjoint.Get());
-        context->Flush();
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-        const auto read = [&](ID3D11Query* query, void* value, UINT bytes) {
-            HRESULT hr;
-            while((hr = context->GetData(query, value, bytes, D3D11_ASYNC_GETDATA_DONOTFLUSH)) == S_FALSE)
-            {
-                Require(std::chrono::steady_clock::now() < deadline, "GPU timestamp timeout");
-                std::this_thread::yield();
-            }
-            Require(SUCCEEDED(hr), "GPU timestamp read failed");
-        };
-        D3D11_QUERY_DATA_TIMESTAMP_DISJOINT clock{};
-        UINT64 first = 0, last = 0;
-        read(disjoint.Get(), &clock, sizeof(clock));
-        read(start.Get(), &first, sizeof(first));
-        read(finish.Get(), &last, sizeof(last));
-        Require(!clock.Disjoint && clock.Frequency && last >= first, "GPU clock was disjoint");
-        sample = double(last - first) * 1000.0 / double(clock.Frequency) / draws;
-    }
-    std::sort(samples.begin(), samples.end());
-    return samples[samples.size() / 2];
-}
-
-std::array<double, 2> MeasureComparison(Fixture& fixture, ID3D11PixelShader* reference,
-    ID3D11PixelShader* optimized, const std::vector<unsigned char>& expected)
-{
-    // Warm both programs, then alternate order to reduce clock/order bias.
-    MeasureDraw(fixture, reference, 1);
-    MeasureDraw(fixture, optimized, 1);
-    std::array<double, 7> before{}, after{};
-    for(unsigned i = 0; i < before.size(); ++i)
-    {
-        for(unsigned order = 0; order < 2; ++order)
-        {
-            const bool current = ((i + order) & 1u) != 0;
-            const double duration = MeasureDraw(fixture, current ? optimized : reference, 1);
-            (current ? after : before)[i] = duration;
-            Require(fixture.Pixels() == expected, "Interleaved shader comparison changed RGBA pixels");
-        }
-    }
-    std::sort(before.begin(), before.end());
-    std::sort(after.begin(), after.end());
-    std::printf("batch_range reference_min_ms=%.6f reference_max_ms=%.6f optimized_min_ms=%.6f optimized_max_ms=%.6f\n",
-        before.front(), before.back(), after.front(), after.back());
-    return {before[3], after[3]};
-}
-
-void Benchmark(Fixture& fixture)
-{
-    using namespace Priston::Render::EmbeddedShaders;
-    Microsoft::WRL::ComPtr<IDXGIDevice> dxgi;
-    Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;
-    DXGI_ADAPTER_DESC adapterDesc{};
-    if(SUCCEEDED(fixture.backend.Device()->QueryInterface(IID_PPV_ARGS(&dxgi))) &&
-       SUCCEEDED(dxgi->GetAdapter(&adapter)) && SUCCEEDED(adapter->GetDesc(&adapterDesc)))
-        std::printf("GPU=%ls resolution=%dx%d samples=1 median=7 batches*16 draws\n",
-                    adapterDesc.Description, fixture.width, fixture.height);
-    std::string reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
-        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_pbr + d3d11_stage_fragment;
-    const std::string earlyOut = "if(facing <= 0.0f)";
-    unsigned replacements = 0;
-    for(std::size_t pos = 0; (pos = reference.find(earlyOut, pos)) != std::string::npos; ++replacements)
-        reference.replace(pos, earlyOut.size(), "if(false)");
-    Require(replacements == 3, "Benchmark reference no longer matches shadow early-outs");
-    const bool gather = fixture.backend.Device()->GetFeatureLevel() >= D3D_FEATURE_LEVEL_10_1;
-    const D3D_SHADER_MACRO defines[] = {{"PRISTON_SHADOW_GATHER", "1"}, {nullptr, nullptr}};
-    Microsoft::WRL::ComPtr<ID3DBlob> code, errors;
-    Require(SUCCEEDED(D3DCompile(reference.data(), reference.size(), "UnoptimizedShadowReference",
-        gather ? defines : nullptr, nullptr, "PSMain", gather ? "ps_4_1" : "ps_4_0",
-        D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_OPTIMIZATION_LEVEL3,
-        0, &code, &errors)), "Benchmark reference compilation failed");
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> oldShader, currentShader;
-    Require(SUCCEEDED(fixture.backend.Device()->CreatePixelShader(code->GetBufferPointer(),
-        code->GetBufferSize(), nullptr, &oldShader)), "Benchmark reference shader creation failed");
-    for(bool backFacing : {false, true})
-    {
-        fixture.Alpha(0);
-        fixture.Plane(0.5f, -0.2f, 0.8f, 0, false);
-        if(backFacing) for(auto& matrix : fixture.constants.lightViewProjection)
-        {
-            matrix[10] = -1;
-            matrix[14] = 1;
-        }
-        fixture.Draw();
-        fixture.backend.Context()->PSGetShader(&currentShader, nullptr, nullptr);
-        const auto expected = fixture.Pixels();
-        const auto comparison = MeasureComparison(fixture, oldShader.Get(), currentShader.Get(), expected);
-        std::printf("shadow back_facing=%d reference_gpu_ms=%.6f optimized_gpu_ms=%.6f\n",
-                    backFacing, comparison[0], comparison[1]);
-        currentShader.Reset();
-    }
-    // A separate reference changes only the local-light normal guard, not
-    // directional visibility, material operations, sampling or light counts.
-    reference = std::string(d3d11_stage_constants) + d3d11_world_interface +
-        d3d11_stage + d3d11_shadow_receiver + d3d11_point_shadow + d3d11_material + d3d11_pbr + d3d11_stage_fragment;
-    const std::string normalGuard =
-        "[branch] if(pointShadowParameters.x <= 0.0f && pointLightParameters.z <= 0.0f)";
-    const auto guardPosition = reference.find(normalGuard);
-    Require(guardPosition != std::string::npos, "Local-light benchmark guard not found");
-    reference.replace(guardPosition, normalGuard.size(), "if(false)");
-    code.Reset();
-    errors.Reset();
-    Require(SUCCEEDED(D3DCompile(reference.data(), reference.size(), "LocalLightNormalReference",
-        gather ? defines : nullptr, nullptr, "PSMain", gather ? "ps_4_1" : "ps_4_0",
-        D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_OPTIMIZATION_LEVEL3,
-        0, &code, &errors)), "Local-light reference compilation failed");
-    oldShader.Reset();
-    Require(SUCCEEDED(fixture.backend.Device()->CreatePixelShader(code->GetBufferPointer(),
-        code->GetBufferSize(), nullptr, &oldShader)), "Local-light reference shader creation failed");
-    fixture.constants.shadowParameters[0] = 0;
-    fixture.constants.pointShadowParameters[0] = 0;
-    fixture.batches[0].geometry.hasBounds = true;
-    fixture.batches[0].geometry.boundsMin[0] = fixture.batches[0].geometry.boundsMin[1] = -1;
-    fixture.batches[0].geometry.boundsMax[0] = fixture.batches[0].geometry.boundsMax[1] = 3;
-    fixture.batches[0].geometry.boundsMin[2] = fixture.batches[0].geometry.boundsMax[2] = 0.5f;
-    for(bool authored : {false, true})
-    for(unsigned lights : {0u, 1u, 8u}) for(int pixel : {0, 1})
-    {
-        fixture.frameLights.count = lights;
-        for(unsigned i = 0; i < lights; ++i)
-            fixture.frameLights.lights[i] = {{float(i) * 0.05f, 0, 0.25f, 0.75f}, {10, 15, 20, 0}, authored};
-        fixture.constants.pointLightParameters[1] = float(pixel);
-        fixture.Draw();
-        fixture.backend.Context()->PSGetShader(&currentShader, nullptr, nullptr);
-        const auto expected = fixture.Pixels();
-        const auto comparison = MeasureComparison(fixture, oldShader.Get(), currentShader.Get(), expected);
-        std::printf("lights=%u authored=%d mode=%s reference_gpu_ms=%.6f optimized_gpu_ms=%.6f\n",
-                    lights, authored, pixel ? "pixel" : "vertex", comparison[0], comparison[1]);
-        currentShader.Reset();
-    }
-}
 } // namespace
 
 int main(int argc, char **argv)
 {
     if (argc == 2 && std::string(argv[1]) == "--legacy-bias")
         receiverBias = 0.00022f;
-    const bool benchmark = argc == 2 && std::string(argv[1]) == "--benchmark";
-    const int width = benchmark ? 1920 : 128, height = benchmark ? 1080 : 128;
+    const int width = 128, height = 128;
     auto window = CreateWindowExW(0, L"STATIC", L"Shadow receivers", WS_OVERLAPPEDWINDOW, 0, 0, width, height, nullptr,
                                   nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!window)
@@ -792,27 +625,21 @@ int main(int argc, char **argv)
     int result = 0;
     try
     {
-        if(!benchmark) CheckOptionalShadowAllocation(window);
+        CheckOptionalShadowAllocation(window);
         Fixture fixture;
         fixture.Initialize(window, width, height);
         CheckLocalLighting(fixture);
         CheckEnvironmentLighting(fixture);
+        CheckSoftShadows(fixture);
         CheckActorOutline(fixture);
         CheckActorEquipmentOverlay(fixture);
         CheckProjectedMaterials(fixture);
-        if(!benchmark) CheckPostProcessResources(fixture);
+        CheckPostProcessResources(fixture);
         CheckPointShadowReceivers(fixture);
         CheckPointShadowReceiverPlane(fixture);
         CheckOutdoorLampReceivers(fixture);
         CheckPointShadowTargets(fixture.backend, fixture.renderer);
         CheckBackFacingCoverage(fixture);
-        if(benchmark)
-        {
-            Benchmark(fixture);
-            fixture.Shutdown();
-            DestroyWindow(window);
-            return 0;
-        }
         // Check slopes and subtexel motion at normal and tiny cascade footprints.
         // Surviving alpha samples must match the same fully opaque receiver.
         for (float scale : {0.8f, 0.0001f})

@@ -68,6 +68,8 @@ void CheckOutdoorLampReceivers(Fixture& fixture, bool outdoor = true)
         fixture.constants.environmentSunlight[c] = 0;
         fixture.constants.colorAdjustment[c] = outdoor ? 0.0f : -215.0f;
     }
+    // A ground as bright as the sky: the ambient is the same in every direction.
+    fixture.constants.environmentSunlight[3] = 1;
     auto& batch = fixture.batches[0].geometry;
     batch.hasBounds = true;
     batch.boundsMin[0] = batch.boundsMin[1] = -1;

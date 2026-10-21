@@ -1,6 +1,7 @@
 #pragma once
 
 #include "render/scene/RenderMesh.h"
+#include "render/shared/PointLightFalloff.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -117,7 +118,7 @@ inline float PointShadowScore(const RenderPointLight& light, const float focus[3
     for(float v : light.color) if(!std::isfinite(v)) return 0.0f;
     const float radius = light.positionRange[3];
     if(radius <= kPointShadowNearPlane || radius > 16384.0f) return 0.0f;
-    const float intensity = std::max({light.color[0], light.color[1], light.color[2]});
+    const float intensity = PointLightReferenceStrength(light);
     float distanceSquared = 0.0f;
     for(int axis = 0; axis < 3; ++axis)
     {

@@ -56,6 +56,9 @@
 #define	smLIGHT_TYPE_LENS		0x00002
 #define	smLIGHT_TYPE_PULSE2		0x00004				
 #define	SMLIGHT_TYPE_OBJ		0x00008
+// Color in byte light times squared world units, inverse-square falloff
+// (render/shared/PointLightFalloff.h).
+#define	smLIGHT_TYPE_PHOTOMETRIC	0x00010
 #define	smLIGHT_TYPE_DYNAMIC	0x80000
 
 struct smFTPOINT
@@ -129,6 +132,8 @@ struct smRENDLIGHT
 	int dRange;
 	int falloffDivisor; // (dRange >> FLOATNS), with zero replaced by one.
 	int r, g, b, a;
+	// Radius of the emitting sphere (fixed point); zero for a point.
+	int sourceRadius;
 };
 
 struct smRENDMATRIAL
@@ -318,7 +323,7 @@ public:
 	//######################################################################################
 	//작 성 자 : 오 영 석
 	// 렌더링할 빛을 추가 한다
-	int	AddDynamicLight( int type, int x, int y, int z, int r, int g, int b, int a, int Range );
+	int	AddDynamicLight( int type, int x, int y, int z, int r, int g, int b, int a, int Range, int sourceRadius = 0 );
 
 	// 빛을 모두 제거 한다
 	int ClearObjLight();

@@ -141,7 +141,7 @@ namespace
 		OpenGLTextureCache cache;
 		OpenGLStageResources resource;
 		Require(resource.Upload(&backend, &backend, mesh, &cache), "shadow resource upload failed");
-		Require(resource.UpdateTextures(&backend, &backend, &cache, 0, true), "shadow texture upload failed");
+		Require(resource.UpdateTextures(&backend, &backend, &cache, 0), "shadow texture upload failed");
 		ShadowFrameResources pool;
 		const std::size_t slot = pool.Capture(resource, cache, 0);
 		const ShadowFrameResources::Snapshot &snapshot = pool.Get(slot);
@@ -193,8 +193,8 @@ int main()
 	SDL_SetMainReady();
 	if(SDL_Init(SDL_INIT_VIDEO) != 0)
 		return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_Window *window = SDL_CreateWindow("Frame resource snapshots", 0, 0, 32, 32,
 		SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);

@@ -54,7 +54,9 @@ namespace Render
 			glEnableVertexAttribArray(OpenGLVertexAttribute::WorldTangent);
 			glVertexAttribPointer(OpenGLVertexAttribute::WorldTangent, 4, GL_FLOAT, GL_FALSE,
 				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, tangent)));
-			glVertexAttribPointer(OpenGLVertexAttribute::WorldLight, 4, GL_SHORT, GL_FALSE,
+			// Signed 16-bit vertex light reaches the shader as integers (ivec4), as
+			// the Direct3D R16G16B16A16_SINT layout requires.
+			glVertexAttribIPointer(OpenGLVertexAttribute::WorldLight, 4, GL_SHORT,
 				sizeof(WorldVertex), reinterpret_cast<const void *>(offsetof(WorldVertex, light)));
 			for(unsigned int stage = 0; stage < kMaxMaterialTextureStages; ++stage)
 			{
@@ -76,7 +78,7 @@ namespace Render
 			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedNormal, 3, GL_FLOAT, GL_FALSE,
 				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, normal)));
 			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedLight);
-			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedLight, 4, GL_SHORT, GL_FALSE,
+			glVertexAttribIPointer(OpenGLVertexAttribute::SkinnedLight, 4, GL_SHORT,
 				sizeof(SkinnedVertex), reinterpret_cast<const void *>(offsetof(SkinnedVertex, light)));
 			glEnableVertexAttribArray(OpenGLVertexAttribute::SkinnedTangent);
 			glVertexAttribPointer(OpenGLVertexAttribute::SkinnedTangent, 4, GL_FLOAT, GL_FALSE,

@@ -107,7 +107,10 @@ namespace
 		Require(afternoon == frame(-0.8f, false, true, false), "shadow color lagged a world frame");
 		const auto unshadowed = frame(-0.8f, false, false, false);
 		Require(morning != unshadowed && afternoon != unshadowed, "receiver fixture did not render shadows");
-		Require(unshadowed == frame(-0.8f, false, true, true), "post-world draw inherited world shadows");
+		// Screen-space occlusion belongs to world draws only, so post-world draws
+		// are compared with a post-world draw over an unshadowed world.
+		Require(frame(-0.8f, false, false, true) == frame(-0.8f, false, true, true),
+			"post-world draw inherited world shadows");
 		const auto environmentFrame = [&](bool enabled, bool mutateAfterCapture, bool portrait)
 		{
 			Require(renderer.BeginFrame(64, 64, black), "environment frame failed");
@@ -133,7 +136,8 @@ namespace
 		const auto tinted = environmentFrame(true, false, false);
 		Require(tinted != untinted, "environment frame was not applied");
 		Require(tinted == environmentFrame(true, true, false), "environment snapshot followed mutable caller state");
-		Require(untinted == environmentFrame(true, false, true), "portrait inherited world environment lighting");
+		Require(environmentFrame(false, false, true) == environmentFrame(true, false, true),
+			"portrait inherited world environment lighting");
 		// Actor anchors need not lie inside their geometry (large attachments,
 		// deformed meshes, translated pivots). Missing bounds must fail open.
 		auto actorVertices = mesh.Vertices();
@@ -204,7 +208,7 @@ namespace
 		Require(pointMesh.SetData(pointVertices, pointIndices, pointBatches), "point fixture failed");
 		ModernStageResources pointResource;
 		Require(renderer.UploadStageResources(pointResource, pointMesh), "point fixture upload failed");
-		Require(renderer.UpdateStageTextures(pointResource, 0, true), "point fixture texture upload failed");
+		Require(renderer.UpdateStageTextures(pointResource, 0), "point fixture texture upload failed");
 		Require(pointResource.BatchTextures()[0].stages[0] != 0, "point fixture has no resident texture");
 		const auto pointFrame = [&](bool shadows, float lightX, bool earlyFlush = false,
 			bool lateDraw = false, bool authored = true, float focusX = 0) {
@@ -254,7 +258,8 @@ namespace
 		Require(noLocalShadows == pointFrame(false, -40), "disabled local shadows retained stale maps");
 		Require(renderer.Diagnostics().pointShadowDraws == 0 && renderer.Diagnostics().pointShadowCpuMs == 0,
 			"disabled point pass retained the previous frame's work counters");
-		Require(noLocalShadows == pointFrame(true, -40, false, true), "post-world draw inherited local shadows");
+		Require(pointFrame(false, -40, false, true) == pointFrame(true, -40, false, true),
+			"post-world draw inherited local shadows");
 		// Untyped effects retain radial lighting; authored lamps also apply normal
 		// incidence indoors. Compare identical light types when testing atlas removal.
 		const auto untypedLight = pointFrame(false, -40, false, false, false);
@@ -407,8 +412,8 @@ int main(int argc, char **argv)
 	if(argc == 2) SDL_setenv("PRISTON_FRAME_METRICS", argv[1], 1);
 	SDL_SetMainReady();
 	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_Window *window = SDL_CreateWindow("Current frame shadows", 0, 0, 64, 64,
 		SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);

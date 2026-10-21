@@ -53,9 +53,10 @@ order are unchanged. The separated-caster regression still produces shadows.
 ## Physical organization
 
 Commit `7098e98` first separated sources without changing their concatenated
-bytes. OpenGL has stage interface, receiver and material fragment files under
-`render/shaders/glsl`; D3D11 has stage/vertex, receiver and material fragment files
-under `render/shaders/hlsl`. Renderer initialization composes embedded strings;
+bytes, into per-API files under `render/shaders/glsl` and `render/shaders/hlsl`.
+Those files have since been replaced by one GLSL 4.50 source per program,
+compiled at build time for both renderers
+([shader sources](render-pipeline.md#shader-sources-and-build-time-compilation));
 there are no runtime shader-file reads. The extraction's software readbacks were
 identical before applying the precision correction.
 

@@ -16,7 +16,6 @@ struct D3D11ResourceBackend
     using TextureHandle = ID3D11ShaderResourceView *;
     using BufferHandle = ID3D11Buffer *;
     static constexpr const char *Name = "D3D11";
-    static constexpr std::size_t StageUploadBudget = 0; // 0 completes all uploads.
     static TextureHandle LoadTexture(Device *device, Context *context, TextureCache *cache,
                                      const Priston::Render::TextureReference *texture, const void *owner)
     {

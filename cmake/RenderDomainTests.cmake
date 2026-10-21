@@ -77,9 +77,46 @@ endif()
 add_test(NAME shared-render-resources COMMAND PristonSharedRenderResourcesTests)
 
 add_executable(PristonHdrCompositionTests "${PROJECT_SOURCE_DIR}/tests/HdrCompositionTests.cpp")
-target_include_directories(PristonHdrCompositionTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_features(PristonHdrCompositionTests PRIVATE cxx_std_17)
+target_link_libraries(PristonHdrCompositionTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonHdrCompositionTests PRIVATE PristonSdlHost)
+endif()
 add_test(NAME hdr-composition COMMAND PristonHdrCompositionTests)
+
+add_executable(PristonAmbientOcclusionTests "${PROJECT_SOURCE_DIR}/tests/AmbientOcclusionTests.cpp")
+target_link_libraries(PristonAmbientOcclusionTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonAmbientOcclusionTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME ambient-occlusion COMMAND PristonAmbientOcclusionTests)
+
+add_executable(PristonTemporalAntialiasingTests "${PROJECT_SOURCE_DIR}/tests/TemporalAntialiasingTests.cpp")
+target_link_libraries(PristonTemporalAntialiasingTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonTemporalAntialiasingTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME temporal-antialiasing COMMAND PristonTemporalAntialiasingTests)
+
+add_executable(PristonVolumetricLightingTests "${PROJECT_SOURCE_DIR}/tests/VolumetricLightingTests.cpp")
+target_link_libraries(PristonVolumetricLightingTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonVolumetricLightingTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME volumetric-lighting COMMAND PristonVolumetricLightingTests)
+
+add_executable(PristonDepthOfFieldTests "${PROJECT_SOURCE_DIR}/tests/DepthOfFieldTests.cpp")
+target_link_libraries(PristonDepthOfFieldTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonDepthOfFieldTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME depth-of-field COMMAND PristonDepthOfFieldTests)
+
+add_executable(PristonPhotometricLightingTests "${PROJECT_SOURCE_DIR}/tests/PhotometricLightingTests.cpp")
+target_link_libraries(PristonPhotometricLightingTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonPhotometricLightingTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME photometric-lighting COMMAND PristonPhotometricLightingTests)
 
 add_executable(PristonVideoMemoryBudgetTests "${PROJECT_SOURCE_DIR}/tests/VideoMemoryBudgetTests.cpp")
 target_include_directories(PristonVideoMemoryBudgetTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -99,6 +136,30 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME environment-probe-render COMMAND PristonEnvironmentProbeRenderTests)
 set_tests_properties(environment-probe-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
+
+add_executable(PristonTemporalAntialiasingRenderTests "${PROJECT_SOURCE_DIR}/tests/TemporalAntialiasingRenderTests.cpp")
+target_link_libraries(PristonTemporalAntialiasingRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonTemporalAntialiasingRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME temporal-antialiasing-render COMMAND PristonTemporalAntialiasingRenderTests)
+set_tests_properties(temporal-antialiasing-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
+
+add_executable(PristonVolumetricLightRenderTests "${PROJECT_SOURCE_DIR}/tests/VolumetricLightRenderTests.cpp")
+target_link_libraries(PristonVolumetricLightRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonVolumetricLightRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME volumetric-light-render COMMAND PristonVolumetricLightRenderTests)
+set_tests_properties(volumetric-light-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
+
+add_executable(PristonDepthOfFieldRenderTests "${PROJECT_SOURCE_DIR}/tests/DepthOfFieldRenderTests.cpp")
+target_link_libraries(PristonDepthOfFieldRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonDepthOfFieldRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME depth-of-field-render COMMAND PristonDepthOfFieldRenderTests)
+set_tests_properties(depth-of-field-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
 
 add_executable(PristonNativeRenderContractsTests "${PROJECT_SOURCE_DIR}/tests/NativeRenderContractsTests.cpp")
 target_link_libraries(PristonNativeRenderContractsTests PRIVATE PristonEngine)
@@ -129,7 +190,6 @@ if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     set_tests_properties(d3d11-presentation PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
     add_executable(PristonD3D11ShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/D3D11ShadowReceiverTests.cpp")
     target_link_libraries(PristonD3D11ShadowReceiverTests PRIVATE PristonEngine)
-    target_include_directories(PristonD3D11ShadowReceiverTests PRIVATE "${PROJECT_BINARY_DIR}/src/render")
     add_test(NAME d3d11-shadow-receivers COMMAND PristonD3D11ShadowReceiverTests)
     set_tests_properties(d3d11-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu
         ENVIRONMENT "PRISTON_POINT_LIGHTING=pixel;PRISTON_POINT_SHADOWS=on")
@@ -326,6 +386,15 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     add_test(NAME current-frame-shadows COMMAND PristonCurrentFrameShadowTests)
     set_tests_properties(current-frame-shadows PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+    add_executable(PristonAmbientOcclusionRenderTests
+        "${PROJECT_SOURCE_DIR}/tests/AmbientOcclusionRenderTests.cpp")
+    target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonEngine)
+    if(TARGET PristonSdlHost)
+        target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonSdlHost)
+    endif()
+    add_test(NAME ambient-occlusion-render COMMAND PristonAmbientOcclusionRenderTests)
+    set_tests_properties(ambient-occlusion-render PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonDepthVisibilityTests
         "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
     target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)
@@ -401,14 +470,22 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
 endif()
 
 if(Python3_Interpreter_FOUND)
-    add_test(NAME shader-embedding COMMAND "${Python3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tests/test_shader_embedding.py"
-        "${PROJECT_SOURCE_DIR}/src/render/shaders"
-        "${PROJECT_BINARY_DIR}/src/render/priston_render_shaders.h")
     add_test(NAME source-migration-checker COMMAND "${Python3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tests/test_check_source_migration.py")
     set_tests_properties(source-migration-checker PROPERTIES
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+endif()
+
+# The build compiles the shaders for its own renderer; these compile the same
+# sources for every renderer the host can build, so a change for one API cannot
+# break the other unnoticed.
+add_test(NAME shader-sources-opengl COMMAND PristonShaderCompiler --backend opengl
+    --manifest "${PROJECT_SOURCE_DIR}/src/render/shaders/shaders.txt"
+    --output "${PROJECT_BINARY_DIR}/shader-sources/opengl/CompiledShaders.h")
+if(WIN32)
+    add_test(NAME shader-sources-d3d11 COMMAND PristonShaderCompiler --backend d3d11
+        --manifest "${PROJECT_SOURCE_DIR}/src/render/shaders/shaders.txt"
+        --output "${PROJECT_BINARY_DIR}/shader-sources/d3d11/CompiledShaders.h")
 endif()
 
 add_executable(PristonConstantBufferCacheTests
@@ -433,7 +510,8 @@ if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
     # the existing parser fixtures. Keep the single platform test-host stub.
     foreach(engine_test PristonShadowReceiverTests PristonSkinnedVisibilityTests
             PristonShadowCompositionTests PristonClipVolumeRenderTests
-            PristonCurrentFrameShadowTests PristonWorldReplayBarrierTests
+            PristonCurrentFrameShadowTests PristonAmbientOcclusionRenderTests
+            PristonWorldReplayBarrierTests
             PristonWorldFrameResourcesTests PristonSolarShadowReplayTests
             PristonSkinnedSnapshotTests PristonMeshSnapshotMutationTests
             PristonFrameResourceSnapshotTests PristonRenderPipelineSmokeTests

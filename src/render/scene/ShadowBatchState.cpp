@@ -53,7 +53,7 @@ namespace Render
 		const bool nativeMask = batch.asset && batch.descriptor.shadingModel != ShadingModel::Priston &&
 			batch.descriptor.alphaMode == static_cast<unsigned>(smLib3d::AlphaMode::Mask);
 		state.timeVariant = (state.alphaTest && BatchAlphaVariesWithTime(batch, state.alphaStage)) ||
-			(nativeMask && batch.descriptor.animatedTexture);
+			(nativeMask && batch.descriptor.animatedTexture) || batch.descriptor.displacement != 0;
 		return state;
 	}
 }

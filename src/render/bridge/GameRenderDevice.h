@@ -169,6 +169,7 @@ public:
 	void SetDirectionalShadowFrame(const Priston::Render::DirectionalShadowFrame* frame);
 	void SetEnvironmentLightingFrame(const Priston::Render::EnvironmentLightingFrame* frame);
 	void SetPointShadowFocus(const POINT3D* focus);
+	void SetViewFocus(const POINT3D* focus);
 	bool DirectionalShadowsActive() const;
 	bool DirectionalShadowsReady() const;
     void FlushUi();

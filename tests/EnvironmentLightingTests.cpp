@@ -39,10 +39,43 @@ void Run()
     Require(SkyPeriod(239.99f) == 2 && SkyPeriod(240) == 0 && SkyPeriod(1319.99f) == 0 &&
         SkyPeriod(1320) == 1 && SkyPeriod(1379.99f) == 1 && SkyPeriod(1380) == 2,
         "sky differs from server day/glow/night boundaries");
+    // Clear-sky daylight: an air mass of one at the zenith, about 100 klx at
+    // a high sun, nothing direct once the sun has set, and a red low sun.
+    Require(std::fabs(SolarAirMass(1.5707963f) - 1.0f) < 0.01f && SolarAirMass(0.0f) > 30.0f,
+        "air mass does not follow the elevation");
+    const auto high = ResolveDaylight(1.2f, std::sin(1.2f), 1.0f, 0.0f);
+    Require(high.horizontal > 90000.0f && high.horizontal < 130000.0f && high.directShare > 0.7f,
+        "a high sun is not a sunny day");
+    Require(ResolveDaylight(0.0f, 0.42f, 1.0f, 0.0f).directShare == 0.0f, "the set sun still lights directly");
+    const auto low = ResolveDaylight(0.1f, 0.42f, 1.0f, 0.0f);
+    Require(low.sunHue[0] > 1.2f && low.sunHue[2] < 0.6f && std::fabs(DaylightLuminance(low.sunHue) - 1.0f) < 1e-5f,
+        "a low sun is not orange with unit luminance");
+    const auto overcast = ResolveDaylight(1.2f, std::sin(1.2f), 0.25f, 1.0f);
+    Require(overcast.horizontal < 0.6f * high.horizontal && overcast.directShare < 0.4f,
+        "an overcast sky keeps the clear day's light");
+    Require(std::fabs(SolarElevation(720) - std::asin(1.0f / std::sqrt(1.0f + 0.35f * 0.35f))) < 1e-5f &&
+        SolarElevation(1300) < 0.2f && SolarElevation(1300) > 0.0f && SolarElevation(0) == 0.0f,
+        "solar elevation ignores the arc below the shadow limit");
+    // The sun rises from the horizon: direct light grows from zero at dawn
+    // and casts full shadows within a game hour.
     Require(ResolveEnvironmentLighting(240, 0, 0, 0).sunlight[0] == 0 &&
-        ResolveEnvironmentLighting(242, 0, 0, 120).sunlight[0] > 0.001f &&
-        ResolveEnvironmentLighting(250, 0, 0, 0).sunlight[0] == dawn.sunlight[0],
-        "dawn left a bright sky without direct sun/shadows for a game hour");
+        ResolveEnvironmentLighting(250, 0, 0, 0).sunlight[0] > 0.01f &&
+        DirectionalShadowOpacity(dawn) == 1.0f, "dawn left a bright sky without direct sun/shadows for a game hour");
+    // Daylight divides the classic level of a horizontal surface: at noon the
+    // sun gives about three quarters of it, the sky the bluer rest.
+    const auto Level = [](const EnvironmentLightingFrame& frame)
+    {
+        return DaylightLuminance(frame.ambient) + DaylightLuminance(frame.sunlight) * frame.toSun[1];
+    };
+    Require(std::fabs(Level(noon) - (DaylightLuminance(kEnvironmentLightKeys[5].ambient) +
+        DaylightLuminance(kEnvironmentLightKeys[5].sunColor) * kEnvironmentLightKeys[5].sunStrength * noon.toSun[1])) < 1e-5f,
+        "noon changed the classic brightness of the ground");
+    Require(DaylightLuminance(noon.sunlight) * noon.toSun[1] > 0.7f * Level(noon) &&
+        DaylightLuminance(noon.ambient) < 0.3f * Level(noon), "noon shadows lack daylight contrast");
+    Require(noon.ambient[2] / noon.ambient[0] > noon.sunlight[2] / noon.sunlight[0],
+        "the sky is not bluer than the sun");
+    Require(noon.groundAlbedo == kGroundAlbedo && ResolveEnvironmentLighting(0, 0, 0, 145).groundAlbedo == kGroundAlbedo,
+        "the ground does not reflect light");
     Require(ResolveEnvironmentLighting(1320, 0, 0, 0).sunlight[0] > 0.3f &&
         ResolveEnvironmentLighting(1380, 0, 0, 0).sunlight[0] == 0,
         "sunset ended before the game entered its glow period");
@@ -52,8 +85,9 @@ void Run()
     Require(east.toSun[0] > 0 && std::fabs(noon.toSun[0]) < 1e-6f &&
         west.toSun[0] < 0 && lateDay.toSun[0] > west.toSun[0],
         "solar arc does not cover the server's entire day");
-    // Even with fixed darkness/weather/incidence, late-day ambient must not
-    // brighten again. Increasing game darkness may only dim direct sun further.
+    // Even with fixed darkness/weather, the late day must not brighten again:
+    // neither the ground nor the sun's part of its light. The sky's part grows
+    // as the sun sets.
     for(float weather : {0.0f, 0.5f, 1.0f})
     for(int darkness : {0, 24, 145})
     {
@@ -61,10 +95,9 @@ void Run()
         for(int step = 1; step <= 7200; ++step)
         {
             const auto next = ResolveEnvironmentLighting(1020 + step * 0.05f, weather, weather, darkness);
-            for(int c = 0; c < 3; ++c)
-                Require(next.ambient[c] <= last.ambient[c] + 1e-6f &&
-                    next.sunlight[c] <= last.sunlight[c] + 1e-6f,
-                    "twilight became brighter again before night");
+            Require(Level(next) <= Level(last) + 1e-6f &&
+                DaylightLuminance(next.sunlight) * next.toSun[1] <= DaylightLuminance(last.sunlight) * last.toSun[1] + 1e-4f,
+                "twilight became brighter again before night");
             last = next;
         }
     }
@@ -123,11 +156,9 @@ void Run()
         "dawn blend lagged or restarted during a long server day");
     const auto cloud = ResolveEnvironmentLighting(720, 1, 0, 0);
     const auto rain = ResolveEnvironmentLighting(720, 1, 1, 0);
-    Require(std::fabs(cloud.sunlight[0] / noon.sunlight[0] - 0.25f) < 1e-6f &&
-        std::fabs(rain.sunlight[0] / noon.sunlight[0] - 0.08f) < 1e-6f,
-        "cloud/rain direct-light transmission changed");
-    Require(rain.ambient[0] < cloud.ambient[0] && cloud.ambient[0] < noon.ambient[0],
-        "weather did not dim diffuse sky");
+    Require(rain.sunlight[0] < cloud.sunlight[0] && cloud.sunlight[0] < 0.5f * noon.sunlight[0] &&
+        cloud.ambient[0] > noon.ambient[0], "clouds do not turn direct sun into diffuse sky");
+    Require(Level(rain) < Level(cloud) && Level(cloud) < Level(noon), "weather did not dim daylight");
     auto previous = ResolveEnvironmentLighting(-0.05f, 0, 0, 0);
     float maximumAmbientStep = 0;
     for(int step = 0; step <= 28800; ++step)
@@ -156,7 +187,8 @@ void Run()
                 std::fabs(current.sunlight[channel] - wrapped.sunlight[channel]) < 1e-5f,
                 "time curve is not cyclic");
             Require(current.ambient[channel] >= 0 && current.sunlight[channel] >= 0 &&
-                current.ambient[channel] + current.sunlight[channel] <= 1.1f, "unbounded light multiplier");
+                current.ambient[channel] + current.sunlight[channel] <= kMaxEnvironmentLight + 1e-5f,
+                "unbounded light multiplier");
         }
         previous = current;
     }

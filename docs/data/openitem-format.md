@@ -92,7 +92,7 @@ Exception: `*이름` has no `!NextFlag` guard (line 3354) and always runs, then 
 | Korean Key | Transliteration | English meaning | Arguments | C++ target | Parser line |
 |---|---|---|---|---|---|
 | `*이름` | `*ireum` | Item name (primary / Korean locale) | `"<string>"` | `lpItem->ItemName[32]` | `src/shared/fileread.cpp:3354` |
-| `*Name` | — | English display name (comment field) | `"<string>"` | **NOT PARSED** — for human reference only | — |
+| `*Name` | — | English display name of the international item files | `"<string>"` | `lpItem->ItemName` in the English build, ranked below `*E_NAME` | `DecodeItemInfo` (guarded `#ifdef _LANGUAGE_ENGLISH`) |
 | `*코드` | `*kodeu` | Item type code — maps to an entry in `sItem[]` | `"<code>"` e.g., `"WA108"` | `lpItem->CODE` (resolved by scanning `sItem[cnt].LastCategory`) | `src/shared/fileread.cpp:3428` |
 | `*C_NAME` | — | Chinese locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3362` (guarded `#ifdef _LANGUAGE_CHINESE`) |
 | `*J_NAME` | — | Japanese locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3370` (guarded `#ifdef _LANGUAGE_JAPANESE`) |
@@ -104,7 +104,17 @@ Exception: `*이름` has no `!NextFlag` guard (line 3354) and always runs, then 
 | `*A_NAME` | — | Argentine-Spanish locale name override | `"<string>"` | `lpItem->ItemName` | `src/shared/fileread.cpp:3419` (guarded `#ifdef _LANGUAGE_ARGENTINA`) |
 
 **Important:** `*이름` always runs first (no `NextFlag` guard) and overwrites `ItemName`. Any
-locale-specific `*X_NAME` also overwrites `ItemName`. The last matching keyword in the file wins.
+locale-specific `*X_NAME` also overwrites `ItemName`; for other locales the last matching keyword
+in the file wins. The English build ranks `*E_NAME` above `*Name` whatever their order (the linked
+`.zhoon` is read after the item file), skips empty values and cuts names to the 31 characters
+`ItemName` holds (`lstrcpyn`). `*B_NAME` is Brazilian only.
+
+English data: 110 items had only Portuguese/Korean names or English names over 31 characters;
+they were given (shortened) English names, written as `*E_NAME` in the linked `.zhoon` (else
+`*Name` in the item file). The item name is part of the item checksum (`GetRefromItemCode` hashes
+`ItemName`), so items created earlier keep their signed Korean name; the client shows the
+catalogue's English name for their code instead (`Priston::Items::ItemDisplayName`, used by the
+tooltip, ground labels and item messages).
 The locale-specific name keywords use `lstrcmpi` (case-insensitive), unlike most other keywords
 which use `lstrcmp` (case-sensitive).
 The chain-file mechanism (see `*연결파일` below) is used to supply locale names from `name/*.zhoon`

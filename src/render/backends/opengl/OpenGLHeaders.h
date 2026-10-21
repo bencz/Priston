@@ -359,6 +359,9 @@ extern PristonGlUseProgramFunction PristonGlUseProgram;
 using PristonGlVertexAttribPointerFunction = void (APIENTRYP)(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const void *pointer);
 extern PristonGlVertexAttribPointerFunction PristonGlVertexAttribPointer;
 #define glVertexAttribPointer PristonGlVertexAttribPointer
+using PristonGlVertexAttribIPointerFunction = void (APIENTRYP)(GLuint index, GLint size, GLenum type, GLsizei stride, const void *pointer);
+extern PristonGlVertexAttribIPointerFunction PristonGlVertexAttribIPointer;
+#define glVertexAttribIPointer PristonGlVertexAttribIPointer
 
 using PristonGlViewportFunction = void (APIENTRYP)(GLint x, GLint y, GLsizei width, GLsizei height);
 extern PristonGlViewportFunction PristonGlViewport;

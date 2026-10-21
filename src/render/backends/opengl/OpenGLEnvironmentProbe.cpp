@@ -1,5 +1,7 @@
 #include "render/backends/opengl/OpenGLEnvironmentProbe.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/opengl/OpenGLShaders.h"
+#include "render/shared/PassConstants.h"
 
 #include "core/diagnostics/Log.h"
 
@@ -9,22 +11,6 @@
 
 namespace
 {
-	GLuint CompileStage(GLenum type, const char *source)
-	{
-		const GLuint shader = glCreateShader(type);
-		if (!shader) return 0;
-		glShaderSource(shader, 1, &source, nullptr);
-		glCompileShader(shader);
-		GLint compiled = GL_FALSE;
-		glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-		if (compiled == GL_TRUE) return shader;
-		char log[4096] = {};
-		glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-		Log::getInstance()->output(LOG_ERROR, "OpenGL environment shader compile failed: %s", log);
-		glDeleteShader(shader);
-		return 0;
-	}
-
 	void AllocateCube(GLuint texture, int size, unsigned mips, GLint format, GLenum type)
 	{
 		glBindTexture(GL_TEXTURE_CUBE_MAP, texture);
@@ -46,7 +32,7 @@ namespace Priston
 {
 namespace Render
 {
-	bool OpenGLEnvironmentProbe::Initialize(OpenGLRenderBackend *)
+	bool OpenGLEnvironmentProbe::Initialize(OpenGLRenderBackend *, bool depth)
 	{
 		Shutdown();
 		captureMips_ = 1;
@@ -59,7 +45,7 @@ namespace Render
 		specular_ = textures[1];
 		irradiance_ = textures[2];
 		brdf_ = textures[3];
-		AllocateCube(capture_, kEnvironmentCubeSize, captureMips_, GL_SRGB8_ALPHA8, GL_UNSIGNED_BYTE);
+		AllocateCube(capture_, kEnvironmentCubeSize, captureMips_, GL_RGBA16F, GL_HALF_FLOAT);
 		AllocateCube(specular_, kEnvironmentCubeSize, kEnvironmentSpecularMips, GL_RGBA16F, GL_HALF_FLOAT);
 		AllocateCube(irradiance_, kEnvironmentIrradianceSize, 1, GL_RGBA16F, GL_HALF_FLOAT);
 		const auto table = BuildEnvironmentBrdf(kEnvironmentBrdfSize);
@@ -73,35 +59,24 @@ namespace Render
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glGenFramebuffers(1, &framebuffer_);
+		if (depth)
+		{
+			glGenRenderbuffers(1, &depth_);
+			glBindRenderbuffer(GL_RENDERBUFFER, depth_);
+			glRenderbufferStorageMultisample(GL_RENDERBUFFER, 0, GL_DEPTH_COMPONENT32F, kEnvironmentCubeSize, kEnvironmentCubeSize);
+			glBindRenderbuffer(GL_RENDERBUFFER, 0);
+		}
 
-		const GLuint vertex = CompileStage(GL_VERTEX_SHADER, EmbeddedShaders::opengl_filter_vertex);
-		const GLuint fragment = CompileStage(GL_FRAGMENT_SHADER, EmbeddedShaders::opengl_environment_fragment);
-		if (vertex && fragment)
+		program_ = LinkOpenGLProgram(CompiledShaders::FullscreenVertex, CompiledShaders::EnvironmentFragment, "environment");
+		glGenBuffers(1, &constants_);
+		if (constants_)
 		{
-			program_ = glCreateProgram();
-			glAttachShader(program_, vertex);
-			glAttachShader(program_, fragment);
-			glLinkProgram(program_);
-			GLint linked = GL_FALSE;
-			glGetProgramiv(program_, GL_LINK_STATUS, &linked);
-			if (linked != GL_TRUE)
-			{
-				char log[4096] = {};
-				glGetProgramInfoLog(program_, sizeof(log), nullptr, log);
-				Log::getInstance()->output(LOG_ERROR, "OpenGL environment program link failed: %s", log);
-				glDeleteProgram(program_);
-				program_ = 0;
-			}
+			glBindBuffer(GL_UNIFORM_BUFFER, constants_);
+			glBufferData(GL_UNIFORM_BUFFER, sizeof(EnvironmentShaderConstants), nullptr, GL_STREAM_DRAW);
+			glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		}
-		if (vertex) glDeleteShader(vertex);
-		if (fragment) glDeleteShader(fragment);
-		if (program_)
-		{
-			sourceCube_ = glGetUniformLocation(program_, "uSourceCube");
-			parameters_ = glGetUniformLocation(program_, "uParameters");
-			sizes_ = glGetUniformLocation(program_, "uSizes");
-		}
-		const bool ok = program_ && framebuffer_ && sourceCube_ >= 0 && parameters_ >= 0 && sizes_ >= 0 &&
+		const bool ok = program_ && framebuffer_ && constants_ &&
+			CheckOpenGLUniformBlock(program_, "environment", "EnvironmentConstants", sizeof(EnvironmentShaderConstants)) &&
 			glGetError() == GL_NO_ERROR;
 		if (!ok)
 		{
@@ -116,9 +91,11 @@ namespace Render
 		const GLuint textures[4] = {capture_, specular_, irradiance_, brdf_};
 		if (capture_ || specular_ || irradiance_ || brdf_) glDeleteTextures(4, textures);
 		if (framebuffer_) glDeleteFramebuffers(1, &framebuffer_);
+		if (depth_) glDeleteRenderbuffers(1, &depth_);
+		depth_ = 0;
 		if (program_) glDeleteProgram(program_);
-		capture_ = specular_ = irradiance_ = brdf_ = framebuffer_ = program_ = 0;
-		sourceCube_ = parameters_ = sizes_ = -1;
+		if (constants_) glDeleteBuffers(1, &constants_);
+		capture_ = specular_ = irradiance_ = brdf_ = framebuffer_ = program_ = constants_ = 0;
 		captureMips_ = 0;
 	}
 
@@ -134,9 +111,20 @@ namespace Render
 	{
 		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + face % 6, capture_, 0);
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth_);
 		glViewport(0, 0, kEnvironmentCubeSize, kEnvironmentCubeSize);
 		glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
-		glClear(GL_COLOR_BUFFER_BIT);
+		glDepthMask(GL_TRUE);
+		glClearDepth(1.0);
+		glClear(GL_COLOR_BUFFER_BIT | (depth_ ? GL_DEPTH_BUFFER_BIT : 0));
+	}
+
+	void OpenGLEnvironmentProbe::EndCapture(OpenGLRenderBackend *)
+	{
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0);
+		glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(savedFramebuffer_));
+		glViewport(savedViewport_[0], savedViewport_[1], savedViewport_[2], savedViewport_[3]);
+		if (savedScissor_) glEnable(GL_SCISSOR_TEST);
 	}
 
 	void OpenGLEnvironmentProbe::Pass(GLuint target, unsigned mip, int size, unsigned face, float roughness, float pass)
@@ -144,8 +132,11 @@ namespace Render
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, target,
 			static_cast<GLint>(mip));
 		glViewport(0, 0, size, size);
-		glUniform4f(parameters_, static_cast<float>(face), roughness, static_cast<float>(captureMips_), pass);
-		glUniform4f(sizes_, static_cast<float>(size), static_cast<float>(kEnvironmentCubeSize), 0.0f, 0.0f);
+		const EnvironmentShaderConstants constants{{static_cast<float>(face), roughness, static_cast<float>(captureMips_), pass},
+			{static_cast<float>(size), static_cast<float>(kEnvironmentCubeSize), 0.0f, 0.0f}};
+		glBindBuffer(GL_UNIFORM_BUFFER, constants_);
+		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 	}
 
@@ -155,12 +146,14 @@ namespace Render
 		glBindTexture(GL_TEXTURE_CUBE_MAP, capture_);
 		glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
 		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+		// Filter passes write smaller mips: only the capture has depth.
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, 0);
 		glDisable(GL_DEPTH_TEST);
 		glDepthMask(GL_FALSE);
 		glDisable(GL_BLEND);
 		glDisable(GL_CULL_FACE);
 		glUseProgram(program_);
-		glUniform1i(sourceCube_, 0);
+		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constants_);
 		for (unsigned mip = 0; mip < kEnvironmentSpecularMips; ++mip)
 			for (unsigned face = 0; face < 6; ++face)
 				Pass(specular_, mip, kEnvironmentCubeSize >> mip, face,

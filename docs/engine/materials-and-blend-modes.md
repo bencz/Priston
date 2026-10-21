@@ -137,7 +137,28 @@ hardware-linearized sRGB values. Cache identity distinguishes these effective
 formats/filtering policies without copying an embedded image for each usage.
 The BRDF uses GGX with perceptual roughness
 clamped to [0.045,1], alpha=roughness^2, correlated Smith visibility and Schlick
-Fresnel with F0=mix(0.04,baseColor,metallic). Ambient light comes from the
+Fresnel with F0=mix(0.04,baseColor,metallic). The ambient term's diffuse
+visibility (material occlusion times lightmap) is also multiplied by the
+screen-space ambient occlusion through Jimenez's multiple-bounce fit
+`PbrMultiBounce`, which lets bright albedo recover light inside cavities, and
+the specular occlusion derives from the result; see
+[screen-space ambient occlusion](lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows).
+The ambient specular radiance comes from the backdrop probe, from the local
+reflection probe inside its parallax box and from screen-space reflections by
+their confidence (see
+[local reflection probe](lighting-and-shadows.md#local-reflection-probe) and
+[screen-space reflections](lighting-and-shadows.md#screen-space-reflections)).
+Geometric specular antialiasing
+(Tokuyoshi and Kaplanyan 2019, `PbrFilteredRoughness`) then widens the lobe by
+the screen-space variance of the final shading normal: with
+`variance = 0.25 * (|ddx n|^2 + |ddy n|^2)` the squared alpha becomes
+`saturate(alpha^2 + min(2 variance, 0.18))`, so highlights of normal-mapped or
+distant surfaces do not alias into sparkles. Specular terms (directional, local
+and image-based) are multiplied by the multiple-scattering compensation
+`1 + F0 (1 / E - 1)` (`PbrEnergyCompensation`), where E is the directional
+albedo of the lobe at F0 = 1 from Karis's analytic fit of the split-sum table at
+the filtered roughness and N.V; rough metals no longer lose the energy of
+interreflected microfacet rays. Ambient light comes from the
 [environment probe](lighting-and-shadows.md#image-based-ambient-environment-probe)
 when a backdrop was captured, otherwise from a uniform approximation. Diffuse is
 `(1-F)*(1-metallic)*baseColor/pi`; directional and selected local lights evaluate
@@ -166,8 +187,9 @@ GLB materials select collision, water, ice, draw order and hidden walls through
 typed `extras`; see the [GLB authoring guide](glb-authoring.md).
 On world surfaces `base` takes the authored light and night offset in display
 terms first ([details](lighting-and-shadows.md#unlit-world-surfaces)). No path
-has screen-space or planar reflections. The result is encoded once to sRGB
-before mixing with the existing display-encoded fog and scene target.
+has screen-space or planar reflections. The result is encoded once to sRGB,
+mixed with the display-referred fog like every classic draw, and converted back
+to linear light for the scene target (`SceneOutput`).
 
 OPAQUE ignores source coverage, MASK compares combined vertex/base-factor/base-
 texture/opacity alpha with the authored cutoff, and BLEND uses source-alpha
@@ -206,8 +228,8 @@ without surface lighting and submitted without depth writes. This policy does
 not reinterpret any SMD material; see [map-lamp compositing](lighting-and-shadows.md#authored-map-lamps-and-lens-sprites).
 
 `ShadowMaterialPolicy::BatchCastsShadow` includes depth-writing materials except
-authored multiplicative shadow masks. For Priston cutouts, HLSL `PSShadow` and
-the GLSL shadow fragment shader discard sampled alpha below `max(alphaRef, 60/255)`;
+authored multiplicative shadow masks. For Priston cutouts, the shadow fragment
+program (`shadow.frag`) discards sampled alpha below `max(alphaRef, 60/255)`;
 native `MASK` casters clip at exactly their `alphaCutoff`;
 surviving samples write ordinary opaque depth. Partial alpha above that threshold
 does **not** produce proportionally attenuated or colored transmitted light.
@@ -440,7 +462,7 @@ WALL or a particular diffuse color is not itself a visibility rule. See
 - Bit 0 (`SMMAT_STAT_CHECK_FACE` = 0x00000001): face collision enabled (smType.h:649).
 - Additional bits carry script state codes (render-latter, water, ice) OR'ed in by `AddMaterial()`.
 
-**`WindMeshBottom`** — wind mesh base code (0 = not a wind mesh).  One of `sMATS_SCRIPT_WINDZ1`, `sMATS_SCRIPT_WINDX1`, `sMATS_SCRIPT_WINDX2`, `sMATS_SCRIPT_WINDZ2`, `sMATS_SCRIPT_WATER`, or a blink-colour time code (`dwBlinkTimeCode[]`), set by `AddMaterial()` based on script flags.
+**`WindMeshBottom`** — wind mesh base code (0 = not a wind mesh).  One of `sMATS_SCRIPT_WINDZ1`, `sMATS_SCRIPT_WINDX1`, `sMATS_SCRIPT_WINDX2`, `sMATS_SCRIPT_WINDZ2`, `sMATS_SCRIPT_WATER`, or a blink-colour time code (`dwBlinkTimeCode[]`), set by `AddMaterial()` based on script flags.  The modern renderer carries it as `MaterialDescriptor::displacement` (from `WindMeshBottom`, or from `smLib3d::Material::displacementEffect` for imported assets; none with a blink-colour script) and moves the vertices on the GPU; see [wind and water](lighting-and-shadows.md#wind-water-and-leaf-transmission).
 
 **`smAnimTexture[32]`** — array of animation frame texture handles.  Only used when `TextureType == SMTEX_TYPE_ANIMATION`.
 

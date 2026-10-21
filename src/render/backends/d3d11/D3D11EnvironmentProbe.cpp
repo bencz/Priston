@@ -1,8 +1,9 @@
 #include "render/backends/d3d11/D3D11EnvironmentProbe.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/d3d11/D3D11Shaders.h"
+#include "render/shared/PassConstants.h"
 
 #include <cstring>
-#include <d3dcompiler.h>
 #include <vector>
 
 #include "core/diagnostics/Log.h"
@@ -16,29 +17,6 @@ namespace
 			(*value)->Release();
 			*value = nullptr;
 		}
-	}
-
-	struct FilterConstants
-	{
-		float parameters[4];
-		float sizes[4];
-	};
-
-	bool Compile(const char *entryPoint, const char *target, ID3DBlob **blob)
-	{
-		const char *source = Priston::Render::EmbeddedShaders::d3d11_environment;
-		ID3DBlob *errors = nullptr;
-		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
-#ifdef NDEBUG
-		flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
-#endif
-		const HRESULT hr = D3DCompile(source, std::strlen(source), "d3d11_environment", nullptr, nullptr,
-			entryPoint, target, flags, 0, blob, &errors);
-		if (FAILED(hr))
-			Log::getInstance()->output(LOG_ERROR, "D3DCompile environment %s failed: %s", entryPoint,
-				errors ? static_cast<const char *>(errors->GetBufferPointer()) : "no diagnostics");
-		SafeRelease(&errors);
-		return SUCCEEDED(hr);
 	}
 }
 
@@ -81,14 +59,14 @@ namespace Render
 		return SUCCEEDED(device->CreateShaderResourceView(*texture, &resourceView, shaderView));
 	}
 
-	bool D3D11EnvironmentProbe::Initialize(ID3D11Device *device)
+	bool D3D11EnvironmentProbe::Initialize(ID3D11Device *device, bool depth)
 	{
 		Shutdown();
 		if (!device) return false;
 		captureMips_ = 1;
 		for (int size = kEnvironmentCubeSize; size > 1; size /= 2) ++captureMips_;
-		bool ok = CreateCube(device, kEnvironmentCubeSize, captureMips_, DXGI_FORMAT_R8G8B8A8_TYPELESS,
-				DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, true, &capture_, captureTargets_, &captureView_) &&
+		bool ok = CreateCube(device, kEnvironmentCubeSize, captureMips_, DXGI_FORMAT_R16G16B16A16_FLOAT,
+				DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT, true, &capture_, captureTargets_, &captureView_) &&
 			CreateCube(device, kEnvironmentCubeSize, kEnvironmentSpecularMips, DXGI_FORMAT_R16G16B16A16_FLOAT,
 				DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT, false, &specular_, specularTargets_,
 				&specularView_) &&
@@ -117,7 +95,7 @@ namespace Render
 			sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
 			sampler.MaxLOD = D3D11_FLOAT32_MAX;
 			D3D11_BUFFER_DESC buffer = {};
-			buffer.ByteWidth = sizeof(FilterConstants);
+			buffer.ByteWidth = sizeof(EnvironmentShaderConstants);
 			buffer.Usage = D3D11_USAGE_DEFAULT;
 			buffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 			D3D11_RASTERIZER_DESC rasterizer = {};
@@ -133,16 +111,19 @@ namespace Render
 				SUCCEEDED(device->CreateDepthStencilState(&depth, &depthDisabled_)) &&
 				SUCCEEDED(device->CreateBlendState(&blend, &opaque_));
 		}
-		ID3DBlob *vertex = nullptr, *pixel = nullptr;
-		if (ok && Compile("VSMain", "vs_4_0", &vertex) && Compile("PSMain", "ps_4_0", &pixel))
-			ok = SUCCEEDED(device->CreateVertexShader(vertex->GetBufferPointer(), vertex->GetBufferSize(), nullptr,
-					&filterVertexShader_)) &&
-				SUCCEEDED(device->CreatePixelShader(pixel->GetBufferPointer(), pixel->GetBufferSize(), nullptr,
-					&filterPixelShader_));
-		else
-			ok = false;
-		SafeRelease(&vertex);
-		SafeRelease(&pixel);
+		if (ok && depth)
+		{
+			D3D11_TEXTURE2D_DESC description = {};
+			description.Width = description.Height = kEnvironmentCubeSize;
+			description.MipLevels = description.ArraySize = 1;
+			description.Format = DXGI_FORMAT_D32_FLOAT;
+			description.SampleDesc.Count = 1;
+			description.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+			ok = SUCCEEDED(device->CreateTexture2D(&description, nullptr, &depth_)) &&
+				SUCCEEDED(device->CreateDepthStencilView(depth_, nullptr, &depthTarget_));
+		}
+		ok = ok && CreateD3D11VertexShader(device, CompiledShaders::FullscreenVertex, &filterVertexShader_) &&
+			CreateD3D11PixelShader(device, CompiledShaders::EnvironmentFragment, &filterPixelShader_);
 		if (!ok)
 		{
 			Log::getInstance()->output(LOG_ERROR, "D3D11 environment probe initialization failed; ambient stays uniform");
@@ -165,6 +146,8 @@ namespace Render
 		SafeRelease(&brdfView_);
 		SafeRelease(&brdf_);
 		SafeRelease(&sampler_);
+		SafeRelease(&depthTarget_);
+		SafeRelease(&depth_);
 		SafeRelease(&filterVertexShader_);
 		SafeRelease(&filterPixelShader_);
 		SafeRelease(&constants_);
@@ -183,9 +166,12 @@ namespace Render
 
 	void D3D11EnvironmentProbe::BeginFace(ID3D11DeviceContext *context, unsigned face, const float clearColor[4])
 	{
-		ID3D11ShaderResourceView *none[3] = {};
-		context->PSSetShaderResources(12, 3, none);
-		context->OMSetRenderTargets(1, &captureTargets_[face % 6], nullptr);
+		// The stage draws read the probes at t12-t15.
+		ID3D11ShaderResourceView *none[4] = {};
+		context->PSSetShaderResources(12, 4, none);
+		context->OMSetRenderTargets(1, &captureTargets_[face % 6], depthTarget_);
+		if (depthTarget_)
+			context->ClearDepthStencilView(depthTarget_, D3D11_CLEAR_DEPTH, 1.0f, 0);
 		const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(kEnvironmentCubeSize),
 			static_cast<float>(kEnvironmentCubeSize), 0.0f, 1.0f};
 		const D3D11_RECT scissor{0, 0, kEnvironmentCubeSize, kEnvironmentCubeSize};
@@ -194,10 +180,17 @@ namespace Render
 		context->ClearRenderTargetView(captureTargets_[face % 6], clearColor);
 	}
 
+	void D3D11EnvironmentProbe::EndCapture(ID3D11DeviceContext *context)
+	{
+		context->OMSetRenderTargets(0, nullptr, nullptr);
+		if (savedViewports_) context->RSSetViewports(1, &savedViewport_);
+		if (savedScissors_) context->RSSetScissorRects(1, &savedScissor_);
+	}
+
 	void D3D11EnvironmentProbe::Pass(ID3D11DeviceContext *context, ID3D11RenderTargetView *target, int size,
 		unsigned face, float roughness, float pass)
 	{
-		const FilterConstants constants{{static_cast<float>(face), roughness, static_cast<float>(captureMips_), pass},
+		const EnvironmentShaderConstants constants{{static_cast<float>(face), roughness, static_cast<float>(captureMips_), pass},
 			{static_cast<float>(size), static_cast<float>(kEnvironmentCubeSize), 0.0f, 0.0f}};
 		context->UpdateSubresource(constants_, 0, nullptr, &constants, 0, 0);
 		context->OMSetRenderTargets(1, &target, nullptr);
@@ -210,8 +203,8 @@ namespace Render
 	{
 		context->OMSetRenderTargets(0, nullptr, nullptr);
 		context->GenerateMips(captureView_);
-		ID3D11ShaderResourceView *none[3] = {};
-		context->PSSetShaderResources(12, 3, none);
+		ID3D11ShaderResourceView *none[4] = {};
+		context->PSSetShaderResources(12, 4, none);
 		ID3D11Buffer *nullBuffer = nullptr;
 		UINT stride = 0, offset = 0;
 		const float blendFactor[4] = {};

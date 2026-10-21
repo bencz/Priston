@@ -270,8 +270,8 @@ error.log
 
 tests/assets_test/
 
-# PT Files
-assets/
+# PT Files (the repository-root asset workspace, not src/assets)
+/assets/
 
 # Portable build outputs and local database state
 /bin/

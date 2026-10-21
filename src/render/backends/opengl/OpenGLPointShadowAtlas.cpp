@@ -1,5 +1,7 @@
 #include "render/backends/opengl/OpenGLPointShadowAtlas.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/opengl/OpenGLShaders.h"
+#include "render/shared/PassConstants.h"
 
 #include <algorithm>
 
@@ -12,22 +14,7 @@ namespace Render
 	namespace
 	{
 		constexpr GLint kRestoreDepthUnit = 12;
-
-		GLuint CompileRestoreShader(GLenum type, const char *source)
-		{
-			const GLuint shader = glCreateShader(type);
-			glShaderSource(shader, 1, &source, nullptr);
-			glCompileShader(shader);
-			GLint compiled = GL_FALSE;
-			glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
-			if(compiled == GL_TRUE)
-				return shader;
-			char log[2048] = {};
-			glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-			Log::getInstance()->output(LOG_ERROR, "OpenGL point shadow restore shader failed: %s", log);
-			glDeleteShader(shader);
-			return 0;
-		}
+		constexpr GLuint kRestoreConstantsBinding = 3;
 	}
 
 	OpenGLPointShadowAtlas::~OpenGLPointShadowAtlas()
@@ -37,33 +24,17 @@ namespace Render
 
 	bool OpenGLPointShadowAtlas::CreateRestoreProgram()
 	{
-		const GLuint vertex = CompileRestoreShader(GL_VERTEX_SHADER,
-			EmbeddedShaders::opengl_point_shadow_restore_vertex);
-		const GLuint fragment = CompileRestoreShader(GL_FRAGMENT_SHADER,
-			EmbeddedShaders::opengl_point_shadow_restore_fragment);
-		if(vertex && fragment)
-		{
-			restoreProgram_ = glCreateProgram();
-			glAttachShader(restoreProgram_, vertex);
-			glAttachShader(restoreProgram_, fragment);
-			glLinkProgram(restoreProgram_);
-		}
-		if(vertex) glDeleteShader(vertex);
-		if(fragment) glDeleteShader(fragment);
-		GLint linked = GL_FALSE;
-		if(restoreProgram_) glGetProgramiv(restoreProgram_, GL_LINK_STATUS, &linked);
-		if(linked != GL_TRUE)
+		restoreProgram_ = LinkOpenGLProgram(CompiledShaders::PointShadowRestoreVertex,
+			CompiledShaders::PointShadowRestoreFragment, "point shadow restore");
+		if(!restoreProgram_ || !CheckOpenGLUniformBlock(restoreProgram_, "point shadow restore", "RestoreConstants",
+			sizeof(PointShadowRestoreConstants)))
 			return false;
-		restoreRect_ = glGetUniformLocation(restoreProgram_, "uRestoreRect");
-		restoreSlice_ = glGetUniformLocation(restoreProgram_, "uRestoreSlice");
-		const GLint depth = glGetUniformLocation(restoreProgram_, "uStaticDepth");
-		if(restoreRect_ < 0 || restoreSlice_ < 0 || depth < 0)
+		glGenBuffers(1, &restoreConstants_);
+		if(!restoreConstants_)
 			return false;
-		GLint program = 0;
-		glGetIntegerv(GL_CURRENT_PROGRAM, &program);
-		glUseProgram(restoreProgram_);
-		glUniform1i(depth, kRestoreDepthUnit);
-		glUseProgram(static_cast<GLuint>(program));
+		glBindBuffer(GL_UNIFORM_BUFFER, restoreConstants_);
+		glBufferData(GL_UNIFORM_BUFFER, sizeof(PointShadowRestoreConstants), nullptr, GL_STREAM_DRAW);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
 		glGenVertexArrays(1, &restoreVertexArray_);
 		return restoreVertexArray_ != 0;
 	}
@@ -133,8 +104,8 @@ namespace Render
 		}
 		if(restoreProgram_) glDeleteProgram(restoreProgram_);
 		if(restoreVertexArray_) glDeleteVertexArrays(1, &restoreVertexArray_);
-		restoreProgram_ = restoreVertexArray_ = 0;
-		restoreRect_ = restoreSlice_ = -1;
+		if(restoreConstants_) glDeleteBuffers(1, &restoreConstants_);
+		restoreProgram_ = restoreVertexArray_ = restoreConstants_ = 0;
 		ready_ = false;
 		resolution_ = 0;
 		passActive_ = false;
@@ -198,8 +169,12 @@ namespace Render
 		const unsigned int slice = PointShadowFaceSlice(slot, face);
 		glBindFramebuffer(GL_FRAMEBUFFER, framebuffers_[Composed][slice]);
 		glUseProgram(restoreProgram_);
-		glUniform4f(restoreRect_, rect.minimum[0], rect.minimum[1], rect.maximum[0], rect.maximum[1]);
-		glUniform1i(restoreSlice_, static_cast<GLint>(slice));
+		const PointShadowRestoreConstants constants = {{rect.minimum[0], rect.minimum[1], rect.maximum[0], rect.maximum[1]},
+			{slice, 0, 0, 0}};
+		glBindBuffer(GL_UNIFORM_BUFFER, restoreConstants_);
+		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
+		glBindBufferBase(GL_UNIFORM_BUFFER, kRestoreConstantsBinding, restoreConstants_);
 		glActiveTexture(GL_TEXTURE0 + kRestoreDepthUnit);
 		glBindTexture(GL_TEXTURE_2D_ARRAY, textures_[Static]);
 		glBindVertexArray(restoreVertexArray_);

@@ -4,6 +4,7 @@
 #include "LocalLightingChecks.h"
 #include "PointShadowReceiverChecks.h"
 #include "EnvironmentLightingChecks.h"
+#include "SoftShadowChecks.h"
 #include "ActorPresentationChecks.h"
 #include "ProjectedMaterialChecks.h"
 #include "OptionalShadowAllocationChecks.h"
@@ -234,7 +235,7 @@ int main(int argc,char** argv)
     const bool benchmark=timingsOnly || (argc==2 && std::string(argv[1])=="--benchmark");
     const int width=benchmark?1920:128, height=benchmark?1080:128;
     SDL_SetMainReady(); if(SDL_Init(SDL_INIT_VIDEO)) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,3); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,4); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,6);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE);
     if(benchmark) { SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS,1); SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES,8); }
     auto* window=SDL_CreateWindow("Shadow receivers",0,0,width,height,SDL_WINDOW_OPENGL|SDL_WINDOW_HIDDEN);
@@ -249,6 +250,7 @@ int main(int argc,char** argv)
         if(!benchmark) CheckPostProcessResources(fixture);
         CheckLocalLighting(fixture);
         CheckEnvironmentLighting(fixture);
+        CheckSoftShadows(fixture);
         CheckActorOutline(fixture);
         CheckActorEquipmentOverlay(fixture);
         CheckPointShadowReceivers(fixture);

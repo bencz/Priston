@@ -33,12 +33,15 @@ namespace Render
 	// of the inner cascade (its blend-free core less this cascade's filter reach)
 	// reach no receiver that samples this cascade. Malformed bounds fail open.
 	// viewLod casts each batch with the level range its main view drew, so no
-	// visible receiver is shadowed by a caster coarser than itself.
+	// visible receiver is shadowed by a caster coarser than itself. cameraView
+	// replays casters through the frame camera (camera depth): ranges keep the
+	// color pass's face culling.
 	struct ShadowCascadeReplay
 	{
 		const float *innerMatrix = nullptr;
 		float limit = 0.0f;
 		bool viewLod = false;
+		bool cameraView = false;
 
 		bool Excludes(const float minimum[3], const float maximum[3]) const
 		{

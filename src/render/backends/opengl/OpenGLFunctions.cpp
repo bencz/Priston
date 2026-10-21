@@ -99,6 +99,7 @@ PristonGlUniformBlockBindingFunction PristonGlUniformBlockBinding = nullptr;
 PristonGlUniformMatrix4fvFunction PristonGlUniformMatrix4fv = nullptr;
 PristonGlUseProgramFunction PristonGlUseProgram = nullptr;
 PristonGlVertexAttribPointerFunction PristonGlVertexAttribPointer = nullptr;
+PristonGlVertexAttribIPointerFunction PristonGlVertexAttribIPointer = nullptr;
 PristonGlViewportFunction PristonGlViewport = nullptr;
 
 bool InitializeOpenGLFunctions()
@@ -620,6 +621,12 @@ bool InitializeOpenGLFunctions()
     if (!PristonGlVertexAttribPointer)
     {
         Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glVertexAttribPointer");
+        return false;
+    }
+    PristonGlVertexAttribIPointer = reinterpret_cast<PristonGlVertexAttribIPointerFunction>(SDL_GL_GetProcAddress("glVertexAttribIPointer"));
+    if (!PristonGlVertexAttribIPointer)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Missing OpenGL function: glVertexAttribIPointer");
         return false;
     }
     PristonGlViewport = reinterpret_cast<PristonGlViewportFunction>(SDL_GL_GetProcAddress("glViewport"));

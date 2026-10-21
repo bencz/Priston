@@ -22,8 +22,8 @@ int main()
 		std::cerr << "SDL video unavailable: " << SDL_GetError() << '\n';
 		return 77;
 	}
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 	SDL_Window* window = SDL_CreateWindow("GPU timestamp test", 0, 0, 64, 64,
 		SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);

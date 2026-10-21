@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include "game/world/GameTime.h"
+#include "presentation/environment/DaylightModel.h"
 #include "render/scene/RenderMesh.h"
 
 namespace Priston::Presentation
@@ -10,7 +11,8 @@ namespace Priston::Presentation
 // Time keys consume the shared server/gameplay schedule. Dawn starts at 04:00,
 // glow at 22:00 and night at 23:00. This policy has no advancing clock.
 // These are bounded multipliers in the existing asset color domain, not HDR
-// radiance or an attempt to relight pre-baked textures physically.
+// radiance or an attempt to relight pre-baked textures physically. By day the
+// keys set the level of a horizontal surface and DaylightModel divides it.
 struct EnvironmentLightKey
 {
     float minute;
@@ -34,9 +36,10 @@ inline constexpr EnvironmentLightKey kEnvironmentLightKeys[] = {
     {1440, {0.64f, 0.68f, 0.76f}, {1.00f, 0.84f, 0.58f}, 0.00f}
 };
 
-inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
+// The sun's (by night the moon's) arc, unit length, before the minimum
+// elevation that keeps shadows short.
+inline void ResolveEnvironmentArc(float gameMinutes, float direction[3])
 {
-    if(!direction) return;
     const float minute = Game::World::WrapTimeOfDay(gameMinutes);
     // Preserve noon at 12:00 without assuming equal morning/evening lengths.
     // The server's day lasts from 04:00 until 23:00, not until 20:00.
@@ -57,6 +60,22 @@ inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
     direction[2] = 0.35f;
     const float inverseLength = 1.0f / std::sqrt(1.0f + 0.35f * 0.35f);
     for(int axis = 0; axis < 3; ++axis) direction[axis] *= inverseLength;
+}
+
+// Elevation of the sun above the horizon in radians; zero by night. Its light
+// follows the full arc even where the shadow direction stops descending.
+inline float SolarElevation(float gameMinutes)
+{
+    if(Game::World::SkyPeriod(Game::World::WrapTimeOfDay(gameMinutes)) == 2) return 0.0f;
+    float arc[3];
+    ResolveEnvironmentArc(gameMinutes, arc);
+    return std::asin(std::clamp(arc[1], 0.0f, 1.0f));
+}
+
+inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
+{
+    if(!direction) return;
+    ResolveEnvironmentArc(gameMinutes, direction);
     constexpr float minimumElevation = 0.42f;
     if(direction[1] < minimumElevation)
     {
@@ -66,6 +85,21 @@ inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
         direction[2] *= scale;
         direction[1] = minimumElevation;
     }
+}
+
+// Largest ambient plus sunlight of a channel by day.
+inline constexpr float kMaxEnvironmentLight = 1.25f;
+
+// Share of the direct beam that clouds and rain let through.
+inline float WeatherTransmission(float cloudCover, float rainCover)
+{
+    return (1.0f - 0.75f * cloudCover) * (1.0f - 0.68f * rainCover);
+}
+
+// The direct beam of the daylight balance: rain clouds leave none.
+inline float DaylightTransmission(float cloudCover, float rainCover)
+{
+    return WeatherTransmission(cloudCover, rainCover) * (1.0f - rainCover);
 }
 
 inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
@@ -83,7 +117,7 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     float t = (minute - left->minute) / (right->minute - left->minute);
     t = t * t * (3.0f - 2.0f * t);
     const auto blend = [t](float a, float b) { return a + (b - a) * t; };
-    const float transmission = (1.0f - 0.75f * cloudCover) * (1.0f - 0.68f * rainCover);
+    const float transmission = WeatherTransmission(cloudCover, rainCover);
     const float daylight = std::clamp(1.0f - static_cast<float>(darkness) / 220.0f, 0.0f, 1.0f);
     const float strength = blend(left->sunStrength, right->sunStrength) * transmission * daylight;
     float moonStrength = 0.0f;
@@ -113,7 +147,40 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
         result.sunlight[channel] += moon;
     }
     result.enabled = true;
+    result.groundAlbedo = kGroundAlbedo;
     ResolveEnvironmentDirection(minute, result.toSun);
+    if(Game::World::SkyPeriod(minute) != 2)
+    {
+        // The keys keep the classic brightness of a horizontal surface; the
+        // daylight model divides it between sun and sky and colours both.
+        const auto balance = ResolveDaylight(SolarElevation(minute), result.toSun[1],
+            DaylightTransmission(cloudCover, rainCover), cloudCover);
+        const float level = DaylightLuminance(result.ambient) + DaylightLuminance(result.sunlight) * result.toSun[1];
+        float sky[3], sunHue[3];
+        for(int channel = 0; channel < 3; ++channel)
+        {
+            sky[channel] = result.ambient[channel] * balance.skyTint[channel];
+            sunHue[channel] = balance.sunHue[channel] / result.toSun[1];
+        }
+        const float skyLuminance = std::max(DaylightLuminance(sky), 1e-6f);
+        // A low sun lights the surfaces facing it far more than the ground, and
+        // the classic colour domain clips such light: the share is kept where
+        // no channel of ambient plus sunlight exceeds kMaxEnvironmentLight.
+        float lowest = 0.0f, highest = 1.0f;
+        for(int channel = 0; channel < 3; ++channel)
+        {
+            const float slope = level * (sunHue[channel] - sky[channel] / skyLuminance);
+            const float room = kMaxEnvironmentLight - level * sky[channel] / skyLuminance;
+            if(slope > 1e-6f) highest = std::min(highest, room / slope);
+            else if(slope < -1e-6f) lowest = std::max(lowest, room / slope);
+        }
+        const float share = std::clamp(balance.directShare * daylight, lowest, std::max(highest, lowest));
+        for(int channel = 0; channel < 3; ++channel)
+        {
+            result.ambient[channel] = level * (1.0f - share) * sky[channel] / skyLuminance;
+            result.sunlight[channel] = level * share * sunHue[channel];
+        }
+    }
     return result;
 }
 

@@ -74,9 +74,9 @@ namespace Render
 			const std::vector<ShadowBatchState>& batches, const float* palette, int boneCount,
 			const StageShaderConstants& constants, const std::vector<OpenGLBatchTextureSet>* textures = nullptr,
 			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr,
-			const ShadowCascadeReplay* cascadeReplay = nullptr)
+			const ShadowCascadeReplay* cascadeReplay = nullptr, const float* previousPalette = nullptr)
 		{ DrawSkinnedShadow(geometry.vertexArray, batches, palette, boneCount, constants, textures, poseRevision,
-			groups, cascadeReplay); }
+			groups, cascadeReplay, previousPalette); }
 		void DrawSkinned(OpenGLRenderBackend* context, const OpenGLSkinnedGeometry& geometry,
 			const std::vector<WorldBatchState>& batches, const float* palette,
 			const ActorNormalMatrix* lighting, int boneCount, const StageShaderConstants& constants,
@@ -85,7 +85,19 @@ namespace Render
 		{ DrawSkinned(context, geometry.vertexArray, batches, palette, lighting, boneCount,
 			constants, lights, anchor, depthWrite, textures, poseRevision); }
 		void SetPointShadowTexture(GLuint texture) { pointShadowTexture_ = texture; }
-		// Environment specular and irradiance cubes and BRDF table (units 12..14).
+		// Screen-space occlusion of the frame's camera depth (unit 16, texel reads).
+		void SetSceneOcclusionTexture(GLuint texture) { occlusionTexture_ = texture; }
+		// Screen-space reflections: the previous resolved scene (unit 17) and this
+		// frame's camera depth (unit 18), both read with texel fetches.
+		// The local reflection probe's specular cube (unit 15).
+		void SetLocalProbe(const OpenGLEnvironmentProbe *probe) { localProbeTexture_ = probe ? probe->Specular() : 0; }
+		void SetScreenReflectionTextures(GLuint previousScene, GLuint depth)
+		{
+			reflectionTextures_[0] = previousScene;
+			reflectionTextures_[1] = depth;
+		}
+		// Environment specular and irradiance cubes and BRDF table (units 12..14);
+		// BindEnvironmentProbe also binds the scene occlusion.
 		void SetEnvironmentProbe(const OpenGLEnvironmentProbe *probe)
 		{
 			environmentTextures_[0] = probe ? probe->Specular() : 0;
@@ -96,7 +108,16 @@ namespace Render
 		void SetMirroredWinding(bool mirrored) { mirroredWinding_ = mirrored; }
 		// Until EndShadowPass only shadow-map target/viewport calls may change GL state.
 		// End before the shadow map's EndCascades, which restores its saved vertex array.
-		void BeginShadowPass() noexcept { shadowBindings_.BeginPass(); }
+		// motion selects the camera depth programs, which also write each
+		// surface's screen motion (colour attachment 0); see MotionVertex.
+		// cameraView culls each range as the color pass does, without the caster
+		// depth offset, for the frame camera's depth.
+		void BeginShadowPass(bool motion = false, bool cameraView = false) noexcept
+		{
+			shadowBindings_.BeginPass();
+			motionPass_ = motion;
+			cameraViewPass_ = cameraView;
+		}
 		void EndShadowPass(OpenGLRenderBackend *);
 		void DrawShadow(const OpenGLMesh &mesh,
 			const StageShaderConstants &constants,
@@ -110,11 +131,19 @@ namespace Render
 			int boneCount, const StageShaderConstants &constants,
 			const std::vector<OpenGLBatchTextureSet> *batchTextures = nullptr,
 			std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup>* groups = nullptr,
-			const ShadowCascadeReplay* cascadeReplay = nullptr);
+			const ShadowCascadeReplay* cascadeReplay = nullptr, const float *previousPalette = nullptr);
 
 		const DrawStatistics &Statistics() const
 		{
 			return statistics_;
+		}
+		// Depth draws since the given shadow counters belong to the camera depth pass.
+		void AttributeDepthPrepass(std::uint64_t firstShadowDraw, std::uint64_t firstShadowTriangle)
+		{
+			statistics_.depthPrepassDraws += statistics_.shadowDraws - firstShadowDraw;
+			statistics_.depthPrepassTriangles += statistics_.shadowTriangles - firstShadowTriangle;
+			statistics_.shadowDraws = firstShadowDraw;
+			statistics_.shadowTriangles = firstShadowTriangle;
 		}
 		void ResetStatistics()
 		{
@@ -141,7 +170,8 @@ namespace Render
 	  void UpdateStageConstants(const StageShaderConstants &data);
 	  ShadowPassBindings<GLuint, GLuint, GLuint, GLuint> shadowBindings_;
 	  void BindShadowPipeline(GLuint program, GLuint vertexArray, GLuint palette);
-	  void DrawShadowRange(unsigned int first, unsigned int count, const StageShaderConstants &state, GLuint alpha);
+	  void DrawShadowRange(unsigned int first, unsigned int count, const StageShaderConstants &state, GLuint alpha,
+		  CullMode cull);
 	  void ReleaseShadowPipeline();
 	  bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
 	  {
@@ -163,8 +193,19 @@ namespace Render
 	  GLuint actorNormalsBuffer_;
 	  GLuint shadowProgram_;
 	  GLuint skinnedShadowProgram_;
+	  GLuint motionProgram_ = 0;
+	  GLuint motionSkinnedProgram_ = 0;
+	  // PreviousBonePalette (binding 3) of motion casters, rewritten per draw.
+	  GLuint previousPaletteBuffer_ = 0;
+	  bool motionPass_ = false;
+	  bool cameraViewPass_ = false;
+	  // Face culling bound in a camera-view pass; -1 when unknown.
+	  int shadowCull_ = -1;
 	  GLuint shadowTextures_[kDirectionalShadowCascadeCount] = {};
 	  GLuint pointShadowTexture_ = 0;
+	  GLuint occlusionTexture_ = 0;
+	  GLuint reflectionTextures_[2] = {};
+	  GLuint localProbeTexture_ = 0;
 	  GLuint environmentTextures_[3] = {};
 	  bool mirroredWinding_ = false;
 	  void BindEnvironmentProbe() const;

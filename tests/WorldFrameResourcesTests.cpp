@@ -66,7 +66,7 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     OpenGLTextureCache cache;
     OpenGLStageResources source;
     Require(source.Upload(&backend, &backend, mesh, &cache), "stage upload failed");
-    Require(source.UpdateTextures(&backend, &backend, &cache, 0, true), "stage texture upload failed");
+    Require(source.UpdateTextures(&backend, &backend, &cache, 0), "stage texture upload failed");
 
     StageShaderConstants constants = {};
     constants.alphaRef = 0.375f;
@@ -218,8 +218,8 @@ int main()
 {
     SDL_SetMainReady();
     if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_Window* window = SDL_CreateWindow("World frame resources", 0, 0, 32, 32, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
     SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;

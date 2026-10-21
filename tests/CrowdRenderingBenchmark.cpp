@@ -57,6 +57,10 @@ POINT3D sceneFocus{-35 * 256, 203 * 256, -17533 * 256};
 std::optional<POINT3D> sceneEye;
 unsigned actorScalePercent = 100;
 bool skyBackdrop = false;
+unsigned dayMinute = 555;
+// PRISTON_CROWD_PAN: camera and focus slide along +x by this many world units
+// per frame, exercising motion vectors, temporal antialiasing and motion blur.
+float cameraPan = 0.0f;
 
 void SetEnvironment(const char* key, const char* value)
 {
@@ -213,7 +217,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     const POINT3D focus = sceneFocus;
     const POINT3D camera = sceneEye.value_or(POINT3D{focus.x, focus.y + 450 * 256, focus.z + 850 * 256});
     const float anchor[]{focus.x / 256.f, focus.y / 256.f, focus.z / 256.f};
-    auto environment = Priston::Presentation::ResolveEnvironmentLighting(night ? 0.f : 555.f, rainCover, rainCover, night ? 145 : 0);
+    auto environment = Priston::Presentation::ResolveEnvironmentLighting(night ? 0.f : static_cast<float>(dayMinute), rainCover, rainCover, night ? 145 : 0);
     POINT3D light{int(std::lround(environment.toSun[0] * 256)),
         int(std::lround(environment.toSun[1] * 256)), int(std::lround(environment.toSun[2] * 256))};
     DirectionalShadowFrame sun{};
@@ -224,6 +228,14 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     StageShaderConstants constants{};
     BuildWorldViewProjection(constants.worldViewProjection, camera, focus, width, height, .8f, 16.f, kSceneFarPlane);
     constants.alphaRef = 60.f / 255.f;
+    // Ricarten's night base light as the game applies it: sky RGB (-50, 0, 10)
+    // less darkness 145.
+    if(night)
+    {
+        constants.colorAdjustment[0] = -195.f;
+        constants.colorAdjustment[1] = -145.f;
+        constants.colorAdjustment[2] = -135.f;
+    }
     constants.cameraPosition[0] = camera.x / 256.f;
     constants.cameraPosition[1] = camera.y / 256.f;
     constants.cameraPosition[2] = camera.z / 256.f;
@@ -238,7 +250,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     Require(stageMesh.BuildFromAsset(stage, stageDirectory), "Stage mesh failed");
     ModernStageResources stageResource;
     Require(renderer.UploadStageResources(stageResource, stageMesh), "Stage upload failed");
-    Require(renderer.UpdateStageTextures(stageResource, 0, true), "Stage textures failed");
+    Require(renderer.UpdateStageTextures(stageResource, 0), "Stage textures failed");
     StageMesh terrainMesh;
     ModernStageResources terrainResource;
     BatchLodState terrainLod;
@@ -254,7 +266,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
         }
         Require(renderer.UploadStageResources(terrainResource, terrainMesh), "Terrain upload failed");
-        Require(renderer.UpdateStageTextures(terrainResource, 0, true), "Terrain textures failed");
+        Require(renderer.UpdateStageTextures(terrainResource, 0), "Terrain textures failed");
         std::printf("terrain: vertices=%zu triangles=%zu batches=%zu levels=%d\n", terrainMesh.Vertices().size(),
             baseTriangles, terrainMesh.Batches().size(), meshLevels ? 1 : 0);
     }
@@ -332,6 +344,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     }
     std::printf("Renderer-only %s: actors=%u, props=%zu, night=%d, local=%d, lights=%u, vertices=%zu, faces=%zu, batches=%zu; fixed camera; no HUD/game simulation\n",
         stagePath.c_str(), count, props.size(), night, localShadows, lamps.count, stageMesh.Vertices().size(), stageMesh.Indices().size()/3, stageMesh.Batches().size());
+    std::printf("Sun direction (%.3f, %.3f, %.3f)\n", environment.toSun[0], environment.toSun[1], environment.toSun[2]);
     const float background[]{.05f,.08f,.12f,1};
 #ifdef PRISTON_RENDER_D3D11
     // Optional pipeline statistics of one late frame: pixel-shader invocations
@@ -358,17 +371,29 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     // worker threads so that measured frames do not stream them in.
     for(unsigned i = 0; i < actors.size(); ++i) actors[i]->Update(renderer, 0, i, light);
     renderer.FinishAssetTextures();
-    Require(renderer.UpdateStageTextures(stageResource, 0, true), "Stage textures failed");
-    if(terrainQuads) Require(renderer.UpdateStageTextures(terrainResource, 0, true), "Terrain textures failed");
+    Require(renderer.UpdateStageTextures(stageResource, 0), "Stage textures failed");
+    if(terrainQuads) Require(renderer.UpdateStageTextures(terrainResource, 0), "Terrain textures failed");
     for(unsigned frame = 0; frame < frameCount; ++frame)
     {
 #ifdef PRISTON_RENDER_D3D11
         if(statistics && frame == frameCount - 2) statisticsContext->Begin(statistics.Get());
 #endif
+        // The camera target stands for the player that depth of field keeps sharp.
+        POINT3D viewFocus = focus;
+        if(cameraPan != 0.0f)
+        {
+            const int shift = static_cast<int>(std::lround(cameraPan * 256.0f * static_cast<float>(frame)));
+            const POINT3D pannedCamera{camera.x + shift, camera.y, camera.z};
+            viewFocus.x += shift;
+            BuildWorldViewProjection(constants.worldViewProjection, pannedCamera, viewFocus, width, height, .8f, 16.f,
+                kSceneFarPlane);
+            constants.cameraPosition[0] = pannedCamera.x / 256.f;
+        }
         Require(renderer.BeginFrame(width, height, background), "Frame begin failed");
         renderer.SetDirectionalShadowFrame(&sun);
         renderer.SetEnvironmentLightingFrame(&environment);
         renderer.SetPointShadowFocus(localShadows ? &focus : nullptr);
+        renderer.SetViewFocus(&viewFocus);
         if(skyBackdrop)
         {
             const float origin[3]{};
@@ -379,9 +404,10 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
             auto& actor = *actors[i]; actor.Update(renderer, frame, i, light);
             LodView view{&actor.lod, frame ? 1.0f / 60.0f : 0.0f, width, height};
             renderer.DrawMesh(actor.resource, constants, lamps, actor.anchor, frame * 14, true, false, {}, {},
-                meshLevels ? &view : nullptr);
+                meshLevels ? &view : nullptr, &actor);
         }
         renderer.DrawMesh(stageResource, constants, worldLamps, frame * 14, true);
+        renderer.RequestWorldViewEffects();
         if(terrainQuads)
         {
             LodView view{&terrainLod, frame ? 1.0f / 60.0f : 0.0f, width, height};
@@ -407,7 +433,19 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
                 (night ? "-night" : "-day") + (withProps ? "-props" : "-no-props") +
                 (localShadows ? "-local" : "-no-local"));
         }
+        const bool composedEvidence = frame == frameCount - 1 && std::getenv("PRISTON_TEST_RENDER_EVIDENCE");
+        if(composedEvidence)
+            renderer.CaptureNextComposition();
         Require(renderer.EndFrame(width, height), "Frame end failed");
+        if(composedEvidence)
+        {
+            // The presented image: temporal resolve and post-processing included.
+            smLib3d::Image image;
+            int capturedWidth = 0, capturedHeight = 0;
+            Require(renderer.CapturedComposition(image.rgba, capturedWidth, capturedHeight), "Composition capture failed");
+            SaveRenderEvidence(image.rgba, capturedWidth, capturedHeight, "crowd-" + std::to_string(count) +
+                (night ? "-night" : "-day") + "-composed");
+        }
 #ifdef PRISTON_RENDER_D3D11
         if(statistics && frame == frameCount - 2)
         {
@@ -477,6 +515,10 @@ int main(int argc, char** argv)
             sceneFocus = Point(focus, "PRISTON_CROWD_FOCUS");
         if(const char* eye = std::getenv("PRISTON_CROWD_EYE"))
             sceneEye = Point(eye, "PRISTON_CROWD_EYE");
+        if(const char* pan = std::getenv("PRISTON_CROWD_PAN"))
+            cameraPan = static_cast<float>(Argument(pan, 1000));
+        if(const char* minute = std::getenv("PRISTON_CROWD_MINUTE"))
+            dayMinute = Argument(minute, 1439);
         if(const char* sky = std::getenv("PRISTON_CROWD_BACKDROP"))
             skyBackdrop = Argument(sky, 1) != 0;
         if(const char* scale = std::getenv("PRISTON_CROWD_ACTOR_SCALE"))
@@ -498,7 +540,7 @@ int main(int argc, char** argv)
             "; focus=" + std::to_string(sceneFocus.x / 256) + "," + std::to_string(sceneFocus.y / 256) + "," +
             std::to_string(sceneFocus.z / 256) + "; eye=" + (sceneEye ? std::to_string(sceneEye->x / 256) + "," +
             std::to_string(sceneEye->y / 256) + "," + std::to_string(sceneEye->z / 256) : std::string("default")) +
-            "; night=" + (night ? "1" : "0") + "; local=" + (local ? "1" : "0") +
+            "; night=" + (night ? "1" : "0") + "; minute=" + std::to_string(night ? 0u : dayMinute) + "; local=" + (local ? "1" : "0") +
             "; rain=" + std::to_string(static_cast<int>(rainCover * 100)) +
             "; msaaLimit=" + std::to_string(multisampleLimit) +
             "; size=" + std::to_string(width) + "x" + std::to_string(height) +
@@ -519,8 +561,8 @@ int main(int argc, char** argv)
 #else
         SDL_SetMainReady();
         if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
         SDL_Window* window = SDL_CreateWindow("Ricarten crowd probe", 0, 0, width, height,
             SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);

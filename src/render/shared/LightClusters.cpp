@@ -1,4 +1,5 @@
 #include "render/shared/LightClusters.h"
+#include "render/shared/PointLightFalloff.h"
 
 #include <algorithm>
 #include <cmath>
@@ -117,15 +118,12 @@ void BuildLightClusters(const FramePointLights &lights, const StageShaderConstan
                     slot = static_cast<float>(shadow);
         const float values[kLightClusterWords] = {light.positionRange[0], light.positionRange[1], light.positionRange[2],
             1.0f / (range * range), light.color[0], light.color[1], light.color[2], light.color[3],
-            slot, light.castsShadow ? 1.0f : 0.0f, 0.0f, 0.0f};
+            slot, light.castsShadow ? 1.0f : 0.0f, light.photometric ? 1.0f : 0.0f, light.sourceRadius};
         for(unsigned int word = 0; word < kLightClusterWords; ++word)
             words[word] = Bits(values[word]);
         order.push_back(index);
     }
-    const auto strength = [&](unsigned int index) {
-        const float *color = lights.lights[index].color;
-        return std::max({std::fabs(color[0]), std::fabs(color[1]), std::fabs(color[2])});
-    };
+    const auto strength = [&](unsigned int index) { return PointLightReferenceStrength(lights.lights[index]); };
     std::stable_sort(order.begin(), order.end(), [&](unsigned int a, unsigned int b) { return strength(a) > strength(b); });
 
     std::vector<ClusterBox> boxes;
@@ -188,6 +186,8 @@ LightClusterCache::Resolved LightClusterCache::Resolve(const FramePointLights &l
         key.insert(key.end(), light.positionRange, light.positionRange + 4);
         key.insert(key.end(), light.color, light.color + 4);
         key.push_back(light.castsShadow ? 1.0f : 0.0f);
+        key.push_back(light.photometric ? 1.0f : 0.0f);
+        key.push_back(light.sourceRadius);
     }
     for(unsigned int shadow = 0; shadow < kPointShadowLightCount && shadow < constants.pointShadowParameters[0]; ++shadow)
         key.insert(key.end(), constants.pointShadowPositionRange[shadow], constants.pointShadowPositionRange[shadow] + 4);

@@ -63,11 +63,8 @@ void BatchUploads()
         ++loads;
         return texture == &first ? 1u : 2u;
     };
-    cache.Update(batches, 0, false, true, load, 4);
-    Require(loads == 4 && cache.Textures()[3].stages[0] == 1 && cache.Textures()[4].stages[0] == 0,
-            "Texture streaming exceeded the four-upload budget");
-    cache.Update(batches, 0, false, true, load, 4);
-    Require(loads == 6 && cache.Textures()[5].stages[0] == 1, "Pending textures did not finish");
+    cache.Update(batches, 0, false, true, load);
+    Require(loads == 6 && cache.Textures()[5].stages[0] == 1, "The first update left texture slots pending");
     cache.Update(batches, 0, false, true, load);
     Require(loads == 6, "Static textures were reloaded");
     cache.Clear();
@@ -232,6 +229,42 @@ void Pixels()
     base.rgba.clear();
     ForEachTextureMip(base, "", false, false, [](const char*, DecodedImage*) { return false; },
         [&](int, const DecodedImage&) { throw std::runtime_error("Invalid base mip was emitted"); });
+
+    // Sparse leaves (one opaque texel in sixteen) average below the alpha
+    // test from the second mip on; coverage preservation keeps them.
+    DecodedImage leaves;
+    leaves.width = leaves.height = 64;
+    leaves.hasAlpha = true;
+    leaves.rgba.assign(64 * 64 * 4, 0);
+    for(int y = 0; y < 64; y += 4)
+        for(int x = 0; x < 64; x += 4)
+        {
+            unsigned char *texel = &leaves.rgba[(y * 64 + x) * 4];
+            texel[1] = texel[3] = 255;
+        }
+    const auto measured = MeasureAlphaCoverage(leaves, kClassicAlphaReference);
+    Require(measured.mask && measured.coverage == 1.0f / 16.0f, "A leaf mask was not measured");
+    levels = 0;
+    ForEachTextureMip(leaves, "", false, false, [](const char*, DecodedImage*) { return false; },
+        [&](int level, const DecodedImage &mip) {
+            ++levels;
+            std::size_t covered = 0;
+            for(std::size_t texel = 3; texel < mip.rgba.size(); texel += 4)
+                covered += mip.rgba[texel] >= kClassicAlphaReference ? 1 : 0;
+            const std::size_t count = mip.rgba.size() / 4;
+            Require(level == 0 || covered * 16 >= count, "A mip lost the leaves' coverage");
+        });
+    Require(levels == 7, "The leaf mip chain was incomplete");
+    // Soft gradients (smoke) are blended, not tested: their mips are plain averages.
+    DecodedImage smoke = leaves;
+    for(int texel = 0; texel < 64 * 64; ++texel)
+        smoke.rgba[texel * 4 + 3] = static_cast<unsigned char>(texel % 64 * 4);
+    Require(!MeasureAlphaCoverage(smoke, kClassicAlphaReference).mask, "A soft gradient was taken for a mask");
+    DecodedImage scaled = leaves;
+    scaled.width = scaled.height = 4;
+    scaled.rgba.assign(64, 16);
+    PreserveAlphaCoverage(scaled, measured, kClassicAlphaReference);
+    Require(scaled.rgba[3] == 61 && scaled.rgba[0] == 16, "Coverage scaled colour or missed the reference");
 }
 
 void PointLights()

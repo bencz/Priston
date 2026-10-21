@@ -126,8 +126,8 @@ int main(int argc, char** argv)
 #ifdef PRISTON_RENDER_OPENGL
         SDL_SetMainReady();
         if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
         SDL_Window* window = SDL_CreateWindow("Effects probe", 0, 0, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
         const auto context = window ? SDL_GL_CreateContext(window) : nullptr;

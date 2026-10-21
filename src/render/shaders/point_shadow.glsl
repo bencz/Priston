@@ -1,0 +1,152 @@
+// Point shadows: each stable light slot owns six texture-array slices, one per
+// 90-degree face, at binding 11. Only the matching emitter is occluded.
+layout(binding = 11) uniform sampler2DArray uPointShadowAtlas;
+
+float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
+{
+    vec3 a = abs(offset);
+    int face;
+    vec2 projected;
+    vec2 projectedNormal;
+    float depth;
+    if(a.x >= a.y && a.x >= a.z)
+    {
+        face = offset.x >= 0.0 ? 0 : 1;
+        projected = vec2(offset.x >= 0.0 ? -offset.z : offset.z, offset.y);
+        projectedNormal = vec2(offset.x >= 0.0 ? -normal.z : normal.z, normal.y);
+        depth = a.x;
+    }
+    else if(a.y >= a.z)
+    {
+        face = offset.y >= 0.0 ? 2 : 3;
+        projected = vec2(offset.x, offset.y >= 0.0 ? -offset.z : offset.z);
+        projectedNormal = vec2(normal.x, offset.y >= 0.0 ? -normal.z : normal.z);
+        depth = a.y;
+    }
+    else
+    {
+        face = offset.z >= 0.0 ? 4 : 5;
+        projected = vec2(offset.z >= 0.0 ? offset.x : -offset.x, offset.y);
+        projectedNormal = vec2(offset.z >= 0.0 ? normal.x : -normal.x, normal.y);
+        depth = a.z;
+    }
+    float nearPlane = uPointShadowParameters.z;
+    float farPlane = uPointShadowPositionRange[slot].w;
+    if(depth <= nearPlane || depth >= farPlane) return 1.0;
+    float scale = farPlane / (farPlane - nearPlane);
+    float reference = scale * (1.0 - nearPlane / depth) - 0.000002;
+    // Perspective depth is affine in face UV for a plane. Compare each PCF
+    // texel at its own receiver depth, rather than increasing a global bias
+    // until the grazing surface's bands disappear (which detaches contacts).
+    float planeDistance = dot(normal, offset);
+    vec2 gradient = abs(planeDistance) > 0.00001
+        ? -scale * nearPlane / planeDistance * projectedNormal * vec2(2.0, 4.0 * kTargetUvScaleY) : vec2(0.0);
+    vec2 uv = NdcToTargetUv(projected / depth);
+    int resolution = int(1.0 / uPointShadowParameters.y + 0.5);
+    vec2 pixel = uv * float(resolution) - 0.5;
+    ivec2 base = ivec2(floor(pixel));
+    vec2 fraction = fract(pixel);
+    int layer = slot * 6 + face;
+    float visibility = 0.0;
+    for(int y = 0; y < 2; ++y)
+    for(int x = 0; x < 2; ++x)
+    {
+        ivec2 cell = clamp(base + ivec2(x, y), ivec2(0), ivec2(resolution - 1));
+        float receiverDepth = reference + dot(gradient, (vec2(cell) + 0.5) / float(resolution) - uv);
+        float weight = (x != 0 ? fraction.x : 1.0 - fraction.x) * (y != 0 ? fraction.y : 1.0 - fraction.y);
+        visibility += (receiverDepth <= texelFetch(uPointShadowAtlas, ivec3(cell, layer), 0).r ? 1.0 : 0.0) * weight;
+    }
+    return mix(1.0, visibility, uPointShadowStrength[slot / 4][slot % 4]);
+}
+
+layout(binding = 19) uniform usamplerBuffer uLightClusterData;
+
+// Layout of uLightClusterData (LightClusters.h): cluster records, a fixed
+// 128-light table of twelve words, then the per-cluster light indices.
+const int kLightTableStart = 16 * 9 * 24;
+const int kLightListStart = kLightTableStart + 128 * 12;
+
+struct PointLightSample
+{
+    vec4 positionRange;
+    vec4 color;
+    int slot;
+    bool incidence;
+    // x one for photometric falloff, y emitting sphere radius.
+    vec2 shape;
+};
+
+uint LightClusterWord(int index)
+{
+    return texelFetch(uLightClusterData, index).r;
+}
+
+// First index and count of the lights reaching this pixel: its cluster's list
+// when the view has clusters, otherwise the batch's selected lights.
+uvec2 PointLightRange(vec3 relativePosition)
+{
+    if(uLightClusterParameters.x <= 0.0) return uvec2(0u, uint(uPointLightParameters.x + 0.5));
+    vec2 ndc = FragmentNdc(uLightClusterParameters.xy);
+    int column = min(int(max((ndc.x * 0.5 + 0.5) * 16.0, 0.0)), 15);
+    int row = min(int(max((ndc.y * 0.5 + 0.5) * 9.0, 0.0)), 8);
+    float distance = length(relativePosition + ReceiverOrigin() - uCameraPosition.xyz);
+    int slice = int(clamp(log(max(distance, 32.0)) * uLightClusterParameters.z + uLightClusterParameters.w, 0.0, 23.0));
+    uint record = LightClusterWord((slice * 9 + row) * 16 + column);
+    return uvec2(record >> 8, record & 255u);
+}
+
+PointLightSample LoadPointLight(uvec2 range, uint k)
+{
+    PointLightSample light;
+    if(uLightClusterParameters.x > 0.0)
+    {
+        int base = kLightTableStart + int(LightClusterWord(kLightListStart + int(range.x + k))) * 12;
+        light.positionRange = uintBitsToFloat(uvec4(LightClusterWord(base), LightClusterWord(base + 1),
+            LightClusterWord(base + 2), LightClusterWord(base + 3)));
+        light.color = uintBitsToFloat(uvec4(LightClusterWord(base + 4), LightClusterWord(base + 5),
+            LightClusterWord(base + 6), LightClusterWord(base + 7)));
+        light.slot = int(uintBitsToFloat(LightClusterWord(base + 8)));
+        light.incidence = uintBitsToFloat(LightClusterWord(base + 9)) > 0.5;
+        light.shape = uintBitsToFloat(uvec2(LightClusterWord(base + 10), LightClusterWord(base + 11)));
+    }
+    else
+    {
+        int i = int(k);
+        light.positionRange = uPointLightPositionRange[i];
+        light.color = uPointLightColor[i];
+        light.slot = int(uPointLightShadowSlots[i / 4][i % 4]);
+        light.incidence = (uint(uPointLightParameters.z) & (1u << k)) != 0u;
+        light.shape = uPointLightShape[i].xy;
+    }
+    return light;
+}
+
+vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
+{
+    vec3 origin = ReceiverOrigin();
+    // Effects use distance-only lighting. Keep derivatives in a draw-uniform
+    // branch so only clustered or authored lamp incidence or atlas shadows
+    // require them.
+    if(uLightClusterParameters.x <= 0.0 && uPointShadowParameters.x <= 0.0 && uPointLightParameters.z <= 0.0)
+        return EvaluatePointLights(relativePosition, origin);
+    vec3 worldDx = dFdx(relativePosition), worldDy = ScreenDdy(relativePosition);
+    vec3 normal = cross(worldDx, worldDy);
+    normal *= inversesqrt(max(dot(normal, normal), 0.00000001));
+    vec3 surfaceNormal = SurfaceShadingNormal(worldDx, worldDy, shadingNormal);
+    vec4 contribution = vec4(0.0);
+    uvec2 range = PointLightRange(relativePosition);
+    for(uint k = 0u; k < range.y; ++k)
+    {
+        PointLightSample light = LoadPointLight(range, k);
+        vec3 offset = relativePosition - (light.positionRange.xyz - origin);
+        float attenuation = PointLightAttenuation(offset, light.positionRange.w, light.shape);
+        if(light.incidence)
+            attenuation *= saturate(dot(surfaceNormal, -offset) * inversesqrt(max(dot(offset, offset), 1e-12)));
+        float visibility = 1.0;
+        if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x))
+            visibility = PointShadowVisibility(light.slot, offset, normal);
+        attenuation *= visibility;
+        contribution += light.color * attenuation;
+    }
+    return contribution;
+}

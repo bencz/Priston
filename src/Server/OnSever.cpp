@@ -1784,6 +1784,8 @@ int ConvertMonsterNames()
 			lstrcpy( chrMonsterList[cnt].szName , chrMonInfoList[cnt].szName );
 			chrMonInfoList[cnt].szName[0] = 0;
 		}
+		// Clients key their character cache by the name they receive.
+		chrMonInfoList[cnt].dwAutoCharCode = GetSpeedSum( chrMonsterList[cnt].szName );
 	}
 
 	return TRUE;
@@ -33921,8 +33923,14 @@ int rsLoadCastleInfo()
 	FILE *fp;
 	fp = fopen( "BlessCastle.dat" , "rb" );
 	if ( fp ) {
+		// The file stores the whole structure, pointers included: those belong
+		// to the process that saved it and must never replace this process's.
+		ATTACK_DAMAGE_LIST *lpAttackDamageList = rsBlessCastle.lpAttackDamageList;
+		smCHAR *lpChar_ValhallaTower = rsBlessCastle.lpChar_ValhallaTower;
 		fread( &rsBlessCastle , sizeof(rsBLESS_CASTLE) , 1 , fp );
 		fclose( fp );
+		rsBlessCastle.lpAttackDamageList = lpAttackDamageList;
+		rsBlessCastle.lpChar_ValhallaTower = lpChar_ValhallaTower;
 		return TRUE;
 	}
 #endif

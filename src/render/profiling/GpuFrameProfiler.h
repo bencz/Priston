@@ -17,6 +17,7 @@ namespace Render
 		Ui,
 		Frame,
 		PointShadows,
+		AmbientOcclusion,
 		Count
 	};
 

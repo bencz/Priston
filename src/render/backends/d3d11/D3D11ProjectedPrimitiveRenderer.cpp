@@ -1,5 +1,6 @@
 #include "render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h"
-#include "priston_render_shaders.h"
+#include "render/CompiledShaders.h"
+#include "render/backends/d3d11/D3D11Shaders.h"
 #include "render/shared/PrimitiveGeometry.h"
 #include "render/shared/ProjectedMaterial.h"
 #include <string>
@@ -7,7 +8,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
-#include <d3dcompiler.h>
 #include <iterator>
 
 #include "core/diagnostics/Log.h"
@@ -18,36 +18,9 @@ namespace Render
 {
 	namespace
 	{
-		const std::string kShaderText = std::string(Priston::Render::EmbeddedShaders::d3d11_material) +
-			Priston::Render::EmbeddedShaders::d3d11_projected;
-		const char *kShaderSource = kShaderText.c_str();
-
-
 		template<typename T> void Release(T **value)
 		{
 			if(value && *value) { (*value)->Release(); *value = nullptr; }
-		}
-
-		bool Compile(const char *entry, const char *target, ID3DBlob **blob)
-		{
-			ID3DBlob *errors = nullptr;
-			UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
-#ifdef NDEBUG
-			flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
-#else
-			flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#endif
-			const HRESULT result = D3DCompile(kShaderSource, std::strlen(kShaderSource),
-				"ProjectedPrimitiveShader", nullptr, nullptr, entry, target, flags, 0, blob, &errors);
-			if(FAILED(result))
-			{
-				Log::getInstance()->output(LOG_ERROR, "D3DCompile projected %s failed: %s", entry,
-					errors ? static_cast<const char *>(errors->GetBufferPointer()) : "unknown error");
-				Release(&errors);
-				return false;
-			}
-			Release(&errors);
-			return true;
 		}
 
 		D3D11_TEXTURE_ADDRESS_MODE AddressMode(UiAddressMode mode)
@@ -83,35 +56,24 @@ namespace Render
 		if(!device) return false;
 		Shutdown();
 		device_ = device;
-		ID3DBlob *vs = nullptr;
-		ID3DBlob *ps = nullptr;
-		if(!Compile("VSMain", "vs_4_0", &vs) || !Compile("PSMain", "ps_4_0", &ps))
+		// Locations of projected.vert.
+		D3D11_INPUT_ELEMENT_DESC layout[14] = {
+			D3D11VertexElement(0, DXGI_FORMAT_R32G32B32_FLOAT, static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, position))),
+			D3D11VertexElement(1, DXGI_FORMAT_R32_FLOAT, static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, rhw))),
+			D3D11VertexElement(2, DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, diffuse))),
+			D3D11VertexElement(3, DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, specular))),
+			D3D11VertexElement(4, DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, fogColor))),
+			D3D11VertexElement(5, DXGI_FORMAT_R32_FLOAT, static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, fogAmount)))};
+		for(UINT stage = 0; stage < kMaxMaterialTextureStages; ++stage)
+			layout[6 + stage] = D3D11VertexElement(6 + stage, DXGI_FORMAT_R32G32_FLOAT,
+				static_cast<UINT>(offsetof(ProjectedPrimitiveVertex, uv) + stage * sizeof(float) * 2));
+		if(!CreateD3D11VertexShader(device, CompiledShaders::ProjectedVertex, &vertexShader_) ||
+			!CreateD3D11PixelShader(device, CompiledShaders::ProjectedFragment, &pixelShader_) ||
+			!CreateD3D11InputLayout(device, CompiledShaders::ProjectedVertex, layout, 14, &inputLayout_))
 		{
-			Release(&vs); Release(&ps); return false;
+			Shutdown();
+			return false;
 		}
-		HRESULT result = device->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &vertexShader_);
-		if(SUCCEEDED(result)) result = device->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixelShader_);
-		Release(&ps);
-
-		const D3D11_INPUT_ELEMENT_DESC layout[] = {
-			{"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,position)),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",8,DXGI_FORMAT_R32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,rhw)),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"COLOR",0,DXGI_FORMAT_R8G8B8A8_UNORM,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,diffuse)),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"COLOR",1,DXGI_FORMAT_R8G8B8A8_UNORM,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,specular)),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"COLOR",2,DXGI_FORMAT_R8G8B8A8_UNORM,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,fogColor)),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",9,DXGI_FORMAT_R32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,fogAmount)),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",0,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+0*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",1,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+1*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",2,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+2*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",3,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+3*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",4,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+4*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",5,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+5*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",6,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+6*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0},
-			{"TEXCOORD",7,DXGI_FORMAT_R32G32_FLOAT,0,static_cast<UINT>(offsetof(ProjectedPrimitiveVertex,uv)+7*sizeof(float)*2),D3D11_INPUT_PER_VERTEX_DATA,0}};
-		if(SUCCEEDED(result)) result = device->CreateInputLayout(layout, static_cast<UINT>(std::size(layout)),
-			vs->GetBufferPointer(), vs->GetBufferSize(), &inputLayout_);
-		Release(&vs);
-		if(FAILED(result)) { Shutdown(); return false; }
 
 		D3D11_BUFFER_DESC vertexDesc = {};
 		vertexDesc.ByteWidth = static_cast<UINT>(vertexRing_.Capacity() * sizeof(ProjectedPrimitiveVertex));
@@ -120,7 +82,7 @@ namespace Render
 		vertexDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 		if(FAILED(device->CreateBuffer(&vertexDesc, nullptr, &vertexBuffer_))) { Shutdown(); return false; }
 		D3D11_BUFFER_DESC constantDesc = {};
-		constantDesc.ByteWidth = sizeof(Constants);
+		constantDesc.ByteWidth = sizeof(ProjectedShaderConstants);
 		constantDesc.Usage = D3D11_USAGE_DYNAMIC;
 		constantDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 		constantDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -331,7 +293,7 @@ namespace Render
 				blendFactor, 0xffffffffu);
 		}
 
-		Constants constants = {};
+		ProjectedShaderConstants constants = {};
 		const float w = static_cast<float>(width);
 		const float h = static_cast<float>(height);
 		constants.ortho[0]=2.0f/w; constants.ortho[5]=-2.0f/h; constants.ortho[10]=1.0f;
@@ -351,6 +313,7 @@ namespace Render
 			samplersChanged |= bindings_.BindSampler(stage, stageSamplers[stage]);
 		}
 		constants.material = BuildProjectedMaterialConstants(state, hasTexture, alphaRef);
+		constants.material.outputLinear = sceneLinear_ ? 1.0f : 0.0f;
 		if(!constantCache_.Matches(constants))
 		{
 			D3D11_MAPPED_SUBRESOURCE mapped = {};

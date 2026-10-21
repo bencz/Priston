@@ -10,9 +10,9 @@
 namespace Priston::Render
 {
 // Resolves legacy material animation once and uploads only pending/changed slots.
-// A zero budget completes the initial upload; otherwise the budget counts textures.
-// Asset textures still being prepared leave their slot empty until the cache
-// completes the ticket returned through loadAsset's last argument.
+// The first update with a cache resolves every slot. Asset textures still being
+// prepared leave their slot empty until the cache completes the ticket returned
+// through loadAsset's last argument.
 template <class Handle> class BatchTextureResources
 {
   public:
@@ -32,7 +32,7 @@ template <class Handle> class BatchTextureResources
 
     template <class Load, class LoadAsset = std::nullptr_t>
     void Update(const std::vector<MeshBatch> &batches, DWORD time, bool initialize, bool canLoad, Load &&load,
-                std::size_t budget = 0, LoadAsset loadAsset = nullptr)
+                LoadAsset loadAsset = nullptr)
     {
         if (initialize || textures_.size() != batches.size())
         {
@@ -63,24 +63,19 @@ template <class Handle> class BatchTextureResources
         }), pendingAssets_.end());
 
         const std::size_t slots = batches.size() * kMaxMaterialTextureStages;
-        const std::size_t limit = budget ? budget : slots;
-        for (std::size_t loaded = 0; cursor_ < slots && loaded < limit; ++cursor_)
+        for (; cursor_ < slots; ++cursor_)
         {
             const std::size_t batch = cursor_ / kMaxMaterialTextureStages;
             const std::size_t stage = cursor_ % kMaxMaterialTextureStages;
             const auto *texture = resolved_[batch].stages[stage];
             if (texture)
-            {
                 textures_[batch].stages[stage] = load(texture);
-                ++loaded;
-            }
             else if (const auto *assetTexture = assetResolved_[batch].stages[stage])
             {
                 if constexpr (!std::is_same_v<LoadAsset, std::nullptr_t>)
                     textures_[batch].stages[stage] = LoadAssetSlot(loadAsset, batches, batch, static_cast<unsigned>(stage), assetTexture);
                 else
                     throw smLib3d::Error("Native asset texture upload callback is required");
-                ++loaded;
             }
         }
         for (const std::size_t batch : animated_)

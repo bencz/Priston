@@ -401,5 +401,48 @@ namespace Render
 		SafeRelease(&depthStencil_);
 		SafeRelease(&renderTargetView_);
 	}
+
+	bool D3D11RenderBackend::ReadPresentation(std::vector<unsigned char> &rgba, int &width, int &height) const
+	{
+		if(!device_ || !context_ || !renderTargetView_)
+			return false;
+		ID3D11Resource *resource = nullptr;
+		renderTargetView_->GetResource(&resource);
+		ID3D11Texture2D *backBuffer = nullptr;
+		const bool texture = resource && SUCCEEDED(resource->QueryInterface(__uuidof(ID3D11Texture2D),
+			reinterpret_cast<void **>(&backBuffer)));
+		if(resource) resource->Release();
+		if(!texture)
+			return false;
+		D3D11_TEXTURE2D_DESC description = {};
+		backBuffer->GetDesc(&description);
+		description.BindFlags = 0;
+		description.MiscFlags = 0;
+		description.Usage = D3D11_USAGE_STAGING;
+		description.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+		ID3D11Texture2D *staging = nullptr;
+		bool read = SUCCEEDED(device_->CreateTexture2D(&description, nullptr, &staging));
+		if(read)
+		{
+			context_->CopyResource(staging, backBuffer);
+			D3D11_MAPPED_SUBRESOURCE mapped = {};
+			read = SUCCEEDED(context_->Map(staging, 0, D3D11_MAP_READ, 0, &mapped));
+			if(read)
+			{
+				width = static_cast<int>(description.Width);
+				height = static_cast<int>(description.Height);
+				rgba.resize(static_cast<std::size_t>(width) * height * 4);
+				for(int y = 0; y < height; ++y)
+					memcpy(&rgba[static_cast<std::size_t>(y) * width * 4],
+						static_cast<const unsigned char *>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch,
+						static_cast<std::size_t>(width) * 4);
+				context_->Unmap(staging, 0);
+			}
+			staging->Release();
+		}
+		backBuffer->Release();
+		return read;
+	}
+
 }
 }

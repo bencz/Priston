@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "render/shared/TemporalAntialiasing.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,7 @@ namespace Render
 			Shutdown();
 			return false;
 		}
+		filterEffect_.SetColorGrading(backend_.Device(), LoadColorGradingStrip(kColorGradingStripPath));
 		// Optional shadow targets are allocated by their pass at first use, not
 		// for login/UI-only sessions or disabled shadow/vertex-lighting settings.
 		if(!uiRenderer_.Initialize(backend_.Device()))
@@ -39,6 +41,21 @@ namespace Render
 		// Without its resources physically based materials keep a uniform ambient.
 		if(environmentProbe_.Initialize(backend_.Device()))
 			stageRenderer_.SetEnvironmentProbe(&environmentProbe_);
+		// Programs only: the camera depth, occlusion and history targets follow the
+		// first scene that uses them.
+		if(ScreenSpaceOcclusionConfigured())
+			ambientOcclusion_.Initialize(backend_.Device());
+		if(TemporalAntialiasingConfigured())
+			temporal_.Initialize(backend_.Device());
+		if(LocalProbesConfigured() && localProbes_[0].Initialize(backend_.Device(), true) &&
+			!localProbes_[1].Initialize(backend_.Device(), true))
+			localProbes_[0].Shutdown();
+		if(MotionBlurConfigured())
+			motionBlur_.Initialize(backend_.Device());
+		if(VolumetricLightConfigured())
+			volumetric_.Initialize(backend_.Device());
+		if(DepthOfFieldConfigured())
+			depthOfField_.Initialize(backend_.Device());
 		frameMetrics_.Initialize(backend_);
 		return true;
 	}
@@ -51,6 +68,30 @@ namespace Render
 		stageRenderer_.SetShadowTextures(nullptr);
 		stageRenderer_.SetPointShadowTexture(0);
 		stageRenderer_.SetEnvironmentProbe(nullptr);
+		stageRenderer_.SetSceneOcclusionTexture({});
+		ambientOcclusion_.Shutdown();
+		temporal_.Shutdown();
+		motionBlur_.Shutdown();
+		volumetric_.Shutdown();
+		depthOfField_.Shutdown();
+		volumetricFrame_ = cameraDepthRendered_ = viewFocusValid_ = false;
+		worldReplayed_ = worldLayerCaptured_ = false;
+		stageRenderer_.SetLocalProbe(nullptr);
+		localProbes_[0].Shutdown();
+		localProbes_[1].Shutdown();
+		localResources_.Clear();
+		localValid_ = localCapturing_ = localCaptureFrame_ = localTargetValid_ = shadowFocusSeen_ = false;
+		localCurrent_ = localFace_ = 0;
+		cameraDepth_.Shutdown();
+		screenSpaceFrameActive_ = frameCameraValid_ = cameraDepthDone_ = cameraMotionValid_ = false;
+		screenReflectionFrame_ = false;
+		stageRenderer_.SetScreenReflectionTextures({}, {});
+		worldViewRequested_ = temporalFrameResolved_ = temporalFrameActive_ = temporalHistoryValid_ = false;
+		motionFrameActive_ = false;
+		previousCameraValid_ = false;
+		previousPoses_.clear();
+		currentPoses_.clear();
+		currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = false;
 		environmentResources_.Clear();
 		environmentProbe_.Shutdown();
 		environmentProbeValid_ = false;
@@ -134,6 +175,9 @@ namespace Render
 		textureCache_.UploadPreparedTextures(backend_.Device(), std::chrono::milliseconds(2));
 		environmentLighting_ = {};
 		pointShadowCandidates_.count = 0;
+		volumetricLamps_.count = 0;
+		volumetricLampSource_ = nullptr;
+		surfaceClockSet_ = false;
 		pointShadowViews_.clear();
 		pointShadowViewsUnbounded_ = false;
 		pointShadowUpdates_ = 0;
@@ -184,6 +228,17 @@ namespace Render
 		frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
 		sceneCaptureActive_ = ready;
 		renderingFailed_ = !ready;
+		sceneWidth_ = width;
+		sceneHeight_ = height;
+		screenSpaceFrameActive_ = ready && (ambientOcclusion_.Ready() || temporal_.Ready() || motionBlur_.Ready() ||
+			volumetric_.Ready() || depthOfField_.Ready()) && filterEffect_.SceneLinear();
+		frameCameraValid_ = cameraDepthDone_ = cameraMotionValid_ = currentAmbientOcclusion_ = false;
+		screenReflectionFrame_ = volumetricFrame_ = cameraDepthRendered_ = false;
+		worldReplayed_ = worldLayerCaptured_ = false;
+		shadowFocusSeen_ = false;
+		localResources_.Clear();
+		BeginLocalProbeFrame();
+		worldViewRequested_ = temporalFrameResolved_ = temporalFrameActive_ = motionFrameActive_ = false;
 		return ready;
 	}
 
@@ -194,15 +249,28 @@ namespace Render
 		sceneCaptureActive_ = false;
 		frameMetrics_.End(GpuProfilePass::World);
 		const bool fallbackShadowUpdate = pendingShadowFrameValid_;
+		// A world replayed before CompleteWorld still takes its motion, while the
+		// casters remain: occlusion would come too late for its draws.
+		UpdateCameraDepth(false);
 		UpdatePointShadows();
 		UpdateDirectionalShadows();
 		UpdateEnvironmentProbe();
+		UpdateLocalProbe();
 		frameMetrics_.Begin(GpuProfilePass::Post);
 		const auto now = std::chrono::steady_clock::now();
 		filterEffect_.SetFrameSeconds(lastComposition_ == std::chrono::steady_clock::time_point{} ? 0.0f :
 			std::chrono::duration<float>(now - lastComposition_).count());
 		lastComposition_ = now;
-		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height);
+		const auto temporalScene = ResolveTemporalEffects();
+		// The view focus is set before its frame begins and serves that frame only.
+		viewFocusValid_ = false;
+		filterEffect_.SetSharpening(temporalHistoryValid_ ? kTemporalSharpening : 0.0f);
+		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height, temporalScene);
+		if(compositionCaptureRequested_)
+		{
+			compositionCaptureRequested_ = false;
+			compositionCaptured_ = backend_.ReadPresentation(composition_, compositionWidth_, compositionHeight_);
+		}
 		filterEffect_.SetHdrSettings(HdrCompositionSettings{});
 		// The UI draws LAST, onto the composited backbuffer, alpha-blended with depth
 		// off — so the HUD sits on top of the 3D + post passes, before Present.
@@ -350,6 +418,7 @@ namespace Render
 		const auto &completedStats = stageRenderer_.Statistics();
 		completed.worldDraws = completedStats.submittedDraws;
 		completed.shadowDraws = completedStats.shadowDraws;
+		completed.depthPrepassDraws = completedStats.depthPrepassDraws;
 		completed.triangles = completedStats.submittedTriangles;
 		completed.testedBatches = completedStats.testedBatches;
 		completed.rejectedBatches = completedStats.rejectedBatches;

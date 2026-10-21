@@ -124,6 +124,52 @@ struct Model
     }
 };
 
+// A GPU-skinned panel facing -z with a white base texture whose light the sun
+// computes (Priston endpoint lighting), like a classic character.
+struct Character
+{
+    std::shared_ptr<const smLib3d::Model> source;
+    ActorFrameMesh mesh;
+    ModernActorResources resources;
+    Character(ModernRenderSystem &renderer, double shift)
+    {
+        smLib3d::Asset asset;
+        asset.nodes.resize(1);
+        asset.nodes[0].joint = true;
+        asset.materials.resize(1);
+        asset.materials[0].model = smLib3d::MaterialModel::Priston;
+        asset.materials[0].doubleSided = true;
+        asset.meshes.resize(1);
+        auto &geometry = asset.meshes[0];
+        geometry.node = 0;
+        geometry.positions = {{shift - 40, -40, 0}, {shift + 40, -40, 0}, {shift - 40, 40, 0}, {shift + 40, 40, 0}};
+        geometry.normals.assign(4, {0, 0, -1});
+        geometry.colors.assign(4, {1, 1, 1, 1});
+        geometry.uvSets = {{{0, 0}, {1, 0}, {0, 1}, {1, 1}}};
+        smLib3d::Texture texture;
+        texture.encodedImage = smLib3d::EncodePng(smLib3d::Image{1, 1, std::vector<std::uint8_t>(4, 255), false});
+        asset.textures.push_back(std::move(texture));
+        smLib3d::TextureBinding binding;
+        binding.texture = 0;
+        binding.semantic = smLib3d::TextureSemantic::BaseColor;
+        asset.materials[0].textures.push_back(binding);
+        geometry.indices = {0, 1, 2, 2, 1, 3};
+        geometry.primitives = {{0, 6, 0}};
+        geometry.skin.assign(4, {0, 1});
+        geometry.influences = {{0, 1}};
+        geometry.vertexLighting = smLib3d::VertexLighting::PristonEndpoint;
+        geometry.lightingVectors.assign(4, {0, 70, 0});
+        source = std::make_shared<const smLib3d::Model>(std::move(asset));
+        mesh.InitializeAsset(source, {});
+        const smLib3d::Pose pose(source);
+        const POINT3D light{0, 256, 0};
+        Require(renderer.UpdateActorResources(resources, mesh, pose, light, 1, 0) && resources.IsSkinned(),
+            "The character panel did not take GPU skinning");
+        renderer.FinishAssetTextures();
+        renderer.UpdateActorTextures(resources, 0);
+    }
+};
+
 StageShaderConstants Camera(const float eye[3])
 {
     StageShaderConstants constants{};
@@ -149,13 +195,21 @@ struct Scene
         auto constants = Camera(eye);
         for (int channel = 0; channel < 3; ++channel) constants.colorAdjustment[channel] = darkness;
         const float anchor[3] = {};
-        renderer.DrawMesh(backdrop.resources, constants, FramePointLights{}, anchor, 0, false, true, {}, std::nullopt, nullptr);
-        renderer.DrawMesh(surface.resources, constants, lights, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        renderer.DrawMesh(backdrop.resources, constants, FramePointLights{}, anchor, time, false, true, {}, std::nullopt,
+            nullptr);
+        if (fog[3] > 0.5f)
+        {
+            constants.fogParameters[0] = 1;
+            constants.fogParameters[2] = 1e6f;
+            std::copy_n(fog, 3, constants.fogColor);
+        }
+        renderer.DrawMesh(surface.resources, constants, lights, anchor, time, true, false, {}, std::nullopt, nullptr);
         renderer.CompleteWorld();
         std::vector<unsigned char> rgba;
         int width = 0, height = 0;
         Require(renderer.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize, "Scene readback failed");
         Require(renderer.EndFrame(kSize, kSize), "End frame failed");
+        image = rgba;
         corner = {rgba[0], rgba[1], rgba[2]};
         const auto offset = (static_cast<std::size_t>(kSize / 2) * kSize + kSize / 2) * 4;
         return {rgba[offset], rgba[offset + 1], rgba[offset + 2]};
@@ -163,14 +217,21 @@ struct Scene
     std::array<int, 3> corner{};
     float darkness = 0;
     FramePointLights lights{};
+    // Classic fog of the surface, never of the backdrop: rgb, w one to fog the
+    // whole surface.
+    float fog[4]{};
+    // Render clock of the frame's draws, in milliseconds.
+    DWORD time = 0;
+    // The last frame's scene colour.
+    std::vector<unsigned char> image;
 };
 
 std::string Describe(const std::array<int, 3> &pixel);
 
 // Unlit world surface whose vertex color carries authored (baked) light.
-smLib3d::Asset BakedSurface(const smLib3d::Vec3 &emissive, double light = 0.5)
+smLib3d::Asset BakedSurface(const smLib3d::Vec3 &emissive, double light = 0.5, const smLib3d::Vec3 &normal = {0, 1, 0})
 {
-    auto asset = Surface({0, 1, 0}, 0.0, 1.0);
+    auto asset = Surface(normal, 0.0, 1.0);
     auto &material = asset.materials.front();
     material.model = smLib3d::MaterialModel::Unlit;
     material.baseColor = {0.8, 0.6, 0.4, 1};
@@ -352,6 +413,79 @@ void CheckClusteredLights(ModernRenderSystem &renderer, Scene &scene)
     std::printf("Clustered lights: every lamp reaching a pixel applies\n");
 }
 
+// A photometric lamp's color is byte light times squared world units: straight
+// above the centre it lights the surface by the inverse square of its height,
+// and never as if closer than its emitting sphere.
+void CheckPhotometricLights(ModernRenderSystem &renderer, Scene &scene)
+{
+    const float eye[3] = {-60, 100, -40};
+    scene.environment.enabled = false;
+    scene.darkness = 0;
+    Model dark(renderer, BakedSurface({}, 0.0));
+    constexpr float kColor = 255.0f * 0.5f * 40.0f * 40.0f;
+    const auto frame = [&](float height, float radius)
+    {
+        scene.lights = {};
+        auto &light = scene.lights.lights[scene.lights.count++];
+        light.positionRange[1] = height;
+        light.positionRange[3] = 1000;
+        light.color[0] = light.color[1] = light.color[2] = kColor;
+        light.photometric = true;
+        light.sourceRadius = radius;
+        const auto pixel = scene.Frame(dark, eye);
+        scene.lights = {};
+        return pixel;
+    };
+    const double albedo[3] = {0.8, 0.6, 0.4};
+    const auto expected = [&](double distanceSquared)
+    {
+        const double ratio = distanceSquared / (1000.0 * 1000.0);
+        const double window = (1.0 - ratio * ratio) * (1.0 - ratio * ratio);
+        const double light = std::min(1.0, kColor * window / distanceSquared / 255.0);
+        std::array<double, 3> result{};
+        for (int c = 0; c < 3; ++c) result[c] = EncodeSrgb(albedo[c]) * light;
+        return result;
+    };
+    RequireNear(frame(40, 0), expected(40.0 * 40.0), "A photometric lamp does not light by its intensity over distance squared");
+    RequireNear(frame(80, 0), expected(80.0 * 80.0), "A photometric lamp does not fall off with the inverse square");
+    RequireNear(frame(40, 60), expected(60.0 * 60.0), "A photometric lamp is brighter than its emitting sphere allows");
+    std::printf("Photometric lamps: inverse-square falloff, limited by the emitting sphere\n");
+}
+
+// A mirror's centre reflects a direction that passes 20 units beside a lamp:
+// a point lamp leaves no highlight there, while a sphere of 30 units around the
+// same centre covers the reflected direction (representative point).
+void CheckSphereLights(ModernRenderSystem &renderer, Scene &scene)
+{
+    const float eye[3] = {-60, 100, -40};
+    scene.environment.enabled = false;
+    scene.darkness = 0;
+    Model mirror(renderer, Surface({0, 1, 0}, 1.0, 0.05));
+    const double length = std::sqrt(60.0 * 60 + 100.0 * 100 + 40.0 * 40);
+    const double side = std::sqrt(13.0);
+    const auto frame = [&](float radius, double offset)
+    {
+        scene.lights = {};
+        auto &light = scene.lights.lights[scene.lights.count++];
+        light.positionRange[0] = static_cast<float>(60.0 / length * 100 + 2.0 / side * offset);
+        light.positionRange[1] = static_cast<float>(100.0 / length * 100);
+        light.positionRange[2] = static_cast<float>(40.0 / length * 100 - 3.0 / side * offset);
+        light.positionRange[3] = 400;
+        light.color[0] = light.color[1] = light.color[2] = 255;
+        light.sourceRadius = radius;
+        const auto pixel = scene.Frame(mirror, eye);
+        scene.lights = {};
+        return pixel;
+    };
+    const auto reflected = frame(0, 0), point = frame(0, 20), sphere = frame(30, 20);
+    const auto sum = [](const std::array<int, 3> &pixel) { return pixel[0] + pixel[1] + pixel[2]; };
+    Require(sum(reflected) > sum(point) + 60, "A point lamp on the mirror's reflected direction leaves no highlight" +
+        Describe(reflected) + Describe(point));
+    Require(sum(sphere) > sum(point) + 60, "A sphere lamp does not reach the mirror's reflected direction" +
+        Describe(sphere) + Describe(point));
+    std::printf("Sphere lamps: point%s, sphere%s\n", Describe(point).c_str(), Describe(sphere).c_str());
+}
+
 // The game world is mirrored like ASE imports: a single-sided face is front
 // facing when it winds clockwise seen from its normal side.
 void CheckWinding(ModernRenderSystem &renderer, Scene &scene)
@@ -382,6 +516,283 @@ void RequireOrder(const std::array<int, 3> &pixel, int first, int second, int th
 {
     Require(pixel[first] >= pixel[second] + 4 && pixel[second] >= pixel[third] + 4,
         std::string(what) + " does not sample the expected environment direction" + Describe(pixel));
+}
+
+// An unlit red wall across +Z at z = 30, rising from the floor.
+smLib3d::Asset RedWall()
+{
+    auto asset = Surface({0, 0, -1}, 0.0, 1.0);
+    auto &material = asset.materials.front();
+    material.model = smLib3d::MaterialModel::Unlit;
+    material.baseColor = {1, 0.05, 0.05, 1};
+    auto &mesh = asset.meshes.front();
+    for (auto &position : mesh.positions)
+    {
+        position.y += 60.0f;
+        position.z = 30.0f;
+    }
+    mesh.colors.assign(4, {1, 1, 1, 1});
+    return asset;
+}
+
+// A mirror floor in front of a red wall: with the world's temporal effects the
+// floor reflects the wall through the previous frame's resolved scene; without
+// them it reflects only the environment probe (the blue-white sky ahead).
+void CheckScreenReflections(ModernRenderSystem &renderer, Scene &scene)
+{
+    Model floor(renderer, Surface({0, 1, 0}, 1.0, 0.045));
+    Model wall(renderer, RedWall());
+    scene.environment.enabled = true;
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.5f; scene.environment.sunlight[c] = 0.0f; }
+    scene.darkness = 0;
+    const float eye[3] = {0, 30, -90};
+    const auto frame = [&](bool temporal)
+    {
+        const float black[4] = {0, 0, 0, 1};
+        Require(renderer.BeginFrame(kSize, kSize, black), "Reflection frame failed");
+        renderer.SetEnvironmentLightingFrame(&scene.environment);
+        const auto constants = Camera(eye);
+        const float anchor[3] = {};
+        renderer.DrawMesh(scene.backdrop.resources, constants, FramePointLights{}, anchor, 0, false, true, {},
+            std::nullopt, nullptr);
+        renderer.DrawMesh(floor.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        renderer.DrawMesh(wall.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        if (temporal) renderer.RequestWorldViewEffects();
+        renderer.CompleteWorld();
+        std::vector<unsigned char> rgba;
+        int width = 0, height = 0;
+        Require(renderer.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize, "Scene readback failed");
+        Require(renderer.EndFrame(kSize, kSize), "End frame failed");
+        // The floor just below the centre, where the reflected ray meets the wall.
+        const int row =
+#ifdef PRISTON_RENDER_D3D11
+            kSize / 2 + 4;
+#else
+            kSize / 2 - 4;
+#endif
+        const auto offset = (static_cast<std::size_t>(row) * kSize + kSize / 2) * 4;
+        return std::array<int, 3>{rgba[offset], rgba[offset + 1], rgba[offset + 2]};
+    };
+    for (int i = 0; i < 3; ++i) frame(false);
+    const auto probe = frame(false);
+    std::array<int, 3> reflected{};
+    for (int i = 0; i < 6; ++i) reflected = frame(true);
+    Require(probe[2] > probe[0], "The mirror floor does not reflect the probe's sky" + Describe(probe));
+    Require(reflected[0] > reflected[1] + 40 && reflected[0] > reflected[2] + 40,
+        "The mirror floor does not reflect the red wall on screen" + Describe(reflected) + Describe(probe));
+    std::printf("Screen-space reflections: probe%s, reflected%s\n", Describe(probe).c_str(), Describe(reflected).c_str());
+}
+
+// A mirror facing the camera reflects a red wall behind the camera: off screen,
+// where screen-space reflections cannot reach. Once its six faces are captured
+// the local probe around the camera shows the wall in the mirror, a matte
+// panel in the mirror's place takes the wall's light as diffuse irradiance (one
+// bounce), and a classic character facing the wall takes it as the direction
+// and colour of its ambient. The scene lies far from the previous checks, so
+// the probe captures it afresh.
+void CheckLocalProbe(ModernRenderSystem &renderer, Scene &scene)
+{
+    constexpr double shift = 1000.0;
+    auto mirrorAsset = Surface({0, 0, -1}, 1.0, 0.045);
+    for (auto &position : mirrorAsset.meshes.front().positions) position.x += shift;
+    Model mirror(renderer, std::move(mirrorAsset));
+    auto matteAsset = Surface({0, 0, -1}, 0.0, 1.0);
+    for (auto &position : matteAsset.meshes.front().positions) position.x += shift;
+    Model matte(renderer, std::move(matteAsset));
+    Character character(renderer, shift);
+    auto wallAsset = RedWall();
+    for (auto &position : wallAsset.meshes.front().positions)
+    {
+        position.x += shift;
+        position.y -= 60.0;
+        position.z = -150.0;
+    }
+    wallAsset.meshes.front().normals.assign(4, {0, 0, 1});
+    Model wall(renderer, std::move(wallAsset));
+    scene.environment.enabled = true;
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.5f; scene.environment.sunlight[c] = 0.0f; }
+    // A ground as bright as the sky: the wall takes the full ambient.
+    scene.environment.groundAlbedo = 1.0f;
+    scene.darkness = 0;
+    const float eye[3] = {static_cast<float>(shift), 0, -90};
+    const auto frame = [&](const ModernActorResources &panel)
+    {
+        const float black[4] = {0, 0, 0, 1};
+        Require(renderer.BeginFrame(kSize, kSize, black), "Probe frame failed");
+        renderer.SetEnvironmentLightingFrame(&scene.environment);
+        StageShaderConstants constants{};
+        BuildWorldViewProjection(constants.worldViewProjection, POINT3D{static_cast<int>(shift * 256), 0, -90 * 256},
+            POINT3D{static_cast<int>(shift * 256), 0, 0}, kSize, kSize, 3.14159265f / 4.0f, 20.0f, kSceneFarPlane);
+        for (int axis = 0; axis < 3; ++axis) constants.cameraPosition[axis] = eye[axis];
+        const float anchor[3] = {};
+        renderer.DrawMesh(scene.backdrop.resources, constants, FramePointLights{}, anchor, 0, false, true, {},
+            std::nullopt, nullptr);
+        renderer.DrawMesh(panel, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        renderer.DrawMesh(wall.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt, nullptr);
+        renderer.RequestWorldViewEffects();
+        renderer.CompleteWorld();
+        std::vector<unsigned char> rgba;
+        int width = 0, height = 0;
+        Require(renderer.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize, "Scene readback failed");
+        Require(renderer.EndFrame(kSize, kSize), "End frame failed");
+        const auto offset = (static_cast<std::size_t>(kSize / 2) * kSize + kSize / 2) * 4;
+        return std::array<int, 3>{rgba[offset], rgba[offset + 1], rgba[offset + 2]};
+    };
+    const auto before = frame(mirror.resources);
+    const auto matteBefore = frame(matte.resources);
+    const auto characterBefore = frame(character.resources);
+    std::array<int, 3> local{};
+    for (int i = 0; i < 12; ++i) local = frame(mirror.resources);
+    // The backdrop alone gives (0.5, 0.5, 0) straight behind.
+    Require(local[0] > local[1] + 60 && local[0] > local[2] + 60,
+        "The local probe does not reflect the wall behind the camera" + Describe(local) + Describe(before));
+    std::array<int, 3> bounce{};
+    for (int i = 0; i < 2; ++i) bounce = frame(matte.resources);
+    // The backdrop's irradiance around -z is yellow; the wall's light shifts
+    // it toward red.
+    Require(bounce[0] - bounce[1] > matteBefore[0] - matteBefore[1] + 12,
+        "The local probe does not light a matte surface with the wall's light" + Describe(bounce) +
+        Describe(matteBefore));
+    std::array<int, 3> characterBounce{};
+    for (int i = 0; i < 2; ++i) characterBounce = frame(character.resources);
+    // Only the wall around the character is covered: its ambient takes the
+    // wall's red at the classic level.
+    Require(characterBounce[0] - characterBounce[1] > characterBefore[0] - characterBefore[1] + 8 &&
+        characterBounce[0] - characterBounce[2] > characterBefore[0] - characterBefore[2] + 8,
+        "A classic character's ambient does not take the colour of the wall it faces" + Describe(characterBounce) +
+        Describe(characterBefore));
+    std::printf("Local reflection probe: backdrop%s, local%s; matte backdrop%s, local%s; character classic%s, local%s\n",
+        Describe(before).c_str(), Describe(local).c_str(), Describe(matteBefore).c_str(), Describe(bounce).c_str(),
+        Describe(characterBefore).c_str(), Describe(characterBounce).c_str());
+    scene.environment.groundAlbedo = 0.0f;
+}
+
+// Outdoors the ambient comes from the sky above and from the ground below,
+// which reflects sky and sun by its albedo. Distance fog takes the colour of
+// the sky behind the surface (the backdrop probe in the horizon band) and the
+// sun's forward scattering; without outdoor light, the classic fog colour.
+void CheckSkyAmbientAndFog(ModernRenderSystem &renderer, Scene &scene)
+{
+    constexpr double albedo[3] = {0.8, 0.6, 0.4};
+    const auto expect = [&](double scale) {
+        std::array<double, 3> result{};
+        for (int c = 0; c < 3; ++c) result[c] = EncodeSrgb(DecodeSrgb(EncodeSrgb(albedo[c]) * std::min(scale, 1.0)));
+        return result;
+    };
+    const auto shade = [&](const smLib3d::Vec3 &normal, const float eye[3]) {
+        Model surface(renderer, BakedSurface({}, 1.0, normal));
+        scene.Frame(surface, eye);
+        return scene.Frame(surface, eye);
+    };
+    scene.environment.enabled = true;
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.6f; scene.environment.sunlight[c] = 0.0f; }
+    scene.environment.toSun[0] = 0.0f; scene.environment.toSun[1] = 1.0f; scene.environment.toSun[2] = 0.0f;
+    scene.environment.groundAlbedo = 0.25f;
+    scene.darkness = 0;
+    const float above[3] = {-60, 100, -40}, side[3] = {100, -30, 70}, below[3] = {-60, -100, -40};
+    const auto up = shade({0, 1, 0}, above), across = shade({1, 0, 0}, side), down = shade({0, -1, 0}, below);
+    RequireNear(up, expect(0.6), "An upward surface does not take the sky's ambient");
+    RequireNear(across, expect(0.6 * 0.5 * 1.25), "A wall does not take half sky and half ground");
+    RequireNear(down, expect(0.6 * 0.25), "A downward surface does not take the ground's reflection");
+    for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.4f;
+    RequireNear(shade({0, -1, 0}, below), expect(0.25 * (0.6 + 0.4)), "The ground does not reflect the sun");
+
+    // Below the composition's highlight compression.
+    const float fogColor[4] = {0.8f, 0, 0.8f, 1};
+    std::copy_n(fogColor, 4, scene.fog);
+    for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.0f;
+    const auto fogged = [&](const float eye[3]) {
+        const double length = std::sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]);
+        Model surface(renderer, BakedSurface({}, 1.0, {eye[0] / length, eye[1] / length, eye[2] / length}));
+        scene.Frame(surface, eye);
+        return scene.Frame(surface, eye);
+    };
+    const float east[3] = {-150, 0, 0}, north[3] = {0, 0, -150}, steep[3] = {0, 150, -40};
+    scene.environment.enabled = false;
+    RequireNear(fogged(east), {0.8, 0, 0.8}, "Fog without outdoor light is not the classic colour");
+    scene.environment.enabled = true;
+    // The backdrop's colour encodes its direction: +X red, +Z blue.
+    const auto towardX = fogged(east), towardZ = fogged(north);
+    Require(towardX[0] > towardX[1] + 20 && towardX[0] > towardX[2] + 20 && towardX[1] > 40,
+        "Fog looking along +X does not take the sky behind" + Describe(towardX));
+    Require(towardZ[2] > towardZ[0] + 20 && towardZ[2] > towardZ[1] + 20 && towardZ[1] > 40,
+        "Fog looking along +Z does not take the sky behind" + Describe(towardZ));
+    // Looking steeply down, the backdrop behind is dark green; the fog takes
+    // the horizon above it, where green equals red.
+    const auto downward = fogged(steep);
+    Require(std::abs(downward[0] - downward[1]) <= 16 && downward[2] > downward[0] + 20,
+        "Fog looking down does not take the horizon band" + Describe(downward));
+    for (int c = 0; c < 3; ++c) scene.environment.sunlight[c] = 0.5f;
+    scene.environment.toSun[0] = 1.0f; scene.environment.toSun[1] = 0.0f;
+    const auto sunward = fogged(east);
+    scene.environment.toSun[0] = -1.0f;
+    const auto away = fogged(east);
+    Require(sunward[0] + sunward[1] + sunward[2] > away[0] + away[1] + away[2] + 30 &&
+        std::abs(away[0] - towardX[0]) <= 4, "The sun does not scatter forward in the fog" + Describe(sunward) +
+        Describe(away));
+    std::printf("Sky ambient: up%s, wall%s, down%s; fog +X%s, +Z%s, down%s, sunward%s\n", Describe(up).c_str(),
+        Describe(across).c_str(), Describe(down).c_str(), Describe(towardX).c_str(), Describe(towardZ).c_str(),
+        Describe(downward).c_str(), Describe(sunward).c_str());
+    scene.fog[3] = 0.0f;
+    scene.environment.groundAlbedo = 0.0f;
+}
+
+// Thin two-sided cut-outs (leaves) transmit part of the sun when it shines
+// from behind them and stay opaque; classic wind and water scripts move the
+// material's vertices with the render clock, and without a script the
+// geometry stays still.
+void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
+{
+    const float eye[3] = {0, 0, -150};
+    scene.environment.enabled = true;
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.2f; scene.environment.sunlight[c] = 0.5f; }
+    // The sun behind the panel: the camera sees its unlit side.
+    scene.environment.toSun[0] = 0.0f; scene.environment.toSun[1] = 0.0f; scene.environment.toSun[2] = 1.0f;
+    scene.environment.groundAlbedo = 1.0f;
+    scene.darkness = 0;
+    const auto panel = [&](smLib3d::AlphaMode alpha, std::uint32_t script) {
+        auto asset = Surface({0, 0, -1}, 0.0, 1.0);
+        asset.materials.front().alphaMode = alpha;
+        asset.materials.front().displacementEffect = script;
+        return asset;
+    };
+    Model leaf(renderer, panel(smLib3d::AlphaMode::Mask, 0)), solid(renderer, panel(smLib3d::AlphaMode::Opaque, 0));
+    scene.Frame(leaf, eye);
+    const auto backlit = scene.Frame(leaf, eye);
+    scene.Frame(solid, eye);
+    const auto opaque = scene.Frame(solid, eye);
+    Require(backlit[0] > opaque[0] + 30 && backlit[1] > opaque[1] + 30 && backlit[2] > opaque[2] + 30,
+        "A backlit leaf does not transmit the sun" + Describe(backlit) + Describe(opaque));
+    scene.environment.toSun[2] = -1.0f;
+    scene.Frame(leaf, eye);
+    const auto frontLit = scene.Frame(leaf, eye);
+    scene.Frame(solid, eye);
+    Require(std::abs(frontLit[0] - scene.Frame(solid, eye)[0]) <= 2, "A front-lit leaf transmits light");
+
+    // A narrow view of the panel's edge: moving geometry changes the image.
+    const float edge[3] = {60, 0, -40};
+    const auto moves = [&](std::uint32_t script) {
+        Model surface(renderer, panel(smLib3d::AlphaMode::Opaque, script));
+        scene.time = 1000;
+        scene.Frame(surface, edge);
+        scene.Frame(surface, edge);
+        const auto before = scene.image;
+        scene.time = 2400;
+        scene.Frame(surface, edge);
+        scene.Frame(surface, edge);
+        std::size_t changed = 0;
+        for (std::size_t i = 0; i < before.size(); i += 4)
+            changed += before[i] != scene.image[i] || before[i + 1] != scene.image[i + 1] ||
+                before[i + 2] != scene.image[i + 2] ? 1 : 0;
+        return changed;
+    };
+    const auto still = moves(0), windX = moves(0x100), windZ = moves(0x40), water = moves(0x200);
+    std::printf("Foliage: backlit%s, opaque%s; changed pixels still %zu, wind x2 %zu, wind z2 %zu, water %zu\n",
+        Describe(backlit).c_str(), Describe(opaque).c_str(), still, windX, windZ, water);
+    Require(still == 0, "Geometry without a displacement script moved");
+    Require(windX > 0 && windZ > 0 && water > 0, "Wind or water did not move the material");
+    scene.time = 0;
+    scene.environment.groundAlbedo = 0.0f;
 }
 
 void Run(Priston::Platform::NativeWindowHandle window)
@@ -426,6 +837,12 @@ void Run(Priston::Platform::NativeWindowHandle window)
         CheckPbrNight(renderer, scene);
         CheckLightmaps(renderer, scene);
         CheckClusteredLights(renderer, scene);
+        CheckPhotometricLights(renderer, scene);
+        CheckSphereLights(renderer, scene);
+        CheckScreenReflections(renderer, scene);
+        CheckLocalProbe(renderer, scene);
+        CheckSkyAmbientAndFog(renderer, scene);
+        CheckFoliage(renderer, scene);
     }
     renderer.Shutdown();
 }
@@ -444,8 +861,8 @@ int main()
 #else
     SDL_SetMainReady();
     if (SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_Window *window = SDL_CreateWindow("Environment lighting", 0, 0, kSize, kSize, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
     SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;

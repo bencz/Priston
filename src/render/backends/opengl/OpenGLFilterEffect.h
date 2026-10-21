@@ -5,6 +5,7 @@
 
 #include "render/passes/FilterEffectSettings.h"
 #include "render/shared/HdrComposition.h"
+#include "render/shared/PassConstants.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
 
@@ -21,15 +22,35 @@ namespace Render
 		void Shutdown();
 		bool BeginScene(OpenGLRenderBackend *, OpenGLRenderBackend *, int, int, const float clearColor[4]);
 		void ClearDepth(OpenGLRenderBackend *backend);
-		void Apply(OpenGLRenderBackend *, void *, int width, int height);
+		// Resolves the multisampled scene once per frame; returns the single-sample
+		// linear scene texture, or zero without composition targets.
+		GLuint ResolveScene(OpenGLRenderBackend * = nullptr);
+		// Composes into the presentation target. basis replaces the resolved
+		// scene (the temporal antialiasing history) when nonzero.
+		void Apply(OpenGLRenderBackend *, void *, int width, int height, GLuint basis = 0);
+		// Copies the scene drawn so far (the world and its effects, before HUD
+		// or portraits drawn into the scene) into the world layer.
+		bool CaptureWorldLayer(OpenGLRenderBackend * = nullptr);
+		GLuint WorldLayer() const { return layerTextures_[0]; }
+		// effects where the resolved scene still equals the world layer, the
+		// resolved scene where later draws changed it; zero without targets.
+		GLuint RestoreOverlays(OpenGLRenderBackend *context, GLuint effects);
 		bool ReadScene(OpenGLRenderBackend *, OpenGLRenderBackend *,
 			std::vector<unsigned char> &rgba, int &width, int &height);
 		void SetBrightContrastAlpha(unsigned int alpha);
 		void SetSettings(const FilterEffectSettings &settings);
 		void SetHdrSettings(const HdrCompositionSettings &settings) { hdr_ = settings; }
+		// Replaces the colour grading table; an empty table disables grading.
+		void SetColorGrading(OpenGLRenderBackend *backend, const ColorGradingTable &table);
+		// True while the scene is drawn into the linear HDR target (set by
+		// BeginScene); false when it is drawn display-encoded without composition.
+		bool SceneLinear() const { return hdrScene_; }
 		// Presentation time of the frame being composed; drives eye adaptation.
 		void SetFrameSeconds(float seconds) { frameSeconds_ = seconds; }
 		const HdrCompositionSettings &HdrSettings() const { return hdr_; }
+		const ColorGradingTable &ColorGrading() const { return grading_; }
+		// Contrast-adaptive sharpening of the next composition, 0 to 1 (0 disables).
+		void SetSharpening(float sharpening) { sharpening_ = sharpening; }
 		const FilterEffectSettings &Settings() const { return settings_; }
 		unsigned int SampleCount() const { return sampleCount_; }
 		// Configured limit, and the cap of the next scene allocation (at most the limit).
@@ -80,12 +101,17 @@ namespace Render
 		GLuint sceneFramebuffer_ = 0;
 		GLuint historyTextures_[2] = {};
 		GLuint historyFramebuffers_[2] = {};
+		// World layer and the scene with its overlays restored.
+		GLuint layerTextures_[2] = {};
+		GLuint layerFramebuffers_[2] = {};
+		bool layerAllocationAttempted_ = false;
+		bool EnsureLayerTargets();
 		GLuint quarterTexture_ = 0;
 		GLuint quarterFramebuffer_ = 0;
 		GLuint bloomTextures_[kMaxBloomLevels] = {};
 		GLuint bloomFramebuffers_[kMaxBloomLevels] = {};
 		unsigned int bloomLevels_ = 0;
-		static constexpr unsigned int kAdaptationLevels = sizeof(kAdaptationLevelSizes) / sizeof(kAdaptationLevelSizes[0]);
+		static constexpr unsigned int kAdaptationLevels = sizeof(kAdaptationLevelChain) / sizeof(kAdaptationLevelChain[0]);
 		GLuint adaptationLevelTextures_[kAdaptationLevels] = {};
 		GLuint adaptationLevelFramebuffers_[kAdaptationLevels] = {};
 		GLuint adaptationTextures_[2] = {};
@@ -95,16 +121,10 @@ namespace Render
 		bool adaptationAllocationAttempted_ = false;
 		float frameSeconds_ = 0.0f;
 		float adaptParameters_[4] = {};
-		GLint adaptationSampler_ = -1;
-		GLint adaptParametersUniform_ = -1;
-		GLint controls_ = -1;
-		GLint primarySampler_ = -1;
-		GLint secondarySampler_ = -1;
-		GLint bloomSampler_ = -1;
-		GLint modeUniform_ = -1;
-		GLint sourceTexel_ = -1;
-		GLint toneParameters_ = -1;
-		GLint bloomParameters_ = -1;
+		GLuint constantBuffer_ = 0;
+		ColorGradingTable grading_;
+		float sharpening_ = 0.0f;
+		GLuint gradingTexture_ = 0;
 		int width_ = 0;
 		int height_ = 0;
 		int quarterWidth_ = 0;
@@ -117,6 +137,7 @@ namespace Render
 		// False when the scene framebuffer could not be allocated: the scene is then
 		// drawn and presented in the default framebuffer without HDR composition.
 		bool hdrScene_ = false;
+		bool sceneResolved_ = false;
 		unsigned int sampleCount_ = 1;
 		unsigned int targetSamples_ = 0;
 		unsigned int multisampleLimit_ = 8;
