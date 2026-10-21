@@ -208,6 +208,10 @@ namespace
 			constants.cameraPosition[1] = 120.0f;
 			constants.cameraPosition[2] = -60.0f;
 			Require(renderer.BeginFrame(kSize, kSize, black), "portrait frame failed");
+			// The composition brightens the world; overlays must not take it.
+			HdrCompositionSettings hdr;
+			hdr.exposure = 1.6f;
+			renderer.SetHdrComposition(hdr);
 			renderer.DrawMesh(resource, constants, lights, 0, true);
 			renderer.RequestWorldViewEffects();
 			renderer.CompleteWorld();
@@ -267,7 +271,7 @@ namespace
 		// The composition's sharpening reads neighbours across an overlay's edge,
 		// so only the interiors must be untouched. The HUD box lies right of the
 		// portrait's scissor.
-		int portraitPixels = 0, hudPixels = 0, changed = 0;
+		int portraitPixels = 0, hudPixels = 0, changed = 0, composedHud = 0;
 		for(int y = 0; y < kSize; ++y)
 			for(int x = 0; x < kSize; ++x)
 			{
@@ -278,6 +282,11 @@ namespace
 				if(!interior) continue;
 				++(x > kSize / 2 ? hudPixels : portraitPixels);
 				const auto offset = (static_cast<std::size_t>(y) * kSize + x) * 4;
+				// The checker's red and blue are constant: the box shows them as
+				// the HUD drawn after the composition does.
+				if(x > kSize / 2 &&
+					(std::abs(int(atRest[offset]) - 32) > 2 || std::abs(int(atRest[offset + 2]) - 160) > 2))
+					++composedHud;
 				for(int channel = 0; channel < 3; ++channel)
 					if(std::abs(int(panning[offset + channel]) - int(atRest[offset + channel])) > 3)
 					{
@@ -285,8 +294,8 @@ namespace
 						break;
 					}
 			}
-		std::printf("overlays: portrait %d pixels, HUD %d pixels, %d changed while the world pans\n", portraitPixels,
-			hudPixels, changed);
+		std::printf("overlays: portrait %d pixels, HUD %d pixels, %d changed while the world pans, %d HUD pixels "
+			"composed\n", portraitPixels, hudPixels, changed, composedHud);
 		if(std::getenv("PRISTON_TEST_RENDER_EVIDENCE"))
 		{
 			SaveRenderEvidence(atRest, kSize, kSize, "portrait-at-rest");
@@ -295,6 +304,7 @@ namespace
 		Require(portraitPixels > kSize * kSize / 16 && hudPixels > kSize * kSize / 32,
 			"the overlays cover too little to measure");
 		Require(changed == 0, "an overlay drawn after the world took the world's temporal effects");
+		Require(composedHud == 0, "the HUD flushed for a portrait took the composition's exposure or scatter");
 		panel.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();

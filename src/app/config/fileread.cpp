@@ -6085,6 +6085,138 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 	return CreateDefItem( lpItem , lpDefItem , SpJobCode , 0 );
 }
 
+// The highest value GetRandomPos can roll. A reversed range (Min above Max)
+// rolls Min plus up to |sb|-1, as rand()%sb keeps the dividend's sign.
+static int GetTopPos( int Min , int Max )
+{
+	int sb = (Max+1)-Min;
+
+	if ( sb==0 ) return Max;
+
+	return Min+abs(sb)-1;
+}
+
+// The highest value GetRandomFloatPos (Steps 100) or GetRandomFloatPos2
+// (Steps 10) can roll.
+static float GetTopFloatPos( float Min , float Max , float Steps )
+{
+	int sb = (int)(( Max - Min)*Steps);
+
+	if ( sb==0 ) return Max;
+	if ( sb+1<=0 ) return sb+1==0 ? Min : Min+((float)((float)(-(sb+1)-1)/Steps));
+
+	return Min+((float)((float)sb/Steps));
+}
+
+static short PerfectRequirement( short Base , short Percent )
+{
+	return ( Base && Percent ) ? (short)( Base + (Base*Percent)/100 ) : Base;
+}
+
+int CreatePerfectItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode )
+{
+	int cnt;
+	const sITEMINFO *lpBase = &lpDefItem->Item;
+
+	if ( SpJobCode ) {
+		JOB_DATA_CODE *lpJobDataCode = GetJobDataCode( SpJobCode , 0 );
+		if ( !lpJobDataCode ) return FALSE;
+		for(cnt=0;cnt<lpDefItem->JobBitCodeRandomCount;cnt++) {
+			if ( lpDefItem->dwJobBitCode_Random[cnt]==lpJobDataCode->JobBitCode ) break;
+		}
+		if ( cnt>=lpDefItem->JobBitCodeRandomCount && lpJobDataCode->JobBitCode!=lpBase->JobCodeMask ) return FALSE;
+	}
+	else if ( lpBase->JobCodeMask || lpDefItem->JobBitCodeRandomCount ) {
+		// Consumed by CreateDefItem only for items that can take a spec.
+		NotItemSpecial = 1;
+	}
+
+	CreateDefItem( lpItem , lpDefItem , SpJobCode , 0 );
+
+	if ( lpDefItem->sDurability[0] ) {
+		lpItem->Durability[1] = lpDefItem->sDurability[1] ?
+			GetTopPos( lpDefItem->sDurability[0] , lpDefItem->sDurability[1] ) : lpDefItem->sDurability[0];
+		lpItem->Durability[0] = GetTopPos( lpItem->Durability[1]/2 , lpItem->Durability[1] );
+	}
+	for( cnt=0;cnt<8;cnt++ ) {
+		if ( lpDefItem->sResistance[cnt][1] ) lpItem->Resistance[cnt] =
+			GetTopPos( lpDefItem->sResistance[cnt][0] , lpDefItem->sResistance[cnt][1] );
+	}
+	if ( lpDefItem->sDamage[1] || lpDefItem->sDamage[3] ) {
+		lpItem->Damage[0] = GetTopPos( lpDefItem->sDamage[0] , lpDefItem->sDamage[1] );
+		lpItem->Damage[1] = GetTopPos( lpDefItem->sDamage[2] , lpDefItem->sDamage[3] );
+	}
+	if ( lpDefItem->sAttack_Rating[1] ) lpItem->Attack_Rating = GetTopPos( lpDefItem->sAttack_Rating[0] , lpDefItem->sAttack_Rating[1] );
+	if ( lpDefItem->fAbsorb[1]!=0 ) lpItem->fAbsorb = GetTopFloatPos( lpDefItem->fAbsorb[0] , lpDefItem->fAbsorb[1] , 10.0f );
+	if ( lpDefItem->sDefence[1] ) lpItem->Defence = GetTopPos( lpDefItem->sDefence[0] , lpDefItem->sDefence[1] );
+	if ( lpDefItem->fBlock_Rating[1]!=0 )
+		lpItem->fBlock_Rating = GetTopFloatPos( lpDefItem->fBlock_Rating[0] , lpDefItem->fBlock_Rating[1] , 100.0f );
+	if ( lpDefItem->fSpeed[1]!=0 ) lpItem->fSpeed = GetTopFloatPos( lpDefItem->fSpeed[0] , lpDefItem->fSpeed[1] , 10.0f );
+	if ( lpDefItem->fMana_Regen[1]!=0 )
+		lpItem->fMana_Regen = GetTopFloatPos( lpDefItem->fMana_Regen[0] , lpDefItem->fMana_Regen[1] , 10.0f );
+	if ( lpDefItem->fLife_Regen[1]!=0 )
+		lpItem->fLife_Regen = GetTopFloatPos( lpDefItem->fLife_Regen[0] , lpDefItem->fLife_Regen[1] , 10.0f );
+	if ( lpDefItem->fStamina_Regen[1]!=0 )
+		lpItem->fStamina_Regen = GetTopFloatPos( lpDefItem->fStamina_Regen[0] , lpDefItem->fStamina_Regen[1] , 10.0f );
+	if ( lpDefItem->Increase_Life[1] ) lpItem->fIncrease_Life = (float)GetTopPos( lpDefItem->Increase_Life[0] , lpDefItem->Increase_Life[1] );
+	if ( lpDefItem->Increase_Mana[1] ) lpItem->fIncrease_Mana = (float)GetTopPos( lpDefItem->Increase_Mana[0] , lpDefItem->Increase_Mana[1] );
+	if ( lpDefItem->Increase_Stamina[1] ) lpItem->fIncrease_Stamina = (float)GetTopPos( lpDefItem->Increase_Stamina[0] , lpDefItem->Increase_Stamina[1] );
+
+	if ( lpItem->JobCodeMask ) {
+		for( cnt=0;cnt<sSPECIAL_REVISION_MAX;cnt++ ) {
+			const sSPECIAL_REVISION &Revision = sSpecialRevision[cnt];
+			if ( Revision.dwJobCode!=lpItem->JobCodeMask ) continue;
+			lpItem->Level = PerfectRequirement( lpBase->Level , Revision.sLevel[0] );
+			lpItem->Strength = PerfectRequirement( lpBase->Strength , Revision.sStrength[0] );
+			lpItem->Spirit = PerfectRequirement( lpBase->Spirit , Revision.sSpirit[0] );
+			lpItem->Talent = PerfectRequirement( lpBase->Talent , Revision.sTalent[0] );
+			lpItem->Dexterity = PerfectRequirement( lpBase->Dexterity , Revision.sDexterity[0] );
+			lpItem->Health = PerfectRequirement( lpBase->Health , Revision.sHealth[0] );
+		}
+		if ( lpDefItem->fSpecial_Absorb[1]!=0 )
+			lpItem->JobItem.Add_fAbsorb = GetTopFloatPos( lpDefItem->fSpecial_Absorb[0] , lpDefItem->fSpecial_Absorb[1] , 100.0f );
+		if ( lpDefItem->sSpecial_Defence[1] ) lpItem->JobItem.Add_Defence =
+			GetTopPos( lpDefItem->sSpecial_Defence[0] , lpDefItem->sSpecial_Defence[1] );
+		if ( lpDefItem->fSpecial_fSpeed[1]!=0 )
+			lpItem->JobItem.Add_fSpeed = GetTopFloatPos( lpDefItem->fSpecial_fSpeed[0] , lpDefItem->fSpecial_fSpeed[1] , 100.0f );
+		if ( lpDefItem->fSpecial_Magic_Mastery[1]!=0 )
+			lpItem->JobItem.Add_fMagic_Mastery =
+				GetTopFloatPos( lpDefItem->fSpecial_Magic_Mastery[0] , lpDefItem->fSpecial_Magic_Mastery[1] , 100.0f );
+		if ( lpDefItem->fSpecial_Life_Regen[1]!=0 )
+			lpItem->JobItem.Per_Life_Regen =
+				GetTopFloatPos( lpDefItem->fSpecial_Life_Regen[0] , lpDefItem->fSpecial_Life_Regen[1] , 100.0f );
+		if ( lpDefItem->fSpecial_Mana_Regen[1]!=0 )
+			lpItem->JobItem.Per_Mana_Regen =
+				GetTopFloatPos( lpDefItem->fSpecial_Mana_Regen[0] , lpDefItem->fSpecial_Mana_Regen[1] , 100.0f );
+		// Level/divisor: the smallest divisor that grants a bonus.
+		if ( lpDefItem->Lev_Attack_Rating[1] )
+			lpItem->JobItem.Lev_Attack_Rating = lpDefItem->Lev_Attack_Rating[0]>0 ? lpDefItem->Lev_Attack_Rating[0] : 1;
+	}
+
+	ReformItem( lpItem );
+
+	return TRUE;
+}
+
+int GetSpecJobCode( const char *szName )
+{
+	static const struct { const char *szAlias; int JobCode; } Aliases[] = {
+		{ "none" , 0 }, { "MS" , 2 }, { "FS" , 1 }, { "PS" , 4 }, { "AS" , 3 },
+		{ "KS" , 6 }, { "ATA" , 5 }, { "PRS" , 8 }, { "MG" , 7 } };
+	int cnt;
+
+	if ( !szName || !szName[0] ) return 0;
+	if ( szName[0]>='1' && szName[0]<='8' && !szName[1] ) return szName[0]-'0';
+	for( cnt=0;cnt<(int)(sizeof(Aliases)/sizeof(Aliases[0]));cnt++ ) {
+		if ( lstrcmpi( Aliases[cnt].szAlias , szName )==0 ) return Aliases[cnt].JobCode;
+	}
+	for( cnt=0;JobDataBase[cnt].szName[0];cnt++ ) {
+		if ( lstrcmpi( JobDataBase[cnt].szName , szName )==0 || lstrcmpi( JobDataBase[cnt].szName2 , szName )==0 )
+			return (int)JobDataBase[cnt].JobCode;
+	}
+	return -1;
+}
+
 //후진 아이템 설정
 int SetLowerItem( sDEF_ITEMINFO *lpDefItem  )
 {

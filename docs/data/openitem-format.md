@@ -594,6 +594,36 @@ sSPECIAL_REVISION sSpecialRevision[8] = {
 Adjustment formula: `Revision = (baseValue * randomInRange%) / 100; value += Revision;`
 The revision only applies to a stat if both the base stat and the revision percentage are non-zero.
 
+### Perfect Items: `CreatePerfectItem()` and `/@get_perf`
+
+A "perfect" item (the players' "perf") is one whose every rolled attribute holds the best
+value its definition can roll. `CreatePerfectItem(lpItem, lpDefItem, SpJobCode)`
+(`src/app/config/fileread.cpp`) creates the item through `CreateDefItem` with the spec forced
+(job code 1–8) or suppressed (`0`, via `NotItemSpecial`), then sets:
+
+- the top roll of every range: durability (both current and maximum), resistances, both
+  damage ranges, attack rating, defence, absorption, block, speed, regenerations and
+  life/mana/stamina increases; with a spec, spec absorption, defence, speed, magic mastery
+  and life/mana regeneration;
+- the lowest requirement revision of the spec (`sSpecialRevision[].sX[0]`) and the smallest
+  spec attack rating divisor (`**명중력`, LV/x).
+
+"Top roll" mirrors the roll helpers: float ranges stop at the last 0.01 (`GetRandomFloatPos`)
+or 0.1 (`GetRandomFloatPos2`) step, and a reversed integer range (minimum above maximum)
+rolls `Min + |Max + 1 - Min| - 1` because `rand() % sb` keeps the dividend's sign. Fixed
+values (critical, range, attack speed, spec attack power LV/x, spec critical) are copied.
+The item is then reformed (`ReformItem`), so it authenticates like any rolled item. It returns
+FALSE when the spec is neither the item's fixed spec nor in its random pool.
+
+The GM command `/@get_perf <item code> [spec]` (`RecvCommand`, AdminMode 4, checked before
+`/@get` because `rsCompString` matches prefixes) drops the perfect item at the GM's feet, like
+`/@get`. The spec is a class name of any tier (`Archer`, `Sagittarion`), the abbreviations
+`MS FS PS AS KS ATA PRS MG`, a job code `1`–`8`, or `none`/omitted for no spec. Unique items are
+excluded, as for `/@get`. Example: `/@get_perf WS133 AS` gives the Verthex Bow 203-226,
+attack rating 273, durability 190/190, Archer spec LV/1, Strength 63 and Agility 272.
+`perfect-items-server` checks every fixture item with each spec against random rolls and
+this bow's values.
+
 ### Daily Generation Limit: `sGenDay` Enforcement
 
 `src/server/OnSever.cpp:3039` (monster drop path) and `src/server/OnSever.cpp:14744` (crafting path)

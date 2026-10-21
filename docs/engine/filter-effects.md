@@ -257,14 +257,23 @@ interface, a depth clear, or a world draw whose camera is not the frame camera,
 once `CompleteWorld` has replayed the world. The filter copies the scene drawn
 so far (the world with its post-world 3D effects; resolved from MSAA, or copied
 at one sample) into a layer target. Volumetric light, depth of field, the
-temporal resolve and motion blur then run on that layer, and filter pass 12
-(`RestoreOverlays`) writes the final scene wherever it differs from the layer
-and the effects' result elsewhere. Both are resolved from the same samples, so
+temporal resolve and motion blur then run on that layer. Filter pass 12
+(`SeparateOverlays`) writes the final scene wherever it differs from the layer,
+with alpha one, and zero elsewhere. Both are resolved from the same samples, so
 untouched pixels compare exactly equal at half-float precision; an overlay pixel
 whose colour exactly equals the world beneath it is taken as world, which the
-portrait's opaque frame makes practically impossible. The temporal history and
-screen reflections hold the world alone. Frames without such overlays take no
-copy.
+portrait's opaque frame makes practically impossible. The composition (pass 6)
+then composes the world layer alone, so bloom, lens scatter, eye adaptation,
+sharpening and bright-contrast read no interface, and shows each overlay pixel
+as drawn (`LinearToSrgb` of its colour, `gradeParameters.w` flags the bound
+overlay texture): no exposure, tone mapping, scatter, grading or dither, like
+the HUD drawn after the composition. `FlushUi` draws the interface with linear
+output (`DrawPendingUi(..., SceneLinear())`) since the scene is linear. Before,
+it was written display-encoded into the linear scene and then composed with the
+world, so its colours were sRGB-encoded twice and the minimap turned pale
+whenever a target portrait was shown.
+The temporal history and screen reflections hold the world alone. Frames
+without such overlays take no copy.
 
 `ModernRenderSystem::CaptureNextComposition` asks the next EndFrame to read
 the composed image after post-processing and before the pending interface;
@@ -275,7 +284,8 @@ each frame. Tests: `temporal-antialiasing` (jitter phases, reprojection) and
 ghost once still, a fast pan blurs its edges while the same view at rest does
 not, and a striped portrait drawn after the world through its own camera plus a
 textured HUD box flushed into the scene keep every interior pixel exactly as at
-rest while the world pans fast).
+rest while the world pans fast; the flushed HUD box matches the same box drawn
+after the composition, with bloom, lens scatter and a non-unit exposure on).
 
 ### Depth of field
 

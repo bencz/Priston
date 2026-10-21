@@ -1190,6 +1190,7 @@ Asset detail::BinaryAsset::Resolve(const Limits &limits, const SkeletonResolver 
 	else
 	{
 		detail::Require(joints.empty(), "Skeleton bindings have no SMB path");
+		detail::MakeRigNodeNamesUnique(asset);
 		Validate(asset, limits);
 	}
 	return std::move(asset);

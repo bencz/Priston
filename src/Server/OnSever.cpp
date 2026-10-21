@@ -3696,8 +3696,9 @@ smCHAR *OpenMonsterFromSkill( DWORD SkillCode , int x, int y, int z , rsPLAYINFO
 				lpChar->lpMasterPlayInfo = lpPlayInfo;
 				lpChar->smMonsterInfo.dwAutoCharCode = 0;
 				lpChar->HoSkillCode = SkillCode;
-				// Metal Golem acquires nearby enemies immediately; other summons keep their default.
-				lpChar->HoSkillMode = (SkillCode == SKILL_PLAY_METAL_GOLEM) ? 1 : 0;
+				// Metal Golem and Wolverine acquire nearby enemies immediately, like crystal
+				// summons; other summons keep their default.
+				lpChar->HoSkillMode = (SkillCode == SKILL_PLAY_METAL_GOLEM || SkillCode == SKILL_PLAY_RECALL_WOLVERIN) ? 1 : 0;
 				//lstrcat( lpChar->smCharInfo.szName , "[/]" );		//이름에 표시를..
 				lpChar->smCharInfo.Brood = smCHAR_MONSTER_USER;		//몬스터 종족 (유저편)
 				lstrcpy( lpChar->smCharInfo.szModelName2+1 , lpPlayInfo->smCharInfo.szName );	//주인 이름
@@ -17768,6 +17769,29 @@ int CreatePresentItem( DWORD dwItemCode , STG_AREA *lpStgArea , int x, int y, in
 }
 
 
+// Perfect item of a code (unique items excluded): 1 created, 0 unknown code,
+// -1 the item cannot take that spec.
+int srSetPerfectItemFromCode( psITEM *lpsItem , char *szCode , int SpJobCode )
+{
+	int cnt;
+	DWORD dwCode = 0;
+
+	for(cnt=0;cnt<MAX_ITEM;cnt++) {
+		if ( lstrcmpi( szCode , sItem[cnt].LastCategory )==0 ) {
+			dwCode = sItem[cnt].CODE; break; }
+	}
+	if ( cnt>=MAX_ITEM ) return 0;
+
+	for(cnt=0;cnt<DefaultItemCount;cnt++) {
+		if ( DefaultItems[cnt].Item.CODE==dwCode && !DefaultItems[cnt].Item.UniqueItem ) {
+			if ( !CreatePerfectItem( &lpsItem->ItemInfo , &DefaultItems[cnt] , SpJobCode ) ) return -1;
+			rsSaveCreateItemToHDD( lpsItem );
+			return 1;
+		}
+	}
+	return 0;
+}
+
 //아이템 생성 명령
 int CreateCommandItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2, char *szItem )
 {
@@ -19034,6 +19058,50 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
 
 		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 1 );		//운영자 명령 사용기록
+		return TRUE;
+	}
+
+	// Perfect item: /@get_perf <code> [spec]. Before /@get, whose prefix it shares.
+	len = rsCompString( "/@get_perf" , szChatCommand );
+	if ( len && lpPlayInfo->AdminMode>=4 ) {
+		lpBuff = szChatCommand + len;
+		lpBuff2 = rsGetWord( szCmdBuff , lpBuff );
+		rsGetWord( szTempBuff , lpBuff2 );
+		const int specJob = GetSpecJobCode( szTempBuff );
+		JOB_DATA_CODE *lpJobDataCode = specJob>0 ? GetJobDataCode( specJob , 0 ) : 0;
+
+		if ( specJob<0 ) {
+			wsprintf( TransChatMessage.szMessage ,
+				"Unknown spec %s (a class name, MS FS PS AS KS ATA PRS MG, 1-8 or none)" , szTempBuff );
+		}
+		else {
+			lpsItem = new psITEM;
+			const int created = srSetPerfectItemFromCode( lpsItem , szCmdBuff , specJob );
+			lpStgArea = created>0 ? FindStageField( lpPlayInfo->Position.x, lpPlayInfo->Position.z ) : 0;
+			if ( lpStgArea ) {
+				lpsItem->state = TRUE;
+				lpStgArea->AddItem( lpsItem , lpPlayInfo->Position.x>>FLOATNS, lpPlayInfo->Position.y>>FLOATNS,
+					lpPlayInfo->Position.z>>FLOATNS , TRUE );
+				wsprintf( TransChatMessage.szMessage , "Perfect %s created (%s)" , szCmdBuff ,
+					lpJobDataCode ? lpJobDataCode->szName2 : "no spec" );
+			}
+			else if ( created<0 )
+				wsprintf( TransChatMessage.szMessage , "%s cannot take the %s spec" , szCmdBuff ,
+					lpJobDataCode ? lpJobDataCode->szName2 : szTempBuff );
+			else if ( created==0 )
+				wsprintf( TransChatMessage.szMessage , "Unknown item code %s" , szCmdBuff );
+			else
+				wsprintf( TransChatMessage.szMessage , "No field to drop %s on" , szCmdBuff );
+			delete lpsItem;
+		}
+
+		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
+		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
+		TransChatMessage.dwIP = 0;
+		TransChatMessage.dwObjectSerial = 0;
+		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
+
+		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 1 );
 		return TRUE;
 	}
 

@@ -307,7 +307,9 @@ namespace Render
 		void ResolveTemporalFrame();
 		void RecordInstancePose(const ModernActorResources &resource, const void *instance,
 			ActorShadowSubmission &submission);
-		ModernTextureHandle ResolveTemporalEffects();
+		// The world with its screen-space effects (null: the resolved scene as
+		// is); overlays receives what was drawn into the scene after the world.
+		ModernTextureHandle ResolveTemporalEffects(ModernTextureHandle &overlays);
 		static bool VolumetricLightConfigured();
 		void PrepareVolumetricLight();
 		void CollectVolumetricLamps(const FramePointLights &lights);
@@ -335,7 +337,8 @@ namespace Render
 		void UpdatePointShadows();
 		void PopulatePointShadowConstants(StageShaderConstants* constants, bool receive = true) const;
 
-		void DrawPendingUi(int width, int height);
+		// linearOutput: the interface is drawn into the linear HDR scene.
+		void DrawPendingUi(int width, int height, bool linearOutput = false);
 		void ReplayWorldSnapshot(std::size_t index);
 
 		Profiling::RenderFrameMetrics frameMetrics_;

@@ -375,7 +375,7 @@ int F_Recall_Wolverin()
 	sinContinueSkillSet(pUseSkill);
 	sinUseManaStamina(pUseSkill);
 	cInvenTory.SetItemToChar();
-	SummonSkillCodeIndex[2] = 0;
+	SummonSkillCodeIndex[2] = 1; // Match the server's automatic mode on every summon.
 	return TRUE;
 }
 

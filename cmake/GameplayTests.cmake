@@ -138,6 +138,7 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ActorNameTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/BlessCastleStateTests.cpp"
+        "${PROJECT_SOURCE_DIR}/tests/PerfectItemTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/ItemOrganizationTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiRobesTests.cpp"
         "${PROJECT_SOURCE_DIR}/tests/WikiEquipmentTests.cpp"
@@ -166,6 +167,9 @@ if(TARGET PristonServer)
     add_test(NAME bless-castle-state-server COMMAND PristonServerItemUseTests --bless-castle-state)
     set_tests_properties(bless-castle-state-server PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)
+    add_test(NAME perfect-items-server COMMAND PristonServerItemUseTests --perfect-items)
+    set_tests_properties(perfect-items-server PROPERTIES
+        WORKING_DIRECTORY "${PRISTON_TEST_SERVER_DIR}" TIMEOUT 120)
     add_test(NAME server-exp-totals COMMAND PristonServerItemUseTests --exp-totals)
     set_tests_properties(server-exp-totals PROPERTIES
         WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/tests/empty-assets" TIMEOUT 30)

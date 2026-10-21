@@ -26,16 +26,17 @@ namespace Render
 		// linear scene view.
 		ID3D11ShaderResourceView *ResolveScene(ID3D11DeviceContext *context);
 		// Composes into targetView. basis replaces the resolved scene (the
-		// temporal antialiasing history) when not null.
+		// temporal antialiasing history) when not null; overlays (from
+		// SeparateOverlays) are shown over the composed world as drawn.
 		void Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height,
-			ID3D11ShaderResourceView *basis = nullptr);
+			ID3D11ShaderResourceView *basis = nullptr, ID3D11ShaderResourceView *overlays = nullptr);
 		// Copies the scene drawn so far (the world and its effects, before HUD
 		// or portraits drawn into the scene) into the world layer.
 		bool CaptureWorldLayer(ID3D11DeviceContext *context);
 		ID3D11ShaderResourceView *WorldLayer() const { return layerShaderViews_[0]; }
-		// effects where the resolved scene still equals the world layer, the
-		// resolved scene where later draws changed it; null without targets.
-		ID3D11ShaderResourceView *RestoreOverlays(ID3D11DeviceContext *context, ID3D11ShaderResourceView *effects);
+		// The resolved scene where later draws changed the world layer, alpha
+		// one there and zero elsewhere; null without targets.
+		ID3D11ShaderResourceView *SeparateOverlays(ID3D11DeviceContext *context);
 		bool ReadScene(ID3D11Device *device, ID3D11DeviceContext *context,
 			std::vector<unsigned char> &rgba, int &width, int &height);
 
@@ -107,6 +108,7 @@ namespace Render
 		ColorGradingTable grading_;
 		float sharpening_ = 0.0f;
 		ID3D11ShaderResourceView *gradingView_ = nullptr;
+		ID3D11ShaderResourceView *overlayView_ = nullptr;
 
 		ID3D11Texture2D *sceneTexture_;
 		ID3D11RenderTargetView *sceneTargetView_;
@@ -119,7 +121,7 @@ namespace Render
 		ID3D11Texture2D *historyTextures_[2];
 		ID3D11RenderTargetView *historyTargetViews_[2];
 		ID3D11ShaderResourceView *historyShaderViews_[2];
-		// World layer and the scene with its overlays restored.
+		// World layer and the overlays drawn after it.
 		ID3D11Texture2D *layerTextures_[2] = {};
 		ID3D11RenderTargetView *layerTargetViews_[2] = {};
 		ID3D11ShaderResourceView *layerShaderViews_[2] = {};

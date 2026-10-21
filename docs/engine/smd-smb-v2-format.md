@@ -241,6 +241,19 @@ or `Save`. `Load` computes this path automatically. `BindSkeleton` mutates a
 private input Asset; discard it if binding throws. No failed import or decode
 publishes a partially resolved Model.
 
+Joints bind by name, and a rig must name each bone once. Some original SMBs
+repeat a bone name: `char\monster\MonWolverin\wolverin.smb` has two distinct
+bones called `Bip mBs`. A version-1 SMD binds to every SMB node by name in node
+order, so both resolved to the first bone and the load failed ("Skeleton binding
+contains a duplicate node"); the Golden, Bronze and Silver Wolverine NPCs did not
+spawn. `MakeRigNodeNamesUnique` (applied to rigs, i.e. models without meshes,
+by `ImportVersion1` and by `Decode`) keeps the first node of a name and renames
+later ones `name#2`, `name#3`, ... in node order, and `BindSkeleton` binds a
+repeated joint name to the next unused such node, which also resolves a rig
+published with the repeated names. Lookups of the plain name still find the
+first bone, as the original engine did. `wolverine-assets` loads the original
+files from the test fixture.
+
 In memory, `Asset::skeleton` retains that shared Model, `localAnimations` retains
 mesh-owned clips, and `nodes`/`animations` expose the resolved evaluator view.
 Clip i starts with SMB clip i, then appends local clip i's tracks and events;

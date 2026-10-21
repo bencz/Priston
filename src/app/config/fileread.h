@@ -125,6 +125,14 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 
 //후진 아이템 설정
 int SetLowerItem( sDEF_ITEMINFO *lpDefItem  );
+// A perfect item: every rolled attribute at its best value (the highest roll;
+// the lowest for the spec requirement revision and the spec attack rating
+// divisor) with the spec of job code SpJobCode (1-8), or none (0). FALSE when
+// the item cannot take that spec.
+int CreatePerfectItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode );
+// Job code 1-8 of a spec name (class name of any tier, MS/FS/PS/AS/KS/ATA/PRS/MG
+// or 1-8), 0 for none or empty, -1 when unknown.
+int GetSpecJobCode( const char *szName );
 
 //최소 최대치에서 랜덤값 산출
 float GetRandomFloatPos( float Min , float Max );

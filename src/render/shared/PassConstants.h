@@ -28,7 +28,8 @@ struct FilterShaderConstants
     float toneParameters[4];
     float bloomParameters[4];
     float adaptParameters[4];
-    // x grading strength (zero skips the table), y table size.
+    // x grading strength (zero skips the table), y table size, z sharpening,
+    // w one when the composition's overlay texture is bound.
     float gradeParameters[4];
     // x tone mapper (ToneMapper), y output dither in 8-bit steps, z share of
     // the scene the lens scatters (composition), w that share per unit of

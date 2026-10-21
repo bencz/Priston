@@ -26,15 +26,16 @@ namespace Render
 		// linear scene texture, or zero without composition targets.
 		GLuint ResolveScene(OpenGLRenderBackend * = nullptr);
 		// Composes into the presentation target. basis replaces the resolved
-		// scene (the temporal antialiasing history) when nonzero.
-		void Apply(OpenGLRenderBackend *, void *, int width, int height, GLuint basis = 0);
+		// scene (the temporal antialiasing history) when nonzero; overlays (from
+		// SeparateOverlays) are shown over the composed world as drawn.
+		void Apply(OpenGLRenderBackend *, void *, int width, int height, GLuint basis = 0, GLuint overlays = 0);
 		// Copies the scene drawn so far (the world and its effects, before HUD
 		// or portraits drawn into the scene) into the world layer.
 		bool CaptureWorldLayer(OpenGLRenderBackend * = nullptr);
 		GLuint WorldLayer() const { return layerTextures_[0]; }
-		// effects where the resolved scene still equals the world layer, the
-		// resolved scene where later draws changed it; zero without targets.
-		GLuint RestoreOverlays(OpenGLRenderBackend *context, GLuint effects);
+		// The resolved scene where later draws changed the world layer, alpha
+		// one there and zero elsewhere; zero without targets.
+		GLuint SeparateOverlays(OpenGLRenderBackend *context);
 		bool ReadScene(OpenGLRenderBackend *, OpenGLRenderBackend *,
 			std::vector<unsigned char> &rgba, int &width, int &height);
 		void SetBrightContrastAlpha(unsigned int alpha);
@@ -101,7 +102,7 @@ namespace Render
 		GLuint sceneFramebuffer_ = 0;
 		GLuint historyTextures_[2] = {};
 		GLuint historyFramebuffers_[2] = {};
-		// World layer and the scene with its overlays restored.
+		// World layer and the overlays drawn after it.
 		GLuint layerTextures_[2] = {};
 		GLuint layerFramebuffers_[2] = {};
 		bool layerAllocationAttempted_ = false;
@@ -125,6 +126,7 @@ namespace Render
 		ColorGradingTable grading_;
 		float sharpening_ = 0.0f;
 		GLuint gradingTexture_ = 0;
+		GLuint overlayTexture_ = 0;
 		int width_ = 0;
 		int height_ = 0;
 		int quarterWidth_ = 0;

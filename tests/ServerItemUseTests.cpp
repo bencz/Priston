@@ -184,6 +184,7 @@ int RunWikiMagicWeaponsTests();
 int RunModelLoadingTests();
 int RunActorNameTests();
 int RunBlessCastleStateTests();
+int RunPerfectItemTests();
 
 int main(int argc, char** argv)
 {
@@ -197,6 +198,8 @@ int main(int argc, char** argv)
             return RunActorNameTests();
         if (argc == 2 && std::string(argv[1]) == "--bless-castle-state")
             return RunBlessCastleStateTests();
+        if (argc == 2 && std::string(argv[1]) == "--perfect-items")
+            return RunPerfectItemTests();
         if (argc == 2 && std::string(argv[1]) == "--item-organization")
             return RunItemOrganizationTests(false);
         if (argc == 2 && std::string(argv[1]) == "--wiki-robes")

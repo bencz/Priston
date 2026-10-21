@@ -427,6 +427,9 @@ namespace Render
 		glBindTexture(GL_TEXTURE_2D, adaptation);
 		glActiveTexture(GL_TEXTURE4);
 		glBindTexture(GL_TEXTURE_3D, gradingTexture_);
+		const GLuint overlays = mode == 6 ? overlayTexture_ : 0;
+		glActiveTexture(GL_TEXTURE5);
+		glBindTexture(GL_TEXTURE_2D, overlays);
 		FilterShaderConstants constants = {};
 		constants.controls[0] = settings_.motionAlpha;
 		constants.controls[1] = settings_.brightContrastAlpha;
@@ -452,6 +455,7 @@ namespace Render
 			constants.gradeParameters[1] = static_cast<float>(grading_.size);
 		}
 		constants.gradeParameters[2] = mode == 6 ? sharpening_ : 0.0f;
+		constants.gradeParameters[3] = overlays ? 1.0f : 0.0f;
 		PopulateOutputParameters(hdr_, mode, bloom != 0, bloomLevels_, constants.outputParameters);
 		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
 		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
@@ -577,9 +581,9 @@ namespace Render
 		return true;
 	}
 
-	GLuint OpenGLFilterEffect::RestoreOverlays(OpenGLRenderBackend *context, GLuint effects)
+	GLuint OpenGLFilterEffect::SeparateOverlays(OpenGLRenderBackend *context)
 	{
-		if(!program_ || !effects || !layerFramebuffers_[1] || !ResolveScene())
+		if(!program_ || !layerFramebuffers_[1] || !ResolveScene())
 			return 0;
 		glDisable(GL_SCISSOR_TEST);
 		glDisable(GL_DEPTH_TEST);
@@ -590,8 +594,8 @@ namespace Render
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glUseProgram(program_);
 		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
-		DrawPass(layerFramebuffers_[1], width_, height_, effects, sceneTexture_, 12, width_, height_, layerTextures_[0], 0);
-		for(unsigned int unit = 0; unit < 3; ++unit)
+		DrawPass(layerFramebuffers_[1], width_, height_, sceneTexture_, layerTextures_[0], 12, width_, height_);
+		for(unsigned int unit = 0; unit < 2; ++unit)
 		{
 			glActiveTexture(GL_TEXTURE0 + unit);
 			glBindTexture(GL_TEXTURE_2D, 0);
@@ -601,7 +605,8 @@ namespace Render
 		return layerTextures_[1];
 	}
 
-	void OpenGLFilterEffect::Apply(OpenGLRenderBackend *backend, void *, int width, int height, GLuint basisOverride)
+	void OpenGLFilterEffect::Apply(OpenGLRenderBackend *backend, void *, int width, int height, GLuint basisOverride,
+		GLuint overlays)
 	{
 		const GLuint presentation = backend ? backend->PresentationFramebuffer() : 0;
 		if(!program_ || !hdrScene_ || width <= 0 || height <= 0 || width != width_ || height != height_)
@@ -639,10 +644,14 @@ namespace Render
 		adaptParameters_[0] = adaptParameters_[1] = 0.0f;
 		adaptParameters_[2] = adaptation ? hdr_.adaptationMinimum : 0.0f;
 		adaptParameters_[3] = adaptation ? hdr_.adaptationMaximum : 0.0f;
+		overlayTexture_ = overlays;
 		DrawPass(presentation, width, height, basis, brightContrast ? quarterTexture_ : 0, 6, width, height,
 			bloomLevels_ ? bloomTextures_[0] : 0, adaptation);
+		overlayTexture_ = 0;
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 
+		glActiveTexture(GL_TEXTURE5);
+		glBindTexture(GL_TEXTURE_2D, 0);
 		glActiveTexture(GL_TEXTURE4);
 		glBindTexture(GL_TEXTURE_3D, 0);
 		glActiveTexture(GL_TEXTURE3);

@@ -217,7 +217,7 @@ namespace Render
 	}
 
 	void D3D11FilterEffect::Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height,
-		ID3D11ShaderResourceView *basisOverride)
+		ID3D11ShaderResourceView *basisOverride, ID3D11ShaderResourceView *overlays)
 	{
 		if(!ready_ || !context || !targetView || !sceneShaderView_ || width <= 0 || height <= 0)
 			return;
@@ -246,12 +246,14 @@ namespace Render
 		adaptParameters_[0] = adaptParameters_[1] = 0.0f;
 		adaptParameters_[2] = adaptation ? hdr_.adaptationMinimum : 0.0f;
 		adaptParameters_[3] = adaptation ? hdr_.adaptationMaximum : 0.0f;
+		overlayView_ = overlays;
 		DrawPass(context, targetView, width, height, basis, brightContrast ? quarterShaderView_ : NULL, 6,
 			width, height, bloomLevels_ ? bloomShaderViews_[0] : NULL, adaptation);
+		overlayView_ = nullptr;
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 
-		ID3D11ShaderResourceView *nullViews[5] = {};
-		context->PSSetShaderResources(0, 5, nullViews);
+		ID3D11ShaderResourceView *nullViews[6] = {};
+		context->PSSetShaderResources(0, 6, nullViews);
 	}
 
 	ID3D11ShaderResourceView *D3D11FilterEffect::DrawAdaptation(ID3D11DeviceContext *context,
@@ -380,8 +382,8 @@ namespace Render
 		context->IASetVertexBuffers(0, 1, &nullBuffer, &stride, &offset);
 		context->VSSetShader(vertexShader_, NULL, 0);
 		context->PSSetShader(pixelShader_, NULL, 0);
-		ID3D11SamplerState *samplers[5] = {sampler_, sampler_, sampler_, sampler_, sampler_};
-		context->PSSetSamplers(0, 5, samplers);
+		ID3D11SamplerState *samplers[6] = {sampler_, sampler_, sampler_, sampler_, sampler_, sampler_};
+		context->PSSetSamplers(0, 6, samplers);
 		context->VSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
 		context->OMSetDepthStencilState(depthDisabledState_, 0);
@@ -436,17 +438,16 @@ namespace Render
 		return true;
 	}
 
-	ID3D11ShaderResourceView *D3D11FilterEffect::RestoreOverlays(ID3D11DeviceContext *context,
-		ID3D11ShaderResourceView *effects)
+	ID3D11ShaderResourceView *D3D11FilterEffect::SeparateOverlays(ID3D11DeviceContext *context)
 	{
-		if(!ready_ || !context || !effects || !layerTargetViews_[1] || !ResolveScene(context))
+		if(!ready_ || !context || !layerTargetViews_[1] || !ResolveScene(context))
 			return nullptr;
 		context->OMSetRenderTargets(0, NULL, NULL);
 		BindPassPipeline(context);
-		DrawPass(context, layerTargetViews_[1], width_, height_, effects, sceneShaderView_, 12, width_, height_,
-			layerShaderViews_[0], nullptr);
-		ID3D11ShaderResourceView *nullViews[5] = {};
-		context->PSSetShaderResources(0, 5, nullViews);
+		DrawPass(context, layerTargetViews_[1], width_, height_, sceneShaderView_, layerShaderViews_[0], 12, width_,
+			height_);
+		ID3D11ShaderResourceView *nullViews[6] = {};
+		context->PSSetShaderResources(0, 6, nullViews);
 		context->OMSetRenderTargets(0, NULL, NULL);
 		return layerShaderViews_[1];
 	}
@@ -457,8 +458,8 @@ namespace Render
 		int mode, int sourceWidth, int sourceHeight, ID3D11ShaderResourceView *bloom,
 		ID3D11ShaderResourceView *adaptation)
 	{
-		ID3D11ShaderResourceView *nullViews[5] = {};
-		context->PSSetShaderResources(0, 5, nullViews);
+		ID3D11ShaderResourceView *nullViews[6] = {};
+		context->PSSetShaderResources(0, 6, nullViews);
 		context->OMSetRenderTargets(1, &target, NULL);
 
 		D3D11_VIEWPORT viewport = {};
@@ -493,11 +494,13 @@ namespace Render
 			constants.gradeParameters[1] = static_cast<float>(grading_.size);
 		}
 		constants.gradeParameters[2] = mode == 6 ? sharpening_ : 0.0f;
+		ID3D11ShaderResourceView *overlays = mode == 6 ? overlayView_ : nullptr;
+		constants.gradeParameters[3] = overlays ? 1.0f : 0.0f;
 		PopulateOutputParameters(hdr_, mode, bloom != 0, bloomLevels_, constants.outputParameters);
 		context->UpdateSubresource(constantBuffer_, 0, NULL, &constants, 0, 0);
 
-		ID3D11ShaderResourceView *views[5] = {primary, secondary, bloom, adaptation, gradingView_};
-		context->PSSetShaderResources(0, 5, views);
+		ID3D11ShaderResourceView *views[6] = {primary, secondary, bloom, adaptation, gradingView_, overlays};
+		context->PSSetShaderResources(0, 6, views);
 		context->Draw(3, 0);
 	}
 

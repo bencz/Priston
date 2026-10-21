@@ -261,11 +261,12 @@ namespace Render
 		filterEffect_.SetFrameSeconds(lastComposition_ == std::chrono::steady_clock::time_point{} ? 0.0f :
 			std::chrono::duration<float>(now - lastComposition_).count());
 		lastComposition_ = now;
-		const auto temporalScene = ResolveTemporalEffects();
+		ModernTextureHandle overlays{};
+		const auto temporalScene = ResolveTemporalEffects(overlays);
 		// The view focus is set before its frame begins and serves that frame only.
 		viewFocusValid_ = false;
 		filterEffect_.SetSharpening(temporalHistoryValid_ ? kTemporalSharpening : 0.0f);
-		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height, temporalScene);
+		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height, temporalScene, overlays);
 		if(compositionCaptureRequested_)
 		{
 			compositionCaptureRequested_ = false;

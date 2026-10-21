@@ -169,17 +169,22 @@ namespace Priston::Render
 		shadowPaletteData_.insert(shadowPaletteData_.end(), before.begin(), before.end());
 	}
 
-	ModernTextureHandle ModernRenderSystem::ResolveTemporalEffects()
+	ModernTextureHandle ModernRenderSystem::ResolveTemporalEffects(ModernTextureHandle &overlays)
 	{
 		ModernTextureHandle result{};
+		overlays = {};
 		// Volumetric light joins the scene before the temporal resolve, which
 		// integrates its noise.
 		auto scene = filterEffect_.ResolveScene(backend_.Context());
 		// Overlays drawn into the scene after the world (HUD flushed for a
-		// portrait, the portrait) take no world effects: the effects run on the
-		// world layer and the overlays are restored over their result.
+		// portrait, the portrait) take no world effects and no composition: the
+		// world layer is composed alone and the overlays are shown over it.
 		if(worldLayerCaptured_ && scene != ModernTextureHandle{})
-			scene = filterEffect_.WorldLayer();
+		{
+			overlays = filterEffect_.SeparateOverlays(backend_.Context());
+			if(overlays != ModernTextureHandle{})
+				result = scene = filterEffect_.WorldLayer();
+		}
 		if(volumetricFrame_ && scene != ModernTextureHandle{})
 		{
 			const auto lit = volumetric_.Apply(backend_.Device(), backend_.Context(), scene, cameraDepth_.DepthView(),
@@ -247,8 +252,6 @@ namespace Priston::Render
 		}
 		previousPoses_.swap(currentPoses_);
 		currentPoses_.clear();
-		if(worldLayerCaptured_ && result != ModernTextureHandle{})
-			result = filterEffect_.RestoreOverlays(backend_.Context(), result);
 		return result;
 	}
 }

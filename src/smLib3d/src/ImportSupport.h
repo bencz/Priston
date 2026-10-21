@@ -264,6 +264,13 @@ void WeldVertices(Mesh &mesh);
 // float precision and equal corners share one vertex.
 void PrepareForStorage(Asset &asset);
 
+// Skeleton joints bind by name, and some original SMBs repeat a bone name
+// (MonWolverin's two "Bip mBs"). A rig (an asset without meshes) keeps its first
+// node of a name and renames later ones "name#2", "name#3", ... in node order;
+// BindSkeleton binds a repeated joint name to the next unused such node.
+std::string RepeatedNodeName(const std::string &name, std::size_t occurrence);
+void MakeRigNodeNamesUnique(Asset &asset);
+
 inline std::unordered_map<std::string, Index> NodeMap(const Asset &asset)
 {
 	std::unordered_map<std::string, Index> result;

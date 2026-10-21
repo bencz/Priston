@@ -834,7 +834,11 @@ Asset ImportVersion1(const std::vector<std::uint8_t> &bytes, std::shared_ptr<con
 		asset.nodes.erase(asset.nodes.begin(), asset.nodes.begin() + joints.size());
 		BindSkeleton(asset, std::move(skeleton), joints, limits);
 	}
-	else Validate(asset, limits);
+	else
+	{
+		detail::MakeRigNodeNamesUnique(asset);
+		Validate(asset, limits);
+	}
 	return asset;
 }
 }

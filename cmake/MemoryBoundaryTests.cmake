@@ -92,6 +92,10 @@ if(EXISTS "${thorn_crawler_dir}/Monthorncrowler.inx" AND
    EXISTS "${thorn_crawler_dir}/monthorncrowler.smb")
     add_test(NAME thorn-crawler-assets COMMAND PristonModelGroupBoundaryTests "${thorn_crawler_dir}")
 endif()
+set(wolverine_dir "${PRISTON_TEST_SERVER_DIR}/char/monster/MonWolverin")
+if(EXISTS "${wolverine_dir}/wolverin.smd" AND EXISTS "${wolverine_dir}/wolverin.smb")
+    add_test(NAME wolverine-assets COMMAND PristonModelGroupBoundaryTests --wolverine "${wolverine_dir}")
+endif()
 
 add_executable(PristonLegacyAseMemoryTests "${PROJECT_SOURCE_DIR}/tests/LegacyAseMemoryTests.cpp")
 target_link_libraries(PristonLegacyAseMemoryTests PRIVATE

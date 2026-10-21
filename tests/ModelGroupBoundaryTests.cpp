@@ -23,6 +23,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 class smCHAR;
@@ -90,6 +91,38 @@ int main(int argc, char** argv)
             bytes.resize(size - 1);
             write();
             Require(!Priston::ModelIndex::Read(path.string().c_str(), size, *info), "Truncated index accepted");
+        }
+        if (argc == 3 && std::string(argv[1]) == "--wolverine")
+        {
+            // The original MonWolverin SMB names two bones "Bip mBs"; the NPC
+            // wolverines failed to load while binding by name merged them.
+            const auto root = std::filesystem::path(argv[2]);
+            smLib3d::LoadOptions options;
+            options.migration = smLib3d::MigrationPolicy::ReadOnly;
+            options.migrateTextures = false;
+            options.role = smLib3d::ImportRole::Skeleton;
+            const auto bones = std::make_shared<const smLib3d::Model>(smLib3d::Load(root / "wolverin.smb", options).asset);
+            const auto first = bones->FindNode("Bip mBs"), second = bones->FindNode("Bip mBs#2");
+            Require(bones->Data().nodes.size() == 56 && first != smLib3d::NoIndex && second != smLib3d::NoIndex &&
+                first < second, "The repeated wolverine bone was not kept as two named bones");
+            options.role = smLib3d::ImportRole::Model;
+            options.skeleton = root / "wolverin.smb";
+            const auto model = smLib3d::Load(root / "wolverin.smd", options).asset;
+            Require(model.meshes.size() == 3, "The wolverine meshes did not bind to their skeleton");
+            const auto reloaded = smLib3d::Decode(smLib3d::Encode(model), {},
+                [&](const std::string &) { return bones; });
+            Require(reloaded.meshes.size() == 3, "The bound wolverine did not survive native publication");
+            for (const char *name : {"MonWolverin-01.inx", "MonWolverin-02.inx", "MonWolverin-03.inx"})
+            {
+                const auto index = root / name;
+                Require(Priston::ModelIndex::Read(index.string().c_str(), std::filesystem::file_size(index), *info),
+                    "A wolverine index was rejected");
+                bool selected = false;
+                for (const auto &part : model.meshes)
+                    selected |= Priston::ModelIndex::MatchesGroupName(info->DefaultModel, 0, part.name.c_str());
+                Require(selected, "A wolverine index selects no bound mesh");
+            }
+            return 0;
         }
         if (argc == 2)
         {

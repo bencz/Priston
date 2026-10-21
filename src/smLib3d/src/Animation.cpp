@@ -125,6 +125,31 @@ void AnimationTrackCache::Share(Asset &asset)
 		}
 }
 
+std::string detail::RepeatedNodeName(const std::string &name, std::size_t occurrence)
+{
+	return occurrence < 2 ? name : name + "#" + std::to_string(occurrence);
+}
+
+void detail::MakeRigNodeNamesUnique(Asset &asset)
+{
+	if (asset.kind != AssetKind::Model || !asset.meshes.empty()) return;
+	std::unordered_map<std::string, std::size_t> taken;
+	for (const auto &node : asset.nodes) ++taken[Fold(node.name)];
+	std::unordered_map<std::string, std::size_t> seen;
+	for (auto &node : asset.nodes)
+	{
+		if (node.name.empty() || ++seen[Fold(node.name)] < 2) continue;
+		std::string renamed;
+		for (auto occurrence = seen[Fold(node.name)];; ++occurrence)
+		{
+			renamed = RepeatedNodeName(node.name, occurrence);
+			if (!taken.count(Fold(renamed))) break;
+		}
+		++taken[Fold(renamed)];
+		node.name = std::move(renamed);
+	}
+}
+
 void BindSkeleton(Asset &asset, std::shared_ptr<const Model> skeleton,
 	const std::vector<std::string> &joints, const Limits &limits)
 {
@@ -145,9 +170,13 @@ void BindSkeleton(Asset &asset, std::shared_ptr<const Model> skeleton,
 	{
 		detail::Require(!name.empty() && name.size() <= limits.stringBytes && name.find('\0') == std::string::npos,
 			"Invalid skeleton binding name");
-		const auto node = skeleton->FindNode(name);
+		auto node = skeleton->FindNode(name);
 		detail::Require(node != NoIndex, "Skeleton is missing required node: " + name);
-		detail::Require(!used[node], "Skeleton binding contains a duplicate node: " + name);
+		for (std::size_t occurrence = 2; used[node]; ++occurrence)
+		{
+			node = skeleton->FindNode(detail::RepeatedNodeName(name, occurrence));
+			detail::Require(node != NoIndex, "Skeleton binding contains a duplicate node: " + name);
+		}
 		used[node] = true;
 		palette.push_back(node);
 	}

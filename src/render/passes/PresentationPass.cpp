@@ -10,13 +10,13 @@ namespace Priston
 {
 namespace Render
 {
-	void ModernRenderSystem::DrawPendingUi(int width, int height)
+	void ModernRenderSystem::DrawPendingUi(int width, int height, bool linearOutput)
 	{
 		if(pendingUi_.commands.empty())
 		{
 			return;
 		}
-		uiRenderer_.Begin(backend_.Context(), width, height);
+		uiRenderer_.Begin(backend_.Context(), width, height, linearOutput);
 		for(size_t i = 0; i < pendingUi_.commands.size(); ++i)
 		{
 			const UiDrawCommand &c = pendingUi_.commands[i];
@@ -137,7 +137,7 @@ namespace Render
 		// HUD flushed into the scene before a portrait is an overlay.
 		if(worldReplayed_ && !pendingUi_.commands.empty())
 			CaptureWorldLayer();
-		DrawPendingUi(width, height);
+		DrawPendingUi(width, height, filterEffect_.SceneLinear());
 	}
 
 	bool ModernRenderSystem::ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height)

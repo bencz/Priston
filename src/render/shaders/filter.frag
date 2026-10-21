@@ -20,7 +20,8 @@ layout(std140, binding = 0) uniform FilterConstants
     // and high histogram percentiles.
     vec4 adaptParameters;
     // Colour grading: x strength (zero skips the table), y table size; z
-    // contrast-adaptive sharpening of the composed scene (zero disables).
+    // contrast-adaptive sharpening of the composed scene (zero disables); w one
+    // when the overlay texture is bound.
     vec4 gradeParameters;
     // x tone mapper (0 PBR Neutral, 1 AgX), y output dither in 8-bit steps, z
     // share of the scene the lens scatters (composition), w that share per unit
@@ -34,6 +35,9 @@ layout(binding = 2) uniform sampler2D bloomTexture;
 layout(binding = 3) uniform sampler2D adaptationTexture;
 // Colour grading table indexed by display-encoded RGB.
 layout(binding = 4) uniform sampler3D gradingTable;
+// Overlays drawn into the scene after the world (HUD flushed for a portrait,
+// the portrait): their linear colour, alpha one where they cover.
+layout(binding = 5) uniform sampler2D overlayTexture;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
 
@@ -279,14 +283,13 @@ void main()
     if(passMode == 11) { fragmentColor = vec4(HistogramMeanLog(), 0.0, 0.0, 1.0); return; }
     if(passMode == 12)
     {
-        // Overlays drawn into the scene after the world layer was captured (HUD
-        // flushed for a portrait, the portrait itself) keep the final scene;
-        // every other pixel takes the world's screen-space effects (primary).
-        // Untouched pixels resolve to exactly the captured layer (bloom slot).
+        // Pixels of the final scene (primary) that differ from the captured world
+        // layer (secondary) were drawn after it; untouched pixels resolve to
+        // exactly the layer.
         ivec2 pixel = ivec2(gl_FragCoord.xy);
-        vec4 scene = texelFetch(secondaryTexture, pixel, 0);
-        fragmentColor = any(notEqual(scene, texelFetch(bloomTexture, pixel, 0))) ? scene :
-            texelFetch(primaryTexture, pixel, 0);
+        vec4 scene = texelFetch(primaryTexture, pixel, 0);
+        fragmentColor = any(notEqual(scene, texelFetch(secondaryTexture, pixel, 0))) ? vec4(scene.rgb, 1.0) :
+            vec4(0.0);
         return;
     }
     if(passMode == 9)
@@ -304,6 +307,16 @@ void main()
     }
     if(passMode == 6)
     {
+        // Overlays show as drawn, like the HUD drawn after the composition.
+        if(gradeParameters.w > 0.5)
+        {
+            vec4 overlay = texelFetch(overlayTexture, ivec2(gl_FragCoord.xy), 0);
+            if(overlay.a > 0.5)
+            {
+                fragmentColor = vec4(LinearToSrgb(overlay.rgb), 1.0);
+                return;
+            }
+        }
         if(gradeParameters.z > 0.0) primary = Sharpen(primary);
         vec4 basis = toneParameters.w > 0.5 ? BrightContrast(primary) : primary;
         vec3 bloom = toneParameters.z > 0.0 ? texture(bloomTexture, vUv).rgb * toneParameters.z : vec3(0.0);
