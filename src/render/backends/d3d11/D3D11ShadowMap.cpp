@@ -1,5 +1,7 @@
 #include "render/backends/d3d11/D3D11ShadowMap.h"
 
+#include <cstring>
+
 #include <algorithm>
 
 #include "core/diagnostics/Log.h"
@@ -121,6 +123,43 @@ namespace Render
 		Release(&savedColorTarget_);
 		Release(&savedDepthTarget_);
 		passActive_ = false;
+	}
+
+	bool D3D11ShadowMap::ReadDepth(ID3D11DeviceContext *context, unsigned int cascade, std::vector<float> &depth,
+		int &size) const
+	{
+		if(!ready_ || !context || cascade >= kDirectionalShadowCascadeCount || !depthTextures_[cascade])
+			return false;
+		ID3D11Device *device = nullptr;
+		context->GetDevice(&device);
+		if(!device)
+			return false;
+		D3D11_TEXTURE2D_DESC desc = {};
+		depthTextures_[cascade]->GetDesc(&desc);
+		desc.Usage = D3D11_USAGE_STAGING;
+		desc.BindFlags = 0;
+		desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+		desc.MiscFlags = 0;
+		ID3D11Texture2D *staging = nullptr;
+		const bool created = SUCCEEDED(device->CreateTexture2D(&desc, nullptr, &staging));
+		device->Release();
+		if(!created)
+			return false;
+		context->CopyResource(staging, depthTextures_[cascade]);
+		D3D11_MAPPED_SUBRESOURCE mapped = {};
+		const bool read = SUCCEEDED(context->Map(staging, 0, D3D11_MAP_READ, 0, &mapped));
+		if(read)
+		{
+			size = static_cast<int>(desc.Width);
+			depth.resize(static_cast<std::size_t>(desc.Width) * desc.Height);
+			for(UINT row = 0; row < desc.Height; ++row)
+				std::memcpy(depth.data() + static_cast<std::size_t>(row) * desc.Width,
+					static_cast<const unsigned char *>(mapped.pData) + static_cast<std::size_t>(row) * mapped.RowPitch,
+					desc.Width * sizeof(float));
+			context->Unmap(staging, 0);
+		}
+		staging->Release();
+		return read;
 	}
 }
 }

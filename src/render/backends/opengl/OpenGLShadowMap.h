@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <vector>
 
 #include "render/scene/RenderMesh.h"
 #include "render/backends/opengl/OpenGLHeaders.h"
@@ -41,6 +42,9 @@ namespace Render
 		}
 		const GLuint *DepthTextures() const { return depthTextures_; }
 		const GLuint *DepthResources() const { return depthTextures_; }
+		// Copies one cascade's depth (rows as stored, square); stalls the GPU, for
+		// tests and render evidence only.
+		bool ReadDepth(OpenGLRenderBackend *, unsigned int cascade, std::vector<float> &depth, int &size) const;
 
 	private:
 		bool ready_ = false;

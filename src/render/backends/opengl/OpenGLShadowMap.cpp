@@ -150,5 +150,24 @@ namespace Render
 		glEnable(GL_DEPTH_TEST);
 		passActive_ = false;
 	}
+
+	bool OpenGLShadowMap::ReadDepth(OpenGLRenderBackend *, unsigned int cascade, std::vector<float> &depth,
+		int &size) const
+	{
+		if(!ready_ || cascade >= kDirectionalShadowCascadeCount || !depthTextures_[cascade])
+			return false;
+		GLint activeTexture = 0, binding = 0;
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+		glActiveTexture(GL_TEXTURE0);
+		glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
+		glBindTexture(GL_TEXTURE_2D, depthTextures_[cascade]);
+		size = resolutions_[cascade];
+		depth.resize(static_cast<std::size_t>(size) * size);
+		glPixelStorei(GL_PACK_ALIGNMENT, 4);
+		glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(binding));
+		glActiveTexture(static_cast<GLenum>(activeTexture));
+		return glGetError() == GL_NO_ERROR;
+	}
 }
 }

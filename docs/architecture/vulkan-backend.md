@@ -169,6 +169,15 @@ upscaling) brings the Vulkan world pass to 8.7 ms and the frame from 21.9 to
 
 Render tests shared by the backends open a hidden borderless Win32 window on
 Direct3D 11 and Vulkan (`tests/RenderTestWindow.h`: the swap chain takes the
-client size) and read the back buffer through `ReadPresentation`. Every test of
-the Vulkan tree passes; the remaining M5 work ports the tests written against
-one backend's classes (the `D3D11*` and OpenGL-only render tests) to Vulkan.
+client size) and read the back buffer through `ReadPresentation`;
+`tests/RenderTestMain.h` (`RunRenderTest`) gives a test that window, or an SDL
+OpenGL 4.6 context on OpenGL, so one source runs on every backend. Every test of
+the Vulkan tree passes. The scene-level tests that were OpenGL-only (ambient
+occlusion, current-frame shadows, solar shadow replay, world replay barriers)
+now use it and read through the generic API: `ReadSceneColor`,
+`ReadDirectionalShadowDepth` (a cascade's depth) and
+`CaptureNextComposition(true)` (the composed frame with the HUD). Porting them
+found that Direct3D 11 and Vulkan drew projected primitives and UI outside the
+game's scissor rectangle; both now clip to it like OpenGL, whose scissor is
+global state. Tests that check one backend's internals (OpenGL object lifetime,
+Direct3D 11 swap-chain details) leave with that backend.

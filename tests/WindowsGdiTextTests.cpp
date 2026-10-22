@@ -81,6 +81,9 @@ void CheckD3D11(const unsigned char* pixels)
     Require(texture != nullptr, "GDI texture upload failed");
     D3D11UiRenderer renderer;
     Require(renderer.Initialize(device.Get()), "UI renderer initialization failed");
+    // UI draws clip to the backend's scissor rectangle, the whole target here.
+    const D3D11_RECT scissor{0, 0, width, height};
+    context->RSSetScissorRects(1, &scissor);
     renderer.Begin(context.Get(), width, height);
     renderer.DrawQuad({0, 0, float(width), float(height)}, 0, 0, 1, 1, 0xffffffffu, texture);
     renderer.End(context.Get());

@@ -227,6 +227,9 @@ void VulkanProjectedPrimitiveRenderer::Draw(Vulkan::Context *context, const Proj
     raster.depthTest = depthMode != UiDepthMode::Off;
     raster.depthWrite = depthMode == UiDepthMode::ReadWrite;
     raster.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
+    // Like every scene draw, within the game's scissor rectangle (the whole
+    // target while it is off).
+    raster.scissor = true;
     context->SetViewport(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height));
     context->SetProgram(&program_);
     context->SetRaster(raster);

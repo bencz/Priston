@@ -215,6 +215,7 @@ void VulkanUiRenderer::Flush()
     raster.depthTest = depthMode_ != UiDepthMode::Off;
     raster.depthWrite = depthMode_ == UiDepthMode::ReadWrite;
     raster.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
+    raster.scissor = true;
     context.SetViewport(0.0f, 0.0f, static_cast<float>(width_), static_cast<float>(height_));
     context.SetProgram(&program_);
     context.SetBlendAll(Blend(blendMode_));

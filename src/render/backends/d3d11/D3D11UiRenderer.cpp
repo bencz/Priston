@@ -199,6 +199,7 @@ namespace Render
 		rsDesc.FillMode = D3D11_FILL_SOLID;
 		rsDesc.CullMode = D3D11_CULL_NONE;
 		rsDesc.DepthClipEnable = TRUE;
+		rsDesc.ScissorEnable = TRUE;
 		if(FAILED(device->CreateRasterizerState(&rsDesc, &rasterizer_)))
 		{
 			Shutdown();

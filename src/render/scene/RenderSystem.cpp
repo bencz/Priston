@@ -373,7 +373,7 @@ namespace Render
 		}
 		filterEffect_.SetSharpening(temporalHistoryValid_ ? kTemporalSharpening : 0.0f);
 		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height, temporalScene, overlays);
-		if(compositionCaptureRequested_)
+		if(compositionCaptureRequested_ && !compositionCaptureWithUi_)
 		{
 			compositionCaptureRequested_ = false;
 			compositionCaptured_ = backend_.ReadPresentation(composition_, compositionWidth_, compositionHeight_);
@@ -386,6 +386,11 @@ namespace Render
 		const std::size_t uiCommands = pendingUi_.commands.size();
 		DrawPendingUi(width, height);
 		frameMetrics_.End(GpuProfilePass::Ui);
+		if(compositionCaptureRequested_)
+		{
+			compositionCaptureRequested_ = false;
+			compositionCaptured_ = backend_.ReadPresentation(composition_, compositionWidth_, compositionHeight_);
+		}
 
 		if(Presentation::CurrentDeveloperSettings().renderStatistics)
 		{

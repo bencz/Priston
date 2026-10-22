@@ -161,10 +161,20 @@ namespace Render
 		// Replays pending commands and copies the resolved scene color as RGBA rows
 		// in the API's native order. Stalls the GPU; tests and render evidence only.
 		bool ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height);
+		// Copies a directional shadow cascade's depth (square, rows as stored).
+		// Stalls the GPU; tests and render evidence only.
+		bool ReadDirectionalShadowDepth(unsigned int cascade, std::vector<float> &depth, int &size)
+		{
+			return shadowMap_.ReadDepth(backend_.Context(), cascade, depth, size);
+		}
 		// Captures the next EndFrame's composed image (after post-processing,
-		// before the pending UI) as RGBA rows in the API's native order. Stalls
-		// the GPU; tests and render evidence only.
-		void CaptureNextComposition() { compositionCaptureRequested_ = true; }
+		// before the pending UI, or with it when withUi) as RGBA rows in the API's
+		// native order. Stalls the GPU; tests and render evidence only.
+		void CaptureNextComposition(bool withUi = false)
+		{
+			compositionCaptureRequested_ = true;
+			compositionCaptureWithUi_ = withUi;
+		}
 		bool CapturedComposition(std::vector<unsigned char> &rgba, int &width, int &height) const
 		{
 			if(!compositionCaptured_) return false;
@@ -428,7 +438,7 @@ namespace Render
 		bool resolvedAmbientOcclusion_ = false;
 		bool resolvedContactShadows_ = false;
 		float resolvedOcclusionCamera_[16] = {};
-		bool compositionCaptureRequested_ = false, compositionCaptured_ = false;
+		bool compositionCaptureRequested_ = false, compositionCaptured_ = false, compositionCaptureWithUi_ = false;
 		std::vector<unsigned char> composition_;
 		int compositionWidth_ = 0, compositionHeight_ = 0;
 		// Scene MSAA follows the video memory budget, sampled twice a second.

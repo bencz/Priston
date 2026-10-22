@@ -138,6 +138,9 @@ namespace Render
 		rasterizerDesc.CullMode = D3D11_CULL_BACK;
 		rasterizerDesc.FrontCounterClockwise = TRUE;
 		rasterizerDesc.DepthClipEnable = TRUE;
+		// Like every scene draw, within the game's scissor rectangle (the whole
+		// target while it is off).
+		rasterizerDesc.ScissorEnable = TRUE;
 		if(FAILED(device->CreateRasterizerState(&rasterizerDesc, &singleSidedRasterizer_)))
 		{ Shutdown(); return false; }
 		rasterizerDesc.CullMode = D3D11_CULL_NONE;

@@ -1,10 +1,13 @@
 #include "render/scene/RenderSystem.h"
 #include "presentation/PresentationSettings.h"
-#include "NativeTestWindow.h"
+#include "RenderTestMain.h"
+#include "render/resources/CaptureImage.h"
 #include "RenderEvidence.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <vector>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -49,11 +52,10 @@ namespace
 		return mesh;
 	}
 
-	void Run(SDL_Window *window)
+	void Run(Priston::Platform::NativeWindowHandle window)
 	{
 		ModernRenderSystem renderer;
-		// Raw glReadPixels of the scene framebuffer needs single-sample storage.
-		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false, 1), "renderer initialization failed");
+		Require(renderer.Initialize(window, 64, 64, false, 1), "renderer initialization failed");
 		renderer.SetDiagnosticsEnabled(true);
 		const auto mesh = MakeScene();
 		ModernStageResources resource;
@@ -66,7 +68,16 @@ namespace
 		constants.worldViewProjection[15] = 1.0f;
 		const FramePointLights lights{};
 		const float black[4] = {0, 0, 0, 1};
-		using Pixels = std::array<unsigned char, 64 * 64 * 4>;
+		using Pixels = std::vector<unsigned char>;
+		// The scene drawn so far, as the presentation shows it.
+		const auto readScene = [&]
+		{
+			Pixels pixels;
+			int width = 0, height = 0;
+			Require(renderer.ReadSceneColor(pixels, width, height) && width == 64 && height == 64,
+				"scene readback failed");
+			return pixels;
+		};
 		const auto frame = [&](float sunX, bool earlyFlush, bool enabled, bool lateDraw)
 		{
 			Require(renderer.BeginFrame(64, 64, black), "receiver frame failed");
@@ -87,9 +98,7 @@ namespace
 				renderer.DrawMesh(resource, constants, lights, 0, true);
 				renderer.FlushWorld();
 			}
-			Pixels pixels{};
-			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-			Require(glGetError() == GL_NO_ERROR, "receiver frame emitted OpenGL error");
+			const auto pixels = readScene();
 			renderer.EndFrame(64, 64);
 			return pixels;
 		};
@@ -128,8 +137,7 @@ namespace
 				renderer.DrawMesh(resource, constants, lights, 0, true);
 				renderer.FlushWorld();
 			}
-			Pixels pixels{};
-			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			const auto pixels = readScene();
 			renderer.EndFrame(64, 64);
 			return pixels;
 		};
@@ -158,8 +166,7 @@ namespace
 			const float anchor[3] = {anchorX, 0, 0};
 			if(casts) renderer.CaptureActorShadow(actor, anchor, 0, 0);
 			renderer.CompleteWorld();
-			Pixels pixels{};
-			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+			const auto pixels = readScene();
 			renderer.EndFrame(64, 64);
 			return pixels;
 		};
@@ -171,18 +178,14 @@ namespace
 
 		// Nighttime must collect local casters even with the directional source disabled.
 		const auto texturePath = std::filesystem::temp_directory_path() /
-			("priston-point-caster-" + std::to_string(SDL_GetTicks()) + ".bmp");
+			("pt-caster-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count() % 1000000) + ".bmp");
 		struct Cleanup
 		{
 			std::filesystem::path path;
 			~Cleanup() { std::error_code error; std::filesystem::remove(path, error); }
 		} cleanup{texturePath};
-		SDL_Surface* white = SDL_CreateRGBSurfaceWithFormat(0, 2, 2, 24, SDL_PIXELFORMAT_RGB24);
-		Require(white != nullptr, "point caster texture allocation failed");
-		SDL_FillRect(white, nullptr, SDL_MapRGBA(white->format, 255, 255, 255, 255));
-		const int saved = SDL_SaveBMP(white, texturePath.string().c_str());
-		SDL_FreeSurface(white);
-		Require(saved == 0, "point caster texture write failed");
+		Require(Priston::Render::Capture::Save(texturePath.string(), 2, 2, std::vector<std::uint8_t>(2 * 8, 255), false),
+			"point caster texture write failed");
 		Priston::Render::TextureReference texture{};
 		std::strncpy(texture.Name, texturePath.string().c_str(), sizeof(texture.Name) - 1);
 		Priston::Render::EffectMaterial material{};
@@ -231,9 +234,7 @@ namespace
 				renderer.DrawMesh(pointResource, localConstants, lamps, 0, true);
 				renderer.FlushWorld();
 			}
-			Pixels pixels{};
-			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-			Require(glGetError() == GL_NO_ERROR, "point frame emitted OpenGL error");
+			const auto pixels = readScene();
 			renderer.EndFrame(64, 64);
 			return pixels;
 		};
@@ -279,7 +280,7 @@ namespace
 
 		// Fixed camera/lights, moving opaque prop. More than four residents exposes
 		// a stale cached self-shadow even when light selection never changes.
-		Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false, 1), "moving prop renderer failed");
+		Require(renderer.Initialize(window, 64, 64, false, 1), "moving prop renderer failed");
 		pointVertices = pointMesh.Vertices();
 		pointIndices = pointMesh.Indices();
 		pointBatches = pointMesh.Batches();
@@ -308,9 +309,7 @@ namespace
 			renderer.DrawMesh(pointResource, localConstants, fixedLamps, 0, true);
 			if(drawProp) renderer.DrawMesh(actor, localConstants, fixedLamps, anchor, 0, true);
 			renderer.CompleteWorld();
-			Pixels pixels{};
-			glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-			Require(glGetError() == GL_NO_ERROR, "moving prop frame emitted GL error");
+			const auto pixels = readScene();
 			renderer.EndFrame(64, 64);
 			return pixels;
 		};
@@ -345,7 +344,7 @@ namespace
 		for(const auto modelType : {smLib3d::MaterialModel::MetallicRoughness, smLib3d::MaterialModel::Unlit})
 		for(const bool gpu : {false, true})
 		{
-			Require(renderer.Initialize(NativeTestWindow(window), 64, 64, false, 1), "native prop renderer failed");
+			Require(renderer.Initialize(window, 64, 64, false, 1), "native prop renderer failed");
 			Require(renderer.UploadStageResources(pointResource, floorMesh), "native prop floor upload failed");
 			smLib3d::Asset asset;
 			asset.nodes.resize(1);
@@ -408,33 +407,5 @@ namespace
 
 int main(int argc, char **argv)
 {
-	// Set after process-global compatibility objects have been constructed so
-	// this fixture's renderer, rather than an unused global one, owns the trace.
-	TakeRenderEvidenceArgument(argc, argv);
-	if(argc == 2)
-	{
-		Priston::Presentation::DeveloperSettings developer;
-		developer.frameMetricsPath = argv[1];
-		Priston::Presentation::SetDeveloperSettings(developer);
-	}
-	SDL_SetMainReady();
-	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-	SDL_Window *window = SDL_CreateWindow("Current frame shadows", 0, 0, 64, 64,
-		SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-	SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-	if(!context)
-	{
-		SDL_DestroyWindow(window); SDL_Quit(); return 77;
-	}
-	int result = 0;
-	try { Run(window); }
-	catch(const std::exception &error)
-	{
-		std::fprintf(stderr, "%s\n", error.what()); result = 1;
-	}
-	SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-	return result;
+	return RunRenderTest(L"Current frame shadows", 64, 64, Run);
 }

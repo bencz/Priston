@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <vector>
 
 #include "render/backends/vulkan/VulkanCore.h"
 #include "render/scene/RenderMesh.h"
@@ -35,6 +36,9 @@ class VulkanShadowMap
     }
     Vulkan::Image *const *DepthViews() const { return views_.data(); }
     Vulkan::Image *const *DepthResources() const { return views_.data(); }
+    // Copies one cascade's depth (rows as stored, square); stalls the GPU, for
+    // tests and render evidence only.
+    bool ReadDepth(Vulkan::Context *context, unsigned int cascade, std::vector<float> &depth, int &size) const;
 
   private:
     bool ready_ = false;

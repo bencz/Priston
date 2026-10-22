@@ -1,6 +1,7 @@
 #include "render/backends/vulkan/VulkanShadowMap.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "core/diagnostics/Log.h"
 
@@ -23,7 +24,8 @@ bool VulkanShadowMap::Initialize(Vulkan::Device *device,
         Vulkan::ImageDesc desc;
         desc.format = VK_FORMAT_D32_SFLOAT;
         desc.width = desc.height = static_cast<std::uint32_t>(resolutions_[cascade]);
-        desc.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+        desc.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+            VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         depth_[cascade] = device->CreateImage(desc, "shadow cascade");
         if(!depth_[cascade])
         {
@@ -73,5 +75,18 @@ void VulkanShadowMap::EndCascades(Vulkan::Context *context)
     context->RestoreTargets(saved_);
     saved_ = {};
     passActive_ = false;
+}
+bool VulkanShadowMap::ReadDepth(Vulkan::Context *context, unsigned int cascade, std::vector<float> &depth,
+    int &size) const
+{
+    if(!ready_ || !context || cascade >= kDirectionalShadowCascadeCount || !depth_[cascade])
+        return false;
+    std::vector<unsigned char> bytes;
+    if(!context->Owner().ReadImage(*depth_[cascade], 0, 0, bytes))
+        return false;
+    size = resolutions_[cascade];
+    depth.resize(bytes.size() / sizeof(float));
+    std::memcpy(depth.data(), bytes.data(), depth.size() * sizeof(float));
+    return depth.size() == static_cast<std::size_t>(size) * size;
 }
 } // namespace Priston::Render

@@ -391,24 +391,6 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     add_test(NAME clip-volume-render COMMAND PristonClipVolumeRenderTests)
     set_tests_properties(clip-volume-render PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonCurrentFrameShadowTests
-        "${PROJECT_SOURCE_DIR}/tests/CurrentFrameShadowTests.cpp")
-    target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME current-frame-shadows COMMAND PristonCurrentFrameShadowTests)
-    set_tests_properties(current-frame-shadows PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonAmbientOcclusionRenderTests
-        "${PROJECT_SOURCE_DIR}/tests/AmbientOcclusionRenderTests.cpp")
-    target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME ambient-occlusion-render COMMAND PristonAmbientOcclusionRenderTests)
-    set_tests_properties(ambient-occlusion-render PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonDepthVisibilityTests
         "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
     target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)
@@ -418,15 +400,6 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     add_test(NAME depth-visibility COMMAND PristonDepthVisibilityTests)
     set_tests_properties(depth-visibility PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonWorldReplayBarrierTests
-        "${PROJECT_SOURCE_DIR}/tests/WorldReplayBarrierTests.cpp")
-    target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME world-replay-barriers COMMAND PristonWorldReplayBarrierTests)
-    set_tests_properties(world-replay-barriers PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonWorldFrameResourcesTests
         "${PROJECT_SOURCE_DIR}/tests/WorldFrameResourcesTests.cpp")
     target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonEngine)
@@ -435,15 +408,6 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     endif()
     add_test(NAME world-frame-resources COMMAND PristonWorldFrameResourcesTests)
     set_tests_properties(world-frame-resources PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonSolarShadowReplayTests
-        "${PROJECT_SOURCE_DIR}/tests/SolarShadowReplayTests.cpp")
-    target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME solar-shadow-replay COMMAND PristonSolarShadowReplayTests)
-    set_tests_properties(solar-shadow-replay PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonSkinnedSnapshotTests
         "${PROJECT_SOURCE_DIR}/tests/SkinnedSnapshotTests.cpp")
@@ -482,6 +446,44 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     set_tests_properties(render-pipeline-smoke PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 endif()
+
+# Render tests of every backend (RunRenderTest windows).
+add_executable(PristonAmbientOcclusionRenderTests
+    "${PROJECT_SOURCE_DIR}/tests/AmbientOcclusionRenderTests.cpp")
+target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME ambient-occlusion-render COMMAND PristonAmbientOcclusionRenderTests)
+set_tests_properties(ambient-occlusion-render PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonCurrentFrameShadowTests
+    "${PROJECT_SOURCE_DIR}/tests/CurrentFrameShadowTests.cpp")
+target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonCurrentFrameShadowTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME current-frame-shadows COMMAND PristonCurrentFrameShadowTests)
+set_tests_properties(current-frame-shadows PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonSolarShadowReplayTests
+    "${PROJECT_SOURCE_DIR}/tests/SolarShadowReplayTests.cpp")
+target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonSolarShadowReplayTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME solar-shadow-replay COMMAND PristonSolarShadowReplayTests)
+set_tests_properties(solar-shadow-replay PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonWorldReplayBarrierTests
+    "${PROJECT_SOURCE_DIR}/tests/WorldReplayBarrierTests.cpp")
+target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonWorldReplayBarrierTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME world-replay-barriers COMMAND PristonWorldReplayBarrierTests)
+set_tests_properties(world-replay-barriers PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 
 if(Python3_Interpreter_FOUND)
     add_test(NAME source-migration-checker COMMAND "${Python3_EXECUTABLE}"

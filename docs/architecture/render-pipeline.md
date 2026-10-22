@@ -500,7 +500,7 @@ without reordering them (see FlushWorld below).
 | Screen | Copied UiSpriteVertex range, texture reference, blend/depth/sampling/address/alpha state and dimensions |
 | Projected | Copied ProjectedPrimitiveVertex range, texture-stage references, projected state, blend/depth/alpha and dimensions |
 | ClearDepth | Executes depth clear at that exact position |
-| Scissor | Enabled flag and left/top/right/bottom rectangle |
+| Scissor | Enabled flag and left/top/right/bottom rectangle; world, screen and projected draws all clip to it (the backend sets the whole target while it is off) |
 | Visibility | DepthVisibilityProbe consumed by the projected renderer at that position |
 
 The common Primitive fields are offset/count, blend (default Alpha), depth

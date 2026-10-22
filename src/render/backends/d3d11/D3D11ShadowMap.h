@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <vector>
 #include <d3d11.h>
 
 #include "render/scene/RenderMesh.h"
@@ -36,6 +37,9 @@ namespace Render
 		}
 		ID3D11ShaderResourceView *const *DepthViews() const { return depthViews_; }
 		ID3D11ShaderResourceView *const *DepthResources() const { return depthViews_; }
+		// Copies one cascade's depth (rows as stored, square); stalls the GPU, for
+		// tests and render evidence only.
+		bool ReadDepth(ID3D11DeviceContext *context, unsigned int cascade, std::vector<float> &depth, int &size) const;
 
 	private:
 		bool ready_ = false;

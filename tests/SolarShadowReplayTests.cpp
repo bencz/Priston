@@ -1,18 +1,15 @@
-#include "render/backends/opengl/OpenGLMesh.h"
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#include "render/backends/opengl/OpenGLTextureCache.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/RenderSystem.h"
-#include "NativeTestWindow.h"
+#include "RenderTestMain.h"
 
 #include <array>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <algorithm>
-#include "render/backends/opengl/OpenGLShadowMap.h"
 #include <stdexcept>
 
 class smCHAR;
@@ -32,7 +29,7 @@ namespace
 	std::filesystem::path WriteFixtureBitmap()
 	{
 		// Keep the relative fixture name inside the frozen 64-byte asset field.
-		const std::filesystem::path path = "pt-solar-" + std::to_string(SDL_GetPerformanceCounter()) + ".bmp";
+		const std::filesystem::path path = "pt-solar-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count() % 1000000) + ".bmp";
 		const std::array<unsigned char, 70> bmp = {
 			'B','M',70,0,0,0,0,0,0,0,54,0,0,0,40,0,0,0,2,0,0,0,2,0,0,0,
 			1,0,32,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -43,11 +40,11 @@ namespace
 		return path;
 	}
 
-	void TestSolarReplay(SDL_Window* window, bool skinned)
+	void TestSolarReplay(Priston::Platform::NativeWindowHandle window, bool skinned)
 	{
 		using namespace Priston::Render;
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(NativeTestWindow(window), 32, 32, false), "render system initialization failed");
+		Require(renderer.Initialize(window, 32, 32, false), "render system initialization failed");
 		const auto path = WriteFixtureBitmap();
 		Priston::Render::TextureReference texture{};
 		std::strncpy(texture.Name, path.string().c_str(), sizeof(texture.Name) - 1);
@@ -66,7 +63,7 @@ namespace
 		batches[0].descriptor.writesDepth = true;
 		StageMesh mesh;
 		Require(mesh.SetData(vertices, indices, batches), "solar caster fixture failed");
-		OpenGLStageResources resource;
+		ModernStageResources resource;
 		Require(renderer.UploadStageResources(resource, mesh), "solar caster upload failed");
 		smLib3d::Asset asset;
 		asset.textures.resize(1);
@@ -83,7 +80,7 @@ namespace
 		ActorFrameMesh actorMesh;
 		actorMesh.InitializeAsset(model, {});
 		smLib3d::Pose pose(model);
-		OpenGLActorResources actor;
+		ModernActorResources actor;
 		const POINT3D lightDirection{0, fONE, 0};
 		const float anchor[3]{};
 		StageShaderConstants constants{};
@@ -91,25 +88,13 @@ namespace
 		constants.worldViewProjection[0] = constants.worldViewProjection[5] = 1.0f / 200.0f;
 		FramePointLights lights{};
 		const float clear[4] = {0, 0, 0, 1};
-		const auto boundShadowTexture = [&]()
+		// The near cascade, which holds the caster.
+		const auto readShadowDepth = [&]
 		{
-			glActiveTexture(GL_TEXTURE0 + 8);
-			GLint shadowTexture = 0;
-			glGetIntegerv(GL_TEXTURE_BINDING_2D, &shadowTexture);
-			glActiveTexture(GL_TEXTURE0);
-			Require(shadowTexture != 0, "world did not bind shadow map");
-			return static_cast<GLuint>(shadowTexture);
-		};
-		const auto readShadowDepth = [&](GLuint shadowTexture)
-		{
-			glBindTexture(GL_TEXTURE_2D, shadowTexture);
-			GLint width = 0;
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
-			std::vector<float> depth(static_cast<std::size_t>(width) * width);
-			glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
-			Require(glGetError() == GL_NO_ERROR, "solar readback emitted GL error");
-			Require(*std::min_element(depth.begin(), depth.end()) < 0.99f,
-				"solar map is empty");
+			std::vector<float> depth;
+			int size = 0;
+			Require(renderer.ReadDirectionalShadowDepth(0, depth, size) && size > 0, "solar readback failed");
+			Require(*std::min_element(depth.begin(), depth.end()) < 0.99f, "solar map is empty");
 			return depth;
 		};
 		const auto frame = [&](float sunX, bool completeEarly)
@@ -138,15 +123,14 @@ namespace
 					"CompleteWorld did not redraw all solar cascades");
 				Require(!renderer.DirectionalShadowsActive(),
 					"CompleteWorld did not end the active directional-shadow frame");
-				const auto shadowTexture = boundShadowTexture();
-				const auto beforeEnd = readShadowDepth(shadowTexture);
+				const auto beforeEnd = readShadowDepth();
 				renderer.CompleteWorld();
 				Require(renderer.Statistics().shadowCascadesUpdated == 3,
 					"second CompleteWorld redrew solar cascades");
 				renderer.EndFrame(32, 32);
 				Require(renderer.Statistics().shadowCascadesUpdated == 3,
 					"EndFrame redrew cascades already completed by CompleteWorld");
-				const auto afterEnd = readShadowDepth(shadowTexture);
+				const auto afterEnd = readShadowDepth();
 				Require(beforeEnd == afterEnd,
 					"EndFrame changed solar depth already completed by CompleteWorld");
 				return beforeEnd;
@@ -155,7 +139,6 @@ namespace
 			// A prior scene replay retains the C5 path: CompleteWorld cannot move the
 			// shadow update ahead of it, so EndFrame remains responsible for the update.
 			renderer.FlushWorld();
-			const auto shadowTexture = boundShadowTexture();
 			renderer.CompleteWorld();
 			Require(renderer.Statistics().shadowCascadesUpdated == 0,
 				"CompleteWorld updated shadows after a prior scene replay");
@@ -165,7 +148,7 @@ namespace
 				"EndFrame did not preserve fallback solar cascade update");
 			Require(!renderer.DirectionalShadowsActive(),
 				"EndFrame did not end the fallback directional-shadow frame");
-			return readShadowDepth(shadowTexture);
+			return readShadowDepth();
 		};
 		const auto morning = frame(0.7f, true);
 		const auto repeat = frame(0.7f, true);
@@ -184,34 +167,8 @@ namespace
 
 int main()
 {
-	SDL_SetMainReady();
-	if(SDL_Init(SDL_INIT_VIDEO) != 0)
-		return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-	SDL_Window *window = SDL_CreateWindow("Solar shadow replay", 0, 0, 32, 32,
-		SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-	SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-	if(!context)
-	{
-		SDL_DestroyWindow(window);
-		SDL_Quit();
-		return 77;
-	}
-	int result = 0;
-	try
-	{
+	return RunRenderTest(L"Solar shadow replay", 32, 32, [](Priston::Platform::NativeWindowHandle window) {
 		TestSolarReplay(window, false);
 		TestSolarReplay(window, true);
-	}
-	catch(const std::exception &error)
-	{
-		std::fprintf(stderr, "%s\n", error.what());
-		result = 1;
-	}
-	SDL_GL_DeleteContext(context);
-	SDL_DestroyWindow(window);
-	SDL_Quit();
-	return result;
+	});
 }

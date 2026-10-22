@@ -1,6 +1,6 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/AmbientOcclusion.h"
-#include "NativeTestWindow.h"
+#include "RenderTestMain.h"
 
 #include <array>
 #include <cstdio>
@@ -60,10 +60,10 @@ namespace
 			static_cast<int>((clipY / clipW * 0.5f + 0.5f) * kSize)};
 	}
 
-	void Run(SDL_Window *window)
+	void Run(Priston::Platform::NativeWindowHandle window)
 	{
 		ModernRenderSystem renderer;
-		Require(renderer.Initialize(NativeTestWindow(window), kSize, kSize, false, 1), "renderer initialization failed");
+		Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer initialization failed");
 		const auto mesh = MakeCorner();
 		ModernStageResources resource;
 		Require(renderer.UploadStageResources(resource, mesh), "corner scene upload failed");
@@ -125,24 +125,5 @@ namespace
 
 int main(int, char **)
 {
-	SDL_SetMainReady();
-	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-	SDL_Window *window = SDL_CreateWindow("Ambient occlusion", 0, 0, kSize, kSize,
-		SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-	SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-	if(!context)
-	{
-		SDL_DestroyWindow(window); SDL_Quit(); return 77;
-	}
-	int result = 0;
-	try { Run(window); }
-	catch(const std::exception &error)
-	{
-		std::fprintf(stderr, "%s\n", error.what()); result = 1;
-	}
-	SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-	return result;
+	return RunRenderTest(L"Ambient occlusion", kSize, kSize, Run);
 }
