@@ -1306,7 +1306,9 @@ one `%02u`, numbered 1..99, missing files skipped; default
 read-only, the stage with the Stage import role, so a converted or rebuilt `.glb`
 stage can be compared with its original. `--focus` and
 `--eye` (`x,y,z` in world units) move the camera target and eye; the
-eye defaults to 450 units above and 850 behind the focus.
+eye defaults to 450 units above and 850 behind the focus. `--look x,y,z`
+aims the camera and depth of field elsewhere (a model's head, say) while the
+focus keeps placing the actors and the point-shadow focus.
 `--minute <0..1439>` (game minute, default 555) sets the
 daytime clock of day runs; the log prints the resulting sun direction. With
 `--evidence <directory>`, the last frame is saved as a BMP in that

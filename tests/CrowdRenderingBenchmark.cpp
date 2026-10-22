@@ -56,6 +56,8 @@ std::string stagePath = "field/ricarten/village-2.smd";
 std::string propPattern = "field/ricarten/v-ani%02u.smd";
 POINT3D sceneFocus{-35 * 256, 203 * 256, -17533 * 256};
 std::optional<POINT3D> sceneEye;
+// Where the camera looks and depth of field focuses; the focus by default.
+std::optional<POINT3D> sceneLook;
 unsigned actorScalePercent = 100;
 bool skyBackdrop = false;
 unsigned dayMinute = 555;
@@ -218,7 +220,8 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     sun.strength = Priston::Presentation::DirectionalShadowOpacity(environment);
     sun.enabled = sun.strength > 0.001f;
     StageShaderConstants constants{};
-    BuildWorldViewProjection(constants.worldViewProjection, camera, focus, width, height, .8f, 16.f, kSceneFarPlane);
+    const POINT3D look = sceneLook.value_or(focus);
+    BuildWorldViewProjection(constants.worldViewProjection, camera, look, width, height, .8f, 16.f, kSceneFarPlane);
     constants.alphaRef = 60.f / 255.f;
     // Ricarten's night base light as the game applies it: sky RGB (-50, 0, 10)
     // less darkness 145.
@@ -354,7 +357,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     for(unsigned frame = 0; frame < frameCount; ++frame)
     {
         // The camera target stands for the player that depth of field keeps sharp.
-        POINT3D viewFocus = focus;
+        POINT3D viewFocus = look;
         if(cameraPan != 0.0f)
         {
             const int shift = static_cast<int>(std::lround(cameraPan * 256.0f * static_cast<float>(frame)));
@@ -498,6 +501,8 @@ int main(int argc, char** argv)
             sceneFocus = Point(value.c_str(), "--focus");
         if(const auto value = TakeArgument(argc, argv, "--eye"); !value.empty())
             sceneEye = Point(value.c_str(), "--eye");
+        if(const auto value = TakeArgument(argc, argv, "--look"); !value.empty())
+            sceneLook = Point(value.c_str(), "--look");
         if(const auto value = TakeArgument(argc, argv, "--pan"); !value.empty())
             cameraPan = static_cast<float>(Argument(value.c_str(), 1000));
         if(const auto value = TakeArgument(argc, argv, "--minute"); !value.empty())
@@ -517,7 +522,8 @@ int main(int argc, char** argv)
         {
             std::fprintf(stderr, "Usage: PristonCrowdRenderingBenchmark [options] trace.csv actors[0..30] props[0|1] "
                 "night[0|1] local[0|1] [client-assets-root]\n"
-                "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --minute 0..1439 --pan units\n"
+                "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --look x,y,z --minute 0..1439\n"
+                "  --pan units\n"
                 "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
                 "  --skeleton path (bones of the --actor model)\n"
                 "  --actor-scale percent --backdrop 0|1 --set Key=Value --evidence directory\n"
