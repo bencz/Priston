@@ -633,7 +633,7 @@ void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, bool s
 }
 
 bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, unsigned int first, unsigned int count,
-    const StageShaderConstants &state, Vulkan::Image *alpha)
+    const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base)
 {
     if(rayBase_ == ~0u)
         return true;
@@ -651,17 +651,20 @@ bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, unsigned int
     context.SetRaster(raster);
     context.SetProgram(shadowSkinned_ ? &rayPoseSkinned_ : &rayPose_);
     context.DrawIndexed(count, first, 0);
+    const bool native = state.materialParameters[0] > 0.5f;
+    const float white[3] = {1.0f, 1.0f, 1.0f};
     rayScene_->AddGeometry(rayBase_, rayVertexCount_, rayIndexBuffer_, first, count, alpha,
-        state.materialParameters[0] < 0.5f ? shadowAlphaSampler_ : shadowMaterialSampler_, state.alphaRef,
-        state.materialParameters[0] > 0.5f, state.textureStages[0][2] > 0.5f, state.materialBaseColor[3]);
+        native ? shadowMaterialSampler_ : shadowAlphaSampler_, state.alphaRef, native,
+        state.textureStages[0][2] > 0.5f, state.materialBaseColor[3], base, native ? state.materialBaseColor : white,
+        state.materialParameters[0] > 1.5f);
     return true;
 }
 
 bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, unsigned int first, unsigned int count,
-    const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull)
+    const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base)
 {
     if(rayCapture_)
-        return CaptureRayRange(context, first, count, state, alpha);
+        return CaptureRayRange(context, first, count, state, alpha, base);
     if(fixtureBound_)
     {
         StageShaderConstants lit = state;
@@ -742,7 +745,9 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
     }
     if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, statistics_, false, prepare,
            [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha,
-               CullMode cull) { return DrawShadowRange(*context, first, count, state, alpha, cull); },
+               CullMode cull, Vulkan::Image *base) {
+               return DrawShadowRange(*context, first, count, state, alpha, cull, base);
+           },
            [&](const MaterialDescriptor &material, const VulkanBatchTextureSet *) {
                VkSampler samplers[kMaxMaterialTextureStages];
                if(!ResolveMaterialSamplers(material, samplers))
@@ -788,7 +793,9 @@ void VulkanStageRenderer::DrawSkinnedShadow(Vulkan::Context *context, VkBuffer v
     };
     if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, statistics_, true, prepare,
            [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha,
-               CullMode cull) { return DrawShadowRange(*context, first, count, state, alpha, cull); },
+               CullMode cull, Vulkan::Image *base) {
+               return DrawShadowRange(*context, first, count, state, alpha, cull, base);
+           },
            [&](const MaterialDescriptor &material, const VulkanBatchTextureSet *) {
                VkSampler samplers[kMaxMaterialTextureStages];
                if(!ResolveMaterialSamplers(material, samplers))

@@ -42,6 +42,9 @@ namespace Render
 		float limit = 0.0f;
 		bool viewLod = false;
 		bool cameraView = false;
+		// Ray scene capture: ranges also split on their base image and its UV
+		// offset, and a Draw that takes a seventh argument receives that image.
+		bool colorTextures = false;
 
 		bool Excludes(const float minimum[3], const float maximum[3]) const
 		{

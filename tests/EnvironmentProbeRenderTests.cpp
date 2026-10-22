@@ -694,6 +694,85 @@ void CheckLocalProbe(ModernRenderSystem &renderer, Scene &scene)
     scene.environment.groundAlbedo = 0.0f;
 }
 
+// With RayTracing, reflections trace the frame's ray scene: a mirror facing
+// the camera reflects a red wall behind it, which neither the screen nor (with
+// local probes off) any probe holds. Without ray queries the check is skipped.
+void CheckRayTracedReflections(ModernRenderSystem &renderer, Scene &scene)
+{
+    if (!Priston::Presentation::RayTracingSupported())
+    {
+        std::printf("Ray-traced reflections: the device has no ray queries; skipped\n");
+        return;
+    }
+    constexpr double shift = 3000.0;
+    auto mirrorAsset = Surface({0, 0, -1}, 1.0, 0.045);
+    for (auto &position : mirrorAsset.meshes.front().positions) position.x += shift;
+    Model mirror(renderer, std::move(mirrorAsset));
+    auto wallAsset = RedWall();
+    for (auto &position : wallAsset.meshes.front().positions)
+    {
+        position.x += shift;
+        position.y -= 60.0;
+        position.z = -150.0;
+    }
+    wallAsset.meshes.front().normals.assign(4, {0, 0, 1});
+    Model wall(renderer, std::move(wallAsset));
+    scene.environment.enabled = true;
+    for (int c = 0; c < 3; ++c) { scene.environment.ambient[c] = 0.5f; scene.environment.sunlight[c] = 0.0f; }
+    scene.darkness = 0;
+    const auto saved = Priston::Presentation::CurrentGraphicsSettings();
+    const float eye[3] = {static_cast<float>(shift), 0, -90};
+    const auto frame = [&](bool rayTracing)
+    {
+        auto graphics = saved;
+        graphics.rayTracing = rayTracing;
+        graphics.localProbes = false;
+        graphics.screenReflections = graphics.temporalAntialiasing = true;
+        Priston::Presentation::SetGraphicsSettings(graphics);
+        const float black[4] = {0, 0, 0, 1};
+        Require(renderer.BeginFrame(kSize, kSize, black), "Ray reflection frame failed");
+        renderer.SetEnvironmentLightingFrame(&scene.environment);
+        // A sun frame makes the shadow pass build the frame's ray scene.
+        DirectionalShadowFrame sun{};
+        sun.enabled = true;
+        sun.strength = 0.5f;
+        sun.lightDirection[0] = 0.3f;
+        sun.lightDirection[1] = 1.0f;
+        sun.lightDirection[2] = 0.2f;
+        sun.focus = POINT3D{static_cast<int>(shift * 256), 0, 0};
+        renderer.SetDirectionalShadowFrame(&sun);
+        StageShaderConstants constants{};
+        BuildWorldViewProjection(constants.worldViewProjection, POINT3D{static_cast<int>(shift * 256), 0, -90 * 256},
+            POINT3D{static_cast<int>(shift * 256), 0, 0}, kSize, kSize, 3.14159265f / 4.0f, 20.0f, kSceneFarPlane);
+        for (int axis = 0; axis < 3; ++axis) constants.cameraPosition[axis] = eye[axis];
+        const float anchor[3] = {};
+        renderer.DrawMesh(scene.backdrop.resources, constants, FramePointLights{}, anchor, 0, false, true, {},
+            std::nullopt, nullptr);
+        renderer.DrawMesh(mirror.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt,
+            nullptr);
+        renderer.DrawMesh(wall.resources, constants, FramePointLights{}, anchor, 0, true, false, {}, std::nullopt,
+            nullptr);
+        renderer.RequestWorldViewEffects();
+        renderer.CompleteWorld();
+        std::vector<unsigned char> rgba;
+        int width = 0, height = 0;
+        Require(renderer.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize, "Scene readback failed");
+        Require(renderer.EndFrame(kSize, kSize), "End frame failed");
+        const auto offset = (static_cast<std::size_t>(kSize / 2) * kSize + kSize / 2) * 4;
+        return std::array<int, 3>{rgba[offset], rgba[offset + 1], rgba[offset + 2]};
+    };
+    std::array<int, 3> screen{}, traced{};
+    for (int i = 0; i < 6; ++i) screen = frame(false);
+    for (int i = 0; i < 6; ++i) traced = frame(true);
+    Priston::Presentation::SetGraphicsSettings(saved);
+    Require(!(screen[0] > screen[1] + 60 && screen[0] > screen[2] + 60),
+        "Screen-space reflections show a wall behind the camera" + Describe(screen));
+    Require(traced[0] > traced[1] + 60 && traced[0] > traced[2] + 60,
+        "Traced reflections do not show the wall behind the camera" + Describe(traced) + Describe(screen));
+    std::printf("Ray-traced reflections: screen-space%s, traced%s\n", Describe(screen).c_str(),
+        Describe(traced).c_str());
+}
+
 // Outdoors the ambient comes from the sky above and from the ground below,
 // which reflects sky and sun by its albedo. Distance fog takes the colour of
 // the sky behind the surface (the backdrop probe in the horizon band) and the
@@ -872,6 +951,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
         CheckSphereLights(renderer, scene);
         CheckScreenReflections(renderer, scene);
         CheckLocalProbe(renderer, scene);
+        CheckRayTracedReflections(renderer, scene);
         CheckSkyAmbientAndFog(renderer, scene);
         CheckFoliage(renderer, scene);
         CheckDebugViews(renderer, scene);

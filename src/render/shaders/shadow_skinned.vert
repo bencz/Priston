@@ -27,8 +27,10 @@ void main()
 {
     vec3 worldPosition = SkinPosition(SkinTransform(aJoints, aWeights), aPosition);
 #ifdef PRISTON_RAY_POSE
+    // A character lit by the sun takes it at the hit; its authored light is neutral.
     WriteRayPose(worldPosition + SurfaceDisplacement(worldPosition, uSurfaceMotion.z), aTexCoord0 + uTextureStage[0].xy,
-        aLightingMode > 0.5 ? 1.0 : saturate(float(aLight.a) / 255.0));
+        aLightingMode > 0.5 ? 1.0 : saturate(float(aLight.a) / 255.0),
+        aLightingMode > 0.5 ? vec3(255.0) : vec3(aLight.rgb));
     return;
 #endif
     gl_Position = uWorldViewProjection * vec4(worldPosition + SurfaceDisplacement(worldPosition, uSurfaceMotion.z), 1.0);

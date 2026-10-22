@@ -15,10 +15,21 @@ constexpr VkDeviceSize kPoseVertexBytes = 32;
 struct GeometryRecord
 {
     std::uint32_t vertexBase, firstIndex, texture, flags;
-    float alphaRef, baseAlpha, reserved[2];
+    float alphaRef, baseAlpha;
+    std::uint32_t colorTexture, baseColor;
 };
 static_assert(sizeof(GeometryRecord) == 32, "ray_scene.glsl RayGeometry layout");
-constexpr std::uint32_t kNativeMaterial = 1, kNativeTexture = 2;
+constexpr std::uint32_t kNativeMaterial = 1, kNativeTexture = 2, kUnlitMaterial = 4;
+// A geometry without a color image (ray_scene.glsl kRayNoTexture).
+constexpr std::uint32_t kNoTexture = ~0u;
+
+std::uint32_t PackColor(const float rgb[3])
+{
+    std::uint32_t packed = 0xFF000000u;
+    for(unsigned int channel = 0; channel < 3; ++channel)
+        packed |= static_cast<std::uint32_t>(std::clamp(rgb[channel], 0.0f, 1.0f) * 255.0f + 0.5f) << (8 * channel);
+    return packed;
+}
 
 VkDeviceSize AlignUp(VkDeviceSize value, VkDeviceSize alignment)
 {
@@ -152,9 +163,22 @@ std::uint32_t VulkanRayScene::ReserveVertices(std::uint32_t vertexCount)
     return base;
 }
 
+std::uint32_t VulkanRayScene::TextureIndex(Vulkan::Image *image, VkSampler sampler, bool optional)
+{
+    const auto key = std::make_pair(image, sampler);
+    const auto found = std::find(textures_.begin(), textures_.end(), key);
+    if(found != textures_.end())
+        return static_cast<std::uint32_t>(found - textures_.begin());
+    if(optional && textures_.size() + 1 > device_->Info().sceneTextureCapacity / 4 * 3)
+        return kNoTexture;
+    textures_.push_back(key);
+    return static_cast<std::uint32_t>(textures_.size() - 1);
+}
+
 void VulkanRayScene::AddGeometry(std::uint32_t vertexBase, std::uint32_t vertexCount, VkBuffer indexBuffer,
     std::uint32_t firstIndex, std::uint32_t indexCount, Vulkan::Image *alpha, VkSampler sampler, float alphaRef,
-    bool nativeMaterial, bool nativeTexture, float baseAlpha)
+    bool nativeMaterial, bool nativeTexture, float baseAlpha, Vulkan::Image *color, const float baseColor[3],
+    bool unlit)
 {
     indexCount -= indexCount % 3;
     if(!capturing_ || vertexBase == ~0u || !vertexCount || !indexBuffer || !indexCount)
@@ -164,15 +188,7 @@ void VulkanRayScene::AddGeometry(std::uint32_t vertexBase, std::uint32_t vertexC
     const bool sampled = cutout && (!nativeMaterial || nativeTexture);
     if(sampled && !alpha)
         return;
-    std::uint32_t texture = 0;
-    if(sampled)
-    {
-        const auto key = std::make_pair(alpha, sampler);
-        const auto found = std::find(textures_.begin(), textures_.end(), key);
-        texture = static_cast<std::uint32_t>(found - textures_.begin());
-        if(found == textures_.end())
-            textures_.push_back(key);
-    }
+    const std::uint32_t texture = sampled ? TextureIndex(alpha, sampler, false) : 0;
     Geometry geometry{};
     geometry.vertexBase = vertexBase;
     geometry.vertexCount = vertexCount;
@@ -180,9 +196,12 @@ void VulkanRayScene::AddGeometry(std::uint32_t vertexBase, std::uint32_t vertexC
     geometry.sourceFirst = firstIndex;
     geometry.indexCount = indexCount;
     geometry.texture = texture;
-    geometry.flags = (nativeMaterial ? kNativeMaterial : 0) | (nativeTexture ? kNativeTexture : 0);
+    geometry.flags = (nativeMaterial ? kNativeMaterial : 0) | (nativeTexture ? kNativeTexture : 0) |
+        (unlit ? kUnlitMaterial : 0);
     geometry.alphaRef = cutout ? alphaRef : 0.0f;
     geometry.baseAlpha = baseAlpha;
+    geometry.colorTexture = color ? TextureIndex(color, sampler, true) : kNoTexture;
+    geometry.baseColor = PackColor(baseColor);
     geometries_.push_back(geometry);
 }
 
@@ -272,7 +291,7 @@ bool VulkanRayScene::Build(Vulkan::Context &context)
     {
         const Geometry &geometry = geometries_[index];
         records[index] = {geometry.vertexBase, geometry.sceneFirst, geometry.texture, geometry.flags,
-            geometry.alphaRef, geometry.baseAlpha, {0.0f, 0.0f}};
+            geometry.alphaRef, geometry.baseAlpha, geometry.colorTexture, geometry.baseColor};
     }
     vmaFlushAllocation(device_->Allocator(), slot.records.allocation, 0, VK_WHOLE_SIZE);
 

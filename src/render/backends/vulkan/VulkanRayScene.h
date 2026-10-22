@@ -43,9 +43,12 @@ class VulkanRayScene
     // One caster range drawn from indexBuffer (32-bit indices) into the
     // vertices reserved at vertexBase. A cutout (alphaRef above zero) tests
     // alpha the way shadow.frag does; one without a texture casts nothing.
+    // color (may be null), baseColor (linear RGB) and unlit (a native material
+    // that takes no light) shade reflection hits.
     void AddGeometry(std::uint32_t vertexBase, std::uint32_t vertexCount, VkBuffer indexBuffer,
         std::uint32_t firstIndex, std::uint32_t indexCount, Vulkan::Image *alpha, VkSampler sampler, float alphaRef,
-        bool nativeMaterial, bool nativeTexture, float baseAlpha);
+        bool nativeMaterial, bool nativeTexture, float baseAlpha, Vulkan::Image *color, const float baseColor[3],
+        bool unlit);
     // Ends the capture and records the copies and builds; false leaves the
     // frame without a scene.
     bool Build(Vulkan::Context &context);
@@ -64,7 +67,12 @@ class VulkanRayScene
         std::uint32_t texture;
         std::uint32_t flags;
         float alphaRef, baseAlpha;
+        std::uint32_t colorTexture, baseColor;
     };
+    // Index of the image in the scene texture array. An optional (color) image
+    // past three quarters of the array's capacity is left out (kNoTexture),
+    // keeping room for the cutouts that shadows need.
+    std::uint32_t TextureIndex(Vulkan::Image *image, VkSampler sampler, bool optional);
     struct Slot
     {
         Vulkan::Buffer pose, indices, records, instances, scratch;

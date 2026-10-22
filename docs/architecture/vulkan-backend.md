@@ -204,7 +204,9 @@ reads:
    `PRISTON_RAY_POSE`, `ray_pose.glsl`) and rasterizer discard: the vertex
    shader writes the displaced (wind, water) and skinned vertex, relative to
    the shadow receiver origin, with its cutout UV and vertex alpha into the
-   pose buffer. Nothing is rasterized.
+   pose buffer, with the vertex's authored light packed for reflection hits.
+   Each range keeps its base image (`ShadowCascadeReplay::colorTextures`).
+   Nothing is rasterized.
 2. `Build` copies the ranges' indices into the scene, builds one bottom-level
    structure with a geometry per range (opaque unless it is a cutout;
    `PREFER_FAST_BUILD`) and a top-level structure with one identity instance,
@@ -224,6 +226,11 @@ reads:
    half-resolution texel against the same casters (see
    [ray-traced occlusion](../engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows)),
    and contact shadows are left to the traced sun ray.
+5. Reflections of physically based surfaces trace the reflected ray through
+   the scene (`ScreenReflection` in `screen_reflection.glsl`), reusing the
+   previous resolved scene where the camera sees the hit and shading the hit
+   otherwise (see
+   [ray-traced reflections](../engine/lighting-and-shadows.md#screen-space-reflections)).
 
 A frame whose casters do not fit the pose buffer keeps the raster shadows and
 grows the buffer for the next frame. The test `ray-traced-shadows` compares
@@ -243,7 +250,7 @@ for speed only on RT hardware.
 | M3 | Stage renderer, directional and point shadows, projected primitives: the world | Done |
 | M4 | HDR composition and the screen-space effects (camera depth, AO, TAA, motion blur, volumetric light, depth of field, probes), GPU timestamps | Done |
 | M5 | Every render test on Vulkan, image parity with Direct3D 11, removal of Direct3D 11 and OpenGL | Done |
-| M6 | Ray tracing: ray-traced sun shadows and ambient occlusion (below); reflections by ray query to follow | In progress |
+| M6 | Ray tracing: ray-traced sun shadows, ambient occlusion and reflections (below) | Done |
 
 ### Test policy
 

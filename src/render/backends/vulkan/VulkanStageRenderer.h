@@ -181,12 +181,13 @@ class VulkanStageRenderer
     void DestroyClusters();
     Vulkan::RasterState ColorRaster(CullMode cull, bool depthWrite) const;
     void PrepareShadowPipeline(Vulkan::Context &context, bool skinned, VkBuffer vertexBuffer, VkBuffer indexBuffer);
-    // Capture mode: posed vertices of the caster range into the ray scene.
+    // Capture mode: posed vertices of the caster range into the ray scene,
+    // with its base image for reflections.
     bool CaptureRayRange(Vulkan::Context &context, unsigned int first, unsigned int count,
-        const StageShaderConstants &state, Vulkan::Image *alpha);
+        const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base);
     bool RayTraced() const { return rayScene_ && rayScene_->Built(); }
     bool DrawShadowRange(Vulkan::Context &context, unsigned int first, unsigned int count,
-        const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull);
+        const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base = nullptr);
     void ReleaseShadowAlpha(Vulkan::Context &context);
     bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
     {

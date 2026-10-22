@@ -1090,11 +1090,38 @@ blur does). Reflections need this frame's camera depth before the color replay
 and a valid temporal history of the same size and continuous view;
 the `ScreenReflections` graphics setting disables them.
 
+Ray-traced reflections. While the frame's ray scene is built (`RayTracing`,
+see [Vulkan backend](../architecture/vulkan-backend.md#ray-traced-sun-shadows-raytracing)),
+`StageFragmentRayQuery` traces the reflected ray through the scene's casters
+instead (0.05 units off the surface, up to the same 250 units, cutouts
+alpha-tested), so rays toward the camera and surfaces off screen or behind
+others reflect too. The closest hit's triangle gives its position, geometric
+normal, authored vertex light (packed into the pose) and base color: the
+range's base image, filtered as a ray cone (Akenine-Moller et al. 2019) whose
+width starts at the receiver's pixel footprint and widens by twice the squared
+roughness per unit of distance, times the native material's base color
+factor. A hit the camera sees (its view depth within the 6-unit thickness of
+the camera depth, inside the screen) takes the previous resolved scene as a
+screen-space hit does, blended by the screen-edge fades; any other is shaded
+(`ShadeRayHit`) as the stage and native programs shade it, with the
+receiver's environment, night offset and selected lamps (distance only):
+classic surfaces take their authored light times the sky ambient and the sun
+(one traced shadow ray) in display terms, decoded to linear; native ones their
+linear albedo times the same light; unlit ones their albedo times their
+authored light. The confidence fades with the roughness and beyond 80% of the
+ray length; a ray that hits nothing leaves the probes' radiance. The capture
+keeps one range per base image for this (`ShadowCascadeReplay::colorTextures`);
+base images share the scene texture array with the cutouts and are left out
+past three quarters of its capacity (the hit then takes the base color factor
+alone), so shadows never lose their cutouts.
+
 `environment-probe-render` checks on Vulkan that a mirror floor reflects
 an on-screen red wall through screen reflections, that a mirror reflects a
 wall behind the camera, off screen, through the local probe, and that a matte
 panel in the mirror's place shifts toward the wall's red through the probe's
-diffuse irradiance.
+diffuse irradiance. On a device with ray queries it also checks that, with
+local probes off, the mirror shows the wall behind the camera only when
+reflections are traced.
 
 ### Volumetric sunlight
 

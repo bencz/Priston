@@ -43,10 +43,64 @@ float ScreenEdgeFade(vec2 uv)
     return saturate(min(edge.x, edge.y) * 20.0);
 }
 
+#ifdef PRISTON_RAY_QUERY
+// Light leaving a reflected surface the screen does not show, shaded as the
+// stage and native programs shade it with the receiver's environment, night
+// offset and selected lamps (distance only): authored light times sky and sun
+// (one traced shadow ray) for classic surfaces, display-referred and decoded;
+// linear albedo times the same light for native ones, or its authored light
+// for unlit ones.
+vec3 ShadeRayHit(RaySurface surface)
+{
+    if(surface.unlit)
+        return surface.albedo * saturate(surface.light / 255.0);
+    vec3 n = surface.normal;
+    vec3 toSun = normalize(uEnvironmentToSun.xyz);
+    float sun = 0.0;
+    if(uEnvironmentAmbient.w > 0.5 && dot(n, toSun) > 0.0 &&
+        TraceCasterDistance(surface.position + n * 0.05, toSun, uRayTracing.x, true) < 0.0)
+        sun = dot(n, toSun);
+    vec3 lamps = EvaluatePointLights(surface.position, ReceiverOrigin()).rgb / 255.0;
+    vec3 outdoor = uEnvironmentAmbient.w > 0.5 ? SkyAmbient(n) + uEnvironmentSunlight.rgb * sun : vec3(1.0);
+    if(surface.native)
+        return surface.albedo * (outdoor + lamps);
+    vec3 authored = max(surface.light + uColorAdjustment.rgb, vec3(0.0)) / 255.0;
+    return SrgbToLinear(surface.albedo * saturate(authored * outdoor + lamps));
+}
+#endif
+
 // Reflected radiance (rgb) and its confidence (a); zero where the screen does
-// not hold the reflected surface.
+// not hold the reflected surface. With the frame's ray scene the reflected ray
+// is traced instead: a hit the camera sees takes the previous resolved scene
+// like a screen-space hit, any other is shaded (ShadeRayHit).
 vec4 ScreenReflection(vec3 position, vec3 n, vec3 v, float roughness)
 {
+#ifdef PRISTON_RAY_QUERY
+    // Angle of a pixel's footprint, before the branches below.
+    float pixelSpread = length(fwidth(position)) / max(length(position - uCameraPosition.xyz), 1.0);
+    if(uScreenReflection.x <= 0.0 || roughness >= uScreenReflection.w)
+        return vec4(0.0);
+    vec3 r = reflect(-v, n);
+    float rough = saturate((uScreenReflection.w - roughness) / (0.4 * uScreenReflection.w));
+    vec3 origin = position - ReceiverOrigin() + n * 0.05;
+    RayHit hit;
+    if(!TraceCaster(origin, r, uScreenReflection.y, false, hit))
+        return vec4(0.0);
+    RaySurface surface = RayHitSurface(hit, origin, r, pixelSpread + 2.0 * roughness * roughness);
+    vec3 radiance = ShadeRayHit(surface);
+    vec2 uv;
+    vec3 world = surface.position + ReceiverOrigin();
+    float behind = ReflectionBehind(world, uv);
+    vec4 previous = uPreviousViewProjection * vec4(world, 1.0);
+    if(previous.w > 0.0 && abs(behind) < uScreenReflection.z && all(greaterThanEqual(uv, vec2(0.0))) &&
+        all(lessThanEqual(uv, vec2(1.0))))
+    {
+        vec2 previousUv = NdcToTargetUv(previous.xy / previous.w);
+        radiance = mix(radiance, PreviousScene(saturate(previousUv)), ScreenEdgeFade(uv) * ScreenEdgeFade(previousUv));
+    }
+    float confidence = rough * (1.0 - smoothstep(0.8, 1.0, hit.t / uScreenReflection.y)) * uScreenReflection.x;
+    return vec4(radiance, confidence);
+#else
     if(uScreenReflection.x <= 0.0 || roughness >= uScreenReflection.w)
         return vec4(0.0);
     vec3 r = reflect(-v, n);
@@ -93,4 +147,5 @@ vec4 ScreenReflection(vec3 position, vec3 n, vec3 v, float roughness)
     float confidence = facing * rough * ScreenEdgeFade(uv) * ScreenEdgeFade(previousUv) *
         (1.0 - smoothstep(0.6, 1.0, after / maxDistance)) * uScreenReflection.x;
     return confidence > 0.0 ? vec4(PreviousScene(saturate(previousUv)), confidence) : vec4(0.0);
+#endif
 }
