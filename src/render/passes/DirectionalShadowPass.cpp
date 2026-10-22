@@ -65,8 +65,11 @@ namespace Render
 		context->SetRenderTarget(rayScene_.CaptureTarget());
 		const auto &statistics = stageRenderer_.Statistics();
 		const std::uint64_t draws = statistics.shadowDraws, triangles = statistics.shadowTriangles;
+		// Casters keep the level of detail their view drew, as the cascades do.
+		ShadowCascadeReplay replay;
+		replay.viewLod = true;
 		stageRenderer_.BeginRayCapture();
-		DrawShadowCasters(matrix, nullptr);
+		DrawShadowCasters(matrix, &replay);
 		stageRenderer_.EndShadowPass(context);
 		stageRenderer_.ExcludeShadowStatistics(draws, triangles);
 		rayScene_.Build(*context);

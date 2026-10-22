@@ -22,7 +22,8 @@ inline void CheckOptionalShadowAllocation(Priston::Platform::NativeWindowHandle 
     for(unsigned i = 0; i < 4; ++i) constants.worldViewProjection[i * 5] = 1;
     FramePointLights lights{};
     lights.count = 1;
-    lights.lights[0].positionRange[3] = 8; // Must exceed the authored shadow near plane (4).
+    // Must exceed the authored shadow near plane.
+    lights.lights[0].positionRange[3] = Priston::Render::kPointShadowNearPlane + 4;
     lights.lights[0].color[0] = 255;
     system.DrawMesh(empty, constants, lights, 0, true);
     require(system.ShadowTargetTexels() == 0, "effect light allocated an authored-light shadow atlas");

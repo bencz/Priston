@@ -168,7 +168,7 @@ Model::Model(Asset asset, const Limits &limits) : asset_(std::move(asset))
 	// Shading uses normals of the bind-pose geometry; the authored vectors stay
 	// the classic vertex lighting's input (lightingVectors).
 	for (auto &mesh : asset_.meshes)
-		if (UsesRebuiltNormals(asset_, mesh)) RebuildCornerNormals(mesh);
+		if (UsesRebuiltNormals(asset_, mesh)) RepairShadingNormals(mesh);
 	order_ = HierarchyOrder(asset_, limits);
 	names_.reserve(asset_.nodes.size());
 	for (Index i = 0; i < asset_.nodes.size(); ++i)

@@ -214,6 +214,8 @@ void ModernRenderSystem::PreparePointShadowCasters()
             if(!batch.geometry.indexCount || !(batch.hasBaseTexture || nativeMaterial) ||
                 !BatchCastsShadow(batch.geometry)) continue;
             key = MixBatchKey(key, i, batch, i < snapshot.textures.size() ? &snapshot.textures[i] : nullptr);
+            // Actors cast the level of detail their view drew (see the replay below).
+            key = MixShadowKey(key, std::uint64_t(batch.viewFirstIndex) << 32 | batch.viewIndexCount);
             include(caster, batch.geometry);
         }
         caster.key = key;
@@ -378,6 +380,10 @@ void ModernRenderSystem::UpdatePointShadows()
     }
     if(dynamicDraws)
     {
+        // An actor shadowed by a finer level of itself than its view drew gets
+        // the finer triangles' shadows on its coarser surface.
+        ShadowCascadeReplay actorReplay;
+        actorReplay.viewLod = true;
         stageRenderer_.BeginShadowPass();
         for(unsigned slot = 0; slot < kPointShadowLightCount; ++slot)
             for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
@@ -388,7 +394,7 @@ void ModernRenderSystem::UpdatePointShadows()
                 if(stageDynamic[slot][face])
                     DrawStageShadowCasters(matrices[slot][face], ShadowBatchFilter::TimeVariant);
                 if(!casters.empty())
-                    DrawActorShadowCasters(matrices[slot][face], &casters);
+                    DrawActorShadowCasters(matrices[slot][face], &casters, &actorReplay);
             }
         stageRenderer_.EndShadowPass(backend_.Context());
     }

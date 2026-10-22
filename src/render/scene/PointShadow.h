@@ -11,7 +11,10 @@ namespace Priston::Render
 constexpr unsigned int kPointShadowFaceCount = 6;
 constexpr unsigned int kPointShadowStaticUpdatesPerFrame = 4;
 constexpr int kPointShadowResolution = 512;
-constexpr float kPointShadowNearPlane = 4.0f;
+// A lamp's own fixture (lantern frame, housing) lies within this distance of
+// its light: nearer geometry casts no shadow from that light. Ricarten's
+// lanterns enclose the light within 12 units and their frame bars reach 24.
+constexpr float kPointShadowNearPlane = 24.0f;
 
 // Array slice of a light's face in the static and composed depth arrays.
 constexpr unsigned int PointShadowFaceSlice(unsigned int slot, unsigned int face)

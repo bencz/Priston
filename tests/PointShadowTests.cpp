@@ -77,7 +77,7 @@ void Run()
     {
         float matrix[16]{};
         Require(BuildPointShadowMatrix(matrix, light.positionRange, face), "point projection failed");
-        for(float depth : {4.0f, 100.0f, 300.0f})
+        for(float depth : {kPointShadowNearPlane, 100.0f, 300.0f})
         {
             float point[4] = {light.positionRange[0], light.positionRange[1], light.positionRange[2], 1};
             float projected[4]{};
@@ -87,14 +87,14 @@ void Run()
             Require(std::fabs(projected[0]) < 0.001f && std::fabs(projected[1]) < 0.001f,
                 "face axis did not project to center");
             Require(std::fabs(projected[3] - depth) < 0.001f, "point projection lost perspective depth");
-            const float expected = 300.0f / 296.0f * (1 - 4.0f / depth);
+            const float expected = 300.0f / (300.0f - kPointShadowNearPlane) * (1 - kPointShadowNearPlane / depth);
             Require(std::fabs(projected[2] / projected[3] - expected) < 0.00001f,
                 "point receiver projection differs from caster");
         }
     }
     float matrix[16]{};
     Require(!BuildPointShadowMatrix(matrix, light.positionRange, 6), "invalid face accepted");
-    light.positionRange[3] = 4;
+    light.positionRange[3] = kPointShadowNearPlane;
     Require(!BuildPointShadowMatrix(matrix, light.positionRange, 0), "empty depth interval accepted");
     light.positionRange[3] = 300;
     FramePointLights lights{};

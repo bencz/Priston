@@ -143,7 +143,9 @@ void CheckPointShadowTargets(VulkanRenderBackend &backend, VulkanStageRenderer &
         std::memcpy(&value, bytes.data() + (128 * 256 + 128) * sizeof(float), sizeof(float));
         return value;
     };
-    const auto expected = [](float distance) { return 500.0f / 496.0f * (1.0f - 4.0f / distance); };
+    const auto expected = [](float distance) {
+        return 500.0f / (500.0f - kPointShadowNearPlane) * (1.0f - kPointShadowNearPlane / distance);
+    };
     bool correct = true;
     for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
         for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)

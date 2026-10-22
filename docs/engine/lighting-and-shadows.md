@@ -1227,18 +1227,18 @@ covers the fold, the wall and the classification. `PristonMeshLodTests --stage`
 reports `planeShadedMeshes` for a real stage (`fore-3.smd`: 1/1).
 
 Classic models (characters, monsters, NPCs, items and scenery models: meshes
-with Priston vertex lighting and no normal map) store vertex normals averaged
-across perpendicular faces and sometimes reversed; strong sun and sky light
-turn them into bright-to-dark gradients across flat faces. `smLib3d::Model`
-therefore rebuilds their shading normals when it is created, from every load
-path (legacy 0.62 SMD/SMB, converted SMD2, ASE): `RebuildCornerNormals` gives
-each triangle corner the area-weighted normals of the triangles at its bind-pose
-position (welded within 0.01 units) that lie within 60 degrees of its own
-triangle's, then welds equal corners again, splitting a vertex where its faces
-disagree (Etervale's `PristonModelNormals`). Classic geometry winds clockwise
-around its outward normal (the conversion mirrors an axis); a mesh whose
-area-weighted authored normals mostly point the other way (a mirrored mesh)
-takes the opposite orientation. Skinned positions are stored in
+with Priston vertex lighting and no normal map) sometimes store vertex normals
+reversed or missing. `smLib3d::Model` repairs their shading normals when it is
+created, from every load path (legacy 0.62 SMD/SMB, converted SMD2, ASE):
+`RepairShadingNormals` gives a vertex whose authored normal points away from
+the surface at its bind-pose position (the area-weighted normal of every
+triangle there, welded within 0.01 units), or is missing, that surface normal.
+Every other vertex keeps the artist's smoothing: low-polygon creatures (Hopy's
+belly, robes) meet at folds sharper than any crease angle, and splitting their
+corners there (the 60-degree rule this replaced) shaded them in facets under
+the sun and lamps. Classic geometry winds clockwise around its outward normal
+(the conversion mirrors an axis); a mesh whose area-weighted authored normals
+mostly point the other way (a mirrored mesh) takes the opposite orientation. Skinned positions are stored in
 bind space and rigid ones in their node's space, so the bones bring the normals
 along as before. The authored vectors stay the input of the classic vertex
 lighting (`lightingVectors`); collision, animation and files are unchanged.
@@ -1528,7 +1528,7 @@ WorldPresentation supplies the player's fixed-point focus for the world pass.
 Collection is independent of directional-light enablement, including indoor
 and night frames. Only map emitters carrying DYNAMIC provenance qualify;
 spell flashes, player fill and other untyped lights do not consume this budget.
-Candidates require finite position/RGBA, radius >4 and <=16384 world units and
+Candidates require finite position/RGBA, radius >24 and <=16384 world units and
 at least one positive RGB channel. Their influence AABB (XYZ plus/minus radius)
 must intersect the submission's camera clip volume; an off-screen emitter can
 therefore still shadow visible ground. Distance to the player ranks candidates
@@ -1653,13 +1653,15 @@ other cached faces remain intact. One target/viewport save/restore scope
 (`BeginPass`/`EndPass`) covers all static renders and compositions of a frame.
 Face order is +X,-X,+Y,-Y,+Z,-Z; receivers load cell `(x, y)` of the face's
 slice with the top-left texture origin.
-Each face uses a 90-degree perspective, near plane 4 and far plane equal to the
-emitter's radius. Geometry closer than the near plane cannot occlude that source.
-
-The emitter position and caster mesh must be authored consistently. An opaque
-housing enclosing the point source blocks its rays to the ground just like any
-other opaque geometry; the independent LENS flare does not open a hole in that
-mesh. A visible bright flare is therefore not proof of ground illumination.
+Each face uses a 90-degree perspective, near plane 24 (`kPointShadowNearPlane`)
+and far plane equal to the emitter's radius. Geometry closer than the near plane
+cannot occlude that source: a lamp's own fixture never shadows its light.
+Ricarten's lanterns enclose their light within 12 units, which blacked out the
+lamp, and their frame bars, within 24, cast hard wedges on the ground and across
+passing characters (`shadow-artifacts` checks a four-bar frame around a lamp).
+Actors cast into the atlas with the level of detail their view drew
+(`ShadowCascadeReplay::viewLod`, part of each actor's cache key), so a coarse
+level is not shadowed by its own finer triangles.
 The runtime does not shift emitters out of housings, enlarge the near plane to
 ignore a fixture, or exclude materials by texture filename. Correcting enclosed
 emitters requires explicit content/light placement or material transmission

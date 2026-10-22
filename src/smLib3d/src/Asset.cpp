@@ -457,63 +457,49 @@ void Validate(const Asset &asset, const Limits &limits)
 	}
 }
 
-void RebuildCornerNormals(Mesh &mesh, double creaseDegrees, double weld)
+void RepairShadingNormals(Mesh &mesh, double weld)
 {
 	Require(mesh.indices.size() % 3 == 0 && mesh.normals.size() == mesh.positions.size(),
-		"Corner normals need a triangle stream with a normal per vertex");
+		"Shading normals need a triangle stream with a normal per vertex");
 	for (const auto index : mesh.indices)
-		Require(index < mesh.positions.size(), "Corner normal index out of range");
-	std::vector<Index> corners(mesh.indices.begin(), mesh.indices.end());
-	auto expanded = detail::GatherVertices(mesh, corners);
-	expanded.indices.resize(corners.size());
-	for (Index i = 0; i < corners.size(); ++i) expanded.indices[i] = i;
-	mesh = std::move(expanded);
-	const auto faceCount = mesh.indices.size() / 3;
-	std::vector<Vec3> area(faceCount), unit(faceCount);
-	double agreement = 0;
-	std::unordered_map<std::uint64_t, std::vector<std::size_t>> faces;
-	faces.reserve(mesh.positions.size());
+		Require(index < mesh.positions.size(), "Shading normal index out of range");
 	const auto key = [weld](Vec3 p) {
 		std::uint64_t hash = 14695981039346656037ull;
 		for (const double value : {p.x, p.y, p.z})
 			hash = (hash ^ static_cast<std::uint64_t>(std::llround(value / weld))) * 1099511628211ull;
 		return hash;
 	};
-	for (std::size_t face = 0; face < faceCount; ++face)
+	// The area-weighted normal of every triangle at a position (within weld).
+	std::unordered_map<std::uint64_t, Vec3> smooth;
+	smooth.reserve(mesh.positions.size());
+	double agreement = 0;
+	std::vector<Vec3> areas(mesh.indices.size() / 3);
+	for (std::size_t face = 0; face < areas.size(); ++face)
 	{
 		const Index a = mesh.indices[face * 3], b = mesh.indices[face * 3 + 1], c = mesh.indices[face * 3 + 2];
 		// Classic geometry winds clockwise around its outward normal (the
 		// conversion mirrors an axis; collision planes, the other cross, point in).
-		area[face] = Cross(mesh.positions[c] - mesh.positions[a], mesh.positions[b] - mesh.positions[a]);
-		for (const Index corner : {a, b, c}) agreement += Dot(area[face], mesh.normals[corner]);
-		for (const Index corner : {a, b, c})
-		{
-			auto &list = faces[key(mesh.positions[corner])];
-			if (list.empty() || list.back() != face) list.push_back(face);
-		}
+		areas[face] = Cross(mesh.positions[c] - mesh.positions[a], mesh.positions[b] - mesh.positions[a]);
+		for (const Index corner : {a, b, c}) agreement += Dot(areas[face], mesh.normals[corner]);
 	}
 	// A mirrored mesh winds the other way: its authored normals decide.
-	for (std::size_t face = 0; face < faceCount; ++face)
+	for (std::size_t face = 0; face < areas.size(); ++face)
 	{
-		if (agreement < 0) area[face] = area[face] * -1.0;
-		unit[face] = Normalize(area[face]);
-	}
-	const double threshold = std::cos(creaseDegrees * 3.14159265358979323846 / 180);
-	for (std::size_t face = 0; face < faceCount; ++face)
-	{
-		const Vec3 own = unit[face];
-		if (Dot(own, own) == 0) continue;
+		const Vec3 area = agreement < 0 ? areas[face] * -1.0 : areas[face];
 		for (unsigned corner = 0; corner < 3; ++corner)
 		{
-			const Index index = mesh.indices[face * 3 + corner];
-			Vec3 sum;
-			for (const auto neighbour : faces[key(mesh.positions[index])])
-				if (Dot(unit[neighbour], own) >= threshold) sum = sum + area[neighbour];
-			const Vec3 normal = Normalize(sum);
-			if (Dot(normal, normal) > 0) mesh.normals[index] = normal;
+			const Vec3 position = mesh.positions[mesh.indices[face * 3 + corner]];
+			smooth[key(position)] = smooth[key(position)] + area;
 		}
 	}
-	detail::WeldVertices(mesh);
+	for (std::size_t vertex = 0; vertex < mesh.positions.size(); ++vertex)
+	{
+		const auto found = smooth.find(key(mesh.positions[vertex]));
+		if (found == smooth.end()) continue;
+		const Vec3 surface = Normalize(found->second);
+		if (Dot(surface, surface) > 0 && !(Dot(mesh.normals[vertex], surface) > 0))
+			mesh.normals[vertex] = surface;
+	}
 }
 
 bool UsesRebuiltNormals(const Asset &asset, const Mesh &mesh)

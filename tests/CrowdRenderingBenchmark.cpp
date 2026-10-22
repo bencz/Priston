@@ -46,7 +46,7 @@ float rainCover = 0.0f;
 unsigned multisampleLimit = 8;
 unsigned terrainQuads = 0;
 bool meshLevels = true;
-std::string actorModel;
+std::string actorModel, actorSkeleton;
 // Scene: stage and prop paths relative to the asset root (props as a printf
 // pattern over 1..99, missing numbers skipped) and a camera in world units.
 std::string stagePath = "field/ricarten/village-2.smd";
@@ -299,7 +299,7 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     if(count)
     {
         const bool custom = !actorModel.empty();
-        const auto npc = custom ? Load(assetRoot, actorModel) : Load(assetRoot, "char/npc/Ahin/Ahin.smd", "char/npc/Ahin/Ahin.smb");
+        const auto npc = custom ? Load(assetRoot, actorModel, actorSkeleton) : Load(assetRoot, "char/npc/Ahin/Ahin.smd", "char/npc/Ahin/Ahin.smb");
         const auto monster = custom ? npc : Load(assetRoot, "char/monster/Chimera/kimera_A.smd", "char/monster/Chimera/kimera_A.smb");
         const auto npcDirectory = custom ? (assetRoot / actorModel).parent_path() : assetRoot / "char/npc/Ahin";
         const auto monsterDirectory = custom ? npcDirectory : assetRoot / "char/monster/Chimera";
@@ -474,6 +474,8 @@ int main(int argc, char** argv)
             meshLevels = Argument(value.c_str(), 1) != 0;
         if(const auto value = TakeArgument(argc, argv, "--actor"); !value.empty())
             actorModel = value;
+        if(const auto value = TakeArgument(argc, argv, "--skeleton"); !value.empty())
+            actorSkeleton = value;
         if(const auto value = TakeArgument(argc, argv, "--stage"); !value.empty())
             stagePath = value;
         if(const auto value = TakeArgument(argc, argv, "--props"); !value.empty())
@@ -507,6 +509,7 @@ int main(int argc, char** argv)
                 "night[0|1] local[0|1] [client-assets-root]\n"
                 "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --minute 0..1439 --pan units\n"
                 "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
+                "  --skeleton path (bones of the --actor model)\n"
                 "  --actor-scale percent --backdrop 0|1 --set Key=Value --evidence directory\n");
             return 1;
         }
