@@ -37,7 +37,6 @@ Do not add an ODBC dependency or load DLLs to implement current account operatio
 | `src/Server/DllServer.h`, `src/Server/SqlStructuresh.h` | Retained public event constants, function declarations and item-log input structures |
 | `tools/DatabaseTool.cpp` | Database initialization/status and account administration CLI |
 | `src/persistence/characters/record.cpp` | Separate character/account/warehouse file lifecycle |
-| `tests/DatabaseTests.cpp` | Backend, schema, repository and worker boundary tests |
 
 ## Connection configuration and lifetime
 
