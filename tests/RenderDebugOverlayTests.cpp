@@ -2,6 +2,7 @@
 #include "render/bridge/GameRenderDevice.h"
 #include "render/resources/CaptureImage.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <stdexcept>
 #include <string>
@@ -78,19 +79,22 @@ void Test(int width, int fontHeight, const char* capturePath)
     y = DrawRenderDebugText(dc, 8, y, width - 16, path.c_str());
     Require(y < 600, "debug fixture overflowed its vertical area");
     Require(draws.size() % 2 == 0 && !draws.empty(), "missing shadow/foreground pairs");
-    bool missingShadows = false, gpuAge = false, localShadow = false;
-    bool actorCounts = false, actorTimes = false, localMaps = false, wait = false, composition = false;
-    for(const auto& draw : draws)
-    {
-        if(draw.text.find("n/a / n/a / n/a") != std::string::npos) missingShadows = true;
-        if(draw.text.find("sample age: 3 frames") != std::string::npos) gpuAge = true;
-        if(draw.text.find("local 1.25") != std::string::npos) localShadow = true;
-        if(draw.text.find("23 candidates | 16 valid maps | 4 refreshed") != std::string::npos) localMaps = true;
-        if(draw.text.find("50 submissions | 125 skinned draws") != std::string::npos) actorCounts = true;
-        if(draw.text.find("prepare 1.25 ms | capture 0.75 ms") != std::string::npos) actorTimes = true;
-        if(draw.text.find("CPU submit: 3.10 ms | Wait (GPU/display): 12.50 ms") != std::string::npos) wait = true;
-        if(draw.text.find("bloom n/a | adapt n/a | compose 0.75") != std::string::npos) composition = true;
-    }
+    // Wrapping depends on the font's metrics and drops the spaces where it
+    // breaks: search the foreground lines without spaces.
+    const auto squeeze = [](std::string text) {
+        text.erase(std::remove(text.begin(), text.end(), ' '), text.end());
+        return text;
+    };
+    std::string shown;
+    for(std::size_t index = 1; index < draws.size(); index += 2)
+        shown += squeeze(draws[index].text);
+    const auto has = [&](const char* text) { return shown.find(squeeze(text)) != std::string::npos; };
+    const bool missingShadows = has("n/a / n/a / n/a"), gpuAge = has("sample age: 3 frames");
+    const bool localShadow = has("local 1.25"), localMaps = has("23 candidates | 16 valid maps | 4 refreshed");
+    const bool actorCounts = has("50 submissions | 125 skinned draws");
+    const bool actorTimes = has("prepare 1.25 ms | capture 0.75 ms");
+    const bool wait = has("CPU submit: 3.10 ms | Wait (GPU/display): 12.50 ms");
+    const bool composition = has("bloom n/a | adapt n/a | compose 0.75");
     Require(missingShadows && gpuAge && localShadow, "GPU overlay fabricated missing passes or hid local shadows/query latency");
     Require(actorCounts && actorTimes, "actor diagnostics are missing or mislabeled");
     Require(localMaps, "local shadow residency/scheduling diagnostics are missing");

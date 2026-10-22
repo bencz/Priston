@@ -25,7 +25,7 @@ identity. The first enabled material wins, including animated texture references
 missing matches do not discard the model. See the [texture record schema](smd-smb-v2-format.md)
 for old-chunk defaults and recovery limits.
 
-`D3D11TextureCache::LoadAsset` and `OpenGLTextureCache::LoadAsset` accept a
+`VulkanTextureCache::LoadAsset` (`render/backends/vulkan/VulkanTextureCache.cpp`) accepts a
 `smLib3d::Texture`, its asset directory, an `AssetTextureUsage`, an owner token and
 an optional pending-ticket output. They use the same renderer-owned residency,
 owner release and frame pinning as existing world textures. `PristonColor`
@@ -48,11 +48,10 @@ their legacy encoding contract. The render cache has no separate path normalizer
 or binary file reader. Cache identity includes color space,
 normal-map semantics, the absolute resolved path (or embedded content size and
 digest), and any opacity path. sRGB and linear interpretations of one image use
-distinct GPU resources. Uncompressed color textures use `R8G8B8A8_UNORM_SRGB` on
-D3D11 and `GL_SRGB8_ALPHA8` on OpenGL; data textures use their linear
-equivalents. Normal semantics force linear storage even if the source
+distinct GPU resources. Uncompressed color textures use `VK_FORMAT_R8G8B8A8_SRGB`;
+data textures use `VK_FORMAT_R8G8B8A8_UNORM`. Normal semantics force linear storage even if the source
 incorrectly requests sRGB.
-Both backends upload the complete CPU-generated mip chain: sRGB color filtering
+The backend uploads the complete CPU-generated mip chain: sRGB color filtering
 decodes to linear light, and normal filtering renormalizes the decoded vector.
 Sampling wrap/filter state belongs to material bindings, not serialized pixels.
 
@@ -116,9 +115,9 @@ The renderer logs decoder failures, returns an empty handle
 and leaves previously published resources intact. This rule is separate from
 the existing BMP UI coverage contract.
 
-The legacy OpenGL world path also accepts PNG/JPEG through `DecodeImageFile`;
-it no longer rejects them by filename extension. D3D11 uses that shared decoder
-for BMP/TGA/PNG/JPEG and retains its WIC fallback for other supported input.
+The legacy world path also accepts PNG/JPEG through `DecodeImageFile`; it does
+not reject them by filename extension. There is no WIC or other platform
+decoder fallback: BMP/TGA/PNG/JPEG are the supported inputs on every platform.
 Legacy color/opacity policy and hand-authored mip selection remain unchanged.
 
 Optional fixtures in `tests/assets_test/HQ` register `hq-assets` and
@@ -165,9 +164,10 @@ on one core at 37.9-56.3 dB, versus 36.6-53.5 dB for UASTC transcoded to BC7.
 The HQ fixtures measure 42-66 dB for BC7 and 36-58 dB for BC5.
 
 A texture stays RGBA8 when the device lacks the format or when its base level is
-not a multiple of four texels (D3D11 requires that for block textures). D3D11
-checks `CheckFormatSupport` for 2D sampling with mips; the required OpenGL 4.6
-has RGTC and BPTC in core. An RGBA8 scalar texture
+not a multiple of four texels. `VulkanTextureCache::FormatSupport` checks once
+per device that `BC4_UNORM`, `BC5_UNORM` and both `BC7_UNORM`/`BC7_SRGB` blocks
+support sampling, linear filtering and transfer destination
+(`VK_FORMAT_FEATURE_2_*`). An RGBA8 scalar texture
 still holds its value in all three color channels.
 
 Preparation is asynchronous (`render/shared/AssetTexturePreparation.{h,cpp}`).
@@ -177,7 +177,7 @@ eight) read and hash the source, look up the cache, and otherwise decode, build
 the mip chain, encode and write the cache. `ModernRenderSystem::BeginFrame`
 uploads completed results for up to 2 ms per frame, before any capture.
 `BatchTextureResources` resolves every texture slot of a stage or actor on its
-first update with a cache, in both backends (there is no per-frame slot budget),
+first update with a cache (there is no per-frame slot budget),
 keeps each pending slot's ticket and fills the slot when the ticket completes; until then a physically based batch is not drawn, and an
 animation keeps its previous frame. `FinishPreparedTextures` blocks until every
 request is resident or failed. `RenderDevice::PreloadStage` uses it through
@@ -202,7 +202,7 @@ Resident bytes are the uploaded bytes of each texture: complete RGBA8 chains for
 legacy and uncompressed textures, block bytes for compressed ones.
 
 Measured with 30 Mythcreature NPCs (2048- and 4096-texel maps) over the legacy
-Ricarten stage (D3D11, GTX 1050 Ti): resident texture memory fell from 107.4 MB
+Ricarten stage (former Direct3D 11 backend, GTX 1050 Ti): resident texture memory fell from 107.4 MB
 to 44.5 MB. The creature's textures fell from about 84 MB to 21 MB, and the
 remaining 23.5 MB are the uncompressed legacy stage textures. The benchmark
 process took 17.4 s before this change, 19.7 s on the run that fills the cache
@@ -211,9 +211,10 @@ skipped. The final frame differs from the uncompressed one by at most 13/255 on
 0.7% of its bytes (64.7 dB).
 
 
-## Active OpenGL/D3D11 texture pipeline
+## Active Vulkan texture pipeline
 
-The current GPU path is in `src/render/backends/{opengl,d3d11}`, with shared
+The current GPU path is in `src/render/backends/vulkan` (`VulkanTextureCache`,
+`VulkanUiTextureCache`), with shared
 pixel/mip operations in `src/render/shared/TexturePixels.{h,cpp}` and legacy
 BMP/TGA decoding in `src/assets/textures/ImageDecode.cpp`. The DirectDraw
 surface reference below is retained for legacy data/compatibility behavior;
@@ -222,8 +223,8 @@ GPU upload implementation. `src/shared/smLib3d` is now `src/smLib3d`.
 
 ### Decode, ownership and upload
 
-The OpenGL Priston material shader samples constant UV coordinates at explicit
-LOD zero. When both screen-space UV derivatives are zero there is no minification
+The Priston material path of the stage fragment shader samples constant UV
+coordinates at explicit LOD zero. When both screen-space UV derivatives are zero there is no minification
 footprint; passing that footprint to anisotropic `textureGrad` can return black
 on Mesa. Nonzero footprints retain gradient-based mip selection and anisotropy.
 This applies to the shared static and skinned world fragment shader, including
@@ -247,15 +248,15 @@ existing contracts. `CJpeg` is no longer compiled or present; its implementation
 description later in this reference is historical, not the active image path.
 
 World texture lookup starts with the primary legacy Name and, when the first
-unsigned NameA byte is >1, the separate opacity path. OpenGL appends `|srgb`
-for its optional sRGB variant so differently interpreted textures do not alias.
+unsigned NameA byte is >1, the separate opacity path (`LegacyTextureKey`:
+`Name|NameA`). Legacy world textures upload as `R8G8B8A8_UNORM` (byte-space
+color), so no sRGB variant of a legacy key exists.
 An empty primary name returns no texture. Failed names are cached until the
 cache is cleared; repeated draws do not continuously retry a missing file.
 Successful loads and cache hits publish Width/Height back to the legacy handle,
 which screen-space atlas helpers need for pixel-to-UV conversion.
 
-Both backends decode BMP/TGA/PNG/JPEG through the shared decoder. D3D11 additionally
-uses WIC for other supported formats; WIC behavior is not a cross-platform format guarantee.
+The backend decodes BMP/TGA/PNG/JPEG through the shared decoder only.
 DecodedImage carries integer width/height, an alpha-presence flag and packed
 RGBA8 bytes. Image decoding, obfuscated-header handling and
 orientation normalization precede mip generation.
@@ -301,9 +302,9 @@ remains independent of loading. UI's DecodeUiOpacity has a stricter failure
 contract: absent embedded alpha plus an undecodable/mismatched requested mask
 returns false.
 
-D3D11 collects the complete chain into subresource data and creates an immutable
-R8G8B8A8_UNORM texture/SRV. OpenGL uploads levels as RGBA8 or its explicit sRGB
-variant. World sampling uses mipmapped linear filtering and supported
+Vulkan uploads the complete chain through the frame's upload ring into one
+device-local `R8G8B8A8_UNORM` image (or `R8G8B8A8_SRGB` for sRGB asset color);
+a level that breaks the halving chain ends the mip chain. World sampling uses mipmapped linear filtering and supported
 anisotropy; UI sampling/addressing is separately selected per command.
 No compressed-texture container or material PBR interpretation is implied by
 this upload path.
@@ -331,8 +332,8 @@ dimensions exactly match the expected next level and RGBA storage is complete.
 Missing, wrong-sized or truncated authored levels are synthesized from the
 **previous emitted level**, which may itself be authored. Later authored levels
 remain eligible. Levels beyond four are synthesized. The iterator retains
-at most two generated/loaded levels; a consumer such as D3D11 may retain copies
-of all emitted levels while constructing the GPU resource.
+at most two generated/loaded levels; a consumer may retain copies of all emitted
+levels while constructing the GPU resource.
 
 Alpha coverage. Averaging thins an alpha-tested mask in every generated level
 until distant foliage fades away. `MeasureAlphaCoverage` classifies the base
@@ -349,14 +350,13 @@ encoder revision is 2 so older caches regenerate. The `shared-render-resources`
 test checks that sparse leaves keep their coverage down to 1x1 and that a soft
 gradient is not taken for a mask.
 
-`PrepareWorldTexture` owns authored-mip eligibility for both backends. It first
+`PrepareWorldTexture` owns authored-mip eligibility. It first
 rejects incomplete base RGBA storage. NameA first-byte values 0 and 1 remain
 frozen no-path sentinels. Authored levels are eligible only without an external
 mask request and with sRGB disabled. A mask request disables independent authored
 color mips even when embedded alpha wins or the requested mask cannot be used.
 This conservative rule avoids replacing a decoded opacity chain with unrelated
-color-only mip data. It preserves the D3D11 policy on unusual metadata and makes
-OpenGL follow the same rule.
+color-only mip data.
 
 Without embedded alpha, a requested mask must decode completely and match both
 base dimensions. Invalid masks leave base pixels/alpha-presence unchanged,

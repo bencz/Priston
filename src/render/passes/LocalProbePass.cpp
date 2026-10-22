@@ -76,9 +76,7 @@ namespace Priston::Render
 		auto &probe = localProbes_[1 - localCurrent_];
 		// Zero coverage where no geometry is drawn: the backdrop probe shows there.
 		const float clearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-		constexpr bool bottomUp = ModernEnvironmentProbe::kFacesBottomUp;
 		probe.BeginCapture(backend_.Context());
-		stageRenderer_.SetMirroredWinding(bottomUp);
 		probe.BeginFace(backend_.Context(), localFace_, clearColor);
 		for(std::size_t index = 0; index < count; ++index)
 		{
@@ -86,8 +84,7 @@ namespace Priston::Render
 			StageShaderConstants constants = snapshot.constants;
 			constants.outputParameters[0] = 1.0f;
 			std::copy_n(localCaptureCenter_, 3, constants.cameraPosition);
-			BuildCubeFaceViewProjection(constants.cameraPosition, localFace_, kSceneFarPlane, bottomUp,
-				constants.worldViewProjection);
+			BuildCubeFaceViewProjection(constants.cameraPosition, localFace_, kSceneFarPlane, constants.worldViewProjection);
 			// The capture is a plain view: no screen-space terms, no probe of its own.
 			std::fill(std::begin(constants.ambientOcclusion), std::end(constants.ambientOcclusion), 0.0f);
 			std::fill(std::begin(constants.screenReflection), std::end(constants.screenReflection), 0.0f);
@@ -96,7 +93,6 @@ namespace Priston::Render
 			stageRenderer_.Draw(backend_.Context(), snapshot.mesh, constants, snapshot.lights,
 				snapshot.batches, snapshot.depthWrite, &snapshot.textures);
 		}
-		stageRenderer_.SetMirroredWinding(false);
 		localResources_.Clear();
 		if(++localFace_ < 6)
 		{

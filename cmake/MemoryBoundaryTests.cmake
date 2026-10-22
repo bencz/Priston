@@ -111,10 +111,6 @@ target_link_libraries(PristonLegacyAseMemoryTests PRIVATE
 add_test(NAME legacy-ase-memory COMMAND PristonLegacyAseMemoryTests)
 set_tests_properties(legacy-ase-memory PROPERTIES TIMEOUT 30)
 
-add_executable(PristonRenderBufferBoundsTests "${PROJECT_SOURCE_DIR}/tests/RenderBufferBoundsTests.cpp")
-target_include_directories(PristonRenderBufferBoundsTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
-add_test(NAME render-buffer-bounds COMMAND PristonRenderBufferBoundsTests)
-
 add_executable(PristonLegacyRecordBoundaryTests
     "${PROJECT_SOURCE_DIR}/tests/LegacyRecordBoundaryTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/serialization/LegacyRecordData.cpp")

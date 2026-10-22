@@ -5,9 +5,8 @@
 
 namespace Priston::Render
 {
-// Video memory available to this process. Direct3D reports the operating
-// system's budget and this process's usage; OpenGL drivers report free memory
-// and cumulative evictions where their extension exists.
+// Video memory available to this process: the device-local heaps' budget and
+// this process's usage (VK_EXT_memory_budget through VMA).
 struct VideoMemoryStatus
 {
     bool valid = false;
@@ -15,13 +14,11 @@ struct VideoMemoryStatus
     std::int64_t headroom = 0;
     // For display; zero when unknown.
     std::uint64_t usage = 0, budget = 0;
-    // Cumulative evictions, when the driver reports them.
-    std::uint64_t evictions = 0;
 };
 
 // Scene multisample cap under memory pressure. The first observation picks the
 // largest count up to the limit whose scene targets fit with a reserve. Over
-// budget (or after a new eviction) it halves the cap at most once a second,
+// budget it halves the cap at most once a second,
 // freeing half the scene color and depth; with room for the next count plus a
 // reserve for ten seconds it doubles it again, up to the limit. The hysteresis
 // keeps a fluctuating budget from reallocating the scene every frame.
@@ -38,9 +35,6 @@ public:
         limit = std::max(limit, 1u);
         if (!status.valid)
             return cap_ = limit;
-        const bool evicted = observed_ && status.evictions > evictions_;
-        evictions_ = status.evictions;
-        observed_ = true;
         const auto scene = [&](unsigned samples) { return static_cast<std::int64_t>(bytesPerSample * samples); };
         if (cap_ == 0)
         {
@@ -52,7 +46,7 @@ public:
         }
         if (cap_ > limit)
             return Changed(limit, seconds);
-        if (status.headroom < 0 || evicted)
+        if (status.headroom < 0)
         {
             comfortableSince_ = -1.0;
             if (cap_ > 1 && seconds - lastChange_ >= kStepDownInterval)
@@ -86,7 +80,5 @@ private:
     unsigned cap_ = 0;
     double lastChange_ = -1.0e9;
     double comfortableSince_ = -1.0;
-    std::uint64_t evictions_ = 0;
-    bool observed_ = false;
 };
 } // namespace Priston::Render

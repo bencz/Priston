@@ -7,7 +7,7 @@ spatial partitioning for visibility and collision, baked and dynamic lighting, p
 (stage objects), and the camera-space visibility tables (`smMap3d`). Together these subsystems answer
 three classes of queries at runtime:
 
-1. **Rendering**: material/spatial batches submitted to the modern OpenGL or D3D11
+1. **Rendering**: material/spatial batches submitted to the modern Vulkan
    renderer, with independent camera and shadow visibility.
 2. **Collision / movement**: given a character's current and desired position, what is the floor
    height, and does the move path intersect a solid wall face?

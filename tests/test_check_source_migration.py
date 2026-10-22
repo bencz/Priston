@@ -34,11 +34,11 @@ class SourceMigrationTests(unittest.TestCase):
 
     def test_mapping_preserves_duplicate_target_membership_and_definitions(self):
         root = Path("/repo")
-        before = [entry(root, "src/RenderOld.cpp", "PristonClient", ("PRISTON_RENDER_OPENGL=1",)),
-                  entry(root, "src/RenderOld.cpp", "PristonClient", ("PRISTON_RENDER_OPENGL=1",)),
+        before = [entry(root, "src/RenderOld.cpp", "PristonClient", ("SDL_MAIN_HANDLED=1",)),
+                  entry(root, "src/RenderOld.cpp", "PristonClient", ("SDL_MAIN_HANDLED=1",)),
                   entry(root, "src/RenderOld.cpp", "PristonServer", ("_W_SERVER=1",))]
-        after = [entry(root, "src/RenderNew.cpp", "PristonClient", ("PRISTON_RENDER_OPENGL=1",)),
-                 entry(root, "src/RenderNew.cpp", "PristonClient", ("PRISTON_RENDER_OPENGL=1",)),
+        after = [entry(root, "src/RenderNew.cpp", "PristonClient", ("SDL_MAIN_HANDLED=1",)),
+                 entry(root, "src/RenderNew.cpp", "PristonClient", ("SDL_MAIN_HANDLED=1",)),
                  entry(root, "src/RenderNew.cpp", "PristonServer", ("_W_SERVER=1",))]
         run, report = self.compare(before, after, {"src/RenderOld.cpp": "src/RenderNew.cpp"})
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -60,7 +60,7 @@ class SourceMigrationTests(unittest.TestCase):
 
     def test_wrong_role_definition_is_detected(self):
         root = Path("/repo")
-        before = [entry(root, "src/A.cpp", "Client", ("PRISTON_RENDER_OPENGL=1",))]
+        before = [entry(root, "src/A.cpp", "Client", ("SDL_MAIN_HANDLED=1",))]
         after = [entry(root, "src/A.cpp", "Client", ("_W_SERVER=1",))]
         run, report = self.compare(before, after)
         self.assertNotEqual(run.returncode, 0)

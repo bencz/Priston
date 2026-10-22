@@ -26,21 +26,9 @@ if(PRISTON_ENABLE_LEGACY_VOICE_CHAT AND NOT WIN32)
         "messages and is available only for Windows builds")
 endif()
 
-set(PRISTON_RENDER_BACKEND "opengl" CACHE STRING
-    "Client rendering backend (opengl, d3d11 or vulkan)")
-set_property(CACHE PRISTON_RENDER_BACKEND PROPERTY STRINGS opengl d3d11 vulkan)
-
 set(PRISTON_DATABASE_BACKEND "sqlite" CACHE STRING
     "Server database backend (sqlite or postgresql)")
 set_property(CACHE PRISTON_DATABASE_BACKEND PROPERTY STRINGS sqlite postgresql)
-
-if(PRISTON_RENDER_BACKEND STREQUAL "d3d11" AND NOT WIN32)
-    message(FATAL_ERROR "The d3d11 renderer is available only on Windows")
-elseif(NOT PRISTON_RENDER_BACKEND STREQUAL "opengl" AND
-       NOT PRISTON_RENDER_BACKEND STREQUAL "d3d11" AND
-       NOT PRISTON_RENDER_BACKEND STREQUAL "vulkan")
-    message(FATAL_ERROR "Unknown renderer '${PRISTON_RENDER_BACKEND}'")
-endif()
 
 if(NOT PRISTON_DATABASE_BACKEND STREQUAL "sqlite" AND
    NOT PRISTON_DATABASE_BACKEND STREQUAL "postgresql")

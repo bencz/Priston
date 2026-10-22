@@ -158,8 +158,8 @@ namespace Render
 		// Preserve legacy draw ordering when an immediate 3D pass is inserted
 		// between two UI passes, as happens for character and NPC portraits.
 		void FlushUi(int width, int height);
-		// Replays pending commands and copies the resolved scene color as RGBA rows
-		// in the API's native order. Stalls the GPU; tests and render evidence only.
+		// Replays pending commands and copies the resolved scene color as RGBA rows,
+		// top row first. Stalls the GPU; tests and render evidence only.
 		bool ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height);
 		// Copies a directional shadow cascade's depth (square, rows as stored).
 		// Stalls the GPU; tests and render evidence only.
@@ -168,8 +168,8 @@ namespace Render
 			return shadowMap_.ReadDepth(backend_.Context(), cascade, depth, size);
 		}
 		// Captures the next EndFrame's composed image (after post-processing,
-		// before the pending UI, or with it when withUi) as RGBA rows in the API's
-		// native order. Stalls the GPU; tests and render evidence only.
+		// before the pending UI, or with it when withUi) as RGBA rows, top row
+		// first. Stalls the GPU; screenshots, tests and render evidence.
 		void CaptureNextComposition(bool withUi = false)
 		{
 			compositionCaptureRequested_ = true;

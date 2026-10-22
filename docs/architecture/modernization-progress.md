@@ -114,8 +114,8 @@ Inspected `TestEngine/Engine/Render/{RenderTypes.h,RenderMesh.cpp}`, its
 the receiver/cascade fixture in `Tests/RegressionTests.cpp`. No TestEngine file
 was changed or imported wholesale.
 
-Both renderers already reject bounded batches against camera/cascade frusta and
-use 512-unit opaque material cells. The client prepares the clip planes once;
+The renderer already rejects bounded batches against camera/cascade frusta and
+uses 512-unit opaque material cells. The client prepares the clip planes once;
 unknown animated bounds remain conservative. The real stage files contain mostly
 alpha-blended materials, so opaque-only cell subdivision does not cover every
 material. Camera visibility must not become a shadow-caster visibility list.

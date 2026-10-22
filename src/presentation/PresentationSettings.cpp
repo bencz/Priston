@@ -241,7 +241,6 @@ const char* QualityPresetName(QualityPreset preset)
 DeveloperSettings ReadDeveloperSettings(const SettingReader& read)
 {
     DeveloperSettings settings;
-    ParseBoolean(read("DevOpenGLDebug"), &settings.openGlDebug);
     ParseBoolean(read("DevVulkanValidation"), &settings.vulkanValidation);
     ParseBoolean(read("DevCalibrationSpheres"), &settings.calibrationSpheres);
     constexpr std::pair<const char*, RenderDebugView> kDebugViews[] = {{"off", RenderDebugView::Off},

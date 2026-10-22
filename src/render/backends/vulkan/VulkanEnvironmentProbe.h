@@ -14,9 +14,6 @@ namespace Priston::Render
 class VulkanEnvironmentProbe
 {
   public:
-    // Cube faces are stored top-down, as the flipped viewport writes them.
-    static constexpr bool kFacesBottomUp = false;
-
     VulkanEnvironmentProbe() = default;
     VulkanEnvironmentProbe(const VulkanEnvironmentProbe &) = delete;
     VulkanEnvironmentProbe &operator=(const VulkanEnvironmentProbe &) = delete;

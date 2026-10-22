@@ -4,7 +4,7 @@
 
 `src/render/scene/ProjectedGeometry.cpp` owns the fixed-point geometry preparation
 and submission path for procedural effects. It is **not** a software rasterizer:
-the active RenderDevice submits typed geometry to the selected OpenGL or D3D11
+the active RenderDevice submits typed geometry to the Vulkan
 backend. Stage/actor models and mesh-based effects use separate native mesh
 submissions, including their CPU skinning fallback.
 Procedural sprites, particle trails and projected primitives use this path. Its responsibilities are:

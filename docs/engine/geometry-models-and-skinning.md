@@ -3,7 +3,7 @@
 ## Purpose
 
 The active renderer uses native GPU vertex/index buffers and skinning in
-`src/render`, through either OpenGL or D3D11. The object, loader, fixed-point and
+`src/render`, through the Vulkan backend. The object, loader, fixed-point and
 normal-encoding details below remain relevant to its input. Descriptions of
 software rasterization, `src/shared/smLib3d` paths and old line numbers in the
 detailed reference are historical; current engine sources are `src/smLib3d`.
@@ -398,7 +398,7 @@ rejected draw allocates and uploads nothing. Normal matrices still use the
 color pass's existing upload buffer; they are not needed by depth-only passes.
 
 `render/shared/SkinningPaletteCache.h` holds the shared frame lookup policy;
-each backend stage renderer owns and releases its GPU buffers. The lookup uses
+the Vulkan stage renderer owns and releases its GPU buffers. The lookup uses
 fixed storage, with no per-frame heap allocation, and retains at most 128
 position palettes (2 MiB of buffer payload at 256 float4x4 matrices per palette,
 excluding driver overhead). Buffers are allocated lazily and reused across
@@ -449,13 +449,12 @@ records are independent of the 64-bit SMD disk layout:
 WorldVertex attributes occupy locations position 0, light 1, eight UV pairs
 2..9, normal 10 and tangent 11. Skinned input uses position 0, normal 1, light 2,
 UVs 3..10, tangent 11, joints 12, weights 13, lighting vector 14 and lighting
-mode 15. The locations are written in the shader sources and shared by both
-renderers: OpenGL binds them directly and D3D11 uses semantic TEXCOORD with the
-location as its index. Vertex light is read as signed integers (`ivec4`;
-`R16G16B16A16_SINT` / `glVertexAttribIPointer`). The sixteen skinned attributes
-are the minimum both a Direct3D 10.0 vertex shader and OpenGL guarantee.
-BonePalette occupies 16 KiB and ActorNormals occupies 12 KiB in separate uniform
-blocks (bindings 1 and 2), each within the minimum OpenGL 4.6 block size. No legacy runtime object
+mode 15. The locations are written in the shader sources and match the vertex
+input layouts of `VulkanStageRenderer`. Vertex light is read as signed integers
+(`ivec4`, `VK_FORMAT_R16G16B16A16_SINT`). The sixteen skinned attributes are the
+minimum `maxVertexInputAttributes` Vulkan guarantees. BonePalette occupies
+16 KiB and ActorNormals occupies 12 KiB in separate uniform blocks (bindings 1
+and 2), each within Vulkan's minimum `maxUniformBufferRange` (16 KiB). No legacy runtime object
 pointer, normal endpoint or axis-swapped matrix crosses this boundary.
 Absent/zero shading normals use the fragment program's geometric fallback.
 

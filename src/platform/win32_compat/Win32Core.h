@@ -166,6 +166,19 @@ inline int sprintf_s(char* destination, std::size_t size, const char* format, Ar
     return std::snprintf(destination, size, format, args...);
 }
 
+// Copies at most size - 1 characters and always terminates, as Win32 does.
+inline char* lstrcpyn(char* destination, const char* source, int size)
+{
+    if(!destination || size <= 0)
+        return destination;
+    std::size_t length = 0;
+    while(length + 1 < static_cast<std::size_t>(size) && source[length])
+        ++length;
+    std::memcpy(destination, source, length);
+    destination[length] = '\0';
+    return destination;
+}
+
 #define ZeroMemory(destination, size) std::memset((destination), 0, (size))
 #define CopyMemory(destination, source, size) std::memcpy((destination), (source), (size))
 #define _fseeki64 fseeko

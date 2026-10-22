@@ -205,6 +205,8 @@ public:
         float u0, float v0, float u1, float v1, DWORD color, float additive = 0.0f);
     void ConfigurePostEffects(bool motionBlur, DWORD motionAlpha,
                               bool brightContrast, DWORD brightContrastAlpha);
+    // Saves the next presented frame, HUD included, to Capture/<timestamp>.
+    void RequestCapture(bool jpeg);
 
 private:
     friend class UiImage;

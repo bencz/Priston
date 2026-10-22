@@ -673,7 +673,7 @@ that rounding; the clipping boundary is always the actual drawable size.
 - Integer draw helpers retain their existing offset behavior. Float helpers take
   already-positioned logical coordinates. Scale is applied once to every emitted
   quad, including font glyphs, followed by pixel clipping with corresponding UV
-  interpolation. OpenGL and D3D11 consume the same pixel-coordinate command list.
+  interpolation. The renderer consumes this pixel-coordinate command list.
 - Text uses the existing bitmap-font loader. Its color argument retains the
   original Win32 `RGB()`/COLORREF layout (`0x00BBGGRR`); colored quads use ARGB.
   Both are converted to the renderer's ABGR command format.
@@ -690,7 +690,8 @@ Validation on 2026-09-13 covers 640×480, 800×600, 1600×1200, 1920×1080,
 2560×1080, 3840×2160, portrait 600×800, repeated resize, minimize, HiDPI input,
 right/bottom hit regions and cursor restoration. The original Bellatra font assets
 are read from `bin/Client`; glyph scale, color and long-label clipping are checked.
-OpenGL and D3D11 tests read back pixels inside and outside a scaled rectangle.
+Render tests (OpenGL and D3D11 at the time, Vulkan now) read back pixels inside
+and outside a scaled rectangle.
 Linux/GCC and MinGW x64 builds are exercised; Windows executables are checked under
 Wine, which does not establish native Windows visual parity.
 

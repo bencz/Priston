@@ -34,14 +34,9 @@ inline void SaveRenderEvidence(const std::vector<unsigned char>& rgba, int width
     std::vector<std::uint8_t> bgr(stride * height);
     for(int y = 0; y < height; ++y)
     {
-#ifdef PRISTON_RENDER_OPENGL
-        const int sourceY = height - 1 - y;
-#else
-        const int sourceY = y;
-#endif
         for(int x = 0; x < width; ++x)
             for(int channel = 0; channel < 3; ++channel)
-                bgr[y * stride + x * 3 + channel] = rgba[(sourceY * width + x) * 4 + 2 - channel];
+                bgr[y * stride + x * 3 + channel] = rgba[(y * width + x) * 4 + 2 - channel];
     }
     if(!Priston::Render::Capture::Save(path.string(), width, height, bgr, false))
         throw std::runtime_error("Render evidence write failed: " + path.string());

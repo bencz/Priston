@@ -1,8 +1,7 @@
 // Screen-space reflections of physically based materials: the reflected ray is
 // marched through this frame's camera depth and, on a hit, the previous
 // frame's temporally resolved scene is read where that point was (a forward
-// renderer's substitute for the current frame, as in Doom 2016). Both are read
-// without samplers: Direct3D 11 has none past s15.
+// renderer's substitute for the current frame, as in Doom 2016).
 layout(binding = 17) uniform sampler2D uPreviousScene;
 layout(binding = 18) uniform sampler2D uCameraDepth;
 

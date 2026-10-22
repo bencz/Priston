@@ -4,9 +4,6 @@
 #include "render/scene/WorldFrameResources.h"
 #include "render/scene/ShadowFrameResources.h"
 #include <smLib3d/Library.h>
-#ifdef PRISTON_RENDER_D3D11
-#include <wrl/client.h>
-#endif
 #include "RenderTestWindow.h"
 #include <algorithm>
 #include <chrono>
@@ -57,50 +54,18 @@ struct Fixture
         smLib3d::Image image;
         image.width = image.height = size;
         image.rgba.resize(size * size * 4);
-#ifndef PRISTON_RENDER_OPENGL
         int width = 0, height = 0;
         Require(backend.ReadPresentation(image.rgba, width, height) && width == static_cast<int>(size) &&
             height == static_cast<int>(size), "Back buffer readback failed");
-#else
-        std::vector<unsigned char> bottomUp(image.rgba.size());
-        glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, bottomUp.data());
-        for (unsigned y = 0; y < size; ++y)
-            std::copy_n(bottomUp.data() + (size - y - 1) * size * 4, size * 4, image.rgba.data() + y * size * 4);
-        Require(glGetError() == GL_NO_ERROR, "Native draw emitted an OpenGL error");
-#endif
         return image;
     }
     smLib3d::Image ReadDepth(ModernShadowMap &map)
     {
         std::vector<float> depth(size * size);
-#ifdef PRISTON_RENDER_D3D11
-        using Microsoft::WRL::ComPtr;
-        ComPtr<ID3D11Resource> source;
-        map.DepthResources()[0]->GetResource(&source);
-        ComPtr<ID3D11Texture2D> texture;
-        Require(SUCCEEDED(source.As(&texture)), "Shadow map is not a texture");
-        D3D11_TEXTURE2D_DESC desc{};
-        texture->GetDesc(&desc);
-        desc.BindFlags = 0; desc.Usage = D3D11_USAGE_STAGING; desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-        ComPtr<ID3D11Texture2D> target;
-        Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, nullptr, &target)), "Shadow readback allocation failed");
-        backend.Context()->CopyResource(target.Get(), source.Get());
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        Require(SUCCEEDED(backend.Context()->Map(target.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Shadow readback failed");
-        for (unsigned y = 0; y < size; ++y)
-            std::copy_n(reinterpret_cast<const float *>(static_cast<const unsigned char *>(mapped.pData) + y * mapped.RowPitch),
-                size, depth.data() + y * size);
-        backend.Context()->Unmap(target.Get(), 0);
-#elif defined(PRISTON_RENDER_VULKAN)
         std::vector<unsigned char> bytes;
         Require(backend.Device()->ReadImage(*map.DepthResources()[0], 0, 0, bytes) &&
             bytes.size() == depth.size() * sizeof(float), "Shadow readback failed");
         std::memcpy(depth.data(), bytes.data(), bytes.size());
-#else
-        glBindTexture(GL_TEXTURE_2D, map.DepthResources()[0]);
-        glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
-        Require(glGetError() == GL_NO_ERROR, "Shadow readback emitted an OpenGL error");
-#endif
         smLib3d::Image image;
         image.width = image.height = size; image.rgba.resize(size * size * 4, 255);
         for (unsigned i = 0; i < size * size; ++i) image.rgba[i * 4] = static_cast<unsigned char>(std::round(depth[i] * 255));
@@ -1115,20 +1080,8 @@ void Hq(Fixture &fixture, const std::filesystem::path &directory, const std::fil
 int main(int argc, char **argv)
 {
     initSinCos();
-#ifndef PRISTON_RENDER_OPENGL
     const auto window = CreateRenderTestWindow(L"Native asset rendering", Fixture::size, Fixture::size);
     if (!window) return 77;
-#else
-    SDL_SetMainReady();
-    if (SDL_Init(SDL_INIT_VIDEO)) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    auto *window = SDL_CreateWindow("Native asset rendering", 0, 0, Fixture::size, Fixture::size,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    auto context = window ? SDL_GL_CreateContext(window) : nullptr;
-    if (!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-#endif
     int result = 0;
     const auto cache = std::filesystem::temp_directory_path() /
         ("priston-render-cache-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -1150,11 +1103,7 @@ int main(int argc, char **argv)
         if (argc == 3) Hq(fixture, argv[1], argv[2]);
     }
     catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-#ifndef PRISTON_RENDER_OPENGL
-    DestroyWindow(window);
-#else
-    SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-#endif
+    DestroyRenderTestWindow(window);
     std::error_code error;
     std::filesystem::remove_all(cache, error);
     return result;

@@ -22,9 +22,9 @@ instructions**. The authoritative build inputs are:
 | cmake/RuntimeDirectories.cmake | Runtime output paths and debugger working directories |
 | src/platform/CMakeLists.txt | Native/compatibility OS adapters and SDL lifetime/host targets |
 | src/core/CMakeLists.txt | CPU features and diagnostics |
-| src/render/CMakeLists.txt | Shared engine/render sources, backend choice and embedded shaders |
+| src/render/CMakeLists.txt | Shared engine/render sources, the Vulkan backend (PristonVulkanCore + backends/vulkan) and embedded SPIR-V shaders |
 | cmake/EmbedRenderShaders.cmake | Shader-source embedding into the generated header |
-| vcpkg.json | Dependency manifest: basisu, meshoptimizer, MikkTSpace, zstd, glslang and SPIRV-Cross on every platform; the remaining entries and optional features are Windows-only |
+| vcpkg.json | Dependency manifest: basisu, meshoptimizer, MikkTSpace, zstd, glslang, SPIRV-Tools, SPIRV-Cross, Vulkan-Headers, volk and Vulkan Memory Allocator on every platform; the remaining entries and the optional postgresql feature are Windows-only |
 | tools/build-windows.ps1 | Visual Studio discovery, vcpkg workspace and configure/build/test wrapper |
 
 ### Options and failure conditions
@@ -33,7 +33,6 @@ instructions**. The authoritative build inputs are:
 | --- | --- | --- |
 | PRISTON_BUILD_CLIENT | ON | Build PristonClient |
 | PRISTON_BUILD_SERVER | ON | Build PristonServer |
-| PRISTON_RENDER_BACKEND | opengl | opengl or d3d11; d3d11 requires WIN32 |
 | PRISTON_DATABASE_BACKEND | sqlite | sqlite or postgresql; unknown values fail configuration |
 | PRISTON_ENABLE_X86_SIMD | ON | Enable supported runtime-dispatched x86 paths, not unconditional SIMD execution |
 | PRISTON_ENABLE_PROJECTED_PROFILING | OFF | Compile optional per-call ProjectedGeometry timing hooks into PristonEngine; runtime capture additionally requires the DevFrameMetrics and DevProjectedMetrics ptReg.rgx keys. Keep OFF for representative FPS measurements. |
@@ -50,21 +49,26 @@ server-sqlite preset as a dependency-free minimal server.
 
 | Preset | Generator / configuration | Renderer | Database | Roles |
 | --- | --- | --- | --- | --- |
-| linux-opengl | Ninja, RelWithDebInfo | OpenGL | SQLite | both |
-| linux-scalar | inherited Linux configuration | OpenGL, x86 SIMD disabled | SQLite | both |
-| server-sqlite | Ninja, RelWithDebInfo | default OpenGL engine configuration | SQLite | server |
-| server-postgresql | inherited server configuration | default OpenGL engine configuration | PostgreSQL | server |
-| macos-opengl | Ninja, RelWithDebInfo | OpenGL | SQLite | both |
-| windows-d3d11 | Visual Studio 17 2022, x64; Release build preset | D3D11 | SQLite | both |
-| windows-opengl | inherited Windows configuration | OpenGL; vcpkg opengl feature | SQLite | both |
+| linux-vulkan | Ninja, RelWithDebInfo | Vulkan | SQLite | both |
+| linux-scalar | inherited Linux configuration | Vulkan, x86 SIMD disabled | SQLite | both |
+| server-sqlite | Ninja, RelWithDebInfo | Vulkan engine library (not used by the server role) | SQLite | server |
+| server-postgresql | inherited server configuration | Vulkan engine library (not used by the server role) | PostgreSQL | server |
+| windows-vulkan | Visual Studio 17 2022, x64, x64-windows triplet; Release build preset | Vulkan | SQLite | both |
+
+Vulkan is the only renderer; there is no renderer cache option and no
+renderer-selection definition. The Direct3D 11 and OpenGL backends, their
+presets (windows-d3d11, windows-opengl, linux-opengl, macos-opengl) and the
+vcpkg opengl/vulkan manifest features were removed after the Vulkan backend
+reached parity (see [vulkan-backend.md](vulkan-backend.md)). There is no macOS
+preset.
 
 The hidden base uses build/<presetName>, loads the vcpkg toolchain from
 $env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake (so every preset, including
-Linux, macOS and server-only, requires VCPKG_ROOT), exports compile commands
+Linux and server-only, requires VCPKG_ROOT), exports compile commands
 where the generator supports them, and sets RelWithDebInfo. vcpkg installs the
 manifest dependencies into build/<presetName>/vcpkg_installed during configure;
-on Linux and macOS these are only basisu, meshoptimizer, MikkTSpace, zstd,
-glslang and SPIRV-Cross,
+on Linux these are only basisu, meshoptimizer, MikkTSpace, zstd, glslang,
+SPIRV-Tools, SPIRV-Cross, Vulkan-Headers, volk and Vulkan Memory Allocator,
 and every other dependency is discovered from the system. Multi-configuration Visual
 Studio generators select configuration at build time; CMAKE_BUILD_TYPE alone
 does not select the compiled configuration. These are configure/build presets,
@@ -75,15 +79,21 @@ not CTest presets.
 | Target | Contents / dependencies |
 | --- | --- |
 | PristonBuildOptions | INTERFACE C++17, locale and platform definitions, warning/compatibility flags |
-| PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32/winmm (the gameplay clock dependency applies to both renderers) |
+| PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32/winmm (the gameplay clock uses timeGetTime) |
 | PristonSdlRuntime | INTERFACE SDL2 dependency and shared include visibility |
-| PristonSdlHost | Non-Windows OpenGL window/input/dialog host; platform + SDL2 |
+| PristonSdlHost | Every non-Windows build: SDL window (`SDL_WINDOW_VULKAN`, no GL context), input and dialog host (`platform/sdl/{Window,Input,Dialogs}.cpp`); platform + SDL2 |
 | PristonEngineCore | CpuFeatures, diagnostics (`core/diagnostics/Log`, `GameLog`) and byte-script tokens (`core/text/ScriptTokens`); build options + platform |
-| PristonEngine | Mesh library, scene capture/replay, passes, compatibility graphics, image decode, presentation and chosen backend |
+| PristonVulkanCore | `backends/vulkan/VulkanCore.cpp` and `VulkanMemory.cpp`: instance/device/swapchain, memory, synchronization and pipeline layer; Vulkan-Headers, volk headers, VMA (`VMA_DYNAMIC_VULKAN_FUNCTIONS=1`); `VK_USE_PLATFORM_WIN32_KHR` on Windows, SDL2 elsewhere (surface creation) |
+| PristonEngine | Mesh library, scene capture/replay, passes, compatibility graphics, image decode, presentation, the Vulkan backend classes and the generated SPIR-V header; links PristonVulkanCore, and FreeType outside Windows |
 | PristonServerDatabase | Database, account repository, game schema, queue, selected SQL adapter and native crypto |
 | PristonDatabaseTool | Database administration executable; server runtime output directory |
-| PristonClient | Shared game source lists, client host/capture, media/Lua/curl/zlib, database and persistence wrappers |
-| PristonServer | Shared game source lists, gameSQL, persistence wrappers, server host/capture, media/Lua/zlib/database; _W_SERVER=1 |
+| PristonClient | Shared game source lists, client host (`platform/sdl/ClientMain.cpp` outside Windows), media/Lua/curl/zlib, database and persistence wrappers |
+| PristonServer | Shared game source lists, gameSQL, persistence wrappers, server host (`platform/posix/ServerMain.cpp` outside Windows), media/Lua/zlib/database; _W_SERVER=1 |
+
+Screenshots (Ctrl+Home JPEG, Ctrl+End BMP) are no longer a platform source:
+`Capture()` lives in `render/bridge/GameRenderDevice.cpp` and asks the render
+device to capture the next presented frame (see
+[render-device-and-states.md](../engine/render-device-and-states.md)).
 
 The portable smLib3d sources under `src/smLib3d/src` compile directly into
 `PristonEngine` through `cmake/MeshSources.cmake`; there is no separate smLib3d
@@ -121,7 +131,8 @@ is absent from the client. Similarly, a visual effect implementation can compile
 in both executables even when its visual work is only invoked by the client.
 
 The server adds PRISTON_DATABASE_SQLITE=1 or PRISTON_DATABASE_POSTGRESQL=1.
-The client and engine use PRISTON_RENDER_OPENGL=1 or PRISTON_RENDER_D3D11=1.
+There is no renderer definition: the client and engine always build the
+Vulkan backend.
 MSVC forces platform/windows/LegacyHeaders.h into game sources. Non-Windows
 game targets add platform/win32_compat and force-include windows.h. SDL_MAIN_HANDLED
 is set explicitly rather than delegating game entry points to SDL's main wrapper.
@@ -203,32 +214,33 @@ do not start the client/server or require a render context.
 | Lua | MSVC find_package(Lua 5.2 REQUIRED) with PristonLua interface; otherwise pkg-config lua |
 | FFmpeg | MSVC package with PristonFFmpeg interface; otherwise pkg-config avformat, avcodec, avutil, swscale, swresample |
 | SDL2 | Prefer SDL2 CONFIG target; fallback to pkg-config sdl2 aliased as SDL2::SDL2 |
-| meshoptimizer | vcpkg on every platform; find_package(meshoptimizer CONFIG REQUIRED) in src/render; linked privately into PristonEngine for stage LOD simplification. The vcpkg x64-windows build deploys meshoptimizer.dll next to each executable; the Linux/macOS triplets link it statically |
+| meshoptimizer | vcpkg on every platform; find_package(meshoptimizer CONFIG REQUIRED) in src/render; linked privately into PristonEngine for stage LOD simplification. The vcpkg x64-windows build deploys meshoptimizer.dll next to each executable; the Linux triplet links it statically |
 | MikkTSpace | vcpkg on every platform; find_package(mikktspace CONFIG REQUIRED) in src/render; linked privately into PristonEngine for importer tangent generation |
 | basisu | find_package(basisu CONFIG REQUIRED) in src/render; the static `basisu::basisu_encoder` is linked privately into PristonEngine for BC7 encoding and block decoding. vcpkg on every platform. It depends on zstd, whose zstd.dll the vcpkg x64-windows build deploys next to each executable that imports it |
 | zstd | vcpkg on every platform (basisu's vcpkg port also builds it); find_package(zstd CONFIG REQUIRED) in src/render; zstd::libzstd is linked privately into PristonEngine for the SMD/SMB 2.00 section codec |
-| glslang, SPIRV-Cross | vcpkg on every platform; find_package(glslang / spirv_cross_core / spirv_cross_glsl / spirv_cross_hlsl CONFIG REQUIRED) in src/render; linked only into the build-time tool PristonShaderCompiler (with d3dcompiler on Windows), never into the game executables |
+| glslang, SPIRV-Tools, SPIRV-Cross | vcpkg on every platform; find_package(glslang / SPIRV-Tools-opt / spirv_cross_core CONFIG REQUIRED) in src/render; linked only into the build-time tool PristonShaderCompiler (glslang compiles GLSL to SPIR-V, SPIRV-Tools runs the performance passes, the SPIRV-Cross core library only reflects descriptor bindings and locates the texture binding decorations it offsets), never into the game executables |
+| Vulkan-Headers, volk, Vulkan Memory Allocator | vcpkg on every platform; find_package(VulkanHeaders / volk / VulkanMemoryAllocator CONFIG REQUIRED) in src/render; PUBLIC dependencies of PristonVulkanCore (header-only volk and VMA). No Vulkan library is linked: volk loads the system Vulkan loader (`vulkan-1.dll` / `libvulkan.so.1`) at run time, so a Vulkan 1.3 driver is a run-time requirement |
+| FreeType | Outside Windows only: find_package(Freetype REQUIRED) in cmake/Dependencies.cmake (system package, not vcpkg); Freetype::Freetype is linked into PristonEngine for the GDI text emulation's font rasterization. Windows text uses GDI |
 | SQLite | find_package(SQLite3 3.38 REQUIRED), supports either imported target spelling |
 | PostgreSQL | find_package(PostgreSQL REQUIRED), PostgreSQL::PostgreSQL |
 | Account cryptography on Windows | platform/windows/Crypto.cpp and bcrypt |
 | Account cryptography on macOS | platform/macos/Crypto.cpp, Security/CoreFoundation frameworks |
 | Account cryptography elsewhere | platform/linux/Crypto.cpp and OpenSSL::Crypto |
-| OpenGL backend | OpenGL::GL, SDL2::SDL2, Freetype::Freetype; requires an OpenGL 4.6 core context at run time |
-| D3D11 backend | d3d11, dxgi, d3dcompiler, windowscodecs, winmm, shlwapi, user32, gdi32, ole32 |
+| Vulkan surface | Windows: `vkCreateWin32SurfaceKHR` on the game's Win32 window (`VK_USE_PLATFORM_WIN32_KHR`); elsewhere: `SDL_Vulkan_GetInstanceExtensions` / `SDL_Vulkan_CreateSurface` on the `SDL_WINDOW_VULKAN` window, so PristonVulkanCore links SDL2::SDL2 outside Windows |
 
-SDL audio is used independently of the graphics backend. Selecting D3D11 does
-not remove the SDL dependency. The manifest disables FFmpeg default features
-and requests avcodec, avformat, swresample and swscale; curl enables SSL.
-Manifest features opengl and postgresql add FreeType and libpq respectively.
+SDL audio is used on every platform; on Windows SDL provides only audio, while
+elsewhere it also provides the window, input and Vulkan surface. The manifest
+disables FFmpeg default features and requests avcodec, avformat, swresample and
+swscale; curl enables SSL. The manifest feature postgresql adds libpq.
 Selecting the PostgreSQL CMake backend must be accompanied by a provider for
 libpq; changing only the cache string does not install an absent dependency.
 
 ### Build commands and working directories
 
 ```sh
-cmake --preset linux-opengl
-cmake --build --preset linux-opengl
-ctest --test-dir build/linux-opengl --output-on-failure
+cmake --preset linux-vulkan
+cmake --build --preset linux-vulkan
+ctest --test-dir build/linux-vulkan --output-on-failure
 
 cmake --preset server-sqlite
 cmake --build --preset server-sqlite
@@ -250,9 +262,9 @@ exit codes and restores the previous PowerShell location.
 For manual Visual Studio use, select the installed generator and Release:
 
 ```powershell
-cmake --preset windows-d3d11 -G "Visual Studio 18 2026"
-cmake --build --preset windows-d3d11
-ctest --test-dir build/windows-d3d11 -C Release --output-on-failure
+cmake --preset windows-vulkan -G "Visual Studio 18 2026"
+cmake --build --preset windows-vulkan
+ctest --test-dir build/windows-vulkan -C Release --output-on-failure
 ```
 
 Use the VS 2022 generator name for VS 2022. Do not change a configured directory
@@ -277,8 +289,9 @@ Preserve role/feature conditions when moving code between translation units.
 Shader sources are the deliberate exception: the render CMake file collects
 `src/render/shaders/*.glsl|*.vert|*.frag` using CONFIGURE_DEPENDS, and a custom
 command runs PristonShaderCompiler on `shaders.txt` to generate
-`build/<preset>/src/render/generated/render/CompiledShaders.h` (DXBC for D3D11,
-GLSL 4.60 for OpenGL) whenever a shader, the manifest or the tool changes. A new
+`build/<preset>/src/render/generated/render/CompiledShaders.h` (optimized
+SPIR-V plus the reflected descriptor bindings of every program) whenever a shader, the
+manifest or the tool changes. A new
 program is added by listing its stage in `shaders.txt`, not in a target. Installed
 binaries do not require shader-file lookup from the current working directory.
 This does not make other game assets embedded. See

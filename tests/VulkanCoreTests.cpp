@@ -1,9 +1,11 @@
 #include "render/backends/vulkan/VulkanCore.h"
+#include "render/backends/vulkan/VulkanGpuFrameProfiler.h"
 #include "render/CompiledShaders.h"
 
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -223,6 +225,72 @@ void TestPrograms(Device &device)
             VK_NULL_HANDLE, fragment->name);
     }
 }
+
+void ProfileFrame(Device &device, VulkanGpuFrameProfiler &profiler, std::uint64_t frame,
+    std::initializer_list<GpuProfilePass> passes)
+{
+    Context &context = device.Immediate();
+    profiler.BeginFrame(&context, frame);
+    for(GpuProfilePass pass : passes)
+    {
+        profiler.Begin(&context, pass);
+        profiler.End(&context, pass);
+    }
+    profiler.EndFrame(&context);
+}
+
+void TestGpuFrameProfiler(Device &device)
+{
+    GpuFrameProfileSample sample{};
+    VulkanGpuFrameProfiler disabled;
+    ProfileFrame(device, disabled, 1, {GpuProfilePass::World});
+    device.Flush();
+    Require(!disabled.Poll(&device.Immediate(), &sample), "disabled profiler emitted a sample");
+
+    VulkanGpuFrameProfiler profiler;
+    if(!profiler.Initialize(&device))
+    {
+        std::printf("No graphics timestamps; profiler case skipped\n");
+        return;
+    }
+    Context &context = device.Immediate();
+    profiler.BeginFrame(&context, 100);
+    profiler.End(&context, GpuProfilePass::Post);
+    profiler.Begin(&context, GpuProfilePass::Post);
+    profiler.Begin(&context, GpuProfilePass::World);
+    profiler.Begin(&context, GpuProfilePass::World);
+    profiler.End(&context, GpuProfilePass::World);
+    profiler.End(&context, GpuProfilePass::World);
+    profiler.EndFrame(&context);
+    device.Flush();
+    Require(profiler.Poll(&device.Immediate(), &sample) && sample.frameId == 100 &&
+        sample.validPassMask == GpuProfilePassBit(GpuProfilePass::World),
+        "unmatched or repeated timestamp marker was recorded");
+
+    for(std::uint64_t frame = 0; frame < 16; ++frame)
+        ProfileFrame(device, profiler, frame, {GpuProfilePass::World});
+    // Frame 16 aliases frame 0 in the ring and is skipped while frame 0 is pending.
+    ProfileFrame(device, profiler, 16, {GpuProfilePass::World});
+    device.Flush();
+    std::uint32_t completedMask = 0;
+    while(profiler.Poll(&device.Immediate(), &sample))
+    {
+        Require(sample.frameId < 16, "full profiler ring overwrote an in-flight frame");
+        Require(sample.validPassMask == GpuProfilePassBit(GpuProfilePass::World),
+            "world timestamp pass marker was lost");
+        completedMask |= 1u << static_cast<std::uint32_t>(sample.frameId);
+    }
+    Require(completedMask == 0xffffu, "not every ring frame completed");
+
+    ProfileFrame(device, profiler, 16, {GpuProfilePass::Ui, GpuProfilePass::PointShadows});
+    device.Flush();
+    Require(profiler.Poll(&device.Immediate(), &sample) && sample.frameId == 16 &&
+        sample.validPassMask == (GpuProfilePassBit(GpuProfilePass::Ui) |
+            GpuProfilePassBit(GpuProfilePass::PointShadows)),
+        "profiler ring did not recover after polling");
+    device.Flush();
+    profiler.Shutdown();
+}
 }
 
 int main()
@@ -239,6 +307,7 @@ int main()
         std::printf("Vulkan device: %s (%s)\n", device.Info().renderer.c_str(), device.Info().version.c_str());
         TestClearAndDraw(device);
         TestPrograms(device);
+        TestGpuFrameProfiler(device);
     }
     catch(const std::exception &error)
     {

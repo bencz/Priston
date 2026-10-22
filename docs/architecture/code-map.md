@@ -17,10 +17,12 @@ Descreve o checkout CMake atual; documentos históricos com `src/client`,
 - [Progresso das etapas](modernization-progress.md), [D4](modernization-stage-d4.md),
   [D5](modernization-stage-d5.md), [D6](modernization-stage-d6.md), [D7](modernization-stage-d7.md) [D8](modernization-stage-d8.md) e [D10](modernization-stage-d10.md).
 
-The source index contains 858 files: 307 translation units present in the
-Linux/OpenGL compile database, 30 absent from that configuration, 496 headers
-and 25 shaders. Absence from the compile database **does not mean dead code**:
-D3D11, other operating systems and disabled options belong to that category.
+The source index is a snapshot generated from the former Linux/OpenGL compile
+database (it lists neither the Vulkan backend nor files added since; entries of
+removed files were deleted). At generation it contained 858 files: 307
+translation units present in that compile database, 30 absent from it, 496
+headers and 25 shaders. Absence from the compile database **does not mean dead
+code**: other operating systems and disabled options belong to that category.
 Headers are not classified as inactive. Include candidates are lexical clues,
 not a compiler-generated transitive dependency analysis. The map inventories
 paths in these two directories; it does not prove function reachability or
@@ -34,7 +36,7 @@ their own recorded source set, not the live source-index count.
 | `CMakeLists.txt`, `CMakePresets.json` | C++17, processo x64, backend e dependências da plataforma |
 | `cmake/GameSources.cmake` | Lista explícita compilada por cliente e servidor; `_W_SERVER` preservado |
 | `cmake/MeshSources.cmake` | Unidades de `smLib3d` pertencentes a PristonEngine |
-| `src/render/CMakeLists.txt` | Cena, passes, recursos, adaptadores e seleção OpenGL/D3D11 |
+| `src/render/CMakeLists.txt` | Cena, passes, recursos, adaptadores, backend Vulkan (`PristonVulkanCore`) e shaders SPIR-V |
 | `src/core/CMakeLists.txt` | CPU dispatch e diagnóstico compartilhados |
 | `src/platform/CMakeLists.txt` | Serviços selecionados por sistema operacional e host SDL |
 | `src/CMakeLists.txt` | Executáveis, persistência, suporte compartilhado e fontes específicos de plataforma |
@@ -44,8 +46,8 @@ A localização de um arquivo não seleciona o papel do processo. Em particular,
 gráfica, porque ainda acessa estado do jogo. Não mover isso implicitamente para
 PristonEngine por estar dentro de `presentation/`.
 
-The supported build uses CMake and its explicit source lists. Windows/D3D11
-uses the platform's modern SDK libraries, with no DX7/8/9 graphics dependency.
+The supported build uses CMake and its explicit source lists. The renderer is
+Vulkan on Windows and Linux, with no DirectX graphics dependency.
 Game producers call the engine-owned API in `render/bridge/GameRenderDevice`:
 typed states, bounded projected vertex layouts and native CPU image operations.
 There is no old DirectDraw surface/state emulation. Material file codes remain
@@ -65,7 +67,7 @@ unchanged at the asset-decoding boundary. See the detailed
 | render/scene | `RenderSystem`, `SceneCommands`, `WorldFrameResources`, `ShadowFrameResources`, `ClipVolume`, `SkinnedBounds` | Captura imutável por frame, referências de geometria/textura, bounds e visibilidade |
 | render/passes | `WorldPass`, `SceneReplayPass`, `DirectionalShadowPass`, `PresentationPass` | Execução ordenada e transições; não avançam o relógio do mundo |
 | render/materials e resources | Headers de material/constantes, caches e helpers de recursos | Contratos de alpha, textura, blend e lifetime; parte da alocação ainda mora nos backends |
-| render/backends e shaders | OpenGL/D3D11; `shaders/{glsl,hlsl}` | Objetos GPU, uploads, draws, consultas e programas incorporados ao executável |
+| render/backends e shaders | Vulkan (`backends/vulkan`); `shaders/*.{vert,frag,glsl}` compilados para SPIR-V | Objetos GPU, uploads, draws, consultas e programas incorporados ao executável |
 | presentation/ui | `GameHud`, `RenderDebugOverlay`, `UiBitmapFont`; produtores em `presentation/ui/{login,help,party,text}` | HUD/labels/retratos; parte dos produtores ainda escreve estado de jogo e precisa ser auditada |
 | presentation/effects | `presentation/effects`, `presentation/effects/Particle.cpp`, `presentation/effects/makeshadow.cpp` | Efeitos e composição, com duração/cadência autoradas; produtores Particle/makeshadow agora no mesmo domínio |
 | presentation/audio | `presentation/audio/voice`, `Sound/`, `presentation/audio/effectsnd.cpp` | Recursos e apresentação de áudio; efeitos em presentation/audio, wrapper Sound ainda pendente |

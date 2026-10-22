@@ -2,25 +2,26 @@
 
 ## Active device ownership and presentation
 
-The active renderer is selected by CMake: OpenGL or D3D11. The global
+The active renderer is Vulkan, the only backend (`src/render/backends/vulkan`;
+see [vulkan-backend.md](../architecture/vulkan-backend.md)). The global
 `RenderDevice` interface is implemented by
 `src/render/bridge/GameRenderDevice.cpp`. Its types and setters are engine-owned,
-not aliases for DX7/8/9 or DirectDraw interfaces. Project-owned rendering code neither includes
-nor links those graphics SDKs; only the D3D11 backend requires modern DirectX.
+not aliases for DX7/8/9 or DirectDraw interfaces. Project-owned rendering code
+neither includes nor links any DirectX SDK.
 `ModernRenderSystem` owns scene capture/replay, backend resources, shadow
 maps, post composition and pending UI. Typed material states are frozen before
 replay. Preserve legacy blend/alpha/cull semantics when translating the tables
 below, but do not call obsolete SDK creation functions to change the modern
 renderer.
 
-D3D11 uses a hardware device with feature-level fallback 11.0 → 10.1 → 10.0.
-It attempts a two-buffer, single-sample RGBA8 FLIP_DISCARD swap chain when
-synchronized or when explicit tearing support is reported. Unsupported/failed
-modern creation falls back to DISCARD. MSAA is offscreen, not in the swap chain.
-The tearing creation flag survives resize; Present uses its matching flag only
-with interval zero. BeginFrame rebinds the render target after presentation,
-and automatic DXGI Alt+Enter is disabled in favor of application window policy.
-Device-lost, flip/tearing and last-Present state reset on shutdown.
+Vulkan requires a 1.3 device with dynamic rendering, synchronization2 and
+`VK_KHR_push_descriptor`. The swap chain has at least three single-sample
+BGRA8/RGBA8 UNORM images on the window surface (Win32 on Windows, SDL
+elsewhere): FIFO with VSync, otherwise immediate (tearing) or mailbox when the
+surface supports them. MSAA is offscreen, not in the swap chain. A VSync change,
+resize, or an out-of-date/suboptimal present recreates the swap chain at the
+next frame. Fullscreen is application window policy, not exclusive swap-chain
+fullscreen.
 
 The full capability checks, fallback/error contracts, synchronization settings,
 barriers and lifetime rules are specified in
@@ -86,15 +87,36 @@ shutdown/reinitialization. Later BeginFrame calls stop submitting work. Opening
 already checks Flip; world presentation's existing unavailable-device path
 requests normal disconnect/quit on its next iteration. Owned resources remain
 initialized for ordered shutdown even after IsDevice becomes false.
-D3D11 detects device loss in its backend and refuses further BeginFrame/Present;
-there is no fabricated DirectDraw surface-loss/restoration state or implicit
-full GPU-device recovery implemented by UiImage.
+There is no fabricated DirectDraw surface-loss/restoration state or implicit
+full GPU-device recovery implemented by UiImage, and the Vulkan backend does
+not recreate a lost device.
 
-Backend and modern-system EndFrame return a success bool. DXGI occlusion is
-nonfatal; failed HRESULTs return false and are logged, including the removal
-reason for device reset/removal. OpenGL checks the window/context and current
-context before swapping. SDL2 provides no swap result, so this contract does not
-claim OpenGL driver-reset detection. Shutdown resets the failure latch.
+Backend and modern-system EndFrame return a success bool. A failed submission
+or a `vkQueuePresentKHR` error other than out-of-date/suboptimal returns false
+and is logged with the `VkResult` name; out-of-date and suboptimal only mark
+the swap chain for recreation. Shutdown resets the failure latch.
+
+### Screenshots
+
+`Capture(HWND, fileFormatFlag)` (`app/WinMain.cpp`: Ctrl+Home passes
+`CAPTURE_JPG` = 200, Ctrl+End `CAPTURE_BMP` = 100; other flags are ignored) is
+implemented in
+`render/bridge/GameRenderDevice.cpp` for every platform. It only calls
+`RenderDevice::RequestCapture(jpeg)`. The next `Flip()` consumes the request:
+after submitting the ordered UI it calls
+`ModernRenderSystem::CaptureNextComposition(true)`, so the presented frame is
+read back with the HUD, then ends and presents the frame. When
+`CapturedComposition` returns the image, `SaveCapture` converts the top-down
+RGBA rows to 4-byte-aligned BGR rows, stamps the timestamp text into JPEG
+images only (`Capture::DrawTimestamp`), ensures the `Capture` directory
+(relative to the working directory) and writes
+`Capture/<timestamp>.jpg` or `Capture/<timestamp>.Bmp` through
+`render/resources/CaptureImage` (`Capture::Timestamp(true)`,
+`Capture::Save`). The next `Flip()` on a live device consumes the request
+even if presentation then fails; a failed readback or directory creation skips
+the file without affecting presentation. Screenshots are no longer
+platform-specific sources (the former `platform/{sdl,windows}/Capture.cpp`
+were removed).
 
 ### Native model submissions
 
@@ -334,14 +356,14 @@ stage-zero texture that fails loading skips the primitive and returns S_OK.
 Successful texture resolution writes actual image dimensions back to the game
 handle. Opacity-map paths and normalized asset paths are resolved before capture.
 
-`render/shared/ProjectedMaterial.h` owns packing shared by both backends.
+`render/shared/ProjectedMaterial.h` owns the API-independent packing.
 ProjectedMaterialConstants contains outlineColor at byte 0 (16 bytes), eight
 float4 layers at byte 16 (128 bytes: operation, hasTexture, enabled, reserved),
 alphaRef at 144, outline at 148 and two padding floats at 152; total 160 bytes.
-`ProjectedShaderConstants` prepends a 64-byte pixel-to-clip matrix (Direct3D
-[0, 1] depth in both renderers) for the 224-byte `ProjectedConstants` block that
-D3D11 and OpenGL upload unchanged. Native texture/sampler handles are resolved by
-each backend. The material arithmetic itself is shared between world and
+`ProjectedShaderConstants` prepends a 64-byte pixel-to-clip matrix ([0, 1]
+depth) for the 224-byte `ProjectedConstants` block that the Vulkan backend
+uploads unchanged (uniform block 0, copied into the frame's upload ring).
+Native images and samplers are resolved by the backend. The material arithmetic itself is shared between world and
 projected programs through `material.glsl`; serialized operation codes never
 reach those functions.
 
@@ -366,7 +388,7 @@ no implicit black color key is installed: opaque black object detail must not
 become transparent merely because DrawSprite requests keyed drawing. Otherwise
 authored images default to the black key, including BMPs with all-zero reserved
 fourth bytes or all-255 opacity. `SetColorKey` explicitly enables a key even on
-an alpha-bearing image. These are CPU-image defaults shared by both backends;
+an alpha-bearing image. These are API-independent CPU-image defaults;
 world BMP decoding keeps its separate opacity-map policy. See
 [texture decoding](textures-and-image-loading.md#decode-ownership-and-upload).
 

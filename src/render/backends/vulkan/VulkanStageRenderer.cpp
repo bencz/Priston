@@ -21,7 +21,7 @@ constexpr VkDeviceSize kNormalBytes = kMaxSkinningBones * sizeof(ActorNormalMatr
 constexpr std::uint32_t kLightClusterCapacity =
     kLightClusterCount + kMaxFramePointLights * kLightClusterWords + kLightClusterIndexCapacity;
 static_assert(kLightClusterCapacity % 4 == 0, "light cluster texels cover whole words");
-// The caster offset of Direct3D 11 integer depth bias on a float target.
+// Caster depth offset, in units of the shadow map's depth precision.
 constexpr float kShadowCasterBias = 30.0f;
 
 VkBlendFactor AlphaFactor(VkBlendFactor factor)
@@ -387,8 +387,7 @@ Vulkan::RasterState VulkanStageRenderer::ColorRaster(CullMode cull, bool depthWr
     Vulkan::RasterState raster;
     raster.cull = cull == CullMode::None ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
     // Back-face culling preserves the authored counter-clockwise faces.
-    raster.frontFace = cull != CullMode::None && mirroredWinding_ ? VK_FRONT_FACE_CLOCKWISE :
-        VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     raster.depthTest = true;
     raster.depthWrite = depthWrite;
     raster.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;

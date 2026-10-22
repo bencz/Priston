@@ -191,41 +191,25 @@ endif()
 add_test(NAME actor-attachments COMMAND PristonActorAttachmentTests)
 set_tests_properties(actor-attachments PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
 
-if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
-    add_executable(PristonD3D11PresentationTests "${PROJECT_SOURCE_DIR}/tests/D3D11PresentationTests.cpp")
-    target_link_libraries(PristonD3D11PresentationTests PRIVATE PristonEngine)
-    add_test(NAME d3d11-presentation COMMAND PristonD3D11PresentationTests)
-    set_tests_properties(d3d11-presentation PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
-    add_executable(PristonD3D11ShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/D3D11ShadowReceiverTests.cpp")
-    target_link_libraries(PristonD3D11ShadowReceiverTests PRIVATE PristonEngine)
-    if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow01.bmp" AND EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow02.bmp")
-        add_test(NAME d3d11-shadow-receivers COMMAND PristonD3D11ShadowReceiverTests --lamp-assets "${PRISTON_TEST_CLIENT_DIR}")
-    else()
-        add_test(NAME d3d11-shadow-receivers COMMAND PristonD3D11ShadowReceiverTests)
-    endif()
-    set_tests_properties(d3d11-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
+add_executable(PristonVulkanShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/VulkanShadowReceiverTests.cpp")
+target_link_libraries(PristonVulkanShadowReceiverTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonVulkanShadowReceiverTests PRIVATE PristonSdlHost)
 endif()
+if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow01.bmp" AND EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow02.bmp")
+    add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests --lamp-assets "${PRISTON_TEST_CLIENT_DIR}")
+else()
+    add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests)
+endif()
+set_tests_properties(vulkan-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
 
-if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "vulkan")
-    add_executable(PristonVulkanShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/VulkanShadowReceiverTests.cpp")
-    target_link_libraries(PristonVulkanShadowReceiverTests PRIVATE PristonEngine)
-    if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow01.bmp" AND EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow02.bmp")
-        add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests --lamp-assets "${PRISTON_TEST_CLIENT_DIR}")
-    else()
-        add_test(NAME vulkan-shadow-receivers COMMAND PristonVulkanShadowReceiverTests)
-    endif()
-    set_tests_properties(vulkan-shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
+add_executable(PristonRenderPresentationTests "${PROJECT_SOURCE_DIR}/tests/RenderPresentationTests.cpp")
+target_link_libraries(PristonRenderPresentationTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonRenderPresentationTests PRIVATE PristonSdlHost)
 endif()
-
-if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
-    add_executable(PristonD3D11UiSubmissionTests "${PROJECT_SOURCE_DIR}/tests/D3D11UiSubmissionTests.cpp")
-    target_link_libraries(PristonD3D11UiSubmissionTests PRIVATE PristonEngine)
-    add_test(NAME d3d11-ui-submission COMMAND PristonD3D11UiSubmissionTests)
-    set_tests_properties(d3d11-ui-submission PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
-    add_executable(PristonD3D11TextureUpdateTests "${PROJECT_SOURCE_DIR}/tests/D3D11TextureUpdateTests.cpp")
-    target_link_libraries(PristonD3D11TextureUpdateTests PRIVATE PristonEngine)
-    add_test(NAME d3d11-texture-updates COMMAND PristonD3D11TextureUpdateTests)
-endif()
+add_test(NAME render-presentation COMMAND PristonRenderPresentationTests)
+set_tests_properties(render-presentation PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
 if(WIN32)
     add_executable(PristonWindowsGdiTextTests "${PROJECT_SOURCE_DIR}/tests/WindowsGdiTextTests.cpp")
     target_link_libraries(PristonWindowsGdiTextTests PRIVATE PristonEngine)
@@ -322,79 +306,51 @@ if(TARGET PristonSdlHost)
 endif()
 add_test(NAME world-batch-state COMMAND PristonWorldBatchStateTests)
 
-if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
-    if(WIN32)
-        add_executable(PristonWindowsOpenGLWindowTests "${PROJECT_SOURCE_DIR}/tests/WindowsOpenGLWindowTests.cpp")
-        target_link_libraries(PristonWindowsOpenGLWindowTests PRIVATE PristonEngine)
-        add_test(NAME windows-opengl-window COMMAND PristonWindowsOpenGLWindowTests)
-        set_tests_properties(windows-opengl-window PROPERTIES TIMEOUT 30 LABELS gpu)
-    endif()
-    add_executable(PristonShadowReceiverTests "${PROJECT_SOURCE_DIR}/tests/ShadowReceiverTests.cpp")
-    target_link_libraries(PristonShadowReceiverTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonShadowReceiverTests PRIVATE PristonSdlHost)
-    endif()
-    if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow01.bmp" AND EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/glow02.bmp")
-        add_test(NAME shadow-receivers COMMAND PristonShadowReceiverTests --lamp-assets "${PRISTON_TEST_CLIENT_DIR}")
-    else()
-        add_test(NAME shadow-receivers COMMAND PristonShadowReceiverTests)
-    endif()
-    set_tests_properties(shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    if(NOT WIN32)
-        add_executable(PristonScreenTextSubmissionTests "${PROJECT_SOURCE_DIR}/tests/ScreenTextSubmissionTests.cpp")
-        target_link_libraries(PristonScreenTextSubmissionTests PRIVATE PristonEngine PristonSdlHost)
-        add_test(NAME screen-text-submission COMMAND PristonScreenTextSubmissionTests)
-        set_tests_properties(screen-text-submission PROPERTIES
-            SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    endif()
-    add_executable(PristonDepthVisibilityTests
-        "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
-    target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME depth-visibility COMMAND PristonDepthVisibilityTests)
-    set_tests_properties(depth-visibility PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonSkinnedSnapshotTests
-        "${PROJECT_SOURCE_DIR}/tests/SkinnedSnapshotTests.cpp")
-    target_link_libraries(PristonSkinnedSnapshotTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonSkinnedSnapshotTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME skinned-snapshots COMMAND PristonSkinnedSnapshotTests)
-    set_tests_properties(skinned-snapshots PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonMeshSnapshotMutationTests
-        "${PROJECT_SOURCE_DIR}/tests/MeshSnapshotMutationTests.cpp")
-    target_link_libraries(PristonMeshSnapshotMutationTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonMeshSnapshotMutationTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME mesh-snapshot-mutation COMMAND PristonMeshSnapshotMutationTests)
-    set_tests_properties(mesh-snapshot-mutation PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonFrameResourceSnapshotTests
-        "${PROJECT_SOURCE_DIR}/tests/FrameResourceSnapshotTests.cpp")
-    target_link_libraries(PristonFrameResourceSnapshotTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonFrameResourceSnapshotTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME frame-resource-snapshots COMMAND PristonFrameResourceSnapshotTests)
-    set_tests_properties(frame-resource-snapshots PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonRenderPipelineSmokeTests
-        "${PROJECT_SOURCE_DIR}/tests/RenderPipelineSmokeTests.cpp")
-    target_link_libraries(PristonRenderPipelineSmokeTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonRenderPipelineSmokeTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME render-pipeline-smoke COMMAND PristonRenderPipelineSmokeTests)
-    set_tests_properties(render-pipeline-smoke PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonScreenTextSubmissionTests "${PROJECT_SOURCE_DIR}/tests/ScreenTextSubmissionTests.cpp")
+target_link_libraries(PristonScreenTextSubmissionTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonScreenTextSubmissionTests PRIVATE PristonSdlHost)
 endif()
+add_test(NAME screen-text-submission COMMAND PristonScreenTextSubmissionTests)
+set_tests_properties(screen-text-submission PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonDepthVisibilityTests
+    "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
+target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME depth-visibility COMMAND PristonDepthVisibilityTests)
+set_tests_properties(depth-visibility PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonSkinnedSnapshotTests
+    "${PROJECT_SOURCE_DIR}/tests/SkinnedSnapshotTests.cpp")
+target_link_libraries(PristonSkinnedSnapshotTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonSkinnedSnapshotTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME skinned-snapshots COMMAND PristonSkinnedSnapshotTests)
+set_tests_properties(skinned-snapshots PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonMeshSnapshotMutationTests
+    "${PROJECT_SOURCE_DIR}/tests/MeshSnapshotMutationTests.cpp")
+target_link_libraries(PristonMeshSnapshotMutationTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonMeshSnapshotMutationTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME mesh-snapshot-mutation COMMAND PristonMeshSnapshotMutationTests)
+set_tests_properties(mesh-snapshot-mutation PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonFrameResourceSnapshotTests
+    "${PROJECT_SOURCE_DIR}/tests/FrameResourceSnapshotTests.cpp")
+target_link_libraries(PristonFrameResourceSnapshotTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonFrameResourceSnapshotTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME frame-resource-snapshots COMMAND PristonFrameResourceSnapshotTests)
+set_tests_properties(frame-resource-snapshots PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 
-# Render tests of every backend (RunRenderTest windows).
 add_executable(PristonUiSubmissionTests "${PROJECT_SOURCE_DIR}/tests/UiSubmissionTests.cpp")
 target_link_libraries(PristonUiSubmissionTests PRIVATE PristonEngine)
 if(TARGET PristonSdlHost)
@@ -495,18 +451,6 @@ if(Python3_Interpreter_FOUND)
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 endif()
 
-# The build compiles the shaders for its own renderer; these compile the same
-# sources for every renderer the host can build, so a change for one API cannot
-# break the other unnoticed.
-add_test(NAME shader-sources-opengl COMMAND PristonShaderCompiler --backend opengl
-    --manifest "${PROJECT_SOURCE_DIR}/src/render/shaders/shaders.txt"
-    --output "${PROJECT_BINARY_DIR}/shader-sources/opengl/CompiledShaders.h")
-if(WIN32)
-    add_test(NAME shader-sources-d3d11 COMMAND PristonShaderCompiler --backend d3d11
-        --manifest "${PROJECT_SOURCE_DIR}/src/render/shaders/shaders.txt"
-        --output "${PROJECT_BINARY_DIR}/shader-sources/d3d11/CompiledShaders.h")
-endif()
-
 add_executable(PristonConstantBufferCacheTests
     "${PROJECT_SOURCE_DIR}/tests/ConstantBufferCacheTests.cpp")
 target_include_directories(PristonConstantBufferCacheTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -522,26 +466,10 @@ add_test(NAME stage-uniform-uploads COMMAND PristonStageUniformUploadTests)
 set_tests_properties(stage-uniform-uploads PROPERTIES
     SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 
-if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
-    # These asset-capable GL hosts omit the application message loop, just like
-    # the existing parser fixtures. Keep the single platform test-host stub.
-    foreach(engine_test PristonShadowReceiverTests PristonSkinnedVisibilityTests
-            PristonShadowCompositionTests PristonClipVolumeRenderTests
-            PristonCurrentFrameShadowTests PristonAmbientOcclusionRenderTests
-            PristonWorldReplayBarrierTests
-            PristonWorldFrameResourcesTests PristonSolarShadowReplayTests
-            PristonSkinnedSnapshotTests PristonMeshSnapshotMutationTests
-            PristonFrameResourceSnapshotTests PristonRenderPipelineSmokeTests
-            PristonStageUniformUploadTests)
-        target_sources(${engine_test} PRIVATE "${PROJECT_SOURCE_DIR}/tests/WindowsEngineTestHost.cpp")
-    endforeach()
-endif()
-
-if(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
-    add_executable(PristonVulkanCoreTests "${PROJECT_SOURCE_DIR}/tests/VulkanCoreTests.cpp")
-    target_link_libraries(PristonVulkanCoreTests PRIVATE PristonVulkanCore)
-    target_include_directories(PristonVulkanCoreTests PRIVATE "${CMAKE_BINARY_DIR}/src/render/generated")
-    add_dependencies(PristonVulkanCoreTests PristonRenderShaders)
-    add_test(NAME vulkan-core COMMAND PristonVulkanCoreTests)
-    set_tests_properties(vulkan-core PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
-endif()
+add_executable(PristonVulkanCoreTests "${PROJECT_SOURCE_DIR}/tests/VulkanCoreTests.cpp"
+    "${PROJECT_SOURCE_DIR}/src/render/backends/vulkan/VulkanGpuFrameProfiler.cpp")
+target_link_libraries(PristonVulkanCoreTests PRIVATE PristonVulkanCore)
+target_include_directories(PristonVulkanCoreTests PRIVATE "${CMAKE_BINARY_DIR}/src/render/generated")
+add_dependencies(PristonVulkanCoreTests PristonRenderShaders)
+add_test(NAME vulkan-core COMMAND PristonVulkanCoreTests)
+set_tests_properties(vulkan-core PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)

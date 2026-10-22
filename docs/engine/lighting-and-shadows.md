@@ -2,7 +2,8 @@
 
 ## Active renderer contract
 
-The active CMake client renders through `src/render` using OpenGL or D3D11.
+The active CMake client renders through `src/render` using Vulkan, the only
+backend (`src/render/backends/vulkan`).
 It has GPU skinning, per-pixel local lights, three directional shadow maps and
 a budgeted omnidirectional shadow atlas for authored local emitters.
 Gameplay submits through the native engine contracts in
@@ -158,7 +159,7 @@ classic stages keep their 512-unit cells.
 ### Clustered point lights
 
 With pixel lighting (`pointLightParameters.y > 0.5`), static and skinned draws
-of both backends take their lamps from a per-view cluster list
+take their lamps from a per-view cluster list
 (`render/shared/LightClusters.{h,cpp}`) instead of eight per-batch slots.
 The view is divided into 16 x 9 screen tiles and 24 camera-distance slices,
 logarithmic between 32 and 16384 world units (slice =
@@ -170,10 +171,10 @@ light's index, strongest first (maximum absolute RGB), at most 64 lights per
 cluster and 16 per cluster on average (`kLightClusterIndexCapacity`); lights
 past a cap are dropped only in that cluster.
 
-The GPU data is one `uint` buffer, bound twice: as single words (binding 19:
-D3D11 R32_UINT view at t19, OpenGL GL_R32UI texture buffer on unit 19) and as
-four-word texels over the same storage (binding 20: R32G32B32A32_UINT view,
-GL_RGBA32UI texture buffer on unit 20). The light table starts on a 16-byte
+The GPU data is one `uint` buffer, bound twice as uniform texel buffers: as
+single words (source binding 19, `R32_UINT` view) and as four-word texels over
+the same storage (source binding 20, `R32G32B32A32_UINT` view); descriptor
+bindings are offset by `kVulkanTextureBindingBase`. The light table starts on a 16-byte
 boundary, so each light's 12 words are three texels.
 
 | Words | Content |
@@ -195,7 +196,8 @@ the pixel. On the GTX 1050 Ti at 3840x2018 this cut the world pass of the
 night crowd benchmark from 40.2 to 36.7 ms.
 `LightClusterCache` keeps four entries keyed by viewport, camera, matrix, the
 lights and the resident shadow emitters, so all draws of one view share one
-build and each backend uploads a buffer slot only when its generation changes.
+build and the backend uploads a buffer slot only when its generation changes
+(host-visible texel buffers renamed like dynamic meshes).
 In the classic stage fragment path, a pixel without any reaching lamp keeps the
 interpolated vertex light, as before.
 
@@ -264,7 +266,7 @@ metallic/roughness materials are multiplied by `pi`, which makes a white PBR
 surface under a lamp or the sun as bright as a classic one. (Before this
 correction they were about pi times dimmer.)
 
-`environment-probe-render` checks on both backends that a photometric lamp
+`environment-probe-render` checks on Vulkan that a photometric lamp
 lights a surface by its intensity over the squared height, falls off with the
 inverse square and is limited by its sphere, and that a sphere lamp lights the
 highlight of a mirror whose reflected direction passes beside its centre,
@@ -275,10 +277,9 @@ import, native round trip and export of the flag and radius.
 ### Shader data layout
 
 `StageShaderConstants` is a 1776-byte, 16-byte-register-aligned contract
-mirrored by the std140 `StageConstants` block of `stage_constants.glsl`, which
-both renderers compile from the same source. Matrices keep the shared memory
-convention (GLSL column-major `M * v`; the generated HLSL declares the same
-matrices `row_major` with `mul(v, M)`). Offsets are asserted in RenderMesh.h;
+mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
+Matrices keep the shared memory convention (GLSL column-major `M * v` over the
+C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
 the C++ structure and the block must change together. These are runtime GPU constants, **not a serialized format**.
 
 | Offset | Bytes | Field | Meaning |
@@ -338,8 +339,8 @@ fog and the receiver position. In environment mode, and always for native
 materials, the diffuse interpolator instead carries raw vertex-local RGBA (zero
 in pixel-local mode); diffuse is reconstructed in the fragment program. With
 this reuse the interface is thirteen vectors (`world_interface.glsl`),
-including the separate centroid and pixel-centre UV pairs, which with the
-position fits the sixteen output registers of a Direct3D 10.0 vertex shader.
+including the separate centroid and pixel-centre UV pairs (with the position,
+the sixteen-output budget kept from the former Direct3D 10.0 target).
 Cascade light-space positions are computed per fragment from the receiver
 position. The mode is uniform per draw.
 Both static and skinned vertex programs provide the same fragment interface.
@@ -375,7 +376,7 @@ diffuseRGBA  *= 1 - clipLevel
 overflowRGB   = lerp(overflowRGB, colorClipTarget.rgb, clipLevel)
 ```
 
-clipLevel is zero when disabled; its upper limit is 255/256 in both backends,
+clipLevel is zero when disabled; its upper limit is 255/256,
 matching the legacy ShiftLight bound. Pixel mode interpolates the raw
 authored/bone light and clip level, then evaluates local lights at the
 interpolated world position before the same split. Vertex mode performs the
@@ -775,10 +776,9 @@ At EndFrame, after the shadow fallbacks and before composition,
 capture cube, one face at a time, each around its own snapshot's camera
 position. `BuildCubeFaceViewProjection` (render/shared/EnvironmentProbe) builds a
 90 degree face frustum in the renderer's left-handed row-vector convention.
-Direct3D stores faces top-down as the rasterizer writes them. OpenGL samples a
-face's first row as its top while framebuffers store the bottom row first, so
-OpenGL renders the faces upside down (`kFacesBottomUp`) with mirrored front
-faces (`SetMirroredWinding`). Each face is first cleared to the frame's fog
+Vulkan (with its flipped viewport) stores faces top-down as the rasterizer
+writes them, which is the order the cube is sampled in, so faces need no flip
+or winding change. Each face is first cleared to the frame's fog
 color, which fills the lower hemisphere where no backdrop draws. The probe
 saves and restores the viewport and scissor; the capture has no depth buffer,
 so backdrops draw in submission order as on screen.
@@ -834,18 +834,17 @@ probe's box, its roughest level replaces `scale * irradiance(N)` (or the uniform
 ambient) and its prefiltered specular replaces the backdrop's, each by its
 coverage (see [local reflection probe](#local-reflection-probe)).
 
-Bindings 12 (specular), 13 (irradiance) and 14 (BRDF): Direct3D 11 t12-t14
-with the probe's trilinear clamp sampler in s12-s14; OpenGL texture units 12 to
-14 with seamless cube filtering. With the local probe (15, sampler s15), the
-scene occlusion (16), the screen reflections' inputs (17, 18) and the
-light-cluster buffer (19 as words, 20 as four-word texels) the stage program
-uses 21 texture bindings; OpenGL initialization requires 21 fragment texture units. Probe resources are optional: when their allocation or shader compilation
+Source bindings 12 (specular), 13 (irradiance) and 14 (BRDF), each with the
+probe's trilinear clamp sampler (Vulkan cube sampling is seamless). With the
+local probe (15), the scene occlusion (16), the screen reflections' inputs (17,
+18) and the light-cluster buffer (19 as words, 20 as four-word texels) the stage
+program uses 21 texture bindings (descriptor bindings 8-28). Probe resources are optional: when their allocation or shader compilation
 fails the renderer logs once and keeps the sky ambient (`SkyAmbient`).
 
 The `environment-probe` test checks the face matrices against the sampling
-convention for both row orders, half-float conversion and the BRDF table's
+convention, half-float conversion and the BRDF table's
 energy bounds. `environment-probe-render` draws a backdrop sphere whose color
-encodes its direction and checks, on each backend, that mirrors facing +Y, +X
+encodes its direction and checks, on Vulkan, that mirrors facing +Y, +X
 and +Z reflect the predicted directions, that a rough surface follows the
 irradiance around its normal, and that the frame before the first capture uses
 the sky ambient. It also checks the directional sky ambient (upward, wall and
@@ -860,7 +859,7 @@ ambient occlusion, GTAO) and where a short ray toward the sun hits geometry
 that the shadow maps are too coarse to resolve (contact shadows). Both come
 from the frame's camera depth (`passes/CameraDepthPass.cpp`,
 `render/shared/AmbientOcclusion.{h,cpp}`, `ModernCameraDepth` and
-`ModernAmbientOcclusion` in each backend, shaders `ambient_occlusion.frag`,
+`ModernAmbientOcclusion` (the `Vulkan*` classes), shaders `ambient_occlusion.frag`,
 `ambient_occlusion_filter.frag` and `occlusion_receiver.glsl`). The same depth
 pass writes the motion vectors of temporal antialiasing and motion blur (see
 [temporal antialiasing](filter-effects.md#temporal-antialiasing-and-motion-blur)).
@@ -968,7 +967,8 @@ the pass takes about 1.2 ms at 1920x1009 and 4.5 ms at 3840x2018, and the
 receivers add about 0.5 ms and 1.9 ms of world time respectively.
 
 Tests: `ambient-occlusion` checks the matrix inverse, the camera-relative
-constants and the settings; `ambient-occlusion-render` (OpenGL) draws a floor
+constants and the settings; `ambient-occlusion-render` (Vulkan, through the
+generic API) draws a floor
 and a wall and checks that open floor is untouched, that both sides of the
 crease darken, that the depth draws are counted apart from shadows and that an
 early replay reuses the unchanged camera's result.
@@ -1069,7 +1069,7 @@ blur does). Reflections need this frame's camera depth before the color replay
 and a valid temporal history of the same size and continuous view;
 the `ScreenReflections` graphics setting disables them.
 
-`environment-probe-render` checks on both backends that a mirror floor reflects
+`environment-probe-render` checks on Vulkan that a mirror floor reflects
 an on-screen red wall through screen reflections, that a mirror reflects a
 wall behind the camera, off screen, through the local probe, and that a matte
 panel in the mirror's place shifts toward the wall's red through the probe's
@@ -1080,7 +1080,7 @@ diffuse irradiance.
 Sunlight and lamp light scattered toward the camera by the air (`volumetric.frag`,
 `PrepareVolumetricLight` and `ResolveTemporalEffects` in
 `passes/TemporalPass.cpp`, `render/shared/VolumetricLighting.{h,cpp}`,
-`ModernVolumetricLight` in each backend). The classic per-draw fog keeps its
+`ModernVolumetricLight`, `VulkanVolumetricLight`). The classic per-draw fog keeps its
 extinction; this adds only in-scattered light, so air toward the sun brightens,
 light shafts remain where casters shadow it and lamps glow in the air around
 them.
@@ -1186,16 +1186,16 @@ The values were tuned in the crowd benchmark facing a low morning sun
 (`--minute 330`) through Ricarten's trees: shafts appear under
 canopies and roofs, and backlit foliage takes a light veil without losing its
 detail; from the usual camera behind the player the image is unchanged.
-Cost on a GTX 1050 Ti at 1920x1009 (8x MSAA): about 0.93 ms on D3D11 and
-1.0 ms on OpenGL, inside the GPU `post` scope. Lamps add no shafts, the
+Cost on a GTX 1050 Ti at 1920x1009 (8x MSAA, measured on the former backends):
+about 0.93 ms on D3D11 and 1.0 ms on OpenGL, inside the GPU `post` scope. Lamps add no shafts, the
 scattered light is single (no multiple scattering) and translucent effects
 drawn in front of the camera depth are not fogged by it.
 
 Tests: `volumetric-lighting` checks the constants (inverse camera, normalized
 sun, clamped sunlight, rejected inputs, the lamp-only pass) and the lamp
 selection (effect, negative and off-screen lights excluded, nearest first, the
-cap, the colour scale and photometric shape); `volumetric-light-render` (both
-backends) looks toward a low sun and checks that unshadowed air scatters evenly,
+cap, the colour scale and photometric shape); `volumetric-light-render` (on
+Vulkan) looks toward a low sun and checks that unshadowed air scatters evenly,
 that the air under a roof covering half the view scatters nothing while the
 other half keeps its light, and that a frame without sunlight or without
 world-view effects stays black; indoors it checks that a classic and a
@@ -1204,8 +1204,8 @@ and that an effect light does not.
 
 ### Smooth shading normals versus geometric shadow planes
 
-WorldVertex carries a float3 normal at byte 12. D3D11 binds NORMAL/R32G32B32_FLOAT;
-OpenGL binds aNormal at attribute 10, after position 0, light 1 and UVs 2..9.
+WorldVertex carries a float3 normal at byte 12, bound as `aNormal` at location
+10 (`R32G32B32_SFLOAT`), after position 0, light 1 and UVs 2..9.
 CPU-deformed actor meshes use decoded authored endpoint normals where available;
 the static stage stream retains its computed surface normals. Neither path
 changes vertex/index counts, authored hard edges or model LOD selection.
@@ -1365,7 +1365,8 @@ against GetRect2D at multiple resolutions, signed map translations and near/far
 distances. It also invokes production material initialization and DrawLightImage,
 checks packed RGB with nonzero global surface-light adjustments, and checks
 automatic/explicit depth-write restoration. Ordinary particle offsets retain
-their existing default behavior. Shared GL/D3D projected-material GPU checks
+their existing default behavior. The shared projected-material GPU checks
+(run on Vulkan)
 exercise overlapping proxies in either draw order, later depth-tested effects,
 and independent front/back source queries followed by a moving blocker.
 With `--lamp-assets <client asset directory>` (CTest passes the
@@ -1454,7 +1455,7 @@ accepted batch must still pass the original contiguous-index and material-state
 checks. Texture slots retain their original batch indices. No sorting, geometry
 copy, GPU readback or per-face allocation is introduced.
 
-Both backends receive these groups from the same captured snapshot for static,
+The backend receives these groups from the captured snapshot for static,
 CPU-deformed and GPU-skinned shadow submissions. The metadata must correspond
 to the exact captured batch order and pose; it is not valid for a subsequently
 updated source resource. Snapshot clear discards group contents while retaining
@@ -1465,49 +1466,34 @@ existing path. The skinned-shadow tested/rejected counters describe executed
 per-batch clip tests; groups rejected beforehand do not add synthetic tests.
 Actual shadow draw/triangle counters retain their command meanings.
 
-In D3D11, static and skinned depth submissions bind `PSShadow` only for ranges
-whose resolved `alphaRef` is positive. Opaque ranges bind no pixel shader:
-`PSShadow` has no color/depth output or side effects outside its alpha-discard
-branch. Transitions within a submission select the appropriate binding; masked
-materials keep their base/opacity sampling, channels, UV offsets and samplers.
-Depth testing/writing, rasterizer state, geometry and range order are unchanged.
-This applies to directional and local maps. OpenGL retains its fragment program
-and the same shared shadow-material and range-selection policy.
+Static and skinned depth submissions use the fragment-less shadow programs
+(`ShadowVertex` / `ShadowSkinnedVertex` without a fragment stage) for ranges
+whose resolved `alphaRef` is zero, and the `ShadowFragment` programs only for
+alpha-tested ranges: `ShadowFragment` has no color/depth output or side effects
+outside its alpha-discard branch. Transitions within a submission select the
+appropriate program; masked materials keep their base/opacity sampling,
+channels, UV offsets and samplers. Depth testing/writing (`LESS_OR_EQUAL`),
+the constant caster bias (`kShadowCasterBias`, 30, no slope term), geometry and
+range order are unchanged. This applies to directional and local maps. The
+camera-depth pass reuses these programs culled like the color pass and without
+bias; with motion it writes the motion target's red/green channels.
 
 Each directional update and each local-atlas update opens one stage-renderer
 shadow pass after its first target selection (`BeginShadowPass`) and closes it
 (`EndShadowPass`) before the shadow map's `EndCascades` (atlas `EndPass`)
 restores the scene target. Between these calls only shadow-map target, clear, face-copy and viewport calls
 and GPU timestamp queries may use the context; no color, UI, projected or
-upload work is interleaved. `render/shared/ShadowPassBindings.h` records the
-last shadow state issued in the pass, without owning any GPU object:
+upload work is interleaved. The Vulkan context records only the state that
+changed since the previous draw (program/pipeline, raster and blend state,
+vertex/index buffers, uniform ranges and descriptors). Each range sets
+its stage constants and, when alpha-tested, its cutout texture at material
+binding 0 with `shadowAlphaSampler_` for Priston ranges or the material's own
+sampler for native masks. Palette uploads are ring ranges per submission.
+`EndShadowPass` releases only what a standalone draw would have released: the
+cutout texture binding.
 
-| Record entry | D3D11 binding | OpenGL binding |
-|---|---|---|
-| Shared (once per pass) | Triangle-list topology, b0 constants for VS/PS, sampler s0, shadow rasterizer, depth-write and no-color blend states | Stage-constant uniform block 0, blend off, cull off, depth test on, depth mask on, polygon offset (0, 1) |
-| Program | Input layout and vertex shader pair (static or skinned) | Static or skinned shadow program |
-| Geometry | Vertex buffer, stride and index buffer | Vertex array (owns the index buffer binding) |
-| Palette | VS b1 bone palette | Uniform block 1 bone palette |
-| Alpha test | `PSShadow` or no pixel shader | Not recorded; one program handles both |
-| Alpha texture | t0 | Unit 0 `GL_TEXTURE_2D` |
-| Default sampler | Not recorded; s0 is shared | Unit 0 sampler object 0 for Priston ranges |
-
-An entry is rebound only when its value differs from the recorded value, so
-state survives submissions, cascades, local layers and cube faces. Native
-material ranges bind their own samplers (and t6/unit 6 opacity) per range and
-invalidate the recorded default sampler. Palette identity is the buffer handle:
-rewriting the renderer's scratch palette with discard/SubData semantics keeps
-the same binding valid. Color `Draw`/`DrawSkinned` forget the record, and
-`Shutdown` clears it. Captured snapshots keep recorded geometry and texture
-pins alive for the pass; palette buffers are renderer-owned. `EndShadowPass` releases only what a standalone draw would
-have released: D3D11 unbinds t0; OpenGL resets material samplers 0..7 to zero,
-selects texture unit 0, disables polygon offset and unbinds the vertex array,
-generic uniform buffer and program. OpenGL must end the pass before
-`EndCascades`, which restores the vertex array saved at the first cascade.
-
-Shadow draws issued outside a pass (direct backend users and tests) start from
-an unknown record, bind every entry they use and release per call exactly as
-before. Draw ranges, order, constants, alpha thresholds and depth output are
+Shadow draws issued outside a pass (direct backend users and tests) bind
+everything they use and release the cutout binding per call. Draw ranges, order, constants, alpha thresholds and depth output are
 the same inside and outside a pass; `AssetRenderingTests` compares both paths
 for static/skinned and native-mask/Priston-cutout casters in distinct screen
 quadrants, across two cascades and with scratch or cached palettes.
@@ -1523,8 +1509,8 @@ per-view culling. Opaque ranges do not require a common color material. Cutout
 ranges additionally require the same resolved opacity image, alpha reference
 and both UV offsets. A culled/absent range creates an index gap that cannot be
 bridged. Range order, surviving triangles, texture identity and animated UVs
-remain unchanged. The same policy is used for static and skinned geometry and
-both backends; it never merges across geometry buffers, poses or submissions.
+remain unchanged. The same policy is used for static and skinned geometry;
+it never merges across geometry buffers, poses or submissions.
 Draw counters count resulting GPU commands; triangle counters count submitted
 triangles. The optional `PristonShadowBatchStateTests --benchmark-stage FILE`
 mode, run from `bin/Client`, loads actual frozen stage bytes and reports CPU
@@ -1653,20 +1639,20 @@ for column positions, unavailable samples and counter reset semantics.
 Two depth texture arrays, static and composed, hold 96 slices of 512x512 each:
 sixteen slots times six faces, slice `slot * 6 + face` (`PointShadowFaceSlice`).
 Each array has 25,165,824 depth texels (96 MiB at 32 bits/texel, 192 MiB for
-both, excluding driver overhead; actual GL storage is implementation-dependent).
-D3D11 uses R32_TYPELESS storage with D32_FLOAT per-slice DSVs; only the composed
-array has an R32_FLOAT Texture2DArray SRV. A face is composed with a
-whole-subresource `CopySubresourceRegion`, since depth resources allow no partial
-copies. OpenGL uses DEPTH_COMPONENT24 arrays with one FBO per slice and composes
-with a depth `glBlitFramebuffer` (identical formats, NEAREST).
+both, excluding driver overhead). Vulkan uses `D32_SFLOAT` 2D-array images
+rendered one slice at a time; the composed array is sampled with `texelFetch`.
+A face is composed with a whole-subresource image copy
+(`Context::CopyImage` of the slice), since partial depth copies are not used;
+the restore program (`PointShadowRestoreVertex/Fragment`) rewrites only a
+rectangle of static depth where needed.
 The composed resource
-occupies texture unit/register 11, after material stages 0..7 and directional
+occupies source texture binding 11, after material stages 0..7 and directional
 maps 8..10. Allocation failure disables local shadows without disabling lighting.
 Static faces are cleared individually; composition overwrites the whole face, so
 other cached faces remain intact. One target/viewport save/restore scope
 (`BeginPass`/`EndPass`) covers all static renders and compositions of a frame.
 Face order is +X,-X,+Y,-Y,+Z,-Z; receivers load cell `(x, y)` of the face's
-slice in each API's texture origin.
+slice with the top-left texture origin.
 Each face uses a 90-degree perspective, near plane 4 and far plane equal to the
 emitter's radius. Geometry closer than the near plane cannot occlude that source.
 
@@ -1690,7 +1676,7 @@ and the normal's face-space right/up components:
 ```text
 gradientUV = -scale*near/D * (2*Nright, originSign*2*Nup)
 tapReference = reference + dot(gradientUV, tapUV - receiverUV)
-originSign = +1 for GL, -1 for D3D
+originSign = -1 (top-left target origin: 4 * kTargetUvScaleY)
 ```
 
 Geometric derivatives and light offsets are computed in focus-relative space;
@@ -1750,18 +1736,16 @@ plane to either end of the orthographic range along the light, so each map
 spans twice that extent. The far map has half the linear density of the others
 (7 world units per texel at 1536²): it receives only distant, small on-screen
 geometry, and the middle/far crossfade hides the change. If any cascade of the
-preferred set fails to allocate, the whole fallback set is requested. D3D11
-uses R32_TYPELESS storage, D32_FLOAT DSVs and R32_FLOAT SRVs; OpenGL uses
-DEPTH_COMPONENT24. All three projections/maps update together, each snapping
+preferred set fails to allocate, the whole fallback set is requested. The maps
+are `D32_SFLOAT` depth images sampled as textures. All three projections/maps update together, each snapping
 its focus phase to its own texel size; `shadowCascadeTexel.xyz` carries the
 three texel sizes to the receivers (`shadowParameters.z` is reserved zero).
 The sixteen-light local atlas is allocated independently, only after collection
 finds a visible eligible authored lamp, not merely when a focus is supplied.
 Disabled local shadows, vertex-local lighting, no lamps and effect-only lights
 therefore allocate no atlas. Allocation failure disables local collection until
-reinitialization; unshadowed local lighting remains available. OpenGL allocation
-preserves the current read/draw framebuffer and texture-unit bindings so first
-use during an active frame cannot redirect color submission.
+reinitialization; unshadowed local lighting remains available. First
+allocation during an active frame does not change the bound color targets.
 Focus-motion phase is retained in bounded fractional texels so stationary
 focus plus moving sunlight does not induce snapping jumps.
 
@@ -1773,7 +1757,7 @@ Backend material eligibility additionally requires writesDepth and excludes
 Shadow/InverseShadow blend masks. Material cutouts use their captured opacity
 texture, UV offset and at least 60/255 alpha reference. Legacy cutout casters
 sample that alpha with a dedicated trilinear, wrap-addressed sampler without
-anisotropic taps (`shadowAlphaSampler_` on both backends; the color pass keeps
+anisotropic taps (`shadowAlphaSampler_`; the color pass keeps
 16× anisotropic filtering). Seen from the light, grazing leaves and cloth would
 otherwise take up to sixteen taps per shadow texel; the mip-filtered test only
 softens coverage of nearly edge-on cutouts. Native masked materials keep their
@@ -1795,7 +1779,7 @@ texels of cascade *k* (the tent filter reads at most three texels from a
 receiver) and by 0.0001 NDC for CPU/GPU rounding. The inner cascade's matrix is
 the one built earlier in the same update, so snapping phases agree. Missing,
 non-finite or inverted bounds fail open. The test runs in the shared
-`ReplayShadowBatches` group and batch pre-tests on both backends and in the
+`ReplayShadowBatches` group and batch pre-tests and in the
 actor pre-test, where a fully excluded actor also skips its palette upload.
 Culling does not change any sampled depth: with the crowd fixture the replayed
 images are byte-identical, while directional shadow draws fall from 1,514 to
@@ -1840,8 +1824,8 @@ comparisons on a Vogel disk of half its width, each at its own receiver-plane
 depth, rotated per pixel by interleaved gradient noise and per frame by the
 temporal phase (`shadowCascadeTexel.w`), which the temporal resolve
 integrates. Only receivers with blockers within about five texels pay for the
-disk. The far map keeps its fixed tent. `shadow-receivers` (both backends,
-`SoftShadowChecks.h`) checks that a caster high above its receiver casts a
+disk. The far map keeps its fixed tent. `vulkan-shadow-receivers`
+(`SoftShadowChecks.h`) checks that a caster high above its receiver casts a
 penumbra at least twice the tent's, that deep shadow and open light keep their
 values, and that a contact shadow is byte-identical to the fixed filter.
 
@@ -1858,9 +1842,9 @@ distance in texels (`ShadowCreaseTolerance`, converted through the cascade
 matrix). The tolerance is zero on surfaces shaded with their own plane, so
 contact shadows on flat or sloped receivers keep their exact result. A first
 attempt with a fixed slope (0.5, 0.25 and 0.1 were tried) erased those contact
-shadows (`shadow-receivers`), because a fixed slope cannot tell a facet edge
+shadows (`vulkan-shadow-receivers`), because a fixed slope cannot tell a facet edge
 from a blocker resting on the surface. `CheckShadowCrease` (`SoftShadowChecks.h`,
-both backends) raises half of the shadow map above the receiver's plane. It
+on Vulkan) raises half of the shadow map above the receiver's plane. It
 requires the line on a plane-shaded receiver and no line once the shading
 normal leans 10 degrees.
 

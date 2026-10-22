@@ -4,7 +4,7 @@
 #include "stage_constants.glsl"
 #include "world_interface.glsl"
 
-// Locations mirror OpenGLVertexAttribute::World* and the D3D11 world layout.
+// Locations mirror the world vertex layout of VulkanStageRenderer.
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in ivec4 aLight;
 layout(location = 2) in vec2 aTexCoord0;

@@ -42,7 +42,7 @@ if(WIN32)
     target_link_libraries(PristonPlatform PUBLIC dbghelp ws2_32 winmm)
 endif()
 
-if(NOT WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
+if(NOT WIN32)
     add_library(PristonSdlHost STATIC
         sdl/Dialogs.cpp
         sdl/Input.cpp

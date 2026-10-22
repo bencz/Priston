@@ -13,8 +13,8 @@ enum class ShaderBindingType : unsigned char
 };
 
 // One Vulkan descriptor binding: uniform blocks keep their source binding,
-// textures are offset by kVulkanTextureBindingBase (GLSL and Direct3D keep
-// blocks and textures in separate binding namespaces, Vulkan does not).
+// textures are offset by kVulkanTextureBindingBase (the sources number blocks
+// and textures separately, Vulkan has one binding namespace).
 // The view type a combined image sampler expects.
 enum class ShaderImageDimension : unsigned char
 {
@@ -37,10 +37,9 @@ struct ShaderBinding
 inline constexpr unsigned int kVulkanTextureBindingBase = 8;
 
 // One stage of a program built from src/render/shaders by PristonShaderCompiler:
-// DXBC for D3D11, NUL-terminated GLSL 4.60 for OpenGL (size excludes the NUL),
-// or SPIR-V words for Vulkan with its descriptor bindings. Texture, sampler and
-// uniform block bindings and vertex attribute locations are those written in
-// the source (Vulkan textures offset as above).
+// SPIR-V words with the stage's descriptor bindings. Uniform block bindings and
+// vertex attribute locations are those written in the source; textures are
+// offset as above.
 struct CompiledShader
 {
     const void *code;

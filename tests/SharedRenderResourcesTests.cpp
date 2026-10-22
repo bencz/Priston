@@ -1,6 +1,5 @@
 #include "render/shared/BatchTextures.h"
 #include "render/shared/ShadowBatchTraversal.h"
-#include "render/shared/ShadowPassBindings.h"
 #include "render/shared/TexturePixels.h"
 #include "render/shared/TextureResidency.h"
 #include "render/shared/VisibilityQueries.h"
@@ -593,38 +592,6 @@ void ProjectedMaterials()
     Require(statistics.draws == 2 && statistics.triangles == 2 && statistics.vertexBytes == 192,
         "stream counts must describe issued events and uploaded payload");
 }
-void ShadowPassState()
-{
-    ShadowPassBindings<int, int, int, int> standalone;
-    standalone.BeginDraw();
-    Require(standalone.BindShared() && standalone.BindProgram(1) && standalone.BindGeometry(2) &&
-        standalone.BindPalette(3) && standalone.BindAlphaTest(false) && standalone.BindAlpha(0),
-        "standalone shadow draw skipped an unknown binding");
-    Require(!standalone.BindShared() && !standalone.BindProgram(1) && !standalone.BindGeometry(2) &&
-        !standalone.BindAlphaTest(false) && standalone.BindAlphaTest(true) && standalone.BindAlpha(4),
-        "shadow draw repeated or skipped a binding within one submission");
-    standalone.BeginDraw();
-    Require(!standalone.InPass() && standalone.BindShared() && standalone.BindProgram(1) &&
-        standalone.BindAlpha(4), "standalone shadow draw reused another call's bindings");
-    Require(!standalone.EndPass(), "standalone shadow draw was released as a pass");
-
-    ShadowPassBindings<int, int, int, int> pass;
-    Require(!pass.EndPass(), "unused shadow pass requested release");
-    pass.BeginPass();
-    pass.BeginDraw();
-    Require(pass.InPass() && pass.BindShared() && pass.BindProgram(1) && pass.BindGeometry(2) &&
-        pass.BindCutoutSampler(), "first pass draw skipped a binding");
-    pass.BeginDraw();
-    Require(!pass.BindShared() && !pass.BindProgram(1) && pass.BindGeometry(5) &&
-        !pass.BindCutoutSampler(), "pass bindings were not retained across submissions");
-    pass.ForgetSamplers();
-    Require(pass.BindCutoutSampler(), "material samplers did not invalidate the cutout sampler");
-    pass.Forget();
-    Require(pass.InPass() && pass.BindShared() && pass.BindProgram(1) && pass.BindGeometry(5),
-        "foreign pipeline use left shadow bindings trusted");
-    Require(pass.EndPass() && !pass.InPass() && pass.BindShared(),
-        "shadow pass end did not request release and forget its bindings");
-}
 } // namespace
 
 int main()
@@ -642,7 +609,6 @@ int main()
         MaterialOrder();
         GpuQueryState();
         ProjectedMaterials();
-        ShadowPassState();
     }
     catch (const std::exception &error)
     {

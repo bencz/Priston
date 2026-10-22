@@ -37,7 +37,7 @@ float RadicalInverse(std::uint32_t bits)
 }
 } // namespace
 
-void BuildCubeFaceViewProjection(const float eye[3], unsigned face, float farPlane, bool flipY, float out[16])
+void BuildCubeFaceViewProjection(const float eye[3], unsigned face, float farPlane, float out[16])
 {
     const Vector z = kFaceLook[face % 6];
     const Vector x = Cross(kFaceUp[face % 6], z);
@@ -51,7 +51,7 @@ void BuildCubeFaceViewProjection(const float eye[3], unsigned face, float farPla
     const float depthScale = farPlane / (farPlane - kEnvironmentNearPlane);
     const float projection[16] = {
         1.0f, 0.0f, 0.0f, 0.0f,
-        0.0f, flipY ? -1.0f : 1.0f, 0.0f, 0.0f,
+        0.0f, 1.0f, 0.0f, 0.0f,
         0.0f, 0.0f, depthScale, 1.0f,
         0.0f, 0.0f, -kEnvironmentNearPlane * depthScale, 0.0f};
     for (int row = 0; row < 4; ++row)

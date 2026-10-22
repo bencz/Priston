@@ -13,7 +13,7 @@
 #include "OptionalShadowAllocationChecks.h"
 #include "PostProcessResourceChecks.h"
 #include "RenderEvidence.h"
-#include "RenderTestWindow.h"
+#include "RenderTestMain.h"
 #include "render/scene/RenderMath.h"
 #include "render/scene/PointShadow.h"
 #include <algorithm>
@@ -212,7 +212,7 @@ struct Fixture
     }
     VkFormat DepthFormat() { return backend.vulkan.BackBufferDepth()->Desc().format; }
 
-    void Initialize(HWND window, int w, int h)
+    void Initialize(Priston::Platform::NativeWindowHandle window, int w, int h)
     {
         width = w;
         height = h;
@@ -608,7 +608,7 @@ struct Fixture
     }
 };
 
-void Run(HWND window, int width, int height)
+void Run(Priston::Platform::NativeWindowHandle window, int width, int height)
 {
     CheckOptionalShadowAllocation(window);
     Fixture fixture;
@@ -722,6 +722,11 @@ void Run(HWND window, int width, int height)
     const auto separated = fixture.Pixels();
     Require(separated[(height / 2 * width + width / 4) * 4] < 120 &&
         separated[(height / 2 * width + width * 3 / 4) * 4] > 250, "receiver bias erased a separated caster");
+    fixture.Plane(0, 0, 0.8f, 0, true, 0.25f / 3600.0f);
+    fixture.Draw();
+    const auto contact = fixture.Pixels();
+    Require(contact[(height / 2 * width + width / 4) * 4] < 120 && contact[(height / 2 * width + width * 3 / 4) * 4] > 250,
+        "receiver bias erased a nearby opaque blocker");
     for(unsigned samples : {1u, 8u})
     {
         if(samples == 8 && !fixture.EnableMultisampling())
@@ -749,16 +754,6 @@ int main(int argc, char **argv)
     TakeRenderEvidenceArgument(argc, argv);
     LampAssetDirectory() = TakeArgument(argc, argv, "--lamp-assets");
     const int width = 128, height = 128;
-    const auto window = CreateRenderTestWindow(L"Shadow receivers", width, height);
-    if(!window)
-        return 77;
-    int result = 0;
-    try { Run(window, width, height); }
-    catch(const std::exception &error)
-    {
-        std::fprintf(stderr, "%s\n", error.what());
-        result = 1;
-    }
-    DestroyWindow(window);
-    return result;
+    return RunRenderTest(L"Shadow receivers", width, height,
+        [&](Priston::Platform::NativeWindowHandle window) { Run(window, width, height); });
 }

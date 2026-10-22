@@ -16,12 +16,11 @@ void Require(bool condition, const char *message)
         throw std::runtime_error(message);
 }
 
-VideoMemoryStatus Headroom(std::int64_t mebibytes, std::uint64_t evictions = 0)
+VideoMemoryStatus Headroom(std::int64_t mebibytes)
 {
     VideoMemoryStatus status;
     status.valid = true;
     status.headroom = mebibytes * static_cast<std::int64_t>(kMiB);
-    status.evictions = evictions;
     return status;
 }
 
@@ -57,14 +56,6 @@ void TestStepDownAndRecovery()
     Require(governor.Update(Headroom(300), kBytesPerSample, 8, 42.0) == 8, "The limit was not reached again");
     Require(governor.Update(Headroom(300), kBytesPerSample, 4, 43.0) == 4, "A lowered limit was not applied at once");
 }
-
-void TestEvictions()
-{
-    SceneSampleGovernor governor;
-    Require(governor.Update(Headroom(2048, 7), kBytesPerSample, 8, 0.0) == 8, "Earlier evictions lowered the cap");
-    Require(governor.Update(Headroom(2048, 7), kBytesPerSample, 8, 2.0) == 8, "Unchanged evictions lowered the cap");
-    Require(governor.Update(Headroom(2048, 9), kBytesPerSample, 8, 3.0) == 4, "A new eviction did not lower the cap");
-}
 } // namespace
 
 int main()
@@ -73,7 +64,6 @@ int main()
     {
         TestInitialCap();
         TestStepDownAndRecovery();
-        TestEvictions();
     }
     catch (const std::exception &error)
     {

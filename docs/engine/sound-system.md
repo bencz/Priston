@@ -5,8 +5,9 @@
 The current CMake build compiles `src/Sound/Dxwav.cpp` and
 `src/presentation/audio/effectsnd.cpp` through the shared game source list in
 `cmake/GameSources.cmake`, for both roles. Client startup invokes audio; source
-membership is not proof that the server opens an audio device. Both OpenGL and
-D3D11 clients use the same SDL2 mixer, independently of their graphics API.
+membership is not proof that the server opens an audio device. The client uses
+the SDL2 mixer on every platform, independently of the Vulkan renderer (on
+Windows SDL provides audio only).
 There are no DirectSound objects or multimedia streaming timers in this active
 implementation. The older implementation reference below is historical: its
 `src/client` paths, COM objects, MMIO streaming, line numbers and client-only

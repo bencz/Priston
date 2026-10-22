@@ -117,12 +117,13 @@ transform selection is baked into the native vertex UVs.
 Sampling state belongs to each material binding, independently of cached image
 identity. Repeat, clamp-to-edge and mirrored-repeat, nearest/linear magnification
 and all six glTF minification modes are decoded into typed TextureSampling.
-Each stage renderer caches the finite sampler combinations for its device/context
-and releases them on shutdown. D3D11 uses s2..s9 for these samplers, preserving
-s0/s1 for legacy material/shadow sampling; OpenGL binds sampler objects on texture
-units 0..7 and clears them when the draw pass ends. Trilinear bindings (linear
-magnification and `LINEAR_MIPMAP_LINEAR`) sample with 16x anisotropic filtering,
-or the OpenGL maximum when lower, so ground and walls keep detail at grazing
+The stage renderer caches the finite sampler combinations for its device
+(`VulkanStageRenderer::ResolveMaterialSamplers`; Priston materials use the
+shared world sampler on every stage) and releases them on shutdown. Each
+sampler is combined with its stage's image in the eight elements of material
+texture binding 8. Trilinear bindings (linear magnification and
+`LINEAR_MIPMAP_LINEAR`) sample with 16x anisotropic filtering, or the device's
+`maxSamplerAnisotropy` when lower, so ground and walls keep detail at grazing
 angles.
 
 PBR samples sRGB color/emissive textures through hardware decoding; normal and
@@ -212,7 +213,7 @@ not establish optical transmission. The active boundaries are:
 | Authored input | Current interpretation and owner |
 |---|---|
 | `SMMAT_BLEND_ALPHA` | Source-alpha compositing, not a declaration that the surface is transparent. `ImportAse.cpp::ReadMaterial` defaults ordinary Priston materials to the corresponding native `BlendMode::Alpha`, preserving the removed group's default. With texture and vertex alpha 255, the surface remains opaque. |
-| `MapOpacity`, a usable `NameA`, or a `.tga` primary image | `RenderMesh.cpp::BatchUsesAlphaTest` enables cutout testing. `CaptureShadowBatchState` captures the opacity stage and UV offset for both backends. A material-level opacity flag does not make all its texels transparent. |
+| `MapOpacity`, a usable `NameA`, or a `.tga` primary image | `RenderMesh.cpp::BatchUsesAlphaTest` enables cutout testing. `CaptureShadowBatchState` captures the opacity stage and UV offset for the shadow passes. A material-level opacity flag does not make all its texels transparent. |
 | Embedded TGA alpha | `ImageDecode` preserves it; `PrepareWorldTexture` gives it precedence over an external opacity image, including a `NameA` that repeats the same TGA path. RGB brightness is not substituted for embedded alpha. |
 | BMP without an opacity image | World decoding supplies alpha 255. Neither black RGB nor an unused fourth BMP channel is a world-transparency contract. |
 | `Transparency` | The ASE stage's `SetVertexShade` bakes positive transparency into vertex alpha as `255 - BYTE(Transparency * 255)`. SMD loading preserves serialized vertex alpha; it does not repeat this bake. `FillBatchMaterial` selects the late pass for nonzero transparency and disables depth writes above 0.2. |

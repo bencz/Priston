@@ -63,12 +63,7 @@ void CheckItemImageAlpha(Priston::Render::ModernRenderBackend& backend,
             for(int y = 0; y < 88; ++y) for(int x = 0; x < 66; ++x)
             {
                 const auto* input = expected.data() + (y*66+x)*4;
-#ifdef PRISTON_RENDER_OPENGL
-                const int row = 127-y;
-#else
-                const int row = y;
-#endif
-                const auto* output = pixels.data() + (row*128+x)*4;
+                const auto* output = pixels.data() + (y*128+x)*4;
                 const int shade = ((x/8+y/8) % 2) ? 56 : 88;
                 for(int c = 0; c < 3; ++c)
                 {

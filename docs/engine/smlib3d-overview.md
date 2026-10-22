@@ -23,7 +23,7 @@ asset API does not expose those game rendering classes. Mutable effect/UI
 materials and texture references belong to `render/materials/EffectMaterials`;
 they share the existing backend image caches and retain their procedural clocks.
 
-Active graphics use OpenGL/D3D11 in `src/render`, not DirectDraw or Direct3D 3.
+Active graphics use Vulkan in `src/render`, not DirectDraw or Direct3D 3.
 Game fixed-point math and angle tables are owned by `src/core`; game configuration
 and INX metadata by `src/app/config` and `src/assets/models`. JPEG capture uses
 the portable codec through `render/resources/CaptureImage.cpp`; `CJpeg` has been

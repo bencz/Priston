@@ -217,7 +217,7 @@ public:
     VkCommandBuffer CommandBuffer() const { return commandBuffer_; }
     Device &Owner() const { return device_; }
 
-    // As in Direct3D 11 the viewport and scissor rectangle persist across target
+    // The viewport and scissor rectangle persist across target
     // changes (a draw without a viewport covers its targets), the scissor
     // applies to draws whose raster state enables it, and binding an image as a
     // target unbinds it as a texture.
@@ -238,7 +238,7 @@ public:
 
     void SetProgram(const Program *program);
     void SetBlend(const BlendState &blend, unsigned int target = 0);
-    // One state for every target, as Direct3D 11 without independent blending.
+    // One state for every target (no independent blending).
     void SetBlendAll(const BlendState &blend);
     void SetRaster(const RasterState &raster);
     const RasterState &Raster() const { return raster_; }
@@ -426,7 +426,7 @@ public:
     // Tightly packed bytes (texels, or 4x4 blocks) of one subresource; submits and waits.
     bool ReadImage(Image &image, std::uint32_t mip, std::uint32_t layer, std::vector<unsigned char> &bytes);
     // Zeroed 1x1 textures of each view type, bound where a program samples
-    // nothing (Direct3D 11 reads zero from an empty slot).
+    // nothing (an empty slot reads zero).
     Image &DefaultTexture(ShaderImageDimension dimension);
     // A zeroed buffer and texel view bound where a program reads nothing.
     VkBuffer EmptyBuffer() const { return emptyBuffer_.buffer; }

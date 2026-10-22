@@ -11,7 +11,9 @@
 #include "presentation/PresentationSettings.h"
 #include "render/scene/ProjectedGeometry.h"
 #include "render/scene/MeshLod.h"
+#include "render/resources/CaptureImage.h"
 #include "app/config/GameConfig.h"
+#include "platform/FileSystem.h"
 
 #include <algorithm>
 #include <atomic>
@@ -1693,9 +1695,48 @@ struct RenderDevice::Impl
 	ProjectedDrawState projectedState;
     std::vector<Priston::Render::ProjectedPrimitiveVertex> projectedScratch;
     std::vector<Priston::Render::UiSpriteVertex> uiScratch;
+    enum class CaptureRequest { None, Bmp, Jpeg } captureRequest = CaptureRequest::None;
 };
 
 RenderDevice renderDevice;
+
+namespace
+{
+void SaveCapture(const std::vector<unsigned char>& rgba, int width, int height, bool jpeg)
+{
+    const std::size_t stride = (static_cast<std::size_t>(width) * 3u + 3u) & ~std::size_t(3u);
+    std::vector<std::uint8_t> bgr(stride * static_cast<std::size_t>(height), 0u);
+    for(int y = 0; y < height; ++y)
+    {
+        const unsigned char* source = rgba.data() + static_cast<std::size_t>(y) * width * 4u;
+        std::uint8_t* destination = bgr.data() + stride * static_cast<std::size_t>(y);
+        for(int x = 0; x < width; ++x)
+        {
+            destination[x * 3 + 0] = source[x * 4 + 2];
+            destination[x * 3 + 1] = source[x * 4 + 1];
+            destination[x * 3 + 2] = source[x * 4 + 0];
+        }
+    }
+    const std::string timestamp = Priston::Render::Capture::Timestamp(true);
+    if(jpeg)
+        Priston::Render::Capture::DrawTimestamp(bgr, width, height, timestamp);
+    if(!Priston::Platform::EnsureDirectory("Capture"))
+        return;
+    Priston::Render::Capture::Save("Capture/" + timestamp + (jpeg ? ".jpg" : ".Bmp"), width, height, bgr, jpeg);
+}
+}
+
+void Capture(HWND, int fileFormatFlag)
+{
+    constexpr int kCaptureBmp = 100, kCaptureJpg = 200;
+    if(fileFormatFlag == kCaptureBmp || fileFormatFlag == kCaptureJpg)
+        renderDevice.RequestCapture(fileFormatFlag == kCaptureJpg);
+}
+
+void RenderDevice::RequestCapture(bool jpeg)
+{
+    impl_->captureRequest = jpeg ? Impl::CaptureRequest::Jpeg : Impl::CaptureRequest::Bmp;
+}
 
 namespace
 {
@@ -1900,9 +1941,18 @@ int RenderDevice::Flip()
         frameOverlayCallback();
     impl_->modern.SubmitUi(&impl_->legacyUi);
     impl_->legacyUi.Clear();
+    const auto capture = impl_->captureRequest;
+    impl_->captureRequest = Impl::CaptureRequest::None;
+    if(capture != Impl::CaptureRequest::None)
+        impl_->modern.CaptureNextComposition(true);
     const bool presented = impl_->modern.EndFrame(impl_->width, impl_->height);
     impl_->frameActive = false;
     impl_->sceneActive = false;
+    std::vector<unsigned char> captured;
+    int capturedWidth = 0, capturedHeight = 0;
+    if(capture != Impl::CaptureRequest::None &&
+        impl_->modern.CapturedComposition(captured, capturedWidth, capturedHeight))
+        SaveCapture(captured, capturedWidth, capturedHeight, capture == Impl::CaptureRequest::Jpeg);
     if(!presented) return FALSE;
     // Retain culled models briefly; frame snapshots pin submitted geometry and
     // textures independently of this cache and the item's lifetime.

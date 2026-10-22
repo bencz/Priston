@@ -78,7 +78,6 @@ enum class RenderDebugView : unsigned int { Off, Albedo, Normals, Roughness, Lig
 // Benchmarks and tests set them through SetDeveloperSettings.
 struct DeveloperSettings
 {
-    bool openGlDebug = false;
     // Khronos validation layer on the Vulkan device, when it is installed.
     bool vulkanValidation = false;
     RenderDebugView renderDebugView = RenderDebugView::Off;

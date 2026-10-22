@@ -1,7 +1,7 @@
 # PTClassic Documentation Index
 
 Build entry point: [current CMake targets and contracts](architecture/01-build-and-project-structure.md).
-The active runtime is 64-bit, with OpenGL/D3D11 rendering and an in-tree
+The active runtime is 64-bit, with Vulkan rendering (Windows and Linux) and an in-tree
 SQLite/PostgreSQL persistence layer. Historical Windows x86/ODBC references are
 not the build or database contract for current targets.
 
@@ -43,7 +43,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 | [architecture/02-client-server-split.md](architecture/02-client-server-split.md) | Client/Server Code Split | How `_W_SERVER` and the secondary macros in `NetType.h`/`language.h` split client and server code paths within the same `.cpp` files. |
 | [architecture/render-pipeline.md](architecture/render-pipeline.md) | Current Rendering Pipeline | Backend implementation boundaries and shared algorithms; ordered scene capture/replay, exact barriers, snapshot ownership, local/directional shadow fallback, pending UI and visibility-query behavior. |
 | [architecture/shared-runtime-lifetime.md](architecture/shared-runtime-lifetime.md) | Shared Runtime Ownership | SDL subsystem references, FFmpeg/audio/rendering ownership and application shutdown order. |
-| [architecture/vulkan-backend.md](architecture/vulkan-backend.md) | Vulkan Backend | The Vulkan renderer replacing Direct3D 11 and OpenGL: SPIR-V generation with remapped bindings, the core device/context/synchronization layer, milestones and parity criteria. |
+| [architecture/vulkan-backend.md](architecture/vulkan-backend.md) | Vulkan Backend | The only renderer (Direct3D 11 and OpenGL were removed after parity): Win32/SDL surfaces, SPIR-V generation with remapped bindings, the core device/context/synchronization layer, test policy, milestones and the recorded parity measurements. |
 | [architecture/rendering-modernization.md](architecture/rendering-modernization.md) | Renderer Modernization | Renderer design reference: retained scene, clustered forward rendering, map lights, budgeted shadows, PBR materials, measurement and migration from legacy DirectX interfaces. |
 
 ---
@@ -68,7 +68,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 
 | Doc | Title | Description |
 |---|---|---|
-| [engine/render-device-and-states.md](engine/render-device-and-states.md) | Render Device and States | Typed OpenGL/D3D11 submission, material/layer decoding, projected vertices, alpha/blend/texture state and lifetime contracts; historical SDK state tables retained as semantic reference. |
+| [engine/render-device-and-states.md](engine/render-device-and-states.md) | Render Device and States | Typed Vulkan submission, screenshots, material/layer decoding, projected vertices, alpha/blend/texture state and lifetime contracts; historical SDK state tables retained as semantic reference. |
 | [engine/software-render-pipeline.md](engine/software-render-pipeline.md) | Procedural Geometry and Projected Rendering | ProjectedGeometry ownership, stable paged records, Q8 camera transforms, frustum clipping, vertex lighting, typed color/UV emission, outline validation and ordered material submission. |
 | [engine/materials-and-blend-modes.md](engine/materials-and-blend-modes.md) | Materials and Blend Modes | Native model materials and procedural EffectMaterial ownership, texture reference lifetime, all seven frozen blend equations, opacity/coverage passes and metallic/roughness or unlit shader contracts. |
 | [engine/lighting-and-shadows.md](engine/lighting-and-shadows.md) | Lighting & Shadows | Active pixel lighting, the 1200-byte shader layout, smooth shading normals, server-synchronized time/weather palette, coupled authored sky transitions, twilight lamp/lens intensity, directional cascades and sixteen cached local-light shadow layers. Retained asset-lighting reference: static directional light `pLight`, the two per-vertex N·L paths, the `sLight` accumulator, baked stage lighting, the 64-slot dynamic light pools, SelfIllum emissive override, the SHADOW/INVSHADOW blend factors, and the fact `makeshadow.cpp` is collision math only (no shadow rendering). |

@@ -227,48 +227,6 @@
     "next_step": "Instrumentar razão das barreiras e separar captura de execução. Remover barreiras só com contrato de pixels/versionamento; caster fora da câmera pode ser necessário.",
     "validation": "Current-frame-shadow, world-replay-barrier, textura/mesh snapshot, alpha e resize."
   },
-  "src/render/backends/opengl/OpenGLStageRenderer.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Quatro grupos de material, culling antes de draw, paletas e opacity pass",
-    "next_step": "Não remover os quatro loops como duplicação: filtros particionam batches. Medir upload de paleta por draw/cascata e ring buffers; opacity pass adicional pode ser necessário.",
-    "validation": "Draws por entidade/material/passe/cascata, bytes e waits; paridade entre backends e imagens de referência."
-  },
-  "src/render/backends/d3d11/D3D11StageRenderer.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Quatro grupos de material, culling antes de draw, paletas e opacity pass",
-    "next_step": "Não remover os quatro loops como duplicação: filtros particionam batches. Medir upload de paleta por draw/cascata e ring buffers; opacity pass adicional pode ser necessário.",
-    "validation": "Draws por entidade/material/passe/cascata, bytes e waits; paridade entre backends e imagens de referência."
-  },
-  "src/render/backends/opengl/OpenGLActorResources.h": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Atualização/caches de topologia e pose",
-    "next_step": "Conservar cache existente e identificar repetição real em seleções/equipamentos/talk antes de compartilhar pose.",
-    "validation": "Modelos com seleção distinta, conversa, escala, paleta máxima e fallback CPU."
-  },
-  "src/render/backends/d3d11/D3D11ActorResources.h": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Atualização/caches de topologia e pose",
-    "next_step": "Conservar cache existente e identificar repetição real em seleções/equipamentos/talk antes de compartilhar pose.",
-    "validation": "Modelos com seleção distinta, conversa, escala, paleta máxima e fallback CPU."
-  },
-  "src/render/backends/opengl/OpenGLMesh.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "CaptureSnapshotInto",
-    "next_step": "Buffers compartilhados não equivalem a upload duplicado; metadados de batches ainda são copiados e lifetime precisa permanecer imutável.",
-    "validation": "Mesh mutation/snapshot, recursos liberados/reutilizados entre captura e replay."
-  },
-  "src/render/backends/d3d11/D3D11Mesh.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "CaptureSnapshotInto",
-    "next_step": "Buffers compartilhados não equivalem a upload duplicado; metadados de batches ainda são copiados e lifetime precisa permanecer imutável.",
-    "validation": "Mesh mutation/snapshot, recursos liberados/reutilizados entre captura e replay."
-  },
-  "src/render/backends/opengl/OpenGLFunctions.cpp": {
-    "extent": "targeted-analysis; not full semantic coverage",
-    "scope": "Registro de funções OpenGL",
-    "next_step": "Manter tabela/loader coesos; função longa de registro não demonstra gargalo nem exige extração em vários arquivos.",
-    "validation": "Símbolos obrigatórios/opcionais e inicialização do backend."
-  },
   "src/render/shaders/glsl/opengl_stage_fragment.glsl": {
     "extent": "targeted-analysis; not full semantic coverage",
     "scope": "Materiais multistage, alpha, receiver e derivadas",

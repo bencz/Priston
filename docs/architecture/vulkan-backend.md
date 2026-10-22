@@ -1,46 +1,67 @@
 # Vulkan backend
 
-The Vulkan renderer replaces the Direct3D 11 and OpenGL backends once it reaches
-parity: the full render test suite passes on it and its image evidence matches
-Direct3D 11 within the tests' tolerances. Until then the three backends coexist,
-selected at configure time (`PRISTON_RENDER_BACKEND=vulkan`, presets
-`windows-vulkan` and `linux-vulkan`, vcpkg feature `vulkan`: Vulkan headers,
-volk, the Vulkan Memory Allocator and SPIRV-Tools). Every `Modern*` type of `BackendTypes.h`
-has a Vulkan class, so the client and the engine build and run on it; window
-presentation exists only on Windows so far (`VK_KHR_win32_surface`).
+Vulkan is the only renderer, on Windows and Linux. The Direct3D 11 and OpenGL
+backends (`src/render/backends/d3d11`, `src/render/backends/opengl`) were
+removed once Vulkan reached parity: the full render test suite passes on it and
+its image evidence matched Direct3D 11 within the tests' tolerances (the
+comparisons below are kept as the record of that parity). There is no renderer
+option or renderer definition; `render/backends/BackendTypes.h` maps every
+`Modern*` type to its Vulkan class. Presets: `windows-vulkan` (Visual Studio,
+x64-windows), `linux-vulkan` (Ninja) and `linux-scalar` (`linux-vulkan` without
+the x86 SIMD paths). Vulkan-Headers, volk, the Vulkan Memory Allocator,
+SPIRV-Tools, SPIRV-Cross and glslang are plain vcpkg dependencies on every
+platform (no manifest feature).
+
+The window surface is platform-specific and created by `VulkanCore`:
+
+- **Windows**: the game's Win32 window, `VK_KHR_win32_surface`
+  (`vkCreateWin32SurfaceKHR`; `VK_USE_PLATFORM_WIN32_KHR` is a public
+  definition of `PristonVulkanCore`).
+- **Linux (every non-Windows build)**: the SDL host
+  (`src/platform/sdl/Window.cpp`, target `PristonSdlHost`) creates an
+  `SDL_WINDOW_VULKAN` window without a GL context. `VulkanCore` enables the
+  instance extensions `SDL_Vulkan_GetInstanceExtensions` reports for it and
+  creates the surface with `SDL_Vulkan_CreateSurface`, so `PristonVulkanCore`
+  links SDL2 outside Windows.
+
+Linux builds are compile-checked (in WSL Debian); runtime validation on real
+Linux hardware and drivers has not been done by the automated workflow and is
+left to the user. Treat Linux presentation, swap chain recreation and driver
+behaviour as unverified until it is.
 
 ## Shaders
 
 Shaders stay single-source GLSL 4.50 (`src/render/shaders`). `PristonShaderCompiler
---backend vulkan` compiles every manifest entry with Vulkan semantics
-(`PRISTON_VULKAN`, SPIR-V 1.6, Vulkan 1.3 environment), runs the SPIRV-Tools
-performance passes over it (drivers receive the SPIR-V itself, as FXC optimizes
-the Direct3D 11 DXBC; the world pass got about 0.2 ms faster at 1080p on a GTX
-1050 Ti) and keeps it:
+--manifest shaders.txt --output CompiledShaders.h` compiles every manifest entry
+with Vulkan semantics (SPIR-V 1.6, Vulkan 1.3 environment), runs the
+SPIRV-Tools performance passes over it (drivers receive the SPIR-V itself; the
+optimization made the world pass about 0.2 ms faster at 1080p on a GTX 1050 Ti)
+and keeps it:
 
-- GLSL and Direct3D give uniform blocks and textures separate binding
-  namespaces; Vulkan does not. Uniform blocks keep their source bindings (0-3)
-  and every texture binding is offset by `kVulkanTextureBindingBase` (8,
-  `render/shared/CompiledShader.h`). The compiler patches the binding
-  decoration's literal in the SPIR-V words (SPIRV-Cross
-  `get_binary_offset_for_decoration`); glslang's binding shift does not apply to
-  explicit bindings in Vulkan mode.
+- The sources give uniform blocks and textures separate binding numbers, a
+  convention Vulkan's single binding namespace does not have. Uniform blocks
+  keep their source bindings (0-3) and every texture binding is offset by
+  `kVulkanTextureBindingBase` (8, `render/shared/CompiledShader.h`). The
+  compiler patches the binding decoration's literal in the SPIR-V words
+  (SPIRV-Cross `get_binary_offset_for_decoration`); glslang's binding shift
+  does not apply to explicit bindings in Vulkan mode.
 - `samplerBuffer` texel buffers (the light clusters) carry no sampler and become
   uniform texel buffers.
-- SPIRV-Cross reflects each stage's descriptor bindings into a `ShaderBinding`
-  table in the generated header (`CompiledShader::bindings`), with the view
-  type a sampler expects (2D, 2D array, cube, 3D); a program's push
-  descriptor set layout is the union of its two stages.
+- SPIRV-Cross (core library only; no source translation) reflects each stage's
+  descriptor bindings into a `ShaderBinding` table in the generated header
+  (`CompiledShader::bindings`), with the view type a sampler expects (2D, 2D
+  array, cube, 3D); a program's push descriptor set layout is the union of its
+  two stages.
 - A sampler array is one binding with one element per entry: the material
   stages `uTexture[8]` of the stage and projected programs are elements 0-7
   of binding 8, the shadow cascades `uShadowMap[3]` elements of binding 16.
-  Direct3D 11 spreads the same arrays over consecutive registers.
-- `PRISTON_VERTEX_INDEX` names `gl_VertexIndex` under Vulkan, `gl_VertexID`
-  otherwise.
+- Vertex shaders read `gl_VertexIndex` directly; there is no backend macro
+  (`common.glsl` defines only `PRISTON_VERTEX_SHADER` or
+  `PRISTON_FRAGMENT_SHADER`, plus each manifest line's own defines).
 
-Vulkan follows the Direct3D conventions the shaders are written for: clip depth
-in [0, 1], top-left window and texture origins and downward screen derivatives.
-The viewport is flipped (negative height) so that clip y points up.
+The shaders use clip depth in [0, 1], top-left window and texture origins
+(render-target v = 0 at the top row) and downward screen derivatives. The
+viewport is flipped (negative height) so that clip y points up.
 
 ## Core (`src/render/backends/vulkan/VulkanCore.{h,cpp}`)
 
@@ -70,7 +91,8 @@ The viewport is flipped (negative height) so that clip y points up.
 - **Image**: one image, its default view (cube, array or 2D over every mip and
   layer) and lazily created single-subresource views. Each mip and layer keeps
   the layout, stages and accesses it was last used with.
-- **Context**: the binding model of a Direct3D 11 immediate context.
+- **Context**: modelled on the binding model of a Direct3D 11 immediate
+  context, which the passes were written against.
   - Render targets, program, blend, raster state, vertex and index buffers,
     uniforms (copied into the ring), textures and texel buffers stay bound.
   - The viewport and scissor rectangle persist across target changes; a draw
@@ -85,7 +107,7 @@ The viewport is flipped (negative height) so that clip y points up.
     tracked state (ending dynamic rendering when a barrier is needed), begins
     rendering with `LOAD`/`STORE`, binds the cached pipeline and sets the
     dynamic state. Blend state is set per target or for every target at once,
-    as Direct3D 11 does without independent blending.
+    as Direct3D 11 did without independent blending.
   - The dynamic state covers viewport, scissor, cull, front face, topology,
     depth test/write/compare and bias.
   - A draw records only what changed since the previous one in the command
@@ -94,7 +116,7 @@ The viewport is flipped (negative height) so that clip y points up.
     them all). Preparing ~3,200 draws went from 13 ms to 1.9 ms of CPU per frame.
   - Descriptors are pushed (`vkCmdPushDescriptorSetKHR`). A binding a program
     reads but the caller left empty receives a zeroed 1x1 texture of the view
-    type the shader declares (Direct3D 11 reads zero from an empty slot), a
+    type the shader declares (the passes expect an empty slot to read zero), a
     zeroed uniform buffer or an empty texel view.
   - Clears use `vkCmdClearAttachments`. Copies, resolves, mip blits (every
     layer of a mip in one blit), image and buffer uploads and readbacks
@@ -116,12 +138,18 @@ The viewport is flipped (negative height) so that clip y points up.
 - alpha blending;
 - a blit mip chain;
 - program creation for every manifest pair;
-- a driver-compiled pipeline for every full-screen program.
+- a driver-compiled pipeline for every full-screen program;
+- the GPU frame profiler's timestamp ring (`VulkanGpuFrameProfiler`, linked
+  into the test): a disabled profiler emits nothing, unmatched or repeated
+  markers are dropped, a full 16-frame ring never overwrites a pending frame
+  and recovers after polling.
+
+It returns 77 (skipped) without a Vulkan 1.3 device.
 
 ## Backend classes (`src/render/backends/vulkan/`)
 
-Each class ports its Direct3D 11 counterpart call for call over the context;
-the differences are the ones Vulkan imposes:
+Each class was ported call for call from its (now removed) Direct3D 11
+counterpart over the context; the differences are the ones Vulkan imposes:
 
 - **Render backend**: the swap chain and a D24S8 (else D32S8) back-buffer depth.
   VSync changes the present mode, so the swap chain is recreated on the next
@@ -131,8 +159,8 @@ the differences are the ones Vulkan imposes:
   submission still reads: the replaced one retires with the recording serial
   and is reused once complete (the rename of a Direct3D 11 discard map).
   Captured snapshots keep their generation alive.
-- **Texture caches**: decoding is shared with OpenGL (no WIC), so the backend
-  builds on every platform. Levels upload through the ring; a level that
+- **Texture caches**: decoding uses the portable shared decoders (no WIC), so
+  the backend builds on every platform. Levels upload through the ring; a level that
   breaks the halving chain ends the mip chain.
 - **Stage renderer**: per-draw uniforms, bone palettes and actor normal
   matrices are ring ranges (identical consecutive constants reuse their range
@@ -143,9 +171,7 @@ the differences are the ones Vulkan imposes:
 - **GPU profiler**: timestamp pairs per pass in one pool per ring frame,
   converted with the device's timestamp period.
 
-It returns 77 without a Vulkan 1.3 device.
-
-## Performance against Direct3D 11
+## Performance against Direct3D 11 (before its removal)
 
 Crowd benchmark, Ricarten at night with 30 actors and the props, visible window,
 GTX 1050 Ti (2026-10-22): every pass except the world costs the same on both
@@ -165,33 +191,39 @@ upscaling) brings the Vulkan world pass to 8.7 ms and the frame from 21.9 to
 | M2 | Render backend (swap chain contract), texture and UI caches, meshes, resource backend, UI renderer | Done |
 | M3 | Stage renderer, directional and point shadows, projected primitives: the world | Done |
 | M4 | HDR composition and the screen-space effects (camera depth, AO, TAA, motion blur, volumetric light, depth of field, probes), GPU timestamps | Done |
-| M5 | Every render test on Vulkan, image parity with Direct3D 11; then ray tracing and removal of Direct3D 11 and OpenGL | In progress |
+| M5 | Every render test on Vulkan, image parity with Direct3D 11, removal of Direct3D 11 and OpenGL | Done |
+| M6 | Ray tracing | Not started |
 
-Render tests shared by the backends open a hidden borderless Win32 window on
-Direct3D 11 and Vulkan (`tests/RenderTestWindow.h`: the swap chain takes the
-client size) and read the back buffer through `ReadPresentation`;
-`tests/RenderTestMain.h` (`RunRenderTest`) gives a test that window, or an SDL
-OpenGL 4.6 context on OpenGL, so one source runs on every backend. Every test of
-the Vulkan tree passes. The scene-level tests that were OpenGL-only (ambient
-occlusion, current-frame shadows, solar shadow replay, world replay barriers)
-now use it and read through the generic API: `ReadSceneColor`,
+### Test policy
+
+Render tests run on Vulkan through the generic render API: they drive the
+`Modern*` types of `BackendTypes.h`, not backend internals, and read results
+through `ReadPresentation` (the presented back buffer), `ReadSceneColor`,
 `ReadDirectionalShadowDepth` (a cascade's depth) and
-`CaptureNextComposition(true)` (the composed frame with the HUD). Porting them
-found that Direct3D 11 and Vulkan drew projected primitives and UI outside the
-game's scissor rectangle; both now clip to it like OpenGL, whose scissor is
-global state. Tests that check one backend's internals (OpenGL object lifetime,
-Direct3D 11 swap-chain details) leave with that backend.
+`CaptureNextComposition(true)` (the composed frame with the HUD).
+`tests/RenderTestMain.h` (`RunRenderTest`) gives each test its window; on
+Windows that is a hidden borderless Win32 window (`tests/RenderTestWindow.h`:
+the swap chain takes the client size). A test returns 77 (skipped) when no
+window or Vulkan 1.3 device is available. Tests that checked only Direct3D 11
+or OpenGL internals (OpenGL object lifetime, Direct3D 11 swap-chain details,
+the Direct3D 11 buffer `ByteWidth` bounds) were removed with those backends.
+The backend itself is covered by two suites:
 
-The shared shading checks (`tests/*Checks.h`: local, environment and soft
-shadow lighting, actor presentation, projected materials, post-process
-resources, point shadow receivers) run on Vulkan through
-`tests/VulkanShadowReceiverTests.cpp`, a fixture that draws into its own RGBA8
-target outside the swap chain's frames with synthetic cascades and point atlas,
-with MSAA 8x and the rasterized-plane regressions. Shadow composition, clip
-volumes, skinned visibility, UI submission (with the Direct3D 11 UI and texture
-update cases), item image alpha, stage uniform uploads, GPU diagnostics and
-world frame resources were rewritten over the generic API and run on every
-backend.
+- `vulkan-core` (above): the core layer, programs, pipelines and the GPU
+  profiler, offscreen.
+- `vulkan-shadow-receivers` (`tests/VulkanShadowReceiverTests.cpp`): the
+  shared shading checks (`tests/*Checks.h`: local, environment and soft shadow
+  lighting, actor presentation, projected materials, post-process resources,
+  point shadow receivers) in a fixture that draws into its own RGBA8 target
+  outside the swap chain's frames with synthetic cascades and point atlas, with
+  MSAA 8x and the rasterized-plane regressions.
+
+Shadow composition, clip volumes, skinned visibility, UI submission, item image
+alpha, stage uniform uploads, GPU diagnostics, world frame resources, ambient
+occlusion, current-frame shadows, solar shadow replay and world replay barriers
+run over the generic API. Porting the scene-level tests found that the
+Direct3D 11 and Vulkan backends drew projected primitives and UI outside the
+game's scissor rectangle; Vulkan clips both to it.
 
 Image parity (crowd benchmark, Ricarten, 30 actors with props and lamps,
 1920x1009, `RenderScale=100`, Direct3D 11 against Vulkan, 2026-10-22): the

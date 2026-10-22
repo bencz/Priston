@@ -35,7 +35,7 @@ class AnalyzeFrameMetricsTests(unittest.TestCase):
         return handle.name
 
     def base_rows(self):
-        rows = [metadata("renderer", "opengl"), metadata("vendor", "test"), metadata("version", "1"),
+        rows = [metadata("renderer", "vulkan"), metadata("vendor", "test"), metadata("version", "1"),
                 metadata("resolution", "1920x1080"), metadata("scene", "fixed"),
                 metadata("entityCount", "100"), metadata("effectiveMSAA", "4"),
                 metadata("captureComplete", "true")]

@@ -30,10 +30,8 @@ void operator delete[](void* memory) noexcept { std::free(memory); }
 void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
 void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
-#ifdef PRISTON_RENDER_D3D11
-#include "render/backends/d3d11/D3D11UiRenderer.h"
-#include <wrl/client.h>
-#endif
+#include "render/backends/vulkan/VulkanUiRenderer.h"
+#include "render/backends/vulkan/VulkanUiTextureCache.h"
 
 class smCHAR;
 smCHAR* CheckOtherPlayPosi(int, int, int) { return nullptr; }
@@ -50,62 +48,52 @@ void Require(bool value, const char* message)
 
 constexpr int width = 240, height = 60;
 
-#ifdef PRISTON_RENDER_D3D11
-void CheckD3D11(const unsigned char* pixels)
+void CheckVulkan(const unsigned char* pixels)
 {
-    using Microsoft::WRL::ComPtr;
     using namespace Priston::Render;
-    ComPtr<ID3D11Device> device;
-    ComPtr<ID3D11DeviceContext> context;
-    Require(SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0,
-        nullptr, 0, D3D11_SDK_VERSION, &device, nullptr, &context)), "D3D11 WARP device failed");
-    D3D11_TEXTURE2D_DESC desc{};
-    desc.Width = width;
-    desc.Height = height;
-    desc.MipLevels = desc.ArraySize = desc.SampleDesc.Count = 1;
-    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    desc.BindFlags = D3D11_BIND_RENDER_TARGET;
-    ComPtr<ID3D11Texture2D> target, readback;
-    ComPtr<ID3D11RenderTargetView> view;
-    Require(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, &target)), "render target failed");
-    Require(SUCCEEDED(device->CreateRenderTargetView(target.Get(), nullptr, &view)), "target view failed");
-    desc.BindFlags = 0;
-    desc.Usage = D3D11_USAGE_STAGING;
-    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    Require(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, &readback)), "readback texture failed");
-    context->OMSetRenderTargets(1, view.GetAddressOf(), nullptr);
-    const float clear[] = {0.25f, 0.5f, 0.75f, 1};
-    context->ClearRenderTargetView(view.Get(), clear);
-    D3D11UiTextureCache textures;
-    const auto* texture = textures.CreateFromRgba(device.Get(), "gdi-test", pixels, width, height);
-    Require(texture != nullptr, "GDI texture upload failed");
-    D3D11UiRenderer renderer;
-    Require(renderer.Initialize(device.Get()), "UI renderer initialization failed");
-    // UI draws clip to the backend's scissor rectangle, the whole target here.
-    const D3D11_RECT scissor{0, 0, width, height};
-    context->RSSetScissorRects(1, &scissor);
-    renderer.Begin(context.Get(), width, height);
-    renderer.DrawQuad({0, 0, float(width), float(height)}, 0, 0, 1, 1, 0xffffffffu, texture);
-    renderer.End(context.Get());
-    context->CopyResource(readback.Get(), target.Get());
-    D3D11_MAPPED_SUBRESOURCE mapped{};
-    Require(SUCCEEDED(context->Map(readback.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "readback failed");
-    bool correct = true;
-    for(int y = 0; y < height; ++y)
-        for(int x = 0; x < width; ++x)
-        {
-            const auto* input = pixels + (y * width + x) * 4;
-            const auto* output = static_cast<const unsigned char*>(mapped.pData) + y * mapped.RowPitch + x * 4;
+    Vulkan::Device device;
+    if(!device.Initialize(nullptr, width, height, false, true))
+    {
+        std::printf("No Vulkan 1.3 device; Vulkan text case skipped\n");
+        return;
+    }
+    {
+        Vulkan::ImageDesc desc;
+        desc.width = width;
+        desc.height = height;
+        desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+        auto target = device.CreateImage(desc, "gdi text target");
+        Require(target != nullptr, "Vulkan render target failed");
+        VulkanUiTextureCache textures;
+        const auto* texture = textures.CreateFromRgba(&device, "gdi-test", pixels, width, height);
+        Require(texture != nullptr, "Vulkan GDI texture upload failed");
+        VulkanUiRenderer renderer;
+        Require(renderer.Initialize(&device), "Vulkan UI renderer initialization failed");
+        Vulkan::Context& context = device.Immediate();
+        context.SetRenderTarget(target.get());
+        const float clear[] = {0.25f, 0.5f, 0.75f, 1};
+        context.ClearColor(0, clear);
+        context.SetScissor(0, 0, width, height);
+        renderer.Begin(&context, width, height);
+        renderer.DrawQuad({0, 0, float(width), float(height)}, 0, 0, 1, 1, 0xffffffffu, texture);
+        renderer.End(&context);
+        std::vector<unsigned char> output;
+        Require(device.ReadImage(*target, 0, 0, output) && output.size() == std::size_t(width) * height * 4,
+            "Vulkan readback failed");
+        bool correct = true;
+        for(int i = 0; i < width * height; ++i)
             for(int c = 0; c < 3; ++c)
             {
-                const int expected = input[3] ? input[c] : int(clear[c] * 255 + 0.5f);
-                correct = correct && std::abs(int(output[c]) - expected) <= 1;
+                const int expected = pixels[i * 4 + 3] ? pixels[i * 4 + c] : int(clear[c] * 255 + 0.5f);
+                correct = correct && std::abs(int(output[i * 4 + c]) - expected) <= 1;
             }
-        }
-    context->Unmap(readback.Get(), 0);
-    Require(correct, "D3D11 text or transparent background rendered incorrectly");
+        Require(correct, "Vulkan text or transparent background rendered incorrectly");
+        renderer.Shutdown();
+        textures.Clear();
+        device.Flush();
+    }
+    device.Shutdown();
 }
-#endif
 
 void PaintLabel(HDC dc, COLORREF color, bool drawText, int x, int y)
 {
@@ -163,9 +151,7 @@ void CheckText(COLORREF color, bool drawText)
                 Require(p[3] == 0, "GDI text made the untouched background opaque");
         }
     Require(covered > 50, "GDI text has no visible alpha coverage");
-#ifdef PRISTON_RENDER_D3D11
-    CheckD3D11(pixels);
-#endif
+    CheckVulkan(pixels);
 }
 
 void CheckSurfaceLifetime()

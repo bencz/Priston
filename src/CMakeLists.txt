@@ -97,18 +97,7 @@ if(PRISTON_BUILD_CLIENT)
 	target_sources(PristonClient PRIVATE
 		Server/database/ServerPersistence.cpp)
     if(NOT WIN32)
-        target_sources(PristonClient PRIVATE
-            platform/sdl/Capture.cpp
-            platform/sdl/ClientMain.cpp)
-    else()
-        target_sources(PristonClient PRIVATE platform/windows/Capture.cpp)
-    endif()
-    if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
-        target_compile_definitions(PristonClient PRIVATE PRISTON_RENDER_OPENGL=1)
-    elseif(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
-        target_compile_definitions(PristonClient PRIVATE PRISTON_RENDER_VULKAN=1)
-    else()
-        target_compile_definitions(PristonClient PRIVATE PRISTON_RENDER_D3D11=1)
+        target_sources(PristonClient PRIVATE platform/sdl/ClientMain.cpp)
     endif()
 endif()
 
@@ -125,11 +114,7 @@ if(PRISTON_BUILD_SERVER)
         ZLIB::ZLIB
         PristonServerDatabase)
     if(NOT WIN32)
-        target_sources(PristonServer PRIVATE
-            platform/posix/ServerMain.cpp
-            platform/sdl/Capture.cpp)
-    else()
-        target_sources(PristonServer PRIVATE platform/windows/Capture.cpp)
+        target_sources(PristonServer PRIVATE platform/posix/ServerMain.cpp)
     endif()
     target_compile_definitions(PristonServer PRIVATE _W_SERVER=1)
     if(PRISTON_DATABASE_BACKEND STREQUAL "sqlite")

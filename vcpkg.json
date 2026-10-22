@@ -12,13 +12,15 @@
     "mikktspace",
     { "name": "sdl2", "platform": "windows" },
     "spirv-cross",
+    "spirv-tools",
     { "name": "sqlite3", "platform": "windows" },
+    "volk",
+    "vulkan-headers",
+    "vulkan-memory-allocator",
     { "name": "zlib", "platform": "windows" },
     "zstd"
   ],
   "features": {
-    "opengl": { "description": "Dependencies for the optional OpenGL renderer", "dependencies": [{ "name": "freetype", "platform": "windows" }] },
-    "vulkan": { "description": "Dependencies for the Vulkan renderer", "dependencies": ["vulkan-headers", "volk", "vulkan-memory-allocator", "spirv-tools"] },
     "postgresql": { "description": "Dependencies for the optional PostgreSQL database", "dependencies": [{ "name": "libpq", "platform": "windows" }] }
   }
 }

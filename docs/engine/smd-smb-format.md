@@ -898,7 +898,7 @@ mode it registers texture handles; other modes still parse and validate filename
 blobs but return null texture handles. This separates headless geometry loading
 from render resource creation. Stage geometry remains needed for collision
 queries (GetHeight, CheckSolid, CheckNextMove). GPU rendering is provided by the
-selected OpenGL/D3D11 backend, not by serialized DirectDraw resources.
+Vulkan backend, not by serialized DirectDraw resources.
 
 ---
 

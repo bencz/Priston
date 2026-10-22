@@ -3,7 +3,10 @@
 > Historical document: several paths and pipeline descriptions below predate the
 > current CMake/domain migration. Use [the current code map](code-map.md) and
 > [render pipeline](render-pipeline.md) for the active implementation. The bundled
-> `Dependency/` SDK was removed; it is not required by the current build.
+> `Dependency/` SDK was removed; it is not required by the current build. The
+> OpenGL and Direct3D 11 backends described below were also removed: Vulkan is
+> the only renderer (see [vulkan-backend.md](vulkan-backend.md)), so OpenGL/D3D11
+> statements here are history, not current behaviour.
 
 O estado por etapa e as prioridades verificadas estão no
 [mapa de progresso](modernization-progress.md). As tabelas históricas e a

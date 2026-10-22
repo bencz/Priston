@@ -2,15 +2,7 @@
 #include "assets/textures/BlockCompression.h"
 #include "render/shared/AssetTexturePreparation.h"
 #include "render/shared/TexturePixels.h"
-#ifdef PRISTON_RENDER_D3D11
-#include "render/backends/d3d11/D3D11TextureCache.h"
-#include <wrl/client.h>
-#elif defined(PRISTON_RENDER_VULKAN)
 #include "render/backends/vulkan/VulkanTextureCache.h"
-#else
-#include "render/backends/opengl/OpenGLTextureCache.h"
-#include <SDL.h>
-#endif
 
 #include <algorithm>
 #include <chrono>
@@ -41,94 +33,6 @@ void Require(bool value, const char *message)
 
 struct Gpu
 {
-#ifdef PRISTON_RENDER_D3D11
-    Microsoft::WRL::ComPtr<ID3D11Device> device;
-    Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
-    D3D11TextureCache cache;
-    using Handle = ID3D11ShaderResourceView *;
-    bool Init()
-    {
-        return SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, nullptr, 0,
-            D3D11_SDK_VERSION, &device, nullptr, &context));
-    }
-    Handle Request(const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage,
-        std::shared_ptr<const D3D11TextureCache::AssetTicket> *pending)
-    {
-        return cache.LoadAsset(device.Get(), context.Get(), texture, directory, usage, this, pending);
-    }
-    void Finish() { cache.FinishPreparedTextures(device.Get()); }
-    void UploadPrepared() { cache.UploadPreparedTextures(device.Get(), std::chrono::seconds(10)); }
-    std::string Format(Handle view)
-    {
-        Microsoft::WRL::ComPtr<ID3D11Resource> resource;
-        view->GetResource(&resource);
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> source;
-        Require(SUCCEEDED(resource.As(&source)), "Expected 2D texture");
-        D3D11_TEXTURE2D_DESC desc{};
-        source->GetDesc(&desc);
-        switch (desc.Format)
-        {
-        case DXGI_FORMAT_R8G8B8A8_UNORM: return "rgba8";
-        case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB: return "srgb8";
-        case DXGI_FORMAT_BC4_UNORM: return "bc4";
-        case DXGI_FORMAT_BC5_UNORM: return "bc5";
-        case DXGI_FORMAT_BC7_UNORM: return "bc7";
-        case DXGI_FORMAT_BC7_UNORM_SRGB: return "bc7srgb";
-        default: return "other";
-        }
-    }
-    // Raw level bytes: block rows of a compressed texture.
-    std::vector<unsigned char> Raw(Handle view, unsigned level, std::size_t rowBytes, int rows)
-    {
-        Microsoft::WRL::ComPtr<ID3D11Resource> resource;
-        view->GetResource(&resource);
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> source;
-        Require(SUCCEEDED(resource.As(&source)), "Expected 2D texture");
-        D3D11_TEXTURE2D_DESC desc{};
-        source->GetDesc(&desc);
-        Require(desc.MipLevels > level, "Mip chain incomplete");
-        desc.Usage = D3D11_USAGE_STAGING;
-        desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-        desc.BindFlags = 0;
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> copy;
-        Require(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, &copy)), "Cannot create readback texture");
-        context->CopyResource(copy.Get(), source.Get());
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        Require(SUCCEEDED(context->Map(copy.Get(), level, D3D11_MAP_READ, 0, &mapped)), "Cannot map texture");
-        std::vector<unsigned char> bytes(rowBytes * rows);
-        for (int row = 0; row < rows; ++row)
-            std::copy_n(static_cast<const unsigned char *>(mapped.pData) + row * mapped.RowPitch, rowBytes,
-                bytes.data() + row * rowBytes);
-        context->Unmap(copy.Get(), level);
-        return bytes;
-    }
-    std::vector<unsigned char> Read(Handle view, unsigned level, int width, int height, bool srgb)
-    {
-        Microsoft::WRL::ComPtr<ID3D11Resource> resource;
-        view->GetResource(&resource);
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> source;
-        Require(SUCCEEDED(resource.As(&source)), "Expected 2D texture");
-        D3D11_TEXTURE2D_DESC desc{};
-        source->GetDesc(&desc);
-        Require(desc.Format == (srgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM),
-            "Asset uploaded with wrong color space");
-        Require(desc.MipLevels > level, "Mip chain incomplete");
-        desc.Usage = D3D11_USAGE_STAGING;
-        desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-        desc.BindFlags = 0;
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> copy;
-        Require(SUCCEEDED(device->CreateTexture2D(&desc, nullptr, &copy)), "Cannot create readback texture");
-        context->CopyResource(copy.Get(), source.Get());
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        Require(SUCCEEDED(context->Map(copy.Get(), level, D3D11_MAP_READ, 0, &mapped)), "Cannot map texture");
-        std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * height * 4);
-        for (int row = 0; row < height; ++row)
-            std::copy_n(static_cast<const unsigned char *>(mapped.pData) + row * mapped.RowPitch,
-                width * 4, pixels.data() + row * width * 4);
-        context->Unmap(copy.Get(), level);
-        return pixels;
-    }
-#elif defined(PRISTON_RENDER_VULKAN)
     Vulkan::Device device;
     VulkanTextureCache cache;
     using Handle = Vulkan::Image *;
@@ -172,72 +76,6 @@ struct Gpu
         Require(device.ReadImage(*image, level, 0, pixels), "Cannot read texture");
         return pixels;
     }
-#else
-    SDL_Window *window = nullptr;
-    SDL_GLContext context = nullptr;
-    OpenGLTextureCache cache;
-    using Handle = GLuint;
-    bool Init()
-    {
-        SDL_SetMainReady();
-        if (SDL_Init(SDL_INIT_VIDEO))
-            return false;
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-        window = SDL_CreateWindow("Asset texture test", 0, 0, 32, 32, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-        context = window ? SDL_GL_CreateContext(window) : nullptr;
-        return context && InitializeOpenGLFunctions();
-    }
-    Handle Request(const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage,
-        std::shared_ptr<const OpenGLTextureCache::AssetTicket> *pending)
-    {
-        return cache.LoadAsset(nullptr, nullptr, texture, directory, usage, this, pending);
-    }
-    void Finish() { cache.FinishPreparedTextures(nullptr); }
-    void UploadPrepared() { cache.UploadPreparedTextures(nullptr, std::chrono::seconds(10)); }
-    std::string Format(Handle texture)
-    {
-        glBindTexture(GL_TEXTURE_2D, texture);
-        GLint format = 0;
-        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &format);
-        switch (format)
-        {
-        case GL_RGBA8: return "rgba8";
-        case GL_SRGB8_ALPHA8: return "srgb8";
-        case 0x8DBB: return "bc4";
-        case 0x8DBD: return "bc5";
-        case 0x8E8C: return "bc7";
-        case 0x8E8D: return "bc7srgb";
-        default: return "other";
-        }
-    }
-    std::vector<unsigned char> Raw(Handle texture, unsigned level, std::size_t rowBytes, int rows)
-    {
-        using GetCompressed = void(APIENTRY *)(GLenum, GLint, void *);
-        const auto getCompressed = reinterpret_cast<GetCompressed>(SDL_GL_GetProcAddress("glGetCompressedTexImage"));
-        Require(getCompressed != nullptr, "glGetCompressedTexImage is unavailable");
-        glBindTexture(GL_TEXTURE_2D, texture);
-        std::vector<unsigned char> bytes(rowBytes * rows);
-        getCompressed(GL_TEXTURE_2D, static_cast<GLint>(level), bytes.data());
-        Require(glGetError() == GL_NO_ERROR, "Compressed readback emitted GL error");
-        return bytes;
-    }
-    std::vector<unsigned char> Read(Handle texture, unsigned level, int width, int height, bool srgb)
-    {
-        glBindTexture(GL_TEXTURE_2D, texture);
-        GLint format = 0, actualWidth = 0, actualHeight = 0;
-        glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_INTERNAL_FORMAT, &format);
-        glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, &actualWidth);
-        glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, &actualHeight);
-        Require(format == (srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8), "Asset uploaded with wrong color space");
-        Require(width == actualWidth && height == actualHeight, "Mip chain incomplete");
-        std::vector<unsigned char> pixels(static_cast<std::size_t>(width) * height * 4);
-        glGetTexImage(GL_TEXTURE_2D, level, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-        Require(glGetError() == GL_NO_ERROR, "Texture readback emitted GL error");
-        return pixels;
-    }
-#endif
     // Waits for textures prepared on worker threads.
     Handle Load(const smLib3d::Texture &texture, const std::filesystem::path &directory = {}, AssetTextureUsage usage = AssetTextureUsage::Source)
     {
@@ -256,13 +94,7 @@ struct Gpu
     ~Gpu()
     {
         cache.Clear();
-#ifdef PRISTON_RENDER_VULKAN
         device.Shutdown();
-#elif !defined(PRISTON_RENDER_D3D11)
-        if (context) SDL_GL_DeleteContext(context);
-        if (window) SDL_DestroyWindow(window);
-        SDL_Quit();
-#endif
     }
 };
 
@@ -428,7 +260,7 @@ std::filesystem::file_time_type CacheFileTime(std::filesystem::path *file)
 {
     std::filesystem::file_time_type newest{};
     for (const auto &entry : std::filesystem::directory_iterator(CompressedTextureCacheDirectory()))
-        if (entry.path().extension() == ".dds" && entry.last_write_time() >= newest)
+        if (entry.path().extension() == ".dds" && (file->empty() || entry.last_write_time() >= newest))
         {
             newest = entry.last_write_time();
             *file = entry.path();

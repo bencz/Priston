@@ -4,13 +4,10 @@
 #include "render/scene/ProjectedGeometry.h"
 #include "render/materials/EffectMaterials.h"
 #include "render/scene/RenderSystem.h"
-#include "NativeTestWindow.h"
+#include "RenderTestWindow.h"
 #include "RenderEvidence.h"
 #include "presentation/PresentationSettings.h"
 #include "platform/FileSystem.h"
-#ifdef PRISTON_RENDER_OPENGL
-#include <SDL.h>
-#endif
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -122,23 +119,11 @@ int main(int argc, char** argv)
         developer.metricsEntityCount = argv[1];
         Priston::Presentation::SetDeveloperSettings(developer);
         initSinCos();
-#ifdef PRISTON_RENDER_OPENGL
-        SDL_SetMainReady();
-        if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-        SDL_Window* window = SDL_CreateWindow("Effects probe", 0, 0, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-        const auto context = window ? SDL_GL_CreateContext(window) : nullptr;
-        if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-#else
-        HWND window = CreateWindowExW(0, L"STATIC", L"Effects probe", WS_OVERLAPPEDWINDOW,
-            0, 0, width, height, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+        const auto window = CreateRenderTestWindow(L"Effects probe", width, height);
         Require(window != nullptr, "Window failed");
-#endif
         try
         {
-            Require(renderDevice.Create() && renderDevice.SetDisplayMode(NativeTestWindow(window), width, height, 32),
+            Require(renderDevice.Create() && renderDevice.SetDisplayMode(window, width, height, 32),
                 "Render bridge initialization failed");
             renderDevice.SetRenderDiagnosticsEnabled(true);
             SetDxProjection(g_PI / 4.4f, width, height, 20.f, kSceneFarPlane);
@@ -187,11 +172,7 @@ int main(int argc, char** argv)
             renderDevice.Shutdown();
         }
         catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-#ifdef PRISTON_RENDER_OPENGL
-        SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-#else
-        DestroyWindow(window);
-#endif
+        DestroyRenderTestWindow(window);
     }
     catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }
     return result;

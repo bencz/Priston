@@ -20,8 +20,7 @@ struct VulkanBufferOwner
 };
 
 // Static meshes live in device-local buffers. Dynamic meshes write each update
-// into a host-visible generation no submission still reads (the rename a
-// Direct3D 11 discard map performs).
+// into a host-visible generation no submission still reads.
 class VulkanMesh : public MeshMetadata
 {
   public:

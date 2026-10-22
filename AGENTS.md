@@ -169,7 +169,10 @@ with runtime output under bin/Client and bin/Server. Gameplay source membership
 is shared; _W_SERVER selects server branches. Domain directory names do not
 determine which executable compiles a file.
 
-The renderer is selected at configure time: OpenGL or Windows-only D3D11.
+The renderer is Vulkan (1.3) on Windows and Linux; it is the only backend
+(`src/render/backends/vulkan`, mapped by `src/render/backends/BackendTypes.h`).
+The former Direct3D 11 and OpenGL backends were removed after Vulkan reached
+parity; there is no renderer-selection option or definition.
 The game rendering bridge uses native typed contracts, with no DX7/8/9 state,
 FVF or DirectDraw surface emulation. Preserve frozen material codes only at the
 asset decoding boundary; do not reintroduce obsolete graphics SDK interfaces.
@@ -285,21 +288,23 @@ deliver the grounded plan without editing the implementation.
 Use the root README and current CMake presets, not removed Visual Studio projects.
 
 ```sh
-cmake --preset linux-opengl
-cmake --build --preset linux-opengl
-ctest --test-dir build/linux-opengl --output-on-failure
+cmake --preset linux-vulkan
+cmake --build --preset linux-vulkan
+ctest --test-dir build/linux-vulkan --output-on-failure
 ```
 
-Every preset loads the vcpkg toolchain from VCPKG_ROOT. On Linux and macOS
-vcpkg installs only basisu, meshoptimizer, MikkTSpace, zstd, glslang and
-SPIRV-Cross; the other
-dependencies come from system packages (see README.md for the Debian/Ubuntu list).
-Server-only presets are server-sqlite and server-postgresql. linux-scalar disables
-the optional x86 SIMD paths. Windows presets are windows-d3d11 and windows-opengl;
-they use x64 and the vcpkg toolchain. windows-vulkan and linux-vulkan select the
-Vulkan renderer that replaces both once it reaches parity
-(docs/architecture/vulkan-backend.md); the client runs on it on Windows, and
-window presentation on Linux is pending. The checked-in Windows build helper is:
+Every preset loads the vcpkg toolchain from VCPKG_ROOT. On Linux vcpkg installs
+only basisu, meshoptimizer, MikkTSpace, zstd, glslang, SPIRV-Tools,
+SPIRV-Cross, Vulkan-Headers, volk and Vulkan Memory Allocator; the other
+dependencies (including FreeType) come from system packages (see README.md for
+the Debian/Ubuntu list). The presets are windows-vulkan (Visual Studio, x64,
+Release), linux-vulkan (Ninja), linux-scalar (linux-vulkan without the optional
+x86 SIMD paths) and the server-only server-sqlite and server-postgresql; there
+is no macOS preset. On Linux the SDL host creates a Vulkan window and VulkanCore
+creates the surface through SDL (docs/architecture/vulkan-backend.md). Linux
+builds are compile-checked (WSL Debian); runtime validation on real Linux
+hardware is the user's, so do not claim Linux runtime behaviour as verified.
+The checked-in Windows build helper is:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Test
@@ -308,6 +313,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Tes
 Run binaries from their asset directories. Read CMake test registration before
 claiming a test ran: platform guards, optional targets and missing runtime fixtures
 can exclude tests. There are configure/build presets, not CTest test presets.
+Render tests run on Vulkan through the generic render API (`Modern*` types,
+`RunRenderTest`); `vulkan-core` and `vulkan-shadow-receivers` cover the backend
+itself. A render test returns 77 (skipped) without a window or Vulkan 1.3
+device; a skip is not a pass.
 
 ## Documentation purpose
 
@@ -400,24 +409,24 @@ The full documentation index is [docs/README.md](docs/README.md).
 | UI, camera, forms | `src/app/WinMain.cpp`, `src/presentation/ui/login/HoOpening.cpp` | [docs/engine/ui-camera-forms.md](docs/engine/ui-camera-forms.md) |
 | Render device & states | `src/render/bridge/GameRenderDevice.cpp` | [docs/engine/render-device-and-states.md](docs/engine/render-device-and-states.md) |
 | Vulkan backend: SPIR-V with remapped bindings, core device/context/synchronization layer, milestones | `src/render/backends/vulkan/`, `tools/ShaderCompiler.cpp`, `tests/VulkanCoreTests.cpp` | [docs/architecture/vulkan-backend.md](docs/architecture/vulkan-backend.md) |
-| Shaders: single GLSL 4.50 source, build-time compiler (DXBC / GLSL 4.60 / SPIR-V), bindings and API conventions | `src/render/shaders/`, `src/render/shaders/shaders.txt`, `tools/ShaderCompiler.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}Shaders.cpp`, `src/render/shared/PassConstants.h` | [docs/architecture/render-pipeline.md](docs/architecture/render-pipeline.md#shader-sources-and-build-time-compilation) |
+| Shaders: single GLSL 4.50 source, build-time compiler (optimized SPIR-V with reflected bindings), bindings and API conventions | `src/render/shaders/`, `src/render/shaders/shaders.txt`, `tools/ShaderCompiler.cpp`, `src/render/backends/vulkan/VulkanCore.cpp` (`Program`), `src/render/shared/PassConstants.h` | [docs/architecture/render-pipeline.md](docs/architecture/render-pipeline.md#shader-sources-and-build-time-compilation) |
 | Software render pipeline | `src/smLib3d/smRend3d.cpp` | [docs/engine/software-render-pipeline.md](docs/engine/software-render-pipeline.md) |
 | Materials & blend modes | `src/smLib3d/smTexture.cpp`, `src/smLib3d/smFileFormat.h` | [docs/engine/materials-and-blend-modes.md](docs/engine/materials-and-blend-modes.md) |
 | Vertex lighting & shadows | `src/smLib3d/smRend3d.cpp`, `src/presentation/effects/makeshadow.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md) |
-| Screen-space ambient occlusion and contact shadows (GTAO) | `src/render/passes/CameraDepthPass.cpp`, `src/render/shared/AmbientOcclusion.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}{CameraDepth,AmbientOcclusion}.cpp`, `src/render/shaders/ambient_occlusion*.frag`, `src/render/shaders/occlusion_receiver.glsl` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows) |
-| Temporal antialiasing, motion vectors, velocity motion blur, composition capture | `src/render/passes/TemporalPass.cpp`, `src/render/shared/TemporalAntialiasing.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}{TemporalAntialiasing,MotionBlur}.cpp`, `src/render/shaders/{temporal,motion_blur}.frag` | [docs/engine/filter-effects.md](docs/engine/filter-effects.md#temporal-antialiasing-and-motion-blur) |
-| Depth of field around the player | `src/render/passes/TemporalPass.cpp`, `src/render/shared/DepthOfField.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}DepthOfField.cpp`, `src/render/shaders/depth_of_field.frag`, `src/app/WorldPresentation.cpp` (`SetViewFocus`) | [docs/engine/filter-effects.md](docs/engine/filter-effects.md#depth-of-field) |
+| Screen-space ambient occlusion and contact shadows (GTAO) | `src/render/passes/CameraDepthPass.cpp`, `src/render/shared/AmbientOcclusion.cpp`, `src/render/backends/vulkan/Vulkan{CameraDepth,AmbientOcclusion}.cpp`, `src/render/shaders/ambient_occlusion*.frag`, `src/render/shaders/occlusion_receiver.glsl` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows) |
+| Temporal antialiasing, motion vectors, velocity motion blur, composition capture | `src/render/passes/TemporalPass.cpp`, `src/render/shared/TemporalAntialiasing.cpp`, `src/render/backends/vulkan/Vulkan{TemporalAntialiasing,MotionBlur}.cpp`, `src/render/shaders/{temporal,motion_blur}.frag` | [docs/engine/filter-effects.md](docs/engine/filter-effects.md#temporal-antialiasing-and-motion-blur) |
+| Depth of field around the player | `src/render/passes/TemporalPass.cpp`, `src/render/shared/DepthOfField.cpp`, `src/render/backends/vulkan/VulkanDepthOfField.cpp`, `src/render/shaders/depth_of_field.frag`, `src/app/WorldPresentation.cpp` (`SetViewFocus`) | [docs/engine/filter-effects.md](docs/engine/filter-effects.md#depth-of-field) |
 | Photometric lamps, exposure EV100, sphere lamps | `src/presentation/environment/PhotometricExposure.h`, `src/render/shared/PointLightFalloff.h`, `src/app/playmain.cpp` (`SetStageDynLight`), `src/render/shaders/pbr.glsl` (`PbrSphereLight`), `src/smLib3d/src/ImportGlb.cpp` (`ImportLamps`) | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#photometric-lamps-exposure-and-sphere-lamps) |
 | Daylight balance, sky/ground ambient, sky fog | `src/presentation/environment/DaylightModel.h`, `src/presentation/environment/EnvironmentLighting.h` (`ResolveEnvironmentLighting`), `src/render/shaders/stage_constants.glsl` (`SkyAmbient`), `src/render/shaders/pbr.glsl` (`ApplySceneFog`) | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#daylight-balance) |
 | Wind/water displacement, leaf transmission, soft shadows, alpha-coverage mips | `src/render/shaders/stage_constants.glsl` (`SurfaceDisplacement`), `src/render/passes/ShadowMaterialPolicy.h` (`ConfigureSurfaceMotion`, `kShadowSunTangent`), `src/render/shaders/shadow_receiver.glsl` (`SampleSoftShadow`), `src/render/shared/TexturePixels.cpp` (`PreserveAlphaCoverage`) | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#wind-water-and-leaf-transmission) |
-| Volumetric sunlight and light shafts | `src/render/passes/TemporalPass.cpp`, `src/render/shared/VolumetricLighting.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}VolumetricLight.cpp`, `src/render/shaders/volumetric.frag` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#volumetric-sunlight) |
+| Volumetric sunlight and light shafts | `src/render/passes/TemporalPass.cpp`, `src/render/shared/VolumetricLighting.cpp`, `src/render/backends/vulkan/VulkanVolumetricLight.cpp`, `src/render/shaders/volumetric.frag` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#volumetric-sunlight) |
 | Screen-space reflections and the local reflection probe | `src/render/shaders/screen_reflection.glsl`, `src/render/shaders/pbr.glsl`, `src/render/passes/LocalProbePass.cpp`, `src/render/passes/CameraDepthPass.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#local-reflection-probe) |
-| Image-based ambient (environment probe) | `src/render/passes/EnvironmentProbePass.cpp`, `src/render/shared/EnvironmentProbe.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}EnvironmentProbe.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#image-based-ambient-environment-probe) |
-| Textures & image loading, block compression | `src/render/shared/TexturePixels.cpp`, `src/render/shared/AssetTexturePreparation.cpp`, `src/assets/textures/{ImageDecode,BlockCompression,CompressedTextureFile}.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}TextureCache.cpp` | [docs/engine/textures-and-image-loading.md](docs/engine/textures-and-image-loading.md) |
+| Image-based ambient (environment probe) | `src/render/passes/EnvironmentProbePass.cpp`, `src/render/shared/EnvironmentProbe.cpp`, `src/render/backends/vulkan/VulkanEnvironmentProbe.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md#image-based-ambient-environment-probe) |
+| Textures & image loading, block compression | `src/render/shared/TexturePixels.cpp`, `src/render/shared/AssetTexturePreparation.cpp`, `src/assets/textures/{ImageDecode,BlockCompression,CompressedTextureFile}.cpp`, `src/render/backends/vulkan/VulkanTextureCache.cpp` | [docs/engine/textures-and-image-loading.md](docs/engine/textures-and-image-loading.md) |
 | Geometry, models & skinning | `src/smLib3d/smObj3d.cpp`, `src/smLib3d/smRead3d.cpp` | [docs/engine/geometry-models-and-skinning.md](docs/engine/geometry-models-and-skinning.md) |
 | Stage & map system | `src/smLib3d/smStage3d.cpp`, `src/smLib3d/smMap3d.cpp` | [docs/engine/stage-and-map-system.md](docs/engine/stage-and-map-system.md) |
 | Engine math & fixed-point | `src/smLib3d/smmatrix.cpp`, `src/smLib3d/smType.h` | [docs/engine/math-matrix-fixedpoint.md](docs/engine/math-matrix-fixedpoint.md), [core-types](docs/engine/core-types-smtype.md) |
-| Filter / full-screen FX, scene-linear HDR composition, PBR Neutral tone map, colour grading, video-memory MSAA cap | `src/compat/render/GameFilterEffect.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}FilterEffect.cpp`, `src/render/shared/HdrComposition.h`, `src/render/shared/ColorGrading.cpp`, `src/render/shaders/filter.frag`, `tools/make_color_grading_strip.py`, `src/render/shared/VideoMemoryBudget.h` | [docs/engine/filter-effects.md](docs/engine/filter-effects.md) |
+| Filter / full-screen FX, scene-linear HDR composition, PBR Neutral tone map, colour grading, video-memory MSAA cap | `src/compat/render/GameFilterEffect.cpp`, `src/render/backends/vulkan/VulkanFilterEffect.cpp`, `src/render/shared/HdrComposition.h`, `src/render/shared/ColorGrading.cpp`, `src/render/shaders/filter.frag`, `tools/make_color_grading_strip.py`, `src/render/shared/VideoMemoryBudget.h` | [docs/engine/filter-effects.md](docs/engine/filter-effects.md) |
 | Frame render loop & draw order | `src/app/playmain.cpp`, `src/presentation/ui/drawing/Drawsub.cpp` | [docs/engine/frame-render-loop.md](docs/engine/frame-render-loop.md) |
 | Character system | `src/game/actors/character.h`, `src/game/actors/character.cpp` | [docs/gameplay/character-system.md](docs/gameplay/character-system.md) |
 | Player classes & stats | `src/game/items/sinInvenTory.cpp`, `src/game/world/playsub.cpp`, `src/persistence/characters/record.cpp` | [docs/gameplay/players-classes-stats.md](docs/gameplay/players-classes-stats.md) |

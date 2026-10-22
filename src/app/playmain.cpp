@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <float.h>
+#include <climits>
 #include "core/AngleTables.h"
 #include "app/config/NetType.h"
 #include "app/config/GameConfig.h"

@@ -35,20 +35,10 @@ vec2 ShadowReceiverGradient(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
         return vec2(0.0);
     return vec2(dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z) / determinant;
 }
-// Gather order is lower-left, lower-right, upper-right, upper-left in texel
-// rows. The fallback preserves the same comparisons on Direct3D 10.0 hardware.
+// Gather order is lower-left, lower-right, upper-right, upper-left in texel rows.
 vec4 ShadowDepthQuad(sampler2D depthMap, vec2 corner, float texel)
 {
-#ifdef PRISTON_SHADOW_GATHER
     return textureGather(depthMap, corner);
-#else
-    float halfTexel = 0.5 * texel;
-    return vec4(
-        textureLod(depthMap, corner + vec2(-halfTexel, halfTexel), 0.0).r,
-        textureLod(depthMap, corner + vec2(halfTexel, halfTexel), 0.0).r,
-        textureLod(depthMap, corner + vec2(halfTexel, -halfTexel), 0.0).r,
-        textureLod(depthMap, corner + vec2(-halfTexel, -halfTexel), 0.0).r);
-#endif
 }
 // Percentage-closer soft shadows (Fernando 2005): the sun and the moon are
 // discs (angular diameter tangent uShadowParameters.z, zero disables), so a

@@ -4,6 +4,9 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <SDL.h>
+#include <SDL_vulkan.h>
 #endif
 
 #include <algorithm>
@@ -979,9 +982,21 @@ bool Device::CreateInstance(bool validation)
     std::vector<const char *> extensions;
     if(window_)
     {
-        extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
 #ifdef VK_USE_PLATFORM_WIN32_KHR
+        extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
         extensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
+#else
+        // The window system's surface extensions (Xlib, XCB or Wayland).
+        unsigned int windowExtensionCount = 0;
+        if(!SDL_Vulkan_GetInstanceExtensions(window_, &windowExtensionCount, nullptr))
+        {
+            Log::getInstance()->output(LOG_ERROR, "SDL Vulkan extensions unavailable: %s", SDL_GetError());
+            return false;
+        }
+        extensions.resize(windowExtensionCount);
+        if(!SDL_Vulkan_GetInstanceExtensions(window_, &windowExtensionCount, extensions.data()))
+            return false;
+        extensions.resize(windowExtensionCount);
 #endif
     }
     const bool debugUtils = has(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
@@ -1320,9 +1335,12 @@ bool Device::Initialize(Priston::Platform::NativeWindowHandle window, int width,
             return false;
         }
 #else
-        Log::getInstance()->output(LOG_ERROR, "Vulkan presentation is not implemented on this platform");
-        Shutdown();
-        return false;
+        if(!SDL_Vulkan_CreateSurface(window_, instance_, &surface_))
+        {
+            Log::getInstance()->output(LOG_ERROR, "Vulkan surface creation failed: %s", SDL_GetError());
+            Shutdown();
+            return false;
+        }
 #endif
     }
     if(!PickPhysicalDevice() || !CreateDevice())

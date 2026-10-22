@@ -1,27 +1,26 @@
 # Programs compiled by PristonShaderCompiler into render/CompiledShaders.h.
-# name stage source D3D11-profile [DEFINE...] [@d3d11|@opengl: only that renderer]
-UiVertex                vertex    ui.vert   4_0
-UiFragment              fragment  ui.frag   4_0
-FullscreenVertex        vertex    fullscreen.vert   4_0
-FilterFragment          fragment  filter.frag       4_0
-EnvironmentFragment     fragment  environment.frag  4_0
-PointShadowRestoreVertex    vertex    point_shadow_restore.vert  4_0
-PointShadowRestoreFragment  fragment  point_shadow_restore.frag  4_0
-ProjectedVertex             vertex    projected.vert   4_0
-ProjectedFragment           fragment  projected.frag   4_0
-StageVertex                 vertex    stage.vert          4_0
-StageSkinnedVertex          vertex    stage_skinned.vert  4_0
-StageFragment               fragment  stage.frag          4_1  PRISTON_SHADOW_GATHER
-StageFragmentCompatible     fragment  stage.frag          4_0  @d3d11
-ShadowVertex                vertex    shadow.vert         4_0
-ShadowSkinnedVertex         vertex    shadow_skinned.vert 4_0
-ShadowFragment              fragment  shadow.frag         4_0
-MotionVertex                vertex    shadow.vert         4_0  PRISTON_MOTION
-MotionSkinnedVertex         vertex    shadow_skinned.vert 4_0  PRISTON_MOTION
-MotionFragment              fragment  shadow.frag         4_0  PRISTON_MOTION
-TemporalFragment            fragment  temporal.frag       4_0
-AmbientOcclusionFragment        fragment  ambient_occlusion.frag         4_0
-AmbientOcclusionFilterFragment  fragment  ambient_occlusion_filter.frag  4_0
-MotionBlurFragment          fragment  motion_blur.frag    4_0
-VolumetricFragment          fragment  volumetric.frag     4_0
-DepthOfFieldFragment        fragment  depth_of_field.frag 4_0
+# name stage source [DEFINE...]
+UiVertex                        vertex    ui.vert
+UiFragment                      fragment  ui.frag
+FullscreenVertex                vertex    fullscreen.vert
+FilterFragment                  fragment  filter.frag
+EnvironmentFragment             fragment  environment.frag
+PointShadowRestoreVertex        vertex    point_shadow_restore.vert
+PointShadowRestoreFragment      fragment  point_shadow_restore.frag
+ProjectedVertex                 vertex    projected.vert
+ProjectedFragment               fragment  projected.frag
+StageVertex                     vertex    stage.vert
+StageSkinnedVertex              vertex    stage_skinned.vert
+StageFragment                   fragment  stage.frag
+ShadowVertex                    vertex    shadow.vert
+ShadowSkinnedVertex             vertex    shadow_skinned.vert
+ShadowFragment                  fragment  shadow.frag
+MotionVertex                    vertex    shadow.vert                    PRISTON_MOTION
+MotionSkinnedVertex             vertex    shadow_skinned.vert            PRISTON_MOTION
+MotionFragment                  fragment  shadow.frag                    PRISTON_MOTION
+TemporalFragment                fragment  temporal.frag
+AmbientOcclusionFragment        fragment  ambient_occlusion.frag
+AmbientOcclusionFilterFragment  fragment  ambient_occlusion_filter.frag
+MotionBlurFragment              fragment  motion_blur.frag
+VolumetricFragment              fragment  volumetric.frag
+DepthOfFieldFragment            fragment  depth_of_field.frag

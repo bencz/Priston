@@ -45,7 +45,6 @@ namespace Priston::Render
 	void ModernRenderSystem::CaptureEnvironmentFace(ModernEnvironmentProbe &probe, unsigned face,
 		const float clearColor[4])
 	{
-		constexpr bool bottomUp = ModernEnvironmentProbe::kFacesBottomUp;
 		probe.BeginFace(backend_.Context(), face, clearColor);
 		for(std::size_t index = 0; index < environmentResources_.Size(); ++index)
 		{
@@ -53,8 +52,7 @@ namespace Priston::Render
 			// Each backdrop is drawn around its own camera.
 			StageShaderConstants constants = snapshot.constants;
 			constants.outputParameters[0] = 1.0f;
-			BuildCubeFaceViewProjection(constants.cameraPosition, face, kSceneFarPlane, bottomUp,
-				constants.worldViewProjection);
+			BuildCubeFaceViewProjection(constants.cameraPosition, face, kSceneFarPlane, constants.worldViewProjection);
 			if(snapshot.skinnedGeometry)
 				stageRenderer_.DrawSkinned(backend_.Context(), *snapshot.skinnedGeometry, snapshot.batches,
 					snapshot.palette.data(), snapshot.normalMatrices.data(),
@@ -84,7 +82,6 @@ namespace Priston::Render
 		const std::uint64_t signature = EnvironmentSignature();
 		const bool progressive = environmentProbes_[1].Ready() && environmentProbeValid_ &&
 			signature == environmentSignature_;
-		stageRenderer_.SetMirroredWinding(ModernEnvironmentProbe::kFacesBottomUp);
 		if(!progressive)
 		{
 			auto &probe = environmentProbes_[environmentCurrent_];
@@ -116,7 +113,6 @@ namespace Priston::Render
 				environmentCapturing_ = false;
 			}
 		}
-		stageRenderer_.SetMirroredWinding(false);
 		environmentResources_.Clear();
 	}
 }

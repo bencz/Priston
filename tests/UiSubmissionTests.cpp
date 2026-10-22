@@ -35,9 +35,6 @@ void Require(bool value, const char* message)
 // Row y counted from the top of the image.
 const unsigned char* At(const Pixels& pixels, int x, int y)
 {
-#ifdef PRISTON_RENDER_OPENGL
-    y = kHeight - 1 - y;
-#endif
     return pixels.data() + (static_cast<std::size_t>(y) * kWidth + x) * 4;
 }
 

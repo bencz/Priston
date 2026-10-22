@@ -5,7 +5,6 @@
 #include "presentation/environment/EnvironmentLighting.h"
 #include "presentation/environment/StageLighting.h"
 #include "platform/FileSystem.h"
-#include "NativeTestWindow.h"
 #include "RenderEvidence.h"
 #include "presentation/PresentationSettings.h"
 #include <smLib3d/Library.h>
@@ -18,9 +17,6 @@
 #include <fstream>
 #include <iterator>
 #include <map>
-#ifdef PRISTON_RENDER_D3D11
-#include <wrl/client.h>
-#endif
 #include <charconv>
 #include <cstdlib>
 #include <cstring>
@@ -63,7 +59,6 @@ unsigned dayMinute = 555;
 // --pan: camera and focus slide along +x by this many world units
 // per frame, exercising motion vectors, temporal antialiasing and motion blur.
 float cameraPan = 0.0f;
-bool pipelineStatistics = false;
 
 unsigned Argument(const char* text, unsigned maximum)
 {
@@ -340,20 +335,6 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
         stagePath.c_str(), count, props.size(), night, localShadows, lamps.count, stageMesh.Vertices().size(), stageMesh.Indices().size()/3, stageMesh.Batches().size());
     std::printf("Sun direction (%.3f, %.3f, %.3f)\n", environment.toSun[0], environment.toSun[1], environment.toSun[2]);
     const float background[]{.05f,.08f,.12f,1};
-#ifdef PRISTON_RENDER_D3D11
-    // Optional pipeline statistics of one late frame: pixel-shader invocations
-    // per screen pixel expose overdraw (shadow cutout casters included).
-    Microsoft::WRL::ComPtr<ID3D11Query> statistics;
-    Microsoft::WRL::ComPtr<ID3D11DeviceContext> statisticsContext;
-    if(pipelineStatistics)
-    {
-        Microsoft::WRL::ComPtr<ID3D11Device> device;
-        stageResource.Mesh().VertexBuffer()->GetDevice(&device);
-        device->GetImmediateContext(&statisticsContext);
-        D3D11_QUERY_DESC query{D3D11_QUERY_PIPELINE_STATISTICS, 0};
-        Require(SUCCEEDED(device->CreateQuery(&query, &statistics)), "Pipeline statistics query failed");
-    }
-#endif
     ActorFrameMesh skyMesh;
     ModernActorResources skyResource;
     if(skyBackdrop)
@@ -369,9 +350,6 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
     if(terrainQuads) Require(renderer.UpdateStageTextures(terrainResource, 0), "Terrain textures failed");
     for(unsigned frame = 0; frame < frameCount; ++frame)
     {
-#ifdef PRISTON_RENDER_D3D11
-        if(statistics && frame == frameCount - 2) statisticsContext->Begin(statistics.Get());
-#endif
         // The camera target stands for the player that depth of field keeps sharp.
         POINT3D viewFocus = focus;
         if(cameraPan != 0.0f)
@@ -442,18 +420,6 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
             SaveRenderEvidence(image.rgba, capturedWidth, capturedHeight, "crowd-" + std::to_string(count) +
                 (night ? "-night" : "-day") + "-composed");
         }
-#ifdef PRISTON_RENDER_D3D11
-        if(statistics && frame == frameCount - 2)
-        {
-            statisticsContext->End(statistics.Get());
-            D3D11_QUERY_DATA_PIPELINE_STATISTICS data{};
-            while(statisticsContext->GetData(statistics.Get(), &data, sizeof(data), 0) == S_FALSE) {}
-            std::printf("pipeline: vs=%llu primitives=%llu rasterized=%llu ps=%llu overdraw=%.2f\n",
-                static_cast<unsigned long long>(data.VSInvocations), static_cast<unsigned long long>(data.CInvocations),
-                static_cast<unsigned long long>(data.CPrimitives), static_cast<unsigned long long>(data.PSInvocations),
-                double(data.PSInvocations) / (double(width) * height));
-        }
-#endif
         if(frame == frameCount - 1)
         {
             const auto& d = renderer.Diagnostics();
@@ -535,14 +501,13 @@ int main(int argc, char** argv)
             width = static_cast<int>(1920 * percent / 100);
             height = static_cast<int>(1009 * percent / 100);
         }
-        pipelineStatistics = TakeFlag(argc, argv, "--pipeline-stats");
         if(argc != 6 && argc != 7)
         {
             std::fprintf(stderr, "Usage: PristonCrowdRenderingBenchmark [options] trace.csv actors[0..30] props[0|1] "
                 "night[0|1] local[0|1] [client-assets-root]\n"
                 "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --minute 0..1439 --pan units\n"
                 "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
-                "  --actor-scale percent --backdrop 0|1 --set Key=Value --pipeline-stats --evidence directory\n");
+                "  --actor-scale percent --backdrop 0|1 --set Key=Value --evidence directory\n");
             return 1;
         }
         const auto count = Argument(argv[2], 30);
@@ -572,27 +537,11 @@ int main(int argc, char** argv)
         developer.metricsEntityCount = argv[2];
         Priston::Presentation::SetDeveloperSettings(developer);
         initSinCos();
-#ifndef PRISTON_RENDER_OPENGL
-        HWND window = CreateRenderTestWindow(L"Ricarten crowd probe", width, height, true);
+        const auto window = CreateRenderTestWindow(L"Ricarten crowd probe", width, height, true);
         Require(window != nullptr, "Window failed");
-#else
-        SDL_SetMainReady();
-        if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-        SDL_Window* window = SDL_CreateWindow("Ricarten crowd probe", 0, 0, width, height,
-            SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-        const auto context = window ? SDL_GL_CreateContext(window) : nullptr;
-        if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-#endif
-        try { Run(NativeTestWindow(window), root, count, props, night, local); }
+        try { Run(window, root, count, props, night, local); }
         catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-#ifndef PRISTON_RENDER_OPENGL
-        DestroyWindow(window);
-#else
-        SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-#endif
+        DestroyRenderTestWindow(window);
         std::ifstream capture(trace);
         const std::string contents{std::istreambuf_iterator<char>(capture), {}};
         Require(contents.find("\"captureComplete\",\"true\"") != std::string::npos,

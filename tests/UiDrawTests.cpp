@@ -109,7 +109,7 @@ void Projection()
         const float dy = (project(up, 1) - project(target, 1)) * 300;
         Require(std::abs(dx - 80) < 0.05f && std::abs(dy - 80) < 0.05f,
                 "widescreen projection stretched world coordinates");
-        Require(project(target, 2) > 0 && project(target, 2) < 1, "shared OpenGL/D3D projection depth contract changed");
+        Require(project(target, 2) > 0 && project(target, 2) < 1, "projection depth contract changed");
     }
 }
 

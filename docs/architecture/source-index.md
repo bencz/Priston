@@ -546,7 +546,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/platform/posix/Network.cpp](../../src/platform/posix/Network.cpp) | 104 | active | PristonPlatform | platform/posix |
 | [src/platform/posix/ServerMain.cpp](../../src/platform/posix/ServerMain.cpp) | 65 | active | PristonServer | platform/posix |
 | [src/platform/posix/System.cpp](../../src/platform/posix/System.cpp) | 68 | active | PristonPlatform | platform/posix |
-| [src/platform/sdl/Capture.cpp](../../src/platform/sdl/Capture.cpp) | 85 | active | PristonClient, PristonCompanionSkillTests, PristonServer | platform/sdl |
 | [src/platform/sdl/ClientMain.cpp](../../src/platform/sdl/ClientMain.cpp) | 75 | active | PristonClient | platform/sdl |
 | [src/platform/sdl/Dialogs.cpp](../../src/platform/sdl/Dialogs.cpp) | 24 | active | PristonSdlHost | platform/sdl |
 | [src/platform/sdl/Input.cpp](../../src/platform/sdl/Input.cpp) | 79 | active | PristonSdlHost | platform/sdl |
@@ -570,7 +569,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/platform/win32_compat/tchar.h](../../src/platform/win32_compat/tchar.h) | 44 | header-not-translation-unit |  | platform/win32_compat |
 | [src/platform/win32_compat/windows.h](../../src/platform/win32_compat/windows.h) | 906 | header-not-translation-unit |  | platform/win32_compat |
 | [src/platform/windows/AtomicFile.cpp](../../src/platform/windows/AtomicFile.cpp) | 125 | not-in-compile-commands |  | platform/windows |
-| [src/platform/windows/Capture.cpp](../../src/platform/windows/Capture.cpp) | 77 | not-in-compile-commands |  | platform/windows |
 | [src/platform/windows/CrashHandler.cpp](../../src/platform/windows/CrashHandler.cpp) | 58 | not-in-compile-commands |  | platform/windows |
 | [src/platform/windows/Crypto.cpp](../../src/platform/windows/Crypto.cpp) | 29 | not-in-compile-commands |  | platform/windows |
 | [src/platform/windows/Display.cpp](../../src/platform/windows/Display.cpp) | 17 | not-in-compile-commands |  | platform/windows |
@@ -749,68 +747,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/presentation/ui/text/TextMessage.h](../../src/presentation/ui/text/TextMessage.h) | 41 | header-not-translation-unit |  | presentation/ui/text |
 | [src/render/backends/BackendTypes.h](../../src/render/backends/BackendTypes.h) | 89 | header-not-translation-unit |  | render/backends |
 | [src/render/backends/RenderBackend.h](../../src/render/backends/RenderBackend.h) | 41 | header-not-translation-unit |  | render/backends |
-| [src/render/backends/d3d11/D3D11ActorResources.h](../../src/render/backends/d3d11/D3D11ActorResources.h) | 9 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11EnvironmentProbe.cpp](../../src/render/backends/d3d11/D3D11EnvironmentProbe.cpp) | 242 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11EnvironmentProbe.h](../../src/render/backends/d3d11/D3D11EnvironmentProbe.h) | 72 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11FilterEffect.cpp](../../src/render/backends/d3d11/D3D11FilterEffect.cpp) | 689 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11FilterEffect.h](../../src/render/backends/d3d11/D3D11FilterEffect.h) | 118 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp](../../src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp) | 170 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11GpuFrameProfiler.h](../../src/render/backends/d3d11/D3D11GpuFrameProfiler.h) | 40 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11Mesh.cpp](../../src/render/backends/d3d11/D3D11Mesh.cpp) | 284 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11Mesh.h](../../src/render/backends/d3d11/D3D11Mesh.h) | 62 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11PointShadowAtlas.cpp](../../src/render/backends/d3d11/D3D11PointShadowAtlas.cpp) | 236 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11PointShadowAtlas.h](../../src/render/backends/d3d11/D3D11PointShadowAtlas.h) | 62 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp) | 396 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h) | 81 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11RenderBackend.cpp](../../src/render/backends/d3d11/D3D11RenderBackend.cpp) | 405 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11RenderBackend.h](../../src/render/backends/d3d11/D3D11RenderBackend.h) | 68 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ResourceBackend.cpp](../../src/render/backends/d3d11/D3D11ResourceBackend.cpp) | 44 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ResourceBackend.h](../../src/render/backends/d3d11/D3D11ResourceBackend.h) | 28 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ShadowMap.cpp](../../src/render/backends/d3d11/D3D11ShadowMap.cpp) | 126 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11ShadowMap.h](../../src/render/backends/d3d11/D3D11ShadowMap.h) | 53 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11SkinnedGeometry.h](../../src/render/backends/d3d11/D3D11SkinnedGeometry.h) | 21 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11StageRenderer.cpp](../../src/render/backends/d3d11/D3D11StageRenderer.cpp) | 1236 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11StageRenderer.h](../../src/render/backends/d3d11/D3D11StageRenderer.h) | 183 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11StageResources.h](../../src/render/backends/d3d11/D3D11StageResources.h) | 8 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11TextureCache.cpp](../../src/render/backends/d3d11/D3D11TextureCache.cpp) | 406 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11TextureCache.h](../../src/render/backends/d3d11/D3D11TextureCache.h) | 81 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiRenderer.cpp](../../src/render/backends/d3d11/D3D11UiRenderer.cpp) | 508 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiRenderer.h](../../src/render/backends/d3d11/D3D11UiRenderer.h) | 87 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiTextureCache.cpp](../../src/render/backends/d3d11/D3D11UiTextureCache.cpp) | 153 | not-in-compile-commands |  | render/backends/d3d11 |
-| [src/render/backends/d3d11/D3D11UiTextureCache.h](../../src/render/backends/d3d11/D3D11UiTextureCache.h) | 39 | header-not-translation-unit |  | render/backends/d3d11 |
-| [src/render/backends/opengl/OpenGLActorResources.h](../../src/render/backends/opengl/OpenGLActorResources.h) | 17 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLEnvironmentProbe.cpp](../../src/render/backends/opengl/OpenGLEnvironmentProbe.cpp) | 180 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLEnvironmentProbe.h](../../src/render/backends/opengl/OpenGLEnvironmentProbe.h) | 55 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLFilterEffect.cpp](../../src/render/backends/opengl/OpenGLFilterEffect.cpp) | 491 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLFilterEffect.h](../../src/render/backends/opengl/OpenGLFilterEffect.h) | 113 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLFunctions.cpp](../../src/render/backends/opengl/OpenGLFunctions.cpp) | 660 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp](../../src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp) | 126 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLGpuFrameProfiler.h](../../src/render/backends/opengl/OpenGLGpuFrameProfiler.h) | 46 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLHeaders.h](../../src/render/backends/opengl/OpenGLHeaders.h) | 384 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLMesh.cpp](../../src/render/backends/opengl/OpenGLMesh.cpp) | 261 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLMesh.h](../../src/render/backends/opengl/OpenGLMesh.h) | 70 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLPointShadowAtlas.cpp](../../src/render/backends/opengl/OpenGLPointShadowAtlas.cpp) | 244 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLPointShadowAtlas.h](../../src/render/backends/opengl/OpenGLPointShadowAtlas.h) | 64 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp) | 440 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h) | 81 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLRenderBackend.cpp](../../src/render/backends/opengl/OpenGLRenderBackend.cpp) | 370 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLRenderBackend.h](../../src/render/backends/opengl/OpenGLRenderBackend.h) | 68 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLResourceBackend.cpp](../../src/render/backends/opengl/OpenGLResourceBackend.cpp) | 40 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLResourceBackend.h](../../src/render/backends/opengl/OpenGLResourceBackend.h) | 28 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLShadowMap.cpp](../../src/render/backends/opengl/OpenGLShadowMap.cpp) | 154 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLShadowMap.h](../../src/render/backends/opengl/OpenGLShadowMap.h) | 61 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLSkinnedGeometry.h](../../src/render/backends/opengl/OpenGLSkinnedGeometry.h) | 23 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLStageRenderer.cpp](../../src/render/backends/opengl/OpenGLStageRenderer.cpp) | 1226 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLStageRenderer.h](../../src/render/backends/opengl/OpenGLStageRenderer.h) | 171 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLStageResources.h](../../src/render/backends/opengl/OpenGLStageResources.h) | 8 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLTextureCache.cpp](../../src/render/backends/opengl/OpenGLTextureCache.cpp) | 297 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLTextureCache.h](../../src/render/backends/opengl/OpenGLTextureCache.h) | 73 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiRenderer.cpp](../../src/render/backends/opengl/OpenGLUiRenderer.cpp) | 456 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiRenderer.h](../../src/render/backends/opengl/OpenGLUiRenderer.h) | 76 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiTextureCache.cpp](../../src/render/backends/opengl/OpenGLUiTextureCache.cpp) | 86 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLUiTextureCache.h](../../src/render/backends/opengl/OpenGLUiTextureCache.h) | 39 | header-not-translation-unit |  | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLVertexArray.cpp](../../src/render/backends/opengl/OpenGLVertexArray.cpp) | 106 | active | PristonEngine | render/backends/opengl |
-| [src/render/backends/opengl/OpenGLVertexArray.h](../../src/render/backends/opengl/OpenGLVertexArray.h) | 34 | header-not-translation-unit |  | render/backends/opengl |
 | [src/render/bridge/GameRenderDevice.cpp](../../src/render/bridge/GameRenderDevice.cpp) | 2579 | active | PristonEngine | render/bridge |
 | [src/render/bridge/GameRenderDevice.h](../../src/render/bridge/GameRenderDevice.h) | 228 | header-not-translation-unit |  | render/bridge |
 | [src/render/bridge/RenderTypes.h](../../src/render/bridge/RenderTypes.h) | 66 | header-not-translation-unit |  | render/bridge |
@@ -833,7 +769,6 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/profiling/GpuFrameProfiler.h](../../src/render/profiling/GpuFrameProfiler.h) | 49 | header-not-translation-unit |  | render/profiling |
 | [src/render/profiling/RenderDiagnostics.h](../../src/render/profiling/RenderDiagnostics.h) | 73 | header-not-translation-unit |  | render/profiling |
 | [src/render/profiling/RenderFrameMetrics.h](../../src/render/profiling/RenderFrameMetrics.h) | 204 | header-not-translation-unit |  | render/profiling |
-| [src/render/resources/BufferBounds.h](../../src/render/resources/BufferBounds.h) | 36 | header-not-translation-unit |  | render/resources |
 | [src/render/resources/CaptureImage.cpp](../../src/render/resources/CaptureImage.cpp) | 203 | active | PristonEngine | render/resources |
 | [src/render/resources/CaptureImage.h](../../src/render/resources/CaptureImage.h) | 23 | header-not-translation-unit |  | render/resources |
 | [src/render/resources/ConstantBufferCache.h](../../src/render/resources/ConstantBufferCache.h) | 36 | header-not-translation-unit |  | render/resources |
@@ -920,13 +855,10 @@ Local include candidates and preprocessor directives are in the companion JSON.
 | [src/render/shared/PointShadowCache.h](../../src/render/shared/PointShadowCache.h) | 161 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/ProjectedPassBindings.h](../../src/render/shared/ProjectedPassBindings.h) | 66 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/ShadowBatchTraversal.h](../../src/render/shared/ShadowBatchTraversal.h) | 138 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/ShadowPassBindings.h](../../src/render/shared/ShadowPassBindings.h) | 70 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/SkinningPaletteCache.h](../../src/render/shared/SkinningPaletteCache.h) | 55 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/StageResources.h](../../src/render/shared/StageResources.h) | 98 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/StreamDrawStatistics.h](../../src/render/shared/StreamDrawStatistics.h) | 24 | header-not-translation-unit |  | render/shared |
-| [src/render/shared/StreamRing.h](../../src/render/shared/StreamRing.h) | 41 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/TexturePixels.cpp](../../src/render/shared/TexturePixels.cpp) | 315 | active | PristonEngine | render/shared |
 | [src/render/shared/TexturePixels.h](../../src/render/shared/TexturePixels.h) | 92 | header-not-translation-unit |  | render/shared |
 | [src/render/shared/TextureResidency.h](../../src/render/shared/TextureResidency.h) | 90 | header-not-translation-unit |  | render/shared |

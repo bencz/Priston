@@ -42,7 +42,7 @@ large teleports and to retain small increments.
 
 The state updates when that cascade is rendered, resets on shadow disable and
 renderer shutdown, and reinitializes when the world size of a texel changes.
-It is shared C++ math used by OpenGL and D3D11. Solar direction/time, shader
+It is shared C++ math used by the renderer (then OpenGL and D3D11, now Vulkan). Solar direction/time, shader
 filtering, biases, resolution, cascade coverage, caster eligibility and the
 three-cascade update cadence remain unchanged. No simulation/network change.
 

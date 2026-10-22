@@ -33,14 +33,14 @@ try {
     $env:VCPKG_DOWNLOADS = Join-Path $dependencyRoot 'downloads'
     New-Item -ItemType Directory -Force $env:VCPKG_DOWNLOADS | Out-Null
     $installOptions = "--x-buildtrees-root=$dependencyRoot/buildtrees;--x-packages-root=$dependencyRoot/packages"
-    & $cmake --preset windows-d3d11 -G $generator "-DVCPKG_INSTALL_OPTIONS=$installOptions"
+    & $cmake --preset windows-vulkan -G $generator "-DVCPKG_INSTALL_OPTIONS=$installOptions"
     if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed.' }
     if (-not $ConfigureOnly) {
-        & $cmake --build --preset windows-d3d11 --parallel $Jobs
+        & $cmake --build --preset windows-vulkan --parallel $Jobs
         if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
         if ($Test) {
             $ctest = Join-Path (Split-Path $cmake -Parent) 'ctest.exe'
-            & $ctest --test-dir build/windows-d3d11 -C Release --output-on-failure
+            & $ctest --test-dir build/windows-vulkan -C Release --output-on-failure
             if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
         }
     }

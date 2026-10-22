@@ -3,7 +3,12 @@
 > Historical document: several paths and pipeline descriptions below predate the
 > current CMake/domain migration. Use [the current code map](code-map.md) and
 > [render pipeline](render-pipeline.md) for the active implementation. The bundled
-> `Dependency/` SDK was removed; it is not required by the current build.
+> `Dependency/` SDK was removed; it is not required by the current build. The
+> OpenGL and Direct3D 11 renderers, `PRISTON_RENDER_BACKEND` and the
+> `linux-opengl`, `windows-d3d11`, `windows-opengl` and `macos-opengl` presets
+> named below were removed: the current build is Vulkan-only with the
+> `windows-vulkan`, `linux-vulkan` and `linux-scalar` presets (see
+> [build and project structure](01-build-and-project-structure.md)).
 
 ## Current boundary
 

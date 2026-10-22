@@ -1,12 +1,8 @@
 #include "render/scene/RenderSystem.h"
-#include "RenderTestWindow.h"
+#include "RenderTestMain.h"
 #include "render/scene/RenderMath.h"
 #include "presentation/PresentationSettings.h"
 #include <smLib3d/Library.h>
-#ifdef PRISTON_RENDER_OPENGL
-#include <SDL.h>
-#include "NativeTestWindow.h"
-#endif
 
 #include <algorithm>
 #include <array>
@@ -600,12 +596,7 @@ void CheckScreenReflections(ModernRenderSystem &renderer, Scene &scene)
         Require(renderer.ReadSceneColor(rgba, width, height) && width == kSize && height == kSize, "Scene readback failed");
         Require(renderer.EndFrame(kSize, kSize), "End frame failed");
         // The floor just below the centre, where the reflected ray meets the wall.
-        const int row =
-#ifndef PRISTON_RENDER_OPENGL
-            kSize / 2 + 4;
-#else
-            kSize / 2 - 4;
-#endif
+        const int row = kSize / 2 + 4;
         const auto offset = (static_cast<std::size_t>(row) * kSize + kSize / 2) * 4;
         return std::array<int, 3>{rgba[offset], rgba[offset + 1], rgba[offset + 2]};
     };
@@ -812,11 +803,12 @@ void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
         // The environment and local probes recapture a face per frame: two
         // six-frame cycles let both settle before the images are compared.
         constexpr int kProbeFrames = 13;
-        scene.time = 1000;
+        // The wind sways to opposite sides at these clocks (several pixels).
+        scene.time = 1750;
         for (int frame = 0; frame < kProbeFrames; ++frame)
             scene.Frame(surface, edge);
         const auto before = scene.image;
-        scene.time = 2400;
+        scene.time = 3400;
         for (int frame = 0; frame < kProbeFrames; ++frame)
             scene.Frame(surface, edge);
         std::size_t changed = 0;
@@ -890,31 +882,9 @@ void Run(Priston::Platform::NativeWindowHandle window)
 
 int main()
 {
-    int result = 0;
     // The checks read the scene itself, at the output's size.
     auto graphics = Priston::Presentation::CurrentGraphicsSettings();
     graphics.renderScale = 100;
     Priston::Presentation::SetGraphicsSettings(graphics);
-#ifndef PRISTON_RENDER_OPENGL
-    const auto window = CreateRenderTestWindow(L"Environment lighting", kSize, kSize);
-    if (!window) return 77;
-    try { Run(window); }
-    catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-    DestroyWindow(window);
-#else
-    SDL_SetMainReady();
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_Window *window = SDL_CreateWindow("Environment lighting", 0, 0, kSize, kSize, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-    if (!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-    try { Run(NativeTestWindow(window)); }
-    catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-    SDL_GL_DeleteContext(context);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-#endif
-    return result;
+    return RunRenderTest(L"Environment lighting", kSize, kSize, Run);
 }

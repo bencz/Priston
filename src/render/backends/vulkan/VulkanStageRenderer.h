@@ -80,7 +80,6 @@ class VulkanStageRenderer
         environmentSampler_ = probe ? probe->Sampler() : VK_NULL_HANDLE;
     }
     // Culls as if front faces were clockwise, for targets rendered upside down.
-    void SetMirroredWinding(bool mirrored) { mirroredWinding_ = mirrored; }
     // Until EndShadowPass only shadow-map target/viewport calls may use the context.
     // motion selects the camera depth programs, which also write each
     // surface's screen motion (render target 0); see MotionVertex.
@@ -194,7 +193,6 @@ class VulkanStageRenderer
     Vulkan::Image *pointShadowView_ = nullptr;
     Vulkan::Image *occlusionView_ = nullptr;
     Vulkan::Image *reflectionViews_[2] = {};
-    bool mirroredWinding_ = false;
 
     bool inShadowPass_ = false;
     bool motionPass_ = false;

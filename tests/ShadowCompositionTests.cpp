@@ -256,6 +256,27 @@ namespace
 				"shadow mask became an occluder or a real surface stopped casting");
 			surface.Shutdown();
 		}
+
+		ModernStageResources occluder;
+		upload(occluder, MakeMaterial(material, BlendMode::Opaque, 25, 65, 255), true);
+		std::vector<float> cascadeDepth[2];
+		for(int scissored = 0; scissored < 2; ++scissored)
+		{
+			Require(renderer.BeginFrame(kSize, kSize, black), "scissor caster frame failed");
+			const auto sun = sunFrame(true);
+			renderer.SetDirectionalShadowFrame(&sun);
+			if(scissored)
+				renderer.SetScissorRect(true, 3, 5, 7, 9);
+			renderer.DrawMesh(occluder, constants, lights, 0, true);
+			renderer.CompleteWorld();
+			int size = 0;
+			Require(renderer.ReadDirectionalShadowDepth(0, cascadeDepth[scissored], size) && size > 0,
+				"scissor caster depth readback failed");
+			renderer.SetScissorRect(false, 0, 0, 0, 0);
+			renderer.EndFrame(kSize, kSize);
+		}
+		Require(cascadeDepth[0] == cascadeDepth[1], "scene scissor clipped the shadow cascade");
+		occluder.Shutdown();
 		caster.Shutdown();
 		darkFloor.Shutdown();
 		floor.Shutdown();

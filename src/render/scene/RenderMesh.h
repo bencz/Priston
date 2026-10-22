@@ -57,8 +57,7 @@ namespace Render
 		float tangent[4] = {};
 	};
 
-	// Backend-neutral static vertex source for GPU-skinned actors. A floating
-	// palette index keeps the same input contract on OpenGL 3.3 and D3D11.
+	// Backend-neutral static vertex source for GPU-skinned actors.
 	struct SkinnedVertex
 	{
 		float position[3] = {};
@@ -200,9 +199,8 @@ namespace Render
 	// period (65.536 s), which every displacement frequency divides.
 	inline constexpr unsigned int kSurfaceClockPeriodMilliseconds = 65536;
 
-	// Shared by the OpenGL and D3D11 stage/actor shaders. Keep every member on a
-	// 16-byte boundary so this structure can be uploaded directly to a D3D11
-	// constant buffer and the equivalent OpenGL std140 uniform block.
+	// Shared by the stage/actor shaders. Keep every member on a 16-byte boundary
+	// so this structure uploads directly to their std140 uniform block.
 	struct StageShaderConstants
 	{
 		float worldViewProjection[16];

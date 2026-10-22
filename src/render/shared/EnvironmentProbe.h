@@ -16,11 +16,10 @@ inline constexpr float kEnvironmentNearPlane = 1.0f;
 
 // View-projection of one cube face (+X, -X, +Y, -Y, +Z, -Z) in the renderer's
 // row-vector, left-handed, [0,1]-depth convention, 90 degree square frustum.
-// flipY renders the face bottom-up, as OpenGL framebuffers store cube faces.
-void BuildCubeFaceViewProjection(const float eye[3], unsigned face, float farPlane, bool flipY, float out[16]);
+void BuildCubeFaceViewProjection(const float eye[3], unsigned face, float farPlane, float out[16]);
 
 // Direction of a cube-face texel from its coordinates s,t in [0,1], in texture
-// memory order (t = 0 is the first row) shared by Direct3D and OpenGL.
+// memory order (t = 0 is the first row).
 void CubeFaceDirection(unsigned face, float s, float t, float direction[3]);
 
 // Split-sum environment BRDF for the renderer's GGX and height-correlated Smith

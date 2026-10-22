@@ -14,13 +14,7 @@ void Require(bool value, const char* message)
 }
 
 // Profiled frames recorded inside one backend frame are submitted at its
-// present, so their timestamps stay pending however fast the GPU is. OpenGL
-// flushes when a pending query is polled and can complete them at any time.
-#ifdef PRISTON_RENDER_OPENGL
-constexpr bool kPendingUntilPresent = false;
-#else
-constexpr bool kPendingUntilPresent = true;
-#endif
+// present, so their timestamps stay pending however fast the GPU is.
 
 struct Fixture
 {
@@ -72,27 +66,15 @@ struct Fixture
         int width = 0, height = 0;
         Require(backend.ReadPresentation(rgba, width, height), "GPU completion readback failed");
     }
-    // Begins the frame whose poll reads the completed frames. OpenGL reports
-    // completed timestamps some polls late; it repeats the last frame's spans
-    // until target or a newer frame arrives.
-    template<class Record> void Complete(std::uint64_t target, Record&& record)
+    // Begins the frame whose poll reads the completed frames.
+    void Complete()
     {
         Present();
         Begin();
-        for(int poll = 0; !kPendingUntilPresent && poll < 32 && metrics.GpuTimings().sample.frameId < target; ++poll)
-        {
-            record();
-            Begin();
-        }
-    }
-    void Complete()
-    {
-        Complete(frame, [this] { Finish(); });
     }
     bool Newest(std::uint64_t target) const
     {
-        const auto id = metrics.GpuTimings().sample.frameId;
-        return kPendingUntilPresent ? id == target : id >= target;
+        return metrics.GpuTimings().sample.frameId == target;
     }
 };
 
@@ -113,8 +95,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
     fixture.Finish(true);
     Require(metrics.GpuTimings().available, "GPU timestamps unavailable");
     fixture.Begin();
-    Require(!kPendingUntilPresent ||
-        (metrics.GpuTimings().sample.frameId == 0 && metrics.GpuTimings().sample.validPassMask == 0),
+    Require(metrics.GpuTimings().sample.frameId == 0 && metrics.GpuTimings().sample.validPassMask == 0,
         "pending query read back or fabricated a sample");
     fixture.Finish(); // no shadow
     const auto unshadowed = fixture.frame;
@@ -136,11 +117,11 @@ void Run(Priston::Platform::NativeWindowHandle window)
     for(int i = 0; i < 20; ++i)
     {
         fixture.Begin();
-        Require(!kPendingUntilPresent || metrics.GpuTimings().sample.frameId == previous,
+        Require(metrics.GpuTimings().sample.frameId == previous,
             "ring pressure read back a pending result");
         fixture.Finish();
     }
-    fixture.Complete(lastHeld, [&] { fixture.Finish(); });
+    fixture.Complete();
     Require(fixture.Newest(lastHeld),
         "pending query slot overwritten or an older ring slot replaced the newest sample");
     metrics.SetDiagnosticsEnabled(false); // mid-frame; still close scopes
@@ -168,7 +149,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
     fixture.Begin();
     fixture.FinishEveryPass();
     const auto everyPass = fixture.frame;
-    fixture.Complete(everyPass, [&] { fixture.FinishEveryPass(); });
+    fixture.Complete();
     Require(fixture.Newest(everyPass) &&
         metrics.GpuTimings().sample.validPassMask == (1u << kGpuProfilePassCount) - 1,
         "a GPU pass span was not recorded");
@@ -176,9 +157,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
     Require(fixture.backend.EndFrame(), "presentation failed");
     metrics.Shutdown();
     Require(!metrics.GpuTimings().available, "shutdown retained query resources");
-#ifdef PRISTON_RENDER_VULKAN
     Require(fixture.backend.Device()->ValidationErrors() == 0, "GPU diagnostics emitted Vulkan validation errors");
-#endif
     fixture.backend.Shutdown();
 }
 }

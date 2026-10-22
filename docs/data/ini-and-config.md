@@ -284,19 +284,20 @@ selecting a preset keeps them, and they never make the selection `Custom`.
 Changes made through `SetGraphicsSettings` apply on the next frame:
 `ModernRenderSystem::BeginFrame` creates or releases the screen-space effects
 and passes VSync to the swap chain, and the scene sample cap follows `MSAA`.
-The D3D11 flip-model swap chain always allows tearing, so VSync off presents
-with interval 0; OpenGL sets the swap interval. When VSync is requested but the
-driver refuses a synchronized swap chain, the frame loop paces itself to the
-display refresh rate. Presentation never changes the approximately 70 Hz
-simulation tick, and the actual FPS still depends on workload, GPU, driver and
-display. See [presentation policy](../architecture/render-pipeline.md#presentation-policy-and-windows-swap-chain-contract).
+A VSync change recreates the Vulkan swap chain at the next frame: VSync on
+presents in FIFO mode; VSync off presents immediately (tearing) where the
+surface supports it, else in mailbox mode, else FIFO. When VSync is requested
+but the backend reports an unsynchronized swap interval, the frame loop paces
+itself to the display refresh rate (FIFO is always available on Vulkan, so this
+fallback does not normally apply). Presentation never changes the approximately
+70 Hz simulation tick, and the actual FPS still depends on workload, GPU,
+driver and display. See [presentation policy](../architecture/render-pipeline.md#presentation-policy-and-swap-chain-contract).
 
 Developer diagnostics are `Dev` keys, all off by default and not written
 automatically. Benchmarks and tests set them with `SetDeveloperSettings`.
 
 | Key | Values | Effect |
 |-----|--------|--------|
-| `DevOpenGLDebug` | boolean | OpenGL debug context and message log |
 | `DevVulkanValidation` | boolean | Khronos validation layer on the Vulkan device when installed; messages in the log and an error count at shutdown |
 | `DevRenderDebugView` | `off`, `albedo`, `normals`, `roughness`, `lighting`, `occlusion` | Buffer view of world draws: base colour, shading normal, roughness (classic materials 1), the light on a white albedo, or the screen-space occlusion (`uEnvironmentProbe.z`) |
 | `DevCalibrationSpheres` | boolean | An 18% grey diffuse sphere and a smooth chrome sphere 45 units above the player, 60 units apart, drawn with the world |

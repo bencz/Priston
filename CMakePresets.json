@@ -15,13 +15,12 @@
       }
     },
     {
-      "name": "linux-opengl",
-      "inherits": "base",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl" }
+      "name": "linux-vulkan",
+      "inherits": "base"
     },
     {
       "name": "linux-scalar",
-      "inherits": "linux-opengl",
+      "inherits": "linux-vulkan",
       "cacheVariables": { "PRISTON_ENABLE_X86_SIMD": false }
     },
     {
@@ -38,46 +37,21 @@
       "cacheVariables": { "PRISTON_DATABASE_BACKEND": "postgresql" }
     },
     {
-      "name": "macos-opengl",
-      "inherits": "base",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl" }
-    },
-    {
-      "name": "windows-d3d11",
+      "name": "windows-vulkan",
       "inherits": "base",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
       "cacheVariables": {
-        "PRISTON_RENDER_BACKEND": "d3d11",
         "CMAKE_BUILD_TYPE": "Release",
         "VCPKG_TARGET_TRIPLET": "x64-windows"
       }
-    },
-    {
-      "name": "windows-opengl",
-      "inherits": "windows-d3d11",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "opengl", "VCPKG_MANIFEST_FEATURES": "opengl" }
-    },
-    {
-      "name": "windows-vulkan",
-      "inherits": "windows-d3d11",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "vulkan", "VCPKG_MANIFEST_FEATURES": "vulkan" }
-    },
-    {
-      "name": "linux-vulkan",
-      "inherits": "base",
-      "cacheVariables": { "PRISTON_RENDER_BACKEND": "vulkan", "VCPKG_MANIFEST_FEATURES": "vulkan" }
     }
   ],
   "buildPresets": [
-    { "name": "linux-opengl", "configurePreset": "linux-opengl" },
+    { "name": "linux-vulkan", "configurePreset": "linux-vulkan" },
     { "name": "linux-scalar", "configurePreset": "linux-scalar" },
     { "name": "server-sqlite", "configurePreset": "server-sqlite" },
     { "name": "server-postgresql", "configurePreset": "server-postgresql" },
-    { "name": "macos-opengl", "configurePreset": "macos-opengl" },
-    { "name": "windows-d3d11", "configurePreset": "windows-d3d11", "configuration": "Release" },
-    { "name": "windows-opengl", "configurePreset": "windows-opengl", "configuration": "Release" },
-    { "name": "windows-vulkan", "configurePreset": "windows-vulkan", "configuration": "Release" },
-    { "name": "linux-vulkan", "configurePreset": "linux-vulkan" }
+    { "name": "windows-vulkan", "configurePreset": "windows-vulkan", "configuration": "Release" }
   ]
 }

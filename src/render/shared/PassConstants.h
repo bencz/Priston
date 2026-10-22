@@ -3,8 +3,8 @@
 namespace Priston::Render
 {
 // Uniform block layouts of the screen-space passes, uploaded unchanged to the
-// D3D11 constant buffer and the OpenGL std140 block of the same shader source
-// (src/render/shaders). Every member keeps its std140 offset.
+// std140 blocks of the shader sources (src/render/shaders). Every member keeps
+// its std140 offset.
 
 // ui_interface.glsl UiConstants.
 struct UiShaderConstants

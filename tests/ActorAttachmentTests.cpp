@@ -1,10 +1,9 @@
-#include "RenderTestWindow.h"
+#include "RenderTestMain.h"
 #include "core/AngleTables.h"
 #include "core/CpuFeatures.h"
 #include "render/backends/BackendTypes.h"
 
 #include <cmath>
-#include <iostream>
 #include <stdexcept>
 
 class smCHAR;
@@ -67,45 +66,11 @@ int main()
 {
     Priston::InitializeCpuFeatures();
     initSinCos();
-#ifndef PRISTON_RENDER_OPENGL
-    HWND window = CreateRenderTestWindow(L"Attachment regression", 32, 32);
-    if (!window)
-        return 77;
-#else
-    SDL_SetMainReady();
-    if (SDL_Init(SDL_INIT_VIDEO))
-        return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    auto *window = SDL_CreateWindow("Attachment regression", 0, 0, 32, 32, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    auto context = window ? SDL_GL_CreateContext(window) : nullptr;
-    if (!context)
-    {
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return 77;
-    }
-#endif
-    int result = 0;
-    try
+    return RunRenderTest(L"Attachment regression", 32, 32, [](Priston::Platform::NativeWindowHandle window)
     {
         Priston::Render::ModernRenderBackend backend;
         Require(backend.Initialize(window, 32, 32, false), "Backend initialization failed");
         CheckAttachment(backend);
         backend.Shutdown();
-    }
-    catch (const std::exception &error)
-    {
-        std::cerr << error.what() << '\n';
-        result = 1;
-    }
-#ifndef PRISTON_RENDER_OPENGL
-    DestroyWindow(window);
-#else
-    SDL_GL_DeleteContext(context);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-#endif
-    return result;
+    });
 }

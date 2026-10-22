@@ -1,17 +1,8 @@
-// Shared by every program. Sources follow the Direct3D conventions: clip depth
-// in [0, 1], render-target texture coordinates with v = 0 at the top row, and
-// window coordinates and screen-space derivatives that grow downward.
-// PristonShaderCompiler converts OpenGL clip depth (SPIRV-Cross fixup_clipspace);
-// the helpers below express the remaining OpenGL differences. Vulkan follows the
-// Direct3D conventions (its viewport is flipped to make clip y point up). The
-// compiler defines PRISTON_D3D11, PRISTON_OPENGL or PRISTON_VULKAN, and
-// PRISTON_VERTEX_SHADER or PRISTON_FRAGMENT_SHADER.
-
-#ifdef PRISTON_VULKAN
-#define PRISTON_VERTEX_INDEX gl_VertexIndex
-#else
-#define PRISTON_VERTEX_INDEX gl_VertexID
-#endif
+// Shared by every program. Clip depth is in [0, 1] and clip y points up (the
+// Vulkan viewport is flipped); render-target texture coordinates have v = 0 at
+// the top row, and window coordinates and screen-space derivatives grow
+// downward. The compiler defines PRISTON_VERTEX_SHADER or
+// PRISTON_FRAGMENT_SHADER.
 
 float saturate(float value) { return clamp(value, 0.0, 1.0); }
 vec2 saturate(vec2 value) { return clamp(value, 0.0, 1.0); }
@@ -31,12 +22,8 @@ vec3 SrgbToLinear(vec3 encoded)
     return mix(pow((encoded + 0.055) / 1.055, vec3(2.4)), encoded / 12.92, lessThanEqual(encoded, vec3(0.04045)));
 }
 
-// Rendered targets store their top row first in Direct3D and last in OpenGL.
-#ifdef PRISTON_OPENGL
-const float kTargetUvScaleY = 0.5;
-#else
+// Rendered targets store their top row first: v grows as NDC y falls.
 const float kTargetUvScaleY = -0.5;
-#endif
 vec2 NdcToTargetUv(vec2 ndc)
 {
     return ndc * vec2(0.5, kTargetUvScaleY) + 0.5;
@@ -44,19 +31,11 @@ vec2 NdcToTargetUv(vec2 ndc)
 
 #ifdef PRISTON_FRAGMENT_SHADER
 // Screen-space derivative toward the next row below.
-#ifdef PRISTON_OPENGL
-#define ScreenDdy(value) (-dFdy(value))
-#else
 #define ScreenDdy(value) dFdy(value)
-#endif
 
 // Normalized device coordinates (y up) of this fragment in a viewport of size.
 vec2 FragmentNdc(vec2 size)
 {
-#ifdef PRISTON_OPENGL
-    return gl_FragCoord.xy / size * 2.0 - 1.0;
-#else
     return vec2(gl_FragCoord.x / size.x * 2.0 - 1.0, 1.0 - gl_FragCoord.y / size.y * 2.0);
-#endif
 }
 #endif

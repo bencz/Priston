@@ -40,13 +40,6 @@ target_sources(PristonCompanionSkillTests PRIVATE
     "${PROJECT_SOURCE_DIR}/tests/LoginReplyTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/ModelLoadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
-if(WIN32)
-    target_sources(PristonCompanionSkillTests PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/windows/Capture.cpp")
-else()
-    target_sources(PristonCompanionSkillTests PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/sdl/Capture.cpp")
-endif()
 set_target_properties(PristonCompanionSkillTests PROPERTIES
     WIN32_EXECUTABLE FALSE
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
@@ -148,11 +141,6 @@ if(TARGET PristonServer)
         "${PROJECT_SOURCE_DIR}/tests/WikiMagicWeaponsTests.cpp"
         "${PROJECT_SOURCE_DIR}/src/Server/gameSQL.cpp"
         "${PROJECT_SOURCE_DIR}/src/Server/database/ServerPersistence.cpp")
-    if(WIN32)
-        target_sources(PristonServerItemUseTests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/windows/Capture.cpp")
-    else()
-        target_sources(PristonServerItemUseTests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/sdl/Capture.cpp")
-    endif()
     set_target_properties(PristonServerItemUseTests PROPERTIES
         WIN32_EXECUTABLE FALSE RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/tests/$<0:>")
     add_test(NAME server-item-use COMMAND PristonServerItemUseTests)

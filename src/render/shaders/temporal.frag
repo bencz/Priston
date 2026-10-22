@@ -82,7 +82,7 @@ void main()
     bool upscale = sourceSize.x < int(uTargetSize.x + 0.5) || sourceSize.y < int(uTargetSize.y + 0.5);
     vec2 sourcePosition = (vec2(pixel) + 0.5) * vec2(sourceSize) * uTargetSize.zw;
     ivec2 last = sourceSize - 1;
-    // Window rows count upward in OpenGL (NdcToTargetUv).
+    // Jitter is in NDC units (y up); window rows grow downward.
     vec2 jitter = uJitter.xy * vec2(1.0, -2.0 * kTargetUvScaleY);
     ivec2 source = upscale ? clamp(ivec2(floor(sourcePosition + jitter)), ivec2(0), last) : pixel;
     vec2 sampleOffset = vec2(source) + 0.5 - jitter - sourcePosition;

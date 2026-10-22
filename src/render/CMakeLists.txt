@@ -74,122 +74,57 @@ target_link_libraries(PristonEngine PUBLIC
     PristonEngineCore)
 target_link_libraries(PristonEngine PRIVATE meshoptimizer::meshoptimizer mikktspace::mikktspace zstd::libzstd basisu::basisu_encoder)
 
-if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
-    find_package(OpenGL REQUIRED)
-    find_package(Freetype REQUIRED)
-    target_compile_definitions(PristonEngine PUBLIC
-        PRISTON_RENDER_OPENGL=1
-        SDL_MAIN_HANDLED=1)
-    target_sources(PristonEngine PRIVATE
-        backends/opengl/OpenGLAmbientOcclusion.cpp
-        backends/opengl/OpenGLCameraDepth.cpp
-        backends/opengl/OpenGLMotionBlur.cpp
-        backends/opengl/OpenGLVolumetricLight.cpp
-        backends/opengl/OpenGLDepthOfField.cpp
-        backends/opengl/OpenGLTemporalAntialiasing.cpp
-        backends/opengl/OpenGLGpuFrameProfiler.cpp
-        backends/opengl/OpenGLFunctions.cpp
-        backends/opengl/OpenGLResourceBackend.cpp
-        backends/opengl/OpenGLFilterEffect.cpp
-        backends/opengl/OpenGLMesh.cpp
-        backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp
-        backends/opengl/OpenGLRenderBackend.cpp
-        backends/opengl/OpenGLPointShadowAtlas.cpp
-        backends/opengl/OpenGLEnvironmentProbe.cpp
-        backends/opengl/OpenGLShaders.cpp
-        backends/opengl/OpenGLShadowMap.cpp
-        backends/opengl/OpenGLStageRenderer.cpp
-        backends/opengl/OpenGLTextureCache.cpp
-        backends/opengl/OpenGLUiRenderer.cpp
-        backends/opengl/OpenGLUiTextureCache.cpp
-        backends/opengl/OpenGLVertexArray.cpp)
-    target_link_libraries(PristonEngine PUBLIC
-        SDL2::SDL2
-        OpenGL::GL
-        Freetype::Freetype)
-elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
-    target_compile_definitions(PristonEngine PUBLIC PRISTON_RENDER_D3D11=1)
-    target_sources(PristonEngine PRIVATE
-        backends/d3d11/D3D11AmbientOcclusion.cpp
-        backends/d3d11/D3D11CameraDepth.cpp
-        backends/d3d11/D3D11MotionBlur.cpp
-        backends/d3d11/D3D11VolumetricLight.cpp
-        backends/d3d11/D3D11DepthOfField.cpp
-        backends/d3d11/D3D11TemporalAntialiasing.cpp
-        backends/d3d11/D3D11GpuFrameProfiler.cpp
-        backends/d3d11/D3D11ResourceBackend.cpp
-        backends/d3d11/D3D11FilterEffect.cpp
-        backends/d3d11/D3D11Mesh.cpp
-        backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp
-        backends/d3d11/D3D11RenderBackend.cpp
-        backends/d3d11/D3D11PointShadowAtlas.cpp
-        backends/d3d11/D3D11EnvironmentProbe.cpp
-        backends/d3d11/D3D11Shaders.cpp
-        backends/d3d11/D3D11ShadowMap.cpp
-        backends/d3d11/D3D11StageRenderer.cpp
-        backends/d3d11/D3D11TextureCache.cpp
-        backends/d3d11/D3D11UiRenderer.cpp
-        backends/d3d11/D3D11UiTextureCache.cpp)
-    target_link_libraries(PristonEngine PUBLIC
-        d3d11 dxgi d3dcompiler windowscodecs shlwapi user32 gdi32 ole32)
-elseif(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
-    find_package(VulkanHeaders CONFIG REQUIRED)
-    find_package(volk CONFIG REQUIRED)
-    find_package(VulkanMemoryAllocator CONFIG REQUIRED)
-    # The device, memory, synchronization and pipeline layer every Vulkan
-    # backend class builds on; tested on its own by vulkan-core.
-    add_library(PristonVulkanCore STATIC
-        backends/vulkan/VulkanCore.cpp
-        backends/vulkan/VulkanMemory.cpp)
-    target_include_directories(PristonVulkanCore PUBLIC "${PROJECT_SOURCE_DIR}/src")
-    target_compile_definitions(PristonVulkanCore PUBLIC
-        VMA_STATIC_VULKAN_FUNCTIONS=0 VMA_DYNAMIC_VULKAN_FUNCTIONS=1
-        $<$<PLATFORM_ID:Windows>:VK_USE_PLATFORM_WIN32_KHR>)
-    target_link_libraries(PristonVulkanCore PUBLIC
-        PristonBuildOptions PristonPlatform PristonEngineCore
-        Vulkan::Headers volk::volk_headers GPUOpen::VulkanMemoryAllocator)
-    target_sources(PristonEngine PRIVATE
-        backends/vulkan/VulkanAmbientOcclusion.cpp
-        backends/vulkan/VulkanCameraDepth.cpp
-        backends/vulkan/VulkanDepthOfField.cpp
-        backends/vulkan/VulkanEnvironmentProbe.cpp
-        backends/vulkan/VulkanFilterEffect.cpp
-        backends/vulkan/VulkanGpuFrameProfiler.cpp
-        backends/vulkan/VulkanMesh.cpp
-        backends/vulkan/VulkanMotionBlur.cpp
-        backends/vulkan/VulkanPointShadowAtlas.cpp
-        backends/vulkan/VulkanProjectedPrimitiveRenderer.cpp
-        backends/vulkan/VulkanRenderBackend.cpp
-        backends/vulkan/VulkanResourceBackend.cpp
-        backends/vulkan/VulkanShadowMap.cpp
-        backends/vulkan/VulkanStageRenderer.cpp
-        backends/vulkan/VulkanTemporalAntialiasing.cpp
-        backends/vulkan/VulkanTextureCache.cpp
-        backends/vulkan/VulkanUiRenderer.cpp
-        backends/vulkan/VulkanUiTextureCache.cpp
-        backends/vulkan/VulkanVolumetricLight.cpp)
-    target_compile_definitions(PristonEngine PUBLIC PRISTON_RENDER_VULKAN=1)
-    target_link_libraries(PristonEngine PUBLIC PristonVulkanCore)
+find_package(VulkanHeaders CONFIG REQUIRED)
+find_package(volk CONFIG REQUIRED)
+find_package(VulkanMemoryAllocator CONFIG REQUIRED)
+# The device, memory, synchronization and pipeline layer every Vulkan
+# backend class builds on; tested on its own by vulkan-core.
+add_library(PristonVulkanCore STATIC
+    backends/vulkan/VulkanCore.cpp
+    backends/vulkan/VulkanMemory.cpp)
+target_include_directories(PristonVulkanCore PUBLIC "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(PristonVulkanCore PUBLIC
+    VMA_STATIC_VULKAN_FUNCTIONS=0 VMA_DYNAMIC_VULKAN_FUNCTIONS=1
+    $<$<PLATFORM_ID:Windows>:VK_USE_PLATFORM_WIN32_KHR>)
+target_link_libraries(PristonVulkanCore PUBLIC
+    PristonBuildOptions PristonPlatform PristonEngineCore
+    Vulkan::Headers volk::volk_headers GPUOpen::VulkanMemoryAllocator)
+if(NOT WIN32)
+    target_link_libraries(PristonVulkanCore PUBLIC SDL2::SDL2)
+    target_link_libraries(PristonEngine PUBLIC Freetype::Freetype)
 endif()
+target_sources(PristonEngine PRIVATE
+    backends/vulkan/VulkanAmbientOcclusion.cpp
+    backends/vulkan/VulkanCameraDepth.cpp
+    backends/vulkan/VulkanDepthOfField.cpp
+    backends/vulkan/VulkanEnvironmentProbe.cpp
+    backends/vulkan/VulkanFilterEffect.cpp
+    backends/vulkan/VulkanGpuFrameProfiler.cpp
+    backends/vulkan/VulkanMesh.cpp
+    backends/vulkan/VulkanMotionBlur.cpp
+    backends/vulkan/VulkanPointShadowAtlas.cpp
+    backends/vulkan/VulkanProjectedPrimitiveRenderer.cpp
+    backends/vulkan/VulkanRenderBackend.cpp
+    backends/vulkan/VulkanResourceBackend.cpp
+    backends/vulkan/VulkanShadowMap.cpp
+    backends/vulkan/VulkanStageRenderer.cpp
+    backends/vulkan/VulkanTemporalAntialiasing.cpp
+    backends/vulkan/VulkanTextureCache.cpp
+    backends/vulkan/VulkanUiRenderer.cpp
+    backends/vulkan/VulkanUiTextureCache.cpp
+    backends/vulkan/VulkanVolumetricLight.cpp)
+target_link_libraries(PristonEngine PUBLIC PristonVulkanCore)
 
 # Every program is written once in GLSL 4.50 under shaders/ and compiled at
-# build time for the configured renderer (DXBC for D3D11, GLSL 4.60 for
-# OpenGL) into one generated header; nothing is compiled or looked up at run time.
+# build time to optimized SPIR-V in one generated header; nothing is compiled
+# or looked up at run time.
 find_package(glslang CONFIG REQUIRED)
+find_package(SPIRV-Tools-opt CONFIG REQUIRED)
 find_package(spirv_cross_core CONFIG REQUIRED)
-find_package(spirv_cross_glsl CONFIG REQUIRED)
-find_package(spirv_cross_hlsl CONFIG REQUIRED)
 add_executable(PristonShaderCompiler "${PROJECT_SOURCE_DIR}/tools/ShaderCompiler.cpp")
 target_compile_features(PristonShaderCompiler PRIVATE cxx_std_17)
 target_link_libraries(PristonShaderCompiler PRIVATE
-    glslang::glslang glslang::glslang-default-resource-limits glslang::SPIRV
-    spirv-cross-glsl spirv-cross-hlsl $<$<PLATFORM_ID:Windows>:d3dcompiler>)
-# Vulkan consumes the SPIR-V directly; its tree optimizes it with SPIRV-Tools.
-if(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
-    find_package(SPIRV-Tools-opt CONFIG REQUIRED)
-    target_link_libraries(PristonShaderCompiler PRIVATE SPIRV-Tools-opt)
-    target_compile_definitions(PristonShaderCompiler PRIVATE PRISTON_SPIRV_OPTIMIZER=1)
-endif()
+    glslang::glslang glslang::glslang-default-resource-limits glslang::SPIRV SPIRV-Tools-opt spirv-cross-core)
 file(GLOB PRISTON_SHADER_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.glsl"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert"
@@ -197,10 +132,9 @@ file(GLOB PRISTON_SHADER_SOURCES CONFIGURE_DEPENDS
 set(PRISTON_SHADER_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shaders.txt")
 set(PRISTON_COMPILED_SHADERS "${CMAKE_CURRENT_BINARY_DIR}/generated/render/CompiledShaders.h")
 add_custom_command(OUTPUT "${PRISTON_COMPILED_SHADERS}"
-    COMMAND PristonShaderCompiler --backend "${PRISTON_RENDER_BACKEND}"
-        --manifest "${PRISTON_SHADER_MANIFEST}" --output "${PRISTON_COMPILED_SHADERS}"
+    COMMAND PristonShaderCompiler --manifest "${PRISTON_SHADER_MANIFEST}" --output "${PRISTON_COMPILED_SHADERS}"
     DEPENDS PristonShaderCompiler "${PRISTON_SHADER_MANIFEST}" ${PRISTON_SHADER_SOURCES}
-    COMMENT "Compiling render shaders for ${PRISTON_RENDER_BACKEND}"
+    COMMENT "Compiling render shaders"
     VERBATIM)
 target_sources(PristonEngine PRIVATE "${PRISTON_COMPILED_SHADERS}")
 add_custom_target(PristonRenderShaders DEPENDS "${PRISTON_COMPILED_SHADERS}")

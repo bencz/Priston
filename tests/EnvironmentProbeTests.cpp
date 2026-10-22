@@ -16,13 +16,12 @@ void Require(bool condition, const char *message)
 }
 
 // Projects a world direction through a face and returns its texel coordinates in
-// memory order, as the rasterizer stores it (row 0 is the top of a Direct3D
-// target and the bottom of an OpenGL target).
-bool ProjectToFace(unsigned face, const float direction[3], bool flipY, float *s, float *t)
+// memory order, as the rasterizer stores it (row 0 is the top of the target).
+bool ProjectToFace(unsigned face, const float direction[3], float *s, float *t)
 {
     const float eye[3] = {10.0f, -4.0f, 3.0f};
     float matrix[16];
-    BuildCubeFaceViewProjection(eye, face, 10000.0f, flipY, matrix);
+    BuildCubeFaceViewProjection(eye, face, 10000.0f, matrix);
     const float point[4] = {eye[0] + direction[0] * 100.0f, eye[1] + direction[1] * 100.0f, eye[2] + direction[2] * 100.0f, 1.0f};
     float clip[4] = {};
     for (int column = 0; column < 4; ++column)
@@ -32,25 +31,24 @@ bool ProjectToFace(unsigned face, const float direction[3], bool flipY, float *s
     const float x = clip[0] / clip[3], y = clip[1] / clip[3], z = clip[2] / clip[3];
     if (std::fabs(x) > 1.0f || std::fabs(y) > 1.0f || z < 0.0f || z > 1.0f) return false;
     *s = 0.5f * (x + 1.0f);
-    *t = flipY ? 0.5f * (y + 1.0f) : 0.5f * (1.0f - y);
+    *t = 0.5f * (1.0f - y);
     return true;
 }
 
 void TestFaceOrientation()
 {
-    for (bool flipY : {false, true})
-        for (unsigned face = 0; face < 6; ++face)
-            for (float s : {0.1f, 0.35f, 0.5f, 0.8f})
-                for (float t : {0.15f, 0.5f, 0.9f})
-                {
-                    float direction[3];
-                    CubeFaceDirection(face, s, t, direction);
-                    float projectedS = 0.0f, projectedT = 0.0f;
-                    Require(ProjectToFace(face, direction, flipY, &projectedS, &projectedT),
-                        "A face direction was outside its own frustum");
-                    Require(std::fabs(projectedS - s) < 1e-4f && std::fabs(projectedT - t) < 1e-4f,
-                        "Cube face rendering and sampling orientations disagree");
-                }
+    for (unsigned face = 0; face < 6; ++face)
+        for (float s : {0.1f, 0.35f, 0.5f, 0.8f})
+            for (float t : {0.15f, 0.5f, 0.9f})
+            {
+                float direction[3];
+                CubeFaceDirection(face, s, t, direction);
+                float projectedS = 0.0f, projectedT = 0.0f;
+                Require(ProjectToFace(face, direction, &projectedS, &projectedT),
+                    "A face direction was outside its own frustum");
+                Require(std::fabs(projectedS - s) < 1e-4f && std::fabs(projectedT - t) < 1e-4f,
+                    "Cube face rendering and sampling orientations disagree");
+            }
     float up[3];
     CubeFaceDirection(2, 0.5f, 0.5f, up);
     Require(up[1] > 0.999f, "The +Y face does not look up");

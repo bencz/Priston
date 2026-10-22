@@ -197,7 +197,7 @@ int main(int argc, char** argv)
         {
             Priston::Render::Profiling::FrameMetricsRecorder recorder;
             Require(recorder.Enabled(), "metrics recorder did not open its opt-in path");
-            recorder.WriteMetadata("renderer", "opengl");
+            recorder.WriteMetadata("renderer", "vulkan");
             Priston::Render::Profiling::CpuFrameSample cpu{};
             cpu.frameId = 42; cpu.simulationMs = 3.25; cpu.submitMs = 1.5;
             cpu.presentMs = 0.5; cpu.frameIntervalMs = 16.0; cpu.actors = 4;
@@ -239,7 +239,7 @@ int main(int argc, char** argv)
         Require(text.find("gpu,40,,,,,,,,,,ui,0.25") != std::string::npos, "GPU UI row was not recorded");
         Require(text.find("gpu,40,,,,,,,,,,pointShadows,0.75") != std::string::npos,
             "local shadow timing lost its own scope");
-        Require(text.find("metadata,,,,,,,,,,,,,\"renderer\",\"opengl\"") != std::string::npos, "metadata row did not preserve fixed conditions");
+        Require(text.find("metadata,,,,,,,,,,,,,\"renderer\",\"vulkan\"") != std::string::npos, "metadata row did not preserve fixed conditions");
         const auto existingPath = directory.path / "existing.csv";
         {
             std::ofstream existing(existingPath);

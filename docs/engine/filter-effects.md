@@ -2,15 +2,15 @@
 
 ## Current shader-based composition
 
-The active implementations are `src/render/backends/opengl/OpenGLFilterEffect`
-and `src/render/backends/d3d11/D3D11FilterEffect`, both running the single
+The active implementation is `src/render/backends/vulkan/VulkanFilterEffect`
+(`ModernFilterEffect` in `BackendTypes.h`), running the single
 `fullscreen.vert` / `filter.frag` source under `src/render/shaders` (compiled at
-build time per renderer; see [shader sources](../architecture/render-pipeline.md#shader-sources-and-build-time-compilation)). The
+build time to SPIR-V; see [shader sources](../architecture/render-pipeline.md#shader-sources-and-build-time-compilation)). The
 composition constants are `FilterShaderConstants` in
 `src/render/shared/PassConstants.h` (controls, sourceTexel, toneParameters,
 bloomParameters, adaptParameters and gradeParameters float4s, then the int
 passMode; 112 bytes),
-uploaded unchanged to the D3D11 constant buffer and the OpenGL uniform block. They do not use DirectDraw or DX7/8/9
+uploaded unchanged to uniform block 0 through the frame's upload ring. They do not use DirectDraw or DX7/8/9
 render targets, FVF quads, attached legacy Z surfaces or texture interfaces.
 The game-level `src/compat/render/GameFilterEffect` functions configure these
 passes; game callers do not select, emulate or name GPU render targets.
@@ -38,8 +38,8 @@ gameplay/UI ordering and are not temporal-history control commands.
 
 | Resource | Dimensions | Contract |
 |---|---|---|
-| Scene | W by H, MSAA | RGBA16F color with D24S8 depth; complete scene before UI; colors may exceed one |
-| Resolved scene | W by H | RGBA16F single sample (D3D11 samples the scene directly at 1x) |
+| Scene | W by H, MSAA | RGBA16F color with D24S8 depth (D32S8 where D24S8 is not a depth attachment format); complete scene before UI; colors may exceed one |
+| Resolved scene | W by H | RGBA16F single sample, allocated only when the scene is multisampled (at 1x the scene is sampled directly) |
 | Two temporal history textures | W by H | RGBA16F single-sample ping-pong; never sample the target currently being written |
 | Glow intermediate | max(1,floor(W/4)) by max(1,floor(H/4)) | RGBA16F, single sample, linear sampling and clamped edges |
 | Bloom chain | Level i is max(1,W>>(i+1)) by max(1,H>>(i+1)); up to six levels while the smaller side is at least 8 | RGBA16F, single sample, linear sampling and clamped edges |
@@ -64,34 +64,21 @@ BloomTargetTexels separately reports the sum of the bloom level areas (about
 W*H/3). These are resource dimension counts, not measured device memory or a
 frame-time improvement.
 
-There is no 1024x1024 viewport ceiling in these implementations. Both backends
-own scene MSAA in their offscreen target and select the largest of 8, 4, 2 and 1
-samples that does not exceed the `MSAA` presentation limit (default 8) and that
-the device supports; the D3D11 swap chain, the GL window, temporal history, glow,
-bloom and UI remain single-sample. Composition always runs, even with every
-legacy effect disabled, because the half-float scene must be tone-mapped into the
-8-bit presentation target.
+There is no 1024x1024 viewport ceiling in this implementation. The backend owns
+scene MSAA in its offscreen target and selects the largest of 8, 4, 2 and 1
+samples that does not exceed the `MSAA` presentation limit (default 8) or the
+current video-memory cap and that the device supports for both the RGBA16F
+colour and the depth format (`Device::MaxSamples`); the swap chain, temporal
+history, glow, bloom and UI remain single-sample. Composition always runs, even
+with every legacy effect disabled, because the half-float scene must be
+tone-mapped into the 8-bit presentation target.
 
-OpenGL draws the scene into its own framebuffer of RGBA16F and
-DEPTH24_STENCIL8 renderbuffers, additionally bounded by `GL_MAX_SAMPLES`; a count
-whose framebuffer is incomplete is retried at the next lower count. Apply
-resolves it with glBlitFramebuffer into the single-sample scene texture and
-composes into the backend's presentation framebuffer
-(`OpenGLRenderBackend::PresentationFramebuffer`, zero for the window; tests
-redirect it to an owned target with `SetPresentationFramebuffer`). When no count
-can be allocated, the failed size is remembered so that frames do not retry
-until the size changes, and the scene is drawn and presented directly in the
-presentation framebuffer without HDR composition or MSAA. Invalid dimensions or
-a missing shader program also skip composition.
-
-D3D11 draws into an offscreen RGBA16F scene with D24S8 depth, selecting the
-largest jointly supported color/depth MSAA count within the limit. The scene
-resolves to a single-sample shader resource when multisampled; at 1x it is
-sampled directly. Missing required resources or invalid Apply inputs cause an
-early return, not an implicit CPU/legacy renderer fallback. Target creation logs
-failures and cleans its partial allocation. Resize recreates size-dependent
-targets and invalidates temporal history; resource ownership remains
-backend-local.
+The scene resolves (`Context::ResolveImage`) into the single-sample resolve
+image when multisampled; at 1x it is sampled directly. Missing required
+resources or invalid Apply inputs cause an early return, not an implicit
+CPU/legacy renderer fallback. Target creation logs failures and releases its
+partial allocation. Resize recreates size-dependent targets and invalidates
+temporal history; resource ownership remains backend-local.
 
 ### Video memory budget
 
@@ -104,16 +91,17 @@ therefore asks the backend for `QueryVideoMemory()` at most every 500 ms, before
 `BeginScene`, and passes the result to `SceneSampleGovernor`
 (`src/render/shared/VideoMemoryBudget.h`):
 
-| Backend | Source | Headroom |
-|---|---|---|
-| D3D11 | `IDXGIAdapter3::QueryVideoMemoryInfo`, local segment group | `Budget - CurrentUsage`; negative when the process exceeds its budget |
-| OpenGL | `GL_NVX_gpu_memory_info` (`0x9048` total, `0x9049` available, `0x904A` eviction count) | available dedicated memory; new evictions count as pressure |
-| OpenGL | `GL_ATI_meminfo` (`0x87FC`, first value) | free texture memory; no usage or budget |
-| OpenGL | neither extension | unknown: the cap stays at the `MSAA` limit |
+`VulkanRenderBackend::QueryVideoMemory` reads `Device::VideoMemoryBudget`:
+VMA's `vmaGetHeapBudgets` (backed by `VK_EXT_memory_budget` when the device
+exposes it, which the device enables as optional) summed over every
+`DEVICE_LOCAL` heap. Headroom is `budget - usage` and is negative when the
+process exceeds its budget. With no allocator the status is invalid and the cap
+stays at the `MSAA` limit. The governor reacts to budget headroom only (there
+is no eviction counter).
 
 - The first valid observation selects the largest count up to the limit whose
   scene bytes plus a 64 MiB reserve fit in the headroom.
-- Negative headroom or a new eviction halves the cap, at most once per second.
+- Negative headroom halves the cap, at most once per second.
 - The cap doubles again, up to the limit, after the headroom has covered the
   extra bytes of the next count plus the larger of 64 MiB and half of those
   bytes for 10 s, and 10 s after the previous change.
@@ -124,7 +112,8 @@ reallocates the scene at the new count; `SampleLimit` returns the configured
 limit. A change is logged at debug level with usage, budget and headroom, and F9
 shows `MSAA xN of xL` plus the reported video memory. The `video-memory-budget`
 test (`tests/VideoMemoryBudgetTests.cpp`) covers the governor's decisions; the
-post-process resource checks of both backends (`tests/PostProcessResourceChecks.h`)
+post-process resource checks (`tests/PostProcessResourceChecks.h`, run on
+Vulkan by `vulkan-shadow-receivers`)
 verify that a cap of 1 reallocates the scene single-sampled and that lifting it
 restores the previous count.
 
@@ -160,9 +149,10 @@ filter and does not implement a brightness threshold or a contrast curve; HDR
 bloom is the separate chain described below. At non-opaque alpha the weight
 changes per sample.
 
-Full-screen passes are shader-generated triangles. D3D11 unbinds SRVs before
-rebinding their resources as targets; OpenGL resolves the scene before writing
-the presentation framebuffer. Post passes disable depth testing/writes and
+Full-screen passes are shader-generated triangles (`gl_VertexIndex`, no vertex
+buffer). Binding an image as a target unbinds it as a texture, and every draw
+transitions its sampled and target subresources from their tracked layouts
+(see [vulkan-backend.md](../architecture/vulkan-backend.md)). Post passes disable depth testing/writes and
 hardware blending because composition is calculated in the fragment shader; the
 only exception is the additive bloom upsample. Subsequent passes bind their own
 required state. Scene shadow maps are separate resources and are neither
@@ -172,7 +162,7 @@ temporal filter history nor post-process depth attachments.
 
 Sources: `passes/TemporalPass.cpp`, `passes/CameraDepthPass.cpp`,
 `render/shared/TemporalAntialiasing.{h,cpp}`, `ModernCameraDepth`,
-`ModernTemporalAntialiasing` and `ModernMotionBlur` in each backend, shaders
+`ModernTemporalAntialiasing` and `ModernMotionBlur` (the `Vulkan*` classes), shaders
 `temporal.frag`, `motion_blur.frag` and the motion variants of the shadow
 casters (`MotionVertex`, `MotionSkinnedVertex`, `MotionFragment`: `shadow.vert`,
 `shadow_skinned.vert` and `shadow.frag` with `PRISTON_MOTION`).
@@ -251,7 +241,7 @@ fell outside it and labels moved. Motion blur follows the resolve at the output 
 the motion and depth texels under each output pixel. The legacy motion
 accumulation keeps the output's size. Crowd benchmark at night in Ricarten,
 GTX 1050 Ti, 1920x1009: at 77% the world costs 8.7 instead of 12.8 ms on
-Vulkan (7.7 instead of 11.3 ms on Direct3D 11) and the frame 16.4 instead of
+Vulkan (7.7 instead of 11.3 ms on the former Direct3D 11 backend) and the frame 16.4 instead of
 21.9 ms; at 67% the world costs 7.0 ms. The Medium preset uses 77%.
 
 Motion blur (`motion_blur.frag`, after the resolve and before the skill echo,
@@ -320,10 +310,10 @@ without such overlays take no copy.
 
 `ModernRenderSystem::CaptureNextComposition` asks the next EndFrame to read
 the composed image after post-processing and before the pending interface;
-`CapturedComposition` returns it in the API's row order (the crowd benchmark's
+`CapturedComposition` returns it as top-down RGBA rows (the crowd benchmark's
 `-composed` evidence). `--pan <units>` slides the benchmark camera
 each frame. Tests: `temporal-antialiasing` (jitter phases, reprojection) and
-`temporal-antialiasing-render` (both backends: a pan over stripes leaves no
+`temporal-antialiasing-render` (on Vulkan: a pan over stripes leaves no
 ghost once still, a fast pan blurs its edges while the same view at rest does
 not, and a striped portrait drawn after the world through its own camera plus a
 textured HUD box flushed into the scene keep every interior pixel exactly as at
@@ -334,7 +324,7 @@ after the composition, with bloom, lens scatter and a non-unit exposure on).
 
 Sources: `TemporalPass.cpp` (`SetViewFocus`, `DepthOfFieldFrame`,
 `ResolveTemporalEffects`), `render/shared/DepthOfField.{h,cpp}`,
-`ModernDepthOfField` in each backend, shader `depth_of_field.frag`.
+`ModernDepthOfField` (`VulkanDepthOfField`), shader `depth_of_field.frag`.
 
 Activation. The program exists while the `DepthOfField` graphics setting is on.
 `WorldPresentation` passes the player's position to
@@ -381,7 +371,7 @@ accumulated frame, which is why depth of field precedes the temporal resolve:
 the history integrates eight rotations into one dense spiral.
 
 Cost on a GTX 1050 Ti at 1920x1009 (crowd benchmark, Ricarten with 30 actors,
-8x MSAA): about 1.1 ms on OpenGL and 1.2 ms on D3D11, inside the GPU `post`
+8x MSAA, measured on the former OpenGL and Direct3D 11 backends): about 1.1 ms on OpenGL and 1.2 ms on D3D11, inside the GPU `post`
 scope; about 0.9 ms of it is the full-resolution copy and composite, bound by
 memory bandwidth. The crowd benchmark focuses on its camera target.
 
@@ -390,7 +380,7 @@ foreground occlusion of the background layer's blur; translucent effects
 drawn in front of the camera depth take the depth behind them.
 
 Tests: `depth-of-field` checks the radius curve, the tile size and the
-constants; `depth-of-field-render` (both backends) draws striped walls at a
+constants; `depth-of-field-render` (on Vulkan) draws striped walls at a
 fifth, one and forty times the focus depth (the last beyond the 2400-unit
 floor) and checks, by the energy of the stripes' gradient, that the focused
 wall keeps its sharpness while the foreground and background walls lose it.
@@ -408,9 +398,8 @@ selected per draw: `StageShaderConstants::outputParameters.x`,
 `ProjectedMaterialConstants::outputLinear` and `UiShaderConstants::outputLinear`
 are one while the frame's scene target is the HDR target
 (`SceneLinear()` of the filter backend) and zero when a draw writes
-display-encoded color directly (the OpenGL scene fallback without composition
-targets, the interface drawn over the presented image, and fixtures that draw
-without a filter). BeginScene converts the display-referred clear color
+display-encoded color directly (the interface drawn over the presented image,
+and fixtures that draw without a filter or before its scene target exists). BeginScene converts the display-referred clear color
 (`DisplayToScene`) the same way.
 
 The power segment of the sRGB curve continues above one, so PBR highlights and
@@ -523,7 +512,7 @@ in linear light: classic opaque surfaces never exceed one, so only additive
 accumulations and PBR highlights take the threshold bloom; every surface takes
 the lens scatter. `hdr-composition` checks AgX (middle grey, monotonic, below
 one, desaturation) and the output constants; `volumetric-light-render` checks on
-both backends that the lens scatter lights the dark air above a lit floor.
+Vulkan that the lens scatter lights the dark air above a lit floor.
 
 **Colour grading.** `ModernRenderSystem::Initialize` loads
 `image/ColorGrading.png` (relative to the working directory, `bin/Client`) with
@@ -534,8 +523,9 @@ tile. `tools/make_color_grading_strip.py OUTPUT.png [--size 32]` writes the
 identity strip; grade a screenshot in an image editor, apply the same
 adjustments to the strip and save it at that path. Without the file grading is
 disabled (strength 0); a file whose dimensions are not a strip logs an error and
-is ignored. The table becomes an RGBA8 3D texture (D3D11 `Texture3D` at t4/s4,
-OpenGL `GL_TEXTURE_3D` on unit 4, linear filtering, clamped). The final pass
+is ignored. The table becomes an RGBA8 3D image (`gradingTable`, source texture
+binding 4 of `filter.frag`, descriptor binding 12; linear filtering, clamped).
+The final pass
 samples it at texel centres, `encoded * (size - 1) / size + 0.5 / size`, and
 blends with the encoded color by `gradeParameters.x`; `ApplyColorGrading`
 mirrors it on the CPU.
@@ -578,9 +568,10 @@ grading for the linear HDR scene, or the stored bytes when the scene was drawn
 display-encoded.
 
 Measured on a GTX 1050 Ti at 1920x1009 with 8x MSAA (crowd benchmark,
-bright-contrast and motion blur off): the D3D11 composition pass rose from
-0.30 ms (8-bit resolve and copy) to about 0.98 ms (half-float resolve, six bloom
-levels and the tone-mapped composition); OpenGL composition costs about 1.0 ms.
+bright-contrast and motion blur off, on the former Direct3D 11 and OpenGL
+backends): the D3D11 composition pass rose from 0.30 ms (8-bit resolve and
+copy) to about 0.98 ms (half-float resolve, six bloom levels and the tone-mapped
+composition); OpenGL composition cost about 1.0 ms.
 
 The older implementation details below retain exact authored effect equations,
 timers and historical layouts. Its DirectDraw allocation/API descriptions and

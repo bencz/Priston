@@ -9,9 +9,9 @@ namespace Render
 	constexpr unsigned int kMaxMaterialTextureStages = 8;
 
 	// Backend-neutral material state consumed by the modern renderer. Legacy
-	// smMATERIAL values are translated once while a mesh is built; OpenGL and
-	// D3D11 never interpret Direct3D 7/8 blend or texture-operation constants in
-	// the draw loop.
+	// smMATERIAL values are translated once while a mesh is built; the renderer
+	// never interprets Direct3D 7/8 blend or texture-operation constants in the
+	// draw loop.
 	enum class BlendMode : std::uint8_t
 	{
 		Opaque,

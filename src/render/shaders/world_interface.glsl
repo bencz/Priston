@@ -1,5 +1,4 @@
-// Interpolators of the stage and actor programs. Thirteen vectors plus the
-// position fit the 16 output registers of a Direct3D 10.0 vertex shader.
+// Interpolators of the stage and actor programs.
 #ifdef PRISTON_VERTEX_SHADER
 #define WORLD_VARYING out
 #else

@@ -1,17 +1,15 @@
 #pragma once
 
 #include "render/scene/RenderSystem.h"
-#include "NativeTestWindow.h"
 #include <stdexcept>
 
-template<class Window>
-void CheckOptionalShadowAllocation(Window window)
+inline void CheckOptionalShadowAllocation(Priston::Platform::NativeWindowHandle window)
 {
     using namespace Priston::Render;
     const auto require = [](bool condition, const char* message)
     { if(!condition) throw std::runtime_error(message); };
     ModernRenderSystem system;
-    require(system.Initialize(NativeTestWindow(window), 128, 128, false), "optional-target system failed");
+    require(system.Initialize(window, 128, 128, false), "optional-target system failed");
     require(system.ShadowTargetTexels() == 0, "UI initialization allocated shadow maps");
     const float clear[]{0,0,0,1};
     require(system.BeginFrame(128, 128, clear), "optional-target frame failed");

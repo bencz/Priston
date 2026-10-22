@@ -3,7 +3,7 @@
 #include <cmath>
 #include <stdexcept>
 
-// Shared pixel assertions for the real D3D11 and OpenGL world programs.
+// Shared pixel assertions for the real world programs.
 // Fixture coordinates cover the viewport with ONE deliberately coarse triangle.
 template<class Fixture>
 void CheckLocalLighting(Fixture& fixture)

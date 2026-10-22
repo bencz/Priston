@@ -92,7 +92,6 @@ struct HostState
     std::array<bool, 256> keys{};
     HWND mainWindow = nullptr;
     HWND logicalFocus = nullptr;
-    SDL_GLContext context = nullptr;
     std::uintptr_t nextTimerId = 1;
     int cursorDisplayCount = 0;
     bool initialized = false;
@@ -637,26 +636,10 @@ bool InitializeSdl()
     return true;
 }
 
-bool ConfigureOpenGL()
+// The Vulkan renderer creates its surface on this window.
+SDL_Window* CreateNativeWindow(const char* title, DWORD style, int x, int y, int width, int height)
 {
-    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE) != 0)
-        return false;
-    // The renderer requires OpenGL 4.6 core (render/backends/opengl).
-    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4) != 0 ||
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6) != 0 ||
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0) != 0)
-        return false;
-    return SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) == 0 &&
-           SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) == 0 &&
-           SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8) == 0 &&
-           SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0) == 0 &&
-           SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0) == 0;
-}
-
-std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWORD style,
-                                                          int x, int y, int width, int height)
-{
-    Uint32 flags = SDL_WINDOW_OPENGL;
+    Uint32 flags = SDL_WINDOW_VULKAN;
     const bool decorated = (style & WS_OVERLAPPEDWINDOW) != 0;
     if (decorated)
         flags |= SDL_WINDOW_RESIZABLE;
@@ -669,23 +652,11 @@ std::pair<SDL_Window*, SDL_GLContext> CreateNativeWindow(const char* title, DWOR
 
     const int positionX = x == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : x;
     const int positionY = y == CW_USEDEFAULT ? SDL_WINDOWPOS_CENTERED : y;
-    // Scene MSAA is owned by the renderer's offscreen framebuffer.
-    if (!ConfigureOpenGL())
-        return {nullptr, nullptr};
     SDL_Window* window = SDL_CreateWindow(title ? title : "Priston Tale",
                                            positionX, positionY, width, height, flags);
-    if (!window)
-        return {nullptr, nullptr};
-    if(decorated)
+    if (window && decorated)
         SDL_SetWindowMinimumSize(window, 640, 480);
-    SDL_GLContext context = SDL_GL_CreateContext(window);
-    if (context)
-    {
-        SDL_GL_MakeCurrent(window, context);
-        return {window, context};
-    }
-    SDL_DestroyWindow(window);
-    return {nullptr, nullptr};
+    return window;
 }
 }
 
@@ -799,12 +770,11 @@ HWND CreateWindow(const char* className, const char* title, DWORD style,
             registeredClass = registered->second;
             state->procedure = registeredClass.procedure;
         }
-        const auto created = CreateNativeWindow(title, style, x, y, width, height);
-        if (!created.first)
+        SDL_Window* created = CreateNativeWindow(title, style, x, y, width, height);
+        if (!created)
             return nullptr;
-        state->native = created.first;
-        state->handle = created.first;
-        host.context = created.second;
+        state->native = created;
+        state->handle = created;
         if (registeredClass.cursor)
             SDL_SetCursor(static_cast<SDL_Cursor*>(registeredClass.cursor));
         if (registeredClass.icon)
@@ -858,14 +828,7 @@ BOOL DestroyWindow(HWND window)
     if (removed->procedure)
         removed->procedure(window, WM_DESTROY, 0, 0);
     if (removed->native)
-    {
-        if (host.context)
-        {
-            SDL_GL_DeleteContext(host.context);
-            host.context = nullptr;
-        }
         SDL_DestroyWindow(removed->native);
-    }
     return TRUE;
 }
 
@@ -1488,11 +1451,6 @@ void PristonShutdownPortableWindowHost()
         std::lock_guard<std::mutex> lock(host.mutex);
         if (!host.initialized)
             return;
-        if (host.context)
-        {
-            SDL_GL_DeleteContext(host.context);
-            host.context = nullptr;
-        }
         for (const auto& entry : host.windows)
             if (entry.second->native)
                 windows.push_back(entry.second->native);

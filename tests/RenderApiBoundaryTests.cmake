@@ -13,10 +13,10 @@ endforeach()
 foreach(source IN LISTS sources)
     file(READ "${source}" contents)
     string(TOLOWER "${contents}" lower_contents)
-    # Compile-time backend selection belongs to one header, never a pass body.
-    if(source MATCHES "/src/" AND NOT source MATCHES "/render/backends/BackendTypes\\.h$"
-       AND contents MATCHES "#[ \t]*(if|ifdef|ifndef|elif)[^\r\n]*PRISTON_RENDER_(OPENGL|D3D11|VULKAN)")
-        message(FATAL_ERROR "Scattered graphics backend selection in ${source}; use the backend contract")
+    # Vulkan is the only renderer: no backend selection, no removed backend sources.
+    if(contents MATCHES "PRISTON_RENDER_(OPENGL|D3D11|VULKAN)"
+       OR contents MATCHES "#[ \t]*include[ \t]*[<\"]render/backends/(opengl|d3d11)/")
+        message(FATAL_ERROR "Removed graphics backend selection or source in ${source}")
     endif()
     if(lower_contents MATCHES "#[ \t]*include[ \t]*[<\"](ddraw|d3d[789]?|d3dx[789]?|ddstream|amstream)\\.h[>\"]"
        OR contents MATCHES "D3DFVF_|D3DRENDERSTATE_|D3DTSS_|D3DTOP_|D3DTA_|D3DRS_|D3DPT_|D3DTLVERTEX|DDSURFACEDESC|DIRECTDRAWSURFACE|DDBLT[A-Z_]*|DDSCAPS[A-Z_]*"
@@ -37,6 +37,9 @@ foreach(source IN LISTS build_files)
     string(TOLOWER "${contents}" contents)
     if(contents MATCHES "[ \t\r\n;\"](ddraw|d3d[789]|d3dx[789]|dxguid)(\\.lib)?[ \t\r\n;\")]")
         message(FATAL_ERROR "Obsolete graphics link dependency in ${source}")
+    endif()
+    if(contents MATCHES "priston_render_(backend|opengl|d3d11|vulkan)")
+        message(FATAL_ERROR "Removed graphics backend selection in ${source}")
     endif()
 endforeach()
 message(STATUS "Native graphics API boundary verified")

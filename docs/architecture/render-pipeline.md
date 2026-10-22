@@ -1,7 +1,8 @@
 # Current Rendering Pipeline
 
-The client uses OpenGL on Linux and can select OpenGL or D3D11 on Windows.
-The application retains its authored simulation/presentation ordering while
+The client renders with Vulkan on Windows and Linux; it is the only renderer
+(the Direct3D 11 and OpenGL backends were removed, see
+[vulkan-backend.md](vulkan-backend.md)). The application retains its authored simulation/presentation ordering while
 the modern renderer captures and replays scene commands. A source-level pipeline
 description is not proof that every equipment/effect caller has been exercised.
 
@@ -13,16 +14,19 @@ Paths below are relative to `src/` unless stated otherwise. Primary owners are
 
 ## Backend boundary and common implementation
 
-`render/backends/BackendTypes.h` is the single C++ compile-selection boundary
-for `PRISTON_RENDER_OPENGL` and `PRISTON_RENDER_D3D11`. CMake chooses the actual
-implementation sources and libraries. Passes, scene capture/replay, profiling
-and game producers call the selected typed contracts without backend `#if`
-branches. This is compile-time selection, not two live renderers or virtual
-dispatch for every draw. OS-specific host/input/text branches are a separate
-platform boundary, not permission to select a graphics API in gameplay code.
+`render/backends/BackendTypes.h` is the single C++ boundary between the passes
+and the backend: it maps every `Modern*` type (render backend, resource
+backend, stage renderer, filter effect, shadow map, texture caches and so on)
+to its Vulkan class under `render/backends/vulkan`. There is no renderer
+definition or configure option. Passes, scene capture/replay, profiling and
+game producers call these typed contracts without backend `#if` branches and
+without virtual dispatch for every draw. OS-specific host/input/text/surface
+branches are a separate platform boundary, not permission to call a graphics
+API from gameplay code.
 
 The backend implementations own native handles and GPU commands. Shared code
-owns decisions whose meaning must be identical in both APIs:
+under `render/shared` owns API-independent decisions (kept separate from the
+backend so their meaning does not depend on the native API):
 
 | Common implementation under `render/shared` | Responsibility / backend boundary |
 |---|---|
@@ -33,13 +37,10 @@ owns decisions whose meaning must be identical in both APIs:
 | MeshMetadata / PrimitiveGeometry | Retained CPU metadata, snapshot bounds, typed UV selection and winding-preserving list/strip/fan expansion, independent of buffer handles |
 | VisibilityQueries | Scheduling, reuse and expiry; backend queries supply nonblocking coverage |
 | ShadowBatchTraversal | Caster eligibility, light-volume rejection, alpha stage and contiguous compatible depth ranges; callbacks bind/draw GPU resources |
-| ShadowPassBindings | Shadow-pass lifetime and last-issued program/geometry/palette/alpha records; backends issue the native binding calls |
 | WorldMaterialStages | Stage enablement, UV offsets and shader operations; backends bind the returned native texture handles |
 | ProjectedMaterial | Native layer enablement/operation, outline tint and alpha-threshold GPU packing; backends bind native textures/samplers |
-| ProjectedPassBindings | Projected-pass lifetime and last-issued viewport/blend/depth/cull/texture/sampler records; backends issue the native binding calls |
-| StreamRing | Append-only element ranges in one persistent dynamic vertex buffer; storage replacement only when a range would pass the end |
 | WorldBatchOrder | Four-pass material index order shared by static and skinned draws; with a camera, native opaque batches first, nearest first |
-| LightClusters | Per-view clustered point-light lists (16x9 tiles, 24 log-distance slices) and a four-entry cache; backends upload the uint buffer to t15 / texture unit 15. See [clustered point lights](../engine/lighting-and-shadows.md#clustered-point-lights) |
+| LightClusters | Per-view clustered point-light lists (16x9 tiles, 24 log-distance slices) and a four-entry cache; the backend uploads the uint buffers to the texel buffers `uLightClusterData` / `uLightClusterTexels` (source bindings 19 and 20, `point_shadow.glsl`). See [clustered point lights](../engine/lighting-and-shadows.md#clustered-point-lights) |
 | GpuQueryFrameState | Timestamp-scope masks, pending-slot reuse and tick-to-millisecond conversion; APIs own query allocation/readiness/readback |
 | StreamDrawStatistics | Issued triangle-list draw and upload-payload counting; backends record native submission events |
 | PointShadowCache | Sixteen stable emitter/slot identities and replacement fades; static stage depth per slot (re-rendered only when its key changes, at most four slots per frame) and composed faces rebuilt the same frame their actor-caster key changes. Backends (`*PointShadowAtlas`) hold static and composed arrays of one slice per face |
@@ -48,7 +49,7 @@ owns decisions whose meaning must be identical in both APIs:
 `WorldBatchOrder` visits ordinary front batches in ascending order, ordinary
 rear/late batches in reverse, render_latter front ascending, then render_latter
 rear in reverse. Zero-index batches are excluded. Constructed with the camera
-position (as static and skinned draws of both backends do), it first visits the
+position (as the backend's static and skinned draws do), it first visits the
 ordinary opaque native batches by ascending distance from the camera to their
 bounds, so early depth rejection skips what they hide, and omits them from the
 authored passes. Classic (Priston) batches keep the authored order, which their
@@ -71,24 +72,26 @@ Shadow maps expose `Initialize(device, resolution, pointAtlas)`,
 `BeginCascade(context, index)`, `SetPointFace(context, light, face)`,
 `EndCascades(context)` and borrowed `DepthResources()`. Stage renderers accept
 immutable skinned geometry by reference rather than requiring passes to unpack
-D3D buffers or a GL vertex-array handle. GL adapters use the render thread's
-current context; they do not make arbitrary contexts current. All creation,
-capture/replay and destruction still require the owning live device/context.
+native buffer handles. All creation, capture/replay and destruction require
+the owning live device and its immediate context; destroyed GPU resources
+retire only after the submissions that used them complete.
 
-Texture preloading uses `LoadLinear(device, context, texture, owner)` in both
-backends. Here linear means a non-sRGB texture resource, preserving authored
+Texture preloading uses `LoadLinear(device, context, texture, owner)`.
+Here linear means a non-sRGB texture resource, preserving authored
 byte-space color; it does not change the cache's filtering or ownership policy.
 Scene MSAA is reported by `FilterEffect::SampleCount`: the sample count of the
-offscreen half-float scene in both backends, not the single-sample swap chain or
-GL window. Visibility coverage and diagnostics use the same accessor.
+offscreen half-float scene, not the single-sample swap chain. Visibility
+coverage and diagnostics use the same accessor.
 
-Profiling obtains renderer/vendor/version/swap-interval metadata from the backend,
-never from GL or DXGI calls embedded in the recorder. Its 16-slot query ring
+Profiling obtains renderer/vendor/version/swap-interval metadata from the backend
+(`RenderBackendMetadata`), never from native API calls embedded in the
+recorder. Its 16-slot query ring
 refuses to overwrite pending results, begins/ends each pass at most once, and
 submits only frames with ended scopes. Invalid pass indices and reversed or
-zero-frequency timestamps cannot set valid bits. GL nanosecond timestamps and
-D3D disjoint/frequency handling remain in their implementations; neither polling
-path waits for completion or flushes merely to obtain a result. Local shadows
+zero-frequency timestamps cannot set valid bits. Vulkan timestamp pairs live in
+one query pool per ring frame and are converted with the device's timestamp
+period in `VulkanGpuFrameProfiler`; polling never waits for completion or
+flushes merely to obtain a result. Local shadows
 have a `pointShadows` scope from the first refreshed light through atlas unbinding,
 independent of the three directional-cascade timings. A frame with no refreshed
 local light has no local-shadow sample, not a fabricated zero. The scope is also
@@ -131,7 +134,7 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 |---|---|
 | uiDraws | Actual UI-renderer draw commands, including ordered screen primitives and final HUD; not UI command count |
 | projectedDraws | Actual projected-renderer draw commands, including depth-visibility probes; D3D chunks count independently |
-| uiVertexBytes / projectedVertexBytes | Streaming vertex upload payload bytes, excluding driver storage/padding; successful D3D maps count even if a later draw fails |
+| uiVertexBytes / projectedVertexBytes | Streaming vertex upload payload bytes, excluding driver storage/padding; successful ring writes count even if a later draw fails |
 | shadowDraws / paletteBytes | Existing stage-renderer shadow commands and palette upload payload; the camera depth of the ambient occlusion pass is excluded (`DrawStatistics::depthPrepassDraws`, shown by the diagnostics overlay) |
 | textureBindings / pipelineStateChanges | Existing world stage-renderer counters; not all API state changes in the frame |
 | replaySegments / capturedVertexBytes | Ordered scene replay segments and copied vertex payload, not GPU upload or allocator counts |
@@ -143,7 +146,7 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | pointShadowCandidates / pointShadowResidents / pointShadowUpdates | Distinct collected emitters, valid occupied layers with nonzero strength (including retiring layers), and fully refreshed emitters; the same counts as the diagnostics overlay |
 | pointShadowDraws | Actual local-shadow draw commands, a subset of shadowDraws; not the number of cube faces or emitters |
 | pointShadowCpuMs | Inclusive CPU time in UpdatePointShadows: selection, caster-revision invalidation, scheduling and backend submission. Excludes candidate collection/first atlas allocation and does not wait for GPU completion |
-| waitMs | CPU time blocked on the D3D11 frame-latency object before rendering; excluded from submitMs. Zero on OpenGL, which blocks in Present |
+| waitMs | CPU time blocked before rendering in `BeginFrame`: the wait for the reused frame-in-flight fence plus swap chain image acquisition (`vkAcquireNextImageKHR`); excluded from submitMs |
 
 The point-light fields occupy zero-based CSV columns 33--39, after the three
 optional CPU-scope columns. Ordinary CPU rows leave columns 30--32 empty.
@@ -203,9 +206,8 @@ is latched by ModernRenderSystem and stops subsequent bridge work until shutdown
 ### Shader sources and build-time compilation
 
 Every GPU program is written once, in GLSL 4.50, under `src/render/shaders`, and
-both renderers run what the build generates from it. There are no hand-written
-HLSL or OpenGL GLSL files and no shader is compiled from source text, read from
-disk or assembled at run time.
+the renderer runs the optimized SPIR-V the build generates from it. No shader is
+compiled from source text, read from disk or assembled at run time.
 
 **Files.** Each program stage is one `*.vert` or `*.frag` file that `#include`s
 shared `*.glsl` fragments (GL_GOOGLE_include_directive; includes resolve against
@@ -232,84 +234,77 @@ multiplicative; arbitrary fixed-function argument/alpha-operation interpretation
 is not part of the shader contract.
 
 **Manifest.** `src/render/shaders/shaders.txt` lists one compiled stage per line:
-`name stage source profile [DEFINE...] [@d3d11|@opengl]`. `stage` is `vertex` or
-`fragment`; `profile` is the D3D11 target suffix (`4_0`, `4_1` or `5_0`, giving
-`vs_`/`ps_` targets); each `DEFINE` is defined to 1; an `@` token restricts the
-line to one renderer. `#` starts a comment. Names must be unique. The current
-programs are UI, fullscreen (filter and environment probe), point-shadow restore,
-projected primitives, stage and skinned stage, the stage fragment with
-`PRISTON_SHADOW_GATHER` (`ps_4_1`) plus `StageFragmentCompatible` (`ps_4_0`,
-D3D11 only, for feature level 10.0), the static/skinned shadow casters and
-their motion variants (`PRISTON_MOTION`), the screen-space ambient occlusion
-pass and its filter, the temporal resolve, the motion blur, the volumetric
-light and the depth of field.
+`name stage source [DEFINE...]`. `stage` is `vertex` or `fragment`; each
+`DEFINE` is defined to 1. `#` starts a comment. Names must be unique. The
+current programs are UI, fullscreen (filter and environment probe),
+point-shadow restore, projected primitives, stage and skinned stage, the stage
+fragment, the static/skinned shadow casters and their motion variants
+(`PRISTON_MOTION`), the screen-space ambient occlusion pass and its filter, the
+temporal resolve, the motion blur, the volumetric light and the depth of field.
 
 **Compiler.** `tools/ShaderCompiler.cpp` builds the host tool
-`PristonShaderCompiler` (glslang and SPIRV-Cross from vcpkg; d3dcompiler on
-Windows). A custom command runs
-`PristonShaderCompiler --backend <PRISTON_RENDER_BACKEND> --manifest shaders.txt
+`PristonShaderCompiler` (glslang, SPIRV-Tools and the SPIRV-Cross core library
+from vcpkg). A custom command runs
+`PristonShaderCompiler --manifest shaders.txt
 --output <build>/src/render/generated/render/CompiledShaders.h` whenever the
 tool, the manifest or any shader file changes. For each entry it:
 
-1. prepends `PRISTON_D3D11` or `PRISTON_OPENGL`, `PRISTON_VERTEX_SHADER` or
-   `PRISTON_FRAGMENT_SHADER` and the entry's defines;
-2. compiles the source with glslang (OpenGL client semantics, GLSL 450) to SPIR-V 1.0;
-3. for OpenGL, translates with SPIRV-Cross to GLSL 4.60, keeping explicit
-   bindings and locations and applying `fixup_clipspace` to vertex shaders
-   (`z = 2z − w`, converting the sources' [0, 1] clip depth); every interstage
-   variable must carry a location;
-4. for D3D11, translates with SPIRV-Cross to HLSL shader model 4.0/4.1/5.0 and
-   compiles it with `D3DCompile` (`D3DCOMPILE_OPTIMIZATION_LEVEL3`, entry
-   `main`) to DXBC.
+1. prepends `PRISTON_VERTEX_SHADER` or `PRISTON_FRAGMENT_SHADER` and the
+   entry's defines;
+2. compiles the source with glslang (Vulkan client semantics, GLSL 450,
+   Vulkan 1.3 environment) to SPIR-V 1.6;
+3. runs the SPIRV-Tools performance passes (`RegisterPerformancePasses`);
+4. offsets every texture binding by `kVulkanTextureBindingBase` and reflects
+   the stage's descriptor bindings with SPIRV-Cross (see
+   [vulkan-backend.md](vulkan-backend.md#shaders)).
 
 The generated header defines, in `Priston::Render::CompiledShaders`, one
-`CompiledShader` (`render/shared/CompiledShader.h`: code pointer, byte size and
-name) per entry: DXBC bytes for D3D11, or NUL-terminated GLSL whose size
-excludes the NUL for OpenGL. The tool rewrites the header only when its content
-changes. A compile or translation error fails the build with the tool's message
-(D3D11 errors include the generated HLSL).
+`CompiledShader` (`render/shared/CompiledShader.h`: SPIR-V code pointer, byte
+size, name and its `ShaderBinding` table) per entry. The tool rewrites the
+header only when its content changes. A compile, optimization or reflection
+error fails the build with the tool's message, so every build compiles the
+whole manifest.
 
-Backends load the records through `CreateD3D11VertexShader`,
-`CreateD3D11PixelShader` and `CreateD3D11InputLayout`
-(`backends/d3d11/D3D11Shaders.h`) and `LinkOpenGLProgram` /
-`CheckOpenGLUniformBlock` (`backends/opengl/OpenGLShaders.h`). OpenGL links the
-generated GLSL in the driver; uniform block sizes are checked against their C++
-mirrors after linking. The `shader-sources-opengl` test (and on Windows
-`shader-sources-d3d11`) compiles the manifest for every renderer the host can
-build, so a source change cannot break the renderer that is not configured.
+The backend creates programs with `Program::Create(device, vertex, fragment,
+vertexLayout)` (`backends/vulkan/VulkanCore.h`): one shader module per stage
+and a push-descriptor set layout that is the union of the two stages' binding
+tables. `vulkan-core` creates every manifest pair and driver-compiles a
+pipeline for every full-screen program.
 
-**API conventions.** Sources follow Direct3D conventions: clip depth in [0, 1],
-render-target texture coordinates with v = 0 at the top row, and window
-coordinates and screen-space derivatives growing downward. Besides the
-compiler's depth fixup, `common.glsl` expresses the OpenGL differences:
-`NdcToTargetUv` (v scale −0.5 for D3D11, +0.5 for OpenGL; used for shadow-map,
-point-atlas and fullscreen coordinates and the receiver-plane gradient sign),
-`ScreenDdy` (`-dFdy` on OpenGL, so geometric normals, cotangent frames and
-receiver gradients use one orientation) and `FragmentNdc` (light-cluster
-lookup). Raw `gl_FragCoord` is used where only per-API consistency matters: LOD
-dither, the static point-shadow restore copy and the environment probe's
-cube-face rows, which index rows in storage order in both renderers. Pixel-space
-matrices built by the backends (UI and projected ortho) use the Direct3D depth
-mapping in both renderers.
+**API conventions.** Sources use clip depth in [0, 1], render-target texture
+coordinates with v = 0 at the top row, and window coordinates and screen-space
+derivatives growing downward; the Vulkan viewport is flipped (negative height)
+so clip y points up. `common.glsl` holds the helpers built on these
+conventions: `NdcToTargetUv` (v scale −0.5; used for shadow-map, point-atlas
+and fullscreen coordinates and the receiver-plane gradient sign), `ScreenDdy`
+(`dFdy`, the derivative toward the next row below, so geometric normals,
+cotangent frames and receiver gradients use one orientation) and `FragmentNdc`
+(light-cluster lookup). Raw `gl_FragCoord` is used where only internal
+consistency matters: LOD dither, the static point-shadow restore copy and the
+environment probe's cube-face rows, which index rows in storage order.
+Pixel-space matrices built by the backend (UI and projected ortho) use the
+[0, 1] depth mapping.
 
-**Bindings.** A combined `sampler*` at binding *n* is texture register t*n* and
-sampler s*n* in D3D11 and texture unit *n* in OpenGL. Direct3D 11 has sixteen
-sampler registers, so textures at bindings 16 and above are read only with
-`texelFetch` (their sampler declarations are never used), and the clustered
-light buffer, which needs no sampler, sits above them; a uniform block at binding
-*n* is b*n* and block binding *n*. Each texture therefore has exactly one
-sampler state, which the backend binds for its slot.
+**Bindings.** The sources number uniform blocks and textures separately; in
+the SPIR-V every texture binding *n* becomes descriptor binding
+*n* + `kVulkanTextureBindingBase` (8) of set 0 while block binding *n* stays
+*n* (see [vulkan-backend.md](vulkan-backend.md#shaders)). Textures at source
+bindings 16 and above are read only with `texelFetch` (the Direct3D 11
+backend had sixteen sampler registers; the shaders keep that layout), and the
+clustered light buffers, which need no sampler, are uniform texel buffers.
+Each texture has exactly one sampler state, which the backend binds for its
+slot.
 
 | Program | Binding | Resource |
 |---|---|---|
-| Stage/actor fragment | 0–7 | Material stages: Priston materials use the shared anisotropic wrap sampler (D3D11) or texture-object parameters (OpenGL sampler 0); native materials use their authored sampler per stage |
+| Stage/actor fragment | 0–7 | Material stages: Priston materials use the shared anisotropic wrap sampler; native materials use their authored sampler per stage |
 | | 8–10 | Directional cascades, point/clamp sampler |
 | | 11 | Point-shadow atlas (2D array), same sampler, read with `texelFetch` |
 | | 12, 13, 14 | Environment specular cube, irradiance cube, BRDF table |
-| | 15 | Local reflection probe's specular cube, the environment sampler at s15 |
+| | 15 | Local reflection probe's specular cube, with the environment sampler |
 | | 16 | Scene occlusion (half-resolution RGBA16F), read with `texelFetch`; no sampler state is bound |
 | | 17, 18 | Previous resolved scene and camera depth of the screen-space reflections, read with `texelFetch` (manual bilinear for the scene) |
-| | 19 | Light-cluster words (`Buffer<uint>` / `usamplerBuffer`) |
+| | 19, 20 | Light-cluster words and four-word texels (`usamplerBuffer`, uniform texel buffers) |
 | | block 0 | `StageConstants` ↔ `StageShaderConstants` (1776 bytes) |
 | Motion skinned caster vertex | block 3 | `PreviousBonePalette` (256 float4x4) |
 | Skinned vertex | blocks 1, 2 | `BonePalette` (256 float4x4), `ActorNormals` (256 × 3 float4) |
@@ -331,31 +326,24 @@ Screen-pass block mirrors live in `render/shared/PassConstants.h`;
 each C++ mirror keeps those offsets; scalars that share a 16-byte slot are
 declared as scalars (never a `vec3` after a scalar).
 
-**Vertex attributes.** Locations are written in the sources and equal
-`OpenGLVertexAttribute`: world vertices position 0, light 1, UV0–7 at 2–9,
-normal 10, tangent 11; skinned vertices position 0, normal 1, light 2, UV0–7 at
-3–10, tangent 11, joints 12, weights 13, lighting vector 14, lighting mode 15.
-Shadow casters read the same locations. D3D11 input layouts use semantic
-`TEXCOORD` with index equal to the location (`D3D11VertexElement`). Vertex
-light is `ivec4`: D3D11 reads `R16G16B16A16_SINT` and OpenGL uses
-`glVertexAttribIPointer(GL_SHORT)`. UI uses locations 0–6 and projected
-primitives 0–13 in their `UiSpriteVertex` / `ProjectedPrimitiveVertex` order.
+**Vertex attributes.** Locations are written in the sources and equal the
+vertex layouts of `VulkanStageRenderer`: world vertices position 0, light 1,
+UV0–7 at 2–9, normal 10, tangent 11; skinned vertices position 0, normal 1,
+light 2, UV0–7 at 3–10, tangent 11, joints 12, weights 13, lighting vector 14,
+lighting mode 15. Shadow casters read the same locations. Vertex light is
+`ivec4`, read as `VK_FORMAT_R16G16B16A16_SINT`. UI uses locations 0–6 and
+projected primitives 0–13 in their `UiSpriteVertex` / `ProjectedPrimitiveVertex`
+order.
 
-Changes must keep both renderers building and passing their GPU fixtures.
+Changes must keep the build compiling the manifest and the GPU fixtures
+(`vulkan-core`, `vulkan-shadow-receivers` and the render tests) passing.
 
-OpenGL world and skinned color submissions cache material sampler bindings
-alongside their existing texture/state caches. The eight-entry cache is local to
-one `Draw` or `DrawSkinned` replay and starts unknown: UI, projected rendering,
-shadow passes, another renderer instance or an external context user may have
-changed the bindings. The first accepted material binds every material slot;
-subsequent batches bind only changed sampler objects. Priston sampling binds
-sampler zero, retaining texture-owned filtering/wrapping; native materials use
-their decoded sampling descriptors and the renderer's existing sampler-object
-cache. Native-to-Priston and reverse transitions are resolved per slot, including
-unused material slots. Exit/error cleanup still clears material sampler bindings.
-Shadow samplers on units 8--11 and shadow-material replay retain their own binding
-paths. No cache state is shared across submissions or GL contexts, and no
-material, light-selection, opacity-pass or transparent-order policy changes.
+The Vulkan context records into the command buffer only the state that changed
+since the previous draw (pipeline, dynamic state, vertex/index buffers and
+descriptor bindings set since their last push; a new pipeline layout pushes
+them all); see the context in [vulkan-backend.md](vulkan-backend.md).
+No material, light-selection, opacity-pass or transparent-order policy depends
+on that caching.
 
 ## From host to GPU
 
@@ -446,8 +434,7 @@ The scene target has the output's size, or the `RenderScale` percent of it when
 the previous frame ran the temporal resolve; the temporal resolve then
 reconstructs the output (see
 [render scale](../engine/filter-effects.md#temporal-antialiasing-and-motion-blur)).
-OpenGL's `BeginScene` keeps the presentation size: only a scene drawn straight
-into the presentation (no HDR target) resizes it. `ClearScene` (a colour clear
+`ClearScene` (a colour clear
 during an active frame) re-begins the scene at the size BeginFrame chose.
 
 CompleteWorld first returns if worldCompleted is already true, otherwise sets
@@ -514,43 +501,36 @@ entries in insertion order. Adjacent entries of one kind share renderer state
 without being reordered:
 
 - A run of consecutive Projected entries is one projected pass
-  (`BeginPass`/`EndPass`). The first draw binds the shared pipeline (input
-  layout or VAO, program, vertex buffer, constant buffer); later draws issue
-  viewport, rasterizer/cull, depth, blend, texture and sampler bindings only
-  when the recorded value differs. EndPass releases what a standalone draw
-  releases: D3D11 unbinds pixel-shader resources 0--7; OpenGL resets samplers
-  0--7, active texture 0, the backend VAO, the array buffer, program 0, depth
-  mask/test on and culling off. Any other entry kind, including Visibility,
-  ends the pass first, and the depth probe draws standalone.
+  (`BeginPass`/`EndPass`). Each draw sets the program, viewport, raster,
+  blend, the eight material-stage elements of texture binding 8 and its
+  uniforms on the Vulkan context, which records only what changed since the
+  previous draw. EndPass releases what a standalone draw releases: the
+  material texture binding. Any other entry kind, including Visibility, ends
+  the pass first, and the depth probe draws standalone.
 - A run of consecutive Screen entries with equal width/height shares one UI
   Begin/End. Each entry still applies its blend, depth, sampling, address and
   alpha-reference state; the UI renderer flushes before any change, so
   adjacent ranges with identical state and texture are submitted as one draw
   with the same triangles in the same order.
 
-Projected constants (D3D11) and uniforms (OpenGL) are uploaded only when their
-bytes differ from the last upload by that renderer; the content cache belongs
-to the renderer, survives passes and is invalidated by Shutdown. Projected and
-UI vertices stream through a StreamRing over their existing dynamic buffers
-(65535 projected, 12288 UI vertices): D3D11 maps appended ranges with
-`D3D11_MAP_WRITE_NO_OVERWRITE` and uses `D3D11_MAP_WRITE_DISCARD` only when a
-range restarts the ring; OpenGL orphans the store with `glBufferData(nullptr)`
-on restart and otherwise maps the appended range with
-`GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT | GL_MAP_UNSYNCHRONIZED_BIT`.
-Ranges are never rewritten before the storage is replaced, so no fence is
-needed; a failed map or unmap resets the ring and skips the remaining draw.
+Projected uniforms are copied into the frame's upload ring with every draw
+(`Context::SetUniform`). Projected and UI
+vertices are written into the frame's host-visible upload ring
+(`Device::AllocateUpload`, 16 MiB per frame in flight with overflow chunks)
+and bound at their ring offset; a projected draw is split into chunks of at
+most `kMaxDrawVertices` whole triangles. A ring range is never rewritten
+before the GPU completes the frame that used it, so no per-draw fence is
+needed; a failed allocation skips the remaining draw.
 
 `ModernRenderSystem::ReadSceneColor` is a synchronous evidence readback for
 tests and benchmarks; it returns the scene's size, smaller than the output
 under `RenderScale`. It replays pending scene commands (FlushWorld), then the
-filter effect copies the current scene color: D3D11 resolves an MSAA scene
-into its resolve texture and copies it to a staging texture; OpenGL blits its
-multisampled scene framebuffer into a temporary single-sample half-float texture
-and reads it as floats with `glReadPixels`. Both convert the half floats to
-bytes with the frame's presentation (`DisplayByteColor`: tone map, no bloom), so
-colors up to one read back exactly. Rows are returned in the API's native order
-(D3D11 top-down, OpenGL bottom-up), matching `tests/RenderEvidence.h`. The call
-stalls the GPU and is not used by the client frame path. World snapshots use captured constants; current
+filter effect resolves an MSAA scene into its resolve image and reads the
+half-float image back (`Device::ReadImage`). It converts the half floats to
+bytes with the frame's presentation (`PresentedSceneByteColor`: tone map, no
+bloom), so colors up to one read back exactly. Rows are returned top-down, as
+`tests/RenderEvidence.h` expects. The call stalls the GPU and is not used by
+the client frame path. World snapshots use captured constants; current
 directional shadow constants are populated only when currentWorldShadows is
 true and that snapshot receives directional shadows. The local-atlas constants
 have an independent currentPointShadows/receivePointShadow gate. Effects and
@@ -598,12 +578,12 @@ break a 144 Hz rate; without that timer it yields until the deadline. POSIX uses
 `std::this_thread::sleep_until`. Simulation timing is unaffected: ticks derive
 from `GetTickCount`, not from this wait.
 GPU timestamps and CPU submit durations overlap in execution and must not be
-added together to predict frame time. CPU submission excludes the wait on the
-D3D11 frame-latency object at BeginFrame, reported apart as `waitMs` (F9: "Wait
-(GPU/display)"): time the CPU spent idle because the GPU or the display was
-still busy with earlier frames. A large wait with a small submission marks a
-GPU- or VSync-bound frame. OpenGL blocks inside the swap instead, so its wait is
-zero and the time appears in Present.
+added together to predict frame time. CPU submission excludes the wait at
+BeginFrame for the reused frame-in-flight fence and the swap chain image
+acquisition, reported apart as `waitMs` (F9: "Wait (GPU/display)"): time the
+CPU spent idle because the GPU or the display was still busy with earlier
+frames. A large wait with a small submission marks a GPU- or VSync-bound
+frame.
 
 Frame snapshots retain resource versions for ordered replay, but do not alone
 establish a thread-safe producer/consumer queue. Native `smLib3d::Model` holds
@@ -696,14 +676,13 @@ pose, textures and material ordering, then draws the normal actor. No second CPU
 deformation, snapshot or shadow caster is created. The bridge converts the
 authored pixel displacement to clip XY per W, including the existing distance
 ratio; depth adds 0.5 in [0,1]-convention clip space, equivalent to rhw/2 after
-division. OpenGL doubles this depth addition after its clip-depth conversion.
+division.
 
 The underlay uses vertex diffuse times the captured RGB tint, base-image alpha
 point-sampled at mip zero with wrap, the material's alpha threshold/blend/cull,
 and normal fog. Texture RGB, overflow light, environmental lighting, shadow
 receiving, texture-scroll offsets and secondary opacity passes do not tint the
-underlay. Shared `ConfigureTextureStages` enforces the one-image policy for both
-APIs; shared shader-constant fragments apply the offset to static and skinned
+underlay. Shared `ConfigureTextureStages` enforces the one-image policy; shared shader-constant fragments apply the offset to static and skinned
 vertices. The normal draw restores captured constants and disables the underlay
 flag. CPU-projected object rendering retains its own existing producer path.
 
@@ -787,9 +766,9 @@ plane depth extrapolated to that point, clamped to [0,1] and adjusted by
 kShadowReceiverDepthBias. Sharing one reference for all four texels in a bilinear
 comparison does not preserve sloped contacts.
 
-D3D11 uses nine gathers at feature level 10.1 or above (`StageFragment`,
-`ps_4_1`); feature level 10.0 runs `StageFragmentCompatible`, whose equivalent
-point reads keep the same comparisons. OpenGL 4.6 always gathers.
+`StageFragment` always reads the 6×6 texels with nine `textureGather` calls
+(`ShadowDepthQuad` in `shadow_receiver.glsl`); there is no point-read fallback
+variant.
 
 Each cascade retains DirectionalShadowSnapState in ModernRenderSystem.
 It accumulates focus displacement along light axes and retains only fractional
@@ -854,8 +833,8 @@ sign correction). Normals are interpolated and normalized for incidence;
 geometric derivatives remain the input to receiver-plane PCF. There is no new
 normal palette upload, tessellation, forced higher LOD, or model-format change.
 The stage and actor programs pass thirteen interpolated vectors
-(`world_interface.glsl`), which with the position fit the sixteen output
-registers of a Direct3D 10.0 vertex shader: diffuse, legacy light, specular/clip
+(`world_interface.glsl`, a budget kept from the sixteen output registers of the
+former Direct3D 10.0 target): diffuse, legacy light, specular/clip
 (tangent and sign for native materials), four centroid and four pixel-centre
 UV pairs, receiver position with fog amount, and the shading normal. The
 environmental branch reuses the diffuse interpolator for vertex-local RGBA.
@@ -951,7 +930,7 @@ can still intersect a cascade. No batches/unknown bounds fail open; normal
 backend per-batch material eligibility and clipping still apply. Fully rejected
 skinned submissions do not upload a palette. Captured shadow submissions with
 at least sixteen batches also carry contiguous group bounds, rejecting whole
-groups before per-batch traversal in both backends. Group construction belongs
+groups before per-batch traversal. Group construction belongs
 to `ShadowFrameResources`; `ClipVolume` owns the unchanged clip arithmetic.
 Unknown or malformed group bounds retain ordinary per-batch behavior. Local
 cube faces visit only the actor submissions that intersect the light's cube of
@@ -972,7 +951,7 @@ does not lower filter quality or change bias. Multiplicative authored shadow
 masks do not receive directional or local visibility again.
 
 Measured cost profile (GTX 1050 Ti, 1920×1009, 8× MSAA, crowd benchmark with
-30 actors and 14 props, D3D11): the three cascades take about 1.3 ms to render
+30 actors and 14 props, measured on the former Direct3D 11 backend): the three cascades take about 1.3 ms to render
 (0.75, 0.43 and 0.09 ms from near to far) and the directional receiver filter
 about 1.2 ms of the day world pass; the night world pass adds about 1.1 ms of
 local-shadow sampling and 0.8 ms of local-light evaluation. Frames total about
@@ -1062,8 +1041,8 @@ then. `AppendLodLevels` (behind `StageMesh::ApplyLods` and
 `ActorFrameMesh::ApplyLods`) appends the levels level-major in batch order: all
 level-1 ranges, then level 2, then level 3, so neighbouring batches at one level
 stay contiguous. For a stage, `StageResources::UpdateIndices` makes a new
-backend mesh generation that shares the vertex buffer (a D3D11 reference, or a
-shared OpenGL buffer name) and owns a new index buffer; textures and the stage
+backend mesh generation that shares the vertex buffer and owns a new index
+buffer; textures and the stage
 revision are unchanged, so point-shadow caches keyed on the base geometry stay
 valid. For an actor, `ApplyLods` starts a new `AssetTopologyRevision`, so the
 next `UpdateActorResources` uploads the extended skinned (or CPU-deformed)
@@ -1094,7 +1073,7 @@ pixel shaders discard by a 4x4 ordered dither: rank `(bayer + 0.5) / 16` is kept
 by `t > 0` when below t and by `-t` otherwise, so every pixel is written by
 exactly one level (`LodDitherKeeps` mirrors the shader). Zero draws every
 pixel; the discard precedes all shading. Settled batches draw one range
-undithered. Static and skinned draw loops of both backends, including the
+undithered. The backend's static and skinned draw loops, including the
 secondary opacity pass, submit every selected range.
 
 **Shadows.** Directional cascades (`ShadowCascadeReplay::viewLod`) cast each
@@ -1119,22 +1098,25 @@ levels in about 51 ms. Main-view triangles fall from 1,433,155 to 548,755,
 frame primitives from 2.88 M to 1.11 M and vertex-shader invocations from
 5.53 M to 2.53 M; 181 of 1,937,280 pixels differ by more than 24 of 255.
 
-## Presentation policy and Windows swap-chain contract
+## Presentation policy and swap-chain contract
 
 The client supports 1,920×1,080 and larger resolutions without a low-resolution
 internal rendering scale. The selected scene dimensions determine rasterization
 and post-effect dimensions; quarter-resolution glow is only an intermediate.
 Presentation follows the `VSync` and `FrameRateLimit` graphics settings
 (see [graphics settings](../data/ini-and-config.md#graphics-settings-ptregrgx)).
-With VSync on, D3D11 presents with interval one on the flip chain below and
-OpenGL requests adaptive synchronization (swap interval -1, which tears a late
-frame instead of waiting a whole refresh), falling back to interval one. With
-VSync off, D3D11 presents with interval zero (tearing where DXGI allows it) and
-OpenGL sets interval zero; `FrameRateLimit` then paces the loop, 0 leaving it
-unlimited. A changed option applies on the next frame without a device reset.
-If VSync is requested but a driver still reports interval zero, the render
-device sets `PresentationSettings::pacingRate` to the window's display refresh
-rate (`Platform::DisplayRefreshRate`, 60 when unknown). Whenever the pacing rate
+With VSync on, the swap chain presents in `VK_PRESENT_MODE_FIFO_KHR` (one
+image per vertical blank). With VSync off it presents in
+`VK_PRESENT_MODE_IMMEDIATE_KHR` (tearing) when the surface supports it,
+otherwise `VK_PRESENT_MODE_MAILBOX_KHR`, otherwise FIFO; `FrameRateLimit` then
+paces the loop, 0 leaving it unlimited. A changed option marks the swap chain
+stale and it is recreated at the next `BeginFrame`, without a device reset.
+If VSync is requested but the backend reports swap interval zero, the render
+device (`RenderDevice::UpdatePresentationPacing`) sets
+`PresentationSettings::pacingRate` to the window's display refresh rate
+(`Platform::DisplayRefreshRate`, 60 when unknown). FIFO support is mandatory
+in Vulkan and the backend reports interval 1 whenever VSync is on, so this
+fallback does not trigger on Vulkan. Whenever the pacing rate
 is nonzero, `PacePresentation` sleeps with `SleepUntil` before each frame;
 otherwise it never waits. The F9 overlay's cap shows that rate. None of this
 changes the 14 ms simulation step. Benchmarks and tests that construct the
@@ -1142,61 +1124,49 @@ renderer directly pass their own synchronization and MSAA arguments, which
 hold until the graphics settings change.
 
 The `MSAA` graphics setting (`off`, `2`, `4`, `8`; off in the default High
-preset) bounds the scene sample count. Both
-backends apply it to their offscreen half-float scene; the D3D11 swap chain and
-the GL window are single-sample. The filter still falls back to the largest
-supported count below the limit (OpenGL also within `GL_MAX_SAMPLES`, retrying
-lower counts when the framebuffer is incomplete), and `FilterEffect::SampleCount`
-reports the effective value. Under video memory pressure the renderer lowers
+preset) bounds the scene sample count. The backend applies it to the offscreen
+half-float scene; the swap chain is single-sample. The filter still falls back
+to the largest count the device supports below the limit, and
+`FilterEffect::SampleCount` reports the effective value. Under video memory pressure the renderer lowers
 the count below the limit and restores it when memory is free again; see
 [Video memory budget](../engine/filter-effects.md#video-memory-budget).
 
-D3D11RenderBackend creates its hardware device with feature levels 11.0, 10.1,
-then 10.0. It obtains the DXGI factory through that device's adapter rather
-than creating an unrelated factory. The swap-chain selection is:
+`VulkanCore` (`Device::CreateSwapchain`) builds the swap chain on the window
+surface (Win32 on Windows, SDL elsewhere; see
+[vulkan-backend.md](vulkan-backend.md)):
 
-1. Query IDXGIFactory5 for `DXGI_FEATURE_PRESENT_ALLOW_TEARING`. Missing
-   interface or failed query means unsupported.
-2. Try IDXGIFactory2's `CreateSwapChainForHwnd` with `FLIP_DISCARD`, three
-   buffers, RGBA8 UNORM and one sample. MSAA remains in the offscreen scene.
-   The third buffer lets a frame that misses a vertical blank queue behind the
-   displayed one, so a GPU slower than the refresh rate does not halve the
-   synchronized rate.
-3. The flip chain is always created with `FRAME_LATENCY_WAITABLE_OBJECT`, and
-   with `ALLOW_TEARING` when supported, so VSync can change at run time
-   (`SetVSync`). `IDXGISwapChain2::SetMaximumFrameLatency(2)` bounds queued
-   frames and the first BeginFrame after each Present waits (at most one
-   second) on the waitable object before binding the backbuffer. Shutdown
-   closes the handle.
-4. If the flip path is unavailable or creation fails, use the compatible
-   two-buffer `DISCARD` chain.
-5. Every ResizeBuffers call repeats the creation flags. Present uses
-   `DXGI_PRESENT_ALLOW_TEARING` only with interval zero on a chain created
-   with tearing; without tearing support an interval-zero flip chain presents
-   at the compositor's rate.
+1. The first surface format that is `B8G8R8A8_UNORM` or `R8G8B8A8_UNORM` with
+   `SRGB_NONLINEAR` colour space; a surface without one fails creation.
+   Encoding to sRGB is done by the composition shader, not the format.
+2. The present mode above. Immediate and mailbox support are recorded once
+   from the surface's present modes.
+3. At least three images (`max(minImageCount, 3)`, clamped to
+   `maxImageCount`), single-sample, colour attachment and transfer
+   source/destination usage, opaque composite alpha, the surface's current
+   transform, the previous swap chain as `oldSwapchain`. MSAA remains in the
+   offscreen scene. The third image lets a frame that misses a vertical blank
+   queue behind the displayed one, so a GPU slower than the refresh rate does
+   not halve the synchronized rate.
+4. The extent is the surface's current extent, or the requested window size
+   when the surface leaves it to the application; a zero extent (minimized
+   window) fails creation and the frame is skipped.
+5. Two frames are in flight; `BeginFrame` waits on the reused frame's fence,
+   acquires the next image (recreating a stale or `VK_ERROR_OUT_OF_DATE_KHR`
+   swap chain first) and `EndFrame` presents it. `VK_SUBOPTIMAL_KHR` or
+   out-of-date from `vkQueuePresentKHR` marks the swap chain stale for the next
+   frame; other failures are logged.
 
-DXGI automatic Alt+Enter is disabled: fullscreen remains the application's
-window policy, not exclusive swap-chain fullscreen. BeginFrame rebinds the
-backbuffer because flip presentation unbinds it. Resize unbinds/releases views,
-resizes, recreates depth/color views and viewport, and returns false on failure.
-Initialization failure releases partial device/target state. Shutdown resets
-flip, tearing, last-present and device-lost state for the next device generation.
-`UsesFlipPresentation`, `AllowsTearing` and `LastPresentResult` expose the
-selected path and latest result, not a guarantee of physical scanout mode.
-Present logs failed results; removed/reset devices set DeviceLost. Automatic
-device recreation is not implemented.
-
-The platform requirements follow Microsoft's
-[flip-model guidance](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model)
-and [tearing/resize contract](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays).
-OpenGL continues to request and report its SDL swap interval.
+Fullscreen remains the application's window policy, not exclusive swap-chain
+fullscreen. `Resize` recreates the swap chain and back-buffer depth at the new
+size and returns false on failure. Automatic device recreation after a device
+loss is not implemented.
 
 ## Quality boundaries and safe extension points
 
 | Subsystem | Current contract | Constraint for extensions |
 |---|---|---|
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
-| Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size fits the OpenGL 4.6 minimum uniform-block capacity (16 KiB); larger rigs require partitioning or another explicit storage contract |
+| Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size (256 float4x4, 16 KiB) fits the Vulkan minimum `maxUniformBufferRange` (16 KiB); larger rigs require partitioning or another explicit storage contract |
 | Materials | Typed Priston, metallic/roughness and unlit models; eight texture bindings, independent normal/roughness/metallic/occlusion/emissive/height semantics with parallax occlusion, alpha modes and ordered opacity/late passes | Priston-authored signed lighting and blend equations coexist with the PBR BRDF; additional image channels cannot be inferred from old diffuse textures |
 | Ambient and reflections | Backdrop captured into a 128x128 cube each frame, GGX-prefiltered specular mips, irradiance cube and split-sum BRDF for physically based materials, scaled to the time-of-day ambient level; a box-projected local probe of the world around the player, captured one face per frame, which also gives physically based materials one bounce of indirect diffuse light; screen-space reflections from the previous resolved frame | One local probe (no probe grid or blending between probes); only physically based materials reflect or take dynamic indirect light (classic and baked materials keep their authored light); no screen-space indirect light |
 | Local lights | Classic byte lamps and photometric candela lamps with emitting spheres (representative-point specular on physically based materials); 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters; cached static stage depth, per-face recomposition only for changed actor casters | No clustered lists; over-budget emitters remain unshadowed; static cache doubles point-shadow depth memory (192 MiB) |
@@ -1210,7 +1180,7 @@ OpenGL continues to request and report its SDL swap interval.
 | Temporal | Jittered world draws with a -0.5 texture bias, per-instance motion vectors from the camera depth (previous camera and skinning palettes), variance-clipped TAA with Catmull-Rom history and CAS, velocity motion blur after the resolve | Translucent effects take the motion of the surface behind them; CPU-deformed meshes have camera motion only; no upscaling |
 | Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`ToneMapper=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys set the classic level of a horizontal surface; the sun's part reaches surfaces at 80%); the exposure is computed from the light model, not metered from the image |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
-| Presentation | Capability-selected DXGI flip or compatible fallback; SDL OpenGL swap | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
+| Presentation | Vulkan swap chain of at least three images: FIFO with VSync, else immediate or mailbox when supported | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
 
 The PBR shaders evaluate direct metallic/roughness lighting and an image-based
 ambient from the captured backdrop (see
@@ -1234,10 +1204,12 @@ UI after composition and invalidate any new history on resize and camera cuts.
 ## Reproducible renderer checks
 
 Changes to shared rendering contracts require compilation and regression checks
-on both OpenGL and D3D11. `render-api-boundary` enforces the compile-selection
-boundary and rejects obsolete graphics API contracts in project-owned C/C++ and
-shader files, including excluded files, as well as old graphics link dependencies
-in CMake metadata. Detection patterns, preserved format provenance and third-party
+on the Vulkan renderer; the render tests run through the generic API (see the
+[test policy](vulkan-backend.md#test-policy)). Linux builds are compile-checked;
+GPU regression results come from the Windows Vulkan tree unless a Linux run
+on real hardware is reported. `render-api-boundary` rejects obsolete graphics
+API contracts in project-owned C/C++ and shader files, including excluded
+files, as well as old graphics link dependencies in CMake metadata. Detection patterns, preserved format provenance and third-party
 attributions are not runtime dependencies. This lexical guard supplements,
 but cannot replace, call-path and import inspection. Shared
 CPU and backend GPU checks must remain applicable to the affected contracts.
@@ -1247,8 +1219,6 @@ light ranking/invalid inputs, mip filtering, animated bounds and projection
 continuity. Hidden GPU fixtures exercise static/skinned receivers, cutout
 derivatives, grazing contacts, far-cascade fade, coarse-triangle local lights,
 signed light color/alpha, resource lifetimes and current-frame shadow ordering.
-The Windows presentation fixture covers 1080p initialization, 1440p resize,
-repeated Present/BeginFrame and both synchronization policies.
 
 `PristonCrowdRenderingBenchmark` is an opt-in real-asset diagnostic, declared
 with `EXCLUDE_FROM_ALL` in `cmake/RenderDomainTests.cmake` when `BUILD_TESTING`
@@ -1312,11 +1282,9 @@ render dimensions of 1920×1009, keeping the camera and aspect ratio; the
 resulting size is recorded in the scene metadata. At 1920×1009 the fixture is
 CPU-bound on mid-range GPUs, so a pass timestamp also contains submission
 bubbles; a scale of 200 makes pixel work dominate and isolates GPU cost.
-Shadow-map passes do not scale with it. `--pipeline-stats` (D3D11
-only) wraps the second-to-last frame in a pipeline-statistics query
-and prints vertex-shader invocations, input and rasterized primitives,
-pixel-shader invocations and invocations per scene pixel. The count covers the
-whole frame, including shadow maps and full-screen composition passes.
+Shadow-map passes do not scale with it. The benchmark has no
+pipeline-statistics option; shader-invocation counts quoted elsewhere in this
+document were measured earlier with Direct3D 11 pipeline-statistics queries.
 
 `--terrain <quads>` (integer 0..4096, default 0) adds an indexed
 metallic/roughness heightfield of that many quads per side, spanning 16,000
@@ -1330,9 +1298,7 @@ and shared by every instance. `--actor-scale <percent>` (integer,
 default 100) scales every actor's root transform. `--msaa <1|2|4|8>`
 (default: the `MSAA` value of the graphics settings below) is the scene sample limit
 passed to the renderer; the effective
-count is recorded as `effectiveMSAA`. OpenGL runs from before the scene
-framebuffer owned MSAA rendered at 1x regardless of this limit, so they are not
-comparable with later OpenGL runs. All values are recorded in the scene
+count is recorded as `effectiveMSAA`. All values are recorded in the scene
 metadata. The scene defaults to Ricarten: `--stage <path>` (default
 `field/ricarten/village-2.smd`) and `--props <pattern>` (a pattern with exactly
 one `%02u`, numbered 1..99, missing files skipped; default
@@ -1370,11 +1336,11 @@ benchmark's frame cadence is a measurement of client FPS.
 For separate image validation, pass `--evidence` with a fresh
 ignored directory. The final scene color target is resolved/read back and saved
 through `RenderEvidence.h` as a lossless BMP; disable this option for timing
-runs because readback synchronizes with the GPU. D3D11 and OpenGL use their
-existing resource/function bindings without a production capture API. The
-program returns 1 on invalid input, loading/rendering/capture failure, missing
-GPU samples or an incomplete CSV. An unavailable SDL/OpenGL context returns
-77; that exit is not a successful benchmark. A completed run is a diagnostic
+runs because readback synchronizes with the GPU. The same run also saves the
+composed frame (`CaptureNextComposition`, temporal resolve and
+post-processing included) as `crowd-<n>-<day|night>-composed`. The program
+returns 1 on invalid input, window/loading/rendering/capture failure, missing
+GPU samples or an incomplete CSV. A completed run is a diagnostic
 result, not a threshold assertion or an image-equivalence assertion.
 
 `PristonEffectsRenderingBenchmark` (also `EXCLUDE_FROM_ALL`) measures the
@@ -1410,8 +1376,8 @@ Pass `--evidence <directory>` with a fresh ignored output directory when
 running either receiver fixture to retain lossless BMP readbacks for selection
 underlays, static/skinned equipment composites, smooth environment lighting,
 night local-light modes, clear/rain moonlight occlusion and independent overlapping-lamp
-occlusion. The shared test helper
-normalizes the GL bottom-up readback to top-down rows and reuses CaptureImage.
+occlusion. The shared test helper (`tests/RenderEvidence.h`) receives
+top-down rows and reuses CaptureImage.
 It rejects an existing evidence filename. Normal CTest runs do not request
 files. These controlled shader fixtures are not screenshots of gameplay and
 do not establish scene coverage or an MMO performance target.

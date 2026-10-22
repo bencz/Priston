@@ -547,7 +547,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/platform/posix/Network.cpp](../../src/platform/posix/Network.cpp) | 104 | active | WaitForSocket @ 59 (45) | 0 / 0 / 0 | retain-until-evidence + targeted contract review (JSON) |
 | [src/platform/posix/ServerMain.cpp](../../src/platform/posix/ServerMain.cpp) | 65 | active | main @ 27 (39) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/posix/System.cpp](../../src/platform/posix/System.cpp) | 68 | active | LocalTimeNow @ 14 (18) | 0 / 0 / 0 | retain-until-evidence |
-| [src/platform/sdl/Capture.cpp](../../src/platform/sdl/Capture.cpp) | 85 | active | Capture @ 30 (56) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/sdl/ClientMain.cpp](../../src/platform/sdl/ClientMain.cpp) | 75 | active | QuoteArgument @ 15 (30) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/sdl/Dialogs.cpp](../../src/platform/sdl/Dialogs.cpp) | 24 | active | MessageBox @ 7 (18) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/sdl/Input.cpp](../../src/platform/sdl/Input.cpp) | 79 | active | CopyTextComposition @ 62 (10) | 0 / 0 / 0 | retain-until-evidence |
@@ -571,7 +570,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/platform/win32_compat/tchar.h](../../src/platform/win32_compat/tchar.h) | 44 | header-not-translation-unit | _tcsrev @ 40 (5) | 0 / 0 / 0 | contract-header |
 | [src/platform/win32_compat/windows.h](../../src/platform/win32_compat/windows.h) | 906 | header-not-translation-unit | WideCharToMultiByte @ 507 (58) | 0 / 0 / 2 | contract-header |
 | [src/platform/windows/AtomicFile.cpp](../../src/platform/windows/AtomicFile.cpp) | 125 | not-in-compile-commands | WriteFileAtomically @ 50 (59) | 0 / 0 / 0 | retain-until-evidence |
-| [src/platform/windows/Capture.cpp](../../src/platform/windows/Capture.cpp) | 77 | not-in-compile-commands | Capture @ 23 (55) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/windows/CrashHandler.cpp](../../src/platform/windows/CrashHandler.cpp) | 58 | not-in-compile-commands | InstallCrashHandler @ 32 (26) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/windows/Crypto.cpp](../../src/platform/windows/Crypto.cpp) | 29 | not-in-compile-commands | DerivePasswordKey @ 15 (14) | 0 / 0 / 0 | retain-until-evidence |
 | [src/platform/windows/Display.cpp](../../src/platform/windows/Display.cpp) | 17 | not-in-compile-commands | DisplayRefreshRate @ 5 (12) | 0 / 0 / 0 | retain-until-evidence |
@@ -750,68 +748,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/presentation/ui/text/TextMessage.h](../../src/presentation/ui/text/TextMessage.h) | 41 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/render/backends/BackendTypes.h](../../src/render/backends/BackendTypes.h) | 89 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/render/backends/RenderBackend.h](../../src/render/backends/RenderBackend.h) | 41 | header-not-translation-unit | ~IRenderBackend @ 22 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11ActorResources.h](../../src/render/backends/d3d11/D3D11ActorResources.h) | 9 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header + targeted contract review (JSON) |
-| [src/render/backends/d3d11/D3D11EnvironmentProbe.cpp](../../src/render/backends/d3d11/D3D11EnvironmentProbe.cpp) | 242 | not-in-compile-commands | D3D11EnvironmentProbe::Initialize @ 84 (69) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11EnvironmentProbe.h](../../src/render/backends/d3d11/D3D11EnvironmentProbe.h) | 72 | header-not-translation-unit | ~D3D11EnvironmentProbe @ 24 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11FilterEffect.cpp](../../src/render/backends/d3d11/D3D11FilterEffect.cpp) | 689 | not-in-compile-commands | D3D11FilterEffect::ResizeSceneTarget @ 439 (123) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11FilterEffect.h](../../src/render/backends/d3d11/D3D11FilterEffect.h) | 118 | header-not-translation-unit | BloomTargetTexels @ 47 (11) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp](../../src/render/backends/d3d11/D3D11GpuFrameProfiler.cpp) | 170 | not-in-compile-commands | D3D11GpuFrameProfiler::Poll @ 112 (57) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11GpuFrameProfiler.h](../../src/render/backends/d3d11/D3D11GpuFrameProfiler.h) | 40 | header-not-translation-unit | Ready @ 25 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11Mesh.cpp](../../src/render/backends/d3d11/D3D11Mesh.cpp) | 284 | not-in-compile-commands | D3D11Mesh::UpdateDynamic @ 223 (60) | 0 / 0 / 4 | retain-until-evidence + targeted contract review (JSON) |
-| [src/render/backends/d3d11/D3D11Mesh.h](../../src/render/backends/d3d11/D3D11Mesh.h) | 62 | header-not-translation-unit | Empty @ 33 (4) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11PointShadowAtlas.cpp](../../src/render/backends/d3d11/D3D11PointShadowAtlas.cpp) | 236 | not-in-compile-commands | D3D11PointShadowAtlas::Initialize @ 87 (46) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11PointShadowAtlas.h](../../src/render/backends/d3d11/D3D11PointShadowAtlas.h) | 62 | header-not-translation-unit | TexelSize @ 35 (4) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.cpp) | 396 | not-in-compile-commands | D3D11ProjectedPrimitiveRenderer::Initialize @ 81 (105) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h](../../src/render/backends/d3d11/D3D11ProjectedPrimitiveRenderer.h) | 81 | header-not-translation-unit | ResetStatistics @ 30 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11RenderBackend.cpp](../../src/render/backends/d3d11/D3D11RenderBackend.cpp) | 405 | not-in-compile-commands | D3D11RenderBackend::Initialize @ 89 (122) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11RenderBackend.h](../../src/render/backends/d3d11/D3D11RenderBackend.h) | 68 | header-not-translation-unit | SwapInterval @ 25 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11ResourceBackend.cpp](../../src/render/backends/d3d11/D3D11ResourceBackend.cpp) | 44 | not-in-compile-commands | D3D11ResourceBackend::UploadSkinned @ 7 (37) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11ResourceBackend.h](../../src/render/backends/d3d11/D3D11ResourceBackend.h) | 28 | header-not-translation-unit | LoadTexture @ 20 (5) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11ShadowMap.cpp](../../src/render/backends/d3d11/D3D11ShadowMap.cpp) | 126 | not-in-compile-commands | D3D11ShadowMap::Initialize @ 29 (44) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11ShadowMap.h](../../src/render/backends/d3d11/D3D11ShadowMap.h) | 53 | header-not-translation-unit | TexelSize @ 32 (5) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11SkinnedGeometry.h](../../src/render/backends/d3d11/D3D11SkinnedGeometry.h) | 21 | header-not-translation-unit | ~D3D11SkinnedGeometry @ 13 (5) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11StageRenderer.cpp](../../src/render/backends/d3d11/D3D11StageRenderer.cpp) | 1160 | not-in-compile-commands | D3D11StageRenderer::Initialize @ 227 (336) | 0 / 0 / 0 | retain-until-evidence + targeted contract review (JSON) |
-| [src/render/backends/d3d11/D3D11StageRenderer.h](../../src/render/backends/d3d11/D3D11StageRenderer.h) | 183 | header-not-translation-unit | VisibleBatch @ 136 (10) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11StageResources.h](../../src/render/backends/d3d11/D3D11StageResources.h) | 8 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11TextureCache.cpp](../../src/render/backends/d3d11/D3D11TextureCache.cpp) | 406 | not-in-compile-commands | D3D11TextureCache::Load @ 182 (58) | 0 / 0 / 1 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11TextureCache.h](../../src/render/backends/d3d11/D3D11TextureCache.h) | 81 | header-not-translation-unit | LoadLinear @ 56 (3) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11UiRenderer.cpp](../../src/render/backends/d3d11/D3D11UiRenderer.cpp) | 508 | not-in-compile-commands | D3D11UiRenderer::Initialize @ 110 (144) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11UiRenderer.h](../../src/render/backends/d3d11/D3D11UiRenderer.h) | 87 | header-not-translation-unit | ResetStatistics @ 28 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/d3d11/D3D11UiTextureCache.cpp](../../src/render/backends/d3d11/D3D11UiTextureCache.cpp) | 153 | not-in-compile-commands | D3D11UiTextureCache::UpdateFromRgba @ 86 (54) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/d3d11/D3D11UiTextureCache.h](../../src/render/backends/d3d11/D3D11UiTextureCache.h) | 39 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLActorResources.h](../../src/render/backends/opengl/OpenGLActorResources.h) | 17 | header-not-translation-unit | SkinnedVertexArray @ 11 (5) | 0 / 0 / 0 | contract-header + targeted contract review (JSON) |
-| [src/render/backends/opengl/OpenGLEnvironmentProbe.cpp](../../src/render/backends/opengl/OpenGLEnvironmentProbe.cpp) | 180 | active | OpenGLEnvironmentProbe::Initialize @ 49 (64) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLEnvironmentProbe.h](../../src/render/backends/opengl/OpenGLEnvironmentProbe.h) | 55 | header-not-translation-unit | ~OpenGLEnvironmentProbe @ 26 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLFilterEffect.cpp](../../src/render/backends/opengl/OpenGLFilterEffect.cpp) | 491 | active | OpenGLFilterEffect::EnsureEffectTargets @ 249 (70) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLFilterEffect.h](../../src/render/backends/opengl/OpenGLFilterEffect.h) | 113 | header-not-translation-unit | BloomTargetTexels @ 44 (11) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLFunctions.cpp](../../src/render/backends/opengl/OpenGLFunctions.cpp) | 660 | active | InitializeOpenGLFunctions @ 102 (559) | 0 / 0 / 0 | inspect-cohesion + targeted contract review (JSON) |
-| [src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp](../../src/render/backends/opengl/OpenGLGpuFrameProfiler.cpp) | 126 | active | OpenGLGpuFrameProfiler::Poll @ 90 (35) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLGpuFrameProfiler.h](../../src/render/backends/opengl/OpenGLGpuFrameProfiler.h) | 46 | header-not-translation-unit | Ready @ 25 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLHeaders.h](../../src/render/backends/opengl/OpenGLHeaders.h) | 384 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLMesh.cpp](../../src/render/backends/opengl/OpenGLMesh.cpp) | 261 | active | OpenGLMesh::Upload @ 126 (36) | 0 / 0 / 3 | retain-until-evidence + targeted contract review (JSON) |
-| [src/render/backends/opengl/OpenGLMesh.h](../../src/render/backends/opengl/OpenGLMesh.h) | 70 | header-not-translation-unit | Empty @ 34 (4) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLPointShadowAtlas.cpp](../../src/render/backends/opengl/OpenGLPointShadowAtlas.cpp) | 244 | active | OpenGLPointShadowAtlas::Initialize @ 71 (47) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLPointShadowAtlas.h](../../src/render/backends/opengl/OpenGLPointShadowAtlas.h) | 64 | header-not-translation-unit | TexelSize @ 35 (4) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.cpp) | 440 | active | OpenGLProjectedPrimitiveRenderer::Initialize @ 87 (128) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h](../../src/render/backends/opengl/OpenGLProjectedPrimitiveRenderer.h) | 81 | header-not-translation-unit | ResetStatistics @ 32 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLRenderBackend.cpp](../../src/render/backends/opengl/OpenGLRenderBackend.cpp) | 370 | active | OpenGLRenderBackend::InitializeWindow @ 130 (108) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLRenderBackend.h](../../src/render/backends/opengl/OpenGLRenderBackend.h) | 68 | header-not-translation-unit | Device @ 34 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLResourceBackend.cpp](../../src/render/backends/opengl/OpenGLResourceBackend.cpp) | 40 | active | OpenGLResourceBackend::UploadSkinned @ 6 (34) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLResourceBackend.h](../../src/render/backends/opengl/OpenGLResourceBackend.h) | 28 | header-not-translation-unit | LoadTexture @ 20 (5) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLShadowMap.cpp](../../src/render/backends/opengl/OpenGLShadowMap.cpp) | 154 | active | OpenGLShadowMap::Initialize @ 16 (57) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLShadowMap.h](../../src/render/backends/opengl/OpenGLShadowMap.h) | 61 | header-not-translation-unit | TexelSize @ 37 (5) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLSkinnedGeometry.h](../../src/render/backends/opengl/OpenGLSkinnedGeometry.h) | 23 | header-not-translation-unit | ~OpenGLSkinnedGeometry @ 13 (6) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLStageRenderer.cpp](../../src/render/backends/opengl/OpenGLStageRenderer.cpp) | 1144 | active | OpenGLStageRenderer::Initialize @ 361 (199) | 0 / 0 / 0 | retain-until-evidence + targeted contract review (JSON) |
-| [src/render/backends/opengl/OpenGLStageRenderer.h](../../src/render/backends/opengl/OpenGLStageRenderer.h) | 171 | header-not-translation-unit | VisibleBatch @ 136 (13) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLStageResources.h](../../src/render/backends/opengl/OpenGLStageResources.h) | 8 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLTextureCache.cpp](../../src/render/backends/opengl/OpenGLTextureCache.cpp) | 297 | active | OpenGLTextureCache::Load @ 92 (62) | 0 / 0 / 1 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLTextureCache.h](../../src/render/backends/opengl/OpenGLTextureCache.h) | 73 | header-not-translation-unit | LoadLinear @ 58 (3) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLUiRenderer.cpp](../../src/render/backends/opengl/OpenGLUiRenderer.cpp) | 456 | active | OpenGLUiRenderer::Initialize @ 75 (121) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLUiRenderer.h](../../src/render/backends/opengl/OpenGLUiRenderer.h) | 76 | header-not-translation-unit | ResetStatistics @ 28 (1) | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLUiTextureCache.cpp](../../src/render/backends/opengl/OpenGLUiTextureCache.cpp) | 86 | active | OpenGLUiTextureCache::Upload @ 10 (24) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLUiTextureCache.h](../../src/render/backends/opengl/OpenGLUiTextureCache.h) | 39 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
-| [src/render/backends/opengl/OpenGLVertexArray.cpp](../../src/render/backends/opengl/OpenGLVertexArray.cpp) | 106 | active | CreateSkinnedVertexArray @ 69 (36) | 0 / 0 / 0 | retain-until-evidence |
-| [src/render/backends/opengl/OpenGLVertexArray.h](../../src/render/backends/opengl/OpenGLVertexArray.h) | 34 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/render/bridge/GameRenderDevice.cpp](../../src/render/bridge/GameRenderDevice.cpp) | 2579 | active | UiImage::ReleaseTextDC @ 1148 (146) | 0 / 0 / 5 | inspect-cohesion + targeted contract review (JSON) |
 | [src/render/bridge/GameRenderDevice.h](../../src/render/bridge/GameRenderDevice.h) | 228 | header-not-translation-unit | SubmitVertices @ 153 (5) | 0 / 0 / 0 | contract-header + targeted contract review (JSON) |
 | [src/render/bridge/RenderTypes.h](../../src/render/bridge/RenderTypes.h) | 66 | header-not-translation-unit | ValidatePrimitiveCount @ 39 (27) | 0 / 0 / 0 | contract-header |
@@ -834,7 +770,6 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/profiling/GpuFrameProfiler.h](../../src/render/profiling/GpuFrameProfiler.h) | 49 | header-not-translation-unit | GpuProfilePassBit @ 43 (5) | 0 / 0 / 0 | contract-header |
 | [src/render/profiling/RenderDiagnostics.h](../../src/render/profiling/RenderDiagnostics.h) | 73 | header-not-translation-unit | Record @ 44 (22) | 0 / 0 / 0 | contract-header |
 | [src/render/profiling/RenderFrameMetrics.h](../../src/render/profiling/RenderFrameMetrics.h) | 204 | header-not-translation-unit | Initialize @ 54 (38) | 0 / 0 / 0 | contract-header |
-| [src/render/resources/BufferBounds.h](../../src/render/resources/BufferBounds.h) | 36 | header-not-translation-unit | TryD3D11ByteWidth @ 26 (9) | 0 / 0 / 0 | contract-header |
 | [src/render/resources/CaptureImage.cpp](../../src/render/resources/CaptureImage.cpp) | 203 | active | Save @ 97 (44) | 0 / 0 / 0 | retain-until-evidence |
 | [src/render/resources/CaptureImage.h](../../src/render/resources/CaptureImage.h) | 23 | header-not-translation-unit | — | 0 / 0 / 0 | contract-header |
 | [src/render/resources/ConstantBufferCache.h](../../src/render/resources/ConstantBufferCache.h) | 36 | header-not-translation-unit | Commit @ 24 (5) | 0 / 0 / 0 | contract-header |
@@ -919,13 +854,10 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativa
 | [src/render/shared/PointShadowCache.h](../../src/render/shared/PointShadowCache.h) | 161 | header-not-translation-unit | Select @ 34 (57) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/PrimitiveGeometry.h](../../src/render/shared/PrimitiveGeometry.h) | 50 | header-not-translation-unit | ExpandPrimitive @ 25 (13) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/ProjectedMaterial.h](../../src/render/shared/ProjectedMaterial.h) | 35 | header-not-translation-unit | BuildProjectedMaterialConstants @ 20 (15) | 0 / 0 / 0 | contract-header |
-| [src/render/shared/ProjectedPassBindings.h](../../src/render/shared/ProjectedPassBindings.h) | 66 | header-not-translation-unit | EndPass @ 23 (6) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/ShadowBatchTraversal.h](../../src/render/shared/ShadowBatchTraversal.h) | 141 | header-not-translation-unit | ReplayShadowBatches @ 16 (125) | 0 / 0 / 0 | contract-header |
-| [src/render/shared/ShadowPassBindings.h](../../src/render/shared/ShadowPassBindings.h) | 70 | header-not-translation-unit | EndPass @ 19 (6) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/SkinningPaletteCache.h](../../src/render/shared/SkinningPaletteCache.h) | 55 | header-not-translation-unit | Acquire @ 32 (18) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/StageResources.h](../../src/render/shared/StageResources.h) | 98 | header-not-translation-unit | Upload @ 41 (26) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/StreamDrawStatistics.h](../../src/render/shared/StreamDrawStatistics.h) | 24 | header-not-translation-unit | Draw @ 18 (5) | 0 / 0 / 0 | contract-header |
-| [src/render/shared/StreamRing.h](../../src/render/shared/StreamRing.h) | 41 | header-not-translation-unit | Allocate @ 22 (11) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/TexturePixels.cpp](../../src/render/shared/TexturePixels.cpp) | 315 | active | DownsampleRgba @ 59 (117) | 0 / 0 / 0 | retain-until-evidence |
 | [src/render/shared/TexturePixels.h](../../src/render/shared/TexturePixels.h) | 92 | header-not-translation-unit | ForEachTextureMip @ 68 (24) | 0 / 0 / 0 | contract-header |
 | [src/render/shared/TextureResidency.h](../../src/render/shared/TextureResidency.h) | 90 | header-not-translation-unit | ReleaseOwner @ 16 (23) | 0 / 0 / 0 | contract-header |

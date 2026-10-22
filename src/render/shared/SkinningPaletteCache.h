@@ -8,7 +8,7 @@
 namespace Priston::Render
 {
 // Frame-local identity of immutable position palettes. StageRenderer owns the
-// actual buffers; this shared index keeps D3D11 and GL reuse/budget rules equal.
+// actual buffers; this index decides their reuse and budget.
 // Unlike ConstantBufferCache, non-adjacent poses must survive intervening draws.
 class SkinningPaletteCache
 {
