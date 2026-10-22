@@ -1,11 +1,12 @@
 #define _SINBARAM
 #if defined(_WIN32)
 #include <winsock2.h>
-#include "presentation/PresentationSettings.h"
 #include <oleauto.h>
 #endif
 #include <windows.h>
 #include "platform/Types.h"
+#include "presentation/PresentationSettings.h"
+#include <algorithm>
 #include "platform/Platform.h"
 #include <stdio.h>
 #include <math.h>
@@ -247,6 +248,7 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 		{
 			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
 				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain(), DarkLevel);
+			environmentLight.haze = 1.0f - std::clamp(StageField[lpCurPlayer->OnStageField]->HazeReduction, 0.0f, 1.0f);
 			dayEv100 = Priston::Presentation::DaylightEv100(
 				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain());
 		}

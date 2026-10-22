@@ -140,6 +140,9 @@ public:
 
 	int		LimitLevel;						//레벨제한
 	int		FieldSight;						//필드시야
+	// Presentation only: share of the air's haze (volumetric light and
+	// distance fog) removed in this field; zero keeps all of it.
+	float	HazeReduction;
 
 	const char	*lpStageObjectName[FIELD_STAGE_OBJ_MAX];		//배경 보조 오브젝트
 	DWORD	StgObjBip[FIELD_STAGE_OBJ_MAX];					//배경 보조 오브젝트 BIP애니메이션 사용유무

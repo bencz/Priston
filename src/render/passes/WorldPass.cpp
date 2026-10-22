@@ -35,6 +35,9 @@ namespace Render
 			const FramePointLights &frameLights, DWORD renderTime, bool depthWriteEnabled, const LodView *lod)
 	{
 		++stageSubmissions_;
+		if(const auto &field = resource.LightField();
+			field && std::find(frameStageFields_.begin(), frameStageFields_.end(), field) == frameStageFields_.end())
+			frameStageFields_.push_back(field);
 		StageShaderConstants drawConstants = constants;
 		drawConstants.pointLightParameters[1] = PointLightingQuality();
 		UpdateSurfaceClock(renderTime);
@@ -62,6 +65,18 @@ namespace Render
 			FlushWorld();
 	}
 
+	float ModernRenderSystem::FloorAmbientShare(const float worldAnchor[3]) const
+	{
+		for(const auto *fields : {&frameStageFields_, &previousStageFields_})
+			for(const auto &field : *fields)
+			{
+				float share = 0.0f;
+				if(field->AmbientShare(worldAnchor, &share))
+					return share;
+			}
+		return 0.0f;
+	}
+
 	void ModernRenderSystem::DrawMesh(const ModernActorResources &resource, const StageShaderConstants &constants,
 			const FramePointLights &frameLights, const float worldAnchor[3],
 			DWORD renderTime, bool depthWriteEnabled, bool backdrop, const ActorMaterialOverlay& overlay,
@@ -76,6 +91,7 @@ namespace Render
 		PopulateDirectionalShadowConstants(&drawConstants, !backdrop);
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants, !backdrop);
 		if(!backdrop) PopulateEnvironmentProbe(drawConstants);
+		if(!backdrop && worldAnchor) drawConstants.actorMaterialParameters[1] = FloorAmbientShare(worldAnchor);
 		PopulatePointShadowConstants(&drawConstants, !backdrop);
 		if(!backdrop) TagFrameView(drawConstants);
 		if(!backdrop) CollectPointShadowLights(frameLights, constants);

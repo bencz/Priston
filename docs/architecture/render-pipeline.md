@@ -95,9 +95,26 @@ local light has no local-shadow sample, not a fabricated zero. The scope is also
 included in Frame and may overlap World during early-replay fallback; pass
 timings must not be summed as total frame cost. Existing pass indices are stable;
 the local-shadow scope is appended after Frame and the `ambientOcclusion` scope
-(camera depth, motion, occlusion and filter) after the local-shadow scope. The
-volumetric sunlight, depth of field, temporal resolve and motion blur fall in
-Post.
+(camera depth, motion, occlusion and filter) after the local-shadow scope.
+Further scopes follow in this order:
+
+| Scope | Covers | Nested in |
+|---|---|---|
+| `environmentProbe` | Sky probe capture and filtering (`UpdateEnvironmentProbe`) | Frame |
+| `localProbe` | Local reflection probe faces of this frame (`UpdateLocalProbe`) | Frame |
+| `resolve` | Scene MSAA resolve and the overlay/world-layer split | Post |
+| `volumetric` | Volumetric sun and lamp scattering and its upsample | Post |
+| `depthOfField` | Depth-of-field gathers and composite | Post |
+| `temporal` | Temporal antialiasing resolve with CAS | Post |
+| `motionBlur` | Velocity motion blur tiles and gather | Post |
+| `bloom` | Bloom chain and lens scatter | Post |
+| `adaptation` | Eye-adaptation luminance reduction | Post |
+| `composition` | Final tone mapping, grading and dither pass | Post |
+| `cameraDepth` | Camera depth and motion replay of the casters | ambientOcclusion |
+
+The filter effect records `bloom`, `adaptation` and `composition` through the
+`GpuPassTimer` interface it receives from `RenderFrameMetrics`
+(`SetPassTimer`). A disabled or skipped effect has no sample for that frame.
 
 ### Frame counter and trace contract
 
@@ -126,6 +143,7 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | pointShadowCandidates / pointShadowResidents / pointShadowUpdates | Distinct collected emitters, valid occupied layers with nonzero strength (including retiring layers), and fully refreshed emitters; the same counts as the diagnostics overlay |
 | pointShadowDraws | Actual local-shadow draw commands, a subset of shadowDraws; not the number of cube faces or emitters |
 | pointShadowCpuMs | Inclusive CPU time in UpdatePointShadows: selection, caster-revision invalidation, scheduling and backend submission. Excludes candidate collection/first atlas allocation and does not wait for GPU completion |
+| waitMs | CPU time blocked on the D3D11 frame-latency object before rendering; excluded from submitMs. Zero on OpenGL, which blocks in Present |
 
 The point-light fields occupy zero-based CSV columns 33--39, after the three
 optional CPU-scope columns. Ordinary CPU rows leave columns 30--32 empty.
@@ -200,7 +218,7 @@ the including file, then the shader root):
 | `world_interface.glsl` | Stage/actor interpolators, `STAGE_UV(I)` / `STAGE_UV_CENTER(I)`, `WriteWorldOutputs`, `WriteStageCoordinates`, `CascadePosition` |
 | `actor_interface.glsl` | `BonePalette` (binding 1) and `ActorNormals` (binding 2) blocks and skinning functions |
 | `shadow_receiver.glsl` | Directional cascades (bindings 8–10), receiver-plane PCF, incidence |
-| `point_shadow.glsl` | Point-shadow atlas (binding 11), clustered light buffer (binding 19), shadowed local lights |
+| `point_shadow.glsl` | Point-shadow atlas (binding 11), clustered light buffer (binding 19 as words, 20 as four-word texels), shadowed local lights |
 | `pbr.glsl` | Environment probe (bindings 12–14), local reflection probe (binding 15), metallic/roughness shading, parallax, normal mapping |
 | `screen_reflection.glsl` | Screen-space reflections: previous resolved scene (binding 17) and camera depth (binding 18) |
 | `occlusion_receiver.glsl` | Scene occlusion (binding 16): `SceneOcclusion` bilateral upsample, `DisplayOcclusion` |
@@ -300,7 +318,7 @@ sampler state, which the backend binds for its slot.
 | Environment | 0, block 0 | Captured cube; `EnvironmentConstants` ↔ `EnvironmentShaderConstants` |
 | Ambient occlusion, filter | 0, block 0 | Camera depth (pass) or raw result (filter), `texelFetch`; `AmbientOcclusionConstants` ↔ `AmbientOcclusionShaderConstants` |
 | Temporal resolve | 0–3, block 0 | Resolved scene, history (linear clamp), motion, camera depth; `TemporalConstants` ↔ `TemporalShaderConstants` |
-| Motion blur | 0–3, block 0 | Colour (linear clamp), motion, camera depth, tile maxima; `MotionBlurConstants` ↔ `MotionBlurShaderConstants` |
+| Motion blur | 0–4, block 0 | Colour (linear clamp), motion, camera depth, row/tile/neighbourhood maxima, per-pixel blur vector and view depth (pass 0 prepares, passes 1–3 find the maxima, pass 4 reconstructs); `MotionBlurConstants` ↔ `MotionBlurShaderConstants` |
 | Depth of field | 0–5, block 0 | Scene colour, camera depth, half-resolution copy, tile maxima, background and foreground layers (linear clamp; all but the composite's layers read with `texelFetch`); `DepthOfFieldConstants` ↔ `DepthOfFieldShaderConstants` |
 | Volumetric light | 0–5, block 0 | Resolved scene, camera depth, half-resolution scattering, the three cascade depths (point sampler without comparison), all `texelFetch`; `VolumetricConstants` ↔ `VolumetricShaderConstants` |
 | Point-shadow restore | 12, block 3 | Static depth array; `RestoreConstants` ↔ `PointShadowRestoreConstants` |
@@ -572,7 +590,12 @@ break a 144 Hz rate; without that timer it yields until the deadline. POSIX uses
 `std::this_thread::sleep_until`. Simulation timing is unaffected: ticks derive
 from `GetTickCount`, not from this wait.
 GPU timestamps and CPU submit durations overlap in execution and must not be
-added together to predict frame time.
+added together to predict frame time. CPU submission excludes the wait on the
+D3D11 frame-latency object at BeginFrame, reported apart as `waitMs` (F9: "Wait
+(GPU/display)"): time the CPU spent idle because the GPU or the display was
+still busy with earlier frames. A large wait with a small submission marks a
+GPU- or VSync-bound frame. OpenGL blocks inside the swap instead, so its wait is
+zero and the time appears in Present.
 
 Frame snapshots retain resource versions for ordered replay, but do not alone
 establish a thread-safe producer/consumer queue. Native `smLib3d::Model` holds
@@ -1177,7 +1200,7 @@ OpenGL continues to request and report its SDL swap interval.
 | Volumetric light | Half-resolution single scattering of the sun or moon through this frame's directional cascades in exponential height fog, Henyey-Greenstein phase, depth-aware upsample added before the temporal resolve | No local-light volumes, multiple scattering or froxel grid; translucent effects are not fogged by it |
 | Depth of field | Thin-lens-shaped circle of confusion around the player (sharp from half its depth to 2400 units or 1.5 times its depth, sky never blurred), half-resolution background and foreground gathers with tile dilation, premultiplied foreground coverage, rotation integrated by the temporal resolve | One focus; disc bokeh only; translucent effects take the depth behind them |
 | Temporal | Jittered world draws with a -0.5 texture bias, per-instance motion vectors from the camera depth (previous camera and skinning palettes), variance-clipped TAA with Catmull-Rom history and CAS, velocity motion blur after the resolve | Translucent effects take the motion of the surface behind them; CPU-deformed meshes have camera motion only; no upscaling |
-| Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`ToneMapper=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys keep the classic level of a horizontal surface); the exposure is computed from the light model, not metered from the image |
+| Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`ToneMapper=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys set the classic level of a horizontal surface; the sun's part reaches surfaces at 80%); the exposure is computed from the light model, not metered from the image |
 | Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
 | Presentation | Capability-selected DXGI flip or compatible fallback; SDL OpenGL swap | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
 
@@ -1366,7 +1389,7 @@ texture slot once rather than per draw removed 17% and 28% respectively.
 Of the remaining per-billboard time, projection and clipping take about
 0.17 µs, face construction 0.08 µs and typed state setters 0.02 µs; the rest is
 material configuration, vertex building and command capture. `cpuSubmitMs`
-includes replay and waits and varies strongly with other GPU load.
+includes replay (not the frame-latency wait) and varies strongly with other GPU load.
 `--frames` sets the frame count (at least 64, default 300). `--metrics` writes
 the frame-metrics CSV; the bridge's recorder opens it when `SetDisplayMode`
 initializes the renderer. With `--evidence`, the last frame is read

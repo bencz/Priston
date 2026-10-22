@@ -3,9 +3,11 @@
 
 #include <array>
 #include <chrono>
+#include <memory>
 #include <vector>
 #include <unordered_map>
 
+#include "render/shared/StageLightField.h"
 #include "render/scene/RenderMath.h"
 #include "presentation/ui/UiDrawList.h"
 #include "render/profiling/RenderFrameMetrics.h"
@@ -418,6 +420,11 @@ namespace Render
 		VideoMemoryStatus videoMemory_{};
 		unsigned int sceneSampleCap_ = 0;
 		unsigned int appliedSettingsRevision_ = ~0u;
+		double frameWaitMs_ = 0.0;
+		// Floor light of the stages drawn this frame and the previous one, which
+		// actors drawn before their stage still sample.
+		std::vector<std::shared_ptr<const StageLightField>> frameStageFields_, previousStageFields_;
+		float FloorAmbientShare(const float worldAnchor[3]) const;
 		// Scene MSAA upper bound: Initialize's argument, then the graphics settings.
 		unsigned int sceneSampleLimit_ = 1;
 		std::chrono::steady_clock::time_point videoMemoryChecked_{}, governorEpoch_{};

@@ -59,12 +59,15 @@ float CascadeTest(sampler2D map, vec3 projected)
     return projected.z <= texelFetch(map, texel, 0).r ? 1.0 : 0.0;
 }
 
-// Sun visibility of a world point from the first cascade that covers it.
-float SunVisibility(vec3 world)
+// Sun visibility at distance t along a view ray, from the first cascade that
+// covers the point. A ray's light-clip position is affine in t (origin plus t
+// times direction, both transformed once per ray), so a step costs no matrix
+// product.
+float SunVisibility(vec4 cascadeOrigin[3], vec4 cascadeDirection[3], float t)
 {
     for(int cascade = 0; cascade < 3; ++cascade)
     {
-        vec4 clip = uLightViewProjection[cascade] * vec4(world, 1.0);
+        vec4 clip = cascadeOrigin[cascade] + cascadeDirection[cascade] * t;
         vec3 projected = clip.xyz / clip.w;
         if(max(abs(projected.x), abs(projected.y)) >= uCascadeCoverage[cascade] ||
             projected.z < 0.0 || projected.z > 1.0)
@@ -133,15 +136,21 @@ vec3 Scattering(ivec2 pixel)
     float noise = fract(52.9829189 * fract(dot(vec2(pixel) + uCascadeCoverage.w * 5.588238, vec2(0.06711056, 0.00583715))));
     // Stratified samples at t = distance * u^2 (weight dt/du), denser near the
     // camera where the nearby casters' shafts are narrow.
+    vec4 cascadeOrigin[3], cascadeDirection[3];
+    for(int cascade = 0; cascade < 3; ++cascade)
+    {
+        cascadeOrigin[cascade] = uLightViewProjection[cascade] * vec4(uCamera.xyz, 1.0);
+        cascadeDirection[cascade] = uLightViewProjection[cascade] * vec4(direction, 0.0);
+    }
     float light = 0.0;
     float transmittance = 1.0;
     for(int i = 0; i < steps; ++i)
     {
         float u = (float(i) + noise) / float(steps);
-        vec3 world = uCamera.xyz + direction * (distance * u * u);
-        float density = uSunlight.w * exp(-max(world.y - uFog.y, 0.0) * uFog.x);
+        float t = distance * u * u;
+        float density = uSunlight.w * exp(-max(uCamera.y + direction.y * t - uFog.y, 0.0) * uFog.x);
         float opticalDepth = density * 2.0 * distance * u / float(steps);
-        light += transmittance * opticalDepth * SunVisibility(world);
+        light += transmittance * opticalDepth * SunVisibility(cascadeOrigin, cascadeDirection, t);
         transmittance *= exp(-opticalDepth);
     }
     float rayLength = depth < 1.0 ? length(Reconstruct(uv, depth)) : 1e30;

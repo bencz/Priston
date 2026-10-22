@@ -2,9 +2,16 @@
 // in [0, 1], render-target texture coordinates with v = 0 at the top row, and
 // window coordinates and screen-space derivatives that grow downward.
 // PristonShaderCompiler converts OpenGL clip depth (SPIRV-Cross fixup_clipspace);
-// the helpers below express the remaining OpenGL differences. The compiler
-// defines PRISTON_D3D11 or PRISTON_OPENGL, and PRISTON_VERTEX_SHADER or
-// PRISTON_FRAGMENT_SHADER.
+// the helpers below express the remaining OpenGL differences. Vulkan follows the
+// Direct3D conventions (its viewport is flipped to make clip y point up). The
+// compiler defines PRISTON_D3D11, PRISTON_OPENGL or PRISTON_VULKAN, and
+// PRISTON_VERTEX_SHADER or PRISTON_FRAGMENT_SHADER.
+
+#ifdef PRISTON_VULKAN
+#define PRISTON_VERTEX_INDEX gl_VertexIndex
+#else
+#define PRISTON_VERTEX_INDEX gl_VertexID
+#endif
 
 float saturate(float value) { return clamp(value, 0.0, 1.0); }
 vec2 saturate(vec2 value) { return clamp(value, 0.0, 1.0); }

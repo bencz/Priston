@@ -639,14 +639,20 @@ namespace Render
 		const bool brightContrast = settings_.brightContrast && quarterFramebuffer_;
 		if(brightContrast)
 			DrawPass(quarterFramebuffer_, quarterWidth_, quarterHeight_, basis, 0, 0, width, height);
+		BeginSpan(GpuProfilePass::Bloom);
 		DrawBloom(basis);
+		EndSpan(GpuProfilePass::Bloom);
+		BeginSpan(GpuProfilePass::Adaptation);
 		const GLuint adaptation = DrawAdaptation(basis);
+		EndSpan(GpuProfilePass::Adaptation);
 		adaptParameters_[0] = adaptParameters_[1] = 0.0f;
 		adaptParameters_[2] = adaptation ? hdr_.adaptationMinimum : 0.0f;
 		adaptParameters_[3] = adaptation ? hdr_.adaptationMaximum : 0.0f;
 		overlayTexture_ = overlays;
+		BeginSpan(GpuProfilePass::Composition);
 		DrawPass(presentation, width, height, basis, brightContrast ? quarterTexture_ : 0, 6, width, height,
 			bloomLevels_ ? bloomTextures_[0] : 0, adaptation);
+		EndSpan(GpuProfilePass::Composition);
 		overlayTexture_ = 0;
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 

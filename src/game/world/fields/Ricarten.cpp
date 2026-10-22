@@ -12,6 +12,7 @@ void ConfigureRicarten(int& cnt)
 	sField[cnt].BackImageCode[2]= FIELD_BACKIMAGE_NIGHT;
 	sField[cnt].BackMusicCode	= BGM_CODE_TOWN2;
 	sField[cnt].ServerCode		= PLAY_SERVER_CODE_MAIN;
+	sField[cnt].HazeReduction	= 0.2f;
 
 	sField[cnt].AddStageObject( "ricarten\\v-ani01.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\v-ani02.ASE" );

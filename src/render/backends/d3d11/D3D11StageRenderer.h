@@ -167,6 +167,8 @@ namespace Render
 	  LightClusterCache lightClusters_;
 	  std::array<ID3D11Buffer *, LightClusterCache::kSlots> lightClusterBuffers_{};
 	  std::array<ID3D11ShaderResourceView *, LightClusterCache::kSlots> lightClusterViews_{};
+	  // The same buffers as RGBA32_UINT texels (t20).
+	  std::array<ID3D11ShaderResourceView *, LightClusterCache::kSlots> lightClusterTexelViews_{};
 	  std::array<std::uint64_t, LightClusterCache::kSlots> lightClusterGenerations_{};
 	  ShadowPassBindings<ID3D11VertexShader *, std::tuple<ID3D11Buffer *, UINT, ID3D11Buffer *>,
 		  ID3D11Buffer *, ID3D11ShaderResourceView *> shadowBindings_;

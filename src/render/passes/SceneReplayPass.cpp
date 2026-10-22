@@ -60,6 +60,8 @@ namespace Priston::Render
 			PopulateLocalProbe(constants);
 		else
 			std::fill(std::begin(constants.localProbeCenter), std::end(constants.localProbeCenter), 0.0f);
+		if(constants.ambientOcclusion[0] > 0.5f)
+			constants.fogParameters[3] = 1.0f - std::clamp(environmentLighting_.haze, 0.0f, 1.0f);
 		PopulateAmbientOcclusion(constants);
 		const auto draw = [&]
 		{

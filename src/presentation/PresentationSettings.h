@@ -25,6 +25,15 @@ enum class ToneMapping
     AgX
 };
 
+// Volumetric light: off, or marched with half (Low) or all (High) the samples
+// per ray; the temporal resolve integrates either.
+enum class VolumetricQuality
+{
+    Off,
+    Low,
+    High
+};
+
 // Options a player may change. A preset fills the quality fields; VSync, the
 // frame-rate limit and the tone mapper are independent of it. Keys present in
 // ptReg.rgx override single fields; a quality field that differs from its
@@ -42,7 +51,7 @@ struct GraphicsSettings
     bool contactShadows = true;
     bool screenReflections = true;
     bool localProbes = true;
-    bool volumetricLight = true;
+    VolumetricQuality volumetric = VolumetricQuality::High;
     bool depthOfField = true;
     bool cameraMotionBlur = true;
     bool pointShadows = true;

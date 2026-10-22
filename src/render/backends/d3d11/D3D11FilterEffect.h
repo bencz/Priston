@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "render/passes/FilterEffectSettings.h"
+#include "render/profiling/GpuFrameProfiler.h"
 #include "render/shared/HdrComposition.h"
 
 namespace Priston
@@ -30,6 +31,8 @@ namespace Render
 		// SeparateOverlays) are shown over the composed world as drawn.
 		void Apply(ID3D11DeviceContext *context, ID3D11RenderTargetView *targetView, int width, int height,
 			ID3D11ShaderResourceView *basis = nullptr, ID3D11ShaderResourceView *overlays = nullptr);
+		// Receives the bloom, adaptation and final composition spans of Apply.
+		void SetPassTimer(GpuPassTimer *timer) { passTimer_ = timer; }
 		// Copies the scene drawn so far (the world and its effects, before HUD
 		// or portraits drawn into the scene) into the world layer.
 		bool CaptureWorldLayer(ID3D11DeviceContext *context);
@@ -80,6 +83,9 @@ namespace Render
 		}
 
 	private:
+		void BeginSpan(GpuProfilePass pass) { if(passTimer_) passTimer_->Begin(pass); }
+		void EndSpan(GpuProfilePass pass) { if(passTimer_) passTimer_->End(pass); }
+		GpuPassTimer *passTimer_ = nullptr;
 		bool ResizeSceneTarget(ID3D11Device *device, int width, int height);
 		void ReleaseSceneTarget();
 		void EnsureEffectTargets(ID3D11DeviceContext* context);

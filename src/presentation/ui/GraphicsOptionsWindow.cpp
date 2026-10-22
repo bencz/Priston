@@ -104,7 +104,6 @@ bool* BooleanField(GraphicsSettings& settings, int row)
     case ContactShadowsRow: return &settings.contactShadows;
     case ScreenReflectionsRow: return &settings.screenReflections;
     case LocalProbesRow: return &settings.localProbes;
-    case VolumetricLightRow: return &settings.volumetricLight;
     case DepthOfFieldRow: return &settings.depthOfField;
     case CameraMotionBlurRow: return &settings.cameraMotionBlur;
     case PointShadowsRow: return &settings.pointShadows;
@@ -124,6 +123,9 @@ std::string Value(const GraphicsSettings& settings, int row)
         return settings.multisampleLimit > 1 ? std::to_string(settings.multisampleLimit) + "x" : "Off";
     case PointLightingRow: return settings.pixelPointLighting ? "Per pixel" : "Per vertex";
     case ToneMapperRow: return settings.toneMapping == ToneMapping::AgX ? "AgX" : "Neutral";
+    case VolumetricLightRow:
+        return settings.volumetric == VolumetricQuality::Off ? "Off" :
+            settings.volumetric == VolumetricQuality::Low ? "Low" : "High";
     default:
     {
         GraphicsSettings copy = settings;
@@ -175,6 +177,12 @@ void Change(int row, int step)
         settings.frameRateLimit = Step(kFrameRateLimits, settings.frameRateLimit, step);
     else if(row == MultisampleRow)
         settings.multisampleLimit = Step(kSampleLimits, settings.multisampleLimit, step);
+    else if(row == VolumetricLightRow)
+    {
+        constexpr VolumetricQuality order[] = {VolumetricQuality::Off, VolumetricQuality::Low, VolumetricQuality::High};
+        const int index = static_cast<int>(settings.volumetric);
+        settings.volumetric = order[(index + step + 3) % 3];
+    }
     else if(row == ToneMapperRow)
         settings.toneMapping = settings.toneMapping == ToneMapping::AgX ? ToneMapping::PbrNeutral : ToneMapping::AgX;
     else if(bool* field = BooleanField(settings, row))

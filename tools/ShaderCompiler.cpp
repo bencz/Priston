@@ -1,7 +1,8 @@
 // Build-time shader compiler. Every program is written once in GLSL 4.50
 // (src/render/shaders) and compiled by glslang to SPIR-V, then translated by
 // SPIRV-Cross for the configured renderer: HLSL compiled to DXBC for D3D11, or
-// GLSL 4.60 for OpenGL. The result is one generated header of CompiledShader
+// GLSL 4.60 for OpenGL; Vulkan takes the SPIR-V itself with its reflected
+// descriptor bindings. The result is one generated header of CompiledShader
 // records, so no shader is translated or looked up at run time.
 #include <glslang/Public/ResourceLimits.h>
 #include <glslang/Public/ShaderLang.h>
@@ -14,6 +15,7 @@
 #include <windows.h>
 #endif
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -30,8 +32,13 @@ namespace
 enum class Backend
 {
     D3D11,
-    OpenGL
+    OpenGL,
+    Vulkan
 };
+
+// Mirrors kVulkanTextureBindingBase (render/shared/CompiledShader.h): uniform
+// blocks use bindings 0-3, so textures start above them.
+constexpr unsigned int kVulkanTextureBindingBase = 8;
 
 // One manifest line: name stage source profile [DEFINE...] [@backend].
 struct Entry
@@ -75,7 +82,8 @@ std::vector<Entry> ReadManifest(const std::filesystem::path &path)
             if (token.front() == '@') entry.backend = token.substr(1);
             else entry.defines.push_back(token);
         }
-        if (!entry.backend.empty() && entry.backend != "d3d11" && entry.backend != "opengl")
+        if (!entry.backend.empty() && entry.backend != "d3d11" && entry.backend != "opengl" &&
+            entry.backend != "vulkan")
             throw std::runtime_error(where + "unknown backend " + entry.backend);
         for (const auto &other : entries)
             if (other.name == entry.name) throw std::runtime_error(where + "duplicate shader " + entry.name);
@@ -127,7 +135,8 @@ std::vector<unsigned int> CompileSpirv(const Entry &entry, const std::filesystem
 {
     const auto path = root / entry.file;
     const std::string source = ReadText(path);
-    std::string preamble = backend == Backend::D3D11 ? "#define PRISTON_D3D11 1\n" : "#define PRISTON_OPENGL 1\n";
+    std::string preamble = backend == Backend::D3D11 ? "#define PRISTON_D3D11 1\n" :
+        backend == Backend::Vulkan ? "#define PRISTON_VULKAN 1\n" : "#define PRISTON_OPENGL 1\n";
     preamble += entry.stage == EShLangVertex ? "#define PRISTON_VERTEX_SHADER 1\n" : "#define PRISTON_FRAGMENT_SHADER 1\n";
     for (const auto &define : entry.defines) preamble += "#define " + define + " 1\n";
 
@@ -137,10 +146,20 @@ std::vector<unsigned int> CompileSpirv(const Entry &entry, const std::filesystem
     const char *names[] = {fileName.c_str()};
     shader.setStringsWithLengthsAndNames(strings, nullptr, names, 1);
     shader.setPreamble(preamble.c_str());
-    shader.setEnvInput(glslang::EShSourceGlsl, entry.stage, glslang::EShClientOpenGL, 450);
-    shader.setEnvClient(glslang::EShClientOpenGL, glslang::EShTargetOpenGL_450);
-    shader.setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_0);
-    const auto messages = static_cast<EShMessages>(EShMsgSpvRules);
+    auto messages = static_cast<EShMessages>(EShMsgSpvRules);
+    if (backend == Backend::Vulkan)
+    {
+        shader.setEnvInput(glslang::EShSourceGlsl, entry.stage, glslang::EShClientVulkan, 100);
+        shader.setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_3);
+        shader.setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_6);
+        messages = static_cast<EShMessages>(messages | EShMsgVulkanRules);
+    }
+    else
+    {
+        shader.setEnvInput(glslang::EShSourceGlsl, entry.stage, glslang::EShClientOpenGL, 450);
+        shader.setEnvClient(glslang::EShClientOpenGL, glslang::EShTargetOpenGL_450);
+        shader.setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_0);
+    }
     Includer includer(root);
     if (!shader.parse(GetDefaultResources(), 450, false, messages, includer))
         throw std::runtime_error(entry.name + ": " + shader.getInfoLog() + shader.getInfoDebugLog());
@@ -207,6 +226,85 @@ std::vector<unsigned char> TranslateD3D11(const Entry &entry, const std::vector<
 #endif
 }
 
+// Offsets every texture binding by kVulkanTextureBindingBase in place: the
+// binding decoration's literal is patched in the SPIR-V words.
+void OffsetVulkanTextureBindings(const Entry &entry, std::vector<unsigned int> &spirv)
+{
+    spirv_cross::Compiler compiler(spirv);
+    const auto resources = compiler.get_shader_resources();
+    // Texel buffers (samplerBuffer) carry no sampler: Vulkan lists them as images.
+    std::vector<spirv_cross::Resource> textures(resources.sampled_images.begin(), resources.sampled_images.end());
+    for (const auto &resource : resources.separate_images)
+        if (compiler.get_type(resource.type_id).image.dim == spv::DimBuffer)
+            textures.push_back(resource);
+    for (const auto &resource : textures)
+    {
+        uint32_t offset = 0;
+        if (!compiler.get_binary_offset_for_decoration(resource.id, spv::DecorationBinding, offset) ||
+            offset >= spirv.size())
+            throw std::runtime_error(entry.name + ": " + resource.name + " has no binding");
+        spirv[offset] += kVulkanTextureBindingBase;
+    }
+}
+
+struct Binding
+{
+    unsigned int binding;
+    const char *type;
+    unsigned int count;
+    const char *dimension;
+};
+
+// Descriptor bindings (set 0) of a Vulkan stage, sorted by binding.
+std::vector<Binding> ReflectVulkanBindings(const Entry &entry, const std::vector<unsigned int> &spirv)
+{
+    spirv_cross::Compiler compiler(spirv);
+    const auto resources = compiler.get_shader_resources();
+    std::vector<Binding> bindings;
+    const auto add = [&](const spirv_cross::Resource &resource, const char *type) {
+        if (compiler.get_decoration(resource.id, spv::DecorationDescriptorSet) != 0)
+            throw std::runtime_error(entry.name + ": " + resource.name + " is not in descriptor set 0");
+        const auto &declared = compiler.get_type(resource.type_id);
+        const unsigned int count = declared.array.empty() ? 1u : declared.array[0];
+        const char *dimension = "None";
+        if (declared.basetype == spirv_cross::SPIRType::SampledImage && declared.image.dim != spv::DimBuffer)
+            dimension = declared.image.dim == spv::DimCube ? (declared.image.arrayed ? "CubeArray" : "Cube") :
+                declared.image.dim == spv::Dim3D ? "Image3D" : declared.image.arrayed ? "Image2DArray" : "Image2D";
+        bindings.push_back({compiler.get_decoration(resource.id, spv::DecorationBinding), type, count, dimension});
+    };
+    for (const auto &resource : resources.uniform_buffers)
+        add(resource, "UniformBuffer");
+    for (const auto &resource : resources.sampled_images)
+        add(resource, compiler.get_type(resource.type_id).image.dim == spv::DimBuffer ? "UniformTexelBuffer" :
+            "CombinedImageSampler");
+    for (const auto &resource : resources.separate_images)
+    {
+        if (compiler.get_type(resource.type_id).image.dim != spv::DimBuffer)
+            throw std::runtime_error(entry.name + ": " + resource.name + " is a separate image");
+        add(resource, "UniformTexelBuffer");
+    }
+    if (!resources.storage_buffers.empty() || !resources.storage_images.empty() ||
+        !resources.separate_samplers.empty() || !resources.push_constant_buffers.empty())
+        throw std::runtime_error(entry.name + ": unsupported Vulkan resource kind");
+    std::sort(bindings.begin(), bindings.end(), [](const Binding &a, const Binding &b) { return a.binding < b.binding; });
+    for (std::size_t index = 1; index < bindings.size(); ++index)
+        if (bindings[index].binding == bindings[index - 1].binding)
+        {
+            std::string list;
+            for (const auto &binding : bindings)
+                list += " " + std::to_string(binding.binding) + ":" + binding.type;
+            throw std::runtime_error(entry.name + ": Vulkan binding " + std::to_string(bindings[index].binding) +
+                " is used twice (" + list + " )");
+        }
+    return bindings;
+}
+
+std::vector<unsigned char> SpirvBytes(const std::vector<unsigned int> &spirv)
+{
+    const auto *bytes = reinterpret_cast<const unsigned char *>(spirv.data());
+    return {bytes, bytes + spirv.size() * sizeof(unsigned int)};
+}
+
 void WriteBytes(std::ostream &out, const std::vector<unsigned char> &bytes, bool terminate)
 {
     out << "{";
@@ -222,7 +320,7 @@ void WriteBytes(std::ostream &out, const std::vector<unsigned char> &bytes, bool
 }
 
 std::string Generate(const std::vector<const Entry *> &entries, const std::vector<std::vector<unsigned char>> &outputs,
-    Backend backend)
+    const std::vector<std::vector<Binding>> &bindings, Backend backend)
 {
     std::ostringstream out;
     out << "#pragma once\n// Generated by PristonShaderCompiler from src/render/shaders. Do not edit.\n"
@@ -232,10 +330,29 @@ std::string Generate(const std::vector<const Entry *> &entries, const std::vecto
     for (std::size_t index = 0; index < entries.size(); ++index)
     {
         const auto &entry = *entries[index];
+        if (backend == Backend::Vulkan)
+        {
+            // SPIR-V is read as 32-bit words.
+            out << "alignas(4) ";
+        }
         out << "inline constexpr " << (text ? "char " : "unsigned char ") << entry.name << "Code[] = ";
         WriteBytes(out, outputs[index], text);
-        out << "inline constexpr CompiledShader " << entry.name << "{" << entry.name << "Code, "
-            << outputs[index].size() << "u, \"" << entry.name << "\"};\n\n";
+        if (backend == Backend::Vulkan)
+        {
+            out << "inline constexpr ShaderBinding " << entry.name << "Bindings[] = {";
+            for (const auto &binding : bindings[index])
+                out << "\n    {" << binding.binding << "u, ShaderBindingType::" << binding.type << ", " << binding.count <<
+                    "u, ShaderImageDimension::" << binding.dimension << "},";
+            if (bindings[index].empty())
+                out << "\n    {0u, ShaderBindingType::UniformBuffer, 0u, ShaderImageDimension::None},";
+            out << "\n};\n";
+            out << "inline constexpr CompiledShader " << entry.name << "{" << entry.name << "Code, "
+                << outputs[index].size() << "u, \"" << entry.name << "\", " << entry.name << "Bindings, "
+                << bindings[index].size() << "u};\n\n";
+        }
+        else
+            out << "inline constexpr CompiledShader " << entry.name << "{" << entry.name << "Code, "
+                << outputs[index].size() << "u, \"" << entry.name << "\"};\n\n";
     }
     out << "} // namespace Priston::Render::CompiledShaders\n";
     return out.str();
@@ -243,7 +360,7 @@ std::string Generate(const std::vector<const Entry *> &entries, const std::vecto
 
 int Usage()
 {
-    std::cerr << "usage: PristonShaderCompiler --backend d3d11|opengl --manifest <shaders.txt> --output <header>\n";
+    std::cerr << "usage: PristonShaderCompiler --backend d3d11|opengl|vulkan --manifest <shaders.txt> --output <header>\n";
     return 2;
 }
 } // namespace
@@ -259,8 +376,10 @@ int main(int argc, char **argv)
         else if (option == "--output") output = argv[index + 1];
         else return Usage();
     }
-    if (manifest.empty() || output.empty() || (backendName != "d3d11" && backendName != "opengl")) return Usage();
-    const Backend backend = backendName == "d3d11" ? Backend::D3D11 : Backend::OpenGL;
+    if (manifest.empty() || output.empty() ||
+        (backendName != "d3d11" && backendName != "opengl" && backendName != "vulkan")) return Usage();
+    const Backend backend = backendName == "d3d11" ? Backend::D3D11 :
+        backendName == "vulkan" ? Backend::Vulkan : Backend::OpenGL;
     try
     {
         const auto manifestPath = std::filesystem::u8path(manifest);
@@ -270,13 +389,22 @@ int main(int argc, char **argv)
             if (entry.backend.empty() || entry.backend == backendName) entries.push_back(&entry);
         glslang::InitializeProcess();
         std::vector<std::vector<unsigned char>> outputs;
-        for (const auto *entry : entries)
+        std::vector<std::vector<Binding>> bindings(entries.size());
+        for (std::size_t index = 0; index < entries.size(); ++index)
         {
-            const auto spirv = CompileSpirv(*entry, manifestPath.parent_path(), backend);
-            outputs.push_back(backend == Backend::D3D11 ? TranslateD3D11(*entry, spirv) : TranslateOpenGL(*entry, spirv));
+            const auto &entry = *entries[index];
+            auto spirv = CompileSpirv(entry, manifestPath.parent_path(), backend);
+            if (backend == Backend::Vulkan)
+            {
+                OffsetVulkanTextureBindings(entry, spirv);
+                bindings[index] = ReflectVulkanBindings(entry, spirv);
+                outputs.push_back(SpirvBytes(spirv));
+            }
+            else
+                outputs.push_back(backend == Backend::D3D11 ? TranslateD3D11(entry, spirv) : TranslateOpenGL(entry, spirv));
         }
         glslang::FinalizeProcess();
-        const std::string generated = Generate(entries, outputs, backend);
+        const std::string generated = Generate(entries, outputs, bindings, backend);
         const auto outputPath = std::filesystem::u8path(output);
         if (std::filesystem::exists(outputPath) && ReadText(outputPath) == generated) return 0;
         std::filesystem::create_directories(outputPath.parent_path());

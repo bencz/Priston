@@ -190,6 +190,9 @@ namespace Render
 		float toSun[3] = {0.0f, 1.0f, 0.0f};
 		// Reflectance of the ground that lights downward-facing surfaces.
 		float groundAlbedo = 0.0f;
+		// The field's share of the air's haze: scales the volumetric density
+		// and the classic distance fog of world draws.
+		float haze = 1.0f;
 		bool enabled = false;
 	};
 
@@ -241,7 +244,9 @@ namespace Render
 		// w enabled. RGB tint multiplies vertex diffuse; alpha uses base texture.
 		float actorOutlineOffset[4];
 		float actorOutlineColor[4];
-		// x selects UV0 for an equipment overlay without authored UV1; yzw zero.
+		// x selects UV0 for an equipment overlay without authored UV1; y the
+		// share of the open sky's ambient the floor under an actor shows (zero:
+		// no floor data, full ambient); zw zero.
 		float actorMaterialParameters[4];
 		float materialBaseColor[4] = {};
 		float materialEmissiveRoughness[4] = {};

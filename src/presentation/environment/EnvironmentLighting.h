@@ -89,6 +89,9 @@ inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
 
 // Largest ambient plus sunlight of a channel by day.
 inline constexpr float kMaxEnvironmentLight = 1.25f;
+// The direct sun's part of the classic daylight level that reaches surfaces;
+// the sky's part stays whole, so sunlit surfaces dim and shadows keep their light.
+inline constexpr float kDirectSunScale = 0.8f;
 
 // Share of the direct beam that clouds and rain let through.
 inline float WeatherTransmission(float cloudCover, float rainCover)
@@ -151,8 +154,9 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     ResolveEnvironmentDirection(minute, result.toSun);
     if(Game::World::SkyPeriod(minute) != 2)
     {
-        // The keys keep the classic brightness of a horizontal surface; the
-        // daylight model divides it between sun and sky and colours both.
+        // The keys give the classic brightness of a horizontal surface; the
+        // daylight model divides it between sun and sky, colours both and
+        // dims the sun's part by kDirectSunScale.
         const auto balance = ResolveDaylight(SolarElevation(minute), result.toSun[1],
             DaylightTransmission(cloudCover, rainCover), cloudCover);
         const float level = DaylightLuminance(result.ambient) + DaylightLuminance(result.sunlight) * result.toSun[1];
@@ -178,7 +182,7 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
         for(int channel = 0; channel < 3; ++channel)
         {
             result.ambient[channel] = level * (1.0f - share) * sky[channel] / skyLuminance;
-            result.sunlight[channel] = level * share * sunHue[channel];
+            result.sunlight[channel] = level * share * kDirectSunScale * sunHue[channel];
         }
     }
     return result;

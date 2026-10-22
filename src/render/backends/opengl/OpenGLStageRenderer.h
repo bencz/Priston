@@ -164,6 +164,8 @@ namespace Render
 	  LightClusterCache lightClusters_;
 	  std::array<GLuint, LightClusterCache::kSlots> lightClusterBuffers_{};
 	  std::array<GLuint, LightClusterCache::kSlots> lightClusterTextures_{};
+	  // The same buffers as GL_RGBA32UI texels (unit 20).
+	  std::array<GLuint, LightClusterCache::kSlots> lightClusterTexelTextures_{};
 	  std::array<std::uint64_t, LightClusterCache::kSlots> lightClusterGenerations_{};
 	  float assetAnisotropy_ = 0.0f;
 	  bool BindAssetSamplers(const MaterialDescriptor &, GLuint *boundSamplers = nullptr);

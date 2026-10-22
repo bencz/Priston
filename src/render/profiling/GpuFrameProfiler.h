@@ -18,6 +18,17 @@ namespace Render
 		Frame,
 		PointShadows,
 		AmbientOcclusion,
+		EnvironmentProbe,
+		LocalProbe,
+		Resolve,
+		Volumetric,
+		DepthOfField,
+		Temporal,
+		MotionBlur,
+		Bloom,
+		Adaptation,
+		Composition,
+		CameraDepth,
 		Count
 	};
 
@@ -39,6 +50,18 @@ namespace Render
 		bool available = false;
 		std::uint64_t ageFrames = 0;
 		GpuFrameProfileSample sample{};
+	};
+
+	// Receives spans recorded inside a pass owned by another object (the
+	// composition's bloom, adaptation and final pass).
+	class GpuPassTimer
+	{
+	public:
+		virtual void Begin(GpuProfilePass pass) = 0;
+		virtual void End(GpuProfilePass pass) = 0;
+
+	protected:
+		~GpuPassTimer() = default;
 	};
 
 	constexpr std::uint32_t GpuProfilePassBit(GpuProfilePass pass)

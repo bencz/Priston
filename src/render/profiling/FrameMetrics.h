@@ -32,7 +32,11 @@ struct CpuFrameSample
 {
     std::uint64_t frameId = 0;
     double simulationMs = 0.0;
+    // Render CPU work, excluding waitMs.
     double submitMs = 0.0;
+    // Blocked on the swap chain's frame-latency object before rendering:
+    // the GPU or the display was still busy with earlier frames.
+    double waitMs = 0.0;
     double presentMs = 0.0;
     double frameIntervalMs = 0.0;
     // Draw-time actor-resource submissions. This is not a count of unique
@@ -69,6 +73,17 @@ enum class GpuPass : std::size_t
     Frame,
     PointShadows,
     AmbientOcclusion,
+    EnvironmentProbe,
+    LocalProbe,
+    Resolve,
+    Volumetric,
+    DepthOfField,
+    Temporal,
+    MotionBlur,
+    Bloom,
+    Adaptation,
+    Composition,
+    CameraDepth,
     Count
 };
 

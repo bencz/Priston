@@ -31,6 +31,7 @@ add_library(PristonEngine STATIC
     shared/DepthOfField.cpp
     shared/ColorGrading.cpp
     shared/LightClusters.cpp
+    shared/StageLightField.cpp
     ../compat/render/GameFilterEffect.cpp
     bridge/GameRenderDevice.cpp
     ../assets/textures/ImageDecode.cpp
@@ -131,6 +132,44 @@ elseif(PRISTON_RENDER_BACKEND STREQUAL "d3d11")
         backends/d3d11/D3D11UiTextureCache.cpp)
     target_link_libraries(PristonEngine PUBLIC
         d3d11 dxgi d3dcompiler windowscodecs shlwapi user32 gdi32 ole32)
+elseif(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
+    find_package(VulkanHeaders CONFIG REQUIRED)
+    find_package(volk CONFIG REQUIRED)
+    find_package(VulkanMemoryAllocator CONFIG REQUIRED)
+    # The device, memory, synchronization and pipeline layer every Vulkan
+    # backend class builds on; tested on its own by vulkan-core.
+    add_library(PristonVulkanCore STATIC
+        backends/vulkan/VulkanCore.cpp
+        backends/vulkan/VulkanMemory.cpp)
+    target_include_directories(PristonVulkanCore PUBLIC "${PROJECT_SOURCE_DIR}/src")
+    target_compile_definitions(PristonVulkanCore PUBLIC
+        VMA_STATIC_VULKAN_FUNCTIONS=0 VMA_DYNAMIC_VULKAN_FUNCTIONS=1
+        $<$<PLATFORM_ID:Windows>:VK_USE_PLATFORM_WIN32_KHR>)
+    target_link_libraries(PristonVulkanCore PUBLIC
+        PristonBuildOptions PristonPlatform PristonEngineCore
+        Vulkan::Headers volk::volk_headers GPUOpen::VulkanMemoryAllocator)
+    target_sources(PristonEngine PRIVATE
+        backends/vulkan/VulkanAmbientOcclusion.cpp
+        backends/vulkan/VulkanCameraDepth.cpp
+        backends/vulkan/VulkanDepthOfField.cpp
+        backends/vulkan/VulkanEnvironmentProbe.cpp
+        backends/vulkan/VulkanFilterEffect.cpp
+        backends/vulkan/VulkanGpuFrameProfiler.cpp
+        backends/vulkan/VulkanMesh.cpp
+        backends/vulkan/VulkanMotionBlur.cpp
+        backends/vulkan/VulkanPointShadowAtlas.cpp
+        backends/vulkan/VulkanProjectedPrimitiveRenderer.cpp
+        backends/vulkan/VulkanRenderBackend.cpp
+        backends/vulkan/VulkanResourceBackend.cpp
+        backends/vulkan/VulkanShadowMap.cpp
+        backends/vulkan/VulkanStageRenderer.cpp
+        backends/vulkan/VulkanTemporalAntialiasing.cpp
+        backends/vulkan/VulkanTextureCache.cpp
+        backends/vulkan/VulkanUiRenderer.cpp
+        backends/vulkan/VulkanUiTextureCache.cpp
+        backends/vulkan/VulkanVolumetricLight.cpp)
+    target_compile_definitions(PristonEngine PUBLIC PRISTON_RENDER_VULKAN=1)
+    target_link_libraries(PristonEngine PUBLIC PristonVulkanCore)
 endif()
 
 # Every program is written once in GLSL 4.50 under shaders/ and compiled at
@@ -158,4 +197,5 @@ add_custom_command(OUTPUT "${PRISTON_COMPILED_SHADERS}"
     COMMENT "Compiling render shaders for ${PRISTON_RENDER_BACKEND}"
     VERBATIM)
 target_sources(PristonEngine PRIVATE "${PRISTON_COMPILED_SHADERS}")
+add_custom_target(PristonRenderShaders DEPENDS "${PRISTON_COMPILED_SHADERS}")
 target_include_directories(PristonEngine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")

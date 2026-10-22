@@ -123,6 +123,13 @@ target_include_directories(PristonVideoMemoryBudgetTests PRIVATE "${PROJECT_SOUR
 target_compile_features(PristonVideoMemoryBudgetTests PRIVATE cxx_std_17)
 add_test(NAME video-memory-budget COMMAND PristonVideoMemoryBudgetTests)
 
+add_executable(PristonStageLightFieldTests "${PROJECT_SOURCE_DIR}/tests/StageLightFieldTests.cpp")
+target_link_libraries(PristonStageLightFieldTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonStageLightFieldTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME stage-light-field COMMAND PristonStageLightFieldTests)
+
 add_executable(PristonEnvironmentProbeTests "${PROJECT_SOURCE_DIR}/tests/EnvironmentProbeTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/render/shared/EnvironmentProbe.cpp"
     "${PROJECT_SOURCE_DIR}/src/presentation/PresentationSettings.cpp")
@@ -525,4 +532,13 @@ if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
             PristonStageUniformUploadTests)
         target_sources(${engine_test} PRIVATE "${PROJECT_SOURCE_DIR}/tests/WindowsEngineTestHost.cpp")
     endforeach()
+endif()
+
+if(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
+    add_executable(PristonVulkanCoreTests "${PROJECT_SOURCE_DIR}/tests/VulkanCoreTests.cpp")
+    target_link_libraries(PristonVulkanCoreTests PRIVATE PristonVulkanCore)
+    target_include_directories(PristonVulkanCoreTests PRIVATE "${CMAKE_BINARY_DIR}/src/render/generated")
+    add_dependencies(PristonVulkanCoreTests PristonRenderShaders)
+    add_test(NAME vulkan-core COMMAND PristonVulkanCoreTests)
+    set_tests_properties(vulkan-core PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
 endif()

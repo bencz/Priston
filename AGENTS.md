@@ -296,7 +296,10 @@ SPIRV-Cross; the other
 dependencies come from system packages (see README.md for the Debian/Ubuntu list).
 Server-only presets are server-sqlite and server-postgresql. linux-scalar disables
 the optional x86 SIMD paths. Windows presets are windows-d3d11 and windows-opengl;
-they use x64 and the vcpkg toolchain. The checked-in Windows build helper is:
+they use x64 and the vcpkg toolchain. windows-vulkan and linux-vulkan select the
+Vulkan renderer that replaces both once it reaches parity
+(docs/architecture/vulkan-backend.md); the client runs on it on Windows, and
+window presentation on Linux is pending. The checked-in Windows build helper is:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-windows.ps1 -Test
@@ -396,7 +399,8 @@ The full documentation index is [docs/README.md](docs/README.md).
 | Fonts & text | `src/presentation/ui/text/FontImage.cpp`, `src/presentation/ui/sinInterFace.cpp` | [docs/engine/fonts-and-text.md](docs/engine/fonts-and-text.md) |
 | UI, camera, forms | `src/app/WinMain.cpp`, `src/presentation/ui/login/HoOpening.cpp` | [docs/engine/ui-camera-forms.md](docs/engine/ui-camera-forms.md) |
 | Render device & states | `src/render/bridge/GameRenderDevice.cpp` | [docs/engine/render-device-and-states.md](docs/engine/render-device-and-states.md) |
-| Shaders: single GLSL 4.50 source, build-time compiler (DXBC / GLSL 4.60), bindings and API conventions | `src/render/shaders/`, `src/render/shaders/shaders.txt`, `tools/ShaderCompiler.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}Shaders.cpp`, `src/render/shared/PassConstants.h` | [docs/architecture/render-pipeline.md](docs/architecture/render-pipeline.md#shader-sources-and-build-time-compilation) |
+| Vulkan backend: SPIR-V with remapped bindings, core device/context/synchronization layer, milestones | `src/render/backends/vulkan/`, `tools/ShaderCompiler.cpp`, `tests/VulkanCoreTests.cpp` | [docs/architecture/vulkan-backend.md](docs/architecture/vulkan-backend.md) |
+| Shaders: single GLSL 4.50 source, build-time compiler (DXBC / GLSL 4.60 / SPIR-V), bindings and API conventions | `src/render/shaders/`, `src/render/shaders/shaders.txt`, `tools/ShaderCompiler.cpp`, `src/render/backends/{d3d11/D3D11,opengl/OpenGL}Shaders.cpp`, `src/render/shared/PassConstants.h` | [docs/architecture/render-pipeline.md](docs/architecture/render-pipeline.md#shader-sources-and-build-time-compilation) |
 | Software render pipeline | `src/smLib3d/smRend3d.cpp` | [docs/engine/software-render-pipeline.md](docs/engine/software-render-pipeline.md) |
 | Materials & blend modes | `src/smLib3d/smTexture.cpp`, `src/smLib3d/smFileFormat.h` | [docs/engine/materials-and-blend-modes.md](docs/engine/materials-and-blend-modes.md) |
 | Vertex lighting & shadows | `src/smLib3d/smRend3d.cpp`, `src/presentation/effects/makeshadow.cpp` | [docs/engine/lighting-and-shadows.md](docs/engine/lighting-and-shadows.md) |

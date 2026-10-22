@@ -3,6 +3,7 @@
 #include "core/diagnostics/Log.h"
 
 #include <algorithm>
+#include <chrono>
 #include <dxgi1_5.h>
 #include <wrl/client.h>
 
@@ -259,9 +260,12 @@ namespace Render
 		// Blocks only while kMaximumFrameLatency frames are already queued; this
 		// bounds display latency instead of letting Present queue three frames.
 		// The object is released once per Present, so wait once per frame.
+		frameWaitMs_ = 0.0;
 		if(frameLatencyWaitable_ && !frameLatencyWaited_)
 		{
+			const auto waitStart = std::chrono::steady_clock::now();
 			WaitForSingleObjectEx(frameLatencyWaitable_, 1000, TRUE);
+			frameWaitMs_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count();
 			frameLatencyWaited_ = true;
 		}
 

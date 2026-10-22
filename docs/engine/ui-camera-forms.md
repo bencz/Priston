@@ -750,7 +750,7 @@ is the in-game editor of the [graphics settings](../data/ini-and-config.md#graph
   and Exit slots are unchanged.
 - Window: a centered 360-pixel panel with one row per option (quality preset,
   VSync, frame-rate limit, MSAA, temporal AA, ambient occlusion, contact shadows,
-  screen reflections, reflection probes, volumetric light, depth of field, motion
+  screen reflections, reflection probes, volumetric light (off/low/high), depth of field, motion
   blur, lamp shadows, lamp lighting, tone mapper) and a Close button. A left click
   on a row selects the next value, a right click the previous one. The frame-rate
   limit is greyed while VSync is on, lamp shadows while lamp lighting is per vertex.

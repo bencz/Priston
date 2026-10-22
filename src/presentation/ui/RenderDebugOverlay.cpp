@@ -125,8 +125,8 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
     }
     y = DrawRenderDebugText(hdc, x, y, width, line, RGB(255, 240, 180));
 
-    std::snprintf(line, sizeof(line), "CPU submit: %.2f ms | Present (CPU): %.2f ms",
-        diagnostics.cpuSubmitMs, diagnostics.presentMs);
+    std::snprintf(line, sizeof(line), "CPU submit: %.2f ms | Wait (GPU/display): %.2f ms | Present (CPU): %.2f ms",
+        diagnostics.cpuSubmitMs, diagnostics.cpuWaitMs, diagnostics.presentMs);
     y = DrawRenderDebugText(hdc, x, y, width, line, RGB(255, 240, 180));
 
     const auto& gpu = diagnostics.gpu;
@@ -148,6 +148,26 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
         y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
         std::snprintf(line, sizeof(line), "GPU shadows (ms): %s / %s / %s | local %s | AO %s | sample age: %llu frames",
             shadow[0], shadow[1], shadow[2], localShadow, occlusion, static_cast<unsigned long long>(gpu.ageFrames));
+        y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
+        char probe[32], localProbe[32], resolve[32], volumetric[32], focus[32], temporal[32], motion[32];
+        char bloom[32], adaptation[32], composition[32], cameraDepth[32];
+        FormatGpu(probe, sizeof(probe), gpu.sample, GpuProfilePass::EnvironmentProbe);
+        FormatGpu(localProbe, sizeof(localProbe), gpu.sample, GpuProfilePass::LocalProbe);
+        FormatGpu(resolve, sizeof(resolve), gpu.sample, GpuProfilePass::Resolve);
+        FormatGpu(volumetric, sizeof(volumetric), gpu.sample, GpuProfilePass::Volumetric);
+        FormatGpu(focus, sizeof(focus), gpu.sample, GpuProfilePass::DepthOfField);
+        FormatGpu(temporal, sizeof(temporal), gpu.sample, GpuProfilePass::Temporal);
+        FormatGpu(motion, sizeof(motion), gpu.sample, GpuProfilePass::MotionBlur);
+        FormatGpu(bloom, sizeof(bloom), gpu.sample, GpuProfilePass::Bloom);
+        FormatGpu(adaptation, sizeof(adaptation), gpu.sample, GpuProfilePass::Adaptation);
+        FormatGpu(composition, sizeof(composition), gpu.sample, GpuProfilePass::Composition);
+        FormatGpu(cameraDepth, sizeof(cameraDepth), gpu.sample, GpuProfilePass::CameraDepth);
+        std::snprintf(line, sizeof(line), "GPU probes (ms): environment %s | local %s | camera depth %s",
+            probe, localProbe, cameraDepth);
+        y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
+        std::snprintf(line, sizeof(line),
+            "GPU post (ms): resolve %s | volumetric %s | DOF %s | TAA %s | motion %s | bloom %s | adapt %s | compose %s",
+            resolve, volumetric, focus, temporal, motion, bloom, adaptation, composition);
         y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
     }
     else

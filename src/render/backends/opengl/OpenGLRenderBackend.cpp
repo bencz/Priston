@@ -212,11 +212,11 @@ namespace Render
 		GLint textureUnits = 0;
 		glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &textureUnits);
 		// Eight material stages, three directional cascades, the local atlas, the
-		// environment probe's two cubes and BRDF table, the light-cluster buffer,
-		// the scene occlusion, the screen reflections' previous scene and camera
-		// depth and the local reflection probe are visible to the world shaders
-		// (bindings 0-19).
-		constexpr GLint requiredTextureUnits = 20;
+		// environment probe's two cubes and BRDF table, the light-cluster buffer
+		// (as words and as texels), the scene occlusion, the screen reflections'
+		// previous scene and camera depth and the local reflection probe are
+		// visible to the world shaders (bindings 0-20).
+		constexpr GLint requiredTextureUnits = 21;
 		if (textureUnits < requiredTextureUnits)
 		{
 			Log::getInstance()->output(LOG_ERROR,

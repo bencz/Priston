@@ -71,7 +71,10 @@ namespace Priston::Render
 		if(motion)
 			constants.filterParameters[3] = static_cast<float>(temporalPhase_ % 8);
 		frameMetrics_.Begin(GpuProfilePass::AmbientOcclusion);
-		if(cameraDepth_.Begin(backend_.Device(), backend_.Context(), sceneWidth_, sceneHeight_, motion))
+		frameMetrics_.Begin(GpuProfilePass::CameraDepth);
+		if(!cameraDepth_.Begin(backend_.Device(), backend_.Context(), sceneWidth_, sceneHeight_, motion))
+			frameMetrics_.End(GpuProfilePass::CameraDepth);
+		else
 		{
 			const auto firstDraw = stageRenderer_.Statistics().shadowDraws;
 			const auto firstTriangle = stageRenderer_.Statistics().shadowTriangles;
@@ -82,6 +85,7 @@ namespace Priston::Render
 			DrawShadowCasters(frameCamera_, &replay, motion);
 			stageRenderer_.EndShadowPass(backend_.Context());
 			cameraDepth_.End(backend_.Context());
+			frameMetrics_.End(GpuProfilePass::CameraDepth);
 			stageRenderer_.AttributeDepthPrepass(firstDraw, firstTriangle);
 			cameraMotionValid_ = motion;
 			cameraDepthRendered_ = true;

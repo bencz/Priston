@@ -96,7 +96,9 @@ void WriteWorldOutputs(vec3 worldPosition, vec3 normal, vec4 tangent, vec4 legac
     vColorClipLevel = colorClipLevel;
     vDiffuse *= 1.0 - colorClipLevel;
     vSpecular = mix(vSpecular, uColorClipTarget.rgb, colorClipLevel);
-    vFogAmount = uFogParameters.x > 0.5 ? saturate((gl_Position.w - uFogParameters.y) * uFogParameters.z) : 0.0;
+    // w: share of the fog removed for the field (zero keeps all of it).
+    vFogAmount = uFogParameters.x > 0.5 ?
+        saturate((gl_Position.w - uFogParameters.y) * uFogParameters.z) * (1.0 - uFogParameters.w) : 0.0;
     // Environment-lit surfaces and native materials add vertex lamps to their own base light.
     if(uEnvironmentAmbient.w > 0.5 || uMaterialParameters.x > 0.5) vDiffuse = vertexPointLight;
     if(uMaterialParameters.x > 0.5) vSpecularClip = tangent;

@@ -7,10 +7,12 @@
 #ifdef PRISTON_RENDER_D3D11
 #include <wrl/client.h>
 #endif
+#include "RenderTestWindow.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -55,26 +57,10 @@ struct Fixture
         smLib3d::Image image;
         image.width = image.height = size;
         image.rgba.resize(size * size * 4);
-#ifdef PRISTON_RENDER_D3D11
-        using Microsoft::WRL::ComPtr;
-        ComPtr<ID3D11Resource> source;
-        backend.BackBufferView()->GetResource(&source);
-        ComPtr<ID3D11Texture2D> sourceTexture;
-        Require(SUCCEEDED(source.As(&sourceTexture)), "Backbuffer is not a texture");
-        D3D11_TEXTURE2D_DESC desc{};
-        sourceTexture->GetDesc(&desc);
-        desc.BindFlags = 0; desc.Usage = D3D11_USAGE_STAGING; desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-        ComPtr<ID3D11Texture2D> target;
-        Require(SUCCEEDED(backend.Device()->CreateTexture2D(&desc, nullptr, &target)), "Readback allocation failed");
-        backend.Context()->CopyResource(target.Get(), source.Get());
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        Require(SUCCEEDED(backend.Context()->Map(target.Get(), 0, D3D11_MAP_READ, 0, &mapped)), "Readback map failed");
-        for (unsigned y = 0; y < size; ++y)
-            std::copy_n(static_cast<const unsigned char *>(mapped.pData) + y * mapped.RowPitch,
-                size * 4, image.rgba.data() + y * size * 4);
-        backend.Context()->Unmap(target.Get(), 0);
-        if (desc.Format == DXGI_FORMAT_B8G8R8A8_UNORM)
-            for (std::size_t i = 0; i < image.rgba.size(); i += 4) std::swap(image.rgba[i], image.rgba[i + 2]);
+#ifndef PRISTON_RENDER_OPENGL
+        int width = 0, height = 0;
+        Require(backend.ReadPresentation(image.rgba, width, height) && width == static_cast<int>(size) &&
+            height == static_cast<int>(size), "Back buffer readback failed");
 #else
         std::vector<unsigned char> bottomUp(image.rgba.size());
         glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, bottomUp.data());
@@ -105,6 +91,11 @@ struct Fixture
             std::copy_n(reinterpret_cast<const float *>(static_cast<const unsigned char *>(mapped.pData) + y * mapped.RowPitch),
                 size, depth.data() + y * size);
         backend.Context()->Unmap(target.Get(), 0);
+#elif defined(PRISTON_RENDER_VULKAN)
+        std::vector<unsigned char> bytes;
+        Require(backend.Device()->ReadImage(*map.DepthResources()[0], 0, 0, bytes) &&
+            bytes.size() == depth.size() * sizeof(float), "Shadow readback failed");
+        std::memcpy(depth.data(), bytes.data(), bytes.size());
 #else
         glBindTexture(GL_TEXTURE_2D, map.DepthResources()[0]);
         glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
@@ -1124,9 +1115,8 @@ void Hq(Fixture &fixture, const std::filesystem::path &directory, const std::fil
 int main(int argc, char **argv)
 {
     initSinCos();
-#ifdef PRISTON_RENDER_D3D11
-    const auto window = CreateWindowExW(0, L"STATIC", L"Native asset rendering", WS_OVERLAPPEDWINDOW,
-        0, 0, Fixture::size, Fixture::size, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+#ifndef PRISTON_RENDER_OPENGL
+    const auto window = CreateRenderTestWindow(L"Native asset rendering", Fixture::size, Fixture::size);
     if (!window) return 77;
 #else
     SDL_SetMainReady();
@@ -1160,7 +1150,7 @@ int main(int argc, char **argv)
         if (argc == 3) Hq(fixture, argv[1], argv[2]);
     }
     catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-#ifdef PRISTON_RENDER_D3D11
+#ifndef PRISTON_RENDER_OPENGL
     DestroyWindow(window);
 #else
     SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();

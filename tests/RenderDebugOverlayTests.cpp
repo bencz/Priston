@@ -46,7 +46,7 @@ void Test(int width, int fontHeight, const char* capturePath)
     draws.clear();
     Priston::Render::RenderDiagnostics stats;
     stats.valid = true;
-    stats.frameMs = 16.4; stats.cpuSubmitMs = 3.1; stats.presentMs = 8.0;
+    stats.frameMs = 16.4; stats.cpuSubmitMs = 3.1; stats.cpuWaitMs = 12.5; stats.presentMs = 8.0;
     stats.worldDraws = 266; stats.shadowDraws = 120; stats.triangles = 132678;
     stats.testedBatches = 500; stats.rejectedBatches = 234;
     stats.constantUpdates = 32; stats.constantBytes = 25088;
@@ -63,7 +63,9 @@ void Test(int width, int fontHeight, const char* capturePath)
     stats.gpu.sample.frameId = 101;
     stats.gpu.sample.validPassMask = Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::World) |
         Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::PointShadows) |
-        Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::Frame);
+        Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::Frame) |
+        Priston::Render::GpuProfilePassBit(Priston::Render::GpuProfilePass::Composition);
+    stats.gpu.sample.milliseconds[static_cast<unsigned>(Priston::Render::GpuProfilePass::Composition)] = 0.75;
     stats.gpu.sample.milliseconds[0] = 4.25;
     stats.gpu.sample.milliseconds[static_cast<unsigned>(Priston::Render::GpuProfilePass::Frame)] = 8.5;
     stats.gpu.sample.milliseconds[static_cast<unsigned>(Priston::Render::GpuProfilePass::PointShadows)] = 1.25;
@@ -77,7 +79,7 @@ void Test(int width, int fontHeight, const char* capturePath)
     Require(y < 600, "debug fixture overflowed its vertical area");
     Require(draws.size() % 2 == 0 && !draws.empty(), "missing shadow/foreground pairs");
     bool missingShadows = false, gpuAge = false, localShadow = false;
-    bool actorCounts = false, actorTimes = false, localMaps = false;
+    bool actorCounts = false, actorTimes = false, localMaps = false, wait = false, composition = false;
     for(const auto& draw : draws)
     {
         if(draw.text.find("n/a / n/a / n/a") != std::string::npos) missingShadows = true;
@@ -86,10 +88,14 @@ void Test(int width, int fontHeight, const char* capturePath)
         if(draw.text.find("23 candidates | 16 valid maps | 4 refreshed") != std::string::npos) localMaps = true;
         if(draw.text.find("50 submissions | 125 skinned draws") != std::string::npos) actorCounts = true;
         if(draw.text.find("prepare 1.25 ms | capture 0.75 ms") != std::string::npos) actorTimes = true;
+        if(draw.text.find("CPU submit: 3.10 ms | Wait (GPU/display): 12.50 ms") != std::string::npos) wait = true;
+        if(draw.text.find("bloom n/a | adapt n/a | compose 0.75") != std::string::npos) composition = true;
     }
     Require(missingShadows && gpuAge && localShadow, "GPU overlay fabricated missing passes or hid local shadows/query latency");
     Require(actorCounts && actorTimes, "actor diagnostics are missing or mislabeled");
     Require(localMaps, "local shadow residency/scheduling diagnostics are missing");
+    Require(wait, "the frame-latency wait is not shown apart from CPU submission");
+    Require(composition, "composition GPU spans are missing");
     for(std::size_t i = 1; i < draws.size(); i += 2)
     {
         const auto& draw = draws[i];

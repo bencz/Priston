@@ -1,8 +1,9 @@
 #include "render/scene/RenderSystem.h"
+#include "RenderTestWindow.h"
 #include "render/scene/RenderMath.h"
 #include "render/shared/HdrComposition.h"
 #include "RenderEvidence.h"
-#if !defined(PRISTON_RENDER_D3D11)
+#ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
 #include "NativeTestWindow.h"
 #endif
@@ -221,9 +222,8 @@ int main(int argc, char **argv)
 {
 	TakeRenderEvidenceArgument(argc, argv);
     int result = 0;
-#ifdef PRISTON_RENDER_D3D11
-    const auto window = CreateWindowExW(0, L"STATIC", L"Volumetric light", WS_OVERLAPPEDWINDOW,
-        0, 0, kSize, kSize, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+#ifndef PRISTON_RENDER_OPENGL
+    const auto window = CreateRenderTestWindow(L"Volumetric light", kSize, kSize);
     if(!window) return 77;
     try { Run(window); }
     catch(const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }

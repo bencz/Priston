@@ -26,6 +26,8 @@ namespace Render
 		int SwapInterval() const { return vsync_ ? 1 : 0; }
 		// Applies from the next Present; the swap chain allows both intervals.
 		void SetVSync(bool vsync) { vsync_ = vsync; }
+		// Time the last BeginFrame blocked on the frame-latency object.
+		double FrameWaitMilliseconds() const { return frameWaitMs_; }
 		RenderBackendMetadata Metadata() const;
 		void Clear(float r, float g, float b, float a) override;
 		void ClearDepth() override;
@@ -68,6 +70,7 @@ namespace Render
 		UINT swapChainFlags_ = 0;
 		HANDLE frameLatencyWaitable_ = nullptr;
 		bool frameLatencyWaited_ = false;
+		double frameWaitMs_ = 0.0;
 		HRESULT lastPresentResult_ = S_OK;
 		IDXGIAdapter3 *memoryAdapter_ = nullptr;
 	};

@@ -43,6 +43,7 @@ See [AGENTS.md](../AGENTS.md) for the mandatory same-change maintenance rule.
 | [architecture/02-client-server-split.md](architecture/02-client-server-split.md) | Client/Server Code Split | How `_W_SERVER` and the secondary macros in `NetType.h`/`language.h` split client and server code paths within the same `.cpp` files. |
 | [architecture/render-pipeline.md](architecture/render-pipeline.md) | Current Rendering Pipeline | Backend implementation boundaries and shared algorithms; ordered scene capture/replay, exact barriers, snapshot ownership, local/directional shadow fallback, pending UI and visibility-query behavior. |
 | [architecture/shared-runtime-lifetime.md](architecture/shared-runtime-lifetime.md) | Shared Runtime Ownership | SDL subsystem references, FFmpeg/audio/rendering ownership and application shutdown order. |
+| [architecture/vulkan-backend.md](architecture/vulkan-backend.md) | Vulkan Backend | The Vulkan renderer replacing Direct3D 11 and OpenGL: SPIR-V generation with remapped bindings, the core device/context/synchronization layer, milestones and parity criteria. |
 | [architecture/rendering-modernization.md](architecture/rendering-modernization.md) | Renderer Modernization | Renderer design reference: retained scene, clustered forward rendering, map lights, budgeted shadows, PBR materials, measurement and migration from legacy DirectX interfaces. |
 
 ---

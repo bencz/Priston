@@ -49,6 +49,8 @@ namespace Render
 		int SwapInterval() const { return swapInterval_; }
 		// Applies the swap interval immediately; the context must be current.
 		void SetVSync(bool vsync);
+		// The swap interval blocks inside Present, so BeginFrame never waits.
+		double FrameWaitMilliseconds() const { return 0.0; }
 		RenderBackendMetadata Metadata() const;
 		// Free video memory and evictions from GL_NVX_gpu_memory_info or GL_ATI_meminfo;
 		// invalid when the driver exposes neither.

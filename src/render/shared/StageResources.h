@@ -2,7 +2,9 @@
 
 #include "core/diagnostics/Log.h"
 #include "render/shared/BatchTextures.h"
+#include "render/shared/StageLightField.h"
 #include <cstdint>
+#include <memory>
 
 namespace Priston::Render
 {
@@ -22,6 +24,11 @@ template <class Backend> class StageResources
     {
         return textures_.Textures();
     }
+    // The floors' authored light, shared with draws that sample it this frame.
+    const std::shared_ptr<const StageLightField> &LightField() const
+    {
+        return lightField_;
+    }
     // Unique per upload; zero while empty.
     std::uint64_t Revision() const
     {
@@ -35,6 +42,7 @@ template <class Backend> class StageResources
         textureOwner_ = nullptr;
         mesh_.Shutdown();
         textures_.Clear();
+        lightField_.reset();
         revision_ = 0;
     }
 
@@ -45,6 +53,12 @@ template <class Backend> class StageResources
             return false;
         revision_ = ++nextRevision_;
         UpdateTextures(device, context, cache, 0);
+        auto lightField = std::make_shared<StageLightField>();
+        lightField->Build(stageMesh.Vertices(), stageMesh.Indices(), stageMesh.Batches());
+        const auto floorTriangles = static_cast<unsigned int>(lightField->FloorTriangles());
+        const double floorReferenceLight = lightField->ReferenceLevel();
+        if (!lightField->Empty())
+            lightField_ = std::move(lightField);
 
         unsigned int stages = 0, multiTexture = 0, maximum = 0;
         for (const auto &batch : stageMesh.Batches())
@@ -57,11 +71,12 @@ template <class Backend> class StageResources
         }
         Log::getInstance()->output(LOG_DEBUG,
                                    "%s stage resources uploaded: vertices=%u indices=%u batches=%u "
-                                   "textureStages=%u multiTextureBatches=%u maximumTextureStages=%u",
+                                   "textureStages=%u multiTextureBatches=%u maximumTextureStages=%u "
+                                   "floorTriangles=%u floorReferenceLight=%.3f",
                                    Backend::Name, static_cast<unsigned int>(stageMesh.Vertices().size()),
                                    static_cast<unsigned int>(stageMesh.Indices().size()),
                                    static_cast<unsigned int>(stageMesh.Batches().size()), stages, multiTexture,
-                                   maximum);
+                                   maximum, floorTriangles, floorReferenceLight);
         return true;
     }
 
@@ -93,5 +108,6 @@ template <class Backend> class StageResources
     TextureCache *textureOwner_ = nullptr;
     MeshType mesh_;
     BatchTextureResources<typename Backend::TextureHandle> textures_;
+    std::shared_ptr<const StageLightField> lightField_;
 };
 } // namespace Priston::Render

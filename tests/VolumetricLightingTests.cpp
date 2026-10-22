@@ -44,7 +44,7 @@ void TestConstants()
     const float toSun[3] = {0.0f, 3.0f, 4.0f};
     const float sunlight[3] = {0.5f, -0.25f, 0.3f};
     VolumetricShaderConstants constants;
-    Require(BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 880.0f, 11, 1920, 1009,
+    Require(BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 880.0f, 11, 1920, 1009, kVolumetricSteps,
         &constants), "Constants were rejected");
 
     // A pixel's depth reconstructs its point relative to the camera.
@@ -72,18 +72,21 @@ void TestConstants()
         constants.camera[2] == camera[2], "Cascade matrices or camera were not copied");
     Require(constants.depthSize[0] == 1920.0f && constants.depthSize[1] == 1009.0f &&
         constants.depthSize[3] == 1.0f / 1009.0f, "Target size is wrong");
+    Require(BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 880.0f, 11, 1920, 1009,
+        kVolumetricLowSteps, &constants) && constants.fog[3] == static_cast<float>(kVolumetricLowSteps),
+        "The low quality's samples per ray were not used");
 
     const float noSun[3] = {};
-    Require(!BuildVolumetricConstants(viewProjection, camera, lights, coverage, noSun, sunlight, 0.0f, 0, 1920, 1009,
+    Require(!BuildVolumetricConstants(viewProjection, camera, lights, coverage, noSun, sunlight, 0.0f, 0, 1920, 1009, kVolumetricSteps,
         &constants), "A zero sun direction was accepted");
-    Require(!BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 0.0f, 0, 0, 1009,
+    Require(!BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 0.0f, 0, 0, 1009, kVolumetricSteps,
         &constants), "An empty target was accepted");
     const float singular[16] = {};
-    Require(!BuildVolumetricConstants(singular, camera, lights, coverage, toSun, sunlight, 0.0f, 0, 1920, 1009,
+    Require(!BuildVolumetricConstants(singular, camera, lights, coverage, toSun, sunlight, 0.0f, 0, 1920, 1009, kVolumetricSteps,
         &constants), "A singular camera was accepted");
 
     // Without cascades the pass marches no sunlight; lamps keep the fog.
-    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, coverage, noSun, sunlight, 880.0f, 2, 1920, 1009,
+    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, coverage, noSun, sunlight, 880.0f, 2, 1920, 1009, kVolumetricSteps,
         &constants), "A lamp-only pass was rejected");
     Require(constants.fog[3] == 0.0f && constants.sunlight[0] == 0.0f && constants.sunlight[2] == 0.0f &&
         constants.sunlight[3] == kVolumetricDensity && constants.fog[1] == 880.0f && constants.toSun[1] == 1.0f,
@@ -109,7 +112,7 @@ void TestLampSelection()
     float viewProjection[16];
     Camera(viewProjection, camera);
     VolumetricShaderConstants constants;
-    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, nullptr, nullptr, 0.0f, 0, 640, 480,
+    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, nullptr, nullptr, 0.0f, 0, 640, 480, kVolumetricSteps,
         &constants), "Constants were rejected");
     FramePointLights lights;
     lights.lights[lights.count++] = Lamp(1000.0f, 50.0f, 2900.0f, 200.0f, 255.0f);

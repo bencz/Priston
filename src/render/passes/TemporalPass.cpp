@@ -68,8 +68,11 @@ namespace Priston::Render
 		const float ground = shadowFocusSeen_ ? shadowFocusWorld_[1] : frameCameraPosition_[1];
 		if(!BuildVolumetricConstants(frameCamera_, frameCameraPosition_, sun ? shadowMatrices_ : nullptr, coverage,
 			environmentLighting_.toSun, environmentLighting_.sunlight, ground, temporalPhase_, sceneWidth_, sceneHeight_,
-			&volumetricConstants_))
+			Presentation::CurrentGraphicsSettings().volumetric == Presentation::VolumetricQuality::Low ?
+				kVolumetricLowSteps : kVolumetricSteps, &volumetricConstants_))
 			return;
+		// The field's haze scales the air's density for the sun and the lamps.
+		volumetricConstants_.sunlight[3] *= std::max(environmentLighting_.haze, 0.0f);
 		const unsigned int lamps = SelectVolumetricLamps(volumetricLamps_, frameCamera_, frameCameraPosition_,
 			&volumetricConstants_);
 		volumetricFrame_ = sun || lamps > 0;
@@ -133,6 +136,7 @@ namespace Priston::Render
 		overlays = {};
 		// Volumetric light joins the scene before the temporal resolve, which
 		// integrates its noise.
+		frameMetrics_.Begin(GpuProfilePass::Resolve);
 		auto scene = filterEffect_.ResolveScene(backend_.Context());
 		// Overlays drawn into the scene after the world (HUD flushed for a
 		// portrait, the portrait) take no world effects and no composition: the
@@ -143,10 +147,13 @@ namespace Priston::Render
 			if(overlays != ModernTextureHandle{})
 				result = scene = filterEffect_.WorldLayer();
 		}
+		frameMetrics_.End(GpuProfilePass::Resolve);
 		if(volumetricFrame_ && scene != ModernTextureHandle{})
 		{
+			frameMetrics_.Begin(GpuProfilePass::Volumetric);
 			const auto lit = volumetric_.Apply(backend_.Device(), backend_.Context(), scene, cameraDepth_.DepthView(),
 				shadowMap_.DepthResources(), sceneWidth_, sceneHeight_, volumetricConstants_);
+			frameMetrics_.End(GpuProfilePass::Volumetric);
 			if(lit != ModernTextureHandle{})
 				result = scene = lit;
 		}
@@ -157,8 +164,10 @@ namespace Priston::Render
 			BuildDepthOfFieldConstants(frameCamera_, viewFocus_, sceneWidth_, sceneHeight_, temporalPhase_,
 				temporalFrameActive_, &focusConstants))
 		{
+			frameMetrics_.Begin(GpuProfilePass::DepthOfField);
 			const auto focused = depthOfField_.Apply(backend_.Device(), backend_.Context(), scene,
 				cameraDepth_.DepthView(), sceneWidth_, sceneHeight_, DepthOfFieldTileSize(sceneHeight_), focusConstants);
+			frameMetrics_.End(GpuProfilePass::DepthOfField);
 			if(focused != ModernTextureHandle{})
 				result = scene = focused;
 		}
@@ -176,9 +185,11 @@ namespace Priston::Render
 			if(BuildTemporalConstants(frameCamera_, history ? previousCamera_ : frameCamera_, frameCameraPosition_,
 				sceneWidth_, sceneHeight_, history, &constants))
 			{
+				frameMetrics_.Begin(GpuProfilePass::Temporal);
 				const auto resolved = scene != ModernTextureHandle{} ? temporal_.Resolve(backend_.Device(),
 					backend_.Context(), scene, cameraDepth_.MotionView(), cameraDepth_.DepthView(), sceneWidth_,
 					sceneHeight_, constants) : ModernTextureHandle{};
+				frameMetrics_.End(GpuProfilePass::Temporal);
 				temporalHistoryValid_ = resolved != ModernTextureHandle{};
 				if(temporalHistoryValid_)
 					result = resolved;
@@ -195,9 +206,11 @@ namespace Priston::Render
 			if(color != ModernTextureHandle{} && BuildMotionBlurConstants(frameCamera_, previousCamera_,
 				frameCameraPosition_, sceneWidth_, sceneHeight_, kMotionBlurShutter, temporalPhase_, &constants))
 			{
+				frameMetrics_.Begin(GpuProfilePass::MotionBlur);
 				const auto blurred = motionBlur_.Apply(backend_.Device(), backend_.Context(), color,
 					cameraDepth_.MotionView(), cameraDepth_.DepthView(), sceneWidth_, sceneHeight_,
 					MotionBlurTileSize(sceneHeight_), constants);
+				frameMetrics_.End(GpuProfilePass::MotionBlur);
 				if(blurred != ModernTextureHandle{})
 					result = blurred;
 			}

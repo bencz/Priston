@@ -9,6 +9,7 @@ namespace
 using Priston::Presentation::GraphicsSettings;
 using Priston::Presentation::QualityPreset;
 using Priston::Presentation::ToneMapping;
+using Priston::Presentation::VolumetricQuality;
 
 constexpr unsigned int kMaximumPacingRate = 1000;
 
@@ -88,7 +89,6 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"ContactShadows", &GraphicsSettings::contactShadows},
     {"ScreenReflections", &GraphicsSettings::screenReflections},
     {"LocalProbes", &GraphicsSettings::localProbes},
-    {"VolumetricLight", &GraphicsSettings::volumetricLight},
     {"DepthOfField", &GraphicsSettings::depthOfField},
     {"CameraMotionBlur", &GraphicsSettings::cameraMotionBlur},
     {"PointShadows", &GraphicsSettings::pointShadows}};
@@ -109,7 +109,8 @@ bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
     for(const auto& key : kBooleanKeys)
         if(key.field != &GraphicsSettings::vsync && a.*key.field != b.*key.field)
             return false;
-    return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting;
+    return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting &&
+        a.volumetric == b.volumetric;
 }
 
 void UpdatePresentation()
@@ -132,12 +133,14 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
     case QualityPreset::Low:
         settings.temporalAntialiasing = false;
         settings.ambientOcclusion = settings.contactShadows = settings.screenReflections = false;
-        settings.localProbes = settings.volumetricLight = settings.depthOfField = false;
+        settings.localProbes = settings.depthOfField = false;
+        settings.volumetric = VolumetricQuality::Off;
         settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
         break;
     case QualityPreset::Medium:
         settings.contactShadows = settings.screenReflections = false;
-        settings.volumetricLight = settings.depthOfField = false;
+        settings.depthOfField = false;
+        settings.volumetric = VolumetricQuality::Low;
         settings.cameraMotionBlur = settings.pointShadows = false;
         break;
     case QualityPreset::Ultra:
@@ -178,6 +181,14 @@ GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
         settings.pixelPointLighting = true;
     else if(EqualsAsciiIgnoreCase(lighting, "vertex"))
         settings.pixelPointLighting = false;
+    const char* volumetric = read("VolumetricLight");
+    bool volumetricOn = false;
+    if(EqualsAsciiIgnoreCase(volumetric, "low"))
+        settings.volumetric = VolumetricQuality::Low;
+    else if(EqualsAsciiIgnoreCase(volumetric, "high"))
+        settings.volumetric = VolumetricQuality::High;
+    else if(ParseBoolean(volumetric, &volumetricOn))
+        settings.volumetric = volumetricOn ? VolumetricQuality::High : VolumetricQuality::Off;
     const char* mapper = read("ToneMapper");
     if(EqualsAsciiIgnoreCase(mapper, "neutral"))
         settings.toneMapping = ToneMapping::PbrNeutral;
@@ -238,6 +249,8 @@ void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter
     write("FrameRateLimit", std::to_string(settings.frameRateLimit).c_str());
     write("MSAA", settings.multisampleLimit <= 1 ? "off" : std::to_string(settings.multisampleLimit).c_str());
     write("PointLighting", settings.pixelPointLighting ? "pixel" : "vertex");
+    write("VolumetricLight", settings.volumetric == VolumetricQuality::Off ? "off" :
+        settings.volumetric == VolumetricQuality::Low ? "low" : "high");
     write("ToneMapper", settings.toneMapping == ToneMapping::AgX ? "agx" : "neutral");
 }
 

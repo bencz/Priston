@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include "presentation/PresentationSettings.h"
 #include <limits>
@@ -14,7 +15,7 @@ namespace Priston::Render::Profiling
 {
 // Diagnostic scopes mirror the existing submission order. They never reorder
 // work, wait for GPU completion, or select rendering quality.
-class RenderFrameMetrics
+class RenderFrameMetrics final : public GpuPassTimer
 {
     using Clock = std::chrono::steady_clock;
     using Backend = ModernRenderBackend;
@@ -136,12 +137,12 @@ public:
         }
     }
 
-    void Begin(GpuProfilePass pass)
+    void Begin(GpuProfilePass pass) override
     {
         if(!Enabled()) return;
         gpu_.Begin(backend_->Context(), pass);
     }
-    void End(GpuProfilePass pass)
+    void End(GpuProfilePass pass) override
     {
         if(!Enabled()) return;
         gpu_.End(backend_->Context(), pass);
@@ -166,7 +167,8 @@ public:
         const auto now = Clock::now();
         counters.frameId = frameId_;
         counters.simulationMs = ConsumeSimulationTime();
-        counters.submitMs = std::chrono::duration<double, std::milli>(presentStart_ - submitStart).count();
+        counters.submitMs = std::max(0.0,
+            std::chrono::duration<double, std::milli>(presentStart_ - submitStart).count() - counters.waitMs);
         counters.presentMs = std::chrono::duration<double, std::milli>(now - presentStart_).count();
         counters.frameIntervalMs = previousPresent_ == Clock::time_point{} ? 0.0 :
             std::chrono::duration<double, std::milli>(now - previousPresent_).count();

@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "render/passes/FilterEffectSettings.h"
+#include "render/profiling/GpuFrameProfiler.h"
 #include "render/shared/HdrComposition.h"
 #include "render/shared/PassConstants.h"
 #include "render/backends/opengl/OpenGLRenderBackend.h"
@@ -29,6 +30,8 @@ namespace Render
 		// scene (the temporal antialiasing history) when nonzero; overlays (from
 		// SeparateOverlays) are shown over the composed world as drawn.
 		void Apply(OpenGLRenderBackend *, void *, int width, int height, GLuint basis = 0, GLuint overlays = 0);
+		// Receives the bloom, adaptation and final composition spans of Apply.
+		void SetPassTimer(GpuPassTimer *timer) { passTimer_ = timer; }
 		// Copies the scene drawn so far (the world and its effects, before HUD
 		// or portraits drawn into the scene) into the world layer.
 		bool CaptureWorldLayer(OpenGLRenderBackend * = nullptr);
@@ -78,6 +81,9 @@ namespace Render
 		}
 
 	private:
+		void BeginSpan(GpuProfilePass pass) { if(passTimer_) passTimer_->Begin(pass); }
+		void EndSpan(GpuProfilePass pass) { if(passTimer_) passTimer_->End(pass); }
+		GpuPassTimer *passTimer_ = nullptr;
 		bool ResizeTargets(int width, int height);
 		bool AllocateScene(int width, int height, unsigned int samples);
 		void ReleaseTargets();

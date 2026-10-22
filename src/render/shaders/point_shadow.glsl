@@ -60,11 +60,15 @@ float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
 }
 
 layout(binding = 19) uniform usamplerBuffer uLightClusterData;
+// The same buffer read as four-word texels: a light's twelve words are three
+// texels (position and 1/range^2, color, slot/incidence/shape).
+layout(binding = 20) uniform usamplerBuffer uLightClusterTexels;
 
 // Layout of uLightClusterData (LightClusters.h): cluster records, a fixed
 // 128-light table of twelve words, then the per-cluster light indices.
 const int kLightTableStart = 16 * 9 * 24;
 const int kLightListStart = kLightTableStart + 128 * 12;
+const int kLightTableTexel = kLightTableStart / 4;
 
 struct PointLightSample
 {
@@ -95,28 +99,44 @@ uvec2 PointLightRange(vec3 relativePosition)
     return uvec2(record >> 8, record & 255u);
 }
 
-PointLightSample LoadPointLight(uvec2 range, uint k)
+// Position and 1/range^2 of the k-th light of the range; record locates the
+// rest for LoadPointLight. A cluster lists every light reaching any of its
+// pixels, so most lights are rejected with this read alone.
+vec4 PointLightPositionRange(uvec2 range, uint k, out int record)
 {
-    PointLightSample light;
     if(uLightClusterParameters.x > 0.0)
     {
-        int base = kLightTableStart + int(LightClusterWord(kLightListStart + int(range.x + k))) * 12;
-        light.positionRange = uintBitsToFloat(uvec4(LightClusterWord(base), LightClusterWord(base + 1),
-            LightClusterWord(base + 2), LightClusterWord(base + 3)));
-        light.color = uintBitsToFloat(uvec4(LightClusterWord(base + 4), LightClusterWord(base + 5),
-            LightClusterWord(base + 6), LightClusterWord(base + 7)));
-        light.slot = int(uintBitsToFloat(LightClusterWord(base + 8)));
-        light.incidence = uintBitsToFloat(LightClusterWord(base + 9)) > 0.5;
-        light.shape = uintBitsToFloat(uvec2(LightClusterWord(base + 10), LightClusterWord(base + 11)));
+        record = kLightTableTexel + int(LightClusterWord(kLightListStart + int(range.x + k))) * 3;
+        return uintBitsToFloat(texelFetch(uLightClusterTexels, record));
+    }
+    record = int(k);
+    return uPointLightPositionRange[record];
+}
+
+// Zero beyond the light's range for both falloffs (PointLightAttenuation).
+bool PointLightReaches(vec3 offset, vec4 positionRange)
+{
+    return dot(offset, offset) * positionRange.w < 1.0;
+}
+
+PointLightSample LoadPointLight(vec4 positionRange, int record)
+{
+    PointLightSample light;
+    light.positionRange = positionRange;
+    if(uLightClusterParameters.x > 0.0)
+    {
+        light.color = uintBitsToFloat(texelFetch(uLightClusterTexels, record + 1));
+        vec4 details = uintBitsToFloat(texelFetch(uLightClusterTexels, record + 2));
+        light.slot = int(details.x);
+        light.incidence = details.y > 0.5;
+        light.shape = details.zw;
     }
     else
     {
-        int i = int(k);
-        light.positionRange = uPointLightPositionRange[i];
-        light.color = uPointLightColor[i];
-        light.slot = int(uPointLightShadowSlots[i / 4][i % 4]);
-        light.incidence = (uint(uPointLightParameters.z) & (1u << k)) != 0u;
-        light.shape = uPointLightShape[i].xy;
+        light.color = uPointLightColor[record];
+        light.slot = int(uPointLightShadowSlots[record / 4][record % 4]);
+        light.incidence = (uint(uPointLightParameters.z) & (1u << uint(record))) != 0u;
+        light.shape = uPointLightShape[record].xy;
     }
     return light;
 }
@@ -137,8 +157,12 @@ vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
     uvec2 range = PointLightRange(relativePosition);
     for(uint k = 0u; k < range.y; ++k)
     {
-        PointLightSample light = LoadPointLight(range, k);
-        vec3 offset = relativePosition - (light.positionRange.xyz - origin);
+        int record;
+        vec4 positionRange = PointLightPositionRange(range, k, record);
+        vec3 offset = relativePosition - (positionRange.xyz - origin);
+        if(!PointLightReaches(offset, positionRange))
+            continue;
+        PointLightSample light = LoadPointLight(positionRange, record);
         float attenuation = PointLightAttenuation(offset, light.positionRange.w, light.shape);
         if(light.incidence)
             attenuation *= saturate(dot(surfaceNormal, -offset) * inversesqrt(max(dot(offset, offset), 1e-12)));

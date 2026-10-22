@@ -27,6 +27,7 @@ namespace Render
 			return false;
 		}
 		filterEffect_.SetColorGrading(backend_.Device(), LoadColorGradingStrip(kColorGradingStripPath));
+		filterEffect_.SetPassTimer(&frameMetrics_);
 		// Optional shadow targets are allocated by their pass at first use, not
 		// for login/UI-only sessions or disabled shadow/vertex-lighting settings.
 		if(!uiRenderer_.Initialize(backend_.Device()))
@@ -53,6 +54,8 @@ namespace Render
 	{
 		diagnostics_ = {};
 		diagnosticsPresentEnd_ = {};
+		frameStageFields_.clear();
+		previousStageFields_.clear();
 		frameMetrics_.Shutdown();
 		stageRenderer_.SetShadowTextures(nullptr);
 		stageRenderer_.SetPointShadowTexture(0);
@@ -188,7 +191,7 @@ namespace Render
 		}
 		else if(motionBlur_.Ready())
 			motionBlur_.Shutdown();
-		if(settings.volumetricLight)
+		if(settings.volumetric != Presentation::VolumetricQuality::Off)
 		{
 			if(!volumetric_.Ready())
 				volumetric_.Initialize(backend_.Device());
@@ -282,6 +285,9 @@ namespace Render
 			renderingFailed_ = true;
 			return false;
 		}
+		frameWaitMs_ = backend_.FrameWaitMilliseconds();
+		previousStageFields_.swap(frameStageFields_);
+		frameStageFields_.clear();
 		frameMetrics_.BeginFrame();
 		++renderFrameIndex_;
 		projectedPrimitiveRenderer_.BeginFrame(renderFrameIndex_);
@@ -324,8 +330,12 @@ namespace Render
 		UpdateCameraDepth(false);
 		UpdatePointShadows();
 		UpdateDirectionalShadows();
+		frameMetrics_.Begin(GpuProfilePass::EnvironmentProbe);
 		UpdateEnvironmentProbe();
+		frameMetrics_.End(GpuProfilePass::EnvironmentProbe);
+		frameMetrics_.Begin(GpuProfilePass::LocalProbe);
 		UpdateLocalProbe();
+		frameMetrics_.End(GpuProfilePass::LocalProbe);
 		frameMetrics_.Begin(GpuProfilePass::Post);
 		const auto now = std::chrono::steady_clock::now();
 		filterEffect_.SetFrameSeconds(lastComposition_ == std::chrono::steady_clock::time_point{} ? 0.0f :
@@ -480,7 +490,9 @@ namespace Render
 		const auto presentEnd = std::chrono::steady_clock::now();
 		RenderDiagnostics completed;
 		completed.valid = presented;
-		completed.cpuSubmitMs = std::chrono::duration<double, std::milli>(submitEnd - statisticsFrameStart_).count();
+		completed.cpuWaitMs = frameWaitMs_;
+		completed.cpuSubmitMs = std::max(0.0,
+			std::chrono::duration<double, std::milli>(submitEnd - statisticsFrameStart_).count() - frameWaitMs_);
 		completed.presentMs = std::chrono::duration<double, std::milli>(presentEnd - submitEnd).count();
 		if(diagnosticsPresentEnd_ != std::chrono::steady_clock::time_point{})
 			completed.frameMs = std::chrono::duration<double, std::milli>(presentEnd - diagnosticsPresentEnd_).count();
@@ -514,6 +526,7 @@ namespace Render
 		measuredCounters.pointShadowUpdates = completed.pointShadowUpdates;
 		measuredCounters.pointShadowDraws = completed.pointShadowDraws;
 		measuredCounters.pointShadowCpuMs = completed.pointShadowCpuMs;
+		measuredCounters.waitMs = frameWaitMs_;
 		completed.textureBytes = textureCache_.ResidentBytes();
 		completed.width = width;
 		completed.height = height;

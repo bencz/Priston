@@ -448,6 +448,7 @@ namespace Render
 		SafeRelease(&twoSidedRasterizerState_);
 		SafeRelease(&mirroredRasterizerState_);
 		for(auto &view : lightClusterViews_) SafeRelease(&view);
+		for(auto &view : lightClusterTexelViews_) SafeRelease(&view);
 		for(auto &buffer : lightClusterBuffers_) SafeRelease(&buffer);
 		lightClusterGenerations_ = {};
 		lightClusters_.Clear();
@@ -523,10 +524,10 @@ namespace Render
 		StageShaderConstants &constants)
 	{
 		std::fill(std::begin(constants.lightClusterParameters), std::end(constants.lightClusterParameters), 0.0f);
-		ID3D11ShaderResourceView *none = nullptr;
+		ID3D11ShaderResourceView *none[2] = {};
 		if(constants.pointLightParameters[1] <= 0.5f)
 		{
-			context->PSSetShaderResources(19, 1, &none);
+			context->PSSetShaderResources(19, 2, none);
 			return false;
 		}
 		UINT viewports = 1;
@@ -549,15 +550,22 @@ namespace Render
 			view.Format = DXGI_FORMAT_R32_UINT;
 			view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
 			view.Buffer.NumElements = capacity;
+			static_assert(capacity % 4 == 0, "light cluster texels cover whole words");
+			D3D11_SHADER_RESOURCE_VIEW_DESC texels = view;
+			texels.Format = DXGI_FORMAT_R32G32B32A32_UINT;
+			texels.Buffer.NumElements = capacity / 4;
 			const bool created = device && SUCCEEDED(device->CreateBuffer(&description, nullptr, &lightClusterBuffers_[slot])) &&
-				SUCCEEDED(device->CreateShaderResourceView(lightClusterBuffers_[slot], &view, &lightClusterViews_[slot]));
+				SUCCEEDED(device->CreateShaderResourceView(lightClusterBuffers_[slot], &view, &lightClusterViews_[slot])) &&
+				SUCCEEDED(device->CreateShaderResourceView(lightClusterBuffers_[slot], &texels,
+					&lightClusterTexelViews_[slot]));
 			SafeRelease(&device);
 			if(!created)
 			{
 				Log::getInstance()->output(LOG_ERROR, "D3D11 light cluster buffer creation failed");
+				SafeRelease(&lightClusterTexelViews_[slot]);
 				SafeRelease(&lightClusterViews_[slot]);
 				SafeRelease(&lightClusterBuffers_[slot]);
-				context->PSSetShaderResources(19, 1, &none);
+				context->PSSetShaderResources(19, 2, none);
 				return false;
 			}
 			lightClusterGenerations_[slot] = 0;
@@ -567,14 +575,15 @@ namespace Render
 			D3D11_MAPPED_SUBRESOURCE mapped{};
 			if(FAILED(context->Map(lightClusterBuffers_[slot], 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
 			{
-				context->PSSetShaderResources(19, 1, &none);
+				context->PSSetShaderResources(19, 2, none);
 				return false;
 			}
 			memcpy(mapped.pData, resolved.data->words.data(), resolved.data->words.size() * sizeof(std::uint32_t));
 			context->Unmap(lightClusterBuffers_[slot], 0);
 			lightClusterGenerations_[slot] = resolved.generation;
 		}
-		context->PSSetShaderResources(19, 1, &lightClusterViews_[slot]);
+		ID3D11ShaderResourceView *views[2] = {lightClusterViews_[slot], lightClusterTexelViews_[slot]};
+		context->PSSetShaderResources(19, 2, views);
 		std::copy(std::begin(resolved.data->parameters), std::end(resolved.data->parameters), constants.lightClusterParameters);
 		return constants.lightClusterParameters[0] > 0.0f;
 	}

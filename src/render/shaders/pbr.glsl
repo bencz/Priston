@@ -89,6 +89,21 @@ vec3 PbrUnit(vec3 value)
 {
     return value * inversesqrt(max(dot(value, value), 1e-20));
 }
+// Sunlight a backlit leaf transmits toward the viewer: a diffuse share plus a
+// forward-scattering lobe that peaks looking into the sun through the leaf.
+float LeafTransmission(vec3 position)
+{
+    vec3 toViewer = PbrUnit(uCameraPosition.xyz - position);
+    float forward = saturate(dot(-toViewer, PbrUnit(uEnvironmentToSun.xyz)));
+    forward *= forward;
+    return 0.35 + 0.65 * forward * forward;
+}
+// Schlick's Fresnel toward a roughness-limited grazing reflectance: rough
+// surfaces do not turn mirror-bright at the silhouette.
+vec3 PbrGrazingReflectance(vec3 f0, float roughness)
+{
+    return max(vec3(1.0 - roughness), f0);
+}
 // Distance fog toward the sky behind the surface (display terms). Outdoors with
 // a backdrop probe: the probe along the view ray, its elevation halved into the
 // horizon band where the domes paint their haze, so that a tall distant
@@ -168,10 +183,11 @@ vec3 PbrBrdfLobes(vec3 base, float metallic, float roughness, vec3 n, vec3 v, ve
     float distribution = s2 / max(3.14159265359 * denominator * denominator, 1e-7);
     float visibility = 0.5 / max(nv * sqrt(nl * nl * (1.0 - a2) + a2) +
         nl * sqrt(nv * nv * (1.0 - a2) + a2), 1e-5);
-    vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0);
+    vec3 f90 = PbrGrazingReflectance(f0, roughness);
+    vec3 fresnel = f0 + (f90 - f0) * pow(1.0 - vh, 5.0);
     vec3 specular = distribution * visibility * fresnel * energy * nl;
     float diffuseVh = saturate(dot(v, PbrUnit(v + ld)));
-    vec3 diffuseFresnel = f0 + (1.0 - f0) * pow(1.0 - diffuseVh, 5.0);
+    vec3 diffuseFresnel = f0 + (f90 - f0) * pow(1.0 - diffuseVh, 5.0);
     return (1.0 - diffuseFresnel) * (1.0 - metallic) * base / 3.14159265359 * saturate(dot(n, ld)) + specular;
 }
 vec3 PbrBrdf(vec3 base, float metallic, float roughness, vec3 n, vec3 v, vec3 l, vec3 energy)
@@ -299,13 +315,20 @@ vec3 PbrAmbient(vec3 base, float metallic, float roughness, vec3 f0, vec3 n, vec
             f0 * (1.0 - 0.5 * roughness) * energy;
     vec4 irradiance = textureLod(uEnvironmentIrradiance, n, 0.0);
     float scale = dot(uEnvironmentAmbient.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(irradiance.a, 0.02);
-    vec3 specular = textureLod(uEnvironmentSpecular, reflect(-v, n), roughness * uEnvironmentProbe.y).rgb;
+    // The probe is scaled to the current ambient. Reflections take the captured
+    // sky at most at its own level, so a dark night dome does not amplify its
+    // horizon band into the reflection; the rest of the ambient reflects as
+    // a uniform sky.
+    float specularScale = min(scale, 1.0);
+    vec3 specular = textureLod(uEnvironmentSpecular, reflect(-v, n), roughness * uEnvironmentProbe.y).rgb *
+        specularScale + irradiance.rgb * (scale - specularScale);
     vec2 brdf = textureLod(uEnvironmentBrdf, vec2(nv, roughness), 0.0).rg;
-    vec3 fresnel = f0 + (max(vec3(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
-    vec3 radiance = mix(mix(scale * specular, local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a);
+    vec3 f90 = PbrGrazingReflectance(f0, roughness);
+    vec3 fresnel = f0 + (f90 - f0) * pow(1.0 - nv, 5.0);
+    vec3 radiance = mix(mix(specular, local.rgb, local.a) * specularOcclusion, reflection.rgb, reflection.a);
     return mix(scale * irradiance.rgb, localDiffuse.rgb, localDiffuse.a) * base * (1.0 - metallic) *
         (1.0 - fresnel) * visibility +
-        radiance * (f0 * brdf.x + brdf.y) * energy;
+        radiance * (f0 * brdf.x + f90 * brdf.y) * energy;
 }
 vec4 ShadePbr()
 {
@@ -341,7 +364,8 @@ vec4 ShadePbr()
         if(uEnvironmentAmbient.w > 0.5)
         {
             float facing = dot(normal, PbrUnit(uEnvironmentToSun.xyz));
-            float sunlight = (saturate(facing) + uSurfaceMotion.y * saturate(-facing)) *
+            float sunlight = (saturate(facing) + uSurfaceMotion.y * saturate(-facing) *
+                LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition)) *
                 EvaluateDirectionalShadowCore(masked && base.a < uMaterialAlpha.y, false);
             bakedLight *= SkyAmbient(normal) * ambientOcclusion + uEnvironmentSunlight.rgb * sunlight;
         }
@@ -376,13 +400,18 @@ vec4 ShadePbr()
             uEnvironmentSunlight.rgb * shadow * 3.14159265359;
         // A backlit cut-out leaf transmits a share of the sun diffusely.
         color += base.rgb * (1.0 - metallic) * uEnvironmentSunlight.rgb *
-            (uSurfaceMotion.y * saturate(-dot(normal, PbrUnit(uEnvironmentToSun.xyz))) * shadow);
+            (uSurfaceMotion.y * saturate(-dot(normal, PbrUnit(uEnvironmentToSun.xyz))) * shadow *
+            LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition));
         vec3 geometric = PbrUnit(cross(dx, dy));
         uvec2 range = PointLightRange(vShadowReceiverPosition);
         for(uint k = 0u; k < range.y; ++k)
         {
-            PointLightSample light = LoadPointLight(range, k);
-            vec3 offset = vShadowReceiverPosition - (light.positionRange.xyz - ReceiverOrigin());
+            int record;
+            vec4 positionRange = PointLightPositionRange(range, k, record);
+            vec3 offset = vShadowReceiverPosition - (positionRange.xyz - ReceiverOrigin());
+            if(!PointLightReaches(offset, positionRange))
+                continue;
+            PointLightSample light = LoadPointLight(positionRange, record);
             float attenuation = PointLightAttenuation(offset, light.positionRange.w, light.shape);
             if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x))
                 attenuation *= PointShadowVisibility(light.slot, offset, geometric);

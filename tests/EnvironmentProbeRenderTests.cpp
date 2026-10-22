@@ -1,7 +1,8 @@
 #include "render/scene/RenderSystem.h"
+#include "RenderTestWindow.h"
 #include "render/scene/RenderMath.h"
 #include <smLib3d/Library.h>
-#if !defined(PRISTON_RENDER_D3D11)
+#ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
 #include "NativeTestWindow.h"
 #endif
@@ -565,7 +566,7 @@ void CheckScreenReflections(ModernRenderSystem &renderer, Scene &scene)
         Require(renderer.EndFrame(kSize, kSize), "End frame failed");
         // The floor just below the centre, where the reflected ray meets the wall.
         const int row =
-#ifdef PRISTON_RENDER_D3D11
+#ifndef PRISTON_RENDER_OPENGL
             kSize / 2 + 4;
 #else
             kSize / 2 - 4;
@@ -851,9 +852,8 @@ void Run(Priston::Platform::NativeWindowHandle window)
 int main()
 {
     int result = 0;
-#ifdef PRISTON_RENDER_D3D11
-    const auto window = CreateWindowExW(0, L"STATIC", L"Environment lighting", WS_OVERLAPPEDWINDOW,
-        0, 0, kSize, kSize, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+#ifndef PRISTON_RENDER_OPENGL
+    const auto window = CreateRenderTestWindow(L"Environment lighting", kSize, kSize);
     if (!window) return 77;
     try { Run(window); }
     catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }

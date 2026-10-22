@@ -1,3 +1,4 @@
+#include "RenderTestWindow.h"
 #include "core/AngleTables.h"
 #include "game/world/StageObjects.h"
 #include "render/scene/RenderSystem.h"
@@ -569,9 +570,8 @@ int main(int argc, char** argv)
         developer.metricsEntityCount = argv[2];
         Priston::Presentation::SetDeveloperSettings(developer);
         initSinCos();
-#ifdef PRISTON_RENDER_D3D11
-        HWND window = CreateWindowExW(0, L"STATIC", L"Ricarten crowd probe", WS_OVERLAPPEDWINDOW,
-            0, 0, width, height, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+#ifndef PRISTON_RENDER_OPENGL
+        HWND window = CreateRenderTestWindow(L"Ricarten crowd probe", width, height);
         Require(window != nullptr, "Window failed");
 #else
         SDL_SetMainReady();
@@ -586,7 +586,7 @@ int main(int argc, char** argv)
 #endif
         try { Run(NativeTestWindow(window), root, count, props, night, local); }
         catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-#ifdef PRISTON_RENDER_D3D11
+#ifndef PRISTON_RENDER_OPENGL
         DestroyWindow(window);
 #else
         SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();

@@ -5,6 +5,8 @@
 #ifdef PRISTON_RENDER_D3D11
 #include "render/backends/d3d11/D3D11TextureCache.h"
 #include <wrl/client.h>
+#elif defined(PRISTON_RENDER_VULKAN)
+#include "render/backends/vulkan/VulkanTextureCache.h"
 #else
 #include "render/backends/opengl/OpenGLTextureCache.h"
 #include <SDL.h>
@@ -126,6 +128,50 @@ struct Gpu
         context->Unmap(copy.Get(), level);
         return pixels;
     }
+#elif defined(PRISTON_RENDER_VULKAN)
+    Vulkan::Device device;
+    VulkanTextureCache cache;
+    using Handle = Vulkan::Image *;
+    bool Init() { return device.Initialize(nullptr, 1, 1, false, true); }
+    Handle Request(const smLib3d::Texture &texture, const std::filesystem::path &directory, AssetTextureUsage usage,
+        std::shared_ptr<const VulkanTextureCache::AssetTicket> *pending)
+    {
+        return cache.LoadAsset(&device, &device.Immediate(), texture, directory, usage, this, pending);
+    }
+    void Finish() { cache.FinishPreparedTextures(&device); }
+    void UploadPrepared() { cache.UploadPreparedTextures(&device, std::chrono::seconds(10)); }
+    std::string Format(Handle image)
+    {
+        switch (image->Desc().format)
+        {
+        case VK_FORMAT_R8G8B8A8_UNORM: return "rgba8";
+        case VK_FORMAT_R8G8B8A8_SRGB: return "srgb8";
+        case VK_FORMAT_BC4_UNORM_BLOCK: return "bc4";
+        case VK_FORMAT_BC5_UNORM_BLOCK: return "bc5";
+        case VK_FORMAT_BC7_UNORM_BLOCK: return "bc7";
+        case VK_FORMAT_BC7_SRGB_BLOCK: return "bc7srgb";
+        default: return "other";
+        }
+    }
+    // Raw level bytes: block rows of a compressed texture.
+    std::vector<unsigned char> Raw(Handle image, unsigned level, std::size_t rowBytes, int rows)
+    {
+        Require(image->Desc().mipLevels > level, "Mip chain incomplete");
+        std::vector<unsigned char> bytes;
+        Require(device.ReadImage(*image, level, 0, bytes) && bytes.size() == rowBytes * rows, "Cannot read texture");
+        return bytes;
+    }
+    std::vector<unsigned char> Read(Handle image, unsigned level, int width, int height, bool srgb)
+    {
+        Require(image->Desc().format == (srgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM),
+            "Asset uploaded with wrong color space");
+        Require(image->Desc().mipLevels > level, "Mip chain incomplete");
+        Require(std::max(1u, image->Desc().width >> level) == static_cast<unsigned>(width) &&
+            std::max(1u, image->Desc().height >> level) == static_cast<unsigned>(height), "Mip chain incomplete");
+        std::vector<unsigned char> pixels;
+        Require(device.ReadImage(*image, level, 0, pixels), "Cannot read texture");
+        return pixels;
+    }
 #else
     SDL_Window *window = nullptr;
     SDL_GLContext context = nullptr;
@@ -210,7 +256,9 @@ struct Gpu
     ~Gpu()
     {
         cache.Clear();
-#ifndef PRISTON_RENDER_D3D11
+#ifdef PRISTON_RENDER_VULKAN
+        device.Shutdown();
+#elif !defined(PRISTON_RENDER_D3D11)
         if (context) SDL_GL_DeleteContext(context);
         if (window) SDL_DestroyWindow(window);
         SDL_Quit();

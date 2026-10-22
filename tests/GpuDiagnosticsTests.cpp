@@ -130,6 +130,26 @@ int main()
         metrics.BeginFrame();
         Require(metrics.GpuTimings().sample.validPassMask == 0, "previous F9 session sample reused");
         FinishFrame(metrics, backend, false);
+
+        // Every pass fits one frame's queries, including the composition spans
+        // recorded through the timer interface the filter effect holds.
+        metrics.BeginFrame();
+        GpuPassTimer& timer = metrics;
+        for(std::size_t index = 0; index < kGpuProfilePassCount; ++index)
+        {
+            const auto pass = static_cast<GpuProfilePass>(index);
+            if(pass == GpuProfilePass::Frame)
+                continue;
+            timer.Begin(pass);
+            backend.Clear(0, 0, 0, 1);
+            timer.End(pass);
+        }
+        metrics.BeforePresent();
+        finish();
+        metrics.BeginFrame();
+        Require(metrics.GpuTimings().sample.validPassMask == (1u << kGpuProfilePassCount) - 1,
+            "a GPU pass span was not recorded");
+        FinishFrame(metrics, backend, false);
         metrics.Shutdown();
         Require(!metrics.GpuTimings().available, "shutdown retained query resources");
         glGetQueryObjectuiv = realGetQuery;

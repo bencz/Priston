@@ -1,0 +1,122 @@
+#include "render/backends/vulkan/VulkanDepthOfField.h"
+
+#include "core/diagnostics/Log.h"
+#include "render/CompiledShaders.h"
+
+namespace Priston::Render
+{
+VulkanDepthOfField::~VulkanDepthOfField()
+{
+    Shutdown();
+}
+
+bool VulkanDepthOfField::Initialize(Vulkan::Device *device)
+{
+    Shutdown();
+    if(!device || !device->Ready())
+        return false;
+    sampler_ = device->Sampler(Vulkan::SamplerDesc{});
+    if(!sampler_ ||
+        !program_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::DepthOfFieldFragment))
+    {
+        Log::getInstance()->output(LOG_ERROR, "Vulkan depth of field initialization failed");
+        Shutdown();
+        return false;
+    }
+    return true;
+}
+
+void VulkanDepthOfField::Shutdown()
+{
+    ReleaseTargets();
+    program_.Destroy();
+    sampler_ = VK_NULL_HANDLE;
+}
+
+std::uint64_t VulkanDepthOfField::TargetTexels() const
+{
+    std::uint64_t texels = 0;
+    for(const auto &size : sizes_)
+        texels += std::uint64_t(size[0]) * std::uint64_t(size[1]);
+    return texels;
+}
+
+void VulkanDepthOfField::ReleaseTargets()
+{
+    for(unsigned int index = 0; index < kTargets; ++index)
+    {
+        targets_[index].reset();
+        sizes_[index][0] = sizes_[index][1] = 0;
+    }
+    width_ = height_ = tileSize_ = 0;
+}
+
+bool VulkanDepthOfField::ResizeTargets(Vulkan::Device &device, int width, int height, int tileSize)
+{
+    if(width == width_ && height == height_ && tileSize == tileSize_ && targets_[kTargets - 1])
+        return true;
+    ReleaseTargets();
+    const int halfWidth = (width + 1) / 2, halfHeight = (height + 1) / 2;
+    const int tileWidth = (halfWidth + tileSize - 1) / tileSize, tileHeight = (halfHeight + tileSize - 1) / tileSize;
+    const int sizes[kTargets][2] = {{halfWidth, halfHeight}, {tileWidth, tileHeight}, {tileWidth, tileHeight},
+        {halfWidth, halfHeight}, {halfWidth, halfHeight}, {width, height}};
+    bool created = true;
+    for(unsigned int index = 0; created && index < kTargets; ++index)
+    {
+        const bool tiles = index == 1 || index == 2;
+        Vulkan::ImageDesc desc;
+        desc.format = tiles ? VK_FORMAT_R16G16_SFLOAT : VK_FORMAT_R16G16B16A16_SFLOAT;
+        desc.width = static_cast<std::uint32_t>(sizes[index][0]);
+        desc.height = static_cast<std::uint32_t>(sizes[index][1]);
+        desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+        targets_[index] = device.CreateImage(desc, "depth of field");
+        created = targets_[index] != nullptr;
+    }
+    if(!created)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Vulkan depth of field targets %dx%d allocation failed", width, height);
+        ReleaseTargets();
+        return false;
+    }
+    width_ = width;
+    height_ = height;
+    tileSize_ = tileSize;
+    for(unsigned int index = 0; index < kTargets; ++index)
+    {
+        sizes_[index][0] = sizes[index][0];
+        sizes_[index][1] = sizes[index][1];
+    }
+    return true;
+}
+
+Vulkan::Image *VulkanDepthOfField::Apply(Vulkan::Device *device, Vulkan::Context *context, Vulkan::Image *color,
+    Vulkan::Image *depth, int width, int height, int tileSize, DepthOfFieldShaderConstants constants)
+{
+    if(!Ready() || !device || !context || !color || !depth || tileSize <= 0 ||
+        !ResizeTargets(*device, width, height, tileSize))
+        return nullptr;
+    context->SetProgram(&program_);
+    context->SetRaster(Vulkan::RasterState{});
+    context->SetBlendAll(Vulkan::BlendState{});
+    // Pass n writes target n: half copy, tile maxima, neighbourhood maxima,
+    // background, foreground, result.
+    for(unsigned int pass = 0; pass < kTargets; ++pass)
+    {
+        constants.passParameters[2] = static_cast<float>(pass);
+        const Vulkan::RenderTarget target{targets_[pass].get()};
+        context->SetRenderTargets(&target, 1, nullptr);
+        context->SetViewport(0.0f, 0.0f, static_cast<float>(sizes_[pass][0]), static_cast<float>(sizes_[pass][1]));
+        context->SetUniform(0, &constants, sizeof(constants));
+        // Inputs by binding: color, depth, half copy, tiles, background, foreground.
+        Vulkan::Image *inputs[6] = {color, depth, pass == 0 ? nullptr : targets_[0].get(),
+            pass == 2 ? targets_[1].get() : pass == 4 ? targets_[2].get() : nullptr,
+            pass == 5 ? targets_[3].get() : nullptr, pass == 5 ? targets_[4].get() : nullptr};
+        for(std::uint32_t index = 0; index < 6; ++index)
+            context->SetTexture(kVulkanTextureBindingBase + index, inputs[index], sampler_);
+        context->Draw(3);
+    }
+    context->UnbindTextures(kVulkanTextureBindingBase, 6);
+    context->SetRenderTargets(nullptr, 0, nullptr);
+    return targets_[kTargets - 1].get();
+}
+} // namespace Priston::Render

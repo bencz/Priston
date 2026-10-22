@@ -170,8 +170,11 @@ light's index, strongest first (maximum absolute RGB), at most 64 lights per
 cluster and 16 per cluster on average (`kLightClusterIndexCapacity`); lights
 past a cap are dropped only in that cluster.
 
-The GPU data is one `uint` buffer (D3D11 `Buffer<uint>` at t15, R32_UINT;
-OpenGL `usamplerBuffer` on texture unit 15, GL_R32UI):
+The GPU data is one `uint` buffer, bound twice: as single words (binding 19:
+D3D11 R32_UINT view at t19, OpenGL GL_R32UI texture buffer on unit 19) and as
+four-word texels over the same storage (binding 20: R32G32B32A32_UINT view,
+GL_RGBA32UI texture buffer on unit 20). The light table starts on a 16-byte
+boundary, so each light's 12 words are three texels.
 
 | Words | Content |
 |---|---|
@@ -183,7 +186,13 @@ OpenGL `usamplerBuffer` on texture unit 15, GL_R32UI):
 scale and bias; width zero disables clusters and restores the per-batch arrays.
 The shader finds the cluster from the pixel position and the world distance to
 `cameraPosition` and loops over exactly that cluster's lights with the same
-attenuation, incidence and point-shadow visibility as the per-batch path.
+attenuation, incidence and point-shadow visibility as the per-batch path. A
+cluster lists every light that reaches any of its pixels, so the loop first
+reads only a light's position and 1/range² (one texel) and skips the light when
+the pixel lies beyond its range, where both falloffs are exactly zero; colour,
+shadow layer and shape (two more texels) are read only for lights that reach
+the pixel. On the GTX 1050 Ti at 3840x2018 this cut the world pass of the
+night crowd benchmark from 40.2 to 36.7 ms.
 `LightClusterCache` keeps four entries keyed by viewport, camera, matrix, the
 lights and the resident shadow emitters, so all draws of one view share one
 build and each backend uploads a buffer slot only when its generation changes.
@@ -277,7 +286,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 0 | 64 | worldViewProjection | Camera transform |
 | 64 | 16 | colorAdjustment | Signed RGBA additions in legacy light units |
 | 80 | 16 | fogColor | Normalized fog color |
-| 96 | 16 | fogParameters | x enable; y start depth; z reciprocal span |
+| 96 | 16 | fogParameters | x enable; y start depth; z reciprocal span; w share of the fog removed for the field (world draws) |
 | 112 | 16 | colorClipParameters | x enable; y start depth; z level rate |
 | 128 | 16 | colorClipTarget | Normalized distance-color target |
 | 144 | 4 | alphaRef | Normalized alpha-test threshold |
@@ -554,14 +563,18 @@ sunHue    = (1, 0.97, 0.92) * exp(-(0.04, 0.09, 0.2) (airMass - 1)), unit lumina
 skyHue    = skyRGB * tint, tint = lerp((1,1,1), lerp((0.94,1,1.08), (0.97,0.99,1), cloud),
             smoothstep(e / 0.26)), unit luminance
 ambient   = level * (1 - share) * skyHue
-sunlight  = level * share / toSun.y * sunHue
+sunlight  = level * share * 0.8 / toSun.y * sunHue
 ```
 
 A slightly hazy sky (Linke turbidity about 4). The classic level of a
-horizontal surface is kept, so the map is as bright as before; what changes is
-the contrast and the colour. At noon the sun gives about 76% of the ground's
-light (classic: about 33%), so shadows are about two stops below sunlit ground
-and the sky that fills them is bluer than the sun. A low sun passes through
+horizontal surface is divided between sun and sky; the sun's part reaches
+surfaces dimmed to 80% (`kDirectSunScale`), so sunlit ground is about 15% darker
+at noon than the classic level while shadows keep the sky's full part. As the
+sun sets the sky's undimmed part replaces it, so the surface level may recover
+a fraction of a percent in the late afternoon, never above the afternoon's. At noon
+the sun gives about 76% of the classic level (classic: about 33%), so shadows
+are about two stops below sunlit ground and the sky that fills them is bluer
+than the sun. A low sun passes through
 more air: it reddens (dawn and dusk are orange) and weakens, and the sky's
 part grows. The sun rises from the horizon: at 04:10 it gives under 1% of the
 light and casts full shadows within the first game hour. Because the shading
@@ -735,8 +748,11 @@ Leaf transmission. A thin two-sided cut-out (alpha-tested, or a native Mask
 material, with no face culling and an occluding blend: leaves, grass, cloth,
 hair cards) transmits `kLeafTransmission` = 0.45 of the directional light when
 lit from behind (`surfaceMotion.y`, set by `ConfigureSurfaceMotion`). The
-transmitted light is diffuse, `sunlight * 0.45 * max(-n.l, 0)`, times the
-shadow map's visibility at the leaf without incidence, so only leaves the sun
+transmitted light is `sunlight * 0.45 * max(-n.l, 0) * (0.35 + 0.65 * f^4)`, with
+`f = max(dot(-v, l), 0)` for the direction `v` toward the viewer: a diffuse share
+plus a forward-scattering lobe that peaks when looking into the sun through the
+leaf (`LeafTransmission`), times the shadow map's visibility at the leaf without
+incidence, so only leaves the sun
 reaches through the canopy glow. Classic stages compute their visibility once
 for both sides; physically based and unlit (baked) world surfaces add it to
 their sun term. The cut-out itself stays opaque: alpha testing, depth and
@@ -782,11 +798,21 @@ Shading (`PbrAmbient` in the PBR shaders). With `environmentProbe.x` set:
 
 ```text
 scale = luma(environmentAmbient.rgb) / max(irradiance.a, 0.02)
-F     = F0 + (max(1 - roughness, F0) - F0) * (1 - N.V)^5
+s     = min(scale, 1)
+F90   = max(1 - roughness, F0)
+F     = F0 + (F90 - F0) * (1 - N.V)^5
 (A,B) = brdf(N.V, roughness)
-ambient = scale * (irradiance(N) * base * (1 - metallic) * (1 - F)
-                   + specular(reflect(-V, N), roughness * 5) * (F0 * A + B)) * occlusion
+reflected = s * specular(reflect(-V, N), roughness * 5) + (scale - s) * irradiance(N)
+ambient = (scale * irradiance(N) * base * (1 - metallic) * (1 - F)
+           + reflected * (F0 * A + F90 * B)) * occlusion
 ```
+
+Reflections take the captured sky at most at its own level (`s`): when the
+ambient asks for more light than the capture holds (a dark night dome with a
+brighter horizon band), the remainder reflects as a uniform sky instead of
+amplifying the band. The grazing reflectance `F90 = max(1 - roughness, F0)` keeps
+rough surfaces from turning mirror-bright at their silhouette; direct lights use
+the same `F90` in `PbrBrdfLobes` for the specular and the diffuse `(1 - F)`.
 
 The scale keeps the time-of-day ambient level: the backdrop contributes
 direction, color and reflections, while the lighting keys keep deciding how
@@ -804,8 +830,8 @@ Bindings 12 (specular), 13 (irradiance) and 14 (BRDF): Direct3D 11 t12-t14
 with the probe's trilinear clamp sampler in s12-s14; OpenGL texture units 12 to
 14 with seamless cube filtering. With the local probe (15, sampler s15), the
 scene occlusion (16), the screen reflections' inputs (17, 18) and the
-light-cluster buffer (19) the stage program uses 20 texture bindings; OpenGL
-initialization requires 20 fragment texture units. Probe resources are optional: when their allocation or shader compilation
+light-cluster buffer (19 as words, 20 as four-word texels) the stage program
+uses 21 texture bindings; OpenGL initialization requires 21 fragment texture units. Probe resources are optional: when their allocation or shader compilation
 fails the renderer logs once and keeps the sky ambient (`SkyAmbient`).
 
 The `environment-probe` test checks the face matrices against the sampling
@@ -995,6 +1021,27 @@ GPU skinning limits) keep it everywhere. `environment-probe-render` checks
 that such a character facing an off-screen red wall shifts toward red once the
 probe is captured.
 
+Floor light for actors. The classic world baked shade into its floors' vertex
+light, but an actor's sky ambient is the same in a dark alley as in the open.
+`StageLightField` (`render/shared/StageLightField.{h,cpp}`), built once per
+stage upload, keeps the floors: depth-writing, occluding (opaque or the classic
+default alpha blend) triangles without cut-outs whose normal has `|n.y| >= 0.6`,
+binned into a 128-unit XZ grid, each vertex holding the luminance of its
+display-referred light (`light / 255`, clamped). Its reference level is the
+area median of the floors' light (Ricarten: median 0.86, 90th percentile 1.0),
+so actors on typical floors keep the classic level. For each world actor draw,
+`FloorAmbientShare` samples the stages drawn this frame and the previous one at
+the actor's anchor: five taps (the anchor and 24 units along +-X and +-Z), each
+the highest floor from 400 units below to 40 above, interpolated barycentrically.
+Their mean over the reference level, clamped to [0.2, 1], travels in
+`actorMaterialParameters.y` (zero: no floor, full ambient) and scales only the
+ambient term of the classic stage shader's outdoor light (`stage.frag`); the sun
+keeps the shadow map, so shade is not applied twice. The stage upload log
+reports `floorTriangles` and `floorReferenceLight`. `stage-light-field` checks the
+floor filter (walls, cut-outs and additive layers excluded, classic alpha floors
+included), the height window under roofs, the reference level, the clamped
+share and the blend across a floor edge.
+
 ### Screen-space reflections
 
 `ScreenReflection` (`screen_reflection.glsl`) traces the reflection of a
@@ -1012,7 +1059,7 @@ that point toward the camera, and replaces the probes' specular radiance. View
 depth comes from the camera matrix's depth row (`screenDepth`, as the motion
 blur does). Reflections need this frame's camera depth before the color replay
 and a valid temporal history of the same size and continuous view;
-The `ScreenReflections` graphics setting disables them.
+the `ScreenReflections` graphics setting disables them.
 
 `environment-probe-render` checks on both backends that a mirror floor reflects
 an on-screen red wall through screen reflections, that a mirror reflects a
@@ -1031,7 +1078,7 @@ light shafts remain where casters shadow it and lamps glow in the air around
 them.
 
 Activation. The program exists while the `VolumetricLight` graphics setting is
-on; a change applies on the next frame. A frame scatters when its world
+not `off`; a change applies on the next frame. A frame scatters when its world
 view called `RequestWorldViewEffects` and this frame's camera depth was rendered
 before the replay; `CompleteWorld` builds the constants after the cascades
 (`BuildVolumetricConstants`, `SelectVolumetricLamps`). Sunlight scatters when
@@ -1044,6 +1091,13 @@ sunlight is the environment's directional colour
 as they scale the sun on surfaces. The daylight balance gives the sun about 0.85
 at noon (0.34 under the classic split), so the intensity is 0.3: a slightly
 softer haze than before that balance.
+
+Field haze. A field may remove part of the air's haze: `sFIELD::HazeReduction`
+(presentation only, zero by default) becomes `EnvironmentLightingFrame::haze`
+(one minus the reduction) in `WorldPresentation`. The volumetric density, and so
+the scattered sun and lamp light, is multiplied by it, and world draws carry the
+reduction in `fogParameters.w`, which scales the classic distance fog
+(`vFogAmount`). Ricarten removes 20%; every other field keeps its haze.
 
 Lamps. World draws pass their light sets through `CollectVolumetricLamps`, which
 keeps the frame's distinct authored map lamps (`RenderPointLight::castsShadow`;
@@ -1075,15 +1129,18 @@ scattered light with the depth it was evaluated at in alpha. The ray direction
 comes from the near-plane point of the inverse camera (reconstruction at depths
 close to one loses the sign of w); its length is the camera distance of the
 pixel's surface, at most `kVolumetricDistance`, which sky pixels also take.
-Sixteen stratified samples lie at `t = distance * u^2` with
-`u = (i + noise) / 16` and weight `dt/du`, denser near the camera where the
+`N` stratified samples (16 at the `high` quality, 8 at `low`, from the
+`VolumetricLight` graphics setting) lie at `t = distance * u^2` with
+`u = (i + noise) / N` and weight `dt/du`, denser near the camera where the
 shafts of nearby casters are narrow; the interleaved-gradient offset follows the
 temporal phase and the temporal resolve integrates it. Density is exponential
 height fog: `kVolumetricDensity` at the ground under the player (the shadow
 focus height, else the camera's), halving every `ln 2 / falloff` units above it
 and constant below. A sample's sun visibility is one depth comparison
 (`texelFetch`, a sampler without comparison) in the first cascade whose receiver
-coverage contains it; samples outside every cascade are lit. Each sample adds
+coverage contains it; samples outside every cascade are lit. A ray's light-clip
+position is affine in `t`, so each cascade's camera point and ray direction are
+transformed once per pixel and a sample costs no matrix product. Each sample adds
 `transmittance * density * dt * visibility`, the transmittance running from the
 camera to the sample. The Henyey-Greenstein phase concentrates the light toward
 the sun: with g = 0.7 the scattering straight toward it is about 70 times that
@@ -1100,7 +1157,7 @@ bloom and exposure.
 | `kVolumetricDensity` | 0.0003 per unit | Scattering coefficient at the ground |
 | `kVolumetricHeightFalloff` | 1/220 per unit | Density halves every 152 units of height |
 | `kVolumetricDistance` | 1000 units | Longest ray, within the near and middle cascades |
-| `kVolumetricSteps` | 16 | Samples per ray |
+| `kVolumetricSteps` / `kVolumetricLowSteps` | 16 / 8 | Samples per ray at the high / low quality |
 | `kVolumetricAnisotropy` | 0.7 | Henyey-Greenstein g |
 | `kVolumetricIntensity` | 0.3 | Scattered radiance per unit of the directional light |
 | `kVolumetricLampIntensity` | 1.0 | Scale of the lamps' physical in-scattering |

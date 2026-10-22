@@ -62,16 +62,21 @@ void Run()
         ResolveEnvironmentLighting(250, 0, 0, 0).sunlight[0] > 0.01f &&
         DirectionalShadowOpacity(dawn) == 1.0f, "dawn left a bright sky without direct sun/shadows for a game hour");
     // Daylight divides the classic level of a horizontal surface: at noon the
-    // sun gives about three quarters of it, the sky the bluer rest.
+    // sun gives about three quarters of it, the sky the bluer rest. The sun's
+    // part reaches surfaces dimmed by kDirectSunScale.
     const auto Level = [](const EnvironmentLightingFrame& frame)
     {
         return DaylightLuminance(frame.ambient) + DaylightLuminance(frame.sunlight) * frame.toSun[1];
     };
-    Require(std::fabs(Level(noon) - (DaylightLuminance(kEnvironmentLightKeys[5].ambient) +
+    const float noonSun = DaylightLuminance(noon.sunlight) * noon.toSun[1] / kDirectSunScale;
+    const float noonClassic = DaylightLuminance(noon.ambient) + noonSun;
+    Require(std::fabs(noonClassic - (DaylightLuminance(kEnvironmentLightKeys[5].ambient) +
         DaylightLuminance(kEnvironmentLightKeys[5].sunColor) * kEnvironmentLightKeys[5].sunStrength * noon.toSun[1])) < 1e-5f,
         "noon changed the classic brightness of the ground");
-    Require(DaylightLuminance(noon.sunlight) * noon.toSun[1] > 0.7f * Level(noon) &&
-        DaylightLuminance(noon.ambient) < 0.3f * Level(noon), "noon shadows lack daylight contrast");
+    Require(std::fabs(Level(noon) - (DaylightLuminance(noon.ambient) + kDirectSunScale * noonSun)) < 1e-5f &&
+        kDirectSunScale < 1.0f, "the sun's part of noon light is not dimmed");
+    Require(noonSun > 0.7f * noonClassic && DaylightLuminance(noon.ambient) < 0.3f * noonClassic,
+        "noon shadows lack daylight contrast");
     Require(noon.ambient[2] / noon.ambient[0] > noon.sunlight[2] / noon.sunlight[0],
         "the sky is not bluer than the sun");
     Require(noon.groundAlbedo == kGroundAlbedo && ResolveEnvironmentLighting(0, 0, 0, 145).groundAlbedo == kGroundAlbedo,
@@ -86,19 +91,31 @@ void Run()
         west.toSun[0] < 0 && lateDay.toSun[0] > west.toSun[0],
         "solar arc does not cover the server's entire day");
     // Even with fixed darkness/weather, the late day must not brighten again:
-    // neither the ground nor the sun's part of its light. The sky's part grows
-    // as the sun sets.
+    // neither the classic level of the ground nor the sun's part of its light.
+    // The sky's part grows as the sun sets; as it replaces the dimmed sun the
+    // surface level may recover a fraction of a percent, never above the
+    // afternoon's.
+    const auto ClassicLevel = [&](const EnvironmentLightingFrame& frame, float minute)
+    {
+        const float sun = DaylightLuminance(frame.sunlight) * frame.toSun[1];
+        return Level(frame) + (Priston::Game::World::SkyPeriod(minute) != 2 ? sun / kDirectSunScale - sun : 0.0f);
+    };
     for(float weather : {0.0f, 0.5f, 1.0f})
     for(int darkness : {0, 24, 145})
     {
         auto last = ResolveEnvironmentLighting(1020, weather, weather, darkness);
+        const float afternoon = Level(last);
+        float lastMinute = 1020;
         for(int step = 1; step <= 7200; ++step)
         {
-            const auto next = ResolveEnvironmentLighting(1020 + step * 0.05f, weather, weather, darkness);
-            Require(Level(next) <= Level(last) + 1e-6f &&
+            const float minute = 1020 + step * 0.05f;
+            const auto next = ResolveEnvironmentLighting(minute, weather, weather, darkness);
+            Require(ClassicLevel(next, minute) <= ClassicLevel(last, lastMinute) + 1e-6f &&
+                Level(next) <= afternoon + 1e-6f &&
                 DaylightLuminance(next.sunlight) * next.toSun[1] <= DaylightLuminance(last.sunlight) * last.toSun[1] + 1e-4f,
                 "twilight became brighter again before night");
             last = next;
+            lastMinute = minute;
         }
     }
     // Night introduces directionality by transferring ambient energy, not by

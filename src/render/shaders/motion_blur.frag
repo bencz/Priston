@@ -15,8 +15,9 @@ layout(std140, binding = 0) uniform MotionBlurConstants
     // xy target size, zw its reciprocal.
     vec4 uTargetSize;
     // x exposure (shutter fraction of a frame), y largest blur radius in
-    // pixels, z tile size in pixels, w pass: 0 tile maximum, 1 neighbourhood
-    // maximum, 2 reconstruction.
+    // pixels, z tile size in pixels, w pass: 0 per-pixel blur vector and view
+    // depth, 1 row maximum within each tile column, 2 tile maximum,
+    // 3 neighbourhood maximum, 4 reconstruction.
     vec4 uBlurParameters;
     // View depth from Direct3D clip depth: w = y / (z - x) when z is one,
     // otherwise depth itself; w: noise phase.
@@ -26,14 +27,19 @@ layout(binding = 0) uniform sampler2D uColor;
 // Motion of camera-depth surfaces in target UV (current - previous).
 layout(binding = 1) uniform sampler2D uMotion;
 layout(binding = 2) uniform sampler2D uDepth;
-// Tile maxima (pass 1 input) or their neighbourhood maxima (pass 2 input), in pixels.
+// Row maxima (pass 2 input), tile maxima (pass 3 input) or their
+// neighbourhood maxima (pass 4 input), in pixels.
 layout(binding = 3) uniform sampler2D uTiles;
+// Pass 0's output: xy blur vector in pixels, z view depth.
+layout(binding = 4) uniform sampler2D uPrepared;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
 
 const int kSamples = 16;
 // Blur shorter than this (pixels) is removed from every vector.
 const float kDeadZone = 1.0;
+// Half-float range for the sky's view depth; every surface is nearer.
+const float kFarthestDepth = 65000.0;
 
 ivec2 LastPixel() { return ivec2(uTargetSize.xy) - 1; }
 
@@ -85,22 +91,42 @@ void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     int pass = int(uBlurParameters.w + 0.5);
+    // Each pixel's blur vector and view depth once, for the tiles and for
+    // every reconstruction sample that reads it.
     if(pass == 0)
     {
-        // The longest blur vector of this tile.
+        fragmentColor = vec4(BlurVector(pixel), min(ViewDepth(pixel), kFarthestDepth), 1.0);
+        return;
+    }
+    // The tile maximum is separable: a row pass, one fragment per tile column
+    // and pixel row, then a column pass, so each fragment loops over one tile
+    // edge instead of a whole tile.
+    if(pass == 1)
+    {
         int tile = int(uBlurParameters.z);
-        ivec2 origin = pixel * tile;
         vec2 longest = vec2(0.0);
-        for(int y = 0; y < tile; ++y)
-            for(int x = 0; x < tile; ++x)
-            {
-                vec2 blur = BlurVector(min(origin + ivec2(x, y), LastPixel()));
-                if(dot(blur, blur) > dot(longest, longest)) longest = blur;
-            }
+        for(int x = 0; x < tile; ++x)
+        {
+            vec2 blur = texelFetch(uPrepared, min(ivec2(pixel.x * tile + x, pixel.y), LastPixel()), 0).xy;
+            if(dot(blur, blur) > dot(longest, longest)) longest = blur;
+        }
         fragmentColor = vec4(longest, 0.0, 1.0);
         return;
     }
-    if(pass == 1)
+    if(pass == 2)
+    {
+        int tile = int(uBlurParameters.z);
+        int lastRow = textureSize(uTiles, 0).y - 1;
+        vec2 longest = vec2(0.0);
+        for(int y = 0; y < tile; ++y)
+        {
+            vec2 blur = texelFetch(uTiles, ivec2(pixel.x, min(pixel.y * tile + y, lastRow)), 0).rg;
+            if(dot(blur, blur) > dot(longest, longest)) longest = blur;
+        }
+        fragmentColor = vec4(longest, 0.0, 1.0);
+        return;
+    }
+    if(pass == 3)
     {
         // Neighbouring tiles' blur may reach into this one.
         ivec2 lastTile = textureSize(uTiles, 0) - 1;
@@ -128,9 +154,9 @@ void main()
         fragmentColor = center;
         return;
     }
-    vec2 centerBlur = BlurVector(pixel);
-    float centerSpeed = max(length(centerBlur), 0.5);
-    float centerDepth = ViewDepth(pixel);
+    vec3 centerPrepared = texelFetch(uPrepared, pixel, 0).xyz;
+    float centerSpeed = max(length(centerPrepared.xy), 0.5);
+    float centerDepth = centerPrepared.z;
     float total = 1.0 / centerSpeed;
     vec3 sum = center.rgb * total;
     for(int i = 0; i < kSamples; ++i)
@@ -139,8 +165,9 @@ void main()
         vec2 offset = dominant * t;
         ivec2 sampleTexel = clamp(pixel + ivec2(round(offset)), ivec2(0), LastPixel());
         float distance = length(offset);
-        float sampleDepth = ViewDepth(sampleTexel);
-        float sampleSpeed = max(length(BlurVector(sampleTexel)), 0.5);
+        vec3 prepared = texelFetch(uPrepared, sampleTexel, 0).xyz;
+        float sampleDepth = prepared.z;
+        float sampleSpeed = max(length(prepared.xy), 0.5);
         float front = SoftDepth(sampleDepth, centerDepth);
         float back = SoftDepth(centerDepth, sampleDepth);
         // A sample in front blurs over this pixel; this pixel blurs over one

@@ -18,6 +18,7 @@
   ],
   "features": {
     "opengl": { "description": "Dependencies for the optional OpenGL renderer", "dependencies": [{ "name": "freetype", "platform": "windows" }] },
+    "vulkan": { "description": "Dependencies for the Vulkan renderer", "dependencies": ["vulkan-headers", "volk", "vulkan-memory-allocator"] },
     "postgresql": { "description": "Dependencies for the optional PostgreSQL database", "dependencies": [{ "name": "libpq", "platform": "windows" }] }
   }
 }

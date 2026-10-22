@@ -60,11 +60,15 @@ void main()
         float shadow = EvaluateDirectionalShadowCore(false, !leaf);
         float facing = dot(normal, PbrUnit(uEnvironmentToSun.xyz));
         float sunlight = leaf ? saturate(facing) * shadow : shadow;
-        sunlight += uSurfaceMotion.y * saturate(-facing) * shadow;
+        sunlight += uSurfaceMotion.y * saturate(-facing) * shadow *
+            LeafTransmission(ReceiverOrigin() + vShadowReceiverPosition);
         vec4 light = vLegacyLight;
         vec3 ambient = vComputedLight > 0.5 ?
             ClassicLocalAmbient(ReceiverOrigin() + vShadowReceiverPosition, PbrUnit(vShadingNormal)) :
             SkyAmbient(normal);
+        // An actor takes the share of the ambient its floor's authored light shows.
+        if(uActorMaterialParameters.y > 0.0)
+            ambient *= uActorMaterialParameters.y;
         light.rgb *= ambient * DisplayOcclusion(gSceneOcclusion.x) + uEnvironmentSunlight.rgb * sunlight;
         light += uPointLightParameters.y > 0.5 ?
             EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal) : vDiffuse;

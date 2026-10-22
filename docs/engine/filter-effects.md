@@ -230,8 +230,17 @@ animated props) blur by 35% of their screen motion: the motion a pixel would
 have if it stood still in the world is the camera's reprojection of its depth,
 and where the recorded motion departs from it by more than half a pixel the
 blur fades toward that share, so the static world keeps the camera's blur, a
-character the camera follows stays sharp and animation smears less. Tiles of that
-size store their longest vector, and a 3x3 neighbourhood maximum steers the
+character the camera follows stays sharp and animation smears less. A first
+full-resolution pass stores each pixel's blur vector and view depth (RGBA16F,
+the sky's depth capped at 65000 for half floats), so the tiles and every
+reconstruction sample read one texel instead of the depth, the motion and a
+reprojection: with a moving camera at 3840x2018 on the GTX 1050 Ti this cut the
+blur from 8.0 to 4.6 ms. Tiles of that size store their longest vector, found
+in two separable passes (the longest of
+each tile-wide row segment, then the longest of each tile's rows), so a fragment
+loops over one tile edge instead of the whole tile: with a single pass a
+fragment per tile looped over 400 pixels at 1080p and the blur cost 2.0 ms on
+the GTX 1050 Ti with a still camera, now 0.5 ms. A 3x3 neighbourhood maximum steers the
 reconstruction (McGuire et al. 2012): 16 samples along the dominant vector with
 interleaved gradient noise, the tile lookup jittered by up to a quarter tile
 (Guertin et al. 2014), colour read bilinearly at each sample's position, and

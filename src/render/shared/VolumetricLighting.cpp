@@ -9,7 +9,7 @@ namespace Priston::Render
 {
 bool BuildVolumetricConstants(const float viewProjection[16], const float camera[3],
     const float lightMatrices[3][16], const float coverage[3], const float toSun[3], const float sunlight[3],
-    float groundHeight, unsigned int phase, int width, int height, VolumetricShaderConstants *constants)
+    float groundHeight, unsigned int phase, int width, int height, int steps, VolumetricShaderConstants *constants)
 {
     if(!constants || width <= 0 || height <= 0)
         return false;
@@ -46,7 +46,7 @@ bool BuildVolumetricConstants(const float viewProjection[16], const float camera
         constants->toSun[axis] = static_cast<float>(toSun[axis] / length);
         constants->sunlight[axis] = std::max(sunlight[axis], 0.0f) * kVolumetricIntensity;
     }
-    constants->fog[3] = static_cast<float>(kVolumetricSteps);
+    constants->fog[3] = static_cast<float>(std::max(steps, 1));
     return true;
 }
 

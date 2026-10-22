@@ -4,6 +4,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -31,7 +32,7 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.multisampleLimit == b.multisampleLimit && a.temporalAntialiasing == b.temporalAntialiasing &&
         a.ambientOcclusion == b.ambientOcclusion && a.contactShadows == b.contactShadows &&
         a.screenReflections == b.screenReflections && a.localProbes == b.localProbes &&
-        a.volumetricLight == b.volumetricLight && a.depthOfField == b.depthOfField &&
+        a.volumetric == b.volumetric && a.depthOfField == b.depthOfField &&
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping;
 }
@@ -41,7 +42,7 @@ void TestPresets()
     const auto high = PresetGraphicsSettings(QualityPreset::High);
     Require(high.vsync && high.frameRateLimit == 0 && high.multisampleLimit == 1 && high.temporalAntialiasing &&
         high.ambientOcclusion && high.contactShadows && high.screenReflections && high.localProbes &&
-        high.volumetricLight && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
+        high.volumetric == VolumetricQuality::High && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
         high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral,
         "the High preset changed");
     Require(Same(high, GraphicsSettings{}), "the defaults are not the High preset");
@@ -49,14 +50,14 @@ void TestPresets()
     const auto low = PresetGraphicsSettings(QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && low.vsync && low.multisampleLimit == 1 &&
         !low.temporalAntialiasing && !low.ambientOcclusion && !low.contactShadows && !low.screenReflections &&
-        !low.localProbes && !low.volumetricLight && !low.depthOfField && !low.cameraMotionBlur &&
+        !low.localProbes && low.volumetric == VolumetricQuality::Off && !low.depthOfField && !low.cameraMotionBlur &&
         !low.pointShadows && !low.pixelPointLighting,
         "the Low preset changed");
 
     const auto medium = PresetGraphicsSettings(QualityPreset::Medium);
     Require(medium.temporalAntialiasing && medium.ambientOcclusion && medium.localProbes &&
         medium.pixelPointLighting && !medium.contactShadows && !medium.screenReflections &&
-        !medium.volumetricLight && !medium.depthOfField && !medium.cameraMotionBlur && !medium.pointShadows,
+        medium.volumetric == VolumetricQuality::Low && !medium.depthOfField && !medium.cameraMotionBlur && !medium.pointShadows,
         "the Medium preset changed");
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
@@ -96,6 +97,17 @@ void TestReading()
     Require(highUnsynchronized.preset == QualityPreset::High && !highUnsynchronized.vsync &&
         highUnsynchronized.frameRateLimit == 120 && highUnsynchronized.toneMapping == ToneMapping::AgX,
         "VSync, the frame-rate limit or the tone mapper changed the preset");
+
+    for(const auto& [value, quality] : {std::pair<const char*, VolumetricQuality>{"off", VolumetricQuality::Off},
+        {"LOW", VolumetricQuality::Low}, {"high", VolumetricQuality::High}, {"on", VolumetricQuality::High},
+        {"0", VolumetricQuality::Off}})
+    {
+        const Values volumetric = {{"GraphicsPreset", "High"}, {"VolumetricLight", value}};
+        Require(ReadGraphicsSettings(Reader(volumetric)).volumetric == quality, "a volumetric quality was not parsed");
+    }
+    const Values medium = {{"GraphicsPreset", "Medium"}, {"VolumetricLight", "low"}};
+    Require(ReadGraphicsSettings(Reader(medium)).preset == QualityPreset::Medium,
+        "Medium's volumetric quality made the preset custom");
 
     const Values unknownPreset = {{"GraphicsPreset", "Extreme"}};
     Require(Same(ReadGraphicsSettings(Reader(unknownPreset)), PresetGraphicsSettings(QualityPreset::High)),

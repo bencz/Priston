@@ -241,14 +241,20 @@ namespace Render
 		const bool brightContrast = settings_.brightContrast && quarterShaderView_;
 		if(brightContrast)
 			DrawPass(context, quarterTargetView_, quarterWidth_, quarterHeight_, basis, NULL, 0, width, height);
+		BeginSpan(GpuProfilePass::Bloom);
 		DrawBloom(context, basis);
+		EndSpan(GpuProfilePass::Bloom);
+		BeginSpan(GpuProfilePass::Adaptation);
 		ID3D11ShaderResourceView *adaptation = DrawAdaptation(context, basis);
+		EndSpan(GpuProfilePass::Adaptation);
 		adaptParameters_[0] = adaptParameters_[1] = 0.0f;
 		adaptParameters_[2] = adaptation ? hdr_.adaptationMinimum : 0.0f;
 		adaptParameters_[3] = adaptation ? hdr_.adaptationMaximum : 0.0f;
 		overlayView_ = overlays;
+		BeginSpan(GpuProfilePass::Composition);
 		DrawPass(context, targetView, width, height, basis, brightContrast ? quarterShaderView_ : NULL, 6,
 			width, height, bloomLevels_ ? bloomShaderViews_[0] : NULL, adaptation);
+		EndSpan(GpuProfilePass::Composition);
 		overlayView_ = nullptr;
 		std::fill(std::begin(adaptParameters_), std::end(adaptParameters_), 0.0f);
 

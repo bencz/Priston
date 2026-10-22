@@ -1,7 +1,8 @@
 #include "render/scene/RenderSystem.h"
+#include "RenderTestWindow.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "RenderEvidence.h"
-#if !defined(PRISTON_RENDER_D3D11)
+#ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
 #include "NativeTestWindow.h"
 #endif
@@ -93,7 +94,7 @@ namespace
 	// are named here as displayed, from the top.
 	int CapturedRow(int displayRow)
 	{
-#ifdef PRISTON_RENDER_D3D11
+#ifndef PRISTON_RENDER_OPENGL
 		return displayRow;
 #else
 		return kSize - 1 - displayRow;
@@ -315,9 +316,8 @@ int main(int argc, char **argv)
 {
 	TakeRenderEvidenceArgument(argc, argv);
 	int result = 0;
-#ifdef PRISTON_RENDER_D3D11
-	const auto window = CreateWindowExW(0, L"STATIC", L"Temporal antialiasing", WS_OVERLAPPEDWINDOW,
-		0, 0, kSize, kSize, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+#ifndef PRISTON_RENDER_OPENGL
+	const auto window = CreateRenderTestWindow(L"Temporal antialiasing", kSize, kSize);
 	if(!window) return 77;
 	try { Run(window); }
 	catch(const std::exception &error)

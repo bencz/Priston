@@ -15,7 +15,7 @@ foreach(source IN LISTS sources)
     string(TOLOWER "${contents}" lower_contents)
     # Compile-time backend selection belongs to one header, never a pass body.
     if(source MATCHES "/src/" AND NOT source MATCHES "/render/backends/BackendTypes\\.h$"
-       AND contents MATCHES "#[ \t]*(if|ifdef|ifndef|elif)[^\r\n]*PRISTON_RENDER_(OPENGL|D3D11)")
+       AND contents MATCHES "#[ \t]*(if|ifdef|ifndef|elif)[^\r\n]*PRISTON_RENDER_(OPENGL|D3D11|VULKAN)")
         message(FATAL_ERROR "Scattered graphics backend selection in ${source}; use the backend contract")
     endif()
     if(lower_contents MATCHES "#[ \t]*include[ \t]*[<\"](ddraw|d3d[789]?|d3dx[789]?|ddstream|amstream)\\.h[>\"]"

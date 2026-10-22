@@ -334,9 +334,12 @@ namespace Render
 		assetAnisotropy_ = 0.0f;
 		for(auto &texture : lightClusterTextures_)
 			if(texture) glDeleteTextures(1, &texture);
+		for(auto &texture : lightClusterTexelTextures_)
+			if(texture) glDeleteTextures(1, &texture);
 		for(auto &buffer : lightClusterBuffers_)
 			if(buffer) glDeleteBuffers(1, &buffer);
 		lightClusterTextures_ = {};
+		lightClusterTexelTextures_ = {};
 		lightClusterBuffers_ = {};
 		lightClusterGenerations_ = {};
 		lightClusters_.Clear();
@@ -432,15 +435,20 @@ namespace Render
 		{
 			constexpr GLsizeiptr capacity = (kLightClusterCount + kMaxFramePointLights * kLightClusterWords +
 				kLightClusterIndexCapacity) * sizeof(std::uint32_t);
+			static_assert(capacity % 16 == 0, "light cluster texels cover whole words");
 			glGenBuffers(1, &lightClusterBuffers_[slot]);
 			glGenTextures(1, &lightClusterTextures_[slot]);
-			if(!lightClusterBuffers_[slot] || !lightClusterTextures_[slot])
+			glGenTextures(1, &lightClusterTexelTextures_[slot]);
+			if(!lightClusterBuffers_[slot] || !lightClusterTextures_[slot] || !lightClusterTexelTextures_[slot])
 				return false;
 			glBindBuffer(GL_TEXTURE_BUFFER, lightClusterBuffers_[slot]);
 			glBufferData(GL_TEXTURE_BUFFER, capacity, nullptr, GL_STREAM_DRAW);
 			glActiveTexture(GL_TEXTURE0 + 19);
 			glBindTexture(GL_TEXTURE_BUFFER, lightClusterTextures_[slot]);
 			glTexBuffer(GL_TEXTURE_BUFFER, GL_R32UI, lightClusterBuffers_[slot]);
+			glActiveTexture(GL_TEXTURE0 + 20);
+			glBindTexture(GL_TEXTURE_BUFFER, lightClusterTexelTextures_[slot]);
+			glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32UI, lightClusterBuffers_[slot]);
 			lightClusterGenerations_[slot] = 0;
 		}
 		if(lightClusterGenerations_[slot] != resolved.generation)
@@ -454,6 +462,9 @@ namespace Render
 		glActiveTexture(GL_TEXTURE0 + 19);
 		glBindTexture(GL_TEXTURE_BUFFER, lightClusterTextures_[slot]);
 		glBindSampler(19, 0);
+		glActiveTexture(GL_TEXTURE0 + 20);
+		glBindTexture(GL_TEXTURE_BUFFER, lightClusterTexelTextures_[slot]);
+		glBindSampler(20, 0);
 		glActiveTexture(GL_TEXTURE0);
 		std::copy(std::begin(resolved.data->parameters), std::end(resolved.data->parameters), constants.lightClusterParameters);
 		return constants.lightClusterParameters[0] > 0.0f;

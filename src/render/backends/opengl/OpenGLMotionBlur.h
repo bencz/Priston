@@ -10,8 +10,10 @@ namespace Priston
 namespace Render
 {
 	class OpenGLRenderBackend;
-	// Velocity motion blur (motion_blur.frag): tile and neighbourhood maxima
-	// (RG16F, one texel per tile) and the full-resolution RGBA16F result.
+	// Velocity motion blur (motion_blur.frag): per-pixel blur vector and view
+	// depth (RGBA16F), row maxima (RG16F, one texel per tile column and pixel
+	// row), tile and neighbourhood maxima (RG16F, one texel per tile) and the
+	// full-resolution RGBA16F result.
 	class OpenGLMotionBlur
 	{
 	public:
@@ -27,7 +29,8 @@ namespace Render
 		bool Ready() const { return program_ != 0; }
 		std::uint64_t TargetTexels() const
 		{
-			return std::uint64_t(width_) * height_ + std::uint64_t(tileWidth_) * tileHeight_ * 2;
+			return std::uint64_t(width_) * height_ * 2 + std::uint64_t(tileWidth_) * height_ +
+				std::uint64_t(tileWidth_) * tileHeight_ * 2;
 		}
 
 	private:
@@ -35,7 +38,8 @@ namespace Render
 		void ReleaseTargets();
 
 		int width_ = 0, height_ = 0, tileSize_ = 0, tileWidth_ = 0, tileHeight_ = 0;
-		GLuint textures_[3] = {}, framebuffers_[3] = {};
+		static constexpr unsigned int kPasses = 5;
+		GLuint textures_[kPasses] = {}, framebuffers_[kPasses] = {};
 		GLuint program_ = 0, constantBuffer_ = 0;
 	};
 }

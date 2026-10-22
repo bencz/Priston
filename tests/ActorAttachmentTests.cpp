@@ -1,3 +1,4 @@
+#include "RenderTestWindow.h"
 #include "core/AngleTables.h"
 #include "core/CpuFeatures.h"
 #include "render/backends/BackendTypes.h"
@@ -66,9 +67,8 @@ int main()
 {
     Priston::InitializeCpuFeatures();
     initSinCos();
-#ifdef PRISTON_RENDER_D3D11
-    HWND window = CreateWindowExW(0, L"STATIC", L"Attachment regression", WS_OVERLAPPEDWINDOW, 0, 0, 32, 32, nullptr,
-                                  nullptr, GetModuleHandleW(nullptr), nullptr);
+#ifndef PRISTON_RENDER_OPENGL
+    HWND window = CreateRenderTestWindow(L"Attachment regression", 32, 32);
     if (!window)
         return 77;
 #else
@@ -100,7 +100,7 @@ int main()
         std::cerr << error.what() << '\n';
         result = 1;
     }
-#ifdef PRISTON_RENDER_D3D11
+#ifndef PRISTON_RENDER_OPENGL
     DestroyWindow(window);
 #else
     SDL_GL_DeleteContext(context);
