@@ -28,7 +28,7 @@ namespace Render
 		bool Ready() const { return program_ != 0; }
 		std::uint64_t TargetTexels() const
 		{
-			return std::uint64_t(width_) * height_ + std::uint64_t((width_ + 1) / 2) * ((height_ + 1) / 2);
+			return std::uint64_t(width_) * height_ + 3 * std::uint64_t((width_ + 1) / 2) * ((height_ + 1) / 2);
 		}
 
 	private:
@@ -36,7 +36,10 @@ namespace Render
 		void ReleaseTargets();
 
 		int width_ = 0, height_ = 0;
-		GLuint textures_[2] = {}, framebuffers_[2] = {};
+		// 0 this frame's march, 1 the composed scene, 2 and 3 the history.
+		GLuint textures_[4] = {}, framebuffers_[4] = {};
+		unsigned int historyRead_ = 2;
+		bool historyValid_ = false;
 		// Cascade depth textures compare by default; these reads fetch depth.
 		GLuint program_ = 0, constantBuffer_ = 0, sampler_ = 0;
 	};

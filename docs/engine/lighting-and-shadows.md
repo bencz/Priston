@@ -1141,7 +1141,8 @@ pixel's surface, at most `kVolumetricDistance`, which sky pixels also take.
 `VolumetricLight` graphics setting) lie at `t = distance * u^2` with
 `u = (i + noise) / N` and weight `dt/du`, denser near the camera where the
 shafts of nearby casters are narrow; the interleaved-gradient offset follows the
-temporal phase and the temporal resolve integrates it. Density is exponential
+frame index (eight patterns) and the accumulation below integrates it, with or
+without temporal antialiasing. Density is exponential
 height fog: `kVolumetricDensity` at the ground under the player (the shadow
 focus height, else the camera's), halving every `ln 2 / falloff` units above it
 and constant below. A sample's sun visibility is one depth comparison
@@ -1154,7 +1155,17 @@ camera to the sample. The Henyey-Greenstein phase concentrates the light toward
 the sun: with g = 0.7 the scattering straight toward it is about 70 times that
 at right angles, so a camera with the sun behind it sees almost none.
 
-Composite (pass 1, full resolution). The four nearest half-resolution texels are
+Accumulation (pass 2, half resolution, two RGBA16F histories; Etervale's
+volumetric history). Each texel reprojects the point it evaluated (its pixel and
+stored depth) into the previous frame with `ClipReprojection`, the temporal
+antialiasing's clip-to-clip matrix, reads the history there, clamps it to the
+minimum and maximum of this frame's 3x3 neighbourhood (moved casters and
+disocclusions leave no trails) and keeps `kVolumetricCurrentWeight` (1/8) of the
+current march: about eight frames of jittered samples. The first frame, a
+resize, a camera cut (more than 400 units) or a point projected off screen takes
+the current march alone. The stored depth stays this frame's.
+
+Composite (pass 1, full resolution). The four nearest accumulated texels are
 weighted bilinearly and by how well the depth each was evaluated at matches this
 pixel's, so light does not bleed across silhouettes. The result is added to the
 resolved scene in linear HDR light before the temporal resolve, motion blur,
@@ -1214,6 +1225,32 @@ materials) are left unchanged. Collision planes, the asset, its SMD2 file and
 shadow receiver planes do not change; only the GPU normal does. `mesh-lod`
 covers the fold, the wall and the classification. `PristonMeshLodTests --stage`
 reports `planeShadedMeshes` for a real stage (`fore-3.smd`: 1/1).
+
+Classic models (characters, monsters, NPCs, items and scenery models: meshes
+with Priston vertex lighting and no normal map) store vertex normals averaged
+across perpendicular faces and sometimes reversed; strong sun and sky light
+turn them into bright-to-dark gradients across flat faces. `smLib3d::Model`
+therefore rebuilds their shading normals when it is created, from every load
+path (legacy 0.62 SMD/SMB, converted SMD2, ASE): `RebuildCornerNormals` gives
+each triangle corner the area-weighted normals of the triangles at its bind-pose
+position (welded within 0.01 units) that lie within 60 degrees of its own
+triangle's, then welds equal corners again, splitting a vertex where its faces
+disagree (Etervale's `PristonModelNormals`). Classic geometry winds clockwise
+around its outward normal (the conversion mirrors an axis); a mesh whose
+area-weighted authored normals mostly point the other way (a mirrored mesh)
+takes the opposite orientation. Skinned positions are stored in
+bind space and rigid ones in their node's space, so the bones bring the normals
+along as before. The authored vectors stay the input of the classic vertex
+lighting (`lightingVectors`); collision, animation and files are unchanged.
+
+Additive material layers (texture operations 5-7: ADD, ADDSIGNED, ADDSIGNED2X,
+the classic shine and glow layers) used to add their texture after the lit
+colour, so a sphere-mapped shine glowed as brightly in the shade as in the sun.
+With the environment light model, `stage.frag` scales what they add by the light
+the shine reflects, after Etervale's surface model: the sky ambient occluded by
+the screen-space occlusion plus a quarter of the sun shadowed by the cascades,
+normalized to one in open sunlight, where the art was authored
+(`ApplyTextureOperation`'s `additiveLight`).
 
 The 96-byte SkinnedVertex keeps its existing layout: position at 0, float4 normal
 at 12, bone index at 28, eight UV pairs at 32. BuildActorVertexNormal has already

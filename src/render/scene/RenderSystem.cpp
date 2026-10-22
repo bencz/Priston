@@ -1,6 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/TemporalAntialiasing.h"
 #include "presentation/PresentationSettings.h"
+#include "presentation/environment/PhotometricExposure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -360,6 +361,16 @@ namespace Render
 		const auto temporalScene = ResolveTemporalEffects(overlays);
 		// The view focus is set before its frame begins and serves that frame only.
 		viewFocusValid_ = false;
+		if(worldViewRequested_)
+		{
+			auto hdr = filterEffect_.HdrSettings();
+			const auto &graphics = Presentation::CurrentGraphicsSettings();
+			if(graphics.mesopicVision)
+				hdr.mesopicLuminance = 1.0f / Presentation::PhotometricExposure(Presentation::CurrentPhotometricEv100());
+			if(graphics.lensEffects)
+				ApplyLensEffects(hdr, renderFrameIndex_);
+			filterEffect_.SetHdrSettings(hdr);
+		}
 		filterEffect_.SetSharpening(temporalHistoryValid_ ? kTemporalSharpening : 0.0f);
 		filterEffect_.Apply(backend_.Context(), backend_.BackBufferView(), width, height, temporalScene, overlays);
 		if(compositionCaptureRequested_)

@@ -61,7 +61,18 @@ struct GraphicsSettings
     // Pixel lighting of local lights; vertex lighting is the lower-cost option.
     bool pixelPointLighting = true;
     ToneMapping toneMapping = ToneMapping::PbrNeutral;
+    // Night vision look: very dark pixels lose colour toward the rods' blue
+    // grey. Not part of a preset, like the tone mapper.
+    bool mesopicVision = false;
+    // Subtle lens imperfections of the world view: vignetting, lateral
+    // chromatic aberration and film grain. A look, not part of a preset.
+    bool lensEffects = true;
 };
+
+// Buffer views of world draws (DevRenderDebugView): the surface's albedo,
+// shading normal, roughness, its light on a white albedo, or the screen-space
+// occlusion.
+enum class RenderDebugView : unsigned int { Off, Albedo, Normals, Roughness, Lighting, Occlusion };
 
 // Developer diagnostics, all off by default. ptReg.rgx keys start with "Dev".
 // Benchmarks and tests set them through SetDeveloperSettings.
@@ -70,6 +81,9 @@ struct DeveloperSettings
     bool openGlDebug = false;
     // Khronos validation layer on the Vulkan device, when it is installed.
     bool vulkanValidation = false;
+    RenderDebugView renderDebugView = RenderDebugView::Off;
+    // An 18% grey diffuse sphere and a chrome sphere beside the player.
+    bool calibrationSpheres = false;
     bool renderStatistics = false;
     bool shadowTrace = false;
     bool projectedMetrics = false;

@@ -1,4 +1,5 @@
 #include "render/scene/RenderSystem.h"
+#include "presentation/PresentationSettings.h"
 
 #include <type_traits>
 
@@ -22,6 +23,7 @@ namespace Priston::Render
 	{
 		constants.environmentProbe[0] = environmentProbeValid_ ? 1.0f : 0.0f;
 		constants.environmentProbe[1] = static_cast<float>(kEnvironmentSpecularMips - 1);
+		constants.environmentProbe[2] = static_cast<float>(Presentation::CurrentDeveloperSettings().renderDebugView);
 	}
 
 	// The backdrop's identity: its geometry and textures, not its animation or

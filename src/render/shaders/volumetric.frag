@@ -5,9 +5,11 @@
 // Volumetric light: light scattered toward the camera by height fog along
 // each view ray. Sunlight is marched through the directional cascades (light
 // shafts through foliage and buildings); lamps add their halos in closed form.
-// Pass 0 evaluates at half resolution; pass 1 adds the in-scattered light to
-// the resolved scene with a depth-aware upsample. The classic per-draw fog
-// keeps its extinction; this adds only in-scattering.
+// Pass 0 evaluates at half resolution with samples jittered per frame; pass 2
+// accumulates it over frames by reprojection (Etervale's volumetric history);
+// pass 1 adds the accumulated light to the resolved scene with a depth-aware
+// upsample. The classic per-draw fog keeps its extinction; this adds only
+// in-scattering.
 // VolumetricConstants mirrors VolumetricShaderConstants (render/shared/PassConstants.h).
 layout(std140, binding = 0) uniform VolumetricConstants
 {
@@ -15,7 +17,7 @@ layout(std140, binding = 0) uniform VolumetricConstants
     mat4 uInverseViewProjection;
     // World -> light clip of the near, middle and far cascades.
     mat4 uLightViewProjection[3];
-    // xyz camera position; w pass (0 march, 1 composite).
+    // xyz camera position; w pass (0 march, 1 composite, 2 accumulate).
     vec4 uCamera;
     // xyz receiver coverage of each cascade; w noise phase.
     vec4 uCascadeCoverage;
@@ -34,6 +36,10 @@ layout(std140, binding = 0) uniform VolumetricConstants
     vec4 uLampColor[16];
     // x lamp count.
     vec4 uLamps;
+    // Camera-relative clip of this frame -> clip of the previous frame.
+    mat4 uReprojection;
+    // x one when the history continues the view, y the current frame's weight.
+    vec4 uTemporal;
 };
 layout(binding = 0) uniform sampler2D uScene;
 layout(binding = 1) uniform sampler2D uDepth;
@@ -41,6 +47,7 @@ layout(binding = 2) uniform sampler2D uScattering;
 layout(binding = 3) uniform sampler2D uCascade0;
 layout(binding = 4) uniform sampler2D uCascade1;
 layout(binding = 5) uniform sampler2D uCascade2;
+layout(binding = 6) uniform sampler2D uHistory;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
 
@@ -162,8 +169,38 @@ void main()
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     if(uCamera.w < 0.5)
     {
-        float depth = texelFetch(uDepth, min(pixel * 2, ivec2(uDepthSize.xy) - 1), 0).r;
+        ivec2 texel = min(pixel * 2 + ivec2((pixel.x + pixel.y) & 1), ivec2(uDepthSize.xy) - 1);
+        float depth = texelFetch(uDepth, texel, 0).r;
         fragmentColor = vec4(Scattering(pixel), depth);
+        return;
+    }
+    if(uCamera.w > 1.5)
+    {
+        // The history at this texel's point in the previous frame, clamped to
+        // the current neighbourhood so that moved casters leave no trails.
+        vec4 current = texelFetch(uScattering, pixel, 0);
+        ivec2 last = textureSize(uScattering, 0) - 1;
+        vec3 lower = current.rgb, upper = current.rgb;
+        for(int y = -1; y <= 1; ++y)
+            for(int x = -1; x <= 1; ++x)
+            {
+                vec3 tap = texelFetch(uScattering, clamp(pixel + ivec2(x, y), ivec2(0), last), 0).rgb;
+                lower = min(lower, tap);
+                upper = max(upper, tap);
+            }
+        ivec2 texel = min(pixel * 2 + ivec2((pixel.x + pixel.y) & 1), ivec2(uDepthSize.xy) - 1);
+        vec2 uv = (vec2(texel) + 0.5) * uDepthSize.zw;
+        vec4 previous = uReprojection * vec4((uv - 0.5) / vec2(0.5, kTargetUvScaleY), current.a, 1.0);
+        vec2 previousUv = NdcToTargetUv(previous.xy / previous.w);
+        if(uTemporal.x < 0.5 || previous.w <= 0.0 || any(lessThan(previousUv, vec2(0.0))) ||
+            any(greaterThan(previousUv, vec2(1.0))))
+        {
+            fragmentColor = current;
+            return;
+        }
+        ivec2 historySize = textureSize(uHistory, 0);
+        vec3 history = texelFetch(uHistory, min(ivec2(previousUv * vec2(historySize)), historySize - 1), 0).rgb;
+        fragmentColor = vec4(mix(clamp(history, lower, upper), current.rgb, uTemporal.y), current.a);
         return;
     }
     // Composite: the four nearest half-resolution texels, weighted by how well

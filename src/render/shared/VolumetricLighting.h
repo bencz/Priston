@@ -13,6 +13,9 @@ inline constexpr float kVolumetricDistance = 1000.0f;
 // Samples per ray of the High and Low quality.
 inline constexpr int kVolumetricSteps = 16;
 inline constexpr int kVolumetricLowSteps = 8;
+// Share of the current frame in the accumulated in-scattering: about eight
+// frames of jittered samples.
+inline constexpr float kVolumetricCurrentWeight = 0.125f;
 // Forward scattering: shafts are brightest looking toward the sun.
 inline constexpr float kVolumetricAnisotropy = 0.7f;
 // Scattered radiance per unit of the environment's sunlight multiplier. The

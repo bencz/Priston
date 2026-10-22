@@ -471,6 +471,8 @@ namespace Render
 		constants.gradeParameters[2] = mode == 6 ? sharpening_ : 0.0f;
 		constants.gradeParameters[3] = overlays ? 1.0f : 0.0f;
 		PopulateOutputParameters(hdr_, mode, bloom != 0, bloomLevels_, constants.outputParameters);
+		PopulateMesopicParameters(hdr_, mode, constants.mesopicParameters);
+		PopulateLensParameters(hdr_, mode, constants.lensParameters);
 		glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
 		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
 		glBindBuffer(GL_UNIFORM_BUFFER, 0);

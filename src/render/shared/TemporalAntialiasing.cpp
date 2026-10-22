@@ -27,10 +27,7 @@ void TemporalJitter(unsigned int phase, int width, int height, float jitter[2])
     jitter[1] = height > 0 ? (Halton(index, 3) - 0.5f) * 2.0f / static_cast<float>(height) : 0.0f;
 }
 
-namespace
-{
-// Camera-relative clip -> previous clip, both relative to this frame's camera.
-bool Reprojection(const float current[16], const float previous[16], const float camera[3], float result[16])
+bool ClipReprojection(const float current[16], const float previous[16], const float camera[3], float result[16])
 {
     float currentRelative[16], previousRelative[16], inverse[16];
     CameraRelativeMatrix(current, camera, currentRelative);
@@ -46,7 +43,6 @@ bool Reprojection(const float current[16], const float previous[16], const float
             result[column * 4 + row] = static_cast<float>(sum);
         }
     return true;
-}
 }
 
 void ViewDepthParameters(const float viewProjection[16], float parameters[3])
@@ -77,7 +73,7 @@ bool BuildMotionBlurConstants(const float current[16], const float previous[16],
     if(!constants || width <= 0 || height <= 0)
         return false;
     *constants = {};
-    if(!Reprojection(current, previous, camera, constants->reprojection))
+    if(!ClipReprojection(current, previous, camera, constants->reprojection))
         return false;
     constants->targetSize[0] = static_cast<float>(width);
     constants->targetSize[1] = static_cast<float>(height);
@@ -99,7 +95,7 @@ bool BuildTemporalConstants(const float current[16], const float previous[16], c
     if(!constants || width <= 0 || height <= 0)
         return false;
     *constants = {};
-    if(!Reprojection(current, previous, camera, constants->reprojection))
+    if(!ClipReprojection(current, previous, camera, constants->reprojection))
         return false;
     constants->targetSize[0] = static_cast<float>(width);
     constants->targetSize[1] = static_cast<float>(height);

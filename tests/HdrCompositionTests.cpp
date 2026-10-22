@@ -245,6 +245,48 @@ void TestOutputParameters()
     PopulateOutputParameters(settings, 6, false, kMaxBloomLevels, output);
     Require(output[0] == 1.0f && output[2] == 0.0f, "AgX was not selected or scatter left without bloom");
 }
+
+void TestMesopicVision()
+{
+    // D65 white's scotopic luminance is normalised to its photopic one.
+    float white[3] = {1.0f, 1.0f, 1.0f};
+    MesopicColor(white, 1.0e-6f);
+    const float whiteLuminance = 0.2126f * white[0] + 0.7152f * white[1] + 0.0722f * white[2];
+    Require(Near(whiteLuminance, 1.0f, 2.0e-3f), "Scotopic white is not normalised");
+    float unchanged[3] = {0.4f, 0.2f, 0.1f};
+    MesopicColor(unchanged, 0.0f);
+    Require(unchanged[0] == 0.4f && unchanged[1] == 0.2f && unchanged[2] == 0.1f, "Disabled mesopic vision changed a colour");
+    // By day (EV 14.8) the cones see every pixel; at night (EV 4) a dark red
+    // turns toward the rods' blue grey.
+    float day[3] = {0.4f, 0.2f, 0.1f};
+    MesopicColor(day, 1.2f * std::exp2(14.8f));
+    Require(Near(day[0], 0.4f, 1.0e-4f) && Near(day[2], 0.1f, 1.0e-4f), "Daylight lost its colour");
+    float night[3] = {0.002f, 0.001f, 0.0005f};
+    MesopicColor(night, 1.2f * 16.0f);
+    Require(night[2] > night[0] * 0.6f && night[0] < 0.002f, "A dark night colour kept its hue");
+    float parameters[4];
+    HdrCompositionSettings settings;
+    settings.mesopicLuminance = 19.2f;
+    PopulateMesopicParameters(settings, 6, parameters);
+    Require(parameters[3] == 19.2f && parameters[2] > parameters[0], "The composition took no mesopic vision");
+    PopulateMesopicParameters(settings, 3, parameters);
+    Require(parameters[3] == 0.0f, "A bloom pass took mesopic vision");
+}
+
+void TestLensEffects()
+{
+    HdrCompositionSettings settings;
+    float parameters[4];
+    PopulateLensParameters(settings, 6, parameters);
+    Require(parameters[0] == 0.0f && parameters[1] == 0.0f && parameters[2] == 0.0f,
+        "Lens effects are on without the world view");
+    ApplyLensEffects(settings, 130);
+    PopulateLensParameters(settings, 6, parameters);
+    Require(parameters[0] == kLensVignette && parameters[1] == kLensChromaticAberration && parameters[2] == kLensGrain &&
+        parameters[3] == 2.0f, "The composition did not take the lens");
+    PopulateLensParameters(settings, 4, parameters);
+    Require(parameters[0] == 0.0f && parameters[2] == 0.0f, "A bloom pass took the lens");
+}
 }
 
 int main()
@@ -260,6 +302,8 @@ int main()
         TestBloomChain();
         TestAgx();
         TestOutputParameters();
+        TestMesopicVision();
+        TestLensEffects();
     }
     catch(const std::exception& error)
     {

@@ -24,6 +24,37 @@ bool LodDitherKeeps(uvec2 pixel, float dither)
     return dither > 0.0 ? rank < dither : rank >= -dither;
 }
 
+// Developer buffer views (RenderDebugView 1 albedo, 2 normals, 3 roughness,
+// 5 occlusion), display-referred; 4, the lighting view, shades in main.
+vec4 DebugView(int view)
+{
+    vec3 dx = dFdx(vShadowReceiverPosition), dy = ScreenDdy(vShadowReceiverPosition);
+    bool pbr = uMaterialParameters.x > 0.5;
+    vec4 albedo = pbr ? uMaterialBaseColor : vec4(1.0);
+    if(uTextureStage[0].z > 0.5)
+        albedo *= pbr ? PbrStage(0, vec2(0.0)) :
+            textureGrad(uTexture[0], STAGE_UV(0), dFdx(STAGE_UV_CENTER(0)), dFdy(STAGE_UV_CENTER(0)));
+    if(albedo.a < uAlphaRef)
+        discard;
+    vec3 normal = pbr ? PbrNormal(dx, dy, vec2(0.0)) : SurfaceShadingNormal(dx, dy, vShadingNormal);
+    if(view == 2)
+        return vec4(normal * 0.5 + 0.5, 1.0);
+    if(view == 5)
+        return vec4(vec3(DisplayOcclusion(gSceneOcclusion.x)), 1.0);
+    if(view == 3)
+    {
+        float roughness = 1.0;
+        if(pbr)
+        {
+            roughness = uMaterialEmissiveRoughness.w;
+            if(uTextureStage[2].z > 0.5)
+                roughness *= PbrStage(2, vec2(0.0))[int(uMaterialChannels.x)];
+        }
+        return vec4(vec3(roughness), 1.0);
+    }
+    return vec4(pbr ? PbrEncode(albedo.rgb) : albedo.rgb, 1.0);
+}
+
 void main()
 {
     if(uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x))
@@ -43,12 +74,19 @@ void main()
         return;
     }
     gSceneOcclusion = SceneOcclusion();
+    int debugView = int(uEnvironmentProbe.z + 0.5);
+    if(debugView > 0 && debugView != 4)
+    {
+        fragmentColor = SceneOutput(DebugView(debugView));
+        return;
+    }
     if(uMaterialParameters.x > 0.5)
     {
         fragmentColor = SceneOutput(ShadePbr());
         return;
     }
     vec3 specular = vSpecular;
+    float additiveLight = 1.0;
     if(uEnvironmentAmbient.w > 0.5)
     {
         vec3 normal = SurfaceShadingNormal(dFdx(vShadowReceiverPosition), ScreenDdy(vShadowReceiverPosition),
@@ -70,6 +108,14 @@ void main()
         if(uActorMaterialParameters.y > 0.0)
             ambient *= uActorMaterialParameters.y;
         light.rgb *= ambient * DisplayOcclusion(gSceneOcclusion.x) + uEnvironmentSunlight.rgb * sunlight;
+        // The classic shine reflects the sky and a quarter of the sun (Etervale's
+        // surface model), occluded and shadowed like the surface: one in open
+        // sunlight, where the art was authored, less in the shade.
+        const vec3 kLuminance = vec3(0.2126, 0.7152, 0.0722);
+        float skyLevel = dot(ambient, kLuminance);
+        float sunLevel = 0.25 * dot(uEnvironmentSunlight.rgb, kLuminance);
+        additiveLight = (skyLevel * DisplayOcclusion(gSceneOcclusion.x) + sunLevel * shadow) /
+            max(skyLevel + sunLevel, 1e-4);
         light += uPointLightParameters.y > 0.5 ?
             EvaluateShadowedPointLights(vShadowReceiverPosition, vShadingNormal) : vDiffuse;
         color = saturate(light / 255.0) * (1.0 - vColorClipLevel);
@@ -98,7 +144,8 @@ void main()
         vec4 sampleColor = dot(dx, dx) + dot(dy, dy) == 0.0 \
             ? textureLod(uTexture[I], STAGE_UV(I), 0.0) \
             : textureGrad(uTexture[I], STAGE_UV(I), dx, dy); \
-        color.rgb = ApplyTextureOperation(uTextureStage[I].w, sampleColor.rgb, color.rgb); \
+        if(debugView != 4) \
+            color.rgb = ApplyTextureOperation(uTextureStage[I].w, sampleColor.rgb, color.rgb, additiveLight); \
         color.a *= sampleColor.a; }
     APPLY_STAGE(0)
     APPLY_STAGE(1)

@@ -317,6 +317,61 @@ void TestFacetedTerrainNormals()
     Require(!smLib3d::HasPlaneShadingNormals(mesh), "Authored normals were taken for plane-derived ones");
 }
 
+void TestClassicModelNormals()
+{
+    const auto same = [](smLib3d::Vec3 a, smLib3d::Vec3 b) {
+        return std::fabs(a.x - b.x) < 1e-6 && std::fabs(a.y - b.y) < 1e-6 && std::fabs(a.z - b.z) < 1e-6;
+    };
+    // A box corner whose two perpendicular faces share welded vertices with an
+    // averaged authored normal; classic geometry winds clockwise.
+    const auto boxCorner = [](smLib3d::Vec3 authored) {
+        smLib3d::Mesh mesh;
+        mesh.positions = {{0, 0, 0}, {0, 0, 1}, {1, 0, 0}, {0, 1, 0}};
+        mesh.indices = {0, 2, 1, 0, 1, 3};
+        mesh.normals.assign(4, smLib3d::Normalize(authored));
+        mesh.lightingVectors = {{1, 0, 0}, {2, 0, 0}, {3, 0, 0}, {4, 0, 0}};
+        mesh.uvSets = {{{0, 0}, {0, 1}, {1, 0}, {1, 1}}};
+        mesh.primitives = {{0, 6, smLib3d::NoIndex}};
+        smLib3d::RebuildCornerNormals(mesh);
+        return mesh;
+    };
+    const smLib3d::Index sources[6] = {0, 2, 1, 0, 1, 3};
+    for (const double sign : {1.0, -1.0})
+    {
+        // A mirrored mesh (authored normals all opposite) keeps its orientation.
+        const auto corner = boxCorner(smLib3d::Vec3{sign, sign, 0});
+        for (std::size_t k = 0; k < 6; ++k)
+        {
+            const auto vertex = corner.indices[k];
+            Require(same(corner.normals[vertex], k < 3 ? smLib3d::Vec3{0, sign, 0} : smLib3d::Vec3{sign, 0, 0}),
+                "A face of a box corner did not take its own normal");
+            Require(same(corner.lightingVectors[vertex], smLib3d::Vec3{double(sources[k] + 1), 0, 0}),
+                "A rebuilt normal changed the authored lighting vector");
+        }
+        Require(corner.positions.size() == 6, "Corners of disagreeing faces were not split");
+    }
+
+    // A fold of 30 degrees shades continuously across its shared edge.
+    const double t = std::tan(3.14159265358979 / 6);
+    smLib3d::Mesh fold;
+    fold.positions = {{0, 0, 0}, {0, 0, 1}, {1, 0, 0}, {0, 0, 0}, {-1, t, 0}, {0, 0, 1}};
+    fold.indices = {0, 1, 2, 3, 4, 5};
+    fold.normals.assign(6, smLib3d::Vec3{0, 1, 0});
+    fold.primitives = {{0, 6, smLib3d::NoIndex}};
+    smLib3d::RebuildCornerNormals(fold);
+    const auto smooth = smLib3d::Normalize(smLib3d::Vec3{t, 2, 0});
+    for (const std::size_t k : {0u, 1u, 3u, 5u})
+        Require(same(fold.normals[fold.indices[k]], smooth), "A gentle fold kept its crease");
+    Require(same(fold.normals[fold.indices[2]], smLib3d::Vec3{0, 1, 0}), "A corner off the fold changed");
+
+    smLib3d::Asset asset;
+    asset.kind = smLib3d::AssetKind::Model;
+    fold.vertexLighting = smLib3d::VertexLighting::PristonVector;
+    Require(smLib3d::UsesRebuiltNormals(asset, fold), "A classic model mesh keeps its authored normals");
+    fold.vertexLighting = smLib3d::VertexLighting::Color;
+    Require(!smLib3d::UsesRebuiltNormals(asset, fold), "An authored-normal mesh would be rebuilt");
+}
+
 void TestDither()
 {
     for(const float threshold : {1.0e-6f, 0.25f, 0.5f, 0.8f, 0.999f})
@@ -555,6 +610,7 @@ int main(int argc, char** argv)
         TestSelection();
         TestDither();
         TestFacetedTerrainNormals();
+        TestClassicModelNormals();
         TestShadowViewRanges();
         TestActorJointBands();
         TestCellGroups();

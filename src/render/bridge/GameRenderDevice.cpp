@@ -123,6 +123,16 @@ struct BridgeState
         }
     };
     std::unordered_map<Priston::World::Stage*, std::unique_ptr<StageEntry>> stages;
+    // DevCalibrationSpheres: an 18% grey and a chrome sphere beside the view focus.
+    struct CalibrationEntry
+    {
+        std::shared_ptr<const smLib3d::Model> model;
+        Priston::Render::ActorFrameMesh mesh;
+        Priston::Render::ModernActorResources resources;
+    };
+    std::unique_ptr<CalibrationEntry> calibration;
+    POINT3D viewFocus{};
+    bool viewFocusValid = false;
     Priston::Render::ActorFrameMesh dynamicMesh;
     Priston::Render::ModernActorResources dynamicResources;
     struct ModelEntry
@@ -259,6 +269,9 @@ void ReleaseStageResources(Priston::World::Stage* stage)
 
 void ClearWorldResources()
 {
+    if(bridge.calibration)
+        bridge.calibration->resources.Shutdown();
+    bridge.calibration.reset();
     bridge.dynamicResources.Shutdown();
     bridge.dynamicMesh.Clear();
     for(auto& resource : bridge.models)
@@ -579,6 +592,83 @@ BridgeState::StageEntry *PrepareStageResources(Priston::World::Stage *stage)
     }
 }
 
+// Two spheres 24 units across, 60 units apart: an 18% grey diffuse dielectric
+// and a smooth chrome metal.
+smLib3d::Asset CalibrationSpheresAsset()
+{
+    smLib3d::Asset asset;
+    asset.nodes.resize(1);
+    asset.materials.resize(2);
+    for(unsigned index = 0; index < 2; ++index)
+    {
+        auto &material = asset.materials[index];
+        material.model = smLib3d::MaterialModel::MetallicRoughness;
+        material.alphaMode = smLib3d::AlphaMode::Opaque;
+        material.doubleSided = true;
+        const double albedo = index == 0 ? 0.18 : 1.0;
+        material.baseColor = {albedo, albedo, albedo, 1};
+        material.metallic = index == 0 ? 0.0 : 1.0;
+        material.roughness = index == 0 ? 1.0 : 0.05;
+    }
+    constexpr int rings = 24, segments = 48;
+    constexpr double radius = 12.0, pi = 3.14159265358979323846;
+    for(unsigned index = 0; index < 2; ++index)
+    {
+        auto &mesh = asset.meshes.emplace_back();
+        mesh.node = 0;
+        mesh.uvSets.resize(1);
+        const double centre = index == 0 ? -30.0 : 30.0;
+        for(int ring = 0; ring <= rings; ++ring)
+            for(int segment = 0; segment <= segments; ++segment)
+            {
+                const double theta = pi * ring / rings, phi = 2.0 * pi * segment / segments;
+                const smLib3d::Vec3 direction{std::sin(theta) * std::cos(phi), std::cos(theta),
+                    std::sin(theta) * std::sin(phi)};
+                mesh.positions.push_back({centre + direction.x * radius, direction.y * radius, direction.z * radius});
+                mesh.normals.push_back(direction);
+                mesh.tangents.push_back({-std::sin(phi), 0, std::cos(phi), 1});
+                mesh.uvSets[0].push_back({double(segment) / segments, double(ring) / rings});
+            }
+        for(int ring = 0; ring < rings; ++ring)
+            for(int segment = 0; segment < segments; ++segment)
+            {
+                const auto first = static_cast<smLib3d::Index>(ring * (segments + 1) + segment);
+                const auto below = first + segments + 1;
+                mesh.indices.insert(mesh.indices.end(), {first, first + 1, below, first + 1, below + 1, below});
+            }
+        mesh.primitives = {{0, static_cast<smLib3d::Index>(mesh.indices.size()), index}};
+    }
+    return asset;
+}
+
+void DrawCalibrationSpheres(const POINT3D &camera, const POINT3D &cameraAngle, DWORD renderTime)
+{
+    if(!Priston::Presentation::CurrentDeveloperSettings().calibrationSpheres || !bridge.viewFocusValid)
+        return;
+    try
+    {
+        if(!bridge.calibration)
+        {
+            auto entry = std::make_unique<BridgeState::CalibrationEntry>();
+            entry->model = std::make_shared<const smLib3d::Model>(CalibrationSpheresAsset());
+            entry->mesh.InitializeAsset(entry->model, {});
+            if(!bridge.modern->UpdateDynamicResources(entry->resources, entry->mesh, renderTime))
+                return;
+            bridge.calibration = std::move(entry);
+        }
+        const auto constants = BuildSceneConstants(camera, cameraAngle);
+        const float anchor[3] = {static_cast<float>(bridge.viewFocus.x) / fONE,
+            static_cast<float>(bridge.viewFocus.y) / fONE + 45.0f, static_cast<float>(bridge.viewFocus.z) / fONE};
+        bridge.modern->DrawMesh(bridge.calibration->resources, constants, CaptureFramePointLights(true), anchor,
+            renderTime, true);
+    }
+    catch(const std::exception &error)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Calibration spheres failed: %s", error.what());
+        bridge.calibration.reset();
+    }
+}
+
 int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
 	const POINT3D& cameraAngle, bool drawObjects, const smEMATRIX* cameraMatrix)
 {
@@ -612,6 +702,7 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
     bridge.modern->RequestWorldViewEffects();
     if(entry.physicallyBased)
         bridge.modern->SetHdrComposition(Priston::Render::PhysicallyBasedHdrComposition());
+    DrawCalibrationSpheres(camera, cameraAngle, renderTime);
 
     if(drawObjects)
     {
@@ -2244,6 +2335,9 @@ void RenderDevice::SetPointShadowFocus(const POINT3D* focus)
 
 void RenderDevice::SetViewFocus(const POINT3D* focus)
 {
+    bridge.viewFocusValid = focus != nullptr;
+    if(focus)
+        bridge.viewFocus = *focus;
     if(impl_->initialized)
         impl_->modern.SetViewFocus(focus);
 }

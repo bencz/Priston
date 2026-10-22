@@ -336,6 +336,8 @@ vec4 ShadePbr()
     vec2 parallax = PbrParallaxShift(dx, dy, SurfaceShadingNormal(dx, dy, vShadingNormal));
     vec4 albedo = uMaterialBaseColor;
     if(uTextureStage[0].z > 0.5) albedo *= PbrStage(0, parallax);
+    // The lighting view shades a white albedo.
+    if(int(uEnvironmentProbe.z + 0.5) == 4) albedo.rgb = vec3(1.0);
     vec4 base = albedo * saturate(vLegacyLight / 255.0);
     // World surfaces take authored light and the night offset in display terms,
     // as classic stages do; lighting then applies in linear light.

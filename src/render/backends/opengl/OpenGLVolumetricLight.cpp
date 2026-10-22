@@ -49,29 +49,31 @@ namespace Render
 
 	void OpenGLVolumetricLight::ReleaseTargets()
 	{
-		if(framebuffers_[0]) glDeleteFramebuffers(2, framebuffers_);
-		if(textures_[0]) glDeleteTextures(2, textures_);
-		framebuffers_[0] = framebuffers_[1] = textures_[0] = textures_[1] = 0;
+		if(framebuffers_[0]) glDeleteFramebuffers(4, framebuffers_);
+		if(textures_[0]) glDeleteTextures(4, textures_);
+		for(unsigned int index = 0; index < 4; ++index)
+			framebuffers_[index] = textures_[index] = 0;
 		width_ = height_ = 0;
+		historyValid_ = false;
 	}
 
 	bool OpenGLVolumetricLight::ResizeTargets(int width, int height)
 	{
-		if(width == width_ && height == height_ && framebuffers_[1])
+		if(width == width_ && height == height_ && framebuffers_[3])
 			return true;
 		ReleaseTargets();
 		GLint activeTexture = 0, textureBinding = 0;
 		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
 		glActiveTexture(GL_TEXTURE0);
 		glGetIntegerv(GL_TEXTURE_BINDING_2D, &textureBinding);
-		glGenTextures(2, textures_);
-		glGenFramebuffers(2, framebuffers_);
+		glGenTextures(4, textures_);
+		glGenFramebuffers(4, framebuffers_);
 		bool complete = true;
-		for(unsigned int index = 0; complete && index < 2; ++index)
+		for(unsigned int index = 0; complete && index < 4; ++index)
 		{
 			glBindTexture(GL_TEXTURE_2D, textures_[index]);
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, index == 0 ? (width + 1) / 2 : width,
-				index == 0 ? (height + 1) / 2 : height, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, index != 1 ? (width + 1) / 2 : width,
+				index != 1 ? (height + 1) / 2 : height, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -107,24 +109,32 @@ namespace Render
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glUseProgram(program_);
 		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
-		const GLuint inputs[6] = {scene, depth, textures_[0], cascades[0], cascades[1], cascades[2]};
-		for(unsigned int pass = 0; pass < 2; ++pass)
+		constants.temporal[0] = historyValid_ ? constants.temporal[0] : 0.0f;
+		const unsigned int write = historyRead_ == 2 ? 3 : 2;
+		// March, accumulate into the history, compose from it.
+		const struct { float pass; unsigned int target, scattering, history; } steps[3] = {
+			{0.0f, 0, 4, 4}, {2.0f, write, 0, historyRead_}, {1.0f, 1, write, 4}};
+		for(const auto &step : steps)
 		{
-			constants.camera[3] = static_cast<float>(pass);
+			constants.camera[3] = step.pass;
 			glBindBuffer(GL_UNIFORM_BUFFER, constantBuffer_);
 			glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(constants), &constants);
 			glBindBuffer(GL_UNIFORM_BUFFER, 0);
-			for(unsigned int unit = 0; unit < 6; ++unit)
+			const GLuint inputs[7] = {scene, depth, step.scattering < 4 ? textures_[step.scattering] : 0u,
+				cascades[0], cascades[1], cascades[2], step.history < 4 ? textures_[step.history] : 0u};
+			for(unsigned int unit = 0; unit < 7; ++unit)
 			{
 				glActiveTexture(GL_TEXTURE0 + unit);
-				glBindTexture(GL_TEXTURE_2D, unit == 2 && pass == 0 ? 0 : inputs[unit]);
+				glBindTexture(GL_TEXTURE_2D, inputs[unit]);
 				glBindSampler(unit, sampler_);
 			}
-			glBindFramebuffer(GL_FRAMEBUFFER, framebuffers_[pass]);
-			glViewport(0, 0, pass == 0 ? (width + 1) / 2 : width, pass == 0 ? (height + 1) / 2 : height);
+			glBindFramebuffer(GL_FRAMEBUFFER, framebuffers_[step.target]);
+			glViewport(0, 0, step.target != 1 ? (width + 1) / 2 : width, step.target != 1 ? (height + 1) / 2 : height);
 			glDrawArrays(GL_TRIANGLES, 0, 3);
 		}
-		for(unsigned int unit = 0; unit < 6; ++unit)
+		historyRead_ = write;
+		historyValid_ = true;
+		for(unsigned int unit = 0; unit < 7; ++unit)
 		{
 			glActiveTexture(GL_TEXTURE0 + unit);
 			glBindTexture(GL_TEXTURE_2D, 0);

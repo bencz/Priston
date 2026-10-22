@@ -27,6 +27,13 @@ layout(std140, binding = 0) uniform FilterConstants
     // share of the scene the lens scatters (composition), w that share per unit
     // of bloom intensity (bloom prefilter).
     vec4 outputParameters;
+    // Mesopic vision: xyz the rods' tint, w cd/m^2 per unit of scene light (zero
+    // disables it).
+    vec4 mesopicParameters;
+    // Lens imperfections: x vignetting share lost at the corners, y share of the
+    // radius red and blue separate at the corners, z grain in 8-bit steps at mid
+    // grey, w grain phase.
+    vec4 lensParameters;
     int passMode;
 };
 layout(binding = 0) uniform sampler2D primaryTexture;
@@ -212,6 +219,17 @@ vec3 AgxToneMap(vec3 color)
     return pow(saturate(outset * encoded), vec3(2.2));
 }
 
+// Mirrors MesopicColor in render/shared/HdrComposition.h.
+vec3 MesopicVision(vec3 c)
+{
+    float x = dot(c, vec3(0.4124, 0.3576, 0.1805));
+    float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float z = dot(c, vec3(0.0193, 0.1192, 0.9505));
+    float scotopic = max(y * (1.33 * (1.0 + (y + z) / max(x, 1e-6)) - 1.68), 0.0) / 2.5731;
+    float rods = 0.04 / (0.04 + max(y, 0.0) * mesopicParameters.w);
+    return mix(c, mesopicParameters.xyz * scotopic, rods);
+}
+
 // Mirrors ToneMapColor in render/shared/HdrComposition.h: exposure, then the
 // Khronos PBR Neutral operator or AgX. Colours below 0.76 keep their value (minus the
 // optional toe that removes the 4% dielectric reflection a lit material adds);
@@ -320,10 +338,38 @@ void main()
             }
         }
         if(gradeParameters.z > 0.0) primary = Sharpen(primary);
+        // Lateral chromatic aberration: red images slightly larger and blue
+        // slightly smaller toward the corners.
+        vec2 fromCentre = vUv - 0.5;
+        float radius2 = dot(fromCentre, fromCentre) * 2.0;
+        if(lensParameters.y > 0.0)
+        {
+            float shift = lensParameters.y * radius2;
+            primary.r = max(texture(primaryTexture, 0.5 + fromCentre * (1.0 + shift)).r, 0.0);
+            primary.b = max(texture(primaryTexture, 0.5 + fromCentre * (1.0 - shift)).b, 0.0);
+        }
         vec4 basis = toneParameters.w > 0.5 ? BrightContrast(primary) : primary;
         vec3 bloom = toneParameters.z > 0.0 ? texture(bloomTexture, vUv).rgb * toneParameters.z : vec3(0.0);
         // The scattered share leaves the scene and returns through the bloom.
-        vec3 display = Grade(LinearToSrgb(ToneMap(basis.rgb * (1.0 - outputParameters.z) + bloom)));
+        vec3 light = basis.rgb * (1.0 - outputParameters.z) + bloom;
+        if(mesopicParameters.w > 0.0)
+            light = MesopicVision(light);
+        // Natural vignetting: cos^4 of the field angle, a corner seen at about
+        // 27 degrees.
+        if(lensParameters.x > 0.0)
+        {
+            float slope = 1.0 + radius2 * 0.25;
+            light *= 1.0 - lensParameters.x * (1.0 - 1.0 / (slope * slope));
+        }
+        vec3 display = Grade(LinearToSrgb(ToneMap(light)));
+        // Film grain, strongest in the mid tones.
+        if(lensParameters.z > 0.0)
+        {
+            vec2 cell = gl_FragCoord.xy + lensParameters.w * vec2(37.0, 17.0);
+            float grain = fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715)))) * 2.0 - 1.0;
+            float tone = dot(display, vec3(0.2126, 0.7152, 0.0722));
+            display += grain * lensParameters.z / 255.0 * 4.0 * tone * (1.0 - tone);
+        }
         // Triangular dither of the 8-bit output from two interleaved gradient
         // noises, fixed per pixel.
         vec2 pixel = gl_FragCoord.xy;

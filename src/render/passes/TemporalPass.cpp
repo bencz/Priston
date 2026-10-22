@@ -67,12 +67,22 @@ namespace Priston::Render
 			kShadowReceiverRadius[1] / kShadowCaptureRadius[1], kShadowReceiverRadius[2] / kShadowCaptureRadius[2]};
 		const float ground = shadowFocusSeen_ ? shadowFocusWorld_[1] : frameCameraPosition_[1];
 		if(!BuildVolumetricConstants(frameCamera_, frameCameraPosition_, sun ? shadowMatrices_ : nullptr, coverage,
-			environmentLighting_.toSun, environmentLighting_.sunlight, ground, temporalPhase_, sceneWidth_, sceneHeight_,
+			environmentLighting_.toSun, environmentLighting_.sunlight, ground, static_cast<unsigned int>(renderFrameIndex_),
+			sceneWidth_, sceneHeight_,
 			Presentation::CurrentGraphicsSettings().volumetric == Presentation::VolumetricQuality::Low ?
 				kVolumetricLowSteps : kVolumetricSteps, &volumetricConstants_))
 			return;
 		// The field's haze scales the air's density for the sun and the lamps.
 		volumetricConstants_.sunlight[3] *= std::max(environmentLighting_.haze, 0.0f);
+		// The accumulated in-scattering continues while the camera does.
+		const float dx = frameCameraPosition_[0] - previousCameraPosition_[0];
+		const float dy = frameCameraPosition_[1] - previousCameraPosition_[1];
+		const float dz = frameCameraPosition_[2] - previousCameraPosition_[2];
+		const bool continuous = previousCameraValid_ &&
+			dx * dx + dy * dy + dz * dz < kTemporalCameraCut * kTemporalCameraCut &&
+			ClipReprojection(frameCamera_, previousCamera_, frameCameraPosition_, volumetricConstants_.reprojection);
+		volumetricConstants_.temporal[0] = continuous ? 1.0f : 0.0f;
+		volumetricConstants_.temporal[1] = kVolumetricCurrentWeight;
 		const unsigned int lamps = SelectVolumetricLamps(volumetricLamps_, frameCamera_, frameCameraPosition_,
 			&volumetricConstants_);
 		volumetricFrame_ = sun || lamps > 0;

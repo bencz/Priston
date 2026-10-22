@@ -91,7 +91,9 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"LocalProbes", &GraphicsSettings::localProbes},
     {"DepthOfField", &GraphicsSettings::depthOfField},
     {"CameraMotionBlur", &GraphicsSettings::cameraMotionBlur},
-    {"PointShadows", &GraphicsSettings::pointShadows}};
+    {"PointShadows", &GraphicsSettings::pointShadows},
+    {"MesopicVision", &GraphicsSettings::mesopicVision},
+    {"LensEffects", &GraphicsSettings::lensEffects}};
 
 constexpr unsigned int kMinimumRenderScale = 50;
 
@@ -99,7 +101,7 @@ constexpr const char* kGraphicsKeys[] = {
     "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
     "ScreenReflections", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
-    "PointLighting", "ToneMapper"};
+    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects"};
 
 Priston::Presentation::GraphicsSettings currentGraphics;
 Priston::Presentation::DeveloperSettings currentDeveloper;
@@ -110,7 +112,8 @@ unsigned int fallbackPacingRate = 0;
 bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
 {
     for(const auto& key : kBooleanKeys)
-        if(key.field != &GraphicsSettings::vsync && a.*key.field != b.*key.field)
+        if(key.field != &GraphicsSettings::vsync && key.field != &GraphicsSettings::mesopicVision &&
+            key.field != &GraphicsSettings::lensEffects && a.*key.field != b.*key.field)
             return false;
     return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting &&
         a.volumetric == b.volumetric && a.renderScale == b.renderScale;
@@ -214,6 +217,8 @@ GraphicsSettings ApplyQualityPreset(const GraphicsSettings& settings, QualityPre
     result.vsync = settings.vsync;
     result.frameRateLimit = settings.frameRateLimit;
     result.toneMapping = settings.toneMapping;
+    result.mesopicVision = settings.mesopicVision;
+    result.lensEffects = settings.lensEffects;
     return result;
 }
 
@@ -238,6 +243,15 @@ DeveloperSettings ReadDeveloperSettings(const SettingReader& read)
     DeveloperSettings settings;
     ParseBoolean(read("DevOpenGLDebug"), &settings.openGlDebug);
     ParseBoolean(read("DevVulkanValidation"), &settings.vulkanValidation);
+    ParseBoolean(read("DevCalibrationSpheres"), &settings.calibrationSpheres);
+    constexpr std::pair<const char*, RenderDebugView> kDebugViews[] = {{"off", RenderDebugView::Off},
+        {"albedo", RenderDebugView::Albedo}, {"normals", RenderDebugView::Normals},
+        {"roughness", RenderDebugView::Roughness}, {"lighting", RenderDebugView::Lighting},
+        {"occlusion", RenderDebugView::Occlusion}};
+    const char* view = read("DevRenderDebugView");
+    for(const auto& [name, value] : kDebugViews)
+        if(EqualsAsciiIgnoreCase(view, name))
+            settings.renderDebugView = value;
     ParseBoolean(read("DevRenderStatistics"), &settings.renderStatistics);
     ParseBoolean(read("DevShadowTrace"), &settings.shadowTrace);
     ParseBoolean(read("DevProjectedMetrics"), &settings.projectedMetrics);

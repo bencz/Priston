@@ -63,7 +63,77 @@ struct HdrCompositionSettings
     // not move the exposure.
     float adaptationLowPercentile = 0.10f;
     float adaptationHighPercentile = 0.95f;
+    // Mesopic vision: absolute luminance in cd/m^2 of one unit of scene light
+    // (1.2 * 2^EV100, the photometric exposure); zero disables it.
+    float mesopicLuminance = 0.0f;
+    // Lens imperfections of the world view (LensEffects): vignetting share lost
+    // at the corners (cos^4 falloff), lateral chromatic aberration as the share
+    // of the radius red and blue separate at the corners, and film grain in
+    // 8-bit display steps at mid grey; the grain pattern changes with the phase.
+    float vignette = 0.0f;
+    float chromaticAberration = 0.0f;
+    float grain = 0.0f;
+    float grainPhase = 0.0f;
 };
+
+// The world view's lens: a corner keeps 1 - 0.4 * (1 - cos^4) of its light,
+// red and blue part by 0.15% of the half-diagonal there, grain of 1.5 steps.
+inline constexpr float kLensVignette = 0.4f;
+inline constexpr float kLensChromaticAberration = 0.0015f;
+inline constexpr float kLensGrain = 1.5f;
+inline void ApplyLensEffects(HdrCompositionSettings &settings, std::uint64_t frame)
+{
+    settings.vignette = kLensVignette;
+    settings.chromaticAberration = kLensChromaticAberration;
+    settings.grain = kLensGrain;
+    settings.grainPhase = static_cast<float>(frame % 64);
+}
+
+// FilterShaderConstants::lensParameters of a filter pass: the composition's
+// vignette, chromatic aberration, grain and grain phase.
+inline void PopulateLensParameters(const HdrCompositionSettings &settings, int mode, float output[4])
+{
+    const bool composition = mode == 6;
+    output[0] = composition ? settings.vignette : 0.0f;
+    output[1] = composition ? settings.chromaticAberration : 0.0f;
+    output[2] = composition ? settings.grain : 0.0f;
+    output[3] = composition ? settings.grainPhase : 0.0f;
+}
+
+// Hue of the rods' grey: the moonlight of EnvironmentLighting (0.65, 0.78, 1.0)
+// at unit luminance.
+inline constexpr float kScotopicTint[3] = {0.65f / 0.76784f, 0.78f / 0.76784f, 1.0f / 0.76784f};
+inline constexpr float kScotopicWhite = 2.5731f;
+inline constexpr float kMesopicHalfLuminance = 0.04f;
+
+// CPU mirror of MesopicVision in filter.frag. Below a few cd/m^2 the rods take
+// over: they see no colour and favour blue (the Purkinje shift). The colour
+// blends toward its scotopic luminance (Larson, Rushmeier and Piatko 1997,
+// normalised to one for D65 white) in the rods' grey by 0.04 / (0.04 + Y) of
+// its absolute luminance Y (Krawczyk, Myszkowski and Seidel 2005; Etervale's
+// PostFinal).
+inline void MesopicColor(float rgb[3], float luminancePerUnit)
+{
+    if(!(luminancePerUnit > 0.0f)) return;
+    const float x = 0.4124f * rgb[0] + 0.3576f * rgb[1] + 0.1805f * rgb[2];
+    const float y = 0.2126f * rgb[0] + 0.7152f * rgb[1] + 0.0722f * rgb[2];
+    const float z = 0.0193f * rgb[0] + 0.1192f * rgb[1] + 0.9505f * rgb[2];
+    const float scotopic = std::max(y * (1.33f * (1.0f + (y + z) / std::max(x, 1.0e-6f)) - 1.68f), 0.0f) /
+        kScotopicWhite;
+    const float rods = kMesopicHalfLuminance / (kMesopicHalfLuminance + std::max(y, 0.0f) * luminancePerUnit);
+    for(int channel = 0; channel < 3; ++channel)
+        rgb[channel] += (kScotopicTint[channel] * scotopic - rgb[channel]) * rods;
+}
+
+// FilterShaderConstants::mesopicParameters of a filter pass: xyz the rods'
+// tint, w the luminance per unit, for the composition only.
+inline void PopulateMesopicParameters(const HdrCompositionSettings &settings, int mode, float output[4])
+{
+    const bool enabled = mode == 6 && settings.mesopicLuminance > 0.0f;
+    for(int channel = 0; channel < 3; ++channel)
+        output[channel] = enabled ? kScotopicTint[channel] : 0.0f;
+    output[3] = enabled ? settings.mesopicLuminance : 0.0f;
+}
 
 // Worlds whose stage materials are physically based (the HD remasters) use the
 // full Khronos PBR Neutral operator with its toe, soften the bloom threshold and

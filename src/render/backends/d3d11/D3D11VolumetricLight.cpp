@@ -79,18 +79,19 @@ namespace Render
 
 	void D3D11VolumetricLight::ReleaseTargets()
 	{
-		for(unsigned int index = 0; index < 2; ++index)
+		for(unsigned int index = 0; index < 4; ++index)
 		{
 			Release(&targets_[index]);
 			Release(&views_[index]);
 			Release(&textures_[index]);
 		}
 		width_ = height_ = 0;
+		historyValid_ = false;
 	}
 
 	bool D3D11VolumetricLight::ResizeTargets(ID3D11Device *device, int width, int height)
 	{
-		if(width == width_ && height == height_ && targets_[1])
+		if(width == width_ && height == height_ && targets_[3])
 			return true;
 		ReleaseTargets();
 		D3D11_TEXTURE2D_DESC texture = {};
@@ -101,10 +102,10 @@ namespace Render
 		texture.Usage = D3D11_USAGE_DEFAULT;
 		texture.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
 		bool created = true;
-		for(unsigned int index = 0; created && index < 2; ++index)
+		for(unsigned int index = 0; created && index < 4; ++index)
 		{
-			texture.Width = static_cast<UINT>(index == 0 ? (width + 1) / 2 : width);
-			texture.Height = static_cast<UINT>(index == 0 ? (height + 1) / 2 : height);
+			texture.Width = static_cast<UINT>(index != 1 ? (width + 1) / 2 : width);
+			texture.Height = static_cast<UINT>(index != 1 ? (height + 1) / 2 : height);
 			created = SUCCEEDED(device->CreateTexture2D(&texture, nullptr, &textures_[index])) &&
 				SUCCEEDED(device->CreateRenderTargetView(textures_[index], nullptr, &targets_[index])) &&
 				SUCCEEDED(device->CreateShaderResourceView(textures_[index], nullptr, &views_[index]));
@@ -126,36 +127,43 @@ namespace Render
 	{
 		if(!Ready() || !device || !context || !scene || !depth || !cascades || !ResizeTargets(device, width, height))
 			return nullptr;
-		ID3D11ShaderResourceView *empty[6] = {};
-		context->PSSetShaderResources(0, 6, empty);
+		ID3D11ShaderResourceView *empty[7] = {};
+		context->PSSetShaderResources(0, 7, empty);
 		context->IASetInputLayout(nullptr);
 		context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		context->VSSetShader(vertexShader_, nullptr, 0);
 		context->PSSetShader(pixelShader_, nullptr, 0);
 		context->PSSetConstantBuffers(0, 1, &constantBuffer_);
-		ID3D11SamplerState *samplers[6] = {sampler_, sampler_, sampler_, sampler_, sampler_, sampler_};
-		context->PSSetSamplers(0, 6, samplers);
+		ID3D11SamplerState *samplers[7] = {sampler_, sampler_, sampler_, sampler_, sampler_, sampler_, sampler_};
+		context->PSSetSamplers(0, 7, samplers);
 		context->OMSetDepthStencilState(depthDisabledState_, 0);
 		const float blendFactor[4] = {};
 		context->OMSetBlendState(opaqueBlendState_, blendFactor, 0xffffffffu);
 		context->RSSetState(rasterizerState_);
-		for(unsigned int pass = 0; pass < 2; ++pass)
+		constants.temporal[0] = historyValid_ ? constants.temporal[0] : 0.0f;
+		const unsigned int write = historyRead_ == 2 ? 3 : 2;
+		// March, accumulate into the history, compose from it.
+		const struct { float pass; unsigned int target, scattering, history; } steps[3] = {
+			{0.0f, 0, 4, 4}, {2.0f, write, 0, historyRead_}, {1.0f, 1, write, 4}};
+		for(const auto &step : steps)
 		{
-			constants.camera[3] = static_cast<float>(pass);
+			constants.camera[3] = step.pass;
 			context->UpdateSubresource(constantBuffer_, 0, nullptr, &constants, 0, 0);
-			context->PSSetShaderResources(0, 6, empty);
-			context->OMSetRenderTargets(1, &targets_[pass], nullptr);
+			context->PSSetShaderResources(0, 7, empty);
+			context->OMSetRenderTargets(1, &targets_[step.target], nullptr);
 			D3D11_VIEWPORT viewport = {};
-			viewport.Width = static_cast<float>(pass == 0 ? (width + 1) / 2 : width);
-			viewport.Height = static_cast<float>(pass == 0 ? (height + 1) / 2 : height);
+			viewport.Width = static_cast<float>(step.target != 1 ? (width + 1) / 2 : width);
+			viewport.Height = static_cast<float>(step.target != 1 ? (height + 1) / 2 : height);
 			viewport.MaxDepth = 1.0f;
 			context->RSSetViewports(1, &viewport);
-			ID3D11ShaderResourceView *inputs[6] = {scene, depth, pass == 1 ? views_[0] : nullptr,
-				cascades[0], cascades[1], cascades[2]};
-			context->PSSetShaderResources(0, 6, inputs);
+			ID3D11ShaderResourceView *inputs[7] = {scene, depth, step.scattering < 4 ? views_[step.scattering] : nullptr,
+				cascades[0], cascades[1], cascades[2], step.history < 4 ? views_[step.history] : nullptr};
+			context->PSSetShaderResources(0, 7, inputs);
 			context->Draw(3, 0);
 		}
-		context->PSSetShaderResources(0, 6, empty);
+		historyRead_ = write;
+		historyValid_ = true;
+		context->PSSetShaderResources(0, 7, empty);
 		context->OMSetRenderTargets(0, nullptr, nullptr);
 		return views_[1];
 	}

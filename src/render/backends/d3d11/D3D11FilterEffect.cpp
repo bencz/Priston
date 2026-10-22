@@ -587,6 +587,8 @@ namespace Render
 		ID3D11ShaderResourceView *overlays = mode == 6 ? overlayView_ : nullptr;
 		constants.gradeParameters[3] = overlays ? 1.0f : 0.0f;
 		PopulateOutputParameters(hdr_, mode, bloom != 0, bloomLevels_, constants.outputParameters);
+		PopulateMesopicParameters(hdr_, mode, constants.mesopicParameters);
+		PopulateLensParameters(hdr_, mode, constants.lensParameters);
 		context->UpdateSubresource(constantBuffer_, 0, NULL, &constants, 0, 0);
 
 		ID3D11ShaderResourceView *views[6] = {primary, secondary, bloom, adaptation, gradingView_, overlays};

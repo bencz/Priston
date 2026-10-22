@@ -752,7 +752,7 @@ is the in-game editor of the [graphics settings](../data/ini-and-config.md#graph
   VSync, frame-rate limit, MSAA, temporal AA, render resolution (50, 67, 77, 87 or
   100%), ambient occlusion, contact shadows,
   screen reflections, reflection probes, volumetric light (off/low/high), depth of field, motion
-  blur, lamp shadows, lamp lighting, tone mapper) and a Close button. A left click
+  blur, lamp shadows, lamp lighting, tone mapper, night vision, lens effects) and a Close button. A left click
   on a row selects the next value, a right click the previous one. The frame-rate
   limit is greyed while VSync is on, the render resolution while temporal AA is
   off, lamp shadows while lamp lighting is per vertex.

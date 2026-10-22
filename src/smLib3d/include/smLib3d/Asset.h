@@ -426,6 +426,16 @@ struct Limits
 void Validate(const Asset &asset, const Limits &limits = {});
 std::vector<Index> HierarchyOrder(const Asset &asset, const Limits &limits = {});
 void GenerateNormals(Mesh &mesh);
+// Classic model files store vertex normals averaged across perpendicular faces
+// and sometimes reversed. Each triangle corner takes the area-weighted normals
+// of the triangles at its position (within weld units) that lie within
+// creaseDegrees of its own triangle's; a degenerate triangle keeps its authored
+// normals. Corners that then differ become separate vertices.
+void RebuildCornerNormals(Mesh &mesh, double creaseDegrees = 60, double weld = 0.01);
+// Meshes of classic models (Priston vertex lighting, no normal map) whose
+// shading normals RebuildCornerNormals replaces when a Model is created; their
+// lighting vectors keep the authored normals.
+bool UsesRebuiltNormals(const Asset &asset, const Mesh &mesh);
 void GenerateTangents(Mesh &mesh, Index uvSet = 0);
 // True when every corner's normal is its triangle's collision plane reversed,
 // the rule of terrain imported from classic SMD/ASE stages (faceted shading).

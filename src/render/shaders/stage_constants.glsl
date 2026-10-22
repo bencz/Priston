@@ -41,6 +41,8 @@ layout(std140, binding = 0) uniform StageConstants
     vec4 uActorSkinLight;
     vec4 uShadowCascadeTexel;
     vec4 uLodParameters;
+    // x one when the environment probe is valid, y its highest specular mip, z
+    // the developer buffer view (RenderDebugView).
     vec4 uEnvironmentProbe;
     vec4 uLightClusterParameters;
     vec4 uMaterialHeight;

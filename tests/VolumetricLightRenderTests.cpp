@@ -3,6 +3,7 @@
 #include "render/scene/RenderMath.h"
 #include "render/shared/HdrComposition.h"
 #include "RenderEvidence.h"
+#include "presentation/PresentationSettings.h"
 #ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
 #include "NativeTestWindow.h"
@@ -163,6 +164,30 @@ void Run(Priston::Platform::NativeWindowHandle window)
     const double shadowed = std::min(shaftColumns.left, shaftColumns.right);
     Require(lit > 20.0 && shadowed < 0.3 * lit, "Air in the roof's shadow scattered sunlight");
     Require(nightColumns.left < 4.0 && nightColumns.right < 4.0, "Air scattered light without sunlight");
+
+    // Without temporal antialiasing (and the lens's grain) the march's per-frame
+    // jitter is accumulated: consecutive frames agree and neighbours are smooth.
+    auto graphics = Priston::Presentation::CurrentGraphicsSettings();
+    graphics.temporalAntialiasing = false;
+    graphics.lensEffects = false;
+    Priston::Presentation::SetGraphicsSettings(graphics);
+    const auto settled = settle(roof, true, true);
+    const auto next = frame(roof, true, true);
+    graphics = {};
+    Priston::Presentation::SetGraphicsSettings(graphics);
+    double flicker = 0.0, roughness = 0.0;
+    int samples = 0;
+    for(int y = kSize / 2 - 20; y < kSize / 2 + 20; ++y)
+        for(int x = kSize / 5; x < kSize * 4 / 5; ++x, ++samples)
+        {
+            const auto offset = (static_cast<std::size_t>(y) * kSize + x) * 4 + 1;
+            flicker += std::abs(int(next[offset]) - int(settled[offset]));
+            roughness += std::abs(int(next[offset + 4]) - int(next[offset]));
+        }
+    flicker /= samples;
+    roughness /= samples;
+    std::printf("Accumulated scattering without TAA: flicker %.2f, neighbour difference %.2f\n", flicker, roughness);
+    Require(flicker < 0.05, "The in-scattering flickers between frames without temporal antialiasing");
 
     // Indoors and at night lamps scatter in the air around them: an authored
     // lamp ahead and to the left lights the air of the left columns' rays

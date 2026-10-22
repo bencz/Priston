@@ -272,12 +272,14 @@ every key.
 | `PointShadows` | boolean | on | off | off | on | Local-light shadow atlas; needs `PointLighting=pixel` |
 | `PointLighting` | `pixel`, `vertex` | pixel | vertex | pixel | pixel | Per-pixel or lower-cost per-vertex local lights |
 | `ToneMapper` | `neutral`, `agx` | neutral | — | — | — | Khronos PBR Neutral or AgX display transform |
+| `MesopicVision` | boolean | off | — | — | — | Night vision look: very dark pixels of the world lose colour toward the rods' blue grey |
+| `LensEffects` | boolean | on | — | — | — | Subtle lens of the world view: vignetting, lateral chromatic aberration and film grain |
 
 Players change these options in the in-game
 [graphics options window](../engine/ui-camera-forms.md#9-graphics-options-window)
 (System menu, "Graphics"), which saves every key at once. VSync,
-`FrameRateLimit` and `ToneMapper` are not part of a preset: selecting a preset
-keeps them, and they never make the selection `Custom`.
+`FrameRateLimit`, `ToneMapper`, `MesopicVision` and `LensEffects` are not part of a preset:
+selecting a preset keeps them, and they never make the selection `Custom`.
 
 Changes made through `SetGraphicsSettings` apply on the next frame:
 `ModernRenderSystem::BeginFrame` creates or releases the screen-space effects
@@ -296,6 +298,8 @@ automatically. Benchmarks and tests set them with `SetDeveloperSettings`.
 |-----|--------|--------|
 | `DevOpenGLDebug` | boolean | OpenGL debug context and message log |
 | `DevVulkanValidation` | boolean | Khronos validation layer on the Vulkan device when installed; messages in the log and an error count at shutdown |
+| `DevRenderDebugView` | `off`, `albedo`, `normals`, `roughness`, `lighting`, `occlusion` | Buffer view of world draws: base colour, shading normal, roughness (classic materials 1), the light on a white albedo, or the screen-space occlusion (`uEnvironmentProbe.z`) |
+| `DevCalibrationSpheres` | boolean | An 18% grey diffuse sphere and a smooth chrome sphere 45 units above the player, 60 units apart, drawn with the world |
 | `DevRenderStatistics` | boolean | Periodic render statistics in the log |
 | `DevShadowTrace` | boolean | Sun shadow focus and cascade trace in the log |
 | `DevProjectedMetrics` | boolean | Fine projected-geometry CPU spans (builds with `PRISTON_ENABLE_PROJECTED_PROFILING`) |

@@ -488,6 +488,31 @@ reaches one, so nothing clips: a classic linear 1.0 white presents as about
 Colors below 0.76 linear (sRGB 226) present exactly as authored. The result is
 encoded with the exact sRGB curve into the RGBA8 presentation target.
 
+Mesopic vision (the `MesopicVision` look, off by default; Etervale's
+PostFinal). Before the tone map, the composition blends the scene and bloom
+toward the rods' view: the scotopic luminance (Larson, Rushmeier and Piatko
+1997, normalised to one for D65 white) in a blue grey, the moonlight of
+`EnvironmentLighting` at unit luminance (`kScotopicTint`), by
+`0.04 / (0.04 + Y)` of the absolute luminance Y in cd/m^2 (Krawczyk, Myszkowski
+and Seidel 2005). A unit of scene light is `1 / PhotometricExposure(EV100)` =
+`1.2 * 2^EV100` cd/m^2 of the frame's photometric exposure
+(`CurrentPhotometricEv100`), so by day (EV 14.8) every pixel keeps its colour
+and at night (EV 4) only the darkest corners turn grey-blue. World views only
+(`EndFrame` sets `HdrCompositionSettings::mesopicLuminance`;
+`FilterShaderConstants::mesopicParameters`); `MesopicColor` is the CPU mirror.
+
+Lens effects (the `LensEffects` look, on by default; world views only,
+`ApplyLensEffects` from `EndFrame`, `FilterShaderConstants::lensParameters`).
+Lateral chromatic aberration reads red with the image 0.15% larger and blue
+0.15% smaller at the corners, growing with the squared distance from the
+centre (about 1.4 pixels at a 1080p corner). Natural vignetting multiplies the
+light before the tone map by `1 - 0.4 (1 - cos^4)` of the field angle, a
+corner seen at about 27 degrees, so a corner keeps 86%. Film grain adds
+interleaved gradient noise whose cell moves with the frame (64 phases) after
+the tone map, 1.5 8-bit steps at mid grey and none at black or white
+(`4 t (1 - t)` of the display luminance t), on top of the output dither.
+Overlays (HUD, portraits) take none of them.
+
 | Preset | exposure | neutralToe | bloomThreshold | bloomKnee | bloomIntensity | lensScatter | eyeAdaptation |
 |---|---|---|---|---|---|---|---|
 | Classic, `HdrCompositionSettings{}` | 1 | no | 1 | 0 | 0.6 | 0.04 | no |

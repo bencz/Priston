@@ -325,6 +325,40 @@ void CheckPbrNight(ModernRenderSystem &renderer, Scene &scene)
     std::printf("PBR world surfaces take the night offset in display terms\n");
 }
 
+// Developer buffer views of a white matte PBR wall facing +X with roughness 0.6.
+void CheckDebugViews(ModernRenderSystem &renderer, Scene &scene)
+{
+    using Priston::Presentation::RenderDebugView;
+    Model wall(renderer, Surface({1, 0, 0}, 0.0, 0.6));
+    const float eye[3] = {100, -30, 70};
+    const auto view = [&](RenderDebugView mode) {
+        Priston::Presentation::DeveloperSettings developer;
+        developer.renderDebugView = mode;
+        Priston::Presentation::SetDeveloperSettings(developer);
+        scene.Frame(wall, eye);
+        const auto pixel = scene.Frame(wall, eye);
+        Priston::Presentation::SetDeveloperSettings({});
+        return pixel;
+    };
+    const auto normals = view(RenderDebugView::Normals);
+    Require(normals[0] > 220 && std::abs(normals[1] - 128) <= 6 && std::abs(normals[2] - 128) <= 6,
+        "The normal view does not show +X" + Describe(normals));
+    const auto roughness = view(RenderDebugView::Roughness);
+    Require(std::abs(roughness[0] - 153) <= 6 && roughness[0] == roughness[1] && roughness[1] == roughness[2],
+        "The roughness view does not show 0.6" + Describe(roughness));
+    const auto albedo = view(RenderDebugView::Albedo);
+    Require(albedo[0] > 220 && albedo[0] == albedo[1] && albedo[1] == albedo[2],
+        "The albedo view does not show the white base colour" + Describe(albedo));
+    scene.Frame(wall, eye);
+    const auto shaded = scene.Frame(wall, eye);
+    const auto lighting = view(RenderDebugView::Lighting);
+    for (int channel = 0; channel < 3; ++channel)
+        Require(std::abs(lighting[channel] - shaded[channel]) <= 2,
+            "The lighting view of a white surface differs from its shading" + Describe(lighting) + Describe(shaded));
+    std::printf("Debug views: normals%s roughness%s albedo%s lighting%s\n", Describe(normals).c_str(),
+        Describe(roughness).c_str(), Describe(albedo).c_str(), Describe(lighting).c_str());
+}
+
 // A constant 8x8 lightmap whose sRGB value 188 is about 0.5 linear.
 void AddLightmap(smLib3d::Asset &asset)
 {
@@ -848,6 +882,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
         CheckLocalProbe(renderer, scene);
         CheckSkyAmbientAndFog(renderer, scene);
         CheckFoliage(renderer, scene);
+        CheckDebugViews(renderer, scene);
     }
     renderer.Shutdown();
 }

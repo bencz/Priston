@@ -361,6 +361,8 @@ void VulkanFilterEffect::DrawPass(Vulkan::Context &context, Vulkan::Image *targe
     Vulkan::Image *overlays = mode == 6 ? overlayView_ : nullptr;
     constants.gradeParameters[3] = overlays ? 1.0f : 0.0f;
     PopulateOutputParameters(hdr_, mode, bloom != nullptr, bloomLevels_, constants.outputParameters);
+    PopulateMesopicParameters(hdr_, mode, constants.mesopicParameters);
+    PopulateLensParameters(hdr_, mode, constants.lensParameters);
 
     context.SetProgram(&program_);
     context.SetRaster(Vulkan::RasterState{});

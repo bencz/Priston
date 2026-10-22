@@ -10,8 +10,8 @@ namespace Priston
 namespace Render
 {
 	// Volumetric sunlight (volumetric.frag): half-resolution in-scattering
-	// (RGBA16F, alpha the depth it was evaluated at) and the full-resolution
-	// scene with the light added.
+	// (RGBA16F, alpha the depth it was evaluated at), its accumulated history
+	// and the full-resolution scene with the light added.
 	class D3D11VolumetricLight
 	{
 	public:
@@ -28,7 +28,7 @@ namespace Render
 		bool Ready() const { return pixelShader_ != nullptr; }
 		std::uint64_t TargetTexels() const
 		{
-			return std::uint64_t(width_) * height_ + std::uint64_t((width_ + 1) / 2) * ((height_ + 1) / 2);
+			return std::uint64_t(width_) * height_ + 3 * std::uint64_t((width_ + 1) / 2) * ((height_ + 1) / 2);
 		}
 
 	private:
@@ -36,9 +36,12 @@ namespace Render
 		void ReleaseTargets();
 
 		int width_ = 0, height_ = 0;
-		ID3D11Texture2D *textures_[2] = {};
-		ID3D11RenderTargetView *targets_[2] = {};
-		ID3D11ShaderResourceView *views_[2] = {};
+		// 0 this frame's march, 1 the composed scene, 2 and 3 the history.
+		ID3D11Texture2D *textures_[4] = {};
+		ID3D11RenderTargetView *targets_[4] = {};
+		ID3D11ShaderResourceView *views_[4] = {};
+		unsigned int historyRead_ = 2;
+		bool historyValid_ = false;
 		ID3D11VertexShader *vertexShader_ = nullptr;
 		ID3D11PixelShader *pixelShader_ = nullptr;
 		ID3D11Buffer *constantBuffer_ = nullptr;

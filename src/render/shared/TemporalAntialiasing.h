@@ -36,6 +36,9 @@ void TemporalJitter(unsigned int phase, int width, int height, float jitter[2]);
 
 // Resolve constants. current/previous are the unjittered world-to-clip
 // matrices of this and the previous frame, camera this frame's camera position.
+// Camera-relative clip of current -> clip of previous, both relative to camera.
+bool ClipReprojection(const float current[16], const float previous[16], const float camera[3], float result[16]);
+
 // width and height are the target's (the resolved history's); jitter is the
 // frame's clip-space jitter (TemporalJitter) and sourceWidth/sourceHeight the
 // size of the jittered frame, which may be smaller than the target.

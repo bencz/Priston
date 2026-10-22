@@ -35,7 +35,7 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.volumetric == b.volumetric && a.depthOfField == b.depthOfField &&
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
-        a.renderScale == b.renderScale;
+        a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects;
 }
 
 void TestPresets()
@@ -95,11 +95,12 @@ void TestReading()
         "invalid values replaced the preset's values");
 
     const Values independent = {{"GraphicsPreset", "High"}, {"VSync", "off"}, {"FrameRateLimit", "120"},
-        {"ToneMapper", "agx"}};
+        {"ToneMapper", "agx"}, {"MesopicVision", "on"}};
     const auto highUnsynchronized = ReadGraphicsSettings(Reader(independent));
     Require(highUnsynchronized.preset == QualityPreset::High && !highUnsynchronized.vsync &&
-        highUnsynchronized.frameRateLimit == 120 && highUnsynchronized.toneMapping == ToneMapping::AgX,
-        "VSync, the frame-rate limit or the tone mapper changed the preset");
+        highUnsynchronized.frameRateLimit == 120 && highUnsynchronized.toneMapping == ToneMapping::AgX &&
+        highUnsynchronized.mesopicVision,
+        "VSync, the frame-rate limit, the tone mapper or night vision changed the preset");
 
     for(const auto& [value, quality] : {std::pair<const char*, VolumetricQuality>{"off", VolumetricQuality::Off},
         {"LOW", VolumetricQuality::Low}, {"high", VolumetricQuality::High}, {"on", VolumetricQuality::High},
@@ -144,10 +145,13 @@ void TestPresetSelection()
     settings.vsync = false;
     settings.frameRateLimit = 75;
     settings.toneMapping = ToneMapping::AgX;
+    settings.mesopicVision = true;
+    settings.lensEffects = false;
     const auto low = ApplyQualityPreset(settings, QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && !low.vsync && low.frameRateLimit == 75 &&
-        low.toneMapping == ToneMapping::AgX && !low.temporalAntialiasing && !low.pixelPointLighting,
-        "a preset did not keep VSync, the frame-rate limit and the tone mapper");
+        low.toneMapping == ToneMapping::AgX && low.mesopicVision && !low.lensEffects && !low.temporalAntialiasing &&
+        !low.pixelPointLighting,
+        "a preset did not keep VSync, the frame-rate limit, the tone mapper and night vision");
     Require(MatchingPreset(low) == QualityPreset::Low, "a preset's quality was not recognized");
 
     auto custom = low;
@@ -169,7 +173,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 16, "the graphics key list changed");
+    Require(keys && count == 18, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;
@@ -200,12 +204,14 @@ void TestDeveloperSettings()
     Require(!defaults.openGlDebug && !defaults.vulkanValidation && !defaults.renderStatistics && !defaults.shadowTrace &&
         !defaults.projectedMetrics && defaults.frameMetricsPath.empty() && defaults.metricsScene.empty(),
         "developer diagnostics are not off by default");
-    const Values values = {{"DevOpenGLDebug", "on"}, {"DevVulkanValidation", "on"}, {"DevRenderStatistics", "1"},
+    const Values values = {{"DevOpenGLDebug", "on"}, {"DevVulkanValidation", "on"}, {"DevCalibrationSpheres", "on"},
+        {"DevRenderDebugView", "NORMALS"}, {"DevRenderStatistics", "1"},
         {"DevShadowTrace", "TRUE"},
         {"DevProjectedMetrics", "off"}, {"DevFrameMetrics", "frames.csv"}, {"DevMetricsScene", "ricarten"},
         {"DevMetricsEntityCount", "30"}};
     const auto developer = ReadDeveloperSettings(Reader(values));
-    Require(developer.openGlDebug && developer.vulkanValidation && developer.renderStatistics && developer.shadowTrace &&
+    Require(developer.openGlDebug && developer.vulkanValidation && developer.calibrationSpheres &&
+        developer.renderDebugView == RenderDebugView::Normals && developer.renderStatistics && developer.shadowTrace &&
         !developer.projectedMetrics && developer.frameMetricsPath == "frames.csv" &&
         developer.metricsScene == "ricarten" && developer.metricsEntityCount == "30",
         "developer keys were not parsed");

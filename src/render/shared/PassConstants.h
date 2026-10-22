@@ -35,10 +35,15 @@ struct FilterShaderConstants
     // the scene the lens scatters (composition), w that share per unit of
     // bloom intensity (bloom prefilter).
     float outputParameters[4];
+    // xyz the rods' tint, w cd/m^2 per unit of scene light; w zero disables
+    // mesopic vision (composition only).
+    float mesopicParameters[4];
+    // x vignette, y chromatic aberration, z grain, w grain phase (composition).
+    float lensParameters[4];
     int passMode;
     int padding[3];
 };
-static_assert(sizeof(FilterShaderConstants) == 128, "FilterShaderConstants no longer matches FilterConstants");
+static_assert(sizeof(FilterShaderConstants) == 160, "FilterShaderConstants no longer matches FilterConstants");
 
 // environment.frag EnvironmentConstants.
 struct EnvironmentShaderConstants
@@ -141,6 +146,10 @@ struct VolumetricShaderConstants
     float lampColor[kMaxVolumetricLamps][4];
     // x lamp count.
     float lamps[4];
+    // Camera-relative clip of this frame -> clip of the previous frame.
+    float reprojection[16];
+    // x one when the history continues the view, y the current frame's weight.
+    float temporal[4];
 };
-static_assert(sizeof(VolumetricShaderConstants) == 880, "VolumetricShaderConstants no longer matches VolumetricConstants");
+static_assert(sizeof(VolumetricShaderConstants) == 960, "VolumetricShaderConstants no longer matches VolumetricConstants");
 } // namespace Priston::Render

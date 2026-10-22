@@ -32,6 +32,8 @@ enum Row
     PointShadowsRow,
     PointLightingRow,
     ToneMapperRow,
+    MesopicVisionRow,
+    LensEffectsRow,
     RowCount
 };
 
@@ -39,7 +41,7 @@ constexpr const char* kLabels[RowCount] = {
     "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Render resolution",
     "Ambient occlusion",
     "Contact shadows", "Screen reflections", "Reflection probes", "Volumetric light", "Depth of field",
-    "Motion blur", "Lamp shadows", "Lamp lighting", "Tone mapper"};
+    "Motion blur", "Lamp shadows", "Lamp lighting", "Tone mapper", "Night vision", "Lens effects"};
 
 constexpr QualityPreset kPresets[] = {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High,
     QualityPreset::Ultra};
@@ -111,6 +113,8 @@ bool* BooleanField(GraphicsSettings& settings, int row)
     case CameraMotionBlurRow: return &settings.cameraMotionBlur;
     case PointShadowsRow: return &settings.pointShadows;
     case PointLightingRow: return &settings.pixelPointLighting;
+    case MesopicVisionRow: return &settings.mesopicVision;
+    case LensEffectsRow: return &settings.lensEffects;
     default: return nullptr;
     }
 }
