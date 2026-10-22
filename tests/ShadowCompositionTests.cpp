@@ -1,160 +1,269 @@
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#include "render/backends/opengl/OpenGLStageRenderer.h"
-#include "render/backends/opengl/OpenGLShadowMap.h"
-#include "render/passes/ShadowMaterialPolicy.h"
+#include "render/scene/RenderSystem.h"
+#include "presentation/PresentationSettings.h"
+#include "render/resources/CaptureImage.h"
+#include "RenderTestMain.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 class smCHAR;
-smCHAR* CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("unexpected collision call"); }
-DWORD GetSpeedSum(char*) { throw std::runtime_error("unexpected asset hash call"); }
+smCHAR *CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("unexpected collision call"); }
+DWORD GetSpeedSum(char *) { throw std::runtime_error("unexpected asset hash call"); }
 DWORD dwPlayTime = 0;
 
 namespace
 {
-using namespace Priston::Render;
-void Require(bool value, const char* message)
-{
-    if(!value) throw std::runtime_error(message);
-}
+	using namespace Priston::Render;
+	using Pixels = std::vector<unsigned char>;
+	constexpr int kSize = 64;
 
-GLuint Texture(bool depth, unsigned char value)
-{
-    GLuint id = 0;
-    glGenTextures(1, &id);
-    glBindTexture(GL_TEXTURE_2D, id);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    if(depth)
-    {
-        const float z = 0.25f;
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 1, 1, 0, GL_DEPTH_COMPONENT, GL_FLOAT, &z);
-    }
-    else
-    {
-        const unsigned char color[] = {value, value, value, 255};
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, color);
-    }
-    return id;
-}
+	void Require(bool condition, const char *message)
+	{
+		if(!condition) throw std::runtime_error(message);
+	}
+
+	// Screen-space effects would darken the receiver independently of its
+	// directional visibility; the fixture isolates the shadow composition.
+	void DisableScreenSpaceEffects()
+	{
+		auto settings = Priston::Presentation::CurrentGraphicsSettings();
+		settings.temporalAntialiasing = settings.ambientOcclusion = settings.contactShadows = false;
+		settings.screenReflections = settings.localProbes = settings.depthOfField = false;
+		settings.cameraMotionBlur = false;
+		settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
+		Priston::Presentation::SetGraphicsSettings(settings);
+	}
+
+	void AddQuad(std::vector<WorldVertex> &vertices, std::vector<unsigned int> &indices, float extent,
+		float height, short light)
+	{
+		const auto first = static_cast<unsigned int>(vertices.size());
+		for(const auto &position : std::array<std::array<float, 2>, 4>{{
+			{{-extent, -extent}}, {{extent, -extent}}, {{-extent, extent}}, {{extent, extent}}}})
+		{
+			WorldVertex vertex{};
+			vertex.x = position[0]; vertex.y = height; vertex.z = position[1];
+			vertex.ny = 1.0f;
+			vertex.light[0] = vertex.light[1] = vertex.light[2] = light;
+			vertex.light[3] = 255;
+			vertices.push_back(vertex);
+		}
+		for(unsigned int offset : {0u, 1u, 2u, 2u, 1u, 3u}) indices.push_back(first + offset);
+	}
+
+	// Untextured and unbatched: every triangle receives and casts.
+	StageMesh MakeSurface(float extent, float height, short light)
+	{
+		std::vector<WorldVertex> vertices;
+		std::vector<unsigned int> indices;
+		AddQuad(vertices, indices, extent, height, light);
+		std::vector<MeshBatch> batches;
+		StageMesh mesh;
+		Require(mesh.SetData(vertices, indices, batches), "surface creation failed");
+		return mesh;
+	}
+
+	// One white-textured material of the given blend that writes depth, as an
+	// authored mask material does in the legacy color pass.
+	StageMesh MakeMaterial(const EffectMaterial &material, BlendMode blend, float extent, float height, short light)
+	{
+		std::vector<WorldVertex> vertices;
+		std::vector<unsigned int> indices;
+		AddQuad(vertices, indices, extent, height, light);
+		std::vector<MeshBatch> batches(1);
+		batches[0].materialIndex = 0;
+		batches[0].firstIndex = 0;
+		batches[0].indexCount = static_cast<unsigned int>(indices.size());
+		batches[0].legacyMaterial = &material;
+		batches[0].descriptor.textureCount = 1;
+		batches[0].descriptor.blendMode = blend;
+		batches[0].descriptor.writesDepth = true;
+		batches[0].descriptor.cullMode = CullMode::None;
+		StageMesh mesh;
+		Require(mesh.SetData(vertices, indices, batches), "material creation failed");
+		return mesh;
+	}
+
+	bool Near(const Pixels &a, const Pixels &b, std::size_t pixel, int tolerance)
+	{
+		for(std::size_t channel = 0; channel < 3; ++channel)
+			if(std::abs(int(a[pixel * 4 + channel]) - int(b[pixel * 4 + channel])) > tolerance) return false;
+		return true;
+	}
+
+	int Red(const Pixels &pixels, std::size_t pixel)
+	{
+		return pixels[pixel * 4];
+	}
+
+	void Run(Priston::Platform::NativeWindowHandle window)
+	{
+		DisableScreenSpaceEffects();
+		const auto texturePath = std::filesystem::temp_directory_path() /
+			("pt-mask-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count() % 1000000) + ".bmp");
+		struct Cleanup
+		{
+			std::filesystem::path path;
+			~Cleanup() { std::error_code error; std::filesystem::remove(path, error); }
+		} cleanup{texturePath};
+		Require(Capture::Save(texturePath.string(), 2, 2, std::vector<std::uint8_t>(2 * 8, 255), false),
+			"mask texture write failed");
+		TextureReference texture{};
+		std::strncpy(texture.Name, texturePath.string().c_str(), sizeof(texture.Name) - 1);
+		EffectMaterial material{};
+		material.TextureCounter = 1;
+		material.smTexture[0] = &texture;
+
+		ModernRenderSystem renderer;
+		Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer initialization failed");
+		const auto upload = [&](ModernStageResources &resource, const StageMesh &mesh, bool textured)
+		{
+			Require(renderer.UploadStageResources(resource, mesh), "fixture upload failed");
+			if(!textured) return;
+			Require(renderer.UpdateStageTextures(resource, 0) && resource.BatchTextures()[0].stages[0] != 0,
+				"fixture texture is not resident");
+		};
+		// A strength of 127/255 leaves a fully shadowed white receiver at the
+		// display color 128/255 of the dark receiver, which no sun reaches.
+		ModernStageResources floor, darkFloor, caster;
+		upload(floor, MakeSurface(150, 0, 255), false);
+		upload(darkFloor, MakeSurface(150, 0, 128), false);
+		upload(caster, MakeSurface(25, 65, 255), false);
+		StageShaderConstants constants{};
+		constants.worldViewProjection[0] = 1.0f / 180.0f;
+		constants.worldViewProjection[9] = 1.0f / 180.0f;
+		constants.worldViewProjection[6] = -1.0f / 200.0f;
+		constants.worldViewProjection[14] = 0.7f;
+		constants.worldViewProjection[15] = 1.0f;
+		const FramePointLights lights{};
+		const float black[4] = {0, 0, 0, 1};
+		const auto sunFrame = [](bool enabled)
+		{
+			DirectionalShadowFrame sun{};
+			sun.enabled = enabled;
+			sun.strength = 127.0f / 255.0f;
+			sun.lightDirection[0] = 0.8f;
+			sun.lightDirection[1] = 0.7f;
+			sun.lightDirection[2] = 0.2f;
+			return sun;
+		};
+		const auto frame = [&](bool shadowed, const ModernStageResources &receiver,
+			const ModernStageResources *mask, int maskCount)
+		{
+			Require(renderer.BeginFrame(kSize, kSize, black), "composition frame failed");
+			const auto sun = sunFrame(shadowed);
+			renderer.SetDirectionalShadowFrame(&sun);
+			renderer.DrawMesh(receiver, constants, lights, 0, true);
+			renderer.DrawMesh(caster, constants, lights, 0, true);
+			for(int count = 0; count < maskCount; ++count)
+				renderer.DrawMesh(*mask, constants, lights, 0, true);
+			renderer.CompleteWorld();
+			Pixels pixels;
+			int width = 0, height = 0;
+			Require(renderer.ReadSceneColor(pixels, width, height) && width == kSize && height == kSize,
+				"scene readback failed");
+			renderer.EndFrame(kSize, kSize);
+			return pixels;
+		};
+
+		const auto unshadowed = frame(false, floor, nullptr, 0);
+		const auto shadowed = frame(true, floor, nullptr, 0);
+		const auto dark = frame(false, darkFloor, nullptr, 0);
+		const auto darkened = [&](int x, int y)
+		{
+			const auto pixel = static_cast<std::size_t>(y) * kSize + x;
+			return Red(shadowed, pixel) + 40 < Red(unshadowed, pixel);
+		};
+		// The receiver texel deepest inside the caster's shadow, in either row order.
+		std::size_t probe = 0, shadowPixels = 0;
+		int bestDepth = -1;
+		for(int y = 0; y < kSize; ++y)
+			for(int x = 0; x < kSize; ++x)
+			{
+				const auto pixel = static_cast<std::size_t>(y) * kSize + x;
+				if(!darkened(x, y)) continue;
+				++shadowPixels;
+				int depth = 0;
+				while(depth < kSize)
+				{
+					bool inside = true;
+					for(int dy = -depth - 1; dy <= depth + 1 && inside; ++dy)
+						for(int dx = -depth - 1; dx <= depth + 1 && inside; ++dx)
+						{
+							const int nx = x + dx, ny = y + dy;
+							inside = nx >= 0 && ny >= 0 && nx < kSize && ny < kSize && darkened(nx, ny);
+						}
+					if(!inside) break;
+					++depth;
+				}
+				if(depth > bestDepth)
+				{
+					bestDepth = depth;
+					probe = pixel;
+				}
+			}
+		std::printf("shadow pixels=%zu probe=%zu depth=%d unshadowed=%d shadowed=%d dark=%d\n",
+			shadowPixels, probe, bestDepth, Red(unshadowed, probe), Red(shadowed, probe), Red(dark, probe));
+		Require(shadowPixels > 30 && bestDepth >= 2, "caster did not shadow the receiver");
+		Require(Near(shadowed, dark, probe, 2), "receiver did not get its directional shadow");
+
+		for(const auto &[mode, light] : {std::pair<BlendMode, short>{BlendMode::Shadow, 128},
+			std::pair<BlendMode, short>{BlendMode::InverseShadow, 200}})
+		{
+			ModernStageResources mask;
+			upload(mask, MakeMaterial(material, mode, 150, 0.5f, light), true);
+			const auto once = frame(true, floor, &mask, 1);
+			const auto darkOnce = frame(false, darkFloor, &mask, 1);
+			const auto twice = frame(true, floor, &mask, 2);
+			const auto darkTwice = frame(false, darkFloor, &mask, 2);
+			std::printf("blend=%u composed=%d/%d (shadowed/unshadowed receiver), overlapped=%d/%d\n",
+				static_cast<unsigned>(mode), Red(once, probe), Red(darkOnce, probe), Red(twice, probe),
+				Red(darkTwice, probe));
+			Require(Red(once, probe) + 10 < Red(shadowed, probe), "shadow mask did not darken the receiver");
+			Require(Near(once, darkOnce, probe, 2), "shadow mask applied directional visibility a second time");
+			Require(Red(twice, probe) + 10 < Red(once, probe), "authored overlapping masks were discarded");
+			Require(Near(twice, darkTwice, probe, 2), "overlapping masks did not multiply");
+			mask.Shutdown();
+		}
+
+		for(const auto mode : {BlendMode::Shadow, BlendMode::InverseShadow, BlendMode::Opaque, BlendMode::Alpha})
+		{
+			ModernStageResources surface;
+			upload(surface, MakeMaterial(material, mode, 25, 65, 255), true);
+			Require(renderer.BeginFrame(kSize, kSize, black), "caster frame failed");
+			const auto sun = sunFrame(true);
+			renderer.SetDirectionalShadowFrame(&sun);
+			renderer.DrawMesh(surface, constants, lights, 0, true);
+			renderer.CompleteWorld();
+			const auto draws = renderer.Statistics().shadowDraws;
+			std::vector<float> depth;
+			int size = 0;
+			Require(renderer.ReadDirectionalShadowDepth(0, depth, size) && size > 0, "caster depth readback failed");
+			renderer.EndFrame(kSize, kSize);
+			const float nearest = *std::min_element(depth.begin(), depth.end());
+			const bool maskMaterial = mode == BlendMode::Shadow || mode == BlendMode::InverseShadow;
+			std::printf("blend=%u casterDraws=%llu nearestDepth=%f\n", static_cast<unsigned>(mode),
+				static_cast<unsigned long long>(draws), nearest);
+			Require(maskMaterial ? nearest > 0.999f && draws == 0 : nearest < 0.99f && draws > 0,
+				"shadow mask became an occluder or a real surface stopped casting");
+			surface.Shutdown();
+		}
+		caster.Shutdown();
+		darkFloor.Shutdown();
+		floor.Shutdown();
+		renderer.Shutdown();
+	}
 }
 
 int main()
 {
-    SDL_SetMainReady();
-    if(SDL_Init(SDL_INIT_VIDEO)) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    auto* window = SDL_CreateWindow("Shadow composition fixture", 0, 0, 64, 64,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    auto context = window ? SDL_GL_CreateContext(window) : nullptr;
-    if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-    int status = 0;
-    try
-    {
-        OpenGLRenderBackend backend;
-        Require(backend.Initialize(window, 64, 64, false), "backend failed");
-        OpenGLStageRenderer renderer;
-        Require(renderer.Initialize(&backend), "shader initialization failed");
-        GLuint white = Texture(false, 255), mask = Texture(false, 128);
-        GLuint depth = Texture(true, 0);
-        GLuint depths[] = {depth, depth, depth};
-        renderer.SetShadowTextures(depths);
-        std::vector<WorldVertex> vertices(3);
-        vertices[0].x = -1; vertices[0].y = -1;
-        vertices[1].x = 3; vertices[1].y = -1;
-        vertices[2].x = -1; vertices[2].y = 3;
-        for(auto& vertex : vertices)
-        {
-            vertex.z = 0.5f;
-            for(auto& light : vertex.light) light = 255;
-        }
-        MeshBatch batch{};
-        batch.indexCount = 3;
-        batch.descriptor.textureCount = 1;
-        batch.descriptor.cullMode = CullMode::None;
-        std::vector<MeshBatch> meshBatches{batch};
-        std::vector<unsigned> indices{0, 1, 2};
-        StageMesh source;
-        Require(source.SetData(vertices, indices, meshBatches), "mesh setup failed");
-        OpenGLMesh mesh;
-        Require(mesh.Upload(&backend, source), "mesh upload failed");
-        WorldBatchState state{};
-        state.geometry = batch;
-        state.texturePresent[0] = true;
-        state.baseTextureCount = 1;
-        std::vector<WorldBatchState> batches{state};
-        std::vector<OpenGLBatchTextureSet> textures(1);
-        StageShaderConstants constants{};
-        for(int i = 0; i < 4; ++i) constants.worldViewProjection[i * 5] = 1;
-        for(int c = 0; c < 3; ++c)
-        {
-            constants.lightViewProjection[c][14] = 0.5f;
-            constants.lightViewProjection[c][15] = 1;
-            constants.shadowCascadeCoverage[c] = 0.9f;
-        }
-        constants.shadowCascadeCoverage[3] = 0.08f;
-        constants.shadowParameters[0] = 0.5f;
-        constants.shadowParameters[1] = kShadowReceiverDepthBias;
-        std::fill_n(constants.shadowCascadeTexel, 3, 1.0f / 256);
-        constants.shadowParameters[3] = 3;
-        const auto pixel = [] {
-            unsigned char color[4]{};
-            glReadPixels(32, 32, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, color);
-            return static_cast<int>(color[0]);
-        };
-        for(auto mode : {BlendMode::Shadow, BlendMode::InverseShadow})
-        {
-            backend.Clear(0, 0, 0, 1);
-            batches[0].geometry.descriptor.blendMode = BlendMode::Opaque;
-            textures[0].stages[0] = white;
-            renderer.Draw(&backend, mesh, constants, {}, batches, true, &textures);
-            Require(pixel() >= 126 && pixel() <= 129, "receiver did not get its directional shadow");
-            batches[0].geometry.descriptor.blendMode = mode;
-            textures[0].stages[0] = mask;
-            renderer.Draw(&backend, mesh, constants, {}, batches, false, &textures);
-            std::printf("blend=%u composed=%d expected=64\n", static_cast<unsigned>(mode), pixel());
-            Require(pixel() >= 62 && pixel() <= 66,
-                "shadow mask applied directional visibility a second time");
-            renderer.Draw(&backend, mesh, constants, {}, batches, false, &textures);
-            Require(pixel() >= 30 && pixel() <= 34, "authored overlapping masks were discarded");
-        }
-        OpenGLShadowMap shadow;
-        Require(shadow.Initialize(256), "caster test target failed");
-        ShadowBatchState caster{};
-        caster.geometry = batch;
-        caster.hasBaseTexture = true;
-        for(auto mode : {BlendMode::Shadow, BlendMode::InverseShadow, BlendMode::Opaque, BlendMode::Alpha})
-        {
-            caster.geometry.descriptor.blendMode = mode;
-            shadow.BeginCascade(0);
-            renderer.DrawShadow(mesh, constants, {caster}, &textures);
-            float z = 0;
-            glReadPixels(128, 128, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &z);
-            const bool maskMaterial = mode == BlendMode::Shadow || mode == BlendMode::InverseShadow;
-            Require(maskMaterial ? z > 0.999f : z < 0.6f,
-                "shadow mask became an occluder or a real surface stopped casting");
-            shadow.EndCascades();
-        }
-        shadow.Shutdown();
-        Require(glGetError() == GL_NO_ERROR, "shadow composition emitted GL error");
-        mesh.Shutdown();
-        renderer.Shutdown();
-        glDeleteTextures(1, &white); glDeleteTextures(1, &mask); glDeleteTextures(1, &depth);
-        backend.Shutdown();
-    }
-    catch(const std::exception& error)
-    {
-        std::fprintf(stderr, "%s\n", error.what()); status = 1;
-    }
-    SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-    return status;
+	return RunRenderTest(L"Shadow composition", kSize, kSize, Run);
 }

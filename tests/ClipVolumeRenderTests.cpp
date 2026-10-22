@@ -1,15 +1,16 @@
-#include "render/backends/opengl/OpenGLMesh.h"
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#include "render/backends/opengl/OpenGLShadowMap.h"
-#include "render/backends/opengl/OpenGLStageRenderer.h"
-#include "render/scene/RenderMesh.h"
-#include "render/scene/ShadowBatchState.h"
-#include "render/scene/WorldBatchState.h"
+#include "render/scene/RenderSystem.h"
+#include "presentation/PresentationSettings.h"
+#include "render/resources/CaptureImage.h"
+#include "RenderTestMain.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 class smCHAR;
@@ -19,162 +20,169 @@ DWORD dwPlayTime = 0;
 
 namespace
 {
-using namespace Priston::Render;
+	using namespace Priston::Render;
+	constexpr int kSize = 64;
+	// World units per clip unit of the camera.
+	constexpr float kScale = 100.0f;
 
-void Require(bool value, const char *message)
-{
-	if(!value) throw std::runtime_error(message);
-}
-
-StageShaderConstants Matrix(float translateX)
-{
-	StageShaderConstants constants{};
-	for(int axis = 0; axis < 4; ++axis) constants.worldViewProjection[axis * 5] = 1.0f;
-	constants.worldViewProjection[12] = translateX;
-	return constants;
-}
-
-GLuint WhiteTexture()
-{
-	const unsigned char pixel[] = {255, 255, 255, 255};
-	GLuint texture = 0;
-	glGenTextures(1, &texture);
-	glBindTexture(GL_TEXTURE_2D, texture);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-	Require(texture && glGetError() == GL_NO_ERROR, "white texture setup failed");
-	return texture;
-}
-
-void MakeMesh(OpenGLRenderBackend &backend, OpenGLMesh *mesh, MeshBatch *outBatch)
-{
-	Require(mesh != nullptr && outBatch != nullptr, "clip-volume mesh output missing");
-	std::vector<WorldVertex> vertices(3);
-	vertices[0].x = -0.22f; vertices[0].y = -0.18f;
-	vertices[1].x = 0.22f; vertices[1].y = -0.18f;
-	vertices[2].x = 0.0f; vertices[2].y = 0.24f;
-	for(WorldVertex &vertex : vertices)
+	void Require(bool value, const char *message)
 	{
-		vertex.z = 0.35f; vertex.nz = 1.0f;
-		vertex.light[0] = 255; vertex.light[1] = 80; vertex.light[2] = 40; vertex.light[3] = 255;
+		if(!value) throw std::runtime_error(message);
 	}
-	std::vector<unsigned int> indices{0, 1, 2};
-	std::vector<MeshBatch> batches(1);
-	MeshBatch &batch = batches[0];
-	batch.materialIndex = 0; batch.firstIndex = 0; batch.indexCount = 3;
-	batch.hasBounds = true;
-	batch.boundsMin[0] = -0.22f; batch.boundsMin[1] = -0.18f; batch.boundsMin[2] = 0.35f;
-	batch.boundsMax[0] = 0.22f; batch.boundsMax[1] = 0.24f; batch.boundsMax[2] = 0.35f;
-	batch.descriptor.textureCount = 1; batch.descriptor.writesDepth = true;
-	batch.descriptor.cullMode = CullMode::None;
-	StageMesh source;
-	Require(source.SetData(vertices, indices, batches), "clip-volume mesh setup failed");
-	Require(mesh->Upload(&backend, source), "clip-volume mesh upload failed");
-	*outBatch = batch;
-}
 
-std::array<unsigned char, 4> Pixel()
-{
-	std::array<unsigned char, 4> pixel{};
-	glReadPixels(32, 32, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
-	Require(glGetError() == GL_NO_ERROR, "scene pixel readback failed");
-	return pixel;
-}
+	// The fixture counts world and cascade draws only: no camera depth pass.
+	void DisableScreenSpaceEffects()
+	{
+		auto settings = Priston::Presentation::CurrentGraphicsSettings();
+		settings.temporalAntialiasing = settings.ambientOcclusion = settings.contactShadows = false;
+		settings.screenReflections = settings.localProbes = settings.depthOfField = false;
+		settings.cameraMotionBlur = false;
+		settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
+		Priston::Presentation::SetGraphicsSettings(settings);
+	}
 
-bool IsBlack(const std::array<unsigned char, 4> &pixel)
-{
-	return pixel[0] < 8 && pixel[1] < 8 && pixel[2] < 8;
-}
+	StageShaderConstants Matrix(float translateX)
+	{
+		StageShaderConstants constants{};
+		for(int axis = 0; axis < 3; ++axis) constants.worldViewProjection[axis * 5] = 1.0f / kScale;
+		constants.worldViewProjection[15] = 1.0f;
+		constants.worldViewProjection[12] = translateX;
+		return constants;
+	}
 
-float MinimumDepth(GLuint texture)
-{
-	glBindTexture(GL_TEXTURE_2D, texture);
-	std::vector<float> depth(256u * 256u);
-	glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
-	Require(glGetError() == GL_NO_ERROR, "shadow depth readback failed");
-	return *std::min_element(depth.begin(), depth.end());
-}
+	// One bounded, textured, depth-writing triangle in front of the camera; the
+	// stage upload derives its bounds from the vertices.
+	StageMesh MakeMesh(const EffectMaterial &material)
+	{
+		std::vector<WorldVertex> vertices(3);
+		vertices[0].x = -22; vertices[0].y = -18;
+		vertices[1].x = 22; vertices[1].y = -18;
+		vertices[2].x = 0; vertices[2].y = 24;
+		for(WorldVertex &vertex : vertices)
+		{
+			vertex.z = 35; vertex.nz = 1.0f;
+			vertex.light[0] = 255; vertex.light[1] = 80; vertex.light[2] = 40; vertex.light[3] = 255;
+		}
+		std::vector<unsigned int> indices{0, 1, 2};
+		std::vector<MeshBatch> batches(1);
+		MeshBatch &batch = batches[0];
+		batch.materialIndex = 0; batch.firstIndex = 0; batch.indexCount = 3;
+		batch.legacyMaterial = &material;
+		batch.descriptor.textureCount = 1; batch.descriptor.writesDepth = true;
+		batch.descriptor.cullMode = CullMode::None;
+		StageMesh mesh;
+		Require(mesh.SetData(vertices, indices, batches), "clip-volume mesh setup failed");
+		return mesh;
+	}
 
-void Run(SDL_Window *window)
-{
-	OpenGLRenderBackend backend;
-	Require(backend.Initialize(window, 64, 64, false), "backend initialization failed");
-	OpenGLStageRenderer renderer;
-	Require(renderer.Initialize(&backend), "stage renderer initialization failed");
-	MeshBatch batch{};
-	OpenGLMesh mesh;
-	MakeMesh(backend, &mesh, &batch);
-	WorldBatchState world{};
-	world.geometry = batch; world.texturePresent[0] = true; world.baseTextureCount = 1;
-	std::vector<WorldBatchState> worldBatches{world};
-	const GLuint white = WhiteTexture();
-	std::vector<OpenGLBatchTextureSet> textures(1);
-	textures[0].stages[0] = white;
-	const FramePointLights lights{};
+	bool IsBlack(const std::vector<unsigned char> &pixels)
+	{
+		// Row 32 lies inside the triangle in either row order.
+		const std::size_t offset = (32u * kSize + 32u) * 4u;
+		return pixels[offset] < 8 && pixels[offset + 1] < 8 && pixels[offset + 2] < 8;
+	}
 
-	Require(backend.BeginFrame(), "world frame begin failed");
-	backend.Clear(0, 0, 0, 1);
-	renderer.ResetStatistics();
-	renderer.Draw(&backend, mesh, Matrix(0.0f), lights, worldBatches, true, &textures);
-	Require(!IsBlack(Pixel()), "inside bounded world batch did not change the scene");
-	Require(renderer.Statistics().submittedDraws == 1 && renderer.Statistics().rejectedBatches == 0,
-		"inside bounded world batch did not submit exactly once");
-	backend.Clear(0, 0, 0, 1);
-	renderer.ResetStatistics();
-	renderer.Draw(&backend, mesh, Matrix(3.0f), lights, worldBatches, true, &textures);
-	Require(IsBlack(Pixel()), "outside bounded world batch changed the scene");
-	Require(renderer.Statistics().submittedDraws == 0 && renderer.Statistics().rejectedBatches == 1,
-		"outside bounded world batch was not rejected");
-	backend.Clear(0, 0, 0, 1);
-	renderer.ResetStatistics();
-	renderer.Draw(&backend, mesh, Matrix(0.0f), lights, worldBatches, true, &textures);
-	Require(!IsBlack(Pixel()), "matrix change back inside did not restore bounded world rendering");
-	backend.EndFrame();
+	void Run(Priston::Platform::NativeWindowHandle window)
+	{
+		DisableScreenSpaceEffects();
+		const auto texturePath = std::filesystem::temp_directory_path() /
+			("pt-clip-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count() % 1000000) + ".bmp");
+		struct Cleanup
+		{
+			std::filesystem::path path;
+			~Cleanup() { std::error_code error; std::filesystem::remove(path, error); }
+		} cleanup{texturePath};
+		Require(Capture::Save(texturePath.string(), 2, 2, std::vector<std::uint8_t>(2 * 8, 255), false),
+			"white texture write failed");
+		TextureReference texture{};
+		std::strncpy(texture.Name, texturePath.string().c_str(), sizeof(texture.Name) - 1);
+		EffectMaterial material{};
+		material.TextureCounter = 1;
+		material.smTexture[0] = &texture;
 
-	OpenGLShadowMap shadows;
-	Require(shadows.Initialize(256), "shadow target initialization failed");
-	ShadowBatchState shadow{};
-	shadow.geometry = batch; shadow.hasBaseTexture = true;
-	std::vector<ShadowBatchState> shadowBatches{shadow};
-	renderer.ResetStatistics();
-	shadows.BeginCascade(0);
-	renderer.DrawShadow(mesh, Matrix(0.0f), shadowBatches, &textures);
-	shadows.EndCascades();
-	const float insideDepth = MinimumDepth(shadows.DepthTextures()[0]);
-	Require(insideDepth < 0.99f && renderer.Statistics().shadowDraws == 1,
-		"inside bounded shadow batch did not write cascade depth");
-	renderer.ResetStatistics();
-	shadows.BeginCascade(0);
-	renderer.DrawShadow(mesh, Matrix(3.0f), shadowBatches, &textures);
-	shadows.EndCascades();
-	const float outsideDepth = MinimumDepth(shadows.DepthTextures()[0]);
-	Require(outsideDepth > 0.999f && renderer.Statistics().shadowDraws == 0,
-		"shadow culling matrix did not leave the cascade depth clear");
-	renderer.ResetStatistics();
-	shadows.BeginCascade(0);
-	renderer.DrawShadow(mesh, Matrix(0.0f), shadowBatches, &textures);
-	shadows.EndCascades();
-	Require(MinimumDepth(shadows.DepthTextures()[0]) == insideDepth && renderer.Statistics().shadowDraws == 1,
-		"returning shadow matrix did not restore cascade depth");
-	Require(glGetError() == GL_NO_ERROR, "clip-volume integration emitted GL error");
+		ModernRenderSystem renderer;
+		Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer initialization failed");
+		ModernStageResources resource;
+		Require(renderer.UploadStageResources(resource, MakeMesh(material)), "clip-volume mesh upload failed");
+		Require(renderer.UpdateStageTextures(resource, 0) && resource.BatchTextures()[0].stages[0] != 0,
+			"white texture is not resident");
+		const FramePointLights lights{};
+		const float black[4] = {0, 0, 0, 1};
 
-	shadows.Shutdown(); glDeleteTextures(1, &white); mesh.Shutdown(); renderer.Shutdown(); backend.Shutdown();
-}
+		const auto worldFrame = [&](float translateX)
+		{
+			Require(renderer.BeginFrame(kSize, kSize, black), "world frame begin failed");
+			renderer.DrawMesh(resource, Matrix(translateX), lights, 0, true);
+			renderer.CompleteWorld();
+			std::vector<unsigned char> pixels;
+			int width = 0, height = 0;
+			Require(renderer.ReadSceneColor(pixels, width, height) && width == kSize && height == kSize,
+				"scene pixel readback failed");
+			renderer.EndFrame(kSize, kSize);
+			return pixels;
+		};
+		Require(!IsBlack(worldFrame(0.0f)), "inside bounded world batch did not change the scene");
+		Require(renderer.Statistics().submittedDraws == 1 && renderer.Statistics().rejectedBatches == 0,
+			"inside bounded world batch did not submit exactly once");
+		Require(IsBlack(worldFrame(3.0f)), "outside bounded world batch changed the scene");
+		Require(renderer.Statistics().submittedDraws == 0 && renderer.Statistics().rejectedBatches == 1,
+			"outside bounded world batch was not rejected");
+		Require(!IsBlack(worldFrame(0.0f)), "matrix change back inside did not restore bounded world rendering");
+		Require(renderer.Statistics().submittedDraws == 1 && renderer.Statistics().rejectedBatches == 0,
+			"bounded world batch back inside was not submitted");
+
+		// The cascades follow the shadow focus: far from it, every light volume
+		// excludes the caster. The light's x axis is the world's, so the snapped
+		// cascade matrices return exactly with the focus.
+		struct Cascades
+		{
+			std::array<std::vector<float>, kDirectionalShadowCascadeCount> depth;
+			std::uint64_t draws = 0;
+		};
+		const auto shadowFrame = [&](int focusX)
+		{
+			Require(renderer.BeginFrame(kSize, kSize, black), "shadow frame begin failed");
+			DirectionalShadowFrame sun{};
+			sun.enabled = true;
+			sun.strength = 0.5f;
+			sun.lightDirection[0] = 0.0f;
+			sun.lightDirection[1] = 0.5f;
+			sun.lightDirection[2] = -1.0f;
+			sun.focus = POINT3D{focusX * fONE, 0, 0};
+			renderer.SetDirectionalShadowFrame(&sun);
+			renderer.DrawMesh(resource, Matrix(0.0f), lights, 0, true);
+			renderer.CompleteWorld();
+			Cascades cascades;
+			cascades.draws = renderer.Statistics().shadowDraws;
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+			{
+				int size = 0;
+				Require(renderer.ReadDirectionalShadowDepth(cascade, cascades.depth[cascade], size) && size > 0,
+					"shadow depth readback failed");
+			}
+			renderer.EndFrame(kSize, kSize);
+			return cascades;
+		};
+		const auto nearest = [](const std::vector<float> &depth) { return *std::min_element(depth.begin(), depth.end()); };
+		const auto inside = shadowFrame(0);
+		std::printf("inside shadow draws=%llu nearest depth=%f/%f/%f\n", static_cast<unsigned long long>(inside.draws),
+			nearest(inside.depth[0]), nearest(inside.depth[1]), nearest(inside.depth[2]));
+		Require(nearest(inside.depth[0]) < 0.99f && inside.draws == 1,
+			"inside bounded shadow batch did not write cascade depth");
+		const auto outside = shadowFrame(20000);
+		for(const auto &depth : outside.depth)
+			Require(nearest(depth) > 0.999f, "shadow culling matrix did not leave the cascade depth clear");
+		Require(outside.draws == 0, "outside bounded shadow batch was drawn");
+		const auto restored = shadowFrame(0);
+		Require(restored.depth[0] == inside.depth[0] && restored.draws == 1,
+			"returning shadow matrix did not restore cascade depth");
+
+		resource.Shutdown();
+		renderer.Shutdown();
+	}
 }
 
 int main()
 {
-	SDL_SetMainReady();
-	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-	SDL_Window *window = SDL_CreateWindow("Clip volume render", 0, 0, 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-	SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-	if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-	int result = 0;
-	try { Run(window); } catch(const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-	SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-	return result;
+	return RunRenderTest(L"Clip volume render", kSize, kSize, Run);
 }

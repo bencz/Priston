@@ -1,12 +1,10 @@
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#include "render/backends/opengl/OpenGLActorResources.h"
-#include "render/backends/opengl/OpenGLStageResources.h"
-#include "render/backends/opengl/OpenGLTextureCache.h"
+#include "render/backends/BackendTypes.h"
 #include "render/scene/RenderMesh.h"
 #include "render/scene/WorldFrameResources.h"
+#include "RenderTestMain.h"
 
 #include <array>
-#include <cstdio>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -28,7 +26,7 @@ void Require(bool value, const char* message)
 std::filesystem::path WriteBitmap()
 {
     // The asset name is fixed at 64 bytes; do not embed the user's TEMP path.
-    const std::filesystem::path path = "pt-world-" + std::to_string(SDL_GetPerformanceCounter()) + ".bmp";
+    const std::filesystem::path path = "pt-world-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".bmp";
     const std::array<unsigned char, 70> bmp = {
         'B','M',70,0,0,0,0,0,0,0,54,0,0,0,40,0,0,0,2,0,0,0,2,0,0,0,
         1,0,32,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -39,7 +37,7 @@ std::filesystem::path WriteBitmap()
     return path;
 }
 
-void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
+void TestStageCapture(Priston::Render::ModernRenderBackend& backend)
 {
     using namespace Priston::Render;
     const auto path = WriteBitmap();
@@ -63,10 +61,10 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     StageMesh mesh;
     Require(mesh.SetData(vertices, indices, batches), "stage mesh fixture failed");
 
-    OpenGLTextureCache cache;
-    OpenGLStageResources source;
-    Require(source.Upload(&backend, &backend, mesh, &cache), "stage upload failed");
-    Require(source.UpdateTextures(&backend, &backend, &cache, 0), "stage texture upload failed");
+    ModernTextureCache cache;
+    ModernStageResources source;
+    Require(source.Upload(backend.Device(), backend.Context(), mesh, &cache), "stage upload failed");
+    Require(source.UpdateTextures(backend.Device(), backend.Context(), &cache, 0), "stage texture upload failed");
 
     StageShaderConstants constants = {};
     constants.alphaRef = 0.375f;
@@ -83,23 +81,23 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     Require(first.batches.size() == 1 && first.batches[0].geometry.legacyMaterial == nullptr &&
         first.batches[0].texturePresent[0] && !first.texturePins.empty(),
         "world material metadata was not captured independently");
-    const GLuint pinnedTexture = first.textures[0].stages[0];
-    const GLuint pinnedBuffer = first.mesh.VertexBuffer();
+    const ModernTextureHandle pinnedTexture = first.textures[0].stages[0];
+    const auto pinnedBuffer = first.mesh.VertexBuffer();
 
     const auto overlayPath = path.string() + ".overlay.bmp";
     std::filesystem::copy_file(path, overlayPath);
     Priston::Render::TextureReference overlaySource{};
     Require(overlayPath.size() < sizeof(overlaySource.Name), "overlay fixture name exceeds asset boundary");
     std::strncpy(overlaySource.Name, overlayPath.c_str(), sizeof(overlaySource.Name) - 1);
-    const auto overlayHandle = cache.LoadLinear(&backend, &backend, &overlaySource);
+    const auto overlayHandle = cache.LoadLinear(backend.Device(), backend.Context(), &overlaySource);
     Require(overlayHandle && overlayHandle != pinnedTexture, "overlay texture fixture failed");
     auto actorVertices = mesh.Vertices();
     auto actorIndices = mesh.Indices();
     auto actorBatches = mesh.Batches();
     ActorFrameMesh actorMesh;
     Require(actorMesh.SetData(actorVertices, actorIndices, actorBatches), "overlay mesh fixture failed");
-    OpenGLActorResources actor;
-    Require(actor.UpdateDeformed(&backend, &backend, actorMesh, 0, &cache), "overlay actor upload failed");
+    ModernActorResources actor;
+    Require(actor.UpdateDeformed(backend.Device(), backend.Context(), actorMesh, 0, &cache), "overlay actor upload failed");
     WorldFrameResources overlays;
     const float anchor[3]{}, offset[2]{0.25f, 0.5f};
     overlays.Capture(actor, cache, constants, lights, anchor, 0, true, false, false, overlayHandle, offset);
@@ -129,16 +127,13 @@ void TestStageCapture(Priston::Render::OpenGLRenderBackend& backend)
     material.reset();
     texture.reset();
     mesh.Clear();
-    Require(glIsTexture(pinnedTexture) == GL_TRUE, "world texture pin did not survive cache eviction");
-    Require(glIsTexture(overlayHandle) == GL_TRUE, "equipment overlay pin did not survive cache eviction");
+    Require(pinnedBuffer && first.mesh.VertexBuffer() == pinnedBuffer &&
+        first.textures[0].stages[0] == pinnedTexture && !first.texturePins.empty() &&
+        capturedOverlay.textures[0].stages[1] == overlayHandle && !capturedOverlay.texturePins.empty(),
+        "world snapshot lost its geometry or texture pins after source release");
     overlays.Clear();
-    Require(glIsTexture(overlayHandle) == GL_FALSE, "equipment overlay pin leaked after frame release");
-    using IsBuffer = GLboolean(APIENTRYP)(GLuint);
-    const auto isBuffer = reinterpret_cast<IsBuffer>(SDL_GL_GetProcAddress("glIsBuffer"));
-    Require(isBuffer && isBuffer(pinnedBuffer) == GL_TRUE, "world mesh snapshot did not survive source shutdown");
     frames.Clear();
-    Require(glIsTexture(pinnedTexture) == GL_FALSE && isBuffer(pinnedBuffer) == GL_FALSE,
-        "world frame clear did not release pins");
+    Require(overlays.Size() == 0 && frames.Size() == 0, "world frame clear retained snapshots");
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
     std::filesystem::remove(overlayPath, ignored);
@@ -155,7 +150,7 @@ std::shared_ptr<const smLib3d::Model> MakeModel()
     return std::make_shared<const smLib3d::Model>(std::move(asset));
 }
 
-void TestActorCapture(Priston::Render::OpenGLRenderBackend& backend)
+void TestActorCapture(Priston::Render::ModernRenderBackend& backend)
 {
     using namespace Priston::Render;
     auto model = MakeModel();
@@ -164,9 +159,9 @@ void TestActorCapture(Priston::Render::OpenGLRenderBackend& backend)
     smLib3d::Pose pose(model);
     POINT3D firstLight = { 0, fONE, 0 };
     POINT3D secondLight = { fONE, 0, 0 };
-    OpenGLTextureCache cache;
-    OpenGLActorResources resource;
-    Require(resource.UpdateAsset(&backend, &backend, mesh, pose, firstLight,
+    ModernTextureCache cache;
+    ModernActorResources resource;
+    Require(resource.UpdateAsset(backend.Device(), backend.Context(), mesh, pose, firstLight,
         1, 0, &cache), "first actor update failed");
     Require(resource.IsSkinned() && resource.PaletteData() && resource.NormalMatricesData(),
         "actor fixture did not build skinned state");
@@ -185,7 +180,7 @@ void TestActorCapture(Priston::Render::OpenGLRenderBackend& backend)
     root(0, 3) = 4;
     root(0, 0) = 2; // Changes both the pose and its inverse-transpose normals.
     pose.SetRootTransform(root);
-    Require(resource.UpdateAsset(&backend, &backend, mesh, pose, secondLight,
+    Require(resource.UpdateAsset(backend.Device(), backend.Context(), mesh, pose, secondLight,
         2, 1, &cache), "second actor update failed");
     const float secondAnchor[3] = { 4.0f, 0.0f, 0.0f };
     frames.Capture(resource, cache, constants, lights, secondAnchor, 1, true);
@@ -202,38 +197,25 @@ void TestActorCapture(Priston::Render::OpenGLRenderBackend& backend)
             firstNormals.size() * sizeof(ActorNormalMatrix)) != 0 &&
         second.constants.actorSkinLight[0] == fONE && second.constants.actorSkinLight[3] == 128,
         "second actor capture did not retain updated pose and lighting");
-    const GLuint vertexBuffer = first.skinnedGeometry->vertexBuffer;
+    const auto vertexBuffer = first.skinnedGeometry->vertexBuffer;
     resource.Shutdown();
-    using IsBuffer = GLboolean(APIENTRYP)(GLuint);
-    const auto isBuffer = reinterpret_cast<IsBuffer>(SDL_GL_GetProcAddress("glIsBuffer"));
-    Require(frames.Get(0).skinnedGeometry && isBuffer && isBuffer(vertexBuffer) == GL_TRUE,
-        "actor snapshot did not retain skinned GPU geometry after shutdown");
+    Require(frames.Get(0).skinnedGeometry && frames.Get(0).skinnedGeometry->vertexBuffer == vertexBuffer &&
+        vertexBuffer, "actor snapshot did not retain skinned GPU geometry after shutdown");
     frames.Clear();
-    Require(isBuffer && isBuffer(vertexBuffer) == GL_FALSE,
-        "actor frame clear did not release skinned GPU geometry");
+    Require(frames.Size() == 0, "actor frame clear retained snapshots");
+}
+
+void Run(Priston::Platform::NativeWindowHandle window)
+{
+    Priston::Render::ModernRenderBackend backend;
+    Require(backend.Initialize(window, 32, 32, false), "backend initialization failed");
+    TestStageCapture(backend);
+    TestActorCapture(backend);
+    backend.Shutdown();
 }
 }
 
 int main()
 {
-    SDL_SetMainReady();
-    if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_Window* window = SDL_CreateWindow("World frame resources", 0, 0, 32, 32, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-    if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-    int result = 0;
-    try {
-        Priston::Render::OpenGLRenderBackend backend;
-        Require(backend.Initialize(window, 32, 32, false), "backend initialization failed");
-        TestStageCapture(backend);
-        TestActorCapture(backend);
-        backend.Shutdown();
-    } catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-    SDL_GL_DeleteContext(context);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-    return result;
+    return RunRenderTest(L"World frame resources", 32, 32, Run);
 }

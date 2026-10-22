@@ -181,3 +181,21 @@ found that Direct3D 11 and Vulkan drew projected primitives and UI outside the
 game's scissor rectangle; both now clip to it like OpenGL, whose scissor is
 global state. Tests that check one backend's internals (OpenGL object lifetime,
 Direct3D 11 swap-chain details) leave with that backend.
+
+The shared shading checks (`tests/*Checks.h`: local, environment and soft
+shadow lighting, actor presentation, projected materials, post-process
+resources, point shadow receivers) run on Vulkan through
+`tests/VulkanShadowReceiverTests.cpp`, a fixture that draws into its own RGBA8
+target outside the swap chain's frames with synthetic cascades and point atlas,
+with MSAA 8x and the rasterized-plane regressions. Shadow composition, clip
+volumes, skinned visibility, UI submission (with the Direct3D 11 UI and texture
+update cases), item image alpha, stage uniform uploads, GPU diagnostics and
+world frame resources were rewritten over the generic API and run on every
+backend.
+
+Image parity (crowd benchmark, Ricarten, 30 actors with props and lamps,
+1920x1009, `RenderScale=100`, Direct3D 11 against Vulkan, 2026-10-22): the
+composed image differs by 0.34 (day) and 0.11 (night) on average in 8-bit
+luminance, with 0.11% and 0.003% of pixels beyond 8 steps; the scene before
+the temporal resolve differs beyond 32 steps on 0.016% of pixels, at triangle
+edges.

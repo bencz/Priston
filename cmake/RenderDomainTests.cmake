@@ -222,14 +222,6 @@ if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "d3d11")
     target_link_libraries(PristonD3D11UiSubmissionTests PRIVATE PristonEngine)
     add_test(NAME d3d11-ui-submission COMMAND PristonD3D11UiSubmissionTests)
     set_tests_properties(d3d11-ui-submission PROPERTIES SKIP_RETURN_CODE 77 LABELS gpu)
-    if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda301.bmp" AND
-       EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda302.bmp" AND
-       EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda303.bmp" AND
-       EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda304.bmp")
-        add_test(NAME gpu-item-image-alpha COMMAND PristonD3D11UiSubmissionTests --item-alpha
-            "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
-        set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
-    endif()
     add_executable(PristonD3D11TextureUpdateTests "${PROJECT_SOURCE_DIR}/tests/D3D11TextureUpdateTests.cpp")
     target_link_libraries(PristonD3D11TextureUpdateTests PRIVATE PristonEngine)
     add_test(NAME d3d11-texture-updates COMMAND PristonD3D11TextureUpdateTests)
@@ -348,21 +340,6 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
         add_test(NAME shadow-receivers COMMAND PristonShadowReceiverTests)
     endif()
     set_tests_properties(shadow-receivers PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonSkinnedVisibilityTests "${PROJECT_SOURCE_DIR}/tests/SkinnedVisibilityTests.cpp")
-    target_link_libraries(PristonSkinnedVisibilityTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonSkinnedVisibilityTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME skinned-visibility COMMAND PristonSkinnedVisibilityTests)
-    set_tests_properties(skinned-visibility PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonShadowCompositionTests "${PROJECT_SOURCE_DIR}/tests/ShadowCompositionTests.cpp")
-    target_link_libraries(PristonShadowCompositionTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonShadowCompositionTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME shadow-composition COMMAND PristonShadowCompositionTests)
-    set_tests_properties(shadow-composition PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     if(NOT WIN32)
         add_executable(PristonScreenTextSubmissionTests "${PROJECT_SOURCE_DIR}/tests/ScreenTextSubmissionTests.cpp")
         target_link_libraries(PristonScreenTextSubmissionTests PRIVATE PristonEngine PristonSdlHost)
@@ -370,38 +347,6 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
         set_tests_properties(screen-text-submission PROPERTIES
             SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     endif()
-    add_executable(PristonGpuDiagnosticsTests "${PROJECT_SOURCE_DIR}/tests/GpuDiagnosticsTests.cpp")
-    target_link_libraries(PristonGpuDiagnosticsTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonGpuDiagnosticsTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME gpu-diagnostics COMMAND PristonGpuDiagnosticsTests)
-    set_tests_properties(gpu-diagnostics PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonUiSubmissionTests "${PROJECT_SOURCE_DIR}/tests/UiSubmissionTests.cpp")
-    target_link_libraries(PristonUiSubmissionTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonUiSubmissionTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME ui-submission COMMAND PristonUiSubmissionTests)
-    set_tests_properties(ui-submission PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda301.bmp" AND
-       EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda302.bmp" AND
-       EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda303.bmp" AND
-       EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda304.bmp")
-        add_test(NAME gpu-item-image-alpha COMMAND PristonUiSubmissionTests --item-alpha
-            "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
-        set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
-    endif()
-    add_executable(PristonClipVolumeRenderTests "${PROJECT_SOURCE_DIR}/tests/ClipVolumeRenderTests.cpp")
-    target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME clip-volume-render COMMAND PristonClipVolumeRenderTests)
-    set_tests_properties(clip-volume-render PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonDepthVisibilityTests
         "${PROJECT_SOURCE_DIR}/tests/DepthVisibilityTests.cpp")
     target_link_libraries(PristonDepthVisibilityTests PRIVATE PristonEngine)
@@ -410,15 +355,6 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
     endif()
     add_test(NAME depth-visibility COMMAND PristonDepthVisibilityTests)
     set_tests_properties(depth-visibility PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
-    add_executable(PristonWorldFrameResourcesTests
-        "${PROJECT_SOURCE_DIR}/tests/WorldFrameResourcesTests.cpp")
-    target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME world-frame-resources COMMAND PristonWorldFrameResourcesTests)
-    set_tests_properties(world-frame-resources PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
     add_executable(PristonSkinnedSnapshotTests
         "${PROJECT_SOURCE_DIR}/tests/SkinnedSnapshotTests.cpp")
@@ -459,6 +395,22 @@ if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
 endif()
 
 # Render tests of every backend (RunRenderTest windows).
+add_executable(PristonUiSubmissionTests "${PROJECT_SOURCE_DIR}/tests/UiSubmissionTests.cpp")
+target_link_libraries(PristonUiSubmissionTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonUiSubmissionTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME ui-submission COMMAND PristonUiSubmissionTests)
+set_tests_properties(ui-submission PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+if(EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda301.bmp" AND
+   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda302.bmp" AND
+   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda303.bmp" AND
+   EXISTS "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense/itda304.bmp")
+    add_test(NAME gpu-item-image-alpha COMMAND PristonUiSubmissionTests --item-alpha
+        "${PRISTON_TEST_CLIENT_DIR}/image/Sinimage/Items/Defense")
+    set_tests_properties(gpu-item-image-alpha PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS gpu)
+endif()
 add_executable(PristonAmbientOcclusionRenderTests
     "${PROJECT_SOURCE_DIR}/tests/AmbientOcclusionRenderTests.cpp")
 target_link_libraries(PristonAmbientOcclusionRenderTests PRIVATE PristonEngine)
@@ -495,6 +447,46 @@ endif()
 add_test(NAME world-replay-barriers COMMAND PristonWorldReplayBarrierTests)
 set_tests_properties(world-replay-barriers PROPERTIES
     SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonShadowCompositionTests "${PROJECT_SOURCE_DIR}/tests/ShadowCompositionTests.cpp")
+target_link_libraries(PristonShadowCompositionTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonShadowCompositionTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME shadow-composition COMMAND PristonShadowCompositionTests)
+set_tests_properties(shadow-composition PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonClipVolumeRenderTests "${PROJECT_SOURCE_DIR}/tests/ClipVolumeRenderTests.cpp")
+target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonClipVolumeRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME clip-volume-render COMMAND PristonClipVolumeRenderTests)
+set_tests_properties(clip-volume-render PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonSkinnedVisibilityTests "${PROJECT_SOURCE_DIR}/tests/SkinnedVisibilityTests.cpp")
+target_link_libraries(PristonSkinnedVisibilityTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonSkinnedVisibilityTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME skinned-visibility COMMAND PristonSkinnedVisibilityTests)
+set_tests_properties(skinned-visibility PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonGpuDiagnosticsTests "${PROJECT_SOURCE_DIR}/tests/GpuDiagnosticsTests.cpp")
+target_link_libraries(PristonGpuDiagnosticsTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonGpuDiagnosticsTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME gpu-diagnostics COMMAND PristonGpuDiagnosticsTests)
+set_tests_properties(gpu-diagnostics PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonWorldFrameResourcesTests
+    "${PROJECT_SOURCE_DIR}/tests/WorldFrameResourcesTests.cpp")
+target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonWorldFrameResourcesTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME world-frame-resources COMMAND PristonWorldFrameResourcesTests)
+set_tests_properties(world-frame-resources PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 
 if(Python3_Interpreter_FOUND)
     add_test(NAME source-migration-checker COMMAND "${Python3_EXECUTABLE}"
@@ -520,17 +512,15 @@ add_executable(PristonConstantBufferCacheTests
 target_include_directories(PristonConstantBufferCacheTests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 add_test(NAME constant-buffer-cache COMMAND PristonConstantBufferCacheTests)
 
-if(PRISTON_RENDER_BACKEND STREQUAL "opengl")
-    add_executable(PristonStageUniformUploadTests
-        "${PROJECT_SOURCE_DIR}/tests/StageUniformUploadTests.cpp")
-    target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonEngine)
-    if(TARGET PristonSdlHost)
-        target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonSdlHost)
-    endif()
-    add_test(NAME stage-uniform-uploads COMMAND PristonStageUniformUploadTests)
-    set_tests_properties(stage-uniform-uploads PROPERTIES
-        SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
+add_executable(PristonStageUniformUploadTests
+    "${PROJECT_SOURCE_DIR}/tests/StageUniformUploadTests.cpp")
+target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonStageUniformUploadTests PRIVATE PristonSdlHost)
 endif()
+add_test(NAME stage-uniform-uploads COMMAND PristonStageUniformUploadTests)
+set_tests_properties(stage-uniform-uploads PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 30 LABELS "gpu")
 
 if(WIN32 AND PRISTON_RENDER_BACKEND STREQUAL "opengl")
     # These asset-capable GL hosts omit the application message loop, just like

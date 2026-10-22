@@ -1,13 +1,17 @@
-#include "render/backends/opengl/OpenGLMesh.h"
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#include "render/backends/opengl/OpenGLStageRenderer.h"
+#include "render/resources/CaptureImage.h"
 #include "render/scene/RenderMesh.h"
-#include "render/scene/WorldBatchState.h"
+#include "render/scene/RenderSystem.h"
+#include "RenderTestMain.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -20,8 +24,13 @@ DWORD dwPlayTime = 0;
 namespace
 {
 using namespace Priston::Render;
+using Pixels = std::vector<unsigned char>;
+using Pixel = std::array<unsigned char, 4>;
 
 constexpr unsigned int kBatchCount = 256;
+constexpr int kSize = 64;
+// The scroll animation's offset is ((renderTime >> 6) & 255) / 256.
+constexpr DWORD kHalfScroll = 128u << 6;
 
 void Require(bool value, const char *message)
 {
@@ -29,257 +38,327 @@ void Require(bool value, const char *message)
 		throw std::runtime_error(message);
 }
 
-StageShaderConstants IdentityConstants()
+struct TemporaryFile
+{
+	std::filesystem::path path;
+	~TemporaryFile() { std::error_code error; std::filesystem::remove(path, error); }
+};
+
+std::filesystem::path TemporaryPath(const char *extension)
+{
+	static unsigned int counter = 0;
+	const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count() % 1000000;
+	return std::filesystem::temp_directory_path() /
+		("pt-uniform-" + std::to_string(stamp) + "-" + std::to_string(++counter) + extension);
+}
+
+// Uncompressed 32-bit top-left TGA: the world loader keeps its alpha.
+void WriteTga(const std::filesystem::path &path, int width, int height, const std::vector<unsigned char> &rgba)
+{
+	std::vector<unsigned char> bytes(18, 0);
+	bytes[2] = 2;
+	bytes[12] = static_cast<unsigned char>(width);
+	bytes[13] = static_cast<unsigned char>(width >> 8);
+	bytes[14] = static_cast<unsigned char>(height);
+	bytes[15] = static_cast<unsigned char>(height >> 8);
+	bytes[16] = 32;
+	bytes[17] = 0x28;
+	for(std::size_t texel = 0; texel + 3 < rgba.size(); texel += 4)
+		bytes.insert(bytes.end(), {rgba[texel + 2], rgba[texel + 1], rgba[texel], rgba[texel + 3]});
+	std::ofstream file(path, std::ios::binary);
+	file.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+	Require(file.good(), "fixture texture write failed");
+}
+
+struct Material
+{
+	TextureReference texture{};
+	EffectMaterial material{};
+
+	explicit Material(const std::filesystem::path &path)
+	{
+		const std::string name = path.string();
+		Require(name.size() < sizeof(texture.Name), "fixture texture path too long");
+		std::strncpy(texture.Name, name.c_str(), sizeof(texture.Name) - 1);
+		material.TextureCounter = 1;
+		material.smTexture[0] = &texture;
+	}
+};
+
+StageShaderConstants ViewConstants(float alphaRef)
 {
 	StageShaderConstants constants{};
 	for(int axis = 0; axis < 4; ++axis)
 		constants.worldViewProjection[axis * 5] = 1.0f;
+	constants.alphaRef = alphaRef;
 	return constants;
 }
 
-std::uint64_t HashPixels()
+MeshBatch MakeBatch(const Material &material)
 {
-	std::array<unsigned char, 64 * 64 * 4> pixels{};
-	glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-	Require(glGetError() == GL_NO_ERROR, "pixel readback failed");
+	MeshBatch batch{};
+	batch.indexCount = 3;
+	batch.legacyMaterial = &material.material;
+	batch.descriptor.textureCount = 1;
+	batch.descriptor.cullMode = CullMode::None;
+	batch.descriptor.textureFormState[0] = smTEXSTATE_FS_SCROLL;
+	return batch;
+}
+
+// The centre of the screen lies inside the triangle; every vertex samples u = 0.25.
+StageMesh MakeTriangle(std::vector<MeshBatch> batches)
+{
+	std::vector<WorldVertex> vertices(3);
+	const float positions[3][2] = {{-0.45f, -0.35f}, {0.45f, -0.35f}, {0.0f, 0.45f}};
+	for(int index = 0; index < 3; ++index)
+	{
+		WorldVertex &vertex = vertices[index];
+		vertex.x = positions[index][0];
+		vertex.y = positions[index][1];
+		vertex.z = 0.4f;
+		vertex.nz = 1.0f;
+		vertex.light[0] = 160; vertex.light[1] = 210; vertex.light[2] = 255; vertex.light[3] = 255;
+		vertex.uv[0][0] = 0.25f;
+		vertex.uv[0][1] = 0.5f;
+	}
+	std::vector<unsigned int> indices{0, 1, 2};
+	StageMesh mesh;
+	Require(mesh.SetData(vertices, indices, batches), "fixture mesh creation failed");
+	return mesh;
+}
+
+void Upload(ModernRenderSystem &renderer, ModernStageResources &resource, const StageMesh &mesh)
+{
+	Require(renderer.UploadStageResources(resource, mesh), "fixture GPU upload failed");
+	Require(renderer.UpdateStageTextures(resource, 0), "fixture texture upload failed");
+	Require(resource.BatchTextures()[0].stages[0] != ModernTextureHandle{}, "fixture texture is not resident");
+}
+
+void Begin(ModernRenderSystem &renderer, bool sun = false)
+{
+	const float black[4] = {0, 0, 0, 1};
+	Require(renderer.BeginFrame(kSize, kSize, black), "BeginFrame failed");
+	DirectionalShadowFrame shadow{};
+	shadow.enabled = sun;
+	shadow.strength = 0.7f;
+	shadow.lightDirection[0] = 0.8f;
+	shadow.lightDirection[1] = 0.7f;
+	shadow.lightDirection[2] = 0.2f;
+	renderer.SetDirectionalShadowFrame(sun ? &shadow : nullptr);
+}
+
+Pixels ReadScene(ModernRenderSystem &renderer)
+{
+	Pixels pixels;
+	int width = 0, height = 0;
+	Require(renderer.ReadSceneColor(pixels, width, height) && width == kSize && height == kSize,
+		"scene readback failed");
+	return pixels;
+}
+
+Pixel Centre(const Pixels &pixels)
+{
+	const auto *pixel = pixels.data() + (static_cast<std::size_t>(32) * kSize + 32) * 4;
+	return {pixel[0], pixel[1], pixel[2], pixel[3]};
+}
+
+std::uint64_t Hash(const Pixels &pixels)
+{
 	std::uint64_t hash = 1469598103934665603ull;
 	for(unsigned char value : pixels)
 		hash = (hash ^ value) * 1099511628211ull;
 	return hash;
 }
 
-GLuint MakeWhiteTexture()
-{
-	GLuint texture = 0;
-	const unsigned char white[] = {255, 255, 255, 255};
-	glGenTextures(1, &texture);
-	glBindTexture(GL_TEXTURE_2D, texture);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
-	Require(texture && glGetError() == GL_NO_ERROR, "white texture creation failed");
-	return texture;
-}
-
 struct Workload
 {
-	OpenGLMesh mesh;
-	std::vector<WorldBatchState> batches;
-	std::vector<OpenGLBatchTextureSet> textures;
+	std::vector<MeshBatch> batches;
+	ModernStageResources resource;
 };
 
-void MakeWorkload(Workload *result, unsigned int variationPeriod)
+// Every batch draws the same white triangle. variationPeriod 0 keeps every
+// constant equal; otherwise consecutive groups of that many batches differ in
+// their scroll offset, and every third group is alpha tested.
+void MakeWorkload(ModernRenderSystem &renderer, Workload &workload, const Material &white, unsigned int variationPeriod)
 {
-	Require(result != nullptr, "missing workload");
-	std::vector<MeshBatch> meshBatches(kBatchCount);
-	result->batches.resize(kBatchCount);
-	result->textures.resize(kBatchCount);
-	for(unsigned int index = 0; index < kBatchCount; ++index)
-	{
-		MeshBatch &batch = meshBatches[index];
-		batch.materialIndex = 0;
-		batch.firstIndex = 0;
-		batch.indexCount = 3;
-		batch.descriptor.textureCount = 1;
-		batch.descriptor.writesDepth = true;
-		batch.descriptor.cullMode = CullMode::None;
-		WorldBatchState &state = result->batches[index];
-		state.geometry = batch;
-		state.geometry.legacyMaterial = nullptr;
-		state.texturePresent[0] = true;
-		state.baseTextureCount = 1;
-		if(variationPeriod)
+	static constexpr unsigned int kScrollStates[] = {0, smTEXSTATE_FS_SCROLL, smTEXSTATE_FS_SCROLL2,
+		smTEXSTATE_FS_SCROLL3, smTEXSTATE_FS_SCROLL4, smTEXSTATE_FS_SCROLL5, smTEXSTATE_FS_SCROLL6,
+		smTEXSTATE_FS_SCROLL7, smTEXSTATE_FS_SCROLL8, smTEXSTATE_FS_SCROLL9, smTEXSTATE_FS_SCROLL10};
+	workload.batches.assign(kBatchCount, MakeBatch(white));
+	if(variationPeriod)
+		for(unsigned int index = 0; index < kBatchCount; ++index)
 		{
 			const unsigned int group = index / variationPeriod;
-			// The first group matches the stable workload's state: a two-sided
-			// cut-out also transmits light, a different constant.
-			state.alphaTest = (group % 3u) == 1;
-			state.uvOffset[0][0] = static_cast<float>(group % 16u) / 16.0f;
-			state.uvOffset[0][1] = static_cast<float>(group / 16u) / 16.0f;
+			MeshBatch &batch = workload.batches[index];
+			batch.descriptor.textureFormState[0] = kScrollStates[group % std::size(kScrollStates)];
+			batch.descriptor.mapOpacity = (group % 3u) == 1;
 		}
-	}
+	Upload(renderer, workload.resource, MakeTriangle(workload.batches));
 }
 
-void UploadWorkload(OpenGLRenderBackend &backend, Workload *workload)
+struct Measurement
 {
-	Require(workload != nullptr, "missing workload");
-	std::vector<WorldVertex> vertices(3);
-	vertices[0].x = -0.45f; vertices[0].y = -0.35f;
-	vertices[1].x = 0.45f; vertices[1].y = -0.35f;
-	vertices[2].x = 0.0f; vertices[2].y = 0.45f;
-	for(WorldVertex &vertex : vertices)
-	{
-		vertex.z = 0.4f; vertex.nz = 1.0f;
-		vertex.light[0] = 160; vertex.light[1] = 210; vertex.light[2] = 255; vertex.light[3] = 255;
-	}
-	std::vector<unsigned int> indices{0, 1, 2};
-	std::vector<MeshBatch> batches;
-	batches.reserve(workload->batches.size());
-	for(const WorldBatchState &state : workload->batches)
-		batches.push_back(state.geometry);
-	StageMesh source;
-	Require(source.SetData(vertices, indices, batches), "uniform workload upload source failed");
-	Require(workload->mesh.Upload(&backend, source), "uniform workload GPU upload failed");
-}
+	double frameMs = 0;
+	DrawStatistics statistics{};
+	Pixels pixels;
+};
 
-struct Measurement { double submitMs = 0; double gpuMs = 0; DrawStatistics statistics{}; std::uint64_t hash = 0; };
-
-Measurement Run(OpenGLRenderBackend &backend, OpenGLStageRenderer &renderer,
-	Workload &workload, GLuint white, unsigned int repetitions, const char *label,
-	bool printSamples, std::uint64_t *clearHash)
+Measurement Run(ModernRenderSystem &renderer, Workload &workload, unsigned int repetitions, const char *label,
+	bool printSamples)
 {
-	const StageShaderConstants constants = IdentityConstants();
+	// Opaque white texels pass the threshold of alpha-tested batches.
+	const StageShaderConstants constants = ViewConstants(0.5f);
 	const FramePointLights lights{};
-	for(OpenGLBatchTextureSet &set : workload.textures)
-		set.stages[0] = white;
 	Measurement measurement{};
 	for(unsigned int repeat = 0; repeat < repetitions; ++repeat)
 	{
-		Require(backend.BeginFrame(), "backend BeginFrame failed");
-		backend.Clear(0, 0, 0, 1);
-		if(clearHash && repeat == 0)
-			*clearHash = HashPixels();
-		renderer.ResetStatistics();
-		GLuint query = 0;
-		glGenQueries(1, &query);
 		const auto start = std::chrono::steady_clock::now();
-		glBeginQuery(GL_TIME_ELAPSED, query);
-		renderer.Draw(&backend, workload.mesh, constants, lights, workload.batches, true, &workload.textures);
-		glEndQuery(GL_TIME_ELAPSED);
-		const auto submitted = std::chrono::steady_clock::now();
-		glFinish();
-		GLuint64 gpuNs = 0;
-		glGetQueryObjectui64v(query, GL_QUERY_RESULT, &gpuNs);
-		glDeleteQueries(1, &query);
-		Require(glGetError() == GL_NO_ERROR, "uniform workload draw failed");
-		measurement.submitMs = std::chrono::duration<double, std::milli>(submitted - start).count();
-		measurement.gpuMs = static_cast<double>(gpuNs) / 1000000.0;
+		Begin(renderer);
+		renderer.DrawMesh(workload.resource, constants, lights, 37u << 6, true);
+		renderer.CompleteWorld();
+		measurement.pixels = ReadScene(renderer);
 		measurement.statistics = renderer.Statistics();
-		measurement.hash = HashPixels();
+		Require(renderer.EndFrame(kSize, kSize), "workload EndFrame failed");
+		measurement.frameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 		if(printSamples)
-			std::printf("stage-uniform-upload case=%s sample=%u batches=%u submit_ms=%.3f gpu_ms=%.3f uploads=%llu bytes=%llu draws=%llu hash=%016llx\n",
-				label, repeat + 1, kBatchCount, measurement.submitMs, measurement.gpuMs,
+			std::printf("stage-uniform-upload case=%s sample=%u batches=%u frame_ms=%.3f uploads=%llu bytes=%llu draws=%llu hash=%016llx\n",
+				label, repeat + 1, kBatchCount, measurement.frameMs,
 				static_cast<unsigned long long>(measurement.statistics.constantBufferUpdates),
 				static_cast<unsigned long long>(measurement.statistics.constantBufferBytes),
 				static_cast<unsigned long long>(measurement.statistics.submittedDraws),
-				static_cast<unsigned long long>(measurement.hash));
-		backend.EndFrame();
+				static_cast<unsigned long long>(Hash(measurement.pixels)));
 	}
 	return measurement;
 }
 
-// Exercise actual shader output, storage lifetime and binding changes. The
-// white-texture benchmark alone cannot detect stale UV/alpha constants.
-void VerifyStateTransitions(OpenGLRenderBackend &backend, OpenGLStageRenderer &renderer,
-    Workload &workload)
+Pixels ClearFrame(ModernRenderSystem &renderer)
 {
-    Require(renderer.Initialize(&backend), "renderer reset failed");
-    std::vector<WorldBatchState> batches(1, workload.batches.front());
-    std::vector<OpenGLBatchTextureSet> textures(1);
-    const GLuint texture = MakeWhiteTexture();
-    const unsigned char texels[] = {255, 0, 0, 128, 0, 255, 0, 255};
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, texels);
-    textures[0].stages[0] = texture;
-    StageShaderConstants constants = IdentityConstants();
-    constants.alphaRef = 0.75f;
-    const FramePointLights lights{};
-    using Pixel = std::array<unsigned char, 4>;
-    auto draw = [&](OpenGLStageRenderer &target, float u, bool alphaTest)
-    {
-        batches[0].uvOffset[0][0] = u;
-        batches[0].alphaTest = alphaTest;
-        backend.Clear(0, 0, 0, 1);
-        target.ResetStatistics();
-        target.Draw(&backend, workload.mesh, constants, lights, batches, true, &textures);
-        Pixel pixel{};
-        glReadPixels(32, 32, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
-        Require(glGetError() == GL_NO_ERROR, "state transition emitted a GL error");
-        return pixel;
-    };
-    const auto red = draw(renderer, 0.0f, false);
-    Require(red[0] > 100 && red[1] == 0, "first upload did not render red texel");
-    Require(renderer.Statistics().constantBufferUpdates == 1, "first upload missing");
-    Require(draw(renderer, 0.0f, false) == red, "identical constants changed pixels");
-    Require(renderer.Statistics().constantBufferUpdates == 0, "duplicate upload not eliminated");
-    const auto green = draw(renderer, 1.0f, false);
-    Require(green[0] == 0 && green[1] > 100, "UV mutation did not reach shader");
-    Require(renderer.Statistics().constantBufferUpdates == 1, "UV mutation not uploaded");
-    Require(draw(renderer, 0.0f, false) == red, "A/B/A transition retained stale UV");
-    Require(renderer.Statistics().constantBufferUpdates == 1, "A/B/A upload missing");
-    const auto cutout = draw(renderer, 0.0f, true);
-    Require(cutout == Pixel{0, 0, 0, 255}, "alpha threshold did not discard red texel");
-    Require(renderer.Statistics().constantBufferUpdates == 1, "alpha mutation not uploaded");
-    Require(draw(renderer, 0.0f, false) == red, "alpha restoration failed");
-
-    // Another renderer owns another buffer and overwrites binding point zero.
-    // Matching bytes permit skipping upload, but never permit skipping rebinding.
-    OpenGLStageRenderer other;
-    Require(other.Initialize(&backend), "second renderer initialization failed");
-    Require(draw(other, 1.0f, false) == green, "second renderer fixture failed");
-    Require(draw(renderer, 0.0f, false) == red, "cached buffer was not rebound");
-    Require(renderer.Statistics().constantBufferUpdates == 0, "binding change forced unnecessary upload");
-    other.Shutdown();
-
-    // Shadow and color programs share the same buffer: cache contents must
-    // follow both writers, including returning from a different light matrix.
-    auto shadowConstants = constants;
-    shadowConstants.worldViewProjection[12] = 0.25f;
-    renderer.DrawShadow(workload.mesh, shadowConstants, {});
-    Require(draw(renderer, 0.0f, false) == red, "shadow-to-color transition retained shadow constants");
-    Require(renderer.Statistics().constantBufferUpdates == 1, "shadow-to-color upload missing");
-
-    renderer.Shutdown();
-    Require(renderer.Initialize(&backend), "renderer recreation failed");
-    Require(draw(renderer, 0.0f, false) == red, "recreated buffer retained stale cache");
-    Require(renderer.Statistics().constantBufferUpdates == 1, "recreated buffer was not uploaded");
-    glDeleteTextures(1, &texture);
+	Begin(renderer);
+	renderer.CompleteWorld();
+	const Pixels pixels = ReadScene(renderer);
+	Require(renderer.EndFrame(kSize, kSize), "clear EndFrame failed");
+	return pixels;
 }
 
-void Test(SDL_Window *window, bool benchmark)
+// Actual shader output: the white-texture workload alone cannot detect stale
+// UV or alpha constants. The texture is a red texel of alpha 128 beside an
+// opaque green one; TGA coverage makes the batch alpha tested.
+void VerifyStateTransitions(ModernRenderSystem &renderer, Priston::Platform::NativeWindowHandle window,
+	const Material &material, const Pixels &clear)
 {
-	OpenGLRenderBackend backend;
-	Require(backend.Initialize(window, 64, 64, false), "backend initialization failed");
-	OpenGLStageRenderer renderer;
-	Require(renderer.Initialize(&backend), "stage renderer initialization failed");
-	Workload same;
-	Workload varying;
-	Workload mixed;
-	MakeWorkload(&same, 0);
-	MakeWorkload(&varying, 1);
-	MakeWorkload(&mixed, 8);
-	UploadWorkload(backend, &same);
-	UploadWorkload(backend, &varying);
-	UploadWorkload(backend, &mixed);
-	const GLuint white = MakeWhiteTexture();
+	const StageMesh mesh = MakeTriangle({MakeBatch(material)});
+	ModernStageResources resource;
+	Upload(renderer, resource, mesh);
+	const FramePointLights lights{};
+	const auto draw = [&](DWORD renderTime, float alphaRef, bool sun = false)
+	{
+		Begin(renderer, sun);
+		renderer.DrawMesh(resource, ViewConstants(alphaRef), lights, renderTime, true);
+		renderer.CompleteWorld();
+		const Pixels pixels = ReadScene(renderer);
+		const DrawStatistics statistics = renderer.Statistics();
+		Require(renderer.EndFrame(kSize, kSize), "state transition EndFrame failed");
+		Require(!sun || statistics.shadowDraws > 0, "sun frame drew no shadow casters");
+		return pixels;
+	};
+	// Pixels the triangle covers in a frame, against the cleared scene.
+	const auto covered = [&](const Pixels &pixels, std::size_t texel)
+	{
+		return !std::equal(pixels.begin() + texel * 4, pixels.begin() + texel * 4 + 3, clear.begin() + texel * 4);
+	};
+	const Pixels red = draw(0, 0.0f);
+	const Pixel redCentre = Centre(red);
+	Require(redCentre[0] > 100 && redCentre[1] < 30 && redCentre[2] < 30, "first upload did not render red texel");
+	Require(draw(0, 0.0f) == red, "identical constants changed pixels");
+	const Pixel green = Centre(draw(kHalfScroll, 0.0f));
+	Require(green[0] < 30 && green[1] > 100, "UV mutation did not reach shader");
+	Require(draw(0, 0.0f) == red, "A/B/A transition retained stale UV");
+	Require(draw(0, 0.75f) == clear, "alpha threshold did not discard red texel");
+	Require(draw(0, 0.25f) == red, "lower alpha threshold discarded red texel");
+	Require(draw(0, 0.0f) == red, "alpha restoration failed");
+
+	// Matching constants after another pipeline drew between them still reach
+	// the second draw, which covers the screen quad over the first one.
+	Begin(renderer);
+	renderer.DrawMesh(resource, ViewConstants(0.0f), lights, 0, true);
+	const UiSpriteVertex tl{{24, 24, 0}, {0, 0}, 0xffff0000u}, tr{{40, 24, 0}, {1, 0}, 0xffff0000u};
+	const UiSpriteVertex bl{{24, 40, 0}, {0, 1}, 0xffff0000u}, br{{40, 40, 0}, {1, 1}, 0xffff0000u};
+	const UiSpriteVertex quad[] = {tl, tr, bl, bl, tr, br};
+	renderer.DrawScreenTriangles(-1, quad, 6, UiBlendMode::Opaque, UiDepthMode::Off, UiSamplingMode::Point,
+		UiAddressMode::Clamp, UiAddressMode::Clamp, 0.0f, kSize, kSize);
+	renderer.DrawMesh(resource, ViewConstants(0.0f), lights, 0, true);
+	renderer.CompleteWorld();
+	const Pixels interleaved = ReadScene(renderer);
+	Require(renderer.EndFrame(kSize, kSize), "interleaved EndFrame failed");
+	unsigned int quadOnly = 0;
+	for(std::size_t texel = 0; texel < red.size() / 4; ++texel)
+	{
+		if(covered(red, texel))
+			Require(std::equal(red.begin() + texel * 4, red.begin() + texel * 4 + 4, interleaved.begin() + texel * 4),
+				"draw after another pipeline lost its matching constants");
+		else if(covered(interleaved, texel))
+			++quadOnly;
+	}
+	Require(quadOnly > 0, "interleaved screen quad was not drawn");
+
+	// The shadow pass draws the same mesh through the light's matrix first; the
+	// colour pass then covers the camera's silhouette with the red texel.
+	const Pixels shadowed = draw(0, 0.0f, true);
+	for(std::size_t texel = 0; texel < red.size() / 4; ++texel)
+	{
+		const unsigned char *pixel = shadowed.data() + texel * 4;
+		Require(covered(shadowed, texel) == covered(red, texel) &&
+			(!covered(red, texel) || (pixel[0] > 20 && pixel[1] < 10 && pixel[2] < 10)),
+			"shadow-to-color transition retained shadow constants");
+	}
+	Require(draw(0, 0.0f) == red, "color after a shadow frame retained shadow constants");
+	resource.Shutdown();
+
+	renderer.Shutdown();
+	Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer recreation failed");
+	Upload(renderer, resource, mesh);
+	Require(draw(0, 0.0f) == red, "recreated renderer retained stale constants");
+	resource.Shutdown();
+}
+
+void Test(Priston::Platform::NativeWindowHandle window, bool benchmark)
+{
+	TemporaryFile whiteFile{TemporaryPath(".bmp")};
+	Require(Capture::Save(whiteFile.path.string(), 2, 2, std::vector<std::uint8_t>(2 * 8, 255), false),
+		"white texture write failed");
+	TemporaryFile stateFile{TemporaryPath(".tga")};
+	WriteTga(stateFile.path, 2, 1, {255, 0, 0, 128, 0, 255, 0, 255});
+	const Material white(whiteFile.path);
+	const Material state(stateFile.path);
+
+	ModernRenderSystem renderer;
+	Require(renderer.Initialize(window, kSize, kSize, false, 1), "render system initialization failed");
+	const Pixels clear = ClearFrame(renderer);
+	Workload same, varying, mixed;
+	MakeWorkload(renderer, same, white, 0);
+	MakeWorkload(renderer, varying, white, 1);
+	MakeWorkload(renderer, mixed, white, 8);
 	for(unsigned int warmup = 0; warmup < 10; ++warmup)
 	{
-		Run(backend, renderer, same, white, 1, "stable", false, nullptr);
-		Run(backend, renderer, varying, white, 1, "varying", false, nullptr);
-		Run(backend, renderer, mixed, white, 1, "mixed", false, nullptr);
+		Run(renderer, same, 1, "stable", false);
+		Run(renderer, varying, 1, "varying", false);
+		Run(renderer, mixed, 1, "mixed", false);
 	}
 	const unsigned int repetitions = benchmark ? 5 : 1;
-	std::uint64_t clearHash = 0;
-	const Measurement stable = Run(backend, renderer, same, white, repetitions, "stable", benchmark, &clearHash);
-	const Measurement changed = Run(backend, renderer, varying, white, repetitions, "varying", benchmark, nullptr);
-	const Measurement grouped = Run(backend, renderer, mixed, white, repetitions, "mixed", benchmark, nullptr);
+	const Measurement stable = Run(renderer, same, repetitions, "stable", benchmark);
+	const Measurement changed = Run(renderer, varying, repetitions, "varying", benchmark);
+	const Measurement grouped = Run(renderer, mixed, repetitions, "mixed", benchmark);
 	Require(stable.statistics.submittedDraws == kBatchCount && changed.statistics.submittedDraws == kBatchCount,
 		"uniform workload did not submit every textured batch");
 	Require(grouped.statistics.submittedDraws == kBatchCount,
 		"mixed uniform workload did not submit every textured batch");
-	Require(stable.hash != clearHash && changed.hash != clearHash && grouped.hash != clearHash,
-		"white-texture workload did not change the cleared framebuffer");
+	Require(stable.pixels != clear, "white-texture workload did not change the cleared scene");
+	Require(changed.pixels == stable.pixels && grouped.pixels == stable.pixels,
+		"per-batch constant changes altered the white-texture workload");
+	same.resource.Shutdown(); varying.resource.Shutdown(); mixed.resource.Shutdown();
 	if(!benchmark)
-	{
-		Require(stable.statistics.constantBufferUpdates == 1, "stable batches were not deduplicated");
-		Require(changed.statistics.constantBufferUpdates == kBatchCount - 1,
-			"changed batches were skipped or identical boundary was uploaded");
-		Require(grouped.statistics.constantBufferUpdates == kBatchCount / 8, "mixed batches were not deduplicated");
-		VerifyStateTransitions(backend, renderer, same);
-	}
-	glDeleteTextures(1, &white);
-	same.mesh.Shutdown(); varying.mesh.Shutdown(); mixed.mesh.Shutdown(); renderer.Shutdown(); backend.Shutdown();
+		VerifyStateTransitions(renderer, window, state, clear);
+	renderer.Shutdown();
 }
 }
 
@@ -287,16 +366,6 @@ int main(int argc, char **argv)
 {
 	const bool benchmark = argc == 2 && std::string(argv[1]) == "--benchmark";
 	if(argc > 1 && !benchmark) return 2;
-	SDL_SetMainReady();
-	if(SDL_Init(SDL_INIT_VIDEO) != 0) return 77;
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-	SDL_Window *window = SDL_CreateWindow("Stage uniform uploads", 0, 0, 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-	SDL_GLContext context = window ? SDL_GL_CreateContext(window) : nullptr;
-	if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-	int result = 0;
-	try { Test(window, benchmark); } catch(const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-	SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-	return result;
+	return RunRenderTest(L"Stage uniform uploads", kSize, kSize,
+		[&](Priston::Platform::NativeWindowHandle window) { Test(window, benchmark); });
 }

@@ -1,263 +1,329 @@
-#include "render/backends/opengl/OpenGLRenderBackend.h"
-#include "render/backends/opengl/OpenGLStageRenderer.h"
-#include "render/backends/opengl/OpenGLShadowMap.h"
-#include "render/backends/opengl/OpenGLVertexArray.h"
-#include "render/scene/SkinnedBounds.h"
+#include "render/scene/RenderSystem.h"
+#include "presentation/PresentationSettings.h"
+#include "RenderTestMain.h"
+#include <smLib3d/Library.h>
+
+#include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <stdexcept>
-#include <string>
+#include <vector>
 
 class smCHAR;
-smCHAR* CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("unexpected collision"); }
-DWORD GetSpeedSum(char*) { throw std::runtime_error("unexpected asset hash"); }
+smCHAR *CheckOtherPlayPosi(int, int, int) { throw std::runtime_error("unexpected collision"); }
+DWORD GetSpeedSum(char *) { throw std::runtime_error("unexpected asset hash"); }
 DWORD dwPlayTime = 0;
 
 namespace
 {
-using namespace Priston::Render;
-constexpr unsigned actorCount = 100, boneCount = 16;
-void Require(bool value, const char* message)
-{
-    if(!value) throw std::runtime_error(message);
-}
-std::uint64_t Hash(const void* data, std::size_t bytes)
-{
-    auto* input = static_cast<const unsigned char*>(data);
-    std::uint64_t hash = 1469598103934665603ull;
-    for(std::size_t i = 0; i < bytes; ++i) hash = (hash ^ input[i]) * 1099511628211ull;
-    return hash;
-}
-struct Fixture
-{
-    OpenGLRenderBackend backend;
-    OpenGLStageRenderer renderer;
-    OpenGLShadowMap shadow;
-    GLuint vao = 0, vbo = 0, ibo = 0, texture = 0;
-    SkinnedBounds bounds;
-    std::vector<MeshBatch> batches{1};
-    std::vector<float> palette = std::vector<float>(boneCount * 16);
-    std::array<std::vector<float>, actorCount> framePalettes;
-    std::array<MeshBatch, actorCount> frameGeometry;
-    std::array<ActorNormalMatrix, boneCount> lighting{};
-    std::vector<WorldBatchState> world{1};
-    std::vector<ShadowBatchState> caster{1};
-    std::vector<OpenGLBatchTextureSet> textures{1};
-    StageShaderConstants constants{};
-    bool allVisible = false;
+	using namespace Priston::Render;
+	constexpr int kSize = 128;
+	constexpr unsigned int kActors = 100, kBones = 16, kTrianglesPerBone = 4;
+	// World units per clip unit of the orthographic camera.
+	constexpr float kCameraScale = 128.0f;
+	// Twin joints sit this far on either side of a bone in every axis. Their
+	// blend is exactly the bone, while the bounds they imply reach every view.
+	constexpr double kTwinReach = 16384.0;
 
-    void Initialize(SDL_Window* window)
-    {
-        Require(backend.Initialize(window, 128, 128, false), "backend failed");
-        Require(renderer.Initialize(&backend) && shadow.Initialize(256), "renderer/shadow failed");
-        std::vector<SkinnedVertex> vertices;
-        std::vector<unsigned> indices;
-        for(unsigned bone = 0; bone < boneCount; ++bone)
-            for(unsigned triangle = 0; triangle < 4; ++triangle)
-                for(unsigned corner = 0; corner < 3; ++corner)
-                {
-                    SkinnedVertex vertex{};
-                    vertex.position[0] = float(bone % 4) * 0.015f + (corner == 1 ? 0.01f : 0);
-                    vertex.position[1] = float(bone / 4) * 0.015f + (corner == 2 ? 0.01f : 0);
-                    vertex.position[2] = triangle * 0.0001f;
-                    vertex.joints[0] = static_cast<float>(bone);
-                    vertex.weights[0] = 1;
-                    for(auto &channel : vertex.light) channel = 255;
-                    indices.push_back(static_cast<unsigned>(vertices.size()));
-                    vertices.push_back(vertex);
-                }
-        batches[0].indexCount = static_cast<unsigned>(indices.size());
-        batches[0].descriptor.textureCount = 1;
-        batches[0].descriptor.cullMode = CullMode::None;
-        bounds.Build(vertices, indices, batches);
-        for(auto& values : framePalettes) values.resize(palette.size());
-        glGenBuffers(1, &vbo); glGenBuffers(1, &ibo);
-        Require(CreateSkinnedVertexArray(vbo, ibo, &vao), "VAO failed");
-        glBindVertexArray(vao);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(SkinnedVertex), vertices.data(), GL_STATIC_DRAW);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned), indices.data(), GL_STATIC_DRAW);
-        glBindVertexArray(0);
-        glGenTextures(1, &texture); glBindTexture(GL_TEXTURE_2D, texture);
-        const unsigned char white[] = {255,255,255,255};
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        textures[0].stages[0] = texture;
-        world[0].texturePresent[0] = true;
-        world[0].baseTextureCount = 1;
-        caster[0].hasBaseTexture = true;
-        for(int axis = 0; axis < 4; ++axis) constants.worldViewProjection[axis * 5] = 1;
-    }
-    void Pose(unsigned actor, unsigned frame, bool cull)
-    {
-        const float x = allVisible || actor < 20 ? -0.9f + float(actor % 20) * 0.09f : 3.0f + actor * 0.05f;
-        for(unsigned bone = 0; bone < boneCount; ++bone)
-        {
-            auto* matrix = palette.data() + bone * 16;
-            std::fill(matrix, matrix + 16, 0);
-            const float angle = (frame + bone) * 0.01f;
-            matrix[0] = matrix[5] = std::cos(angle);
-            matrix[1] = std::sin(angle); matrix[4] = -matrix[1];
-            matrix[10] = matrix[15] = 1;
-            matrix[12] = x;
-            matrix[13] = -0.8f + (actor % 5) * 0.3f;
-            matrix[14] = 0.5f;
-        }
-        if(cull) bounds.Update(palette, batches);
-        else batches[0].hasBounds = false;
-        world[0].geometry = caster[0].geometry = batches[0];
-    }
-    std::array<std::uint64_t, 4> Frame(bool cull, unsigned frame, bool readback, bool reusePalettes = false)
-    {
-        renderer.ResetStatistics();
-        renderer.BeginFrame();
-        backend.Clear(0,0,0,1);
-        constants.worldViewProjection[0] = 1;
-        const float anchor[3] = {};
-        // Match frame ownership: evaluate each pose/bound once, then reuse the
-        // immutable snapshot in the camera and all three cascade passes.
-        for(unsigned actor = 0; actor < actorCount; ++actor)
-        {
-            Pose(actor, frame, cull);
-            std::copy(palette.begin(), palette.end(), framePalettes[actor].begin());
-            frameGeometry[actor] = batches[0];
-        }
-        for(unsigned actor = 0; actor < actorCount; ++actor)
-        {
-            world[0].geometry = frameGeometry[actor];
-            renderer.DrawSkinned(&backend, vao, world, framePalettes[actor].data(), lighting.data(), boneCount,
-                constants, {}, anchor, true, &textures, reusePalettes ? actor + 1 : 0);
-        }
-        std::array<std::uint64_t, 4> hashes{};
-        if(readback)
-        {
-            std::vector<unsigned char> pixels(128 * 128 * 4);
-            glReadPixels(0, 0, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-            bool visible = false;
-            for(std::size_t i = 0; i < pixels.size(); i += 4) visible |= pixels[i] != 0;
-            Require(visible, "fixture did not draw visible actors");
-            hashes[0] = Hash(pixels.data(), pixels.size());
-        }
-        for(unsigned cascade = 0; cascade < 3; ++cascade)
-        {
-            shadow.BeginCascade(cascade);
-            // Different light volumes retain casters outside the camera.
-            constants.worldViewProjection[0] = 1.0f / float(2u << cascade);
-            for(unsigned actor = 0; actor < actorCount; ++actor)
-            {
-                caster[0].geometry = frameGeometry[actor];
-                renderer.DrawSkinnedShadow(vao, caster, framePalettes[actor].data(), boneCount, constants, &textures,
-                    reusePalettes ? actor + 1 : 0);
-            }
-            if(readback)
-            {
-                std::vector<float> pixels(256 * 256);
-                glReadPixels(0, 0, 256, 256, GL_DEPTH_COMPONENT, GL_FLOAT, pixels.data());
-                hashes[cascade + 1] = Hash(pixels.data(), pixels.size() * sizeof(float));
-            }
-            shadow.EndCascades();
-        }
-        return hashes;
-    }
-    void Shutdown()
-    {
-        glDeleteTextures(1, &texture); glDeleteVertexArrays(1, &vao);
-        glDeleteBuffers(1, &vbo); glDeleteBuffers(1, &ibo);
-        shadow.Shutdown(); renderer.Shutdown(); backend.Shutdown();
-    }
-};
+	void Require(bool value, const char *message)
+	{
+		if(!value) throw std::runtime_error(message);
+	}
+
+	// The fixture counts world and cascade draws only: no camera depth pass.
+	void DisableScreenSpaceEffects()
+	{
+		auto settings = Priston::Presentation::CurrentGraphicsSettings();
+		settings.temporalAntialiasing = settings.ambientOcclusion = settings.contactShadows = false;
+		settings.screenReflections = settings.localProbes = settings.depthOfField = false;
+		settings.cameraMotionBlur = false;
+		settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
+		Priston::Presentation::SetGraphicsSettings(settings);
+	}
+
+	// Sixteen bones, each owning four stacked white triangles. A twin actor
+	// weights every vertex half to each of two joints instead of one.
+	std::shared_ptr<const smLib3d::Model> MakeActor(bool twin)
+	{
+		smLib3d::Asset asset;
+		asset.nodes.resize(twin ? kBones * 2 : kBones);
+		for(auto &node : asset.nodes) node.joint = true;
+		smLib3d::Texture texture;
+		texture.encodedImage = smLib3d::EncodePng(smLib3d::Image{1, 1, std::vector<std::uint8_t>(4, 255), false});
+		asset.textures.push_back(std::move(texture));
+		asset.materials.resize(1);
+		asset.materials[0].model = smLib3d::MaterialModel::Priston;
+		asset.materials[0].doubleSided = true;
+		smLib3d::TextureBinding binding;
+		binding.texture = 0;
+		binding.semantic = smLib3d::TextureSemantic::BaseColor;
+		asset.materials[0].textures.push_back(binding);
+		asset.meshes.resize(1);
+		auto &mesh = asset.meshes[0];
+		mesh.node = 0;
+		for(unsigned int bone = 0; bone < kBones; ++bone)
+		{
+			if(twin)
+			{
+				mesh.influences.push_back({bone * 2, 0.5});
+				mesh.influences.push_back({bone * 2 + 1, 0.5});
+			}
+			else mesh.influences.push_back({bone, 1.0});
+			for(unsigned int triangle = 0; triangle < kTrianglesPerBone; ++triangle)
+				for(unsigned int corner = 0; corner < 3; ++corner)
+				{
+					mesh.indices.push_back(static_cast<smLib3d::Index>(mesh.positions.size()));
+					mesh.positions.push_back({float(bone % 4) * 6.0f + (corner == 1 ? 4.5f : 0.0f),
+						float(bone / 4) * 6.0f + (corner == 2 ? 4.5f : 0.0f), float(triangle) * 0.25f});
+					mesh.skin.push_back(twin ? smLib3d::InfluenceRange{bone * 2, 2} : smLib3d::InfluenceRange{bone, 1});
+				}
+		}
+		const auto vertices = mesh.positions.size();
+		mesh.normals.assign(vertices, {0, 0, -1});
+		mesh.colors.assign(vertices, {1, 1, 1, 1});
+		mesh.uvSets.assign(1, std::vector<smLib3d::Vec2f>(vertices));
+		mesh.primitives = {{0, static_cast<smLib3d::Index>(mesh.indices.size()), 0}};
+		return std::make_shared<const smLib3d::Model>(std::move(asset));
+	}
+
+	struct Population
+	{
+		std::array<std::array<double, 3>, kActors> origins{};
+	};
+
+	// Twenty actors on camera, seventy beside it within the cascades and ten
+	// outside every light volume; integral origins keep twin translations exact.
+	Population PartialPopulation()
+	{
+		Population population;
+		for(unsigned int actor = 0; actor < kActors; ++actor)
+		{
+			auto &origin = population.origins[actor];
+			if(actor < 20)
+				origin = {-100.0 + (actor % 5) * 48.0, -100.0 + (actor / 5) * 55.0, 0};
+			else if(actor < 90)
+				origin = {200.0 + (actor - 20) * 13.0, -100.0 + ((actor - 20) % 4) * 55.0, 0};
+			else
+				origin = {6000.0 + (actor - 90) * 32.0, 0, 0};
+			origin[2] = actor * 0.5;
+		}
+		return population;
+	}
+
+	Population VisiblePopulation()
+	{
+		Population population;
+		for(unsigned int actor = 0; actor < kActors; ++actor)
+			population.origins[actor] = {-120.0 + (actor % 10) * 24.0, -120.0 + (actor / 10) * 24.0, actor * 0.5};
+		return population;
+	}
+
+	struct Actors
+	{
+		std::shared_ptr<const smLib3d::Model> model;
+		ActorFrameMesh mesh;
+		std::unique_ptr<smLib3d::Pose> pose;
+		std::vector<ModernActorResources> resources = std::vector<ModernActorResources>(kActors);
+		bool twin = false;
+
+		void Initialize(bool twinJoints)
+		{
+			twin = twinJoints;
+			model = MakeActor(twin);
+			mesh.InitializeAsset(model, {});
+			pose = std::make_unique<smLib3d::Pose>(model);
+		}
+
+		// Every bone turns about the actor origin; twin joints add and subtract
+		// the same reach, so the blended transform is the bone's exactly.
+		void Pose(ModernRenderSystem &renderer, unsigned int actor, const std::array<double, 3> &origin,
+			unsigned int frame)
+		{
+			for(unsigned int bone = 0; bone < kBones; ++bone)
+			{
+				const double angle = (frame + bone) * 0.01;
+				smLib3d::Matrix matrix;
+				matrix(0, 0) = matrix(1, 1) = std::cos(angle);
+				matrix(1, 0) = std::sin(angle);
+				matrix(0, 1) = -matrix(1, 0);
+				for(unsigned int side = 0; side < (twin ? 2u : 1u); ++side)
+				{
+					const double reach = twin ? (side ? -kTwinReach : kTwinReach) : 0.0;
+					for(unsigned int axis = 0; axis < 3; ++axis) matrix(axis, 3) = origin[axis] + reach;
+					pose->SetNodeWorldTransform(twin ? bone * 2 + side : bone, matrix);
+				}
+			}
+			const POINT3D light{0, fONE, 0};
+			Require(renderer.UpdateActorResources(resources[actor], mesh, *pose, light, 1, frame) &&
+				resources[actor].IsSkinned(), "actor did not take GPU skinning");
+		}
+
+		void Shutdown()
+		{
+			for(auto &resource : resources) resource.Shutdown();
+		}
+	};
+
+	struct FrameResult
+	{
+		std::vector<unsigned char> camera;
+		std::array<std::vector<float>, kDirectionalShadowCascadeCount> cascades;
+		DrawStatistics statistics;
+	};
+
+	struct Fixture
+	{
+		ModernRenderSystem renderer;
+		Actors actors, twins;
+		StageShaderConstants constants{};
+
+		void Initialize(Priston::Platform::NativeWindowHandle window)
+		{
+			DisableScreenSpaceEffects();
+			Require(renderer.Initialize(window, kSize, kSize, false, 1), "renderer initialization failed");
+			for(auto *set : {&actors, &twins})
+			{
+				set->Initialize(set == &twins);
+				const auto population = PartialPopulation();
+				for(unsigned int actor = 0; actor < kActors; ++actor)
+					set->Pose(renderer, actor, population.origins[actor], 0);
+			}
+			renderer.FinishAssetTextures();
+			for(auto *set : {&actors, &twins})
+				for(auto &resource : set->resources)
+				{
+					renderer.UpdateActorTextures(resource, 0);
+					Require(!resource.BatchTextures().empty() && resource.BatchTextures()[0].stages[0] != 0,
+						"actor texture is not resident");
+				}
+			constants.worldViewProjection[0] = constants.worldViewProjection[5] = 1.0f / kCameraScale;
+			constants.worldViewProjection[10] = 1.0f / 4096.0f;
+			constants.worldViewProjection[14] = 0.5f;
+			constants.worldViewProjection[15] = 1.0f;
+		}
+
+		// Each pose is evaluated once and reused by the camera and all three
+		// cascades, as the game's frame ownership does.
+		FrameResult Frame(Actors &set, const Population &population, unsigned int frame, int focusX,
+			std::initializer_list<unsigned int> cascades, int onlyActor = -1)
+		{
+			for(unsigned int actor = 0; actor < kActors; ++actor)
+				if(onlyActor < 0 || actor == static_cast<unsigned int>(onlyActor))
+					set.Pose(renderer, actor, population.origins[actor], frame);
+			const float black[4] = {0, 0, 0, 1};
+			Require(renderer.BeginFrame(kSize, kSize, black), "frame begin failed");
+			DirectionalShadowFrame sun{};
+			sun.enabled = true;
+			sun.strength = 0.5f;
+			sun.lightDirection[0] = 0.0f;
+			sun.lightDirection[1] = 0.5f;
+			sun.lightDirection[2] = -1.0f;
+			sun.focus = POINT3D{focusX * fONE, 0, 0};
+			renderer.SetDirectionalShadowFrame(&sun);
+			const FramePointLights lights{};
+			for(unsigned int actor = 0; actor < kActors; ++actor)
+			{
+				if(onlyActor >= 0 && actor != static_cast<unsigned int>(onlyActor)) continue;
+				const auto &origin = population.origins[actor];
+				const float anchor[3] = {float(origin[0]), float(origin[1]), float(origin[2])};
+				renderer.DrawMesh(set.resources[actor], constants, lights, anchor, frame, true);
+			}
+			renderer.CompleteWorld();
+			FrameResult result;
+			int width = 0, height = 0;
+			Require(renderer.ReadSceneColor(result.camera, width, height) && width == kSize && height == kSize,
+				"camera readback failed");
+			for(const unsigned int cascade : cascades)
+			{
+				int size = 0;
+				Require(renderer.ReadDirectionalShadowDepth(cascade, result.cascades[cascade], size) && size > 0,
+					"cascade readback failed");
+			}
+			result.statistics = renderer.Statistics();
+			renderer.EndFrame(kSize, kSize);
+			return result;
+		}
+
+		void Shutdown()
+		{
+			actors.Shutdown();
+			twins.Shutdown();
+			renderer.Shutdown();
+		}
+	};
+
+	// Focus 0: the near cascade holds the camera's actors and its neighbours.
+	// Focus -1300: no actor lies inside the near or middle cascade's core, which
+	// the next cascade leaves to it, so the middle and far cascades are complete.
+	constexpr int kNearFocus = 0, kOuterFocus = -1300;
+
+	void RequireSame(const FrameResult &culled, const FrameResult &reference,
+		std::initializer_list<unsigned int> cascades, const char *message)
+	{
+		Require(culled.camera == reference.camera, message);
+		for(const unsigned int cascade : cascades)
+			Require(!culled.cascades[cascade].empty() && culled.cascades[cascade] == reference.cascades[cascade], message);
+	}
+
+	void Run(Priston::Platform::NativeWindowHandle window)
+	{
+		auto fixture = std::make_unique<Fixture>();
+		fixture->Initialize(window);
+		const auto partial = PartialPopulation();
+		const auto reference = fixture->Frame(fixture->twins, partial, 0, kNearFocus, {0});
+		const auto optimized = fixture->Frame(fixture->actors, partial, 0, kNearFocus, {0});
+		const auto &before = reference.statistics, &after = optimized.statistics;
+		std::printf("reference/culled world=%llu/%llu rejected=%llu/%llu shadows=%llu/%llu "
+			"skinnedShadowRejected=%llu/%llu paletteUpdates=%llu/%llu paletteBytes=%llu/%llu\n",
+			(unsigned long long)before.submittedDraws, (unsigned long long)after.submittedDraws,
+			(unsigned long long)before.rejectedBatches, (unsigned long long)after.rejectedBatches,
+			(unsigned long long)before.shadowDraws, (unsigned long long)after.shadowDraws,
+			(unsigned long long)before.skinnedShadowRejected, (unsigned long long)after.skinnedShadowRejected,
+			(unsigned long long)before.actorPaletteUpdates, (unsigned long long)after.actorPaletteUpdates,
+			(unsigned long long)before.actorPaletteBytes, (unsigned long long)after.actorPaletteBytes);
+		Require(std::any_of(optimized.camera.begin(), optimized.camera.end(), [](unsigned char value) { return value != 0; }),
+			"fixture did not draw visible actors");
+		Require(before.submittedDraws == kActors && before.rejectedBatches == 0,
+			"the twin reference was culled");
+		RequireSame(optimized, reference, {0}, "animated camera/cascade clipping changed pixels or depth");
+		Require(after.submittedDraws < before.submittedDraws && after.shadowDraws < before.shadowDraws,
+			"bounds failed to eliminate clipped draws");
+		const auto boneCount = static_cast<std::uint64_t>(fixture->actors.resources[0].BoneCount());
+		Require(after.actorPaletteUpdates < before.actorPaletteUpdates &&
+			after.actorPaletteBytes < kActors * boneCount * (16 * sizeof(float) + sizeof(ActorNormalMatrix)),
+			"rejected actors still uploaded palettes");
+		Require(after.shadowDraws > after.submittedDraws * 3, "off-camera shadow casters disappeared");
+		// Without reuse every cascade draw would upload its palette again.
+		Require(after.actorPaletteUpdates < after.submittedDraws * 2 + after.shadowDraws,
+			"Cascades did not reuse captured position palettes");
+
+		const auto visible = VisiblePopulation();
+		std::vector<unsigned char> firstPose;
+		for(const auto *population : {&partial, &visible})
+			for(unsigned int frame : {1u, 37u, 140u})
+			{
+				const auto culled = fixture->Frame(fixture->actors, *population, frame, kNearFocus, {0});
+				RequireSame(culled, fixture->Frame(fixture->twins, *population, frame, kNearFocus, {0}), {0},
+					"animation or visibility population changed camera/near cascade pixels");
+				const auto outer = fixture->Frame(fixture->actors, *population, frame, kOuterFocus, {1, 2});
+				RequireSame(outer, fixture->Frame(fixture->twins, *population, frame, kOuterFocus, {1, 2}), {1, 2},
+					"animation or visibility population changed camera/outer cascade pixels");
+				if(firstPose.empty()) firstPose = culled.camera;
+				else if(population == &partial && frame == 140)
+					Require(culled.camera != firstPose, "animation did not reach the camera");
+			}
+
+		// One fully clipped actor: no palette uploads in either color or light pass.
+		const auto clipped = fixture->Frame(fixture->actors, partial, 0, kNearFocus, {}, kActors - 1);
+		Require(clipped.statistics.submittedDraws == 0 && clipped.statistics.shadowDraws == 0 &&
+			clipped.statistics.actorPaletteUpdates == 0, "empty actor draw uploaded palette");
+		fixture->Shutdown();
+	}
 }
 
-int main(int argc, char** argv)
+int main()
 {
-    SDL_SetMainReady();
-    if(SDL_Init(SDL_INIT_VIDEO)) return 77;
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    auto* window = SDL_CreateWindow("Skinned visibility", 0, 0, 128, 128, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    auto context = window ? SDL_GL_CreateContext(window) : nullptr;
-    if(!context) { SDL_DestroyWindow(window); SDL_Quit(); return 77; }
-    int result = 0;
-    try
-    {
-        Fixture fixture;
-        fixture.Initialize(window);
-        const auto reference = fixture.Frame(false, 0, true);
-        const auto before = fixture.renderer.Statistics();
-        const auto optimized = fixture.Frame(true, 0, true);
-        const auto after = fixture.renderer.Statistics();
-        Require(reference == optimized, "animated camera/cascade clipping changed pixels or depth");
-        Require(after.submittedDraws < before.submittedDraws && after.shadowDraws < before.shadowDraws,
-            "bounds failed to eliminate clipped draws");
-        Require(after.actorPaletteBytes < before.actorPaletteBytes, "rejected actors still uploaded palettes");
-        Require(after.shadowDraws > after.submittedDraws * 3, "off-camera shadow casters disappeared");
-        Require(fixture.Frame(true, 0, true, true) == optimized, "Palette reuse changed camera/cascade pixels");
-        Require(fixture.renderer.Statistics().actorPaletteBytes < after.actorPaletteBytes,
-            "Cascades did not reuse captured position palettes");
-        std::printf("worldHash=%llu shadowHashes=%llu/%llu/%llu\n", (unsigned long long)reference[0],
-            (unsigned long long)reference[1], (unsigned long long)reference[2], (unsigned long long)reference[3]);
-        std::printf("reference/culled world=%llu/%llu shadows=%llu/%llu paletteBytes=%llu/%llu\n",
-            (unsigned long long)before.submittedDraws, (unsigned long long)after.submittedDraws,
-            (unsigned long long)before.shadowDraws, (unsigned long long)after.shadowDraws,
-            (unsigned long long)before.actorPaletteBytes, (unsigned long long)after.actorPaletteBytes);
-        for(bool allVisible : {false, true})
-        {
-            fixture.allVisible = allVisible;
-            for(unsigned frame : {1u, 37u, 140u})
-                Require(fixture.Frame(false, frame, true) == fixture.Frame(true, frame, true, true),
-                    "animation or visibility population changed camera/cascade pixels");
-        }
-        fixture.allVisible = false;
-        // One fully clipped actor: no palette uploads in either color or light pass.
-        fixture.constants.worldViewProjection[0] = 1;
-        fixture.Pose(99, 0, true);
-        fixture.renderer.ResetStatistics();
-        fixture.renderer.BeginFrame();
-        const float anchor[3] = {};
-        fixture.renderer.DrawSkinned(&fixture.backend, fixture.vao, fixture.world, fixture.palette.data(),
-            fixture.lighting.data(), boneCount, fixture.constants, {}, anchor, true, &fixture.textures, 1);
-        fixture.shadow.BeginCascade(0);
-        fixture.renderer.DrawSkinnedShadow(fixture.vao, fixture.caster, fixture.palette.data(), boneCount,
-            fixture.constants, &fixture.textures, 1);
-        fixture.shadow.EndCascades();
-        Require(fixture.renderer.Statistics().actorPaletteUpdates == 0, "empty actor draw uploaded palette");
-        if(argc == 2 && std::string(argv[1]) == "--benchmark")
-        {
-            const auto finish = reinterpret_cast<void(APIENTRY*)()>(SDL_GL_GetProcAddress("glFinish"));
-            Require(finish != nullptr, "completion function unavailable");
-            for(bool allVisible : {false, true})
-            {
-                fixture.allVisible = allVisible;
-                for(bool cull : {false, true})
-                {
-                    for(bool reuse : {false, true})
-                        for(unsigned frame = 0; frame < 15; ++frame) fixture.Frame(cull, frame, false, reuse);
-                    finish();
-                    // Alternate the paired measurements to avoid assigning
-                    // driver warmup/clock drift to one palette policy.
-                    for(unsigned sample = 0; sample < 10; ++sample)
-                    for(unsigned order = 0; order < 2; ++order)
-                    {
-                        const bool reuse = ((sample + order) & 1u) != 0;
-                        const auto start = std::chrono::steady_clock::now();
-                        for(unsigned frame = 0; frame < 30; ++frame) fixture.Frame(cull, frame, false, reuse);
-                        finish();
-                        const auto ms = std::chrono::duration<double, std::milli>(
-                            std::chrono::steady_clock::now() - start).count() / 30;
-                        std::printf("allVisible=%d cull=%d reuse=%d sample=%u ms=%.6f\n", allVisible, cull, reuse, sample, ms);
-                    }
-                }
-            }
-        }
-        Require(glGetError() == GL_NO_ERROR, "skinned visibility emitted GL error");
-        fixture.Shutdown();
-    }
-    catch(const std::exception& error) { std::fprintf(stderr, "%s\n", error.what()); result = 1; }
-    SDL_GL_DeleteContext(context); SDL_DestroyWindow(window); SDL_Quit();
-    return result;
+	return RunRenderTest(L"Skinned visibility", kSize, kSize, Run);
 }
