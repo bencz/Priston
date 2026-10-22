@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "core/diagnostics/Log.h"
+#include "render/shared/LampFixtures.h"
 
 namespace Priston::Render
 {
@@ -33,6 +34,11 @@ VkBuffer VulkanMesh::VertexBuffer() const
 VkBuffer VulkanMesh::IndexBuffer() const
 {
     return gpuBuffers_ && gpuBuffers_->index ? gpuBuffers_->index->buffer.buffer : VK_NULL_HANDLE;
+}
+
+VkBuffer VulkanMesh::FixtureBuffer() const
+{
+    return gpuBuffers_ && gpuBuffers_->fixture ? gpuBuffers_->fixture->buffer.buffer : VK_NULL_HANDLE;
 }
 
 bool VulkanMesh::HasGpuBuffers() const
@@ -146,6 +152,11 @@ bool VulkanMesh::Upload(Vulkan::Device *device, const StageMesh &mesh)
         VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "mesh indices") : nullptr;
     if(!buffers->index)
         return false;
+    const auto fixtures = LampFixtureSpheres(vertices, indices);
+    buffers->fixture = CreateStatic(*device, fixtures.data(), fixtures.size() * sizeof(fixtures[0]),
+        VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "mesh lamp fixtures");
+    if(!buffers->fixture)
+        return false;
     gpuBuffers_ = buffers;
     spare_.clear();
     dynamic_ = false;
@@ -163,6 +174,7 @@ bool VulkanMesh::ReplaceIndices(Vulkan::Device *device, const StageMesh &mesh)
         return false;
     auto buffers = std::make_shared<GpuBuffers>();
     buffers->vertex = gpuBuffers_->vertex;
+    buffers->fixture = gpuBuffers_->fixture;
     buffers->index = CreateStatic(*device, indices.data(), indices.size() * sizeof(unsigned int),
         VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "mesh LOD indices");
     if(!buffers->index)

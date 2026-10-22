@@ -114,9 +114,11 @@ StageMesh MakeCylinder(const EffectMaterial &material)
     return MakeMesh(vertices, indices, material);
 }
 
-// A floor and, around a lamp at kLampHeight, the four bars of a lantern frame
-// kFrameRadius from the light.
-constexpr float kLampHeight = 100.0f, kFrameRadius = 10.0f;
+// A floor and, around a lamp at kLampHeight, the four bars of its frame
+// hanging from 10 to 50 units below it, 20 units out: their lower parts lie
+// beyond the shadow near plane, inside the reach of a lamp's fixture, and
+// would cast wedges onto the floor in view.
+constexpr float kLampHeight = 100.0f, kFrameOffset = 20.0f;
 StageMesh MakeLantern(const EffectMaterial &material)
 {
     std::vector<WorldVertex> vertices;
@@ -131,11 +133,11 @@ StageMesh MakeLantern(const EffectMaterial &material)
     quad({{{-150, 0, -150}, {150, 0, -150}, {-150, 0, 150}, {150, 0, 150}}});
     for(const auto &bar : std::array<std::array<float, 2>, 4>{{{{1, 1}}, {{1, -1}}, {{-1, 1}}, {{-1, -1}}}})
     {
-        const float x = bar[0] * kFrameRadius * 0.7f, z = bar[1] * kFrameRadius * 0.7f;
-        quad({{{x - 2, kLampHeight - 12, z}, {x + 2, kLampHeight - 12, z}, {x - 2, kLampHeight + 12, z},
-            {x + 2, kLampHeight + 12, z}}});
-        quad({{{x, kLampHeight - 12, z - 2}, {x, kLampHeight - 12, z + 2}, {x, kLampHeight + 12, z - 2},
-            {x, kLampHeight + 12, z + 2}}});
+        const float x = bar[0] * kFrameOffset * 0.7f, z = bar[1] * kFrameOffset * 0.7f;
+        quad({{{x - 2, kLampHeight - 50, z}, {x + 2, kLampHeight - 50, z}, {x - 2, kLampHeight - 10, z},
+            {x + 2, kLampHeight - 10, z}}});
+        quad({{{x, kLampHeight - 50, z - 2}, {x, kLampHeight - 50, z + 2}, {x, kLampHeight - 10, z - 2},
+            {x, kLampHeight - 10, z + 2}}});
     }
     return MakeMesh(vertices, indices, material);
 }

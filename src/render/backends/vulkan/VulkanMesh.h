@@ -46,6 +46,8 @@ class VulkanMesh : public MeshMetadata
     }
     VkBuffer VertexBuffer() const;
     VkBuffer IndexBuffer() const;
+    // Static meshes: per vertex, its small piece's sphere (LampFixtureSpheres).
+    VkBuffer FixtureBuffer() const;
     unsigned int VertexStride() const
     {
         return sizeof(WorldVertex);
@@ -54,7 +56,7 @@ class VulkanMesh : public MeshMetadata
   private:
     struct GpuBuffers
     {
-        std::shared_ptr<VulkanBufferOwner> vertex, index;
+        std::shared_ptr<VulkanBufferOwner> vertex, index, fixture;
         unsigned int vertexCapacity = 0, indexCapacity = 0;
         // The index generation the buffer holds and the submission after which
         // it may be written again.

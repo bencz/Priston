@@ -79,6 +79,9 @@ layout(std140, binding = 0) uniform StageConstants
     // Ray-traced sun shadows (StageFragmentRayQuery): x longest shadow ray in
     // world units.
     vec4 uRayTracing;
+    // Lamp shadow casters (PointFixtureShadowVertex): xyz the lamp's world
+    // position, w the reach of its fixture.
+    vec4 uCasterLight;
 };
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole

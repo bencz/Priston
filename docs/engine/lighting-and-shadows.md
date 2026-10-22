@@ -1655,10 +1655,22 @@ Face order is +X,-X,+Y,-Y,+Z,-Z; receivers load cell `(x, y)` of the face's
 slice with the top-left texture origin.
 Each face uses a 90-degree perspective, near plane 24 (`kPointShadowNearPlane`)
 and far plane equal to the emitter's radius. Geometry closer than the near plane
-cannot occlude that source: a lamp's own fixture never shadows its light.
-Ricarten's lanterns enclose their light within 12 units, which blacked out the
-lamp, and their frame bars, within 24, cast hard wedges on the ground and across
-passing characters (`shadow-artifacts` checks a four-bar frame around a lamp).
+cannot occlude that source. Ricarten's lanterns enclose their light within 12
+units, which blacked out the lamp, and their frame bars, within 24, cast hard
+wedges on the ground and across passing characters.
+
+A lamp's fixture can reach farther (arms, posts, a lantern on a base), so small
+pieces near a lamp cast nothing from it (`render/shared/LampFixtures.h`). A
+static stage mesh carries, per vertex, the bounding sphere of its connected
+piece (triangles sharing positions within 0.01 units) when that radius is at
+most 64 units (`LampFixtureSpheres`, a second vertex stream of `VulkanMesh`);
+in the lamp's static and animated stage faces, `PointFixtureShadowVertex`
+moves every vertex of a piece whose sphere comes within 24 units of the lamp
+out of the clip volume. Props and actors follow the same rule on their caster
+bounds (`IsLampFixture`). Large pieces (ground, walls, buildings) always cast,
+so no light leaks through a wall beside a lamp. `shadow-artifacts` checks a
+frame hanging 10 to 50 units below a lamp (beyond the near plane) and a cast
+shadow that must remain.
 Actors cast into the atlas with the level of detail their view drew
 (`ShadowCascadeReplay::viewLod`, part of each actor's cache key), so a coarse
 level is not shadowed by its own finer triangles.

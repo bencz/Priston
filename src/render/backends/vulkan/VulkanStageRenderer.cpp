@@ -111,6 +111,15 @@ Vulkan::VertexLayout ShadowLayout()
     return layout;
 }
 
+// shadow.vert with PRISTON_POINT_FIXTURE: the fixture spheres at stream 1.
+Vulkan::VertexLayout FixtureShadowLayout()
+{
+    Vulkan::VertexLayout layout = ShadowLayout();
+    layout.bindings.push_back({1, sizeof(float) * 4, VK_VERTEX_INPUT_RATE_VERTEX});
+    layout.attributes.push_back({3, 1, VK_FORMAT_R32G32B32A32_SFLOAT, 0});
+    return layout;
+}
+
 // Locations of shadow_skinned.vert and motion_skinned.vert.
 Vulkan::VertexLayout SkinnedShadowLayout()
 {
@@ -145,7 +154,9 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
         skinnedShadowDepth_.Create(*device, ShadowSkinnedVertex, nullptr, SkinnedShadowLayout()) &&
         skinnedShadowAlpha_.Create(*device, ShadowSkinnedVertex, &ShadowFragment, SkinnedShadowLayout()) &&
         motion_.Create(*device, MotionVertex, &MotionFragment, ShadowLayout()) &&
-        motionSkinned_.Create(*device, MotionSkinnedVertex, &MotionFragment, SkinnedShadowLayout());
+        motionSkinned_.Create(*device, MotionSkinnedVertex, &MotionFragment, SkinnedShadowLayout()) &&
+        fixtureDepth_.Create(*device, PointFixtureShadowVertex, nullptr, FixtureShadowLayout()) &&
+        fixtureAlpha_.Create(*device, PointFixtureShadowVertex, &ShadowFragment, FixtureShadowLayout());
     if(programs && device->Info().rayQuery &&
         !(stageRay_.Create(*device, StageVertex, &StageFragmentRayQuery, StageLayout()) &&
             skinnedRay_.Create(*device, StageSkinnedVertex, &StageFragmentRayQuery, SkinnedLayout()) &&
@@ -185,7 +196,8 @@ void VulkanStageRenderer::Shutdown()
     DestroyClusters();
     lightClusters_.Clear();
     for(Vulkan::Program *program : {&stage_, &skinned_, &shadowDepth_, &shadowAlpha_, &skinnedShadowDepth_,
-        &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_})
+        &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_,
+        &fixtureDepth_, &fixtureAlpha_})
         program->Destroy();
     rayScene_ = nullptr;
     rayCapture_ = false;
@@ -610,6 +622,7 @@ void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, bool s
 {
     shadowSkinned_ = skinned;
     rayIndexBuffer_ = indexBuffer;
+    fixtureBound_ = false;
     context.SetVertexBuffer(0, vertexBuffer, 0);
     context.SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
     // The camera depth with motion writes each surface's motion; casters write depth only.
@@ -648,7 +661,14 @@ bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, unsigned int
 {
     if(rayCapture_)
         return CaptureRayRange(context, first, count, state, alpha);
-    if(!UpdateStageConstants(context, state))
+    if(fixtureBound_)
+    {
+        StageShaderConstants lit = state;
+        std::copy_n(casterLight_, 4, lit.casterLight);
+        if(!UpdateStageConstants(context, lit))
+            return false;
+    }
+    else if(!UpdateStageConstants(context, state))
         return false;
     Vulkan::RasterState raster;
     raster.depthTest = raster.depthWrite = true;
@@ -671,6 +691,7 @@ bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, unsigned int
     // draws have no fragment work.
     const bool alphaTest = state.alphaRef > 0.0f;
     const Vulkan::Program *program = motionPass_ ? (shadowSkinned_ ? &motionSkinned_ : &motion_) :
+        fixtureBound_ ? (alphaTest ? &fixtureAlpha_ : &fixtureDepth_) :
         alphaTest ? (shadowSkinned_ ? &skinnedShadowAlpha_ : &shadowAlpha_) :
         (shadowSkinned_ ? &skinnedShadowDepth_ : &shadowDepth_);
     context.SetProgram(program);
@@ -692,6 +713,11 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
         return;
     const auto prepare = [&] {
         PrepareShadowPipeline(*context, false, mesh.VertexBuffer(), mesh.IndexBuffer());
+        if(casterLightActive_ && !motionPass_ && mesh.FixtureBuffer())
+        {
+            context->SetVertexBuffer(1, mesh.FixtureBuffer(), 0);
+            fixtureBound_ = true;
+        }
         if(rayCapture_)
         {
             rayVertexCount_ = mesh.VertexCount();

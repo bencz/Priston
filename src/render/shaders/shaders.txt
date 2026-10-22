@@ -16,6 +16,7 @@ StageFragmentRayQuery           fragment  stage.frag                     PRISTON
 ShadowVertex                    vertex    shadow.vert
 ShadowSkinnedVertex             vertex    shadow_skinned.vert
 ShadowFragment                  fragment  shadow.frag
+PointFixtureShadowVertex        vertex    shadow.vert                    PRISTON_POINT_FIXTURE
 RayPoseVertex                   vertex    shadow.vert                    PRISTON_RAY_POSE
 RayPoseSkinnedVertex            vertex    shadow_skinned.vert            PRISTON_RAY_POSE
 MotionVertex                    vertex    shadow.vert                    PRISTON_MOTION

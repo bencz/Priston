@@ -97,6 +97,14 @@ class VulkanStageRenderer
     // The ray-traced scene: shadow passes begun while it captures write the
     // casters into it; once built, world draws trace their sun shadows in it.
     void SetRayScene(VulkanRayScene *scene) { rayScene_ = scene && stageRay_.Valid() ? scene : nullptr; }
+    // Static lamp shadow faces: small pieces within reach of the lamp (its
+    // fixture) cast nothing; null ends the lamp's casters.
+    void SetCasterLight(const float *light) noexcept
+    {
+        casterLightActive_ = light != nullptr;
+        for(unsigned int i = 0; i < 4; ++i)
+            casterLight_[i] = light ? light[i] : 0.0f;
+    }
     void BeginRayCapture() noexcept
     {
         BeginShadowPass();
@@ -197,6 +205,7 @@ class VulkanStageRenderer
     Vulkan::Program motion_, motionSkinned_;
     // Ray-query variants (devices with ray queries only).
     Vulkan::Program stageRay_, skinnedRay_, rayPose_, rayPoseSkinned_;
+    Vulkan::Program fixtureDepth_, fixtureAlpha_;
     VkSampler sampler_ = VK_NULL_HANDLE;
     // Legacy cutout casters test mip-filtered alpha without anisotropic taps.
     VkSampler shadowAlphaSampler_ = VK_NULL_HANDLE;
@@ -218,6 +227,10 @@ class VulkanStageRenderer
     Vulkan::Image *reflectionViews_[2] = {};
 
     VulkanRayScene *rayScene_ = nullptr;
+    float casterLight_[4] = {};
+    bool casterLightActive_ = false;
+    // The shadow draw's mesh has fixture spheres bound at stream 1.
+    bool fixtureBound_ = false;
     bool rayCapture_ = false;
     // The capture draw's reserved pose vertices and index buffer.
     std::uint32_t rayBase_ = ~0u, rayVertexCount_ = 0;

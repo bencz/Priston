@@ -2,6 +2,7 @@
 #include "presentation/PresentationSettings.h"
 #include "render/scene/ClipVolume.h"
 #include "render/passes/ShadowMaterialPolicy.h"
+#include "render/shared/LampFixtures.h"
 
 #include <algorithm>
 #include <cmath>
@@ -302,7 +303,8 @@ void ModernRenderSystem::UpdatePointShadows()
             for(std::size_t index = 0; index < pointShadowActors_.size(); ++index)
             {
                 const auto& caster = pointShadowActors_[index];
-                if(!reaches(caster)) continue;
+                if(!reaches(caster) || (caster.bounded && IsLampFixture(light, caster.minimum, caster.maximum)))
+                    continue;
                 casters.push_back(index);
                 sum += MixShadowKey(0, caster.key);
                 ++count;
@@ -338,11 +340,15 @@ void ModernRenderSystem::UpdatePointShadows()
         begin();
         if(!staticPass) stageRenderer_.BeginShadowPass();
         staticPass = true;
+        const float* light = pointShadowCache_.Slots()[slot].light.positionRange;
+        const float fixtureLight[4] = {light[0], light[1], light[2], kLampFixtureReach};
+        stageRenderer_.SetCasterLight(fixtureLight);
         for(unsigned face = 0; face < kPointShadowFaceCount; ++face)
         {
             pointShadowAtlas_.BeginStaticFace(backend_.Context(), slot, face);
             if(projected[slot][face]) DrawStageShadowCasters(matrices[slot][face], ShadowBatchFilter::Static);
         }
+        stageRenderer_.SetCasterLight(nullptr);
         pointShadowCache_.MarkStaticRendered(static_cast<unsigned>(slot));
     }
     if(staticPass) stageRenderer_.EndShadowPass(backend_.Context());
@@ -392,7 +398,13 @@ void ModernRenderSystem::UpdatePointShadows()
                 if(!(faces[slot] & (1u << face)) || (casters.empty() && !stageDynamic[slot][face])) continue;
                 pointShadowAtlas_.BindComposedFace(backend_.Context(), slot, face);
                 if(stageDynamic[slot][face])
+                {
+                    const float* light = pointShadowCache_.Slots()[slot].light.positionRange;
+                    const float fixtureLight[4] = {light[0], light[1], light[2], kLampFixtureReach};
+                    stageRenderer_.SetCasterLight(fixtureLight);
                     DrawStageShadowCasters(matrices[slot][face], ShadowBatchFilter::TimeVariant);
+                    stageRenderer_.SetCasterLight(nullptr);
+                }
                 if(!casters.empty())
                     DrawActorShadowCasters(matrices[slot][face], &casters, &actorReplay);
             }

@@ -32,6 +32,7 @@ add_library(PristonEngine STATIC
     shared/ColorGrading.cpp
     shared/LightClusters.cpp
     shared/StageLightField.cpp
+    shared/LampFixtures.cpp
     ../compat/render/GameFilterEffect.cpp
     bridge/GameRenderDevice.cpp
     ../assets/textures/ImageDecode.cpp

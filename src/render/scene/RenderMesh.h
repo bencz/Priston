@@ -305,8 +305,11 @@ namespace Render
 		float surfaceMotion[4] = {};
 		// Ray-traced sun shadows: x the longest shadow ray in world units.
 		float rayTracing[4] = {};
+		// Lamp shadow casters: xyz the lamp's world position, w the reach
+		// within which small pieces are its fixture (zero outside that pass).
+		float casterLight[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1808,
+	static_assert(sizeof(StageShaderConstants) == 1824,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&

@@ -1,7 +1,9 @@
 #include "render/scene/PointShadow.h"
 #include "render/shared/PointShadowCache.h"
+#include "render/shared/LampFixtures.h"
 #include "render/passes/ShadowMaterialPolicy.h"
 #include "presentation/environment/StageLighting.h"
+#include <array>
 #include <cstdio>
 #include <limits>
 #include <stdexcept>
@@ -269,6 +271,32 @@ void Run()
     ConfigureShadowReceiver(BlendMode::Opaque, source, destination);
     Require(destination.shadowParameters[3] == 3 && destination.pointShadowParameters[0] == kPointShadowLightCount,
         "opaque receiver failed to restore shadow sources");
+
+    // A small bar (one piece of two quads sharing an edge) and a large floor.
+    std::vector<WorldVertex> vertices;
+    const auto vertex = [&](float x, float y, float z) {
+        WorldVertex value{};
+        value.x = x; value.y = y; value.z = z;
+        vertices.push_back(value);
+    };
+    for(const auto& corner : {std::array<float, 3>{0, 0, 0}, {4, 0, 0}, {0, 40, 0}, {4, 40, 0}, {4, 40, 4}})
+        vertex(corner[0], corner[1], corner[2]);
+    for(const auto& corner : {std::array<float, 3>{-200, 0, -200}, {200, 0, -200}, {-200, 0, 200}, {200, 0, 200}})
+        vertex(corner[0], corner[1], corner[2]);
+    const std::vector<unsigned int> indices{0, 1, 2, 2, 1, 3, 2, 3, 4, 5, 6, 7, 7, 6, 8};
+    const auto spheres = LampFixtureSpheres(vertices, indices);
+    Require(spheres.size() == vertices.size(), "fixture spheres do not cover every vertex");
+    for(std::size_t i = 0; i < 5; ++i)
+        Require(spheres[i][3] > 19 && spheres[i][3] < 21 && std::fabs(spheres[i][1] - 20) < 0.001f,
+            "a small piece did not get its bounding sphere");
+    for(std::size_t i = 5; i < vertices.size(); ++i)
+        Require(spheres[i][3] == 0, "a large piece was taken for a lamp fixture");
+    const float bar[2][3] = {{0, 0, 0}, {4, 40, 4}};
+    const float closeLamp[3] = {2, 50, 2}, distantLamp[3] = {2, 120, 2};
+    Require(IsLampFixture(closeLamp, bar[0], bar[1]) && !IsLampFixture(distantLamp, bar[0], bar[1]),
+        "a caster's distance to its lamp did not decide whether it is the lamp's fixture");
+    const float wall[2][3] = {{-200, 0, 0}, {200, 300, 4}};
+    Require(!IsLampFixture(closeLamp, wall[0], wall[1]), "a large caster was taken for a lamp fixture");
 }
 }
 
