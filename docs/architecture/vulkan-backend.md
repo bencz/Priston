@@ -5,7 +5,7 @@ parity: the full render test suite passes on it and its image evidence matches
 Direct3D 11 within the tests' tolerances. Until then the three backends coexist,
 selected at configure time (`PRISTON_RENDER_BACKEND=vulkan`, presets
 `windows-vulkan` and `linux-vulkan`, vcpkg feature `vulkan`: Vulkan headers,
-volk and the Vulkan Memory Allocator). Every `Modern*` type of `BackendTypes.h`
+volk, the Vulkan Memory Allocator and SPIRV-Tools). Every `Modern*` type of `BackendTypes.h`
 has a Vulkan class, so the client and the engine build and run on it; window
 presentation exists only on Windows so far (`VK_KHR_win32_surface`).
 
@@ -13,7 +13,10 @@ presentation exists only on Windows so far (`VK_KHR_win32_surface`).
 
 Shaders stay single-source GLSL 4.50 (`src/render/shaders`). `PristonShaderCompiler
 --backend vulkan` compiles every manifest entry with Vulkan semantics
-(`PRISTON_VULKAN`, SPIR-V 1.6, Vulkan 1.3 environment) and keeps the SPIR-V:
+(`PRISTON_VULKAN`, SPIR-V 1.6, Vulkan 1.3 environment), runs the SPIRV-Tools
+performance passes over it (drivers receive the SPIR-V itself, as FXC optimizes
+the Direct3D 11 DXBC; the world pass got about 0.2 ms faster at 1080p on a GTX
+1050 Ti) and keeps it:
 
 - GLSL and Direct3D give uniform blocks and textures separate binding
   namespaces; Vulkan does not. Uniform blocks keep their source bindings (0-3)
@@ -47,7 +50,9 @@ The viewport is flipped (negative height) so that clip y points up.
   - Vulkan 1.3 instance and device through volk (header-only, built in
     `VulkanMemory.cpp` with the platform's surface definitions).
   - Required: dynamic rendering, synchronization2, `VK_KHR_push_descriptor`.
-    Optional: memory budget and the validation layer.
+    Optional: memory budget and the validation layer (`DevVulkanValidation`
+    key; the device counts the layer's error messages, `ValidationErrors`,
+    and logs the count at shutdown).
   - VMA allocations.
   - Two frames in flight, each with a command pool, fence, acquire semaphore
     and a 16 MiB host-visible upload ring (uniforms, transient vertices,
@@ -83,12 +88,22 @@ The viewport is flipped (negative height) so that clip y points up.
     as Direct3D 11 does without independent blending.
   - The dynamic state covers viewport, scissor, cull, front face, topology,
     depth test/write/compare and bias.
+  - A draw records only what changed since the previous one in the command
+    buffer: the pipeline, each dynamic state, vertex and index buffers and the
+    descriptor bindings set since their last push (a new pipeline layout pushes
+    them all). Preparing ~3,200 draws went from 13 ms to 1.9 ms of CPU per frame.
   - Descriptors are pushed (`vkCmdPushDescriptorSetKHR`). A binding a program
     reads but the caller left empty receives a zeroed 1x1 texture of the view
     type the shader declares (Direct3D 11 reads zero from an empty slot), a
     zeroed uniform buffer or an empty texel view.
-  - Clears use `vkCmdClearAttachments`. Copies, resolves, mip blits, image and
-    buffer uploads and readbacks transition their subresources the same way.
+  - Clears use `vkCmdClearAttachments`. Copies, resolves, mip blits (every
+    layer of a mip in one blit), image and buffer uploads and readbacks
+    transition their subresources the same way.
+  - A sequence of independent passes rendering the mips and layers of one
+    image (the environment probe's filter) transitions the whole image once
+    (`TransitionForRendering`); each subresource's first rendering then needs
+    no barrier. Per-pass barriers made that filter 1.07 ms instead of 0.26 ms
+    on a GTX 1050 Ti.
 - **Pipelines** are cached per program, blend state, attachment formats, sample
   count and alpha-to-coverage; everything else is dynamic.
 
@@ -129,6 +144,18 @@ the differences are the ones Vulkan imposes:
   converted with the device's timestamp period.
 
 It returns 77 without a Vulkan 1.3 device.
+
+## Performance against Direct3D 11
+
+Crowd benchmark, Ricarten at night with 30 actors and the props, visible window,
+GTX 1050 Ti (2026-10-22): every pass except the world costs the same on both
+backends; the world pass is about 1.3 ms slower at 1080p (12.7 against 11.4 ms)
+and 2.7 ms at 4K. That is about 7% of the per-pixel cost plus about 0.4 ms
+fixed, with the SPIR-V optimized; the driver's code generation from SPIR-V,
+not the API work, accounts for it. CPU time per frame is within 1 ms of
+Direct3D 11. Rendering the world at 77% of the output (`RenderScale`, temporal
+upscaling) brings the Vulkan world pass to 8.7 ms and the frame from 21.9 to
+16.4 ms on the same view.
 
 ## Milestones
 

@@ -1,6 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "RenderTestWindow.h"
 #include "render/scene/RenderMath.h"
+#include "presentation/PresentationSettings.h"
 #include <smLib3d/Library.h>
 #ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
@@ -774,13 +775,16 @@ void CheckFoliage(ModernRenderSystem &renderer, Scene &scene)
     const float edge[3] = {60, 0, -40};
     const auto moves = [&](std::uint32_t script) {
         Model surface(renderer, panel(smLib3d::AlphaMode::Opaque, script));
+        // The environment and local probes recapture a face per frame: two
+        // six-frame cycles let both settle before the images are compared.
+        constexpr int kProbeFrames = 13;
         scene.time = 1000;
-        scene.Frame(surface, edge);
-        scene.Frame(surface, edge);
+        for (int frame = 0; frame < kProbeFrames; ++frame)
+            scene.Frame(surface, edge);
         const auto before = scene.image;
         scene.time = 2400;
-        scene.Frame(surface, edge);
-        scene.Frame(surface, edge);
+        for (int frame = 0; frame < kProbeFrames; ++frame)
+            scene.Frame(surface, edge);
         std::size_t changed = 0;
         for (std::size_t i = 0; i < before.size(); i += 4)
             changed += before[i] != scene.image[i] || before[i + 1] != scene.image[i + 1] ||
@@ -852,6 +856,10 @@ void Run(Priston::Platform::NativeWindowHandle window)
 int main()
 {
     int result = 0;
+    // The checks read the scene itself, at the output's size.
+    auto graphics = Priston::Presentation::CurrentGraphicsSettings();
+    graphics.renderScale = 100;
+    Priston::Presentation::SetGraphicsSettings(graphics);
 #ifndef PRISTON_RENDER_OPENGL
     const auto window = CreateRenderTestWindow(L"Environment lighting", kSize, kSize);
     if (!window) return 77;

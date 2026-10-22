@@ -59,6 +59,7 @@ bool VulkanFilterEffect::BeginScene(Vulkan::Device *device, Vulkan::Context *con
     if(!ResizeSceneTarget(*device, width, height))
         return false;
     sceneResolved_ = false;
+    overlayActive_ = false;
     context->UnbindTextures(kVulkanTextureBindingBase, 2);
     const Vulkan::RenderTarget color{scene_.get()};
     const Vulkan::RenderTarget depth{depth_.get()};
@@ -74,12 +75,13 @@ bool VulkanFilterEffect::BeginScene(Vulkan::Device *device, Vulkan::Context *con
 
 void VulkanFilterEffect::ClearDepth(Vulkan::Context *context)
 {
-    if(!context || !depth_)
+    Vulkan::Image *depth = overlayActive_ ? overlayDepth_.get() : depth_.get();
+    if(!context || !depth)
         return;
-    if(context->DepthTarget().image == depth_.get())
+    if(context->DepthTarget().image == depth)
         context->ClearDepth(1.0f);
     else
-        context->ClearDepthImage(*depth_, 1.0f);
+        context->ClearDepthImage(*depth, 1.0f);
 }
 
 Vulkan::Image *VulkanFilterEffect::ResolveScene(Vulkan::Context *context)
@@ -101,7 +103,7 @@ void VulkanFilterEffect::Apply(Vulkan::Context *context, Vulkan::Image *target, 
 {
     if(!ready_ || !context || !target || !scene_ || width <= 0 || height <= 0)
         return;
-    EnsureEffectTargets(context->Owner());
+    EnsureEffectTargets(context->Owner(), width, height);
     ResolveScene(context);
     sceneResolved_ = false;
     context->SetRenderTargets(nullptr, 0, nullptr);
@@ -245,7 +247,40 @@ bool VulkanFilterEffect::EnsureLayerTargets(Vulkan::Device &device)
     return true;
 }
 
-bool VulkanFilterEffect::CaptureWorldLayer(Vulkan::Context *context)
+bool VulkanFilterEffect::EnsureOverlayTargets(Vulkan::Device &device, int width, int height)
+{
+    if(overlays_[2] && overlayWidth_ == width && overlayHeight_ == height)
+        return true;
+    ReleaseOverlayTargets();
+    for(auto &overlay : overlays_)
+        overlay = CreateColorTarget(device, width, height, "overlay target");
+    Vulkan::ImageDesc depthDesc;
+    depthDesc.format = depth_->Desc().format;
+    depthDesc.width = static_cast<std::uint32_t>(width);
+    depthDesc.height = static_cast<std::uint32_t>(height);
+    depthDesc.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    overlayDepth_ = device.CreateImage(depthDesc, "overlay depth");
+    if(!overlays_[0] || !overlays_[1] || !overlays_[2] || !overlayDepth_)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Create overlay targets %dx%d failed", width, height);
+        ReleaseOverlayTargets();
+        return false;
+    }
+    overlayWidth_ = width;
+    overlayHeight_ = height;
+    return true;
+}
+
+void VulkanFilterEffect::ReleaseOverlayTargets()
+{
+    for(auto &overlay : overlays_)
+        overlay.reset();
+    overlayDepth_.reset();
+    overlayWidth_ = overlayHeight_ = 0;
+    overlayActive_ = false;
+}
+
+bool VulkanFilterEffect::CaptureWorldLayer(Vulkan::Context *context, int outputWidth, int outputHeight)
 {
     if(!ready_ || !context || !scene_ || !EnsureLayerTargets(context->Owner()))
         return false;
@@ -253,11 +288,34 @@ bool VulkanFilterEffect::CaptureWorldLayer(Vulkan::Context *context)
         context->ResolveImage(*scene_, *layers_[0]);
     else
         context->CopyImage(*scene_, 0, 0, *layers_[0], 0, 0);
+    if((outputWidth <= width_ && outputHeight <= height_) ||
+        !EnsureOverlayTargets(context->Owner(), outputWidth, outputHeight))
+        return true;
+    blend_ = {};
+    DrawPass(*context, overlays_[0].get(), outputWidth, outputHeight, layers_[0].get(), nullptr, 0, width_, height_);
+    context->UnbindTextures(kVulkanTextureBindingBase, 6);
+    context->CopyImage(*overlays_[0], 0, 0, *overlays_[1], 0, 0);
+    const Vulkan::RenderTarget color{overlays_[0].get()};
+    const Vulkan::RenderTarget depth{overlayDepth_.get()};
+    context->SetRenderTargets(&color, 1, &depth);
+    context->SetViewport(0.0f, 0.0f, static_cast<float>(outputWidth), static_cast<float>(outputHeight));
+    context->ClearDepth(1.0f);
+    overlayActive_ = true;
     return true;
 }
 
 Vulkan::Image *VulkanFilterEffect::SeparateOverlays(Vulkan::Context *context)
 {
+    if(overlayActive_ && ready_ && context)
+    {
+        context->SetRenderTargets(nullptr, 0, nullptr);
+        blend_ = {};
+        DrawPass(*context, overlays_[2].get(), overlayWidth_, overlayHeight_, overlays_[0].get(), overlays_[1].get(), 12,
+            overlayWidth_, overlayHeight_);
+        context->UnbindTextures(kVulkanTextureBindingBase, 6);
+        context->SetRenderTargets(nullptr, 0, nullptr);
+        return overlays_[2].get();
+    }
     if(!ready_ || !context || !layers_[1] || !ResolveScene(context))
         return nullptr;
     blend_ = {};
@@ -414,13 +472,21 @@ bool VulkanFilterEffect::ResizeSceneTarget(Vulkan::Device &device, int width, in
     return true;
 }
 
-void VulkanFilterEffect::EnsureEffectTargets(Vulkan::Device &device)
+void VulkanFilterEffect::EnsureEffectTargets(Vulkan::Device &device, int width, int height)
 {
+    if(history_[1] && (historyWidth_ != width || historyHeight_ != height))
+    {
+        for(auto &history : history_)
+            history.reset();
+        historyAllocationAttempted_ = historyValid_ = false;
+    }
     if(settings_.motionBlur && !historyAllocationAttempted_)
     {
         historyAllocationAttempted_ = true;
+        historyWidth_ = width;
+        historyHeight_ = height;
         for(auto &history : history_)
-            history = CreateColorTarget(device, width_, height_, "filter history");
+            history = CreateColorTarget(device, width, height, "filter history");
         if(!history_[0] || !history_[1])
         {
             Log::getInstance()->output(LOG_ERROR, "Create filter history targets failed; motion accumulation unavailable");
@@ -484,6 +550,7 @@ void VulkanFilterEffect::ReleaseSceneTarget()
     layerAllocationAttempted_ = false;
     for(auto &layer : layers_)
         layer.reset();
+    ReleaseOverlayTargets();
     ReleaseBloom();
     ReleaseAdaptation();
     quarter_.reset();

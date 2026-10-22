@@ -107,7 +107,7 @@ namespace Render
 		if(localCaptureFrame_ && !backdrop && !resource.IsSkinned())
 			localResources_.Capture(resource, textureCache_, drawConstants, frameLights, worldAnchor, renderTime,
 				depthWriteEnabled, false, false, overlayTexture, overlay.uvOffset, blend);
-		if(backdrop && environmentProbe_.Ready())
+		if(backdrop && environmentProbes_[0].Ready())
 			environmentResources_.Capture(resource, textureCache_, drawConstants, frameLights,
 				worldAnchor, renderTime, depthWriteEnabled, false, false, overlayTexture, overlay.uvOffset, blend);
 		sceneCommands_.AddWorld(worldFrameResources_.Size() - 1);

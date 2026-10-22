@@ -174,6 +174,7 @@ namespace Render
 		if(!ResizeSceneTarget(device, width, height))
 			return false;
 		sceneResolved_ = false;
+		overlayActive_ = false;
 
 		ID3D11ShaderResourceView *nullViews[2] = {};
 		context->PSSetShaderResources(0, 2, nullViews);
@@ -196,8 +197,9 @@ namespace Render
 
 	void D3D11FilterEffect::ClearDepth(ID3D11DeviceContext *context)
 	{
-		if(context && depthView_)
-			context->ClearDepthStencilView(depthView_, D3D11_CLEAR_DEPTH, 1.0f, 0);
+		ID3D11DepthStencilView *depth = overlayActive_ ? overlayDepthView_ : depthView_;
+		if(context && depth)
+			context->ClearDepthStencilView(depth, D3D11_CLEAR_DEPTH, 1.0f, 0);
 	}
 
 	ID3D11ShaderResourceView *D3D11FilterEffect::ResolveScene(ID3D11DeviceContext *context)
@@ -221,7 +223,7 @@ namespace Render
 	{
 		if(!ready_ || !context || !targetView || !sceneShaderView_ || width <= 0 || height <= 0)
 			return;
-		EnsureEffectTargets(context);
+		EnsureEffectTargets(context, width, height);
 		ResolveScene(context);
 		sceneResolved_ = false;
 		context->OMSetRenderTargets(0, NULL, NULL);
@@ -433,7 +435,60 @@ namespace Render
 		return created;
 	}
 
-	bool D3D11FilterEffect::CaptureWorldLayer(ID3D11DeviceContext *context)
+	bool D3D11FilterEffect::EnsureOverlayTargets(ID3D11DeviceContext *context, int width, int height)
+	{
+		if(overlayShaderViews_[2] && overlayWidth_ == width && overlayHeight_ == height)
+			return true;
+		ReleaseOverlayTargets();
+		ID3D11Device *device = nullptr;
+		context->GetDevice(&device);
+		if(!device)
+			return false;
+		D3D11_TEXTURE2D_DESC desc = {};
+		desc.Width = static_cast<UINT>(width);
+		desc.Height = static_cast<UINT>(height);
+		desc.MipLevels = 1;
+		desc.ArraySize = 1;
+		desc.Format = kSceneFormat;
+		desc.SampleDesc.Count = 1;
+		desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+		bool created = true;
+		for(int index = 0; created && index < 3; ++index)
+			created = SUCCEEDED(device->CreateTexture2D(&desc, NULL, &overlayTextures_[index])) &&
+				SUCCEEDED(device->CreateRenderTargetView(overlayTextures_[index], NULL, &overlayTargetViews_[index])) &&
+				SUCCEEDED(device->CreateShaderResourceView(overlayTextures_[index], NULL, &overlayShaderViews_[index]));
+		D3D11_TEXTURE2D_DESC depthDesc = desc;
+		depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+		depthDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+		created = created && SUCCEEDED(device->CreateTexture2D(&depthDesc, NULL, &overlayDepthTexture_)) &&
+			SUCCEEDED(device->CreateDepthStencilView(overlayDepthTexture_, NULL, &overlayDepthView_));
+		device->Release();
+		if(!created)
+		{
+			Log::getInstance()->output(LOG_ERROR, "Create overlay targets %dx%d failed", width, height);
+			ReleaseOverlayTargets();
+			return false;
+		}
+		overlayWidth_ = width;
+		overlayHeight_ = height;
+		return true;
+	}
+
+	void D3D11FilterEffect::ReleaseOverlayTargets()
+	{
+		for(int index = 0; index < 3; ++index)
+		{
+			SafeRelease(&overlayShaderViews_[index]);
+			SafeRelease(&overlayTargetViews_[index]);
+			SafeRelease(&overlayTextures_[index]);
+		}
+		SafeRelease(&overlayDepthView_);
+		SafeRelease(&overlayDepthTexture_);
+		overlayWidth_ = overlayHeight_ = 0;
+		overlayActive_ = false;
+	}
+
+	bool D3D11FilterEffect::CaptureWorldLayer(ID3D11DeviceContext *context, int outputWidth, int outputHeight)
 	{
 		if(!ready_ || !context || !sceneTexture_ || !EnsureLayerTargets(context))
 			return false;
@@ -441,11 +496,40 @@ namespace Render
 			context->ResolveSubresource(layerTextures_[0], 0, sceneTexture_, 0, kSceneFormat);
 		else
 			context->CopyResource(layerTextures_[0], sceneTexture_);
+		if((outputWidth <= width_ && outputHeight <= height_) ||
+			!EnsureOverlayTargets(context, outputWidth, outputHeight))
+			return true;
+		BindPassPipeline(context);
+		DrawPass(context, overlayTargetViews_[0], outputWidth, outputHeight, layerShaderViews_[0], NULL, 0, width_,
+			height_);
+		ID3D11ShaderResourceView *nullViews[6] = {};
+		context->PSSetShaderResources(0, 6, nullViews);
+		context->OMSetRenderTargets(0, NULL, NULL);
+		context->CopyResource(overlayTextures_[1], overlayTextures_[0]);
+		context->OMSetRenderTargets(1, &overlayTargetViews_[0], overlayDepthView_);
+		D3D11_VIEWPORT viewport = {};
+		viewport.Width = static_cast<float>(outputWidth);
+		viewport.Height = static_cast<float>(outputHeight);
+		viewport.MaxDepth = 1.0f;
+		context->RSSetViewports(1, &viewport);
+		context->ClearDepthStencilView(overlayDepthView_, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+		overlayActive_ = true;
 		return true;
 	}
 
 	ID3D11ShaderResourceView *D3D11FilterEffect::SeparateOverlays(ID3D11DeviceContext *context)
 	{
+		if(overlayActive_ && ready_ && context)
+		{
+			context->OMSetRenderTargets(0, NULL, NULL);
+			BindPassPipeline(context);
+			DrawPass(context, overlayTargetViews_[2], overlayWidth_, overlayHeight_, overlayShaderViews_[0],
+				overlayShaderViews_[1], 12, overlayWidth_, overlayHeight_);
+			ID3D11ShaderResourceView *nullViews[6] = {};
+			context->PSSetShaderResources(0, 6, nullViews);
+			context->OMSetRenderTargets(0, NULL, NULL);
+			return overlayShaderViews_[2];
+		}
 		if(!ready_ || !context || !layerTargetViews_[1] || !ResolveScene(context))
 			return nullptr;
 		context->OMSetRenderTargets(0, NULL, NULL);
@@ -671,8 +755,18 @@ namespace Render
 		return true;
 	}
 
-	void D3D11FilterEffect::EnsureEffectTargets(ID3D11DeviceContext* context)
+	void D3D11FilterEffect::EnsureEffectTargets(ID3D11DeviceContext* context, int width, int height)
 	{
+		if(historyShaderViews_[1] && (historyWidth_ != width || historyHeight_ != height))
+		{
+			for(int index = 0; index < 2; ++index)
+			{
+				SafeRelease(&historyShaderViews_[index]);
+				SafeRelease(&historyTargetViews_[index]);
+				SafeRelease(&historyTextures_[index]);
+			}
+			historyAllocationAttempted_ = historyValid_ = false;
+		}
 		const bool history = settings_.motionBlur && !historyAllocationAttempted_;
 		const bool quarter = settings_.brightContrast && !quarterAllocationAttempted_;
 		const bool bloom = hdr_.bloomIntensity > 0.0f && !bloomAllocationAttempted_;
@@ -704,9 +798,11 @@ namespace Render
 		if(history)
 		{
 			historyAllocationAttempted_ = true;
+			historyWidth_ = width;
+			historyHeight_ = height;
 			for(int index = 0; index < 2; ++index)
 			{
-				const HRESULT hr = createColorTarget(width_, height_, &historyTextures_[index],
+				const HRESULT hr = createColorTarget(width, height, &historyTextures_[index],
 					&historyTargetViews_[index], &historyShaderViews_[index]);
 				if(FAILED(hr))
 				{
@@ -796,6 +892,7 @@ namespace Render
 			SafeRelease(&layerTargetViews_[index]);
 			SafeRelease(&layerTextures_[index]);
 		}
+		ReleaseOverlayTargets();
 		ReleaseBloom();
 		ReleaseAdaptation();
 		SafeRelease(&quarterShaderView_);

@@ -32,8 +32,11 @@ class VulkanFilterEffect
     // Receives the bloom, adaptation and final composition spans of Apply.
     void SetPassTimer(GpuPassTimer *timer) { passTimer_ = timer; }
     // Copies the scene drawn so far (the world and its effects, before HUD
-    // or portraits drawn into the scene) into the world layer.
-    bool CaptureWorldLayer(Vulkan::Context *context);
+    // or portraits drawn into the scene) into the world layer. A scene smaller
+    // than the output (RenderScale) continues in an output-sized overlay target
+    // that starts as the enlarged scene, so overlays keep the output's pixels.
+    bool CaptureWorldLayer(Vulkan::Context *context, int outputWidth, int outputHeight);
+    bool OverlayTargetActive() const { return overlayActive_; }
     Vulkan::Image *WorldLayer() const { return layers_[0].get(); }
     // The resolved scene where later draws changed the world layer, alpha
     // one there and zero elsewhere; null without targets.
@@ -64,7 +67,7 @@ class VulkanFilterEffect
     static constexpr std::uint64_t kSceneBytesPerSample = 8 + 4;
     std::uint64_t OptionalTargetTexels() const
     {
-        return (history_[1] ? std::uint64_t(width_) * height_ * 2 : 0) +
+        return (history_[1] ? std::uint64_t(historyWidth_) * historyHeight_ * 2 : 0) +
             (quarter_ ? std::uint64_t(quarterWidth_) * quarterHeight_ : 0);
     }
     // Single-sample half-float texels of the allocated bloom chain.
@@ -87,8 +90,11 @@ class VulkanFilterEffect
     bool ResizeSceneTarget(Vulkan::Device &device, int width, int height);
     void ReleaseSceneTarget();
     ImagePointer CreateColorTarget(Vulkan::Device &device, int width, int height, const char *name);
-    void EnsureEffectTargets(Vulkan::Device &device);
+    // width and height are the output's, which the motion accumulation keeps.
+    void EnsureEffectTargets(Vulkan::Device &device, int width, int height);
     bool EnsureLayerTargets(Vulkan::Device &device);
+    bool EnsureOverlayTargets(Vulkan::Device &device, int width, int height);
+    void ReleaseOverlayTargets();
     void DrawPass(Vulkan::Context &context, Vulkan::Image *target, int width, int height, Vulkan::Image *primary,
         Vulkan::Image *secondary, int mode, int sourceWidth, int sourceHeight, Vulkan::Image *bloom = nullptr,
         Vulkan::Image *adaptation = nullptr);
@@ -119,9 +125,14 @@ class VulkanFilterEffect
     // The multisampled scene resolves into resolved_; at 1x the scene is sampled directly.
     ImagePointer scene_, resolved_, depth_;
     ImagePointer history_[2];
+    int historyWidth_ = 0, historyHeight_ = 0;
     // World layer and the overlays drawn after it.
     ImagePointer layers_[2];
     bool layerAllocationAttempted_ = false;
+    // Output-sized overlay target: drawn, its starting image, the separated overlays.
+    ImagePointer overlays_[3], overlayDepth_;
+    int overlayWidth_ = 0, overlayHeight_ = 0;
+    bool overlayActive_ = false;
     ImagePointer quarter_;
     int historyRead_ = 0;
     bool historyValid_ = false;

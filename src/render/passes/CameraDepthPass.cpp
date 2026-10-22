@@ -63,8 +63,8 @@ namespace Priston::Render
 		const float dy = frameCameraPosition_[1] - previousCameraPosition_[1];
 		const float dz = frameCameraPosition_[2] - previousCameraPosition_[2];
 		const bool reflections = beforeReplay && ScreenReflectionsEnabled() && temporal_.Ready() &&
-			temporalHistoryValid_ && previousCameraValid_ && temporal_.Width() == sceneWidth_ &&
-			temporal_.Height() == sceneHeight_ && dx * dx + dy * dy + dz * dz < kTemporalCameraCut * kTemporalCameraCut;
+			temporalHistoryValid_ && previousCameraValid_ && temporal_.Width() == outputWidth_ &&
+			temporal_.Height() == outputHeight_ && dx * dx + dy * dy + dz * dz < kTemporalCameraCut * kTemporalCameraCut;
 		const bool volumetric = beforeReplay && volumetric_.Ready() && worldViewRequested_;
 		if(!motion && !ambient && !reflections && !volumetric && !DepthOfFieldFrame())
 			return;

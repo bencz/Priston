@@ -310,7 +310,9 @@ void main()
         // Overlays show as drawn, like the HUD drawn after the composition.
         if(gradeParameters.w > 0.5)
         {
-            vec4 overlay = texelFetch(overlayTexture, ivec2(gl_FragCoord.xy), 0);
+            // The overlays have the scene's size, which may be smaller than the target.
+            ivec2 overlaySize = textureSize(overlayTexture, 0);
+            vec4 overlay = texelFetch(overlayTexture, min(ivec2(vUv * vec2(overlaySize)), overlaySize - 1), 0);
             if(overlay.a > 0.5)
             {
                 fragmentColor = vec4(LinearToSrgb(overlay.rgb), 1.0);

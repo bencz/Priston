@@ -184,6 +184,12 @@ target_compile_features(PristonShaderCompiler PRIVATE cxx_std_17)
 target_link_libraries(PristonShaderCompiler PRIVATE
     glslang::glslang glslang::glslang-default-resource-limits glslang::SPIRV
     spirv-cross-glsl spirv-cross-hlsl $<$<PLATFORM_ID:Windows>:d3dcompiler>)
+# Vulkan consumes the SPIR-V directly; its tree optimizes it with SPIRV-Tools.
+if(PRISTON_RENDER_BACKEND STREQUAL "vulkan")
+    find_package(SPIRV-Tools-opt CONFIG REQUIRED)
+    target_link_libraries(PristonShaderCompiler PRIVATE SPIRV-Tools-opt)
+    target_compile_definitions(PristonShaderCompiler PRIVATE PRISTON_SPIRV_OPTIMIZER=1)
+endif()
 file(GLOB PRISTON_SHADER_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.glsl"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.vert"

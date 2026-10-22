@@ -36,8 +36,12 @@ void TemporalJitter(unsigned int phase, int width, int height, float jitter[2]);
 
 // Resolve constants. current/previous are the unjittered world-to-clip
 // matrices of this and the previous frame, camera this frame's camera position.
+// width and height are the target's (the resolved history's); jitter is the
+// frame's clip-space jitter (TemporalJitter) and sourceWidth/sourceHeight the
+// size of the jittered frame, which may be smaller than the target.
 bool BuildTemporalConstants(const float current[16], const float previous[16], const float camera[3],
-    int width, int height, bool historyValid, TemporalShaderConstants *constants);
+    int width, int height, bool historyValid, TemporalShaderConstants *constants, const float jitter[2] = nullptr,
+    int sourceWidth = 0, int sourceHeight = 0);
 
 // Screen-space reflections: the longest ray and the thickness of a depth texel
 // in world units, and the roughness where reflections have faded out.

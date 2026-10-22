@@ -94,6 +94,27 @@ void TestReprojection()
         constants.targetSize[0] == 1920.0f && constants.targetSize[3] == 1.0f / 1009.0f, "Parameters are wrong");
     Require(BuildTemporalConstants(current, previous, camera, 1920, 1009, false, &constants) &&
         constants.temporalParameters[0] == 0.0f, "An invalid history was marked valid");
+    Require(constants.jitter[0] == 0.0f && constants.jitter[1] == 0.0f, "A frame without jitter shifted its samples");
+}
+
+// The jitter's shift in pixels of the jittered frame, which may be smaller
+// than the target it is resolved into.
+void TestJitterShift()
+{
+    const float camera[3] = {52000.0f, 900.0f, -31000.0f};
+    float current[16];
+    Camera(current, camera, 0.30f);
+    float jitter[2];
+    TemporalJitter(3, 1478, 777, jitter);
+    TemporalShaderConstants constants;
+    Require(BuildTemporalConstants(current, current, camera, 1920, 1009, true, &constants, jitter, 1478, 777),
+        "Constants were rejected");
+    Require(std::fabs(constants.jitter[0] - jitter[0] * 0.5f * 1478.0f) < 1e-5f &&
+        std::fabs(constants.jitter[1] + jitter[1] * 0.5f * 777.0f) < 1e-5f, "The jitter shift is wrong");
+    Require(std::fabs(constants.jitter[0]) < 0.5f && std::fabs(constants.jitter[1]) < 0.5f,
+        "The jitter shift left the source pixel");
+    Require(constants.targetSize[0] == 1920.0f && constants.targetSize[1] == 1009.0f,
+        "The target took the source's size");
 }
 }
 
@@ -103,6 +124,7 @@ int main()
     {
         TestJitter();
         TestReprojection();
+        TestJitterShift();
     }
     catch(const std::exception &error)
     {

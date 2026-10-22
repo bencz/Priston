@@ -421,9 +421,11 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
         {
             smLib3d::Image image;
             int capturedWidth = 0, capturedHeight = 0;
+            // The scene has the RenderScale share of the output's size.
             Require(renderer.ReadSceneColor(image.rgba, capturedWidth, capturedHeight) &&
-                capturedWidth == width && capturedHeight == height, "Scene readback failed");
-            SaveRenderEvidence(image.rgba, width, height, "crowd-" + std::to_string(count) +
+                capturedWidth > 0 && capturedWidth <= width && capturedHeight > 0 && capturedHeight <= height,
+                "Scene readback failed");
+            SaveRenderEvidence(image.rgba, capturedWidth, capturedHeight, "crowd-" + std::to_string(count) +
                 (night ? "-night" : "-day") + (withProps ? "-props" : "-no-props") +
                 (localShadows ? "-local" : "-no-local"));
         }
@@ -571,7 +573,7 @@ int main(int argc, char** argv)
         Priston::Presentation::SetDeveloperSettings(developer);
         initSinCos();
 #ifndef PRISTON_RENDER_OPENGL
-        HWND window = CreateRenderTestWindow(L"Ricarten crowd probe", width, height);
+        HWND window = CreateRenderTestWindow(L"Ricarten crowd probe", width, height, true);
         Require(window != nullptr, "Window failed");
 #else
         SDL_SetMainReady();

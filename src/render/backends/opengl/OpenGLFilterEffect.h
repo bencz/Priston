@@ -33,8 +33,11 @@ namespace Render
 		// Receives the bloom, adaptation and final composition spans of Apply.
 		void SetPassTimer(GpuPassTimer *timer) { passTimer_ = timer; }
 		// Copies the scene drawn so far (the world and its effects, before HUD
-		// or portraits drawn into the scene) into the world layer.
-		bool CaptureWorldLayer(OpenGLRenderBackend * = nullptr);
+		// or portraits drawn into the scene) into the world layer. A scene smaller
+		// than the output (RenderScale) continues in an output-sized overlay target
+		// that starts as the enlarged scene, so overlays keep the output's pixels.
+		bool CaptureWorldLayer(OpenGLRenderBackend *, int outputWidth, int outputHeight);
+		bool OverlayTargetActive() const { return overlayActive_; }
 		GLuint WorldLayer() const { return layerTextures_[0]; }
 		// The resolved scene where later draws changed the world layer, alpha
 		// one there and zero elsewhere; zero without targets.
@@ -64,7 +67,7 @@ namespace Render
 		static constexpr std::uint64_t kSceneBytesPerSample = 8 + 4;
 		std::uint64_t OptionalTargetTexels() const
 		{
-			return (historyFramebuffers_[1] ? std::uint64_t(width_) * height_ * 2 : 0) +
+			return (historyFramebuffers_[1] ? std::uint64_t(historyWidth_) * historyHeight_ * 2 : 0) +
 				(quarterFramebuffer_ ? std::uint64_t(quarterWidth_) * quarterHeight_ : 0);
 		}
 		// Single-sample half-float texels of the allocated bloom chain.
@@ -88,7 +91,8 @@ namespace Render
 		bool AllocateScene(int width, int height, unsigned int samples);
 		void ReleaseTargets();
 		void ReleaseBloom();
-		void EnsureEffectTargets();
+		// width and height are the output's, which the motion accumulation keeps.
+		void EnsureEffectTargets(int width, int height);
 		void DrawPass(GLuint target, int width, int height, GLuint primary,
 			GLuint secondary, int mode, int sourceWidth, int sourceHeight, GLuint bloom = 0, GLuint adaptation = 0);
 		void DrawBloom(GLuint basis);
@@ -108,11 +112,20 @@ namespace Render
 		GLuint sceneFramebuffer_ = 0;
 		GLuint historyTextures_[2] = {};
 		GLuint historyFramebuffers_[2] = {};
+		int historyWidth_ = 0, historyHeight_ = 0;
 		// World layer and the overlays drawn after it.
 		GLuint layerTextures_[2] = {};
 		GLuint layerFramebuffers_[2] = {};
 		bool layerAllocationAttempted_ = false;
 		bool EnsureLayerTargets();
+		// Output-sized overlay target: drawn, its starting image, the separated overlays.
+		GLuint overlayTextures_[3] = {};
+		GLuint overlayFramebuffers_[3] = {};
+		GLuint overlayDepthBuffer_ = 0;
+		int overlayWidth_ = 0, overlayHeight_ = 0;
+		bool overlayActive_ = false;
+		bool EnsureOverlayTargets(int width, int height);
+		void ReleaseOverlayTargets();
 		GLuint quarterTexture_ = 0;
 		GLuint quarterFramebuffer_ = 0;
 		GLuint bloomTextures_[kMaxBloomLevels] = {};

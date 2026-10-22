@@ -130,6 +130,7 @@ namespace Render
 	{
 		historyAllocationAttempted_ = quarterAllocationAttempted_ = bloomAllocationAttempted_ = false;
 		layerAllocationAttempted_ = false;
+		ReleaseOverlayTargets();
 		if(layerFramebuffers_[0]) glDeleteFramebuffers(2, layerFramebuffers_);
 		if(layerTextures_[0]) glDeleteTextures(2, layerTextures_);
 		layerFramebuffers_[0] = layerFramebuffers_[1] = layerTextures_[0] = layerTextures_[1] = 0;
@@ -233,18 +234,28 @@ namespace Render
 		return true;
 	}
 
-	void OpenGLFilterEffect::EnsureEffectTargets()
+	void OpenGLFilterEffect::EnsureEffectTargets(int width, int height)
 	{
+		if(historyFramebuffers_[1] && (historyWidth_ != width || historyHeight_ != height))
+		{
+			glDeleteFramebuffers(2, historyFramebuffers_);
+			glDeleteTextures(2, historyTextures_);
+			historyTextures_[0] = historyTextures_[1] = 0;
+			historyFramebuffers_[0] = historyFramebuffers_[1] = 0;
+			historyAllocationAttempted_ = historyValid_ = false;
+		}
 		if(settings_.motionBlur && !historyAllocationAttempted_)
 		{
 			historyAllocationAttempted_ = true;
+			historyWidth_ = width;
+			historyHeight_ = height;
 			glGenTextures(2, historyTextures_);
 			glGenFramebuffers(2, historyFramebuffers_);
 			bool complete = true;
 			for(unsigned index = 0; index < 2; ++index)
 			{
 				if(!historyTextures_[index] || !historyFramebuffers_[index]) { complete = false; break; }
-				AllocateTexture(historyTextures_[index], width_, height_);
+				AllocateTexture(historyTextures_[index], width, height);
 				if(!AttachTarget(historyFramebuffers_[index], historyTextures_[index], "history"))
 				{ complete = false; break; }
 			}
@@ -350,11 +361,14 @@ namespace Render
 		if(!backend || !clearColor)
 			return false;
 		glBindFramebuffer(GL_FRAMEBUFFER, backend->PresentationFramebuffer());
-		if(!backend->Resize(width, height)) return false;
 		sceneWidth_ = width;
 		sceneHeight_ = height;
 		hdrScene_ = program_ && ResizeTargets(width, height);
+		// The scene may be smaller than the presentation (RenderScale); only a
+		// scene drawn into the presentation itself takes its size.
+		if(!hdrScene_ && !backend->Resize(width, height)) return false;
 		sceneResolved_ = false;
+		overlayActive_ = false;
 		sampleCount_ = hdrScene_ ? targetSamples_ : backend->SampleCount();
 		float clear[4] = {clearColor[0], clearColor[1], clearColor[2], clearColor[3]};
 		if(hdrScene_)
@@ -563,7 +577,62 @@ namespace Render
 		return complete;
 	}
 
-	bool OpenGLFilterEffect::CaptureWorldLayer(OpenGLRenderBackend *)
+	bool OpenGLFilterEffect::EnsureOverlayTargets(int width, int height)
+	{
+		if(overlayFramebuffers_[2] && overlayWidth_ == width && overlayHeight_ == height)
+			return true;
+		ReleaseOverlayTargets();
+		GLint activeTexture = 0, textureBinding = 0, framebuffer = 0, renderbuffer = 0;
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+		glActiveTexture(GL_TEXTURE0);
+		glGetIntegerv(GL_TEXTURE_BINDING_2D, &textureBinding);
+		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+		glGetIntegerv(GL_RENDERBUFFER_BINDING, &renderbuffer);
+		glGenTextures(3, overlayTextures_);
+		glGenFramebuffers(3, overlayFramebuffers_);
+		glGenRenderbuffers(1, &overlayDepthBuffer_);
+		glBindRenderbuffer(GL_RENDERBUFFER, overlayDepthBuffer_);
+		glRenderbufferStorageMultisample(GL_RENDERBUFFER, 0, GL_DEPTH24_STENCIL8, width, height);
+		bool complete = overlayDepthBuffer_ != 0;
+		for(unsigned int index = 0; complete && index < 3; ++index)
+		{
+			AllocateTexture(overlayTextures_[index], width, height);
+			complete = AttachTarget(overlayFramebuffers_[index], overlayTextures_[index], "overlay");
+		}
+		if(complete)
+		{
+			glBindFramebuffer(GL_FRAMEBUFFER, overlayFramebuffers_[0]);
+			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, overlayDepthBuffer_);
+			complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+		}
+		glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(renderbuffer));
+		glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(framebuffer));
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(textureBinding));
+		glActiveTexture(static_cast<GLenum>(activeTexture));
+		if(!complete)
+		{
+			Log::getInstance()->output(LOG_ERROR, "OpenGL overlay targets %dx%d allocation failed", width, height);
+			ReleaseOverlayTargets();
+			return false;
+		}
+		overlayWidth_ = width;
+		overlayHeight_ = height;
+		return true;
+	}
+
+	void OpenGLFilterEffect::ReleaseOverlayTargets()
+	{
+		if(overlayFramebuffers_[0]) glDeleteFramebuffers(3, overlayFramebuffers_);
+		if(overlayTextures_[0]) glDeleteTextures(3, overlayTextures_);
+		if(overlayDepthBuffer_) glDeleteRenderbuffers(1, &overlayDepthBuffer_);
+		std::fill(std::begin(overlayFramebuffers_), std::end(overlayFramebuffers_), 0u);
+		std::fill(std::begin(overlayTextures_), std::end(overlayTextures_), 0u);
+		overlayDepthBuffer_ = 0;
+		overlayWidth_ = overlayHeight_ = 0;
+		overlayActive_ = false;
+	}
+
+	bool OpenGLFilterEffect::CaptureWorldLayer(OpenGLRenderBackend *, int outputWidth, int outputHeight)
 	{
 		if(!hdrScene_ || !EnsureLayerTargets())
 			return false;
@@ -575,15 +644,38 @@ namespace Render
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneMultisampleFramebuffer_);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, layerFramebuffers_[0]);
 		glBlitFramebuffer(0, 0, width_, height_, 0, 0, width_, height_, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(draw));
-		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(read));
+		if((outputWidth > width_ || outputHeight > height_) && EnsureOverlayTargets(outputWidth, outputHeight))
+		{
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, layerFramebuffers_[0]);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, overlayFramebuffers_[0]);
+			glBlitFramebuffer(0, 0, width_, height_, 0, 0, outputWidth, outputHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, overlayFramebuffers_[0]);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, overlayFramebuffers_[1]);
+			glBlitFramebuffer(0, 0, outputWidth, outputHeight, 0, 0, outputWidth, outputHeight, GL_COLOR_BUFFER_BIT,
+				GL_NEAREST);
+			glBindFramebuffer(GL_FRAMEBUFFER, overlayFramebuffers_[0]);
+			glViewport(0, 0, outputWidth, outputHeight);
+			GLboolean depthMask = GL_TRUE;
+			glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask);
+			glDepthMask(GL_TRUE);
+			glClearDepth(1.0);
+			glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+			glDepthMask(depthMask);
+			overlayActive_ = true;
+		}
+		else
+		{
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(draw));
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(read));
+		}
 		if(scissor) glEnable(GL_SCISSOR_TEST);
 		return true;
 	}
 
 	GLuint OpenGLFilterEffect::SeparateOverlays(OpenGLRenderBackend *context)
 	{
-		if(!program_ || !layerFramebuffers_[1] || !ResolveScene())
+		const bool overlay = overlayActive_ && program_;
+		if(!overlay && (!program_ || !layerFramebuffers_[1] || !ResolveScene()))
 			return 0;
 		glDisable(GL_SCISSOR_TEST);
 		glDisable(GL_DEPTH_TEST);
@@ -594,7 +686,11 @@ namespace Render
 		glBindVertexArray(context ? context->DefaultVertexArray() : 0);
 		glUseProgram(program_);
 		glBindBufferBase(GL_UNIFORM_BUFFER, 0, constantBuffer_);
-		DrawPass(layerFramebuffers_[1], width_, height_, sceneTexture_, layerTextures_[0], 12, width_, height_);
+		if(overlay)
+			DrawPass(overlayFramebuffers_[2], overlayWidth_, overlayHeight_, overlayTextures_[0], overlayTextures_[1], 12,
+				overlayWidth_, overlayHeight_);
+		else
+			DrawPass(layerFramebuffers_[1], width_, height_, sceneTexture_, layerTextures_[0], 12, width_, height_);
 		for(unsigned int unit = 0; unit < 2; ++unit)
 		{
 			glActiveTexture(GL_TEXTURE0 + unit);
@@ -602,19 +698,19 @@ namespace Render
 		}
 		glActiveTexture(GL_TEXTURE0);
 		glUseProgram(0);
-		return layerTextures_[1];
+		return overlay ? overlayTextures_[2] : layerTextures_[1];
 	}
 
 	void OpenGLFilterEffect::Apply(OpenGLRenderBackend *backend, void *, int width, int height, GLuint basisOverride,
 		GLuint overlays)
 	{
 		const GLuint presentation = backend ? backend->PresentationFramebuffer() : 0;
-		if(!program_ || !hdrScene_ || width <= 0 || height <= 0 || width != width_ || height != height_)
+		if(!program_ || !hdrScene_ || width <= 0 || height <= 0)
 		{
 			glBindFramebuffer(GL_FRAMEBUFFER, presentation);
 			return;
 		}
-		EnsureEffectTargets();
+		EnsureEffectTargets(width, height);
 		ResolveScene();
 		sceneResolved_ = false;
 

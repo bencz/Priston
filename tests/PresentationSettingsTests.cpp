@@ -34,7 +34,8 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.screenReflections == b.screenReflections && a.localProbes == b.localProbes &&
         a.volumetric == b.volumetric && a.depthOfField == b.depthOfField &&
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
-        a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping;
+        a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
+        a.renderScale == b.renderScale;
 }
 
 void TestPresets()
@@ -43,7 +44,7 @@ void TestPresets()
     Require(high.vsync && high.frameRateLimit == 0 && high.multisampleLimit == 1 && high.temporalAntialiasing &&
         high.ambientOcclusion && high.contactShadows && high.screenReflections && high.localProbes &&
         high.volumetric == VolumetricQuality::High && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
-        high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral,
+        high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral && high.renderScale == 87,
         "the High preset changed");
     Require(Same(high, GraphicsSettings{}), "the defaults are not the High preset");
 
@@ -57,14 +58,16 @@ void TestPresets()
     const auto medium = PresetGraphicsSettings(QualityPreset::Medium);
     Require(medium.temporalAntialiasing && medium.ambientOcclusion && medium.localProbes &&
         medium.pixelPointLighting && !medium.contactShadows && !medium.screenReflections &&
-        medium.volumetric == VolumetricQuality::Low && !medium.depthOfField && !medium.cameraMotionBlur && !medium.pointShadows,
+        medium.volumetric == VolumetricQuality::Low && !medium.depthOfField && !medium.cameraMotionBlur &&
+        !medium.pointShadows && medium.renderScale == 77,
         "the Medium preset changed");
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
-    Require(ultra.multisampleLimit == 4, "the Ultra preset changed");
+    Require(ultra.multisampleLimit == 4 && ultra.renderScale == 100, "the Ultra preset changed");
     ultra.multisampleLimit = high.multisampleLimit;
+    ultra.renderScale = high.renderScale;
     ultra.preset = high.preset;
-    Require(Same(ultra, high), "Ultra differs from High beyond MSAA");
+    Require(Same(ultra, high), "Ultra differs from High beyond MSAA and render scale");
 }
 
 void TestReading()
@@ -123,6 +126,16 @@ void TestReading()
         const Values msaa = {{"GraphicsPreset", "High"}, {"MSAA", std::to_string(samples)}};
         Require(ReadGraphicsSettings(Reader(msaa)).multisampleLimit == samples, "an MSAA count was not parsed");
     }
+    // The render resolution is a percent of the output from 50 to 100.
+    for(const auto& [value, percent] : {std::pair<const char*, unsigned int>{"50", 50}, {"67", 67}, {"100", 100},
+        {"49", 87}, {"101", 87}, {"half", 87}})
+    {
+        const Values scale = {{"GraphicsPreset", "High"}, {"RenderScale", value}};
+        Require(ReadGraphicsSettings(Reader(scale)).renderScale == percent, "a render scale was not parsed");
+    }
+    const Values scaled = {{"GraphicsPreset", "High"}, {"RenderScale", "67"}};
+    Require(ReadGraphicsSettings(Reader(scaled)).preset == QualityPreset::Custom,
+        "a changed render scale still matched the preset");
 }
 
 void TestPresetSelection()
@@ -147,7 +160,8 @@ void TestPresetSelection()
     }()), "Custom changed the quality fields");
     auto ultra = PresetGraphicsSettings(QualityPreset::High);
     ultra.multisampleLimit = 4;
-    Require(MatchingPreset(ultra) == QualityPreset::Ultra, "High with MSAA 4 is not Ultra");
+    ultra.renderScale = 100;
+    Require(MatchingPreset(ultra) == QualityPreset::Ultra, "High with MSAA 4 at full resolution is not Ultra");
     Require(std::string(QualityPresetName(QualityPreset::Medium)) == "Medium", "a preset name changed");
 }
 
@@ -155,7 +169,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 15, "the graphics key list changed");
+    Require(keys && count == 16, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;
@@ -165,6 +179,7 @@ void TestWriting()
     custom.depthOfField = true;
     custom.pixelPointLighting = false;
     custom.toneMapping = ToneMapping::AgX;
+    custom.renderScale = 67;
     for(const auto& settings : {custom, PresetGraphicsSettings(QualityPreset::Low),
         PresetGraphicsSettings(QualityPreset::Ultra)})
     {
@@ -182,14 +197,15 @@ void TestWriting()
 void TestDeveloperSettings()
 {
     const DeveloperSettings defaults = ReadDeveloperSettings(Reader({}));
-    Require(!defaults.openGlDebug && !defaults.renderStatistics && !defaults.shadowTrace &&
+    Require(!defaults.openGlDebug && !defaults.vulkanValidation && !defaults.renderStatistics && !defaults.shadowTrace &&
         !defaults.projectedMetrics && defaults.frameMetricsPath.empty() && defaults.metricsScene.empty(),
         "developer diagnostics are not off by default");
-    const Values values = {{"DevOpenGLDebug", "on"}, {"DevRenderStatistics", "1"}, {"DevShadowTrace", "TRUE"},
+    const Values values = {{"DevOpenGLDebug", "on"}, {"DevVulkanValidation", "on"}, {"DevRenderStatistics", "1"},
+        {"DevShadowTrace", "TRUE"},
         {"DevProjectedMetrics", "off"}, {"DevFrameMetrics", "frames.csv"}, {"DevMetricsScene", "ricarten"},
         {"DevMetricsEntityCount", "30"}};
     const auto developer = ReadDeveloperSettings(Reader(values));
-    Require(developer.openGlDebug && developer.renderStatistics && developer.shadowTrace &&
+    Require(developer.openGlDebug && developer.vulkanValidation && developer.renderStatistics && developer.shadowTrace &&
         !developer.projectedMetrics && developer.frameMetricsPath == "frames.csv" &&
         developer.metricsScene == "ricarten" && developer.metricsEntityCount == "30",
         "developer keys were not parsed");

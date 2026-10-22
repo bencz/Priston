@@ -8,6 +8,7 @@
 #include <vk_mem_alloc.h>
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -78,6 +79,9 @@ private:
         VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
         VkPipelineStageFlags2 stages = VK_PIPELINE_STAGE_2_NONE;
         VkAccessFlags2 access = VK_ACCESS_2_NONE;
+        // Made an attachment by TransitionForRendering and not used since: its
+        // first rendering needs no further barrier.
+        bool prepared = false;
     };
     State &StateOf(std::uint32_t mip, std::uint32_t layer) { return states_[layer * desc_.mipLevels + mip]; }
 
@@ -235,8 +239,8 @@ public:
     void SetProgram(const Program *program);
     void SetBlend(const BlendState &blend, unsigned int target = 0);
     // One state for every target, as Direct3D 11 without independent blending.
-    void SetBlendAll(const BlendState &blend) { blend_.fill(blend); }
-    void SetRaster(const RasterState &raster) { raster_ = raster; }
+    void SetBlendAll(const BlendState &blend);
+    void SetRaster(const RasterState &raster);
     const RasterState &Raster() const { return raster_; }
 
     void SetVertexBuffer(unsigned int stream, VkBuffer buffer, VkDeviceSize offset);
@@ -276,6 +280,9 @@ public:
         std::uint32_t rowLengthTexels = 0);
     void UploadBuffer(VkBuffer buffer, VkDeviceSize offset, const void *data, std::size_t size);
     void TransitionForSampling(Image &image);
+    // Every subresource becomes an attachment in one barrier, ahead of passes
+    // that render its mips and layers one by one.
+    void TransitionForRendering(Image &image);
     void EndRendering();
 
     // Called by the device around each command buffer. keepState continues
@@ -319,6 +326,27 @@ private:
     VkDeviceSize indexOffset_ = 0;
     VkIndexType indexType_ = VK_INDEX_TYPE_UINT16;
     std::array<BindingSlot, kMaxBindings> slots_{};
+    // Command-buffer state already recorded: draws re-record only what changed.
+    struct RecordedState
+    {
+        VkPipeline pipeline = VK_NULL_HANDLE;
+        VkPipelineLayout layout = VK_NULL_HANDLE;
+        VkViewport viewport{};
+        VkRect2D scissor{};
+        RasterState raster{};
+        bool depthAttached = false;
+        bool dynamic = false;
+        std::array<VkBuffer, kMaxVertexStreams> vertexBuffers{};
+        std::array<VkDeviceSize, kMaxVertexStreams> vertexOffsets{};
+        VkBuffer indexBuffer = VK_NULL_HANDLE;
+        VkDeviceSize indexOffset = 0;
+        VkIndexType indexType = VK_INDEX_TYPE_UINT16;
+    };
+    RecordedState recorded_{};
+    // Bindings set since their last push; the push descriptor set keeps the rest.
+    std::array<bool, kMaxBindings> dirty_{};
+    bool pipelineDirty_ = true;
+    void MarkAllDirty() { dirty_.fill(true); }
     VkQueryPool queryPool_ = VK_NULL_HANDLE;
     std::uint32_t query_ = 0;
 };
@@ -329,6 +357,8 @@ struct DeviceInfo
     VkPhysicalDeviceLimits limits{};
     bool tearing = false, mailbox = false;
     bool preciseOcclusion = false;
+    // The Khronos validation layer was requested and found.
+    bool validation = false;
 };
 
 // Instance, device, queue, memory, frames in flight and the window's swap
@@ -358,7 +388,9 @@ public:
     // the bound state and the frame's uploads stay valid; outside one, upload
     // ranges (uniforms included) are reused afterwards.
     void Flush();
-    // Time the last BeginFrame waited for an earlier frame or the swap chain.
+    // Time spent between the previous frame and the last BeginFrame waiting for
+    // an earlier frame's submission (also when commands start before BeginFrame)
+    // or for the swap chain's image.
     double FrameWaitMilliseconds() const { return frameWaitMs_; }
 
     Context &Immediate();
@@ -366,6 +398,9 @@ public:
     int Width() const { return width_; }
     int Height() const { return height_; }
     const DeviceInfo &Info() const { return info_; }
+    // Error messages the validation layer reported since Initialize.
+    unsigned int ValidationErrors() const { return validationErrors_.load(); }
+    void CountValidationError() { ++validationErrors_; }
     VkDevice Handle() const { return device_; }
     VkPhysicalDevice PhysicalDevice() const { return physicalDevice_; }
     VmaAllocator Allocator() const { return allocator_; }
@@ -440,6 +475,7 @@ private:
 
     VkInstance instance_ = VK_NULL_HANDLE;
     VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
+    std::atomic<unsigned int> validationErrors_{0};
     VkSurfaceKHR surface_ = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
     VkDevice device_ = VK_NULL_HANDLE;
@@ -473,7 +509,7 @@ private:
     int width_ = 0, height_ = 0;
     bool vsync_ = true;
     bool swapchainStale_ = false;
-    double frameWaitMs_ = 0.0;
+    double frameWaitMs_ = 0.0, pendingWaitMs_ = 0.0;
     std::uint64_t programIds_ = 0;
 };
 

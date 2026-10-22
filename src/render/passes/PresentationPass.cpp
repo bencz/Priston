@@ -43,8 +43,10 @@ namespace Render
 	bool ModernRenderSystem::ClearScene(int width, int height, const float clearColor[4])
 	{
 		FlushWorld();
-		const bool ready = filterEffect_.BeginScene(
-			backend_.Device(), backend_.Context(), width, height, clearColor);
+		// The frame keeps the scene size BeginFrame chose (RenderScale).
+		const bool scaled = sceneWidth_ > 0 && sceneHeight_ > 0 && width == outputWidth_ && height == outputHeight_;
+		const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(),
+			scaled ? sceneWidth_ : width, scaled ? sceneHeight_ : height, clearColor);
 		sceneCaptureActive_ = sceneCaptureActive_ && ready;
 		return ready;
 	}
@@ -137,7 +139,30 @@ namespace Render
 		// HUD flushed into the scene before a portrait is an overlay.
 		if(worldReplayed_ && !pendingUi_.commands.empty())
 			CaptureWorldLayer();
-		DrawPendingUi(width, height, filterEffect_.SceneLinear());
+		float scaleX = 1.0f, scaleY = 1.0f;
+		SceneScale(&scaleX, &scaleY);
+		if(scaleX != 1.0f || scaleY != 1.0f)
+			for(auto &command : pendingUi_.commands)
+			{
+				command.dst.x *= scaleX;
+				command.dst.w *= scaleX;
+				command.dst.y *= scaleY;
+				command.dst.h *= scaleY;
+				for(auto &vertex : command.triangles)
+				{
+					vertex.position[0] *= scaleX;
+					vertex.position[1] *= scaleY;
+				}
+			}
+		DrawPendingUi(std::max(1, static_cast<int>(std::lround(width * scaleX))),
+			std::max(1, static_cast<int>(std::lround(height * scaleY))), filterEffect_.SceneLinear());
+	}
+
+	void ModernRenderSystem::SceneScale(float *x, float *y) const
+	{
+		const bool scene = sceneCaptureActive_ && !filterEffect_.OverlayTargetActive();
+		*x = scene && outputWidth_ > 0 ? static_cast<float>(sceneWidth_) / static_cast<float>(outputWidth_) : 1.0f;
+		*y = scene && outputHeight_ > 0 ? static_cast<float>(sceneHeight_) / static_cast<float>(outputHeight_) : 1.0f;
 	}
 
 	bool ModernRenderSystem::ReadSceneColor(std::vector<unsigned char> &rgba, int &width, int &height)

@@ -47,15 +47,23 @@ ivec2 LastPixel() { return ivec2(uTargetSize.xy) - 1; }
 // static world keeps the camera's full blur.
 const float kObjectBlur = 0.35;
 
+// The camera depth and motion texel under a target pixel: the target may be
+// larger (a frame rendered smaller and reconstructed by the temporal resolve).
+ivec2 SourcePixel(ivec2 pixel)
+{
+    ivec2 size = textureSize(uDepth, 0);
+    return min(ivec2((vec2(pixel) + 0.5) * vec2(size) * uTargetSize.zw), size - 1);
+}
+
 // Blur vector in pixels: the motion during the exposure, limited in length.
 vec2 BlurVector(ivec2 pixel)
 {
     vec2 uv = (vec2(pixel) + 0.5) * uTargetSize.zw;
-    float depth = texelFetch(uDepth, pixel, 0).r;
+    float depth = texelFetch(uDepth, SourcePixel(pixel), 0).r;
     // The motion the surface would have if it stood still in the world.
     vec4 previous = uReprojection * vec4((uv - 0.5) / vec2(0.5, kTargetUvScaleY), min(depth, 1.0), 1.0);
     vec2 cameraMotion = uv - NdcToTargetUv(previous.xy / previous.w);
-    vec2 motion = depth < 1.0 ? texelFetch(uMotion, pixel, 0).rg : cameraMotion;
+    vec2 motion = depth < 1.0 ? texelFetch(uMotion, SourcePixel(pixel), 0).rg : cameraMotion;
     // A surface moving on its own (beyond half a pixel) takes the reduced share,
     // so a character the camera follows stays sharp and animation smears less.
     float own = length((motion - cameraMotion) * uTargetSize.xy);
@@ -69,7 +77,7 @@ vec2 BlurVector(ivec2 pixel)
 
 float ViewDepth(ivec2 pixel)
 {
-    float depth = texelFetch(uDepth, pixel, 0).r;
+    float depth = texelFetch(uDepth, SourcePixel(pixel), 0).r;
     return uDepthParameters.z > 0.5 ? uDepthParameters.y / min(depth - uDepthParameters.x, -1e-7) : depth;
 }
 

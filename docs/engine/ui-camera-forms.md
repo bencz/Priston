@@ -749,11 +749,13 @@ is the in-game editor of the [graphics settings](../data/ini-and-config.md#graph
   the System menu and opens the window. The menu's original Option/Help, Replay
   and Exit slots are unchanged.
 - Window: a centered 360-pixel panel with one row per option (quality preset,
-  VSync, frame-rate limit, MSAA, temporal AA, ambient occlusion, contact shadows,
+  VSync, frame-rate limit, MSAA, temporal AA, render resolution (50, 67, 77, 87 or
+  100%), ambient occlusion, contact shadows,
   screen reflections, reflection probes, volumetric light (off/low/high), depth of field, motion
   blur, lamp shadows, lamp lighting, tone mapper) and a Close button. A left click
   on a row selects the next value, a right click the previous one. The frame-rate
-  limit is greyed while VSync is on, lamp shadows while lamp lighting is per vertex.
+  limit is greyed while VSync is on, the render resolution while temporal AA is
+  off, lamp shadows while lamp lighting is per vertex.
 - A preset row change applies `ApplyQualityPreset` (VSync, frame-rate limit and
   tone mapper are kept); any other change re-selects the preset with
   `MatchingPreset`, so a non-matching combination reads Custom.

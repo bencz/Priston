@@ -100,7 +100,7 @@ Further scopes follow in this order:
 
 | Scope | Covers | Nested in |
 |---|---|---|
-| `environmentProbe` | Sky probe capture and filtering (`UpdateEnvironmentProbe`) | Frame |
+| `environmentProbe` | Sky probe capture and filtering (`UpdateEnvironmentProbe`; one face per frame, a whole capture for a new backdrop) | Frame |
 | `localProbe` | Local reflection probe faces of this frame (`UpdateLocalProbe`) | Frame |
 | `resolve` | Scene MSAA resolve and the overlay/world-layer split | Post |
 | `volumetric` | Volumetric sun and lamp scattering and its upsample | Post |
@@ -442,6 +442,13 @@ per-frame submission/replay statistics before calling backend.BeginFrame.
 Backend failure returns false with capture inactive. On success it begins
 metrics, advances renderFrameIndex, updates visibility-query frame state and
 initializes the scene target. Capture becomes active only if BeginScene succeeds.
+The scene target has the output's size, or the `RenderScale` percent of it when
+the previous frame ran the temporal resolve; the temporal resolve then
+reconstructs the output (see
+[render scale](../engine/filter-effects.md#temporal-antialiasing-and-motion-blur)).
+OpenGL's `BeginScene` keeps the presentation size: only a scene drawn straight
+into the presentation (no HDR target) resizes it. `ClearScene` (a colour clear
+during an active frame) re-begins the scene at the size BeginFrame chose.
 
 CompleteWorld first returns if worldCompleted is already true, otherwise sets
 it true. Current-world shadow updates run before replay when both conditions hold:
@@ -534,7 +541,8 @@ Ranges are never rewritten before the storage is replaced, so no fence is
 needed; a failed map or unmap resets the ring and skips the remaining draw.
 
 `ModernRenderSystem::ReadSceneColor` is a synchronous evidence readback for
-tests and benchmarks. It replays pending scene commands (FlushWorld), then the
+tests and benchmarks; it returns the scene's size, smaller than the output
+under `RenderScale`. It replays pending scene commands (FlushWorld), then the
 filter effect copies the current scene color: D3D11 resolves an MSAA scene
 into its resolve texture and copies it to a staging texture; OpenGL blits its
 multisampled scene framebuffer into a temporary single-sample half-float texture
@@ -1352,10 +1360,12 @@ entity count, frame timings, draw/triangle counts and local-shadow metrics are
 recorded by the existing `FrameMetrics` writer. Compare the same backend,
 hardware, sample count, flags and retained frame range across alternating runs;
 discard warmup and asynchronous-query tail frames with the analyzer. The
-benchmark uses a hidden window, no sky, HUD, gameplay simulation, equipment
+benchmark uses a visible borderless window (a Vulkan swap chain presenting to a
+hidden window can wait for each frame's GPU work in `vkQueuePresentKHR`, which
+serializes the CPU with the GPU), no sky without `--backdrop 1`, no HUD, gameplay simulation, equipment
 assembly or skill traffic. It does not spawn live NPCs, modify accounts or
-validate maximum MMO population. Neither GPU-frame reciprocal nor hidden-window
-frame cadence is a measurement of client FPS.
+validate maximum MMO population. Neither the GPU-frame reciprocal nor the
+benchmark's frame cadence is a measurement of client FPS.
 
 For separate image validation, pass `--evidence` with a fresh
 ignored directory. The final scene color target is resolved/read back and saved

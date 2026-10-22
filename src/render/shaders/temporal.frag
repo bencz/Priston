@@ -15,6 +15,10 @@ layout(std140, binding = 0) uniform TemporalConstants
     // x one when the history is valid, y blend weight of the current frame,
     // z blend weight at full motion, w motion in pixels that reaches it.
     vec4 uTemporalParameters;
+    // xy how far this frame's jitter moved the geometry, in pixels of the
+    // current frame (x right, y down). The current frame may be smaller than
+    // the target: the resolve then reconstructs the target from it.
+    vec4 uJitter;
 };
 layout(binding = 0) uniform sampler2D uCurrent;
 layout(binding = 1) uniform sampler2D uHistory;
@@ -72,26 +76,37 @@ vec3 SampleHistory(vec2 uv)
 void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    vec4 current = texelFetch(uCurrent, pixel, 0);
+    // The current-frame texel whose jittered sample lies nearest this pixel's
+    // centre, and how far: at the target's size it is the pixel itself.
+    ivec2 sourceSize = textureSize(uCurrent, 0);
+    bool upscale = sourceSize.x < int(uTargetSize.x + 0.5) || sourceSize.y < int(uTargetSize.y + 0.5);
+    vec2 sourcePosition = (vec2(pixel) + 0.5) * vec2(sourceSize) * uTargetSize.zw;
+    ivec2 last = sourceSize - 1;
+    // Window rows count upward in OpenGL (NdcToTargetUv).
+    vec2 jitter = uJitter.xy * vec2(1.0, -2.0 * kTargetUvScaleY);
+    ivec2 source = upscale ? clamp(ivec2(floor(sourcePosition + jitter)), ivec2(0), last) : pixel;
+    vec2 sampleOffset = vec2(source) + 0.5 - jitter - sourcePosition;
+    // A distant sample contributes less of this pixel; the history fills in.
+    float confidence = upscale ? exp(-2.0 * dot(sampleOffset, sampleOffset)) : 1.0;
+    vec4 current = texelFetch(uCurrent, source, 0);
     current.rgb = max(current.rgb, vec3(0.0));
     if(any(isnan(current.rgb)) || any(isinf(current.rgb)))
         current.rgb = vec3(0.0);
     // Neighbourhood moments over 3x3, and the motion of the nearest surface in
     // a cross: edges move with the foreground that covers them. Taps are
     // written out so that both compilers keep them unrolled.
-    ivec2 last = ivec2(uTargetSize.xy) - 1;
-    ivec2 left = clamp(pixel - ivec2(1, 0), ivec2(0), last), right = clamp(pixel + ivec2(1, 0), ivec2(0), last);
-    ivec2 up = clamp(pixel - ivec2(0, 1), ivec2(0), last), down = clamp(pixel + ivec2(0, 1), ivec2(0), last);
+    ivec2 left = clamp(source - ivec2(1, 0), ivec2(0), last), right = clamp(source + ivec2(1, 0), ivec2(0), last);
+    ivec2 up = clamp(source - ivec2(0, 1), ivec2(0), last), down = clamp(source + ivec2(0, 1), ivec2(0), last);
     vec3 c0 = ToYCoCg(Compress(current.rgb));
     vec3 c1 = LoadCurrent(left), c2 = LoadCurrent(right), c3 = LoadCurrent(up), c4 = LoadCurrent(down);
-    vec3 c5 = LoadCurrent(clamp(pixel + ivec2(-1, -1), ivec2(0), last));
-    vec3 c6 = LoadCurrent(clamp(pixel + ivec2(1, -1), ivec2(0), last));
-    vec3 c7 = LoadCurrent(clamp(pixel + ivec2(-1, 1), ivec2(0), last));
-    vec3 c8 = LoadCurrent(clamp(pixel + ivec2(1, 1), ivec2(0), last));
+    vec3 c5 = LoadCurrent(clamp(source + ivec2(-1, -1), ivec2(0), last));
+    vec3 c6 = LoadCurrent(clamp(source + ivec2(1, -1), ivec2(0), last));
+    vec3 c7 = LoadCurrent(clamp(source + ivec2(-1, 1), ivec2(0), last));
+    vec3 c8 = LoadCurrent(clamp(source + ivec2(1, 1), ivec2(0), last));
     vec3 moment1 = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8;
     vec3 moment2 = c0 * c0 + c1 * c1 + c2 * c2 + c3 * c3 + c4 * c4 + c5 * c5 + c6 * c6 + c7 * c7 + c8 * c8;
-    float nearest = texelFetch(uDepth, pixel, 0).r;
-    ivec2 nearestPixel = pixel;
+    float nearest = texelFetch(uDepth, source, 0).r;
+    ivec2 nearestPixel = source;
     float depthLeft = texelFetch(uDepth, left, 0).r, depthRight = texelFetch(uDepth, right, 0).r;
     float depthUp = texelFetch(uDepth, up, 0).r, depthDown = texelFetch(uDepth, down, 0).r;
     if(depthLeft < nearest) { nearest = depthLeft; nearestPixel = left; }
@@ -111,7 +126,9 @@ void main()
     vec2 historyUv = uv - motion;
     if(uTemporalParameters.x < 0.5 || any(lessThan(historyUv, vec2(0.0))) || any(greaterThan(historyUv, vec2(1.0))))
     {
-        fragmentColor = current;
+        // Without history a smaller frame is interpolated at the pixel's
+        // unjittered position.
+        fragmentColor = upscale ? textureLod(uCurrent, (sourcePosition + jitter) / vec2(sourceSize), 0.0) : current;
         return;
     }
     vec3 mean = moment1 / 9.0;
@@ -127,7 +144,8 @@ void main()
         history = mean + offset / largest;
     vec3 currentYCoCg = c0;
     float speed = length(motion * uTargetSize.xy);
-    float blend = mix(uTemporalParameters.y, uTemporalParameters.z, saturate(speed / max(uTemporalParameters.w, 1e-3)));
+    float blend = mix(uTemporalParameters.y, uTemporalParameters.z, saturate(speed / max(uTemporalParameters.w, 1e-3))) *
+        confidence;
     // Luminance weights (Karis) suppress temporal flicker of thin highlights.
     float currentWeight = blend / (1.0 + currentYCoCg.x);
     float historyWeight = (1.0 - blend) / (1.0 + history.x);

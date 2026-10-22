@@ -135,6 +135,8 @@ void VulkanEnvironmentProbe::Filter(Vulkan::Context *context)
     context->SetRaster(Vulkan::RasterState{});
     context->SetBlendAll(Vulkan::BlendState{});
     context->SetTexture(kVulkanTextureBindingBase + 0, capture_.get(), sampler_);
+    context->TransitionForRendering(*specular_);
+    context->TransitionForRendering(*irradiance_);
     for(unsigned mip = 0; mip < kEnvironmentSpecularMips; ++mip)
         for(unsigned face = 0; face < 6; ++face)
             Pass(*context, *specular_, mip, kEnvironmentCubeSize >> mip, face,

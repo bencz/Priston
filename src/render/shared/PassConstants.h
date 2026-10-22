@@ -85,8 +85,11 @@ struct TemporalShaderConstants
     // x history valid, y current-frame weight, z weight at full motion, w the
     // motion in pixels that reaches it.
     float temporalParameters[4];
+    // xy the jitter's shift of the geometry in current-frame pixels (x right,
+    // y down); zw reserved zero.
+    float jitter[4];
 };
-static_assert(sizeof(TemporalShaderConstants) == 96, "TemporalShaderConstants no longer matches TemporalConstants");
+static_assert(sizeof(TemporalShaderConstants) == 112, "TemporalShaderConstants no longer matches TemporalConstants");
 
 // motion_blur.frag MotionBlurConstants.
 struct MotionBlurShaderConstants

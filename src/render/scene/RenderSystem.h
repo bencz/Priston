@@ -320,6 +320,9 @@ namespace Render
 		// Closes the world layer that screen-space effects apply to, at the first
 		// overlay drawn into the scene after the world.
 		void CaptureWorldLayer();
+		// Output pixels to pixels of the target drawn now: the scene, or the
+		// output-sized overlay target.
+		void SceneScale(float *x, float *y) const;
 		// Local reflection probe (LocalProbePass.cpp): captured around the player
 		// from the world's snapshots, one face per frame.
 		void BeginLocalProbeFrame();
@@ -353,8 +356,15 @@ namespace Render
 		ModernShadowMap shadowMap_;
 		ModernPointShadowAtlas pointShadowAtlas_;
 		// Backdrop draws of this frame are redrawn into the environment probe at
-		// EndFrame; physically based materials use it from the next frame.
-		ModernEnvironmentProbe environmentProbe_;
+		// EndFrame; physically based materials use it from the next frame. One
+		// probe is sampled while the other recaptures a face per frame; a new
+		// backdrop is captured whole at once.
+		ModernEnvironmentProbe environmentProbes_[2];
+		unsigned int environmentCurrent_ = 0, environmentFace_ = 0;
+		bool environmentCapturing_ = false;
+		std::uint64_t environmentSignature_ = 0;
+		std::uint64_t EnvironmentSignature() const;
+		void CaptureEnvironmentFace(ModernEnvironmentProbe &probe, unsigned face, const float clearColor[4]);
 		ModernEnvironmentProbe localProbes_[2];
 		WorldFrameResources localResources_;
 		unsigned int localCurrent_ = 0, localFace_ = 0;
@@ -385,7 +395,13 @@ namespace Render
 		bool worldLayerCaptured_ = false;
 		bool viewFocusValid_ = false;
 		float viewFocus_[3] = {};
+		// The scene renders at sceneWidth_ x sceneHeight_; the temporal resolve
+		// reconstructs the output size (RenderScale).
 		int sceneWidth_ = 0, sceneHeight_ = 0;
+		int outputWidth_ = 0, outputHeight_ = 0;
+		// Screen-pixel commands replayed into the scene, scaled to its pixels.
+		std::vector<UiSpriteVertex> scaledScreenVertices_;
+		std::vector<ProjectedPrimitiveVertex> scaledProjectedVertices_;
 		// A frame whose world may take screen-space occlusion and temporal
 		// antialiasing: captured casters, a frame camera, the camera depth.
 		bool screenSpaceFrameActive_ = false;

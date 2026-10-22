@@ -7,6 +7,9 @@
 #include <glslang/Public/ResourceLimits.h>
 #include <glslang/Public/ShaderLang.h>
 #include <glslang/SPIRV/GlslangToSpv.h>
+#ifdef PRISTON_SPIRV_OPTIMIZER
+#include <spirv-tools/optimizer.hpp>
+#endif
 #include <spirv_cross/spirv_glsl.hpp>
 #include <spirv_cross/spirv_hlsl.hpp>
 
@@ -169,6 +172,24 @@ std::vector<unsigned int> CompileSpirv(const Entry &entry, const std::filesystem
     std::vector<unsigned int> spirv;
     glslang::SpvOptions options;
     glslang::GlslangToSpv(*program.getIntermediate(entry.stage), spirv, &options);
+#ifdef PRISTON_SPIRV_OPTIMIZER
+    // Vulkan drivers receive the SPIR-V itself: run the SPIRV-Tools performance
+    // passes, as FXC optimizes DXBC. The other backends translate the module.
+    if (backend == Backend::Vulkan)
+    {
+        spvtools::Optimizer optimizer(SPV_ENV_VULKAN_1_3);
+        std::string messages;
+        optimizer.SetMessageConsumer([&](spv_message_level_t, const char *, const spv_position_t &, const char *text) {
+            messages += text;
+            messages += "\n";
+        });
+        optimizer.RegisterPerformancePasses();
+        std::vector<unsigned int> optimized;
+        if (!optimizer.Run(spirv.data(), spirv.size(), &optimized))
+            throw std::runtime_error(entry.name + ": SPIR-V optimization failed: " + messages);
+        spirv.swap(optimized);
+    }
+#endif
     return spirv;
 }
 

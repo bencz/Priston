@@ -42,8 +42,11 @@ namespace Render
 		videoMemoryChecked_ = {};
 		governorEpoch_ = std::chrono::steady_clock::now();
 		// Without its resources physically based materials keep a uniform ambient.
-		if(environmentProbe_.Initialize(backend_.Device()))
-			stageRenderer_.SetEnvironmentProbe(&environmentProbe_);
+		if(environmentProbes_[0].Initialize(backend_.Device()))
+		{
+			environmentProbes_[1].Initialize(backend_.Device());
+			stageRenderer_.SetEnvironmentProbe(&environmentProbes_[0]);
+		}
 		appliedSettingsRevision_ = ~0u;
 		ApplyGraphicsSettings();
 		frameMetrics_.Initialize(backend_);
@@ -85,8 +88,11 @@ namespace Render
 		currentPoses_.clear();
 		currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = false;
 		environmentResources_.Clear();
-		environmentProbe_.Shutdown();
-		environmentProbeValid_ = false;
+		environmentProbes_[0].Shutdown();
+		environmentProbes_[1].Shutdown();
+		environmentProbeValid_ = environmentCapturing_ = false;
+		environmentCurrent_ = environmentFace_ = 0;
+		environmentSignature_ = 0;
 		pointShadowAtlas_.Shutdown();
 		pointShadowAllocationAttempted_ = false;
 		pointShadowCandidates_.count = 0;
@@ -299,13 +305,22 @@ namespace Render
 			else
 				it = visibilityFades_.erase(it);
 		}
-		UpdateSceneSampleCap(width, height);
-		const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(), width, height, clearColor);
+		// A smaller scene needs the temporal resolve that reconstructs the output:
+		// world views, judged by the previous frame.
+		const unsigned int scale = temporal_.Ready() && temporalFrameActive_ ?
+			std::clamp(Presentation::CurrentGraphicsSettings().renderScale, 50u, 100u) : 100u;
+		const int renderWidth = std::max(1, static_cast<int>((static_cast<long long>(width) * scale + 50) / 100));
+		const int renderHeight = std::max(1, static_cast<int>((static_cast<long long>(height) * scale + 50) / 100));
+		UpdateSceneSampleCap(renderWidth, renderHeight);
+		const bool ready = filterEffect_.BeginScene(backend_.Device(), backend_.Context(), renderWidth, renderHeight,
+			clearColor);
 		frameMetrics_.Conditions(width, height, filterEffect_.SampleCount());
 		sceneCaptureActive_ = ready;
 		renderingFailed_ = !ready;
-		sceneWidth_ = width;
-		sceneHeight_ = height;
+		sceneWidth_ = renderWidth;
+		sceneHeight_ = renderHeight;
+		outputWidth_ = width;
+		outputHeight_ = height;
 		screenSpaceFrameActive_ = ready && (ambientOcclusion_.Ready() || temporal_.Ready() || motionBlur_.Ready() ||
 			volumetric_.Ready() || depthOfField_.Ready()) && filterEffect_.SceneLinear();
 		frameCameraValid_ = cameraDepthDone_ = cameraMotionValid_ = currentAmbientOcclusion_ = false;

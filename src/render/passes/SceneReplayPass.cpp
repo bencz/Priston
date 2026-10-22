@@ -3,6 +3,7 @@
 #include "render/shared/TemporalAntialiasing.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace Priston::Render
 {
@@ -52,7 +53,9 @@ namespace Priston::Render
 		}
 		if(temporalFrameActive_ && constants.ambientOcclusion[0] > 0.5f)
 		{
-			constants.outputParameters[1] = kTemporalTextureBias;
+			// A smaller scene samples textures as finely as the output does.
+			constants.outputParameters[1] = kTemporalTextureBias +
+				std::log2(static_cast<float>(sceneWidth_) / static_cast<float>(std::max(outputWidth_, 1)));
 			constants.outputParameters[2] = temporalJitter_[0];
 			constants.outputParameters[3] = temporalJitter_[1];
 		}
@@ -103,6 +106,19 @@ namespace Priston::Render
 		sceneCapturedVertexBytes_ += sceneCommands_.VertexBytes();
 		bool projectedPass = false, screenPass = false;
 		const bool sceneLinear = filterEffect_.SceneLinear();
+		// Screen-pixel commands drawn into a scene smaller than the output; the
+		// overlay target that follows a captured world layer has the output's size.
+		float scaleX = 1.0f, scaleY = 1.0f;
+		bool scaled = false;
+		const auto updateScale = [&]
+		{
+			SceneScale(&scaleX, &scaleY);
+			scaled = scaleX != 1.0f || scaleY != 1.0f;
+		};
+		updateScale();
+		const auto scaledSize = [](int size, float scale) {
+			return std::max(1, static_cast<int>(std::lround(static_cast<float>(size) * scale)));
+		};
 		projectedPrimitiveRenderer_.SetSceneLinear(sceneLinear);
 		int screenWidth = 0, screenHeight = 0;
 		const auto endScreen = [&]
@@ -129,50 +145,97 @@ namespace Priston::Render
 				if(worldReplayed_ && !(frameCameraValid_ &&
 					std::equal(frameCameraPosition_, frameCameraPosition_ + 3, constants.cameraPosition) &&
 					SameCameraView(frameCamera_, constants.worldViewProjection, frameCameraPosition_)))
+				{
 					CaptureWorldLayer();
+					updateScale();
+				}
 				ReplayWorldSnapshot(entry.index);
 				break;
 			}
 			case SceneCommands::Kind::Screen:
 			{
 				const auto &command = sceneCommands_.GetScreen(entry.index);
-				if(!screenPass || screenWidth != command.width || screenHeight != command.height)
+				const int width = scaled ? scaledSize(command.width, scaleX) : command.width;
+				const int height = scaled ? scaledSize(command.height, scaleY) : command.height;
+				if(!screenPass || screenWidth != width || screenHeight != height)
 				{
 					endScreen();
-					uiRenderer_.Begin(backend_.Context(), command.width, command.height, sceneLinear);
+					uiRenderer_.Begin(backend_.Context(), width, height, sceneLinear);
 					screenPass = true;
-					screenWidth = command.width;
-					screenHeight = command.height;
+					screenWidth = width;
+					screenHeight = height;
 				}
 				uiRenderer_.SetBlendMode(command.blend);
 				uiRenderer_.SetDepthMode(command.depth);
 				uiRenderer_.SetSamplingMode(command.sampling);
 				uiRenderer_.SetAddressMode(command.addressU, command.addressV);
 				uiRenderer_.SetAlphaRef(command.alphaRef);
-				uiRenderer_.DrawTriangles(sceneCommands_.Vertices(command), command.count, command.texture);
+				const UiSpriteVertex *vertices = sceneCommands_.Vertices(command);
+				if(scaled)
+				{
+					scaledScreenVertices_.assign(vertices, vertices + command.count);
+					for(auto &vertex : scaledScreenVertices_)
+					{
+						vertex.position[0] *= scaleX;
+						vertex.position[1] *= scaleY;
+					}
+					vertices = scaledScreenVertices_.data();
+				}
+				uiRenderer_.DrawTriangles(vertices, command.count, command.texture);
 				break;
 			}
 			case SceneCommands::Kind::Projected:
 			{
 				const auto &command = sceneCommands_.GetProjected(entry.index);
-				projectedPrimitiveRenderer_.Draw(backend_.Context(), sceneCommands_.Vertices(command),
-					command.count, command.textures, command.state, command.blend, command.depth,
-					command.alphaRef, command.width, command.height);
+				const ProjectedPrimitiveVertex *vertices = sceneCommands_.Vertices(command);
+				if(scaled)
+				{
+					scaledProjectedVertices_.assign(vertices, vertices + command.count);
+					for(auto &vertex : scaledProjectedVertices_)
+					{
+						vertex.position[0] *= scaleX;
+						vertex.position[1] *= scaleY;
+					}
+					vertices = scaledProjectedVertices_.data();
+				}
+				projectedPrimitiveRenderer_.Draw(backend_.Context(), vertices, command.count, command.textures,
+					command.state, command.blend, command.depth, command.alphaRef,
+					scaled ? scaledSize(command.width, scaleX) : command.width,
+					scaled ? scaledSize(command.height, scaleY) : command.height);
 				break;
 			}
 			case SceneCommands::Kind::ClearDepth:
 				if(worldReplayed_)
+				{
 					CaptureWorldLayer();
+					updateScale();
+				}
 				filterEffect_.ClearDepth(backend_.Context());
 				break;
 			case SceneCommands::Kind::Visibility:
-				projectedPrimitiveRenderer_.IssueDepthVisibility(backend_.Context(),
-					sceneCommands_.GetVisibility(entry.index));
+			{
+				DepthVisibilityProbe probe = sceneCommands_.GetVisibility(entry.index);
+				if(scaled)
+				{
+					probe.centerX *= scaleX;
+					probe.centerY *= scaleY;
+					probe.width = scaledSize(probe.width, scaleX);
+					probe.height = scaledSize(probe.height, scaleY);
+				}
+				if(filterEffect_.OverlayTargetActive())
+					probe.expectedSamples = 64.0f;
+				projectedPrimitiveRenderer_.IssueDepthVisibility(backend_.Context(), probe);
 				break;
+			}
 			case SceneCommands::Kind::Scissor:
 			{
 				const auto &command = sceneCommands_.GetScissor(entry.index);
-				backend_.SetScissorRect(command.enabled, command.left, command.top, command.right, command.bottom);
+				if(scaled)
+					backend_.SetScissorRect(command.enabled, static_cast<int>(std::floor(command.left * scaleX)),
+						static_cast<int>(std::floor(command.top * scaleY)), static_cast<int>(std::ceil(command.right * scaleX)),
+						static_cast<int>(std::ceil(command.bottom * scaleY)));
+				else
+					backend_.SetScissorRect(command.enabled, command.left, command.top, command.right, command.bottom);
 				break;
 			}
 			}

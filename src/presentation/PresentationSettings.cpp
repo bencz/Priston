@@ -93,8 +93,11 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"CameraMotionBlur", &GraphicsSettings::cameraMotionBlur},
     {"PointShadows", &GraphicsSettings::pointShadows}};
 
+constexpr unsigned int kMinimumRenderScale = 50;
+
 constexpr const char* kGraphicsKeys[] = {
-    "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "AmbientOcclusion", "ContactShadows",
+    "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
+    "ContactShadows",
     "ScreenReflections", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
     "PointLighting", "ToneMapper"};
 
@@ -110,7 +113,7 @@ bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
         if(key.field != &GraphicsSettings::vsync && a.*key.field != b.*key.field)
             return false;
     return a.multisampleLimit == b.multisampleLimit && a.pixelPointLighting == b.pixelPointLighting &&
-        a.volumetric == b.volumetric;
+        a.volumetric == b.volumetric && a.renderScale == b.renderScale;
 }
 
 void UpdatePresentation()
@@ -131,6 +134,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
     switch(preset)
     {
     case QualityPreset::Low:
+        settings.renderScale = 100;
         settings.temporalAntialiasing = false;
         settings.ambientOcclusion = settings.contactShadows = settings.screenReflections = false;
         settings.localProbes = settings.depthOfField = false;
@@ -138,6 +142,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
         break;
     case QualityPreset::Medium:
+        settings.renderScale = 77;
         settings.contactShadows = settings.screenReflections = false;
         settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Low;
@@ -145,6 +150,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         break;
     case QualityPreset::Ultra:
         settings.multisampleLimit = 4;
+        settings.renderScale = 100;
         break;
     case QualityPreset::High:
     case QualityPreset::Custom:
@@ -176,6 +182,8 @@ GraphicsSettings ReadGraphicsSettings(const SettingReader& read)
         settings.frameRateLimit = number;
     if(ParseMultisample(read("MSAA"), &number))
         settings.multisampleLimit = number;
+    if(ParseUnsigned(read("RenderScale"), 100, &number) && number >= kMinimumRenderScale)
+        settings.renderScale = number;
     const char* lighting = read("PointLighting");
     if(EqualsAsciiIgnoreCase(lighting, "pixel"))
         settings.pixelPointLighting = true;
@@ -229,6 +237,7 @@ DeveloperSettings ReadDeveloperSettings(const SettingReader& read)
 {
     DeveloperSettings settings;
     ParseBoolean(read("DevOpenGLDebug"), &settings.openGlDebug);
+    ParseBoolean(read("DevVulkanValidation"), &settings.vulkanValidation);
     ParseBoolean(read("DevRenderStatistics"), &settings.renderStatistics);
     ParseBoolean(read("DevShadowTrace"), &settings.shadowTrace);
     ParseBoolean(read("DevProjectedMetrics"), &settings.projectedMetrics);
@@ -248,6 +257,7 @@ void WriteGraphicsSettings(const GraphicsSettings& settings, const SettingWriter
         write(key.key, settings.*key.field ? "on" : "off");
     write("FrameRateLimit", std::to_string(settings.frameRateLimit).c_str());
     write("MSAA", settings.multisampleLimit <= 1 ? "off" : std::to_string(settings.multisampleLimit).c_str());
+    write("RenderScale", std::to_string(settings.renderScale).c_str());
     write("PointLighting", settings.pixelPointLighting ? "pixel" : "vertex");
     write("VolumetricLight", settings.volumetric == VolumetricQuality::Off ? "off" :
         settings.volumetric == VolumetricQuality::Low ? "low" : "high");

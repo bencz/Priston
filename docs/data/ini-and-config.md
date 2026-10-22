@@ -261,6 +261,7 @@ every key.
 | `FrameRateLimit` | 0-1000 | 0 | — | — | — | Frames per second paced by the frame loop while VSync is off; 0 = unlimited |
 | `MSAA` | `off`, `2`, `4`, `8` | off | off | off | 4 | Scene MSAA upper bound; the backend uses the largest supported count not above it |
 | `TemporalAA` | boolean | on | off | on | on | Temporal antialiasing |
+| `RenderScale` | 50-100 | 87 | 100 | 77 | 100 | Percent of the output size the world and its screen effects render at; the temporal resolve reconstructs the output. Needs `TemporalAA` |
 | `AmbientOcclusion` | boolean | on | off | on | on | Screen-space ambient occlusion |
 | `ContactShadows` | boolean | on | off | off | on | Screen-space sun contact shadows |
 | `ScreenReflections` | boolean | on | off | off | on | Screen-space reflections of physically based materials |
@@ -294,6 +295,7 @@ automatically. Benchmarks and tests set them with `SetDeveloperSettings`.
 | Key | Values | Effect |
 |-----|--------|--------|
 | `DevOpenGLDebug` | boolean | OpenGL debug context and message log |
+| `DevVulkanValidation` | boolean | Khronos validation layer on the Vulkan device when installed; messages in the log and an error count at shutdown |
 | `DevRenderStatistics` | boolean | Periodic render statistics in the log |
 | `DevShadowTrace` | boolean | Sun shadow focus and cascade trace in the log |
 | `DevProjectedMetrics` | boolean | Fine projected-geometry CPU spans (builds with `PRISTON_ENABLE_PROJECTED_PROFILING`) |

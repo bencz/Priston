@@ -47,6 +47,9 @@ struct GraphicsSettings
     // Upper bound for scene MSAA (1 = off); the backend uses the largest supported count.
     unsigned int multisampleLimit = 1;
     bool temporalAntialiasing = true;
+    // Percent of the output size the world and its screen effects render at;
+    // the temporal resolve reconstructs the output. Applies with temporal AA.
+    unsigned int renderScale = 87;
     bool ambientOcclusion = true;
     bool contactShadows = true;
     bool screenReflections = true;
@@ -65,6 +68,8 @@ struct GraphicsSettings
 struct DeveloperSettings
 {
     bool openGlDebug = false;
+    // Khronos validation layer on the Vulkan device, when it is installed.
+    bool vulkanValidation = false;
     bool renderStatistics = false;
     bool shadowTrace = false;
     bool projectedMetrics = false;

@@ -31,7 +31,7 @@ namespace Priston::Render
 	{
 		if(worldLayerCaptured_ || !worldViewRequested_ || !sceneCaptureActive_)
 			return;
-		worldLayerCaptured_ = filterEffect_.CaptureWorldLayer(backend_.Context());
+		worldLayerCaptured_ = filterEffect_.CaptureWorldLayer(backend_.Context(), outputWidth_, outputHeight_);
 	}
 
 	void ModernRenderSystem::CollectVolumetricLamps(const FramePointLights &lights)
@@ -180,15 +180,15 @@ namespace Priston::Render
 		if(temporalFrameActive_ && cameraMotionValid_)
 		{
 			const bool history = temporalHistoryValid_ && continuous &&
-				temporal_.Width() == sceneWidth_ && temporal_.Height() == sceneHeight_;
+				temporal_.Width() == outputWidth_ && temporal_.Height() == outputHeight_;
 			TemporalShaderConstants constants;
 			if(BuildTemporalConstants(frameCamera_, history ? previousCamera_ : frameCamera_, frameCameraPosition_,
-				sceneWidth_, sceneHeight_, history, &constants))
+				outputWidth_, outputHeight_, history, &constants, temporalJitter_, sceneWidth_, sceneHeight_))
 			{
 				frameMetrics_.Begin(GpuProfilePass::Temporal);
 				const auto resolved = scene != ModernTextureHandle{} ? temporal_.Resolve(backend_.Device(),
-					backend_.Context(), scene, cameraDepth_.MotionView(), cameraDepth_.DepthView(), sceneWidth_,
-					sceneHeight_, constants) : ModernTextureHandle{};
+					backend_.Context(), scene, cameraDepth_.MotionView(), cameraDepth_.DepthView(), outputWidth_,
+					outputHeight_, constants) : ModernTextureHandle{};
 				frameMetrics_.End(GpuProfilePass::Temporal);
 				temporalHistoryValid_ = resolved != ModernTextureHandle{};
 				if(temporalHistoryValid_)
@@ -203,13 +203,17 @@ namespace Priston::Render
 		{
 			MotionBlurShaderConstants constants;
 			const auto color = result != ModernTextureHandle{} ? result : scene;
+			// The resolved history has the output's size, the scene its own.
+			const bool resolvedColor = temporalHistoryValid_ && color == result;
+			const int width = resolvedColor ? outputWidth_ : sceneWidth_;
+			const int height = resolvedColor ? outputHeight_ : sceneHeight_;
 			if(color != ModernTextureHandle{} && BuildMotionBlurConstants(frameCamera_, previousCamera_,
-				frameCameraPosition_, sceneWidth_, sceneHeight_, kMotionBlurShutter, temporalPhase_, &constants))
+				frameCameraPosition_, width, height, kMotionBlurShutter, temporalPhase_, &constants))
 			{
 				frameMetrics_.Begin(GpuProfilePass::MotionBlur);
 				const auto blurred = motionBlur_.Apply(backend_.Device(), backend_.Context(), color,
-					cameraDepth_.MotionView(), cameraDepth_.DepthView(), sceneWidth_, sceneHeight_,
-					MotionBlurTileSize(sceneHeight_), constants);
+					cameraDepth_.MotionView(), cameraDepth_.DepthView(), width, height,
+					MotionBlurTileSize(height), constants);
 				frameMetrics_.End(GpuProfilePass::MotionBlur);
 				if(blurred != ModernTextureHandle{})
 					result = blurred;

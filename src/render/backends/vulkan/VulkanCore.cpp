@@ -83,8 +83,10 @@ std::uint64_t Hash(std::uint64_t seed, std::uint64_t value)
 }
 
 VKAPI_ATTR VkBool32 VKAPI_CALL DebugMessage(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
-    VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT *data, void *)
+    VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT *data, void *user)
 {
+    if(severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT && user)
+        static_cast<Device *>(user)->CountValidationError();
     if(severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT && data && data->pMessage)
         Log::getInstance()->output(severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT ? LOG_ERROR : LOG_DEBUG,
             "Vulkan validation: %s", data->pMessage);
@@ -257,6 +259,9 @@ void Context::Begin(VkCommandBuffer commandBuffer, bool keepState)
 {
     commandBuffer_ = commandBuffer;
     rendering_ = false;
+    recorded_ = {};
+    pipelineDirty_ = true;
+    MarkAllDirty();
     if(keepState)
         return;
     colorCount_ = 0;
@@ -297,6 +302,12 @@ void Context::Transition(Image &image, std::uint32_t mip, std::uint32_t layer, V
         for(std::uint32_t m = mipBegin; m < mipEnd; ++m)
         {
             Image::State &state = image.StateOf(m, l);
+            if(state.prepared && state.layout == layout)
+            {
+                state.prepared = false;
+                continue;
+            }
+            state.prepared = false;
             const bool hazard = (state.access & kWriteAccess) || (access & kWriteAccess);
             if(state.layout == layout && !hazard)
             {
@@ -337,13 +348,15 @@ void Context::SetRenderTargets(const RenderTarget *colors, unsigned int colorCou
     if(same)
         return;
     EndRendering();
+    pipelineDirty_ = true;
     colorCount_ = colorCount;
     for(unsigned int index = 0; index < colorCount; ++index)
         colors_[index] = colors[index];
     depth_ = depth ? *depth : RenderTarget{};
-    for(BindingSlot &slot : slots_)
-        for(std::size_t element = 0; element < slot.imageObjects.size(); ++element)
+    for(std::size_t binding = 0; binding < slots_.size(); ++binding)
+        for(std::size_t element = 0; element < slots_[binding].imageObjects.size(); ++element)
         {
+            BindingSlot &slot = slots_[binding];
             Image *image = slot.imageObjects[element];
             if(!image)
                 continue;
@@ -354,6 +367,7 @@ void Context::SetRenderTargets(const RenderTarget *colors, unsigned int colorCou
             {
                 slot.imageObjects[element] = nullptr;
                 slot.images[element] = {};
+                dirty_[binding] = true;
             }
         }
     const RenderTarget *first = colorCount ? &colors_[0] : depth ? &depth_ : nullptr;
@@ -484,13 +498,31 @@ void Context::SetScissor(int x, int y, int width, int height)
 
 void Context::SetProgram(const Program *program)
 {
+    if(program != program_)
+        pipelineDirty_ = true;
     program_ = program;
 }
 
 void Context::SetBlend(const BlendState &blend, unsigned int target)
 {
-    if(target < kMaxColorTargets)
+    if(target < kMaxColorTargets && std::memcmp(&blend_[target], &blend, sizeof(blend)) != 0)
+    {
         blend_[target] = blend;
+        pipelineDirty_ = true;
+    }
+}
+
+void Context::SetBlendAll(const BlendState &blend)
+{
+    for(unsigned int target = 0; target < kMaxColorTargets; ++target)
+        SetBlend(blend, target);
+}
+
+void Context::SetRaster(const RasterState &raster)
+{
+    if(raster.alphaToCoverage != raster_.alphaToCoverage)
+        pipelineDirty_ = true;
+    raster_ = raster;
 }
 
 void Context::SetVertexBuffer(unsigned int stream, VkBuffer buffer, VkDeviceSize offset)
@@ -523,6 +555,7 @@ void Context::SetUniformBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceS
     if(binding >= kMaxBindings)
         return;
     BindingSlot &slot = slots_[binding];
+    dirty_[binding] = true;
     slot.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     slot.buffer = {buffer, offset, size};
 }
@@ -533,6 +566,7 @@ void Context::SetTexture(std::uint32_t binding, Image *image, VkSampler sampler,
     if(binding >= kMaxBindings || element >= 8)
         return;
     BindingSlot &slot = slots_[binding];
+    dirty_[binding] = true;
     slot.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     slot.imageObjects[element] = image;
     slot.mips[element] = mip;
@@ -548,6 +582,7 @@ void Context::SetTexelBuffer(std::uint32_t binding, VkBufferView view)
 {
     if(binding >= kMaxBindings)
         return;
+    dirty_[binding] = true;
     slots_[binding].type = VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
     slots_[binding].texelBuffer = view;
 }
@@ -555,13 +590,17 @@ void Context::SetTexelBuffer(std::uint32_t binding, VkBufferView view)
 void Context::ClearBindings()
 {
     slots_ = {};
+    MarkAllDirty();
 }
 
 void Context::UnbindTextures(std::uint32_t firstBinding, std::uint32_t count)
 {
     for(std::uint32_t binding = firstBinding; binding < kMaxBindings && binding < firstBinding + count; ++binding)
         if(slots_[binding].type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+        {
             slots_[binding] = {};
+            dirty_[binding] = true;
+        }
 }
 
 TargetState Context::SaveTargets() const
@@ -587,6 +626,20 @@ void Context::TransitionForSampling(Image &image)
     Transition(image, kAllSubresources, kAllSubresources, VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
         VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
         VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+}
+
+void Context::TransitionForRendering(Image &image)
+{
+    if(image.aspect_ & VK_IMAGE_ASPECT_DEPTH_BIT)
+        Transition(image, kAllSubresources, kAllSubresources, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+            VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+    else
+        Transition(image, kAllSubresources, kAllSubresources, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+            VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+            VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+    for(Image::State &state : image.states_)
+        state.prepared = true;
 }
 
 VkPipeline Context::Pipeline()
@@ -623,14 +676,21 @@ bool Context::PrepareDraw()
     }
     if(!BeginRendering())
         return false;
-    const VkPipeline pipeline = Pipeline();
-    if(!pipeline)
-        return false;
-    vkCmdBindPipeline(commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    if(pipelineDirty_ || !recorded_.pipeline)
+    {
+        const VkPipeline pipeline = Pipeline();
+        if(!pipeline)
+            return false;
+        pipelineDirty_ = false;
+        if(pipeline != recorded_.pipeline)
+        {
+            vkCmdBindPipeline(commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+            recorded_.pipeline = pipeline;
+        }
+    }
     const VkViewport viewport = viewport_.width > 0.0f ? viewport_ : VkViewport{0.0f,
         static_cast<float>(renderExtent_.height), static_cast<float>(renderExtent_.width),
         -static_cast<float>(renderExtent_.height), 0.0f, 1.0f};
-    vkCmdSetViewport(commandBuffer_, 0, 1, &viewport);
     VkRect2D scissor{{0, 0}, renderExtent_};
     if(raster_.scissor)
     {
@@ -642,31 +702,58 @@ bool Context::PrepareDraw()
         scissor.extent = {static_cast<std::uint32_t>(right - scissor.offset.x),
             static_cast<std::uint32_t>(bottom - scissor.offset.y)};
     }
-    vkCmdSetScissor(commandBuffer_, 0, 1, &scissor);
-    vkCmdSetCullMode(commandBuffer_, raster_.cull);
-    vkCmdSetFrontFace(commandBuffer_, raster_.frontFace);
-    vkCmdSetPrimitiveTopology(commandBuffer_, raster_.topology);
-    vkCmdSetDepthTestEnable(commandBuffer_, raster_.depthTest && depth_.image);
-    vkCmdSetDepthWriteEnable(commandBuffer_, raster_.depthWrite && depth_.image);
-    vkCmdSetDepthCompareOp(commandBuffer_, raster_.depthCompare);
-    vkCmdSetDepthBiasEnable(commandBuffer_, raster_.depthBias);
-    vkCmdSetDepthBias(commandBuffer_, raster_.depthBiasConstant, raster_.depthBiasClamp, raster_.depthBiasSlope);
-    vkCmdSetStencilTestEnable(commandBuffer_, VK_FALSE);
-    vkCmdSetDepthBoundsTestEnable(commandBuffer_, VK_FALSE);
-    vkCmdSetPrimitiveRestartEnable(commandBuffer_, VK_FALSE);
-    vkCmdSetRasterizerDiscardEnable(commandBuffer_, VK_FALSE);
+    const bool depthAttached = depth_.image != nullptr;
+    const bool all = !recorded_.dynamic;
+    const RasterState &last = recorded_.raster;
+    if(all)
+    {
+        vkCmdSetStencilTestEnable(commandBuffer_, VK_FALSE);
+        vkCmdSetDepthBoundsTestEnable(commandBuffer_, VK_FALSE);
+        vkCmdSetPrimitiveRestartEnable(commandBuffer_, VK_FALSE);
+        vkCmdSetRasterizerDiscardEnable(commandBuffer_, VK_FALSE);
+    }
+    if(all || std::memcmp(&viewport, &recorded_.viewport, sizeof(viewport)) != 0)
+        vkCmdSetViewport(commandBuffer_, 0, 1, &viewport);
+    if(all || std::memcmp(&scissor, &recorded_.scissor, sizeof(scissor)) != 0)
+        vkCmdSetScissor(commandBuffer_, 0, 1, &scissor);
+    if(all || raster_.cull != last.cull)
+        vkCmdSetCullMode(commandBuffer_, raster_.cull);
+    if(all || raster_.frontFace != last.frontFace)
+        vkCmdSetFrontFace(commandBuffer_, raster_.frontFace);
+    if(all || raster_.topology != last.topology)
+        vkCmdSetPrimitiveTopology(commandBuffer_, raster_.topology);
+    if(all || raster_.depthTest != last.depthTest || depthAttached != recorded_.depthAttached)
+        vkCmdSetDepthTestEnable(commandBuffer_, raster_.depthTest && depthAttached);
+    if(all || raster_.depthWrite != last.depthWrite || depthAttached != recorded_.depthAttached)
+        vkCmdSetDepthWriteEnable(commandBuffer_, raster_.depthWrite && depthAttached);
+    if(all || raster_.depthCompare != last.depthCompare)
+        vkCmdSetDepthCompareOp(commandBuffer_, raster_.depthCompare);
+    if(all || raster_.depthBias != last.depthBias)
+        vkCmdSetDepthBiasEnable(commandBuffer_, raster_.depthBias);
+    if(all || raster_.depthBiasConstant != last.depthBiasConstant || raster_.depthBiasClamp != last.depthBiasClamp ||
+        raster_.depthBiasSlope != last.depthBiasSlope)
+        vkCmdSetDepthBias(commandBuffer_, raster_.depthBiasConstant, raster_.depthBiasClamp, raster_.depthBiasSlope);
+    recorded_.viewport = viewport;
+    recorded_.scissor = scissor;
+    recorded_.raster = raster_;
+    recorded_.depthAttached = depthAttached;
+    recorded_.dynamic = true;
 
-    std::array<VkWriteDescriptorSet, kMaxBindings> writes{};
-    std::array<std::array<VkDescriptorImageInfo, 8>, kMaxBindings> images{};
-    std::array<VkDescriptorBufferInfo, kMaxBindings> buffers{};
-    std::array<VkBufferView, kMaxBindings> texels{};
+    // Push only the bindings set since the last push; another layout takes them all.
+    const bool layoutChanged = recorded_.layout != program_->Layout();
+    std::array<VkWriteDescriptorSet, kMaxBindings> writes;
+    std::array<std::array<VkDescriptorImageInfo, 8>, kMaxBindings> images;
+    std::array<VkDescriptorBufferInfo, kMaxBindings> buffers;
+    std::array<VkBufferView, kMaxBindings> texels;
     std::uint32_t count = 0;
     for(std::size_t index = 0; index < program_->Bindings().size(); ++index)
     {
         const VkDescriptorSetLayoutBinding &binding = program_->Bindings()[index];
+        if(!layoutChanged && !dirty_[binding.binding])
+            continue;
         const BindingSlot &slot = slots_[binding.binding];
         VkWriteDescriptorSet &write = writes[count];
-        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
         write.dstBinding = binding.binding;
         write.descriptorCount = binding.descriptorCount;
         write.descriptorType = binding.descriptorType;
@@ -688,10 +775,8 @@ bool Context::PrepareDraw()
             {
                 VkDescriptorImageInfo info = bound ? slot.images[element] : VkDescriptorImageInfo{};
                 if(!info.imageView)
-                {
                     info = {device_.DefaultSampler(), device_.DefaultTexture(program_->Dimensions()[index]).View(),
                         VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
-                }
                 images[count][element] = info;
             }
             write.pImageInfo = images[count].data();
@@ -701,12 +786,19 @@ bool Context::PrepareDraw()
     if(count)
         vkCmdPushDescriptorSetKHR(commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, program_->Layout(), 0, count,
             writes.data());
+    recorded_.layout = program_->Layout();
+    dirty_.fill(false);
     std::uint32_t streams = 0;
     for(const auto &binding : program_->vertexLayout_.bindings)
         streams = std::max(streams, binding.binding + 1);
     for(std::uint32_t stream = 0; stream < streams; ++stream)
-        if(vertexBuffers_[stream])
+        if(vertexBuffers_[stream] && (vertexBuffers_[stream] != recorded_.vertexBuffers[stream] ||
+            vertexOffsets_[stream] != recorded_.vertexOffsets[stream]))
+        {
             vkCmdBindVertexBuffers(commandBuffer_, stream, 1, &vertexBuffers_[stream], &vertexOffsets_[stream]);
+            recorded_.vertexBuffers[stream] = vertexBuffers_[stream];
+            recorded_.vertexOffsets[stream] = vertexOffsets_[stream];
+        }
     return true;
 }
 
@@ -734,7 +826,14 @@ void Context::DrawIndexed(std::uint32_t indexCount, std::uint32_t firstIndex, st
 {
     if(!indexCount || !indexBuffer_ || !PrepareDraw())
         return;
-    vkCmdBindIndexBuffer(commandBuffer_, indexBuffer_, indexOffset_, indexType_);
+    if(indexBuffer_ != recorded_.indexBuffer || indexOffset_ != recorded_.indexOffset ||
+        indexType_ != recorded_.indexType)
+    {
+        vkCmdBindIndexBuffer(commandBuffer_, indexBuffer_, indexOffset_, indexType_);
+        recorded_.indexBuffer = indexBuffer_;
+        recorded_.indexOffset = indexOffset_;
+        recorded_.indexType = indexType_;
+    }
     vkCmdDrawIndexed(commandBuffer_, indexCount, 1, firstIndex, vertexOffset, 0);
 }
 
@@ -772,24 +871,24 @@ void Context::ResolveImage(Image &source, Image &destination)
 
 void Context::GenerateMips(Image &image)
 {
-    for(std::uint32_t layer = 0; layer < image.desc_.layers; ++layer)
-        for(std::uint32_t mip = 1; mip < image.desc_.mipLevels; ++mip)
-        {
-            Transition(image, mip - 1, layer, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_BLIT_BIT,
-                VK_ACCESS_2_TRANSFER_READ_BIT);
-            Transition(image, mip, layer, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_BLIT_BIT,
-                VK_ACCESS_2_TRANSFER_WRITE_BIT);
-            EndRendering();
-            VkImageBlit blit{};
-            blit.srcSubresource = {image.aspect_, mip - 1, layer, 1};
-            blit.srcOffsets[1] = {static_cast<std::int32_t>(std::max(1u, image.desc_.width >> (mip - 1))),
-                static_cast<std::int32_t>(std::max(1u, image.desc_.height >> (mip - 1))), 1};
-            blit.dstSubresource = {image.aspect_, mip, layer, 1};
-            blit.dstOffsets[1] = {static_cast<std::int32_t>(std::max(1u, image.desc_.width >> mip)),
-                static_cast<std::int32_t>(std::max(1u, image.desc_.height >> mip)), 1};
-            vkCmdBlitImage(commandBuffer_, image.image_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image.image_,
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
-        }
+    // Every layer of a mip in one blit.
+    for(std::uint32_t mip = 1; mip < image.desc_.mipLevels; ++mip)
+    {
+        Transition(image, mip - 1, kAllSubresources, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_BLIT_BIT,
+            VK_ACCESS_2_TRANSFER_READ_BIT);
+        Transition(image, mip, kAllSubresources, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_BLIT_BIT,
+            VK_ACCESS_2_TRANSFER_WRITE_BIT);
+        EndRendering();
+        VkImageBlit blit{};
+        blit.srcSubresource = {image.aspect_, mip - 1, 0, image.desc_.layers};
+        blit.srcOffsets[1] = {static_cast<std::int32_t>(std::max(1u, image.desc_.width >> (mip - 1))),
+            static_cast<std::int32_t>(std::max(1u, image.desc_.height >> (mip - 1))), 1};
+        blit.dstSubresource = {image.aspect_, mip, 0, image.desc_.layers};
+        blit.dstOffsets[1] = {static_cast<std::int32_t>(std::max(1u, image.desc_.width >> mip)),
+            static_cast<std::int32_t>(std::max(1u, image.desc_.height >> mip)), 1};
+        vkCmdBlitImage(commandBuffer_, image.image_, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image.image_,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+    }
 }
 
 void Context::UploadImage(Image &image, std::uint32_t mip, std::uint32_t layer, const void *data, std::size_t size,
@@ -926,8 +1025,11 @@ bool Device::CreateInstance(bool validation)
         messenger.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
             VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
         messenger.pfnUserCallback = DebugMessage;
+        messenger.pUserData = this;
         vkCreateDebugUtilsMessengerEXT(instance_, &messenger, nullptr, &messenger_);
     }
+    info_.validation = !layers.empty();
+    validationErrors_ = 0;
     return true;
 }
 
@@ -1351,6 +1453,9 @@ void Device::Shutdown()
             vkDestroySurfaceKHR(instance_, surface_, nullptr);
         if(messenger_)
             vkDestroyDebugUtilsMessengerEXT(instance_, messenger_, nullptr);
+        if(info_.validation)
+            Log::getInstance()->output(validationErrors_ ? LOG_ERROR : LOG_DEBUG, "Vulkan validation: %u errors",
+                validationErrors_.load());
         vkDestroyInstance(instance_, nullptr);
     }
     surface_ = VK_NULL_HANDLE;
@@ -1384,7 +1489,11 @@ void Device::WaitFrame(Frame &frame, bool resetUploads)
 {
     if(frame.submitted)
     {
+        const auto waitStart = std::chrono::steady_clock::now();
         vkWaitForFences(device_, 1, &frame.fence, VK_TRUE, UINT64_MAX);
+        if(!frameActive_)
+            pendingWaitMs_ +=
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count();
         frame.submitted = false;
         completedSerial_ = std::max(completedSerial_, frame.serial);
     }
@@ -1474,13 +1583,12 @@ bool Device::BeginFrame()
 {
     if(!device_ || frameActive_)
         return device_ != VK_NULL_HANDLE;
-    const auto waitStart = std::chrono::steady_clock::now();
     if(!recording_)
     {
         WaitFrame(frames_[frameIndex_], true);
         BeginCommands(frames_[frameIndex_], false);
     }
-    frameWaitMs_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count();
+    const auto acquireStart = std::chrono::steady_clock::now();
     if(swapchain_ || surface_)
     {
         if(swapchainStale_ && !CreateSwapchain(width_, height_))
@@ -1506,6 +1614,9 @@ bool Device::BeginFrame()
         // Every frame redraws the whole image.
         swapchainImages_[swapchainIndex_]->states_[0] = {};
     }
+    frameWaitMs_ = pendingWaitMs_ +
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();
+    pendingWaitMs_ = 0.0;
     frameActive_ = true;
     return true;
 }

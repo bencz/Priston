@@ -93,7 +93,8 @@ bool BuildMotionBlurConstants(const float current[16], const float previous[16],
 }
 
 bool BuildTemporalConstants(const float current[16], const float previous[16], const float camera[3],
-    int width, int height, bool historyValid, TemporalShaderConstants *constants)
+    int width, int height, bool historyValid, TemporalShaderConstants *constants, const float jitter[2],
+    int sourceWidth, int sourceHeight)
 {
     if(!constants || width <= 0 || height <= 0)
         return false;
@@ -108,6 +109,12 @@ bool BuildTemporalConstants(const float current[16], const float previous[16], c
     constants->temporalParameters[1] = kTemporalCurrentWeight;
     constants->temporalParameters[2] = kTemporalMovingWeight;
     constants->temporalParameters[3] = kTemporalFastMotionPixels;
+    if(jitter)
+    {
+        // Clip x and y point right and up; pixels grow right and down.
+        constants->jitter[0] = jitter[0] * 0.5f * static_cast<float>(sourceWidth > 0 ? sourceWidth : width);
+        constants->jitter[1] = -jitter[1] * 0.5f * static_cast<float>(sourceHeight > 0 ? sourceHeight : height);
+    }
     return true;
 }
 } // namespace Priston::Render

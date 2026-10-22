@@ -2,6 +2,7 @@
 #include "RenderTestWindow.h"
 #include "render/shared/AmbientOcclusion.h"
 #include "RenderEvidence.h"
+#include "presentation/PresentationSettings.h"
 #ifdef PRISTON_RENDER_OPENGL
 #include <SDL.h>
 #include "NativeTestWindow.h"
@@ -110,7 +111,7 @@ namespace
 		Require(renderer.UploadStageResources(resource, mesh), "stripe scene upload failed");
 		const FramePointLights lights{};
 		const float black[4] = {0, 0, 0, 1};
-		const auto frame = [&](float cameraX, bool temporal)
+		const auto frame = [&](float cameraX, bool temporal, int *sceneWidth = nullptr, int *sceneHeight = nullptr)
 		{
 			StageShaderConstants constants{};
 			const POINT3D camera{static_cast<int>(cameraX * fONE), 120 * fONE, -60 * fONE};
@@ -124,6 +125,11 @@ namespace
 			renderer.DrawMesh(resource, constants, lights, 0, true);
 			if(temporal) renderer.RequestWorldViewEffects();
 			renderer.CompleteWorld();
+			if(sceneWidth && sceneHeight)
+			{
+				std::vector<unsigned char> scene;
+				Require(renderer.ReadSceneColor(scene, *sceneWidth, *sceneHeight), "scene readback failed");
+			}
 			renderer.CaptureNextComposition();
 			Require(renderer.EndFrame(kSize, kSize), "stripe frame end failed");
 			std::vector<unsigned char> rgba;
@@ -191,6 +197,41 @@ namespace
 		}
 		Require(transitions(moving) > 2 * transitions(still), "a fast pan was not blurred along its motion");
 
+		// RenderScale: the world renders at half the output's size and the
+		// temporal resolve reconstructs the output from its jittered frames.
+		std::vector<unsigned char> full, upscaled;
+		auto graphics = Priston::Presentation::CurrentGraphicsSettings();
+		graphics.renderScale = 100;
+		Priston::Presentation::SetGraphicsSettings(graphics);
+		for(int step = 0; step < 24; ++step)
+			full = frame(0.0f, true);
+		graphics.renderScale = 50;
+		Priston::Presentation::SetGraphicsSettings(graphics);
+		int sceneWidth = 0, sceneHeight = 0;
+		for(int step = 0; step < 24; ++step)
+			upscaled = frame(0.0f, true, &sceneWidth, &sceneHeight);
+		graphics.renderScale = 100;
+		Priston::Presentation::SetGraphicsSettings(graphics);
+		double difference = 0.0;
+		int misplaced = 0;
+		for(std::size_t texel = 0; texel < static_cast<std::size_t>(kSize) * kSize; ++texel)
+		{
+			const int delta = std::abs(int(upscaled[texel * 4]) - int(full[texel * 4]));
+			difference += delta;
+			misplaced += delta > 80 ? 1 : 0;
+		}
+		difference /= static_cast<double>(kSize) * kSize;
+		std::printf("render scale 50%%: scene %dx%d, mean difference %.2f, %d misplaced pixels\n", sceneWidth,
+			sceneHeight, difference, misplaced);
+		if(!RenderEvidenceDirectory().empty())
+		{
+			SaveRenderEvidence(full, kSize, kSize, "render-scale-100");
+			SaveRenderEvidence(upscaled, kSize, kSize, "render-scale-50");
+		}
+		Require(sceneWidth == kSize / 2 && sceneHeight == kSize / 2, "the scene did not render at half size");
+		Require(difference < 8.0 && misplaced * 100 < kSize * kSize,
+			"the reconstructed output does not match the full-size view");
+
 		// A portrait drawn after the world through its own camera (depth cleared,
 		// scissored to a corner, as the target portrait is) is an overlay: while
 		// the world pans fast it stays as it is drawn at rest, without temporal
@@ -254,58 +295,89 @@ namespace
 				"composition capture failed");
 			return rgba;
 		};
-		for(int step = 0; step < 8; ++step)
-			portraitFrame(step * 2.0f, true);
-		const auto atRest = portraitFrame(14.0f, true);
-		const auto worldOnly = portraitFrame(14.0f, false);
-		for(int step = 0; step < 8; ++step)
-			portraitFrame(-84.0f + step * 24.0f, true);
-		const auto panning = portraitFrame(-84.0f + 8 * 24.0f, true);
-		const auto portraitAt = [&](int x, int y)
+		// At a render scale the overlays still take the output's pixels, in the
+		// places the game draws them.
+		const auto measureOverlays = [&](unsigned int renderScale)
 		{
-			if(x < 0 || y < 0 || x >= kSize || y >= kSize) return false;
-			const auto offset = (static_cast<std::size_t>(y) * kSize + x) * 4;
-			for(int channel = 0; channel < 3; ++channel)
-				if(std::abs(int(atRest[offset + channel]) - int(worldOnly[offset + channel])) > 40) return true;
-			return false;
-		};
-		// The composition's sharpening reads neighbours across an overlay's edge,
-		// so only the interiors must be untouched. The HUD box lies right of the
-		// portrait's scissor.
-		int portraitPixels = 0, hudPixels = 0, changed = 0, composedHud = 0;
-		for(int y = 0; y < kSize; ++y)
-			for(int x = 0; x < kSize; ++x)
+			graphics.renderScale = renderScale;
+			Priston::Presentation::SetGraphicsSettings(graphics);
+			for(int step = 0; step < 8; ++step)
+				portraitFrame(step * 2.0f, true);
+			const auto atRest = portraitFrame(14.0f, true);
+			const auto worldOnly = portraitFrame(14.0f, false);
+			for(int step = 0; step < 8; ++step)
+				portraitFrame(-84.0f + step * 24.0f, true);
+			const auto panning = portraitFrame(-84.0f + 8 * 24.0f, true);
+			const auto portraitAt = [&](int x, int y)
 			{
-				bool interior = true;
-				for(int dy = -2; dy <= 2 && interior; ++dy)
-					for(int dx = -2; dx <= 2 && interior; ++dx)
-						interior = portraitAt(x + dx, y + dy);
-				if(!interior) continue;
-				++(x > kSize / 2 ? hudPixels : portraitPixels);
+				if(x < 0 || y < 0 || x >= kSize || y >= kSize) return false;
 				const auto offset = (static_cast<std::size_t>(y) * kSize + x) * 4;
-				// The checker's red and blue are constant: the box shows them as
-				// the HUD drawn after the composition does.
-				if(x > kSize / 2 &&
-					(std::abs(int(atRest[offset]) - 32) > 2 || std::abs(int(atRest[offset + 2]) - 160) > 2))
-					++composedHud;
 				for(int channel = 0; channel < 3; ++channel)
-					if(std::abs(int(panning[offset + channel]) - int(atRest[offset + channel])) > 3)
-					{
-						++changed;
-						break;
-					}
+					if(std::abs(int(atRest[offset + channel]) - int(worldOnly[offset + channel])) > 40) return true;
+				return false;
+			};
+			// The composition's sharpening reads neighbours across an overlay's edge,
+			// so only the interiors must be untouched. The HUD box lies right of the
+			// portrait's scissor.
+			int portraitPixels = 0, hudPixels = 0, changed = 0, composedHud = 0;
+			for(int y = 0; y < kSize; ++y)
+				for(int x = 0; x < kSize; ++x)
+				{
+					bool interior = true;
+					for(int dy = -2; dy <= 2 && interior; ++dy)
+						for(int dx = -2; dx <= 2 && interior; ++dx)
+							interior = portraitAt(x + dx, y + dy);
+					if(!interior) continue;
+					++(x > kSize / 2 ? hudPixels : portraitPixels);
+					const auto offset = (static_cast<std::size_t>(y) * kSize + x) * 4;
+					// The checker's red and blue are constant: the box shows them as
+					// the HUD drawn after the composition does.
+					if(x > kSize / 2 &&
+						(std::abs(int(atRest[offset]) - 32) > 2 || std::abs(int(atRest[offset + 2]) - 160) > 2))
+						++composedHud;
+					for(int channel = 0; channel < 3; ++channel)
+						if(std::abs(int(panning[offset + channel]) - int(atRest[offset + channel])) > 3)
+						{
+							++changed;
+							break;
+						}
+				}
+			std::printf("overlays: portrait %d pixels, HUD %d pixels, %d changed while the world pans, %d HUD pixels "
+				"composed\n", portraitPixels, hudPixels, changed, composedHud);
+			if(!RenderEvidenceDirectory().empty())
+			{
+				SaveRenderEvidence(atRest, kSize, kSize, "portrait-at-rest");
+				SaveRenderEvidence(panning, kSize, kSize, "portrait-panning");
 			}
-		std::printf("overlays: portrait %d pixels, HUD %d pixels, %d changed while the world pans, %d HUD pixels "
-			"composed\n", portraitPixels, hudPixels, changed, composedHud);
-		if(!RenderEvidenceDirectory().empty())
+			Require(portraitPixels > kSize * kSize / 16 && hudPixels > kSize * kSize / 32,
+				"the overlays cover too little to measure");
+			Require(changed == 0, "an overlay drawn after the world took the world's temporal effects");
+			Require(composedHud == 0, "the HUD flushed for a portrait took the composition's exposure or scatter");
+			return std::make_pair(atRest, worldOnly);
+		};
+		const auto [fullRest, fullWorld] = measureOverlays(100);
+		const auto scaledRest = measureOverlays(50).first;
+		graphics.renderScale = 100;
+		Priston::Presentation::SetGraphicsSettings(graphics);
+		int overlayPixels = 0, moved = 0;
+		for(std::size_t texel = 0; texel < static_cast<std::size_t>(kSize) * kSize; ++texel)
 		{
-			SaveRenderEvidence(atRest, kSize, kSize, "portrait-at-rest");
-			SaveRenderEvidence(panning, kSize, kSize, "portrait-panning");
+			bool overlay = false;
+			for(int channel = 0; channel < 3; ++channel)
+				overlay = overlay || std::abs(int(fullRest[texel * 4 + channel]) - int(fullWorld[texel * 4 + channel])) > 40;
+			if(!overlay) continue;
+			++overlayPixels;
+			for(int channel = 0; channel < 3; ++channel)
+				if(std::abs(int(scaledRest[texel * 4 + channel]) - int(fullRest[texel * 4 + channel])) > 8)
+				{
+					++moved;
+					break;
+				}
 		}
-		Require(portraitPixels > kSize * kSize / 16 && hudPixels > kSize * kSize / 32,
-			"the overlays cover too little to measure");
-		Require(changed == 0, "an overlay drawn after the world took the world's temporal effects");
-		Require(composedHud == 0, "the HUD flushed for a portrait took the composition's exposure or scatter");
+		std::printf("overlays at render scale 50%%: %d of %d overlay pixels differ\n", moved, overlayPixels);
+		if(!RenderEvidenceDirectory().empty())
+			SaveRenderEvidence(scaledRest, kSize, kSize, "portrait-render-scale-50");
+		Require(moved * 50 < overlayPixels, "overlays at a render scale left their places or resolution");
 		panel.Shutdown();
 		resource.Shutdown();
 		renderer.Shutdown();

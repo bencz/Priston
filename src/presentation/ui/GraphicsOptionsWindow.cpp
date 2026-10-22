@@ -21,6 +21,7 @@ enum Row
     FrameRateLimitRow,
     MultisampleRow,
     TemporalAntialiasingRow,
+    RenderScaleRow,
     AmbientOcclusionRow,
     ContactShadowsRow,
     ScreenReflectionsRow,
@@ -35,7 +36,8 @@ enum Row
 };
 
 constexpr const char* kLabels[RowCount] = {
-    "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Ambient occlusion",
+    "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Render resolution",
+    "Ambient occlusion",
     "Contact shadows", "Screen reflections", "Reflection probes", "Volumetric light", "Depth of field",
     "Motion blur", "Lamp shadows", "Lamp lighting", "Tone mapper"};
 
@@ -43,6 +45,7 @@ constexpr QualityPreset kPresets[] = {QualityPreset::Low, QualityPreset::Medium,
     QualityPreset::Ultra};
 constexpr unsigned int kFrameRateLimits[] = {0, 30, 60, 75, 120, 144, 165, 240};
 constexpr unsigned int kSampleLimits[] = {1, 2, 4, 8};
+constexpr unsigned int kRenderScales[] = {50, 67, 77, 87, 100};
 
 constexpr int kWidth = 360;
 constexpr int kTitleHeight = 30;
@@ -121,6 +124,7 @@ std::string Value(const GraphicsSettings& settings, int row)
         return settings.frameRateLimit ? std::to_string(settings.frameRateLimit) + " FPS" : "Unlimited";
     case MultisampleRow:
         return settings.multisampleLimit > 1 ? std::to_string(settings.multisampleLimit) + "x" : "Off";
+    case RenderScaleRow: return std::to_string(settings.renderScale) + "%";
     case PointLightingRow: return settings.pixelPointLighting ? "Per pixel" : "Per vertex";
     case ToneMapperRow: return settings.toneMapping == ToneMapping::AgX ? "AgX" : "Neutral";
     case VolumetricLightRow:
@@ -177,6 +181,8 @@ void Change(int row, int step)
         settings.frameRateLimit = Step(kFrameRateLimits, settings.frameRateLimit, step);
     else if(row == MultisampleRow)
         settings.multisampleLimit = Step(kSampleLimits, settings.multisampleLimit, step);
+    else if(row == RenderScaleRow)
+        settings.renderScale = Step(kRenderScales, settings.renderScale, step);
     else if(row == VolumetricLightRow)
     {
         constexpr VolumetricQuality order[] = {VolumetricQuality::Off, VolumetricQuality::Low, VolumetricQuality::High};
@@ -286,8 +292,10 @@ void DrawLabels()
         for(int row = 0; row < RowCount; ++row)
         {
             const Area area = RowArea(row);
-            // The frame-rate limit only paces unsynchronized presentation.
+            // The frame-rate limit only paces unsynchronized presentation; the
+            // render resolution needs the temporal resolve that reconstructs it.
             const bool inactive = (row == FrameRateLimitRow && settings.vsync) ||
+                (row == RenderScaleRow && !settings.temporalAntialiasing) ||
                 (row == PointShadowsRow && !settings.pixelPointLighting);
             const COLORREF labelColor = inactive ? RGB(130, 130, 130) : RGB(220, 220, 220);
             const COLORREF valueColor = inactive ? RGB(130, 130, 130) :

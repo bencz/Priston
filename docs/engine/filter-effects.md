@@ -208,7 +208,7 @@ quads) are already in world space and take camera motion. Pixels without a
 camera-depth surface reproject the far plane through the camera matrices.
 
 Resolve (`temporal.frag`, after the MSAA resolve, the volumetric sunlight and
-depth of field, full resolution, two RGBA16F histories). Moments of the 3x3 neighbourhood in YCoCg of max-channel-compressed
+depth of field, at the output's size, two RGBA16F histories). Moments of the 3x3 neighbourhood in YCoCg of max-channel-compressed
 color give a variance box (mean ± one deviation); the motion is taken from the
 nearest camera-depth surface of the centre and its four neighbours, so edges
 move with their foreground; the history is fetched with the five-tap
@@ -219,6 +219,40 @@ after a frame without the resolve, after a resize and when the camera moved
 more than 400 units (a cut or teleport). The composition then applies AMD's
 contrast-adaptive sharpening at strength 0.5, on the output only: sharpening
 the history would accumulate.
+
+Render scale (temporal upscaling). With `RenderScale` below 100 the scene
+target, its depth, the camera depth and motion, ambient occlusion, volumetric
+light and depth of field have that percent of the output's size, rounded
+(`sceneWidth_`, `sceneHeight_`), and the resolve reconstructs the output size
+(`outputWidth_`, `outputHeight_`). It applies to frames that follow a frame
+with the temporal resolve, so interface-only screens (login, loading) keep the
+full size; a frame that loses the resolve shows its smaller scene stretched by
+the composition. The jitter stays one pixel of the scene. The shader maps each
+output pixel to the scene texel whose jittered sample lies nearest its centre
+(`TemporalShaderConstants::jitter`: the frame's shift in scene pixels) and
+takes that texel's neighbourhood for the variance box and the motion; the
+current frame's weight falls with the distance of that sample,
+`exp(-2 d^2)` in scene pixels, so the history fills the output pixels the
+frame did not sample. Without history the scene is interpolated at the
+pixel's unjittered position. World textures take an extra level-of-detail bias
+of `log2(scene / output)` so they keep the output's detail. Screen-pixel
+geometry replayed into the scene before the world layer closes (projected
+effects, interface flushed before any world, depth visibility probes, scissor
+rectangles) is scaled to the scene's pixels (`SceneScale`). Overlays keep the
+output's pixels: when the world layer closes, the filter enlarges the scene
+(bilinear) into an output-sized overlay target with its own cleared depth
+(`OverlayTargetActive`), keeps a copy of that start, and every later draw
+(the HUD flushed for a portrait, the portrait, labels) goes there unscaled;
+pass 12 then separates the overlays at the output's size. Depth visibility
+probes issued there expect one sample per pixel. `ClearScene` keeps the frame's
+scene size. Without the overlay target the HUD flushed for a portrait was
+drawn in output pixels into the smaller scene, so the minimap and the portrait
+fell outside it and labels moved. Motion blur follows the resolve at the output size, reading
+the motion and depth texels under each output pixel. The legacy motion
+accumulation keeps the output's size. Crowd benchmark at night in Ricarten,
+GTX 1050 Ti, 1920x1009: at 77% the world costs 8.7 instead of 12.8 ms on
+Vulkan (7.7 instead of 11.3 ms on Direct3D 11) and the frame 16.4 instead of
+21.9 ms; at 67% the world costs 7.0 ms. The Medium preset uses 77%.
 
 Motion blur (`motion_blur.frag`, after the resolve and before the skill echo,
 bloom and tone map). Blur vectors are the frame's motion in pixels times a

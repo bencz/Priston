@@ -783,6 +783,14 @@ color, which fills the lower hemisphere where no backdrop draws. The probe
 saves and restores the viewport and scissor; the capture has no depth buffer,
 so backdrops draw in submission order as on screen.
 
+Cadence. Two probes alternate: materials sample one while the other recaptures
+one face per frame and is filtered with its sixth face, then they swap, so the
+sky's animation and lighting reach reflections within six frames at a sixth of
+a full capture's cost. A new backdrop (another identity: its batch count,
+skinning and base textures, `EnvironmentSignature`), the first capture and a
+renderer whose second probe failed to allocate capture all six faces and filter
+at once into the probe in use.
+
 Filtering (`environment.frag`, drawn with `fullscreen.vert`).
 The capture's mip chain is generated in linear light through its sRGB view.
 The specular cube (RGBA16F, 128x128, six mips) holds GGX-prefiltered radiance
