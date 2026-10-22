@@ -70,7 +70,6 @@ namespace Priston::Render
 			return;
 		if(motion)
 			constants.filterParameters[3] = static_cast<float>(temporalPhase_ % 8);
-		frameMetrics_.Begin(GpuProfilePass::AmbientOcclusion);
 		frameMetrics_.Begin(GpuProfilePass::CameraDepth);
 		if(!cameraDepth_.Begin(backend_.Device(), backend_.Context(), sceneWidth_, sceneHeight_, motion))
 			frameMetrics_.End(GpuProfilePass::CameraDepth);
@@ -92,17 +91,34 @@ namespace Priston::Render
 			screenReflectionFrame_ = reflections;
 			stageRenderer_.SetScreenReflectionTextures(reflections ? temporal_.HistoryView() : ModernTextureHandle{},
 				reflections ? cameraDepth_.DepthView() : ModernTextureHandle{});
-			if(ambient && ambientOcclusion_.Resolve(backend_.Device(), backend_.Context(), cameraDepth_.DepthView(),
-				sceneWidth_, sceneHeight_, constants))
-			{
-				stageRenderer_.SetSceneOcclusionTexture(ambientOcclusion_.View());
-				std::copy_n(frameCamera_, 16, resolvedOcclusionCamera_);
-				resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = true;
-				resolvedContactShadows_ = contact;
-			}
-			else if(ambient)
-				resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = false;
+			pendingAmbientOcclusion_ = ambient;
+			pendingContactShadows_ = contact;
+			pendingOcclusionConstants_ = constants;
 		}
+	}
+
+	void ModernRenderSystem::ResolveAmbientOcclusion()
+	{
+		if(!pendingAmbientOcclusion_)
+			return;
+		pendingAmbientOcclusion_ = false;
+		frameMetrics_.Begin(GpuProfilePass::AmbientOcclusion);
+		// Traced occlusion around the ray scene's origin; its sun ray finds the
+		// contacts that the screen-space march would.
+		const bool traced = rayScene_.Built() && ambientOcclusion_.RayTracingReady();
+		if(traced)
+			for(unsigned int axis = 0; axis < 3; ++axis)
+				pendingOcclusionConstants_.rayParameters[axis] = frameCameraPosition_[axis] - rayScene_.Origin()[axis];
+		if(ambientOcclusion_.Resolve(backend_.Device(), backend_.Context(), cameraDepth_.DepthView(),
+			sceneWidth_, sceneHeight_, pendingOcclusionConstants_, traced ? &rayScene_ : nullptr))
+		{
+			stageRenderer_.SetSceneOcclusionTexture(ambientOcclusion_.View());
+			std::copy_n(frameCamera_, 16, resolvedOcclusionCamera_);
+			resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = true;
+			resolvedContactShadows_ = pendingContactShadows_ && !traced;
+		}
+		else
+			resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = false;
 		frameMetrics_.End(GpuProfilePass::AmbientOcclusion);
 	}
 

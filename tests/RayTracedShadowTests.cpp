@@ -36,10 +36,11 @@ void Require(bool condition, const char *message)
     if(!condition) throw std::runtime_error(message);
 }
 
-void SetRayTracing(bool enabled)
+void SetRayTracing(bool enabled, bool occlusion = false)
 {
     auto settings = Priston::Presentation::CurrentGraphicsSettings();
     settings.temporalAntialiasing = settings.ambientOcclusion = settings.contactShadows = false;
+    settings.ambientOcclusion = occlusion;
     settings.screenReflections = settings.localProbes = settings.depthOfField = false;
     settings.cameraMotionBlur = false;
     settings.volumetric = Priston::Presentation::VolumetricQuality::Off;
@@ -214,6 +215,68 @@ void Run(Priston::Platform::NativeWindowHandle window, bool &skipped)
         differing += darker(rays, pixel) != darker(raster, pixel) ? 1 : 0;
     std::printf("pixels with a different shadow state: %zu\n", differing);
     Require(differing < static_cast<std::size_t>(kSize) * 6, "traced shadows do not match the raster ones");
+
+    // Traced occlusion reaches geometry the camera does not see: a ceiling 6
+    // units over the floor, nearer to the camera than its near plane (20), is
+    // missing from the view and its depth, so the screen-space occlusion cannot
+    // darken the floor under it. A steep sun moves the ceiling's own shadow 18
+    // units away from the measured points.
+    ModernStageResources ceiling;
+    Require(renderer.UploadStageResources(ceiling, MakeQuad(0.0f, 8.0f, 6.0f, nullptr)),
+        "ceiling upload failed");
+    StageShaderConstants view{};
+    BuildWorldViewProjection(view.worldViewProjection, POINT3D{0, 22 * fONE, -5 * fONE}, POINT3D{0, 0, 5 * fONE},
+        kSize, kSize, 1.6f, 20.0f, kSceneFarPlane);
+    view.cameraPosition[1] = 22.0f;
+    view.cameraPosition[2] = -5.0f;
+    // The pixel of a world point in the top-down rows ReadSceneColor returns.
+    const auto pixelOf = [&](float x, float y, float z) {
+        const float *m = view.worldViewProjection;
+        const float clipX = m[0] * x + m[4] * y + m[8] * z + m[12];
+        const float clipY = m[1] * x + m[5] * y + m[9] * z + m[13];
+        const float clipW = m[3] * x + m[7] * y + m[11] * z + m[15];
+        const int column = static_cast<int>((clipX / clipW * 0.5f + 0.5f) * kSize);
+        const int row = static_cast<int>((0.5f - clipY / clipW * 0.5f) * kSize);
+        Require(column >= 0 && column < kSize && row >= 0 && row < kSize, "occlusion probe outside the view");
+        return static_cast<std::size_t>(row) * kSize + static_cast<std::size_t>(column);
+    };
+    const auto occlusionFrame = [&](bool rayTracing) {
+        SetRayTracing(rayTracing, true);
+        Require(renderer.BeginFrame(kSize, kSize, black), "occlusion frame failed");
+        DirectionalShadowFrame sun{};
+        sun.enabled = true;
+        sun.strength = 127.0f / 255.0f;
+        sun.lightDirection[0] = 3.0f;
+        sun.lightDirection[1] = 1.0f;
+        renderer.SetDirectionalShadowFrame(&sun);
+        renderer.DrawMesh(floor, view, lights, 0, true);
+        renderer.DrawMesh(ceiling, view, lights, 0, true);
+        renderer.CompleteWorld();
+        traced = renderer.RayTracedShadowsBuilt();
+        Pixels pixels;
+        int width = 0, height = 0;
+        Require(renderer.ReadSceneColor(pixels, width, height) && width == kSize && height == kSize,
+            "occlusion readback failed");
+        renderer.EndFrame(kSize, kSize);
+        return pixels;
+    };
+    occlusionFrame(false);
+    const Pixels screenSpace = occlusionFrame(false);
+    occlusionFrame(true);
+    const Pixels tracedOcclusion = occlusionFrame(true);
+    Require(traced, "no ray-traced scene was built for the occlusion");
+    const std::size_t underCeiling = pixelOf(0.0f, 0.0f, 0.0f), openFloor = pixelOf(-20.0f, 0.0f, 30.0f);
+    std::printf("occlusion: screen-space %d (under the ceiling) %d (open); traced %d %d\n",
+        screenSpace[underCeiling * 4], screenSpace[openFloor * 4], tracedOcclusion[underCeiling * 4],
+        tracedOcclusion[openFloor * 4]);
+    Require(screenSpace[underCeiling * 4] + 4 >= screenSpace[openFloor * 4],
+        "screen-space occlusion saw geometry outside the camera depth");
+    Require(tracedOcclusion[underCeiling * 4] + 20 < tracedOcclusion[openFloor * 4],
+        "traced occlusion misses a ceiling outside the view");
+    // The horizon search leaves a flat open floor slightly occluded; rays do not.
+    Require(tracedOcclusion[openFloor * 4] + 3 >= screenSpace[openFloor * 4],
+        "traced occlusion darkens an open floor");
+    ceiling.Shutdown();
     renderer.Shutdown();
 }
 } // namespace

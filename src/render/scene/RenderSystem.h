@@ -317,6 +317,9 @@ namespace Render
 		// beforeReplay: in CompleteWorld, so that occlusion and reflections serve
 		// the color replay; at EndFrame only the motion remains to be drawn.
 		void UpdateCameraDepth(bool beforeReplay);
+		// Resolves the occlusion UpdateCameraDepth prepared, after the shadow
+		// pass built the frame's ray scene.
+		void ResolveAmbientOcclusion();
 		void PopulateAmbientOcclusion(StageShaderConstants &constants) const;
 		// Temporal antialiasing and motion blur (TemporalPass.cpp).
 		void ResolveTemporalFrame();
@@ -443,6 +446,9 @@ namespace Render
 		bool resolvedAmbientOcclusion_ = false;
 		bool resolvedContactShadows_ = false;
 		float resolvedOcclusionCamera_[16] = {};
+		// Occlusion of this frame's camera depth awaiting ResolveAmbientOcclusion.
+		bool pendingAmbientOcclusion_ = false, pendingContactShadows_ = false;
+		AmbientOcclusionShaderConstants pendingOcclusionConstants_{};
 		bool compositionCaptureRequested_ = false, compositionCaptured_ = false, compositionCaptureWithUi_ = false;
 		std::vector<unsigned char> composition_;
 		int compositionWidth_ = 0, compositionHeight_ = 0;

@@ -1,7 +1,14 @@
-#version 450
+#version 460
 #extension GL_GOOGLE_include_directive : require
+#ifdef PRISTON_RAY_QUERY
+#extension GL_EXT_ray_query : require
+#extension GL_EXT_nonuniform_qualifier : require
+#endif
 #include "common.glsl"
 #include "ambient_occlusion_interface.glsl"
+#ifdef PRISTON_RAY_QUERY
+#include "ray_scene.glsl"
+#endif
 
 // Ground-truth ambient occlusion (Jimenez et al. 2016, after XeGTAO) and
 // screen-space contact shadows, evaluated at half resolution from the camera
@@ -140,6 +147,39 @@ float SunVisibility(vec3 position, vec3 normal, float distance, float stepNoise)
     return 1.0;
 }
 
+#ifdef PRISTON_RAY_QUERY
+const int kOcclusionRays = 4;
+// Cosine-weighted rays against the frame's ray scene, with the falloff of the
+// horizon search: a hit at distance t occludes saturate(t * mul + add), fully
+// up to 0.385 radius and not at all beyond the radius. The rays reach
+// geometry the camera depth does not show (overhangs, the far side of
+// silhouettes). The sun's own ray already finds contact shadows.
+float RayAmbientVisibility(vec3 position, vec3 normal, float distance, float rotation, float offset)
+{
+    float radius = uOcclusionParameters.x;
+    float falloffRange = 0.615 * radius;
+    float falloffMul = -1.0 / falloffRange;
+    float falloffAdd = (radius - falloffRange) / falloffRange + 1.0;
+    vec3 axis = abs(normal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 tangentX = normalize(cross(axis, normal));
+    vec3 tangentY = cross(normal, tangentX);
+    // Leave the depth quantization of the reconstructed surface.
+    vec3 origin = position + uRayParameters.xyz + normal * (distance * 0.002 + 0.05);
+    float occlusion = 0.0;
+    for(int ray = 0; ray < kOcclusionRays; ++ray)
+    {
+        float u = (float(ray) + offset) / float(kOcclusionRays);
+        float angle = 6.28318530718 * (rotation + float(ray) * 0.618034);
+        float r = sqrt(u);
+        vec3 direction = tangentX * (r * cos(angle)) + tangentY * (r * sin(angle)) + normal * sqrt(max(1.0 - u, 0.0));
+        float hit = TraceCasterDistance(origin, direction, radius, false);
+        if(hit >= 0.0)
+            occlusion += saturate(hit * falloffMul + falloffAdd);
+    }
+    return 1.0 - occlusion / float(kOcclusionRays);
+}
+#endif
+
 void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
@@ -166,6 +206,11 @@ void main()
     int phase = int(uFilterParameters.w);
     int directionIndex = (int(Rank(pixel) * 8.0) + phase) & 7;
     float stepNoise = fract(Rank(pixel.yx + ivec2(1, 2)) + float(phase) * 0.618034);
+#ifdef PRISTON_RAY_QUERY
+    fragmentColor = vec4(RayAmbientVisibility(position, normal, distance,
+        fract(Rank(pixel) + float(phase) * 0.381966), stepNoise), 1.0, distance, 1.0);
+#else
     fragmentColor = vec4(AmbientVisibility(texel, position, view, normal, directionIndex, stepNoise),
         SunVisibility(position, normal, distance, stepNoise), distance, 1.0);
+#endif
 }

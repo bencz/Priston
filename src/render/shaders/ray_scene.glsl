@@ -53,6 +53,24 @@ bool RayCasterOpaque(uint geometry, uint primitive, vec2 barycentrics)
     return alpha >= record.alphaRef;
 }
 
+// Distance along a unit direction to the first opaque caster, or a negative
+// value when none lies within tMax. anyHit stops at the first opaque hit found
+// (not necessarily the closest).
+float TraceCasterDistance(vec3 origin, vec3 direction, float tMax, bool anyHit)
+{
+    rayQueryEXT query;
+    rayQueryInitializeEXT(query, uRayScene, anyHit ? gl_RayFlagsTerminateOnFirstHitEXT : gl_RayFlagsNoneEXT, 0xFF,
+        origin, 0.0, direction, tMax);
+    while(rayQueryProceedEXT(query))
+        if(rayQueryGetIntersectionTypeEXT(query, false) == gl_RayQueryCandidateIntersectionTriangleEXT &&
+            RayCasterOpaque(rayQueryGetIntersectionGeometryIndexEXT(query, false),
+                rayQueryGetIntersectionPrimitiveIndexEXT(query, false),
+                rayQueryGetIntersectionBarycentricsEXT(query, false)))
+            rayQueryConfirmIntersectionEXT(query);
+    return rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT ? -1.0 :
+        rayQueryGetIntersectionTEXT(query, true);
+}
+
 // One shadow ray toward a point of the sun's disc (angular radius tangent);
 // noise picks the point, so temporal antialiasing integrates the penumbra.
 float TraceSunVisibility(vec3 origin, vec3 toSun, float tangent, vec2 noise, float tMax)
@@ -63,13 +81,5 @@ float TraceSunVisibility(vec3 origin, vec3 toSun, float tangent, vec2 noise, flo
     float radius = tangent * sqrt(noise.x);
     float angle = 6.28318530718 * noise.y;
     vec3 direction = normalize(toSun + (tangentX * cos(angle) + tangentY * sin(angle)) * radius);
-    rayQueryEXT query;
-    rayQueryInitializeEXT(query, uRayScene, gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, origin, 0.0, direction, tMax);
-    while(rayQueryProceedEXT(query))
-        if(rayQueryGetIntersectionTypeEXT(query, false) == gl_RayQueryCandidateIntersectionTriangleEXT &&
-            RayCasterOpaque(rayQueryGetIntersectionGeometryIndexEXT(query, false),
-                rayQueryGetIntersectionPrimitiveIndexEXT(query, false),
-                rayQueryGetIntersectionBarycentricsEXT(query, false)))
-            rayQueryConfirmIntersectionEXT(query);
-    return rayQueryGetIntersectionTypeEXT(query, true) == gl_RayQueryCommittedIntersectionNoneEXT ? 1.0 : 0.0;
+    return TraceCasterDistance(origin, direction, tMax, true) < 0.0 ? 1.0 : 0.0;
 }

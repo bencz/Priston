@@ -15,6 +15,9 @@ layout(std140, binding = 0) uniform AmbientOcclusionConstants
     // thickness, z contact shadow fade distance, w temporal phase: frames that
     // temporal antialiasing accumulates rotate the sampling pattern.
     vec4 uFilterParameters;
+    // Ray-traced occlusion (AmbientOcclusionRayFragment): xyz the camera
+    // relative to the ray scene's origin.
+    vec4 uRayParameters;
 };
 
 // Raw and filtered results: x ambient visibility, y sun visibility, z camera

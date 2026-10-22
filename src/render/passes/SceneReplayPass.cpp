@@ -19,6 +19,7 @@ namespace Priston::Render
 			UpdateCameraDepth(true);
 			UpdatePointShadows();
 			UpdateDirectionalShadows();
+			ResolveAmbientOcclusion();
 			currentWorldShadows_ = DirectionalShadowsReady();
 			PrepareVolumetricLight();
 			currentPointShadows_ = pointShadowFrameActive_;

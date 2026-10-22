@@ -4,22 +4,26 @@
 #include <memory>
 
 #include "render/backends/vulkan/VulkanCore.h"
+#include "render/backends/vulkan/VulkanRayScene.h"
 #include "render/shared/PassConstants.h"
 
 namespace Priston::Render
 {
-// Screen-space ambient occlusion and contact shadows of the camera depth:
-// two half-resolution RGBA16F targets (raw, filtered), allocated at first use.
+// Screen-space ambient occlusion and contact shadows of the camera depth, or
+// occlusion traced against the frame's ray scene: two half-resolution RGBA16F
+// targets (raw, filtered), allocated at first use.
 class VulkanAmbientOcclusion
 {
   public:
     ~VulkanAmbientOcclusion();
     bool Initialize(Vulkan::Device *device);
     void Shutdown();
-    // Evaluates and filters the occlusion of a width x height camera depth.
-    // Bound targets and viewport are restored.
+    // Evaluates and filters the occlusion of a width x height camera depth,
+    // tracing rays when rayScene holds this frame's scene. Bound targets and
+    // viewport are restored.
     bool Resolve(Vulkan::Device *device, Vulkan::Context *context, Vulkan::Image *depth, int width, int height,
-        const AmbientOcclusionShaderConstants &constants);
+        const AmbientOcclusionShaderConstants &constants, VulkanRayScene *rayScene = nullptr);
+    bool RayTracingReady() const { return occlusionRay_.Valid(); }
     bool Ready() const { return occlusion_.Valid(); }
     // Filtered result (x ambient visibility, y sun visibility, z camera distance).
     Vulkan::Image *View() const { return targets_[1].get(); }
@@ -33,6 +37,6 @@ class VulkanAmbientOcclusion
 
     int halfWidth_ = 0, halfHeight_ = 0;
     std::unique_ptr<Vulkan::Image> targets_[2];
-    Vulkan::Program occlusion_, filter_;
+    Vulkan::Program occlusion_, occlusionRay_, filter_;
 };
 } // namespace Priston::Render

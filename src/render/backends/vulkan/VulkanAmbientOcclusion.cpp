@@ -22,6 +22,9 @@ bool VulkanAmbientOcclusion::Initialize(Vulkan::Device *device)
         Shutdown();
         return false;
     }
+    if(device->Info().rayQuery &&
+        !occlusionRay_.Create(*device, CompiledShaders::FullscreenVertex, &CompiledShaders::AmbientOcclusionRayFragment))
+        Log::getInstance()->output(LOG_ERROR, "Vulkan ray-traced ambient occlusion failed; it stays screen-space");
     return true;
 }
 
@@ -29,6 +32,7 @@ void VulkanAmbientOcclusion::Shutdown()
 {
     ReleaseTargets();
     occlusion_.Destroy();
+    occlusionRay_.Destroy();
     filter_.Destroy();
 }
 
@@ -75,7 +79,7 @@ void VulkanAmbientOcclusion::DrawPass(Vulkan::Context &context, const Vulkan::Pr
 }
 
 bool VulkanAmbientOcclusion::Resolve(Vulkan::Device *device, Vulkan::Context *context, Vulkan::Image *depth,
-    int width, int height, const AmbientOcclusionShaderConstants &constants)
+    int width, int height, const AmbientOcclusionShaderConstants &constants, VulkanRayScene *rayScene)
 {
     if(!Ready() || !device || !context || !depth || !ResizeTargets(*device, width, height))
         return false;
@@ -85,7 +89,10 @@ bool VulkanAmbientOcclusion::Resolve(Vulkan::Device *device, Vulkan::Context *co
     context->SetRaster(Vulkan::RasterState{});
     context->SetBlendAll(Vulkan::BlendState{});
     context->SetViewport(0.0f, 0.0f, static_cast<float>(halfWidth_), static_cast<float>(halfHeight_));
-    DrawPass(*context, occlusion_, *targets_[0], depth);
+    const bool traced = rayScene && rayScene->Built() && occlusionRay_.Valid();
+    if(traced)
+        rayScene->Bind(*context);
+    DrawPass(*context, traced ? occlusionRay_ : occlusion_, *targets_[0], depth);
     DrawPass(*context, filter_, *targets_[1], targets_[0].get());
     context->UnbindTextures(kVulkanTextureBindingBase + 0, 1);
     context->RestoreTargets(saved);

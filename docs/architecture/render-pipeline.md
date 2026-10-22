@@ -98,7 +98,8 @@ local light has no local-shadow sample, not a fabricated zero. The scope is also
 included in Frame and may overlap World during early-replay fallback; pass
 timings must not be summed as total frame cost. Existing pass indices are stable;
 the local-shadow scope is appended after Frame and the `ambientOcclusion` scope
-(camera depth, motion, occlusion and filter) after the local-shadow scope.
+(occlusion, screen-space or ray-traced, and its filter; resolved after the shadow
+passes) after the local-shadow scope.
 Further scopes follow in this order:
 
 | Scope | Covers | Nested in |
@@ -113,7 +114,7 @@ Further scopes follow in this order:
 | `bloom` | Bloom chain and lens scatter | Post |
 | `adaptation` | Eye-adaptation luminance reduction | Post |
 | `composition` | Final tone mapping, grading and dither pass | Post |
-| `cameraDepth` | Camera depth and motion replay of the casters | ambientOcclusion |
+| `cameraDepth` | Camera depth and motion replay of the casters | Frame |
 
 The filter effect records `bloom`, `adaptation` and `composition` through the
 `GpuPassTimer` interface it receives from `RenderFrameMetrics`

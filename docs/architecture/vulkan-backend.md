@@ -217,13 +217,20 @@ reads:
    penumbra), started two pixel footprints off the surface. Candidate hits on
    cutouts fetch the triangle's UVs and apply the alpha test of `shadow.frag`
    (`rayQueryConfirmIntersectionEXT`). The cascades' coverage, far fade,
-   incidence and strength are unchanged; volumetric light and contact shadows
-   still read the cascades.
+   incidence and strength are unchanged; volumetric light still reads the
+   cascades.
+4. The ambient occlusion resolves after the shadow passes; with a scene it
+   runs `AmbientOcclusionRayFragment`, four cosine-weighted rays per
+   half-resolution texel against the same casters (see
+   [ray-traced occlusion](../engine/lighting-and-shadows.md#screen-space-ambient-occlusion-and-contact-shadows)),
+   and contact shadows are left to the traced sun ray.
 
 A frame whose casters do not fit the pose buffer keeps the raster shadows and
 grows the buffer for the next frame. The test `ray-traced-shadows` compares
-traced and raster shadows of an opaque caster and a half-transparent cutout;
-it skips on devices without ray queries. Linux's Mesa llvmpipe (lavapipe)
+traced and raster shadows of an opaque caster and a half-transparent cutout,
+and checks that traced occlusion darkens a floor under a ceiling the camera
+clips (nearer than its near plane) while the screen-space occlusion cannot; it
+skips on devices without ray queries. Linux's Mesa llvmpipe (lavapipe)
 supports ray queries, so WSL runs it (software, slow); the path is validated
 for speed only on RT hardware.
 
@@ -236,7 +243,7 @@ for speed only on RT hardware.
 | M3 | Stage renderer, directional and point shadows, projected primitives: the world | Done |
 | M4 | HDR composition and the screen-space effects (camera depth, AO, TAA, motion blur, volumetric light, depth of field, probes), GPU timestamps | Done |
 | M5 | Every render test on Vulkan, image parity with Direct3D 11, removal of Direct3D 11 and OpenGL | Done |
-| M6 | Ray tracing: ray-traced sun shadows (below); ambient occlusion and reflections by ray query to follow | In progress |
+| M6 | Ray tracing: ray-traced sun shadows and ambient occlusion (below); reflections by ray query to follow | In progress |
 
 ### Test policy
 

@@ -895,8 +895,11 @@ back-face culling per range, without the casters' depth bias. Open single-sided
 geometry seen from behind (a Ricarten spire seen from below) therefore stays out
 of the depth, where it would cover sky with a surface that reflections, the
 volumetric march and the temporal resolve would trust. The
-draws are counted as `depthPrepassDraws`, not `shadowDraws`, and the GPU
-`ambientOcclusion` scope covers the depth, motion and occlusion passes.
+draws are counted as `depthPrepassDraws`, not `shadowDraws`, under the GPU
+`cameraDepth` scope. The pass only prepares the occlusion constants:
+`ResolveAmbientOcclusion` evaluates and filters them after the point and
+directional shadow passes (GPU `ambientOcclusion` scope), so that a frame with
+`RayTracing` can trace against the ray scene those passes built.
 
 Occlusion (`ambient_occlusion.frag`, half resolution, RGBA16F). Each texel
 evaluates one full-resolution pixel of its 2x2 block (alternating diagonally),
@@ -913,6 +916,24 @@ multiples of them, so every sample lies exactly on its slice line: rounding
 cannot push a plane's own samples above its tangent, and flat ground stays
 exactly unoccluded. The direction (one of eight) and the step offset follow
 two ordered 4x4 ranks. The pass writes the unclamped slice average.
+
+Ray-traced occlusion. While the frame's ray scene is built (`RayTracing` on a
+GPU with ray queries, see
+[Vulkan backend](../architecture/vulkan-backend.md#ray-traced-sun-shadows-raytracing)),
+`AmbientOcclusionRayFragment` (`ambient_occlusion.frag` with
+`PRISTON_RAY_QUERY`) replaces the horizon search: from the same reconstructed
+position and normal, offset by 0.2% of the camera distance plus 0.05 units,
+four cosine-weighted rays per texel (a rotated spiral of the disc, rotated per
+pixel and frame by the ranks) are traced through the shadow casters within
+the 24-unit radius. A hit at distance t occludes with XeGTAO's falloff
+(`saturate(t * mul + add)`: fully up to 0.385 of the radius, not at all at the
+radius), and the visibility is one minus the mean; cutouts keep their alpha
+test. Unlike the camera depth, the scene holds surfaces outside the view and
+behind silhouettes (an overhang above the camera, the far side of a pillar).
+`rayParameters.xyz` carries the camera relative to the scene's origin. The
+traced pass writes sun visibility one: the stage's traced sun ray already
+finds the contacts the march below looks for, so `resolvedContactShadows_`
+stays off. The filter, power and fade below are shared.
 
 Contact shadow. When a sun shadow frame is active and contact shadows are
 enabled, the same pass marches eight steps over 5 units from the surface

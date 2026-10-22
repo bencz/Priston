@@ -77,8 +77,10 @@ struct AmbientOcclusionShaderConstants
     // x filter distance tolerance, y contact thickness, z contact fade distance,
     // w temporal phase of the sampling pattern.
     float filterParameters[4];
+    // Ray-traced occlusion: xyz the camera relative to the ray scene's origin.
+    float rayParameters[4];
 };
-static_assert(sizeof(AmbientOcclusionShaderConstants) == 192,
+static_assert(sizeof(AmbientOcclusionShaderConstants) == 208,
     "AmbientOcclusionShaderConstants no longer matches AmbientOcclusionConstants");
 
 // temporal.frag TemporalConstants.

@@ -339,6 +339,7 @@ namespace Render
 		screenSpaceFrameActive_ = ready && (ambientOcclusion_.Ready() || temporal_.Ready() || motionBlur_.Ready() ||
 			volumetric_.Ready() || depthOfField_.Ready()) && filterEffect_.SceneLinear();
 		frameCameraValid_ = cameraDepthDone_ = cameraMotionValid_ = currentAmbientOcclusion_ = false;
+		pendingAmbientOcclusion_ = false;
 		screenReflectionFrame_ = volumetricFrame_ = cameraDepthRendered_ = false;
 		worldReplayed_ = worldLayerCaptured_ = false;
 		shadowFocusSeen_ = false;
