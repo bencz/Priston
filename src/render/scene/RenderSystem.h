@@ -167,6 +167,8 @@ namespace Render
 		{
 			return shadowMap_.ReadDepth(backend_.Context(), cascade, depth, size);
 		}
+		// This frame's world traced its sun shadows (RayTracing).
+		bool RayTracedShadowsBuilt() const { return rayScene_.Built(); }
 		// Captures the next EndFrame's composed image (after post-processing,
 		// before the pending UI, or with it when withUi) as RGBA rows, top row
 		// first. Stalls the GPU; screenshots, tests and render evidence.
@@ -364,6 +366,9 @@ namespace Render
 		std::chrono::steady_clock::time_point lastComposition_{};
 		ModernStageRenderer stageRenderer_;
 		ModernShadowMap shadowMap_;
+		// Ray-traced sun shadows (RayTracing), rebuilt with the cascades each frame.
+		ModernRayScene rayScene_;
+		void CaptureRayScene(const float *matrix);
 		ModernPointShadowAtlas pointShadowAtlas_;
 		// Backdrop draws of this frame are redrawn into the environment probe at
 		// EndFrame; physically based materials use it from the next frame. One

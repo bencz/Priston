@@ -104,6 +104,7 @@ target_sources(PristonEngine PRIVATE
     backends/vulkan/VulkanMotionBlur.cpp
     backends/vulkan/VulkanPointShadowAtlas.cpp
     backends/vulkan/VulkanProjectedPrimitiveRenderer.cpp
+    backends/vulkan/VulkanRayScene.cpp
     backends/vulkan/VulkanRenderBackend.cpp
     backends/vulkan/VulkanResourceBackend.cpp
     backends/vulkan/VulkanShadowMap.cpp

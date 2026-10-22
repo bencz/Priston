@@ -186,7 +186,9 @@ bool Program::Create(Device &device, const CompiledShader &vertex, const Compile
             const ShaderBinding &binding = shader.bindings[index];
             const VkDescriptorType type = binding.type == ShaderBindingType::UniformBuffer ?
                 VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : binding.type == ShaderBindingType::UniformTexelBuffer ?
-                VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+                VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER : binding.type == ShaderBindingType::StorageBuffer ?
+                VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : binding.type == ShaderBindingType::AccelerationStructure ?
+                VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             auto existing = std::find_if(bindings_.begin(), bindings_.end(),
                 [&](const VkDescriptorSetLayoutBinding &other) { return other.binding == binding.binding; });
             if(existing != bindings_.end())
@@ -207,6 +209,9 @@ bool Program::Create(Device &device, const CompiledShader &vertex, const Compile
     bool created = createModule(vertex, &vertex_) && merge(vertex, VK_SHADER_STAGE_VERTEX_BIT);
     if(created && fragment)
         created = createModule(*fragment, &fragment_) && merge(*fragment, VK_SHADER_STAGE_FRAGMENT_BIT);
+    sceneTextures_ = vertex.sceneTextures || (fragment && fragment->sceneTextures);
+    if(sceneTextures_ && !device.SceneTextureLayout())
+        created = false;
     if(created)
     {
         VkDescriptorSetLayoutCreateInfo setInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
@@ -217,9 +222,10 @@ bool Program::Create(Device &device, const CompiledShader &vertex, const Compile
     }
     if(created)
     {
+        const VkDescriptorSetLayout layouts[] = {setLayout_, device.SceneTextureLayout()};
         VkPipelineLayoutCreateInfo layoutInfo{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
-        layoutInfo.setLayoutCount = 1;
-        layoutInfo.pSetLayouts = &setLayout_;
+        layoutInfo.setLayoutCount = sceneTextures_ ? 2u : 1u;
+        layoutInfo.pSetLayouts = layouts;
         created = vkCreatePipelineLayout(device.Handle(), &layoutInfo, nullptr, &pipelineLayout_) == VK_SUCCESS;
     }
     if(!created)
@@ -253,6 +259,7 @@ void Program::Destroy()
     pipelineLayout_ = VK_NULL_HANDLE;
     bindings_.clear();
     dimensions_.clear();
+    sceneTextures_ = false;
     device_ = nullptr;
 }
 
@@ -264,9 +271,11 @@ void Context::Begin(VkCommandBuffer commandBuffer, bool keepState)
     rendering_ = false;
     recorded_ = {};
     pipelineDirty_ = true;
+    sceneTexturesDirty_ = true;
     MarkAllDirty();
     if(keepState)
         return;
+    sceneTextures_ = VK_NULL_HANDLE;
     colorCount_ = 0;
     depth_ = {};
     renderExtent_ = {};
@@ -590,6 +599,48 @@ void Context::SetTexelBuffer(std::uint32_t binding, VkBufferView view)
     slots_[binding].texelBuffer = view;
 }
 
+void Context::SetStorageBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size)
+{
+    if(binding >= kMaxBindings)
+        return;
+    dirty_[binding] = true;
+    slots_[binding].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    slots_[binding].buffer = {buffer, offset, size};
+}
+
+void Context::SetAccelerationStructure(std::uint32_t binding, VkAccelerationStructureKHR structure)
+{
+    if(binding >= kMaxBindings)
+        return;
+    dirty_[binding] = true;
+    slots_[binding].type = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+    slots_[binding].accelerationStructure = structure;
+}
+
+void Context::SetSceneTextures(VkDescriptorSet set)
+{
+    if(set != sceneTextures_)
+        sceneTexturesDirty_ = true;
+    sceneTextures_ = set;
+}
+
+void Context::GlobalBarrier(VkPipelineStageFlags2 sourceStages, VkAccessFlags2 sourceAccess,
+    VkPipelineStageFlags2 destinationStages, VkAccessFlags2 destinationAccess)
+{
+    if(!commandBuffer_)
+        return;
+    EndRendering();
+    VkMemoryBarrier2 barrier{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    barrier.srcStageMask = sourceStages;
+    barrier.srcAccessMask = sourceAccess;
+    barrier.dstStageMask = destinationStages;
+    barrier.dstAccessMask = destinationAccess;
+    VkDependencyInfo dependency{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    dependency.memoryBarrierCount = 1;
+    dependency.pMemoryBarriers = &barrier;
+    vkCmdPipelineBarrier2(commandBuffer_, &dependency);
+}
+
 void Context::ClearBindings()
 {
     slots_ = {};
@@ -713,8 +764,9 @@ bool Context::PrepareDraw()
         vkCmdSetStencilTestEnable(commandBuffer_, VK_FALSE);
         vkCmdSetDepthBoundsTestEnable(commandBuffer_, VK_FALSE);
         vkCmdSetPrimitiveRestartEnable(commandBuffer_, VK_FALSE);
-        vkCmdSetRasterizerDiscardEnable(commandBuffer_, VK_FALSE);
     }
+    if(all || raster_.rasterizerDiscard != recorded_.rasterizerDiscard)
+        vkCmdSetRasterizerDiscardEnable(commandBuffer_, raster_.rasterizerDiscard);
     if(all || std::memcmp(&viewport, &recorded_.viewport, sizeof(viewport)) != 0)
         vkCmdSetViewport(commandBuffer_, 0, 1, &viewport);
     if(all || std::memcmp(&scissor, &recorded_.scissor, sizeof(scissor)) != 0)
@@ -740,6 +792,7 @@ bool Context::PrepareDraw()
     recorded_.scissor = scissor;
     recorded_.raster = raster_;
     recorded_.depthAttached = depthAttached;
+    recorded_.rasterizerDiscard = raster_.rasterizerDiscard;
     recorded_.dynamic = true;
 
     // Push only the bindings set since the last push; another layout takes them all.
@@ -748,6 +801,7 @@ bool Context::PrepareDraw()
     std::array<std::array<VkDescriptorImageInfo, 8>, kMaxBindings> images;
     std::array<VkDescriptorBufferInfo, kMaxBindings> buffers;
     std::array<VkBufferView, kMaxBindings> texels;
+    std::array<VkWriteDescriptorSetAccelerationStructureKHR, kMaxBindings> structures;
     std::uint32_t count = 0;
     for(std::size_t index = 0; index < program_->Bindings().size(); ++index)
     {
@@ -761,10 +815,22 @@ bool Context::PrepareDraw()
         write.descriptorCount = binding.descriptorCount;
         write.descriptorType = binding.descriptorType;
         const bool bound = slot.type == binding.descriptorType;
-        if(binding.descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
+        if(binding.descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER ||
+            binding.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER)
         {
             buffers[count] = bound ? slot.buffer : VkDescriptorBufferInfo{device_.EmptyBuffer(), 0, 256};
             write.pBufferInfo = &buffers[count];
+        }
+        else if(binding.descriptorType == VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR)
+        {
+            // A ray-query program draws only with its scene bound.
+            if(!bound || !slot.accelerationStructure)
+                return false;
+            structures[count] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR};
+            structures[count].accelerationStructureCount = 1;
+            structures[count].pAccelerationStructures = &slot.accelerationStructure;
+            write.pNext = &structures[count];
+            write.descriptorCount = 1;
         }
         else if(binding.descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER)
         {
@@ -786,9 +852,17 @@ bool Context::PrepareDraw()
         }
         ++count;
     }
+    if(program_->UsesSceneTextures() && !sceneTextures_)
+        return false;
     if(count)
         vkCmdPushDescriptorSetKHR(commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, program_->Layout(), 0, count,
             writes.data());
+    if(program_->UsesSceneTextures() && (layoutChanged || sceneTexturesDirty_))
+    {
+        vkCmdBindDescriptorSets(commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, program_->Layout(), 1, 1,
+            &sceneTextures_, 0, nullptr);
+        sceneTexturesDirty_ = false;
+    }
     recorded_.layout = program_->Layout();
     dirty_.fill(false);
     std::uint32_t streams = 0;
@@ -1134,14 +1208,49 @@ bool Device::CreateDevice()
 
     VkPhysicalDeviceFeatures supported{};
     vkGetPhysicalDeviceFeatures(physicalDevice_, &supported);
+    // Ray queries need their extensions, buffer addresses, a runtime texture
+    // array and stores from the vertex stage (the scene's pose pass).
+    VkPhysicalDeviceAccelerationStructureFeaturesKHR supportedStructures{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR};
+    VkPhysicalDeviceRayQueryFeaturesKHR supportedRayQuery{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR};
+    supportedRayQuery.pNext = &supportedStructures;
+    VkPhysicalDeviceVulkan12Features supported12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+    supported12.pNext = &supportedRayQuery;
+    VkPhysicalDeviceFeatures2 supportedChain{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+    supportedChain.pNext = &supported12;
+    vkGetPhysicalDeviceFeatures2(physicalDevice_, &supportedChain);
+    const bool rayQuery = has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) && has(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
+        has(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME) && supportedStructures.accelerationStructure &&
+        supportedRayQuery.rayQuery && supported12.bufferDeviceAddress && supported12.runtimeDescriptorArray &&
+        supported12.shaderSampledImageArrayNonUniformIndexing && supported12.descriptorBindingPartiallyBound &&
+        supported12.descriptorBindingVariableDescriptorCount && supported.vertexPipelineStoresAndAtomics;
+    VkPhysicalDeviceAccelerationStructureFeaturesKHR structureFeatures{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR};
+    structureFeatures.accelerationStructure = VK_TRUE;
+    VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR};
+    rayQueryFeatures.pNext = &structureFeatures;
+    rayQueryFeatures.rayQuery = VK_TRUE;
     VkPhysicalDeviceVulkan13Features features13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
     features13.dynamicRendering = VK_TRUE;
     features13.synchronization2 = VK_TRUE;
+    features13.pNext = rayQuery ? &rayQueryFeatures : nullptr;
     VkPhysicalDeviceVulkan12Features features12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
     features12.pNext = &features13;
     features12.hostQueryReset = VK_TRUE;
+    if(rayQuery)
+    {
+        extensions.push_back(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
+        extensions.push_back(VK_KHR_RAY_QUERY_EXTENSION_NAME);
+        extensions.push_back(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
+        features12.bufferDeviceAddress = VK_TRUE;
+        features12.runtimeDescriptorArray = VK_TRUE;
+        features12.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
+        features12.descriptorBindingPartiallyBound = VK_TRUE;
+        features12.descriptorBindingVariableDescriptorCount = VK_TRUE;
+    }
     VkPhysicalDeviceFeatures2 features{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
     features.pNext = &features12;
+    features.features.vertexPipelineStoresAndAtomics = rayQuery ? VK_TRUE : VK_FALSE;
     features.features.samplerAnisotropy = supported.samplerAnisotropy;
     features.features.textureCompressionBC = supported.textureCompressionBC;
     features.features.independentBlend = supported.independentBlend;
@@ -1182,7 +1291,8 @@ bool Device::CreateDevice()
     allocatorInfo.device = device_;
     allocatorInfo.instance = instance_;
     allocatorInfo.pVulkanFunctions = &functions;
-    allocatorInfo.flags = memoryBudget ? VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT : 0;
+    allocatorInfo.flags = (memoryBudget ? VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT : 0) |
+        (rayQuery ? VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT : 0);
     if(vmaCreateAllocator(&allocatorInfo, &allocator_) != VK_SUCCESS)
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan memory allocator creation failed");
@@ -1190,6 +1300,34 @@ bool Device::CreateDevice()
     }
     VkPipelineCacheCreateInfo cacheInfo{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
     vkCreatePipelineCache(device_, &cacheInfo, nullptr, &pipelineCache_);
+    if(rayQuery)
+    {
+        VkPhysicalDeviceAccelerationStructurePropertiesKHR structureProperties{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR};
+        VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+        properties.pNext = &structureProperties;
+        vkGetPhysicalDeviceProperties2(physicalDevice_, &properties);
+        info_.accelerationScratchAlignment =
+            std::max<VkDeviceSize>(1, structureProperties.minAccelerationStructureScratchOffsetAlignment);
+        // The stage programs keep their own samplers below the limit.
+        const std::uint32_t limit = std::min(info_.limits.maxPerStageDescriptorSampledImages,
+            info_.limits.maxPerStageDescriptorSamplers);
+        info_.sceneTextureCapacity = limit > 64 ? std::min<std::uint32_t>(4096, limit - 64) : 0;
+        const VkDescriptorBindingFlags bindingFlags =
+            VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_VARIABLE_DESCRIPTOR_COUNT_BIT;
+        VkDescriptorSetLayoutBindingFlagsCreateInfo flagsInfo{
+            VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO};
+        flagsInfo.bindingCount = 1;
+        flagsInfo.pBindingFlags = &bindingFlags;
+        const VkDescriptorSetLayoutBinding binding{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            info_.sceneTextureCapacity, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr};
+        VkDescriptorSetLayoutCreateInfo layoutInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+        layoutInfo.pNext = &flagsInfo;
+        layoutInfo.bindingCount = 1;
+        layoutInfo.pBindings = &binding;
+        info_.rayQuery = info_.sceneTextureCapacity > 0 &&
+            vkCreateDescriptorSetLayout(device_, &layoutInfo, nullptr, &sceneTextureLayout_) == VK_SUCCESS;
+    }
     return true;
 }
 
@@ -1372,7 +1510,7 @@ bool Device::Initialize(Priston::Platform::NativeWindowHandle window, int width,
     }
     context_ = std::make_unique<Context>(*this);
     if(!CreateBuffer(emptyBuffer_, 4096, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT |
-        VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, "empty buffer"))
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, "empty buffer"))
     {
         Shutdown();
         return false;
@@ -1459,6 +1597,9 @@ void Device::Shutdown()
         if(pipelineCache_)
             vkDestroyPipelineCache(device_, pipelineCache_, nullptr);
         pipelineCache_ = VK_NULL_HANDLE;
+        if(sceneTextureLayout_)
+            vkDestroyDescriptorSetLayout(device_, sceneTextureLayout_, nullptr);
+        sceneTextureLayout_ = VK_NULL_HANDLE;
         if(allocator_)
             vmaDestroyAllocator(allocator_);
         allocator_ = nullptr;
@@ -2060,6 +2201,52 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
     }
     pipelines_[key] = pipeline;
     return pipeline;
+}
+
+VkDeviceAddress Device::BufferAddress(VkBuffer buffer) const
+{
+    VkBufferDeviceAddressInfo info{VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO};
+    info.buffer = buffer;
+    return buffer ? vkGetBufferDeviceAddress(device_, &info) : 0;
+}
+
+bool Device::CreateAccelerationStructure(AccelerationStructure &structure, VkAccelerationStructureTypeKHR type,
+    VkDeviceSize size, const char *name)
+{
+    structure = {};
+    if(!info_.rayQuery ||
+        !CreateBuffer(structure.storage, size,
+            VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, false,
+            name))
+        return false;
+    VkAccelerationStructureCreateInfoKHR info{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_CREATE_INFO_KHR};
+    info.buffer = structure.storage.buffer;
+    info.size = size;
+    info.type = type;
+    if(vkCreateAccelerationStructureKHR(device_, &info, nullptr, &structure.handle) != VK_SUCCESS)
+    {
+        DestroyBuffer(structure.storage);
+        structure = {};
+        return false;
+    }
+    VkAccelerationStructureDeviceAddressInfoKHR addressInfo{
+        VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR};
+    addressInfo.accelerationStructure = structure.handle;
+    structure.address = vkGetAccelerationStructureDeviceAddressKHR(device_, &addressInfo);
+    SetName(VK_OBJECT_TYPE_ACCELERATION_STRUCTURE_KHR, reinterpret_cast<std::uint64_t>(structure.handle), name);
+    return true;
+}
+
+void Device::DestroyAccelerationStructure(AccelerationStructure &structure)
+{
+    if(structure.handle && device_)
+    {
+        VkDevice device = device_;
+        const VkAccelerationStructureKHR handle = structure.handle;
+        DestroyLater([device, handle] { vkDestroyAccelerationStructureKHR(device, handle, nullptr); });
+    }
+    DestroyBuffer(structure.storage);
+    structure = {};
 }
 
 VkQueryPool Device::CreateQueryPool(VkQueryType type, std::uint32_t count)

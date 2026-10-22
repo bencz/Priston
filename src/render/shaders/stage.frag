@@ -1,5 +1,9 @@
-#version 450
+#version 460
 #extension GL_GOOGLE_include_directive : require
+#ifdef PRISTON_RAY_QUERY
+#extension GL_EXT_ray_query : require
+#extension GL_EXT_nonuniform_qualifier : require
+#endif
 #include "common.glsl"
 #include "stage_constants.glsl"
 #include "world_interface.glsl"

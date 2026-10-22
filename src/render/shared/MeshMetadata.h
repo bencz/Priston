@@ -12,6 +12,10 @@ class MeshMetadata
     {
         return indexCount_;
     }
+    unsigned int VertexCount() const
+    {
+        return vertexCount_;
+    }
     const std::vector<MeshBatch> &Batches() const
     {
         return batches_;

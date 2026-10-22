@@ -6,6 +6,7 @@
 
 #include "render/backends/vulkan/VulkanEnvironmentProbe.h"
 #include "render/backends/vulkan/VulkanMesh.h"
+#include "render/backends/vulkan/VulkanRayScene.h"
 #include "render/backends/vulkan/VulkanSkinnedGeometry.h"
 #include "render/scene/ClipVolume.h"
 #include "render/scene/ShadowBatchState.h"
@@ -48,8 +49,10 @@ class VulkanStageRenderer
         std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup> *groups = nullptr,
         const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr)
     {
+        rayVertexCount_ = static_cast<std::uint32_t>(geometry.vertexStorage.size / sizeof(SkinnedVertex));
         DrawSkinnedShadow(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, boneCount, constants,
             textures, poseRevision, groups, cascadeReplay, previousPalette);
+        rayVertexCount_ = 0;
     }
     void DrawSkinned(Vulkan::Context *context, const VulkanSkinnedGeometry &geometry,
         const std::vector<WorldBatchState> &batches, const float *palette, const ActorNormalMatrix *lighting,
@@ -91,6 +94,14 @@ class VulkanStageRenderer
         motionPass_ = motion;
         cameraViewPass_ = cameraView;
     }
+    // The ray-traced scene: shadow passes begun while it captures write the
+    // casters into it; once built, world draws trace their sun shadows in it.
+    void SetRayScene(VulkanRayScene *scene) { rayScene_ = scene && stageRay_.Valid() ? scene : nullptr; }
+    void BeginRayCapture() noexcept
+    {
+        BeginShadowPass();
+        rayCapture_ = rayScene_ && rayScene_->Capturing();
+    }
     void EndShadowPass(Vulkan::Context *context);
     void DrawShadow(Vulkan::Context *context, const VulkanMesh &mesh, const StageShaderConstants &constants,
         const std::vector<ShadowBatchState> &shadowBatches,
@@ -113,6 +124,12 @@ class VulkanStageRenderer
         statistics_.shadowTriangles = firstShadowTriangle;
     }
     void ResetStatistics() { statistics_ = DrawStatistics(); }
+    // Shadow draws since the given counters were not shadow-map draws.
+    void ExcludeShadowStatistics(std::uint64_t firstShadowDraw, std::uint64_t firstShadowTriangle)
+    {
+        statistics_.shadowDraws = firstShadowDraw;
+        statistics_.shadowTriangles = firstShadowTriangle;
+    }
     void RecordShadowCascadeUpdate() { ++statistics_.shadowCascadesUpdated; }
 
   private:
@@ -151,6 +168,10 @@ class VulkanStageRenderer
     void DestroyClusters();
     Vulkan::RasterState ColorRaster(CullMode cull, bool depthWrite) const;
     void PrepareShadowPipeline(Vulkan::Context &context, bool skinned, VkBuffer vertexBuffer, VkBuffer indexBuffer);
+    // Capture mode: posed vertices of the caster range into the ray scene.
+    bool CaptureRayRange(Vulkan::Context &context, unsigned int first, unsigned int count,
+        const StageShaderConstants &state, Vulkan::Image *alpha);
+    bool RayTraced() const { return rayScene_ && rayScene_->Built(); }
     bool DrawShadowRange(Vulkan::Context &context, unsigned int first, unsigned int count,
         const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull);
     void ReleaseShadowAlpha(Vulkan::Context &context);
@@ -174,6 +195,8 @@ class VulkanStageRenderer
     Vulkan::Program stage_, skinned_;
     Vulkan::Program shadowDepth_, shadowAlpha_, skinnedShadowDepth_, skinnedShadowAlpha_;
     Vulkan::Program motion_, motionSkinned_;
+    // Ray-query variants (devices with ray queries only).
+    Vulkan::Program stageRay_, skinnedRay_, rayPose_, rayPoseSkinned_;
     VkSampler sampler_ = VK_NULL_HANDLE;
     // Legacy cutout casters test mip-filtered alpha without anisotropic taps.
     VkSampler shadowAlphaSampler_ = VK_NULL_HANDLE;
@@ -194,6 +217,11 @@ class VulkanStageRenderer
     Vulkan::Image *occlusionView_ = nullptr;
     Vulkan::Image *reflectionViews_[2] = {};
 
+    VulkanRayScene *rayScene_ = nullptr;
+    bool rayCapture_ = false;
+    // The capture draw's reserved pose vertices and index buffer.
+    std::uint32_t rayBase_ = ~0u, rayVertexCount_ = 0;
+    VkBuffer rayIndexBuffer_ = VK_NULL_HANDLE;
     bool inShadowPass_ = false;
     bool motionPass_ = false;
     bool cameraViewPass_ = false;

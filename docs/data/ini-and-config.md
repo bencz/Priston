@@ -270,6 +270,7 @@ every key.
 | `DepthOfField` | boolean | on | off | off | on | Depth of field around the player |
 | `CameraMotionBlur` | boolean | on | off | off | on | Velocity motion blur of the world view; the skill echo (Vanish, Vague) is unaffected |
 | `PointShadows` | boolean | on | off | off | on | Local-light shadow atlas; needs `PointLighting=pixel` |
+| `RayTracing` | boolean | off | off | off | on | Sun shadows traced with ray queries through the frame's casters (exact at every distance, alpha-tested cutouts); needs a GPU with ray queries, otherwise the raster cascades remain |
 | `PointLighting` | `pixel`, `vertex` | pixel | vertex | pixel | pixel | Per-pixel or lower-cost per-vertex local lights |
 | `ToneMapper` | `neutral`, `agx` | neutral | — | — | — | Khronos PBR Neutral or AgX display transform |
 | `MesopicVision` | boolean | off | — | — | — | Night vision look: very dark pixels of the world lose colour toward the rods' blue grey |

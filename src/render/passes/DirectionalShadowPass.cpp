@@ -49,6 +49,28 @@ namespace Render
 		}
 		constants->shadowCascadeCoverage[3] = kShadowCascadeBlendWidth;
 		constants->shadowCascadeTexel[3] = static_cast<float>(temporalPhase_ % kTemporalJitterPhases);
+		// The far cascade's whole capture: casters beyond it are not in the scene.
+		constants->rayTracing[0] = 2.0f * kShadowCaptureRadius[kDirectionalShadowCascadeCount - 1];
+	}
+
+	void ModernRenderSystem::CaptureRayScene(const float *matrix)
+	{
+		const float origin[3] = {static_cast<float>(pendingShadowFrame_.focus.x) / fONE,
+			static_cast<float>(pendingShadowFrame_.focus.y) / fONE,
+			static_cast<float>(pendingShadowFrame_.focus.z) / fONE};
+		auto *context = backend_.Context();
+		if(!context || !rayScene_.BeginCapture(origin))
+			return;
+		const auto targets = context->SaveTargets();
+		context->SetRenderTarget(rayScene_.CaptureTarget());
+		const auto &statistics = stageRenderer_.Statistics();
+		const std::uint64_t draws = statistics.shadowDraws, triangles = statistics.shadowTriangles;
+		stageRenderer_.BeginRayCapture();
+		DrawShadowCasters(matrix, nullptr);
+		stageRenderer_.EndShadowPass(context);
+		stageRenderer_.ExcludeShadowStatistics(draws, triangles);
+		rayScene_.Build(*context);
+		context->RestoreTargets(targets);
 	}
 
 	bool ModernRenderSystem::ActorPassCastsShadow(const StageShaderConstants &constants) const
@@ -271,6 +293,8 @@ namespace Render
 			stageRenderer_.EndShadowPass(backend_.Context());
 			shadowMap_.EndCascades(backend_.Context());
 		}
+		if(rayScene_.Ready() && beganShadowPass)
+			CaptureRayScene(shadowMatrices_[kDirectionalShadowCascadeCount - 1]);
 		pendingShadowFrameValid_ = false;
 		if(Presentation::CurrentDeveloperSettings().shadowTrace)
 		{

@@ -303,8 +303,10 @@ namespace Render
 		// and w the render clock of this and the previous frame in seconds,
 		// wrapped to kSurfaceClockPeriodMilliseconds.
 		float surfaceMotion[4] = {};
+		// Ray-traced sun shadows: x the longest shadow ray in world units.
+		float rayTracing[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1792,
+	static_assert(sizeof(StageShaderConstants) == 1808,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&

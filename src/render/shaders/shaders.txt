@@ -12,9 +12,12 @@ ProjectedFragment               fragment  projected.frag
 StageVertex                     vertex    stage.vert
 StageSkinnedVertex              vertex    stage_skinned.vert
 StageFragment                   fragment  stage.frag
+StageFragmentRayQuery           fragment  stage.frag                     PRISTON_RAY_QUERY
 ShadowVertex                    vertex    shadow.vert
 ShadowSkinnedVertex             vertex    shadow_skinned.vert
 ShadowFragment                  fragment  shadow.frag
+RayPoseVertex                   vertex    shadow.vert                    PRISTON_RAY_POSE
+RayPoseSkinnedVertex            vertex    shadow_skinned.vert            PRISTON_RAY_POSE
 MotionVertex                    vertex    shadow.vert                    PRISTON_MOTION
 MotionSkinnedVertex             vertex    shadow_skinned.vert            PRISTON_MOTION
 MotionFragment                  fragment  shadow.frag                    PRISTON_MOTION

@@ -14,8 +14,8 @@ std::shared_ptr<VulkanSkinnedGeometry> VulkanResourceBackend::UploadSkinned(Devi
     const VkDeviceSize indexBytes = indices.size() * sizeof(unsigned int);
     if(!device->CreateBuffer(geometry->vertexStorage, vertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false,
            "skinned vertices") ||
-        !device->CreateBuffer(geometry->indexStorage, indexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false,
-            "skinned indices"))
+        !device->CreateBuffer(geometry->indexStorage, indexBytes,
+            VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "skinned indices"))
     {
         Log::getInstance()->output(LOG_ERROR, "Vulkan skinned mesh upload failed");
         return {};

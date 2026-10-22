@@ -9,7 +9,9 @@ enum class ShaderBindingType : unsigned char
 {
     UniformBuffer,
     CombinedImageSampler,
-    UniformTexelBuffer
+    UniformTexelBuffer,
+    StorageBuffer,
+    AccelerationStructure
 };
 
 // One Vulkan descriptor binding: uniform blocks keep their source binding,
@@ -47,5 +49,7 @@ struct CompiledShader
     const char *name;
     const ShaderBinding *bindings = nullptr;
     std::size_t bindingCount = 0;
+    // Reads the ray-traced scene's texture array (descriptor set 1, binding 0).
+    bool sceneTextures = false;
 };
 } // namespace Priston::Render

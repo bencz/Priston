@@ -10,6 +10,7 @@
 #include "render/backends/vulkan/VulkanMotionBlur.h"
 #include "render/backends/vulkan/VulkanPointShadowAtlas.h"
 #include "render/backends/vulkan/VulkanProjectedPrimitiveRenderer.h"
+#include "render/backends/vulkan/VulkanRayScene.h"
 #include "render/backends/vulkan/VulkanRenderBackend.h"
 #include "render/backends/vulkan/VulkanShadowMap.h"
 #include "render/backends/vulkan/VulkanStageRenderer.h"
@@ -33,6 +34,7 @@ using ModernUiRenderer = VulkanUiRenderer;
 using ModernUiTextureCache = VulkanUiTextureCache;
 using ModernProjectedPrimitiveRenderer = VulkanProjectedPrimitiveRenderer;
 using ModernShadowMap = VulkanShadowMap;
+using ModernRayScene = VulkanRayScene;
 using ModernPointShadowAtlas = VulkanPointShadowAtlas;
 using ModernEnvironmentProbe = VulkanEnvironmentProbe;
 using ModernAmbientOcclusion = VulkanAmbientOcclusion;

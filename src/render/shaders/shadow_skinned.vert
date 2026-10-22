@@ -4,6 +4,9 @@
 #include "stage_constants.glsl"
 #include "actor_interface.glsl"
 #include "shadow_interface.glsl"
+#ifdef PRISTON_RAY_POSE
+#include "ray_pose.glsl"
+#endif
 #ifdef PRISTON_MOTION
 // The same instance's palette in the previous frame (its current one when new).
 layout(std140, binding = 3) uniform PreviousBonePalette
@@ -23,6 +26,11 @@ layout(location = 15) in float aLightingMode;
 void main()
 {
     vec3 worldPosition = SkinPosition(SkinTransform(aJoints, aWeights), aPosition);
+#ifdef PRISTON_RAY_POSE
+    WriteRayPose(worldPosition + SurfaceDisplacement(worldPosition, uSurfaceMotion.z), aTexCoord0 + uTextureStage[0].xy,
+        aLightingMode > 0.5 ? 1.0 : saturate(float(aLight.a) / 255.0));
+    return;
+#endif
     gl_Position = uWorldViewProjection * vec4(worldPosition + SurfaceDisplacement(worldPosition, uSurfaceMotion.z), 1.0);
 #ifdef PRISTON_MOTION
     mat4 previous = mat4(0.0);

@@ -40,6 +40,14 @@ struct Buffer
     void *mapped = nullptr;
 };
 
+// An acceleration structure and the buffer that stores it.
+struct AccelerationStructure
+{
+    VkAccelerationStructureKHR handle = VK_NULL_HANDLE;
+    Buffer storage;
+    VkDeviceAddress address = 0;
+};
+
 struct ImageDesc
 {
     VkFormat format = VK_FORMAT_R8G8B8A8_UNORM;
@@ -138,11 +146,14 @@ public:
     // The view type each binding samples, parallel to Bindings().
     const std::vector<ShaderImageDimension> &Dimensions() const { return dimensions_; }
     const char *Name() const { return name_.c_str(); }
+    // Reads the scene texture array (descriptor set 1).
+    bool UsesSceneTextures() const { return sceneTextures_; }
 
 private:
     friend class Context;
     friend class Device;
     Device *device_ = nullptr;
+    bool sceneTextures_ = false;
     VkShaderModule vertex_ = VK_NULL_HANDLE, fragment_ = VK_NULL_HANDLE;
     VkDescriptorSetLayout setLayout_ = VK_NULL_HANDLE;
     VkPipelineLayout pipelineLayout_ = VK_NULL_HANDLE;
@@ -176,6 +187,8 @@ struct RasterState
     bool alphaToCoverage = false;
     // Clips to the context's scissor rectangle; otherwise draws cover the target.
     bool scissor = false;
+    // Vertex work only (the draw writes storage buffers).
+    bool rasterizerDiscard = false;
 };
 
 struct RenderTarget
@@ -251,6 +264,13 @@ public:
     void SetTexture(std::uint32_t binding, Image *image, VkSampler sampler, std::uint32_t element = 0,
         std::uint32_t mip = kAllSubresources, std::uint32_t layer = kAllSubresources);
     void SetTexelBuffer(std::uint32_t binding, VkBufferView view);
+    void SetStorageBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size);
+    void SetAccelerationStructure(std::uint32_t binding, VkAccelerationStructureKHR structure);
+    // The scene texture array of programs that read it (descriptor set 1).
+    void SetSceneTextures(VkDescriptorSet set);
+    // A global memory dependency outside rendering.
+    void GlobalBarrier(VkPipelineStageFlags2 sourceStages, VkAccessFlags2 sourceAccess,
+        VkPipelineStageFlags2 destinationStages, VkAccessFlags2 destinationAccess);
     void ClearBindings();
     void UnbindTextures(std::uint32_t firstBinding, std::uint32_t count);
     TargetState SaveTargets() const;
@@ -300,6 +320,7 @@ private:
         std::array<Image *, 8> imageObjects{};
         std::array<std::uint32_t, 8> mips{}, layers{};
         VkBufferView texelBuffer = VK_NULL_HANDLE;
+        VkAccelerationStructureKHR accelerationStructure = VK_NULL_HANDLE;
     };
 
     void Transition(Image &image, std::uint32_t mip, std::uint32_t layer, VkImageLayout layout,
@@ -326,6 +347,8 @@ private:
     VkDeviceSize indexOffset_ = 0;
     VkIndexType indexType_ = VK_INDEX_TYPE_UINT16;
     std::array<BindingSlot, kMaxBindings> slots_{};
+    VkDescriptorSet sceneTextures_ = VK_NULL_HANDLE;
+    bool sceneTexturesDirty_ = true;
     // Command-buffer state already recorded: draws re-record only what changed.
     struct RecordedState
     {
@@ -341,6 +364,7 @@ private:
         VkBuffer indexBuffer = VK_NULL_HANDLE;
         VkDeviceSize indexOffset = 0;
         VkIndexType indexType = VK_INDEX_TYPE_UINT16;
+        bool rasterizerDiscard = false;
     };
     RecordedState recorded_{};
     // Bindings set since their last push; the push descriptor set keeps the rest.
@@ -359,6 +383,12 @@ struct DeviceInfo
     bool preciseOcclusion = false;
     // The Khronos validation layer was requested and found.
     bool validation = false;
+    // Acceleration structures and ray queries in shaders (with buffer device
+    // addresses, descriptor indexing and vertex-stage stores).
+    bool rayQuery = false;
+    VkDeviceSize accelerationScratchAlignment = 1;
+    // Textures the scene texture array can hold.
+    std::uint32_t sceneTextureCapacity = 0;
 };
 
 // Instance, device, queue, memory, frames in flight and the window's swap
@@ -437,6 +467,14 @@ public:
         const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
         bool alphaToCoverage);
     std::uint64_t VideoMemoryBudget(std::uint64_t *usage) const;
+    VkDeviceAddress BufferAddress(VkBuffer buffer) const;
+    // Storage for an acceleration structure of size bytes (ray-query devices).
+    bool CreateAccelerationStructure(AccelerationStructure &structure, VkAccelerationStructureTypeKHR type,
+        VkDeviceSize size, const char *name = nullptr);
+    // Releases after the GPU finishes every submission that may use it.
+    void DestroyAccelerationStructure(AccelerationStructure &structure);
+    // Layout of the scene texture array (descriptor set 1); null without ray queries.
+    VkDescriptorSetLayout SceneTextureLayout() const { return sceneTextureLayout_; }
     VkQueryPool CreateQueryPool(VkQueryType type, std::uint32_t count);
     void DestroyQueryPool(VkQueryPool pool);
     // Host reset; the query must not be in use by a pending submission.
@@ -504,6 +542,7 @@ private:
     std::vector<std::pair<SamplerDesc, VkSampler>> samplers_;
     std::unordered_map<std::uint64_t, VkPipeline> pipelines_;
     VkPipelineCache pipelineCache_ = VK_NULL_HANDLE;
+    VkDescriptorSetLayout sceneTextureLayout_ = VK_NULL_HANDLE;
     DeviceInfo info_;
     Priston::Platform::NativeWindowHandle window_{};
     int width_ = 0, height_ = 0;

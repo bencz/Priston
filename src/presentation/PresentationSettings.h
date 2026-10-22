@@ -60,6 +60,9 @@ struct GraphicsSettings
     bool pointShadows = true;
     // Pixel lighting of local lights; vertex lighting is the lower-cost option.
     bool pixelPointLighting = true;
+    // Sun shadows traced through the frame's casters with ray queries, where
+    // the device supports them; the raster cascades remain otherwise.
+    bool rayTracing = false;
     ToneMapping toneMapping = ToneMapping::PbrNeutral;
     // Night vision look: very dark pixels lose colour toward the rods' blue
     // grey. Not part of a preset, like the tone mapper.
@@ -138,4 +141,7 @@ const PresentationSettings& CurrentPresentationSettings();
 // The display rate the frame loop paces to when a synchronized swap chain could
 // not be created; 0 when the swap chain synchronizes itself.
 void SetPresentationPacingRate(unsigned int hertz);
+// The renderer's device can trace rays (RayTracing applies), set when it starts.
+void SetRayTracingSupported(bool supported);
+bool RayTracingSupported();
 }

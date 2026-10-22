@@ -92,6 +92,7 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"DepthOfField", &GraphicsSettings::depthOfField},
     {"CameraMotionBlur", &GraphicsSettings::cameraMotionBlur},
     {"PointShadows", &GraphicsSettings::pointShadows},
+    {"RayTracing", &GraphicsSettings::rayTracing},
     {"MesopicVision", &GraphicsSettings::mesopicVision},
     {"LensEffects", &GraphicsSettings::lensEffects}};
 
@@ -101,13 +102,14 @@ constexpr const char* kGraphicsKeys[] = {
     "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
     "ScreenReflections", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
-    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects"};
+    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "RayTracing"};
 
 Priston::Presentation::GraphicsSettings currentGraphics;
 Priston::Presentation::DeveloperSettings currentDeveloper;
 Priston::Presentation::PresentationSettings currentPresentation;
 unsigned int graphicsRevision = 0;
 unsigned int fallbackPacingRate = 0;
+bool rayTracingSupported = false;
 
 bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
 {
@@ -154,6 +156,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
     case QualityPreset::Ultra:
         settings.multisampleLimit = 4;
         settings.renderScale = 100;
+        settings.rayTracing = true;
         break;
     case QualityPreset::High:
     case QualityPreset::Custom:
@@ -321,5 +324,15 @@ void SetPresentationPacingRate(unsigned int hertz)
 {
     fallbackPacingRate = std::min(hertz, kMaximumPacingRate);
     UpdatePresentation();
+}
+
+void SetRayTracingSupported(bool supported)
+{
+    rayTracingSupported = supported;
+}
+
+bool RayTracingSupported()
+{
+    return rayTracingSupported;
 }
 }

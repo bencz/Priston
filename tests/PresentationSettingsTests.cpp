@@ -35,7 +35,8 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.volumetric == b.volumetric && a.depthOfField == b.depthOfField &&
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
-        a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects;
+        a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects &&
+        a.rayTracing == b.rayTracing;
 }
 
 void TestPresets()
@@ -63,11 +64,13 @@ void TestPresets()
         "the Medium preset changed");
 
     auto ultra = PresetGraphicsSettings(QualityPreset::Ultra);
-    Require(ultra.multisampleLimit == 4 && ultra.renderScale == 100, "the Ultra preset changed");
+    Require(ultra.multisampleLimit == 4 && ultra.renderScale == 100 && ultra.rayTracing && !high.rayTracing,
+        "the Ultra preset changed");
     ultra.multisampleLimit = high.multisampleLimit;
     ultra.renderScale = high.renderScale;
+    ultra.rayTracing = high.rayTracing;
     ultra.preset = high.preset;
-    Require(Same(ultra, high), "Ultra differs from High beyond MSAA and render scale");
+    Require(Same(ultra, high), "Ultra differs from High beyond MSAA, render scale and ray tracing");
 }
 
 void TestReading()
@@ -165,7 +168,9 @@ void TestPresetSelection()
     auto ultra = PresetGraphicsSettings(QualityPreset::High);
     ultra.multisampleLimit = 4;
     ultra.renderScale = 100;
-    Require(MatchingPreset(ultra) == QualityPreset::Ultra, "High with MSAA 4 at full resolution is not Ultra");
+    ultra.rayTracing = true;
+    Require(MatchingPreset(ultra) == QualityPreset::Ultra,
+        "High with MSAA 4, full resolution and ray tracing is not Ultra");
     Require(std::string(QualityPresetName(QualityPreset::Medium)) == "Medium", "a preset name changed");
 }
 
@@ -173,7 +178,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 18, "the graphics key list changed");
+    Require(keys && count == 19, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;
@@ -184,6 +189,7 @@ void TestWriting()
     custom.pixelPointLighting = false;
     custom.toneMapping = ToneMapping::AgX;
     custom.renderScale = 67;
+    custom.rayTracing = true;
     for(const auto& settings : {custom, PresetGraphicsSettings(QualityPreset::Low),
         PresetGraphicsSettings(QualityPreset::Ultra)})
     {

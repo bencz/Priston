@@ -1,6 +1,9 @@
 // Directional shadow receivers. Bindings 8-10 hold the near, middle and far
 // cascade depth maps, sampled point/clamp without comparison.
 layout(binding = 8) uniform sampler2D uShadowMap[3];
+#ifdef PRISTON_RAY_QUERY
+#include "ray_scene.glsl"
+#endif
 
 // Near and middle selection is light-space XY only: casters inside an inner
 // cascade's core are culled from the outer maps, so an inner receiver must never
@@ -202,6 +205,24 @@ float ShadowReceiverFacing(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
     // exclusively responsible for receiver-plane depth correction.
     return saturate(cosine);
 }
+#ifdef PRISTON_RAY_QUERY
+// The receiver leaves its surface by about two pixel footprints along the
+// geometric normal (toward the sun) before the shadow ray starts.
+float RaySunVisibility(vec3 worldDx, vec3 worldDy, mat4 lightMatrix)
+{
+    vec3 toSun = normalize(-vec3(lightMatrix[0][2], lightMatrix[1][2], lightMatrix[2][2]));
+    vec3 normal = cross(worldDx, worldDy);
+    normal *= inversesqrt(max(dot(normal, normal), 1e-30));
+    if(dot(normal, toSun) < 0.0)
+        normal = -normal;
+    float footprint = max(length(worldDx), length(worldDy));
+    vec3 origin = vShadowReceiverPosition + normal * (2.0 * footprint + 0.01) + toSun * footprint;
+    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uShadowCascadeTexel.w * 5.588238,
+        vec2(0.06711056, 0.00583715))));
+    float noise2 = fract(noise * 1.61803398875 + 0.5 * uShadowCascadeTexel.w / 8.0);
+    return TraceSunVisibility(origin, toSun, uShadowParameters.z, vec2(noise, noise2), uRayTracing.x);
+}
+#endif
 float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float uncoveredValue)
 {
     uncoveredValue = 1.0;
@@ -225,6 +246,15 @@ float DirectionalShadowTerm(bool rejectFragment, bool applyIncidence, out float 
     float nearCoverage = uShadowCascadeCoverage.x;
     float middleCoverage = uShadowCascadeCoverage.y;
     float farCoverage = uShadowCascadeCoverage.z;
+#ifdef PRISTON_RAY_QUERY
+    // The cascades' coverage and far fade, with visibility from a ray.
+    if(!InsideShadowCascade(farPoint, farCoverage))
+        return uncovered;
+    float fade = InsideShadowCascadeXY(middlePoint, middleCoverage) ? 0.0 : ShadowCascadeBlend(farPoint, farCoverage);
+    if(facing <= 0.0)
+        return uncovered * fade;
+    return mix(RaySunVisibility(worldDx, worldDy, uLightViewProjection[0]) * facing, uncovered, fade);
+#endif
     if(InsideShadowCascadeXY(nearPoint, nearCoverage))
     {
         // Incidence already makes this receiver fully unlit. Skip all PCF

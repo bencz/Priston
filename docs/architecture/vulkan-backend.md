@@ -183,6 +183,50 @@ Direct3D 11. Rendering the world at 77% of the output (`RenderScale`, temporal
 upscaling) brings the Vulkan world pass to 8.7 ms and the frame from 21.9 to
 16.4 ms on the same view.
 
+## Ray-traced sun shadows (`RayTracing`)
+
+The device enables `VK_KHR_acceleration_structure`, `VK_KHR_ray_query` and
+`VK_KHR_deferred_host_operations` whenever the GPU offers them with buffer
+device addresses, a runtime-sized sampled-image array (descriptor indexing)
+and vertex-stage stores; `DeviceInfo::rayQuery` reports it and
+`Presentation::RayTracingSupported()` tells the graphics window. Enabling them
+costs nothing, so the `RayTracing` key switches the feature at run time. A
+GPU without them (the GTX 1050 Ti) keeps the raster cascades and greys the
+option out.
+
+`VulkanRayScene` holds one scene per frame in a slot no submission still
+reads:
+
+1. After the cascades, `ModernRenderSystem::CaptureRayScene` replays the same
+   shadow casters (the far cascade's caster set) with the stage renderer in
+   capture mode. Each caster range draws with `RayPoseVertex` or
+   `RayPoseSkinnedVertex` (`shadow.vert`/`shadow_skinned.vert` with
+   `PRISTON_RAY_POSE`, `ray_pose.glsl`) and rasterizer discard: the vertex
+   shader writes the displaced (wind, water) and skinned vertex, relative to
+   the shadow receiver origin, with its cutout UV and vertex alpha into the
+   pose buffer. Nothing is rasterized.
+2. `Build` copies the ranges' indices into the scene, builds one bottom-level
+   structure with a geometry per range (opaque unless it is a cutout;
+   `PREFER_FAST_BUILD`) and a top-level structure with one identity instance,
+   and fills the scene texture array (descriptor set 1) with the cutouts'
+   textures and samplers.
+3. While a scene is built, world draws use `StageFragmentRayQuery`
+   (`stage.frag` with `PRISTON_RAY_QUERY`, `ray_scene.glsl`): inside the
+   cascades' coverage the sun visibility is one ray toward a point of the
+   sun's disc chosen by per-pixel noise (temporal antialiasing integrates the
+   penumbra), started two pixel footprints off the surface. Candidate hits on
+   cutouts fetch the triangle's UVs and apply the alpha test of `shadow.frag`
+   (`rayQueryConfirmIntersectionEXT`). The cascades' coverage, far fade,
+   incidence and strength are unchanged; volumetric light and contact shadows
+   still read the cascades.
+
+A frame whose casters do not fit the pose buffer keeps the raster shadows and
+grows the buffer for the next frame. The test `ray-traced-shadows` compares
+traced and raster shadows of an opaque caster and a half-transparent cutout;
+it skips on devices without ray queries. Linux's Mesa llvmpipe (lavapipe)
+supports ray queries, so WSL runs it (software, slow); the path is validated
+for speed only on RT hardware.
+
 ## Milestones
 
 | Milestone | Content | State |
@@ -192,7 +236,7 @@ upscaling) brings the Vulkan world pass to 8.7 ms and the frame from 21.9 to
 | M3 | Stage renderer, directional and point shadows, projected primitives: the world | Done |
 | M4 | HDR composition and the screen-space effects (camera depth, AO, TAA, motion blur, volumetric light, depth of field, probes), GPU timestamps | Done |
 | M5 | Every render test on Vulkan, image parity with Direct3D 11, removal of Direct3D 11 and OpenGL | Done |
-| M6 | Ray tracing | Not started |
+| M6 | Ray tracing: ray-traced sun shadows (below); ambient occlusion and reflections by ray query to follow | In progress |
 
 ### Test policy
 

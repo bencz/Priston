@@ -146,6 +146,16 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
         skinnedShadowAlpha_.Create(*device, ShadowSkinnedVertex, &ShadowFragment, SkinnedShadowLayout()) &&
         motion_.Create(*device, MotionVertex, &MotionFragment, ShadowLayout()) &&
         motionSkinned_.Create(*device, MotionSkinnedVertex, &MotionFragment, SkinnedShadowLayout());
+    if(programs && device->Info().rayQuery &&
+        !(stageRay_.Create(*device, StageVertex, &StageFragmentRayQuery, StageLayout()) &&
+            skinnedRay_.Create(*device, StageSkinnedVertex, &StageFragmentRayQuery, SkinnedLayout()) &&
+            rayPose_.Create(*device, RayPoseVertex, nullptr, ShadowLayout()) &&
+            rayPoseSkinned_.Create(*device, RayPoseSkinnedVertex, nullptr, SkinnedShadowLayout())))
+    {
+        Log::getInstance()->output(LOG_ERROR, "Vulkan ray-query programs failed; sun shadows stay rasterized");
+        for(Vulkan::Program *program : {&stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_})
+            program->Destroy();
+    }
 
     Vulkan::SamplerDesc world;
     world.addressU = world.addressV = world.addressW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
@@ -175,8 +185,10 @@ void VulkanStageRenderer::Shutdown()
     DestroyClusters();
     lightClusters_.Clear();
     for(Vulkan::Program *program : {&stage_, &skinned_, &shadowDepth_, &shadowAlpha_, &skinnedShadowDepth_,
-        &skinnedShadowAlpha_, &motion_, &motionSkinned_})
+        &skinnedShadowAlpha_, &motion_, &motionSkinned_, &stageRay_, &skinnedRay_, &rayPose_, &rayPoseSkinned_})
         program->Destroy();
+    rayScene_ = nullptr;
+    rayCapture_ = false;
     assetSamplers_.clear();
     sampler_ = shadowAlphaSampler_ = shadowSampler_ = shadowMaterialSampler_ = VK_NULL_HANDLE;
     lastConstantsRange_ = {};
@@ -265,6 +277,8 @@ void VulkanStageRenderer::BindFixedTextures(Vulkan::Context &context)
     context.SetTexture(kTextures + 16, occlusionView_, shadowSampler_);
     context.SetTexture(kTextures + 17, reflectionViews_[0], shadowSampler_);
     context.SetTexture(kTextures + 18, reflectionViews_[1], shadowSampler_);
+    if(RayTraced())
+        rayScene_->Bind(context);
 }
 
 void VulkanStageRenderer::BindMaterialTextures(Vulkan::Context &context, Vulkan::Image *const *views,
@@ -510,7 +524,7 @@ void VulkanStageRenderer::Draw(Vulkan::Context *context, const VulkanMesh &mesh,
     StageShaderConstants constants = viewConstants;
     const bool clustered = BindLightClusters(*context, frameLights, constants);
     const auto bind = [&] {
-        context->SetProgram(&stage_);
+        context->SetProgram(RayTraced() ? &stageRay_ : &stage_);
         context->SetVertexBuffer(0, mesh.VertexBuffer(), 0);
         context->SetIndexBuffer(mesh.IndexBuffer(), 0, VK_INDEX_TYPE_UINT32);
         BindFixedTextures(*context);
@@ -562,7 +576,7 @@ void VulkanStageRenderer::DrawSkinned(Vulkan::Context *context, VkBuffer vertexB
         context->SetUniformBuffer(2, normals.buffer, normals.offset, kNormalBytes);
         ++statistics_.actorPaletteUpdates;
         statistics_.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * sizeof(ActorNormalMatrix);
-        context->SetProgram(&skinned_);
+        context->SetProgram(RayTraced() ? &skinnedRay_ : &skinned_);
         context->SetVertexBuffer(0, vertexBuffer, 0);
         context->SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
         BindFixedTextures(*context);
@@ -581,7 +595,7 @@ void VulkanStageRenderer::SetShadowTextures(Vulkan::Image *const *views)
 void VulkanStageRenderer::EndShadowPass(Vulkan::Context *context)
 {
     const bool active = inShadowPass_;
-    inShadowPass_ = motionPass_ = cameraViewPass_ = false;
+    inShadowPass_ = motionPass_ = cameraViewPass_ = rayCapture_ = false;
     if(active && context)
         ReleaseShadowAlpha(*context);
 }
@@ -595,6 +609,7 @@ void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, bool s
     VkBuffer indexBuffer)
 {
     shadowSkinned_ = skinned;
+    rayIndexBuffer_ = indexBuffer;
     context.SetVertexBuffer(0, vertexBuffer, 0);
     context.SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
     // The camera depth with motion writes each surface's motion; casters write depth only.
@@ -603,9 +618,36 @@ void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, bool s
     context.SetBlendAll(blend);
 }
 
+bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, unsigned int first, unsigned int count,
+    const StageShaderConstants &state, Vulkan::Image *alpha)
+{
+    if(rayBase_ == ~0u)
+        return true;
+    if(!UpdateStageConstants(context, state))
+        return false;
+    struct RayPoseConstants
+    {
+        std::uint32_t base[4];
+        float origin[4];
+    } pose{{rayBase_, 0, 0, 0}, {rayScene_->Origin()[0], rayScene_->Origin()[1], rayScene_->Origin()[2], 0.0f}};
+    context.SetUniform(3, &pose, sizeof(pose));
+    context.SetStorageBuffer(4, rayScene_->PoseBuffer(), 0, VK_WHOLE_SIZE);
+    Vulkan::RasterState raster;
+    raster.rasterizerDiscard = true;
+    context.SetRaster(raster);
+    context.SetProgram(shadowSkinned_ ? &rayPoseSkinned_ : &rayPose_);
+    context.DrawIndexed(count, first, 0);
+    rayScene_->AddGeometry(rayBase_, rayVertexCount_, rayIndexBuffer_, first, count, alpha,
+        state.materialParameters[0] < 0.5f ? shadowAlphaSampler_ : shadowMaterialSampler_, state.alphaRef,
+        state.materialParameters[0] > 0.5f, state.textureStages[0][2] > 0.5f, state.materialBaseColor[3]);
+    return true;
+}
+
 bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, unsigned int first, unsigned int count,
     const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull)
 {
+    if(rayCapture_)
+        return CaptureRayRange(context, first, count, state, alpha);
     if(!UpdateStageConstants(context, state))
         return false;
     Vulkan::RasterState raster;
@@ -650,6 +692,11 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
         return;
     const auto prepare = [&] {
         PrepareShadowPipeline(*context, false, mesh.VertexBuffer(), mesh.IndexBuffer());
+        if(rayCapture_)
+        {
+            rayVertexCount_ = mesh.VertexCount();
+            rayBase_ = rayScene_->ReserveVertices(rayVertexCount_);
+        }
         return true;
     };
     if(shadowBatches.empty())
@@ -707,6 +754,8 @@ void VulkanStageRenderer::DrawSkinnedShadow(Vulkan::Context *context, VkBuffer v
             context->SetUniformBuffer(3, previous.buffer, previous.offset, kPaletteBytes);
         }
         PrepareShadowPipeline(*context, true, vertexBuffer, indexBuffer);
+        if(rayCapture_)
+            rayBase_ = rayScene_->ReserveVertices(rayVertexCount_);
         prepared = true;
         return true;
     };

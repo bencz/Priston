@@ -30,6 +30,7 @@ enum Row
     DepthOfFieldRow,
     CameraMotionBlurRow,
     PointShadowsRow,
+    RayTracingRow,
     PointLightingRow,
     ToneMapperRow,
     MesopicVisionRow,
@@ -41,7 +42,8 @@ constexpr const char* kLabels[RowCount] = {
     "Quality preset", "VSync", "Frame rate limit", "MSAA", "Temporal anti-aliasing", "Render resolution",
     "Ambient occlusion",
     "Contact shadows", "Screen reflections", "Reflection probes", "Volumetric light", "Depth of field",
-    "Motion blur", "Lamp shadows", "Lamp lighting", "Tone mapper", "Night vision", "Lens effects"};
+    "Motion blur", "Lamp shadows", "Ray-traced shadows", "Lamp lighting", "Tone mapper", "Night vision",
+    "Lens effects"};
 
 constexpr QualityPreset kPresets[] = {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High,
     QualityPreset::Ultra};
@@ -112,6 +114,7 @@ bool* BooleanField(GraphicsSettings& settings, int row)
     case DepthOfFieldRow: return &settings.depthOfField;
     case CameraMotionBlurRow: return &settings.cameraMotionBlur;
     case PointShadowsRow: return &settings.pointShadows;
+    case RayTracingRow: return &settings.rayTracing;
     case PointLightingRow: return &settings.pixelPointLighting;
     case MesopicVisionRow: return &settings.mesopicVision;
     case LensEffectsRow: return &settings.lensEffects;
@@ -129,6 +132,8 @@ std::string Value(const GraphicsSettings& settings, int row)
     case MultisampleRow:
         return settings.multisampleLimit > 1 ? std::to_string(settings.multisampleLimit) + "x" : "Off";
     case RenderScaleRow: return std::to_string(settings.renderScale) + "%";
+    case RayTracingRow:
+        return !RayTracingSupported() ? "Unsupported" : settings.rayTracing ? "On" : "Off";
     case PointLightingRow: return settings.pixelPointLighting ? "Per pixel" : "Per vertex";
     case ToneMapperRow: return settings.toneMapping == ToneMapping::AgX ? "AgX" : "Neutral";
     case VolumetricLightRow:
@@ -300,7 +305,8 @@ void DrawLabels()
             // render resolution needs the temporal resolve that reconstructs it.
             const bool inactive = (row == FrameRateLimitRow && settings.vsync) ||
                 (row == RenderScaleRow && !settings.temporalAntialiasing) ||
-                (row == PointShadowsRow && !settings.pixelPointLighting);
+                (row == PointShadowsRow && !settings.pixelPointLighting) ||
+                (row == RayTracingRow && !RayTracingSupported());
             const COLORREF labelColor = inactive ? RGB(130, 130, 130) : RGB(220, 220, 220);
             const COLORREF valueColor = inactive ? RGB(130, 130, 130) :
                 (row == hoveredRow ? RGB(255, 255, 255) : RGB(250, 214, 120));

@@ -76,6 +76,9 @@ layout(std140, binding = 0) uniform StageConstants
     // x classic displacement script, y light share a backlit cut-out leaf
     // transmits, zw render clock of this and the previous frame in seconds.
     vec4 uSurfaceMotion;
+    // Ray-traced sun shadows (StageFragmentRayQuery): x longest shadow ray in
+    // world units.
+    vec4 uRayTracing;
 };
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole

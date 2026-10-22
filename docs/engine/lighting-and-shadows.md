@@ -1860,9 +1860,15 @@ With an outdoor environment frame, coverage fades only visibility toward one,
 retaining normal incidence beyond the last cascade. Sky and direct sunlight
 combine before local lights and material operations using the equations above.
 
+With `RayTracing` on a GPU with ray queries, the filtered cascade visibility
+is replaced by one shadow ray per pixel through the frame's casters (a point
+of the sun's disc per pixel, integrated by temporal antialiasing; cutouts keep
+their alpha test); coverage, far fade, incidence and strength stay as above.
+See [Vulkan backend](../architecture/vulkan-backend.md#ray-traced-sun-shadows-raytracing).
+
 See [render pipeline](../architecture/render-pipeline.md) for current-frame
 versus early-replay fallback ordering, snapshot ownership, presentation and
-reproducible GPU checks. These invariants apply to both GPU backends.
+reproducible GPU checks.
 
 ## Legacy lighting reference
 

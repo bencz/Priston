@@ -19,6 +19,7 @@ namespace Render
 		renderingFailed_ = false;
 		if(!backend_.Initialize(window, width, height, vsync, multisampleLimit))
 			return false;
+		Presentation::SetRayTracingSupported(backend_.Device()->Info().rayQuery);
 		smSetViewportSize(width, height);
 		if(!stageRenderer_.Initialize(backend_.Device()) ||
 		   !filterEffect_.Initialize(backend_.Device(), 8) ||
@@ -100,6 +101,8 @@ namespace Render
 		pointShadowCache_ = {};
 		pointShadowUpdateTime_ = {};
 		pointShadowFrameActive_ = pendingPointShadows_ = currentPointShadows_ = false;
+		stageRenderer_.SetRayScene(nullptr);
+		rayScene_.Shutdown();
 		shadowMap_.Shutdown();
 		directionalShadowAllocationAttempted_ = false;
 		stageShadowSubmissions_.clear();
@@ -164,6 +167,16 @@ namespace Render
 			ambientOcclusion_.Shutdown();
 			stageRenderer_.SetSceneOcclusionTexture({});
 			currentAmbientOcclusion_ = resolvedAmbientOcclusion_ = resolvedContactShadows_ = false;
+		}
+		if(settings.rayTracing)
+		{
+			if(!rayScene_.Ready() && rayScene_.Initialize(backend_.Device()))
+				stageRenderer_.SetRayScene(&rayScene_);
+		}
+		else if(rayScene_.Ready())
+		{
+			stageRenderer_.SetRayScene(nullptr);
+			rayScene_.Shutdown();
 		}
 		if(settings.temporalAntialiasing)
 		{
@@ -281,6 +294,7 @@ namespace Render
 		actorShadowCasters_ = 0;
 		stageRenderer_.ResetStatistics();
 		stageRenderer_.BeginFrame();
+		rayScene_.EndFrame();
 		uiRenderer_.ResetStatistics();
 		projectedPrimitiveRenderer_.ResetStatistics();
 		stageSubmissions_ = 0;
