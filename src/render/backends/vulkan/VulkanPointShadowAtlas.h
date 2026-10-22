@@ -35,6 +35,7 @@ class VulkanPointShadowAtlas
         return resolution_ > 0 ? 1.0f / static_cast<float>(resolution_) : 0.0f;
     }
     Vulkan::Image *View() const { return layers_[Composed].get(); }
+    Vulkan::Image *StaticView() const { return layers_[Static].get(); }
 
   private:
     enum Layer { Composed, Static, LayerCount };

@@ -66,6 +66,7 @@ void VulkanPointShadowAtlas::BeginPass(Vulkan::Context *context)
     passActive_ = true;
     saved_ = context->SaveTargets();
     context->UnbindTextures(kVulkanTextureBindingBase + 8, kDirectionalShadowCascadeCount + 1);
+    context->UnbindTextures(kVulkanTextureBindingBase + 21, 1);
     context->SetViewport(0.0f, 0.0f, static_cast<float>(resolution_), static_cast<float>(resolution_));
 }
 

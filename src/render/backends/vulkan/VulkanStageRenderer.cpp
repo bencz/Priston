@@ -207,7 +207,7 @@ void VulkanStageRenderer::Shutdown()
     framePalettes_ = {};
     paletteCache_.BeginFrame();
     std::fill(std::begin(shadowViews_), std::end(shadowViews_), nullptr);
-    pointShadowView_ = nullptr;
+    pointShadowView_ = pointShadowStaticView_ = nullptr;
     inShadowPass_ = motionPass_ = cameraViewPass_ = false;
     device_ = nullptr;
 }
@@ -283,6 +283,7 @@ void VulkanStageRenderer::BindFixedTextures(Vulkan::Context &context)
     for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
         context.SetTexture(kTextures + 8, shadowViews_[cascade], shadowSampler_, cascade);
     context.SetTexture(kTextures + 11, pointShadowView_, shadowSampler_);
+    context.SetTexture(kTextures + 21, pointShadowStaticView_, shadowSampler_);
     for(unsigned int index = 0; index < 3; ++index)
         context.SetTexture(kTextures + 12 + index, environmentViews_[index], environmentSampler_);
     context.SetTexture(kTextures + 15, localProbeView_, environmentSampler_);

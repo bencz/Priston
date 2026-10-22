@@ -42,6 +42,9 @@ void Require(bool value, const char* message) { if(!value) throw std::runtime_er
 
 int width = 1920, height = 1009;
 unsigned frameCount = 160;
+// How many presented images are saved as evidence: the last frame and the
+// ones every evidenceStep frames before it.
+unsigned evidenceFrames = 1, evidenceStep = 1;
 float rainCover = 0.0f;
 unsigned multisampleLimit = 8;
 unsigned terrainQuads = 0;
@@ -407,7 +410,9 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
                 (night ? "-night" : "-day") + (withProps ? "-props" : "-no-props") +
                 (localShadows ? "-local" : "-no-local"));
         }
-        const bool composedEvidence = frame == frameCount - 1 && !RenderEvidenceDirectory().empty();
+        const unsigned framesBeforeLast = frameCount - 1 - frame;
+        const bool composedEvidence = framesBeforeLast % evidenceStep == 0 &&
+            framesBeforeLast / evidenceStep < evidenceFrames && !RenderEvidenceDirectory().empty();
         if(composedEvidence)
             renderer.CaptureNextComposition();
         Require(renderer.EndFrame(width, height), "Frame end failed");
@@ -418,7 +423,8 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
             int capturedWidth = 0, capturedHeight = 0;
             Require(renderer.CapturedComposition(image.rgba, capturedWidth, capturedHeight), "Composition capture failed");
             SaveRenderEvidence(image.rgba, capturedWidth, capturedHeight, "crowd-" + std::to_string(count) +
-                (night ? "-night" : "-day") + "-composed");
+                (night ? "-night" : "-day") + "-composed" +
+                (evidenceFrames > 1 ? "-" + std::to_string(frame) : std::string()));
         }
         if(frame == frameCount - 1)
         {
@@ -464,6 +470,10 @@ int main(int argc, char** argv)
             frameCount = Argument(value.c_str(), 100000);
             Require(frameCount >= 64, "--frames must be at least 64");
         }
+        if(const auto value = TakeArgument(argc, argv, "--evidence-frames"); !value.empty())
+            evidenceFrames = std::max(Argument(value.c_str(), 64), 1u);
+        if(const auto value = TakeArgument(argc, argv, "--evidence-step"); !value.empty())
+            evidenceStep = std::max(Argument(value.c_str(), 1000), 1u);
         if(const auto value = TakeArgument(argc, argv, "--rain"); !value.empty())
             rainCover = Argument(value.c_str(), 100) / 100.0f;
         if(const auto value = TakeArgument(argc, argv, "--msaa"); !value.empty())
@@ -510,7 +520,8 @@ int main(int argc, char** argv)
                 "Options: --stage path --props pattern%%02u --focus x,y,z --eye x,y,z --minute 0..1439 --pan units\n"
                 "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
                 "  --skeleton path (bones of the --actor model)\n"
-                "  --actor-scale percent --backdrop 0|1 --set Key=Value --evidence directory\n");
+                "  --actor-scale percent --backdrop 0|1 --set Key=Value --evidence directory\n"
+                "  --evidence-frames n --evidence-step k (n presented frames, k frames apart, ending at the last)\n");
             return 1;
         }
         const auto count = Argument(argv[2], 30);
@@ -534,7 +545,10 @@ int main(int argc, char** argv)
             "; backdrop=" + (skyBackdrop ? "1" : "0") + "; no HUD/simulation; per-instance resources";
         graphics.multisampleLimit = multisampleLimit;
         Priston::Presentation::SetGraphicsSettings(graphics);
-        Priston::Presentation::DeveloperSettings developer;
+        auto developer = Priston::Presentation::ReadDeveloperSettings([&](const char* key) -> const char* {
+            const auto found = graphicsValues.find(key);
+            return found == graphicsValues.end() ? nullptr : found->second.c_str();
+        });
         developer.frameMetricsPath = trace;
         developer.metricsScene = scene;
         developer.metricsEntityCount = argv[2];

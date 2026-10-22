@@ -334,7 +334,7 @@ struct Fixture
     {
         pointAtlas = UploadTexture(Device(), VK_FORMAT_R32_SFLOAT, static_cast<int>(resolution),
             static_cast<int>(resolution), kPointShadowLightCount * kPointShadowFaceCount, sizeof(float), pixels.data());
-        renderer.SetPointShadowTexture(pointAtlas.get());
+        renderer.SetPointShadowTextures(pointAtlas.get(), pointAtlas.get());
     }
     // Rows are stored top-down, as in Direct3D.
     float PointAtlasYSign() const { return -1; }

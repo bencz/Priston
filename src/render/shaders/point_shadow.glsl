@@ -1,6 +1,33 @@
 // Point shadows: each stable light slot owns six texture-array slices, one per
 // 90-degree face, at binding 11. Only the matching emitter is occluded.
 layout(binding = 11) uniform sampler2DArray uPointShadowAtlas;
+// The same faces with the static stage casters alone.
+layout(binding = 21) uniform sampler2DArray uPointShadowStaticAtlas;
+
+// Animated models (characters, monsters, props) are low-polygon bodies shaded
+// with smooth normals. Their own faceted silhouettes and those of other
+// animated models would cut hard, pose-dependent edges into that smooth
+// shading, so they take lamp shadows from the static stage alone.
+bool AnimatedModelReceiver()
+{
+    return uActorMaterialParameters.z > 0.5;
+}
+
+float PointShadowDepth(ivec3 texel)
+{
+    return AnimatedModelReceiver() ? texelFetch(uPointShadowStaticAtlas, texel, 0).r
+        : texelFetch(uPointShadowAtlas, texel, 0).r;
+}
+
+// Share of a lamp's light at a point that the ground around it reflects onto a
+// surface of unit normal n, as SkyAmbient reflects the sun: the level ground
+// takes the lamp at its incidence from above and reflects it by the ground
+// albedo over the lower part of the surface's hemisphere.
+float LampGroundBounce(vec3 offset, vec3 n)
+{
+    float fromAbove = saturate(-offset.y * inversesqrt(max(dot(offset, offset), 1e-12)));
+    return uEnvironmentSunlight.w * fromAbove * (0.5 - 0.5 * clamp(n.y, -1.0, 1.0));
+}
 
 float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
 {
@@ -54,7 +81,7 @@ float PointShadowVisibility(int slot, vec3 offset, vec3 normal)
         ivec2 cell = clamp(base + ivec2(x, y), ivec2(0), ivec2(resolution - 1));
         float receiverDepth = reference + dot(gradient, (vec2(cell) + 0.5) / float(resolution) - uv);
         float weight = (x != 0 ? fraction.x : 1.0 - fraction.x) * (y != 0 ? fraction.y : 1.0 - fraction.y);
-        visibility += (receiverDepth <= texelFetch(uPointShadowAtlas, ivec3(cell, layer), 0).r ? 1.0 : 0.0) * weight;
+        visibility += (receiverDepth <= PointShadowDepth(ivec3(cell, layer)) ? 1.0 : 0.0) * weight;
     }
     return mix(1.0, visibility, uPointShadowStrength[slot / 4][slot % 4]);
 }
@@ -163,9 +190,16 @@ vec4 EvaluateShadowedPointLights(vec3 relativePosition, vec3 shadingNormal)
         if(!PointLightReaches(offset, positionRange))
             continue;
         PointLightSample light = LoadPointLight(positionRange, record);
-        float attenuation = PointLightAttenuation(offset, light.positionRange.w, light.shape);
+        float falloff = PointLightAttenuation(offset, light.positionRange.w, light.shape);
+        float attenuation = falloff;
+        // An animated model also takes the lamp's light reflected off the
+        // ground; lamps without incidence already light every side.
         if(light.incidence)
+        {
             attenuation *= saturate(dot(surfaceNormal, -offset) * inversesqrt(max(dot(offset, offset), 1e-12)));
+            if(AnimatedModelReceiver())
+                attenuation += falloff * LampGroundBounce(offset, surfaceNormal);
+        }
         float visibility = 1.0;
         if(attenuation > 0.0 && light.slot >= 0 && light.slot < int(uPointShadowParameters.x))
             visibility = PointShadowVisibility(light.slot, offset, normal);

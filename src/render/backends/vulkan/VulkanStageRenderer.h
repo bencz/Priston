@@ -62,7 +62,12 @@ class VulkanStageRenderer
         DrawSkinned(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, lighting, boneCount,
             constants, lights, anchor, depthWrite, textures, poseRevision);
     }
-    void SetPointShadowTexture(Vulkan::Image *view) { pointShadowView_ = view; }
+    // Composed lamp shadow faces (binding 11) and their static stage depth (21).
+    void SetPointShadowTextures(Vulkan::Image *composed, Vulkan::Image *staticStage)
+    {
+        pointShadowView_ = composed;
+        pointShadowStaticView_ = staticStage;
+    }
     // Screen-space occlusion of the frame's camera depth (binding 16, read without a sampler).
     void SetSceneOcclusionTexture(Vulkan::Image *view) { occlusionView_ = view; }
     // Screen-space reflections: the previous resolved scene (17) and this
@@ -222,7 +227,7 @@ class VulkanStageRenderer
     VkSampler environmentSampler_ = VK_NULL_HANDLE;
     Vulkan::Image *localProbeView_ = nullptr;
     Vulkan::Image *shadowViews_[kDirectionalShadowCascadeCount] = {};
-    Vulkan::Image *pointShadowView_ = nullptr;
+    Vulkan::Image *pointShadowView_ = nullptr, *pointShadowStaticView_ = nullptr;
     Vulkan::Image *occlusionView_ = nullptr;
     Vulkan::Image *reflectionViews_[2] = {};
 

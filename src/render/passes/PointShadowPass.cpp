@@ -123,7 +123,7 @@ void ModernRenderSystem::CollectPointShadowLights(const FramePointLights& lights
     {
         pointShadowAllocationAttempted_ = true;
         if(pointShadowAtlas_.Initialize(backend_.Device(), kPointShadowResolution))
-            stageRenderer_.SetPointShadowTexture(pointShadowAtlas_.View());
+            stageRenderer_.SetPointShadowTextures(pointShadowAtlas_.View(), pointShadowAtlas_.StaticView());
         else
             pointShadowFrameActive_ = pendingPointShadows_ = false;
     }

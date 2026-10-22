@@ -1338,7 +1338,13 @@ ignored directory. The final scene color target is resolved/read back and saved
 through `RenderEvidence.h` as a lossless BMP; disable this option for timing
 runs because readback synchronizes with the GPU. The same run also saves the
 composed frame (`CaptureNextComposition`, temporal resolve and
-post-processing included) as `crowd-<n>-<day|night>-composed`. The program
+post-processing included) as `crowd-<n>-<day|night>-composed`.
+`--evidence-frames <n>` saves `n` composed frames instead, `--evidence-step <k>`
+frames apart and ending with the last, each suffixed with its frame index
+(`-composed-<frame>`), so a change that develops while actors animate can be
+compared frame by frame; actors advance 14 ms of animation per frame. `--set`
+also accepts the developer keys (`DevRenderDebugView=lighting` and the other
+buffer views). The program
 returns 1 on invalid input, window/loading/rendering/capture failure, missing
 GPU samples or an incomplete CSV. A completed run is a diagnostic
 result, not a threshold assertion or an image-equivalence assertion.

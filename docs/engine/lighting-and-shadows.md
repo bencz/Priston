@@ -1647,7 +1647,8 @@ the restore program (`PointShadowRestoreVertex/Fragment`) rewrites only a
 rectangle of static depth where needed.
 The composed resource
 occupies source texture binding 11, after material stages 0..7 and directional
-maps 8..10. Allocation failure disables local shadows without disabling lighting.
+maps 8..10; the static array is sampled at binding 21 by animated models (see
+below). Allocation failure disables local shadows without disabling lighting.
 Static faces are cleared individually; composition overwrites the whole face, so
 other cached faces remain intact. One target/viewport save/restore scope
 (`BeginPass`/`EndPass`) covers all static renders and compositions of a frame.
@@ -1674,6 +1675,38 @@ shadow that must remain.
 Actors cast into the atlas with the level of detail their view drew
 (`ShadowCascadeReplay::viewLod`, part of each actor's cache key), so a coarse
 level is not shadowed by its own finer triangles.
+
+Animated models (characters, monsters, players and props drawn through the
+actor path; `actorMaterialParameters.z`, set by `DrawMesh` for every
+non-backdrop actor draw) take lamp shadows from the static array alone
+(`uPointShadowStaticAtlas`): the stage still shadows them, and they still cast
+onto the stage, but neither they nor other animated models shadow them. Their
+low-polygon bodies are shaded with smooth normals, while their faceted
+silhouettes block the lamp along polylines of whole triangles; under a lamp
+high above (a Ricarten street lamp at about 67 degrees) the hat brim, arms and
+facets beyond the geometric terminator cut hard, pose-dependent edges across
+the smooth shading that swept over the body as it animated. A shadow map four
+times finer (2048 per face) produced the same edges, so they are the geometry's,
+not resolution, bias or acne; moving the shadow test onto the smooth surface
+(Hanika's terminator lift), a normal offset of 1.5 texels and a wider tent
+filter each left them in place. Animated stage casters (`TimeVariant`) are
+composed only, so they do not shadow animated models.
+
+Animated models also take the light each lamp reflects off the ground, the
+lamp counterpart of the ground term of `SkyAmbient`: the level ground around
+the receiver takes the lamp at its incidence from above and reflects it by the
+ground albedo (`environmentSunlight.w`, `kGroundAlbedo` 0.2) over
+`(1 - n.y) / 2` of the surface's hemisphere (`LampGroundBounce`). It is added
+for lamps with incidence and shadowed with their direct light (a lamp behind a
+wall lights neither the receiver nor the ground beside it), and only with an outdoor
+environment, whose albedo is zero otherwise. Classic receivers add it to the
+lamp's light share; native materials reflect it with the Lambertian lobe. Lamp
+light of the classic world is not otherwise reflected onto actors:
+`ClassicLocalAmbient` keeps the sky's level and takes only direction and colour
+from the local probe. `shadow-artifacts` checks that an animated occluder
+leaves an animated receiver unchanged, a stage occluder darkens it, the
+animated occluder still shadows the floor, and a model leaning away from the
+lamp brightens with the ground albedo while the stage does not.
 The runtime does not shift emitters out of housings, enlarge the near plane to
 ignore a fixture, or exclude materials by texture filename. Correcting enclosed
 emitters requires explicit content/light placement or material transmission

@@ -92,6 +92,7 @@ namespace Render
 		PopulateEnvironmentLighting(environmentLighting_, drawConstants, !backdrop);
 		if(!backdrop) PopulateEnvironmentProbe(drawConstants);
 		if(!backdrop && worldAnchor) drawConstants.actorMaterialParameters[1] = FloorAmbientShare(worldAnchor);
+		if(!backdrop) drawConstants.actorMaterialParameters[2] = 1.0f;
 		PopulatePointShadowConstants(&drawConstants, !backdrop);
 		if(!backdrop) TagFrameView(drawConstants);
 		if(!backdrop) CollectPointShadowLights(frameLights, constants);

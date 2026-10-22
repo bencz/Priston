@@ -244,7 +244,9 @@ namespace Render
 		float actorOutlineColor[4];
 		// x selects UV0 for an equipment overlay without authored UV1; y the
 		// share of the open sky's ambient the floor under an actor shows (zero:
-		// no floor data, full ambient); zw zero.
+		// no floor data, full ambient); z one for an animated model, which takes
+		// lamp shadows from the static stage alone and the lamps' light the
+		// ground reflects (point_shadow.glsl); w zero.
 		float actorMaterialParameters[4];
 		float materialBaseColor[4] = {};
 		float materialEmissiveRoughness[4] = {};

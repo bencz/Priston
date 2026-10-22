@@ -419,6 +419,10 @@ vec4 ShadePbr()
                 attenuation *= PointShadowVisibility(light.slot, offset, geometric);
             color += PbrSphereLight(base.rgb, metallic, roughness, normal, view, -offset, light.shape.y, energy) *
                 light.color.rgb / 255.0 * attenuation * 3.14159265359;
+            // The irradiance pi * share of the lamp's multiplier, reflected by the Lambertian lobe.
+            if(AnimatedModelReceiver())
+                color += base.rgb * (1.0 - metallic) * light.color.rgb / 255.0 * attenuation *
+                    LampGroundBounce(offset, normal);
         }
     }
     vec3 emission = uMaterialEmissiveRoughness.rgb;

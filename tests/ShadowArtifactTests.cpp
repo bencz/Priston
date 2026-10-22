@@ -328,6 +328,122 @@ void Run(Priston::Platform::NativeWindowHandle window)
             ++castShadow;
     std::printf("cylinder shadow on the floor: %u pixels\n", castShadow);
     Require(castShadow > 50, "the lamp no longer casts the cylinder's shadow");
+
+    // Animated models over the floor, under a lamp high at +x: a level receiver
+    // R, an occluder above it on the lamp's line to R (as an animated model or
+    // as stage), and T, leaning away from the lamp.
+    const float highLamp[4] = {150, 200, 0, 600};
+    const auto quad = [&](const std::array<std::array<float, 3>, 4> &corners, const std::array<float, 3> &normal) {
+        std::vector<WorldVertex> vertices;
+        for(const auto &corner : corners)
+            vertices.push_back(Vertex(corner[0], corner[1], corner[2], normal[0], normal[1], normal[2], 0.5f, 0.5f));
+        return MakeMesh(vertices, {0, 1, 2, 2, 1, 3}, material);
+    };
+    const StageMesh receiverMesh = quad({{{-40, 40, -30}, {20, 40, -30}, {-40, 40, 30}, {20, 40, 30}}}, {0, 1, 0});
+    const StageMesh occluderMesh = quad({{{50, 100, -10}, {70, 100, -10}, {50, 100, 10}, {70, 100, 10}}}, {0, 1, 0});
+    const StageMesh leaningMesh = quad({{{-75, 20, -20}, {-57, 44, -20}, {-75, 20, 20}, {-57, 44, 20}}},
+        {-0.8f, 0.6f, 0.0f});
+    ActorFrameMesh frames[3];
+    ModernActorResources receiver, occluder, leaning;
+    const auto animated = [&](ActorFrameMesh &frame, ModernActorResources &resource, const StageMesh &mesh) {
+        auto vertices = mesh.Vertices();
+        auto indices = mesh.Indices();
+        auto batches = mesh.Batches();
+        Require(frame.SetData(vertices, indices, batches) && renderer.UpdateDeformedResources(resource, frame, 0),
+            "animated model upload failed");
+    };
+    animated(frames[0], receiver, receiverMesh);
+    animated(frames[1], occluder, occluderMesh);
+    animated(frames[2], leaning, leaningMesh);
+    ModernStageResources stageOccluder;
+    Require(renderer.UploadStageResources(stageOccluder, occluderMesh) && renderer.UpdateStageTextures(stageOccluder, 0),
+        "stage occluder upload failed");
+    const auto modelFrame = [&](std::vector<const ModernStageResources *> stage,
+                                std::vector<const ModernActorResources *> models, float groundAlbedo) {
+        return Settled([&] {
+            Require(renderer.BeginFrame(kSize, kSize, black), "animated model frame failed");
+            DirectionalShadowFrame noSun{};
+            renderer.SetDirectionalShadowFrame(&noSun);
+            EnvironmentLightingFrame environment{};
+            environment.enabled = true;
+            environment.ambient[0] = environment.ambient[1] = environment.ambient[2] = 0.1f;
+            environment.groundAlbedo = groundAlbedo;
+            renderer.SetEnvironmentLightingFrame(&environment);
+            const POINT3D focus{static_cast<int>(highLamp[0] * fONE), static_cast<int>(highLamp[1] * fONE), 0};
+            renderer.SetPointShadowFocus(&focus);
+            FramePointLights lamps{};
+            lamps.count = 1;
+            lamps.lights[0] = {{highLamp[0], highLamp[1], highLamp[2], highLamp[3]}, {220, 220, 220, 0}, true};
+            const float anchor[3] = {};
+            renderer.DrawMesh(lantern, lampConstants, lamps, 0, true);
+            for(const auto *resource : stage)
+                renderer.DrawMesh(*resource, lampConstants, lamps, 0, true);
+            for(const auto *resource : models)
+                renderer.DrawMesh(*resource, lampConstants, lamps, anchor, 0, true);
+            renderer.CompleteWorld();
+            const auto pixels = readScene();
+            renderer.EndFrame(kSize, kSize);
+            renderer.SetEnvironmentLightingFrame(nullptr);
+            return pixels;
+        });
+    };
+    // Red channel statistics over a world rectangle seen from above.
+    struct Region
+    {
+        float mean = 0.0f;
+        int largestDrop = 0;
+        unsigned int darker = 0;
+    };
+    const auto compare = [&](const Pixels &reference, const Pixels &image, float x0, float x1, float z0, float z1) {
+        Region region;
+        unsigned int count = 0;
+        for(int row = 0; row < kSize; ++row)
+            for(int column = 0; column < kSize; ++column)
+            {
+                const float x = ((column + 0.5f) / kSize * 2.0f - 1.0f) * kViewExtent;
+                const float z = (1.0f - (row + 0.5f) / kSize * 2.0f) * kViewExtent;
+                if(x < x0 || x > x1 || std::abs(z) < z0 || std::abs(z) > z1)
+                    continue;
+                const std::size_t pixel = (static_cast<std::size_t>(row) * kSize + column) * 4;
+                const int drop = reference[pixel] - image[pixel];
+                region.mean += image[pixel];
+                region.largestDrop = std::max(region.largestDrop, std::abs(drop));
+                region.darker += drop > 24 ? 1u : 0u;
+                ++count;
+            }
+        region.mean /= std::max(count, 1u);
+        return region;
+    };
+    const Pixels receiverLit = modelFrame({}, {&receiver}, 0.0f);
+    const Pixels underModel = modelFrame({}, {&receiver, &occluder}, 0.0f);
+    const Pixels underStage = modelFrame({&stageOccluder}, {&receiver}, 0.0f);
+    SaveRenderEvidence(underModel, kSize, kSize, "animated-under-animated");
+    SaveRenderEvidence(underStage, kSize, kSize, "animated-under-stage");
+    const Region receiverAlone = compare(receiverLit, receiverLit, -5, 15, 0, 8);
+    const Region modelOnModel = compare(receiverLit, underModel, -5, 15, 0, 8);
+    const Region stageOnModel = compare(receiverLit, underStage, -5, 15, 0, 8);
+    const Region modelOnFloor = compare(modelFrame({}, {}, 0.0f), modelFrame({}, {&occluder}, 0.0f), -45, -15, 0, 12);
+    const Pixels bounced = modelFrame({}, {&leaning}, 1.0f);
+    const Pixels unbounced = modelFrame({}, {&leaning}, 0.0f);
+    SaveRenderEvidence(bounced, kSize, kSize, "animated-ground-bounce");
+    const Region leaningBounce = compare(unbounced, bounced, -72, -60, 0, 15);
+    const Region floorBounce = compare(unbounced, bounced, 20, 60, 30, 60);
+    const float leaningGain = leaningBounce.mean - compare(unbounced, unbounced, -72, -60, 0, 15).mean;
+    std::printf("animated receiver: lit %.1f, under an animated model %d largest change, under stage %u darker "
+                "pixels; animated model on the floor: %u darker pixels; ground bounce: %.1f on a model leaning "
+                "away, %d largest change on the floor\n",
+        receiverAlone.mean, modelOnModel.largestDrop,
+        stageOnModel.darker, modelOnFloor.darker, leaningGain, floorBounce.largestDrop);
+    Require(receiverAlone.mean > 60, "the lamp does not light the animated receiver");
+    Require(modelOnModel.largestDrop <= 2, "an animated model shadows another from a lamp");
+    Require(stageOnModel.darker > 50, "the stage no longer shadows an animated model from a lamp");
+    Require(modelOnFloor.darker > 50, "an animated model no longer shadows the stage from a lamp");
+    Require(leaningGain > 8, "an animated model takes no lamp light from the ground");
+    Require(floorBounce.largestDrop <= 2, "the stage takes the lamps' ground bounce");
+    receiver.Shutdown();
+    occluder.Shutdown();
+    leaning.Shutdown();
+    stageOccluder.Shutdown();
     cylinder.Shutdown();
     lantern.Shutdown();
     renderer.Shutdown();
