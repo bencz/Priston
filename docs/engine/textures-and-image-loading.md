@@ -172,9 +172,10 @@ still holds its value in all three color channels.
 
 Preparation is asynchronous (`render/shared/AssetTexturePreparation.{h,cpp}`).
 For every usage except `PristonColor`, `LoadAsset` returns an empty handle and a
-ticket on the first request; worker threads (hardware threads minus two, at most
-eight) read and hash the source, look up the cache, and otherwise decode, build
-the mip chain, encode and write the cache. `ModernRenderSystem::BeginFrame`
+ticket on the first request; a normal-priority job of the
+[job system](../architecture/job-system.md) per texture reads and hashes the
+source, looks up the cache, and otherwise decodes, builds the mip chain,
+encodes and writes the cache. `ModernRenderSystem::BeginFrame`
 uploads completed results for up to 2 ms per frame, before any capture.
 `BatchTextureResources` resolves every texture slot of a stage or actor on its
 first update with a cache (there is no per-frame slot budget),

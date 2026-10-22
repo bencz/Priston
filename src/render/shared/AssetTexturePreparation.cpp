@@ -112,39 +112,56 @@ bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem:
 
 AssetTexturePreparation::~AssetTexturePreparation()
 {
+    Cancel();
+    std::vector<Jobs::JobHandle> jobs;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        stopping_ = true;
-        queue_.clear();
+        jobs.swap(jobs_);
     }
-    work_.notify_all();
-    for (auto &worker : workers_)
-        worker.join();
+    if (Jobs::JobSystem::Alive())
+        for (const auto &job : jobs)
+            Jobs::JobSystem::Instance().Wait(job);
 }
 
 void AssetTexturePreparation::Submit(std::string key, smLib3d::Texture texture, std::filesystem::path directory,
     AssetTextureUsage usage, BlockFormatSupport support)
 {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        queue_.push_back({std::move(key), std::move(texture), std::move(directory), usage, support, generation_});
-        if (workers_.empty())
-        {
-            // Leave cores for the game and render threads.
-            const unsigned hardware = std::thread::hardware_concurrency();
-            const unsigned count = hardware > 2 ? std::min(hardware - 2, 8u) : 1u;
-            for (unsigned index = 0; index < count; ++index)
-                workers_.emplace_back([this] { Work(); });
-        }
-    }
-    work_.notify_one();
+    std::lock_guard<std::mutex> lock(mutex_);
+    jobs_.erase(std::remove_if(jobs_.begin(), jobs_.end(), [](const auto &job) { return job.Done(); }), jobs_.end());
+    ++outstanding_;
+    const std::uint64_t generation = generation_;
+    jobs_.push_back(Jobs::JobSystem::Instance().Submit(
+        [this, generation, key = std::move(key), texture = std::move(texture), directory = std::move(directory), usage,
+            support]() mutable {
+            Result result;
+            bool current;
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                current = generation == generation_;
+            }
+            if (current)
+            {
+                result.key = std::move(key);
+                result.ok = PrepareAssetTexture(texture, directory, usage, support, &result.texture);
+            }
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                if (generation == generation_)
+                {
+                    completed_.push_back(std::move(result));
+                    --outstanding_;
+                }
+            }
+            done_.notify_all();
+        },
+        Jobs::Priority::Normal));
 }
 
 std::vector<AssetTexturePreparation::Result> AssetTexturePreparation::Take(bool wait)
 {
     std::unique_lock<std::mutex> lock(mutex_);
     if (wait)
-        done_.wait(lock, [this] { return !completed_.empty() || (queue_.empty() && running_ == 0); });
+        done_.wait(lock, [this] { return !completed_.empty() || outstanding_ == 0; });
     std::vector<Result> results;
     results.swap(completed_);
     return results;
@@ -154,35 +171,10 @@ void AssetTexturePreparation::Cancel()
 {
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        queue_.clear();
         completed_.clear();
+        outstanding_ = 0;
         ++generation_;
     }
     done_.notify_all();
-}
-
-void AssetTexturePreparation::Work()
-{
-    for (;;)
-    {
-        Job job;
-        {
-            std::unique_lock<std::mutex> lock(mutex_);
-            work_.wait(lock, [this] { return stopping_ || !queue_.empty(); });
-            if (stopping_) return;
-            job = std::move(queue_.front());
-            queue_.pop_front();
-            ++running_;
-        }
-        Result result;
-        result.key = std::move(job.key);
-        result.ok = PrepareAssetTexture(job.texture, job.directory, job.usage, job.support, &result.texture);
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            --running_;
-            if (job.generation == generation_) completed_.push_back(std::move(result));
-        }
-        done_.notify_all();
-    }
 }
 } // namespace Priston::Render

@@ -98,6 +98,12 @@ if(BUILD_TESTING AND NOT WIN32)
 endif()
 
 include(cmake/StageAMetricsTests.cmake)
+if(BUILD_TESTING)
+    add_executable(PristonJobSystemTests tests/JobSystemTests.cpp)
+    target_link_libraries(PristonJobSystemTests PRIVATE PristonEngineCore)
+    add_test(NAME job-system COMMAND PristonJobSystemTests)
+    set_tests_properties(job-system PROPERTIES TIMEOUT 60)
+endif()
 include(cmake/MemoryBoundaryTests.cmake)
 include(cmake/RenderDomainTests.cmake)
 

@@ -65,7 +65,8 @@ MeshLodInput CaptureMeshLodInput(const std::vector<WorldVertex> &vertices, const
     bool groupByCell = false);
 // Deterministic for an input regardless of worker count. Borders of each batch's
 // triangle set stay fixed, so neighbouring cells and materials cannot crack.
-// Returns no batches when cancelled.
+// Returns no batches when cancelled. With one worker the groups run on the
+// calling thread; otherwise they spread over the job system's background work.
 MeshLodLevels BuildMeshLods(const MeshLodInput &input, const std::atomic<bool> *cancel = nullptr,
     unsigned int workers = 0);
 // Appends the levels after the base indices, level-major in batch order, and
@@ -73,8 +74,8 @@ MeshLodLevels BuildMeshLods(const MeshLodInput &input, const std::atomic<bool> *
 bool AppendLodLevels(std::vector<unsigned int> &indices, std::vector<MeshBatch> &batches, std::size_t vertexCount,
     const MeshLodLevels &levels);
 
-// Generation requests run one at a time on a background thread, each using all
-// but one hardware thread, so loading many models cannot oversubscribe the CPU.
+// Generation requests run as background jobs of the job system, whose fixed
+// pool keeps loading many models from oversubscribing the CPU.
 class MeshLodJob
 {
 public:
@@ -84,7 +85,7 @@ public:
     void Cancel() { cancel_.store(true, std::memory_order_relaxed); }
 
 private:
-    friend class MeshLodQueue;
+    friend class MeshLodJobs;
     friend std::shared_ptr<MeshLodJob> SubmitMeshLods(MeshLodInput input);
     std::shared_ptr<const MeshLodInput> input_;
     std::atomic<bool> cancel_{false};

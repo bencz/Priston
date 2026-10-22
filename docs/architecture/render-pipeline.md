@@ -1028,9 +1028,10 @@ predecessor and its error, accumulated over the chain, stays within
 `kMaxLodError` (16 world units). Locked borders are the edges of each batch's
 own triangle set, so neighbouring cells and material runs keep identical
 boundary edges and cannot crack. Results do not depend on the worker count.
-`SubmitMeshLods` queues a copied input on one background thread (`MeshLodJob`):
-jobs run one at a time, each using all but one hardware thread, so loading many
-models cannot oversubscribe the CPU. An input without eligible batches is not
+`SubmitMeshLods` submits a copied input as a background job of the
+[job system](job-system.md) (`MeshLodJob`), whose batch groups spread over the
+pool with `ParallelFor`; the fixed pool keeps loading many models from
+oversubscribing the CPU. An input without eligible batches is not
 queued. Cancellation is checked between batches; a job's result, or an empty
 result on failure or cancellation, is published through `Ready`/`Take`.
 

@@ -2,15 +2,14 @@
 
 #include <meshoptimizer.h>
 
+#include "core/jobs/JobSystem.h"
+
 #include <algorithm>
 #include <cmath>
-#include <condition_variable>
-#include <deque>
 #include <exception>
 #include <limits>
 #include <map>
 #include <mutex>
-#include <thread>
 #include <unordered_map>
 
 namespace Priston::Render
@@ -111,59 +110,27 @@ void BuildGroup(const MeshLodInput &input, const std::vector<std::size_t> &group
 }
 }
 
-class MeshLodQueue
+// Generation requests run as background jobs. Outstanding ones are cancelled at
+// exit, before the job system (constructed first) joins its workers.
+class MeshLodJobs
 {
 public:
-    static MeshLodQueue &Instance()
+    static MeshLodJobs &Instance()
     {
-        static MeshLodQueue queue;
-        return queue;
+        static MeshLodJobs jobs;
+        return jobs;
     }
 
-    void Push(const std::shared_ptr<MeshLodJob> &job)
-    {
-        try
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            if(!worker_.joinable())
-                worker_ = std::thread([this] { Run(); });
-            jobs_.push_back(job);
-        }
-        catch(const std::exception &)
-        {
-            job->ready_.store(true, std::memory_order_release);
-            return;
-        }
-        wake_.notify_one();
-    }
-
-    ~MeshLodQueue()
+    void Submit(const std::shared_ptr<MeshLodJob> &job)
     {
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            stop_ = true;
-            for(const auto &job : jobs_)
-                job->Cancel();
+            outstanding_.erase(std::remove_if(outstanding_.begin(), outstanding_.end(),
+                                   [](const auto &entry) { return entry.expired(); }),
+                outstanding_.end());
+            outstanding_.push_back(job);
         }
-        wake_.notify_all();
-        if(worker_.joinable())
-            worker_.join();
-    }
-
-private:
-    void Run()
-    {
-        for(;;)
-        {
-            std::shared_ptr<MeshLodJob> job;
-            {
-                std::unique_lock<std::mutex> lock(mutex_);
-                wake_.wait(lock, [&] { return stop_ || !jobs_.empty(); });
-                if(jobs_.empty())
-                    return;
-                job = std::move(jobs_.front());
-                jobs_.pop_front();
-            }
+        Jobs::JobSystem::Instance().Submit([job] {
             if(!job->cancel_.load(std::memory_order_relaxed))
             {
                 try
@@ -177,14 +144,25 @@ private:
             }
             job->input_.reset();
             job->ready_.store(true, std::memory_order_release);
-        }
+        }, Jobs::Priority::Background);
+    }
+
+    ~MeshLodJobs()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for(const auto &entry : outstanding_)
+            if(const auto job = entry.lock())
+                job->Cancel();
+    }
+
+private:
+    MeshLodJobs()
+    {
+        Jobs::JobSystem::Instance();
     }
 
     std::mutex mutex_;
-    std::condition_variable wake_;
-    std::deque<std::shared_ptr<MeshLodJob>> jobs_;
-    std::thread worker_;
-    bool stop_ = false;
+    std::vector<std::weak_ptr<MeshLodJob>> outstanding_;
 };
 
 namespace
@@ -292,45 +270,28 @@ MeshLodLevels BuildMeshLods(const MeshLodInput &input, const std::atomic<bool> *
                 return levels;
     levels.vertexCount = input.vertexCount;
     levels.batches.resize(input.batches.size());
-    if(!workers)
-        workers = std::max(1u, std::thread::hardware_concurrency() > 1 ? std::thread::hardware_concurrency() - 1 : 1u);
     std::vector<std::vector<std::size_t>> groups = input.groups;
     if(groups.empty())
         for(std::size_t index = 0; index < input.batches.size(); ++index)
             groups.push_back({index});
-    std::atomic<std::size_t> next{0};
     std::atomic<bool> failed{false};
-    const auto work = [&] {
-        for(;;)
+    const auto work = [&](std::size_t index) {
+        if(failed.load(std::memory_order_relaxed) || (cancel && cancel->load(std::memory_order_relaxed)))
+            return;
+        try
         {
-            if(failed.load(std::memory_order_relaxed) || (cancel && cancel->load(std::memory_order_relaxed)))
-                return;
-            const std::size_t index = next.fetch_add(1, std::memory_order_relaxed);
-            if(index >= groups.size())
-                return;
-            try
-            {
-                BuildGroup(input, groups[index], levels);
-            }
-            catch(const std::exception &)
-            {
-                failed.store(true, std::memory_order_relaxed);
-            }
+            BuildGroup(input, groups[index], levels);
+        }
+        catch(const std::exception &)
+        {
+            failed.store(true, std::memory_order_relaxed);
         }
     };
-    std::vector<std::thread> threads;
-    const unsigned int extra = static_cast<unsigned int>(std::min<std::size_t>(workers - 1, groups.size()));
-    try
-    {
-        for(unsigned int thread = 0; thread < extra; ++thread)
-            threads.emplace_back(work);
-    }
-    catch(const std::exception &)
-    {
-    }
-    work();
-    for(auto &thread : threads)
-        thread.join();
+    if(workers == 1)
+        for(std::size_t index = 0; index < groups.size(); ++index)
+            work(index);
+    else
+        Jobs::JobSystem::Instance().ParallelFor(groups.size(), work, Jobs::Priority::Background);
     if(failed.load() || (cancel && cancel->load()))
         return {};
     return levels;
@@ -383,7 +344,7 @@ std::shared_ptr<MeshLodJob> SubmitMeshLods(MeshLodInput input)
         return nullptr;
     auto job = std::make_shared<MeshLodJob>();
     job->input_ = std::make_shared<const MeshLodInput>(std::move(input));
-    MeshLodQueue::Instance().Push(job);
+    MeshLodJobs::Instance().Submit(job);
     return job;
 }
 

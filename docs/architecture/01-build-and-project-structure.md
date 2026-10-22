@@ -82,7 +82,7 @@ not CTest presets.
 | PristonPlatform | Asset paths, directories, HTTP, console, native OS or Win32 compatibility; libcurl; Windows dbghelp/ws2_32/winmm (the gameplay clock uses timeGetTime) |
 | PristonSdlRuntime | INTERFACE SDL2 dependency and shared include visibility |
 | PristonSdlHost | Every non-Windows build: SDL window (`SDL_WINDOW_VULKAN`, no GL context), input and dialog host (`platform/sdl/{Window,Input,Dialogs}.cpp`); platform + SDL2 |
-| PristonEngineCore | CpuFeatures, diagnostics (`core/diagnostics/Log`, `GameLog`) and byte-script tokens (`core/text/ScriptTokens`); build options + platform |
+| PristonEngineCore | CpuFeatures, diagnostics (`core/diagnostics/Log`, `GameLog`), byte-script tokens (`core/text/ScriptTokens`) and the [job system](job-system.md) (`core/jobs/JobSystem`); build options + platform + threads |
 | PristonVulkanCore | `backends/vulkan/VulkanCore.cpp` and `VulkanMemory.cpp`: instance/device/swapchain, memory, synchronization and pipeline layer; Vulkan-Headers, volk headers, VMA (`VMA_DYNAMIC_VULKAN_FUNCTIONS=1`); `VK_USE_PLATFORM_WIN32_KHR` on Windows, SDL2 elsewhere (surface creation) |
 | PristonEngine | Mesh library, scene capture/replay, passes, compatibility graphics, image decode, presentation, the Vulkan backend classes and the generated SPIR-V header; links PristonVulkanCore, and FreeType outside Windows |
 | PristonServerDatabase | Database, account repository, game schema, queue, selected SQL adapter and native crypto |

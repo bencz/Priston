@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets/textures/CompressedTextureFile.h"
+#include "core/jobs/JobSystem.h"
 #include "render/materials/MaterialDescriptor.h"
 
 #include <smLib3d/Asset.h>
@@ -13,7 +14,6 @@
 #include <memory>
 #include <mutex>
 #include <string>
-#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -36,7 +36,8 @@ std::filesystem::path CompressedTextureCacheDirectory();
 bool PrepareAssetTexture(const smLib3d::Texture &texture, const std::filesystem::path &directory,
     AssetTextureUsage usage, const BlockFormatSupport &support, EncodedTexture *out);
 
-// Worker threads preparing asset textures; the render thread takes the results.
+// Asset textures prepared as normal-priority jobs of the job system; the render
+// thread takes the results.
 class AssetTexturePreparation
 {
   public:
@@ -56,29 +57,17 @@ class AssetTexturePreparation
         AssetTextureUsage usage, BlockFormatSupport support);
     // Completed results; with wait, blocks while work is outstanding and none is done.
     std::vector<Result> Take(bool wait);
-    // Drops queued jobs; results of running ones are discarded.
+    // Results of submitted jobs are discarded; jobs not yet started skip their work.
     void Cancel();
 
   private:
-    struct Job
-    {
-        std::string key;
-        smLib3d::Texture texture;
-        std::filesystem::path directory;
-        AssetTextureUsage usage = AssetTextureUsage::Source;
-        BlockFormatSupport support;
-        std::uint64_t generation = 0;
-    };
-    void Work();
-
     std::mutex mutex_;
-    std::condition_variable work_, done_;
-    std::deque<Job> queue_;
+    std::condition_variable done_;
     std::vector<Result> completed_;
-    std::vector<std::thread> workers_;
-    std::size_t running_ = 0;
+    std::vector<Jobs::JobHandle> jobs_;
+    // Submitted jobs whose result is not yet completed or discarded.
+    std::size_t outstanding_ = 0;
     std::uint64_t generation_ = 0;
-    bool stopping_ = false;
 };
 
 template <class Handle> struct AssetTextureTicket
