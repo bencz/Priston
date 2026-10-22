@@ -398,10 +398,11 @@ execute through the same UI pass.
 6. Effects, sin3D, DrawPat2D, filters and map retain their call positions.
    GameHud composes labels/portraits/interface and calls Flip. Zoom uses
    VirtualDrawGameState; opening has its own DrawOpening/Flip.
-7. Flip transfers UI and calls EndFrame. EndFrame replays remaining commands,
-   performs pending shadow fallback, redraws this frame's backdrops into the
-   environment probe and filters it, applies composition, draws pending UI and
-   presents. Texture increment remains after Flip.
+7. Flip transfers UI and hands EndFrame to the frame thread (below). EndFrame
+   replays remaining commands, performs pending shadow fallback, redraws this
+   frame's backdrops into the environment probe and filters it, applies
+   composition, draws pending UI and presents. Texture increment remains after
+   Flip.
 
 ## Actual barriers versus facade names
 
@@ -564,11 +565,37 @@ An earlier segment is not automatically replayed again by EndFrame.
 
 ### Thread ownership and parallel-work constraints
 
-The current client does not have a separate render-consumer thread. In the
-Windows host loop, `app/WinMain.cpp` calls `PacePresentation`, enters
+In the Windows host loop, `app/WinMain.cpp` calls `PacePresentation`, enters
 `cSection_Main`, runs `PlayD3D` (simulation and presentation), drains
-`PlayRecvMessageQue`, then leaves the section. The render-thread references in
-this document mean that owning host thread and its live graphics context.
+`PlayRecvMessageQue`, then leaves the section. The game thread draws the frame:
+every capture, upload, barrier replay and result the game reads (picking
+rectangles, `RendSucess`, hand sockets, portraits, depth visibility) stays on
+it. The render-thread references in this document mean whichever thread holds
+the renderer at that moment, as below.
+
+Frame thread. `RenderDevice::Flip` (`render/bridge/GameRenderDevice.cpp`)
+runs the frame overlay callback, transfers the UI list, arms a requested
+capture and trims the model cache on the game thread, then hands
+`ModernRenderSystem::EndFrame` (and the capture's save) to `FrameThread`, a
+dedicated thread, and returns. The game thread goes on with the next frame's
+simulation (network dispatch, actors, effects, interface) while the frame
+thread records the remaining passes, post-processing and UI, submits and
+presents (the present's VSync wait included). One thread at a time uses the
+renderer: every bridge path into it (`Impl::Modern()`, `Renderer()` for the
+free functions and callbacks, `GetModernRenderSystem()`, the stage and model
+resource releases) first waits for the frame in flight (`FrameThread::Await`;
+the frame thread itself never waits), and `Presentation::SetSettingsWriteGuard`
+makes every graphics, developer or pacing settings change wait the same way,
+since the frame reads them. The first renderer call of the next frame
+(normally `ClearViewport`'s `BeginFrame`) therefore joins the previous frame,
+and nothing the game reads from drawing changes order. `IsDevice` does not
+wait: while a frame is in flight it reports the previous frame's outcome, and
+a failed frame makes the next `Flip` and `IsDevice` report failure. Code that
+keeps a raw `ModernRenderSystem` pointer across `Flip` (tests) must fetch it
+again through `GetModernRenderSystem()`. Renderer code takes none of the game's
+critical sections, so waiting while the game thread holds `cSection_Main` or
+the draw section cannot deadlock. Benchmarks and tests that drive
+`ModernRenderSystem` directly keep calling `EndFrame` synchronously.
 `PresentationPacing.cpp` returns immediately unless the presentation fallback
 set a nonzero `pacingRate` (a driver that refused synchronization). Only then
 does it wait through `Priston::Platform::SleepUntil`. On Windows it uses a

@@ -19,12 +19,15 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <new>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -82,9 +85,115 @@ namespace
 {
 constexpr DWORD kWhite = 0xffffffffu;
 
+// Finishes frames (RenderDevice::Flip's EndFrame: the remaining world passes,
+// post-processing, UI, submission and presentation) on its own thread while
+// the game thread goes on with the next frame's simulation. The game thread
+// hands over one frame at a time and waits for it (Await) before it touches
+// the renderer again, so one thread at a time uses the renderer and nothing
+// the game reads from drawing changes order.
+class FrameThread
+{
+  public:
+    ~FrameThread()
+    {
+        Stop();
+    }
+
+    void Start(std::function<bool()> frame)
+    {
+        Await();
+        std::lock_guard<std::mutex> lock(mutex_);
+        if(!thread_.joinable())
+        {
+            stop_ = false;
+            thread_ = std::thread([this] { Run(); });
+            id_.store(thread_.get_id(), std::memory_order_release);
+        }
+        task_ = std::move(frame);
+        busy_.store(true, std::memory_order_release);
+        changed_.notify_all();
+    }
+
+    // Returns once no frame is in flight; the frame thread itself never waits.
+    void Await()
+    {
+        if(!busy_.load(std::memory_order_acquire) || std::this_thread::get_id() == id_.load(std::memory_order_acquire))
+            return;
+        std::unique_lock<std::mutex> lock(mutex_);
+        changed_.wait(lock, [this] { return !busy_.load(std::memory_order_acquire); });
+    }
+
+    bool Busy() const
+    {
+        return busy_.load(std::memory_order_acquire);
+    }
+
+    // The last finished frame failed; a frame in flight has not reported yet.
+    bool Failed() const
+    {
+        return failed_.load(std::memory_order_acquire);
+    }
+
+    void Stop()
+    {
+        Await();
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            stop_ = true;
+        }
+        changed_.notify_all();
+        if(thread_.joinable())
+            thread_.join();
+        thread_ = std::thread();
+        id_.store(std::thread::id(), std::memory_order_release);
+        failed_.store(false, std::memory_order_release);
+    }
+
+  private:
+    void Run()
+    {
+        for(;;)
+        {
+            std::function<bool()> task;
+            {
+                std::unique_lock<std::mutex> lock(mutex_);
+                changed_.wait(lock, [this] { return stop_ || task_; });
+                if(!task_)
+                    return;
+                task = std::move(task_);
+                task_ = nullptr;
+            }
+            bool presented = false;
+            try
+            {
+                presented = task();
+            }
+            catch(const std::exception &error)
+            {
+                Log::getInstance()->output(LOG_ERROR, "Frame thread: %s", error.what());
+            }
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                failed_.store(!presented, std::memory_order_release);
+                busy_.store(false, std::memory_order_release);
+            }
+            changed_.notify_all();
+        }
+    }
+
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    std::function<bool()> task_;
+    std::thread thread_;
+    std::atomic<std::thread::id> id_{};
+    std::atomic<bool> busy_{false}, failed_{false};
+    bool stop_ = false;
+};
+
 struct BridgeState
 {
     Priston::Render::ModernRenderSystem* modern = nullptr;
+    FrameThread* frameThread = nullptr;
     Priston::Render::UiDrawList* drawList = nullptr;
     RenderDevice* owner = nullptr;
     std::uint64_t generation = 0;
@@ -181,6 +290,20 @@ struct BridgeState
 
 BridgeState bridge;
 thread_local DWORD legacyTextColor = 0x00ffffffu;
+
+// Waits for the frame in flight (FrameThread) before bridge state shared with
+// the renderer is touched.
+void AwaitFrame()
+{
+    if(bridge.frameThread)
+        bridge.frameThread->Await();
+}
+
+Priston::Render::ModernRenderSystem* Renderer()
+{
+    AwaitFrame();
+    return bridge.modern;
+}
 std::atomic<std::uint64_t> nextSurfaceId{1};
 
 bool PreloadSharedTexture(const Priston::Render::TextureReference* texture)
@@ -241,19 +364,21 @@ bool EnsureFrame()
 
 void ReleaseStageObjectResources(Priston::World::StageObject* object)
 {
+    AwaitFrame();
     const auto found = bridge.stageObjects.find(object);
     if(found == bridge.stageObjects.end())
         return;
-    bridge.modern->ReleaseTextureOwner(found->second.get());
+    Renderer()->ReleaseTextureOwner(found->second.get());
     found->second->resources.Shutdown();
     bridge.stageObjects.erase(found);
 }
 
 void ClearStageObjectResources()
 {
+    AwaitFrame();
     for(auto& resource : bridge.stageObjects)
     {
-        bridge.modern->ReleaseTextureOwner(resource.second.get());
+        Renderer()->ReleaseTextureOwner(resource.second.get());
         resource.second->resources.Shutdown();
     }
     bridge.stageObjects.clear();
@@ -261,16 +386,18 @@ void ClearStageObjectResources()
 
 void ReleaseStageResources(Priston::World::Stage* stage)
 {
+    AwaitFrame();
     const auto found = bridge.stages.find(stage);
     if(found == bridge.stages.end())
         return;
-    bridge.modern->ReleaseTextureOwner(found->second.get());
+    Renderer()->ReleaseTextureOwner(found->second.get());
     found->second->resources.Shutdown();
     bridge.stages.erase(found);
 }
 
 void ClearWorldResources()
 {
+    AwaitFrame();
     if(bridge.calibration)
         bridge.calibration->resources.Shutdown();
     bridge.calibration.reset();
@@ -281,7 +408,7 @@ void ClearWorldResources()
     bridge.models.clear();
     for(auto& resource : bridge.stages)
     {
-        bridge.modern->ReleaseTextureOwner(resource.second.get());
+        Renderer()->ReleaseTextureOwner(resource.second.get());
         resource.second->resources.Shutdown();
     }
     bridge.stages.clear();
@@ -506,7 +633,7 @@ void SubmitActorResource(Priston::Render::ModernActorResources& resource,
         Priston::Render::BatchTextureOffset(overlayBatch, 1, renderTime,
             &overlay.uvOffset[0], &overlay.uvOffset[1]);
     }
-    bridge.modern->DrawMesh(resource, constants, frameLights, worldAnchor,
+    Renderer()->DrawMesh(resource, constants, frameLights, worldAnchor,
         renderTime, depthWriteEnabled, backdrop, overlay, blend, lod, instance);
 }
 
@@ -523,7 +650,7 @@ void PublishStageLods(BridgeState::StageEntry &entry)
     entry.lodJob.reset();
     if(levels.batches.empty())
         return;
-    if(!entry.mesh.ApplyLods(levels) || !bridge.modern->UpdateStageIndices(entry.resources, entry.mesh))
+    if(!entry.mesh.ApplyLods(levels) || !Renderer()->UpdateStageIndices(entry.resources, entry.mesh))
         Log::getInstance()->output(LOG_ERROR, "Stage LOD levels could not be published");
 }
 
@@ -570,7 +697,7 @@ BridgeState::StageEntry *PrepareStageResources(Priston::World::Stage *stage)
             entry.resources.Shutdown();
             entry.mesh.Clear();
             if(!entry.mesh.BuildFromAsset(stage->Model(), stage->Directory(), Priston::Render::projectedGeometry.dwMatDispMask) ||
-               !bridge.modern->UploadStageResources(entry.resources, entry.mesh))
+               !Renderer()->UploadStageResources(entry.resources, entry.mesh))
                 return nullptr;
             entry.model = stage->Model().get();
             entry.hiddenMaterialMask = Priston::Render::projectedGeometry.dwMatDispMask;
@@ -654,14 +781,14 @@ void DrawCalibrationSpheres(const POINT3D &camera, const POINT3D &cameraAngle, D
             auto entry = std::make_unique<BridgeState::CalibrationEntry>();
             entry->model = std::make_shared<const smLib3d::Model>(CalibrationSpheresAsset());
             entry->mesh.InitializeAsset(entry->model, {});
-            if(!bridge.modern->UpdateDynamicResources(entry->resources, entry->mesh, renderTime))
+            if(!Renderer()->UpdateDynamicResources(entry->resources, entry->mesh, renderTime))
                 return;
             bridge.calibration = std::move(entry);
         }
         const auto constants = BuildSceneConstants(camera, cameraAngle);
         const float anchor[3] = {static_cast<float>(bridge.viewFocus.x) / fONE,
             static_cast<float>(bridge.viewFocus.y) / fONE + 45.0f, static_cast<float>(bridge.viewFocus.z) / fONE};
-        bridge.modern->DrawMesh(bridge.calibration->resources, constants, CaptureFramePointLights(true), anchor,
+        Renderer()->DrawMesh(bridge.calibration->resources, constants, CaptureFramePointLights(true), anchor,
             renderTime, true);
     }
     catch(const std::exception &error)
@@ -691,7 +818,7 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
     auto &entry = *prepared;
 
     const DWORD renderTime = static_cast<DWORD>(GetCurrentTime());
-    if(!bridge.modern->UpdateStageTextures(entry.resources, renderTime))
+    if(!Renderer()->UpdateStageTextures(entry.resources, renderTime))
         return FALSE;
     const auto constants = BuildSceneConstants(camera, cameraAngle, cameraMatrix);
     // Object lights illuminate models; their contribution is already baked
@@ -699,11 +826,11 @@ int DrawModernStage(Priston::World::Stage* stage, const POINT3D& camera,
     const auto &frameLights = CaptureFramePointLights(false);
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
     const auto lod = AdvanceLodView(entry.lodState, entry.lodClock);
-    bridge.modern->DrawMesh(entry.resources, constants, frameLights,
+    Renderer()->DrawMesh(entry.resources, constants, frameLights,
         renderTime, depthWriteEnabled, &lod);
-    bridge.modern->RequestWorldViewEffects();
+    Renderer()->RequestWorldViewEffects();
     if(entry.physicallyBased)
-        bridge.modern->SetHdrComposition(Priston::Render::PhysicallyBasedHdrComposition());
+        Renderer()->SetHdrComposition(Priston::Render::PhysicallyBasedHdrComposition());
     DrawCalibrationSpheres(camera, cameraAngle, renderTime);
 
     if(drawObjects)
@@ -741,9 +868,9 @@ BridgeState::StageObjectEntry* PrepareStageObjectResources(
         const bool changed = entry.frame != object->frameTicks || entry.scale != scale ||
             entry.lightDirection.x != lightDirection.x || entry.lightDirection.y != lightDirection.y ||
             entry.lightDirection.z != lightDirection.z;
-        const bool ready = changed ? bridge.modern->UpdateActorResources(entry.resources, entry.mesh,
+        const bool ready = changed ? Renderer()->UpdateActorResources(entry.resources, entry.mesh,
             object->Evaluate(scale), lightDirection, scale, renderTime) :
-            bridge.modern->UpdateActorTextures(entry.resources, renderTime);
+            Renderer()->UpdateActorTextures(entry.resources, renderTime);
         if (!ready)
             return nullptr;
         entry.frame = object->frameTicks;
@@ -781,7 +908,7 @@ int DrawStageObject(Priston::World::StageObject* object, const POINT3D* camera,
     };
     const bool depthWriteEnabled = bridge.owner->DepthWriteEnabled();
     const auto lod = AdvanceLodView(entry->lodState, entry->lodClock);
-	bridge.modern->DrawMesh(entry->resources, constants, frameLights, worldAnchor,
+	Renderer()->DrawMesh(entry->resources, constants, frameLights, worldAnchor,
         renderTime, depthWriteEnabled, false, {}, {}, &lod, object);
     return TRUE;
 }
@@ -1107,7 +1234,7 @@ int EnsureFontTexture(PortableFont* font)
         return -1;
     if(font->textureId >= 0 && font->textureGeneration == bridge.generation)
         return font->textureId;
-    font->textureId = bridge.modern->CreateUiTexture(
+    font->textureId = Renderer()->CreateUiTexture(
         font->textureKey.c_str(), font->atlas.data(), font->atlasWidth, font->atlasHeight);
     font->textureGeneration = bridge.generation;
     return font->textureId;
@@ -1358,9 +1485,9 @@ HRESULT UiImage::ReleaseTextDC(HDC context, bool transient)
         if(texture < 0)
         {
             const std::string key = impl_->textureKey + ":gdi:" + std::to_string(slot);
-            texture = bridge.modern->CreateUiTexture(key.c_str(), pixels.data(), width, height);
+            texture = Renderer()->CreateUiTexture(key.c_str(), pixels.data(), width, height);
         }
-        else if(!bridge.modern->UpdateUiTexture(texture, pixels.data(), width, height))
+        else if(!Renderer()->UpdateUiTexture(texture, pixels.data(), width, height))
             return E_FAIL;
         if(texture < 0)
             return E_FAIL;
@@ -1535,14 +1662,14 @@ HRESULT RenderDevice::DrawImage(const RECT* destination, UiImage* source,
     if(source->impl_->textureId[variant] < 0)
     {
         const std::string key = source->impl_->textureKey + (keyed ? ":keyed" : ":opaque");
-        source->impl_->textureId[variant] = bridge.modern->CreateUiTexture(
+        source->impl_->textureId[variant] = Renderer()->CreateUiTexture(
             key.c_str(), uploadPixels,
             source->impl_->width, source->impl_->height);
         source->impl_->uploadedRevision[variant] = source->impl_->revision;
     }
     else if(source->impl_->uploadedRevision[variant] != source->impl_->revision)
     {
-        if(!bridge.modern->UpdateUiTexture(source->impl_->textureId[variant], uploadPixels,
+        if(!Renderer()->UpdateUiTexture(source->impl_->textureId[variant], uploadPixels,
             source->impl_->width, source->impl_->height))
             return E_FAIL;
         source->impl_->uploadedRevision[variant] = source->impl_->revision;
@@ -1678,6 +1805,13 @@ int ResolveProjectedTexture(Priston::Render::ModernRenderSystem& modern,
 struct RenderDevice::Impl
 {
     Priston::Render::ModernRenderSystem modern;
+    FrameThread frameThread;
+    // The renderer, once no frame is in flight.
+    Priston::Render::ModernRenderSystem& Modern()
+    {
+        frameThread.Await();
+        return modern;
+    }
     Priston::Render::UiDrawList legacyUi;
     std::unique_ptr<UiTextCanvas> textCanvas;
     bool created = false;
@@ -1764,10 +1898,11 @@ BOOL RenderDevice::Create()
 
 void RenderDevice::Shutdown()
 {
+    impl_->frameThread.Stop();
     if(impl_->frameActive && impl_->initialized)
     {
-        impl_->modern.SubmitUi(&impl_->legacyUi);
-        impl_->modern.EndFrame(impl_->width, impl_->height);
+        impl_->Modern().SubmitUi(&impl_->legacyUi);
+        impl_->Modern().EndFrame(impl_->width, impl_->height);
     }
     impl_->legacyUi.Clear();
     impl_->frameActive = false;
@@ -1778,10 +1913,12 @@ void RenderDevice::Shutdown()
     ClearStageObjectResources();
     ClearWorldResources();
     if(impl_->initialized)
-        impl_->modern.Shutdown();
+        impl_->Modern().Shutdown();
     impl_->initialized = false;
     impl_->created = false;
     bridge.modern = nullptr;
+    bridge.frameThread = nullptr;
+    Priston::Presentation::SetSettingsWriteGuard(nullptr);
     bridge.drawList = nullptr;
     bridge.owner = nullptr;
     impl_->textCanvas.reset();
@@ -1801,7 +1938,7 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     auto nativeWindow = static_cast<Priston::Platform::NativeWindowHandle>(window);
     // A changed VSync or MSAA option applies on the next frame without a device reset.
     const auto& graphics = Priston::Presentation::CurrentGraphicsSettings();
-    if(!impl_->modern.Initialize(nativeWindow, impl_->width, impl_->height,
+    if(!impl_->Modern().Initialize(nativeWindow, impl_->width, impl_->height,
         graphics.vsync, graphics.multisampleLimit))
         return FALSE;
     impl_->window = nativeWindow;
@@ -1809,6 +1946,8 @@ BOOL RenderDevice::SetDisplayMode(void* window, DWORD width, DWORD height, DWORD
     UpdatePresentationPacing();
     impl_->initialized = true;
     bridge.modern = &impl_->modern;
+    bridge.frameThread = &impl_->frameThread;
+    Priston::Presentation::SetSettingsWriteGuard(&AwaitFrame);
     bridge.drawList = &impl_->legacyUi;
     bridge.owner = this;
 	bridge.projectionCache.valid = false;
@@ -1837,15 +1976,15 @@ BOOL RenderDevice::Resize(DWORD width, DWORD height)
 
     if(impl_->frameActive)
     {
-        impl_->modern.SubmitUi(&impl_->legacyUi);
-        const bool presented = impl_->modern.EndFrame(impl_->width, impl_->height);
+        impl_->Modern().SubmitUi(&impl_->legacyUi);
+        const bool presented = impl_->Modern().EndFrame(impl_->width, impl_->height);
         impl_->legacyUi.Clear();
         impl_->frameActive = false;
         impl_->sceneActive = false;
         if(!presented) return FALSE;
     }
 
-    if(!impl_->modern.Resize(newWidth, newHeight))
+    if(!impl_->Modern().Resize(newWidth, newHeight))
         return FALSE;
 
     impl_->width = newWidth;
@@ -1892,7 +2031,7 @@ bool RenderDevice::DrawModel(const std::shared_ptr<const smLib3d::Model>& model,
         POINT3D lightDirection{};
         smGetRendLightVect(&lightDirection);
         const DWORD time = static_cast<DWORD>(GetCurrentTime());
-        if(!impl_->modern.UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
+        if(!impl_->Modern().UpdateActorResources(entry.resources, entry.mesh, pose, lightDirection, presentationScale, time))
             return false;
         if(backdrop)
         {
@@ -1921,7 +2060,7 @@ bool RenderDevice::DrawMesh(const Priston::Render::ActorFrameMesh& mesh, const s
     if(!bridge.dynamicMesh.UpdateTransformed(mesh, transform))
         return false;
     const DWORD time = static_cast<DWORD>(GetCurrentTime());
-    if(!impl_->modern.UpdateDynamicResources(bridge.dynamicResources, bridge.dynamicMesh, time))
+    if(!impl_->Modern().UpdateDynamicResources(bridge.dynamicResources, bridge.dynamicMesh, time))
         return false;
     SubmitActorResource(bridge.dynamicResources, camera, cameraAngle, anchor, backdrop, time);
     return true;
@@ -1931,29 +2070,23 @@ int RenderDevice::Flip()
 {
     if(!IsDevice())
         return FALSE;
+    auto& modern = impl_->Modern();
     if(!impl_->frameActive)
     {
         const float clear[4] = {0, 0, 0, 1};
-        if(!impl_->modern.BeginFrame(impl_->width, impl_->height, clear))
+        if(!modern.BeginFrame(impl_->width, impl_->height, clear))
             return FALSE;
     }
     if(frameOverlayCallback)
         frameOverlayCallback();
-    impl_->modern.SubmitUi(&impl_->legacyUi);
+    modern.SubmitUi(&impl_->legacyUi);
     impl_->legacyUi.Clear();
     const auto capture = impl_->captureRequest;
     impl_->captureRequest = Impl::CaptureRequest::None;
     if(capture != Impl::CaptureRequest::None)
-        impl_->modern.CaptureNextComposition(true);
-    const bool presented = impl_->modern.EndFrame(impl_->width, impl_->height);
+        modern.CaptureNextComposition(true);
     impl_->frameActive = false;
     impl_->sceneActive = false;
-    std::vector<unsigned char> captured;
-    int capturedWidth = 0, capturedHeight = 0;
-    if(capture != Impl::CaptureRequest::None &&
-        impl_->modern.CapturedComposition(captured, capturedWidth, capturedHeight))
-        SaveCapture(captured, capturedWidth, capturedHeight, capture == Impl::CaptureRequest::Jpeg);
-    if(!presented) return FALSE;
     // Retain culled models briefly; frame snapshots pin submitted geometry and
     // textures independently of this cache and the item's lifetime.
     for(auto it = bridge.models.begin(); it != bridge.models.end();)
@@ -1969,6 +2102,15 @@ int RenderDevice::Flip()
         it->second->resources.Shutdown();
         it = bridge.models.erase(it);
     }
+    const int width = impl_->width, height = impl_->height;
+    impl_->frameThread.Start([&modern, capture, width, height] {
+        const bool presented = modern.EndFrame(width, height);
+        std::vector<unsigned char> captured;
+        int capturedWidth = 0, capturedHeight = 0;
+        if(capture != Impl::CaptureRequest::None && modern.CapturedComposition(captured, capturedWidth, capturedHeight))
+            SaveCapture(captured, capturedWidth, capturedHeight, capture == Impl::CaptureRequest::Jpeg);
+        return presented;
+    });
     ++impl_->flipCount;
     return TRUE;
 }
@@ -1976,7 +2118,11 @@ int RenderDevice::Flip()
 DWORD RenderDevice::GetFlipCount() const { return impl_->flipCount; }
 BOOL RenderDevice::IsDevice() const
 {
-    return impl_->initialized && !impl_->modern.RenderingFailed() ? TRUE : FALSE;
+    // Without waiting: a frame in flight reports its failure when it finishes.
+    if(!impl_->initialized)
+        return FALSE;
+    const bool failed = impl_->frameThread.Busy() ? impl_->frameThread.Failed() : impl_->modern.RenderingFailed();
+    return failed ? FALSE : TRUE;
 }
 
 void RenderDevice::SetSourceBlend(Priston::Render::BlendFactor factor)
@@ -2241,7 +2387,7 @@ HRESULT RenderDevice::SubmitTypedVertices(Priston::Render::PrimitiveTopology pri
 		});
 	if(depthTest && projectedSceneGeometry)
 	{
-		impl_->modern.DrawProjectedTriangles(triangles.data(), triangles.size(), textureIds,
+		impl_->Modern().DrawProjectedTriangles(triangles.data(), triangles.size(), textureIds,
 			projectedState, blendMode,
 			depthWrite ? Priston::Render::UiDepthMode::ReadWrite : Priston::Render::UiDepthMode::Read,
 			alphaRef, impl_->width, impl_->height);
@@ -2309,7 +2455,7 @@ void RenderDevice::UpdatePresentationPacing()
         return;
     impl_->pacedRevision = revision;
     // VSync that the driver refused still presents at the display rate.
-    const bool refused = Priston::Presentation::CurrentGraphicsSettings().vsync && impl_->modern.SwapInterval() == 0;
+    const bool refused = Priston::Presentation::CurrentGraphicsSettings().vsync && impl_->Modern().SwapInterval() == 0;
     Priston::Presentation::SetPresentationPacingRate(refused ? Priston::Platform::DisplayRefreshRate(impl_->window) : 0);
 }
 
@@ -2322,14 +2468,14 @@ void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
         const float clear[4] = {0, 0, 0, 1};
         if(!impl_->frameActive)
         {
-            if(!impl_->modern.BeginFrame(impl_->width, impl_->height, clear))
+            if(!impl_->Modern().BeginFrame(impl_->width, impl_->height, clear))
                 return;
             impl_->frameActive = true;
             UpdatePresentationPacing();
         }
         else
         {
-            if(!impl_->modern.ClearScene(impl_->width, impl_->height, clear))
+            if(!impl_->Modern().ClearScene(impl_->width, impl_->height, clear))
                 return;
         }
         impl_->legacyUi.Clear();
@@ -2337,7 +2483,7 @@ void RenderDevice::ClearViewport(Priston::Render::ClearTarget target)
     else if(target == Priston::Render::ClearTarget::Depth)
     {
         if(!EnsureFrame()) return;
-        impl_->modern.ClearDepth();
+        impl_->Modern().ClearDepth();
     }
 }
 
@@ -2348,7 +2494,7 @@ void RenderDevice::BeginScene()
     if(!impl_->frameActive)
     {
         const float clear[4] = {0, 0, 0, 1};
-        if(!impl_->modern.BeginFrame(impl_->width, impl_->height, clear))
+        if(!impl_->Modern().BeginFrame(impl_->width, impl_->height, clear))
             return;
         impl_->frameActive = true;
     }
@@ -2360,27 +2506,27 @@ void RenderDevice::EndScene() { impl_->sceneActive = false; }
 void RenderDevice::CompleteWorld()
 {
     if(impl_->initialized && impl_->frameActive)
-        impl_->modern.CompleteWorld();
+        impl_->Modern().CompleteWorld();
 }
 
 void RenderDevice::SetEnvironmentLightingFrame(
     const Priston::Render::EnvironmentLightingFrame* frame)
 {
     if(impl_)
-        impl_->modern.SetEnvironmentLightingFrame(frame);
+        impl_->Modern().SetEnvironmentLightingFrame(frame);
 }
 
 void RenderDevice::SetDirectionalShadowFrame(
     const Priston::Render::DirectionalShadowFrame* frame)
 {
     if(impl_->initialized)
-        impl_->modern.SetDirectionalShadowFrame(frame);
+        impl_->Modern().SetDirectionalShadowFrame(frame);
 }
 
 void RenderDevice::SetPointShadowFocus(const POINT3D* focus)
 {
     if(impl_->initialized)
-        impl_->modern.SetPointShadowFocus(focus);
+        impl_->Modern().SetPointShadowFocus(focus);
 }
 
 void RenderDevice::SetViewFocus(const POINT3D* focus)
@@ -2389,17 +2535,17 @@ void RenderDevice::SetViewFocus(const POINT3D* focus)
     if(focus)
         bridge.viewFocus = *focus;
     if(impl_->initialized)
-        impl_->modern.SetViewFocus(focus);
+        impl_->Modern().SetViewFocus(focus);
 }
 
 bool RenderDevice::DirectionalShadowsActive() const
 {
-    return impl_->initialized && impl_->modern.DirectionalShadowsActive();
+    return impl_->initialized && impl_->Modern().DirectionalShadowsActive();
 }
 
 bool RenderDevice::DirectionalShadowsReady() const
 {
-    return impl_->initialized && impl_->modern.DirectionalShadowsReady();
+    return impl_->initialized && impl_->Modern().DirectionalShadowsReady();
 }
 
 void RenderDevice::FlushUi()
@@ -2408,9 +2554,9 @@ void RenderDevice::FlushUi()
         return;
     if(!impl_->frameActive)
         BeginScene();
-    impl_->modern.SubmitUi(&impl_->legacyUi);
+    impl_->Modern().SubmitUi(&impl_->legacyUi);
     impl_->legacyUi.Clear();
-    impl_->modern.FlushUi(impl_->width, impl_->height);
+    impl_->Modern().FlushUi(impl_->width, impl_->height);
 }
 
 float RenderDevice::TestDepthVisibility(std::uintptr_t key, float centerX,
@@ -2420,7 +2566,7 @@ float RenderDevice::TestDepthVisibility(std::uintptr_t key, float centerX,
 		return 1.0f;
 	if(!impl_->frameActive)
 		BeginScene();
-	return impl_->modern.TestDepthVisibility(static_cast<std::uint64_t>(key),
+	return impl_->Modern().TestDepthVisibility(static_cast<std::uint64_t>(key),
 		centerX, centerY, depth, impl_->width, impl_->height);
 }
 
@@ -2428,7 +2574,7 @@ void RenderDevice::SetSceneScissor(bool enabled, int left, int top, int right, i
 {
 	if(!impl_->initialized)
 		return;
-	impl_->modern.SetScissorRect(enabled, left, top, right, bottom);
+	impl_->Modern().SetScissorRect(enabled, left, top, right, bottom);
 }
 
 int RenderDevice::GetWindowMode() const { return impl_->windowMode; }
@@ -2436,14 +2582,14 @@ void RenderDevice::SetWindowMode(int mode) { impl_->windowMode = mode; }
 int RenderDevice::GetTextureBPP() const { return 32; }
 Priston::Render::RenderDiagnostics RenderDevice::GetRenderDiagnostics() const
 {
-    auto diagnostics = impl_->modern.Diagnostics();
+    auto diagnostics = impl_->Modern().Diagnostics();
     diagnostics.frameRateLimit = Priston::Presentation::CurrentPresentationSettings().pacingRate;
     return diagnostics;
 }
 
 void RenderDevice::SetRenderDiagnosticsEnabled(bool enabled)
 {
-    impl_->modern.SetDiagnosticsEnabled(enabled);
+    impl_->Modern().SetDiagnosticsEnabled(enabled);
 }
 
 int RenderDevice::GetScreenWidth() const { return impl_->width; }
@@ -2457,18 +2603,18 @@ bool RenderDevice::PreloadStage(Priston::World::Stage &stage)
         auto &entry = bridge.stages[&stage];
         if (!entry) entry = std::make_unique<BridgeState::StageEntry>();
         const auto preload = [&] {
-            bool ready = impl_->modern.PreloadAssetTextures(*stage.Model(), stage.Directory(), entry.get());
+            bool ready = impl_->Modern().PreloadAssetTextures(*stage.Model(), stage.Directory(), entry.get());
             for (const auto &object : stage.Objects().Objects())
             {
                 auto &prop = bridge.stageObjects[object.get()];
                 if (!prop) prop = std::make_unique<BridgeState::StageObjectEntry>();
-                if (!impl_->modern.PreloadAssetTextures(*object->Model(), object->Directory(), prop.get())) ready = false;
+                if (!impl_->Modern().PreloadAssetTextures(*object->Model(), object->Directory(), prop.get())) ready = false;
             }
             return ready;
         };
         if (preload()) return true;
         // Loading waits for the stage's prepared textures instead of letting them pop in.
-        impl_->modern.FinishAssetTextures();
+        impl_->Modern().FinishAssetTextures();
         return preload();
     }
     catch (const std::exception &error)
@@ -2480,18 +2626,18 @@ bool RenderDevice::PreloadStage(Priston::World::Stage &stage)
 
 bool RenderDevice::PreloadTexture(const Priston::Render::TextureReference* texture)
 {
-    return impl_->initialized && impl_->modern.PreloadTexture(texture, texture);
+    return impl_->initialized && impl_->Modern().PreloadTexture(texture, texture);
 }
 
 void RenderDevice::ReloadTextures()
 {
     if(impl_->initialized)
-        impl_->modern.ReloadTextures();
+        impl_->Modern().ReloadTextures();
 }
 
 std::size_t RenderDevice::ResidentTextureBytes() const
 {
-    return impl_->initialized ? impl_->modern.ResidentTextureBytes() : 0;
+    return impl_->initialized ? impl_->Modern().ResidentTextureBytes() : 0;
 }
 
 int RenderDevice::LoadUiTexture(const char* path)
@@ -2499,7 +2645,7 @@ int RenderDevice::LoadUiTexture(const char* path)
     if(!impl_->initialized || !path || !path[0])
         return -1;
     const std::string normalized = Priston::Platform::NormalizeAssetPath(path);
-    return impl_->modern.LoadUiTexture(normalized.c_str());
+    return impl_->Modern().LoadUiTexture(normalized.c_str());
 }
 
 int RenderDevice::CreateUiTexture(const char* key, const unsigned char* rgba,
@@ -2507,7 +2653,7 @@ int RenderDevice::CreateUiTexture(const char* key, const unsigned char* rgba,
 {
     if(!impl_->initialized || !key || !key[0] || !rgba || width <= 0 || height <= 0)
         return -1;
-    return impl_->modern.CreateUiTexture(key, rgba, width, height);
+    return impl_->Modern().CreateUiTexture(key, rgba, width, height);
 }
 
 void RenderDevice::AddUiQuad(int textureId, float x, float y, float width, float height,
@@ -2523,7 +2669,7 @@ void RenderDevice::ConfigurePostEffects(bool motionBlur, DWORD motionAlpha,
     bool brightContrast, DWORD brightContrastAlpha)
 {
     if(impl_->initialized)
-        impl_->modern.ConfigurePostEffects(motionBlur, motionAlpha, brightContrast, brightContrastAlpha);
+        impl_->Modern().ConfigurePostEffects(motionBlur, motionAlpha, brightContrast, brightContrastAlpha);
 }
 
 UiImageHandle LoadUiImage(const char* filename)
@@ -2543,7 +2689,7 @@ UiImageHandle LoadUiImage(const char* filename)
 
 Priston::Render::ModernRenderSystem* Priston::Render::GetModernRenderSystem()
 {
-    return bridge.modern;
+    return Renderer();
 }
 
 void Priston::Render::SetLegacyTextColor(DWORD color)

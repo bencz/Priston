@@ -134,6 +134,9 @@ const GraphicsSettings& CurrentGraphicsSettings();
 const DeveloperSettings& CurrentDeveloperSettings();
 void SetGraphicsSettings(const GraphicsSettings& settings);
 void SetDeveloperSettings(const DeveloperSettings& settings);
+// Called before every settings change (null for none): a renderer finishing a
+// frame on another thread completes it before the settings it reads change.
+void SetSettingsWriteGuard(void (*guard)());
 // Increments on every SetGraphicsSettings; consumers re-apply on change.
 unsigned int GraphicsSettingsRevision();
 

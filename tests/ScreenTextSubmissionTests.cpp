@@ -68,6 +68,8 @@ std::vector<unsigned char> Present()
     Require(system != nullptr, "render bridge has no render system");
     system->CaptureNextComposition(true);
     Require(renderDevice.Flip(), "presentation failed");
+    // Flip finishes the frame on the frame thread; the accessor waits for it.
+    system = Priston::Render::GetModernRenderSystem();
     std::vector<unsigned char> pixels;
     int capturedWidth = 0, capturedHeight = 0;
     Require(system->CapturedComposition(pixels, capturedWidth, capturedHeight) && capturedWidth == width &&

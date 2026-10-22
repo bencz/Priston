@@ -110,6 +110,7 @@ Priston::Presentation::PresentationSettings currentPresentation;
 unsigned int graphicsRevision = 0;
 unsigned int fallbackPacingRate = 0;
 bool rayTracingSupported = false;
+void (*settingsWriteGuard)() = nullptr;
 
 bool SameQuality(const GraphicsSettings& a, const GraphicsSettings& b)
 {
@@ -297,8 +298,15 @@ const DeveloperSettings& CurrentDeveloperSettings()
     return currentDeveloper;
 }
 
+void SetSettingsWriteGuard(void (*guard)())
+{
+    settingsWriteGuard = guard;
+}
+
 void SetGraphicsSettings(const GraphicsSettings& settings)
 {
+    if(settingsWriteGuard)
+        settingsWriteGuard();
     currentGraphics = settings;
     ++graphicsRevision;
     UpdatePresentation();
@@ -306,6 +314,8 @@ void SetGraphicsSettings(const GraphicsSettings& settings)
 
 void SetDeveloperSettings(const DeveloperSettings& settings)
 {
+    if(settingsWriteGuard)
+        settingsWriteGuard();
     currentDeveloper = settings;
 }
 
@@ -322,6 +332,8 @@ const PresentationSettings& CurrentPresentationSettings()
 
 void SetPresentationPacingRate(unsigned int hertz)
 {
+    if(settingsWriteGuard)
+        settingsWriteGuard();
     fallbackPacingRate = std::min(hertz, kMaximumPacingRate);
     UpdatePresentation();
 }

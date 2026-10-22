@@ -4,7 +4,8 @@
 the process's single pool of CPU worker threads. Engine code that runs work in
 parallel or in the background submits jobs to it instead of creating threads.
 Threads with a fixed role (network send/receive, media decode, the frame
-metrics writer, server threads) keep their own threads.
+metrics writer, the [frame thread](render-pipeline.md#thread-ownership-and-parallel-work-constraints)
+that finishes and presents frames, server threads) keep their own threads.
 
 ## Pool
 

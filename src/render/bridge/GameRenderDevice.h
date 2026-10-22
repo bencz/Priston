@@ -224,6 +224,8 @@ extern RenderDevice renderDevice;
 namespace Priston::Render
 {
 class ModernRenderSystem;
+// The bridge's renderer once the frame RenderDevice::Flip handed to its frame
+// thread has finished; fetch it again after each Flip.
 ModernRenderSystem* GetModernRenderSystem();
 void SetLegacyTextColor(DWORD color);
 using FrameOverlayCallback = void (*)();
