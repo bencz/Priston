@@ -97,11 +97,42 @@ std::shared_ptr<const smLib3d::Model> MakeDome()
     return std::make_shared<const smLib3d::Model>(std::move(asset));
 }
 
+// A white matte floor through the origin, facing up.
+std::shared_ptr<const smLib3d::Model> MakeFloor()
+{
+    smLib3d::Asset asset;
+    asset.nodes.resize(1);
+    asset.materials.resize(1);
+    auto &material = asset.materials.front();
+    material.model = smLib3d::MaterialModel::MetallicRoughness;
+    material.alphaMode = smLib3d::AlphaMode::Opaque;
+    material.doubleSided = true;
+    material.baseColor = {1, 1, 1, 1};
+    material.metallic = 0.0;
+    material.roughness = 1.0;
+    asset.meshes.resize(1);
+    auto &mesh = asset.meshes.front();
+    mesh.node = 0;
+    mesh.uvSets.resize(1);
+    for(const auto &corner : std::array<std::array<double, 2>, 4>{{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}})
+    {
+        mesh.positions.push_back({corner[0] * 60.0, 0.0, corner[1] * 60.0});
+        mesh.normals.push_back({0, 1, 0});
+        mesh.tangents.push_back({1, 0, 0, 1});
+        mesh.uvSets[0].push_back({corner[0] * 0.5 + 0.5, corner[1] * 0.5 + 0.5});
+    }
+    mesh.indices = {0, 1, 2, 2, 1, 3};
+    mesh.primitives = {{0, 6, 0}};
+    return std::make_shared<const smLib3d::Model>(std::move(asset));
+}
+
 struct Sky
 {
     float toSun[3] = {0.0f, 1.0f, 0.0f};
     float toMoon[3] = {0.0f, 1.0f, 0.0f};
     float moon = 0.0f;
+    // Fair-weather cloud cover and the weather's cloud and rain blends.
+    float cover = 0.0f, cloud = 0.0f, rain = 0.0f;
     bool enabled = true;
 };
 
@@ -119,16 +150,27 @@ public:
     {
         mesh_.InitializeAsset(MakeDome(), {});
         Require(renderer.UpdateDynamicResources(resources_, mesh_, 0), "Dome upload failed");
+        floorMesh_.InitializeAsset(MakeFloor(), {});
+        Require(renderer.UpdateDynamicResources(floorResources_, floorMesh_, 0), "Floor upload failed");
     }
 
     // The scene's light (8-bit linear) at the centre of a view along look,
     // averaged over 3x3 pixels, or offset pixels right of it.
     std::array<double, 3> Frame(const Sky &sky, const std::array<float, 3> &look, bool atmosphere,
-        float fovDegrees = 45.0f, int offset = 0, std::vector<unsigned char> *image = nullptr)
+        float fovDegrees = 45.0f, int offset = 0, std::vector<unsigned char> *image = nullptr, bool floor = false)
     {
         EnvironmentLightingFrame environment;
         environment.enabled = true;
+        for(int c = 0; c < 3; ++c)
+        {
+            environment.ambient[c] = 0.2f;
+            environment.sunlight[c] = 0.6f;
+            environment.toSun[c] = sky.toSun[c];
+        }
         environment.sky = sky.enabled;
+        environment.skyCloudCover = sky.cover;
+        environment.skyCloud = sky.cloud;
+        environment.skyRain = sky.rain;
         std::copy_n(sky.toSun, 3, environment.skyToSun);
         std::copy_n(sky.toMoon, 3, environment.skyToMoon);
         environment.skySunIlluminance = 1.0f;
@@ -137,13 +179,24 @@ public:
         Require(renderer_.BeginFrame(kSize, kSize, black), "Frame failed");
         renderer_.SetEnvironmentLightingFrame(&environment);
         StageShaderConstants constants{};
-        const POINT3D target{static_cast<int>(look[0] * 256000.0f), static_cast<int>(look[1] * 256000.0f),
-            static_cast<int>(look[2] * 256000.0f)};
-        BuildWorldViewProjection(constants.worldViewProjection, POINT3D{0, 0, 0}, target, kSize, kSize,
+        // Over the floor the camera looks down at it from above.
+        const POINT3D eye = floor ? POINT3D{0, 100 * 256, -40 * 256} : POINT3D{0, 0, 0};
+        const POINT3D target = floor ? POINT3D{0, 0, 0} : POINT3D{static_cast<int>(look[0] * 256000.0f),
+            static_cast<int>(look[1] * 256000.0f), static_cast<int>(look[2] * 256000.0f)};
+        BuildWorldViewProjection(constants.worldViewProjection, eye, target, kSize, kSize,
             fovDegrees * static_cast<float>(kPi) / 180.0f, 20.0f, kSceneFarPlane);
+        constants.cameraPosition[1] = eye.y / 256.0f;
+        constants.cameraPosition[2] = eye.z / 256.0f;
         constants.atmosphere[0] = atmosphere ? 1.0f : 0.0f;
         const float anchor[3] = {};
         renderer_.DrawMesh(resources_, constants, FramePointLights{}, anchor, 0, false, true, {}, std::nullopt, nullptr);
+        if(floor)
+        {
+            auto floorConstants = constants;
+            floorConstants.atmosphere[0] = 0.0f;
+            renderer_.DrawMesh(floorResources_, floorConstants, FramePointLights{}, anchor, 0, true, false, {},
+                std::nullopt, nullptr);
+        }
         renderer_.CompleteWorld();
         std::vector<unsigned char> rgba;
         int width = 0, height = 0;
@@ -161,8 +214,8 @@ public:
 
 private:
     ModernRenderSystem &renderer_;
-    ActorFrameMesh mesh_;
-    ModernActorResources resources_;
+    ActorFrameMesh mesh_, floorMesh_;
+    ModernActorResources resources_, floorResources_;
 };
 
 void Run(Priston::Platform::NativeWindowHandle window)
@@ -219,6 +272,42 @@ void Run(Priston::Platform::NativeWindowHandle window)
         std::printf("Night: zenith%s\n", Describe(dark).c_str());
         Require(Luminance(dark) > 0.5 && LinearLuminance(dark) < LinearLuminance(zenith) / 8.0 && dark[2] >= dark[0],
             "The moonlit night sky is not a dim blue" + Describe(dark) + Describe(zenith));
+
+        // Rain closes the sky: a grey zenith, the sun hidden behind the clouds.
+        Sky rain = noon;
+        rain.cover = 0.4f;
+        rain.cloud = rain.rain = 1.0f;
+        const auto overcast = scene.Frame(rain, Direction(200, 80), true);
+        const auto hidden = scene.Frame(rain, sun, true, 4.0f);
+        std::vector<unsigned char> view;
+        scene.Frame(rain, Direction(200, 45), true, 90.0f, 0, &view);
+        SaveRenderEvidence(view, kSize, kSize, "atmosphere-rain");
+        std::printf("Rain: zenith%s, sun%s\n", Describe(overcast).c_str(), Describe(hidden).c_str());
+
+        // A fair-weather sky: clouds and blue gaps alternate around it.
+        Sky fair = noon;
+        fair.cover = 0.5f;
+        double least = 1e9, most = 0.0;
+        for(int azimuth = 0; azimuth < 360; azimuth += 30)
+        {
+            const auto pixel = scene.Frame(fair, Direction(azimuth, 35), true);
+            const double ratio = pixel[0] / std::max(pixel[2], 1.0);
+            least = std::min(least, ratio);
+            most = std::max(most, ratio);
+        }
+        scene.Frame(fair, Direction(200, 45), true, 90.0f, 0, &view);
+        SaveRenderEvidence(view, kSize, kSize, "atmosphere-fair");
+        std::printf("Fair weather: red to blue from %.2f to %.2f around the sky\n", least, most);
+        Require(most - least > 0.15, "A fair-weather sky has no clouds between its gaps");
+
+        // The clouds' shadow: the sunlit floor darkens under the closed sky.
+        const auto clearFloor = scene.Frame(noon, sun, true, 45.0f, 0, nullptr, true);
+        const auto shadedFloor = scene.Frame(rain, sun, true, 45.0f, 0, nullptr, true);
+        Require(overcast[2] / std::max(overcast[0], 1.0) < 1.3, "The rainy sky is not grey" + Describe(overcast));
+        Require(Luminance(hidden) < 0.5 * Luminance(atSun), "The clouds do not hide the sun" + Describe(hidden));
+        std::printf("Floor: clear%s, under rain clouds%s\n", Describe(clearFloor).c_str(), Describe(shadedFloor).c_str());
+        Require(LinearLuminance(shadedFloor) < 0.85 * LinearLuminance(clearFloor),
+            "The clouds cast no shadow on the floor" + Describe(shadedFloor) + Describe(clearFloor));
     }
     renderer.Shutdown();
 }

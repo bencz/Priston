@@ -28,7 +28,7 @@ class Context;
 
 inline constexpr unsigned int kFramesInFlight = 2;
 inline constexpr unsigned int kMaxColorTargets = 4;
-inline constexpr unsigned int kMaxBindings = 32;
+inline constexpr unsigned int kMaxBindings = 40;
 inline constexpr unsigned int kMaxVertexStreams = 4;
 // Contexts recording beside the immediate context (Device::BeginParallel).
 inline constexpr unsigned int kMaxParallelContexts = 8;

@@ -249,6 +249,8 @@ void smPlayD3D( int x, int y, int z, int ax, int ay, int az )
 			environmentLight = Priston::Presentation::ResolveEnvironmentLighting(
 				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain(), DarkLevel);
 			environmentLight.haze = 1.0f - std::clamp(StageField[lpCurPlayer->OnStageField]->HazeReduction, 0.0f, 1.0f);
+			environmentLight.sky = environmentLight.sky && PhysicalSkyShown();
+			environmentLight.skyCloudCover = PhysicalSkyCloudCover();
 			dayEv100 = Priston::Presentation::DaylightEv100(
 				environmentMinute, weatherBlend.Cloud(), weatherBlend.Rain());
 		}

@@ -40,6 +40,9 @@ inline constexpr int kAtmosphereTransmittanceHeight = 64;
 inline constexpr int kAtmosphereMultipleScatteringSize = 32;
 inline constexpr int kAtmosphereSkyViewWidth = 256;
 inline constexpr int kAtmosphereSkyViewHeight = 128;
+// The sky the stage shows, with its clouds, in the sky view's coordinates.
+inline constexpr int kAtmosphereSkyWidth = 512;
+inline constexpr int kAtmosphereSkyHeight = 256;
 
 // Sky-view coordinates of a unit world direction (y up): u the azimuth around
 // y, v the elevation with resolution concentrated at the horizon. The table

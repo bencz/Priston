@@ -29,6 +29,7 @@ add_library(PristonEngine STATIC
     shared/EnvironmentProbe.cpp
     shared/AmbientOcclusion.cpp
     shared/Atmosphere.cpp
+    shared/Clouds.cpp
     shared/TemporalAntialiasing.cpp
     shared/VolumetricLighting.cpp
     shared/DepthOfField.cpp

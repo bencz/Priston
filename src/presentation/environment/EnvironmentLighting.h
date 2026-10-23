@@ -188,6 +188,8 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     result.groundAlbedo = kGroundAlbedo;
     ResolveEnvironmentDirection(minute, result.toSun);
     ResolveSkyLights(minute, result);
+    result.skyCloud = cloudCover;
+    result.skyRain = rainCover;
     if(Game::World::SkyPeriod(minute) != 2)
     {
         // The keys give the classic brightness of a horizontal surface; the

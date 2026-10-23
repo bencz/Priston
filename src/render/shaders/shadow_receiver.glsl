@@ -4,6 +4,29 @@ layout(binding = 8) uniform sampler2D uShadowMap[3];
 #ifdef PRISTON_RAY_QUERY
 #include "ray_scene.glsl"
 #endif
+// The clouds' noise volume, for their shadow on outdoor surfaces.
+layout(binding = 24) uniform sampler3D uCloudNoise;
+#include "clouds.glsl"
+
+// Share of the direct light the clouds let through: their density where the
+// light's ray crosses three heights of the layer. The optical depth is a tenth
+// of the cloud's own, for the light they scatter forward to the ground.
+float CloudShadow()
+{
+    if(uCloudShadow.x <= 0.0 || uEnvironmentAmbient.w <= 0.5)
+        return 1.0;
+    vec3 world = (vShadowReceiverPosition + ReceiverOrigin()) / kWorldUnitsPerKilometre;
+    vec3 toLight = normalize(uEnvironmentToSun.xyz);
+    float density = 0.0;
+    for(int i = 0; i < 3; ++i)
+    {
+        float height = 0.2 + 0.3 * float(i);
+        float altitude = kCloudBottom + height * kCloudThickness;
+        vec2 crossing = world.xz + toLight.xz / max(toLight.y, 0.2) * (altitude - world.y) + uCloudShadow.zw;
+        density += CloudDensityAt(uCloudNoise, vec3(crossing.x, altitude, crossing.y), height, uCloudShadow.x, false);
+    }
+    return exp(-density / 3.0 * uCloudShadow.y * kCloudExtinction * kCloudThickness * 0.1);
+}
 
 // Near and middle selection is light-space XY only: casters inside an inner
 // cascade's core are culled from the outer maps, so an inner receiver must never
@@ -303,7 +326,7 @@ float EvaluateDirectionalShadowCore(bool rejectFragment, bool applyIncidence)
     float uncovered;
     float shadow = DirectionalShadowTerm(rejectFragment, applyIncidence, uncovered) * gSceneOcclusion.y;
     float opacity = saturate(uShadowParameters.x);
-    return uEnvironmentAmbient.w > 0.5 && opacity < 1.0 ? mix(uncovered, shadow, opacity) : shadow;
+    return (uEnvironmentAmbient.w > 0.5 && opacity < 1.0 ? mix(uncovered, shadow, opacity) : shadow) * CloudShadow();
 }
 
 float EvaluateDirectionalShadow(bool rejectFragment)

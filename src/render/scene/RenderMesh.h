@@ -200,6 +200,11 @@ namespace Render
 		float skyToMoon[3] = {0.0f, 1.0f, 0.0f};
 		float skyMoonIlluminance = 0.0f;
 		float skyTurbidity = 1.0f;
+		// The fair-weather sky's cloud cover and the weather's cloud and rain
+		// blends (0..1), which gather the clouds.
+		float skyCloudCover = 0.4f;
+		float skyCloud = 0.0f;
+		float skyRain = 0.0f;
 		bool sky = false;
 		bool enabled = false;
 	};
@@ -341,8 +346,11 @@ namespace Render
 		float atmosphereSun[4] = {};
 		// rgb radiance of the sun's disc.
 		float atmosphereSunColor[4] = {};
+		// The clouds' shadow on outdoor surfaces: x coverage (zero: none), y
+		// density scale, zw the cloud field's offset in km.
+		float cloudShadow[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1984,
+	static_assert(sizeof(StageShaderConstants) == 2000,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&

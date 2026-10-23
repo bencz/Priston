@@ -102,6 +102,7 @@ namespace Priston::Render
 		PopulateAmbientOcclusion(constants);
 		if(constants.atmosphere[0] > 0.5f)
 			PopulateAtmosphere(constants);
+		PopulateCloudShadow(constants);
 		const auto draw = [&]
 		{
 			if(snapshot.skinnedGeometry)

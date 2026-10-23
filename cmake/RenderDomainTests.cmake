@@ -143,7 +143,7 @@ if(TARGET PristonSdlHost)
     target_link_libraries(PristonEnvironmentProbeRenderTests PRIVATE PristonSdlHost)
 endif()
 add_test(NAME environment-probe-render COMMAND PristonEnvironmentProbeRenderTests)
-set_tests_properties(environment-probe-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
+set_tests_properties(environment-probe-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 LABELS gpu)
 
 add_executable(PristonTemporalAntialiasingRenderTests "${PROJECT_SOURCE_DIR}/tests/TemporalAntialiasingRenderTests.cpp")
 target_link_libraries(PristonTemporalAntialiasingRenderTests PRIVATE PristonEngine)

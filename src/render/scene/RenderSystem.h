@@ -508,8 +508,14 @@ namespace Render
 		float atmosphereSunColor_[3] = {};
 		float atmosphereTurbidity_ = 0.0f;
 		bool atmosphereValid_ = false;
+		// The clouds' shadow constants of this frame (StageShaderConstants::cloudShadow).
+		float cloudShadow_[4] = {};
+		// The sky's lights, cloud cover and camera (km) at its last whole refresh.
+		std::array<float, 11> skyRefreshed_{};
+		std::chrono::steady_clock::time_point cloudEpoch_ = std::chrono::steady_clock::now();
 		void UpdateAtmosphere(ModernContext &context);
 		void PopulateAtmosphere(StageShaderConstants &constants) const;
+		void PopulateCloudShadow(StageShaderConstants &constants) const;
 		bool directionalShadowAllocationAttempted_ = false;
 		bool pointShadowAllocationAttempted_ = false;
 		FramePointLights pointShadowCandidates_{};

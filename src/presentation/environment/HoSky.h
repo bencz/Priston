@@ -69,6 +69,8 @@ public:
 	std::vector<skyResInfo> SkyResInfoList;
 	// "Atmosphere: hybrid|painted" in the sky file; -1 when absent.
 	int		AtmosphereMode = -1;
+	// "Clouds: share" of a physical fair-weather sky; negative when absent.
+	float	CloudCover = -1.0f;
 
 	// An open-field sky: the physical atmosphere replaces its dome, sun and
 	// clouds while its hills, haze and moon stay painted. Unless the sky file
@@ -181,6 +183,11 @@ public:
 	{
 		return index < SkyDrawInfoList.size() && SkyDrawInfoList[index].PhysicalSky();
 	}
+	int				GetDrawIndex() const { return DrawIndex; }
+	float			CloudCover(unsigned int index) const
+	{
+		return index < SkyDrawInfoList.size() ? SkyDrawInfoList[index].CloudCover : -1.0f;
+	}
 	void			SetCodeID(int code) { CodeID = code; }
 
 	unsigned int	SetNextDrawIndex();
@@ -213,6 +220,10 @@ extern int DrawOpeningSky(int x, int y, int z, int ax, int ay, int az);
 extern int DrawSky(int x, int y, int z, int ax, int ay, int az);
 extern int MainSky();
 extern bool UpdateSkyLighting(float gameMinutes);
+// The sky drawn now shows the physical atmosphere and its clouds, and the
+// share of it its fair-weather clouds cover.
+extern bool PhysicalSkyShown();
+extern float PhysicalSkyCloudCover();
 extern int ChangeSky(int id);
 extern int SetNextSky();
 extern int DestroySky();

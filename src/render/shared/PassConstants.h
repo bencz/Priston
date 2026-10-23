@@ -190,6 +190,12 @@ struct AtmosphereShaderConstants
     float moonColor[4];
     // xy target size, zw its reciprocal.
     float targetSize[4];
+    // Clouds: x bottom above the ground and y thickness (km), z coverage
+    // (zero: none), w density scale.
+    float clouds[4];
+    // xy the cloud field's offset (wind and camera, km), z the frame's update
+    // phase, w one to render every texel of the sky.
+    float cloudOffset[4];
 };
-static_assert(sizeof(AtmosphereShaderConstants) == 144, "AtmosphereShaderConstants no longer matches AtmosphereConstants");
+static_assert(sizeof(AtmosphereShaderConstants) == 176, "AtmosphereShaderConstants no longer matches AtmosphereConstants");
 } // namespace Priston::Render

@@ -104,6 +104,9 @@ layout(std140, binding = 0) uniform StageConstants
     vec4 uAtmosphereSun;
     // rgb radiance of the sun's disc.
     vec4 uAtmosphereSunColor;
+    // The clouds' shadow (binding 24's noise): x coverage (zero: none), y
+    // density scale, zw the cloud field's offset in km.
+    vec4 uCloudShadow;
 };
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole

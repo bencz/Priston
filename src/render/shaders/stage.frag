@@ -12,8 +12,8 @@
 // textures, each with the sampler state its material selects.
 layout(binding = 0) uniform sampler2D uTexture[8];
 layout(location = 0) out vec4 fragmentColor;
-// The physical sky's radiance by direction (atmosphere.frag's sky view),
-// wrapping in azimuth.
+// The physical sky with its clouds by direction (atmosphere.frag's sky pass):
+// rgb radiance, a the clouds' transmittance; wrapping in azimuth.
 layout(binding = 23) uniform sampler2D uSkyView;
 
 #include "occlusion_receiver.glsl"
@@ -31,21 +31,23 @@ bool LodDitherKeeps(uvec2 pixel, float dither)
     return dither > 0.0 ? rank < dither : rank >= -dither;
 }
 
-// The physical sky along the view ray: the sky-view table (the mapping of
-// AtmosphereSkyViewUv) and the sun's disc, darkened toward its limb.
+// The physical sky along the view ray: the sky with its clouds (the mapping of
+// AtmosphereSkyViewUv) and the sun's disc, darkened toward its limb and hidden
+// by the clouds in front of it.
 vec3 AtmosphereRadiance()
 {
     vec3 direction = normalize(vShadowReceiverPosition + ReceiverOrigin() - uCameraPosition.xyz);
     float elevation = asin(clamp(direction.y, -1.0, 1.0));
     vec2 uv = vec2(atan(direction.z, direction.x) / 6.28318530718 + 0.5,
         0.5 + 0.5 * sign(elevation) * sqrt(abs(elevation) / 1.57079632679));
-    vec3 radiance = textureLod(uSkyView, uv, 0.0).rgb * uAtmosphere.y;
+    vec4 sky = textureLod(uSkyView, uv, 0.0);
+    vec3 radiance = sky.rgb * uAtmosphere.y;
     float cosine = dot(direction, uAtmosphereSun.xyz);
     if(cosine > uAtmosphere.z)
     {
         float sinRadius = sqrt(1.0 - uAtmosphere.z * uAtmosphere.z);
         float edge = sqrt(max(1.0 - cosine * cosine, 0.0)) / sinRadius;
-        radiance += uAtmosphereSunColor.rgb * (1.0 - 0.6 * (1.0 - sqrt(max(1.0 - edge * edge, 0.0))));
+        radiance += uAtmosphereSunColor.rgb * sky.a * (1.0 - 0.6 * (1.0 - sqrt(max(1.0 - edge * edge, 0.0))));
     }
     return radiance;
 }

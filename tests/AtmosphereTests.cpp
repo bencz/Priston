@@ -1,6 +1,8 @@
 #include "presentation/environment/EnvironmentLighting.h"
 #include "render/shared/Atmosphere.h"
+#include "render/shared/Clouds.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -112,6 +114,38 @@ void TestSkyLights()
     const auto lighting = ResolveEnvironmentLighting(720.0f, 0.0f, 0.0f, 0);
     Require(lighting.sky && close(lighting.skyToSun, noon.skyToSun), "Environment lighting does not carry the sky");
 }
+// The noise volume tiles (each channel wraps across the unit cube), stays in
+// range and is not flat; coverage rises with the weather and stays a share.
+void TestClouds()
+{
+    for(const auto &point : {std::array<float, 3>{0.1f, 0.2f, 0.3f}, std::array<float, 3>{0.73f, 0.05f, 0.91f}})
+    {
+        float a[4], b[4], c[4];
+        CloudNoise(point[0], point[1], point[2], a);
+        CloudNoise(point[0] + 1.0f, point[1], point[2] - 1.0f, b);
+        CloudNoise(point[0], point[1] + 2.0f, point[2], c);
+        for(int channel = 0; channel < 4; ++channel)
+            Require(std::abs(a[channel] - b[channel]) < 1e-4f && std::abs(a[channel] - c[channel]) < 1e-4f &&
+                a[channel] >= 0.0f && a[channel] <= 1.0f, "The cloud noise does not tile");
+    }
+    const auto texels = GenerateCloudNoise(16);
+    Require(texels.size() == 16u * 16u * 16u * 4u, "The cloud noise volume has the wrong size");
+    double sum = 0.0;
+    int least = 255, most = 0;
+    for(std::size_t i = 0; i < texels.size(); i += 4)
+    {
+        sum += texels[i];
+        least = std::min<int>(least, texels[i]);
+        most = std::max<int>(most, texels[i]);
+    }
+    const double mean = sum / (texels.size() / 4) / 255.0;
+    Require(mean > 0.2 && mean < 0.8 && most - least > 100, "The cloud shape noise is flat or biased");
+    Require(CloudCoverage(0.0f, 0.0f, 0.0f) == 0.0f && CloudCoverage(0.4f, 0.0f, 0.0f) == 0.4f &&
+        CloudCoverage(0.4f, 1.0f, 0.0f) > 0.8f && CloudCoverage(0.4f, 1.0f, 1.0f) == 1.0f &&
+        CloudCoverage(0.9f, 1.0f, 0.0f) >= 0.9f, "Cloud cover does not follow the weather");
+    Require(CloudDensity(1.0f) > CloudDensity(0.0f), "Rain clouds are not denser");
+    std::printf("Cloud noise: shape mean %.2f, range %d..%d\n", mean, least, most);
+}
 } // namespace
 
 int main()
@@ -122,6 +156,7 @@ int main()
         TestSkyViewMapping();
         TestConstants();
         TestSkyLights();
+        TestClouds();
         std::printf("Atmosphere tests passed\n");
         return 0;
     }

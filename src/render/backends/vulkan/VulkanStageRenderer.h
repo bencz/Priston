@@ -89,11 +89,14 @@ class VulkanStageRenderer
         reflectionViews_[0] = previousScene;
         reflectionViews_[1] = depth;
     }
-    // The physical sky's sky-view table and its wrapping sampler (23).
-    void SetSkyView(Vulkan::Image *view, VkSampler sampler)
+    // The physical sky with its clouds (23) and the clouds' noise volume for
+    // their shadow (24), with their wrapping samplers.
+    void SetSkyTextures(Vulkan::Image *sky, VkSampler skySampler, Vulkan::Image *cloudNoise, VkSampler noiseSampler)
     {
-        skyView_ = view;
-        skyViewSampler_ = sampler;
+        skyView_ = sky;
+        skyViewSampler_ = skySampler;
+        cloudNoise_ = cloudNoise;
+        cloudNoiseSampler_ = noiseSampler;
     }
     // The local reflection probe's specular cube (15).
     void SetLocalProbe(const VulkanEnvironmentProbe *probe) { localProbeView_ = probe ? probe->Specular() : nullptr; }
@@ -293,8 +296,8 @@ class VulkanStageRenderer
     Vulkan::Image *shadowViews_[kDirectionalShadowCascadeCount] = {};
     Vulkan::Image *pointShadowView_ = nullptr, *pointShadowStaticView_ = nullptr;
     Vulkan::Image *occlusionView_ = nullptr, *indirectView_ = nullptr;
-    Vulkan::Image *skyView_ = nullptr;
-    VkSampler skyViewSampler_ = VK_NULL_HANDLE;
+    Vulkan::Image *skyView_ = nullptr, *cloudNoise_ = nullptr;
+    VkSampler skyViewSampler_ = VK_NULL_HANDLE, cloudNoiseSampler_ = VK_NULL_HANDLE;
     Vulkan::Image *reflectionViews_[2] = {};
 
     VulkanRayScene *rayScene_ = nullptr;

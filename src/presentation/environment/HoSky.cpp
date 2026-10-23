@@ -8,6 +8,8 @@
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 #include "presentation/PresentationSettings.h"
 
+#include "render/shared/Clouds.h"
+
 #include <cctype>
 #include <utility>
 
@@ -666,6 +668,8 @@ void HoSky::Create()
 					sscanf(bufferLine, "%s%d%d%d", token, &tempSkyDrawInfo.LightColorR, &tempSkyDrawInfo.LightColorG, &tempSkyDrawInfo.LightColorB);
 				if(_stricmp(token, "LightDark:") == 0)
 					sscanf(bufferLine, "%s%d", token, &tempSkyDrawInfo.LightDark);
+				if(_stricmp(token, "Clouds:") == 0)
+					sscanf(bufferLine, "%s%f", token, &tempSkyDrawInfo.CloudCover);
 				if(_stricmp(token, "Atmosphere:") == 0)
 				{
 					char mode[64] = {};
@@ -732,6 +736,7 @@ void HoSky::Create()
 				tempSkyDrawInfo.ChangeSkyTime = 0;
 				tempSkyDrawInfo.ChangeNextSkyEnd = false;
 				tempSkyDrawInfo.AtmosphereMode = -1;
+				tempSkyDrawInfo.CloudCover = -1.0f;
 				tempSkyDrawInfo.SkyResInfoList.erase(tempSkyDrawInfo.SkyResInfoList.begin(), tempSkyDrawInfo.SkyResInfoList.end());
 			//}
 
@@ -1253,6 +1258,20 @@ int MainSky()
 	return TRUE;
 }
 
+bool PhysicalSkyShown()
+{
+	const int index = SkyBackGround.GetDrawIndex();
+	return index >= 0 && SkyBackGround.PhysicalSky(static_cast<unsigned int>(index)) &&
+		Priston::Presentation::CurrentGraphicsSettings().physicalSky;
+}
+
+float PhysicalSkyCloudCover()
+{
+	const int index = SkyBackGround.GetDrawIndex();
+	const float cover = index >= 0 ? SkyBackGround.CloudCover(static_cast<unsigned int>(index)) : -1.0f;
+	return cover >= 0.0f ? cover : Priston::Render::kFairWeatherCloudCover;
+}
+
 int DestroySky()
 {
 	SkyBackGround.Destroy();
@@ -1272,6 +1291,14 @@ int ChangeSky(int codeID)
         const auto* field = fieldIndex >= 0 && fieldIndex < 2 ? StageField[fieldIndex] : nullptr;
         if(field && (field->State == FIELD_STATE_DUNGEON || field->State == FIELD_STATE_ROOM))
             return TRUE;
+        // A physical sky shows the weather with its own clouds.
+        if(field && Priston::Presentation::CurrentGraphicsSettings().physicalSky)
+        {
+            const int period = Priston::Game::World::SkyPeriod(GetInterpolatedGameTimeOfDayMinutes());
+            const int fieldSky = SkyDrawIndexForCode(field->BackImageCode[period]);
+            if(fieldSky >= 0 && SkyBackGround.PhysicalSky(static_cast<unsigned int>(fieldSky)))
+                return TRUE;
+        }
     }
     const int index = SkyDrawIndexForCode(codeID);
     if(index >= 0) SkyBackGround.SetDrawIndex(static_cast<unsigned>(index), codeID);

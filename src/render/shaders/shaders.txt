@@ -34,3 +34,4 @@ DepthOfFieldFragment            fragment  depth_of_field.frag
 AtmosphereTransmittanceFragment fragment  atmosphere.frag                PRISTON_ATMOSPHERE_TRANSMITTANCE
 AtmosphereMultipleFragment      fragment  atmosphere.frag                PRISTON_ATMOSPHERE_MULTIPLE
 AtmosphereSkyViewFragment       fragment  atmosphere.frag                PRISTON_ATMOSPHERE_SKY_VIEW
+AtmosphereSkyFragment           fragment  atmosphere.frag                PRISTON_ATMOSPHERE_SKY

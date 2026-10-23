@@ -276,7 +276,7 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1984-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 2000-byte, 16-byte-register-aligned contract
 mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
@@ -344,6 +344,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1936 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius |
 | 1952 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
 | 1968 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
+| 1984 | 16 | cloudShadow | The [clouds' shadow](sky-and-atmosphere.md#clouds) on outdoor surfaces: X coverage (0: none), Y density scale, ZW the cloud field's offset in km |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
