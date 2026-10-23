@@ -202,14 +202,21 @@ for precision.
 
 Shadow: `AtmosphereCloudShadowFragment` renders every frame a 256x256 R8 map
 of the clouds' transmittance to the ground over 16 km around the camera (62.5 m
-per texel): the density where the dominant light's ray crosses three heights of
-the layer, letting through `exp(-density * extinction * thickness * 0.1)` (a
-tenth of the cloud's optical depth, for the light scattered forward to the
-ground). `CloudShadow` (`shadow_receiver.glsl`, binding 26,
-`StageShaderConstants::cloudShadow`) reads it once per fragment, fading to none
-at the map's edges, and multiplies the directional shadow of outdoor surfaces,
-so it dims every receiver of the sun or moon, classic and physically based.
-(Evaluating the density per fragment instead cost 0.6 ms of world time.)
+per texel): the eroded density the sky shows where the dominant light's ray
+crosses three heights of the layer, letting through
+`exp(-density * extinction * thickness / sin(elevation))` (the elevation at
+least 0.2), so only the ground under a visible cloud is shaded. In fair
+weather (a quarter of the sky) about 14% of the ground lies under clouds and
+the map lets through 87% of the direct light on average; it shaded 26% when it
+left out the erosion and darkened the whole map. `CloudShadow`
+(`shadow_receiver.glsl`, binding 26, `StageShaderConstants::cloudShadow`) reads
+it once per fragment, fading to none at the map's edges, and multiplies the
+directional shadow of outdoor surfaces, so it dims every receiver of the sun or
+moon, classic and physically based. Its strength is one minus the weather's
+cloud blend: the overcast weather already dims the direct light evenly
+(`WeatherTransmission`), so the clouds' shadow fades as it gathers instead of
+dimming it twice. (Evaluating the density per fragment instead cost 0.6 ms of
+world time.)
 
 ## Moon and stars
 
@@ -279,8 +286,9 @@ checks that a sky backdrop keeps its colour without tables, that the noon
 zenith is blue and the horizon brighter and paler, the sun's disc, the
 reddening toward a setting sun and a dim blue moonlit night; with clouds, that
 rain closes the sky into a grey zenith that hides the sun, that a fair-weather
-sky alternates clouds and blue around the horizon, and that a sunlit floor
-darkens under the rain clouds' shadow; that the moon's disc is bright when the
+sky alternates clouds and blue around the horizon, that a sunlit floor
+darkens under a fair-weather sky the clouds close and keeps its light in
+overcast weather; that the moon's disc is bright when the
 sun lights its face and dark at its centre when the sun stands beside it, that
 stars show on a clear night but not by day nor behind rain clouds, and that
 painted scenery takes the air's colour. `atmosphere` also checks that the
@@ -288,7 +296,9 @@ noise tiles and spans its range, that the cover follows the weather and,
 with a CPU copy of the density over the same noise volume, that a requested
 share of the sky (10, 25, 50 and 80%) is the share covered within 5% (measured
 10.0, 24.2, 50.3 and 79.8%), that an overcast sky covers 95% and that rain
-closes it.
+closes it, and that the shadow map shades the ground under the visible clouds
+and no wider (25, 50 and 80% of the sky: 13.6, 28.0 and 60.6% of the ground
+under clouds, 14.0, 29.2 and 61.2% shaded) while a closed sky shades it all.
 
 Limits: one cumulus layer (no cirrus or towering cumulonimbus); the cloud
 light takes the sky's light from two directions, not an irradiance probe; the

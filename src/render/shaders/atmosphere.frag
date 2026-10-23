@@ -454,22 +454,23 @@ void main()
 
 #ifdef PRISTON_ATMOSPHERE_CLOUD_SHADOW
 // The clouds' transmittance of the dominant light to the ground around the
-// camera: their density where the light's ray crosses three heights of the
-// layer, a tenth of their optical depth (the light they scatter forward still
-// reaches the ground).
+// camera: the eroded density the sky shows where the light's ray crosses three
+// heights of the layer, through the ray's whole path in it, so only the ground
+// under a visible cloud is shaded.
 void main()
 {
     vec2 ground = (gl_FragCoord.xy * uTargetSize.zw - 0.5) * kCloudShadowExtent;
     vec3 toSun = normalize(uToSun.xyz);
     vec3 toLight = toSun.y > -0.1 || uToMoon.w <= 0.0 ? toSun : normalize(uToMoon.xyz);
+    float rise = max(toLight.y, 0.2);
     float density = 0.0;
     for(int i = 0; i < 3; ++i)
     {
         float height = 0.2 + 0.3 * float(i);
         float altitude = uClouds.x + height * uClouds.y;
-        vec2 crossing = ground + toLight.xz / max(toLight.y, 0.2) * altitude + uCloudOffset.xy;
-        density += CloudDensityAt(uCloudNoise, vec3(crossing.x, altitude, crossing.y), height, uClouds.z, false);
+        vec2 crossing = ground + toLight.xz / rise * altitude + uCloudOffset.xy;
+        density += CloudDensityAt(uCloudNoise, vec3(crossing.x, altitude, crossing.y), height, uClouds.z, true);
     }
-    fragmentColor = vec4(exp(-density / 3.0 * uClouds.w * kCloudExtinction * uClouds.y * 0.1));
+    fragmentColor = vec4(exp(-density / 3.0 * uClouds.w * kCloudExtinction * uClouds.y / rise));
 }
 #endif

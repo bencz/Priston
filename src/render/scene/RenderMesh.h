@@ -11,6 +11,7 @@
 #include "platform/Types.h"
 #include "render/materials/EffectMaterials.h"
 #include "render/materials/MaterialDescriptor.h"
+#include "render/shared/Clouds.h"
 
 namespace Priston
 {
@@ -202,7 +203,7 @@ namespace Render
 		float skyTurbidity = 1.0f;
 		// The fair-weather sky's cloud cover and the weather's cloud and rain
 		// blends (0..1), which gather the clouds.
-		float skyCloudCover = 0.4f;
+		float skyCloudCover = kFairWeatherCloudCover;
 		float skyCloud = 0.0f;
 		float skyRain = 0.0f;
 		bool sky = false;
@@ -348,8 +349,8 @@ namespace Render
 		float atmosphereSun[4] = {};
 		// rgb radiance of the sun's disc.
 		float atmosphereSunColor[4] = {};
-		// The clouds' shadow map on outdoor surfaces: x its extent in km (zero:
-		// none), yz its centre in km, w world units per km.
+		// The clouds' shadow map on outdoor surfaces: x its extent (zero: none)
+		// and yz its centre in world units, w the shadow's strength.
 		float cloudShadow[4] = {};
 		// The physical sky's moon: xyz unit direction, w radiance of its lit
 		// disc (zero: none).

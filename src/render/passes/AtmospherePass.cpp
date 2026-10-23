@@ -105,12 +105,15 @@ namespace Priston::Render
 				atmosphereSunColor_[c] = kAtmosphereRadianceScale * kSunDiscRadiance * frame.skySunIlluminance *
 					transmittance[c];
 		}
-		if(coverage > 0.0f)
+		// An overcast weather already dims the direct light evenly (the classic
+		// weather transmission): the clouds' shadow fades as it gathers.
+		const float shadowStrength = 1.0f - std::clamp(frame.skyCloud, 0.0f, 1.0f);
+		if(coverage > 0.0f && shadowStrength > 0.0f)
 		{
-			cloudShadow_[0] = kCloudShadowExtent;
-			cloudShadow_[1] = static_cast<float>(camera[0]);
-			cloudShadow_[2] = static_cast<float>(camera[1]);
-			cloudShadow_[3] = kWorldUnitsPerKilometre;
+			cloudShadow_[0] = kCloudShadowExtent * kWorldUnitsPerKilometre;
+			cloudShadow_[1] = static_cast<float>(camera[0] * kWorldUnitsPerKilometre);
+			cloudShadow_[2] = static_cast<float>(camera[1] * kWorldUnitsPerKilometre);
+			cloudShadow_[3] = shadowStrength;
 		}
 	}
 

@@ -352,14 +352,24 @@ void Run(Priston::Platform::NativeWindowHandle window)
         Require(hazedHill[2] > paintedHill[2] + 20.0 && hazedHill[1] < paintedHill[1],
             "Distant scenery does not take the air's colour" + Describe(hazedHill) + Describe(paintedHill));
 
-        // The clouds' shadow: the sunlit floor darkens under the closed sky.
+        // The clouds' shadow: the sunlit floor darkens under a fair-weather sky
+        // the clouds close; an overcast weather, which already dims the
+        // direct light, takes their shadow away.
+        Sky closed = noon;
+        closed.cover = 1.0f;
+        Sky overcastWeather = closed;
+        overcastWeather.cloud = 1.0f;
         const auto clearFloor = scene.Frame(noon, sun, true, 45.0f, 0, nullptr, true);
-        const auto shadedFloor = scene.Frame(rain, sun, true, 45.0f, 0, nullptr, true);
+        const auto shadedFloor = scene.Frame(closed, sun, true, 45.0f, 0, nullptr, true);
+        const auto overcastFloor = scene.Frame(overcastWeather, sun, true, 45.0f, 0, nullptr, true);
         Require(overcast[2] / std::max(overcast[0], 1.0) < 1.3, "The rainy sky is not grey" + Describe(overcast));
         Require(Luminance(hidden) < 0.5 * Luminance(atSun), "The clouds do not hide the sun" + Describe(hidden));
-        std::printf("Floor: clear%s, under rain clouds%s\n", Describe(clearFloor).c_str(), Describe(shadedFloor).c_str());
+        std::printf("Floor: clear%s, under closing clouds%s, overcast weather%s\n", Describe(clearFloor).c_str(),
+            Describe(shadedFloor).c_str(), Describe(overcastFloor).c_str());
         Require(LinearLuminance(shadedFloor) < 0.85 * LinearLuminance(clearFloor),
             "The clouds cast no shadow on the floor" + Describe(shadedFloor) + Describe(clearFloor));
+        Require(LinearLuminance(overcastFloor) > 0.95 * LinearLuminance(clearFloor),
+            "The clouds' shadow adds to the overcast weather's" + Describe(overcastFloor) + Describe(clearFloor));
     }
     renderer.Shutdown();
 }

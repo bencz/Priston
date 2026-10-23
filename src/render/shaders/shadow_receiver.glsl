@@ -5,17 +5,18 @@ layout(binding = 8) uniform sampler2D uShadowMap[3];
 #include "ray_scene.glsl"
 #endif
 // The clouds' shadow map around the camera (atmosphere.frag): the share of
-// the direct light they let through to the ground; beyond it, none is cast.
+// the direct light they let through to the ground, at the frame's strength;
+// beyond it, none is cast.
 layout(binding = 26) uniform sampler2D uCloudShadowMap;
 
 float CloudShadow()
 {
     if(uCloudShadow.x <= 0.0 || uEnvironmentAmbient.w <= 0.5)
         return 1.0;
-    vec2 world = (vShadowReceiverPosition.xz + ReceiverOrigin().xz) / uCloudShadow.w;
+    vec2 world = vShadowReceiverPosition.xz + ReceiverOrigin().xz;
     vec2 uv = (world - uCloudShadow.yz) / uCloudShadow.x + 0.5;
     vec2 inside = clamp(min(uv, 1.0 - uv) * 20.0, 0.0, 1.0);
-    return mix(1.0, textureLod(uCloudShadowMap, uv, 0.0).r, inside.x * inside.y);
+    return mix(1.0, textureLod(uCloudShadowMap, uv, 0.0).r, inside.x * inside.y * uCloudShadow.w);
 }
 
 // Near and middle selection is light-space XY only: casters inside an inner

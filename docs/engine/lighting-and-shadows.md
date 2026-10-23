@@ -344,7 +344,7 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1936 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, or 2 for painted scenery seen through the air; Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius, W the scenery's share of the sky's colour |
 | 1952 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
 | 1968 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
-| 1984 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent in km (0: none), YZ its centre in km, W world units per km |
+| 1984 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent (0: none) and YZ its centre in world units, W the shadow's strength (one minus the weather's cloud blend) |
 | 2000 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
 | 2016 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness |
 

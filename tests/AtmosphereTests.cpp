@@ -261,6 +261,47 @@ struct CloudField
         }
         return static_cast<float>(covered) / (kRings * kSegments);
     }
+
+    struct Ground
+    {
+        double underCloud, shaded, light;
+    };
+
+    // Under an overhead sun over 60 km of ground: the share under a visible
+    // cloud (vertical optical depth above one half, 24 steps), and the share
+    // the shadow map (atmosphere.frag's cloud shadow pass: three heights)
+    // shades below half the direct light and the mean light it lets through.
+    Ground GroundShadow(float coverage) const
+    {
+        constexpr int kSide = 100, kSteps = 24;
+        Ground ground{};
+        for(int j = 0; j < kSide; ++j)
+            for(int i = 0; i < kSide; ++i)
+            {
+                const float x = 60.0f * (i + 0.5f) / kSide, z = 60.0f * (j + 0.5f) / kSide;
+                float depth = 0.0f;
+                for(int k = 0; k < kSteps; ++k)
+                {
+                    const float height = (k + 0.5f) / kSteps;
+                    depth += Density(x, kCloudBottom + height * kCloudThickness, z, height, coverage) *
+                        kCloudExtinction * kCloudThickness / kSteps;
+                }
+                float density = 0.0f;
+                for(int k = 0; k < 3; ++k)
+                {
+                    const float height = 0.2f + 0.3f * k;
+                    density += Density(x, kCloudBottom + height * kCloudThickness, z, height, coverage);
+                }
+                const float light = std::exp(-density / 3.0f * kCloudExtinction * kCloudThickness);
+                ground.underCloud += depth > 0.5f ? 1.0 : 0.0;
+                ground.shaded += light < 0.5f ? 1.0 : 0.0;
+                ground.light += light;
+            }
+        ground.underCloud /= kSide * kSide;
+        ground.shaded /= kSide * kSide;
+        ground.light /= kSide * kSide;
+        return ground;
+    }
 };
 
 // A requested share of the visible sky is the share the clouds cover, in fair
@@ -281,6 +322,22 @@ void TestCloudCover()
         "The weather does not cloud the sky over and close it in rain");
 }
 
+// The clouds' shadow falls on the ground under the visible clouds and no
+// wider; a fair-weather sky leaves most of the sun's light.
+void TestCloudShadow()
+{
+    const CloudField field;
+    for(const float share : {0.25f, 0.5f, 0.8f})
+    {
+        const auto ground = field.GroundShadow(CloudCoverage(share, 0.0f, 0.0f));
+        std::printf("Cloud shadow: %.2f of the sky, %.3f of the ground under clouds, %.3f shaded, light %.3f\n",
+            share, ground.underCloud, ground.shaded, ground.light);
+        Require(std::abs(ground.shaded - ground.underCloud) < 0.05, "The clouds' shadow is not under the clouds");
+        Require(share != kFairWeatherCloudCover || ground.light > 0.8, "Fair-weather clouds shade too much ground");
+    }
+    Require(field.GroundShadow(CloudCoverage(1.0f, 0.0f, 0.0f)).light < 0.05, "A closed sky casts no shadow");
+}
+
 } // namespace
 
 int main()
@@ -293,6 +350,7 @@ int main()
         TestSkyLights();
         TestClouds();
         TestCloudCover();
+        TestCloudShadow();
         std::printf("Atmosphere tests passed\n");
         return 0;
     }
