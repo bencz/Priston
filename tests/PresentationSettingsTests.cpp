@@ -208,17 +208,18 @@ void TestDeveloperSettings()
 {
     const DeveloperSettings defaults = ReadDeveloperSettings(Reader({}));
     Require(!defaults.vulkanValidation && !defaults.renderStatistics && !defaults.shadowTrace &&
-        !defaults.projectedMetrics && defaults.frameMetricsPath.empty() && defaults.metricsScene.empty(),
+        !defaults.projectedMetrics && !defaults.serialRecording && defaults.frameMetricsPath.empty() &&
+        defaults.metricsScene.empty(),
         "developer diagnostics are not off by default");
     const Values values = {{"DevVulkanValidation", "on"}, {"DevCalibrationSpheres", "on"},
         {"DevRenderDebugView", "NORMALS"}, {"DevRenderStatistics", "1"},
-        {"DevShadowTrace", "TRUE"},
+        {"DevShadowTrace", "TRUE"}, {"DevSerialRecording", "on"},
         {"DevProjectedMetrics", "off"}, {"DevFrameMetrics", "frames.csv"}, {"DevMetricsScene", "ricarten"},
         {"DevMetricsEntityCount", "30"}};
     const auto developer = ReadDeveloperSettings(Reader(values));
     Require(developer.vulkanValidation && developer.calibrationSpheres &&
         developer.renderDebugView == RenderDebugView::Normals && developer.renderStatistics && developer.shadowTrace &&
-        !developer.projectedMetrics && developer.frameMetricsPath == "frames.csv" &&
+        !developer.projectedMetrics && developer.serialRecording && developer.frameMetricsPath == "frames.csv" &&
         developer.metricsScene == "ricarten" && developer.metricsEntityCount == "30",
         "developer keys were not parsed");
     SetDeveloperSettings(developer);

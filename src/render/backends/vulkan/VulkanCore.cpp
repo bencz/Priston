@@ -145,6 +145,7 @@ VkImageView Image::SubresourceView(std::uint32_t mip, std::uint32_t layer)
     if(desc_.mipLevels == 1 && desc_.layers == 1 && !desc_.cube)
         return view_;
     const std::uint32_t key = (mip << 16) | layer;
+    std::lock_guard<std::mutex> lock(device_->mutex_);
     if(const auto found = subresourceViews_.find(key); found != subresourceViews_.end())
         return found->second;
     VkImageViewCreateInfo info{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
@@ -305,22 +306,37 @@ void Context::EndRendering()
 void Context::Transition(Image &image, std::uint32_t mip, std::uint32_t layer, VkImageLayout layout,
     VkPipelineStageFlags2 stages, VkAccessFlags2 access)
 {
+    if(section_ && image.sampledSection_ == section_ && (image.sampledSlots_ & (1u << slot_)) &&
+        layout == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL && !(access & kWriteAccess))
+        return;
     const std::uint32_t mipBegin = mip == kAllSubresources ? 0 : mip;
     const std::uint32_t mipEnd = mip == kAllSubresources ? image.desc_.mipLevels : mip + 1;
     const std::uint32_t layerBegin = layer == kAllSubresources ? 0 : layer;
     const std::uint32_t layerEnd = layer == kAllSubresources ? image.desc_.layers : layer + 1;
     std::vector<VkImageMemoryBarrier2> barriers;
+    bool claimed = false;
+    const auto claim = [&] {
+        if(section_ && !claimed)
+            Claim(image);
+        claimed = true;
+    };
     for(std::uint32_t l = layerBegin; l < layerEnd; ++l)
         for(std::uint32_t m = mipBegin; m < mipEnd; ++m)
         {
             Image::State &state = image.StateOf(m, l);
+            const bool hazard = (state.access & kWriteAccess) || (access & kWriteAccess);
+            // Reads in the state the image is in change nothing, so that
+            // contexts recording in parallel may share sampled images.
+            if(!state.prepared && state.layout == layout && !hazard && (state.stages & stages) == stages &&
+                (state.access & access) == access)
+                continue;
+            claim();
             if(state.prepared && state.layout == layout)
             {
                 state.prepared = false;
                 continue;
             }
             state.prepared = false;
-            const bool hazard = (state.access & kWriteAccess) || (access & kWriteAccess);
             if(state.layout == layout && !hazard)
             {
                 state.stages |= stages;
@@ -347,6 +363,31 @@ void Context::Transition(Image &image, std::uint32_t mip, std::uint32_t layer, V
     dependency.imageMemoryBarrierCount = static_cast<std::uint32_t>(barriers.size());
     dependency.pImageMemoryBarriers = barriers.data();
     vkCmdPipelineBarrier2(commandBuffer_, &dependency);
+}
+
+void Context::Claim(Image &image)
+{
+    std::lock_guard<std::mutex> lock(device_.mutex_);
+    if(image.claimSection_ != section_)
+    {
+        image.claimSection_ = section_;
+        image.claimSlot_ = slot_;
+    }
+    else if(image.claimSlot_ != slot_)
+        Log::getInstance()->output(LOG_ERROR, "Vulkan parallel contexts %u and %u both change image %s", image.claimSlot_,
+            slot_, image.name_.c_str());
+}
+
+void Context::AssumeSampled(Image &image)
+{
+    if(!section_)
+        return;
+    if(image.sampledSection_ != section_)
+    {
+        image.sampledSection_ = section_;
+        image.sampledSlots_ = 0;
+    }
+    image.sampledSlots_ |= 1u << slot_;
 }
 
 void Context::SetRenderTargets(const RenderTarget *colors, unsigned int colorCount, const RenderTarget *depth)
@@ -553,9 +594,31 @@ void Context::SetIndexBuffer(VkBuffer buffer, VkDeviceSize offset, VkIndexType t
     indexType_ = type;
 }
 
+UploadRange Context::AllocateUpload(VkDeviceSize size, VkDeviceSize alignment)
+{
+    if(!section_)
+        return device_.AllocateUpload(size, alignment);
+    alignment = std::max<VkDeviceSize>(alignment, 16);
+    const auto align = [alignment](VkDeviceSize value) { return (value + alignment - 1) / alignment * alignment; };
+    VkDeviceSize offset = align(block_.offset + blockUsed_);
+    if(blockSection_ != section_ || !block_.data || offset + size > block_.offset + blockSize_)
+    {
+        constexpr VkDeviceSize kBlock = 64u << 10;
+        blockSize_ = std::max(kBlock, size + alignment);
+        block_ = device_.AllocateUpload(blockSize_, 256);
+        blockSection_ = section_;
+        blockUsed_ = 0;
+        if(!block_.data)
+            return {};
+        offset = align(block_.offset);
+    }
+    blockUsed_ = offset + size - block_.offset;
+    return {block_.buffer, offset, static_cast<unsigned char *>(block_.data) + (offset - block_.offset)};
+}
+
 void Context::SetUniform(std::uint32_t binding, const void *data, std::size_t size)
 {
-    const UploadRange range = device_.AllocateUpload(size, device_.Info().limits.minUniformBufferOffsetAlignment);
+    const UploadRange range = AllocateUpload(size, device_.Info().limits.minUniformBufferOffsetAlignment);
     if(!range.data)
         return;
     std::memcpy(range.data, data, size);
@@ -692,6 +755,8 @@ void Context::TransitionForRendering(Image &image)
         Transition(image, kAllSubresources, kAllSubresources, VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
             VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
             VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+    if(section_)
+        Claim(image);
     for(Image::State &state : image.states_)
         state.prepared = true;
 }
@@ -708,7 +773,8 @@ VkPipeline Context::Pipeline()
     const VkFormat depth = depth_.image ? depth_.image->desc_.format : VK_FORMAT_UNDEFINED;
     if(depth_.image)
         samples = depth_.image->desc_.samples;
-    return device_.Pipeline(*program_, blend_, formats.data(), colorCount_, depth, samples, raster_.alphaToCoverage);
+    return device_.Pipeline(*program_, blend_, formats.data(), colorCount_, depth, samples, raster_.alphaToCoverage,
+        &pipelines_);
 }
 
 bool Context::PrepareDraw()
@@ -973,7 +1039,7 @@ void Context::UploadImage(Image &image, std::uint32_t mip, std::uint32_t layer, 
 {
     if(!data || !size)
         return;
-    const UploadRange range = device_.AllocateUpload(size, 16);
+    const UploadRange range = AllocateUpload(size, 16);
     if(!range.data)
         return;
     std::memcpy(range.data, data, size);
@@ -994,7 +1060,7 @@ void Context::UploadBuffer(VkBuffer buffer, VkDeviceSize offset, const void *dat
 {
     if(!buffer || !data || !size)
         return;
-    const UploadRange range = device_.AllocateUpload(size, 16);
+    const UploadRange range = AllocateUpload(size, 16);
     if(!range.data)
         return;
     std::memcpy(range.data, data, size);
@@ -1557,7 +1623,10 @@ void Device::Shutdown()
         }
         recording_ = frameActive_ = false;
     }
+    parallelCount_ = 0;
     context_.reset();
+    for(auto &context : parallel_)
+        context.reset();
     for(auto &texture : defaultTextures_)
         texture.reset();
     DestroySwapchain();
@@ -1585,6 +1654,8 @@ void Device::Shutdown()
             if(frame.fence) vkDestroyFence(device_, frame.fence, nullptr);
             if(frame.acquired) vkDestroySemaphore(device_, frame.acquired, nullptr);
             if(frame.pool) vkDestroyCommandPool(device_, frame.pool, nullptr);
+            for(VkCommandPool pool : frame.parallelPools)
+                if(pool) vkDestroyCommandPool(device_, pool, nullptr);
             frame = Frame{};
         }
         for(auto &pipeline : pipelines_)
@@ -1669,6 +1740,9 @@ void Device::WaitFrame(Frame &frame, bool resetUploads)
 void Device::BeginCommands(Frame &frame, bool keepState)
 {
     vkResetCommandPool(device_, frame.pool, 0);
+    for(VkCommandPool pool : frame.parallelPools)
+        if(pool)
+            vkResetCommandPool(device_, pool, 0);
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(frame.commands, &begin);
@@ -1730,12 +1804,87 @@ void Device::Flush()
 {
     if(!device_ || !recording_)
         return;
+    if(parallelCount_)
+    {
+        Log::getInstance()->output(LOG_ERROR, "Vulkan flush during parallel recording ignored");
+        return;
+    }
     Frame &frame = frames_[frameIndex_];
     Submit(frame, false);
     WaitFrame(frame, !frameActive_);
     // An active frame keeps recording into its command buffer.
     if(frameActive_)
         BeginCommands(frame, true);
+}
+
+bool Device::BeginParallel(unsigned int count)
+{
+    if(!device_ || !frameActive_ || !recording_ || parallelCount_ || count > kMaxParallelContexts)
+        return false;
+    Frame &frame = frames_[frameIndex_];
+    for(unsigned int index = 0; index <= count; ++index)
+    {
+        VkCommandPool &pool = frame.parallelPools[index];
+        if(!pool)
+        {
+            VkCommandPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
+            poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
+            poolInfo.queueFamilyIndex = queueFamily_;
+            if(vkCreateCommandPool(device_, &poolInfo, nullptr, &pool) != VK_SUCCESS)
+            {
+                pool = VK_NULL_HANDLE;
+                return false;
+            }
+        }
+        VkCommandBufferAllocateInfo allocate{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+        allocate.commandPool = pool;
+        allocate.level = VK_COMMAND_BUFFER_LEVEL_SECONDARY;
+        allocate.commandBufferCount = 1;
+        if(vkAllocateCommandBuffers(device_, &allocate, &parallelCommands_[index]) != VK_SUCCESS)
+            return false;
+        if(index > 0 && !parallel_[index - 1])
+            parallel_[index - 1] = std::make_unique<Context>(*this, index);
+    }
+    VkCommandBufferInheritanceInfo inheritance{VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_INFO};
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    begin.pInheritanceInfo = &inheritance;
+    for(unsigned int index = 0; index <= count; ++index)
+        vkBeginCommandBuffer(parallelCommands_[index], &begin);
+    ++parallelSection_;
+    context_->EndRendering();
+    context_->Begin(parallelCommands_[0], true);
+    context_->section_ = parallelSection_;
+    for(unsigned int index = 0; index < count; ++index)
+    {
+        parallel_[index]->Begin(parallelCommands_[index + 1], false);
+        parallel_[index]->section_ = parallelSection_;
+    }
+    parallelCount_ = count + 1;
+    return true;
+}
+
+void Device::EndParallel()
+{
+    if(!parallelCount_)
+        return;
+    std::array<VkCommandBuffer, kMaxParallelContexts + 1> order{};
+    const unsigned int count = parallelCount_ - 1;
+    for(unsigned int index = 0; index < count; ++index)
+    {
+        parallel_[index]->Finish();
+        parallel_[index]->section_ = 0;
+        vkEndCommandBuffer(parallelCommands_[index + 1]);
+        order[index] = parallelCommands_[index + 1];
+    }
+    context_->Finish();
+    context_->section_ = 0;
+    vkEndCommandBuffer(parallelCommands_[0]);
+    order[count] = parallelCommands_[0];
+    Frame &frame = frames_[frameIndex_];
+    context_->Begin(frame.commands, true);
+    vkCmdExecuteCommands(frame.commands, parallelCount_, order.data());
+    parallelCount_ = 0;
 }
 
 bool Device::BeginFrame()
@@ -1861,6 +2010,7 @@ std::unique_ptr<Image> Device::CreateImage(const ImageDesc &desc, const char *na
         return nullptr;
     }
     image->device_ = this;
+    image->name_ = name ? name : "";
     image->states_.resize(static_cast<std::size_t>(desc.mipLevels) * desc.layers);
     VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     view.image = image->image_;
@@ -1958,11 +2108,13 @@ void Device::DestroyLater(std::function<void()> destroy)
         destroy();
         return;
     }
+    std::lock_guard<std::mutex> lock(mutex_);
     retire_.emplace_back(RecordingSerial(), std::move(destroy));
 }
 
 std::uint64_t Device::CompletedSerial()
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     for(Frame &frame : frames_)
         if(frame.submitted && frame.serial > completedSerial_ && vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
             completedSerial_ = frame.serial;
@@ -1971,16 +2123,20 @@ std::uint64_t Device::CompletedSerial()
 
 void Device::RunRetired()
 {
+    std::unique_lock<std::mutex> lock(mutex_);
     while(!retire_.empty() && retire_.front().first <= completedSerial_)
     {
         auto destroy = std::move(retire_.front().second);
         retire_.pop_front();
+        lock.unlock();
         destroy();
+        lock.lock();
     }
 }
 
 VkSampler Device::Sampler(const SamplerDesc &desc)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     for(const auto &entry : samplers_)
         if(entry.first == desc)
             return entry.second;
@@ -2021,10 +2177,12 @@ UploadRange Device::AllocateUpload(VkDeviceSize size, VkDeviceSize alignment)
     if(!device_ || !size)
         return {};
     // Recording guarantees the frame's previous use has completed.
-    Immediate();
+    if(!parallelCount_)
+        Immediate();
     Frame &frame = frames_[frameIndex_];
     alignment = std::max<VkDeviceSize>(alignment, 16);
     const auto align = [alignment](VkDeviceSize value) { return (value + alignment - 1) / alignment * alignment; };
+    std::unique_lock<std::mutex> lock(mutex_);
     if(frame.overflow.empty() && align(frame.uploadUsed) + size <= frame.upload.size)
     {
         const VkDeviceSize offset = align(frame.uploadUsed);
@@ -2036,6 +2194,7 @@ UploadRange Device::AllocateUpload(VkDeviceSize size, VkDeviceSize alignment)
         // Loading outside frames submits instead of growing without bound.
         if(!frameActive_ && frame.overflow.size() * kUploadChunk >= kLoadingUploadLimit)
         {
+            lock.unlock();
             Flush();
             return AllocateUpload(size, alignment);
         }
@@ -2117,7 +2276,7 @@ VkSampleCountFlagBits Device::MaxSamples(VkFormat color, VkFormat depth) const
 
 VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
     const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
-    bool alphaToCoverage)
+    bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known)
 {
     std::uint64_t key = Hash(program.id_, colorCount);
     for(unsigned int index = 0; index < colorCount; ++index)
@@ -2130,8 +2289,16 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
             (static_cast<std::uint64_t>(state.alphaOp) << 26) | (static_cast<std::uint64_t>(state.writeMask) << 31));
     }
     key = Hash(Hash(Hash(key, depth), samples), alphaToCoverage ? 1u : 0u);
+    if(known)
+        if(const auto found = known->find(key); found != known->end())
+            return found->second;
+    std::lock_guard<std::mutex> lock(mutex_);
     if(const auto found = pipelines_.find(key); found != pipelines_.end())
+    {
+        if(known)
+            known->emplace(key, found->second);
         return found->second;
+    }
 
     std::array<VkPipelineShaderStageCreateInfo, 2> stages{};
     stages[0] = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr, 0, VK_SHADER_STAGE_VERTEX_BIT,
@@ -2200,6 +2367,8 @@ VkPipeline Device::Pipeline(const Program &program, const std::array<BlendState,
         return VK_NULL_HANDLE;
     }
     pipelines_[key] = pipeline;
+    if(known)
+        known->emplace(key, pipeline);
     return pipeline;
 }
 

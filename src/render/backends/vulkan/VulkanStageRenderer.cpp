@@ -187,7 +187,8 @@ bool VulkanStageRenderer::Initialize(Vulkan::Device *device)
         return false;
     }
     device_ = device;
-    shadowMaterialSampler_ = sampler_;
+    for(Recording &recording : recordings_)
+        recording.shadowMaterialSampler = sampler_;
     return true;
 }
 
@@ -200,16 +201,24 @@ void VulkanStageRenderer::Shutdown()
         &fixtureDepth_, &fixtureAlpha_})
         program->Destroy();
     rayScene_ = nullptr;
-    rayCapture_ = false;
     assetSamplers_.clear();
-    sampler_ = shadowAlphaSampler_ = shadowSampler_ = shadowMaterialSampler_ = VK_NULL_HANDLE;
-    lastConstantsRange_ = {};
+    sampler_ = shadowAlphaSampler_ = shadowSampler_ = VK_NULL_HANDLE;
+    for(Recording &recording : recordings_)
+        recording = Recording{};
     framePalettes_ = {};
     paletteCache_.BeginFrame();
     std::fill(std::begin(shadowViews_), std::end(shadowViews_), nullptr);
     pointShadowView_ = pointShadowStaticView_ = nullptr;
-    inShadowPass_ = motionPass_ = cameraViewPass_ = false;
     device_ = nullptr;
+}
+
+void VulkanStageRenderer::MergeStatistics()
+{
+    for(std::size_t slot = 1; slot < recordings_.size(); ++slot)
+    {
+        recordings_[0].statistics += recordings_[slot].statistics;
+        recordings_[slot].statistics = DrawStatistics();
+    }
 }
 
 void VulkanStageRenderer::BeginFrame() noexcept
@@ -238,7 +247,7 @@ void VulkanStageRenderer::DestroyClusters()
     }
 }
 
-bool VulkanStageRenderer::ResolveMaterialSamplers(const MaterialDescriptor &material,
+bool VulkanStageRenderer::ResolveMaterialSamplers(Recording &recording, const MaterialDescriptor &material,
     VkSampler (&samplers)[kMaxMaterialTextureStages])
 {
     if(material.shadingModel == ShadingModel::Priston)
@@ -249,6 +258,12 @@ bool VulkanStageRenderer::ResolveMaterialSamplers(const MaterialDescriptor &mate
     for(unsigned stage = 0; stage < kMaxMaterialTextureStages; ++stage)
     {
         const auto &source = material.textureSampling[stage];
+        if(const auto known = recording.assetSamplers.find(source.Key()); known != recording.assetSamplers.end())
+        {
+            samplers[stage] = known->second;
+            continue;
+        }
+        std::lock_guard<std::mutex> lock(sharedMutex_);
         auto found = assetSamplers_.find(source.Key());
         if(found == assetSamplers_.end())
         {
@@ -274,6 +289,7 @@ bool VulkanStageRenderer::ResolveMaterialSamplers(const MaterialDescriptor &mate
             found = assetSamplers_.emplace(source.Key(), sampler).first;
         }
         samplers[stage] = found->second;
+        recording.assetSamplers.emplace(source.Key(), found->second);
     }
     return true;
 }
@@ -302,31 +318,35 @@ void VulkanStageRenderer::BindMaterialTextures(Vulkan::Context &context, Vulkan:
         context.SetTexture(kTextures, views ? views[stage] : nullptr, samplers ? samplers[stage] : sampler_, stage);
 }
 
-bool VulkanStageRenderer::UpdateStageConstants(Vulkan::Context &context, const StageShaderConstants &data)
+bool VulkanStageRenderer::UpdateStageConstants(Vulkan::Context &context, Recording &recording,
+    const StageShaderConstants &data)
 {
     // A range stays valid until its upload ring is reused.
-    if(lastConstantsRange_.buffer && lastConstantsRange_.epoch == device_->UploadEpoch() &&
-        std::memcmp(&lastConstants_, &data, sizeof(data)) == 0)
+    if(recording.lastConstantsRange.buffer && recording.lastConstantsRange.epoch == device_->UploadEpoch() &&
+        std::memcmp(&recording.lastConstants, &data, sizeof(data)) == 0)
     {
-        context.SetUniformBuffer(0, lastConstantsRange_.buffer, lastConstantsRange_.offset, sizeof(data));
+        context.SetUniformBuffer(0, recording.lastConstantsRange.buffer, recording.lastConstantsRange.offset,
+            sizeof(data));
         return true;
     }
     const Vulkan::UploadRange range =
-        device_->AllocateUpload(sizeof(data), device_->Info().limits.minUniformBufferOffsetAlignment);
+        context.AllocateUpload(sizeof(data), device_->Info().limits.minUniformBufferOffsetAlignment);
     if(!range.data)
         return false;
     std::memcpy(range.data, &data, sizeof(data));
     context.SetUniformBuffer(0, range.buffer, range.offset, sizeof(data));
-    lastConstants_ = data;
-    lastConstantsRange_ = {range.buffer, range.offset, device_->UploadEpoch()};
-    ++statistics_.constantBufferUpdates;
-    statistics_.constantBufferBytes += sizeof(StageShaderConstants);
+    recording.lastConstants = data;
+    recording.lastConstantsRange = {range.buffer, range.offset, device_->UploadEpoch()};
+    ++recording.statistics.constantBufferUpdates;
+    recording.statistics.constantBufferBytes += sizeof(StageShaderConstants);
     return true;
 }
 
 bool VulkanStageRenderer::PrepareSkinningPalette(Vulkan::Context &context, const float *palette, int boneCount,
     std::uint64_t poseRevision)
 {
+    Recording &recording = RecordingOf(context);
+    std::lock_guard<std::mutex> lock(sharedMutex_);
     auto *entry = paletteCache_.Acquire(poseRevision, boneCount);
     if(entry && entry->uploaded && framePalettes_[entry->slot].epoch == device_->UploadEpoch())
     {
@@ -335,7 +355,7 @@ bool VulkanStageRenderer::PrepareSkinningPalette(Vulkan::Context &context, const
         return true;
     }
     const Vulkan::UploadRange range =
-        device_->AllocateUpload(kPaletteBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
+        context.AllocateUpload(kPaletteBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
     if(!range.data)
         return false;
     const auto bytes = static_cast<std::size_t>(boneCount) * 16 * sizeof(float);
@@ -346,8 +366,8 @@ bool VulkanStageRenderer::PrepareSkinningPalette(Vulkan::Context &context, const
         framePalettes_[entry->slot] = {range.buffer, range.offset, device_->UploadEpoch()};
         entry->uploaded = true;
     }
-    ++statistics_.actorPaletteUpdates;
-    statistics_.actorPaletteBytes += bytes;
+    ++recording.statistics.actorPaletteUpdates;
+    recording.statistics.actorPaletteBytes += bytes;
     return true;
 }
 
@@ -428,6 +448,7 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
     const float *worldAnchor, bool depthWriteEnabled, const std::vector<VulkanBatchTextureSet> *batchTextures,
     bool skinned, Bind &&bind)
 {
+    Recording &recording = RecordingOf(context);
     bool prepared = false;
     bool lastDepthWrite = false;
     BlendMode lastBlend = BlendMode::Count;
@@ -449,7 +470,7 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
             (!batchState.texturePresent[0] || !textures || !textures->stages[0]))
             continue;
         const bool alphaTest = batchState.alphaTest;
-        if(!VisibleBatch(batch, clipVolume))
+        if(!VisibleBatch(recording.statistics, batch, clipVolume))
             continue;
         if(!prepared)
         {
@@ -461,8 +482,8 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
         StageShaderConstants drawConstants = constants;
         if(!clustered)
         {
-            statistics_.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
-            statistics_.pointLightsSelected += SelectBatchPointLights(frameLights, &batch, worldAnchor, &drawConstants);
+            recording.statistics.pointLightsTested += std::min(frameLights.count, kMaxFramePointLights);
+            recording.statistics.pointLightsSelected += SelectBatchPointLights(frameLights, &batch, worldAnchor, &drawConstants);
         }
         drawConstants.alphaRef = alphaTest ? constants.alphaRef : 0.0f;
         ConfigureShadowReceiver(blendMode, constants, drawConstants, BatchSelfIlluminated(batch));
@@ -471,18 +492,18 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
         if(!ConfigureTextureStages(batchState, textures, &drawConstants, views))
             continue;
         VkSampler samplers[kMaxMaterialTextureStages];
-        if(!ResolveMaterialSamplers(batch.descriptor, samplers))
+        if(!ResolveMaterialSamplers(recording, batch.descriptor, samplers))
             return;
         const bool depthWrite = depthWriteEnabled && BatchWritesDepth(batch);
         const CullMode cull = batch.descriptor.cullMode == CullMode::None ? CullMode::None : CullMode::Back;
         if(!stateBound || depthWrite != lastDepthWrite)
-            ++statistics_.pipelineStateChanges;
+            ++recording.statistics.pipelineStateChanges;
         if(!stateBound || blendMode != lastBlend)
-            ++statistics_.pipelineStateChanges;
+            ++recording.statistics.pipelineStateChanges;
         if(!stateBound || cull != lastCull)
-            ++statistics_.pipelineStateChanges;
+            ++recording.statistics.pipelineStateChanges;
         if(!stateBound || std::memcmp(views, lastViews, sizeof(views)) != 0)
-            ++statistics_.textureBindings;
+            ++recording.statistics.textureBindings;
         lastDepthWrite = depthWrite;
         lastBlend = blendMode;
         lastCull = cull;
@@ -498,12 +519,12 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
             for(unsigned int draw = 0; draw < drawCount; ++draw)
             {
                 drawConstants.lodParameters[0] = draws[draw].dither;
-                if(!UpdateStageConstants(context, drawConstants))
+                if(!UpdateStageConstants(context, recording, drawConstants))
                     return false;
-                ++statistics_.submittedDraws;
+                ++recording.statistics.submittedDraws;
                 if(skinned)
-                    ++statistics_.skinnedDraws;
-                statistics_.submittedTriangles += draws[draw].indexCount / 3;
+                    ++recording.statistics.skinnedDraws;
+                recording.statistics.submittedTriangles += draws[draw].indexCount / 3;
                 context.DrawIndexed(draws[draw].indexCount, draws[draw].firstIndex, 0);
             }
             return true;
@@ -516,10 +537,10 @@ void VulkanStageRenderer::DrawBatches(Vulkan::Context &context, const Batches &b
         {
             context.SetBlendAll(MaterialBlend(BlendMode::Alpha));
             lastBlend = BlendMode::Alpha;
-            ++statistics_.pipelineStateChanges;
+            ++recording.statistics.pipelineStateChanges;
             BindMaterialTextures(context, views, samplers);
             std::memcpy(lastViews, views, sizeof(views));
-            ++statistics_.textureBindings;
+            ++recording.statistics.textureBindings;
             ConfigureShadowReceiver(BlendMode::Alpha, constants, drawConstants);
             if(!submit())
                 return;
@@ -534,6 +555,7 @@ void VulkanStageRenderer::Draw(Vulkan::Context *context, const VulkanMesh &mesh,
 {
     if(!context || !device_ || mesh.Empty() || !stage_.Valid())
         return;
+    Recording &recording = RecordingOf(*context);
     StageShaderConstants constants = viewConstants;
     const bool clustered = BindLightClusters(*context, frameLights, constants);
     const auto bind = [&] {
@@ -548,16 +570,16 @@ void VulkanStageRenderer::Draw(Vulkan::Context *context, const VulkanMesh &mesh,
         bind();
         StageShaderConstants drawConstants = constants;
         if(!clustered)
-            statistics_.pointLightsSelected += SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
+            recording.statistics.pointLightsSelected += SelectBatchPointLights(frameLights, nullptr, nullptr, &drawConstants);
         drawConstants.alphaRef = 0.0f;
         std::memset(drawConstants.textureStages, 0, sizeof(drawConstants.textureStages));
         context->SetRaster(ColorRaster(CullMode::Back, depthWriteEnabled));
         context->SetBlendAll(MaterialBlend(BlendMode::Opaque));
         BindMaterialTextures(*context, nullptr, nullptr);
-        if(!UpdateStageConstants(*context, drawConstants))
+        if(!UpdateStageConstants(*context, recording, drawConstants))
             return;
-        ++statistics_.submittedDraws;
-        statistics_.submittedTriangles += mesh.IndexCount() / 3;
+        ++recording.statistics.submittedDraws;
+        recording.statistics.submittedTriangles += mesh.IndexCount() / 3;
         context->DrawIndexed(mesh.IndexCount(), 0, 0);
         return;
     }
@@ -575,6 +597,7 @@ void VulkanStageRenderer::DrawSkinned(Vulkan::Context *context, VkBuffer vertexB
         batches.empty() || boneCount <= 0)
         return;
     boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
+    Recording &recording = RecordingOf(*context);
     StageShaderConstants actorConstants = constants;
     const bool clustered = BindLightClusters(*context, frameLights, actorConstants);
     // The first accepted batch prepares the palette; later passes reuse it.
@@ -582,13 +605,13 @@ void VulkanStageRenderer::DrawSkinned(Vulkan::Context *context, VkBuffer vertexB
         if(!PrepareSkinningPalette(*context, palette, boneCount, poseRevision))
             return false;
         const Vulkan::UploadRange normals =
-            device_->AllocateUpload(kNormalBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
+            context->AllocateUpload(kNormalBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
         if(!normals.data)
             return false;
         std::memcpy(normals.data, normalMatrices, static_cast<std::size_t>(boneCount) * sizeof(ActorNormalMatrix));
         context->SetUniformBuffer(2, normals.buffer, normals.offset, kNormalBytes);
-        ++statistics_.actorPaletteUpdates;
-        statistics_.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * sizeof(ActorNormalMatrix);
+        ++recording.statistics.actorPaletteUpdates;
+        recording.statistics.actorPaletteBytes += static_cast<std::uint64_t>(boneCount) * sizeof(ActorNormalMatrix);
         context->SetProgram(RayTraced() ? &skinnedRay_ : &skinned_);
         context->SetVertexBuffer(0, vertexBuffer, 0);
         context->SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
@@ -607,9 +630,12 @@ void VulkanStageRenderer::SetShadowTextures(Vulkan::Image *const *views)
 
 void VulkanStageRenderer::EndShadowPass(Vulkan::Context *context)
 {
-    const bool active = inShadowPass_;
-    inShadowPass_ = motionPass_ = cameraViewPass_ = rayCapture_ = false;
-    if(active && context)
+    if(!context)
+        return;
+    Recording &recording = RecordingOf(*context);
+    const bool active = recording.inShadowPass;
+    recording.inShadowPass = recording.motionPass = recording.cameraViewPass = recording.rayCapture = false;
+    if(active)
         ReleaseShadowAlpha(*context);
 }
 
@@ -618,66 +644,67 @@ void VulkanStageRenderer::ReleaseShadowAlpha(Vulkan::Context &context)
     context.UnbindTextures(kTextures + 0, 1);
 }
 
-void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, bool skinned, VkBuffer vertexBuffer,
-    VkBuffer indexBuffer)
+void VulkanStageRenderer::PrepareShadowPipeline(Vulkan::Context &context, Recording &recording, bool skinned,
+    VkBuffer vertexBuffer, VkBuffer indexBuffer)
 {
-    shadowSkinned_ = skinned;
-    rayIndexBuffer_ = indexBuffer;
-    fixtureBound_ = false;
+    recording.shadowSkinned = skinned;
+    recording.rayIndexBuffer = indexBuffer;
+    recording.fixtureBound = false;
     context.SetVertexBuffer(0, vertexBuffer, 0);
     context.SetIndexBuffer(indexBuffer, 0, VK_INDEX_TYPE_UINT32);
     // The camera depth with motion writes each surface's motion; casters write depth only.
     Vulkan::BlendState blend;
-    blend.writeMask = motionPass_ ? (VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT) : 0;
+    blend.writeMask = recording.motionPass ? (VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT) : 0;
     context.SetBlendAll(blend);
 }
 
-bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, unsigned int first, unsigned int count,
-    const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base)
+bool VulkanStageRenderer::CaptureRayRange(Vulkan::Context &context, Recording &recording, unsigned int first,
+    unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base)
 {
-    if(rayBase_ == ~0u)
+    if(recording.rayBase == ~0u)
         return true;
-    if(!UpdateStageConstants(context, state))
+    if(!UpdateStageConstants(context, recording, state))
         return false;
     struct RayPoseConstants
     {
         std::uint32_t base[4];
         float origin[4];
-    } pose{{rayBase_, 0, 0, 0}, {rayScene_->Origin()[0], rayScene_->Origin()[1], rayScene_->Origin()[2], 0.0f}};
+    } pose{{recording.rayBase, 0, 0, 0},
+        {rayScene_->Origin()[0], rayScene_->Origin()[1], rayScene_->Origin()[2], 0.0f}};
     context.SetUniform(3, &pose, sizeof(pose));
     context.SetStorageBuffer(4, rayScene_->PoseBuffer(), 0, VK_WHOLE_SIZE);
     Vulkan::RasterState raster;
     raster.rasterizerDiscard = true;
     context.SetRaster(raster);
-    context.SetProgram(shadowSkinned_ ? &rayPoseSkinned_ : &rayPose_);
+    context.SetProgram(recording.shadowSkinned ? &rayPoseSkinned_ : &rayPose_);
     context.DrawIndexed(count, first, 0);
     const bool native = state.materialParameters[0] > 0.5f;
     const float white[3] = {1.0f, 1.0f, 1.0f};
-    rayScene_->AddGeometry(rayBase_, rayVertexCount_, rayIndexBuffer_, first, count, alpha,
-        native ? shadowMaterialSampler_ : shadowAlphaSampler_, state.alphaRef, native,
+    rayScene_->AddGeometry(recording.rayBase, recording.rayVertexCount, recording.rayIndexBuffer, first, count, alpha,
+        native ? recording.shadowMaterialSampler : shadowAlphaSampler_, state.alphaRef, native,
         state.textureStages[0][2] > 0.5f, state.materialBaseColor[3], base, native ? state.materialBaseColor : white,
         state.materialParameters[0] > 1.5f);
     return true;
 }
 
-bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, unsigned int first, unsigned int count,
-    const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base)
+bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, Recording &recording, unsigned int first,
+    unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base)
 {
-    if(rayCapture_)
-        return CaptureRayRange(context, first, count, state, alpha, base);
-    if(fixtureBound_)
+    if(recording.rayCapture)
+        return CaptureRayRange(context, recording, first, count, state, alpha, base);
+    if(recording.fixtureBound)
     {
         StageShaderConstants lit = state;
-        std::copy_n(casterLight_, 4, lit.casterLight);
-        if(!UpdateStageConstants(context, lit))
+        std::copy_n(recording.casterLight, 4, lit.casterLight);
+        if(!UpdateStageConstants(context, recording, lit))
             return false;
     }
-    else if(!UpdateStageConstants(context, state))
+    else if(!UpdateStageConstants(context, recording, state))
         return false;
     Vulkan::RasterState raster;
     raster.depthTest = raster.depthWrite = true;
     raster.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
-    if(cameraViewPass_)
+    if(recording.cameraViewPass)
     {
         // Camera-view depth: culled like the color pass, without bias.
         raster.cull = cull == CullMode::None ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
@@ -694,14 +721,15 @@ bool VulkanStageRenderer::DrawShadowRange(Vulkan::Context &context, unsigned int
     // The shadow program only discards alpha-tested fragments; opaque depth
     // draws have no fragment work.
     const bool alphaTest = state.alphaRef > 0.0f;
-    const Vulkan::Program *program = motionPass_ ? (shadowSkinned_ ? &motionSkinned_ : &motion_) :
-        fixtureBound_ ? (alphaTest ? &fixtureAlpha_ : &fixtureDepth_) :
-        alphaTest ? (shadowSkinned_ ? &skinnedShadowAlpha_ : &shadowAlpha_) :
-        (shadowSkinned_ ? &skinnedShadowDepth_ : &shadowDepth_);
+    const bool skinned = recording.shadowSkinned;
+    const Vulkan::Program *program = recording.motionPass ? (skinned ? &motionSkinned_ : &motion_) :
+        recording.fixtureBound ? (alphaTest ? &fixtureAlpha_ : &fixtureDepth_) :
+        alphaTest ? (skinned ? &skinnedShadowAlpha_ : &shadowAlpha_) :
+        (skinned ? &skinnedShadowDepth_ : &shadowDepth_);
     context.SetProgram(program);
     if(alphaTest)
         context.SetTexture(kTextures + 0, alpha,
-            state.materialParameters[0] < 0.5f ? shadowAlphaSampler_ : shadowMaterialSampler_);
+            state.materialParameters[0] < 0.5f ? shadowAlphaSampler_ : recording.shadowMaterialSampler);
     context.DrawIndexed(count, first, 0);
     return true;
 }
@@ -715,17 +743,18 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
         return;
     if(shadowBatches.empty() && filter == ShadowBatchFilter::TimeVariant)
         return;
+    Recording &recording = RecordingOf(*context);
     const auto prepare = [&] {
-        PrepareShadowPipeline(*context, false, mesh.VertexBuffer(), mesh.IndexBuffer());
-        if(casterLightActive_ && !motionPass_ && mesh.FixtureBuffer())
+        PrepareShadowPipeline(*context, recording, false, mesh.VertexBuffer(), mesh.IndexBuffer());
+        if(recording.casterLightActive && !recording.motionPass && mesh.FixtureBuffer())
         {
             context->SetVertexBuffer(1, mesh.FixtureBuffer(), 0);
-            fixtureBound_ = true;
+            recording.fixtureBound = true;
         }
-        if(rayCapture_)
+        if(recording.rayCapture)
         {
-            rayVertexCount_ = mesh.VertexCount();
-            rayBase_ = rayScene_->ReserveVertices(rayVertexCount_);
+            recording.rayVertexCount = mesh.VertexCount();
+            recording.rayBase = rayScene_->ReserveVertices(recording.rayVertexCount);
         }
         return true;
     };
@@ -734,30 +763,30 @@ void VulkanStageRenderer::DrawShadow(Vulkan::Context *context, const VulkanMesh 
         StageShaderConstants drawConstants = constants;
         drawConstants.alphaRef = 0.0f;
         prepare();
-        if(DrawShadowRange(*context, 0, mesh.IndexCount(), drawConstants, nullptr, CullMode::None))
+        if(DrawShadowRange(*context, recording, 0, mesh.IndexCount(), drawConstants, nullptr, CullMode::None))
         {
-            ++statistics_.shadowDraws;
-            statistics_.shadowTriangles += mesh.IndexCount() / 3;
-            if(!inShadowPass_)
+            ++recording.statistics.shadowDraws;
+            recording.statistics.shadowTriangles += mesh.IndexCount() / 3;
+            if(!recording.inShadowPass)
                 ReleaseShadowAlpha(*context);
         }
         return;
     }
-    if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, statistics_, false, prepare,
+    if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, recording.statistics, false, prepare,
            [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha,
                CullMode cull, Vulkan::Image *base) {
-               return DrawShadowRange(*context, first, count, state, alpha, cull, base);
+               return DrawShadowRange(*context, recording, first, count, state, alpha, cull, base);
            },
            [&](const MaterialDescriptor &material, const VulkanBatchTextureSet *) {
                VkSampler samplers[kMaxMaterialTextureStages];
-               if(!ResolveMaterialSamplers(material, samplers))
+               if(!ResolveMaterialSamplers(recording, material, samplers))
                    return false;
-               shadowMaterialSampler_ = samplers[0];
+               recording.shadowMaterialSampler = samplers[0];
                return true;
            },
            groups, filter, cascadeReplay))
         return;
-    if(!inShadowPass_)
+    if(!recording.inShadowPass)
         ReleaseShadowAlpha(*context);
 }
 
@@ -771,41 +800,42 @@ void VulkanStageRenderer::DrawSkinnedShadow(Vulkan::Context *context, VkBuffer v
         !skinnedShadowDepth_.Valid())
         return;
     boneCount = std::min(boneCount, static_cast<int>(kMaxSkinningBones));
+    Recording &recording = RecordingOf(*context);
     bool prepared = false;
     const auto prepare = [&]() -> bool {
         if(!PrepareSkinningPalette(*context, palette, boneCount, poseRevision))
             return false;
-        if(motionPass_)
+        if(recording.motionPass)
         {
             const Vulkan::UploadRange previous =
-                device_->AllocateUpload(kPaletteBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
+                context->AllocateUpload(kPaletteBytes, device_->Info().limits.minUniformBufferOffsetAlignment);
             if(!previous.data)
                 return false;
             std::memcpy(previous.data, previousPalette ? previousPalette : palette,
                 static_cast<std::size_t>(boneCount) * 16 * sizeof(float));
             context->SetUniformBuffer(3, previous.buffer, previous.offset, kPaletteBytes);
         }
-        PrepareShadowPipeline(*context, true, vertexBuffer, indexBuffer);
-        if(rayCapture_)
-            rayBase_ = rayScene_->ReserveVertices(rayVertexCount_);
+        PrepareShadowPipeline(*context, recording, true, vertexBuffer, indexBuffer);
+        if(recording.rayCapture)
+            recording.rayBase = rayScene_->ReserveVertices(recording.rayVertexCount);
         prepared = true;
         return true;
     };
-    if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, statistics_, true, prepare,
+    if(!ReplayShadowBatches(shadowBatches, batchTextures, constants, recording.statistics, true, prepare,
            [&](unsigned int first, unsigned int count, const StageShaderConstants &state, Vulkan::Image *alpha,
                CullMode cull, Vulkan::Image *base) {
-               return DrawShadowRange(*context, first, count, state, alpha, cull, base);
+               return DrawShadowRange(*context, recording, first, count, state, alpha, cull, base);
            },
            [&](const MaterialDescriptor &material, const VulkanBatchTextureSet *) {
                VkSampler samplers[kMaxMaterialTextureStages];
-               if(!ResolveMaterialSamplers(material, samplers))
+               if(!ResolveMaterialSamplers(recording, material, samplers))
                    return false;
-               shadowMaterialSampler_ = samplers[0];
+               recording.shadowMaterialSampler = samplers[0];
                return true;
            },
            groups, ShadowBatchFilter::All, cascadeReplay))
         return;
-    if(prepared && !inShadowPass_)
+    if(prepared && !recording.inShadowPass)
         ReleaseShadowAlpha(*context);
 }
 } // namespace Priston::Render

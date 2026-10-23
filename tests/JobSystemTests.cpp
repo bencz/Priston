@@ -134,6 +134,28 @@ void CheckPriority(JobSystem &jobs)
         jobs.Wait(gate);
     Require(order.size() == 2 && order[0] == 'f' && order[1] == 'b', "background work ran before frame work");
 }
+
+// A thread waiting without help still runs a job no free worker will take.
+void CheckWaitWithoutHelp(JobSystem &jobs)
+{
+    const unsigned int workers = jobs.WorkerCount();
+    std::atomic<unsigned int> started{0};
+    std::atomic<bool> released{false};
+    std::vector<JobHandle> gates;
+    for(unsigned int gate = 0; gate < workers; ++gate)
+        gates.push_back(jobs.Submit([&] {
+            ++started;
+            Await([&] { return released.load(); }, "a gate was never released");
+        }));
+    Await([&] { return started.load() == workers; }, "the workers never took the gates");
+    std::thread::id ranOn;
+    const auto job = jobs.Submit([&] { ranOn = std::this_thread::get_id(); }, Priority::Frame);
+    jobs.Wait(job, false);
+    released = true;
+    for(const auto &gate : gates)
+        jobs.Wait(gate);
+    Require(ranOn == std::this_thread::get_id(), "a wait without help stalled on a job no worker could take");
+}
 } // namespace
 
 int main()
@@ -146,7 +168,9 @@ int main()
         CheckExceptions(jobs);
         CheckNested(jobs);
         CheckPriority(jobs);
-        std::printf("job system: %u workers; dependencies, ParallelFor, exceptions, nesting and priority hold\n",
+        CheckWaitWithoutHelp(jobs);
+        std::printf("job system: %u workers; dependencies, ParallelFor, exceptions, nesting, priority and waits "
+            "without help hold\n",
             jobs.WorkerCount());
         return 0;
     }

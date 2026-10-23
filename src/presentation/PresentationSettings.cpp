@@ -258,6 +258,7 @@ DeveloperSettings ReadDeveloperSettings(const SettingReader& read)
     ParseBoolean(read("DevRenderStatistics"), &settings.renderStatistics);
     ParseBoolean(read("DevShadowTrace"), &settings.shadowTrace);
     ParseBoolean(read("DevProjectedMetrics"), &settings.projectedMetrics);
+    ParseBoolean(read("DevSerialRecording"), &settings.serialRecording);
     if(const char* path = read("DevFrameMetrics"))
         settings.frameMetricsPath = path;
     if(const char* scene = read("DevMetricsScene"))

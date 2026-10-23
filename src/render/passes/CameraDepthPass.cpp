@@ -47,8 +47,14 @@ namespace Priston::Render
 
 	void ModernRenderSystem::UpdateCameraDepth(bool beforeReplay)
 	{
+		if(PlanCameraDepth(beforeReplay))
+			RecordCameraDepth(*backend_.Context());
+	}
+
+	bool ModernRenderSystem::PlanCameraDepth(bool beforeReplay)
+	{
 		if(cameraDepthDone_ || !screenSpaceFrameActive_ || !frameCameraValid_)
-			return;
+			return false;
 		cameraDepthDone_ = true;
 		ResolveTemporalFrame();
 		const bool motion = motionFrameActive_;
@@ -67,49 +73,70 @@ namespace Priston::Render
 			temporal_.Height() == outputHeight_ && dx * dx + dy * dy + dz * dz < kTemporalCameraCut * kTemporalCameraCut;
 		const bool volumetric = beforeReplay && volumetric_.Ready() && worldViewRequested_;
 		if(!motion && !ambient && !reflections && !volumetric && !DepthOfFieldFrame())
-			return;
+			return false;
 		if(motion)
 			constants.filterParameters[3] = static_cast<float>(temporalPhase_ % 8);
-		frameMetrics_.Begin(GpuProfilePass::CameraDepth);
-		if(!cameraDepth_.Begin(backend_.Device(), backend_.Context(), sceneWidth_, sceneHeight_, motion))
-			frameMetrics_.End(GpuProfilePass::CameraDepth);
-		else
+		if(!backend_.Device() || !cameraDepth_.Prepare(*backend_.Device(), sceneWidth_, sceneHeight_, motion))
+			return false;
+		cameraDepthMotion_ = motion;
+		cameraMotionValid_ = motion;
+		cameraDepthRendered_ = true;
+		screenReflectionFrame_ = reflections;
+		stageRenderer_.SetScreenReflectionTextures(reflections ? temporal_.HistoryView() : ModernTextureHandle{},
+			reflections ? cameraDepth_.DepthView() : ModernTextureHandle{});
+		pendingAmbientOcclusion_ = ambient;
+		pendingContactShadows_ = contact;
+		pendingOcclusionConstants_ = constants;
+		return true;
+	}
+
+	void ModernRenderSystem::RecordCameraDepth(ModernContext &context)
+	{
+		frameMetrics_.Begin(GpuProfilePass::CameraDepth, context);
+		const bool motion = cameraDepthMotion_;
+		if(cameraDepth_.Begin(backend_.Device(), &context, sceneWidth_, sceneHeight_, motion))
 		{
-			const auto firstDraw = stageRenderer_.Statistics().shadowDraws;
-			const auto firstTriangle = stageRenderer_.Statistics().shadowTriangles;
-			stageRenderer_.BeginShadowPass(motion, true);
+			const auto firstDraw = stageRenderer_.Statistics(context).shadowDraws;
+			const auto firstTriangle = stageRenderer_.Statistics(context).shadowTriangles;
+			stageRenderer_.BeginShadowPass(context, motion, true);
 			ShadowCascadeReplay replay;
 			replay.viewLod = true;
 			replay.cameraView = true;
-			DrawShadowCasters(frameCamera_, &replay, motion);
-			stageRenderer_.EndShadowPass(backend_.Context());
-			cameraDepth_.End(backend_.Context());
-			frameMetrics_.End(GpuProfilePass::CameraDepth);
-			stageRenderer_.AttributeDepthPrepass(firstDraw, firstTriangle);
-			cameraMotionValid_ = motion;
-			cameraDepthRendered_ = true;
-			screenReflectionFrame_ = reflections;
-			stageRenderer_.SetScreenReflectionTextures(reflections ? temporal_.HistoryView() : ModernTextureHandle{},
-				reflections ? cameraDepth_.DepthView() : ModernTextureHandle{});
-			pendingAmbientOcclusion_ = ambient;
-			pendingContactShadows_ = contact;
-			pendingOcclusionConstants_ = constants;
+			DrawShadowCasters(context, frameCamera_, &replay, motion);
+			stageRenderer_.EndShadowPass(&context);
+			cameraDepth_.End(&context);
+			stageRenderer_.AttributeDepthPrepass(context, firstDraw, firstTriangle);
 		}
+		frameMetrics_.End(GpuProfilePass::CameraDepth, context);
 	}
 
 	void ModernRenderSystem::ResolveAmbientOcclusion()
 	{
+		if(PlanAmbientOcclusion())
+			RecordAmbientOcclusion(*backend_.Context());
+	}
+
+	bool ModernRenderSystem::PlanAmbientOcclusion()
+	{
 		if(!pendingAmbientOcclusion_)
-			return;
+			return false;
 		pendingAmbientOcclusion_ = false;
-		frameMetrics_.Begin(GpuProfilePass::AmbientOcclusion);
+		if(backend_.Device() && ambientOcclusion_.Prepare(*backend_.Device(), sceneWidth_, sceneHeight_))
+			return true;
+		resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = false;
+		return false;
+	}
+
+	void ModernRenderSystem::RecordAmbientOcclusion(ModernContext &context)
+	{
+		frameMetrics_.Begin(GpuProfilePass::AmbientOcclusion, context);
 		// Traced occlusion around the ray scene's origin; its sun ray finds the
 		// contacts that the screen-space march would.
 		const bool traced = rayScene_.Built() && ambientOcclusion_.RayTracingReady();
 		if(traced)
 			for(unsigned int axis = 0; axis < 3; ++axis)
 				pendingOcclusionConstants_.rayParameters[axis] = frameCameraPosition_[axis] - rayScene_.Origin()[axis];
-		if(ambientOcclusion_.Resolve(backend_.Device(), backend_.Context(), cameraDepth_.DepthView(),
+		if(ambientOcclusion_.Resolve(backend_.Device(), &context, cameraDepth_.DepthView(),
 			sceneWidth_, sceneHeight_, pendingOcclusionConstants_, traced ? &rayScene_ : nullptr))
 		{
 			stageRenderer_.SetSceneOcclusionTexture(ambientOcclusion_.View());
@@ -119,7 +146,7 @@ namespace Priston::Render
 		}
 		else
 			resolvedAmbientOcclusion_ = currentAmbientOcclusion_ = false;
-		frameMetrics_.End(GpuProfilePass::AmbientOcclusion);
+		frameMetrics_.End(GpuProfilePass::AmbientOcclusion, context);
 	}
 
 	void ModernRenderSystem::PopulateAmbientOcclusion(StageShaderConstants &constants) const

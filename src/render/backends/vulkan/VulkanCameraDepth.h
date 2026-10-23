@@ -18,6 +18,11 @@ class VulkanCameraDepth
     // Saves the bound targets and viewport, then binds and clears the depth
     // (and the motion target when motion is set) of a width x height scene.
     bool Begin(Vulkan::Device *device, Vulkan::Context *context, int width, int height, bool motion);
+    // Allocates the targets Begin binds, ahead of recording it elsewhere.
+    bool Prepare(Vulkan::Device &device, int width, int height, bool motion)
+    {
+        return ResizeTargets(device, width, height, motion);
+    }
     void End(Vulkan::Context *context);
     Vulkan::Image *DepthView() const { return depth_.get(); }
     Vulkan::Image *MotionView() const { return motion_.get(); }

@@ -53,29 +53,23 @@ namespace Render
 		constants->rayTracing[0] = 2.0f * kShadowCaptureRadius[kDirectionalShadowCascadeCount - 1];
 	}
 
-	void ModernRenderSystem::CaptureRayScene(const float *matrix)
+	void ModernRenderSystem::RecordRayScene(ModernContext &context)
 	{
-		const float origin[3] = {static_cast<float>(pendingShadowFrame_.focus.x) / fONE,
-			static_cast<float>(pendingShadowFrame_.focus.y) / fONE,
-			static_cast<float>(pendingShadowFrame_.focus.z) / fONE};
-		auto *context = backend_.Context();
-		if(!context || !rayScene_.BeginCapture(origin))
-			return;
-		const auto targets = context->SaveTargets();
-		context->SetRenderTarget(rayScene_.CaptureTarget());
-		const auto &statistics = stageRenderer_.Statistics();
+		const auto targets = context.SaveTargets();
+		context.SetRenderTarget(rayScene_.CaptureTarget());
+		const auto &statistics = stageRenderer_.Statistics(context);
 		const std::uint64_t draws = statistics.shadowDraws, triangles = statistics.shadowTriangles;
 		// Casters keep the level of detail their view drew, as the cascades do;
 		// each range keeps its base image for reflections.
 		ShadowCascadeReplay replay;
 		replay.viewLod = true;
 		replay.colorTextures = true;
-		stageRenderer_.BeginRayCapture();
-		DrawShadowCasters(matrix, &replay);
-		stageRenderer_.EndShadowPass(context);
-		stageRenderer_.ExcludeShadowStatistics(draws, triangles);
-		rayScene_.Build(*context);
-		context->RestoreTargets(targets);
+		stageRenderer_.BeginRayCapture(context);
+		DrawShadowCasters(context, shadowMatrices_[kDirectionalShadowCascadeCount - 1], &replay);
+		stageRenderer_.EndShadowPass(&context);
+		stageRenderer_.ExcludeShadowStatistics(context, draws, triangles);
+		rayScene_.Build(context);
+		context.RestoreTargets(targets);
 	}
 
 	bool ModernRenderSystem::ActorPassCastsShadow(const StageShaderConstants &constants) const
@@ -164,15 +158,15 @@ namespace Render
 		return true;
 	}
 
-	void ModernRenderSystem::DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay,
-		bool motion)
+	void ModernRenderSystem::DrawShadowCasters(ModernContext &context, const float* matrix,
+		const ShadowCascadeReplay* cascadeReplay, bool motion)
 	{
-		DrawStageShadowCasters(matrix, ShadowBatchFilter::All, cascadeReplay, motion);
-		DrawActorShadowCasters(matrix, nullptr, cascadeReplay, motion);
+		DrawStageShadowCasters(context, matrix, ShadowBatchFilter::All, cascadeReplay, motion);
+		DrawActorShadowCasters(context, matrix, nullptr, cascadeReplay, motion);
 	}
 
-	void ModernRenderSystem::DrawStageShadowCasters(const float* matrix, ShadowBatchFilter filter,
-		const ShadowCascadeReplay* cascadeReplay, bool motion)
+	void ModernRenderSystem::DrawStageShadowCasters(ModernContext &context, const float* matrix,
+		ShadowBatchFilter filter, const ShadowCascadeReplay* cascadeReplay, bool motion)
 	{
 		StageShaderConstants shadowConstants = {};
 		std::copy(matrix, matrix + 16, shadowConstants.worldViewProjection);
@@ -183,13 +177,13 @@ namespace Render
 		{
 			const auto &snapshot = shadowFrameResources_.Get(submission.snapshotIndex);
 			shadowConstants.alphaRef = submission.alphaRef;
-			stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
+			stageRenderer_.DrawShadow(&context, snapshot.mesh,
 				shadowConstants, snapshot.batches, &snapshot.textures, &snapshot.groups, filter, cascadeReplay);
 		}
 	}
 
-	void ModernRenderSystem::DrawActorShadowCasters(const float* matrix, const std::vector<std::size_t>* candidates,
-		const ShadowCascadeReplay* cascadeReplay, bool motion)
+	void ModernRenderSystem::DrawActorShadowCasters(ModernContext &context, const float* matrix,
+		const std::vector<std::size_t>* candidates, const ShadowCascadeReplay* cascadeReplay, bool motion)
 	{
 		StageShaderConstants shadowConstants = {};
 		const ClipVolume casterVolume(matrix, true);
@@ -222,7 +216,7 @@ namespace Render
 				const float *palette = shadowPaletteData_.data() + submission.paletteOffset;
 				const float *previousPalette = motion && submission.hasPreviousPalette ?
 					shadowPaletteData_.data() + submission.previousPaletteOffset : nullptr;
-				stageRenderer_.DrawSkinnedShadow(backend_.Context(),
+				stageRenderer_.DrawSkinnedShadow(&context,
 					*snapshot.skinnedGeometry,
 					snapshot.batches, palette,
 					static_cast<int>(submission.paletteCount / 16), shadowConstants,
@@ -231,7 +225,7 @@ namespace Render
 			else
 			{
 				std::fill(std::begin(shadowConstants.actorOrigin), std::end(shadowConstants.actorOrigin), 0.0f);
-				stageRenderer_.DrawShadow(backend_.Context(), snapshot.mesh,
+				stageRenderer_.DrawShadow(&context, snapshot.mesh,
 					shadowConstants, snapshot.batches, &snapshot.textures, &snapshot.groups,
 					ShadowBatchFilter::All, cascadeReplay);
 			}
@@ -246,62 +240,76 @@ namespace Render
 
 	void ModernRenderSystem::UpdateDirectionalShadows()
 	{
-		if(!pendingShadowFrameValid_ || !shadowMap_.Ready())
+		if(PlanDirectionalShadows())
 		{
-			stageShadowSubmissions_.clear();
-			actorShadowSubmissions_.clear();
-			shadowPaletteData_.clear();
-			shadowFrameResources_.Clear();
-			return;
+			auto &context = *backend_.Context();
+			for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+				RecordShadowCascade(context, cascade);
+			if(rayCapturePlanned_)
+				RecordRayScene(context);
 		}
+		FinishDirectionalShadows();
+	}
 
-		bool beganShadowPass = false;
+	bool ModernRenderSystem::PlanDirectionalShadows()
+	{
+		directionalShadowsPlanned_ = rayCapturePlanned_ = false;
+		if(!pendingShadowFrameValid_ || !shadowMap_.Ready())
+			return false;
+		// A moving directional source changes both projection and depth. Reusing
+		// individual cascades at 1/2/4-frame cadences left adjacent maps with
+		// different sun directions and made the shadow advance in visible steps.
+		// Update the complete set atomically, as the validated TestEngine path.
 		for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
 		{
-			// A moving directional source changes both projection and depth. Reusing
-			// individual cascades at 1/2/4-frame cadences left adjacent maps with
-			// different sun directions and made the shadow advance in visible steps.
-			// Update the complete set atomically, as the validated TestEngine path.
-			float matrix[16] = {};
-			BuildDirectionalLightViewProjection(matrix,
+			BuildDirectionalLightViewProjection(shadowMatrices_[cascade],
 				pendingShadowFrame_.lightDirection, pendingShadowFrame_.focus,
 				kShadowCaptureRadius[cascade], kShadowCascadeDepth[cascade],
 				shadowMap_.Resolution(cascade), &shadowSnapStates_[cascade]);
-			const auto measuredPass = static_cast<GpuProfilePass>(
-				static_cast<unsigned int>(GpuProfilePass::Shadow0) + cascade);
-			frameMetrics_.Begin(measuredPass);
-			shadowMap_.BeginCascade(backend_.Context(), cascade);
-			if(!beganShadowPass)
-				stageRenderer_.BeginShadowPass();
-			beganShadowPass = true;
-			// Receivers that sample this cascade lie outside the inner cascade's
-			// blend-free core; casters inside it, less the filter reach, skip it.
-			ShadowCascadeReplay cascadeReplay;
-			cascadeReplay.viewLod = true;
-			if(cascade > 0)
-			{
-				const unsigned int inner = cascade - 1;
-				const float reach = kShadowCascadeFilterReach * 2.0f * kShadowCaptureRadius[cascade] /
-					static_cast<float>(shadowMap_.Resolution(cascade));
-				cascadeReplay.innerMatrix = shadowMatrices_[inner];
-				cascadeReplay.limit = kShadowReceiverRadius[inner] / kShadowCaptureRadius[inner] -
-					kShadowCascadeBlendWidth - reach / kShadowCaptureRadius[inner] - 0.0001f;
-			}
-			DrawShadowCasters(matrix, &cascadeReplay);
-			std::copy(matrix, matrix + 16, shadowMatrices_[cascade]);
 			shadowCascadeValid_[cascade] = true;
-			stageRenderer_.RecordShadowCascadeUpdate();
-			frameMetrics_.End(measuredPass);
 		}
-		if(beganShadowPass)
+		directionalShadowsPlanned_ = true;
+		if(rayScene_.Ready())
 		{
-			stageRenderer_.EndShadowPass(backend_.Context());
-			shadowMap_.EndCascades(backend_.Context());
+			const float origin[3] = {static_cast<float>(pendingShadowFrame_.focus.x) / fONE,
+				static_cast<float>(pendingShadowFrame_.focus.y) / fONE,
+				static_cast<float>(pendingShadowFrame_.focus.z) / fONE};
+			rayCapturePlanned_ = rayScene_.BeginCapture(origin);
 		}
-		if(rayScene_.Ready() && beganShadowPass)
-			CaptureRayScene(shadowMatrices_[kDirectionalShadowCascadeCount - 1]);
 		pendingShadowFrameValid_ = false;
-		if(Presentation::CurrentDeveloperSettings().shadowTrace)
+		return true;
+	}
+
+	void ModernRenderSystem::RecordShadowCascade(ModernContext &context, unsigned int cascade)
+	{
+		const auto measuredPass = static_cast<GpuProfilePass>(
+			static_cast<unsigned int>(GpuProfilePass::Shadow0) + cascade);
+		frameMetrics_.Begin(measuredPass, context);
+		shadowMap_.BeginCascade(&context, cascade);
+		stageRenderer_.BeginShadowPass(context);
+		// Receivers that sample this cascade lie outside the inner cascade's
+		// blend-free core; casters inside it, less the filter reach, skip it.
+		ShadowCascadeReplay cascadeReplay;
+		cascadeReplay.viewLod = true;
+		if(cascade > 0)
+		{
+			const unsigned int inner = cascade - 1;
+			const float reach = kShadowCascadeFilterReach * 2.0f * kShadowCaptureRadius[cascade] /
+				static_cast<float>(shadowMap_.Resolution(cascade));
+			cascadeReplay.innerMatrix = shadowMatrices_[inner];
+			cascadeReplay.limit = kShadowReceiverRadius[inner] / kShadowCaptureRadius[inner] -
+				kShadowCascadeBlendWidth - reach / kShadowCaptureRadius[inner] - 0.0001f;
+		}
+		DrawShadowCasters(context, shadowMatrices_[cascade], &cascadeReplay);
+		stageRenderer_.RecordShadowCascadeUpdate(context);
+		stageRenderer_.EndShadowPass(&context);
+		shadowMap_.EndCascades(&context);
+		frameMetrics_.End(measuredPass, context);
+	}
+
+	void ModernRenderSystem::FinishDirectionalShadows()
+	{
+		if(directionalShadowsPlanned_ && Presentation::CurrentDeveloperSettings().shadowTrace)
 		{
 			using Clock = std::chrono::steady_clock;
 			static Clock::time_point nextTrace{};
@@ -326,6 +334,7 @@ namespace Render
 					stageShadowSubmissions_.size(), actorShadowSubmissions_.size(), matrixDelta);
 			}
 		}
+		directionalShadowsPlanned_ = rayCapturePlanned_ = false;
 		stageShadowSubmissions_.clear();
 		actorShadowSubmissions_.clear();
 		shadowPaletteData_.clear();

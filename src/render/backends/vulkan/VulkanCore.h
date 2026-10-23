@@ -14,6 +14,7 @@
 #include <deque>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -29,6 +30,8 @@ inline constexpr unsigned int kFramesInFlight = 2;
 inline constexpr unsigned int kMaxColorTargets = 4;
 inline constexpr unsigned int kMaxBindings = 32;
 inline constexpr unsigned int kMaxVertexStreams = 4;
+// Contexts recording beside the immediate context (Device::BeginParallel).
+inline constexpr unsigned int kMaxParallelContexts = 8;
 // Selects every mip or every layer of an image.
 inline constexpr std::uint32_t kAllSubresources = ~0u;
 
@@ -104,6 +107,14 @@ private:
     VkImageAspectFlags aspect_ = VK_IMAGE_ASPECT_COLOR_BIT;
     bool owned_ = true;
     std::vector<State> states_;
+    std::string name_;
+    // Parallel recording: the section in which a context took over the
+    // image's state (and that context), and the contexts that sample it as an
+    // earlier context of the section leaves it.
+    std::uint64_t claimSection_ = 0;
+    unsigned int claimSlot_ = 0;
+    std::uint64_t sampledSection_ = 0;
+    std::uint32_t sampledSlots_ = 0;
 };
 
 struct SamplerDesc
@@ -225,10 +236,16 @@ struct TargetState
 class Context
 {
 public:
-    explicit Context(Device &device) : device_(device) {}
+    explicit Context(Device &device, unsigned int slot = 0) : device_(device), slot_(slot) {}
 
     VkCommandBuffer CommandBuffer() const { return commandBuffer_; }
     Device &Owner() const { return device_; }
+    // 0 for the device's immediate context, 1 + index for Device::Parallel(index).
+    unsigned int Slot() const { return slot_; }
+    // In a parallel section: an earlier context of the section leaves image
+    // in its sampled state (TransitionForSampling), and this context samples
+    // it without a barrier. Set before the section's recording starts.
+    void AssumeSampled(Image &image);
 
     // The viewport and scissor rectangle persist across target
     // changes (a draw without a viewport covers its targets), the scissor
@@ -258,6 +275,9 @@ public:
 
     void SetVertexBuffer(unsigned int stream, VkBuffer buffer, VkDeviceSize offset);
     void SetIndexBuffer(VkBuffer buffer, VkDeviceSize offset, VkIndexType type);
+    // A transient upload range: from the device's ring, or in a parallel
+    // section from a block of it this context reserved, without the lock.
+    UploadRange AllocateUpload(VkDeviceSize size, VkDeviceSize alignment = 256);
     void SetUniform(std::uint32_t binding, const void *data, std::size_t size);
     void SetUniformBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size);
     // mip and layer select one subresource; kAllSubresources binds the default view.
@@ -325,11 +345,17 @@ private:
 
     void Transition(Image &image, std::uint32_t mip, std::uint32_t layer, VkImageLayout layout,
         VkPipelineStageFlags2 stages, VkAccessFlags2 access);
+    // In a parallel section, before this context changes image's state: one
+    // context per section may (a second one is reported).
+    void Claim(Image &image);
     bool BeginRendering();
     bool PrepareDraw();
     VkPipeline Pipeline();
 
     Device &device_;
+    unsigned int slot_ = 0;
+    // The parallel section being recorded, zero outside one.
+    std::uint64_t section_ = 0;
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     std::array<RenderTarget, kMaxColorTargets> colors_{};
     unsigned int colorCount_ = 0;
@@ -373,6 +399,12 @@ private:
     void MarkAllDirty() { dirty_.fill(true); }
     VkQueryPool queryPool_ = VK_NULL_HANDLE;
     std::uint32_t query_ = 0;
+    // The parallel section's upload block (AllocateUpload).
+    UploadRange block_{};
+    VkDeviceSize blockSize_ = 0, blockUsed_ = 0;
+    std::uint64_t blockSection_ = 0;
+    // Pipelines this context used, read without the device's lock.
+    std::unordered_map<std::uint64_t, VkPipeline> pipelines_;
 };
 
 struct DeviceInfo
@@ -416,8 +448,22 @@ public:
     bool EndFrame();
     // Submits the commands recorded so far and waits for them. Inside a frame
     // the bound state and the frame's uploads stay valid; outside one, upload
-    // ranges (uniforms included) are reused afterwards.
+    // ranges (uniforms included) are reused afterwards. Not during a parallel
+    // section.
     void Flush();
+
+    // Inside a frame, records on several threads at once: the immediate
+    // context (keeping its bound state) and count contexts Parallel(0..count-1)
+    // (starting unbound) each record into their own secondary command buffer,
+    // which EndParallel runs in the frame in order, Parallel(0) first and the
+    // immediate context last. Until then each context is used by one thread at
+    // a time, an image's state is changed by one context only (others sample
+    // it as AssumeSampled declares), and nothing submits. False (nothing
+    // changes) outside a frame or with more than kMaxParallelContexts.
+    bool BeginParallel(unsigned int count);
+    Context &Parallel(unsigned int index) { return *parallel_[index]; }
+    void EndParallel();
+    bool InParallel() const { return parallelCount_ != 0; }
     // Time spent between the previous frame and the last BeginFrame waiting for
     // an earlier frame's submission (also when commands start before BeginFrame)
     // or for the swap chain's image.
@@ -463,9 +509,10 @@ public:
     VkBufferView EmptyTexelView() const { return emptyTexelView_; }
     VkSampler DefaultSampler() { return defaultSampler_; }
     std::uint64_t NextProgramId() { return ++programIds_; }
+    // known: a context's cache of pipelines it used, searched first.
     VkPipeline Pipeline(const Program &program, const std::array<BlendState, kMaxColorTargets> &blend,
         const VkFormat *colors, unsigned int colorCount, VkFormat depth, VkSampleCountFlagBits samples,
-        bool alphaToCoverage);
+        bool alphaToCoverage, std::unordered_map<std::uint64_t, VkPipeline> *known = nullptr);
     std::uint64_t VideoMemoryBudget(std::uint64_t *usage) const;
     VkDeviceAddress BufferAddress(VkBuffer buffer) const;
     // Storage for an acceleration structure of size bytes (ray-query devices).
@@ -484,6 +531,7 @@ public:
 
 private:
     friend class Image;
+    friend class Context;
     struct Frame
     {
         VkCommandPool pool = VK_NULL_HANDLE;
@@ -495,6 +543,8 @@ private:
         // Chunks added when the ring is full; allocations continue in the last.
         std::vector<Buffer> overflow;
         VkDeviceSize overflowUsed = 0;
+        // Secondary command buffers of parallel sections, one pool per context.
+        std::array<VkCommandPool, kMaxParallelContexts + 1> parallelPools{};
         std::uint64_t serial = 0;
         bool submitted = false;
     };
@@ -537,6 +587,15 @@ private:
     Buffer emptyBuffer_;
     VkBufferView emptyTexelView_ = VK_NULL_HANDLE;
     std::unique_ptr<Context> context_;
+    std::array<std::unique_ptr<Context>, kMaxParallelContexts> parallel_;
+    // Secondary command buffers of the section: the immediate context's, then
+    // Parallel(0..).
+    std::array<VkCommandBuffer, kMaxParallelContexts + 1> parallelCommands_{};
+    unsigned int parallelCount_ = 0;
+    std::uint64_t parallelSection_ = 0;
+    // Guards what contexts recording in parallel share: uploads, samplers,
+    // pipelines, image views, deferred destruction and image claims.
+    std::mutex mutex_;
     std::unique_ptr<Image> defaultTextures_[4];
     VkSampler defaultSampler_ = VK_NULL_HANDLE;
     std::vector<std::pair<SamplerDesc, VkSampler>> samplers_;

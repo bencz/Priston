@@ -7,6 +7,7 @@ add_library(PristonEngine STATIC
     scene/WorldBatchState.cpp
     scene/WorldFrameResources.cpp
     scene/SceneCommands.cpp
+    scene/ParallelPasses.cpp
     scene/ClipVolume.cpp
     scene/SkinnedBounds.cpp
     scene/MeshLod.cpp

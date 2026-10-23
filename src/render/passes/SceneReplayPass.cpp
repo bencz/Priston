@@ -14,19 +14,50 @@ namespace Priston::Render
 		worldCompleted_ = true;
 		// A prior clear/UI/texture barrier may already have drawn color with the
 		// previous shadow maps. Never replace those maps halfway through its scene.
-		if(sceneCaptureActive_ && sceneReplaySegments_ == 0)
+		const bool early = sceneCaptureActive_ && sceneReplaySegments_ == 0;
+		// The passes before the color replay record in parallel; the replay
+		// follows the occlusion and the ray scene it reads.
+		std::vector<unsigned int> replayAfter;
+		if(early)
 		{
-			UpdateCameraDepth(true);
-			UpdatePointShadows();
-			UpdateDirectionalShadows();
-			ResolveAmbientOcclusion();
+			int camera = -1, ray = -1;
+			if(PlanCameraDepth(true))
+				camera = static_cast<int>(parallelPasses_.Add([this](ModernContext &context) { RecordCameraDepth(context); },
+					{}, {cameraDepth_.DepthView(), cameraDepthMotion_ ? cameraDepth_.MotionView() : ModernTextureHandle{}}));
+			if(PlanPointShadows())
+				parallelPasses_.Add([this](ModernContext &context) { RecordPointShadows(context); }, {},
+					{pointShadowAtlas_.View(), pointShadowAtlas_.StaticView()});
+			if(PlanDirectionalShadows())
+			{
+				for(unsigned int cascade = 0; cascade < kDirectionalShadowCascadeCount; ++cascade)
+					parallelPasses_.Add([this, cascade](ModernContext &context) { RecordShadowCascade(context, cascade); },
+						{}, {shadowMap_.DepthViews()[cascade]});
+				if(rayCapturePlanned_)
+				{
+					ray = static_cast<int>(parallelPasses_.Add([this](ModernContext &context) { RecordRayScene(context); }));
+					replayAfter.push_back(static_cast<unsigned int>(ray));
+				}
+			}
+			if(PlanAmbientOcclusion())
+			{
+				std::vector<unsigned int> after;
+				for(const int pass : {camera, ray})
+					if(pass >= 0)
+						after.push_back(static_cast<unsigned int>(pass));
+				replayAfter.push_back(parallelPasses_.Add(
+					[this](ModernContext &context) { RecordAmbientOcclusion(context); }, after, {ambientOcclusion_.View()}));
+			}
 			currentWorldShadows_ = DirectionalShadowsReady();
 			PrepareVolumetricLight();
 			currentPointShadows_ = pointShadowFrameActive_;
 		}
 		// Later draws (effects, portraits) take neither occlusion nor jitter.
 		screenSpaceFrameActive_ = false;
-		FlushWorld();
+		parallelPasses_.Run(*backend_.Device(), [this](ModernContext &) { FlushWorld(); }, replayAfter,
+			!Presentation::CurrentDeveloperSettings().serialRecording);
+		stageRenderer_.MergeStatistics();
+		if(early)
+			FinishDirectionalShadows();
 		worldReplayed_ = true;
 		SetDirectionalShadowFrame(nullptr);
 		SetPointShadowFocus(nullptr);

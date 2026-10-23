@@ -21,6 +21,8 @@ class VulkanShadowMap
         return Initialize(device, {resolution, resolution, resolution});
     }
     void Shutdown();
+    // Renders a cascade with context; EndCascades restores the context's
+    // targets. Contexts recording in parallel may each render cascades.
     void BeginCascade(Vulkan::Context *context, unsigned int cascade);
     void EndCascades(Vulkan::Context *context);
 
@@ -43,9 +45,10 @@ class VulkanShadowMap
   private:
     bool ready_ = false;
     std::array<int, kDirectionalShadowCascadeCount> resolutions_{};
-    bool passActive_ = false;
     std::array<std::unique_ptr<Vulkan::Image>, kDirectionalShadowCascadeCount> depth_;
     std::array<Vulkan::Image *, kDirectionalShadowCascadeCount> views_{};
-    Vulkan::TargetState saved_;
+    // Per context slot: the targets its first BeginCascade replaced.
+    std::array<bool, Vulkan::kMaxParallelContexts + 1> passActive_{};
+    std::array<Vulkan::TargetState, Vulkan::kMaxParallelContexts + 1> saved_{};
 };
 } // namespace Priston::Render

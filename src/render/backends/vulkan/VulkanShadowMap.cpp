@@ -48,17 +48,19 @@ void VulkanShadowMap::Shutdown()
     views_ = {};
     ready_ = false;
     resolutions_ = {};
-    passActive_ = false;
+    passActive_ = {};
+    saved_ = {};
 }
 
 void VulkanShadowMap::BeginCascade(Vulkan::Context *context, unsigned int cascade)
 {
     if(!ready_ || !context || cascade >= kDirectionalShadowCascadeCount)
         return;
-    if(!passActive_)
+    const unsigned int slot = context->Slot();
+    if(!passActive_[slot])
     {
-        passActive_ = true;
-        saved_ = context->SaveTargets();
+        passActive_[slot] = true;
+        saved_[slot] = context->SaveTargets();
     }
     context->UnbindTextures(kVulkanTextureBindingBase + 8, kDirectionalShadowCascadeCount + 1);
     Vulkan::RenderTarget target{depth_[cascade].get()};
@@ -70,11 +72,12 @@ void VulkanShadowMap::BeginCascade(Vulkan::Context *context, unsigned int cascad
 
 void VulkanShadowMap::EndCascades(Vulkan::Context *context)
 {
-    if(!ready_ || !context || !passActive_)
+    if(!ready_ || !context || !passActive_[context->Slot()])
         return;
-    context->RestoreTargets(saved_);
-    saved_ = {};
-    passActive_ = false;
+    const unsigned int slot = context->Slot();
+    context->RestoreTargets(saved_[slot]);
+    saved_[slot] = {};
+    passActive_[slot] = false;
 }
 bool VulkanShadowMap::ReadDepth(Vulkan::Context *context, unsigned int cascade, std::vector<float> &depth,
     int &size) const

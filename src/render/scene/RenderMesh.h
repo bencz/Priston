@@ -378,6 +378,31 @@ namespace Render
 		// Camera depth for screen-space occlusion, drawn through the shadow path.
 		std::uint64_t depthPrepassDraws = 0;
 		std::uint64_t depthPrepassTriangles = 0;
+
+		DrawStatistics &operator+=(const DrawStatistics &other)
+		{
+			testedBatches += other.testedBatches;
+			rejectedBatches += other.rejectedBatches;
+			submittedDraws += other.submittedDraws;
+			submittedTriangles += other.submittedTriangles;
+			pointLightsTested += other.pointLightsTested;
+			pointLightsSelected += other.pointLightsSelected;
+			constantBufferUpdates += other.constantBufferUpdates;
+			constantBufferBytes += other.constantBufferBytes;
+			actorPaletteUpdates += other.actorPaletteUpdates;
+			actorPaletteBytes += other.actorPaletteBytes;
+			skinnedDraws += other.skinnedDraws;
+			skinnedShadowTested += other.skinnedShadowTested;
+			skinnedShadowRejected += other.skinnedShadowRejected;
+			textureBindings += other.textureBindings;
+			pipelineStateChanges += other.pipelineStateChanges;
+			shadowCascadesUpdated += other.shadowCascadesUpdated;
+			shadowDraws += other.shadowDraws;
+			shadowTriangles += other.shadowTriangles;
+			depthPrepassDraws += other.depthPrepassDraws;
+			depthPrepassTriangles += other.depthPrepassTriangles;
+			return *this;
+		}
 	};
 
 	void UpdateBatchBounds(std::vector<MeshBatch> &batches, const std::vector<WorldVertex> &vertices, const std::vector<unsigned int> &indices);

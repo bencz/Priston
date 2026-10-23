@@ -59,6 +59,7 @@ void VulkanGpuFrameProfiler::BeginFrame(Vulkan::Context *context, std::uint64_t 
 
 void VulkanGpuFrameProfiler::Begin(Vulkan::Context *context, GpuProfilePass pass)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if(!current_ || !context || !current_->Begin(pass))
         return;
     Write(*context, static_cast<std::uint32_t>(pass) * 2);
@@ -66,6 +67,7 @@ void VulkanGpuFrameProfiler::Begin(Vulkan::Context *context, GpuProfilePass pass
 
 void VulkanGpuFrameProfiler::End(Vulkan::Context *context, GpuProfilePass pass)
 {
+    std::lock_guard<std::mutex> lock(mutex_);
     if(!current_ || !context || !current_->End(pass))
         return;
     Write(*context, static_cast<std::uint32_t>(pass) * 2 + 1);

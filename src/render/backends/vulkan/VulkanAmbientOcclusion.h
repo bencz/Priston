@@ -23,6 +23,8 @@ class VulkanAmbientOcclusion
     // viewport are restored.
     bool Resolve(Vulkan::Device *device, Vulkan::Context *context, Vulkan::Image *depth, int width, int height,
         const AmbientOcclusionShaderConstants &constants, VulkanRayScene *rayScene = nullptr);
+    // Allocates the targets Resolve renders, ahead of recording it elsewhere.
+    bool Prepare(Vulkan::Device &device, int width, int height) { return Ready() && ResizeTargets(device, width, height); }
     bool RayTracingReady() const { return occlusionRay_.Valid(); }
     bool Ready() const { return occlusion_.Valid(); }
     // Filtered result (x ambient visibility, y sun visibility, z camera distance).

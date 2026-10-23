@@ -17,6 +17,7 @@
 #include "render/scene/ShadowFrameResources.h"
 #include "render/scene/WorldFrameResources.h"
 #include "render/scene/SceneCommands.h"
+#include "render/scene/ParallelPasses.h"
 #include "render/scene/PointShadow.h"
 #include "render/shared/PointShadowCache.h"
 
@@ -305,7 +306,19 @@ namespace Render
 			const float worldAnchor[3], DWORD renderTime, float alphaRef, std::optional<BlendMode> blend = {},
 			const BatchLodState *lod = nullptr, const void *instance = nullptr);
 
+		// Each shadow and camera pass is planned (its decisions and the state
+		// later passes read, on the calling thread) and then recorded with any
+		// context: CompleteWorld records them in parallel (ParallelPasses), the
+		// Update functions plan and record one pass on the immediate context.
 		void UpdateDirectionalShadows();
+		// The cascade matrices of the pending shadow frame and the ray scene's
+		// capture; false when no cascade is due.
+		bool PlanDirectionalShadows();
+		void RecordShadowCascade(ModernContext &context, unsigned int cascade);
+		// The casters into the ray scene, then its build (rayCapturePlanned_).
+		void RecordRayScene(ModernContext &context);
+		// Ends the frame's caster collection, once every pass replayed it.
+		void FinishDirectionalShadows();
 		// Brings VSync, the scene MSAA limit and the screen-space effect programs
 		// in line with Presentation::CurrentGraphicsSettings when they changed;
 		// called before anything of a frame is recorded.
@@ -317,9 +330,13 @@ namespace Render
 		// beforeReplay: in CompleteWorld, so that occlusion and reflections serve
 		// the color replay; at EndFrame only the motion remains to be drawn.
 		void UpdateCameraDepth(bool beforeReplay);
+		bool PlanCameraDepth(bool beforeReplay);
+		void RecordCameraDepth(ModernContext &context);
 		// Resolves the occlusion UpdateCameraDepth prepared, after the shadow
 		// pass built the frame's ray scene.
 		void ResolveAmbientOcclusion();
+		bool PlanAmbientOcclusion();
+		void RecordAmbientOcclusion(ModernContext &context);
 		void PopulateAmbientOcclusion(StageShaderConstants &constants) const;
 		// Temporal antialiasing and motion blur (TemporalPass.cpp).
 		void ResolveTemporalFrame();
@@ -343,16 +360,22 @@ namespace Render
 		void BeginLocalProbeFrame();
 		void PopulateLocalProbe(StageShaderConstants &constants) const;
 		void UpdateLocalProbe();
-		void DrawShadowCasters(const float* matrix, const ShadowCascadeReplay* cascadeReplay = nullptr,
+		void DrawShadowCasters(ModernContext &context, const float* matrix,
+			const ShadowCascadeReplay* cascadeReplay = nullptr, bool motion = false);
+		void DrawStageShadowCasters(ModernContext &context, const float* matrix,
+			ShadowBatchFilter filter = ShadowBatchFilter::All, const ShadowCascadeReplay* cascadeReplay = nullptr,
 			bool motion = false);
-		void DrawStageShadowCasters(const float* matrix, ShadowBatchFilter filter = ShadowBatchFilter::All,
-			const ShadowCascadeReplay* cascadeReplay = nullptr, bool motion = false);
-		void DrawActorShadowCasters(const float* matrix, const std::vector<std::size_t>* candidates,
-			const ShadowCascadeReplay* cascadeReplay = nullptr, bool motion = false);
+		void DrawActorShadowCasters(ModernContext &context, const float* matrix,
+			const std::vector<std::size_t>* candidates, const ShadowCascadeReplay* cascadeReplay = nullptr,
+			bool motion = false);
 		void CollectPointShadowLights(const FramePointLights& lights, const StageShaderConstants& view);
 		std::uint64_t PointShadowStaticKey(const float light[4]) const;
 		void PreparePointShadowCasters();
 		void UpdatePointShadows();
+		// Selects the lamps, their casters and the faces to rebuild; false when
+		// no face is due.
+		bool PlanPointShadows();
+		void RecordPointShadows(ModernContext &context);
 		void PopulatePointShadowConstants(StageShaderConstants* constants, bool receive = true) const;
 
 		// linearOutput: the interface is drawn into the linear HDR scene.
@@ -371,7 +394,8 @@ namespace Render
 		ModernShadowMap shadowMap_;
 		// Ray-traced sun shadows (RayTracing), rebuilt with the cascades each frame.
 		ModernRayScene rayScene_;
-		void CaptureRayScene(const float *matrix);
+		bool directionalShadowsPlanned_ = false, rayCapturePlanned_ = false;
+		ParallelPasses parallelPasses_;
 		ModernPointShadowAtlas pointShadowAtlas_;
 		// Backdrop draws of this frame are redrawn into the environment probe at
 		// EndFrame; physically based materials use it from the next frame. One
@@ -392,6 +416,7 @@ namespace Render
 		bool shadowFocusSeen_ = false;
 		float shadowFocusWorld_[3] = {};
 		ModernCameraDepth cameraDepth_;
+		bool cameraDepthMotion_ = false;
 		ModernAmbientOcclusion ambientOcclusion_;
 		ModernTemporalAntialiasing temporal_;
 		ModernMotionBlur motionBlur_;
@@ -485,6 +510,22 @@ namespace Render
 		// Dynamic caster footprints: this frame's, and those present in the composed face.
 		std::array<std::array<PointShadowRect, kPointShadowFaceCount>, kPointShadowLightCount>
 			pointShadowFaceRects_{}, pointShadowComposedRects_{};
+		// What RecordPointShadows renders, as PlanPointShadows chose it.
+		struct PointShadowPlan
+		{
+			float matrices[kPointShadowLightCount][kPointShadowFaceCount][16]{};
+			bool projected[kPointShadowLightCount][kPointShadowFaceCount]{};
+			bool stageDynamic[kPointShadowLightCount][kPointShadowFaceCount]{};
+			// Lamps whose static stage depth is redrawn.
+			std::vector<unsigned> staticSlots;
+			// Per lamp: faces composed this frame, and those copied whole from the
+			// static depth (the others restore restore[][] from it).
+			unsigned faces[kPointShadowLightCount]{};
+			unsigned uncomposed[kPointShadowLightCount]{};
+			PointShadowRect restore[kPointShadowLightCount][kPointShadowFaceCount]{};
+			bool dynamicDraws = false;
+		};
+		PointShadowPlan pointShadowPlan_;
 		unsigned pointShadowUpdates_ = 0;
 		std::uint64_t pointShadowDraws_ = 0;
 		double pointShadowCpuMs_ = 0;

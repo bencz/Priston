@@ -24,6 +24,7 @@
 namespace Priston::Render
 {
 using ModernRenderBackend = VulkanRenderBackend;
+using ModernContext = Vulkan::Context;
 using ModernGpuFrameProfiler = VulkanGpuFrameProfiler;
 using ModernFilterEffect = VulkanFilterEffect;
 using ModernStageRenderer = VulkanStageRenderer;

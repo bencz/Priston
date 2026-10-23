@@ -881,8 +881,10 @@ portraits) are never tagged. During a screen-space frame the stage and actor
 shadow casters are captured even when no shadow is active, because the pass
 draws them.
 
-Camera depth. In `CompleteWorld`, before the local atlas and the cascades
-(which release the caster arena), `UpdateCameraDepth` binds the single-sample
+Camera depth. In `CompleteWorld`, recorded beside the local atlas and the
+cascades (the caster arena is released once all of them replayed it; see
+[parallel recording](../architecture/render-pipeline.md#frame-state-and-completion-conditions)),
+the camera depth pass (`PlanCameraDepth`, `RecordCameraDepth`) binds the single-sample
 32-bit float depth target of the scene size (with the RG16F motion target in a
 frame that needs motion) and replays every captured caster through the camera
 matrix with the view's level of detail (`DrawShadowCasters`,
@@ -890,7 +892,7 @@ matrix with the view's level of detail (`DrawShadowCasters`,
 batches except shadow masks, alpha-tested cutouts at the shadow reference.
 Unlike the cascades, which cast from both faces, the camera view culls each
 range as the color pass does: `ShadowCascadeReplay::cameraView` keeps batches of
-different `CullMode` in separate ranges and `BeginShadowPass(motion, true)` binds
+different `CullMode` in separate ranges and `BeginShadowPass(context, motion, true)` binds
 back-face culling per range, without the casters' depth bias. Open single-sided
 geometry seen from behind (a Ricarten spire seen from below) therefore stays out
 of the depth, where it would cover sky with a surface that reflections, the
@@ -1526,10 +1528,12 @@ range order are unchanged. This applies to directional and local maps. The
 camera-depth pass reuses these programs culled like the color pass and without
 bias; with motion it writes the motion target's red/green channels.
 
-Each directional update and each local-atlas update opens one stage-renderer
-shadow pass after its first target selection (`BeginShadowPass`) and closes it
-(`EndShadowPass`) before the shadow map's `EndCascades` (atlas `EndPass`)
-restores the scene target. Between these calls only shadow-map target, clear, face-copy and viewport calls
+Each cascade and each local-atlas update opens one stage-renderer shadow pass
+on its context after its first target selection (`BeginShadowPass(context)`) and
+closes it (`EndShadowPass`) before the shadow map's `EndCascades` (atlas
+`EndPass`) restores the context's targets; the pass state belongs to the
+context, so cascades recording in parallel do not share it. Between these calls
+only shadow-map target, clear, face-copy and viewport calls
 and GPU timestamp queries may use the context; no color, UI, projected or
 upload work is interleaved. The Vulkan context records only the state that
 changed since the previous draw (program/pipeline, raster and blend state,

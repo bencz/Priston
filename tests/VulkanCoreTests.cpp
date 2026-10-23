@@ -7,6 +7,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <stdexcept>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -198,6 +199,65 @@ void TestClearAndDraw(Device &device)
         "the mip chain did not carry mip 0");
 }
 
+// A parallel context clears an image another thread records; the immediate
+// context samples it in the same section and must see the clear, since the
+// parallel commands run first.
+void TestParallelRecording(Device &device)
+{
+    ImageDesc desc;
+    desc.width = desc.height = kSize;
+    desc.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    auto produced = device.CreateImage(desc, "parallel produced");
+    auto target = device.CreateImage(desc, "parallel target");
+    Require(produced && target, "parallel images creation failed");
+    Program program;
+    Require(program.Create(device, CompiledShaders::UiVertex, &CompiledShaders::UiFragment, UiLayout()),
+        "UI program creation failed");
+    Require(device.BeginFrame(), "parallel frame failed");
+    const float green[4] = {0.0f, 1.0f, 0.0f, 1.0f}, red[4] = {1.0f, 0.0f, 0.0f, 1.0f};
+    const float blue[4] = {0.0f, 0.0f, 1.0f, 1.0f}, white[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    Context &immediate = device.Immediate();
+    immediate.SetRenderTarget(produced.get());
+    immediate.ClearColor(0, green);
+    immediate.TransitionForSampling(*produced);
+    immediate.SetRenderTarget(target.get());
+    immediate.ClearColor(0, blue);
+    const auto vertices = LeftHalf(white);
+    const UploadRange vertexData = device.AllocateUpload(vertices.size() * sizeof(TestVertex));
+    std::memcpy(vertexData.data, vertices.data(), vertices.size() * sizeof(TestVertex));
+
+    Require(!device.BeginParallel(kMaxParallelContexts + 1), "too many parallel contexts were accepted");
+    Require(device.BeginParallel(1) && device.InParallel(), "parallel section did not begin");
+    Require(device.Parallel(0).Slot() == 1 && device.Immediate().Slot() == 0, "context slots are wrong");
+    device.Immediate().AssumeSampled(*produced);
+    std::thread worker([&] {
+        Context &context = device.Parallel(0);
+        context.SetRenderTarget(produced.get());
+        context.ClearColor(0, red);
+        context.TransitionForSampling(*produced);
+    });
+    Context &draw = device.Immediate();
+    draw.SetProgram(&program);
+    draw.SetBlendAll(BlendState{});
+    draw.SetRaster(RasterState{});
+    const UiConstants constants = PixelConstants(true);
+    draw.SetUniform(0, &constants, sizeof(constants));
+    draw.SetTexture(kVulkanTextureBindingBase + 0, produced.get(), device.DefaultSampler());
+    draw.SetVertexBuffer(0, vertexData.buffer, vertexData.offset);
+    draw.Draw(6);
+    draw.UnbindTextures(kVulkanTextureBindingBase + 0, 1);
+    worker.join();
+    device.EndParallel();
+    Require(!device.InParallel(), "parallel section did not end");
+    Require(device.EndFrame(), "parallel frame submission failed");
+    std::vector<unsigned char> bytes;
+    Require(device.ReadImage(*target, 0, 0, bytes), "parallel readback failed");
+    Require(Near(Pixel(bytes, 5, 30), 255, 0, 0), "the immediate context ran before the parallel context");
+    Require(Near(Pixel(bytes, 60, 30), 0, 0, 255), "the immediate context lost its bound target");
+    Require(device.ReadImage(*produced, 0, 0, bytes) && Near(Pixel(bytes, 40, 40), 255, 0, 0),
+        "the parallel clear did not reach its image");
+}
+
 void TestPrograms(Device &device)
 {
     using namespace CompiledShaders;
@@ -307,6 +367,7 @@ int main()
         std::printf("Vulkan device: %s (%s)\n", device.Info().renderer.c_str(), device.Info().version.c_str());
         TestClearAndDraw(device);
         TestPrograms(device);
+        TestParallelRecording(device);
         TestGpuFrameProfiler(device);
     }
     catch(const std::exception &error)

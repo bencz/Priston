@@ -29,7 +29,10 @@ completes when its work returns or throws; `Wait(handle)` rethrows the
 exception. A thread in `Wait` runs queued jobs (highest priority first) until
 its job completes, so a job may submit and wait for other jobs, and every
 worker may be waiting at once without deadlock: `Submit` also wakes waiting
-threads.
+threads. `Wait(handle, false)` keeps the thread for its own work once the job
+completes: it runs queued jobs only while no worker is free to take them (a
+worker that takes a job and leaves none free wakes such waiters), so the queue
+never stalls behind long background jobs.
 
 `ParallelFor(count, body, priority)` runs `body(index)` for every index below
 `count`. It submits `min(count - 1, workers)` helper jobs that, like the calling
@@ -57,12 +60,13 @@ for those jobs before their own destruction:
 |---|---|---|
 | Mesh level-of-detail generation (`SubmitMeshLods`) | `Background` | One job per request; its batch groups spread with `ParallelFor` (`BuildMeshLods` with one worker stays on the calling thread) |
 | Asset texture preparation (`AssetTexturePreparation`) | `Normal` | One job per texture; a cancelled generation's jobs skip their work |
+| World pass recording (`ParallelPasses`, CompleteWorld) | `Frame` | One job per pass with the pass dependencies; the calling thread waits without help for the color replay's inputs when a worker is free for every pass, then records the replay |
 
 ## Tests
 
 `job-system` (`tests/JobSystemTests.cpp`) checks dependency order (a chain and
 a diamond, and completed or empty dependencies), that `ParallelFor` runs every
 index once, exception propagation from jobs and `ParallelFor`, nested
-submission and waiting from every worker at once, and that with every worker
+submission and waiting from every worker at once, that with every worker
 held one released worker takes frame work before background work queued
-earlier.
+earlier, and that a wait without help runs a job no worker can take.

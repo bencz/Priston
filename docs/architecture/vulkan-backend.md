@@ -127,7 +127,41 @@ viewport is flipped (negative height) so that clip y points up.
     no barrier. Per-pass barriers made that filter 1.07 ms instead of 0.26 ms
     on a GTX 1050 Ti.
 - **Pipelines** are cached per program, blend state, attachment formats, sample
-  count and alpha-to-coverage; everything else is dynamic.
+  count and alpha-to-coverage; everything else is dynamic. Each context keeps
+  the pipelines it used, read without the device's lock.
+
+### Parallel recording
+
+Inside a frame, `Device::BeginParallel(count)` lets several threads record at
+once:
+
+- The immediate context (keeping its bound state) and `count` contexts
+  `Parallel(0..count-1)` (starting unbound, `Slot()` 1 and up) each record into a
+  secondary command buffer from a pool of their own per frame in flight.
+  `EndParallel` ends them and runs them in the frame's primary command buffer
+  in order: `Parallel(0)` first, the immediate context last; the immediate
+  context then continues in the primary with its bound state.
+- Each context is used by one thread at a time. Nothing submits meanwhile
+  (`Flush` is refused).
+- Image state: a context changes an image's tracked state only after claiming
+  it for the section; a second context changing the same image is logged as an
+  error (`parallel contexts ... both change image`). Reads in the state an image
+  is already in change nothing, so contexts share sampled textures (uploads
+  leave textures sampled). An image an earlier context writes is declared with
+  `AssumeSampled` on every later context before recording starts; its producer
+  ends with `TransitionForSampling`, whose barrier orders the later contexts'
+  reads, and they sample it without a barrier of their own.
+- Shared device state is guarded by one mutex: the upload ring, samplers,
+  pipelines, single-subresource views, deferred destruction and image claims.
+  In a section each context sub-allocates its uploads from a 64 KiB block of
+  the ring it reserved (`Context::AllocateUpload`), so the per-draw uniforms do
+  not contend.
+
+`ParallelPasses` (`render/scene`) schedules the world passes on it, one job
+per pass ([render pipeline](render-pipeline.md#frame-state-and-completion-conditions)).
+The stage renderer keeps its pass state and statistics per context slot and
+guards the palette cache and asset samplers it shares; the GPU profiler and
+shadow maps accept spans and cascades from several contexts.
 
 `vulkan-core` (`tests/VulkanCoreTests.cpp`) checks, offscreen:
 
@@ -137,6 +171,10 @@ viewport is flipped (negative height) so that clip y points up.
 - a sampled texture uploaded through the ring;
 - alpha blending;
 - a blit mip chain;
+- parallel recording: a parallel context clears an image on another thread
+  while the immediate context samples it in the same section, and the result
+  shows the clear (the parallel commands run first, the immediate context keeps
+  its target); too many contexts are refused;
 - program creation for every manifest pair;
 - a driver-compiled pipeline for every full-screen program;
 - the GPU frame profiler's timestamp ring (`VulkanGpuFrameProfiler`, linked

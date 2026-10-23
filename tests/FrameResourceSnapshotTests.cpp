@@ -168,7 +168,7 @@ void TestShadowFrameResourceLifetime(ModernRenderBackend &backend)
     for(int axis = 0; axis < 4; ++axis) constants.worldViewProjection[axis * 5] = 1.0f;
     Require(backend.BeginFrame(), "shadow fixture frame failed");
     shadow.BeginCascade(backend.Context(), 0);
-    renderer.BeginShadowPass();
+    renderer.BeginShadowPass(*backend.Context());
     renderer.DrawShadow(backend.Context(), snapshot.mesh, constants, snapshot.batches, &snapshot.textures);
     renderer.EndShadowPass(backend.Context());
     shadow.EndCascades(backend.Context());

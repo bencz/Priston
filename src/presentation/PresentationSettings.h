@@ -89,6 +89,9 @@ struct DeveloperSettings
     bool renderStatistics = false;
     bool shadowTrace = false;
     bool projectedMetrics = false;
+    // The world passes record one after another on the immediate context
+    // instead of in parallel (A/B measurement).
+    bool serialRecording = false;
     // Frame-metrics CSV written while non-empty.
     std::string frameMetricsPath;
     // Operator-supplied scene description and entity count for the metrics CSV

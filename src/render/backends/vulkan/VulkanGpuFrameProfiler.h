@@ -9,7 +9,8 @@
 
 namespace Priston::Render
 {
-// Timestamp pairs per pass in one query pool per ring frame.
+// Timestamp pairs per pass in one query pool per ring frame. Begin and End
+// may come from contexts recording in parallel.
 class VulkanGpuFrameProfiler
 {
   public:
@@ -33,6 +34,7 @@ class VulkanGpuFrameProfiler
     Vulkan::Device *device_ = nullptr;
     std::array<FrameQueries, kGpuQueryFrameRingSize> frames_{};
     FrameQueries *current_ = nullptr;
+    std::mutex mutex_;
     double nanosecondsPerTick_ = 1.0;
     bool ready_ = false;
 };

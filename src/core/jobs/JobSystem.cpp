@@ -37,7 +37,14 @@ struct JobSystem::Impl
     std::condition_variable work, completed;
     std::deque<std::shared_ptr<JobState>> queues[3];
     std::vector<std::thread> workers;
+    // Workers waiting for a job.
+    unsigned int idle = 0;
     bool stopping = false;
+
+    bool Queued() const
+    {
+        return std::any_of(std::begin(queues), std::end(queues), [](const auto &queue) { return !queue.empty(); });
+    }
 
     // Under mutex: the highest-priority queued job, or none.
     std::shared_ptr<JobState> Take()
@@ -91,12 +98,19 @@ struct JobSystem::Impl
         for(;;)
         {
             std::shared_ptr<JobState> job;
+            bool unclaimed = false;
             {
                 std::unique_lock<std::mutex> lock(mutex);
+                ++idle;
                 work.wait(lock, [&] { return stopping || (job = Take()); });
+                --idle;
                 if(!job)
                     return;
+                unclaimed = idle == 0 && Queued();
             }
+            // Threads that wait without helping take jobs no free worker will.
+            if(unclaimed)
+                completed.notify_all();
             Run(job);
         }
     }
@@ -173,33 +187,31 @@ JobHandle JobSystem::Submit(std::function<void()> work, Priority priority, const
     return JobHandle(job);
 }
 
-void JobSystem::Wait(const JobHandle &handle)
+void JobSystem::Wait(const JobHandle &handle, bool help)
 {
     const auto &job = handle.state_;
     if(!job)
         return;
+    std::unique_lock<std::mutex> lock(impl_->mutex);
     while(!job->done.load(std::memory_order_acquire))
     {
-        std::shared_ptr<JobState> other;
-        {
-            std::unique_lock<std::mutex> lock(impl_->mutex);
-            if(job->done.load(std::memory_order_acquire))
-                break;
-            other = impl_->Take();
-            if(!other)
+        if(impl_->stopping)
+            return;
+        // Without help, only jobs no free worker will take.
+        if(help || impl_->idle == 0)
+            if(auto other = impl_->Take())
             {
-                impl_->completed.wait(lock, [&] {
-                    return job->done.load(std::memory_order_acquire) || impl_->stopping ||
-                        std::any_of(std::begin(impl_->queues), std::end(impl_->queues),
-                            [](const auto &queue) { return !queue.empty(); });
-                });
-                if(impl_->stopping && !job->done.load(std::memory_order_acquire))
-                    return;
+                lock.unlock();
+                impl_->Run(other);
+                lock.lock();
                 continue;
             }
-        }
-        impl_->Run(other);
+        impl_->completed.wait(lock, [&] {
+            return job->done.load(std::memory_order_acquire) || impl_->stopping ||
+                ((help || impl_->idle == 0) && impl_->Queued());
+        });
     }
+    lock.unlock();
     if(job->error)
         std::rethrow_exception(job->error);
 }

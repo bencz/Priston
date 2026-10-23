@@ -146,7 +146,7 @@ zero. Each counter is reset at BeginFrame, not at an intermediate replay/UI pass
 | pointLightsTested / pointLightsSelected | Existing stage-renderer totals over batch light selections; repeated lights count again in each batch, not unique emitters or shader invocations |
 | pointShadowCandidates / pointShadowResidents / pointShadowUpdates | Distinct collected emitters, valid occupied layers with nonzero strength (including retiring layers), and fully refreshed emitters; the same counts as the diagnostics overlay |
 | pointShadowDraws | Actual local-shadow draw commands, a subset of shadowDraws; not the number of cube faces or emitters |
-| pointShadowCpuMs | Inclusive CPU time in UpdatePointShadows: selection, caster-revision invalidation, scheduling and backend submission. Excludes candidate collection/first atlas allocation and does not wait for GPU completion |
+| pointShadowCpuMs | Inclusive CPU time of the point-shadow pass: planning (selection, caster-revision invalidation, scheduling) and recording, which may run on a worker. Excludes candidate collection/first atlas allocation and does not wait for GPU completion |
 | waitMs | CPU time blocked before rendering in `BeginFrame`: the wait for the reused frame-in-flight fence plus swap chain image acquisition (`vkAcquireNextImageKHR`); excluded from submitMs |
 
 The point-light fields occupy zero-based CSV columns 33--39, after the three
@@ -154,7 +154,7 @@ optional CPU-scope columns. Ordinary CPU rows leave columns 30--32 empty.
 The local-shadow CPU timer uses the existing opt-in duration scope: it performs
 no clock reads when both diagnostics and CSV recording are disabled. Work
 counters reset at BeginFrame, including frames that never update a local map.
-A frame that does not enter UpdatePointShadows has zero local CPU time and
+A frame that does not plan point shadows has zero local CPU time and
 draw counts. Selection/invalidation can consume CPU time without refreshing a
 map. The GPU pointShadows scope is emitted only when refresh work begins; absent
 GPU data must not be substituted with zero.
@@ -389,12 +389,12 @@ execute through the same UI pass.
    interleaving of world, projected primitives, screen draws, scissor, depth
    clears and visibility queries.
 5. SceneReplayPass::CompleteWorld renders the camera depth (with motion in a
-   temporal frame) and its screen-space occlusion, then updates the local atlas
-   and cascades before replay if no early
-   replay has occurred and prepares the volumetric sunlight from those cascades,
-   then ends caster collection and clears active outdoor
-   environment lighting. Captured draws retain their own values. Authored lighting is
-   restored before effects and portraits.
+   temporal frame) and its screen-space occlusion, the local atlas and the
+   cascades before replay if no early replay has occurred, recording these
+   passes and the color replay in parallel (below), and prepares the volumetric
+   sunlight from those cascades, then ends caster collection and clears active
+   outdoor environment lighting. Captured draws retain their own values.
+   Authored lighting is restored before effects and portraits.
 6. Effects, sin3D, DrawPat2D, filters and map retain their call positions.
    GameHud composes labels/portraits/interface and calls Flip. Zoom uses
    VirtualDrawGameState; opening has its own DrawOpening/Flip.
@@ -445,25 +445,50 @@ it true. Current-world shadow updates run before replay when both conditions hol
 - sceneCaptureActive is true;
 - sceneReplaySegments is zero.
 
-Within that scope, `UpdateCameraDepth` runs first: it requires a screen-space
-frame, the camera named by the first world draw and either the occlusion
-programs or motion for the frame's temporal effects. Point shadows require pendingPointShadows and a ready atlas;
-directional updates require pendingShadowFrameValid and ready maps. Enabling
-their collection also requires the corresponding active source/focus. The atlas
-updates first because directional completion releases their shared caster arena.
+Within that scope each pass is planned in order on the calling thread: the
+camera depth (`PlanCameraDepth`: a screen-space frame, the camera named by the
+first world draw and either the occlusion programs or motion for the frame's
+temporal effects), the point shadows (`PlanPointShadows`: pendingPointShadows and
+a ready atlas), the cascades and the ray scene's capture
+(`PlanDirectionalShadows`: pendingShadowFrameValid and ready maps) and the
+occlusion (`PlanAmbientOcclusion`). Enabling their collection also requires the
+corresponding active source/focus. Planning makes every decision and sets every
+piece of state later passes and the color replay read (cascade matrices and
+validity, lamp slots and faces, reflection and occlusion requests, allocated
+targets); recording only records commands.
+
+The passes then record in parallel (`ParallelPasses`, `render/scene`): the camera
+depth, the point shadows, each cascade and the ray scene's capture record on the
+job system's workers into their own contexts
+([parallel recording](vulkan-backend.md#parallel-recording)), the occlusion after
+the camera depth and the ray scene, and the color replay (`FlushWorld`) on the
+calling thread with the immediate context once the occlusion and the ray scene
+have recorded, since it reads their results. The GPU runs them in that order,
+the color replay last. Each pass leaves the images it writes (camera depth and
+motion, both atlas layers, each cascade, the occlusion) sampled, and later passes
+sample them without barriers. The parallel contexts' draw statistics are merged
+afterwards, and the casters are released once every pass replayed them
+(`FinishDirectionalShadows`). `DevSerialRecording` records the same passes one
+after another on the immediate context instead; the image is identical. Measured
+on an i9-11900K (crowd benchmark, 30 actors with props at night, 960x504):
+CompleteWorld takes 2.0 ms in parallel and 2.9 ms serially, about 0.4 ms of
+frame CPU time; recording on other cores runs about 40% slower per pass than
+on the calling thread (caches), and the color replay (1.3 ms) bounds it.
 Current-point metadata is refreshed from cache ownership and fade state even
 when no layer is rendered. Retiring valid owners may fade out; invalid or
 reassigned slots cannot keep the old owner's receiver metadata. Matching still
 requires the exact authored light identity in the captured batch's light list.
 
-It then clears the occlusion request scope, FlushWorld, SetDirectionalShadowFrame(nullptr)
-and SetPointShadowFocus(nullptr), ending the collection scopes.
+It then clears the occlusion request scope, records the passes and FlushWorld,
+then SetDirectionalShadowFrame(nullptr) and SetPointShadowFocus(nullptr), ending
+the collection scopes.
 The completion guard is reset by BeginFrame, not by an arbitrary FlushWorld.
 
 EndFrame calls FlushWorld, disables capture, ends World timing, renders the
 camera depth with motion if no earlier pass did (a frame that replayed before
 CompleteWorld), and calls UpdatePointShadows followed by
-UpdateDirectionalShadows for pending fallback. Composition starts with the
+UpdateDirectionalShadows for pending fallback; these plan and record each pass on
+the immediate context. Composition starts with the
 volumetric sunlight, depth of field, temporal resolve and motion blur of a
 world-view frame, applied to the world layer when interface or a portrait was
 drawn into the scene after the world, with those overlays restored over the
@@ -596,6 +621,15 @@ again through `GetModernRenderSystem()`. Renderer code takes none of the game's
 critical sections, so waiting while the game thread holds `cSection_Main` or
 the draw section cannot deadlock. Benchmarks and tests that drive
 `ModernRenderSystem` directly keep calling `EndFrame` synchronously.
+
+Recording jobs. Inside `CompleteWorld`, while the game thread holds the
+renderer, the camera depth, point shadow, cascade, ray scene and occlusion
+passes record on the job system's workers into parallel Vulkan contexts and the
+game thread records the color replay; `CompleteWorld` returns only after every
+pass has recorded, so no worker touches the renderer outside that call. The
+workers read the frame's snapshots and the planned pass state and write only
+their own context, their own targets and the stage renderer's per-context
+state.
 `PresentationPacing.cpp` returns immediately unless the presentation fallback
 set a nonzero `pacingRate` (a driver that refused synchronization). Only then
 does it wait through `Priston::Platform::SleepUntil`. On Windows it uses a
@@ -1208,7 +1242,7 @@ loss is not implemented.
 | Depth of field | Thin-lens-shaped circle of confusion around the player (sharp from half its depth to 2400 units or 1.5 times its depth, sky never blurred), half-resolution background and foreground gathers with tile dilation, premultiplied foreground coverage, rotation integrated by the temporal resolve | One focus; disc bokeh only; translucent effects take the depth behind them |
 | Temporal | Jittered world draws with a -0.5 texture bias, per-instance motion vectors from the camera depth (previous camera and skinning palettes), variance-clipped TAA with Catmull-Rom history and CAS, velocity motion blur after the resolve | Translucent effects take the motion of the surface behind them; CPU-deformed meshes have camera motion only; no upscaling |
 | Composition | Scene-linear RGBA16F scene with MSAA; six-level bloom chain with an energy-conserving lens scatter of all light; Khronos PBR Neutral tone mapping (toe for physically based worlds) or AgX (`ToneMapper=agx`), exact sRGB encoding, an optional 3D colour grading table and triangular output dither; transient eye adaptation for physically based worlds; legacy accumulation blur and quarter-size bright contrast; photometric lamps (candela, inverse-square falloff) through an EV100 exposure metered from daylight; by day a clear-sky daylight model (air mass, spectral extinction) divides the classic level between sun and sky; directional sky/ground ambient; distance fog toward the backdrop sky behind the surface with sun in-scatter | Classic content, the sun and the ambient stay in display-referred classic units (the keys set the classic level of a horizontal surface; the sun's part reaches surfaces at 80%); the exposure is computed from the light model, not metered from the image |
-| Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches | Producer functions still mutate gameplay; arbitrary sorting/parallel replay is unsafe |
+| Submission | Immutable frame snapshots, reused capacities and per-draw state/constant caches; the shadow, camera-depth and occlusion passes record in parallel with the color replay | Producer functions still mutate gameplay; the color replay itself records on one thread; arbitrary sorting is unsafe |
 | Presentation | Vulkan swap chain of at least three images: FIFO with VSync, else immediate or mailbox when supported | Maximum achievable FPS remains scene-, CPU-, GPU- and driver-dependent |
 
 The PBR shaders evaluate direct metallic/roughness lighting and an image-based

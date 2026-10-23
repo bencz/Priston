@@ -305,6 +305,7 @@ automatically. Benchmarks and tests set them with `SetDeveloperSettings`.
 | `DevRenderStatistics` | boolean | Periodic render statistics in the log |
 | `DevShadowTrace` | boolean | Sun shadow focus and cascade trace in the log |
 | `DevProjectedMetrics` | boolean | Fine projected-geometry CPU spans (builds with `PRISTON_ENABLE_PROJECTED_PROFILING`) |
+| `DevSerialRecording` | boolean | The world passes before the color replay record one after another on the immediate context instead of in parallel on the job system (A/B measurement) |
 | `DevFrameMetrics` | file path | Writes the per-frame metrics CSV to this new file (existing files are refused) |
 | `DevMetricsScene` | text | Operator-supplied scene label in the metrics CSV |
 | `DevMetricsEntityCount` | text | Operator-supplied entity count in the metrics CSV |

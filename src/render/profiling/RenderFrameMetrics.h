@@ -147,6 +147,17 @@ public:
         if(!Enabled()) return;
         gpu_.End(backend_->Context(), pass);
     }
+    // A pass recorded by a parallel context.
+    void Begin(GpuProfilePass pass, ModernContext &context)
+    {
+        if(!Enabled()) return;
+        gpu_.Begin(&context, pass);
+    }
+    void End(GpuProfilePass pass, ModernContext &context)
+    {
+        if(!Enabled()) return;
+        gpu_.End(&context, pass);
+    }
     void BeforePresent()
     {
         if(!Enabled()) return;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 
@@ -18,6 +19,9 @@ namespace Priston::Render
 {
 using VulkanBatchTextureSet = BatchTextureSet<Vulkan::Image *>;
 
+// Draws stage and actor meshes. Contexts recording in parallel
+// (Vulkan::Device::BeginParallel) may draw at once: pass state and statistics
+// are kept per context slot, and the uploads they share are guarded.
 class VulkanStageRenderer
 {
   public:
@@ -49,10 +53,13 @@ class VulkanStageRenderer
         std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup> *groups = nullptr,
         const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr)
     {
-        rayVertexCount_ = static_cast<std::uint32_t>(geometry.vertexStorage.size / sizeof(SkinnedVertex));
+        if(!context)
+            return;
+        Recording &recording = RecordingOf(*context);
+        recording.rayVertexCount = static_cast<std::uint32_t>(geometry.vertexStorage.size / sizeof(SkinnedVertex));
         DrawSkinnedShadow(context, geometry.vertexBuffer, geometry.indexBuffer, batches, palette, boneCount, constants,
             textures, poseRevision, groups, cascadeReplay, previousPalette);
-        rayVertexCount_ = 0;
+        recording.rayVertexCount = 0;
     }
     void DrawSkinned(Vulkan::Context *context, const VulkanSkinnedGeometry &geometry,
         const std::vector<WorldBatchState> &batches, const float *palette, const ActorNormalMatrix *lighting,
@@ -87,33 +94,35 @@ class VulkanStageRenderer
         environmentViews_[2] = probe ? probe->Brdf() : nullptr;
         environmentSampler_ = probe ? probe->Sampler() : VK_NULL_HANDLE;
     }
-    // Culls as if front faces were clockwise, for targets rendered upside down.
-    // Until EndShadowPass only shadow-map target/viewport calls may use the context.
+    // Shadow draws with context until EndShadowPass; meanwhile only shadow-map
+    // target/viewport calls may use it.
     // motion selects the camera depth programs, which also write each
     // surface's screen motion (render target 0); see MotionVertex.
     // cameraView culls each range as the color pass does, without the caster
     // depth bias, for the frame camera's depth.
-    void BeginShadowPass(bool motion = false, bool cameraView = false) noexcept
+    void BeginShadowPass(const Vulkan::Context &context, bool motion = false, bool cameraView = false) noexcept
     {
-        inShadowPass_ = true;
-        motionPass_ = motion;
-        cameraViewPass_ = cameraView;
+        Recording &recording = RecordingOf(context);
+        recording.inShadowPass = true;
+        recording.motionPass = motion;
+        recording.cameraViewPass = cameraView;
     }
     // The ray-traced scene: shadow passes begun while it captures write the
     // casters into it; once built, world draws trace their sun shadows in it.
     void SetRayScene(VulkanRayScene *scene) { rayScene_ = scene && stageRay_.Valid() ? scene : nullptr; }
     // Static lamp shadow faces: small pieces within reach of the lamp (its
     // fixture) cast nothing; null ends the lamp's casters.
-    void SetCasterLight(const float *light) noexcept
+    void SetCasterLight(const Vulkan::Context &context, const float *light) noexcept
     {
-        casterLightActive_ = light != nullptr;
+        Recording &recording = RecordingOf(context);
+        recording.casterLightActive = light != nullptr;
         for(unsigned int i = 0; i < 4; ++i)
-            casterLight_[i] = light ? light[i] : 0.0f;
+            recording.casterLight[i] = light ? light[i] : 0.0f;
     }
-    void BeginRayCapture() noexcept
+    void BeginRayCapture(const Vulkan::Context &context) noexcept
     {
-        BeginShadowPass();
-        rayCapture_ = rayScene_ && rayScene_->Capturing();
+        BeginShadowPass(context);
+        RecordingOf(context).rayCapture = rayScene_ && rayScene_->Capturing();
     }
     void EndShadowPass(Vulkan::Context *context);
     void DrawShadow(Vulkan::Context *context, const VulkanMesh &mesh, const StageShaderConstants &constants,
@@ -127,23 +136,42 @@ class VulkanStageRenderer
         std::uint64_t poseRevision = 0, const std::vector<ShadowBatchGroup> *groups = nullptr,
         const ShadowCascadeReplay *cascadeReplay = nullptr, const float *previousPalette = nullptr);
 
-    const DrawStatistics &Statistics() const { return statistics_; }
-    // Depth draws since the given shadow counters belong to the camera depth pass.
-    void AttributeDepthPrepass(std::uint64_t firstShadowDraw, std::uint64_t firstShadowTriangle)
+    // The immediate context's statistics, with those of parallel contexts
+    // once MergeStatistics ran.
+    const DrawStatistics &Statistics() const { return recordings_[0].statistics; }
+    const DrawStatistics &Statistics(const Vulkan::Context &context) const
     {
-        statistics_.depthPrepassDraws += statistics_.shadowDraws - firstShadowDraw;
-        statistics_.depthPrepassTriangles += statistics_.shadowTriangles - firstShadowTriangle;
-        statistics_.shadowDraws = firstShadowDraw;
-        statistics_.shadowTriangles = firstShadowTriangle;
+        return recordings_[context.Slot()].statistics;
     }
-    void ResetStatistics() { statistics_ = DrawStatistics(); }
-    // Shadow draws since the given counters were not shadow-map draws.
-    void ExcludeShadowStatistics(std::uint64_t firstShadowDraw, std::uint64_t firstShadowTriangle)
+    // Adds the parallel contexts' statistics to the immediate context's.
+    void MergeStatistics();
+    // Depth draws of context since the given shadow counters belong to the camera depth pass.
+    void AttributeDepthPrepass(const Vulkan::Context &context, std::uint64_t firstShadowDraw,
+        std::uint64_t firstShadowTriangle)
     {
-        statistics_.shadowDraws = firstShadowDraw;
-        statistics_.shadowTriangles = firstShadowTriangle;
+        DrawStatistics &statistics = RecordingOf(context).statistics;
+        statistics.depthPrepassDraws += statistics.shadowDraws - firstShadowDraw;
+        statistics.depthPrepassTriangles += statistics.shadowTriangles - firstShadowTriangle;
+        statistics.shadowDraws = firstShadowDraw;
+        statistics.shadowTriangles = firstShadowTriangle;
     }
-    void RecordShadowCascadeUpdate() { ++statistics_.shadowCascadesUpdated; }
+    void ResetStatistics()
+    {
+        for(Recording &recording : recordings_)
+            recording.statistics = DrawStatistics();
+    }
+    // Shadow draws of context since the given counters were not shadow-map draws.
+    void ExcludeShadowStatistics(const Vulkan::Context &context, std::uint64_t firstShadowDraw,
+        std::uint64_t firstShadowTriangle)
+    {
+        DrawStatistics &statistics = RecordingOf(context).statistics;
+        statistics.shadowDraws = firstShadowDraw;
+        statistics.shadowTriangles = firstShadowTriangle;
+    }
+    void RecordShadowCascadeUpdate(const Vulkan::Context &context)
+    {
+        ++RecordingOf(context).statistics.shadowCascadesUpdated;
+    }
 
   private:
     struct UniformRange
@@ -165,14 +193,37 @@ class VulkanStageRenderer
         int current = -1;
         std::uint64_t generation = 0;
     };
+    // What one recording context draws with and counts; a cache line of its
+    // own, as contexts recording in parallel write it on every draw.
+    struct alignas(64) Recording
+    {
+        DrawStatistics statistics;
+        // Asset samplers this context resolved, read without the lock.
+        std::unordered_map<unsigned, VkSampler> assetSamplers;
+        StageShaderConstants lastConstants{};
+        UniformRange lastConstantsRange;
+        float casterLight[4] = {};
+        bool casterLightActive = false;
+        // The shadow draw's mesh has fixture spheres bound at stream 1.
+        bool fixtureBound = false;
+        bool rayCapture = false;
+        // The capture draw's reserved pose vertices and index buffer.
+        std::uint32_t rayBase = ~0u, rayVertexCount = 0;
+        VkBuffer rayIndexBuffer = VK_NULL_HANDLE;
+        bool inShadowPass = false, motionPass = false, cameraViewPass = false;
+        bool shadowSkinned = false;
+        VkSampler shadowMaterialSampler = VK_NULL_HANDLE;
+    };
+    Recording &RecordingOf(const Vulkan::Context &context) { return recordings_[context.Slot()]; }
 
     // Stage samplers 0-7: the shared anisotropic sampler for classic materials,
     // the authored sampling of each native texture otherwise.
-    bool ResolveMaterialSamplers(const MaterialDescriptor &material, VkSampler (&samplers)[kMaxMaterialTextureStages]);
+    bool ResolveMaterialSamplers(Recording &recording, const MaterialDescriptor &material,
+        VkSampler (&samplers)[kMaxMaterialTextureStages]);
     // Shadow maps, point shadows, probes, screen-space inputs (8-18).
     void BindFixedTextures(Vulkan::Context &context);
     void BindMaterialTextures(Vulkan::Context &context, Vulkan::Image *const *views, const VkSampler *samplers);
-    bool UpdateStageConstants(Vulkan::Context &context, const StageShaderConstants &data);
+    bool UpdateStageConstants(Vulkan::Context &context, Recording &recording, const StageShaderConstants &data);
     bool PrepareSkinningPalette(Vulkan::Context &context, const float *palette, int boneCount,
         std::uint64_t poseRevision);
     // Binds the view's clustered light list (19, 20) and records it in constants;
@@ -180,21 +231,22 @@ class VulkanStageRenderer
     bool BindLightClusters(Vulkan::Context &context, const FramePointLights &lights, StageShaderConstants &constants);
     void DestroyClusters();
     Vulkan::RasterState ColorRaster(CullMode cull, bool depthWrite) const;
-    void PrepareShadowPipeline(Vulkan::Context &context, bool skinned, VkBuffer vertexBuffer, VkBuffer indexBuffer);
+    void PrepareShadowPipeline(Vulkan::Context &context, Recording &recording, bool skinned, VkBuffer vertexBuffer,
+        VkBuffer indexBuffer);
     // Capture mode: posed vertices of the caster range into the ray scene,
     // with its base image for reflections.
-    bool CaptureRayRange(Vulkan::Context &context, unsigned int first, unsigned int count,
+    bool CaptureRayRange(Vulkan::Context &context, Recording &recording, unsigned int first, unsigned int count,
         const StageShaderConstants &state, Vulkan::Image *alpha, Vulkan::Image *base);
     bool RayTraced() const { return rayScene_ && rayScene_->Built(); }
-    bool DrawShadowRange(Vulkan::Context &context, unsigned int first, unsigned int count,
+    bool DrawShadowRange(Vulkan::Context &context, Recording &recording, unsigned int first, unsigned int count,
         const StageShaderConstants &state, Vulkan::Image *alpha, CullMode cull, Vulkan::Image *base = nullptr);
     void ReleaseShadowAlpha(Vulkan::Context &context);
-    bool VisibleBatch(const MeshBatch &batch, const ClipVolume &clipVolume)
+    static bool VisibleBatch(DrawStatistics &statistics, const MeshBatch &batch, const ClipVolume &clipVolume)
     {
-        ++statistics_.testedBatches;
+        ++statistics.testedBatches;
         if(!clipVolume.Intersects(batch))
         {
-            ++statistics_.rejectedBatches;
+            ++statistics.rejectedBatches;
             return false;
         }
         return true;
@@ -204,7 +256,9 @@ class VulkanStageRenderer
         const FramePointLights &frameLights, bool clustered, const float *worldAnchor, bool depthWriteEnabled,
         const std::vector<VulkanBatchTextureSet> *batchTextures, bool skinned, Bind &&bind);
 
-    DrawStatistics statistics_;
+    std::array<Recording, Vulkan::kMaxParallelContexts + 1> recordings_;
+    // Guards the palette uploads and asset samplers that contexts share.
+    std::mutex sharedMutex_;
     Vulkan::Device *device_ = nullptr;
     Vulkan::Program stage_, skinned_;
     Vulkan::Program shadowDepth_, shadowAlpha_, skinnedShadowDepth_, skinnedShadowAlpha_;
@@ -217,8 +271,6 @@ class VulkanStageRenderer
     VkSampler shadowAlphaSampler_ = VK_NULL_HANDLE;
     VkSampler shadowSampler_ = VK_NULL_HANDLE;
     std::unordered_map<unsigned, VkSampler> assetSamplers_;
-    StageShaderConstants lastConstants_{};
-    UniformRange lastConstantsRange_;
     SkinningPaletteCache paletteCache_;
     std::array<UniformRange, SkinningPaletteCache::Capacity> framePalettes_{};
     LightClusterCache lightClusters_;
@@ -233,18 +285,5 @@ class VulkanStageRenderer
     Vulkan::Image *reflectionViews_[2] = {};
 
     VulkanRayScene *rayScene_ = nullptr;
-    float casterLight_[4] = {};
-    bool casterLightActive_ = false;
-    // The shadow draw's mesh has fixture spheres bound at stream 1.
-    bool fixtureBound_ = false;
-    bool rayCapture_ = false;
-    // The capture draw's reserved pose vertices and index buffer.
-    std::uint32_t rayBase_ = ~0u, rayVertexCount_ = 0;
-    VkBuffer rayIndexBuffer_ = VK_NULL_HANDLE;
-    bool inShadowPass_ = false;
-    bool motionPass_ = false;
-    bool cameraViewPass_ = false;
-    bool shadowSkinned_ = false;
-    VkSampler shadowMaterialSampler_ = VK_NULL_HANDLE;
 };
 } // namespace Priston::Render

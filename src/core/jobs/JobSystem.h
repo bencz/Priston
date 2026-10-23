@@ -52,7 +52,9 @@ class JobSystem
     JobHandle Submit(std::function<void()> work, Priority priority = Priority::Normal,
         const std::vector<JobHandle> &dependencies = {});
     // Returns once job completed; rethrows the exception its work threw.
-    void Wait(const JobHandle &job);
+    // Meanwhile the thread runs queued jobs; without help, only while no worker
+    // is free to take them, keeping the thread for its own work after the job.
+    void Wait(const JobHandle &job, bool help = true);
     // Runs body(index) for every index below count across the workers and
     // the calling thread; rethrows the first exception after all ran.
     void ParallelFor(std::size_t count, const std::function<void(std::size_t)> &body,

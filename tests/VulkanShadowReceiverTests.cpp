@@ -115,7 +115,7 @@ void CheckPointShadowTargets(VulkanRenderBackend &backend, VulkanStageRenderer &
     };
     const auto staticDepth = [](unsigned slot, unsigned face) { return 80.0f + slot * 20.0f + face * 5.0f; };
     atlas.BeginPass(backend.Context());
-    renderer.BeginShadowPass();
+    renderer.BeginShadowPass(*backend.Context());
     for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
         for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
         {
@@ -126,7 +126,7 @@ void CheckPointShadowTargets(VulkanRenderBackend &backend, VulkanStageRenderer &
     for(unsigned int slot = 0; slot < kPointShadowLightCount; ++slot)
         for(unsigned int face = 0; face < kPointShadowFaceCount; ++face)
             atlas.CopyStaticFace(backend.Context(), slot, face);
-    renderer.BeginShadowPass();
+    renderer.BeginShadowPass(*backend.Context());
     atlas.BindComposedFace(backend.Context(), 3, 2);
     drawQuad(2, 40.0f);
     renderer.EndShadowPass(backend.Context());
@@ -563,7 +563,7 @@ struct Fixture
             for(unsigned c = 0; c < 3; ++c)
             {
                 maps.BeginCascade(backend.Context(), c);
-                renderer.BeginShadowPass();
+                renderer.BeginShadowPass(*backend.Context());
                 if(skinnedCaster)
                     renderer.DrawSkinnedShadow(backend.Context(), skinBuffer.buffer, caster.IndexBuffer(), casters,
                         palette, 1, casterConstants, &textures);

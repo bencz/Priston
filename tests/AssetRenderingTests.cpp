@@ -551,7 +551,7 @@ void ShadowPassReplay(Fixture& fixture)
         Require(fixture.backend.BeginFrame(), "Shadow pass frame failed");
         fixture.renderer.ResetStatistics();
         map.BeginCascade(fixture.backend.Context(), 1);
-        fixture.renderer.BeginShadowPass();
+        fixture.renderer.BeginShadowPass(*fixture.backend.Context());
         for(unsigned caster = 0; caster < 4; ++caster) draw(caster, revision);
         map.BeginCascade(fixture.backend.Context(), 0);
         for(unsigned caster = 0; caster < 4; ++caster) draw(caster, revision);
