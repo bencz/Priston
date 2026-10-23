@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "render/shared/Atmosphere.h"
+
 namespace Priston::Presentation
 {
 // Clear-sky daylight by solar elevation (radians above the horizon), in lux.
@@ -13,9 +15,6 @@ inline constexpr float kSolarIlluminance = 120000.0f;
 inline constexpr float kSolarExtinction = 0.3f;
 inline constexpr float kDaySkyIlluminance = 25000.0f;
 inline constexpr float kTwilightSkyIlluminance = 1500.0f;
-// Spectral extinction per air mass at the sRGB primaries (Rayleigh scattering
-// and a light aerosol): a low sun loses its blue first and turns orange.
-inline constexpr float kSunSpectralExtinction[3] = {0.04f, 0.09f, 0.2f};
 // Hue of the sun at the zenith and of a clear sky's irradiance; overcast light
 // is nearly neutral.
 inline constexpr float kZenithSunHue[3] = {1.0f, 0.97f, 0.92f};
@@ -54,13 +53,17 @@ inline float SkyIlluminance(float elevation)
     return kTwilightSkyIlluminance + kDaySkyIlluminance * std::pow(std::sin(std::max(elevation, 0.0f)), 0.8f);
 }
 
-// Sun colour with unit luminance: the zenith hue through the air mass's
-// spectral extinction.
+// Sun colour with unit luminance: the zenith hue through the physical sky's
+// transmittance relative to the zenith, so the light on surfaces takes the
+// colour of the sun's disc in the sky. A low sun loses its blue first.
 inline void SunHue(float elevation, float hue[3])
 {
-    const float excess = std::max(SolarAirMass(elevation) - 1.0f, 0.0f);
-    for(int c = 0; c < 3; ++c) hue[c] = kZenithSunHue[c] * std::exp(-kSunSpectralExtinction[c] * excess);
-    const float luminance = DaylightLuminance(hue);
+    const Render::AtmosphereParameters atmosphere;
+    float low[3], zenith[3];
+    Render::AtmosphereTransmittance(atmosphere, atmosphere.observerAltitude, std::sin(std::max(elevation, 0.0f)), low);
+    Render::AtmosphereTransmittance(atmosphere, atmosphere.observerAltitude, 1.0f, zenith);
+    for(int c = 0; c < 3; ++c) hue[c] = kZenithSunHue[c] * low[c] / zenith[c];
+    const float luminance = std::max(DaylightLuminance(hue), 1e-6f);
     for(int c = 0; c < 3; ++c) hue[c] /= luminance;
 }
 

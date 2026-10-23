@@ -37,6 +37,7 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
         a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects &&
+        a.physicalSky == b.physicalSky &&
         a.rayTracing == b.rayTracing;
 }
 
@@ -153,9 +154,11 @@ void TestPresetSelection()
     settings.toneMapping = ToneMapping::AgX;
     settings.mesopicVision = true;
     settings.lensEffects = false;
+    settings.physicalSky = false;
     const auto low = ApplyQualityPreset(settings, QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && !low.vsync && low.frameRateLimit == 75 &&
-        low.toneMapping == ToneMapping::AgX && low.mesopicVision && !low.lensEffects && !low.temporalAntialiasing &&
+        low.toneMapping == ToneMapping::AgX && low.mesopicVision && !low.lensEffects && !low.physicalSky &&
+        !low.temporalAntialiasing &&
         !low.pixelPointLighting,
         "a preset did not keep VSync, the frame-rate limit, the tone mapper and night vision");
     Require(MatchingPreset(low) == QualityPreset::Low, "a preset's quality was not recognized");
@@ -181,7 +184,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 20, "the graphics key list changed");
+    Require(keys && count == 21, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;

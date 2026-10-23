@@ -276,7 +276,7 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 1936-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 1984-byte, 16-byte-register-aligned contract
 mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
@@ -341,6 +341,9 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1872 | 16 | materialSubsurface | RGB subsurface wrap around the terminator |
 | 1888 | 32 | materialLayerStages[2] | Stage plus eight times the channel of each layer map, -1 for none; the last element the mask of the stages they take |
 | 1920 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
+| 1936 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius |
+| 1952 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
+| 1968 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,
@@ -455,7 +458,9 @@ clear-sky BackImageCode index is 0 for 04:00..22:00, 1 for 22:00..23:00 and 2
 otherwise. GAME_HOUR_NIGHT remains the 24-hour boundary, not a later night-start
 rule. Weather and special sky overrides retain their own selection policies.
 
-HoSky owns the authored base-light parameters. In ordinary outdoor skies,
+HoSky owns the authored base-light parameters; its sky file and the physical
+sky of open fields are described in [sky and atmosphere](sky-and-atmosphere.md).
+In ordinary outdoor skies,
 `UpdateSkyLighting` samples `presentation/environment/SkyLighting.h` once per
 four simulation ticks. RGB offsets and darkness interpolate **together**, over
 ten synchronized game minutes (8 seconds at the server rate), using smoothstep.
@@ -569,7 +574,7 @@ sky       = 1500 + 25000 sin(e)^0.8 lux                    (horizontal)
 direct    = sun * toSun.y * transmission * (1 - rain)    (rain clouds leave no direct sun)
 diffuse   = sky (1 - cloud) + 0.35 cloud (sun toSun.y + sky)
 share     = direct / (direct + diffuse) * daylight
-sunHue    = (1, 0.97, 0.92) * exp(-(0.04, 0.09, 0.2) (airMass - 1)), unit luminance
+sunHue    = (1, 0.97, 0.92) * T(e) / T(90 deg), unit luminance (T: the physical sky's transmittance)
 skyHue    = skyRGB * tint, tint = lerp((1,1,1), lerp((0.94,1,1.08), (0.97,0.99,1), cloud),
             smoothstep(e / 0.26)), unit luminance
 ambient   = level * (1 - share) * skyHue

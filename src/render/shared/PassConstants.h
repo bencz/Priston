@@ -168,4 +168,28 @@ struct VolumetricShaderConstants
     float lamps[4];
 };
 static_assert(sizeof(VolumetricShaderConstants) == 1248, "VolumetricShaderConstants no longer matches VolumetricConstants");
+
+// atmosphere.frag AtmosphereConstants. Lengths in km.
+struct AtmosphereShaderConstants
+{
+    // rgb Rayleigh scattering per km, w its scale height.
+    float rayleigh[4];
+    // x Mie scattering, y Mie extinction per km, z scale height, w phase anisotropy.
+    float mie[4];
+    // rgb ozone absorption per km, w the layer's centre altitude.
+    float ozone[4];
+    // x ground radius, y top of the atmosphere, z viewer altitude, w ozone half width.
+    float radii[4];
+    // rgb ground albedo, w the night sky's glow.
+    float ground[4];
+    // xyz unit direction toward the sun, w its illuminance.
+    float toSun[4];
+    // xyz toward the moon, w its illuminance.
+    float toMoon[4];
+    // rgb moonlight.
+    float moonColor[4];
+    // xy target size, zw its reciprocal.
+    float targetSize[4];
+};
+static_assert(sizeof(AtmosphereShaderConstants) == 144, "AtmosphereShaderConstants no longer matches AtmosphereConstants");
 } // namespace Priston::Render

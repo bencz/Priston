@@ -59,6 +59,20 @@ int RunWeatherLightingTests()
         Require(mesh.normals.empty() && !mesh.colors.empty() && mesh.colors.front().x == static_cast<float>(208.0 / 255.0),
             "Sky preparation changed its zero-normal light baseline");
     dome.DestroyRes();
+    // Open-field skies show the physical atmosphere; rain, boss, opening and
+    // fantasy skies stay painted.
+    for(unsigned int index = 0; index < 35; ++index)
+    {
+        const bool painted = index == 7 || (index >= 17 && index <= 22) || (index >= 26 && index <= 28);
+        Require(sky.PhysicalSky(index) == !painted, "A sky block's physical or painted mode changed");
+    }
+    Require(SkyLayerRoleFromName("Effect\\Sky\\Sky02\\night\\02nightsun.ase") == SkyLayerRole::Moon &&
+        SkyLayerRoleFromName("Effect\\Sky\\Sky02\\day\\02daysun.ase") == SkyLayerRole::Sun &&
+        SkyLayerRoleFromName("Effect\\Sky\\lostsky\\skyhill.ase") == SkyLayerRole::Hill &&
+        SkyLayerRoleFromName("Effect\\Sky\\lostsky\\evening.ase") == SkyLayerRole::Clouds &&
+        SkyLayerRoleFromName("Effect\\Sky\\sky07\\night\\07nightmak_16.ase") == SkyLayerRole::Other &&
+        SkyLayerRoleFromName("Effect\\Sky\\space_mo_day.ase") == SkyLayerRole::Space &&
+        SkyLayerRoleFromKeyword("HAZE") == SkyLayerRole::Haze, "Sky layer roles changed");
     sky.TestModeFlag = FALSE;
     sky.SetDrawIndex(6, FIELD_BACKIMAGE_NIGHT);
     WeatherMode = 0;

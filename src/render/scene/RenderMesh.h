@@ -192,6 +192,15 @@ namespace Render
 		// The field's share of the air's haze: scales the volumetric density
 		// and the classic distance fog of world draws.
 		float haze = 1.0f;
+		// Physical sky: the sun's and the moon's directions along their true
+		// arcs (toSun above keeps shadows short) and their illuminance relative
+		// to the sun at noon; turbidity scales the aerosols of a clear day.
+		float skyToSun[3] = {0.0f, 1.0f, 0.0f};
+		float skySunIlluminance = 0.0f;
+		float skyToMoon[3] = {0.0f, 1.0f, 0.0f};
+		float skyMoonIlluminance = 0.0f;
+		float skyTurbidity = 1.0f;
+		bool sky = false;
 		bool enabled = false;
 	};
 
@@ -325,8 +334,15 @@ namespace Render
 		float materialLayerStages[2][4] = {};
 		// x one when the screen-space indirect light serves this draw.
 		float indirectLight[4] = {};
+		// A backdrop drawn as the physical sky: x one, y classic light per
+		// sky-view radiance, z cosine of the sun disc's angular radius.
+		float atmosphere[4] = {};
+		// xyz unit direction toward the sun along its true arc.
+		float atmosphereSun[4] = {};
+		// rgb radiance of the sun's disc.
+		float atmosphereSunColor[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 1936,
+	static_assert(sizeof(StageShaderConstants) == 1984,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&

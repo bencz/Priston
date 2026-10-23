@@ -36,6 +36,7 @@ enum Row
     ToneMapperRow,
     MesopicVisionRow,
     LensEffectsRow,
+    PhysicalSkyRow,
     RowCount
 };
 
@@ -44,7 +45,7 @@ constexpr const char* kLabels[RowCount] = {
     "Ambient occlusion",
     "Contact shadows", "Screen reflections", "Indirect light", "Reflection probes", "Volumetric light", "Depth of field",
     "Motion blur", "Lamp shadows", "Ray-traced shadows", "Lamp lighting", "Tone mapper", "Night vision",
-    "Lens effects"};
+    "Lens effects", "Physical sky"};
 
 constexpr QualityPreset kPresets[] = {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High,
     QualityPreset::Ultra};
@@ -120,6 +121,7 @@ bool* BooleanField(GraphicsSettings& settings, int row)
     case PointLightingRow: return &settings.pixelPointLighting;
     case MesopicVisionRow: return &settings.mesopicVision;
     case LensEffectsRow: return &settings.lensEffects;
+    case PhysicalSkyRow: return &settings.physicalSky;
     default: return nullptr;
     }
 }

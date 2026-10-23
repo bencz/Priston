@@ -12,6 +12,7 @@ namespace Priston::Render
 		if(worldCompleted_)
 			return;
 		worldCompleted_ = true;
+		UpdateAtmosphere(*backend_.Context());
 		// A prior clear/UI/texture barrier may already have drawn color with the
 		// previous shadow maps. Never replace those maps halfway through its scene.
 		const bool early = sceneCaptureActive_ && sceneReplaySegments_ == 0;
@@ -99,6 +100,8 @@ namespace Priston::Render
 		if(constants.ambientOcclusion[0] > 0.5f)
 			constants.fogParameters[3] = 1.0f - std::clamp(environmentLighting_.haze, 0.0f, 1.0f);
 		PopulateAmbientOcclusion(constants);
+		if(constants.atmosphere[0] > 0.5f)
+			PopulateAtmosphere(constants);
 		const auto draw = [&]
 		{
 			if(snapshot.skinnedGeometry)

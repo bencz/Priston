@@ -49,6 +49,8 @@ namespace Render
 			environmentProbes_[1].Initialize(backend_.Device());
 			stageRenderer_.SetEnvironmentProbe(&environmentProbes_[0]);
 		}
+		// Without its tables a sky backdrop keeps its painted dome.
+		atmosphere_.Initialize(backend_.Device());
 		appliedSettingsRevision_ = ~0u;
 		ApplyGraphicsSettings();
 		frameMetrics_.Initialize(backend_);
@@ -66,6 +68,9 @@ namespace Render
 		stageRenderer_.SetPointShadowTextures(nullptr, nullptr);
 		stageRenderer_.SetEnvironmentProbe(nullptr);
 		stageRenderer_.SetSceneOcclusionTextures({}, {});
+		stageRenderer_.SetSkyView(nullptr, VK_NULL_HANDLE);
+		atmosphere_.Shutdown();
+		atmosphereValid_ = false;
 		ambientOcclusion_.Shutdown();
 		temporal_.Shutdown();
 		motionBlur_.Shutdown();

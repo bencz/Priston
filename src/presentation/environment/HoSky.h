@@ -9,6 +9,13 @@
 #include <smLib3d/Library.h>
 #include "presentation/environment/SkyLighting.h"
 
+// What a sky layer shows: the dome's colour, the sun or moon, clouds, distant
+// hills, horizon haze, or anything else (special skies). The sky file may
+// name it ("Role: space"); otherwise its file name tells.
+enum class SkyLayerRole { Other, Space, Sun, Moon, Clouds, Hill, Haze };
+SkyLayerRole SkyLayerRoleFromName(const std::string &fileName);
+SkyLayerRole SkyLayerRoleFromKeyword(const char *keyword);
+
 #define		USER_SKY_ADD_CODE		10000						//코드값이 겹쳐서 더해주는 코드값 (하늘 코드값과 던젼 코드값이 겹쳐서)
 
 
@@ -22,6 +29,7 @@ struct skyResInfo
 	std::filesystem::path directory;
 
 	int colorR, colorG, colorB, colorA;
+	SkyLayerRole role = SkyLayerRole::Other;
 
 	skyResInfo()
 	{
@@ -59,6 +67,13 @@ public:
 	
 	BOOL	ClippingFlag;
 	std::vector<skyResInfo> SkyResInfoList;
+	// "Atmosphere: hybrid|painted" in the sky file; -1 when absent.
+	int		AtmosphereMode = -1;
+
+	// An open-field sky: the physical atmosphere replaces its dome, sun and
+	// clouds while its hills, haze and moon stay painted. Unless the sky file
+	// says otherwise, a sky with a dome and hills and no special layer.
+	bool	PhysicalSky() const;
 
 	HoSkyDrawInfo()
 	{
@@ -161,6 +176,11 @@ public:
 
 	unsigned int	SetDrawIndex(unsigned int ID, int codeID);     //하늘 설정 파일 순서대로 로드 (0, 1, 2)
 	int				GetCodeID() { return CodeID; }
+	// The sky block at a draw index shows the physical atmosphere.
+	bool			PhysicalSky(unsigned int index) const
+	{
+		return index < SkyDrawInfoList.size() && SkyDrawInfoList[index].PhysicalSky();
+	}
 	void			SetCodeID(int code) { CodeID = code; }
 
 	unsigned int	SetNextDrawIndex();

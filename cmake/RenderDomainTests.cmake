@@ -489,3 +489,18 @@ target_include_directories(PristonVulkanCoreTests PRIVATE "${CMAKE_BINARY_DIR}/s
 add_dependencies(PristonVulkanCoreTests PristonRenderShaders)
 add_test(NAME vulkan-core COMMAND PristonVulkanCoreTests)
 set_tests_properties(vulkan-core PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)
+
+add_executable(PristonAtmosphereTests "${PROJECT_SOURCE_DIR}/tests/AtmosphereTests.cpp")
+target_link_libraries(PristonAtmosphereTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonAtmosphereTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME atmosphere COMMAND PristonAtmosphereTests)
+
+add_executable(PristonAtmosphereRenderTests "${PROJECT_SOURCE_DIR}/tests/AtmosphereRenderTests.cpp")
+target_link_libraries(PristonAtmosphereRenderTests PRIVATE PristonEngine)
+if(TARGET PristonSdlHost)
+    target_link_libraries(PristonAtmosphereRenderTests PRIVATE PristonSdlHost)
+endif()
+add_test(NAME atmosphere-render COMMAND PristonAtmosphereRenderTests)
+set_tests_properties(atmosphere-render PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 LABELS gpu)

@@ -501,6 +501,15 @@ namespace Render
 		bool environmentProbeValid_ = false;
 		void UpdateEnvironmentProbe();
 		void PopulateEnvironmentProbe(StageShaderConstants &constants) const;
+		// Physical sky: the lookup tables follow this frame's sky lights; a
+		// backdrop captured as the atmosphere takes the latest tables' constants.
+		ModernAtmosphere atmosphere_;
+		AtmosphereShaderConstants atmosphereConstants_{};
+		float atmosphereSunColor_[3] = {};
+		float atmosphereTurbidity_ = 0.0f;
+		bool atmosphereValid_ = false;
+		void UpdateAtmosphere(ModernContext &context);
+		void PopulateAtmosphere(StageShaderConstants &constants) const;
 		bool directionalShadowAllocationAttempted_ = false;
 		bool pointShadowAllocationAttempted_ = false;
 		FramePointLights pointShadowCandidates_{};

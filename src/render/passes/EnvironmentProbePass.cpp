@@ -52,6 +52,8 @@ namespace Priston::Render
 			// Each backdrop is drawn around its own camera.
 			StageShaderConstants constants = snapshot.constants;
 			constants.outputParameters[0] = 1.0f;
+			if(constants.atmosphere[0] > 0.5f)
+				PopulateAtmosphere(constants);
 			BuildCubeFaceViewProjection(constants.cameraPosition, face, kSceneFarPlane, constants.worldViewProjection);
 			if(snapshot.skinnedGeometry)
 				stageRenderer_.DrawSkinned(backend_.Context(), *snapshot.skinnedGeometry, snapshot.batches,

@@ -12,6 +12,9 @@
 // textures, each with the sampler state its material selects.
 layout(binding = 0) uniform sampler2D uTexture[8];
 layout(location = 0) out vec4 fragmentColor;
+// The physical sky's radiance by direction (atmosphere.frag's sky view),
+// wrapping in azimuth.
+layout(binding = 23) uniform sampler2D uSkyView;
 
 #include "occlusion_receiver.glsl"
 #include "shadow_receiver.glsl"
@@ -26,6 +29,25 @@ bool LodDitherKeeps(uvec2 pixel, float dither)
         3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
     float rank = (kRank[(pixel.y & 3u) * 4u + (pixel.x & 3u)] + 0.5) / 16.0;
     return dither > 0.0 ? rank < dither : rank >= -dither;
+}
+
+// The physical sky along the view ray: the sky-view table (the mapping of
+// AtmosphereSkyViewUv) and the sun's disc, darkened toward its limb.
+vec3 AtmosphereRadiance()
+{
+    vec3 direction = normalize(vShadowReceiverPosition + ReceiverOrigin() - uCameraPosition.xyz);
+    float elevation = asin(clamp(direction.y, -1.0, 1.0));
+    vec2 uv = vec2(atan(direction.z, direction.x) / 6.28318530718 + 0.5,
+        0.5 + 0.5 * sign(elevation) * sqrt(abs(elevation) / 1.57079632679));
+    vec3 radiance = textureLod(uSkyView, uv, 0.0).rgb * uAtmosphere.y;
+    float cosine = dot(direction, uAtmosphereSun.xyz);
+    if(cosine > uAtmosphere.z)
+    {
+        float sinRadius = sqrt(1.0 - uAtmosphere.z * uAtmosphere.z);
+        float edge = sqrt(max(1.0 - cosine * cosine, 0.0)) / sinRadius;
+        radiance += uAtmosphereSunColor.rgb * (1.0 - 0.6 * (1.0 - sqrt(max(1.0 - edge * edge, 0.0))));
+    }
+    return radiance;
 }
 
 // Developer buffer views (RenderDebugView 1 albedo, 2 normals, 3 roughness,
@@ -63,6 +85,18 @@ void main()
 {
     if(uLodParameters.x != 0.0 && !LodDitherKeeps(uvec2(gl_FragCoord.xy), uLodParameters.x))
         discard;
+    // The sky keeps the dome's coverage and fade.
+    if(uAtmosphere.x > 0.5)
+    {
+        float alpha = vDiffuse.a;
+        if(uTextureStage[0].z > 0.5)
+            alpha *= textureLod(uTexture[0], STAGE_UV(0), 0.0).a;
+        if(alpha < uAlphaRef)
+            discard;
+        vec3 sky = AtmosphereRadiance();
+        fragmentColor = uOutputParameters.x > 0.5 ? vec4(sky, alpha) : vec4(LinearToSrgb(min(sky, vec3(1.0))), alpha);
+        return;
+    }
     vec4 color = vDiffuse;
     if(uActorOutlineOffset.w > 0.5)
     {

@@ -89,6 +89,12 @@ class VulkanStageRenderer
         reflectionViews_[0] = previousScene;
         reflectionViews_[1] = depth;
     }
+    // The physical sky's sky-view table and its wrapping sampler (23).
+    void SetSkyView(Vulkan::Image *view, VkSampler sampler)
+    {
+        skyView_ = view;
+        skyViewSampler_ = sampler;
+    }
     // The local reflection probe's specular cube (15).
     void SetLocalProbe(const VulkanEnvironmentProbe *probe) { localProbeView_ = probe ? probe->Specular() : nullptr; }
     // Environment specular, irradiance and BRDF (12..14).
@@ -287,6 +293,8 @@ class VulkanStageRenderer
     Vulkan::Image *shadowViews_[kDirectionalShadowCascadeCount] = {};
     Vulkan::Image *pointShadowView_ = nullptr, *pointShadowStaticView_ = nullptr;
     Vulkan::Image *occlusionView_ = nullptr, *indirectView_ = nullptr;
+    Vulkan::Image *skyView_ = nullptr;
+    VkSampler skyViewSampler_ = VK_NULL_HANDLE;
     Vulkan::Image *reflectionViews_[2] = {};
 
     VulkanRayScene *rayScene_ = nullptr;

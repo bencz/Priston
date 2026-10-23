@@ -17,6 +17,7 @@ add_library(PristonEngine STATIC
     passes/PointShadowPass.cpp
     passes/PresentationPass.cpp
     passes/EnvironmentProbePass.cpp
+    passes/AtmospherePass.cpp
     passes/CameraDepthPass.cpp
     passes/TemporalPass.cpp
     passes/LocalProbePass.cpp
@@ -27,6 +28,7 @@ add_library(PristonEngine STATIC
     shared/AssetTexturePreparation.cpp
     shared/EnvironmentProbe.cpp
     shared/AmbientOcclusion.cpp
+    shared/Atmosphere.cpp
     shared/TemporalAntialiasing.cpp
     shared/VolumetricLighting.cpp
     shared/DepthOfField.cpp
@@ -97,6 +99,7 @@ if(NOT WIN32)
 endif()
 target_sources(PristonEngine PRIVATE
     backends/vulkan/VulkanAmbientOcclusion.cpp
+    backends/vulkan/VulkanAtmosphere.cpp
     backends/vulkan/VulkanCameraDepth.cpp
     backends/vulkan/VulkanDepthOfField.cpp
     backends/vulkan/VulkanEnvironmentProbe.cpp

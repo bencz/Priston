@@ -5,6 +5,7 @@
 #include "game/world/GameTime.h"
 #include "presentation/environment/DaylightModel.h"
 #include "render/scene/RenderMesh.h"
+#include "render/shared/Atmosphere.h"
 
 namespace Priston::Presentation
 {
@@ -87,6 +88,40 @@ inline void ResolveEnvironmentDirection(float gameMinutes, float direction[3])
     }
 }
 
+// The physical sky's lights: by day the sun along its arc; at night the moon
+// along the night arc, faded in and out over ten minutes like its light, while
+// the sun continues below the horizon from where it set to where it rises.
+inline void ResolveSkyLights(float gameMinutes, Render::EnvironmentLightingFrame &frame)
+{
+    const float minute = Game::World::WrapTimeOfDay(gameMinutes);
+    float arc[3];
+    ResolveEnvironmentArc(minute, arc);
+    frame.skySunIlluminance = 1.0f;
+    frame.skyMoonIlluminance = 0.0f;
+    if(Game::World::SkyPeriod(minute) != 2)
+    {
+        for(int axis = 0; axis < 3; ++axis)
+            frame.skyToSun[axis] = arc[axis];
+    }
+    else
+    {
+        const float nightMinute = minute < Game::World::kDawnMinute ? minute + 1440 : minute;
+        const float nightDuration = 1440 + Game::World::kDawnMinute - Game::World::kDarknessMinute;
+        constexpr float pi = 3.14159265358979323846f;
+        const float angle = pi * (1.0f + (nightMinute - Game::World::kDarknessMinute) / nightDuration);
+        const float inverseLength = 1.0f / std::sqrt(1.0f + 0.35f * 0.35f);
+        frame.skyToSun[0] = std::cos(angle) * inverseLength;
+        frame.skyToSun[1] = std::sin(angle) * inverseLength;
+        frame.skyToSun[2] = 0.35f * inverseLength;
+        for(int axis = 0; axis < 3; ++axis)
+            frame.skyToMoon[axis] = arc[axis];
+        float fade = std::clamp(std::min(nightMinute - Game::World::kDarknessMinute,
+            1440 + Game::World::kDawnMinute - nightMinute) / 10.0f, 0.0f, 1.0f);
+        frame.skyMoonIlluminance = Render::kMoonSkyIlluminance * fade * fade * (3.0f - 2.0f * fade);
+    }
+    frame.sky = true;
+}
+
 // Largest ambient plus sunlight of a channel by day.
 inline constexpr float kMaxEnvironmentLight = 1.25f;
 // The direct sun's part of the classic daylight level that reaches surfaces;
@@ -152,6 +187,7 @@ inline Render::EnvironmentLightingFrame ResolveEnvironmentLighting(
     result.enabled = true;
     result.groundAlbedo = kGroundAlbedo;
     ResolveEnvironmentDirection(minute, result.toSun);
+    ResolveSkyLights(minute, result);
     if(Game::World::SkyPeriod(minute) != 2)
     {
         // The keys give the classic brightness of a horizontal surface; the

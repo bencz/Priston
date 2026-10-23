@@ -73,6 +73,9 @@ struct GraphicsSettings
     // Subtle lens imperfections of the world view: vignetting, lateral
     // chromatic aberration and film grain. A look, not part of a preset.
     bool lensEffects = true;
+    // Open-field skies show the physical atmosphere and sun behind their
+    // painted scenery; off keeps every sky painted. A look, not part of a preset.
+    bool physicalSky = true;
 };
 
 // Buffer views of world draws (DevRenderDebugView): the surface's albedo,

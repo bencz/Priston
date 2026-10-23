@@ -2,6 +2,7 @@
 
 #include "render/backends/vulkan/VulkanActorResources.h"
 #include "render/backends/vulkan/VulkanAmbientOcclusion.h"
+#include "render/backends/vulkan/VulkanAtmosphere.h"
 #include "render/backends/vulkan/VulkanCameraDepth.h"
 #include "render/backends/vulkan/VulkanDepthOfField.h"
 #include "render/backends/vulkan/VulkanEnvironmentProbe.h"
@@ -39,6 +40,7 @@ using ModernRayScene = VulkanRayScene;
 using ModernPointShadowAtlas = VulkanPointShadowAtlas;
 using ModernEnvironmentProbe = VulkanEnvironmentProbe;
 using ModernAmbientOcclusion = VulkanAmbientOcclusion;
+using ModernAtmosphere = VulkanAtmosphere;
 using ModernCameraDepth = VulkanCameraDepth;
 using ModernTemporalAntialiasing = VulkanTemporalAntialiasing;
 using ModernMotionBlur = VulkanMotionBlur;

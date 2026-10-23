@@ -6,9 +6,65 @@
 #include "app/sinMain.h"
 #include "game/world/field.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
+#include "presentation/PresentationSettings.h"
+
+#include <cctype>
+#include <utility>
 
 
 HoSky	SkyBackGround;
+
+SkyLayerRole SkyLayerRoleFromKeyword(const char *keyword)
+{
+	static const std::pair<const char *, SkyLayerRole> kRoles[] = {{"space", SkyLayerRole::Space},
+		{"sun", SkyLayerRole::Sun}, {"moon", SkyLayerRole::Moon}, {"clouds", SkyLayerRole::Clouds},
+		{"hill", SkyLayerRole::Hill}, {"haze", SkyLayerRole::Haze}, {"other", SkyLayerRole::Other}};
+	for(const auto &[name, role] : kRoles)
+		if(_stricmp(keyword, name) == 0)
+			return role;
+	return SkyLayerRole::Other;
+}
+
+SkyLayerRole SkyLayerRoleFromName(const std::string &fileName)
+{
+	const auto separator = fileName.find_last_of("\\/");
+	std::string name = fileName.substr(separator == std::string::npos ? 0 : separator + 1);
+	for(char &c : name)
+		c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+	const auto has = [&name](const char *part) { return name.find(part) != std::string::npos; };
+	if(has("space"))
+		return SkyLayerRole::Space;
+	if(has("hill"))
+		return SkyLayerRole::Hill;
+	if(has("fog"))
+		return SkyLayerRole::Haze;
+	if(has("sun"))
+		return has("night") ? SkyLayerRole::Moon : SkyLayerRole::Sun;
+	if(has("sky"))
+		return SkyLayerRole::Clouds;
+	if(has("moon"))
+		return SkyLayerRole::Moon;
+	// A layer named after its period only ("evening.ase") is the cloud layer.
+	for(const char *period : {"day.", "evening.", "night."})
+		if(name.rfind(period, 0) == 0)
+			return SkyLayerRole::Clouds;
+	return SkyLayerRole::Other;
+}
+
+bool HoSkyDrawInfo::PhysicalSky() const
+{
+	if(AtmosphereMode >= 0)
+		return AtmosphereMode == 1;
+	bool space = false, hill = false;
+	for(const auto &resource : SkyResInfoList)
+	{
+		if(resource.role == SkyLayerRole::Other)
+			return false;
+		space |= resource.role == SkyLayerRole::Space;
+		hill |= resource.role == SkyLayerRole::Hill;
+	}
+	return space && hill;
+}
 
 void HoSkyDrawInfo::LoadRes(bool doubleSided)
 {
@@ -163,9 +219,14 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 	{
 		if(SkyDrawInfoList[drawIndex].SkyResInfoList.size())
 		{
- 			for(unsigned int index = 0; index < SkyDrawInfoList[drawIndex].SkyResInfoList.size(); index++)
+			const bool physical = PhysicalSky(drawIndex) &&
+				Priston::Presentation::CurrentGraphicsSettings().physicalSky;
+			for(unsigned int index = 0; index < SkyDrawInfoList[drawIndex].SkyResInfoList.size(); index++)
 			{
-			
+				const SkyLayerRole role = SkyDrawInfoList[drawIndex].SkyResInfoList[index].role;
+				if(physical && (role == SkyLayerRole::Sun || role == SkyLayerRole::Clouds))
+					continue;
+
 				int alphaTestDepth = Priston::Render::projectedGeometry.AlphaTestDepth;
                 Priston::Render::projectedGeometry.AlphaTestDepth = 0;
 
@@ -263,8 +324,10 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 					
 					//smRender.Init();
                     Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
+                    renderDevice.SetSkyAtmosphere(physical && role == SkyLayerRole::Space);
                     renderDevice.DrawModel(resource.stageSky, *resource.pose,
                         resource.directory, POINT3D{}, camera, angle, true);
+                    renderDevice.SetSkyAtmosphere(false);
  					
 					renderDevice.SetDepthWriteEnabled(TRUE);
 				}
@@ -603,6 +666,12 @@ void HoSky::Create()
 					sscanf(bufferLine, "%s%d%d%d", token, &tempSkyDrawInfo.LightColorR, &tempSkyDrawInfo.LightColorG, &tempSkyDrawInfo.LightColorB);
 				if(_stricmp(token, "LightDark:") == 0)
 					sscanf(bufferLine, "%s%d", token, &tempSkyDrawInfo.LightDark);
+				if(_stricmp(token, "Atmosphere:") == 0)
+				{
+					char mode[64] = {};
+					if(sscanf(bufferLine, "%s%63s", token, mode) == 2)
+						tempSkyDrawInfo.AtmosphereMode = _stricmp(mode, "hybrid") == 0 ? 1 : 0;
+				}
 				if(_stricmp(token, "FileName:") == 0)
 				{
 					sscanf(bufferLine, "%s%s%s%d%s%d%d%d%d",
@@ -613,6 +682,13 @@ void HoSky::Create()
  					&tempSkyResInfo.colorA);
 					
 					tempSkyResInfo.resName = bufferResName;
+					tempSkyResInfo.role = SkyLayerRoleFromName(tempSkyResInfo.resName);
+					if(const char *role = strstr(bufferLine, "Role:"))
+					{
+						char keyword[64] = {};
+						if(sscanf(role + 5, "%63s", keyword) == 1)
+							tempSkyResInfo.role = SkyLayerRoleFromKeyword(keyword);
+					}
 					tempSkyDrawInfo.SkyResInfoList.push_back(tempSkyResInfo);
 					tempSkyResInfo.fadeSlowFlag = 0;
 				}
@@ -655,6 +731,7 @@ void HoSky::Create()
 				tempSkyDrawInfo.ChangeSkyNum = 0;
 				tempSkyDrawInfo.ChangeSkyTime = 0;
 				tempSkyDrawInfo.ChangeNextSkyEnd = false;
+				tempSkyDrawInfo.AtmosphereMode = -1;
 				tempSkyDrawInfo.SkyResInfoList.erase(tempSkyDrawInfo.SkyResInfoList.begin(), tempSkyDrawInfo.SkyResInfoList.end());
 			//}
 

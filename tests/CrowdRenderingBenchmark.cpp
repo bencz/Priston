@@ -59,7 +59,8 @@ std::optional<POINT3D> sceneEye;
 // Where the camera looks and depth of field focuses; the focus by default.
 std::optional<POINT3D> sceneLook;
 unsigned actorScalePercent = 100;
-bool skyBackdrop = false;
+// 1 the painted-style sphere, 2 the same sphere showing the physical sky.
+unsigned skyBackdrop = 0;
 unsigned dayMinute = 555;
 // --pan: camera and focus slide along +x by this many world units
 // per frame, exercising motion vectors, temporal antialiasing and motion blur.
@@ -375,7 +376,9 @@ void Run(Priston::Platform::NativeWindowHandle window, const std::filesystem::pa
         if(skyBackdrop)
         {
             const float origin[3]{};
-            renderer.DrawMesh(skyResource, constants, FramePointLights{}, origin, frame * 14, false, true);
+            auto skyConstants = constants;
+            skyConstants.atmosphere[0] = skyBackdrop == 2 ? 1.0f : 0.0f;
+            renderer.DrawMesh(skyResource, skyConstants, FramePointLights{}, origin, frame * 14, false, true);
         }
         for(unsigned i = 0; i < actors.size(); ++i)
         {
@@ -508,7 +511,7 @@ int main(int argc, char** argv)
         if(const auto value = TakeArgument(argc, argv, "--minute"); !value.empty())
             dayMinute = Argument(value.c_str(), 1439);
         if(const auto value = TakeArgument(argc, argv, "--backdrop"); !value.empty())
-            skyBackdrop = Argument(value.c_str(), 1) != 0;
+            skyBackdrop = Argument(value.c_str(), 2);
         if(const auto value = TakeArgument(argc, argv, "--actor-scale"); !value.empty())
             actorScalePercent = std::max(Argument(value.c_str(), 100000), 1u);
         if(const auto value = TakeArgument(argc, argv, "--scale"); !value.empty())
@@ -526,7 +529,7 @@ int main(int argc, char** argv)
                 "  --pan units\n"
                 "  --frames n --scale 50..400 --msaa 1|2|4|8 --rain 0..100 --terrain quads --lod 0|1 --actor path\n"
                 "  --skeleton path (bones of the --actor model)\n"
-                "  --actor-scale percent --backdrop 0|1 --set Key=Value --evidence directory\n"
+                "  --actor-scale percent --backdrop 0|1|2 --set Key=Value --evidence directory\n"
                 "  --evidence-frames n --evidence-step k (n presented frames, k frames apart, ending at the last)\n");
             return 1;
         }
@@ -548,7 +551,7 @@ int main(int argc, char** argv)
             "; terrain=" + std::to_string(terrainQuads) + "; lod=" + (meshLevels ? "1" : "0") +
             "; actor=" + (actorModel.empty() ? std::string("Ahin/Chimera") : actorModel) +
             "; actorScale=" + std::to_string(actorScalePercent) + "%" +
-            "; backdrop=" + (skyBackdrop ? "1" : "0") + "; no HUD/simulation; per-instance resources";
+            "; backdrop=" + std::to_string(skyBackdrop) + "; no HUD/simulation; per-instance resources";
         graphics.multisampleLimit = multisampleLimit;
         Priston::Presentation::SetGraphicsSettings(graphics);
         auto developer = Priston::Presentation::ReadDeveloperSettings([&](const char* key) -> const char* {
