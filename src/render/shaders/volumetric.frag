@@ -2,22 +2,28 @@
 #extension GL_GOOGLE_include_directive : require
 #include "common.glsl"
 
-// Volumetric light: light scattered toward the camera by height fog along
-// each view ray. Sunlight is marched through the directional cascades (light
-// shafts through foliage and buildings); lamps add their halos in closed form.
-// Pass 0 evaluates at half resolution with samples jittered per frame; pass 2
-// accumulates it over frames by reprojection (Etervale's volumetric history);
-// pass 1 adds the accumulated light to the resolved scene with a depth-aware
-// upsample. The classic per-draw fog keeps its extinction; this adds only
-// in-scattering.
+// Volumetric light: light scattered toward the camera by height fog, in a
+// froxel grid of the view (columns of screen tiles, slices exponentially
+// spaced from the camera). One fragment per column runs through its slices.
+// PRISTON_VOLUMETRIC_SCATTER evaluates each froxel at a point jittered per
+// frame: sunlight through the directional cascades, lamps through their
+// point-shadow faces. PRISTON_VOLUMETRIC_RESOLVE blends the previous frame's
+// result at the froxel's centre (the mean of the frames so far, then a moving
+// average), clamped to the neighbouring froxels of this frame (changed light
+// and moved casters leave no trails), stores it as the next frame's history
+// and integrates it front to back to each slice's far boundary. Without either, the integrated light at each pixel's distance is
+// added to the resolved scene. The classic per-draw fog keeps its extinction;
+// this adds only in-scattering.
 // VolumetricConstants mirrors VolumetricShaderConstants (render/shared/PassConstants.h).
 layout(std140, binding = 0) uniform VolumetricConstants
 {
-    // Camera-relative Direct3D clip -> camera-relative world position.
+    // Camera-relative clip -> camera-relative world position.
     mat4 uInverseViewProjection;
     // World -> light clip of the near, middle and far cascades.
     mat4 uLightViewProjection[3];
-    // xyz camera position; w pass (0 march, 1 composite, 2 accumulate).
+    // Camera-relative world position -> the previous frame's clip.
+    mat4 uPreviousViewProjection;
+    // xyz camera position.
     vec4 uCamera;
     // xyz receiver coverage of each cascade; w noise phase.
     vec4 uCascadeCoverage;
@@ -25,39 +31,51 @@ layout(std140, binding = 0) uniform VolumetricConstants
     vec4 uToSun;
     // rgb scattered sunlight; w density at the ground.
     vec4 uSunlight;
-    // x height falloff per unit, y ground height, z longest ray, w steps.
+    // x height falloff per unit, y ground height, z sunlit distance, w grid's far distance.
     vec4 uFog;
-    // xy camera depth size, zw its reciprocal.
+    // xy scene size, zw its reciprocal.
     vec4 uDepthSize;
+    // x columns, y rows, z slices, w log(far / near distance).
+    vec4 uGrid;
+    // xyz previous camera position minus the camera's; w one when the history continues the view.
+    vec4 uPrevious;
+    // x grid's near distance, y the current frame's weight, z point-shadow near plane, w its texel size.
+    vec4 uFroxel;
     // Lamps: xyz world position, w range.
     vec4 uLampPositionRange[16];
-    // rgb scattered light per unit density and falloff integral; w zero for
-    // the classic falloff, otherwise the photometric falloff's nearest distance.
+    // rgb scattered light per unit density and falloff; w zero for the
+    // classic falloff, otherwise the photometric falloff's nearest distance.
     vec4 uLampColor[16];
+    // x point-shadow slot plus one (zero: none), y its strength, z its range.
+    vec4 uLampShadow[16];
     // x lamp count.
     vec4 uLamps;
-    // Camera-relative clip of this frame -> clip of the previous frame.
-    mat4 uReprojection;
-    // x one when the history continues the view, y the current frame's weight.
-    vec4 uTemporal;
 };
 layout(binding = 0) uniform sampler2D uScene;
 layout(binding = 1) uniform sampler2D uDepth;
-layout(binding = 2) uniform sampler2D uScattering;
-layout(binding = 3) uniform sampler2D uCascade0;
-layout(binding = 4) uniform sampler2D uCascade1;
-layout(binding = 5) uniform sampler2D uCascade2;
-layout(binding = 6) uniform sampler2D uHistory;
+layout(binding = 2) uniform sampler3D uIntegrated;
 layout(location = 0) in vec2 vUv;
 layout(location = 0) out vec4 fragmentColor;
-
-const float kPi = 3.14159265359;
 
 vec3 Reconstruct(vec2 uv, float depth)
 {
     vec4 position = uInverseViewProjection * vec4((uv - 0.5) / vec2(0.5, kTargetUvScaleY), depth, 1.0);
     return position.xyz / position.w;
 }
+
+float SliceDistance(float slice)
+{
+    return uFroxel.x * exp(uGrid.w * slice / uGrid.z);
+}
+
+#ifdef PRISTON_VOLUMETRIC_SCATTER
+layout(binding = 3) uniform sampler2D uCascade0;
+layout(binding = 4) uniform sampler2D uCascade1;
+layout(binding = 5) uniform sampler2D uCascade2;
+layout(binding = 7) uniform sampler2DArray uPointShadowAtlas;
+layout(binding = 8, rgba16f) uniform writeonly image3D uScatteringOut;
+
+const float kPi = 3.14159265359;
 
 float CascadeTest(sampler2D map, vec3 projected)
 {
@@ -66,10 +84,9 @@ float CascadeTest(sampler2D map, vec3 projected)
     return projected.z <= texelFetch(map, texel, 0).r ? 1.0 : 0.0;
 }
 
-// Sun visibility at distance t along a view ray, from the first cascade that
-// covers the point. A ray's light-clip position is affine in t (origin plus t
-// times direction, both transformed once per ray), so a step costs no matrix
-// product.
+// Sun visibility at distance t along a column's ray, from the first cascade
+// that covers the point. The ray's light-clip position is affine in t (origin
+// plus t times direction, both transformed once per column).
 float SunVisibility(vec4 cascadeOrigin[3], vec4 cascadeDirection[3], float t)
 {
     for(int cascade = 0; cascade < 3; ++cascade)
@@ -86,13 +103,43 @@ float SunVisibility(vec4 cascadeOrigin[3], vec4 cascadeDirection[3], float t)
     return 1.0;
 }
 
-// Light the lamps scatter toward the camera along the ray [0, rayLength], in
-// closed form: an isotropic phase and, per lamp, the density where the ray
-// passes closest to it. Along the ray the squared distance to a lamp is
-// h^2 + s^2; inside its range the classic falloff 1 - d^2/r^2 integrates to a
-// polynomial and the photometric 1/d^2 (less 1/r^2, which ends it at the
-// range) to an arctangent.
-vec3 LampScattering(vec3 direction, float rayLength)
+// One depth comparison in the lamp's point-shadow face toward offset (the
+// point minus the lamp), as point_shadow.glsl projects its faces.
+float LampShadow(int slot, vec3 offset, float range)
+{
+    vec3 a = abs(offset);
+    int face;
+    vec2 projected;
+    float depth;
+    if(a.x >= a.y && a.x >= a.z)
+    {
+        face = offset.x >= 0.0 ? 0 : 1;
+        projected = vec2(offset.x >= 0.0 ? -offset.z : offset.z, offset.y);
+        depth = a.x;
+    }
+    else if(a.y >= a.z)
+    {
+        face = offset.y >= 0.0 ? 2 : 3;
+        projected = vec2(offset.x, offset.y >= 0.0 ? -offset.z : offset.z);
+        depth = a.y;
+    }
+    else
+    {
+        face = offset.z >= 0.0 ? 4 : 5;
+        projected = vec2(offset.z >= 0.0 ? offset.x : -offset.x, offset.y);
+        depth = a.z;
+    }
+    float nearPlane = uFroxel.z;
+    if(depth <= nearPlane || depth >= range) return 1.0;
+    float reference = range / (range - nearPlane) * (1.0 - nearPlane / depth) - 0.000002;
+    int resolution = int(1.0 / uFroxel.w + 0.5);
+    ivec2 texel = clamp(ivec2(NdcToTargetUv(projected / depth) * float(resolution)), ivec2(0), ivec2(resolution - 1));
+    return reference <= texelFetch(uPointShadowAtlas, ivec3(texel, slot * 6 + face), 0).r ? 1.0 : 0.0;
+}
+
+// Light the lamps scatter per unit density at a camera-relative position:
+// an isotropic phase, each lamp's falloff and its shadow.
+vec3 LampLight(vec3 position)
 {
     vec3 light = vec3(0.0);
     int count = int(uLamps.x + 0.5);
@@ -101,127 +148,141 @@ vec3 LampScattering(vec3 direction, float rayLength)
         if(i >= count)
             break;
         vec4 lamp = uLampPositionRange[i];
-        vec3 toLamp = lamp.xyz - uCamera.xyz;
-        float along = dot(toLamp, direction);
+        vec3 offset = position - (lamp.xyz - uCamera.xyz);
+        float d2 = dot(offset, offset);
         float r2 = lamp.w * lamp.w;
-        float h2 = max(dot(toLamp, toLamp) - along * along, 0.0);
-        if(h2 >= r2)
+        if(d2 >= r2)
             continue;
-        float chord = sqrt(r2 - h2);
-        float a = max(-along, -chord), b = min(rayLength - along, chord);
-        if(b <= a)
-            continue;
-        float integral;
-        if(uLampColor[i].w > 0.0)
-        {
-            float h = sqrt(max(h2, uLampColor[i].w * uLampColor[i].w));
-            integral = (atan(b / h) - atan(a / h)) / h - (b - a) / r2;
-        }
-        else
-            integral = (b - a) * (1.0 - h2 / r2) - (b * b * b - a * a * a) / (3.0 * r2);
-        float y = uCamera.y + direction.y * (along + clamp(0.0, a, b));
-        float density = uSunlight.w * exp(-max(y - uFog.y, 0.0) * uFog.x);
-        light += uLampColor[i].rgb * (density * max(integral, 0.0));
+        float nearest = uLampColor[i].w;
+        float falloff = nearest > 0.0 ? 1.0 / max(d2, nearest * nearest) - 1.0 / r2 : 1.0 - d2 / r2;
+        int slot = int(uLampShadow[i].x + 0.5) - 1;
+        float visibility = slot >= 0 ? mix(1.0, LampShadow(slot, offset, uLampShadow[i].z), uLampShadow[i].y) : 1.0;
+        light += uLampColor[i].rgb * (max(falloff, 0.0) * visibility);
     }
     return light;
 }
 
-vec3 Scattering(ivec2 pixel)
+float Halton(int index, int base)
 {
-    // The full-resolution pixel this texel stands for.
-    ivec2 texel = min(pixel * 2 + ivec2((pixel.x + pixel.y) & 1), ivec2(uDepthSize.xy) - 1);
-    vec2 uv = (vec2(texel) + 0.5) * uDepthSize.zw;
-    float depth = texelFetch(uDepth, texel, 0).r;
-    // The near-plane point gives a stable direction; reconstruction at depths
-    // close to 1 loses the sign of w.
+    float f = 1.0, result = 0.0;
+    for(int i = index; i > 0; i /= base)
+    {
+        f /= float(base);
+        result += f * float(i % base);
+    }
+    return result;
+}
+
+void main()
+{
+    ivec2 column = ivec2(gl_FragCoord.xy);
+    int phase = int(uCascadeCoverage.w + 0.5);
+    // A point jittered per frame within the column's tile and, offset per
+    // column, within each slice; the history integrates it.
+    float noise = fract(52.9829189 * fract(dot(vec2(column), vec2(0.06711056, 0.00583715))));
+    vec3 jitter = vec3(Halton(phase + 1, 2), Halton(phase + 1, 3), fract(Halton(phase + 1, 5) + noise)) - 0.5;
+    vec2 uv = (vec2(column) + 0.5 + jitter.xy) / uGrid.xy;
+    // The near-plane point gives a stable direction.
     vec3 direction = normalize(Reconstruct(uv, 0.0));
-    float distance = depth < 1.0 ? min(length(Reconstruct(uv, depth)), uFog.z) : uFog.z;
-    float cosine = dot(direction, uToSun.xyz);
     float g = uToSun.w;
-    float phase = (1.0 - g * g) / (4.0 * kPi * pow(max(1.0 + g * g - 2.0 * g * cosine, 1e-4), 1.5));
-    int steps = int(uFog.w);
-    float noise = fract(52.9829189 * fract(dot(vec2(pixel) + uCascadeCoverage.w * 5.588238, vec2(0.06711056, 0.00583715))));
-    // Stratified samples at t = distance * u^2 (weight dt/du), denser near the
-    // camera where the nearby casters' shafts are narrow.
+    float sunPhase = (1.0 - g * g) /
+        (4.0 * kPi * pow(max(1.0 + g * g - 2.0 * g * dot(direction, uToSun.xyz), 1e-4), 1.5));
+    vec3 sun = uSunlight.rgb * sunPhase;
+    bool sunlit = max(sun.r, max(sun.g, sun.b)) > 0.0;
     vec4 cascadeOrigin[3], cascadeDirection[3];
     for(int cascade = 0; cascade < 3; ++cascade)
     {
         cascadeOrigin[cascade] = uLightViewProjection[cascade] * vec4(uCamera.xyz, 1.0);
         cascadeDirection[cascade] = uLightViewProjection[cascade] * vec4(direction, 0.0);
     }
-    float light = 0.0;
-    float transmittance = 1.0;
-    for(int i = 0; i < steps; ++i)
+    int slices = int(uGrid.z + 0.5);
+    for(int slice = 0; slice < 128; ++slice)
     {
-        float u = (float(i) + noise) / float(steps);
-        float t = distance * u * u;
-        float density = uSunlight.w * exp(-max(uCamera.y + direction.y * t - uFog.y, 0.0) * uFog.x);
-        float opticalDepth = density * 2.0 * distance * u / float(steps);
-        light += transmittance * opticalDepth * SunVisibility(cascadeOrigin, cascadeDirection, t);
-        transmittance *= exp(-opticalDepth);
+        if(slice >= slices)
+            break;
+        float t = SliceDistance(float(slice) + 0.5 + jitter.z);
+        vec3 position = direction * t;
+        float density = uSunlight.w * exp(-max(uCamera.y + position.y - uFog.y, 0.0) * uFog.x);
+        vec3 light = LampLight(position);
+        if(sunlit && t < uFog.z)
+            light += sun * SunVisibility(cascadeOrigin, cascadeDirection, t);
+        imageStore(uScatteringOut, ivec3(column, slice), vec4(density * light, density));
     }
-    float rayLength = depth < 1.0 ? length(Reconstruct(uv, depth)) : 1e30;
-    return uSunlight.rgb * phase * light + LampScattering(direction, rayLength);
+    fragmentColor = vec4(0.0);
 }
+#elif defined(PRISTON_VOLUMETRIC_RESOLVE)
+layout(binding = 3) uniform sampler3D uScattering;
+layout(binding = 6) uniform sampler3D uHistory;
+layout(binding = 8, rgba16f) uniform writeonly image3D uHistoryOut;
+layout(binding = 9, rgba16f) uniform writeonly image3D uIntegratedOut;
 
 void main()
 {
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
-    if(uCamera.w < 0.5)
+    ivec2 column = ivec2(gl_FragCoord.xy);
+    vec3 direction = normalize(Reconstruct((vec2(column) + 0.5) / uGrid.xy, 0.0));
+    ivec3 last = ivec3(uGrid.xyz + 0.5) - 1;
+    vec3 inscattered = vec3(0.0);
+    float transmittance = 1.0;
+    for(int slice = 0; slice < 128; ++slice)
     {
-        ivec2 texel = min(pixel * 2 + ivec2((pixel.x + pixel.y) & 1), ivec2(uDepthSize.xy) - 1);
-        float depth = texelFetch(uDepth, texel, 0).r;
-        fragmentColor = vec4(Scattering(pixel), depth);
-        return;
-    }
-    if(uCamera.w > 1.5)
-    {
-        // The history at this texel's point in the previous frame, clamped to
-        // the current neighbourhood so that moved casters leave no trails.
-        vec4 current = texelFetch(uScattering, pixel, 0);
-        ivec2 last = textureSize(uScattering, 0) - 1;
-        vec3 lower = current.rgb, upper = current.rgb;
-        for(int y = -1; y <= 1; ++y)
-            for(int x = -1; x <= 1; ++x)
-            {
-                vec3 tap = texelFetch(uScattering, clamp(pixel + ivec2(x, y), ivec2(0), last), 0).rgb;
-                lower = min(lower, tap);
-                upper = max(upper, tap);
-            }
-        ivec2 texel = min(pixel * 2 + ivec2((pixel.x + pixel.y) & 1), ivec2(uDepthSize.xy) - 1);
-        vec2 uv = (vec2(texel) + 0.5) * uDepthSize.zw;
-        vec4 previous = uReprojection * vec4((uv - 0.5) / vec2(0.5, kTargetUvScaleY), current.a, 1.0);
-        vec2 previousUv = NdcToTargetUv(previous.xy / previous.w);
-        if(uTemporal.x < 0.5 || previous.w <= 0.0 || any(lessThan(previousUv, vec2(0.0))) ||
-            any(greaterThan(previousUv, vec2(1.0))))
+        if(slice > last.z)
+            break;
+        ivec3 cell = ivec3(column, slice);
+        vec4 current = texelFetch(uScattering, cell, 0);
+        vec3 scattering = current.rgb;
+        // Frames accumulated so far: the weight is their reciprocal down to the
+        // current frame's weight, so that a new history is the plain mean.
+        float frames = 1.0;
+        if(uPrevious.w > 0.5)
         {
-            fragmentColor = current;
-            return;
+            // The froxel's centre in the previous frame's grid.
+            vec3 position = direction * SliceDistance(float(slice) + 0.5);
+            vec4 previous = uPreviousViewProjection * vec4(position, 1.0);
+            vec3 coordinate = vec3(NdcToTargetUv(previous.xy / max(previous.w, 1e-6)),
+                log(max(length(position - uPrevious.xyz), 1e-3) / uFroxel.x) / uGrid.w);
+            if(previous.w > 0.0 && all(greaterThanEqual(coordinate, vec3(0.0))) &&
+                all(lessThanEqual(coordinate, vec3(1.0))))
+            {
+                vec3 lower = scattering, upper = scattering;
+                for(int z = -1; z <= 1; ++z)
+                    for(int y = -1; y <= 1; ++y)
+                        for(int x = -1; x <= 1; ++x)
+                        {
+                            vec3 tap = texelFetch(uScattering, clamp(cell + ivec3(x, y, z), ivec3(0), last), 0).rgb;
+                            lower = min(lower, tap);
+                            upper = max(upper, tap);
+                        }
+                // Widened by half its extent: this frame's single jittered
+                // samples bound it, and the history's noise stays out of it.
+                vec3 margin = 0.5 * (upper - lower);
+                vec4 history = textureLod(uHistory, coordinate, 0.0);
+                frames = min(history.a + 1.0, 1.0 / uFroxel.y);
+                scattering = mix(clamp(history.rgb, lower - margin, upper + margin), scattering, 1.0 / frames);
+            }
         }
-        ivec2 historySize = textureSize(uHistory, 0);
-        vec3 history = texelFetch(uHistory, min(ivec2(previousUv * vec2(historySize)), historySize - 1), 0).rgb;
-        fragmentColor = vec4(mix(clamp(history, lower, upper), current.rgb, uTemporal.y), current.a);
-        return;
+        imageStore(uHistoryOut, cell, vec4(scattering, frames));
+        // Integrated over the slice with its own extinction (energy conserving).
+        float density = current.a;
+        float depth = SliceDistance(float(slice) + 1.0) - SliceDistance(float(slice));
+        float slab = exp(-density * depth);
+        inscattered += transmittance * scattering * (density > 1e-9 ? (1.0 - slab) / density : depth);
+        transmittance *= slab;
+        imageStore(uIntegratedOut, cell, vec4(inscattered, transmittance));
     }
-    // Composite: the four nearest half-resolution texels, weighted by how well
-    // their depth matches this pixel's, so that light does not bleed across
-    // silhouettes.
+    fragmentColor = vec4(0.0);
+}
+#else
+void main()
+{
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec4 scene = texelFetch(uScene, pixel, 0);
     float depth = texelFetch(uDepth, pixel, 0).r;
-    ivec2 last = textureSize(uScattering, 0) - 1;
-    vec2 coordinate = gl_FragCoord.xy * 0.5 - 0.5;
-    ivec2 base = ivec2(floor(coordinate));
-    vec2 f = coordinate - vec2(base);
-    vec3 sum = vec3(0.0);
-    float total = 0.0;
-    for(int i = 0; i < 4; ++i)
-    {
-        ivec2 offset = ivec2(i & 1, i >> 1);
-        vec4 tap = texelFetch(uScattering, clamp(base + offset, ivec2(0), last), 0);
-        float bilinear = (offset.x == 1 ? f.x : 1.0 - f.x) * (offset.y == 1 ? f.y : 1.0 - f.y);
-        float weight = (bilinear + 0.001) / (1.0 + 2000.0 * abs(tap.a - depth));
-        sum += tap.rgb * weight;
-        total += weight;
-    }
-    fragmentColor = vec4(scene.rgb + sum / total, scene.a);
+    vec2 uv = (vec2(pixel) + 0.5) * uDepthSize.zw;
+    float distance = depth < 1.0 ? min(length(Reconstruct(uv, depth)), uFog.w) : uFog.w;
+    // The slice boundary at this distance: slice k stores the light up to
+    // boundary k + 1; nearer than the first boundary the light fades to zero.
+    float boundary = log(max(distance, 1e-3) / uFroxel.x) / uGrid.w * uGrid.z;
+    vec3 light = textureLod(uIntegrated, vec3(uv, (boundary - 0.5) / uGrid.z), 0.0).rgb * saturate(boundary);
+    fragmentColor = vec4(scene.rgb + light, scene.a);
 }
+#endif

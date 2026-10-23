@@ -33,8 +33,10 @@ void Require(bool condition, const std::string &message)
 // A floor near the camera (the middle rows see only air) and, optionally, a
 // double-sided roof 130 units above the eye covering the world's -x half ahead
 // of the camera: the low sun ahead casts its shadow over all the air beneath
-// the roof, and none over +x.
-StageMesh MakeScene(bool roof)
+// the roof, and none over +x. The wall, a double-sided plane x = -30 from 300
+// to 550 units ahead, stands left of a lamp 400 units ahead, nearly edge-on
+// to the camera.
+StageMesh MakeScene(bool roof, bool wall = false)
 {
     std::vector<WorldVertex> vertices;
     std::vector<unsigned int> indices;
@@ -56,6 +58,22 @@ StageMesh MakeScene(bool roof)
     };
     quad(-3000.0f, 3000.0f, 300.0f, 0.0f, 120);
     if(roof) quad(-3000.0f, 0.0f, 4000.0f, 150.0f, 60);
+    if(wall)
+    {
+        const auto first = static_cast<unsigned int>(vertices.size());
+        for(const auto &corner : std::array<std::array<float, 2>, 4>{{{{300.0f, 0.0f}}, {{550.0f, 0.0f}},
+            {{300.0f, 300.0f}}, {{550.0f, 300.0f}}}})
+        {
+            WorldVertex vertex{};
+            vertex.x = -30.0f; vertex.y = corner[1]; vertex.z = corner[0];
+            vertex.nx = 1.0f;
+            vertex.light[0] = vertex.light[1] = vertex.light[2] = 60;
+            vertex.light[3] = 255;
+            vertices.push_back(vertex);
+        }
+        for(unsigned int offset : {0u, 1u, 2u, 2u, 1u, 3u, 0u, 2u, 1u, 1u, 2u, 3u})
+            indices.push_back(first + offset);
+    }
     StageMesh mesh;
     std::vector<MeshBatch> batches;
     Require(mesh.SetData(vertices, indices, batches), "Scene creation failed");
@@ -71,17 +89,17 @@ void Run(Priston::Platform::NativeWindowHandle window)
 {
     ModernRenderSystem renderer;
     Require(renderer.Initialize(window, kSize, kSize, false, 1), "Renderer initialization failed");
-    const auto roofMesh = MakeScene(true), openMesh = MakeScene(false);
-    ModernStageResources roof, open;
-    Require(renderer.UploadStageResources(roof, roofMesh) && renderer.UploadStageResources(open, openMesh),
-        "Scene upload failed");
+    const auto roofMesh = MakeScene(true), openMesh = MakeScene(false), wallMesh = MakeScene(false, true);
+    ModernStageResources roof, open, wall;
+    Require(renderer.UploadStageResources(roof, roofMesh) && renderer.UploadStageResources(open, openMesh) &&
+        renderer.UploadStageResources(wall, wallMesh), "Scene upload failed");
     const float length = std::sqrt(0.42f * 0.42f + 0.9f * 0.9f);
     const float toSun[3] = {0.0f, 0.42f / length, 0.9f / length};
     // Horizontal rays from 20 units above the ground through the screen's
     // middle rows, a quarter of the width either side of the centre.
     HdrCompositionSettings composition;
     const auto frame = [&](const ModernStageResources &scene, bool sunlit, bool worldView,
-        const FramePointLights &lights = {}, bool outdoor = true)
+        const FramePointLights &lights = {}, bool outdoor = true, const POINT3D *lampFocus = nullptr)
     {
         const float black[4] = {0, 0, 0, 1};
         Require(renderer.BeginFrame(kSize, kSize, black), "Frame begin failed");
@@ -100,6 +118,7 @@ void Run(Priston::Platform::NativeWindowHandle window)
         std::copy_n(toSun, 3, sun.lightDirection);
         sun.focus = POINT3D{0, 0, 500 * fONE};
         renderer.SetDirectionalShadowFrame(&sun);
+        renderer.SetPointShadowFocus(lampFocus);
         StageShaderConstants constants{};
         const POINT3D camera{0, 20 * fONE, 0};
         const POINT3D target{0, 20 * fONE, 500 * fONE};
@@ -133,10 +152,10 @@ void Run(Priston::Platform::NativeWindowHandle window)
         return result;
     };
     const auto settle = [&](const ModernStageResources &scene, bool sunlit, bool worldView,
-        const FramePointLights &lights = {}, bool outdoor = true)
+        const FramePointLights &lights = {}, bool outdoor = true, const POINT3D *lampFocus = nullptr)
     {
         std::vector<unsigned char> rgba;
-        for(int i = 0; i < 12; ++i) rgba = frame(scene, sunlit, worldView, lights, outdoor);
+        for(int i = 0; i < 12; ++i) rgba = frame(scene, sunlit, worldView, lights, outdoor, lampFocus);
         return rgba;
     };
 
@@ -161,8 +180,9 @@ void Run(Priston::Platform::NativeWindowHandle window)
     Require(lit > 20.0 && shadowed < 0.3 * lit, "Air in the roof's shadow scattered sunlight");
     Require(nightColumns.left < 4.0 && nightColumns.right < 4.0, "Air scattered light without sunlight");
 
-    // Without temporal antialiasing (and the lens's grain) the march's per-frame
-    // jitter is accumulated: consecutive frames agree and neighbours are smooth.
+    // Without temporal antialiasing (and the lens's grain) the froxels'
+    // per-frame jitter is accumulated: consecutive frames differ by at most the
+    // rounding of one display level, nowhere visibly.
     auto graphics = Priston::Presentation::CurrentGraphicsSettings();
     graphics.temporalAntialiasing = false;
     graphics.lensEffects = false;
@@ -172,18 +192,21 @@ void Run(Priston::Platform::NativeWindowHandle window)
     graphics = {};
     Priston::Presentation::SetGraphicsSettings(graphics);
     double flicker = 0.0, roughness = 0.0;
-    int samples = 0;
+    int samples = 0, largest = 0;
     for(int y = kSize / 2 - 20; y < kSize / 2 + 20; ++y)
         for(int x = kSize / 5; x < kSize * 4 / 5; ++x, ++samples)
         {
             const auto offset = (static_cast<std::size_t>(y) * kSize + x) * 4 + 1;
-            flicker += std::abs(int(next[offset]) - int(settled[offset]));
+            const int change = std::abs(int(next[offset]) - int(settled[offset]));
+            flicker += change;
+            largest = std::max(largest, change);
             roughness += std::abs(int(next[offset + 4]) - int(next[offset]));
         }
     flicker /= samples;
     roughness /= samples;
-    std::printf("Accumulated scattering without TAA: flicker %.2f, neighbour difference %.2f\n", flicker, roughness);
-    Require(flicker < 0.05, "The in-scattering flickers between frames without temporal antialiasing");
+    std::printf("Accumulated scattering without TAA: flicker %.2f (largest %d), neighbour difference %.2f\n", flicker,
+        largest, roughness);
+    Require(largest <= 1 && flicker < 0.15, "The in-scattering flickers between frames without temporal antialiasing");
 
     // Indoors and at night lamps scatter in the air around them: an authored
     // lamp ahead and to the left lights the air of the left columns' rays
@@ -212,11 +235,36 @@ void Run(Priston::Platform::NativeWindowHandle window)
     std::printf("Lamp halos: classic %.1f/%.1f, effect %.1f/%.1f, photometric %.1f/%.1f, effect %.1f/%.1f\n",
         halo.left, halo.right, unlit.left, unlit.right, bulb.left, bulb.right, bulbUnlit.left, bulbUnlit.right);
     // The same light as an effect light lights the floor alike (and the lens
-    // scatters that light): the difference is the authored lamp's halo.
-    Require(halo.left - unlit.left > 15.0 && std::fabs(halo.right - unlit.right) < 3.0,
+    // scatters that light): the difference is the authored lamp's halo. The
+    // right columns' inner rays pass within the range's edge, and the froxel
+    // tiles soften the halo's edge by a tile.
+    Require(halo.left - unlit.left > 15.0 && std::fabs(halo.right - unlit.right) < 6.0,
         "An authored lamp lit no air around it, or an effect light did");
-    Require(bulb.left - bulbUnlit.left > 15.0 && std::fabs(bulb.right - bulbUnlit.right) < 3.0,
+    Require(bulb.left - bulbUnlit.left > 15.0 && std::fabs(bulb.right - bulbUnlit.right) < 6.0,
         "A photometric lamp lit no air around it");
+
+    // A lamp with a point-shadow map casts shadows into its air: the wall left
+    // of the lamp shadows the air behind it that the left columns' rays cross,
+    // while without the wall both sides take the lamp's light alike.
+    FramePointLights shadowing{};
+    shadowing.count = 1;
+    shadowing.lights[0].positionRange[0] = 0.0f;
+    shadowing.lights[0].positionRange[1] = 20.0f;
+    shadowing.lights[0].positionRange[2] = 400.0f;
+    shadowing.lights[0].positionRange[3] = 250.0f;
+    shadowing.lights[0].color[0] = shadowing.lights[0].color[1] = shadowing.lights[0].color[2] = 255.0f;
+    shadowing.lights[0].castsShadow = true;
+    const POINT3D lampFocus{0, 0, 400 * fONE};
+    const auto unwalled = columns(settle(open, false, true, shadowing, false, &lampFocus));
+    const auto walledImage = settle(wall, false, true, shadowing, false, &lampFocus);
+    SaveRenderEvidence(walledImage, kSize, kSize, "volumetric-lamp-shadow");
+    const auto walled = columns(walledImage);
+    std::printf("Lamp shadow: open %.1f/%.1f, walled %.1f/%.1f\n", unwalled.left, unwalled.right, walled.left,
+        walled.right);
+    Require(unwalled.left > 15.0 && std::fabs(unwalled.left - unwalled.right) < 0.15 * unwalled.left,
+        "Air around a shadowing lamp scattered unevenly without an occluder");
+    Require(walled.right > 0.8 * unwalled.right && walled.left < 0.6 * walled.right,
+        "The wall cast no shadow into the lamp's air");
 
     // The lens scatters a share of all light: the black air just above the
     // lit floor takes a glow that a lens without scatter does not give it.

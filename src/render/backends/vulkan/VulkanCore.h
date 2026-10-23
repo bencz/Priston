@@ -283,6 +283,9 @@ public:
     // mip and layer select one subresource; kAllSubresources binds the default view.
     void SetTexture(std::uint32_t binding, Image *image, VkSampler sampler, std::uint32_t element = 0,
         std::uint32_t mip = kAllSubresources, std::uint32_t layer = kAllSubresources);
+    // An image the program reads and writes (image2D/image3D) at binding;
+    // a draw needs it bound.
+    void SetStorageImage(std::uint32_t binding, Image *image);
     void SetTexelBuffer(std::uint32_t binding, VkBufferView view);
     void SetStorageBuffer(std::uint32_t binding, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size);
     void SetAccelerationStructure(std::uint32_t binding, VkAccelerationStructureKHR structure);
@@ -413,6 +416,8 @@ struct DeviceInfo
     VkPhysicalDeviceLimits limits{};
     bool tearing = false, mailbox = false;
     bool preciseOcclusion = false;
+    // Fragment shaders may write storage images.
+    bool fragmentStores = false;
     // The Khronos validation layer was requested and found.
     bool validation = false;
     // Acceleration structures and ray queries in shaders (with buffer device

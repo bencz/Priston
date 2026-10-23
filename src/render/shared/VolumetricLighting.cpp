@@ -7,27 +7,51 @@
 
 namespace Priston::Render
 {
-bool BuildVolumetricConstants(const float viewProjection[16], const float camera[3],
-    const float lightMatrices[3][16], const float coverage[3], const float toSun[3], const float sunlight[3],
-    float groundHeight, unsigned int phase, int width, int height, int steps, VolumetricShaderConstants *constants)
+void VolumetricGrid(int width, int height, unsigned int *columns, unsigned int *rows)
 {
-    if(!constants || width <= 0 || height <= 0)
+    const int tile = std::max(8, (std::max(height, 1) + 63) / 64);
+    *columns = static_cast<unsigned int>((std::max(width, 1) + tile - 1) / tile);
+    *rows = static_cast<unsigned int>((std::max(height, 1) + tile - 1) / tile);
+}
+
+bool BuildVolumetricConstants(const float viewProjection[16], const float camera[3],
+    const float previousViewProjection[16], const float previousCamera[3], const float lightMatrices[3][16],
+    const float coverage[3], const float toSun[3], const float sunlight[3], float groundHeight, unsigned int phase,
+    int width, int height, int slices, VolumetricShaderConstants *constants)
+{
+    if(!constants || width <= 0 || height <= 0 || slices <= 0)
         return false;
     *constants = {};
     float relative[16];
     CameraRelativeMatrix(viewProjection, camera, relative);
     if(!InvertMatrix4(relative, constants->inverseViewProjection))
         return false;
+    if(previousViewProjection && previousCamera)
+    {
+        CameraRelativeMatrix(previousViewProjection, camera, constants->previousViewProjection);
+        for(int axis = 0; axis < 3; ++axis)
+            constants->previous[axis] = previousCamera[axis] - camera[axis];
+        constants->previous[3] = 1.0f;
+    }
     constants->cascadeCoverage[3] = static_cast<float>(phase % 8);
     std::copy_n(camera, 3, constants->camera);
     constants->sunlight[3] = kVolumetricDensity;
     constants->fog[0] = kVolumetricHeightFalloff;
     constants->fog[1] = groundHeight;
     constants->fog[2] = kVolumetricDistance;
+    constants->fog[3] = kVolumetricFar;
     constants->depthSize[0] = static_cast<float>(width);
     constants->depthSize[1] = static_cast<float>(height);
     constants->depthSize[2] = 1.0f / static_cast<float>(width);
     constants->depthSize[3] = 1.0f / static_cast<float>(height);
+    unsigned int columns = 0, rows = 0;
+    VolumetricGrid(width, height, &columns, &rows);
+    constants->grid[0] = static_cast<float>(columns);
+    constants->grid[1] = static_cast<float>(rows);
+    constants->grid[2] = static_cast<float>(slices);
+    constants->grid[3] = std::log(kVolumetricFar / kVolumetricNear);
+    constants->froxel[0] = kVolumetricNear;
+    constants->froxel[1] = kVolumetricCurrentWeight;
     constants->toSun[1] = 1.0f;
     constants->toSun[3] = kVolumetricAnisotropy;
     if(!lightMatrices)
@@ -46,7 +70,6 @@ bool BuildVolumetricConstants(const float viewProjection[16], const float camera
         constants->toSun[axis] = static_cast<float>(toSun[axis] / length);
         constants->sunlight[axis] = std::max(sunlight[axis], 0.0f) * kVolumetricIntensity;
     }
-    constants->fog[3] = static_cast<float>(std::max(steps, 1));
     return true;
 }
 
@@ -106,6 +129,7 @@ unsigned int SelectVolumetricLamps(const FramePointLights &candidates, const flo
     {
         std::fill_n(constants->lampPositionRange[slot], 4, 0.0f);
         std::fill_n(constants->lampColor[slot], 4, 0.0f);
+        std::fill_n(constants->lampShadow[slot], 4, 0.0f);
     }
     for(unsigned int slot = 0; slot < kept; ++slot)
     {

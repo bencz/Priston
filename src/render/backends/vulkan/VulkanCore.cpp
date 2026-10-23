@@ -189,7 +189,8 @@ bool Program::Create(Device &device, const CompiledShader &vertex, const Compile
                 VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : binding.type == ShaderBindingType::UniformTexelBuffer ?
                 VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER : binding.type == ShaderBindingType::StorageBuffer ?
                 VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : binding.type == ShaderBindingType::AccelerationStructure ?
-                VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+                VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR : binding.type == ShaderBindingType::StorageImage ?
+                VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             auto existing = std::find_if(bindings_.begin(), bindings_.end(),
                 [&](const VkDescriptorSetLayoutBinding &other) { return other.binding == binding.binding; });
             if(existing != bindings_.end())
@@ -653,6 +654,19 @@ void Context::SetTexture(std::uint32_t binding, Image *image, VkSampler sampler,
         image->SubresourceView(mip, layer);
 }
 
+void Context::SetStorageImage(std::uint32_t binding, Image *image)
+{
+    if(binding >= kMaxBindings)
+        return;
+    BindingSlot &slot = slots_[binding];
+    dirty_[binding] = true;
+    slot = {};
+    slot.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    slot.imageObjects[0] = image;
+    slot.mips[0] = slot.layers[0] = kAllSubresources;
+    slot.images[0] = {VK_NULL_HANDLE, image ? image->View() : VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL};
+}
+
 void Context::SetTexelBuffer(std::uint32_t binding, VkBufferView view)
 {
     if(binding >= kMaxBindings)
@@ -713,7 +727,8 @@ void Context::ClearBindings()
 void Context::UnbindTextures(std::uint32_t firstBinding, std::uint32_t count)
 {
     for(std::uint32_t binding = firstBinding; binding < kMaxBindings && binding < firstBinding + count; ++binding)
-        if(slots_[binding].type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+        if(slots_[binding].type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER ||
+            slots_[binding].type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
         {
             slots_[binding] = {};
             dirty_[binding] = true;
@@ -781,10 +796,20 @@ bool Context::PrepareDraw()
 {
     if(!program_ || !program_->Valid() || !commandBuffer_)
         return false;
-    // Sampled images leave any attachment or transfer state before rendering.
+    // Sampled images leave any attachment or transfer state before rendering;
+    // storage images enter the general layout, after earlier writes.
     for(const auto &binding : program_->Bindings())
     {
         BindingSlot &slot = slots_[binding.binding];
+        if(binding.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+        {
+            if(slot.type != VK_DESCRIPTOR_TYPE_STORAGE_IMAGE || !slot.imageObjects[0])
+                return false;
+            Transition(*slot.imageObjects[0], kAllSubresources, kAllSubresources, VK_IMAGE_LAYOUT_GENERAL,
+                VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+            continue;
+        }
         if(binding.descriptorType != VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER ||
             slot.type != VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
             continue;
@@ -1323,6 +1348,7 @@ bool Device::CreateDevice()
     features.features.depthClamp = supported.depthClamp;
     features.features.depthBiasClamp = supported.depthBiasClamp;
     features.features.fragmentStoresAndAtomics = supported.fragmentStoresAndAtomics;
+    info_.fragmentStores = supported.fragmentStoresAndAtomics == VK_TRUE;
     features.features.sampleRateShading = supported.sampleRateShading;
     features.features.imageCubeArray = supported.imageCubeArray;
     features.features.occlusionQueryPrecise = supported.occlusionQueryPrecise;

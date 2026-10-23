@@ -11,7 +11,9 @@ enum class ShaderBindingType : unsigned char
     CombinedImageSampler,
     UniformTexelBuffer,
     StorageBuffer,
-    AccelerationStructure
+    AccelerationStructure,
+    // Read and written by the shader, in the general layout.
+    StorageImage
 };
 
 // One Vulkan descriptor binding: uniform blocks keep their source binding,

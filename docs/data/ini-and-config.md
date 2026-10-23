@@ -266,7 +266,7 @@ every key.
 | `ContactShadows` | boolean | on | off | off | on | Screen-space sun contact shadows |
 | `ScreenReflections` | boolean | on | off | off | on | Screen-space reflections of physically based materials |
 | `LocalProbes` | boolean | on | off | on | on | Local reflection probe |
-| `VolumetricLight` | `off`, `low`, `high` (booleans: on = high) | high | off | low | high | Volumetric sunlight and lamp halos; low marches 8 instead of 16 samples per ray |
+| `VolumetricLight` | `off`, `low`, `high` (booleans: on = high) | high | off | low | high | Volumetric sunlight and lamp light in a froxel grid; low has 32 instead of 64 slices |
 | `DepthOfField` | boolean | on | off | off | on | Depth of field around the player |
 | `CameraMotionBlur` | boolean | on | off | off | on | Velocity motion blur of the world view; the skill echo (Vanish, Vague) is unaffected |
 | `PointShadows` | boolean | on | off | off | on | Local-light shadow atlas; needs `PointLighting=pixel` |

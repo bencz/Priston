@@ -128,9 +128,12 @@ static_assert(sizeof(DepthOfFieldShaderConstants) == 64, "DepthOfFieldShaderCons
 inline constexpr unsigned int kMaxVolumetricLamps = 16;
 struct VolumetricShaderConstants
 {
+    // Camera-relative clip -> camera-relative world position.
     float inverseViewProjection[16];
     float lightViewProjection[3][16];
-    // xyz camera position, w pass (0 march, 1 composite).
+    // Camera-relative world position -> the previous frame's clip.
+    float previousViewProjection[16];
+    // xyz camera position.
     float camera[4];
     // xyz cascade receiver coverage, w noise phase.
     float cascadeCoverage[4];
@@ -138,20 +141,25 @@ struct VolumetricShaderConstants
     float toSun[4];
     // rgb scattered sunlight, w density at the ground.
     float sunlight[4];
-    // x height falloff per unit, y ground height, z longest ray, w steps.
+    // x height falloff per unit, y ground height, z sunlit distance, w grid's far distance.
     float fog[4];
+    // xy scene size, zw its reciprocal.
     float depthSize[4];
+    // x columns, y rows, z slices of the froxel grid, w log(far / near distance).
+    float grid[4];
+    // xyz previous camera position minus the camera's, w one when the history continues the view.
+    float previous[4];
+    // x grid's near distance, y the current frame's weight, z point-shadow near plane, w its texel size.
+    float froxel[4];
     // Lamps scattering in the fog: xyz world position, w range.
     float lampPositionRange[kMaxVolumetricLamps][4];
-    // rgb scattered light per unit density and falloff integral; w zero for
-    // the classic falloff, otherwise the photometric falloff's nearest distance.
+    // rgb scattered light per unit density and falloff; w zero for the classic
+    // falloff, otherwise the photometric falloff's nearest distance.
     float lampColor[kMaxVolumetricLamps][4];
+    // x point-shadow slot plus one (zero: none), y its strength, z its range.
+    float lampShadow[kMaxVolumetricLamps][4];
     // x lamp count.
     float lamps[4];
-    // Camera-relative clip of this frame -> clip of the previous frame.
-    float reprojection[16];
-    // x one when the history continues the view, y the current frame's weight.
-    float temporal[4];
 };
-static_assert(sizeof(VolumetricShaderConstants) == 960, "VolumetricShaderConstants no longer matches VolumetricConstants");
+static_assert(sizeof(VolumetricShaderConstants) == 1248, "VolumetricShaderConstants no longer matches VolumetricConstants");
 } // namespace Priston::Render

@@ -44,8 +44,8 @@ void TestConstants()
     const float toSun[3] = {0.0f, 3.0f, 4.0f};
     const float sunlight[3] = {0.5f, -0.25f, 0.3f};
     VolumetricShaderConstants constants;
-    Require(BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 880.0f, 11, 1920, 1009, kVolumetricSteps,
-        &constants), "Constants were rejected");
+    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, lights, coverage, toSun, sunlight, 880.0f,
+        11, 1920, 1009, kVolumetricSlices, &constants), "Constants were rejected");
 
     // A pixel's depth reconstructs its point relative to the camera.
     const float world[4] = {camera[0] + 120.0f, camera[1] - 40.0f, camera[2] + 600.0f, 1.0f};
@@ -64,31 +64,60 @@ void TestConstants()
         constants.sunlight[2] == 0.3f * kVolumetricIntensity && constants.sunlight[3] == kVolumetricDensity,
         "Sunlight is not scaled and clamped");
     Require(constants.fog[0] == kVolumetricHeightFalloff && constants.fog[1] == 880.0f &&
-        constants.fog[2] == kVolumetricDistance && constants.fog[3] == static_cast<float>(kVolumetricSteps),
-        "Fog parameters are wrong");
+        constants.fog[2] == kVolumetricDistance && constants.fog[3] == kVolumetricFar, "Fog parameters are wrong");
+    // Sixteen-pixel tiles at this height, the slices from the near to the far distance.
+    Require(constants.grid[0] == 120.0f && constants.grid[1] == 64.0f &&
+        constants.grid[2] == static_cast<float>(kVolumetricSlices) &&
+        std::fabs(constants.grid[3] - std::log(kVolumetricFar / kVolumetricNear)) < 1e-5f &&
+        constants.froxel[0] == kVolumetricNear && constants.froxel[1] == kVolumetricCurrentWeight,
+        "The froxel grid is wrong");
+    Require(constants.previous[3] == 0.0f, "A history without a previous camera continues the view");
     Require(constants.cascadeCoverage[0] == 0.9f && constants.cascadeCoverage[2] == 0.97f &&
         constants.cascadeCoverage[3] == 3.0f, "Coverage or noise phase is wrong");
     Require(constants.lightViewProjection[2][5] == 37.0f && constants.camera[0] == camera[0] &&
         constants.camera[2] == camera[2], "Cascade matrices or camera were not copied");
     Require(constants.depthSize[0] == 1920.0f && constants.depthSize[1] == 1009.0f &&
         constants.depthSize[3] == 1.0f / 1009.0f, "Target size is wrong");
-    Require(BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 880.0f, 11, 1920, 1009,
-        kVolumetricLowSteps, &constants) && constants.fog[3] == static_cast<float>(kVolumetricLowSteps),
-        "The low quality's samples per ray were not used");
+    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, lights, coverage, toSun, sunlight, 880.0f,
+        11, 1920, 1009, kVolumetricLowSlices, &constants) &&
+        constants.grid[2] == static_cast<float>(kVolumetricLowSlices), "The low quality's slices were not used");
+    unsigned int columns = 0, rows = 0;
+    VolumetricGrid(3840, 2160, &columns, &rows);
+    Require(columns == 113 && rows == 64, "A 4K grid does not keep about 64 rows");
+    VolumetricGrid(96, 96, &columns, &rows);
+    Require(columns == 12 && rows == 12, "A small grid does not keep eight-pixel tiles");
+
+    // The previous camera maps this frame's camera-relative points to its clip.
+    const float previousCamera[3] = {camera[0] - 30.0f, camera[1] + 5.0f, camera[2] - 80.0f};
+    float previousViewProjection[16];
+    Camera(previousViewProjection, previousCamera);
+    Require(BuildVolumetricConstants(viewProjection, camera, previousViewProjection, previousCamera, lights, coverage,
+        toSun, sunlight, 880.0f, 11, 1920, 1009, kVolumetricSlices, &constants) && constants.previous[3] == 1.0f &&
+        constants.previous[0] == -30.0f && constants.previous[1] == 5.0f && constants.previous[2] == -80.0f,
+        "The previous camera was not kept");
+    const float offset[4] = {world[0] - camera[0], world[1] - camera[1], world[2] - camera[2], 1.0f};
+    float expected[4], previousClip[4];
+    Transform(previousViewProjection, world, expected);
+    Transform(constants.previousViewProjection, offset, previousClip);
+    Require(std::fabs(previousClip[0] / previousClip[3] - expected[0] / expected[3]) < 1e-3f &&
+        std::fabs(previousClip[1] / previousClip[3] - expected[1] / expected[3]) < 1e-3f &&
+        std::fabs(previousClip[3] - expected[3]) < 0.05f, "The previous camera does not reproject points");
 
     const float noSun[3] = {};
-    Require(!BuildVolumetricConstants(viewProjection, camera, lights, coverage, noSun, sunlight, 0.0f, 0, 1920, 1009, kVolumetricSteps,
-        &constants), "A zero sun direction was accepted");
-    Require(!BuildVolumetricConstants(viewProjection, camera, lights, coverage, toSun, sunlight, 0.0f, 0, 0, 1009, kVolumetricSteps,
-        &constants), "An empty target was accepted");
+    Require(!BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, lights, coverage, noSun, sunlight, 0.0f, 0,
+        1920, 1009, kVolumetricSlices, &constants), "A zero sun direction was accepted");
+    Require(!BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, lights, coverage, toSun, sunlight, 0.0f, 0, 0,
+        1009, kVolumetricSlices, &constants), "An empty target was accepted");
+    Require(!BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, lights, coverage, toSun, sunlight, 0.0f, 0,
+        1920, 1009, 0, &constants), "A grid without slices was accepted");
     const float singular[16] = {};
-    Require(!BuildVolumetricConstants(singular, camera, lights, coverage, toSun, sunlight, 0.0f, 0, 1920, 1009, kVolumetricSteps,
-        &constants), "A singular camera was accepted");
+    Require(!BuildVolumetricConstants(singular, camera, nullptr, nullptr, lights, coverage, toSun, sunlight, 0.0f, 0, 1920,
+        1009, kVolumetricSlices, &constants), "A singular camera was accepted");
 
-    // Without cascades the pass marches no sunlight; lamps keep the fog.
-    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, coverage, noSun, sunlight, 880.0f, 2, 1920, 1009, kVolumetricSteps,
-        &constants), "A lamp-only pass was rejected");
-    Require(constants.fog[3] == 0.0f && constants.sunlight[0] == 0.0f && constants.sunlight[2] == 0.0f &&
+    // Without cascades no sunlight scatters; lamps keep the fog.
+    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, nullptr, coverage, noSun, sunlight, 880.0f, 2,
+        1920, 1009, kVolumetricSlices, &constants), "A lamp-only pass was rejected");
+    Require(constants.sunlight[0] == 0.0f && constants.sunlight[2] == 0.0f &&
         constants.sunlight[3] == kVolumetricDensity && constants.fog[1] == 880.0f && constants.toSun[1] == 1.0f,
         "A lamp-only pass marches sunlight or lost its fog");
 }
@@ -112,8 +141,8 @@ void TestLampSelection()
     float viewProjection[16];
     Camera(viewProjection, camera);
     VolumetricShaderConstants constants;
-    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, nullptr, nullptr, 0.0f, 0, 640, 480, kVolumetricSteps,
-        &constants), "Constants were rejected");
+    Require(BuildVolumetricConstants(viewProjection, camera, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0f, 0,
+        640, 480, kVolumetricSlices, &constants), "Constants were rejected");
     FramePointLights lights;
     lights.lights[lights.count++] = Lamp(1000.0f, 50.0f, 2900.0f, 200.0f, 255.0f);
     lights.lights[lights.count++] = Lamp(1000.0f, 50.0f, 2300.0f, 200.0f, 255.0f);

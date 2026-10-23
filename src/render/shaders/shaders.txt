@@ -28,4 +28,6 @@ AmbientOcclusionRayFragment     fragment  ambient_occlusion.frag         PRISTON
 AmbientOcclusionFilterFragment  fragment  ambient_occlusion_filter.frag
 MotionBlurFragment              fragment  motion_blur.frag
 VolumetricFragment              fragment  volumetric.frag
+VolumetricScatterFragment       fragment  volumetric.frag              PRISTON_VOLUMETRIC_SCATTER
+VolumetricResolveFragment       fragment  volumetric.frag              PRISTON_VOLUMETRIC_RESOLVE
 DepthOfFieldFragment            fragment  depth_of_field.frag

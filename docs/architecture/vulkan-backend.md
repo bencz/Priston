@@ -46,7 +46,8 @@ and keeps it:
   (SPIRV-Cross `get_binary_offset_for_decoration`); glslang's binding shift
   does not apply to explicit bindings in Vulkan mode.
 - `samplerBuffer` texel buffers (the light clusters) carry no sampler and become
-  uniform texel buffers.
+  uniform texel buffers. Storage images share the texture numbering (and its
+  offset) and become storage image bindings.
 - SPIRV-Cross (core library only; no source translation) reflects each stage's
   descriptor bindings into a `ShaderBinding` table in the generated header
   (`CompiledShader::bindings`), with the view type a sampler expects (2D, 2D
@@ -118,6 +119,11 @@ viewport is flipped (negative height) so that clip y points up.
     reads but the caller left empty receives a zeroed 1x1 texture of the view
     type the shader declares (the passes expect an empty slot to read zero), a
     zeroed uniform buffer or an empty texel view.
+  - Storage images (`image2D`/`image3D` in a fragment shader, numbered with the
+    textures; `SetStorageImage`) enter the general layout before a draw, with a
+    barrier after earlier writes; a draw whose program writes one needs it
+    bound. The volumetric light writes its froxel volumes this way
+    (`fragmentStoresAndAtomics`).
   - Clears use `vkCmdClearAttachments`. Copies, resolves, mip blits (every
     layer of a mip in one blit), image and buffer uploads and readbacks
     transition their subresources the same way.

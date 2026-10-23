@@ -1132,23 +1132,23 @@ Sunlight and lamp light scattered toward the camera by the air (`volumetric.frag
 `passes/TemporalPass.cpp`, `render/shared/VolumetricLighting.{h,cpp}`,
 `ModernVolumetricLight`, `VulkanVolumetricLight`). The classic per-draw fog keeps its
 extinction; this adds only in-scattered light, so air toward the sun brightens,
-light shafts remain where casters shadow it and lamps glow in the air around
-them.
+light shafts remain where casters shadow it, and lamps glow in the air around
+them with the shadows of what stands between them and the air.
 
-Activation. The program exists while the `VolumetricLight` graphics setting is
+Activation. The programs exist while the `VolumetricLight` graphics setting is
 not `off`; a change applies on the next frame. A frame scatters when its world
 view called `RequestWorldViewEffects` and this frame's camera depth was rendered
-before the replay; `CompleteWorld` builds the constants after the cascades
-(`BuildVolumetricConstants`, `SelectVolumetricLamps`). Sunlight scatters when
-this frame's directional cascades are ready and the outdoor environment
-lighting is enabled; otherwise (interiors, rain without cascades) the pass
-marches no sunlight and runs only when lamps are selected. The scattered
-sunlight is the environment's directional colour
-(`EnvironmentLightingFrame::sunlight`, which holds the moonlight at night) times
-`kVolumetricIntensity`, so dawn, dusk, clouds, rain and darkness scale it exactly
-as they scale the sun on surfaces. The daylight balance gives the sun about 0.85
-at noon (0.34 under the classic split), so the intensity is 0.3: a slightly
-softer haze than before that balance.
+before the replay; `CompleteWorld` builds the constants after the cascades and
+the point shadows were planned (`BuildVolumetricConstants`,
+`SelectVolumetricLamps`). Sunlight scatters when this frame's directional
+cascades are ready and the outdoor environment lighting is enabled; otherwise
+(interiors, rain without cascades) only lamps scatter, and the pass runs only
+when lamps are selected. The scattered sunlight is the environment's
+directional colour (`EnvironmentLightingFrame::sunlight`, which holds the
+moonlight at night) times `kVolumetricIntensity`, so dawn, dusk, clouds, rain
+and darkness scale it exactly as they scale the sun on surfaces. The daylight
+balance gives the sun about 0.85 at noon (0.34 under the classic split), so the
+intensity is 0.3: a slightly softer haze than before that balance.
 
 Field haze. A field may remove part of the air's haze: `sFIELD::HazeReduction`
 (presentation only, zero by default) becomes `EnvironmentLightingFrame::haze`
@@ -1157,76 +1157,84 @@ the scattered sun and lamp light, is multiplied by it, and world draws carry the
 reduction in `fogParameters.w`, which scales the classic distance fog
 (`vFogAmount`). Ricarten removes 20%; every other field keeps its haze.
 
+Froxel grid. The light is evaluated in a grid over the view (`VolumetricGrid`):
+square screen tiles of at least eight pixels, about 64 rows (16-pixel tiles at
+1080p, 120 x 64 columns), and 64 slices at the `high` quality (32 at `low`)
+spaced exponentially from 10 to 3000 units from the camera
+(`kVolumetricNear`, `kVolumetricFar`): a slice is about 9 units deep at 100
+units and 280 at 3000. Distances are along each column's ray, so slices are
+spherical shells. Each pass renders one fragment per column into a
+column-sized target and writes RGBA16F volumes (storage images):
+
+1. Scattering (`PRISTON_VOLUMETRIC_SCATTER`). Through its slices, each column
+   evaluates one point per froxel, jittered per frame within the tile (Halton
+   2/3 over eight phases) and within the slice (Halton 5 offset per column by
+   interleaved-gradient noise), and stores the light scattered per unit length
+   with the density. Density is exponential height fog:
+   `kVolumetricDensity` at the ground under the player (the shadow focus
+   height, else the camera's), halving every `ln 2 / falloff` units above it
+   and constant below. Sunlight scatters within `kVolumetricDistance` (1000
+   units, the near and middle cascades) with one depth comparison
+   (`texelFetch`) in the first cascade whose receiver coverage contains the
+   point (a ray's light-clip position is affine in its distance, so each
+   cascade's camera point and ray direction are transformed once per column)
+   and the Henyey-Greenstein phase: with g = 0.7 the scattering straight
+   toward the sun is about 70 times that at right angles, so a camera with the
+   sun behind it sees almost none. Each lamp within range adds its falloff with
+   an isotropic phase (below) and, when it has a point-shadow map this frame,
+   its shadow.
+2. Resolve (`PRISTON_VOLUMETRIC_RESOLVE`). Each froxel's centre is projected
+   into the previous frame's grid (the previous camera relative to this one)
+   and the history read there (trilinear) is clamped to the minimum and maximum
+   of this frame's 3 x 3 x 3 neighbouring froxels, widened by half that range
+   (the single jittered samples bound it; changed light and moved casters leave
+   no trails). The history's alpha counts its frames: the current frame weighs
+   their reciprocal, down to `kVolumetricCurrentWeight` (1/16), so a new
+   history is the plain mean of its frames, then a moving average. The result
+   is the next frame's history and is integrated front to back: across a slice
+   of depth `d` and density `s` the light adds
+   `transmittance * scattering * (1 - exp(-s d)) / s` (energy conserving) and
+   the transmittance falls by `exp(-s d)`; each froxel stores the light up to
+   its slice's far boundary. The first frame, a resize, a camera cut (more
+   than 400 units) or a point projected outside the grid takes the current
+   evaluation alone.
+3. Composite (full resolution). Each pixel's distance (the camera depth, the
+   far distance for the sky and beyond it) selects the integrated light at
+   that boundary with one trilinear read; nearer than the first boundary it
+   fades to zero. The result is added to the resolved scene in linear HDR light
+   before the temporal resolve, motion blur, bloom and exposure.
+
 Lamps. World draws pass their light sets through `CollectVolumetricLamps`, which
 keeps the frame's distinct authored map lamps (`RenderPointLight::castsShadow`;
 the player's night fill light and effect lights have no visible emitter and do
 not scatter). `SelectVolumetricLamps` keeps up to 16 whose range meets the view
 frustum, ordered by reference strength times `range / max(distance, range)`, so
-the lamps around the camera come first. Each lamp's light is integrated along
-the ray in closed form, with an isotropic phase and the height-fog density where
-the ray passes closest to it. With `h` the ray's distance from the lamp and `s`
-the position along the ray, the squared distance is `h^2 + s^2` and inside the
-range `r`:
+the lamps around the camera come first. At a point at distance `d` from a lamp
+of range `r` inside it:
 
 ```text
-classic      1 - d^2/r^2          -> s (1 - h^2/r^2) - s^3 / (3 r^2)
-photometric  1/d^2 - 1/r^2        -> atan(s/h) / h - s / r^2,  h >= max(sphere radius, 1)
-radiance     density * (color / 255) / 4 * kVolumetricLampIntensity * integral
+classic      1 - d^2/r^2
+photometric  1/max(d^2, sphere radius^2, 1) - 1/r^2
+radiance     density * (color / 255) / 4 * kVolumetricLampIntensity * falloff * shadow
 ```
 
-The segment runs from the camera (or the range's entry) to the pixel's surface
-(or the range's exit); the `1/r^2` term ends the photometric glow at the range.
-A lamp that shows a white surface at multiplier `m` (irradiance `pi m`) scatters
-`density * m / 4` per unit with the isotropic phase. The closed form has no
-noise and costs a few operations per lamp and texel; lamps cast no shafts.
-Night lamps fade with their colour, so they glow only when they shine.
-
-March (pass 0, half resolution, RGBA16F). Each texel evaluates one
-full-resolution pixel of its 2x2 block (alternating diagonally) and stores the
-scattered light with the depth it was evaluated at in alpha. The ray direction
-comes from the near-plane point of the inverse camera (reconstruction at depths
-close to one loses the sign of w); its length is the camera distance of the
-pixel's surface, at most `kVolumetricDistance`, which sky pixels also take.
-`N` stratified samples (16 at the `high` quality, 8 at `low`, from the
-`VolumetricLight` graphics setting) lie at `t = distance * u^2` with
-`u = (i + noise) / N` and weight `dt/du`, denser near the camera where the
-shafts of nearby casters are narrow; the interleaved-gradient offset follows the
-frame index (eight patterns) and the accumulation below integrates it, with or
-without temporal antialiasing. Density is exponential
-height fog: `kVolumetricDensity` at the ground under the player (the shadow
-focus height, else the camera's), halving every `ln 2 / falloff` units above it
-and constant below. A sample's sun visibility is one depth comparison
-(`texelFetch`, a sampler without comparison) in the first cascade whose receiver
-coverage contains it; samples outside every cascade are lit. A ray's light-clip
-position is affine in `t`, so each cascade's camera point and ray direction are
-transformed once per pixel and a sample costs no matrix product. Each sample adds
-`transmittance * density * dt * visibility`, the transmittance running from the
-camera to the sample. The Henyey-Greenstein phase concentrates the light toward
-the sun: with g = 0.7 the scattering straight toward it is about 70 times that
-at right angles, so a camera with the sun behind it sees almost none.
-
-Accumulation (pass 2, half resolution, two RGBA16F histories; Etervale's
-volumetric history). Each texel reprojects the point it evaluated (its pixel and
-stored depth) into the previous frame with `ClipReprojection`, the temporal
-antialiasing's clip-to-clip matrix, reads the history there, clamps it to the
-minimum and maximum of this frame's 3x3 neighbourhood (moved casters and
-disocclusions leave no trails) and keeps `kVolumetricCurrentWeight` (1/8) of the
-current march: about eight frames of jittered samples. The first frame, a
-resize, a camera cut (more than 400 units) or a point projected off screen takes
-the current march alone. The stored depth stays this frame's.
-
-Composite (pass 1, full resolution). The four nearest accumulated texels are
-weighted bilinearly and by how well the depth each was evaluated at matches this
-pixel's, so light does not bleed across silhouettes. The result is added to the
-resolved scene in linear HDR light before the temporal resolve, motion blur,
-bloom and exposure.
+A lamp that shows a white surface at multiplier `m` (irradiance `pi m`)
+scatters `density * m / 4` per unit with the isotropic phase. A selected lamp
+that owns a valid point-shadow slot this frame (matched by position,
+`SamePointShadowLight`) takes one depth comparison in that slot's composed face
+toward the point, blended by the slot's fade strength; the air behind a wall or
+a roof from the lamp stays dark, and its shafts pass through gaps. Lamps without
+a slot scatter unshadowed. Night lamps fade with their colour, so they glow only
+when they shine.
 
 | Constant | Value | Meaning |
 |---|---|---|
 | `kVolumetricDensity` | 0.0003 per unit | Scattering coefficient at the ground |
 | `kVolumetricHeightFalloff` | 1/220 per unit | Density halves every 152 units of height |
-| `kVolumetricDistance` | 1000 units | Longest ray, within the near and middle cascades |
-| `kVolumetricSteps` / `kVolumetricLowSteps` | 16 / 8 | Samples per ray at the high / low quality |
+| `kVolumetricDistance` | 1000 units | Sunlight scatters within it (the near and middle cascades) |
+| `kVolumetricNear` / `kVolumetricFar` | 10 / 3000 units | The grid's first and last slice boundaries |
+| `kVolumetricSlices` / `kVolumetricLowSlices` | 64 / 32 | Slices at the high / low quality |
+| `kVolumetricCurrentWeight` | 1/16 | Smallest weight of the current frame in the history |
 | `kVolumetricAnisotropy` | 0.7 | Henyey-Greenstein g |
 | `kVolumetricIntensity` | 0.3 | Scattered radiance per unit of the directional light |
 | `kVolumetricLampIntensity` | 1.0 | Scale of the lamps' physical in-scattering |
@@ -1235,22 +1243,30 @@ bloom and exposure.
 The values were tuned in the crowd benchmark facing a low morning sun
 (`--minute 330`) through Ricarten's trees: shafts appear under
 canopies and roofs, and backlit foliage takes a light veil without losing its
-detail; from the usual camera behind the player the image is unchanged.
-Cost on a GTX 1050 Ti at 1920x1009 (8x MSAA, measured on the former backends):
-about 0.93 ms on D3D11 and 1.0 ms on OpenGL, inside the GPU `post` scope. Lamps add no shafts, the
-scattered light is single (no multiple scattering) and translucent effects
-drawn in front of the camera depth are not fogged by it.
+detail; from the usual camera behind the player the image is unchanged. Against
+the per-pixel march it replaced (half resolution, 16 samples per ray, lamps
+unshadowed in closed form) the default Ricarten views differ by at most a few
+display levels (mean 0.07 by day, 0.96 at night, where lamps are now shadowed),
+and the pass costs 0.68 ms by day and 0.87 ms at night instead of 1.19 and 1.20 ms
+on a GTX 1050 Ti at 1920x1009 (crowd benchmark, 30 actors). Shafts are as fine
+as the tiles (16 pixels at 1080p), the scattered light is single (no multiple
+scattering) and translucent effects drawn in front of the camera depth take the
+air behind them.
 
-Tests: `volumetric-lighting` checks the constants (inverse camera, normalized
-sun, clamped sunlight, rejected inputs, the lamp-only pass) and the lamp
-selection (effect, negative and off-screen lights excluded, nearest first, the
-cap, the colour scale and photometric shape); `volumetric-light-render` (on
-Vulkan) looks toward a low sun and checks that unshadowed air scatters evenly,
-that the air under a roof covering half the view scatters nothing while the
-other half keeps its light, and that a frame without sunlight or without
-world-view effects stays black; indoors it checks that a classic and a
+Tests: `volumetric-lighting` checks the constants (inverse camera, the previous
+camera's reprojection, normalized sun, clamped sunlight, the grid's columns,
+rows and slices at both qualities and at 4K, rejected inputs, the lamp-only
+pass) and the lamp selection (effect, negative and off-screen lights excluded,
+nearest first, the cap, the colour scale and photometric shape);
+`volumetric-light-render` (on Vulkan) looks toward a low sun and checks that
+unshadowed air scatters evenly, that the air under a roof covering half the
+view scatters nothing while the other half keeps its light, that a frame
+without sunlight (right after sunlit frames) or without world-view effects
+stays black and that consecutive frames without temporal antialiasing differ
+by at most one display level; indoors it checks that a classic and a
 photometric lamp light the air of the rays passing them and not the others,
-and that an effect light does not.
+that an effect light does not, and that a lamp with a point-shadow map leaves
+the air behind a wall dark while the open side keeps its light.
 
 ### Smooth shading normals versus geometric shadow planes
 

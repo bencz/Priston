@@ -154,8 +154,10 @@ void OffsetVulkanTextureBindings(const Entry &entry, std::vector<unsigned int> &
 {
     spirv_cross::Compiler compiler(spirv);
     const auto resources = compiler.get_shader_resources();
-    // Texel buffers (samplerBuffer) carry no sampler: Vulkan lists them as images.
+    // Texel buffers (samplerBuffer) carry no sampler: Vulkan lists them as
+    // images. Storage images share the texture numbering.
     std::vector<spirv_cross::Resource> textures(resources.sampled_images.begin(), resources.sampled_images.end());
+    textures.insert(textures.end(), resources.storage_images.begin(), resources.storage_images.end());
     for (const auto &resource : resources.separate_images)
         if (compiler.get_type(resource.type_id).image.dim == spv::DimBuffer)
             textures.push_back(resource);
@@ -208,7 +210,8 @@ Reflection ReflectVulkanBindings(const Entry &entry, const std::vector<unsigned 
             throw std::runtime_error(entry.name + ": " + resource.name + " is not in descriptor set 0");
         const unsigned int count = declared.array.empty() ? 1u : declared.array[0];
         const char *dimension = "None";
-        if (declared.basetype == spirv_cross::SPIRType::SampledImage && declared.image.dim != spv::DimBuffer)
+        if ((declared.basetype == spirv_cross::SPIRType::SampledImage ||
+                declared.basetype == spirv_cross::SPIRType::Image) && declared.image.dim != spv::DimBuffer)
             dimension = declared.image.dim == spv::DimCube ? (declared.image.arrayed ? "CubeArray" : "Cube") :
                 declared.image.dim == spv::Dim3D ? "Image3D" : declared.image.arrayed ? "Image2DArray" : "Image2D";
         bindings.push_back({compiler.get_decoration(resource.id, spv::DecorationBinding), type, count, dimension});
@@ -226,10 +229,15 @@ Reflection ReflectVulkanBindings(const Entry &entry, const std::vector<unsigned 
     }
     for (const auto &resource : resources.storage_buffers)
         add(resource, "StorageBuffer");
+    for (const auto &resource : resources.storage_images)
+    {
+        if (compiler.get_type(resource.type_id).image.dim == spv::DimBuffer)
+            throw std::runtime_error(entry.name + ": " + resource.name + " is a storage texel buffer");
+        add(resource, "StorageImage");
+    }
     for (const auto &resource : resources.acceleration_structures)
         add(resource, "AccelerationStructure");
-    if (!resources.storage_images.empty() || !resources.separate_samplers.empty() ||
-        !resources.push_constant_buffers.empty())
+    if (!resources.separate_samplers.empty() || !resources.push_constant_buffers.empty())
         throw std::runtime_error(entry.name + ": unsupported Vulkan resource kind");
     std::sort(bindings.begin(), bindings.end(), [](const Binding &a, const Binding &b) { return a.binding < b.binding; });
     for (std::size_t index = 1; index < bindings.size(); ++index)
