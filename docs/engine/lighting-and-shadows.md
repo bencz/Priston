@@ -276,7 +276,7 @@ import, native round trip and export of the flag and radius.
 
 ### Shader data layout
 
-`StageShaderConstants` is a 2000-byte, 16-byte-register-aligned contract
+`StageShaderConstants` is a 2032-byte, 16-byte-register-aligned contract
 mirrored by the std140 `StageConstants` block of `stage_constants.glsl`.
 Matrices keep the shared memory convention (GLSL column-major `M * v` over the
 C++ row-vector matrices). Offsets are asserted in RenderMesh.h;
@@ -341,10 +341,12 @@ the C++ structure and the block must change together. These are runtime GPU cons
 | 1872 | 16 | materialSubsurface | RGB subsurface wrap around the terminator |
 | 1888 | 32 | materialLayerStages[2] | Stage plus eight times the channel of each layer map, -1 for none; the last element the mask of the stages they take |
 | 1920 | 16 | indirectLight | X 1 when the draw reads the [screen-space indirect light](#screen-space-indirect-light); YZW reserved zero |
-| 1936 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius |
+| 1936 | 16 | atmosphere | A backdrop drawn as the [physical sky](sky-and-atmosphere.md): X 1, or 2 for painted scenery seen through the air; Y classic light per sky-view radiance, Z cosine of the sun disc's angular radius, W the scenery's share of the sky's colour |
 | 1952 | 16 | atmosphereSun | XYZ unit direction toward the sun along its true arc |
 | 1968 | 16 | atmosphereSunColor | RGB radiance of the sun's disc |
-| 1984 | 16 | cloudShadow | The [clouds' shadow](sky-and-atmosphere.md#clouds) on outdoor surfaces: X coverage (0: none), Y density scale, ZW the cloud field's offset in km |
+| 1984 | 16 | cloudShadow | The [clouds' shadow map](sky-and-atmosphere.md#clouds) on outdoor surfaces: X its extent in km (0: none), YZ its centre in km, W world units per km |
+| 2000 | 16 | atmosphereMoon | XYZ the physical sky's moon direction, W radiance of its lit disc (0: none) |
+| 2016 | 16 | atmosphereNight | X cosine of the moon's angular radius, Y the stars' brightness |
 
 The extra interpolators carry raw legacy light RGBA, distance color-clip
 level and smooth world-space shading normal alongside diffuse/specular, UVs,

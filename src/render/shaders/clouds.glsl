@@ -8,6 +8,7 @@ const float kCloudNoiseTile = 12.0;
 const float kCloudCoverageTile = 60.0;
 const float kCloudExtinction = 40.0;
 const float kWorldUnitsPerKilometre = 25000.0;
+const float kCloudShadowExtent = 16.0;
 
 float CloudRemap(float value, float low, float high, float newLow, float newHigh)
 {

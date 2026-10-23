@@ -37,7 +37,7 @@ bool Same(const GraphicsSettings& a, const GraphicsSettings& b)
         a.cameraMotionBlur == b.cameraMotionBlur && a.pointShadows == b.pointShadows &&
         a.pixelPointLighting == b.pixelPointLighting && a.toneMapping == b.toneMapping &&
         a.renderScale == b.renderScale && a.mesopicVision == b.mesopicVision && a.lensEffects == b.lensEffects &&
-        a.physicalSky == b.physicalSky &&
+        a.physicalSky == b.physicalSky && a.clouds == b.clouds &&
         a.rayTracing == b.rayTracing;
 }
 
@@ -46,7 +46,7 @@ void TestPresets()
     const auto high = PresetGraphicsSettings(QualityPreset::High);
     Require(high.vsync && high.frameRateLimit == 0 && high.multisampleLimit == 1 && high.temporalAntialiasing &&
         high.ambientOcclusion && high.contactShadows && high.screenReflections && high.indirectLight &&
-        high.localProbes &&
+        high.localProbes && high.clouds &&
         high.volumetric == VolumetricQuality::High && high.depthOfField && high.cameraMotionBlur && high.pointShadows &&
         high.pixelPointLighting && high.toneMapping == ToneMapping::PbrNeutral && high.renderScale == 87,
         "the High preset changed");
@@ -55,7 +55,7 @@ void TestPresets()
     const auto low = PresetGraphicsSettings(QualityPreset::Low);
     Require(low.preset == QualityPreset::Low && low.vsync && low.multisampleLimit == 1 &&
         !low.temporalAntialiasing && !low.ambientOcclusion && !low.contactShadows && !low.screenReflections &&
-        !low.indirectLight &&
+        !low.indirectLight && !low.clouds &&
         !low.localProbes && low.volumetric == VolumetricQuality::Off && !low.depthOfField && !low.cameraMotionBlur &&
         !low.pointShadows && !low.pixelPointLighting,
         "the Low preset changed");
@@ -184,7 +184,7 @@ void TestWriting()
 {
     unsigned int count = 0;
     const char* const* keys = GraphicsSettingKeys(&count);
-    Require(keys && count == 21, "the graphics key list changed");
+    Require(keys && count == 22, "the graphics key list changed");
 
     GraphicsSettings custom = PresetGraphicsSettings(QualityPreset::Medium);
     custom.preset = QualityPreset::Custom;

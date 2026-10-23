@@ -96,7 +96,8 @@ constexpr BooleanKey kBooleanKeys[] = {
     {"RayTracing", &GraphicsSettings::rayTracing},
     {"MesopicVision", &GraphicsSettings::mesopicVision},
     {"LensEffects", &GraphicsSettings::lensEffects},
-    {"PhysicalSky", &GraphicsSettings::physicalSky}};
+    {"PhysicalSky", &GraphicsSettings::physicalSky},
+    {"Clouds", &GraphicsSettings::clouds}};
 
 constexpr unsigned int kMinimumRenderScale = 50;
 
@@ -104,7 +105,7 @@ constexpr const char* kGraphicsKeys[] = {
     "GraphicsPreset", "VSync", "FrameRateLimit", "MSAA", "TemporalAA", "RenderScale", "AmbientOcclusion",
     "ContactShadows",
     "ScreenReflections", "IndirectLight", "LocalProbes", "VolumetricLight", "DepthOfField", "CameraMotionBlur", "PointShadows",
-    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "PhysicalSky", "RayTracing"};
+    "PointLighting", "ToneMapper", "MesopicVision", "LensEffects", "PhysicalSky", "Clouds", "RayTracing"};
 
 Priston::Presentation::GraphicsSettings currentGraphics;
 Priston::Presentation::DeveloperSettings currentDeveloper;
@@ -149,6 +150,7 @@ GraphicsSettings PresetGraphicsSettings(QualityPreset preset)
         settings.indirectLight = settings.localProbes = settings.depthOfField = false;
         settings.volumetric = VolumetricQuality::Off;
         settings.cameraMotionBlur = settings.pointShadows = settings.pixelPointLighting = false;
+        settings.clouds = false;
         break;
     case QualityPreset::Medium:
         settings.renderScale = 77;

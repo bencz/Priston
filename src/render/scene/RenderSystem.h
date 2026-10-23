@@ -512,6 +512,9 @@ namespace Render
 		float cloudShadow_[4] = {};
 		// The sky's lights, cloud cover and camera (km) at its last whole refresh.
 		std::array<float, 11> skyRefreshed_{};
+		// Frames rendered without cloud cover: after a whole pattern of them the
+		// cloud images hold none and need no pass while the cover stays none.
+		unsigned int clearCloudFrames_ = 0;
 		std::chrono::steady_clock::time_point cloudEpoch_ = std::chrono::steady_clock::now();
 		void UpdateAtmosphere(ModernContext &context);
 		void PopulateAtmosphere(StageShaderConstants &constants) const;

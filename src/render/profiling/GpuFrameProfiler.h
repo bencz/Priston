@@ -29,6 +29,7 @@ namespace Render
 		Adaptation,
 		Composition,
 		CameraDepth,
+		Atmosphere,
 		Count
 	};
 

@@ -154,9 +154,23 @@ public:
         Require(renderer.UpdateDynamicResources(floorResources_, floorMesh_, 0), "Floor upload failed");
     }
 
+    // Pixels of the last frame brighter than its median by threshold.
+    int Bright(const std::vector<unsigned char> &rgba, int threshold) const
+    {
+        std::vector<int> levels;
+        for(std::size_t i = 0; i < rgba.size(); i += 4)
+            levels.push_back(rgba[i] + rgba[i + 1] + rgba[i + 2]);
+        auto sorted = levels;
+        std::nth_element(sorted.begin(), sorted.begin() + sorted.size() / 2, sorted.end());
+        const int median = sorted[sorted.size() / 2];
+        return static_cast<int>(std::count_if(levels.begin(), levels.end(),
+            [&](int level) { return level > median + threshold; }));
+    }
+
     // The scene's light (8-bit linear) at the centre of a view along look,
     // averaged over 3x3 pixels, or offset pixels right of it.
-    std::array<double, 3> Frame(const Sky &sky, const std::array<float, 3> &look, bool atmosphere,
+    // mode: 0 the dome's own colour, 1 the physical sky, 2 painted scenery seen through the air.
+    std::array<double, 3> Frame(const Sky &sky, const std::array<float, 3> &look, float mode,
         float fovDegrees = 45.0f, int offset = 0, std::vector<unsigned char> *image = nullptr, bool floor = false)
     {
         EnvironmentLightingFrame environment;
@@ -187,7 +201,7 @@ public:
             fovDegrees * static_cast<float>(kPi) / 180.0f, 20.0f, kSceneFarPlane);
         constants.cameraPosition[1] = eye.y / 256.0f;
         constants.cameraPosition[2] = eye.z / 256.0f;
-        constants.atmosphere[0] = atmosphere ? 1.0f : 0.0f;
+        constants.atmosphere[0] = mode;
         const float anchor[3] = {};
         renderer_.DrawMesh(resources_, constants, FramePointLights{}, anchor, 0, false, true, {}, std::nullopt, nullptr);
         if(floor)
@@ -299,6 +313,44 @@ void Run(Priston::Platform::NativeWindowHandle window)
         SaveRenderEvidence(view, kSize, kSize, "atmosphere-fair");
         std::printf("Fair weather: red to blue from %.2f to %.2f around the sky\n", least, most);
         Require(most - least > 0.15, "A fair-weather sky has no clouds between its gaps");
+
+        // The moon: bright where the sun lights its face from behind the viewer,
+        // dark at its centre when the sun stands beside it.
+        Sky fullMoon = night;
+        const auto fullDisc = scene.Frame(fullMoon, moon, true, 6.0f);
+        const auto besideMoon = scene.Frame(fullMoon, moon, true, 6.0f, 20);
+        Sky newMoon = night;
+        const auto beside = Direction(275, 55);
+        std::copy(beside.begin(), beside.end(), newMoon.toSun);
+        const auto darkDisc = scene.Frame(newMoon, moon, true, 6.0f);
+        std::printf("Moon: full%s, beside it%s, with the sun beside it%s\n", Describe(fullDisc).c_str(),
+            Describe(besideMoon).c_str(), Describe(darkDisc).c_str());
+        Require(Luminance(fullDisc) > Luminance(besideMoon) + 80.0 && Luminance(darkDisc) < Luminance(fullDisc) - 80.0,
+            "The moon's disc or its phase is missing" + Describe(fullDisc) + Describe(darkDisc));
+
+        // Stars: on a clear night, not by day nor behind rain clouds.
+        Sky starry = night;
+        starry.moon = 0.0f;
+        std::vector<unsigned char> image;
+        scene.Frame(starry, Direction(200, 70), true, 60.0f, 0, &image);
+        SaveRenderEvidence(image, kSize, kSize, "atmosphere-stars");
+        const int nightStars = scene.Bright(image, 60);
+        scene.Frame(noon, Direction(200, 70), true, 60.0f, 0, &image);
+        const int dayStars = scene.Bright(image, 60);
+        Sky cloudyNight = starry;
+        cloudyNight.cover = 0.4f;
+        cloudyNight.cloud = cloudyNight.rain = 1.0f;
+        scene.Frame(cloudyNight, Direction(200, 70), true, 60.0f, 0, &image);
+        const int hiddenStars = scene.Bright(image, 60);
+        std::printf("Stars: %d at night, %d by day, %d behind rain clouds\n", nightStars, dayStars, hiddenStars);
+        Require(nightStars >= 3 && dayStars == 0 && hiddenStars == 0, "The stars do not follow the night and the clouds");
+
+        // Painted scenery takes a share of the air's colour at the horizon.
+        const auto paintedHill = scene.Frame(noon, Direction(200, 2), 0.0f);
+        const auto hazedHill = scene.Frame(noon, Direction(200, 2), 2.0f);
+        std::printf("Hill: painted%s, through the air%s\n", Describe(paintedHill).c_str(), Describe(hazedHill).c_str());
+        Require(hazedHill[2] > paintedHill[2] + 20.0 && hazedHill[1] < paintedHill[1],
+            "Distant scenery does not take the air's colour" + Describe(hazedHill) + Describe(paintedHill));
 
         // The clouds' shadow: the sunlit floor darkens under the closed sky.
         const auto clearFloor = scene.Frame(noon, sun, true, 45.0f, 0, nullptr, true);

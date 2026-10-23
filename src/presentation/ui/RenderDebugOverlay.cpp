@@ -150,7 +150,7 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
             shadow[0], shadow[1], shadow[2], localShadow, occlusion, static_cast<unsigned long long>(gpu.ageFrames));
         y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
         char probe[32], localProbe[32], resolve[32], volumetric[32], focus[32], temporal[32], motion[32];
-        char bloom[32], adaptation[32], composition[32], cameraDepth[32];
+        char bloom[32], adaptation[32], composition[32], cameraDepth[32], sky[32];
         FormatGpu(probe, sizeof(probe), gpu.sample, GpuProfilePass::EnvironmentProbe);
         FormatGpu(localProbe, sizeof(localProbe), gpu.sample, GpuProfilePass::LocalProbe);
         FormatGpu(resolve, sizeof(resolve), gpu.sample, GpuProfilePass::Resolve);
@@ -162,8 +162,9 @@ int DrawRenderDebugOverlay(HDC hdc, int x, int y, int width,
         FormatGpu(adaptation, sizeof(adaptation), gpu.sample, GpuProfilePass::Adaptation);
         FormatGpu(composition, sizeof(composition), gpu.sample, GpuProfilePass::Composition);
         FormatGpu(cameraDepth, sizeof(cameraDepth), gpu.sample, GpuProfilePass::CameraDepth);
-        std::snprintf(line, sizeof(line), "GPU probes (ms): environment %s | local %s | camera depth %s",
-            probe, localProbe, cameraDepth);
+        FormatGpu(sky, sizeof(sky), gpu.sample, GpuProfilePass::Atmosphere);
+        std::snprintf(line, sizeof(line), "GPU probes (ms): environment %s | local %s | camera depth %s | sky %s",
+            probe, localProbe, cameraDepth, sky);
         y = DrawRenderDebugText(hdc, x, y, width, line, RGB(180, 230, 255));
         std::snprintf(line, sizeof(line),
             "GPU post (ms): resolve %s | volumetric %s | DOF %s | TAA %s | motion %s | bloom %s | adapt %s | compose %s",

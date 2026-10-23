@@ -76,6 +76,8 @@ struct GraphicsSettings
     // Open-field skies show the physical atmosphere and sun behind their
     // painted scenery; off keeps every sky painted. A look, not part of a preset.
     bool physicalSky = true;
+    // Procedural clouds of the physical sky and their shadow.
+    bool clouds = true;
 };
 
 // Buffer views of world draws (DevRenderDebugView): the surface's albedo,

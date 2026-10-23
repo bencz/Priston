@@ -115,6 +115,7 @@ Further scopes follow in this order:
 | `adaptation` | Eye-adaptation luminance reduction | Post |
 | `composition` | Final tone mapping, grading and dither pass | Post |
 | `cameraDepth` | Camera depth and motion replay of the casters | Frame |
+| `atmosphere` | Physical sky: its lookup tables when they change, the clouds' pass and their shadow map (`UpdateAtmosphere`) | Frame |
 
 The filter effect records `bloom`, `adaptation` and `composition` through the
 `GpuPassTimer` interface it receives from `RenderFrameMetrics`
@@ -308,9 +309,11 @@ slot.
 | | 19, 20 | Light-cluster words and four-word texels (`usamplerBuffer`, uniform texel buffers) |
 | | 21 | Static stage depth of the point-shadow atlas (2D array), shadow sampler |
 | | 22 | Screen-space indirect light (half-resolution RGBA16F), read with `texelFetch` like 16 |
-| | 23 | The physical sky with its clouds (RGBA16F, a the clouds' transmittance), linear sampler wrapping in azimuth |
-| | 24 | Cloud noise volume (RGBA8 3D), linear sampler wrapping in every axis, for the clouds' shadow |
-| | block 0 | `StageConstants` ↔ `StageShaderConstants` (2000 bytes) |
+| | 23 | The physical sky's clouds (RGBA16F stereographic image, a their transmittance), linear sampler, read with a cubic B-spline |
+| | 24 | Cloud noise volume (RGBA8 3D), linear sampler wrapping in every axis: the moon's maria |
+| | 25 | Sky view of the physical sky (RGBA16F), linear sampler wrapping in azimuth |
+| | 26 | Clouds' shadow map (R8, 16 km around the camera), linear sampler |
+| | block 0 | `StageConstants` ↔ `StageShaderConstants` (2032 bytes) |
 | Motion skinned caster vertex | block 3 | `PreviousBonePalette` (256 float4x4) |
 | Skinned vertex | blocks 1, 2 | `BonePalette` (256 float4x4), `ActorNormals` (256 × 3 float4) |
 | Shadow caster fragment | 0 | Cutout base texture: `shadowAlphaSampler` for Priston, the stage-0 authored sampler for native masks |
@@ -320,7 +323,7 @@ slot.
 | Temporal resolve | 0–3, block 0 | Resolved scene, history (linear clamp), motion, camera depth; `TemporalConstants` ↔ `TemporalShaderConstants` |
 | Motion blur | 0–4, block 0 | Colour (linear clamp), motion, camera depth, row/tile/neighbourhood maxima, per-pixel blur vector and view depth (pass 0 prepares, passes 1–3 find the maxima, pass 4 reconstructs); `MotionBlurConstants` ↔ `MotionBlurShaderConstants` |
 | Depth of field | 0–5, block 0 | Scene colour, camera depth, half-resolution copy, tile maxima, background and foreground layers (linear clamp; all but the composite's layers read with `texelFetch`); `DepthOfFieldConstants` ↔ `DepthOfFieldShaderConstants` |
-| Atmosphere tables | 0–3, block 0 | Transmittance and multiple-scattering tables (linear clamp), read by the later passes; the sky view (wrapping in azimuth) and the cloud noise volume (wrapping), read by the sky pass; `AtmosphereConstants` ↔ `AtmosphereShaderConstants` |
+| Atmosphere tables | 0–5, block 0 | Transmittance and multiple-scattering tables (linear clamp), read by the later passes; the sky view (wrapping in azimuth) and the cloud noise volume (wrapping), read by the cloud passes; the clouds' history and this frame's marched texels, read by the merge; `AtmosphereConstants` ↔ `AtmosphereShaderConstants` |
 | Volumetric light | 0–5, block 0 | Resolved scene, camera depth, half-resolution scattering, the three cascade depths (point sampler without comparison), all `texelFetch`; `VolumetricConstants` ↔ `VolumetricShaderConstants` |
 | Point-shadow restore | 12, block 3 | Static depth array; `RestoreConstants` ↔ `PointShadowRestoreConstants` |
 | UI | 0, block 0 | Sprite texture; `UiConstants` ↔ `UiShaderConstants` |
@@ -1236,7 +1239,7 @@ loss is not implemented.
 | Visibility | Camera/light clip volumes; animated per-bone bounds; asynchronous effect visibility queries | Shadow casters are not restricted to the camera's visible actors |
 | Skinning | Up to four influences per vertex and 256 palette entries on the GPU; normals/tangents and eight UV sets; CPU deformation preserves influences exceeding the GPU limits | GPU palette size (256 float4x4, 16 KiB) fits the Vulkan minimum `maxUniformBufferRange` (16 KiB); larger rigs require partitioning or another explicit storage contract |
 | Materials | Typed Priston, metallic/roughness and unlit models; eight texture bindings, independent normal/roughness/metallic/occlusion/emissive/height semantics with parallax occlusion, alpha modes and ordered opacity/late passes; clearcoat, sheen, diffuse transmission and subsurface layers (glTF extensions) whose maps take the free bindings | Priston-authored signed lighting and blend equations coexist with the PBR BRDF; additional image channels cannot be inferred from old diffuse textures; layer maps share the eight bindings; subsurface scattering is a per-channel wrap, not a screen-space diffusion |
-| Sky | Open-field skies draw their dome as a physical atmosphere (Hillaire's lookup tables, sun and moon, a bounded sun disc) with procedural volumetric clouds that follow the weather and shadow the ground, behind their painted hills and haze; special skies stay painted | One cumulus layer, an eighth of the sky rendered per frame; the painted moon keeps its place; hills and haze take no aerial perspective |
+| Sky | Open-field skies draw their dome as a physical atmosphere (Hillaire's lookup tables, sun and moon, a bounded sun disc) with procedural volumetric clouds that follow the weather and shadow the ground, a phased moon and stars, behind their painted hills (seen through the air) and haze; special skies stay painted | One cumulus layer, an eighth of the sky rendered per frame; fixed stars; painted haze keeps its colours |
 | Ambient and reflections | Backdrop captured into a 128x128 cube each frame, GGX-prefiltered specular mips, irradiance cube and split-sum BRDF for physically based materials, scaled to the time-of-day ambient level; a box-projected local probe of the world around the player, captured one face per frame, which also gives physically based materials one bounce of indirect diffuse light; screen-space reflections from the previous resolved frame; screen-space indirect light of the occluding surfaces from that frame, evaluated with the ambient occlusion's horizons | One local probe (no probe grid or blending between probes); only physically based materials reflect or take dynamic indirect light (classic and baked materials keep their authored light); screen-space indirect light reaches only the 24-unit occlusion radius |
 | Local lights | Classic byte lamps and photometric candela lamps with emitting spheres (representative-point specular on physically based materials); 128 captured candidates, eight per batch, finite-radius vertex/pixel evaluation; sixteen resident shadow emitters; cached static stage depth, per-face recomposition only for changed actor casters | No clustered lists; over-budget emitters remain unshadowed; static cache doubles point-shadow depth memory (192 MiB) |
 | Overdraw | Captured draws replay in authored order with LESS_EQUAL depth; no depth prepass (the single-sample camera depth of the ambient occlusion pass is not used to reject color fragments) | Legacy materials blend while writing depth (soft cutout edges, hair, cloth). Depth laid for later geometry would hide what such a draw blends over, so an exact prepass must first stencil-mark every such draw's coverage. Measured at 3840×2018: laying all eligible opaque batches removed only 9% of world pixel-shader invocations; the exact marked variant broke even at night and cost 0.35 ms by day |

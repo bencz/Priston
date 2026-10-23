@@ -606,8 +606,8 @@ void SubmitActorResource(Priston::Render::ModernActorResources& resource,
     // The same models also disable distance-colour clipping in the legacy path.
     if(backdrop)
         constants.colorClipParameters[0] = 0.0f;
-    if(backdrop && bridge.owner->SkyAtmosphere())
-        constants.atmosphere[0] = 1.0f;
+    if(backdrop && bridge.owner->SkyBackdrop() != SkyBackdropMode::Painted)
+        constants.atmosphere[0] = bridge.owner->SkyBackdrop() == SkyBackdropMode::Atmosphere ? 1.0f : 2.0f;
     const auto &frameLights = CaptureFramePointLights(Priston::Render::projectedGeometry.bApplyRendObjLight != FALSE);
     const float worldAnchor[3] = {
         static_cast<float>(position.x) / static_cast<float>(fONE),
@@ -1718,7 +1718,7 @@ struct ProjectedDrawState
     bool alphaBlendEnabled = false;
     bool depthTestEnabled = true;
     bool depthWriteEnabled = true;
-    bool skyAtmosphere = false;
+    SkyBackdropMode skyBackdrop = SkyBackdropMode::Painted;
     bool alphaTestEnabled = false;
     float alphaReference = 0.0f;
     bool specularEnabled = false;
@@ -2175,8 +2175,8 @@ void RenderDevice::SetSpecularEnabled(bool enabled) { impl_->projectedState.spec
 void RenderDevice::SetFogEnabled(bool enabled) { impl_->projectedState.fogEnabled = enabled; }
 
 bool RenderDevice::DepthWriteEnabled() const { return impl_->projectedState.depthWriteEnabled; }
-void RenderDevice::SetSkyAtmosphere(bool enabled) { impl_->projectedState.skyAtmosphere = enabled; }
-bool RenderDevice::SkyAtmosphere() const { return impl_->projectedState.skyAtmosphere; }
+void RenderDevice::SetSkyBackdrop(SkyBackdropMode mode) { impl_->projectedState.skyBackdrop = mode; }
+SkyBackdropMode RenderDevice::SkyBackdrop() const { return impl_->projectedState.skyBackdrop; }
 bool RenderDevice::FogEnabled() const { return impl_->projectedState.fogEnabled; }
 
 void RenderDevice::SetFogStart(float distance)

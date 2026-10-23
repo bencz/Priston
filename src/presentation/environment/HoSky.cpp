@@ -226,7 +226,7 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 			for(unsigned int index = 0; index < SkyDrawInfoList[drawIndex].SkyResInfoList.size(); index++)
 			{
 				const SkyLayerRole role = SkyDrawInfoList[drawIndex].SkyResInfoList[index].role;
-				if(physical && (role == SkyLayerRole::Sun || role == SkyLayerRole::Clouds))
+				if(physical && (role == SkyLayerRole::Sun || role == SkyLayerRole::Moon || role == SkyLayerRole::Clouds))
 					continue;
 
 				int alphaTestDepth = Priston::Render::projectedGeometry.AlphaTestDepth;
@@ -326,10 +326,12 @@ int HoSky::Draw(int x, int y, int z, int ax, int ay, int az, unsigned int drawIn
 					
 					//smRender.Init();
                     Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
-                    renderDevice.SetSkyAtmosphere(physical && role == SkyLayerRole::Space);
+                    renderDevice.SetSkyBackdrop(!physical ? SkyBackdropMode::Painted :
+                        role == SkyLayerRole::Space ? SkyBackdropMode::Atmosphere :
+                        role == SkyLayerRole::Hill ? SkyBackdropMode::Scenery : SkyBackdropMode::Painted);
                     renderDevice.DrawModel(resource.stageSky, *resource.pose,
                         resource.directory, POINT3D{}, camera, angle, true);
-                    renderDevice.SetSkyAtmosphere(false);
+                    renderDevice.SetSkyBackdrop(SkyBackdropMode::Painted);
  					
 					renderDevice.SetDepthWriteEnabled(TRUE);
 				}

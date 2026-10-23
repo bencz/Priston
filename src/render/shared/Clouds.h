@@ -31,8 +31,15 @@ float CloudCoverage(float fairWeather, float cloud, float rain);
 // Density scale: rain clouds are darker below.
 float CloudDensity(float rain);
 
-// The progressive sky pass renders one texel in kCloudUpdatePhases each frame.
-inline constexpr unsigned kCloudUpdatePhases = 8;
+// The cloud pass renders one texel in kCloudUpdatePhases each frame (an
+// ordered 8x4 pattern) and blends it with its history: at 60 frames per
+// second a texel renders twice a second, while the wind moves the clouds by
+// less than a texel.
+inline constexpr unsigned kCloudUpdatePhases = 32;
+// The clouds' shadow map: kCloudShadowSize^2 texels of transmittance over
+// kCloudShadowExtent km of ground around the camera (62.5 m per texel).
+inline constexpr int kCloudShadowSize = 256;
+inline constexpr float kCloudShadowExtent = 16.0f;
 
 // Tiling noise volume of size^3 RGBA8 texels: R Perlin-Worley (the clouds'
 // shape), G, B and A Worley fBm at rising frequencies (the eroding detail).

@@ -339,18 +339,25 @@ namespace Render
 		float materialLayerStages[2][4] = {};
 		// x one when the screen-space indirect light serves this draw.
 		float indirectLight[4] = {};
-		// A backdrop drawn as the physical sky: x one, y classic light per
-		// sky-view radiance, z cosine of the sun disc's angular radius.
+		// A backdrop drawn as the physical sky: x one, or two for painted
+		// distant scenery seen through the air; y classic light per sky-view
+		// radiance, z cosine of the sun disc's angular radius, w the scenery's
+		// share of the sky's colour.
 		float atmosphere[4] = {};
 		// xyz unit direction toward the sun along its true arc.
 		float atmosphereSun[4] = {};
 		// rgb radiance of the sun's disc.
 		float atmosphereSunColor[4] = {};
-		// The clouds' shadow on outdoor surfaces: x coverage (zero: none), y
-		// density scale, zw the cloud field's offset in km.
+		// The clouds' shadow map on outdoor surfaces: x its extent in km (zero:
+		// none), yz its centre in km, w world units per km.
 		float cloudShadow[4] = {};
+		// The physical sky's moon: xyz unit direction, w radiance of its lit
+		// disc (zero: none).
+		float atmosphereMoon[4] = {};
+		// x cosine of the moon's angular radius, y the stars' brightness.
+		float atmosphereNight[4] = {};
 	};
-	static_assert(sizeof(StageShaderConstants) == 2000,
+	static_assert(sizeof(StageShaderConstants) == 2032,
 		"Stage shader constant layout must remain 16-byte packed");
 	static_assert(offsetof(StageShaderConstants, shadowReceiverOrigin) == 148 &&
 		offsetof(StageShaderConstants, textureStages) == 160 &&

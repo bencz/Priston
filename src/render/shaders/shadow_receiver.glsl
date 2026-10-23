@@ -4,28 +4,18 @@ layout(binding = 8) uniform sampler2D uShadowMap[3];
 #ifdef PRISTON_RAY_QUERY
 #include "ray_scene.glsl"
 #endif
-// The clouds' noise volume, for their shadow on outdoor surfaces.
-layout(binding = 24) uniform sampler3D uCloudNoise;
-#include "clouds.glsl"
+// The clouds' shadow map around the camera (atmosphere.frag): the share of
+// the direct light they let through to the ground; beyond it, none is cast.
+layout(binding = 26) uniform sampler2D uCloudShadowMap;
 
-// Share of the direct light the clouds let through: their density where the
-// light's ray crosses three heights of the layer. The optical depth is a tenth
-// of the cloud's own, for the light they scatter forward to the ground.
 float CloudShadow()
 {
     if(uCloudShadow.x <= 0.0 || uEnvironmentAmbient.w <= 0.5)
         return 1.0;
-    vec3 world = (vShadowReceiverPosition + ReceiverOrigin()) / kWorldUnitsPerKilometre;
-    vec3 toLight = normalize(uEnvironmentToSun.xyz);
-    float density = 0.0;
-    for(int i = 0; i < 3; ++i)
-    {
-        float height = 0.2 + 0.3 * float(i);
-        float altitude = kCloudBottom + height * kCloudThickness;
-        vec2 crossing = world.xz + toLight.xz / max(toLight.y, 0.2) * (altitude - world.y) + uCloudShadow.zw;
-        density += CloudDensityAt(uCloudNoise, vec3(crossing.x, altitude, crossing.y), height, uCloudShadow.x, false);
-    }
-    return exp(-density / 3.0 * uCloudShadow.y * kCloudExtinction * kCloudThickness * 0.1);
+    vec2 world = (vShadowReceiverPosition.xz + ReceiverOrigin().xz) / uCloudShadow.w;
+    vec2 uv = (world - uCloudShadow.yz) / uCloudShadow.x + 0.5;
+    vec2 inside = clamp(min(uv, 1.0 - uv) * 20.0, 0.0, 1.0);
+    return mix(1.0, textureLod(uCloudShadowMap, uv, 0.0).r, inside.x * inside.y);
 }
 
 // Near and middle selection is light-space XY only: casters inside an inner

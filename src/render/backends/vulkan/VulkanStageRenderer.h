@@ -89,11 +89,14 @@ class VulkanStageRenderer
         reflectionViews_[0] = previousScene;
         reflectionViews_[1] = depth;
     }
-    // The physical sky with its clouds (23) and the clouds' noise volume for
-    // their shadow (24), with their wrapping samplers.
-    void SetSkyTextures(Vulkan::Image *sky, VkSampler skySampler, Vulkan::Image *cloudNoise, VkSampler noiseSampler)
+    // The physical sky: its clouds (23), their noise volume (24, the moon's
+    // maria), the sky view behind them (25) and the clouds' shadow map (26).
+    void SetSkyTextures(Vulkan::Image *skyView, Vulkan::Image *clouds, VkSampler skySampler,
+        Vulkan::Image *cloudNoise, VkSampler noiseSampler, Vulkan::Image *cloudShadow)
     {
-        skyView_ = sky;
+        skyView_ = skyView;
+        clouds_ = clouds;
+        cloudShadow_ = cloudShadow;
         skyViewSampler_ = skySampler;
         cloudNoise_ = cloudNoise;
         cloudNoiseSampler_ = noiseSampler;
@@ -296,7 +299,7 @@ class VulkanStageRenderer
     Vulkan::Image *shadowViews_[kDirectionalShadowCascadeCount] = {};
     Vulkan::Image *pointShadowView_ = nullptr, *pointShadowStaticView_ = nullptr;
     Vulkan::Image *occlusionView_ = nullptr, *indirectView_ = nullptr;
-    Vulkan::Image *skyView_ = nullptr, *cloudNoise_ = nullptr;
+    Vulkan::Image *skyView_ = nullptr, *clouds_ = nullptr, *cloudNoise_ = nullptr, *cloudShadow_ = nullptr;
     VkSampler skyViewSampler_ = VK_NULL_HANDLE, cloudNoiseSampler_ = VK_NULL_HANDLE;
     Vulkan::Image *reflectionViews_[2] = {};
 

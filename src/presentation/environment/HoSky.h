@@ -72,8 +72,8 @@ public:
 	// "Clouds: share" of a physical fair-weather sky; negative when absent.
 	float	CloudCover = -1.0f;
 
-	// An open-field sky: the physical atmosphere replaces its dome, sun and
-	// clouds while its hills, haze and moon stay painted. Unless the sky file
+	// An open-field sky: the physical atmosphere replaces its dome, sun, moon
+	// and clouds while its hills (seen through the air) and haze stay painted. Unless the sky file
 	// says otherwise, a sky with a dome and hills and no special layer.
 	bool	PhysicalSky() const;
 

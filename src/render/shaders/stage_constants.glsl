@@ -97,16 +97,22 @@ layout(std140, binding = 0) uniform StageConstants
     vec4 uMaterialLayerStages[2];
     // x one when the screen-space indirect light (binding 22) serves this draw.
     vec4 uIndirectLight;
-    // A backdrop drawn as the physical sky (binding 23): x one, y classic light
-    // per sky-view radiance, z cosine of the sun disc's angular radius.
+    // A backdrop drawn as the physical sky (binding 23): x one, or two for
+    // painted distant scenery seen through the air, y classic light per
+    // sky-view radiance, z cosine of the sun disc's angular radius, w the
+    // scenery's share of the sky's colour.
     vec4 uAtmosphere;
     // xyz unit direction toward the sun along its true arc.
     vec4 uAtmosphereSun;
     // rgb radiance of the sun's disc.
     vec4 uAtmosphereSunColor;
-    // The clouds' shadow (binding 24's noise): x coverage (zero: none), y
-    // density scale, zw the cloud field's offset in km.
+    // The clouds' shadow (binding 26): x the map's extent in km (zero: none),
+    // yz its centre in km, w world units per km.
     vec4 uCloudShadow;
+    // The physical sky's moon: xyz unit direction, w radiance of its lit disc.
+    vec4 uAtmosphereMoon;
+    // x cosine of the moon's angular radius, y the stars' brightness.
+    vec4 uAtmosphereNight;
 };
 
 // Classic displacement scripts (MaterialDescriptor.h). Wind sways the whole

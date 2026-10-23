@@ -1,6 +1,7 @@
 #include "render/scene/RenderSystem.h"
 #include "render/shared/Atmosphere.h"
 #include "render/shared/Clouds.h"
+#include "presentation/PresentationSettings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -59,7 +60,8 @@ namespace Priston::Render
 		BuildAtmosphereConstants(parameters, frame.skyToSun, frame.skySunIlluminance, frame.skyToMoon,
 			frame.skyMoonIlluminance, kAtmosphereSkyViewWidth, kAtmosphereSkyViewHeight, &constants);
 		// The clouds drift with the wind and stay put as the camera moves.
-		const float coverage = CloudCoverage(frame.skyCloudCover, frame.skyCloud, frame.skyRain);
+		const float coverage = Presentation::CurrentGraphicsSettings().clouds ?
+			CloudCoverage(frame.skyCloudCover, frame.skyCloud, frame.skyRain) : 0.0f;
 		const float density = CloudDensity(frame.skyRain);
 		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - cloudEpoch_).count();
 		const double wind[2] = {kCloudWind[0] * seconds, kCloudWind[1] * seconds};
@@ -71,17 +73,25 @@ namespace Priston::Render
 		constants.clouds[3] = density;
 		constants.cloudOffset[0] = WrapCloudOffset(camera[0] + wind[0]);
 		constants.cloudOffset[1] = WrapCloudOffset(camera[1] + wind[1]);
-		constants.cloudOffset[2] = static_cast<float>(renderFrameIndex_ % kCloudUpdatePhases);
+		// The frame selects the texels (its low four bits) and the jitter.
+		constants.cloudOffset[2] = static_cast<float>(renderFrameIndex_ % 4096u);
 		const std::array<float, 11> state = {frame.skyToSun[0], frame.skyToSun[1], frame.skyToSun[2],
 			frame.skySunIlluminance, frame.skyToMoon[0], frame.skyToMoon[1], frame.skyToMoon[2],
 			frame.skyMoonIlluminance, coverage, static_cast<float>(camera[0]), static_cast<float>(camera[1])};
 		const bool refresh = !atmosphereValid_ || SkyJumped(skyRefreshed_, state);
 		constants.cloudOffset[3] = refresh ? 1.0f : 0.0f;
-		if(!atmosphere_.Update(context, constants, atmosphereChanged, skyViewChanged))
+		const bool renderClouds = refresh || coverage > 0.0f || clearCloudFrames_ < kCloudUpdatePhases;
+		frameMetrics_.Begin(GpuProfilePass::Atmosphere, context);
+		const bool updated = atmosphere_.Update(context, constants, atmosphereChanged, skyViewChanged, renderClouds);
+		frameMetrics_.End(GpuProfilePass::Atmosphere, context);
+		if(!updated)
 			return;
-		if(!atmosphereValid_)
-			stageRenderer_.SetSkyTextures(atmosphere_.Sky(), atmosphere_.SkySampler(), atmosphere_.CloudNoise(),
-				atmosphere_.CloudNoiseSampler());
+		if(coverage > 0.0f)
+			clearCloudFrames_ = 0;
+		else if(renderClouds)
+			clearCloudFrames_ = refresh ? kCloudUpdatePhases : clearCloudFrames_ + 1;
+		stageRenderer_.SetSkyTextures(atmosphere_.SkyView(), atmosphere_.Clouds(), atmosphere_.SkySampler(),
+			atmosphere_.CloudNoise(), atmosphere_.CloudNoiseSampler(), atmosphere_.CloudShadow());
 		atmosphereTurbidity_ = frame.skyTurbidity;
 		atmosphereValid_ = true;
 		if(refresh)
@@ -95,10 +105,13 @@ namespace Priston::Render
 				atmosphereSunColor_[c] = kAtmosphereRadianceScale * kSunDiscRadiance * frame.skySunIlluminance *
 					transmittance[c];
 		}
-		cloudShadow_[0] = coverage;
-		cloudShadow_[1] = density;
-		cloudShadow_[2] = WrapCloudOffset(wind[0]);
-		cloudShadow_[3] = WrapCloudOffset(wind[1]);
+		if(coverage > 0.0f)
+		{
+			cloudShadow_[0] = kCloudShadowExtent;
+			cloudShadow_[1] = static_cast<float>(camera[0]);
+			cloudShadow_[2] = static_cast<float>(camera[1]);
+			cloudShadow_[3] = kWorldUnitsPerKilometre;
+		}
 	}
 
 	void ModernRenderSystem::PopulateAtmosphere(StageShaderConstants &constants) const
@@ -110,11 +123,19 @@ namespace Priston::Render
 		}
 		constants.atmosphere[1] = kAtmosphereRadianceScale;
 		constants.atmosphere[2] = std::cos(kSunAngularRadius);
+		constants.atmosphere[3] = kSceneryAerial;
 		for(int c = 0; c < 3; ++c)
 		{
 			constants.atmosphereSun[c] = atmosphereConstants_.toSun[c];
 			constants.atmosphereSunColor[c] = atmosphereSunColor_[c];
+			constants.atmosphereMoon[c] = atmosphereConstants_.toMoon[c];
 		}
+		// The moon's disc follows its light's fade; the stars the sun's depth.
+		constants.atmosphereMoon[3] = kAtmosphereRadianceScale * kMoonDiscRadiance *
+			std::clamp(atmosphereConstants_.toMoon[3] / kMoonSkyIlluminance, 0.0f, 1.0f);
+		constants.atmosphereNight[0] = std::cos(kMoonAngularRadius);
+		constants.atmosphereNight[1] = std::clamp((atmosphereConstants_.toSun[1] - kStarsFadeStart) /
+			(kStarsFadeEnd - kStarsFadeStart), 0.0f, 1.0f);
 	}
 
 	void ModernRenderSystem::PopulateCloudShadow(StageShaderConstants &constants) const

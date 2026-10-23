@@ -40,15 +40,20 @@ inline constexpr int kAtmosphereTransmittanceHeight = 64;
 inline constexpr int kAtmosphereMultipleScatteringSize = 32;
 inline constexpr int kAtmosphereSkyViewWidth = 256;
 inline constexpr int kAtmosphereSkyViewHeight = 128;
-// The sky the stage shows, with its clouds, in the sky view's coordinates.
-inline constexpr int kAtmosphereSkyWidth = 512;
-inline constexpr int kAtmosphereSkyHeight = 256;
+// The clouds over the upper hemisphere in a stereographic projection: the
+// zenith at the centre, the horizon on the inscribed circle, no pole to pinch
+// and twice the zenith's resolution at the horizon.
+inline constexpr int kAtmosphereCloudsSize = 768;
 
 // Sky-view coordinates of a unit world direction (y up): u the azimuth around
 // y, v the elevation with resolution concentrated at the horizon. The table
 // wraps in u.
 void AtmosphereSkyViewUv(const float direction[3], float uv[2]);
 void AtmosphereSkyViewDirection(const float uv[2], float direction[3]);
+// The cloud image's coordinates of a direction above the horizon and back;
+// coordinates outside the circle return the horizon in their azimuth.
+void AtmosphereCloudsUv(const float direction[3], float uv[2]);
+void AtmosphereCloudsDirection(const float uv[2], float direction[3]);
 
 // Angular radius of the sun's disc (0.27 degrees).
 inline constexpr float kSunAngularRadius = 0.0047f;
@@ -60,6 +65,15 @@ inline constexpr float kSunDiscRadiance = 80.0f;
 // Classic scene light per sky-view radiance: the clear sky's zenith at noon
 // takes the level of the painted day domes.
 inline constexpr float kAtmosphereRadianceScale = 6.0f;
+// The moon's disc: about three times its true angular radius, so it reads at
+// the game's field of view, and the radiance of its fully lit face.
+inline constexpr float kMoonAngularRadius = 0.013f;
+inline constexpr float kMoonDiscRadiance = 2.0f;
+// Stars appear as the sun sinks from 6 to 15 degrees below the horizon.
+inline constexpr float kStarsFadeStart = -0.1f;
+inline constexpr float kStarsFadeEnd = -0.25f;
+// Share of the sky's colour painted distant scenery (hills) takes through the air.
+inline constexpr float kSceneryAerial = 0.35f;
 // Moonlight of the stylized night relative to the sun, its tint, and the
 // faint glow that keeps a moonless sky from black.
 inline constexpr float kMoonSkyIlluminance = 0.05f;

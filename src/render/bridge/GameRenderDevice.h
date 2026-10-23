@@ -96,6 +96,11 @@ private:
     UiImage pixels_;
 };
 
+// How a backdrop model shows: as painted, as the physical sky in place of its
+// texture (keeping its coverage and fade), or as painted scenery seen through
+// the physical sky's air.
+enum class SkyBackdropMode { Painted, Atmosphere, Scenery };
+
 class RenderDevice
 {
 public:
@@ -120,10 +125,9 @@ public:
     void SetDepthTestEnabled(bool enabled);
     void SetDepthWriteEnabled(bool enabled);
     bool DepthWriteEnabled() const;
-    // Backdrop models drawn while set show the physical sky instead of their
-    // texture, keeping their coverage and fade.
-    void SetSkyAtmosphere(bool enabled);
-    bool SkyAtmosphere() const;
+    // Backdrop models drawn while set take this mode.
+    void SetSkyBackdrop(SkyBackdropMode mode);
+    SkyBackdropMode SkyBackdrop() const;
     void SetAlphaTestEnabled(bool enabled);
     void SetAlphaReference(std::uint32_t reference);
     void SetBlendEnabled(bool enabled);

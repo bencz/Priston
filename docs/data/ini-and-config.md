@@ -276,6 +276,7 @@ every key.
 | `ToneMapper` | `neutral`, `agx` | neutral | — | — | — | Khronos PBR Neutral or AgX display transform |
 | `MesopicVision` | boolean | off | — | — | — | Night vision look: very dark pixels of the world lose colour toward the rods' blue grey |
 | `LensEffects` | boolean | on | — | — | — | Subtle lens of the world view: vignetting, lateral chromatic aberration and film grain |
+| `Clouds` | boolean | on | off | on | on | Procedural clouds of physical skies and their shadow on the ground |
 | `PhysicalSky` | boolean | on | — | — | — | Open-field skies show the physical atmosphere, sun and procedural clouds (which follow the weather and shadow the ground) behind their painted scenery ([sky and atmosphere](../engine/sky-and-atmosphere.md)); off keeps every sky painted |
 
 Players change these options in the in-game

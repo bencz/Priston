@@ -6,9 +6,9 @@
 // Atmosphere Rendering Technique"): lookup tables of the transmittance to
 // space (PRISTON_ATMOSPHERE_TRANSMITTANCE), of the light every scattering
 // order beyond the first adds (PRISTON_ATMOSPHERE_MULTIPLE) and of the sky's
-// radiance around the viewer (PRISTON_ATMOSPHERE_SKY_VIEW), and the sky the
-// stage shows with its procedural clouds (PRISTON_ATMOSPHERE_SKY). Lengths in
-// km; the planet's centre is at the origin and y is up.
+// radiance around the viewer (PRISTON_ATMOSPHERE_SKY_VIEW), and the procedural
+// clouds in front of it (PRISTON_ATMOSPHERE_CLOUDS). Lengths in km; the
+// planet's centre is at the origin and y is up.
 // AtmosphereConstants mirrors AtmosphereShaderConstants (render/shared/PassConstants.h).
 layout(std140, binding = 0) uniform AtmosphereConstants
 {
@@ -255,11 +255,31 @@ void main()
 }
 #endif
 
-#ifdef PRISTON_ATMOSPHERE_SKY
-// The sky-view table's coordinates of a direction (AtmosphereSkyViewUv) and
-// back; this pass's target shares them at a finer resolution.
+#if defined(PRISTON_ATMOSPHERE_CLOUDS) || defined(PRISTON_ATMOSPHERE_CLOUD_SHADOW) || \
+    defined(PRISTON_ATMOSPHERE_CLOUD_MERGE)
+// The clouds over the upper hemisphere: rgb the light they send toward the
+// viewer, a their transmittance (the stage adds the sky view behind them), in
+// a stereographic projection (AtmosphereCloudsUv): the zenith at the centre,
+// the horizon on the inscribed circle; texels beyond it hold the horizon. One
+// texel in 32 (an ordered 8x4 pattern) renders each frame and blends with its
+// history, which averages the march's jitter; the others keep their history.
+// The march (PRISTON_ATMOSPHERE_CLOUDS) renders only this frame's
+// texels, packed into an eighth by a quarter of the target so neighbouring
+// fragments march neighbouring directions (a full-size pass would leave one
+// busy lane per warp); the merge (PRISTON_ATMOSPHERE_CLOUD_MERGE) blends them
+// into the history. The clouds' shadow map (PRISTON_ATMOSPHERE_CLOUD_SHADOW)
+// shares the code.
 layout(binding = 2) uniform sampler2D uSkyView;
 layout(binding = 3) uniform sampler3D uCloudNoise;
+layout(binding = 4) uniform sampler2D uCloudHistory;
+layout(binding = 5) uniform sampler2D uCloudUpdate;
+
+// This frame's texel of an 8x4 block, or every texel when the sky is new.
+ivec2 CloudPhase()
+{
+    int frame = int(uCloudOffset.z);
+    return ivec2(frame & 7, (frame >> 3) & 3);
+}
 #include "clouds.glsl"
 
 vec3 SkyViewAt(vec3 direction)
@@ -282,14 +302,14 @@ float CloudPhase(float cosine, float spread)
     return mix(HenyeyGreenstein(cosine, 0.8 * spread), HenyeyGreenstein(cosine, -0.25 * spread), 0.35);
 }
 
-// Optical depth from a point toward a light through the layer, in six
+// Optical depth from a point toward a light through the layer, in four
 // lengthening steps without detail.
 float CloudLightDepth(vec3 position, vec3 toLight)
 {
     float depth = 0.0, travelled = 0.0;
-    for(int i = 0; i < 6; ++i)
+    for(int i = 0; i < 4; ++i)
     {
-        float step = 0.08 * float(i + 1);
+        float step = 0.12 * float(i + 1);
         vec3 point = position + toLight * (travelled + 0.5 * step);
         travelled += step;
         depth += CloudDensityAt(uCloudNoise, point, (point.y - uClouds.x) / uClouds.y, uClouds.z, false) *
@@ -298,49 +318,94 @@ float CloudLightDepth(vec3 position, vec3 toLight)
     return depth * kCloudExtinction;
 }
 
+#ifdef PRISTON_ATMOSPHERE_CLOUD_MERGE
 void main()
 {
     ivec2 texel = ivec2(gl_FragCoord.xy);
-    // One texel in eight per frame, unless the whole sky is new.
-    if(uCloudOffset.w < 0.5 && ((texel.x & 3) | ((texel.y & 1) << 2)) != int(uCloudOffset.z))
-        discard;
-    vec2 uv = gl_FragCoord.xy * uTargetSize.zw;
-    float s = 2.0 * uv.y - 1.0;
-    float elevation = sign(s) * s * s * kPi * 0.5;
-    float azimuth = (uv.x - 0.5) * 2.0 * kPi;
-    vec3 direction = vec3(cos(elevation) * cos(azimuth), sin(elevation), cos(elevation) * sin(azimuth));
-    vec3 sky = SkyViewAt(direction);
-    if(uClouds.z <= 0.0 || direction.y <= 0.0)
+    if(uCloudOffset.w > 0.5)
     {
-        fragmentColor = vec4(sky, 1.0);
+        fragmentColor = texelFetch(uCloudUpdate, texel, 0);
         return;
     }
+    vec4 history = texelFetch(uCloudHistory, texel, 0);
+    fragmentColor = (texel & ivec2(7, 3)) == CloudPhase() ?
+        mix(history, texelFetch(uCloudUpdate, texel >> ivec2(3, 2), 0), 0.4) : history;
+}
+#endif
+
+#ifdef PRISTON_ATMOSPHERE_CLOUDS
+void main()
+{
+    bool refresh = uCloudOffset.w > 0.5;
+    ivec2 texel = refresh ? ivec2(gl_FragCoord.xy) : ivec2(gl_FragCoord.xy) * ivec2(8, 4) + CloudPhase();
+    int frame = int(uCloudOffset.z);
+    if(uClouds.z <= 0.0)
+    {
+        fragmentColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    vec2 disc = (vec2(texel) + 0.5) * uTargetSize.zw * 2.0 - 1.0;
+    float r2 = dot(disc, disc);
+    // Beyond the texels the stage's cubic filter reads at the horizon: below it.
+    if(r2 > (1.0 + 4.0 * uTargetSize.z) * (1.0 + 4.0 * uTargetSize.z))
+    {
+        fragmentColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    if(r2 > 1.0)
+    {
+        disc *= inversesqrt(r2);
+        r2 = 1.0;
+    }
+    // Just above the horizon at the circle, where rays still meet the layer.
+    vec3 direction = normalize(vec3(2.0 * disc.x, max(1.0 - r2, 0.002), 2.0 * disc.y) / (1.0 + r2));
     vec3 origin = vec3(0.0, uRadii.x + uRadii.z, 0.0);
     float bottom = uRadii.x + uClouds.x;
     float enter = SphereExit(origin, direction, bottom);
     float span = min(SphereExit(origin, direction, bottom + uClouds.y) - enter, 120.0);
-    const int kSteps = 48;
-    float step = span / float(kSteps);
-    float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    const int kSteps = 32;
+    float baseStep = span / float(kSteps);
+    // Interleaved gradient noise, advanced by the golden ratio each frame so
+    // successive updates of a texel sample different depths.
+    float jitter = fract(52.9829189 * fract(dot(vec2(texel) + 0.5, vec2(0.06711056, 0.00583715))) +
+        float(frame) * 0.618034);
     vec3 toSun = normalize(uToSun.xyz), toMoon = normalize(uToMoon.xyz);
     // The dominant light's path through the cloud lights both.
     vec3 toLight = toSun.y > -0.1 || uToMoon.w <= 0.0 ? toSun : toMoon;
     float cosSun = dot(direction, toSun), cosMoon = dot(direction, toMoon);
+    vec3 sky = SkyViewAt(direction);
     // The sky's light on the clouds: zenith and horizon around the view.
     vec3 skyLight = 0.5 * (SkyViewAt(vec3(0.0, 1.0, 0.0)) +
         SkyViewAt(normalize(vec3(direction.x, 0.05, direction.z)))) * 0.7;
     vec3 radiance = vec3(0.0);
     float transmittance = 1.0;
-    for(int i = 0; i < kSteps; ++i)
+    float t = enter + jitter * baseStep;
+    float end = enter + span;
+    // Empty air is crossed in double steps after two empty samples; a cloud
+    // found that way is revisited from one step back at full resolution.
+    int emptyRun = 0;
+    for(int i = 0; i < kSteps * 2 && t < end; ++i)
     {
-        float t = enter + (float(i) + jitter) * step;
+        float step = emptyRun >= 2 ? 2.0 * baseStep : baseStep;
         vec3 position = origin + direction * t;
         float altitude = length(position) - uRadii.x;
         float height = (altitude - uClouds.x) / uClouds.y;
         vec3 point = vec3(position.x + uCloudOffset.x, altitude, position.z + uCloudOffset.y);
-        float density = CloudDensityAt(uCloudNoise, point, height, uClouds.z, true) * uClouds.w;
+        // Beyond 25 km the eroding detail is finer than a texel.
+        float density = CloudDensityAt(uCloudNoise, point, height, uClouds.z, t < 25.0) * uClouds.w;
         if(density <= 0.001)
+        {
+            ++emptyRun;
+            t += step;
             continue;
+        }
+        if(emptyRun >= 2)
+        {
+            emptyRun = 0;
+            t = max(t - baseStep, enter);
+            continue;
+        }
+        emptyRun = 0;
         float extinction = density * kCloudExtinction;
         float lightDepth = CloudLightDepth(point, toLight);
         // Multiple scattering as fading octaves (Wrenninge): deeper light
@@ -366,9 +431,10 @@ void main()
             light += TransmittanceToSpace(position, toMoon) * uMoonColor.rgb * uToMoon.w * (moonScatter + diffuse);
         // The base sees the ground and the air below, the top the blue sky.
         light += mix(vec3(dot(skyLight, vec3(0.2126, 0.7152, 0.0722))) * 0.5, skyLight, height);
-        float sampleTransmittance = exp(-extinction * step);
+        float sampleTransmittance = exp(-extinction * baseStep);
         radiance += transmittance * light * (1.0 - sampleTransmittance);
         transmittance *= sampleTransmittance;
+        t += baseStep;
         // What the rest of the cloud lets through is lost; the sun's disc,
         // far brighter than the sky, must not show through the remainder.
         if(transmittance < 0.01)
@@ -377,11 +443,33 @@ void main()
             break;
         }
     }
-    // Distant clouds fade into the air in front of them.
     // Distant clouds take the colour of the air in front of them and keep
     // covering what lies behind.
     float haze = exp(-max(enter + 0.5 * span - 8.0, 0.0) / 25.0);
     radiance = radiance * haze + sky * (1.0 - transmittance) * (1.0 - haze);
-    fragmentColor = vec4(sky * transmittance + radiance, transmittance);
+    fragmentColor = vec4(radiance, transmittance);
+}
+#endif
+#endif
+
+#ifdef PRISTON_ATMOSPHERE_CLOUD_SHADOW
+// The clouds' transmittance of the dominant light to the ground around the
+// camera: their density where the light's ray crosses three heights of the
+// layer, a tenth of their optical depth (the light they scatter forward still
+// reaches the ground).
+void main()
+{
+    vec2 ground = (gl_FragCoord.xy * uTargetSize.zw - 0.5) * kCloudShadowExtent;
+    vec3 toSun = normalize(uToSun.xyz);
+    vec3 toLight = toSun.y > -0.1 || uToMoon.w <= 0.0 ? toSun : normalize(uToMoon.xyz);
+    float density = 0.0;
+    for(int i = 0; i < 3; ++i)
+    {
+        float height = 0.2 + 0.3 * float(i);
+        float altitude = uClouds.x + height * uClouds.y;
+        vec2 crossing = ground + toLight.xz / max(toLight.y, 0.2) * altitude + uCloudOffset.xy;
+        density += CloudDensityAt(uCloudNoise, vec3(crossing.x, altitude, crossing.y), height, uClouds.z, false);
+    }
+    fragmentColor = vec4(exp(-density / 3.0 * uClouds.w * kCloudExtinction * uClouds.y * 0.1));
 }
 #endif

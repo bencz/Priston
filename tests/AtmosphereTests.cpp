@@ -63,6 +63,27 @@ void TestSkyViewMapping()
         Require(std::abs(back[0] - direction[0]) < 1e-4f && std::abs(back[1] - direction[1]) < 1e-4f &&
             std::abs(back[2] - direction[2]) < 1e-4f, "The sky-view mapping does not invert");
     }
+    // The clouds' projection: inverse above the horizon, the zenith at the
+    // centre, the horizon on the circle, beyond it the horizon again.
+    for(const auto &direction : {std::array<float, 3>{0, 1, 0}, std::array<float, 3>{0.6f, 0.8f, 0},
+        std::array<float, 3>{-0.48f, 0.6f, -0.64f}, std::array<float, 3>{0, 0.05f, -0.99875f}})
+    {
+        float cloudUv[2], back[3];
+        AtmosphereCloudsUv(direction.data(), cloudUv);
+        AtmosphereCloudsDirection(cloudUv, back);
+        Require(std::abs(back[0] - direction[0]) < 1e-4f && std::abs(back[1] - direction[1]) < 1e-4f &&
+            std::abs(back[2] - direction[2]) < 1e-4f, "The clouds' projection does not invert");
+    }
+    {
+        const float zenith[3] = {0, 1, 0}, east[3] = {1, 0, 0}, corner[2] = {1, 1};
+        float cloudUv[2], back[3];
+        AtmosphereCloudsUv(zenith, cloudUv);
+        Require(cloudUv[0] == 0.5f && cloudUv[1] == 0.5f, "The zenith is not the clouds' centre");
+        AtmosphereCloudsUv(east, cloudUv);
+        Require(cloudUv[0] == 1.0f && cloudUv[1] == 0.5f, "The horizon is not the clouds' circle");
+        AtmosphereCloudsDirection(corner, back);
+        Require(std::abs(back[1]) < 1e-6f && std::abs(back[0] - back[2]) < 1e-6f, "Beyond the circle is not the horizon");
+    }
     float uv[2];
     const float horizon[3] = {0, 0, 1}, up[3] = {0, 1, 0}, slightly[3] = {0, 0.0174524f, 0.9998477f};
     AtmosphereSkyViewUv(horizon, uv);

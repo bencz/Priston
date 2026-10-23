@@ -79,6 +79,29 @@ void AtmosphereSkyViewDirection(const float uv[2], float direction[3])
     direction[2] = static_cast<float>(std::cos(elevation) * std::sin(azimuth));
 }
 
+void AtmosphereCloudsUv(const float direction[3], float uv[2])
+{
+    const double scale = 1.0 / (1.0 + std::max(static_cast<double>(direction[1]), 0.0));
+    uv[0] = static_cast<float>(direction[0] * scale * 0.5 + 0.5);
+    uv[1] = static_cast<float>(direction[2] * scale * 0.5 + 0.5);
+}
+
+void AtmosphereCloudsDirection(const float uv[2], float direction[3])
+{
+    double x = uv[0] * 2.0 - 1.0, z = uv[1] * 2.0 - 1.0;
+    double r2 = x * x + z * z;
+    if(r2 > 1.0)
+    {
+        const double r = std::sqrt(r2);
+        x /= r;
+        z /= r;
+        r2 = 1.0;
+    }
+    direction[0] = static_cast<float>(2.0 * x / (1.0 + r2));
+    direction[1] = static_cast<float>((1.0 - r2) / (1.0 + r2));
+    direction[2] = static_cast<float>(2.0 * z / (1.0 + r2));
+}
+
 void BuildAtmosphereConstants(const AtmosphereParameters &atmosphere, const float toSun[3], float sunIlluminance,
     const float toMoon[3], float moonIlluminance, int width, int height, AtmosphereShaderConstants *constants)
 {
